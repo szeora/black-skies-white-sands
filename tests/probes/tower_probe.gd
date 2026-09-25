@@ -1,0 +1,271 @@
+extends Node
+
+var _fails: int = 0
+
+# Walks the tower hall and the loft, opening every station and panel in turn.
+func _ready() -> void:
+	get_window().size = Vector2i(1920, 1080)
+	await _frames(2)
+	GameState.start_run(GameState.new_run())
+	get_tree().change_scene_to_file("res://world/overworld.tscn")
+	await _frames(6)
+	var world: Overworld = get_tree().current_scene as Overworld
+	world.player.global_position = world.gate.global_position
+	await _frames(6)
+	_expect(world.hud.cue.visible and world.hud.cue.text.contains("Enter the tower"),
+			"the tower door prompts: '%s'" % world.hud.cue.text)
+	world.player.interacted.emit()
+	await _frames(60)
+	var tower: Tower = get_tree().current_scene as Tower
+	_expect(tower != null, "interact enters the tower")
+	var aloft: float = 0.0
+	for one: Follower in tower.followers.walkers():
+		aloft = maxf(aloft, absf(one.global_position.y))
+	_expect(aloft < 0.5,
+			"entering the tower musters the party on the hall floor, never on the deck above: %.2f"
+			% aloft)
+	var waits: int = GameState.save_data.roster.size() - GameState.save_data.party().size()
+	_expect(waits == 13 and tower.folk.get_child_count() == waits,
+			"everyone who does not march waits at the tower: %d" % tower.folk.get_child_count())
+	var muster: TowerStation = tower.actors.get_node("Muster") as TowerStation
+	tower.player.global_position = muster.global_position
+	await _frames(6)
+	_expect(tower.hud.cue.text.contains("Choose who marches"), "station prompts")
+	tower.player.interacted.emit()
+	await _frames(2)
+	_expect(tower.party_panel.visible and tower.player.frozen, "muster opens and holds the commander")
+	_expect(tower.player.footing() == &"stone",
+			"the hall floor sounds like stone underfoot: %s" % tower.player.footing())
+	_expect(tower.party_panel.rows.get_child_count() == GameState.save_data.roster.size(),
+			"muster lists the whole roster")
+	var save_data: SaveData = GameState.save_data
+	var guard: Character = save_data.roster[2]
+	_expect(save_data.enlist(guard, false), "a marcher may stand down")
+	_expect(save_data.enlist(guard, true) and save_data.party().size() == 4, "and fall back in")
+	_expect(save_data.enlist(guard, false), "stand the guardian down again")
+	_expect(not save_data.enlist(save_data.roster[0], false), "the commander cannot stand down")
+	tower.party_panel.changed.emit()
+	await _frames(2)
+	var waiting: Resident = null
+	for child: Node in tower.folk.get_children():
+		if (child as Resident).record == guard:
+			waiting = child as Resident
+	_expect(tower.folk.get_child_count() == 14 and waiting != null,
+			"the stood-down guardian now waits at the tower")
+	_expect(tower.followers.walkers().size() == 2, "and no longer walks with the party")
+	_expect(waiting.body.tint == guard.tint(), "a resident wears its Character's colour")
+	var posted: int = 0
+	var roamers: int = 0
+	var spots: Dictionary[Vector2i, bool] = {}
+	for child: Node in tower.folk.get_children():
+		var one: Resident = child as Resident
+		posted += 1 if TowerGrid.snap(one.home) == one.home and TowerGrid.within(one.home) else 0
+		roamers += 1 if one.roaming else 0
+		spots[TowerGrid.cell_of(one.home)] = true
+	print("posts %d of %d, %d roam today, %d cells" % [posted, tower.folk.get_child_count(),
+			roamers, spots.size()])
+	_expect(posted == tower.folk.get_child_count(),
+			"every resident keeps a post on the tower's grid: %d" % posted)
+	var off_cell: PackedStringArray = []
+	for station: TowerStation in tower._stations():
+		if TowerGrid.snap(station.position) != station.position:
+			off_cell.append("%s %s" % [station.name, station.position])
+	if TowerGrid.snap(tower.player.position) != tower.player.position:
+		off_cell.append("Commander %s" % tower.player.position)
+	_expect(off_cell.is_empty(), "and every plinth stands on a whole cell: %s" % off_cell)
+	var painted: int = 0
+	for spot: String in ["Hall/Floor/Tiles", "Hall/Annex/Ground/Tiles", "Hall/Upper/Slab/Deck"]:
+		var slab: MeshInstance3D = tower.get_node(spot) as MeshInstance3D
+		painted += 1 if slab != null and slab.get_surface_override_material(0) \
+				is ShaderMaterial else 0
+	_expect(painted == 0, "the grid rules the placing but is never drawn: %d floors ruled" %
+			painted)
+	_expect(spots.size() >= mini(tower.folk.get_child_count(), 8),
+			"and they do not share one: %d cells for %d" % [spots.size(),
+			tower.folk.get_child_count()])
+	_expect(roamers > 0 and roamers < tower.folk.get_child_count(),
+			"some walk about today and some stay put: %d roam" % roamers)
+	_expect(tower.camera.current and tower.camera.target == tower.player, "the eye follows indoors")
+	_expect(get_viewport().physics_object_picking, "the hall picks what the mouse is over")
+	tower.party_panel.closed.emit()
+	await _frames(2)
+	_expect(not tower.party_panel.visible and not tower.player.frozen, "closing frees the commander")
+	waiting.set_process(false)
+	var glimpsed: Array[Character] = []
+	waiting.glanced.connect(func(one: Character) -> void: glimpsed.append(one))
+	tower.player.global_position = waiting.global_position + Vector3(-3.0, 0.0, -3.0)
+	await _frames(30)
+	var over: InputEventMouseMotion = InputEventMouseMotion.new()
+	over.position = tower.camera.unproject_position(waiting.global_position + Vector3.UP)
+	over.global_position = over.position
+	get_viewport().push_input(over)
+	await _frames(4)
+	_expect(glimpsed.has(guard) and tower.tooltip.called.text == guard.display_name,
+			"hovering a resident brings up their card")
+	tower.player.global_position = waiting.global_position + Vector3(1.2, 0.0, 0.0)
+	await _frames(6)
+	_expect(tower.hud.cue.text.contains("Talk to %s" % guard.display_name),
+			"walking up to a resident offers a talk: '%s'" % tower.hud.cue.text)
+	_press(&"interact")
+	await _frames(2)
+	var talk: Conversation = tower.conversation
+	_expect(talk.active() and tower.player.frozen, "talking opens the conversation")
+	_expect(talk.left.sitting == save_data.leader() and talk.right.sitting == guard,
+			"the Dreamer sits on the left and the guest on the right")
+	_expect(talk.called.text == guard.display_name and talk.words.text.contains(guard.display_name)
+			and talk.plates.alignment == BoxContainer.ALIGNMENT_END,
+			"the guest speaks first, named on the right: '%s'" % talk.words.text)
+	_press(&"interact")
+	await _frames(2)
+	_expect(talk.called.text == save_data.leader().display_name
+			and talk.plates.alignment == BoxContainer.ALIGNMENT_BEGIN
+			and talk.left.modulate == Color.WHITE and talk.right.modulate != Color.WHITE,
+			"then the Dreamer answers, named on the left")
+	_press(&"interact")
+	await _frames(2)
+	_press(&"interact")
+	await _frames(2)
+	_expect(not talk.active() and not tower.player.frozen,
+			"the last line ends the talk and frees the commander")
+	waiting.set_process(true)
+	tower.player.global_position = Vector3(19.0, 0.0, 9.0)
+	await _frames(90)
+	_expect(tower.camera.focus.x <= tower.camera.bounds.end.x + 0.01
+			and tower.camera.focus.z <= tower.camera.bounds.end.y + 0.01,
+			"the eye stays inside the hall: %s" % tower.camera.focus)
+	var forge: TowerStation = tower.actors.get_node("Forge") as TowerStation
+	tower.player.global_position = forge.global_position
+	await _frames(6)
+	tower.player.interacted.emit()
+	await _frames(2)
+	_expect(tower.tower_panel.visible and tower.tower_panel.lift.disabled, "no Sora, no raising")
+	save_data.inventory.currency = 40
+	tower.tower_panel.open(save_data)
+	await _frames(2)
+	_expect(not tower.tower_panel.lift.disabled, "32 Sora unlock the raise")
+	tower.tower_panel.lift.pressed.emit()
+	await _frames(2)
+	_expect(save_data.tower_level == 2 and save_data.inventory.currency == 8,
+			"raising spends 32 and lifts a level")
+	_expect(tower.tower_panel.rooms.text.contains("Second Floor"), "the new floor is listed")
+	_expect(tower.tower_panel.lift.disabled, "next level costs more than is held")
+	tower.tower_panel.closed.emit()
+	await _frames(2)
+	_expect(tower.stair.display_name.contains("Climb"),
+			"raising the tower opens the stair: '%s'" % tower.stair.display_name)
+	var berth_spot: TowerStation = tower.actors.get_node("Berth") as TowerStation
+	var clear: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			berth_spot.global_position + Vector3(0.0, 1.0, 4.0),
+			berth_spot.global_position + Vector3(0.0, 1.0, -4.0))
+	clear.collision_mask = 1
+	_expect(tower.get_world_3d().direct_space_state.intersect_ray(clear).is_empty(),
+			"and nothing stands in front of the Rest plinth")
+	tower.player.global_position = tower.stair.global_position
+	await _frames(8)
+	tower.player.interacted.emit()
+	await _frames(60)
+	var loft: TowerLoft = get_tree().current_scene as TowerLoft
+	_expect(loft != null, "the stair is a door: it opens onto the floor above")
+	_expect(loft != null and loft.followers.walkers().size() == save_data.party().size() - 1,
+			"the party comes up with you")
+	var upstairs: float = 0.0
+	for one: Follower in loft.followers.walkers():
+		upstairs = maxf(upstairs, absf(one.global_position.y))
+	_expect(upstairs < 0.5, "and stands on the floor, not in the air: %.2f" % upstairs)
+	loft.player.global_position = loft.stair.global_position
+	await _frames(8)
+	loft.player.interacted.emit()
+	await _frames(60)
+	tower = get_tree().current_scene as Tower
+	_expect(tower != null and tower.player.global_position.distance_to(
+			tower.stair.global_position) < 6.0,
+			"and the way down puts you back beside the stair")
+	tower.player.global_position = Vector3(0.0, 0.0, 6.0)
+	await _frames(4)
+	var berth: TowerStation = tower.actors.get_node("Berth") as TowerStation
+	tower.player.global_position = berth.global_position
+	await _frames(6)
+	tower.player.interacted.emit()
+	await _frames(2)
+	save_data.roster[1].hurt = 8
+	var roster_before: int = save_data.roster.size()
+	tower.rest_panel.sleep.pressed.emit()
+	await _frames(2)
+	_expect(save_data.day == 2, "resting advances the day")
+	var savers: int = 0
+	for child: Node in tower.rest_panel.get_node("Frame").get_children():
+		var pip: Button = child as Button
+		savers += 1 if pip != null and pip.text.to_lower().contains("save") else 0
+	_expect(savers == 0, "the rest offers no save of its own — that lives on the System page")
+	_expect(save_data.roster[1].hurt == 0, "rest heals fully")
+	_expect(not tower.rest_panel.tidings.text.is_empty(), "the day brings tidings: '%s'" %
+			tower.rest_panel.tidings.text)
+	var arrivals: int = save_data.roster.size() - roster_before
+	print("roster grew by ", arrivals, " sora ", save_data.inventory.currency)
+	save_data.roster.erase(save_data.member(&"olga"))
+	save_data.roster.erase(save_data.member(&"rya"))
+	var days: int = 0
+	var joined: int = 0
+	var shards: int = 0
+	while days < 40:
+		var line: String = GameState.advance_day()
+		if line.contains("joins the tower"):
+			joined += 1
+		days += 1
+	shards = save_data.inventory.currency
+	_expect(joined == 2, "strangers fill the two missing places over 40 days: %d" % joined)
+	_expect(shards > 8, "windfalls add Sora over 40 days: %d" % shards)
+	tower.rest_panel.closed.emit()
+	var gate: TowerStation = tower.actors.get_node("Gate") as TowerStation
+	tower.player.global_position = gate.global_position
+	await _frames(6)
+	tower.player.interacted.emit()
+	await _frames(60)
+	world = get_tree().current_scene as Overworld
+	_expect(world != null
+			and world.player.global_position.distance_to(world.home.global_position) < 1.0,
+			"leaving the tower puts the commander at the door")
+	_expect(not get_viewport().physics_object_picking, "and picking is off again outside")
+	_expect(SaveManager.has_save(GameState.slot),
+			"resting saved the journey to slot %d" % GameState.slot)
+	SaveManager.delete(GameState.slot)
+	print("TOWER done fails=%d" % _fails)
+	get_tree().quit()
+	pass
+
+# Waits a number of frames.
+func _frames(count: int) -> void:
+	for index: int in range(count):
+		await get_tree().physics_frame
+	pass
+
+# Walks the player to a spot over a number of frames.
+func _walk(tower: Tower, want: Vector3, frames: int) -> void:
+	var right: Vector3 = Walker.flat(tower.camera.global_basis.x).normalized()
+	var back: Vector3 = Walker.flat(tower.camera.global_basis.z).normalized()
+	var steer: Vector2 = Vector2(want.dot(right), want.dot(back))
+	Input.action_press(&"move_right" if steer.x > 0.0 else &"move_left", absf(steer.x))
+	Input.action_press(&"move_down" if steer.y > 0.0 else &"move_up", absf(steer.y))
+	await _frames(frames)
+	for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down"]:
+		Input.action_release(action)
+	await _frames(4)
+	pass
+
+# Presses an input action for one frame.
+func _press(action: StringName) -> void:
+	var push: InputEventAction = InputEventAction.new()
+	push.action = action
+	push.pressed = true
+	Input.parse_input_event(push)
+	var lift: InputEventAction = InputEventAction.new()
+	lift.action = action
+	Input.parse_input_event(lift)
+	pass
+
+# Records one check: prints PASS or FAIL and counts the failures.
+func _expect(ok: bool, what: String) -> void:
+	print("%s %s" % ["PASS" if ok else "FAIL", what])
+	if not ok:
+		_fails += 1
+	pass

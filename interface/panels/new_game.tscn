@@ -1,0 +1,99 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/panels/new_game.gd" id="1_origin"]
+
+[sub_resource type="StyleBoxFlat" id="Style_panel"]
+bg_color = Color(0.1, 0.08, 0.14, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.38, 0.55, 1)
+content_margin_left = 32.0
+content_margin_top = 24.0
+content_margin_right = 32.0
+content_margin_bottom = 24.0
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="Origin" type="PanelContainer"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -540.0
+offset_top = -360.0
+offset_right = 540.0
+offset_bottom = 360.0
+theme_override_styles/panel = SubResource("Style_panel")
+script = ExtResource("1_origin")
+
+[node name="Frame" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Frame"]
+theme_override_font_sizes/font_size = 34
+text = "Who walks the sands?"
+
+[node name="Called" type="LineEdit" parent="Frame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+theme_override_font_sizes/font_size = 24
+placeholder_text = "Your name"
+max_length = 24
+
+[node name="Faces" type="HBoxContainer" parent="Frame"]
+size_flags_vertical = 3
+unique_name_in_owner = true
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="Kinds" type="HBoxContainer" parent="Frame"]
+unique_name_in_owner = true
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="Paths" type="HBoxContainer" parent="Frame"]
+unique_name_in_owner = true
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="Blurb" type="Label" parent="Frame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="Modes" type="HBoxContainer" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="Mode" type="Label" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 32)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Row" type="HBoxContainer" parent="Frame"]
+theme_override_constants/separation = 16
+
+[node name="Back" type="Button" parent="Frame/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Back"
+
+[node name="Begin" type="Button" parent="Frame/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Into the desert"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Condition" format=3]
+
+[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="1_condition"]
+
+[resource]
+script = ExtResource("1_condition")
+display_name = "Hidden"
+tint = Color(0.4, 0.45, 0.55, 1)
+turns = 0
+bane = false
+blurb = "Untargetable by single-target actions until they attack; that attack is a certain critical hit."
+hidden = true
+fleeting = true
+sure_crit = true

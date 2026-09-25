@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Condition" format=3]
+
+[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="1_condition"]
+
+[resource]
+script = ExtResource("1_condition")
+display_name = "Staggered"
+tint = Color(0.55, 0.42, 0.25, 1)
+turns = 1
+blurb = "Earth: 2 less Energy on its next turn."
+sap = 2

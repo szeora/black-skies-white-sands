@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Element" format=3]
+
+[ext_resource type="Script" path="res://battle/elements/element.gd" id="1_element"]
+
+[resource]
+script = ExtResource("1_element")
+key = &"air"
+display_name = "Air"
+blurb = "Pressure with nowhere to go. A hit throws the target one Area away."
+tint = Color(0.78, 0.88, 0.92, 1)
+push = true

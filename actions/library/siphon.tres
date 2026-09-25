@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Siphon" format=3]
+
+[ext_resource type="Script" path="res://actions/kits/siphon.gd" id="1_kit"]
+
+[resource]
+script = ExtResource("1_kit")
+display_name = "Siphon"
+blurb = "Drink from the soul of an enemy within your reach: it loses 2 Essence and you regain 2. (Recommendation.)"
+cost = 2
+reach = 0
+suit = 1

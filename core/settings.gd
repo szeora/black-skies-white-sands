@@ -1,0 +1,332 @@
+extends Node
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+signal changed()
+
+# -------------------------------------------------------------------------------------------------
+
+const PATH: String = "user://settings.json"
+
+const BUSES: Dictionary[StringName, StringName] = {
+	&"Master": &"master_volume",
+	&"Music": &"music_volume",
+	&"Sound": &"sound_volume",
+}
+
+const RENDER_HEIGHT: float = 1080.0
+const RENDER_LEAST: float = 0.5
+
+const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080),
+		Vector2i(2560, 1440), Vector2i(3840, 2160)]
+
+const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
+		&"interact", &"select", &"cancel", &"end_turn", &"pause", &"tab_left", &"tab_right",
+		&"focus_left", &"focus_right"]
+
+const LOOKS: Dictionary[StringName, String] = {
+	&"ambient_occlusion": "Ambient occlusion",
+	&"bloom": "Bloom",
+	&"haze": "Distance haze",
+	&"shadows": "Shadows",
+	&"brushwork": "Brushwork",
+}
+
+const NAMES: Dictionary[StringName, String] = {
+	&"move_up": "Walk up", &"move_down": "Walk down", &"move_left": "Walk left",
+	&"move_right": "Walk right", &"interact": "Interact", &"select": "Choose",
+	&"cancel": "Back", &"end_turn": "End turn", &"pause": "Pause",
+	&"tab_left": "Previous page", &"tab_right": "Next page",
+	&"focus_left": "Previous ally or pocket", &"focus_right": "Next ally or pocket",
+}
+
+# -------------------------------------------------------------------------------------------------
+
+var master_volume: float = 1.0
+var music_volume: float = 1.0
+var sound_volume: float = 1.0
+
+var fullscreen: bool = false
+var window_size: Vector2i = Vector2i(1280, 720)
+var screen_shake: bool = true
+
+var ambient_occlusion: bool = true
+var bloom: bool = true
+var haze: bool = true
+var shadows: bool = true
+var brushwork: bool = false
+
+var bindings: Dictionary[StringName, Dictionary] = {}
+
+# =================================================================================================
+# METHODS
+# =================================================================================================
+
+# Pushes every stored setting at the engine and tells the interface to repaint.
+func apply() -> void:
+	for bus: StringName in BUSES:
+		_raise_bus(bus, get(BUSES[bus]))
+	apply_display()
+	changed.emit()
+	pass
+
+# Sets one bus level, saves and announces it.
+func set_volume(bus: StringName, level: float) -> void:
+	if not BUSES.has(bus):
+		return
+	set(BUSES[bus], clampf(level, 0.0, 1.0))
+	_raise_bus(bus, clampf(level, 0.0, 1.0))
+	save()
+	changed.emit()
+	pass
+
+# The stored level of a bus, 0..1.
+func volume_of(bus: StringName) -> float:
+	return float(get(BUSES[bus])) if BUSES.has(bus) else 1.0
+
+# -------------------------------------------------------------------------------------------------
+
+# Turns fullscreen on or off, saves and announces it.
+func set_fullscreen(on: bool) -> void:
+	fullscreen = on
+	apply_display()
+	save()
+	changed.emit()
+	pass
+
+# Sets the windowed resolution, saves and announces it.
+func set_window_size(size: Vector2i) -> void:
+	window_size = size
+	apply_display()
+	save()
+	changed.emit()
+	pass
+
+# Turns screen shake on or off, saves and announces it.
+func set_shake(on: bool) -> void:
+	screen_shake = on
+	save()
+	changed.emit()
+	pass
+
+# Turns one night-effect toggle on or off, saves and announces it.
+func set_look(key: StringName, on: bool) -> void:
+	if not LOOKS.has(key):
+		return
+	set(key, on)
+	save()
+	changed.emit()
+	pass
+
+# Whether a night effect is on.
+func look(key: StringName) -> bool:
+	return bool(get(key)) if LOOKS.has(key) else true
+
+# The window sizes that fit on this screen, never empty.
+func offered_sizes() -> Array[Vector2i]:
+	var screen: Vector2i = DisplayServer.screen_get_size()
+	var offered: Array[Vector2i] = []
+	for each: Vector2i in SIZES:
+		if each.x <= screen.x and each.y <= screen.y:
+			offered.append(each)
+	if offered.is_empty():
+		offered.append(SIZES[0])
+	return offered
+
+# Puts the window into fullscreen, or windowed at the stored size and centred.
+func apply_display() -> void:
+	if fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		return
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(window_size)
+	var gap: Vector2 = Vector2(DisplayServer.screen_get_size() - window_size) * 0.5
+	DisplayServer.window_set_position(Vector2i(gap))
+	pass
+
+# Draws the 3D at about 1080 lines whatever the screen, upscaled with FSR, so a Retina or 4K
+# display costs what a 1080p one does; the interface keeps the screen's full resolution.
+func fit_render_scale() -> void:
+	var view: Viewport = get_viewport()
+	var tall: float = float(view.get_texture().get_size().y)
+	var scale: float = clampf(RENDER_HEIGHT / maxf(tall, 1.0), RENDER_LEAST, 1.0)
+	view.scaling_3d_scale = scale
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if scale < 0.95 \
+			else Viewport.SCALING_3D_MODE_BILINEAR
+	pass
+
+# =================================================================================================
+# BINDINGS
+# =================================================================================================
+
+# Binds an action to an event, replacing what it had, and saves.
+func rebind(action: StringName, event: InputEvent) -> bool:
+	if not InputMap.has_action(action) or not bindable(event):
+		return false
+	InputMap.action_erase_events(action)
+	InputMap.action_add_event(action, event)
+	bindings[action] = _keep(event)
+	save()
+	changed.emit()
+	return true
+
+# Whether an event is one the game will accept as a binding.
+func bindable(event: InputEvent) -> bool:
+	return event is InputEventKey or event is InputEventMouseButton
+
+# The first event bound to an action, or null.
+func bound_event(action: StringName) -> InputEvent:
+	var events: Array[InputEvent] = InputMap.action_get_events(action)
+	return events.front() if not events.is_empty() else null
+
+# What a binding reads as on the keys page.
+func label_for(action: StringName) -> String:
+	var event: InputEvent = bound_event(action)
+	if event == null:
+		return "unbound"
+	elif event is InputEventKey:
+		var key: InputEventKey = event as InputEventKey
+		var code: Key = key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+		if DisplayServer.get_name() != "headless":
+			code = DisplayServer.keyboard_get_keycode_from_physical(code)
+		return OS.get_keycode_string(code)
+	elif event is InputEventMouseButton:
+		return "Mouse %d" % (event as InputEventMouseButton).button_index
+	return event.as_text()
+
+# Whether another bindable action already answers to the same event.
+func clashes(action: StringName) -> bool:
+	var mine: InputEvent = bound_event(action)
+	if mine == null:
+		return false
+	for other: StringName in BINDABLE:
+		if other == action:
+			continue
+		var theirs: InputEvent = bound_event(other)
+		if theirs != null and mine.is_match(theirs, false):
+			return true
+	return false
+
+# Drops every custom binding back to what the project defines.
+func reset_bindings() -> void:
+	bindings.clear()
+	InputMap.load_from_project_settings()
+	save()
+	changed.emit()
+	pass
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Reads the window size from the project, loads the file, applies everything, and keeps the 3D
+# render scale fitted to the window as it changes.
+func _ready() -> void:
+	window_size = Vector2i(ProjectSettings.get_setting("display/window/size/viewport_width", 1280),
+			ProjectSettings.get_setting("display/window/size/viewport_height", 720))
+	_read()
+	_apply_bindings()
+	apply()
+	get_viewport().size_changed.connect(fit_render_scale)
+	fit_render_scale.call_deferred()
+	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# Writes every setting to user://settings.json.
+func save() -> void:
+	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify({
+		"master_volume": master_volume,
+		"music_volume": music_volume,
+		"sound_volume": sound_volume,
+		"fullscreen": fullscreen,
+		"window_width": window_size.x,
+		"window_height": window_size.y,
+		"screen_shake": screen_shake,
+		"ambient_occlusion": ambient_occlusion,
+		"bloom": bloom,
+		"haze": haze,
+		"shadows": shadows,
+		"brushwork": brushwork,
+		"bindings": bindings,
+	}, "\t"))
+	file.close()
+	pass
+
+# Reads the settings file over the defaults, clamping what it finds.
+func _read() -> void:
+	if not FileAccess.file_exists(PATH):
+		return
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if typeof(raw) != TYPE_DICTIONARY:
+		return
+	var kept: Dictionary = raw as Dictionary
+	master_volume = clampf(float(kept.get("master_volume", master_volume)), 0.0, 1.0)
+	music_volume = clampf(float(kept.get("music_volume", music_volume)), 0.0, 1.0)
+	sound_volume = clampf(float(kept.get("sound_volume", sound_volume)), 0.0, 1.0)
+	fullscreen = bool(kept.get("fullscreen", fullscreen))
+	window_size = Vector2i(int(kept.get("window_width", window_size.x)),
+			int(kept.get("window_height", window_size.y)))
+	screen_shake = bool(kept.get("screen_shake", screen_shake))
+	for key: StringName in LOOKS:
+		set(key, bool(kept.get(String(key), get(key))))
+	bindings.clear()
+	for action: Variant in kept.get("bindings", {}):
+		bindings[StringName(str(action))] = (kept.get("bindings", {}) as Dictionary)[action]
+	pass
+
+# Pushes the stored bindings into the InputMap.
+func _apply_bindings() -> void:
+	for action: StringName in bindings:
+		if not InputMap.has_action(action):
+			continue
+		var event: InputEvent = _revive(bindings[action])
+		if event == null:
+			continue
+		InputMap.action_erase_events(action)
+		InputMap.action_add_event(action, event)
+	pass
+
+# One input event as a dictionary JSON can hold.
+func _keep(event: InputEvent) -> Dictionary:
+	if event is InputEventKey:
+		var key: InputEventKey = event as InputEventKey
+		return {"kind": "key", "code": key.physical_keycode if key.physical_keycode != KEY_NONE
+				else key.keycode}
+	elif event is InputEventMouseButton:
+		return {"kind": "mouse", "code": (event as InputEventMouseButton).button_index}
+	return {}
+
+# Rebuilds an input event from its stored dictionary.
+func _revive(kept: Variant) -> InputEvent:
+	if typeof(kept) != TYPE_DICTIONARY:
+		return null
+	var raw: Dictionary = kept as Dictionary
+	var code: int = int(raw.get("code", 0))
+	match str(raw.get("kind", "")):
+		"key":
+			var key: InputEventKey = InputEventKey.new()
+			key.physical_keycode = code as Key
+			return key
+		"mouse":
+			var click: InputEventMouseButton = InputEventMouseButton.new()
+			click.button_index = code as MouseButton
+			return click
+	return null
+
+# Sets a bus to a 0..1 level and mutes it at zero.
+func _raise_bus(bus: StringName, level: float) -> void:
+	var index: int = AudioServer.get_bus_index(bus)
+	if index < 0:
+		return
+	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(level, 0.0001)))
+	AudioServer.set_bus_mute(index, level <= 0.0)
+	pass

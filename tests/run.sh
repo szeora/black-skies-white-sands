@@ -1,0 +1,38 @@
+#!/bin/bash
+# Runs the probe suite headless. Usage: tests/run.sh [probe ...]   (default: every probe)
+# Each probe is registered as the last autoload, run, and unregistered; project.godot is restored
+# even when a run fails. Needs GODOT pointing at the engine binary (see CLAUDE.md).
+cd "$(dirname "$0")/.." || exit 1
+GODOT="${GODOT:-/Users/grupotaak/Downloads/Jogos/Godot.app/Contents/MacOS/Godot}"
+LOGS="${LOGS:-/tmp/bsws_probes}"
+mkdir -p "$LOGS"
+cp project.godot "$LOGS/project.godot.bak"
+trap 'cp "$LOGS/project.godot.bak" project.godot' EXIT
+if [ "$#" -eq 0 ]; then
+  set -- $(ls tests/probes | sed -n 's/_probe\.gd$//p')
+fi
+"$GODOT" --headless --path . --import >/dev/null 2>&1
+failed=0
+for probe in "$@"; do
+  cp "$LOGS/project.godot.bak" project.godot
+  name="$(echo "${probe:0:1}" | tr '[:lower:]' '[:upper:]')${probe:1}Probe"
+  sed -i '' -e "s#^PauseMenu=\"\*res://interface/pause/pause.tscn\"#&\\
+${name}=\"*res://tests/probes/${probe}_probe.gd\"#" project.godot
+  # The sed above is anchored on a literal autoload line. If that line ever moves, the anchor
+  # stops matching, no probe is registered, and the suite passes by running nothing. Refuse to.
+  if ! grep -q "^${name}=" project.godot; then
+    echo "FAIL $probe: the autoload anchor in tests/run.sh no longer matches project.godot" >&2
+    exit 1
+  fi
+  "$GODOT" --headless --path . --fixed-fps 60 --quit-after 30000 > "$LOGS/$probe.log" 2>&1
+  result="$(grep -E 'done fails=' "$LOGS/$probe.log" | tail -1)"
+  errors="$(grep -c 'SCRIPT ERROR' "$LOGS/$probe.log")"
+  if [ -z "$result" ] || ! echo "$result" | grep -q 'fails=0' || [ "$errors" != "0" ]; then
+    failed=1
+    echo "FAIL $probe: ${result:-no result} ($errors script errors) — $LOGS/$probe.log"
+    grep -E '^FAIL' "$LOGS/$probe.log" | head -5
+  else
+    echo "ok   $probe: $(grep -c '^PASS' "$LOGS/$probe.log") checks"
+  fi
+done
+exit $failed

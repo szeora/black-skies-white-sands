@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Tactics" format=3]
+
+[ext_resource type="Script" path="res://battle/tactics/tactics.gd" id="1_tactics"]
+
+[resource]
+script = ExtResource("1_tactics")
+display_name = "Warden"
+harm_weight = 1.0
+kill_weight = 24.0
+cost_weight = 0.25
+power_weight = 2.0
+threat_weight = 0.5
+exposed_weight = 0.25
+stir_edge = 8.0

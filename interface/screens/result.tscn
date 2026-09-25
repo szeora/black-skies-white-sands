@@ -1,0 +1,48 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interface/screens/result.gd" id="1_debrief"]
+
+[node name="Result" type="CanvasLayer"]
+layer = 2
+script = ExtResource("1_debrief")
+
+[node name="Shade" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.04, 0.04, 0.06, 0.82)
+
+[node name="Verdict" type="Label" parent="Shade"]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_top = 160.0
+offset_right = 240.0
+offset_bottom = 216.0
+theme_override_font_sizes/font_size = 40
+horizontal_alignment = 1
+
+[node name="Lines" type="Label" parent="Shade"]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_top = 248.0
+offset_right = 240.0
+offset_bottom = 488.0
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="Onward" type="Button" parent="Shade"]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -96.0
+offset_top = 520.0
+offset_right = 96.0
+offset_bottom = 576.0
+text = "Continue"

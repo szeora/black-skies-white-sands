@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Horror" format=3]
+
+[ext_resource type="Script" path="res://actions/kits/horror.gd" id="1_kit"]
+
+[resource]
+script = ExtResource("1_kit")
+display_name = "Horror"
+blurb = "Every enemy makes a Volition Test against 10 + your Intellect: those who pass take 4, those who fail take 8 and lose 4 Essence."
+cost = 2
+spell = true
+reach = 3
+suit = 1

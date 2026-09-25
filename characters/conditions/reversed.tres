@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Condition" format=3]
+
+[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="1_condition"]
+
+[resource]
+script = ExtResource("1_condition")
+display_name = "Reversed"
+tint = Color(0.7, 0.6, 0.9, 1)
+turns = 1
+blurb = "Its next turn is undone: it loses it."
+skips = true

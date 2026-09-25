@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Dialogue" format=3]
+
+[ext_resource type="Script" path="res://dialogue/dialogue.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://dialogue/line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+voice = 1
+text = "I am {name}, {calling}. The tower is quiet tonight."
+mood = &"calm"
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+voice = 0
+text = "The sands were loud enough for both of us."
+mood = &"grim"
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+voice = 1
+text = "Then rest while you can, {dreamer}. I will be here when you march."
+mood = &"glad"
+
+[resource]
+script = ExtResource("1_dialogue")
+display_name = "Placeholder greeting"
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])

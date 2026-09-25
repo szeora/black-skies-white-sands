@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/settings/looks.gd" id="1_looks"]
+
+[node name="Looks" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_looks")
+key = &"looks"
+title = "Graphics"
+
+[node name="Frame" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/separation = 16
+
+[node name="Row" type="HBoxContainer" parent="Frame"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Whole" type="CheckButton" parent="Frame/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Fullscreen"
+
+[node name="Shake" type="CheckButton" parent="Frame/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Screen shake"
+
+[node name="Sizes" type="OptionButton" parent="Frame/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+
+[node name="Head" type="Label" parent="Frame"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
+theme_override_font_sizes/font_size = 20
+text = "Night effects"
+
+[node name="Effects" type="VBoxContainer" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Note" type="Label" parent="Frame"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
+theme_override_font_sizes/font_size = 16
+text = "Turn these off on a tired machine."
+
+[node name="Filler" type="Control" parent="Frame"]
+layout_mode = 2
+size_flags_vertical = 3

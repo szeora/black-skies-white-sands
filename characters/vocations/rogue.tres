@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Vocation" format=3 uid="uid://b034isib5nm3g"]
+
+[ext_resource type="Script" uid="uid://b5e834k08iexa" path="res://characters/vocations/vocation.gd" id="1_vocation"]
+[ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="1_wiujd"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2_attributes"]
+[ext_resource type="Resource" path="res://characters/passives/stealth.tres" id="5_passive"]
+
+[sub_resource type="Resource" id="Attributes_0"]
+script = ExtResource("2_attributes")
+dexterity = 2
+intellect = 1
+
+[resource]
+script = ExtResource("1_vocation")
+display_name = "Rogue"
+tint = Color(0.36, 0.72, 0.4, 1)
+modifiers = SubResource("Attributes_0")
+row = 0
+passive = ExtResource("5_passive")

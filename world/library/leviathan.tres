@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="Encounter" format=3]
+
+[ext_resource type="Script" path="res://battle/encounter.gd" id="1_encounter"]
+[ext_resource type="Script" path="res://characters/nightmare.gd" id="2_nightmare"]
+[ext_resource type="Resource" path="res://characters/nightmares/leviathan.tres" id="3_leviathan"]
+[ext_resource type="Script" path="res://battle/battle_event.gd" id="4_event"]
+[ext_resource type="Resource" path="res://battle/hazards/flood.tres" id="5_flood"]
+
+[sub_resource type="Resource" id="Event_wave"]
+script = ExtResource("4_event")
+display_name = "Breaking Wave"
+blurb = "Placeholder: the deep sea heaves, and a wave breaks over the area where the party stands thickest."
+first = 1
+every = 2
+harm = 10
+hazard = ExtResource("5_flood")
+rounds = 2
+
+[resource]
+script = ExtResource("1_encounter")
+display_name = "Leviathan"
+foes = Array[ExtResource("2_nightmare")]([ExtResource("3_leviathan")])
+events = Array[ExtResource("4_event")]([SubResource("Event_wave")])
+experience = 400
+currency = 80

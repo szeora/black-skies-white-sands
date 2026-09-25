@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Condition" format=3]
+
+[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="1_condition"]
+
+[resource]
+script = ExtResource("1_condition")
+display_name = "Taking Root"
+tint = Color(0.4, 0.55, 0.3, 1)
+turns = 1
+bane = false
+blurb = "Rooted in the earth: 4 more Guard, and nothing can push or pull you."
+guard = 4
+steadfast = true

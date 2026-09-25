@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Karma" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/karma.gd" id="1_passive"]
+
+[resource]
+script = ExtResource("1_passive")
+display_name = "Karma"
+blurb = "When an enemy damages you, your next hit on that enemy adds the damage you took, up to twice your Psyche."
+suit = 3
+share = 2

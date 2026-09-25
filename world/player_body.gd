@@ -1,0 +1,103 @@
+class_name PlayerBody
+extends Walker
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+signal interacted()
+
+# -------------------------------------------------------------------------------------------------
+
+@export var speed: float = 6.0
+@export var grip: float = 12.0
+@export var sight: float = 24.0
+@export var far_sight: float = 36.0
+
+# -------------------------------------------------------------------------------------------------
+
+const SLOT_BACK: float = 1.75
+const SLOT_ASIDE: float = 1.75
+const SLOT_TAIL: float = 3.5
+
+# -------------------------------------------------------------------------------------------------
+
+@onready var body: Avatar = %Body
+
+var frozen: bool = false
+var reach: float = 24.0
+
+var _shelter: float = 0.0
+
+# =================================================================================================
+# METHODS
+# =================================================================================================
+
+# Stops the player dead and refuses input until something thaws them.
+func freeze() -> void:
+	frozen = true
+	velocity = Vector3.ZERO
+	pass
+
+# Grants a few seconds where no pack can start a fight with the player, used after a fight.
+func shelter(time: float) -> void:
+	_shelter = time
+	pass
+
+# Whether a pack may start a fight with the player right now.
+func touchable() -> bool:
+	return not frozen and _shelter <= 0.0
+
+# Widens the reach packs and relics are seen at when someone in the party is farsighted.
+func set_sight_range(farsighted: bool) -> void:
+	reach = far_sight if farsighted else sight
+	pass
+
+# Dresses the body as the Character leading the party: their model, in their colour.
+func dress(one: Character) -> void:
+	body.dress(one)
+	pass
+
+# Where the follower at that place in the trail should stand, relative to the leader.
+func slot_for(place: int) -> Vector3:
+	var back: Vector3 = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+	var aside: Vector3 = back.cross(Vector3.UP).normalized()
+	match posmod(place, 3):
+		1:
+			return global_position + back * SLOT_BACK - aside * SLOT_ASIDE
+		2:
+			return global_position + back * SLOT_BACK + aside * SLOT_ASIDE
+	return global_position + back * SLOT_TAIL
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Walks on screen-relative input, so up is up whichever way the camera faces.
+func _physics_process(delta: float) -> void:
+	_shelter = maxf(_shelter - delta, 0.0)
+	var steer: Vector2 = Vector2.ZERO
+	if not frozen:
+		steer = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	move(_screen(steer) * speed, grip, delta)
+	pass
+
+# Announces an interact press, for whatever the player is standing at.
+func _unhandled_input(event: InputEvent) -> void:
+	if not frozen and event.is_action_pressed(&"interact"):
+		get_viewport().set_input_as_handled()
+		interacted.emit()
+	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# Turns stick or key input into a world direction, read off the camera's facing.
+func _screen(steer: Vector2) -> Vector3:
+	var view: Camera3D = get_viewport().get_camera_3d()
+	if view == null:
+		return Vector3(steer.x, 0.0, steer.y)
+	var right: Vector3 = Walker.flat(view.global_basis.x).normalized()
+	var back: Vector3 = Walker.flat(view.global_basis.z).normalized()
+	return right * steer.x + back * steer.y

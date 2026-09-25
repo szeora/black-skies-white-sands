@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Companion" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/companion.gd" id="1_passive"]
+[ext_resource type="Resource" path="res://characters/conditions/marked.tres" id="2_marked"]
+
+[resource]
+script = ExtResource("1_passive")
+display_name = "Companion"
+blurb = "A beast you tamed fights beside you: at the start of each of your turns it strikes a Marked enemy, or the nearest one."
+suit = 3
+marked = ExtResource("2_marked")
+bite = 2

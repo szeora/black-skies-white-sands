@@ -1,0 +1,490 @@
+class_name Avatar
+extends Node3D
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+const GROUP: StringName = &"avatars"
+const FEET: Array[StringName] = [&"LeftFoot", &"LeftToes", &"RightFoot", &"RightToes"]
+const LIMBS: Array[StringName] = [&"LeftFoot", &"RightFoot", &"LeftLowerLeg", &"RightLowerLeg",
+		&"Hips", &"LeftHand", &"RightHand"]
+const FLASH_TIME: float = 0.25
+const LIE_HEIGHT: float = 0.4
+const STAND_HEIGHT: float = 0.9
+const REACT_TIME: float = 0.25
+const HOP: float = 0.2
+const NOD: float = 0.2
+const SHUDDER: float = 0.12
+const LUNGE_TIME: float = 0.75
+const CAST_TIME: float = 1.0
+const DEED_TIME: float = 0.5
+const STEP_TIME: float = 0.25
+const LUNGE: float = 0.6
+const RISE: float = 0.5
+const FLASH_GLOW: float = 2.0
+const RIM: ShaderMaterial = preload("res://characters/rim.tres")
+
+# -------------------------------------------------------------------------------------------------
+
+const FEMALE_MODEL: String = "res://assets/models/mixamo/xbot.glb"
+const MALE_MODEL: String = "res://assets/models/mixamo/ybot.fbx"
+const MOVES_FROM: String = FEMALE_MODEL
+const MOVES_FOLDER: String = "res://assets/models/mixamo/moves/"
+const MOVES: StringName = &"moves"
+const BLEND_TIME: float = 0.2
+const WALK_FROM: float = 0.3
+const RUN_FROM: float = 3.2
+const WALK_PACE: float = 1.4
+const RUN_PACE: float = 4.2
+const PACE_EASE: float = 8.0
+const LEAP: float = 20.0
+const LYING: float = 0.25
+const MATTE: float = 0.9
+const DULL: float = 0.3
+const SWIM_PITCH: float = 1.3
+const SWIM_TIP: float = 0.4
+const SWIM_BOB: float = 0.05
+const SWIM_BOB_RATE: float = 2.2
+const SWIM_STROKE: float = 0.7
+const REACT_CLIPS: Dictionary[StringName, StringName] = {
+	&"glad": &"cheer", &"grim": &"headShake",
+}
+
+# -------------------------------------------------------------------------------------------------
+
+@export var tint: Color = Color(0.6, 0.6, 0.6)
+
+# -------------------------------------------------------------------------------------------------
+
+@onready var shape: MeshInstance3D = %Shape
+@onready var nose: MeshInstance3D = %Nose
+
+var model: Node3D = null
+
+var _worn: PackedScene = null
+var _wanted: PackedScene = null
+var _skin: StandardMaterial3D = null
+var _faded: float = 1.0
+var _paints: Array[BaseMaterial3D] = []
+var _colours: Array[Color] = []
+var _meshes: Array[GeometryInstance3D] = []
+var _player: AnimationPlayer = null
+var _pace: float = 0.0
+var _last: Vector3 = Vector3.INF
+var _busy: bool = false
+var _flare: Color = Color.BLACK
+var _mannequin: bool = false
+var _swimming: bool = false
+var _skeleton: Skeleton3D = null
+var _feet: PackedInt32Array = PackedInt32Array()
+var _limbs: PackedInt32Array = PackedInt32Array()
+var _bob: float = 0.0
+
+static var _moves: AnimationLibrary = null
+
+# =================================================================================================
+# METHODS
+# =================================================================================================
+
+# The model a Character is drawn with: their own once they have one, otherwise the Mixamo
+# mannequin for their gender, X Bot standing in for Y Bot until its file is dropped in.
+static func model_for(one: Character) -> PackedScene:
+	if one == null:
+		return null
+	if one.model != null:
+		return one.model
+	var path: String = MALE_MODEL if one.gender == Character.Gender.MALE \
+			and ResourceLoader.exists(MALE_MODEL) else FEMALE_MODEL
+	return load(path) as PackedScene
+
+# Dresses the body as a Character: their model, painted their colour.
+func dress(one: Character) -> void:
+	wear(Avatar.model_for(one))
+	set_tint(one.tint() if one != null else tint)
+	pass
+
+# Puts a model on the body in place of the capsule, or takes it off again with none.
+func wear(scene: PackedScene) -> void:
+	if not is_node_ready():
+		_wanted = scene
+		return
+	if scene == _worn:
+		return
+	_worn = scene
+	if model != null:
+		remove_child(model)
+		model.queue_free()
+		model = null
+	_paints.clear()
+	_colours.clear()
+	_meshes.clear()
+	_player = null
+	_skeleton = null
+	_feet = PackedInt32Array()
+	_limbs = PackedInt32Array()
+	_busy = false
+	shape.visible = scene == null
+	if scene == null:
+		return
+	_mannequin = scene.resource_path in [FEMALE_MODEL, MALE_MODEL]
+	var figure: Node3D = scene.instantiate() as Node3D
+	figure.rotation.y = PI
+	model = Node3D.new()
+	model.name = "Model"
+	model.add_child(figure)
+	add_child(model)
+	_take_materials(figure)
+	_player = _animator(figure)
+	_find_feet(figure)
+	_apply_colours()
+	set_alpha(_faded)
+	_pace = 0.0
+	_last = Vector3.INF
+	_stride()
+	pass
+
+# Lays the body along the water to swim, or stands it upright again, tipping over a moment.
+func set_swimming(on: bool) -> void:
+	if on == _swimming:
+		return
+	_swimming = on
+	var puppet: Node3D = _puppet()
+	var tip: Tween = create_tween()
+	tip.tween_property(puppet, ^"rotation:x", -SWIM_PITCH if on else 0.0, SWIM_TIP)
+	if not on:
+		tip.parallel().tween_property(puppet, ^"position:y", _rest_height(), SWIM_TIP)
+	pass
+
+# Whether the body is swimming.
+func is_swimming() -> bool:
+	return _swimming
+
+# Where the model's feet are in the world, heel then toe of the left foot and of the right; empty
+# for the capsule, or a model without feet on the humanoid skeleton.
+func feet() -> PackedVector3Array:
+	var found: PackedVector3Array = PackedVector3Array()
+	if _skeleton == null or _feet.size() < FEET.size():
+		return found
+	for bone: int in _feet:
+		found.append(_skeleton.global_transform * _skeleton.get_bone_global_pose(bone).origin)
+	return found
+
+# Where the parts of the body that move water are in the world: the feet, the knees, the hips and
+# the hands, in that order; empty for the capsule, or a model without them on the humanoid
+# skeleton.
+func limbs() -> PackedVector3Array:
+	var found: PackedVector3Array = PackedVector3Array()
+	if _skeleton == null or _limbs.size() < LIMBS.size():
+		return found
+	for bone: int in _limbs:
+		found.append(_skeleton.global_transform * _skeleton.get_bone_global_pose(bone).origin)
+	return found
+
+# Paints the body, keeping whatever fade it already has.
+func set_tint(color: Color) -> void:
+	tint = color
+	if _skin != null:
+		_skin.albedo_color = Color(color, _faded)
+	_apply_colours()
+	pass
+
+# Fades the body, switching its materials to alpha only while it is needed, and its rim with it.
+func set_alpha(alpha: float) -> void:
+	_faded = alpha
+	if _skin == null:
+		return
+	shape.set_instance_shader_parameter(&"fade", alpha)
+	nose.set_instance_shader_parameter(&"fade", alpha)
+	_skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if alpha < 1.0 \
+			else BaseMaterial3D.TRANSPARENCY_DISABLED
+	_skin.albedo_color = Color(_skin.albedo_color, alpha)
+	for mesh: GeometryInstance3D in _meshes:
+		mesh.set_instance_shader_parameter(&"fade", alpha)
+	for paint: BaseMaterial3D in _paints:
+		paint.transparency = _skin.transparency
+		paint.albedo_color = Color(paint.albedo_color, alpha)
+	pass
+
+# How faded the body currently is, 1.0 being solid.
+func faded() -> float:
+	return _faded
+
+# Blinks the body a colour and back, glowing past the bloom threshold, for a hit or a heal.
+func flash(color: Color) -> void:
+	if _skin == null:
+		return
+	var beat: Tween = create_tween()
+	beat.tween_property(_skin, "albedo_color", Color(color, _faded), FLASH_TIME * 0.5)
+	beat.tween_property(_skin, "albedo_color", Color(tint, _faded), FLASH_TIME * 0.5)
+	_flare = color
+	var glow: Tween = create_tween()
+	glow.tween_method(_glow, 0.0, 1.0, FLASH_TIME * 0.5)
+	glow.tween_method(_glow, 1.0, 0.0, FLASH_TIME * 0.5)
+	pass
+
+# A small gesture in a conversation: a hop for glad, a shudder for grim, a nod otherwise, or the
+# model's own clip for it where it has one.
+func react(mood: StringName) -> void:
+	if _gesture(REACT_CLIPS.get(mood, &"agree")) > 0.0:
+		return
+	var puppet: Node3D = _puppet()
+	var rest: float = _rest_height()
+	var beat: Tween = create_tween()
+	match mood:
+		&"glad":
+			beat.tween_property(puppet, "position:y", rest + HOP, REACT_TIME * 0.5)
+			beat.tween_property(puppet, "position:y", rest, REACT_TIME * 0.5)
+		&"grim":
+			for side: float in [SHUDDER, -SHUDDER, 0.0]:
+				beat.tween_property(puppet, "rotation:z", side, REACT_TIME / 3.0)
+		_:
+			beat.tween_property(puppet, "rotation:x", -NOD, REACT_TIME * 0.5)
+			beat.tween_property(puppet, "rotation:x", 0.0, REACT_TIME * 0.5)
+	pass
+
+# Plays the animation for an action and returns how long it lasts: the model's own clip named for
+# it where it has one, the placeholder motion otherwise.
+func play_mood(mood: StringName) -> float:
+	if mood == &"stride":
+		return STEP_TIME
+	if mood == &"strike" or mood == &"cast":
+		var length: float = _gesture(mood)
+		if length > 0.0:
+			return length
+	var puppet: Node3D = _puppet()
+	var rest: float = _rest_height()
+	var beat: Tween = create_tween()
+	match mood:
+		&"strike":
+			beat.tween_property(puppet, "position:z", -LUNGE, LUNGE_TIME * 0.35) \
+					.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			beat.tween_property(puppet, "position:z", 0.0, LUNGE_TIME * 0.65) \
+					.set_trans(Tween.TRANS_SINE)
+			return LUNGE_TIME
+		&"cast":
+			beat.tween_property(puppet, "position:y", rest + RISE, CAST_TIME * 0.4) \
+					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			beat.tween_property(puppet, "position:y", rest, CAST_TIME * 0.6) \
+					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			return CAST_TIME
+	beat.tween_property(puppet, "rotation:x", -NOD, DEED_TIME * 0.4)
+	beat.tween_property(puppet, "rotation:x", 0.0, DEED_TIME * 0.6)
+	return DEED_TIME
+
+# Lays the body on its side over a time, for a fall: the model's fall clip where it has one, held
+# at its end.
+func topple(time: float) -> void:
+	if _gesture(&"fall", true) > 0.0:
+		return
+	var fall: Tween = create_tween()
+	fall.set_parallel(true)
+	fall.tween_property(_puppet(), "rotation:z", PI * 0.5, time)
+	fall.tween_property(_puppet(), "position:y", LIE_HEIGHT if model == null else LYING, time)
+	pass
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Builds the placeholder material, with an emission that only a flash lights, puts it on both
+# meshes, lays the painted rim of light over them, and puts on any model asked for early.
+func _ready() -> void:
+	add_to_group(GROUP)
+	_skin = StandardMaterial3D.new()
+	_skin.albedo_color = Color(tint, _faded)
+	_skin.emission_enabled = true
+	_skin.emission = Color.BLACK
+	_skin.emission_energy_multiplier = FLASH_GLOW
+	shape.material_override = _skin
+	nose.material_override = _skin
+	shape.material_overlay = RIM
+	nose.material_overlay = RIM
+	if _wanted != null:
+		wear(_wanted)
+		_wanted = null
+	pass
+
+# Measures how fast the body is going, as drawn, and walks, runs or stands the model to match,
+# or bobs it on the water while it swims.
+func _process(delta: float) -> void:
+	if _swimming:
+		_bob += delta * SWIM_BOB_RATE
+		_puppet().position.y = _rest_height() + sin(_bob) * SWIM_BOB
+	if _player == null or delta <= 0.0:
+		return
+	var at: Vector3 = get_global_transform_interpolated().origin
+	if _last.is_finite():
+		var travelled: Vector3 = at - _last
+		var speed: float = Vector2(travelled.x, travelled.z).length() / delta
+		_pace = 0.0 if speed > LEAP else lerpf(_pace, speed, 1.0 - exp(-PACE_EASE * delta))
+	_last = at
+	if not _busy:
+		_stride()
+	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# Finds the model's humanoid skeleton and the bones of its feet, if it has them.
+func _find_feet(figure: Node3D) -> void:
+	_skeleton = figure.find_child("GeneralSkeleton", true, false) as Skeleton3D
+	if _skeleton == null:
+		return
+	for called: StringName in LIMBS:
+		var limb: int = _skeleton.find_bone(called)
+		if limb < 0:
+			_limbs = PackedInt32Array()
+			break
+		_limbs.append(limb)
+	for called: StringName in FEET:
+		var bone: int = _skeleton.find_bone(called)
+		if bone < 0:
+			_feet = PackedInt32Array()
+			return
+		_feet.append(bone)
+	pass
+
+# What moves for a placeholder motion: the model's own node, or the capsule.
+func _puppet() -> Node3D:
+	return model if model != null else shape
+
+# Where the moving part stands at rest: a model stands on its feet, the capsule on its middle.
+func _rest_height() -> float:
+	return 0.0 if model != null else STAND_HEIGHT
+
+# Copies every material of a model so this body alone can tint, fade and flash them, and lays
+# the painted rim over every mesh. A mannequin's are made matte, with no metal to them: a smooth,
+# shiny body in a bright tint reads as candy.
+func _take_materials(figure: Node3D) -> void:
+	for node: Node in figure.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = node as MeshInstance3D
+		mesh.material_overlay = RIM
+		_meshes.append(mesh)
+		for index: int in range(mesh.get_surface_override_material_count()):
+			var own: BaseMaterial3D = mesh.get_active_material(index) as BaseMaterial3D
+			if own == null:
+				continue
+			var copy: BaseMaterial3D = own.duplicate() as BaseMaterial3D
+			copy.emission_enabled = true
+			copy.emission = Color.BLACK
+			copy.emission_energy_multiplier = FLASH_GLOW
+			if _mannequin:
+				copy.roughness = maxf(copy.roughness, MATTE)
+				copy.metallic = 0.0
+				copy.metallic_specular = DULL
+			mesh.set_surface_override_material(index, copy)
+			_paints.append(copy)
+			_colours.append(own.albedo_color)
+	pass
+
+# Paints a mannequin's materials in the tint over the lightness of their own colour, so each
+# Character's stands apart; a Character's own model keeps its own colours. The fade is kept.
+func _apply_colours() -> void:
+	for index: int in range(_paints.size()):
+		var own: Color = _colours[index]
+		var shown: Color = Color(tint * own.get_luminance()) if _mannequin else own
+		_paints[index].albedo_color = Color(shown, _faded)
+	pass
+
+# Lights every material of the body with the flash colour, by a share from 0 to 1.
+func _glow(share: float) -> void:
+	_skin.emission = _flare * share
+	for paint: BaseMaterial3D in _paints:
+		paint.emission = _flare * share
+	pass
+
+# The model's animation player, made if it has none, with the shared moves added beside its own:
+# every model on the humanoid skeleton plays every shared clip.
+func _animator(figure: Node3D) -> AnimationPlayer:
+	var found: Array[Node] = figure.find_children("*", "AnimationPlayer", true, false)
+	var player: AnimationPlayer = found[0] as AnimationPlayer if not found.is_empty() else null
+	if player == null:
+		player = AnimationPlayer.new()
+		figure.add_child(player)
+		player.root_node = NodePath("..")
+	if not player.has_animation_library(MOVES):
+		player.add_animation_library(MOVES, Avatar._shared_moves())
+	return player
+
+# The clips every model can borrow, gathered once: X Bot's own, then one from every file in the
+# moves folder, under that file's name.
+static func _shared_moves() -> AnimationLibrary:
+	if _moves != null:
+		return _moves
+	_moves = AnimationLibrary.new()
+	Avatar._borrow_clips(load(MOVES_FROM) as PackedScene, &"")
+	if DirAccess.dir_exists_absolute(MOVES_FOLDER):
+		for file: String in ResourceLoader.list_directory(MOVES_FOLDER):
+			if ResourceLoader.exists(MOVES_FOLDER + file, "PackedScene"):
+				Avatar._borrow_clips(load(MOVES_FOLDER + file) as PackedScene,
+						StringName(file.get_basename()))
+	return _moves
+
+# Adds an imported model's clips to the shared moves: all of them under their own names, or, when
+# a name is given, its first clip under that name, in place of any clip already called so.
+static func _borrow_clips(scene: PackedScene, renamed: StringName) -> void:
+	var figure: Node = scene.instantiate() if scene != null else null
+	if figure == null:
+		return
+	for node: Node in figure.find_children("*", "AnimationPlayer", true, false):
+		var player: AnimationPlayer = node as AnimationPlayer
+		var clips: PackedStringArray = player.get_animation_list()
+		if not renamed.is_empty() and not clips.is_empty():
+			if _moves.has_animation(renamed):
+				_moves.remove_animation(renamed)
+			_moves.add_animation(renamed, player.get_animation(clips[0]))
+			break
+		for called: String in clips:
+			_moves.add_animation(StringName(called.get_file()), player.get_animation(called))
+	figure.free()
+	pass
+
+# The name a clip plays under on this model: the game's shared one first, since every humanoid
+# plays the same set, then the model's own, or empty without either.
+func _clip(called: StringName) -> StringName:
+	if _player == null:
+		return &""
+	var shared: StringName = StringName("%s/%s" % [MOVES, called])
+	if _player.has_animation(shared):
+		return shared
+	return called if _player.has_animation(called) else &""
+
+# Walks, runs or stands the model by how fast the body is going, its step matched to its pace. A
+# swimmer plays `swim` when a clip of that name is there, and kicks with the walk until it is.
+func _stride() -> void:
+	var clip: StringName = &"idle"
+	var rate: float = 1.0
+	if _swimming:
+		clip = &"swim" if not _clip(&"swim").is_empty() else &"walk"
+		rate = SWIM_STROKE + _pace / WALK_PACE * 0.3
+	elif _pace > RUN_FROM:
+		clip = &"run"
+		rate = _pace / RUN_PACE
+	elif _pace > WALK_FROM:
+		clip = &"walk"
+		rate = _pace / WALK_PACE
+	var playing: StringName = _clip(clip)
+	if playing.is_empty():
+		return
+	if _player.current_animation != playing:
+		_player.play(playing, BLEND_TIME)
+	_player.speed_scale = clampf(rate, 0.5, 2.0)
+	pass
+
+# Plays a one-off clip if the model has it, holding off the walking until it ends (or for good,
+# when held), and returns how long it lasts: nothing without the clip.
+func _gesture(called: StringName, held: bool = false) -> float:
+	var playing: StringName = _clip(called)
+	if playing.is_empty():
+		return 0.0
+	var length: float = _player.get_animation(playing).length
+	_busy = true
+	_player.speed_scale = 1.0
+	_player.play(playing, BLEND_TIME)
+	if not held:
+		var wait: Tween = create_tween()
+		wait.tween_interval(length)
+		wait.tween_callback(func() -> void: _busy = false)
+	return length

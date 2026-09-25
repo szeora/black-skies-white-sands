@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Condition" format=3]
+
+[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="1_condition"]
+
+[resource]
+script = ExtResource("1_condition")
+display_name = "Territory"
+tint = Color(0.4, 0.7, 0.45, 1)
+turns = 0
+bane = false
+blurb = "Advantage on Reflex, moving costs no Energy, and nothing can impede or displace you. It ends when you take damage."
+keep = 3
+advantage = Array[int]([4])
+stride_free = true
+unimpeded = true
+steadfast = true

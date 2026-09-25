@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Condition" format=3]
+
+[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="1_condition"]
+
+[resource]
+script = ExtResource("1_condition")
+display_name = "Screened"
+blurb = "Your Vanguard holds one of your side: long-range Attacks on you deal half damage, unless shot from a Flank. (Placeholder numbers.)"
+tint = Color(0.5, 0.65, 0.9, 1)
+turns = 0
+bane = false
+placement = 2
+placement_share = 0.5

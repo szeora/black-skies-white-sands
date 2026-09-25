@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Mend" format=3]
+
+[ext_resource type="Script" path="res://actions/kits/mend.gd" id="1_mend"]
+
+[resource]
+script = ExtResource("1_mend")
+display_name = "Mend"
+blurb = "Lay hands on an ally within melee reach, or on yourself, and close the wounds: restore Life equal to twice your Psyche. Not offered to anyone at full Life."
+cost = 2
+reach = 0
+suit = 3

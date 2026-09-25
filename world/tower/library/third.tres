@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TowerFloor" format=3]
+
+[ext_resource type="Script" path="res://world/tower/tower_floor.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+display_name = "Third Floor"
+blurb = "Bare stone, waiting to be furnished."
+level = 3

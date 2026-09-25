@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Element" format=3]
+
+[ext_resource type="Script" path="res://battle/elements/element.gd" id="1_element"]
+[ext_resource type="Resource" path="res://characters/conditions/rooted.tres" id="2_condition"]
+[ext_resource type="Resource" path="res://battle/hazards/thicket.tres" id="3_field"]
+
+[resource]
+script = ExtResource("1_element")
+key = &"bramble"
+display_name = "Bramble"
+blurb = "Growth with intent. A hit Roots; on an Area it grows a Thicket."
+tint = Color(0.36, 0.5, 0.26, 1)
+condition = ExtResource("2_condition")
+field = ExtResource("3_field")

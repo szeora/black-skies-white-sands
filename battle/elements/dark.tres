@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Element" format=3]
+
+[ext_resource type="Script" path="res://battle/elements/element.gd" id="1_element"]
+[ext_resource type="Resource" path="res://characters/conditions/shrouded.tres" id="2_condition"]
+[ext_resource type="Resource" path="res://battle/hazards/darkness.tres" id="3_field"]
+
+[resource]
+script = ExtResource("1_element")
+key = &"dark"
+display_name = "Dark"
+blurb = "A cloth over the eyes of the world. A hit Shrouds; on an Area it lays Darkness."
+tint = Color(0.32, 0.24, 0.44, 1)
+condition = ExtResource("2_condition")
+field = ExtResource("3_field")

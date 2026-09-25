@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Opportunity" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/opportunity.gd" id="1_passive"]
+
+[resource]
+script = ExtResource("1_passive")
+display_name = "Opportunity"
+blurb = "Whenever an enemy adjacent to you or to an ally moves to another Area, you make a free Attack against it, if your armament reaches the Area it left."
+suit = 1
+

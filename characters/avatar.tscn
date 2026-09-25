@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://characters/avatar.gd" id="1_figure"]
+
+[sub_resource type="CapsuleMesh" id="Mesh_body"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="BoxMesh" id="Mesh_nose"]
+size = Vector3(0.2, 0.2, 0.3)
+
+[node name="Figure" type="Node3D"]
+script = ExtResource("1_figure")
+
+[node name="Shape" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, 0.9, 0)
+mesh = SubResource("Mesh_body")
+
+[node name="Nose" type="MeshInstance3D" parent="Shape"]
+unique_name_in_owner = true
+position = Vector3(0, 0.55, -0.4)
+mesh = SubResource("Mesh_nose")

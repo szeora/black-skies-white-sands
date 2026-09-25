@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/panels/rest.gd" id="1_panel"]
+
+[sub_resource type="StyleBoxFlat" id="Style_panel"]
+bg_color = Color(0.1, 0.08, 0.14, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.38, 0.55, 1)
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="Berth" type="PanelContainer"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -450.0
+offset_top = -280.0
+offset_right = 450.0
+offset_bottom = 280.0
+theme_override_styles/panel = SubResource("Style_panel")
+script = ExtResource("1_panel")
+
+[node name="Frame" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Frame"]
+theme_override_font_sizes/font_size = 32
+text = "Rest"
+
+[node name="Standing" type="Label" parent="Frame"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 22
+
+[node name="Tidings" type="Label" parent="Frame"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 20
+
+[node name="Sleep" type="Button" parent="Frame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+theme_override_font_sizes/font_size = 22
+text = "Rest until morning"
+
+[node name="Shut" type="Button" parent="Frame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+theme_override_font_sizes/font_size = 22
+text = "Close"
+

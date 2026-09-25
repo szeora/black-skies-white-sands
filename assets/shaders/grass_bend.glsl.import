@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://04cq8hmjo575"
+path="res://.godot/imported/grass_bend.glsl-6f394b723a0754ce172345947ec58298.res"
+
+[deps]
+
+source_file="res://assets/shaders/grass_bend.glsl"
+dest_files=["res://.godot/imported/grass_bend.glsl-6f394b723a0754ce172345947ec58298.res"]
+
+[params]
+

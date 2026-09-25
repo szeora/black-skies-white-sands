@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SupportAction" format=3]
+
+[ext_resource type="Script" path="res://actions/types/support.gd" id="1_boon"]
+[ext_resource type="Resource" path="res://characters/conditions/presaged.tres" id="2_condition"]
+
+[resource]
+script = ExtResource("1_boon")
+display_name = "Presage"
+blurb = "Foresee an ally\u0027s fate and turn it aside: the next Attack that would hit them misses entirely."
+cost = 2
+reach = 4
+suit = 2
+condition = ExtResource("2_condition")
+exclusive = true

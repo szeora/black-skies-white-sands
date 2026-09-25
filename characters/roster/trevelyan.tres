@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="Character" format=3 uid="uid://dgqvaonwmtije"]
+
+[ext_resource type="Script" uid="uid://cqqn28sj0a48g" path="res://characters/character.gd" id="1_character"]
+[ext_resource type="Script" uid="uid://b1yrka8wl7hge" path="res://characters/archetypes/archetype.gd" id="2_archetype"]
+[ext_resource type="Resource" path="res://characters/races/human.tres" id="3_race"]
+[ext_resource type="Resource" uid="uid://b034isib5nm3g" path="res://characters/vocations/rogue.tres" id="4_vocation"]
+[ext_resource type="Resource" uid="uid://bw2hxefmp7n1j" path="res://characters/archetypes/hunter.tres" id="5_archetype"]
+[ext_resource type="Resource" uid="uid://cvvmgahpm2btj" path="res://characters/traits/companion.tres" id="6_tree"]
+[ext_resource type="Texture2D" uid="uid://b2r41sw46mcva" path="res://assets/textures/portraits/trevelyan_portrait.png" id="7_face"]
+[ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="8_item"]
+[ext_resource type="Resource" path="res://items/library/light_bow.tres" id="9_light_bow"]
+[ext_resource type="Script" uid="uid://ccprieooaoffv" path="res://characters/scar.gd" id="9_pci57"]
+[ext_resource type="Resource" path="res://items/library/light_blade.tres" id="10_light_blade"]
+[ext_resource type="Script" uid="uid://04nvfkj071dr" path="res://characters/traits/trait.gd" id="11_5puwn"]
+[ext_resource type="Resource" path="res://items/library/light_armor.tres" id="11_light_armor"]
+
+[sub_resource type="Resource" id="Item_light_bow"]
+script = ExtResource("8_item")
+article = ExtResource("9_light_bow")
+
+[sub_resource type="Resource" id="Item_light_blade"]
+script = ExtResource("8_item")
+article = ExtResource("10_light_blade")
+
+[sub_resource type="Resource" id="Item_light_armor"]
+script = ExtResource("8_item")
+article = ExtResource("11_light_armor")
+
+[resource]
+script = ExtResource("1_character")
+id = &"trevelyan"
+display_name = "Trevelyan"
+portrait = ExtResource("7_face")
+gender = 1
+race = ExtResource("3_race")
+vocation = ExtResource("4_vocation")
+archetypes = Array[ExtResource("2_archetype")]([ExtResource("5_archetype")])
+tree = ExtResource("6_tree")
+in_party = true
+armaments = Array[ExtResource("8_item")]([SubResource("Item_light_bow"), SubResource("Item_light_blade")])
+armor = SubResource("Item_light_armor")

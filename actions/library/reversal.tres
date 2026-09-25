@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Reversal" format=3]
+
+[ext_resource type="Script" path="res://actions/kits/reversal.gd" id="1_kit"]
+[ext_resource type="Resource" path="res://characters/conditions/reversed.tres" id="2_condition"]
+
+[resource]
+script = ExtResource("1_kit")
+display_name = "Reversal"
+blurb = "Contest your Volition against the target Logic: on a success you cancel its next turn; on a failure you and it each lose 3 Essence."
+cost = 2
+spell = true
+reach = 2
+suit = 2
+condition = ExtResource("2_condition")

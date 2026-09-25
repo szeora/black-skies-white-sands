@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="Nightmare" format=3 uid="uid://bybjhkk2mve0"]
+
+[ext_resource type="Script" uid="uid://c2lu0rrq1l2k7" path="res://characters/nightmare.gd" id="1_nightmare"]
+[ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="2_action"]
+[ext_resource type="Texture2D" uid="uid://bsdoy81iqefeq" path="res://assets/textures/placeholder/face_husk.png" id="3_face"]
+[ext_resource type="Script" uid="uid://36irjebtxhvw" path="res://characters/conditions/condition.gd" id="4_7qmrs"]
+[ext_resource type="Resource" path="res://battle/tactics/brute.tres" id="4_tactics"]
+[ext_resource type="Resource" path="res://actions/library/claw.tres" id="5_claw"]
+[ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="5_xbm13"]
+[ext_resource type="Resource" path="res://actions/library/move.tres" id="6_move"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="9_attributes"]
+
+[sub_resource type="Resource" id="Attributes_0"]
+script = ExtResource("9_attributes")
+strength = 6
+dexterity = 1
+intellect = 1
+psyche = 2
+
+[resource]
+script = ExtResource("1_nightmare")
+display_name = "Colossus"
+blurb = "Placeholder: a Nightmare so wide it fills an area on its own."
+tint = Color(0.5, 0.26, 0.34, 1)
+portrait = ExtResource("3_face")
+stature = 2.0
+alone = true
+life = 96
+initiative = 1
+guard = 8
+poise = 5
+scores = SubResource("Attributes_0")
+actions = Array[ExtResource("2_action")]([ExtResource("5_claw"), ExtResource("6_move")])
+tactics = ExtResource("4_tactics")
+experience = 60
+currency = 16

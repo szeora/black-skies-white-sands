@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Radiance" format=3]
+
+[ext_resource type="Script" path="res://actions/kits/radiance.gd" id="1_radiance"]
+
+[resource]
+script = ExtResource("1_radiance")
+harm = 4
+whole_area = true
+display_name = "Radiance"
+blurb = "Burst into daylight over an Area holding enemies: each takes 4 + your Psyche in damage, cut by Guard, and is struck by Light: Blinded, and revealed if Hidden. (Recommendation.)"
+cost = 2
+spell = true
+reach = 2
+suit = 1

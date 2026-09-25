@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Oath" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/oath.gd" id="1_passive"]
+[ext_resource type="Resource" path="res://characters/conditions/sworn.tres" id="2_sworn"]
+[ext_resource type="Resource" path="res://characters/conditions/forsworn.tres" id="3_forsworn"]
+
+[resource]
+script = ExtResource("1_passive")
+display_name = "Oath"
+blurb = "Protecting an ally grants 2 Essence and doubles your Guard until you take damage. An ally falling beside you costs 2 Essence and zeroes your Guard until you take damage."
+suit = 0
+sworn = ExtResource("2_sworn")
+forsworn = ExtResource("3_forsworn")

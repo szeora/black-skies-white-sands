@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Amulet" format=3]
+
+[ext_resource type="Script" path="res://items/amulet.gd" id="1_article"]
+[ext_resource type="Resource" path="res://characters/passives/reserve.tres" id="2_reserve"]
+
+[resource]
+script = ExtResource("1_article")
+display_name = "Hourglass Charm"
+blurb = "Placeholder: sand that falls slower than it should. What you do not spend, you keep."
+value = 32
+passive = ExtResource("2_reserve")

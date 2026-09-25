@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Spark" format=3]
+
+[ext_resource type="Script" path="res://actions/kits/spark.gd" id="1_kit"]
+
+[resource]
+script = ExtResource("1_kit")
+display_name = "Spark"
+blurb = "Your Area becomes an element of your choice: everyone else standing in it gains its Condition every round. Casting it again on your own Spark ends it, for free."
+cost = 2
+spell = true
+reach = 3
+suit = 2

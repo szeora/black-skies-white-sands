@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/pause/tabs/inventory.gd" id="1_tab"]
+[ext_resource type="PackedScene" path="res://interface/dialogue/bust.tscn" id="2_sitter"]
+
+[node name="Stores" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_tab")
+key = &"stores"
+title = "Inventory"
+
+[node name="Frame" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/separation = 24
+
+[node name="Kept" type="VBoxContainer" parent="Frame"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Tabs" type="HBoxContainer" parent="Frame/Kept"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Hint" type="Label" parent="Frame/Kept"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
+theme_override_font_sizes/font_size = 15
+text = "Z and C turn the pockets"
+
+[node name="Scroll" type="ScrollContainer" parent="Frame/Kept"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Rows" type="VBoxContainer" parent="Frame/Kept/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Note" type="Label" parent="Frame/Kept"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="Bearer" type="VBoxContainer" parent="Frame"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Who" type="HBoxContainer" parent="Frame/Bearer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Bust" parent="Frame/Bearer" instance=ExtResource("2_sitter")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 420)
+layout_mode = 2
+size_flags_vertical = 3
+turn = -20.0
+distance = 5.2
+height = 0.95
+
+[node name="Worn" type="VBoxContainer" parent="Frame/Bearer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6

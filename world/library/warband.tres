@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Encounter" format=3]
+
+[ext_resource type="Script" path="res://battle/encounter.gd" id="1_encounter"]
+[ext_resource type="Script" path="res://characters/nightmare.gd" id="2_nightmare"]
+[ext_resource type="Resource" path="res://characters/nightmares/husk.tres" id="3_husk"]
+[ext_resource type="Resource" path="res://characters/nightmares/wraith.tres" id="4_wraith"]
+[ext_resource type="Resource" path="res://characters/nightmares/colossus.tres" id="5_colossus"]
+
+[resource]
+script = ExtResource("1_encounter")
+display_name = "Warband"
+foes = Array[ExtResource("2_nightmare")]([ExtResource("5_colossus"), ExtResource("3_husk"), ExtResource("4_wraith")])
+experience = 80
+currency = 16

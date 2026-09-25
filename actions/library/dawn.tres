@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Dawn" format=3]
+
+[ext_resource type="Script" path="res://actions/kits/dawn.gd" id="1_dawn"]
+
+[resource]
+script = ExtResource("1_dawn")
+display_name = "Dawn"
+blurb = "Lay a hand of light on an ally within your reach, or on yourself: they regain Life equal to twice your Psyche and lose their first harmful Condition that is not a Curse. (Recommendation.)"
+cost = 2
+reach = 0
+suit = 3

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Divergence" format=3]
+
+[ext_resource type="Script" path="res://actions/kits/divergence.gd" id="1_divergence"]
+
+[resource]
+script = ExtResource("1_divergence")
+display_name = "Divergence"
+blurb = "Fire two rays of one chosen Element into an Area: 4 + Intellect damage each, one on each of the two foremost enemies there, or both on a lone enemy. (Placeholder damage.)"
+cost = 2
+spell = true
+reach = 2
+suit = 1
+harm = 4
+rays = 2
+focus = 2

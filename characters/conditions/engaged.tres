@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Condition" format=3]
+
+[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="1_condition"]
+
+[resource]
+script = ExtResource("1_condition")
+display_name = "Engaged"
+blurb = "An enemy shares your Area: your long-range Attacks deal half damage, and walking out gives each enemy here a free Attack. (Placeholder numbers.)"
+tint = Color(0.95, 0.55, 0.3, 1)
+turns = 0
+bane = false
+placement = 1
+placement_share = 0.5

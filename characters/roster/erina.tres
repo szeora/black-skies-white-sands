@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Character" format=3]
+
+[ext_resource type="Script" path="res://characters/character.gd" id="1_character"]
+[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="2_archetype"]
+[ext_resource type="Resource" path="res://characters/races/leshen.tres" id="3_race"]
+[ext_resource type="Resource" path="res://characters/vocations/cleric.tres" id="4_vocation"]
+[ext_resource type="Resource" path="res://characters/archetypes/druid.tres" id="5_archetype"]
+[ext_resource type="Resource" path="res://characters/traits/companion.tres" id="6_tree"]
+[ext_resource type="Texture2D" path="res://assets/textures/portraits/erina_portrait.png" id="7_face"]
+[ext_resource type="Script" path="res://items/item.gd" id="8_item"]
+[ext_resource type="Resource" path="res://items/library/medium_focus.tres" id="9_medium_focus"]
+[ext_resource type="Resource" path="res://items/library/medium_armor.tres" id="10_medium_armor"]
+
+[sub_resource type="Resource" id="Item_medium_focus"]
+script = ExtResource("8_item")
+article = ExtResource("9_medium_focus")
+
+[sub_resource type="Resource" id="Item_medium_armor"]
+script = ExtResource("8_item")
+article = ExtResource("10_medium_armor")
+
+[resource]
+script = ExtResource("1_character")
+id = &"erina"
+display_name = "Erina"
+portrait = ExtResource("7_face")
+race = ExtResource("3_race")
+vocation = ExtResource("4_vocation")
+archetypes = Array[ExtResource("2_archetype")]([ExtResource("5_archetype")])
+tree = ExtResource("6_tree")
+armaments = Array[ExtResource("8_item")]([SubResource("Item_medium_focus")])
+armor = SubResource("Item_medium_armor")

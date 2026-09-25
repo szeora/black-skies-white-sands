@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Amulet" format=3]
+
+[ext_resource type="Script" path="res://items/amulet.gd" id="1_article"]
+[ext_resource type="Script" path="res://actions/action.gd" id="2_action"]
+[ext_resource type="Resource" path="res://actions/library/firebolt.tres" id="3_firebolt"]
+
+[resource]
+script = ExtResource("1_article")
+display_name = "Ember Charm"
+blurb = "Warm to the touch. Teaches the bearer a firebolt."
+value = 24
+grants = Array[ExtResource("2_action")]([ExtResource("3_firebolt")])

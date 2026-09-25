@@ -1,0 +1,222 @@
+# Black Skies White Sands — Terrain
+
+How to make the overworld's ground and bring it into the game. The ground is **one heightmap
+file**, `world/terrain/height.exr`, and beside it **one ground map**, `world/terrain/ground.png`,
+saying what covers the ground. Everything else — the drawn sand and rock, the sea, its shore and its
+waves, what the party walks on, the map sheet, where fights can be staged — is built from those two
+files when the world loads. The island in the game today is a placeholder written by a script
+(`world/terrain/placeholder_desert.gd`) into exactly these files and the river's course
+(`world/terrain/river.tres`), so replacing it with a real one is replacing files and placing the
+pools and the river.
+
+---
+
+## The file
+
+| | |
+| --- | --- |
+| **Format** | OpenEXR, float (32-bit best, 16-bit fine), one grey channel |
+| **Values** | Height in **metres**. `0` is the tower's floor; the sea stands at −3 |
+| **Size** | Any; square is simplest. N × N pixels cover (N − 1) × Pixel Size metres |
+| **Centre** | The middle pixel is the tower, at the world's origin |
+| **Orientation** | The top of the image is north (−Z in Godot); its right edge is east (+X) |
+
+Today's file is 1201 × 1201 pixels at **0.5 m a pixel**: 600 m across, an island about 440 m wide
+with deep water all round it. A bigger world is a bigger file; set **Pixel Size** on the `Terrain`
+node in `world/overworld.tscn` to the metres one pixel covers. Finer pixels make sharper cliffs and
+crisper dunes, and they cost memory and loading time rather than frame time: the game draws far
+ground coarser by itself, however fine the file is.
+
+Heights stored as 0–1 instead of metres (what many tools do by default) also work: set **Height
+Scale** to the tool's height range and **Height Offset** so the tower's plaza lands on 0.
+
+**Why EXR and not PNG:** Godot reads a 16-bit PNG as 8-bit, which cuts every height into 256
+terraces. EXR keeps the exact value.
+
+---
+
+## What the game relies on
+
+1. **A flat plaza at 0 around the tower.** The tower, its door and the spot the party walks out to
+   all stand there. Today it is flat for 16 m around the middle.
+2. **Up to 45° is walkable; steeper is a wall.** The party walks along a steep face, never up it.
+   A cliff meant to stop them should be over 55° for at least 2 m of its height, and should **rise
+   across at least four pixels** (2 m at half a metre) — squeezed into one or two, wherever its
+   edge runs diagonally to the pixels it saws into a staircase of teeth.
+3. **The sea is the edge of the world, and it is open.** The water stands at −3 m everywhere. The
+   party wades in, slower the deeper it gets, and swims once it is past chest deep; out over sea
+   deeper than 17 m something vast rises against them, so no one swims off the map, and there are
+   no walls to place anywhere. The coast reads best as a gentle low beach where the waves run up
+   (a few degrees), carrying on **under the water** as a **shelf** that eases down to about a
+   metre deep — so the land never just ends at the waterline — then the seabed falling into deep
+   water, where it turns dark. **Vary it along the coast** so it never reads as a ring: the
+   placeholder's shelf runs from a few steps to 30 m wide and eases down to 0.9 m, falls away to
+   8 m over a sharp 12 m drop in places and a long 40 m slope in others, and reaches −22 m 45 m
+   further out; the deep must pass 17 m within easy swimming of the shore. The waves
+   read the shape you give it by themselves: they break where the water grows too shallow for them,
+   on a reef edge where the drop is sharp and gradually over a long slope. Take the ground well
+   under the sea toward the edges of the file — today −22 m — so the water is deep all round; the
+   sea carries on to the horizon past the file's edge. Any hollow that dips below −3 m fills with
+   the same water, so keep inland hollows, river beds included, above it.
+4. **Pools are placed, not painted.** A pool is a `Pool` node (`world/terrain/pool.tscn`) in
+   `world/overworld.tscn` under `Inland`: set its **level** (the height its water stands at, in
+   metres) and its **size** (the width and depth of the oval patch it may fill). Its water shows
+   wherever the ground in that oval is below its level, so the basin you dig is the pool's shape —
+   make it as irregular as you like — with the ground a little above the water everywhere else in
+   the oval, or the water shows through the gaps. Wading and the knee-deep stop work in pools as
+   they do in the sea: a pool deeper than 1.45 m in the middle is swum.
+5. **A river is a course along its water.** The `River` node (`world/terrain/river.tscn`) under
+   `Inland` lays its water along a **course**, a `Curve3D` whose points sit on the surface of the
+   water, from its spring down to the sea (`mouth_level`, −3 m, where it gives way to the sea);
+   the placeholder's is `world/terrain/river.tres`, which a `Path3D` can share to edit it in the
+   editor. Its **width** is the strip it may fill, wider than the water. Dig the channel in the
+   heightmap under that course, with banks above the water all along the strip. It flows at
+   `current` metres a second, quicker over shallows. Keep it under 1.45 m deep if it should be
+   waded across everywhere (the placeholder's is 1.3 m in its middle, head and shoulders on a
+   wader); deeper, and it is swum.
+6. **Props are placed by x and z only.** Roamers, relics and buildings are set down on the
+   ground wherever they stand on the map; their height in the scene is ignored.
+7. **Fights need room.** A fight is staged near where a pack is met, on ground 60 × 32 m (the
+   court and the lanes the sides march in along), **all of it on dry land** and out of every water. Nothing is levelled:
+   the court lies over the ground as it is, so a fight on a gentle dune looks like one. The world
+   prefers ground where the court stays within 1.5 m of level and nothing under it is steeper than
+   35°, and looks up to 48 m away for it. Leave gentle stretches where packs roam.
+8. **The camera looks down at 36° from the south-east.** Anything more than about 3 m tall hides
+   the party standing right behind it, on its north-west side. The ground opens a see-through hole
+   when that happens, so it is never game-breaking, but tall features read best where the party
+   passes in front of them.
+
+---
+
+## Making it in Blender
+
+Sculpt or model the landscape as a plane in metres, the tower at the origin, Blender's +Y as north.
+Then render its height straight down into an EXR:
+
+1. **Camera:** Orthographic, pointing straight down (rotation 0, 0, 0), above the highest point.
+   **Orthographic Scale = the image size in pixels × metres per pixel** (320.5 for a 641-pixel map
+   at 0.5 m), so pixel centres land on whole half-metres.
+2. **Material** on the terrain: *Geometry → Position → Separate XYZ → Z* into an *Emission* shader
+   of strength 1. The emitted value is the height in metres. Blender may not emit below zero, and
+   the seabed lies well below it, so add a constant first (*Math → Add*, say 20) and set **Height
+   Offset** to −20 on the `Terrain` node.
+3. **Colour management:** View Transform *Standard*, Look *None*, exposure 0, gamma 1 — anything
+   else bends the numbers. In Cycles, also set *Film → Pixel Filter* to its smallest width, so no
+   pixel borrows its neighbours' heights.
+4. **Output:** resolution N × N, file format *OpenEXR*, colour *BW*, depth *Float (Full)*. Render
+   one frame and save it as `height.exr`.
+
+Dedicated terrain tools (Gaea, World Machine, World Creator, Instant Terra) export a float EXR
+heightmap directly; pick metres if the tool offers it, otherwise use Height Scale and Offset.
+
+**A Gaea mountain comes through well — as a mass.** Its ridges, gullies, erosion and talus
+arrive exactly as made, and the game adds the rock's grain in the shading wherever the ground map
+or the slope says rock: joints, grit and chips a few centimetres across, laid on from all three
+sides so a steep face never smears. What a heightmap cannot do well is a **sheer face**: a
+wall rising many metres over a pixel or two is drawn by long, thin triangles that tooth along its
+edges and stretch its shading, and it cannot lean out at all. So keep the heightmap's cliffs to
+about 75° at most (rising across four pixels or more), give every formation a steep foot (over
+55° for at least 2 m of height) so nobody can walk up it, and let **rock meshes** carry what must
+be sheerer. **Mountains and trees are your meshes**: model them in Blender, export glTF, and
+stand them in `world/overworld.tscn` like the tower — as a `StaticBody3D` on the World layer, so
+the camera fades them out when they block the party — along with whatever no heightmap can hold
+at any size (overhangs, arches, caves, ruins, buildings). The formations in the placeholder
+heightmap and the boulders round them hold their places until yours arrive; a mesh can wear the
+same rock shading laid on in the world, or bring its own textures.
+
+---
+
+## Dropping it in
+
+1. Replace `world/terrain/height.exr` and `world/terrain/ground.png` with the new files, keeping
+   the names. Keep their `.import` files: the heightmap imports as a texture, *VRAM Uncompressed*,
+   without mipmaps, which is what lets an exported game read the heights; the ground map imports
+   *Lossless*, with mipmaps, so its edges do not bleed.
+2. Open the editor. The terrain, the sea, the pools and the river in `world/overworld.tscn`
+   rebuild from them.
+3. Move roamers and relics where they belong, the pools onto their basins and the river's
+   course along its channel; only x and z matter for props, and a pool's level and the river's
+   course are their own.
+4. Run `tests/run.sh terrain world`. The terrain probe checks the heights against the ground the
+   party stands on, the flat plaza, the rim under the sea, that the shore closes all the way round
+   the island, that every pool's water stays inside its oval, that the river runs downhill inside
+   its banks, that every prop stands on the sand, that rock turns the party away and that fights
+   find dry, gentle ground. A few of its checks name
+   places on today's map (a rock cluster, a dune field, the oasis); those move to the new map's
+   equivalents — ask for it.
+5. The corner map is a picture taken from above, so it needs taking again after the ground
+   changes (`assets/textures/placeholder/world_map.png`); ask for it.
+
+---
+
+## The ground map
+
+`ground.png`, the same size and orientation as the heightmap, 8 bits a channel:
+
+| Channel | Means | Today |
+| --- | --- | --- |
+| Red | **Rock**, whatever the slope. Paint the whole formation, crest to foot; a soft edge becomes scree, and stones lie strewn for about 11 m round it | Every formation, fading out over 4 m |
+| Green | **Damp sand**, darker and a little glossy; where it is strongest, a silty bed | The river's bed and every pool, fading up their banks over 3 m |
+| Blue | **How alive the ground is**: under 0.1, sand; round 0.3, dry dirt and gravel; from about 0.75, dark, lush soil; and from 0.6 up, green grass grows on it (the Meadow) | The river's bed and 2.5 m up its banks at 0.5, soil but no grass; the rest of this island is white sand |
+| Alpha | Free, for the other kinds of ground the map brings (salt, ash...) | Unused |
+
+Steep ground turns to rock on its own; red is for rock that is not steep — the tops and feet of
+formations, flat rock shelves. Gaea and World Machine export such masks directly (a slope or flow
+mask into red, a wetness mask into green, a narrow blur of it into blue); in Blender, paint them
+as vertex colours or a texture and render it straight down like the heightmap. When your map
+brings other kinds of ground, alpha takes them, blended in the ground's shader; send the draft
+and it gets built around what the map needs.
+
+---
+
+## Painting the ground
+
+The ground map can be painted straight onto the ground in the editor, the way the painterly
+terrain you found works:
+
+1. Open `world/overworld.tscn` and select the **Terrain** node. A bar appears in the 3D view's
+   toolbar.
+2. Switch **Paint ground** on and pick a layer: **Rock**, **Damp**, **Life** or **Free** (the
+   fourth channel, not drawn yet).
+3. Set the brush: **Size** (its radius in metres), **Strength** (how much each dab lays on) and
+   **Hardness** (how far out from its middle it lays on fully before fading to its rim). Its rim is
+   ragged, so a patch has the edge of a brush stroke, not of a circle.
+4. Drag over the ground with the left button. **Erase** takes the layer off instead. The ground
+   shows it at once; when a stroke ends, green grass springs up wherever life is painted past 0.6.
+   Every stroke is one step of undo.
+5. **Save**, or save the scene, to write the map back to `world/terrain/ground.png`.
+
+Life lays soil first and grass once it is thick; rock lays stone and scree with strewn stones round
+it; damp darkens the sand. Painting does not change the shape of the ground: that is still the
+heightmap. Running the placeholder generator again writes over everything painted, so once you
+paint, the map is yours.
+
+---
+
+## The ground's look
+
+**The brushwork** (off for now, kept to come back to): the sand brushed with a brush's bristle
+marks along the dunes' form. Switch it on with the **Brushwork** look toggle to compare; its
+sizes are its own group in the sand's material.
+
+The sand, the ripples, the rock and the glints are one material, `world/terrain/sand.tres`, and
+every value in it is a placeholder to tune in the inspector: tone, ripple size and depth, the
+grain, where sand turns to rock (by slope, today above about 48°), how the rock is bedded, fluted,
+jointed and chipped (its own group, shared with the boulders' material), how many stones lie
+strewn round it, how many grains glint, how fast the wind creeps the ripples, how deep feet press their prints,
+and how far the wet band reaches up the beach. The flat sand a battle stands on when it runs alone uses the same material. The water is
+`world/terrain/water.tres`: how clear it is (how fast it swallows each colour), the glow of its
+deep and the colour of its foam, how much it bends what lies under it and how strongly it gives
+back what stands over it and the sky, the moon's caustics, glitter and sheen, the swell, the
+wind's chop and the rings walkers leave. How
+the sea's waves come in (their height, how often, how their timing wanders along the shore, how
+far they run up the beach) is set on the Sea node itself. **The wind** — which way it blows, how
+fast and how gusty — is one setting for the whole world, in Project Settings under Shader Globals
+(`wind_heading`, `wind_speed`, `wind_gusts`); the lakes, the sea, the sand's ripples and the grass
+all follow it. **The plants** are one file a kind in `world/terrain/flora/` — grass, river weed,
+seagrass — each saying which ground it grows on, how thick, and how its blades are shaped, tinted
+and moved; a new underwater kind is a new file added to the Vegetation node's list. **The blue
+grass spreading from the Tower** is the Growth node (how many channels, how long and wide, how
+much they curl round it) with its look in `tower_grass.tres`; it lies on the sand wherever your
+map puts the Tower, whatever the blue says. The green grass (`grass.tres`) waits for a greener
+part of the map.

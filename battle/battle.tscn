@@ -1,0 +1,213 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://battle/battle.gd" id="1_battle"]
+[ext_resource type="Script" path="res://battle/action_runner.gd" id="2_runner"]
+[ext_resource type="Script" path="res://characters/character.gd" id="3_character"]
+[ext_resource type="Resource" path="res://characters/roster/dreamer.tres" id="4_dreamer"]
+[ext_resource type="Resource" path="res://characters/roster/trevelyan.tres" id="5_trevelyan"]
+[ext_resource type="Resource" path="res://characters/roster/sharona.tres" id="6_sharona"]
+[ext_resource type="Resource" path="res://characters/roster/evan.tres" id="7_evan"]
+[ext_resource type="Resource" path="res://characters/nightmares/husk.tres" id="8_husk"]
+[ext_resource type="Resource" path="res://characters/nightmares/wraith.tres" id="9_wraith"]
+[ext_resource type="Script" path="res://characters/nightmare.gd" id="32_nightmare"]
+[ext_resource type="Script" path="res://battle/turn_cycle.gd" id="10_cycle"]
+[ext_resource type="Script" path="res://battle/phases/opening.gd" id="11_opening"]
+[ext_resource type="Script" path="res://battle/phases/round.gd" id="12_round"]
+[ext_resource type="Script" path="res://battle/phases/turn.gd" id="13_turn"]
+[ext_resource type="Script" path="res://battle/phases/player.gd" id="14_player"]
+[ext_resource type="Script" path="res://battle/phases/enemy.gd" id="15_enemy"]
+[ext_resource type="Script" path="res://battle/phases/close.gd" id="16_close"]
+[ext_resource type="Script" path="res://battle/phases/finish.gd" id="17_finish"]
+[ext_resource type="Script" path="res://battle/controller/player_controller.gd" id="18_command"]
+[ext_resource type="Script" path="res://battle/controller/states/idle.gd" id="19_idle"]
+[ext_resource type="Script" path="res://battle/controller/states/chosen.gd" id="20_chosen"]
+[ext_resource type="Script" path="res://battle/controller/states/busy.gd" id="21_busy"]
+[ext_resource type="Script" path="res://battle/objectives/eliminate.gd" id="22_eliminate"]
+[ext_resource type="Script" path="res://battle/objectives/wipe.gd" id="23_wipe"]
+[ext_resource type="PackedScene" path="res://interface/battle/hud.tscn" id="24_hud"]
+[ext_resource type="PackedScene" path="res://interface/screens/result.tscn" id="25_debrief"]
+[ext_resource type="Script" path="res://battle/formation.gd" id="27_formation"]
+[ext_resource type="Script" path="res://battle/battle_area.gd" id="28_area"]
+[ext_resource type="Script" path="res://battle/controller/states/aiming.gd" id="30_aiming"]
+[ext_resource type="Script" path="res://battle/battle_camera.gd" id="31_lens"]
+
+[node name="Battle" type="Node3D"]
+physics_interpolation_mode = 2
+script = ExtResource("1_battle")
+allies = Array[ExtResource("3_character")]([ExtResource("4_dreamer"), ExtResource("5_trevelyan"), ExtResource("6_sharona"), ExtResource("7_evan")])
+foes = Array[ExtResource("32_nightmare")]([ExtResource("8_husk"), ExtResource("8_husk"), ExtResource("9_wraith"), ExtResource("9_wraith")])
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+fov = 55.0
+script = ExtResource("31_lens")
+
+[node name="Runner" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_runner")
+
+[node name="Formation" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("27_formation")
+
+[node name="Allies" type="Node3D" parent="Formation"]
+
+[node name="Rear" type="Node3D" parent="Formation/Allies" node_paths=PackedStringArray("neighbours")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 0)
+script = ExtResource("28_area")
+display_name = "Left Rearguard"
+row = 0
+neighbours = [NodePath("../Vanguard"), NodePath("../Top"), NodePath("../Bottom")]
+spread = Vector3(0, 0, 4)
+size = Vector2(8, 16)
+
+[node name="Vanguard" type="Node3D" parent="Formation/Allies" node_paths=PackedStringArray("neighbours")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 0)
+script = ExtResource("28_area")
+display_name = "Left Vanguard"
+neighbours = [NodePath("../Rear"), NodePath("../Top"), NodePath("../Bottom"), NodePath("../../Foes/Vanguard")]
+spread = Vector3(0, 0, 4)
+size = Vector2(8, 16)
+
+[node name="Top" type="Node3D" parent="Formation/Allies" node_paths=PackedStringArray("neighbours")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -12)
+script = ExtResource("28_area")
+display_name = "Upper Left Flank"
+row = 2
+neighbours = [NodePath("../Vanguard"), NodePath("../Rear"), NodePath("../../Foes/Top")]
+spread = Vector3(4, 0, 0)
+size = Vector2(16, 8)
+
+[node name="Bottom" type="Node3D" parent="Formation/Allies" node_paths=PackedStringArray("neighbours")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 12)
+script = ExtResource("28_area")
+display_name = "Lower Left Flank"
+row = 2
+neighbours = [NodePath("../Vanguard"), NodePath("../Rear"), NodePath("../../Foes/Bottom")]
+spread = Vector3(4, 0, 0)
+size = Vector2(16, 8)
+
+[node name="Foes" type="Node3D" parent="Formation"]
+
+[node name="Vanguard" type="Node3D" parent="Formation/Foes" node_paths=PackedStringArray("neighbours")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0)
+script = ExtResource("28_area")
+display_name = "Right Vanguard"
+camp = 1
+neighbours = [NodePath("../Rear"), NodePath("../Top"), NodePath("../Bottom"), NodePath("../../Allies/Vanguard")]
+spread = Vector3(0, 0, 4)
+size = Vector2(8, 16)
+
+[node name="Rear" type="Node3D" parent="Formation/Foes" node_paths=PackedStringArray("neighbours")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 0)
+script = ExtResource("28_area")
+display_name = "Right Rearguard"
+camp = 1
+row = 0
+neighbours = [NodePath("../Vanguard"), NodePath("../Top"), NodePath("../Bottom")]
+spread = Vector3(0, 0, 4)
+size = Vector2(8, 16)
+
+[node name="Top" type="Node3D" parent="Formation/Foes" node_paths=PackedStringArray("neighbours")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -12)
+script = ExtResource("28_area")
+display_name = "Upper Right Flank"
+camp = 1
+row = 2
+neighbours = [NodePath("../Vanguard"), NodePath("../Rear"), NodePath("../../Allies/Top")]
+spread = Vector3(4, 0, 0)
+size = Vector2(16, 8)
+
+[node name="Bottom" type="Node3D" parent="Formation/Foes" node_paths=PackedStringArray("neighbours")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 12)
+script = ExtResource("28_area")
+display_name = "Lower Right Flank"
+camp = 1
+row = 2
+neighbours = [NodePath("../Vanguard"), NodePath("../Rear"), NodePath("../../Allies/Bottom")]
+spread = Vector3(4, 0, 0)
+size = Vector2(16, 8)
+
+[node name="Entities" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Cycle" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
+unique_name_in_owner = true
+script = ExtResource("10_cycle")
+initial_state = NodePath("Opening")
+
+[node name="Opening" type="Node" parent="Cycle" node_paths=PackedStringArray("after_opening")]
+script = ExtResource("11_opening")
+after_opening = NodePath("../Round")
+
+[node name="Round" type="Node" parent="Cycle" node_paths=PackedStringArray("after_round")]
+script = ExtResource("12_round")
+after_round = NodePath("../Turn")
+
+[node name="Turn" type="Node" parent="Cycle" node_paths=PackedStringArray("after_ally", "after_foe", "after_queue", "after_end")]
+script = ExtResource("13_turn")
+after_ally = NodePath("../Player")
+after_foe = NodePath("../Enemy")
+after_queue = NodePath("../Close")
+after_end = NodePath("../Finish")
+
+[node name="Player" type="Node" parent="Cycle" node_paths=PackedStringArray("after_player", "after_end")]
+script = ExtResource("14_player")
+after_player = NodePath("../Turn")
+after_end = NodePath("../Finish")
+
+[node name="Enemy" type="Node" parent="Cycle" node_paths=PackedStringArray("after_enemy", "after_end")]
+script = ExtResource("15_enemy")
+after_enemy = NodePath("../Turn")
+after_end = NodePath("../Finish")
+
+[node name="Close" type="Node" parent="Cycle" node_paths=PackedStringArray("after_close", "after_end")]
+script = ExtResource("16_close")
+after_close = NodePath("../Round")
+after_end = NodePath("../Finish")
+
+[node name="Finish" type="Node" parent="Cycle"]
+script = ExtResource("17_finish")
+
+[node name="Controller" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
+unique_name_in_owner = true
+script = ExtResource("18_command")
+initial_state = NodePath("Idle")
+
+[node name="Idle" type="Node" parent="Controller"]
+script = ExtResource("19_idle")
+
+[node name="Chosen" type="Node" parent="Controller" node_paths=PackedStringArray("after_order", "after_drop")]
+script = ExtResource("20_chosen")
+after_order = NodePath("../Busy")
+after_drop = NodePath("../Idle")
+
+[node name="Aiming" type="Node" parent="Controller" node_paths=PackedStringArray("after_order", "after_drop")]
+script = ExtResource("30_aiming")
+after_order = NodePath("../Busy")
+after_drop = NodePath("../Chosen")
+
+[node name="Busy" type="Node" parent="Controller" node_paths=PackedStringArray("after_settle", "after_spend")]
+script = ExtResource("21_busy")
+after_settle = NodePath("../Chosen")
+after_spend = NodePath("../Idle")
+
+[node name="Goals" type="Node" parent="."]
+unique_name_in_owner = true
+
+[node name="Rout" type="Node" parent="Goals"]
+script = ExtResource("22_eliminate")
+display_name = "Defeat every foe"
+
+[node name="Wipe" type="Node" parent="Goals"]
+script = ExtResource("23_wipe")
+display_name = "Party survives"
+kind = 1
+
+[node name="Hud" parent="." instance=ExtResource("24_hud")]
+unique_name_in_owner = true
+
+[node name="Result" parent="." instance=ExtResource("25_debrief")]
+unique_name_in_owner = true
+

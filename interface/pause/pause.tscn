@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/pause/pause.gd" id="1_pause"]
+[ext_resource type="PackedScene" path="res://interface/pause/tabs/sheet.tscn" id="8_sheet"]
+[ext_resource type="PackedScene" path="res://interface/pause/tabs/inventory.tscn" id="3_stores"]
+[ext_resource type="PackedScene" path="res://interface/pause/tabs/journal.tscn" id="4_journal"]
+[ext_resource type="PackedScene" path="res://interface/pause/tabs/map.tscn" id="9_atlas"]
+[ext_resource type="PackedScene" path="res://interface/pause/tabs/system.tscn" id="5_system"]
+[ext_resource type="PackedScene" path="res://interface/pause/settings_window.tscn" id="6_tune"]
+
+[node name="PauseMenu" type="CanvasLayer"]
+layer = 64
+script = ExtResource("1_pause")
+
+[node name="Toggle" type="Button" parent="."]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -96.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 72.0
+theme_override_font_sizes/font_size = 24
+text = "II"
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Shade" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.04, 0.03, 0.06, 0.88)
+
+[node name="Frame" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 120.0
+offset_top = 64.0
+offset_right = -120.0
+offset_bottom = -64.0
+theme_override_constants/separation = 16
+
+[node name="Strip" type="HBoxContainer" parent="Root/Frame"]
+unique_name_in_owner = true
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Pages" type="Control" parent="Root/Frame"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+
+[node name="Sheet" parent="Root/Frame/Pages" instance=ExtResource("8_sheet")]
+
+[node name="Stores" parent="Root/Frame/Pages" instance=ExtResource("3_stores")]
+visible = false
+
+[node name="Journal" parent="Root/Frame/Pages" instance=ExtResource("4_journal")]
+
+[node name="Atlas" parent="Root/Frame/Pages" instance=ExtResource("9_atlas")]
+
+[node name="System" parent="Root/Frame/Pages" instance=ExtResource("5_system")]
+
+[node name="Hint" type="Label" parent="Root/Frame"]
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+text = "Page Up and Page Down turn the pages    Escape closes"
+
+[node name="Settings" parent="." instance=ExtResource("6_tune")]
+unique_name_in_owner = true

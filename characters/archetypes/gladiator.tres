@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Archetype" format=3]
+
+[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="1_archetype"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="2_attributes"]
+[ext_resource type="Resource" path="res://characters/vocations/warrior.tres" id="3_vocation"]
+[ext_resource type="Resource" path="res://characters/passives/tenacity.tres" id="4_passive"]
+[ext_resource type="Resource" path="res://actions/library/roar.tres" id="5_action"]
+[ext_resource type="Resource" path="res://actions/library/arena.tres" id="6_spell"]
+
+[sub_resource type="Resource" id="Attributes_0"]
+script = ExtResource("2_attributes")
+strength = 2
+dexterity = 1
+
+[resource]
+script = ExtResource("1_archetype")
+display_name = "Gladiator"
+blurb = "Tenacity · Roar · Arena"
+vocation = ExtResource("3_vocation")
+bonus = SubResource("Attributes_0")
+passive = ExtResource("4_passive")
+action = ExtResource("5_action")
+spell = ExtResource("6_spell")

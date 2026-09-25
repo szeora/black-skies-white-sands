@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SupportAction" format=3]
+
+[ext_resource type="Script" path="res://actions/types/support.gd" id="1_boon"]
+[ext_resource type="Resource" path="res://characters/conditions/ready.tres" id="2_condition"]
+
+[resource]
+script = ExtResource("1_boon")
+display_name = "Readiness"
+blurb = "Give up Attacking this turn. At your next turn your first Attack deals double damage, and restores 1 Power if it beats twice the target Guard."
+cost = 2
+reach = 3
+suit = 1
+ends_turn = true
+condition = ExtResource("2_condition")
+exclusive = true

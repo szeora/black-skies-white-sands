@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/terrain/surf.gd" id="1_surf"]
+[ext_resource type="Shader" path="res://assets/shaders/spark.gdshader" id="2_spark"]
+
+[sub_resource type="Gradient" id="Gradient_fade"]
+offsets = PackedFloat32Array(0, 0.1, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.9, 1, 1, 1, 0.5, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="Ramp_fade"]
+gradient = SubResource("Gradient_fade")
+
+[sub_resource type="Curve" id="Curve_grow"]
+_data = [Vector2(0, 0.5), 0.0, 1.2, 0, 0, Vector2(1, 1.2), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="Grow"]
+curve = SubResource("Curve_grow")
+
+[sub_resource type="ParticleProcessMaterial" id="Fling"]
+gravity = Vector3(0, -9.8, 0)
+damping_min = 0.4
+damping_max = 0.9
+scale_min = 0.35
+scale_max = 1.6
+scale_curve = SubResource("Grow")
+color = Color(0.92, 0.94, 0.98, 0.75)
+color_ramp = SubResource("Ramp_fade")
+
+[sub_resource type="ShaderMaterial" id="Paint_drop"]
+shader = ExtResource("2_spark")
+shader_parameter/softness = 1.6
+shader_parameter/core = 0.25
+
+[sub_resource type="QuadMesh" id="Mesh_drop"]
+material = SubResource("Paint_drop")
+size = Vector2(0.15, 0.15)
+
+[node name="Surf" type="Node3D"]
+script = ExtResource("1_surf")
+
+[node name="Spray" type="GPUParticles3D" parent="."]
+unique_name_in_owner = true
+cast_shadow = 0
+emitting = false
+amount = 384
+lifetime = 1.1
+visibility_aabb = AABB(-256, -8, -256, 512, 24, 512)
+local_coords = false
+process_material = SubResource("Fling")
+draw_pass_1 = SubResource("Mesh_drop")
+
+[node name="Voice" type="AudioStreamPlayer3D" parent="."]
+unique_name_in_owner = true

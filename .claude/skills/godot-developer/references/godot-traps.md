@@ -1,0 +1,205 @@
+# Godot 4 traps worth knowing before you debug
+
+Each of these has cost real hours. They fail silently or with a message that points at the wrong
+place.
+
+## Names and types
+
+- **A nested `enum` is shadowed by a global class of the same name.** `Job.Stage` broke the moment a
+  `Stage` class existed. Godot's own globals collide too: `Side`, `Key`, `Error`, `Time`. Name nested
+  enums for their role (`Beat`, `Camp`, `Glow`) and avoid single generic words for `class_name`.
+- **An untyped `[]` literal is an untyped `Array` everywhere except a `return`.** Passing it where
+  `Array[T]` is expected throws at runtime, and so does
+  `var x: Array[T] = [a] if cond else []` — the `else` branch decides the literal's type. Returns are
+  coerced, so `return []` is fine. Declare a typed local and append.
+- **`Dictionary.keys()` returns an untyped `Array`.** Build a typed array by iterating.
+- **Static functions in a script an autoload loads can pin the whole class graph at exit.** A pause
+  page with `static func describe(one: Character, journey: Journey)` made the engine report dozens of
+  "resources still in use" on every quit; the same functions as instance methods did not. Keep
+  helpers that reach into the game's classes non-static in anything an autoload instances, and check
+  a plain boot for exit leaks after adding one.
+- **A typed-array member of the script's own class leaks the script.** `@export var neighbours:
+  Array[Area]` inside `area.gd` makes the script hold a reference to itself, reported at exit as
+  "resources still in use: area.gd". Type the member as the engine base (`Array[Node2D]`) and return
+  a typed `Array[Area]` from an accessor instead. Locals and return types are fine.
+- **A local variable may shadow a method name** and make the call unreachable. Rename the local.
+- **`class_name` scripts are global**: two classes with the same name anywhere in the project is a
+  hard error, including in `addons/`.
+
+## Lifecycle
+
+- **`@onready` and `%Name` resolve when the node becomes ready.** A node that is added and *then*
+  handed its data runs `_ready()` before the data arrives — do the work in the setter method, not in
+  `_ready()`.
+- **`_ready()` runs children-first.** A parent may touch its children in `_ready()`; a child may not
+  assume its parent is ready.
+- **`queue_free()` is deferred.** The node is still in the tree for the rest of the frame, still in
+  `get_children()`, still counted. To rebuild a list now, `remove_child()` first, then `queue_free()`.
+- **`await` across a scene change leaves you holding a freed node.** Read what you need into a local
+  before travelling, and re-fetch `get_tree().current_scene` afterwards.
+- **`is_instance_valid()` before touching anything you kept a reference to across frames.**
+- **An overridden `_ready()` does not run the parent's.** Godot 4 calls only the most derived one,
+  so a subclass that sets itself up there must call `super()` first, or whatever the base class
+  readies (floor snap, groups) silently never happens for it.
+
+## Input
+
+- **`_unhandled_input` never sees events a Control consumed.** A full-screen `Control` with the
+  default `MOUSE_FILTER_STOP` silently eats every click; set `MOUSE_FILTER_IGNORE` on decorative
+  layers.
+- **`InputEventAction` is the clean way to drive input from a test**; `Input.action_press()` works for
+  held movement but leaves the action pressed until released.
+- **The real mouse fights a windowed test.** Any cursor movement over the window sends motion events
+  that overwrite whatever aim state a probe set; disable the input handler or hide the cursor while
+  measuring.
+- **Two actions bound to the same key both fire.** If one system opens a menu on `Escape` and another
+  cancels on `Escape`, both happen — separate the bindings deliberately.
+
+## Physics and 2D
+
+- **Layers and masks are not symmetric.** A body detects another only if its *mask* includes the
+  other's *layer*. Decide the layer table early and write it down.
+- **`Area2D` mouse signals need `input_pickable`** and a shape; `monitoring` only governs physics
+  overlap.
+- **`move_and_slide()` uses `velocity`**, so set `velocity` and call it — assigning `position`
+  bypasses collision.
+- **`CharacterBody2D` for top-down movement wants `motion_mode = MOTION_MODE_FLOATING`**, or it will
+  treat one axis as gravity.
+- **Y-sorting only applies inside a node with `y_sort_enabled`**, and a nested container breaks it
+  unless it is sorted too.
+
+## Physics interpolation and cameras
+
+- **With physics interpolation on, anything moved every frame must opt out.** A camera eased in
+  `_process`, a tweened body, a billboard: set `physics_interpolation_mode` to OFF on it or its
+  root, or it is drawn a physics step behind where it was put, and judders. Bodies moved in
+  `_physics_process` keep it — that is what it is for.
+- **A teleport needs `reset_physics_interpolation()`**, called after the move, or the body glides
+  over one step from where it was.
+- **An interpolated camera reports where it is drawn, not where it is.** `Camera3D.get_frustum()`
+  and `get_camera_transform()` follow the interpolated transform, which reaches a new place a frame
+  late when the camera is moved outside the physics step. Read everything about a camera from
+  `get_camera_transform()` — position, gaze and frustum together — so a stale frame is followed by a
+  move you notice. Mixing it with the node's `global_position` once culled half a terrain for good.
+- **A probe only sees an interpolation bug if it moves things outside the physics step.** Code
+  resumed after `await get_tree().physics_frame` runs inside the step, where the new transform is
+  taken at once; resume after `process_frame` to move things the way a game frame does.
+
+## Physics cost
+
+- **One concave shape across the whole world costs every body a check on every tick.** Its box
+  overlaps everything, so every body pairs with it: a shore wall round an island cost Godot's own
+  physics 1.8 ms a tick. Cut such colliders into pieces a few dozen metres across, each its own
+  `CollisionShape3D`, so the broadphase only pairs the pieces near a body.
+- **Jolt is the faster engine for heightfields and triangle meshes**: switching
+  `physics/3d/physics_engine` to "Jolt Physics" took 40% off the physics time of a heightmap
+  world, with character movement unchanged. Projects made before 4.6 still say `DEFAULT`, which
+  is Godot's own engine.
+
+## Rendering and drawing
+
+- **`_draw()` paints below the node's children.** A child `Control` covers whatever the parent drew;
+  `show_behind_parent` flips it.
+- **`draw_colored_polygon()` rejects a duplicated closing vertex.** Build the polygon without it and
+  append the first point only for `draw_polyline`.
+- **Procedural detail smaller than a pixel shimmers.** Anti-alias with `fwidth`, and check at more
+  than one window size.
+- **`ThemeDB.fallback_font`** is the font to use for `draw_string` when no theme is in play.
+- **A compute shader is a `.glsl` file starting `#[compute]`**, imported as an `RDShaderFile`;
+  preloading one before the project has been imported fails with "no resource loaders". A headless
+  run has no rendering device (`RenderingServer.get_rendering_device()` is null), so a
+  `CompositorEffect` checks for it and skips.
+- **A shader function's parameter or local may not share a uniform's name** ("Redefinition of
+  ..."), even in an include: name an include's parameters for what they are in the include, not after the
+  uniforms callers will pass in. And **`light()` may not `return`** early; fold the test into a
+  factor instead.
+- **Front faces wind clockwise.** An `ArrayMesh` built counter-clockwise as seen from where it is
+  meant to be looked at is culled whole and draws nothing, with no error.
+- **A texture a compute shader writes reaches materials through a `Texture2DRD`**, stepped on the
+  render thread (`RenderingServer.call_on_render_thread`), and a global shader uniform can carry it
+  to every material at once. Before freeing the device texture, point the global at an ordinary
+  texture, or every frame until exit logs "is not a valid texture".
+- **A flat sheet at exactly the level of the ground it meets is pierced by the ground's
+  triangles**, which draws a sawtooth waterline. Stand the sheet a few centimetres higher and let
+  its shader discard where the water has no depth; the smooth edge the shader computes then shows.
+- **Waves summed from sines at wide angles interfere into a lattice**, very visible under a broad
+  highlight, and eight trains are no better than four. Value noise's slopes show its square cells.
+  For a rippled surface, use simplex noise with its gradient: it has no grid to show.
+- **A spatial shader that reads `hint_screen_texture` is drawn in the transparent pass**: it sees
+  the opaque image after any `PRE_TRANSPARENT` compositor effect has run on it, and is never run
+  through that effect itself. Its `hint_depth_texture` holds only the opaque scene, which is what
+  makes clear water and screen-space reflections from inside one shader possible.
+- **A `CompositorEffect` at `EFFECT_CALLBACK_TYPE_PRE_TRANSPARENT` filters the opaque scene only**:
+  lines, particles and additive rims drawn after it stay crisp. The sky is where the depth buffer
+  reads 0 (Godot's depth is reversed), which is how to leave it alone.
+
+## Images, heightmaps and measuring
+
+- **A 16-bit PNG is read as 8-bit.** Godot's PNG loader strips every channel to 8 bits, which cuts a
+  heightmap into 256 terraces. Store heights as a float EXR.
+- **Do not decode EXR at runtime.** The EXR codec is an editor module, and the Image importer keeps
+  the raw file, so an exported game cannot read it. Import a heightmap as a `Texture2D` with *VRAM
+  Uncompressed* and no mipmaps and read it back with `get_image()`: the floats survive, and the
+  dummy renderer of a headless run hands them back too.
+- **A `HeightMapShape3D` takes one sample per unit.** For a heightmap at half a metre a pixel,
+  divide the heights by the pixel size and scale the shape back up by it, uniformly — a scaled
+  collision shape must stay uniform, and scaling alone would squash the heights too.
+- **A custom `light()` replaces the engine's lighting entirely**, diffuse and specular both. Write
+  one only for what only `light()` knows — whether a spot is in shadow (`ATTENUATION`).
+- **`load()` of a resource already in memory still costs about 0.1 ms** (0.12 ms measured on a
+  small `.tres` in 4.7), cached or not. Keep what a hot path looks up — a `preload`, or a static
+  dictionary filled on first use — rather than loading it per call; one lookup in an AI's inner
+  loop once cost a planner 10 ms a turn.
+- **`Performance.TIME_PROCESS` and `TIME_PHYSICS_PROCESS` are averages over the last second**,
+  not the last frame; reading them each frame shows one value for a second at a time. Time frames
+  yourself with `Time.get_ticks_usec()` to find a spike.
+- **`viewport_get_measured_render_time_gpu()` reads 0 on macOS (Metal).** Time whole frames with
+  vsync off (`DisplayServer.VSYNC_DISABLED`, `Engine.max_fps = 0`) and compare against a clean
+  worktree of the last commit.
+
+## Models and animation
+
+- **The glTF importer rewrites bone names**: a `:` or `/` becomes `_`, so Mixamo's
+  `mixamorig:Hips` arrives as `mixamorig_Hips`. Write a bone map against the imported names.
+- **Retarget in the import settings, not by hand.** A `BoneMap` with `SkeletonProfileHumanoid`,
+  set as `retarget/bone_map` on the Skeleton3D (`_subresources` → `"nodes"` →
+  `"PATH:Armature/Skeleton3D"`, as `Resource("res://...")`), renames the skeleton to a unique
+  `GeneralSkeleton` and its bones to the profile's; every clip then addresses
+  `%GeneralSkeleton:Hips` and plays on any humanoid. Loops go in the same place
+  (`"animations"` → `"idle"` → `"settings/loop_mode": 1`). The editor rewrites the `.import` with
+  every default option for each listed clip — thousands of lines — and that is harmless.
+- **Mixamo faces +Z; Godot faces -Z.** Turn the imported model half round under a pivot node, and
+  move the pivot, or a pitch meant to nod forward nods backward.
+
+## Tweens, pausing and time
+
+- **A `Tween` created on a node dies with the node** and pauses with it. That is usually what you
+  want; when it is not, create it on a node with `PROCESS_MODE_ALWAYS`.
+- **`get_tree().paused = true` stops every node whose `process_mode` inherits.** The menu doing the
+  pausing must be `PROCESS_MODE_ALWAYS`, and so must any fade it triggers on the way out.
+- **A `SceneTreeTimer` can ignore time scale**: `create_timer(time, true, false, true)` is the
+  hit-stop-safe form.
+- **Headless runs uncapped**, so `delta` is tiny and wall-clock waits mislead. Use `--fixed-fps 60`
+  and count frames.
+
+## Saving and data
+
+- **JSON turns every number into a float.** Cast on the way in (`int(raw.get("day", 1))`).
+- **`Vector2`, `Color` and friends have no JSON form.** Store components and rebuild.
+- **Resource references must be saved as paths** (`resource_path`) and relinked with
+  `ResourceLoader.exists()` before `load()`, or a renamed file breaks every save.
+- **Version the save and refuse unknown versions.** Half-reading an old save produces bugs that look
+  like gameplay faults.
+- **`user://` is the only writable path.** `res://` is read-only in an exported game.
+
+## Tooling and headless
+
+- **`--import` first, always.** After deleting or adding `class_name` scripts the global class cache
+  must rebuild, or every `class_name` fails to resolve.
+- **`--script` tooling does not register autoloads**, so a mint tool cannot load a script that
+  references one. Mint resources and scenes, not runtime behaviour.
+- **The headless display server cannot do everything**: `keyboard_get_keycode_from_physical()` errors,
+  window size defaults to 64×64 (which collapses anchored layouts), and no real input arrives. Guard
+  those calls with `DisplayServer.get_name() != "headless"`.
+- **"Leaked instances at exit" for `GDScript` objects** is usually the engine tearing down
+  cross-referencing `class_name` scripts, not a node leak. Check the listed types before chasing it.

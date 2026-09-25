@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Encounter" format=3]
+
+[ext_resource type="Script" path="res://battle/encounter.gd" id="1_encounter"]
+[ext_resource type="Script" path="res://characters/nightmare.gd" id="2_nightmare"]
+[ext_resource type="Resource" path="res://characters/nightmares/wraith.tres" id="3_wraith"]
+
+[resource]
+script = ExtResource("1_encounter")
+display_name = "Wraith Coven"
+foes = Array[ExtResource("2_nightmare")]([ExtResource("3_wraith"), ExtResource("3_wraith")])
+experience = 40
+currency = 8

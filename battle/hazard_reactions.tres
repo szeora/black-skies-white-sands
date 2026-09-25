@@ -1,0 +1,107 @@
+[gd_resource type="Resource" script_class="HazardReactions" load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://battle/hazard_reactions.gd" id="1_blends"]
+[ext_resource type="Script" path="res://battle/hazard_reaction.gd" id="2_blend"]
+[ext_resource type="Resource" path="res://battle/hazards/burning.tres" id="3_burning"]
+[ext_resource type="Resource" path="res://battle/hazards/flood.tres" id="4_flood"]
+[ext_resource type="Resource" path="res://battle/hazards/thicket.tres" id="5_thicket"]
+[ext_resource type="Resource" path="res://battle/hazards/miasma.tres" id="6_miasma"]
+[ext_resource type="Resource" path="res://battle/hazards/darkness.tres" id="7_darkness"]
+[ext_resource type="Resource" path="res://battle/hazards/glare.tres" id="8_glare"]
+[ext_resource type="Resource" path="res://battle/hazards/veil.tres" id="9_veil"]
+[ext_resource type="Resource" path="res://battle/hazards/sanctuary.tres" id="10_sanctuary"]
+[ext_resource type="Resource" path="res://battle/hazards/steam.tres" id="11_steam"]
+
+[sub_resource type="Resource" id="Blend_steam"]
+script = ExtResource("2_blend")
+one = ExtResource("3_burning")
+two = ExtResource("4_flood")
+into = ExtResource("11_steam")
+rounds = 2
+burst = 0
+note = "The flood boils off and steam swallows the ground"
+
+[sub_resource type="Resource" id="Blend_wildfire"]
+script = ExtResource("2_blend")
+one = ExtResource("3_burning")
+two = ExtResource("5_thicket")
+into = ExtResource("3_burning")
+rounds = 3
+burst = 8
+note = "The bramble catches and the fire roars up"
+
+[sub_resource type="Resource" id="Blend_blast"]
+script = ExtResource("2_blend")
+one = ExtResource("3_burning")
+two = ExtResource("6_miasma")
+into = null
+rounds = 0
+burst = 16
+note = "The foul air takes light and blows apart"
+
+[sub_resource type="Resource" id="Blend_washing"]
+script = ExtResource("2_blend")
+one = ExtResource("4_flood")
+two = ExtResource("6_miasma")
+into = ExtResource("4_flood")
+rounds = 2
+burst = 0
+note = "Water drags the vapour down and out"
+
+[sub_resource type="Resource" id="Blend_grove"]
+script = ExtResource("2_blend")
+one = ExtResource("4_flood")
+two = ExtResource("5_thicket")
+into = ExtResource("5_thicket")
+rounds = 3
+burst = 0
+note = "Watered, the bramble knits itself thicker"
+
+[sub_resource type="Resource" id="Blend_eclipse"]
+script = ExtResource("2_blend")
+one = ExtResource("7_darkness")
+two = ExtResource("8_glare")
+into = null
+rounds = 0
+burst = 0
+note = "Light and dark unmake each other"
+
+[sub_resource type="Resource" id="Blend_tearing"]
+script = ExtResource("2_blend")
+one = ExtResource("9_veil")
+two = ExtResource("8_glare")
+into = ExtResource("8_glare")
+rounds = 2
+burst = 0
+note = "The glare tears the veil away"
+
+[sub_resource type="Resource" id="Blend_hallow_fire"]
+script = ExtResource("2_blend")
+one = ExtResource("10_sanctuary")
+two = ExtResource("3_burning")
+into = ExtResource("10_sanctuary")
+rounds = 2
+burst = 0
+note = "Hallowed ground refuses the fire"
+
+[sub_resource type="Resource" id="Blend_hallow_rot"]
+script = ExtResource("2_blend")
+one = ExtResource("10_sanctuary")
+two = ExtResource("6_miasma")
+into = ExtResource("10_sanctuary")
+rounds = 2
+burst = 0
+note = "Hallowed ground refuses the rot"
+
+[sub_resource type="Resource" id="Blend_hallow_dark"]
+script = ExtResource("2_blend")
+one = ExtResource("10_sanctuary")
+two = ExtResource("7_darkness")
+into = ExtResource("10_sanctuary")
+rounds = 2
+burst = 0
+note = "Hallowed ground holds the dark off"
+
+[resource]
+script = ExtResource("1_blends")
+list = Array[ExtResource("2_blend")]([SubResource("Blend_steam"), SubResource("Blend_wildfire"), SubResource("Blend_blast"), SubResource("Blend_washing"), SubResource("Blend_grove"), SubResource("Blend_eclipse"), SubResource("Blend_tearing"), SubResource("Blend_hallow_fire"), SubResource("Blend_hallow_rot"), SubResource("Blend_hallow_dark")])

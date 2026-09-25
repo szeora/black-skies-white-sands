@@ -1,0 +1,224 @@
+[gd_resource type="Resource" script_class="TraitTree" format=3 uid="uid://cvvmgahpm2btj"]
+
+[ext_resource type="Script" uid="uid://crohye51umtlh" path="res://characters/traits/trait_tree.gd" id="1_tree"]
+[ext_resource type="Script" uid="uid://04nvfkj071dr" path="res://characters/traits/trait.gd" id="2_trait"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3_attributes"]
+
+[sub_resource type="Resource" id="Attributes_2_0"]
+script = ExtResource("3_attributes")
+intellect = 1
+
+[sub_resource type="Resource" id="Trait_2_0"]
+script = ExtResource("2_trait")
+key = &"knack_2_0"
+display_name = "Knack 2a"
+blurb = "Placeholder trait: +1 Intellect."
+boon = SubResource("Attributes_2_0")
+
+[sub_resource type="Resource" id="Attributes_2_1"]
+script = ExtResource("3_attributes")
+psyche = 1
+
+[sub_resource type="Resource" id="Trait_2_1"]
+script = ExtResource("2_trait")
+key = &"knack_2_1"
+display_name = "Knack 2b"
+blurb = "Placeholder trait: +1 Psyche."
+boon = SubResource("Attributes_2_1")
+
+[sub_resource type="Resource" id="Attributes_3_0"]
+script = ExtResource("3_attributes")
+psyche = 1
+
+[sub_resource type="Resource" id="Trait_3_0"]
+script = ExtResource("2_trait")
+key = &"knack_3_0"
+display_name = "Knack 3a"
+blurb = "Placeholder trait: +1 Psyche."
+level = 3
+boon = SubResource("Attributes_3_0")
+
+[sub_resource type="Resource" id="Attributes_3_1"]
+script = ExtResource("3_attributes")
+strength = 1
+
+[sub_resource type="Resource" id="Trait_3_1"]
+script = ExtResource("2_trait")
+key = &"knack_3_1"
+display_name = "Knack 3b"
+blurb = "Placeholder trait: +1 Strength."
+level = 3
+boon = SubResource("Attributes_3_1")
+
+[sub_resource type="Resource" id="Attributes_4_0"]
+script = ExtResource("3_attributes")
+strength = 1
+
+[sub_resource type="Resource" id="Trait_4_0"]
+script = ExtResource("2_trait")
+key = &"knack_4_0"
+display_name = "Knack 4a"
+blurb = "Placeholder trait: +1 Strength."
+level = 4
+boon = SubResource("Attributes_4_0")
+
+[sub_resource type="Resource" id="Attributes_4_1"]
+script = ExtResource("3_attributes")
+dexterity = 1
+
+[sub_resource type="Resource" id="Trait_4_1"]
+script = ExtResource("2_trait")
+key = &"knack_4_1"
+display_name = "Knack 4b"
+blurb = "Placeholder trait: +1 Dexterity."
+level = 4
+boon = SubResource("Attributes_4_1")
+
+[sub_resource type="Resource" id="Attributes_5_0"]
+script = ExtResource("3_attributes")
+dexterity = 1
+
+[sub_resource type="Resource" id="Trait_5_0"]
+script = ExtResource("2_trait")
+key = &"knack_5_0"
+display_name = "Knack 5a"
+blurb = "Placeholder trait: +1 Dexterity."
+level = 5
+boon = SubResource("Attributes_5_0")
+
+[sub_resource type="Resource" id="Attributes_5_1"]
+script = ExtResource("3_attributes")
+intellect = 1
+
+[sub_resource type="Resource" id="Trait_5_1"]
+script = ExtResource("2_trait")
+key = &"knack_5_1"
+display_name = "Knack 5b"
+blurb = "Placeholder trait: +1 Intellect."
+level = 5
+boon = SubResource("Attributes_5_1")
+
+[sub_resource type="Resource" id="Attributes_6_0"]
+script = ExtResource("3_attributes")
+intellect = 1
+
+[sub_resource type="Resource" id="Trait_6_0"]
+script = ExtResource("2_trait")
+key = &"knack_6_0"
+display_name = "Knack 6a"
+blurb = "Placeholder trait: +1 Intellect."
+level = 6
+boon = SubResource("Attributes_6_0")
+
+[sub_resource type="Resource" id="Attributes_6_1"]
+script = ExtResource("3_attributes")
+psyche = 1
+
+[sub_resource type="Resource" id="Trait_6_1"]
+script = ExtResource("2_trait")
+key = &"knack_6_1"
+display_name = "Knack 6b"
+blurb = "Placeholder trait: +1 Psyche."
+level = 6
+boon = SubResource("Attributes_6_1")
+
+[sub_resource type="Resource" id="Attributes_7_0"]
+script = ExtResource("3_attributes")
+psyche = 1
+
+[sub_resource type="Resource" id="Trait_7_0"]
+script = ExtResource("2_trait")
+key = &"knack_7_0"
+display_name = "Knack 7a"
+blurb = "Placeholder trait: +1 Psyche."
+level = 7
+boon = SubResource("Attributes_7_0")
+
+[sub_resource type="Resource" id="Attributes_7_1"]
+script = ExtResource("3_attributes")
+strength = 1
+
+[sub_resource type="Resource" id="Trait_7_1"]
+script = ExtResource("2_trait")
+key = &"knack_7_1"
+display_name = "Knack 7b"
+blurb = "Placeholder trait: +1 Strength."
+level = 7
+boon = SubResource("Attributes_7_1")
+
+[sub_resource type="Resource" id="Attributes_8_0"]
+script = ExtResource("3_attributes")
+strength = 1
+
+[sub_resource type="Resource" id="Trait_8_0"]
+script = ExtResource("2_trait")
+key = &"knack_8_0"
+display_name = "Knack 8a"
+blurb = "Placeholder trait: +1 Strength."
+level = 8
+boon = SubResource("Attributes_8_0")
+
+[sub_resource type="Resource" id="Attributes_8_1"]
+script = ExtResource("3_attributes")
+dexterity = 1
+
+[sub_resource type="Resource" id="Trait_8_1"]
+script = ExtResource("2_trait")
+key = &"knack_8_1"
+display_name = "Knack 8b"
+blurb = "Placeholder trait: +1 Dexterity."
+level = 8
+boon = SubResource("Attributes_8_1")
+
+[sub_resource type="Resource" id="Attributes_9_0"]
+script = ExtResource("3_attributes")
+dexterity = 1
+
+[sub_resource type="Resource" id="Trait_9_0"]
+script = ExtResource("2_trait")
+key = &"knack_9_0"
+display_name = "Knack 9a"
+blurb = "Placeholder trait: +1 Dexterity."
+level = 9
+boon = SubResource("Attributes_9_0")
+
+[sub_resource type="Resource" id="Attributes_9_1"]
+script = ExtResource("3_attributes")
+intellect = 1
+
+[sub_resource type="Resource" id="Trait_9_1"]
+script = ExtResource("2_trait")
+key = &"knack_9_1"
+display_name = "Knack 9b"
+blurb = "Placeholder trait: +1 Intellect."
+level = 9
+boon = SubResource("Attributes_9_1")
+
+[sub_resource type="Resource" id="Attributes_10_0"]
+script = ExtResource("3_attributes")
+intellect = 1
+
+[sub_resource type="Resource" id="Trait_10_0"]
+script = ExtResource("2_trait")
+key = &"knack_10_0"
+display_name = "Knack 10a"
+blurb = "Placeholder trait: +1 Intellect."
+level = 10
+boon = SubResource("Attributes_10_0")
+
+[sub_resource type="Resource" id="Attributes_10_1"]
+script = ExtResource("3_attributes")
+psyche = 1
+
+[sub_resource type="Resource" id="Trait_10_1"]
+script = ExtResource("2_trait")
+key = &"knack_10_1"
+display_name = "Knack 10b"
+blurb = "Placeholder trait: +1 Psyche."
+level = 10
+boon = SubResource("Attributes_10_1")
+
+[resource]
+script = ExtResource("1_tree")
+display_name = "Companion traits (placeholder)"
+traits = Array[ExtResource("2_trait")]([SubResource("Trait_2_0"), SubResource("Trait_2_1"), SubResource("Trait_3_0"), SubResource("Trait_3_1"), SubResource("Trait_4_0"), SubResource("Trait_4_1"), SubResource("Trait_5_0"), SubResource("Trait_5_1"), SubResource("Trait_6_0"), SubResource("Trait_6_1"), SubResource("Trait_7_0"), SubResource("Trait_7_1"), SubResource("Trait_8_0"), SubResource("Trait_8_1"), SubResource("Trait_9_0"), SubResource("Trait_9_1"), SubResource("Trait_10_0"), SubResource("Trait_10_1")])

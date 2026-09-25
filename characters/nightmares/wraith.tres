@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="Nightmare" format=3 uid="uid://4fw86w2ikufk"]
+
+[ext_resource type="Script" uid="uid://c2lu0rrq1l2k7" path="res://characters/nightmare.gd" id="1_nightmare"]
+[ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="2_action"]
+[ext_resource type="Texture2D" uid="uid://7b01ps4uhb7w" path="res://assets/textures/placeholder/face_wraith.png" id="3_face"]
+[ext_resource type="Resource" path="res://battle/tactics/stalker.tres" id="4_tactics"]
+[ext_resource type="Script" uid="uid://36irjebtxhvw" path="res://characters/conditions/condition.gd" id="5_aeyvc"]
+[ext_resource type="Resource" path="res://actions/library/hex.tres" id="5_hex"]
+[ext_resource type="Resource" path="res://actions/library/veil.tres" id="6_veil"]
+[ext_resource type="Resource" path="res://actions/library/move.tres" id="7_move"]
+[ext_resource type="Resource" path="res://actions/library/chill.tres" id="8_chill"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="9_attributes"]
+[ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="12_item"]
+[ext_resource type="Resource" path="res://items/library/life_potion.tres" id="13_loot"]
+
+[sub_resource type="Resource" id="Item_loot"]
+script = ExtResource("12_item")
+article = ExtResource("13_loot")
+
+[sub_resource type="Resource" id="Attributes_0"]
+script = ExtResource("9_attributes")
+strength = 1
+dexterity = 3
+intellect = 2
+psyche = 4
+
+[resource]
+script = ExtResource("1_nightmare")
+display_name = "Wraith"
+tint = Color(0.56, 0.32, 0.72, 1)
+portrait = ExtResource("3_face")
+row = 0
+life = 26
+power = 8
+essence = 4
+poise = 3
+scores = SubResource("Attributes_0")
+resists = Array[StringName]([&"physical"])
+weak_to = Array[StringName]([&"light"])
+loot = Array[ExtResource("12_item")]([SubResource("Item_loot")])
+actions = Array[ExtResource("2_action")]([ExtResource("8_chill"), ExtResource("5_hex"), ExtResource("6_veil"), ExtResource("7_move")])
+tactics = ExtResource("4_tactics")
+currency = 4
+energy = 3

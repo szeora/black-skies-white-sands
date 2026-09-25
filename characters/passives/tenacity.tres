@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Tenacity" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/tenacity.gd" id="1_tenacity"]
+
+[resource]
+script = ExtResource("1_tenacity")
+display_name = "Tenacity"
+blurb = "You heal 2 Life whenever a hit deals you damage. The first time you would fall in each battle, you stay standing with 1 Life instead."
+suit = 0
+mend = 2

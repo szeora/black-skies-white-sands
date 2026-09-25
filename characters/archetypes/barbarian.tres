@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Archetype" format=3 uid="uid://82f23lvqrr1k"]
+
+[ext_resource type="Script" uid="uid://b1yrka8wl7hge" path="res://characters/archetypes/archetype.gd" id="1_archetype"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2_attributes"]
+[ext_resource type="Resource" uid="uid://d4mlgy0bx1bi4" path="res://characters/vocations/warrior.tres" id="3_vocation"]
+[ext_resource type="Resource" path="res://characters/passives/fortress.tres" id="4_passive"]
+[ext_resource type="Resource" path="res://actions/library/fury.tres" id="5_action"]
+[ext_resource type="Resource" path="res://actions/library/frenzy.tres" id="6_spell"]
+
+[sub_resource type="Resource" id="Attributes_0"]
+script = ExtResource("2_attributes")
+strength = 3
+
+[resource]
+script = ExtResource("1_archetype")
+display_name = "Barbarian"
+blurb = "Fortress · Fury · Frenzy"
+vocation = ExtResource("3_vocation")
+bonus = SubResource("Attributes_0")
+passive = ExtResource("4_passive")
+action = ExtResource("5_action")
+spell = ExtResource("6_spell")

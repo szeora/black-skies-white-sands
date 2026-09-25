@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SupportAction" format=3]
+
+[ext_resource type="Script" path="res://actions/types/support.gd" id="1_boon"]
+[ext_resource type="Resource" path="res://characters/conditions/arena.tres" id="2_arena"]
+
+[resource]
+script = ExtResource("1_boon")
+display_name = "Arena"
+blurb = "Exert your authority as a glorious champion. For the rest of the battle, while at least one enemy stands in an Area adjacent to yours, you have Advantage on every Test and Contest."
+cost = 2
+spell = true
+reach = 3
+suit = 2
+condition = ExtResource("2_arena")
+exclusive = true

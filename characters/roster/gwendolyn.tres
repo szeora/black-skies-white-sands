@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Character" format=3]
+
+[ext_resource type="Script" path="res://characters/character.gd" id="1_character"]
+[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="2_archetype"]
+[ext_resource type="Resource" path="res://characters/races/human.tres" id="3_race"]
+[ext_resource type="Resource" path="res://characters/vocations/wizard.tres" id="4_vocation"]
+[ext_resource type="Resource" path="res://characters/archetypes/arcanist.tres" id="5_archetype"]
+[ext_resource type="Resource" path="res://characters/traits/companion.tres" id="6_tree"]
+[ext_resource type="Texture2D" path="res://assets/textures/portraits/gwendolyn_portrait.png" id="7_face"]
+[ext_resource type="Script" path="res://items/item.gd" id="8_item"]
+[ext_resource type="Resource" path="res://items/library/light_focus.tres" id="9_light_focus"]
+[ext_resource type="Resource" path="res://items/library/light_armor.tres" id="10_light_armor"]
+
+[sub_resource type="Resource" id="Item_light_focus"]
+script = ExtResource("8_item")
+article = ExtResource("9_light_focus")
+
+[sub_resource type="Resource" id="Item_light_armor"]
+script = ExtResource("8_item")
+article = ExtResource("10_light_armor")
+
+[resource]
+script = ExtResource("1_character")
+id = &"gwendolyn"
+display_name = "Gwendolyn"
+portrait = ExtResource("7_face")
+race = ExtResource("3_race")
+vocation = ExtResource("4_vocation")
+archetypes = Array[ExtResource("2_archetype")]([ExtResource("5_archetype")])
+tree = ExtResource("6_tree")
+armaments = Array[ExtResource("8_item")]([SubResource("Item_light_focus")])
+armor = SubResource("Item_light_armor")

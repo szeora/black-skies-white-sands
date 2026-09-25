@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DailyEvent" format=3]
+
+[ext_resource type="Script" path="res://world/tower/daily_event.gd" id="1_script"]
+[ext_resource type="Script" path="res://characters/character.gd" id="2_character"]
+[ext_resource type="Resource" path="res://characters/roster/adam.tres" id="3_adam"]
+[ext_resource type="Resource" path="res://characters/roster/gwendolyn.tres" id="4_gwendolyn"]
+[ext_resource type="Resource" path="res://characters/roster/leonie.tres" id="5_leonie"]
+[ext_resource type="Resource" path="res://characters/roster/owen.tres" id="6_owen"]
+[ext_resource type="Resource" path="res://characters/roster/morgan.tres" id="7_morgan"]
+[ext_resource type="Resource" path="res://characters/roster/bellanor.tres" id="8_bellanor"]
+[ext_resource type="Resource" path="res://characters/roster/astraros.tres" id="9_astraros"]
+[ext_resource type="Resource" path="res://characters/roster/rya.tres" id="10_rya"]
+[ext_resource type="Resource" path="res://characters/roster/olga.tres" id="11_olga"]
+[ext_resource type="Resource" path="res://characters/roster/wallace.tres" id="12_wallace"]
+[ext_resource type="Resource" path="res://characters/roster/mistra.tres" id="13_mistra"]
+[ext_resource type="Resource" path="res://characters/roster/alpachol.tres" id="14_alpachol"]
+[ext_resource type="Resource" path="res://characters/roster/erina.tres" id="15_erina"]
+
+[resource]
+script = ExtResource("1_script")
+display_name = "A stranger arrives"
+blurb = "Someone walks out of the dark."
+weight = 1.0
+arrivals = Array[ExtResource("2_character")]([ExtResource("3_adam"), ExtResource("4_gwendolyn"), ExtResource("5_leonie"), ExtResource("6_owen"), ExtResource("7_morgan"), ExtResource("8_bellanor"), ExtResource("9_astraros"), ExtResource("10_rya"), ExtResource("11_olga"), ExtResource("12_wallace"), ExtResource("13_mistra"), ExtResource("14_alpachol"), ExtResource("15_erina")])

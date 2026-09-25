@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/screens/title.gd" id="1_title"]
+[ext_resource type="Script" path="res://interface/screens/backdrop.gd" id="2_backdrop"]
+[ext_resource type="PackedScene" path="res://interface/panels/new_game.tscn" id="3_origin"]
+
+[node name="Title" type="Node2D"]
+script = ExtResource("1_title")
+
+[node name="Backdrop" type="Node2D" parent="."]
+script = ExtResource("2_backdrop")
+horizon = 540.0
+
+[node name="Camera" type="Camera2D" parent="."]
+unique_name_in_owner = true
+physics_interpolation_mode = 2
+position = Vector2(960, 540)
+
+[node name="Shell" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="Upper" type="Label" parent="Shell"]
+unique_name_in_owner = true
+text = "Black Skies"
+
+[node name="Lower" type="Label" parent="Shell"]
+unique_name_in_owner = true
+text = "White Sands"
+
+[node name="Prompt" type="Label" parent="Shell"]
+unique_name_in_owner = true
+text = "Press any button to start"
+
+[node name="Notice" type="Label" parent="Shell"]
+unique_name_in_owner = true
+
+[node name="Menu" type="HBoxContainer" parent="Shell"]
+unique_name_in_owner = true
+alignment = 1
+
+[node name="Slate" type="HBoxContainer" parent="Shell"]
+unique_name_in_owner = true
+alignment = 1
+
+[node name="NewGame" parent="Shell" instance=ExtResource("3_origin")]
+unique_name_in_owner = true

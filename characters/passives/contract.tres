@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Contract" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/contract.gd" id="1_passive"]
+[ext_resource type="Resource" path="res://characters/conditions/possessed.tres" id="2_possessed"]
+
+[resource]
+script = ExtResource("1_passive")
+display_name = "Contract"
+blurb = "Every hit of yours drains 1 Essence from the target; a target drained to nothing takes a burst of 20. If your own Essence reaches zero, your patron takes your body for 2 turns."
+suit = 1
+possessed = ExtResource("2_possessed")
+toll = 1
+burst = 20

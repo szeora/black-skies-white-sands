@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Vocation" format=3]
+
+[ext_resource type="Script" path="res://characters/vocations/vocation.gd" id="1_vocation"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="2_attributes"]
+[ext_resource type="Resource" path="res://characters/passives/grace.tres" id="5_passive"]
+
+[sub_resource type="Resource" id="Attributes_0"]
+script = ExtResource("2_attributes")
+strength = 1
+psyche = 2
+
+[resource]
+script = ExtResource("1_vocation")
+display_name = "Cleric"
+tint = Color(0.94, 0.8, 0.3, 1)
+modifiers = SubResource("Attributes_0")
+row = 1
+passive = ExtResource("5_passive")

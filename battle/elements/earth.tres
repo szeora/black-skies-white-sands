@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Element" format=3]
+
+[ext_resource type="Script" path="res://battle/elements/element.gd" id="1_element"]
+[ext_resource type="Resource" path="res://characters/conditions/staggered.tres" id="2_condition"]
+
+[resource]
+script = ExtResource("1_element")
+key = &"earth"
+display_name = "Earth"
+blurb = "Heavy ground made to move. A hit Staggers: 2 less Energy on the next turn."
+tint = Color(0.55, 0.42, 0.25, 1)
+condition = ExtResource("2_condition")

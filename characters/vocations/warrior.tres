@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Vocation" format=3 uid="uid://d4mlgy0bx1bi4"]
+
+[ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="1_bdnfs"]
+[ext_resource type="Script" uid="uid://b5e834k08iexa" path="res://characters/vocations/vocation.gd" id="1_vocation"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2_attributes"]
+[ext_resource type="Resource" path="res://characters/passives/feats.tres" id="5_passive"]
+
+[sub_resource type="Resource" id="Attributes_0"]
+script = ExtResource("2_attributes")
+strength = 2
+dexterity = 1
+
+[resource]
+script = ExtResource("1_vocation")
+display_name = "Warrior"
+tint = Color(0.86, 0.3, 0.28, 1)
+modifiers = SubResource("Attributes_0")
+passive = ExtResource("5_passive")

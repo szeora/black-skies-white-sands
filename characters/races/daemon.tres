@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Race" format=3]
+
+[ext_resource type="Script" path="res://characters/races/race.gd" id="1_race"]
+[ext_resource type="Resource" path="res://actions/library/siphon.tres" id="2_action"]
+[ext_resource type="Resource" path="res://actions/library/umbra.tres" id="3_spell"]
+
+[resource]
+script = ExtResource("1_race")
+display_name = "Daemon"
+action = ExtResource("2_action")
+spell = ExtResource("3_spell")

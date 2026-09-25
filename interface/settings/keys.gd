@@ -1,0 +1,97 @@
+class_name KeysPage
+extends SettingsPage
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+const CLASH_TINT: Color = Color(0.94, 0.34, 0.32)
+const CALM_TINT: Color = Color(0.92, 0.90, 0.96)
+const LISTEN_TINT: Color = Color(1.0, 0.84, 0.24)
+const LISTEN_NOTE: String = "Press a key or mouse button for %s"
+const CALM_NOTE: String = "Pick a line, then press what you want on it."
+const CLASH_NOTE: String = "Red lines answer to the same input."
+
+# -------------------------------------------------------------------------------------------------
+
+@onready var rows: VBoxContainer = %Rows
+@onready var note: Label = %Note
+@onready var reset: Button = %Reset
+
+var _listening: StringName = &""
+var _pips: Dictionary[StringName, Button] = {}
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Wires the restore button and builds the binding rows.
+func _ready() -> void:
+	reset.pressed.connect(_on_reset)
+	_build_rows()
+	pass
+
+# While listening for a key, takes the next event as the new binding.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or _listening == &"":
+		return
+	if event is InputEventMouseMotion or not event.is_pressed():
+		return
+	get_viewport().set_input_as_handled()
+	if not (event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE):
+		Settings.rebind(_listening, event)
+	_listening = &""
+	repaint()
+	pass
+
+# Repaints every row's label, tinting the clashing ones red.
+func repaint() -> void:
+	var tangled: bool = false
+	for action: StringName in _pips:
+		var pip: Button = _pips[action]
+		var clash: bool = Settings.clashes(action)
+		tangled = tangled or clash
+		pip.text = "…" if action == _listening else Settings.label_for(action)
+		pip.add_theme_color_override(&"font_color", LISTEN_TINT if action == _listening
+				else (CLASH_TINT if clash else CALM_TINT))
+	if _listening != &"":
+		note.text = LISTEN_NOTE % Settings.NAMES.get(_listening, String(_listening))
+	else:
+		note.text = CLASH_NOTE if tangled else CALM_NOTE
+	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# Builds one row per bindable action.
+func _build_rows() -> void:
+	Widgets.clear(rows)
+	_pips.clear()
+	for action: StringName in Settings.BINDABLE:
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 16)
+		var called: Label = Label.new()
+		called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		called.text = Settings.NAMES.get(action, String(action))
+		row.add_child(called)
+		var pip: Button = Button.new()
+		pip.custom_minimum_size = Vector2(220.0, 40.0)
+		pip.focus_mode = Control.FOCUS_ALL
+		pip.pressed.connect(_on_listen.bind(action))
+		row.add_child(pip)
+		rows.add_child(row)
+		_pips[action] = pip
+	pass
+
+# Starts listening for the next key to bind to an action.
+func _on_listen(action: StringName) -> void:
+	_listening = action
+	repaint()
+	pass
+
+# Drops every custom binding back to the project's own.
+func _on_reset() -> void:
+	Settings.reset_bindings()
+	repaint()
+	pass

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SupportAction" format=3]
+
+[ext_resource type="Script" path="res://actions/types/support.gd" id="1_boon"]
+[ext_resource type="Resource" path="res://characters/conditions/invisible.tres" id="2_invisible"]
+
+[resource]
+script = ExtResource("1_boon")
+display_name = "Mask"
+blurb = "Hide your true intentions under an illusion cast upon your own body. You become Invisible until you Attack, and that Attack is automatically a critical hit."
+cost = 2
+spell = true
+reach = 3
+suit = 2
+condition = ExtResource("2_invisible")
+exclusive = true

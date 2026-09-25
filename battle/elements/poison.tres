@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Element" format=3]
+
+[ext_resource type="Script" path="res://battle/elements/element.gd" id="1_element"]
+[ext_resource type="Resource" path="res://characters/conditions/poisoned.tres" id="2_condition"]
+[ext_resource type="Resource" path="res://battle/hazards/miasma.tres" id="3_field"]
+
+[resource]
+script = ExtResource("1_element")
+key = &"poison"
+display_name = "Poison"
+blurb = "A rot that keeps working. A hit Poisons; on an Area it leaves a Miasma."
+tint = Color(0.48, 0.74, 0.3, 1)
+condition = ExtResource("2_condition")
+field = ExtResource("3_field")

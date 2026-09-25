@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Character" format=3 uid="uid://cysjy2maywri7"]
+
+[ext_resource type="Script" uid="uid://cqqn28sj0a48g" path="res://characters/character.gd" id="1_character"]
+[ext_resource type="Script" uid="uid://b1yrka8wl7hge" path="res://characters/archetypes/archetype.gd" id="2_archetype"]
+[ext_resource type="Resource" path="res://characters/races/daemon.tres" id="3_race"]
+[ext_resource type="Resource" uid="uid://d4mlgy0bx1bi4" path="res://characters/vocations/warrior.tres" id="4_vocation"]
+[ext_resource type="Resource" uid="uid://82f23lvqrr1k" path="res://characters/archetypes/barbarian.tres" id="5_archetype"]
+[ext_resource type="Resource" uid="uid://cvvmgahpm2btj" path="res://characters/traits/companion.tres" id="6_tree"]
+[ext_resource type="Script" uid="uid://ccprieooaoffv" path="res://characters/scar.gd" id="7_epx6a"]
+[ext_resource type="Texture2D" uid="uid://d1rjbyxnhf08q" path="res://assets/textures/portraits/evan_portrait.png" id="7_face"]
+[ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="8_item"]
+[ext_resource type="Resource" path="res://items/library/heavy_blade.tres" id="9_heavy_blade"]
+[ext_resource type="Script" uid="uid://04nvfkj071dr" path="res://characters/traits/trait.gd" id="9_r000t"]
+
+[sub_resource type="Resource" id="Item_heavy_blade"]
+script = ExtResource("8_item")
+article = ExtResource("9_heavy_blade")
+
+[resource]
+script = ExtResource("1_character")
+id = &"evan"
+display_name = "Evan"
+portrait = ExtResource("7_face")
+gender = 1
+race = ExtResource("3_race")
+vocation = ExtResource("4_vocation")
+archetypes = Array[ExtResource("2_archetype")]([ExtResource("5_archetype")])
+tree = ExtResource("6_tree")
+in_party = true
+armaments = Array[ExtResource("8_item")]([SubResource("Item_heavy_blade")])

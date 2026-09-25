@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://do0a0al13xdwn"
+path="res://.godot/imported/sand_marks.glsl-16a60d9e521ef16895a5712800334094.res"
+
+[deps]
+
+source_file="res://assets/shaders/sand_marks.glsl"
+dest_files=["res://.godot/imported/sand_marks.glsl-16a60d9e521ef16895a5712800334094.res"]
+
+[params]
+

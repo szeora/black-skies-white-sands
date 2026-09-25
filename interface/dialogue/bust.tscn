@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/dialogue/bust.gd" id="1_sitter"]
+[ext_resource type="PackedScene" path="res://characters/avatar.tscn" id="2_figure"]
+
+[sub_resource type="Environment" id="Environment_sitter"]
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.6, 0.7, 1)
+ambient_light_energy = 0.8
+
+[node name="Sitter" type="SubViewportContainer"]
+physics_interpolation_mode = 2
+custom_minimum_size = Vector2(480, 600)
+offset_right = 480.0
+offset_bottom = 600.0
+mouse_filter = 2
+stretch = true
+script = ExtResource("1_sitter")
+
+[node name="View" type="SubViewport" parent="."]
+own_world_3d = true
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(480, 600)
+render_target_update_mode = 4
+
+[node name="Air" type="WorldEnvironment" parent="View"]
+environment = SubResource("Environment_sitter")
+
+[node name="Camera" type="Camera3D" parent="View"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 3.4)
+current = true
+fov = 34.0
+
+[node name="Key" type="DirectionalLight3D" parent="View"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 3)
+rotation_degrees = Vector3(-30, 30, 0)
+light_color = Color(1, 0.94, 0.86, 1)
+light_energy = 1.1
+
+[node name="Avatar" parent="View" instance=ExtResource("2_figure")]
+unique_name_in_owner = true

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Armor" format=3]
+
+[ext_resource type="Script" path="res://items/armor.gd" id="1_armor"]
+
+[resource]
+script = ExtResource("1_armor")
+display_name = "Light Armor"
+blurb = "Placeholder armor."
+value = 16
+weight = 0
+base = 2

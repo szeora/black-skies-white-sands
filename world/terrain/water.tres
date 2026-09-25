@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="1_water"]
+[ext_resource type="Shader" path="res://assets/shaders/water_stars.gdshader" id="2_stars"]
+
+[sub_resource type="ShaderMaterial" id="Stars"]
+shader = ExtResource("2_stars")
+
+[resource]
+next_pass = SubResource("Stars")
+shader = ExtResource("1_water")

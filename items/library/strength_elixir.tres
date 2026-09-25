@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Consumable" format=3]
+
+[ext_resource type="Script" path="res://items/consumable.gd" id="1_consumable"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="2_attributes"]
+
+[sub_resource type="Resource" id="Attributes_0"]
+script = ExtResource("2_attributes")
+strength = 2
+
+[resource]
+script = ExtResource("1_consumable")
+display_name = "Strength Elixir"
+blurb = "Placeholder elixir: +2 Strength for a battle."
+value = 32
+throwable = true
+brew = 1
+boost = SubResource("Attributes_0")

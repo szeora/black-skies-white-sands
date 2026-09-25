@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DailyEvent" format=3]
+
+[ext_resource type="Script" path="res://world/tower/daily_event.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+display_name = "Wind-bared shard"
+blurb = "The wind uncovers a fragment at the door."
+weight = 1.0
+currency = 8

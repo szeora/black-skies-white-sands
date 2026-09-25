@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Passive" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="1_passive"]
+
+[resource]
+script = ExtResource("1_passive")
+display_name = "Barrier"
+blurb = "An invisible barrier surrounds you: while you have any Power, every Long-range Attack aimed at you is deflected."
+suit = 0
+deflect = true

@@ -1,0 +1,205 @@
+class_name Follower
+extends Walker
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+const GRIP: float = 6.0
+const SPEED_EDGE: float = 1.25
+const SETTLE: float = 0.6
+const REST: float = 0.25
+const PERSONAL: float = 1.2
+const YIELD_SHARE: float = 0.5
+const YIELD_STIR: float = 0.15
+const GROUND_LIFT: float = 1.5
+const GROUND_DROP: float = 2.5
+const GROUND_FLAT: float = 0.7
+const WAYS: int = 12
+const PROBE: float = 1.6
+const PROBE_LIFT: float = 0.6
+const FOOTING_NEAR: float = 0.6
+const FOOTING_FAR: float = 1.2
+const CLIMB_MOST: float = 0.45
+const STALL_PACE: float = 0.2
+const STALL_TIME: float = 0.4
+const DETOUR_TIME: float = 1.0
+const KEEP_CLEAR: float = 2.0
+const BACKWARD: float = -0.2
+const DANGER_WEIGHT: float = 2.0
+const GIVE_UP: float = -0.5
+const LOST: float = 28.0
+
+# -------------------------------------------------------------------------------------------------
+
+@onready var body: Avatar = %Body
+
+var record: Character = null
+var leader: PlayerBody = null
+var place: int = 1
+
+var _walking: bool = false
+var _stalled: float = 0.0
+var _detour: float = 0.0
+var _detour_side: float = 1.0
+
+# =================================================================================================
+# METHODS
+# =================================================================================================
+
+# Seats a companion behind the leader at its place in the trail and paints its body.
+func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
+	record = one
+	leader = ahead
+	place = spot
+	rotation.y = ahead.rotation.y
+	global_position = _grounded(ahead.slot_for(spot), ahead.global_position)
+	reset_physics_interpolation()
+	velocity = Vector3.ZERO
+	body.dress(one)
+	pass
+
+# The push away from anyone standing too close, so the party does not pile up.
+func crowd_push() -> Vector3:
+	var push: Vector3 = Vector3.ZERO
+	for one: Node3D in _neighbours():
+		var offset: Vector3 = Walker.flat(global_position - one.global_position)
+		var span: float = offset.length()
+		if span >= PERSONAL:
+			continue
+		if span <= 0.01:
+			push += heading
+			continue
+		push += offset.normalized() * (1.0 - span / PERSONAL)
+	return push
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Walks toward its place behind the leader with a dead band, so a follower stops rather than
+# jitters, steering round whatever is in the way; one left hopelessly far behind catches up at
+# its place at once.
+func _physics_process(delta: float) -> void:
+	if leader == null:
+		return
+	var slot: Vector3 = leader.slot_for(place)
+	if Walker.flat(leader.global_position - global_position).length() > LOST:
+		global_position = _grounded(slot, leader.global_position)
+		reset_physics_interpolation()
+		velocity = Vector3.ZERO
+		return
+	var away: Vector3 = Walker.flat(slot - global_position)
+	var want: Vector3 = Vector3.ZERO
+	if away.length() >= SETTLE:
+		_walking = true
+	elif away.length() <= REST:
+		_walking = false
+	if _walking:
+		want = _steer(_around(away.normalized(), delta)) * minf(away.length() * GRIP,
+				leader.speed * SPEED_EDGE)
+	var push: Vector3 = crowd_push()
+	if push.length() > YIELD_STIR:
+		want += push.normalized() * leader.speed * YIELD_SHARE
+	move(want, GRIP, delta)
+	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# The goal turned aside while a follower is detouring round something it walked into: stalled
+# against it for a moment, it follows along it to whichever side is clearer, then tries again.
+func _around(goal: Vector3, delta: float) -> Vector3:
+	var pace: float = Walker.flat(velocity).length()
+	_stalled = _stalled + delta if pace < STALL_PACE else 0.0
+	if _stalled > STALL_TIME and _detour <= 0.0:
+		var left: Vector3 = goal.rotated(Vector3.UP, PI * 0.5)
+		_detour_side = 1.0 if _danger(left) <= _danger(-left) else -1.0
+		_detour = DETOUR_TIME
+		_stalled = 0.0
+	if _detour <= 0.0:
+		return goal
+	_detour -= delta
+	return goal.rotated(Vector3.UP, PI * 0.5 * _detour_side)
+
+# The heading to walk toward a goal by, keeping clear of what is in the way (context steering):
+# each of a dozen headings scores how far it leads toward the goal, less how much stands in its
+# way, and the best one wins; none, when every heading forward is blocked.
+func _steer(goal: Vector3) -> Vector3:
+	var best: Vector3 = Vector3.ZERO
+	var best_score: float = -INF
+	for index: int in range(WAYS):
+		var turn: float = TAU * float(index) / float(WAYS)
+		var way: Vector3 = Vector3(cos(turn), 0.0, sin(turn))
+		var interest: float = way.dot(goal)
+		if interest < BACKWARD:
+			continue
+		var score: float = interest - _danger(way) * DANGER_WEIGHT
+		if score > best_score:
+			best_score = score
+			best = way
+	return best if best_score > GIVE_UP else Vector3.ZERO
+
+# How much stands in the way of walking a heading, from 0 (clear) to 1: a wall or prop close
+# ahead, ground that rises too sharply to climb or is too steep to stand on a step or two away,
+# or someone of the party standing that way.
+func _danger(way: Vector3) -> float:
+	var danger: float = 0.0
+	var from: Vector3 = global_position + Vector3.UP * PROBE_LIFT
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
+			from + way * PROBE)
+	query.collision_mask = PhysicsLayers.WORLD
+	query.exclude = [get_rid()]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		danger = 1.0 - from.distance_to(hit.get("position") as Vector3) / PROBE
+	if not swimming:
+		for ahead: float in [FOOTING_NEAR, FOOTING_FAR]:
+			if not _can_step(global_position + way * ahead, ahead):
+				danger = maxf(danger, 1.0)
+	for one: Node3D in _neighbours():
+		var off: Vector3 = Walker.flat(one.global_position - global_position)
+		var span: float = off.length()
+		if span < KEEP_CLEAR and span > 0.01:
+			danger = maxf(danger, maxf(way.dot(off / span), 0.0) * (1.0 - span / KEEP_CLEAR))
+	return danger
+
+# Whether the ground at a spot so far ahead can be walked onto from here: there is ground, it is
+# not too steep to stand on, and it rises no more than a walker climbs over that distance.
+func _can_step(spot: Vector3, ahead: float) -> bool:
+	var hit: Dictionary = _floor_under(spot)
+	if hit.is_empty():
+		return false
+	return (hit.get("position") as Vector3).y - global_position.y <= CLIMB_MOST * ahead + 0.1
+
+# The leader and the other followers, whoever this one has to make room for.
+func _neighbours() -> Array[Node3D]:
+	var found: Array[Node3D] = []
+	if is_instance_valid(leader):
+		found.append(leader)
+	for kin: Node in get_parent().get_children():
+		var other: Follower = kin as Follower
+		if other != null and other != self:
+			found.append(other)
+	return found
+
+# The spot on the floor under a place, falling back to the leader's ground.
+func _grounded(at: Vector3, fallback: Vector3) -> Vector3:
+	var hit: Dictionary = _floor_under(Vector3(at.x, fallback.y, at.z))
+	if not hit.is_empty():
+		return hit.get("position") as Vector3
+	hit = _floor_under(fallback)
+	return hit.get("position") as Vector3 if not hit.is_empty() else fallback
+
+# The floor hit below a point, ignoring anything too steep to stand on.
+func _floor_under(at: Vector3) -> Dictionary:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var from: Vector3 = at + Vector3.UP * GROUND_LIFT
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
+			from + Vector3.DOWN * (GROUND_LIFT + GROUND_DROP))
+	query.collision_mask = Walker.FLOOR_MASK
+	var hit: Dictionary = space.intersect_ray(query)
+	if hit.is_empty() or (hit.get("normal") as Vector3).y < GROUND_FLAT:
+		return {}
+	return hit

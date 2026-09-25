@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Impetus" format=3]
+
+[ext_resource type="Script" path="res://actions/kits/impetus.gd" id="1_kit"]
+
+[resource]
+script = ExtResource("1_kit")
+display_name = "Impetus"
+blurb = "Charge through up to 4 Areas and return, striking once in each Area you cross: half, three quarters, full, and one and a quarter of your damage."
+cost = 2
+spell = true
+reach = 3
+suit = 1

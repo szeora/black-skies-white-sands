@@ -1,0 +1,679 @@
+@tool
+class_name Terrain
+extends Node3D
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+const LAYER: int = PhysicsLayers.GROUND
+const PATCH: int = 32
+const PATCH_ROOM: int = 512
+const FINE_REACH: float = 4.0
+const MORPH_SHARE: float = 0.3
+const HORIZON: float = 256.0
+const RESELECT: float = 0.5
+const RETURN: float = 0.02
+const VIEW_MARGIN: float = 24.0
+const FLAT_REACH: float = 2048.0
+const SAMPLE_STEP: float = 4.0
+const CONTOUR_STEP: float = 1.0
+const SIGHT_STEPS: int = 32
+const SIGHT_RATE: float = 4.0
+const SIGHT_MARGIN: float = 0.25
+const SIGHT_CHEST: float = 1.2
+const SIGHT_FLOOR: float = 0.5
+
+# -------------------------------------------------------------------------------------------------
+
+@export var heightmap: Texture2D = null:
+	set = set_heightmap
+@export var pixel_size: float = 1.0:
+	set = set_pixel_size
+@export var height_scale: float = 1.0:
+	set = set_height_scale
+@export var height_offset: float = 0.0:
+	set = set_height_offset
+@export var ground_map: Texture2D = null:
+	set = set_ground_map
+@export var paint: ShaderMaterial = null:
+	set = set_paint
+@export var ground: StringName = &"sand"
+
+# -------------------------------------------------------------------------------------------------
+
+var columns: int = 0
+var rows: int = 0
+
+var _heights: PackedFloat32Array = PackedFloat32Array()
+var _corner: Vector2 = Vector2.ZERO
+var _lowest: float = 0.0
+var _highest: float = 0.0
+var _paint: ShaderMaterial = null
+var _relief: ImageTexture = null
+var _parts: Array[Node] = []
+var _patches: MultiMesh = null
+var _levels: int = 0
+var _root: float = 0.0
+var _ranges: PackedFloat32Array = PackedFloat32Array()
+var _drawn: int = 0
+var _eye: Vector3 = Vector3.INF
+var _gaze: Vector3 = Vector3.ZERO
+var _view: Array[Plane] = []
+var _sight: float = 0.0
+
+# =================================================================================================
+# METHODS
+# =================================================================================================
+
+# The height of the natural ground under a point on the map, in world metres.
+func height_at(x: float, z: float) -> float:
+	if columns < 2 or rows < 2:
+		return global_position.y
+	var across: float = clampf((x - global_position.x - _corner.x) / pixel_size, 0.0,
+			float(columns - 1))
+	var down: float = clampf((z - global_position.z - _corner.y) / pixel_size, 0.0,
+			float(rows - 1))
+	var left: int = mini(int(across), columns - 2)
+	var top: int = mini(int(down), rows - 2)
+	var part_x: float = across - float(left)
+	var part_z: float = down - float(top)
+	var first: int = top * columns + left
+	var upper: float = lerpf(_heights[first], _heights[first + 1], part_x)
+	var lower: float = lerpf(_heights[first + columns], _heights[first + columns + 1], part_x)
+	return global_position.y + lerpf(upper, lower, part_z)
+
+# The same point, standing on the natural ground.
+func ground_at(point: Vector3) -> Vector3:
+	return Vector3(point.x, height_at(point.x, point.z), point.z)
+
+# How steep the ground is under a point, in degrees from level.
+func slope_at(x: float, z: float) -> float:
+	var step: float = maxf(pixel_size, 0.25)
+	var along: float = height_at(x + step, z) - height_at(x - step, z)
+	var across: float = height_at(x, z + step) - height_at(x, z - step)
+	return rad_to_deg(atan(Vector2(along, across).length() / (step * 2.0)))
+
+# The lowest and highest natural ground anywhere on the map, in world metres.
+func height_range() -> Vector2:
+	return Vector2(_lowest, _highest) + Vector2.ONE * global_position.y
+
+# The ground's extent on the map, in world metres, centred on the terrain.
+func extent() -> Rect2:
+	var span: Vector2 = Vector2(float(maxi(columns - 1, 0)), float(maxi(rows - 1, 0))) \
+			* pixel_size
+	return Rect2(Vector2(global_position.x, global_position.z) + _corner, span)
+
+# The mean height of the ground under a rectangle turned by a yaw.
+func mean_height(centre: Vector3, yaw: float, size: Vector2) -> float:
+	var spots: PackedFloat32Array = _sample_rectangle(centre, yaw, size)
+	var total: float = 0.0
+	for height: float in spots:
+		total += height
+	return total / float(maxi(spots.size(), 1))
+
+# The furthest the ground under a turned rectangle strays above or below a level.
+func unevenness(centre: Vector3, yaw: float, size: Vector2, level: float) -> float:
+	var most: float = 0.0
+	for height: float in _sample_rectangle(centre, yaw, size):
+		most = maxf(most, absf(height - level))
+	return most
+
+# The steepest slope under a turned rectangle, in degrees, sampled every few metres.
+func steepest_under(centre: Vector3, yaw: float, size: Vector2) -> float:
+	var turn: Basis = Basis(Vector3.UP, yaw)
+	var steps_x: int = maxi(ceili(size.x / SAMPLE_STEP), 1)
+	var steps_z: int = maxi(ceili(size.y / SAMPLE_STEP), 1)
+	var most: float = 0.0
+	for step_z: int in range(steps_z + 1):
+		for step_x: int in range(steps_x + 1):
+			var spot: Vector3 = centre + turn * Vector3(
+					(float(step_x) / float(steps_x) - 0.5) * size.x, 0.0,
+					(float(step_z) / float(steps_z) - 0.5) * size.y)
+			most = maxf(most, slope_at(spot.x, spot.z))
+	return most
+
+# The lowest ground under a turned rectangle.
+func lowest_under(centre: Vector3, yaw: float, size: Vector2) -> float:
+	var least: float = INF
+	for height: float in _sample_rectangle(centre, yaw, size):
+		least = minf(least, height)
+	return least
+
+# Where the ground crosses a height, as pairs of points on the map (x and z, world metres): each
+# pair is one short segment of the line, found a metre at a time, inside a rectangle of the map
+# when one is given. A cell the line does not cross is passed over after four reads.
+func contour(level: float, within: Rect2 = Rect2()) -> PackedVector2Array:
+	var found: PackedVector2Array = PackedVector2Array()
+	if columns < 2 or rows < 2:
+		return found
+	var step: int = maxi(roundi(CONTOUR_STEP / pixel_size), 1)
+	var local: float = level - global_position.y
+	var first: Vector2i = Vector2i.ZERO
+	var last: Vector2i = Vector2i(columns - 1 - step, rows - 1 - step)
+	if within.has_area():
+		var origin: Vector2 = Vector2(global_position.x, global_position.z) + _corner
+		first = Vector2i(((within.position - origin) / pixel_size).floor()).clamp(Vector2i.ZERO,
+				last)
+		last = Vector2i(((within.end - origin) / pixel_size).ceil()).clamp(Vector2i.ZERO, last)
+	for top: int in range(first.y, last.y + 1, step):
+		var row: int = top * columns
+		var below: int = (top + step) * columns
+		for left: int in range(first.x, last.x + 1, step):
+			var under: bool = _heights[row + left] < local
+			if under == (_heights[row + left + step] < local) \
+					and under == (_heights[below + left] < local) \
+					and under == (_heights[below + left + step] < local):
+				continue
+			_contour_cell(left, top, step, local, found)
+	return found
+
+# How far every spot of the map lies from the line where the ground crosses a height, every
+# `cell` metres and never further than `reach`: an image of metres with its first pixel on the
+# map's corner, above zero where the ground lies under the height (the water's side) and below
+# zero where it rises over it. Two chamfer sweeps spread the distance out from the crossings
+# themselves, so the zero line lies where the ground really crosses.
+func distance_field(level: float, cell: float, reach: float) -> Image:
+	if columns < 2 or rows < 2:
+		return null
+	var step: int = maxi(roundi(cell / pixel_size), 1)
+	var across: int = floori(float(columns - 1) / float(step)) + 1
+	var down: int = floori(float(rows - 1) / float(step)) + 1
+	var spacing: float = float(step) * pixel_size
+	var diagonal: float = spacing * sqrt(2.0)
+	var local: float = level - global_position.y
+	var sampled: PackedFloat32Array = PackedFloat32Array()
+	sampled.resize(across * down)
+	for row: int in range(down):
+		for column: int in range(across):
+			sampled[row * across + column] = _heights[row * step * columns + column * step]
+	var field: PackedFloat32Array = PackedFloat32Array()
+	field.resize(across * down)
+	field.fill(reach)
+	for row: int in range(down):
+		for column: int in range(across):
+			var index: int = row * across + column
+			if column + 1 < across:
+				_seed_crossing(sampled, field, index, index + 1, local, spacing)
+			if row + 1 < down:
+				_seed_crossing(sampled, field, index, index + across, local, spacing)
+	for row: int in range(down):
+		for column: int in range(across):
+			var index: int = row * across + column
+			var best: float = field[index]
+			if column > 0:
+				best = minf(best, field[index - 1] + spacing)
+			if row > 0:
+				best = minf(best, field[index - across] + spacing)
+				if column > 0:
+					best = minf(best, field[index - across - 1] + diagonal)
+				if column + 1 < across:
+					best = minf(best, field[index - across + 1] + diagonal)
+			field[index] = best
+	for row: int in range(down - 1, -1, -1):
+		for column: int in range(across - 1, -1, -1):
+			var index: int = row * across + column
+			var best: float = field[index]
+			if column + 1 < across:
+				best = minf(best, field[index + 1] + spacing)
+			if row + 1 < down:
+				best = minf(best, field[index + across] + spacing)
+				if column + 1 < across:
+					best = minf(best, field[index + across + 1] + diagonal)
+				if column > 0:
+					best = minf(best, field[index + across - 1] + diagonal)
+			field[index] = best
+	for index: int in range(field.size()):
+		if sampled[index] >= local:
+			field[index] = -field[index]
+	return Image.create_from_data(across, down, false, Image.FORMAT_RF, field.to_byte_array())
+
+# Hands another material the heights, so it can read the ground (the sea's depth, for one).
+func share_relief(other: ShaderMaterial) -> void:
+	if other == null or _relief == null:
+		return
+	other.set_shader_parameter(&"heights", _relief)
+	other.set_shader_parameter(&"relief", true)
+	other.set_shader_parameter(&"grid", Vector2i(columns, rows))
+	other.set_shader_parameter(&"corner", _corner + Vector2(global_position.x,
+			global_position.z))
+	other.set_shader_parameter(&"pixel", pixel_size)
+	pass
+
+# Tells the sand where the sea's waterline is and how its waves run up the beach, so it darkens
+# with wet near the water and glistens where a wave has just drained away.
+func set_shoreline(level: float, swash: float = 0.0, period: float = 7.0,
+		spread: float = 0.02) -> void:
+	if _paint != null:
+		_paint.set_shader_parameter(&"shore_on", true)
+		_paint.set_shader_parameter(&"shore_level", level)
+		_paint.set_shader_parameter(&"shore_swash", swash)
+		_paint.set_shader_parameter(&"swash_period", period)
+		_paint.set_shader_parameter(&"swash_spread", spread)
+	pass
+
+# Opens a see-through hole in any ground that hides someone standing at the feet from the eye,
+# and eases it shut again once the view is clear. The ground at their own feet is never cut.
+func see_through(eye: Vector3, feet: Vector3, delta: float) -> void:
+	var chest: Vector3 = feet + Vector3.UP * SIGHT_CHEST
+	var blocked: bool = _hides(eye, chest)
+	if not blocked and _sight <= 0.0:
+		return
+	_sight = move_toward(_sight, 1.0 if blocked else 0.0, SIGHT_RATE * delta)
+	_paint.set_shader_parameter(&"sight_eye", eye)
+	_paint.set_shader_parameter(&"sight_subject", chest)
+	_paint.set_shader_parameter(&"sight_floor", feet.y + SIGHT_FLOOR)
+	_paint.set_shader_parameter(&"sight_open", _sight)
+	pass
+
+# Shuts the see-through hole at once, for when nobody is being watched.
+func close_view() -> void:
+	_sight = 0.0
+	if _paint != null:
+		_paint.set_shader_parameter(&"sight_open", 0.0)
+	pass
+
+# How open the see-through hole is, from shut at 0 to fully open at 1.
+func view_opening() -> float:
+	return _sight
+
+# Where a ray first meets the ground, marching along it a metre at a time and narrowing in on the
+# crossing; INF where it never does within `reach` metres.
+func ground_hit(from: Vector3, way: Vector3, reach: float) -> Vector3:
+	var step: float = 1.0
+	var last: Vector3 = from
+	var travelled: float = 0.0
+	while travelled < reach:
+		travelled += step
+		var at: Vector3 = from + way * travelled
+		if at.y <= height_at(at.x, at.z):
+			var above: Vector3 = last
+			var below: Vector3 = at
+			for narrowing: int in range(12):
+				var middle: Vector3 = (above + below) * 0.5
+				if middle.y <= height_at(middle.x, middle.z):
+					below = middle
+				else:
+					above = middle
+			return below
+		last = at
+	return Vector3.INF
+
+# Shows the ground drawn with another ground map for a moment, without taking it as the terrain's
+# own: the painter's live preview while it paints, before the map is saved.
+func preview_ground_map(texture: Texture2D) -> void:
+	if _paint != null:
+		_paint.set_shader_parameter(&"ground_on", texture != null)
+		_paint.set_shader_parameter(&"ground_map", texture)
+	pass
+
+# The camera the ground is being drawn for: the game's, or the editor's own.
+func viewing_camera() -> Camera3D:
+	return _viewer()
+
+# How many patches of ground are drawn this frame, and at how many levels of detail.
+func drawn_patches() -> Vector2i:
+	return Vector2i(_drawn, _levels)
+
+# Reads the heightmap and builds the ground again: the patches, their heights and the collision.
+func rebuild() -> void:
+	for part: Node in _parts:
+		if is_instance_valid(part):
+			remove_child(part)
+			part.queue_free()
+	_parts.clear()
+	_patches = null
+	_eye = Vector3.INF
+	_read_heights()
+	_paint = paint.duplicate() as ShaderMaterial if paint != null else ShaderMaterial.new()
+	_sight = 0.0
+	if columns >= 2 and rows >= 2:
+		_build_relief()
+	else:
+		_build_flat()
+	_build_body()
+	pass
+
+# -------------------------------------------------------------------------------------------------
+
+# Takes a new heightmap and rebuilds, following the file if it is reimported in the editor.
+func set_heightmap(value: Texture2D) -> void:
+	if heightmap != null and heightmap.changed.is_connected(_on_heightmap_changed):
+		heightmap.changed.disconnect(_on_heightmap_changed)
+	heightmap = value
+	if heightmap != null and Engine.is_editor_hint():
+		heightmap.changed.connect(_on_heightmap_changed)
+	_refresh()
+	pass
+
+# Takes a new size of pixel, in metres, and rebuilds.
+func set_pixel_size(value: float) -> void:
+	pixel_size = maxf(value, 0.01)
+	_refresh()
+	pass
+
+# Takes a new height scale, for heightmaps that are not stored in metres, and rebuilds.
+func set_height_scale(value: float) -> void:
+	height_scale = value
+	_refresh()
+	pass
+
+# Takes a new height offset, for heightmaps whose zero is not the tower's floor, and rebuilds.
+func set_height_offset(value: float) -> void:
+	height_offset = value
+	_refresh()
+	pass
+
+# Takes a new ground map, the image saying where rock, damp and living ground lie: handed to the
+# drawn ground at once if it is already built, or built with it.
+func set_ground_map(value: Texture2D) -> void:
+	ground_map = value
+	if _relief != null and _paint != null:
+		_paint.set_shader_parameter(&"ground_on", ground_map != null)
+		_paint.set_shader_parameter(&"ground_map", ground_map)
+		return
+	_refresh()
+	pass
+
+# Takes a new look for the sand and rebuilds.
+func set_paint(value: ShaderMaterial) -> void:
+	paint = value
+	_refresh()
+	pass
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Builds the ground once the terrain enters the tree.
+func _ready() -> void:
+	rebuild()
+	pass
+
+# Picks which patches to draw, and how finely, around the camera looking at them, again whenever
+# the camera moves or turns enough to change what it sees. The camera is read where it is drawn
+# from, which an interpolated camera reaches a frame late, so its frustum is never stale.
+func _process(_delta: float) -> void:
+	if _patches == null:
+		return
+	var eye: Camera3D = _viewer()
+	if eye == null:
+		return
+	var seat: Transform3D = eye.get_camera_transform()
+	var at: Vector3 = seat.origin
+	var gaze: Vector3 = -seat.basis.z
+	_paint.set_shader_parameter(&"lod_eye", at)
+	if at.distance_to(_eye) < RESELECT and gaze.distance_to(_gaze) < RETURN:
+		return
+	_eye = at
+	_gaze = gaze
+	_view = eye.get_frustum()
+	_select(at)
+	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# Rebuilds after an export changes, but only once the terrain is in the tree.
+func _refresh() -> void:
+	if is_inside_tree():
+		rebuild()
+	pass
+
+# Rebuilds when the editor reimports the heightmap file.
+func _on_heightmap_changed() -> void:
+	_refresh()
+	pass
+
+# The camera the ground is being drawn for: the game's, or the editor's own. The editor is
+# reached by name, since an exported game has no editor to name.
+func _viewer() -> Camera3D:
+	var seen: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
+	if seen == null and Engine.is_editor_hint() and Engine.has_singleton(&"EditorInterface"):
+		var editor: Object = Engine.get_singleton(&"EditorInterface")
+		var view: SubViewport = editor.call(&"get_editor_viewport_3d", 0) as SubViewport
+		seen = view.get_camera_3d() if view != null else null
+	return seen
+
+# Reads the heights into metres and notes the lowest and the highest.
+func _read_heights() -> void:
+	_heights = PackedFloat32Array()
+	columns = 0
+	rows = 0
+	_corner = Vector2.ZERO
+	_lowest = 0.0
+	_highest = 0.0
+	if heightmap == null:
+		return
+	var image: Image = heightmap.get_image()
+	if image == null or image.is_empty():
+		return
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RF)
+	columns = image.get_width()
+	rows = image.get_height()
+	_heights = image.get_data().to_float32_array()
+	if height_scale != 1.0 or height_offset != 0.0:
+		for index: int in range(_heights.size()):
+			_heights[index] = _heights[index] * height_scale + height_offset
+	var spread: Array = Array(_heights)
+	_lowest = spread.min()
+	_highest = spread.max()
+	_corner = -Vector2(float(columns - 1), float(rows - 1)) * pixel_size * 0.5
+	pass
+
+# The heights under a turned rectangle, every few metres, edges included.
+func _sample_rectangle(centre: Vector3, yaw: float, size: Vector2) -> PackedFloat32Array:
+	var turn: Basis = Basis(Vector3.UP, yaw)
+	var steps_x: int = maxi(ceili(size.x / SAMPLE_STEP), 1)
+	var steps_z: int = maxi(ceili(size.y / SAMPLE_STEP), 1)
+	var found: PackedFloat32Array = PackedFloat32Array()
+	for step_z: int in range(steps_z + 1):
+		for step_x: int in range(steps_x + 1):
+			var local: Vector3 = Vector3(
+					(float(step_x) / float(steps_x) - 0.5) * size.x, 0.0,
+					(float(step_z) / float(steps_z) - 0.5) * size.y)
+			var spot: Vector3 = centre + turn * local
+			found.append(height_at(spot.x, spot.z))
+	return found
+
+# One cell of the marching squares: the segment where the ground inside it crosses a height.
+func _contour_cell(left: int, top: int, step: int, level: float,
+		found: PackedVector2Array) -> void:
+	var corners: Array[Vector2i] = [Vector2i(left, top), Vector2i(left + step, top),
+			Vector2i(left + step, top + step), Vector2i(left, top + step)]
+	var crossings: PackedVector2Array = PackedVector2Array()
+	for side: int in range(4):
+		var from: Vector2i = corners[side]
+		var to: Vector2i = corners[(side + 1) % 4]
+		var low: float = _heights[from.y * columns + from.x]
+		var high: float = _heights[to.y * columns + to.x]
+		if (low < level) == (high < level):
+			continue
+		var share: float = (level - low) / (high - low)
+		var sample: Vector2 = Vector2(from).lerp(Vector2(to), share)
+		crossings.append(_corner + sample * pixel_size
+				+ Vector2(global_position.x, global_position.z))
+	for index: int in range(0, crossings.size() - 1, 2):
+		found.append(crossings[index])
+		found.append(crossings[index + 1])
+	pass
+
+# Where the ground between two samples of a distance field crosses a height, how near each of
+# them lies to the crossing, kept if it is the nearest either has yet.
+func _seed_crossing(sampled: PackedFloat32Array, field: PackedFloat32Array, index: int,
+		next: int, level: float, spacing: float) -> void:
+	if (sampled[index] < level) == (sampled[next] < level):
+		return
+	var share: float = (level - sampled[index]) / (sampled[next] - sampled[index])
+	field[index] = minf(field[index], share * spacing)
+	field[next] = minf(field[next], (1.0 - share) * spacing)
+	pass
+
+# Whether the natural ground rises above the straight line from the eye to the subject.
+func _hides(eye: Vector3, subject: Vector3) -> bool:
+	if columns < 2:
+		return false
+	for step: int in range(1, SIGHT_STEPS):
+		var point: Vector3 = eye.lerp(subject, float(step) / float(SIGHT_STEPS))
+		if height_at(point.x, point.z) > point.y + SIGHT_MARGIN:
+			return true
+	return false
+
+# Adds a built piece as an internal child, so the editor never saves it into the scene.
+func _attach(part: Node) -> void:
+	add_child(part, false, Node.INTERNAL_MODE_BACK)
+	_parts.append(part)
+	pass
+
+# Lays the patches the ground is drawn with, hands the shader its heights, and works out how many
+# levels of detail reach the horizon.
+func _build_relief() -> void:
+	var field: Image = Image.create_from_data(columns, rows, false, Image.FORMAT_RF,
+			_heights.to_byte_array())
+	field.generate_mipmaps()
+	_relief = ImageTexture.create_from_image(field)
+	share_relief(_paint)
+	_paint.set_shader_parameter(&"ground_on", ground_map != null)
+	_paint.set_shader_parameter(&"ground_map", ground_map)
+	var finest: float = float(PATCH) * pixel_size
+	var reach: float = maxf(extent().size.x, extent().size.y) * 0.5 + HORIZON
+	_levels = clampi(ceili(log(reach * 2.0 / finest) / log(2.0)) + 1, 1, 16)
+	_root = finest * pow(2.0, float(_levels - 1))
+	_ranges = PackedFloat32Array()
+	for level: int in range(_levels):
+		_ranges.append(finest * FINE_REACH * pow(2.0, float(level)))
+	var sheet: PlaneMesh = PlaneMesh.new()
+	sheet.size = Vector2.ONE
+	sheet.subdivide_width = PATCH - 1
+	sheet.subdivide_depth = PATCH - 1
+	_patches = MultiMesh.new()
+	_patches.transform_format = MultiMesh.TRANSFORM_3D
+	_patches.use_custom_data = true
+	_patches.mesh = sheet
+	_patches.instance_count = PATCH_ROOM
+	_patches.visible_instance_count = 0
+	var drawn: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	drawn.name = "Patches"
+	drawn.multimesh = _patches
+	drawn.material_override = _paint
+	var middle: Vector2 = _middle()
+	drawn.custom_aabb = AABB(Vector3(middle.x - _root, _lowest - 1.0, middle.y - _root),
+			Vector3(_root * 2.0, _highest - _lowest + 2.0, _root * 2.0))
+	_attach(drawn)
+	pass
+
+# The middle of the heightmap in the terrain's own frame.
+func _middle() -> Vector2:
+	return _corner + Vector2(float(columns - 1), float(rows - 1)) * pixel_size * 0.5
+
+# Chooses the patches for an eye: fine near it, twice as coarse at every doubling of distance.
+func _select(eye: Vector3) -> void:
+	_drawn = 0
+	var local: Vector3 = eye - global_position
+	if not _select_node(_middle(), _root, _levels - 1, local):
+		_emit(_middle(), _root, _levels - 1)
+	_patches.visible_instance_count = _drawn
+	pass
+
+# One node of the level-of-detail quadtree: drawn whole, or split into four finer children. A
+# node beyond the heightmap's reach, or out of the camera's sight by more than a shadow's length,
+# counts as handled and draws nothing.
+func _select_node(middle: Vector2, size: float, level: int, eye: Vector3) -> bool:
+	if not _within(middle, size, eye, _ranges[level]):
+		return false
+	if not _worth_drawing(middle, size):
+		return true
+	if level == 0 or not _within(middle, size, eye, _ranges[level - 1]):
+		_emit(middle, size, level)
+		return true
+	var quarter: float = size * 0.25
+	for corner: Vector2 in [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(-1.0, 1.0),
+			Vector2(1.0, 1.0)]:
+		var child: Vector2 = middle + corner * quarter
+		if not _select_node(child, size * 0.5, level - 1, eye):
+			_emit(child, size * 0.5, level)
+	return true
+
+# Whether a node overlaps the ground there is to draw and can be seen, with a margin for the
+# shadows cast into view from just outside it. The camera's planes face outward, so a node is out
+# of sight when even its corner furthest inside one plane is still beyond it.
+func _worth_drawing(middle: Vector2, size: float) -> bool:
+	var half: float = size * 0.5
+	var reach: Rect2 = Rect2(_corner, Vector2(float(columns - 1), float(rows - 1)) * pixel_size) \
+			.grow(HORIZON)
+	if not reach.intersects(Rect2(middle - Vector2.ONE * half, Vector2.ONE * size)):
+		return false
+	var low: Vector3 = Vector3(middle.x - half, _lowest, middle.y - half) + global_position
+	var high: Vector3 = Vector3(middle.x + half, _highest, middle.y + half) + global_position
+	for plane: Plane in _view:
+		var nearest: Vector3 = Vector3(low.x if plane.normal.x > 0.0 else high.x,
+				low.y if plane.normal.y > 0.0 else high.y,
+				low.z if plane.normal.z > 0.0 else high.z)
+		if plane.distance_to(nearest) > VIEW_MARGIN:
+			return false
+	return true
+
+# Whether any part of a node lies within a distance of the eye, heights included, all in the
+# terrain's own frame.
+func _within(middle: Vector2, size: float, eye: Vector3, reach: float) -> bool:
+	var half: float = size * 0.5
+	var near: Vector3 = Vector3(clampf(eye.x, middle.x - half, middle.x + half),
+			clampf(eye.y, _lowest, _highest), clampf(eye.z, middle.y - half, middle.y + half))
+	return near.distance_to(eye) <= reach
+
+# Queues one patch to draw: where it stands, how big it is, the spacing of its level's grid, and
+# when its vertices start folding into the next coarser grid. A quarter of a node drawn at its
+# parent's level carries the parent's spacing, and the shader snaps its vertices onto it.
+func _emit(middle: Vector2, size: float, level: int) -> void:
+	if _drawn >= PATCH_ROOM:
+		return
+	var place: Transform3D = Transform3D(Basis.from_scale(Vector3(size, 1.0, size)),
+			Vector3(middle.x, 0.0, middle.y))
+	_patches.set_instance_transform(_drawn, place)
+	var reach: float = _ranges[level]
+	_patches.set_instance_custom_data(_drawn, Color(pixel_size * pow(2.0, float(level)),
+			reach * (1.0 - MORPH_SHARE), reach, float(level)))
+	_drawn += 1
+	pass
+
+# Lays one plain sheet of sand to the horizon, for a battle standing on nothing else.
+func _build_flat() -> void:
+	_relief = null
+	_paint.set_shader_parameter(&"relief", false)
+	var sheet: PlaneMesh = PlaneMesh.new()
+	sheet.size = Vector2.ONE * FLAT_REACH
+	var piece: MeshInstance3D = MeshInstance3D.new()
+	piece.name = "Sheet"
+	piece.mesh = sheet
+	piece.material_override = _paint
+	_attach(piece)
+	pass
+
+# The solid ground walkers stand on: the heightmap as a heightfield, or an endless floor. A
+# heightfield's samples lie a unit apart, so it is fed the heights over the pixel size and scaled
+# back up; update_map_data_from_image maps 0 to 1 onto the range it is given, and any other height
+# along the same line, which does that division in one call.
+func _build_body() -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Ground"
+	body.collision_layer = LAYER
+	body.collision_mask = 0
+	if not ground.is_empty():
+		body.add_to_group(ground)
+	var hull: CollisionShape3D = CollisionShape3D.new()
+	hull.name = "Hull"
+	if columns >= 2 and rows >= 2:
+		var field: HeightMapShape3D = HeightMapShape3D.new()
+		var heights: Image = Image.create_from_data(columns, rows, false, Image.FORMAT_RF,
+				_heights.to_byte_array())
+		field.update_map_data_from_image(heights, 0.0, 1.0 / pixel_size)
+		hull.shape = field
+		hull.scale = Vector3.ONE * pixel_size
+	else:
+		hull.shape = WorldBoundaryShape3D.new()
+	body.add_child(hull)
+	_attach(body)
+	pass

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SupportAction" format=3]
+
+[ext_resource type="Script" path="res://actions/types/support.gd" id="1_boon"]
+[ext_resource type="Resource" path="res://characters/conditions/taking_root.tres" id="2_condition"]
+
+[resource]
+script = ExtResource("1_boon")
+display_name = "Take Root"
+blurb = "Sink your feet into the earth until your next turn: 4 more Guard, and nothing can push or pull you. (Recommendation.)"
+cost = 2
+reach = 3
+suit = 0
+condition = ExtResource("2_condition")
+exclusive = true

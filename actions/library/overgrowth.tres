@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SupportAction" format=3]
+
+[ext_resource type="Script" path="res://actions/types/support.gd" id="1_boon"]
+[ext_resource type="Resource" path="res://battle/hazards/thicket.tres" id="3_hazard"]
+
+[resource]
+script = ExtResource("1_boon")
+display_name = "Overgrowth"
+blurb = "Raise a Thicket over an Area: your enemies standing there are Rooted every round. (Recommendation.)"
+cost = 2
+spell = true
+reach = 2
+suit = 2
+hazard = ExtResource("3_hazard")
+whole_area = true

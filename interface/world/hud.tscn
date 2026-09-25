@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/world/hud.gd" id="1_trail"]
+[ext_resource type="Script" path="res://interface/world/map.gd" id="2_chart"]
+
+[node name="Hud" type="CanvasLayer"]
+script = ExtResource("1_trail")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Days" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 32.0
+offset_top = 24.0
+offset_right = 432.0
+offset_bottom = 64.0
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 28
+
+[node name="Purse" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 32.0
+offset_top = 64.0
+offset_right = 432.0
+offset_bottom = 96.0
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+
+[node name="Map" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -284.0
+offset_top = 88.0
+offset_right = -24.0
+offset_bottom = 348.0
+clip_contents = true
+mouse_filter = 2
+script = ExtResource("2_chart")
+follow = true
+naming = false
+
+[node name="Cue" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -320.0
+offset_top = -120.0
+offset_right = 320.0
+offset_bottom = -72.0
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1

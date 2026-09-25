@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="Attunement" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/attunement.gd" id="1_attunement"]
+
+[resource]
+script = ExtResource("1_attunement")
+display_name = "Attunement"
+blurb = "Choose an Element for any Action or Spell: its Condition lands on the targets, or its field on the Area. (Placeholder name.)"
+suit = 2

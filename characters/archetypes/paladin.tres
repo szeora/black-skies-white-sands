@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Archetype" format=3 uid="uid://ghnd3p40x613"]
+
+[ext_resource type="Script" uid="uid://b1yrka8wl7hge" path="res://characters/archetypes/archetype.gd" id="1_archetype"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2_attributes"]
+[ext_resource type="Resource" uid="uid://d4mlgy0bx1bi4" path="res://characters/vocations/warrior.tres" id="3_vocation"]
+[ext_resource type="Resource" path="res://characters/passives/oath.tres" id="4_passive"]
+[ext_resource type="Resource" path="res://actions/library/valor.tres" id="5_action"]
+[ext_resource type="Resource" path="res://actions/library/judgement.tres" id="6_spell"]
+
+[sub_resource type="Resource" id="Attributes_0"]
+script = ExtResource("2_attributes")
+strength = 2
+psyche = 1
+
+[resource]
+script = ExtResource("1_archetype")
+display_name = "Paladin"
+blurb = "Oath · Valor · Judgement"
+vocation = ExtResource("3_vocation")
+bonus = SubResource("Attributes_0")
+passive = ExtResource("4_passive")
+action = ExtResource("5_action")
+spell = ExtResource("6_spell")

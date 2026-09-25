@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SupportAction" format=3]
+
+[ext_resource type="Script" path="res://actions/types/support.gd" id="1_frenzy"]
+[ext_resource type="Resource" path="res://characters/conditions/frenzy.tres" id="2_condition"]
+
+[resource]
+script = ExtResource("1_frenzy")
+display_name = "Frenzy"
+blurb = "Enter Frenzy: your Attacks deal bonus damage equal to your Ferocity. It lasts as long as you bring down an enemy every turn."
+cost = 2
+spell = true
+reach = 3
+suit = 1
+condition = ExtResource("2_condition")
+exclusive = true

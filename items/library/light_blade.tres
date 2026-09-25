@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Armament" format=3]
+
+[ext_resource type="Script" path="res://items/armament.gd" id="1_armament"]
+
+[resource]
+script = ExtResource("1_armament")
+display_name = "Light Blade"
+blurb = "Placeholder armament."
+value = 16
+throwable = true
+attribute = 1
+weight = 0
+base = 2

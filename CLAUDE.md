@@ -1,0 +1,93 @@
+# Black Skies White Sands — project instructions
+
+**Use the `godot-developer` skill for all work here.** It holds the house style, the scene and
+resource rules, the engine traps and the verification loop. This file only adds what is specific to
+this project. `documents/ARCHITECTURE.md` is the map of the game — read it before adding a system and
+update it in the same session as the work.
+
+## Who does what
+
+**A two-man team, and the split is not negotiable without being told so.**
+
+Roberto designs the game: art, animation, level layout, the feel and balance of the RPG, and the
+ideas that decide what gets built at all. I am the lead developer: systems, architecture, state
+machines, AI, persistence, performance, and the plumbing that makes an idea happen in the engine.
+
+In practice:
+
+- **Build final behaviour, never final looks.** Systems ship functionally complete on placeholder
+  rectangles and plates.
+- **Do not author what is his**: level geometry beyond bounds and connections, art, animation,
+  final numbers, and the names of Characters, abilities, items or places. Placeholders are labelled
+  as placeholders and are trivial to replace.
+- **Be the lead on engineering calls.** Name the trade-off, say when an idea costs more than it
+  gives, then build the agreed thing.
+- An explicit instruction from Roberto overrides all of the above.
+
+## The engine
+
+```bash
+GODOT="/Users/grupotaak/Downloads/Jogos/Godot.app/Contents/MacOS/Godot"
+"$GODOT" --headless --path . --import
+"$GODOT" --headless --path . --fixed-fps 60 --quit-after 600
+```
+
+Godot 4.7.2, GDScript only. Screenshots from a windowed run land in
+`~/Library/Application Support/Godot/app_userdata/Black Skies White Sands/`.
+
+Reference project by the same developer, for house patterns:
+`/Users/grupotaak/Downloads/Jogos/vanquish-all-evil`.
+
+## House style: three amendments that override the skill
+
+Roberto asked for conventional, readable naming (September 2026). Both copies of the
+`godot-developer` skill have been amended to match — the vendored one in
+`.claude/skills/godot-developer/` and the user-level one at `~/.claude/skills/godot-developer/`,
+which is the copy that actually loads. The pre-amendment user-level copy is kept at
+`~/.claude/backups/godot-developer-before-renaming-pass/` — outside `~/.claude/skills/`, because
+anything left in there registers as a selectable skill.
+
+1. **Prefer the conventional term for a standard system.** Saving, loading, audio, cameras and input
+   have names the rest of the world already uses. A compound beats a short word that loses the
+   meaning: `get_units_in_area()` over `crew()`. Invent a word only for something the domain has no
+   word for. The skill's old advice said the opposite; it is what produced `Journey`, `Jukebox`,
+   `Court` and `stir()`.
+2. **Names may run to 5 underscore-separated words**, not 3. Use as few as say the thing.
+3. **Every function carries one brief comment line directly above it** — public API and private
+   helpers alike, one sentence, above the `func`. This replaces the old "no docstrings" rule.
+
+**Player-facing fiction is not code naming.** Nightmare, Dreamer, Sora, Tower and Omen stay as the
+words the player reads; where one names a *system*, the code takes the technical name and keeps the
+fiction as display text.
+
+## Project conventions worth repeating
+
+- **Git identity is split on purpose.** This notebook's **global** git config is Roberto's work
+  account (`roberto.azevedo@taak.com.br`), because he uses it mostly for work. This repository
+  carries a **local override** to the personal account the Godot projects belong to
+  (`szeora <rseaze@gmail.com>`), which is what `main` is authored with. Do not "fix" the global one.
+  Other Godot repos on this machine need the same local override, or an
+  `includeIf "gitdir:~/Downloads/Jogos/"` block in the global config.
+- **The command line cannot reach the remote.** `git fetch` returns *"Repository not found"* for
+  `github.com/szeora/black-skies-white-sands`: GitHub Desktop is authenticated as the right account
+  and the CLI is not. Pushing, pulling and PRs happen in GitHub Desktop until that is sorted, so
+  never report a push as landed from the CLI — you cannot see it.
+- **Commits read `[Tag] Title Case Words`** — a bracketed tag naming the batch, then a short title
+  with every word capitalised but the connectors: `[Version 0.1] Functional Gameplay`,
+  `[Renaming] API Methods and Variables`. A whole branch shares one tag; detail goes in the body.
+- **Placeholder names are mine to invent and his to replace.** Characters, abilities, items, floors
+  and omens all carry obvious placeholder names today.
+- **Saves live in three slots** (`user://saves/slotN.json`) and are versioned; settings live in
+  `user://settings.json`.
+- **The battle, the world and the tower each run standalone** from the editor, starting a fresh
+  journey when none exists. Keep it that way — it is how everything gets tested.
+- **`documents/ARCHITECTURE.md` is checked, not trusted.** `python3 tests/doccheck.py` reads every
+  code span in the design documents and reports the paths, classes, members and calls the codebase
+  no longer backs. Run it after any rename and before saying the document is current. It
+  over-reports (node names, enum members, the roadmap's proposed classes), so read the output
+  rather than gating on it.
+- **The probe suite lives in `tests/probes/`** and runs with `tests/run.sh` (every probe, or the
+  ones named); it registers each probe as the last autoload, runs it headless and restores
+  `project.godot` even on failure. Run it after every change that matters, and add or extend a probe
+  for every new system. One-off investigation probes stay temporary: write, run, then delete the
+  script, its `.uid` and the autoload line.

@@ -1,0 +1,102 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://characters/entity.gd" id="1_unit"]
+[ext_resource type="PackedScene" path="res://characters/avatar.tscn" id="2_figure"]
+
+[sub_resource type="StyleBoxFlat" id="Style_back"]
+bg_color = Color(0.08, 0.06, 0.12, 0.8)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="Style_fill"]
+bg_color = Color(0.86, 0.28, 0.30, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="TorusMesh" id="Mesh_ring"]
+inner_radius = 0.55
+outer_radius = 0.7
+
+[node name="Unit" type="Node3D"]
+script = ExtResource("1_unit")
+
+[node name="Body" parent="." instance=ExtResource("2_figure")]
+unique_name_in_owner = true
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+transform = Transform3D(1, 0, 0, 0, 0.1, 0, 0, 0, 1, 0, 0.03, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_ring")
+
+[node name="Plate" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+offset_right = 120.0
+offset_bottom = 48.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 2
+
+[node name="Called" type="Label" parent="Plate"]
+unique_name_in_owner = true
+visible = false
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+
+[node name="Chips" type="HBoxContainer" parent="Plate"]
+unique_name_in_owner = true
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="Health" type="ProgressBar" parent="Plate"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 16)
+mouse_filter = 2
+theme_override_styles/background = SubResource("Style_back")
+theme_override_styles/fill = SubResource("Style_fill")
+show_percentage = false
+
+[node name="Tally" type="Label" parent="Plate/Health"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Omen" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_right = 128.0
+offset_bottom = 40.0
+theme_override_colors/font_color = Color(1, 0.4, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="Intent" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_right = 240.0
+offset_bottom = 40.0
+theme_override_colors/font_color = Color(0.75, 0.85, 1, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 2
+autowrap_mode = 3

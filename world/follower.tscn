@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/follower.gd" id="1_follower"]
+[ext_resource type="PackedScene" path="res://characters/avatar.tscn" id="2_figure"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_feet"]
+radius = 0.4
+height = 1.8
+
+[node name="Follower" type="CharacterBody3D"]
+collision_layer = 8
+collision_mask = 43
+script = ExtResource("1_follower")
+
+[node name="Feet" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("Shape_feet")
+
+[node name="Body" parent="." instance=ExtResource("2_figure")]
+unique_name_in_owner = true

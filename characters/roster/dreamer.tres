@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="Character" format=3 uid="uid://b8qullduldqgj"]
+
+[ext_resource type="Script" uid="uid://cqqn28sj0a48g" path="res://characters/character.gd" id="1_character"]
+[ext_resource type="Script" uid="uid://b1yrka8wl7hge" path="res://characters/archetypes/archetype.gd" id="2_archetype"]
+[ext_resource type="Resource" path="res://characters/races/dreamer.tres" id="3_race"]
+[ext_resource type="Resource" uid="uid://b4mp8namjrjbg" path="res://characters/vocations/wizard.tres" id="4_vocation"]
+[ext_resource type="Resource" uid="uid://crhbpyxb02gle" path="res://characters/archetypes/mage.tres" id="5_archetype"]
+[ext_resource type="Resource" uid="uid://djiw6p21p4a55" path="res://characters/traits/dreamer.tres" id="6_tree"]
+[ext_resource type="Texture2D" uid="uid://defi3prai8wih" path="res://assets/textures/portraits/player_female_portrait.png" id="7_face"]
+[ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="8_item"]
+[ext_resource type="Script" uid="uid://ccprieooaoffv" path="res://characters/scar.gd" id="8_uh8gl"]
+[ext_resource type="Resource" path="res://items/library/light_focus.tres" id="9_light_focus"]
+[ext_resource type="Resource" path="res://items/library/light_armor.tres" id="10_light_armor"]
+[ext_resource type="Script" uid="uid://04nvfkj071dr" path="res://characters/traits/trait.gd" id="10_rholp"]
+
+[sub_resource type="Resource" id="Item_light_focus"]
+script = ExtResource("8_item")
+article = ExtResource("9_light_focus")
+
+[sub_resource type="Resource" id="Item_light_armor"]
+script = ExtResource("8_item")
+article = ExtResource("10_light_armor")
+
+[resource]
+script = ExtResource("1_character")
+id = &"dreamer"
+display_name = "Wanderer"
+cognomen = "Vanquisher of the Night"
+portrait = ExtResource("7_face")
+race = ExtResource("3_race")
+vocation = ExtResource("4_vocation")
+archetypes = Array[ExtResource("2_archetype")]([ExtResource("5_archetype")])
+tree = ExtResource("6_tree")
+in_party = true
+armaments = Array[ExtResource("8_item")]([SubResource("Item_light_focus")])
+armor = SubResource("Item_light_armor")

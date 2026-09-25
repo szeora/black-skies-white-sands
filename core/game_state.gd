@@ -1,0 +1,142 @@
+extends Node
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+signal run_started(save_data: SaveData)
+signal day_advanced(day: int)
+
+# -------------------------------------------------------------------------------------------------
+
+const START: String = "res://core/library/start.tres"
+const VOCATIONS: Array[String] = ["warrior", "rogue", "wizard", "cleric"]
+const ARCHETYPES: Array[String] = ["barbarian", "gladiator", "knight", "paladin", "thief",
+		"assassin", "sentinel", "hunter", "mage", "arcanist", "alchemist", "warlock", "theurge",
+		"druid", "monk", "oracle"]
+const DREAMER: String = "res://characters/races/dreamer.tres"
+const OMENS: Array[String] = ["quiet", "stranger", "windfall"]
+const ROOMS: Array[String] = ["second", "third", "fourth"]
+const SEED: int = 20260916
+
+# -------------------------------------------------------------------------------------------------
+
+var save_data: SaveData = null
+var battle_request: BattleRequest = null
+var result: BattleResult = null
+var slot: int = 1
+var doorway: StringName = &""
+
+var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
+
+# =================================================================================================
+# METHODS
+# =================================================================================================
+
+# Takes a run as the live one, clears any battle in flight and seeds the day's RNG.
+func start_run(run: SaveData) -> void:
+	save_data = run
+	battle_request = null
+	result = null
+	rolls.seed = SEED + save_data.day
+	run_started.emit(save_data)
+	pass
+
+# Records the encounter to fight and where on the map the party met it.
+func start_battle(encounter: Encounter, key: StringName, at: Vector2,
+		ally_spots: PackedVector3Array = PackedVector3Array(),
+		foe_spots: PackedVector3Array = PackedVector3Array()) -> void:
+	battle_request = BattleRequest.against(encounter, key, save_data.day)
+	battle_request.ally_spots = ally_spots
+	battle_request.foe_spots = foe_spots
+	save_data.world_position = at
+	save_data.in_world = true
+	pass
+
+# Folds a finished battle's result into the run and clears the request.
+func finish_battle(tale: BattleResult) -> void:
+	result = tale
+	if battle_request != null and save_data != null:
+		save_data.apply_result(tale, battle_request, rolls)
+	battle_request = null
+	pass
+
+# A fresh run from the starting template, with the roster copied so edits stay local.
+func new_run() -> SaveData:
+	var run: SaveData = load(START) as SaveData
+	if run == null:
+		return SaveData.new()
+	var made: SaveData = run.duplicate(true) as SaveData
+	var roll: Array[Character] = []
+	for one: Character in run.roster:
+		roll.append(one.copied())
+	made.roster = roll
+	return made
+
+# -------------------------------------------------------------------------------------------------
+
+# Writes the live run to a slot, defaulting to the one last used.
+func save(into: int = 0) -> bool:
+	if into > 0:
+		slot = into
+	return SaveManager.save(slot, save_data) if save_data != null else false
+
+# Reads a slot and starts it, refusing a run that is already over.
+func load_slot(from: int = 1) -> bool:
+	var found: SaveData = SaveManager.load_slot(from)
+	if found == null or found.is_over:
+		return false
+	slot = from
+	start_run(found)
+	return true
+
+# Every authored daily event.
+func omens() -> Array[DailyEvent]:
+	var found: Array[DailyEvent] = []
+	for key: String in OMENS:
+		var one: DailyEvent = load("res://world/tower/omens/%s.tres" % key) as DailyEvent
+		if one != null:
+			found.append(one)
+	return found
+
+# Every authored tower floor.
+func facilities() -> Array[TowerFloor]:
+	var found: Array[TowerFloor] = []
+	for key: String in ROOMS:
+		var one: TowerFloor = load("res://world/tower/library/%s.tres" % key) as TowerFloor
+		if one != null:
+			found.append(one)
+	return found
+
+# Every authored vocation.
+func vocations() -> Array[Vocation]:
+	var found: Array[Vocation] = []
+	for key: String in VOCATIONS:
+		var one: Vocation = load("res://characters/vocations/%s.tres" % key) as Vocation
+		if one != null:
+			found.append(one)
+	return found
+
+# Every authored archetype, narrowed to one vocation when given.
+func archetypes(of: Vocation) -> Array[Archetype]:
+	var found: Array[Archetype] = []
+	for key: String in ARCHETYPES:
+		var one: Archetype = load("res://characters/archetypes/%s.tres" % key) as Archetype
+		if one != null and (of == null or one.vocation == of):
+			found.append(one)
+	return found
+
+# The Dreamer's race resource.
+func dreamer() -> Race:
+	return load(DREAMER) as Race
+
+# -------------------------------------------------------------------------------------------------
+
+# Turns the day over and returns the drawn omen's line, or an empty string.
+func advance_day() -> String:
+	var omen: DailyEvent = save_data.advance_day(rolls, omens())
+	var line: String = ""
+	if omen != null:
+		line = "%s — %s" % [omen.display_name, omen.befall(save_data, rolls)]
+	day_advanced.emit(save_data.day)
+	return line

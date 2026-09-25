@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Condition" format=3]
+
+[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="1_condition"]
+
+[resource]
+script = ExtResource("1_condition")
+display_name = "Marked"
+tint = Color(1, 0.8, 0.3, 1)
+turns = 0
+blurb = "Takes 2 more damage from every source."
+vulnerable = 2

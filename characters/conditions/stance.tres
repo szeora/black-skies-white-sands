@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Condition" format=3]
+
+[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="1_condition"]
+
+[resource]
+script = ExtResource("1_condition")
+display_name = "Stance"
+tint = Color(0.7, 0.7, 0.8, 1)
+turns = 1
+bane = false
+blurb = "Until your next turn nothing can push or pull you, and each attempt restores 1 Power."
+steadfast = true
+rebuff = 1

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Consumable" format=3]
+
+[ext_resource type="Script" path="res://items/consumable.gd" id="1_consumable"]
+
+[resource]
+script = ExtResource("1_consumable")
+display_name = "Essence Potion"
+blurb = "Placeholder potion: restores 4 Essence."
+value = 16
+throwable = true
+restores = 2
+amount = 4

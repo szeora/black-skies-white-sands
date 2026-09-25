@@ -1,0 +1,566 @@
+# Black Skies White Sands — Roadmap
+
+What I think we should build next, and why. This is an engineering proposal, not a design decision:
+Roberto picks what happens and in what order, and his RPG document overrides anything here.
+
+**Sizes** are my estimate of build cost: **S** a sitting, **M** a slice, **L** a phase of its own.
+**Cheap** marks work that mostly reuses systems that already exist.
+
+---
+
+## Already built
+
+The RPG pass (September 2026) delivered, from the earlier version of this roadmap:
+
+- **Reactions and interrupts** — the Runner's job stack carries rule reactions (Opportunity,
+  Tenacity, thorns, Contract) and chosen ones the player is asked about mid-turn (Valor,
+  Convergence).
+- **Position that pushes and pulls** — forced steps, swaps and teleports (Roar, Palm, Rift, the
+  Warrior's Repel and Dash, the Air element), with steadfastness to resist them.
+- **Enemy variety** — `caster` and `warden` brains beside `brute` and `stalker`; Nightmares with
+  resistances, weaknesses, immunities and loot.
+- **Consumables** — potions, elixirs, tonics and grenades, used and thrown in battle, potions and
+  tonics used from the pause menu.
+- **Death as a choice** — the Permanent Death option, companions lost on a fourth fall, the Dreamer
+  sent home instead.
+- **Levelling machinery** — party experience, owed levels, the Level Up page, traits two to a level,
+  a second archetype at 5, the Tonic of Rebirth.
+- **A committed test harness** — `tests/run.sh` and twelve probes, 710 checks.
+
+The move to 3D (September 2026) delivered:
+
+- **The battle in 3D** on stand-in bodies: eight areas on the sand under the real sky, a camera the
+  player can orbit and zoom, picking by ray, the same Runner, Rules and HUD underneath.
+- **The world in 3D** on a flat plane, seen through a fixed, angled camera in the manner of Hades,
+  with screen-relative movement, the party walking the leader's trail, roamers, relics and rocks.
+- **Battles in place**: touching a roamer stages the fight where it was met, on clear ground found
+  nearby, and walking resumes on the same spot after a win.
+- **The tower** as its own 3D hall behind a fade.
+- **One stand-in body**, `Avatar`, worn by everything — the seam the real models plug into.
+- **A tennis-court battlefield** of rectangular areas, seen first from the party's side, with WASD
+  panning and mouse rotation.
+- **Three difficulties** — Dawn, Twilight and Dusk — replacing the Permanent Death switch, with a
+  real Game Over on Dusk.
+- **A battle you watch over a shoulder**: the camera rides the acting character, who turns to face
+  the middle of the enemies (an enemy is seen from the party's side), widens to the court to choose a
+  target, and cuts in on each action. Q and E walk the camera along the party without giving away the
+  turn. A two-level command menu on the left, the party's cards along the bottom, an upright mini-map
+  court on the right, and Escape to leave a fight.
+- **Room to fight**: a court of 32 × 32 m — middle areas as wide as a flank is deep — and Nightmares
+  that fill an area on their own.
+- **A fixed battle camera** that never leaves the characters: over the acting ally's shoulder, in
+  front of the acting enemy with the party still in frame, leaning toward whatever is aimed at.
+  Targets come from a list and the mini-map, orders are refused while watching someone else, and the
+  party's cards reorder behind whoever the camera follows.
+- **One Party page** in the pause menu, replacing Sheet, Party and Levels: a portrait grid of the
+  roster, the sheet beside it, and level-ups taken in place. The Inventory gained pockets and a live
+  character preview, the SaveData page became a **Journal** waiting for quests, and every menu in the
+  game is walkable with a controller.
+- **The first cut of dialogue**: every Character waits at the tower and talks to the Dreamer in a
+  Hades-style conversation with live 3D sitters, on one shared placeholder greeting.
+
+The staging, sound, persistence and depth pass (September 2026) delivered:
+
+- **A fight that opens and closes.** Both sides march on from the wings under a wide shot before the
+  first turn, and the field holds a beat — camera wide on the winners, music fading, survivors
+  turned to camera — before the result screen. The camera pushes in on whoever goes down. All of it is exported
+  beats on `TurnCycle`, and `TurnCycle.rush()` skips the lot.
+- **Sound with a second layer.** Music and ambience crossfade instead of cutting, every place runs
+  an ambience bed under its track, and every walker lays down footfalls chosen by the ground it rays
+  under itself (sand, stone), heard in 3D where the walker is.
+- **Saves that carry forward.** A ladder migrates an older save one version at a time instead of
+  refusing it; older than the ladder reaches, or newer than the game, is still refused outright.
+- **Fields that react.** Two area effects that meet now react — fire and water into steam, fire into
+  a thicket as a wildfire, fire and miasma into a blast that takes the ground bare — from one
+  authored table (`battle/hazard_reactions.tres`) read by the preview, the brain and the applier alike.
+- **Brains worth the name.** The AI no longer counts damage to its own side as a gain, values damage
+  past what a target can take at a fraction, backs off as it gets hurt, reads a healing field as
+  somewhere worth standing, and **weighs its own reactions** rather than taking every one offered.
+  Two more brains (`skirmisher`, `mender`) sit ready for authored foes.
+
+The naming, cleanup and structure pass (September 2026) delivered:
+
+- **Conventional names.** 30 classes and 2 autoloads renamed, then the variables holding them: the
+  save is `SaveData`, the audio autoload is `AudioManager`, the mini-map is a `BattleMinimap`, the
+  brain is `Tactics`. Four words that each meant three different things — `settle`, `keep`, `paint`,
+  `sort` — resolved into one name apiece. Player-facing fiction is untouched: Nightmare, Dreamer,
+  Sora, Tower and Omen are still what the player reads.
+- **A tree grouped by layer.** `core/ actions/ battle/ characters/ items/ world/ interface/
+  assets/`, 536 files moved, and a save-format step (v5) that carries a pre-move save across the
+  regroup so nobody loses a run to it.
+- **A line above every function.** All 1,277 of them, public API and private helper alike, and an
+  audit check that keeps it that way. The audit runs six checks now, up from three.
+- **Less duplication.** One `Palette` for the colours twelve screens each declared for themselves,
+  one `Widgets` for the two idioms that were copy-pasted 22 and 4 times, and three searches folded
+  into one.
+
+The graphics pass and the first terrain (September 2026) delivered:
+
+- **Ground from a heightmap.** The world stands on a float EXR in metres centred on the tower
+  (`world/terrain/height.exr`), the one file Roberto's terrain replaces; `documents/TERRAIN.md`
+  says how to make it in Blender or a terrain tool. The placeholder desert — dunes growing away from
+  the tower, a dry lake, three mesas nobody can climb and four more beyond the fence — is written
+  into that file by a script. Props are markers set down on the ground by x and z, fights are staged
+  on level ground near where a pack is met and the ground is levelled under them while they last,
+  and a mesa that hides the party opens a see-through hole. The battle code did not change.
+- **A ground worth the name.** One sand shader for every ground: wind ripples, a swell and grain as
+  normal detail, rock on the steep faces in horizontal strata, and grains that glint at the moon
+  up close, all fading by pixel size so nothing shimmers.
+- **Light that is not flat.** The moon moved from behind the camera to the screen's upper left, so
+  shadows fall across the view and the dunes have a lit and a dark side; a faint violet fill, less
+  flat ambient, and depth fog that greys the horizon but not the play area.
+- **Atmosphere and glow.** Drifting motes around the party, a vignette per place, and bloom on
+  relics, hit flashes and the tower's plinths.
+- **Measured, not guessed.** At 1080p on this Mac the world frame went from 8.5 to 10.6 ms and a
+  battle alone from 9.9 to 10.2 ms. The sand first cost 4 ms; working its slow noise out once a
+  vertex instead of once a pixel took it to 1.5 ms over a plain material.
+
+The second graphics pass (September 2026) delivered:
+
+- **Smooth walking.** Physics interpolation, a camera that eases toward the leader as drawn rather
+  than as stepped, and the 3D drawn at 1080 lines on any screen, upscaled with FSR. The stutter was
+  a 60 Hz physics step on a 120 Hz screen and a 19.9 ms frame at the default window of a Retina Mac;
+  the world at home now costs 10.5 ms a frame with every look on.
+- **An island in a sea, and no walls.** The placeholder is an island about 210 m across in a 320 m
+  heightmap at half a metre a pixel. The sea round it is what stops the party — they wade in to knee
+  depth and no further — and its shallows, foam and glitter are drawn from the terrain's own heights,
+  so whatever coast Roberto draws is the edge of the world. The fence is gone.
+- **Sharper ground.** Dunes with sharp crests, two fields of big dunes with deep slip-face shadows,
+  mesas with clean cliffs, and four sea stacks. The ground is drawn with CDLOD — detail by distance,
+  morphing between levels — and normals worked out per pixel, so a cliff stays sharp at any
+  distance; about 60 patches are drawn in the exploration view.
+- **Battlefields that follow the ground**, the first step of *Battlefields that differ* (§4):
+  nothing is levelled any more. The court's borders and the hazards drape over the dunes, units walk
+  on the ground under them and their rings tilt to the slope, the battle camera keeps above the
+  ground, and the arena search wants the whole stage on dry land.
+- **A painted look.** An anisotropic Kuwahara filter turned the 3D into brushwork at 0.55 ms a frame
+  (retired in the grass and rock pass), and every body wears a hard, painted rim of light on the
+  side opposite its shadow.
+
+The third graphics pass (September 2026) delivered, from Roberto's notes on the second:
+
+- **A bigger island that was once something.** Twice the radius, in a 600 m heightmap: the dunes
+  he liked, clusters of jagged rock formations with their siblings round them instead of mesas and
+  sea stacks, pools in clearings among the dunes and along an old riverbed, and a ground map
+  (`ground.png`) so a formation is rock from crest to foot and the sand round a pool is damp.
+- **A sea that behaves like water.** A wadeable shelf, a drop-off into dark water, waves running up
+  the beach and dragging their foam back, surf over the drop, and the night sky — stars and all —
+  given back by the sea and every pool.
+- **Cheaper than it looked.** The lag near the water was the reflected stars (1.3 ms, now 0.16) and
+  one shore wall round the whole island that every body checked every tick (now cut into pieces);
+  the physics moved to Jolt, 40% cheaper again.
+- **A corner map that follows the party**, the leader always at its middle.
+- **Mixamo mannequins** — X Bot for women, Y Bot for men once it is downloaded — on a shared
+  humanoid skeleton, walking, running and idling by how fast they move, with a folder where Mixamo
+  clips drop in by name. Characters gained a gender (guessed for the roster), and saves keep the
+  Dreamer's.
+- **One closer camera for every place** (`world/framing.tres`), and a rim that only the moon casts,
+  thin and on the lit side, instead of a glassy outline all round.
+
+The water pass (September 2026) delivered, from Roberto's notes on the third:
+
+- **Waves that come in from the deep.** Crests run parallel to the shore, slow and bunch up as the
+  water shallows and break where they grow too tall for it — the big waves of a set at the
+  drop-off, the small ones near the beach — leaving lace that thins behind them, in place of a
+  line of foam sliding across the shelf and a white fence along the drop.
+- **A coast that is not a fence.** The shelf and the drop-off vary along the shore, and the colour
+  is the depth seen through the water, softened as water blurs it, with the deep lit faintly.
+- **One wind for the world** (shader globals): gusts ripple the lakes in passing patches, the lulls
+  lie like mirrors, and blowing sand streams over the dunes, after Journey's.
+- **Stars that sit still in the water**, going out in the gusts and coming back in the lulls.
+- **Rings where anyone wades** — the party and the roamers — from a wave-equation simulation that
+  follows the leader on the GPU.
+- **A river** from a spring to the sea, wadeable but for its deep reaches, and **pools of their own
+  shapes**, dark at night.
+- **What it costs:** 0.35 ms a frame inland, 1.1 ms at the coast, measured at 1080p.
+
+The open water pass (September 2026) delivered, from Roberto's notes on the water pass:
+
+- **Clear water that reflects.** Every water now shows what lies under it, bent and dimmed with its
+  depth, with caustics on a shallow bed, and gives back whoever wades in it, traced through the
+  image already drawn, over the sky's own reflection.
+- **No walls.** The party wades, slower the deeper, and swims past chest deep, afloat at the
+  surface; the river is deepest in its middle and can be waded across anywhere; out over the deep
+  sea a vast shape circles closer and strikes, and the Leviathan fight is staged on the water.
+- **Prints in the sand**, pressed where every figure's feet land — walking or fighting — with a
+  puff of sand, filling in over half a minute.
+- **Wind seen only in what it moves:** an uneven chop on the water, ripples creeping over the sand.
+- **Followers that go round things**, by context steering, instead of pressing into cliffs.
+- **The rock props are gone**; the rock formations of the terrain replace them.
+- **What it costs:** about 1.4 ms a frame where a big pool of water fills the view, under 1 ms
+  elsewhere.
+
+The combat planner pass (September 2026) delivered:
+
+- **Characters that think inside a frame.** A Character under the AI took 16–18 ms to plan a turn —
+  a dropped frame every time one did — for two reasons that had nothing to do with tactics: a
+  dice-odds loop that asked for a skill 400 times per check, and an element lookup that went through
+  `load()` on every outcome. With both fixed a Character plans in 0.8–7.6 ms and a foe in 0.3–0.45
+  ms; planning all eight units of the test battle went from 54 to 12 ms, and the field probe fails
+  if any unit takes 12 ms.
+
+The combat pass (September 2026) delivered, as Roberto chose from a list of ten and then refined:
+
+- **Intents** — every foe declares its next deed and its mark at the end of its turn, shown over it,
+  under its target, inside a marked area and on the mini-map, and holds to it (RPG.md, Intents).
+- **Positioning** — Engagement, Screening and Flanking, one rule every unit fights under.
+- **Break** — Nightmare poise worn by weakness, Flanks and criticals, a lost turn when it runs out.
+- **Battlefield events** — for bosses and special places only; the Leviathan's wave is the first.
+- **Reserve** — the light version of tempo, as an amulet passive (the Hourglass Charm).
+- **Packs that stand their ground** — every foe visible in the world, the fight triggered by
+  distance on the pack's own spot, the court turned to the party's approach; the roamers are gone.
+- **Foes that think together** — the Wraith's own strike, and every foe planning around what its
+  allies have declared.
+- **Positions as tags** — Engaged, Screened and Flanked are Conditions, shown on every plate.
+
+The grass and rock pass (September 2026) delivered, from Roberto's notes on the open water:
+
+- **Waves that break in pieces.** A second train of waves crosses the first at an angle, so crests
+  heap and break where they meet; the roller rides only the crest, torn ragged; foam is grainy
+  blotches instead of white curving lines, and never cracked like ice.
+- **A beach the sea has touched.** Where a wave drained the sand stays dark and soaked for seconds,
+  with a thin line of foam left at the top of its run.
+- **Grass made of blades**, after Ghost of Tsushima and Breath of the Wild: every blade a curve
+  bent in the shader, gathered into clumps and meadows, rolling in the wind, pushed aside by
+  every body's legs and springing back; weed on the river's bed, lying with the current, and
+  seagrass on the shelf, swaying with the waves. Far fewer pebbles in the river.
+- **A coast that slopes away.** The beach runs on under the sea as a shelf easing down to 0.9 m
+  before the drop, so the land does not just end.
+- **Sand that reads as sand.** Grain in three sizes instead of combed lines; prints with a narrow
+  rim, barely darker than the sand round them, and grains kicked up that fall back and settle.
+- **Rock that reads as rock.** Mesas and buttes with a talus, a bench and ledges, cliffs no longer
+  toothed along their edges, bedded and fluted sandstone with only some joints open, boulders
+  fallen round every formation (solid when big), and no more self-shadowing blotches on a cliff.
+- **The painted look retired**, at Roberto's word: it smeared the detail this pass adds.
+- **What it costs:** medians of 10.1–10.5 ms a frame on the dunes and at home, 12.3 on a grassy
+  bank or among the boulders, 13.9 on the coast.
+
+The colour and life pass (September 2026) delivered, from Roberto's notes on the grass and rock:
+
+- **Grass that is a field, not tufts**, laid the way Breath of the Wild and Ghost of Tsushima lay
+  theirs: tiles of blades kept round the camera, each blade deciding on the GPU from the ground
+  map whether it grows, so the grass is one carpet as thick as the ground says, rolling in the
+  wind with a sheen, for 1.1–2.3 ms where it fills the view. Root shade and sky-facing tips after
+  hexaquo's Godot grass series.
+- **Life that branches out from the water**: a lush band by every bank, veins forking out from it
+  through a band of dirt and gravel that the sand swallows, and the right of the island left to
+  bigger dunes and sand, one rock cluster moved off it.
+- **Grass spreading from the Tower** in forking channels, the shape lightning leaves on the sea.
+- **Trees** along the river and by the oasis, swaying in the wind (placeholders).
+- **Pillars of stone**, square columns at different heights packed together, in two clusters.
+- **Rock without stripes**: no bedding lines or ledges, one crack where there were eight, grit and
+  lichen, back in the dark violet Roberto liked, and the soil and dirt the same violet. Brighter,
+  more saturated grass, and a little more saturation overall.
+
+Declined in that pass: nothing. Tried and dropped along the way: warm, ochre rock (Roberto
+preferred the dark violet) and a Voronoi of clumps in the grass shader (half a millisecond for
+what two noises give).
+
+The brushwork pass (September 2026) delivered, from Roberto's references (a Godot user's painterly
+terrain, Maxime Heckel's painterly shaders, cyn-prod's stylized paint shader):
+
+- **Brushwork, shelved**: several tries at painterly sand — strokes, raised impasto, the desert
+  laid in giant strokes, dashes, and last the dunes brushed with bristle marks. Roberto found the
+  plain, grainy sand looked better; the last try stays in the code, off by default, behind the
+  Brushwork look toggle, to come back to.
+- **The ground painter**: rock, damp and life painted straight onto the ground in the editor,
+  shown at once, one undo a stroke, saved to the ground map; green grass springs up wherever life
+  is painted on thick.
+- **The river weed and seagrass are blue**, like the Tower's grass.
+- **Where the white desert lies**: dead centre of Roberto's continent map, a region of it; the
+  full map is a later pass.
+
+The desert pass (September 2026) delivered, from Roberto's notes on the colour and life:
+
+- **This island is a desert again**: white sand, lakes, the river and the formations, with soil
+  only in the river's bed and on its immediate banks. The green meadow and its soil were not the
+  look here; both stay in the code for a greener part of the map.
+- **The procedural trees and pillars are gone**: mountains and trees will be Roberto's own
+  meshes from Blender.
+- **The Tower's grass is blue** and lies on the sand, not on soil: its channels curl round the
+  Tower, half encircling it, and are half buried where the sand has drifted over them.
+- **No flashing when moving**: the camera's veil now looks along five rays and waits a moment
+  before bringing a faded body back, so walking round the Tower no longer fades it in and out;
+  and the grass field's tiles are never physics-interpolated.
+- **What it costs:** 9.9–11.0 ms a frame everywhere inland, the Tower's grass 0.7 ms of it; 14.1
+  on the coast.
+
+Declined in the grass and rock pass, with the reasoning written down: **sand as geometry** — a blank terrain
+with clumps of sand laid over it for the texture. At the game's 30 m camera a grain, or a clump,
+is far smaller than a pixel, so geometry would cost a great deal to draw what the shading already
+draws; Journey's sand, the reference for it, is all shading (grain normals, specks, glints,
+ripples). The heightmap stays the shape, and the look stays in the ground's shader.
+
+Declined there, by Roberto: abilities tied to where the caster stands (too much taken from the
+player's freedom) and objectives beyond the fight for ordinary battles (kept for gimmick fights
+and special bosses).
+
+Declined in that pass, with the numbers written down: caching the per-frame work. The whole script
+side of a frame measures 0.14–0.34 ms against a 16.7 ms budget, so the caches would have bought
+hundredths of a millisecond in exchange for cache-invalidation bugs. **`Tactics.plan()` at 414 µs a
+call is the one real hot spot** and wants its own pass with before-and-after timings.
+
+Retired by design changes: scars that heal into traits (scars are permanent now), fragments as a
+currency (Sora replaced them), tower facilities bought with the tower level (the Merchant and the
+Smith join through quests), and sprite animation (the game is 3D now).
+
+---
+
+## 1. The rest of the move to 3D
+
+1. **The model pipeline** — M now, waiting on the first model. The groundwork is in: `Avatar`
+   wears a Character's `model`, every model imports onto Godot's humanoid skeleton through a bone
+   map, and one shared set of clips plays on all of them (`assets/models/mixamo/SOURCE.md`). What
+   is left is Roberto's first rigged character from Blender (glTF), a Mixamo-style export guide for
+   it, the battle clips (`strike`, `cast`, `fall`, `cheer`) from Mixamo or his own hand, and models
+   for the Nightmares, who still wear capsules.
+2. **Roberto's terrain, then streaming.** The pipeline exists (architecture §15a): his terrain is a
+   drop-in replacement of `world/terrain/height.exr` — S, whenever he has one, plus re-rendering the
+   map sheet and moving the few probe checks that name places on today's map. The sea follows
+   whatever coast it has. **Streaming** — L — waits until the world outgrows one file (about a kilometre a
+   side): the heightmap split into cells loaded around the party, with packs, relics and buildings
+   as spawn markers per cell and their state kept in the save by key, as today.
+3. **Furnishing the tower's floors** — M, Roberto's: the second floor is now its own scene
+   (`world/tower/loft.tscn`), reached by a plinth that acts as a door, and it is bare stone with a sign.
+   The Merchant and the Smith are the first things meant to stand on it. Both floors run on `TowerGrid`
+   (2 m cells, everything snapped, residents posted to cells, nothing drawn), so the **decorating
+   feature** — placing objects on the grid, floor by floor — has its bed: it needs a placement mode,
+   a catalogue of props and a list of cells on the save.
+4. **Sound** — the `AudioManager` boots with CC0 placeholders for every key it calls, crossfades its
+   music, runs an ambience bed per place and plays per-material footfalls
+   (`assets/audio/SOURCE.md`); what is left is **real audio and a mix**, which is Roberto's.
+5. **Battle staging** — the walk-on, the victory beat and the camera push are in. What remains is
+   the models themselves: they should walk, swing and flinch in the shoulder shot. The **timing
+   seam** is in place — the runner asks `Entity.play_action(action)` for the length of the action's
+   animation and calculates nothing until it has played, so a real clip only has to return a longer
+   number. The placeholder lunges, rises and nods live in `Avatar.play_mood()`.
+
+## 2. Dialogue, NPCs and quests — M–L
+
+The presentation and linear lines exist (§17a of the architecture). Still to port from
+`vanquish-all-evil`: choices, flags that gate them, quests with steps, and a first line per
+Character written by Roberto. Everyone standing in the tower from day one is a development
+convenience; recruitment decides who is there later. The **Merchant** and the **Smith** arrive through their questlines; the Smith raises item
+tiers and the Merchant buys and sells for Sora.
+
+## 3. Balance review — M, requested, **waiting on Roberto**
+
+Held until every trait, passive, spell and action is authored — his call, and the right order: there
+is no point tuning numbers that are about to be written. The early foes have been softened in the
+meantime (a Husk is 32 Life / 2 Guard / Claw 6, a Wraith 26 Life / Hex 6, Veil wards 3) and the
+difficulty of a fight comes from **which foes are in it**: there is no scaling by distance or by
+mode, only authored encounters.
+
+When it runs: a full pass over classes, archetypes, races, equipment formulas, Nightmares and
+encounters, with simulated fights (the probes can autoplay hundreds of battles headless) and a
+written proposal for Roberto: expected damage per turn, time-to-kill, pool budgets per rest, and the
+outliers.
+
+## 4. Make the battle deep before making it big
+
+**Combat is combat** — Roberto's call: no objectives beyond the fight itself for ordinary battles.
+`ObjectiveEliminate` and `ObjectiveWipe` are all the goals there are; other objectives, like
+battlefield events, are for gimmick fights and special bosses. The depth comes from what stands on
+the field and where.
+
+- **Two Flanks a side stay** — Roberto's call (September 2026), after weighing a single Flank a side.
+
+- **Harder foes further out** — M, and **authored, not scaled**: new Nightmares and new encounters
+  placed deeper in the sands, each written by hand. There is deliberately no multiplier on distance;
+  a Husk is a Husk wherever it stands. The brains are ready for them, `skirmisher` and `mender`
+  included.
+- **Elites and affixes** — M, the cheapest content multiplier: a `Modifier` rolled onto a pack
+  (Scorched, Warded, Swift, Hollow), chosen per encounter rather than per metre.
+- **Pack leaders** — S, on top of the brains: a foe whose fall rattles the rest of its encounter.
+- **More blends** — S: the reaction table takes a row per pairing, and nine of them are authored.
+  Bolt over a Flood, Bramble over a Glare and anything touching Steam are all rows nobody has
+  written yet.
+- **Battlefields that differ** — M, **started**: the court lies over the ground as it is (the
+  second graphics pass), and since the packs stand still, every fight is on a known spot and the
+  party chooses the side it comes from (Roberto's call, after Baldur's Gate 3). What is left is
+  letting the ground *mean* something — an area on a crest over one in a hollow, shallows that
+  slow whoever wades in, a ruin's wall as cover — read from the heightmap today and from the splat
+  map once there is one, and shown before a deed is chosen like every other rule. With fixed
+  spots it can be authored per pack, too.
+
+## 5. A world worth walking
+
+- **Landmarks with choice cards** — M: small events with two or three outcomes, reusing the omen
+  pattern.
+- **Regions** — M–L: bands of desert with their own palettes, Nightmares, loot and hazards, danger
+  rising with distance from the tower.
+- **RoamingEnemy ecology** — S–M: packs that migrate, fight each other and respawn.
+- **Map fragments** — S–M: the aerial sheet and its pins exist and show everything; the Elden Ring
+  version hands out map pieces as items and only reveals the bands the player has found, which is a
+  `SaveData.mapped` set and a mask over `WorldMap`.
+- **Legibility** — S: compass markers, fast travel between cleared landmarks.
+- **The day as pressure** — M, a design call: growing packs, sandstorm days, a threat that
+  advances on the tower.
+
+## 6. Characters and gear
+
+- **Author the trait trees** — M, content: two traits a level for each of the seventeen, plus the
+  Dreamer's own tree that unlocks mechanics.
+- **Race and class passives** — the design's race abilities are recommendations waiting for
+  Roberto's word.
+- **Bonds and banter** — M: companions who fight together gain small battle benefits and lines.
+- **Rarity, affixes and sets** — S–M on top of the tier system.
+
+## 7. Feel, sound and readability
+
+- **Sound** — M: placeholders play for every key, the plumbing (crossfades, beds, footfalls) is
+  done; real sound design and a mix are open, and the three ambience beds are synthesized stand-ins.
+- **A proper theme and tooltips** — S: the `Theme` resource exists (`interface/skin.tres`); hover
+  help everywhere does not.
+- **Accessibility** — S: text size, a colour-blind-safe palette, faster battle beats.
+
+## 7a. Graphics — Roberto's, and wanted generally
+
+**Nine passes are done** (see *Already built*): the ground, the sea, the light, the fog, glow on
+purpose, dust, a vignette and the rim, on a placeholder island, and then a
+pass on Roberto's notes: water that fades into the deep instead of going black, foam that looks
+like foam, waves crashing on whoever stands in the surf, reflections that read, the water
+answering each limb, soft sand that caves and is kicked up, fertile soil by the water and stones
+strewn by the rock, grass by the water, waves crashing on any rock at the waterline, and the
+Leviathan pushed out past 17 m; and then the grass and rock pass (blade grass, weed and seagrass,
+waves that break in pieces, a soaked beach, granular sand, bedded rock and boulders, the painted
+look retired); and then the colour and life pass (a grass field laid on the GPU, veins of life
+off the banks, the Tower's lightning grass, trees, pillars of stone, dark violet rock and soil);
+and then the desert pass (the meadow, trees, pillars and soil taken back off this island, only
+the Tower's blue grass kept); and then the brushwork pass (the ground painter and blue weed; the
+painterly sand shelved). Every value is a
+placeholder in an inspector — the sand in `world/terrain/sand.tres`, the water in
+`world/terrain/water.tres`, the lights and fog in `world/night.tscn`, the vignette on each place's
+environment, the plants in `world/terrain/flora/`, the rock in `rock.gdshaderinc`'s uniforms (on
+the sand, copied to the boulders), the Tower's growth on `Growth`, the rim in `characters/rim.tres` — and the taste is his. **Still open**, all small:
+
+- **More than one kind of ground** — S–M, waiting on Roberto's map draft: the ground map exists
+  (red rock, green damp, blue life); its alpha takes whatever other ground the map brings,
+  blended in the ground's shader and read by footsteps and the stage search. **A greener biome is
+  ready to switch on**: soil and a grass field wherever the blue says (`GrassField` without a
+  mask, `world/terrain/flora/grass.tres`), taken off this island at Roberto's word but kept for
+  another part of the map.
+- **Painterly sand, again** — M: the brushwork is shelved behind its toggle; the plain, grainy
+  sand stays until a painterly look beats it.
+- **The continent** — L, Roberto's map: the island becomes the white desert at the centre of his
+  continent map (forests, grasslands, mountains, rivers, lakes round it), each biome a region the
+  ground map and the painter can lay; its scale is to be set for walking, not the map's km.
+- **Ground layers as data** — M: today the painter's layers are the ground map's four channels,
+  drawn by one shader. The painterly terrain it follows makes each layer a resource (its icon, its
+  own material, its foliage), so adding a ground is adding a file; worth doing when the map brings
+  more grounds than four.
+- **Mountains and trees as Roberto's meshes** — M, his: made in Blender and stood in the world as
+  the tower is, a `StaticBody3D` on the World layer so the camera's veil fades them; they replace
+  the heightmap's placeholder formations and the boulders round them, and may wear the rock
+  shading laid on in the world or bring their own textures.
+- **Real water and splash audio** — S, Roberto's: the splash and the wading steps are synthesized
+  noise placeholders (`assets/audio/SOURCE.md`).
+- **Camera feel on hits** — S: a flash, a colour shift or a slow beat on criticals.
+- **A colour grade per place** — S: the hall is already warmer than the sands; a real grade is a
+  lookup texture on each environment.
+- **Footprints** — M: the party printing into the sand behind it.
+- **The shore field on the GPU, or baked** — S–M, before the continent: the sea's distance from
+  the shore is worked out on the CPU at load (13 ms for today's 600 m map, in 4 m cells), which
+  grows with the map's area. A jump-flood pass on the GPU, or a file baked beside the heightmap,
+  keeps it flat.
+- **Rings that bounce off the banks** — S: the walkers' rings pass under the shore; feeding the
+  ground's heights to the simulation would reflect them.
+- **A real swim** — S, Roberto's: swimmers lie along the water and kick with the walk until a clip
+  named `swim` is dropped into the Mixamo moves folder (SOURCE.md); from behind the camera the
+  placeholder reads as upright.
+- **The Leviathan's look and numbers** — Roberto's: today it is a dark capsule standing on the water
+  with 999 Life and 40 Guard, and its lurking shape is a placeholder shadow.
+- **A river mouth worth the name** — S, Roberto's: where the river hands over to the sea there is a
+  short straight seam across the water; a sand bar or a delta in the heightmap would hide it.
+- **Volumetric haze in battle** — declined for now: the froxel fog washes the exploration view at
+  44 m, and the depth fog already separates the far dunes from the fight.
+
+What follows is the list as it was written before the pass, kept for the reasoning.
+
+**Asked for (September 2026): make it look better, across the board.** None of this is blocked on
+anything; all of it is blocked on taste, which is his. What follows is what the engine can do that
+the game is not yet asking it to, written from looking at real frames.
+
+**The sand is the problem.** It is one flat near-white plane, so everything on it is low contrast —
+white area lines had to be pushed past ALBEDO 1.0 to bloom before they could be seen at all
+(§ battle borders). Nothing else will look expensive until the ground does:
+
+- **A ground material worth the name** — S–M: a normal map and a little roughness variation so the
+  sand catches the light and the shadows have something to fall on. Today it takes light perfectly
+  evenly, which is why the whole court reads as paper.
+- **Light that is not flat** — S: one directional light with shadows is all there is. A warmer key
+  with a cool fill would separate bodies from ground without touching a single model.
+- **The night sky is the best thing in the game** — a real shader with stars and a nebula, and the
+  sand undersells it. Bringing some of that colour down into the ground and the fog would tie
+  the two together.
+
+**What the engine is already set up for and the game barely uses:**
+
+- **Glow** is on (`glow_enabled`, `glow_bloom 0.05`) and only the area lines and hazard effects
+  cross the threshold. Hits, criticals, pickups and the tower stations could all bloom.
+- **SSAO** is on at radius 2.0 but there is almost no geometry for it to seat. It earns its cost
+  the moment there are props and real models.
+- **Volumetric fog** is enabled with density 0.0 — on, off, at no cost. A little depth haze in the
+  battle would separate the ranks.
+- **Screen shake** exists and is used for criticals and falls; there is no hit flash on the camera,
+  no colour grade shift, no slow-motion beyond the 0.1 s hitstop.
+
+**Cheap wins with no art at all** — S each: a drop shadow or rim light on the stand-in capsules so
+they sit on the ground rather than float; a soft vignette; a colour grade per place (cold sands,
+warm hall); dust motes in the world the way the hazards already do particles.
+
+**Waiting on the model pipeline (§1):** everything above is deliberately chosen to survive the
+capsules being replaced. None of it is work that gets thrown away when the first real model lands.
+
+## 7b. Open threads as of the renaming pass
+
+Small, specific, and easy to lose track of otherwise:
+
+- **`Tactics.plan()` has had its pass** (see *Already built*). What is left is spread thin over
+  the reach and exposure queries a plan repeats, which a cache kept for one plan could about halve.
+  It is not worth the invalidation risk until foes carry more deeds or fights grow: a foe plans in
+  0.3–0.45 ms and declares its next turn in 0.6–1.4 ms, once a turn. Everything else measured fine: the script side of a frame is 0.14–0.34 ms against 16.7 ms.
+- **Seven authored resources are unwired** — nothing references
+  `items/library/{essence_potion,power_potion,heavy_bow}.tres` or the
+  `battle/tactics/{caster,mender,skirmisher,warden}.tres` brains. They are content waiting for the
+  encounters that will use them, not dead code; they stay until Roberto says otherwise.
+- **The `combat` branch** holds the battle HUD, the area borders and the planner pass, and
+  **`graphics`** sits on top of it with every graphics pass; history is linear, so either
+  merges forward cleanly.
+  Pushing happens from GitHub Desktop.
+- **Y Bot is not in the repository.** Only X Bot could be had without an Adobe login (the three.js
+  examples carry it); Roberto downloads Y Bot from Mixamo (`SOURCE.md`) and the men wear it at once.
+  Keep the repository private: Mixamo's terms forbid passing the raw files on.
+- **The island outgrew its props.** Packs, relics and rocks still stand within 50 m of the tower
+  on a 440 m island; placing them is level layout, Roberto's. A pack must stand where a court fits
+  from every side, which the terrain probe checks for each one.
+- **120 Hz screens.** A frame is about 11 ms, inside 60 Hz but not the 8.3 ms a 120 Hz screen asks;
+  a frame-rate cap in the settings would keep pacing even there.
+- **The map sheet is a photograph** of the ground from above, re-taken by a throwaway render
+  whenever the ground changes (last re-taken for the grass and rock pass). Once Roberto iterates on
+  terrain it is worth a small tool.
+- **The arena search costs 11–22 ms** (measured off the water's edge and in the big dunes), but it
+  only runs now for a pack standing somewhere wet, which the terrain probe keeps from happening; a
+  pack's fight weighs at most nine bearings on its own spot. Its worst case — nothing gentle within
+  48 m, all 97 spots weighed — has not been timed.
+
+## 8. Technical foundations
+
+- **Autosave discipline** — S: after each battle and on entering the world.
+- **String table** — S now, painful later: every player-facing string is inline.
+- **Controller support** — M: the input map is rebindable; menus and the battle cursor need focus
+  navigation, and the 3D camera needs a stick.
+
+---
+
+## If I had to pick an order
+
+**Graphics next — Roberto's call (September 2026)**, with a few fixes he has waiting. The combat
+pass is done; after it, the ground meaning something in a fight (§4) and the content multipliers
+(elites, pack leaders, more blends), each a rule of the game before it is code, so his to shape
+first. Dialogue, NPCs and
+quests after that (§2): the biggest pillar still unbuilt, and what the Merchant and the Smith are
+waiting on. The model pipeline the moment the first model arrives;
+Roberto's terrain whenever it exists, since it is a drop-in now; streaming only when the world
+outgrows one file; the balance review as soon as the combat numbers are settled. The rest follows
+whatever Roberto's design asks for first.
