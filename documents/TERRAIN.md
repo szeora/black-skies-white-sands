@@ -92,17 +92,19 @@ terraces. EXR keeps the exact value.
    the court lies over the ground as it is, so a fight on a gentle dune looks like one. The world
    prefers ground where the court stays within 1.5 m of level and nothing under it is steeper than
    35°, and looks up to 48 m away for it. Leave gentle stretches where packs roam.
-8. **The camera looks down at 36° from the south-east.** Anything more than about 3 m tall hides
-   the party standing right behind it, on its north-west side. The ground opens a see-through hole
-   when that happens, so it is never game-breaking, but tall features read best where the party
-   passes in front of them. In the mountains the placeholder keeps the walls beside a trail to
-   about 10 m, rising no steeper than about 40° from there to the peaks, so the camera looks over
-   the wall on its own side; trees and rock meshes open a hole round the party the same way.
-9. **Mountain trails and basins.** The placeholder cuts its trails as flat beds 5 m wide at the
-   foot of steep walls, opening every hundred metres or so into a round basin 40 to 48 m across —
-   the only ground in the mountains where a fight fits, so the packs lying in wait there (the
-   golems) stand in basins. A trail's bed is painted as dirt (life about 0.3), which is what makes
-   it read as a path and where the stones along it are strewn.
+8. **The camera looks down at 24° and turns.** It starts from the south-east and the player can
+   turn it all the way round, and it is low enough to show the land almost to the horizon, so
+   anything more than about 2 m tall can hide the party from some side. The ground opens a
+   see-through hole when that happens, and trees and rock meshes open one round the party too, so
+   it is never game-breaking, but paths read best with gentle ground either side. In the mountains
+   the placeholder keeps the walls beside a valley to about 7 m over its floor, ramping up over
+   26 m and rising no steeper than about 29° beyond.
+9. **Mountain valleys and basins.** The placeholder cuts each trail as a valley with a flat floor
+   22 m wide, a path 3.6 m wide down its middle and grass either side, opening every hundred metres
+   or so into a round basin 60 to 68 m across — the best ground in the mountains for a fight, so
+   the packs lying in wait there (the golems) stand in basins. The path is only paint: its life
+   (about 0.3, see the ground map below) is what draws it as packed dirt. Keep crags and cliffs
+   well back from a path; the placeholder keeps them 36 m off.
 10. **Rivers run in the land's low ground.** The placeholder works each river's water out from
    the land along its course — a little under the ground, never rising on the way down — so a
    river never runs on a bank of its own; do the same when you dig yours.
@@ -190,15 +192,18 @@ same rock shading laid on in the world, or bring its own textures.
 | --- | --- | --- |
 | Red | **Rock**, whatever the slope. Paint the whole formation, crest to foot; a soft edge becomes scree, and stones lie strewn for about 11 m round it | Every formation, fading out over 4 m |
 | Green | **Damp sand**, darker and a little glossy; where it is strongest, a silty bed | The river's bed and every pool, fading up their banks over 3 m |
-| Blue | **How alive the ground is**: under 0.1, sand; round 0.3, dry dirt and gravel; from about 0.75, dark, lush soil; and from 0.6 up, green grass grows on it (the Meadow) | The river's bed and 2.5 m up its banks at 0.5, soil but no grass; the rest of this island is white sand |
+| Blue | **How alive the ground is**. In the desert: under 0.1, sand; round 0.3, dry dirt and gravel; from about 0.75, dark, lush soil. **Outside the desert it is bands**: under 0.1 beach sand, **0.18–0.41 a path** (packed dirt), about 0.46 bare earth, **from 0.52 a green floor** with grass growing on it | In the desert, the river's bed and 2.5 m up its banks at 0.5, soil but no grass; in the mountains earth at 0.46, paths at 0.3, valley floors at 0.66; the forest about 0.9 with its paths at 0.3 |
 | Alpha | **The region**: 1 the white desert, 0.5 the mountains, 0 the forest. Its edges blend over a few tens of metres and are broken up by noise when drawn | The desert round the tower, the mountains to its left, the forest beyond; the sea counts as desert |
 
 Steep ground turns to rock on its own; red is for rock that is not steep — the tops and feet of
 formations, flat rock shelves. **The region changes what everything else means**: in the desert
-sand is white and a faint green (0.06–0.4) is a dry lake's crust of salt; in the mountains
-unrocked ground is dark scree strewn with stones and the rock is the dark violet; in the forest
-the soil is a warmer brown, the rock is a pale limestone and sand (life under 0.1) is its beaches'
-warmer, smoother sand. The grass, the trees, the ambience and the footfalls all follow it too. Gaea and World Machine export such masks directly (a slope or flow
+sand is white and a faint green (0.06–0.4) is a dry lake's crust of salt; outside it the ground is
+kept plain by the life bands above — grey earth in the mountains, warm earth in the forest, a
+green floor under the grass (so the grass never shows soil between its blades), packed-dirt paths
+— the rock is a light violet in the mountains and a pale limestone in the forest, and sand (life
+under 0.1) is the forest's beaches' warmer, smoother sand. **Paint a path at 0.3 between ground at
+0.46 or above**: going from grass straight down to bare sand would pass through the path's band
+and draw a thin path along the edge. The grass, the trees, the ambience and the footfalls all follow it too. Gaea and World Machine export such masks directly (a slope or flow
 mask into red, a wetness mask into green, a narrow blur of it into blue); in Blender, paint them
 as vertex colours or a texture and render it straight down like the heightmap. When your map
 brings other kinds of ground, alpha takes them, blended in the ground's shader; send the draft

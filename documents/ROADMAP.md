@@ -346,6 +346,29 @@ The continent pass (September 2026) delivered, from Roberto's brief for two new 
   cliffs 17.6, **the forest about 23 ms** — over a 60 Hz frame, and the first thing to fix (§7a);
   2.7 s from load to the first frame.
 
+The world pass (September 2026, the `world` branch) delivered, from Roberto's notes on the
+continent:
+
+- **A camera he can turn**, lower, showing the land almost to the horizon (Z/C, L1/R1, a
+  right-mouse drag, the right stick); walking and the corner map turn with it.
+- **A lighter night**: brighter ambient, softer shadows, less contrast, more colour, ambient
+  occlusion off by default; the forest bright and its floor all grass, BotW-style, the flowers and
+  shrubs smaller; the rock lighter and blended into the ground at its foot; the water purple.
+- **Mountains worth walking**: wide valleys with a visible path and grassy verges, gentle walls,
+  big basins for the golems, crags kept off the paths; the ground everywhere outside the desert
+  kept plain (earth, a green floor, packed-dirt paths), the trail stones gone.
+- **Water that leaves you wet**: bodies darken and gloss below the waterline, carry it onto the
+  sand as wet prints and drips, and dry in time; reflections give back only what stands above the
+  water, and what is under it wavers.
+- **Everyone at the tower**: a new run marches the Dreamer with a human warrior, a faerie rogue
+  and a daemon cleric (Adam, Illyas, Lunarica); the other 21 wait in the hall with the Healer.
+- **Maps**: the corner map round, 400 m across and turning with the camera; the pause map zoomed
+  and dragged like an image program's hand tool.
+- **The pause menu muffles the music** instead of stopping it.
+- **Steadier moon shadows**: the dunes' self-shadowing no longer crawls with the camera.
+- **What it costs** (vsync and occlusion off): the desert and the trails 15.4–15.9 ms, the coast 18,
+  a grassy basin 19, the meadows toward the forest 23, **the forest 26–29 ms**.
+
 Declined in the grass and rock pass, with the reasoning written down: **sand as geometry** — a blank terrain
 with clumps of sand laid over it for the texture. At the game's 30 m camera a grain, or a clump,
 is far smaller than a pixel, so geometry would cost a great deal to draw what the shading already
@@ -499,12 +522,17 @@ the sand, copied to every rock mesh), the Tower's growth on `Growth`, the rim in
 trees and plants in `world/terrain/scatter/`, the blowing sand on `SandWind` — and the taste is
 his. **Still open**:
 
-- **The forest's frame** — M, first: about 23 ms a frame against 16.7, all of it vertices (the
-  trees 3.4 ms, the small plants 2.9, the grass 2–3; the kit's LODs are in and the trees' own
-  shadows are already stand-ins). In order of what they would give: **impostors**, a tree past
-  about 40 m drawn as a card baked from its model; fewer ground plants past 25 m; the forest
-  grass thinner under the canopy; and Roberto's own trees built to a vertex budget. The desert is
-  within a 60 Hz frame, and the mountains at its edge.
+- **The forest's frame** — M, first: 26–29 ms a frame against 16.7 with the low camera (the
+  forest grass about 6 ms, the holm oaks 3, the olives 2, the roots 1.6, the maquis 1.3; the kit's
+  LODs are in, the trees drawn at 0.45 of their detail, their shadows stand-ins). In order of what
+  they would give: **impostors**, a tree past about 40 m drawn as a card baked from its model;
+  the forest grass thinner under the canopy; and Roberto's own trees built to a vertex budget. The
+  desert and the mountain trails are within a 60 Hz frame; the meadows toward the forest are not.
+- **Ambient occlusion is off by default** — cost about 6 ms a frame everywhere, and darkened what
+  the lighter night was meant to lift. A settings file saved before keeps its own choice; the
+  toggle is in Settings, Looks.
+- **A fight starts dry** — S: a wet walker's battle unit is a fresh body; carrying `wetness` over
+  into the fight is a copy at staging.
 - **The regions' looks and numbers** — Roberto's: every colour, density and size in the scatter's
   kinds, the region colours in `sand.tres`, the salt, the blowing sand's strength and the dust
   devils' rate are first guesses, tuned only so each reads at the game's distance.
@@ -614,9 +642,10 @@ Small, specific, and easy to lose track of otherwise:
 - **Y Bot is not in the repository.** Only X Bot could be had without an Adobe login (the three.js
   examples carry it); Roberto downloads Y Bot from Mixamo (`SOURCE.md`) and the men wear it at once.
   Keep the repository private: Mixamo's terms forbid passing the raw files on.
-- **The continent outgrew its props.** Packs, recruits, NPCs and relics stand within about 120 m of
-  the tower on a 2 km continent, only the golems out in the mountains; placing them is level
-  layout, Roberto's. A pack must stand where a
+- **The continent outgrew its props.** Packs and relics stand within about 120 m of the tower on
+  a 2 km continent, only the golems out in the mountains; placing them is level layout, Roberto's.
+  For this developmental phase no NPC stands in the world: every companion starts on the roster and
+  the Healer stands in the tower hall. A pack must stand where a
   fight's footprint (`Battle.FOOTPRINT`) lies dry and gentle from every side, which the terrain
   probe checks for each one.
 - **120 Hz screens.** A frame is about 11 ms, inside 60 Hz but not the 8.3 ms a 120 Hz screen asks;
