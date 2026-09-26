@@ -1,8 +1,3 @@
-> **Deprecated (September 2026).** Superseded by `documents/GAME.md`, the reworked design.
-> Anything here that GAME.md does not carry is obsolete: areas, positioning, hazards,
-> armaments, armors, amulets, throwing, Guard and the old archetype kits. Kept for reference
-> only; nothing in the game follows it any more.
-
 # RPG
 The mechanics of the role-playing game. This is supposed to be a turn-based type system for a tabletop RPG as well as the system used in the basis of code of Black Skies White Sands, a 2D game. This system is designed with focus on characters and what they can do in the world, so most of the systems are contained directly inside the Character, where a character is described in all their intricacies.
 
