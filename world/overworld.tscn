@@ -42,10 +42,44 @@
 [ext_resource type="Resource" path="res://world/terrain/flora/seagrass.tres" id="32_seagrass"]
 [ext_resource type="Script" path="res://world/terrain/grass_bend.gd" id="33_bend"]
 [ext_resource type="Script" path="res://world/terrain/flora.gd" id="34_flora"]
-[ext_resource type="Script" path="res://world/terrain/boulders.gd" id="35_boulders"]
 [ext_resource type="Script" path="res://world/terrain/branching_growth.gd" id="36_growth"]
 [ext_resource type="Script" path="res://world/terrain/grass_field.gd" id="37_field"]
 [ext_resource type="Resource" path="res://world/terrain/flora/grass.tres" id="38_meadow"]
+[ext_resource type="Curve3D" path="res://world/terrain/river_north.tres" id="50_river_north"]
+[ext_resource type="Curve3D" path="res://world/terrain/river_west.tres" id="51_river_west"]
+[ext_resource type="Script" path="res://world/terrain/outcrops.gd" id="52_outcrops"]
+[ext_resource type="Resource" path="res://world/terrain/outcrops.tres" id="53_layout"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/scans/mountainside.glb" id="54_mountain"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/scans/namaqualand_cliff_02.glb" id="55_cliff_long"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/scans/namaqualand_cliff_01.glb" id="56_cliff_short"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/scans/rock_face_01.glb" id="57_face_tall"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/scans/rock_face_02.glb" id="58_face_wide"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/scans/coast_rocks_05.glb" id="59_coast_rocks"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/scans/coastal_cliff_01.glb" id="60_sea_cliff"]
+[ext_resource type="Script" path="res://world/terrain/scatter.gd" id="61_scatter"]
+[ext_resource type="PackedScene" path="res://world/terrain/sand_wind.tscn" id="66_sand_wind"]
+[ext_resource type="Resource" path="res://world/library/golems.tres" id="64_golems"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/scans/boulder_01.glb" id="65_guise"]
+[ext_resource type="Script" path="res://world/terrain/scatter_kind.gd" id="63_kind_script"]
+[ext_resource type="Resource" path="res://world/terrain/flora/woods_grass.tres" id="62_woods_grass"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/pines.tres" id="70_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/holm_oaks.tres" id="71_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/olives.tres" id="72_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/maquis.tres" id="73_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/ferns.tres" id="74_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/weeds.tres" id="75_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/tufts.tres" id="76_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/flowers.tres" id="77_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/mushrooms.tres" id="78_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/pine_roots.tres" id="79_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/oak_roots.tres" id="80_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/floor_roots.tres" id="81_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/fallen_wood.tres" id="82_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/forest_stones.tres" id="83_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/trail_stones.tres" id="84_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/boulders.tres" id="85_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/boulders_pale.tres" id="86_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/dead_trees.tres" id="87_kind"]
 
 [sub_resource type="CylinderShape3D" id="Shape_tower"]
 height = 16.0
@@ -73,9 +107,17 @@ script = ExtResource("1_world")
 
 [node name="Terrain" parent="." instance=ExtResource("17_terrain")]
 unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -384, 0, 384)
 heightmap = ExtResource("18_height")
 pixel_size = 0.5
 ground_map = ExtResource("21_ground")
+
+[node name="Outcrops" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+unique_name_in_owner = true
+script = ExtResource("52_outcrops")
+terrain = NodePath("../Terrain")
+layout = ExtResource("53_layout")
+kinds = Array[PackedScene]([ExtResource("54_mountain"), ExtResource("55_cliff_long"), ExtResource("56_cliff_short"), ExtResource("57_face_tall"), ExtResource("58_face_wide"), ExtResource("59_coast_rocks"), ExtResource("60_sea_cliff")])
 
 [node name="Growth" type="Node" parent="." node_paths=PackedStringArray("terrain", "source", "field")]
 script = ExtResource("36_growth")
@@ -99,16 +141,30 @@ sea = NodePath("../Sea")
 grass = ExtResource("38_meadow")
 grows_from = 0.6
 grows_full = 0.9
+regions = Vector2(0.3, 2)
+
+[node name="Woods" type="Node3D" parent="." node_paths=PackedStringArray("terrain", "sea")]
+unique_name_in_owner = true
+script = ExtResource("37_field")
+terrain = NodePath("../Terrain")
+sea = NodePath("../Sea")
+grass = ExtResource("62_woods_grass")
+grows_from = 0.6
+grows_full = 0.9
+regions = Vector2(-1, 0.3)
+
+[node name="Scatter" type="Node3D" parent="." node_paths=PackedStringArray("terrain", "sea")]
+unique_name_in_owner = true
+script = ExtResource("61_scatter")
+terrain = NodePath("../Terrain")
+sea = NodePath("../Sea")
+kinds = Array[ExtResource("63_kind_script")]([ExtResource("70_kind"), ExtResource("71_kind"), ExtResource("72_kind"), ExtResource("73_kind"), ExtResource("74_kind"), ExtResource("75_kind"), ExtResource("76_kind"), ExtResource("77_kind"), ExtResource("78_kind"), ExtResource("79_kind"), ExtResource("80_kind"), ExtResource("81_kind"), ExtResource("82_kind"), ExtResource("83_kind"), ExtResource("84_kind"), ExtResource("85_kind"), ExtResource("86_kind"), ExtResource("87_kind")])
 
 [node name="Vegetation" type="Node3D" parent="." node_paths=PackedStringArray("terrain", "sea")]
 script = ExtResource("29_grass")
 terrain = NodePath("../Terrain")
 sea = NodePath("../Sea")
 flora = Array[ExtResource("34_flora")]([ExtResource("31_weed"), ExtResource("32_seagrass")])
-
-[node name="Boulders" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
-script = ExtResource("35_boulders")
-terrain = NodePath("../Terrain")
 
 [node name="GrassBend" type="Node" parent="."]
 unique_name_in_owner = true
@@ -122,37 +178,69 @@ terrain = NodePath("../Terrain")
 unique_name_in_owner = true
 
 [node name="Pool1" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62.0, -0.53, -50.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.4, 0.28, 148.5)
 terrain = NodePath("../../Terrain")
-level = -0.53
-size = Vector2(30.2, 54.8)
+level = 0.28
+size = Vector2(29.0, 49.6)
 
 [node name="Pool2" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70.0, -0.92, 140.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -148.5, -0.4, -63.6)
 terrain = NodePath("../../Terrain")
-level = -0.92
-size = Vector2(22.4, 21.2)
+level = -0.4
+size = Vector2(24.1, 23.0)
 
 [node name="Pool3" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150.0, 0.18, 45.0)
-terrain = NodePath("../../Terrain")
-level = 0.18
-size = Vector2(26.1, 32.6)
-
-[node name="Pool4" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.0, -1.14, -78.0)
-terrain = NodePath("../../Terrain")
-level = -1.14
-size = Vector2(24.3, 28.8)
-
-[node name="Pool5" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105.0, -0.63, 60.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -137.9, -0.63, 194.5)
 terrain = NodePath("../../Terrain")
 level = -0.63
-size = Vector2(19.9, 18.8)
+size = Vector2(26.9, 33.4)
+
+[node name="Pool4" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, -0.87, -145.0)
+terrain = NodePath("../../Terrain")
+level = -0.87
+size = Vector2(24.1, 27.4)
+
+[node name="Pool5" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 258.1, -1.38, -60.1)
+terrain = NodePath("../../Terrain")
+level = -1.38
+size = Vector2(22.8, 22.8)
+
+[node name="Pool6" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 194.5, -1.88, -279.3)
+terrain = NodePath("../../Terrain")
+level = -1.88
+size = Vector2(25.3, 24.0)
+
+[node name="Pool7" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -152.0, -1.53, -208.6)
+terrain = NodePath("../../Terrain")
+level = -1.53
+size = Vector2(24.0, 26.0)
+
+[node name="Pool8" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -393.7, 15.02, 436.1)
+terrain = NodePath("../../Terrain")
+level = 15.02
+size = Vector2(23.5, 23.5)
+
+[node name="Pool9" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -588.9, 13.27, 327.3)
+terrain = NodePath("../../Terrain")
+level = 13.27
+size = Vector2(15.6, 21.8)
 
 [node name="River" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("23_river")]
 terrain = NodePath("../../Terrain")
+
+[node name="River2" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("23_river")]
+terrain = NodePath("../../Terrain")
+course = ExtResource("50_river_north")
+
+[node name="River3" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("23_river")]
+terrain = NodePath("../../Terrain")
+course = ExtResource("51_river_west")
 
 [node name="Ripples" type="Node" parent="."]
 unique_name_in_owner = true
@@ -162,8 +250,13 @@ script = ExtResource("24_ripples")
 sea = NodePath("../Sea")
 ripples = NodePath("../Ripples")
 
-[node name="SandMarks" parent="." instance=ExtResource("26_marks")]
+[node name="SandMarks" parent="." node_paths=PackedStringArray("terrain") instance=ExtResource("26_marks")]
 unique_name_in_owner = true
+terrain = NodePath("../Terrain")
+
+[node name="SandWind" parent="." node_paths=PackedStringArray("terrain") instance=ExtResource("66_sand_wind")]
+unique_name_in_owner = true
+terrain = NodePath("../Terrain")
 
 [node name="DeepSeaGuard" parent="." node_paths=PackedStringArray("sea") instance=ExtResource("25_guard")]
 unique_name_in_owner = true
@@ -247,6 +340,41 @@ position = Vector3(-8, 0, -16)
 position = Vector3(84, 0, -76)
 key = &"warband_far"
 encounter = ExtResource("10_warband")
+
+[node name="Golems1" parent="Actors" instance=ExtResource("5_pack")]
+position = Vector3(-275.8, 0, 289.9)
+key = &"golems_1"
+encounter = ExtResource("64_golems")
+dormant = true
+guise = ExtResource("65_guise")
+
+[node name="Golems2" parent="Actors" instance=ExtResource("5_pack")]
+position = Vector3(-562.1, 0, 512.7)
+key = &"golems_2"
+encounter = ExtResource("64_golems")
+dormant = true
+guise = ExtResource("65_guise")
+
+[node name="Golems3" parent="Actors" instance=ExtResource("5_pack")]
+position = Vector3(-417.2, 0, 190.9)
+key = &"golems_3"
+encounter = ExtResource("64_golems")
+dormant = true
+guise = ExtResource("65_guise")
+
+[node name="Golems4" parent="Actors" instance=ExtResource("5_pack")]
+position = Vector3(-219.2, 0, 473.8)
+key = &"golems_4"
+encounter = ExtResource("64_golems")
+dormant = true
+guise = ExtResource("65_guise")
+
+[node name="Golems5" parent="Actors" instance=ExtResource("5_pack")]
+position = Vector3(-364.2, 0, 654.1)
+key = &"golems_5"
+encounter = ExtResource("64_golems")
+dormant = true
+guise = ExtResource("65_guise")
 
 [node name="Adam" parent="Actors" instance=ExtResource("41_npc")]
 position = Vector3(-14, 0, 6)

@@ -24,15 +24,24 @@ const PUFF_SPREAD: float = 0.5
 const GRAINS_MOST: int = 14
 const GRAIN_KICK: float = 1.6
 const GRAIN_RISE: float = 1.4
+const SLIDE_FROM: float = 0.4
+const SLIDE_LENGTH: float = 0.5
+const SLIDE_WIDTH: float = 0.13
+const SLIDE_DEPTH: float = 0.45
+const SLIDE_RIM: float = 0.12
+const SLIDE_GRAINS: int = 18
+const SLIDE_SPEED: Vector2 = Vector2(1.0, 2.6)
 
 # -------------------------------------------------------------------------------------------------
 
 @export var puffs: GPUParticles3D = null
 @export var grains: GPUParticles3D = null
+@export var terrain: Terrain = null
 
 # -------------------------------------------------------------------------------------------------
 
 var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
+var slides: int = 0
 
 var _planted: Dictionary[int, bool] = {}
 var _prints: PackedFloat32Array = PackedFloat32Array()
@@ -131,7 +140,8 @@ func _find_prints() -> void:
 				_press(heel, toe)
 	pass
 
-# Presses one print between a heel and a toe, unless it lands in water, and kicks up sand.
+# Presses one print between a heel and a toe, unless it lands in water, and kicks up sand; on a
+# dune's slip face the sand gives way under it and slides.
 func _press(heel: Vector3, toe: Vector3) -> void:
 	var middle: Vector3 = (heel + toe) * 0.5
 	if WaterBody.deepest_at(get_tree(), middle.x, middle.z).y > DRY_BELOW:
@@ -144,6 +154,43 @@ func _press(heel: Vector3, toe: Vector3) -> void:
 			PRINT_DEPTH, PRINT_RIM])
 	if puffs != null:
 		_kick(Vector3(middle.x, heel.y, middle.z), way)
+	_slide(Vector3(middle.x, heel.y, middle.z))
+	pass
+
+# Where a foot comes down on the white desert's sand steeper than `SLIDE_FROM`, the sand gives way
+# under it, as it does in Uncharted 3's dunes: a shallow streak is dragged down the slope from the
+# print, and a trickle of grains and a little dust slide away down it.
+func _slide(at: Vector3) -> void:
+	if terrain == null:
+		return
+	var step: float = 0.5
+	var fall: Vector2 = -Vector2(terrain.height_at(at.x + step, at.z)
+			- terrain.height_at(at.x - step, at.z), terrain.height_at(at.x, at.z + step)
+			- terrain.height_at(at.x, at.z - step)) / (step * 2.0)
+	var laid: Color = terrain.laid_at(at.x, at.z)
+	if fall.length() < SLIDE_FROM or laid.a < 0.9 or laid.r > 0.15 or laid.g > 0.1:
+		return
+	var down: Vector2 = fall.normalized()
+	var middle: Vector2 = Vector2(at.x, at.z) + down * SLIDE_LENGTH * 0.8
+	if _prints.size() >= STAMPS_MOST * 8:
+		_prints = _prints.slice(8)
+	_prints.append_array([middle.x, middle.y, down.x, down.y, SLIDE_LENGTH, SLIDE_WIDTH,
+			SLIDE_DEPTH, SLIDE_RIM])
+	slides += 1
+	var drop: float = clampf(fall.length(), 0.0, 1.5)
+	for index: int in range(rolls.randi_range(SLIDE_GRAINS / 2, SLIDE_GRAINS)):
+		var spill: Vector2 = down.rotated(rolls.randf_range(-0.35, 0.35)) \
+				* rolls.randf_range(SLIDE_SPEED.x, SLIDE_SPEED.y)
+		if grains != null:
+			grains.emit_particle(Transform3D(Basis(), at + Vector3.UP * 0.02),
+					Vector3(spill.x, -spill.length() * drop * 0.6 + 0.2, spill.y), Color.WHITE,
+					Color.BLACK, GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
+	if puffs != null:
+		for index: int in range(2):
+			var trail: Vector2 = down * rolls.randf_range(0.4, 1.0)
+			puffs.emit_particle(Transform3D(Basis(), at + Vector3(trail.x, 0.05, trail.y)),
+					Vector3(trail.x, 0.15, trail.y), Color.WHITE, Color.BLACK,
+					GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
 	pass
 
 # Kicks up a little sand where a foot came down: grains flung forward and up the way the foot

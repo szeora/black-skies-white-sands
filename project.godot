@@ -242,3 +242,23 @@ brushwork={
 "type": "float",
 "value": 0.0
 }
+sight_eye={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+sight_subject={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+sight_open={
+"type": "float",
+"value": 0.0
+}
+stage_area={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+stage_half={
+"type": "vec2",
+"value": Vector2(0, 0)
+}

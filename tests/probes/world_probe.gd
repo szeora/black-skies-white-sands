@@ -34,7 +34,9 @@ func _ready() -> void:
 		for other: Follower in mustered:
 			if other != one:
 				tight = minf(tight, one.global_position.distance_to(other.global_position))
-	print("muster: high %.2f apart %.2f tight %.2f" % [high, apart, tight])
+	print("muster: high %.2f apart %.2f tight %.2f, leader at %s, followers at %s" % [high, apart,
+			tight, hero.global_position, mustered.map(func(one: Follower) -> Vector3:
+			return one.global_position)])
 	_expect(high < 0.2, "the party musters on the ground, not in the air: %.2f m up" % high)
 	_expect(apart < 6.0 and mustered.size() == GameState.save_data.party().size() - 1,
 			"standing behind the leader from the first frame: %d of them, %.1f m back" %
@@ -392,6 +394,7 @@ func _ready() -> void:
 	_expect(scarred >= 4, "the fallen carry scars: %d" % scarred)
 	await _check_prints(world)
 	await _check_formation(world)
+	await _check_golems(world)
 	await _check_deep_sea(world)
 	print("WORLD done fails=%d" % _fails)
 	get_tree().quit()
@@ -502,13 +505,74 @@ func _check_formation(world: Overworld) -> void:
 	_expect(closest > 0.7, "and never walk into one another: %.2f m apart" % closest)
 	pass
 
+# That a pack lying in wait lies as rocks, shows nowhere on the map and breathes; that it rises
+# when the party comes near, which nothing interrupts, and runs them down, so it is the golems who
+# ambush; and that, sent home, it lies down as rocks again.
+func _check_golems(world: Overworld) -> void:
+	var hero: PlayerBody = world.player
+	var golems: EnemyGroup = world.actors.get_node_or_null("Golems1") as EnemyGroup
+	_expect(golems != null and golems.encounter != null and golems.dormant,
+			"golems lie in wait on the mountains' trails")
+	if golems == null:
+		return
+	hero.shelter(0.0)
+	hero.global_position = world.terrain.ground_at(golems.home
+			+ Vector3(golems.rouse_range + 8.0, 0.0, 0.0))
+	await _frames(20)
+	var rocks: Array[Node] = golems.find_children("Guise*", "MeshInstance3D", false, false)
+	var marked: bool = false
+	for mark: MapMark in world._map_marks():
+		marked = marked or mark.at.distance_to(Vector2(golems.home.x, golems.home.z)) < 4.0
+	var hidden: int = 0
+	for figure: Avatar in golems.figures:
+		hidden += 0 if figure.visible else 1
+	var shapes: Array[float] = []
+	for rock: Node in rocks:
+		shapes.append((rock as Node3D).transform.basis.get_scale().y)
+	await _frames(40)
+	var breathed: bool = false
+	for index: int in range(rocks.size()):
+		breathed = breathed or absf((rocks[index] as Node3D).transform.basis.get_scale().y
+				- shapes[index]) > 0.001
+	_expect(golems.mood == EnemyGroup.Mood.DORMANT and rocks.size() == golems.figures.size()
+			and hidden == golems.figures.size() and not marked,
+			"they lie as %d rocks, their bodies hidden, and show nowhere on the map" % rocks.size())
+	_expect(breathed, "the rocks breathe, slowly: the one tell they give")
+	hero.global_position = world.terrain.ground_at(golems.home
+			+ Vector3(golems.rouse_range - 2.0, 0.0, 0.0))
+	await _frames(4)
+	_expect(golems.mood == EnemyGroup.Mood.ROUSING and golems.ambush_now()
+			== BattleRequest.Ambush.FOES, "the party comes near and the rocks rise, to ambush them")
+	await _frames(roundi(golems.rouse_time * 60.0) + 2)
+	var standing: int = 0
+	for figure: Avatar in golems.figures:
+		standing += 1 if figure.visible else 0
+	var still_rocks: int = 0
+	for rock: Node in rocks:
+		still_rocks += 1 if (rock as Node3D).visible else 0
+	_expect(golems.mood == EnemyGroup.Mood.CHASE and standing == golems.figures.size()
+			and still_rocks == 0, "the rising runs its course, and the golems stand where they "
+			+ "lay and run the party down: %d standing" % standing)
+	hero.shelter(9999.0)
+	hero.global_position = world.terrain.ground_at(golems.home + Vector3(60.0, 0.0, 0.0))
+	var waited: int = 0
+	while golems.mood != EnemyGroup.Mood.DORMANT and waited < 900:
+		await _frames(1)
+		waited += 1
+	still_rocks = 0
+	for rock: Node in rocks:
+		still_rocks += 1 if (rock as Node3D).visible else 0
+	_expect(golems.mood == EnemyGroup.Mood.DORMANT and still_rocks == rocks.size(),
+			"sent home, they lie down as rocks again: %d ticks" % waited)
+	pass
+
 # That a swimmer out over the deep sea draws its guard, which circles nearer and strikes; the
 # fight stands on the water, and afterwards the party comes round in the shallows.
 func _check_deep_sea(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	var out: Vector3 = Vector3.ZERO
 	var way: Vector3 = Vector3(1.0, 0.0, 1.0).normalized()
-	while world.sea.depth_at(out.x, out.z) < DeepSeaGuard.DEPTH + 2.0 and out.length() < 400.0:
+	while world.sea.depth_at(out.x, out.z) < DeepSeaGuard.DEPTH + 2.0 and out.length() < 1200.0:
 		out += way
 	hero.global_position = Vector3(out.x, world.sea.level, out.z)
 	var saw: float = 0.0
@@ -553,7 +617,7 @@ func _hold(way: Vector2) -> void:
 # Where the land meets the sea, walking out from the tower along a direction.
 func _waterline(world: Overworld, way: Vector3) -> Vector3:
 	var spot: Vector3 = Vector3.ZERO
-	while world.sea.depth_at(spot.x, spot.z) < 0.0 and spot.length() < 400.0:
+	while world.sea.depth_at(spot.x, spot.z) < 0.0 and spot.length() < 1200.0:
 		spot += way * 0.5
 	return world.terrain.ground_at(spot)
 

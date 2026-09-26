@@ -11,7 +11,7 @@ const FADE_TIME: float = 1.5
 const BED_TIME: float = 2.5
 const BED_LEVEL: float = -12.0
 const QUIET: float = -48.0
-const GROUNDS: Array[StringName] = [&"sand", &"stone", &"water"]
+const GROUNDS: Array[StringName] = [&"sand", &"stone", &"grass", &"water"]
 const TREADS: int = 3
 
 # -------------------------------------------------------------------------------------------------
@@ -34,6 +34,9 @@ const PLACEHOLDER_STINGS: Dictionary[StringName, String] = {
 	&"step_stone1": "res://assets/audio/step_stone1_placeholder.ogg",
 	&"step_stone2": "res://assets/audio/step_stone2_placeholder.ogg",
 	&"step_stone3": "res://assets/audio/step_stone3_placeholder.ogg",
+	&"step_grass1": "res://assets/audio/step_grass1_placeholder.ogg",
+	&"step_grass2": "res://assets/audio/step_grass2_placeholder.ogg",
+	&"step_grass3": "res://assets/audio/step_grass3_placeholder.ogg",
 	&"step_water1": "res://assets/audio/step_water1_placeholder.wav",
 	&"step_water2": "res://assets/audio/step_water2_placeholder.wav",
 	&"step_water3": "res://assets/audio/step_water3_placeholder.wav",
@@ -49,6 +52,8 @@ const PLACEHOLDER_TRACKS: Dictionary[StringName, String] = {
 
 const PLACEHOLDER_BEDS: Dictionary[StringName, String] = {
 	&"sands": "res://assets/audio/amb_sands_placeholder.wav",
+	&"mountains": "res://assets/audio/amb_mountains_placeholder.wav",
+	&"forest": "res://assets/audio/amb_forest_placeholder.wav",
 	&"tower": "res://assets/audio/amb_tower_placeholder.wav",
 	&"battle": "res://assets/audio/amb_battle_placeholder.wav",
 }

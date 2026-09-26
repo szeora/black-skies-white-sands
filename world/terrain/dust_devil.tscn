@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/dust_devil.gdshader" id="1_devil"]
+[ext_resource type="Shader" path="res://assets/shaders/sand_plume.gdshader" id="2_plume"]
+
+[sub_resource type="ShaderMaterial" id="Whirl"]
+resource_local_to_scene = true
+shader = ExtResource("1_devil")
+shader_parameter/height = 14.0
+shader_parameter/rise = 3.2
+shader_parameter/spin = 5.0
+shader_parameter/base_radius = 0.9
+shader_parameter/top_radius = 5.0
+shader_parameter/strength = 0.0
+shader_parameter/tint = Color(0.72, 0.7, 0.76, 0.3)
+
+[sub_resource type="ShaderMaterial" id="Paint_grit"]
+shader = ExtResource("2_plume")
+shader_parameter/softness = 1.8
+shader_parameter/grain = 0.6
+shader_parameter/grain_size = 3.0
+
+[sub_resource type="QuadMesh" id="Mesh_grit"]
+material = SubResource("Paint_grit")
+size = Vector2(1.4, 1.4)
+
+[node name="DustDevil" type="GPUParticles3D"]
+physics_interpolation_mode = 2
+cast_shadow = 0
+amount = 320
+lifetime = 5.0
+local_coords = true
+visibility_aabb = AABB(-6, -1, -6, 12, 14, 12)
+process_material = SubResource("Whirl")
+draw_pass_1 = SubResource("Mesh_grit")

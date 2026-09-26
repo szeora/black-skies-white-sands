@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ScatterKind" format=3]
+
+[ext_resource type="Script" path="res://world/terrain/scatter_kind.gd" id="1_kind"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/kit/Rock_Medium_1.gltf" id="2_model"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/kit/Rock_Medium_2.gltf" id="3_model"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/kit/Rock_Medium_3.gltf" id="4_model"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "White stone"
+models = Array[PackedScene]([ExtResource("2_model"), ExtResource("3_model"), ExtResource("4_model")])
+look = 1
+regions = Vector2(-1, 0.3)
+life_most = 2.0
+rock_most = 0.6
+damp_most = 0.6
+steep_most = 40.0
+spacing = 12.0
+share = 0.3
+groves = 0.5
+grove_size = 30.0
+size = Vector2(0.25, 0.7)
+tilt = 0.3
+sink = 0.3
+pale = 1.0
+shadows = true
+reach = 80.0
+solid = 0.9
+solid_height = 1.6
+solid_from = 0.45

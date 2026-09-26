@@ -8,7 +8,8 @@ render_mode cull_disabled, world_vertex_coords, depth_draw_opaque;
 // has one, `masked`, else the ground map's life: the more of either, the more of its blades grow;
 // none on rock, in the wet, or under the sea), how high the ground is under it (the terrain's
 // heights), and its height, lean and tint (from slow noises, so the field swells and shades in
-// drifts rather than in tufts). A blade that does not grow folds to a point and draws nothing. So
+// drifts rather than in tufts), none outside the regions of the ground map (its alpha) the field
+// grows in. A blade that does not grow folds to a point and draws nothing. So
 // the grass is one continuous field, as thick as its mask or the ground says, that the wind rolls
 // across in waves; the cost is only the tiles in view, and the far tiles carry fewer, wider
 // blades.
@@ -33,6 +34,7 @@ uniform float root_sink = 0.04;
 uniform bool masked = false;
 uniform sampler2D growth_mask : filter_linear, repeat_disable, hint_default_black;
 uniform vec4 mask_area = vec4(0.0, 0.0, 1.0, 1.0);
+uniform vec2 regions = vec2(-1.0, 2.0);
 
 group_uniforms field;
 uniform float clump_size = 1.6;
@@ -55,7 +57,8 @@ vec2 map_uv(vec2 at) {
 // How much grass a spot of the map carries, 0 to 1: as the mask says, or as alive as the ground
 // map says without one; none on rock or wet ground.
 float richness(vec2 at, vec4 laid) {
-	float grows = laid.b;
+	float grows = laid.b * smoothstep(regions.x - 0.06, regions.x + 0.06, laid.a)
+			* (1.0 - smoothstep(regions.y - 0.06, regions.y + 0.06, laid.a));
 	if (masked) {
 		vec2 uv = (at - mask_area.xy) / mask_area.zw;
 		grows = uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0

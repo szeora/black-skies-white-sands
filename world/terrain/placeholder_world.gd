@@ -1,0 +1,1544 @@
+extends SceneTree
+
+# Writes the placeholder world in exactly the form Roberto's own terrain will arrive in, so
+# replacing it later is replacing files: world/terrain/height.exr, the heights in metres;
+# world/terrain/ground.png, the ground map (red is rock, green is damp ground, blue is how alive
+# the ground is, alpha is the region: 1 the white desert, 0.5 the mountains, 0 the forest);
+# world/terrain/river*.tres, each river's course along the surface of its water; and
+# world/terrain/outcrops.tres, where the rock formations stand as meshes. It prints where it dug
+# each pool and the middle of every basin along the mountain trails, for world/overworld.tscn to
+# place the pools and the packs.
+#
+# The world is laid out as the camera sees it: `u` runs to the right of the screen and `v` up it
+# (the Eye looks along a 45 degree bearing, so the heightmap's own axes run diagonally across the
+# screen). The tower stands in the white desert; the mountains run off to its left, rocky and cut
+# by trails that open into basins; the forest wraps round the far end of the mountains and falls
+# to the sea in white cliffs and coves of smooth sand.
+#
+# Run it with
+#   Godot --headless --path . --script res://world/terrain/placeholder_world.gd
+# (add `-- --preview=/some/folder/` for a shaded picture of the result), then import (open the
+# editor, or Godot --headless --path . --import). It takes about half a minute: GDScript barely
+# gains from threads (they contend), so the script hands bands of rows to copies of itself, one
+# process a core, and puts their parts together.
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+const HEIGHT_PATH: String = "res://world/terrain/height.exr"
+const GROUND_PATH: String = "res://world/terrain/ground.png"
+const OUTCROPS_PATH: String = "res://world/terrain/outcrops.tres"
+const RIVER_PATHS: Array[String] = ["res://world/terrain/river.tres",
+		"res://world/terrain/river_north.tres", "res://world/terrain/river_west.tres"]
+const SIZE: int = 4097
+const PIXEL: float = 0.5
+const MIDDLE: Vector2 = Vector2(-384.0, 384.0)
+const SEED: int = 29
+const HALF_ROOT: float = 0.70710678
+const FIELD_CELL: float = 1.0
+const BANDS: int = 10
+const PARTS: String = "user://world_parts"
+
+# -------------------------------------------------------------------------------------------------
+
+const SEA_LEVEL: float = -3.0
+const COAST_WANDER: float = 22.0
+const BAYS: float = 12.0
+const COVES: float = 34.0
+const UNION: float = 140.0
+const COAST_SWING: float = 40.0
+const LOW_BEACH: float = 7.0
+const LOW_RISE: float = 0.6
+const HIGH_BEACH: float = 12.0
+const SHELF: float = 16.0
+const SHELF_WANDER: float = 14.0
+const SHELF_LEAST: float = 3.0
+const SHELF_DEPTH: float = 0.9
+const SHELF_EASE: float = 1.3
+const DROP_SHARP: float = 12.0
+const DROP_GENTLE: float = 40.0
+const DROP_DEPTH: float = 8.0
+const DEEP_SLOPE: float = 45.0
+const SEABED: float = -22.0
+const CLIFF_FACE: float = 3.0
+const CLIFF_CROWN: float = 36.0
+const CLIFF_FOOT: float = 5.0
+const OPEN_SEA: float = 170.0
+
+# -------------------------------------------------------------------------------------------------
+
+const DESERT_MIDDLE: Vector2 = Vector2(60.0, 0.0)
+const DESERT_RADII: Vector2 = Vector2(390.0, 320.0)
+const RANGE_MIDDLE: Vector2 = Vector2(-620.0, 0.0)
+const RANGE_RADII: Vector2 = Vector2(380.0, 330.0)
+const RANGE_CORE: Vector2 = Vector2(345.0, 290.0)
+const RANGE_POWER: float = 3.0
+const WOODS_MIDDLE: Vector2 = Vector2(-1090.0, 0.0)
+const WOODS_RADII: Vector2 = Vector2(430.0, 560.0)
+const REGION_WARP: float = 80.0
+const REGION_BLEND: float = 35.0
+
+# -------------------------------------------------------------------------------------------------
+
+const PLAZA: float = 16.0
+const PLAZA_EASE: float = 20.0
+const DESERT_REACH: float = 350.0
+const WIND: Vector2 = Vector2(0.94, 0.34)
+const CROSS_TURN: float = 0.9
+const DUNE_LENGTH: float = 28.0
+const CROSS_LENGTH: float = 17.0
+const CROSS_SHARE: float = 0.35
+const DUNE_RISE: float = 0.72
+const DUNE_BEND: float = 14.0
+const DUNE_NEAR: float = 0.35
+const DUNE_FAR: float = 1.1
+const ERG_LENGTH: float = 60.0
+const ERG_RISE: float = 0.78
+const ERG_HEIGHT: float = 8.0
+const SWELL: float = 0.8
+const PAN_LEVEL: float = -0.5
+const PAN_SALT: float = 0.25
+const RIGHT_DUNES: float = 0.8
+const BARCHAN_CELL: float = 46.0
+const BARCHAN_HEIGHT: float = 4.5
+const BARCHAN_LENGTH: float = 16.0
+const MOUND_SHARE: float = 0.15
+const SCREE: float = 7.0
+
+# -------------------------------------------------------------------------------------------------
+
+const FOOT_RISE: float = 14.0
+const FOOT_REACH: float = 140.0
+const PEAK: float = 62.0
+const PEAK_FROM: float = 10.0
+const PEAK_FULL: float = 110.0
+const TRAIL_HALF: float = 2.5
+const TRAIL_SHOULDER: float = 2.5
+const RANGE_WALL: float = 9.0
+const WALL_CAP: float = 10.0
+const WALL_SLOPE: float = 0.85
+const WOODS_WALL: float = 22.0
+const TRAIL_GRADE: float = 0.1
+const TRAIL_STEP: float = 2.0
+const TRAIL_REACH: float = 40.0
+const DIRT_LIFE: float = 0.3
+const BASIN_LIFE: float = 0.14
+const MEADOW_LIFE: float = 0.72
+
+# -------------------------------------------------------------------------------------------------
+
+const HILLS: float = 9.0
+const HILLS_BASE: float = 6.0
+const WOODS_LIFE: float = 0.9
+const RIVER_REACH: float = 64.0
+const RIVER_BANK: float = 5.0
+const RIVER_LEVEE: float = 3.0
+const RIVER_LIP: float = 0.35
+const RIVER_DEPTH: float = 1.3
+const RIVER_MOUTH_DEPTH: float = 0.5
+const RIVER_SPRING: float = 30.0
+const RIVER_VALLEY: float = 34.0
+const RIVER_HOLD: float = 12.5
+const RIVER_OUTFALL: float = 60.0
+const RIVER_SINK: float = 1.2
+const DESERT_SINK: float = 0.5
+const RIVER_SMOOTH: int = 8
+const RIVER_PAST_COAST: float = 2.0
+const DAMP_REACH: float = 3.0
+const SOIL_REACH: float = 2.5
+const SOIL_WOBBLE: float = 1.0
+const SOIL_LIFE: float = 0.5
+const SILT_LIFE: float = 0.62
+
+# -------------------------------------------------------------------------------------------------
+
+const APRON_FLAT: float = 6.0
+const APRON_BLEND: float = 6.0
+const POOL_LIP: float = 0.3
+const POOL_WARP: float = 0.22
+const POOL_BOWL: float = 0.6
+const LOBES_LEAST: int = 2
+const LOBES_MOST: int = 4
+const POOL_ABOVE_SEA: float = 0.2
+const POOL_MARGIN: float = 1.0
+
+# -------------------------------------------------------------------------------------------------
+
+const CRAG_STEP: float = 13.0
+const CRAG_STEEP: float = 1.0
+const CRAG_CLEAR: float = 7.0
+const COAST_ROCK_STEP: float = 22.0
+
+# Each field of big dunes, in the camera's frame (u, v): a middle and the radii of the ellipse it
+# fills, most of them toward the right of the desert, away from the mountains.
+const ERGS: Array[Rect2] = [
+	Rect2(190.0, 170.0, 95.0, 50.0),
+	Rect2(280.0, -40.0, 60.0, 120.0),
+	Rect2(110.0, -220.0, 120.0, 45.0),
+	Rect2(-50.0, 215.0, 85.0, 42.0),
+	Rect2(-170.0, -150.0, 60.0, 55.0),
+]
+
+# Each flat of sand where lone crescent dunes wander, in the camera's frame.
+const FLATS: Array[Rect2] = [
+	Rect2(330.0, 160.0, 70.0, 60.0),
+	Rect2(-110.0, -250.0, 75.0, 42.0),
+	Rect2(360.0, -170.0, 55.0, 55.0),
+]
+
+# Each dry lake as a middle and the radii of its bed, in the camera's frame: salt flats now.
+const PANS: Array[Rect2] = [
+	Rect2(-80.0, 60.0, 30.0, 18.0),
+	Rect2(150.0, 45.0, 26.0, 16.0),
+	Rect2(40.0, -125.0, 20.0, 14.0),
+	Rect2(-205.0, 10.0, 22.0, 14.0),
+]
+
+# Each pool in the desert as u, v, radius and depth; the lobes that shape it come from the seed.
+# Two tarns are added in the mountains' basins (_place_pools()).
+const POOLS: Array[Vector4] = [
+	Vector4(-130.0, -80.0, 14.0, 1.6),
+	Vector4(-60.0, 150.0, 8.0, 1.0),
+	Vector4(-235.0, -40.0, 10.0, 1.2),
+	Vector4(95.0, 110.0, 8.0, 1.2),
+	Vector4(225.0, -140.0, 7.0, 0.8),
+	Vector4(335.0, 60.0, 9.0, 1.0),
+	Vector4(40.0, 255.0, 7.0, 0.9),
+]
+
+# Each cluster of desert rock as u, v, and the radius and height of its main formation; the
+# smaller formations round it are scattered by the seed. Every formation is a mesh standing on a
+# low mound of fallen rock.
+const CLUSTERS: Array[Vector4] = [
+	Vector4(-160.0, 70.0, 22.0, 18.0),
+	Vector4(175.0, -20.0, 16.0, 13.0),
+	Vector4(-40.0, -205.0, 20.0, 16.0),
+	Vector4(245.0, 235.0, 14.0, 12.0),
+	Vector4(-215.0, 185.0, 18.0, 15.0),
+	Vector4(390.0, -70.0, 12.0, 10.0),
+]
+
+# The rivers as their springs and bends, in the camera's frame (the last point lies out at sea,
+# past its mouth). How high each one's water stands is worked out from the land along it.
+const RIVERS: Array = [
+	[Vector3(-250.0, 50.0, 0.0), Vector3(-205.0, 10.0, 0.0), Vector3(-185.0, -60.0, 0.0),
+			Vector3(-110.0, -125.0, 0.0), Vector3(-55.0, -195.0, 0.0),
+			Vector3(-15.0, -265.0, 0.0), Vector3(10.0, -380.0, 0.0)],
+	[Vector3(-930.0, 190.0, 0.0), Vector3(-990.0, 260.0, 0.0), Vector3(-960.0, 360.0, 0.0),
+			Vector3(-1030.0, 450.0, 0.0), Vector3(-1010.0, 560.0, 0.0),
+			Vector3(-1040.0, 680.0, 0.0)],
+	[Vector3(-960.0, -110.0, 0.0), Vector3(-1070.0, -60.0, 0.0),
+			Vector3(-1170.0, -120.0, 0.0), Vector3(-1280.0, -70.0, 0.0),
+			Vector3(-1390.0, -110.0, 0.0), Vector3(-1560.0, -90.0, 0.0)],
+]
+
+# The rivers' widths: the desert's and the forest's two.
+const RIVER_HALVES: Array[float] = [6.0, 5.0, 6.0]
+
+# The trails through the mountains and on through the forest, in the camera's frame; each point
+# is where the trail passes and, when z is over zero, the radius of a basin it opens into there.
+const TRAILS: Array = [
+	[Vector3(-250.0, 0.0, 0.0), Vector3(-330.0, 20.0, 0.0), Vector3(-400.0, -10.0, 22.0),
+			Vector3(-470.0, 25.0, 0.0), Vector3(-540.0, 5.0, 0.0), Vector3(-600.0, -30.0, 24.0),
+			Vector3(-680.0, 0.0, 0.0), Vector3(-760.0, 35.0, 20.0), Vector3(-840.0, 10.0, 0.0),
+			Vector3(-910.0, -20.0, 0.0), Vector3(-990.0, 10.0, 0.0), Vector3(-1080.0, 40.0, 0.0),
+			Vector3(-1200.0, 20.0, 0.0), Vector3(-1330.0, 60.0, 0.0),
+			Vector3(-1420.0, 110.0, 0.0)],
+	[Vector3(-290.0, 150.0, 0.0), Vector3(-360.0, 175.0, 0.0), Vector3(-430.0, 160.0, 20.0),
+			Vector3(-510.0, 190.0, 0.0), Vector3(-590.0, 210.0, 0.0),
+			Vector3(-660.0, 185.0, 22.0), Vector3(-740.0, 215.0, 0.0),
+			Vector3(-820.0, 250.0, 0.0), Vector3(-890.0, 330.0, 0.0),
+			Vector3(-960.0, 420.0, 0.0), Vector3(-1060.0, 470.0, 0.0)],
+	[Vector3(-290.0, -150.0, 0.0), Vector3(-350.0, -170.0, 0.0), Vector3(-420.0, -150.0, 0.0),
+			Vector3(-490.0, -180.0, 22.0), Vector3(-570.0, -200.0, 0.0),
+			Vector3(-650.0, -175.0, 0.0), Vector3(-720.0, -205.0, 20.0),
+			Vector3(-800.0, -240.0, 0.0), Vector3(-870.0, -320.0, 0.0),
+			Vector3(-950.0, -400.0, 0.0), Vector3(-1060.0, -450.0, 0.0),
+			Vector3(-1160.0, -500.0, 0.0)],
+	[Vector3(-600.0, -30.0, 0.0), Vector3(-610.0, -90.0, 0.0), Vector3(-570.0, -200.0, 0.0)],
+	[Vector3(-760.0, 35.0, 0.0), Vector3(-730.0, 110.0, 0.0), Vector3(-740.0, 215.0, 0.0)],
+	[Vector3(-1080.0, 40.0, 0.0), Vector3(-1150.0, -120.0, 0.0), Vector3(-1200.0, -260.0, 0.0),
+			Vector3(-1230.0, -380.0, 0.0)],
+]
+
+# The outcrops' kinds, which the Outcrops node lists in the same order: the big faces and cliffs a
+# formation or a crag is made of, then the coast's rocks.
+enum Crop { MOUNTAIN, CLIFF_LONG, CLIFF_SHORT, FACE_TALL, FACE_WIDE, COAST_ROCKS, SEA_CLIFF }
+
+# -------------------------------------------------------------------------------------------------
+
+var _swell: FastNoiseLite = null
+var _bend: FastNoiseLite = null
+var _crest: FastNoiseLite = null
+var _rock: FastNoiseLite = null
+var _shore: FastNoiseLite = null
+var _outline: FastNoiseLite = null
+var _meander: FastNoiseLite = null
+var _massif: FastNoiseLite = null
+var _hills: FastNoiseLite = null
+var _warp: FastNoiseLite = null
+var _coves: FastNoiseLite = null
+var _lush: FastNoiseLite = null
+
+var _field_size: int = 0
+var _trail_gap: PackedFloat32Array = PackedFloat32Array()
+var _trail_bed: PackedFloat32Array = PackedFloat32Array()
+var _river_gap: PackedFloat32Array = PackedFloat32Array()
+var _river_along: PackedFloat32Array = PackedFloat32Array()
+var _river_id: PackedFloat32Array = PackedFloat32Array()
+var _courses: Array[PackedVector3Array] = []
+var _mouths: PackedFloat32Array = PackedFloat32Array()
+var _course_marks: Array[PackedFloat32Array] = []
+var _mouth_spots: PackedVector2Array = PackedVector2Array()
+var _basins: PackedVector3Array = PackedVector3Array()
+
+var _forms: Array[Vector4] = []
+var _form_shapes: Array[Vector4] = []
+var _form_kinds: PackedInt32Array = PackedInt32Array()
+var _form_grid: Dictionary[Vector2i, PackedInt32Array] = {}
+var _pools: Array[Vector4] = []
+var _pool_levels: PackedFloat32Array = PackedFloat32Array()
+var _pool_reach: PackedFloat32Array = PackedFloat32Array()
+var _pool_bounds: PackedVector2Array = PackedVector2Array()
+var _lobes: Array[Transform2D] = []
+var _lobe_sizes: PackedFloat32Array = PackedFloat32Array()
+var _lobe_start: PackedInt32Array = PackedInt32Array()
+
+var _heights: PackedFloat32Array = PackedFloat32Array()
+var _ground: PackedByteArray = PackedByteArray()
+var _rock_hints: PackedByteArray = PackedByteArray()
+var _first_row: int = 0
+var _row_count: int = 0
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Lays out the rivers, trails, pools and formations; then, as a copy handed a band of rows, builds
+# that band's heights and ground map and its rock and quits; or, as the first, hands every band to
+# a copy of itself, puts their parts together, stands the crags and the coast's rocks, writes
+# everything, and quits.
+func _init() -> void:
+	var started: int = Time.get_ticks_msec()
+	_make_noises()
+	_trace_rivers()
+	_splat_rivers()
+	_splat_trails()
+	_place_pools()
+	_scatter_formations()
+	var band: Vector2i = _band()
+	if band.y > 0:
+		_build_band(band)
+		quit()
+		return
+	print("rivers and trails laid in %.1f s" % _since(started))
+	_run_bands()
+	print("heights and rock built in %.1f s" % _since(started))
+	var crops: Array = _stand_crags()
+	_write(crops)
+	_print_layout()
+	var preview: String = _preview_folder()
+	if not preview.is_empty():
+		_write_preview(preview)
+	print("done in %.1f s" % _since(started))
+	quit()
+	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# Seconds since a tick count.
+func _since(started: int) -> float:
+	return float(Time.get_ticks_msec() - started) / 1000.0
+
+# Makes every noise the world is shaped from, each seeded apart.
+func _make_noises() -> void:
+	_swell = _noise(SEED, 1.0 / 90.0, FastNoiseLite.FRACTAL_FBM)
+	_bend = _noise(SEED + 1, 1.0 / 70.0, FastNoiseLite.FRACTAL_FBM)
+	_crest = _noise(SEED + 2, 1.0 / 40.0, FastNoiseLite.FRACTAL_FBM)
+	_rock = _noise(SEED + 3, 1.0 / 6.0, FastNoiseLite.FRACTAL_FBM)
+	_shore = _noise(SEED + 4, 1.0 / 60.0, FastNoiseLite.FRACTAL_FBM)
+	_outline = _noise(SEED + 5, 1.0 / 16.0, FastNoiseLite.FRACTAL_FBM)
+	_meander = _noise(SEED + 7, 1.0 / 50.0, FastNoiseLite.FRACTAL_FBM)
+	_massif = _noise(SEED + 8, 1.0 / 240.0, FastNoiseLite.FRACTAL_RIDGED)
+	_massif.fractal_octaves = 3
+	_massif.fractal_gain = 0.4
+	_massif.domain_warp_enabled = true
+	_massif.domain_warp_amplitude = 60.0
+	_massif.domain_warp_frequency = 1.0 / 320.0
+	_hills = _noise(SEED + 9, 1.0 / 230.0, FastNoiseLite.FRACTAL_FBM)
+	_hills.fractal_octaves = 4
+	_warp = _noise(SEED + 10, 1.0 / 250.0, FastNoiseLite.FRACTAL_FBM)
+	_coves = _noise(SEED + 11, 1.0 / 140.0, FastNoiseLite.FRACTAL_FBM)
+	_lush = _noise(SEED + 12, 1.0 / 30.0, FastNoiseLite.FRACTAL_FBM)
+	pass
+
+# A seeded simplex noise at a frequency, for one feature of the world.
+func _noise(seed_value: int, frequency: float, fractal: FastNoiseLite.FractalType) \
+		-> FastNoiseLite:
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.seed = seed_value
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = frequency
+	noise.fractal_type = fractal
+	noise.fractal_octaves = 3
+	return noise
+
+# A spot on the map (x and z) in the camera's frame (u right, v up the screen).
+func _screen(spot: Vector2) -> Vector2:
+	return Vector2(spot.x - spot.y, -spot.x - spot.y) * HALF_ROOT
+
+# A spot in the camera's frame back on the map.
+func _world(screen: Vector2) -> Vector2:
+	return Vector2(screen.x - screen.y, -screen.x - screen.y) * HALF_ROOT
+
+# -------------------------------------------------------------------------------------------------
+
+# How far inside an ellipse a spot lies along the ray from its middle, in metres, below zero
+# outside it.
+func _ellipse_inland(at: Vector2, middle: Vector2, radii: Vector2) -> float:
+	var off: Vector2 = at - middle
+	var reach: float = (off / radii).length()
+	if reach < 0.001:
+		return radii.x + radii.y
+	return off.length() * (1.0 / reach - 1.0)
+
+# How far inside a rounded box (a superellipse of a power) a spot lies along the ray from its
+# middle, in metres, below zero outside it.
+func _blob_inland(at: Vector2, middle: Vector2, radii: Vector2, power: float) -> float:
+	var off: Vector2 = at - middle
+	var scaled: Vector2 = (off / radii).abs()
+	var reach: float = pow(pow(scaled.x, power) + pow(scaled.y, power), 1.0 / power)
+	if reach < 0.001:
+		return radii.x + radii.y
+	return off.length() * (1.0 / reach - 1.0)
+
+# The larger of two values, eased into each other where they come within `ease` of each other.
+func _smooth_max(first: float, second: float, ease: float) -> float:
+	var near: float = maxf(ease - absf(first - second), 0.0) / ease
+	return maxf(first, second) + near * near * ease * 0.25
+
+# How far inside the continent's coast a spot lies, in metres, below zero out at sea: the union of
+# the desert, the mountains and the forest, the coast wandering and cut into bays, and into deeper
+# coves along the forest.
+func _inland(at: Vector2) -> float:
+	var desert: float = _ellipse_inland(at, DESERT_MIDDLE, DESERT_RADII)
+	var ridge: float = _blob_inland(at, RANGE_MIDDLE, RANGE_RADII, RANGE_POWER)
+	var woods: float = _ellipse_inland(at, WOODS_MIDDLE, WOODS_RADII)
+	var land: float = _smooth_max(_smooth_max(desert, ridge, UNION), woods, UNION)
+	land += COAST_WANDER * _shore.get_noise_2dv(at * 0.6) \
+			+ BAYS * _shore.get_noise_2dv(at * 0.2 + Vector2(300.0, 0.0)) \
+			+ COAST_SWING * _warp.get_noise_2dv(at * 0.5 + Vector2(-90.0, 410.0))
+	var wooded: float = smoothstep(-60.0, 60.0, woods - maxf(desert, ridge))
+	return land + COVES * minf(_coves.get_noise_2dv(at) * 1.6, 0.4) * wooded
+
+# How much of the desert, the mountains and the forest a spot belongs to (x, y, z, summing to
+# one): the mountains' core box, the forest's ellipse wrapping round its far end, and the desert
+# everywhere else, their edges warped by a slow noise.
+func _regions(at: Vector2) -> Vector3:
+	var warped: Vector2 = at + Vector2(_warp.get_noise_2dv(at),
+			_warp.get_noise_2dv(at + Vector2(517.0, 91.0))) * REGION_WARP
+	var ridge: float = smoothstep(-REGION_BLEND, REGION_BLEND,
+			_blob_inland(warped, RANGE_MIDDLE, RANGE_CORE, RANGE_POWER))
+	var woods: float = smoothstep(-REGION_BLEND, REGION_BLEND,
+			_ellipse_inland(warped, WOODS_MIDDLE, WOODS_RADII * 0.98)) * (1.0 - ridge)
+	return Vector3(maxf(1.0 - ridge - woods, 0.0), ridge, woods)
+
+# How far a spot lies inside the mountains' core, in metres.
+func _range_depth(at: Vector2) -> float:
+	return _blob_inland(at, RANGE_MIDDLE, RANGE_CORE, RANGE_POWER)
+
+# How much of the coast by a spot stands as a cliff rather than a beach, 0 to 1: none along the
+# desert, a low rocky shore along the mountains, and white cliffs along most of the forest with
+# coves of sand between them, and sand wherever a river comes down to the sea.
+func _cliffy(at: Vector2, share: Vector3) -> float:
+	var woods: float = smoothstep(-0.15, 0.2, _coves.get_noise_2dv(at * 0.7 + Vector2(40.0, 0.0)))
+	var cliff: float = share.y * 0.75 + share.z * woods
+	for mouth: Vector2 in _mouth_spots:
+		cliff *= smoothstep(60.0, 130.0, at.distance_to(mouth))
+	return clampf(cliff, 0.0, 1.0)
+
+# How high a cliff crowns the coast by a spot: low along the mountains, high along the forest.
+func _crown(at: Vector2, share: Vector3) -> float:
+	var height: float = 12.0 + 10.0 * (_swell.get_noise_2dv(at * 0.5) * 0.5 + 0.5)
+	return lerpf(6.0, height, share.z / maxf(share.y + share.z, 0.001))
+
+# -------------------------------------------------------------------------------------------------
+
+# Traces every river's course from its points, bending gently between them and meandering, finds
+# where each reaches the sea, and works out how high its water stands all the way down.
+func _trace_rivers() -> void:
+	for index: int in range(RIVERS.size()):
+		var points: Array = RIVERS[index]
+		var course: PackedVector3Array = _spline(points, TRAIL_STEP, 6.0, index * 31)
+		var mouth: float = 0.0
+		var travelled: float = 0.0
+		for step: int in range(course.size()):
+			if step > 0:
+				travelled += Vector2(course[step].x, course[step].y).distance_to(
+						Vector2(course[step - 1].x, course[step - 1].y))
+			if _inland(Vector2(course[step].x, course[step].y)) < 0.0 and mouth == 0.0:
+				mouth = travelled
+				_mouth_spots.append(Vector2(course[step].x, course[step].y))
+		_courses.append(course)
+		_mouths.append(mouth if mouth > 0.0 else travelled)
+		var marks: PackedFloat32Array = PackedFloat32Array([0.0])
+		for step: int in range(1, course.size()):
+			marks.append(marks[step - 1] + Vector2(course[step].x, course[step].y).distance_to(
+					Vector2(course[step - 1].x, course[step - 1].y)))
+		_course_marks.append(marks)
+	for index: int in range(_courses.size()):
+		_courses[index] = _level_course(_courses[index])
+	pass
+
+# Sets the height of a river's water at every point of its course (its z) from the land along it,
+# as the coast leaves it: a little under the ground there (less in the flat desert), never rising
+# on the way down, and eased along its length, so a river runs in the land's low ground rather
+# than on a bank of its own, and comes down to the sea's level where a beach does.
+func _level_course(course: PackedVector3Array) -> PackedVector3Array:
+	var levels: PackedFloat32Array = PackedFloat32Array()
+	var last: float = INF
+	for point: Vector3 in course:
+		var at: Vector2 = Vector2(point.x, point.y)
+		var spot: Vector2 = _world(at)
+		var share: Vector3 = _regions(at)
+		var land: float = _coast(at, _inland(at), _land(spot, at, share), share).x
+		var sink: float = lerpf(RIVER_SINK, DESERT_SINK, share.x)
+		last = maxf(minf(last, land - sink), SEA_LEVEL)
+		levels.append(last)
+	for pass_index: int in range(2):
+		var eased: PackedFloat32Array = levels.duplicate()
+		for index: int in range(levels.size()):
+			var total: float = 0.0
+			var weight: float = 0.0
+			for off: int in range(-RIVER_SMOOTH, RIVER_SMOOTH + 1):
+				total += levels[clampi(index + off, 0, levels.size() - 1)]
+				weight += 1.0
+			eased[index] = minf(total / weight, levels[index] + 0.3)
+		for index: int in range(1, eased.size()):
+			eased[index] = minf(eased[index], eased[index - 1])
+		levels = eased
+	var levelled: PackedVector3Array = PackedVector3Array()
+	for index: int in range(course.size()):
+		levelled.append(Vector3(course[index].x, course[index].y, levels[index]))
+	return levelled
+
+# A smooth line through points (x and y in the camera's frame, z carried along), a point every
+# `step` metres, wandering aside by up to `sway` metres of slow noise.
+func _spline(points: Array, step: float, sway: float, shift: int) -> PackedVector3Array:
+	var line: PackedVector3Array = PackedVector3Array()
+	for index: int in range(points.size() - 1):
+		var before: Vector3 = points[maxi(index - 1, 0)]
+		var from: Vector3 = points[index]
+		var to: Vector3 = points[index + 1]
+		var after: Vector3 = points[mini(index + 2, points.size() - 1)]
+		var length: float = Vector2(to.x, to.y).distance_to(Vector2(from.x, from.y))
+		var count: int = maxi(ceili(length / step), 1)
+		for part: int in range(count):
+			var share: float = float(part) / float(count)
+			var at: Vector3 = _catmull(before, from, to, after, share)
+			at.z = lerpf(from.z, to.z, share)
+			line.append(at)
+	line.append(points[points.size() - 1])
+	if sway > 0.0:
+		for index: int in range(1, line.size() - 1):
+			var ahead: Vector2 = Vector2(line[index + 1].x - line[index - 1].x,
+					line[index + 1].y - line[index - 1].y).normalized()
+			var aside: Vector2 = Vector2(-ahead.y, ahead.x) \
+					* _meander.get_noise_1d(float(index) * step + float(shift) * 97.0) * sway
+			line[index] = Vector3(line[index].x + aside.x, line[index].y + aside.y,
+					line[index].z)
+	return line
+
+# One point of a Catmull-Rom curve between `from` and `to`.
+func _catmull(before: Vector3, from: Vector3, to: Vector3, after: Vector3, share: float) \
+		-> Vector3:
+	var square: float = share * share
+	var cube: float = square * share
+	return 0.5 * ((2.0 * from) + (-before + to) * share
+			+ (2.0 * before - 5.0 * from + 4.0 * to - after) * square
+			+ (-before + 3.0 * from - 3.0 * to + after) * cube)
+
+# The side of the fields' grid, in cells a metre apart covering the whole map.
+func _grid_side() -> int:
+	return floori(float(SIZE - 1) * PIXEL / FIELD_CELL) + 1
+
+# The map's corner, x and z, where the fields' grid and the heightmap both start.
+func _corner() -> Vector2:
+	return MIDDLE - Vector2.ONE * float(SIZE - 1) * PIXEL * 0.5
+
+# Lays every river into the fields a metre apart: how far each cell lies from the nearest river's
+# middle, how far along it, and which river.
+func _splat_rivers() -> void:
+	_field_size = _grid_side()
+	var count: int = _field_size * _field_size
+	_river_gap.resize(count)
+	_river_gap.fill(RIVER_REACH + 1.0)
+	_river_along.resize(count)
+	_river_id.resize(count)
+	for index: int in range(_courses.size()):
+		var course: PackedVector3Array = _courses[index]
+		var last: float = _mouths[index] + RIVER_PAST_COAST
+		var travelled: float = 0.0
+		for step: int in range(course.size() - 1):
+			var from: Vector2 = _world(Vector2(course[step].x, course[step].y))
+			var to: Vector2 = _world(Vector2(course[step + 1].x, course[step + 1].y))
+			var length: float = from.distance_to(to)
+			if travelled > last:
+				break
+			_splat_segment(from, to, travelled, travelled + length, float(index), RIVER_REACH,
+					_river_gap, _river_along, _river_id, false)
+			travelled += length
+	pass
+
+# Lays every trail and its basins into the fields a metre apart: how far each cell lies outside
+# the flat bed of the nearest trail or basin, and how high that bed lies there.
+func _splat_trails() -> void:
+	var count: int = _field_size * _field_size
+	_trail_gap.resize(count)
+	_trail_gap.fill(TRAIL_REACH + 1.0)
+	_trail_bed.resize(count)
+	var unused: PackedFloat32Array = PackedFloat32Array()
+	unused.resize(count)
+	for index: int in range(TRAILS.size()):
+		var points: Array = TRAILS[index]
+		var line: PackedVector3Array = _spline(points, TRAIL_STEP, 4.0, 101 + index * 13)
+		var beds: PackedFloat32Array = _trail_beds(line)
+		for step: int in range(line.size() - 1):
+			var from: Vector2 = _world(Vector2(line[step].x, line[step].y))
+			var to: Vector2 = _world(Vector2(line[step + 1].x, line[step + 1].y))
+			_splat_segment(from, to, beds[step], beds[step + 1], -1.0, TRAIL_REACH, _trail_gap,
+					_trail_bed, unused, true)
+		for point: Vector3 in points:
+			if point.z > 0.0:
+				var middle: Vector2 = Vector2(point.x, point.y)
+				_basins.append(Vector3(middle.x, middle.y, point.z))
+				_splat_basin(_world(middle), point.z, _bed_base(_world(middle)))
+	pass
+
+# The height the bed of a trail keeps at each of its points: the land as it would lie with no
+# mountains on it, averaged along the trail and eased so it never climbs steeper than
+# `TRAIL_GRADE`, and held above every river's water.
+func _trail_beds(line: PackedVector3Array) -> PackedFloat32Array:
+	var raw: PackedFloat32Array = PackedFloat32Array()
+	for point: Vector3 in line:
+		raw.append(_bed_base(_world(Vector2(point.x, point.y))))
+	var beds: PackedFloat32Array = PackedFloat32Array()
+	var reach: int = 12
+	for index: int in range(raw.size()):
+		var total: float = 0.0
+		var weight: float = 0.0
+		for off: int in range(-reach, reach + 1):
+			var at: int = clampi(index + off, 0, raw.size() - 1)
+			total += raw[at]
+			weight += 1.0
+		beds.append(total / weight)
+	for pass_index: int in range(2):
+		for index: int in range(1, beds.size()):
+			beds[index] = clampf(beds[index], beds[index - 1] - TRAIL_GRADE * TRAIL_STEP,
+					beds[index - 1] + TRAIL_GRADE * TRAIL_STEP)
+		for index: int in range(beds.size() - 2, -1, -1):
+			beds[index] = clampf(beds[index], beds[index + 1] - TRAIL_GRADE * TRAIL_STEP,
+					beds[index + 1] + TRAIL_GRADE * TRAIL_STEP)
+	return beds
+
+# The land at a spot as it would lie with no dunes, mountains or rivers on it: the foothills and
+# the forest's hills, a level for a trail's bed to follow.
+func _bed_base(spot: Vector2) -> float:
+	var at: Vector2 = _screen(spot)
+	var share: Vector3 = _regions(at)
+	return share.y * _foothills(at) + share.z * _woods_land(at) + share.x * 0.4
+
+# Writes one segment into a pair of fields a metre apart, in every cell within `reach` of it that
+# lies nearer it than to anything written before: how far away (less the half width of a trail's
+# bed when `trail`), and the value carried along it at the nearest point.
+func _splat_segment(from: Vector2, to: Vector2, value_from: float, value_to: float, tag: float,
+		reach: float, gaps: PackedFloat32Array, values: PackedFloat32Array,
+		tags: PackedFloat32Array, trail: bool) -> void:
+	var corner: Vector2 = _corner()
+	var low: Vector2i = Vector2i(((from.min(to) - Vector2.ONE * reach - corner) / FIELD_CELL)
+			.floor()).clamp(Vector2i.ZERO, Vector2i.ONE * (_field_size - 1))
+	var high: Vector2i = Vector2i(((from.max(to) + Vector2.ONE * reach - corner) / FIELD_CELL)
+			.ceil()).clamp(Vector2i.ZERO, Vector2i.ONE * (_field_size - 1))
+	var along: Vector2 = to - from
+	var length_squared: float = maxf(along.length_squared(), 0.0001)
+	for row: int in range(low.y, high.y + 1):
+		for column: int in range(low.x, high.x + 1):
+			var spot: Vector2 = corner + Vector2(float(column), float(row)) * FIELD_CELL
+			var share: float = clampf((spot - from).dot(along) / length_squared, 0.0, 1.0)
+			var gap: float = spot.distance_to(from + along * share)
+			if trail:
+				gap -= TRAIL_HALF
+			var index: int = row * _field_size + column
+			if gap < gaps[index]:
+				gaps[index] = gap
+				values[index] = lerpf(value_from, value_to, share)
+				if tag >= 0.0:
+					tags[index] = tag
+	pass
+
+# Writes one basin into the trail fields: a round floor at the level of the trail's bed there.
+func _splat_basin(middle: Vector2, radius: float, bed: float) -> void:
+	var corner: Vector2 = _corner()
+	var reach: float = radius + TRAIL_REACH
+	var low: Vector2i = Vector2i(((middle - Vector2.ONE * reach - corner) / FIELD_CELL).floor()) \
+			.clamp(Vector2i.ZERO, Vector2i.ONE * (_field_size - 1))
+	var high: Vector2i = Vector2i(((middle + Vector2.ONE * reach - corner) / FIELD_CELL).ceil()) \
+			.clamp(Vector2i.ZERO, Vector2i.ONE * (_field_size - 1))
+	var index_bed: int = _field_index(middle)
+	var level: float = _trail_bed[index_bed] if _trail_gap[index_bed] < 1.0 else bed
+	for row: int in range(low.y, high.y + 1):
+		for column: int in range(low.x, high.x + 1):
+			var spot: Vector2 = corner + Vector2(float(column), float(row)) * FIELD_CELL
+			var gap: float = spot.distance_to(middle) - radius
+			var index: int = row * _field_size + column
+			if gap < _trail_gap[index]:
+				_trail_gap[index] = gap
+				_trail_bed[index] = level
+	pass
+
+# The cell of the fields a spot on the map lies in.
+func _field_index(spot: Vector2) -> int:
+	var cell: Vector2i = Vector2i(((spot - _corner()) / FIELD_CELL).round()) \
+			.clamp(Vector2i.ZERO, Vector2i.ONE * (_field_size - 1))
+	return cell.y * _field_size + cell.x
+
+# A field a metre apart read between its cells at a spot on the map.
+func _read_field(field: PackedFloat32Array, spot: Vector2) -> float:
+	var place: Vector2 = ((spot - _corner()) / FIELD_CELL).clamp(Vector2.ZERO,
+			Vector2.ONE * float(_field_size - 1) - Vector2.ONE * 0.001)
+	var left: int = int(place.x)
+	var top: int = int(place.y)
+	var part: Vector2 = place - Vector2(float(left), float(top))
+	var first: int = top * _field_size + left
+	var upper: float = lerpf(field[first], field[first + 1], part.x)
+	var lower: float = lerpf(field[first + _field_size], field[first + _field_size + 1], part.x)
+	return lerpf(upper, lower, part.y)
+
+# -------------------------------------------------------------------------------------------------
+
+# Places every pool, shapes it from a few lobes turned and stretched by the seed, and works out
+# the level of its water and the patch its water may fill.
+func _place_pools() -> void:
+	var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
+	rolls.seed = SEED + 20
+	var sites: Array[Vector4] = POOLS.duplicate()
+	for basin: Vector3 in _basins:
+		if sites.size() >= POOLS.size() + 2:
+			break
+		if basin.x < -500.0 and basin.x > -700.0:
+			var off: Vector2 = Vector2(basin.z * 0.55, 0.0)
+			sites.append(Vector4(basin.x + off.x, basin.y + off.y, basin.z * 0.28, 1.2))
+	for site: Vector4 in sites:
+		var middle: Vector2 = _world(Vector2(site.x, site.y))
+		var pool: Vector4 = Vector4(middle.x, middle.y, site.z, site.w)
+		_pools.append(pool)
+		_lobe_start.append(_lobes.size())
+		var reach: float = 0.0
+		for index: int in range(rolls.randi_range(LOBES_LEAST, LOBES_MOST)):
+			var offset: Vector2 = Vector2.ZERO if index == 0 else Vector2.from_angle(rolls.randf()
+					* TAU) * pool.z * rolls.randf_range(0.35, 0.6)
+			var radius: float = pool.z * (rolls.randf_range(0.7, 0.85) if index == 0
+					else rolls.randf_range(0.4, 0.65))
+			var stretch: float = rolls.randf_range(1.0, 1.7)
+			var shape: Transform2D = Transform2D(rolls.randf() * PI,
+					Vector2(radius * stretch, radius), 0.0, middle + offset)
+			_lobes.append(shape.affine_inverse())
+			_lobe_sizes.append(radius)
+			reach = maxf(reach, offset.length() + radius * stretch)
+		_pool_reach.append(reach * (1.0 + POOL_WARP))
+		_pool_levels.append(_land_before_pools(middle) - POOL_LIP)
+	_lobe_start.append(_lobes.size())
+	for index: int in range(_pools.size()):
+		_pool_bounds.append(_bound_pool(index))
+	pass
+
+# How far inside a pool's shore a spot lies, in metres, below zero outside it.
+func _pool_inside(spot: Vector2, index: int) -> float:
+	var pool: Vector4 = _pools[index]
+	var scale: float = 24.0 / pool.z
+	var shift: Vector2 = Vector2(pool.x, pool.y)
+	var warp: Vector2 = Vector2(_outline.get_noise_2dv(spot * scale + shift),
+			_outline.get_noise_2dv(spot * scale + shift + Vector2(71.0, 13.0))) * POOL_WARP * pool.z
+	var most: float = -INF
+	for lobe: int in range(_lobe_start[index], _lobe_start[index + 1]):
+		var local: Vector2 = _lobes[lobe] * (spot + warp)
+		most = maxf(most, (1.0 - local.length()) * _lobe_sizes[lobe])
+	return most
+
+# The half-widths of the patch a pool's water may fill: the ellipse round its middle that holds
+# all of the pool with a margin to spare.
+func _bound_pool(index: int) -> Vector2:
+	var pool: Vector4 = _pools[index]
+	var middle: Vector2 = Vector2(pool.x, pool.y)
+	var reach: int = ceili(_pool_reach[index]) + 2
+	var found: PackedVector2Array = PackedVector2Array()
+	var most: Vector2 = Vector2.ONE
+	for step_z: int in range(-reach * 2, reach * 2 + 1):
+		for step_x: int in range(-reach * 2, reach * 2 + 1):
+			var off: Vector2 = Vector2(float(step_x), float(step_z)) * 0.5
+			if _pool_inside(middle + off, index) > -POOL_MARGIN:
+				found.append(off)
+				most = most.max(off.abs())
+	var scale: float = 0.0
+	for off: Vector2 in found:
+		scale = maxf(scale, (off / most).length())
+	return most * scale + Vector2.ONE * POOL_MARGIN
+
+# One pool at a spot: a clearing levelled round it to its lip, the bowl dug under its water, and
+# how damp that leaves the ground, as the new height and the damp.
+func _pool(spot: Vector2, index: int, height: float) -> Vector2:
+	var pool: Vector4 = _pools[index]
+	var middle: Vector2 = Vector2(pool.x, pool.y)
+	var reach: float = _pool_reach[index] + APRON_FLAT + APRON_BLEND
+	if spot.distance_squared_to(middle) > reach * reach:
+		return Vector2(height, 0.0)
+	var level: float = _pool_levels[index]
+	var lip: float = level + POOL_LIP
+	var inside: float = _pool_inside(spot, index)
+	var shaped: float = lerpf(height, lip, 1.0 - smoothstep(APRON_FLAT, APRON_FLAT + APRON_BLEND,
+			-inside))
+	if ((spot - middle) / _pool_bounds[index]).length_squared() <= 1.0:
+		shaped = maxf(shaped, lip)
+	if inside > 0.0:
+		var share: float = clampf(inside / (pool.z * POOL_BOWL), 0.0, 1.0)
+		var deepest: float = minf(pool.w, level - SEA_LEVEL - POOL_ABOVE_SEA)
+		shaped = lip - (deepest + POOL_LIP) * share * (2.0 - share)
+	return Vector2(shaped, 1.0 - smoothstep(-pool.z * 0.3, DAMP_REACH, -inside))
+
+# -------------------------------------------------------------------------------------------------
+
+# Lays out every desert formation: each cluster's main one and its siblings round it by the seed,
+# never on a pool, a river, near the tower or out toward the sea. Each is a rock mesh; the ground
+# under it only rises into a low mound of fallen rock.
+func _scatter_formations() -> void:
+	var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
+	rolls.seed = SEED + 10
+	for cluster: Vector4 in CLUSTERS:
+		var middle: Vector2 = _world(Vector2(cluster.x, cluster.y))
+		_add_formation(middle, cluster.z, cluster.w, rolls, true)
+		var siblings: int = rolls.randi_range(3, 5)
+		for index: int in range(siblings):
+			for attempt: int in range(12):
+				var way: Vector2 = Vector2.from_angle(rolls.randf() * TAU)
+				var spire: bool = rolls.randf() < 0.3
+				var radius: float = cluster.z * (rolls.randf_range(0.2, 0.3) if spire
+						else rolls.randf_range(0.3, 0.55))
+				var tall: float = cluster.w * (rolls.randf_range(0.7, 0.9) if spire
+						else rolls.randf_range(0.35, 0.75))
+				var centre: Vector2 = middle + way * cluster.z * rolls.randf_range(1.4, 2.6)
+				if _fits(centre, radius + SCREE):
+					_add_formation(centre, radius, tall, rolls, false)
+					break
+	for index: int in range(_forms.size()):
+		var reach: float = _forms[index].z * 1.6 + SCREE
+		var low: Vector2i = Vector2i(((Vector2(_forms[index].x, _forms[index].y)
+				- Vector2.ONE * reach) / 32.0).floor())
+		var high: Vector2i = Vector2i(((Vector2(_forms[index].x, _forms[index].y)
+				+ Vector2.ONE * reach) / 32.0).floor())
+		for row: int in range(low.y, high.y + 1):
+			for column: int in range(low.x, high.x + 1):
+				var key: Vector2i = Vector2i(column, row)
+				if not _form_grid.has(key):
+					_form_grid[key] = PackedInt32Array()
+				_form_grid[key].append(index)
+	pass
+
+# Whether a formation reaching that far round a spot keeps clear of every pool, river and trail,
+# the tower and the sea.
+func _fits(centre: Vector2, reach: float) -> bool:
+	var at: Vector2 = _screen(centre)
+	if centre.length() < 60.0 + reach or _inland(at) < 40.0 + reach:
+		return false
+	for index: int in range(_pools.size()):
+		var pool: Vector4 = _pools[index]
+		if centre.distance_to(Vector2(pool.x, pool.y)) \
+				< reach + _pool_reach[index] + APRON_FLAT + APRON_BLEND:
+			return false
+	return _read_field(_river_gap, centre) > reach + 16.0 \
+			and _read_field(_trail_gap, centre) > reach + 6.0
+
+# Adds one formation, turned and stretched its own way, and picks the mesh it is made of: a
+# mountain block or a long cliff for the big ones, a face for the rest.
+func _add_formation(centre: Vector2, radius: float, tall: float,
+		rolls: RandomNumberGenerator, main: bool) -> void:
+	_forms.append(Vector4(centre.x, centre.y, radius, tall))
+	_form_shapes.append(Vector4(rolls.randf() * TAU, rolls.randf_range(1.0, 1.8),
+			rolls.randf_range(-500.0, 500.0), rolls.randf_range(-500.0, 500.0)))
+	var kinds: Array[int] = [Crop.CLIFF_SHORT, Crop.FACE_TALL, Crop.FACE_WIDE, Crop.MOUNTAIN]
+	if main:
+		kinds = [Crop.MOUNTAIN, Crop.CLIFF_LONG]
+	_form_kinds.append(kinds[rolls.randi_range(0, kinds.size() - 1)])
+	pass
+
+# The formations at a spot as the height of the mound of fallen rock under them and how much rock
+# lies there: a low talus where the mesh stands and scree spilling onto the sand round it.
+func _formations(spot: Vector2) -> Vector2:
+	var key: Vector2i = Vector2i((spot / 32.0).floor())
+	if not _form_grid.has(key):
+		return Vector2(-INF, 0.0)
+	var height: float = -INF
+	var rock: float = 0.0
+	for index: int in _form_grid[key]:
+		var form: Vector4 = _forms[index]
+		var shape: Vector4 = _form_shapes[index]
+		var away: Vector2 = (spot - Vector2(form.x, form.y)).rotated(-shape.x)
+		away.x /= shape.y
+		var warp: float = _outline.get_noise_2dv(spot * (16.0 / form.z)
+				+ Vector2(shape.z, shape.w)) * 0.3 * form.z
+		var inside: float = form.z * 1.1 - away.length() + warp
+		var mound: float = form.w * MOUND_SHARE * smoothstep(-form.z * 0.5, form.z * 0.6, inside)
+		if inside > -form.z * 0.5:
+			height = maxf(height, mound + _rock.get_noise_2dv(spot) * 0.15)
+		rock = maxf(rock, 1.0 - smoothstep(0.0, SCREE, -inside
+				+ _rock.get_noise_2dv(spot) * 1.5))
+	return Vector2(height, rock)
+
+# -------------------------------------------------------------------------------------------------
+
+# The band of rows this copy was handed, as its index and how many bands there are, from
+# `--band=index/count` after `--`; none for the first.
+func _band() -> Vector2i:
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--band="):
+			var parts: PackedStringArray = argument.trim_prefix("--band=").split("/")
+			return Vector2i(int(parts[0]), int(parts[1]))
+	return Vector2i(-1, 0)
+
+# The first row of a band and the row after its last.
+func _band_rows(index: int, count: int) -> Vector2i:
+	return Vector2i(SIZE * index / count, SIZE * (index + 1) / count)
+
+# Hands every band of rows to a copy of this script, one process a core, waits for them all, and
+# puts their parts together into the whole map.
+func _run_bands() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(PARTS))
+	var running: PackedInt32Array = PackedInt32Array()
+	for index: int in range(BANDS):
+		var arguments: PackedStringArray = PackedStringArray(["--headless", "--path",
+				ProjectSettings.globalize_path("res://"), "--script", get_script().resource_path,
+				"--", "--band=%d/%d" % [index, BANDS]])
+		running.append(OS.create_process(OS.get_executable_path(), arguments))
+	var waiting: bool = true
+	while waiting:
+		OS.delay_msec(250)
+		waiting = false
+		for id: int in running:
+			waiting = waiting or OS.is_process_running(id)
+	_heights = PackedFloat32Array()
+	_ground = PackedByteArray()
+	for index: int in range(BANDS):
+		var rows: Vector2i = _band_rows(index, BANDS)
+		var file: FileAccess = FileAccess.open(_part_path(index), FileAccess.READ)
+		var count: int = (rows.y - rows.x) * SIZE
+		_heights.append_array(file.get_buffer(count * 4).to_float32_array())
+		_ground.append_array(file.get_buffer(count * 4))
+		file.close()
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_part_path(index)))
+	_first_row = 0
+	_row_count = SIZE
+	pass
+
+# Where one band's part is written.
+func _part_path(index: int) -> String:
+	return PARTS.path_join("band_%d.bin" % index)
+
+# Builds one band of rows, with a row either side of it so its slopes can be read at its edges,
+# works its rock out, and writes the band's own rows as its part.
+func _build_band(band: Vector2i) -> void:
+	var rows: Vector2i = _band_rows(band.x, band.y)
+	_first_row = maxi(rows.x - 1, 0)
+	var last: int = mini(rows.y + 1, SIZE)
+	_row_count = last - _first_row
+	_heights.resize(_row_count * SIZE)
+	_ground.resize(_row_count * SIZE * 4)
+	_rock_hints.resize(_row_count * SIZE)
+	for row: int in range(_first_row, last):
+		_build_row(row)
+	for row: int in range(rows.x, rows.y):
+		_finish_row(row)
+	var from: int = (rows.x - _first_row) * SIZE
+	var count: int = (rows.y - rows.x) * SIZE
+	var file: FileAccess = FileAccess.open(_part_path(band.x), FileAccess.WRITE)
+	file.store_buffer(_heights.slice(from, from + count).to_byte_array())
+	file.store_buffer(_ground.slice(from * 4, (from + count) * 4))
+	file.close()
+	pass
+
+# Builds one row of the map, every sample in it: its height, its ground and its rock hint.
+func _build_row(row: int) -> void:
+	var corner: Vector2 = _corner()
+	var offset: int = (row - _first_row) * SIZE
+	for column: int in range(SIZE):
+		var spot: Vector2 = corner + Vector2(float(column), float(row)) * PIXEL
+		var at: Vector2 = _screen(spot)
+		var share: Vector3 = _regions(at)
+		var made: Vector4 = _sample(spot, at, share)
+		var index: int = offset + column
+		_heights[index] = made.x
+		_rock_hints[index] = roundi(clampf(made.y, 0.0, 1.0) * 255.0)
+		_ground[index * 4 + 1] = roundi(clampf(made.z, 0.0, 1.0) * 255.0)
+		_ground[index * 4 + 2] = roundi(clampf(made.w, 0.0, 1.0) * 255.0)
+		_ground[index * 4 + 3] = roundi(clampf(share.x + share.y * 0.5, 0.0, 1.0) * 255.0)
+	pass
+
+# The world at one spot (on the map, and in the camera's frame, with the share of each region
+# there): its height, the rock the formations lay there, how damp it is, and how alive.
+func _sample(spot: Vector2, at: Vector2, share: Vector3) -> Vector4:
+	var inland: float = _inland(at)
+	if inland < -OPEN_SEA:
+		return Vector4(_open_sea(at, inland), 0.0, 0.0, 0.0)
+	var height: float = _land(spot, at, share)
+	var rock: float = 0.0
+	var damp: float = 0.0
+	var life: float = 0.0
+	if share.x > 0.0:
+		var formed: Vector2 = _formations(spot)
+		height = maxf(height, formed.x * share.x + height * (1.0 - share.x)) \
+				if formed.x > -INF else height
+		rock = formed.y * share.x
+		damp = _ellipse_share(at, PANS, 0.55) * PAN_SALT * share.x
+	var trail: Vector2 = _trail_at(spot)
+	if trail.x < TRAIL_REACH:
+		var wall: float = lerpf(RANGE_WALL, WOODS_WALL, share.z + share.x)
+		var carved: float = smoothstep(TRAIL_SHOULDER, TRAIL_SHOULDER + wall, trail.x)
+		height = lerpf(trail.y, _walled(height, trail, share), carved)
+		var bed: float = 1.0 - smoothstep(-1.0, TRAIL_SHOULDER * 0.5, trail.x
+				+ _outline.get_noise_2dv(spot * 0.8) * 1.2)
+		var basin: float = 1.0 - smoothstep(0.0, 4.0, trail.x)
+		life = maxf(life, lerpf(BASIN_LIFE, DIRT_LIFE, bed) * basin * (1.0 - share.x))
+		rock *= carved
+	life = maxf(life, _life_of(at, share, height, trail.x))
+	var river: Vector3 = _river_at(spot, height)
+	height = river.x
+	damp = maxf(damp, river.y)
+	life = river.z if river.z >= 0.0 else life
+	for index: int in range(_pools.size()):
+		var dug: Vector2 = _pool(spot, index, height)
+		height = dug.x
+		damp = maxf(damp, dug.y)
+		if dug.y > 0.0:
+			life *= 1.0 - dug.y
+	var coasted: Vector2 = _coast(at, inland, height, share)
+	if coasted.y > 0.0:
+		life *= 1.0 - coasted.y
+	return Vector4(maxf(coasted.x, _river_floor(spot, inland)), rock, damp, life)
+
+# The land before rivers, pools and the coast: each region's own ground, blended where they meet,
+# and the plaza round the tower levelled.
+func _land(spot: Vector2, at: Vector2, share: Vector3) -> float:
+	var height: float = 0.0
+	if share.x > 0.0:
+		height += share.x * _desert_land(spot, at)
+	if share.y > 0.0:
+		height += share.y * _range_land(at)
+	if share.z > 0.0:
+		height += share.z * _woods_land(at)
+	var distance: float = spot.length()
+	if distance < PLAZA + PLAZA_EASE:
+		height *= smoothstep(PLAZA, PLAZA + PLAZA_EASE, distance)
+	return height
+
+# The land before the pools, for the level a pool's water stands at.
+func _land_before_pools(spot: Vector2) -> float:
+	var at: Vector2 = _screen(spot)
+	var share: Vector3 = _regions(at)
+	var height: float = _land(spot, at, share)
+	var trail: Vector2 = _trail_at(spot)
+	if trail.x < TRAIL_REACH:
+		height = lerpf(trail.y, _walled(height, trail, share), smoothstep(TRAIL_SHOULDER,
+				TRAIL_SHOULDER + lerpf(RANGE_WALL, WOODS_WALL, share.z + share.x), trail.x))
+	return _river_at(spot, height).x
+
+# The mountains held low beside a trail or a basin, so the camera looks over the wall on its own
+# side: no more than `WALL_CAP` over the bed at the wall's top, and rising from there no steeper
+# than `WALL_SLOPE` toward the peaks.
+func _walled(height: float, trail: Vector2, share: Vector3) -> float:
+	var cap: float = trail.y + WALL_CAP + maxf(trail.x - TRAIL_SHOULDER - RANGE_WALL, 0.0) \
+			* WALL_SLOPE
+	return lerpf(height, minf(height, cap), share.y)
+
+# The white desert's sands: dunes growing away from the tower and taller still toward the right,
+# fields of big dunes, flats where lone crescent dunes wander, and dry lakes of salt.
+func _desert_land(spot: Vector2, at: Vector2) -> float:
+	var distance: float = spot.length()
+	var way: Vector2 = WIND.normalized()
+	var reach: float = lerpf(DUNE_NEAR, DUNE_FAR,
+			smoothstep(PLAZA + PLAZA_EASE, DESERT_REACH * 0.8, distance)) \
+			* (1.0 + RIGHT_DUNES * smoothstep(0.1, 0.8, at.x / DESERT_REACH))
+	var dunes: float = _dune_wave(spot, way, DUNE_LENGTH, DUNE_RISE) * 2.0 - 1.0 \
+			+ (_dune_wave(spot, way.rotated(CROSS_TURN), CROSS_LENGTH, DUNE_RISE) * 2.0 - 1.0) \
+			* CROSS_SHARE
+	var segment: float = 0.4 + 0.6 * clampf(_crest.get_noise_2dv(spot) * 0.5 + 0.5, 0.0, 1.0)
+	var flat: float = _ellipse_share(at, FLATS, 0.5)
+	var height: float = dunes * segment * reach * (1.0 - flat * 0.85) \
+			+ _swell.get_noise_2dv(spot) * SWELL
+	var erg: float = _ellipse_share(at, ERGS, 0.45)
+	height += erg * ERG_HEIGHT * (0.3 + 0.7 * _dune_wave(spot, way, ERG_LENGTH, ERG_RISE)
+			* (0.6 + 0.4 * segment))
+	if flat > 0.0:
+		height += flat * _barchans(spot, way)
+	return lerpf(height, PAN_LEVEL, _ellipse_share(at, PANS, 0.55))
+
+# One family of dunes across a wind, from 0 to 1: a long back that steepens toward a sharp crest,
+# then a slip face that falls hard from the crest and eases out at its foot.
+func _dune_wave(spot: Vector2, way: Vector2, length: float, rise: float) -> float:
+	var phase: float = spot.dot(way) / length + _bend.get_noise_2dv(spot) * DUNE_BEND / length
+	var part: float = phase - floorf(phase)
+	if part < rise:
+		return pow(part / rise, 1.6)
+	var fall: float = (part - rise) / (1.0 - rise)
+	return (1.0 - fall) * (1.0 - fall)
+
+# Lone crescent dunes on a flat, one to a cell at most: a gentle back to windward, a slip face
+# falling to leeward, and two horns reaching on downwind round the hollow it leaves.
+func _barchans(spot: Vector2, way: Vector2) -> float:
+	var side: Vector2 = Vector2(-way.y, way.x)
+	var cell: Vector2 = (Vector2(spot.dot(way), spot.dot(side)) / BARCHAN_CELL).floor()
+	var most: float = 0.0
+	for row: int in range(-1, 2):
+		for column: int in range(-1, 2):
+			var id: Vector2 = cell + Vector2(float(column), float(row))
+			var luck: float = ShaderNoise.hash21(id + Vector2(4.1, 8.3))
+			if luck < 0.45:
+				continue
+			var middle: Vector2 = (id + Vector2(ShaderNoise.hash21(id), luck) * 0.6 + Vector2.ONE
+					* 0.2) * BARCHAN_CELL
+			var size: float = lerpf(0.6, 1.2, ShaderNoise.hash21(id + Vector2(1.7, 2.9)))
+			var local: Vector2 = Vector2(spot.dot(way), spot.dot(side)) - middle
+			var along: float = local.x / (BARCHAN_LENGTH * size)
+			var across: float = local.y / (BARCHAN_LENGTH * size * 0.9)
+			var back: float = along / (1.6 if along < 0.0 else 0.55)
+			var body: float = 1.0 - (back * back + across * across)
+			var hollow_along: float = (along - 0.75) / 0.8
+			var hollow_across: float = across / 0.62
+			var hollow: float = 1.0 - (hollow_along * hollow_along + hollow_across * hollow_across)
+			var dune: float = maxf(body, 0.0) - maxf(hollow, 0.0) * 1.4
+			most = maxf(most, clampf(dune, 0.0, 1.0) * BARCHAN_HEIGHT * size)
+	return most
+
+# How much of the nearest of some ellipses covers a spot, easing out past a share of its radii.
+func _ellipse_share(at: Vector2, ellipses: Array[Rect2], from: float) -> float:
+	var most: float = 0.0
+	for one: Rect2 in ellipses:
+		var reach: Vector2 = (at - one.position) / one.size
+		most = maxf(most, 1.0 - smoothstep(from, 1.0, reach.length()))
+	return most
+
+# The mountains before their trails are cut: foothills rising from where they begin, and a
+# massif of sharp ridges and peaks on them, rising away from the edges.
+func _range_land(at: Vector2) -> float:
+	var inside: float = _range_depth(at)
+	var ridges: float = clampf(_massif.get_noise_2dv(at) * 0.5 + 0.5, 0.0, 1.0)
+	var massif: float = pow(ridges, 1.7) * PEAK * smoothstep(PEAK_FROM, PEAK_FULL, inside)
+	return _foothills(at) + massif + _rock.get_noise_2dv(at * 0.3) * 0.4
+
+# The foothills the mountains stand on: rising from the desert's edge, and falling to the
+# forest's hills at the far end.
+func _foothills(at: Vector2) -> float:
+	var inside: float = _range_depth(at)
+	return smoothstep(-40.0, FOOT_REACH, inside) * FOOT_RISE \
+			+ _hills.get_noise_2dv(at * 1.5) * 3.0
+
+# The forest's rolling hills, rising toward the mountains.
+func _woods_land(at: Vector2) -> float:
+	var near_range: float = 1.0 - smoothstep(0.0, 260.0, -_range_depth(at))
+	return HILLS_BASE + _hills.get_noise_2dv(at) * HILLS \
+			+ _swell.get_noise_2dv(at * 0.9) * 2.5 + near_range * FOOT_RISE * 0.7
+
+# How alive the ground is before the rivers and the coast have their say: none in the desert,
+# a little on the mountains' gentle ground toward the forest, and lush over all the forest.
+func _life_of(at: Vector2, share: Vector3, height: float, trail_gap: float) -> float:
+	var lush: float = WOODS_LIFE + _lush.get_noise_2dv(at) * 0.12
+	var toward_woods: float = smoothstep(-150.0, 20.0, _ellipse_inland(at, WOODS_MIDDLE,
+			WOODS_RADII) + _lush.get_noise_2dv(at * 0.5) * 40.0)
+	var meadow: float = MEADOW_LIFE * toward_woods * share.y
+	var life: float = lush * share.z + meadow
+	if trail_gap < TRAIL_SHOULDER:
+		life = minf(life, lerpf(DIRT_LIFE, life, smoothstep(0.0, TRAIL_SHOULDER, trail_gap)))
+	return life
+
+# The nearest trail or basin at a spot: how far outside its flat bed (x) and the bed's height (y).
+func _trail_at(spot: Vector2) -> Vector2:
+	var gap: float = _read_field(_trail_gap, spot)
+	if gap >= TRAIL_REACH:
+		return Vector2(TRAIL_REACH, 0.0)
+	return Vector2(gap, _read_field(_trail_bed, spot))
+
+# -------------------------------------------------------------------------------------------------
+
+# The river at a spot, over the land there, as the new height, how damp it leaves the ground,
+# and how alive (below zero where it leaves the life as it was): its bed dug under its water,
+# rounded across; banks rising from it; the land along it held above its water out past the
+# River node's own rim (`RIVER_HOLD`) so it spills nowhere, even at its narrow spring; and in the
+# hills the land cut down into a valley toward it.
+func _river_at(spot: Vector2, land: float) -> Vector3:
+	var gap: float = _read_field(_river_gap, spot)
+	if gap >= RIVER_REACH:
+		return Vector3(land, 0.0, -1.0)
+	var index: int = roundi(_river_id[_field_index(spot)])
+	var travelled: float = _read_field(_river_along, spot)
+	var half: float = lerpf(1.5, RIVER_HALVES[index], smoothstep(0.0, RIVER_SPRING, travelled))
+	var water: float = _river_surface(index, travelled)
+	var bank: float = water + RIVER_LIP
+	var outer: float = maxf(half + RIVER_BANK + RIVER_LEVEE, RIVER_HOLD)
+	var valley: float = outer + RIVER_VALLEY
+	var damp: float = 1.0 - smoothstep(half, half + DAMP_REACH, gap)
+	var edge: float = SOIL_REACH + _outline.get_noise_2dv(spot * 0.5) * SOIL_WOBBLE
+	var life: float = -1.0
+	if index == 0:
+		life = (1.0 - smoothstep(edge - 1.0, edge + 1.0, gap - half)) * SOIL_LIFE
+		if gap > half + edge + 1.0:
+			life = -1.0
+	elif gap < half:
+		life = SILT_LIFE
+	if gap < half:
+		var across: float = gap / half
+		return Vector3(water - _river_depth(index, travelled) * (1.0 - across * across), damp,
+				life)
+	var held: float = maxf(land, bank)
+	if index > 0 and land > bank:
+		held = lerpf(bank, land, smoothstep(half + RIVER_BANK, valley, gap))
+	if gap < half + RIVER_BANK:
+		return Vector3(lerpf(water, held, smoothstep(half, half + RIVER_BANK, gap)), damp, life)
+	if gap < outer:
+		return Vector3(held, damp, life)
+	return Vector3(lerpf(held, land, smoothstep(outer, outer + RIVER_LEVEE, gap)), damp, life)
+
+# A river's water at a distance along its course, from its spring down to the sea's level at its
+# mouth, falling as its points say.
+func _river_surface(index: int, travelled: float) -> float:
+	if travelled >= _mouths[index]:
+		return SEA_LEVEL
+	var course: PackedVector3Array = _courses[index]
+	var marks: PackedFloat32Array = _course_marks[index]
+	var step: int = clampi(marks.bsearch(travelled) - 1, 0, marks.size() - 2)
+	var length: float = maxf(marks[step + 1] - marks[step], 0.001)
+	var level: float = maxf(lerpf(course[step].z, course[step + 1].z,
+			clampf((travelled - marks[step]) / length, 0.0, 1.0)), SEA_LEVEL)
+	return lerpf(level, SEA_LEVEL, smoothstep(_mouths[index] - RIVER_OUTFALL, _mouths[index],
+			travelled))
+
+# How deep a river runs down its middle at a distance along its course: barely at its spring,
+# then head and shoulders deep, shallowing as it nears the sea.
+func _river_depth(index: int, travelled: float) -> float:
+	var depth: float = RIVER_DEPTH * lerpf(0.15, 1.0, smoothstep(0.0, RIVER_SPRING, travelled))
+	return maxf(minf(depth, _river_surface(index, travelled) - SEA_LEVEL - POOL_ABOVE_SEA),
+			minf(depth, RIVER_MOUTH_DEPTH))
+
+# The least the ground may stand at a spot in or beside a river, however the beach falls toward
+# the sea round it: its own bed in the river, so the coast never digs its channel deeper, and on
+# its banks a lip over its water, so it spills nowhere; nothing away from it or out at sea.
+func _river_floor(spot: Vector2, inland: float) -> float:
+	var gap: float = _read_field(_river_gap, spot)
+	if gap >= RIVER_REACH or inland < 0.0:
+		return -INF
+	var index: int = roundi(_river_id[_field_index(spot)])
+	var travelled: float = _read_field(_river_along, spot)
+	var half: float = lerpf(1.5, RIVER_HALVES[index], smoothstep(0.0, RIVER_SPRING, travelled))
+	if gap > maxf(half + RIVER_BANK + RIVER_LEVEE, RIVER_HOLD):
+		return -INF
+	var water: float = _river_surface(index, travelled)
+	if gap < half:
+		var across: float = gap / half
+		return water - _river_depth(index, travelled) * (1.0 - across * across)
+	return water + RIVER_LIP * smoothstep(half, half + RIVER_BANK, gap)
+
+# -------------------------------------------------------------------------------------------------
+
+# The seabed out past the drop, falling to the deep floor.
+func _open_sea(at: Vector2, inland: float) -> float:
+	return lerpf(SEA_LEVEL - DROP_DEPTH, SEABED, smoothstep(0.0, DEEP_SLOPE, -inland - 60.0))
+
+# The coast at a spot, as the height and how much the sea has taken of the ground's life: a beach
+# the waves run up where the land comes gently down to the sea, a cliff where it stands over it
+# (crowned high along the forest, low along the mountains), and under the water a shelf shallow
+# enough to wade before the beaches, deep water at the foot of the cliffs, then the drop into the
+# deep.
+func _coast(at: Vector2, inland: float, land: float, share: Vector3) -> Vector2:
+	var cliff: float = smoothstep(0.35, 0.65, _cliffy(at, share)) if share.x < 0.99 else 0.0
+	var beach: Vector2 = _beach(at, inland, land)
+	if cliff <= 0.0:
+		return beach
+	var crown: float = _crown(at, share)
+	var top: float = maxf(land, lerpf(land, crown, 1.0 - smoothstep(CLIFF_FACE, CLIFF_CROWN,
+			inland)))
+	var height: float = top
+	if inland < CLIFF_FACE:
+		var face: float = smoothstep(0.0, CLIFF_FACE, inland)
+		height = lerpf(SEA_LEVEL - 1.2, top, face * face * (3.0 - 2.0 * face))
+	if inland < 0.0:
+		height = lerpf(SEA_LEVEL - 1.2, SEA_LEVEL - DROP_DEPTH, smoothstep(0.0, 18.0, -inland))
+		height = minf(height, beach.x)
+	var bare: float = 1.0 - smoothstep(CLIFF_FACE, CLIFF_FACE + 2.0, inland)
+	return Vector2(lerpf(beach.x, height, cliff), maxf(beach.y, bare * cliff))
+
+# The coast as a beach: a low beach the waves run up, a steeper one above it that only ever
+# lowers the land toward the beach, then under the water a shelf, and the seabed falling into the
+# deep beyond it. How much of the ground's life the sand has taken rides along.
+func _beach(at: Vector2, inland: float, land: float) -> Vector2:
+	var sandy: float = 1.0 - smoothstep(LOW_BEACH, LOW_BEACH + HIGH_BEACH * 1.5, inland)
+	if inland >= LOW_BEACH + HIGH_BEACH:
+		return Vector2(land, sandy)
+	if inland >= LOW_BEACH:
+		return Vector2(minf(lerpf(SEA_LEVEL + LOW_RISE, land, smoothstep(LOW_BEACH,
+				LOW_BEACH + HIGH_BEACH, inland)), land), sandy)
+	if inland >= 0.0:
+		return Vector2(minf(SEA_LEVEL + LOW_RISE * inland / LOW_BEACH, land), 1.0)
+	var shelf: float = maxf(SHELF + SHELF_WANDER * _shore.get_noise_2dv(at * 1.3
+			+ Vector2(90.0, 0.0)), SHELF_LEAST)
+	var drop: float = lerpf(DROP_SHARP, DROP_GENTLE, smoothstep(-0.2, 0.2,
+			_shore.get_noise_2dv(at + Vector2(-200.0, 50.0))))
+	var out: float = -inland
+	if out < shelf:
+		var bars: float = _swell.get_noise_2dv(at * 3.0) * 0.04
+		return Vector2(SEA_LEVEL - SHELF_DEPTH * pow(out / shelf, SHELF_EASE) + bars, 1.0)
+	if out < shelf + drop:
+		return Vector2(lerpf(SEA_LEVEL - SHELF_DEPTH, SEA_LEVEL - DROP_DEPTH,
+				smoothstep(0.0, drop, out - shelf)), 1.0)
+	return Vector2(lerpf(SEA_LEVEL - DROP_DEPTH, SEABED, smoothstep(0.0, DEEP_SLOPE,
+			out - shelf - drop)), 1.0)
+
+# -------------------------------------------------------------------------------------------------
+
+# Works the rock out from the finished heights for one row of the map: in the mountains and on
+# the forest's cliffs, any ground steeper than a walker climbs is rock, and stone lies on what is
+# nearly that steep; life never grows on rock. The formations' own rock is kept.
+func _finish_row(row: int) -> void:
+	var corner: Vector2 = _corner()
+	for column: int in range(SIZE):
+		var index: int = (row - _first_row) * SIZE + column
+		var region: float = float(_ground[index * 4 + 3]) / 255.0
+		var hint: float = float(_rock_hints[index]) / 255.0
+		var rock: float = hint
+		if region < 0.98:
+			var slope: float = _slope(column, row)
+			var spot: Vector2 = corner + Vector2(float(column), float(row)) * PIXEL
+			var rough: float = _rock.get_noise_2dv(spot * 0.7) * 0.15
+			var mountain: float = 1.0 - absf(region - 0.5) * 2.0
+			var steep: float = lerpf(1.1, 0.62, mountain)
+			rock = maxf(rock, smoothstep(steep - 0.2, steep + 0.1, slope + rough))
+			if _heights[index] < SEA_LEVEL - 0.3:
+				rock *= smoothstep(SEA_LEVEL - 3.0, SEA_LEVEL - 0.3, _heights[index])
+		var life: float = float(_ground[index * 4 + 2]) / 255.0
+		_ground[index * 4] = roundi(clampf(rock, 0.0, 1.0) * 255.0)
+		_ground[index * 4 + 2] = roundi(clampf(life * (1.0 - smoothstep(0.2, 0.55, rock)), 0.0,
+				1.0) * 255.0)
+	pass
+
+# How steep the finished ground is at a sample, as metres up a metre across, from the rows this
+# copy holds.
+func _slope(column: int, absolute: int) -> float:
+	var row: int = absolute - _first_row
+	var left: int = maxi(column - 1, 0)
+	var right: int = mini(column + 1, SIZE - 1)
+	var up: int = maxi(row - 1, 0)
+	var down: int = mini(row + 1, _row_count - 1)
+	var across: float = (_heights[row * SIZE + right] - _heights[row * SIZE + left]) \
+			/ (float(right - left) * PIXEL)
+	var along: float = (_heights[down * SIZE + column] - _heights[up * SIZE + column]) \
+			/ (float(down - up) * PIXEL)
+	return Vector2(across, along).length()
+
+# The height of the finished ground at a spot on the map, bilinear.
+func _height_at(spot: Vector2) -> float:
+	var place: Vector2 = ((spot - _corner()) / PIXEL).clamp(Vector2.ZERO,
+			Vector2.ONE * float(SIZE - 1) - Vector2.ONE * 0.001)
+	var left: int = int(place.x)
+	var top: int = int(place.y)
+	var part: Vector2 = place - Vector2(float(left), float(top))
+	var first: int = top * SIZE + left
+	return lerpf(lerpf(_heights[first], _heights[first + 1], part.x),
+			lerpf(_heights[first + SIZE], _heights[first + SIZE + 1], part.x), part.y)
+
+# The region of the finished map at a spot, 1 the desert, 0.5 the mountains, 0 the forest.
+func _region_at(spot: Vector2) -> float:
+	var place: Vector2i = Vector2i(((spot - _corner()) / PIXEL).round()).clamp(Vector2i.ZERO,
+			Vector2i.ONE * (SIZE - 1))
+	return float(_ground[(place.y * SIZE + place.x) * 4 + 3]) / 255.0
+
+# Stands the outcrops: every desert formation as it was laid out, crags on the mountains' steep
+# faces away from the trails, white rock on the forest's steepest ground, and rocks at the foot of
+# the cliffs along the coast. Each is (x, z, yaw, kind) and (radius, height, pale, sunk).
+func _stand_crags() -> Array:
+	var spots: PackedVector4Array = PackedVector4Array()
+	var shapes: PackedVector4Array = PackedVector4Array()
+	for index: int in range(_forms.size()):
+		var form: Vector4 = _forms[index]
+		spots.append(Vector4(form.x, form.y, _form_shapes[index].x, float(_form_kinds[index])))
+		shapes.append(Vector4(form.z * _form_shapes[index].y, form.w, 0.0, form.w * 0.08))
+	var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
+	rolls.seed = SEED + 40
+	var corner: Vector2 = _corner()
+	var span: float = float(SIZE - 1) * PIXEL
+	var steps: int = floori(span / CRAG_STEP)
+	for row: int in range(steps):
+		for column: int in range(steps):
+			var spot: Vector2 = corner + (Vector2(float(column), float(row))
+					+ Vector2(rolls.randf(), rolls.randf())) * CRAG_STEP
+			var region: float = _region_at(spot)
+			var kind_roll: float = rolls.randf()
+			var size_roll: float = rolls.randf()
+			var turn_roll: float = rolls.randf()
+			if region > 0.9 or _height_at(spot) < SEA_LEVEL + 0.5:
+				continue
+			var fall: Vector2 = _downhill(spot)
+			if fall.length() < CRAG_STEEP or _read_field(_trail_gap, spot) < CRAG_CLEAR \
+					or _read_field(_river_gap, spot) < 12.0:
+				continue
+			var mountain: bool = region > 0.3
+			if not mountain and kind_roll > 0.35:
+				continue
+			var yaw: float = atan2(fall.x, fall.y) + (turn_roll - 0.5) * 0.8
+			var kinds: Array[int] = [Crop.FACE_TALL, Crop.FACE_WIDE, Crop.CLIFF_SHORT,
+					Crop.MOUNTAIN]
+			var kind: int = kinds[mini(floori(kind_roll * float(kinds.size())), kinds.size() - 1)]
+			var radius: float = lerpf(4.0, 9.0, size_roll)
+			var tall: float = radius * lerpf(0.9, 1.6, turn_roll)
+			spots.append(Vector4(spot.x, spot.y, yaw, float(kind)))
+			shapes.append(Vector4(radius, tall, 0.0 if mountain else 1.0, tall * 0.35))
+	_stand_coast_rocks(spots, shapes, rolls)
+	return [spots, shapes]
+
+# Rocks at the foot of the cliffs along the coast, white along the forest and dark along the
+# mountains, one every few tens of metres where the ground rises steeply out of the sea.
+func _stand_coast_rocks(spots: PackedVector4Array, shapes: PackedVector4Array,
+		rolls: RandomNumberGenerator) -> void:
+	var corner: Vector2 = _corner()
+	var span: float = float(SIZE - 1) * PIXEL
+	var steps: int = floori(span / COAST_ROCK_STEP)
+	for row: int in range(steps):
+		for column: int in range(steps):
+			var spot: Vector2 = corner + (Vector2(float(column), float(row))
+					+ Vector2(rolls.randf(), rolls.randf())) * COAST_ROCK_STEP
+			var roll: float = rolls.randf()
+			var height: float = _height_at(spot)
+			if height < SEA_LEVEL - 1.5 or height > SEA_LEVEL + 2.0:
+				continue
+			var fall: Vector2 = _downhill(spot)
+			if fall.length() < 0.9:
+				continue
+			var region: float = _region_at(spot)
+			var kind: int = Crop.SEA_CLIFF if roll < 0.4 else Crop.COAST_ROCKS
+			var radius: float = lerpf(4.0, 8.0, roll)
+			spots.append(Vector4(spot.x, spot.y, atan2(fall.x, fall.y), float(kind)))
+			shapes.append(Vector4(radius, radius * 1.2, 1.0 if region < 0.25 else 0.0,
+					radius * 0.3))
+	pass
+
+# Which way the finished ground falls at a spot, as its slope in metres a metre, on the map.
+func _downhill(spot: Vector2) -> Vector2:
+	var step: float = 2.0
+	return -Vector2(_height_at(spot + Vector2(step, 0.0)) - _height_at(spot - Vector2(step, 0.0)),
+			_height_at(spot + Vector2(0.0, step)) - _height_at(spot - Vector2(0.0, step))) \
+			/ (step * 2.0)
+
+# -------------------------------------------------------------------------------------------------
+
+# Writes the heights, the ground map, every river's course and the outcrops.
+func _write(crops: Array) -> void:
+	var relief: Image = Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RF,
+			_heights.to_byte_array())
+	relief.convert(Image.FORMAT_RH)
+	var error: Error = relief.save_exr(ProjectSettings.globalize_path(HEIGHT_PATH), true)
+	print("heights written to %s: %s" % [HEIGHT_PATH, error_string(error)])
+	var map: Image = Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, _ground)
+	error = map.save_png(ProjectSettings.globalize_path(GROUND_PATH))
+	print("ground map written to %s: %s" % [GROUND_PATH, error_string(error)])
+	for index: int in range(_courses.size()):
+		_write_river(index)
+	var layout: OutcropLayout = OutcropLayout.new()
+	layout.spots = crops[0]
+	layout.shapes = crops[1]
+	error = ResourceSaver.save(layout, OUTCROPS_PATH)
+	print("%d outcrops written to %s: %s" % [layout.spots.size(), OUTCROPS_PATH,
+			error_string(error)])
+	pass
+
+# Writes one river's course along the surface of its water, from its spring to a little past its
+# mouth, for a River node to lay its water along.
+func _write_river(index: int) -> void:
+	var course: PackedVector3Array = _courses[index]
+	var last: float = _mouths[index] + RIVER_PAST_COAST
+	var points: PackedVector3Array = PackedVector3Array()
+	var walked: float = 0.0
+	for step: int in range(course.size()):
+		if step > 0:
+			walked += Vector2(course[step].x, course[step].y).distance_to(
+					Vector2(course[step - 1].x, course[step - 1].y))
+		if walked > last:
+			break
+		if step % 4 != 0 and step != course.size() - 1:
+			continue
+		var middle: Vector2 = _world(Vector2(course[step].x, course[step].y))
+		points.append(Vector3(middle.x, _river_surface(index, walked), middle.y))
+	var curve: Curve3D = Curve3D.new()
+	for step: int in range(points.size()):
+		var handle: Vector3 = (points[mini(step + 1, points.size() - 1)]
+				- points[maxi(step - 1, 0)]) / 6.0
+		handle.y = 0.0
+		curve.add_point(points[step], -handle, handle)
+	var error: Error = ResourceSaver.save(curve, RIVER_PATHS[index])
+	print("river %d written to %s, %d points, its mouth %.0f m along: %s" % [index,
+			RIVER_PATHS[index], points.size(), _mouths[index], error_string(error)])
+	pass
+
+# Prints where each pool lies and how high its water stands, and the middle of every basin.
+func _print_layout() -> void:
+	for index: int in range(_pools.size()):
+		var pool: Vector4 = _pools[index]
+		print("pool %d at (%.1f, %.1f), size (%.1f, %.1f), water at %.2f m" % [index + 1, pool.x,
+				pool.y, _pool_bounds[index].x * 2.0, _pool_bounds[index].y * 2.0,
+				_pool_levels[index]])
+	for basin: Vector3 in _basins:
+		var middle: Vector2 = _world(Vector2(basin.x, basin.y))
+		print("basin at (%.1f, %.1f), %.0f m across, floor at %.2f m" % [middle.x, middle.y,
+				basin.z * 2.0, _height_at(middle)])
+	pass
+
+# The folder a shaded picture of the world is written to, from `--preview=` after `--`.
+func _preview_folder() -> String:
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--preview="):
+			return argument.trim_prefix("--preview=")
+	return ""
+
+# Writes a shaded picture of the world, a pixel every 2 m and turned so the camera's right is the
+# picture's right, and the ground map's own picture beside it.
+func _write_preview(folder: String) -> void:
+	var side: int = 1400
+	var picture: Image = Image.create(side, side, false, Image.FORMAT_RGB8)
+	var light: Vector3 = Vector3(-0.5, 0.7, 0.5).normalized()
+	for row: int in range(side):
+		for column: int in range(side):
+			var at: Vector2 = Vector2(float(column) - side * 0.5, side * 0.5 - float(row)) * 2.0 \
+					+ Vector2(-543.0, 0.0)
+			var spot: Vector2 = _world(at)
+			var height: float = _height_at(spot)
+			var fall: Vector2 = _downhill(spot)
+			var facing: Vector3 = Vector3(-fall.x, 1.0, -fall.y).normalized()
+			var shade: float = clampf(facing.dot(light), 0.0, 1.0) * 0.8 + 0.2
+			var place: Vector2i = Vector2i(((spot - _corner()) / PIXEL).round()).clamp(
+					Vector2i.ZERO, Vector2i.ONE * (SIZE - 1))
+			var index: int = (place.y * SIZE + place.x) * 4
+			var rock: float = float(_ground[index]) / 255.0
+			var life: float = float(_ground[index + 2]) / 255.0
+			var region: float = float(_ground[index + 3]) / 255.0
+			var tint: Color = Color(0.92, 0.9, 0.86).lerp(Color(0.5, 0.46, 0.52),
+					1.0 - region if region > 0.5 else 1.0)
+			if region < 0.5:
+				tint = Color(0.5, 0.46, 0.52).lerp(Color(0.8, 0.76, 0.62), 1.0 - region * 2.0)
+			tint = tint.lerp(Color(0.25, 0.45, 0.2), smoothstep(0.5, 0.8, life))
+			tint = tint.lerp(Color(0.55, 0.45, 0.38), smoothstep(0.2, 0.35, life)
+					* (1.0 - smoothstep(0.5, 0.7, life)))
+			tint = tint.lerp(Color(0.35, 0.3, 0.38) if region > 0.25 else Color(0.85, 0.85, 0.82),
+					rock)
+			if height < SEA_LEVEL:
+				tint = Color(0.1, 0.25, 0.4).lerp(Color(0.02, 0.05, 0.12),
+						clampf((SEA_LEVEL - height) / 10.0, 0.0, 1.0))
+			picture.set_pixel(column, row, tint * shade)
+	picture.save_png(folder.path_join("world_preview.png"))
+	print("preview written to %s" % folder)
+	pass

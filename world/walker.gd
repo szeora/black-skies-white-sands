@@ -73,7 +73,8 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 	pass
 
 # The ground material underfoot, rayed for below the walker, falling back to the export; water
-# once the walker is wading deep enough to splash.
+# once the walker is wading deep enough to splash. On the terrain it is whatever the ground map
+# says lies there (Terrain.footing_at()): sand, stone or grass.
 func footing() -> StringName:
 	if water.y > WADE_HEARD:
 		return &"water"
@@ -83,6 +84,9 @@ func footing() -> StringName:
 			from + Vector3.DOWN * FOOT_DROP)
 	query.exclude = [get_rid()]
 	var found: Node = space.intersect_ray(query).get("collider", null) as Node
+	var land: Terrain = found.get_parent() as Terrain if found != null else null
+	if land != null:
+		return land.footing_at(global_position.x, global_position.z)
 	if found != null:
 		for kind: StringName in AudioManager.GROUNDS:
 			if found.is_in_group(kind):

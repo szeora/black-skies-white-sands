@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/terrain/sand_wind.gd" id="1_wind"]
+[ext_resource type="Shader" path="res://assets/shaders/sand_plume.gdshader" id="2_plume"]
+[ext_resource type="PackedScene" path="res://world/terrain/dust_devil.tscn" id="3_devil"]
+
+[sub_resource type="Gradient" id="Gradient_plume"]
+offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.6, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="Ramp_plume"]
+gradient = SubResource("Gradient_plume")
+
+[sub_resource type="Curve" id="Curve_spread"]
+_data = [Vector2(0, 0.35), 0.0, 1.2, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="Spread"]
+curve = SubResource("Curve_spread")
+
+[sub_resource type="ParticleProcessMaterial" id="Streaming"]
+gravity = Vector3(0, -0.4, 0)
+damping_min = 0.4
+damping_max = 0.9
+scale_min = 0.7
+scale_max = 1.4
+scale_curve = SubResource("Spread")
+color = Color(0.68, 0.66, 0.72, 0.5)
+color_ramp = SubResource("Ramp_plume")
+turbulence_enabled = true
+turbulence_noise_strength = 0.6
+turbulence_noise_scale = 4.0
+
+[sub_resource type="ShaderMaterial" id="Paint_plume"]
+shader = ExtResource("2_plume")
+shader_parameter/softness = 1.6
+shader_parameter/grain = 0.5
+shader_parameter/grain_size = 3.0
+
+[sub_resource type="QuadMesh" id="Mesh_plume"]
+material = SubResource("Paint_plume")
+size = Vector2(1.7, 1.7)
+
+[sub_resource type="Gradient" id="Gradient_veil"]
+offsets = PackedFloat32Array(0, 0.3, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="Ramp_veil"]
+gradient = SubResource("Gradient_veil")
+
+[sub_resource type="ParticleProcessMaterial" id="Driven"]
+gravity = Vector3(0, 0, 0)
+damping_min = 0.1
+damping_max = 0.3
+scale_min = 0.8
+scale_max = 1.6
+color = Color(0.7, 0.68, 0.74, 0.3)
+color_ramp = SubResource("Ramp_veil")
+turbulence_enabled = true
+turbulence_noise_strength = 0.4
+turbulence_noise_scale = 8.0
+
+[sub_resource type="ShaderMaterial" id="Paint_veil"]
+shader = ExtResource("2_plume")
+shader_parameter/softness = 1.2
+shader_parameter/grain = 0.7
+shader_parameter/grain_size = 2.2
+
+[sub_resource type="QuadMesh" id="Mesh_veil"]
+material = SubResource("Paint_veil")
+size = Vector2(5.0, 1.8)
+
+[node name="SandWind" type="Node3D" node_paths=PackedStringArray("plumes", "veils")]
+physics_interpolation_mode = 2
+script = ExtResource("1_wind")
+plumes = NodePath("Plumes")
+veils = NodePath("Veils")
+devil = ExtResource("3_devil")
+
+[node name="Plumes" type="GPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+cast_shadow = 0
+emitting = false
+amount = 480
+lifetime = 1.6
+visibility_aabb = AABB(-60, -10, -60, 120, 40, 120)
+process_material = SubResource("Streaming")
+draw_pass_1 = SubResource("Mesh_plume")
+
+[node name="Veils" type="GPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+cast_shadow = 0
+emitting = false
+amount = 160
+lifetime = 2.6
+visibility_aabb = AABB(-60, -10, -60, 120, 40, 120)
+process_material = SubResource("Driven")
+draw_pass_1 = SubResource("Mesh_veil")

@@ -8,7 +8,9 @@
 // the tops, and knuckles, chips and a fine grit cover it all. Everything is laid on the three
 // planes and blended by the facing (triplanar), so a cliff never streaks, skipping a plane that
 // barely counts, and every detail fades out where it would be finer than a pixel. No detail runs
-// level across a face: strata read as stripes at this distance. Needs noise.gdshaderinc.
+// level across a face: strata read as stripes at this distance. The forest's rock is a second,
+// pale stone laid the same way (white limestone, stained ochre in patches, grey in its cracks),
+// which rock_colour_of() blends in by how pale the rock there is. Needs noise.gdshaderinc.
 
 group_uniforms rock;
 uniform vec4 rock_tint : source_color = vec4(0.5, 0.45, 0.55, 1.0);
@@ -32,6 +34,10 @@ uniform float rock_patches = 5.0;
 uniform float rock_lichen_share : hint_range(0.0, 1.0) = 0.2;
 uniform float rock_grit = 0.04;
 uniform float rock_grit_depth : hint_range(0.0, 1.0) = 0.35;
+uniform vec4 rock_pale_tint : source_color = vec4(0.84, 0.82, 0.78, 1.0);
+uniform vec4 rock_pale_deep : source_color = vec4(0.6, 0.59, 0.57, 1.0);
+uniform vec4 rock_pale_stain : source_color = vec4(0.76, 0.66, 0.5, 1.0);
+uniform vec4 rock_pale_cap : source_color = vec4(0.9, 0.89, 0.86, 1.0);
 group_uniforms;
 
 // How much each of the three planes counts for a facing, summing to one.
@@ -172,4 +178,35 @@ vec3 rock_colour(vec3 spot, vec3 normal, float grain, float crack, float proud, 
 	colour *= 1.0 - crack * 0.5;
 	colour *= 1.0 + clamp(proud * rock_crease, -0.4, 0.35);
 	return colour;
+}
+
+// The forest's pale stone at a spot: white limestone, greyer where the grain runs deep, stained
+// ochre in broad patches, capped whiter where it faces the sky, with the same lichen, grit,
+// cracks and knuckles as the dark stone.
+vec3 pale_colour(vec3 spot, vec3 normal, float grain, float crack, float proud, float grit) {
+	vec3 share = rock_share(normal);
+	vec2 across = share.x > share.z ? spot.zy : spot.xy;
+	vec2 plane = share.y > 0.5 ? spot.xz : across;
+	float stain = noise_slope(plane / (rock_patches * 1.4) + 1.3).x * 0.7
+			+ noise_slope(plane / (rock_patches * 0.35) + 6.2).x * 0.3;
+	vec3 colour = mix(rock_pale_deep.rgb, rock_pale_tint.rgb, 0.3 + grain * 0.7);
+	colour = mix(colour, rock_pale_stain.rgb, smoothstep(0.55, 0.85, stain) * 0.55);
+	float capped = smoothstep(0.7, 0.92, normal.y);
+	colour = mix(colour, rock_pale_cap.rgb, capped * 0.6);
+	float lichen = smoothstep(0.62, 0.75, noise_slope(spot.xz / 0.7 + 5.5).x
+			* 0.6 + noise_slope(spot.xz / 3.0 + 1.1).x * 0.4);
+	colour = mix(colour, rock_lichen.rgb, lichen * capped * rock_lichen_share * 1.5);
+	colour *= 1.0 + grit * 0.12;
+	colour *= 1.0 - crack * 0.6;
+	colour *= 1.0 + clamp(proud * rock_crease, -0.3, 0.2);
+	return colour;
+}
+
+// The rock's colour at a spot, the dark violet stone and the pale one blended by how pale it is
+// there (0 dark, 1 pale), so each is worked out only where it shows.
+vec3 rock_colour_of(vec3 spot, vec3 normal, float grain, float crack, float proud, float grit,
+		float pale) {
+	vec3 dark = pale < 1.0 ? rock_colour(spot, normal, grain, crack, proud, grit) : vec3(0.0);
+	vec3 light = pale > 0.0 ? pale_colour(spot, normal, grain, crack, proud, grit) : vec3(0.0);
+	return mix(dark, light, pale);
 }

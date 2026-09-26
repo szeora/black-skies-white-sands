@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="Nightmare" format=3]
+
+[ext_resource type="Script" path="res://characters/nightmare.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/placeholder/face_husk.png" id="2"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Resource" path="res://actions/library/nightmares/golem_stone_fist.tres" id="4"]
+[ext_resource type="Resource" path="res://actions/library/nightmares/golem_rockslide.tres" id="5"]
+[ext_resource type="Script" path="res://actions/action.gd" id="6"]
+[ext_resource type="Resource" path="res://battle/tactics/brute.tres" id="7"]
+
+[sub_resource type="Resource" id="Sub_1"]
+script = ExtResource("3")
+strength = 5
+dexterity = 1
+intellect = 1
+psyche = 2
+
+[resource]
+script = ExtResource("1")
+display_name = "Golem"
+blurb = "Placeholder: a boulder of the mountains that was never a boulder."
+tint = Color(0.46, 0.42, 0.5, 1)
+portrait = ExtResource("2")
+stature = 1.4
+life = 56
+energy = 4
+power = 0
+essence = 0
+scores = SubResource("Sub_1")
+poise = 4
+weak_to = Array[StringName]([&"water"])
+resists = Array[StringName]([&"earth"])
+actions = Array[ExtResource("6")]([ExtResource("4"), ExtResource("5")])
+tactics = ExtResource("7")
+experience = 50
+currency = 10

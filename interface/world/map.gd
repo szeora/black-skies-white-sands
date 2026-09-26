@@ -22,7 +22,8 @@ const NAME_LIFT: float = 6.0
 # -------------------------------------------------------------------------------------------------
 
 @export var turn: float = 45.0
-@export var span: float = 512.0
+@export var span: float = 2200.0
+@export var sheet_middle: Vector2 = Vector2(-428.0, 392.0)
 @export var follow: bool = false
 @export var view_span: float = 160.0
 @export var pinning: bool = false
@@ -73,8 +74,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACK_TINT)
 	var whole: Vector2 = SHEET.get_size()
 	var seen: Vector2 = whole * _shown() / span
-	var from: Vector2 = (_origin().rotated(deg_to_rad(turn)) / span + Vector2(0.5, 0.5)) * whole \
-			- seen * 0.5
+	var from: Vector2 = ((_origin() - sheet_middle).rotated(deg_to_rad(turn)) / span
+			+ Vector2(0.5, 0.5)) * whole - seen * 0.5
 	draw_texture_rect_region(SHEET, Rect2(Vector2.ZERO, size), Rect2(from, seen))
 	draw_rect(Rect2(Vector2.ZERO, size), EDGE_TINT, false, 2.0)
 	var letters: Font = ThemeDB.fallback_font
@@ -112,9 +113,10 @@ func _gui_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The world spot at the map's middle: the one it follows, or the sheet's own middle.
+# The world spot at the map's middle: the one it follows, or the sheet's own middle (the middle of
+# the continent it shows, not the tower).
 func _origin() -> Vector2:
-	return middle if follow else Vector2.ZERO
+	return middle if follow else sheet_middle
 
 # How many metres across the map shows.
 func _shown() -> float:

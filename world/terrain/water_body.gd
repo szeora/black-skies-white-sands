@@ -48,6 +48,7 @@ var tide: float = 0.0
 var _paint: ShaderMaterial = null
 var _surface: MeshInstance3D = null
 var _shore: Image = null
+var _shore_values: PackedFloat32Array = PackedFloat32Array()
 var _shore_grid: Vector3 = Vector3.ZERO
 var _parts: Array[Node] = []
 
@@ -123,12 +124,12 @@ func steep_waterline(slope: float) -> PackedVector3Array:
 	var size: Vector2i = _shore.get_size()
 	for down: int in range(1, size.y - 1):
 		for across: int in range(1, size.x - 1):
-			var reach: float = _shore.get_pixel(across, down).r
+			var at: int = down * size.x + across
+			var reach: float = _shore_values[at]
 			if reach < 0.0 or reach >= cell:
 				continue
-			var seaward: Vector2 = Vector2(
-					_shore.get_pixel(across + 1, down).r - _shore.get_pixel(across - 1, down).r,
-					_shore.get_pixel(across, down + 1).r - _shore.get_pixel(across, down - 1).r)
+			var seaward: Vector2 = Vector2(_shore_values[at + 1] - _shore_values[at - 1],
+					_shore_values[at + size.x] - _shore_values[at - size.x])
 			if seaward.length() < 0.001:
 				continue
 			seaward = seaward.normalized()
@@ -300,6 +301,7 @@ func _share_shore_field() -> void:
 		return
 	var corner: Vector2 = terrain.extent().position
 	_shore = field
+	_shore_values = field.get_data().to_float32_array()
 	_shore_grid = Vector3(corner.x, corner.y,
 			maxf(roundf(FIELD_CELL / terrain.pixel_size), 1.0) * terrain.pixel_size)
 	_set_everywhere(&"shore_field", ImageTexture.create_from_image(field))
@@ -307,20 +309,22 @@ func _share_shore_field() -> void:
 	pass
 
 # How far a spot lies seaward of the shore, in metres, read off the shore field between its
-# samples the way the shader's filter reads it; below zero inland.
+# samples the way the shader's filter reads it; below zero inland. It reads the field's numbers
+# straight: through get_pixel, the seagrass along a continent's coast took seconds to lay.
 func _shore_reach(x: float, z: float) -> float:
 	if _shore == null:
 		return -1.0
 	var place: Vector2 = (Vector2(x, z) - Vector2(_shore_grid.x, _shore_grid.y)) / _shore_grid.z
+	var width: int = _shore.get_width()
 	var most: Vector2i = _shore.get_size() - Vector2i.ONE
 	var low: Vector2i = Vector2i(clampi(floori(place.x), 0, most.x),
 			clampi(floori(place.y), 0, most.y))
 	var high: Vector2i = Vector2i(mini(low.x + 1, most.x), mini(low.y + 1, most.y))
 	var part: Vector2 = (place - Vector2(low)).clamp(Vector2.ZERO, Vector2.ONE)
-	var top: float = lerpf(_shore.get_pixel(low.x, low.y).r, _shore.get_pixel(high.x, low.y).r,
-			part.x)
-	var bottom: float = lerpf(_shore.get_pixel(low.x, high.y).r,
-			_shore.get_pixel(high.x, high.y).r, part.x)
+	var top: float = lerpf(_shore_values[low.y * width + low.x],
+			_shore_values[low.y * width + high.x], part.x)
+	var bottom: float = lerpf(_shore_values[high.y * width + low.x],
+			_shore_values[high.y * width + high.x], part.x)
 	return lerpf(top, bottom, part.y)
 
 # The sheet the water is drawn on: one flat plane, across its round edge or to the horizon.

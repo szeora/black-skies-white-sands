@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ScatterKind" format=3]
+
+[ext_resource type="Script" path="res://world/terrain/scatter_kind.gd" id="1_kind"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/kit/Grass_Wispy_Tall.gltf" id="2_model"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/kit/Grass_Wispy_Short.gltf" id="3_model"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "Tuft"
+models = Array[PackedScene]([ExtResource("2_model"), ExtResource("3_model")])
+look = 0
+regions = Vector2(-1, 0.62)
+life = Vector2(0.6, 0.85)
+damp_most = 0.7
+steep_most = 40.0
+spacing = 2.4
+share = 0.6
+size = Vector2(0.6, 1.1)
+stretch = Vector2(0.8, 1.4)
+tilt = 0.12
+tint = Color(0.3, 0.38, 0.15, 1)
+tint_swing = 0.3
+sway = 0.2
+flutter = 0.06
+reach = 34.0

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ScatterKind" format=3]
+
+[ext_resource type="Script" path="res://world/terrain/scatter_kind.gd" id="1_kind"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/scans/boulder_01.glb" id="2_model"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/scans/namaqualand_boulder_05.glb" id="3_model"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "White boulder"
+models = Array[PackedScene]([ExtResource("2_model"), ExtResource("3_model")])
+look = 1
+regions = Vector2(-1, 0.3)
+life_most = 2.0
+rock_most = 0.55
+near_rock = Vector2(0.06, 0.85)
+damp_most = 0.5
+steep_most = 45.0
+above_sea = -0.5
+spacing = 5.0
+share = 0.5
+size = Vector2(0.4, 1.9)
+stretch = Vector2(0.8, 1.2)
+tilt = 0.35
+sink = 0.25
+pale = 1.0
+shadows = true
+reach = 90.0
+solid = 0.45
+solid_height = 1.4
+solid_from = 0.9

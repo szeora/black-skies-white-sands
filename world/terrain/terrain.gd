@@ -23,6 +23,8 @@ const SIGHT_RATE: float = 4.0
 const SIGHT_MARGIN: float = 0.25
 const SIGHT_CHEST: float = 1.2
 const SIGHT_FLOOR: float = 0.5
+const RANGE_STRIDE: int = 3
+const RANGE_MARGIN: float = 2.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -61,6 +63,8 @@ var _eye: Vector3 = Vector3.INF
 var _gaze: Vector3 = Vector3.ZERO
 var _view: Array[Plane] = []
 var _sight: float = 0.0
+var _ground_image: Image = null
+var _ground_bytes: PackedByteArray = PackedByteArray()
 
 # =================================================================================================
 # METHODS
@@ -82,6 +86,61 @@ func height_at(x: float, z: float) -> float:
 	var upper: float = lerpf(_heights[first], _heights[first + 1], part_x)
 	var lower: float = lerpf(_heights[first + columns], _heights[first + columns + 1], part_x)
 	return global_position.y + lerpf(upper, lower, part_z)
+
+# The ground map at a spot on the map, read at the nearest pixel: rock (r), damp (g), life (b)
+# and the region (a: 1 the desert, 0.5 the mountains, 0 the forest); the open desert where there
+# is no map or the spot lies off it.
+func laid_at(x: float, z: float) -> Color:
+	var image: Image = ground_image()
+	if image == null:
+		return Color(0.0, 0.0, 0.0, 1.0)
+	var pixel: Vector2i = Vector2i(((Vector2(x, z) - extent().position) / pixel_size).round())
+	if pixel.x < 0 or pixel.y < 0 or pixel.x >= image.get_width() \
+			or pixel.y >= image.get_height():
+		return Color(0.0, 0.0, 0.0, 1.0)
+	var at: int = (pixel.y * image.get_width() + pixel.x) * 4
+	return Color8(_ground_bytes[at], _ground_bytes[at + 1], _ground_bytes[at + 2],
+			_ground_bytes[at + 3])
+
+# Which region a spot lies in, from the ground map's alpha: 1 the white desert, 0.5 the
+# mountains, 0 the forest.
+func region_at(x: float, z: float) -> float:
+	return laid_at(x, z).a
+
+# The ground underfoot at a spot, as the footfalls name it (AudioManager.GROUNDS): stone on rock
+# and on the mountains' scree and gravel, grass wherever the ground is alive enough to grow it,
+# and otherwise the terrain's own ground (the sands).
+func footing_at(x: float, z: float) -> StringName:
+	var laid: Color = laid_at(x, z)
+	if laid.r > 0.5:
+		return &"stone"
+	if laid.b > 0.55:
+		return &"grass"
+	if laid.a > 0.25 and laid.a < 0.75:
+		return &"stone"
+	return ground
+
+# The ground map as one image in RGBA8 without mipmaps, read once and shared by everything that
+# reads the map on the CPU (the grass, the plants, the growth, the scattered props). It must never
+# be written to; a reader that changes it takes a copy.
+func ground_image() -> Image:
+	if _ground_image == null and ground_map != null:
+		var image: Image = ground_map.get_image()
+		if image != null and not image.is_empty():
+			image = image.duplicate() as Image
+			if image.is_compressed():
+				image.decompress()
+			image.clear_mipmaps()
+			image.convert(Image.FORMAT_RGBA8)
+			_ground_image = image
+			_ground_bytes = image.get_data()
+	return _ground_image
+
+# Every height sample in metres, row by row from the map's corner (`columns` a row), above the
+# terrain's own height: for a script that walks the whole map, which would spend seconds calling
+# height_at() a million times. Never written to.
+func samples() -> PackedFloat32Array:
+	return _heights
 
 # The same point, standing on the natural ground.
 func ground_at(point: Vector3) -> Vector3:
@@ -368,6 +427,8 @@ func set_height_offset(value: float) -> void:
 # drawn ground at once if it is already built, or built with it.
 func set_ground_map(value: Texture2D) -> void:
 	ground_map = value
+	_ground_image = null
+	_ground_bytes = PackedByteArray()
 	if _relief != null and _paint != null:
 		_paint.set_shader_parameter(&"ground_on", ground_map != null)
 		_paint.set_shader_parameter(&"ground_map", ground_map)
@@ -458,10 +519,24 @@ func _read_heights() -> void:
 	if height_scale != 1.0 or height_offset != 0.0:
 		for index: int in range(_heights.size()):
 			_heights[index] = _heights[index] * height_scale + height_offset
-	var spread: Array = Array(_heights)
-	_lowest = spread.min()
-	_highest = spread.max()
+	_measure_range()
 	_corner = -Vector2(float(columns - 1), float(rows - 1)) * pixel_size * 0.5
+	pass
+
+# Notes the lowest and the highest ground from every third sample each way, a margin wider: the
+# range only bounds what is drawn and searched, and reading all sixteen million of a continent's
+# samples one at a time costs a third of a second.
+func _measure_range() -> void:
+	var lowest: float = INF
+	var highest: float = -INF
+	for row: int in range(0, rows, RANGE_STRIDE):
+		var first: int = row * columns
+		for column: int in range(0, columns, RANGE_STRIDE):
+			var height: float = _heights[first + column]
+			lowest = minf(lowest, height)
+			highest = maxf(highest, height)
+	_lowest = lowest - RANGE_MARGIN
+	_highest = highest + RANGE_MARGIN
 	pass
 
 # The heights under a turned rectangle, every few metres, edges included.
