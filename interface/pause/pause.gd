@@ -37,6 +37,7 @@ func open() -> void:
 		return
 	active = true
 	get_tree().paused = true
+	AudioManager.muffle(true)
 	root.show()
 	toggle.hide()
 	_show_tab(HOME_PAGE if _find(HOME_PAGE) != null else _tabs.front().key)
@@ -50,6 +51,7 @@ func close() -> void:
 	root.hide()
 	settings_window.hide()
 	get_tree().paused = false
+	AudioManager.muffle(false)
 	pass
 
 # Opens the settings window over the menu.
