@@ -24,6 +24,7 @@ const LUNGE: float = 0.6
 const RISE: float = 0.5
 const FLASH_GLOW: float = 2.0
 const RIM: ShaderMaterial = preload("res://characters/rim.tres")
+const WET: ShaderMaterial = preload("res://characters/wet.tres")
 
 # -------------------------------------------------------------------------------------------------
 
@@ -61,10 +62,14 @@ const REACT_CLIPS: Dictionary[StringName, StringName] = {
 @onready var nose: MeshInstance3D = %Nose
 
 var model: Node3D = null
+var wetness: float = 0.0
+var wet_line: float = 0.0
 
 var _worn: PackedScene = null
 var _wanted: PackedScene = null
 var _skin: StandardMaterial3D = null
+var _overlay: ShaderMaterial = null
+var _wet: ShaderMaterial = null
 var _faded: float = 1.0
 var _paints: Array[BaseMaterial3D] = []
 var _colours: Array[Color] = []
@@ -201,9 +206,21 @@ func set_alpha(alpha: float) -> void:
 	_skin.albedo_color = Color(_skin.albedo_color, alpha)
 	for mesh: GeometryInstance3D in _meshes:
 		mesh.set_instance_shader_parameter(&"fade", alpha)
+	_wet.set_shader_parameter(&"fade", alpha)
 	for paint: BaseMaterial3D in _paints:
 		paint.transparency = _skin.transparency
 		paint.albedo_color = Color(paint.albedo_color, alpha)
+	pass
+
+# Soaks the body up to a height over its feet, as wet as asked (0 dry to 1 just out of the
+# water): darker and glossier below that line (the rim's wet pass, assets/shaders/wet.gdshader),
+# and it leaves wet prints on the sand while it lasts (SandMarks).
+func set_wet(line: float, amount: float) -> void:
+	wet_line = line
+	wetness = amount
+	if _wet != null:
+		_wet.set_shader_parameter(&"wet_top", global_position.y + line)
+		_wet.set_shader_parameter(&"wet_amount", amount)
 	pass
 
 # How faded the body currently is, 1.0 being solid.
@@ -288,7 +305,8 @@ func topple(time: float) -> void:
 # =================================================================================================
 
 # Builds the placeholder material, with an emission that only a flash lights, puts it on both
-# meshes, lays the painted rim of light over them, and puts on any model asked for early.
+# meshes, lays the painted rim of light over them (the body's own copy of it, carrying its own
+# wet pass), and puts on any model asked for early.
 func _ready() -> void:
 	add_to_group(GROUP)
 	_skin = StandardMaterial3D.new()
@@ -298,8 +316,11 @@ func _ready() -> void:
 	_skin.emission_energy_multiplier = FLASH_GLOW
 	shape.material_override = _skin
 	nose.material_override = _skin
-	shape.material_overlay = RIM
-	nose.material_overlay = RIM
+	_wet = WET.duplicate() as ShaderMaterial
+	_overlay = RIM.duplicate() as ShaderMaterial
+	_overlay.next_pass = _wet
+	shape.material_overlay = _overlay
+	nose.material_overlay = _overlay
 	if _wanted != null:
 		wear(_wanted)
 		_wanted = null
@@ -360,7 +381,7 @@ func _rest_height() -> float:
 func _take_materials(figure: Node3D) -> void:
 	for node: Node in figure.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = node as MeshInstance3D
-		mesh.material_overlay = RIM
+		mesh.material_overlay = _overlay if _overlay != null else RIM
 		_meshes.append(mesh)
 		for index: int in range(mesh.get_surface_override_material_count()):
 			var own: BaseMaterial3D = mesh.get_active_material(index) as BaseMaterial3D

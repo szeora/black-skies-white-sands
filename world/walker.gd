@@ -19,6 +19,10 @@ const GROUP: StringName = &"walkers"
 const WADE_SLOW: float = 0.55
 const WADE_HEARD: float = 0.08
 const SWIM_FROM: float = 1.45
+const WET_FROM: float = 0.03
+const WET_SPLASH: float = 0.2
+const WET_WHOLE: float = 2.4
+const DRY_TIME: float = 45.0
 const SWIM_UNTIL: float = 1.3
 const SWIM_PACE: float = 0.55
 const FLOAT_DEPTH: float = 0.4
@@ -70,6 +74,7 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 	move_and_slide()
 	_turn(delta)
 	_pace(delta)
+	_soak(delta)
 	pass
 
 # The ground material underfoot, rayed for below the walker, falling back to the export; water
@@ -157,6 +162,25 @@ func _set_swimming(on: bool) -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
 	if shown != null:
 		shown.set_swimming(on)
+	pass
+
+# Wets the body as high as the water reaches it (all of it while swimming, a splash over the
+# waterline while wading), and lets it dry out over `DRY_TIME` once it is back on land.
+func _soak(delta: float) -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown == null:
+		return
+	var line: float = shown.wet_line
+	var amount: float = shown.wetness
+	if water.y > WET_FROM:
+		line = maxf(line, WET_WHOLE if swimming else water.y + WET_SPLASH)
+		amount = 1.0
+	elif amount > 0.0:
+		amount = maxf(amount - delta / DRY_TIME, 0.0)
+		line = line if amount > 0.0 else 0.0
+	else:
+		return
+	shown.set_wet(line, amount)
 	pass
 
 # A wanted walk, stopped short where it would carry the walker into water deeper than it goes.

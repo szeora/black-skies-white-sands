@@ -23,4 +23,4 @@ follow_slope = true
 bark_tint = Color(0.72, 0.66, 0.6, 1)
 sway = 0.0
 flutter = 0.0
-reach = 40.0
+reach = 26.0

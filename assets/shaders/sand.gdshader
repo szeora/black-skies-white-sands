@@ -8,18 +8,20 @@ render_mode cull_back, world_vertex_coords;
 // creeping them downwind, with a shimmer of hopping grains in its gusts (wind.gdshaderinc); the
 // prints feet press come from the map of them that follows the party (SandMarks), through two
 // global uniforms: the sand caves into a print, its grain and ripples sliding down into it, and it
-// fills back in. In the gusts the wind drives streamers of loose sand along the ground. The ground
-// map beside the heightmap says where rock lies whatever the slope (red), where the sand is damp
-// (green) and how alive the ground is (blue); without one, rock comes from the slope alone. Where
-// it is most alive, round the river and the pools, the ground is dark, clumpy soil the violet of
-// the rock (where GrassField grows its grass thickest); less alive, it is dry dirt strewn with
-// gravel, its edge broken up where the sand swallows it; the beds are silt; and read at a coarse
-// mip the red says rock is near, and stones lie strewn round it, thinning with the distance.
-// The ground map's alpha is the region: the white desert (1) as all of the above, where a dry
-// lake's faint damp shows as a crust of salt in plates; the mountains (0.5), whose ground is dark
-// scree strewn thick with stones, with no ripples; and the forest (0), whose soil is a warmer
-// brown, whose rock is a pale limestone (rock.gdshaderinc), and whose sand, on its beaches, is
-// warmer and smoother than the desert's.
+// fills back in; a wet foot's print and the drips off a wet body darken it until they dry. In the
+// gusts the wind drives streamers of loose sand along the ground. The ground map beside the
+// heightmap says where rock lies whatever the slope (red), where the sand is damp (green) and how
+// alive the ground is (blue); without one, rock comes from the slope alone. Where it is most
+// alive, round the river and the pools, the ground is dark, clumpy soil the violet of the rock
+// (where GrassField grows its grass thickest); less alive, it is dry dirt strewn with gravel, its
+// edge broken up where the sand swallows it; the beds are silt; and read at a coarse mip the red
+// says rock is near, and stones lie strewn round it, thinning with the distance. The ground map's
+// alpha is the region: the white desert (1) as all of the above, where a dry lake's faint damp
+// shows as a crust of salt in plates; and outside it the ground is kept plain: bare earth (grey in
+// the mountains, warm in the forest), a green floor wherever the life is thick enough for grass
+// (so the grass grows out of ground its own colour, never out of soil), and a packed-dirt path
+// wherever the life lies in the path's band. The forest's rock is a pale limestone
+// (rock.gdshaderinc) and its beaches' sand warmer and smoother than the desert's.
 //
 // The ground is drawn as patches of one grid, fine near the eye and twice as coarse at every
 // doubling of distance (Terrain._select). Near the far end of its level's reach, every other
@@ -108,6 +110,10 @@ uniform float mark_sink = 0.03;
 uniform float mark_slide = 0.012;
 uniform float mark_hollow : hint_range(0.0, 1.0) = 0.12;
 uniform float mark_churn = 1.6;
+uniform float mark_wet : hint_range(0.0, 1.0) = 0.85;
+
+group_uniforms detail_reach;
+uniform float rock_far_from = 0.6;
 
 group_uniforms drift;
 uniform float drift_share : hint_range(0.0, 1.0) = 0.06;
@@ -153,12 +159,14 @@ uniform float region_ragged : hint_range(0.0, 1.0) = 0.25;
 uniform vec4 beach_tint : source_color = vec4(0.86, 0.82, 0.72, 1.0);
 uniform vec4 beach_shade : source_color = vec4(0.78, 0.74, 0.65, 1.0);
 uniform float beach_ripples : hint_range(0.0, 1.0) = 0.35;
-uniform vec4 scree_tint : source_color = vec4(0.34, 0.31, 0.38, 1.0);
-uniform vec4 scree_pale : source_color = vec4(0.46, 0.43, 0.5, 1.0);
-uniform float scree_stones : hint_range(0.0, 1.0) = 0.3;
-uniform vec4 woods_dirt : source_color = vec4(0.36, 0.29, 0.22, 1.0);
-uniform vec4 woods_soil : source_color = vec4(0.19, 0.14, 0.1, 1.0);
-uniform vec4 woods_moss : source_color = vec4(0.14, 0.17, 0.09, 1.0);
+uniform vec4 earth_tint : source_color = vec4(0.52, 0.48, 0.45, 1.0);
+uniform vec4 woods_earth_tint : source_color = vec4(0.46, 0.38, 0.29, 1.0);
+uniform vec4 floor_tint : source_color = vec4(0.24, 0.36, 0.13, 1.0);
+uniform vec4 floor_shade : source_color = vec4(0.17, 0.28, 0.1, 1.0);
+uniform vec4 path_tint : source_color = vec4(0.62, 0.54, 0.43, 1.0);
+uniform vec4 path_edge : source_color = vec4(0.5, 0.43, 0.34, 1.0);
+uniform vec2 path_life = vec2(0.18, 0.41);
+uniform float floor_from : hint_range(0.0, 1.0) = 0.52;
 
 group_uniforms salt;
 uniform vec4 salt_tint : source_color = vec4(0.95, 0.95, 0.97, 1.0);
@@ -258,6 +266,18 @@ vec3 marks_at(vec2 at) {
 	float north = textureLod(marks_map, uv - vec2(0.0, texel.y), 0.0).r;
 	return vec3(here, (east - west) / (2.0 * cell.x), (south - north) / (2.0 * cell.y))
 			* smoothstep(0.0, 0.05, inside);
+}
+
+// How wet the prints and drips of wet bodies left the sand at a spot (0 to 1).
+float marks_wet(vec2 at) {
+	if (marks_area.z <= 0.0) {
+		return 0.0;
+	}
+	vec2 uv = (at - marks_area.xy) / marks_area.zw;
+	if (min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)) <= 0.0) {
+		return 0.0;
+	}
+	return textureLod(marks_map, uv, 0.0).g;
 }
 
 // Stones strewn over the ground, one to a cell of a grid of `size`, a cell holding one as often as
@@ -385,7 +405,7 @@ void fragment() {
 	vec3 sand = mix(sand_tint.rgb, shade_tint.rgb, clamp((0.55 - field.x) * 2.0, 0.0, 1.0)
 			* tone_swing);
 
-	vec2 painted_at = at + brush_warp(at, paint_edges);
+	vec2 painted_at = brushwork > 0.0 ? at + brush_warp(at, paint_edges) : at;
 	vec4 laid = relief && ground_on ? texture(ground_map, map_uv(painted_at)) : vec4(0.0);
 	float life = relief && ground_on ? textureLod(ground_map, map_uv(painted_at), soil_reach).b
 			: 0.0;
@@ -395,15 +415,25 @@ void fragment() {
 	region += (noise_slope(at * 0.08 + 5.1).x - 0.5) * region_ragged;
 	float desert = smoothstep(0.62, 0.88, region);
 	float woods = 1.0 - smoothstep(0.12, 0.38, region);
-	float stony = clamp(1.0 - desert - woods, 0.0, 1.0);
+	bool rock_far = footprint > rock_far_from;
 	if (relief && (laid.r > 0.97 || steep > rock_full + 0.15)) {
-		float rock_noise = rock_grain(world_spot, base);
-		vec4 bare_fractures = rock_fractures(world_spot, base, footprint);
-		vec4 bare_grit = rock_grit_detail(world_spot, base, footprint);
-		vec3 bare = normalize(base - rock_bumps(world_spot, base, footprint)
-				- bare_fractures.xyz - bare_grit.xyz);
+		float rock_noise = 0.5;
+		vec4 bare_fractures = vec4(0.0);
+		vec4 bare_grit = vec4(0.0);
+		vec3 bare = base;
+		float proud = 0.0;
+		if (rock_far) {
+			rock_noise = noise_slope(at / 3.0 + 11.0).x;
+		} else {
+			rock_noise = rock_grain(world_spot, base);
+			bare_fractures = rock_fractures(world_spot, base, footprint);
+			bare_grit = rock_grit_detail(world_spot, base, footprint);
+			bare = normalize(base - rock_bumps(world_spot, base, footprint)
+					- bare_fractures.xyz - bare_grit.xyz);
+			proud = proudness(at);
+		}
 		NORMAL = normalize((VIEW_MATRIX * vec4(bare, 0.0)).xyz);
-		ALBEDO = rock_colour_of(world_spot, base, rock_noise, bare_fractures.w, proudness(at),
+		ALBEDO = rock_colour_of(world_spot, base, rock_noise, bare_fractures.w, proud,
 				bare_grit.w, woods);
 		ROUGHNESS = rock_roughness;
 		glint_power = 0.0;
@@ -411,11 +441,23 @@ void fragment() {
 		glint_facet = NORMAL;
 	} else {
 		float tone = clamp((0.55 - field.x) * 2.0, 0.0, 1.0) * tone_swing;
+		float ragged = (noise_slope(at * 0.6 + 4.4).x - 0.5) * 0.12
+				+ (noise_slope(at * 3.0 + 1.2).x - 0.5) * 0.05;
+		float land = 1.0 - desert;
+		float beach = woods * (1.0 - smoothstep(0.06, 0.14, life + ragged * 0.5));
 		sand = mix(sand, mix(beach_tint.rgb, beach_shade.rgb, tone), woods);
-		if (stony > 0.0) {
-			float chips = noise_slope(at / 0.6 + 3.9).x * 0.6
-					+ noise_slope(at / 2.4 + 7.3).x * 0.4;
-			sand = mix(sand, mix(scree_tint.rgb, scree_pale.rgb, chips), stony);
+		if (land > 0.0) {
+			float swing = noise_slope(at * 0.12 + 9.7).x * 0.6 + noise_slope(at * 0.5 + 2.2).x * 0.4;
+			vec3 earth = mix(earth_tint.rgb, woods_earth_tint.rgb, woods) * (0.9 + 0.2 * swing);
+			float greened = smoothstep(floor_from, floor_from + 0.1, life + ragged);
+			vec3 ground = mix(earth, mix(floor_shade.rgb, floor_tint.rgb, swing), greened);
+			float path_in = smoothstep(path_life.x, path_life.x + 0.06, life + ragged * 0.3)
+					* (1.0 - smoothstep(path_life.y - 0.06, path_life.y, life + ragged * 0.3));
+			float path_middle = 1.0 - smoothstep(0.03, 0.12,
+					abs(life - (path_life.x + path_life.y) * 0.5));
+			ground = mix(ground, mix(path_edge.rgb, path_tint.rgb, path_middle)
+					* (0.94 + 0.12 * swing), path_in);
+			sand = mix(sand, mix(ground, sand, beach), land);
 		}
 		float salt = desert * smoothstep(0.06, 0.14, laid.g)
 				* (1.0 - smoothstep(0.3, 0.42, laid.g));
@@ -439,20 +481,17 @@ void fragment() {
 				residue *= 1.0 - smoothstep(residue_size * 0.3, residue_size, footprint) * 0.6;
 			}
 		}
-		float ragged = (noise_slope(at * 0.6 + 4.4).x - 0.5) * 0.12
-				+ (noise_slope(at * 3.0 + 1.2).x - 0.5) * 0.05;
-		float fertile = smoothstep(dirt_from, dirt_from + 0.12, life + ragged) * soil_share;
+		float fertile = smoothstep(dirt_from, dirt_from + 0.12, life + ragged) * soil_share
+				* desert;
 		float lush = smoothstep(lush_from, lush_full, life + ragged);
 		float silt = smoothstep(0.45, 0.85, laid.g);
 		float gravel = 0.0;
 		if (fertile > 0.0) {
 			float clods = noise_slope(at / clod_size + 2.7).x * 0.6
 					+ noise_slope(at / (clod_size * 4.0) + 8.1).x * 0.4;
-			vec3 soil = mix(mix(soil_tint.rgb, woods_soil.rgb, woods),
-					mix(moss_tint.rgb, woods_moss.rgb, woods), smoothstep(0.45, 0.8, clods));
+			vec3 soil = mix(soil_tint.rgb, moss_tint.rgb, smoothstep(0.45, 0.8, clods));
 			soil = mix(soil, silt_tint.rgb, silt);
-			vec3 dirt = mix(mix(dirt_tint.rgb, woods_dirt.rgb, woods), soil_tint.rgb,
-					smoothstep(0.55, 0.9, clods) * 0.4);
+			vec3 dirt = mix(dirt_tint.rgb, soil_tint.rgb, smoothstep(0.55, 0.9, clods) * 0.4);
 			sand = mix(sand, mix(dirt, soil, lush) * (0.9 + 0.2 * clods), fertile);
 			gravel = fertile * (1.0 - lush);
 		}
@@ -462,12 +501,17 @@ void fragment() {
 			crust = salt_crust(at, footprint);
 			sand = mix(sand, mix(salt_tint.rgb, salt_ridge.rgb, crust.x), salt);
 		}
+		wet = max(wet, marks_wet(at) * mark_wet);
 		sand = mix(sand, wet_tint.rgb, max(max(wet * (1.0 - fertile * 0.5), film * 0.5), soak));
 		float speck_fine = 1.0 - smoothstep(speck_length * 0.4, speck_length * 1.2, footprint);
 		float speck_mid = 1.0 - smoothstep(speck_length * 1.2, speck_length * 3.5, footprint);
-		float grainy = (noise_slope(at / speck_length + 1.3).x - 0.5) * speck_fine * 0.5
-				+ (noise_slope(at / (speck_length * 3.0) + 6.1).x - 0.5) * speck_mid * 0.3
-				+ (noise_slope(at / (speck_length * 9.0) + 2.4).x - 0.5) * 0.2;
+		float grainy = (noise_slope(at / (speck_length * 9.0) + 2.4).x - 0.5) * 0.2;
+		if (speck_mid > 0.0) {
+			grainy += (noise_slope(at / (speck_length * 3.0) + 6.1).x - 0.5) * speck_mid * 0.3;
+			if (speck_fine > 0.0) {
+				grainy += (noise_slope(at / speck_length + 1.3).x - 0.5) * speck_fine * 0.5;
+			}
+		}
 		sand *= 1.0 + grainy * speck_swing * 2.0 * (1.0 - 0.85 * brushwork);
 
 		vec3 mark = marks_at(at);
@@ -477,7 +521,7 @@ void fragment() {
 
 		float calm = (1.0 - smoothstep(steep_calm * 0.5, steep_calm, steep))
 				* (1.0 - max(wet, soak) * 0.85) * (1.0 - fertile * 0.85)
-				* (desert + woods * beach_ripples) * (1.0 - salt);
+				* (desert + beach * beach_ripples) * (1.0 - salt);
 		float patchy = mix(1.0 - ripple_patch, 1.0, smoothstep(0.3, 0.7, field.y));
 		vec2 way = wind_at(field.z);
 		vec2 stroke_way = vec2(-way.y, way.x);
@@ -487,8 +531,9 @@ void fragment() {
 			contour *= sign(dot(contour, stroke_way) + 0.0001);
 			stroke_way = normalize(mix(stroke_way, contour, smoothstep(0.03, 0.2, slope_length)));
 		}
-		vec3 bristles = brush_marks(moved_at, stroke_way, brush_sweep, brush_spacing, footprint)
-				* (1.0 - fertile) * (1.0 - max(wet, soak) * 0.7);
+		vec3 bristles = brushwork > 0.0 ? brush_marks(moved_at, stroke_way, brush_sweep,
+				brush_spacing, footprint) * (1.0 - fertile) * (1.0 - max(wet, soak) * 0.7)
+				: vec3(0.0);
 		paint_broken = bristles.x;
 		sand *= 1.0 + bristles.x * brush_shade * brushwork;
 		float crest = 0.0;
@@ -496,19 +541,26 @@ void fragment() {
 		vec2 tilt = vec2(0.0);
 		float ripple_fade = 1.0 - smoothstep(ripple_length * 0.12, ripple_length * 0.35,
 				footprint);
-		tilt += ripple_slope(moved_at, way, ripple_length, ripple_bend, ripple_crawl, crest)
-				* ripple_depth * ripple_fade * calm * patchy * mix(1.0, brush_ripples, brushwork);
+		if (ripple_fade * calm > 0.0) {
+			tilt += ripple_slope(moved_at, way, ripple_length, ripple_bend, ripple_crawl, crest)
+					* ripple_depth * ripple_fade * calm * patchy
+					* mix(1.0, brush_ripples, brushwork);
+		}
 		float swell_fade = 1.0 - smoothstep(swell_length * 0.12, swell_length * 0.35, footprint);
-		vec2 swell_way = mat2(vec2(0.96, 0.28), vec2(-0.28, 0.96)) * way;
-		tilt += ripple_slope(moved_at, swell_way, swell_length, ripple_bend * 0.6,
-				ripple_crawl * 0.25, swell_crest)
-				* swell_depth * swell_fade * calm;
+		if (swell_fade * calm > 0.0) {
+			vec2 swell_way = mat2(vec2(0.96, 0.28), vec2(-0.28, 0.96)) * way;
+			tilt += ripple_slope(moved_at, swell_way, swell_length, ripple_bend * 0.6,
+					ripple_crawl * 0.25, swell_crest)
+					* swell_depth * swell_fade * calm;
+		}
 		float grain_fade = 1.0 - smoothstep(grain_length * 0.25, grain_length * 0.8, footprint);
 		float trodden = clamp(-mark.x * 2.0, 0.0, 1.0);
 		tilt += bristles.yz * brush_depth * brushwork;
-		tilt += noise_slope(moved_at / grain_length + 5.3).yz * grain_depth * grain_fade
-				* (1.0 - 0.85 * brushwork)
-				* (1.0 + trodden * mark_churn);
+		if (grain_fade > 0.0) {
+			tilt += noise_slope(moved_at / grain_length + 5.3).yz * grain_depth * grain_fade
+					* (1.0 - 0.85 * brushwork)
+					* (1.0 + trodden * mark_churn);
+		}
 		if (fertile > 0.0) {
 			tilt += noise_slope(at / clod_size + 2.7).yz * 0.08 * fertile
 					* (1.0 - smoothstep(clod_size * 0.2, clod_size * 0.6, footprint));
@@ -520,15 +572,19 @@ void fragment() {
 		vec4 fractures = vec4(0.0);
 		vec4 grit = vec4(0.0);
 		if (rocky > 0.0 || laid.r > 0.0) {
-			float rock_noise = rock_grain(world_spot, base);
+			float rock_noise = rock_far ? noise_slope(at / 3.0 + 11.0).x
+					: rock_grain(world_spot, base);
 			float scree = laid.r + (rock_noise - 0.5) * 0.4 + (noise_slope(at * 1.7).x - 0.5) * 0.5
 					+ (noise_slope(at * 7.0 + 2.9).x - 0.5) * 0.12;
 			float scree_edge = max(footprint * 0.35, 0.015);
 			rocky = max(smoothstep(rock_from, rock_full, steep + (rock_noise - 0.5) * 0.2),
 					smoothstep(0.5 - scree_edge, 0.5 + scree_edge, scree));
-			fractures = rock_fractures(world_spot, base, footprint);
-			grit = rock_grit_detail(world_spot, base, footprint);
-			float proud = relief ? proudness(at) : 0.0;
+			float proud = 0.0;
+			if (!rock_far) {
+				fractures = rock_fractures(world_spot, base, footprint);
+				grit = rock_grit_detail(world_spot, base, footprint);
+				proud = relief ? proudness(at) : 0.0;
+			}
 			rock = rock_colour_of(world_spot, base, rock_noise, fractures.w, proud, grit.w, woods);
 		}
 		tilt *= 1.0 - rocky;
@@ -539,8 +595,7 @@ void fragment() {
 
 		float strewn = smoothstep(0.04, 0.35, near_rock) * (1.0 - rocky) * stone_most
 				* smoothstep(0.3, 0.75, noise_slope(at / stone_patch + 6.6).x);
-		strewn = max(max(strewn, silt * 0.06), gravel * gravel_most);
-		strewn = max(strewn, stony * scree_stones * (1.0 - rocky));
+		strewn = max(max(strewn, silt * 0.06), gravel * gravel_most) * desert;
 		vec4 stone = strewn_stones(at, stone_size, strewn, footprint);
 		vec4 rubble = strewn_stones(at + 17.3, rubble_size, strewn * strewn * 0.6, footprint);
 		if (rubble.x > stone.x) {
@@ -548,23 +603,23 @@ void fragment() {
 		}
 		if (stone.x > 0.0) {
 			vec3 pebble = mix(stone_tint.rgb, stone_pale.rgb, stone.w);
-			pebble = mix(pebble, mix(dirt_tint.rgb, woods_dirt.rgb, woods) * 1.25, gravel * 0.7);
-			pebble = mix(pebble, mix(scree_tint.rgb, scree_pale.rgb, stone.w) * 1.15,
-					stony * 0.75);
+			pebble = mix(pebble, dirt_tint.rgb * 1.25, gravel * 0.7);
 			sand = mix(sand, pebble, stone.x);
 			tilt = mix(tilt, stone.yz * 0.8, stone.x);
 		}
-		float drift = driven_sand(at, gust_here, footprint) * (1.0 - rocky) * (1.0 - fertile)
-				* (1.0 - wet) * desert;
-		sand *= 1.0 + drift * drift_share;
-		if (saltation > 0.0) {
+		if (desert > 0.0 && footprint < drift_width) {
+			float drift = driven_sand(at, gust_here, footprint) * (1.0 - rocky)
+					* (1.0 - fertile) * (1.0 - wet) * desert;
+			sand *= 1.0 + drift * drift_share;
+		}
+		if (saltation > 0.0 && ripple_fade * calm * desert > 0.0) {
 			float hop = smoothstep(0.5, 1.0, crest) * smoothstep(0.8, 1.4, gust_here)
 					* noise_slope((at - wind_way() * TIME * 1.5) * 9.0).x * ripple_fade * calm;
 			sand *= 1.0 + hop * saltation * (1.0 - rocky) * desert;
 		}
 
 		vec3 detailed = normalize(base - vec3(tilt.x, 0.0, tilt.y));
-		if (rocky > 0.0) {
+		if (rocky > 0.0 && !rock_far) {
 			detailed = normalize(detailed - (rock_bumps(world_spot, base, footprint)
 					+ fractures.xyz + grit.xyz) * rocky);
 			paint_broken *= 1.0 - rocky;
@@ -573,19 +628,24 @@ void fragment() {
 		ALBEDO = mix(sand * (1.0 + crest * crest_light * ripple_fade * calm * patchy), rock,
 				rocky);
 		ALBEDO = mix(ALBEDO, vec3(0.9, 0.91, 0.93), residue);
-		ROUGHNESS = mix(mix(mix(mix(sand_roughness, 0.97, fertile), 1.0 - wet_gloss, wet),
+		ROUGHNESS = mix(mix(mix(mix(sand_roughness, 0.97, max(fertile, land * (1.0 - beach))),
+				1.0 - wet_gloss, wet),
 				1.0 - film_gloss, film), rock_roughness, rocky);
 
-		vec2 grain_cell = floor(at / glint_size);
-		vec2 luck = hash22(grain_cell + 0.37);
-		float chosen = step(1.0 - glint_share, hash21(grain_cell + 7.1));
-		vec2 inside = fract(at / glint_size) - 0.5 - (luck - 0.5) * 0.5;
-		float speck = 1.0 - smoothstep(0.12, 0.3, length(inside));
 		float glint_fade = 1.0 - smoothstep(glint_size * 0.35, glint_size * 0.9, footprint);
-		glint_power = chosen * speck * glint_fade * glint_strength * (1.0 - rocky)
-				* max(calm, salt) * (1.0 - fertile) * (desert + woods * 0.3);
-		vec3 facet = normalize(detailed + vec3(luck.x - 0.5, 0.0, luck.y - 0.5) * 0.9);
-		glint_facet = normalize((VIEW_MATRIX * vec4(facet, 0.0)).xyz);
+		glint_power = 0.0;
+		glint_facet = NORMAL;
+		if (glint_fade > 0.0) {
+			vec2 grain_cell = floor(at / glint_size);
+			vec2 luck = hash22(grain_cell + 0.37);
+			float chosen = step(1.0 - glint_share, hash21(grain_cell + 7.1));
+			vec2 inside = fract(at / glint_size) - 0.5 - (luck - 0.5) * 0.5;
+			float speck = 1.0 - smoothstep(0.12, 0.3, length(inside));
+			glint_power = chosen * speck * glint_fade * glint_strength * (1.0 - rocky)
+					* max(calm, salt) * (1.0 - fertile) * (desert + beach * 0.3);
+			vec3 facet = normalize(detailed + vec3(luck.x - 0.5, 0.0, luck.y - 0.5) * 0.9);
+			glint_facet = normalize((VIEW_MATRIX * vec4(facet, 0.0)).xyz);
+		}
 	}
 }
 

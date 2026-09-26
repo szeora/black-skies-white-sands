@@ -2,16 +2,16 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, world_vertex_coords;
 
 // Everything alive the Scatter strews over the land, and the wood and roots it leaves on the
-// ground: one surface of a model (assets/models/nature), drawn as a leaf, as bark or as petals.
-// A leaf is cut out of its texture's alpha and tinted with its kind's colour (`tint`, swung by each
-// instance's own tone), so a kit tree drawn in autumn red grows as a dark Mediterranean green here;
-// its texture's own colour is ignored, and the model's vertex colour (dark inside a crown or at a
-// fern's root) shades it. Petals keep their texture's colour, and bark keeps it half washed out
-// (`bark_saturation`), so no trunk reads red at night. The wind bends the whole
-// plant by how high each vertex stands (its crown most, its foot not at all), in the gusts of the
-// one wind every shader shares (wind.gdshaderinc), and leaves flutter on top of that. It is lit
-// through from behind a little, and dithered away where it would hide the party or stand on a
-// fight's stage, and a tree's crown thinned between the camera and the party (`crowned`,
+// ground: one surface of a model (assets/models/nature), drawn as a leaf, as bark or as petals. A
+// leaf is cut out of its texture's alpha and tinted with its kind's colour (`tint`, swung by each
+// instance's own tone), so a kit tree drawn in autumn red grows as a dark Mediterranean green
+// here; its texture's own colour is ignored, and the model's vertex colour (dark inside a crown or
+// at a fern's root) shades it. Petals keep their texture's colour, and bark keeps it half washed
+// out (`bark_saturation`), so no trunk reads red at night. The wind bends the whole plant by how
+// high each vertex stands (its crown most, its foot not at all), in the gusts of the one wind
+// every shader shares (wind.gdshaderinc), and leaves flutter on top of that. It is lit through
+// from behind a little, and dithered away where it would hide the party or stand on a fight's
+// stage, and a tree's crown thinned between the camera and the party (`crowned`,
 // dressing.gdshaderinc). Every value is a placeholder, set per kind by the Scatter.
 
 #include "res://assets/shaders/noise.gdshaderinc"

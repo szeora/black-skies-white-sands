@@ -1,11 +1,104 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://spo30s6kqg0g"]
 
-[ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="1_water"]
-[ext_resource type="Shader" path="res://assets/shaders/water_stars.gdshader" id="2_stars"]
+[ext_resource type="Shader" uid="uid://bl4s2bbgl65cx" path="res://assets/shaders/water.gdshader" id="1_water"]
+[ext_resource type="Shader" uid="uid://u8lyh7kvun4g" path="res://assets/shaders/water_stars.gdshader" id="2_stars"]
 
 [sub_resource type="ShaderMaterial" id="Stars"]
+render_priority = 0
 shader = ExtResource("2_stars")
+shader_parameter/relief = false
+shader_parameter/grid = Vector2i(1, 1)
+shader_parameter/corner = Vector2(0, 0)
+shader_parameter/pixel = 1.0
+shader_parameter/level = -3.0
+shader_parameter/sloped = false
+shader_parameter/lift = 0.0
+shader_parameter/gives_way = -10000.0
+shader_parameter/bounds = Vector4(0, 0, 0, 0)
+shader_parameter/open_water = 0.0
+shader_parameter/swell_length = 9.0
+shader_parameter/swell_tilt = 0.035
+shader_parameter/wind_length = 0.8
+shader_parameter/wind_tilt = 0.03
+shader_parameter/current_tilt = 0.12
+shader_parameter/ring_tilt = 3.0
+shader_parameter/mirror_calm = 0.03
+shader_parameter/mirror_rough = 0.14
+shader_parameter/star_share = 1.2
+shader_parameter/star_near = 90.0
+shader_parameter/star_far = 320.0
+shader_parameter/star_scale = 90.0
+shader_parameter/star_cut = 0.965
+shader_parameter/star_sigma = 0.07
+shader_parameter/star_glow = 1.3
+shader_parameter/star_spread = 2.6
+shader_parameter/star_tint = Color(1, 0.95, 0.98, 1)
 
 [resource]
+render_priority = 0
 next_pass = SubResource("Stars")
 shader = ExtResource("1_water")
+shader_parameter/relief = false
+shader_parameter/grid = Vector2i(1, 1)
+shader_parameter/corner = Vector2(0, 0)
+shader_parameter/pixel = 1.0
+shader_parameter/level = -3.0
+shader_parameter/sloped = false
+shader_parameter/lift = 0.0
+shader_parameter/gives_way = -10000.0
+shader_parameter/bounds = Vector4(0, 0, 0, 0)
+shader_parameter/open_water = 0.0
+shader_parameter/swell_length = 9.0
+shader_parameter/swell_tilt = 0.035
+shader_parameter/wind_length = 0.8
+shader_parameter/wind_tilt = 0.03
+shader_parameter/current_tilt = 0.12
+shader_parameter/ring_tilt = 3.0
+shader_parameter/mirror_calm = 0.03
+shader_parameter/mirror_rough = 0.14
+shader_parameter/swash = 0.0
+shader_parameter/swash_period = 7.0
+shader_parameter/swash_spread = 0.02
+shader_parameter/surf = 0.0
+shader_parameter/shore_grid = Vector3(0, 0, 0)
+shader_parameter/deep_tint = Color(0.05, 0.032, 0.085, 1)
+shader_parameter/deep_glow = Color(0.046, 0.028, 0.076, 1)
+shader_parameter/murk = Vector3(0.2, 0.26, 0.1)
+shader_parameter/light_path = 0.6
+shader_parameter/murk_blur = 0.25
+shader_parameter/refraction = 0.035
+shader_parameter/refraction_wobble = 0.08
+shader_parameter/mirror = 0.6
+shader_parameter/mirror_bend = 0.35
+shader_parameter/trace_steps = 12
+shader_parameter/trace_first = 0.25
+shader_parameter/trace_growth = 1.3
+shader_parameter/trace_thickness = 0.8
+shader_parameter/caustic_strength = 0.12
+shader_parameter/caustic_size = 0.6
+shader_parameter/caustic_depth = 1.5
+shader_parameter/foam_tint = Color(0.88, 0.9, 0.95, 1)
+shader_parameter/foam_reach = 0.12
+shader_parameter/still_foam = 0.15
+shader_parameter/drag = 1.6
+shader_parameter/whitewater = 0.9
+shader_parameter/foam_linger = 2.5
+shader_parameter/bubble_size = 0.12
+shader_parameter/bubble_burst = 0.25
+shader_parameter/contact_reach = 0.18
+shader_parameter/contact_foam = 0.35
+shader_parameter/contact_surge = 0.6
+shader_parameter/churned_foam = 1.0
+shader_parameter/gloss = 0.12
+shader_parameter/glitter = 1.0
+shader_parameter/glitter_power = 420.0
+shader_parameter/sheen = 0.12
+shader_parameter/sheen_power = 8.0
+shader_parameter/sky_share = 0.6
+shader_parameter/sky_deep = Color(0.022, 0.01, 0.04, 1)
+shader_parameter/sky_rim = Color(0.105, 0.055, 0.15, 1)
+shader_parameter/rim_fall = 0.55
+shader_parameter/band_normal = Vector3(0.35, 0.3, 0.88)
+shader_parameter/band_tint = Color(0.52, 0.36, 0.7, 1)
+shader_parameter/band_width = 0.22
+shader_parameter/band_strength = 0.55

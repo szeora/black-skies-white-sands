@@ -364,6 +364,8 @@ func preview_ground_map(texture: Texture2D) -> void:
 	if _paint != null:
 		_paint.set_shader_parameter(&"ground_on", texture != null)
 		_paint.set_shader_parameter(&"ground_map", texture)
+	if _relief != null:
+		_publish_land(texture if texture != null else ground_map)
 	pass
 
 # The camera the ground is being drawn for: the game's, or the editor's own.
@@ -432,6 +434,7 @@ func set_ground_map(value: Texture2D) -> void:
 	if _relief != null and _paint != null:
 		_paint.set_shader_parameter(&"ground_on", ground_map != null)
 		_paint.set_shader_parameter(&"ground_map", ground_map)
+		_publish_land(ground_map)
 		return
 	_refresh()
 	pass
@@ -475,6 +478,17 @@ func _process(_delta: float) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Hands every shader the heights and a ground map as global uniforms (`land_heights`, `land_map`,
+# `land_area`), so dressing standing on the land (the rock meshes) can read the ground under it.
+func _publish_land(map: Texture2D) -> void:
+	var corner: Vector2 = _corner + Vector2(global_position.x, global_position.z) \
+			- Vector2.ONE * pixel_size * 0.5
+	RenderingServer.global_shader_parameter_set(&"land_heights", _relief)
+	RenderingServer.global_shader_parameter_set(&"land_map", map)
+	RenderingServer.global_shader_parameter_set(&"land_area", Vector4(corner.x, corner.y,
+			float(columns) * pixel_size, float(rows) * pixel_size))
+	pass
 
 # Rebuilds after an export changes, but only once the terrain is in the tree.
 func _refresh() -> void:
@@ -613,6 +627,7 @@ func _build_relief() -> void:
 	share_relief(_paint)
 	_paint.set_shader_parameter(&"ground_on", ground_map != null)
 	_paint.set_shader_parameter(&"ground_map", ground_map)
+	_publish_land(ground_map)
 	var finest: float = float(PATCH) * pixel_size
 	var reach: float = maxf(extent().size.x, extent().size.y) * 0.5 + HORIZON
 	_levels = clampi(ceili(log(reach * 2.0 / finest) / log(2.0)) + 1, 1, 16)

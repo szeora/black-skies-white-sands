@@ -1,6 +1,6 @@
 // Rock, shared by the ground's rock (sand.gdshader, where the slope or the ground map says so) and
 // rock standing on it as meshes, such as the boulders strewn round the formations (rock.gdshader),
-// so all of it is one stone: dark, violet-grey rock in patches of a redder and a paler stone,
+// so all of it is one stone: a light violet-grey rock in patches of a redder and a paler stone,
 // gritty to the touch. It is split into blocks by joints that run mostly up and down on a sheer
 // face, the way rock cracks into columns, each block tilted its own way so a face catches the
 // light in planes rather than in blobs; only a few joints open into dark cracks. A paler cap sits
@@ -13,11 +13,11 @@
 // which rock_colour_of() blends in by how pale the rock there is. Needs noise.gdshaderinc.
 
 group_uniforms rock;
-uniform vec4 rock_tint : source_color = vec4(0.5, 0.45, 0.55, 1.0);
-uniform vec4 rock_deep : source_color = vec4(0.3, 0.26, 0.35, 1.0);
-uniform vec4 rock_warm : source_color = vec4(0.55, 0.37, 0.47, 1.0);
-uniform vec4 rock_cap : source_color = vec4(0.66, 0.62, 0.7, 1.0);
-uniform vec4 rock_varnish : source_color = vec4(0.2, 0.17, 0.23, 1.0);
+uniform vec4 rock_tint : source_color = vec4(0.64, 0.6, 0.68, 1.0);
+uniform vec4 rock_deep : source_color = vec4(0.47, 0.43, 0.51, 1.0);
+uniform vec4 rock_warm : source_color = vec4(0.66, 0.53, 0.6, 1.0);
+uniform vec4 rock_cap : source_color = vec4(0.79, 0.76, 0.82, 1.0);
+uniform vec4 rock_varnish : source_color = vec4(0.38, 0.35, 0.42, 1.0);
 uniform vec4 rock_lichen : source_color = vec4(0.52, 0.62, 0.34, 1.0);
 uniform float rock_from : hint_range(0.0, 1.0) = 0.34;
 uniform float rock_full : hint_range(0.0, 1.0) = 0.48;
@@ -26,12 +26,12 @@ uniform float rock_chip = 1.4;
 uniform float rock_bump : hint_range(0.0, 1.0) = 0.22;
 uniform float rock_crease = 0.8;
 uniform float rock_block = 1.1;
-uniform float rock_facet : hint_range(0.0, 1.0) = 0.45;
+uniform float rock_facet : hint_range(0.0, 1.0) = 0.2;
 uniform float rock_crack : hint_range(0.0, 1.0) = 0.35;
-uniform float rock_open_joints : hint_range(0.0, 1.0) = 0.12;
-uniform float rock_streaks : hint_range(0.0, 1.0) = 0.25;
+uniform float rock_open_joints : hint_range(0.0, 1.0) = 0.06;
+uniform float rock_streaks : hint_range(0.0, 1.0) = 0.12;
 uniform float rock_patches = 5.0;
-uniform float rock_lichen_share : hint_range(0.0, 1.0) = 0.2;
+uniform float rock_lichen_share : hint_range(0.0, 1.0) = 0.0;
 uniform float rock_grit = 0.04;
 uniform float rock_grit_depth : hint_range(0.0, 1.0) = 0.35;
 uniform vec4 rock_pale_tint : source_color = vec4(0.84, 0.82, 0.78, 1.0);

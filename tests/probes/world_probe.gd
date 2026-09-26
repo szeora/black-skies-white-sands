@@ -2,14 +2,12 @@ extends Node
 
 var _fails: int = 0
 
-# Walks the sands: the camera, the trail, the map, the recruits and the healer, and the packs —
+# Walks the sands: the camera, the trail, the map, a recruit, and the packs —
 # wandering, seeing in a cone, running the party down — and the fights met where they touch.
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await get_tree().process_frame
 	GameState.start_run(GameState.new_run())
-	for id: StringName in [&"adam", &"eleonora", &"trevelyan"]:
-		GameState.save_data.recruit(Character.template(id))
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(4)
 	var world: Overworld = get_tree().current_scene as Overworld
@@ -171,7 +169,7 @@ func _ready() -> void:
 			Walker.flat(mate.velocity).normalized()) > 0.5,
 			"and everyone faces the way they walk")
 	var leader: Vector2 = Vector2(hero.global_position.x, hero.global_position.z)
-	world.hud.draw_map(world._map_marks(), leader)
+	world.hud.draw_map(world._map_marks(), leader, camera.bearing)
 	await _frames(2)
 	var map: WorldMap = world.hud.map
 	_expect(map.visible and map.marks.size() >= 5,
@@ -179,11 +177,12 @@ func _ready() -> void:
 	_expect(map.follow and map.to_pixels(leader).distance_to(map.size * 0.5) < 1.0,
 			"the leader stands at the middle of the corner map: %s" % map.to_pixels(leader))
 	var home_spot: Vector2 = map.to_pixels(Vector2.ZERO)
-	world.hud.draw_map(world._map_marks(), leader + Vector2(right.x, right.z) * 10.0)
+	world.hud.draw_map(world._map_marks(), leader + Vector2(right.x, right.z) * 10.0,
+			camera.bearing)
 	_expect(map.to_pixels(Vector2.ZERO).x < home_spot.x - 4.0,
 			"and the map slides under them as they walk: the tower moved %.1f px" %
 			(home_spot.x - map.to_pixels(Vector2.ZERO).x))
-	world.hud.draw_map(world._map_marks(), leader)
+	world.hud.draw_map(world._map_marks(), leader, camera.bearing)
 	var ahead_spot: Vector2 = map.to_pixels(Vector2(right.x, right.z) * 40.0)
 	_expect(ahead_spot.x - home_spot.x > 8.0 and absf(ahead_spot.y - home_spot.y) < 2.0,
 			"and the sheet is turned with the camera: right on screen is right on the map: %s" %
@@ -194,6 +193,9 @@ func _ready() -> void:
 			"and down the screen is down the map: %s" % [back_spot - home_spot])
 	_expect(map.place_of(map.to_pixels(Vector2(24.0, -12.0))).distance_to(
 			Vector2(24.0, -12.0)) < 0.5, "a spot on the sheet reads back as the same sands")
+	_expect(map.circular and map.view_span >= 400.0, "the corner map is round, and shows %.0f m"
+			% map.view_span)
+	await _check_turning(world, hero)
 	var tower_prop: StaticBody3D = world.actors.get_node("Tower") as StaticBody3D
 	var hull: GeometryInstance3D = tower_prop.get_node("Walls") as GeometryInstance3D
 	hero.global_position = tower_prop.global_position \
@@ -438,7 +440,7 @@ func _check_prints(world: Overworld) -> void:
 	Input.action_press(&"move_right")
 	await _frames(90)
 	Input.action_release(&"move_right")
-	var on_sand: int = floori(float(marks.pending().size()) / 8.0)
+	var on_sand: int = floori(float(marks.pending().size()) / float(SandMarks.PRINT_FLOATS))
 	marks.pending().clear()
 	var pool: WaterBody = world.inland.get_node("Pool1") as WaterBody
 	var shallow: Vector3 = pool.global_position
@@ -452,7 +454,7 @@ func _check_prints(world: Overworld) -> void:
 	Input.action_release(&"move_down")
 	var in_water: int = 0
 	var pending: PackedFloat32Array = marks.pending()
-	for index: int in range(0, pending.size(), 8):
+	for index: int in range(0, pending.size(), SandMarks.PRINT_FLOATS):
 		if pool.depth_at(pending[index], pending[index + 1]) > SandMarks.DRY_BELOW:
 			in_water += 1
 	print("prints: %d walking on sand, %d in the water" % [on_sand, in_water])
@@ -460,6 +462,37 @@ func _check_prints(world: Overworld) -> void:
 	_expect(in_water == 0, "and none where they land in water")
 	_expect(is_equal_approx(marks.cell_size(), SandMarks.SPAN / float(SandMarks.CELLS))
 			and SandMarks.FADE > 10.0, "and the sand keeps them a while before they fill in")
+	await _check_wetness(world, marks)
+	pass
+
+# That wading soaks a body up past the waterline, that it carries the wet out onto the sand as
+# wet prints and drips, and that it dries in time.
+func _check_wetness(world: Overworld, marks: SandMarks) -> void:
+	var hero: PlayerBody = world.player
+	print("wet to %.2f m, wetness %.2f" % [hero.body.wet_line, hero.body.wetness])
+	_expect(hero.body.wetness > 0.99 and hero.body.wet_line > Walker.WET_SPLASH,
+			"wading soaks the body up past the waterline: %.2f m" % hero.body.wet_line)
+	hero.global_position = world.terrain.ground_at(Vector3(20.0, 0.0, 40.0))
+	await _frames(10)
+	marks.pending().clear()
+	var dripped: int = marks.drips
+	Input.action_press(&"move_right")
+	await _frames(60)
+	Input.action_release(&"move_right")
+	var wet_prints: int = 0
+	var pending: PackedFloat32Array = marks.pending()
+	for index: int in range(0, pending.size(), SandMarks.PRINT_FLOATS):
+		wet_prints += 1 if pending[index + 4] > SandMarks.PRINT_LENGTH * 0.9 \
+				and pending[index + 8] > 0.5 else 0
+	print("wet prints %d, drips %d" % [wet_prints, marks.drips - dripped])
+	_expect(wet_prints >= 2 and marks.drips > dripped,
+			"walking on, it leaves wet prints and drips on the sand: %d prints, %d drips"
+			% [wet_prints, marks.drips - dripped])
+	_expect(hero.body.wetness < 1.0 and hero.body.wetness > 0.9, "and begins to dry out: %.3f"
+			% hero.body.wetness)
+	hero._soak(Walker.DRY_TIME)
+	_expect(hero.body.wetness == 0.0 and hero.body.wet_line == 0.0, "until it is dry again")
+	marks.pending().clear()
 	pass
 
 # That the followers keep their places round a rock formation, steering along its cliff rather
@@ -626,12 +659,57 @@ func _seat_gap(battle: Battle, unit: Entity) -> float:
 	var seat: Vector3 = battle.formation.to_global(battle.formation.seat_of(unit))
 	return Walker.flat(unit.global_position - seat).length()
 
-# That a recruit waits in the sands, joins once spoken to, and does not come back.
+# That the camera turns round the party on the turning keys, that walking follows it, and that
+# the corner map turns with it, right on the screen still right on the map.
+func _check_turning(world: Overworld, hero: PlayerBody) -> void:
+	var camera: WorldCamera = world.camera
+	var right: Vector3 = Walker.flat(camera.global_basis.x).normalized()
+	Input.action_press(&"focus_right")
+	await _frames(40)
+	Input.action_release(&"focus_right")
+	await _frames(60)
+	var ahead: Vector3 = -Walker.flat(camera.global_basis.z).normalized()
+	_expect(ahead.dot(right) > 0.3, "the turning keys turn the camera round the party: %.2f"
+			% ahead.dot(right))
+	var turned_right: Vector3 = Walker.flat(camera.global_basis.x).normalized()
+	var start: Vector3 = hero.global_position
+	Input.action_press(&"move_right")
+	await _frames(40)
+	Input.action_release(&"move_right")
+	await _frames(10)
+	var moved: Vector3 = Walker.flat(hero.global_position - start)
+	_expect(moved.normalized().dot(turned_right) > 0.9,
+			"and walking right follows the turned camera: %.2f" % moved.normalized().dot(
+			turned_right))
+	var leader: Vector2 = Vector2(hero.global_position.x, hero.global_position.z)
+	world.hud.draw_map(world._map_marks(), leader, camera.bearing)
+	var across: Vector2 = world.hud.map.to_pixels(leader + Vector2(turned_right.x,
+			turned_right.z) * 40.0) - world.hud.map.to_pixels(leader)
+	_expect(across.x > 8.0 and absf(across.y) < 2.0,
+			"and the corner map turns with it, right still right: %s" % across)
+	camera.face(WorldCamera.FRAMING.bearing)
+	await _frames(2)
+	pass
+
+# That nobody waits in the sands this phase (everyone is at the tower), and that a recruit set
+# down there still joins once spoken to, and does not come back.
 func _check_recruits(world: Overworld) -> void:
 	var save_data: SaveData = GameState.save_data
-	_expect(not world.actors.has_node("Adam"), "a recruit the run already has is not in the sands")
-	var gwen: Npc = world.actors.get_node("Gwendolyn") as Npc
-	_expect(gwen != null and gwen.role == Npc.Role.RECRUIT, "Gwendolyn waits by the tower")
+	var standing: int = 0
+	for child: Node in world.actors.get_children():
+		standing += 1 if child is Npc else 0
+	_expect(standing == 0, "no NPC stands in the sands; they are all at the tower: %d" % standing)
+	save_data.roster.erase(save_data.member(&"gwendolyn"))
+	var gwen: Npc = (load("res://world/npc.tscn") as PackedScene).instantiate() as Npc
+	gwen.name = "Gwendolyn"
+	gwen.record = Character.template(&"gwendolyn")
+	gwen.role = Npc.Role.RECRUIT
+	world.actors.add_child(gwen)
+	gwen.global_position = world.terrain.ground_at(world.home.global_position
+			+ Vector3(6.0, 0.0, 0.0))
+	world._npcs.adopt(gwen)
+	await _frames(2)
+	_expect(gwen.role == Npc.Role.RECRUIT, "a recruit set down in the sands waits there")
 	world.player.global_position = gwen.global_position + Vector3(1.0, 0.0, 0.0)
 	await _frames(8)
 	_expect(world.hud.cue.text.contains("Talk to Gwendolyn"), "walking up offers a talk: '%s'"
@@ -644,20 +722,6 @@ func _check_recruits(world: Overworld) -> void:
 	var joined: Character = save_data.member(&"gwendolyn")
 	_expect(joined != null and not joined.in_party and not world.actors.has_node("Gwendolyn"),
 			"then she joins the roster, waiting at the tower with the party full")
-	var healer: Npc = world.actors.get_node("Healer") as Npc
-	save_data.leader().take_scar(Scar.taken("Probe", Attributes.Kind.STRENGTH))
-	world.player.global_position = healer.global_position + Vector3(1.0, 0.0, 0.0)
-	await _frames(8)
-	world.player.interacted.emit()
-	await _frames(2)
-	world.conversation.closed.emit()
-	await _frames(2)
-	_expect(world.service.visible, "the Healer opens her service after the talk")
-	_expect(save_data.heal(save_data.leader()) and save_data.leader().scars.is_empty(),
-			"and takes the scar away")
-	world.service.closed.emit()
-	await _frames(2)
-	_expect(not world.player.frozen, "then the party walks on")
 	world.player.global_position = world.home.global_position
 	await _frames(4)
 	pass

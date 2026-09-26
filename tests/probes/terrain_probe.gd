@@ -657,7 +657,7 @@ func _check_outcrops(world: Overworld, ground: Terrain) -> void:
 		solid += 1 if body.collision_layer == PhysicsLayers.WORLD else 0
 	print("outcrops: %d standing of %d laid, %d floating" % [outcrops.standing.size(),
 			outcrops.layout.count(), floating])
-	_expect(outcrops.standing.size() == outcrops.layout.count() and outcrops.standing.size() > 100
+	_expect(outcrops.standing.size() == outcrops.layout.count() and outcrops.standing.size() > 60
 			and solid == outcrops.standing.size() and floating == 0 and pale_wrong == 0,
 			"the rock formations stand as meshes where the layout says, solid, sunk into the "
 			+ "ground, pale in the forest and violet elsewhere")

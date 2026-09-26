@@ -12,8 +12,14 @@
 //   the trunks and a hint of the crowns mark what stands there;
 // - the stage: while a fight stands (`stage_area`: its middle on the map, its turn, and 1 while it
 //   stands; `stage_half`: its half size), whatever stands on it folds away, so no tree grows
-//   through a lineup. Needs noise.gdshaderinc.
+//   through a lineup;
+// - the land: the terrain's heights and ground map (`land_heights`, `land_map`, over `land_area`:
+//   its corner on the map and its size in metres), so dressing can read the ground it stands on.
+// Needs noise.gdshaderinc.
 
+global uniform sampler2D land_heights;
+global uniform sampler2D land_map;
+global uniform vec4 land_area;
 global uniform vec3 sight_eye;
 global uniform vec3 sight_subject;
 global uniform float sight_open;
@@ -59,4 +65,21 @@ bool in_sight_hole(vec3 spot, vec2 fragment, float radius) {
 	float hole = 1.0 - smoothstep(radius * 0.5, radius, off);
 	hole *= step(along, 0.97) * step(sight_subject.y - 0.8, spot.y);
 	return hole * sight_open > bayer4(fragment);
+}
+
+// The height of the ground under a spot of the map, or far below where there is no land.
+float land_height(vec2 at) {
+	if (land_area.z <= 0.0) {
+		return -1000.0;
+	}
+	return textureLod(land_heights, (at - land_area.xy) / land_area.zw, 0.0).r;
+}
+
+// The ground map under a spot of the map (rock, damp, life, region), or the desert's bare sand
+// where there is no land.
+vec4 land_laid(vec2 at) {
+	if (land_area.z <= 0.0) {
+		return vec4(0.0, 0.0, 0.0, 1.0);
+	}
+	return textureLod(land_map, (at - land_area.xy) / land_area.zw, 1.0);
 }

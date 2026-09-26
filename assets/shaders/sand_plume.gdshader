@@ -1,10 +1,11 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
 
-// A puff of blown sand, facing the camera: the plumes torn off the dunes' crests, the veils of sand
-// a gust drives along the ground, and the dust devils' columns (SandWind). Soft at its edge and
-// broken up by a noise so no two read alike, it fades where it meets the ground behind it, as the
-// motes of dust do (spark.gdshader), and takes its colour and how thick it is from its particle.
+// A puff of blown sand, facing the camera: the plumes torn off the dunes' crests, the veils of
+// sand a gust drives along the ground, and the dust devils' columns (SandWind). Soft at its edge
+// and broken up by a noise so no two read alike, it fades where it meets the ground behind it, as
+// the motes of dust do (spark.gdshader), and takes its colour and how thick it is from its
+// particle.
 
 #include "res://assets/shaders/noise.gdshaderinc"
 

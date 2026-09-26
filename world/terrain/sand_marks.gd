@@ -9,7 +9,9 @@ const SHADER: RDShaderFile = preload("res://assets/shaders/sand_marks.glsl")
 const CELLS: int = 1024
 const SPAN: float = 48.0
 const FADE: float = 12.0
+const DRY_FADE: float = 25.0
 const STAMPS_MOST: int = 24
+const PRINT_FLOATS: int = 12
 const PRINT_LENGTH: float = 0.19
 const PRINT_WIDTH: float = 0.1
 const PRINT_DEPTH: float = 1.0
@@ -31,6 +33,10 @@ const SLIDE_DEPTH: float = 0.45
 const SLIDE_RIM: float = 0.12
 const SLIDE_GRAINS: int = 18
 const SLIDE_SPEED: Vector2 = Vector2(1.0, 2.6)
+const DRIPS_A_SECOND: float = 6.0
+const DRIP_FROM: float = 0.2
+const DRIP_REACH: float = 0.35
+const DRIP_SIZE: Vector2 = Vector2(0.03, 0.07)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -42,6 +48,8 @@ const SLIDE_SPEED: Vector2 = Vector2(1.0, 2.6)
 
 var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 var slides: int = 0
+
+var drips: int = 0
 
 var _planted: Dictionary[int, bool] = {}
 var _prints: PackedFloat32Array = PackedFloat32Array()
@@ -55,8 +63,9 @@ func follow(one: Node3D) -> void:
 	focus = one
 	pass
 
-# The prints pressed since the last step, eight numbers each: the middle on the map, the way the
-# foot pointed, its half length and half width, how deep and how high its rim.
+# The prints pressed since the last step, `PRINT_FLOATS` numbers each: the middle on the map, the
+# way the foot pointed, its half length and half width, how deep and how high its rim, and how wet
+# it leaves the sand (and three spare).
 func pending() -> PackedFloat32Array:
 	return _prints
 
@@ -64,9 +73,9 @@ func pending() -> PackedFloat32Array:
 # HOOKS
 # =================================================================================================
 
-# Looks for feet coming down on the sand, then steps the marks.
+# Looks for feet coming down on the sand and wet bodies dripping on it, then steps the marks.
 func _process(delta: float) -> void:
-	_find_prints()
+	_find_prints(delta)
 	super._process(delta)
 	pass
 
@@ -86,9 +95,9 @@ func _cells() -> int:
 func _span() -> float:
 	return SPAN
 
-# How far the sand is pressed down or heaped up.
+# How far the sand is pressed down or heaped up, and how wet the prints and drips left it.
 func _field_format() -> RenderingDevice.DataFormat:
-	return RenderingDevice.DATA_FORMAT_R32_SFLOAT
+	return RenderingDevice.DATA_FORMAT_R32G32_SFLOAT
 
 # The sand reads the marks through `marks_map`.
 func _map_name() -> StringName:
@@ -98,32 +107,37 @@ func _map_name() -> StringName:
 func _area_name() -> StringName:
 	return &"marks_area"
 
-# Up to 24 prints a step, eight numbers each.
+# Up to 24 prints a step, twelve numbers each.
 func _stamp_room() -> Vector2i:
-	return Vector2i(STAMPS_MOST, 8)
+	return Vector2i(STAMPS_MOST, PRINT_FLOATS)
 
-# How much of a mark is left after a step: it fills in over about ten seconds.
+# How much of a mark is left after a step: it fills in over about ten seconds, and the wet it
+# left dries over about twice as long.
 func _step_values() -> PackedFloat32Array:
-	return PackedFloat32Array([exp(-STEP / FADE), 0.0, 0.0, 0.0])
+	return PackedFloat32Array([exp(-STEP / FADE), exp(-STEP / DRY_FADE), 0.0, 0.0])
 
 # The prints pressed since the last step, in cells of the square.
 func _gather_stamps(cell: float) -> PackedFloat32Array:
 	var found: PackedFloat32Array = PackedFloat32Array()
-	for index: int in range(0, _prints.size(), 8):
+	for index: int in range(0, _prints.size(), PRINT_FLOATS):
 		var local: Vector2 = Vector2(_prints[index], _prints[index + 1]) / cell - Vector2(_corner)
 		found.append_array([local.x, local.y, _prints[index + 2], _prints[index + 3],
 				_prints[index + 4] / cell, _prints[index + 5] / cell, _prints[index + 6],
-				_prints[index + 7]])
+				_prints[index + 7], _prints[index + 8], 0.0, 0.0, 0.0])
 	_prints.clear()
 	return found
 
 # Watches every figure's feet: a foot that lifts and comes down again on dry sand presses a print
-# where it lands, pointing the way the foot does, and kicks up a little sand.
-func _find_prints() -> void:
+# where it lands, pointing the way the foot does, wet as the figure still is, and kicks up a
+# little sand; a figure still wet drips round itself as it goes.
+func _find_prints(delta: float) -> void:
 	for node: Node in get_tree().get_nodes_in_group(Avatar.GROUP):
 		var figure: Avatar = node as Avatar
 		if figure == null or not figure.is_visible_in_tree() or figure.is_swimming():
 			continue
+		if figure.wetness > DRIP_FROM and rolls.randf() < DRIPS_A_SECOND * delta \
+				* figure.wetness:
+			_drip(figure)
 		var feet: PackedVector3Array = figure.feet()
 		if feet.is_empty():
 			continue
@@ -137,21 +151,19 @@ func _find_prints() -> void:
 				_planted[key] = false
 			elif not was and height < PLANT_HEIGHT:
 				_planted[key] = true
-				_press(heel, toe)
+				_press(heel, toe, figure.wetness)
 	pass
 
-# Presses one print between a heel and a toe, unless it lands in water, and kicks up sand; on a
-# dune's slip face the sand gives way under it and slides.
-func _press(heel: Vector3, toe: Vector3) -> void:
+# Presses one print between a heel and a toe, as wet as the foot is, unless it lands in water,
+# and kicks up sand; on a dune's slip face the sand gives way under it and slides.
+func _press(heel: Vector3, toe: Vector3, wet: float) -> void:
 	var middle: Vector3 = (heel + toe) * 0.5
 	if WaterBody.deepest_at(get_tree(), middle.x, middle.z).y > DRY_BELOW:
 		return
 	var way: Vector2 = Vector2(toe.x - heel.x, toe.z - heel.z)
 	way = way.normalized() if way.length_squared() > 0.0001 else Vector2(0.0, 1.0)
-	if _prints.size() >= STAMPS_MOST * 8:
-		_prints = _prints.slice(8)
-	_prints.append_array([middle.x, middle.z, way.x, way.y, PRINT_LENGTH, PRINT_WIDTH,
-			PRINT_DEPTH, PRINT_RIM])
+	_stamp(PackedFloat32Array([middle.x, middle.z, way.x, way.y, PRINT_LENGTH, PRINT_WIDTH,
+			PRINT_DEPTH, PRINT_RIM, wet]))
 	if puffs != null:
 		_kick(Vector3(middle.x, heel.y, middle.z), way)
 	_slide(Vector3(middle.x, heel.y, middle.z))
@@ -172,10 +184,8 @@ func _slide(at: Vector3) -> void:
 		return
 	var down: Vector2 = fall.normalized()
 	var middle: Vector2 = Vector2(at.x, at.z) + down * SLIDE_LENGTH * 0.8
-	if _prints.size() >= STAMPS_MOST * 8:
-		_prints = _prints.slice(8)
-	_prints.append_array([middle.x, middle.y, down.x, down.y, SLIDE_LENGTH, SLIDE_WIDTH,
-			SLIDE_DEPTH, SLIDE_RIM])
+	_stamp(PackedFloat32Array([middle.x, middle.y, down.x, down.y, SLIDE_LENGTH, SLIDE_WIDTH,
+			SLIDE_DEPTH, SLIDE_RIM, 0.0]))
 	slides += 1
 	var drop: float = clampf(fall.length(), 0.0, 1.5)
 	for index: int in range(rolls.randi_range(SLIDE_GRAINS / 2, SLIDE_GRAINS)):
@@ -191,6 +201,27 @@ func _slide(at: Vector3) -> void:
 			puffs.emit_particle(Transform3D(Basis(), at + Vector3(trail.x, 0.05, trail.y)),
 					Vector3(trail.x, 0.15, trail.y), Color.WHITE, Color.BLACK,
 					GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
+	pass
+
+# Lays one mark (its first nine numbers; the spare ones are filled), dropping the oldest when the
+# step's room is full.
+func _stamp(numbers: PackedFloat32Array) -> void:
+	if _prints.size() >= STAMPS_MOST * PRINT_FLOATS:
+		_prints = _prints.slice(PRINT_FLOATS)
+	var laid: PackedFloat32Array = numbers.duplicate()
+	laid.resize(PRINT_FLOATS)
+	_prints.append_array(laid)
+	pass
+
+# A drop falling from a wet figure onto the sand round it: a small round wet spot, no dent.
+func _drip(figure: Avatar) -> void:
+	var off: Vector2 = Vector2.from_angle(rolls.randf() * TAU) * sqrt(rolls.randf()) * DRIP_REACH
+	var at: Vector3 = figure.global_position + Vector3(off.x, 0.0, off.y)
+	if WaterBody.deepest_at(get_tree(), at.x, at.z).y > DRY_BELOW:
+		return
+	var size: float = rolls.randf_range(DRIP_SIZE.x, DRIP_SIZE.y)
+	_stamp(PackedFloat32Array([at.x, at.z, 1.0, 0.0, size, size, 0.0, 0.0, figure.wetness]))
+	drips += 1
 	pass
 
 # Kicks up a little sand where a foot came down: grains flung forward and up the way the foot

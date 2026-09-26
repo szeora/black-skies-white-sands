@@ -5,27 +5,37 @@ render_mode cull_back;
 // strewn round them (Scatter), the same stone as the ground's own rock (rock.gdshaderinc), laid on
 // in the world so a boulder and the cliff it stands by match, its patches and varnish continuing
 // across it. Its own faces give it its hard edges; the shading adds the joints, the chips and the
-// grit, the joints' tilt only as far as `facet_share` says, since a mesh with flat faces of its own
-// already has the planes the joints would draw. A scanned mesh brings the normal map it was baked
-// with (`surface_normal`), which carries the detail its decimation took off, where the mesh carries
-// the tangents to read it by (a mesh without them would shade black). `pale` says which
+// grit, the joints' tilt only as far as `facet_share` says, since a mesh with flat faces of its
+// own already has the planes the joints would draw. A scanned mesh brings the normal map it was
+// baked with (`surface_normal`), which carries the detail its decimation took off, where the mesh
+// carries the tangents to read it by (a mesh without them would shade black). `pale` says which
 // stone it is: the violet of the desert and the mountains at 0, the forest's white limestone at 1.
-// It is lit in the same soft painted values as the ground (paint.gdshaderinc), and like every piece
-// of dressing it opens round the party and folds away off a fight's stage (dressing.gdshaderinc).
+// It merges into the land it stands on: toward its foot (within `foot_reach` of the ground under
+// it) it takes on the ground's own colour, sand, earth or the forest's green by the region there,
+// and the faces turned to the sky carry a little of it too, as dust settles. It is lit in the same
+// soft painted values as the ground (paint.gdshaderinc), and like every piece of dressing it opens
+// round the party and folds away off a fight's stage (dressing.gdshaderinc).
 
 #include "res://assets/shaders/noise.gdshaderinc"
 #include "res://assets/shaders/rock.gdshaderinc"
 #include "res://assets/shaders/paint.gdshaderinc"
 #include "res://assets/shaders/dressing.gdshaderinc"
 
-uniform float facet_share : hint_range(0.0, 1.0) = 0.8;
+uniform float facet_share : hint_range(0.0, 1.0) = 0.35;
 uniform float paint_bands : hint_range(0.0, 1.0) = 0.2;
-uniform float soft_wrap : hint_range(0.0, 1.0) = 0.12;
+uniform float soft_wrap : hint_range(0.0, 1.0) = 0.3;
 uniform float pale : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D surface_normal : hint_normal, filter_linear_mipmap;
 uniform bool surface_on = false;
 uniform float surface_share : hint_range(0.0, 2.0) = 1.0;
 uniform float sight_radius = 3.0;
+uniform float mesh_lift = 1.2;
+uniform float foot_reach = 1.4;
+uniform float foot_share : hint_range(0.0, 1.0) = 0.85;
+uniform float dust_share : hint_range(0.0, 1.0) = 0.3;
+uniform vec4 foot_sand : source_color = vec4(0.88, 0.88, 0.9, 1.0);
+uniform vec4 foot_earth : source_color = vec4(0.5, 0.46, 0.47, 1.0);
+uniform vec4 foot_woods : source_color = vec4(0.28, 0.38, 0.16, 1.0);
 
 varying vec3 world_spot;
 varying vec3 world_facing;
@@ -60,7 +70,16 @@ void fragment() {
 	vec4 grit = rock_grit_detail(world_spot, facing, footprint);
 	float proud = (grain - 0.5) * 0.6;
 	ALBEDO = rock_colour_of(world_spot, facing, grain, fractures.w * facet_share, proud, grit.w,
-			pale);
+			pale) * mesh_lift;
+	vec4 laid = land_laid(world_spot.xz);
+	float desert = smoothstep(0.62, 0.88, laid.a);
+	float woods = 1.0 - smoothstep(0.12, 0.38, laid.a);
+	vec3 ground = mix(mix(foot_earth.rgb, foot_woods.rgb, woods), foot_sand.rgb, desert);
+	float above = world_spot.y - land_height(world_spot.xz)
+			+ (noise_slope(world_spot.xz * 1.3 + world_spot.y).x - 0.5) * 0.6;
+	float foot = (1.0 - smoothstep(0.0, foot_reach, above)) * foot_share;
+	float dusted = smoothstep(0.6, 0.92, facing.y) * dust_share;
+	ALBEDO = mix(ALBEDO, ground, max(foot, dusted));
 	vec3 detailed = normalize(facing - rock_bumps(world_spot, facing, footprint)
 			* 0.8 - fractures.xyz * facet_share - grit.xyz);
 	NORMAL = normalize((VIEW_MATRIX * vec4(detailed, 0.0)).xyz);

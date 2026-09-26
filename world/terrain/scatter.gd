@@ -29,7 +29,7 @@ extends Node3D
 const FOLIAGE: Shader = preload("res://assets/shaders/foliage.gdshader")
 const PROXY: Shader = preload("res://assets/shaders/shadow_proxy.gdshader")
 const CROWN_SHARE: float = 0.36
-const TREE_DETAIL: float = 0.6
+const TREE_DETAIL: float = 0.45
 const TRUNK_SHARE: float = 0.035
 const BUDGET_MSEC: float = 2.0
 const RESELECT: float = 4.0

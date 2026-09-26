@@ -51,6 +51,7 @@ const SEED: int = 5113
 @export var grows_full: float = 0.75
 @export var masked_only: bool = false
 @export var regions: Vector2 = Vector2(-1.0, 2.0)
+@export var reach: float = 1.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -165,10 +166,11 @@ func _lay() -> void:
 		_note_masked_tiles()
 	elif not masked_only:
 		_note_tiles()
-	var near_paint: ShaderMaterial = _paint(Vector4(-1.0, 0.0, NEAR_TO - FADE_OVER, NEAR_TO),
+	var near_paint: ShaderMaterial = _paint(Vector4(-1.0, 0.0, NEAR_TO * reach - FADE_OVER,
+			NEAR_TO * reach),
 			false)
-	var far_paint: ShaderMaterial = _paint(Vector4(FAR_FROM, FAR_FROM + FADE_OVER,
-			FAR_TO - FADE_OVER * 2.0, FAR_TO), true)
+	var far_paint: ShaderMaterial = _paint(Vector4(FAR_FROM * reach, FAR_FROM * reach + FADE_OVER,
+			FAR_TO * reach - FADE_OVER * 2.0, FAR_TO * reach), true)
 	var blades: int = maxi(roundi(grass.density * float(grass.blades) * TILE * TILE * density), 1)
 	_near = _field_part("Near", _tile_mesh(blades, SEGMENTS_NEAR, 1.0), near_paint)
 	_far = _field_part("Far", _tile_mesh(maxi(roundi(float(blades) * FAR_SHARE), 1),
@@ -267,10 +269,10 @@ func _select(view: Array[Plane]) -> void:
 	var near_count: int = 0
 	var far_count: int = 0
 	var block_span: float = TILE * float(BLOCK)
-	var reach: float = FAR_TO + block_span
-	var first: Vector2i = Vector2i(((Vector2(_eye.x, _eye.z) - Vector2.ONE * reach
+	var reach_most: float = FAR_TO * reach + block_span
+	var first: Vector2i = Vector2i(((Vector2(_eye.x, _eye.z) - Vector2.ONE * reach_most
 			- _block_corner) / block_span).floor())
-	var last: Vector2i = Vector2i(((Vector2(_eye.x, _eye.z) + Vector2.ONE * reach
+	var last: Vector2i = Vector2i(((Vector2(_eye.x, _eye.z) + Vector2.ONE * reach_most
 			- _block_corner) / block_span).floor())
 	for down: int in range(first.y, last.y + 1):
 		for across: int in range(first.x, last.x + 1):
@@ -291,10 +293,11 @@ func _select(view: Array[Plane]) -> void:
 func _select_block(key: Vector2i, near_count: int, far_count: int) -> Vector2i:
 	for origin: Vector3 in _blocks[key]:
 		var gap: float = (origin + Vector3(TILE * 0.5, 0.0, TILE * 0.5)).distance_to(_eye)
-		if gap < NEAR_TO + TILE and near_count < TILES_MOST:
+		if gap < NEAR_TO * reach + TILE and near_count < TILES_MOST:
 			_write_tile(_near_buffer, near_count, origin)
 			near_count += 1
-		if gap > FAR_FROM - TILE and gap < FAR_TO + TILE and far_count < TILES_MOST:
+		if gap > FAR_FROM * reach - TILE and gap < FAR_TO * reach + TILE \
+				and far_count < TILES_MOST:
 			_write_tile(_far_buffer, far_count, origin)
 			far_count += 1
 	return Vector2i(near_count, far_count)
@@ -305,7 +308,7 @@ func _select_block(key: Vector2i, near_count: int, far_count: int) -> Vector2i:
 func _block_seen(key: Vector2i, heights: Vector2, span: float, view: Array[Plane]) -> bool:
 	var key_corner: Vector2 = _block_corner + Vector2(key) * span
 	var middle: Vector2 = key_corner + Vector2.ONE * span * 0.5
-	if Vector2(middle.x - _eye.x, middle.y - _eye.z).length() > FAR_TO + span:
+	if Vector2(middle.x - _eye.x, middle.y - _eye.z).length() > FAR_TO * reach + span:
 		return false
 	var low: Vector3 = Vector3(key_corner.x - 1.0, heights.x - 1.5, key_corner.y - 1.0)
 	var high: Vector3 = Vector3(key_corner.x + span + 1.0, heights.y + 2.0,
