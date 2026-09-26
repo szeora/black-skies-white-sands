@@ -20,8 +20,7 @@ signal moved_on()
 # Fills the result screen from a finished battle and shows it.
 func show_result(result: BattleResult) -> void:
 	AudioManager.play_sound(&"won" if result.won else &"fell")
-	verdict.text = "Game Over" if result.perished else "Victory" if result.won \
-			else "Escaped" if result.fled else "Defeat"
+	verdict.text = "Game Over" if result.perished else "Victory" if result.won else "Defeat"
 	var rows: PackedStringArray = [
 		"Rounds  %d" % result.rounds,
 		"Sora  +%d" % result.currency,
@@ -31,6 +30,7 @@ func show_result(result: BattleResult) -> void:
 		"",
 	]
 	rows.append_array(result.goals)
+	rows.append_array(result.scars)
 	for one: Character in result.lost_forever:
 		rows.append("%s is gone for good" % one.display_name)
 	if result.banished:

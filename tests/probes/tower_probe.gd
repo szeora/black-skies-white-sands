@@ -1,5 +1,9 @@
 extends Node
 
+const MET: Array[String] = ["adam", "eleonora", "trevelyan", "gwendolyn", "sharona", "illyas",
+		"morgana", "bellanor", "dante", "astraros", "pandemonica", "lunarica", "orin"]
+const RING: Article = preload("res://items/library/ring_of_might.tres")
+
 var _fails: int = 0
 
 # Walks the tower hall and the loft, opening every station and panel in turn.
@@ -7,6 +11,10 @@ func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await _frames(2)
 	GameState.start_run(GameState.new_run())
+	for id: String in MET:
+		GameState.save_data.recruit(Character.template(StringName(id)))
+	_expect(GameState.save_data.party().size() == 4 and GameState.save_data.roster.size() == 14,
+			"recruits fill the party to four, and the rest wait at the tower")
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(6)
 	var world: Overworld = get_tree().current_scene as Overworld
@@ -25,7 +33,7 @@ func _ready() -> void:
 			"entering the tower musters the party on the hall floor, never on the deck above: %.2f"
 			% aloft)
 	var waits: int = GameState.save_data.roster.size() - GameState.save_data.party().size()
-	_expect(waits == 13 and tower.folk.get_child_count() == waits,
+	_expect(waits == 10 and tower.folk.get_child_count() == waits,
 			"everyone who does not march waits at the tower: %d" % tower.folk.get_child_count())
 	var muster: TowerStation = tower.actors.get_node("Muster") as TowerStation
 	tower.player.global_position = muster.global_position
@@ -50,7 +58,7 @@ func _ready() -> void:
 	for child: Node in tower.folk.get_children():
 		if (child as Resident).record == guard:
 			waiting = child as Resident
-	_expect(tower.folk.get_child_count() == 14 and waiting != null,
+	_expect(tower.folk.get_child_count() == 11 and waiting != null,
 			"the stood-down guardian now waits at the tower")
 	_expect(tower.followers.walkers().size() == 2, "and no longer walks with the party")
 	_expect(waiting.body.tint == guard.tint(), "a resident wears its Character's colour")
@@ -172,6 +180,7 @@ func _ready() -> void:
 	for one: Follower in loft.followers.walkers():
 		upstairs = maxf(upstairs, absf(one.global_position.y))
 	_expect(upstairs < 0.5, "and stands on the floor, not in the air: %.2f" % upstairs)
+	await _check_loft_folk(loft, save_data)
 	loft.player.global_position = loft.stair.global_position
 	await _frames(8)
 	loft.player.interacted.emit()
@@ -202,8 +211,10 @@ func _ready() -> void:
 			tower.rest_panel.tidings.text)
 	var arrivals: int = save_data.roster.size() - roster_before
 	print("roster grew by ", arrivals, " sora ", save_data.inventory.currency)
-	save_data.roster.erase(save_data.member(&"olga"))
-	save_data.roster.erase(save_data.member(&"rya"))
+	var stranger: DailyEvent = load("res://world/tower/omens/stranger.tres") as DailyEvent
+	for one: Character in stranger.arrivals:
+		if one.id != &"wyn" and one.id != &"dorn":
+			save_data.recruit(one)
 	var days: int = 0
 	var joined: int = 0
 	var shards: int = 0
@@ -231,6 +242,43 @@ func _ready() -> void:
 	SaveManager.delete(GameState.slot)
 	print("TOWER done fails=%d" % _fails)
 	get_tree().quit()
+	pass
+
+# That the Smith and the Merchant stand on the floor above, and each does its trade after a talk.
+func _check_loft_folk(loft: TowerLoft, save_data: SaveData) -> void:
+	var merchant: Npc = loft.actors.get_node("Merchant") as Npc
+	var smith: Npc = loft.actors.get_node("Smith") as Npc
+	_expect(merchant.role == Npc.Role.MERCHANT and smith.role == Npc.Role.SMITH,
+			"the Merchant and the Smith stand on the floor above")
+	save_data.inventory.currency = 100
+	loft.player.global_position = merchant.global_position + Vector3(1.2, 0.0, 0.0)
+	await _frames(8)
+	_expect(loft.hud.cue.text.contains("Talk to"), "walking up to the Merchant offers a talk")
+	loft.player.interacted.emit()
+	await _frames(2)
+	_expect(loft.conversation.active(), "and talking opens the conversation")
+	loft.conversation.closed.emit()
+	await _frames(2)
+	_expect(loft.service.visible and loft.player.frozen, "then the shop opens")
+	var potions: int = save_data.inventory.holds(merchant.stock[0])
+	_expect(save_data.buy(merchant.stock[0]) and save_data.inventory.holds(merchant.stock[0])
+			== potions + 1 and save_data.inventory.currency == 100 - merchant.stock[0].value,
+			"buying spends Sora and fills the bag")
+	loft.service.closed.emit()
+	await _frames(2)
+	_expect(not loft.service.visible and not loft.player.frozen, "closing the shop frees you")
+	save_data.inventory.add(RING)
+	var ring: Item = save_data.inventory.fitting(Article.Slot.RING)[0]
+	_expect(save_data.wear_ring(save_data.leader(), ring) and save_data.leader().ring == ring,
+			"a ring goes on")
+	var cost: int = save_data.raise_ring_cost(ring)
+	var purse: int = save_data.inventory.currency
+	_expect(save_data.raise_ring(ring) and ring.tier == 2
+			and save_data.inventory.currency == purse - cost,
+			"the Smith raises it a tier for %d Sora" % cost)
+	_expect(save_data.leader().passives().back().bonus == 2, "and the ring's effect grows with it")
+	loft.player.global_position = loft.stair.global_position + Vector3(0.0, 0.0, -2.0)
+	await _frames(8)
 	pass
 
 # Waits a number of frames.

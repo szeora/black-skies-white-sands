@@ -1,14 +1,7 @@
 [gd_resource type="Resource" script_class="Tactics" format=3]
 
-[ext_resource type="Script" path="res://battle/tactics/tactics.gd" id="1_3813a"]
+[ext_resource type="Script" path="res://battle/tactics/tactics.gd" id="1"]
 
 [resource]
-script = ExtResource("1_3813a")
+script = ExtResource("1")
 display_name = "Brute"
-harm_weight = 1.0
-kill_weight = 24.0
-cost_weight = 0.25
-power_weight = 2.0
-threat_weight = 1.0
-exposed_weight = 0.5
-stir_edge = 4.0

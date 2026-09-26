@@ -9,7 +9,8 @@ const BATTLE: PackedScene = preload("res://battle/battle.tscn")
 const FADE_BAND: float = 8.0
 const FADE_STEP: float = 0.05
 const RESPITE: float = 2.0
-const FLED_RESPITE: float = 6.0
+const WADE_LIMIT: float = 0.2
+const PACK_STEEP: float = 40.0
 const CLEAR_STEP: float = 4.0
 const CLEAR_RINGS: int = 12
 const CLEAR_WAYS: int = 8
@@ -49,6 +50,8 @@ const APPROACH_STEPS: int = 4
 @onready var sand_marks: SandMarks = %SandMarks
 @onready var grass_bend: GrassBend = %GrassBend
 @onready var dust: GPUParticles3D = %Dust
+@onready var conversation: Conversation = %Conversation
+@onready var service: ServicePanel = %Service
 
 var save_data: SaveData = null
 var battle: Battle = null
@@ -61,6 +64,7 @@ var _bearing: float = 0.0
 var _hidden: Array[Node3D] = []
 var _groups: Array[EnemyGroup] = []
 var _shards: Array[Pickup] = []
+var _npcs: NpcHost = null
 var _sea_floor: StaticBody3D = null
 
 # =================================================================================================
@@ -104,6 +108,11 @@ func _ready() -> void:
 	grass_bend.follow(player)
 	deep_guard.struck.connect(_on_struck_at_sea)
 	player.interacted.connect(_on_interacted)
+	_npcs = NpcHost.new()
+	_npcs.name = "Npcs"
+	add_child(_npcs)
+	_npcs.setup(save_data, player, hud, conversation, service)
+	_npcs.recruited.connect(func(_one: Character) -> void: _rally())
 	gate.body_entered.connect(_on_neared)
 	gate.body_exited.connect(_on_left)
 	for child: Node in actors.get_children():
@@ -149,7 +158,8 @@ func _map_marks() -> Array[MapMark]:
 			"", PARTY_TINT, PARTY_WIDE))
 	return roll
 
-# Wires one pack or relic, or deletes it outright if this run already cleared it.
+# Wires one pack, relic or NPC, or deletes it outright if this run already cleared, gathered
+# or recruited it.
 func _adopt(child: Node) -> void:
 	var group: EnemyGroup = child as EnemyGroup
 	if group != null:
@@ -157,9 +167,13 @@ func _adopt(child: Node) -> void:
 			actors.remove_child(group)
 			group.queue_free()
 			return
-		group.watch(player)
+		group.watch(player, terrain, _walkable)
 		group.engaged.connect(_on_engaged)
 		_groups.append(group)
+		return
+	var npc: Npc = child as Npc
+	if npc != null:
+		_npcs.adopt(npc)
 		return
 	var shard: Pickup = child as Pickup
 	if shard != null:
@@ -176,7 +190,6 @@ func _rally() -> void:
 	var party: Array[Character] = save_data.party()
 	if not party.is_empty():
 		player.dress(party[0])
-	player.set_sight_range(save_data.farsighted())
 	followers.form(player, party)
 	pass
 
@@ -192,6 +205,13 @@ func _stand(child: Node) -> void:
 	if prop is EnemyGroup:
 		(prop as EnemyGroup).settle(terrain)
 	pass
+
+# Whether a pack may walk onto a point: dry enough to stand on, and not a cliff.
+func _walkable(point: Vector3) -> bool:
+	for body: WaterBody in waters():
+		if body.depth_at(point.x, point.z) > WADE_LIMIT:
+			return false
+	return terrain.slope_at(point.x, point.z) < PACK_STEEP
 
 # The nearest ground a battlefield can stand on, searched in rings outward. The fight is never
 # given flattened ground: its court lies over the land as it is, so the search wants the whole
@@ -299,7 +319,7 @@ func _reveal(snap: bool) -> void:
 # How visible something at that distance should be, eased unless snapping.
 func _seen(at: Vector3, was: float, snap: bool) -> float:
 	var gap: float = Walker.flat(at - player.global_position).length()
-	var seen: float = clampf((player.reach + FADE_BAND - gap) / FADE_BAND, 0.0, 1.0)
+	var seen: float = clampf((player.sight + FADE_BAND - gap) / FADE_BAND, 0.0, 1.0)
 	return seen if snap else move_toward(was, seen, FADE_STEP)
 
 # -------------------------------------------------------------------------------------------------
@@ -318,9 +338,12 @@ func _on_left(body: Node3D) -> void:
 		hud.prompt("")
 	pass
 
-# Enters the tower, if the party is standing at its door.
+# Enters the tower at its door, or talks to whoever the party is standing by.
 func _on_interacted() -> void:
-	if not _at_gate or _engaged:
+	if _engaged or player.frozen:
+		return
+	if not _at_gate:
+		_npcs.interact()
 		return
 	_engaged = true
 	player.freeze()
@@ -340,10 +363,10 @@ func _on_gathered(shard: Pickup) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# The party came within a pack's reach: the fight is staged on the pack's own spot, the court
+# The party and a pack touched: the fight is staged where the pack stands, the battlefield
 # turned to face the way the party came, with what stands on it hidden and everyone walking on
-# from where they stood.
-func _on_engaged(group: EnemyGroup) -> void:
+# from where they stood; whoever was caught unaware is ambushed.
+func _on_engaged(group: EnemyGroup, ambush: BattleRequest.Ambush) -> void:
 	if _engaged or group.encounter == null or SceneManager.busy():
 		return
 	_engaged = true
@@ -364,7 +387,7 @@ func _on_engaged(group: EnemyGroup) -> void:
 	actors.process_mode = Node.PROCESS_MODE_DISABLED
 	var at: Vector3 = player.global_position
 	GameState.start_battle(group.encounter, group.key, Vector2(at.x, at.z), _party_spots(),
-			group.spots())
+			group.spots(), ambush)
 	SceneManager.swap(_host)
 	pass
 
@@ -445,8 +468,7 @@ func _on_dismissed() -> void:
 		SceneManager.swap(_disband)
 	pass
 
-# Tears the battle down and hands the sands back, with a moment's shelter from the packs; a pack
-# still standing waits for the party to leave its reach before it can start another fight.
+# Tears the battle down and hands the sands back, with a moment's shelter from the packs.
 func _disband() -> void:
 	if battle != null:
 		remove_child(battle)
@@ -458,7 +480,7 @@ func _disband() -> void:
 		_foe.queue_free()
 	elif _foe != null:
 		_foe.show()
-		_foe.disarm()
+		_foe.calm()
 	_foe = null
 	for thing: Node3D in _hidden:
 		if is_instance_valid(thing):
@@ -480,8 +502,7 @@ func _disband() -> void:
 	hud.show()
 	hud.refresh()
 	player.frozen = false
-	var tale: BattleResult = GameState.result
-	player.shelter(FLED_RESPITE if tale != null and tale.fled else RESPITE)
+	player.shelter(RESPITE)
 	AudioManager.play_music(&"world")
 	AudioManager.play_ambience(&"sands")
 	_engaged = false

@@ -1,18 +1,22 @@
 class_name ActionRunner
 extends Node
 
+# The one place a fight changes. It holds a stack of jobs, one outcome each: a deed pushed by the
+# player or the AI, or a reaction a rule or a turn's upkeep queues on top. Each job acts its deed
+# out, then applies it — blows, pools, stacks, Conditions, spent items, checks — and gives any
+# fall its own beat.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 signal began(outcome: Outcome)
-signal stepped(step: Step)
 signal struck(blow: Hit)
 signal felled(unit: Entity)
-signal broke(unit: Entity)
+signal fractured(unit: Entity)
 signal flowed(flow: PoolChange)
+signal dosed(dose: ElementChange)
 signal checked(gate: CheckGate)
-signal weathered(weather: HazardChange)
 signal ended(outcome: Outcome)
 signal settled()
 
@@ -23,16 +27,11 @@ const TELL_TIME: float = 0.9
 const FELL_TIME: float = 0.5
 const TICK_TIME: float = 0.25
 const SETTLE_LIMIT: int = 4096
-const SHAKEN: Condition = preload("res://characters/conditions/shaken.tres")
-const UNNERVED: Condition = preload("res://characters/conditions/unnerved.tres")
-const NERVE_SHARE: int = 3
-const BROKEN: Condition = preload("res://characters/conditions/broken.tres")
-const BREAK_TINT: Color = Color(1.0, 0.55, 0.3)
+const FRACTURE_TINT: Color = Color(1.0, 0.55, 0.3)
 
 # -------------------------------------------------------------------------------------------------
 
 var _battle: Battle = null
-var _formation: Formation = null
 var _rolls: RandomNumberGenerator = null
 var _stack: Array[ActionJob] = []
 
@@ -40,25 +39,30 @@ var _stack: Array[ActionJob] = []
 # METHODS
 # =================================================================================================
 
-# Binds the runner to a battle, its formation and its seeded RNG.
+# Binds the runner to a battle and its seeded RNG.
 func setup(battle: Battle) -> void:
 	_battle = battle
-	_formation = battle.formation
 	_rolls = battle.rolls
 	pass
 
 # -------------------------------------------------------------------------------------------------
 
-# Queues a chosen action, charging its cost to the actor before anything plays.
+# Queues a chosen deed, charging its cost to the actor before anything plays. Readying a
+# Defiance ends the turn; enacting one lets it go.
 func push(outcome: Outcome) -> void:
-	if not outcome.valid:
+	if outcome == null or not outcome.valid:
 		return
-	if outcome.order != null:
-		outcome.order.actor.spend(outcome.cost, outcome.order.action.spell)
-		if outcome.order.action.ends_turn:
-			outcome.order.actor.drain()
-		if outcome.order.action is Attack:
-			outcome.order.actor.notes[&"attacked"] = true
+	var order: Order = outcome.order
+	if order != null and order.actor != null:
+		order.actor.spend(outcome.cost, order.action.pool())
+		if order.action.ends_turn or order.readying:
+			order.actor.drain()
+		if order.action.kind == Action.Kind.DEFIANCE and not order.readying:
+			order.actor.release_hold()
+		if order.action is Ability and (order.action as Ability).basic:
+			order.actor.notes[&"attacked"] = true
+		if not order.readying and _battle.cycle.current == order.actor:
+			order.actor.notes[&"acted"] = true
 	_stack.push_back(ActionJob.of(outcome))
 	began.emit(outcome)
 	pass
@@ -116,14 +120,13 @@ func _advance(delta: float) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# One job's main beat: move, play the animation, then apply once the animation is out.
+# One job's main beat: play the animation, then apply once the animation is out.
 func _effect(job: ActionJob, delta: float) -> void:
 	if job.outcome.barren():
 		job.halt()
 		return
 	if not job.moved:
 		job.moved = true
-		_move(job.outcome)
 		job.wind = maxf(_enact(job.outcome), TELL_TIME if job.outcome.order != null
 				else BLOW_TIME)
 	job.clock += delta
@@ -137,37 +140,12 @@ func _effect(job: ActionJob, delta: float) -> void:
 	job.halt()
 	pass
 
-# Plays the actor's animation for the action and returns how long to wait.
+# Plays the actor's animation for the deed and returns how long to wait.
 func _enact(outcome: Outcome) -> float:
 	var order: Order = outcome.order
 	if order == null or order.actor == null:
 		return BLOW_TIME
 	return order.actor.play_action(order.action)
-
-# Walks every step, refusing what a steadfast unit resists, and lets watchers react.
-func _move(outcome: Outcome) -> void:
-	for step: Step in outcome.steps:
-		if not step.unit.alive():
-			continue
-		elif step.forced and step.unit.steadfast():
-			_rebuff(step.unit)
-			continue
-		_formation.place(step.unit, step.to)
-		stepped.emit(step)
-		for other: Entity in _battle.units():
-			if other != step.unit:
-				_each(other, func(one: Rule) -> Outcome: return one.on_move_seen(other, step, _battle))
-	pass
-
-# The refusal of a forced step, and whatever a condition pays for holding ground.
-func _rebuff(unit: Entity) -> void:
-	unit.show_popup("UNMOVED", Entity.POP_TINT)
-	for one: Condition in unit.worn():
-		if one.rebuff > 0:
-			var made: Outcome = Outcome.natural()
-			made.flows.append(PoolChange.restore(unit, Vitals.Pool.POWER, one.rebuff))
-			react(made)
-	pass
 
 # Queues the reaction every one of a unit's live rules gives back from a hook.
 func _each(unit: Entity, hook: Callable) -> void:
@@ -175,15 +153,20 @@ func _each(unit: Entity, hook: Callable) -> void:
 		react(hook.call(one) as Outcome)
 	pass
 
-# The one place the world actually changes: blows, pools, conditions, hazards, loot, gates.
+# The one place the world actually changes: blows, pools, stacks, conditions, items, a readied
+# Defiance and the checks that gate the rest.
 func _apply(outcome: Outcome) -> bool:
 	var touched: Array[Entity] = []
+	if outcome.holds != null and outcome.order != null:
+		outcome.order.actor.hold(outcome.holds)
 	for blow: Hit in outcome.blows:
 		if not blow.target.alive():
 			continue
 		blow.roll(_rolls)
 		blow.target.wound(blow.amount)
-		_wear_poise(blow)
+		if not blow.target.alive():
+			blow.target.fell_to = blow.attribute
+		_wear_poise(blow.target, _blow_wear(blow))
 		touched.append(blow.target)
 		struck.emit(blow)
 		_answer(blow)
@@ -191,6 +174,12 @@ func _apply(outcome: Outcome) -> bool:
 		if flow.unit.alive():
 			_pour(flow)
 			touched.append(flow.unit)
+	for dose: ElementChange in outcome.doses:
+		if dose.unit.alive():
+			dose.unit.add_stacks(dose.key, dose.amount, dose.source)
+			dosed.emit(dose)
+			if dose.amount > 0 and dose.unit.weak_to(dose.key):
+				_wear_poise(dose.unit, 1)
 	for charm: ConditionChange in outcome.effects:
 		if not charm.unit.alive():
 			continue
@@ -198,13 +187,8 @@ func _apply(outcome: Outcome) -> bool:
 			charm.unit.lift(charm.condition)
 		else:
 			charm.unit.adorn(charm.condition, charm.turns)
-	for sky: HazardChange in outcome.weathers:
-		sky.area.set_hazard(sky.hazard, sky.rounds, sky.source)
-		weathered.emit(sky)
 	for gain: Reward in outcome.gains:
 		_take(gain)
-	for echo: DelayedAction in outcome.echoes:
-		echo.unit.echoes.append(echo)
 	var mourned: bool = false
 	for gate: CheckGate in outcome.gates:
 		gate.roll(_rolls)
@@ -214,13 +198,9 @@ func _apply(outcome: Outcome) -> bool:
 				_each(one.actor, func(rule: Rule) -> Outcome:
 						return rule.on_check_won(one.actor, one, _battle))
 		var branch: Outcome = gate.then if gate.landed else gate.otherwise
-		_move(branch)
 		mourned = _apply(branch) or mourned
 	for unit: Entity in touched:
 		if unit.alive() or unit.down:
-			continue
-		elif unit.can_spare():
-			unit.survive_at_one()
 			continue
 		_fell(unit)
 		mourned = true
@@ -253,66 +233,41 @@ func _take(gain: Reward) -> void:
 		return
 	if gain.item != null:
 		_battle.inventory.stow(gain.item)
-	if gain.currency > 0:
-		var much: int = gain.currency
-		if gain.from != null:
-			much = mini(much, gain.from.purse)
-			gain.from.purse -= much
-		_battle.inventory.earn(much)
+	_battle.inventory.earn(gain.currency)
 	pass
 
-# Moves a pool and notices the moment a unit's essence runs out.
+# Moves a pool, remembering the attribute behind a drain that takes the last of a unit's Life.
 func _pour(flow: PoolChange) -> void:
-	var calm: bool = flow.unit.essence > 0
 	flow.unit.flow(flow.pool, flow.amount)
+	if not flow.unit.alive():
+		flow.unit.fell_to = flow.attribute
 	flowed.emit(flow)
-	if calm and flow.unit.essence == 0 and flow.unit.vitals().essence > 0:
-		_unhinge(flow.unit)
 	if flow.pool == Vitals.Pool.LIFE and flow.amount < 0:
 		flow.unit.clear_unhurt_states()
 	pass
 
-# What a broken mind costs: foes lose Life and nerve, companions take a lasting condition.
-func _unhinge(unit: Entity) -> void:
-	if unit.team == Entity.Team.FOE:
-		var made: Outcome = Outcome.natural()
-		made.flows.append(PoolChange.drain(unit, Vitals.Pool.LIFE,
-				floori(unit.life / float(NERVE_SHARE))))
-		made.effects.append(ConditionChange.upon(unit, UNNERVED))
-		react(made)
-		return
-	var broken: Condition = SHAKEN
-	for one: Rule in unit.rules():
-		if one.break_condition(unit) != null:
-			broken = one.break_condition(unit)
-	unit.adorn(broken, broken.turns)
-	pass
+# How much poise one landed blow costs: one for a critical, one for a blow heavy enough on its own.
+func _blow_wear(blow: Hit) -> int:
+	if blow.missed or blow.amount <= 0:
+		return 0
+	var wear: int = 1 if blow.critical else 0
+	if blow.target.heavy() > 0 and blow.amount >= blow.target.heavy():
+		wear += 1
+	return wear
 
-# What a landed blow costs a Nightmare's poise: one for striking its weakness, one for coming
-# from a Flank, one for a critical. With none left it is Broken: it loses its next turn and takes
-# half again the damage until then.
-func _wear_poise(blow: Hit) -> void:
-	var mark: Entity = blow.target
-	if blow.missed or mark.poise <= 0 or not mark.alive() or mark.wears(BROKEN):
-		return
-	var wear: int = 0
-	var deed: OffensiveAction = blow.deed as OffensiveAction
-	if deed != null and mark.affinity(deed.kind) > 1.0:
-		wear += 1
-	if blow.source != null and blow.source.area != null \
-			and blow.source.area.row == BattleArea.Row.FLANK:
-		wear += 1
-	if blow.critical:
-		wear += 1
-	if wear <= 0:
+# Wears a Nightmare's poise (GAME.md, Fracture). With none left it is Fractured: it loses its next
+# turn and takes half again the damage until then, and the cycle makes its poise whole after.
+func _wear_poise(mark: Entity, wear: int) -> void:
+	var broken: Condition = Entity.fractured_mark()
+	if wear <= 0 or mark.poise <= 0 or not mark.alive() or mark.wears(broken):
 		return
 	mark.poise = maxi(mark.poise - wear, 0)
 	if mark.poise > 0:
-		mark.show_popup("POISE -%d" % wear, BREAK_TINT)
+		mark.show_popup("POISE -%d" % wear, FRACTURE_TINT)
 		return
-	mark.adorn(BROKEN, BROKEN.turns)
-	mark.show_popup("BROKEN", BREAK_TINT)
-	broke.emit(mark)
+	mark.adorn(broken, broken.turns)
+	mark.show_popup("FRACTURED", FRACTURE_TINT)
+	fractured.emit(mark)
 	pass
 
 # Holds a beat over whoever just went down before the job ends.
@@ -322,13 +277,13 @@ func _mourn(job: ActionJob, delta: float) -> void:
 		job.halt()
 	pass
 
-# Puts a unit down once, and lets everyone standing with them react.
+# Puts a unit down once, and lets everyone on its side react.
 func _fell(unit: Entity) -> void:
 	if unit.down:
 		return
 	unit.down = true
 	felled.emit(unit)
 	for other: Entity in _battle.units():
-		if other.area == unit.area and not other.hostile(unit):
+		if not other.hostile(unit):
 			_each(other, func(one: Rule) -> Outcome: return one.on_ally_fell(other, unit, _battle))
 	pass

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/conditions/altered.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Alteration"
+blurb = "The enemy tests Endurance, or turns into something harmless for two turns."
+kind = 1
+target = 0
+cost = 2
+attribute = 2
+might = 0.5
+condition = ExtResource("2")
+check = 1
+skill = 0
+resist = 1

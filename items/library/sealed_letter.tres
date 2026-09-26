@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="KeyItem" format=3]
+
+[ext_resource type="Script" path="res://items/key_item.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sealed Letter"
+blurb = "Placeholder key item: addressed to someone at the tower."
+key = &"sealed_letter"

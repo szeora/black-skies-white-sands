@@ -25,6 +25,9 @@ const DIM_TINT: Color = Color(0.72, 0.70, 0.78)
 
 var _save_data: SaveData = null
 var _shown: Character = null
+var _raise: int = -1
+var _path: Archetype = null
+var _pick: Trait = null
 
 # =================================================================================================
 # METHODS
@@ -52,9 +55,9 @@ func describe(one: Character, save_data: SaveData) -> String:
 		marks.append(tinted("%s %d" % [Attributes.NAMES[kind], score.value(kind)],
 				Attributes.TINTS[kind]))
 	out.append("   ".join(marks))
-	out.append("Life %d / %d   Energy %d   Power %d / %d   Essence %d / %d   Guard %d" % [
+	out.append("Life %d / %d   Energy %d   Power %d / %d   Essence %d / %d" % [
 			one.life(), whole.life, whole.energy, one.power(), whole.power, one.essence(),
-			whole.essence, whole.guard])
+			whole.essence])
 	out.append("")
 	for kind: Attributes.Kind in Attributes.NAMES:
 		var skills: PackedStringArray = []
@@ -70,10 +73,12 @@ func describe(one: Character, save_data: SaveData) -> String:
 	for rule: Passive in one.passives():
 		rules.append(rule.display_name)
 	out.append("Passives: %s" % ", ".join(rules))
-	var deeds: PackedStringArray = []
-	for deed: Action in one.deeds():
-		deeds.append(deed.display_name)
-	out.append("Deeds: %s" % ", ".join(deeds))
+	for kind: int in range(Action.KINDS.size()):
+		var deeds: PackedStringArray = []
+		for deed: Action in one.deeds():
+			if deed.kind == kind and not deed is Use:
+				deeds.append("%s (%d)" % [deed.display_name, deed.cost])
+		out.append("%ss: %s" % [Action.KINDS[kind], ", ".join(deeds)])
 	var picks: PackedStringArray = []
 	for pick: Trait in one.traits:
 		picks.append(pick.display_name)
@@ -149,7 +154,15 @@ func _dress_pip(pip: Button, one: Character) -> void:
 # Switches the sheet to the Character whose portrait was pressed.
 func _on_shown(one: Character) -> void:
 	_shown = one
+	_forget_picks()
 	refresh(_save_data)
+	pass
+
+# Drops whatever was picked toward a level-up.
+func _forget_picks() -> void:
+	_raise = -1
+	_path = null
+	_pick = null
 	pass
 
 # The roster with the marching party first.
@@ -167,65 +180,92 @@ func _paint() -> void:
 	face.texture = _shown.portrait_image()
 	lines.text = describe(_shown, _save_data)
 	Widgets.clear(slots)
-	var arms: Array[Item] = _shown.armaments
-	for index: int in range(Character.ARMAMENT_SLOTS):
-		slots.add_child(_worn("Armament %d" % (index + 1),
-				arms[index] if index < arms.size() else null))
-	slots.add_child(_worn("Armor", _shown.armor))
-	slots.add_child(_worn("Amulet", _shown.amulet))
-	slots.add_child(_aside("Equipment is changed on the Inventory page."))
+	slots.add_child(_worn("Outfit", _shown.outfit if not _shown.outfit.is_empty() else EMPTY))
+	slots.add_child(_worn("Ring", _shown.ring.title() if _shown.ring != null else EMPTY))
+	slots.add_child(_aside("Rings are changed on the Inventory page."))
 	_build_levels()
 	pass
 
-# Builds the level-up section: the traits on offer, and a second archetype at the fifth.
+# Builds the level-up section: a point for one attribute, the trait on offer if the tree has
+# one, and at the fifth level any second archetype, then the button that takes the level.
 func _build_levels() -> void:
 	Widgets.clear(levels)
-	var owed: int = _save_data.pending(_shown)
-	if owed <= 0:
+	if _save_data.pending(_shown) <= 0 or _shown.level >= Character.LEVEL_CAP:
 		return
+	var next: int = _shown.level + 1
 	var gain: Label = Label.new()
-	gain.text = "%s reaches level %d: %d more Life%s" % [_shown.display_name, _shown.level + 1,
-			10 + _shown.attributes().strength,
-			", and a second Archetype" if _shown.level + 1 == SaveData.SECOND_PATH else ""]
+	gain.text = "%s reaches level %d: %d more Life, and a point into one attribute%s" % [
+			_shown.display_name, next, 10 + _shown.attributes().strength,
+			", and a second Archetype" if _shown.second_path_due() else ""]
+	gain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	levels.add_child(gain)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 12)
-	levels.add_child(row)
+	var points: HBoxContainer = HBoxContainer.new()
+	points.add_theme_constant_override(&"separation", 8)
+	levels.add_child(points)
+	for kind: Attributes.Kind in Attributes.NAMES:
+		var pip: Button = _choice("+1 %s" % Attributes.NAMES[kind], int(kind) == _raise)
+		pip.add_theme_color_override(&"font_color", Attributes.TINTS[kind])
+		pip.pressed.connect(func() -> void:
+				_raise = int(kind)
+				_paint())
+		points.add_child(pip)
+	if _shown.second_path_due():
+		var paths: GridContainer = GridContainer.new()
+		paths.columns = 4
+		levels.add_child(paths)
+		for path: Archetype in GameState.archetypes(null):
+			if _shown.archetypes.has(path):
+				continue
+			var pip: Button = _choice(path.display_name, path == _path)
+			pip.tooltip_text = path.blurb
+			pip.add_theme_color_override(&"font_color", path.vocation.tint)
+			pip.pressed.connect(func() -> void:
+					_path = path
+					_paint())
+			paths.add_child(pip)
 	var picks: Array[Trait] = _shown.choices()
-	for pick: Trait in picks:
-		row.add_child(_take("%s\n%s" % [pick.display_name, pick.blurb], pick))
-	if picks.is_empty():
-		row.add_child(_take("Take level %d" % (_shown.level + 1), null))
+	if not picks.is_empty():
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 8)
+		levels.add_child(row)
+		for pick: Trait in picks:
+			var pip: Button = _choice("%s\n%s" % [pick.display_name, pick.blurb], pick == _pick)
+			pip.pressed.connect(func() -> void:
+					_pick = pick
+					_paint())
+			row.add_child(pip)
+	var take: Button = Button.new()
+	take.custom_minimum_size = PICK_SIZE
+	take.focus_mode = Control.FOCUS_ALL
+	take.text = "Take level %d" % next
+	take.disabled = _raise < 0 or (_shown.second_path_due() and _path == null) \
+			or (not picks.is_empty() and _pick == null)
+	take.pressed.connect(_on_taken)
+	levels.add_child(take)
 	pass
 
-# One level-up button for a trait.
-func _take(text: String, pick: Trait) -> Button:
+# One level-up choice, lit gold when it is the one picked.
+func _choice(text: String, picked: bool) -> Button:
 	var pip: Button = Button.new()
-	pip.custom_minimum_size = PICK_SIZE
+	pip.custom_minimum_size = Vector2(150.0, 44.0)
 	pip.focus_mode = Control.FOCUS_ALL
+	pip.toggle_mode = true
+	pip.set_pressed_no_signal(picked)
 	pip.text = text
-	pip.pressed.connect(_on_taken.bind(pick))
 	return pip
 
-# Takes a level with the chosen trait and repaints.
-func _on_taken(pick: Trait) -> void:
-	var path: Archetype = null
-	if _shown.level + 1 == SaveData.SECOND_PATH:
-		path = _second(_shown)
-	_shown.level_up(pick, path)
+# Takes a level with what was picked and repaints.
+func _on_taken() -> void:
+	if _raise < 0:
+		return
+	_shown.level_up(_raise as Attributes.Kind, _pick,
+			_path if _shown.second_path_due() else null)
+	_forget_picks()
 	refresh(_save_data)
 	pass
 
-# The first archetype of this Character's vocation they have not already taken.
-func _second(one: Character) -> Archetype:
-	for named: String in GameState.ARCHETYPES:
-		var path: Archetype = load("res://characters/archetypes/%s.tres" % named) as Archetype
-		if path != null and path.vocation == one.vocation and not one.archetypes.has(path):
-			return path
-	return null
-
-# One equipment row: the slot's name and what is in it.
-func _worn(label: String, item: Item) -> HBoxContainer:
+# One row of what a Character carries: its name and what it is.
+func _worn(label: String, what: String) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 12)
 	var tag: Label = Label.new()
@@ -234,7 +274,7 @@ func _worn(label: String, item: Item) -> HBoxContainer:
 	tag.add_theme_color_override(&"font_color", DIM_TINT)
 	row.add_child(tag)
 	var worn: Label = Label.new()
-	worn.text = item.title() if item != null else EMPTY
+	worn.text = what
 	worn.custom_minimum_size = PICK_SIZE
 	row.add_child(worn)
 	return row

@@ -1,26 +1,27 @@
 class_name Article
 extends Resource
 
+# Anything the party carries (GAME.md, Inventory). Only a ring is worn; everything else sits in
+# the shared bag, and what it does in a fight, if anything, is its `effect`.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-enum Slot { NONE, ARMAMENT, ARMOR, AMULET }
-enum Weight { LIGHT, MEDIUM, HEAVY }
+enum Slot { NONE, RING }
 
 # -------------------------------------------------------------------------------------------------
 
 @export var display_name: String = ""
 @export_multiline var blurb: String = ""
 @export var value: int = 0
-@export var throwable: bool = false
-@export var grants: Array[Action] = []
+@export var effect: Ability = null
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Whether many of these share one inventory entry, which only unequippable things do.
+# Whether many of these share one inventory entry, which only unworn things do.
 func stacks() -> bool:
 	return slot() == Slot.NONE
 
@@ -28,10 +29,14 @@ func stacks() -> bool:
 # HOOKS
 # =================================================================================================
 
-# Which equipment slot this article fills; NONE means it is not worn.
+# Which slot this is worn in; NONE means it is not worn.
 func slot() -> Slot:
 	return Slot.NONE
 
 # The display category an item list groups this under.
 func category() -> String:
 	return "Article"
+
+# Whether this does something when used in battle.
+func fights() -> bool:
+	return effect != null

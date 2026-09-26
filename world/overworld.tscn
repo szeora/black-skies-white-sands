@@ -11,9 +11,9 @@
 [ext_resource type="Resource" path="res://world/library/warband.tres" id="10_warband"]
 [ext_resource type="PackedScene" path="res://world/tower/tower_station.tscn" id="11_station"]
 [ext_resource type="Script" path="res://world/follower_group.gd" id="12_parade"]
-[ext_resource type="Resource" path="res://items/library/charm.tres" id="13_charm"]
-[ext_resource type="Resource" path="res://items/library/heavy_armor.tres" id="14_armor"]
-[ext_resource type="Resource" path="res://items/library/glass.tres" id="15_glass"]
+[ext_resource type="Resource" path="res://items/library/ring_of_might.tres" id="13_charm"]
+[ext_resource type="Resource" path="res://items/library/ring_of_vigor.tres" id="14_armor"]
+[ext_resource type="Resource" path="res://items/library/moon_shard.tres" id="15_glass"]
 [ext_resource type="Script" path="res://world/world_camera.gd" id="16_eye"]
 [ext_resource type="PackedScene" path="res://world/terrain/terrain.tscn" id="17_terrain"]
 [ext_resource type="Texture2D" path="res://world/terrain/height.exr" id="18_height"]
@@ -25,7 +25,16 @@
 [ext_resource type="Script" path="res://world/terrain/water_ripples.gd" id="24_ripples"]
 [ext_resource type="PackedScene" path="res://world/deep_sea_guard.tscn" id="25_guard"]
 [ext_resource type="PackedScene" path="res://world/terrain/sand_marks.tscn" id="26_marks"]
-[ext_resource type="Resource" path="res://items/library/hourglass.tres" id="27_hourglass"]
+[ext_resource type="Resource" path="res://items/library/hourglass_ring.tres" id="27_hourglass"]
+[ext_resource type="Resource" path="res://world/library/wisps.tres" id="40_wisps"]
+[ext_resource type="PackedScene" path="res://world/npc.tscn" id="41_npc"]
+[ext_resource type="PackedScene" path="res://interface/dialogue/conversation.tscn" id="42_conversation"]
+[ext_resource type="PackedScene" path="res://interface/panels/service.tscn" id="43_service"]
+[ext_resource type="Resource" path="res://characters/roster/adam.tres" id="44_adam"]
+[ext_resource type="Resource" path="res://characters/roster/eleonora.tres" id="45_eleonora"]
+[ext_resource type="Resource" path="res://characters/roster/gwendolyn.tres" id="46_gwendolyn"]
+[ext_resource type="Resource" path="res://characters/roster/trevelyan.tres" id="47_trevelyan"]
+[ext_resource type="Resource" path="res://characters/npcs/healer.tres" id="48_healer"]
 [ext_resource type="PackedScene" path="res://world/terrain/surf.tscn" id="28_surf"]
 [ext_resource type="Script" path="res://world/terrain/vegetation.gd" id="29_grass"]
 [ext_resource type="Resource" path="res://world/terrain/flora/tower_grass.tres" id="30_grass"]
@@ -208,18 +217,61 @@ position = Vector3(0, 0, 9)
 
 [node name="Pack1" parent="Actors" instance=ExtResource("5_pack")]
 position = Vector3(28, 0, 18)
-key = &"husks_east"
-encounter = ExtResource("8_husks")
+key = &"wisp_east"
+encounter = ExtResource("40_wisps")
 
 [node name="Pack2" parent="Actors" instance=ExtResource("5_pack")]
 position = Vector3(-32, 0, 24)
-key = &"wraiths_west"
-encounter = ExtResource("9_wraiths")
+key = &"wisp_west"
+encounter = ExtResource("40_wisps")
 
 [node name="Pack3" parent="Actors" instance=ExtResource("5_pack")]
-position = Vector3(16, 0, -14)
-key = &"warband_north"
+position = Vector3(40, 0, -44)
+key = &"husks_north"
+encounter = ExtResource("8_husks")
+
+[node name="Pack4" parent="Actors" instance=ExtResource("5_pack")]
+position = Vector3(-96, 0, -40)
+key = &"wraiths_far"
+encounter = ExtResource("9_wraiths")
+
+[node name="Waypoint1" type="Marker3D" parent="Actors/Pack4"]
+
+[node name="Waypoint2" type="Marker3D" parent="Actors/Pack4"]
+position = Vector3(16, 0, 16)
+
+[node name="Waypoint3" type="Marker3D" parent="Actors/Pack4"]
+position = Vector3(-8, 0, -16)
+
+[node name="Pack5" parent="Actors" instance=ExtResource("5_pack")]
+position = Vector3(84, 0, -76)
+key = &"warband_far"
 encounter = ExtResource("10_warband")
+
+[node name="Adam" parent="Actors" instance=ExtResource("41_npc")]
+position = Vector3(-14, 0, 6)
+record = ExtResource("44_adam")
+role = 1
+
+[node name="Eleonora" parent="Actors" instance=ExtResource("41_npc")]
+position = Vector3(14, 0, 6)
+record = ExtResource("45_eleonora")
+role = 1
+
+[node name="Gwendolyn" parent="Actors" instance=ExtResource("41_npc")]
+position = Vector3(-12, 0, -12)
+record = ExtResource("46_gwendolyn")
+role = 1
+
+[node name="Trevelyan" parent="Actors" instance=ExtResource("41_npc")]
+position = Vector3(12, 0, -12)
+record = ExtResource("47_trevelyan")
+role = 1
+
+[node name="Healer" parent="Actors" instance=ExtResource("41_npc")]
+position = Vector3(-8, 0, 20)
+record = ExtResource("48_healer")
+role = 2
 
 [node name="Relic1" parent="Actors" instance=ExtResource("6_relic")]
 position = Vector3(-16, 0, 10)
@@ -242,4 +294,13 @@ key = &"shard_ridge"
 article = ExtResource("27_hourglass")
 
 [node name="Hud" parent="." instance=ExtResource("7_trail")]
+unique_name_in_owner = true
+
+[node name="Conversation" parent="." instance=ExtResource("42_conversation")]
+unique_name_in_owner = true
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Service" parent="Overlay" instance=ExtResource("43_service")]
 unique_name_in_owner = true

@@ -22,7 +22,6 @@ var against: Skills.Kind = Skills.Kind.REFLEX
 var rival_edge: Edge = Edge.NONE
 var rival_shift: int = 0
 var difficulty: int = 10
-var flat: bool = false
 
 # -------------------------------------------------------------------------------------------------
 
@@ -31,6 +30,7 @@ var total: int = 0
 var opposed: int = 0
 var passed: bool = false
 var critical: bool = false
+var fumbled: bool = false
 
 # =================================================================================================
 # METHODS
@@ -58,16 +58,6 @@ static func contest(who: Entity, kind: Skills.Kind, versus: Entity,
 	made.rival_edge = versus.edge(resist)
 	return made
 
-# A flat contest of two given numbers, with no skills behind it.
-static func between(who: Entity, ours: int, versus: Entity, theirs: int) -> SkillCheck:
-	var made: SkillCheck = SkillCheck.new()
-	made.actor = who
-	made.rival = versus
-	made.flat = true
-	made.shift = ours
-	made.rival_shift = theirs
-	return made
-
 # The difficulty a caster sets, ten plus the attribute behind the spell.
 static func difficulty_of(caster: Entity, kind: Attributes.Kind) -> int:
 	return DC_BASE + caster.score(kind)
@@ -87,53 +77,62 @@ static func faces(bent: Edge) -> Array[float]:
 
 # -------------------------------------------------------------------------------------------------
 
-# What the actor adds to the die: their skill, any shift, and their luck.
+# What the actor adds to the die: their skill and any shift.
 func bonus() -> int:
-	return (shift if flat else actor.skill(skill) + shift) + actor.luck()
+	return actor.skill(skill) + shift
 
 # What the rival adds against it, or nothing in an unopposed check.
 func resistance() -> int:
 	if rival == null:
 		return 0
-	return (rival_shift if flat else rival.skill(against)) + rival.luck()
+	return rival.skill(against) + rival_shift
 
 # The odds this check passes, computed rather than sampled, so the preview can show them. A
-# natural 20 always passes; any other face passes when it meets the difficulty, or when it beats
-# every rival face below a line, which the rival's running odds answer in one read.
+# natural 20 always passes and a natural 1 always fails; any other face passes when it meets the
+# difficulty, or when it beats every rival face below a line, which the rival's running odds
+# answer in one read.
 func chance() -> float:
 	var mine: Array[float] = SkillCheck.faces(edge)
 	var total_odds: float = mine[DIE]
 	if rival == null:
 		var needed: int = difficulty - bonus()
-		for face: int in range(1, DIE):
+		for face: int in range(2, DIE):
 			if face >= needed:
 				total_odds += mine[face]
 		return total_odds
 	var at_most: Array[float] = SkillCheck._at_most(rival_edge)
 	var lead: int = bonus() - resistance()
-	for face: int in range(1, DIE):
+	for face: int in range(2, DIE):
 		total_odds += mine[face] * at_most[clampi(face + lead - 1, 0, DIE)]
 	return total_odds
 
-# Rolls the check for real, spending both sides' luck, and records what happened.
+# Rolls the check for real and records what happened.
 func roll(rolls: RandomNumberGenerator) -> bool:
 	rolled = SkillCheck._die(rolls, edge)
 	total = rolled + bonus()
 	critical = rolled == DIE
+	fumbled = rolled == 1
 	if rival == null:
-		passed = critical or total >= difficulty
+		passed = critical or (not fumbled and total >= difficulty)
 	else:
 		opposed = SkillCheck._die(rolls, rival_edge) + resistance()
-		passed = critical or total > opposed
-		rival.spend_luck()
-	actor.spend_luck()
+		passed = critical or (not fumbled and total > opposed)
 	return passed
 
-# The check as it reads in a preview: the skill and what it is against.
+# What the roll reads as over the roller: never its numbers, only how it went, criticals marked.
+func verdict() -> String:
+	if critical:
+		return "CRITICAL SUCCESS"
+	elif fumbled:
+		return "CRITICAL FAILURE"
+	return "SUCCESS" if passed else "FAILURE"
+
+# The check as it reads in a preview: who rolls which skill, and against what, never the
+# difficulty itself.
 func line() -> String:
 	var kind: String = Skills.NAMES[skill]
 	if rival == null:
-		return "%s %d" % [kind, difficulty]
+		return "%s test (%s)" % [kind, actor.title()]
 	return "%s vs %s" % [kind, Skills.NAMES[against]]
 
 # =================================================================================================

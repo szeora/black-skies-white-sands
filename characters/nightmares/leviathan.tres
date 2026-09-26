@@ -1,35 +1,36 @@
 [gd_resource type="Resource" script_class="Nightmare" format=3]
 
-[ext_resource type="Script" uid="uid://c2lu0rrq1l2k7" path="res://characters/nightmare.gd" id="1_nightmare"]
-[ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="2_action"]
-[ext_resource type="Texture2D" uid="uid://bsdoy81iqefeq" path="res://assets/textures/placeholder/face_husk.png" id="3_face"]
-[ext_resource type="Resource" path="res://battle/tactics/brute.tres" id="4_tactics"]
-[ext_resource type="Resource" path="res://actions/library/claw.tres" id="5_claw"]
-[ext_resource type="Resource" path="res://actions/library/move.tres" id="6_move"]
-[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="9_attributes"]
+[ext_resource type="Script" path="res://characters/nightmare.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/placeholder/face_husk.png" id="2"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Resource" path="res://actions/library/nightmares/leviathan_bite.tres" id="4"]
+[ext_resource type="Resource" path="res://actions/library/nightmares/leviathan_undertow.tres" id="5"]
+[ext_resource type="Script" path="res://actions/action.gd" id="6"]
+[ext_resource type="Resource" path="res://battle/tactics/warden.tres" id="7"]
 
-[sub_resource type="Resource" id="Attributes_0"]
-script = ExtResource("9_attributes")
-strength = 16
-dexterity = 6
-intellect = 4
-psyche = 10
+[sub_resource type="Resource" id="Sub_1"]
+script = ExtResource("3")
+strength = 8
+dexterity = 2
+intellect = 2
+psyche = 4
 
 [resource]
-script = ExtResource("1_nightmare")
+script = ExtResource("1")
 display_name = "Leviathan"
-blurb = "Placeholder: what waits in the deep sea, all but unbeatable, so no one swims off the edge of the world."
-tint = Color(0.12, 0.16, 0.26, 1)
-portrait = ExtResource("3_face")
+blurb = "Placeholder: what circles under the deep sea."
+tint = Color(0.16, 0.22, 0.34, 1)
+portrait = ExtResource("2")
 stature = 3.0
-alone = true
-life = 999
-energy = 8
-initiative = 12
-guard = 40
+life = 480
+energy = 4
+power = 0
+essence = 0
+scores = SubResource("Sub_1")
 poise = 8
-scores = SubResource("Attributes_0")
-actions = Array[ExtResource("2_action")]([ExtResource("5_claw"), ExtResource("6_move")])
-tactics = ExtResource("4_tactics")
-experience = 400
-currency = 80
+weak_to = Array[StringName]([])
+resists = Array[StringName]([])
+actions = Array[ExtResource("6")]([ExtResource("4"), ExtResource("5")])
+tactics = ExtResource("7")
+experience = 200
+currency = 32

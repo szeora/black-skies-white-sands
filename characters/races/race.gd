@@ -1,6 +1,9 @@
 class_name Race
 extends Resource
 
+# Where a Character comes from (GAME.md, Races): one Action, one Spell and one Defiance of its
+# own, each costing 1 of its pool.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -13,3 +16,4 @@ extends Resource
 
 @export var action: Action = null
 @export var spell: Action = null
+@export var defiance: Action = null

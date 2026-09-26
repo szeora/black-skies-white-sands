@@ -13,7 +13,6 @@ const EASE: float = 5.0
 const SHAKE_FALL: float = 1.2
 const SHAKE_RATE: float = 30.0
 const SHAKE_MOST: float = 0.15
-const AIM_SHARE: float = 0.55
 const FOE_SHARE: float = 0.3
 const NEAR_HALF: float = 0.5
 const BLOCK_WIDE: float = 1.6
@@ -35,11 +34,11 @@ const GROUND_CLEARANCE: float = 1.0
 
 # -------------------------------------------------------------------------------------------------
 
-@export var over_back: float = 6.0
+@export var over_back: float = 3.0
 @export var over_high: float = 2.0
-@export var over_side: float = 2.2
+@export var over_side: float = 1.75
 @export var over_ahead: float = 10.0
-@export var over_aim: float = 2.4
+@export var over_aim: float = 1.5
 @export var front_away: float = 16.0
 @export var front_behind: float = 12.0
 @export var front_high: float = 7.0
@@ -180,7 +179,10 @@ func _aim_goal() -> Vector3:
 		else:
 			var aimed_at: Vector3 = toward if toward.is_finite() \
 					else here + _facing(subject) * over_ahead
-			goal = here.lerp(Vector3(aimed_at.x, here.y, aimed_at.z), AIM_SHARE)
+			var ahead: Vector3 = _flat(aimed_at - here)
+			if ahead.length() < 0.01:
+				ahead = _facing(subject)
+			goal = here + ahead.normalized() * over_ahead
 	if marked.is_finite():
 		goal = goal.lerp(Vector3(marked.x, goal.y, marked.z), MARK_SHARE)
 	return goal

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Foretold"
+blurb = "You saw this coming: Wisdom against the mover's Deception, or its move comes to nothing."
+kind = 2
+target = 0
+cost = 2
+attribute = 3
+might = 0.5
+check = 2
+skill = 9
+resist = 11
+answer = 1

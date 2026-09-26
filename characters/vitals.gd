@@ -16,4 +16,3 @@ var energy: int = 3
 var power: int = 3
 var essence: int = 3
 var initiative: int = 0
-var guard: int = 0

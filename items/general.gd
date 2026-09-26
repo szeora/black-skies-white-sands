@@ -1,11 +1,8 @@
 class_name General
 extends Article
 
-# =================================================================================================
-# ELEMENTS
-# =================================================================================================
-
-@export var harm: int = 0
+# Grenades and other simple goods: a grenade deals damage to every enemy and may leave an
+# element behind, all of which is its effect (GAME.md, Inventory).
 
 # =================================================================================================
 # HOOKS

@@ -13,26 +13,27 @@ var target: Entity = null
 var source: Entity = null
 var deed: Action = null
 var raw: int = 0
-var guard: int = 0
 var amount: int = 0
 var chance: float = 0.0
 var critical: bool = false
 var missed: bool = false
 var reflex: bool = false
+var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
 var remarks: PackedStringArray = []
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# One blow of raw damage against a soak, already reduced to what would land.
-static func upon(whom: Entity, from: Entity, harm: int, soak: int = 0) -> Hit:
+# One blow of damage against a unit, driven by an attribute, which is what a fall to it scars.
+static func upon(whom: Entity, from: Entity, harm: int,
+		driven: Attributes.Kind = Attributes.Kind.STRENGTH) -> Hit:
 	var made: Hit = Hit.new()
 	made.target = whom
 	made.source = from
-	made.raw = harm
-	made.guard = maxi(soak, 0)
-	made.amount = maxi(harm - made.guard, 0)
+	made.raw = maxi(harm, 0)
+	made.amount = made.raw
+	made.attribute = driven
 	return made
 
 # -------------------------------------------------------------------------------------------------
@@ -45,15 +46,13 @@ func miss() -> void:
 	chance = 0.0
 	pass
 
-# Whether this would put the target down, counting their shell and anything that spares them.
+# Whether this would put the target down.
 func lethal() -> bool:
-	if target == null or target.undying() or target.can_spare():
-		return false
-	return target.life + target.shell <= amount
+	return target != null and target.life <= amount
 
-# What this would deal on a critical, after the same soak.
+# What this would deal on a critical.
 func crit_amount() -> int:
-	return maxi(roundi(float(raw) * CRIT_SCALE) - guard, 0)
+	return roundi(float(raw) * CRIT_SCALE)
 
 # The damage this is worth on average, weighted by the chance of a critical.
 func expected() -> float:

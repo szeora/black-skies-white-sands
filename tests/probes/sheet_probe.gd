@@ -1,9 +1,14 @@
 extends Node
 
-const BATTLE: PackedScene = preload("res://battle/battle.tscn")
-const IDS: Array[String] = ["dreamer", "trevelyan", "sharona", "evan", "adam", "gwendolyn",
-		"leonie", "owen", "morgan", "bellanor", "astraros", "rya", "olga", "wallace", "mistra",
-		"alpachol", "erina"]
+# The Sheet (GAME.md): every authored file loads, the 24 companions derive their attributes and
+# fundamentals by the rules, a Dreamer made on the new-game page is whole, the save round-trips
+# the rework's fields (points, ring, class) and carries a version-6 save forward, and the stranger
+# omen brings each companion once.
+
+const IDS: Array[String] = ["adam", "eleonora", "gwendolyn", "trevelyan", "sharona", "illyas",
+		"morgana", "bellanor", "dante", "astraros", "pandemonica", "lunarica", "orin", "mistra",
+		"theron", "erinna", "riven", "neve", "maelor", "nuria", "ur", "bren", "dorn", "wyn"]
+const RING: Article = preload("res://items/library/ring_of_vigor.tres")
 
 var _fails: int = 0
 
@@ -13,24 +18,21 @@ func _ready() -> void:
 	_check_files("res://")
 	_check_sheets()
 	_check_origin()
-	await _check_order()
 	_check_save()
+	_check_migration()
 	_check_omen()
 	print("SHEET done fails=%d" % _fails)
 	get_tree().quit()
 	pass
 
-# That every authored resource in a folder loads and names a script.
+# That every authored resource and scene under a folder loads.
 func _check_files(dir: String) -> void:
 	for sub: String in DirAccess.get_directories_at(dir):
-		if not sub.begins_with("."):
+		if not sub.begins_with(".") and sub != "addons":
 			_check_files(dir.path_join(sub))
 	for file: String in DirAccess.get_files_at(dir):
-		if file.ends_with(".gd") or file.ends_with(".tres") or file.ends_with(".tscn"):
-			if file == "sheet_probe.gd":
-				continue
-			var made: Resource = load(dir.path_join(file))
-			if made == null:
+		if file.ends_with(".tres") or file.ends_with(".tscn"):
+			if load(dir.path_join(file)) == null:
 				_expect(false, "loads " + dir.path_join(file))
 	pass
 
@@ -41,55 +43,57 @@ func _line(one: Character) -> String:
 			one.attributes().line(), whole.life, whole.energy, whole.power, whole.essence,
 			whole.initiative]
 
-# That every roster Character derives a full, sane sheet.
+# That the 24 companions are GAME.md's, four to a race and one to a class each, and derive.
 func _check_sheets() -> void:
+	var races: Dictionary[String, int] = {}
+	var calls: Dictionary[String, bool] = {}
 	var lowest: int = 99
 	for key: String in IDS:
 		var one: Character = Character.template(StringName(key))
-		_expect(one != null, "template " + key)
+		_expect(one != null and String(one.id) == key, "template " + key)
 		if one == null:
 			continue
 		print(_line(one))
+		races[one.race.display_name] = races.get(one.race.display_name, 0) + 1
+		calls["%s %s" % [one.race.display_name, one.vocation.display_name]] = true
 		var score: Attributes = one.attributes()
 		lowest = mini(lowest, mini(mini(score.strength, score.dexterity),
 				mini(score.intellect, score.psyche)))
+		_expect(one.archetype().vocation == one.vocation, "%s's archetype is of their class"
+				% one.display_name)
+	_expect(races.size() == 6 and races.values().max() == 4 and races.values().min() == 4,
+			"six races, four companions each: %s" % races)
+	_expect(calls.size() == 24, "every race has one of each class")
 	_expect(lowest >= 1, "every attribute on the roster is at least 1 (lowest %d)" % lowest)
-	var evan: Character = Character.template(&"evan").copied()
-	_expect(_line(evan).ends_with("STR 6  DEX 2  INT 1  PSY 1  L36 E4 P3 S3 I2"),
-			"Evan the Barbarian derives by hand")
-	var trev: Character = Character.template(&"trevelyan").copied()
-	_expect(_line(trev).ends_with("STR 1  DEX 5  INT 2  PSY 2  L31 E5 P4 S4 I5"),
-			"Trevelyan the Hunter derives by hand")
-	_expect(trev.skill(Skills.Kind.FINESSE) == 5 and trev.skill(Skills.Kind.VOLITION) == 2,
-			"skills read their attribute")
-	_expect(trev.farsighted(), "the Hunter is farsighted")
-	evan.level = 3
-	_expect(evan.vitals().life == 68, "life scales by level: %d" % evan.vitals().life)
-	evan.take_scar(Scar.taken("Test", Attributes.Kind.STRENGTH))
-	_expect(evan.vitals().life == 65 and evan.attributes().strength == 5,
-			"a strength scar lowers strength and life")
-	_expect(Character.template(&"evan").scars.is_empty(), "the template stays untouched")
+	var riven: Character = Character.template(&"riven").copied()
+	_expect(_line(riven).ends_with("STR 7  DEX 3  INT 1  PSY 1  L37 E4 P3 S3 I3"),
+			"Riven the Drake Warrior Barbarian derives by hand: %s" % _line(riven))
+	var wyn: Character = Character.template(&"wyn").copied()
+	_expect(_line(wyn).ends_with("STR 3  DEX 1  INT 1  PSY 7  L33 E3 P3 S6 I1"),
+			"Wyn the Colossus Cleric Theurge derives by hand: %s" % _line(wyn))
+	_expect(Character.template(&"morgana").gender == Character.Gender.FEMALE
+			and Character.template(&"dante").gender == Character.Gender.MALE,
+			"genders as GAME.md gives them")
+	riven.level = 3
+	_expect(riven.vitals().life == 71, "life grows by 10 + Strength a level: %d"
+			% riven.vitals().life)
+	riven.take_scar(Scar.taken("Test", Attributes.Kind.STRENGTH))
+	_expect(riven.vitals().life == 68 and riven.attributes().strength == 6,
+			"a Strength scar lowers Strength, and Life with it")
+	_expect(Character.template(&"riven").scars.is_empty(), "the template stays untouched")
 	var deeds: PackedStringArray = []
-	for deed: Action in Character.template(&"trevelyan").deeds():
+	for deed: Action in riven.deeds():
 		deeds.append(deed.display_name)
-	print("trevelyan deeds ", deeds)
-	_expect(deeds.has("Light Bow") and deeds.has("Mark") and not deeds.has("Hide"),
-			"deeds gather base and archetype actions")
-	var tree: TraitTree = Character.template(&"gwendolyn").tree
-	_expect(tree != null and tree.at(2).size() == 2 and tree.at(10).size() == 2,
-			"the placeholder tree offers two traits a level")
+	_expect(deeds.size() == 8 and deeds[0] == "Attack" and deeds.has("Scorch")
+			and deeds.has("Frenzy") and deeds.has("Use an Item"),
+			"the Attack, three for the race, three for the archetype, and an item: %s" % deeds)
+	_expect(riven.passives().size() == 1 and riven.passives()[0].display_name == "Bolster",
+			"a Warrior carries its class's passive")
 	pass
 
-# That a Dreamer built on the new-game page comes out whole.
+# That a Dreamer built on the new-game page comes out whole, and a ring adds what it grants.
 func _check_origin() -> void:
 	var kinds: Array[Vocation] = GameState.vocations()
-	_expect(kinds.size() == 4, "four vocations")
-	var total: int = 0
-	for kind: Vocation in kinds:
-		var paths: Array[Archetype] = GameState.archetypes(kind)
-		total += paths.size()
-		_expect(paths.size() == 4, "%s has four archetypes" % kind.display_name)
-	_expect(total == 16, "sixteen archetypes")
 	var rogue: Vocation = kinds[1]
 	var thief: Archetype = GameState.archetypes(rogue)[0]
 	var face: Texture2D = load(
@@ -99,42 +103,14 @@ func _check_origin() -> void:
 	print(_line(made))
 	_expect(made.immortal() and made.cognomen == "Vanquisher of the Night",
 			"the Dreamer is immortal and titled")
-	_expect(made.attributes().dexterity == 6 and made.vitals().energy == 6,
-			"a Rogue Thief Dreamer has DEX 6 and 6 energy")
+	_expect(made.attributes().dexterity == 7 and made.vitals().energy == 6,
+			"a Rogue Thief Dreamer has Dexterity 7 and 6 Energy")
+	var life: int = made.vitals().life
+	made.wear(Item.of(RING, 2))
+	_expect(made.vitals().life == life + 16, "a tier-2 Ring of Vigor adds 16 Life")
 	pass
 
-# That the roster orders the marching party first.
-func _check_order() -> void:
-	GameState.save_data = null
-	GameState.battle_request = null
-	var battle: Battle = BATTLE.instantiate() as Battle
-	get_tree().root.add_child(battle)
-	await _frames(4)
-	var names: PackedStringArray = []
-	for unit: Entity in TurnCycle.ordered(battle.units()):
-		names.append("%s:%d" % [unit.title(), unit.initiative])
-	print("order ", names)
-	_expect(names[0].begins_with("Trevelyan"), "the most dextrous acts first")
-	var mage: Entity = null
-	for unit: Entity in battle.side(Entity.Team.ALLY):
-		if unit.character.id == &"dreamer":
-			mage = unit
-	_expect(mage != null and mage.power == 6 and mage.energy == 3 and mage.life == 31,
-			"the unit reads life, energy and power from the sheet")
-	var bolt: Action = null
-	for deed: Action in mage.deeds():
-		if deed.spell:
-			bolt = deed
-	_expect(bolt != null and not bolt.targets(mage, battle).is_empty(), "the Mage can cast")
-	if bolt != null:
-		mage.spend(bolt.price(mage), true)
-		_expect(mage.power == 4 and mage.energy == 3, "a spell spends power, not energy")
-	get_tree().root.remove_child(battle)
-	battle.queue_free()
-	await _frames(2)
-	pass
-
-# That saves round-trip, and that every older version migrates up the ladder.
+# That a journey round-trips with the rework's fields: points, ring, a class changed by rebirth.
 func _check_save() -> void:
 	GameState.start_run(GameState.new_run())
 	var run: SaveData = GameState.save_data
@@ -145,15 +121,20 @@ func _check_save() -> void:
 	run.lead(Character.dreamer("Aster", kinds[3], oracle, face, Character.Gender.MALE,
 			GameState.dreamer()))
 	run.day = 4
-	run.experience = 120
-	var gwen: Character = run.member(&"sharona")
-	gwen.level = 2
-	gwen.hurt = 5
-	gwen.strain = 2
-	gwen.take_scar(Scar.taken("Battle wound", Attributes.Kind.DEXTERITY))
-	gwen.traits.append(gwen.tree.at(2)[1])
-	run.leader().take_scar(Scar.taken("Broken mind", Attributes.Kind.PSYCHE))
-	run.enlist(run.member(&"evan"), false)
+	run.experience = 300
+	for id: StringName in [&"sharona", &"neve", &"ur"]:
+		run.recruit(Character.template(id))
+	var sharona: Character = run.member(&"sharona")
+	sharona.level_up(Attributes.Kind.PSYCHE)
+	sharona.hurt = 5
+	sharona.strain = 2
+	sharona.take_scar(Scar.taken("Dexterity scar", Attributes.Kind.DEXTERITY))
+	run.inventory.add(RING)
+	run.wear_ring(sharona, run.inventory.fitting(Article.Slot.RING)[0])
+	sharona.ring.tier = 3
+	var neve: Character = run.member(&"neve")
+	neve.reborn(kinds[2], GameState.archetypes(kinds[2])[5])
+	run.enlist(run.member(&"ur"), false)
 	var before: String = _sketch(run)
 	GameState.slot = 3
 	_expect(GameState.save(), "stored to slot 3")
@@ -163,44 +144,49 @@ func _check_save() -> void:
 	print("before ", before)
 	print("after  ", _sketch(back))
 	_expect(_sketch(back) == before, "the journey round-trips")
-	_expect(back.leader().portrait == face and back.leader().archetype() == oracle,
-			"the Dreamer's face and archetype relink")
-	_expect(back.leader().gender == Character.Gender.MALE, "and the Dreamer stays a man")
-	_expect(back.member(&"sharona").portrait != null, "companions relink their template")
-	_write_save(2, {"version": 2, "day": 3, "fragments": 40, "tower": 2,
-			"roster": [{"id": "trevelyan", "party": true, "level": 3}]})
-	var carried: SaveData = SaveManager.load_slot(2)
-	_expect(carried != null and carried.day == 3 and carried.tower_level == 2,
-			"a v2 save is carried forward, not refused")
-	_expect(carried != null and carried.inventory.currency == 40,
-			"its fragments come across as Sora: %d" % (carried.inventory.currency
-			if carried != null else -1))
-	_expect(carried != null and carried.roster.size() == 1 and carried.roster[0].level == 3
-			and not carried.roster[0].armaments.is_empty(),
-			"and its roster keeps the gear the old format never stored")
-	_write_save(2, {"version": 4, "day": 6, "tower": 1,
-			"inventory": [{"path": "res://articles/library/life_potion.tres", "tier": 1,
-			"count": 2}],
-			"roster": [{"id": "trevelyan", "party": true, "level": 2,
-			"armaments": [{"path": "res://articles/library/light_blade.tres", "tier": 1,
-			"count": 1}]}]})
-	var moved: SaveData = SaveManager.load_slot(2)
-	_expect(moved != null and moved.day == 6, "a v4 save from before the move still reads")
-	_expect(moved != null and moved.inventory.items.size() == 1
-			and moved.inventory.items[0].article.resource_path.begins_with("res://items/"),
-			"and its stored article paths are carried to where the files now live")
-	_expect(moved != null and not moved.roster.is_empty()
-			and not moved.roster[0].armaments.is_empty()
-			and moved.roster[0].armaments[0].article != null,
-			"including the gear each character was carrying")
-	_write_save(2, {"version": 5, "day": 2, "tower": 1,
-			"roster": [{"id": "dreamer", "party": true, "level": 1, "name": "Aster",
+	_expect(back.leader().portrait == face and back.leader().archetype() == oracle
+			and back.leader().gender == Character.Gender.MALE,
+			"the Dreamer is stored in full")
+	_expect(back.member(&"sharona").points.psyche == 1
+			and back.member(&"sharona").ring.tier == 3,
+			"a level's point and a ring's tier come back")
+	_expect(back.member(&"neve").vocation.display_name == "Wizard"
+			and back.member(&"neve").archetype().display_name == "Enchanter",
+			"a class chosen again at rebirth comes back")
+	pass
+
+# That a version-6 save, from before the rework, is carried forward: companions renamed, the old
+# gear dropped, and every level to be taken again; and that the ladder's ends still refuse.
+func _check_migration() -> void:
+	_write_save(2, {"version": 6, "day": 5, "tower": 2, "sora": 30, "experience": 300,
+			"inventory": [{"path": "res://items/library/life_potion.tres", "tier": 1,
+			"count": 3}, {"path": "res://items/library/light_blade.tres", "tier": 1,
+			"count": 1}],
+			"roster": [{"id": "dreamer", "party": true, "level": 3, "name": "Aster",
 			"face": "res://assets/textures/portraits/player_female_portrait.png",
-			"race": "res://characters/races/dreamer.tres", "vocation": ""}]})
-	var born: SaveData = SaveManager.load_slot(2)
-	_expect(born != null and not born.roster.is_empty()
-			and born.roster[0].gender == Character.Gender.FEMALE,
-			"a v5 Dreamer takes the gender of the face picked for her")
+			"gender": 0, "race": "res://characters/races/dreamer.tres",
+			"vocation": "res://characters/vocations/wizard.tres",
+			"archetypes": ["res://characters/archetypes/mage.tres"], "traits": ["knack_2_0"],
+			"armaments": [{"path": "res://items/library/light_focus.tres", "tier": 1}],
+			"armor": null, "amulet": null, "scars": []},
+			{"id": "evan", "party": true, "level": 3, "hurt": 4,
+			"archetypes": ["res://characters/archetypes/barbarian.tres"], "traits": [],
+			"armaments": [], "armor": null, "amulet": null,
+			"scars": [{"name": "Battle wound", "attribute": 0}]}]})
+	var carried: SaveData = SaveManager.load_slot(2)
+	_expect(carried != null and carried.day == 5 and carried.inventory.currency == 30,
+			"a version-6 save is carried forward, not refused")
+	if carried == null:
+		return
+	_expect(carried.inventory.items.size() == 1, "gear that no longer exists is dropped: %d left"
+			% carried.inventory.items.size())
+	_expect(carried.roster.size() == 2 and carried.roster[1].id == &"dante"
+			and carried.roster[1].display_name == "Dante", "Evan comes across as Dante")
+	_expect(carried.roster[1].scars.size() == 1 and carried.roster[1].hurt == 4,
+			"with his scar and his wounds")
+	_expect(carried.roster[0].level == 1 and carried.roster[1].level == 1
+			and carried.pending(carried.roster[0]) > 0,
+			"and every level to be taken again, as the party's experience allows")
 	_write_save(2, {"version": 1, "day": 1, "roster": []})
 	_expect(SaveManager.load_slot(2) == null, "a v1 save is older than the ladder reaches")
 	_write_save(2, {"version": SaveManager.VERSION + 1, "day": 1, "roster": []})
@@ -217,15 +203,16 @@ func _write_save(slot: int, raw: Dictionary) -> void:
 	file.close()
 	pass
 
-# That the day's omen is drawn by weight and applies what it says.
+# That the stranger omen brings every companion once, as a copy, to the tower.
 func _check_omen() -> void:
 	var run: SaveData = GameState.new_run()
+	_expect(run.roster.size() == 1, "a new journey starts with the Dreamer alone")
 	var omen: DailyEvent = load("res://world/tower/omens/stranger.tres") as DailyEvent
 	var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 	rolls.seed = 7
-	for index: int in range(16):
+	for index: int in range(30):
 		omen.befall(run, rolls)
-	_expect(run.roster.size() == 17, "all thirteen strangers join, once each: %d" % run.roster.size())
+	_expect(run.roster.size() == 25, "all twenty-four join, once each: %d" % run.roster.size())
 	var joined: Character = run.roster[4]
 	_expect(not joined.in_party and joined != Character.template(joined.id),
 			"a stranger joins as a copy, at the tower")
@@ -238,12 +225,9 @@ func _sketch(run: SaveData) -> String:
 		var marks: PackedStringArray = []
 		for scar: Scar in one.scars:
 			marks.append(scar.line())
-		var picks: PackedStringArray = []
-		for pick: Trait in one.traits:
-			picks.append(pick.key)
-		bits.append("%s/%s/%s/%d/%d/%d/%d/%s/%s" % [one.display_name, one.calling(),
+		bits.append("%s/%s/%s/%d/%d/%d/%d/%s/%s/%s" % [one.display_name, one.calling(),
 				one.in_party, one.level, one.hurt, one.spent, one.strain, ",".join(marks),
-				",".join(picks)])
+				one.attributes().line(), one.ring.title() if one.ring != null else "-"])
 	return " ".join(bits)
 
 # Waits a number of frames.

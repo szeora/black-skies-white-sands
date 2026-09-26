@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Resource" path="res://battle/elements/light.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sanctuary"
+blurb = "Hallow your side: everyone heals, and carries a stack of Light."
+kind = 1
+target = 3
+cost = 2
+attribute = 3
+might = 0.25
+element = ExtResource("2")
+stacks = 1
+mend = 4

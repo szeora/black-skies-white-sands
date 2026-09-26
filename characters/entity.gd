@@ -1,11 +1,22 @@
 class_name Entity
 extends Node3D
 
+# One combatant for one battle, built from a Character or a Nightmare: its pools as they stand,
+# the element stacks and Conditions it carries, the Defiance it holds ready, its poise, and every
+# visual — the body, the ring under it, the plate over it and the line to whoever it means to
+# strike next. Nothing here changes during a fight except through the runner.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
+signal pointed(unit: Entity)
+signal picked(unit: Entity)
+
+# -------------------------------------------------------------------------------------------------
+
 enum Team { ALLY, FOE }
+enum Glow { NONE, LIT, HOVER }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -14,35 +25,33 @@ const SINK_TIME: float = 0.5
 const POP_TIME: float = 0.75
 const POP_RISE: float = 48.0
 const POP_SIZE: int = 32
-const POP_WIDE: float = 160.0
+const POP_WIDE: float = 320.0
 const HEIGHT: float = 1.8
 const GIRTH: float = 0.4
-const PLATE_GAP: float = 8.0
-const PLATE_STEP: float = 30.0
+const PLATE_GAP: float = 12.0
 const TURN_TIME: float = 0.3
 const PICK_MARGIN: float = 6.0
+const AIM_LIFT: float = 0.06
+const AIM_WIDE: float = 0.12
 
 const HURT_TINT: Color = Color(1.0, 0.4, 0.4)
 const POP_TINT: Color = Color(1.0, 0.85, 0.4)
 const CRIT_TINT: Color = Color(1.0, 0.55, 0.2)
 const FELL_TINT: Color = Color(1.0, 0.35, 0.3)
-const LAID_ALPHA: float = 0.45
-const CHIP_TEXT: int = 11
-const CHIP_LETTERS: int = 3
 const HEAL_TINT: Color = Color(0.5, 1.0, 0.6)
-const FORTUNE: int = 5
-const GROUPS: Array[String] = ["Move", "Attack", "Action", "Spell", "Item"]
-const LUCK: StringName = &"fortune"
+const LAID_ALPHA: float = 0.45
+const CHIP_TEXT: int = 12
+const GROUPS: Array[String] = ["Action", "Spell", "Defiance", "Item"]
+const ITEM_GROUP: int = 3
 const FALLBACK_TACTICS: Tactics = preload("res://battle/tactics/brute.tres")
-const POSITIONING: Rule = preload("res://characters/rules/positioning.tres")
-const BROKEN: Condition = preload("res://characters/conditions/broken.tres")
+const FRACTURED_PATH: String = "res://characters/conditions/fractured.tres"
 
 const ACT_TINT: Color = Color(1.0, 1.0, 1.0, 0.9)
 const THREAT_TINT: Color = Color(1.0, 0.32, 0.28, 0.8)
-const HARM_TEXT_TINT: Color = Color(1.0, 0.72, 0.66)
-const AID_TEXT_TINT: Color = Color(0.75, 0.85, 1.0)
 const LIT_TINT: Color = Color(1.0, 0.84, 0.40, 0.55)
 const HOVER_TINT: Color = Color(1.0, 0.84, 0.40, 1.0)
+const PLATE_TINT: Color = Color(0.0, 0.0, 0.0, 0.85)
+const PLATE_EDGE: Color = Palette.GOLD
 
 # -------------------------------------------------------------------------------------------------
 
@@ -51,16 +60,14 @@ const HOVER_TINT: Color = Color(1.0, 0.84, 0.40, 1.0)
 var character: Character = null
 var nightmare: Nightmare = null
 var battle: Battle = null
-var area: BattleArea = null
 var rank: int = 0
-var tier: int = 0
 
 # -------------------------------------------------------------------------------------------------
 
 @onready var body: Avatar = %Body
 @onready var ring: MeshInstance3D = %Ring
-@onready var plate: VBoxContainer = %Plate
-@onready var bar: ProgressBar = %Health
+@onready var aim_line: MeshInstance3D = %Aim
+@onready var plate: PanelContainer = %Plate
 @onready var called: Label = %Called
 @onready var tally: Label = %Tally
 @onready var omen: Label = %Omen
@@ -72,14 +79,15 @@ var energy: int = 0
 var power: int = 0
 var essence: int = 0
 var initiative: int = 0
-var shell: int = 0
 var poise: int = 0
 var declared: Intent = null
 var threatened: bool = false
-var purse: int = 0
 var down: bool = false
+var fell_to: Attributes.Kind = Attributes.Kind.STRENGTH
+var held: Action = null
 var notes: Dictionary[StringName, Variant] = {}
-var echoes: Array[DelayedAction] = []
+var stacks: Dictionary[StringName, int] = {}
+var blood_from: Entity = null
 
 var _whole: Vitals = null
 var _deeds: Array[Action] = []
@@ -88,13 +96,23 @@ var _worn: Dictionary[Condition, int] = {}
 var _fresh: Array[Condition] = []
 var _stride: Tween = null
 var _turning: Tween = null
-var _glow: BattleArea.Highlight = BattleArea.Highlight.NONE
+var _glow: Glow = Glow.NONE
 var _acting: bool = false
 var _halo: StandardMaterial3D = null
+var _skin: StyleBoxFlat = null
+var _aimed_at: Entity = null
+
+static var _fractured: Condition = null
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
+
+# The Condition a Nightmare wears when its poise is gone, loaded on first use.
+static func fractured_mark() -> Condition:
+	if _fractured == null:
+		_fractured = load(FRACTURED_PATH) as Condition
+	return _fractured
 
 # Rebuilds everything derived from the Character or Nightmare behind this body, and repaints it.
 func rebuild() -> void:
@@ -106,7 +124,6 @@ func rebuild() -> void:
 	if character != null:
 		for one: Passive in character.passives():
 			_passives.append(one)
-	purse = nightmare.currency if nightmare != null else 0
 	life = maxi(character.life(), 1) if character != null else whole.life
 	power = character.power() if character != null else whole.power
 	essence = character.essence() if character != null else whole.essence
@@ -116,8 +133,7 @@ func rebuild() -> void:
 	rotation.y = -PI * 0.5 if team == Team.ALLY else PI * 0.5
 	body.scale = Vector3.ONE * stature()
 	ring.scale = Vector3(stature(), 0.1, stature())
-	bar.visible = false
-	called.visible = false
+	plate.visible = team == Team.FOE
 	_dress()
 	pass
 
@@ -141,16 +157,10 @@ func turn_to(point: Vector3, time: float = TURN_TIME) -> void:
 	pass
 
 # How this body is currently lit.
-func glow() -> BattleArea.Highlight:
+func glow() -> Glow:
 	return _glow
 
-# Shows or hides the name and Life bar over the body.
-func peek(on: bool) -> void:
-	bar.visible = on
-	called.visible = on
-	pass
-
-# Whether a screen point falls on this body, for picking by mouse.
+# Whether a screen point falls on this body.
 func covers(point: Vector2) -> bool:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null or not visible or camera.is_position_behind(global_position):
@@ -165,8 +175,8 @@ func covers(point: Vector2) -> bool:
 	return point.x > feet.x - half and point.x < feet.x + half \
 			and point.y > top and point.y < bottom
 
-# Walks the body to a point over a time, or puts it there at once when the time is zero. On the
-# way it keeps its feet on whatever ground lies under it, so it walks over a dune, not through it.
+# Walks the body to a point over a time, or puts it there at once when the time is zero, keeping
+# its feet on whatever ground lies under it on the way.
 func stand_at(point: Vector3, time: float) -> void:
 	if _stride != null:
 		_stride.kill()
@@ -195,41 +205,45 @@ func portrait_image() -> Texture2D:
 func tint() -> Color:
 	return character.tint() if character != null else nightmare.tint
 
-# Which rank this belongs in when the sides deploy.
-func row() -> BattleArea.Row:
-	return character.vocation.row if character != null else nightmare.row
-
 # The full pools, cached since rebuild() so the AI's inner loop does not re-derive them.
 func vitals() -> Vitals:
 	if _whole != null:
 		return _whole
 	return Stats.derive(character) if character != null else Stats.of_nightmare(nightmare)
 
-# Guard after every rule's flat additions and multipliers.
-func guard() -> int:
-	var total: float = float(vitals().guard)
-	var factor: float = 1.0
-	for one: Rule in rules():
-		total += float(one.guard)
-		factor *= one.guard_scale
-	return maxi(roundi(total * factor), 0)
+# How much is left of one pool.
+func pool_left(which: Vitals.Pool) -> int:
+	match which:
+		Vitals.Pool.LIFE:
+			return life
+		Vitals.Pool.POWER:
+			return power
+		Vitals.Pool.ESSENCE:
+			return essence
+	return energy
 
 # A skill rating, including whatever the live rules boost its attribute by.
 func skill(kind: Skills.Kind) -> int:
 	var mark: int = character.skill(kind) if character != null else nightmare.skill(kind)
 	return mark + _boost(Skills.attribute_of(kind))
 
-# The damage multiplier for an element: double if weak to it, half if it resists.
-func affinity(kind: StringName) -> float:
-	if nightmare == null:
-		return 1.0
-	elif nightmare.weak_to.has(kind):
-		return 2.0
-	return 0.5 if nightmare.resists.has(kind) else 1.0
+# One attribute score, including whatever the live rules boost it by.
+func score(kind: Attributes.Kind) -> int:
+	if character != null:
+		return character.attributes().value(kind) + _boost(kind)
+	return (nightmare.scores.value(kind) if nightmare.scores != null else 0) + _boost(kind)
 
-# Whether this Nightmare fills an area by itself.
-func alone() -> bool:
-	return nightmare != null and nightmare.alone
+# How many stacks of one element this unit carries.
+func stack(key: StringName) -> int:
+	return stacks.get(key, 0)
+
+# Whether this unit takes an element at half: a Nightmare's own resistance.
+func resists(key: StringName) -> bool:
+	return nightmare != null and nightmare.resists.has(key)
+
+# Whether an element wears this unit's poise: a Nightmare's own weakness.
+func weak_to(key: StringName) -> bool:
+	return nightmare != null and nightmare.weak_to.has(key)
 
 # How large this body stands, which only Nightmares vary.
 func stature() -> float:
@@ -243,24 +257,18 @@ func height() -> float:
 func alive() -> bool:
 	return life > 0
 
-# Whether two units are enemies, counting either one having turned coat.
+# Whether two units are on opposite sides.
 func hostile(other: Entity) -> bool:
-	return (team != other.team) != (turncoat() != other.turncoat())
+	return team != other.team
 
-# Every rule live right now: the passives that apply, the conditions worn, and Positioning,
-# which every unit fights under.
+# Every rule live right now: the passives carried and the Conditions worn.
 func rules() -> Array[Rule]:
-	var found: Array[Rule] = []
-	for one: Rule in _passives:
-		if one.applies(self):
-			found.append(one)
+	var found: Array[Rule] = _passives.duplicate()
 	for one: Condition in _worn:
-		if one.applies(self):
-			found.append(one)
-	found.append(POSITIONING)
+		found.append(one)
 	return found
 
-# How much harder every blow lands on this unit, from what it wears (Broken, for one).
+# How much harder every blow lands on this unit, from what it wears.
 func frailty() -> float:
 	var factor: float = 1.0
 	for one: Rule in rules():
@@ -274,46 +282,46 @@ func carry() -> int:
 		most = maxi(most, one.carry)
 	return most
 
-# How much poise this unit has whole: a Nightmare's own, and none for anyone else.
+# The critical chance every rule adds to this unit's strikes.
+func keenness() -> float:
+	var total: float = 0.0
+	for one: Rule in rules():
+		total += one.keen
+	return total
+
+# The stacks every rule adds to each element this unit applies.
+func potency() -> int:
+	var total: int = 0
+	for one: Rule in rules():
+		total += one.potency
+	return total
+
+# What every rule adds to the healing this unit gives.
+func mending() -> int:
+	var total: int = 0
+	for one: Rule in rules():
+		total += one.mending
+	return total
+
+# The poise this unit has whole: a Nightmare's own, and none for anyone else.
 func poise_most() -> int:
 	return nightmare.poise if nightmare != null else 0
+
+# The damage one blow must deal to wear this unit's poise.
+func heavy() -> int:
+	return nightmare.heavy() if nightmare != null else 0
 
 # Advantage, disadvantage or neither on a skill, with both cancelling out.
 func edge(kind: Skills.Kind) -> SkillCheck.Edge:
 	var up: bool = false
 	var low: bool = false
-	var calm: bool = false
 	for one: Rule in rules():
 		var lean: int = one.edge_for(self, kind)
 		up = up or lean > 0
 		low = low or lean < 0
-		calm = calm or one.calm
-	if calm and Skills.attribute_of(kind) == Attributes.Kind.PSYCHE:
-		low = false
 	if up == low:
 		return SkillCheck.Edge.NONE
 	return SkillCheck.Edge.ADVANTAGE if up else SkillCheck.Edge.DISADVANTAGE
-
-# The extra critical chance every rule leaves this unit open to.
-func exposed() -> float:
-	var total: float = 0.0
-	for one: Rule in rules():
-		total += one.exposed
-	return total
-
-# The extra damage every rule lets through.
-func vulnerable() -> int:
-	var total: int = 0
-	for one: Rule in rules():
-		total += one.vulnerable
-	return total
-
-# What the live rules take off a deed's price.
-func discount(deed: Action) -> int:
-	var total: int = 0
-	for one: Rule in rules():
-		total += one.discount_for(self, deed)
-	return total
 
 # The flat damage the live rules add to a deed against a target.
 func bonus(deed: Action, target: Entity) -> int:
@@ -329,149 +337,10 @@ func damage_scale(deed: Action) -> float:
 		factor *= one.scale_for(self, deed)
 	return factor
 
-# A deed's reach as this unit uses it, which a rule may stretch to ranged.
-func reach_of(deed: Action) -> Action.Reach:
-	if deed is Attack and _any(func(one: Rule) -> bool: return one.reach_all):
-		return Action.Reach.RANGED
-	return deed.reach
-
-# Whether a rule guarantees this unit's criticals on an offensive deed.
-func sure_crit(deed: Action) -> bool:
-	return deed is OffensiveAction and _any(func(one: Rule) -> bool: return one.sure_crit)
-
-# Whether a rule bats this deed aside.
-func deflects(deed: Action) -> bool:
-	for one: Rule in rules():
-		if one.deflects(self, deed):
-			return true
-	return false
-
-# The condition that would let this unit slip a single-target blow, or null.
-func dodger(deed: Action) -> Condition:
-	if not deed is OffensiveAction or (deed as OffensiveAction).whole_area:
-		return null
-	for one: Condition in _worn:
-		if one.dodge:
-			return one
-	return null
-
-# The bonus a stocked fortune charge adds to every roll.
-func luck() -> int:
-	return FORTUNE if charges(LUCK) > 0 else 0
-
-# How many of a named charge this unit is holding.
-func charges(note: StringName) -> int:
-	return int(notes.get(note, 0))
-
-# One attribute score, including whatever the live rules boost it by.
-func score(kind: Attributes.Kind) -> int:
-	if character != null:
-		return character.attributes().value(kind) + _boost(kind)
-	return (nightmare.scores.value(kind) if nightmare.scores != null else 0) + _boost(kind)
-
-# What the live rules add to the price of moving.
-func stride_tax() -> int:
-	var total: int = 0
-	for one: Rule in rules():
-		total += one.stride_tax
-	return total
-
-# Whether this unit is held in place, unless something makes it unimpeded.
-func rooted() -> bool:
-	return _any(func(one: Rule) -> bool: return one.rooted) \
-			and not _any(func(one: Rule) -> bool: return one.unimpeded)
-
-# Whether a rule stops this unit using its own weapon, unless something arms it.
-func impaired(deed: Action) -> bool:
-	if deed != primary() or _any(func(one: Rule) -> bool: return one.armed):
-		return false
-	return _any(func(one: Rule) -> bool: return one.impaired)
-
-# This unit's own damaging weapon, which is what free strikes use.
-func primary() -> Action:
-	for one: Action in _deeds:
-		if one is OffensiveAction and (one as OffensiveAction).harm > 0:
-			return one
-	return null
-
-# Whether a condition has knocked this unit off its mount.
-func unhorsed() -> bool:
-	for one: Condition in _worn:
-		if one.unhorses:
-			return true
-	return false
-
-# Whether a passive puts this unit on a mount.
-func mounted() -> bool:
-	for one: Rule in _passives:
-		if one.mounted:
-			return true
-	return false
-
-# Every option offered before a deed is aimed: the deed's own, plus whatever the rules add.
-func options(deed: Action) -> Array[StringName]:
-	var found: Array[StringName] = deed.choices(self)
-	for one: Rule in rules():
-		for key: StringName in one.options(self, deed):
-			if not found.has(key):
-				found.append(key)
-	return found
-
-# Whether any live rule lets this unit move without paying.
-func stride_free() -> bool:
-	for one: Rule in rules():
-		if one.strides_free(self):
-			return true
-	return false
-
-# Whether this unit is forcing foes to come for it.
-func taunting() -> bool:
-	return _any(func(one: Rule) -> bool: return one.taunt)
-
-# Whether this unit cannot be shoved.
-func steadfast() -> bool:
-	return _any(func(one: Rule) -> bool: return one.steadfast)
-
-# Whether this unit takes no banes at all.
-func immune() -> bool:
-	return _any(func(one: Rule) -> bool: return one.immune)
-
-# Whether a condition cannot land: an authored immunity, blanket immunity, or a hallowed rule.
-func shields(condition: Condition) -> bool:
-	if nightmare != null and nightmare.immunities.has(condition):
-		return true
-	elif not condition.bane:
-		return false
-	elif immune():
-		return true
-	return not condition.curse and _any(func(one: Rule) -> bool: return one.hallowed)
-
-# Whether damage can never take this unit's last point of Life.
-func undying() -> bool:
-	return _any(func(one: Rule) -> bool: return one.undying)
-
-# Whether this unit can see what the enemy intends.
+# Whether this unit shows the party how hard the enemy's intents will land.
 func foresight() -> bool:
-	return _any(func(one: Rule) -> bool: return one.foresight)
-
-# Whether some rule would keep this unit standing at one Life.
-func can_spare() -> bool:
 	for one: Rule in rules():
-		if one.can_spare(self):
-			return true
-	return false
-
-# Whether a worn condition is hiding this unit.
-func hidden() -> bool:
-	for one: Condition in _worn:
-		if one.hidden:
-			return true
-	return false
-
-# Whether a worn condition has turned this unit against its own side.
-func turncoat() -> bool:
-	for one: Condition in _worn:
-		if one.turncoat:
+		if one.foresight:
 			return true
 	return false
 
@@ -481,6 +350,10 @@ func skips() -> bool:
 		if one.skips:
 			return true
 	return false
+
+# Whether a condition cannot land on this unit, which a Nightmare's immunities decide.
+func shields(condition: Condition) -> bool:
+	return nightmare != null and nightmare.immunities.has(condition)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -495,52 +368,57 @@ func worn() -> Array[Condition]:
 		found.append(one)
 	return found
 
-# The worn conditions that lapse the moment this unit acts.
-func fleeting() -> Array[Condition]:
-	var found: Array[Condition] = []
-	for one: Condition in _worn:
-		if one.fleeting:
-			found.append(one)
-	return found
-
-# Whether a condition landed this turn, so it does not expire before it has been felt.
-func is_new_condition(condition: Condition) -> bool:
-	return _fresh.has(condition)
-
-# What the worn conditions cost at the top of the turn: burn, strain and sap.
+# What the elements this unit carries do at the top of its turn: Blood drains its Life to whoever
+# bled it, Dark saps its Essence, Light heals it; then every element but Bramble wears down.
 func upkeep() -> Outcome:
 	var made: Outcome = Outcome.natural()
-	for one: Condition in _worn:
-		if one.burn > 0:
-			made.flows.append(PoolChange.drain(self, Vitals.Pool.LIFE, one.burn))
-		if one.strain > 0:
-			made.flows.append(PoolChange.drain(self, Vitals.Pool.ESSENCE, one.strain))
-		if one.sap > 0:
-			made.flows.append(PoolChange.drain(self, Vitals.Pool.ENERGY, one.sap))
+	var blood: int = stack(&"blood")
+	if blood > 0:
+		var drained: PoolChange = PoolChange.drain(self, Vitals.Pool.LIFE, blood,
+				Element.named(&"blood"))
+		drained.attribute = Element.of(&"blood").attribute
+		made.flows.append(drained)
+		if blood_from != null and blood_from.alive():
+			made.flows.append(PoolChange.restore(blood_from, Vitals.Pool.LIFE, blood,
+					Element.named(&"blood")))
+	if stack(&"dark") > 0:
+		made.flows.append(PoolChange.drain(self, Vitals.Pool.ESSENCE, stack(&"dark"),
+				Element.named(&"dark")))
+	if stack(&"light") > 0:
+		made.flows.append(PoolChange.restore(self, Vitals.Pool.LIFE, stack(&"light"),
+				Element.named(&"light")))
+	for key: StringName in stacks:
+		var kind: Element = Element.of(key)
+		if kind != null and kind.decay > 0 and stacks[key] > 0:
+			made.doses.append(ElementChange.of(self, key, -mini(kind.decay, stacks[key])))
 	return made
 
 # Everything this unit can do.
 func deeds() -> Array[Action]:
 	return _deeds
 
-# The same deeds, ordered into the five command groups.
-func menu() -> Array[Action]:
+# The deeds of one command group: Actions, Spells, Defiances or the Item.
+func menu(group: int) -> Array[Action]:
 	var found: Array[Action] = []
-	for group: int in range(GROUPS.size()):
-		for one: Action in _deeds:
-			if Entity.group_of(one) == group:
-				found.append(one)
+	for one: Action in _deeds:
+		if Entity.group_of(one) == group:
+			found.append(one)
 	return found
 
 # Which command group a deed belongs in.
 static func group_of(deed: Action) -> int:
-	if deed is Move:
-		return 0
-	elif deed is Attack:
-		return 1
-	elif deed is Use or deed is Throw:
-		return 4
-	return 3 if deed.spell else 2
+	return ITEM_GROUP if deed is Use else int(deed.kind)
+
+# The cheapest strike this unit has, costing a single Energy, which is what an ambush uses.
+func quick_strike() -> Action:
+	var best: Action = null
+	for one: Action in _deeds:
+		if one.kind != Action.Kind.ACTION or one.cost != 1 or not one.hostile() \
+				or one.power() <= 0:
+			continue
+		if best == null or (one is Ability and (one as Ability).basic):
+			best = one
+	return best
 
 # Plays the body's animation for a deed and returns how long it runs.
 func play_action(deed: Action) -> float:
@@ -550,11 +428,9 @@ func play_action(deed: Action) -> float:
 
 # Which animation a deed calls for.
 static func mood_of(deed: Action) -> StringName:
-	if deed is Move:
-		return &"stride"
-	elif deed is Attack:
-		return &"strike"
-	return &"cast" if deed.spell else &"deed"
+	if deed.kind == Action.Kind.SPELL:
+		return &"cast"
+	return &"strike" if deed.hostile() else &"deed"
 
 # The brain behind this unit, falling back to the brute when none is authored.
 func tactics() -> Tactics:
@@ -563,8 +439,8 @@ func tactics() -> Tactics:
 
 # -------------------------------------------------------------------------------------------------
 
-# Lights or unlights the ring under this body.
-func set_highlight(shine: BattleArea.Highlight) -> void:
+# Lights or unlights the ring under this body and the edge of its plate.
+func set_highlight(shine: Glow) -> void:
 	if shine == _glow:
 		return
 	_glow = shine
@@ -599,11 +475,13 @@ func show_popup(text: String, shade: Color) -> void:
 	note.text = text
 	note.modulate = shade
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note.add_theme_font_size_override(&"font_size", POP_SIZE)
 	note.add_theme_constant_override(&"outline_size", 6)
+	note.add_theme_color_override(&"font_color", Color.WHITE)
 	note.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	note.size = Vector2(POP_WIDE, float(POP_SIZE) * 1.5)
-	note.position = _head() - Vector2(POP_WIDE * 0.5, note.size.y + plate.size.y + PLATE_GAP)
+	note.position = _head() - Vector2(POP_WIDE * 0.5, note.size.y + PLATE_GAP)
 	add_child(note)
 	var rise: Tween = create_tween()
 	rise.set_parallel(true)
@@ -612,13 +490,11 @@ func show_popup(text: String, shade: Color) -> void:
 	rise.chain().tween_callback(note.queue_free)
 	pass
 
-# The fall of a Nightmare: a flash, a DOWN, and the body fading away.
+# The fall of a Nightmare or an enemy Character: a flash, a DOWN, and the body fading away.
 func sink() -> void:
 	flash(FELL_TINT)
 	show_popup("DOWN", FELL_TINT)
-	unforecast()
-	set_highlight(BattleArea.Highlight.NONE)
-	act(false)
+	_lay_down_marks()
 	var fall: Tween = create_tween()
 	fall.tween_interval(FLASH_TIME)
 	fall.tween_method(body.set_alpha, 1.0, 0.0, SINK_TIME)
@@ -629,10 +505,9 @@ func sink() -> void:
 func collapse() -> void:
 	flash(FELL_TINT)
 	show_popup("UNCONSCIOUS", FELL_TINT)
-	unforecast()
-	set_highlight(BattleArea.Highlight.NONE)
-	act(false)
+	_lay_down_marks()
 	_worn.clear()
+	stacks.clear()
 	var fall: Tween = create_tween()
 	fall.tween_interval(FLASH_TIME)
 	fall.tween_callback(body.topple.bind(SINK_TIME))
@@ -642,18 +517,23 @@ func collapse() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Takes a cost out of Power for a spell, or Energy for anything else.
-func spend(amount: int, spell: bool) -> void:
-	if spell:
-		power = maxi(power - amount, 0)
-	else:
-		energy = maxi(energy - amount, 0)
+# Takes a cost out of one pool.
+func spend(amount: int, which: Vitals.Pool) -> void:
+	match which:
+		Vitals.Pool.POWER:
+			power = maxi(power - amount, 0)
+		Vitals.Pool.ESSENCE:
+			essence = maxi(essence - amount, 0)
+		_:
+			energy = maxi(energy - amount, 0)
 	_dress()
 	pass
 
-# Fills Energy back up at the top of a turn, with whatever was kept over from the last.
+# Fills Energy back up at the top of a turn: its whole, what it kept over, and what Air gives and
+# Earth takes.
 func renew() -> void:
-	energy = vitals().energy + int(notes.get(&"kept", 0))
+	energy = maxi(vitals().energy + int(notes.get(&"kept", 0)) + stack(&"air") - stack(&"earth"),
+			0)
 	notes.erase(&"kept")
 	_dress()
 	pass
@@ -661,6 +541,18 @@ func renew() -> void:
 # Empties Energy, for whatever ends a turn early.
 func drain() -> void:
 	energy = 0
+	_dress()
+	pass
+
+# Readies a Defiance to be enacted against an enemy's move.
+func hold(deed: Action) -> void:
+	held = deed
+	_dress()
+	pass
+
+# Lets a held Defiance go, enacted or lapsed.
+func release_hold() -> void:
+	held = null
 	_dress()
 	pass
 
@@ -686,56 +578,36 @@ func lift(condition: Condition) -> void:
 	_dress()
 	pass
 
-# Moves one pool by an amount, clamped, and never below one on an undying unit.
-func flow(pool: Vitals.Pool, amount: int) -> void:
+# Moves one pool by an amount, clamped to what it can hold.
+func flow(which: Vitals.Pool, amount: int) -> void:
 	var whole: Vitals = vitals()
-	match pool:
+	match which:
 		Vitals.Pool.LIFE:
-			life = clampi(life + amount, 1 if undying() and amount < 0 and life > 0 else 0,
-					whole.life)
+			life = clampi(life + amount, 0, whole.life)
 		Vitals.Pool.POWER:
 			power = clampi(power + amount, 0, whole.power)
 		Vitals.Pool.ESSENCE:
 			essence = clampi(essence + amount, 0, whole.essence)
 		Vitals.Pool.ENERGY:
-			energy = clampi(energy + amount, 0, whole.energy)
+			energy = maxi(energy + amount, 0)
 	_dress()
 	pass
 
-# Takes damage through the shell first, then Life.
+# Takes damage off Life.
 func wound(amount: int) -> void:
-	var soaked: int = mini(shell, amount)
-	shell -= soaked
-	life = maxi(life - (amount - soaked), 1 if undying() else 0)
+	life = maxi(life - amount, 0)
 	_dress()
 	pass
 
-# Spends a rule's one refusal to fall and holds this unit at one Life.
-func survive_at_one() -> void:
-	for one: Rule in rules():
-		if one.can_spare(self):
-			one.spare(self)
-			life = 1
-			show_popup("HOLDS ON", POP_TINT)
-			_dress()
-			return
-	pass
-
-# Spends one fortune charge, after a roll.
-func spend_luck() -> void:
-	spend_charge(LUCK)
-	pass
-
-# Spends one named charge, dropping the condition that carried it when the last goes.
-func spend_charge(note: StringName) -> void:
-	if charges(note) <= 0:
-		return
-	notes[note] = charges(note) - 1
-	if charges(note) > 0:
-		return
-	for one: Condition in _worn.keys():
-		if one.charge == note:
-			_worn.erase(one)
+# Gains or loses stacks of an element, remembering whose Blood it is.
+func add_stacks(key: StringName, amount: int, from: Entity = null) -> void:
+	var left: int = maxi(stack(key) + amount, 0)
+	if left > 0:
+		stacks[key] = left
+	else:
+		stacks.erase(key)
+	if key == &"blood" and amount > 0 and from != null:
+		blood_from = from
 	_dress()
 	pass
 
@@ -747,17 +619,20 @@ func set_threat(on: bool) -> void:
 	_ring()
 	pass
 
-# Shows what this unit means to do on its next turn, warm when it means harm.
-func intend(text: String, harmful: bool = false) -> void:
+# Shows what this unit means to do on its next turn, over its plate and as a line on the ground
+# to whoever it names.
+func intend(text: String, mark: Entity = null) -> void:
 	intent.text = text
-	intent.visible = not text.is_empty()
-	intent.add_theme_color_override(&"font_color", HARM_TEXT_TINT if harmful else AID_TEXT_TINT)
+	intent.visible = not text.is_empty() and plate.visible
+	_aimed_at = mark
+	_draw_aim()
 	pass
 
-# Clears the turn's notes, so conditions kept by attacking or killing start unearned.
+# Clears the turn's notes, so what depends on this turn starts afresh.
 func begin_turn() -> void:
 	notes.erase(&"attacked")
 	notes.erase(&"downed")
+	notes.erase(&"acted")
 	_fresh.clear()
 	pass
 
@@ -772,18 +647,10 @@ func tick_conditions() -> void:
 	_dress()
 	pass
 
-# Drops the conditions whose upkeep was not met this turn, sparing the ones just gained.
-func expire_states() -> void:
+# Drops the conditions that only last while untouched.
+func clear_unhurt_states() -> void:
 	for one: Condition in _worn.keys():
-		if _fresh.has(one):
-			continue
-		var lapsed: bool = false
-		match one.keep:
-			Condition.Keep.ATTACKING:
-				lapsed = not notes.has(&"attacked")
-			Condition.Keep.KILLING:
-				lapsed = not notes.has(&"downed")
-		if lapsed:
+		if one.keep == Condition.Keep.UNHURT:
 			_worn.erase(one)
 	_dress()
 	pass
@@ -793,19 +660,12 @@ func cheer() -> void:
 	body.react(&"glad")
 	pass
 
-# Drops the conditions that only last while untouched.
-func clear_unhurt_states() -> void:
-	for one: Condition in _worn.keys():
-		if one.keep == Condition.Keep.UNHURT:
-			_worn.erase(one)
-	_dress()
-	pass
-
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Builds the ring material, puts a Character's model on the body, and paints it.
+# Builds the ring and line materials, puts a Character's model on the body, wires the plate as a
+# target picker, and paints it.
 func _ready() -> void:
 	if character != null:
 		body.wear(Avatar.model_for(character))
@@ -814,31 +674,54 @@ func _ready() -> void:
 	_halo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_halo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ring.material_override = _halo
+	var streak: StandardMaterial3D = StandardMaterial3D.new()
+	streak.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	streak.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	streak.albedo_color = THREAT_TINT
+	aim_line.material_override = streak
+	aim_line.top_level = true
+	_skin = StyleBoxFlat.new()
+	_skin.bg_color = PLATE_TINT
+	_skin.set_content_margin_all(6.0)
+	_skin.content_margin_left = 16.0
+	_skin.content_margin_right = 16.0
+	_skin.border_color = PLATE_EDGE
+	plate.add_theme_stylebox_override(&"panel", _skin)
+	plate.mouse_entered.connect(func() -> void: pointed.emit(self))
+	plate.gui_input.connect(_on_plate_input)
 	_ring()
 	pass
 
-# Keeps the name plate, forecast and intent over the body's head, each stacked on whatever of
-# the one below is showing, and hides them off-camera.
+# Keeps the plate, the forecast and the intent over the body's head, and hides them off-camera.
 func _process(_delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var shown: bool = camera != null and visible and not camera.is_position_behind(global_position)
-	plate.visible = shown
+	var mine: bool = team == Team.FOE and alive()
+	plate.visible = shown and mine
+	chips.visible = plate.visible and chips.get_child_count() > 0
 	omen.visible = omen.visible and shown
-	intent.visible = intent.visible and shown
+	intent.visible = shown and mine and not intent.text.is_empty()
 	if not shown:
 		return
 	var at: Vector2 = _head(camera)
-	plate.position = at - Vector2(plate.size.x * 0.5,
-			plate.size.y + PLATE_GAP + PLATE_STEP * float(tier))
-	var top: float = plate.position.y + plate.size.y - plate.get_combined_minimum_size().y
-	omen.position = Vector2(at.x - omen.size.x * 0.5, top - omen.size.y)
-	var roof: float = omen.position.y if omen.visible else top
-	intent.position = Vector2(at.x - intent.size.x * 0.5, roof - intent.size.y)
+	plate.position = at - Vector2(plate.size.x * 0.5, plate.size.y + PLATE_GAP)
+	chips.position = Vector2(at.x - chips.size.x * 0.5, plate.position.y + plate.size.y + 4.0)
+	intent.size.y = 0.0
+	intent.position = Vector2(at.x - intent.size.x * 0.5, plate.position.y - intent.size.y - 4.0)
+	var roof: float = intent.position.y if intent.visible else plate.position.y
+	omen.position = Vector2(at.x - omen.size.x * 0.5, roof - omen.size.y)
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# A click on the plate picks this unit as the target.
+func _on_plate_input(event: InputEvent) -> void:
+	var press: InputEventMouseButton = event as InputEventMouseButton
+	if press != null and press.pressed and press.button_index == MOUSE_BUTTON_LEFT:
+		picked.emit(self)
+	pass
 
 # What the live rules add to one attribute.
 func _boost(kind: Attributes.Kind) -> int:
@@ -847,13 +730,6 @@ func _boost(kind: Attributes.Kind) -> int:
 		if one.boost != null:
 			total += one.boost.value(kind)
 	return total
-
-# Whether any live rule satisfies a test.
-func _any(test: Callable) -> bool:
-	for one: Rule in rules():
-		if test.call(one):
-			return true
-	return false
 
 # Where the top of this body sits on screen. Callers already holding the camera pass it, since
 # _process asks for it once a frame per body and looking it up again there is wasted.
@@ -867,10 +743,10 @@ func _head(camera: Camera3D = null) -> Vector2:
 # under it.
 func _stride_step(share: float, from: Vector3, to: Vector3) -> void:
 	global_position = GroundRay.point_below(get_world_3d(), from.lerp(to, share))
+	_draw_aim()
 	pass
 
-# Tilts the ring under the body to lie on the ground it stands on, in the body's own frame, so it
-# sits flush on a dune's flank instead of cutting into it.
+# Tilts the ring under the body to lie on the ground it stands on, in the body's own frame.
 func _settle_ring() -> void:
 	if ring == null or not is_inside_tree():
 		return
@@ -878,48 +754,87 @@ func _settle_ring() -> void:
 	var local: Vector3 = (global_basis.inverse() * facing).normalized()
 	ring.basis = Basis(Quaternion(Vector3.UP, local)) \
 			* Basis.from_scale(Vector3(stature(), 0.1, stature()))
+	_draw_aim()
+	pass
+
+# Lays the line from this body to whoever its intent names along the ground, or hides it.
+func _draw_aim() -> void:
+	if aim_line == null or not is_inside_tree():
+		return
+	var mark: Entity = _aimed_at
+	aim_line.visible = mark != null and is_instance_valid(mark) and mark.alive() and alive()
+	if not aim_line.visible:
+		return
+	var from: Vector3 = global_position + Vector3.UP * AIM_LIFT
+	var to: Vector3 = mark.global_position + Vector3.UP * AIM_LIFT
+	var span: float = from.distance_to(to)
+	if span < 0.1:
+		aim_line.visible = false
+		return
+	var basis_at: Basis = Basis.looking_at(to - from, Vector3.UP)
+	aim_line.global_transform = Transform3D(basis_at.scaled(Vector3(AIM_WIDE, 1.0, span)),
+			(from + to) * 0.5)
+	pass
+
+# Hides everything that marks a unit on the field, once it has fallen.
+func _lay_down_marks() -> void:
+	unforecast()
+	set_highlight(Glow.NONE)
+	act(false)
+	intend("")
 	pass
 
 # Paints the ring under the body by what it is: hovered, lit, acting, a foe's declared target,
-# or off.
+# or off; and the plate's edge with it.
 func _ring() -> void:
 	if _halo == null:
 		return
-	ring.visible = _acting or threatened or _glow != BattleArea.Highlight.NONE
-	if _glow == BattleArea.Highlight.HOVER:
+	ring.visible = _acting or threatened or _glow != Glow.NONE
+	if _glow == Glow.HOVER:
 		_halo.albedo_color = HOVER_TINT
-	elif _glow == BattleArea.Highlight.LIT:
+	elif _glow == Glow.LIT:
 		_halo.albedo_color = LIT_TINT
 	elif _acting:
 		_halo.albedo_color = ACT_TINT
 	else:
 		_halo.albedo_color = THREAT_TINT
+	if _skin != null:
+		_skin.set_border_width_all(3 if _glow == Glow.HOVER else (1 if _glow == Glow.LIT else 0))
 	pass
 
-# Repaints the plate: Life bar, tally, name, and one chip per worn condition.
+# Repaints the plate: the name, the Life line, and one chip per element, Condition and held
+# Defiance.
 func _dress() -> void:
+	if body == null:
+		return
 	body.set_tint(tint())
-	bar.max_value = maxi(vitals().life, 1)
-	bar.value = life
-	tally.text = "%d / %d" % [life, vitals().life]
 	called.text = title()
+	tally.text = "Life: %d/%d" % [life, vitals().life]
 	Widgets.clear(chips)
-	if alive():
-		for one: Condition in _worn:
-			chips.add_child(_chip(one))
+	if not alive():
+		return
+	for key: StringName in stacks:
+		var kind: Element = Element.of(key)
+		chips.add_child(Entity.chip("%s %d" % [kind.display_name, stacks[key]], kind.tint,
+				kind.blurb))
+	for one: Condition in _worn:
+		chips.add_child(Entity.chip(one.display_name, one.tint, one.blurb))
+	if held != null:
+		chips.add_child(Entity.chip("Defiant", Palette.GOLD, "Holds %s ready" % held.display_name))
 	pass
 
-# One little condition chip, tinted and named, with the full text on hover.
-func _chip(one: Condition) -> PanelContainer:
-	var chip: PanelContainer = PanelContainer.new()
+# One small labelled chip in a colour, with its meaning on hover: an element's stacks, a
+# Condition, or a Defiance held ready.
+static func chip(text: String, shade: Color, meaning: String) -> PanelContainer:
+	var made: PanelContainer = PanelContainer.new()
 	var skin: StyleBoxFlat = StyleBoxFlat.new()
-	skin.bg_color = one.tint.darkened(0.35)
+	skin.bg_color = shade.darkened(0.45)
 	skin.set_corner_radius_all(3)
-	skin.set_content_margin_all(2.0)
-	chip.add_theme_stylebox_override(&"panel", skin)
-	chip.tooltip_text = "%s: %s" % [one.display_name, one.blurb]
+	skin.set_content_margin_all(3.0)
+	made.add_theme_stylebox_override(&"panel", skin)
+	made.tooltip_text = meaning
 	var tag: Label = Label.new()
-	tag.text = one.display_name.left(CHIP_LETTERS)
+	tag.text = text
 	tag.add_theme_font_size_override(&"font_size", CHIP_TEXT)
-	chip.add_child(tag)
-	return chip
+	made.add_child(tag)
+	return made

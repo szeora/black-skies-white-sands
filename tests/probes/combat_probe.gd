@@ -1,58 +1,407 @@
 extends Node
 
+# The fight itself (GAME.md, Combat): intents declared and held to, Defiances readied and enacted
+# against the move in front of them (strike first, cancel, take the blow), Fracture, ambushes,
+# falls that scar the attribute of the blow, the Dreamer banished on a fourth, the planner inside
+# a frame, and an autoplayed fight reaching a result.
+
 const BATTLE: PackedScene = preload("res://battle/battle.tscn")
-const SEA: Encounter = preload("res://world/library/leviathan.tres")
-const HOURGLASS: Article = preload("res://items/library/hourglass.tres")
-const DECLARE_BUDGET: float = 12.0
+const WARDED: Condition = preload("res://characters/conditions/warded.tres")
+const FIRE: Element = preload("res://battle/elements/fire.tres")
+const BRUTE: Tactics = preload("res://battle/tactics/brute.tres")
+const PLAN_BUDGET: float = 12.0
 
 var _fails: int = 0
-var _blows: Array[Hit] = []
-var _wave: BattleEvent = SEA.events[0]
 
-# Stages a battle and runs every intent, positioning, break, event and reserve check.
+# Runs every combat check, each on a fresh standalone battle.
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await _frames(2)
 	GameState.save_data = null
 	GameState.battle_request = null
-	var battle: Battle = BATTLE.instantiate() as Battle
-	get_tree().root.add_child(battle)
-	await _frames(4)
-	battle.runner.struck.connect(func(blow: Hit) -> void: _blows.append(blow))
-	var trev: Entity = _find(battle, &"trevelyan")
-	_expect(trev.area == _area(battle, "Left Rearguard"), "the rogue deploys in the rearguard")
-	battle.formation.place(trev, _area(battle, "Upper Left Flank"), true)
-	_check_engagement(battle)
-	_check_screening(battle)
-	_check_pincer(battle)
-	_check_break(battle)
+	var battle: Battle = await _stage()
 	_check_intents(battle)
-	_check_teamwork(battle)
-	_check_events(battle)
-	_check_reserve(battle)
+	_check_planning(battle)
+	await _drop(battle)
+	battle = await _stage()
+	_check_intercept(battle)
+	_check_cancel(battle)
+	_check_strike_first(battle)
+	_check_refuse_and_lapse(battle)
+	_check_enemy_defiance(battle)
+	await _drop(battle)
+	battle = await _stage()
+	_check_fracture(battle)
+	_check_falls(battle)
+	await _drop(battle)
+	await _check_ambush(BattleRequest.Ambush.PARTY)
+	await _check_ambush(BattleRequest.Ambush.FOES)
+	battle = await _stage()
+	battle.set_process(true)
 	await _autoplay(battle)
-	battle.queue_free()
-	await _frames(2)
-	await _sea_fight()
+	await _drop(battle)
 	print("COMBAT done fails=%d" % _fails)
 	get_tree().quit()
 	pass
 
-# The unit with that id on the staged field.
+# -------------------------------------------------------------------------------------------------
+
+# That every foe says what it will do when a round opens, shown over it with a line to its mark,
+# the party declaring nothing, and the foe holding to it when its turn comes.
+func _check_intents(battle: Battle) -> void:
+	battle.cycle.open_round()
+	var declared: int = 0
+	for unit: Entity in battle.units():
+		if unit.team == Entity.Team.ALLY:
+			_expect(unit.declared == null, "%s, of the party, declares nothing" % unit.title())
+			continue
+		if unit.declared != null:
+			declared += 1
+			_expect(unit.intent.text.begins_with(unit.declared.deed.display_name + " > "),
+					"%s says %s" % [unit.title(), unit.intent.text])
+	_expect(declared == battle.side(Entity.Team.FOE).size(), "every foe declares")
+	var husk: Entity = _foe(battle, "Husk")
+	var aim: Intent = husk.declared
+	_expect(aim.target != null and aim.target.threatened and husk.aim_line.visible,
+			"a red ring under whoever it names, and a line to them on the ground")
+	var held: Outcome = husk.tactics().plan(husk, battle)
+	_expect(held != null and held.order.action == aim.deed and held.order.target == aim.target,
+			"the Husk holds to what it declared")
+	_expect(not husk.intent.text.contains("("), "how hard it lands is hidden without Foresight")
+	var seer: Character = _fresh("bellanor")
+	var mage: Entity = _find(battle, &"dreamer")
+	mage.character.archetypes.append(seer.archetype())
+	mage.rebuild()
+	battle.show_intents()
+	_expect(husk.intent.text.contains("("), "an Oracle's Foresight shows it: %s" % husk.intent.text)
+	mage.character.archetypes.pop_back()
+	mage.rebuild()
+	pass
+
+# That planning a turn and declaring the next stay inside a frame for every unit.
+func _check_planning(battle: Battle) -> void:
+	var slowest: float = 0.0
+	for unit: Entity in battle.units():
+		var began: int = Time.get_ticks_usec()
+		BRUTE.plan(unit, battle)
+		BRUTE.declare(unit, battle)
+		slowest = maxf(slowest, float(Time.get_ticks_usec() - began) / 1000.0)
+	_expect(slowest < PLAN_BUDGET, "every unit plans and declares in %.2f ms at most" % slowest)
+	pass
+
+# That a Defiance is held with its turn, and Valor takes a blow meant for an ally, warded.
+func _check_intercept(battle: Battle) -> void:
+	var adam: Entity = _find(battle, &"adam")
+	var eleonora: Entity = _find(battle, &"eleonora")
+	var husk: Entity = _foe(battle, "Husk")
+	var valor: Action = _deed(adam, "Valor")
+	_open(battle, adam)
+	var orders: Array[Order] = valor.targets(adam, battle)
+	_expect(orders.size() == 1 and orders[0].readying, "a Defiance is held with no aim yet")
+	battle.commit(valor.outcome(orders[0], battle))
+	battle.runner.resolve_all()
+	_expect(adam.held == valor and adam.energy == 0, "holding it takes the turn")
+	_expect(adam.essence == adam.vitals().essence, "and costs nothing until it is enacted")
+	battle.cycle.close_turn()
+	var ravage: Action = _deed(husk, "Ravage")
+	_open(battle, husk)
+	var blow: Outcome = ravage.outcome(Order.on(husk, ravage, eleonora), battle)
+	var full: int = blow.blows[0].amount
+	battle.commit(blow)
+	_expect(battle.hud.prompt.visible and battle.committing(), "the player is asked to defy")
+	var whole: int = eleonora.life
+	var before: int = adam.life
+	battle.answer(true)
+	_play(battle)
+	_expect(eleonora.life == whole, "the ally is spared")
+	_expect(adam.life == before - roundi(float(full) * 0.5),
+			"Adam takes it, warded to half: %d of %d" % [before - adam.life, full])
+	_expect(adam.held == null and adam.essence == adam.vitals().essence - 2,
+			"the Defiance is spent, and its 2 Essence with it")
+	battle.cycle.close_turn()
+	pass
+
+# That a Defiance that cancels leaves the enemy's move to nothing, and the move is still paid.
+func _check_cancel(battle: Battle) -> void:
+	var trev: Entity = _find(battle, &"trevelyan")
+	var eleonora: Entity = _find(battle, &"eleonora")
+	var husk: Entity = _foe(battle, "Husk")
+	var stop: Ability = Ability.new()
+	stop.display_name = "Probe Stop"
+	stop.kind = Action.Kind.DEFIANCE
+	stop.target = Action.Target.FOE
+	stop.answer = Ability.Answer.CANCEL
+	stop.cost = 1
+	trev.hold(stop)
+	_open(battle, husk)
+	var ravage: Action = _deed(husk, "Ravage")
+	var whole: int = eleonora.life
+	var energy: int = husk.energy
+	battle.commit(ravage.outcome(Order.on(husk, ravage, eleonora), battle))
+	battle.answer(true)
+	_play(battle)
+	_expect(eleonora.life == whole, "a cancelled move does nothing")
+	_expect(husk.energy == energy - ravage.cost, "and its Energy is spent all the same")
+	_expect(not husk.wears(Ability.mark_of(Ability.DEFIED_PATH)), "the mark is cleared after")
+	battle.cycle.close_turn()
+	pass
+
+# That a Defiance that strikes first can fell the mover before its move lands.
+func _check_strike_first(battle: Battle) -> void:
+	var adam: Entity = _find(battle, &"adam")
+	var eleonora: Entity = _find(battle, &"eleonora")
+	var husk: Entity = _foe(battle, "Husk")
+	var smite: Ability = Ability.new()
+	smite.display_name = "Probe Smite"
+	smite.kind = Action.Kind.DEFIANCE
+	smite.target = Action.Target.FOE
+	smite.harm = 200
+	smite.cost = 1
+	adam.essence = 3
+	adam.hold(smite)
+	_open(battle, husk)
+	var ravage: Action = _deed(husk, "Ravage")
+	var whole: int = eleonora.life
+	battle.commit(ravage.outcome(Order.on(husk, ravage, eleonora), battle))
+	battle.answer(true)
+	_play(battle)
+	_expect(not husk.alive() and eleonora.life == whole, "the mover falls before it can move")
+	battle.cycle.close_turn()
+	pass
+
+# That a Defiance let pass stays held for the next enemy move, and lapses when its holder's turn
+# comes round; and that it cannot be held once the turn has been acted in.
+func _check_refuse_and_lapse(battle: Battle) -> void:
+	var trev: Entity = _find(battle, &"trevelyan")
+	var eleonora: Entity = _find(battle, &"eleonora")
+	var wraith: Entity = _foe(battle, "Wraith")
+	var song: Action = _deed(trev, "Countersong")
+	var chill: Action = _deed(wraith, "Chill")
+	trev.essence = trev.vitals().essence
+	trev.hold(song)
+	_open(battle, wraith)
+	battle.commit(chill.outcome(Order.on(wraith, chill, eleonora), battle))
+	_expect(not battle.hud.prompt.visible, "Countersong does not answer an Action")
+	_play(battle)
+	var hex: Action = _deed(wraith, "Hex")
+	wraith.power = wraith.vitals().power
+	battle.commit(hex.outcome(Order.on(wraith, hex, eleonora), battle))
+	_expect(battle.hud.prompt.visible, "but is offered against a Spell")
+	battle.answer(false)
+	_play(battle)
+	_expect(trev.held == song, "let pass, it is still held")
+	battle.cycle.close_turn()
+	_open(battle, trev)
+	_expect(trev.held == null, "and lapses when its holder's turn comes round")
+	var attack: Action = trev.deeds()[0]
+	battle.commit(attack.outcome(Order.on(trev, attack, wraith), battle))
+	battle.runner.resolve_all()
+	_expect(song.targets(trev, battle).is_empty(), "no Defiance once the turn has been acted in")
+	battle.cycle.close_turn()
+	pass
+
+# That a foe holding a Defiance answers a move aimed at it by itself, when its brain says so.
+func _check_enemy_defiance(battle: Battle) -> void:
+	var wraith: Entity = _foe(battle, "Wraith")
+	var adam: Entity = _find(battle, &"adam")
+	var veil: Action = _deed(wraith, "Veil")
+	var eager: Tactics = BRUTE.duplicate() as Tactics
+	eager.answer_edge = -1000.0
+	wraith.nightmare = wraith.nightmare.duplicate() as Nightmare
+	wraith.nightmare.tactics = eager
+	wraith.essence = wraith.vitals().essence
+	wraith.hold(veil)
+	_open(battle, adam)
+	var attack: Action = adam.deeds()[0]
+	var whole: int = wraith.life
+	var energy: int = adam.energy
+	battle.commit(attack.outcome(Order.on(adam, attack, wraith), battle))
+	_expect(not battle.hud.prompt.visible, "the player is not asked about a foe's Defiance")
+	_play(battle)
+	var dodged: bool = wraith.life == whole
+	_expect(wraith.held == null and wraith.essence == wraith.vitals().essence - veil.cost,
+			"the Wraith enacts Veil against the blow aimed at it (%s)"
+			% ("dodged" if dodged else "the contest lost"))
+	_expect(adam.energy == energy - attack.cost, "Adam's Attack is paid either way")
+	battle.cycle.close_turn()
+	pass
+
+# That poise worn to nothing Fractures a Nightmare: it loses its next turn and takes half again,
+# then its poise comes back and it acts first the round after.
+func _check_fracture(battle: Battle) -> void:
+	var husk: Entity = _foe(battle, "Husk")
+	var adam: Entity = _find(battle, &"adam")
+	_expect(husk.poise == 2 and husk.heavy() == 12, "a Husk has 2 poise, worn by a 12 blow")
+	var burn: Outcome = Outcome.natural()
+	burn.doses.append(ElementChange.of(husk, &"fire", 1, adam))
+	battle.runner.react(burn)
+	battle.runner.resolve_all()
+	_expect(husk.poise == 1, "a stack of what it is weak to wears one: %d" % husk.poise)
+	var heavy: Outcome = Outcome.natural()
+	heavy.blows.append(Hit.upon(husk, adam, 12))
+	battle.runner.react(heavy)
+	battle.runner.resolve_all()
+	var broken: Condition = Entity.fractured_mark()
+	_expect(husk.poise == 0 and husk.wears(broken), "a heavy blow wears the last: Fractured")
+	_expect(is_equal_approx(husk.frailty(), 1.5), "taking half again the damage")
+	_expect(not _open(battle, husk), "it loses its turn")
+	_expect(husk.poise == 2 and husk.notes.has(&"rallies"), "then its poise is whole again")
+	var order: Array[Entity] = TurnCycle.ordered(battle.units())
+	_expect(order[0] == husk, "and it acts first the round after")
+	husk.stacks.clear()
+	husk.notes.erase(&"rallies")
+	pass
+
+# That a fall scars the attribute of the blow that caused it, a companion's fourth costs them on
+# Twilight, and the Dreamer's fourth sends them home.
+func _check_falls(battle: Battle) -> void:
+	var eleonora: Entity = _find(battle, &"eleonora")
+	var husk: Entity = _foe(battle, "Husk")
+	var fall: Outcome = Outcome.natural()
+	fall.blows.append(Hit.upon(eleonora, husk, 999, Attributes.Kind.DEXTERITY))
+	battle.runner.react(fall)
+	battle.runner.resolve_all()
+	_expect(not eleonora.alive() and eleonora.down, "Eleonora falls unconscious")
+	_expect(eleonora.fell_to == Attributes.Kind.DEXTERITY, "to a blow driven by Dexterity")
+	var tale: BattleResult = BattleResult.of(battle, false)
+	_expect(tale.fell.get(eleonora.character, -1) == Attributes.Kind.DEXTERITY,
+			"the result carries what she fell to")
+	var run: SaveData = SaveData.new()
+	run.roster.append(eleonora.character)
+	var ask: BattleRequest = BattleRequest.against(load("res://world/library/husks.tres")
+			as Encounter, &"probe", 1)
+	run.apply_result(tale, ask)
+	_expect(eleonora.character.scars.size() == 1
+			and eleonora.character.scars[0].attribute == Attributes.Kind.DEXTERITY,
+			"a fall leaves a scar: -1 Dexterity")
+	_expect(tale.scars.size() == 1, "and the result says so: %s" % tale.scars)
+	for index: int in range(3):
+		eleonora.character.take_scar(Scar.taken("Probe", Attributes.Kind.STRENGTH))
+	var fourth: BattleResult = BattleResult.new()
+	fourth.fell[eleonora.character] = Attributes.Kind.STRENGTH
+	run.apply_result(fourth, ask)
+	_expect(not run.roster.has(eleonora.character) and fourth.lost_forever.size() == 1,
+			"a fourth fall on Twilight costs a companion for good")
+	var mage: Entity = _find(battle, &"dreamer")
+	for index: int in range(3):
+		mage.character.take_scar(Scar.taken("Probe", Attributes.Kind.PSYCHE))
+	var last: Outcome = Outcome.natural()
+	last.blows.append(Hit.upon(mage, husk, 999))
+	battle.runner.react(last)
+	battle.runner.resolve_all()
+	_expect(battle.banished and battle.verdict() == 0,
+			"the Dreamer's fourth fall ends the battle and sends them home")
+	pass
+
+# That whoever caught the other unaware opens with a free one-Energy strike from every unit of
+# its side on a random enemy, before the first round.
+func _check_ambush(side: BattleRequest.Ambush) -> void:
+	var battle: Battle = BATTLE.instantiate() as Battle
+	battle.ambush = side
+	var struck: Dictionary[Entity.Team, int] = {}
+	get_tree().root.add_child(battle)
+	battle.cycle.rush()
+	battle.runner.began.connect(func(made: Outcome) -> void:
+			if made.order != null and made.order.free:
+				var team: Entity.Team = made.order.actor.team
+				struck[team] = struck.get(team, 0) + 1)
+	var frames: int = 0
+	while battle.cycle.round_number < 1 and frames < 3000:
+		await _frames(1)
+		frames += 1
+	var striking: Entity.Team = Entity.Team.ALLY if side == BattleRequest.Ambush.PARTY \
+			else Entity.Team.FOE
+	var other: Entity.Team = Entity.Team.FOE if striking == Entity.Team.ALLY \
+			else Entity.Team.ALLY
+	_expect(struck.get(striking, 0) == battle.formation.line_of(striking).size()
+			and struck.get(other, 0) == 0, "%s ambush: every one of them strikes once, free: %s"
+			% ["the party's" if striking == Entity.Team.ALLY else "the foes'", struck])
+	await _drop(battle)
+	pass
+
+# That an autoplayed fight, the party on a brain and the prompts answered, reaches a result, and
+# that foes mostly do what they declared.
+func _autoplay(battle: Battle) -> void:
+	battle.cycle.rush()
+	battle.cycle.victory_pause = 0.25
+	var said: Dictionary[Entity, Intent] = {}
+	var tally: Array[int] = [0, 0, 0]
+	battle.cycle.turn_opened.connect(func(unit: Entity) -> void:
+			if unit.team == Entity.Team.FOE and unit.declared != null:
+				said[unit] = unit.declared)
+	battle.runner.began.connect(func(made: Outcome) -> void:
+			var actor: Entity = made.order.actor if made.order != null else null
+			if actor != null and made.order.action.kind == Action.Kind.DEFIANCE \
+					and not made.order.readying:
+				tally[2] += 1
+			if actor == null or not said.has(actor):
+				return
+			tally[0] += 1
+			if made.order.action == said[actor].deed:
+				tally[1] += 1
+			said.erase(actor))
+	var frames: int = 0
+	while not battle.cycle.current_state is PhaseFinish and frames < 30000:
+		await _frames(1)
+		frames += 1
+		if battle.hud.prompt.visible:
+			battle.answer(true)
+			continue
+		if not battle.cycle.current_state is PhasePlayer or battle.runner.busy() \
+				or battle.committing():
+			continue
+		var plan: Outcome = BRUTE.plan(battle.cycle.current, battle)
+		if plan == null:
+			battle.controller.passed.emit()
+		else:
+			battle.commit(plan)
+	print("autoplay: %d rounds, foes did what they said %d of %d, %d defiances enacted"
+			% [battle.cycle.round_number, tally[1], tally[0], tally[2]])
+	_expect(battle.cycle.current_state is PhaseFinish, "an autoplayed fight reaches a result")
+	_expect(tally[0] > 0 and tally[1] * 2 >= tally[0], "foes mostly do what they declared")
+	pass
+
+# -------------------------------------------------------------------------------------------------
+
+# A standalone battle, staged and held still for checks that drive it by hand.
+func _stage() -> Battle:
+	var battle: Battle = BATTLE.instantiate() as Battle
+	get_tree().root.add_child(battle)
+	await _frames(2)
+	battle.set_process(false)
+	battle.cycle.rush()
+	return battle
+
+# Frees a battle and waits for it to go.
+func _drop(battle: Battle) -> void:
+	battle.queue_free()
+	await _frames(2)
+	pass
+
+# Plays the runner out, with the deed a Defiance held up resumed once it lands.
+func _play(battle: Battle) -> void:
+	for index: int in range(4):
+		battle.runner.resolve_all()
+	pass
+
+# Opens a unit's turn, plays out its upkeep, and says whether it may act; the turn stays open.
+func _open(battle: Battle, unit: Entity) -> bool:
+	var acts: bool = battle.cycle.open_turn(unit)
+	battle.runner.resolve_all()
+	return acts
+
+# A fresh copy of a roster Character.
+func _fresh(id: String) -> Character:
+	return Character.template(StringName(id)).copied()
+
+# The unit with that id on the field.
 func _find(battle: Battle, id: StringName) -> Entity:
 	for unit: Entity in battle.units():
 		if unit.character != null and unit.character.id == id:
 			return unit
 	return null
 
-# The area with that display name on the staged field.
-func _area(battle: Battle, called: String) -> BattleArea:
-	for one: BattleArea in battle.formation.areas():
-		if one.display_name == called:
-			return one
-	return null
-
-# The first foe of one kind, by display name.
+# The first foe whose name begins so.
 func _foe(battle: Battle, called: String) -> Entity:
 	for unit: Entity in battle.side(Entity.Team.FOE):
 		if unit.title().begins_with(called):
@@ -66,436 +415,7 @@ func _deed(unit: Entity, called: String) -> Action:
 			return deed
 	return null
 
-# The unit's Move.
-func _walk(unit: Entity) -> Move:
-	for deed: Action in unit.deeds():
-		if deed is Move:
-			return deed as Move
-	return null
-
-# Tops everyone's Energy up, so a check never fails for want of it.
-func _refill(battle: Battle) -> void:
-	for unit: Entity in battle.units():
-		unit.energy = 99
-	pass
-
-# Plays an outcome through the runner at once, and hands back the blows it landed.
-func _play(battle: Battle, made: Outcome) -> Array[Hit]:
-	_blows.clear()
-	battle.runner.push(made)
-	battle.runner.resolve_all()
-	return _blows.duplicate()
-
-# -------------------------------------------------------------------------------------------------
-
-# That a Long attack from a unit sharing its area with a foe lands at half, and that walking out
-# of that area gives the foe a free Attack.
-func _check_engagement(battle: Battle) -> void:
-	var trev: Entity = _find(battle, &"trevelyan")
-	var husk: Entity = _foe(battle, "Husk")
-	var wraith: Entity = _foe(battle, "Wraith")
-	var bow: OffensiveAction = _deed(trev, "Light Bow") as OffensiveAction
-	var home: BattleArea = trev.area
-	var calm: Hit = bow.blow_on(trev, wraith)
-	_expect(not battle.formation.engaged(trev), "a rogue alone on a flank is not engaged")
-	var foes_home: BattleArea = husk.area
-	battle.formation.place(husk, home, true)
-	_expect(battle.formation.engaged(trev), "a husk walking into the flank engages the rogue")
-	battle.formation.refresh_placements()
-	var tag: Condition = Formation.placement_mark(Condition.Placement.ENGAGED)
-	_expect(trev.wears(tag) and husk.wears(tag), "and both wear Engaged as a tag")
-	var tight: Hit = bow.blow_on(trev, wraith)
-	_expect(absi(tight.raw - roundi(float(calm.raw) * 0.5)) <= 1
-			and tight.remarks.has("Engaged"),
-			"and the bow lands at half: %d then %d, %s" % [calm.raw, tight.raw, tight.remarks])
-	var claw: OffensiveAction = husk.deeds()[0] as OffensiveAction
-	_expect(claw.blow_on(husk, trev).remarks.is_empty(), "a melee blow is not hindered at all")
-	battle.formation.place(husk, foes_home, true)
-	battle.formation.refresh_placements()
-	_expect(not trev.wears(tag), "which comes off once the husk is gone")
-	var evan: Entity = _find(battle, &"evan")
-	var line: BattleArea = evan.area
-	battle.formation.place(husk, line, true)
-	var blood: int = evan.life
-	var away: BattleArea = _area(battle, "Left Rearguard")
-	var walk: Move = _walk(evan)
-	_refill(battle)
-	var landed: Array[Hit] = _play(battle, walk.outcome(Order.at(evan, walk, away), battle))
-	var free: bool = false
-	for blow: Hit in landed:
-		free = free or (blow.source == husk and blow.remarks.has("Engaged"))
-	_expect(free and evan.area == away, "walking out gives the husk a free Attack: %d blows"
-			% landed.size())
-	var hale: int = evan.life
-	landed = _play(battle, walk.outcome(Order.at(evan, walk, line), battle))
-	_expect(landed.is_empty() and evan.life == hale, "walking in costs nothing")
-	battle.formation.place(husk, foes_home, true)
-	evan.life = blood
-	pass
-
-# That a Vanguard holding one of its own screens its Rearguard from Long attacks, unless the
-# shot comes from a Flank.
-func _check_screening(battle: Battle) -> void:
-	var trev: Entity = _find(battle, &"trevelyan")
-	var wraith: Entity = _foe(battle, "Wraith")
-	var bow: OffensiveAction = _deed(trev, "Light Bow") as OffensiveAction
-	var home: BattleArea = trev.area
-	var open: Hit = bow.blow_on(trev, wraith)
-	_expect(not battle.formation.covered(trev, wraith), "from a flank the rearguard is open")
-	battle.formation.place(trev, _area(battle, "Left Rearguard"), true)
-	var hid: Hit = bow.blow_on(trev, wraith)
-	_expect(battle.formation.covered(trev, wraith) and hid.remarks.has("Screened")
-			and absi(hid.raw - roundi(float(open.raw) * 0.5)) <= 1,
-			"from the rearguard, the husks screen the wraiths: %d then %d" % [open.raw, hid.raw])
-	var screen: BattleArea = _area(battle, "Right Vanguard")
-	var husks: Array[Entity] = battle.formation.crew(screen, Entity.Team.FOE)
-	for one: Entity in husks:
-		battle.formation.place(one, _area(battle, "Upper Right Flank"), true)
-	_expect(not battle.formation.covered(trev, wraith), "and an empty vanguard screens nobody")
-	for one: Entity in husks:
-		battle.formation.place(one, screen, true)
-	var dreamer: Entity = _find(battle, &"dreamer")
-	battle.formation.refresh_placements()
-	var shelter: Condition = Formation.placement_mark(Condition.Placement.SCREENED)
-	_expect(dreamer.wears(shelter) and wraith.wears(shelter)
-			and not _find(battle, &"evan").wears(shelter),
-			"both rearguards wear Screened, the vanguards do not")
-	var spell: OffensiveAction = null
-	for deed: Action in dreamer.deeds():
-		if deed is OffensiveAction and deed.spell and spell == null:
-			spell = deed as OffensiveAction
-	_expect(spell == null or battle.formation.position_share(dreamer, wraith, spell) == 1.0,
-			"a spell ignores the screen")
-	battle.formation.place(trev, home, true)
-	pass
-
-# That striking a foe with hostile bodies on two of its sides brings an ally at another side in
-# with a follow-up at half strength, and that one side is not enough.
-func _check_pincer(battle: Battle) -> void:
-	var evan: Entity = _find(battle, &"evan")
-	var trev: Entity = _find(battle, &"trevelyan")
-	var husk: Entity = _foe(battle, "Husk")
-	var blade: Action = evan.primary()
-	var home: BattleArea = trev.area
-	var blood: int = husk.life
-	_expect(not battle.formation.flanked(husk), "a husk faced from one side is not flanked")
-	_refill(battle)
-	var alone: Array[Hit] = _play(battle, blade.outcome(Order.on(evan, blade, husk), battle))
-	_expect(alone.size() == 1, "so a blow on it brings nobody in: %d blows" % alone.size())
-	husk.life = blood
-	husk.poise = husk.poise_most()
-	battle.formation.place(trev, _area(battle, "Upper Right Flank"), true)
-	_expect(battle.formation.flanked(husk), "a rogue on its flank closes the pincer")
-	battle.formation.refresh_placements()
-	_expect(husk.wears(Formation.placement_mark(Condition.Placement.FLANKED)),
-			"and the husk wears Flanked")
-	_refill(battle)
-	var both: Array[Hit] = _play(battle, blade.outcome(Order.on(evan, blade, husk), battle))
-	var follow: Hit = null
-	for blow: Hit in both:
-		if blow.remarks.has("Pincer"):
-			follow = blow
-	_expect(follow != null and follow.source == trev and follow.reflex,
-			"and the rogue follows the blow up: %d blows" % both.size())
-	_expect(both.size() == 2, "once, without the follow-up chaining")
-	husk.life = blood
-	husk.poise = husk.poise_most()
-	husk.lift(Entity.BROKEN)
-	battle.formation.place(trev, home, true)
-	pass
-
-# That blows from a Flank wear a Nightmare's poise down, that at none it is Broken, loses its
-# next turn and takes more, and that it comes back first with its poise whole.
-func _check_break(battle: Battle) -> void:
-	var trev: Entity = _find(battle, &"trevelyan")
-	var husk: Entity = _foe(battle, "Husk")
-	var bow: OffensiveAction = _deed(trev, "Light Bow") as OffensiveAction
-	var blood: int = husk.life
-	_expect(husk.poise == husk.poise_most() and husk.poise > 0,
-			"a husk starts with its poise whole: %d" % husk.poise)
-	var whole: Hit = bow.blow_on(trev, husk)
-	var home: BattleArea = trev.area
-	battle.formation.place(trev, _area(battle, "Left Rearguard"), true)
-	_refill(battle)
-	_play(battle, bow.outcome(Order.on(trev, bow, husk), battle))
-	var rear_wear: int = husk.poise_most() - husk.poise
-	battle.formation.place(trev, home, true)
-	husk.poise = husk.poise_most()
-	var shots: int = 0
-	while not husk.wears(Entity.BROKEN) and shots < 8 and husk.alive():
-		husk.life = blood
-		_refill(battle)
-		_play(battle, bow.outcome(Order.on(trev, bow, husk), battle))
-		shots += 1
-	husk.life = blood
-	_expect(rear_wear == 0, "a plain shot from behind wears nothing")
-	_expect(husk.wears(Entity.BROKEN) and shots <= husk.poise_most(),
-			"shots from a flank break it: %d shots" % shots)
-	_expect(husk.skips() and is_equal_approx(husk.frailty(), 1.5), "Broken, it loses its turn")
-	var broken: Hit = bow.blow_on(trev, husk)
-	_expect(absi(broken.raw - roundi(float(whole.raw) * 1.5)) <= 1,
-			"and takes half again the damage: %d then %d" % [whole.raw, broken.raw])
-	var acted: bool = battle.cycle.open_turn(husk)
-	battle.runner.resolve_all()
-	battle.cycle.close_turn()
-	_expect(not acted and not husk.wears(Entity.BROKEN), "its lost turn passes and it recovers")
-	_expect(husk.poise == husk.poise_most(), "with its poise whole again: %d" % husk.poise)
-	var order: Array[Entity] = TurnCycle.ordered(battle.units())
-	_expect(order[0] == husk, "and it acts first the next round: %s" % order[0].title())
-	husk.notes.erase(&"rallies")
-	husk.life = blood
-	pass
-
-# That every foe says what it will do next, that the party sees it on the foe, the target and
-# the court, and that the foe holds to it: striking, stepping in, or striking an emptied area.
-func _check_intents(battle: Battle) -> void:
-	var husk: Entity = _foe(battle, "Husk")
-	for unit: Entity in battle.units():
-		battle.declare(unit)
-	battle.show_intents()
-	var said: Intent = husk.declared
-	_expect(said != null and said.target != null, "a husk declares whom it will strike: %s"
-			% (said.label(true) if said != null else "nothing"))
-	if said == null or said.target == null:
-		return
-	_expect(husk.intent.visible and husk.intent.text.contains(said.target.title()),
-			"the words show over it: %s" % husk.intent.text)
-	_expect(said.target.threatened, "and its target is ringed")
-	var told: String = said.label(true)
-	_expect(said.forecast <= 0 or told.ends_with("(%d)" % said.forecast),
-			"with foresight it says how hard: %s" % told)
-	_expect(not said.label(false).contains("("), "without, it does not")
-	var ally_said: bool = false
-	for unit: Entity in battle.side(Entity.Team.ALLY):
-		ally_said = ally_said or unit.declared != null
-	_expect(not ally_said, "the party declares nothing")
-	var slowest: float = 0.0
-	for unit: Entity in battle.units():
-		var from: int = Time.get_ticks_usec()
-		unit.tactics().declare(unit, battle)
-		var took: float = float(Time.get_ticks_usec() - from) / 1000.0
-		print("declare %.2f ms (%s)" % [took, unit.title()])
-		slowest = maxf(slowest, took if unit.team == Entity.Team.FOE else 0.0)
-	_expect(slowest < DECLARE_BUDGET, "every foe declares inside a frame: %.2f ms at worst"
-			% slowest)
-	var held: Outcome = husk.tactics().hold_to(husk, battle)
-	_expect(held != null and held.order.action == said.deed and held.order.target == said.target,
-			"on its turn it holds to what it said")
-	var victim: Entity = said.target
-	var stood: BattleArea = victim.area
-	battle.formation.place(victim, _area(battle, "Left Rearguard"), true)
-	held = husk.tactics().hold_to(husk, battle)
-	_expect(held != null and held.order.action is Move,
-			"a target that steps back is chased: %s" % (Battle.deed_line(held.order)
-			if held != null else "nothing"))
-	battle.formation.place(victim, stood, true)
-	var wraith: Entity = _foe(battle, "Wraith")
-	var sweep: OffensiveAction = OffensiveAction.new()
-	sweep.display_name = "Probe Sweep"
-	sweep.whole_area = true
-	sweep.reach = Action.Reach.RANGED
-	sweep.harm = 8
-	sweep.cost = 2
-	var dreamer: Entity = _find(battle, &"dreamer")
-	var aim: Intent = Intent.new()
-	aim.actor = wraith
-	aim.deed = sweep
-	aim.area = dreamer.area
-	wraith.declared = aim
-	battle.show_intents()
-	_expect(dreamer.area.threat.contains(wraith.title()), "an area strike marks the area: %s"
-			% dreamer.area.threat)
-	var marked: BattleArea = dreamer.area
-	battle.formation.place(dreamer, _area(battle, "Upper Left Flank"), true)
-	held = wraith.tactics().hold_to(wraith, battle)
-	_expect(held != null and held.order.action == sweep and held.blows.is_empty()
-			and held.cost == 2, "an emptied area is struck anyway, on nobody")
-	battle.formation.place(dreamer, marked, true)
-	wraith.declared = null
-	battle.show_intents()
-	_expect(marked.threat.is_empty(), "and the mark lifts with the intent")
-	pass
-
-# That a Wraith has a strike of its own, and that a foe does not declare what an ally already has:
-# a second Veil over an area one is already promised to.
-func _check_teamwork(battle: Battle) -> void:
-	var wraiths: Array[Entity] = []
-	for unit: Entity in battle.side(Entity.Team.FOE):
-		if unit.title().begins_with("Wraith"):
-			wraiths.append(unit)
-	var strike: OffensiveAction = _deed(wraiths[0], "Chill") as OffensiveAction
-	_expect(strike != null and not strike.spell and strike.harm > 0
-			and wraiths[0].reach_of(strike) == Action.Reach.RANGED,
-			"a Wraith has a long-range strike beside its spells")
-	var veil: Action = _deed(wraiths[0], "Veil")
-	var spot: BattleArea = wraiths[0].area
-	var promised: Outcome = veil.outcome(Order.at(wraiths[0], veil, spot), battle)
-	wraiths[0].declared = Intent.of(promised)
-	var mind: Tactics = wraiths[1].tactics()
-	var alone: Outcome = veil.outcome(Order.at(wraiths[1], veil, spot), battle)
-	var here: float = mind.standing(wraiths[1], wraiths[1].area, battle)
-	var promised_score: float = mind.score(alone, battle, here)
-	wraiths[0].declared = null
-	var open_score: float = mind.score(alone, battle, here)
-	_expect(promised_score < open_score, "a Veil already promised to an area is worth less: "
-			+ "%.1f against %.1f" % [promised_score, open_score])
-	wraiths[0].declared = Intent.of(promised)
-	battle.declare(wraiths[1])
-	var said: Intent = wraiths[1].declared
-	_expect(said != null and not (said.deed == veil and said.area == spot),
-			"so the second Wraith declares something else: %s"
-			% (said.label(true) if said != null else "nothing"))
-	for one: Entity in wraiths:
-		one.declared = null
-	pass
-
-# That a battlefield event marks the area where the party stands thickest a round ahead, then
-# strikes whoever is still in it and leaves its hazard, and strikes nobody who stepped out.
-func _check_events(battle: Battle) -> void:
-	var roll: Array[BattleEvent] = [_wave]
-	battle.events = roll
-	battle.stir_events(_wave.first)
-	var marked: BattleArea = null
-	for area: BattleArea in battle.formation.areas():
-		if area.threat.contains(_wave.display_name):
-			marked = area
-	_expect(marked != null, "the wave marks an area a round ahead: %s"
-			% (marked.display_name if marked != null else "none"))
-	if marked == null:
-		return
-	var caught: Array[Entity] = battle.formation.crew(marked, Entity.Team.ALLY)
-	var most: bool = true
-	for area: BattleArea in battle.formation.areas():
-		most = most and battle.formation.crew(area, Entity.Team.ALLY).size() <= caught.size()
-	_expect(most, "where the party stands thickest: %d there" % caught.size())
-	var blood: Dictionary[Entity, int] = {}
-	for one: Entity in caught:
-		blood[one] = one.life
-	_blows.clear()
-	battle.stir_events(_wave.first + 1)
-	battle.runner.resolve_all()
-	var hurt: bool = true
-	for one: Entity in caught:
-		hurt = hurt and one.life == maxi(blood[one] - _wave.harm, 0)
-	_expect(hurt, "the wave breaks over everyone still there, past Guard")
-	_expect(marked.hazard == _wave.hazard, "and leaves its hazard behind")
-	_expect(marked.threat.is_empty(), "and the mark is gone until the next wave")
-	for one: Entity in caught:
-		one.life = blood[one]
-	marked.set_hazard(null, 0)
-	battle.stir_events(_wave.first + _wave.every)
-	var again: BattleArea = null
-	for area: BattleArea in battle.formation.areas():
-		if area.threat.contains(_wave.display_name):
-			again = area
-	var fled: Array[Entity] = battle.formation.crew(again, Entity.Team.ALLY) \
-			if again != null else []
-	var seats: Dictionary[Entity, BattleArea] = {}
-	for one: Entity in fled:
-		seats[one] = one.area
-		var out: BattleArea = null
-		for there: BattleArea in again.near():
-			if out == null and there.belongs(Entity.Team.ALLY) \
-					and battle.formation.has_room(there, one):
-				out = there
-		battle.formation.place(one, out, true)
-	_blows.clear()
-	battle.stir_events(_wave.first + _wave.every + 1)
-	battle.runner.resolve_all()
-	_expect(again != null and _blows.is_empty(), "stepping out of the mark escapes the wave")
-	for one: Entity in fled:
-		battle.formation.place(one, seats[one], true)
-	if again != null:
-		again.set_hazard(null, 0)
-	var none: Array[BattleEvent] = []
-	battle.events = none
-	pass
-
-# That an amulet with Reserve keeps unspent Energy over to the next turn, and nobody else does.
-func _check_reserve(battle: Battle) -> void:
-	var evan: Entity = _find(battle, &"evan")
-	var gwen: Entity = _find(battle, &"sharona")
-	evan.character.equip(Item.of(HOURGLASS))
-	evan.rebuild()
-	_expect(evan.carry() == 2, "the hourglass lets its bearer carry 2 Energy")
-	for one: Entity in [evan, gwen]:
-		battle.cycle.current = one
-		one.energy = 3
-		battle.cycle.close_turn()
-		one.renew()
-	_expect(evan.energy == evan.vitals().energy + 2, "and the next turn starts with 2 more: %d"
-			% evan.energy)
-	_expect(gwen.energy == gwen.vitals().energy, "without it, nothing carries: %d" % gwen.energy)
-	pass
-
-# Plays the staged fight out, counting how often a foe did what it declared.
-func _autoplay(battle: Battle) -> void:
-	var said: Dictionary[Entity, Intent] = {}
-	var turns: Array[int] = [0, 0]
-	battle.cycle.turn_opened.connect(func(unit: Entity) -> void:
-			if unit.team == Entity.Team.FOE and unit.declared != null:
-				said[unit] = unit.declared)
-	battle.runner.began.connect(func(made: Outcome) -> void:
-			var actor: Entity = made.order.actor if made.order != null else null
-			if actor == null or not said.has(actor) or made.order.action is Move:
-				return
-			turns[0] += 1
-			if made.order.action == said[actor].deed:
-				turns[1] += 1
-			said.erase(actor))
-	await _play_out(battle)
-	print("autoplay rounds %d, foes did what they said %d of %d"
-			% [battle.cycle.round_number, turns[1], turns[0]])
-	_expect(battle.cycle.current_state is PhaseFinish, "an autoplayed fight reaches a result")
-	_expect(turns[0] > 0 and turns[1] * 4 >= turns[0] * 3,
-			"foes mostly do what they declared: %d of %d" % [turns[1], turns[0]])
-	pass
-
-# Stages the fight at sea, wave and all, and plays it out: the wave marks and breaks.
-func _sea_fight() -> void:
-	var battle: Battle = BATTLE.instantiate() as Battle
-	battle.foes = SEA.foes
-	battle.events = SEA.events
-	get_tree().root.add_child(battle)
-	await _frames(4)
-	var marks: Array[int] = [0, 0]
-	battle.cycle.round_opened.connect(func(_number: int) -> void:
-			for area: BattleArea in battle.formation.areas():
-				if area.threat.contains(_wave.display_name):
-					marks[0] += 1)
-	battle.runner.struck.connect(func(blow: Hit) -> void:
-			if blow.source == null and blow.deed == null:
-				marks[1] += 1)
-	await _play_out(battle)
-	print("sea fight rounds %d, waves marked %d, blows from waves %d"
-			% [battle.cycle.round_number, marks[0], marks[1]])
-	_expect(battle.cycle.current_state is PhaseFinish, "the fight at sea reaches a result")
-	_expect(marks[0] > 0 and marks[1] > 0, "the wave marks the court and breaks over it")
-	battle.queue_free()
-	pass
-
-# Rushes a fight through to its end, the party played by the Brute tactics.
-func _play_out(battle: Battle) -> void:
-	battle.cycle.rush()
-	battle.cycle.victory_pause = 0.4
-	var tactics: Tactics = load("res://battle/tactics/brute.tres") as Tactics
-	var frames: int = 0
-	while not battle.cycle.current_state is PhaseFinish and frames < 30000:
-		await _frames(1)
-		frames += 1
-		if battle.hud.prompt.visible and battle.reply < 0:
-			battle.answer(true)
-			continue
-		if not battle.cycle.current_state is PhasePlayer or battle.runner.busy():
-			continue
-		var plan: Outcome = tactics.plan(battle.cycle.current, battle)
-		if plan == null:
-			battle.controller.passed.emit()
-		else:
-			battle.runner.push(plan)
-	pass
-
-# Waits a number of frames.
+# Waits a number of physics frames.
 func _frames(count: int) -> void:
 	for index: int in range(count):
 		await get_tree().physics_frame

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Countersong"
+blurb = "Drown out an enemy's Spell: Performance against the caster's Volition."
+kind = 2
+target = 0
+cost = 2
+attribute = 3
+might = 0.5
+check = 2
+skill = 15
+resist = 12
+answer = 1
+against_spells = true

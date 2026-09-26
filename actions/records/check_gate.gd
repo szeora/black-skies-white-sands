@@ -46,10 +46,12 @@ func roll(rolls: RandomNumberGenerator) -> bool:
 			landed = false
 	return landed
 
-# The preview text: the odds and what is being checked.
+# The preview text: the odds the branch lands, and what has to pass or fail for it.
 func line() -> String:
 	var names: PackedStringArray = []
 	for one: SkillCheck in checks:
 		names.append(one.line())
-	return "%d%%  %s" % [roundi(chance() * 100.0), ", ".join(names) if not names.is_empty()
-			else "certain"]
+	if names.is_empty():
+		return "%d%%  certain" % roundi(chance() * 100.0)
+	return "%d%%  %s %s" % [roundi(chance() * 100.0), "if it wins" if wanted else "if it fails",
+			", ".join(names)]

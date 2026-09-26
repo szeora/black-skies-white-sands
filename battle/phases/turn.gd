@@ -29,4 +29,4 @@ func process(_delta: float) -> State:
 	if not cycle.open_turn(unit):
 		cycle.close_turn()
 		return next_state
-	return after_ally if unit.team == Entity.Team.ALLY and not unit.turncoat() else after_foe
+	return after_ally if unit.team == Entity.Team.ALLY else after_foe

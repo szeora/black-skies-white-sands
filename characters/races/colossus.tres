@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Race" format=3]
+
+[ext_resource type="Script" path="res://characters/races/race.gd" id="1"]
+[ext_resource type="Resource" path="res://actions/library/races/colossus_quake.tres" id="2"]
+[ext_resource type="Resource" path="res://actions/library/races/colossus_bulwark.tres" id="3"]
+[ext_resource type="Resource" path="res://actions/library/races/colossus_shelter.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Colossus"
+blurb = "A primordial being of the land born out of the benevolence of the world."
+action = ExtResource("2")
+spell = ExtResource("3")
+defiance = ExtResource("4")

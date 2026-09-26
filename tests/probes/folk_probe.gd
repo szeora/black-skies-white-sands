@@ -2,7 +2,8 @@ extends Node
 
 var _fails: int = 0
 
-# Runs the title, new-game and sound checks.
+# Runs the title, new-game and sound checks: the new game makes a Dreamer who starts alone
+# (GAME.md, Characters).
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await _frames(4)
@@ -19,7 +20,7 @@ func _ready() -> void:
 	title.new_game.called.text = "Roberto"
 	title.new_game._pick_kind(GameState.vocations()[2])
 	await _frames(2)
-	_expect(title.new_game.paths.get_child_count() == 4, "the Wizard offers four archetypes")
+	_expect(title.new_game.paths.get_child_count() == 6, "the Wizard offers six archetypes")
 	title.new_game._pick_face(load(
 			"res://assets/textures/portraits/player_female_portrait.png") as Texture2D)
 	await _frames(2)
@@ -40,18 +41,19 @@ func _ready() -> void:
 		line.append("%s/%s/%s" % [one.display_name, one.calling(),
 				one.portrait.resource_path.get_file() if one.portrait != null else "-"])
 	print("roster ", line)
-	_expect(run.roster.size() == 17 and run.leader().display_name == "Roberto",
-			"player leads the whole roster of seventeen: %d" % run.roster.size())
+	_expect(run.roster.size() == 1 and run.leader().display_name == "Roberto",
+			"the Dreamer starts alone: %d" % run.roster.size())
 	_expect(run.roster[0].vocation.display_name == "Wizard", "the chosen class stuck")
-	_expect(run.party().size() == 4, "four march")
+	_expect(run.party().size() == 1, "and marches alone")
 	_expect(run.difficulty == SaveData.Difficulty.DUSK, "the chosen difficulty stuck")
 	_expect(SaveManager.has_save(GameState.slot), "slot %d was claimed at once" % GameState.slot)
 	var back: SaveData = SaveManager.load_slot(GameState.slot)
 	_expect(back.roster[0].display_name == "Roberto" and back.roster[0].portrait != null
 			and back.roster[0].portrait.resource_path.contains("player_female"),
 			"name and portrait round-trip")
-	_expect(back.roster[1].display_name == "Trevelyan" and back.roster[2].display_name == "Sharona"
-			and back.roster[3].display_name == "Evan", "the companions came along")
+	_expect(back.roster.size() == 1 and back.inventory.holds(load(
+			"res://items/library/life_potion.tres") as Article) == 2,
+			"nobody else came along, and two potions are in the bag")
 	SaveManager.delete(GameState.slot)
 	await _check_sound()
 	print("FOLK done fails=%d" % _fails)

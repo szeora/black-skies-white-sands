@@ -1,19 +1,21 @@
-[gd_resource type="Resource" script_class="Vocation" format=3 uid="uid://b034isib5nm3g"]
+[gd_resource type="Resource" script_class="Vocation" format=3]
 
-[ext_resource type="Script" uid="uid://b5e834k08iexa" path="res://characters/vocations/vocation.gd" id="1_vocation"]
-[ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="1_wiujd"]
-[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2_attributes"]
-[ext_resource type="Resource" path="res://characters/passives/stealth.tres" id="5_passive"]
+[ext_resource type="Script" path="res://characters/vocations/vocation.gd" id="1"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="2"]
+[ext_resource type="Resource" path="res://characters/passives/precision.tres" id="3"]
+[ext_resource type="Resource" path="res://actions/library/attacks/rogue_attack.tres" id="4"]
 
-[sub_resource type="Resource" id="Attributes_0"]
-script = ExtResource("2_attributes")
+[sub_resource type="Resource" id="Sub_1"]
+script = ExtResource("2")
 dexterity = 2
-intellect = 1
+intellect = 2
 
 [resource]
-script = ExtResource("1_vocation")
+script = ExtResource("1")
 display_name = "Rogue"
+blurb = "Precision: A tenth more chance of a critical hit on every strike."
 tint = Color(0.36, 0.72, 0.4, 1)
-modifiers = SubResource("Attributes_0")
-row = 0
-passive = ExtResource("5_passive")
+modifiers = SubResource("Sub_1")
+attribute = 1
+passive = ExtResource("3")
+attack = ExtResource("4")

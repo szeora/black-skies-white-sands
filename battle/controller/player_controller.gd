@@ -1,6 +1,11 @@
 class_name PlayerController
 extends StateMachine
 
+# Drives exactly the ally whose turn it is. A deed is picked from the HUD's command menu; its
+# targets light up and the aim walks along them left and right, or follows the mouse over the
+# enemies' plates and the party's cards; select commits it through Battle.commit(), which lets
+# any enemy holding a Defiance answer first.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -16,7 +21,6 @@ var battle: Battle = null
 var unit: Entity = null
 var deed: Action = null
 var aimed: Entity = null
-var spot: BattleArea = null
 var option: StringName = &""
 var awake: bool = false
 
@@ -40,6 +44,7 @@ func begin_turn(who: Entity) -> void:
 	unit = who
 	deed = null
 	option = &""
+	aimed = null
 	change_state(find(&"Chosen"), true)
 	pass
 
@@ -53,6 +58,7 @@ func sleep() -> void:
 func release() -> void:
 	unit = null
 	deed = null
+	aimed = null
 	picked.emit(null)
 	preview(null)
 	refresh_targets()
@@ -62,52 +68,57 @@ func release() -> void:
 func minded() -> bool:
 	return battle != null and battle.acting()
 
-# Takes note of what the mouse is over, and relights the field if it changed.
-func hover(one: Entity, area: BattleArea) -> void:
-	var was: Entity = aimed
-	var was_spot: BattleArea = spot
+# Aims at one unit, if the held deed can be aimed at it, and relights the field.
+func hover(one: Entity) -> void:
+	if deed == null or one == aimed or not candidates().has(one):
+		return
 	aimed = one
-	spot = area if one == null else one.area
 	glanced.emit(aimed)
-	if aimed != was or spot != was_spot:
-		refresh_targets()
+	refresh_targets()
 	pass
 
-# Commits whatever is aimed at right now, and hands it to the runner.
+# Walks the aim one step left or right along the deed's targets, as they stand on screen.
+func cycle(step: int) -> void:
+	var roll: Array[Entity] = candidates()
+	if roll.is_empty():
+		return
+	var at: int = roll.find(aimed)
+	hover(roll[posmod(at + step, roll.size())] if at >= 0 else roll[0])
+	pass
+
+# Commits whatever is aimed at right now.
 func press() -> bool:
-	if not awake or not minded() or not (current_state is ControlChosen
-			or current_state is ControlAiming):
+	if not awake or not minded() or not current_state is ControlAiming:
 		return false
 	var made: Outcome = order_here()
 	if made == null:
 		return false
-	battle.runner.push(made)
+	battle.commit(made)
 	change_state(find(&"Busy"), true)
 	return true
 
-# Picks a deed, or drops the one held when it is picked again or cannot reach anything.
-func aim_with(what: Action) -> void:
+# Picks a deed (with an item's option for the Item command), or drops it when it is picked again
+# or can do nothing.
+func aim_with(what: Action, chosen: StringName = &"") -> void:
 	if not awake or not minded() or unit == null or not current_state.interruptible():
 		return
-	elif what == null or what == deed or not unit.deeds().has(what):
+	elif what == null or (what == deed and chosen == option) or not unit.deeds().has(what):
 		deed = null
+		aimed = null
 		picked.emit(null)
 		change_state(find(&"Chosen"), true)
 		return
-	elif what.targets(unit, battle).is_empty():
-		return
+	option = chosen
 	deed = what
+	aimed = null
+	if _orders().is_empty():
+		deed = null
+		return
+	var roll: Array[Entity] = candidates()
+	aimed = roll[0] if not roll.is_empty() else null
 	picked.emit(what)
 	change_state(find(&"Aiming"), true)
 	refresh_targets()
-	pass
-
-# Takes an option for the chosen deed, such as an element or a feat, and re-previews.
-func choose(key: StringName) -> void:
-	option = key
-	_shown = ""
-	refresh_targets()
-	preview(order_here())
 	pass
 
 # Announces a preview, but only when it differs from the one already shown.
@@ -121,46 +132,51 @@ func preview(outcome: Outcome) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# The outcome of aiming the held deed at whatever is under the mouse, or null.
+# The units the held deed can be aimed at one by one, left to right as they stand on screen; none
+# for a deed that aims at a whole side, at its user alone, or at nobody yet.
+func candidates() -> Array[Entity]:
+	var found: Array[Entity] = []
+	for order: Order in _orders():
+		if order.target != null and not order.readying and not found.has(order.target) \
+				and deed.target != Action.Target.SELF:
+			found.append(order.target)
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if camera != null:
+		found.sort_custom(func(a: Entity, b: Entity) -> bool:
+				return camera.unproject_position(a.global_position).x \
+						< camera.unproject_position(b.global_position).x)
+	return found
+
+# The outcome of the held deed at whatever is aimed at, or null.
 func order_here() -> Outcome:
-	if unit == null:
+	if unit == null or deed == null:
 		return null
-	for one: Action in _pool():
-		for order: Order in one.targets(unit, battle):
-			if not _matches(order):
-				continue
-			var key: StringName = option if unit.options(one).has(option) else &""
-			var made: Outcome = one.outcome(order.with_option(key), battle)
-			if made.valid:
-				return made
+	for order: Order in _orders():
+		if order.target != null and not order.readying and deed.target != Action.Target.SELF \
+				and order.target != aimed:
+			continue
+		var made: Outcome = deed.outcome(order, battle)
+		if made.valid:
+			return made
 	return null
 
-# Relights the field: every legal target lit, and whatever is aimed at lit brighter.
+# Relights the field: everyone the held deed could reach lit, and whoever it would land on now
+# lit brighter.
 func refresh_targets() -> void:
 	if battle == null:
 		return
-	for area: BattleArea in battle.formation.areas():
-		area.set_highlight(BattleArea.Highlight.NONE)
 	for one: Entity in battle.units():
-		one.set_highlight(BattleArea.Highlight.NONE)
-	if unit == null or not awake:
+		one.set_highlight(Entity.Glow.NONE)
+	if unit == null or not awake or deed == null:
 		return
-	if deed != null:
-		for order: Order in deed.targets(unit, battle):
-			if order.target != null:
-				order.target.set_highlight(BattleArea.Highlight.LIT)
-			else:
-				order.area.set_highlight(BattleArea.Highlight.LIT)
-	var here: Outcome = order_here() if current_state is ControlChosen \
-			or current_state is ControlAiming else null
+	for order: Order in _orders():
+		if order.target != null and not order.readying:
+			order.target.set_highlight(Entity.Glow.LIT)
+	var here: Outcome = order_here()
 	if here == null:
 		return
-	if here.order.target != null:
-		here.order.target.set_highlight(BattleArea.Highlight.HOVER)
-		return
-	here.order.area.set_highlight(BattleArea.Highlight.HOVER)
-	for one: Entity in battle.formation.within(here.order.area):
-		one.set_highlight(BattleArea.Highlight.HOVER)
+	for one: Entity in _landing(here):
+		one.set_highlight(Entity.Glow.HOVER)
 	pass
 
 # =================================================================================================
@@ -181,37 +197,64 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The deeds to look through: the one held, or all of them when nothing is held.
-func _pool() -> Array[Action]:
-	var found: Array[Action] = []
-	if deed != null:
-		found.append(deed)
-	else:
-		found.append_array(unit.deeds())
+# Every order the held deed can be given right now, for the chosen item when it is the Item.
+func _orders() -> Array[Order]:
+	if deed == null or unit == null:
+		return []
+	if deed is Use:
+		return (deed as Use).targets_for(unit, battle, option)
+	return deed.targets(unit, battle)
+
+# Everyone an outcome would land on, for lighting.
+func _landing(outcome: Outcome) -> Array[Entity]:
+	var found: Array[Entity] = []
+	if outcome.order.readying:
+		found.append(outcome.order.actor)
+		return found
+	for blow: Hit in outcome.blows:
+		if not found.has(blow.target):
+			found.append(blow.target)
+	for flow: PoolChange in outcome.flows:
+		if flow.unit != outcome.order.actor or found.is_empty():
+			if not found.has(flow.unit):
+				found.append(flow.unit)
+	for charm: ConditionChange in outcome.effects:
+		if not found.has(charm.unit):
+			found.append(charm.unit)
+	for dose: ElementChange in outcome.doses:
+		if not found.has(dose.unit):
+			found.append(dose.unit)
+	for gate: CheckGate in outcome.gates:
+		for one: Entity in _landing_of(gate.then):
+			if not found.has(one):
+				found.append(one)
+	if found.is_empty() and outcome.order.target != null:
+		found.append(outcome.order.target)
 	return found
 
-# Whether an order aims at what the mouse is actually over.
-func _matches(order: Order) -> bool:
-	if order.target != null:
-		return order.target == aimed
-	elif deed == null and aimed != null:
-		return false
-	return spot != null and order.area == spot
+# Everyone a gate's branch would land on.
+func _landing_of(branch: Outcome) -> Array[Entity]:
+	var found: Array[Entity] = []
+	for blow: Hit in branch.blows:
+		found.append(blow.target)
+	for dose: ElementChange in branch.doses:
+		found.append(dose.unit)
+	for charm: ConditionChange in branch.effects:
+		found.append(charm.unit)
+	return found
 
 # A short signature of an outcome, so the preview only redraws when something changed.
 func _sign(outcome: Outcome) -> String:
 	if outcome == null or not outcome.valid:
 		return ""
-	var bits: PackedStringArray = [outcome.order.action.display_name]
-	for step: Step in outcome.steps:
-		bits.append("%s>%s" % [step.unit.name, step.to.name])
+	var bits: PackedStringArray = [outcome.order.action.display_name, String(outcome.order.option)]
+	if outcome.order.target != null:
+		bits.append(outcome.order.target.name)
 	for blow: Hit in outcome.blows:
 		bits.append("%s %d" % [blow.target.name, blow.amount])
+	for dose: ElementChange in outcome.doses:
+		bits.append("%s %s %d" % [dose.unit.name, dose.key, dose.amount])
 	for charm: ConditionChange in outcome.effects:
 		bits.append("%s %s" % [charm.unit.name, charm.condition.display_name])
-	for gate: CheckGate in outcome.gates:
-		bits.append("gate %d" % gate.checks.size())
-	bits.append(String(outcome.order.option))
-	for sky: HazardChange in outcome.weathers:
-		bits.append("%s %s" % [sky.area.name, sky.hazard])
+	bits.append("gates %d" % outcome.gates.size())
 	return "|".join(bits)

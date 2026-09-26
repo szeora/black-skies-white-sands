@@ -1,19 +1,9 @@
 [gd_resource type="Resource" script_class="Tactics" format=3]
 
-[ext_resource type="Script" path="res://battle/tactics/tactics.gd" id="1_tactics"]
+[ext_resource type="Script" path="res://battle/tactics/tactics.gd" id="1"]
 
 [resource]
-script = ExtResource("1_tactics")
+script = ExtResource("1")
 display_name = "Mender"
-harm_weight = 0.5
-kill_weight = 16.0
-cost_weight = 0.25
-power_weight = 1.0
-threat_weight = 0.5
-exposed_weight = 3.0
-hazard_weight = 1.5
-status_weight = 2.0
 mend_weight = 3.0
-caution_weight = 2.0
-stir_edge = 2.0
-answer_edge = 0.0
+harm_weight = 0.5

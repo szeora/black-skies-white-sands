@@ -23,8 +23,9 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
 
 const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
-		&"interact", &"select", &"cancel", &"end_turn", &"pause", &"tab_left", &"tab_right",
-		&"focus_left", &"focus_right"]
+		&"interact", &"select", &"cancel", &"end_turn", &"command_action", &"command_spell",
+		&"command_defiance", &"command_item", &"pause", &"tab_left", &"tab_right", &"focus_left",
+		&"focus_right"]
 
 const LOOKS: Dictionary[StringName, String] = {
 	&"ambient_occlusion": "Ambient occlusion",
@@ -37,7 +38,9 @@ const LOOKS: Dictionary[StringName, String] = {
 const NAMES: Dictionary[StringName, String] = {
 	&"move_up": "Walk up", &"move_down": "Walk down", &"move_left": "Walk left",
 	&"move_right": "Walk right", &"interact": "Interact", &"select": "Choose",
-	&"cancel": "Back", &"end_turn": "End turn", &"pause": "Pause",
+	&"cancel": "Back", &"end_turn": "End turn", &"command_action": "Battle: Action",
+	&"command_spell": "Battle: Spell", &"command_defiance": "Battle: Defiance",
+	&"command_item": "Battle: Item", &"pause": "Pause",
 	&"tab_left": "Previous page", &"tab_right": "Next page",
 	&"focus_left": "Previous ally or pocket", &"focus_right": "Next ally or pocket",
 }

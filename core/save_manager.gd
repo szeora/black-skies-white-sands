@@ -10,7 +10,7 @@ signal loaded(slot: int)
 # -------------------------------------------------------------------------------------------------
 
 const FOLDER: String = "user://saves"
-const VERSION: int = 6
+const VERSION: int = 7
 const OLDEST: int = 2
 
 # =================================================================================================
@@ -166,17 +166,22 @@ func _pack_record(one: Character) -> Dictionary:
 		"scars": marks,
 		"archetypes": _paths(one.archetypes),
 		"traits": _keys(one.traits),
-		"armaments": _pack_items(one.armaments),
-		"armor": _pack_item(one.armor),
-		"amulet": _pack_item(one.amulet),
+		"points": _pack_points(one.points),
+		"ring": _pack_item(one.ring),
+		"vocation": one.vocation.resource_path if one.vocation != null else "",
 	}
 	if one.immortal():
 		packed["name"] = one.display_name
 		packed["face"] = one.portrait.resource_path if one.portrait != null else ""
 		packed["gender"] = one.gender
 		packed["race"] = one.race.resource_path
-		packed["vocation"] = one.vocation.resource_path if one.vocation != null else ""
 	return packed
+
+# The attribute points a Character has put in as they levelled, as four numbers.
+func _pack_points(points: Attributes) -> Array:
+	if points == null:
+		return [0, 0, 0, 0]
+	return [points.strength, points.dexterity, points.intellect, points.psyche]
 
 # Trait keys as strings.
 func _keys(roll: Array[Trait]) -> Array:
@@ -215,6 +220,8 @@ func _migrate(raw: Dictionary) -> Dictionary:
 				_from_four(kept)
 			5:
 				_from_five(kept)
+			6:
+				_from_six(kept)
 			_:
 				return {}
 		kept["version"] = step + 1
@@ -280,6 +287,29 @@ func _from_five(kept: Dictionary) -> void:
 		if one != null and one.has("race"):
 			one["gender"] = Character.Gender.FEMALE if str(one.get("face", "")).contains("female") \
 					else Character.Gender.MALE
+	pass
+
+const RENAMED_IDS: Dictionary[String, String] = {
+	"leonie": "eleonora", "owen": "illyas", "morgan": "morgana", "evan": "dante",
+	"rya": "pandemonica", "olga": "lunarica", "wallace": "orin", "alpachol": "theron",
+	"erina": "erinna",
+}
+
+# Version 6 to 7, the rework: the companions renamed, armaments, armor and amulets gone (armament
+# and armor come with a Character now, and a ring is the only thing worn), and every level taken
+# again, since a level is now a point put into an attribute rather than a trait from the old tree.
+func _from_six(kept: Dictionary) -> void:
+	for entry: Variant in kept.get("roster", []):
+		var one: Dictionary = entry as Dictionary
+		if one == null:
+			continue
+		one["id"] = RENAMED_IDS.get(str(one.get("id", "")), str(one.get("id", "")))
+		for key: String in ["armaments", "armor", "amulet"]:
+			one.erase(key)
+		one["level"] = 1
+		one["traits"] = []
+		one["points"] = [0, 0, 0, 0]
+		one["ring"] = null
 	pass
 
 # Rewrites the stored article paths of a bag of items.
@@ -369,7 +399,6 @@ func _unpack_record(raw: Dictionary) -> Character:
 		made.gender = clampi(int(raw.get("gender", Character.Gender.FEMALE)), 0,
 				Character.Gender.size() - 1) as Character.Gender
 		made.race = _relink(raw.get("race", "")) as Race
-		made.vocation = _relink(raw.get("vocation", "")) as Vocation
 		made.tree = load(Character.DREAMER_TREE) as TraitTree
 	else:
 		var template: Character = Character.template(id)
@@ -393,12 +422,14 @@ func _unpack_record(raw: Dictionary) -> Character:
 		if one != null:
 			picks.append(one)
 	made.traits = picks
-	if raw.has("armaments"):
-		made.armaments = _unpack_items(raw.get("armaments", []))
-	if raw.has("armor"):
-		made.armor = _unpack_item(raw.get("armor"))
-	if raw.has("amulet"):
-		made.amulet = _unpack_item(raw.get("amulet"))
+	var kind: Vocation = _relink(raw.get("vocation", "")) as Vocation
+	if kind != null:
+		made.vocation = kind
+	made.ring = _unpack_item(raw.get("ring"))
+	var spent: Array = raw.get("points", [0, 0, 0, 0]) as Array
+	if spent != null and spent.size() == 4:
+		made.points = Attributes.rolled(int(spent[0]), int(spent[1]), int(spent[2]),
+				int(spent[3]))
 	var marks: Array[Scar] = []
 	for entry: Variant in raw.get("scars", []):
 		var mark: Dictionary = entry as Dictionary

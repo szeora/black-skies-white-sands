@@ -1,18 +1,21 @@
 [gd_resource type="Resource" script_class="Vocation" format=3]
 
-[ext_resource type="Script" path="res://characters/vocations/vocation.gd" id="1_vocation"]
-[ext_resource type="Script" path="res://characters/attributes.gd" id="2_attributes"]
-[ext_resource type="Resource" path="res://characters/passives/grace.tres" id="5_passive"]
+[ext_resource type="Script" path="res://characters/vocations/vocation.gd" id="1"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="2"]
+[ext_resource type="Resource" path="res://characters/passives/grace.tres" id="3"]
+[ext_resource type="Resource" path="res://actions/library/attacks/cleric_attack.tres" id="4"]
 
-[sub_resource type="Resource" id="Attributes_0"]
-script = ExtResource("2_attributes")
-strength = 1
+[sub_resource type="Resource" id="Sub_1"]
+script = ExtResource("2")
+strength = 2
 psyche = 2
 
 [resource]
-script = ExtResource("1_vocation")
+script = ExtResource("1")
 display_name = "Cleric"
+blurb = "Grace: Every healing you give restores 2 more Life."
 tint = Color(0.94, 0.8, 0.3, 1)
-modifiers = SubResource("Attributes_0")
-row = 1
-passive = ExtResource("5_passive")
+modifiers = SubResource("Sub_1")
+attribute = 3
+passive = ExtResource("3")
+attack = ExtResource("4")
