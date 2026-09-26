@@ -1,6 +1,9 @@
 class_name Encounter
 extends Resource
 
+# One fight: the Nightmares in it and any villains (full Characters on the enemy's side), and
+# what beating it is worth.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -8,7 +11,6 @@ extends Resource
 @export var display_name: String = ""
 @export var foes: Array[Nightmare] = []
 @export var villains: Array[Character] = []
-@export var events: Array[BattleEvent] = []
 
 # -------------------------------------------------------------------------------------------------
 
@@ -19,6 +21,6 @@ extends Resource
 # METHODS
 # =================================================================================================
 
-# The colour a roamer of this encounter is painted, taken from its first foe.
+# The colour a pack of this encounter is painted, taken from its first foe.
 func tint() -> Color:
 	return foes[0].tint if not foes.is_empty() else Color(0.6, 0.6, 0.6)

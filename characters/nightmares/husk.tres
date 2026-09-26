@@ -1,36 +1,36 @@
-[gd_resource type="Resource" script_class="Nightmare" format=3 uid="uid://bcnfifk304vjb"]
+[gd_resource type="Resource" script_class="Nightmare" format=3]
 
-[ext_resource type="Script" uid="uid://c2lu0rrq1l2k7" path="res://characters/nightmare.gd" id="1_nightmare"]
-[ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="2_action"]
-[ext_resource type="Texture2D" uid="uid://bsdoy81iqefeq" path="res://assets/textures/placeholder/face_husk.png" id="3_face"]
-[ext_resource type="Resource" path="res://battle/tactics/brute.tres" id="4_tactics"]
-[ext_resource type="Resource" path="res://actions/library/claw.tres" id="5_claw"]
-[ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="6_frqhg"]
-[ext_resource type="Resource" path="res://actions/library/move.tres" id="6_move"]
-[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="9_attributes"]
-[ext_resource type="Script" uid="uid://36irjebtxhvw" path="res://characters/conditions/condition.gd" id="10_condition"]
-[ext_resource type="Resource" path="res://characters/conditions/poisoned.tres" id="11_immune"]
+[ext_resource type="Script" path="res://characters/nightmare.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/placeholder/face_husk.png" id="2"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Resource" path="res://actions/library/nightmares/husk_bleeding_crunch.tres" id="4"]
+[ext_resource type="Resource" path="res://actions/library/nightmares/husk_ravage.tres" id="5"]
+[ext_resource type="Resource" path="res://actions/library/nightmares/husk_snap.tres" id="6"]
+[ext_resource type="Script" path="res://actions/action.gd" id="7"]
+[ext_resource type="Resource" path="res://battle/tactics/brute.tres" id="8"]
 
-[sub_resource type="Resource" id="Attributes_0"]
-script = ExtResource("9_attributes")
+[sub_resource type="Resource" id="Sub_1"]
+script = ExtResource("3")
 strength = 4
-dexterity = 1
+dexterity = 2
+intellect = 1
 psyche = 1
 
 [resource]
-script = ExtResource("1_nightmare")
+script = ExtResource("1")
 display_name = "Husk"
+blurb = "Placeholder: a hollow thing that bites and bleeds its prey."
 tint = Color(0.72, 0.3, 0.32, 1)
-portrait = ExtResource("3_face")
-life = 32
-initiative = 2
-guard = 2
-poise = 2
-scores = SubResource("Attributes_0")
-resists = Array[StringName]([&"poison"])
-weak_to = Array[StringName]([&"fire"])
-immunities = Array[ExtResource("10_condition")]([ExtResource("11_immune")])
-actions = Array[ExtResource("2_action")]([ExtResource("5_claw"), ExtResource("6_move")])
-tactics = ExtResource("4_tactics")
-currency = 4
+portrait = ExtResource("2")
+life = 48
 energy = 3
+power = 0
+essence = 2
+scores = SubResource("Sub_1")
+poise = 2
+weak_to = Array[StringName]([&"fire"])
+resists = Array[StringName]([&"poison"])
+actions = Array[ExtResource("7")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
+tactics = ExtResource("8")
+experience = 20
+currency = 4

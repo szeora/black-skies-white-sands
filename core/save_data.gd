@@ -10,11 +10,10 @@ enum Difficulty { DAWN, TWILIGHT, DUSK }
 # -------------------------------------------------------------------------------------------------
 
 const PARTY_SIZE: int = 4
-const WOUND_NAME: String = "Battle wound"
-const BREAK_NAME: String = "Broken mind"
+const SCAR_NAME: String = "%s scar"
 const RAISE_COST: int = 32
 const LEVEL_STEP: int = 100
-const SECOND_PATH: int = 5
+const RING_TIER_CAP: int = 5
 const MODES: Array[String] = ["Dawn", "Twilight", "Dusk"]
 const MODE_LINES: Array[String] = [
 	"A fall leaves a scar. Nobody dies.",
@@ -130,12 +129,16 @@ func enlist(one: Character, wanted: bool) -> bool:
 	one.in_party = wanted
 	return true
 
-# Whether anyone marching can see what the enemy intends.
-func farsighted() -> bool:
-	for one: Character in party():
-		if one.farsighted():
-			return true
-	return false
+# Brings a Character met out in the world into the roster, and into the party when there is
+# room; refuses one already known.
+func recruit(one: Character) -> bool:
+	if one == null or member(one.id) != null:
+		return false
+	var joined: Character = one.copied()
+	joined.in_party = party().size() < PARTY_SIZE
+	joined.level = 1
+	roster.append(joined)
+	return true
 
 # -------------------------------------------------------------------------------------------------
 
@@ -155,31 +158,75 @@ func stow(key: StringName, article: Article) -> bool:
 	inventory.add(article)
 	return true
 
-# Moves an item from the bag onto a Character, bagging whatever it displaces.
-func equip(one: Character, item: Item) -> bool:
-	if item.slot() == Article.Slot.NONE or inventory.remove(item) == null:
+# Moves a ring from the bag, or off whoever wears it, onto a Character, bagging the one it
+# replaces.
+func wear_ring(one: Character, item: Item) -> bool:
+	if item == null or item.slot() != Article.Slot.RING:
 		return false
-	for shed: Item in one.equip(item):
+	var bearer: Character = bearer_of(item)
+	if bearer != null:
+		bearer.strip()
+	elif inventory.remove(item) == null:
+		return false
+	var shed: Item = one.wear(item)
+	if shed != null:
 		inventory.stow(shed)
 	return true
 
-# Takes an item off a Character and back into the bag.
-func unequip(one: Character, item: Item) -> bool:
-	if not one.strip(item):
+# Takes a Character's ring off and back into the bag.
+func take_ring(one: Character) -> bool:
+	var shed: Item = one.strip()
+	if shed == null:
 		return false
-	inventory.stow(item)
+	inventory.stow(shed)
 	return true
 
-# Whoever is wearing that item, or null.
+# Whoever is wearing that ring, or null.
 func bearer_of(item: Item) -> Character:
 	for one: Character in roster:
-		if one.equipped().has(item):
+		if one.ring == item:
 			return one
 	return null
 
-# Folds a battle into the run: wounds, scars, deaths, experience, Sora and loot.
-func apply_result(result: BattleResult, battle_request: BattleRequest,
-		rolls: RandomNumberGenerator) -> void:
+# Every ring the party owns, worn or in the bag.
+func rings() -> Array[Item]:
+	var found: Array[Item] = inventory.fitting(Article.Slot.RING)
+	for one: Character in roster:
+		if one.ring != null:
+			found.append(one.ring)
+	return found
+
+# What a smith asks to raise a ring a tier, or -1 when it cannot go higher.
+func raise_ring_cost(item: Item) -> int:
+	if item == null or not item.article is Ring or item.tier >= RING_TIER_CAP:
+		return -1
+	return (item.article as Ring).raise_cost(item.tier)
+
+# Pays a smith to raise a ring one tier, or refuses when it cannot be raised or paid for.
+func raise_ring(item: Item) -> bool:
+	var cost: int = raise_ring_cost(item)
+	if cost < 0 or not inventory.pay(cost):
+		return false
+	item.tier += 1
+	return true
+
+# Pays for one of an article and puts it in the bag, or refuses when the purse is short.
+func buy(article: Article) -> bool:
+	if article == null or not inventory.pay(article.value):
+		return false
+	inventory.add(article)
+	return true
+
+# Takes every scar off a Character, which is what a healer does.
+func heal(one: Character) -> bool:
+	if one == null or one.scars.is_empty():
+		return false
+	one.heal_scars()
+	return true
+
+# Folds a battle into the run: what everyone has left, a scar for every fall on the attribute
+# of the blow that caused it, deaths as the difficulty decides, experience, Sora and loot.
+func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 	for one: Character in result.left:
 		var kept: Vitals = result.left[one]
 		var whole: Vitals = one.vitals()
@@ -187,14 +234,9 @@ func apply_result(result: BattleResult, battle_request: BattleRequest,
 		one.spent = whole.power - kept.power
 		one.strain = whole.essence - kept.essence
 	for one: Character in result.fell:
-		var body: Attributes.Kind = Attributes.Kind.STRENGTH if rolls.randi() % 2 == 0 \
-				else Attributes.Kind.DEXTERITY
-		_wound(one, Scar.taken(WOUND_NAME, body), result, true)
+		var kind: Attributes.Kind = result.fell[one]
+		_wound(one, Scar.taken(SCAR_NAME % Attributes.NAMES[kind], kind), result)
 		one.hurt = maxi(one.vitals().life - 1, 0)
-	for one: Character in result.broken:
-		var mind: Attributes.Kind = Attributes.Kind.INTELLECT if rolls.randi() % 2 == 0 \
-				else Attributes.Kind.PSYCHE
-		_wound(one, Scar.taken(BREAK_NAME, mind), result, false)
 	if result.banished or result.perished:
 		in_world = false
 	if result.won:
@@ -204,7 +246,7 @@ func apply_result(result: BattleResult, battle_request: BattleRequest,
 		inventory.earn(result.currency)
 		for spoil: Item in result.loot:
 			inventory.stow(spoil)
-	elif not result.fled:
+	else:
 		in_world = false
 	pass
 
@@ -212,15 +254,17 @@ func apply_result(result: BattleResult, battle_request: BattleRequest,
 # OPERATIONS
 # =================================================================================================
 
-# Applies one fall or break, which on the harder modes may cost the Character or the run.
-func _wound(one: Character, scar: Scar, result: BattleResult, fell: bool) -> void:
+# Applies one fall, which scars, and on the harder modes may cost the Character or the run.
+func _wound(one: Character, scar: Scar, result: BattleResult) -> void:
 	if not roster.has(one):
 		return
-	if fell and difficulty == Difficulty.DUSK and not one.immortal():
+	if difficulty == Difficulty.DUSK and not one.immortal():
 		_lose(one, result)
 		return
 	if not one.doomed():
 		one.take_scar(scar)
+		result.scars.append("%s takes a scar: -1 %s" % [one.display_name,
+				Attributes.NAMES[scar.attribute]])
 		return
 	if not one.immortal():
 		if difficulty != Difficulty.DAWN:

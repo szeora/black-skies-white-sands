@@ -1,20 +1,33 @@
 class_name PartyCards
 extends Control
 
+# The party along the bottom right: one portrait card per marcher, the watched ally's card leading
+# at the right edge at full size and the rest smaller and dimmed to its left, sliding round when
+# the watch moves on. A card is also a target: hovering it aims at that ally and clicking commits,
+# which is how the mouse reaches the party.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const CARD_SIZE: Vector2 = Vector2(300.0, 112.0)
+signal pointed(unit: Entity)
+signal picked(unit: Entity)
+
+# -------------------------------------------------------------------------------------------------
+
+const CARD_SIZE: Vector2 = Vector2(300.0, 120.0)
 const GAP: float = 10.0
 const FACE_SIZE: float = 64.0
 const SLIDE_TIME: float = 0.28
 const WRAP_GAP: float = 1.5
 const SMALL: float = 0.74
 const BACK_TINT: Color = Palette.PANEL
-const EDGE_TINT: Color = Palette.GOLD
-const ACTING_TINT: Color = Color(1.0, 1.0, 1.0)
+const LEAD_EDGE: Color = Palette.GOLD
+const ACTING_EDGE: Color = Color(1.0, 1.0, 1.0)
+const LIT_EDGE: Color = Palette.PARTY
 const IDLE_TINT: Color = Color(0.68, 0.68, 0.74, 0.75)
+const BAR_BACK: Color = Color(0.2, 0.16, 0.26)
+const BAR_FILL: Color = Color(0.86, 0.28, 0.30)
 const NAME_SIZE: int = 18
 const LINE_SIZE: int = 14
 
@@ -26,6 +39,7 @@ var _bars: Array[ProgressBar] = []
 var _tallies: Array[Label] = []
 var _spirits: Array[Label] = []
 var _names: Array[Label] = []
+var _marks: Array[HBoxContainer] = []
 var _line: Array[Entity] = []
 var _slide: Tween = null
 var _first: int = 0
@@ -50,12 +64,11 @@ func rebuild() -> void:
 	_tallies.clear()
 	_spirits.clear()
 	_names.clear()
+	_marks.clear()
 	_line.clear()
 	if _battle == null:
 		return
-	for unit: Entity in _battle.side(Entity.Team.ALLY):
-		if unit.character == null:
-			continue
+	for unit: Entity in _battle.formation.line_of(Entity.Team.ALLY):
 		var card: PanelContainer = _card(unit)
 		add_child(card)
 		_cards.append(card)
@@ -65,7 +78,7 @@ func rebuild() -> void:
 	refresh()
 	pass
 
-# Reorders the row so the watched ally leads it.
+# Slides the row round so the watched ally's card leads it.
 func follow(unit: Entity) -> void:
 	var index: int = _line.find(unit)
 	if index < 0 or index == _first:
@@ -80,29 +93,39 @@ func follow(unit: Entity) -> void:
 func leading() -> Entity:
 	return _line[_first] if _first < _line.size() else null
 
-# Where a unit's card sits in the row.
-func slot_of(unit: Entity) -> int:
+# The card standing for one ally, or null.
+func card_of(unit: Entity) -> PanelContainer:
 	var index: int = _line.find(unit)
-	return posmod(index - _first, _line.size()) if index >= 0 else -1
+	return _cards[index] if index >= 0 else null
 
-# Repaints every card's Life, pools and state without rebuilding them.
+# Repaints every card's Life, pools, marks and edge without rebuilding or moving them.
 func refresh() -> void:
 	for index: int in range(_cards.size()):
-		_dress(_cards[index], posmod(index - _first, maxi(_cards.size(), 1)) == 0,
-				_line[index] == _battle.cycle.current)
 		var unit: Entity = _line[index]
+		_dress(_cards[index], unit, index == _first)
 		_bars[index].max_value = maxi(unit.vitals().life, 1)
 		_bars[index].value = unit.life
 		_tallies[index].text = "%d / %d" % [unit.life, unit.vitals().life]
 		_spirits[index].text = _spirit(unit)
 		_names[index].text = unit.title()
+		_mark(_marks[index], unit)
+	pass
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Lays the row out again whenever the strip it stands in changes size.
+func _ready() -> void:
+	resized.connect(_lay.bind(false))
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# Lays the row out: the leader full size, the rest small and dimmed behind it.
+# Lays the row out from the right edge: the leader full size, the rest small and dimmed to its
+# left.
 func _lay(animate: bool) -> void:
 	if _slide != null:
 		_slide.kill()
@@ -112,9 +135,8 @@ func _lay(animate: bool) -> void:
 		var index: int = posmod(_first + slot, _cards.size())
 		var card: PanelContainer = _cards[index]
 		var wide: float = 1.0 if slot == 0 else SMALL
-		var place: Vector2 = Vector2(along, 0.0)
+		var place: Vector2 = Vector2(size.x - CARD_SIZE.x - along, 0.0)
 		var shade: Color = Color.WHITE if slot == 0 else IDLE_TINT
-		_dress(card, slot == 0, _line[index] == _battle.cycle.current)
 		if animate and card.position.distance_to(place) > CARD_SIZE.x * WRAP_GAP:
 			_wrap(card, place, wide, shade)
 		elif animate:
@@ -148,54 +170,83 @@ func _wrap(card: PanelContainer, place: Vector2, wide: float, shade: Color) -> v
 	hop.tween_property(card, "modulate:a", shade.a, SLIDE_TIME * 0.5)
 	pass
 
-# Puts the gold edge on the leading card and the white one on whoever is acting.
-func _dress(card: PanelContainer, lead: bool, acting: bool) -> void:
+# Puts the edge on a card: gold under the pointer or on the leader, blue when it can be aimed at,
+# white on whoever is acting.
+func _dress(card: PanelContainer, unit: Entity, lead: bool) -> void:
 	var skin: StyleBoxFlat = card.get_theme_stylebox(&"panel") as StyleBoxFlat
 	if skin == null:
 		return
-	skin.set_border_width_all(2 if lead or acting else 0)
-	skin.border_color = EDGE_TINT if lead else ACTING_TINT
+	var glow: Entity.Glow = unit.glow()
+	var acting: bool = _battle.cycle.current == unit
+	var width: int = 3 if glow == Entity.Glow.HOVER else (2 if lead or acting
+			or glow == Entity.Glow.LIT else 0)
+	skin.set_border_width_all(width)
+	if glow == Entity.Glow.HOVER or (lead and glow == Entity.Glow.NONE):
+		skin.border_color = LEAD_EDGE
+	elif glow == Entity.Glow.LIT:
+		skin.border_color = LIT_EDGE
+	else:
+		skin.border_color = ACTING_EDGE
 	pass
 
-# The pools line under a card, showing only the pools that Character actually has.
+# The pools line under a card's Life bar.
 func _spirit(unit: Entity) -> String:
-	var whole: Vitals = unit.vitals()
-	var marks: PackedStringArray = ["%d / %d en" % [unit.energy, whole.energy]]
-	if whole.power > 0:
-		marks.append("%d / %d pw" % [unit.power, whole.power])
-	if whole.essence > 0:
-		marks.append("%d / %d es" % [unit.essence, whole.essence])
-	if unit.guard() > 0:
-		marks.append("%d gd" % unit.guard())
 	if not unit.alive():
 		return "Unconscious"
-	return "  ".join(marks)
+	var whole: Vitals = unit.vitals()
+	return "%d / %d en  %d / %d pw  %d / %d es" % [unit.energy, whole.energy, unit.power,
+			whole.power, unit.essence, whole.essence]
 
-# Builds one card: portrait, name, Life bar and pools.
+# Refills a card's marks: one chip per element stack, Condition and held Defiance.
+func _mark(row: HBoxContainer, unit: Entity) -> void:
+	Widgets.clear(row)
+	if not unit.alive():
+		return
+	for key: StringName in unit.stacks:
+		var kind: Element = Element.of(key)
+		row.add_child(Entity.chip("%s %d" % [kind.display_name, unit.stacks[key]], kind.tint,
+				kind.blurb))
+	for one: Condition in unit.worn():
+		row.add_child(Entity.chip(one.display_name, one.tint, one.blurb))
+	if unit.held != null:
+		row.add_child(Entity.chip("Defiant", Palette.GOLD,
+				"Holds %s ready" % unit.held.display_name))
+	pass
+
+# Builds one card: portrait, name, Life bar, pools and marks, and wires it as a target.
 func _card(unit: Entity) -> PanelContainer:
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "Card%d" % (_cards.size() + 1)
 	card.custom_minimum_size = CARD_SIZE
 	card.size = CARD_SIZE
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.modulate = IDLE_TINT
-	card.pivot_offset = Vector2(0.0, CARD_SIZE.y)
+	card.pivot_offset = CARD_SIZE
 	var skin: StyleBoxFlat = StyleBoxFlat.new()
 	skin.bg_color = BACK_TINT
 	skin.set_corner_radius_all(4)
 	skin.set_content_margin_all(10.0)
 	card.add_theme_stylebox_override(&"panel", skin)
+	card.mouse_entered.connect(func() -> void: pointed.emit(unit))
+	card.gui_input.connect(func(event: InputEvent) -> void:
+			var press: InputEventMouseButton = event as InputEventMouseButton
+			if press != null and press.pressed and press.button_index == MOUSE_BUTTON_LEFT:
+				picked.emit(unit))
 	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_theme_constant_override(&"separation", 10)
 	card.add_child(row)
 	var face: TextureRect = TextureRect.new()
+	face.name = "Face"
 	face.texture = unit.portrait_image()
 	face.custom_minimum_size = Vector2.ONE * FACE_SIZE
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(face)
 	var lines: VBoxContainer = VBoxContainer.new()
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.mouse_filter = Control.MOUSE_FILTER_PASS
 	lines.add_theme_constant_override(&"separation", 4)
 	row.add_child(lines)
 	var called: Label = Label.new()
@@ -206,8 +257,9 @@ func _card(unit: Entity) -> PanelContainer:
 	bar.name = "Vigour"
 	bar.custom_minimum_size = Vector2(0.0, 16.0)
 	bar.show_percentage = false
-	bar.add_theme_stylebox_override(&"background", _skin(Color(0.2, 0.16, 0.26)))
-	bar.add_theme_stylebox_override(&"fill", _skin(Color(0.86, 0.28, 0.30)))
+	bar.mouse_filter = Control.MOUSE_FILTER_PASS
+	bar.add_theme_stylebox_override(&"background", _skin(BAR_BACK))
+	bar.add_theme_stylebox_override(&"fill", _skin(BAR_FILL))
 	lines.add_child(bar)
 	var tally: Label = Label.new()
 	tally.name = "Tally"
@@ -215,19 +267,24 @@ func _card(unit: Entity) -> PanelContainer:
 	tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tally.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tally.add_theme_font_size_override(&"font_size", 12)
-	tally.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(tally)
 	var spirit: Label = Label.new()
 	spirit.name = "Spirit"
 	spirit.add_theme_font_size_override(&"font_size", LINE_SIZE)
 	lines.add_child(spirit)
+	var marks: HBoxContainer = HBoxContainer.new()
+	marks.name = "Marks"
+	marks.mouse_filter = Control.MOUSE_FILTER_PASS
+	marks.add_theme_constant_override(&"separation", 2)
+	lines.add_child(marks)
 	_bars.append(bar)
 	_tallies.append(tally)
 	_spirits.append(spirit)
 	_names.append(called)
+	_marks.append(marks)
 	return card
 
-# A small rounded fill in one colour, for a card's inner plates.
+# A small rounded fill in one colour, for a card's Life bar.
 func _skin(tint: Color) -> StyleBoxFlat:
 	var made: StyleBoxFlat = StyleBoxFlat.new()
 	made.bg_color = tint

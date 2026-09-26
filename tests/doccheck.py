@@ -143,7 +143,7 @@ def check(doc, classes, files, members, parent, calls, nodes):
 # Checks each document named on the command line, or the four design documents by default.
 def main() -> int:
     docs = sys.argv[1:] or ["documents/ARCHITECTURE.md", "documents/ROADMAP.md",
-                            "documents/RPG.md", "documents/TERRAIN.md"]
+                            "documents/GAME.md", "documents/TERRAIN.md"]
     classes, files, members, parent, nodes = survey()
     calls = every_call(members)
     total = 0

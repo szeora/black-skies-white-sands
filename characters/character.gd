@@ -1,6 +1,11 @@
 class_name Character
 extends Resource
 
+# A full sheet (GAME.md, Sheet): who they are, their race, class and archetypes, the points they
+# have put into their attributes as they levelled, their pools as the last fight left them, their
+# scars, and the one ring they wear. Armament and armor come with the Character as their outfit,
+# which only decides their base Attack today.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -10,14 +15,13 @@ enum Gender { FEMALE, MALE }
 const LEVEL_CAP: int = 10
 const BASE_SCORE: int = 1
 const SCAR_LIMIT: int = 3
-const ARMAMENT_SLOTS: int = 2
+const SECOND_PATH: int = 5
 const DREAMER_COGNOMEN: String = "Vanquisher of the Night"
 const BLANK_FACE: Texture2D = preload("res://assets/textures/placeholder/face_ally.png")
 const DREAMER_TREE: String = "res://characters/traits/dreamer.tres"
 const ROSTER_PATH: String = "res://characters/roster/%s.tres"
 const GREETING: String = "res://dialogue/library/greeting.tres"
-const BASE_DEEDS: Array[String] = ["res://actions/library/move.tres",
-		"res://actions/library/use.tres", "res://actions/library/throw.tres"]
+const BASE_DEEDS: Array[String] = ["res://actions/library/use.tres"]
 
 # -------------------------------------------------------------------------------------------------
 
@@ -28,6 +32,8 @@ const BASE_DEEDS: Array[String] = ["res://actions/library/move.tres",
 @export var portrait: Texture2D = null
 @export var gender: Gender = Gender.FEMALE
 @export var model: PackedScene = null
+@export var outfit: String = ""
+@export var attack: Action = null
 
 # -------------------------------------------------------------------------------------------------
 
@@ -36,7 +42,9 @@ const BASE_DEEDS: Array[String] = ["res://actions/library/move.tres",
 @export var archetypes: Array[Archetype] = []
 @export var tree: TraitTree = null
 @export var traits: Array[Trait] = []
+@export var signature: Array[Action] = []
 @export var base: Attributes = null
+@export var points: Attributes = null
 @export var tactics: Tactics = null
 
 # -------------------------------------------------------------------------------------------------
@@ -47,20 +55,14 @@ const BASE_DEEDS: Array[String] = ["res://actions/library/move.tres",
 @export var spent: int = 0
 @export var strain: int = 0
 @export var scars: Array[Scar] = []
-
-# -------------------------------------------------------------------------------------------------
-
-@export var armaments: Array[Item] = []
-@export var armor: Item = null
-@export var amulet: Item = null
+@export var ring: Item = null
 @export var greeting: Dialogue = null
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# A fresh Dreamer from the new-game page: name, vocation, first archetype, portrait, gender and
-# race.
+# A fresh Dreamer from the new-game page: name, class, first archetype, portrait, gender and race.
 static func dreamer(called: String, kind: Vocation, path: Archetype, art: Texture2D,
 		chosen: Gender, born: Race) -> Character:
 	var made: Character = Character.new()
@@ -89,12 +91,9 @@ func copied() -> Character:
 	made.archetypes = archetypes.duplicate()
 	made.traits = traits.duplicate()
 	made.scars = scars.duplicate()
-	var arms: Array[Item] = []
-	for one: Item in armaments:
-		arms.append(one.duplicate() as Item)
-	made.armaments = arms
-	made.armor = armor.duplicate() as Item if armor != null else null
-	made.amulet = amulet.duplicate() as Item if amulet != null else null
+	made.signature = signature.duplicate()
+	made.points = points.plus(null) if points != null else null
+	made.ring = ring.duplicate() as Item if ring != null else null
 	return made
 
 # -------------------------------------------------------------------------------------------------
@@ -107,7 +106,7 @@ func immortal() -> bool:
 func portrait_image() -> Texture2D:
 	return portrait if portrait != null else BLANK_FACE
 
-# The colour this Character is painted, from their vocation.
+# The colour this Character is painted, from their class.
 func tint() -> Color:
 	return vocation.tint if vocation != null else Color(0.6, 0.6, 0.6)
 
@@ -123,14 +122,14 @@ func talk() -> Dialogue:
 func epithet() -> String:
 	return cognomen if not cognomen.is_empty() else calling()
 
-# Whether any archetype grants sight of what the enemy intends.
-func farsighted() -> bool:
-	for one: Archetype in archetypes:
-		if one.farsight:
+# Whether anything they carry shows the party how hard the enemy's intents will land.
+func foresees() -> bool:
+	for one: Passive in passives():
+		if one.foresight:
 			return true
 	return false
 
-# The race, vocation and archetype read as one line.
+# The race, class and archetype read as one line.
 func calling() -> String:
 	var path: Archetype = archetype()
 	var parts: PackedStringArray = []
@@ -144,7 +143,8 @@ func calling() -> String:
 
 # -------------------------------------------------------------------------------------------------
 
-# The four scores as they end up: base, vocation, archetypes, traits, minus every scar.
+# The four scores as they end up: base, class, archetypes, levelled points, traits, less every
+# scar.
 func attributes() -> Attributes:
 	var score: Attributes = base.plus(null) if base != null \
 			else Attributes.rolled(BASE_SCORE, BASE_SCORE, BASE_SCORE, BASE_SCORE)
@@ -152,22 +152,16 @@ func attributes() -> Attributes:
 		score = score.plus(vocation.modifiers)
 	for one: Archetype in archetypes:
 		score = score.plus(one.bonus)
+	score = score.plus(points)
 	for one: Trait in traits:
 		score = score.plus(one.boon)
 	for one: Scar in scars:
 		score = score.plus(one.toll())
 	return score
 
-# A skill rating: its attribute, less any penalty the worn armor carries.
+# A skill rating: the attribute it sits under.
 func skill(kind: Skills.Kind) -> int:
-	var score: int = attributes().value(Skills.attribute_of(kind))
-	if armor != null:
-		score += (armor.article as Armor).penalty(kind)
-	return score
-
-# The Guard the worn armor grants, or none.
-func guard() -> int:
-	return (armor.article as Armor).guard(self, armor.tier) if armor != null else 0
+	return attributes().value(Skills.attribute_of(kind))
 
 # The pools this Character's attributes and level derive.
 func vitals() -> Vitals:
@@ -187,32 +181,28 @@ func essence() -> int:
 
 # -------------------------------------------------------------------------------------------------
 
-# Everything this Character can do: their weapons, the base three, and all granted actions.
+# Everything this Character can do: their Attack, their own deeds, their race's three, each
+# archetype's three, their traits' grants and the use of an item.
 func deeds() -> Array[Action]:
 	var found: Array[Action] = []
-	for one: Item in armaments:
-		found.append(Attack.wielded(one, self))
-	if armaments.is_empty():
-		found.append(Attack.wielded(null, self))
-	for path: String in BASE_DEEDS:
-		_offer(found, load(path) as Action)
-	if vocation != null:
-		for one: Action in vocation.actions:
-			_offer(found, one)
+	_offer(found, attack if attack != null else (vocation.attack if vocation != null else null))
+	for one: Action in signature:
+		_offer(found, one)
 	if race != null:
 		_offer(found, race.action)
 		_offer(found, race.spell)
+		_offer(found, race.defiance)
 	for one: Archetype in archetypes:
 		_offer(found, one.action)
 		_offer(found, one.spell)
+		_offer(found, one.defiance)
 	for one: Trait in traits:
 		_offer(found, one.grants)
-	for one: Item in equipped():
-		for deed: Action in one.article.grants:
-			_offer(found, deed)
+	for path: String in BASE_DEEDS:
+		_offer(found, load(path) as Action)
 	return found
 
-# Every passive they carry, from vocation, archetypes, traits and amulet, each once.
+# Every passive they carry, from class, archetypes, traits and ring, each once.
 func passives() -> Array[Passive]:
 	var found: Array[Passive] = []
 	if vocation != null and vocation.passive != null:
@@ -223,69 +213,61 @@ func passives() -> Array[Passive]:
 	for one: Trait in traits:
 		if one.passive != null and not found.has(one.passive):
 			found.append(one.passive)
-	if amulet != null and (amulet.article as Amulet).passive != null:
-		found.append((amulet.article as Amulet).passive)
+	if ring != null and ring.article is Ring:
+		var worn: Passive = (ring.article as Ring).effect_at(ring.tier)
+		if worn != null:
+			found.append(worn)
 	return found
 
 # -------------------------------------------------------------------------------------------------
 
-# The armaments, armor and amulet currently worn.
-func equipped() -> Array[Item]:
-	var found: Array[Item] = armaments.duplicate()
-	if armor != null:
-		found.append(armor)
-	if amulet != null:
-		found.append(amulet)
-	return found
-
-# Wears an item and hands back whatever it displaced, for the caller to bag.
-func equip(item: Item) -> Array[Item]:
-	var shed: Array[Item] = []
-	match item.slot():
-		Article.Slot.ARMAMENT:
-			if armaments.size() >= ARMAMENT_SLOTS:
-				shed.append(armaments.pop_back())
-			armaments.append(item)
-		Article.Slot.ARMOR:
-			if armor != null:
-				shed.append(armor)
-			armor = item
-		Article.Slot.AMULET:
-			if amulet != null:
-				shed.append(amulet)
-			amulet = item
+# Puts a ring on and hands back the one it replaced, or null.
+func wear(item: Item) -> Item:
+	var shed: Item = ring
+	ring = item
 	return shed
 
-# Takes one item off, or refuses if they are not wearing it.
-func strip(item: Item) -> bool:
-	if armaments.has(item):
-		armaments.erase(item)
-	elif armor == item:
-		armor = null
-	elif amulet == item:
-		amulet = null
-	else:
-		return false
-	return true
+# Takes the ring off and hands it back, or null when there was none.
+func strip() -> Item:
+	var shed: Item = ring
+	ring = null
+	return shed
 
 # -------------------------------------------------------------------------------------------------
 
-# Takes a level with a chosen trait and, at the second path, a second archetype.
-func level_up(pick: Trait, path: Archetype) -> void:
-	level = mini(level + 1, LEVEL_CAP)
+# Takes a level: a point into one attribute, the trait chosen if any was offered, and at the
+# fifth level a second archetype.
+func level_up(raised: Attributes.Kind, pick: Trait = null, path: Archetype = null) -> void:
+	if level >= LEVEL_CAP:
+		return
+	level += 1
+	var gained: Attributes = points if points != null else Attributes.new()
+	points = gained.shifted(raised, 1)
 	if pick != null and not traits.has(pick):
 		traits.append(pick)
 	if path != null and not archetypes.has(path):
 		archetypes.append(path)
 	pass
 
-# Strips the Character back to level one, keeping the first archetype, for a Tonic of Rebirth.
-func reborn() -> void:
+# The Tonic of Rebirth: back to level one with a class and an archetype chosen again, every
+# point, trait and second archetype given up, so the levels owed can be taken another way.
+func reborn(kind: Vocation, path: Archetype) -> void:
+	if kind != null:
+		vocation = kind
+	var paths: Array[Archetype] = []
+	var first: Archetype = path if path != null else archetype()
+	if first != null:
+		paths.append(first)
+	archetypes = paths
 	traits.clear()
-	if archetypes.size() > 1:
-		archetypes = [archetypes.front()] as Array[Archetype]
+	points = null
 	level = 1
+	hurt = mini(hurt, maxi(vitals().life - 1, 0))
 	pass
+
+# Whether the next level brings a second archetype.
+func second_path_due() -> bool:
+	return level + 1 == SECOND_PATH and archetypes.size() < 2
 
 # The traits offered at the next level that are not already taken.
 func choices() -> Array[Trait]:
@@ -308,16 +290,21 @@ func recover(pool: Vitals.Pool, amount: int) -> void:
 			strain = maxi(strain - amount, 0)
 	pass
 
-# A night's sleep: every pool full again.
+# A Rest: every pool full again.
 func rest() -> void:
 	hurt = 0
 	spent = 0
 	strain = 0
 	pass
 
-# Adds one scar, permanently.
+# Adds one scar, which stays until a healer takes it away.
 func take_scar(one: Scar) -> void:
 	scars.append(one)
+	pass
+
+# Takes every scar away, which is what a healer does.
+func heal_scars() -> void:
+	scars.clear()
 	pass
 
 # Whether this Character is at the scar limit, so the next fall is their last.

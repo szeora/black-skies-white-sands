@@ -2,11 +2,14 @@ extends Node
 
 var _fails: int = 0
 
-# Walks the sands: the camera, the trail, the map, the packs, and a fight met on a pack's spot.
+# Walks the sands: the camera, the trail, the map, the recruits and the healer, and the packs —
+# wandering, seeing in a cone, running the party down — and the fights met where they touch.
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await get_tree().process_frame
 	GameState.start_run(GameState.new_run())
+	for id: StringName in [&"adam", &"eleonora", &"trevelyan"]:
+		GameState.save_data.recruit(Character.template(id))
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(4)
 	var world: Overworld = get_tree().current_scene as Overworld
@@ -59,7 +62,6 @@ func _ready() -> void:
 	for one: Follower in mustered:
 		drifted = maxf(drifted, absf(one.global_position.y))
 	_expect(drifted < 0.2, "and they stay grounded while nobody walks: %.2f m" % drifted)
-	_expect(is_equal_approx(hero.reach, hero.far_sight), "hunter commander sees far: %d" % hero.reach)
 	var right: Vector3 = Walker.flat(camera.global_basis.x).normalized()
 	var back: Vector3 = Walker.flat(camera.global_basis.z).normalized()
 	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 30.0))
@@ -208,28 +210,46 @@ func _ready() -> void:
 	var shard: Pickup = world.actors.get_node("Relic1") as Pickup
 	hero.global_position = shard.global_position
 	await _frames(6)
-	var charm: Article = load("res://items/library/charm.tres") as Article
+	var charm: Article = load("res://items/library/ring_of_might.tres") as Article
 	_expect(GameState.save_data.inventory.holds(charm) == 1
 			and GameState.save_data.relics_found.has(&"shard_dune"),
 			"relic gathered once")
 	hero.global_position += Vector3(0.5, 0.0, 0.0)
 	await _frames(6)
 	_expect(GameState.save_data.inventory.holds(charm) == 1, "no double count")
+	await _check_recruits(world)
 	var pack: EnemyGroup = world.actors.get_node("Pack1") as EnemyGroup
-	var planted: Vector3 = pack.global_position
 	_expect(pack.figures.size() == pack.encounter.foes.size(),
-			"every foe of the pack stands in the sands: %d" % pack.figures.size())
-	hero.global_position = world.terrain.ground_at(planted - right * (pack.notice_range - 1.0))
-	await _frames(40)
-	var watching: float = 1.0
-	for figure: Avatar in pack.figures:
-		var ahead: Vector3 = Walker.flat(-figure.global_basis.z).normalized()
-		watching = minf(watching, ahead.dot(Walker.flat(hero.global_position
-				- figure.global_position).normalized()))
-	_expect(watching > 0.9, "the pack turns to face the party as it nears: %.2f" % watching)
-	_expect(world.battle == null and pack.global_position.distance_to(planted) < 0.01,
-			"but holds its ground, and no fight starts outside its reach")
-	hero.global_position = world.terrain.ground_at(planted - right * (pack.trigger_range - 1.0))
+			"every foe of the pack walks the sands: %d" % pack.figures.size())
+	hero.global_position = world.terrain.ground_at(pack.home + Vector3(0.0, 0.0, 60.0))
+	await _frames(20)
+	var placed: Vector3 = pack.global_position
+	var roamed: float = 0.0
+	var strayed: float = 0.0
+	for tick: int in range(900):
+		await _frames(1)
+		roamed = maxf(roamed, Walker.flat(pack.global_position - placed).length())
+		strayed = maxf(strayed, Walker.flat(pack.global_position - pack.home).length())
+	_expect(roamed > 1.0 and strayed <= pack.wander_radius + 1.0
+			and pack.mood == EnemyGroup.Mood.CALM,
+			"a pack wanders round its home while it has not seen anyone: %.1f m, never past %.1f"
+			% [roamed, strayed])
+	var ahead: Vector3 = Vector3(-sin(pack.rotation.y), 0.0, -cos(pack.rotation.y))
+	hero.global_position = world.terrain.ground_at(pack.global_position - ahead * 6.0)
+	await _frames(10)
+	_expect(pack.mood == EnemyGroup.Mood.CALM and world.battle == null,
+			"it does not see what is behind it")
+	pack.set_physics_process(false)
+	hero.global_position = world.terrain.ground_at(pack.global_position + ahead * 8.0)
+	await _frames(2)
+	pack.set_physics_process(true)
+	await _frames(4)
+	_expect(pack.mood == EnemyGroup.Mood.ALERT, "but notices the party in front of it")
+	await _frames(roundi(pack.alert_time * 60.0) + 4)
+	_expect(pack.mood == EnemyGroup.Mood.CHASE and pack.ambush_now()
+			== BattleRequest.Ambush.FOES, "and runs at them, ready to catch them unaware")
+	hero.freeze()
+	hero.frozen = false
 	var waited: int = 0
 	while world.battle == null and waited < 600:
 		await _frames(1)
@@ -239,9 +259,10 @@ func _ready() -> void:
 	await _frames(30)
 	var battle: Battle = world.battle
 	_expect(battle != null and battle.hosted and get_tree().current_scene == world,
-			"coming within its reach starts the battle in place")
+			"touching starts the battle in place: %d ticks" % waited)
+	_expect(battle != null and battle.ambush == BattleRequest.Ambush.FOES,
+			"and a pack that ran the party down ambushes them")
 	_expect(battle.camera.current, "the battle camera takes over")
-	print("push-in gap %.1f m" % push_gap)
 	_expect(push_gap < 4.0,
 			"and pushes in from where the eye stood rather than cutting: %.1f m" % push_gap)
 	_expect(not hero.visible and not world.followers.visible and not pack.visible,
@@ -250,18 +271,10 @@ func _ready() -> void:
 			"the sands hold still")
 	var at: Vector2 = GameState.save_data.world_position
 	var spot: Vector3 = Vector3(at.x, 0.0, at.y)
-	_expect(Walker.flat(battle.global_position - planted).length() < 0.01,
-			"the court stands on the pack's own spot")
-	var toward: float = Walker.flat(battle.global_basis.x).normalized().dot(right)
+	var toward: float = Walker.flat(battle.global_basis.x).normalized().dot(
+			Walker.flat(pack.global_position - hero.global_position).normalized())
 	_expect(toward > cos(PI / 4.0) - 0.01,
 			"turned so the party's side faces the way it came: %.2f" % toward)
-	var inside: int = 0
-	for area: BattleArea in battle.formation.areas():
-		var local: Vector3 = battle.to_local(area.global_position)
-		if absf(local.x) + area.size.x * 0.5 <= Battle.FOOTPRINT.x * 0.5 + 0.01 \
-				and absf(local.z) + area.size.y * 0.5 <= Battle.FOOTPRINT.z * 0.5 + 0.01:
-			inside += 1
-	_expect(inside == 8, "the footprint covers all eight areas: %d" % inside)
 	var clashing: PackedStringArray = []
 	for child: Node in world.actors.get_children():
 		var prop: Node3D = child as Node3D
@@ -271,7 +284,7 @@ func _ready() -> void:
 		var local: Vector3 = battle.to_local(prop.global_position)
 		if absf(local.x) < Battle.FOOTPRINT.x * 0.5 and absf(local.z) < Battle.FOOTPRINT.z * 0.5:
 			clashing.append(prop.name)
-	_expect(clashing.is_empty(), "nothing solid stands on the stage: %s" % clashing)
+	_expect(clashing.is_empty(), "nothing solid stands on the battlefield: %s" % clashing)
 	var space: World3D = world.get_world_3d()
 	var reshaped: float = 0.0
 	for across: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
@@ -282,19 +295,6 @@ func _ready() -> void:
 					- world.terrain.height_at(under.x, under.z)))
 	_expect(reshaped < 0.08,
 			"the fight leaves the ground as it is: %.3f m from the heightmap" % reshaped)
-	_expect(absf(battle.global_position.y - world.terrain.mean_height(battle.global_position,
-			battle.rotation.y, Overworld.COURT_SIZE)) < 0.01,
-			"the stage stands at the mean height of the ground its court covers")
-	var lifted: float = 0.0
-	for area: BattleArea in battle.formation.areas():
-		var edge: MeshInstance3D = area.get_node("Edge") as MeshInstance3D
-		var corners: PackedVector3Array = edge.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		for corner: Vector3 in corners:
-			var point: Vector3 = edge.to_global(corner)
-			lifted = maxf(lifted, absf(point.y - GroundRay.point_below(space, point).y
-					- BattleArea.PLATE_HEIGHT))
-	_expect(lifted < 0.02,
-			"and the court's lines lie over the dunes, a hand's breadth up: %.3f m off" % lifted)
 	_expect(battle.camera.shot == BattleCamera.Shot.FIELD and battle.cycle.current == null,
 			"the party walks on under a wide shot")
 	var marched: int = 0
@@ -307,68 +307,39 @@ func _ready() -> void:
 	_expect(marched == battle.units().size(),
 			"everyone is still walking on from where they stood: %s" % ", ".join(gaps))
 	var opening: int = 0
-	while battle.cycle.current == null and opening < 300:
+	while battle.cycle.round_number < 1 and opening < 600:
 		await _frames(1)
 		opening += 1
 	await _frames(20)
 	var seated: int = 0
 	for unit: Entity in battle.units():
-		if _offset(battle, unit) < 0.5:
+		if _seat_gap(battle, unit) < 0.5:
 			seated += 1
-	_expect(seated == battle.units().size(), "and stands in place once the march is done: %d"
+	_expect(seated == battle.units().size(), "and stands in its seat once the march is done: %d"
 			% seated)
 	var floating: float = 0.0
 	for unit: Entity in battle.units():
 		floating = maxf(floating, absf(unit.global_position.y
 				- GroundRay.point_below(space, unit.global_position).y))
 	_expect(floating < 0.02, "every unit stands on the ground under it: %.3f m off" % floating)
-	_expect(battle.camera.shot == BattleCamera.Shot.SHOULDER, "the first turn opens over a shoulder")
+	var lineup: Array[Entity] = battle.formation.line_of(Entity.Team.ALLY)
+	var spread: Vector3 = lineup[1].global_position - lineup[0].global_position
+	_expect(lineup.size() == 4 and absf(spread.dot(battle.global_basis.x)) < 0.05,
+			"the party stands in a line across the battlefield, one beside the other")
+	var ally: Entity = battle.side(Entity.Team.ALLY)[0]
+	var foe: Entity = battle.side(Entity.Team.FOE)[0]
+	battle.camera.frame_field()
+	battle.camera._eye = battle.camera._eye_goal()
+	battle.camera._aim = battle.camera._aim_goal()
+	battle.camera._place()
+	_expect(_screen(battle.camera, ally.global_position).x
+			< _screen(battle.camera, foe.global_position).x,
+			"the party stands on the screen's left")
 	battle.camera._eye = Vector3(-9.0, -4.0, 0.0)
 	battle.camera._place()
 	var seat: Vector3 = battle.camera.global_position
 	_expect(seat.y >= GroundRay.point_below(space, seat).y + BattleCamera.GROUND_CLEARANCE - 0.01,
 			"a camera seat sunk in a rise is lifted clear of the ground")
-	battle.camera.frame_field()
-	battle.camera._eye = battle.camera._eye_goal()
-	battle.camera._aim = battle.camera._aim_goal()
-	battle.camera._place()
-	var records: int = 0
-	for unit: Entity in battle.side(Entity.Team.ALLY):
-		if unit.character != null:
-			records += 1
-	_expect(records == 4 and battle.side(Entity.Team.FOE).size() == 2,
-			"party of 4 records vs 2 husks")
-	var ally: Entity = battle.side(Entity.Team.ALLY)[0]
-	var foe: Entity = battle.side(Entity.Team.FOE)[0]
-	_expect(_screen(battle.camera, ally.global_position).x
-			< _screen(battle.camera, foe.global_position).x,
-			"the party stands on the screen's left")
-	var framed: int = 0
-	for area: BattleArea in battle.formation.areas():
-		var whole: bool = true
-		for across: float in [-0.5, 0.5]:
-			for deep: float in [-0.5, 0.5]:
-				var edge: Vector3 = area.to_global(Vector3(area.size.x * across, 0.0,
-						area.size.y * deep))
-				var shown: Vector2 = _screen(battle.camera, edge)
-				whole = whole and shown.x > 0.0 and shown.x < 1920.0 and shown.y > 110.0 \
-						and shown.y < 880.0
-		framed += 1 if whole else 0
-	_expect(framed == 8, "the opening frame shows every area whole: %d" % framed)
-	_expect(battle.camera.global_position.distance_to(battle.to_global(Vector3(-9.0, 0.0, 0.0)))
-			< battle.camera.global_position.distance_to(battle.to_global(Vector3(9.0, 0.0, 0.0))),
-			"and it stands on the party's side")
-	battle.camera.follow(battle.cycle.current)
-	var van: BattleArea = battle.formation.home(Entity.Team.ALLY, BattleArea.Row.VAN)
-	var rear: BattleArea = battle.formation.home(Entity.Team.ALLY, BattleArea.Row.REAR)
-	var fore: Array[Entity] = battle.formation.within(van)
-	_expect(fore.size() >= 2, "the vanguard holds a line: %d" % fore.size())
-	if fore.size() >= 2:
-		_expect(not battle.formation.has_room(rear) or battle.formation.behind(fore[0]) == rear,
-				"behind still means the rearguard on the turned stage")
-		var spread: Vector3 = fore[1].global_position - fore[0].global_position
-		_expect(absf(spread.dot(battle.global_basis.x)) < 0.01,
-				"a line stands across the stage, not along it")
 	var xp_before: int = GameState.save_data.experience
 	await _autoplay(battle, true)
 	_expect(battle.result_screen.visible and GameState.result.won, "battle won")
@@ -388,16 +359,20 @@ func _ready() -> void:
 	_expect(GameState.save_data.experience > xp_before, "the party gains experience")
 	_expect(not world.actors.has_node("Relic1"), "gathered relic stays gone")
 	var other: EnemyGroup = world.actors.get_node("Pack2") as EnemyGroup
-	hero.global_position = world.terrain.ground_at(other.global_position - right * 2.0)
-	await _frames(40)
-	_expect(world.battle == null and not hero.touchable(), "a short respite after a win")
+	await _frames(roundi(Overworld.RESPITE * 60.0) + 10)
+	other.set_physics_process(false)
+	var other_ahead: Vector3 = Vector3(-sin(other.rotation.y), 0.0, -cos(other.rotation.y))
+	hero.global_position = world.terrain.ground_at(other.global_position - other_ahead * 1.0)
+	other.mood = EnemyGroup.Mood.CALM
+	other.set_physics_process(true)
 	waited = 0
-	while world.battle == null and waited < 600:
+	while world.battle == null and waited < 300:
 		await _frames(1)
 		waited += 1
 	await _frames(30)
 	battle = world.battle
-	_expect(battle != null, "then the next pack may strike")
+	_expect(battle != null and battle.ambush == BattleRequest.Ambush.PARTY,
+			"a pack touched from behind, unaware, is ambushed by the party")
 	for unit: Entity in battle.side(Entity.Team.ALLY):
 		unit.wound(999)
 	await _frames(20)
@@ -415,7 +390,6 @@ func _ready() -> void:
 	for one: Character in GameState.save_data.party():
 		scarred += one.scars.size()
 	_expect(scarred >= 4, "the fallen carry scars: %d" % scarred)
-	await _flee(world, right)
 	await _check_prints(world)
 	await _check_formation(world)
 	await _check_deep_sea(world)
@@ -448,67 +422,6 @@ func _check_models(world: Overworld, hero: PlayerBody) -> void:
 			and mannequin.resource_path == (Avatar.MALE_MODEL
 			if ResourceLoader.exists(Avatar.MALE_MODEL) else Avatar.FEMALE_MODEL),
 			"a man wears Y Bot, or X Bot until Y Bot is here: %s" % mannequin.resource_path)
-	pass
-
-# Runs the party away from a staged fight and checks where they land.
-func _flee(world: Overworld, right: Vector3) -> void:
-	var quarry: EnemyGroup = world.actors.get_node("Pack2") as EnemyGroup
-	await _frames(400)
-	world.player.global_position = world.terrain.ground_at(quarry.global_position - right * 2.0)
-	var waited: int = 0
-	while world.battle == null and waited < 900:
-		await _frames(1)
-		waited += 1
-	var battle: Battle = world.battle
-	_expect(battle != null, "the pack catches the party again")
-	waited = 0
-	while (not battle.controller.awake or battle.runner.busy()) and waited < 1800:
-		await _frames(1)
-		waited += 1
-	var hud: BattleHud = battle.hud
-	_expect(hud.flee.visible and not hud.flee.disabled, "Escape waits under the little court")
-	var odds: SkillCheck = battle.escape_check()
-	_expect(odds != null and odds.chance() > 0.0 and odds.chance() < 1.0,
-			"getting away is a contest of legs: %d%%" % roundi(odds.chance() * 100.0))
-	var tries: int = 0
-	while not battle.fled and tries < 8:
-		waited = 0
-		while (not battle.controller.awake or battle.runner.busy()) and waited < 1800:
-			await _frames(1)
-			waited += 1
-		if battle.cycle.current == null or battle.cycle.current.team != Entity.Team.ALLY:
-			await _frames(10)
-			continue
-		hud.flee.pressed.emit()
-		await _frames(2)
-		if tries == 0:
-			_expect(hud.flee.text.contains("?"), "the first press asks whether you mean it")
-		hud.flee.pressed.emit()
-		await _frames(40)
-		tries += 1
-	_expect(battle.fled, "and a won contest carries the party off: %d tries" % tries)
-	await _frames(40)
-	_expect(battle.verdict() == 0, "fleeing ends the fight")
-	waited = 0
-	while not battle.result_screen.visible and waited < 300:
-		await _frames(1)
-		waited += 1
-	_expect(GameState.result != null and GameState.result.fled and GameState.save_data.in_world,
-			"the party is still out in the sands")
-	_expect(not GameState.save_data.encounters_cleared.has(quarry.key),
-			"and the pack is not counted as beaten")
-	battle.result_screen.moved_on.emit()
-	await _frames(60)
-	_expect(world.battle == null and world.actors.has_node("Pack2"),
-			"walking resumes with the pack still there")
-	_expect(not world.player.touchable(), "with a longer respite to get away")
-	await _frames(roundi(Overworld.FLED_RESPITE * 60.0) + 30)
-	_expect(world.battle == null and world.player.touchable() and not quarry.ready_to_engage(),
-			"and the pack holds back while the party is still in its reach")
-	world.player.global_position = world.terrain.ground_at(quarry.global_position
-			- right * (quarry.trigger_range + EnemyGroup.REARM_MARGIN + 4.0))
-	await _frames(4)
-	_expect(quarry._armed, "until they have walked out of it")
 	pass
 
 # That feet coming down on dry sand press prints the sand keeps for a while, and none in water.
@@ -644,17 +557,46 @@ func _waterline(world: Overworld, way: Vector3) -> Vector3:
 		spot += way * 0.5
 	return world.terrain.ground_at(spot)
 
-# How far a unit sits from the middle of the staged field.
-func _offset(battle: Battle, unit: Entity) -> float:
-	return absf(battle.to_local(unit.global_position).x
-			- battle.to_local(unit.area.global_position).x)
-
-# How far a unit still is from its seat in its area.
+# How far a unit still is from its seat in its side's line.
 func _seat_gap(battle: Battle, unit: Entity) -> float:
-	var line: int = battle.formation.within(unit.area).size()
-	var seat: Vector3 = unit.area.global_position if unit.alone() \
-			else unit.area.slot(unit.tier, line)
+	var seat: Vector3 = battle.formation.to_global(battle.formation.seat_of(unit))
 	return Walker.flat(unit.global_position - seat).length()
+
+# That a recruit waits in the sands, joins once spoken to, and does not come back.
+func _check_recruits(world: Overworld) -> void:
+	var save_data: SaveData = GameState.save_data
+	_expect(not world.actors.has_node("Adam"), "a recruit the run already has is not in the sands")
+	var gwen: Npc = world.actors.get_node("Gwendolyn") as Npc
+	_expect(gwen != null and gwen.role == Npc.Role.RECRUIT, "Gwendolyn waits by the tower")
+	world.player.global_position = gwen.global_position + Vector3(1.0, 0.0, 0.0)
+	await _frames(8)
+	_expect(world.hud.cue.text.contains("Talk to Gwendolyn"), "walking up offers a talk: '%s'"
+			% world.hud.cue.text)
+	world.player.interacted.emit()
+	await _frames(2)
+	_expect(world.conversation.active(), "talking opens the conversation")
+	world.conversation.closed.emit()
+	await _frames(4)
+	var joined: Character = save_data.member(&"gwendolyn")
+	_expect(joined != null and not joined.in_party and not world.actors.has_node("Gwendolyn"),
+			"then she joins the roster, waiting at the tower with the party full")
+	var healer: Npc = world.actors.get_node("Healer") as Npc
+	save_data.leader().take_scar(Scar.taken("Probe", Attributes.Kind.STRENGTH))
+	world.player.global_position = healer.global_position + Vector3(1.0, 0.0, 0.0)
+	await _frames(8)
+	world.player.interacted.emit()
+	await _frames(2)
+	world.conversation.closed.emit()
+	await _frames(2)
+	_expect(world.service.visible, "the Healer opens her service after the talk")
+	_expect(save_data.heal(save_data.leader()) and save_data.leader().scars.is_empty(),
+			"and takes the scar away")
+	world.service.closed.emit()
+	await _frames(2)
+	_expect(not world.player.frozen, "then the party walks on")
+	world.player.global_position = world.home.global_position
+	await _frames(4)
+	pass
 
 # Where a world point falls on screen, normalised to a 1920-wide window.
 func _screen(camera: Camera3D, point: Vector3) -> Vector2:
@@ -670,16 +612,17 @@ func _autoplay(battle: Battle, allies_act: bool) -> void:
 	while not battle.cycle.current_state is PhaseFinish and frames < 30000:
 		await _frames(1)
 		frames += 1
-		if battle.hud.prompt.visible and battle.reply < 0:
+		if battle.hud.prompt.visible:
 			battle.answer(true)
 			continue
-		if not battle.cycle.current_state is PhasePlayer or battle.runner.busy():
+		if not battle.cycle.current_state is PhasePlayer or battle.runner.busy() \
+				or battle.committing():
 			continue
 		var plan: Outcome = tactics.plan(battle.cycle.current, battle) if allies_act else null
 		if plan == null:
 			battle.controller.passed.emit()
 		else:
-			battle.runner.push(plan)
+			battle.commit(plan)
 	pass
 
 # Waits a number of frames.

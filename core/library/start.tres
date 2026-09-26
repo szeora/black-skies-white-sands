@@ -1,38 +1,22 @@
 [gd_resource type="Resource" script_class="SaveData" format=3]
 
-[ext_resource type="Script" path="res://core/save_data.gd" id="1_save_data"]
-[ext_resource type="Script" path="res://characters/character.gd" id="2_character"]
-[ext_resource type="Script" path="res://items/inventory.gd" id="7_inventory"]
-[ext_resource type="Script" path="res://items/item.gd" id="8_item"]
-[ext_resource type="Resource" path="res://items/library/life_potion.tres" id="9_potion"]
-[ext_resource type="Resource" path="res://characters/roster/dreamer.tres" id="3_dreamer"]
-[ext_resource type="Resource" path="res://characters/roster/trevelyan.tres" id="4_trevelyan"]
-[ext_resource type="Resource" path="res://characters/roster/sharona.tres" id="5_sharona"]
-[ext_resource type="Resource" path="res://characters/roster/evan.tres" id="6_evan"]
-[ext_resource type="Resource" path="res://characters/roster/adam.tres" id="20_adam"]
-[ext_resource type="Resource" path="res://characters/roster/gwendolyn.tres" id="21_gwendolyn"]
-[ext_resource type="Resource" path="res://characters/roster/leonie.tres" id="22_leonie"]
-[ext_resource type="Resource" path="res://characters/roster/owen.tres" id="23_owen"]
-[ext_resource type="Resource" path="res://characters/roster/morgan.tres" id="24_morgan"]
-[ext_resource type="Resource" path="res://characters/roster/bellanor.tres" id="25_bellanor"]
-[ext_resource type="Resource" path="res://characters/roster/astraros.tres" id="26_astraros"]
-[ext_resource type="Resource" path="res://characters/roster/rya.tres" id="27_rya"]
-[ext_resource type="Resource" path="res://characters/roster/olga.tres" id="28_olga"]
-[ext_resource type="Resource" path="res://characters/roster/wallace.tres" id="29_wallace"]
-[ext_resource type="Resource" path="res://characters/roster/mistra.tres" id="30_mistra"]
-[ext_resource type="Resource" path="res://characters/roster/alpachol.tres" id="31_alpachol"]
-[ext_resource type="Resource" path="res://characters/roster/erina.tres" id="32_erina"]
+[ext_resource type="Script" path="res://core/save_data.gd" id="1"]
+[ext_resource type="Resource" path="res://items/library/life_potion.tres" id="2"]
+[ext_resource type="Script" path="res://items/item.gd" id="3"]
+[ext_resource type="Script" path="res://items/inventory.gd" id="4"]
+[ext_resource type="Resource" path="res://characters/roster/dreamer.tres" id="5"]
+[ext_resource type="Script" path="res://characters/character.gd" id="6"]
 
-[sub_resource type="Resource" id="Item_potion"]
-script = ExtResource("8_item")
-article = ExtResource("9_potion")
+[sub_resource type="Resource" id="Sub_1"]
+script = ExtResource("3")
+article = ExtResource("2")
 count = 2
 
-[sub_resource type="Resource" id="Inventory_0"]
-script = ExtResource("7_inventory")
-items = Array[ExtResource("8_item")]([SubResource("Item_potion")])
+[sub_resource type="Resource" id="Sub_2"]
+script = ExtResource("4")
+items = Array[ExtResource("3")]([SubResource("Sub_1")])
 
 [resource]
-script = ExtResource("1_save_data")
-roster = Array[ExtResource("2_character")]([ExtResource("3_dreamer"), ExtResource("4_trevelyan"), ExtResource("5_sharona"), ExtResource("6_evan"), ExtResource("20_adam"), ExtResource("21_gwendolyn"), ExtResource("22_leonie"), ExtResource("23_owen"), ExtResource("24_morgan"), ExtResource("25_bellanor"), ExtResource("26_astraros"), ExtResource("27_rya"), ExtResource("28_olga"), ExtResource("29_wallace"), ExtResource("30_mistra"), ExtResource("31_alpachol"), ExtResource("32_erina")])
-inventory = SubResource("Inventory_0")
+script = ExtResource("1")
+roster = Array[ExtResource("6")]([ExtResource("5")])
+inventory = SubResource("Sub_2")

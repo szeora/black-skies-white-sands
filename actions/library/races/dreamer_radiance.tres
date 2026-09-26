@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Radiance"
+blurb = "Burst into daylight: every enemy is struck."
+kind = 1
+target = 1
+cost = 1
+attribute = 3
+harm = 2
+might = 0.5

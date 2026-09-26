@@ -1,11 +1,18 @@
 extends Node
 
-const BATTLE: PackedScene = preload("res://battle/battle.tscn")
+# The interface: the pause menu's pages — the Party grid and sheet, the Map's pins, the System
+# page, and an Inventory in GAME.md's pockets with rings put on and a Tonic of Rebirth drunk —
+# and the battle HUD after the combat interface mockup: the turn order and the round, the
+# commands beside the acting character with their keys, the enemy plates, the party's cards,
+# picking and aiming a deed, and the reasons a command is barred.
+
+const RING: Article = preload("res://items/library/ring_of_might.tres")
+const TONIC: Article = preload("res://items/library/rebirth_tonic.tres")
 const POTION: Article = preload("res://items/library/life_potion.tres")
 
 var _fails: int = 0
 
-# Runs the pause menu, map, system and battle HUD checks.
+# Runs the pause menu and the battle HUD checks.
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	await _frames(2)
@@ -15,10 +22,12 @@ func _ready() -> void:
 	get_tree().quit()
 	pass
 
-# That every pause page opens, refreshes and takes focus.
+# That every pause page opens and does its work on a journey with a few recruits.
 func _check_pages() -> void:
 	GameState.start_run(GameState.new_run())
 	var run: SaveData = GameState.save_data
+	for id: StringName in [&"adam", &"eleonora", &"trevelyan", &"riven", &"wyn"]:
+		run.recruit(Character.template(id))
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(8)
 	PauseMenu.open()
@@ -31,116 +40,89 @@ func _check_pages() -> void:
 	var sheet: SheetTab = PauseMenu._find(&"party") as SheetTab
 	_expect(sheet != null and sheet.grid.get_child_count() == run.roster.size() - 1
 			and sheet.grid.columns == 2,
-			"the Party page grids everyone but the Dreamer, two across: %d" %
-			sheet.grid.get_child_count())
-	_expect(_cell_name(sheet.lead) == run.leader().display_name, "with the Dreamer above the grid")
-	var marching: Button = sheet.grid.get_child(0) as Button
-	var waiting: Button = sheet.grid.get_child(sheet.grid.get_child_count() - 1) as Button
-	_expect(_cell_face(marching).modulate == Color.WHITE
-			and _cell_face(waiting).modulate != Color.WHITE,
-			"marchers in colour at the top, the rest greyed below")
-	_expect(_cell_face(marching).get_index() == 0,
-			"each portrait sits above its name, centred")
-	_expect(sheet.note.text.contains("Party level"), "and the party level under the list")
-	var benched: Character = run.member(&"evan")
-	run.enlist(benched, false)
-	sheet.refresh(run)
-	await _frames(1)
-	var order: PackedStringArray = []
-	for cell: Node in sheet.grid.get_children():
-		order.append(_cell_name(cell as Button))
-	var walking: PackedStringArray = []
-	for one: Character in run.party():
-		if one != run.leader():
-			walking.append(one.display_name)
-	print("roster order ", order)
-	_expect(order.slice(0, walking.size()) == walking,
-			"standing someone down re-sorts the grid, marchers first")
-	var resting: PackedStringArray = []
-	for one: Character in run.roster:
-		if one != run.leader() and not one.in_party:
-			resting.append(one.display_name)
-	_expect(order.slice(walking.size()) == resting, "and the rest keep the roster's own order")
-	run.enlist(benched, true)
-	sheet.refresh(run)
+			"the Party page grids everyone but the Dreamer, two across: %d"
+			% sheet.grid.get_child_count())
 	var sheet_text: String = sheet.lines.text
-	_expect(sheet_text.contains("Vanquisher of the Night") and sheet_text.contains("[color=#"),
-			"the leader's sheet shows the cognomen and coloured attributes")
-	_expect(sheet_text.contains("Ferocity") and sheet_text.contains("Performance"),
-			"and all sixteen skills")
-	_expect(sheet.slots.get_child_count() == 5, "four equipment lines and a word on where to change")
-	var pickers: int = 0
-	for row: Node in sheet.slots.get_children():
-		for part: Node in row.get_children():
-			pickers += 1 if part is OptionButton else 0
-	_expect(pickers == 0, "the Party page no longer changes equipment")
-	var evan: Character = run.member(&"evan")
-	sheet._shown = evan
-	sheet.refresh(run)
-	await _frames(1)
-	run.inventory.add(load("res://items/library/heavy_armor.tres") as Article)
+	_expect(sheet_text.contains("Vanquisher of the Night") and sheet_text.contains("[color=#")
+			and sheet_text.contains("Ferocity") and sheet_text.contains("Performance"),
+			"the Dreamer's sheet shows the cognomen, coloured attributes and all sixteen skills")
+	_expect(sheet_text.contains("Actions:") and sheet_text.contains("Spells:")
+			and sheet_text.contains("Defiances:"), "and what they can do, by kind")
+	_expect(sheet.slots.get_child_count() == 3, "the outfit, the ring, and where to change it")
+	await _check_stores(run)
+	await _check_system()
+	PauseMenu.close()
+	await _frames(2)
+	pass
+
+# That the Inventory keeps GAME.md's pockets, puts a ring on whoever is shown, heals with a
+# potion, and opens the respec when a Tonic of Rebirth is drunk.
+func _check_stores(run: SaveData) -> void:
+	run.inventory.add(RING)
+	run.inventory.add(TONIC)
 	PauseMenu._show_tab(&"stores")
 	await _frames(1)
 	var stores: InventoryTab = PauseMenu._find(&"stores") as InventoryTab
-	stores._shown = evan
-	stores.filter = InventoryTab.Filter.ARMOR
+	var pockets: PackedStringArray = []
+	for mark: Node in stores.tabs.get_children():
+		pockets.append((mark as Button).text)
+	_expect(pockets == PackedStringArray(["All", "Rings", "Consumables", "General", "Mystic",
+			"Key"]), "the bag's pockets are GAME.md's: %s" % pockets)
+	var adam: Character = run.member(&"adam")
+	stores._shown = adam
+	stores.filter = InventoryTab.Filter.RING
 	stores.refresh(run)
 	await _frames(1)
-	var plate: HBoxContainer = _row_named(stores, "Heavy Armor")
-	_expect(plate != null, "the Armor pocket offers the plate in the inventory")
-	(plate.get_child(1) as Button).pressed.emit()
+	var row: HBoxContainer = _row_named(stores, "Ring of Might")
+	_expect(row != null and (row.get_child(1) as Button).text.begins_with("Put on"),
+			"the Rings pocket offers the ring to whoever is shown")
+	(row.get_child(1) as Button).pressed.emit()
 	await _frames(1)
-	_expect(evan.armor != null and evan.armor.article.display_name == "Heavy Armor",
-			"choosing it equips Evan from the inventory")
+	_expect(adam.ring != null and adam.ring.article == RING, "and puts it on Adam")
 	stores.refresh(run)
 	await _frames(1)
-	var worn_row: HBoxContainer = _row_named(stores, "Heavy Armor")
-	_expect(worn_row != null and (worn_row.get_child(0) as Label).text.contains("worn by Evan"),
-			"and it stays listed, saying who wears it")
-	_expect(worn_row != null and (worn_row.get_child(1) as Button).text == "Take off",
-			"with a way to take it off when he is the one shown")
-	var gwen: Character = run.member(&"gwendolyn")
-	stores._shown = gwen
-	stores.refresh(run)
-	await _frames(1)
-	var moved: HBoxContainer = _row_named(stores, "Heavy Armor")
-	_expect(moved != null and (moved.get_child(1) as Button).text == "Equip",
-			"and a way to pull it onto whoever is shown")
-	(moved.get_child(1) as Button).pressed.emit()
-	await _frames(1)
-	_expect(evan.armor == null and gwen.armor != null,
-			"which moves it from one to the other")
-	run.unequip(gwen, gwen.armor)
-	stores._shown = run.leader()
-	stores.filter = InventoryTab.Filter.POTION
-	stores.refresh(run)
-	await _frames(1)
-	_expect(stores.rows.get_child_count() > 0, "the Potions pocket holds the brews")
+	var worn: HBoxContainer = _row_named(stores, "Ring of Might")
+	_expect(worn != null and (worn.get_child(0) as Label).text.contains("worn by Adam"),
+			"it stays listed, saying who wears it")
+	run.take_ring(adam)
+	stores.filter = InventoryTab.Filter.CONSUMABLE
 	var trev: Character = run.member(&"trevelyan")
 	trev.hurt = 20
 	stores._shown = trev
 	stores.refresh(run)
 	await _frames(1)
 	var held: int = run.inventory.holds(POTION)
-	var sip: HBoxContainer = stores.rows.get_child(0) as HBoxContainer
+	var sip: HBoxContainer = _row_named(stores, "Life Potion")
 	(sip.get_child(1) as Button).pressed.emit()
 	await _frames(1)
 	_expect(trev.hurt == 4 and run.inventory.holds(POTION) == held - 1,
 			"a potion mends Trevelyan outside battle: %d hurt left" % trev.hurt)
+	var riven: Character = run.member(&"riven")
+	riven.level_up(Attributes.Kind.STRENGTH)
+	stores._shown = riven
+	stores.refresh(run)
+	await _frames(1)
+	var drink: HBoxContainer = _row_named(stores, "Tonic of Rebirth")
+	(drink.get_child(1) as Button).pressed.emit()
+	await _frames(1)
+	var choices: PackedStringArray = []
+	for button: Node in stores.rows.find_children("*", "Button", true, false):
+		choices.append((button as Button).text)
+	_expect(choices.has("Wizard") and choices.has("Barbarian"),
+			"drinking the Tonic offers the classes and the archetypes: %s" % choices)
+	for button: Node in stores.rows.find_children("*", "Button", true, false):
+		if (button as Button).text == "Wizard":
+			(button as Button).pressed.emit()
+	await _frames(1)
+	for button: Node in stores.rows.find_children("*", "Button", true, false):
+		if (button as Button).text == "Warlock":
+			(button as Button).pressed.emit()
+			break
+	await _frames(1)
+	_expect(riven.vocation.display_name == "Wizard" and riven.archetype().display_name
+			== "Warlock" and riven.level == 1 and run.inventory.holds(TONIC) == 0,
+			"and Riven is reborn a Wizard Warlock at level one, the tonic spent")
 	stores.filter = InventoryTab.Filter.ALL
-	run.experience = SaveData.LEVEL_STEP * 2
-	sheet._shown = trev
-	sheet.refresh(run)
-	await _frames(1)
-	_expect(sheet.levels.get_child_count() > 0, "a Character with a level owing gets it on the page")
-	var offer: HBoxContainer = sheet.levels.get_child(1) as HBoxContainer
-	var was: int = trev.level
-	(offer.get_child(0) as Button).pressed.emit()
-	await _frames(1)
-	_expect(trev.level == was + 1, "and the level is taken right there")
-	await _check_system()
-	PauseMenu.close()
-	await _frames(2)
 	pass
 
 # That the map draws its marks and that pins are set, lifted and kept by the run.
@@ -248,311 +230,133 @@ func _find_vista(node: Node) -> GameEnvironment:
 			return found
 	return null
 
-# That the battle HUD's menu, target list, mini-map, cards and camera all behave.
+# That the battle HUD follows the mockup and walks: turn order, round, commands with keys,
+# plates, cards, a deed picked and aimed along the enemies, and a barred command explained.
 func _check_hud() -> void:
 	GameState.save_data = null
 	GameState.battle_request = null
 	get_tree().change_scene_to_file("res://battle/battle.tscn")
 	await _frames(12)
 	var battle: Battle = get_tree().current_scene as Battle
-	var unit: Entity = null
-	for one: Entity in battle.side(Entity.Team.ALLY):
-		if unit == null and one.character.id == &"trevelyan":
-			unit = one
-	var deeds: Array[Action] = unit.menu()
-	var groups: Array[int] = []
-	for deed: Action in deeds:
-		groups.append(Entity.group_of(deed))
-	var sorted: Array[int] = groups.duplicate()
-	sorted.sort()
-	_expect(groups == sorted, "the menu runs Move, Attack, Action, Spell, Item: %s" % [groups])
-	_expect(not InputMap.has_action(&"deed_1") and not Settings.BINDABLE.has(&"deed_1"),
-			"the old action hotkeys are gone, keyboard and mapping alike")
+	battle.cycle.rush()
 	var waited: int = 0
-	while (not battle.controller.awake or battle.runner.busy()) and waited < 2400:
+	while not battle.cycle.current_state is PhasePlayer and waited < 1200:
 		await _frames(1)
 		waited += 1
-	await _frames(20)
+	await _frames(4)
 	var hud: BattleHud = battle.hud
-	var acting: Entity = battle.cycle.current
-	_expect(acting != null and acting.team == Entity.Team.ALLY and hud.menu.visible,
-			"the menu opens on an ally's turn")
-	var roots: PackedStringArray = _labels(hud)
-	print("root menu ", roots)
-	_expect(roots.size() >= 4 and roots[0].contains("Move") and roots[-1].contains("Item"),
-			"the root menu lists only the groups: %s" % roots)
-	_expect(hud.done.visible and hud.flee.visible
-			and hud.done.global_position.x >= hud.menu.global_position.x + hud.menu.size.x
-			and hud.done.global_position.y > 800.0,
-			"End Turn stands apart, beside the actions menu: %s" % hud.done.global_position)
-	_expect(hud.flee.global_position.y < 200.0
-			and hud.flee.global_position.x > hud.queue.global_position.x,
-			"Escape sits by the turn order: %s" % hud.flee.global_position)
-	_expect(hud.now.text == acting.title(), "which names whoever is acting: %s" % hud.now.text)
-	var camera: BattleCamera = battle.camera
-	_expect(camera.shot == BattleCamera.Shot.SHOULDER and camera.subject == acting,
-			"the camera rides the acting character's shoulder")
-	var feet: Vector2 = _screen(camera, acting.global_position)
-	var head: Vector2 = _screen(camera, acting.global_position + Vector3.UP * Entity.HEIGHT)
-	print("acting feet %s head %s" % [feet.round(), head.round()])
-	_expect(feet.x > 520.0 and feet.x < 940.0 and feet.y > 620.0 and feet.y < 940.0
-			and head.y > 300.0 and feet.y - head.y > 180.0,
-			"they stand whole, clear of the menu: head %s feet %s" % [head.round(), feet.round()])
-	var ahead: int = 0
-	for foe: Entity in battle.side(Entity.Team.FOE):
-		var seen: Vector2 = _screen(camera, foe.global_position)
-		if not camera.is_position_behind(foe.global_position) and seen.x > feet.x + 100.0 \
-				and seen.x < 1880.0 and seen.y > 80.0 and seen.y < 1000.0:
-			ahead += 1
-	_expect(ahead > 0, "and the foes are ahead of them: %d in frame" % ahead)
-	var foretold: int = 0
-	for one: Entity in battle.units():
-		foretold += 1 if one.omen.visible else 0
-	_expect(foretold == 0 and not hud.tip.visible,
-			"nothing is foretold over anyone until a deed is aimed: %d" % foretold)
-	hud.pick(0)
-	await _frames(12)
-	_expect(battle.controller.deed != null and battle.controller.deed.display_name == "Move",
-			"picking Move aims it at once, as it is the only one in its group")
-	_expect(camera.shot == BattleCamera.Shot.SHOULDER and camera.subject == acting,
-			"and the camera stays with the character")
-	_expect(hud.targets.visible and hud.targets.is_open(), "while a target list opens on the right")
-	var offered: int = hud.targets.list.get_child_count()
-	var reachable: int = battle.controller.deed.targets(acting, battle).size()
-	print("targets offered %d of %d units" % [offered, battle.units().size()])
-	_expect(offered > 0 and offered == reachable,
-			"listing exactly what it can reach: %d of %d" % [offered, battle.units().size()])
-	_expect(offered < battle.units().size(), "and nothing it cannot")
-	_expect(hud.targets.list.get_child(hud.targets._cursor).has_focus(),
-			"with a target already in hand")
-	_expect(hud.targets._cursor == hud.targets._nearest(),
-			"the nearest one ahead of the character: %d" % hud.targets._cursor)
-	hud.targets.step(1)
-	await _frames(6)
-	print("aim tip: ", hud.aim.text.replace("\n", " | "))
-	_expect(hud.tip.visible and hud.aim.text.contains("On ")
-			and hud.aim.text.contains(battle.controller.deed.blurb if not
-			battle.controller.deed.blurb.is_empty() else "On "),
-			"aiming at an area says what it is and what the deed does")
-	battle.controller.aim_with(null)
-	await _frames(12)
-	_expect(camera.shot == BattleCamera.Shot.SHOULDER, "dropping the aim returns to the shoulder")
-	hud.pick(_labels(hud).size() - 1)
-	await _frames(2)
-	var attacks: int = roots.find("Attack")
-	_expect(attacks >= 0, "Attack sits second: %s" % roots)
-	hud.pick(attacks)
-	await _frames(2)
-	var listed: PackedStringArray = _labels(hud)
-	print("attack menu ", listed)
-	_expect(listed.size() >= 2 and listed[-1].contains("Back"),
-			"the group opens its own list, with a way back")
-	hud.pick(0)
-	await _frames(2)
-	_expect(battle.controller.deed != null
-			and listed[0].contains(battle.controller.deed.display_name),
-			"and an entry aims that attack")
-	hud.pick(listed.size() - 1)
-	await _frames(2)
-	_expect(_labels(hud) == roots and battle.controller.deed == null, "Back returns to the root")
-	var foe: Entity = battle.side(Entity.Team.FOE)[0]
-	camera.follow(foe, battle.enemy_middle(foe))
-	await _frames(60)
-	var stage: Vector3 = battle.to_local(camera.global_position)
-	_expect(camera.shot == BattleCamera.Shot.SHOULDER
-			and stage.x < battle.to_local(foe.global_position).x,
-			"an enemy is watched from the party's side, facing them")
-	var kin: int = 0
-	for one: Entity in battle.side(Entity.Team.ALLY):
-		var at: Vector2 = _screen(camera, one.global_position + Vector3.UP)
-		if not camera.is_position_behind(one.global_position) and at.x > 0.0 and at.x < 1920.0 \
-				and at.y > 0.0 and at.y < 1080.0:
-			kin += 1
-	var quarry: Vector2 = _screen(camera, foe.global_position + Vector3.UP)
-	var marks: PackedStringArray = []
-	for one: Entity in battle.side(Entity.Team.ALLY):
-		marks.append(str(_screen(camera, one.global_position + Vector3.UP).round()))
-	print("enemy shot: party in frame %d at %s, foe at %s" % [kin, marks, quarry.round()])
-	_expect(kin >= 3 and quarry.x > 0.0 and quarry.x < 1920.0 and quarry.y > 0.0
-			and quarry.y < 1080.0,
-			"and the party stands in frame with it: %d of them" % kin)
-	camera.follow(acting)
-	var spots: int = 0
-	for area: BattleArea in battle.formation.areas():
-		if Rect2(Vector2.ZERO, hud.minimap.size).encloses(hud.minimap._plate(area)):
-			spots += 1
-	_expect(spots == 8, "the little court holds all eight areas: %d" % spots)
-	_expect(hud.minimap.visible and hud.minimap.size.y > hud.minimap.size.x,
-			"and it stands tall in the corner: %s" % hud.minimap.size)
-	var ally_up: Vector2 = hud.minimap._spot(acting.global_position)
-	var foe_up: Vector2 = hud.minimap._spot(foe.global_position)
-	_expect(ally_up.y > foe_up.y, "with the party at the bottom of it")
-	var middle: Vector3 = Vector3.ZERO
-	for one: Entity in battle.side(Entity.Team.FOE):
-		middle += one.global_position
-	middle /= float(battle.side(Entity.Team.FOE).size())
-	battle.face_foes(acting)
-	await _frames(30)
-	var way: Vector3 = Walker.flat(middle - acting.global_position).normalized()
-	var faced: Vector3 = Vector3(-sin(acting.rotation.y), 0.0, -cos(acting.rotation.y))
-	_expect(faced.dot(way) > 0.99, "the acting character turns to face the enemy middle")
-	var mate: Entity = null
-	for one: Entity in battle.side(Entity.Team.ALLY):
-		if one != acting:
-			mate = one
+	var unit: Entity = battle.cycle.current
+	_expect(unit != null and unit.team == Entity.Team.ALLY and hud.commands.visible,
+			"an ally's turn opens with the commands up: %s" % (unit.title() if unit != null
+			else "nobody"))
+	_expect(hud.diamond.visible and hud.spell_button.text == "Spell"
+			and hud.action_button.text == "Action" and hud.defiance_button.text == "Defiance",
+			"Spell above, Action and Defiance below it")
+	_expect(hud.spell_button.position.y < hud.action_button.position.y
+			and hud.action_button.position.x < hud.defiance_button.position.x,
+			"laid out as the mockup's diamond")
+	var first: PanelContainer = hud.queue.get_child(0).get_child(0) as PanelContainer
+	var skin: StyleBoxFlat = first.get_theme_stylebox(&"panel") as StyleBoxFlat
+	var face: TextureRect = first.find_child("Face", true, false) as TextureRect
+	_expect(face != null and face.texture == unit.portrait_image()
+			and skin.border_color == Palette.GOLD and skin.border_width_top == 4,
+			"the turn order leads with the actor's portrait, edged in gold")
+	_expect(hud.tally.text == "Round 1", "the round under it: %s" % hud.tally.text)
+	await _frames(24)
+	var cards: Array[Node] = hud.cards.get_children()
+	var lead: PanelContainer = hud.cards.card_of(unit)
+	_expect(cards.size() == 4 and hud.cards.leading() == unit and lead.scale == Vector2.ONE
+			and is_equal_approx(lead.position.x + lead.size.x, hud.cards.size.x),
+			"four portrait cards, the acting ally's leading at the right edge: %s leads, %s at %s"
+			% [hud.cards.leading().title(), lead.size, lead.position])
+	var spirit: Label = lead.find_child("Spirit", true, false) as Label
+	_expect(spirit.text.contains(" en ") and spirit.text.contains(" pw ")
+			and spirit.text.ends_with(" es"), "each card reads its pools: %s" % spirit.text)
 	battle.shift_focus(1)
-	await _frames(40)
-	_expect(battle.watched != acting and battle.camera.subject == battle.watched,
-			"Q and E swap which ally the camera watches")
-	_expect(battle.cycle.current == acting and hud._unit == acting,
-			"but the turn still belongs to the one acting")
-	_expect(hud.cards.leading() == battle.watched and hud.cards.slot_of(battle.watched) == 0,
-			"the watched one leads the card row")
-	var lead: PanelContainer = hud.cards._cards[hud.cards._line.find(battle.watched)]
-	var rest: PanelContainer = hud.cards._cards[hud.cards._line.find(acting)]
-	_expect(is_equal_approx(lead.scale.x, 1.0) and rest.scale.x < 1.0 and lead.position.x < 1.0,
-			"leftmost and large, the others smaller: %.2f vs %.2f" % [lead.scale.x, rest.scale.x])
-	_expect(not battle.acting() and hud.hint.visible and hud._pips[0].disabled,
-			"and nothing can be commanded while watching someone else")
-	_expect(not battle.controller.press(), "a click on the field commands nothing either")
-	battle.focus(acting)
-	await _frames(40)
-	_expect(hud.cards.leading() == acting and battle.acting() and not hud.hint.visible,
-			"coming back to the one acting hands the orders over again")
-	await _frames(40)
-	_expect(not acting.bar.visible, "life bars stay off the field")
-	var held: Entity = battle.controller.aimed
-	_wave(camera.unproject_position(acting.global_position + Vector3.UP))
+	await _frames(30)
+	var next: Entity = battle.watched
+	var slid: PanelContainer = hud.cards.card_of(next)
+	_expect(next != unit and hud.cards.leading() == next and slid.scale == Vector2.ONE
+			and lead.scale.x < 1.0 and lead.position.x < slid.position.x,
+			"watching another ally slides that card to the lead")
+	battle.focus(unit)
+	await _frames(30)
+	var foe: Entity = battle.side(Entity.Team.FOE)[0]
+	_expect(foe.plate.visible and foe.tally.text == "%d / %d" % [foe.life, foe.vitals().life]
+			and foe.health.value == foe.life and foe.intent.text.contains(" > "),
+			"every enemy wears a name and Life bar and says its intent: "
+			+ "%s / %s" % [foe.tally.text, foe.intent.text])
+	_expect(not unit.plate.visible, "the party's own plates stay off: their cards say it all")
+	_press(&"command_action")
 	await _frames(2)
-	_expect(acting.bar.visible and acting.called.visible
-			and acting.called.text == acting.title()
-			and acting.tally.text == "%d / %d" % [acting.life, acting.vitals().life],
-			"until the mouse rests on a body, naming them and counting the Life")
-	_expect(battle.watched == acting and battle.controller.aimed == held,
-			"and hovering a body changes nothing that was picked")
-	_wave(Vector2(4.0, 4.0))
+	_expect(hud.page.visible and not hud.diamond.visible and hud.heading.text == "Action",
+			"1 opens the Actions")
+	var entry: Button = hud.entries.get_child(0) as Button
+	_expect(entry.text.begins_with("Attack") and entry.text.contains("1 en"),
+			"listed with their cost: %s" % entry.text)
+	entry.pressed.emit()
+	await _frames(4)
+	_expect(battle.controller.deed != null and battle.controller.aimed != null
+			and battle.controller.aimed.team == Entity.Team.FOE,
+			"picking the Attack aims it at an enemy")
+	_expect(hud.tip.visible and hud.aim.text.contains("damage"), "and previews it")
+	var was: Entity = battle.controller.aimed
+	_press(&"move_right")
 	await _frames(2)
-	_expect(not acting.bar.visible, "and off again when it leaves")
-	var mark: Entity = battle.side(Entity.Team.FOE)[0]
-	hud.minimap._look(hud.minimap.to_pixels(mark.global_position))
+	_expect(battle.controller.aimed != was and battle.controller.aimed.glow() == Entity.Glow.HOVER,
+			"right walks the aim to the next enemy, lit")
+	_press(&"cancel")
 	await _frames(2)
-	_expect(battle.controller.aimed == mark and battle.controller.spot == mark.area,
-			"the little court aims at whoever the mouse rests on")
-	_expect(battle.camera.marked.is_finite(), "and the camera leans toward them")
-	hud.minimap._look(Vector2(-50.0, -50.0))
+	_expect(battle.controller.deed == null and hud.page.visible, "Q drops the aim, not the list")
+	_press(&"cancel")
 	await _frames(2)
-	_expect(battle.controller.aimed == null, "pointing at nothing clears the aim")
-	hud._step_cursor(1)
-	_expect(hud._cursor == 1, "the keys walk the menu cursor")
-	var accepts: bool = false
-	var cancels: bool = false
-	for event: InputEvent in InputMap.action_get_events(&"ui_accept"):
-		var key: InputEventKey = event as InputEventKey
-		accepts = accepts or (key != null and key.physical_keycode == KEY_E)
-	for event: InputEvent in InputMap.action_get_events(&"ui_cancel"):
-		var key: InputEventKey = event as InputEventKey
-		cancels = cancels or (key != null and key.physical_keycode == KEY_Q)
-	_expect(accepts and cancels, "E accepts and Q backs out, in battle as everywhere else")
-	_expect(InputMap.action_get_events(&"ui_accept").size() >= 4
-			and InputMap.action_get_events(&"ui_cancel").size() >= 2,
-			"without losing Enter, Space or Escape")
-	var swinging: Entity = battle.cycle.current
-	var picks_shown: int = 0
-	var focusable: int = 0
-	for deed: Action in swinging.menu():
-		if deed is Attack and swinging.options(deed).size() > 0:
-			hud._build_options(deed)
-			await _frames(1)
-			picks_shown = hud.picks.get_child_count()
-			for child: Node in hud.picks.get_children():
-				focusable += 1 if (child as Button).focus_mode == Control.FOCUS_ALL else 0
-			break
-	_expect(picks_shown == 0 or focusable == picks_shown,
-			"every gambit or element can be reached by the keys: %d of %d" %
-			[focusable, picks_shown])
-	var spent: Entity = battle.cycle.current
-	spent.energy = 0
-	await _frames(20)
-	_expect(battle.cycle.current == spent,
-			"spending every point of Energy does not end the turn by itself")
-	_expect(battle.can_act(spent) == not spent.menu().filter(func(deed: Action) -> bool:
-			return deed.affordable(spent) and not deed.targets(spent, battle).is_empty()
-			).is_empty(), "the turn lasts while anything at all can still be done")
-	var logged: int = hud.log_lines.get_child_count()
-	hud.tell("Wraith uses Veil")
-	await _frames(2)
-	var newest: Label = hud.log_lines.get_child(-1) as Label
-	_expect(newest != null and newest.text == "Wraith uses Veil",
-			"the fight logs what is happening: '%s'" % (newest.text if newest != null else ""))
-	hud.tell("Trevelyan holds at Finesse")
-	await _frames(2)
-	_expect(hud.log_lines.get_child_count() == logged + 2,
-			"and the line before it is still there to read: %d" % hud.log_lines.get_child_count())
-	_expect((hud.log_lines.get_child(-1) as Label).text == "Trevelyan holds at Finesse",
-			"with the newest at the bottom")
-	var told: String = Battle.deed_line(Order.on(spent, spent.menu()[0], spent))
-	print("deed line: ", told)
-	_expect(told.contains(spent.title()), "each deed announces itself: '%s'" % told)
-	spent.energy = spent.vitals().energy
-	var gap: int = 0
-	var turned: Array[bool] = [false]
-	var watch: Callable = func(_one: Entity) -> void: turned[0] = true
-	battle.cycle.turn_opened.connect(watch)
-	hud.done.pressed.emit()
-	await _frames(2)
-	_expect(not hud.menu.visible and not hud.done.visible,
-			"ending the turn clears the orders from the screen at once")
-	while not turned[0] and gap < 900:
-		await _frames(1)
-		gap += 1
-	battle.cycle.turn_opened.disconnect(watch)
-	print("frames between turns ", gap)
-	_expect(gap > 80 and gap < 500,
-			"the game breathes before the turn passes: %d frames" % gap)
-	unit.adorn(load("res://characters/conditions/marked.tres") as Condition, 0)
+	_expect(hud.diamond.visible, "and again goes back to the commands")
+	var energy: int = unit.energy
+	var target: Entity = battle.side(Entity.Team.FOE)[0]
+	hud.open_group(0)
 	await _frames(1)
-	_expect(unit.chips.get_child_count() >= 1, "a Condition shows as a chip on the plate")
+	(hud.entries.get_child(0) as Button).pressed.emit()
+	await _frames(2)
+	target.picked.emit(target)
+	var settle: int = 0
+	while (battle.runner.busy() or battle.committing()) and settle < 600:
+		await _frames(1)
+		settle += 1
+	_expect(unit.energy == energy - 1, "clicking an enemy's plate commits the Attack there")
+	await _frames(4)
+	hud.open_group(int(Action.Kind.DEFIANCE))
+	await _frames(1)
+	var barred: Button = hud.entries.get_child(0) as Button
+	_expect(barred.disabled and barred.tooltip_text.contains("before anything else"),
+			"a Defiance is barred once the turn is acted in, and says why")
+	hud.open_root()
+	await _frames(1)
+	_expect(not hud.item_button.disabled or Use.stocked(unit).is_empty(),
+			"the Item command follows the bag")
+	_press(&"end_turn")
+	await _frames(4)
+	_expect(battle.cycle.current != unit, "End Turn hands the turn on, to %s"
+			% (battle.cycle.current.title() if battle.cycle.current != null else "nobody"))
 	pass
 
-# The inventory row for the named item.
-func _row_named(stores: InventoryTab, named: String) -> HBoxContainer:
-	for row: Node in stores.rows.get_children():
-		var line: Label = row.get_child(0) as Label
-		if line != null and line.text.contains(named):
-			return row as HBoxContainer
+# The first item row whose text begins with a name.
+func _row_named(stores: InventoryTab, called: String) -> HBoxContainer:
+	for child: Node in stores.rows.get_children():
+		var row: HBoxContainer = child as HBoxContainer
+		if row != null and (row.get_child(0) as Label).text.begins_with(called):
+			return row
 	return null
 
-# The name a roster portrait button shows.
-func _cell_name(pip: Button) -> String:
-	var stack: VBoxContainer = pip.get_child(0) as VBoxContainer
-	return (stack.get_child(1) as Label).text
-
-# The portrait a roster button shows.
-func _cell_face(pip: Button) -> TextureRect:
-	var stack: VBoxContainer = pip.get_child(0) as VBoxContainer
-	return stack.get_child(0) as TextureRect
-
-# Moves the mouse to a screen point.
-func _wave(at: Vector2) -> void:
-	var over: InputEventMouseMotion = InputEventMouseMotion.new()
-	var span: Vector2 = get_viewport().get_visible_rect().size
-	over.position = at * (Vector2(get_window().size) / span)
-	over.global_position = over.position
-	get_viewport().push_input(over)
+# Presses an input action for one frame.
+func _press(action: StringName) -> void:
+	var push: InputEventAction = InputEventAction.new()
+	push.action = action
+	push.pressed = true
+	Input.parse_input_event(push)
+	var lift: InputEventAction = InputEventAction.new()
+	lift.action = action
+	Input.parse_input_event(lift)
 	pass
-
-# Where a world point falls on screen, normalised to a 1920-wide window.
-func _screen(camera: Camera3D, point: Vector3) -> Vector2:
-	var raw: Vector2 = camera.unproject_position(point)
-	var span: Vector2 = camera.get_viewport().get_visible_rect().size
-	return Vector2(960.0, 540.0) + (raw - span * 0.5) * (1080.0 / span.y)
-
-# Every label currently in the command menu.
-func _labels(hud: BattleHud) -> PackedStringArray:
-	var found: PackedStringArray = []
-	for child: Node in hud.list.get_children():
-		found.append((child as Button).text)
-	return found
 
 # Waits a number of frames.
 func _frames(count: int) -> void:

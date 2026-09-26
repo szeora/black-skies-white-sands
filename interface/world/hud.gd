@@ -10,7 +10,11 @@ extends CanvasLayer
 @onready var cue: Label = %Cue
 @onready var map: WorldMap = %Map
 
+const NEWS_HOLD: float = 2.5
+const NEWS_FADE: float = 0.5
+
 var _save_data: SaveData = null
+var _news: Label = null
 
 # =================================================================================================
 # METHODS
@@ -44,11 +48,33 @@ func prompt(text: String) -> void:
 	cue.visible = not text.is_empty()
 	pass
 
+# Shows a line of news across the top for a moment, such as someone joining the party.
+func announce(text: String) -> void:
+	_news.text = text
+	_news.modulate.a = 1.0
+	var fade: Tween = create_tween()
+	fade.tween_interval(NEWS_HOLD)
+	fade.tween_property(_news, "modulate:a", 0.0, NEWS_FADE)
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Starts with no prompt showing.
+# Starts with no prompt showing, and lays the news line across the top.
 func _ready() -> void:
 	cue.hide()
+	_news = Label.new()
+	_news.name = "News"
+	_news.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_news.offset_left = -480.0
+	_news.offset_right = 480.0
+	_news.offset_top = 96.0
+	_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_news.add_theme_font_size_override(&"font_size", 30)
+	_news.add_theme_constant_override(&"outline_size", 6)
+	_news.add_theme_color_override(&"font_outline_color", Color(0.04, 0.03, 0.08))
+	_news.modulate.a = 0.0
+	cue.get_parent().add_child(_news)
 	pass

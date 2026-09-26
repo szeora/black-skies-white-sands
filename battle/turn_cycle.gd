@@ -84,11 +84,9 @@ func open_round() -> void:
 	queue_changed.emit(queue())
 	pass
 
-# Ends a round by ticking every hazard on the field and stirring whatever the battleground does
-# on its own.
+# Ends a round. Nothing ticks on the field itself; the hook is kept for what a round's end may
+# bring later.
 func close_round() -> void:
-	battle.runner.push(battle.formation.tick_hazards())
-	battle.stir_events(round_number)
 	pass
 
 # The next living unit off the queue, or null when the round is out.
@@ -101,24 +99,23 @@ func next_unit() -> Entity:
 
 # -------------------------------------------------------------------------------------------------
 
-# Opens a turn: refills energy, pays upkeep, fires turn-start rules and any delayed action, and
-# brings a Broken unit back to its full poise once its lost turn has passed.
+# Opens a turn: a Defiance held since the unit's last turn lapses, Energy refills (Earth and Air
+# bend it), the elements it carries act and wear down, turn-start rules fire, and a Fractured unit
+# comes back to its full poise once its lost turn has passed.
 func open_turn(unit: Entity) -> bool:
 	current = unit
 	_stirred = false
 	unit.notes.erase(&"rallies")
 	unit.begin_turn()
+	if unit.held != null:
+		unit.release_hold()
 	unit.renew()
 	var skipping: bool = unit.skips()
 	battle.runner.react(unit.upkeep())
 	for one: Rule in unit.rules():
 		battle.runner.react(one.on_turn_start(unit, battle))
-	var calls: Array[DelayedAction] = unit.echoes.duplicate()
-	unit.echoes.clear()
-	for echo: DelayedAction in calls:
-		battle.runner.react(echo.action.echo(unit, echo, battle))
 	unit.tick_conditions()
-	if unit.poise <= 0 and unit.poise_most() > 0 and not unit.wears(Entity.BROKEN):
+	if unit.poise <= 0 and unit.poise_most() > 0 and not unit.wears(Entity.fractured_mark()):
 		unit.poise = unit.poise_most()
 		unit.notes[&"rallies"] = true
 	AudioManager.play_sound(&"turn")
@@ -126,8 +123,8 @@ func open_turn(unit: Entity) -> bool:
 	queue_changed.emit(queue())
 	return not skipping
 
-# Closes a turn, holding a beat if anything actually happened, keeping what Energy the unit may
-# carry over, and expiring what lapsed.
+# Closes a turn, holding a beat if anything actually happened and keeping what Energy the unit
+# may carry over.
 func close_turn() -> void:
 	var done: Entity = current
 	current = null
@@ -138,7 +135,6 @@ func close_turn() -> void:
 	var keep: int = mini(done.energy, done.carry())
 	if keep > 0:
 		done.notes[&"kept"] = keep
-	done.expire_states()
 	turn_closed.emit(done)
 	pass
 
@@ -162,8 +158,8 @@ func _on_settled() -> void:
 	hold(action_pause)
 	pass
 
-# Turn order: whoever just got back up from being Broken first, then initiative, then allies over
-# foes, then roster order.
+# Turn order: whoever has just come back from being Fractured first, then initiative (Dexterity),
+# then allies over foes, then roster order.
 static func _before(a: Entity, b: Entity) -> bool:
 	if a.notes.has(&"rallies") != b.notes.has(&"rallies"):
 		return a.notes.has(&"rallies")

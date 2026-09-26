@@ -1,14 +1,15 @@
 [gd_resource type="Resource" script_class="Element" format=3]
 
-[ext_resource type="Script" path="res://battle/elements/element.gd" id="1_element"]
-[ext_resource type="Resource" path="res://characters/conditions/soaked.tres" id="2_condition"]
-[ext_resource type="Resource" path="res://battle/hazards/flood.tres" id="3_field"]
+[ext_resource type="Script" path="res://battle/elements/element.gd" id="1"]
 
 [resource]
-script = ExtResource("1_element")
+script = ExtResource("1")
 key = &"water"
 display_name = "Water"
-blurb = "Water left where it falls. A hit Soaks (moving costs 1 more); on an Area it floods."
-tint = Color(0.32, 0.6, 0.86, 1)
-condition = ExtResource("2_condition")
-field = ExtResource("3_field")
+blurb = "Each stack takes one Power off the price of each of the bearer's Spells."
+tint = Color(0.3, 0.56, 0.95, 1)
+effect = 1
+bane = false
+decay = 1
+worth = 3.0
+attribute = 2

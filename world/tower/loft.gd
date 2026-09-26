@@ -14,8 +14,12 @@ const START: Vector3 = Vector3(16.0, 0.0, 0.0)
 @onready var camera: WorldCamera = %Camera
 @onready var hud: WorldHud = %Hud
 @onready var stair: TowerStation = %Stair
+@onready var actors: Node3D = %Actors
+@onready var conversation: Conversation = %Conversation
+@onready var service: ServicePanel = %Service
 
 var save_data: SaveData = null
+var npcs: NpcHost = null
 
 var _at_stair: bool = false
 
@@ -23,7 +27,7 @@ var _at_stair: bool = false
 # HOOKS
 # =================================================================================================
 
-# Stands the party on the loft, wires the stair and starts the hub music and bed.
+# Stands the party on the loft, wires the stair and the NPCs, and starts the hub music and bed.
 func _ready() -> void:
 	if GameState.save_data == null:
 		GameState.start_run(GameState.new_run())
@@ -42,6 +46,13 @@ func _ready() -> void:
 	stair.body_exited.connect(_on_left)
 	hud.map.hide()
 	hud.setup(save_data)
+	npcs = NpcHost.new()
+	npcs.name = "Npcs"
+	add_child(npcs)
+	npcs.setup(save_data, player, hud, conversation, service)
+	for child: Node in actors.get_children():
+		if child is Npc:
+			npcs.adopt(child as Npc)
 	AudioManager.play_music(&"hub")
 	AudioManager.play_ambience(&"tower")
 	pass
@@ -66,9 +77,12 @@ func _on_left(body: Node3D) -> void:
 	hud.prompt("")
 	pass
 
-# Takes the stair back down to the hall.
+# Takes the stair back down to the hall, or talks to whoever the party stands by.
 func _on_interacted() -> void:
+	if player.frozen:
+		return
 	if not _at_stair:
+		npcs.interact()
 		return
 	GameState.doorway = &"stair"
 	SceneManager.go_to(SceneManager.TOWER)

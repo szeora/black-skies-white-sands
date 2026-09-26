@@ -4,14 +4,15 @@
 [ext_resource type="Script" path="res://battle/action_runner.gd" id="2_runner"]
 [ext_resource type="Script" path="res://characters/character.gd" id="3_character"]
 [ext_resource type="Resource" path="res://characters/roster/dreamer.tres" id="4_dreamer"]
-[ext_resource type="Resource" path="res://characters/roster/trevelyan.tres" id="5_trevelyan"]
-[ext_resource type="Resource" path="res://characters/roster/sharona.tres" id="6_sharona"]
-[ext_resource type="Resource" path="res://characters/roster/evan.tres" id="7_evan"]
+[ext_resource type="Resource" path="res://characters/roster/adam.tres" id="5_adam"]
+[ext_resource type="Resource" path="res://characters/roster/eleonora.tres" id="6_eleonora"]
+[ext_resource type="Resource" path="res://characters/roster/trevelyan.tres" id="7_trevelyan"]
 [ext_resource type="Resource" path="res://characters/nightmares/husk.tres" id="8_husk"]
 [ext_resource type="Resource" path="res://characters/nightmares/wraith.tres" id="9_wraith"]
 [ext_resource type="Script" path="res://characters/nightmare.gd" id="32_nightmare"]
 [ext_resource type="Script" path="res://battle/turn_cycle.gd" id="10_cycle"]
 [ext_resource type="Script" path="res://battle/phases/opening.gd" id="11_opening"]
+[ext_resource type="Script" path="res://battle/phases/ambush.gd" id="33_ambush"]
 [ext_resource type="Script" path="res://battle/phases/round.gd" id="12_round"]
 [ext_resource type="Script" path="res://battle/phases/turn.gd" id="13_turn"]
 [ext_resource type="Script" path="res://battle/phases/player.gd" id="14_player"]
@@ -27,21 +28,21 @@
 [ext_resource type="PackedScene" path="res://interface/battle/hud.tscn" id="24_hud"]
 [ext_resource type="PackedScene" path="res://interface/screens/result.tscn" id="25_debrief"]
 [ext_resource type="Script" path="res://battle/formation.gd" id="27_formation"]
-[ext_resource type="Script" path="res://battle/battle_area.gd" id="28_area"]
 [ext_resource type="Script" path="res://battle/controller/states/aiming.gd" id="30_aiming"]
 [ext_resource type="Script" path="res://battle/battle_camera.gd" id="31_lens"]
 
 [node name="Battle" type="Node3D"]
 physics_interpolation_mode = 2
 script = ExtResource("1_battle")
-allies = Array[ExtResource("3_character")]([ExtResource("4_dreamer"), ExtResource("5_trevelyan"), ExtResource("6_sharona"), ExtResource("7_evan")])
-foes = Array[ExtResource("32_nightmare")]([ExtResource("8_husk"), ExtResource("8_husk"), ExtResource("9_wraith"), ExtResource("9_wraith")])
+allies = Array[ExtResource("3_character")]([ExtResource("4_dreamer"), ExtResource("5_adam"), ExtResource("6_eleonora"), ExtResource("7_trevelyan")])
+foes = Array[ExtResource("32_nightmare")]([ExtResource("8_husk"), ExtResource("9_wraith"), ExtResource("8_husk")])
 
 [node name="Camera" type="Camera3D" parent="."]
 unique_name_in_owner = true
 current = true
 fov = 55.0
 script = ExtResource("31_lens")
+distance = 32.0
 
 [node name="Runner" type="Node" parent="."]
 unique_name_in_owner = true
@@ -50,84 +51,6 @@ script = ExtResource("2_runner")
 [node name="Formation" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("27_formation")
-
-[node name="Allies" type="Node3D" parent="Formation"]
-
-[node name="Rear" type="Node3D" parent="Formation/Allies" node_paths=PackedStringArray("neighbours")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 0)
-script = ExtResource("28_area")
-display_name = "Left Rearguard"
-row = 0
-neighbours = [NodePath("../Vanguard"), NodePath("../Top"), NodePath("../Bottom")]
-spread = Vector3(0, 0, 4)
-size = Vector2(8, 16)
-
-[node name="Vanguard" type="Node3D" parent="Formation/Allies" node_paths=PackedStringArray("neighbours")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 0)
-script = ExtResource("28_area")
-display_name = "Left Vanguard"
-neighbours = [NodePath("../Rear"), NodePath("../Top"), NodePath("../Bottom"), NodePath("../../Foes/Vanguard")]
-spread = Vector3(0, 0, 4)
-size = Vector2(8, 16)
-
-[node name="Top" type="Node3D" parent="Formation/Allies" node_paths=PackedStringArray("neighbours")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -12)
-script = ExtResource("28_area")
-display_name = "Upper Left Flank"
-row = 2
-neighbours = [NodePath("../Vanguard"), NodePath("../Rear"), NodePath("../../Foes/Top")]
-spread = Vector3(4, 0, 0)
-size = Vector2(16, 8)
-
-[node name="Bottom" type="Node3D" parent="Formation/Allies" node_paths=PackedStringArray("neighbours")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 12)
-script = ExtResource("28_area")
-display_name = "Lower Left Flank"
-row = 2
-neighbours = [NodePath("../Vanguard"), NodePath("../Rear"), NodePath("../../Foes/Bottom")]
-spread = Vector3(4, 0, 0)
-size = Vector2(16, 8)
-
-[node name="Foes" type="Node3D" parent="Formation"]
-
-[node name="Vanguard" type="Node3D" parent="Formation/Foes" node_paths=PackedStringArray("neighbours")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0)
-script = ExtResource("28_area")
-display_name = "Right Vanguard"
-camp = 1
-neighbours = [NodePath("../Rear"), NodePath("../Top"), NodePath("../Bottom"), NodePath("../../Allies/Vanguard")]
-spread = Vector3(0, 0, 4)
-size = Vector2(8, 16)
-
-[node name="Rear" type="Node3D" parent="Formation/Foes" node_paths=PackedStringArray("neighbours")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 0)
-script = ExtResource("28_area")
-display_name = "Right Rearguard"
-camp = 1
-row = 0
-neighbours = [NodePath("../Vanguard"), NodePath("../Top"), NodePath("../Bottom")]
-spread = Vector3(0, 0, 4)
-size = Vector2(8, 16)
-
-[node name="Top" type="Node3D" parent="Formation/Foes" node_paths=PackedStringArray("neighbours")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -12)
-script = ExtResource("28_area")
-display_name = "Upper Right Flank"
-camp = 1
-row = 2
-neighbours = [NodePath("../Vanguard"), NodePath("../Rear"), NodePath("../../Allies/Top")]
-spread = Vector3(4, 0, 0)
-size = Vector2(16, 8)
-
-[node name="Bottom" type="Node3D" parent="Formation/Foes" node_paths=PackedStringArray("neighbours")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 12)
-script = ExtResource("28_area")
-display_name = "Lower Right Flank"
-camp = 1
-row = 2
-neighbours = [NodePath("../Vanguard"), NodePath("../Rear"), NodePath("../../Allies/Bottom")]
-spread = Vector3(4, 0, 0)
-size = Vector2(16, 8)
 
 [node name="Entities" type="Node3D" parent="."]
 unique_name_in_owner = true
@@ -139,7 +62,11 @@ initial_state = NodePath("Opening")
 
 [node name="Opening" type="Node" parent="Cycle" node_paths=PackedStringArray("after_opening")]
 script = ExtResource("11_opening")
-after_opening = NodePath("../Round")
+after_opening = NodePath("../Ambush")
+
+[node name="Ambush" type="Node" parent="Cycle" node_paths=PackedStringArray("after_ambush")]
+script = ExtResource("33_ambush")
+after_ambush = NodePath("../Round")
 
 [node name="Round" type="Node" parent="Cycle" node_paths=PackedStringArray("after_round")]
 script = ExtResource("12_round")

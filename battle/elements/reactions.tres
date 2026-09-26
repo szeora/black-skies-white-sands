@@ -1,0 +1,80 @@
+[gd_resource type="Resource" script_class="ElementReactions" format=3]
+
+[ext_resource type="Script" path="res://battle/elements/element_reactions.gd" id="1"]
+[ext_resource type="Script" path="res://battle/elements/element_reaction.gd" id="2"]
+
+[sub_resource type="Resource" id="Sub_1"]
+script = ExtResource("2")
+display_name = "Nullified"
+kind = 0
+one = &"earth"
+two = &"air"
+factor = 1
+
+[sub_resource type="Resource" id="Sub_2"]
+script = ExtResource("2")
+display_name = "Nullified"
+kind = 0
+one = &"water"
+two = &"fire"
+factor = 1
+
+[sub_resource type="Resource" id="Sub_3"]
+script = ExtResource("2")
+display_name = "Nullified"
+kind = 0
+one = &"dark"
+two = &"light"
+factor = 1
+
+[sub_resource type="Resource" id="Sub_4"]
+script = ExtResource("2")
+display_name = "Burn"
+kind = 1
+one = &"fire"
+two = &"bramble"
+factor = 2
+
+[sub_resource type="Resource" id="Sub_5"]
+script = ExtResource("2")
+display_name = "Charge"
+kind = 1
+one = &"bolt"
+two = &"water"
+factor = 2
+
+[sub_resource type="Resource" id="Sub_6"]
+script = ExtResource("2")
+display_name = "Scourge"
+kind = 1
+one = &"poison"
+two = &"blood"
+factor = 2
+
+[sub_resource type="Resource" id="Sub_7"]
+script = ExtResource("2")
+display_name = "Bloom"
+kind = 2
+one = &"earth"
+two = &"bramble"
+factor = 2
+
+[sub_resource type="Resource" id="Sub_8"]
+script = ExtResource("2")
+display_name = "Plasma"
+kind = 2
+one = &"fire"
+two = &"bolt"
+factor = 2
+
+[sub_resource type="Resource" id="Sub_9"]
+script = ExtResource("2")
+display_name = "Miasma"
+kind = 2
+one = &"poison"
+two = &"dark"
+factor = 2
+
+[resource]
+script = ExtResource("1")
+rows = Array[ExtResource("2")]([SubResource("Sub_1"), SubResource("Sub_2"), SubResource("Sub_3"), SubResource("Sub_4"), SubResource("Sub_5"), SubResource("Sub_6"), SubResource("Sub_7"), SubResource("Sub_8"), SubResource("Sub_9")])

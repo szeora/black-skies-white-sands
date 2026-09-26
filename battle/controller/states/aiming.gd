@@ -22,6 +22,7 @@ func exit() -> void:
 	var post: PlayerController = machine as PlayerController
 	post.preview(null)
 	post.deed = null
+	post.aimed = null
 	post.picked.emit(null)
 	post.refresh_targets()
 	pass
@@ -34,14 +35,22 @@ func process(_delta: float) -> State:
 	post.preview(post.order_here())
 	return next_state
 
-# Cancel drops the deed; select commits it.
+# Cancel drops the deed; left and right walk the aim; select commits it. A mouse click commits
+# only through a plate or a card, never on empty ground.
 func handle(event: InputEvent) -> State:
+	var post: PlayerController = machine as PlayerController
 	if event.is_action_pressed(&"cancel"):
 		return after_drop
-	elif not event.is_action_pressed(&"select"):
+	elif event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left"):
+		post.cycle(-1)
 		return next_state
-	var made: Outcome = (machine as PlayerController).order_here()
+	elif event.is_action_pressed(&"move_right") or event.is_action_pressed(&"ui_right"):
+		post.cycle(1)
+		return next_state
+	elif event is InputEventMouseButton or not event.is_action_pressed(&"select"):
+		return next_state
+	var made: Outcome = post.order_here()
 	if made == null:
 		return next_state
-	(actor as Battle).runner.push(made)
+	(actor as Battle).commit(made)
 	return after_order

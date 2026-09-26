@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Flit"
+blurb = "Vanish as starlight from a move aimed at you: Reflex against the mover's Perception."
+kind = 2
+target = 4
+cost = 1
+attribute = 1
+might = 0.5
+check = 2
+skill = 4
+resist = 6
+answer = 1
+personal = true

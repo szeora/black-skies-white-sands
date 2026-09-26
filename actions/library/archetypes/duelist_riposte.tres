@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Riposte"
+blurb = "When a blow is aimed at you, strike first, and parry it: Reflex against the mover's Ferocity."
+kind = 2
+target = 0
+cost = 2
+attribute = 0
+harm = 4
+might = 0.5
+check = 2
+skill = 4
+resist = 0
+answer = 1
+personal = true

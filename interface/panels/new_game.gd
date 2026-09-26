@@ -14,7 +14,7 @@ const FACES: Array[String] = ["res://assets/textures/portraits/player_male_portr
 		"res://assets/textures/portraits/player_female_portrait.png"]
 
 const FACE_SIZE: float = 168.0
-const PIP_SIZE: Vector2 = Vector2(176.0, 56.0)
+const PIP_SIZE: Vector2 = Vector2(148.0, 56.0)
 const PICKED_TINT: Color = Palette.GOLD
 const IDLE_TINT: Color = Color(0.68, 0.66, 0.74)
 

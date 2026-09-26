@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Resource" path="res://battle/elements/poison.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Swarm"
+blurb = "A swarm over every enemy, each left with a stack of Poison."
+kind = 1
+target = 1
+cost = 2
+attribute = 2
+harm = 4
+might = 0.25
+element = ExtResource("2")
+stacks = 1

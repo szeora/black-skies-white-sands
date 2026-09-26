@@ -1,23 +1,23 @@
-[gd_resource type="Resource" script_class="Archetype" format=3 uid="uid://ghnd3p40x613"]
+[gd_resource type="Resource" script_class="Archetype" format=3]
 
-[ext_resource type="Script" uid="uid://b1yrka8wl7hge" path="res://characters/archetypes/archetype.gd" id="1_archetype"]
-[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2_attributes"]
-[ext_resource type="Resource" uid="uid://d4mlgy0bx1bi4" path="res://characters/vocations/warrior.tres" id="3_vocation"]
-[ext_resource type="Resource" path="res://characters/passives/oath.tres" id="4_passive"]
-[ext_resource type="Resource" path="res://actions/library/valor.tres" id="5_action"]
-[ext_resource type="Resource" path="res://actions/library/judgement.tres" id="6_spell"]
+[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/vocations/warrior.tres" id="2"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Resource" path="res://actions/library/archetypes/paladin_judgement.tres" id="4"]
+[ext_resource type="Resource" path="res://actions/library/archetypes/paladin_consecrate.tres" id="5"]
+[ext_resource type="Resource" path="res://actions/library/archetypes/paladin_aegis.tres" id="6"]
 
-[sub_resource type="Resource" id="Attributes_0"]
-script = ExtResource("2_attributes")
-strength = 2
+[sub_resource type="Resource" id="Sub_1"]
+script = ExtResource("3")
+strength = 3
 psyche = 1
 
 [resource]
-script = ExtResource("1_archetype")
+script = ExtResource("1")
 display_name = "Paladin"
-blurb = "Oath · Valor · Judgement"
-vocation = ExtResource("3_vocation")
-bonus = SubResource("Attributes_0")
-passive = ExtResource("4_passive")
-action = ExtResource("5_action")
-spell = ExtResource("6_spell")
+blurb = "Judgement · Consecrate · Aegis"
+vocation = ExtResource("2")
+bonus = SubResource("Sub_1")
+action = ExtResource("4")
+spell = ExtResource("5")
+defiance = ExtResource("6")

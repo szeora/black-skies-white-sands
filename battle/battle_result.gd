@@ -1,6 +1,9 @@
 class_name BattleResult
 extends RefCounted
 
+# What a finished battle hands the run: who won, who fell and to what (a fall scars the attribute
+# of the blow that caused it), what every Character has left, and the spoils.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -19,17 +22,16 @@ var experience: int = 0
 var loot: Array[Item] = []
 var banished: bool = false
 var perished: bool = false
-var fled: bool = false
 var lost_forever: Array[Character] = []
 var left: Dictionary[Character, Vitals] = {}
-var fell: Array[Character] = []
-var broken: Array[Character] = []
+var fell: Dictionary[Character, Attributes.Kind] = {}
+var scars: PackedStringArray = []
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Reads a finished battle into a plain record: who lived, what fell, the loot and the spoils.
+# Reads a finished battle into a plain record: who lived, what fell and to what, and the spoils.
 static func of(battle: Battle, victory: bool) -> BattleResult:
 	var made: BattleResult = BattleResult.new()
 	made.won = victory
@@ -47,9 +49,11 @@ static func of(battle: Battle, victory: bool) -> BattleResult:
 		elif unit.nightmare != null:
 			if not unit.alive():
 				made.experience += unit.nightmare.experience
-				made.currency += unit.purse
+				made.currency += unit.nightmare.currency
 				for spoil: Item in unit.nightmare.loot:
 					made.loot.append(spoil.duplicate() as Item)
+			continue
+		elif unit.team != Entity.Team.ALLY:
 			continue
 		var kept: Vitals = Vitals.new()
 		kept.life = unit.life
@@ -57,7 +61,5 @@ static func of(battle: Battle, victory: bool) -> BattleResult:
 		kept.essence = unit.essence
 		made.left[unit.character] = kept
 		if not unit.alive():
-			made.fell.append(unit.character)
-		if unit.essence <= 0 and unit.vitals().essence > 0:
-			made.broken.append(unit.character)
+			made.fell[unit.character] = unit.fell_to
 	return made

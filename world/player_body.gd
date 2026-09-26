@@ -12,7 +12,6 @@ signal interacted()
 @export var speed: float = 6.0
 @export var grip: float = 12.0
 @export var sight: float = 24.0
-@export var far_sight: float = 36.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -25,7 +24,6 @@ const SLOT_TAIL: float = 3.5
 @onready var body: Avatar = %Body
 
 var frozen: bool = false
-var reach: float = 24.0
 
 var _shelter: float = 0.0
 
@@ -47,11 +45,6 @@ func shelter(time: float) -> void:
 # Whether a pack may start a fight with the player right now.
 func touchable() -> bool:
 	return not frozen and _shelter <= 0.0
-
-# Widens the reach packs and relics are seen at when someone in the party is farsighted.
-func set_sight_range(farsighted: bool) -> void:
-	reach = far_sight if farsighted else sight
-	pass
 
 # Dresses the body as the Character leading the party: their model, in their colour.
 func dress(one: Character) -> void:

@@ -1,11 +1,14 @@
 [gd_resource type="Resource" script_class="Race" format=3]
 
-[ext_resource type="Script" path="res://characters/races/race.gd" id="1_race"]
-[ext_resource type="Resource" path="res://actions/library/flit.tres" id="2_action"]
-[ext_resource type="Resource" path="res://actions/library/starfall.tres" id="3_spell"]
+[ext_resource type="Script" path="res://characters/races/race.gd" id="1"]
+[ext_resource type="Resource" path="res://actions/library/races/faerie_starlight.tres" id="2"]
+[ext_resource type="Resource" path="res://actions/library/races/faerie_starfall.tres" id="3"]
+[ext_resource type="Resource" path="res://actions/library/races/faerie_flit.tres" id="4"]
 
 [resource]
-script = ExtResource("1_race")
+script = ExtResource("1")
 display_name = "Faerie"
-action = ExtResource("2_action")
-spell = ExtResource("3_spell")
+blurb = "A mystical being of the cosmos born out of the shine of the stars."
+action = ExtResource("2")
+spell = ExtResource("3")
+defiance = ExtResource("4")

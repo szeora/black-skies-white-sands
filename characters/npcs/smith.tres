@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Character" format=3]
+
+[ext_resource type="Script" path="res://characters/character.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/races/colossus.tres" id="2"]
+[ext_resource type="Resource" path="res://characters/vocations/warrior.tres" id="3"]
+[ext_resource type="Resource" path="res://characters/archetypes/pugilist.tres" id="4"]
+[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="5"]
+
+[resource]
+script = ExtResource("1")
+id = &"smith"
+display_name = "Harrow"
+story = "Placeholder NPC: works rings at the anvil, raising their tier for Sora."
+gender = 1
+outfit = "Placeholder outfit"
+race = ExtResource("2")
+vocation = ExtResource("3")
+archetypes = Array[ExtResource("5")]([ExtResource("4")])

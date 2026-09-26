@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="Positioning" format=3]
-
-[ext_resource type="Script" path="res://characters/rules/positioning.gd" id="1_positioning"]
-
-[resource]
-script = ExtResource("1_positioning")
-display_name = "Positioning"
-blurb = "Leaving an area shared with a foe gives it a free Attack; striking a Flanked foe brings an ally at its side in with a follow-up."

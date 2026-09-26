@@ -858,9 +858,10 @@ func _check_stage_search(world: Overworld, ground: Terrain) -> void:
 			Walker.flat(dry - wet).length())
 	pass
 
-# That every pack stands where a court fits whichever way the party comes at it: from each of
-# eight directions, the bearing it would be staged on is dry, gentle and within an eighth of a
-# turn of the way the party came.
+# That every pack's home is where a battlefield fits whichever way the party comes at it: from
+# each of eight directions, the bearing it would be staged on is dry, gentle and within an eighth
+# of a turn of the way the party came. A pack met elsewhere on its rounds falls back on the
+# search for the nearest clear ground.
 func _check_pack_spots(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	var stood: Vector3 = hero.global_position
@@ -874,7 +875,7 @@ func _check_pack_spots(world: Overworld) -> void:
 		for turn: int in range(8):
 			var way: Vector3 = Vector3(cos(TAU * float(turn) / 8.0), 0.0,
 					sin(TAU * float(turn) / 8.0))
-			hero.global_position = group.global_position - way * group.trigger_range
+			hero.global_position = group.global_position - way * (group.touch_range + 1.0)
 			var bearing: float = world._approach(group)
 			var at: Vector3 = world._staged(group.global_position, bearing)
 			var off: float = absf(angle_difference(bearing, atan2(-way.z, way.x)))

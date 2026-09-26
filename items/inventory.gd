@@ -53,11 +53,19 @@ func holds(what: Article) -> int:
 			total += one.count
 	return total
 
-# Every item in the bag that fills one equipment slot.
+# Every item in the bag that fills one slot.
 func fitting(slot: Article.Slot) -> Array[Item]:
 	var found: Array[Item] = []
 	for one: Item in items:
 		if one.slot() == slot:
+			found.append(one)
+	return found
+
+# Every item in the bag of one category, as Article.category() names them.
+func of_category(called: String) -> Array[Item]:
+	var found: Array[Item] = []
+	for one: Item in items:
+		if one.article.category() == called:
 			found.append(one)
 	return found
 

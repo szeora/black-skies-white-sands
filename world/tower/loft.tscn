@@ -7,6 +7,17 @@
 [ext_resource type="Script" path="res://world/follower_group.gd" id="5_parade"]
 [ext_resource type="Script" path="res://world/world_camera.gd" id="6_eye"]
 [ext_resource type="Script" path="res://world/game_environment.gd" id="7_vista"]
+[ext_resource type="PackedScene" path="res://world/npc.tscn" id="8_npc"]
+[ext_resource type="Resource" path="res://characters/npcs/smith.tres" id="9_smith"]
+[ext_resource type="Resource" path="res://characters/npcs/merchant.tres" id="10_merchant"]
+[ext_resource type="PackedScene" path="res://interface/dialogue/conversation.tscn" id="11_conversation"]
+[ext_resource type="PackedScene" path="res://interface/panels/service.tscn" id="12_service"]
+[ext_resource type="Resource" path="res://items/library/life_potion.tres" id="13_potion"]
+[ext_resource type="Resource" path="res://items/library/power_potion.tres" id="14_power"]
+[ext_resource type="Resource" path="res://items/library/essence_potion.tres" id="15_essence"]
+[ext_resource type="Resource" path="res://items/library/grenade.tres" id="16_grenade"]
+[ext_resource type="Resource" path="res://items/library/rebirth_tonic.tres" id="17_tonic"]
+[ext_resource type="Script" path="res://items/article.gd" id="18_article"]
 
 [sub_resource type="Environment" id="Environment_loft"]
 background_mode = 1
@@ -157,7 +168,27 @@ kind = 4
 display_name = "Down to the hall"
 tint = Color(0.56, 0.5, 0.68, 1)
 
+[node name="Smith" parent="Actors" instance=ExtResource("8_npc")]
+position = Vector3(0, 0, -6)
+record = ExtResource("9_smith")
+role = 3
+
+[node name="Merchant" parent="Actors" instance=ExtResource("8_npc")]
+position = Vector3(0, 0, 6)
+record = ExtResource("10_merchant")
+role = 4
+stock = Array[ExtResource("18_article")]([ExtResource("13_potion"), ExtResource("14_power"), ExtResource("15_essence"), ExtResource("16_grenade"), ExtResource("17_tonic")])
+
 [node name="Shell" type="CanvasLayer" parent="."]
 
 [node name="Hud" parent="Shell" instance=ExtResource("4_trail")]
+unique_name_in_owner = true
+
+[node name="Conversation" parent="." instance=ExtResource("11_conversation")]
+unique_name_in_owner = true
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Service" parent="Overlay" instance=ExtResource("12_service")]
 unique_name_in_owner = true

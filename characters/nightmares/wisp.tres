@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Nightmare" format=3]
+
+[ext_resource type="Script" path="res://characters/nightmare.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/placeholder/face_wraith.png" id="2"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Resource" path="res://actions/library/nightmares/wisp_flicker.tres" id="4"]
+[ext_resource type="Script" path="res://actions/action.gd" id="5"]
+[ext_resource type="Resource" path="res://battle/tactics/brute.tres" id="6"]
+
+[sub_resource type="Resource" id="Sub_1"]
+script = ExtResource("3")
+strength = 1
+dexterity = 3
+intellect = 2
+psyche = 2
+
+[resource]
+script = ExtResource("1")
+display_name = "Wisp"
+blurb = "Placeholder: a stray flicker of the night, weak on its own."
+tint = Color(0.72, 0.8, 0.96, 1)
+portrait = ExtResource("2")
+stature = 0.8
+life = 24
+energy = 2
+power = 0
+essence = 0
+scores = SubResource("Sub_1")
+poise = 1
+weak_to = Array[StringName]([&"light"])
+resists = Array[StringName]([])
+actions = Array[ExtResource("5")]([ExtResource("4")])
+tactics = ExtResource("6")
+experience = 10
+currency = 2

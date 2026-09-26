@@ -1,7 +1,8 @@
 # Black Skies White Sands — Roadmap
 
 What I think we should build next, and why. This is an engineering proposal, not a design decision:
-Roberto picks what happens and in what order, and his RPG document overrides anything here.
+Roberto picks what happens and in what order, and his design document, `documents/GAME.md`,
+overrides anything here.
 
 **Sizes** are my estimate of build cost: **S** a sitting, **M** a slice, **L** a phase of its own.
 **Cheap** marks work that mostly reuses systems that already exist.
@@ -9,6 +10,39 @@ Roberto picks what happens and in what order, and his RPG document overrides any
 ---
 
 ## Already built
+
+The rework (September 2026) rebuilt the game on `documents/GAME.md`, which replaced the RPG
+document (kept as `documents/RPG (Obsolete).md`):
+
+- **A battle in two lineups, laid out where the mockup places things.** The eight-area court,
+  reach, positioning, hazards, field reactions, Move, battlefield events and escape are gone; the
+  party stands in a line facing its enemies, the camera over the acting character's shoulder with
+  the Spell / Action / Defiance diamond beside them (keys 2, 1, 3 until the button icons arrive),
+  the portrait turn order and round across the top, plates over the enemies and the sliding
+  portrait cards for the party — all in the project's own Godot look.
+- **Actions, Spells and Defiances**, paid from Energy, Power and Essence. A Defiance is held as a
+  turn and enacted just before an enemy's move — striking first, cancelling it, or taking the blow
+  for an ally — with the player asked and the AI weighing it.
+- **Elements as stacks** with GAME.md's ten effects, and the reaction table: three pairs cancel,
+  three double, three burst. **Fracture** replaces Break; **scars** now fall on the attribute of the
+  blow and are healed by an NPC; checks fail on a natural 1 and never show their numbers.
+- **One authored deed type, `Ability`**, and **placeholder kits** on it for 7 races and 24
+  archetypes, three deeds each, and the four class passives, written out in `documents/KITS.md`.
+  Roberto is remaking the kits; each deed is one `.tres`, so his replace them file by file.
+  Guard, armaments, armors, amulets and throwing are gone; a **ring** is the one thing worn, its
+  tier raised by a smith.
+- **The roster GAME.md names**: 24 companions over six races (Drakes and Colossi new), the Dreamer
+  starting alone, recruits met in the sands, the stranger omen bringing the rest.
+- **Packs that roam**: they wander or patrol, see in a cone, chase, and touching them starts the
+  fight where it happens; whoever was caught unaware is ambushed, and a free strike from each of
+  the ambushers opens the fight.
+- **Levelling as GAME.md asks**: a point into an attribute each level, any second archetype at the
+  fifth, and a Tonic of Rebirth that re-picks the class and archetype.
+- **NPCs with a trade**: a Healer in the sands, a Smith and a Merchant on the tower's upper floor,
+  through one talk flow shared by the world and the loft; the Inventory in GAME.md's pockets.
+- **The save carried forward** (v7): a pre-rework save keeps its run, its companions under their new
+  names, their scars and wounds, and takes its levels again.
+- **A new probe suite** — eleven probes, 721 checks, every one of the 93 deeds exercised.
 
 The RPG pass (September 2026) delivered, from the earlier version of this roadmap:
 
@@ -337,51 +371,46 @@ Smith join through quests), and sprite animation (the game is 3D now).
 
 ## 2. Dialogue, NPCs and quests — M–L
 
-The presentation and linear lines exist (§17a of the architecture). Still to port from
-`vanquish-all-evil`: choices, flags that gate them, quests with steps, and a first line per
-Character written by Roberto. Everyone standing in the tower from day one is a development
-convenience; recruitment decides who is there later. The **Merchant** and the **Smith** arrive through their questlines; the Smith raises item
-tiers and the Merchant buys and sells for Sora.
+The presentation, linear lines, NPCs with a trade and recruiting by a talk exist (architecture §15,
+§17a). GAME.md's NPCs also **hand out quests**, which do not exist yet: still to port from
+`vanquish-all-evil` are choices, flags that gate them, quests with steps (the Journal page is waiting
+for them), key items that open things, and a first line per Character written by Roberto. The
+**Merchant** and the **Smith** were to arrive through their questlines; until quests exist they
+stand on the loft. Recruiting is a talk today; with choices it can ask first.
 
 ## 3. Balance review — M, requested, **waiting on Roberto**
 
-Held until every trait, passive, spell and action is authored — his call, and the right order: there
-is no point tuning numbers that are about to be written. The early foes have been softened in the
-meantime (a Husk is 32 Life / 2 Guard / Claw 6, a Wraith 26 Life / Hex 6, Veil wards 3) and the
-difficulty of a fight comes from **which foes are in it**: there is no scaling by distance or by
-mode, only authored encounters.
+Held until Roberto's kits are in — his call, and the right order. In the meantime the
+rework's numbers were cut so a fight lasts a few rounds and the foes act (a level-one party took a
+Husk Pack apart in one round before): the Attack is 1 + a quarter of the class's attribute,
+archetype strikes add half of it, Nightmares have more Life (Husk 48, Wraith 36). The difficulty of a
+fight still comes from **which foes are in it**, never from scaling.
 
-When it runs: a full pass over classes, archetypes, races, equipment formulas, Nightmares and
-encounters, with simulated fights (the probes can autoplay hundreds of battles headless) and a
+When it runs: a full pass over classes, archetypes, races, rings, element stacks and reactions,
+Defiance values, Nightmares and encounters, with simulated fights (the probes can autoplay hundreds of battles headless) and a
 written proposal for Roberto: expected damage per turn, time-to-kill, pool budgets per rest, and the
 outliers.
 
 ## 4. Make the battle deep before making it big
 
 **Combat is combat** — Roberto's call: no objectives beyond the fight itself for ordinary battles.
-`ObjectiveEliminate` and `ObjectiveWipe` are all the goals there are; other objectives, like
-battlefield events, are for gimmick fights and special bosses. The depth comes from what stands on
-the field and where.
-
-- **Two Flanks a side stay** — Roberto's call (September 2026), after weighing a single Flank a side.
+`ObjectiveEliminate` and `ObjectiveWipe` are all the goals there are. The depth now comes from the
+kits, the elements and the Defiances rather than from where anyone stands.
 
 - **Harder foes further out** — M, and **authored, not scaled**: new Nightmares and new encounters
-  placed deeper in the sands, each written by hand. There is deliberately no multiplier on distance;
-  a Husk is a Husk wherever it stands. The brains are ready for them, `skirmisher` and `mender`
-  included.
-- **Elites and affixes** — M, the cheapest content multiplier: a `Modifier` rolled onto a pack
+  placed deeper in the sands, each with its own deeds and Defiances. The brains are ready.
+- **Elites and affixes** — M, the cheapest content multiplier: a modifier rolled onto a pack
   (Scorched, Warded, Swift, Hollow), chosen per encounter rather than per metre.
 - **Pack leaders** — S, on top of the brains: a foe whose fall rattles the rest of its encounter.
-- **More blends** — S: the reaction table takes a row per pairing, and nine of them are authored.
-  Bolt over a Flood, Bramble over a Glare and anything touching Steam are all rows nobody has
-  written yet.
-- **Battlefields that differ** — M, **started**: the court lies over the ground as it is (the
-  second graphics pass), and since the packs stand still, every fight is on a known spot and the
-  party chooses the side it comes from (Roberto's call, after Baldur's Gate 3). What is left is
-  letting the ground *mean* something — an area on a crest over one in a hollow, shallows that
-  slow whoever wades in, a ruin's wall as cover — read from the heightmap today and from the splat
-  map once there is one, and shown before a deed is chosen like every other rule. With fixed
-  spots it can be authored per pack, too.
+- **Passives that act** — S each: the rule hooks (`on_struck`, `on_hit_landed`, `on_ally_fell`…)
+  are wired and unused; they are where a Tenacity or a Karma that reacts would live, if Roberto
+  wants passives beyond the numeric ones KITS.md proposes.
+- **Signature deeds** — S each, content: `Character.signature` gives a companion deeds of their own,
+  which GAME.md mentions ("specific characters"); none are authored.
+- **Outfits** — M, with the models: GAME.md makes armament and armor part of a Character's outfit;
+  today an outfit is a name and the Attack it gives (`Character.outfit`, `attack`).
+- **Battlefield events for bosses** — S: retired with the areas; a boss that acts on its own is a
+  rule on a Nightmare now, not a marked area.
 
 ## 5. A world worth walking
 
@@ -389,7 +418,8 @@ the field and where.
   pattern.
 - **Regions** — M–L: bands of desert with their own palettes, Nightmares, loot and hazards, danger
   rising with distance from the tower.
-- **RoamingEnemy ecology** — S–M: packs that migrate, fight each other and respawn.
+- **Pack ecology** — S–M: the packs wander, patrol and chase now; next is migrating, fighting each
+  other and respawning.
 - **Map fragments** — S–M: the aerial sheet and its pins exist and show everything; the Elden Ring
   version hands out map pieces as items and only reveals the bands the player has found, which is a
   `SaveData.mapped` set and a mask over `WorldMap`.
@@ -399,12 +429,13 @@ the field and where.
 
 ## 6. Characters and gear
 
-- **Author the trait trees** — M, content: two traits a level for each of the seventeen, plus the
-  Dreamer's own tree that unlocks mechanics.
-- **Race and class passives** — the design's race abilities are recommendations waiting for
-  Roberto's word.
+- **Roberto's kits** — he is remaking them from the obsolete RPG document; today's are
+  placeholders (`KITS.md`), and every deed is one `.tres` on `Ability`.
+- **Trait trees** — M, content: GAME.md keeps traits (the Tonic respecs them), and the system takes
+  them at level-up, but the trees are empty; a level is an attribute point for now.
+- **Portraits for the Drakes and the Colossi** — Roberto's; they wear the blank face.
 - **Bonds and banter** — M: companions who fight together gain small battle benefits and lines.
-- **Rarity, affixes and sets** — S–M on top of the tier system.
+- **More rings** — S: three placeholders today; a ring is a passive and a tier.
 
 ## 7. Feel, sound and readability
 
@@ -512,37 +543,41 @@ warm hall); dust motes in the world the way the hazards already do particles.
 **Waiting on the model pipeline (§1):** everything above is deliberately chosen to survive the
 capsules being replaced. None of it is work that gets thrown away when the first real model lands.
 
-## 7b. Open threads as of the renaming pass
+## 7b. Open threads as of the rework
 
 Small, specific, and easy to lose track of otherwise:
 
-- **`Tactics.plan()` has had its pass** (see *Already built*). What is left is spread thin over
-  the reach and exposure queries a plan repeats, which a cache kept for one plan could about halve.
-  It is not worth the invalidation risk until foes carry more deeds or fights grow: a foe plans in
-  0.3–0.45 ms and declares its next turn in 0.6–1.4 ms, once a turn. Everything else measured fine: the script side of a frame is 0.14–0.34 ms against 16.7 ms.
-- **Seven authored resources are unwired** — nothing references
-  `items/library/{essence_potion,power_potion,heavy_bow}.tres` or the
-  `battle/tactics/{caster,mender,skirmisher,warden}.tres` brains. They are content waiting for the
-  encounters that will use them, not dead code; they stay until Roberto says otherwise.
-- **The `combat` branch** holds the battle HUD, the area borders and the planner pass, and
-  **`graphics`** sits on top of it with every graphics pass; history is linear, so either
-  merges forward cleanly.
-  Pushing happens from GitHub Desktop.
+- **The kits are placeholders.** Every race, class and archetype deed in `documents/KITS.md` is
+  mine and waits on Roberto's remake, written against `documents/RPG (Obsolete).md` and GAME.md.
+  Each deed is one `.tres` on the one `Ability` type, so a remade kit lands file by file; the kits
+  probe then needs its expectations rewritten with it.
+- **The command buttons carry their key as text** (1, 2, 3, 4) until the button icons arrive as
+  art. The pad bindings behind them already follow GAME.md: Square Action, Triangle Spell, Circle
+  Defiance (and Back inside a list).
+- **The Merchant and the Smith stand open.** They are meant to be won through quests; quests are
+  not built yet (§2), so for now both trade from the first visit.
+- **`Tactics.plan()` was rewritten for lineups** and has not been timed since: with no areas to
+  weigh it should be cheaper than the 0.3–0.45 ms it cost before, but that is a guess until a probe
+  measures it.
+- **Three authored brains are unwired** — nothing references
+  `battle/tactics/{caster,mender,skirmisher}.tres`. They are content waiting for the encounters
+  that will use them, not dead code; they stay until Roberto says otherwise.
+- **Pushing happens from GitHub Desktop**; the command line cannot reach the remote.
 - **Y Bot is not in the repository.** Only X Bot could be had without an Adobe login (the three.js
   examples carry it); Roberto downloads Y Bot from Mixamo (`SOURCE.md`) and the men wear it at once.
   Keep the repository private: Mixamo's terms forbid passing the raw files on.
-- **The island outgrew its props.** Packs, relics and rocks still stand within 50 m of the tower
-  on a 440 m island; placing them is level layout, Roberto's. A pack must stand where a court fits
-  from every side, which the terrain probe checks for each one.
+- **The island outgrew its props.** Packs, recruits, NPCs and relics stand within about 120 m of
+  the tower on a 440 m island; placing them is level layout, Roberto's. A pack must stand where a
+  fight's footprint (`Battle.FOOTPRINT`) lies dry and gentle from every side, which the terrain
+  probe checks for each one.
 - **120 Hz screens.** A frame is about 11 ms, inside 60 Hz but not the 8.3 ms a 120 Hz screen asks;
   a frame-rate cap in the settings would keep pacing even there.
 - **The map sheet is a photograph** of the ground from above, re-taken by a throwaway render
   whenever the ground changes (last re-taken for the grass and rock pass). Once Roberto iterates on
   terrain it is worth a small tool.
 - **The arena search costs 11–22 ms** (measured off the water's edge and in the big dunes), but it
-  only runs now for a pack standing somewhere wet, which the terrain probe keeps from happening; a
-  pack's fight weighs at most nine bearings on its own spot. Its worst case — nothing gentle within
-  48 m, all 97 spots weighed — has not been timed.
+  only runs for a pack standing somewhere wet, which the terrain probe keeps from happening. Its
+  worst case — nothing gentle within 48 m, all 97 spots weighed — has not been timed.
 
 ## 8. Technical foundations
 
@@ -555,12 +590,10 @@ Small, specific, and easy to lose track of otherwise:
 
 ## If I had to pick an order
 
-**Graphics next — Roberto's call (September 2026)**, with a few fixes he has waiting. The combat
-pass is done; after it, the ground meaning something in a fight (§4) and the content multipliers
-(elites, pack leaders, more blends), each a rule of the game before it is code, so his to shape
-first. Dialogue, NPCs and
-quests after that (§2): the biggest pillar still unbuilt, and what the Merchant and the Smith are
-waiting on. The model pipeline the moment the first model arrives;
-Roberto's terrain whenever it exists, since it is a drop-in now; streaming only when the world
-outgrows one file; the balance review as soon as the combat numbers are settled. The rest follows
+**Roberto's kits first**, since the rework's battle is waiting on them: every deed is data now, so
+his remake goes in without code, and the balance review (§3) follows as soon as the numbers are
+his. Then **dialogue and quests** (§2): the biggest pillar still unbuilt, and what gates the
+Merchant and the Smith. **Graphics** (§7a) whenever Roberto wants them, and the button icons with
+them. The model pipeline the moment the first model arrives; Roberto's terrain whenever it exists,
+since it is a drop-in now; streaming only when the world outgrows one file. The rest follows
 whatever Roberto's design asks for first.

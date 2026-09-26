@@ -1,10 +1,11 @@
 [gd_resource type="Resource" script_class="Consumable" format=3]
 
-[ext_resource type="Script" path="res://items/consumable.gd" id="1_consumable"]
+[ext_resource type="Script" path="res://items/consumable.gd" id="1"]
 
 [resource]
-script = ExtResource("1_consumable")
+script = ExtResource("1")
 display_name = "Tonic of Rebirth"
-blurb = "Respec a Character's archetypes and traits."
+blurb = "Respec a Character: their class, archetypes, traits and every level's benefits."
 value = 64
 brew = 2
+rebirth = true

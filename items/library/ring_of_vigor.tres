@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Ring" format=3]
+
+[ext_resource type="Script" path="res://items/ring.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/passives/vigor_ring.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ring of Vigor"
+blurb = "Placeholder ring: 8 more Life for each tier."
+value = 24
+passive = ExtResource("2")

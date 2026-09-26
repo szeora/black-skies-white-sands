@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Exorcism"
+blurb = "Cast the darkness out of every enemy."
+kind = 1
+target = 1
+cost = 2
+attribute = 3
+harm = 4
+might = 0.25

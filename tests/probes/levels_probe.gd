@@ -1,149 +1,164 @@
 extends Node
 
+# Progression (GAME.md, Progression and Attributes): experience is the party's, and every
+# Character owes the levels it buys, taken when the player chooses; a level is a point put into
+# one attribute, a trait when the tree offers one, and at the fifth any second archetype; the cap
+# is ten; and the Tonic of Rebirth gives it all back to be chosen again, class included.
+
 var _fails: int = 0
 
-# Runs the levelling, scar and permadeath checks.
+# Runs every levelling check on a fresh journey.
 func _ready() -> void:
 	await _frames(2)
-	_check_levels()
-	_check_scars()
-	await _check_banish()
+	GameState.start_run(GameState.new_run())
+	var run: SaveData = GameState.save_data
+	for id: StringName in [&"adam", &"wyn", &"mistra", &"theron", &"riven"]:
+		run.recruit(Character.template(id))
+	_check_experience(run)
+	_check_level_up(run)
+	_check_second_path(run)
+	_check_traits(run)
+	_check_cap(run)
+	_check_rebirth(run)
+	await _check_page(run)
 	print("LEVELS done fails=%d" % _fails)
 	get_tree().quit()
 	pass
 
-# That experience buys levels at the authored rate and that owed levels are tracked.
-func _check_levels() -> void:
-	var run: SaveData = GameState.new_run()
-	_expect(run.party_level() == 1 and run.toward() == 0, "a fresh journey stands at level 1")
+# -------------------------------------------------------------------------------------------------
+
+# That experience buys party levels, and every Character, marching or not, owes them.
+func _check_experience(run: SaveData) -> void:
+	_expect(run.party_level() == 1, "a journey starts at level 1")
 	run.experience = 100
-	_expect(run.party_level() == 2, "100 experience is level 2")
-	run.experience = 299
-	_expect(run.party_level() == 2 and run.toward() == 199,
-			"and 300 is level 3: %d" % run.party_level())
+	_expect(run.party_level() == 2 and run.toward() == 0, "100 experience buys level 2")
+	run.experience = 250
+	_expect(run.party_level() == 2 and run.toward() == 150, "and 200 more the third: %d toward"
+			% run.toward())
 	run.experience = 300
-	_expect(run.party_level() == 3, "300 experience is level 3")
-	run.experience = 999999
-	_expect(run.party_level() == Character.LEVEL_CAP, "the cap holds at 10")
-	run.experience = 300
-	var trev: Character = run.member(&"trevelyan")
-	_expect(run.pending(trev) == 2, "Trevelyan owes two levels")
-	var picks: Array[Trait] = trev.choices()
-	_expect(picks.size() == 2, "a level offers two traits")
-	var before: int = trev.vitals().life
-	trev.level_up(picks[0], null)
-	_expect(trev.level == 2 and trev.traits.size() == 1, "taking one advances him")
-	_expect(trev.vitals().life > before, "and Life grows: %d -> %d" % [before, trev.vitals().life])
-	_expect(run.pending(trev) == 1, "one level still owed")
-	trev.level_up(trev.choices()[0], null)
-	_expect(run.pending(trev) == 0, "then he is up to date")
+	var bench: Character = run.member(&"riven")
+	_expect(not bench.in_party and run.pending(bench) == 2 and run.pending(run.leader()) == 2,
+			"levels are synchronised: the one at the tower owes them too")
+	pass
+
+# That a level is a point into the chosen attribute, and Life grows with it.
+func _check_level_up(run: SaveData) -> void:
+	var adam: Character = run.member(&"adam")
+	var life: int = adam.vitals().life
+	var dex: int = adam.attributes().dexterity
+	adam.level_up(Attributes.Kind.DEXTERITY)
+	_expect(adam.level == 2 and adam.attributes().dexterity == dex + 1,
+			"a level puts a point into the attribute chosen")
+	_expect(adam.vitals().life == life + 10 + adam.attributes().strength,
+			"and Life grows by 10 and Strength: %d" % adam.vitals().life)
+	_expect(run.pending(adam) == 1, "one level still owed")
+	pass
+
+# That the fifth level brings a second archetype, chosen freely from all of them, kit and all.
+func _check_second_path(run: SaveData) -> void:
 	run.experience = 1000
-	while run.pending(trev) > 0:
-		var path: Archetype = null
-		if trev.level + 1 == SaveData.SECOND_PATH:
-			path = load("res://characters/archetypes/knight.tres") as Archetype
-		trev.level_up(trev.choices()[0] if not trev.choices().is_empty() else null, path)
-	_expect(trev.archetypes.size() == 2, "level 5 grants a second archetype")
+	var adam: Character = run.member(&"adam")
+	while adam.level < 4:
+		adam.level_up(Attributes.Kind.STRENGTH)
+	_expect(adam.second_path_due(), "the fifth level brings a second archetype")
+	var mage: Archetype = load("res://characters/archetypes/mage.tres") as Archetype
+	var intellect: int = adam.attributes().intellect
+	adam.level_up(Attributes.Kind.STRENGTH, null, mage)
+	var deeds: PackedStringArray = []
+	for deed: Action in adam.deeds():
+		deeds.append(deed.display_name)
+	_expect(adam.archetypes.size() == 2 and adam.archetypes[1] == mage,
+			"a Warrior may take a Wizard's archetype")
+	_expect(adam.attributes().intellect == intellect + 4 and deeds.has("Arc")
+			and deeds.has("Convergence"), "with its bonus and its three deeds: %s" % deeds)
+	pass
+
+# That a trait tree, when it offers one, is chosen from at the level and kept.
+func _check_traits(run: SaveData) -> void:
+	var wyn: Character = run.member(&"wyn")
+	_expect(wyn.choices().is_empty(), "the placeholder trees offer no traits yet")
+	var tree: TraitTree = TraitTree.new()
+	var gift: Trait = Trait.new()
+	gift.key = &"probe"
+	gift.display_name = "Probe Trait"
+	gift.level = 2
+	gift.boon = Attributes.rolled(0, 0, 0, 1)
+	var roll: Array[Trait] = [gift]
+	tree.traits = roll
+	wyn.tree = tree
+	_expect(wyn.choices() == roll, "a tree's trait is offered at its level")
+	var psyche: int = wyn.attributes().psyche
+	wyn.level_up(Attributes.Kind.PSYCHE, gift)
+	_expect(wyn.traits.has(gift) and wyn.attributes().psyche == psyche + 2,
+			"and taken with the level, the point and the trait both counting")
+	pass
+
+# That the cap holds at ten.
+func _check_cap(run: SaveData) -> void:
+	run.experience = 999999
+	_expect(run.party_level() == Character.LEVEL_CAP, "the party level stops at ten")
+	var mistra: Character = run.member(&"mistra")
+	for index: int in range(20):
+		mistra.level_up(Attributes.Kind.DEXTERITY)
+	_expect(mistra.level == 10 and mistra.points.dexterity == 9,
+			"a Character stops at ten, with nine points taken")
+	pass
+
+# That the Tonic of Rebirth unmakes every level's choice and lets the class and archetype be
+# chosen again, the levels owed once more.
+func _check_rebirth(run: SaveData) -> void:
+	var adam: Character = run.member(&"adam")
+	var cleric: Vocation = load("res://characters/vocations/cleric.tres") as Vocation
+	var monk: Archetype = load("res://characters/archetypes/monk.tres") as Archetype
+	adam.reborn(cleric, monk)
+	_expect(adam.level == 1 and adam.points == null and adam.archetypes == [monk]
+			and adam.vocation == cleric, "reborn: level 1, a Cleric Monk, every point returned")
+	_expect(run.pending(adam) == 9, "with nine levels to take again: %d" % run.pending(adam))
 	var names: PackedStringArray = []
-	for deed: Action in trev.deeds():
-		names.append(deed.display_name)
-	_expect(names.has("Stance") and names.has("Mark"), "and its kit comes with it")
-	trev.reborn()
-	_expect(trev.traits.is_empty() and trev.archetypes.size() == 1 and trev.level == 1,
-			"a Tonic of Rebirth unmakes the build")
+	for one: Passive in adam.passives():
+		names.append(one.display_name)
+	_expect(names == PackedStringArray(["Grace"]), "and the Cleric's passive: %s" % names)
 	pass
 
-# That falls leave scars, and that the third one dooms a companion.
-func _check_scars() -> void:
-	var run: SaveData = GameState.new_run()
-	var evan: Character = run.member(&"evan")
-	var result: BattleResult = BattleResult.new()
-	result.fell.append(evan)
-	var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
-	rolls.seed = 4
-	var battle_request: BattleRequest = BattleRequest.against(
-			load("res://world/library/husks.tres") as Encounter,
-			&"probe", 1)
-	for index: int in range(3):
-		run.apply_result(result, battle_request, rolls)
-	_expect(evan.scars.size() == 3 and evan.doomed(), "three falls, three scars")
-	_expect(run.roster.has(evan), "still with the party")
-	run.apply_result(result, battle_request, rolls)
-	_expect(not run.roster.has(evan), "the fourth fall is permanent")
-	_expect(not result.lost_forever.is_empty(), "and the result says who was lost")
-	var spared: SaveData = GameState.new_run()
-	spared.difficulty = SaveData.Difficulty.DAWN
-	var other: Character = spared.member(&"evan")
-	var kept: BattleResult = BattleResult.new()
-	kept.fell.append(other)
-	for index: int in range(5):
-		spared.apply_result(kept, battle_request, rolls)
-	_expect(spared.roster.has(other) and other.scars.size() == 3,
-			"on Dawn, nobody is lost")
-	var harsh: SaveData = GameState.new_run()
-	harsh.difficulty = SaveData.Difficulty.DUSK
-	var owen: Character = harsh.member(&"evan")
-	var sharp: BattleResult = BattleResult.new()
-	sharp.fell.append(owen)
-	harsh.apply_result(sharp, battle_request, rolls)
-	_expect(not harsh.roster.has(owen) and sharp.lost_forever.has(owen),
-			"on Dusk, a companion who falls is dead at once")
-	var shaken: Character = harsh.member(&"sharona")
-	var mind: BattleResult = BattleResult.new()
-	mind.broken.append(shaken)
-	harsh.apply_result(mind, battle_request, rolls)
-	_expect(harsh.roster.has(shaken) and shaken.scars.size() == 1,
-			"a broken mind still only scars")
-	var dreamer: Character = harsh.leader()
-	var last: BattleResult = BattleResult.new()
-	last.fell.append(dreamer)
-	for index: int in range(3):
-		harsh.apply_result(last, battle_request, rolls)
-	_expect(dreamer.scars.size() == 3 and not harsh.is_over, "the Dreamer scars three times on Dusk")
-	var end: BattleResult = BattleResult.new()
-	end.fell.append(dreamer)
-	end.banished = true
-	harsh.apply_result(end, battle_request, rolls)
-	_expect(end.perished and not end.banished and harsh.is_over and not harsh.in_world,
-			"the fourth fall on Dusk is the end of the journey")
-	_expect(SaveManager.save(3, harsh) and SaveManager.load_slot(3).is_over
-			and SaveManager.load_slot(3).difficulty == SaveData.Difficulty.DUSK,
-			"the broken journey saves as broken")
-	_expect(not GameState.load_slot(3), "and can never be loaded again")
-	SaveManager.delete(3)
-	pass
-
-# That the three difficulties each do what they promise on a fourth fall.
-func _check_banish() -> void:
-	var run: SaveData = GameState.new_run()
-	GameState.start_run(run)
-	var dreamer: Character = run.leader()
-	for index: int in range(3):
-		dreamer.take_scar(Scar.taken("Probe scar", Attributes.Kind.STRENGTH))
-	_expect(dreamer.immortal() and dreamer.doomed(), "the Dreamer stands at three scars")
-	var battle: Battle = load("res://battle/battle.tscn").instantiate() as Battle
-	GameState.battle_request = BattleRequest.against(
-			load("res://world/library/husks.tres") as Encounter, &"probe", 1)
-	get_tree().root.add_child(battle)
-	await _frames(4)
-	var hero: Entity = null
-	for one: Entity in battle.units():
-		if one.character == dreamer:
-			hero = one
-	_expect(hero != null, "the Dreamer marches")
-	var doom: Outcome = Outcome.natural()
-	doom.blows.append(Hit.upon(hero, null, 999))
-	battle.runner.push(doom)
-	battle.runner.resolve_all()
+# That the Party page offers an owed level as a choice of attribute and takes it.
+func _check_page(run: SaveData) -> void:
+	get_tree().change_scene_to_file("res://world/tower/tower.tscn")
+	await _frames(10)
+	PauseMenu.open()
 	await _frames(2)
-	_expect(battle.banished and battle.verdict() == 0, "his fourth fall ends the battle")
-	battle.finish()
-	_expect(GameState.result.banished, "the result carries it home")
-	_expect(dreamer.scars.size() == 3, "and he takes no fourth scar")
-	_expect(run.roster.has(dreamer), "the Dreamer is never lost")
-	get_tree().root.remove_child(battle)
-	battle.queue_free()
+	var sheet: SheetTab = PauseMenu.find_child("Sheet", true, false) as SheetTab
+	if sheet == null:
+		_expect(false, "the Party page is there")
+		return
+	PauseMenu._show_tab(&"party")
+	sheet._on_shown(run.member(&"theron"))
+	await _frames(2)
+	var take: Button = null
+	var intellect: Button = null
+	for child: Node in sheet.levels.find_children("*", "Button", true, false):
+		var pip: Button = child as Button
+		if pip.text.begins_with("Take level"):
+			take = pip
+		elif pip.text == "+1 Intellect":
+			intellect = pip
+	_expect(take != null and take.disabled and intellect != null,
+			"an owed level waits on a point to be chosen")
+	if take == null or intellect == null:
+		return
+	intellect.pressed.emit()
+	await _frames(2)
+	for child: Node in sheet.levels.find_children("*", "Button", true, false):
+		if (child as Button).text.begins_with("Take level"):
+			take = child as Button
+	_expect(not take.disabled, "then it can be taken")
+	var theron: Character = run.member(&"theron")
+	take.pressed.emit()
+	await _frames(2)
+	_expect(theron.level == 2 and theron.points.intellect == 1, "and the page takes it")
+	PauseMenu.close()
 	pass
+
+# -------------------------------------------------------------------------------------------------
 
 # Waits a number of frames.
 func _frames(count: int) -> void:

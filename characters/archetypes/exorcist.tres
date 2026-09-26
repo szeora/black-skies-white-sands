@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Archetype" format=3]
+
+[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/vocations/cleric.tres" id="2"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Resource" path="res://actions/library/archetypes/exorcist_rebuke.tres" id="4"]
+[ext_resource type="Resource" path="res://actions/library/archetypes/exorcist_exorcism.tres" id="5"]
+[ext_resource type="Resource" path="res://actions/library/archetypes/exorcist_abjure.tres" id="6"]
+
+[sub_resource type="Resource" id="Sub_1"]
+script = ExtResource("3")
+strength = 1
+intellect = 1
+psyche = 2
+
+[resource]
+script = ExtResource("1")
+display_name = "Exorcist"
+blurb = "Rebuke · Exorcism · Abjure"
+vocation = ExtResource("2")
+bonus = SubResource("Sub_1")
+action = ExtResource("4")
+spell = ExtResource("5")
+defiance = ExtResource("6")

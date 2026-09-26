@@ -1,11 +1,10 @@
 [gd_resource type="Resource" script_class="Use" format=3]
 
-[ext_resource type="Script" path="res://actions/types/use.gd" id="1_kit"]
+[ext_resource type="Script" path="res://actions/types/use.gd" id="1"]
 
 [resource]
-script = ExtResource("1_kit")
-display_name = "Use"
-blurb = "Use a potion or elixir from the inventory on yourself or an ally in reach."
-cost = 1
-reach = 3
-suit = 3
+script = ExtResource("1")
+display_name = "Use an Item"
+blurb = "Use something from the party's bag. Costs 2 Energy."
+cost = 2
+target = 2

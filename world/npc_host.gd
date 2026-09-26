@@ -1,0 +1,120 @@
+class_name NpcHost
+extends Node
+
+# The talk with an NPC, wherever NPCs stand (the world, the tower's floors): the prompt when the
+# party walks up, the conversation, and then what the NPC does — a recruit joins, a healer, a
+# smith or a merchant opens its service — before the party is let go again.
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+signal recruited(one: Character)
+
+# -------------------------------------------------------------------------------------------------
+
+var guest: Npc = null
+
+var _save_data: SaveData = null
+var _player: PlayerBody = null
+var _hud: WorldHud = null
+var _conversation: Conversation = null
+var _service: ServicePanel = null
+var _talking: bool = false
+
+# =================================================================================================
+# METHODS
+# =================================================================================================
+
+# Binds the host to the run, the party's body, the HUD, the conversation and the service panel.
+func setup(save_data: SaveData, body: PlayerBody, hud: WorldHud, talk: Conversation,
+		panel: ServicePanel) -> void:
+	_save_data = save_data
+	_player = body
+	_hud = hud
+	_conversation = talk
+	_service = panel
+	_conversation.closed.connect(_on_talked)
+	_service.closed.connect(_on_served)
+	pass
+
+# Wires one NPC, or frees it at once when it is a recruit the run already has; says whether it
+# stays.
+func adopt(npc: Npc) -> bool:
+	if npc.role == Npc.Role.RECRUIT and npc.record != null \
+			and _save_data.member(npc.record.id) != null:
+		npc.get_parent().remove_child(npc)
+		npc.queue_free()
+		return false
+	npc.approached.connect(_on_approached)
+	npc.departed.connect(_on_departed)
+	return true
+
+# Starts a talk with the NPC the party stands by, and says whether there was one.
+func interact() -> bool:
+	if guest == null or not is_instance_valid(guest) or _talking:
+		return false
+	_talking = true
+	_player.freeze()
+	_hud.prompt("")
+	guest.face(_player.global_position)
+	_conversation.open(_save_data.leader(), guest.record, guest.record.talk())
+	return true
+
+# Whether a talk or a service is open.
+func busy() -> bool:
+	return _talking
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# Remembers the NPC the party walked up to and offers a talk.
+func _on_approached(npc: Npc) -> void:
+	guest = npc
+	_hud.prompt(npc.cue())
+	pass
+
+# Forgets the NPC the party walked away from.
+func _on_departed(npc: Npc) -> void:
+	if guest != npc:
+		return
+	guest = null
+	_hud.prompt("")
+	pass
+
+# The talk is over: a recruit joins the roster (and the party when there is room), a healer,
+# smith or merchant opens its service, and anyone else lets the party go.
+func _on_talked() -> void:
+	var npc: Npc = guest
+	if npc == null or not is_instance_valid(npc):
+		_release()
+		return
+	match npc.role:
+		Npc.Role.RECRUIT:
+			var one: Character = npc.record
+			if _save_data.recruit(one):
+				_hud.announce("%s joins you" % one.display_name)
+				guest = null
+				npc.get_parent().remove_child(npc)
+				npc.queue_free()
+				recruited.emit(one)
+		Npc.Role.HEALER, Npc.Role.SMITH, Npc.Role.MERCHANT:
+			_service.open(_save_data, npc)
+			return
+	_release()
+	pass
+
+# The service panel closed: the party walks on.
+func _on_served() -> void:
+	_service.hide()
+	_hud.refresh()
+	_release()
+	pass
+
+# Lets the party walk again and offers the talk again if they are still standing by.
+func _release() -> void:
+	_talking = false
+	_player.frozen = false
+	_hud.prompt(guest.cue() if guest != null and is_instance_valid(guest) else "")
+	pass

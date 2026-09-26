@@ -1,23 +1,23 @@
 [gd_resource type="Resource" script_class="Archetype" format=3]
 
-[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="1_archetype"]
-[ext_resource type="Script" path="res://characters/attributes.gd" id="2_attributes"]
-[ext_resource type="Resource" path="res://characters/vocations/wizard.tres" id="3_vocation"]
-[ext_resource type="Resource" path="res://characters/passives/research.tres" id="4_passive"]
-[ext_resource type="Resource" path="res://actions/library/elixir.tres" id="5_action"]
-[ext_resource type="Resource" path="res://actions/library/alteration.tres" id="6_spell"]
+[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/vocations/wizard.tres" id="2"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Resource" path="res://actions/library/archetypes/alchemist_elixir.tres" id="4"]
+[ext_resource type="Resource" path="res://actions/library/archetypes/alchemist_alteration.tres" id="5"]
+[ext_resource type="Resource" path="res://actions/library/archetypes/alchemist_flashbang.tres" id="6"]
 
-[sub_resource type="Resource" id="Attributes_0"]
-script = ExtResource("2_attributes")
+[sub_resource type="Resource" id="Sub_1"]
+script = ExtResource("3")
 dexterity = 1
-intellect = 2
+intellect = 3
 
 [resource]
-script = ExtResource("1_archetype")
+script = ExtResource("1")
 display_name = "Alchemist"
-blurb = "Research · Elixir · Alteration"
-vocation = ExtResource("3_vocation")
-bonus = SubResource("Attributes_0")
-passive = ExtResource("4_passive")
-action = ExtResource("5_action")
-spell = ExtResource("6_spell")
+blurb = "Elixir · Alteration · Flashbang"
+vocation = ExtResource("2")
+bonus = SubResource("Sub_1")
+action = ExtResource("4")
+spell = ExtResource("5")
+defiance = ExtResource("6")

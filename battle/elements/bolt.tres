@@ -1,11 +1,15 @@
 [gd_resource type="Resource" script_class="Element" format=3]
 
-[ext_resource type="Script" path="res://battle/elements/element.gd" id="1_element"]
+[ext_resource type="Script" path="res://battle/elements/element.gd" id="1"]
 
 [resource]
-script = ExtResource("1_element")
+script = ExtResource("1")
 key = &"bolt"
 display_name = "Bolt"
-blurb = "Current looking for the next body. A hit arcs to another enemy in the same Area for half."
-tint = Color(0.96, 0.86, 0.35, 1)
-chain = 0.5
+blurb = "Each stack makes every damaging blow on the bearer deal one more."
+tint = Color(0.96, 0.9, 0.3, 1)
+effect = 4
+bane = true
+decay = 1
+worth = 3.0
+attribute = 2

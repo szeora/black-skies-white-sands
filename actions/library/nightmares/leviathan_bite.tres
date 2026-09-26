@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Bite"
+blurb = "Jaws out of the deep."
+kind = 0
+target = 0
+cost = 2
+attribute = 0
+harm = 16
+might = 0.5

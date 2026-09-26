@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="General" format=3]
 
-[ext_resource type="Script" path="res://items/general.gd" id="1_general"]
+[ext_resource type="Script" path="res://items/general.gd" id="1"]
+[ext_resource type="Resource" path="res://actions/library/items/grenade_blast.tres" id="2"]
 
 [resource]
-script = ExtResource("1_general")
+script = ExtResource("1")
 display_name = "Grenade"
-blurb = "Placeholder grenade: 16 damage to an area."
+blurb = "Placeholder grenade: 8 damage to every enemy, and a stack of Fire."
 value = 16
-throwable = true
-harm = 16
+effect = ExtResource("2")

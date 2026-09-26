@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Resource" path="res://battle/elements/bramble.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Overgrowth"
+blurb = "Raise brambles round an enemy: two stacks of Bramble."
+kind = 1
+target = 0
+cost = 1
+attribute = 3
+might = 0.5
+element = ExtResource("2")
+stacks = 2
