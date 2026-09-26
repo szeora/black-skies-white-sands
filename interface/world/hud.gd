@@ -35,10 +35,12 @@ func refresh() -> void:
 			_save_data.inventory.items.size()]
 	pass
 
-# Hands the corner map a fresh set of marks and the spot it keeps in its middle.
-func draw_map(roll: Array[MapMark], centre: Vector2) -> void:
+# Hands the corner map a fresh set of marks, the spot it keeps in its middle and the bearing the
+# camera looks along (degrees), which it turns to.
+func draw_map(roll: Array[MapMark], centre: Vector2, bearing: float) -> void:
 	if _save_data == null:
 		return
+	map.turn = bearing
 	map.show_marks(roll, _save_data.map_pins, centre)
 	pass
 

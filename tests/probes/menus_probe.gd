@@ -30,10 +30,20 @@ func _check_pages() -> void:
 		run.recruit(Character.template(id))
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(8)
+	var music: AudioStreamPlayer = AudioManager.get_node("Music") as AudioStreamPlayer
+	var tune: AudioStreamPlayer = music if music.playing \
+			else AudioManager.get_node("Music2") as AudioStreamPlayer
 	PauseMenu.open()
 	await _frames(2)
 	_expect(PauseMenu._current != null and PauseMenu._current.key == &"system",
 			"the pause menu opens on System")
+	await get_tree().create_timer(0.5, true).timeout
+	var low: AudioEffectLowPassFilter = AudioServer.get_bus_effect(AudioServer.get_bus_index(
+			AudioManager.MUSIC_BUS), AudioServer.get_bus_effect_count(AudioServer.get_bus_index(
+			AudioManager.MUSIC_BUS)) - 3) as AudioEffectLowPassFilter
+	_expect(tune.playing and not tune.stream_paused and AudioManager.muffled() and low != null
+			and low.cutoff_hz < 1000.0, "behind the pause menu the music plays on, muffled: %.0f Hz"
+			% (low.cutoff_hz if low != null else -1.0))
 	await _check_map(run)
 	PauseMenu._show_tab(&"party")
 	await _frames(1)
@@ -52,7 +62,9 @@ func _check_pages() -> void:
 	await _check_stores(run)
 	await _check_system()
 	PauseMenu.close()
-	await _frames(2)
+	await get_tree().create_timer(0.5, true).timeout
+	_expect(not AudioManager.muffled() and low.cutoff_hz > 20000.0,
+			"and clears again once the menu closes: %.0f Hz" % low.cutoff_hz)
 	pass
 
 # That the Inventory keeps GAME.md's pockets, puts a ring on whoever is shown, heals with a
@@ -154,7 +166,54 @@ func _check_map(run: SaveData) -> void:
 	atlas.wipe.pressed.emit()
 	await _frames(1)
 	_expect(run.map_pins.is_empty() and atlas.wipe.disabled, "and one button lifts them all")
+	await _check_map_hand(atlas, run)
 	pass
+
+# That the pause map zooms round the pointer, is dragged like an image program's hand tool
+# without setting a pin, and still takes a pin on a click that does not drag.
+func _check_map_hand(atlas: MapTab, run: SaveData) -> void:
+	var map: WorldMap = atlas.map
+	var spot: Vector2 = map.size * Vector2(0.3, 0.6)
+	var under: Vector2 = map.place_of(spot)
+	var wheel: InputEventMouseButton = InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	wheel.position = spot
+	for index: int in range(4):
+		map._gui_input(wheel)
+	_expect(map.zoom > 2.0 and map.place_of(spot).distance_to(under) < 1.0,
+			"the wheel zooms in round the pointer, the sands under it staying put: x%.1f, %.1f m"
+			% [map.zoom, map.place_of(spot).distance_to(under)])
+	var before: Vector2 = map.centre
+	map._gui_input(_button(MOUSE_BUTTON_LEFT, true, spot))
+	var drag: InputEventMouseMotion = InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	for index: int in range(5):
+		drag.position = spot + Vector2(12.0 * (index + 1), 0.0)
+		drag.relative = Vector2(12.0, 0.0)
+		map._gui_input(drag)
+	map._gui_input(_button(MOUSE_BUTTON_LEFT, false, drag.position))
+	await _frames(1)
+	_expect(map.centre.distance_to(before) > 5.0 and run.map_pins.is_empty(),
+			"a drag slides the map like the hand tool, and sets no pin: %.0f m"
+			% map.centre.distance_to(before))
+	map._gui_input(_button(MOUSE_BUTTON_LEFT, true, spot))
+	map._gui_input(_button(MOUSE_BUTTON_LEFT, false, spot))
+	await _frames(1)
+	_expect(run.map_pins.size() == 1 and run.map_pins[0].distance_to(map.place_of(spot)) < 1.0,
+			"while a click that does not drag sets a pin where it lands")
+	atlas.whole.pressed.emit()
+	_expect(is_equal_approx(map.zoom, 1.0), "and one button shows the whole map again")
+	run.map_pins.clear()
+	pass
+
+# A mouse button event at a point of a control.
+func _button(index: MouseButton, down: bool, at: Vector2) -> InputEventMouseButton:
+	var made: InputEventMouseButton = InputEventMouseButton.new()
+	made.button_index = index
+	made.pressed = down
+	made.position = at
+	return made
 
 # That the save slots read, save and load, and that the settings pages work.
 func _check_system() -> void:

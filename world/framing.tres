@@ -1,11 +1,10 @@
-[gd_resource type="Resource" script_class="CameraFraming" format=3]
+[gd_resource type="Resource" script_class="CameraFraming" format=3 uid="uid://k1cb3cpxp2j5"]
 
-[ext_resource type="Script" path="res://world/camera_framing.gd" id="1_framing"]
+[ext_resource type="Script" uid="uid://55dlxeecr82u" path="res://world/camera_framing.gd" id="1_framing"]
 
 [resource]
 script = ExtResource("1_framing")
-angle = 36.0
-bearing = 45.0
-distance = 30.0
-fov = 26.0
-lift = 1.0
+angle = 24.0
+distance = 19.0
+fov = 42.0
+lift = 1.2

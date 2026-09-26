@@ -16,11 +16,15 @@ const VEIL_REACH: float = 0.6
 const VEIL_SPOTS: Array[Vector2] = [Vector2(0.0, 0.2), Vector2(0.0, 1.2), Vector2(0.0, 1.9),
 		Vector2(-1.0, 1.2), Vector2(1.0, 1.2)]
 const FRAMING: CameraFraming = preload("res://world/framing.tres")
+const TURN_RATE: float = 110.0
+const TURN_DRAG: float = 0.3
+const TURN_EASE: float = 10.0
 
 # -------------------------------------------------------------------------------------------------
 
 @export var bounds: Rect2 = Rect2()
 @export var veil_mask: int = 1
+@export var turnable: bool = true
 
 var angle: float = FRAMING.angle
 var bearing: float = FRAMING.bearing
@@ -31,6 +35,8 @@ var target: Node3D = null
 var focus: Vector3 = Vector3.ZERO
 
 var _veiled: Dictionary[GeometryInstance3D, float] = {}
+var _turn_to: float = FRAMING.bearing
+var _dragging: bool = false
 
 # =================================================================================================
 # METHODS
@@ -53,6 +59,19 @@ func jump_to_target() -> void:
 func yaw() -> float:
 	return deg_to_rad(bearing)
 
+# Turns the camera round its subject by a number of degrees (positive turns the view to the
+# right), easing there.
+func turn(degrees: float) -> void:
+	_turn_to -= degrees
+	pass
+
+# Sets the camera's bearing in degrees at once, with no easing.
+func face(degrees: float) -> void:
+	_turn_to = degrees
+	bearing = degrees
+	_place()
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -65,14 +84,33 @@ func _ready() -> void:
 	fov = FRAMING.fov
 	pass
 
-# Eases toward the subject, places the camera and fades whatever blocks the view. The easing is
-# an exponential decay, so the camera trails the subject by the same distance at any frame rate.
+# Eases toward the subject and round to the bearing asked for, places the camera and fades
+# whatever blocks the view. The easing is an exponential decay, so the camera trails the subject
+# by the same distance at any frame rate.
 func _process(delta: float) -> void:
 	if target != null and is_instance_valid(target):
 		var aim: Vector3 = _aim()
 		focus = aim + (focus - aim) * exp(-EASE * delta)
+	if _may_turn():
+		turn((Input.get_axis(&"focus_left", &"focus_right")
+				+ Input.get_axis(&"turn_left", &"turn_right")) * TURN_RATE * delta)
+	bearing = _turn_to + (bearing - _turn_to) * exp(-TURN_EASE * delta)
 	_place()
 	_cloak(delta)
+	pass
+
+# Turns the camera while the right mouse button drags across the view.
+func _unhandled_input(event: InputEvent) -> void:
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_RIGHT:
+		_dragging = button.pressed and _may_turn()
+		return
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	if motion != null and _dragging:
+		if not _may_turn() or motion.button_mask & MOUSE_BUTTON_MASK_RIGHT == 0:
+			_dragging = false
+			return
+		turn(motion.relative.x * TURN_DRAG)
 	pass
 
 # =================================================================================================
@@ -147,6 +185,14 @@ func _aim() -> Vector3:
 		at.x = clampf(at.x, bounds.position.x, bounds.end.x)
 		at.z = clampf(at.z, bounds.position.y, bounds.end.y)
 	return at
+
+# Whether the player may turn the camera now: it is the one drawn, it turns in this place, and the
+# party it follows is not held (a talk, a panel, a fight).
+func _may_turn() -> bool:
+	if not turnable or not current:
+		return false
+	var body: PlayerBody = target as PlayerBody
+	return body == null or not body.frozen
 
 # Puts the camera on its orbit arm at the current angle, bearing and distance.
 func _place() -> void:

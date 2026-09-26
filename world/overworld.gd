@@ -144,7 +144,8 @@ func _process(delta: float) -> void:
 		if _bed_clock >= BED_CHECK:
 			_bed_clock = 0.0
 			_play_region_bed(false)
-	hud.draw_map(_map_marks(), Vector2(player.global_position.x, player.global_position.z))
+	hud.draw_map(_map_marks(), Vector2(player.global_position.x, player.global_position.z),
+			camera.bearing)
 	pass
 
 # Remembers where the party stands, except while a fight is staged.

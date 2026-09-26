@@ -176,6 +176,16 @@ tab_right={
 , Object(InputEventJoypadMotion,"resource_local_to_scene":false,"resource_name":"","device":-1,"axis":5,"axis_value":1.0,"script":null)
 ])
 }
+turn_left={
+"deadzone": 0.2,
+"events": [Object(InputEventJoypadMotion,"resource_local_to_scene":false,"resource_name":"","device":-1,"axis":2,"axis_value":-1.0,"script":null)
+]
+}
+turn_right={
+"deadzone": 0.2,
+"events": [Object(InputEventJoypadMotion,"resource_local_to_scene":false,"resource_name":"","device":-1,"axis":2,"axis_value":1.0,"script":null)
+]
+}
 
 [layer_names]
 
@@ -192,6 +202,8 @@ tab_right={
 common/physics_interpolation=true
 
 [rendering]
+
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 
 rendering_device/driver.windows="d3d12"
 environment/defaults/default_clear_color=Color(0.02, 0.01, 0.04, 1)
@@ -241,6 +253,18 @@ bend_area={
 brushwork={
 "type": "float",
 "value": 0.0
+}
+land_heights={
+"type": "sampler2D",
+"value": ""
+}
+land_map={
+"type": "sampler2D",
+"value": ""
+}
+land_area={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 sight_eye={
 "type": "vec3",

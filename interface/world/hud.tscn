@@ -45,10 +45,10 @@ offset_left = -284.0
 offset_top = 88.0
 offset_right = -24.0
 offset_bottom = 348.0
-clip_contents = true
 mouse_filter = 2
 script = ExtResource("2_chart")
 follow = true
+circular = true
 naming = false
 
 [node name="Cue" type="Label" parent="Root"]

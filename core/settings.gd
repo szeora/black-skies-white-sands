@@ -42,7 +42,8 @@ const NAMES: Dictionary[StringName, String] = {
 	&"command_spell": "Battle: Spell", &"command_defiance": "Battle: Defiance",
 	&"command_item": "Battle: Item", &"pause": "Pause",
 	&"tab_left": "Previous page", &"tab_right": "Next page",
-	&"focus_left": "Previous ally or pocket", &"focus_right": "Next ally or pocket",
+	&"focus_left": "Turn the camera left, previous ally or pocket",
+	&"focus_right": "Turn the camera right, next ally or pocket",
 }
 
 # -------------------------------------------------------------------------------------------------
@@ -55,7 +56,7 @@ var fullscreen: bool = false
 var window_size: Vector2i = Vector2i(1280, 720)
 var screen_shake: bool = true
 
-var ambient_occlusion: bool = true
+var ambient_occlusion: bool = false
 var bloom: bool = true
 var haze: bool = true
 var shadows: bool = true

@@ -1,6 +1,15 @@
 class_name WorldMap
 extends Control
 
+# One pre-rendered aerial sheet of the continent (world_map.png) with marks painted over it from
+# world coordinates. The sheet was taken looking along `sheet_turn`; the map shows it turned to
+# `turn`, so the corner map (`follow`, `circular`) can turn with the camera and keep up on the map
+# the way the camera looks. The pause menu's map (`pinning`) shows the whole sheet, zooms in and
+# out round the pointer, and is dragged about like an image program's hand tool; a click that does
+# not drag sets or lifts a pin. The sheet is drawn as a polygon (a circle or the control's
+# rectangle) whose corners carry the sheet's coordinates, so turning, zooming and panning are one
+# mapping.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -18,44 +27,59 @@ const PIN_WIDE: float = 6.0
 const PIN_GRAB: float = 14.0
 const NAME_SIZE: int = 13
 const NAME_LIFT: float = 6.0
+const ROUND_POINTS: int = 72
+const ZOOM_MOST: float = 12.0
+const ZOOM_STEP: float = 1.25
+const DRAG_FROM: float = 4.0
+const PAN_GESTURE: float = 12.0
 
 # -------------------------------------------------------------------------------------------------
 
-@export var turn: float = 45.0
+@export var sheet_turn: float = 45.0
 @export var span: float = 2200.0
 @export var sheet_middle: Vector2 = Vector2(-428.0, 392.0)
 @export var follow: bool = false
-@export var view_span: float = 160.0
+@export var view_span: float = 400.0
+@export var circular: bool = false
 @export var pinning: bool = false
 @export var naming: bool = true
 
 var marks: Array[MapMark] = []
 var pins: Array[Vector2] = []
 var middle: Vector2 = Vector2.ZERO
+var turn: float = 45.0
+var zoom: float = 1.0
+var centre: Vector2 = Vector2.ZERO
+
+var _pressed_at: Vector2 = Vector2.INF
+var _panned: bool = false
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
 # Takes a fresh set of marks and pins, and the spot the map follows, and redraws.
-func show_marks(roll: Array[MapMark], stuck: Array[Vector2], centre: Vector2 = Vector2.ZERO) \
+func show_marks(roll: Array[MapMark], stuck: Array[Vector2], centre_at: Vector2 = Vector2.ZERO) \
 		-> void:
 	marks = roll
 	pins = stuck
-	middle = centre
+	middle = centre_at
 	queue_redraw()
 	pass
 
-# Where a world position falls on the map: on the whole sheet, or, while following, on the
-# stretch of it round the spot at the middle.
+# Turns the map so its up is the way a camera at this bearing (degrees) looks.
+func set_turn(degrees: float) -> void:
+	turn = degrees
+	queue_redraw()
+	pass
+
+# Where a world position falls on the map.
 func to_pixels(at: Vector2) -> Vector2:
-	var share: Vector2 = (at - _origin()).rotated(deg_to_rad(turn)) / _shown() + Vector2(0.5, 0.5)
-	return Vector2(share.x * size.x, share.y * size.y)
+	return size * 0.5 + (at - _origin()).rotated(deg_to_rad(turn)) * _scale()
 
 # The world position a point on the map stands for.
 func place_of(spot: Vector2) -> Vector2:
-	var share: Vector2 = Vector2(spot.x / maxf(size.x, 1.0), spot.y / maxf(size.y, 1.0))
-	return ((share - Vector2(0.5, 0.5)) * _shown()).rotated(-deg_to_rad(turn)) + _origin()
+	return ((spot - size * 0.5) / _scale()).rotated(-deg_to_rad(turn)) + _origin()
 
 # The index of the pin under a point, or -1.
 func near_pin(spot: Vector2) -> int:
@@ -64,29 +88,69 @@ func near_pin(spot: Vector2) -> int:
 			return index
 	return -1
 
+# Zooms by a factor round a point of the map, keeping the spot under it where it is; the whole
+# sheet is the widest it goes.
+func zoom_at(spot: Vector2, factor: float) -> void:
+	var held: Vector2 = place_of(spot)
+	zoom = clampf(zoom * factor, 1.0, ZOOM_MOST)
+	centre += held - place_of(spot)
+	_keep_on_sheet()
+	queue_redraw()
+	pass
+
+# Slides the map by a number of pixels, as the hand tool drags it.
+func pan_by(pixels: Vector2) -> void:
+	centre -= (pixels / _scale()).rotated(-deg_to_rad(turn))
+	_keep_on_sheet()
+	queue_redraw()
+	pass
+
+# Shows the whole sheet again, turned the way it was taken.
+func reset_view() -> void:
+	zoom = 1.0
+	centre = sheet_middle
+	turn = sheet_turn
+	queue_redraw()
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Paints the aerial sheet, or the stretch of it round the spot it follows, every mark as a dot
-# with its name, and every pin.
+# Starts on the whole sheet, turned the way it was taken, with the sheet's mipmaps used when it is
+# drawn smaller than it is.
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	reset_view()
+	pass
+
+# Paints the sheet inside the map's outline, every mark as a dot with its name, and every pin.
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), BACK_TINT)
-	var whole: Vector2 = SHEET.get_size()
-	var seen: Vector2 = whole * _shown() / span
-	var from: Vector2 = ((_origin() - sheet_middle).rotated(deg_to_rad(turn)) / span
-			+ Vector2(0.5, 0.5)) * whole - seen * 0.5
-	draw_texture_rect_region(SHEET, Rect2(Vector2.ZERO, size), Rect2(from, seen))
-	draw_rect(Rect2(Vector2.ZERO, size), EDGE_TINT, false, 2.0)
+	var outline: PackedVector2Array = _outline()
+	var sheet: PackedVector2Array = PackedVector2Array()
+	var tints: PackedColorArray = PackedColorArray()
+	for point: Vector2 in outline:
+		sheet.append(_sheet_share(place_of(point)))
+		tints.append(Color.WHITE)
+	draw_colored_polygon(outline, BACK_TINT)
+	draw_polygon(outline, tints, sheet, SHEET)
+	if circular:
+		draw_arc(size * 0.5, _radius() - 1.0, 0.0, TAU, ROUND_POINTS, EDGE_TINT, 2.0, true)
+	else:
+		draw_rect(Rect2(Vector2.ZERO, size), EDGE_TINT, false, 2.0)
 	var letters: Font = ThemeDB.fallback_font
 	for pin: Vector2 in pins:
 		var spot: Vector2 = to_pixels(pin)
+		if not _inside(spot, PIN_WIDE):
+			continue
 		draw_line(spot - Vector2(PIN_WIDE, PIN_WIDE), spot + Vector2(PIN_WIDE, PIN_WIDE),
 				PIN_TINT, 2.0)
 		draw_line(spot - Vector2(PIN_WIDE, -PIN_WIDE), spot + Vector2(PIN_WIDE, -PIN_WIDE),
 				PIN_TINT, 2.0)
 	for one: MapMark in marks:
 		var spot: Vector2 = to_pixels(one.at)
+		if not _inside(spot, one.wide):
+			continue
 		draw_circle(spot, one.wide, one.tint)
 		draw_arc(spot, one.wide + 1.0, 0.0, TAU, 16, BACK_TINT, 1.0)
 		if naming and not one.called.is_empty():
@@ -94,30 +158,105 @@ func _draw() -> void:
 					HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, one.tint)
 	pass
 
-# Clicking the sands sets a pin; clicking a pin lifts it.
+# The pause map's hand: the wheel and a pinch zoom round the pointer, a drag (or a two-finger
+# swipe) slides the sheet, and a click that did not drag sets a pin or lifts the one under it.
 func _gui_input(event: InputEvent) -> void:
 	if not pinning:
 		return
 	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+	if click != null:
+		_on_click(click)
+		accept_event()
 		return
-	var held: int = near_pin(click.position)
-	if held >= 0:
-		cleared.emit(held)
-	else:
-		marked.emit(place_of(click.position))
-	accept_event()
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	if motion != null and motion.button_mask & (MOUSE_BUTTON_MASK_LEFT
+			| MOUSE_BUTTON_MASK_MIDDLE | MOUSE_BUTTON_MASK_RIGHT) != 0:
+		if _panned or motion.position.distance_to(_pressed_at) > DRAG_FROM:
+			_panned = true
+			mouse_default_cursor_shape = Control.CURSOR_DRAG
+			pan_by(motion.relative)
+		accept_event()
+		return
+	var pinch: InputEventMagnifyGesture = event as InputEventMagnifyGesture
+	if pinch != null:
+		zoom_at(pinch.position, pinch.factor)
+		accept_event()
+		return
+	var swipe: InputEventPanGesture = event as InputEventPanGesture
+	if swipe != null:
+		pan_by(-swipe.delta * PAN_GESTURE)
+		accept_event()
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# The world spot at the map's middle: the one it follows, or the sheet's own middle (the middle of
-# the continent it shows, not the tower).
+# One press or release of a mouse button on the pause map: the wheel zooms, a press starts a
+# possible drag, and a left release that never dragged is a click on the sands or on a pin.
+func _on_click(click: InputEventMouseButton) -> void:
+	if click.pressed:
+		match click.button_index:
+			MOUSE_BUTTON_WHEEL_UP:
+				zoom_at(click.position, ZOOM_STEP)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				zoom_at(click.position, 1.0 / ZOOM_STEP)
+			_:
+				_pressed_at = click.position
+				_panned = false
+		return
+	var clicked: bool = click.button_index == MOUSE_BUTTON_LEFT and not _panned \
+			and _pressed_at != Vector2.INF
+	_pressed_at = Vector2.INF
+	_panned = false
+	mouse_default_cursor_shape = Control.CURSOR_ARROW
+	if not clicked:
+		return
+	var held: int = near_pin(click.position)
+	if held >= 0:
+		cleared.emit(held)
+	else:
+		marked.emit(place_of(click.position))
+	pass
+
+# The map's outline in its own pixels: a circle when circular, else the whole rectangle.
+func _outline() -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	if not circular:
+		points.append_array([Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)])
+		return points
+	for index: int in range(ROUND_POINTS):
+		points.append(size * 0.5 + Vector2.from_angle(TAU * index / ROUND_POINTS) * _radius())
+	return points
+
+# Whether a point of the map, and a margin round it, lies inside the outline.
+func _inside(spot: Vector2, margin: float) -> bool:
+	if circular:
+		return spot.distance_to(size * 0.5) <= _radius() - margin
+	return Rect2(Vector2.ZERO, size).grow(-margin).has_point(spot)
+
+# The radius of a circular map.
+func _radius() -> float:
+	return minf(size.x, size.y) * 0.5
+
+# Where a world position falls on the sheet, 0 to 1 each way.
+func _sheet_share(at: Vector2) -> Vector2:
+	return (at - sheet_middle).rotated(deg_to_rad(sheet_turn)) / span + Vector2(0.5, 0.5)
+
+# Holds the pause map's middle on the sheet, so a drag never loses it.
+func _keep_on_sheet() -> void:
+	var share: Vector2 = _sheet_share(centre).clamp(Vector2.ZERO, Vector2.ONE)
+	centre = ((share - Vector2(0.5, 0.5)) * span).rotated(-deg_to_rad(sheet_turn)) + sheet_middle
+	pass
+
+# The world spot at the map's middle: the one it follows, or the pause map's own middle.
 func _origin() -> Vector2:
-	return middle if follow else sheet_middle
+	return middle if follow else centre
 
 # How many metres across the map shows.
 func _shown() -> float:
-	return view_span if follow else span
+	return view_span if follow else span / zoom
+
+# Pixels a metre, alike both ways.
+func _scale() -> float:
+	return minf(size.x, size.y) / maxf(_shown(), 0.01)
