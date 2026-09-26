@@ -319,6 +319,33 @@ The desert pass (September 2026) delivered, from Roberto's notes on the colour a
 - **What it costs:** 9.9–11.0 ms a frame everywhere inland, the Tower's grass 0.7 ms of it; 14.1
   on the coast.
 
+The continent pass (September 2026) delivered, from Roberto's brief for two new biomes:
+
+- **A continent of three regions** on one 2 km heightmap, the ground map's alpha saying which:
+  **the white desert**, twice the old island's width, with dune fields, crescent dunes, four dry
+  lakes crusted with salt, seven pools, a river and six clusters of rock; **the mountains** off to
+  its left, rock cut by three trails that open into seven basins, two with tarns, the walls
+  beside a trail kept low enough for the camera to see over; and **the forest** wrapping round
+  their far end, lush hills and two rivers falling to the sea in white cliffs with coves of sand.
+  The generator (`world/terrain/placeholder_world.gd`) runs as ten processes, about 45 s.
+- **More sand in the desert**, after Journey, Uncharted 3 and Assassin's Creed Origins: sand
+  streaming off the dunes' crests in the gusts, veils driven over the flat, dust devils wandering
+  the open sand, and slip faces giving way underfoot.
+- **Golems lying in wait**, after the reference project's: packs in the mountains' basins lie as
+  boulders among the rocks, off the map and breathing, and rise to run the party down when it
+  comes near.
+- **Rock meshes for the rock**: CC0 photoscans from Poly Haven stand as the desert's formations,
+  the mountains' crags and the rocks under the sea cliffs, wearing the project's own stone.
+- **A Mediterranean forest**, CC0 models from Quaternius tinted by kind — stone pines, holm oaks,
+  olives, maquis — its floor covered in grass, ferns, weeds, clover, flowers, mushrooms, roots and
+  fallen wood, all placed by rules in cells round the party (Horizon Zero Dawn's way), trees
+  casting dappled stand-in shadows and thinning between the camera and the party.
+- **Each region sounds its own**: an ambience bed each, and footfalls on stone and grass read from
+  the ground map.
+- **What it costs:** the desert about 14 ms a frame as before, the mountains 15–17, the forest's
+  cliffs 17.6, **the forest about 23 ms** — over a 60 Hz frame, and the first thing to fix (§7a);
+  2.7 s from load to the first frame.
+
 Declined in the grass and rock pass, with the reasoning written down: **sand as geometry** — a blank terrain
 with clumps of sand laid over it for the texture. At the game's 30 m camera a grain, or a clump,
 is far smaller than a pixel, so geometry would cost a great deal to draw what the shading already
@@ -349,11 +376,14 @@ Smith join through quests), and sprite animation (the game is 3D now).
    it, the battle clips (`strike`, `cast`, `fall`, `cheer`) from Mixamo or his own hand, and models
    for the Nightmares, who still wear capsules.
 2. **Roberto's terrain, then streaming.** The pipeline exists (architecture §15a): his terrain is a
-   drop-in replacement of `world/terrain/height.exr` — S, whenever he has one, plus re-rendering the
-   map sheet and moving the few probe checks that name places on today's map. The sea follows
-   whatever coast it has. **Streaming** — L — waits until the world outgrows one file (about a kilometre a
-   side): the heightmap split into cells loaded around the party, with packs, relics and buildings
-   as spawn markers per cell and their state kept in the save by key, as today.
+   drop-in replacement of `world/terrain/height.exr`, `ground.png` (its alpha the region), the
+   rivers' courses and the rock meshes' layout — S, whenever he has one, plus re-rendering the map
+   sheet and moving the few probe checks that name places on today's map. The sea follows
+   whatever coast it has. **Streaming** — L — waits until the world outgrows one file: today's
+   2 km a side loads in 2.7 s and holds 16 million heights, so the line is about 4 km a side. Then
+   the heightmap is split into cells loaded around the party, with packs, relics and buildings as
+   spawn markers per cell and their state kept in the save by key, as today; the trees and plants
+   already stream (the Scatter).
 3. **Furnishing the tower's floors** — M, Roberto's: the second floor is now its own scene
    (`world/tower/loft.tscn`), reached by a plinth that acts as a door, and it is bare stone with a sign.
    The Merchant and the Smith are the first things meant to stand on it. Both floors run on `TowerGrid`
@@ -416,8 +446,9 @@ kits, the elements and the Defiances rather than from where anyone stands.
 
 - **Landmarks with choice cards** — M: small events with two or three outcomes, reusing the omen
   pattern.
-- **Regions** — M–L: bands of desert with their own palettes, Nightmares, loot and hazards, danger
-  rising with distance from the tower.
+- **Regions** — M–L: the desert, the mountains and the forest exist, each with its own ground,
+  dressing and sounds, and the golems are the mountains' own Nightmare. What is left is each
+  region's own Nightmares, loot and hazards, danger rising with distance from the tower.
 - **Pack ecology** — S–M: the packs wander, patrol and chase now; next is migrating, fighting each
   other and respawning.
 - **Map fragments** — S–M: the aerial sheet and its pins exist and show everything; the Elden Ring
@@ -447,7 +478,7 @@ kits, the elements and the Defiances rather than from where anyone stands.
 
 ## 7a. Graphics — Roberto's, and wanted generally
 
-**Nine passes are done** (see *Already built*): the ground, the sea, the light, the fog, glow on
+**Ten passes are done** (see *Already built*): the ground, the sea, the light, the fog, glow on
 purpose, dust, a vignette and the rim, on a placeholder island, and then a
 pass on Roberto's notes: water that fades into the deep instead of going black, foam that looks
 like foam, waves crashing on whoever stands in the surf, reflections that read, the water
@@ -459,41 +490,57 @@ look retired); and then the colour and life pass (a grass field laid on the GPU,
 off the banks, the Tower's lightning grass, trees, pillars of stone, dark violet rock and soil);
 and then the desert pass (the meadow, trees, pillars and soil taken back off this island, only
 the Tower's blue grass kept); and then the brushwork pass (the ground painter and blue weed; the
-painterly sand shelved). Every value is a
+painterly sand shelved); and then the continent pass (the mountains, the forest, the rock meshes,
+the scatter and the desert's blowing sand). Every value is a
 placeholder in an inspector — the sand in `world/terrain/sand.tres`, the water in
 `world/terrain/water.tres`, the lights and fog in `world/night.tscn`, the vignette on each place's
 environment, the plants in `world/terrain/flora/`, the rock in `rock.gdshaderinc`'s uniforms (on
-the sand, copied to the boulders), the Tower's growth on `Growth`, the rim in `characters/rim.tres` — and the taste is his. **Still open**, all small:
+the sand, copied to every rock mesh), the Tower's growth on `Growth`, the rim in `characters/rim.tres`, the
+trees and plants in `world/terrain/scatter/`, the blowing sand on `SandWind` — and the taste is
+his. **Still open**:
 
-- **More than one kind of ground** — S–M, waiting on Roberto's map draft: the ground map exists
-  (red rock, green damp, blue life); its alpha takes whatever other ground the map brings,
-  blended in the ground's shader and read by footsteps and the stage search. **A greener biome is
-  ready to switch on**: soil and a grass field wherever the blue says (`GrassField` without a
-  mask, `world/terrain/flora/grass.tres`), taken off this island at Roberto's word but kept for
-  another part of the map.
+- **The forest's frame** — M, first: about 23 ms a frame against 16.7, all of it vertices (the
+  trees 3.4 ms, the small plants 2.9, the grass 2–3; the kit's LODs are in and the trees' own
+  shadows are already stand-ins). In order of what they would give: **impostors**, a tree past
+  about 40 m drawn as a card baked from its model; fewer ground plants past 25 m; the forest
+  grass thinner under the canopy; and Roberto's own trees built to a vertex budget. The desert is
+  within a 60 Hz frame, and the mountains at its edge.
+- **The regions' looks and numbers** — Roberto's: every colour, density and size in the scatter's
+  kinds, the region colours in `sand.tres`, the salt, the blowing sand's strength and the dust
+  devils' rate are first guesses, tuned only so each reads at the game's distance.
+- **Placeholder names** — Roberto's: the Golem, its Stone Fist and Rockslide, the Golem Ambush,
+  and the ambience beds (synthesized) and grass footfalls (Kenney, CC0). The tree species are
+  what the models are tinted to suggest, not names in the fiction.
+- **The continent's layout** — Roberto's: where the regions, trails, basins, rivers and pools lie
+  is a placeholder for his map; the generator prints where it put everything, and the golems and
+  pools are placed from it. Recruits, NPCs, relics and the other packs still stand in the desert.
+- **More than four kinds of ground** — S–M, waiting on Roberto's map draft: the ground map's four
+  channels are spoken for (rock, damp, life, the region), and the region changes what the other
+  three mean. A fourth region is one more band of the alpha; a new kind of ground within a region
+  is ground layers as data (below).
 - **Painterly sand, again** — M: the brushwork is shelved behind its toggle; the plain, grainy
   sand stays until a painterly look beats it.
-- **The continent** — L, Roberto's map: the island becomes the white desert at the centre of his
-  continent map (forests, grasslands, mountains, rivers, lakes round it), each biome a region the
-  ground map and the painter can lay; its scale is to be set for walking, not the map's km.
+- **The continent** — L, Roberto's map: a placeholder continent stands now (the desert, the
+  mountains, the forest); his map replaces it, grasslands and lakes included, each biome a region
+  the ground map and the painter can lay; its scale is to be set for walking, not the map's km.
 - **Ground layers as data** — M: today the painter's layers are the ground map's four channels,
   drawn by one shader. The painterly terrain it follows makes each layer a resource (its icon, its
   own material, its foliage), so adding a ground is adding a file; worth doing when the map brings
   more grounds than four.
-- **Mountains and trees as Roberto's meshes** — M, his: made in Blender and stood in the world as
-  the tower is, a `StaticBody3D` on the World layer so the camera's veil fades them; they replace
-  the heightmap's placeholder formations and the boulders round them, and may wear the rock
-  shading laid on in the world or bring their own textures.
+- **Mountains and trees as Roberto's meshes** — M, his: they replace the CC0 stand-ins file by
+  file — a rock in the Outcrops node's `kinds` or its layout, a tree or plant in its
+  `world/terrain/scatter/` kind — and may wear the rock shading laid on in the world or bring
+  their own textures. A tree wants a few LODs and a vertex budget (the forest's frame, above).
 - **Real water and splash audio** — S, Roberto's: the splash and the wading steps are synthesized
   noise placeholders (`assets/audio/SOURCE.md`).
 - **Camera feel on hits** — S: a flash, a colour shift or a slow beat on criticals.
 - **A colour grade per place** — S: the hall is already warmer than the sands; a real grade is a
   lookup texture on each environment.
 - **Footprints** — M: the party printing into the sand behind it.
-- **The shore field on the GPU, or baked** — S–M, before the continent: the sea's distance from
-  the shore is worked out on the CPU at load (13 ms for today's 600 m map, in 4 m cells), which
-  grows with the map's area. A jump-flood pass on the GPU, or a file baked beside the heightmap,
-  keeps it flat.
+- **The shore field on the GPU, or baked** — S–M, before streaming: the sea's distance from the
+  shore is worked out on the CPU at load (the sea's whole setup takes 0.16 s on today's 2 km map,
+  in 4 m cells), which grows with the map's area. A jump-flood pass on the GPU, or a file baked
+  beside the heightmap, keeps it flat.
 - **Rings that bounce off the banks** — S: the walkers' rings pass under the shore; feeding the
   ground's heights to the simulation would reflect them.
 - **A real swim** — S, Roberto's: swimmers lie along the water and kick with the walk until a clip
@@ -501,8 +548,9 @@ the sand, copied to the boulders), the Tower's growth on `Growth`, the rim in `c
   placeholder reads as upright.
 - **The Leviathan's look and numbers** — Roberto's: today it is a dark capsule standing on the water
   with 999 Life and 40 Guard, and its lurking shape is a placeholder shadow.
-- **A river mouth worth the name** — S, Roberto's: where the river hands over to the sea there is a
-  short straight seam across the water; a sand bar or a delta in the heightmap would hide it.
+- **A river mouth worth the name** — S, Roberto's: where a river hands over to the sea (there are
+  three now) there is a short straight seam across the water, softened by the outfall easing its
+  water into the sea's level; a sand bar or a delta in the heightmap would hide it.
 - **Volumetric haze in battle** — declined for now: the froxel fog washes the exploration view at
   44 m, and the depth fog already separates the far dunes from the fight.
 
@@ -566,14 +614,16 @@ Small, specific, and easy to lose track of otherwise:
 - **Y Bot is not in the repository.** Only X Bot could be had without an Adobe login (the three.js
   examples carry it); Roberto downloads Y Bot from Mixamo (`SOURCE.md`) and the men wear it at once.
   Keep the repository private: Mixamo's terms forbid passing the raw files on.
-- **The island outgrew its props.** Packs, recruits, NPCs and relics stand within about 120 m of
-  the tower on a 440 m island; placing them is level layout, Roberto's. A pack must stand where a
+- **The continent outgrew its props.** Packs, recruits, NPCs and relics stand within about 120 m of
+  the tower on a 2 km continent, only the golems out in the mountains; placing them is level
+  layout, Roberto's. A pack must stand where a
   fight's footprint (`Battle.FOOTPRINT`) lies dry and gentle from every side, which the terrain
   probe checks for each one.
 - **120 Hz screens.** A frame is about 11 ms, inside 60 Hz but not the 8.3 ms a 120 Hz screen asks;
   a frame-rate cap in the settings would keep pacing even there.
 - **The map sheet is a photograph** of the ground from above, re-taken by a throwaway render
-  whenever the ground changes (last re-taken for the grass and rock pass). Once Roberto iterates on
+  whenever the ground changes (last re-taken for the continent pass, in one shot, with the forest
+  tinted greener afterwards so the regions read). Once Roberto iterates on
   terrain it is worth a small tool.
 - **The arena search costs 11–22 ms** (measured off the water's edge and in the big dunes), but it
   only runs for a pack standing somewhere wet, which the terrain probe keeps from happening. Its

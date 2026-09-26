@@ -336,5 +336,6 @@ Bolster, Attunement and Grace are names from your old class passives; what they 
 | Wraith | 36 | 3 / 6 / 4 | 3 | light | dark | Chill, Hex, Veil |
 | Behemoth | 120 | 4 / 0 / 0 | 5 | bolt | — | Crush, Tremor |
 | Leviathan | 480 | 4 / 0 / 0 | 8 | — | — | Bite, Undertow |
+| Golem | 56 | 4 / 0 / 0 | 4 | water | earth | Stone Fist, Rockslide |
 
 *Bleeding Crunch* and *Ravage* are the names from your combat mockup.

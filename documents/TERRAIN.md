@@ -4,10 +4,17 @@ How to make the overworld's ground and bring it into the game. The ground is **o
 file**, `world/terrain/height.exr`, and beside it **one ground map**, `world/terrain/ground.png`,
 saying what covers the ground. Everything else — the drawn sand and rock, the sea, its shore and its
 waves, what the party walks on, the map sheet, where fights can be staged — is built from those two
-files when the world loads. The island in the game today is a placeholder written by a script
-(`world/terrain/placeholder_desert.gd`) into exactly these files and the river's course
-(`world/terrain/river.tres`), so replacing it with a real one is replacing files and placing the
-pools and the river.
+files when the world loads. The continent in the game today is a placeholder written by a script
+(`world/terrain/placeholder_world.gd`) into exactly these files, the three rivers' courses
+(`world/terrain/river.tres`, `river_north.tres`, `river_west.tres`) and the list of rock meshes
+standing on it (`world/terrain/outcrops.tres`), so replacing it with a real one is replacing files
+and placing the pools and the rivers.
+
+The placeholder is three regions laid out as the camera sees them: **the white desert** round the
+tower, twice as wide as the old island; **the mountains** running off to its left, rock cut by
+trails that open into round basins; and **the forest** wrapping round the mountains' far end and
+falling to the sea in white cliffs with coves of sand between them. Which region a spot belongs to
+is the ground map's alpha (below).
 
 ---
 
@@ -18,14 +25,18 @@ pools and the river.
 | **Format** | OpenEXR, float (32-bit best, 16-bit fine), one grey channel |
 | **Values** | Height in **metres**. `0` is the tower's floor; the sea stands at −3 |
 | **Size** | Any; square is simplest. N × N pixels cover (N − 1) × Pixel Size metres |
-| **Centre** | The middle pixel is the tower, at the world's origin |
+| **Centre** | The middle pixel stands wherever the `Terrain` node stands; the tower stays at the world's origin |
 | **Orientation** | The top of the image is north (−Z in Godot); its right edge is east (+X) |
 
-Today's file is 1201 × 1201 pixels at **0.5 m a pixel**: 600 m across, an island about 440 m wide
-with deep water all round it. A bigger world is a bigger file; set **Pixel Size** on the `Terrain`
-node in `world/overworld.tscn` to the metres one pixel covers. Finer pixels make sharper cliffs and
-crisper dunes, and they cost memory and loading time rather than frame time: the game draws far
-ground coarser by itself, however fine the file is.
+Today's file is 4097 × 4097 pixels at **0.5 m a pixel**: 2048 m across, a continent about 2.1 km
+from the forest's far coast to the desert's with deep water all round it. The file's middle is
+not the tower: the `Terrain` node stands at (−384, 0, 384), so the file covers the continent
+rather than a square round the tower. A bigger world is a bigger file; set **Pixel Size** on the
+`Terrain` node in `world/overworld.tscn` to the metres one pixel covers. Finer pixels make sharper
+cliffs and crisper dunes, and they cost memory and loading time rather than frame time: the game
+draws far ground coarser by itself, however fine the file is. At this size the world loads in
+about two and a half seconds; past about four kilometres a side it wants cutting into cells
+loaded round the party (the roadmap's streaming).
 
 Heights stored as 0–1 instead of metres (what many tools do by default) also work: set **Height
 Scale** to the tool's height range and **Height Offset** so the tower's plaza lands on 0.
@@ -84,7 +95,17 @@ terraces. EXR keeps the exact value.
 8. **The camera looks down at 36° from the south-east.** Anything more than about 3 m tall hides
    the party standing right behind it, on its north-west side. The ground opens a see-through hole
    when that happens, so it is never game-breaking, but tall features read best where the party
-   passes in front of them.
+   passes in front of them. In the mountains the placeholder keeps the walls beside a trail to
+   about 10 m, rising no steeper than about 40° from there to the peaks, so the camera looks over
+   the wall on its own side; trees and rock meshes open a hole round the party the same way.
+9. **Mountain trails and basins.** The placeholder cuts its trails as flat beds 5 m wide at the
+   foot of steep walls, opening every hundred metres or so into a round basin 40 to 48 m across —
+   the only ground in the mountains where a fight fits, so the packs lying in wait there (the
+   golems) stand in basins. A trail's bed is painted as dirt (life about 0.3), which is what makes
+   it read as a path and where the stones along it are strewn.
+10. **Rivers run in the land's low ground.** The placeholder works each river's water out from
+   the land along its course — a little under the ground, never rising on the way down — so a
+   river never runs on a bank of its own; do the same when you dig yours.
 
 ---
 
@@ -108,6 +129,17 @@ Then render its height straight down into an EXR:
 
 Dedicated terrain tools (Gaea, World Machine, World Creator, Instant Terra) export a float EXR
 heightmap directly; pick metres if the tool offers it, otherwise use Height Scale and Offset.
+
+**Rock meshes stand on it already.** The placeholder's desert formations, the mountains' crags on
+their steep faces and the rocks at the foot of the sea cliffs are scanned rock meshes
+(`assets/models/nature/scans/`, CC0, see its `SOURCE.md`) listed in `world/terrain/outcrops.tres`
+— each a spot, a turn, a kind, a size and whether its stone is violet or the forest's white — and
+stood by the **Outcrops** node, sized to what is asked and sunk into the lowest ground under them.
+Yours replace them file by file: change the Outcrops node's list of kinds to your meshes, or write
+your own list. **Trees, bushes, weeds, roots, fallen wood and boulders** are strewn by the
+**Scatter** node, one file a kind in `world/terrain/scatter/` saying which models (today CC0 ones
+from Quaternius and Poly Haven), which region, how alive or rocky the ground must be, how thick,
+how big and how far they are drawn; your trees are a change to those files' models.
 
 **A Gaea mountain comes through well — as a mass.** Its ridges, gullies, erosion and talus
 arrive exactly as made, and the game adds the rock's grain in the shading wherever the ground map
@@ -138,14 +170,15 @@ same rock shading laid on in the world, or bring its own textures.
    course along its channel; only x and z matter for props, and a pool's level and the river's
    course are their own.
 4. Run `tests/run.sh terrain world`. The terrain probe checks the heights against the ground the
-   party stands on, the flat plaza, the rim under the sea, that the shore closes all the way round
-   the island, that every pool's water stays inside its oval, that the river runs downhill inside
-   its banks, that every prop stands on the sand, that rock turns the party away and that fights
-   find dry, gentle ground. A few of its checks name
-   places on today's map (a rock cluster, a dune field, the oasis); those move to the new map's
+   party stands on, the flat plaza, the regions, the rim under the sea, that the shore closes all
+   the way round the continent, that every pool's water stays inside its oval, that every river
+   runs downhill inside its banks, that every prop stands on the sand, that rock turns the party
+   away and that fights find dry, gentle ground. A few of its checks name places on today's map
+   (a basin, a dune field, the oasis, a spot in the forest); those move to the new map's
    equivalents — ask for it.
 5. The corner map is a picture taken from above, so it needs taking again after the ground
-   changes (`assets/textures/placeholder/world_map.png`); ask for it.
+   changes (`assets/textures/placeholder/world_map.png`, 2200 m across round the continent's
+   middle, `WorldMap.sheet_middle`); ask for it.
 
 ---
 
@@ -158,10 +191,14 @@ same rock shading laid on in the world, or bring its own textures.
 | Red | **Rock**, whatever the slope. Paint the whole formation, crest to foot; a soft edge becomes scree, and stones lie strewn for about 11 m round it | Every formation, fading out over 4 m |
 | Green | **Damp sand**, darker and a little glossy; where it is strongest, a silty bed | The river's bed and every pool, fading up their banks over 3 m |
 | Blue | **How alive the ground is**: under 0.1, sand; round 0.3, dry dirt and gravel; from about 0.75, dark, lush soil; and from 0.6 up, green grass grows on it (the Meadow) | The river's bed and 2.5 m up its banks at 0.5, soil but no grass; the rest of this island is white sand |
-| Alpha | Free, for the other kinds of ground the map brings (salt, ash...) | Unused |
+| Alpha | **The region**: 1 the white desert, 0.5 the mountains, 0 the forest. Its edges blend over a few tens of metres and are broken up by noise when drawn | The desert round the tower, the mountains to its left, the forest beyond; the sea counts as desert |
 
 Steep ground turns to rock on its own; red is for rock that is not steep — the tops and feet of
-formations, flat rock shelves. Gaea and World Machine export such masks directly (a slope or flow
+formations, flat rock shelves. **The region changes what everything else means**: in the desert
+sand is white and a faint green (0.06–0.4) is a dry lake's crust of salt; in the mountains
+unrocked ground is dark scree strewn with stones and the rock is the dark violet; in the forest
+the soil is a warmer brown, the rock is a pale limestone and sand (life under 0.1) is its beaches'
+warmer, smoother sand. The grass, the trees, the ambience and the footfalls all follow it too. Gaea and World Machine export such masks directly (a slope or flow
 mask into red, a wetness mask into green, a narrow blur of it into blue); in Blender, paint them
 as vertex colours or a texture and render it straight down like the heightmap. When your map
 brings other kinds of ground, alpha takes them, blended in the ground's shader; send the draft
@@ -176,8 +213,9 @@ terrain you found works:
 
 1. Open `world/overworld.tscn` and select the **Terrain** node. A bar appears in the 3D view's
    toolbar.
-2. Switch **Paint ground** on and pick a layer: **Rock**, **Damp**, **Life** or **Free** (the
-   fourth channel, not drawn yet).
+2. Switch **Paint ground** on and pick a layer: **Rock**, **Damp**, **Life** or **Region** (the
+   fourth channel: painting raises it toward the desert, erasing lowers it toward the forest, and
+   the mountains lie at half).
 3. Set the brush: **Size** (its radius in metres), **Strength** (how much each dab lays on) and
    **Hardness** (how far out from its middle it lays on fully before fading to its rim). Its rim is
    ragged, so a patch has the edge of a brush stroke, not of a circle.
@@ -218,5 +256,9 @@ seagrass — each saying which ground it grows on, how thick, and how its blades
 and moved; a new underwater kind is a new file added to the Vegetation node's list. **The blue
 grass spreading from the Tower** is the Growth node (how many channels, how long and wide, how
 much they curl round it) with its look in `tower_grass.tres`; it lies on the sand wherever your
-map puts the Tower, whatever the blue says. The green grass (`grass.tres`) waits for a greener
-part of the map.
+map puts the Tower, whatever the blue says. The green grass (`grass.tres`) grows on the mountains'
+meadows toward the forest and wherever life is painted thick in the desert; the forest has its
+own, deeper and drier-tipped (`woods_grass.tres`). **The sand the wind carries** — the plumes off
+the crests, the veils over the flat, the dust devils — is the SandWind node and its scene
+(`world/terrain/sand_wind.tscn`, `dust_devil.tscn`): how strong a gust must be, how many puffs,
+how fast, and their colour and size.
