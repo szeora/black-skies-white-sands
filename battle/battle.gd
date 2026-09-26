@@ -204,8 +204,9 @@ func show_intents() -> void:
 	for unit: Entity in units():
 		var aim: Intent = unit.declared if unit.declared != null \
 				and unit.declared.standing() else null
-		unit.intend(aim.label(seer) if aim != null else "",
-				aim.target if aim != null and aim.harmful() else null)
+		var harmful: bool = aim != null and aim.harmful()
+		unit.intend(aim.label(seer) if aim != null else "", aim.target if harmful else null,
+				harmful)
 		if aim == null or not aim.harmful():
 			continue
 		for one: Entity in units():

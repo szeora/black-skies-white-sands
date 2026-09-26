@@ -50,8 +50,11 @@ const ACT_TINT: Color = Color(1.0, 1.0, 1.0, 0.9)
 const THREAT_TINT: Color = Color(1.0, 0.32, 0.28, 0.8)
 const LIT_TINT: Color = Color(1.0, 0.84, 0.40, 0.55)
 const HOVER_TINT: Color = Color(1.0, 0.84, 0.40, 1.0)
-const PLATE_TINT: Color = Color(0.0, 0.0, 0.0, 0.85)
-const PLATE_EDGE: Color = Palette.GOLD
+const HARM_TEXT_TINT: Color = Color(1.0, 0.72, 0.66)
+const AID_TEXT_TINT: Color = Color(0.75, 0.85, 1.0)
+const NAME_TINT: Color = Color(1.0, 1.0, 1.0)
+const NAME_LIT_TINT: Color = Color(1.0, 0.92, 0.7)
+const NAME_HOVER_TINT: Color = Palette.GOLD
 
 # -------------------------------------------------------------------------------------------------
 
@@ -67,8 +70,9 @@ var rank: int = 0
 @onready var body: Avatar = %Body
 @onready var ring: MeshInstance3D = %Ring
 @onready var aim_line: MeshInstance3D = %Aim
-@onready var plate: PanelContainer = %Plate
+@onready var plate: VBoxContainer = %Plate
 @onready var called: Label = %Called
+@onready var health: ProgressBar = %Health
 @onready var tally: Label = %Tally
 @onready var omen: Label = %Omen
 @onready var intent: Label = %Intent
@@ -99,7 +103,6 @@ var _turning: Tween = null
 var _glow: Glow = Glow.NONE
 var _acting: bool = false
 var _halo: StandardMaterial3D = null
-var _skin: StyleBoxFlat = null
 var _aimed_at: Entity = null
 
 static var _fractured: Condition = null
@@ -439,7 +442,7 @@ func tactics() -> Tactics:
 
 # -------------------------------------------------------------------------------------------------
 
-# Lights or unlights the ring under this body and the edge of its plate.
+# Lights or unlights the ring under this body and the name on its plate.
 func set_highlight(shine: Glow) -> void:
 	if shine == _glow:
 		return
@@ -619,11 +622,12 @@ func set_threat(on: bool) -> void:
 	_ring()
 	pass
 
-# Shows what this unit means to do on its next turn, over its plate and as a line on the ground
-# to whoever it names.
-func intend(text: String, mark: Entity = null) -> void:
+# Shows what this unit means to do on its next turn over its plate, warm when it means harm, and
+# as a line on the ground to whoever it names.
+func intend(text: String, mark: Entity = null, harmful: bool = false) -> void:
 	intent.text = text
 	intent.visible = not text.is_empty() and plate.visible
+	intent.add_theme_color_override(&"font_color", HARM_TEXT_TINT if harmful else AID_TEXT_TINT)
 	_aimed_at = mark
 	_draw_aim()
 	pass
@@ -680,13 +684,6 @@ func _ready() -> void:
 	streak.albedo_color = THREAT_TINT
 	aim_line.material_override = streak
 	aim_line.top_level = true
-	_skin = StyleBoxFlat.new()
-	_skin.bg_color = PLATE_TINT
-	_skin.set_content_margin_all(6.0)
-	_skin.content_margin_left = 16.0
-	_skin.content_margin_right = 16.0
-	_skin.border_color = PLATE_EDGE
-	plate.add_theme_stylebox_override(&"panel", _skin)
 	plate.mouse_entered.connect(func() -> void: pointed.emit(self))
 	plate.gui_input.connect(_on_plate_input)
 	_ring()
@@ -698,18 +695,18 @@ func _process(_delta: float) -> void:
 	var shown: bool = camera != null and visible and not camera.is_position_behind(global_position)
 	var mine: bool = team == Team.FOE and alive()
 	plate.visible = shown and mine
-	chips.visible = plate.visible and chips.get_child_count() > 0
+	chips.visible = chips.get_child_count() > 0
 	omen.visible = omen.visible and shown
 	intent.visible = shown and mine and not intent.text.is_empty()
 	if not shown:
 		return
 	var at: Vector2 = _head(camera)
+	plate.size.y = 0.0
 	plate.position = at - Vector2(plate.size.x * 0.5, plate.size.y + PLATE_GAP)
-	chips.position = Vector2(at.x - chips.size.x * 0.5, plate.position.y + plate.size.y + 4.0)
+	omen.position = Vector2(at.x - omen.size.x * 0.5, plate.position.y - omen.size.y)
+	var roof: float = omen.position.y if omen.visible else plate.position.y
 	intent.size.y = 0.0
-	intent.position = Vector2(at.x - intent.size.x * 0.5, plate.position.y - intent.size.y - 4.0)
-	var roof: float = intent.position.y if intent.visible else plate.position.y
-	omen.position = Vector2(at.x - omen.size.x * 0.5, roof - omen.size.y)
+	intent.position = Vector2(at.x - intent.size.x * 0.5, roof - intent.size.y)
 	pass
 
 # =================================================================================================
@@ -785,7 +782,7 @@ func _lay_down_marks() -> void:
 	pass
 
 # Paints the ring under the body by what it is: hovered, lit, acting, a foe's declared target,
-# or off; and the plate's edge with it.
+# or off; and the name on its plate with it.
 func _ring() -> void:
 	if _halo == null:
 		return
@@ -798,8 +795,9 @@ func _ring() -> void:
 		_halo.albedo_color = ACT_TINT
 	else:
 		_halo.albedo_color = THREAT_TINT
-	if _skin != null:
-		_skin.set_border_width_all(3 if _glow == Glow.HOVER else (1 if _glow == Glow.LIT else 0))
+	var shade: Color = NAME_HOVER_TINT if _glow == Glow.HOVER else (NAME_LIT_TINT
+			if _glow == Glow.LIT else NAME_TINT)
+	called.add_theme_color_override(&"font_color", shade)
 	pass
 
 # Repaints the plate: the name, the Life line, and one chip per element, Condition and held
@@ -809,7 +807,9 @@ func _dress() -> void:
 		return
 	body.set_tint(tint())
 	called.text = title()
-	tally.text = "Life: %d/%d" % [life, vitals().life]
+	health.max_value = maxi(vitals().life, 1)
+	health.value = life
+	tally.text = "%d / %d" % [life, vitals().life]
 	Widgets.clear(chips)
 	if not alive():
 		return
@@ -828,9 +828,9 @@ func _dress() -> void:
 static func chip(text: String, shade: Color, meaning: String) -> PanelContainer:
 	var made: PanelContainer = PanelContainer.new()
 	var skin: StyleBoxFlat = StyleBoxFlat.new()
-	skin.bg_color = shade.darkened(0.45)
+	skin.bg_color = shade.darkened(0.35)
 	skin.set_corner_radius_all(3)
-	skin.set_content_margin_all(3.0)
+	skin.set_content_margin_all(2.0)
 	made.add_theme_stylebox_override(&"panel", skin)
 	made.tooltip_text = meaning
 	var tag: Label = Label.new()

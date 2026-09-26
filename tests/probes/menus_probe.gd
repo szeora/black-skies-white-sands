@@ -255,21 +255,36 @@ func _check_hud() -> void:
 	_expect(hud.spell_button.position.y < hud.action_button.position.y
 			and hud.action_button.position.x < hud.defiance_button.position.x,
 			"laid out as the mockup's diamond")
-	var first: PanelContainer = hud.queue.get_child(0) as PanelContainer
+	var first: PanelContainer = hud.queue.get_child(0).get_child(0) as PanelContainer
 	var skin: StyleBoxFlat = first.get_theme_stylebox(&"panel") as StyleBoxFlat
-	_expect((first.get_child(0) as Label).text == unit.title()
-			and skin.bg_color == Palette.ACTING, "the turn order leads with the actor, in orange")
-	_expect(hud.tally.text.contains("Round 1"), "the round under it: %s" % hud.tally.text)
+	var face: TextureRect = first.find_child("Face", true, false) as TextureRect
+	_expect(face != null and face.texture == unit.portrait_image()
+			and skin.border_color == Palette.GOLD and skin.border_width_top == 4,
+			"the turn order leads with the actor's portrait, edged in gold")
+	_expect(hud.tally.text == "Round 1", "the round under it: %s" % hud.tally.text)
+	await _frames(24)
 	var cards: Array[Node] = hud.cards.get_children()
-	var last: PanelContainer = cards.back() as PanelContainer
-	_expect(cards.size() == 4 and (last.find_child("Called", true, false) as Label).text
-			== "Wanderer", "four party cards, the Dreamer at the far right")
-	var pools: Label = hud.cards.card_of(unit).find_child("Pools", true, false) as Label
-	_expect(pools.text.begins_with("Energy: ") and pools.text.contains(" | Power: ")
-			and pools.text.contains(" | Essence: "), "each card reads its pools: %s" % pools.text)
+	var lead: PanelContainer = hud.cards.card_of(unit)
+	_expect(cards.size() == 4 and hud.cards.leading() == unit and lead.scale == Vector2.ONE
+			and is_equal_approx(lead.position.x + lead.size.x, hud.cards.size.x),
+			"four portrait cards, the acting ally's leading at the right edge: %s leads, %s at %s"
+			% [hud.cards.leading().title(), lead.size, lead.position])
+	var spirit: Label = lead.find_child("Spirit", true, false) as Label
+	_expect(spirit.text.contains(" en ") and spirit.text.contains(" pw ")
+			and spirit.text.ends_with(" es"), "each card reads its pools: %s" % spirit.text)
+	battle.shift_focus(1)
+	await _frames(30)
+	var next: Entity = battle.watched
+	var slid: PanelContainer = hud.cards.card_of(next)
+	_expect(next != unit and hud.cards.leading() == next and slid.scale == Vector2.ONE
+			and lead.scale.x < 1.0 and lead.position.x < slid.position.x,
+			"watching another ally slides that card to the lead")
+	battle.focus(unit)
+	await _frames(30)
 	var foe: Entity = battle.side(Entity.Team.FOE)[0]
-	_expect(foe.plate.visible and foe.tally.text.begins_with("Life: ")
-			and foe.intent.text.contains(" > "), "every enemy wears a plate and says its intent: "
+	_expect(foe.plate.visible and foe.tally.text == "%d / %d" % [foe.life, foe.vitals().life]
+			and foe.health.value == foe.life and foe.intent.text.contains(" > "),
+			"every enemy wears a name and Life bar and says its intent: "
 			+ "%s / %s" % [foe.tally.text, foe.intent.text])
 	_expect(not unit.plate.visible, "the party's own plates stay off: their cards say it all")
 	_press(&"command_action")

@@ -1,11 +1,11 @@
 class_name BattleHud
 extends CanvasLayer
 
-# The battle's interface, after the combat interface mockup (documents/references): the turn
-# order across the top with the round under it; the commands beside the acting character on the
-# left — Spell above, Action and Defiance below, known by their face buttons and by 1, 2 and 3,
-# with Item and End Turn under them; the party's cards along the bottom right; the preview of an
-# aimed deed; the Defy prompt; and a short log in the corner.
+# The battle's interface, placed where the combat interface mockup (documents/references) puts
+# each piece: the turn order across the top with the round under it; the commands beside the
+# acting character on the left — Spell above, Action and Defiance below, Item and End Turn under
+# them, each with its key until the button icons arrive; the party's cards along the bottom right;
+# the preview of an aimed deed; the Defy prompt; and a short log in the corner.
 
 # =================================================================================================
 # ELEMENTS
@@ -17,20 +17,28 @@ signal deed_asked(deed: Action, option: StringName)
 # -------------------------------------------------------------------------------------------------
 
 const ROOT_PAGE: int = -1
-const CHIP_TINT: Color = Palette.PLATE
-const NOW_TINT: Color = Palette.ACTING
-const PLAIN_TINT: Color = Color(0.94, 0.94, 0.96)
+const CHIP_TINT: Color = Palette.PANEL
+const ALLY_EDGE: Color = Palette.PARTY
+const FOE_EDGE: Color = Palette.FOE
+const NOW_EDGE: Color = Palette.GOLD
+const FACE_SIZE: float = 56.0
+const NOW_SIZE: float = 72.0
+const EDGE_WIDTH: int = 2
+const NOW_WIDTH: int = 4
+const CHIP_GAP: int = 3
+const CHIP_BAR: float = 6.0
+const CHIP_MARK: float = 10.0
+const BAR_BACK: Color = Color(0.2, 0.16, 0.26)
+const BAR_FILL: Color = Color(0.86, 0.28, 0.30)
+const PLAIN_TINT: Color = Color(0.9, 0.9, 0.94)
 const BARRED_TINT: Color = Color(0.72, 0.46, 0.5)
 const CURSOR_TINT: Color = Palette.GOLD
-const CHIP_SIZE: Vector2 = Vector2(88.0, 86.0)
-const CHIP_TEXT: int = 18
 const ENTRY_HIGH: float = 52.0
 const BANNER_FADE: float = 0.2
 const BANNER_HOLD: float = 0.75
 const BANNER_QUEUE: int = 4
-const LOG_TEXT: int = 14
+const LOG_TEXT: int = 13
 const LOG_KEPT: int = 60
-const RULE: String = "------------------------------"
 const HOTKEYS: Array[StringName] = [&"command_action", &"command_spell", &"command_defiance",
 		&"command_item"]
 const POOL_TAGS: Array[String] = ["en", "pw", "es"]
@@ -100,9 +108,9 @@ func stand_down() -> void:
 	hint.hide()
 	pass
 
-# Repaints the cards and the commands when the camera watches someone else.
-func follow(_unit_watched: Entity) -> void:
-	cards.refresh()
+# Slides the watched ally's card to the lead and repaints the commands.
+func follow(unit: Entity) -> void:
+	cards.follow(unit)
 	_refresh()
 	pass
 
@@ -391,29 +399,97 @@ func _speak() -> void:
 	beat.tween_callback(_speak)
 	pass
 
-# One box of the turn order: the unit's name, orange for whoever is acting.
-func _chip(unit: Entity, acting: bool) -> PanelContainer:
+# One entry of the turn order: a boxed square portrait with that unit's Life under it, gold and
+# larger for whoever is acting, and what it carries in small marks below the box.
+func _chip(unit: Entity, acting: bool) -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override(&"separation", CHIP_GAP)
+	column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var chip: PanelContainer = PanelContainer.new()
-	chip.custom_minimum_size = CHIP_SIZE
-	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var skin: StyleBoxFlat = StyleBoxFlat.new()
-	skin.bg_color = NOW_TINT if acting else CHIP_TINT
-	skin.set_content_margin_all(6.0)
+	skin.bg_color = CHIP_TINT
+	skin.set_border_width_all(NOW_WIDTH if acting else EDGE_WIDTH)
+	skin.border_color = NOW_EDGE if acting else (ALLY_EDGE if unit.team == Entity.Team.ALLY
+			else FOE_EDGE)
+	skin.set_content_margin_all(4.0)
+	skin.set_corner_radius_all(4)
 	chip.add_theme_stylebox_override(&"panel", skin)
-	var called: Label = Label.new()
-	called.text = unit.title()
-	called.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	called.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	called.add_theme_font_size_override(&"font_size", CHIP_TEXT)
-	called.add_theme_color_override(&"font_color", Color.WHITE)
-	chip.add_child(called)
-	return chip
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.tooltip_text = unit.title()
+	var stack: VBoxContainer = VBoxContainer.new()
+	stack.add_theme_constant_override(&"separation", CHIP_GAP)
+	chip.add_child(stack)
+	var wide: float = NOW_SIZE if acting else FACE_SIZE
+	stack.add_child(_chip_face(unit, wide))
+	stack.add_child(_chip_life(unit, wide))
+	column.add_child(chip)
+	column.add_child(_chip_marks(unit, wide))
+	return column
+
+# The square portrait at the head of a chip, cropped to fill rather than letterboxed into the box.
+func _chip_face(unit: Entity, wide: float) -> TextureRect:
+	var face: TextureRect = TextureRect.new()
+	face.name = "Face"
+	face.texture = unit.portrait_image()
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	face.custom_minimum_size = Vector2.ONE * wide
+	face.clip_contents = true
+	return face
+
+# The Life bar under a chip's portrait.
+func _chip_life(unit: Entity, wide: float) -> ProgressBar:
+	var bar: ProgressBar = ProgressBar.new()
+	bar.name = "Health"
+	bar.custom_minimum_size = Vector2(wide, CHIP_BAR)
+	bar.max_value = maxi(unit.vitals().life, 1)
+	bar.value = unit.life
+	bar.show_percentage = false
+	bar.add_theme_stylebox_override(&"background", _chip_skin(BAR_BACK))
+	bar.add_theme_stylebox_override(&"fill", _chip_skin(BAR_FILL))
+	return bar
+
+# The marks under a chip, one small tinted square per element, Condition and held Defiance. No
+# minimum height, so a unit carrying nothing adds no row at all.
+func _chip_marks(unit: Entity, wide: float) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "Marks"
+	row.custom_minimum_size = Vector2(wide, 0.0)
+	row.add_theme_constant_override(&"separation", 2)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for key: StringName in unit.stacks:
+		var kind: Element = Element.of(key)
+		row.add_child(_chip_mark(kind.tint, "%s %d: %s" % [kind.display_name, unit.stacks[key],
+				kind.blurb]))
+	for one: Condition in unit.worn():
+		row.add_child(_chip_mark(one.tint, "%s: %s" % [one.display_name, one.blurb]))
+	if unit.held != null:
+		row.add_child(_chip_mark(Palette.GOLD, "Defiant: holds %s ready"
+				% unit.held.display_name))
+	return row
+
+# One small tinted square under a chip, with its meaning on hover.
+func _chip_mark(tint: Color, meaning: String) -> PanelContainer:
+	var mark: PanelContainer = PanelContainer.new()
+	mark.custom_minimum_size = Vector2.ONE * CHIP_MARK
+	mark.tooltip_text = meaning
+	mark.add_theme_stylebox_override(&"panel", _chip_skin(tint))
+	return mark
+
+# A small rounded fill in one colour, for a chip's Life bar and its marks.
+func _chip_skin(tint: Color) -> StyleBoxFlat:
+	var skin: StyleBoxFlat = StyleBoxFlat.new()
+	skin.bg_color = tint
+	skin.set_corner_radius_all(2)
+	return skin
 
 # -------------------------------------------------------------------------------------------------
 
-# Shows the round number between two rules.
+# Shows the round number.
 func _on_round(number: int) -> void:
-	tally.text = "%s Round %d %s" % [RULE, number, RULE]
+	tally.text = "Round %d" % number
 	pass
 
 # Rebuilds the turn order: whoever is acting, then everyone still to act this round.
@@ -426,7 +502,8 @@ func _on_queue(upcoming: Array[Entity]) -> void:
 		queue.add_child(_chip(unit, false))
 	pass
 
-# A turn opening: the banner, the cards, and the commands back at the top.
+# A turn opening: the banner, the cards, and the commands back at the top, sliding in for an
+# ally.
 func _on_turn(unit: Entity) -> void:
 	_unit = unit
 	_page = ROOT_PAGE
@@ -435,6 +512,20 @@ func _on_turn(unit: Entity) -> void:
 	tell("%s's turn" % unit.title())
 	announce("%s's Turn" % unit.title())
 	_build_page()
+	if unit.team == Entity.Team.ALLY:
+		_slide_in()
+	pass
+
+# Fades the commands in and lets them settle from a slight squash, as a turn opens.
+func _slide_in() -> void:
+	commands.modulate.a = 0.0
+	commands.scale = Vector2(1.0, 0.96)
+	commands.pivot_offset = Vector2(0.0, commands.size.y)
+	var slide: Tween = create_tween()
+	slide.set_parallel(true)
+	slide.tween_property(commands, "modulate:a", 1.0, BANNER_FADE)
+	slide.tween_property(commands, "scale", Vector2.ONE, BANNER_FADE) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	pass
 
 # A deed picked or dropped: the list shows which, and focus returns to it when dropped.
