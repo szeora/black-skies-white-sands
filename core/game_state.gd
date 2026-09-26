@@ -65,7 +65,8 @@ func finish_battle(tale: BattleResult) -> void:
 	battle_request = null
 	pass
 
-# A fresh run from the starting template, with the roster copied so edits stay local.
+# A fresh run from the starting template, with the roster copied so edits stay local; the first
+# four of its roster march, the rest wait at the tower.
 func new_run() -> SaveData:
 	var run: SaveData = load(START) as SaveData
 	if run == null:
@@ -73,7 +74,9 @@ func new_run() -> SaveData:
 	var made: SaveData = run.duplicate(true) as SaveData
 	var roll: Array[Character] = []
 	for one: Character in run.roster:
-		roll.append(one.copied())
+		var joined: Character = one.copied()
+		joined.in_party = roll.size() < SaveData.PARTY_SIZE
+		roll.append(joined)
 	made.roster = roll
 	return made
 

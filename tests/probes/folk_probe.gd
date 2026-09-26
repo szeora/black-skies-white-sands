@@ -2,8 +2,8 @@ extends Node
 
 var _fails: int = 0
 
-# Runs the title, new-game and sound checks: the new game makes a Dreamer who starts alone
-# (GAME.md, Characters).
+# Runs the title, new-game and sound checks: the new game makes a Dreamer who starts, for this
+# developmental phase, with every companion on the roster and three of them marching.
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await _frames(4)
@@ -41,19 +41,24 @@ func _ready() -> void:
 		line.append("%s/%s/%s" % [one.display_name, one.calling(),
 				one.portrait.resource_path.get_file() if one.portrait != null else "-"])
 	print("roster ", line)
-	_expect(run.roster.size() == 1 and run.leader().display_name == "Roberto",
-			"the Dreamer starts alone: %d" % run.roster.size())
+	var marching: PackedStringArray = []
+	for one: Character in run.party():
+		marching.append(String(one.id))
+	_expect(run.roster.size() == 25 and run.leader().display_name == "Roberto",
+			"the Dreamer starts with every companion on the roster: %d" % run.roster.size())
 	_expect(run.roster[0].vocation.display_name == "Wizard", "the chosen class stuck")
-	_expect(run.party().size() == 1, "and marches alone")
+	_expect(marching.size() == 4 and marching.slice(1) == PackedStringArray(["adam", "illyas",
+			"lunarica"]), "marching beside a human warrior, a faerie rogue and a daemon cleric: %s"
+			% [marching])
 	_expect(run.difficulty == SaveData.Difficulty.DUSK, "the chosen difficulty stuck")
 	_expect(SaveManager.has_save(GameState.slot), "slot %d was claimed at once" % GameState.slot)
 	var back: SaveData = SaveManager.load_slot(GameState.slot)
 	_expect(back.roster[0].display_name == "Roberto" and back.roster[0].portrait != null
 			and back.roster[0].portrait.resource_path.contains("player_female"),
 			"name and portrait round-trip")
-	_expect(back.roster.size() == 1 and back.inventory.holds(load(
+	_expect(back.roster.size() == 25 and back.party().size() == 4 and back.inventory.holds(load(
 			"res://items/library/life_potion.tres") as Article) == 2,
-			"nobody else came along, and two potions are in the bag")
+			"the roster and the party round-trip, and two potions are in the bag")
 	SaveManager.delete(GameState.slot)
 	await _check_sound()
 	print("FOLK done fails=%d" % _fails)

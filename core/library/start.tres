@@ -6,6 +6,30 @@
 [ext_resource type="Script" path="res://items/inventory.gd" id="4"]
 [ext_resource type="Resource" path="res://characters/roster/dreamer.tres" id="5"]
 [ext_resource type="Script" path="res://characters/character.gd" id="6"]
+[ext_resource type="Resource" path="res://characters/roster/adam.tres" id="10_adam"]
+[ext_resource type="Resource" path="res://characters/roster/illyas.tres" id="11_illyas"]
+[ext_resource type="Resource" path="res://characters/roster/lunarica.tres" id="12_lunarica"]
+[ext_resource type="Resource" path="res://characters/roster/eleonora.tres" id="13_eleonora"]
+[ext_resource type="Resource" path="res://characters/roster/gwendolyn.tres" id="14_gwendolyn"]
+[ext_resource type="Resource" path="res://characters/roster/trevelyan.tres" id="15_trevelyan"]
+[ext_resource type="Resource" path="res://characters/roster/sharona.tres" id="16_sharona"]
+[ext_resource type="Resource" path="res://characters/roster/bellanor.tres" id="17_bellanor"]
+[ext_resource type="Resource" path="res://characters/roster/morgana.tres" id="18_morgana"]
+[ext_resource type="Resource" path="res://characters/roster/dante.tres" id="19_dante"]
+[ext_resource type="Resource" path="res://characters/roster/astraros.tres" id="20_astraros"]
+[ext_resource type="Resource" path="res://characters/roster/pandemonica.tres" id="21_pandemonica"]
+[ext_resource type="Resource" path="res://characters/roster/orin.tres" id="22_orin"]
+[ext_resource type="Resource" path="res://characters/roster/mistra.tres" id="23_mistra"]
+[ext_resource type="Resource" path="res://characters/roster/theron.tres" id="24_theron"]
+[ext_resource type="Resource" path="res://characters/roster/erinna.tres" id="25_erinna"]
+[ext_resource type="Resource" path="res://characters/roster/riven.tres" id="26_riven"]
+[ext_resource type="Resource" path="res://characters/roster/neve.tres" id="27_neve"]
+[ext_resource type="Resource" path="res://characters/roster/maelor.tres" id="28_maelor"]
+[ext_resource type="Resource" path="res://characters/roster/nuria.tres" id="29_nuria"]
+[ext_resource type="Resource" path="res://characters/roster/ur.tres" id="30_ur"]
+[ext_resource type="Resource" path="res://characters/roster/bren.tres" id="31_bren"]
+[ext_resource type="Resource" path="res://characters/roster/dorn.tres" id="32_dorn"]
+[ext_resource type="Resource" path="res://characters/roster/wyn.tres" id="33_wyn"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("3")
@@ -18,5 +42,5 @@ items = Array[ExtResource("3")]([SubResource("Sub_1")])
 
 [resource]
 script = ExtResource("1")
-roster = Array[ExtResource("6")]([ExtResource("5")])
+roster = Array[ExtResource("6")]([ExtResource("5"), ExtResource("10_adam"), ExtResource("11_illyas"), ExtResource("12_lunarica"), ExtResource("13_eleonora"), ExtResource("14_gwendolyn"), ExtResource("15_trevelyan"), ExtResource("16_sharona"), ExtResource("17_bellanor"), ExtResource("18_morgana"), ExtResource("19_dante"), ExtResource("20_astraros"), ExtResource("21_pandemonica"), ExtResource("22_orin"), ExtResource("23_mistra"), ExtResource("24_theron"), ExtResource("25_erinna"), ExtResource("26_riven"), ExtResource("27_neve"), ExtResource("28_maelor"), ExtResource("29_nuria"), ExtResource("30_ur"), ExtResource("31_bren"), ExtResource("32_dorn"), ExtResource("33_wyn")])
 inventory = SubResource("Sub_2")

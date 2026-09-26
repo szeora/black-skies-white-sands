@@ -206,7 +206,9 @@ func _write_save(slot: int, raw: Dictionary) -> void:
 # That the stranger omen brings every companion once, as a copy, to the tower.
 func _check_omen() -> void:
 	var run: SaveData = GameState.new_run()
-	_expect(run.roster.size() == 1, "a new journey starts with the Dreamer alone")
+	_expect(run.roster.size() == 25 and run.party().size() == 4,
+			"a new journey starts with every companion, four of them marching")
+	run.roster.resize(1)
 	var omen: DailyEvent = load("res://world/tower/omens/stranger.tres") as DailyEvent
 	var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 	rolls.seed = 7
