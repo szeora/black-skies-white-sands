@@ -20,7 +20,6 @@ const COURT_SIZE: Vector2 = Vector2(Battle.FOOTPRINT.x, Battle.FOOTPRINT.z)
 const COURT_RELIEF: float = 1.5
 const STAGE_STEEP: float = 35.0
 const SHORE_MARGIN: float = 0.3
-const DUST_LIFT: float = 2.5
 const HOME_TINT: Color = Color(0.72, 0.66, 0.9)
 const PARTY_TINT: Color = Palette.PARTY
 const FOE_TINT: Color = Palette.FOE
@@ -52,8 +51,6 @@ const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
 @onready var sand_marks: SandMarks = %SandMarks
 @onready var grass_bend: GrassBend = %GrassBend
 @onready var scatter: Scatter = %Scatter
-@onready var sand_wind: SandWind = %SandWind
-@onready var dust: GPUParticles3D = %Dust
 @onready var conversation: Conversation = %Conversation
 @onready var service: ServicePanel = %Service
 
@@ -105,7 +102,6 @@ func _ready() -> void:
 		player.rotation.y = home.rotation.y
 	player.reset_physics_interpolation()
 	save_data.in_world = true
-	dust.global_position = player.global_position + Vector3.UP * DUST_LIFT
 	_rally()
 	camera.follow(player)
 	ripples.watch(waters(), player)
@@ -113,7 +109,6 @@ func _ready() -> void:
 	sand_marks.follow(player)
 	grass_bend.follow(player)
 	scatter.follow(player)
-	sand_wind.follow(player)
 	_mark_stage(false)
 	deep_guard.struck.connect(_on_struck_at_sea)
 	player.interacted.connect(_on_interacted)
@@ -139,7 +134,6 @@ func _process(delta: float) -> void:
 	_open_sight(not _engaged)
 	if not _engaged:
 		terrain.see_through(camera.global_position, player.global_position, delta)
-		dust.global_position = player.global_position + Vector3.UP * DUST_LIFT
 		_bed_clock += delta
 		if _bed_clock >= BED_CHECK:
 			_bed_clock = 0.0
@@ -500,8 +494,6 @@ func _host() -> void:
 	grass_bend.follow(battle)
 	player.hide()
 	followers.hide()
-	dust.hide()
-	sand_wind.hide()
 	if _foe != null:
 		_foe.hide()
 	hud.hide()
@@ -550,8 +542,6 @@ func _disband() -> void:
 		deep_guard.calm()
 	player.show()
 	followers.show()
-	dust.show()
-	sand_wind.show()
 	sand_marks.follow(player)
 	grass_bend.follow(player)
 	_rally()

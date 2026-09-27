@@ -19,13 +19,14 @@ const PRINT_RIM: float = 0.28
 const PLANT_HEIGHT: float = 0.12
 const LIFT_HEIGHT: float = 0.18
 const DRY_BELOW: float = 0.05
-const PUFF_RISE: float = 0.6
-const PUFF_KICK: float = 0.9
-const PUFFS_MOST: int = 3
+const PUFF_RISE: float = 0.12
+const PUFF_KICK: float = 0.35
+const PUFFS_MOST: int = 2
 const PUFF_SPREAD: float = 0.5
-const GRAINS_MOST: int = 14
-const GRAIN_KICK: float = 1.6
-const GRAIN_RISE: float = 1.4
+const PUFF_LIFT: float = 0.04
+const GRAINS_MOST: int = 5
+const GRAIN_KICK: float = 0.6
+const GRAIN_RISE: float = 0.5
 const SLIDE_FROM: float = 0.4
 const SLIDE_LENGTH: float = 0.5
 const SLIDE_WIDTH: float = 0.13
@@ -165,7 +166,9 @@ func _press(heel: Vector3, toe: Vector3, wet: float) -> void:
 	_stamp(PackedFloat32Array([middle.x, middle.z, way.x, way.y, PRINT_LENGTH, PRINT_WIDTH,
 			PRINT_DEPTH, PRINT_RIM, wet]))
 	if puffs != null:
-		_kick(Vector3(middle.x, heel.y, middle.z), way)
+		var floor_height: float = terrain.height_at(middle.x, middle.z) if terrain != null \
+				else heel.y
+		_kick(Vector3(middle.x, minf(floor_height, heel.y), middle.z), way)
 	_slide(Vector3(middle.x, heel.y, middle.z))
 	pass
 
@@ -224,15 +227,15 @@ func _drip(figure: Avatar) -> void:
 	drips += 1
 	pass
 
-# Kicks up a little sand where a foot came down: grains flung forward and up the way the foot
-# pointed, fanned out, which fall back and settle on the sand round the print, and a faint puff of
-# dust; never the same twice.
+# Kicks up a little sand where a foot came down, from the ground itself: a few grains skidding
+# low along it the way the foot pointed, which settle round the print, and a soft, faint puff of
+# dust that hangs low and fades; never the same twice.
 func _kick(at: Vector3, way: Vector2) -> void:
 	if grains != null:
 		for index: int in range(rolls.randi_range(GRAINS_MOST / 2, GRAINS_MOST)):
 			var fling: Vector2 = way.rotated(rolls.randf_range(-PUFF_SPREAD * 1.4,
 					PUFF_SPREAD * 1.4)) * GRAIN_KICK * rolls.randf_range(0.2, 1.0)
-			grains.emit_particle(Transform3D(Basis(), at + Vector3.UP * 0.03),
+			grains.emit_particle(Transform3D(Basis(), at + Vector3.UP * 0.01),
 					Vector3(fling.x, GRAIN_RISE * rolls.randf_range(0.3, 1.0), fling.y),
 					Color.WHITE, Color.BLACK,
 					GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
@@ -240,7 +243,7 @@ func _kick(at: Vector3, way: Vector2) -> void:
 	for index: int in range(count):
 		var fan: Vector2 = way.rotated(rolls.randf_range(-PUFF_SPREAD, PUFF_SPREAD))
 		var throw: float = PUFF_KICK * rolls.randf_range(0.3, 1.0)
-		puffs.emit_particle(Transform3D(Basis(), at),
+		puffs.emit_particle(Transform3D(Basis(), at + Vector3.UP * PUFF_LIFT),
 				Vector3(fan.x * throw, PUFF_RISE * rolls.randf_range(0.4, 1.0), fan.y * throw),
 				Color.WHITE, Color.BLACK,
 				GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
