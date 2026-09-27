@@ -34,8 +34,7 @@ document (kept as `documents/RPG (Obsolete).md`):
 - **The roster GAME.md names**: 24 companions over six races (Drakes and Colossi new), the Dreamer
   starting alone, recruits met in the sands, the stranger omen bringing the rest.
 - **Packs that roam**: they wander or patrol, see in a cone, chase, and touching them starts the
-  fight where it happens; whoever was caught unaware is ambushed, and a free strike from each of
-  the ambushers opens the fight.
+  fight where it happens (the ambush that once opened it was dropped, September 2026).
 - **Levelling as GAME.md asks**: a point into an attribute each level, any second archetype at the
   fifth, and a Tonic of Rebirth that re-picks the class and archetype.
 - **NPCs with a trade**: a Healer in the sands, a Smith and a Merchant on the tower's upper floor,
@@ -385,7 +384,34 @@ Then, from Roberto's second round of notes on the same branch:
 - **No wall across a path**: trail beds join at their meeting points and blend where they lie
   near each other; the probe walks every path.
 - **What it costs**: the desert 12.2 ms, the mountain trails 13.1, the coast 13.8, a basin 15, the
-  meadows 18.8, **the forest 23.7 ms**.
+  meadows 18.8, **the forest 23.7 ms** (with the old, higher camera).
+
+The Amalfi pass (September 2026, Roberto's notes after the second round):
+
+- **The Amalfi Coast and a classical Mediterranean wood**: grey, weathered limestone laid from a
+  photograph on every rock, scrub over the mountains' slopes, stone pines, cypresses, holm oaks and
+  olives over maquis and rosemary, the tropical-looking plants and the dead trees dropped, pale
+  pebble beaches; researched from photographs, satellite views and the UNESCO site's notes
+  (TERRAIN.md).
+- **A higher continent on rocky sides**: the sea 8 m lower, the coast a rocky side rounding over
+  into scrub and rock with limestone faces along it, coming down to the sea only at beaches.
+- **Grass whose every tip ends light**, parting only in the wind or where something walks.
+- **An Elden Ring camera**: low behind the party, the leader low on the screen, tilting down to the
+  feet to show the sky, its arm kept out of the ground; the see-through only when something solid
+  hides most of the party, which also ended the half-drawn, ghostly rocks.
+- **Jump, slide, swim**: Quaternius's CC0 animation libraries retargeted onto every humanoid;
+  sliding outruns walking down a slope; bodies lean into climbs and back on descents.
+- **A lingering party** that stays put when the leader idles, runs after them when left behind, and
+  can be talked to (placeholder banter).
+- **An ethereal night**: a little darker and cooler, bloom, a moon, volumetric haze, fireflies,
+  polished armour; TAA as a look (Smooth edges).
+- **Life**: flocks, fish, frogs and fireflies; owls calling from the trees; a forest bed with no
+  birds on a loop; the sea heard from its breakers.
+- **Battles with cards and no ambush**: each deed a card saying plainly what it does, its keywords
+  explained beside it; the party in a gentle arc, the enemies 12 m off.
+- **What it costs** (1600 × 900, TAA on, a noisy measure on a Mac that throttles windows it is not
+  showing): the open desert about 17 ms, a salt pan about 30 (its crust shading), the forest about
+  45–50 ms; the lower camera sees far more of the land, most of all of the forest (§7a).
 
 Declined in the grass and rock pass, with the reasoning written down: **sand as geometry** — a blank terrain
 with clumps of sand laid over it for the texture. At the game's 30 m camera a grain, or a clump,
@@ -519,7 +545,7 @@ kits, the elements and the Defiances rather than from where anyone stands.
 
 ## 7a. Graphics — Roberto's, and wanted generally
 
-**Ten passes are done** (see *Already built*): the ground, the sea, the light, the fog, glow on
+**Eleven passes are done** (see *Already built*; the last, the Amalfi pass): the ground, the sea, the light, the fog, glow on
 purpose, dust, a vignette and the rim, on a placeholder island, and then a
 pass on Roberto's notes: water that fades into the deep instead of going black, foam that looks
 like foam, waves crashing on whoever stands in the surf, reflections that read, the water
@@ -539,12 +565,18 @@ environment, the plants in `world/terrain/flora/`, the rock in `rock.gdshaderinc
 the sand, copied to every rock mesh), the Tower's growth on `Growth`, the rim in `characters/rim.tres`, the
 trees and plants in `world/terrain/scatter/` — and the taste is his. **Still open**:
 
-- **The forest's frame** — M, first: about 24 ms a frame against 16.7 with the low camera (the
-  forest grass about 6 ms, the holm oaks 3, the olives 2, the roots 1.6, the maquis 1.3; the kit's
-  LODs are in, the trees drawn at 0.45 of their detail, their shadows stand-ins). In order of what
-  they would give: **impostors**, a tree past about 40 m drawn as a card baked from its model;
-  the forest grass thinner under the canopy; and Roberto's own trees built to a vertex budget. The
-  desert and the mountain trails are within a 60 Hz frame; the meadows toward the forest are not.
+- **The frame under the Elden Ring camera** — M–L, first: the camera that looks toward the horizon
+  sees several times the land the high one did. The forest runs about 45–50 ms a frame at
+  1600 × 900, the open desert about 17 (a salt pan 30), against 16.7. Measured by hiding one layer
+  at a time: the terrain's shading is the largest single cost (about 17 ms of the desert's frame;
+  a flat material there draws it in 15), then the scatter (about 14 ms in the forest), then the
+  terrain's shadow pass in the forest; the cascades (four or two) and TAA cost about 3 ms each. In
+  order of what they would give: **a far path for the ground's shader** (past a few tens of
+  metres skip the ripples, grain, specks, stones and salt plates, which are finer than a pixel
+  there anyway, and the limestone photograph); **impostors**, a tree past about 40 m drawn as a card
+  baked from its model; the terrain casting shadows only near the camera; and Roberto's own trees
+  built to a vertex budget. Entering a region first time also stalls for its pipelines; warming
+  them at load (a hidden frame of every material) would hide it.
 - **Ambient occlusion is off by default** — cost about 6 ms a frame everywhere, and darkened what
   the lighter night was meant to lift. A settings file saved before keeps its own choice; the
   toggle is in Settings, Looks.
@@ -554,7 +586,8 @@ trees and plants in `world/terrain/scatter/` — and the taste is his. **Still o
   kinds, the region colours in `sand.tres` and the salt are first guesses, tuned only so each
   reads at the game's distance.
 - **Placeholder names** — Roberto's: the Golem, its Stone Fist and Rockslide, the Golem Ambush,
-  and the ambience beds (synthesized) and grass footfalls (Kenney, CC0). The tree species are
+  and the ambience beds (synthesized; the forest's with CC0 crickets), the owls' calls and the
+  frog's croak (synthesized) and grass footfalls (Kenney, CC0). The tree species are
   what the models are tinted to suggest, not names in the fiction.
 - **The continent's layout** — Roberto's: where the regions, trails, basins, rivers and pools lie
   is a placeholder for his map; the generator prints where it put everything, and the golems and
@@ -576,8 +609,9 @@ trees and plants in `world/terrain/scatter/` — and the taste is his. **Still o
   file — a rock in the Outcrops node's `kinds` or its layout, a tree or plant in its
   `world/terrain/scatter/` kind — and may wear the rock shading laid on in the world or bring
   their own textures. A tree wants a few LODs and a vertex budget (the forest's frame, above).
-- **Real water and splash audio** — S, Roberto's: the splash and the wading steps are synthesized
-  noise placeholders (`assets/audio/SOURCE.md`).
+- **Real water and splash audio** — S, Roberto's: the waves on the shore and on rock are CC0
+  recordings; the splash on a body and the wading steps are still synthesized noise placeholders
+  (`assets/audio/SOURCE.md`).
 - **Camera feel on hits** — S: a flash, a colour shift or a slow beat on criticals.
 - **A colour grade per place** — S: the hall is already warmer than the sands; a real grade is a
   lookup texture on each environment.
@@ -588,9 +622,16 @@ trees and plants in `world/terrain/scatter/` — and the taste is his. **Still o
   beside the heightmap, keeps it flat.
 - **Rings that bounce off the banks** — S: the walkers' rings pass under the shore; feeding the
   ground's heights to the simulation would reflect them.
-- **A real swim** — S, Roberto's: swimmers lie along the water and kick with the walk until a clip
-  named `swim` is dropped into the Mixamo moves folder (SOURCE.md); from behind the camera the
-  placeholder reads as upright.
+- **The camera and the canopy** — S: the Elden Ring camera's arm stops at the ground and nothing
+  else, so tilted low in the forest it can sit inside a tree's crown; a sphere cast against the
+  trunks' shapes, or crowns dithered near the lens, would keep it clear.
+- **Sitting down** — S, Roberto's: a lingering party stands (arms folded or talking); the free
+  libraries' only sit is on a chair. A sit-on-the-ground clip dropped in as `sit` would seat them.
+- **The wildlife's looks** — Roberto's: Quaternius's fish and frog, and flyers that are code-built
+  silhouettes; birds with their own flying clips, and more kinds (dolphins far out, lizards on the
+  rock, cicadas' noise), when he wants them.
+- **Banter** — Roberto's: two placeholder exchanges alternate; the dialogue system takes any number,
+  and choosing them by who talks, where and when is a small step.
 - **The Leviathan's look and numbers** — Roberto's: today it is a dark capsule standing on the water
   with 999 Life and 40 Guard, and its lurking shape is a placeholder shadow.
 - **A river mouth worth the name** — S, Roberto's: where a river hands over to the sea (there are
