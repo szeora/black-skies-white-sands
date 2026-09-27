@@ -7,13 +7,13 @@
 // hexaquo's Godot grass does), and it lets a little light through from behind. What moves a blade
 // moves its curve's points: on land the wind pushes the tip downwind in gusts that roll across the
 // meadow as waves, and brightens the blades it bows (`wind_sheen`), so the waves show as a sheen
-// running over the grass; whatever walks through the grass pushes it aside and it springs back
-// (GrassBend, `bend_map`). Under water a river's current lays a weed downstream and wavers it, and
-// the sea's swell sways seagrass back and forth with every wave (`tide_clock`). A blade fades in
-// and out with its distance from the eye by dithering (`shown_between`), never by blending: a
-// blended plant is drawn after the water and never shows through it. The far kind dithers on the
-// opposite pattern (`dither_flipped`), so where the two hand over they share the pixels out. Needs
-// noise.gdshaderinc and wind.gdshaderinc.
+// running over the grass; whatever walks through the grass pushes it aside, brightening it the
+// same way, and it springs back (GrassBend, `bend_map`). Under water a river's current lays a weed
+// downstream and wavers it, and the sea's swell sways seagrass back and forth with every wave
+// (`tide_clock`). A blade fades in and out with its distance from the eye by dithering
+// (`shown_between`), never by blending: a blended plant is drawn after the water and never shows
+// through it. The far kind dithers on the opposite pattern (`dither_flipped`), so where the two
+// hand over they share the pixels out. Needs noise.gdshaderinc and wind.gdshaderinc.
 
 uniform vec4 root_tint : source_color = vec4(0.13, 0.16, 0.12, 1.0);
 uniform vec4 tip_tint : source_color = vec4(0.52, 0.58, 0.44, 1.0);
@@ -70,6 +70,7 @@ vec4 blade_push(vec3 root, vec3 side, vec3 carried, float tall, float luck) {
 		vec2 away = pushed_at(root.xz);
 		push += vec3(away.x, 0.0, away.y) * tall * push_share;
 		push.y -= length(away) * tall * 0.55;
+		bow = max(bow, length(away));
 	} else if (motion == 1) {
 		vec3 down = carried / max(length(carried), 0.001);
 		float waver = sin(TIME * 2.3 + luck * 20.0 + dot(root.xz, vec2(0.5, 0.3)));

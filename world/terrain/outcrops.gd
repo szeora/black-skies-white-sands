@@ -20,6 +20,10 @@ extends Node3D
 
 const SHOWN_TO: float = 360.0
 const SHADER: Shader = preload("res://assets/shaders/rock.gdshader")
+const LIMESTONE_MAP: Texture2D = preload(
+		"res://assets/textures/limestone/marble_cliff_04_diff.jpg")
+const LIMESTONE_NORMAL: Texture2D = preload(
+		"res://assets/textures/limestone/marble_cliff_04_nor_gl.jpg")
 const FOOT_SAMPLES: int = 8
 const FOOT_REACH: float = 0.75
 const STRETCH_MOST: float = 2.0
@@ -52,6 +56,7 @@ static func stone_paint(ground: ShaderMaterial, facets: float) -> ShaderMaterial
 	var paint: ShaderMaterial = ShaderMaterial.new()
 	paint.shader = SHADER
 	paint.set_shader_parameter(&"facet_share", facets)
+	lay_limestone(paint)
 	if ground == null:
 		return paint
 	for uniform: Dictionary in SHADER.get_shader_uniform_list():
@@ -60,6 +65,16 @@ static func stone_paint(ground: ShaderMaterial, facets: float) -> ShaderMaterial
 		if str(key).begins_with("rock_") and tuned != null:
 			paint.set_shader_parameter(key, tuned)
 	return paint
+
+# Hands a material of the stone the limestone photograph its pale rock is laid from (the ground's
+# and every rock mesh's alike), unless it already has one.
+static func lay_limestone(paint: ShaderMaterial) -> void:
+	if paint.get_shader_parameter(&"rock_limestone_map") != null:
+		return
+	paint.set_shader_parameter(&"rock_limestone_map", LIMESTONE_MAP)
+	paint.set_shader_parameter(&"rock_limestone_normal", LIMESTONE_NORMAL)
+	paint.set_shader_parameter(&"rock_limestone_on", true)
+	pass
 
 # Stands every outcrop of the layout again.
 func rebuild() -> void:

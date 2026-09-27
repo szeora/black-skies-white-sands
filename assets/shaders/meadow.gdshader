@@ -14,8 +14,11 @@ render_mode cull_disabled, world_vertex_coords, depth_draw_opaque;
 // across in waves; the cost is only the tiles in view, and the far tiles carry fewer, wider
 // blades. **Blended** (`blend`, toward 1), the blades read as one mass rather than as blades, the
 // way Breath of the Wild's grass does: each is lit as the ground under it is (its facing turned up
-// toward the sky's), its tint varies only in broad drifts and not blade by blade, and its root is
-// hardly darker than its tip, over ground painted the colour the grass reads as.
+// toward the sky's), nothing darkens it toward its root, and it only lightens toward its tip, over
+// ground painted the colour of its root. Its tint drifts broadly and never with its height, and
+// only below its tip: every tip, short or tall, ends the same light green, so blades part from one
+// another only where the wind bows them or something walking through lays them over, both of
+// which brighten them (`wind_sheen`).
 
 #include "res://assets/shaders/noise.gdshaderinc"
 #include "res://assets/shaders/wind.gdshaderinc"
@@ -33,7 +36,7 @@ uniform float life_full : hint_range(0.0, 1.0) = 0.75;
 uniform float life_most = 2.0;
 uniform float rock_from : hint_range(0.0, 1.0) = 0.25;
 uniform float damp_most : hint_range(0.0, 1.0) = 0.55;
-uniform float sea_level = -3.0;
+uniform float sea_level = -11.0;
 uniform float root_sink = 0.04;
 uniform bool masked = false;
 uniform sampler2D growth_mask : filter_linear, repeat_disable, hint_default_black;
@@ -115,8 +118,9 @@ void vertex() {
 		VERTEX = blade_point(root, side, bent, push.xyz, tall, wide, UV.y, UV.x - 0.5, facing);
 		NORMAL = normalize(mix(facing, vec3(0.0, 1.0, 0.0), blend));
 		bowed = push.w;
-		tint_shift = clump.w * 0.6 * (1.0 - blend * 0.5) + (drift - 0.5) * 0.8
-				+ (CUSTOM1.w - 0.5) * 0.3 * (1.0 - blend);
+		float tone = noise_slope(at / (drift_size * 1.7) + 8.3).x;
+		float shift = clump.w * 0.6 + (tone - 0.5) * 0.8 + (CUSTOM1.w - 0.5) * 0.3;
+		tint_shift = mix(shift, (clump.w * 0.5 + 0.5) * 0.2 + tone * 0.2, blend);
 		dryness = (smoothstep(0.6, 1.0, CUSTOM1.w) * 0.6 + (1.0 - smoothstep(0.1, 0.5, rich))
 				* 0.4) * (1.0 - blend * 0.8);
 	}
@@ -126,12 +130,12 @@ void fragment() {
 	if (blade_hidden(away_from_eye, FRAGCOORD.xy)) {
 		discard;
 	}
-	vec3 colour = blade_colour(along, tint_shift, dryness, bowed);
+	vec3 colour = blade_colour(along, tint_shift * (1.0 - along * blend), dryness, bowed);
 	ALBEDO = colour;
 	if (!FRONT_FACING && blend < 0.5) {
 		NORMAL = -NORMAL;
 	}
-	AO = mix(blade_occlusion(along), 1.0, blend * 0.7);
+	AO = mix(blade_occlusion(along), 1.0, smoothstep(0.0, 0.5, blend));
 	AO_LIGHT_AFFECT = 0.8;
 	ROUGHNESS = mix(0.6, 0.85, blend);
 	SPECULAR = mix(0.2, 0.08, blend);

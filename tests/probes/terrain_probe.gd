@@ -265,6 +265,9 @@ func _check_one_river(world: Overworld, ground: Terrain, river: River) -> void:
 			if ground.height_at(rim.x, rim.z) < river.surface_at(rim.x, rim.z) \
 					and world.sea.depth_at(rim.x, rim.z) <= 0.0:
 				spilled += 1
+				print("  spills at (%.0f, %.0f), %.0f m along, %.2f m over its bank" % [rim.x,
+						rim.z, float(step) * 4.0, river.surface_at(rim.x, rim.z)
+						- ground.height_at(rim.x, rim.z)])
 		if world.sea.depth_at(middle.x, middle.z) > 0.0:
 			continue
 		steps += 1
@@ -716,9 +719,9 @@ func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void
 			solid, desert])
 	_expect(desert == 0, "nothing but boulders is strewn over the white desert: %d" % desert)
 	_expect(counts.get("Stone pine", 0) + counts.get("Holm oak", 0) + counts.get("Olive", 0) > 50
-			and counts.get("Weed", 0) > 200 and counts.get("Maquis", 0) > 20
+			and counts.get("Rosemary", 0) > 200 and counts.get("Maquis", 0) > 20
 			and counts.get("Pine roots", 0) + counts.get("Oak roots", 0) > 10
-			and astray.is_empty(), "the forest grows its trees, maquis, weeds and roots, each "
+			and astray.is_empty(), "the forest grows its trees, maquis, rosemary and roots, each "
 			+ "in its own region and out of the water: %s" % [astray.slice(0, 3)])
 	_expect(solid > 10, "the trunks round the leader are solid on the World layer: %d" % solid)
 	_expect(took < 900.0, "and everything round the leader is laid at once in under a second: "

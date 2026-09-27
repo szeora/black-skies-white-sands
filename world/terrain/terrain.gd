@@ -22,6 +22,7 @@ const SIGHT_STEPS: int = 32
 const SIGHT_RATE: float = 4.0
 const SIGHT_MARGIN: float = 0.25
 const SIGHT_CHEST: float = 1.2
+const SIGHT_HEAD: float = 1.8
 const SIGHT_FLOOR: float = 0.5
 const RANGE_STRIDE: int = 3
 const RANGE_MARGIN: float = 2.0
@@ -315,10 +316,11 @@ func set_shoreline(level: float, swash: float = 0.0, period: float = 7.0,
 	pass
 
 # Opens a see-through hole in any ground that hides someone standing at the feet from the eye,
-# and eases it shut again once the view is clear. The ground at their own feet is never cut.
+# chest and head both, and eases it shut again once the view is clear: a crest that only hides
+# their legs is left alone. The ground at their own feet is never cut.
 func see_through(eye: Vector3, feet: Vector3, delta: float) -> void:
 	var chest: Vector3 = feet + Vector3.UP * SIGHT_CHEST
-	var blocked: bool = _hides(eye, chest)
+	var blocked: bool = _hides(eye, chest) and _hides(eye, feet + Vector3.UP * SIGHT_HEAD)
 	if not blocked and _sight <= 0.0:
 		return
 	_sight = move_toward(_sight, 1.0 if blocked else 0.0, SIGHT_RATE * delta)
@@ -390,6 +392,8 @@ func rebuild() -> void:
 	_eye = Vector3.INF
 	_read_heights()
 	_paint = paint.duplicate() as ShaderMaterial if paint != null else ShaderMaterial.new()
+	if _paint.shader != null:
+		Outcrops.lay_limestone(_paint)
 	_sight = 0.0
 	if columns >= 2 and rows >= 2:
 		_build_relief()

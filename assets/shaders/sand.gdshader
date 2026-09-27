@@ -16,13 +16,15 @@ render_mode cull_back, world_vertex_coords;
 // sand swallows it; the beds are silt; and read at a coarse mip the red says rock is near, and
 // stones lie strewn round it, thinning with the distance. The ground map's alpha is the region:
 // the white desert (1) as all of the above, where a dry lake's faint damp shows as a crust of salt
-// in plates; and outside it the ground is kept plain: bare earth (a light limestone grey in the
-// mountains, warm in the forest), a green floor wherever the life is thick enough for grass (so
-// the grass grows out of ground its own colour, never out of soil), and a packed-dirt path at the
-// top of the life scale (`path_from` up), above any grass, so grass fading into a path passes
-// through nothing but grass. Outside the desert the rock is a white limestone like a Mediterranean
-// coast's (rock.gdshaderinc), and the forest's beaches' sand is warmer and smoother than the
-// desert's.
+// in plates; and outside it the ground is kept plain, after the Amalfi Coast's hills: bare earth
+// (a grey-brown, the terra rossa of the forest warmer) where little grows, the dark olive ground
+// of the maquis where the scrub grows (`scrub_from` up, in clumps with bare ground between), a
+// green floor wherever the life is thick enough for grass (`floor_from` up, so the grass grows out
+// of ground its own colour, never out of soil), and a packed-dirt path at the top of the life
+// scale (`path_from` up), above any grass, so grass fading into a path passes through nothing but
+// grass. Outside the desert the rock is the Amalfi coast's grey limestone (rock.gdshaderinc), and
+// where the land comes down to the sea its beach is of pale pebbles, small, close and low in
+// contrast.
 //
 // The ground is drawn as patches of one grid, fine near the eye and twice as coarse at every
 // doubling of distance (Terrain._select). Near the far end of its level's reach, every other
@@ -57,7 +59,7 @@ uniform float sight_radius = 3.5;
 
 group_uniforms shore;
 uniform bool shore_on = false;
-uniform float shore_level = -3.0;
+uniform float shore_level = -11.0;
 uniform float wet_reach = 0.6;
 uniform float wet_gloss : hint_range(0.0, 1.0) = 0.45;
 uniform float shore_swash = 0.0;
@@ -150,17 +152,24 @@ uniform float paint_edges = 0.9;
 group_uniforms regions;
 uniform float region_reach = 2.5;
 uniform float region_ragged : hint_range(0.0, 1.0) = 0.3;
-uniform vec4 beach_tint : source_color = vec4(0.86, 0.82, 0.72, 1.0);
-uniform vec4 beach_shade : source_color = vec4(0.78, 0.74, 0.65, 1.0);
-uniform float beach_ripples : hint_range(0.0, 1.0) = 0.35;
-uniform vec4 earth_tint : source_color = vec4(0.8, 0.77, 0.72, 1.0);
-uniform vec4 woods_earth_tint : source_color = vec4(0.46, 0.38, 0.29, 1.0);
-uniform vec4 floor_tint : source_color = vec4(0.3, 0.47, 0.14, 1.0);
-uniform vec4 floor_shade : source_color = vec4(0.25, 0.41, 0.12, 1.0);
-uniform vec4 path_tint : source_color = vec4(0.62, 0.54, 0.43, 1.0);
-uniform vec4 path_edge : source_color = vec4(0.5, 0.43, 0.34, 1.0);
+uniform vec4 beach_tint : source_color = vec4(0.64, 0.61, 0.56, 1.0);
+uniform vec4 beach_shade : source_color = vec4(0.5, 0.48, 0.45, 1.0);
+uniform vec4 pebble_tint : source_color = vec4(0.68, 0.66, 0.62, 1.0);
+uniform vec4 pebble_dark : source_color = vec4(0.52, 0.51, 0.49, 1.0);
+uniform float beach_pebbles : hint_range(0.0, 1.0) = 0.9;
+uniform float beach_ripples : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 earth_tint : source_color = vec4(0.44, 0.4, 0.34, 1.0);
+uniform vec4 woods_earth_tint : source_color = vec4(0.5, 0.32, 0.22, 1.0);
+uniform vec4 scrub_tint : source_color = vec4(0.18, 0.24, 0.11, 1.0);
+uniform vec4 scrub_light : source_color = vec4(0.36, 0.4, 0.24, 1.0);
+uniform vec4 scrub_bare : source_color = vec4(0.4, 0.38, 0.3, 1.0);
+uniform float scrub_from : hint_range(0.0, 1.0) = 0.49;
+uniform vec4 floor_tint : source_color = vec4(0.27, 0.39, 0.13, 1.0);
+uniform vec4 floor_shade : source_color = vec4(0.25, 0.36, 0.12, 1.0);
+uniform vec4 path_tint : source_color = vec4(0.6, 0.44, 0.32, 1.0);
+uniform vec4 path_edge : source_color = vec4(0.5, 0.35, 0.25, 1.0);
 uniform float path_from : hint_range(0.0, 1.0) = 0.9;
-uniform float floor_from : hint_range(0.0, 1.0) = 0.5;
+uniform float floor_from : hint_range(0.0, 1.0) = 0.6;
 
 group_uniforms salt;
 uniform vec4 salt_tint : source_color = vec4(0.95, 0.95, 0.97, 1.0);
@@ -407,8 +416,10 @@ void fragment() {
 			rock_noise = rock_grain(world_spot, base);
 			bare_fractures = rock_fractures(world_spot, base, footprint);
 			bare_grit = rock_grit_detail(world_spot, base, footprint);
-			bare = normalize(base - rock_bumps(world_spot, base, footprint)
-					- bare_fractures.xyz - bare_grit.xyz);
+			float carved = 1.0 - (1.0 - desert) * 0.7;
+			bare = normalize(base - (rock_bumps(world_spot, base, footprint)
+					+ bare_fractures.xyz + bare_grit.xyz) * carved);
+			bare = normalize(mix(bare, limestone_facing(world_spot, bare), 1.0 - desert));
 			proud = proudness(at);
 		}
 		NORMAL = normalize((VIEW_MATRIX * vec4(bare, 0.0)).xyz);
@@ -423,13 +434,22 @@ void fragment() {
 		float ragged = (noise_slope(at * 0.6 + 4.4).x - 0.5) * 0.12
 				+ (noise_slope(at * 3.0 + 1.2).x - 0.5) * 0.05;
 		float land = 1.0 - desert;
-		float beach = woods * (1.0 - smoothstep(0.06, 0.14, life + ragged * 0.5));
-		sand = mix(sand, mix(beach_tint.rgb, beach_shade.rgb, tone), woods);
+		float near_sea = shore_on ? 1.0 - smoothstep(shore_level + 14.0, shore_level + 18.0,
+				world_spot.y) : 0.0;
+		float beach = land * near_sea * (1.0 - smoothstep(0.06, 0.14, life + ragged * 0.5));
+		sand = mix(sand, mix(beach_tint.rgb, beach_shade.rgb, tone), land);
 		if (land > 0.0) {
 			float swing = noise_slope(at * 0.12 + 9.7).x * 0.6 + noise_slope(at * 0.5 + 2.2).x * 0.4;
 			vec3 earth = mix(earth_tint.rgb, woods_earth_tint.rgb, woods) * (0.9 + 0.2 * swing);
-			float greened = smoothstep(floor_from, floor_from + 0.1, life + ragged);
-			vec3 ground = mix(earth, mix(floor_shade.rgb, floor_tint.rgb, swing), greened);
+			float clumps = noise_slope(at * 0.45 + 3.3).x * 0.6 + noise_slope(at * 1.6 + 8.8).x
+					* 0.4;
+			vec3 scrub = mix(scrub_tint.rgb, scrub_light.rgb, smoothstep(0.45, 0.8, swing));
+			scrub = mix(scrub, scrub_bare.rgb, smoothstep(0.62, 0.8, clumps) * 0.7);
+			scrub *= 0.85 + 0.3 * smoothstep(0.2, 0.6, clumps);
+			vec3 ground = mix(earth, scrub, smoothstep(scrub_from, scrub_from + 0.05, life + ragged
+					* 0.3));
+			float greened = smoothstep(floor_from - 0.02, floor_from + 0.06, life + ragged * 0.5);
+			ground = mix(ground, mix(floor_shade.rgb, floor_tint.rgb, swing), greened);
 			float path_in = smoothstep(path_from, path_from + 0.04, life + ragged * 0.15);
 			path_in *= 1.0 - smoothstep(0.02, 0.2, desert);
 			float path_middle = smoothstep(path_from + 0.03, path_from + 0.08, life);
@@ -575,22 +595,28 @@ void fragment() {
 		float strewn = smoothstep(0.04, 0.35, near_rock) * (1.0 - rocky) * stone_most
 				* smoothstep(0.3, 0.75, noise_slope(at / stone_patch + 6.6).x);
 		strewn = max(max(strewn, silt * 0.06), gravel * gravel_most) * desert;
+		float pebbled = beach * beach_pebbles * (1.0 - rocky);
+		strewn = max(strewn, pebbled);
 		vec4 stone = strewn_stones(at, stone_size, strewn, footprint);
-		vec4 rubble = strewn_stones(at + 17.3, rubble_size, strewn * strewn * 0.6, footprint);
+		vec4 rubble = strewn_stones(at + 17.3, rubble_size, strewn * strewn * 0.6
+				* (1.0 - pebbled), footprint);
 		if (rubble.x > stone.x) {
 			stone = rubble;
 		}
 		if (stone.x > 0.0) {
 			vec3 pebble = mix(stone_tint.rgb, stone_pale.rgb, stone.w);
 			pebble = mix(pebble, dirt_tint.rgb * 1.25, gravel * 0.7);
+			pebble = mix(pebble, mix(pebble_dark.rgb, pebble_tint.rgb, stone.w), pebbled);
 			sand = mix(sand, pebble, stone.x);
-			tilt = mix(tilt, stone.yz * 0.8, stone.x);
+			tilt = mix(tilt, stone.yz * (0.8 - pebbled * 0.5), stone.x);
 		}
 
 		vec3 detailed = normalize(base - vec3(tilt.x, 0.0, tilt.y));
 		if (rocky > 0.0 && !rock_far) {
 			detailed = normalize(detailed - (rock_bumps(world_spot, base, footprint)
-					+ fractures.xyz + grit.xyz) * rocky);
+					+ fractures.xyz + grit.xyz) * rocky * (1.0 - (1.0 - desert) * 0.7));
+			detailed = normalize(mix(detailed, limestone_facing(world_spot, detailed),
+					rocky * (1.0 - desert)));
 			paint_broken *= 1.0 - rocky;
 		}
 		NORMAL = normalize((VIEW_MATRIX * vec4(detailed, 0.0)).xyz);
@@ -611,7 +637,7 @@ void fragment() {
 			vec2 inside = fract(at / glint_size) - 0.5 - (luck - 0.5) * 0.5;
 			float speck = 1.0 - smoothstep(0.12, 0.3, length(inside));
 			glint_power = chosen * speck * glint_fade * glint_strength * (1.0 - rocky)
-					* max(calm, salt) * (1.0 - fertile) * (desert + beach * 0.3);
+					* max(calm, salt) * (1.0 - fertile) * desert;
 			vec3 facet = normalize(detailed + vec3(luck.x - 0.5, 0.0, luck.y - 0.5) * 0.9);
 			glint_facet = normalize((VIEW_MATRIX * vec4(facet, 0.0)).xyz);
 		}

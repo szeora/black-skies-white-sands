@@ -12,11 +12,13 @@ file, or pointing the `Outcrops` or `Scatter` entry that names it at another.
 - Taken as they came (glTF, one `.bin` each), with every texture scaled down to 512 px on its
   longest side to keep the repository small. The leaves' own colours are not used: the foliage
   shader reads only their shape and shading and tints each species itself.
-- What is used for what: `CommonTree_*` as holm oaks, `TwistedTree_*` (scaled down) as olives and
-  cork oaks, `Pine_*` as pines, `DeadTree_*` on the mountains, `Bush_Common*` as the maquis,
-  `Fern_1`, `Plant_*`, `Clover_*`, `Flower_*`, `Grass_Wispy_*` and `Mushroom_Common` on the forest
-  floor, `Rock_Medium_*` and `Pebble_Round_*` as the forest's white stones, and
-  `RockPath_Round_*` as the stones along the trails.
+- What is used for what: `CommonTree_1` and `_3` as holm oaks, `TwistedTree_1` and `_2` as stone
+  pines and `_3` and `_4` (scaled down) as olives, `Pine_2` and `_4` (stretched tall and narrow) as
+  cypresses, `Bush_Common*` as the maquis and, small and grey, as rosemary with `Clover_1`,
+  `Flower_*`, `Grass_Wispy_*` and `Mushroom_Common` on the forest floor, and `Rock_Medium_*` as
+  the forest's white stones. The kit's other models (its dead trees, ferns, broad-leaved plants,
+  pebbles, path stones and the other tree variants) were taken out in September 2026 as nothing
+  used them; the free edition still has them.
 
 ## `scans/` — Poly Haven photoscans
 

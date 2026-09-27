@@ -12,8 +12,9 @@ extends SceneTree
 # The world is laid out as the camera sees it: `u` runs to the right of the screen and `v` up it
 # (the Eye looks along a 45 degree bearing, so the heightmap's own axes run diagonally across the
 # screen). The tower stands in the white desert; the mountains run off to its left, rocky and cut
-# by trails that open into basins; the forest wraps round the far end of the mountains and falls
-# to the sea in white cliffs and coves of smooth sand.
+# by trails that open into basins; the forest wraps round the far end of the mountains. The whole
+# continent stands well over the sea on rocky sides, and comes down to it only where sand meets
+# it: all along the desert's beaches, and in the coves of the mountains and the forest.
 #
 # Run it with
 #   Godot --headless --path . --script res://world/terrain/placeholder_world.gd
@@ -42,7 +43,7 @@ const PARTS: String = "user://world_parts"
 
 # -------------------------------------------------------------------------------------------------
 
-const SEA_LEVEL: float = -3.0
+const SEA_LEVEL: float = -11.0
 const COAST_WANDER: float = 22.0
 const BAYS: float = 12.0
 const COVES: float = 34.0
@@ -51,6 +52,7 @@ const COAST_SWING: float = 40.0
 const LOW_BEACH: float = 7.0
 const LOW_RISE: float = 0.6
 const HIGH_BEACH: float = 12.0
+const BEACH_GRADE: float = 0.2
 const SHELF: float = 16.0
 const SHELF_WANDER: float = 14.0
 const SHELF_LEAST: float = 3.0
@@ -60,10 +62,12 @@ const DROP_SHARP: float = 12.0
 const DROP_GENTLE: float = 40.0
 const DROP_DEPTH: float = 8.0
 const DEEP_SLOPE: float = 45.0
-const SEABED: float = -22.0
+const SEABED: float = SEA_LEVEL - 19.0
 const CLIFF_FACE: float = 3.0
-const CLIFF_CROWN: float = 36.0
-const CLIFF_FOOT: float = 5.0
+const CLIFF_LEAST: float = 6.0
+const CLIFF_RUN: float = 0.45
+const SHOULDER: float = 12.0
+const BROW_DROP: float = 0.3
 const OPEN_SEA: float = 170.0
 
 # -------------------------------------------------------------------------------------------------
@@ -127,8 +131,8 @@ const TRAIL_REACH: float = 64.0
 const BED_SOFT: float = 7.0
 const JOIN_REACH: float = 24.0
 const PATH_LIFE: float = 1.0
-const EARTH_LIFE: float = 0.46
-const VALLEY_LIFE: float = 0.66
+const SCRUB_LIFE: float = 0.56
+const VALLEY_LIFE: float = 0.7
 const MEADOW_LIFE: float = 0.72
 
 # -------------------------------------------------------------------------------------------------
@@ -139,9 +143,10 @@ const WOODS_LIFE: float = 0.78
 const RIVER_REACH: float = 64.0
 const RIVER_BANK: float = 5.0
 const RIVER_LEVEE: float = 3.0
-const RIVER_LIP: float = 0.35
-const RIVER_DEPTH: float = 1.3
+const RIVER_LIP: float = 0.45
+const RIVER_DEPTH: float = 1.25
 const RIVER_MOUTH_DEPTH: float = 0.5
+const COURSE_DROP: float = 0.25
 const RIVER_SPRING: float = 30.0
 const RIVER_VALLEY: float = 34.0
 const RIVER_HOLD: float = 12.5
@@ -174,6 +179,7 @@ const CRAG_STEP: float = 18.0
 const CRAG_STEEP: float = 1.0
 const CRAG_CLEAR: float = 36.0
 const COAST_ROCK_STEP: float = 22.0
+const SEA_CLIFF_STEP: float = 16.0
 
 # Each field of big dunes, in the camera's frame (u, v): a middle and the radii of the ellipse it
 # fills, most of them toward the right of the desert, away from the mountains.
@@ -457,20 +463,16 @@ func _regions(at: Vector2) -> Vector3:
 func _range_depth(at: Vector2) -> float:
 	return _blob_inland(at, RANGE_MIDDLE, RANGE_CORE, RANGE_POWER)
 
-# How much of the coast by a spot stands as a cliff rather than a beach, 0 to 1: none along the
-# desert, a low rocky shore along the mountains, and white cliffs along most of the forest with
-# coves of sand between them, and sand wherever a river comes down to the sea.
+# How much of the coast by a spot stands on rocky sides rather than coming down to the sea as a
+# beach, 0 to 1: the desert's sands run down to the sea all along it, and everywhere else the
+# land stands over the sea on rock, but in the coves the coast cuts in (where the cove noise
+# that shapes it is low) and wherever a river comes down to the sea.
 func _cliffy(at: Vector2, share: Vector3) -> float:
-	var woods: float = smoothstep(-0.15, 0.2, _coves.get_noise_2dv(at * 0.7 + Vector2(40.0, 0.0)))
-	var cliff: float = share.y * 0.75 + share.z * woods
+	var cove: float = 1.0 - smoothstep(-0.3, -0.12, _coves.get_noise_2dv(at))
+	var cliff: float = (1.0 - share.x) * (1.0 - cove)
 	for mouth: Vector2 in _mouth_spots:
 		cliff *= smoothstep(60.0, 130.0, at.distance_to(mouth))
 	return clampf(cliff, 0.0, 1.0)
-
-# How high a cliff crowns the coast by a spot: low along the mountains, high along the forest.
-func _crown(at: Vector2, share: Vector3) -> float:
-	var height: float = 12.0 + 10.0 * (_swell.get_noise_2dv(at * 0.5) * 0.5 + 0.5)
-	return lerpf(6.0, height, share.z / maxf(share.y + share.z, 0.001))
 
 # -------------------------------------------------------------------------------------------------
 
@@ -1204,15 +1206,16 @@ func _woods_land(at: Vector2) -> float:
 			+ _swell.get_noise_2dv(at * 0.9) * 2.5 + near_range * FOOT_RISE * 0.7
 
 # How alive the ground is before the trails, the rivers and the coast have their say: none in
-# the desert; bare earth over the mountains, rising to meadow toward the forest; and lush over all
-# the forest, though never as high as a path (`PATH_LIFE`, at the top of the scale), so grass
-# fading into a path passes through nothing but grass.
+# the desert; scrub over the mountains' slopes (the maquis of the Amalfi coast's hills), rising to
+# meadow toward the forest; and lush over all the forest, though never as high as a path
+# (`PATH_LIFE`, at the top of the scale), so grass fading into a path passes through nothing but
+# grass.
 func _life_of(at: Vector2, share: Vector3) -> float:
 	var lush: float = WOODS_LIFE + _lush.get_noise_2dv(at) * 0.06
 	var toward_woods: float = smoothstep(-150.0, 20.0, _ellipse_inland(at, WOODS_MIDDLE,
 			WOODS_RADII) + _lush.get_noise_2dv(at * 0.5) * 40.0)
 	var meadow: float = MEADOW_LIFE * toward_woods * share.y
-	return lush * share.z + maxf(meadow, EARTH_LIFE * smoothstep(0.3, 0.6, share.y))
+	return lush * share.z + maxf(meadow, SCRUB_LIFE * smoothstep(0.3, 0.6, share.y))
 
 # The nearest trail or basin at a spot: how far outside its flat bed (x) and the bed's height (y).
 # The bed is a valley floor `VALLEY_HALF` each side in the mountains and a narrow trail
@@ -1309,38 +1312,45 @@ func _open_sea(at: Vector2, inland: float) -> float:
 	return lerpf(SEA_LEVEL - DROP_DEPTH, SEABED, smoothstep(0.0, DEEP_SLOPE, -inland - 60.0))
 
 # The coast at a spot, as the height and how much the sea has taken of the ground's life: a beach
-# the waves run up where the land comes gently down to the sea, a cliff where it stands over it
-# (crowned high along the forest, low along the mountains), and under the water a shelf shallow
-# enough to wade before the beaches, deep water at the foot of the cliffs, then the drop into the
-# deep.
+# where the land comes down to the sea, and elsewhere a rocky side, the land rounding over a
+# shoulder (`SHOULDER` wide, the grass giving way to scrub and rock starting to show through it)
+# into a steep face down to deep water at its foot. Under the water, before the beaches, lies a
+# shelf shallow enough to wade, then the drop into the deep.
 func _coast(at: Vector2, inland: float, land: float, share: Vector3) -> Vector2:
-	var cliff: float = smoothstep(0.35, 0.65, _cliffy(at, share)) if share.x < 0.99 else 0.0
+	var cliff: float = smoothstep(0.3, 0.7, _cliffy(at, share)) if share.x < 0.99 else 0.0
 	var beach: Vector2 = _beach(at, inland, land)
 	if cliff <= 0.0:
 		return beach
-	var crown: float = _crown(at, share)
-	var top: float = maxf(land, lerpf(land, crown, 1.0 - smoothstep(CLIFF_FACE, CLIFF_CROWN,
-			inland)))
+	var top: float = maxf(land, SEA_LEVEL + CLIFF_LEAST)
+	var tall: float = top - SEA_LEVEL
+	var run: float = maxf(CLIFF_FACE, tall * CLIFF_RUN)
+	var brow: float = top - tall * BROW_DROP
 	var height: float = top
-	if inland < CLIFF_FACE:
-		var face: float = smoothstep(0.0, CLIFF_FACE, inland)
-		height = lerpf(SEA_LEVEL - 1.2, top, face * face * (3.0 - 2.0 * face))
 	if inland < 0.0:
-		height = lerpf(SEA_LEVEL - 1.2, SEA_LEVEL - DROP_DEPTH, smoothstep(0.0, 18.0, -inland))
-		height = minf(height, beach.x)
-	var bare: float = 1.0 - smoothstep(CLIFF_FACE, CLIFF_FACE + 2.0, inland)
-	return Vector2(lerpf(beach.x, height, cliff), maxf(beach.y, bare * cliff))
+		height = minf(lerpf(SEA_LEVEL - 1.2, SEA_LEVEL - DROP_DEPTH, smoothstep(0.0, 18.0,
+				-inland)), beach.x)
+	elif inland < run:
+		var up: float = inland / run
+		height = lerpf(SEA_LEVEL - 1.2, brow, pow(up, 1.3)) \
+				+ _rock.get_noise_2dv(at * 0.6) * tall * 0.12 * up * (1.0 - up)
+	elif inland < run + SHOULDER:
+		var over: float = 1.0 - (inland - run) / SHOULDER
+		height = lerpf(top, brow, over * over)
+	var bare: float = 1.0 - smoothstep(run, run + SHOULDER, inland)
+	return Vector2(lerpf(beach.x, height, cliff), lerpf(beach.y, bare * 0.3, cliff))
 
-# The coast as a beach: a low beach the waves run up, a steeper one above it that only ever
-# lowers the land toward the beach, then under the water a shelf, and the seabed falling into the
-# deep beyond it. How much of the ground's life the sand has taken rides along.
+# The coast as a beach: a low beach the waves run up, a longer one above it rising to the land no
+# steeper than `BEACH_GRADE` that only ever lowers the land toward the beach, then under the water
+# a shelf, and the seabed falling into the deep beyond it. How much of the ground's life the sand
+# has taken rides along.
 func _beach(at: Vector2, inland: float, land: float) -> Vector2:
-	var sandy: float = 1.0 - smoothstep(LOW_BEACH, LOW_BEACH + HIGH_BEACH * 1.5, inland)
-	if inland >= LOW_BEACH + HIGH_BEACH:
+	var reach: float = maxf(HIGH_BEACH, (land - SEA_LEVEL - LOW_RISE) / BEACH_GRADE)
+	var sandy: float = 1.0 - smoothstep(LOW_BEACH + reach * 0.8, LOW_BEACH + reach * 1.2, inland)
+	if inland >= LOW_BEACH + reach:
 		return Vector2(land, sandy)
 	if inland >= LOW_BEACH:
 		return Vector2(minf(lerpf(SEA_LEVEL + LOW_RISE, land, smoothstep(LOW_BEACH,
-				LOW_BEACH + HIGH_BEACH, inland)), land), sandy)
+				LOW_BEACH + reach, inland)), land), sandy)
 	if inland >= 0.0:
 		return Vector2(minf(SEA_LEVEL + LOW_RISE * inland / LOW_BEACH, land), 1.0)
 	var shelf: float = maxf(SHELF + SHELF_WANDER * _shore.get_noise_2dv(at * 1.3
@@ -1360,8 +1370,10 @@ func _beach(at: Vector2, inland: float, land: float) -> Vector2:
 # -------------------------------------------------------------------------------------------------
 
 # Works the rock out from the finished heights for one row of the map: in the mountains and on
-# the forest's cliffs, any ground steeper than a walker climbs is rock, and stone lies on what is
-# nearly that steep; life never grows on rock. The formations' own rock is kept.
+# the rocky sides of the coast, any ground steeper than a walker climbs is rock, and stone shows
+# through in patches on what is nearly that steep (more gradually outside the mountains, so the
+# land rounds over into its rock rather than turning to it at a line); life never grows on rock.
+# The formations' own rock is kept.
 func _finish_row(row: int) -> void:
 	var corner: Vector2 = _corner()
 	for column: int in range(SIZE):
@@ -1375,7 +1387,9 @@ func _finish_row(row: int) -> void:
 			var rough: float = _rock.get_noise_2dv(spot * 0.7) * 0.15
 			var mountain: float = 1.0 - absf(region - 0.5) * 2.0
 			var steep: float = lerpf(1.1, 0.62, mountain)
-			rock = maxf(rock, smoothstep(steep - 0.2, steep + 0.1, slope + rough))
+			var soft: float = lerpf(0.5, 0.2, mountain)
+			rock = maxf(rock, smoothstep(steep - soft, steep + 0.1, slope + rough * (1.0
+					+ soft * 2.0)))
 			if _heights[index] < SEA_LEVEL - 0.3:
 				rock *= smoothstep(SEA_LEVEL - 3.0, SEA_LEVEL - 0.3, _heights[index])
 		var life: float = float(_ground[index * 4 + 2]) / 255.0
@@ -1457,6 +1471,7 @@ func _stand_crags() -> Array:
 			spots.append(Vector4(spot.x, spot.y, yaw, float(kind)))
 			shapes.append(Vector4(radius, tall, 1.0, tall * 0.35))
 	_stand_coast_rocks(spots, shapes, rolls)
+	_stand_sea_cliffs(spots, shapes, rolls)
 	return [spots, shapes]
 
 # Rocks at the foot of the cliffs along the coast, white limestone outside the desert, one every
@@ -1483,6 +1498,36 @@ func _stand_coast_rocks(spots: PackedVector4Array, shapes: PackedVector4Array,
 			spots.append(Vector4(spot.x, spot.y, atan2(fall.x, fall.y), float(kind)))
 			shapes.append(Vector4(radius, radius * 1.2, 1.0 if region < 0.8 else 0.0,
 					radius * 0.3))
+	pass
+
+# Limestone faces along the rocky sides of the coast, outside the desert: one every few metres
+# where the ground falls steeply to the sea, turned to face it and as tall as the drop there, so
+# the coast stands as broken rock the way the Amalfi coast does rather than as one smooth slope.
+func _stand_sea_cliffs(spots: PackedVector4Array, shapes: PackedVector4Array,
+		rolls: RandomNumberGenerator) -> void:
+	var corner: Vector2 = _corner()
+	var span: float = float(SIZE - 1) * PIXEL
+	var steps: int = floori(span / SEA_CLIFF_STEP)
+	var kinds: Array[int] = [Crop.CLIFF_LONG, Crop.CLIFF_SHORT, Crop.FACE_WIDE, Crop.FACE_TALL]
+	for row: int in range(steps):
+		for column: int in range(steps):
+			var spot: Vector2 = corner + (Vector2(float(column), float(row))
+					+ Vector2(rolls.randf(), rolls.randf())) * SEA_CLIFF_STEP
+			var roll: float = rolls.randf()
+			var height: float = _height_at(spot)
+			var drop: float = height - SEA_LEVEL
+			if drop < 2.0 or drop > 26.0 or _region_at(spot) > 0.8:
+				continue
+			var fall: Vector2 = _downhill(spot)
+			if fall.length() < 1.0 or _read_field(_trail_gap, spot) < 12.0 \
+					or _read_field(_river_gap, spot) < 20.0:
+				continue
+			var kind: int = kinds[mini(floori(roll * float(kinds.size())), kinds.size() - 1)]
+			var radius: float = lerpf(5.0, 9.0, roll)
+			var tall: float = maxf(drop * 0.9, radius)
+			spots.append(Vector4(spot.x, spot.y, atan2(fall.x, fall.y) + (roll - 0.5) * 0.6,
+					float(kind)))
+			shapes.append(Vector4(radius, tall, 1.0, tall * 0.2))
 	pass
 
 # Which way the finished ground falls at a spot, as its slope in metres a metre, on the map.
@@ -1515,7 +1560,9 @@ func _write(crops: Array) -> void:
 	pass
 
 # Writes one river's course along the surface of its water, from its spring to a little past its
-# mouth, for a River node to lay its water along.
+# mouth, for a River node to lay its water along: a point every few steps, and one every step
+# where the water falls faster than `COURSE_DROP` between them (down a beach to the sea), so the
+# curve through them never stands the water over its banks.
 func _write_river(index: int) -> void:
 	var course: PackedVector3Array = _courses[index]
 	var last: float = _mouths[index] + RIVER_PAST_COAST
@@ -1527,10 +1574,12 @@ func _write_river(index: int) -> void:
 					Vector2(course[step - 1].x, course[step - 1].y))
 		if walked > last:
 			break
-		if step % 4 != 0 and step != course.size() - 1:
+		var level: float = _river_surface(index, walked)
+		var falling: bool = not points.is_empty() and points[-1].y - level > COURSE_DROP
+		if step % 4 != 0 and step != course.size() - 1 and not falling:
 			continue
 		var middle: Vector2 = _world(Vector2(course[step].x, course[step].y))
-		points.append(Vector3(middle.x, _river_surface(index, walked), middle.y))
+		points.append(Vector3(middle.x, level, middle.y))
 	var curve: Curve3D = Curve3D.new()
 	for step: int in range(points.size()):
 		var handle: Vector3 = (points[mini(step + 1, points.size() - 1)]

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bye5hv4hovout"
-path.s3tc="res://.godot/imported/Bark_DeadTree.png-c868632d41ac40e7f59e813f806497a0.s3tc.ctex"
+uid="uid://dnbu6eglyqmew"
+path.s3tc="res://.godot/imported/marble_cliff_04_nor_gl.jpg-2236e3350e1c5c112c6cb3b12bb2395b.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/models/nature/kit/Bark_DeadTree.png"
-dest_files=["res://.godot/imported/Bark_DeadTree.png-c868632d41ac40e7f59e813f806497a0.s3tc.ctex"]
+source_file="res://assets/textures/limestone/marble_cliff_04_nor_gl.jpg"
+dest_files=["res://.godot/imported/marble_cliff_04_nor_gl.jpg-2236e3350e1c5c112c6cb3b12bb2395b.s3tc.ctex"]
 
 [params]
 
@@ -22,7 +22,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

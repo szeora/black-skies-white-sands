@@ -315,7 +315,8 @@ void fragment() {
 
 			vec2 cross_way = normalize(seaward + CROSS_WAY * tan(CROSS_TURN));
 			wave_tilt = (seaward * main.x / (swash_period * speed)
-					+ cross_way * cross.x / (cross_period * speed)) * fade;
+					+ cross_way * cross.x / (cross_period * speed)) * fade
+					* (1.0 - smoothstep(0.04, 0.3, footprint));
 			float since = fract(wave);
 			float near_crest = max(exp(-pow(since / 0.05, 2.0)),
 					exp(-pow((1.0 - since) / 0.035, 2.0)));

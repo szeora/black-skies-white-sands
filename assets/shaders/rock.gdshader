@@ -9,7 +9,8 @@ render_mode cull_disabled;
 // own already has the planes the joints would draw. A scanned mesh brings the normal map it was
 // baked with (`surface_normal`), which carries the detail its decimation took off, where the mesh
 // carries the tangents to read it by (a mesh without them would shade black). `pale` says which
-// stone it is: the desert's violet at 0, the white limestone of the mountains and the forest at 1.
+// stone it is: the desert's violet at 0, the Amalfi limestone of the mountains, the coast and the
+// forest at 1.
 // It is drawn from both sides, its back faces lit as if they faced out, since a scan is an open
 // shell. It merges into the land it stands on: toward its foot (within `foot_reach` of the ground
 // under it) it takes on the ground's own colour, sand, earth or the forest's green by the region
@@ -35,7 +36,7 @@ uniform float foot_reach = 1.4;
 uniform float foot_share : hint_range(0.0, 1.0) = 0.85;
 uniform float dust_share : hint_range(0.0, 1.0) = 0.3;
 uniform vec4 foot_sand : source_color = vec4(0.88, 0.88, 0.9, 1.0);
-uniform vec4 foot_earth : source_color = vec4(0.8, 0.77, 0.72, 1.0);
+uniform vec4 foot_earth : source_color = vec4(0.26, 0.3, 0.17, 1.0);
 uniform vec4 foot_woods : source_color = vec4(0.28, 0.38, 0.16, 1.0);
 
 varying vec3 world_spot;
@@ -81,8 +82,9 @@ void fragment() {
 	float foot = (1.0 - smoothstep(0.0, foot_reach, above)) * foot_share;
 	float dusted = smoothstep(0.6, 0.92, facing.y) * dust_share;
 	ALBEDO = mix(ALBEDO, ground, max(foot, dusted));
-	vec3 detailed = normalize(facing - rock_bumps(world_spot, facing, footprint)
-			* 0.8 - fractures.xyz * facet_share - grit.xyz);
+	vec3 detailed = normalize(facing - (rock_bumps(world_spot, facing, footprint)
+			* 0.8 + fractures.xyz * facet_share + grit.xyz) * (1.0 - pale * 0.7));
+	detailed = normalize(mix(detailed, limestone_facing(world_spot, detailed), pale));
 	NORMAL = normalize((VIEW_MATRIX * vec4(detailed, 0.0)).xyz);
 	ROUGHNESS = rock_roughness;
 }

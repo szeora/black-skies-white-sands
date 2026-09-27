@@ -54,10 +54,10 @@
 [ext_resource type="Resource" path="res://world/library/golems.tres" id="64_golems"]
 [ext_resource type="PackedScene" uid="uid://c6lvlit8cf3f3" path="res://assets/models/nature/scans/boulder_01.glb" id="65_guise"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/pines.tres" id="70_kind"]
+[ext_resource type="Resource" path="res://world/terrain/scatter/cypresses.tres" id="90_cypresses"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/holm_oaks.tres" id="71_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/olives.tres" id="72_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/maquis.tres" id="73_kind"]
-[ext_resource type="Resource" path="res://world/terrain/scatter/ferns.tres" id="74_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/weeds.tres" id="75_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/tufts.tres" id="76_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/flowers.tres" id="77_kind"]
@@ -69,7 +69,6 @@
 [ext_resource type="Resource" path="res://world/terrain/scatter/forest_stones.tres" id="83_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/boulders.tres" id="85_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/boulders_pale.tres" id="86_kind"]
-[ext_resource type="Resource" path="res://world/terrain/scatter/dead_trees.tres" id="87_kind"]
 
 [sub_resource type="CylinderShape3D" id="Shape_tower"]
 height = 16.0
@@ -128,8 +127,8 @@ script = ExtResource("37_field")
 terrain = NodePath("../Terrain")
 sea = NodePath("../Sea")
 grass = ExtResource("62_woods_grass")
-grows_from = 0.5
-grows_full = 0.64
+grows_from = 0.6
+grows_full = 0.7
 grows_most = 0.88
 regions = Vector2(-1, 0.8)
 reach = 0.8
@@ -140,7 +139,7 @@ unique_name_in_owner = true
 script = ExtResource("61_scatter")
 terrain = NodePath("../Terrain")
 sea = NodePath("../Sea")
-kinds = Array[ExtResource("63_kind_script")]([ExtResource("70_kind"), ExtResource("71_kind"), ExtResource("72_kind"), ExtResource("73_kind"), ExtResource("74_kind"), ExtResource("75_kind"), ExtResource("76_kind"), ExtResource("77_kind"), ExtResource("78_kind"), ExtResource("79_kind"), ExtResource("80_kind"), ExtResource("81_kind"), ExtResource("82_kind"), ExtResource("83_kind"), ExtResource("85_kind"), ExtResource("86_kind"), ExtResource("87_kind")])
+kinds = Array[ExtResource("63_kind_script")]([ExtResource("70_kind"), ExtResource("90_cypresses"), ExtResource("71_kind"), ExtResource("72_kind"), ExtResource("73_kind"), ExtResource("75_kind"), ExtResource("76_kind"), ExtResource("77_kind"), ExtResource("78_kind"), ExtResource("79_kind"), ExtResource("80_kind"), ExtResource("81_kind"), ExtResource("82_kind"), ExtResource("83_kind"), ExtResource("85_kind"), ExtResource("86_kind")])
 
 [node name="Vegetation" type="Node3D" parent="." unique_id=1823443897 node_paths=PackedStringArray("terrain", "sea")]
 script = ExtResource("29_grass")
