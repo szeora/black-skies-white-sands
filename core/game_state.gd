@@ -43,16 +43,13 @@ func start_run(run: SaveData) -> void:
 	run_started.emit(save_data)
 	pass
 
-# Records the encounter to fight, where on the map the party met it, where everyone stood, and
-# who caught whom unaware.
+# Records the encounter to fight, where on the map the party met it, and where everyone stood.
 func start_battle(encounter: Encounter, key: StringName, at: Vector2,
 		ally_spots: PackedVector3Array = PackedVector3Array(),
-		foe_spots: PackedVector3Array = PackedVector3Array(),
-		ambush: BattleRequest.Ambush = BattleRequest.Ambush.NONE) -> void:
+		foe_spots: PackedVector3Array = PackedVector3Array()) -> void:
 	battle_request = BattleRequest.against(encounter, key, save_data.day)
 	battle_request.ally_spots = ally_spots
 	battle_request.foe_spots = foe_spots
-	battle_request.ambush = ambush
 	save_data.world_position = at
 	save_data.in_world = true
 	pass

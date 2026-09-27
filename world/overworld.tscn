@@ -55,6 +55,8 @@
 [ext_resource type="PackedScene" uid="uid://c6lvlit8cf3f3" path="res://assets/models/nature/scans/boulder_01.glb" id="65_guise"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/pines.tres" id="70_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/cypresses.tres" id="90_cypresses"]
+[ext_resource type="Script" path="res://world/night_calls.gd" id="91_calls"]
+[ext_resource type="Script" path="res://world/wildlife/wildlife.gd" id="92_wildlife"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/holm_oaks.tres" id="71_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/olives.tres" id="72_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/maquis.tres" id="73_kind"]
@@ -226,6 +228,16 @@ terrain = NodePath("../../Terrain")
 [node name="Ripples" type="Node" parent="." unique_id=438538600]
 unique_name_in_owner = true
 script = ExtResource("24_ripples")
+
+[node name="Wildlife" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+unique_name_in_owner = true
+script = ExtResource("92_wildlife")
+terrain = NodePath("../Terrain")
+
+[node name="NightCalls" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+unique_name_in_owner = true
+script = ExtResource("91_calls")
+terrain = NodePath("../Terrain")
 
 [node name="Surf" parent="." unique_id=316243150 node_paths=PackedStringArray("sea", "ripples") instance=ExtResource("28_surf")]
 sea = NodePath("../Sea")

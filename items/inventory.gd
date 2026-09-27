@@ -61,14 +61,6 @@ func fitting(slot: Article.Slot) -> Array[Item]:
 			found.append(one)
 	return found
 
-# Every item in the bag of one category, as Article.category() names them.
-func of_category(called: String) -> Array[Item]:
-	var found: Array[Item] = []
-	for one: Item in items:
-		if one.article.category() == called:
-			found.append(one)
-	return found
-
 # -------------------------------------------------------------------------------------------------
 
 # Adds Sora to the purse, ignoring a negative amount.

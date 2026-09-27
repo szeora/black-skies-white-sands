@@ -14,6 +14,13 @@ uniform float far_scale = 220.0;
 uniform float far_cut = 0.978;
 uniform vec3 star_tint : source_color = vec3(1.0, 0.95, 0.98);
 
+uniform bool moon_on = true;
+uniform vec3 moon_tint : source_color = vec3(0.92, 0.94, 1.0);
+uniform float moon_size = 0.03;
+uniform float moon_glow = 6.0;
+uniform float halo_size = 0.14;
+uniform float halo_strength = 0.12;
+
 uniform vec3 band_normal = vec3(0.35, 0.3, 0.88);
 uniform vec3 band_tint : source_color = vec3(0.52, 0.36, 0.70);
 uniform float band_width = 0.22;
@@ -29,5 +36,11 @@ void sky() {
 			+ sky_stars(dir, far_scale, far_cut, star_sigma, star_spread) * (0.3 + belt);
 	vec3 night = sky_glow(dir, deep_tint, rim_tint, rim_fall, band_normal, band_tint, band_width,
 			band_strength, 4) + star_tint * glow * star_glow * smoothstep(0.0, 0.12, up);
+	if (moon_on && LIGHT0_ENABLED) {
+		float gap = acos(clamp(dot(dir, LIGHT0_DIRECTION), -1.0, 1.0));
+		float disc = 1.0 - smoothstep(moon_size * 0.92, moon_size, gap);
+		night += moon_tint * (disc * moon_glow * (0.8 + 0.2 * sky_fbm13(dir * 60.0, 3))
+				+ exp(-gap / halo_size) * halo_strength);
+	}
 	COLOR = dir.y >= 0.0 ? night : mix(rim_tint, ground_tint, clamp(-dir.y * 4.0, 0.0, 1.0));
 }

@@ -12,7 +12,6 @@
 [ext_resource type="Script" path="res://characters/nightmare.gd" id="32_nightmare"]
 [ext_resource type="Script" path="res://battle/turn_cycle.gd" id="10_cycle"]
 [ext_resource type="Script" path="res://battle/phases/opening.gd" id="11_opening"]
-[ext_resource type="Script" path="res://battle/phases/ambush.gd" id="33_ambush"]
 [ext_resource type="Script" path="res://battle/phases/round.gd" id="12_round"]
 [ext_resource type="Script" path="res://battle/phases/turn.gd" id="13_turn"]
 [ext_resource type="Script" path="res://battle/phases/player.gd" id="14_player"]
@@ -62,11 +61,7 @@ initial_state = NodePath("Opening")
 
 [node name="Opening" type="Node" parent="Cycle" node_paths=PackedStringArray("after_opening")]
 script = ExtResource("11_opening")
-after_opening = NodePath("../Ambush")
-
-[node name="Ambush" type="Node" parent="Cycle" node_paths=PackedStringArray("after_ambush")]
-script = ExtResource("33_ambush")
-after_ambush = NodePath("../Round")
+after_opening = NodePath("../Round")
 
 [node name="Round" type="Node" parent="Cycle" node_paths=PackedStringArray("after_round")]
 script = ExtResource("12_round")

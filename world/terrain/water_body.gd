@@ -114,8 +114,9 @@ func seaward_at(x: float, z: float) -> Vector2:
 	return rise.normalized() if rise.length() > 0.0001 else Vector2(0.0, 1.0)
 
 # The spots along this water's waterline where the ground rises out of it steeper than `slope`
-# (metres up a metre in): rock the waves break against. Read off the shore field, one spot a cell
-# at most, at the waterline itself; none for a water without waves.
+# (metres up a metre in): rock the waves break against, or, with no slope at all (-INF), the
+# whole waterline. Read off the shore field, one spot a cell at most, at the waterline itself;
+# none for a water without waves.
 func steep_waterline(slope: float) -> PackedVector3Array:
 	var found: PackedVector3Array = PackedVector3Array()
 	if _shore == null or terrain == null:

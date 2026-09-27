@@ -1,9 +1,9 @@
 extends Node
 
 # The fight itself (GAME.md, Combat): intents declared and held to, Defiances readied and enacted
-# against the move in front of them (strike first, cancel, take the blow), Fracture, ambushes,
-# falls that scar the attribute of the blow, the Dreamer banished on a fourth, the planner inside
-# a frame, and an autoplayed fight reaching a result.
+# against the move in front of them (strike first, cancel, take the blow), Fracture, falls that
+# scar the attribute of the blow, the Dreamer banished on a fourth, the planner inside a frame,
+# and an autoplayed fight reaching a result.
 
 const BATTLE: PackedScene = preload("res://battle/battle.tscn")
 const WARDED: Condition = preload("res://characters/conditions/warded.tres")
@@ -34,8 +34,6 @@ func _ready() -> void:
 	_check_fracture(battle)
 	_check_falls(battle)
 	await _drop(battle)
-	await _check_ambush(BattleRequest.Ambush.PARTY)
-	await _check_ambush(BattleRequest.Ambush.FOES)
 	battle = await _stage()
 	battle.set_process(true)
 	await _autoplay(battle)
@@ -291,32 +289,6 @@ func _check_falls(battle: Battle) -> void:
 	battle.runner.resolve_all()
 	_expect(battle.banished and battle.verdict() == 0,
 			"the Dreamer's fourth fall ends the battle and sends them home")
-	pass
-
-# That whoever caught the other unaware opens with a free one-Energy strike from every unit of
-# its side on a random enemy, before the first round.
-func _check_ambush(side: BattleRequest.Ambush) -> void:
-	var battle: Battle = BATTLE.instantiate() as Battle
-	battle.ambush = side
-	var struck: Dictionary[Entity.Team, int] = {}
-	get_tree().root.add_child(battle)
-	battle.cycle.rush()
-	battle.runner.began.connect(func(made: Outcome) -> void:
-			if made.order != null and made.order.free:
-				var team: Entity.Team = made.order.actor.team
-				struck[team] = struck.get(team, 0) + 1)
-	var frames: int = 0
-	while battle.cycle.round_number < 1 and frames < 3000:
-		await _frames(1)
-		frames += 1
-	var striking: Entity.Team = Entity.Team.ALLY if side == BattleRequest.Ambush.PARTY \
-			else Entity.Team.FOE
-	var other: Entity.Team = Entity.Team.FOE if striking == Entity.Team.ALLY \
-			else Entity.Team.ALLY
-	_expect(struck.get(striking, 0) == battle.formation.line_of(striking).size()
-			and struck.get(other, 0) == 0, "%s ambush: every one of them strikes once, free: %s"
-			% ["the party's" if striking == Entity.Team.ALLY else "the foes'", struck])
-	await _drop(battle)
 	pass
 
 # That an autoplayed fight, the party on a brain and the prompts answered, reaches a result, and

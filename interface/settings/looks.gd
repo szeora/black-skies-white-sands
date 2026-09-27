@@ -8,6 +8,7 @@ extends SettingsPage
 @onready var whole: CheckButton = %Whole
 @onready var shake: CheckButton = %Shake
 @onready var sizes: OptionButton = %Sizes
+@onready var quality: OptionButton = %Quality
 @onready var effects: VBoxContainer = %Effects
 
 var _pips: Dictionary[StringName, CheckButton] = {}
@@ -16,11 +17,14 @@ var _pips: Dictionary[StringName, CheckButton] = {}
 # HOOKS
 # =================================================================================================
 
-# Wires the fullscreen, size, shake and effect controls.
+# Wires the fullscreen, size, shake, quality and effect controls.
 func _ready() -> void:
 	whole.toggled.connect(func(on: bool) -> void: Settings.set_fullscreen(on))
 	shake.toggled.connect(func(on: bool) -> void: Settings.set_shake(on))
 	sizes.item_selected.connect(_on_size)
+	for index: int in range(Settings.QUALITIES.size()):
+		quality.add_item(Settings.QUALITIES[index], index)
+	quality.item_selected.connect(func(index: int) -> void: Settings.set_quality(index))
 	_build_effects()
 	pass
 
@@ -35,6 +39,7 @@ func repaint() -> void:
 		if offered[index] == Settings.window_size:
 			sizes.selected = index
 	sizes.disabled = Settings.fullscreen
+	quality.selected = Settings.quality
 	for mark: StringName in _pips:
 		_pips[mark].set_pressed_no_signal(Settings.look(mark))
 	pass

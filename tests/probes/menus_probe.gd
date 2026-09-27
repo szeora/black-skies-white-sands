@@ -252,6 +252,20 @@ func _check_system() -> void:
 	pip.button_pressed = true
 	await _frames(2)
 	_expect(Settings.ambient_occlusion and sky.environment.ssao_enabled, "and back on again")
+	var graded: int = Settings.quality
+	var aura: bool = Settings.ambient_occlusion
+	looks.quality.item_selected.emit(Settings.LOW)
+	await _frames(2)
+	_expect(looks.quality.item_count == Settings.QUALITIES.size() and Settings.quality == Settings.LOW
+			and not sky.environment.volumetric_fog_enabled and not get_viewport().use_taa
+			and Settings.draw_reach() < 1.0,
+			"the Quality picker sets Low: fewer lines, no haze in the air, no smoothing, less drawn")
+	looks.quality.item_selected.emit(Settings.HIGH)
+	await _frames(2)
+	_expect(Settings.quality == Settings.HIGH and sky.environment.volumetric_fog_enabled
+			and get_viewport().use_taa and Settings.draw_reach() == 1.0, "and High brings them back")
+	Settings.set_quality(graded)
+	Settings.set_look(&"ambient_occlusion", aura)
 	_expect(sky.compositor == null or sky.compositor.compositor_effects.is_empty(),
 			"and nothing is painted over the world: the picture is the renderer's own")
 	system.cycle(1)
@@ -350,9 +364,20 @@ func _check_hud() -> void:
 	await _frames(2)
 	_expect(hud.page.visible and not hud.diamond.visible and hud.heading.text == "Action",
 			"1 opens the Actions")
-	var entry: Button = hud.entries.get_child(0) as Button
-	_expect(entry.text.begins_with("Attack") and entry.text.contains("1 en"),
-			"listed with their cost: %s" % entry.text)
+	var entry: DeedCard = hud.entries.get_child(0) as DeedCard
+	var faces: String = " / ".join(entry.find_children("*", "Label", true, false).map(
+			func(line: Label) -> String: return line.text))
+	_expect(entry != null and faces.begins_with("Attack / 1 Energy")
+			and entry.summary.contains("damage"),
+			"laid out as cards with their price and what they do: %s | %s" % [faces,
+			entry.summary])
+	entry.grab_focus()
+	await _frames(1)
+	var boxes: PackedStringArray = []
+	for box: Node in hud.glossary.get_children():
+		boxes.append((box.find_children("*", "Label", true, false)[0] as Label).text)
+	_expect(hud.glossary.visible and ", ".join(boxes).contains("Energy"),
+			"and its keywords explained beside the page: %s" % ", ".join(boxes))
 	entry.pressed.emit()
 	await _frames(4)
 	_expect(battle.controller.deed != null and battle.controller.aimed != null

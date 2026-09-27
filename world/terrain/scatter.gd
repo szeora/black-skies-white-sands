@@ -71,6 +71,7 @@ var _near_width: int = 0
 var _near_height: int = 0
 var _sea_level: float = -INF
 var _laid: bool = false
+var _reach_scale: float = 1.0
 
 # =================================================================================================
 # METHODS
@@ -111,10 +112,13 @@ func suits(kind: ScatterKind, x: float, z: float) -> float:
 # HOOKS
 # =================================================================================================
 
-# Gets ready once the terrain and the waters are, then lays everything round the camera at once.
+# Takes how far the chosen graphics quality draws the dressing (Settings.draw_reach(), all of it
+# in the editor), gets ready once the terrain and the waters are, then lays everything round the
+# camera at once.
 func _ready() -> void:
 	if terrain == null or kinds.is_empty():
 		return
+	_reach_scale = 1.0 if Engine.is_editor_hint() else Settings.draw_reach()
 	_setup.call_deferred()
 	pass
 
@@ -333,14 +337,14 @@ func _cell_of(kind: ScatterKind) -> float:
 
 # Whether a kind still wants a cell laid: within its reach of the subject.
 func _wanted(key: Vector3i) -> bool:
-	return _gap_to(key) <= kinds[key.z].reach
+	return _gap_to(key) <= kinds[key.z].reach * _reach_scale
 
 # Queues every cell each kind wants and does not hold yet, nearest first, lets go of every cell
 # it holds that has fallen well out of its reach, and lets only the near ones cast shadows.
 func _plan() -> void:
 	var middle: Vector2 = Vector2(_focus.x, _focus.z)
 	for index: int in range(kinds.size()):
-		var reach: float = kinds[index].reach
+		var reach: float = kinds[index].reach * _reach_scale
 		var size: float = _cell_of(kinds[index])
 		var first: Vector2i = Vector2i(((middle - Vector2.ONE * reach) / size).floor())
 		var last: Vector2i = Vector2i(((middle + Vector2.ONE * reach) / size).floor())
@@ -351,7 +355,7 @@ func _plan() -> void:
 					_queue.append(key)
 					_queued[key] = true
 	for key: Vector3i in _cells.keys():
-		if _gap_to(key) > kinds[key.z].reach + LINGER:
+		if _gap_to(key) > kinds[key.z].reach * _reach_scale + LINGER:
 			_let_go(key)
 		else:
 			_shade(key)
@@ -362,7 +366,8 @@ func _plan() -> void:
 # Whether a cell's meshes cast shadows: only a kind that does, only near the subject, and never
 # a tree itself, whose stand-in casts for it.
 func _shade(key: Vector3i) -> void:
-	var casting: bool = kinds[key.z].shadows and _gap_to(key) <= kinds[key.z].shadow_reach \
+	var casting: bool = kinds[key.z].shadows \
+			and _gap_to(key) <= kinds[key.z].shadow_reach * _reach_scale \
 			and not _crowned(kinds[key.z])
 	for shown: Node in _cells[key]:
 		if shown.has_meta(&"proxy"):
@@ -428,7 +433,7 @@ func _draw(kind: ScatterKind, mesh: Mesh, buffer: PackedFloat32Array) -> MultiMe
 	many.buffer = buffer
 	var shown: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	shown.multimesh = many
-	shown.visibility_range_end = kind.reach + _cell_of(kind)
+	shown.visibility_range_end = kind.reach * _reach_scale + _cell_of(kind)
 	shown.lod_bias = TREE_DETAIL if _crowned(kind) else 1.0
 	shown.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(shown)

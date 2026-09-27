@@ -1,0 +1,110 @@
+class_name Glossary
+extends RefCounted
+
+# The keywords a deed's card can name and what each one means, for the help boxes the battle shows
+# beside the cards (BattleHud): every element and Condition under its own name and blurb (their
+# resources hold the rule, so the box and the rule never disagree), the four pools, the four
+# attributes, and the few rules a card leans on. The texts of the pools, attributes and rules are
+# placeholders written from GAME.md and KITS.md, for Roberto to replace.
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+const CONDITIONS: String = "res://characters/conditions/"
+const RULE_TINT: Color = Palette.GOLD
+const LIGHTEN: float = 0.35
+const RULES: Dictionary[String, String] = {
+	"Defiance": "Held instead of acting, as the whole of a turn. Its Essence is spent only when "
+			+ "it is enacted against an enemy's move, and it lapses when its holder's turn comes "
+			+ "round again.",
+	"Test": "The target rolls the named skill against 10 + your driving attribute. Only the "
+			+ "stacks and Conditions ride on it; the damage always lands.",
+	"Contest": "Your skill against the target's, ties to the target. Only the stacks and "
+			+ "Conditions ride on it; the damage always lands.",
+}
+const POOLS: Dictionary[String, String] = {
+	"Energy": "Paid for Actions and for using items. Refills at the start of every turn.",
+	"Power": "Paid for Spells. Comes back only on a Rest.",
+	"Essence": "Paid for Defiances. Comes back only on a Rest.",
+	"Life": "At none, the bearer falls, out of the fight, and is scarred by the blow's "
+			+ "attribute.",
+}
+const ATTRIBUTES: Dictionary[String, String] = {
+	"Strength": "Drives the blows it is named in, and adds to Life.",
+	"Dexterity": "Drives the blows it is named in, and adds to Energy.",
+	"Intellect": "Drives the deeds it is named in, and adds to Power.",
+	"Psyche": "Drives the deeds it is named in, and adds to Essence.",
+}
+
+# -------------------------------------------------------------------------------------------------
+
+static var _entries: Dictionary[String, Dictionary] = {}
+static var _pattern: RegEx = null
+
+# =================================================================================================
+# METHODS
+# =================================================================================================
+
+# Every keyword and what it means, gathered once: its text, the colour it is shown in, and what
+# kind of thing it is (an Element, a Condition or a Rule).
+static func entries() -> Dictionary[String, Dictionary]:
+	if not _entries.is_empty():
+		return _entries
+	for key: StringName in Element.KEYS:
+		var element: Element = Element.of(key)
+		if element != null:
+			_entries[element.display_name] = {"text": element.blurb, "kind": "Element",
+					"tint": element.tint.lightened(LIGHTEN)}
+	for file: String in ResourceLoader.list_directory(CONDITIONS):
+		var condition: Condition = load(CONDITIONS + file) as Condition \
+				if file.ends_with(".tres") else null
+		if condition != null and not condition.blurb.is_empty():
+			_entries[condition.display_name] = {"text": condition.blurb, "kind": "Condition",
+					"tint": condition.tint.lightened(LIGHTEN)}
+	for word: String in RULES:
+		_entries[word] = {"text": RULES[word], "kind": "Rule", "tint": RULE_TINT}
+	for word: String in POOLS:
+		_entries[word] = {"text": POOLS[word], "kind": "Pool", "tint": RULE_TINT}
+	for word: String in ATTRIBUTES:
+		_entries[word] = {"text": ATTRIBUTES[word], "kind": "Attribute", "tint": RULE_TINT}
+	return _entries
+
+# The keywords a text names, each once, in the order it first names them.
+static func found_in(text: String) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for hit: RegExMatch in Glossary._keywords().search_all(text):
+		if not found.has(hit.get_string()):
+			found.append(hit.get_string())
+	return found
+
+# A text with every keyword in it coloured the way its help box is, as BBCode.
+static func marked(text: String) -> String:
+	var shown: String = ""
+	var from: int = 0
+	var known: Dictionary[String, Dictionary] = Glossary.entries()
+	for hit: RegExMatch in Glossary._keywords().search_all(text):
+		var word: String = hit.get_string()
+		shown += text.substr(from, hit.get_start() - from)
+		shown += "[color=#%s]%s[/color]" % [(known[word]["tint"] as Color).to_html(false), word]
+		from = hit.get_end()
+	return shown + text.substr(from)
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# One pattern matching any keyword as a whole word, the longest first, so "Iron Body" wins over
+# a shorter name inside it.
+static func _keywords() -> RegEx:
+	if _pattern != null:
+		return _pattern
+	var words: Array[String] = []
+	words.assign(Glossary.entries().keys())
+	words.sort_custom(func(first: String, second: String) -> bool:
+			return first.length() > second.length())
+	var escaped: PackedStringArray = []
+	for word: String in words:
+		escaped.append(word.replace("'", "\\'"))
+	_pattern = RegEx.create_from_string("\\b(%s)\\b" % "|".join(escaped))
+	return _pattern

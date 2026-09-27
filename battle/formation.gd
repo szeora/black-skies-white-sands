@@ -2,15 +2,19 @@ class_name Formation
 extends Node3D
 
 # The battlefield as two lineups facing each other (GAME.md, Battlefield): the party on one side,
-# its enemies on the other, each side one beside the other. The stage's own x runs from the party
-# to its enemies, so a stage turned to any bearing lays out the same. Nothing about where a unit
-# stands changes what it can reach: anyone may be aimed at from anywhere.
+# its enemies on the other, a good way apart (`LINE_GAP`), each side one beside the other along a
+# gentle arc, its middle drawn back from the other side and its ends forward (`ARC_DEPTH`, less
+# for the enemies), the way a party stands rather than a rank on parade. The stage's own x runs
+# from the party to its enemies, so a stage turned to any bearing lays out the same. Nothing about
+# where a unit stands changes what it can reach: anyone may be aimed at from anywhere.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const LINE_GAP: float = 8.0
+const LINE_GAP: float = 12.0
+const ARC_DEPTH: float = 2.0
+const FOE_ARC: float = 1.0
 const SPACING: float = 4.0
 const MARCH_BACK: float = 14.0
 const MARCH_STEP: float = 0.12
@@ -40,7 +44,7 @@ func line_of(team: Entity.Team) -> Array[Entity]:
 	return found
 
 # Where one unit stands in the stage's own frame: its side's line, spaced by how big everyone in
-# it stands, centred.
+# it stands, centred, and bowed back in the middle.
 func seat_of(unit: Entity) -> Vector3:
 	var line: Array[Entity] = line_of(unit.team)
 	var widths: Array[float] = []
@@ -56,7 +60,9 @@ func seat_of(unit: Entity) -> Vector3:
 			break
 		along += widths[index]
 	var side: float = -1.0 if unit.team == Entity.Team.ALLY else 1.0
-	return Vector3(side * LINE_GAP * 0.5, 0.0, at)
+	var bend: float = 1.0 - pow(at / maxf(span * 0.5, 0.01), 2.0)
+	var depth: float = (ARC_DEPTH if unit.team == Entity.Team.ALLY else FOE_ARC) * bend
+	return Vector3(side * (LINE_GAP * 0.5 + depth), 0.0, at)
 
 # Puts every unit in its seat on the ground, at once.
 func arrange() -> void:

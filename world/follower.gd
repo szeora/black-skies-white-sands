@@ -29,6 +29,10 @@ const BACKWARD: float = -0.2
 const DANGER_WEIGHT: float = 2.0
 const GIVE_UP: float = -0.5
 const LOST: float = 28.0
+const JUMP_LAG: float = 0.12
+const LINGER_AFTER: float = 5.0
+const LINGER_REACH: float = 9.0
+const FACE_RATE: float = 3.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -37,11 +41,13 @@ const LOST: float = 28.0
 var record: Character = null
 var leader: PlayerBody = null
 var place: int = 1
+var lingering: bool = false
 
 var _walking: bool = false
 var _stalled: float = 0.0
 var _detour: float = 0.0
 var _detour_side: float = 1.0
+var _still: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -52,6 +58,8 @@ func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
 	record = one
 	leader = ahead
 	place = spot
+	if not leader.jumped.is_connected(_on_leader_jumped):
+		leader.jumped.connect(_on_leader_jumped)
 	rotation.y = ahead.rotation.y
 	global_position = _grounded(ahead.slot_for(spot), ahead.global_position)
 	reset_physics_interpolation()
@@ -79,15 +87,29 @@ func crowd_push() -> Vector3:
 
 # Walks toward its place behind the leader with a dead band, so a follower stops rather than
 # jitters, steering round whatever is in the way; one left hopelessly far behind catches up at
-# its place at once.
+# its place at once. Once the leader has stood still a while (`LINGER_AFTER`) and the follower
+# has come to rest, it lingers: it stays where it is, arms folded or talking with the others,
+# whatever the leader does, until the leader walks off further than `LINGER_REACH`, and then it
+# runs after them.
 func _physics_process(delta: float) -> void:
 	if leader == null:
 		return
 	var slot: Vector3 = leader.slot_for(place)
-	if Walker.flat(leader.global_position - global_position).length() > LOST:
+	var gap: float = Walker.flat(leader.global_position - global_position).length()
+	if gap > LOST:
 		global_position = _grounded(slot, leader.global_position)
 		reset_physics_interpolation()
 		velocity = Vector3.ZERO
+		_linger(false)
+		return
+	_still = _still + delta if Walker.flat(leader.velocity).length() < STIR else 0.0
+	if lingering and gap > LINGER_REACH:
+		_linger(false)
+	elif not lingering and not _walking and _still > LINGER_AFTER:
+		_linger(true)
+	if lingering:
+		move(Vector3.ZERO, GRIP, delta)
+		_face_company(delta)
 		return
 	var away: Vector3 = Walker.flat(slot - global_position)
 	var want: Vector3 = Vector3.ZERO
@@ -101,12 +123,51 @@ func _physics_process(delta: float) -> void:
 	var push: Vector3 = crowd_push()
 	if push.length() > YIELD_STIR:
 		want += push.normalized() * leader.speed * YIELD_SHARE
+	if leader.sliding and not sliding:
+		slide()
+	elif sliding and not leader.sliding:
+		stop_sliding()
 	move(want, GRIP, delta)
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Jumps a beat after the leader does, the further back in the trail the later, so the party
+# springs up one after another.
+func _on_leader_jumped() -> void:
+	await get_tree().create_timer(JUMP_LAG * float(place)).timeout
+	if is_inside_tree():
+		jump()
+	pass
+
+# Starts or stops lingering: a pose to hold while it waits (talking every other one, the rest
+# with their arms folded), or none.
+func _linger(on: bool) -> void:
+	if on == lingering:
+		return
+	lingering = on
+	body.rest((&"talk" if place % 2 == 1 else &"wait") if on else &"")
+	pass
+
+# Turns a lingering follower slowly toward whoever it keeps company with: the one it talks to,
+# the nearest of the others, or the leader when it waits.
+func _face_company(delta: float) -> void:
+	var toward: Vector3 = leader.global_position
+	if body.resting() == &"talk":
+		var nearest: float = INF
+		for one: Node3D in _neighbours():
+			var span: float = global_position.distance_to(one.global_position)
+			if span < nearest:
+				nearest = span
+				toward = one.global_position
+	var way: Vector3 = Walker.flat(toward - global_position)
+	if way.length() < 0.01:
+		return
+	rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), minf(FACE_RATE * delta, 1.0))
+	heading = Walker.flat(-global_basis.z).normalized()
+	pass
 
 # The goal turned aside while a follower is detouring round something it walked into: stalled
 # against it for a moment, it follows along it to whichever side is clearer, then tries again.

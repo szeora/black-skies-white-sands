@@ -5,22 +5,19 @@ extends Node3D
 # does: it wanders round where it was placed, or walks a patrol route when it has Marker3D
 # waypoints for children. It sees in a cone in front of it and nothing behind it, so the party can
 # walk up on it unseen; once it has noticed the party it runs at them, and gives up when they have
-# been out of sight a while or it has strayed too far from home. Touching starts the fight, and who
-# was caught unaware decides the ambush: a pack that never noticed the party is ambushed by it, and
-# a pack that ran the party down ambushes them.
+# been out of sight a while or it has strayed too far from home. Touching starts the fight.
 #
 # A pack can lie in wait instead (`dormant`), the way the reference project's golems do: each of
 # its foes lies as a boulder (`guise`) among the rocks round it, neither moving nor seen on the
 # map, with only a slow breath to give it away. When the party comes within `rouse_range` the
 # boulders shake and rise, which nothing interrupts, and the foes stand up where they lay and run
-# the party down, so it is always the pack that ambushes. Once it has walked home again it lies
-# back down.
+# the party down. Once it has walked home again it lies back down.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-signal engaged(group: EnemyGroup, ambush: BattleRequest.Ambush)
+signal engaged(group: EnemyGroup)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -107,17 +104,6 @@ func sees(point: Vector3) -> bool:
 		return false
 	var facing: Vector3 = Vector3(-sin(_heading), 0.0, -cos(_heading))
 	return facing.angle_to(way.normalized()) <= deg_to_rad(sight_angle) * 0.5
-
-# Who is caught unaware if the pack and the party touch now: the pack while it has not noticed
-# them, the party while the pack is running them down or springing up from where it lay in wait,
-# and nobody in between.
-func ambush_now() -> BattleRequest.Ambush:
-	match mood:
-		Mood.CALM, Mood.RETURN:
-			return BattleRequest.Ambush.PARTY
-		Mood.CHASE, Mood.DORMANT, Mood.ROUSING:
-			return BattleRequest.Ambush.FOES
-	return BattleRequest.Ambush.NONE
 
 # Whether the pack is lying in wait as rocks, and so shows nowhere on the map.
 func lurking() -> bool:
@@ -236,7 +222,7 @@ func _physics_process(delta: float) -> void:
 				if dormant:
 					_disguise()
 	if quarry.touchable() and _touching(target):
-		engaged.emit(self, ambush_now())
+		engaged.emit(self)
 	pass
 
 # =================================================================================================

@@ -30,7 +30,8 @@ plays on any model.
    Place** for walks and runs), put it in `assets/models/mixamo/moves/`, and import it the same way
    with the same bone map (and **Loop** on for anything that repeats). Every model then plays it
    under the file's name. The game asks for `strike` (a weapon attack), `cast` (a spell), `fall`
-   (knocked out), `cheer` (a victory), `agree` and `headShake` (conversation), `swim` (a front
-   crawl, played lying along the water; tick **In Place**), and `idle`, `walk`
-   and `run`; a file named for one of those replaces the placeholder motion. Anything else is kept
-   for later.
+   (knocked out), `cheer` (a victory), `agree` and `headShake` (conversation), `swim` and `tread`
+   (swimming under way and at rest; tick **In Place**), `jump_start`, `jump`, `jump_land`,
+   `slide_start`, `slide`, `slide_end`, `talk`, `wait`, and `idle`, `walk` and `run`; a file named
+   for one of those replaces the motion the game plays today (most of them from Quaternius's
+   libraries, `assets/models/moves/`). Anything else is kept for later.

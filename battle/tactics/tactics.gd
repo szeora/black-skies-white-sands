@@ -16,7 +16,6 @@ const ESSENCE_WORTH: float = 2.0
 const GAIN_WORTH: float = 0.25
 const FRIENDLY_SCALE: float = 2.0
 const DECLARE_EDGE: float = 0.0
-const STATUS_HORIZON: int = 2
 const FRAIL_WORTH: float = 16.0
 const BOOST_WORTH: float = 4.0
 

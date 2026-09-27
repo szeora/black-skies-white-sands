@@ -47,6 +47,13 @@ const PLACEHOLDER_STINGS: Dictionary[StringName, String] = {
 	&"step_water2": "res://assets/audio/step_water2_placeholder.wav",
 	&"step_water3": "res://assets/audio/step_water3_placeholder.wav",
 	&"splash": "res://assets/audio/splash_placeholder.wav",
+	&"wave1": "res://assets/audio/wave1_placeholder.wav",
+	&"wave2": "res://assets/audio/wave2_placeholder.wav",
+	&"wave3": "res://assets/audio/wave3_placeholder.wav",
+	&"wave4": "res://assets/audio/wave4_placeholder.wav",
+	&"call_scops": "res://assets/audio/call_scops_placeholder.wav",
+	&"call_tawny": "res://assets/audio/call_tawny_placeholder.wav",
+	&"croak": "res://assets/audio/croak_placeholder.wav",
 }
 
 const PLACEHOLDER_TRACKS: Dictionary[StringName, String] = {
@@ -181,14 +188,6 @@ func muffle(on: bool) -> void:
 # Whether the music and the ambience are muffled now.
 func muffled() -> bool:
 	return _muffled
-
-# Sets one audio bus to a 0..1 level, converted to decibels.
-func set_bus_volume(bus: StringName, loud: float) -> void:
-	var index: int = AudioServer.get_bus_index(bus)
-	if index < 0:
-		return
-	AudioServer.set_bus_volume_db(index, linear_to_db(clampf(loud, 0.0, 1.0)))
-	pass
 
 # =================================================================================================
 # HOOKS

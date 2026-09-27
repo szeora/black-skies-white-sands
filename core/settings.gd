@@ -17,15 +17,20 @@ const BUSES: Dictionary[StringName, StringName] = {
 }
 
 const RENDER_HEIGHT: float = 1080.0
-const RENDER_LEAST: float = 0.5
+const RENDER_LEAST: float = 0.3
+const QUALITIES: Array[String] = ["Low", "Medium", "High"]
+const QUALITY_LINES: Array[float] = [0.6, 0.8, 1.0]
+const QUALITY_REACH: Array[float] = [0.6, 0.8, 1.0]
+const LOW: int = 0
+const HIGH: int = 2
 
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080),
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
 
 const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
-		&"interact", &"select", &"cancel", &"end_turn", &"command_action", &"command_spell",
-		&"command_defiance", &"command_item", &"pause", &"tab_left", &"tab_right", &"focus_left",
-		&"focus_right"]
+		&"jump", &"slide", &"interact", &"select", &"cancel", &"end_turn", &"command_action",
+		&"command_spell", &"command_defiance", &"command_item", &"pause", &"tab_left",
+		&"tab_right", &"focus_left", &"focus_right"]
 
 const LOOKS: Dictionary[StringName, String] = {
 	&"ambient_occlusion": "Ambient occlusion",
@@ -33,11 +38,13 @@ const LOOKS: Dictionary[StringName, String] = {
 	&"haze": "Distance haze",
 	&"shadows": "Shadows",
 	&"brushwork": "Brushwork",
+	&"smoothing": "Smooth edges",
 }
 
 const NAMES: Dictionary[StringName, String] = {
 	&"move_up": "Walk up", &"move_down": "Walk down", &"move_left": "Walk left",
-	&"move_right": "Walk right", &"interact": "Interact", &"select": "Choose",
+	&"move_right": "Walk right", &"jump": "Jump", &"slide": "Slide",
+	&"interact": "Interact", &"select": "Choose",
 	&"cancel": "Back", &"end_turn": "End turn", &"command_action": "Battle: Action",
 	&"command_spell": "Battle: Spell", &"command_defiance": "Battle: Defiance",
 	&"command_item": "Battle: Item", &"pause": "Pause",
@@ -60,6 +67,8 @@ var bloom: bool = true
 var haze: bool = true
 var shadows: bool = true
 var brushwork: bool = false
+var smoothing: bool = false
+var quality: int = LOW
 
 var bindings: Dictionary[StringName, Dictionary] = {}
 
@@ -119,9 +128,28 @@ func set_look(key: StringName, on: bool) -> void:
 	if not LOOKS.has(key):
 		return
 	set(key, on)
+	fit_render_scale()
 	save()
 	changed.emit()
 	pass
+
+# Sets the graphics quality, Low, Medium or High (`QUALITIES`), and with it the looks that suit it:
+# Low turns the smoothing and the ambient occlusion off, the others turn the smoothing on; each
+# can be turned back afterwards. Saves and announces it.
+func set_quality(level: int) -> void:
+	quality = clampi(level, LOW, HIGH)
+	smoothing = quality > LOW
+	if quality == LOW:
+		ambient_occlusion = false
+	fit_render_scale()
+	save()
+	changed.emit()
+	pass
+
+# How far the dressing, the grass and the like are drawn at the chosen quality, as a share of how
+# far they are drawn at High.
+func draw_reach() -> float:
+	return QUALITY_REACH[quality]
 
 # Whether a night effect is on.
 func look(key: StringName) -> bool:
@@ -150,15 +178,20 @@ func apply_display() -> void:
 	DisplayServer.window_set_position(Vector2i(gap))
 	pass
 
-# Draws the 3D at about 1080 lines whatever the screen, upscaled with FSR, so a Retina or 4K
-# display costs what a 1080p one does; the interface keeps the screen's full resolution.
+# Draws the 3D at about 1080 lines whatever the screen at High (fewer at Medium and Low,
+# `QUALITY_LINES`), upscaled with FSR, so a Retina or 4K display costs what a 1080p one does; the
+# interface keeps the screen's full resolution. Edges are smoothed over time (TAA) while the Smooth
+# edges look is on, which melts the grass's blades and the dressing's dithered fades into one
+# another.
 func fit_render_scale() -> void:
 	var view: Viewport = get_viewport()
 	var tall: float = float(view.get_texture().get_size().y)
-	var scale: float = clampf(RENDER_HEIGHT / maxf(tall, 1.0), RENDER_LEAST, 1.0)
+	var scale: float = clampf(RENDER_HEIGHT * QUALITY_LINES[quality] / maxf(tall, 1.0),
+			RENDER_LEAST, 1.0)
 	view.scaling_3d_scale = scale
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if scale < 0.95 \
 			else Viewport.SCALING_3D_MODE_BILINEAR
+	view.use_taa = smoothing
 	pass
 
 # =================================================================================================
@@ -259,6 +292,8 @@ func save() -> void:
 		"haze": haze,
 		"shadows": shadows,
 		"brushwork": brushwork,
+		"smoothing": smoothing,
+		"quality": quality,
 		"bindings": bindings,
 	}, "\t"))
 	file.close()
@@ -281,6 +316,10 @@ func _read() -> void:
 	screen_shake = bool(kept.get("screen_shake", screen_shake))
 	for key: StringName in LOOKS:
 		set(key, bool(kept.get(String(key), get(key))))
+	quality = clampi(int(kept.get("quality", LOW)), LOW, HIGH)
+	if not kept.has("quality"):
+		smoothing = false
+		ambient_occlusion = false
 	bindings.clear()
 	for action: Variant in kept.get("bindings", {}):
 		bindings[StringName(str(action))] = (kept.get("bindings", {}) as Dictionary)[action]

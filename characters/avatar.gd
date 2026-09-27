@@ -32,7 +32,16 @@ const FEMALE_MODEL: String = "res://assets/models/mixamo/xbot.glb"
 const MALE_MODEL: String = "res://assets/models/mixamo/ybot.fbx"
 const MOVES_FROM: String = FEMALE_MODEL
 const MOVES_FOLDER: String = "res://assets/models/mixamo/moves/"
+const LIBRARIES: Array[String] = ["res://assets/models/moves/universal_animation_library.glb",
+		"res://assets/models/moves/universal_animation_library_2.glb"]
 const MOVES: StringName = &"moves"
+const CLIPS: Dictionary[StringName, StringName] = {
+	&"jump_start": &"Jump_Start", &"jump": &"Jump", &"jump_land": &"Jump_Land",
+	&"slide_start": &"Slide_Start", &"slide": &"Slide", &"slide_end": &"Slide_Exit",
+	&"swim": &"Swim_Fwd", &"tread": &"Swim_Idle", &"talk": &"Idle_Talking",
+	&"wait": &"Idle_FoldArms", &"strike": &"Sword_Attack", &"cast": &"Spell_Simple_Shoot",
+	&"fall": &"Death01",
+}
 const BLEND_TIME: float = 0.2
 const WALK_FROM: float = 0.3
 const RUN_FROM: float = 3.2
@@ -41,13 +50,24 @@ const RUN_PACE: float = 4.2
 const PACE_EASE: float = 8.0
 const LEAP: float = 20.0
 const LYING: float = 0.25
-const MATTE: float = 0.9
-const DULL: float = 0.3
+const STEEL: Color = Color(0.8, 0.82, 0.86)
+const STEEL_TINT: float = 0.45
+const STEEL_METAL: float = 0.85
+const STEEL_GLOSS: float = 0.36
+const LEATHER_SHADE: float = 0.3
+const LEATHER_ROUGH: float = 0.75
+const JOINTS_UNDER: float = 0.2
 const SWIM_PITCH: float = 1.3
 const SWIM_TIP: float = 0.4
 const SWIM_BOB: float = 0.05
 const SWIM_BOB_RATE: float = 2.2
 const SWIM_STROKE: float = 0.7
+const STROKE_SINK: float = 0.7
+const TREAD_SINK: float = 1.2
+const LAND_RATE: float = 1.8
+const CLIMB_LEAN: float = 0.35
+const DESCENT_LEAN: float = -0.2
+const LEAN_EASE: float = 6.0
 const REACT_CLIPS: Dictionary[StringName, StringName] = {
 	&"glad": &"cheer", &"grim": &"headShake",
 }
@@ -64,6 +84,8 @@ const REACT_CLIPS: Dictionary[StringName, StringName] = {
 var model: Node3D = null
 var wetness: float = 0.0
 var wet_line: float = 0.0
+var motion: StringName = &"ground"
+var grade: float = 0.0
 
 var _worn: PackedScene = null
 var _wanted: PackedScene = null
@@ -85,6 +107,11 @@ var _skeleton: Skeleton3D = null
 var _feet: PackedInt32Array = PackedInt32Array()
 var _limbs: PackedInt32Array = PackedInt32Array()
 var _bob: float = 0.0
+var _lean: LeanModifier = null
+var _sunk: float = 0.0
+var _settling: bool = false
+var _gestures: int = 0
+var _resting: StringName = &""
 
 static var _moves: AnimationLibrary = null
 
@@ -126,6 +153,7 @@ func wear(scene: PackedScene) -> void:
 	_meshes.clear()
 	_player = null
 	_skeleton = null
+	_lean = null
 	_feet = PackedInt32Array()
 	_limbs = PackedInt32Array()
 	_busy = false
@@ -142,6 +170,10 @@ func wear(scene: PackedScene) -> void:
 	_take_materials(figure)
 	_player = _animator(figure)
 	_find_feet(figure)
+	if _skeleton != null:
+		_lean = LeanModifier.new()
+		_lean.name = "Lean"
+		_skeleton.add_child(_lean)
 	_apply_colours()
 	set_alpha(_faded)
 	_pace = 0.0
@@ -149,17 +181,56 @@ func wear(scene: PackedScene) -> void:
 	_stride()
 	pass
 
-# Lays the body along the water to swim, or stands it upright again, tipping over a moment.
+# Starts or stops swimming: the swimming clips while it lasts (a stroke under way, the body sunk
+# to lie along the surface; treading water at rest, sunk to the shoulders), or, for a model
+# without them, the body laid along the water, tipping over a moment.
 func set_swimming(on: bool) -> void:
 	if on == _swimming:
 		return
 	_swimming = on
+	set_motion(&"swim" if on else &"ground")
 	var puppet: Node3D = _puppet()
 	var tip: Tween = create_tween()
-	tip.tween_property(puppet, ^"rotation:x", -SWIM_PITCH if on else 0.0, SWIM_TIP)
+	var laid: bool = on and _clip(&"swim").is_empty()
+	tip.tween_property(puppet, ^"rotation:x", -SWIM_PITCH if laid else 0.0, SWIM_TIP)
 	if not on:
+		_sunk = 0.0
 		tip.parallel().tween_property(puppet, ^"position:y", _rest_height(), SWIM_TIP)
 	pass
+
+# Tells the body how it is moving, so it plays the clip for it: `ground` (standing, walking or
+# running, leaning into a slope by its `slope`, rise over run along the way it goes), `air` (a
+# jump or a fall), `slide` or `swim`. Starting a slide and landing from a jump or a slide play
+# their own short clips.
+func set_motion(state: StringName, slope: float = 0.0) -> void:
+	grade = slope
+	if state == motion:
+		return
+	var was: StringName = motion
+	motion = state
+	if state == &"slide":
+		_gesture(&"slide_start")
+	elif was == &"slide" and state == &"ground":
+		_gesture(&"slide_end", false, true)
+	elif was == &"air" and state == &"ground":
+		_gesture(&"jump_land", false, true, LAND_RATE)
+	pass
+
+# Springs into a jump: the take-off, then the jump's own loop until the body lands.
+func leap() -> void:
+	motion = &"air"
+	_gesture(&"jump_start", false, false, LAND_RATE)
+	pass
+
+# Holds a pose while the body stands still, for a party waiting on its leader: `wait` (arms
+# folded) or `talk` (talking); none, empty, stands idle as usual.
+func rest(pose: StringName) -> void:
+	_resting = pose
+	pass
+
+# The pose the body holds while standing still, empty for none.
+func resting() -> StringName:
+	return _resting
 
 # Whether the body is swimming.
 func is_swimming() -> bool:
@@ -327,11 +398,16 @@ func _ready() -> void:
 	pass
 
 # Measures how fast the body is going, as drawn, and walks, runs or stands the model to match,
-# or bobs it on the water while it swims.
+# leaning into a steep slope; bobs it on the water while it swims; and cuts a landing short once
+# it walks on.
 func _process(delta: float) -> void:
 	if _swimming:
 		_bob += delta * SWIM_BOB_RATE
-		_puppet().position.y = _rest_height() + sin(_bob) * SWIM_BOB
+		var sink: float = 0.0
+		if not _clip(&"swim").is_empty():
+			sink = STROKE_SINK if _pace > WALK_FROM else TREAD_SINK
+		_sunk = lerpf(_sunk, sink, 1.0 - exp(-PACE_EASE * delta * 0.5))
+		_puppet().position.y = _rest_height() + sin(_bob) * SWIM_BOB - _sunk
 	if _player == null or delta <= 0.0:
 		return
 	var at: Vector3 = get_global_transform_interpolated().origin
@@ -340,6 +416,15 @@ func _process(delta: float) -> void:
 		var speed: float = Vector2(travelled.x, travelled.z).length() / delta
 		_pace = 0.0 if speed > LEAP else lerpf(_pace, speed, 1.0 - exp(-PACE_EASE * delta))
 	_last = at
+	if _busy and _settling and _pace > WALK_FROM:
+		_busy = false
+	if _lean != null:
+		var walking: bool = motion == &"ground" and _pace > WALK_FROM
+		var goal: float = 0.0
+		if walking:
+			goal = CLIMB_LEAN * smoothstep(0.15, 0.5, grade) \
+					+ DESCENT_LEAN * smoothstep(0.15, 0.5, -grade)
+		_lean.lean = lerpf(_lean.lean, goal, 1.0 - exp(-LEAN_EASE * delta))
 	if not _busy:
 		_stride()
 	pass
@@ -376,8 +461,8 @@ func _rest_height() -> float:
 	return 0.0 if model != null else STAND_HEIGHT
 
 # Copies every material of a model so this body alone can tint, fade and flash them, and lays
-# the painted rim over every mesh. A mannequin's are made matte, with no metal to them: a smooth,
-# shiny body in a bright tint reads as candy.
+# the painted rim over every mesh. A mannequin is dressed as a knight of the old Arthurian films:
+# its plates polished steel that catches the moon and blooms, its joints dark leather.
 func _take_materials(figure: Node3D) -> void:
 	for node: Node in figure.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = node as MeshInstance3D
@@ -392,20 +477,25 @@ func _take_materials(figure: Node3D) -> void:
 			copy.emission = Color.BLACK
 			copy.emission_energy_multiplier = FLASH_GLOW
 			if _mannequin:
-				copy.roughness = maxf(copy.roughness, MATTE)
-				copy.metallic = 0.0
-				copy.metallic_specular = DULL
+				var plate: bool = own.albedo_color.get_luminance() >= JOINTS_UNDER
+				copy.metallic = STEEL_METAL if plate else 0.0
+				copy.roughness = STEEL_GLOSS if plate else LEATHER_ROUGH
+				copy.metallic_specular = 0.5
 			mesh.set_surface_override_material(index, copy)
 			_paints.append(copy)
 			_colours.append(own.albedo_color)
 	pass
 
-# Paints a mannequin's materials in the tint over the lightness of their own colour, so each
-# Character's stands apart; a Character's own model keeps its own colours. The fade is kept.
+# Paints a mannequin's materials in the tint, so each Character's stands apart: its plates steel
+# washed with the tint, its joints the tint darkened to leather. A Character's own model keeps its
+# own colours. The fade is kept.
 func _apply_colours() -> void:
 	for index: int in range(_paints.size()):
 		var own: Color = _colours[index]
-		var shown: Color = Color(tint * own.get_luminance()) if _mannequin else own
+		var shown: Color = own
+		if _mannequin:
+			shown = STEEL.lerp(tint, STEEL_TINT) if own.get_luminance() >= JOINTS_UNDER \
+					else tint * LEATHER_SHADE
 		_paints[index].albedo_color = Color(shown, _faded)
 	pass
 
@@ -429,13 +519,17 @@ func _animator(figure: Node3D) -> AnimationPlayer:
 		player.add_animation_library(MOVES, Avatar._shared_moves())
 	return player
 
-# The clips every model can borrow, gathered once: X Bot's own, then one from every file in the
-# moves folder, under that file's name.
+# The clips every model can borrow, gathered once: X Bot's own, every clip of the animation
+# libraries under its own name, then one from every file in the moves folder, under that file's
+# name.
 static func _shared_moves() -> AnimationLibrary:
 	if _moves != null:
 		return _moves
 	_moves = AnimationLibrary.new()
 	Avatar._borrow_clips(load(MOVES_FROM) as PackedScene, &"")
+	for library: String in LIBRARIES:
+		if ResourceLoader.exists(library):
+			Avatar._borrow_clips(load(library) as PackedScene, &"")
 	if DirAccess.dir_exists_absolute(MOVES_FOLDER):
 		for file: String in ResourceLoader.list_directory(MOVES_FOLDER):
 			if ResourceLoader.exists(MOVES_FOLDER + file, "PackedScene"):
@@ -458,35 +552,55 @@ static func _borrow_clips(scene: PackedScene, renamed: StringName) -> void:
 			_moves.add_animation(renamed, player.get_animation(clips[0]))
 			break
 		for called: String in clips:
-			_moves.add_animation(StringName(called.get_file()), player.get_animation(called))
+			if not _moves.has_animation(StringName(called.get_file())):
+				_moves.add_animation(StringName(called.get_file()), player.get_animation(called))
 	figure.free()
 	pass
 
 # The name a clip plays under on this model: the game's shared one first, since every humanoid
-# plays the same set, then the model's own, or empty without either.
+# plays the same set (by the game's name for it, then the library's, `CLIPS`), then the model's
+# own, or empty without any.
 func _clip(called: StringName) -> StringName:
 	if _player == null:
 		return &""
 	var shared: StringName = StringName("%s/%s" % [MOVES, called])
 	if _player.has_animation(shared):
 		return shared
+	if CLIPS.has(called):
+		var borrowed: StringName = StringName("%s/%s" % [MOVES, CLIPS[called]])
+		if _player.has_animation(borrowed):
+			return borrowed
 	return called if _player.has_animation(called) else &""
 
-# Walks, runs or stands the model by how fast the body is going, its step matched to its pace. A
-# swimmer plays `swim` when a clip of that name is there, and kicks with the walk until it is.
+# Plays the clip for how the body is moving: in the air the jump's loop, sliding the slide's; in
+# the water a stroke under way or treading water at rest (the walk, for a model without them); on
+# the ground a run, a walk or standing by its pace, its step matched to its pace, and standing
+# still the pose it rests in, if any.
 func _stride() -> void:
 	var clip: StringName = &"idle"
 	var rate: float = 1.0
-	if _swimming:
-		clip = &"swim" if not _clip(&"swim").is_empty() else &"walk"
-		rate = SWIM_STROKE + _pace / WALK_PACE * 0.3
-	elif _pace > RUN_FROM:
-		clip = &"run"
-		rate = _pace / RUN_PACE
-	elif _pace > WALK_FROM:
-		clip = &"walk"
-		rate = _pace / WALK_PACE
+	match motion:
+		&"air":
+			clip = &"jump"
+		&"slide":
+			clip = &"slide"
+		&"swim":
+			clip = &"swim" if _pace > WALK_FROM or _clip(&"tread").is_empty() else &"tread"
+			if _clip(clip).is_empty():
+				clip = &"walk"
+			rate = SWIM_STROKE + _pace / WALK_PACE * 0.3
+		_:
+			if _pace > RUN_FROM:
+				clip = &"run"
+				rate = _pace / RUN_PACE
+			elif _pace > WALK_FROM:
+				clip = &"walk"
+				rate = _pace / WALK_PACE
+			elif not _resting.is_empty():
+				clip = _resting
 	var playing: StringName = _clip(clip)
+	if playing.is_empty():
+		playing = _clip(&"idle")
 	if playing.is_empty():
 		return
 	if _player.current_animation != playing:
@@ -495,17 +609,24 @@ func _stride() -> void:
 	pass
 
 # Plays a one-off clip if the model has it, holding off the walking until it ends (or for good,
-# when held), and returns how long it lasts: nothing without the clip.
-func _gesture(called: StringName, held: bool = false) -> float:
+# when held, or until the body walks on, when `settling`), at a rate, and returns how long it
+# lasts: nothing without the clip.
+func _gesture(called: StringName, held: bool = false, settling: bool = false,
+		rate: float = 1.0) -> float:
 	var playing: StringName = _clip(called)
 	if playing.is_empty():
 		return 0.0
-	var length: float = _player.get_animation(playing).length
+	var length: float = _player.get_animation(playing).length / rate
 	_busy = true
-	_player.speed_scale = 1.0
+	_settling = settling
+	_gestures += 1
+	var mine: int = _gestures
+	_player.speed_scale = rate
 	_player.play(playing, BLEND_TIME)
 	if not held:
 		var wait: Tween = create_tween()
 		wait.tween_interval(length)
-		wait.tween_callback(func() -> void: _busy = false)
+		wait.tween_callback(func() -> void:
+				if _gestures == mine:
+					_busy = false)
 	return length

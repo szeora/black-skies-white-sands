@@ -412,17 +412,6 @@ func menu(group: int) -> Array[Action]:
 static func group_of(deed: Action) -> int:
 	return ITEM_GROUP if deed is Use else int(deed.kind)
 
-# The cheapest strike this unit has, costing a single Energy, which is what an ambush uses.
-func quick_strike() -> Action:
-	var best: Action = null
-	for one: Action in _deeds:
-		if one.kind != Action.Kind.ACTION or one.cost != 1 or not one.hostile() \
-				or one.power() <= 0:
-			continue
-		if best == null or (one is Ability and (one as Ability).basic):
-			best = one
-	return best
-
 # Plays the body's animation for a deed and returns how long it runs.
 func play_action(deed: Action) -> float:
 	if deed == null or not alive():

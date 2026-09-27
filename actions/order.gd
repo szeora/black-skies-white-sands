@@ -31,12 +31,6 @@ static func everyone(who: Entity, what: Action) -> Order:
 	made.action = what
 	return made
 
-# An order that costs nothing, for an ambush or a granted action.
-static func gratis(who: Entity, what: Action, whom: Entity) -> Order:
-	var made: Order = Order.on(who, what, whom) if whom != null else Order.everyone(who, what)
-	made.free = true
-	return made
-
 # An order to hold a Defiance ready for an enemy's move, which aims at nobody yet.
 static func hold(who: Entity, what: Action) -> Order:
 	var made: Order = Order.on(who, what, who)

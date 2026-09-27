@@ -1,22 +1,16 @@
 class_name BattleRequest
 extends RefCounted
 
-# A fight about to be fought: the encounter, the pack it came from, a seed, where everyone stood
-# when it was met (for the walk-on), and who, if anyone, caught the other unaware (GAME.md,
-# Encounters).
+# A fight about to be fought: the encounter, the pack it came from, a seed, and where everyone
+# stood when it was met (for the walk-on).
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-enum Ambush { NONE, PARTY, FOES }
-
-# -------------------------------------------------------------------------------------------------
-
 var encounter: Encounter = null
 var key: StringName = &""
 var luck: int = 1
-var ambush: Ambush = Ambush.NONE
 var ally_spots: PackedVector3Array = PackedVector3Array()
 var foe_spots: PackedVector3Array = PackedVector3Array()
 

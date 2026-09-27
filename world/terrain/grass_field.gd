@@ -30,6 +30,8 @@ const NEAR_TO: float = 42.0
 const FAR_FROM: float = 36.0
 const FAR_TO: float = 100.0
 const FADE_OVER: float = 6.0
+const EYE_CLEAR: float = 0.75
+const EYE_FADE: float = 1.25
 const FAR_SHARE: float = 0.25
 const FAR_WIDER: float = 1.8
 const SEGMENTS_NEAR: int = 2
@@ -129,10 +131,14 @@ func refresh(map: Image, shown: Texture2D) -> void:
 # HOOKS
 # =================================================================================================
 
-# Lays the field out once the whole scene is ready, the ground map in its final form included.
+# Lays the field out once the whole scene is ready, the ground map in its final form included,
+# drawn as far as the chosen graphics quality asks (Settings.draw_reach(), all of it in the
+# editor).
 func _ready() -> void:
 	if terrain == null or grass == null or (masked_only and Engine.is_editor_hint()):
 		return
+	if not Engine.is_editor_hint():
+		reach *= Settings.draw_reach()
 	_lay.call_deferred()
 	pass
 
@@ -168,9 +174,8 @@ func _lay() -> void:
 		_note_masked_tiles()
 	elif not masked_only:
 		_note_tiles()
-	var near_paint: ShaderMaterial = _paint(Vector4(-1.0, 0.0, NEAR_TO * reach - FADE_OVER,
-			NEAR_TO * reach),
-			false)
+	var near_paint: ShaderMaterial = _paint(Vector4(EYE_CLEAR, EYE_CLEAR + EYE_FADE,
+			NEAR_TO * reach - FADE_OVER, NEAR_TO * reach), false)
 	var far_paint: ShaderMaterial = _paint(Vector4(FAR_FROM * reach, FAR_FROM * reach + FADE_OVER,
 			FAR_TO * reach - FADE_OVER * 2.0, FAR_TO * reach), true)
 	var blades: int = maxi(roundi(grass.density * float(grass.blades) * TILE * TILE * density), 1)

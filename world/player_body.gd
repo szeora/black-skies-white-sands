@@ -6,6 +6,7 @@ extends Walker
 # =================================================================================================
 
 signal interacted()
+signal jumped()
 
 # -------------------------------------------------------------------------------------------------
 
@@ -66,12 +67,19 @@ func slot_for(place: int) -> Vector3:
 # HOOKS
 # =================================================================================================
 
-# Walks on screen-relative input, so up is up whichever way the camera faces.
+# Walks on screen-relative input, so up is up whichever way the camera faces; jumps on the jump
+# button, and slides for as long as the slide button is held.
 func _physics_process(delta: float) -> void:
 	_shelter = maxf(_shelter - delta, 0.0)
 	var steer: Vector2 = Vector2.ZERO
 	if not frozen:
 		steer = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+		if Input.is_action_just_pressed(&"jump") and jump():
+			jumped.emit()
+		if Input.is_action_just_pressed(&"slide"):
+			slide()
+	if sliding and (frozen or not Input.is_action_pressed(&"slide")):
+		stop_sliding()
 	move(_screen(steer) * speed, grip, delta)
 	pass
 

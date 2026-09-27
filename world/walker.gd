@@ -29,6 +29,17 @@ const FLOAT_DEPTH: float = 0.4
 const FLOAT_GRIP: float = 4.0
 const FLOAT_RATE: float = 4.0
 const LOOK_AHEAD: float = 0.75
+const JUMP_SPEED: float = 7.0
+const AIR_GRIP: float = 0.35
+const SLIDE_BOOST: float = 1.25
+const SLIDE_PULL: float = 30.0
+const SLIDE_FRICTION: float = 2.5
+const SLIDE_MOST: float = 16.0
+const SLIDE_LEAST: float = 1.5
+const SLIDE_STEER: float = 1.5
+const CLIMB_FROM: float = 0.2
+const CLIMB_SLOW: float = 0.6
+const DESCENT_SLOW: float = 0.8
 
 # -------------------------------------------------------------------------------------------------
 
@@ -39,11 +50,16 @@ const LOOK_AHEAD: float = 0.75
 
 var heading: Vector3 = Vector3.FORWARD
 var swimming: bool = false
+var sliding: bool = false
+var airborne: bool = false
+var grade: float = 0.0
 var water: Vector2 = Vector2(-INF, -INF)
 
 var _tread: float = 0.0
 var _treads: int = 0
 var _foot: AudioStreamPlayer3D = null
+var _slide_speed: float = 0.0
+var _slide_way: Vector3 = Vector3.ZERO
 
 # =================================================================================================
 # METHODS
@@ -54,27 +70,70 @@ static func flat(way: Vector3) -> Vector3:
 	return Vector3(way.x, 0.0, way.z)
 
 # Steers toward a wanted velocity with a grip, turns and lays footfalls. On land and in the
-# shallows gravity holds it to the ground, and the deeper the water the slower it wades; past
-# chest deep it swims, floating at the surface at a swimmer's pace, until the bottom rises under
-# it again. It never walks into water deeper than its `wade_limit`.
+# shallows gravity holds it to the ground, the deeper the water the slower it wades, and a steep
+# climb or descent slows it; past chest deep it swims, floating at the surface at a swimmer's
+# pace, until the bottom rises under it again. In the air it keeps its way, steering only a
+# little; sliding, it runs on down its way, pulled faster down a slope and slowed by the ground
+# on the level. It never walks into water deeper than its `wade_limit`.
 func move(want: Vector3, grip: float, delta: float) -> void:
 	water = WaterBody.deepest_at(get_tree(), global_position.x, global_position.z)
 	_set_swimming(water.y > (SWIM_UNTIL if swimming else SWIM_FROM))
+	if swimming:
+		sliding = false
 	var pace: Vector3 = _held_back(Walker.flat(want))
+	grade = _grade_along(Walker.flat(velocity) if Walker.flat(velocity).length() > STIR
+			else pace)
 	if swimming:
 		pace *= SWIM_PACE
 	elif water.y > 0.0:
 		pace *= lerpf(1.0, WADE_SLOW, clampf(water.y / SWIM_FROM, 0.0, 1.0))
-	var glide: Vector3 = Walker.flat(velocity).lerp(pace, minf(grip * delta, 1.0))
-	var drop: float = 0.0 if is_on_floor() else velocity.y - FALL * delta
+	elif not sliding:
+		pace *= lerpf(1.0, CLIMB_SLOW, smoothstep(CLIMB_FROM, 0.7, grade)) \
+				* lerpf(1.0, DESCENT_SLOW, smoothstep(CLIMB_FROM, 0.7, -grade))
+	var glide: Vector3 = Walker.flat(velocity).lerp(pace, minf(grip * delta
+			* (AIR_GRIP if airborne else 1.0), 1.0))
+	if sliding:
+		glide = _slid(pace, delta)
+	var drop: float = 0.0 if is_on_floor() and not airborne else velocity.y - FALL * delta
 	if swimming:
 		drop = clampf((water.x - FLOAT_DEPTH - global_position.y) * FLOAT_GRIP, -FLOAT_RATE,
 				FLOAT_RATE)
 	velocity = Vector3(glide.x, drop, glide.z)
 	move_and_slide()
+	_land()
 	_turn(delta)
 	_pace(delta)
 	_soak(delta)
+	_show_motion()
+	pass
+
+# Springs into the air, from the ground only, and not while swimming; whether it did.
+func jump() -> bool:
+	if airborne or swimming or not is_on_floor():
+		return false
+	airborne = true
+	sliding = false
+	floor_snap_length = 0.0
+	velocity.y = JUMP_SPEED
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.leap()
+	return true
+
+# Starts a slide along the way it is going, a little faster than it was going, from the ground
+# only and never from a standstill; whether it did.
+func slide() -> bool:
+	var moving: Vector3 = Walker.flat(velocity)
+	if sliding or airborne or swimming or not is_on_floor() or moving.length() < SLIDE_LEAST:
+		return false
+	sliding = true
+	_slide_way = moving.normalized()
+	_slide_speed = moving.length() * SLIDE_BOOST
+	return true
+
+# Ends a slide, getting up again.
+func stop_sliding() -> void:
+	sliding = false
 	pass
 
 # The ground material underfoot, rayed for below the walker, falling back to the export; water
@@ -151,6 +210,50 @@ func _footfall() -> void:
 	_foot.stream = stream
 	_foot.pitch_scale = 0.94 + 0.04 * float(posmod(_treads, 3))
 	_foot.play()
+	pass
+
+# The velocity of a slide this step: its way turning only slowly toward where it is steered, its
+# speed pulled up by the ground falling away ahead and worn down by the ground's grip, up to
+# `SLIDE_MOST`; it ends of itself once it slows to a walk.
+func _slid(pace: Vector3, delta: float) -> Vector3:
+	if pace.length() > 0.01:
+		_slide_way = _slide_way.slerp(pace.normalized(), minf(SLIDE_STEER * delta, 1.0))
+	var fall: float = -_grade_along(_slide_way)
+	_slide_speed = clampf(_slide_speed + (fall * SLIDE_PULL - SLIDE_FRICTION) * delta, 0.0,
+			SLIDE_MOST)
+	if _slide_speed < SLIDE_LEAST:
+		sliding = false
+	return _slide_way * _slide_speed
+
+# How steeply the ground rises along a way on the level, as rise over run, below zero falling;
+# nothing off the ground or with no way.
+func _grade_along(way: Vector3) -> float:
+	if not is_on_floor() or way.length() < 0.001:
+		return 0.0
+	var normal: Vector3 = get_floor_normal()
+	return -Walker.flat(normal).dot(way.normalized()) / maxf(normal.y, 0.2)
+
+# Comes down from a jump or a fall: the floor under it again, falling, it lands and holds to the
+# ground once more; and walking off an edge sets it falling.
+func _land() -> void:
+	if airborne and is_on_floor() and velocity.y <= 0.0:
+		airborne = false
+		floor_snap_length = 0.0 if swimming else SNAP
+	elif not airborne and not swimming and not is_on_floor() and velocity.y < -FALL * 0.25:
+		airborne = true
+	pass
+
+# Tells the body how it moves, so it plays the clip for it.
+func _show_motion() -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown == null or swimming:
+		return
+	var state: StringName = &"ground"
+	if airborne:
+		state = &"air"
+	elif sliding:
+		state = &"slide"
+	shown.set_motion(state, grade)
 	pass
 
 # Starts or stops swimming, laying the body along the water or standing it up again.

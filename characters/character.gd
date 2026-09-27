@@ -122,13 +122,6 @@ func talk() -> Dialogue:
 func epithet() -> String:
 	return cognomen if not cognomen.is_empty() else calling()
 
-# Whether anything they carry shows the party how hard the enemy's intents will land.
-func foresees() -> bool:
-	for one: Passive in passives():
-		if one.foresight:
-			return true
-	return false
-
 # The race, class and archetype read as one line.
 func calling() -> String:
 	var path: Archetype = archetype()

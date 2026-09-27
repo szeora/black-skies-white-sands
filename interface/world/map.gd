@@ -67,12 +67,6 @@ func show_marks(roll: Array[MapMark], stuck: Array[Vector2], centre_at: Vector2 
 	queue_redraw()
 	pass
 
-# Turns the map so its up is the way a camera at this bearing (degrees) looks.
-func set_turn(degrees: float) -> void:
-	turn = degrees
-	queue_redraw()
-	pass
-
 # Where a world position falls on the map.
 func to_pixels(at: Vector2) -> Vector2:
 	return size * 0.5 + (at - _origin()).rotated(deg_to_rad(turn)) * _scale()
