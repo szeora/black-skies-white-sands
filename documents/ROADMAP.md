@@ -369,6 +369,24 @@ continent:
 - **What it costs** (vsync and occlusion off): the desert and the trails 15.4–15.9 ms, the coast 18,
   a grassy basin 19, the meadows toward the forest 23, **the forest 26–29 ms**.
 
+Then, from Roberto's second round of notes on the same branch:
+
+- **No blown sand**: the dust devils, plumes, veils, the sand's streamers and the dust motes are
+  gone; the sand kicked up by a step starts on the ground and stays low and soft.
+- **Rock meshes are solid and whole**: closed convex collision (nobody walks into one) and drawn
+  from both sides (no holes when the turned camera sees a scan's back).
+- **Blue grass only in the desert**: the river weed and seagrass turn green outside it.
+- **White mountains**: limestone rock and a light earth, like a Mediterranean coast.
+- **Breath of the Wild grass**: one blended field over the mountains and the forest, blades lit as
+  the ground and coloured in drifts, over a floor of the same green.
+- **The camera is the mouse's and the right stick's**, turning and tilting; the pointer hides while
+  exploring, and the pause button is gone (Escape or Start opens the menu).
+- **Smoother borders** between the regions, in the land, its colours, its grass and its plants.
+- **No wall across a path**: trail beds join at their meeting points and blend where they lie
+  near each other; the probe walks every path.
+- **What it costs**: the desert 12.2 ms, the mountain trails 13.1, the coast 13.8, a basin 15, the
+  meadows 18.8, **the forest 23.7 ms**.
+
 Declined in the grass and rock pass, with the reasoning written down: **sand as geometry** — a blank terrain
 with clumps of sand laid over it for the texture. At the game's 30 m camera a grain, or a clump,
 is far smaller than a pixel, so geometry would cost a great deal to draw what the shading already
@@ -519,10 +537,9 @@ placeholder in an inspector — the sand in `world/terrain/sand.tres`, the water
 `world/terrain/water.tres`, the lights and fog in `world/night.tscn`, the vignette on each place's
 environment, the plants in `world/terrain/flora/`, the rock in `rock.gdshaderinc`'s uniforms (on
 the sand, copied to every rock mesh), the Tower's growth on `Growth`, the rim in `characters/rim.tres`, the
-trees and plants in `world/terrain/scatter/`, the blowing sand on `SandWind` — and the taste is
-his. **Still open**:
+trees and plants in `world/terrain/scatter/` — and the taste is his. **Still open**:
 
-- **The forest's frame** — M, first: 26–29 ms a frame against 16.7 with the low camera (the
+- **The forest's frame** — M, first: about 24 ms a frame against 16.7 with the low camera (the
   forest grass about 6 ms, the holm oaks 3, the olives 2, the roots 1.6, the maquis 1.3; the kit's
   LODs are in, the trees drawn at 0.45 of their detail, their shadows stand-ins). In order of what
   they would give: **impostors**, a tree past about 40 m drawn as a card baked from its model;
@@ -534,8 +551,8 @@ his. **Still open**:
 - **A fight starts dry** — S: a wet walker's battle unit is a fresh body; carrying `wetness` over
   into the fight is a copy at staging.
 - **The regions' looks and numbers** — Roberto's: every colour, density and size in the scatter's
-  kinds, the region colours in `sand.tres`, the salt, the blowing sand's strength and the dust
-  devils' rate are first guesses, tuned only so each reads at the game's distance.
+  kinds, the region colours in `sand.tres` and the salt are first guesses, tuned only so each
+  reads at the game's distance.
 - **Placeholder names** — Roberto's: the Golem, its Stone Fist and Rockslide, the Golem Ambush,
   and the ambience beds (synthesized) and grass footfalls (Kenney, CC0). The tree species are
   what the models are tinted to suggest, not names in the fiction.

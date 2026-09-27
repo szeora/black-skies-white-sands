@@ -103,8 +103,9 @@ terraces. EXR keeps the exact value.
    22 m wide, a path 3.6 m wide down its middle and grass either side, opening every hundred metres
    or so into a round basin 60 to 68 m across — the best ground in the mountains for a fight, so
    the packs lying in wait there (the golems) stand in basins. The path is only paint: its life
-   (about 0.3, see the ground map below) is what draws it as packed dirt. Keep crags and cliffs
-   well back from a path; the placeholder keeps them 36 m off.
+   (1.0, the top of the scale, see the ground map below) is what draws it as packed dirt. Keep
+   crags and cliffs well back from a path (the placeholder keeps them 36 m off), and keep a path's
+   ground free of steps: where two paths meet, their beds must meet at one height.
 10. **Rivers run in the land's low ground.** The placeholder works each river's water out from
    the land along its course — a little under the ground, never rising on the way down — so a
    river never runs on a bank of its own; do the same when you dig yours.
@@ -192,18 +193,20 @@ same rock shading laid on in the world, or bring its own textures.
 | --- | --- | --- |
 | Red | **Rock**, whatever the slope. Paint the whole formation, crest to foot; a soft edge becomes scree, and stones lie strewn for about 11 m round it | Every formation, fading out over 4 m |
 | Green | **Damp sand**, darker and a little glossy; where it is strongest, a silty bed | The river's bed and every pool, fading up their banks over 3 m |
-| Blue | **How alive the ground is**. In the desert: under 0.1, sand; round 0.3, dry dirt and gravel; from about 0.75, dark, lush soil. **Outside the desert it is bands**: under 0.1 beach sand, **0.18–0.41 a path** (packed dirt), about 0.46 bare earth, **from 0.52 a green floor** with grass growing on it | In the desert, the river's bed and 2.5 m up its banks at 0.5, soil but no grass; in the mountains earth at 0.46, paths at 0.3, valley floors at 0.66; the forest about 0.9 with its paths at 0.3 |
+| Blue | **How alive the ground is**. In the desert: under 0.1, sand; round 0.3, dry dirt and gravel; from about 0.75, dark, lush soil. **Outside the desert it is bands**: under 0.1 beach sand, about 0.46 bare earth, **0.5 to 0.88 a green floor** with grass growing on it, **from 0.9 a path** (packed dirt; nothing grows on it) | In the desert, the river's bed and 2.5 m up its banks at 0.5, soil but no grass; in the mountains earth at 0.46, valley floors at 0.66, paths at 1.0; the forest about 0.78 with its paths at 1.0 |
 | Alpha | **The region**: 1 the white desert, 0.5 the mountains, 0 the forest. Its edges blend over a few tens of metres and are broken up by noise when drawn | The desert round the tower, the mountains to its left, the forest beyond; the sea counts as desert |
 
 Steep ground turns to rock on its own; red is for rock that is not steep — the tops and feet of
 formations, flat rock shelves. **The region changes what everything else means**: in the desert
 sand is white and a faint green (0.06–0.4) is a dry lake's crust of salt; outside it the ground is
-kept plain by the life bands above — grey earth in the mountains, warm earth in the forest, a
-green floor under the grass (so the grass never shows soil between its blades), packed-dirt paths
-— the rock is a light violet in the mountains and a pale limestone in the forest, and sand (life
-under 0.1) is the forest's beaches' warmer, smoother sand. **Paint a path at 0.3 between ground at
-0.46 or above**: going from grass straight down to bare sand would pass through the path's band
-and draw a thin path along the edge. The grass, the trees, the ambience and the footfalls all follow it too. Gaea and World Machine export such masks directly (a slope or flow
+kept plain by the life bands above — light limestone earth in the mountains, warm earth in the
+forest, a green floor under the grass (so the grass never shows soil between its blades),
+packed-dirt paths — the rock is a white limestone like a Mediterranean coast's everywhere
+outside the desert (the desert's stays violet), and sand (life under 0.1) is the forest's
+beaches' warmer, smoother sand. **Paint paths at the top of the life scale**: a path sits above
+every grass, so grass fading into it passes through nothing but grass; a path painted lower
+would draw a band of earth or grass along its edges. Regions blend over several tens of metres,
+so a border reads as a gradual change, not a line. The grass, the trees, the ambience and the footfalls all follow it too. Gaea and World Machine export such masks directly (a slope or flow
 mask into red, a wetness mask into green, a narrow blur of it into blue); in Blender, paint them
 as vertex colours or a texture and render it straight down like the heightmap. When your map
 brings other kinds of ground, alpha takes them, blended in the ground's shader; send the draft
@@ -261,9 +264,8 @@ seagrass — each saying which ground it grows on, how thick, and how its blades
 and moved; a new underwater kind is a new file added to the Vegetation node's list. **The blue
 grass spreading from the Tower** is the Growth node (how many channels, how long and wide, how
 much they curl round it) with its look in `tower_grass.tres`; it lies on the sand wherever your
-map puts the Tower, whatever the blue says. The green grass (`grass.tres`) grows on the mountains'
-meadows toward the forest and wherever life is painted thick in the desert; the forest has its
-own, deeper and drier-tipped (`woods_grass.tres`). **The sand the wind carries** — the plumes off
-the crests, the veils over the flat, the dust devils — is the SandWind node and its scene
-(`world/terrain/sand_wind.tscn`, `dust_devil.tscn`): how strong a gust must be, how many puffs,
-how fast, and their colour and size.
+map puts the Tower, whatever the blue says; it is the only grass the desert has. The green grass
+(`woods_grass.tres`, on the Meadow node) is one field over the mountains and the forest, growing
+wherever the life is 0.5 to 0.88, blended so its blades read as one mass the way Breath of the
+Wild's do (`blend` on the Meadow node); paint life there and it grows, paint it in the desert and
+it does not.
