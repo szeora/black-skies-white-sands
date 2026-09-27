@@ -5,23 +5,24 @@ render_mode cull_back, world_vertex_coords;
 // on when it runs alone. `Terrain` owns a copy of this material and sets the relief, detail and
 // sightline groups itself; the sea sets the shore; the tone, ripple, wind, marks, rock and glint
 // groups are the look, authored in world/terrain/sand.tres. The wind that laid the ripples keeps
-// creeping them downwind, with a shimmer of hopping grains in its gusts (wind.gdshaderinc); the
-// prints feet press come from the map of them that follows the party (SandMarks), through two
-// global uniforms: the sand caves into a print, its grain and ripples sliding down into it, and it
-// fills back in; a wet foot's print and the drips off a wet body darken it until they dry. In the
-// gusts the wind drives streamers of loose sand along the ground. The ground map beside the
-// heightmap says where rock lies whatever the slope (red), where the sand is damp (green) and how
-// alive the ground is (blue); without one, rock comes from the slope alone. Where it is most
-// alive, round the river and the pools, the ground is dark, clumpy soil the violet of the rock
-// (where GrassField grows its grass thickest); less alive, it is dry dirt strewn with gravel, its
-// edge broken up where the sand swallows it; the beds are silt; and read at a coarse mip the red
-// says rock is near, and stones lie strewn round it, thinning with the distance. The ground map's
-// alpha is the region: the white desert (1) as all of the above, where a dry lake's faint damp
-// shows as a crust of salt in plates; and outside it the ground is kept plain: bare earth (grey in
-// the mountains, warm in the forest), a green floor wherever the life is thick enough for grass
-// (so the grass grows out of ground its own colour, never out of soil), and a packed-dirt path
-// wherever the life lies in the path's band. The forest's rock is a pale limestone
-// (rock.gdshaderinc) and its beaches' sand warmer and smoother than the desert's.
+// creeping them downwind (wind.gdshaderinc); the prints feet press come from the map of them that
+// follows the party (SandMarks), through two global uniforms: the sand caves into a print, its
+// grain and ripples sliding down into it, and it fills back in; a wet foot's print and the drips
+// off a wet body darken it until they dry. The ground map beside the heightmap says where rock
+// lies whatever the slope (red), where the sand is damp (green) and how alive the ground is
+// (blue); without one, rock comes from the slope alone. Where it is most alive, round the river
+// and the pools, the ground is dark, clumpy soil the violet of the rock (where GrassField grows
+// its grass thickest); less alive, it is dry dirt strewn with gravel, its edge broken up where the
+// sand swallows it; the beds are silt; and read at a coarse mip the red says rock is near, and
+// stones lie strewn round it, thinning with the distance. The ground map's alpha is the region:
+// the white desert (1) as all of the above, where a dry lake's faint damp shows as a crust of salt
+// in plates; and outside it the ground is kept plain: bare earth (a light limestone grey in the
+// mountains, warm in the forest), a green floor wherever the life is thick enough for grass (so
+// the grass grows out of ground its own colour, never out of soil), and a packed-dirt path at the
+// top of the life scale (`path_from` up), above any grass, so grass fading into a path passes
+// through nothing but grass. Outside the desert the rock is a white limestone like a Mediterranean
+// coast's (rock.gdshaderinc), and the forest's beaches' sand is warmer and smoother than the
+// desert's.
 //
 // The ground is drawn as patches of one grid, fine near the eye and twice as coarse at every
 // doubling of distance (Terrain._select). Near the far end of its level's reach, every other
@@ -100,7 +101,6 @@ uniform float steep_calm : hint_range(0.0, 1.0) = 0.3;
 
 group_uniforms wind;
 uniform float ripple_crawl = 0.04;
-uniform float saltation : hint_range(0.0, 1.0) = 0.06;
 
 group_uniforms marks;
 uniform float mark_depth = 0.07;
@@ -114,12 +114,6 @@ uniform float mark_wet : hint_range(0.0, 1.0) = 0.85;
 
 group_uniforms detail_reach;
 uniform float rock_far_from = 0.6;
-
-group_uniforms drift;
-uniform float drift_share : hint_range(0.0, 1.0) = 0.06;
-uniform float drift_length = 1.3;
-uniform float drift_width = 0.12;
-uniform float drift_pace : hint_range(0.0, 2.0) = 0.7;
 
 group_uniforms soil;
 uniform vec4 soil_tint : source_color = vec4(0.18, 0.15, 0.21, 1.0);
@@ -155,18 +149,18 @@ uniform float paint_edges = 0.9;
 
 group_uniforms regions;
 uniform float region_reach = 2.5;
-uniform float region_ragged : hint_range(0.0, 1.0) = 0.25;
+uniform float region_ragged : hint_range(0.0, 1.0) = 0.3;
 uniform vec4 beach_tint : source_color = vec4(0.86, 0.82, 0.72, 1.0);
 uniform vec4 beach_shade : source_color = vec4(0.78, 0.74, 0.65, 1.0);
 uniform float beach_ripples : hint_range(0.0, 1.0) = 0.35;
-uniform vec4 earth_tint : source_color = vec4(0.52, 0.48, 0.45, 1.0);
+uniform vec4 earth_tint : source_color = vec4(0.8, 0.77, 0.72, 1.0);
 uniform vec4 woods_earth_tint : source_color = vec4(0.46, 0.38, 0.29, 1.0);
-uniform vec4 floor_tint : source_color = vec4(0.24, 0.36, 0.13, 1.0);
-uniform vec4 floor_shade : source_color = vec4(0.17, 0.28, 0.1, 1.0);
+uniform vec4 floor_tint : source_color = vec4(0.3, 0.47, 0.14, 1.0);
+uniform vec4 floor_shade : source_color = vec4(0.25, 0.41, 0.12, 1.0);
 uniform vec4 path_tint : source_color = vec4(0.62, 0.54, 0.43, 1.0);
 uniform vec4 path_edge : source_color = vec4(0.5, 0.43, 0.34, 1.0);
-uniform vec2 path_life = vec2(0.18, 0.41);
-uniform float floor_from : hint_range(0.0, 1.0) = 0.52;
+uniform float path_from : hint_range(0.0, 1.0) = 0.9;
+uniform float floor_from : hint_range(0.0, 1.0) = 0.5;
 
 group_uniforms salt;
 uniform vec4 salt_tint : source_color = vec4(0.95, 0.95, 0.97, 1.0);
@@ -183,7 +177,6 @@ group_uniforms;
 
 varying vec3 world_spot;
 varying vec3 broad_field;
-varying float gust_here;
 varying vec3 glint_facet;
 varying float glint_power;
 varying float paint_broken;
@@ -319,20 +312,6 @@ vec4 strewn_stones(vec2 at, float size, float share, float footprint) {
 	return found;
 }
 
-// Loose sand the wind drives along the ground: thin, wavering streamers of paler grains running
-// downwind at the wind's pace, only where a gust is blowing, 0 to 1.
-float driven_sand(vec2 at, float gust, float footprint) {
-	vec2 way = wind_way();
-	vec2 side = vec2(-way.y, way.x);
-	vec2 moving = at - way * TIME * wind_speed * drift_pace;
-	float wander = noise_slope(moving / (drift_length * 1.2) + 3.3).x * 4.0;
-	float streak = noise_slope(vec2(dot(moving, way) / drift_length,
-			dot(moving, side) / drift_width + wander)).x;
-	float patches = smoothstep(0.55, 0.8, noise_slope(moving / 7.0 + 1.9).x);
-	float fine = 1.0 - smoothstep(drift_width * 0.3, drift_width, footprint);
-	return smoothstep(0.66, 0.88, streak) * patches * smoothstep(0.9, 1.5, gust) * fine;
-}
-
 // A dry lake's crust of salt at a spot: plates a metre or so across, each tilted its own way,
 // their pressed-up edges greyer (x, 0 to 1 on an edge) and how a plate tilts the facing (yz),
 // fading to an even crust where a plate is finer than a pixel.
@@ -380,7 +359,6 @@ void vertex() {
 	}
 	world_spot = VERTEX;
 	broad_field = relief ? broad(world_spot.xz) : vec3(0.5);
-	gust_here = wind_gust(world_spot.xz, TIME);
 }
 
 void fragment() {
@@ -412,9 +390,10 @@ void fragment() {
 	float near_rock = relief && ground_on
 			? textureLod(ground_map, map_uv(at), stone_reach).r : 0.0;
 	float region = relief && ground_on ? textureLod(ground_map, map_uv(at), region_reach).a : 1.0;
-	region += (noise_slope(at * 0.08 + 5.1).x - 0.5) * region_ragged;
-	float desert = smoothstep(0.62, 0.88, region);
-	float woods = 1.0 - smoothstep(0.12, 0.38, region);
+	region += ((noise_slope(at * 0.05 + 5.1).x - 0.5) * 0.7
+			+ (noise_slope(at * 0.3 + 1.7).x - 0.5) * 0.3) * region_ragged;
+	float desert = smoothstep(0.56, 0.94, region);
+	float woods = 1.0 - smoothstep(0.06, 0.44, region);
 	bool rock_far = footprint > rock_far_from;
 	if (relief && (laid.r > 0.97 || steep > rock_full + 0.15)) {
 		float rock_noise = 0.5;
@@ -434,7 +413,7 @@ void fragment() {
 		}
 		NORMAL = normalize((VIEW_MATRIX * vec4(bare, 0.0)).xyz);
 		ALBEDO = rock_colour_of(world_spot, base, rock_noise, bare_fractures.w, proud,
-				bare_grit.w, woods);
+				bare_grit.w, 1.0 - desert);
 		ROUGHNESS = rock_roughness;
 		glint_power = 0.0;
 		paint_broken = 0.0;
@@ -451,10 +430,9 @@ void fragment() {
 			vec3 earth = mix(earth_tint.rgb, woods_earth_tint.rgb, woods) * (0.9 + 0.2 * swing);
 			float greened = smoothstep(floor_from, floor_from + 0.1, life + ragged);
 			vec3 ground = mix(earth, mix(floor_shade.rgb, floor_tint.rgb, swing), greened);
-			float path_in = smoothstep(path_life.x, path_life.x + 0.06, life + ragged * 0.3)
-					* (1.0 - smoothstep(path_life.y - 0.06, path_life.y, life + ragged * 0.3));
-			float path_middle = 1.0 - smoothstep(0.03, 0.12,
-					abs(life - (path_life.x + path_life.y) * 0.5));
+			float path_in = smoothstep(path_from, path_from + 0.04, life + ragged * 0.15);
+			path_in *= 1.0 - smoothstep(0.02, 0.2, desert);
+			float path_middle = smoothstep(path_from + 0.03, path_from + 0.08, life);
 			ground = mix(ground, mix(path_edge.rgb, path_tint.rgb, path_middle)
 					* (0.94 + 0.12 * swing), path_in);
 			sand = mix(sand, mix(ground, sand, beach), land);
@@ -585,7 +563,8 @@ void fragment() {
 				grit = rock_grit_detail(world_spot, base, footprint);
 				proud = relief ? proudness(at) : 0.0;
 			}
-			rock = rock_colour_of(world_spot, base, rock_noise, fractures.w, proud, grit.w, woods);
+			rock = rock_colour_of(world_spot, base, rock_noise, fractures.w, proud, grit.w,
+					1.0 - desert);
 		}
 		tilt *= 1.0 - rocky;
 		trodden *= 1.0 - rocky;
@@ -606,16 +585,6 @@ void fragment() {
 			pebble = mix(pebble, dirt_tint.rgb * 1.25, gravel * 0.7);
 			sand = mix(sand, pebble, stone.x);
 			tilt = mix(tilt, stone.yz * 0.8, stone.x);
-		}
-		if (desert > 0.0 && footprint < drift_width) {
-			float drift = driven_sand(at, gust_here, footprint) * (1.0 - rocky)
-					* (1.0 - fertile) * (1.0 - wet) * desert;
-			sand *= 1.0 + drift * drift_share;
-		}
-		if (saltation > 0.0 && ripple_fade * calm * desert > 0.0) {
-			float hop = smoothstep(0.5, 1.0, crest) * smoothstep(0.8, 1.4, gust_here)
-					* noise_slope((at - wind_way() * TIME * 1.5) * 9.0).x * ripple_fade * calm;
-			sand *= 1.0 + hop * saltation * (1.0 - rocky) * desert;
 		}
 
 		vec3 detailed = normalize(base - vec3(tilt.x, 0.0, tilt.y));

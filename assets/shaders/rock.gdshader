@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_disabled;
 
 // Rock standing on the ground as meshes: the formations and crags (Outcrops) and the boulders
 // strewn round them (Scatter), the same stone as the ground's own rock (rock.gdshaderinc), laid on
@@ -9,12 +9,13 @@ render_mode cull_back;
 // own already has the planes the joints would draw. A scanned mesh brings the normal map it was
 // baked with (`surface_normal`), which carries the detail its decimation took off, where the mesh
 // carries the tangents to read it by (a mesh without them would shade black). `pale` says which
-// stone it is: the violet of the desert and the mountains at 0, the forest's white limestone at 1.
-// It merges into the land it stands on: toward its foot (within `foot_reach` of the ground under
-// it) it takes on the ground's own colour, sand, earth or the forest's green by the region there,
-// and the faces turned to the sky carry a little of it too, as dust settles. It is lit in the same
-// soft painted values as the ground (paint.gdshaderinc), and like every piece of dressing it opens
-// round the party and folds away off a fight's stage (dressing.gdshaderinc).
+// stone it is: the desert's violet at 0, the white limestone of the mountains and the forest at 1.
+// It is drawn from both sides, its back faces lit as if they faced out, since a scan is an open
+// shell. It merges into the land it stands on: toward its foot (within `foot_reach` of the ground
+// under it) it takes on the ground's own colour, sand, earth or the forest's green by the region
+// there, and the faces turned to the sky carry a little of it too, as dust settles. It is lit in
+// the same soft painted values as the ground (paint.gdshaderinc), and like every piece of dressing
+// it opens round the party and folds away off a fight's stage (dressing.gdshaderinc).
 
 #include "res://assets/shaders/noise.gdshaderinc"
 #include "res://assets/shaders/rock.gdshaderinc"
@@ -34,7 +35,7 @@ uniform float foot_reach = 1.4;
 uniform float foot_share : hint_range(0.0, 1.0) = 0.85;
 uniform float dust_share : hint_range(0.0, 1.0) = 0.3;
 uniform vec4 foot_sand : source_color = vec4(0.88, 0.88, 0.9, 1.0);
-uniform vec4 foot_earth : source_color = vec4(0.5, 0.46, 0.47, 1.0);
+uniform vec4 foot_earth : source_color = vec4(0.8, 0.77, 0.72, 1.0);
 uniform vec4 foot_woods : source_color = vec4(0.28, 0.38, 0.16, 1.0);
 
 varying vec3 world_spot;
@@ -57,7 +58,7 @@ void fragment() {
 		discard;
 	}
 	float footprint = max(length(dFdx(world_spot)), length(dFdy(world_spot)));
-	vec3 facing = normalize(world_facing);
+	vec3 facing = normalize(world_facing) * (FRONT_FACING ? 1.0 : -1.0);
 	if (surface_on && dot(world_tangent, world_tangent) > 0.0001
 			&& dot(world_binormal, world_binormal) > 0.0001) {
 		vec3 bent = texture(surface_normal, UV).xyz * 2.0 - 1.0;
@@ -72,8 +73,8 @@ void fragment() {
 	ALBEDO = rock_colour_of(world_spot, facing, grain, fractures.w * facet_share, proud, grit.w,
 			pale) * mesh_lift;
 	vec4 laid = land_laid(world_spot.xz);
-	float desert = smoothstep(0.62, 0.88, laid.a);
-	float woods = 1.0 - smoothstep(0.12, 0.38, laid.a);
+	float desert = smoothstep(0.56, 0.94, laid.a);
+	float woods = 1.0 - smoothstep(0.06, 0.44, laid.a);
 	vec3 ground = mix(mix(foot_earth.rgb, foot_woods.rgb, woods), foot_sand.rgb, desert);
 	float above = world_spot.y - land_height(world_spot.xz)
 			+ (noise_slope(world_spot.xz * 1.3 + world_spot.y).x - 0.5) * 0.6;

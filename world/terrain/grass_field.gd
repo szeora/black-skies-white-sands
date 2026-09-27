@@ -49,9 +49,11 @@ const SEED: int = 5113
 @export var density: float = 1.0
 @export var grows_from: float = 0.12
 @export var grows_full: float = 0.75
+@export var grows_most: float = 2.0
 @export var masked_only: bool = false
 @export var regions: Vector2 = Vector2(-1.0, 2.0)
 @export var reach: float = 1.0
+@export var blend: float = 0.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -377,6 +379,7 @@ func _paint(shown_between: Vector4, flipped: bool) -> ShaderMaterial:
 	paint.set_shader_parameter(&"regions", regions)
 	paint.set_shader_parameter(&"life_from", grows_from)
 	paint.set_shader_parameter(&"life_full", grows_full)
+	paint.set_shader_parameter(&"life_most", grows_most)
 	paint.set_shader_parameter(&"rock_from", ROCK_FROM)
 	paint.set_shader_parameter(&"damp_most", DAMP_MOST)
 	paint.set_shader_parameter(&"sea_level", sea.level if sea != null else -1000.0)
@@ -392,6 +395,7 @@ func _paint(shown_between: Vector4, flipped: bool) -> ShaderMaterial:
 	paint.set_shader_parameter(&"motion", int(Flora.Motion.WIND))
 	paint.set_shader_parameter(&"shown_between", shown_between)
 	paint.set_shader_parameter(&"dither_flipped", flipped)
+	paint.set_shader_parameter(&"blend", blend)
 	return paint
 
 # One tile's mesh: blades spread evenly over the tile (one to each cell of a grid, jittered in

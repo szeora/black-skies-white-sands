@@ -110,13 +110,20 @@ bool blade_hidden(float away, vec2 pixel) {
 	return shown < 1.0 && shown <= (dither_flipped ? 0.9375 - threshold : threshold);
 }
 
+// A blade's colour from given tints: its root's, its tip's and a dry tip's.
+vec3 blade_colour_of(float along, float tint_shift, float dryness, float bow, vec3 root,
+		vec3 tip, vec3 dry) {
+	vec3 colour = mix(root, tip, smoothstep(0.0, 1.0, along));
+	colour = mix(colour, dry, dryness * along);
+	colour *= 1.0 + tint_shift * 0.35;
+	return colour * (1.0 + clamp(bow, 0.0, 1.5) * wind_sheen * along);
+}
+
 // A blade's colour `along` the way up it: from its root's tint to its tip's, drying toward the tip
 // on the unluckiest, shifted by its clump's tint and brighter where a gust bows it.
 vec3 blade_colour(float along, float tint_shift, float dryness, float bow) {
-	vec3 colour = mix(root_tint.rgb, tip_tint.rgb, smoothstep(0.0, 1.0, along));
-	colour = mix(colour, dry_tint.rgb, dryness * along);
-	colour *= 1.0 + tint_shift * 0.35;
-	return colour * (1.0 + clamp(bow, 0.0, 1.5) * wind_sheen * along);
+	return blade_colour_of(along, tint_shift, dryness, bow, root_tint.rgb, tip_tint.rgb,
+			dry_tint.rgb);
 }
 
 // How much of the light reaches a blade `along` the way up it: little at its root, down among the
