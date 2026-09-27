@@ -21,9 +21,9 @@ enum Look { FOLIAGE, ROCK, PLAIN }
 
 @export_group("Where")
 @export var regions: Vector2 = Vector2(0.0, 1.0)
-@export var region_ease: float = 0.08
+@export var region_ease: float = 0.15
 @export var life: Vector2 = Vector2(0.0, 0.0)
-@export var life_most: float = 2.0
+@export var life_most: float = 0.9
 @export var rock_most: float = 0.25
 @export var near_rock: Vector2 = Vector2(-1.0, 2.0)
 @export var damp_most: float = 0.5

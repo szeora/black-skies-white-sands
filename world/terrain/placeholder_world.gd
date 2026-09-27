@@ -77,7 +77,7 @@ const RANGE_POWER: float = 3.0
 const WOODS_MIDDLE: Vector2 = Vector2(-1090.0, 0.0)
 const WOODS_RADII: Vector2 = Vector2(430.0, 560.0)
 const REGION_WARP: float = 80.0
-const REGION_BLEND: float = 35.0
+const REGION_BLEND: float = 70.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -124,7 +124,9 @@ const WOODS_WALL: float = 22.0
 const TRAIL_GRADE: float = 0.08
 const TRAIL_STEP: float = 2.0
 const TRAIL_REACH: float = 64.0
-const DIRT_LIFE: float = 0.3
+const BED_SOFT: float = 7.0
+const JOIN_REACH: float = 24.0
+const PATH_LIFE: float = 1.0
 const EARTH_LIFE: float = 0.46
 const VALLEY_LIFE: float = 0.66
 const MEADOW_LIFE: float = 0.72
@@ -133,7 +135,7 @@ const MEADOW_LIFE: float = 0.72
 
 const HILLS: float = 9.0
 const HILLS_BASE: float = 6.0
-const WOODS_LIFE: float = 0.9
+const WOODS_LIFE: float = 0.78
 const RIVER_REACH: float = 64.0
 const RIVER_BANK: float = 5.0
 const RIVER_LEVEE: float = 3.0
@@ -288,6 +290,7 @@ var _field_size: int = 0
 var _trail_gap: PackedFloat32Array = PackedFloat32Array()
 var _path_gap: PackedFloat32Array = PackedFloat32Array()
 var _trail_bed: PackedFloat32Array = PackedFloat32Array()
+var _bed_weight: PackedFloat32Array = PackedFloat32Array()
 var _river_gap: PackedFloat32Array = PackedFloat32Array()
 var _river_along: PackedFloat32Array = PackedFloat32Array()
 var _river_id: PackedFloat32Array = PackedFloat32Array()
@@ -599,18 +602,29 @@ func _splat_rivers() -> void:
 
 # Lays every trail and its basins into the fields a metre apart: how far each cell lies from the
 # nearest trail's middle (or, in a basin, as far as that would put it outside the basin's floor),
-# how high the bed lies there, and apart from the basins, how far from the path itself.
+# how high the bed lies there, and apart from the basins, how far from the path itself. A trail
+# meeting another takes that one's bed at the joint, and where two beds lie near each other they
+# are blended by nearness (`BED_SOFT`) rather than cut over at the halfway line, which left a
+# sheer step across the valley floor wherever two beds differed.
 func _splat_trails() -> void:
 	var count: int = _field_size * _field_size
 	_trail_gap.resize(count)
 	_trail_gap.fill(TRAIL_REACH + VALLEY_HALF + 1.0)
 	_trail_bed.resize(count)
+	_trail_bed.fill(0.0)
+	_bed_weight.resize(count)
+	_bed_weight.fill(0.0)
 	var unused: PackedFloat32Array = PackedFloat32Array()
 	unused.resize(count)
+	var lines: Array[PackedVector3Array] = []
+	var profiles: Array[PackedFloat32Array] = []
 	for index: int in range(TRAILS.size()):
-		var points: Array = TRAILS[index]
-		var line: PackedVector3Array = _spline(points, TRAIL_STEP, 4.0, 101 + index * 13)
-		var beds: PackedFloat32Array = _trail_beds(line)
+		var line: PackedVector3Array = _spline(TRAILS[index], TRAIL_STEP, 4.0, 101 + index * 13)
+		profiles.append(_joined_beds(_trail_beds(line), line, lines, profiles))
+		lines.append(line)
+	for index: int in range(lines.size()):
+		var line: PackedVector3Array = lines[index]
+		var beds: PackedFloat32Array = profiles[index]
 		for step: int in range(line.size() - 1):
 			var from: Vector2 = _world(Vector2(line[step].x, line[step].y))
 			var to: Vector2 = _world(Vector2(line[step + 1].x, line[step + 1].y))
@@ -623,7 +637,32 @@ func _splat_trails() -> void:
 				var middle: Vector2 = Vector2(point.x, point.y)
 				_basins.append(Vector3(middle.x, middle.y, point.z))
 				_splat_basin(_world(middle), point.z, _bed_base(_world(middle)))
+	for index: int in range(count):
+		if _bed_weight[index] > 0.0:
+			_trail_bed[index] /= _bed_weight[index]
 	pass
+
+# A trail's bed shifted so that each end meeting a trail laid before it (within `JOIN_REACH`)
+# starts at that trail's bed there, the shift eased along the whole trail and the grade held.
+func _joined_beds(beds: PackedFloat32Array, line: PackedVector3Array,
+		before: Array[PackedVector3Array], their_beds: Array[PackedFloat32Array]) \
+		-> PackedFloat32Array:
+	var shifts: Vector2 = Vector2.ZERO
+	for end: int in range(2):
+		var at: Vector3 = line[0] if end == 0 else line[line.size() - 1]
+		var nearest: float = JOIN_REACH
+		for other: int in range(before.size()):
+			for point: int in range(before[other].size()):
+				var gap: float = Vector2(at.x, at.y).distance_to(Vector2(before[other][point].x,
+						before[other][point].y))
+				if gap < nearest:
+					nearest = gap
+					shifts[end] = their_beds[other][point] - (beds[0] if end == 0
+							else beds[beds.size() - 1])
+	var joined: PackedFloat32Array = beds.duplicate()
+	for index: int in range(joined.size()):
+		joined[index] += lerpf(shifts.x, shifts.y, float(index) / float(maxi(joined.size() - 1, 1)))
+	return joined
 
 # The height the bed of a trail keeps at each of its points: the land as it would lie with no
 # mountains on it, averaged along the trail and eased so it never climbs steeper than
@@ -677,7 +716,12 @@ func _splat_segment(from: Vector2, to: Vector2, value_from: float, value_to: flo
 			var share: float = clampf((spot - from).dot(along) / length_squared, 0.0, 1.0)
 			var gap: float = spot.distance_to(from + along * share)
 			var index: int = row * _field_size + column
-			if gap < gaps[index]:
+			if trail:
+				var weight: float = exp(-gap / BED_SOFT)
+				_bed_weight[index] += weight
+				values[index] += lerpf(value_from, value_to, share) * weight
+				gaps[index] = minf(gaps[index], gap)
+			elif gap < gaps[index]:
 				gaps[index] = gap
 				values[index] = lerpf(value_from, value_to, share)
 				if tag >= 0.0:
@@ -694,15 +738,17 @@ func _splat_basin(middle: Vector2, radius: float, bed: float) -> void:
 	var high: Vector2i = Vector2i(((middle + Vector2.ONE * reach - corner) / FIELD_CELL).ceil()) \
 			.clamp(Vector2i.ZERO, Vector2i.ONE * (_field_size - 1))
 	var index_bed: int = _field_index(middle)
-	var level: float = _trail_bed[index_bed] if _trail_gap[index_bed] < VALLEY_HALF else bed
+	var level: float = _trail_bed[index_bed] / _bed_weight[index_bed] \
+			if _bed_weight[index_bed] > 0.0 else bed
 	for row: int in range(low.y, high.y + 1):
 		for column: int in range(low.x, high.x + 1):
 			var spot: Vector2 = corner + Vector2(float(column), float(row)) * FIELD_CELL
-			var gap: float = spot.distance_to(middle) - radius + VALLEY_HALF
+			var gap: float = maxf(spot.distance_to(middle) - radius + VALLEY_HALF, 0.0)
 			var index: int = row * _field_size + column
-			if gap < _trail_gap[index]:
-				_trail_gap[index] = gap
-				_trail_bed[index] = level
+			var weight: float = exp(-gap / BED_SOFT)
+			_bed_weight[index] += weight
+			_trail_bed[index] += level * weight
+			_trail_gap[index] = minf(_trail_gap[index], gap)
 	pass
 
 # The cell of the fields a spot on the map lies in.
@@ -1016,10 +1062,10 @@ func _sample(spot: Vector2, at: Vector2, share: Vector3) -> Vector4:
 				+ _outline.get_noise_2dv(spot * 0.4) * 4.0)
 		life = maxf(life, VALLEY_LIFE * verge * share.y)
 		path = (1.0 - smoothstep(PATH_HALF - 0.6, PATH_HALF + 0.9, _read_field(_path_gap, spot)
-				+ _outline.get_noise_2dv(spot * 0.9) * 0.7)) * (1.0 - share.x)
+				+ _outline.get_noise_2dv(spot * 0.9) * 0.7)) * (1.0 - smoothstep(0.2, 0.6, share.x))
 		rock *= carved
 	life = maxf(life, _life_of(at, share))
-	life = lerpf(life, DIRT_LIFE, path)
+	life = lerpf(life, PATH_LIFE, path)
 	var river: Vector3 = _river_at(spot, height)
 	height = river.x
 	damp = maxf(damp, river.y)
@@ -1158,15 +1204,15 @@ func _woods_land(at: Vector2) -> float:
 			+ _swell.get_noise_2dv(at * 0.9) * 2.5 + near_range * FOOT_RISE * 0.7
 
 # How alive the ground is before the trails, the rivers and the coast have their say: none in
-# the desert; bare earth over the mountains, a value above a path's so that grass fading to earth
-# never passes through a path's band, rising to meadow toward the forest; and lush over all the
-# forest.
+# the desert; bare earth over the mountains, rising to meadow toward the forest; and lush over all
+# the forest, though never as high as a path (`PATH_LIFE`, at the top of the scale), so grass
+# fading into a path passes through nothing but grass.
 func _life_of(at: Vector2, share: Vector3) -> float:
-	var lush: float = WOODS_LIFE + _lush.get_noise_2dv(at) * 0.12
+	var lush: float = WOODS_LIFE + _lush.get_noise_2dv(at) * 0.06
 	var toward_woods: float = smoothstep(-150.0, 20.0, _ellipse_inland(at, WOODS_MIDDLE,
 			WOODS_RADII) + _lush.get_noise_2dv(at * 0.5) * 40.0)
 	var meadow: float = MEADOW_LIFE * toward_woods * share.y
-	return lush * share.z + maxf(meadow, EARTH_LIFE * smoothstep(0.0, 0.35, share.y))
+	return lush * share.z + maxf(meadow, EARTH_LIFE * smoothstep(0.3, 0.6, share.y))
 
 # The nearest trail or basin at a spot: how far outside its flat bed (x) and the bed's height (y).
 # The bed is a valley floor `VALLEY_HALF` each side in the mountains and a narrow trail
@@ -1371,7 +1417,8 @@ func _region_at(spot: Vector2) -> float:
 
 # Stands the outcrops: every desert formation as it was laid out, crags on the mountains' steep
 # faces away from the trails, white rock on the forest's steepest ground, and rocks at the foot of
-# the cliffs along the coast. Each is (x, z, yaw, kind) and (radius, height, pale, sunk).
+# the cliffs along the coast; every one of them white limestone outside the desert. Each is (x, z,
+# yaw, kind) and (radius, height, pale, sunk).
 func _stand_crags() -> Array:
 	var spots: PackedVector4Array = PackedVector4Array()
 	var shapes: PackedVector4Array = PackedVector4Array()
@@ -1408,12 +1455,12 @@ func _stand_crags() -> Array:
 			var radius: float = lerpf(4.0, 9.0, size_roll)
 			var tall: float = radius * lerpf(0.9, 1.6, turn_roll)
 			spots.append(Vector4(spot.x, spot.y, yaw, float(kind)))
-			shapes.append(Vector4(radius, tall, 0.0 if mountain else 1.0, tall * 0.35))
+			shapes.append(Vector4(radius, tall, 1.0, tall * 0.35))
 	_stand_coast_rocks(spots, shapes, rolls)
 	return [spots, shapes]
 
-# Rocks at the foot of the cliffs along the coast, white along the forest and dark along the
-# mountains, one every few tens of metres where the ground rises steeply out of the sea.
+# Rocks at the foot of the cliffs along the coast, white limestone outside the desert, one every
+# few tens of metres where the ground rises steeply out of the sea.
 func _stand_coast_rocks(spots: PackedVector4Array, shapes: PackedVector4Array,
 		rolls: RandomNumberGenerator) -> void:
 	var corner: Vector2 = _corner()
@@ -1434,7 +1481,7 @@ func _stand_coast_rocks(spots: PackedVector4Array, shapes: PackedVector4Array,
 			var kind: int = Crop.SEA_CLIFF if roll < 0.4 else Crop.COAST_ROCKS
 			var radius: float = lerpf(4.0, 8.0, roll)
 			spots.append(Vector4(spot.x, spot.y, atan2(fall.x, fall.y), float(kind)))
-			shapes.append(Vector4(radius, radius * 1.2, 1.0 if region < 0.25 else 0.0,
+			shapes.append(Vector4(radius, radius * 1.2, 1.0 if region < 0.8 else 0.0,
 					radius * 0.3))
 	pass
 

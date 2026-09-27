@@ -8,15 +8,17 @@ extends Node3D
 # is one of a few scanned rock meshes (assets/models/nature/scans), turned, sized to the radius and
 # height the layout asks, and sunk into the lowest ground under it so no edge floats. It wears the
 # project's own stone (assets/shaders/rock.gdshader), violet or pale as the layout says, with the
-# scan's normal map for its detail, and stands as a body of its own on the World layer: walkers go
-# round it, the camera's veil fades it when it hides the party, and a fight staged over it hides
-# it like any prop. Far ones are not drawn. It runs in the editor too, its pieces never saved.
+# scan's normal map for its detail, drawn from both sides (a scan is an open shell, with no back
+# or bottom), and stands as a body of its own on the World layer, its collision the closed convex
+# hull of its mesh, so no walker gets in through an open side: walkers go round it, the camera's
+# veil fades it when it hides the party, and a fight staged over it hides it like any prop. Far
+# ones are not drawn. It runs in the editor too, its pieces never saved.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const SHOWN_TO: float = 220.0
+const SHOWN_TO: float = 360.0
 const SHADER: Shader = preload("res://assets/shaders/rock.gdshader")
 const FOOT_SAMPLES: int = 8
 const FOOT_REACH: float = 0.75
@@ -104,7 +106,7 @@ func _load_kinds() -> void:
 	for scene: PackedScene in kinds:
 		var mesh: Mesh = PropMesh.mesh_in(scene)
 		_meshes.append(mesh)
-		_hulls.append(mesh.create_trimesh_shape() if mesh != null else null)
+		_hulls.append(mesh.create_convex_shape(true, false) if mesh != null else null)
 		_bounds.append(mesh.get_aabb() if mesh != null else AABB())
 	pass
 

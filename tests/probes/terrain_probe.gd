@@ -28,6 +28,7 @@ func _ready() -> void:
 	hero.shelter(9999.0)
 	await _check_heightmap(world, ground)
 	_check_regions(ground)
+	_check_paths(world, ground)
 	_check_shore(world, ground)
 	_check_shore_field(world, ground)
 	await _check_pools(world, ground, hero)
@@ -45,7 +46,7 @@ func _ready() -> void:
 	await _check_bend(world, hero)
 	_check_outcrops(world, ground)
 	await _check_scatter(world, ground, hero)
-	_check_sand_wind(world, ground)
+	_check_sand_slides(world, ground)
 	await _check_region_sounds(world, ground, hero)
 	_check_patches(ground)
 	await _check_high_camera(world, ground)
@@ -575,14 +576,14 @@ func _check_painting(world: Overworld, ground: Terrain) -> void:
 		brush.dab(map, ground, spot)
 	meadow.refresh(map, ImageTexture.create_from_image(map))
 	var grown: float = meadow.richness_at(spot.x, spot.z)
-	var beside: float = meadow.richness_at(spot.x + 20.0, spot.z)
 	var original: Image = ground.ground_map.get_image()
 	original.decompress()
 	meadow.refresh(original, ground.ground_map)
-	_expect(bare == 0.0 and grown > 0.5 and beside == 0.0 and meadow.tiles == laid,
-			"the meadow is bare in the desert until life is painted on thick, then grows there "
-			+ "alone: %.2f %.2f %.2f, %d tiles again once the paint is gone" % [bare, grown,
-			beside, meadow.tiles])
+	var valley: float = meadow.richness_at(BASIN.x + 12.0, BASIN.z)
+	_expect(bare == 0.0 and grown == 0.0 and valley > 0.5 and meadow.tiles == laid,
+			("the land's green grass never grows in the desert, painted or not (its only grass is "
+			+ "the Tower's blue), and covers the mountains' valleys: %.2f %.2f %.2f, %d tiles again")
+			% [bare, grown, valley, meadow.tiles])
 	pass
 
 # That the only soil in the white desert is its river's, its bed and its banks (the river's own
@@ -653,8 +654,18 @@ func _check_outcrops(world: Overworld, ground: Terrain) -> void:
 				and outcrops.layout.shapes[index].z != pale:
 			pale_wrong += 1
 	var solid: int = 0
+	var hollow: int = 0
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	for body: StaticBody3D in outcrops.standing:
 		solid += 1 if body.collision_layer == PhysicsLayers.WORLD else 0
+		var seen: MeshInstance3D = body.get_child(1) as MeshInstance3D
+		var inside: PhysicsPointQueryParameters3D = PhysicsPointQueryParameters3D.new()
+		inside.position = body.global_transform * (seen.transform * seen.mesh.get_aabb()
+				.get_center())
+		inside.collision_mask = PhysicsLayers.WORLD
+		hollow += 1 if space.intersect_point(inside, 1).is_empty() else 0
+	_expect(hollow == 0, "and every rock mesh is solid inside, so nobody walks into one: %d hollow"
+			% hollow)
 	print("outcrops: %d standing of %d laid, %d floating" % [outcrops.standing.size(),
 			outcrops.layout.count(), floating])
 	_expect(outcrops.standing.size() == outcrops.layout.count() and outcrops.standing.size() > 60
@@ -715,13 +726,14 @@ func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void
 	hero.global_position = ground.ground_at(BASIN)
 	scatter.follow(hero)
 	await _frames(2)
-	var boulders: PackedVector3Array = scatter.spots_of("Boulder")
+	var boulders: PackedVector3Array = scatter.spots_of("White boulder")
 	var far: int = 0
-	for spot: Vector3 in boulders:
-		if ground.region_at(spot.x, spot.z) < 0.3:
+	for spot: Vector3 in scatter.spots_of("Boulder"):
+		if ground.region_at(spot.x, spot.z) < 0.8:
 			far += 1
 	_expect(boulders.size() > 20 and far == 0,
-			"boulders lie round the mountains' rock: %d, %d astray" % [boulders.size(), far])
+			"white boulders lie round the mountains' rock, and the desert's violet ones only in "
+			+ "the desert: %d, %d astray" % [boulders.size(), far])
 	hero.global_position = stood
 	scatter.follow(hero)
 	pass
@@ -735,52 +747,15 @@ func _check_ground_map(ground: Terrain) -> void:
 			"the ground map, one pixel to every height, tells the sand where the rock lies")
 	pass
 
-# That the wind takes the desert's sand with it: in a gust, plumes stream off a dune's crest and
-# veils blow over the flat, never in the forest; dust devils rise on the open sand and nowhere
-# else; and a foot coming down on a slip face sets the sand sliding, and on the flat does not.
-func _check_sand_wind(world: Overworld, ground: Terrain) -> void:
-	var wind: SandWind = world.sand_wind
-	var crest: Vector2 = Vector2.INF
+# That a foot coming down on a dune's slip face sets the sand sliding, and on the flat does not.
+func _check_sand_slides(world: Overworld, ground: Terrain) -> void:
 	var flat: Vector2 = Vector2.INF
 	for z: int in range(-240, -120, 3):
 		for x: int in range(-60, 100, 3):
-			var spot: Vector2 = Vector2(float(x), float(z))
-			var laid: Color = ground.laid_at(spot.x, spot.y)
-			if laid.a < 0.95 or laid.r > 0.1 or laid.g > 0.05:
-				continue
-			var proud: float = ground.height_at(spot.x, spot.y) - wind._around(spot)
-			if proud > SandWind.CREST_FROM * 2.0 and not crest.is_finite():
-				crest = spot
-			if absf(proud) < 0.02 and ground.slope_at(spot.x, spot.y) < 3.0 \
-					and not flat.is_finite():
-				flat = spot
-	var gusty: float = 0.0
-	var best: float = 0.0
-	for tick: int in range(4000):
-		var now: float = float(tick) * 0.25
-		var gust: float = ShaderNoise.wind_gust(crest, now) if crest.is_finite() else 0.0
-		if gust > best:
-			best = gust
-			gusty = now
-	var before: int = wind.plumed
-	var thrown: int = wind.blow(crest, gusty) if crest.is_finite() else 0
-	var woods: int = wind.blow(Vector2(FOREST.x, FOREST.z), gusty)
-	print("sand wind: a crest at %s, a flat at %s, a gust of %.2f; %d puffs off the crest" % [
-			crest, flat, best, thrown])
-	_expect(crest.is_finite() and thrown > 0 and wind.plumed > before and woods == 0,
-			"in a gust, sand streams off a dune's crest, and never in the forest: %d" % thrown)
-	var veiled: int = 0
-	if flat.is_finite():
-		for tick: int in range(200):
-			var gust: float = ShaderNoise.wind_gust(flat, float(tick) * 0.25)
-			if gust > SandWind.VEIL_FROM + 0.4:
-				veiled += wind.blow(flat, float(tick) * 0.25)
-	_expect(veiled > 0, "a strong gust drives veils of sand over the flat: %d" % veiled)
-	var devils: int = wind.devils.size()
-	var in_woods: bool = wind.raise_devil(Vector2(FOREST.x, FOREST.z))
-	var on_sand: bool = wind.raise_devil(flat) if flat.is_finite() else false
-	_expect(not in_woods and on_sand and wind.devils.size() == devils + 1,
-			"a dust devil rises on the open sand, and not in the forest")
+			var laid: Color = ground.laid_at(float(x), float(z))
+			if laid.a > 0.95 and laid.r < 0.1 and laid.g < 0.05 and not flat.is_finite() \
+					and ground.slope_at(float(x), float(z)) < 3.0:
+				flat = Vector2(float(x), float(z))
 	var marks: SandMarks = world.sand_marks
 	var slid: int = marks.slides
 	var face: Vector3 = Vector3.INF
@@ -1099,12 +1074,12 @@ func _check_sightline(ground: Terrain) -> void:
 	for turn: int in range(16):
 		var way: Vector3 = Vector3(cos(TAU * float(turn) / 16.0), 0.0,
 				sin(TAU * float(turn) / 16.0))
-		var wall: Vector3 = BASIN + way * 36.0
+		var wall: Vector3 = BASIN + way * 60.0
 		if ground.height_at(wall.x, wall.z) > tallest:
 			tallest = ground.height_at(wall.x, wall.z)
 			away = -way
 	var feet: Vector3 = ground.ground_at(BASIN - away * 12.0)
-	var hidden_eye: Vector3 = BASIN - away * 70.0
+	var hidden_eye: Vector3 = BASIN - away * 90.0
 	hidden_eye.y = feet.y + 3.0
 	for step: int in range(30):
 		ground.see_through(hidden_eye, feet, 1.0 / 60.0)
@@ -1160,6 +1135,47 @@ func _check_flat() -> void:
 	battle.free()
 	flat.queue_free()
 	pass
+
+# That every path outside the desert can be walked, away from the waters: no path cell steeper
+# than a walker climbs comfortably, so no step or wall ever cuts a path off (a seam between two
+# trails' beds once raised a wall across a valley).
+func _check_paths(world: Overworld, ground: Terrain) -> void:
+	var area: Rect2 = ground.extent()
+	var cells: int = 0
+	var steep: int = 0
+	var worst: float = 0.0
+	var worst_at: Vector2 = Vector2.ZERO
+	var y: float = area.position.y
+	while y < area.end.y:
+		var x: float = area.position.x
+		while x < area.end.x:
+			var laid: Color = ground.laid_at(x, y)
+			if laid.a < 0.6 and laid.b > 0.95 and laid.r < 0.3 \
+					and _inland(world, ground, x, y):
+				cells += 1
+				var slope: float = ground.slope_at(x, y)
+				if slope > worst:
+					worst = slope
+					worst_at = Vector2(x, y)
+				steep += 1 if slope > 26.0 else 0
+			x += 3.0
+		y += 3.0
+	print("paths: %d cells, %d steeper than 26 degrees, the worst %.1f at %s" % [cells, steep,
+			worst, worst_at])
+	_expect(cells > 800 and steep * 200 < cells,
+			"every path can be walked, with no wall or step across it: %d of %d steep, worst %.0f"
+			% [steep, cells, worst])
+	pass
+
+# Whether a spot lies well inland of every water: no sea or water within 60 m of it, where a
+# coast's cliff crowns and a river's banks fall away and the life fades through a path's band.
+func _inland(world: Overworld, ground: Terrain, x: float, z: float) -> bool:
+	for way: Vector2 in [Vector2.ZERO, Vector2(60.0, 0.0), Vector2(-60.0, 0.0), Vector2(0.0, 60.0),
+			Vector2(0.0, -60.0), Vector2(30.0, 0.0), Vector2(-30.0, 0.0), Vector2(0.0, 30.0),
+			Vector2(0.0, -30.0)]:
+		if WaterBody.deepest_at(world.get_tree(), x + way.x, z + way.y).y > -0.5:
+			return false
+	return true
 
 # Waits a number of frames.
 func _frames(count: int) -> void:

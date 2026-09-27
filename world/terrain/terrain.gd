@@ -108,12 +108,15 @@ func region_at(x: float, z: float) -> float:
 	return laid_at(x, z).a
 
 # The ground underfoot at a spot, as the footfalls name it (AudioManager.GROUNDS): stone on rock
-# and on the mountains' scree and gravel, grass wherever the ground is alive enough to grow it,
-# and otherwise the terrain's own ground (the sands).
+# and on the mountains' earth and paths, the terrain's own ground on the forest's paths (paths lie
+# at the top of the life scale outside the desert), grass wherever the ground is alive enough to
+# grow it, and otherwise the terrain's own ground (the sands).
 func footing_at(x: float, z: float) -> StringName:
 	var laid: Color = laid_at(x, z)
 	if laid.r > 0.5:
 		return &"stone"
+	if laid.b > 0.9 and laid.a < 0.8:
+		return &"stone" if laid.a > 0.25 else ground
 	if laid.b > 0.55:
 		return &"grass"
 	if laid.a > 0.25 and laid.a < 0.75:

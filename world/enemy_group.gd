@@ -312,12 +312,15 @@ func _touching(point: Vector3) -> bool:
 # -------------------------------------------------------------------------------------------------
 
 # Makes one boulder for every foe to lie as, each turned its own way by the pack's luck, sized by
-# how big the foe stands, and wearing the ground's own stone.
+# how big the foe stands, and wearing the ground's own stone (white limestone outside the desert).
 func _make_guises() -> void:
 	var mesh: Mesh = PropMesh.mesh_in(guise)
 	if mesh == null:
 		return
 	var paint: ShaderMaterial = Outcrops.stone_paint(null, 0.6)
+	var region: float = ground.region_at(global_position.x, global_position.z) \
+			if ground != null else 1.0
+	paint.set_shader_parameter(&"pale", 1.0 if region < 0.8 else 0.0)
 	var normal: Texture2D = PropMesh.normal_in(mesh)
 	paint.set_shader_parameter(&"surface_on", normal != null)
 	paint.set_shader_parameter(&"surface_normal", normal)
@@ -351,6 +354,7 @@ func _disguise() -> void:
 		var foot: Vector3 = figure.global_position
 		if ground != null:
 			foot = ground.ground_at(foot)
+			figure.global_position = foot
 		var rest: Transform3D = _rests[index]
 		var box: AABB = _guises[index].mesh.get_aabb()
 		var lift: float = -box.position.y * rest.basis.get_scale().y - box.size.y \
