@@ -16,9 +16,13 @@ const VEIL_REACH: float = 0.6
 const VEIL_SPOTS: Array[Vector2] = [Vector2(0.0, 0.2), Vector2(0.0, 1.2), Vector2(0.0, 1.9),
 		Vector2(-1.0, 1.2), Vector2(1.0, 1.2)]
 const FRAMING: CameraFraming = preload("res://world/framing.tres")
-const TURN_RATE: float = 110.0
-const TURN_DRAG: float = 0.3
-const TURN_EASE: float = 10.0
+const TURN_RATE: float = 120.0
+const TILT_RATE: float = 45.0
+const MOUSE_TURN: float = 0.15
+const MOUSE_TILT: float = 0.1
+const TURN_EASE: float = 12.0
+const TILT_LEAST: float = 10.0
+const TILT_MOST: float = 55.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -36,7 +40,7 @@ var focus: Vector3 = Vector3.ZERO
 
 var _veiled: Dictionary[GeometryInstance3D, float] = {}
 var _turn_to: float = FRAMING.bearing
-var _dragging: bool = false
+var _tilt_to: float = FRAMING.angle
 
 # =================================================================================================
 # METHODS
@@ -65,10 +69,23 @@ func turn(degrees: float) -> void:
 	_turn_to -= degrees
 	pass
 
+# Tilts the camera by a number of degrees (positive looks further down on the party), easing
+# there, held between `TILT_LEAST` and `TILT_MOST`.
+func tilt(degrees: float) -> void:
+	_tilt_to = clampf(_tilt_to + degrees, TILT_LEAST, TILT_MOST)
+	pass
+
 # Sets the camera's bearing in degrees at once, with no easing.
 func face(degrees: float) -> void:
 	_turn_to = degrees
 	bearing = degrees
+	_place()
+	pass
+
+# Sets the camera's tilt in degrees at once, with no easing.
+func pitch_to(degrees: float) -> void:
+	_tilt_to = clampf(degrees, TILT_LEAST, TILT_MOST)
+	angle = _tilt_to
 	_place()
 	pass
 
@@ -91,26 +108,30 @@ func _process(delta: float) -> void:
 	if target != null and is_instance_valid(target):
 		var aim: Vector3 = _aim()
 		focus = aim + (focus - aim) * exp(-EASE * delta)
-	if _may_turn():
-		turn((Input.get_axis(&"focus_left", &"focus_right")
-				+ Input.get_axis(&"turn_left", &"turn_right")) * TURN_RATE * delta)
+	var turning: bool = _may_turn()
+	if turning:
+		turn(Input.get_axis(&"turn_left", &"turn_right") * TURN_RATE * delta)
+		tilt(Input.get_axis(&"tilt_up", &"tilt_down") * TILT_RATE * delta)
+	_hold_mouse(turning)
 	bearing = _turn_to + (bearing - _turn_to) * exp(-TURN_EASE * delta)
+	angle = _tilt_to + (angle - _tilt_to) * exp(-TURN_EASE * delta)
 	_place()
 	_cloak(delta)
 	pass
 
-# Turns the camera while the right mouse button drags across the view.
+# Turns and tilts the camera with the mouse, whose pointer is hidden and held while it does.
 func _unhandled_input(event: InputEvent) -> void:
-	var button: InputEventMouseButton = event as InputEventMouseButton
-	if button != null and button.button_index == MOUSE_BUTTON_RIGHT:
-		_dragging = button.pressed and _may_turn()
-		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
-	if motion != null and _dragging:
-		if not _may_turn() or motion.button_mask & MOUSE_BUTTON_MASK_RIGHT == 0:
-			_dragging = false
-			return
-		turn(motion.relative.x * TURN_DRAG)
+	if motion == null or not _may_turn() \
+			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	turn(motion.relative.x * MOUSE_TURN)
+	tilt(motion.relative.y * MOUSE_TILT)
+	pass
+
+# Gives the mouse back whenever this camera stops being the one that looks.
+func _exit_tree() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	pass
 
 # =================================================================================================
@@ -185,6 +206,15 @@ func _aim() -> Vector3:
 		at.x = clampf(at.x, bounds.position.x, bounds.end.x)
 		at.z = clampf(at.z, bounds.position.y, bounds.end.y)
 	return at
+
+# Hides and holds the mouse pointer while the camera is turned by it, and shows it again the moment
+# anything else wants it (a talk, a panel, a fight, the pause menu).
+func _hold_mouse(turning: bool) -> void:
+	var wanted: Input.MouseMode = Input.MOUSE_MODE_CAPTURED if turning \
+			else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode != wanted:
+		Input.mouse_mode = wanted
+	pass
 
 # Whether the player may turn the camera now: it is the one drawn, it turns in this place, and the
 # party it follows is not held (a talk, a panel, a fight).

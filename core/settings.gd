@@ -42,8 +42,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"command_spell": "Battle: Spell", &"command_defiance": "Battle: Defiance",
 	&"command_item": "Battle: Item", &"pause": "Pause",
 	&"tab_left": "Previous page", &"tab_right": "Next page",
-	&"focus_left": "Turn the camera left, previous ally or pocket",
-	&"focus_right": "Turn the camera right, next ally or pocket",
+	&"focus_left": "Previous ally or pocket", &"focus_right": "Next ally or pocket",
 }
 
 # -------------------------------------------------------------------------------------------------

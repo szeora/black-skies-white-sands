@@ -12,18 +12,6 @@
 layer = 64
 script = ExtResource("1_pause")
 
-[node name="Toggle" type="Button" parent="."]
-unique_name_in_owner = true
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -96.0
-offset_top = 24.0
-offset_right = -24.0
-offset_bottom = 72.0
-theme_override_font_sizes/font_size = 24
-text = "II"
-
 [node name="Root" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 3

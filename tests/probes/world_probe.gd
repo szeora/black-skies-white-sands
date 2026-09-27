@@ -659,17 +659,18 @@ func _seat_gap(battle: Battle, unit: Entity) -> float:
 	var seat: Vector3 = battle.formation.to_global(battle.formation.seat_of(unit))
 	return Walker.flat(unit.global_position - seat).length()
 
-# That the camera turns round the party on the turning keys, that walking follows it, and that
-# the corner map turns with it, right on the screen still right on the map.
+# That the camera turns round the party on the right stick (and the mouse, the same turn), that
+# walking follows it, and that the corner map turns with it, right on the screen still right on
+# the map; and that it tilts within its limits.
 func _check_turning(world: Overworld, hero: PlayerBody) -> void:
 	var camera: WorldCamera = world.camera
 	var right: Vector3 = Walker.flat(camera.global_basis.x).normalized()
-	Input.action_press(&"focus_right")
+	Input.action_press(&"turn_right")
 	await _frames(40)
-	Input.action_release(&"focus_right")
+	Input.action_release(&"turn_right")
 	await _frames(60)
 	var ahead: Vector3 = -Walker.flat(camera.global_basis.z).normalized()
-	_expect(ahead.dot(right) > 0.3, "the turning keys turn the camera round the party: %.2f"
+	_expect(ahead.dot(right) > 0.3, "the right stick turns the camera round the party: %.2f"
 			% ahead.dot(right))
 	var turned_right: Vector3 = Walker.flat(camera.global_basis.x).normalized()
 	var start: Vector3 = hero.global_position
@@ -687,7 +688,16 @@ func _check_turning(world: Overworld, hero: PlayerBody) -> void:
 			turned_right.z) * 40.0) - world.hud.map.to_pixels(leader)
 	_expect(across.x > 8.0 and absf(across.y) < 2.0,
 			"and the corner map turns with it, right still right: %s" % across)
+	camera.tilt(90.0)
+	await _frames(60)
+	var steepest: float = camera.angle
+	camera.tilt(-90.0)
+	await _frames(60)
+	_expect(absf(steepest - WorldCamera.TILT_MOST) < 0.1 and absf(camera.angle
+			- WorldCamera.TILT_LEAST) < 0.1, "and it tilts, never past its limits: %.0f to %.0f degrees"
+			% [camera.angle, steepest])
 	camera.face(WorldCamera.FRAMING.bearing)
+	camera.pitch_to(WorldCamera.FRAMING.angle)
 	await _frames(2)
 	pass
 
