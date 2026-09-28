@@ -22,8 +22,13 @@ GDScript. It is engine-general: every rule here holds for any Godot project.
    systems together before the first one runs.
 4. **Verify by running it, never by reading it.** See `references/verification.md`. Nothing is
    "done" until the engine has executed it.
-5. **Run the style audit before reporting.** `scripts/audit.sh` catches the mechanical rules.
-6. **Report faithfully.** If a probe measured something surprising, say so. If a diagnosis was
+5. **Run the style audit and the linter before reporting.** `scripts/audit.sh` catches the
+   mechanical rules; `scripts/lint.py` prints every warning the editor would show, which no headless
+   run ever prints. Keep the warning count at zero: one left standing hides the next.
+6. **Prefer a rule the engine or a probe enforces to one that is only written down.** A project
+   warning turned on, a probe check that pins a number, a typed enum instead of a string: each fails
+   the moment the rule is broken, where a line in a guide fails only once it is remembered.
+7. **Report faithfully.** If a probe measured something surprising, say so. If a diagnosis was
    wrong, correct it plainly. Never dress up a partial result as a finished one.
 
 ## Build behaviour, not looks
@@ -87,9 +92,17 @@ Details in `references/scene-and-resource.md`. The short form:
   everything else read-only. It makes bugs findable.
 - **Seeded randomness.** Randomness lives in a `RandomNumberGenerator` owned by the system that uses
   it and seeded from saved data, so a run replays identically and tests are deterministic.
-- **Signals up, calls down.** A child emits; the parent wires. Don't reach across the tree.
+- **Signals up, calls down.** A child emits; the parent wires. Don't reach across the tree. A scene
+  gets the context it needs handed to it (a signal connected, a method called, a `Callable` or a
+  node reference set), and a node that spawns things emits the scene for its ancestor to add —
+  `get_parent()` in a spawner is the smell. Such a scene runs standalone, which is how it is tested.
+- **Whoever stops the player owns the hold.** Freezing input takes a typed reason (an enum) and
+  holds stack, so one system letting go never frees the player from another's; never one shared
+  `frozen` flag that the first to finish clears for everyone.
 - **Save only what cannot be derived**, and version the format. Refuse a version you don't know
-  rather than half-reading it.
+  rather than half-reading it. **Write it atomically**: to a temporary file, the old one kept as a
+  backup, then renamed into place; read the backup when the file will not parse (but not when its
+  version is refused). An enum stored as its number is append-only, pinned by a probe.
 
 ## Engine traps
 
@@ -112,6 +125,7 @@ See `references/verification.md` for the full loop. Always:
 GODOT="/path/to/Godot"                      # the project's engine binary
 "$GODOT" --headless --path . --import       # first, always: rebuilds the class cache
 "$GODOT" --headless --path . --fixed-fps 60 --quit-after 600
+python3 scripts/lint.py --godot "$GODOT"     # the editor's warnings, which no boot log shows
 ```
 
 For anything you cannot see, write a temporary `*_probe.gd` autoload that drives the game and prints
@@ -160,7 +174,7 @@ explicit instruction from the designer still wins over both.
 
 ## Before saying it is done
 
-- The engine imported and booted with no script errors.
+- The engine imported and booted with no script errors, and `scripts/lint.py` reports nothing.
 - The new behaviour was exercised and measured, not assumed.
 - `scripts/audit.sh` is clean.
 - Probes and their autoload lines are deleted.

@@ -24,6 +24,15 @@ the *same* scene may not.
 - Prefer a small scene instanced many times over one scene with many near-identical branches.
 - Give a scene a script only when it has behaviour. Pure layout needs no script.
 - Keep the visual tree shallow; nest only for Y-sorting, transforms or containers that matter.
+- **A scene gets its context handed to it** — a signal connected, a method called, a `Callable` or a
+  node reference set by the parent — rather than finding it with `get_parent()` or an absolute path.
+  Siblings never know each other; their common ancestor wires them. What cannot run without
+  something the editor should say so: a `@tool` script's `_get_configuration_warnings()`.
+- **Parent and child only when the child belongs to the parent** (would removing the parent remove
+  it?). A spawner emits what it spawned and the level adds it; a node that must not inherit its
+  parent's transform takes `top_level` or a plain `Node` between.
+- **Set a node's properties before `add_child()`**: setters are cheaper outside the tree, and
+  `_ready()` then sees them. Building a tree in script is slower than instancing a saved scene.
 
 ## Hand-written `.tscn`
 
@@ -47,6 +56,8 @@ after_order = NodePath("../Busy")
 
 - Authored constants — archetypes, abilities, items, encounter tables — belong in `.tres` files with
   a small `Resource` script and `@export`ed fields, so a designer can edit them without code.
+- **A custom `Resource`'s `_init()` parameters all need defaults** — the inspector constructs it with
+  none — and a resource declared as an inner class never serializes; give it its own file.
 - **A resource shared by several nodes must never be written to at runtime.** Two units pointing at
   the same profile share it; per-unit state belongs on the node. This bug is silent and confusing.
 - `duplicate(true)` when a run needs its own mutable copy of authored data (a starting save, a
@@ -63,7 +74,9 @@ after_order = NodePath("../Busy")
 - An autoload scene (rather than a script) is the right shape when the service owns nodes — a fade
   layer, a pause menu, an audio pool.
 - Keep autoloads few: global state is the thing that makes a project hard to reason about. A service
-  qualifies when it genuinely outlives scenes (save state, scene travel, audio, settings).
+  qualifies when it genuinely outlives scenes (save state, scene travel, audio, settings) and keeps
+  its own data. A helper with no state is a `class_name` with `static func`s (and `static var` for a
+  cache), not an autoload.
 - Anything that must run while the tree is paused needs `process_mode = PROCESS_MODE_ALWAYS`.
 
 ## Folder layout
@@ -83,7 +96,12 @@ after_order = NodePath("../Busy")
   Name actions for intent (`interact`, `end_turn`), not for keys.
 - Set the default clear colour to the game's own background so a missing backdrop reads as intended
   rather than as engine grey.
-- Keep `project.godot` edits minimal and legible; they are reviewed as code.
+- Keep `project.godot` edits minimal and legible; they are reviewed as code. An editor open on the
+  project keeps its settings in memory and writes them back when it changes one, so an edit made
+  beside a running editor can be undone by it: say so, and have it reloaded.
+- Settings worth turning on in any project: the `untyped_declaration` and `inferred_declaration`
+  warnings (style), `input_devices/joypads/ignore_joypad_on_unfocused_application` (a pad drives
+  only the focused window), and physics interpolation for anything moving on the physics tick.
 
 ## Shaders
 

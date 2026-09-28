@@ -17,6 +17,25 @@ GODOT="/path/to/Godot"                       # the project's engine binary
 Read the output for `SCRIPT ERROR`, `Parse Error` and `Invalid access`. A clean boot prints the
 engine banner and nothing else.
 
+## Lint: the warnings only the editor shows
+
+**GDScript warnings never reach a headless run's output.** Shadowed names, integer division,
+unused parameters and the typing warnings live in the editor's script panel and its language
+server, and nowhere else — a clean boot log says nothing about them. `scripts/lint.py` gets them:
+
+```bash
+python3 scripts/lint.py --godot "$GODOT"          # from the project root
+```
+
+It rsyncs the project to a scratch copy (so a headless editor never touches the `.godot/` cache
+of an editor the designer has open), starts `--headless --editor --lsp-port`, opens every script
+through the language server and prints each diagnostic with its warning code. About 45 s on a
+175-script project, nearly all of it the editor starting; it exits 1 when anything is reported.
+The project's own warning settings apply, so turning on `debug/gdscript/warnings/
+untyped_declaration` and `inferred_declaration` makes the engine enforce "types are always
+explicit" — free when the code already complies. The `unsafe_*` warnings are loud on any code that
+reads JSON or `Dictionary.get()`, so they earn their place only on typed-through code.
+
 ## Probe autoloads
 
 For anything that cannot be seen from a boot log, write a temporary probe:
@@ -59,6 +78,16 @@ Rules that make probes trustworthy:
 - **Do not hold a node across a scene change.** Re-fetch `get_tree().current_scene`.
 - **Use a scratch save slot and wipe it**, so a test never leaves a save where a player's would be.
 - **`PROCESS_MODE_ALWAYS` on the probe** if it must keep running while the game is paused.
+- **Engine signals can be emitted from a probe** to stage what hardware does:
+  `Input.joy_connection_changed.emit(0, false)` pulls a controller; `Input.parse_input_event()` with
+  an `InputEventAction` presses a button.
+- **Break things on purpose to test recovery.** Truncate a save file by hand and check the loader
+  reads the backup; plant a save from a future version and check it is refused.
+- **Pin what must never change**: the numbers of an enum a save stores, so a reorder fails a check
+  rather than a player's save.
+- **A runner that swaps `project.godot` to register probes must not run while the game is being
+  played from the editor**, which reads the file as it launches; keep full-suite runs to one per
+  change when someone is testing.
 - Print a compact line of measurements (`"gaps %.0f %.0f %.0f"`), not a wall of text: the numbers are
   the point.
 
@@ -79,6 +108,22 @@ shaders settle, then save. On macOS the file lands in
 
 Check anything anchored or font-measured at **two different window sizes**.
 
+## Measuring
+
+- **Time code with `Time.get_ticks_usec()` over many runs**, averaged: one run measures the cache,
+  not the code. Profile, fix the largest cost, profile again; a frame costs the slower of CPU and
+  GPU, so a CPU saving under a GPU-bound frame buys nothing.
+- **Custom monitors** (`Performance.add_custom_monitor("game/planner_ms", callable)`) graph in the
+  editor's Debugger > Monitors while the game runs from the editor, and read back in game with
+  `Performance.get_custom_monitor()`. The callable must return a number of zero or more.
+- **The ObjectDB profiler** (Debugger, 4.6+) snapshots every live object; diff two snapshots to find
+  a leak or an orphaned node.
+- **Physics-interpolation mistakes show at 10 ticks a second**: drop
+  `physics/common/physics_ticks_per_second` for one look and every missed
+  `reset_physics_interpolation()` or per-frame move streaks visibly.
+- **The pipeline-compilation monitors** show shaders compiled mid-game; a rise outside a loading
+  screen is a first-play stutter the developer's warm driver cache hides.
+
 ## The style audit
 
 Run before reporting. `scripts/audit.sh` in this skill does all of it:
@@ -93,7 +138,7 @@ Run before reporting. `scripts/audit.sh` in this skill does all of it:
 
 ## What "done" means
 
-- Imported and booted with no script errors.
+- Imported and booted with no script errors; `scripts/lint.py` clean.
 - The new behaviour exercised and measured by a probe or a screenshot.
 - Style audit clean.
 - Probes and autoload lines deleted.

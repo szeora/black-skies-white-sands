@@ -22,7 +22,14 @@ place.
   Array[Area]` inside `area.gd` makes the script hold a reference to itself, reported at exit as
   "resources still in use: area.gd". Type the member as the engine base (`Array[Node2D]`) and return
   a typed `Array[Area]` from an accessor instead. Locals and return types are fine.
-- **A local variable may shadow a method name** and make the call unreachable. Rename the local.
+- **A local variable may shadow a method name** and make the call unreachable. Rename the local. The
+  same goes for a base class's property (`basis`, `owner`, `size`, `name`) and a built-in function
+  (`ease`, `lerp`): legal, warned, and a trap the moment someone reaches for the real one.
+- **`x as T` is null on a mismatch, without a word**, so the error surfaces far away. `var x: T =
+  value` fails at the line; when the mismatch is expected, check `is T` (or `is not T`) first.
+- **The untyped globals return `Variant`**: `abs`, `clamp`, `lerp`, `max`, `min`, `round`, `sign`,
+  `snapped`. Their typed forms (`absf`, `clampi`, `lerpf`, `maxf`, `mini`, `roundi`, `signf`,
+  `snappedf`) are checked and faster.
 - **`class_name` scripts are global**: two classes with the same name anywhere in the project is a
   hard error, including in `addons/`.
 
@@ -38,6 +45,11 @@ place.
 - **`await` across a scene change leaves you holding a freed node.** Read what you need into a local
   before travelling, and re-fetch `get_tree().current_scene` afterwards.
 - **`is_instance_valid()` before touching anything you kept a reference to across frames.**
+- **Exported values are not set yet in `_init()`**: it sees the declared defaults, and the scene's
+  values arrive after. Read them in `_ready()` or in the property's setter.
+- **`get_tree().quit()` sends no `NOTIFICATION_WM_CLOSE_REQUEST`.** Code that saves or confirms on
+  close never runs; `get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)` first.
+- **An autoload must never be freed at runtime**; the engine crashes.
 - **An overridden `_ready()` does not run the parent's.** Godot 4 calls only the most derived one,
   so a subclass that sets itself up there must call `super()` first, or whatever the base class
   readies (floor snap, groups) silently never happens for it.
@@ -52,6 +64,11 @@ place.
 - **The real mouse fights a windowed test.** Any cursor movement over the window sends motion events
   that overwrite whatever aim state a probe set; disable the input handler or hide the cursor while
   measuring.
+- **`Input.get_vector()` gives a round dead zone; a `Vector2` built from two axes gives a square
+  one**, so diagonals start late. Use `get_vector()` for any stick or WASD pair.
+- **A controller reaches every window on the system**, the editor included, unless
+  `input_devices/joypads/ignore_joypad_on_unfocused_application` is on. Joypad buttons also send
+  no echo events: a held D-pad repeats only if a `Timer` feeds `Input.parse_input_event()`.
 - **Two actions bound to the same key both fire.** If one system opens a menu on `Escape` and another
   cancels on `Escape`, both happen — separate the bindings deliberately.
 
@@ -74,6 +91,9 @@ place.
   `_process`, a tweened body, a billboard: set `physics_interpolation_mode` to OFF on it or its
   root, or it is drawn a physics step behind where it was put, and judders. Bodies moved in
   `_physics_process` keep it — that is what it is for.
+- **Interpolation works on local transforms**: a child with `physics_interpolation_mode` off still
+  moves smoothly with an interpolated parent, and only its own offset is left raw. A tween, an
+  `AnimationPlayer` or a path follow that moves an interpolated node must run on the physics tick.
 - **A teleport needs `reset_physics_interpolation()`**, called after the move, or the body glides
   over one step from where it was.
 - **An interpolated camera reports where it is drawn, not where it is.** `Camera3D.get_frustum()`
@@ -144,6 +164,12 @@ place.
 - **A `HeightMapShape3D` takes one sample per unit.** For a heightmap at half a metre a pixel,
   divide the heights by the pixel size and scale the shape back up by it, uniformly — a scaled
   collision shape must stay uniform, and scaling alone would squash the heights too.
+- **An effect first instanced mid-game compiles its pipelines then** (a hit spark, a spell): with
+  4.4's precompilation, keep one hidden instance in the scene from the start and the stutter goes.
+  Changing MSAA, SSAO, SSR or SDFGI mid-game recompiles too; do it from a settings screen.
+- **Alpha-blended materials never auto-instance** (opaque, scissor and hash do); many copies of one
+  want a `MultiMesh`. Reading anything back from `RenderingServer` or `PhysicsServer3D` every frame
+  stalls the server thread, and an RID does not keep its `Resource` alive — hold the resource.
 - **A custom `light()` replaces the engine's lighting entirely**, diffuse and specular both. Write
   one only for what only `light()` knows — whether a spot is in shadow (`ATTENUATION`).
 - **`load()` of a resource already in memory still costs about 0.1 ms** (0.12 ms measured on a
@@ -175,6 +201,8 @@ place.
 
 - **A `Tween` created on a node dies with the node** and pauses with it. That is usually what you
   want; when it is not, create it on a node with `PROCESS_MODE_ALWAYS`.
+- **Signals still reach a paused node**: its connected methods run even while its `_process` does
+  not. Guard a handler that must not act during a pause.
 - **`get_tree().paused = true` stops every node whose `process_mode` inherits.** The menu doing the
   pausing must be `PROCESS_MODE_ALWAYS`, and so must any fade it triggers on the way out.
 - **A `SceneTreeTimer` can ignore time scale**: `create_timer(time, true, false, true)` is the
@@ -191,6 +219,12 @@ place.
 - **Version the save and refuse unknown versions.** Half-reading an old save produces bugs that look
   like gameplay faults.
 - **`user://` is the only writable path.** `res://` is read-only in an exported game.
+- **`FileAccess.WRITE` straight onto a save truncates it first**, so a crash, a full disk or a
+  killed process mid-write leaves a torn file and a lost run. Write a temporary file, keep the old
+  one as a backup, then `DirAccess.rename_absolute()` into place. `store_string()` returns whether it
+  wrote (4.4 on); check it before the rename.
+- **An enum stored as its number is append-only.** Reordering or removing a member silently turns
+  every old save's number into a different member; pin the numbers in a probe.
 
 ## Tooling and headless
 
@@ -201,5 +235,7 @@ place.
 - **The headless display server cannot do everything**: `keyboard_get_keycode_from_physical()` errors,
   window size defaults to 64×64 (which collapses anchored layouts), and no real input arrives. Guard
   those calls with `DisplayServer.get_name() != "headless"`.
+- **GDScript warnings never appear in a headless run.** Only the editor and its language server
+  report them; `scripts/lint.py` in this skill reads them from the language server.
 - **"Leaked instances at exit" for `GDScript` objects** is usually the engine tearing down
   cross-referencing `class_name` scripts, not a node leak. Check the listed types before chasing it.
