@@ -1406,9 +1406,20 @@ how deep the water is over a spot.
   2 m tiles and notes each one with any grass in it (from the mask, or from a mip of the ground map
   that averages a tile's pixels, so a thin line is never missed), by 16 m blocks with their lowest
   and highest ground. Whenever the camera moves a metre or turns, it draws the tiles of the blocks
-  in view: those within 42 m with a dense mesh (96 blades a square metre, two segments each),
-  those from 36 to 100 m with a quarter as many, wider blades of one segment, the two handing over
-  by dithering on opposite patterns. Every tile draws the same mesh, blades spread evenly over it;
+  in view in **three rings**: the close ring, to 20 m from the eye (the camera stands 12.6 m back
+  from the leader, so it holds the foreground and a few metres past the party), with the densest
+  mesh (the Flora's full density, curved blades of two segments); the near ring, to 42 m, with every
+  other one of those same blades (a checkerboard of the close mesh's cells), straight blades of one
+  segment twice as wide; and the far ring, from 36 to 100 m, with an eighth of them, three times as
+  wide. **The close ring turns into the near one blade by blade** from 16 to 20 m (the shader's
+  `handover`): its extra blades (`CUSTOM1.z`) narrow to nothing while the rest widen and straighten,
+  so at its edge it draws exactly what the near mesh draws and a tile passing from one to the other
+  changes nothing on screen; a tile is in one of the two, never both. The near and far rings hand
+  over by dithering on opposite patterns. **What grass costs is its vertices**, drawn or folded
+  (measured: twice the blades cost 1.1 ms more at the Tower, blades twice as wide cost nothing), so
+  a blade's tip is one vertex rather than two, and density is spent where it is seen: the Tower's
+  grass went from 1.4 ms to 1.0 and the forest's stayed at 3.4 ms while the grass round the party
+  grew 1.6 times as thick. Every tile of a ring draws the same mesh, blades spread evenly over it;
   each blade works out in the vertex shader, from where it stands, whether it grows (the mask's or
   the ground's life against its own luck, none on rock, on wet ground or under the sea), the
   ground's height under it (the terrain's heights, through `Terrain.share_relief()`), and its
@@ -2118,13 +2129,13 @@ Every number here exists to be overwritten.
 | The water's rings | Limbs press at 0.0006 per m/s within 0.3 m of the surface, a plunge at 0.003 per m/s, the hips' wake 0.0002; foam raised 2.5 a press, keeping 0.99 a step |
 | The sand's prints | 0.38 × 0.2 m, 5 cm deep with a narrow rim to 1.5 times out, filling in over 12 s, in a 48 m square of 4.7 cm cells; from the ground, 1 to 2 soft puffs (0.34 m, 24% opaque, 1.6 s) at up to 0.35 m/s forward and 0.12 m/s up, and 2 to 5 grains skidding at up to 0.6 m/s |
 | The ground's kinds | In the desert: soil in the river's bed and 2.5 m up its banks, give or take 1 m; none by the pools; stones within about 11 m of rock (its mip 4.5), 14 cm and 45 cm cells, at most 30% of cells holding one, gathered in patches about 4 m across; gravel on any dirt, at most 15%. Elsewhere: a path at life 0.18–0.41, earth round 0.46, a green floor from 0.52, beach sand under 0.1, nothing strewn |
-| The Tower's grass | Blue, from (0.03, 0.07, 0.2) at the root to (0.32, 0.62, 1.0) at the tip; 96 blades a square metre where the mask is full, 0.38 m tall (±45% by drift) and 4.5 cm wide, growing from 0.12 of the mask to all of it at 0.75; 2 m tiles, 2 segments to 42 m and a quarter as many, 1.8 × wider, of 1 segment from 36 to 100 m; roots in 40% of the light |
+| The Tower's grass | Blue, from (0.03, 0.07, 0.2) at the root to (0.32, 0.62, 1.0) at the tip; 160 blades a square metre where the mask is full, 0.38 m tall (±45% by drift) and 4.5 cm wide, growing from 0.12 of the mask to all of it at 0.75; 2 m tiles, 2 segments to 20 m (handing over from 16), half as many of 1 segment and 2 × wider to 42 m, an eighth as many, 3 × wider, from 36 to 100 m; roots in 40% of the light |
 | Plants | River weed 0.7 patches a square metre, 8 blades; seagrass 1.1 patches, 10 blades, from 0.45 to 4 m deep; blades of 3 segments to 42 m and of 1 from 36 to 110 m, in 32 m chunks |
 | The Tower's growth | 9 channels 35–70 m long, 1.7 m wide at the root, full at the root and half at the tip, forking one step in five up to 4 deep, curling 0.028 rad a metre; sand drifted over about 40% of it in 7 m patches, the rest thinned to 55–100% in 1.6 m ones |
 | The grass's bend | A 32 m square of 12.5 cm cells round the leader; feet and knees push within 0.45 m, hips within 0.6 m; springing back over 0.8 s |
 | The rock | Blocks 1.1 m (2.5 × taller than wide on the sheer faces), one joint in eight open; grit 4 and 12 cm; rock meshes drawn to 220 m plus their radius, stretched at most 2 ×, sunk to the lowest of 8 points round their foot |
 | The scatter | 16 kinds; trees in 64 m cells drawn to 90–110 m at 0.45 of their mesh detail, the rest in 32 m cells to 26–60 m; rosemary 2.6 m apart at 0.22–0.4 of its size to 28 m and tufts 2.4 m apart to 26 m; flowers 0.18–0.32 and maquis 0.55–0.95 of their size; cypresses 0.5–0.68 wide and 2–2.5 times taller, stone pines 0.8–1.05; 2 ms a frame of placing; trunks and boulders solid within 36 m, at most 320; tree shadows from crown blobs (0.36 of the height) with 53% gaps about 1.1 m across; the near cut thinning crowns 2.2 m above the party to a fifth, 5 m nearer the eye than them, only while the view is clouded |
-| The land's grass | One field over the mountains and the forest: 80 blades a square metre at 0.5 m (±50%) and 6 cm wide, from life 0.5 to full at 0.64, none above 0.88; blended 0.85; near tiles to 34 m, far to 80 m |
+| The land's grass | One field over the mountains and the forest: 128 blades a square metre at 0.5 m (±50%) and 6 cm wide, from life 0.5 to full at 0.64, none above 0.88; blended 0.85; near tiles to 34 m, far to 80 m |
 | The regions' sounds | The bed changes past 0.8 (sands), between 0.3 and 0.7 (mountains) and under 0.2 (forest), checked every 0.5 s; footfalls on grass from life 0.55 |
 | The ground's detail | Patches of 32 × 32 cells; 0.5 m cells within about 64 m of the eye, doubling with every doubling of distance over 7 levels; the last 30% of each level's reach folding into the next; chosen again every 0.5 m of travel; drawn out to 256 m past the heightmap, with a 24 m margin outside the view |
 | The sand's look | Ripples 0.36 m at 0.055 slope, swell 2.8 m at 0.06, grain 5 cm at 0.24 slope, specks 2.5 cm in three sizes swinging the tone 16%, rock from 48° of slope, 12% of 5 cm grains able to glint |
@@ -2229,7 +2240,7 @@ silence, and only a probe caught it.
 them, or the ones named). The runner registers each probe as the last autoload, runs it headless with
 `--fixed-fps 60`, restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 811 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 812 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 

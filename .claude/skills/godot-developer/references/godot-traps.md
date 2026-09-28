@@ -167,6 +167,14 @@ place.
 - **An effect first instanced mid-game compiles its pipelines then** (a hit spark, a spell): with
   4.4's precompilation, keep one hidden instance in the scene from the start and the stutter goes.
   Changing MSAA, SSAO, SSR or SDFGI mid-game recompiles too; do it from a settings screen.
+- **A vertex folded to a point in the shader still costs nearly a whole vertex run.** Grass whose
+  unneeded blades collapse in `vertex()` pays for them anyway (measured: doubling the blades and
+  folding half before any texture read still cost 80% of drawing them all). Save by cutting the
+  mesh: rings of tiles with fewer vertices further out, a blade's tip one vertex rather than two.
+  Width is nearly free when vertices are the bottleneck, so a sparser ring of wider blades covers as
+  thickly. A ring can hand over to the next without a dither band if the next ring's mesh is a
+  subset of its blades (every other cell) and the shader narrows the rest to nothing across the
+  band while the kept ones widen and straighten to the next ring's shape.
 - **Alpha-blended materials never auto-instance** (opaque, scissor and hash do); many copies of one
   want a `MultiMesh`. Reading anything back from `RenderingServer` or `PhysicsServer3D` every frame
   stalls the server thread, and an RID does not keep its `Resource` alive — hold the resource.

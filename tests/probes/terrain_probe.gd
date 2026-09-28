@@ -517,6 +517,15 @@ func _check_grass_field(world: Overworld, ground: Terrain) -> void:
 			and field.drawn.x > 0, "the Tower's grass alone grows, on bare sand, never on rock "
 			+ "or in the water, drawn round the camera: %d tiles %s" % [field.tiles,
 			astray.slice(0, 3)])
+	var close_points: int = field._close.mesh.surface_get_array_len(0)
+	var near_points: int = field._near.mesh.surface_get_array_len(0)
+	var blades: int = roundi(field.grass.density * float(field.grass.blades) * GrassField.TILE
+			* GrassField.TILE * field.density)
+	_expect(close_points == blades * 5 and absi(near_points - roundi(float(blades) * 1.5)) <= 3
+			and field.drawn.x > 0 and field.drawn.y > 0,
+			"the close ring draws every blade curved, the near ring every other one straight, "
+			+ "each tip one point: %d and %d points for %d blades" % [close_points, near_points,
+			blades])
 	pass
 
 # That the grass spreads out from the Tower along its channels, curling round it, broken here and

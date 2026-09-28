@@ -19,6 +19,11 @@ render_mode cull_disabled, world_vertex_coords, depth_draw_opaque;
 // only below its tip: every tip, short or tall, ends the same light green, so blades part from one
 // another only where the wind bows them or something walking through lays them over, both of
 // which brighten them (`wind_sheen`).
+// A blade the ground does not grow is decided before it reads the heights. **The close ring hands
+// over to the near one blade by blade** (`handover`, from and to in metres and the width the near
+// ring's blades wear): across it the close mesh's extra blades (CUSTOM1.z) narrow to nothing while
+// the rest widen and straighten, until it draws exactly what the near mesh, which holds only those
+// rest, draws beyond it; so a tile passing from one ring to the other changes nothing on screen.
 
 #include "res://assets/shaders/noise.gdshaderinc"
 #include "res://assets/shaders/wind.gdshaderinc"
@@ -49,6 +54,7 @@ uniform float height_swing : hint_range(0.0, 1.0) = 0.45;
 uniform float lean = 0.35;
 uniform float drift_size = 9.0;
 uniform float blend : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 handover = vec3(1000.0, 1001.0, 1.0);
 group_uniforms;
 
 varying float along;
@@ -90,15 +96,25 @@ vec4 clump_of(vec2 at) {
 
 void vertex() {
 	vec2 at = MODEL_MATRIX[3].xz + CUSTOM0.xy;
-	vec4 laid = relief ? textureLod(ground_map, map_uv(at), 0.0) : vec4(0.0);
-	float ground = relief ? textureLod(heights, map_uv(at), 0.0).r : sea_level - 100.0;
-	float rich = richness(at, laid) * step(sea_level + 0.1, ground);
+	float band = smoothstep(handover.x, handover.y, distance(at, CAMERA_POSITION_WORLD.xz));
+	bool extra = CUSTOM1.z > 0.5;
+	vec4 laid = vec4(0.0);
+	float rich = 0.0;
+	if (relief && !(extra && band >= 1.0)) {
+		laid = textureLod(ground_map, map_uv(at), 0.0);
+		rich = richness(at, laid);
+	}
 	float luck = hash21(at * 7.31 + 1.7);
+	bool grows = luck < rich;
+	float ground = sea_level - 100.0;
+	if (grows) {
+		ground = textureLod(heights, map_uv(at), 0.0).r;
+	}
 	vec3 root = vec3(at.x, ground - root_sink, at.y);
 	away_from_eye = distance(root, CAMERA_POSITION_WORLD);
 	along = UV.y;
-	if (luck >= rich) {
-		VERTEX = root;
+	if (!grows || ground < sea_level + 0.1) {
+		VERTEX = vec3(at.x, ground, at.y);
 		NORMAL = vec3(0.0, 1.0, 0.0);
 		bowed = 0.0;
 		tint_shift = 0.0;
@@ -108,14 +124,15 @@ void vertex() {
 		float drift = noise_slope(at / drift_size + 4.2).x;
 		float tall = blade_height * CUSTOM0.w * (1.0 + (clump.x - 0.5) * height_swing * 2.0)
 				* mix(0.55, 1.15, drift) * mix(0.6, 1.0, smoothstep(0.0, 0.5, rich));
-		float wide = blade_width * CUSTOM1.x;
+		float wide = blade_width * CUSTOM1.x * (extra ? 1.0 - band : mix(1.0, handover.z, band));
 		float turn = CUSTOM0.z;
 		vec3 side = vec3(cos(turn), 0.0, sin(turn));
 		vec3 ahead = vec3(-side.z, 0.0, side.x);
 		vec3 bent = (ahead * CUSTOM1.y + vec3(clump.y, 0.0, clump.z) * lean) * tall;
 		vec4 push = blade_push(root, side, vec3(0.0), tall, luck);
 		vec3 facing;
-		VERTEX = blade_point(root, side, bent, push.xyz, tall, wide, UV.y, UV.x - 0.5, facing);
+		VERTEX = blade_point(root, side, bent, push.xyz, tall, wide, UV.y, UV.x - 0.5, band,
+				facing);
 		NORMAL = normalize(mix(facing, vec3(0.0, 1.0, 0.0), blend));
 		bowed = push.w;
 		float tone = noise_slope(at / (drift_size * 1.7) + 8.3).x;

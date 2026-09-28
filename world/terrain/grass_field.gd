@@ -8,8 +8,12 @@ extends Node3D
 # soil under it) or a mask of its own handed to it (`set_mask()`: on this island, the blue grass
 # BranchingGrowth spreads from the Tower, lying on the sand). The land is cut into square tiles; at
 # load the field notes every tile with any grass in it, and whenever the camera moves or turns it
-# draws the tiles in view, near ones with a dense mesh of blades and far ones with a sparse,
-# plainer one. Every tile draws the same mesh; each blade works out in the shader
+# draws the tiles in view in three rings: the closest, round the party, with the densest mesh of
+# curved blades; the rest of the near ones with every other one of those blades, straight and
+# wider, so they cover the ground about as thickly for far fewer vertices (what grass costs is its
+# vertices, drawn or folded); and the far ones with a sparse, plainer mesh of wider blades still.
+# The close ring turns into the near one blade by blade before its edge (the shader's `handover`),
+# so a tile passing between them changes nothing on screen; the near ring dithers into the far. Every tile draws the same mesh; each blade works out in the shader
 # (assets/shaders/meadow.gdshader) whether it grows, how high the ground under it is, and how it
 # looks and moves, so no blade is ever stored and the cost is only what is in view. The tiles are
 # never interpolated between physics steps: they are handed out afresh as the camera moves, and
@@ -23,6 +27,10 @@ extends Node3D
 # ELEMENTS
 # =================================================================================================
 
+enum Subset { ALL, CHECKERED, MARKED }
+
+# -------------------------------------------------------------------------------------------------
+
 const SHADER: Shader = preload("res://assets/shaders/meadow.gdshader")
 const TILE: float = 2.0
 const BLOCK: int = 8
@@ -32,9 +40,12 @@ const FAR_TO: float = 100.0
 const FADE_OVER: float = 6.0
 const EYE_CLEAR: float = 0.75
 const EYE_FADE: float = 1.25
-const FAR_SHARE: float = 0.25
-const FAR_WIDER: float = 1.8
-const SEGMENTS_NEAR: int = 2
+const CLOSE_TO: float = 20.0
+const NEAR_WIDER: float = 2.0
+const FAR_SHARE: float = 0.125
+const FAR_WIDER: float = 3.0
+const SEGMENTS_CLOSE: int = 2
+const SEGMENTS_NEAR: int = 1
 const SEGMENTS_FAR: int = 1
 const TILES_MOST: int = 4096
 const RESELECT: float = 1.0
@@ -42,6 +53,7 @@ const RETURN: float = 0.02
 const ROCK_FROM: float = 0.25
 const DAMP_MOST: float = 0.55
 const SEED: int = 5113
+const CLOSE_FROM: float = 16.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -60,7 +72,7 @@ const SEED: int = 5113
 # -------------------------------------------------------------------------------------------------
 
 var tiles: int = 0
-var drawn: Vector2i = Vector2i.ZERO
+var drawn: Vector3i = Vector3i.ZERO
 
 var _map: Image = null
 var _map_bytes: PackedByteArray = PackedByteArray()
@@ -70,8 +82,10 @@ var _mask_area: Rect2 = Rect2()
 var _blocks: Dictionary[Vector2i, PackedVector3Array] = {}
 var _block_heights: Dictionary[Vector2i, Vector2] = {}
 var _block_corner: Vector2 = Vector2.ZERO
+var _close: MultiMesh = null
 var _near: MultiMesh = null
 var _far: MultiMesh = null
+var _close_buffer: PackedFloat32Array = PackedFloat32Array()
 var _near_buffer: PackedFloat32Array = PackedFloat32Array()
 var _far_buffer: PackedFloat32Array = PackedFloat32Array()
 var _eye: Vector3 = Vector3.INF
@@ -111,7 +125,7 @@ func set_mask(image: Image, area: Rect2) -> void:
 # Lays the field again over a ground map just painted (the image, and the texture the ground shows
 # it with), so the grass follows the paint.
 func refresh(map: Image, shown: Texture2D) -> void:
-	if _near == null or _mask != null:
+	if _close == null or _mask != null:
 		return
 	_map = map.duplicate() as Image
 	_map.clear_mipmaps()
@@ -121,7 +135,7 @@ func refresh(map: Image, shown: Texture2D) -> void:
 	_block_heights.clear()
 	tiles = 0
 	_note_tiles()
-	for part: MultiMesh in [_near, _far]:
+	for part: MultiMesh in [_close, _near, _far]:
 		var paint: ShaderMaterial = (_part_of(part)).material_override as ShaderMaterial
 		paint.set_shader_parameter(&"ground_map", shown)
 	_eye = Vector3.INF
@@ -144,7 +158,7 @@ func _ready() -> void:
 
 # Draws the tiles in view again whenever the camera has moved or turned enough to change them.
 func _process(_delta: float) -> void:
-	if _near == null:
+	if _close == null:
 		return
 	var eye: Camera3D = terrain.viewing_camera()
 	if eye == null:
@@ -174,14 +188,21 @@ func _lay() -> void:
 		_note_masked_tiles()
 	elif not masked_only:
 		_note_tiles()
-	var near_paint: ShaderMaterial = _paint(Vector4(EYE_CLEAR, EYE_CLEAR + EYE_FADE,
-			NEAR_TO * reach - FADE_OVER, NEAR_TO * reach), false)
+	var close_paint: ShaderMaterial = _paint(Vector4(EYE_CLEAR, EYE_CLEAR + EYE_FADE, 1000.0,
+			1001.0), false)
+	close_paint.set_shader_parameter(&"handover", Vector3(CLOSE_FROM, CLOSE_TO, NEAR_WIDER))
+	var near_paint: ShaderMaterial = _paint(Vector4(-1.0, 0.0, NEAR_TO * reach - FADE_OVER,
+			NEAR_TO * reach), false)
 	var far_paint: ShaderMaterial = _paint(Vector4(FAR_FROM * reach, FAR_FROM * reach + FADE_OVER,
 			FAR_TO * reach - FADE_OVER * 2.0, FAR_TO * reach), true)
 	var blades: int = maxi(roundi(grass.density * float(grass.blades) * TILE * TILE * density), 1)
-	_near = _field_part("Near", _tile_mesh(blades, SEGMENTS_NEAR, 1.0), near_paint)
+	_close = _field_part("Close", _tile_mesh(blades, SEGMENTS_CLOSE, 1.0, Subset.MARKED),
+			close_paint)
+	_near = _field_part("Near", _tile_mesh(blades, SEGMENTS_NEAR, NEAR_WIDER, Subset.CHECKERED),
+			near_paint)
 	_far = _field_part("Far", _tile_mesh(maxi(roundi(float(blades) * FAR_SHARE), 1),
-			SEGMENTS_FAR, FAR_WIDER), far_paint)
+			SEGMENTS_FAR, FAR_WIDER, Subset.ALL), far_paint)
+	_close_buffer.resize(TILES_MOST * 12)
 	_near_buffer.resize(TILES_MOST * 12)
 	_far_buffer.resize(TILES_MOST * 12)
 	pass
@@ -272,11 +293,10 @@ func _add_tile(key: Vector2i, origin: Vector2, ground: float) -> void:
 	tiles += 1
 	pass
 
-# Picks the tiles in view for the near and the far meshes, by blocks: only the blocks within the
-# far reach of the eye are looked up, and one out of the view is passed over whole.
+# Picks the tiles in view for the close, the near and the far meshes, by blocks: only the blocks
+# within the far reach of the eye are looked up, and one out of the view is passed over whole.
 func _select(view: Array[Plane]) -> void:
-	var near_count: int = 0
-	var far_count: int = 0
+	var counts: Vector3i = Vector3i.ZERO
 	var block_span: float = TILE * float(BLOCK)
 	var reach_most: float = FAR_TO * reach + block_span
 	var first: Vector2i = Vector2i(((Vector2(_eye.x, _eye.z) - Vector2.ONE * reach_most
@@ -287,29 +307,35 @@ func _select(view: Array[Plane]) -> void:
 		for across: int in range(first.x, last.x + 1):
 			var key: Vector2i = Vector2i(across, down)
 			if _blocks.has(key) and _block_seen(key, _block_heights[key], block_span, view):
-				var counts: Vector2i = _select_block(key, near_count, far_count)
-				near_count = counts.x
-				far_count = counts.y
+				counts = _select_block(key, counts)
+	_close.buffer = _close_buffer
+	_close.visible_instance_count = counts.x
 	_near.buffer = _near_buffer
-	_near.visible_instance_count = near_count
+	_near.visible_instance_count = counts.y
 	_far.buffer = _far_buffer
-	_far.visible_instance_count = far_count
-	drawn = Vector2i(near_count, far_count)
+	_far.visible_instance_count = counts.z
+	drawn = counts
 	pass
 
-# Writes the tiles of one block into the near and the far meshes by their distance from the eye,
-# and hands back how many each now holds.
-func _select_block(key: Vector2i, near_count: int, far_count: int) -> Vector2i:
+# Writes the tiles of one block into the close, the near and the far meshes by their distance
+# from the eye, a tile in both the near and the far where they dither into each other, and hands
+# back how many each now holds.
+func _select_block(key: Vector2i, counts: Vector3i) -> Vector3i:
+	var held: Vector3i = counts
 	for origin: Vector3 in _blocks[key]:
 		var gap: float = (origin + Vector3(TILE * 0.5, 0.0, TILE * 0.5)).distance_to(_eye)
-		if gap < NEAR_TO * reach + TILE and near_count < TILES_MOST:
-			_write_tile(_near_buffer, near_count, origin)
-			near_count += 1
+		if gap < CLOSE_TO + TILE:
+			if held.x < TILES_MOST:
+				_write_tile(_close_buffer, held.x, origin)
+				held.x += 1
+		elif gap < NEAR_TO * reach + TILE and held.y < TILES_MOST:
+			_write_tile(_near_buffer, held.y, origin)
+			held.y += 1
 		if gap > FAR_FROM * reach - TILE and gap < FAR_TO * reach + TILE \
-				and far_count < TILES_MOST:
-			_write_tile(_far_buffer, far_count, origin)
-			far_count += 1
-	return Vector2i(near_count, far_count)
+				and held.z < TILES_MOST:
+			_write_tile(_far_buffer, held.z, origin)
+			held.z += 1
+	return held
 
 # Whether any of a block could be in view and within the far reach of the eye: its box, from the
 # lowest to the highest of its tiles, grown by a margin for the ground between tile middles and
@@ -406,12 +432,14 @@ func _paint(shown_between: Vector4, flipped: bool) -> ShaderMaterial:
 	return paint
 
 # One tile's mesh: blades spread evenly over the tile (one to each cell of a grid, jittered in
-# it), each a strip of `segments` rows running 0 at its root to 1 at its tip, carrying where it
-# stands in the tile, which way it faces and how tall it is (CUSTOM0), and how wide, how far it
-# leans and its luck (CUSTOM1), for the shader to build it from.
-func _tile_mesh(blades: int, segments: int, wider: float) -> ArrayMesh:
+# it), each a strip of `segments` rows running 0 at its root to 1 at its tip, which is a single
+# point since a blade tapers to nothing there, carrying where it stands in the tile, which way it
+# faces and how tall it is (CUSTOM0), and how wide, how far it leans, whether it is an extra and
+# its luck (CUSTOM1), for the shader to build it from. The same count lays the same blades, so
+# `CHECKERED` keeps every other cell's and `MARKED` keeps them all, marking the others as extras.
+func _tile_mesh(blades: int, segments: int, wider: float, subset: Subset) -> ArrayMesh:
 	var luck: RandomNumberGenerator = RandomNumberGenerator.new()
-	luck.seed = SEED + segments
+	luck.seed = SEED + blades
 	var side: int = ceili(sqrt(float(blades)))
 	var cell: float = TILE / float(side)
 	var build: SurfaceTool = SurfaceTool.new()
@@ -425,13 +453,20 @@ func _tile_mesh(blades: int, segments: int, wider: float) -> ArrayMesh:
 				+ Vector2(luck.randf(), luck.randf())) * cell
 		var stand: Color = Color(spot.x, spot.y, luck.randf_range(0.0, TAU),
 				luck.randf_range(0.7, 1.3))
+		@warning_ignore("integer_division")
+		var extra: bool = (index % side + index / side) % 2 == 1
 		var shape: Color = Color(luck.randf_range(0.7, 1.3) * wider, luck.randf_range(-0.4, 0.4),
-				0.0, luck.randf())
+				1.0 if extra and subset == Subset.MARKED else 0.0, luck.randf())
+		if extra and subset == Subset.CHECKERED:
+			continue
 		for row: int in range(segments + 1):
-			for column: int in range(2):
+			var columns: PackedFloat32Array = PackedFloat32Array([0.5])
+			if row < segments:
+				columns = PackedFloat32Array([0.0, 1.0])
+			for column: float in columns:
 				build.set_custom(0, stand)
 				build.set_custom(1, shape)
-				build.set_uv(Vector2(float(column), float(row) / float(segments)))
+				build.set_uv(Vector2(column, float(row) / float(segments)))
 				build.set_normal(Vector3.UP)
 				build.add_vertex(Vector3(spot.x, 0.0, spot.y))
 		for row: int in range(segments):
@@ -439,10 +474,11 @@ func _tile_mesh(blades: int, segments: int, wider: float) -> ArrayMesh:
 			build.add_index(base)
 			build.add_index(base + 2)
 			build.add_index(base + 1)
-			build.add_index(base + 1)
-			build.add_index(base + 2)
-			build.add_index(base + 3)
-		first += (segments + 1) * 2
+			if row < segments - 1:
+				build.add_index(base + 1)
+				build.add_index(base + 2)
+				build.add_index(base + 3)
+		first += segments * 2 + 1
 	var mesh: ArrayMesh = build.commit()
 	mesh.custom_aabb = AABB(Vector3(-1.0, -10.0, -1.0), Vector3(TILE + 2.0, 20.0, TILE + 2.0))
 	return mesh

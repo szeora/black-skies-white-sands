@@ -38,7 +38,8 @@ void vertex() {
 	vec3 lean = (ahead * CUSTOM1.y + carried) * tall * lean_kept();
 	vec4 push = blade_push(root, side, carried, tall, luck);
 	vec3 facing;
-	VERTEX = blade_point(root, side, lean, push.xyz, tall, wide, UV.y, UV.x - 0.5, facing);
+	VERTEX = blade_point(root, side, lean, push.xyz, tall, wide, UV.y, UV.x - 0.5, 0.0,
+			facing);
 	NORMAL = facing;
 	along = UV.y;
 	bowed = push.w;
