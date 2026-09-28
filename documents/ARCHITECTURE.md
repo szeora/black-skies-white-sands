@@ -982,7 +982,7 @@ World (Node3D)
   (`RUN_SCALE`), and the body sprints. **Slopes change the walk**: `grade` is the rise over run
   along the way it goes, and a climb steeper than `CLIMB_FROM` (0.2) slows it toward `CLIMB_SLOW`,
   a descent toward `DESCENT_SLOW`. Every walker tells its body how it moves each step
-  (`Avatar.set_motion()`: ground, sprint, dash, air, slide, swim), so the body plays the take-off,
+  (`Avatar.set_motion()` with an `Avatar.Motion`: `GROUND`, `SPRINT`, `DASH`, `AIR`, `SLIDE`, `SWIM`), so the body plays the take-off,
   the jump's loop and the landing, the dash, the sprint, the slide, and leans into a climb or back
   against a descent (§18). **Moves are heard as moves**: a slide or a dash lays no footfalls, the
   jump, the landing (from a fall faster than `LAND_HEARD`) and the dash play sounds of their own,

@@ -354,15 +354,15 @@ func _show_motion() -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
 	if shown == null or swimming:
 		return
-	var state: StringName = &"ground"
+	var state: Avatar.Motion = Avatar.Motion.GROUND
 	if dashing():
-		state = &"dash"
+		state = Avatar.Motion.DASH
 	elif airborne:
-		state = &"air"
+		state = Avatar.Motion.AIR
 	elif sliding:
-		state = &"slide"
+		state = Avatar.Motion.SLIDE
 	elif running and Walker.flat(velocity).length() > STIR:
-		state = &"sprint"
+		state = Avatar.Motion.SPRINT
 	shown.set_motion(state, grade)
 	pass
 

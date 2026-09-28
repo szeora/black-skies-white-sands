@@ -6,6 +6,7 @@ var _fails: int = 0
 # wandering, seeing in a cone, running the party down — and the fights met where they touch.
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
+	Settings.map_turns = true
 	await get_tree().process_frame
 	GameState.start_run(GameState.new_run())
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
@@ -681,13 +682,13 @@ func _check_moves(world: Overworld) -> void:
 	Input.action_press(&"dash")
 	await _frames(60)
 	var slid: float = Walker.flat(hero.velocity).length()
-	var sliding: bool = hero.sliding and hero.body.motion == &"slide"
+	var sliding: bool = hero.sliding and hero.body.motion == Avatar.Motion.SLIDE
 	var steps: int = hero._treads
 	var hissing: bool = hero._hiss != null and hero._hiss.playing
 	await _frames(30)
 	var quiet: bool = hero._treads == steps
 	print("slide: sliding %s, the body %s, heading %s, grade %.2f" % [hero.sliding,
-			hero.body.motion, hero.heading, hero.grade])
+			Avatar.Motion.find_key(hero.body.motion), hero.heading, hero.grade])
 	Input.action_release(&"dash")
 	_hold(Vector2.ZERO)
 	await _frames(40)
@@ -812,10 +813,10 @@ func _check_dash(hero: PlayerBody) -> void:
 	await get_tree().physics_frame
 	Input.action_release(&"dash")
 	await get_tree().physics_frame
-	var shown: StringName = hero.body.motion
+	var shown: Avatar.Motion = hero.body.motion
 	await _frames(roundi(Walker.DASH_TIME * 60.0) + 2)
 	var burst: float = Walker.flat(hero.global_position - from).length()
-	_expect(shown == &"dash" and burst > 2.5 and not hero.sliding,
+	_expect(shown == Avatar.Motion.DASH and burst > 2.5 and not hero.sliding,
 			"a tap of the dash button bursts the leader %.1f m, playing the dash" % burst)
 	await _frames(40)
 	Input.action_press(&"jump")
@@ -837,7 +838,7 @@ func _check_dash(hero: PlayerBody) -> void:
 	Input.action_press(&"dash")
 	await _frames(60)
 	var running: float = Walker.flat(hero.velocity).length()
-	var sprinting: bool = hero.body.motion == &"sprint"
+	var sprinting: bool = hero.body.motion == Avatar.Motion.SPRINT
 	Input.action_release(&"dash")
 	_hold(Vector2.ZERO)
 	await _frames(30)

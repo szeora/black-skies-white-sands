@@ -5,6 +5,10 @@ extends Node3D
 # ELEMENTS
 # =================================================================================================
 
+enum Motion { GROUND, SPRINT, DASH, AIR, SLIDE, SWIM }
+
+# -------------------------------------------------------------------------------------------------
+
 const GROUP: StringName = &"avatars"
 const FEET: Array[StringName] = [&"LeftFoot", &"LeftToes", &"RightFoot", &"RightToes"]
 const SHOULDERS: Array[StringName] = [&"LeftUpperArm", &"RightUpperArm"]
@@ -94,7 +98,7 @@ var model: Node3D = null
 var wetness: float = 0.0
 var surface: float = -INF
 var wet_line: float = 0.0
-var motion: StringName = &"ground"
+var motion: Motion = Motion.GROUND
 var grade: float = 0.0
 
 var _worn: PackedScene = null
@@ -200,7 +204,7 @@ func set_swimming(on: bool) -> void:
 	if on == _swimming:
 		return
 	_swimming = on
-	set_motion(&"swim" if on else &"ground")
+	set_motion(Motion.SWIM if on else Motion.GROUND)
 	var puppet: Node3D = _puppet()
 	var tip: Tween = create_tween()
 	var laid: bool = on and _clip(&"swim").is_empty()
@@ -210,31 +214,31 @@ func set_swimming(on: bool) -> void:
 		tip.parallel().tween_property(puppet, ^"position:y", _rest_height(), SWIM_TIP)
 	pass
 
-# Tells the body how it is moving, so it plays the clip for it: `ground` (standing, walking or
-# running, leaning into a slope by its `slope`, rise over run along the way it goes), `sprint`
-# (running flat out), `dash` (a burst, on the ground or in the air), `air` (a jump or a fall),
-# `slide` or `swim`. Starting a slide and landing from a jump or a slide play their own short
+# Tells the body how it is moving, so it plays the clip for it: `GROUND` (standing, walking or
+# running, leaning into a slope by its `slope`, rise over run along the way it goes), `SPRINT`
+# (running flat out), `DASH` (a burst, on the ground or in the air), `AIR` (a jump or a fall),
+# `SLIDE` or `SWIM`. Starting a slide and landing from a jump or a slide play their own short
 # clips; a dash cuts through whatever was playing.
-func set_motion(state: StringName, slope: float = 0.0) -> void:
+func set_motion(state: Motion, slope: float = 0.0) -> void:
 	grade = slope
 	if state == motion:
 		return
-	var was: StringName = motion
+	var was: Motion = motion
 	motion = state
-	if state == &"dash":
+	if state == Motion.DASH:
 		_busy = false
 		_gestures += 1
-	elif state == &"slide":
+	elif state == Motion.SLIDE:
 		_gesture(&"slide_start")
-	elif was == &"slide" and state == &"ground":
+	elif was == Motion.SLIDE and state == Motion.GROUND:
 		_gesture(&"slide_end", false, true)
-	elif was == &"air" and state == &"ground":
+	elif was == Motion.AIR and state == Motion.GROUND:
 		_gesture(&"jump_land", false, true, LAND_RATE)
 	pass
 
 # Springs into a jump: the take-off, then the jump's own loop until the body lands.
 func leap() -> void:
-	motion = &"air"
+	motion = Motion.AIR
 	_gesture(&"jump_start", false, false, LAND_RATE)
 	pass
 
@@ -438,7 +442,7 @@ func _process(delta: float) -> void:
 	if _busy and _settling and _pace > WALK_FROM:
 		_busy = false
 	if _lean != null:
-		var walking: bool = (motion == &"ground" or motion == &"sprint") and _pace > WALK_FROM
+		var walking: bool = (motion == Motion.GROUND or motion == Motion.SPRINT) and _pace > WALK_FROM
 		var goal: float = 0.0
 		if walking:
 			goal = CLIMB_LEAN * smoothstep(0.15, 0.5, grade) \
@@ -622,17 +626,17 @@ func _stride() -> void:
 	var clip: StringName = &"idle"
 	var rate: float = 1.0
 	match motion:
-		&"dash":
+		Motion.DASH:
 			clip = &"dash"
 			rate = DASH_RATE
-		&"air":
+		Motion.AIR:
 			clip = &"jump"
-		&"slide":
+		Motion.SLIDE:
 			clip = &"slide"
-		&"sprint":
+		Motion.SPRINT:
 			clip = &"sprint" if _pace > WALK_FROM else &"idle"
 			rate = _pace / SPRINT_PACE
-		&"swim":
+		Motion.SWIM:
 			clip = &"swim" if _pace > WALK_FROM or _clip(&"tread").is_empty() else &"tread"
 			if _clip(clip).is_empty():
 				clip = &"walk"
