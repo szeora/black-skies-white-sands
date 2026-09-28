@@ -427,6 +427,35 @@ The closing pass of the world phase (September 2026, Roberto's last notes on it)
   Character: guard, shield, squat, a crouch ready to spring, a spell held, a torch or a lantern,
   kneeling, arms folded), on a clock of their own, looking their own way.
 
+The combat branch, first round (September 2026, the `combat` branch), from Roberto's notes after
+the world phase:
+
+- **Commands round the character**, after Clair Obscur and Persona: Spell, Action, Defiance and
+  Item in a ring round the acting ally, following them on screen, with End Turn beside it; a
+  command opens a **column of wide cards** down the left, one deed each, its keywords explained
+  beside it, and nothing the player reads covers an enemy or its Life bar.
+- **A camera that moves with the choosing**: over the shoulder for the ring, turned aside and
+  drawn back while a page is open or a deed is aimed so the enemies stand clear of the cards, back
+  over the shoulder leaning at the target as the deed plays.
+- **Readying and aiming**: a picked deed is held in a looping pose (crouched for an Action, a hand
+  out for a Spell, a shield up for a Defiance), the actor turns to face the target, a red mark sits
+  on the target's chest (blue on a friend), and every direction walks the aim while the menus let
+  go of the focus; WASD now walk every menu in the game.
+- **End Turn ends a turn**, and nothing else: a turn with nothing left to spend waits for it.
+- **Defiances like any deed**: readied at any point of a turn, one at a time, leaving the turn
+  going; still paid only when enacted. The AI plays by the same rule.
+- **Intents without the arrow**: the words over the foe, and an alert over the card of whoever
+  it names; the line on the ground and the red ring are gone.
+- **Moving about**: jumps a little higher (about 1.3 m); **a dash** on Shift / Circle, in mid-air
+  too, dropping into a slide on a descent; **holding it runs** half again as fast, sprinting; the
+  jump, the landing, the dash and the slide heard as themselves, not as footfalls.
+- **Swimming**: shoulders always over the water; a swimming companion never lingers or talks.
+- **The corner map** flush in the top-right corner, with a setting to hold it still, north up, an
+  N on its rim and the party drawn as an arrow.
+- **Tidied**: the `ends_turn` flag nobody used, `Battle.can_act()`, the `acted` note, the intent
+  line and the threat ring are gone; the `poise` pose no longer floats (its clip was a mid-air
+  idle, which lifted a lingering rogue off the ground too).
+
 Declined in the grass and rock pass, with the reasoning written down: **sand as geometry** — a blank terrain
 with clumps of sand laid over it for the texture. At the game's 30 m camera a grain, or a clump,
 is far smaller than a pixel, so geometry would cost a great deal to draw what the shading already
@@ -714,6 +743,11 @@ Small, specific, and easy to lose track of otherwise:
   `battle/tactics/{caster,mender,skirmisher}.tres`. They are content waiting for the encounters
   that will use them, not dead code; they stay until Roberto says otherwise.
 - **Pushing happens from GitHub Desktop**; the command line cannot reach the remote.
+- **The battle's ready poses, the dash and the sprint are library placeholders** (Quaternius's
+  clips: a sword block, a pistol aim, a raised shield, a shield dash, a sprint); a clip dropped in
+  `assets/models/mixamo/moves/` under `poise`, `aim`, `shield`, `dash` or `sprint` replaces each.
+  The body turns to face its target; bending a Spell's outstretched arm up or down toward a tall
+  or a low one (a look-at modifier on the arm) is a small step if the models want it.
 - **Y Bot is not in the repository.** Only X Bot could be had without an Adobe login (the three.js
   examples carry it); Roberto downloads Y Bot from Mixamo (`SOURCE.md`) and the men wear it at once.
   Keep the repository private: Mixamo's terms forbid passing the raw files on.

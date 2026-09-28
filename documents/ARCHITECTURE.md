@@ -27,16 +27,16 @@ A fantasy RPG on a white-sand desert under a black sky.
   the party that they turn and tilt, framed the way Elden Ring frames its rider: the white desert
   round the tower, rocky mountains off to its left cut by trails, and a Mediterranean forest beyond
   them, the whole continent standing over the sea on limestone sides the way the Amalfi Coast
-  does, and coming down to it only where sand meets it. The party jumps, slides and swims, and
+  does, and coming down to it only where sand meets it. The party jumps, dashes (in the air too), runs, slides and swims, and
   lingers when the leader stands a while. The Dreamer starts alone and meets the others out here: recruits wait in the sands,
   NPCs talk and serve, packs of Nightmares wander or patrol, see the party in a cone and run it
   down, and in the mountains some lie in wait disguised as boulders.
 - **Battle.** Touching a pack starts a turn-based fight right there, in the manner of Clair
   Obscur: Expedition 33 — the party in a line on one side, its enemies in a line on the other, the
-  camera over the acting character's shoulder with the commands beside them. Turns go by
+  camera over the acting character's shoulder with the commands in a ring round them. Turns go by
   Dexterity; each unit spends **Energy** on Actions (refilled every turn), **Power** on Spells and
-  **Essence** on Defiances (both refilled only by rest). A **Defiance** is held instead of acting
-  and enacted just before an enemy's move. Elements leave **stacks** that act on their bearer and
+  **Essence** on Defiances (both refilled only by rest). A **Defiance** is readied like any deed,
+  at any point of a turn, and enacted just before an enemy's move. Elements leave **stacks** that act on their bearer and
   react with one another; a Nightmare's **poise** worn away **Fractures** it; a fall **scars**.
   There is no escape.
 - **Tower.** A 3D hall behind a fade, and a loft above it. Resting there advances the day, refills
@@ -99,12 +99,13 @@ World. The pause menu sits over all of it.
 | Design source | `documents/GAME.md`. Anything the obsolete RPG document had that GAME.md does not is gone: areas, reach, positioning, hazards and field reactions, Move, armaments, armors, amulets, throwing, Guard, escape, battlefield events, the old kits |
 | Exploration view | An angled follow camera low enough to show almost to the horizon, which the player turns and tilts round the party with the mouse (its pointer hidden while exploring) or the right stick; movement is always screen-relative |
 | Battlefield | Two lines 12 m apart, each bowed back up to 2 m in its middle (the enemies' 1 m), 4 m between neighbours (more for a bigger body), on a 20 × 24 m footprint |
-| Battle view | The camera is always tied to a character: over the acting ally's shoulder with that ally on the left, the commands beside them and the enemies centre-right; in front of an acting enemy from the party's side. The combat interface mockup decides **where** each piece sits; the look stays the project's own Godot theme, portraits and sliding cards |
-| Commands | A diamond on the left: **Spell** above, **Action** and **Defiance** below (keys 2, 1, 3; pad Triangle, Square, Circle), **Item** (4) and **End Turn** under it; each opens its list of deeds. The buttons carry their key as small text until the button icons arrive as art |
-| Targets | Left and right walk the aim along what the deed can reach; the mouse points through the enemies' plates and the party's cards, never the 3D bodies |
+| Battle view | The camera is always tied to a character and moves with what the player is doing (Roberto, September 2026, after Clair Obscur and Persona): over the acting ally's shoulder with the commands in a ring round them; turned aside and drawn back while a command's page is open or a deed is aimed, so the enemies stand clear of the cards on the left; back over the shoulder, leaning at the target, as a deed plays; in front of an acting enemy from the party's side. The look stays the project's own Godot theme, portraits and sliding cards |
+| Commands | A ring round the acting character, following them on screen: **Spell** above, **Action** to the left, **Defiance** to the right (keys 2, 1, 3; pad Triangle, Square, Circle), **Item** (4) below and **End Turn** beside it; each opens a column of wide cards down the left, one a deed, after Expedition 33. The buttons carry their key as small text until the button icons arrive as art |
+| Targets | Once a deed is picked the directions (WASD, the arrows, the stick) belong to the aim, not the menu: left and up walk it back, right and down on, a red mark on the chest of whatever it lands on (blue on a friend); E commits and Q goes back. The acting ally readies the deed in a looping pose and turns to face the target. The mouse points through the enemies' plates and the party's cards, never the 3D bodies |
+| Ending a turn | Only End Turn ends a player's turn (or a fall): a unit with nothing left to spend waits for it |
 | Turn order | Rounds sorted by Dexterity; everyone acts once a round, shown across the top |
 | Pools | Energy `3 + Dex/2` refilled every turn; Power `3 + Int/2` and Essence `3 + Psy/2` refilled only by rest |
-| Defiances | Held as the whole of a turn not yet acted in, paid for only when enacted against an enemy's move, lapsing when the holder's turn comes round |
+| Defiances | Readied like any deed, at any point of a turn and one at a time (Roberto, September 2026), leaving the turn going; paid for only when enacted against an enemy's move, lapsing when the holder's turn comes round |
 | Elements | Stacks on the bearer, worn down one a turn (Bramble only when spent); pairs cancel, double or burst from one authored table |
 | Falls | A fall scars the attribute of the blow that caused it; scars stay until a healer takes them; a fourth fall costs a companion (by difficulty) and sends the Dreamer home |
 | Encounters | Packs wander or patrol, see in a cone and chase; touching starts the fight where it happens. No ambush (dropped, September 2026), no escape |
@@ -160,7 +161,9 @@ fade is already running. Signal: `arrived(path)`.
 Creates the `Music` and `Sound` buses at runtime and plays through 8 voices. `play_sound(key)` resolves a
 `Dictionary[StringName, AudioStream]`; an unmapped key is silently skipped, so every call site can
 exist before its audio does. Keys in use: `hit`, `crit`, `fell`, `turn`, `pick`, `shift`, `weather`,
-`gather`, `raise`, `rest`, `won`, plus `play_music(&"title")`.
+`gather`, `raise`, `rest`, `won`, the moves' `jump`, `land`, `dash` and `slide` (a loop, one of
+`LOOPING_STINGS`, which a walker plays on a 3D voice of its own for as long as it slides), plus
+`play_music(&"title")`.
 
 **Music crossfades.** Two players take turns: `play_music(key)` hands the new track to the idle one,
 raises it from silence over `FADE_TIME` (1.5 s) while the other falls, and stops the loser at the
@@ -214,7 +217,8 @@ line in that theme.
 
 ### Settings — `core/settings.gd`
 
-`user://settings.json`: three bus volumes, fullscreen, window size, screen shake, the six **look
+`user://settings.json`: three bus volumes, fullscreen, window size, screen shake, whether the corner
+map turns with the camera (`map_turns`, on by default; off, it holds still with north up), the six **look
 toggles** (`LOOKS`: ambient occlusion, bloom, distance haze, shadows, brushwork, smooth edges; the
 last turns on the viewport's SMAA in `fit_render_scale()`, never TAA: TAA clamps each pixel to
 its neighbours' colours as the view moves, and a single-pixel star has no neighbour of its colour,
@@ -229,7 +233,8 @@ occlusion
 **off by default** since the brighter night, where it cost about 6 ms a frame to darken creases
 the brief asked to lighten; a settings file saved earlier keeps its own choice) and the key
 bindings. A saved file that still carries the retired painted look's toggle has it ignored.
-`rebind(action, event)` erases that action's events and seats the new one; `clashes(action)` reports a
+A binding saved under an action since renamed is read under its new name (`RENAMED_ACTIONS`:
+`slide` became `dash`). `rebind(action, event)` erases that action's events and seats the new one; `clashes(action)` reports a
 duplicate binding; `reset_bindings()` reloads the project map; `set_look(key, on)` / `look(key)` carry
 the toggles. Emits `changed()`. `BattleCamera.jolt()` obeys `screen_shake`.
 
@@ -280,7 +285,6 @@ neither the player nor the AI can spend a pool on air.
 | `target: Target` | `FOE`, `FOES` (every enemy), `ALLY`, `ALLIES` (the whole party), `SELF` |
 | `cost: int` | What it costs out of its pool; `price(actor)` takes Water's stacks off a Spell |
 | `attribute` | The attribute that drives it: its damage and mending scale by it, the difficulty of a Test it forces is 10 + it, and a fall to it scars it |
-| `ends_turn` | Drains the actor's Energy after it resolves |
 
 `outcome()` is `resolve()` plus what the actor carries: every rule's rider, **Fire** (a Life drain
 on the actor for acting) and **Bramble** (the deed is denied — paid for, nothing done, one stack
@@ -454,9 +458,11 @@ the bearer makes. Nothing authored uses them today; they are the seam for passiv
 
 GAME.md's Defiance, as built:
 
-1. **Held.** On its own turn, before it has acted (`notes["acted"]`), a unit may hold one Defiance:
-   `Order.hold()` resolves to an outcome with `holds`, the runner puts it on `Entity.held` and
-   drains the turn's Energy. Nothing is paid yet. The plate and the card say "Defiant".
+1. **Held.** On its own turn, at any point of it, a unit may ready one Defiance, picked from its
+   card like any deed: `Order.hold()` resolves to an outcome with `holds` and the runner puts it
+   on `Entity.held`. Nothing is paid yet, and the turn goes on. The plate and the card say
+   "Defiant". (Until September 2026 holding one took the whole turn and only before acting;
+   Roberto found that weird, and a Defiance is now readied just like an Action or a Spell.)
 2. **Offered.** Every deed goes through `Battle.commit()`. It gathers every held Defiance that
    `answers()` the pending deed — a unit hostile to its maker, the move not itself a Defiance; only
    a move aimed at the holder when `personal`, only a Spell when `against_spells`, only a blow at an
@@ -485,8 +491,8 @@ until it has run out (the seam where a real clip replaces the placeholder is a l
 `_apply()` then lands, in order: a readied Defiance, blows (critical rolled, Life taken, poise worn,
 the attribute noted if it fells), flows, doses (poise worn by a weak element), Conditions, spent
 items, and every gate's checks with its branch. Anyone at 0 Life falls (`felled`), with a beat of its
-own. `push()` pays the deed's cost out of its pool, drains the turn for a Defiance held or a deed
-that `ends_turn`, lets a Defiance go when it is enacted, and notes `acted`; `react()` queues
+own. `push()` pays the deed's cost out of its pool and lets a Defiance go when it is enacted;
+`react()` queues
 without paying. `resolve_all()` fast-forwards the stack for probes.
 
 **Fracture** (GAME.md): a Nightmare's `poise` loses 1 for every dose of an element it is `weak_to`,
@@ -506,8 +512,8 @@ and notes `rallies`, which sorts it first in the next round. Characters have no 
 | `Opening` | `Battle.open_stage()`: both sides walk on; holds for the walk | `Round` |
 | `Round` | `open_round()`: number up, queue sorted by Dexterity | `Turn` |
 | `Turn` | — | verdict → `Finish`; queue empty → `Close`; else `open_turn(unit)`, then `Player` or `Enemy`, or the next unit when it `skips` |
-| `Player` | Hands the unit to `PlayerController` | waits on the runner and `committing()`; End Turn, a Defiance held, a fall or **nothing left that can be done** → `Turn` |
-| `Enemy` | Holds a beat | asks `Tactics.plan()` (which holds to the declared intent first, §12) and `commit()`s it; a Defiance held or no plan → `Turn` |
+| `Player` | Hands the unit to `PlayerController` | waits on the runner and `committing()`; End Turn or a fall → `Turn`, and nothing else |
+| `Enemy` | Holds a beat | asks `Tactics.plan()` (which holds to the declared intent first, §12) and `commit()`s it, and plans again once it has played, a Defiance readied among the rest; no plan → `Turn` |
 | `Close` | `close_round()` (nothing ticks on the field) | `Round` |
 | `Finish` | Sleeps the controller, `Battle.hail()`, holds, then `Battle.finish()` | — |
 
@@ -520,8 +526,9 @@ sorts by `initiative` (Dexterity), ties allies first, then roster order — afte
 from being Fractured. The staging beats (`turn_pause`, `action_pause`, `enemy_pause`, `march_time`,
 `victory_pause`) are exports; `rush()` zeroes them for probes.
 
-**Energy running out does not end a turn**: `Battle.can_act()` asks whether any deed is affordable
-with a target (a Spell on Power, an Item) and only a no hands the turn on by itself.
+**Only End Turn ends a player's turn** (Roberto, September 2026): spending the last Energy, holding
+a Defiance or having nothing left that can be done all leave the turn open, the commands back up
+and End Turn focused once nothing else can be used.
 
 Objectives are nodes under `%Goals`: `ObjectiveEliminate` (win when no foe stands) and
 `ObjectiveWipe` (lose when no ally stands). `Battle.verdict()` returns `0` lost, `1` won, `-1`
@@ -536,9 +543,9 @@ still going; the Dreamer banished (§14) is a loss.
 | State | Behaviour |
 | --- | --- |
 | `Idle` | Not the player's turn; lets go of everything |
-| `Chosen` | The commands are up and nothing is picked |
-| `Aiming` | A deed is picked: `candidates()` are the units it can be aimed at, left to right as they stand on screen; `move_left` / `move_right` walk `aimed` along them; `select` (not a mouse click) commits through `Battle.commit()`; `cancel` drops the deed |
-| `Busy` | Waits on the runner and any Defiance, then back to `Chosen` while the unit can act and holds nothing |
+| `Chosen` | The ring of commands or a command's page is up and nothing is picked; the directions walk the menu's focus (WASD are in `ui_*`, §19) |
+| `Aiming` | A deed is picked: `candidates()` are the units it can be aimed at, left to right as they stand on screen; every direction walks `aimed` along them (left and up back, right and down on), the HUD having let go of the focus so no menu takes the press; `select` (not a mouse click) commits through `give()`, which says `committed` and hands it to `Battle.commit()`; `cancel` drops the deed. Whatever it takes it marks handled |
+| `Busy` | Waits on the runner and any Defiance, then back to `Chosen` for as long as the unit stands: only End Turn leaves the turn |
 
 `aim_with(deed, option)` picks a deed (the HUD's lists call it; the Item's option names the
 article) and aims at the first candidate; a deed that aims at a side, at its user or at nobody (a
@@ -548,6 +555,13 @@ whoever it would land on now (`HOVER`) — ring under the body, gold edge on the
 which the Battle turns into `hover()` and `press()`; hovering a 3D body picks nothing. While the
 camera watches an ally who is not acting (`focus_left` / `focus_right`), `minded()` refuses every
 order.
+
+**Readying and facing.** While a deed is aimed the actor holds it in a looping ready pose
+(`Entity.ready_for()`, `READY_POSES`: crouched to spring for an Action, a hand held out for a
+Spell, a shield raised for a Defiance, the item held up for the Item — placeholder clips from the
+shared library) and turns to square up to whoever is aimed at (`Battle._lean()`), or to the middle
+of the enemies for a deed on a whole side. When the deed plays it turns to its target again
+(`_on_began()`), so a strike lands the way it is aimed.
 
 ---
 
@@ -574,22 +588,29 @@ the world's sky and ground, and Continue only emits `dismissed`. `_ready()` read
 `GameState.battle_request` when there is one — the encounter, the seed, where everyone stood and who
 was caught unaware — and enlists the party from `GameState.save_data.party()`.
 
-**The camera** (`battle/battle_camera.gd`) works in the stage's frame and eases between two shots.
-Over an acting ally's **shoulder** it sits `over_back` behind, `over_side` to the right and
-`over_high` up, and looks straight along the line to the middle of the enemies, so the ally stands
-large on the left of the frame and the enemies centre-right, where the mockup places them. In front
-of an acting **foe** it sits behind the party looking past them at it. The **field** shot frames the
-walk-on and the victory. It leans toward whatever is aimed at (`mark()`), pushes in on a fall
-(`punch()`), shakes on a critical (`jolt()`, which the setting turns off), and never sinks into the
-ground.
+**The camera** (`battle/battle_camera.gd`) works in the stage's frame and eases between its shots,
+**moving with what the player is doing**. Over an acting ally's **shoulder** it sits `over_back`
+behind, `over_side` to the right and `over_high` up, and looks along the line to the middle of the
+enemies, far enough back that the ring of commands fits round the ally. While a command's page is
+open or a deed is aimed it is **browsing** (`browse()`, driven by `BattleHud.page_opened` and the
+controller's `picked`): drawn back to `browse_back`, and its gaze swung `browse_turn` (18°) round
+its seat, which carries the whole frame to the right, so the ally stands in the middle and the
+enemies with their plates on the right, clear of the column of cards on the left. A deed that
+starts playing takes it back over the shoulder, leaning at the target. In front of an acting
+**foe** it sits behind the party looking past them at it. The **field** shot frames the walk-on and
+the victory. It leans toward whatever is aimed at (`mark()`), pushes in on a fall (`punch()`),
+shakes on a critical (`jolt()`, which the setting turns off), and never sinks into the ground;
+`snap()` puts it at its goal at once.
 
 **Every foe says what it will do** (GAME.md, Intents). `Battle.declare(unit)` asks the brain for an
 `Intent` (`battle/intent.gd`: a deed and whom it names, with its forecast) and keeps it on
 `Entity.declared`; the party declares nothing. It runs for every foe when a round opens, for a foe
 when its turn closes, and again for anyone whose named target falls. `show_intents()` repaints it:
 the words over the foe's plate ("Bleeding Crunch > Wanderer", "(n)" added when anyone in the party
-has Foresight), **a line along the ground from the foe to whoever it names** (`Entity.aim_line`), and
-a red ring under them. A deed on every enemy names the whole party.
+has Foresight), and on the party card of everyone it means harm **a red alert naming it**
+("! Targeted by Husk, Wraith", `Entity.threats`, `PartyCards._warn()`). A deed on every enemy names
+the whole party. The line along the ground and the red ring under the target that used to show it
+were dropped (Roberto: the words over the foe already say it).
 
 **The fight narrates itself** — every deed, check, reaction and fall is told in the log — and
 **feels** its blows: a flash and a number on every hit (orange on a critical), a hit-stop and a
@@ -621,15 +642,15 @@ worth = expected damage × harm_weight          capped at what the target can st
       + Σ gate chance × worth(then) + (1 − chance) × worth(otherwise)
 ```
 
-**Holding a Defiance gives up the turn**, so `_best()` weighs it against what the turn's Energy
-would buy with the best deed found, not against one deed. `hold_worth()` is the best the
+**Readying a Defiance leaves the turn going**, so `_best()` weighs it like any deed and the enemy
+phase plans again after it. `hold_worth()` is the best the
 Defiance's own effect could do to any enemy who might move, plus what it would take from that move
 — the mover's strongest deed for a cancel, half for a blow taken in an ally's place — at the odds
 of its check, all × `defy_weight`. **Answering** (`answer()`) weighs the Defiance's outcome and the
 share of the pending move it undoes against its price and `answer_edge`.
 
-**Saying it first.** `declare()` is the same search run with the unit's Energy whole and its turn
-not yet acted in; anything worth over `DECLARE_EDGE` is declared, even under the stir edge.
+**Saying it first.** `declare()` is the same search run with the unit's Energy whole; anything worth
+over `DECLARE_EDGE` is declared, even under the stir edge.
 **Allies plan around each other**: harm another has declared on a unit is spent from what it can
 still take, and a Condition another has promised is worth nothing twice.
 
@@ -931,17 +952,26 @@ World (Node3D)
 - **`PlayerBody`** is a `Walker` — a `CharacterBody3D` with gravity that turns to face where it goes.
   WASD is read against the current camera's right and back vectors, so up is always up the screen,
   eased toward `speed 6` m/s. `shelter(time)` makes it untouchable for a moment, and `touchable()` is
-  what the packs ask. **It jumps** on `jump` (`Walker.jump()`: `JUMP_SPEED` 7 m/s, about a metre,
-  steering only `AIR_GRIP` in the air; walking off an edge falls the same way) and emits `jumped`,
-  and **it slides** for as long as `slide` is held (`Walker.slide()`, from a walk or faster: it sets
-  off at `SLIDE_BOOST` its pace, turns only slowly, `SLIDE_STEER`, is pulled faster down a slope by
-  `SLIDE_PULL` a unit of grade and slowed by `SLIDE_FRICTION` on the level, up to `SLIDE_MOST`
-  16 m/s, and ends of itself below `SLIDE_LEAST`), so sliding carries the party down a descent
-  faster than it runs. **Slopes change the walk**: `grade` is the rise over run along the way it
-  goes, and a climb steeper than `CLIMB_FROM` (0.2) slows it toward `CLIMB_SLOW`, a descent toward
-  `DESCENT_SLOW`. Every walker tells its body how it moves each step (`Avatar.set_motion()`: ground,
-  air, slide, swim), so the body plays the take-off, the jump's loop and the landing, the slide,
-  and leans into a climb or back against a descent (§18).
+  what the packs ask. **It jumps** on `jump` (Space, Cross; `Walker.jump()`: `JUMP_SPEED` 8 m/s,
+  about 1.3 m, steering only `AIR_GRIP` in the air; walking off an edge falls the same way) and
+  emits `jumped`. **It dashes** on a tap of `dash` (Shift, Circle; `Walker.dash()`): a burst of
+  `DASH_SPEED` 16 m/s for `DASH_TIME` (0.25 s, about 4 m) the way the stick points, or the way it
+  faces, no oftener than every `DASH_REST`; **once in the air** too, hanging there while it lasts,
+  which a landing gives back; and on ground that falls away along that way (steeper than
+  `DASH_SLIDE_FROM`, −0.15) **a dash drops into a slide** instead, which carries it down the slope
+  (sets off at the dash's half speed or its own, turns only slowly, `SLIDE_STEER`, is pulled faster
+  by `SLIDE_PULL` a unit of grade and slowed by `SLIDE_FRICTION` on the level, up to `SLIDE_MOST`
+  16 m/s, ends of itself below `SLIDE_LEAST`, and after `SLIDE_HOLD` ends when the button is let
+  go). It emits `dashed`. **Held, `dash` runs**: `PlayerBody.pace()` is half again the walk
+  (`RUN_SCALE`), and the body sprints. **Slopes change the walk**: `grade` is the rise over run
+  along the way it goes, and a climb steeper than `CLIMB_FROM` (0.2) slows it toward `CLIMB_SLOW`,
+  a descent toward `DESCENT_SLOW`. Every walker tells its body how it moves each step
+  (`Avatar.set_motion()`: ground, sprint, dash, air, slide, swim), so the body plays the take-off,
+  the jump's loop and the landing, the dash, the sprint, the slide, and leans into a climb or back
+  against a descent (§18). **Moves are heard as moves**: a slide or a dash lays no footfalls, the
+  jump, the landing (from a fall faster than `LAND_HEARD`) and the dash play sounds of their own,
+  and a slide hisses for as long as it lasts, louder the faster (`_hush_slide()`); the footfalls
+  used to run on at eight a second under a slide.
 - **`FollowerGroup` and `Follower`.** One follower per party member after the leader, each holding a
   **slot in a diamond** the way Final Fantasy XV marches: `PlayerBody.slot_for(place)` gives the two
   flanks (`SLOT_BACK 1.75` m behind, `SLOT_ASIDE 1.75` m aside) and the tail (`SLOT_TAIL 3.5` m
@@ -970,8 +1000,10 @@ World (Node3D)
 - **They are not twitchy.** Following has hysteresis: a follower starts walking only when its slot is
   `SETTLE 0.6` m away and stops again within `REST 0.25` m, so a step by the leader no longer
   shuffles the whole line.
-- **They jump and slide with the leader**: each springs a beat after them (`JUMP_LAG` 0.12 s a
-  place in the trail, on `PlayerBody.jumped`), and slides while the leader slides.
+- **They jump, dash, run and slide with the leader**: each springs or dashes a beat after them
+  (`JUMP_LAG` 0.12 s a place in the trail, on `PlayerBody.jumped` and `dashed`), runs while the
+  leader runs (catching up at `SPEED_EDGE` times the leader's `pace()`), and slides while the
+  leader slides.
 - **They linger.** Once the leader has stood still `LINGER_AFTER` (5 s) and a follower has come to
   rest, it **lingers**: it stays where it is whatever the leader does, each on its own, never
   talking and never turned to the others, until the leader walks off further than `LINGER_REACH`
@@ -993,7 +1025,10 @@ World (Node3D)
   **The corner map follows the party** (`follow`): the leader stays at its middle and the sheet
   slides under them, showing `view_span` (400 m) of the continent in a circle (`circular`), **turned
   with the camera** (`turn` = the camera's bearing, handed in by `WorldHud.draw_map()`), so up on
-  the map is always the way the camera looks. The pause menu's Map page shows the whole sheet and
+  the map is always the way the camera looks — or, with the Graphics page's *Map turns with the
+  camera* off (`Settings.map_turns`), held still with north up (`turn` 0). It sits flush in the
+  screen's top-right corner, an **N** on its rim shows where north lies either way, and the party
+  is drawn as an arrow pointing the way the leader faces (`MapMark.facing()`). The pause menu's Map page shows the whole sheet and
   **zooms and drags** like an image program's hand tool: the wheel and a pinch zoom round the
   pointer (`zoom_at()`, up to `ZOOM_MOST` 12×), a drag or a two-finger swipe slides it
   (`pan_by()`), held on the sheet, and a click that did not drag sets or lifts a pin; buttons zoom
@@ -1706,12 +1741,12 @@ placeholders waiting for what goes in them.
 
 | Piece | Where | Shows |
 | --- | --- | --- |
-| `BattleHud` | Battle (`interface/battle/hud.gd`) | Placed where the combat interface mockup (`documents/references/Combat Interface.png`) puts each piece, in the project's own Godot theme: the turn order and the round across the top, the commands on the left beside the acting character, the preview and the log at the top right, the party's cards along the bottom right, the Defy prompt in the middle |
+| `BattleHud` | Battle (`interface/battle/hud.gd`) | In the project's own Godot theme: the turn order and the round across the top, the commands in a ring round the acting character, a command's cards in a column down the left with their keywords beside it and the preview under the picked card, the log at the top right, the party's cards along the bottom right, the Defy prompt in the middle. Nothing it shows while the player chooses covers an enemy or its plate (the menus probe checks it); while a deed the player gave plays out, the commands step aside and come back as the ring (`committed`) |
 | Turn order | Battle (`BattleHud._chip`) | One boxed portrait per unit in turn order with its Life bar under it and a small tinted square per stack, Condition and held Defiance below; the acting one first, larger and edged in gold, allies edged blue and foes red; under it "Round N" |
-| Commands | Battle (`BattleHud`) | Theme buttons in the mockup's diamond: **Spell** above (2), **Action** (1) and **Defiance** (3) below it, with **Item** (4) and **End Turn** (Enter) under them, each with its key in small text as a placeholder for the button icons to come; they fade and settle in as an ally's turn opens. A command opens **a page of cards**, three across, then Back: one `DeedCard` (`interface/battle/deed_card.gd`) a deed, the way Expedition 33 lays out its skills — its name and price in the colour of its pool, whom it is aimed at (`Action.aim_text()`), **what it does in plain words** read off its data (`Action.summary()`, which `Ability` writes the way KITS.md does: "4 + half Intellect damage; 1 Bolt, if your Ferocity beats their Reflex"; "Held against an enemy's move aimed at you. Cancels the move…"), its keywords coloured, and its blurb under that as flavour; an item's card reads its effect. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2. Power comes back on Rest", "A Defiance must be held before anything else this turn"). **The card in focus explains its keywords** in boxes beside the page (`Glossary`, `interface/battle/glossary.gd`): every element and Condition it names, by its own resource's name and blurb, and the pools, attributes and rules (Defiance, Test, Contest) it leans on, placeholders from GAME.md. On a controller Circle is Defiance at the top level and Back inside a page |
-| Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name, its stacks, Conditions and a held Defiance as small chips, and its Life bar reading "n / m"; the forecast of an aimed deed above, and its intent above that ("Bleeding Crunch > Wanderer"), warm when it means harm. The name turns gold under the aim. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off |
-| `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: name, Life bar, "n / m en  n / m pw  n / m es" and their stacks, Conditions and held Defiance. The watched ally's card leads at the right edge at full size, edged in gold; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). A card is how the mouse aims at an ally: edged blue when it can be aimed at, gold under the pointer |
-| Preview | Battle (`BattleHud._on_preview`) | While a deed is aimed: its name and blurb, every line of its outcome with the odds of each check, its cost, and the keys |
+| Commands | Battle (`BattleHud`) | Theme buttons in a **ring round the acting character** (`Ring`), its middle held on their chest as the camera sees it (`_place_ring()`, eased, kept on screen), the way Persona and Expedition 33 lay theirs out: **Spell** above (2), **Action** (1) to the left, **Defiance** (3) to the right, **Item** (4) below and **End Turn** (Enter) beside it, each with its key in small text as a placeholder for the button icons to come; the ring opens out as an ally's turn opens and whenever the turn comes back to the player. A command opens **a column of wide cards** down the left (`Column`), one above the other, then Back: one `DeedCard` (`interface/battle/deed_card.gd`) a deed, the way Expedition 33 lays out its skills — its name, whom it is aimed at (`Action.aim_text()`) and its price in the colour of its pool along the top, and **what it does in plain words** read off its data under that (`Action.summary()`, which `Ability` writes the way KITS.md does: "4 + half Intellect damage; 1 Bolt, if your Ferocity beats their Reflex"; "Held against an enemy's move aimed at you. Cancels the move…"), its keywords coloured; an item's card reads its effect. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2. Power comes back on Rest", "Resolve is already held ready"). **The card in focus is explained** in boxes beside the column, level with it (`Glossary`, `interface/battle/glossary.gd`): its flavour first, then every element and Condition it names, by its own resource's name and blurb, and the pools, attributes and rules (Defiance, Test, Contest) it leans on, placeholders from GAME.md. Once a deed is picked the column keeps only its card, with the preview under it. On a controller Circle is Defiance at the top level and Back inside a page |
+| Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name, its stacks, Conditions and a held Defiance as small chips, and its Life bar reading "n / m"; the forecast of an aimed deed above, and its intent above that ("Bleeding Crunch > Wanderer"), warm when it means harm. The name turns gold under the aim, and a **target mark** (`TargetMark`, `interface/battle/target_mark.gd`) breathes on the chest of whoever the deed would land on — red when hostile, blue on a friend, on every unit a deed on a whole side reaches. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off |
+| `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: name, Life bar, "n / m en  n / m pw  n / m es" and their stacks, Conditions and held Defiance. The watched ally's card leads at the right edge at full size, edged in gold; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). A red tab over a card names every foe whose declared intent falls on that ally ("! Targeted by Husk, Wraith"). A card is how the mouse aims at an ally: edged blue when it can be aimed at, gold under the pointer |
+| Preview | Battle (`BattleHud._on_preview`) | While a deed is aimed, under its card: its name and blurb, every line of its outcome with the odds of each check, its cost (a Defiance's, as paid when it is enacted), and the keys |
 | Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Adam defies!") |
 | Defy prompt | Battle (`BattleHud.ask`) | "Adam may defy Husk with Valor  (2 essence)" — Defy (3 or Circle) / Let it pass (Q) — while an enemy's move waits on it |
 | `WorldHud` | World, tower, loft | Day, Sora, the interact prompt, a news line ("Gwendolyn joins you"), the corner map |
@@ -1935,23 +1970,29 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
   how fast its body is drawn moving and blends `idle`, `walk` and `run` to match (the step matched
   to the pace), so nothing that moves a body has to know; **how it moves** it is told
   (`set_motion()`): in the air it plays the jump's take-off (`leap()`) and loop and the landing,
-  sliding the slide's start, loop and exit, swimming a stroke or treading water, and a landing or
-  a slide's end is cut short once it walks on; walking a steep slope it **leans** (`LeanModifier`,
+  dashing the dash's burst (`dash`, Quaternius's shield dash at `DASH_RATE`, cutting through
+  whatever else was playing), running flat out the `sprint`, sliding the slide's start, loop and
+  exit, swimming a stroke or treading water — **never sunk so far that its shoulders go under**:
+  the walker tells it where the surface stands (`surface`) and `_deepest_sink()` measures the
+  upper arms on the posed skeleton each frame, keeping them `SHOULDER_CLEAR` over the water (the
+  authored sinks left only the top of a head out) — and a landing or a slide's end is cut short
+  once it walks on; walking a steep slope it **leans** (`LeanModifier`,
   `characters/lean_modifier.gd`, a `SkeletonModifier3D` bending the Spine and Chest after the
   clip) forward into a climb and back against a descent, its steps slowed by the walker; standing
-  still it may **rest** in a looping pose for a lingering party (`rest()`, `RESTING`: `wait` with the
-  arms folded, `squat`, `guard`, `shield`, `poise`, `channel`, `lantern`, `torch` or `kneel`).
+  still it may **rest** in a looping pose for a lingering party or a fighter readying a deed
+  (`rest()`, `RESTING`: `wait` with the arms folded, `squat`, `guard`, `shield`, `poise` (a crouch,
+  the library's sword block; its mid-air ninja idle floated the body), `channel`, `lantern`,
+  `torch`, `kneel` or `aim`, a hand held out).
   Conversations use `agree` and `headShake`; a fight plays `strike` (a sword attack), `cast` (a
   spell) and `fall` (a death) from the library, and `cheer` replaces its placeholder hop the moment
   a clip by that name exists. `set_tint()`, `set_alpha()`,
   `flash()` and `topple()` carry onto the model.
 - **Battle units** stand in their lines on the sand. Over every enemy a 2D plate projected from its
   3D position carries its name, its chips and its Life bar, the forecast above and its intent
-  above that; the party's numbers live on their cards. A ring on the sand
-  marks the acting unit (white), targets (gold) and whoever a foe means to strike next (red), and
-  **a thin red line lies on the ground from each foe to whoever it means to strike** (`Entity.aim_line`,
-  laid in `_draw_aim()` as the bodies move). A felled Nightmare fades; an Unconscious ally lies
-  down, dimmed.
+  above that; the party's numbers live on their cards, with an alert over the card of whoever a
+  foe means to strike next. A ring on the sand marks the acting unit (white) and targets (gold),
+  and a mark on the chest whoever the aim lands on. A felled Nightmare fades; an Unconscious ally
+  lies down, dimmed.
 - **Feel.** `BattleCamera.jolt()` shakes gently (respecting the setting), `BattleCamera.punch()` leans the camera
   into a body that just went down, a hit-stop drops time scale on crits and deaths, and
   `Entity.flash/pop/sink/collapse/cheer` handle hits, numbers, deaths and the victory hop through the
@@ -1979,7 +2020,7 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
 | `move_up/down/left/right` | W A S D, arrows | Left stick, D-pad | Walking; the menu cursor; left and right walk the aim along the targets |
 | `interact` | E | Y (Triangle) | Doors, stations, residents, NPCs, lingering companions, dialogue — moved to Triangle for the jump, as Elden Ring has it |
 | `jump` | Space | A (Cross) | Jump; the party jumps a beat after |
-| `slide` | Shift | B (Circle) | Slide while held, faster down a slope; the party slides with the leader |
+| `dash` | Shift | B (Circle) | A tap dashes (in mid-air too; down a slope it drops into a slide); held, it runs half again as fast, and keeps a slide going. The party follows. Bindings saved as `slide` are read as `dash` |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry, a target, a button |
 | `cancel` | Right mouse, Backspace, Q | B (Circle) | Back out of a list, an aim, a panel |
 | `command_action` | 1 | X (Square) | Battle: open the Actions |
@@ -1992,6 +2033,7 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
 | `focus_left` / `focus_right` | Z / C | L1 / R1 | Watch the previous or next ally; turn the pockets of the Inventory, the System page and the settings panel |
 | `turn_left` / `turn_right`, `tilt_up` / `tilt_down` | — (the mouse turns and tilts the camera) | Right stick | Turn and tilt the exploration camera |
 | `ui_accept` / `ui_cancel` | **E** and Enter / Space · **Q** and Escape | A / B | Godot's own focus actions, extended so E takes and Q backs out everywhere, battle included |
+| `ui_left` / `ui_right` / `ui_up` / `ui_down` | **A D W S** and the arrows | Left stick, D-pad | Godot's own focus actions, extended with WASD so every menu walks on them (Roberto, September 2026); in battle, once a deed is picked, the HUD lets go of the focus and every direction walks the aim instead |
 
 The built-in `ui_*` actions keep Godot's own defaults (the D-pad and the left stick move focus, A
 accepts, B cancels), so **every menu is walkable with a controller**: buttons take focus
@@ -2026,16 +2068,17 @@ Every number here exists to be overwritten.
 | AI weights | kill 24, Energy 0.25, Power 2, Essence 2 a point, stir edge 4, answer edge 2, defy weight 1 |
 | Intents | Declared when worth over 0, with the Energy of a whole turn |
 | Fracture | Poise worn 1 by each dose of a weakness, 1 by a critical, 1 by a blow of a quarter of Life; Fractured for 1 turn at × 1.5 damage taken |
+| The command ring | Round the chest (half the body's height): Spell 200 px above, Action and Defiance 200 px either side, Item 200 px below, End Turn below and to the left; kept 16 px inside the screen and under the turn order, easing at 12 a second |
 | Battle timings | Blow 0.25 s, mourn 0.5 s, shift 0.25 s, hit-stop 0.1 s at 0.2 speed |
 | Action animations | Lunge 0.75 s, cast 1.0 s, other deeds 0.5 s, a step 0.25 s — the placeholder `Avatar.play_mood()` clips |
 | Turn pacing | An enemy thinks 0.75 s, 0.75 s between two deeds in a turn, 2.0 s after the last one before the turn passes |
 | PlayerBody speed / sight | 6 m/s / 24 m, fading over 8 m |
-| Jumping and sliding | Jumps at 7 m/s (about a metre), steering 0.35 in the air, the others 0.12 s a place behind; slides from 1.5 m/s at 1.25 times the pace, turning 1.5 a second, pulled 30 m/s² a unit of grade and slowed 2.5 m/s², up to 16 m/s; climbs past a grade of 0.2 slowing to 0.6, descents to 0.8 |
+| Jumping, dashing and sliding | Jumps at 8 m/s (about 1.3 m), steering 0.35 in the air, the others 0.12 s a place behind; dashes at 16 m/s for 0.25 s (about 4 m), once more in the air, no oftener than every 0.5 s, sliding instead on ground falling away steeper than 0.15; runs at 1.5 times the pace (9 m/s); a landing heard from 3 m/s; a slide hisses from −18 dB up to full at 16 m/s and lasts at least 0.5 s once a dash starts it; slides from 1.5 m/s at 1.25 times the pace, turning 1.5 a second, pulled 30 m/s² a unit of grade and slowed 2.5 m/s², up to 16 m/s; climbs past a grade of 0.2 slowing to 0.6, descents to 0.8 |
 | Lingering | After the leader has stood 5 s; until they are 9 m off; talked to within 2.5 m; a new pose every 9–18 s, looking up to 1.2 rad either side |
 | Wildlife | Kept round the leader every 0.5 s: two flocks 25–50 m off wheeling 6–14 m round 9 m up (bats in the green, gulls over the sands, 1.4 times higher), let go past 120 m; three schools of 4–8 fish 0.4 m long, 8–40 m off where the water is 0.9 m deep, 0.25 m under, scattering within 3.5 m; five frogs 0.22 m long on banks 8–32 m off, croaking every 3–11 s and hopping in within 3.5 m; 160 fireflies in a 52 × 5 × 52 m field over the green |
 | Night calls | Every 6–20 s, 16–44 m off and 6 m up: scops owls and tawny owls in the forest, scops owls in the mountains |
 | Follower spacing / catch-up | 2 m each / 1.25 × leader speed, a dozen headings weighed, caught up at its slot past 28 m |
-| Wading and swimming | Slower the deeper, to 0.55 × at chest deep; swims past 1.45 m (stands again under 1.3 m) at 0.55 × pace, 0.4 m under the surface |
+| Wading and swimming | Slower the deeper, to 0.55 × at chest deep; swims past 1.45 m (stands again under 1.3 m) at 0.55 × pace, 0.4 m under the surface; the shoulders at least 0.16 m over it |
 | The deep sea's guard | Hunts over sea deeper than 17 m; strikes after 4 s; circles from 10 m in to 5 m; sinks away twice as fast |
 | A pack | Sees 12 m in a 120° cone; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; touches at 1.6 m; figures in a wedge 2 m apart |
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
@@ -2065,13 +2108,13 @@ Every number here exists to be overwritten.
 | A stage on the dunes | Gentle is the footprint within 1.5 m of its mean level and nothing steeper than 35° under it, all of it 0.3 m above the water; the camera at least 1 m up |
 | The see-through hole | 3.5 m around the line from the eye to the leader's chest (1.2 m up), from 0.5 m above their feet; opens and shuts at 4 a second |
 | Vignette | 0.3 toward the corners, from 55% of the way out |
-| Battle camera | Wide shot 32 m back, FOV 55°; shoulder shot 3 m back, 2 m up, 1.75 m to the right, looking 10 m ahead along the line to the enemies at 1.5 m up; an enemy seen from 12 m beyond the party (16 m least) and 7 m up, aimed 30% back toward them; easing 5 per second |
+| Battle camera | Wide shot 32 m back, FOV 55°; shoulder shot 5 m back, 2.25 m up, 2.75 m to the right, looking 10 m ahead along the line to the enemies at 1.5 m up; browsing 6.5 m back, 2.25 m up, 2.5 m to the right, the gaze swung 18° round the seat; an enemy seen from 12 m beyond the party (16 m least) and 7 m up, aimed 30% back toward them; easing 5 per second |
 | Battlefield | Two lines 8 m apart, 4 m between neighbours (more for a bigger body); the footprint 20 × 24 m |
 | Party spacing | Yield inside 1.6 m, stepping aside at 0.75 × the leader's speed |
 | Tower stair | Emerges at z 6, climbs 8 m over 16 (26.6°), the deck 28 × 20 m, the bar lifts at tower level 2 |
 | The map sheet | 2048² pixels over a 2200 m square round (−428, 392), turned 45° to the camera; the corner map a circle showing 400 m round the party, turned with the camera; the pause map zooming 1.25× a wheel step up to 12×, a drag starting past 4 px; marks 4–6 px, pins grabbed within 14 px |
 | The rim | A band 0.18 of the way in from the silhouette, 0.02 soft, 1.4 times the key light's colour, near-white, from a 0.3 facing toward it; only from directional lights over 2.5 |
-| Mannequins | Walk from 0.3 m/s, run from 3.2, the walk carrying 1.4 m/s and the run 4.2 at normal speed, clips blended over 0.2 s; plates steel (0.8, 0.82, 0.86) 45% toward the class colour, metallic 0.85, roughness 0.28; joints the colour at 0.3, roughness 0.75; a landing and a jump's take-off at 1.8 times; leaning 0.35 rad into a climb and 0.2 back against a descent from a grade of 0.15 to 0.5; swimming sunk 0.7 m under way, 1.2 treading water |
+| Mannequins | Walk from 0.3 m/s, run from 3.2, the walk carrying 1.4 m/s and the run 4.2 at normal speed, clips blended over 0.2 s; plates steel (0.8, 0.82, 0.86) 45% toward the class colour, metallic 0.85, roughness 0.28; joints the colour at 0.3, roughness 0.75; a landing and a jump's take-off at 1.8 times; leaning 0.35 rad into a climb and 0.2 back against a descent from a grade of 0.15 to 0.5; swimming sunk 0.7 m under way, 1.2 treading water, never past the shoulders; the sprint carrying 7 m/s at normal speed, the dash played at 1.5 times |
 | Render scale | The 3D at 1080 lines at High (0.8 of them at Medium, 0.6 at Low), never under 0.3 of the window, FSR 1 below 0.95 |
 | After a fight | 2 s respite; a wet spot searched in 4 m steps out to 48 m; a battlefield turned up to 45° off the approach in 11.25° steps |
 | Tower raise cost | `level × 32` Sora |
@@ -2151,7 +2194,7 @@ silence, and only a probe caught it.
 them, or the ones named). The runner registers each probe as the last autoload, runs it headless with
 `--fixed-fps 60`, restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 782 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 798 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
@@ -2164,12 +2207,13 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   to whoever bled, Dark, Light) and wearing down a turn but Bramble; the Attack's maths, a heal
   scaling with Psyche, a cleanse keeping boons, a gate at its odds; Conditions costing a turn and
   ageing on time; and every outcome of every deed of every unit asked for without changing anything.
-- **combat** — every foe declaring, the words over it, a line on the ground and a ring under its
+- **combat** — every foe declaring, the words over it and an alert naming it on the card of its
   mark, holding to it, and the numbers shown only with Foresight; planning inside a frame; a
-  Defiance held with the turn and free until enacted, the prompt, Valor taking a blow warded in an
-  ally's place, a cancel leaving the move to nothing but paid, a strike first felling the mover,
-  Countersong answering only a Spell, one let pass still held and lapsing on its holder's turn, none
-  held after acting, and a foe's Veil answered by its own brain; Fracture worn by a weakness and a
+  Defiance readied leaving the turn going and its Energy untouched, one at a time, free until
+  enacted, the prompt, Valor taking a blow warded in an ally's place, a cancel leaving the move to
+  nothing but paid, a strike first felling the mover, Countersong answering only a Spell, one let
+  pass still held and lapsing on its holder's turn, one readied after acting, and a foe's Veil
+  answered by its own brain; Fracture worn by a weakness and a
   heavy blow, the lost turn and half again, the poise back and the first place next round; a fall
   scarring the attribute of its blow, a fourth costing a companion and banishing the Dreamer; both
   and an autoplayed fight reaching a result, the foes mostly doing what they said.
@@ -2196,12 +2240,16 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   back at one button; the
   Party page's grid and sheet; the Inventory's six pockets, a ring put on and listed as worn, a
   potion outside battle, and a Tonic of Rebirth drunk through its respec; the System pockets and the
-  settings panel; then the battle HUD — the commands up on an ally's turn in their diamond, the
-  turn order led by the actor's portrait edged in gold, the round, four portrait cards with the
-  acting ally's leading at the right edge and their pools, another ally's card sliding to the lead
-  when watched, every enemy's plate and intent, 1 opening the Actions with their costs, a deed aimed
-  at an enemy and walked to the next with right, cancel dropping the aim and then the list, a plate
-  clicked committing it, a Defiance barred after acting with its reason, and End Turn.
+  settings panel; then the battle HUD — the commands up on an ally's turn in a ring round them, its
+  middle on their chest, the turn order led by the actor's portrait edged in gold, the round, four
+  portrait cards with the acting ally's leading at the right edge and their pools, another ally's
+  card sliding to the lead when watched, every enemy's plate and intent, 1 opening the Actions as
+  wide cards with their costs and the camera turning aside, neither the cards nor their keywords
+  over an enemy's plate, a deed aimed at an enemy with only its card left and the focus let go, the
+  actor readying it in its pose, walked to the next with right, marked on the chest and faced,
+  cancel dropping the aim and then the list, a plate clicked committing it and the turn staying on
+  the ring, a Defiance readied after acting and the turn going on, a turn with nothing left to
+  spend waiting, and End Turn.
 - **folk** — the title's new game offering four classes, six archetypes and three difficulties,
   the Dreamer starting with every companion on the roster and Adam, Illyas and Lunarica marching,
   two potions, the roster, the party, name and portrait round-tripping, and every sound key
@@ -2253,7 +2301,8 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   and idling while Nightmares keep their capsules, the corner map round, marking and following, the
   camera turning on the right stick with walking and the corner map turning with it, and tilting
   within its limits, the tower
-  fading while it hides the leader, wading and swimming, relics gathered once; no NPC standing in
+  fading while it hides the leader, wading and swimming, a swimmer treading water with the
+  shoulders over the surface and a companion swimming never lingering, relics gathered once; no NPC standing in
   the sands, and a recruit set down there joining through a talk and not placed again; a pack
   wandering round its home, blind behind it, noticing the party in front, stopping and running at
   them, and touching them to start the fight in place with the pack's ambush — hosted, its camera
@@ -2263,7 +2312,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   the screen's left, a sunk camera lifted clear — won and walked away from (the pack gone, the
   leader where he fought, on sand, the parade re-formed, experience gained); a second pack walked up
   on from behind and ambushed by the party, lost, the party home and scarred, the pack still there;
-  prints in the sand and none in water; wading soaking the body past the waterline, wet prints and
+  the party jumping about 1.3 m and the landing heard, a dash on the ground and one in mid-air,
+  running half again as fast with the dash held, sprinting, and a dash down a slope sliding faster
+  than walking, hissing and laying no footfalls; prints in the sand and none in water; wading soaking the body past the waterline, wet prints and
   drips carried onto the sand, and the body drying; the followers round a rock formation; golems lying in wait
   in the mountains' basins as rocks, their bodies hidden and nowhere on the map, breathing, rising
   as the party comes near, standing and running them down, and lying down again once sent home;
@@ -2367,6 +2418,7 @@ world/       overworld.gd/.tscn  night.tscn  game_environment.gd
                           library/  second.tres  third.tres  fourth.tres
 interface/   skin.tres  palette.gd  widgets.gd
              battle/      hud.gd/.tscn  party_cards.gd  deed_card.gd  glossary.gd
+                          target_mark.gd
                           tooltip.gd/.tscn
              world/       hud.gd/.tscn  map.gd  map_mark.gd
              screens/     title.gd/.tscn  result.gd/.tscn  backdrop.gd
@@ -2380,7 +2432,8 @@ dialogue/    line.gd  dialogue.gd
              library/     greeting.tres  banter_road.tres  banter_rest.tres (placeholders)
 addons/      ground_painter/  plugin.cfg  ground_painter.gd (the editor's ground painter)
 assets/      fonts/       Spectral-Regular.ttf  Cinzel-Black.otf
-             audio/       the CC0 placeholder stings, tracks and beds + SOURCE.md
+             audio/       the CC0 placeholder stings, tracks and beds, and the moves'
+                          sounds made here + SOURCE.md
              shaders/     spark  lurking_shadow  night  night_sky  sand  water  water_stars
                           rim  wet  vignette  grass  meadow  rock  foliage  shadow_proxy  flap
                           (.gdshader)

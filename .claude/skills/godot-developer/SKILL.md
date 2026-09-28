@@ -118,6 +118,46 @@ For anything you cannot see, write a temporary `*_probe.gd` autoload that drives
 measurements, run it, read the numbers, then **delete the script, its `.uid` and its autoload line**.
 A stale probe autoload breaks startup.
 
+## Deciding without overthinking
+
+Most questions in game work are cheaper to settle by looking than by reasoning, and every question
+put to the designer costs them a context switch. So:
+
+- **Look, then decide.** A screenshot settles a layout, a probe number settles a performance
+  question, a frame of a clip settles which animation reads. Reach for them before a paragraph of
+  analysis, and before asking.
+- **Reversible and cheap: pick and build.** A placeholder number, a clip, a layout, a colour, a
+  default: take the conventional choice, build it, look at it, adjust. Say in the report which
+  one was taken so it can be overruled in a line.
+- **Ask only what is theirs or costly to undo**: the feel, the look, a name, a design rule, or
+  work that would be thrown away by the other answer. Batch such questions into one message.
+- **Two plausible readings of a request**: build the one that changes less or matches the stated
+  reference (the game they named), and say which reading it was.
+- **A trade-off gets one line** — what it costs, what it gives, which way we went — not a survey.
+
+## Keeping this skill current
+
+**This skill improves itself.** When the work turns up something worth knowing — a coding practice
+that paid off or cost time, an engine behaviour, how well a program, a tool, a library or the
+machine actually performs, a faster way to settle a kind of question — write it into the skill in
+the same session, without being asked, where it will be looked for:
+
+- an engine trap → `references/godot-traps.md`, under its heading: the symptom, the cause, the fix;
+- a style or structure rule → `references/gdscript-style.md` or `references/scene-and-resource.md`,
+  and `scripts/audit.sh` too when a machine can check it;
+- a verification, measuring or tooling trick, or what a tool is good or bad at →
+  `references/verification.md`;
+- a way to decide faster → *Deciding without overthinking*, above;
+- a change to how the work itself goes → this file.
+
+The rules for editing it: **one fact, once**, in the place it is looked for; **correct or delete** an
+entry the moment it proves wrong or stale; keep entries **engine-general** (what is true of one
+project belongs in that project's `CLAUDE.md` or architecture document); an entry earns its place by
+having cost or saved real time, so it never becomes a diary; **edit every copy of the skill
+together** (the user-level one that loads, and any copy vendored into a project); and **say in the
+report what was added or changed**. A project's own instructions still win over this skill, and an
+explicit instruction from the designer still wins over both.
+
 ## Before saying it is done
 
 - The engine imported and booted with no script errors.
@@ -126,3 +166,4 @@ A stale probe autoload breaks startup.
 - Probes and their autoload lines are deleted.
 - The architecture document matches the code.
 - The report says what changed, what was verified, and what is still placeholder.
+- Anything worth knowing that the work taught is written into this skill (above).

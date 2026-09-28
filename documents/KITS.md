@@ -19,8 +19,9 @@
   skill against the target's, ties to the defender. Only a deed's secondary effect (its stacks,
   its Condition, a Defiance's cancel) rides on the roll; its damage always lands.
 - **Stacks** wear down by one at the start of the bearer's turn, Bramble only when spent.
-- **A Defiance** is held instead of acting, as the whole of a turn, and costs its Essence only
-  when it is enacted against an enemy's move. It lapses when its holder's turn comes round.
+- **A Defiance** is readied like any deed, at any point of a turn and one at a time, leaving the
+  turn going, and costs its Essence only when it is enacted against an enemy's move. It lapses
+  when its holder's turn comes round.
 
 ## Classes
 

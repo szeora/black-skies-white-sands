@@ -87,7 +87,9 @@ Run before reporting. `scripts/audit.sh` in this skill does all of it:
 - lines past column 99
 - banners that are not exactly 99 characters
 - `-> void` functions that do not end on `pass`
-- names longer than three underscore-separated words
+- names longer than five underscore-separated words
+- functions with no brief comment line directly above them
+- scene `parent=` paths that name no declared node
 
 ## What "done" means
 
