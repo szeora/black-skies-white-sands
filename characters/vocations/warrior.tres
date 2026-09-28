@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="Vocation" format=3]
+[gd_resource type="Resource" script_class="Vocation" format=3 uid="uid://dhletg4hb53lc"]
 
-[ext_resource type="Script" path="res://characters/vocations/vocation.gd" id="1"]
-[ext_resource type="Script" path="res://characters/attributes.gd" id="2"]
+[ext_resource type="Script" uid="uid://b5e834k08iexa" path="res://characters/vocations/vocation.gd" id="1"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2"]
 [ext_resource type="Resource" path="res://characters/passives/bolster.tres" id="3"]
 [ext_resource type="Resource" path="res://actions/library/attacks/warrior_attack.tres" id="4"]
 
@@ -16,6 +16,5 @@ display_name = "Warrior"
 blurb = "Bolster: Attacks deal 1 more damage."
 tint = Color(0.86, 0.3, 0.28, 1)
 modifiers = SubResource("Sub_1")
-attribute = 0
 passive = ExtResource("3")
 attack = ExtResource("4")

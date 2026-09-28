@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="Condition" format=3]
+[gd_resource type="Resource" script_class="Condition" format=3 uid="uid://d3rq1prmcqr10"]
 
-[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="1"]
-[ext_resource type="Script" path="res://characters/attributes.gd" id="2"]
+[ext_resource type="Script" uid="uid://36irjebtxhvw" path="res://characters/conditions/condition.gd" id="1"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("2")
@@ -12,9 +12,9 @@ psyche = 1
 
 [resource]
 script = ExtResource("1")
+tint = Color(1, 0.85, 0.45, 1)
+turns = 3
+bane = false
 display_name = "Inspired"
 blurb = "Every attribute 1 higher."
 boost = SubResource("Sub_1")
-tint = Color(1.0, 0.85, 0.45, 1)
-turns = 3
-bane = false

@@ -1,10 +1,12 @@
-[gd_resource type="Resource" script_class="Nightmare" format=3]
+[gd_resource type="Resource" script_class="Nightmare" format=3 uid="uid://bgm611oygjwgk"]
 
-[ext_resource type="Script" path="res://characters/nightmare.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/textures/placeholder/face_wraith.png" id="2"]
-[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Script" uid="uid://c2lu0rrq1l2k7" path="res://characters/nightmare.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://7b01ps4uhb7w" path="res://assets/textures/placeholder/face_wraith.png" id="2"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Script" uid="uid://36irjebtxhvw" path="res://characters/conditions/condition.gd" id="3_lhyol"]
 [ext_resource type="Resource" path="res://actions/library/nightmares/wisp_flicker.tres" id="4"]
-[ext_resource type="Script" path="res://actions/action.gd" id="5"]
+[ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="4_iki8l"]
+[ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="5"]
 [ext_resource type="Resource" path="res://battle/tactics/brute.tres" id="6"]
 
 [sub_resource type="Resource" id="Sub_1"]
@@ -23,12 +25,9 @@ portrait = ExtResource("2")
 stature = 0.8
 life = 24
 energy = 2
-power = 0
-essence = 0
 scores = SubResource("Sub_1")
 poise = 1
 weak_to = Array[StringName]([&"light"])
-resists = Array[StringName]([])
 actions = Array[ExtResource("5")]([ExtResource("4")])
 tactics = ExtResource("6")
 experience = 10

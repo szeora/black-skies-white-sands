@@ -1,15 +1,20 @@
-[gd_resource type="Resource" script_class="Nightmare" format=3]
+[gd_resource type="Resource" script_class="Nightmare" format=3 uid="uid://dwed2oku50b36"]
 
-[ext_resource type="Script" path="res://characters/nightmare.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/textures/placeholder/face_wraith.png" id="2"]
-[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Script" uid="uid://c2lu0rrq1l2k7" path="res://characters/nightmare.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://7b01ps4uhb7w" path="res://assets/textures/placeholder/face_wraith.png" id="2"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3"]
 [ext_resource type="Resource" path="res://actions/library/nightmares/wraith_chill.tres" id="4"]
 [ext_resource type="Resource" path="res://actions/library/nightmares/wraith_hex.tres" id="5"]
+[ext_resource type="Script" uid="uid://36irjebtxhvw" path="res://characters/conditions/condition.gd" id="5_uc82i"]
 [ext_resource type="Resource" path="res://actions/library/nightmares/wraith_veil.tres" id="6"]
-[ext_resource type="Script" path="res://actions/action.gd" id="7"]
+[ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="7"]
 [ext_resource type="Resource" path="res://battle/tactics/stalker.tres" id="8"]
 [ext_resource type="Resource" path="res://items/library/life_potion.tres" id="9"]
-[ext_resource type="Script" path="res://items/item.gd" id="10"]
+[ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="10"]
+
+[sub_resource type="Resource" id="Sub_2"]
+script = ExtResource("10")
+article = ExtResource("9")
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("3")
@@ -18,10 +23,6 @@ dexterity = 3
 intellect = 2
 psyche = 4
 
-[sub_resource type="Resource" id="Sub_2"]
-script = ExtResource("10")
-article = ExtResource("9")
-
 [resource]
 script = ExtResource("1")
 display_name = "Wraith"
@@ -29,15 +30,13 @@ blurb = "Placeholder: a cold shade that hexes from afar and fades from blows."
 tint = Color(0.56, 0.32, 0.72, 1)
 portrait = ExtResource("2")
 life = 36
-energy = 3
 power = 6
 essence = 4
 scores = SubResource("Sub_1")
 poise = 3
-weak_to = Array[StringName]([&"light"])
 resists = Array[StringName]([&"dark"])
+weak_to = Array[StringName]([&"light"])
 actions = Array[ExtResource("7")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 tactics = ExtResource("8")
-experience = 20
 currency = 4
 loot = Array[ExtResource("10")]([SubResource("Sub_2")])

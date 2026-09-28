@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="Archetype" format=3]
+[gd_resource type="Resource" script_class="Archetype" format=3 uid="uid://d0uqfpe0juv3d"]
 
-[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="1"]
-[ext_resource type="Resource" path="res://characters/vocations/warrior.tres" id="2"]
-[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Script" uid="uid://b1yrka8wl7hge" path="res://characters/archetypes/archetype.gd" id="1"]
+[ext_resource type="Resource" uid="uid://dhletg4hb53lc" path="res://characters/vocations/warrior.tres" id="2"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3"]
 [ext_resource type="Resource" path="res://actions/library/archetypes/knight_impetus.tres" id="4"]
 [ext_resource type="Resource" path="res://actions/library/archetypes/knight_stance.tres" id="5"]
 [ext_resource type="Resource" path="res://actions/library/archetypes/knight_valor.tres" id="6"]
