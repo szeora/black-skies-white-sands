@@ -7,13 +7,13 @@
 // hexaquo's Godot grass does), and it lets a little light through from behind. What moves a blade
 // moves its curve's points: on land the wind pushes the tip downwind in gusts that roll across the
 // meadow as waves, and brightens the blades it bows (`wind_sheen`), so the waves show as a sheen
-// running over the grass; whatever walks through the grass pushes it aside and it springs back
-// (GrassBend, `bend_map`). Under water a river's current lays a weed downstream and wavers it, and
-// the sea's swell sways seagrass back and forth with every wave (`tide_clock`). A blade fades in
-// and out with its distance from the eye by dithering (`shown_between`), never by blending: a
-// blended plant is drawn after the water and never shows through it. The far kind dithers on the
-// opposite pattern (`dither_flipped`), so where the two hand over they share the pixels out. Needs
-// noise.gdshaderinc and wind.gdshaderinc.
+// running over the grass; whatever walks through the grass pushes it aside, brightening it the
+// same way, and it springs back (GrassBend, `bend_map`). Under water a river's current lays a weed
+// downstream and wavers it, and the sea's swell sways seagrass back and forth with every wave
+// (`tide_clock`). A blade fades in and out with its distance from the eye by dithering
+// (`shown_between`), never by blending: a blended plant is drawn after the water and never shows
+// through it. The far kind dithers on the opposite pattern (`dither_flipped`), so where the two
+// hand over they share the pixels out. Needs noise.gdshaderinc and wind.gdshaderinc.
 
 uniform vec4 root_tint : source_color = vec4(0.13, 0.16, 0.12, 1.0);
 uniform vec4 tip_tint : source_color = vec4(0.52, 0.58, 0.44, 1.0);
@@ -70,6 +70,7 @@ vec4 blade_push(vec3 root, vec3 side, vec3 carried, float tall, float luck) {
 		vec2 away = pushed_at(root.xz);
 		push += vec3(away.x, 0.0, away.y) * tall * push_share;
 		push.y -= length(away) * tall * 0.55;
+		bow = max(bow, length(away));
 	} else if (motion == 1) {
 		vec3 down = carried / max(length(carried), 0.001);
 		float waver = sin(TIME * 2.3 + luck * 20.0 + dot(root.xz, vec2(0.5, 0.3)));
@@ -110,13 +111,20 @@ bool blade_hidden(float away, vec2 pixel) {
 	return shown < 1.0 && shown <= (dither_flipped ? 0.9375 - threshold : threshold);
 }
 
+// A blade's colour from given tints: its root's, its tip's and a dry tip's.
+vec3 blade_colour_of(float along, float tint_shift, float dryness, float bow, vec3 root,
+		vec3 tip, vec3 dry) {
+	vec3 colour = mix(root, tip, smoothstep(0.0, 1.0, along));
+	colour = mix(colour, dry, dryness * along);
+	colour *= 1.0 + tint_shift * 0.35;
+	return colour * (1.0 + clamp(bow, 0.0, 1.5) * wind_sheen * along);
+}
+
 // A blade's colour `along` the way up it: from its root's tint to its tip's, drying toward the tip
 // on the unluckiest, shifted by its clump's tint and brighter where a gust bows it.
 vec3 blade_colour(float along, float tint_shift, float dryness, float bow) {
-	vec3 colour = mix(root_tint.rgb, tip_tint.rgb, smoothstep(0.0, 1.0, along));
-	colour = mix(colour, dry_tint.rgb, dryness * along);
-	colour *= 1.0 + tint_shift * 0.35;
-	return colour * (1.0 + clamp(bow, 0.0, 1.5) * wind_sheen * along);
+	return blade_colour_of(along, tint_shift, dryness, bow, root_tint.rgb, tip_tint.rgb,
+			dry_tint.rgb);
 }
 
 // How much of the light reaches a blade `along` the way up it: little at its root, down among the

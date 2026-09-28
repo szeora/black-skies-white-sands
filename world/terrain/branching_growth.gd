@@ -133,9 +133,4 @@ func _noise(noise_seed: int, frequency: float) -> FastNoiseLite:
 
 # The ground map as an image, to keep the growth off rock; none if the terrain has no map.
 func _ground_image() -> Image:
-	if terrain.ground_map == null:
-		return null
-	var image: Image = terrain.ground_map.get_image().duplicate() as Image
-	if image != null and image.is_compressed():
-		image.decompress()
-	return image
+	return terrain.ground_image()

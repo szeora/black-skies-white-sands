@@ -105,7 +105,7 @@ The following element pairings cause a burst of damage scaled by the amount of s
 - Poison and Dark (Miasma)
 
 ### Encounters
-Responsible for where and how a battle starts. Enemies either roam/wander or have set patrol routes, and when they see the player, they run towards them. If the enemy and the player touch, a combat starts. If the player is the one that touches the enemy without them noticing, then the party gets to make an ambush attack together, which is, basically, the automatic usage of a 1 energy cost action by all allies toward random enemies at the very start, without cost. If the enemy is the one that touches the player, though, through chasing them down, then they're the ones who get the ambush opportunity.
+Responsible for where and how a battle starts. Enemies either roam/wander or have set patrol routes, and when they see the player, they run towards them. If the enemy and the player touch, a combat starts, whoever touched whom: there is no ambush.
 
 The enemies travel in packs when their respective combats are not singular, mimicking the traveling of the party.
 

@@ -6,13 +6,19 @@ extends Node
 
 const MUSIC_BUS: StringName = &"Music"
 const SOUND_BUS: StringName = &"Sound"
+const BED_BUS: StringName = &"Ambience"
 const VOICES: int = 8
 const FADE_TIME: float = 1.5
 const BED_TIME: float = 2.5
 const BED_LEVEL: float = -12.0
 const QUIET: float = -48.0
-const GROUNDS: Array[StringName] = [&"sand", &"stone", &"water"]
+const GROUNDS: Array[StringName] = [&"sand", &"stone", &"grass", &"water"]
 const TREADS: int = 3
+const MUFFLE_TIME: float = 0.35
+const MUFFLE_CUTOFF: float = 520.0
+const MUFFLE_DROP: float = -5.0
+const MUFFLE_ECHO: float = 0.16
+const OPEN_CUTOFF: float = 20500.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -34,10 +40,20 @@ const PLACEHOLDER_STINGS: Dictionary[StringName, String] = {
 	&"step_stone1": "res://assets/audio/step_stone1_placeholder.ogg",
 	&"step_stone2": "res://assets/audio/step_stone2_placeholder.ogg",
 	&"step_stone3": "res://assets/audio/step_stone3_placeholder.ogg",
+	&"step_grass1": "res://assets/audio/step_grass1_placeholder.ogg",
+	&"step_grass2": "res://assets/audio/step_grass2_placeholder.ogg",
+	&"step_grass3": "res://assets/audio/step_grass3_placeholder.ogg",
 	&"step_water1": "res://assets/audio/step_water1_placeholder.wav",
 	&"step_water2": "res://assets/audio/step_water2_placeholder.wav",
 	&"step_water3": "res://assets/audio/step_water3_placeholder.wav",
 	&"splash": "res://assets/audio/splash_placeholder.wav",
+	&"wave1": "res://assets/audio/wave1_placeholder.wav",
+	&"wave2": "res://assets/audio/wave2_placeholder.wav",
+	&"wave3": "res://assets/audio/wave3_placeholder.wav",
+	&"wave4": "res://assets/audio/wave4_placeholder.wav",
+	&"call_scops": "res://assets/audio/call_scops_placeholder.wav",
+	&"call_tawny": "res://assets/audio/call_tawny_placeholder.wav",
+	&"croak": "res://assets/audio/croak_placeholder.wav",
 }
 
 const PLACEHOLDER_TRACKS: Dictionary[StringName, String] = {
@@ -49,6 +65,8 @@ const PLACEHOLDER_TRACKS: Dictionary[StringName, String] = {
 
 const PLACEHOLDER_BEDS: Dictionary[StringName, String] = {
 	&"sands": "res://assets/audio/amb_sands_placeholder.wav",
+	&"mountains": "res://assets/audio/amb_mountains_placeholder.wav",
+	&"forest": "res://assets/audio/amb_forest_placeholder.wav",
 	&"tower": "res://assets/audio/amb_tower_placeholder.wav",
 	&"battle": "res://assets/audio/amb_battle_placeholder.wav",
 }
@@ -67,6 +85,9 @@ var _bed_spare: AudioStreamPlayer = null
 var _swap: Tween = null
 var _bed_swap: Tween = null
 var _next: int = 0
+var _muffles: Array[Array] = []
+var _muffling: Tween = null
+var _muffled: bool = false
 
 # =================================================================================================
 # METHODS
@@ -144,27 +165,48 @@ func play_ambience(key: StringName) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Sets one audio bus to a 0..1 level, converted to decibels.
-func set_bus_volume(bus: StringName, loud: float) -> void:
-	var index: int = AudioServer.get_bus_index(bus)
-	if index < 0:
+# Muffles the music and the ambience as if heard through a wall (the pause menu), or clears them
+# again, easing either way; the menu's own sounds stay clear.
+func muffle(on: bool) -> void:
+	if on == _muffled or _muffles.is_empty():
 		return
-	AudioServer.set_bus_volume_db(index, linear_to_db(clampf(loud, 0.0, 1.0)))
+	_muffled = on
+	if _muffling != null:
+		_muffling.kill()
+	if on:
+		_switch_muffle(true)
+	_muffling = create_tween().set_parallel(true)
+	for chain: Array in _muffles:
+		_muffling.tween_property(chain[1], "cutoff_hz", MUFFLE_CUTOFF if on else OPEN_CUTOFF,
+				MUFFLE_TIME).set_trans(Tween.TRANS_EXPO)
+		_muffling.tween_property(chain[2], "volume_db", MUFFLE_DROP if on else 0.0, MUFFLE_TIME)
+		_muffling.tween_property(chain[3], "wet", MUFFLE_ECHO if on else 0.0, MUFFLE_TIME)
+	if not on:
+		_muffling.chain().tween_callback(_switch_muffle.bind(false))
 	pass
+
+# Whether the music and the ambience are muffled now.
+func muffled() -> bool:
+	return _muffled
 
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Builds the bus pair, the four music and bed players and the eight voices.
+# Builds the buses, the four music and bed players and the eight voices. It runs through a pause,
+# so the music plays on (muffled) behind the pause menu and the menu's own sounds are heard.
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_fill_placeholders()
 	_raise_bus(MUSIC_BUS)
 	_raise_bus(SOUND_BUS)
+	_raise_bus(BED_BUS, SOUND_BUS)
+	_muffles.append(_muffler(MUSIC_BUS))
+	_muffles.append(_muffler(BED_BUS))
 	_music = _player("Music", MUSIC_BUS)
 	_spare = _player("Music2", MUSIC_BUS)
-	_bed = _player("Bed", SOUND_BUS)
-	_bed_spare = _player("Bed2", SOUND_BUS)
+	_bed = _player("Bed", BED_BUS)
+	_bed_spare = _player("Bed2", BED_BUS)
 	for index: int in range(VOICES):
 		_voices.append(_player("Voice%d" % (index + 1), SOUND_BUS))
 	pass
@@ -249,12 +291,42 @@ func _looping(path: String) -> AudioStream:
 		wave.loop_end = roundi(wave.get_length() * float(wave.mix_rate))
 	return stream
 
-# Adds a bus of that name routed to Master, if the project does not define one.
-func _raise_bus(bus: StringName) -> void:
+# Adds a bus of that name routed to another (Master by default), if the project does not define
+# one.
+func _raise_bus(bus: StringName, into: StringName = &"Master") -> void:
 	if AudioServer.get_bus_index(bus) >= 0:
 		return
 	AudioServer.add_bus()
 	var index: int = AudioServer.bus_count - 1
 	AudioServer.set_bus_name(index, bus)
-	AudioServer.set_bus_send(index, &"Master")
+	AudioServer.set_bus_send(index, into)
+	pass
+
+# Lays the muffle on a bus, switched off until wanted: a low-pass, a drop in level and a small
+# room's echo; hands back the bus and the three effects.
+func _muffler(bus: StringName) -> Array:
+	var index: int = AudioServer.get_bus_index(bus)
+	var low: AudioEffectLowPassFilter = AudioEffectLowPassFilter.new()
+	low.cutoff_hz = OPEN_CUTOFF
+	low.resonance = 0.6
+	var drop: AudioEffectAmplify = AudioEffectAmplify.new()
+	var room: AudioEffectReverb = AudioEffectReverb.new()
+	room.room_size = 0.25
+	room.damping = 0.7
+	room.dry = 1.0
+	room.wet = 0.0
+	for effect: AudioEffect in [low, drop, room]:
+		AudioServer.add_bus_effect(index, effect)
+		AudioServer.set_bus_effect_enabled(index, AudioServer.get_bus_effect_count(index) - 1,
+				false)
+	return [bus, low, drop, room]
+
+# Switches the muffle's effects (the last three on each of its buses) on, or off once it has
+# cleared so they cost nothing while unheard.
+func _switch_muffle(on: bool) -> void:
+	for chain: Array in _muffles:
+		var index: int = AudioServer.get_bus_index(chain[0])
+		var count: int = AudioServer.get_bus_effect_count(index)
+		for effect: int in range(count - 3, count):
+			AudioServer.set_bus_effect_enabled(index, effect, on)
 	pass

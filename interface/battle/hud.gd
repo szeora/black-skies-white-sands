@@ -4,8 +4,10 @@ extends CanvasLayer
 # The battle's interface, placed where the combat interface mockup (documents/references) puts
 # each piece: the turn order across the top with the round under it; the commands beside the
 # acting character on the left — Spell above, Action and Defiance below, Item and End Turn under
-# them, each with its key until the button icons arrive; the party's cards along the bottom right;
-# the preview of an aimed deed; the Defy prompt; and a short log in the corner.
+# them, each with its key until the button icons arrive — each opening a page of cards, one deed
+# a card (DeedCard) the way Expedition 33 shows its skills, with the keywords of the card in focus
+# explained in boxes beside the page (Glossary); the party's cards along the bottom right; the
+# preview of an aimed deed; the Defy prompt; and a short log in the corner.
 
 # =================================================================================================
 # ELEMENTS
@@ -31,8 +33,6 @@ const CHIP_MARK: float = 10.0
 const BAR_BACK: Color = Color(0.2, 0.16, 0.26)
 const BAR_FILL: Color = Color(0.86, 0.28, 0.30)
 const PLAIN_TINT: Color = Color(0.9, 0.9, 0.94)
-const BARRED_TINT: Color = Color(0.72, 0.46, 0.5)
-const CURSOR_TINT: Color = Palette.GOLD
 const ENTRY_HIGH: float = 52.0
 const BANNER_FADE: float = 0.2
 const BANNER_HOLD: float = 0.75
@@ -41,7 +41,11 @@ const LOG_TEXT: int = 13
 const LOG_KEPT: int = 60
 const HOTKEYS: Array[StringName] = [&"command_action", &"command_spell", &"command_defiance",
 		&"command_item"]
-const POOL_TAGS: Array[String] = ["en", "pw", "es"]
+const POOL_TINTS: Array[Color] = [Color(0.96, 0.84, 0.46), Color(0.5, 0.72, 1.0),
+		Color(0.8, 0.6, 1.0)]
+const BOX_WIDE: float = 300.0
+const BOX_TEXT: int = 13
+const BOX_TITLE: int = 15
 
 # -------------------------------------------------------------------------------------------------
 
@@ -56,7 +60,8 @@ const POOL_TAGS: Array[String] = ["en", "pw", "es"]
 @onready var done: Button = %Done
 @onready var page: PanelContainer = %Page
 @onready var heading: Label = %Heading
-@onready var entries: VBoxContainer = %Entries
+@onready var entries: GridContainer = %Entries
+@onready var glossary: VBoxContainer = %Glossary
 @onready var hint: Label = %Hint
 @onready var tip: PanelContainer = %Tip
 @onready var aim: Label = %Aim
@@ -106,6 +111,7 @@ func stand_down() -> void:
 	commands.hide()
 	tip.hide()
 	hint.hide()
+	glossary.hide()
 	pass
 
 # Slides the watched ally's card to the lead and repaints the commands.
@@ -229,6 +235,7 @@ func _build_page() -> void:
 		return
 	diamond.visible = _page == ROOT_PAGE
 	page.visible = _page != ROOT_PAGE
+	glossary.hide()
 	Widgets.clear(entries)
 	_pips.clear()
 	_deeds.clear()
@@ -242,9 +249,8 @@ func _build_page() -> void:
 		_build_items()
 	else:
 		for deed: Action in _unit.menu(_page):
-			_entry("%s     %d %s" % [deed.display_name, deed.price(_unit),
-					POOL_TAGS[int(deed.kind)]], deed, &"")
-	_entry("Back", null, &"")
+			_card(deed, &"", deed.display_name, deed.aim_text(), deed.summary(), deed.blurb)
+	_back()
 	_refresh()
 	if not _pips.is_empty():
 		_pips[0].grab_focus()
@@ -263,31 +269,93 @@ func _build_items() -> void:
 		if seen.has(key):
 			continue
 		seen.append(key)
-		_entry("%s     %d en" % [item.title(), use.price(_unit)], use, key)
+		var effect: Ability = Use.effect_of(item)
+		_card(use, key, item.title(), effect.aim_text() if effect != null else use.aim_text(),
+				effect.summary() if effect != null else use.blurb, item.article.blurb)
 	pass
 
-# One row of a group's list: a deed, or Back when there is none.
-func _entry(text: String, deed: Action, option: StringName) -> void:
-	var pip: Button = Button.new()
-	pip.name = "Entry%d" % (_pips.size() + 1)
-	pip.focus_mode = Control.FOCUS_ALL
-	pip.toggle_mode = deed != null
-	pip.custom_minimum_size = Vector2(0.0, ENTRY_HIGH)
-	pip.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	pip.text = text
-	pip.tooltip_text = deed.blurb if deed != null else ""
-	pip.pressed.connect(func() -> void: AudioManager.play_sound(&"pick"))
-	if deed == null:
-		pip.pressed.connect(open_root)
-	else:
-		pip.pressed.connect(func() -> void: deed_asked.emit(deed, option))
-	pip.focus_entered.connect(_refresh)
-	pip.mouse_entered.connect(_refresh)
-	entries.add_child(pip)
-	_pips.append(pip)
+# One card on a group's page: a deed (with the option it is used with, such as the item), what
+# it is called, whom it aims at, what it does and its flavour. Focused, it explains its keywords.
+func _card(deed: Action, option: StringName, title: String, aim_text: String, does: String,
+		flavour: String) -> void:
+	var card: DeedCard = DeedCard.new()
+	card.name = "Entry%d" % (_pips.size() + 1)
+	card.fill(title, "%d %s" % [deed.price(_unit), Vitals.POOLS[deed.pool()]],
+			POOL_TINTS[int(deed.kind)], aim_text, does, flavour)
+	card.pressed.connect(func() -> void: AudioManager.play_sound(&"pick"))
+	card.pressed.connect(func() -> void: deed_asked.emit(deed, option))
+	card.focus_entered.connect(_explain.bind(card, deed))
+	card.mouse_entered.connect(_explain.bind(card, deed))
+	card.focus_entered.connect(_refresh)
+	card.mouse_entered.connect(_refresh)
+	entries.add_child(card)
+	_pips.append(card)
 	_deeds.append(deed)
 	_options.append(option)
 	pass
+
+# The page's Back, after its cards.
+func _back() -> void:
+	var pip: Button = Button.new()
+	pip.name = "Entry%d" % (_pips.size() + 1)
+	pip.focus_mode = Control.FOCUS_ALL
+	pip.custom_minimum_size = Vector2(0.0, ENTRY_HIGH)
+	pip.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	pip.text = "Back"
+	pip.pressed.connect(func() -> void: AudioManager.play_sound(&"pick"))
+	pip.pressed.connect(open_root)
+	pip.focus_entered.connect(func() -> void: glossary.hide())
+	pip.focus_entered.connect(_refresh)
+	entries.add_child(pip)
+	_pips.append(pip)
+	_deeds.append(null)
+	_options.append(&"")
+	pass
+
+# Explains a card's keywords in boxes beside the page: every element, Condition, pool and rule its
+# words name (Glossary), then the pool it is paid from, and what a Defiance is for one.
+func _explain(card: DeedCard, deed: Action) -> void:
+	Widgets.clear(glossary)
+	var words: PackedStringArray = Glossary.found_in(card.summary)
+	var extra: Array[String] = [Vitals.POOLS[deed.pool()]]
+	if deed.kind == Action.Kind.DEFIANCE:
+		extra.push_front("Defiance")
+	for word: String in extra:
+		if not words.has(word):
+			words.append(word)
+	var known: Dictionary[String, Dictionary] = Glossary.entries()
+	for word: String in words:
+		if known.has(word):
+			glossary.add_child(_keyword_box(word, known[word]))
+	glossary.visible = glossary.get_child_count() > 0
+	pass
+
+# One keyword's box: its name in its colour, what kind of thing it is, and what it does.
+func _keyword_box(word: String, meaning: Dictionary) -> PanelContainer:
+	var box: PanelContainer = PanelContainer.new()
+	box.custom_minimum_size = Vector2(BOX_WIDE, 0.0)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var skin: StyleBoxFlat = _chip_skin(Palette.PANEL)
+	skin.set_content_margin_all(10.0)
+	skin.border_color = meaning["tint"]
+	skin.border_width_left = 3
+	box.add_theme_stylebox_override(&"panel", skin)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(column)
+	var title: Label = Label.new()
+	title.text = "%s  ·  %s" % [word, meaning["kind"]]
+	title.add_theme_font_size_override(&"font_size", BOX_TITLE)
+	title.add_theme_color_override(&"font_color", meaning["tint"])
+	column.add_child(title)
+	var text: Label = Label.new()
+	text.text = meaning["text"]
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(BOX_WIDE - 20.0, 0.0)
+	text.add_theme_font_size_override(&"font_size", BOX_TEXT)
+	text.add_theme_color_override(&"font_color", PLAIN_TINT)
+	column.add_child(text)
+	return box
 
 # Puts focus on the first command that can be used.
 func _focus_root() -> void:
@@ -315,17 +383,14 @@ func _refresh() -> void:
 		if deed == null:
 			pip.disabled = busy
 			continue
+		var card: DeedCard = pip as DeedCard
 		var why: String = _why(deed, _options[index])
-		pip.disabled = busy or not why.is_empty()
-		pip.tooltip_text = why if not why.is_empty() else deed.blurb
-		pip.set_pressed_no_signal(deed == _battle.controller.deed
+		card.bar(why)
+		card.disabled = busy or not why.is_empty()
+		card.set_pressed_no_signal(deed == _battle.controller.deed
 				and _options[index] == _battle.controller.option)
-		var shade: Color = BARRED_TINT if not why.is_empty() else PLAIN_TINT
-		if pip.has_focus():
-			shade = CURSOR_TINT
+		if card.has_focus():
 			reason = why
-		pip.add_theme_color_override(&"font_color", shade)
-		pip.add_theme_color_override(&"font_disabled_color", shade)
 	if held:
 		reason = "Watching %s    Z or C to return to %s" % [_battle.watched.title(),
 				_unit.title()]

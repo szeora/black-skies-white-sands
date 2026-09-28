@@ -3,8 +3,8 @@ extends EditorPlugin
 
 # The ground painter: paints the terrain's ground map straight onto the ground in the 3D view,
 # after the painterly terrain a Godot user shared, whose splat map is painted live. Select the
-# Terrain node, switch "Paint ground" on in the 3D view's toolbar, pick a layer (rock, damp, life,
-# or the free fourth) and drag over the ground: each drag lays GroundBrush dabs along its path,
+# Terrain node, switch "Paint ground" on in the 3D view's toolbar, pick a layer (rock, damp, life
+# or the region) and drag over the ground: each drag lays GroundBrush dabs along its path,
 # erasing with "Erase" on. The ground shows the paint at once, the grass fields grow grass where
 # life is laid on thick when a stroke ends, every stroke is one step of undo, and the map is
 # written back to its file (world/terrain/ground.png) on "Save" or whenever the scene is saved.
@@ -14,7 +14,7 @@ extends EditorPlugin
 # ELEMENTS
 # =================================================================================================
 
-const LAYERS: Array[String] = ["Rock", "Damp", "Life", "Free"]
+const LAYERS: Array[String] = ["Rock", "Damp", "Life", "Region"]
 const DAB_GAP: float = 0.3
 const SHOW_EVERY: int = 60
 const REACH: float = 4000.0

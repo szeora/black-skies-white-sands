@@ -30,6 +30,8 @@ const NEAR_TO: float = 42.0
 const FAR_FROM: float = 36.0
 const FAR_TO: float = 100.0
 const FADE_OVER: float = 6.0
+const EYE_CLEAR: float = 0.75
+const EYE_FADE: float = 1.25
 const FAR_SHARE: float = 0.25
 const FAR_WIDER: float = 1.8
 const SEGMENTS_NEAR: int = 2
@@ -49,7 +51,11 @@ const SEED: int = 5113
 @export var density: float = 1.0
 @export var grows_from: float = 0.12
 @export var grows_full: float = 0.75
+@export var grows_most: float = 2.0
 @export var masked_only: bool = false
+@export var regions: Vector2 = Vector2(-1.0, 2.0)
+@export var reach: float = 1.0
+@export var blend: float = 0.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -57,6 +63,7 @@ var tiles: int = 0
 var drawn: Vector2i = Vector2i.ZERO
 
 var _map: Image = null
+var _map_bytes: PackedByteArray = PackedByteArray()
 var _mask: Image = null
 var _mask_texture: ImageTexture = null
 var _mask_area: Rect2 = Rect2()
@@ -88,7 +95,8 @@ func richness_at(x: float, z: float) -> float:
 	var level: float = sea.level if sea != null else -INF
 	if terrain.height_at(x, z) < level + 0.1:
 		return 0.0
-	var grows: float = _mask_at(Vector2(x, z)) if _mask != null else laid.b
+	var grows: float = _mask_at(Vector2(x, z)) if _mask != null else laid.b \
+			* (1.0 if laid.a >= regions.x and laid.a <= regions.y else 0.0)
 	return smoothstep(grows_from, grows_full, grows) \
 			* (1.0 - smoothstep(ROCK_FROM - 0.1, ROCK_FROM, laid.r)) \
 			* (1.0 - smoothstep(DAMP_MOST - 0.1, DAMP_MOST, laid.g))
@@ -108,6 +116,7 @@ func refresh(map: Image, shown: Texture2D) -> void:
 	_map = map.duplicate() as Image
 	_map.clear_mipmaps()
 	_map.convert(Image.FORMAT_RGBA8)
+	_map_bytes = _map.get_data()
 	_blocks.clear()
 	_block_heights.clear()
 	tiles = 0
@@ -122,10 +131,14 @@ func refresh(map: Image, shown: Texture2D) -> void:
 # HOOKS
 # =================================================================================================
 
-# Lays the field out once the whole scene is ready, the ground map in its final form included.
+# Lays the field out once the whole scene is ready, the ground map in its final form included,
+# drawn as far as the chosen graphics quality asks (Settings.draw_reach(), all of it in the
+# editor).
 func _ready() -> void:
 	if terrain == null or grass == null or (masked_only and Engine.is_editor_hint()):
 		return
+	if not Engine.is_editor_hint():
+		reach *= Settings.draw_reach()
 	_lay.call_deferred()
 	pass
 
@@ -152,24 +165,19 @@ func _process(_delta: float) -> void:
 # Notes every tile of the land with any life in it, by blocks of tiles, and makes the two meshes
 # and materials the field is drawn with.
 func _lay() -> void:
-	if terrain.ground_map == null:
-		return
-	_map = terrain.ground_map.get_image().duplicate() as Image
+	_map = terrain.ground_image()
 	if _map == null:
 		return
-	if _map.is_compressed():
-		_map.decompress()
-	_map.clear_mipmaps()
-	_map.convert(Image.FORMAT_RGBA8)
+	_map_bytes = _map.get_data()
 	if _mask != null:
 		_mask_texture = ImageTexture.create_from_image(_mask)
 		_note_masked_tiles()
 	elif not masked_only:
 		_note_tiles()
-	var near_paint: ShaderMaterial = _paint(Vector4(-1.0, 0.0, NEAR_TO - FADE_OVER, NEAR_TO),
-			false)
-	var far_paint: ShaderMaterial = _paint(Vector4(FAR_FROM, FAR_FROM + FADE_OVER,
-			FAR_TO - FADE_OVER * 2.0, FAR_TO), true)
+	var near_paint: ShaderMaterial = _paint(Vector4(EYE_CLEAR, EYE_CLEAR + EYE_FADE,
+			NEAR_TO * reach - FADE_OVER, NEAR_TO * reach), false)
+	var far_paint: ShaderMaterial = _paint(Vector4(FAR_FROM * reach, FAR_FROM * reach + FADE_OVER,
+			FAR_TO * reach - FADE_OVER * 2.0, FAR_TO * reach), true)
 	var blades: int = maxi(roundi(grass.density * float(grass.blades) * TILE * TILE * density), 1)
 	_near = _field_part("Near", _tile_mesh(blades, SEGMENTS_NEAR, 1.0), near_paint)
 	_far = _field_part("Far", _tile_mesh(maxi(roundi(float(blades) * FAR_SHARE), 1),
@@ -180,8 +188,9 @@ func _lay() -> void:
 
 # Walks the ground map a tile at a time and keeps each tile that holds life enough for grass above
 # the sea: a mip of the map that averages each tile's pixels picks the tiles worth a look (against
-# half the life grass needs, so a thin line of life is never missed), and the most life in any of
-# a tile's own pixels decides (so ground alive enough for soil but not for grass holds none).
+# half the life grass needs, so a thin line of life is never missed), a tile whose average alone
+# is enough is kept at once, and for the rest the most life in any of a tile's own pixels decides
+# (so ground alive enough for soil but not for grass holds none).
 func _note_tiles() -> void:
 	var step: int = maxi(roundi(TILE / terrain.pixel_size), 1)
 	var level: int = roundi(log(float(step)) / log(2.0))
@@ -198,9 +207,12 @@ func _note_tiles() -> void:
 		for across: int in range(size.x):
 			var at: int = start + (down * size.x + across) * 4
 			if data[at + 2] < maxi(roundi(grows_from * 127.0), 2) \
-					or data[at] > roundi(ROCK_FROM * 255.0) or data[at + 1] > 240:
+					or data[at] > roundi(ROCK_FROM * 255.0) or data[at + 1] > 240 \
+					or data[at + 3] < roundi((regions.x - 0.1) * 255.0) \
+					or data[at + 3] > roundi((regions.y + 0.1) * 255.0):
 				continue
-			if _most_life(Vector2i(across, down) * step, step) < grows_from:
+			if data[at + 2] < roundi(grows_from * 255.0) \
+					and _most_life(Vector2i(across, down) * step, step) < grows_from:
 				continue
 			var origin: Vector2 = _block_corner + Vector2(float(across), float(down)) * tile_size
 			var middle: Vector2 = origin + Vector2.ONE * tile_size * 0.5
@@ -212,11 +224,12 @@ func _note_tiles() -> void:
 
 # The most life in any pixel of the ground map in a square `step` pixels a side from a corner.
 func _most_life(corner: Vector2i, step: int) -> float:
-	var most: float = 0.0
+	var most: int = 0
+	var width: int = _map.get_width()
 	for row: int in range(corner.y, mini(corner.y + step, _map.get_height())):
-		for column: int in range(corner.x, mini(corner.x + step, _map.get_width())):
-			most = maxf(most, _map.get_pixel(column, row).b)
-	return most
+		for column: int in range(corner.x, mini(corner.x + step, width)):
+			most = maxi(most, _map_bytes[(row * width + column) * 4 + 2])
+	return float(most) / 255.0
 
 # Walks the mask a pixel at a time and keeps each tile, on the same grid as the ground map's,
 # that holds any of it.
@@ -257,23 +270,24 @@ func _add_tile(key: Vector2i, origin: Vector2, ground: float) -> void:
 	tiles += 1
 	pass
 
-# Picks the tiles in view for the near and the far meshes, by blocks: a block out of the view or
-# out of reach is passed over whole.
+# Picks the tiles in view for the near and the far meshes, by blocks: only the blocks within the
+# far reach of the eye are looked up, and one out of the view is passed over whole.
 func _select(view: Array[Plane]) -> void:
 	var near_count: int = 0
 	var far_count: int = 0
 	var block_span: float = TILE * float(BLOCK)
-	for key: Vector2i in _blocks:
-		if not _block_seen(key, _block_heights[key], block_span, view):
-			continue
-		for origin: Vector3 in _blocks[key]:
-			var gap: float = (origin + Vector3(TILE * 0.5, 0.0, TILE * 0.5)).distance_to(_eye)
-			if gap < NEAR_TO + TILE and near_count < TILES_MOST:
-				_write_tile(_near_buffer, near_count, origin)
-				near_count += 1
-			if gap > FAR_FROM - TILE and gap < FAR_TO + TILE and far_count < TILES_MOST:
-				_write_tile(_far_buffer, far_count, origin)
-				far_count += 1
+	var reach_most: float = FAR_TO * reach + block_span
+	var first: Vector2i = Vector2i(((Vector2(_eye.x, _eye.z) - Vector2.ONE * reach_most
+			- _block_corner) / block_span).floor())
+	var last: Vector2i = Vector2i(((Vector2(_eye.x, _eye.z) + Vector2.ONE * reach_most
+			- _block_corner) / block_span).floor())
+	for down: int in range(first.y, last.y + 1):
+		for across: int in range(first.x, last.x + 1):
+			var key: Vector2i = Vector2i(across, down)
+			if _blocks.has(key) and _block_seen(key, _block_heights[key], block_span, view):
+				var counts: Vector2i = _select_block(key, near_count, far_count)
+				near_count = counts.x
+				far_count = counts.y
 	_near.buffer = _near_buffer
 	_near.visible_instance_count = near_count
 	_far.buffer = _far_buffer
@@ -281,13 +295,27 @@ func _select(view: Array[Plane]) -> void:
 	drawn = Vector2i(near_count, far_count)
 	pass
 
+# Writes the tiles of one block into the near and the far meshes by their distance from the eye,
+# and hands back how many each now holds.
+func _select_block(key: Vector2i, near_count: int, far_count: int) -> Vector2i:
+	for origin: Vector3 in _blocks[key]:
+		var gap: float = (origin + Vector3(TILE * 0.5, 0.0, TILE * 0.5)).distance_to(_eye)
+		if gap < NEAR_TO * reach + TILE and near_count < TILES_MOST:
+			_write_tile(_near_buffer, near_count, origin)
+			near_count += 1
+		if gap > FAR_FROM * reach - TILE and gap < FAR_TO * reach + TILE \
+				and far_count < TILES_MOST:
+			_write_tile(_far_buffer, far_count, origin)
+			far_count += 1
+	return Vector2i(near_count, far_count)
+
 # Whether any of a block could be in view and within the far reach of the eye: its box, from the
 # lowest to the highest of its tiles, grown by a margin for the ground between tile middles and
 # the blades' height and lean.
 func _block_seen(key: Vector2i, heights: Vector2, span: float, view: Array[Plane]) -> bool:
 	var key_corner: Vector2 = _block_corner + Vector2(key) * span
 	var middle: Vector2 = key_corner + Vector2.ONE * span * 0.5
-	if Vector2(middle.x - _eye.x, middle.y - _eye.z).length() > FAR_TO + span:
+	if Vector2(middle.x - _eye.x, middle.y - _eye.z).length() > FAR_TO * reach + span:
 		return false
 	var low: Vector3 = Vector3(key_corner.x - 1.0, heights.x - 1.5, key_corner.y - 1.0)
 	var high: Vector3 = Vector3(key_corner.x + span + 1.0, heights.y + 2.0,
@@ -353,8 +381,10 @@ func _paint(shown_between: Vector4, flipped: bool) -> ShaderMaterial:
 		paint.set_shader_parameter(&"growth_mask", _mask_texture)
 		paint.set_shader_parameter(&"mask_area", Vector4(_mask_area.position.x,
 				_mask_area.position.y, _mask_area.size.x, _mask_area.size.y))
+	paint.set_shader_parameter(&"regions", regions)
 	paint.set_shader_parameter(&"life_from", grows_from)
 	paint.set_shader_parameter(&"life_full", grows_full)
+	paint.set_shader_parameter(&"life_most", grows_most)
 	paint.set_shader_parameter(&"rock_from", ROCK_FROM)
 	paint.set_shader_parameter(&"damp_most", DAMP_MOST)
 	paint.set_shader_parameter(&"sea_level", sea.level if sea != null else -1000.0)
@@ -370,6 +400,7 @@ func _paint(shown_between: Vector4, flipped: bool) -> ShaderMaterial:
 	paint.set_shader_parameter(&"motion", int(Flora.Motion.WIND))
 	paint.set_shader_parameter(&"shown_between", shown_between)
 	paint.set_shader_parameter(&"dither_flipped", flipped)
+	paint.set_shader_parameter(&"blend", blend)
 	return paint
 
 # One tile's mesh: blades spread evenly over the tile (one to each cell of a grid, jittered in

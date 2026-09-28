@@ -32,7 +32,6 @@ const STAGE: Vector3 = FOOTPRINT + Vector3(Formation.MARCH_BACK * 2.0, 0.0, 0.0)
 @export var allies: Array[Character] = []
 @export var foes: Array[Nightmare] = []
 @export var villains: Array[Character] = []
-@export var ambush: BattleRequest.Ambush = BattleRequest.Ambush.NONE
 @export var luck: int = 1
 @export var hosted: bool = false
 
@@ -168,20 +167,6 @@ func answer(yes: bool) -> void:
 	hud.ask(null)
 	_settle_offer(yes)
 	pass
-
-# The one-Energy strike an ambushing unit opens with on a random enemy, free, or null.
-func ambush_strike(striker: Entity) -> Outcome:
-	var deed: Action = striker.quick_strike()
-	var marks: Array[Entity] = []
-	for one: Entity in units():
-		if striker.hostile(one):
-			marks.append(one)
-	if deed == null or marks.is_empty() or not striker.alive():
-		return null
-	var mark: Entity = marks[rolls.randi() % marks.size()]
-	var made: Outcome = deed.outcome(Order.gratis(striker, deed, null if deed.sweeping()
-			else mark), self)
-	return made if made.valid else null
 
 # -------------------------------------------------------------------------------------------------
 
@@ -328,7 +313,6 @@ func _ready() -> void:
 		foes = battle_request.encounter.foes
 		villains = battle_request.encounter.villains
 		luck = battle_request.luck
-		ambush = battle_request.ambush
 		_starts = [battle_request.ally_spots, battle_request.foe_spots]
 	rolls.seed = luck
 	reactions = ElementReactions.table()

@@ -39,6 +39,20 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 
+[node name="Grade" type="HBoxContainer" parent="Frame"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Called" type="Label" parent="Frame/Grade"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Quality"
+
+[node name="Quality" type="OptionButton" parent="Frame/Grade"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+
 [node name="Head" type="Label" parent="Frame"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
@@ -52,9 +66,10 @@ theme_override_constants/separation = 6
 
 [node name="Note" type="Label" parent="Frame"]
 layout_mode = 2
+autowrap_mode = 3
 theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
 theme_override_font_sizes/font_size = 16
-text = "Turn these off on a tired machine."
+text = "Low draws the world at fewer lines, nearer and plainer, for a tired machine; each effect can still be turned back on."
 
 [node name="Filler" type="Control" parent="Frame"]
 layout_mode = 2

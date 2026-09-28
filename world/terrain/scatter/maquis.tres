@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ScatterKind" format=3]
+
+[ext_resource type="Script" path="res://world/terrain/scatter_kind.gd" id="1_kind"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/kit/Bush_Common.gltf" id="2_model"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/kit/Bush_Common_Flowers.gltf" id="3_model"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "Maquis"
+models = Array[PackedScene]([ExtResource("2_model"), ExtResource("3_model")])
+look = 0
+regions = Vector2(-1, 0.62)
+life = Vector2(0.5, 0.55)
+rock_most = 0.3
+damp_most = 0.5
+steep_most = 35.0
+spacing = 4.0
+share = 0.65
+groves = 0.5
+grove_size = 25.0
+size = Vector2(0.55, 0.95)
+stretch = Vector2(0.8, 1.1)
+tilt = 0.1
+sink = 0.05
+tint = Color(0.2, 0.29, 0.12, 1)
+tint_swing = 0.2
+sway = 0.12
+flutter = 0.03
+reach = 55.0

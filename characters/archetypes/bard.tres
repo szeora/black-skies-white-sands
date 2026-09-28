@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="Archetype" format=3]
+[gd_resource type="Resource" script_class="Archetype" format=3 uid="uid://p1i57xrn04yk"]
 
-[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="1"]
-[ext_resource type="Resource" path="res://characters/vocations/cleric.tres" id="2"]
-[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Script" uid="uid://b1yrka8wl7hge" path="res://characters/archetypes/archetype.gd" id="1"]
+[ext_resource type="Resource" uid="uid://cynjtcxfvhvey" path="res://characters/vocations/cleric.tres" id="2"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3"]
 [ext_resource type="Resource" path="res://actions/library/archetypes/bard_mockery.tres" id="4"]
 [ext_resource type="Resource" path="res://actions/library/archetypes/bard_anthem.tres" id="5"]
 [ext_resource type="Resource" path="res://actions/library/archetypes/bard_countersong.tres" id="6"]

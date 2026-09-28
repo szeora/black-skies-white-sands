@@ -11,8 +11,6 @@ extends Article
 
 enum Brew { POTION, ELIXIR, TONIC }
 
-const BREWS: Array[String] = ["Potion", "Elixir", "Tonic"]
-
 # -------------------------------------------------------------------------------------------------
 
 @export var brew: Brew = Brew.POTION

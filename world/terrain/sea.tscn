@@ -6,6 +6,7 @@
 [node name="Sea" type="Node3D"]
 physics_interpolation_mode = 2
 script = ExtResource("1_water")
+level = -11.0
 swash = 0.12
 surf = 0.4
 paint = ExtResource("2_water")

@@ -23,12 +23,15 @@ const UPPER_LEVEL: int = 2
 @onready var rest_panel: RestPanel = %Berth
 @onready var conversation: Conversation = %Conversation
 @onready var stair: TowerStation = %Stair
+@onready var service: ServicePanel = %Service
 
 var save_data: SaveData = null
+var npcs: NpcHost = null
 
 var _station: TowerStation = null
 var _guest: Resident = null
 var _open: Control = null
+var _talking: bool = false
 
 # =================================================================================================
 # HOOKS
@@ -63,6 +66,13 @@ func _ready() -> void:
 	stair.kind = TowerStation.Kind.STAIR
 	rest_panel.rested.connect(_on_rested)
 	conversation.closed.connect(_on_talked)
+	npcs = NpcHost.new()
+	npcs.name = "Npcs"
+	add_child(npcs)
+	npcs.setup(save_data, player, hud, conversation, service)
+	for child: Node in actors.get_children():
+		if child is Npc:
+			npcs.adopt(child as Npc)
 	_settle_folk()
 	_open_floors()
 	hud.map.hide()
@@ -91,11 +101,14 @@ func _open_floors() -> void:
 func _upstairs_open() -> bool:
 	return save_data.tower_level >= UPPER_LEVEL
 
-# Where every station stands, so residents are seated clear of them.
+# Where every station and NPC stands, so residents are seated clear of them.
 func _plinths() -> Array[Vector3]:
 	var found: Array[Vector3] = []
 	for station: TowerStation in _stations():
 		found.append(station.global_position)
+	for child: Node in actors.get_children():
+		if child is Npc:
+			found.append((child as Npc).global_position)
 	return found
 
 # The stations standing in the hall.
@@ -134,10 +147,12 @@ func _settle_folk() -> void:
 		body.departed.connect(_on_departed)
 	pass
 
-# Shows whichever prompt fits: a station, a resident to talk to, or nothing.
+# Shows whichever prompt fits: a station, an NPC or a resident to talk to, or nothing.
 func _cue() -> void:
 	if _station != null:
 		hud.prompt(_station.cue())
+	elif npcs != null and npcs.guest != null and is_instance_valid(npcs.guest):
+		hud.prompt(npcs.guest.cue())
 	elif _guest != null:
 		hud.prompt("E    Talk to %s" % _guest.record.display_name)
 	else:
@@ -176,9 +191,14 @@ func _on_departed(one: Resident) -> void:
 	_cue()
 	pass
 
-# Opens whatever the party is standing at: a panel, the gate, the stair, or a talk.
+# Opens whatever the party is standing at: a panel, the gate, the stair, or a talk with a
+# resident or an NPC.
 func _on_interacted() -> void:
+	if player.frozen:
+		return
 	if _station == null:
+		if npcs.interact():
+			return
 		if _guest != null:
 			_converse(_guest)
 		return
@@ -233,11 +253,15 @@ func _converse(one: Resident) -> void:
 	hud.prompt("")
 	tooltip.drop()
 	one.hold(true, player.global_position)
+	_talking = true
 	conversation.open(save_data.leader(), one.record, one.record.talk())
 	pass
 
-# Ends the conversation and frees everyone.
+# Ends a conversation with a resident and frees everyone; an NPC's talk is its host's.
 func _on_talked() -> void:
+	if not _talking:
+		return
+	_talking = false
 	if _guest != null:
 		_guest.hold(false)
 	player.frozen = false

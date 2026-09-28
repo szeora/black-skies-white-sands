@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="Vocation" format=3]
+[gd_resource type="Resource" script_class="Vocation" format=3 uid="uid://cynjtcxfvhvey"]
 
-[ext_resource type="Script" path="res://characters/vocations/vocation.gd" id="1"]
-[ext_resource type="Script" path="res://characters/attributes.gd" id="2"]
+[ext_resource type="Script" uid="uid://b5e834k08iexa" path="res://characters/vocations/vocation.gd" id="1"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2"]
 [ext_resource type="Resource" path="res://characters/passives/grace.tres" id="3"]
 [ext_resource type="Resource" path="res://actions/library/attacks/cleric_attack.tres" id="4"]
 

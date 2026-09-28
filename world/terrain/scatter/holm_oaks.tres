@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="ScatterKind" format=3]
+
+[ext_resource type="Script" path="res://world/terrain/scatter_kind.gd" id="1_kind"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/kit/CommonTree_1.gltf" id="2_model"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/kit/CommonTree_3.gltf" id="4_model"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "Holm oak"
+models = Array[PackedScene]([ExtResource("2_model"), ExtResource("4_model")])
+look = 0
+regions = Vector2(-1, 0.62)
+life = Vector2(0.64, 0.76)
+rock_most = 0.2
+damp_most = 0.4
+steep_most = 30.0
+spacing = 9.0
+share = 0.55
+groves = 0.35
+grove_size = 45.0
+size = Vector2(1.0, 1.45)
+stretch = Vector2(0.9, 1.1)
+tilt = 0.06
+sink = 0.02
+tint = Color(0.13, 0.23, 0.09, 1)
+tint_swing = 0.18
+bark_tint = Color(0.7, 0.66, 0.62, 1)
+sway = 0.3
+flutter = 0.03
+shadows = true
+shadow_reach = 44.0
+cell = 64.0
+reach = 90.0
+solid = 0.26
+solid_height = 4.0

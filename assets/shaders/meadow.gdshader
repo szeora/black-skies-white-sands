@@ -8,10 +8,17 @@ render_mode cull_disabled, world_vertex_coords, depth_draw_opaque;
 // has one, `masked`, else the ground map's life: the more of either, the more of its blades grow;
 // none on rock, in the wet, or under the sea), how high the ground is under it (the terrain's
 // heights), and its height, lean and tint (from slow noises, so the field swells and shades in
-// drifts rather than in tufts). A blade that does not grow folds to a point and draws nothing. So
+// drifts rather than in tufts), none outside the regions of the ground map (its alpha) the field
+// grows in. A blade that does not grow folds to a point and draws nothing. So
 // the grass is one continuous field, as thick as its mask or the ground says, that the wind rolls
 // across in waves; the cost is only the tiles in view, and the far tiles carry fewer, wider
-// blades.
+// blades. **Blended** (`blend`, toward 1), the blades read as one mass rather than as blades, the
+// way Breath of the Wild's grass does: each is lit as the ground under it is (its facing turned up
+// toward the sky's), nothing darkens it toward its root, and it only lightens toward its tip, over
+// ground painted the colour of its root. Its tint drifts broadly and never with its height, and
+// only below its tip: every tip, short or tall, ends the same light green, so blades part from one
+// another only where the wind bows them or something walking through lays them over, both of
+// which brighten them (`wind_sheen`).
 
 #include "res://assets/shaders/noise.gdshaderinc"
 #include "res://assets/shaders/wind.gdshaderinc"
@@ -26,19 +33,22 @@ uniform float pixel = 1.0;
 uniform sampler2D ground_map : filter_linear_mipmap, repeat_disable, hint_default_black;
 uniform float life_from : hint_range(0.0, 1.0) = 0.12;
 uniform float life_full : hint_range(0.0, 1.0) = 0.75;
+uniform float life_most = 2.0;
 uniform float rock_from : hint_range(0.0, 1.0) = 0.25;
 uniform float damp_most : hint_range(0.0, 1.0) = 0.55;
-uniform float sea_level = -3.0;
+uniform float sea_level = -11.0;
 uniform float root_sink = 0.04;
 uniform bool masked = false;
 uniform sampler2D growth_mask : filter_linear, repeat_disable, hint_default_black;
 uniform vec4 mask_area = vec4(0.0, 0.0, 1.0, 1.0);
+uniform vec2 regions = vec2(-1.0, 2.0);
 
 group_uniforms field;
 uniform float clump_size = 1.6;
 uniform float height_swing : hint_range(0.0, 1.0) = 0.45;
 uniform float lean = 0.35;
 uniform float drift_size = 9.0;
+uniform float blend : hint_range(0.0, 1.0) = 0.0;
 group_uniforms;
 
 varying float along;
@@ -55,13 +65,15 @@ vec2 map_uv(vec2 at) {
 // How much grass a spot of the map carries, 0 to 1: as the mask says, or as alive as the ground
 // map says without one; none on rock or wet ground.
 float richness(vec2 at, vec4 laid) {
-	float grows = laid.b;
+	float grows = laid.b * smoothstep(regions.x - 0.12, regions.x + 0.12, laid.a)
+			* (1.0 - smoothstep(regions.y - 0.12, regions.y + 0.12, laid.a));
 	if (masked) {
 		vec2 uv = (at - mask_area.xy) / mask_area.zw;
 		grows = uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0
 				? textureLod(growth_mask, uv, 0.0).r : 0.0;
 	}
 	return smoothstep(life_from, life_full, grows)
+			* (1.0 - smoothstep(life_most - 0.03, life_most, masked ? 0.0 : laid.b))
 			* (1.0 - smoothstep(rock_from - 0.1, rock_from, laid.r))
 			* (1.0 - smoothstep(damp_most - 0.1, damp_most, laid.g));
 }
@@ -104,10 +116,13 @@ void vertex() {
 		vec4 push = blade_push(root, side, vec3(0.0), tall, luck);
 		vec3 facing;
 		VERTEX = blade_point(root, side, bent, push.xyz, tall, wide, UV.y, UV.x - 0.5, facing);
-		NORMAL = facing;
+		NORMAL = normalize(mix(facing, vec3(0.0, 1.0, 0.0), blend));
 		bowed = push.w;
-		tint_shift = clump.w * 0.6 + (drift - 0.5) * 0.8 + (CUSTOM1.w - 0.5) * 0.3;
-		dryness = smoothstep(0.6, 1.0, CUSTOM1.w) * 0.6 + (1.0 - smoothstep(0.1, 0.5, rich)) * 0.4;
+		float tone = noise_slope(at / (drift_size * 1.7) + 8.3).x;
+		float shift = clump.w * 0.6 + (tone - 0.5) * 0.8 + (CUSTOM1.w - 0.5) * 0.3;
+		tint_shift = mix(shift, (clump.w * 0.5 + 0.5) * 0.2 + tone * 0.2, blend);
+		dryness = (smoothstep(0.6, 1.0, CUSTOM1.w) * 0.6 + (1.0 - smoothstep(0.1, 0.5, rich))
+				* 0.4) * (1.0 - blend * 0.8);
 	}
 }
 
@@ -115,14 +130,14 @@ void fragment() {
 	if (blade_hidden(away_from_eye, FRAGCOORD.xy)) {
 		discard;
 	}
-	vec3 colour = blade_colour(along, tint_shift, dryness, bowed);
+	vec3 colour = blade_colour(along, tint_shift * (1.0 - along * blend), dryness, bowed);
 	ALBEDO = colour;
-	if (!FRONT_FACING) {
+	if (!FRONT_FACING && blend < 0.5) {
 		NORMAL = -NORMAL;
 	}
-	AO = blade_occlusion(along);
+	AO = mix(blade_occlusion(along), 1.0, smoothstep(0.0, 0.5, blend));
 	AO_LIGHT_AFFECT = 0.8;
-	ROUGHNESS = 0.6;
-	SPECULAR = 0.2;
+	ROUGHNESS = mix(0.6, 0.85, blend);
+	SPECULAR = mix(0.2, 0.08, blend);
 	BACKLIGHT = colour * glow_through;
 }

@@ -13,7 +13,6 @@ const IDLE_TINT: Color = Palette.MUTED
 @onready var root: Control = %Root
 @onready var pages: Control = %Pages
 @onready var strip: HBoxContainer = %Strip
-@onready var toggle: Button = %Toggle
 @onready var settings_window: SettingsWindow = %Settings
 
 var active: bool = false
@@ -37,8 +36,9 @@ func open() -> void:
 		return
 	active = true
 	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	AudioManager.muffle(true)
 	root.show()
-	toggle.hide()
 	_show_tab(HOME_PAGE if _find(HOME_PAGE) != null else _tabs.front().key)
 	pass
 
@@ -50,6 +50,7 @@ func close() -> void:
 	root.hide()
 	settings_window.hide()
 	get_tree().paused = false
+	AudioManager.muffle(false)
 	pass
 
 # Opens the settings window over the menu.
@@ -65,7 +66,6 @@ func open_settings() -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	root.hide()
-	toggle.pressed.connect(open)
 	settings_window.closed.connect(_on_settings_closed)
 	for child: Node in pages.get_children():
 		var tab: MenuTab = child as MenuTab
@@ -78,11 +78,6 @@ func _ready() -> void:
 		system.asked_title.connect(_on_title_asked)
 		system.asked_world.connect(_on_world_asked)
 	_build_strip()
-	pass
-
-# Keeps the pause button hidden wherever the menu may not open.
-func _process(_delta: float) -> void:
-	toggle.visible = may_open() and not active
 	pass
 
 # Pause opens and closes the menu; the tab and focus keys walk its pages.

@@ -6,7 +6,7 @@ extends Node3D
 # GrassField's, laid round the camera; a land kind given here would scatter on the fertile banks
 # the same way). Each grows where the ground it wants lies, as thick as the ground there allows,
 # gathered into meadows by a slow noise so they join up with bare ground between them, and into
-# clumps (a Voronoi of clump points) whose blades share a height, a lean and a tint. It is worked
+# clumps (swells of one noise) whose blades share a height, a lean and a tint. It is worked
 # out once at load, seeded so the island grows the same every time, after every water has joined
 # its group so the plants know where the water is.
 #
@@ -65,11 +65,9 @@ func _ready() -> void:
 
 # Reads the ground map every few pixels and grows every kind of plant where it belongs.
 func _grow() -> void:
-	var map: Image = terrain.ground_map.get_image()
+	var map: Image = terrain.ground_image()
 	if map == null:
 		return
-	if map.is_compressed():
-		map.decompress()
 	_rolls.seed = SEED
 	_meadows.seed = SEED
 	_meadows.frequency = 1.0
@@ -87,9 +85,24 @@ func _grow_kind(plant: Flora, map: Image) -> void:
 	var chunks: Dictionary[Vector2i, PackedFloat32Array] = {}
 	var grown: int = 0
 	roots[StringName(plant.display_name)] = PackedVector3Array()
+	var bytes: PackedByteArray = map.get_data()
+	var width: int = map.get_width()
+	var heights: PackedFloat32Array = terrain.samples()
+	var sea_level: float = sea.level - terrain.global_position.y if sea != null else 0.0
+	var seabed: bool = plant.ground == Flora.Ground.SEABED
 	for down: int in range(0, map.get_height(), STRIDE):
-		for across: int in range(0, map.get_width(), STRIDE):
-			var here: Color = map.get_pixel(across, down)
+		for across: int in range(0, width, STRIDE):
+			if seabed:
+				var depth: float = sea_level - heights[down * terrain.columns + across]
+				if depth < plant.shallowest - 0.5 or depth > plant.deepest + 0.5:
+					continue
+			var byte: int = (down * width + across) * 4
+			if bytes[byte] > 64 or (plant.ground == Flora.Ground.RIVERBED
+					and bytes[byte + 1] < 150) or (plant.ground == Flora.Ground.FERTILE
+					and bytes[byte + 2] < 20):
+				continue
+			var here: Color = Color8(bytes[byte], bytes[byte + 1], bytes[byte + 2],
+					bytes[byte + 3])
 			var spot: Vector2 = corner + Vector2(across, down) * terrain.pixel_size
 			var rich: float = _richness(plant, here, spot)
 			if rich <= 0.0:
@@ -141,15 +154,15 @@ func _richness(plant: Flora, here: Color, spot: Vector2) -> float:
 	return 0.0
 
 # Whether one patch of a kind may stand at a spot: on its ground, and in water as deep as it wants
-# or out of water altogether.
+# or out of water altogether; seagrass asks only the sea, since asking every river's course costs
+# a search along it.
 func _suits(plant: Flora, map: Image, corner: Vector2, at: Vector2) -> bool:
-	var pixel: Vector2i = Vector2i(((at - corner) / terrain.pixel_size).round())
-	if pixel.x < 0 or pixel.y < 0 or pixel.x >= map.get_width() or pixel.y >= map.get_height():
-		return false
-	var here: Color = map.get_pixel(pixel.x, pixel.y)
+	var here: Color = terrain.laid_at(at.x, at.y)
 	if here.r > ROCK_FROM:
 		return false
-	var water: float = WaterBody.deepest_at(get_tree(), at.x, at.y).y
+	var water: float = sea.depth_at(at.x, at.y) \
+			if plant.ground == Flora.Ground.SEABED and sea != null \
+			else WaterBody.deepest_at(get_tree(), at.x, at.y).y
 	match plant.ground:
 		Flora.Ground.FERTILE:
 			return here.b > FERTILE_FROM * 0.75 and water < -0.05
@@ -177,24 +190,19 @@ func _patch_at(plant: Flora, at: Vector2) -> PackedFloat32Array:
 			basis.x.z, basis.y.z, basis.z.z, local.z,
 			1.0 + (clump.x - 0.5) * plant.height_swing * 2.0, carried.x, carried.y, clump.w])
 
-# The clump a spot of the map belongs to, the nearest of one seeded point a cell: its height (0 to
-# 1), which way its blades lean (out from its middle, a unit on the map) and its tint (-1 to 1).
+# The clump a spot of the map belongs to, from two slow noises the way the grass field's shader
+# works its clumps out: how tall its swell stands (0 to 1), which way its blades lean (out from
+# the swell's crown, a unit on the map) and its tint (-1 to 1). A Voronoi of clump points cost
+# every patch thirty-six hashes, which along a continent's coast took seconds at load.
 func _clump_of(at: Vector2) -> Vector4:
-	var cell: Vector2 = (at / CLUMP_CELL).floor()
-	var nearest: float = INF
-	var found: Vector4 = Vector4.ZERO
-	for row: int in range(-1, 2):
-		for column: int in range(-1, 2):
-			var id: Vector2 = cell + Vector2(column, row)
-			var luck: float = ShaderNoise.hash21(id + Vector2(3.1, 7.7))
-			var middle: Vector2 = (id + Vector2(ShaderNoise.hash21(id), luck)) * CLUMP_CELL
-			var gap: float = at.distance_squared_to(middle)
-			if gap < nearest:
-				nearest = gap
-				var out: Vector2 = (at - middle).normalized() if gap > 0.0001 else Vector2.RIGHT
-				found = Vector4(ShaderNoise.hash21(id + Vector2(9.2, 1.3)), out.x, out.y,
-						ShaderNoise.hash21(id + Vector2(5.5, 2.2)) * 2.0 - 1.0)
-	return found
+	var spot: Vector2 = at / CLUMP_CELL
+	var rise: float = _meadows.get_noise_2dv(spot + Vector2(7.7, 3.1))
+	var step: float = 0.25
+	var slope: Vector2 = Vector2(_meadows.get_noise_2dv(spot + Vector2(7.7 + step, 3.1)) - rise,
+			_meadows.get_noise_2dv(spot + Vector2(7.7, 3.1 + step)) - rise)
+	var out: Vector2 = -slope.normalized() if slope.length() > 0.0001 else Vector2.RIGHT
+	return Vector4(rise * 0.5 + 0.5, out.x, out.y,
+			_meadows.get_noise_2dv(spot * 1.4 + Vector2(-5.5, 2.2)))
 
 # Which way the water carries a plant at a spot: downstream for the river's weed, out to sea for
 # the shelf's seagrass, as a unit on the map.
@@ -243,6 +251,9 @@ func _paint_for(plant: Flora) -> ShaderMaterial:
 	paint.set_shader_parameter(&"root_tint", plant.root_tint)
 	paint.set_shader_parameter(&"tip_tint", plant.tip_tint)
 	paint.set_shader_parameter(&"dry_tint", plant.dry_tint)
+	paint.set_shader_parameter(&"wild_root_tint", plant.wild_root_tint)
+	paint.set_shader_parameter(&"wild_tip_tint", plant.wild_tip_tint)
+	paint.set_shader_parameter(&"wild_dry_tint", plant.wild_dry_tint)
 	paint.set_shader_parameter(&"blade_height", plant.height)
 	paint.set_shader_parameter(&"blade_width", plant.width)
 	paint.set_shader_parameter(&"sway", plant.sway)

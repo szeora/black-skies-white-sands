@@ -47,6 +47,19 @@ func sweeping() -> bool:
 func hostile() -> bool:
 	return target == Target.FOE or target == Target.FOES
 
+# Whom this is aimed at, in a few words for its card.
+func aim_text() -> String:
+	match target:
+		Target.FOES:
+			return "Every enemy"
+		Target.ALLY:
+			return "One ally"
+		Target.ALLIES:
+			return "Every ally"
+		Target.SELF:
+			return "Yourself"
+	return "One enemy"
+
 # The full result of an order: the deed's own work and the actor's riders, with what the actor's
 # elements take for it: Fire burns them for acting, and Bramble denies the deed outright,
 # spending a stack instead.
@@ -81,6 +94,10 @@ func price(actor: Entity) -> int:
 # How much harm this threatens, for the AI to weigh; override on anything that deals damage.
 func power() -> int:
 	return 0
+
+# What this does, in plain words for its card; override to read it off the deed's own data.
+func summary() -> String:
+	return blurb
 
 # Every order this action could legally be given; override or it offers nothing.
 func targets(_actor: Entity, _battle: Battle) -> Array[Order]:

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ScatterKind" format=3]
+
+[ext_resource type="Script" path="res://world/terrain/scatter_kind.gd" id="1_kind"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/kit/TwistedTree_3.gltf" id="2_model"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/kit/TwistedTree_4.gltf" id="3_model"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "Olive"
+models = Array[PackedScene]([ExtResource("2_model"), ExtResource("3_model")])
+look = 0
+regions = Vector2(-1, 0.3)
+life = Vector2(0.6, 0.78)
+rock_most = 0.2
+damp_most = 0.3
+steep_most = 26.0
+spacing = 11.0
+share = 0.38
+size = Vector2(0.34, 0.48)
+stretch = Vector2(0.85, 1.05)
+tilt = 0.08
+sink = 0.01
+tint = Color(0.42, 0.48, 0.36, 1)
+tint_swing = 0.15
+bark_tint = Color(0.78, 0.76, 0.72, 1)
+sway = 0.2
+flutter = 0.03
+shadows = true
+shadow_reach = 44.0
+cell = 64.0
+reach = 90.0
+solid = 0.6
+solid_height = 6.0

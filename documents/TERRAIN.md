@@ -4,10 +4,18 @@ How to make the overworld's ground and bring it into the game. The ground is **o
 file**, `world/terrain/height.exr`, and beside it **one ground map**, `world/terrain/ground.png`,
 saying what covers the ground. Everything else — the drawn sand and rock, the sea, its shore and its
 waves, what the party walks on, the map sheet, where fights can be staged — is built from those two
-files when the world loads. The island in the game today is a placeholder written by a script
-(`world/terrain/placeholder_desert.gd`) into exactly these files and the river's course
-(`world/terrain/river.tres`), so replacing it with a real one is replacing files and placing the
-pools and the river.
+files when the world loads. The continent in the game today is a placeholder written by a script
+(`world/terrain/placeholder_world.gd`) into exactly these files, the three rivers' courses
+(`world/terrain/river.tres`, `river_north.tres`, `river_west.tres`) and the list of rock meshes
+standing on it (`world/terrain/outcrops.tres`), so replacing it with a real one is replacing files
+and placing the pools and the rivers.
+
+The placeholder is three regions laid out as the camera sees them: **the white desert** round the
+tower, twice as wide as the old island; **the mountains** running off to its left, rock cut by
+trails that open into round basins; and **the forest** wrapping round the mountains' far end. The
+whole continent stands well over the sea (at −11 m) on rocky sides, after the Amalfi Coast, and
+comes down to it only where sand meets it: all along the desert, and in coves and at the rivers'
+mouths elsewhere. Which region a spot belongs to is the ground map's alpha (below).
 
 ---
 
@@ -18,14 +26,18 @@ pools and the river.
 | **Format** | OpenEXR, float (32-bit best, 16-bit fine), one grey channel |
 | **Values** | Height in **metres**. `0` is the tower's floor; the sea stands at −3 |
 | **Size** | Any; square is simplest. N × N pixels cover (N − 1) × Pixel Size metres |
-| **Centre** | The middle pixel is the tower, at the world's origin |
+| **Centre** | The middle pixel stands wherever the `Terrain` node stands; the tower stays at the world's origin |
 | **Orientation** | The top of the image is north (−Z in Godot); its right edge is east (+X) |
 
-Today's file is 1201 × 1201 pixels at **0.5 m a pixel**: 600 m across, an island about 440 m wide
-with deep water all round it. A bigger world is a bigger file; set **Pixel Size** on the `Terrain`
-node in `world/overworld.tscn` to the metres one pixel covers. Finer pixels make sharper cliffs and
-crisper dunes, and they cost memory and loading time rather than frame time: the game draws far
-ground coarser by itself, however fine the file is.
+Today's file is 4097 × 4097 pixels at **0.5 m a pixel**: 2048 m across, a continent about 2.1 km
+from the forest's far coast to the desert's with deep water all round it. The file's middle is
+not the tower: the `Terrain` node stands at (−384, 0, 384), so the file covers the continent
+rather than a square round the tower. A bigger world is a bigger file; set **Pixel Size** on the
+`Terrain` node in `world/overworld.tscn` to the metres one pixel covers. Finer pixels make sharper
+cliffs and crisper dunes, and they cost memory and loading time rather than frame time: the game
+draws far ground coarser by itself, however fine the file is. At this size the world loads in
+about two and a half seconds; past about four kilometres a side it wants cutting into cells
+loaded round the party (the roadmap's streaming).
 
 Heights stored as 0–1 instead of metres (what many tools do by default) also work: set **Height
 Scale** to the tool's height range and **Height Offset** so the tower's plaza lands on 0.
@@ -81,10 +93,23 @@ terraces. EXR keeps the exact value.
    the court lies over the ground as it is, so a fight on a gentle dune looks like one. The world
    prefers ground where the court stays within 1.5 m of level and nothing under it is steeper than
    35°, and looks up to 48 m away for it. Leave gentle stretches where packs roam.
-8. **The camera looks down at 36° from the south-east.** Anything more than about 3 m tall hides
-   the party standing right behind it, on its north-west side. The ground opens a see-through hole
-   when that happens, so it is never game-breaking, but tall features read best where the party
-   passes in front of them.
+8. **The camera looks down at 24° and turns.** It starts from the south-east and the player can
+   turn it all the way round, and it is low enough to show the land almost to the horizon, so
+   anything more than about 2 m tall can hide the party from some side. The ground opens a
+   see-through hole when that happens, and trees and rock meshes open one round the party too, so
+   it is never game-breaking, but paths read best with gentle ground either side. In the mountains
+   the placeholder keeps the walls beside a valley to about 7 m over its floor, ramping up over
+   26 m and rising no steeper than about 29° beyond.
+9. **Mountain valleys and basins.** The placeholder cuts each trail as a valley with a flat floor
+   22 m wide, a path 3.6 m wide down its middle and grass either side, opening every hundred metres
+   or so into a round basin 60 to 68 m across — the best ground in the mountains for a fight, so
+   the packs lying in wait there (the golems) stand in basins. The path is only paint: its life
+   (1.0, the top of the scale, see the ground map below) is what draws it as packed dirt. Keep
+   crags and cliffs well back from a path (the placeholder keeps them 36 m off), and keep a path's
+   ground free of steps: where two paths meet, their beds must meet at one height.
+10. **Rivers run in the land's low ground.** The placeholder works each river's water out from
+   the land along its course — a little under the ground, never rising on the way down — so a
+   river never runs on a bank of its own; do the same when you dig yours.
 
 ---
 
@@ -108,6 +133,17 @@ Then render its height straight down into an EXR:
 
 Dedicated terrain tools (Gaea, World Machine, World Creator, Instant Terra) export a float EXR
 heightmap directly; pick metres if the tool offers it, otherwise use Height Scale and Offset.
+
+**Rock meshes stand on it already.** The placeholder's desert formations, the mountains' crags on
+their steep faces and the rocks at the foot of the sea cliffs are scanned rock meshes
+(`assets/models/nature/scans/`, CC0, see its `SOURCE.md`) listed in `world/terrain/outcrops.tres`
+— each a spot, a turn, a kind, a size and whether its stone is violet or the forest's white — and
+stood by the **Outcrops** node, sized to what is asked and sunk into the lowest ground under them.
+Yours replace them file by file: change the Outcrops node's list of kinds to your meshes, or write
+your own list. **Trees, bushes, weeds, roots, fallen wood and boulders** are strewn by the
+**Scatter** node, one file a kind in `world/terrain/scatter/` saying which models (today CC0 ones
+from Quaternius and Poly Haven), which region, how alive or rocky the ground must be, how thick,
+how big and how far they are drawn; your trees are a change to those files' models.
 
 **A Gaea mountain comes through well — as a mass.** Its ridges, gullies, erosion and talus
 arrive exactly as made, and the game adds the rock's grain in the shading wherever the ground map
@@ -138,14 +174,15 @@ same rock shading laid on in the world, or bring its own textures.
    course along its channel; only x and z matter for props, and a pool's level and the river's
    course are their own.
 4. Run `tests/run.sh terrain world`. The terrain probe checks the heights against the ground the
-   party stands on, the flat plaza, the rim under the sea, that the shore closes all the way round
-   the island, that every pool's water stays inside its oval, that the river runs downhill inside
-   its banks, that every prop stands on the sand, that rock turns the party away and that fights
-   find dry, gentle ground. A few of its checks name
-   places on today's map (a rock cluster, a dune field, the oasis); those move to the new map's
+   party stands on, the flat plaza, the regions, the rim under the sea, that the shore closes all
+   the way round the continent, that every pool's water stays inside its oval, that every river
+   runs downhill inside its banks, that every prop stands on the sand, that rock turns the party
+   away and that fights find dry, gentle ground. A few of its checks name places on today's map
+   (a basin, a dune field, the oasis, a spot in the forest); those move to the new map's
    equivalents — ask for it.
 5. The corner map is a picture taken from above, so it needs taking again after the ground
-   changes (`assets/textures/placeholder/world_map.png`); ask for it.
+   changes (`assets/textures/placeholder/world_map.png`, 2200 m across round the continent's
+   middle, `WorldMap.sheet_middle`); ask for it.
 
 ---
 
@@ -157,11 +194,20 @@ same rock shading laid on in the world, or bring its own textures.
 | --- | --- | --- |
 | Red | **Rock**, whatever the slope. Paint the whole formation, crest to foot; a soft edge becomes scree, and stones lie strewn for about 11 m round it | Every formation, fading out over 4 m |
 | Green | **Damp sand**, darker and a little glossy; where it is strongest, a silty bed | The river's bed and every pool, fading up their banks over 3 m |
-| Blue | **How alive the ground is**: under 0.1, sand; round 0.3, dry dirt and gravel; from about 0.75, dark, lush soil; and from 0.6 up, green grass grows on it (the Meadow) | The river's bed and 2.5 m up its banks at 0.5, soil but no grass; the rest of this island is white sand |
-| Alpha | Free, for the other kinds of ground the map brings (salt, ash...) | Unused |
+| Blue | **How alive the ground is**. In the desert: under 0.1, sand; round 0.3, dry dirt and gravel; from about 0.75, dark, lush soil. **Outside the desert it is bands**: under 0.1 beach sand, about 0.46 bare earth, **0.5 to 0.88 a green floor** with grass growing on it, **from 0.9 a path** (packed dirt; nothing grows on it) | In the desert, the river's bed and 2.5 m up its banks at 0.5, soil but no grass; in the mountains earth at 0.46, valley floors at 0.66, paths at 1.0; the forest about 0.78 with its paths at 1.0 |
+| Alpha | **The region**: 1 the white desert, 0.5 the mountains, 0 the forest. Its edges blend over a few tens of metres and are broken up by noise when drawn | The desert round the tower, the mountains to its left, the forest beyond; the sea counts as desert |
 
 Steep ground turns to rock on its own; red is for rock that is not steep — the tops and feet of
-formations, flat rock shelves. Gaea and World Machine export such masks directly (a slope or flow
+formations, flat rock shelves. **The region changes what everything else means**: in the desert
+sand is white and a faint green (0.06–0.4) is a dry lake's crust of salt; outside it the ground is
+kept plain by the life bands above — light limestone earth in the mountains, warm earth in the
+forest, a green floor under the grass (so the grass never shows soil between its blades),
+packed-dirt paths — the rock is a white limestone like a Mediterranean coast's everywhere
+outside the desert (the desert's stays violet), and sand (life under 0.1) is the forest's
+beaches' warmer, smoother sand. **Paint paths at the top of the life scale**: a path sits above
+every grass, so grass fading into it passes through nothing but grass; a path painted lower
+would draw a band of earth or grass along its edges. Regions blend over several tens of metres,
+so a border reads as a gradual change, not a line. The grass, the trees, the ambience and the footfalls all follow it too. Gaea and World Machine export such masks directly (a slope or flow
 mask into red, a wetness mask into green, a narrow blur of it into blue); in Blender, paint them
 as vertex colours or a texture and render it straight down like the heightmap. When your map
 brings other kinds of ground, alpha takes them, blended in the ground's shader; send the draft
@@ -176,8 +222,9 @@ terrain you found works:
 
 1. Open `world/overworld.tscn` and select the **Terrain** node. A bar appears in the 3D view's
    toolbar.
-2. Switch **Paint ground** on and pick a layer: **Rock**, **Damp**, **Life** or **Free** (the
-   fourth channel, not drawn yet).
+2. Switch **Paint ground** on and pick a layer: **Rock**, **Damp**, **Life** or **Region** (the
+   fourth channel: painting raises it toward the desert, erasing lowers it toward the forest, and
+   the mountains lie at half).
 3. Set the brush: **Size** (its radius in metres), **Strength** (how much each dab lays on) and
    **Hardness** (how far out from its middle it lays on fully before fading to its rim). Its rim is
    ragged, so a patch has the edge of a brush stroke, not of a circle.
@@ -218,5 +265,77 @@ seagrass — each saying which ground it grows on, how thick, and how its blades
 and moved; a new underwater kind is a new file added to the Vegetation node's list. **The blue
 grass spreading from the Tower** is the Growth node (how many channels, how long and wide, how
 much they curl round it) with its look in `tower_grass.tres`; it lies on the sand wherever your
-map puts the Tower, whatever the blue says. The green grass (`grass.tres`) waits for a greener
-part of the map.
+map puts the Tower, whatever the blue says; it is the only grass the desert has. The green grass
+(`woods_grass.tres`, on the Meadow node) is one field over the mountains and the forest, growing
+wherever the life is 0.6 to 0.88 (below that the mountains' scrub, 0.49 to 0.6, carries the
+maquis instead), blended so its blades read as one mass the way Breath of the
+Wild's do (`blend` on the Meadow node); paint life there and it grows, paint it in the desert and
+it does not.
+
+---
+
+## The Amalfi look, and what it was drawn from
+
+Roberto asked (September 2026) for the mountains and the coastline rocks to feel like **the Amalfi
+Coast**, and the forest like a classical Mediterranean one, and not like ice or sandstone. What the
+placeholder does comes from looking, and is worth keeping in mind for the real map:
+
+- **The rock is grey limestone and dolomite, not white.** The Lattari mountains are Mesozoic
+  limestone and dolomite, karstic, falling straight into the sea in cliffs cut by deep gorges
+  (the *valloni*, Furore's fjord) and sea caves. In photographs the rock reads a warm light grey,
+  weathered darker in vertical streaks, broken into ledges, with scrub and even trees clinging to
+  every ledge; bare, it is closer to a pale grey-beige than to white. The placeholder lays a CC0
+  photograph of such a cliff (Poly Haven's *Marble Cliff 04*) triplanar on every rock, desaturated,
+  tinted that grey, streaked with weathering and greened on its ledges.
+- **The slopes are scrub, not bare rock and not lawn.** From the satellite, the Amalfi hills are
+  dark green maquis (holm oak, myrtle, lentisk, broom, strawberry tree) broken by grey rock and
+  cut into terraces of lemons and olives, and bare only on the steepest faces; higher up come
+  chestnut and holm oak woods. The placeholder gives the mountains a band of scrub (life 0.49 to
+  0.6: dark olive ground, maquis bushes, stone pines and cypresses) with the rock showing through.
+- **The coast stands high.** The land ends in cliffs tens of metres over deep water, softened by
+  scrub and pines on every ledge, and comes down to the sea only in small coves of grey pebbles
+  and dark sand (Positano, Amalfi, Furore's beach under the bridge). The placeholder's continent
+  stands 8 m higher than it did over the sea, its coast a rocky side that rounds over into scrub
+  and rock before it drops, with limestone faces along it and a pebble cove wherever sand meets
+  the sea.
+- **The forest is the classical Mediterranean wood**: holm oak (*lecceta*) as the dark evergreen
+  canopy, umbrella-crowned stone pines, tall dark cypresses, silver-green olives, and under them the
+  maquis and garrigue — myrtle, lentisk, rosemary, lavender, cistus, broom — with little of the
+  lush fern-and-broadleaf floor of a northern or tropical wood. The placeholder's kinds follow that
+  (stone pine, cypress, holm oak, olive, maquis, rosemary); the kit's ferns and big-leaved plants
+  were taken out.
+- **At night** (Positano at dusk and after dark): a cool blue-grey world, the sea a deep steel-navy
+  with a sheen, the vegetation nearly black-green, the rock a cold grey, colours muted but present
+  — and the towns' lights warm and gold against it. The night here takes the cool, muted palette
+  without going dark; the warm lights would come with Roberto's towns.
+
+**A palette to start the real map from** (linear, as the materials take them; night light
+changes them on screen): limestone (0.84, 0.82, 0.78) weathering to (0.46, 0.46, 0.44); ledge
+scrub (0.22, 0.29, 0.14); maquis ground (0.18, 0.24, 0.11) to (0.36, 0.4, 0.24); terra rossa
+(0.5, 0.32, 0.22); bare earth (0.44, 0.4, 0.34); pebble beach (0.64, 0.61, 0.56); grass from
+(0.26, 0.38, 0.13) at the root to (0.5, 0.63, 0.27) at the tip; holm oak (0.13, 0.23, 0.09); stone
+pine (0.15, 0.25, 0.11); cypress (0.08, 0.16, 0.08); olive (0.42, 0.48, 0.36).
+
+**Making it in Godot, and with other tools.** A heightmap draws cliffs as stretched triangles, so
+the placeholder stands rock meshes along its steep faces; Roberto's map can do the same with his
+own cliff meshes, or carve the cliffs in the heightmap and let the limestone's triplanar shading
+carry them. Terraces (the lemon terraces are the Amalfi signature) are best modelled as meshes or
+stamped into the heightmap as steps with a dry-stone wall mesh along each riser. For painting
+ground and scattering trees in the editor, Godot's Terrain3D and Spatial Gardener plugins do what
+this project does in code; World Creator, Gaea and Houdini can make the heightmap, the ground map
+and the placement lists this project reads (see the roadmap).
+
+**Sources**:
+[Monti Lattari](https://en.wikipedia.org/wiki/Monti_Lattari);
+[UNESCO Amalfi Coast — rocks, cliffs and geomorphology](https://www.unescoamalficoast.it/the-territory-and-its-people/the-masterpieces-of-nature-rocks-cliffs-and-other-geomorphological-features/?lang=en);
+[UNESCO Amalfi Coast — vegetation](https://www.unescoamalficoast.it/the-territory-and-its-people/vegetation/?lang=en);
+[UNESCO Amalfi Coast — emerged nature](https://www.unescoamalficoast.it/the-amalfi-coast/emerged-nature/?lang=en);
+[FAO GIAHS — the Amalfi Coast's terraced system](https://www.fao.org/giahs/giahs-around-the-world/italy-amalfi-coast-system/en);
+[Garrigue](https://en.wikipedia.org/wiki/Garrigue);
+[Mediterranean conifer and mixed forests](https://en.wikipedia.org/wiki/Mediterranean_conifer_and_mixed_forests);
+Wikimedia Commons photographs of the coast by day and night
+([Positano di notte](https://commons.wikimedia.org/wiki/File:Positano_di_notte.JPG),
+[Positano 7297](https://commons.wikimedia.org/wiki/File:Positano_-_7297.jpg),
+[Fiordo di Furore](https://commons.wikimedia.org/wiki/File:Fiordo_di_Furore.jpg));
+Esri World Imagery for the satellite views (reference only);
+[Poly Haven — Marble Cliff 04](https://polyhaven.com/a/marble_cliff_04) (CC0, in the game).

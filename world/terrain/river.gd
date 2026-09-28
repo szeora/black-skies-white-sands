@@ -22,7 +22,7 @@ const GIVE_WAY: float = 0.03
 	set = set_course
 @export var width: float = 22.0
 @export var current: float = 0.8
-@export var mouth_level: float = -3.0
+@export var mouth_level: float = -11.0
 
 # -------------------------------------------------------------------------------------------------
 

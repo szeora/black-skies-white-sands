@@ -12,6 +12,9 @@
 [ext_resource type="Script" path="res://world/world_camera.gd" id="10_eye"]
 [ext_resource type="PackedScene" path="res://interface/dialogue/conversation.tscn" id="11_conversation"]
 [ext_resource type="Script" path="res://world/game_environment.gd" id="12_vista"]
+[ext_resource type="PackedScene" path="res://world/npc.tscn" id="13_npc"]
+[ext_resource type="Resource" path="res://characters/npcs/healer.tres" id="14_healer"]
+[ext_resource type="PackedScene" path="res://interface/panels/service.tscn" id="15_service"]
 
 [sub_resource type="Environment" id="Environment_hall"]
 background_mode = 1
@@ -86,6 +89,7 @@ shadow_enabled = true
 unique_name_in_owner = true
 current = true
 script = ExtResource("10_eye")
+ground_mask = 33
 bounds = Rect2(-16, -9, 46, 18)
 
 [node name="Hall" type="Node3D" parent="."]
@@ -183,6 +187,11 @@ kind = 3
 display_name = "Leave the tower"
 tint = Color(0.3, 0.26, 0.36, 1)
 
+[node name="Healer" parent="Actors" instance=ExtResource("13_npc")]
+position = Vector3(-16, 0, 6)
+record = ExtResource("14_healer")
+role = 2
+
 [node name="Shell" type="CanvasLayer" parent="."]
 
 [node name="Hud" parent="Shell" instance=ExtResource("4_trail")]
@@ -201,4 +210,10 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="Conversation" parent="." instance=ExtResource("11_conversation")]
+unique_name_in_owner = true
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Service" parent="Overlay" instance=ExtResource("15_service")]
 unique_name_in_owner = true

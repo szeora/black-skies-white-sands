@@ -20,7 +20,6 @@ const COURT_SIZE: Vector2 = Vector2(Battle.FOOTPRINT.x, Battle.FOOTPRINT.z)
 const COURT_RELIEF: float = 1.5
 const STAGE_STEEP: float = 35.0
 const SHORE_MARGIN: float = 0.3
-const DUST_LIFT: float = 2.5
 const HOME_TINT: Color = Color(0.72, 0.66, 0.9)
 const PARTY_TINT: Color = Palette.PARTY
 const FOE_TINT: Color = Palette.FOE
@@ -32,6 +31,11 @@ const ASHORE_STEP: float = 1.0
 const ASHORE_DEPTH: float = 0.3
 const APPROACH_STEP: float = PI / 16.0
 const APPROACH_STEPS: int = 4
+const BED_CHECK: float = 0.5
+const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
+const TALK_REACH: float = 2.5
+const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
+		"res://dialogue/library/banter_rest.tres"]
 
 # -------------------------------------------------------------------------------------------------
 
@@ -49,7 +53,9 @@ const APPROACH_STEPS: int = 4
 @onready var deep_guard: DeepSeaGuard = %DeepSeaGuard
 @onready var sand_marks: SandMarks = %SandMarks
 @onready var grass_bend: GrassBend = %GrassBend
-@onready var dust: GPUParticles3D = %Dust
+@onready var scatter: Scatter = %Scatter
+@onready var night_calls: NightCalls = %NightCalls
+@onready var wildlife: Wildlife = %Wildlife
 @onready var conversation: Conversation = %Conversation
 @onready var service: ServicePanel = %Service
 
@@ -66,6 +72,11 @@ var _groups: Array[EnemyGroup] = []
 var _shards: Array[Pickup] = []
 var _npcs: NpcHost = null
 var _sea_floor: StaticBody3D = null
+var _bed: StringName = &""
+var _bed_clock: float = 0.0
+var _company: Follower = null
+var _bantering: bool = false
+var _banters_told: int = 0
 
 # =================================================================================================
 # METHODS
@@ -99,13 +110,16 @@ func _ready() -> void:
 		player.rotation.y = home.rotation.y
 	player.reset_physics_interpolation()
 	save_data.in_world = true
-	dust.global_position = player.global_position + Vector3.UP * DUST_LIFT
 	_rally()
 	camera.follow(player)
 	ripples.watch(waters(), player)
 	deep_guard.watch(player, ripples)
 	sand_marks.follow(player)
 	grass_bend.follow(player)
+	scatter.follow(player)
+	night_calls.follow(player)
+	wildlife.follow(player)
+	_mark_stage(false)
 	deep_guard.struck.connect(_on_struck_at_sea)
 	player.interacted.connect(_on_interacted)
 	_npcs = NpcHost.new()
@@ -113,13 +127,14 @@ func _ready() -> void:
 	add_child(_npcs)
 	_npcs.setup(save_data, player, hud, conversation, service)
 	_npcs.recruited.connect(func(_one: Character) -> void: _rally())
+	conversation.closed.connect(_on_banter_closed)
 	gate.body_entered.connect(_on_neared)
 	gate.body_exited.connect(_on_left)
 	for child: Node in actors.get_children():
 		_adopt(child)
 	hud.setup(save_data)
 	AudioManager.play_music(&"world")
-	AudioManager.play_ambience(&"sands")
+	_play_region_bed(true)
 	_reveal(true)
 	pass
 
@@ -127,10 +142,16 @@ func _ready() -> void:
 # the corner map round the leader.
 func _process(delta: float) -> void:
 	_reveal(false)
+	_open_sight(not _engaged)
 	if not _engaged:
 		terrain.see_through(camera.global_position, player.global_position, delta)
-		dust.global_position = player.global_position + Vector3.UP * DUST_LIFT
-	hud.draw_map(_map_marks(), Vector2(player.global_position.x, player.global_position.z))
+		_offer_banter()
+		_bed_clock += delta
+		if _bed_clock >= BED_CHECK:
+			_bed_clock = 0.0
+			_play_region_bed(false)
+	hud.draw_map(_map_marks(), Vector2(player.global_position.x, player.global_position.z),
+			camera.bearing)
 	pass
 
 # Remembers where the party stands, except while a fight is staged.
@@ -143,11 +164,92 @@ func _physics_process(_delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The corner map's marks: the tower, the packs, the relics and the party.
+# Offers a talk with a companion who lingers within reach of the leader, when nothing else (the
+# tower's door, an NPC) has the prompt.
+func _offer_banter() -> void:
+	if player.frozen or _at_gate or _npcs.guest != null:
+		return
+	var near: Follower = null
+	var nearest: float = TALK_REACH
+	for one: Follower in followers.walkers():
+		var span: float = Walker.flat(one.global_position - player.global_position).length()
+		if one.lingering and span < nearest:
+			nearest = span
+			near = one
+	if near == _company:
+		return
+	_company = near
+	hud.prompt("Talk with %s" % near.record.display_name if near != null else "")
+	pass
+
+# Talks with a lingering companion, the two turning to each other: the next of the placeholder
+# banters, in turn.
+func _banter_with(one: Follower) -> void:
+	if one == null or not is_instance_valid(one) or not one.lingering:
+		return
+	_bantering = true
+	player.freeze()
+	hud.prompt("")
+	player.face(one.global_position - player.global_position)
+	one.face(player.global_position - one.global_position)
+	var told: Dialogue = load(BANTERS[_banters_told % BANTERS.size()]) as Dialogue
+	_banters_told += 1
+	conversation.open(save_data.leader(), one.record, told)
+	pass
+
+# A banter is over: the party walks on, and the talk is offered again if they still stand by.
+func _on_banter_closed() -> void:
+	if not _bantering:
+		return
+	_bantering = false
+	player.frozen = false
+	_company = null
+	pass
+
+# Plays the ambience of the region the leader stands in (the sands, the mountains or the forest),
+# changing only once they are well inside another, so walking along a border never flips it back
+# and forth; at once, whatever was playing, when `now`.
+func _play_region_bed(now: bool) -> void:
+	var region: float = terrain.region_at(player.global_position.x, player.global_position.z)
+	var wanted: StringName = _bed
+	if region > 0.8:
+		wanted = BEDS[2]
+	elif region > 0.3 and region < 0.7:
+		wanted = BEDS[1]
+	elif region < 0.2:
+		wanted = BEDS[0]
+	elif _bed.is_empty():
+		wanted = BEDS[2] if region >= 0.5 else BEDS[0]
+	if wanted != _bed or now:
+		_bed = wanted
+		AudioManager.play_ambience(_bed)
+	pass
+
+# Tells every piece of dressing where the camera looks at the leader from, and how far the view
+# of them is clouded (WorldCamera.clouded), so crags and trees open round the party only while
+# something solid hides most of them (dressing.gdshaderinc); nothing opens while a fight stands.
+func _open_sight(open: bool) -> void:
+	RenderingServer.global_shader_parameter_set(&"sight_eye", camera.global_position)
+	RenderingServer.global_shader_parameter_set(&"sight_subject",
+			player.global_position + Vector3.UP * Terrain.SIGHT_CHEST)
+	RenderingServer.global_shader_parameter_set(&"sight_open", camera.clouded if open else 0.0)
+	pass
+
+# Tells every piece of dressing where a fight stands, so whatever grows on its stage folds away
+# for as long as it lasts, or that none stands.
+func _mark_stage(standing: bool) -> void:
+	RenderingServer.global_shader_parameter_set(&"stage_area", Vector4(_arena.x, _arena.z,
+			_bearing, 1.0 if standing else 0.0))
+	RenderingServer.global_shader_parameter_set(&"stage_half",
+			Vector2(Battle.FOOTPRINT.x, Battle.FOOTPRINT.z) * 0.5)
+	pass
+
+# The corner map's marks: the tower, the packs (but not those lying in wait as rocks), the relics
+# and the party.
 func _map_marks() -> Array[MapMark]:
 	var roll: Array[MapMark] = [MapMark.of(Vector2.ZERO, "Tower", HOME_TINT, MARK_WIDE)]
 	for group: EnemyGroup in _groups:
-		if is_instance_valid(group):
+		if is_instance_valid(group) and not group.lurking():
 			roll.append(MapMark.of(Vector2(group.global_position.x, group.global_position.z),
 					"", FOE_TINT, MARK_WIDE))
 	for shard: Pickup in _shards:
@@ -343,7 +445,8 @@ func _on_interacted() -> void:
 	if _engaged or player.frozen:
 		return
 	if not _at_gate:
-		_npcs.interact()
+		if not _npcs.interact():
+			_banter_with(_company)
 		return
 	_engaged = true
 	player.freeze()
@@ -365,8 +468,8 @@ func _on_gathered(shard: Pickup) -> void:
 
 # The party and a pack touched: the fight is staged where the pack stands, the battlefield
 # turned to face the way the party came, with what stands on it hidden and everyone walking on
-# from where they stood; whoever was caught unaware is ambushed.
-func _on_engaged(group: EnemyGroup, ambush: BattleRequest.Ambush) -> void:
+# from where they stood.
+func _on_engaged(group: EnemyGroup) -> void:
 	if _engaged or group.encounter == null or SceneManager.busy():
 		return
 	_engaged = true
@@ -387,7 +490,7 @@ func _on_engaged(group: EnemyGroup, ambush: BattleRequest.Ambush) -> void:
 	actors.process_mode = Node.PROCESS_MODE_DISABLED
 	var at: Vector3 = player.global_position
 	GameState.start_battle(group.encounter, group.key, Vector2(at.x, at.z), _party_spots(),
-			group.spots(), ambush)
+			group.spots())
 	SceneManager.swap(_host)
 	pass
 
@@ -442,11 +545,11 @@ func _host() -> void:
 	add_child(battle)
 	battle.camera.enter_from(camera.global_transform)
 	battle.dismissed.connect(_on_dismissed)
+	_mark_stage(true)
 	sand_marks.follow(battle)
 	grass_bend.follow(battle)
 	player.hide()
 	followers.hide()
-	dust.hide()
 	if _foe != null:
 		_foe.hide()
 	hud.hide()
@@ -474,6 +577,7 @@ func _disband() -> void:
 		remove_child(battle)
 		battle.queue_free()
 		battle = null
+	_mark_stage(false)
 	if _foe != null and save_data.encounters_cleared.has(_foe.key):
 		_groups.erase(_foe)
 		actors.remove_child(_foe)
@@ -494,7 +598,6 @@ func _disband() -> void:
 		deep_guard.calm()
 	player.show()
 	followers.show()
-	dust.show()
 	sand_marks.follow(player)
 	grass_bend.follow(player)
 	_rally()
@@ -504,6 +607,6 @@ func _disband() -> void:
 	player.frozen = false
 	player.shelter(RESPITE)
 	AudioManager.play_music(&"world")
-	AudioManager.play_ambience(&"sands")
+	_play_region_bed(true)
 	_engaged = false
 	pass

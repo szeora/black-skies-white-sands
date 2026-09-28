@@ -1,7 +1,5 @@
 extends Node
 
-const MET: Array[String] = ["adam", "eleonora", "trevelyan", "gwendolyn", "sharona", "illyas",
-		"morgana", "bellanor", "dante", "astraros", "pandemonica", "lunarica", "orin"]
 const RING: Article = preload("res://items/library/ring_of_might.tres")
 
 var _fails: int = 0
@@ -11,10 +9,8 @@ func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await _frames(2)
 	GameState.start_run(GameState.new_run())
-	for id: String in MET:
-		GameState.save_data.recruit(Character.template(StringName(id)))
-	_expect(GameState.save_data.party().size() == 4 and GameState.save_data.roster.size() == 14,
-			"recruits fill the party to four, and the rest wait at the tower")
+	_expect(GameState.save_data.party().size() == 4 and GameState.save_data.roster.size() == 25,
+			"a new run marches four, and every other companion waits at the tower")
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(6)
 	var world: Overworld = get_tree().current_scene as Overworld
@@ -33,7 +29,7 @@ func _ready() -> void:
 			"entering the tower musters the party on the hall floor, never on the deck above: %.2f"
 			% aloft)
 	var waits: int = GameState.save_data.roster.size() - GameState.save_data.party().size()
-	_expect(waits == 10 and tower.folk.get_child_count() == waits,
+	_expect(waits == 21 and tower.folk.get_child_count() == waits,
 			"everyone who does not march waits at the tower: %d" % tower.folk.get_child_count())
 	var muster: TowerStation = tower.actors.get_node("Muster") as TowerStation
 	tower.player.global_position = muster.global_position
@@ -58,7 +54,7 @@ func _ready() -> void:
 	for child: Node in tower.folk.get_children():
 		if (child as Resident).record == guard:
 			waiting = child as Resident
-	_expect(tower.folk.get_child_count() == 11 and waiting != null,
+	_expect(tower.folk.get_child_count() == 22 and waiting != null,
 			"the stood-down guardian now waits at the tower")
 	_expect(tower.followers.walkers().size() == 2, "and no longer walks with the party")
 	_expect(waiting.body.tint == guard.tint(), "a resident wears its Character's colour")
@@ -99,6 +95,10 @@ func _ready() -> void:
 	await _frames(2)
 	_expect(not tower.party_panel.visible and not tower.player.frozen, "closing frees the commander")
 	waiting.set_process(false)
+	for child: Node in tower.folk.get_children():
+		if child != waiting:
+			(child as Resident).set_process(false)
+			(child as Resident).global_position += Vector3(0.0, 0.0, 400.0)
 	var glimpsed: Array[Character] = []
 	waiting.glanced.connect(func(one: Character) -> void: glimpsed.append(one))
 	tower.player.global_position = waiting.global_position + Vector3(-3.0, 0.0, -3.0)
@@ -135,6 +135,7 @@ func _ready() -> void:
 	await _frames(2)
 	_expect(not talk.active() and not tower.player.frozen,
 			"the last line ends the talk and frees the commander")
+	await _check_healer(tower)
 	waiting.set_process(true)
 	tower.player.global_position = Vector3(19.0, 0.0, 9.0)
 	await _frames(90)
@@ -211,10 +212,8 @@ func _ready() -> void:
 			tower.rest_panel.tidings.text)
 	var arrivals: int = save_data.roster.size() - roster_before
 	print("roster grew by ", arrivals, " sora ", save_data.inventory.currency)
-	var stranger: DailyEvent = load("res://world/tower/omens/stranger.tres") as DailyEvent
-	for one: Character in stranger.arrivals:
-		if one.id != &"wyn" and one.id != &"dorn":
-			save_data.recruit(one)
+	for id: StringName in [&"wyn", &"dorn"]:
+		save_data.roster.erase(save_data.member(id))
 	var days: int = 0
 	var joined: int = 0
 	var shards: int = 0
@@ -279,6 +278,32 @@ func _check_loft_folk(loft: TowerLoft, save_data: SaveData) -> void:
 	_expect(save_data.leader().passives().back().bonus == 2, "and the ring's effect grows with it")
 	loft.player.global_position = loft.stair.global_position + Vector3(0.0, 0.0, -2.0)
 	await _frames(8)
+	pass
+
+# That the Healer waits in the hall, talks, then takes a scar away, and lets the party walk on.
+func _check_healer(tower: Tower) -> void:
+	var save_data: SaveData = GameState.save_data
+	var healer: Npc = tower.actors.get_node_or_null("Healer") as Npc
+	_expect(healer != null and healer.role == Npc.Role.HEALER, "the Healer waits in the hall")
+	if healer == null:
+		return
+	save_data.leader().take_scar(Scar.taken("Probe", Attributes.Kind.STRENGTH))
+	tower.player.global_position = healer.global_position + Vector3(1.0, 0.0, 0.0)
+	await _frames(8)
+	_expect(tower.hud.cue.text.contains("Healer") or tower.hud.cue.text.contains("Talk"),
+			"walking up to her offers a talk: '%s'" % tower.hud.cue.text)
+	tower.player.interacted.emit()
+	await _frames(2)
+	_expect(tower.conversation.active(), "talking to her opens the conversation")
+	tower.conversation.closed.emit()
+	await _frames(2)
+	_expect(tower.service.visible and tower.player.frozen,
+			"the Healer opens her service after the talk, the party held")
+	_expect(save_data.heal(save_data.leader()) and save_data.leader().scars.is_empty(),
+			"and takes the scar away")
+	tower.service.closed.emit()
+	await _frames(2)
+	_expect(not tower.player.frozen, "then the party walks on")
 	pass
 
 # Waits a number of frames.

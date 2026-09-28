@@ -21,10 +21,6 @@ static func snap(at: Vector3) -> Vector3:
 static func cell_of(at: Vector3) -> Vector2i:
 	return Vector2i(roundi(at.x / CELL), roundi(at.z / CELL))
 
-# The world point at the middle of a grid cell, at a height.
-static func cell_to_world(cell: Vector2i, height: float = 0.0) -> Vector3:
-	return Vector3(float(cell.x) * CELL, height, float(cell.y) * CELL)
-
 # Whether a point is inside a room with a cell of margin kept off the walls.
 static func within(at: Vector3, room: Rect2 = HALL) -> bool:
 	return room.grow(-CELL).has_point(Vector2(at.x, at.z))

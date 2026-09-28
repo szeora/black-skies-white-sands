@@ -84,8 +84,11 @@ func _on_departed(npc: Npc) -> void:
 	pass
 
 # The talk is over: a recruit joins the roster (and the party when there is room), a healer,
-# smith or merchant opens its service, and anyone else lets the party go.
+# smith or merchant opens its service, and anyone else lets the party go. A talk the host did not
+# start (a resident's in the tower hall) is not its own.
 func _on_talked() -> void:
+	if not _talking:
+		return
 	var npc: Npc = guest
 	if npc == null or not is_instance_valid(npc):
 		_release()

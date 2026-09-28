@@ -6,7 +6,8 @@ extends Resource
 # (assets/shaders/blade.gdshaderinc), so the same look drives the grass field on the land
 # (GrassField, where `density` times `blades` is the blades a square metre of the most alive
 # ground) and the weed and seagrass Vegetation scatters in patches (`density` patches a square
-# metre, `blades` a patch). Every value is a placeholder for Roberto to tune.
+# metre, `blades` a patch). The weed and seagrass wear their tints in the desert and their wild
+# tints everywhere else. Every value is a placeholder for Roberto to tune.
 
 # =================================================================================================
 # ELEMENTS
@@ -36,5 +37,8 @@ enum Motion { WIND, CURRENT, SWELL }
 @export var root_tint: Color = Color(0.13, 0.16, 0.12)
 @export var tip_tint: Color = Color(0.52, 0.58, 0.44)
 @export var dry_tint: Color = Color(0.62, 0.58, 0.46)
+@export var wild_root_tint: Color = Color(0.05, 0.12, 0.06)
+@export var wild_tip_tint: Color = Color(0.3, 0.52, 0.24)
+@export var wild_dry_tint: Color = Color(0.55, 0.62, 0.35)
 @export var sway: float = 0.35
 @export var flutter: float = 0.04

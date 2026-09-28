@@ -3,21 +3,25 @@ extends Node3D
 
 # A pack of foes out in the world (GAME.md, Encounters). It travels together, the way the party
 # does: it wanders round where it was placed, or walks a patrol route when it has Marker3D
-# waypoints for children. It sees in a cone in front of it and nothing behind it, so the party
-# can walk up on it unseen; once it has noticed the party it runs at them, and gives up when they
-# have been out of sight a while or it has strayed too far from home. Touching starts the fight,
-# and who was caught unaware decides the ambush: a pack that never noticed the party is ambushed
-# by it, and a pack that ran the party down ambushes them.
+# waypoints for children. It sees in a cone in front of it and nothing behind it, so the party can
+# walk up on it unseen; once it has noticed the party it runs at them, and gives up when they have
+# been out of sight a while or it has strayed too far from home. Touching starts the fight.
+#
+# A pack can lie in wait instead (`dormant`), the way the reference project's golems do: each of
+# its foes lies as a boulder (`guise`) among the rocks round it, neither moving nor seen on the
+# map, with only a slow breath to give it away. When the party comes within `rouse_range` the
+# boulders shake and rise, which nothing interrupts, and the foes stand up where they lay and run
+# the party down. Once it has walked home again it lies back down.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-signal engaged(group: EnemyGroup, ambush: BattleRequest.Ambush)
+signal engaged(group: EnemyGroup)
 
 # -------------------------------------------------------------------------------------------------
 
-enum Mood { CALM, ALERT, CHASE, RETURN }
+enum Mood { CALM, ALERT, CHASE, RETURN, DORMANT, ROUSING }
 
 const FIGURE: PackedScene = preload("res://characters/avatar.tscn")
 const SPACING: float = 2.0
@@ -27,6 +31,11 @@ const ARRIVE: float = 0.6
 const PAUSE_SHORTEST: float = 1.5
 const PAUSE_LONGEST: float = 4.0
 const WAYPOINT_PREFIX: String = "Waypoint"
+const GUISE_SUNK: float = 0.25
+const RISE: float = 0.7
+const SHAKE: float = 0.12
+const BREATH: float = 0.025
+const BREATH_RATE: float = 1.3
 
 # -------------------------------------------------------------------------------------------------
 
@@ -41,6 +50,13 @@ const WAYPOINT_PREFIX: String = "Waypoint"
 @export var leash: float = 32.0
 @export var alert_time: float = 0.75
 @export var lost_time: float = 3.0
+
+@export_group("Lying in wait")
+@export var dormant: bool = false
+@export var guise: PackedScene = null
+@export var guise_size: float = 1.4
+@export var rouse_range: float = 7.0
+@export var rouse_time: float = 1.25
 
 # -------------------------------------------------------------------------------------------------
 
@@ -59,6 +75,9 @@ var _heading: float = 0.0
 var _route: PackedVector3Array = PackedVector3Array()
 var _leg: int = 0
 var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
+var _guises: Array[MeshInstance3D] = []
+var _rests: Array[Transform3D] = []
+var _rousing: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -86,15 +105,9 @@ func sees(point: Vector3) -> bool:
 	var facing: Vector3 = Vector3(-sin(_heading), 0.0, -cos(_heading))
 	return facing.angle_to(way.normalized()) <= deg_to_rad(sight_angle) * 0.5
 
-# Who is caught unaware if the pack and the party touch now: the pack while it has not noticed
-# them, the party while the pack is running them down, and nobody in between.
-func ambush_now() -> BattleRequest.Ambush:
-	match mood:
-		Mood.CALM, Mood.RETURN:
-			return BattleRequest.Ambush.PARTY
-		Mood.CHASE:
-			return BattleRequest.Ambush.FOES
-	return BattleRequest.Ambush.NONE
+# Whether the pack is lying in wait as rocks, and so shows nowhere on the map.
+func lurking() -> bool:
+	return mood == Mood.DORMANT or mood == Mood.ROUSING
 
 # Where each foe stands, in the encounter's order (its Nightmares, then its villains), which is
 # where each walks on to the battlefield from.
@@ -112,6 +125,8 @@ func settle(floor_under: Terrain) -> void:
 		figure.global_position = floor_under.ground_at(figure.global_position)
 		figure.reset_physics_interpolation()
 	reset_physics_interpolation()
+	if mood == Mood.DORMANT:
+		_disguise()
 	pass
 
 # Sends the pack back to calm at home, as after a fight elsewhere.
@@ -162,6 +177,9 @@ func _ready() -> void:
 		else:
 			figure.dress(roll[index] as Character)
 		figures.append(figure)
+	if dormant:
+		_make_guises()
+		_disguise()
 	pass
 
 # Wanders, patrols, notices, chases or heads home, and starts the fight on touching the party.
@@ -171,6 +189,15 @@ func _physics_process(delta: float) -> void:
 	var target: Vector3 = quarry.global_position
 	var seen: bool = quarry.touchable() and sees(target)
 	match mood:
+		Mood.DORMANT:
+			_breathe()
+			if quarry.touchable() and gap_to(target) <= rouse_range:
+				_rouse()
+		Mood.ROUSING:
+			_rousing += delta
+			_shake()
+			if _rousing >= rouse_time:
+				_stand_up()
 		Mood.CALM:
 			if seen:
 				_notice()
@@ -192,8 +219,10 @@ func _physics_process(delta: float) -> void:
 				_notice()
 			elif _walk_to(home, walk_speed, delta):
 				mood = Mood.CALM
+				if dormant:
+					_disguise()
 	if quarry.touchable() and _touching(target):
-		engaged.emit(self, ambush_now())
+		engaged.emit(self)
 	pass
 
 # =================================================================================================
@@ -266,12 +295,107 @@ func _touching(point: Vector3) -> bool:
 			return true
 	return gap_to(point) <= touch_range
 
+# -------------------------------------------------------------------------------------------------
+
+# Makes one boulder for every foe to lie as, each turned its own way by the pack's luck, sized by
+# how big the foe stands, and wearing the ground's own stone (white limestone outside the desert).
+func _make_guises() -> void:
+	var mesh: Mesh = PropMesh.mesh_in(guise)
+	if mesh == null:
+		return
+	var paint: ShaderMaterial = Outcrops.stone_paint(null, 0.6)
+	var region: float = ground.region_at(global_position.x, global_position.z) \
+			if ground != null else 1.0
+	paint.set_shader_parameter(&"pale", 1.0 if region < 0.8 else 0.0)
+	var normal: Texture2D = PropMesh.normal_in(mesh)
+	paint.set_shader_parameter(&"surface_on", normal != null)
+	paint.set_shader_parameter(&"surface_normal", normal)
+	var box: AABB = mesh.get_aabb()
+	for index: int in range(figures.size()):
+		var rock: MeshInstance3D = MeshInstance3D.new()
+		rock.name = "Guise%d" % (index + 1)
+		rock.mesh = mesh
+		rock.material_override = paint
+		rock.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(rock)
+		var size: float = guise_size * figures[index].scale.x \
+				/ maxf(maxf(box.size.x, box.size.z), 0.01)
+		var turned: Basis = Basis(Vector3.UP, _rolls.randf() * TAU) \
+				* Basis(Vector3.RIGHT, _rolls.randf_range(-0.2, 0.2))
+		_rests.append(Transform3D(turned.scaled(Vector3.ONE * size), Vector3.ZERO))
+		_guises.append(rock)
+	pass
+
+# Lays the pack down as rocks where its foes stand, each sunk into the ground under it, the foes
+# themselves hidden and still.
+func _disguise() -> void:
+	if _guises.is_empty():
+		return
+	mood = Mood.DORMANT
+	_rousing = 0.0
+	for index: int in range(figures.size()):
+		var figure: Avatar = figures[index]
+		figure.position = _slot(index, figures.size(), null)
+		figure.hide()
+		var foot: Vector3 = figure.global_position
+		if ground != null:
+			foot = ground.ground_at(foot)
+			figure.global_position = foot
+		var rest: Transform3D = _rests[index]
+		var box: AABB = _guises[index].mesh.get_aabb()
+		var lift: float = -box.position.y * rest.basis.get_scale().y - box.size.y \
+				* rest.basis.get_scale().y * GUISE_SUNK
+		_rests[index] = Transform3D(rest.basis, to_local(foot) + Vector3.UP * lift)
+		_guises[index].transform = _rests[index]
+		_guises[index].show()
+	pass
+
+# The only tell a pack lying in wait gives: each rock swells and settles, slowly, out of step.
+func _breathe() -> void:
+	var clock: float = float(Time.get_ticks_msec()) / 1000.0
+	for index: int in range(_guises.size()):
+		var rest: Transform3D = _rests[index]
+		var swell: float = 1.0 + BREATH * sin(clock * BREATH_RATE + float(index) * 2.1)
+		_guises[index].transform = Transform3D(rest.basis.scaled(Vector3(1.0, swell, 1.0)),
+				rest.origin)
+	pass
+
+# The party came too near: the rocks begin to shake and rise.
+func _rouse() -> void:
+	mood = Mood.ROUSING
+	_rousing = 0.0
+	AudioManager.play_sound(&"raise")
+	pass
+
+# Shakes every rock harder and lifts it higher as the rising goes on.
+func _shake() -> void:
+	var share: float = clampf(_rousing / maxf(rouse_time, 0.01), 0.0, 1.0)
+	for index: int in range(_guises.size()):
+		var jolt: Vector3 = Vector3(_rolls.randf() - 0.5, 0.0, _rolls.randf() - 0.5) * SHAKE \
+				* share
+		_guises[index].transform = Transform3D(_rests[index].basis,
+				_rests[index].origin + jolt + Vector3.UP * RISE * share * share)
+	pass
+
+# The rising is over: the rocks are gone, the foes stand where they lay, and they run the party
+# down.
+func _stand_up() -> void:
+	for index: int in range(figures.size()):
+		_guises[index].hide()
+		figures[index].show()
+		figures[index].react(&"grim")
+	mood = Mood.CHASE
+	_unseen = 0.0
+	pass
+
 # Where one foe walks in the pack's own frame: the leader at the front, the rest in a loose wedge
 # behind it, spaced by how big each stands.
 func _slot(index: int, count: int, one: Resource) -> Vector3:
 	if index == 0 or count <= 1:
 		return Vector3.ZERO
 	var beast: Nightmare = one as Nightmare
+	if beast == null and encounter != null and index < encounter.foes.size():
+		beast = encounter.foes[index]
 	var wide: float = SPACING * (beast.stature if beast != null else 1.0)
 	var row: int = int((index + 1) / 2)
 	var side: float = -1.0 if index % 2 == 1 else 1.0

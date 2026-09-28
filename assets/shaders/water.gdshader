@@ -1,16 +1,17 @@
 shader_type spatial;
 render_mode cull_back, depth_draw_always, shadows_disabled;
 
-// Every water in the world (`WaterBody`): the sea round the island, the pools inland and the
-// river. It is clear: what lies under it is the image already drawn, read through the surface and
-// bent a little by its waves, dimmed by the water the moonlight came down through and the water
-// the eye looks back up through, red first, so the bed sinks gradually into a deep blue glow of
-// scattered moonlight rather than into black, with the moon's caustics playing faintly over the
-// shallow bed. It gives back what stands over it by tracing each reflected ray through the image
-// already drawn (whoever wades in it, the banks, the rocks), and the sky where the ray finds
-// nothing. The wind ripples it lightly in gusts, leaving lulls that lie like mirrors; a river's
-// current carries its ripples downstream; whoever moves in it leaves rings and foam
-// (WaterRipples).
+// Every water in the world (`WaterBody`): the sea round the continent, the pools inland and the
+// rivers. It is clear: what lies under it is the image already drawn, read through the surface,
+// bent by its waves and wavering with a slow moving wobble (`refraction_wobble`), dimmed by the
+// water the moonlight came down through and the water the eye looks back up through, green first,
+// so the bed sinks gradually into a deep violet glow of scattered moonlight, the night sky's
+// colour, rather than into black, with the moon's caustics playing faintly over the shallow bed.
+// It gives back what stands over it by tracing each reflected ray through the image already drawn
+// (whoever wades in it, the banks, the rocks), only ever what stands above the surface, and the
+// sky where the ray finds nothing. The wind ripples it lightly in gusts, leaving lulls that lie
+// like mirrors; a river's current carries its ripples downstream; whoever moves in it leaves
+// rings and foam (WaterRipples).
 //
 // Foam is drawn as foam (foam_mat()): ragged, grainy patches that close over into a creamy sheet
 // where it is thick and break up into scattered blotches as it thins, with a speckle of bubbles
@@ -52,6 +53,7 @@ uniform vec3 murk = vec3(0.3, 0.14, 0.09);
 uniform float light_path : hint_range(0.0, 1.0) = 0.6;
 uniform float murk_blur = 0.25;
 uniform float refraction : hint_range(0.0, 0.2) = 0.02;
+uniform float refraction_wobble = 0.08;
 uniform float mirror : hint_range(0.0, 1.0) = 0.6;
 uniform float mirror_bend : hint_range(0.0, 1.0) = 0.15;
 uniform int trace_steps = 12;
@@ -200,8 +202,12 @@ vec2 screen_of(vec3 at, mat4 projection) {
 // What the surface gives back along a reflected ray, found in the image already drawn: the ray is
 // marched out in growing steps until it first passes behind something on screen, the crossing is
 // narrowed down, and the colour there comes back with how sure it is, fading toward the screen's
-// edges and with the length of the ray. Nothing comes back where the ray leaves the screen.
-vec4 traced(vec3 from, vec3 ray, mat4 projection, mat4 inverse_projection) {
+// edges and with the length of the ray. Nothing comes back where the ray leaves the screen. Only
+// what stands above the water can be given back: whatever the image shows under the surface (a
+// wader's legs, the bed, seen through the clear water) is passed by, since the reflected ray runs
+// above the water and could never meet it.
+vec4 traced(vec3 from, vec3 ray, mat4 projection, mat4 inverse_projection, mat4 inverse_view,
+		float surface) {
 	vec3 at = from;
 	float step = trace_first;
 	for (int index = 0; index < trace_steps; index++) {
@@ -211,7 +217,10 @@ vec4 traced(vec3 from, vec3 ray, mat4 projection, mat4 inverse_projection) {
 			return vec4(0.0);
 		}
 		float gap = -next.z - scene_distance(uv, inverse_projection);
-		if (gap > 0.0 && gap < trace_thickness + step) {
+		vec4 seen = inverse_projection * vec4(uv * 2.0 - 1.0, textureLod(scene_depth, uv, 0.0).r,
+				1.0);
+		float seen_height = (inverse_view * vec4(seen.xyz / seen.w, 1.0)).y;
+		if (gap > 0.0 && gap < trace_thickness + step && seen_height > surface + 0.04) {
 			vec3 near = at;
 			vec3 far = next;
 			for (int narrow = 0; narrow < TRACE_REFINE; narrow++) {
@@ -306,7 +315,8 @@ void fragment() {
 
 			vec2 cross_way = normalize(seaward + CROSS_WAY * tan(CROSS_TURN));
 			wave_tilt = (seaward * main.x / (swash_period * speed)
-					+ cross_way * cross.x / (cross_period * speed)) * fade;
+					+ cross_way * cross.x / (cross_period * speed)) * fade
+					* (1.0 - smoothstep(0.04, 0.3, footprint));
 			float since = fract(wave);
 			float near_crest = max(exp(-pow(since / 0.05, 2.0)),
 					exp(-pow((1.0 - since) / 0.035, 2.0)));
@@ -329,7 +339,11 @@ void fragment() {
 	float water_distance = -VERTEX.z;
 	float behind = scene_distance(SCREEN_UV, INV_PROJECTION_MATRIX);
 	float under = max(behind - water_distance, 0.0) * max(view.y, 0.05);
-	vec2 bent_uv = clamp(SCREEN_UV + NORMAL.xy * refraction
+	vec3 flat_view = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	vec2 wobble = noise_slope(at * 1.6 + vec2(TIME * 0.35, -TIME * 0.27)).yz
+			+ noise_slope(at * 3.1 + vec2(-TIME * 0.5, TIME * 0.41) + 7.3).yz * 0.5;
+	vec2 bent_uv = clamp(SCREEN_UV + ((NORMAL - flat_view).xy * refraction
+			+ wobble * refraction_wobble / max(water_distance, 1.0))
 			* clamp((behind - water_distance) * 0.5, 0.0, 1.0), vec2(0.002), vec2(0.998));
 	float bent_behind = scene_distance(bent_uv, INV_PROJECTION_MATRIX);
 	if (bent_behind < water_distance) {
@@ -378,7 +392,7 @@ void fragment() {
 		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 		vec3 calm = normalize(mix(up, NORMAL, mirror_bend));
 		vec4 found = traced(VERTEX, reflect(normalize(VERTEX), calm), PROJECTION_MATRIX,
-				INV_PROJECTION_MATRIX);
+				INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, world_spot.y);
 		reflected = mix(reflected, found.rgb, found.a);
 	}
 	ALBEDO = mix(deep_tint.rgb * (1.0 - through) * (1.0 - reflectance), foam_tint.rgb, foam);

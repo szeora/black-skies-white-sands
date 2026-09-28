@@ -7,7 +7,20 @@ GODOT="${GODOT:-/Users/grupotaak/Downloads/Jogos/Godot.app/Contents/MacOS/Godot}
 LOGS="${LOGS:-/tmp/bsws_probes}"
 mkdir -p "$LOGS"
 cp project.godot "$LOGS/project.godot.bak"
-trap 'cp "$LOGS/project.godot.bak" project.godot' EXIT
+# The probes change settings and save into the slots as they test the menus; the player's own
+# settings file and saves are kept aside and put back, so a run never leaves anything behind.
+USERDATA="$HOME/Library/Application Support/Godot/app_userdata/Black Skies White Sands"
+rm -rf "$LOGS/userdata.bak" && mkdir -p "$LOGS/userdata.bak"
+[ -f "$USERDATA/settings.json" ] && cp "$USERDATA/settings.json" "$LOGS/userdata.bak/"
+[ -d "$USERDATA/saves" ] && cp -R "$USERDATA/saves" "$LOGS/userdata.bak/"
+restore() {
+  cp "$LOGS/project.godot.bak" project.godot
+  [ -f "$LOGS/userdata.bak/settings.json" ] && cp "$LOGS/userdata.bak/settings.json" "$USERDATA/"
+  if [ -d "$LOGS/userdata.bak/saves" ]; then
+    rm -rf "$USERDATA/saves" && cp -R "$LOGS/userdata.bak/saves" "$USERDATA/"
+  fi
+}
+trap restore EXIT
 if [ "$#" -eq 0 ]; then
   set -- $(ls tests/probes | sed -n 's/_probe\.gd$//p')
 fi

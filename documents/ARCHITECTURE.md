@@ -23,10 +23,14 @@ reference.
 
 A fantasy RPG on a white-sand desert under a black sky.
 
-- **Overworld.** The player walks the Dreamer across a 3D desert seen from a fixed, angled camera in
-  the manner of Hades. The Dreamer starts alone and meets the others out here: recruits wait in the
-  sands, NPCs talk and serve, and packs of Nightmares wander or patrol, see the party in a cone,
-  and run it down.
+- **Overworld.** The player walks the Dreamer across a 3D continent seen from a low camera behind
+  the party that they turn and tilt, framed the way Elden Ring frames its rider: the white desert
+  round the tower, rocky mountains off to its left cut by trails, and a Mediterranean forest beyond
+  them, the whole continent standing over the sea on limestone sides the way the Amalfi Coast
+  does, and coming down to it only where sand meets it. The party jumps, slides and swims, and
+  lingers when the leader stands a while. The Dreamer starts alone and meets the others out here: recruits wait in the sands,
+  NPCs talk and serve, packs of Nightmares wander or patrol, see the party in a cone and run it
+  down, and in the mountains some lie in wait disguised as boulders.
 - **Battle.** Touching a pack starts a turn-based fight right there, in the manner of Clair
   Obscur: Expedition 33 — the party in a line on one side, its enemies in a line on the other, the
   camera over the acting character's shoulder with the commands beside them. Turns go by
@@ -39,8 +43,10 @@ A fantasy RPG on a white-sand desert under a black sky.
   every pool and rolls an omen that may bring a stranger. The party is chosen here.
 
 Everything drawn is a placeholder — Mixamo mannequins and capsules (`Avatar`, §18), boxes,
-cylinders and a generated island (§15a) — except the character portraits, the night sky and the
-title lettering. Every number is a placeholder, and so is every name that is not in GAME.md.
+cylinders, a generated continent (§15a), and free (CC0) trees, plants and rock scans standing in
+for Roberto's meshes (§15a, `assets/models/nature/SOURCE.md`) — except the character portraits,
+the night sky and the title lettering. Every number is a placeholder, and so is every name that is
+not in GAME.md.
 
 ---
 
@@ -52,7 +58,8 @@ title lettering. Every number is a placeholder, and so is every name that is not
       |
   interface   Title ──▶ Overworld (a Battle is staged inside it, then struck) ⇄ Tower ⇄ Loft
       |
-  world       Terrain · PlayerBody · FollowerGroup/Follower · EnemyGroup · Npc · NpcHost · Pickup
+  world       Terrain · Outcrops · Scatter · PlayerBody · FollowerGroup/Follower
+              EnemyGroup · Npc · NpcHost · Pickup
   world/tower TowerStation · Resident · TowerGrid · DailyEvent, in a 3D hall
       |
   battle      Battle: Formation (two lineups) · TurnCycle · PlayerController · ActionRunner
@@ -73,7 +80,7 @@ autoloads; the world hosts a battle through four public pieces — `hosted`, `FO
 and the `dismissed` signal — and never touches its internals.
 
 **Every scene runs standalone.** `battle.tscn` fights its exported `allies` against its exported
-`foes` (and its exported `ambush`, to try one); `overworld.tscn`, `tower.tscn` and `loft.tscn` call
+`foes`; `overworld.tscn`, `tower.tscn` and `loft.tscn` call
 `GameState.start_run(GameState.new_run())` when no run exists. A battle run alone adds
 `world/night.tscn` (sky and moon) and a flat `Terrain` (`world/terrain/terrain.tscn` with no
 heightmap) itself; a hosted one borrows the world's. This is how everything is tested, and it is
@@ -90,8 +97,8 @@ World. The pause menu sits over all of it.
 | Decision | Choice |
 | --- | --- |
 | Design source | `documents/GAME.md`. Anything the obsolete RPG document had that GAME.md does not is gone: areas, reach, positioning, hazards and field reactions, Move, armaments, armors, amulets, throwing, Guard, escape, battlefield events, the old kits |
-| Exploration view | A fixed, angled follow camera in the manner of Hades — with screen-relative movement and no camera input |
-| Battlefield | Two lineups facing each other across `Formation.LINE_GAP`; anyone may be aimed at from anywhere, so where a unit stands is presentation, never a rule |
+| Exploration view | An angled follow camera low enough to show almost to the horizon, which the player turns and tilts round the party with the mouse (its pointer hidden while exploring) or the right stick; movement is always screen-relative |
+| Battlefield | Two lines 12 m apart, each bowed back up to 2 m in its middle (the enemies' 1 m), 4 m between neighbours (more for a bigger body), on a 20 × 24 m footprint |
 | Battle view | The camera is always tied to a character: over the acting ally's shoulder with that ally on the left, the commands beside them and the enemies centre-right; in front of an acting enemy from the party's side. The combat interface mockup decides **where** each piece sits; the look stays the project's own Godot theme, portraits and sliding cards |
 | Commands | A diamond on the left: **Spell** above, **Action** and **Defiance** below (keys 2, 1, 3; pad Triangle, Square, Circle), **Item** (4) and **End Turn** under it; each opens its list of deeds. The buttons carry their key as small text until the button icons arrive as art |
 | Targets | Left and right walk the aim along what the deed can reach; the mouse points through the enemies' plates and the party's cards, never the 3D bodies |
@@ -100,10 +107,11 @@ World. The pause menu sits over all of it.
 | Defiances | Held as the whole of a turn not yet acted in, paid for only when enacted against an enemy's move, lapsing when the holder's turn comes round |
 | Elements | Stacks on the bearer, worn down one a turn (Bramble only when spent); pairs cancel, double or burst from one authored table |
 | Falls | A fall scars the attribute of the blow that caused it; scars stay until a healer takes them; a fourth fall costs a companion (by difficulty) and sends the Dreamer home |
-| Encounters | Packs wander or patrol, see in a cone and chase; touching starts the fight where it happens; whoever was unaware is ambushed. No escape |
-| Party | The Dreamer and up to three recruits; everyone else waits at the tower |
+| Encounters | Packs wander or patrol, see in a cone and chase; touching starts the fight where it happens. No ambush (dropped, September 2026), no escape |
+| Party | The Dreamer and up to three companions; everyone else waits at the tower. For this developmental phase every companion is on the roster from the start (§13) |
 | Gear | One ring each; armament and armor are part of a Character's outfit |
-| Terrain | One heightmap in metres (a float EXR) centred on the tower; a fight lies over the ground as it is (§15a) |
+| Terrain | One heightmap in metres (a float EXR) and one ground map whose alpha is the region (desert, mountains, forest); a fight lies over the ground as it is (§15a) |
+| Dressing | Trees, plants, roots and boulders are placed by rules from the ground map in cells streamed round the party, each model one `MultiMesh` a cell, in the manner of Horizon Zero Dawn's procedural placement; nothing of it is saved (§15a) |
 
 ---
 
@@ -138,7 +146,11 @@ JSON over `user://saves/slot<N>.json`, three slots, `VERSION = 7`. `save(slot, s
 ### SceneManager — `core/scene_manager.tscn`
 
 A `CanvasLayer` at layer 128 holding a black `ColorRect`. `go_to(path)` fades out over `FADE_TIME`
-(`0.25`), swaps the scene, waits two frames, fades back, and ignores calls while `busy()`. Routes:
+(`0.25`), says **"Loading…"** in the corner of the black (a first load compiles what the world
+draws, three to five seconds on an M4, longer from the editor), swaps the scene, waits two frames,
+fades back, and ignores calls while `busy()`; **a scene that cannot be loaded says so** on the black
+("Could not load …", `FAILED_HOLD` 3 s) and pushes the error to the Output, rather than leaving
+the screen black. Routes:
 `TITLE`, `WORLD`, `TOWER`. `swap(rearrange)` fades out, calls `swap`, and fades back without changing scene
 — the world stages and strikes its fights with it — and waits its turn instead of dropping when a
 fade is already running. Signal: `arrived(path)`.
@@ -155,16 +167,28 @@ raises it from silence over `FADE_TIME` (1.5 s) while the other falls, and stops
 end; a repeat of what is already playing is still ignored. `fade_music(seconds)` takes the music down
 without replacing it — what the victory beat uses — and `stop_music()` cuts both at once.
 
-**Ambience beds** run the same way on a second pair of players, on the `Sound` bus at
+**Ambience beds** run the same way on a second pair of players, on their own `Ambience` bus (sent
+into `Sound`, so the Sound volume governs them) at
 `BED_LEVEL` (−12 dB) under everything else, crossfading over 2.5 s: `play_ambience(&"sands")` in the
 world, `&"tower"` on both tower floors, `&"battle"` in a fight, and `play_ambience(&"")` anywhere that
-wants silence (the title), which fades the bed out.
+wants silence (the title), which fades the bed out. The world picks its bed by the region under
+the party (`Overworld.BEDS`: `sands`, `mountains`, `forest`), checked every `BED_CHECK` (0.5 s)
+and changed only once the region is well past halfway, so a walk along a border does not flicker.
 
-**Footfalls** are per material. `GROUNDS` names the surfaces (`sand`, `stone`, `water`) and `TREADS` how many
+**The pause menu muffles, it does not stop.** The AudioManager runs through a pause
+(`PROCESS_MODE_ALWAYS`), so the music and the bed play on behind the pause menu, and the menu's
+own sounds are heard. `muffle(true)` (the pause menu calls it on opening and `muffle(false)` on
+closing) eases a low-pass (`MUFFLE_CUTOFF`, 520 Hz), a drop in level (`MUFFLE_DROP`, −5 dB) and a
+small room's echo (`MUFFLE_ECHO`) onto the `Music` and `Ambience` buses over `MUFFLE_TIME`
+(0.35 s), as if heard through a wall; the effects are switched off again once cleared, so they
+cost nothing unheard.
+
+**Footfalls** are per material. `GROUNDS` names the surfaces (`sand`, `stone`, `grass`, `water`) and `TREADS` how many
 variants each has; `get_footstep(ground, index)` hands back one, cycling by index rather than rolling, so a
 walk sounds the same twice. `Walker` counts stride distance, and every `STRIDE` (2 m) rays straight
-down, reads the collider's group against `GROUNDS` — the sands' `Ground` body is in `sand`, the tower
-floors in `stone` — and falls back to its own exported `ground`; a walker wading more than 8 cm
+down, reads the collider's group against `GROUNDS` — the tower floors are in `stone`, and on the
+terrain the ground map decides (`Terrain.footing_at()`: rock or the mountains' scree is `stone`,
+thick life is `grass`, the rest `sand`) — and falls back to its own exported `ground`; a walker wading more than 8 cm
 deep (`WADE_HEARD`) splashes instead (`water`), before any ray. It plays through an
 `AudioStreamPlayer3D` it makes the first time it needs one, so followers are heard where
 they are, and a walker never pays for the node until it takes a step.
@@ -173,7 +197,7 @@ they are, and a walker never pays for the node until it takes a step.
 key under `assets/audio/`, loaded on `_ready` **only for keys nobody has filled**, so anything Roberto
 sets in the inspector or in code wins. The stings are **CC0** cuts from Kenney's free packs; the
 ambience beds are **synthesized placeholders** (a script, not a library: seamless by construction,
-which is what a looping bed needs); the music is four **CC0** pieces from OpenGameArt, one per place — `title` (*Fantasy: Rising Moon*),
+which is what a looping bed needs; the mountains' is a hollow wind, the forest's leaves and birds); the music is four **CC0** pieces from OpenGameArt, one per place — `title` (*Fantasy: Rising Moon*),
 `hub` for the tower and its floors (*Tragic Ambient Main Menu*), `world` for the sands
 (*Lonelyhood*) and `battle` (*Medieval: Battle*) — real compositions, not the looping jingle that
 had to be muted. `AudioManager.play_music()` ignores a repeat of what is already playing, so moving between
@@ -190,8 +214,20 @@ line in that theme.
 
 ### Settings — `core/settings.gd`
 
-`user://settings.json`: three bus volumes, fullscreen, window size, screen shake, the five **look
-toggles** (`LOOKS`: ambient occlusion, bloom, distance haze, shadows, brushwork) and the key
+`user://settings.json`: three bus volumes, fullscreen, window size, screen shake, the six **look
+toggles** (`LOOKS`: ambient occlusion, bloom, distance haze, shadows, brushwork, smooth edges; the
+last turns on the viewport's SMAA in `fit_render_scale()`, never TAA: TAA clamps each pixel to
+its neighbours' colours as the view moves, and a single-pixel star has no neighbour of its colour,
+so the stars went out whenever the camera turned and crept back once it stopped) and **a quality** (`quality`, `QUALITIES` Low, Medium, High; Low by
+default, Roberto's call, so the game runs on his Mac while he debugs): the 3D is drawn at 0.6, 0.8
+or all of the 1080 lines (`QUALITY_LINES`), the dressing, the grass and the fireflies reach 0.6,
+0.8 or all of their distance (`draw_reach()`, read by `Scatter`, `GrassField` and `Wildlife` when
+they are laid, so it takes hold at the next load), the volumetric haze is on only at High, and at
+Low the moon's shadows keep two cascades over 40 m (`GameEnvironment`). `set_quality()` also turns
+the smoothing off at Low (and ambient occlusion) and on above it; each can be turned back. Ambient
+occlusion
+**off by default** since the brighter night, where it cost about 6 ms a frame to darken creases
+the brief asked to lighten; a settings file saved earlier keeps its own choice) and the key
 bindings. A saved file that still carries the retired painted look's toggle has it ignored.
 `rebind(action, event)` erases that action's events and seats the new one; `clashes(action)` reports a
 duplicate binding; `reset_bindings()` reloads the project map; `set_look(key, on)` / `look(key)` carry
@@ -281,9 +317,9 @@ has no bag to reach into.
 
 ### Order — `actions/order.gd`
 
-`actor`, `action`, `target` (null for a whole side), `free` (costs nothing: an ambush), `readying`
+`actor`, `action`, `target` (null for a whole side), `free` (costs nothing: a granted action), `readying`
 (a Defiance held, aimed at nobody yet) and `option`. `Order.on()`, `Order.everyone()`,
-`Order.gratis()`, `Order.hold()`; `turned_on()` re-aims a copy, which is what a blow taken in an
+`Order.hold()`; `turned_on()` re-aims a copy, which is what a blow taken in an
 ally's place needs.
 
 ### Outcome — `actions/outcome.gd`
@@ -306,8 +342,11 @@ preview text, gates indented under their odds).
 ## 6. The formation — `battle/formation.gd`
 
 The battlefield is **two lineups** (GAME.md, Battlefield): the party at `x = −LINE_GAP / 2` in the
-stage's own frame, its enemies at `+LINE_GAP / 2`, each side one beside the other along z, in
-roster order, spaced `SPACING` apart and more for a bigger body (`stature`). `seat_of(unit)` is the
+stage's own frame, its enemies at `+LINE_GAP / 2` (12 m apart, so the fight shows more of the
+place round it), each side one beside the other along z, in roster order, spaced `SPACING` apart
+and more for a bigger body (`stature`), and **bowed into a gentle arc**: the middle of a line
+drawn back from the other side by up to `ARC_DEPTH` (2 m, `FOE_ARC` 1 m for the enemies), its ends
+forward, the way a party stands rather than a rank on parade. `seat_of(unit)` is the
 one rule for where anyone stands; `arrange()` puts everyone there at once, and `march_in()` walks
 both sides on from where they stood in the world (or from the wings) and returns how long it takes.
 Nobody moves during a fight; the fallen keep their places, a companion lying where they fell.
@@ -464,8 +503,7 @@ and notes `rallies`, which sorts it first in the next round. Characters have no 
 
 | State | Enter | Process → |
 | --- | --- | --- |
-| `Opening` | `Battle.open_stage()`: both sides walk on; holds for the walk | `Ambush` |
-| `Ambush` | Lines up the ambushing side, if anyone was caught unaware | pushes each one's free one-Energy strike on a random enemy (`Battle.ambush_strike()`), one at a time; then `Round` |
+| `Opening` | `Battle.open_stage()`: both sides walk on; holds for the walk | `Round` |
 | `Round` | `open_round()`: number up, queue sorted by Dexterity | `Turn` |
 | `Turn` | — | verdict → `Finish`; queue empty → `Close`; else `open_turn(unit)`, then `Player` or `Enemy`, or the next unit when it `skips` |
 | `Player` | Hands the unit to `PlayerController` | waits on the runner and `committing()`; End Turn, a Defiance held, a fall or **nothing left that can be done** → `Turn` |
@@ -521,7 +559,7 @@ Battle (Node3D)
 ├── Runner (ActionRunner)
 ├── Formation (Formation)
 ├── Entities (Node3D)                 the units, built from characters/entity.tscn
-├── Cycle (TurnCycle) + Opening/Ambush/Round/Turn/Player/Enemy/Close/Finish
+├── Cycle (TurnCycle) + Opening/Round/Turn/Player/Enemy/Close/Finish
 ├── Controller (PlayerController) + Idle/Chosen/Aiming/Busy
 ├── Goals + Rout/Wipe
 └── Hud (BattleHud), Result (ResultScreen)
@@ -529,7 +567,7 @@ Battle (Node3D)
 ```
 
 **Alone or hosted.** With `hosted` false, `_ready()` adds `world/night.tscn` and a flat terrain,
-fights the exported `allies`, `foes` and `ambush`, and Continue travels as it always did. The world
+fights the exported `allies` and `foes`, and Continue travels as it always did. The world
 sets `hosted`, places the node where the pack was touched, at the mean height of the ground under
 its footprint and turned so the party's side faces the way it came (§15); the battle then borrows
 the world's sky and ground, and Continue only emits `dismissed`. `_ready()` reads
@@ -668,7 +706,10 @@ by article and tier. The `Inventory` is the party's: `currency` (Sora) and `item
 
 Authored placeholders, all numbers the balance pass's: **Wisp** (the easy one near the tower),
 **Husk** (Bleeding Crunch and Ravage, the mockup's; Snap, a Defiance), **Wraith** (Chill, Hex; Veil,
-a Defiance that dodges), **Behemoth** (stature 2) and the **Leviathan** out at sea. An `Encounter`
+a Defiance that dodges), **Behemoth** (stature 2), the **Leviathan** out at sea and the **Golem**
+(stature 1.4; Stone Fist, a blow laying earth, and Rockslide on the whole party), who lies in wait
+as a boulder in the mountains' basins, three to a `Golem Ambush` (`world/library/golems.tres`).
+An `Encounter`
 lists its Nightmares and any **villains** — full Characters fighting on the foes' side with their
 own kits and brains.
 
@@ -685,11 +726,15 @@ Smith, the Merchant), since GAME.md gives everyone a sheet.
 
 ### Who the game starts with
 
-**The Dreamer, alone** (GAME.md): `core/library/start.tres` holds only them and two potions.
-Companions join by being met — `Npc` recruits in the world (§15), placed near the tower as
-placeholders (Adam, Eleonora, Gwendolyn, Trevelyan) — or by the stranger omen at the tower, which
-lists all 24 and brings one the run does not have. A recruit joins the party while it has room and
-waits at the tower otherwise. `NewGamePanel` asks for a name, a class, one of that class's six
+**For this developmental phase, everyone** (Roberto's call, overriding GAME.md's Dreamer alone
+for now): `core/library/start.tres` lists the Dreamer, every one of the 24 companions and two
+potions, and `GameState.new_run()` sets the first four of that list marching — the Dreamer with
+**Adam** (the human warrior), **Illyas** (the faerie rogue) and **Lunarica** (the daemon cleric).
+The other 21 wait at the tower as residents, swapped in through the PartyPanel. Reordering that
+list is how the starting party changes. The recruiting itself stays built: an `Npc` recruit set
+down in the world (§15) still joins when spoken to, and the stranger omen still brings one the run
+does not have (today none is missing, so it brings nobody). A recruit joins the party while it has
+room and waits at the tower otherwise. `NewGamePanel` asks for a name, a class, one of that class's six
 archetypes, a portrait and a difficulty; `Character.dreamer()` makes the player — race Dreamer
 (immortal), cognomen **"Vanquisher of the Night"**. **The leader is locked into the party**.
 
@@ -725,7 +770,7 @@ the difference.
 **Difficulty never touches a stat.** The three modes change **only what a fall costs** (the table
 below). What makes a fight harder is **which foes are in it** — every encounter is authored by
 hand. `BattleRequest.against()` carries the encounter, its key, a seed from that key and the day
-(so the same pack on the same day replays alike), where everyone stood, and who was ambushed.
+(so the same pack on the same day replays alike) and where everyone stood.
 
 **Death and difficulty.** `SaveData.apply_result()` sends every fall through `_wound()`, which
 scars **the attribute the felling blow was driven by** (`BattleResult.fell`) and follows the
@@ -806,32 +851,35 @@ face. Anything older than `OLDEST`, or newer than `VERSION`, is **refused** rath
 ## 15. The overworld — `world/`
 
 `overworld.tscn` is one 3D scene on a heightmap terrain (§15a); Roberto's terrain replaces the
-placeholder desert by replacing one file.
+placeholder continent by replacing its files.
 
 ```
 World (Node3D)
 ├── Night (world/night.tscn)         the sky shader, the moon and a faint fill light
 ├── Terrain (world/terrain)          the heightmap ground and its collision (§15a)
-├── Sea (world/terrain/sea.tscn)     the sea round the island, a WaterBody, and its shore (§15a)
-├── Inland (Node3D)                  the pools (pool.tscn) and the river (river.tscn), WaterBodies
-├── Ripples (WaterRipples)           the rings and foam bodies leave on the water (§15a)
-├── Surf (world/terrain)             the waves crashing on whoever stands in them, and on rock (§15a)
+├── Outcrops (world/terrain)         the rock meshes standing on it: formations, crags, sea rocks
 ├── Growth (BranchingGrowth)         the blue grass spreading from the Tower over the sand (§15a)
 ├── GrassField (world/terrain)       the Tower's blue grass, laid round the camera (§15a)
-├── Meadow (GrassField)              green grass wherever life is painted on thick (§15a)
-├── Vegetation (world/terrain)       weed in the river and seagrass offshore (§15a)
-├── Boulders (world/terrain)         the stones fallen round the rock formations (§15a)
+├── Meadow (GrassField)              the green grass of the mountains and the forest, one field (§15a)
+├── Scatter (world/terrain)          trees, bushes, rosemary, roots and boulders, in cells (§15a)
+├── Vegetation (world/terrain)       weed in the rivers and seagrass offshore (§15a)
 ├── GrassBend (world/terrain)        where walkers have pushed the grass aside (§15a)
-├── SandMarks (world/terrain)        the prints feet leave in the sand, their puffs and grains (§15a)
+├── Sea (world/terrain/sea.tscn)     the sea round the continent, a WaterBody, and its shore (§15a)
+├── Inland (Node3D)                  Pool1..9 (pool.tscn) and River, River2, River3 (river.tscn)
+├── Ripples (WaterRipples)           the rings and foam bodies leave on the water (§15a)
+├── Wildlife (world/wildlife)        flocks, fish, frogs and fireflies kept round the party
+├── NightCalls (world)               owls calling from the trees round the party (§18)
+├── Surf (world/terrain)             the waves crashing on whoever stands in them, on rock and
+│                                    along the nearby shore (§15a)
+├── SandMarks (world/terrain)        the prints feet leave in the sand, their puffs, grains, slides
 ├── DeepSeaGuard (world)             what rises against a swimmer out over the deep sea (§15a)
-├── Dust (world/dust.tscn)           motes drifting around the leader, hidden during a fight
-├── Camera (Camera3D, WorldCamera)   the fixed, angled follow camera
+├── Camera (Camera3D, WorldCamera)   the low, turnable follow camera
 ├── Actors (Node3D)
 │   ├── Tower (StaticBody3D) + Gate (Station) + Home (Marker3D)
 │   ├── PlayerBody (CharacterBody3D)
 │   ├── FollowerGroup (Node3D)              spawns the followers
 │   ├── Pack1..5 (EnemyGroup)               Pack4 walks a route of Waypoint markers
-│   ├── Adam, Eleonora, Gwendolyn, Trevelyan, Healer (Npc)
+│   ├── Golems1..5 (EnemyGroup, dormant)    lying in wait as boulders in the mountains' basins
 │   └── Relic1..4
 ├── Battle                           only while a fight is staged
 ├── Hud (WorldHud)                   day, Sora, the interact prompt, news, the corner map
@@ -839,19 +887,38 @@ World (Node3D)
 └── Overlay/Service (ServicePanel)   what an NPC does after the talk
 ```
 
-- **`WorldCamera`** (`world/world_camera.gd`) follows a target at a fixed `angle` (36° below the
-  horizon), `bearing` (45° around) and `distance` (30 m, FOV 26° — narrow, so the view stays close
-  to flat and bodies at the edges do not lean), easing toward it. **One framing serves every
+- **`WorldCamera`** (`world/world_camera.gd`) frames the party **the way Elden Ring frames its
+  rider**: behind and a little over the leader, looking past their head (`lift` 2.4 m over their
+  feet) so they stand low on the screen with the world ahead of them, at a tilt of 14° over the
+  horizon, a bearing of 45° to start, an arm of 13 m and a 55° lens. **One framing serves every
   place** — the sands, the tower hall, the loft — read from `world/framing.tres` (`CameraFraming`),
-  so tuning it tunes them all and no scene can drift from the rest; an optional `bounds` rectangle keeps
-  its focus inside a room, which the tower uses. It takes no input: the frame is authored, as in
-  Hades. `yaw()` is the bearing in radians, which the world also turns its battles by.
-  **It also clears its own view**: `_cloak()` casts rays from the camera to the leader's feet,
-  chest and head and a little to either side (`VEIL_SPOTS`, up to `VEIL_DEPTH 3` bodies deep
-  each) and eases whatever it finds to `transparency 0.8`, easing it back only once the way has
-  been clear for `VEIL_LINGER` (0.75 s) — so a tower, a rock or a wall never hides the party at
-  this angle, and walking along the edge of one never fades it in and out at every step, which
-  flashed the ground behind a tower as big as the view.
+  so tuning it tunes them all; an optional `bounds` rectangle keeps its focus inside a room.
+  **The player turns and tilts it** with **the mouse** (`MOUSE_TURN` 0.15° a pixel, `MOUSE_TILT`
+  0.1°) or **the right stick** (`turn_left`/`turn_right`, `tilt_up`/`tilt_down`) at `TURN_RATE`
+  (120° a second) and `TILT_RATE` (45°), easing there (`TURN_EASE`), the tilt held between
+  `TILT_LEAST` (−25°) and `TILT_MOST` (60°). **Tilted down to look up, it swings under toward the
+  leader's feet and shows the sky**: the arm draws in from `distance` at the framing's own tilt to
+  `near_distance` (5 m) at the lowest (`_reach()`), and lengthens a quarter looking down. **Its arm
+  never goes into the ground** (`ground_mask`, the Ground layer; the tower's rooms add World): a
+  ray from the focus out along the arm stops it short where the ground rises behind the party,
+  pulled in at once and let out again slowly (`ARM_EASE`), and it never sits lower over the ground
+  than `CLEARANCE` (0.35 m). **The mouse is the camera's while exploring**: it captures and hides
+  its pointer whenever it may turn (`_hold_mouse()`), and shows it again the moment the party is
+  held, the pause menu opens, or the camera leaves the scene. `turn()`, `tilt()`, `face()` and
+  `pitch_to()` do it from code. Walking reads the camera's right and back each frame, so up is
+  always up the screen, however turned. `yaw()` is the bearing in radians.
+  **It shows the party through what stands in the way only when that hides most of them**
+  (`_cloak()`): it casts nine rays from the camera to the leader's body (`VEIL_SPOTS`, a 3 × 3 over
+  feet, chest and head), and once `CLOUDED_FROM` (0.6) of them meet a solid body (the World layer:
+  an outcrop, the tower, a trunk's or a boulder's shape) `clouded` eases up to 1, and back down
+  once the view has been clear for `VEIL_LINGER` (0.75 s). The world hands `clouded` to every piece
+  of dressing as `sight_open` (`Overworld._open_sight()`, dressing.gdshaderinc), which dithers the
+  hole round the line to the party; a plain mesh in the way (a tower's walls) fades to
+  `transparency 0.8` instead. A trunk or a bush that hides a sliver of the party never opens it,
+  and nothing is faded any more by a ray that merely touches it — the ghostly, half-drawn rocks
+  the old veil left (a transparent mesh drawn from both sides sorts its own faces wrongly).
+  The ground opens its own hole (`Terrain.see_through()`) only where it hides the leader's chest
+  and head both.
 - **Movement is interpolated.** The project turns on physics interpolation
   (`physics/common/physics_interpolation`): walkers move in the 60 Hz physics step and every frame
   draws them between their last two steps, so walking is smooth on a 120 Hz screen, where it used to
@@ -864,7 +931,17 @@ World (Node3D)
 - **`PlayerBody`** is a `Walker` — a `CharacterBody3D` with gravity that turns to face where it goes.
   WASD is read against the current camera's right and back vectors, so up is always up the screen,
   eased toward `speed 6` m/s. `shelter(time)` makes it untouchable for a moment, and `touchable()` is
-  what the packs ask.
+  what the packs ask. **It jumps** on `jump` (`Walker.jump()`: `JUMP_SPEED` 7 m/s, about a metre,
+  steering only `AIR_GRIP` in the air; walking off an edge falls the same way) and emits `jumped`,
+  and **it slides** for as long as `slide` is held (`Walker.slide()`, from a walk or faster: it sets
+  off at `SLIDE_BOOST` its pace, turns only slowly, `SLIDE_STEER`, is pulled faster down a slope by
+  `SLIDE_PULL` a unit of grade and slowed by `SLIDE_FRICTION` on the level, up to `SLIDE_MOST`
+  16 m/s, and ends of itself below `SLIDE_LEAST`), so sliding carries the party down a descent
+  faster than it runs. **Slopes change the walk**: `grade` is the rise over run along the way it
+  goes, and a climb steeper than `CLIMB_FROM` (0.2) slows it toward `CLIMB_SLOW`, a descent toward
+  `DESCENT_SLOW`. Every walker tells its body how it moves each step (`Avatar.set_motion()`: ground,
+  air, slide, swim), so the body plays the take-off, the jump's loop and the landing, the slide,
+  and leans into a climb or back against a descent (§18).
 - **`FollowerGroup` and `Follower`.** One follower per party member after the leader, each holding a
   **slot in a diamond** the way Final Fantasy XV marches: `PlayerBody.slot_for(place)` gives the two
   flanks (`SLOT_BACK 1.75` m behind, `SLOT_ASIDE 1.75` m aside) and the tail (`SLOT_TAIL 3.5` m
@@ -893,25 +970,53 @@ World (Node3D)
 - **They are not twitchy.** Following has hysteresis: a follower starts walking only when its slot is
   `SETTLE 0.6` m away and stops again within `REST 0.25` m, so a step by the leader no longer
   shuffles the whole line.
+- **They jump and slide with the leader**: each springs a beat after them (`JUMP_LAG` 0.12 s a
+  place in the trail, on `PlayerBody.jumped`), and slides while the leader slides.
+- **They linger.** Once the leader has stood still `LINGER_AFTER` (5 s) and a follower has come to
+  rest, it **lingers**: it stays where it is whatever the leader does, each on its own, never
+  talking and never turned to the others, until the leader walks off further than `LINGER_REACH`
+  (9 m), when it runs after them. It works through **poses of its own**
+  (`Character.resting_poses()`: the Character's own `rest_poses` when Roberto gives any, otherwise
+  its vocation's placeholder set in `Character.RESTING_BY_VOCATION`: the warrior's guard, folded
+  arms and raised shield, the rogue's squat, crouch ready to spring and folded arms, the wizard's
+  spell held in the hands, torch and squat, the cleric's kneel, lantern and folded arms), each
+  companion starting on a different one and changing every 9–18 s (`POSE_LEAST`, `POSE_MOST`) on
+  a seeded clock of its own, turning slowly to look a way of its own (`GAZE_SWING` either side). **A lingering
+  companion can be talked to**: within `Overworld.TALK_REACH` (2.5 m) the prompt offers "Talk with
+  …", and the talk opens the Hades-style conversation between the leader and them, the two turned
+  to each other, with the next of the placeholder banters (`Overworld.BANTERS`,
+  `dialogue/library/banter_*.tres`, Roberto's to write).
 - **Everyone faces where they walk.** `Walker._turn()` eases the body's yaw toward its motion every
   frame, and `floor_snap_length` keeps them on slopes, so the tower stair can be climbed.
 - **The map.** `WorldMap` (`interface/world/map.gd`) draws one **pre-rendered aerial image** of the
-  whole island (`assets/textures/placeholder/world_map.png`) and paints marks on it from world coordinates.
+  whole continent (`assets/textures/placeholder/world_map.png`) and paints marks on it from world coordinates.
   **The corner map follows the party** (`follow`): the leader stays at its middle and the sheet
-  slides under them, showing `view_span` (160 m) of the island, clipped to the corner; the pause
-  menu's Map page shows the whole sheet.
+  slides under them, showing `view_span` (400 m) of the continent in a circle (`circular`), **turned
+  with the camera** (`turn` = the camera's bearing, handed in by `WorldHud.draw_map()`), so up on
+  the map is always the way the camera looks. The pause menu's Map page shows the whole sheet and
+  **zooms and drags** like an image program's hand tool: the wheel and a pinch zoom round the
+  pointer (`zoom_at()`, up to `ZOOM_MOST` 12×), a drag or a two-finger swipe slides it
+  (`pan_by()`), held on the sheet, and a click that did not drag sets or lifts a pin; buttons zoom
+  and show the whole map again for a controller. The sheet is drawn as one textured polygon (the
+  circle, or the page's rectangle) whose corners carry the sheet's coordinates, so turning,
+  zooming and panning are all one mapping.
   **The sheet is turned to the camera**, because the Eye looks along a 45° bearing and a north-up map
   would send the player diagonally: it is rendered by an orthographic camera pitched −90° and yawed
-  to `WorldCamera.bearing`, with the moon's shadows off so the sheet carries no sun, `size` 512 m
-  (the island and a band of sea round it) at 1024². `WorldMap.turn` (45°) and
-  `WorldMap.span` (512 m) repeat that same transform, so `to_pixels()` and `place_of()` convert both
-  ways and **right on the screen is right on the map**. Re-render it with a throwaway probe whenever
-  the ground or the night changes, hiding whatever stands or is gathered (packs, relics, the party,
-  the dust), the HUD, the pause button and the vignette, with the fog off and every water's glitter,
-  gloss, sheen, wind and swell at 0 (from straight above, the moon's reflection covers a quarter
-  of the sea, and ripples would freeze into the picture): the sheet
-  shows the relief
-  and the tower and the rock formations, and the marks carry the rest. The world feeds it every frame
+  to `WorldCamera.bearing`, with the moon's shadows off so the sheet carries no sun, `size` 2200 m
+  (the continent and a band of sea round it) at 2048², centred on `WorldMap.sheet_middle`
+  (−428, 392) — the continent's middle, not the tower. `WorldMap.sheet_turn` (45°),
+  `WorldMap.span` (2200 m) and `sheet_middle` repeat that same transform, so `to_pixels()` and `place_of()` convert
+  both ways and **right on the screen is right on the map**. Re-render it with a throwaway probe
+  whenever the ground or the night changes: **one shot** through a `SubViewport` holding only an
+  orthographic camera sharing the world (tiling it from several shots leaves seams, since the
+  shading moves with the camera), hiding whatever stands or is gathered (packs, relics, the party,
+  the dust), the HUD and the vignette, with the fog, SSAO, glow
+  and shadows off, every water's glitter, gloss, sheen, sky, stars, wind and swell at 0 (from straight above,
+  the moon's reflection covers a quarter of the sea, and ripples would freeze into the picture),
+  and every Scatter cell within reach filled first: the sheet shows the relief, the tower, the rock
+  and the canopy, and the marks carry the rest. Today's placeholder sheet also has thick life
+  tinted a little greener in the picture afterwards, so the forest and the mountains' valleys read
+  at a glance. The world feeds it every frame
   (`Overworld._map_marks()`): the Tower, every pack, every relic still out there, and the party.
   The same control fills the **Map page** of the pause menu, where `pinning` is on: clicking the
   sands drops a pin, clicking a pin lifts it, and the pins live on the run (`SaveData.map_pins`,
@@ -925,24 +1030,45 @@ World (Node3D)
   `chase_speed`; **RETURN** — it lost them for `lost_time`, strayed past `leash` from home, or the
   party became untouchable, and walks home. **It sees only in a cone** (`sight_range`,
   `sight_angle`) in front of it, never behind, so the party can walk up on it unseen. Touching
-  (`touch_range`, any figure) emits `engaged(group, ambush)`: **`ambush_now()` is the party's when the
-  pack never noticed them** (CALM or RETURN), the pack's when it ran them down (CHASE), and nobody's
-  in between. It walks on the ground (`Terrain.ground_at()`) and only where the world's
+  (`touch_range`, any figure) emits `engaged(group)`. It walks on the ground (`Terrain.ground_at()`) and only where the world's
   `_walkable()` lets it — dry enough to stand, not a cliff — so it never wades after the party. Its
   figures have no collision.
+  **A pack can lie in wait** (`dormant`, the mountains' `Golems1..5`), after the reference
+  project's golems: in **DORMANT** each foe lies as a boulder (`guise`, a rock scan sized by
+  `guise_size` and the foe's stature, painted with the ground's own stone and sunk a quarter into
+  the ground), its figures hidden, the pack still and off the map (`lurking()`), with only a slow
+  breath out of step between the rocks to give it away. Once the party is within `rouse_range`
+  (7 m) it goes **ROUSING**: the rocks shake and rise over `rouse_time` (1.25 s), nothing stops
+  it, and then the foes stand where they lay and **CHASE**. Back home after a chase it lies down
+  again. Its basin is a clearing in the rock with rough boulders strewn round its rim, so
+  the golems' rocks are among others.
 - **`Npc`** (`world/npc.gd`/`.tscn`) is someone standing in the world who talks: a `Character`
   sheet (GAME.md gives everyone one), a `role` and, for a merchant, its `stock`. A **recruit** joins
   the roster once spoken to, and is not placed again once the run has them; a **healer** takes scars
   away, a **smith** raises a ring's tier and a **merchant** sells, each through the `ServicePanel`
-  after the talk. **`NpcHost`** (`world/npc_host.gd`) is the one flow, shared by the world and the
-  loft: the prompt as the party walks up, the `Conversation`, then the recruit or the service.
+  after the talk. **`NpcHost`** (`world/npc_host.gd`) is the one flow, shared by the world, the
+  hall and the loft: the prompt as the party walks up, the `Conversation`, then the recruit or the
+  service. It acts only on talks it started, so the hall's residents can share its `Conversation`.
+  **For this developmental phase no NPC stands in the world**: the Healer is in the tower hall,
+  the Smith and the Merchant in the loft, and every companion already on the roster (§13, §16).
+- **`Wildlife`** (`world/wildlife/`) keeps the small life of the world round the leader, stocked
+  every `STOCK_EVERY` (0.5 s) a little way off where a spot suits it and let go once left well
+  behind or fled, from a seeded generator: **flocks** (`Flock`) of bats over the green and gulls
+  over the sands, wheeling round a drifting middle, their silhouettes built in code and their wings
+  beaten in `assets/shaders/flap.gdshader`; **schools** (`School`) of Quaternius's fish circling a
+  little under any water deep enough, scattering off and down when a walker wades close; **frogs**
+  (`Frog`) on the banks of the forest's and mountains' waters, found from a spot in the water and
+  the first ground a step out that stands over its level, croaking now and then and hopping in when
+  a walker comes close; and **fireflies**, 160 glowing motes drifting and blinking over the green,
+  bright enough for the bloom. Each creature shares `Critter`: its model fitted to a length and
+  turned to face −z, a clip looped, and the nearest walker. Placeholders, for Roberto's own.
 - **`Pickup`** bobs and turns over the sand with a small light, and is gathered once by key, putting
   its `Article` in the inventory.
 - **`TowerStation`** (`world/tower/tower_station.tscn`) is an `Area3D` reach box with a tinted plinth and a floating
   name; the world's tower door hides both.
 - **Sight.** Packs and relics fade in within the PlayerBody's `sight` (24 m) over an 8 m band, and
   out beyond it.
-- **Bounds.** There are no walls anywhere, visible or not. The island is ringed by the sea; the
+- **Bounds.** There are no walls anywhere, visible or not. The continent is ringed by the sea; the
   party can wade out and swim, and what stops them going far is shown, not blocked: out over the
   deep sea something vast circles closer and strikes (§15a).
 - **Every body is a `Avatar`** (`characters/avatar.tscn`), the same stand-in the battle uses.
@@ -951,7 +1077,7 @@ World (Node3D)
 
 1. freezes the PlayerBody, takes the bearing and holds the sands still (`Actors` is disabled, so
    nothing walks, bobs or triggers);
-2. `GameState.start_battle()` records the encounter, where everyone stood and **who was ambushed**;
+2. `GameState.start_battle()` records the encounter and where everyone stood;
    `SceneManager.swap()` fades to black and `_host()` instances `battle.tscn` with `hosted`, on the
    pack's spot, turned to the bearing; the walkers, the pack, the HUD and whatever stands on the
    battlefield (props, relics, another pack) are hidden, and everyone walks on from where they stood;
@@ -990,21 +1116,75 @@ whatever the Ground layer holds.
 ## 15a. The terrain — `world/terrain/`
 
 **The ground is one heightmap.** `Terrain` (`world/terrain/terrain.gd`, `terrain.tscn`) builds
-everything from its `heightmap`: a float EXR in metres, centred on the tower,
-`world/terrain/height.exr`, **1201 × 1201 samples at `pixel_size` 0.5 m** today (600 m a side). What
-makes a good one — format, orientation, the rules the game relies on, and how to export from
-Blender or a terrain tool — is `documents/TERRAIN.md`, written for Roberto. The placeholder island
-is written into that same file by `world/terrain/placeholder_desert.gd`, a headless script taking
-about 11 s, so replacing it is replacing a file.
+everything from its `heightmap`: a float EXR in metres, `world/terrain/height.exr`, **4097 × 4097
+samples at `pixel_size` 0.5 m** today (2048 m a side), centred on the `Terrain` node, which stands at
+(−384, 0, 384) so the file covers the continent rather than a square round the tower. What makes a
+good one — format, orientation, the rules the game relies on, and how to export from Blender or a
+terrain tool — is `documents/TERRAIN.md`, written for Roberto. The placeholder continent is
+written into that same file by `world/terrain/placeholder_world.gd`, so replacing it is replacing
+files.
+
+**The placeholder continent** is laid out in the camera's frame (`u` right on the screen, `v` up
+it; world x = (u − v)/√2, z = (−u − v)/√2), three regions melted into one coast (a smooth union,
+`UNION` 140 m, cut by coves): **the white desert** round the tower (`DESERT_RADII` 390 × 320 m,
+twice the old island's width) with dune fields and crescent dunes mostly toward the right, four
+dry lakes crusted with salt, seven pools and six clusters of rock formations; **the mountains**
+off to its left (`RANGE_MIDDLE`), foothills rising to peaks of about 62 m, cut by **valleys**
+along three trails and their connectors — a flat floor 22 m wide (`VALLEY_HALF`), graded at most
+0.08, with a packed-dirt path 3.6 m wide down its middle (`PATH_HALF`) and grassy verges either
+side — that open every hundred metres or so into seven round basins 60 to 68 m across, two of
+them holding tarns; and **the forest** (`WOODS_MIDDLE`, 430 × 560 m) wrapping round the
+mountains' far end, low hills of lush soil (`WOODS_LIFE` 0.78), and two rivers (trails there are narrow, `TRAIL_HALF`, the floor a valley's only in the
+mountains). **The valleys' walls are gentle and capped**: from the floor they ramp up over
+`RANGE_WALL` (26 m) to at most `WALL_CAP` (7 m) above it, then rise no steeper than `WALL_SLOPE`
+(0.55, about 29°) toward the peaks, and crags stand at least `CRAG_CLEAR` (36 m) off a path, so
+walking a valley is never walking a slot between cliffs. The first cut (5 m trails between walls
+capped at 10 m and 40°) read, in Roberto's words, as a mess with hardly a path worth taking.
+**The continent stands high over the sea on rocky sides** (Roberto's call, after the Amalfi
+Coast): the sea lies at `SEA_LEVEL` −11 m, well under the land, and everywhere but the desert the
+coast is a rocky side (`_coast()`, `_cliffy()`): the land rounds over a shoulder `SHOULDER` 12 m
+wide, the grass giving way to scrub and rock showing through it in patches (the rock comes in by
+slope gradually outside the mountains, `_finish_row()`), into a face whose run is `CLIFF_RUN` of
+its height (at least `CLIFF_LEAST` 6 m tall) down to deep water at its foot, with limestone faces
+stood along it as meshes (`_stand_sea_cliffs()`). **The land comes down to the sea only where
+sand meets it**: all along the desert, and in the coves the coast cuts in and wherever a river
+reaches the sea, as a beach rising no steeper than `BEACH_GRADE` (0.2) from a 7 m low beach, of
+pale pebbles outside the desert. **Beds never step**: a trail meeting another takes that one's bed at the joint (`_joined_beds()`,
+within `JOIN_REACH`), and wherever two beds lie near each other they are blended by nearness
+(`BED_SOFT`, 7 m) rather than cut over at the halfway line — the cut-over raised a sheer wall
+across a valley where two beds differed by metres, cutting the path off. The terrain probe walks
+every path cell inland of the waters and fails on any steeper than 26°. **Each river's water is worked out from the land**
+(`_level_course()`): the course is walked from its mouth, its water set `RIVER_SINK` under the
+lowest land near it and never rising on the way down, then smoothed and the valley carved to
+hold it (`RIVER_HOLD`), so no river runs on a bank of its own over the land it crosses — the first
+try, levelled from its spring, put the forest's water 14 m over ground 3 m high. It prints the
+pools it dug and the middle of every basin, for `overworld.tscn` to place the pools and the
+golems. **It runs as ten processes**: GDScript threads contend so badly that ten threads ran no
+faster than two, so the master hands each copy of itself a band of rows (`BANDS`, parts under
+`user://world_parts`) and puts the parts together, about 45 s on this machine (165 s in one
+process).
 
 **The ground map.** Beside the heightmap lies `world/terrain/ground.png` (`Terrain.ground_map`), an
 image of the same size saying what covers the ground: **red is rock** whatever the slope, **green
-is damp sand**, **blue is how alive the ground is** — lush soil from 0.75 up, dry dirt and
-gravel round 0.3, sand under about 0.1, and grass (the `Meadow`) from 0.6 up; alpha is free for
-whatever Roberto's map brings. **This island is a desert of white sand**: the generator bakes blue
-only into the river's bed and a couple of metres up its banks (`SOIL_REACH`), at half life
-(`SOIL_LIFE`: soil, never grass), and none round the pools. Anything more is painted (below). It
-fixes
+is damp sand**, **blue is how alive the ground is** — in the desert lush soil from 0.75 up, dry
+dirt and gravel round 0.3, sand under about 0.1; **outside the desert it is bands**: a path from
+**a path at the top of the scale** (from 0.9, `path_from`; the generator lays them at 1.0), a
+grass-green floor from 0.5 (`floor_from`) to about 0.88, where the grass field grows, bare earth
+round 0.46, and beach sand under 0.1. The path sits above every grass on purpose: grass fading
+into a path then passes through nothing but grass. Two earlier bands drew false paths — a path at
+0.3 under grass at 0.66 painted a thin path along every verge, and earth between them a pale rim
+along every path — and nothing may grow or be strewn above 0.9 (`ScatterKind.life_most`,
+`GrassField.grows_most`), so no tree, grass or boulder stands on a path; **alpha is the
+region**: 1 the white desert, 0.5 the mountains, 0 the forest (`Terrain.region_at()`), blended
+over `REGION_BLEND` (70 m) and warped by noise so no border runs straight. **The desert is still
+white sand**: the generator bakes blue only into its river's bed and a couple of metres up its
+banks (`SOIL_REACH`), at half life (`SOIL_LIFE`: soil, never grass), and none round the pools. The
+mountains are bare earth (`EARTH_LIFE` 0.46, rising only once the mountains dominate, so no earth
+or soil reaches into the desert) with a path down every valley (`PATH_LIFE` 1.0, fading out where
+the desert takes over), grass on the valley floors and in the basins (`VALLEY_LIFE` 0.66) and
+meadows toward the forest (`MEADOW_LIFE`); the forest is lush everywhere (`WOODS_LIFE` 0.78)
+but its paths and beaches. Anything more is
+painted (below). It fixes
 what slope alone could not: a rock formation's crest and foot are gentle enough to read as sand, so
 by slope a formation was rock sandwiched between sand. The sand shader reads it (`ground_on`),
 breaks the rock's edge up into scree, and darkens damp sand toward wet. The blue turns the sand
@@ -1013,16 +1193,30 @@ where it is less so (its edge broken up where the sand swallows it), silt on the
 themselves, and a `GrassField` without a mask of its own would grow grass on it. **Its
 mips are a neighbourhood**: read at mip `stone_reach` (4.5, about 11 m) the red says rock is near,
 and stones lie strewn round it, thinning with the distance and gathered in patches a few metres
-across (`strewn_stones()`, two sizes, one oval dome to a cell; `stone_patch`), with `Boulders`
-standing the bigger ones as meshes. The damp could not stand in for the blue: a resize or a mip of it keeps its edge
+across (`strewn_stones()`, two sizes, one oval dome to a cell; `stone_patch`), with the
+`Scatter`'s boulders standing the bigger ones as meshes. The damp could not stand in for the blue: a resize or a mip of it keeps its edge
 sharp, so "near the water" reached only a metre or two past the bed. It is imported **lossless, with mipmaps** (`ground.png.import`): a compressed
-splat bleeds.
+splat bleeds. **The region changes what the rest means** (`assets/shaders/sand.gdshader`, the
+`regions` group): in the desert, as above, and a dry lake's faint green is a crust of salt in
+warped plates (`salt_crust()`) rather than damp; **outside it the ground is kept plain**, as
+Roberto asked of a placeholder map: flat colours by the life bands above — earth (a light
+limestone in the mountains, `earth_tint`, warm in the forest, `woods_earth_tint`), a green floor
+(`floor_tint`/`floor_shade`) under the grass, so the grass grows out of ground its own colour and
+never shows soil between its blades (the way Breath of the Wild colours its ground under the
+grass), packed dirt on the paths (`path_tint`, `path_edge`) — with no clods, gravel or strewn
+stones; **the rock outside the desert a white limestone** like a Mediterranean coast's
+(`pale_colour()`, for the ground's rock, the rock meshes, the boulders and the golems' guises
+alike), the forest's beaches' sand warmer and smoother than the desert's. The regions blend
+wide in the shading too (the desert from 0.56 to 0.94 of the alpha, the forest from 0.44 down to
+0.06, broken up by two noises), so no border reads as a line. **The CPU reads the map once**: `Terrain.ground_image()` hands every
+reader (the grass fields, the vegetation, the scatter) the same RGBA8 image, and `laid_at()`,
+`region_at()` and `footing_at()` read its bytes, so four readers no longer decode four copies.
 
 **Painting the ground.** The ground map is painted in the editor with the **ground painter**
 (`addons/ground_painter/`, an `EditorPlugin` enabled in `project.godot`), after the painterly
 terrain a Godot user shared, whose splat map is painted live and read through noise. With the
 Terrain node selected, a bar in the 3D view's toolbar switches painting on and picks the layer
-(rock, damp, life, the free fourth), the brush's size, strength and hardness, and erasing. A drag
+(rock, damp, life, the region), the brush's size, strength and hardness, and erasing. A drag
 casts the mouse into the ground (`Terrain.ground_hit()`, marching a metre at a time and narrowing
 in on the crossing) and lays `GroundBrush` dabs along its path (`world/terrain/ground_brush.gd`: a
 layer raised round a spot, most at its middle, its rim ragged by noise so a painted patch has a
@@ -1047,8 +1241,8 @@ that reason, which still reads as a wall at the game's distance, and the rock's 
 on all three planes (§18) so a steep face never smears. What is steeper than that, or hangs
 over, arches or hollows — a cliff face proper, a cave, a building — is a mesh stood on the
 ground. **Mountains and trees will be Roberto's own meshes**, made in Blender and stood in the
-world as the tower is (a `StaticBody3D` on the World layer, so the veil fades them); the
-formations in the heightmap and `Boulders` round them are placeholders until they come.
+world as the tower is (a `StaticBody3D` on the World layer, so the veil fades them); until they
+come, free scans and kit models stand in (`Outcrops` and `Scatter`, below).
 
 **One file, three readers:**
 
@@ -1072,16 +1266,20 @@ formations in the heightmap and `Boulders` round them are placeholders until the
 **Reading the file.** The EXR is imported as a `Texture2D`, **VRAM Uncompressed, no mipmaps**
 (`height.exr.import`), and read back with `get_image()`: an exported game carries no EXR decoder,
 and a 16-bit PNG would arrive as 8-bit, 256 terraces. The terrain makes its own mipmaps. The whole
-build takes about 50 ms at 1201², measured.
+build takes about 0.5 s at 4097², measured, and the world about 2.7 s from load to its first frame
+(the sea 0.16 s, the grass fields 0.31 s, the vegetation 0.9 s). The ground's lowest and
+highest heights are read from every third sample, a margin wider (`_measure_range()`,
+`RANGE_STRIDE`): they only bound what is drawn and searched, and reading all sixteen million
+samples one at a time cost a third of a second.
 
 **The camera the ground is chosen for is read from `get_camera_transform()`**, the transform it is
 drawn from, never its node's. An interpolated camera reaches a new place a frame late, and
 `get_frustum()` follows the drawn transform: read from the node, a camera made current outside the
-physics step had half the island culled for good, because its node never moved again to trigger a
+physics step had half the ground culled for good, because its node never moved again to trigger a
 new choice. The game's own cameras are not interpolated; the terrain probe checks one that is.
 
 **The waters are open.** Every water is a `WaterBody` (`world/terrain/water_body.gd`): one sheet
-drawn by `assets/shaders/water.gdshader`. **The sea** (`sea.tscn`) has no edge and stands at −3 m.
+drawn by `assets/shaders/water.gdshader`. **The sea** (`sea.tscn`) has no edge and stands at −11 m.
 **A pool** (`pool.tscn`) stands at its own level, and its shape is its basin's: the water shows
 wherever the ground dips under its level inside an elliptical patch, `size` across, and nowhere
 past it. **The river** (`River`, `world/terrain/river.gd`) is a `WaterBody` whose sheet is a ribbon
@@ -1094,27 +1292,30 @@ waterline shows. Every water joins the `waters` group, and `WaterBody.deepest_at
 how deep the water is over a spot.
 
 - **The water is clear.** It reads the image already drawn under it (a screen texture) and the
-  depth there: what lies beneath is bent a little by the waves (`refraction`), dimmed by the water
-  the moonlight came down through (`light_path` of the depth) and the water the eye looks back up
-  through, red first (`murk`, 0.3 / 0.14 / 0.09 a metre), so the bed sinks gradually into a deep
-  blue glow of scattered moonlight (`deep_glow`) rather than into black, and the moon's caustics
-  play faintly over a shallow bed. A walker's legs show through it; the bed shows near the banks
+  depth there: what lies beneath is bent by the waves (`refraction`) and wavers with a slow moving
+  wobble (`refraction_wobble`), so a wader's legs read as under water, dimmed by the water the
+  moonlight came down through (`light_path` of the depth) and the water the eye looks back up
+  through, green first (`murk`, 0.2 / 0.26 / 0.1 a metre), so the bed sinks gradually into a deep
+  violet glow of scattered moonlight (`deep_glow`), the night sky's colour, rather than into black
+  or blue, and the moon's caustics play faintly over a shallow bed. A walker's legs show through it; the bed shows near the banks
   and fades toward the middle. The terrain's heights still say where the water has depth at all,
   which draws the waterline.
 - **It gives back what stands over it.** Each reflected ray is traced through the image already
   drawn (`traced()`, 12 growing steps and 3 to narrow the crossing), so whoever wades in it, the
-  banks and the rocks show in it, wobbling with its waves; where the trace finds nothing, the sky
+  banks and the rocks show in it, wobbling with its waves — **only what stands above the surface**:
+  the trace passes by anything the image shows under the water (a wader's legs, the bed, seen
+  through it), which it once gave back as a mirrored figure; where the trace finds nothing, the sky
   is given back (`night_sky.gdshaderinc`), and its stars are a second pass (`water_stars.gdshader`).
   How much it reflects is the Fresnel term with a floor (`mirror`,
   0.6), held well up even in a gust, which blurs a reflection rather than erasing it; the trace
-  follows a nearly calm facing (`mirror_bend` 0.15), so a wader's reflection reads as them and not
-  as a second, darker shadow beside the one on the bed. A star sits still:
+  follows a facing a third of the way to the rippled one (`mirror_bend` 0.35), so a reflection
+  wavers with the water rather than standing as a crisp mirror image. A star sits still:
   it is found from a calm facing and goes out where a gust breaks the surface.
 - **The coast is not a fence.** The beach does not stop at the water: the sand runs on under it
-  as a shelf, a few steps to 30 m wide round the island, easing down to 0.9 m deep at its edge
+  as a shelf, a few steps to 30 m wide round the continent, easing down to 0.9 m deep at its edge
   (`SHELF_DEPTH`, `SHELF_EASE`), wadeable all the way, and the seabed leaves it over a 12 m drop in
   places and a 40 m slope in others (down to 8 m), then falls away over 45 m to the deep floor at
-  −22 m. The surf breaks on a reef edge here and spills over a long shallows there, and seagrass
+  −30 m. The surf breaks on a reef edge here and spills over a long shallows there, and seagrass
   grows on the shelf.
 - **Waves come in from the deep and break** (the shore field). `Terrain.distance_field()` measures
   how far every spot lies from the sea's waterline (4 m cells, two chamfer sweeps, 13 ms at load),
@@ -1147,7 +1348,7 @@ how deep the water is over a spot.
   `assets/shaders/meadow.gdshader`), the way Breath of the Wild and Ghost of Tsushima lay theirs;
   the look comes from a `Flora` resource. Nothing about a blade is stored. Where it grows is
   either the ground map's life (a green biome, on soil) or **a mask of its own** handed to it with
-  `set_mask()` before it lays itself — on this island, the Tower's blue grass
+  `set_mask()` before it lays itself — in the desert, the Tower's blue grass
   (`world/terrain/flora/tower_grass.tres`), and nothing else. At load the field cuts the land into
   2 m tiles and notes each one with any grass in it (from the mask, or from a mip of the ground map
   that averages a tile's pixels, so a thin line is never missed), by 16 m blocks with their lowest
@@ -1165,11 +1366,24 @@ how deep the water is over a spot.
   it grows from `grows_from` to full at `grows_full`, and a field set `masked_only` grows nothing
   without its mask. **It runs in the editor too** (a `@tool`, round the editor's camera, its parts
   internal children never saved), so painted grass shows while it is painted: `refresh()` lays
-  it again over a map just painted. Two stand in the overworld: `GrassField`, the Tower's blue
-  grass (`masked_only`), and **`Meadow`**, green grass (`world/terrain/flora/grass.tres`) from 0.6
-  of the life, which grows nothing on the island as generated and grows wherever Roberto paints
-  life on thick. A green meadow over the river's banks was built and taken off this island at his
-  word; it and its soil were not the desert's look.
+  it again over a map just painted. **A field grows only in the regions it is given** (`regions`,
+  a range of the ground map's alpha, eased over 0.12) and under `grows_most`. Two stand in the
+  overworld: `GrassField`, the Tower's blue grass (`masked_only`), the only grass the desert has;
+  and **`Meadow`**, one green field over the mountains and the forest (`woods_grass.tres`,
+  `regions` −1 to 0.8), from 0.6 of the life to full at 0.7, none above 0.88, so it covers every
+  valley, basin and forest floor, leaves the mountains' scrub to the maquis, and never a path, and never the desert, painted or not. One
+  field rather than a forest's and a mountains' means no seam where the two regions meet. **It is
+  blended** (`blend` 0.85), the Breath of the Wild look Roberto asked for: every blade lit as the
+  ground under it (its facing turned up toward the sky's), nothing darkening it toward its root,
+  its tint drifting broadly and never with its height, and only below its tip, so **every tip,
+  short or tall, ends the same light green** over ground painted the colour of its root, and the
+  blades melt into one mass that parts only where the wind bows it or something walking through
+  lays it over, both of which brighten it (`wind_sheen`). Blades within `EYE_CLEAR` (0.75 m) of the
+  eye are dithered away, fading in over `EYE_FADE`, so the camera lowered to the leader's feet
+  never looks through a wall of blades. A green
+  meadow over the desert river's banks was built and taken off at his word. **On a continent
+  the tiles are looked up by block round the eye** (`_select()` walks only the 16 m blocks within
+  the far reach, `_select_block()` writes one), where it used to walk every block of the map.
 - **A blade** (`assets/shaders/blade.gdshaderinc`, shared by the field and by `grass.gdshader`) is a
   strip bent along a quadratic Bézier from its root, through a middle point, to its tip, rounded
   across near its root and turning to face the sky toward its tip, so a meadow is lit as the
@@ -1183,8 +1397,11 @@ how deep the water is over a spot.
   wants (the `RIVERBED`, the `SEABED` between two depths), how it moves (the river's `CURRENT`,
   the sea's `SWELL`) and how its blades look. It is grown once at load (deferred until every water
   has joined its group) and seeded, in patches of a handful of blades a `MultiMesh` a 32 m chunk,
-  near and far, since only the water knows where they may stand. A weed is laid downstream and
-  wavers; seagrass sways back and forth with every wave (`tide_clock`). `roots` keeps every
+  near and far, since only the water knows where they may stand. At a continent's size that cost
+  4 s at load; it is 0.9 s now, from reading the map's bytes rather than its pixels, skipping
+  ground too high for any water from the heights, asking only the sea about seagrass, and working
+  a patch's clump out from two noises rather than a Voronoi of 36 hashes. A weed is laid
+  downstream and wavers; seagrass sways back and forth with every wave (`tide_clock`). `roots` keeps every
   patch's place a kind on the CPU, since a headless run keeps no MultiMesh data for a probe to
   read.
 - **Blue grass spreads out from the Tower over the sand** (`BranchingGrowth`,
@@ -1206,17 +1423,93 @@ how deep the water is over a spot.
   fight's middle), where every body's feet, knees and hips push the grass round them straight
   away and it springs back over about a second (`SPRING`). The grass reads it through the
   `bend_map` and `bend_area` globals and bows over and down as it is pushed.
-- **Boulders lie round the formations** (`Boulders`, `world/terrain/boulders.gd`): small stones and
-  big blocks on each formation's talus, thinning out onto the sand where the ground map's red at a
-  coarse mip says rock is near. Six shapes are made at load the way a stone breaks — a lumpy ball
-  cut flat by a few fracture planes, so its faces meet in hard edges — then turned, tipped, sized
-  (0.18 to 2.4 m) and sunk into the ground by a seeded luck. The small ones are one `MultiMesh` a
-  shape; the big ones (from 0.9 m) are bodies of their own on the World layer, so walkers go round
-  them and a fight staged over one hides it like any prop. They wear the formations' own stone
-  (`Boulders.stone_paint()`: `assets/shaders/rock.gdshader`, the same `rock.gdshaderinc` the
-  ground's rock uses, laid in the world, with every `rock_` value the ground's material carries
-  copied over), so a boulder matches the cliff round it. `stones`, `blocks` and `spots` are kept for
-  the probes.
+- **Rock meshes stand on the ground** (`Outcrops`, `world/terrain/outcrops.gd`, laid out by an
+  `OutcropLayout`, `world/terrain/outcrops.tres`: a spot, a turn and a kind each, and a radius, a
+  height, whether it is pale and how far it sinks). The generator lays about 140 of them: the
+  desert's formations, each on a low mound of fallen rock the heightmap keeps (the heightmap's own
+  formations are gone), the mountains' crags on their steep faces (every `CRAG_STEP` 18 m where
+  the slope passes `CRAG_STEEP`, kept `CRAG_CLEAR` off the trails), limestone faces along the
+  rocky sides of the coast (every `SEA_CLIFF_STEP` 16 m, as tall as the drop), and rocks at their
+  feet. Each is one of seven CC0 rock scans (`assets/models/nature/scans/`), sized
+  to what is asked (stretched at most `STRETCH_MOST`, 2 ×) and sunk to the lowest ground under its
+  foot (`FOOT_SAMPLES` round its rim) so no edge floats. It stands as a `StaticBody3D` with a
+  collision of the closed convex hull of its mesh on the World layer, in the group `stone` (a
+  scan is an open shell, and its own surface as collision let walkers in through the open side;
+  the probe checks every rock is solid inside), so walkers go round it, the
+  camera's see-through hole opens through it when it hides most of the party, and a fight staged over one hides it like any prop; it is not drawn past
+  `SHOWN_TO` (360 m, past the fog) plus its radius. **It is sealed**: a scan is one face of a rock
+  with no back or bottom, which showed as a half-drawn sheet a walker could seem to step into, so
+  every hole in it (every loop of edges only one triangle uses) is closed by a cap
+  (`PropMesh.caps_of()`, worked out once a mesh, drawn in the kind's stone without the scan's
+  normal map): a smooth-shaded dome rising `CAP_DOME` of the hole's breadth away from the mesh's
+  middle, in rings that follow the rim smoothed (by length along it) the more the nearer the peak,
+  untwisting a rim bent out of its plane and swelling in a few slow lumps that settle toward the
+  peak, so a rock's back reads as a weathered hump rather than a sheet, a fan of facets or a
+  pinched star. It is drawn from both sides, its back faces lit as fronts. **It wears the project's stone**: `Outcrops.stone_paint()`
+  is `assets/shaders/rock.gdshader` over the same `rock.gdshaderinc` the ground's rock uses, laid
+  in the world, with every `rock_` value the ground's material carries copied over, so a crag
+  matches the cliff round it; the scan brings only its normal map, and a mesh without tangents
+  keeps its own normals (a missing tangent turned a boulder black). `pale` lays the Amalfi
+  limestone instead of the violet: a photograph (`assets/textures/limestone/`, Poly Haven's
+  *Marble Cliff 04*, CC0) laid triplanar, desaturated and tinted a warm grey, streaked grey with
+  weathering and greened on its ledges (`rock.gdshaderinc`'s `limestone` group), handed to every
+  stone material by `Outcrops.lay_limestone()`, the ground's too. **It merges into the land**: the rock is lifted (`mesh_lift`)
+  and lit with a softer wrap than the ground, and toward its foot (within `foot_reach`, 1.4 m, of
+  the ground under it) it takes on the ground's own colour — sand, earth or the forest's green by
+  the region — while its sky-facing faces carry a little of it as dust (`dust_share`). A mesh
+  knows the ground under it from global uniforms the terrain publishes (`land_heights`,
+  `land_map`, `land_area`; `dressing.gdshaderinc`'s `land_height()` and `land_laid()`). **A body is placed before it enters the tree**: Jolt keeps one
+  moved after entering at the origin until the next physics step, and on the first frame the
+  followers mustering on the leader found every rock piled under the tower.
+- **Everything else strewn over the land is one system** (`Scatter`, `world/terrain/scatter.gd`),
+  after Horizon Zero Dawn's GPU procedural placement (Guerrilla, GDC 2017): the classical
+  Mediterranean wood of the Amalfi hills — holm oaks, umbrella-crowned stone pines, cypresses and
+  olives over maquis and rosemary, tufts, flowers, mushrooms, roots, fallen wood — and boulders.
+  Each
+  kind is a `ScatterKind` (`world/terrain/scatter_kind.gd`, one file each in
+  `world/terrain/scatter/`, 16 of them; the ferns, the broad-leaved weeds and the dead trees were
+  dropped as not Mediterranean): its models, the regions it grows in, the life, rock and
+  damp it wants, how steep it tolerates, how far apart (`spacing`), in groves or not, beside
+  another kind (roots at a pine's foot, mushrooms under the holm oaks), its size, tint and sway,
+  and its `reach` and `cell`. **Placement is a rule, not a list**: the land is cut into square
+  cells (64 m for trees, 32 m for the rest), and a cell's instances of a kind are worked out only
+  once the leader comes within that kind's reach, from a seed of the cell and the kind, so the
+  same tree always stands in the same place and nothing of it is saved; a cell `LINGER` (32 m)
+  past reach is let go. Candidates lie on a grid `spacing` apart, each jittered, kept as often as
+  the ground suits the kind (`suits()`), then tilted, sized and sunk. **A cell's instances of one
+  model are one `MultiMesh`**, drawn out to the kind's reach, so what lies out of view is culled
+  whole (128 m cells were tried and culled worse). The work is spread over frames, nearest first,
+  within `BUDGET_MSEC` (2 ms); everything in reach is laid at once when the world loads.
+  **Solids**: a trunk or a boulder stands as a `CylinderShape3D` on the World layer only within
+  `SOLID_REACH` (36 m) of the leader, from a pool of at most `SOLIDS_MOST`, chosen again once the
+  leader has walked `SOLID_STEP` (2 m), so walkers bump into trees without a forest of bodies.
+  **Shadows**: every caster is drawn again into each of the moon's cascades, and the trees' cut-out
+  leaves drawn there cost more than all the rest of the forest (15 ms), so a tree casts with a
+  stand-in — a blob of its crown (`CROWN_SHARE`) on a post of its trunk, cut into dapples by a
+  noise laid in the world (`assets/shaders/shadow_proxy.gdshader`) — and a lesser kind casts only
+  near the leader (`shadow_reach`). Trees draw at `TREE_DETAIL` (0.6) of the usual mesh detail,
+  their kit LODs doing the rest. Headless runs keep no MultiMesh data, so every cell keeps its own
+  record for the probes (`spots_of()`, `placed()`).
+- **Foliage and dressing shaders.** Everything the Scatter strews that grows is drawn by
+  `assets/shaders/foliage.gdshader` — a leaf cut out and tinted with its kind's colour (the kit's
+  autumn texture colours are ignored), bark half washed out, petals as they are, the whole plant
+  bent by the one wind by how high each vertex stands and its leaves fluttering on top — and every
+  rock mesh by `rock.gdshader`. Both include `assets/shaders/dressing.gdshaderinc`, which reads
+  global uniforms the world sets every frame (`Overworld._open_sight()`, `_mark_stage()`): **the
+  see-through hole**, where anything close to the line from the eye to the party's chest and above
+  their knees is dithered away, as the ground's own hole does; **the near cut**, where a tree's
+  crown between the camera and the party, nearer the eye than they are, is thinned to a fifth, as
+  isometric games thin whatever stands in front of the player, so the forest floor round the party
+  stays in view; and **the stage**, where whatever stands on a fight's stage folds to its origin
+  for as long as the fight lasts, so no tree grows through a lineup and nothing is hidden or freed.
+- **No blown sand.** The plumes off the crests, the veils over the flat, the dust devils
+  (the sand wind), the streamers and hopping grains the sand shader drew in the gusts, and the dust
+  motes round the party were all built and then taken out at Roberto's word ("super weird"); the
+  sand shows the wind only in its creeping ripples. **The sand gives way on a slip face**
+  (`SandMarks._slide()`): a foot
+  coming down on the desert's sand steeper than `SLIDE_FROM` (0.4) leaves a streak running
+  downhill from its print and a trickle of grains, after Uncharted 3's sand; `slides` counts them
+  for the probes.
 - **Waves crash on whoever stands in them** (`Surf`, `world/terrain/surf.gd`). The sea runs its
   own clock (`WaterBody.tide`, handed to every shader as the `tide_clock` global) and the water
   and the sand draw their waves by it, so a script can know exactly when a crest reaches a spot:
@@ -1226,16 +1519,19 @@ how deep the water is over a spot.
   up round it (`Spray`), a ring and its foam are pushed out, and a splash is heard, as hard as the
   wave has broken there (`crashed` says so, for the probes). **And on rock**: the sea finds every
   spot where the ground rises out of it steeper than 0.6 (`WaterBody.steep_waterline()`, off the
-  shore field), and the waves crash there too, higher, within 60 m of the camera. The placeholder
-  coast is all beach and has none; the terrain probe cuts a cliff into the heights to check it.
+  shore field), and the waves crash there too, higher, within 60 m of the camera: along the
+  rocky coast, and at a cliff the terrain probe cuts into a beach to check it. **And along the
+  shore**: a spot every `SHORE_STEP` (8 m) of the whole waterline, bucketed by 32 m, and each wave
+  is heard where it breaks as it reaches the beach nearest the camera within `SHORE_HEARD` (36 m),
+  from three voices of the shore's own playing one of four recordings of a wave breaking — so the
+  sea is heard from the breakers the eye sees rather than from rock somewhere off along the coast.
 - **The wind** is three global shader uniforms (`wind_heading`, `wind_speed`, `wind_gusts`, in
   `project.godot`'s shader globals, read through `assets/shaders/wind.gdshaderinc`), so the water
   and the sand turn together. It blows in gusts: patches tens of metres long carried downwind at its
   speed, with lulls between them. It shows only in what it moves. On the water, gusts raise a short,
   uneven chop (three sizes of simplex noise stretched across the wind, `wind_slope()` — value noise
   shows its square cells and a few summed sine trains weave into a lattice), and the lulls lie
-  like mirrors; the sea adds a long-crested swell. On the sand, the ripples creep slowly downwind
-  and a faint shimmer of hopping grains runs over their crests where a gust passes.
+  like mirrors; the sea adds a long-crested swell. On the sand, the ripples creep slowly downwind.
 - **Bodies leave rings and foam** (`WaterRipples`, `world/terrain/water_ripples.gd`): the wave
   equation on a 512² grid covering 32 m round the leader (`assets/shaders/ripples.glsl`), rings
   running at 2 m/s, with a third channel of foam that every press raises, spreads a little and
@@ -1257,11 +1553,23 @@ how deep the water is over a spot.
   which is what the probes check.
 - **Nothing is walled; the water is waded and swum** (`Walker.move()`). The deeper the water over
   its feet, the slower a walker wades; past chest deep (`SWIM_FROM`, 1.45 m) it swims, floating
-  `FLOAT_DEPTH` under the surface at a swimmer's pace, its body laid along the water
-  (`Avatar.set_swimming()`, which plays a `swim` clip once one is there and kicks with the walk
-  until then), and stands again where the bottom rises. The river is deepest in its middle, head
+  `FLOAT_DEPTH` under the surface at a swimmer's pace (`Avatar.set_swimming()`: a front crawl
+  under way, the body sunk `STROKE_SINK` to lie along the surface, treading water at rest, sunk
+  `TREAD_SINK` to the shoulders; a model without the clips is laid along the water and kicks with
+  the walk), and stands again where the bottom rises. The river is deepest in its middle, head
   and shoulders deep, and can be waded across anywhere; the oasis's middle is swum. No pack stands
   in water, so the only fight at sea is the deep sea's own.
+- **Water leaves its bodies wet** (`Walker._soak()`, `Avatar.set_wet()`). Wading wets a body up
+  to `WET_SPLASH` (0.2 m) over the waterline, swimming wets all of it (`WET_WHOLE`), and back on
+  land it dries over `DRY_TIME` (45 s). A wet body is darker and glossier below that line: every
+  body's own copy of the rim material carries a wet pass (`characters/wet.tres`,
+  `assets/shaders/wet.gdshader`) with the line and how wet it still is, drawing nothing when dry.
+  (A first try with per-instance uniforms on that second pass drew nothing at all.) **It carries
+  the wet onto the sand**: `SandMarks` presses each print as wet as the foot is and drops small wet
+  spots round a wet body as it goes (`_drip()`, `DRIPS_A_SECOND` at full wet); the marks field
+  holds a second channel for it (R32G32), drying over `DRY_FADE` (25 s) where a dent fills over 12,
+  and the sand reads it (`marks_wet()`) as damp, darker and glossier. A fight's units are fresh
+  bodies and start dry.
 - **What stops a swimmer is shown, not a wall** (`DeepSeaGuard`, `world/deep_sea_guard.gd`, the
   fiction's Leviathan). While the leader swims over sea deeper than 17 m — well out past the
   drop-off, most of the way down the deep slope — a vast shadow circles
@@ -1270,16 +1578,30 @@ how deep the water is over a spot.
   the water itself, which a floor on the Ground layer holds up for as long as it lasts, against a
   placeholder Nightmare built to be all but unbeatable (`world/library/leviathan.tres`). A loss
   sends the party home as any loss does; winning brings them round in the shallows
-  toward the middle of the island, and it comes again whenever they swim back out.
+  toward the middle of the land, and it comes again whenever they swim back out.
 - **What it costs**, measured at 1080p with vsync off: the clear, reflecting water about 1.4 ms a
   frame wherever a large pool fills the view (a fixed cost of the transparent pass and its screen
   read, measured part by part: the reflection trace, the caustics and the blur each cost nothing
   that shows), the sand's prints and ripple creep under a millisecond everywhere. Long frames of
   25–40 ms appear with vsync off, but the previous commit shows the same on this machine: they are
   its frame pacing, not the water.
+- **What each region costs**, with the low, turnable camera (a 1600 × 900 window, the 3D at
+  1080 lines, vsync off and ambient occlusion off, its new default; measured on a windowed run,
+  standing): the desert 12.2–12.7 ms a frame, the mountain trails 13.1, the coast 13.8, a grassy
+  basin 15.0, the mountains' meadows toward the forest 18.8, and **the forest 23.7–24.7 ms**, the
+  open problem (it was 26–29 before the blown sand, the motes and a second grass field went). The same measure gave the last commit (the high camera, occlusion on) 17.5 ms in the
+  desert and 30.6 in the forest. In the forest the grass costs about 6 ms, the holm oaks 3, the
+  olives 2, the maquis 1.3 and the roots 1.6; everything else under half a millisecond.
+  **Ambient occlusion alone cost about 6 ms everywhere**, which is why it is off by default.
+  **The ground's detail is cut where a pixel cannot show it** (`sand.gdshader`): the ripples, the
+  grain, the specks, the blown sand, the glints and the rock's triplanar detail are each worked
+  out only where the pixel's footprint is fine enough for them (`rock_far_from`), since the low
+  camera fills the top of the screen with far ground. The next steps for the forest, in order of
+  what they would give: impostors (a tree past 40 m drawn as a card baked from its model), and
+  Roberto's own trees, built to a vertex budget (ROADMAP).
 
 **Physics runs on Jolt** (`physics/3d/physics_engine`), switched from Godot's own engine when the
-island grew: 40% less physics time a tick, measured, with the heightfield and the shore walls, and
+world grew: 40% less physics time a tick, measured, with the heightfield and the shore walls, and
 the whole suite passing unchanged.
 
 **The Ground layer.** The terrain is kept off the World layer on purpose: the camera's veil (§15)
@@ -1321,7 +1643,8 @@ horizon over a `WorldBoundaryShape3D`; that is what `battle.tscn` stands on when
 
 ## 16. The tower — `world/tower/`
 
-A 40 × 20 m hall on two floors, with four `TowerStation`s and everyone recruited who is not marching milling about as `Resident`s (hovering one shows
+A 40 × 20 m hall on two floors, with four `TowerStation`s, the Healer (an `Npc` hosted by an
+`NpcHost`, as in the loft) and everyone on the roster who is not marching milling about as `Resident`s (hovering one shows
 its sheet in the `Tooltip` card). The far walls (north and west) stand 6 m tall; the near two are low
 curbs so the camera sees in, the Hades way, while all four still collide. A dark interior
 `Environment` and one warm directional light replace the night. The same `PlayerBody`, `FollowerGroup` and
@@ -1361,7 +1684,7 @@ ring's tier, the Merchant sells potions, a grenade and the Tonic of Rebirth. The
 through quests (roadmap §2); until quests exist they simply stand there.
 
 **The hall is on a grid, and the grid is invisible.** `TowerGrid` (`world/tower/tower_grid.gd`) is the one place the
-tower's `CELL` (2 m) lives: `snap()`, `cell_of()`, `cell_to_world()`, `within()` and `posts()`. A cell is
+tower's `CELL` (2 m) lives: `snap()`, `cell_of()`, `within()` and `posts()`. A cell is
 **centred** on a multiple of the cell size, so every station, the stair, the gate and the commander's
 start land exactly on one (the tower probe asserts it), and `TowerGrid.posts()` lays out the residents'
 places two cells in from the walls, skipping anything within `KEEP_CLEAR` of a plinth. Nothing draws
@@ -1385,11 +1708,11 @@ placeholders waiting for what goes in them.
 | --- | --- | --- |
 | `BattleHud` | Battle (`interface/battle/hud.gd`) | Placed where the combat interface mockup (`documents/references/Combat Interface.png`) puts each piece, in the project's own Godot theme: the turn order and the round across the top, the commands on the left beside the acting character, the preview and the log at the top right, the party's cards along the bottom right, the Defy prompt in the middle |
 | Turn order | Battle (`BattleHud._chip`) | One boxed portrait per unit in turn order with its Life bar under it and a small tinted square per stack, Condition and held Defiance below; the acting one first, larger and edged in gold, allies edged blue and foes red; under it "Round N" |
-| Commands | Battle (`BattleHud`) | Theme buttons in the mockup's diamond: **Spell** above (2), **Action** (1) and **Defiance** (3) below it, with **Item** (4) and **End Turn** (Enter) under them, each with its key in small text as a placeholder for the button icons to come; they fade and settle in as an ally's turn opens. A command opens its list in the same place — each deed with its cost, the Item's one row per usable article, then Back. A barred entry is dimmed and says why ("Not enough Power — 1 of 2. Power comes back on Rest", "A Defiance must be held before anything else this turn"). On a controller Circle is Defiance at the top level and Back inside a list |
+| Commands | Battle (`BattleHud`) | Theme buttons in the mockup's diamond: **Spell** above (2), **Action** (1) and **Defiance** (3) below it, with **Item** (4) and **End Turn** (Enter) under them, each with its key in small text as a placeholder for the button icons to come; they fade and settle in as an ally's turn opens. A command opens **a page of cards**, three across, then Back: one `DeedCard` (`interface/battle/deed_card.gd`) a deed, the way Expedition 33 lays out its skills — its name and price in the colour of its pool, whom it is aimed at (`Action.aim_text()`), **what it does in plain words** read off its data (`Action.summary()`, which `Ability` writes the way KITS.md does: "4 + half Intellect damage; 1 Bolt, if your Ferocity beats their Reflex"; "Held against an enemy's move aimed at you. Cancels the move…"), its keywords coloured, and its blurb under that as flavour; an item's card reads its effect. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2. Power comes back on Rest", "A Defiance must be held before anything else this turn"). **The card in focus explains its keywords** in boxes beside the page (`Glossary`, `interface/battle/glossary.gd`): every element and Condition it names, by its own resource's name and blurb, and the pools, attributes and rules (Defiance, Test, Contest) it leans on, placeholders from GAME.md. On a controller Circle is Defiance at the top level and Back inside a page |
 | Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name, its stacks, Conditions and a held Defiance as small chips, and its Life bar reading "n / m"; the forecast of an aimed deed above, and its intent above that ("Bleeding Crunch > Wanderer"), warm when it means harm. The name turns gold under the aim. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off |
 | `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: name, Life bar, "n / m en  n / m pw  n / m es" and their stacks, Conditions and held Defiance. The watched ally's card leads at the right edge at full size, edged in gold; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). A card is how the mouse aims at an ally: edged blue when it can be aimed at, gold under the pointer |
 | Preview | Battle (`BattleHud._on_preview`) | While a deed is aimed: its name and blurb, every line of its outcome with the odds of each check, its cost, and the keys |
-| Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Ambush!", "Adam defies!") |
+| Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Adam defies!") |
 | Defy prompt | Battle (`BattleHud.ask`) | "Adam may defy Husk with Valor  (2 essence)" — Defy (3 or Circle) / Let it pass (Q) — while an enemy's move waits on it |
 | `WorldHud` | World, tower, loft | Day, Sora, the interact prompt, a news line ("Gwendolyn joins you"), the corner map |
 | `Tooltip` | Tower | Hover card for a resident |
@@ -1414,7 +1737,7 @@ turn the pockets **inside** a page, so settings never move the page under them.
 | **Inventory** (`stores`) | GAME.md's pockets across the top — All, Rings, Consumables, General, Mystic, Key — turned with `focus_left` / `focus_right` or clicked. Each row: the item, its category, what it does, who wears it; a ring **Put on** whoever is shown, a potion **Use**d on them, the Tonic of Rebirth **Drink**, which turns the rows into the respec: pick a class, then one of its archetypes, and the Character is reborn at level one. On the right stands whoever is shown — any of the roster, from the strip of portraits — rendered live in a `DialogueBust`, with their outfit and ring (a button that takes it off) |
 | **Journal** | The quest log — empty until quests exist (GAME.md's NPCs hand them out; roadmap §2), with the day, the difficulty and what has been beaten and found beneath it |
 | **Map** (`atlas`) | The whole aerial sheet, the Tower and the party marked on it, and the player's own **pins**: click the sands to set one, click a pin to lift it, one button lifts them all. They are kept on the run and saved |
-| **System** | **Five pockets of its own** (`TabStrip`, turned with Z and C like the inventory): **Saves** — the three save slots, each reading who leads, the day and the difficulty, with Save and Load (both refused while a battle is underway, `GameState.battle_request`); **Sound** — the three bus volumes; **Graphics** — fullscreen, window size, screen shake and the four night-effect toggles; **Controls** — the key mapping, every bindable action, clashes in red, and a restore; **Leave** — back to the title, or out of the game. The Sound, Graphics and Controls pages are the shared `SettingsPage` scenes under `interface/settings/`, the same three the title's `SettingsWindow` panel holds |
+| **System** | **Five pockets of its own** (`TabStrip`, turned with Z and C like the inventory): **Saves** — the three save slots, each reading who leads, the day and the difficulty, with Save and Load (both refused while a battle is underway, `GameState.battle_request`); **Sound** — the three bus volumes; **Graphics** — fullscreen, window size, screen shake, the quality (Low, Medium, High) and the six look toggles; **Controls** — the key mapping, every bindable action, clashes in red, and a restore; **Leave** — back to the title, or out of the game. The Sound, Graphics and Controls pages are the shared `SettingsPage` scenes under `interface/settings/`, the same three the title's `SettingsWindow` panel holds |
 
 **The title.** `TitleBackdrop` draws a gradient sand plane under a `ColorRect` running
 `assets/shaders/night.gdshader`. "Black Skies" sits in white on the sky and "White Sands" in black on the
@@ -1455,8 +1778,10 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
 
 - **`assets/shaders/night_sky.gdshader`** is the 3D sky: a `sky` shader over the whole dome, a gradient
   from a purple rim at the horizon to near-black at the zenith, two fields of stars built on 3D cells
-  of the view direction (so they are even in every direction, with no pole pinching), and an fbm
-  milky band along a great circle. Below the horizon it fades to a sand tint. `world/night.tscn`
+  of the view direction (so they are even in every direction, with no pole pinching), an fbm
+  milky band along a great circle, and **the moon** where the Moon light shines from
+  (`LIGHT0_DIRECTION`; the Fill is kept out of the sky, `sky_mode` light only), a mottled disc
+  bright enough to bloom with a soft halo round it (`moon_on`, `moon_size`, `halo_size`). Below the horizon it fades to a sand tint. `world/night.tscn`
   holds the one `WorldEnvironment` that uses it, shared by the world and a battle run alone; fog
   does not touch the sky, so the stars stay sharp.
 - **`assets/shaders/night.gdshader`** is the older 2D starfield the title screen still draws through
@@ -1470,8 +1795,10 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
   or the ground map says so, with a crisp, broken edge where it gives way to sand; **soil** as
   the ground map's life says: dark, violet, clumpy earth where it is lush, dry violet-grey dirt
   strewn with gravel where it is less so, the dirt's edge ragged where the sand swallows it; a
-  few **glinting grains** that catch the moon up close; ripples that creep downwind with a shimmer
-  of hopping grains in the gusts (§15a); and **prints**. Every
+  few **glinting grains** that catch the moon up close; ripples that creep downwind (§15a);
+  **salt** on the dry lakes, white plates split by darker ridges (`salt_crust()`, warped cells,
+  patchy); outside the desert plain earth, a green floor and paths (the `regions` group); and
+  **prints**. Every
   detail fades by the size of a pixel, so none of it shimmers at the Hades distance. The slow fields
   (tone, patches, the wind's wander) are worked out once a vertex on the terrain, which is what
   keeps the sand at about 1.5 ms over a plain material at 1080p (measured). It writes its own
@@ -1479,9 +1806,10 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
   is in shadow, and glints must not shine there. Its vertices carry the ground's true facing,
   though the shading never uses it: the shadows' bias pushes along it, and with every vertex
   facing up a cliff shadowed itself in dark blotches.
-- **The rock** is one stone wherever it shows — the ground's rock and the boulders —
-  from `assets/shaders/rock.gdshaderinc`: dark, violet-grey stone in patches of a redder and a
-  paler one, laid on all three planes blended by the facing (triplanar), so a cliff never streaks.
+- **The rock** is one stone wherever it shows — the ground's rock, the rock meshes and the
+  boulders — from `assets/shaders/rock.gdshaderinc`: dark, violet-grey stone in patches of a
+  redder and a paler one (and in the forest a pale limestone, `pale_colour()`, the `rock_pale_`
+  values; the ground's rock turns pale with the region, a mesh by its `pale` uniform), laid on all three planes blended by the facing (triplanar), so a cliff never streaks.
   It is split into **blocks** by joints running up and down on a sheer face, as rock cracks into
   columns, each block tilted its own way so a face catches the light in planes; **only one joint in
   eight opens into a dark crack** (`rock_open_joints`), its width wandering. A paler cap sits where
@@ -1490,8 +1818,19 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
   all. Every detail fades out where it would be finer than a pixel. **Nothing runs level across a
   face**: strata and bedding steps read as stripes at this distance, and drawing every joint as a
   crack read as paving, the way a Voronoi net of foam read as ice. The meshes (`rock.gdshader`)
-  carry less of the joints' tilt (`facet_share`), their own faces being the planes. Roberto's
-  mountain meshes may bring their own textures or wear this stone laid on in the world.
+  carry less of the joints' tilt (`facet_share`), their own faces being the planes, and the
+  scan's own normal map on top (`surface_normal`). Roberto's mountain meshes may bring their own
+  textures or wear this stone laid on in the world.
+- **The Amalfi look of the mountains, the coast and the forest** (all placeholder, CC0:
+  `assets/models/nature/SOURCE.md`; the research behind it in TERRAIN.md). The mountains are
+  scrub-covered limestone: maquis ground and bushes, stone pines and cypresses over grey,
+  weathered rock showing through; the coast stands on the same rock. The forest is a classical
+  Mediterranean wood from Quaternius's Stylized Nature MegaKit tinted by kind — holm oaks, stone
+  pines with umbrella crowns, tall dark cypresses, twisted olives, maquis and grey rosemary — over
+  the blended grass, clover, small flowers, mushrooms under the oaks, roots at every pine and oak,
+  fallen wood and pale stones; the kit's ferns and broad-leaved plants were dropped as tropical.
+  Leaves are tinted by kind, whatever the kit's textures say; bark is washed half grey, so no
+  trunk reads red under the moon. Beaches outside the desert are pale pebbles, small and close.
 - **Prints in the sand** (`SandMarks`, `world/terrain/sand_marks.gd`, after Journey's detail map).
   A `ScrollingField` 48 m across in 1024² cells follows the leader, or a fight's middle while one
   is staged, and every figure's feet press it: `Avatar.feet()` reads the heel and toe bones of the
@@ -1508,14 +1847,27 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
   slope, shades the hollow and lightens the rim, churns the grain inside, and moves the ripples and
   the grain it draws into each print — sunk along the view by the print's depth (`mark_sink`) and
   slid down its slope (`mark_slide`) — so the sand's own texture flows into the dent rather than
-  a dark shape being laid over it. In the gusts, streamers of loose sand run downwind along the
-  ground (`driven_sand()`), in patches.
-- **The light is not flat any more.** The moon (`light_energy` 1.5) stands 35° up on the screen's
-  upper left, so shadows fall toward the lower right, dune slip faces go dark and the windward backs
-  bright; before, it shone from behind the camera and everything read as paper. A faint violet
-  **Fill** (0.3, no shadows) comes from the opposite side, the ambient dropped to 0.55, and the fog
-  is **depth fog** from 48 to 360 m with a touch of aerial perspective and moon scatter, so it greys
-  the far dunes and the horizon without touching anything the exploration camera looks at.
+  a dark shape being laid over it. **A step kicks up a little sand from the ground itself**
+  (`_kick()`): a few grains skidding low the way the foot pointed, and a soft, faint puff that
+  hangs low and fades; the first cut flung it from the heel's height up to 1.6 m/s, which Roberto
+  found far too high.
+- **The light.** The moon (`light_energy` 1.4, a cool silver-blue) stands 35° up, so shadows fall
+  away from it, dune slip faces go dark and the windward backs bright. A faint violet **Fill**
+  (0.4, no shadows, kept out of the sky) comes from the opposite side, and the fog is **depth fog**
+  from 60 to 320 m with a touch of aerial perspective and moon scatter, a cool blue, so it hazes
+  the far land toward the horizon the low camera shows. **A night with colour in it, not a dark
+  one** (Roberto: permanent night, colours showing, less contrast; then, a little less light,
+  after the Amalfi Coast at night — a cool blue-grey world, muted but not grey): the ambient is a
+  cool blue at 0.9, the exposure 0.4, the contrast 1.0 and the saturation 1.15, and ambient
+  occlusion is off by default. **Ethereal** (Roberto, after the old Arthurian films): the bloom
+  gathers the brightest light into wide soft halos (screen blend over five levels from a
+  threshold of 0.8), a faint **volumetric fog** (0.006, scattering forward, lit by the moon only)
+  hangs moonlight in the air between the trees, the moon blooms in the sky, fireflies glow over the
+  green (§15), and the party's armour shines. **The moon's shadows are
+  kept steady**: they reach 60 m, their cascades blend into one another, they are blurred (1.5) and
+  filtered at the medium soft quality (project setting), with a normal bias of 3; at 100 m and the
+  low camera, the dunes shadowing themselves at a grazing moon drew stripes and saw-toothed crests
+  that crawled as the camera moved.
 - **The brushwork** (`assets/shaders/paint.gdshaderinc`) — **shelved, off by default**: Roberto
   found the plain, grainy sand looked better, and the painterly sand is to be come back to later.
   It is switched by the `brushwork` shader global (0 in `project.godot`), which the Brushwork look
@@ -1534,15 +1886,16 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
   the desert's shape laid in giant impasto strokes in the heightmap (it stopped reading as dunes),
   and dashed strokes along the contours. The Kuwahara filter before them smeared the picture at
   half size (full size cost 4.8 ms a frame); all of it is in the git history.
-- **The painted rim.** Every body wears `characters/rim.tres` (`assets/shaders/rim.gdshader`) as its
+- **The painted rim.** Every body wears its own copy of `characters/rim.tres`
+  (`assets/shaders/rim.gdshader`), carrying the body's wet pass as its next pass (§15a), as its
   `material_overlay`: an additive band along part of the silhouette with a hard edge, only where the
   key light falls strongly and only out of shadow — a bright line painted on the edge opposite the
   shadow. **Only a directional light bright enough to be the key casts it** (`key_from`), in the
   light's colour but not its strength: cast by every light, the faint fill from the far side drew a
   second rim and the pair wrapped the whole silhouette, and scaled by the moon's energy it bloomed
   into a glassy outline.
-  `Avatar.set_alpha()` fades it with its body through an instance uniform, so the shared material
-  is never written to.
+  `Avatar.set_alpha()` fades it with its body through an instance uniform, and the wet pass through
+  its own copy's `fade`, so the authored materials are never written to.
 - **What a frame costs.** At the default window on a Retina Mac (2560 × 1440, the 3D drawn at
   1920 × 1080 and upscaled), medians with every look on, the party on mannequins and vsync off:
   about 9.9 ms a frame on open dunes, 10.4 on the riverbank and at a formation, 10.9 by the
@@ -1550,31 +1903,47 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
   the surf and the seagrass. A full meadow cost 1.1–2.3 ms where it filled the view, once the
   clump noise was two noises rather than a Voronoi of nine cells a vertex. With vsync on a 60 Hz
   screen that is a steady 16.7 ms; a 120 Hz screen allows 8.3 ms, which the game does not yet make. SSR and SSIL are off: at this
-  angle, on matte sand, they cost more than they showed.
-- **Atmosphere.** `world/dust.tscn`: 160 faint motes on the spark shader drift with the
-  wind in a 60 m box around the leader, hidden while a fight is staged. The vignette is the
-  environment's (§4). Glow is now crossed on purpose by relics (emission 2.5), every body's hit
+  angle, on matte sand, they cost more than they showed. Those numbers were taken with the old
+  high camera; the continent's regions under the low one are measured in §15a.
+- **Atmosphere.** The vignette is the environment's (§4); the dust motes that drifted round the
+  leader were taken out with the blown sand. Glow is now crossed on purpose by relics (emission 2.5), every body's hit
   flash (`Avatar.flash()` lights the emission too) and the tower's plinths (0.4).
 - **Palette.** Deep sky `(0.02, 0.01, 0.04)`, near-white sand `(0.92, 0.91, 0.92)` shading to
   `(0.84, 0.83, 0.85)`, a cool moon `(0.94, 0.95, 1.0)` and a violet fill `(0.62, 0.56, 0.86)` over a
-  pale ambient `(0.70, 0.70, 0.76)`, grey-violet rock `(0.50, 0.47, 0.52)`, the tower hall a warm
-  interior, target glow `(1.0, 0.84, 0.40)`.
+  pale violet ambient `(0.72, 0.72, 0.86)`, a light violet-grey rock `(0.64, 0.60, 0.68)`, purple
+  water, the tower hall a warm
+  interior, target glow `(1.0, 0.84, 0.40)`. The mountains' earth is a light grey
+  (`earth_tint`), the forest's leaves and floor bright greens, its rock and cliffs a pale, faintly
+  warm limestone; the white desert stays the whitest thing on the map.
 - **Models.** Every body — battle units, the PlayerBody, followers, a pack's figures, residents, the
   dialogue sitters — is an `Avatar` (`characters/avatar.tscn`), **the one seam Roberto's rigged
   models plug into**. `dress(character)` wears the Character's own `model` once they have one,
   otherwise a Mixamo mannequin by `gender`: **X Bot** for women, **Y Bot** for men, X Bot standing in
   until `ybot.fbx` is downloaded (`assets/models/mixamo/SOURCE.md`). Nightmares keep the 1.8 m
-  capsule with its nose until they have models. A mannequin is made matte and tinted its
-  Character's class colour; a Character's own model keeps its colours.
+  capsule with its nose until they have models. **A mannequin is dressed as a knight of the old
+  Arthurian films**: its plates polished steel washed with its Character's class colour
+  (`STEEL`, `STEEL_TINT`, metallic 0.85 at roughness 0.28), catching the moon and blooming, its
+  joints that colour darkened to leather; a Character's own model keeps its colours.
   **Every model shares one skeleton and one set of clips.** Models import through
   `mixamo_bones.tres` onto Godot's humanoid profile (`retarget/bone_map`), which renames the
   skeleton GeneralSkeleton and its bones to the profile's names, so a clip addresses
   `%GeneralSkeleton:Hips` and plays on any humanoid. The shared library is X Bot's own clips plus
-  one from every file in `assets/models/mixamo/moves/`, under the file's name, overriding X Bot's;
-  every model asks it first. The avatar measures how fast its body is drawn moving and blends
-  `idle`, `walk` and `run` to match (the step matched to the pace), so nothing that moves a body has
-  to know; conversations use `agree` and `headShake`; `strike`, `cast`, `fall` and `cheer` replace
-  their placeholder motions the moment a clip by that name exists. `set_tint()`, `set_alpha()`,
+  every clip of Quaternius's two **Universal Animation Libraries** (`assets/models/moves/`, CC0,
+  retargeted the same way through their own bone maps), and one from every file in
+  `assets/models/mixamo/moves/`, under the file's name, overriding the rest; every model asks it
+  first, by the game's names (`Avatar.CLIPS` maps them to the libraries'). The avatar measures
+  how fast its body is drawn moving and blends `idle`, `walk` and `run` to match (the step matched
+  to the pace), so nothing that moves a body has to know; **how it moves** it is told
+  (`set_motion()`): in the air it plays the jump's take-off (`leap()`) and loop and the landing,
+  sliding the slide's start, loop and exit, swimming a stroke or treading water, and a landing or
+  a slide's end is cut short once it walks on; walking a steep slope it **leans** (`LeanModifier`,
+  `characters/lean_modifier.gd`, a `SkeletonModifier3D` bending the Spine and Chest after the
+  clip) forward into a climb and back against a descent, its steps slowed by the walker; standing
+  still it may **rest** in a looping pose for a lingering party (`rest()`, `RESTING`: `wait` with the
+  arms folded, `squat`, `guard`, `shield`, `poise`, `channel`, `lantern`, `torch` or `kneel`).
+  Conversations use `agree` and `headShake`; a fight plays `strike` (a sword attack), `cast` (a
+  spell) and `fall` (a death) from the library, and `cheer` replaces its placeholder hop the moment
+  a clip by that name exists. `set_tint()`, `set_alpha()`,
   `flash()` and `topple()` carry onto the model.
 - **Battle units** stand in their lines on the sand. Over every enemy a 2D plate projected from its
   3D position carries its name, its chips and its Life bar, the forecast above and its intent
@@ -1591,8 +1960,15 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
   held beat (`Battle.hail()`) before the debrief — both timed by exported beats on `TurnCycle`, both
   skipped wholesale by `TurnCycle.rush()`.
 - **Sound.** Music and ambience crossfade rather than cut, a bed runs under each place, and every
-  walker lays down footfalls matched to the ground it rays under itself. All of it is placeholder
-  audio behind a finished plumbing; see the AudioManager above and `assets/audio/SOURCE.md`.
+  walker lays down footfalls matched to the ground it rays under itself. **The forest's bed** is a
+  57 s loop of wind in the leaves and a chorus of crickets (a CC0 recording laid twice at two
+  rates), with no birds: the old 12 s bed's birds chirped on the same beats every loop, and birds
+  at night read wrong. Over it **`NightCalls`** (`world/night_calls.gd`) makes the night's creatures
+  call now and then (every 6 to 20 s) from a spot of their own 16 to 44 m off and up in the trees —
+  scops owls and tawny owls in the forest, scops owls in the mountains, nothing over the sands —
+  so the night never repeats the way a loop does; frogs croak at the water (§15). The sea is heard
+  from its breakers (§15a). All of it is placeholder audio behind a finished plumbing; see the
+  AudioManager above and `assets/audio/SOURCE.md`.
 
 ---
 
@@ -1601,7 +1977,9 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
 | Action | Keyboard | Controller | Used by |
 | --- | --- | --- | --- |
 | `move_up/down/left/right` | W A S D, arrows | Left stick, D-pad | Walking; the menu cursor; left and right walk the aim along the targets |
-| `interact` | E | A (Cross) | Doors, stations, residents, NPCs, dialogue |
+| `interact` | E | Y (Triangle) | Doors, stations, residents, NPCs, lingering companions, dialogue — moved to Triangle for the jump, as Elden Ring has it |
+| `jump` | Space | A (Cross) | Jump; the party jumps a beat after |
+| `slide` | Shift | B (Circle) | Slide while held, faster down a slope; the party slides with the leader |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry, a target, a button |
 | `cancel` | Right mouse, Backspace, Q | B (Circle) | Back out of a list, an aim, a panel |
 | `command_action` | 1 | X (Square) | Battle: open the Actions |
@@ -1612,6 +1990,7 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
 | `pause` | Escape | Start | The pause menu |
 | `tab_left` / `tab_right` | Page Up / Page Down | L2 / R2 | Turn the pause pages |
 | `focus_left` / `focus_right` | Z / C | L1 / R1 | Watch the previous or next ally; turn the pockets of the Inventory, the System page and the settings panel |
+| `turn_left` / `turn_right`, `tilt_up` / `tilt_down` | — (the mouse turns and tilts the camera) | Right stick | Turn and tilt the exploration camera |
 | `ui_accept` / `ui_cancel` | **E** and Enter / Space · **Q** and Escape | A / B | Godot's own focus actions, extended so E takes and Q backs out everywhere, battle included |
 
 The built-in `ui_*` actions keep Godot's own defaults (the D-pad and the left stick move focus, A
@@ -1622,7 +2001,9 @@ on a controller, as GAME.md asks: the HUD reads a pad's Circle as Defiance only 
 commands and as Back everywhere else, while the keyboard keeps 3 and Q apart.
 
 Every one of them is rebindable in Settings; nothing reads a keycode directly. The exploration
-camera takes no input at all.
+camera takes the mouse (captured, its pointer hidden, while the party walks) and the right stick.
+**There is no pause button**: the pause action (Escape, Start) opens the menu, which shows the
+pointer again.
 
 ---
 
@@ -1637,11 +2018,11 @@ Every number here exists to be overwritten.
 | Criticals | `5%` unless a deed says more, `× 1.5`; Precision +10%, Focused +25%, Masked certain |
 | Class passives | Bolster +1 on Attacks, Precision +10% critical, Attunement +1 stack, Grace +2 healing |
 | Elements | Every stack decays 1 a turn but Bramble; bursts 2 damage a stack of both; doubles × 2 |
-| Nightmares | Wisp 24 Life, Husk 48, Wraith 36, Behemoth 120, Leviathan 480; poise 1, 2, 3, 5, 8; a heavy blow a quarter of Life |
+| Nightmares | Wisp 24 Life, Husk 48, Wraith 36, Behemoth 120, Leviathan 480, Golem 56; poise 1, 2, 3, 5, 8, 4; a heavy blow a quarter of Life |
 | Rings | Might +1 Attack damage a tier, Vigor +8 Life a tier, Hourglass +1 Energy kept a tier; 24 Sora; a tier costs value × tier to raise, up to 5 |
 | Values | Potions 16 Sora; elixir 32; tonic 64; grenade 16; the Moon Shard 48 |
 | The starting run | The Dreamer alone and 2 Life Potions |
-| Encounters | Lone Wisp 20 xp, 4 Sora; Husk Pack and Wraith Coven 40, 8; Warband 80, 16; the Deep 200, 32 |
+| Encounters | Lone Wisp 20 xp, 4 Sora; Husk Pack and Wraith Coven 40, 8; Warband 80, 16; Golem Ambush 70, 14; the Deep 200, 32 |
 | AI weights | kill 24, Energy 0.25, Power 2, Essence 2 a point, stir edge 4, answer edge 2, defy weight 1 |
 | Intents | Declared when worth over 0, with the Energy of a whole turn |
 | Fracture | Poise worn 1 by each dose of a weakness, 1 by a critical, 1 by a blow of a quarter of Life; Fractured for 1 turn at × 1.5 damage taken |
@@ -1649,40 +2030,49 @@ Every number here exists to be overwritten.
 | Action animations | Lunge 0.75 s, cast 1.0 s, other deeds 0.5 s, a step 0.25 s — the placeholder `Avatar.play_mood()` clips |
 | Turn pacing | An enemy thinks 0.75 s, 0.75 s between two deeds in a turn, 2.0 s after the last one before the turn passes |
 | PlayerBody speed / sight | 6 m/s / 24 m, fading over 8 m |
+| Jumping and sliding | Jumps at 7 m/s (about a metre), steering 0.35 in the air, the others 0.12 s a place behind; slides from 1.5 m/s at 1.25 times the pace, turning 1.5 a second, pulled 30 m/s² a unit of grade and slowed 2.5 m/s², up to 16 m/s; climbs past a grade of 0.2 slowing to 0.6, descents to 0.8 |
+| Lingering | After the leader has stood 5 s; until they are 9 m off; talked to within 2.5 m; a new pose every 9–18 s, looking up to 1.2 rad either side |
+| Wildlife | Kept round the leader every 0.5 s: two flocks 25–50 m off wheeling 6–14 m round 9 m up (bats in the green, gulls over the sands, 1.4 times higher), let go past 120 m; three schools of 4–8 fish 0.4 m long, 8–40 m off where the water is 0.9 m deep, 0.25 m under, scattering within 3.5 m; five frogs 0.22 m long on banks 8–32 m off, croaking every 3–11 s and hopping in within 3.5 m; 160 fireflies in a 52 × 5 × 52 m field over the green |
+| Night calls | Every 6–20 s, 16–44 m off and 6 m up: scops owls and tawny owls in the forest, scops owls in the mountains |
 | Follower spacing / catch-up | 2 m each / 1.25 × leader speed, a dozen headings weighed, caught up at its slot past 28 m |
 | Wading and swimming | Slower the deeper, to 0.55 × at chest deep; swims past 1.45 m (stands again under 1.3 m) at 0.55 × pace, 0.4 m under the surface |
 | The deep sea's guard | Hunts over sea deeper than 17 m; strikes after 4 s; circles from 10 m in to 5 m; sinks away twice as fast |
 | A pack | Sees 12 m in a 120° cone; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; touches at 1.6 m; figures in a wedge 2 m apart |
-| The island / tower hall | About 440 m across, in a 600 m heightmap / 40 × 20 m |
-| Exploration camera | 36° down, 45° around, 30 m back, FOV 26°, aimed 1 m above the feet — everywhere (`world/framing.tres`) |
-| The night | Sand 0.92 shading to 0.84, ambient (0.70, 0.70, 0.76) at 0.55, the moon (0.94, 0.95, 1.0) at 1.5 from 35° up on the screen's upper left, a violet fill (0.62, 0.56, 0.86) at 0.3 from the other side, depth fog from 48 to 360 m, exposure 0.45, saturation 1.12 — white sand and a black sky, the life between them in colour |
-| The placeholder island | 1201 × 1201 samples at 0.5 m, down to −22 m; the coast 200 m from the tower (stretched 10% east–west), wandering ±26 m with ±10 m bays, a 7 m low beach rising 0.6 m and a 12 m high beach; the sand running on under the sea as a shelf 3 to 30 m wide, easing down to 0.9 m deep, a 12 to 40 m drop-off to 8 m deep, and the seabed at −22 m 45 m further; a flat plaza 16 m round the tower easing into the dunes over 20 m; sharp-crested dunes 28 m apart (a 17 m cross-set at a third), ±0.35 m near the tower rising to ±1 m toward the coast; dunes growing up to 80% taller toward the right of the map; three fields of big dunes up to 7 m, all toward the right; two dry lakes at −0.5 m; a river from a spring down to the sea's level at the south coast, 12 m wide, 1.3 m deep in its middle and shallowing toward its mouth, its water falling from −0.6 m; three clusters of rock formations, mains 14–24 m in radius and 12–20 m tall, stretched up to 2 ×, 3–5 siblings each: a talus 7 m out rising to a fifth of the height, cliffs rising over 2 m, a bench at half height 40% of the way in on anything over 10 m across, gullies, scree 4 m out; five pools, 6–14 m across their main lobe, each shaped from two to four seeded lobes, in clearings levelled 6 m round them |
-| The sea | Level −3 m; waves 0.4 m tall offshore every 7 s, breaking past 0.78 of the depth, their timing wandering along the shore over about 50 m; run-up 0.12 m |
+| Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
+| The continent / tower hall | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / 40 × 20 m |
+| Exploration camera | 14° over the horizon, 45° around to start, 13 m back (5 m at the lowest tilt, a quarter longer looking down), FOV 55°, looking 2.4 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse, tilt −25° to 60°; its arm pulled in against the ground at once, let out at 2 a second, never under 0.35 m over it; the see-through opening once 6 of 9 rays to the leader meet something solid, shutting 0.75 s after the view clears |
+| The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA on (Smooth edges), never TAA |
+| Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
+| The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |
+| The placeholder continent | 4097 × 4097 samples at 0.5 m, down to −30 m, in the camera's frame. **Coast**: one smooth union (140 m) of three regions, wandering ±22 m with ±12 m bays and 34 m coves, the sea at −11 m; outside the desert a rocky side save in the coves (where the cove noise is under about −0.2) and within 60–130 m of a river's mouth: a 12 m shoulder dropping 0.3 of the height, a face running 0.45 of its height (at least 6 m tall), limestone faces every 16 m along it; a beach of a 7 m low beach rising 0.6 m and a high beach no steeper than 0.2; a shelf 3 to 30 m wide easing down to 0.9 m deep, a 12 to 40 m drop-off to 8 m, the seabed 19 m under the sea 45 m further. **Desert**: an ellipse 390 × 320 m round (60, 0); a flat plaza 16 m round the tower easing into the dunes over 20 m; sharp-crested dunes 28 m apart (a 17 m cross-set at 0.35), ±0.35 m near the tower rising to ±1.1 m; five fields of big dunes to 8 m and three flats of crescent dunes to 4.5 m, most toward the right; four dry lakes at −0.5 m crusted with salt; seven pools; a river 12 m wide from a spring to the south coast; six clusters of rock meshes, mains 12–22 m in radius and 10–18 m tall, each on a mound of fallen rock. **Mountains**: an ellipse 380 × 330 m round (−620, 0); foothills 14 m rising to peaks of 62 m; valleys along three trails and their connectors, floors 22 m wide graded at most 0.08, a 3.6 m path down the middle and grass on the floor (life 0.66, earth 0.46, path 0.3), opening into seven basins 60–68 m across (two holding tarns); the walls ramping over 26 m to at most 7 m above the floor, then no steeper than 0.55; crags every 18 m on faces steeper than 1, kept 36 m off the paths. **Forest**: an ellipse 430 × 560 m round (−1090, 0); hills to 9 m on a 6 m base, life 0.78; two rivers 10–12 m wide. **Rivers**: water 1.2 m under the lowest land near the course (0.5 m in the desert), never rising downstream, smoothed 8 times; 1.25 m deep, 0.5 m at the mouth, banks 0.45 m over the water; an outfall easing over 60 m into the sea; a course point every step where the water falls 0.25 m. **Regions** warped 80 m, blended over 35 m |
+| The sea | Level −11 m; waves 0.4 m tall offshore every 7 s, breaking past 0.78 of the depth, their timing wandering along the shore over about 50 m; run-up 0.12 m |
 | The water's look | Clear, dimming 0.3 / 0.14 / 0.09 a metre (red, green, blue) along the moonlight's path down (0.6 of the depth) and the eye's back up; reflects at least 60% of what the trace finds; the sky at 0.6, its stars at 1.2 out to 90 m and fading by 320 m; caustics at 0.12 down to 1.5 m; foam blotches from 30 cm across down to a few centimetres, bubbles 12 cm; foam dragged 1.6 m up and back; a cross-train of waves at 0.45 rad, 1.31 × as often and half as high; the sand glistens for 1.5 s after a wave drains, stays soaked over about 9 s and keeps a line of foam over about 3.5 s |
-| The surf | A crash on anyone 5 cm to 1.6 m deep as a crest arrives: up to 64 drops at up to 3.2 m/s, a 0.7 m ring; heard from a quarter force; on rock rising steeper than 0.6, 1.4 times higher |
+| The surf | A crash on anyone 5 cm to 1.6 m deep as a crest arrives: up to 64 drops at up to 3.2 m/s, a 0.7 m ring; heard from a quarter force; on rock rising steeper than 0.6, 1.4 times higher; along the shore a spot every 8 m within 36 m of the camera, three voices, at 0.7 of the force |
 | The water's rings | Limbs press at 0.0006 per m/s within 0.3 m of the surface, a plunge at 0.003 per m/s, the hips' wake 0.0002; foam raised 2.5 a press, keeping 0.99 a step |
-| The sand's prints | 0.38 × 0.2 m, 5 cm deep with a narrow rim to 1.5 times out, filling in over 12 s, in a 48 m square of 4.7 cm cells; 1 to 3 puffs and 7 to 14 grains kicked up a step, flung up to 1.6 m/s forward and 1.4 m/s up |
-| The ground's kinds | Soil in the river's bed and 2.5 m up its banks, give or take 1 m; none by the pools; stones within about 11 m of rock (its mip 4.5), 14 cm and 45 cm cells, at most 30% of cells holding one, gathered in patches about 4 m across; gravel on any dirt, at most 15% |
+| The sand's prints | 0.38 × 0.2 m, 5 cm deep with a narrow rim to 1.5 times out, filling in over 12 s, in a 48 m square of 4.7 cm cells; from the ground, 1 to 2 soft puffs (0.34 m, 24% opaque, 1.6 s) at up to 0.35 m/s forward and 0.12 m/s up, and 2 to 5 grains skidding at up to 0.6 m/s |
+| The ground's kinds | In the desert: soil in the river's bed and 2.5 m up its banks, give or take 1 m; none by the pools; stones within about 11 m of rock (its mip 4.5), 14 cm and 45 cm cells, at most 30% of cells holding one, gathered in patches about 4 m across; gravel on any dirt, at most 15%. Elsewhere: a path at life 0.18–0.41, earth round 0.46, a green floor from 0.52, beach sand under 0.1, nothing strewn |
 | The Tower's grass | Blue, from (0.03, 0.07, 0.2) at the root to (0.32, 0.62, 1.0) at the tip; 96 blades a square metre where the mask is full, 0.38 m tall (±45% by drift) and 4.5 cm wide, growing from 0.12 of the mask to all of it at 0.75; 2 m tiles, 2 segments to 42 m and a quarter as many, 1.8 × wider, of 1 segment from 36 to 100 m; roots in 40% of the light |
 | Plants | River weed 0.7 patches a square metre, 8 blades; seagrass 1.1 patches, 10 blades, from 0.45 to 4 m deep; blades of 3 segments to 42 m and of 1 from 36 to 110 m, in 32 m chunks |
 | The Tower's growth | 9 channels 35–70 m long, 1.7 m wide at the root, full at the root and half at the tip, forking one step in five up to 4 deep, curling 0.028 rad a metre; sand drifted over about 40% of it in 7 m patches, the rest thinned to 55–100% in 1.6 m ones |
 | The grass's bend | A 32 m square of 12.5 cm cells round the leader; feet and knees push within 0.45 m, hips within 0.6 m; springing back over 0.8 s |
-| The rock | Blocks 1.1 m (2.5 × taller than wide on the sheer faces), one joint in eight open; grit 4 and 12 cm; boulders 0.18 to 2.4 m, six shapes of three to six cuts, solid from 0.9 m, sunk 30% into the ground, about 2 to a 3 m cell where rock is near |
+| The rock | Blocks 1.1 m (2.5 × taller than wide on the sheer faces), one joint in eight open; grit 4 and 12 cm; rock meshes drawn to 220 m plus their radius, stretched at most 2 ×, sunk to the lowest of 8 points round their foot |
+| The scatter | 16 kinds; trees in 64 m cells drawn to 90–110 m at 0.45 of their mesh detail, the rest in 32 m cells to 26–60 m; rosemary 2.6 m apart at 0.22–0.4 of its size to 28 m and tufts 2.4 m apart to 26 m; flowers 0.18–0.32 and maquis 0.55–0.95 of their size; cypresses 0.5–0.68 wide and 2–2.5 times taller, stone pines 0.8–1.05; 2 ms a frame of placing; trunks and boulders solid within 36 m, at most 320; tree shadows from crown blobs (0.36 of the height) with 53% gaps about 1.1 m across; the near cut thinning crowns 2.2 m above the party to a fifth, 5 m nearer the eye than them, only while the view is clouded |
+| The land's grass | One field over the mountains and the forest: 80 blades a square metre at 0.5 m (±50%) and 6 cm wide, from life 0.5 to full at 0.64, none above 0.88; blended 0.85; near tiles to 34 m, far to 80 m |
+| The regions' sounds | The bed changes past 0.8 (sands), between 0.3 and 0.7 (mountains) and under 0.2 (forest), checked every 0.5 s; footfalls on grass from life 0.55 |
 | The ground's detail | Patches of 32 × 32 cells; 0.5 m cells within about 64 m of the eye, doubling with every doubling of distance over 7 levels; the last 30% of each level's reach folding into the next; chosen again every 0.5 m of travel; drawn out to 256 m past the heightmap, with a 24 m margin outside the view |
 | The sand's look | Ripples 0.36 m at 0.055 slope, swell 2.8 m at 0.06, grain 5 cm at 0.24 slope, specks 2.5 cm in three sizes swinging the tone 16%, rock from 48° of slope, 12% of 5 cm grains able to glint |
 | The brushwork (off) | Sweeps 9 × 2.6 m, bristles 5–11 cm apart, grooves 3.5 mm deep swinging the tone 8%; ripples at 35% under it; light in three values at 0, 0.42 and 1, mixed 20% over the smooth light; the ground map warped 0.9 m |
 | A stage on the dunes | Gentle is the footprint within 1.5 m of its mean level and nothing steeper than 35° under it, all of it 0.3 m above the water; the camera at least 1 m up |
 | The see-through hole | 3.5 m around the line from the eye to the leader's chest (1.2 m up), from 0.5 m above their feet; opens and shuts at 4 a second |
-| Dust | 160 motes, 8 s each, 12 cm, in a 60 × 5 × 60 m box around the leader, drifting 0.4–1.2 m/s with the wind |
 | Vignette | 0.3 toward the corners, from 55% of the way out |
 | Battle camera | Wide shot 32 m back, FOV 55°; shoulder shot 3 m back, 2 m up, 1.75 m to the right, looking 10 m ahead along the line to the enemies at 1.5 m up; an enemy seen from 12 m beyond the party (16 m least) and 7 m up, aimed 30% back toward them; easing 5 per second |
 | Battlefield | Two lines 8 m apart, 4 m between neighbours (more for a bigger body); the footprint 20 × 24 m |
 | Party spacing | Yield inside 1.6 m, stepping aside at 0.75 × the leader's speed |
 | Tower stair | Emerges at z 6, climbs 8 m over 16 (26.6°), the deck 28 × 20 m, the bar lifts at tower level 2 |
-| The map sheet | 1024² pixels over a 512 m square turned 45° to the camera; the corner map shows 160 m round the party; marks 4–6 px, pins grabbed within 14 px |
+| The map sheet | 2048² pixels over a 2200 m square round (−428, 392), turned 45° to the camera; the corner map a circle showing 400 m round the party, turned with the camera; the pause map zooming 1.25× a wheel step up to 12×, a drag starting past 4 px; marks 4–6 px, pins grabbed within 14 px |
 | The rim | A band 0.18 of the way in from the silhouette, 0.02 soft, 1.4 times the key light's colour, near-white, from a 0.3 facing toward it; only from directional lights over 2.5 |
-| Mannequins | Walk from 0.3 m/s, run from 3.2, the walk carrying 1.4 m/s and the run 4.2 at normal speed, clips blended over 0.2 s; matte at 0.9 roughness, no metal, specular 0.3 |
-| Render scale | The 3D at 1080 lines, never under half the window, FSR 1 below 0.95 |
+| Mannequins | Walk from 0.3 m/s, run from 3.2, the walk carrying 1.4 m/s and the run 4.2 at normal speed, clips blended over 0.2 s; plates steel (0.8, 0.82, 0.86) 45% toward the class colour, metallic 0.85, roughness 0.28; joints the colour at 0.3, roughness 0.75; a landing and a jump's take-off at 1.8 times; leaning 0.35 rad into a climb and 0.2 back against a descent from a grade of 0.15 to 0.5; swimming sunk 0.7 m under way, 1.2 treading water |
+| Render scale | The 3D at 1080 lines at High (0.8 of them at Medium, 0.6 at Low), never under 0.3 of the window, FSR 1 below 0.95 |
 | After a fight | 2 s respite; a wet spot searched in 4 m steps out to 48 m; a battlefield turned up to 45° off the approach in 11.25° steps |
 | Tower raise cost | `level × 32` Sora |
 | Experience per level | `100 × level`, capped at level 10; the second archetype at level 5 |
@@ -1759,8 +2149,10 @@ silence, and only a probe caught it.
 
 **The suite is committed**: eleven probes in `tests/probes/`, run with `tests/run.sh` (all of
 them, or the ones named). The runner registers each probe as the last autoload, runs it headless with
-`--fixed-fps 60`, restores `project.godot` even when a run fails, and reports each probe's checks
-and any script errors. It passes 721 checks today. The rework replaced the battle's probes (core,
+`--fixed-fps 60`, restores `project.godot` even when a run fails — and the player's own settings
+file and save slots, which the probes write to as they test the menus — and reports each probe's
+checks and any script errors. It passes 782 checks today. **Do not run it while the game is being
+played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
 - **rules** — the standalone party deriving by GAME.md's formulas and turning in Dexterity order;
@@ -1780,8 +2172,7 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   held after acting, and a foe's Veil answered by its own brain; Fracture worn by a weakness and a
   heavy blow, the lost turn and half again, the poise back and the first place next round; a fall
   scarring the attribute of its blow, a fourth costing a companion and banishing the Dreamer; both
-  ambushes striking once each, free; and an autoplayed fight reaching a result, the foes mostly
-  doing what they said.
+  and an autoplayed fight reaching a result, the foes mostly doing what they said.
 - **kits** — six archetypes a class, each +4 led by its class's attribute, each race's three deeds
   at 1 and each archetype's at 2, Foresight on the Oracle alone, the classes' modifiers; and every
   one of the 93 deeds doing something through the real pipeline — Actions and Spells aimed,
@@ -1799,7 +2190,10 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   ring's vigour; a journey round-tripping with levelled points, a ring's tier and a class chosen
   again; a version-6 save carried forward (Evan as Dante, gear dropped, levels owed again) and the
   ladder's ends refused; the stranger omen bringing all 24 once each.
-- **menus** — the pause menu opening on System; the Map's pins set, kept, saved and lifted; the
+- **menus** — the pause menu opening on System, the music playing on behind it muffled and clearing
+  when it closes; the Map's pins set, kept, saved and lifted, the wheel zooming round the pointer,
+  a drag sliding the map without setting a pin while a click still sets one, and the whole map
+  back at one button; the
   Party page's grid and sheet; the Inventory's six pockets, a ring put on and listed as worn, a
   potion outside battle, and a Tonic of Rebirth drunk through its respec; the System pockets and the
   settings panel; then the battle HUD — the commands up on an ally's turn in their diamond, the
@@ -1809,34 +2203,44 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   at an enemy and walked to the next with right, cancel dropping the aim and then the list, a plate
   clicked committing it, a Defiance barred after acting with its reason, and End Turn.
 - **folk** — the title's new game offering four classes, six archetypes and three difficulties,
-  the Dreamer starting alone with two potions, name and portrait round-tripping, and every sound key
+  the Dreamer starting with every companion on the roster and Adam, Illyas and Lunarica marching,
+  two potions, the roster, the party, name and portrait round-tripping, and every sound key
   loaded and crossfading.
-- **terrain** — the heightmap reading 1201 samples a side half a metre apart, a seabed well under
-  the sea and rock well above the tower's floor, built in a blink; the heights the game reads
+- **terrain** — the heightmap reading 4097 samples a side half a metre apart, a seabed well under
+  the sea and rock well above the tower's floor, built in a blink; the regions (the tower in the
+  white desert, a basin in the mountains, a spot in the forest); every path inland of the waters
+  walkable, none of its cells steeper than 26°, so no wall or step cuts one off; the heights the game reads
   matching the ground walkers stand on, a flat plaza, and a rim deep under the sea; the knee-deep
-  line ringing the island in every direction, well away from the tower, with no wall on it; the
+  line ringing the continent in every direction, well away from the tower, with no wall on it; the
   tower on dry land and the open sea deep; the shore field measuring from the waterline and handed
-  to the sea; five pools, none round, every pool's water closing inside its edge and none beyond it,
-  the oasis waded into and swum across; the river running downhill inside its banks, wadeable
+  to the sea; nine pools, none round, every pool's water closing inside its edge and none beyond it,
+  the oasis waded into and swum across; every river running downhill inside its banks, wadeable
   everywhere and head and shoulders deep in its middle, and no fight staged across it; walkers
   pressing the water with their limbs, far more walking than standing, and nothing on land; wading
   sounding like water, the waves running through their cycle, and a wave crashing on the leader in
-  the surf about once a wave but never on dry sand; no rock found on a beach, rock found at a cliff
-  cut into the heights at the waterline and the waves crashing on it; weed on the river's bed
+  the surf about once a wave but never on dry sand; no rock found on a beach, rock found along the
+  rocky coast and at a cliff cut into the heights at the waterline, and the waves crashing
+  on it; weed on the river's bed
   under its water and seagrass on the shelf between its depths, thousands of each, every patch
-  standing on the ground; the Tower's grass the only grass on the island, on bare sand and never on
+  standing on the ground; the Tower's grass the only grass in the desert, on bare sand and never on
   rock or in the water, drawn round the camera; the grass along the Tower's channels, half buried
   by sand; soil only in the river's bed and on its banks; a painted dab raising its layer round
   its spot and nowhere else and erasing lowering it, a ray from the eye meeting the ground where
-  it should, and the meadow bare until life is painted on thick, then growing there alone; the
+  it should, and the land's green grass never growing in the desert, painted or not, while it
+  covers the mountains' valleys; the
   grass's bend stamped by the leader's
-  limbs; boulders round the formations, big ones solid on the World layer, none standing far from
-  rock, and wearing the rock the ground's material was tuned to; the ground map reaching the
-  sand's shader; the ground drawn in a few dozen
-  patches of shrinking detail; a physics-interpolated camera set high over the island the moment it
-  takes over finding all four quarters of it drawn; every prop, pack and marker standing on the
+  limbs; the rock meshes standing where the layout says, solid and sunk with no edge floating,
+  every one solid inside so nobody walks into one, and wearing the rock the ground's material was
+  tuned to; the scatter round the forest — pines, holm
+  oaks, olives, rosemary, maquis and roots — laid at once in under a second, the trunks round the
+  leader solid, nothing but boulders strewn over the white desert, and white boulders round the
+  mountains' rock and the desert's violet ones only in the desert; the ground map reaching the
+  sand's shader; a foot on a slip face setting the sand sliding while one on the flat does not; the sands sounding like sand, the mountains' trails like stone and the
+  forest like grass, each region with its own ambience; the ground drawn in a few dozen
+  patches of shrinking detail; a physics-interpolated camera set high over the continent the moment
+  it takes over finding all four quarters of it drawn; every prop, pack and marker standing on the
   sand, and every foe of every pack; the leader crossing the hilliest stretch of dunes
-  on their feet and hearing sand, a rock formation refusing them at its foot, the followers on the
+  on their feet and hearing sand, a rock mesh refusing them at its foot, the followers on the
   dunes too; every pack's home taking a dry, gentle battlefield from each of eight directions within
   an eighth of a turn of the approach; the search finding gentler ground near rough ground, and dry
   sand near the water's edge (timed); the see-through hole opening
@@ -1846,9 +2250,11 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   screen's right and up with the body turning to face it, the party of four mustering on the ground
   behind the leader in a diamond and staying there, never inside itself, a marcher stepping out of
   the leader's way, everyone facing the way they walk, the shared framing, the mannequins walking
-  and idling while Nightmares keep their capsules, the corner map marking and following, the tower
-  fading while it hides the leader, wading and swimming, relics gathered once; a recruit met by the
-  tower joining through a talk and not placed again, the Healer's service taking a scar; a pack
+  and idling while Nightmares keep their capsules, the corner map round, marking and following, the
+  camera turning on the right stick with walking and the corner map turning with it, and tilting
+  within its limits, the tower
+  fading while it hides the leader, wading and swimming, relics gathered once; no NPC standing in
+  the sands, and a recruit set down there joining through a talk and not placed again; a pack
   wandering round its home, blind behind it, noticing the party in front, stopping and running at
   them, and touching them to start the fight in place with the pack's ambush — hosted, its camera
   pushed in from the Eye, the walkers and the pack hidden and the sands still, turned to the way the
@@ -1857,12 +2263,16 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   the screen's left, a sunk camera lifted clear — won and walked away from (the pack gone, the
   leader where he fought, on sand, the parade re-formed, experience gained); a second pack walked up
   on from behind and ambushed by the party, lost, the party home and scarred, the pack still there;
-  prints in the sand and none in water; the followers round a rock formation; and the deep sea's
-  guard striking a swimmer and the party coming round in the shallows.
-- **tower** — recruits filling the party to four and the rest waiting in the hall, door and station
+  prints in the sand and none in water; wading soaking the body past the waterline, wet prints and
+  drips carried onto the sand, and the body drying; the followers round a rock formation; golems lying in wait
+  in the mountains' basins as rocks, their bodies hidden and nowhere on the map, breathing, rising
+  as the party comes near, standing and running them down, and lying down again once sent home;
+  and the deep sea's guard striking a swimmer and the party coming round in the shallows.
+- **tower** — a new run marching four and every other companion waiting in the hall, door and station
   prompts, the party mustering on the floor, the whole roster in the PartyPanel, the party cap and
   the locked leader, a stood-down marcher waiting at the tower in their colours, residents on the
-  grid, the hover card, a talk with the Dreamer on the left and the guest on the right, the Eye held
+  grid, the hover card, a talk with the Dreamer on the left and the guest on the right, the Healer
+  in the hall offering her talk and then her service and taking a scar, the Eye held
   inside the hall, raising the tower for Sora and opening the stair, the party walking up and down
   it; up there the Merchant's talk opening the shop and a purchase paid for, a ring put on and
   raised a tier by the Smith; resting healing and advancing the day, strangers filling exactly the
@@ -1899,13 +2309,14 @@ battle/      battle.gd/.tscn  formation.gd  turn_cycle.gd  action_runner.gd  act
              battle_camera.gd  defiance_offer.gd  intent.gd  encounter.gd
              battle_request.gd  battle_result.gd
              controller/  player_controller.gd + states/ idle  chosen  aiming  busy
-             phases/      opening  ambush  round  turn  player  enemy  close  finish
+             phases/      opening  round  turn  player  enemy  close  finish
              objectives/  objective.gd  eliminate.gd  wipe.gd
              elements/    element.gd  element_reaction.gd  element_reactions.gd  element_brew.gd
                           reactions.tres (the table) + earth water fire air bolt poison bramble
                           blood dark light (.tres)
              tactics/     tactics.gd  brute  stalker  caster  warden  skirmisher  mender (.tres)
-characters/  entity.gd/.tscn  avatar.gd/.tscn  rim.tres  character.gd  nightmare.gd  skill_check.gd
+characters/  entity.gd/.tscn  avatar.gd/.tscn  lean_modifier.gd  rim.tres  wet.tres  character.gd
+             nightmare.gd  skill_check.gd
              attributes.gd  skills.gd  stats.gd  vitals.gd  scar.gd
              rules/       rule.gd (the shared passive interface)
              races/       race.gd  dreamer  human  faerie  daemon  leshen  drake  colossus (.tres)
@@ -1914,7 +2325,7 @@ characters/  entity.gd/.tscn  avatar.gd/.tscn  rim.tres  character.gd  nightmare
              traits/      trait.gd  trait_tree.gd  dreamer.tres  companion.tres (empty trees)
              roster/      dreamer  <the 24 companions> (.tres)
              npcs/        healer  smith  merchant (.tres)
-             nightmares/  wisp  husk  wraith  behemoth  leviathan (.tres)
+             nightmares/  wisp  husk  wraith  behemoth  leviathan  golem (.tres)
              conditions/  condition.gd + fractured  defied  intercepting  warded  stance  fury
                           champion  iron_body  focused  masked  marked  dread  inspired  stunned
                           altered (.tres)
@@ -1929,25 +2340,34 @@ world/       overworld.gd/.tscn  night.tscn  game_environment.gd
              camera_framing.gd  framing.tres (every exploration camera's framing)
              world_camera.gd  walker.gd
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd
-             enemy_group.gd/.tscn  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn  dust.tscn
+             enemy_group.gd/.tscn  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
              deep_sea_guard.gd/.tscn (the Leviathan's lurking shape and strike)
+             night_calls.gd (the owls round the party)
+             wildlife/    wildlife.gd  critter.gd  flock.gd  school.gd  frog.gd
              terrain/     terrain.gd/.tscn  sand.tres  water_body.gd  sea.tscn  pool.tscn
-                          river.gd/.tscn  river.tres (its course)  water.tres
+                          river.gd/.tscn  river.tres  river_north.tres  river_west.tres
+                          (the courses)  water.tres
                           scrolling_field.gd  water_ripples.gd  sand_marks.gd/.tscn
                           surf.gd/.tscn  shader_noise.gd  vegetation.gd  grass_bend.gd
-                          flora.gd  flora/ (grass, tower_grass, river_weed, seagrass .tres)
+                          flora.gd  flora/ (grass, woods_grass, tower_grass, river_weed,
+                          seagrass .tres)
                           ground_brush.gd (the painter's brush)
-                          boulders.gd  grass_field.gd  branch_pattern.gd  branching_growth.gd
+                          grass_field.gd  branch_pattern.gd  branching_growth.gd
+                          outcrops.gd  outcrop_layout.gd  outcrops.tres (the rock meshes)
+                          scatter.gd  scatter_kind.gd  prop_mesh.gd
+                          scatter/ (the 16 kinds strewn over the land, .tres)
                           ground.png (the ground map)
-                          height.exr (the placeholder island)
-                          placeholder_desert.gd (the script that writes it)
-             library/     wisps  husks  wraiths  warband  leviathan (.tres, the encounters)
+                          height.exr (the placeholder continent)
+                          placeholder_world.gd (the script that writes it)
+             library/     wisps  husks  wraiths  warband  golems  leviathan (.tres, the
+                          encounters)
              tower/       tower.gd/.tscn  loft.gd/.tscn  tower_station.gd/.tscn
                           resident.gd/.tscn  tower_floor.gd  tower_grid.gd  daily_event.gd
                           omens/    quiet.tres  stranger.tres  windfall.tres
                           library/  second.tres  third.tres  fourth.tres
 interface/   skin.tres  palette.gd  widgets.gd
-             battle/      hud.gd/.tscn  party_cards.gd  tooltip.gd/.tscn
+             battle/      hud.gd/.tscn  party_cards.gd  deed_card.gd  glossary.gd
+                          tooltip.gd/.tscn
              world/       hud.gd/.tscn  map.gd  map_mark.gd
              screens/     title.gd/.tscn  result.gd/.tscn  backdrop.gd
              panels/      party  tower  rest  new_game  service (.gd/.tscn)
@@ -1957,18 +2377,24 @@ interface/   skin.tres  palette.gd  widgets.gd
                           title's settings window
              dialogue/    conversation.gd/.tscn  bust.gd/.tscn
 dialogue/    line.gd  dialogue.gd
-             library/     greeting.tres (placeholder)
+             library/     greeting.tres  banter_road.tres  banter_rest.tres (placeholders)
 addons/      ground_painter/  plugin.cfg  ground_painter.gd (the editor's ground painter)
 assets/      fonts/       Spectral-Regular.ttf  Cinzel-Black.otf
              audio/       the CC0 placeholder stings, tracks and beds + SOURCE.md
              shaders/     spark  lurking_shadow  night  night_sky  sand  water  water_stars
-                          rim  vignette  grass  meadow  rock
+                          rim  wet  vignette  grass  meadow  rock  foliage  shadow_proxy  flap
                           (.gdshader)
-                          noise  wind  swash  water  night_sky  rock  blade  paint (.gdshaderinc,
-                          shared)
+                          noise  wind  swash  water  night_sky  rock  blade  paint  dressing
+                          (.gdshaderinc, shared)
                           ripples  sand_marks  grass_bend (.glsl, the scrolling fields)
              models/      mixamo/  xbot.glb  mixamo_bones.tres  SOURCE.md  moves/ (shared clips)
-             textures/    portraits/    the sixteen companions who have art, player_male
+                          moves/  universal_animation_library(_2).glb  rigify_bones.tres
+                                  unreal_bones.tres  SOURCE.md (Quaternius's clips)
+                          wildlife/  fish_a/b/c.glb  frog.glb  SOURCE.md
+                          nature/  kit/ (Quaternius trees and plants)  scans/ (Poly Haven rock
+                          and wood scans)  SOURCE.md (every file's origin and licence)
+             textures/    limestone/    marble_cliff_04 (_diff, _nor_gl .jpg)  SOURCE.md
+                          portraits/    the sixteen companions who have art, player_male
                                         player_female (_portrait.png)
                           placeholder/  face_ally.png  face_husk.png  face_wraith.png
                                         world_map.png (the aerial sheet, re-rendered from

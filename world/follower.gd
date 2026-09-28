@@ -29,6 +29,14 @@ const BACKWARD: float = -0.2
 const DANGER_WEIGHT: float = 2.0
 const GIVE_UP: float = -0.5
 const LOST: float = 28.0
+const JUMP_LAG: float = 0.12
+const LINGER_AFTER: float = 5.0
+const LINGER_REACH: float = 9.0
+const FACE_RATE: float = 1.5
+const POSE_LEAST: float = 9.0
+const POSE_MOST: float = 18.0
+const GAZE_SWING: float = 1.2
+const RESTING_ANYWAY: Array[StringName] = [&"wait"]
 
 # -------------------------------------------------------------------------------------------------
 
@@ -37,11 +45,18 @@ const LOST: float = 28.0
 var record: Character = null
 var leader: PlayerBody = null
 var place: int = 1
+var lingering: bool = false
 
 var _walking: bool = false
 var _stalled: float = 0.0
 var _detour: float = 0.0
 var _detour_side: float = 1.0
+var _still: float = 0.0
+var _poses: Array[StringName] = []
+var _pose: int = 0
+var _pose_left: float = 0.0
+var _gaze: float = 0.0
+var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # =================================================================================================
 # METHODS
@@ -52,6 +67,9 @@ func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
 	record = one
 	leader = ahead
 	place = spot
+	_rolls.seed = hash(String(one.id) if one != null else "") + spot
+	if not leader.jumped.is_connected(_on_leader_jumped):
+		leader.jumped.connect(_on_leader_jumped)
 	rotation.y = ahead.rotation.y
 	global_position = _grounded(ahead.slot_for(spot), ahead.global_position)
 	reset_physics_interpolation()
@@ -79,15 +97,29 @@ func crowd_push() -> Vector3:
 
 # Walks toward its place behind the leader with a dead band, so a follower stops rather than
 # jitters, steering round whatever is in the way; one left hopelessly far behind catches up at
-# its place at once.
+# its place at once. Once the leader has stood still a while (`LINGER_AFTER`) and the follower
+# has come to rest, it lingers: it stays where it is, whatever the leader does, in poses of its
+# own (arms folded, squatting, on guard…) looking a way of its own, until the leader walks off
+# further than `LINGER_REACH`, and then it runs after them.
 func _physics_process(delta: float) -> void:
 	if leader == null:
 		return
 	var slot: Vector3 = leader.slot_for(place)
-	if Walker.flat(leader.global_position - global_position).length() > LOST:
+	var gap: float = Walker.flat(leader.global_position - global_position).length()
+	if gap > LOST:
 		global_position = _grounded(slot, leader.global_position)
 		reset_physics_interpolation()
 		velocity = Vector3.ZERO
+		_linger(false)
+		return
+	_still = _still + delta if Walker.flat(leader.velocity).length() < STIR else 0.0
+	if lingering and gap > LINGER_REACH:
+		_linger(false)
+	elif not lingering and not _walking and _still > LINGER_AFTER:
+		_linger(true)
+	if lingering:
+		move(Vector3.ZERO, GRIP, delta)
+		_keep_to_itself(delta)
 		return
 	var away: Vector3 = Walker.flat(slot - global_position)
 	var want: Vector3 = Vector3.ZERO
@@ -101,12 +133,58 @@ func _physics_process(delta: float) -> void:
 	var push: Vector3 = crowd_push()
 	if push.length() > YIELD_STIR:
 		want += push.normalized() * leader.speed * YIELD_SHARE
+	if leader.sliding and not sliding:
+		slide()
+	elif sliding and not leader.sliding:
+		stop_sliding()
 	move(want, GRIP, delta)
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Jumps a beat after the leader does, the further back in the trail the later, so the party
+# springs up one after another.
+func _on_leader_jumped() -> void:
+	await get_tree().create_timer(JUMP_LAG * float(place)).timeout
+	if is_inside_tree():
+		jump()
+	pass
+
+# Starts or stops lingering: the first of the follower's own resting poses to hold while it
+# waits (Character.resting_poses(), each companion starting on a different one), a way of its own
+# to look, and when the next pose comes; or none.
+func _linger(on: bool) -> void:
+	if on == lingering:
+		return
+	lingering = on
+	if not on:
+		body.rest(&"")
+		return
+	_poses = record.resting_poses() if record != null else RESTING_ANYWAY
+	_pose = place % _poses.size()
+	_next_pose()
+	pass
+
+# Takes up the next of the follower's resting poses, looking a new way of its own, until the next
+# change comes round, each follower on a clock of its own.
+func _next_pose() -> void:
+	_pose = (_pose + 1) % _poses.size()
+	body.rest(_poses[_pose])
+	_pose_left = _rolls.randf_range(POSE_LEAST, POSE_MOST)
+	_gaze = rotation.y + _rolls.randf_range(-GAZE_SWING, GAZE_SWING)
+	pass
+
+# Keeps a lingering follower to itself: changing pose when its time comes, and turning slowly
+# toward the way it has chosen to look.
+func _keep_to_itself(delta: float) -> void:
+	_pose_left -= delta
+	if _pose_left <= 0.0:
+		_next_pose()
+	rotation.y = lerp_angle(rotation.y, _gaze, minf(FACE_RATE * delta, 1.0))
+	heading = Walker.flat(-global_basis.z).normalized()
+	pass
 
 # The goal turned aside while a follower is detouring round something it walked into: stalled
 # against it for a moment, it follows along it to whichever side is clearer, then tries again.

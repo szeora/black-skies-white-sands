@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ScatterKind" format=3]
+
+[ext_resource type="Script" path="res://world/terrain/scatter_kind.gd" id="1_kind"]
+[ext_resource type="PackedScene" path="res://assets/models/nature/scans/root_cluster_02.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "Roots"
+models = Array[PackedScene]([ExtResource("2_model")])
+look = 2
+regions = Vector2(-1, 0.3)
+life = Vector2(0.7, 0.9)
+damp_most = 0.5
+steep_most = 35.0
+spacing = 7.0
+share = 0.5
+groves = 0.45
+grove_size = 45.0
+size = Vector2(0.8, 1.3)
+tilt = 0.02
+sink = 0.1
+follow_slope = true
+bark_tint = Color(0.72, 0.66, 0.6, 1)
+sway = 0.0
+flutter = 0.0
+reach = 36.0

@@ -14,6 +14,9 @@ const MARK_WIDE: float = 6.0
 @onready var map: WorldMap = %Map
 @onready var note: Label = %Note
 @onready var wipe: Button = %Wipe
+@onready var closer: Button = %Closer
+@onready var farther: Button = %Farther
+@onready var whole: Button = %Whole
 
 var _save_data: SaveData = null
 
@@ -21,11 +24,15 @@ var _save_data: SaveData = null
 # HOOKS
 # =================================================================================================
 
-# Wires the map's pin signals and the wipe button.
+# Wires the map's pin signals and the zoom and wipe buttons.
 func _ready() -> void:
 	map.marked.connect(_on_marked)
 	map.cleared.connect(_on_cleared)
 	wipe.pressed.connect(_on_wipe)
+	closer.pressed.connect(func() -> void: map.zoom_at(map.size * 0.5, WorldMap.ZOOM_STEP * 1.6))
+	farther.pressed.connect(func() -> void: map.zoom_at(map.size * 0.5,
+			1.0 / (WorldMap.ZOOM_STEP * 1.6)))
+	whole.pressed.connect(map.reset_view)
 	pass
 
 # Repaints the map from the run.
@@ -36,7 +43,7 @@ func refresh(save_data: SaveData) -> void:
 
 # Puts keyboard focus on the first usable control.
 func take_focus() -> void:
-	wipe.grab_focus()
+	closer.grab_focus()
 	pass
 
 # =================================================================================================
@@ -51,7 +58,8 @@ func _paint() -> void:
 	roll.append(MapMark.of(_save_data.world_position, "The party", PARTY_TINT, MARK_WIDE))
 	map.show_marks(roll, _save_data.map_pins)
 	var pins: Array[Vector2] = _save_data.map_pins
-	note.text = "Day %d    %s    click the sands to set a pin, a pin to lift it" % [_save_data.day,
+	note.text = ("Day %d    %s    scroll or pinch to zoom, drag to move, click the sands to set a"
+			+ " pin and a pin to lift it") % [_save_data.day,
 			"no pins yet" if pins.is_empty() else "%d pin%s set" % [pins.size(),
 			"" if pins.size() == 1 else "s"]]
 	wipe.disabled = _save_data.map_pins.is_empty()
