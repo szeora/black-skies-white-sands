@@ -65,6 +65,14 @@ func _check_pages() -> void:
 	await get_tree().create_timer(0.5, true).timeout
 	_expect(not AudioManager.muffled() and low.cutoff_hz > 20000.0,
 			"and clears again once the menu closes: %.0f Hz" % low.cutoff_hz)
+	for index: int in range(4):
+		AudioManager.play_sound(&"hit")
+	var hits: int = 0
+	for voice: Node in AudioManager.get_children():
+		var player: AudioStreamPlayer = voice as AudioStreamPlayer
+		if player != null and player.playing and player.stream == AudioManager.get_sound(&"hit"):
+			hits += 1
+	_expect(hits == 1, "a sound asked for four times in one frame plays once: %d" % hits)
 	Input.joy_connection_changed.emit(0, false)
 	await _frames(1)
 	_expect(PauseMenu.active and get_tree().paused, "a controller coming loose pauses the game")

@@ -94,16 +94,23 @@ var _next: int = 0
 var _muffles: Array[Array] = []
 var _muffling: Tween = null
 var _muffled: bool = false
+var _heard_on: Dictionary[StringName, int] = {}
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Plays a one-shot sound on the next free voice, round-robin across the eight.
+# Plays a one-shot sound on the next voice, round-robin across the eight, so a ninth cuts the
+# oldest. A sound asked for again in the same frame (a blow landing on four foes at once) plays
+# once: four copies would only stack louder and take half the voices.
 func play_sound(key: StringName) -> void:
 	var stream: AudioStream = stings.get(key, null)
 	if stream == null or _voices.is_empty():
 		return
+	var frame: int = Engine.get_process_frames()
+	if _heard_on.get(key, -1) == frame:
+		return
+	_heard_on[key] = frame
 	var voice: AudioStreamPlayer = _voices[_next]
 	_next = (_next + 1) % _voices.size()
 	voice.stream = stream

@@ -167,7 +167,9 @@ fade is already running. Signal: `arrived(path)`.
 
 Creates the `Music` and `Sound` buses at runtime and plays through 8 voices. `play_sound(key)` resolves a
 `Dictionary[StringName, AudioStream]`; an unmapped key is silently skipped, so every call site can
-exist before its audio does. Keys in use: `hit`, `crit`, `fell`, `turn`, `pick`, `shift`, `weather`,
+exist before its audio does. The voices go round-robin, so a ninth sound cuts the oldest, and **a
+key asked for twice in one frame plays once** — a blow landing on four foes would otherwise stack
+four copies louder and take half the voices. Keys in use: `hit`, `crit`, `fell`, `turn`, `pick`, `shift`, `weather`,
 `gather`, `raise`, `rest`, `won`, the moves' `jump`, `land`, `dash` and `slide` (a loop, one of
 `LOOPING_STINGS`, which a walker plays on a 3D voice of its own for as long as it slides), plus
 `play_music(&"title")`.
@@ -2227,7 +2229,7 @@ silence, and only a probe caught it.
 them, or the ones named). The runner registers each probe as the last autoload, runs it headless with
 `--fixed-fps 60`, restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 810 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 811 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
