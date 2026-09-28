@@ -62,11 +62,13 @@ func open_settings() -> void:
 # HOOKS
 # =================================================================================================
 
-# Gathers the pages, builds the strip and wires the buttons, starting hidden.
+# Gathers the pages, builds the strip and wires the buttons, starting hidden, and listens for a
+# controller coming loose.
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	root.hide()
 	settings_window.closed.connect(_on_settings_closed)
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	for child: Node in pages.get_children():
 		var tab: MenuTab = child as MenuTab
 		if tab == null:
@@ -158,6 +160,13 @@ func _on_settings_closed() -> void:
 	settings_window.hide()
 	if not active:
 		get_tree().paused = false
+	pass
+
+# A controller coming loose mid-game pauses it, as a console does, so a flat battery or a pulled
+# cable never leaves the party walking into a pack on its own.
+func _on_joy_connection_changed(_device: int, connected: bool) -> void:
+	if not connected:
+		open()
 	pass
 
 # Closes the menu and goes out to the world, after a load.

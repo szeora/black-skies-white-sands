@@ -2063,6 +2063,12 @@ camera takes the mouse (captured, its pointer hidden, while the party walks) and
 **There is no pause button**: the pause action (Escape, Start) opens the menu, which shows the
 pointer again.
 
+**A controller coming loose pauses the game** (`Input.joy_connection_changed`, heard by the pause
+menu), as a console requires, so a flat battery never leaves the party walking into a pack alone;
+plugging it back in leaves the menu for the player to close. **A controller never drives the game
+while its window is out of focus** (`input_devices/joypads/ignore_joypad_on_unfocused_application`):
+without it, a pad reaches every window on the system, the editor included.
+
 ---
 
 ## 20. Placeholder tuning
@@ -2221,7 +2227,7 @@ silence, and only a probe caught it.
 them, or the ones named). The runner registers each probe as the last autoload, runs it headless with
 `--fixed-fps 60`, restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 808 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 810 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 

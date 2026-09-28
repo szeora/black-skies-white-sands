@@ -65,6 +65,13 @@ func _check_pages() -> void:
 	await get_tree().create_timer(0.5, true).timeout
 	_expect(not AudioManager.muffled() and low.cutoff_hz > 20000.0,
 			"and clears again once the menu closes: %.0f Hz" % low.cutoff_hz)
+	Input.joy_connection_changed.emit(0, false)
+	await _frames(1)
+	_expect(PauseMenu.active and get_tree().paused, "a controller coming loose pauses the game")
+	PauseMenu.close()
+	Input.joy_connection_changed.emit(0, true)
+	await _frames(1)
+	_expect(not PauseMenu.active, "and one plugged in again leaves it be")
 	pass
 
 # That the Inventory keeps GAME.md's pockets, puts a ring on whoever is shown, heals with a
