@@ -124,6 +124,21 @@ func _ready() -> void:
 			"no wall holds the commander at the sea: he wades in, slower the deeper it gets")
 	_expect(swam and hero.body.is_swimming() and absf(afloat - Walker.FLOAT_DEPTH) < 0.3,
 			"and past chest deep he swims, afloat at the surface: %.2f m under" % afloat)
+	await _frames(roundi((Follower.LINGER_AFTER + 1.0) * 60.0))
+	var over: float = _shoulders_over(hero)
+	var swimmers: int = 0
+	var idle: int = 0
+	for one: Follower in world.followers.walkers():
+		swimmers += 1 if one.swimming else 0
+		idle += 1 if one.swimming and one.lingering else 0
+	print("swim: treading water, the shoulders %.2f m over the surface; %d swimming, %d lingering"
+			% [over, swimmers, idle])
+	_expect(over > 0.0, "treading water, the shoulders stay over the surface: %.2f m" % over)
+	_expect(swimmers > 0 and idle == 0,
+			"and a companion swimming never lingers, however long the leader waits: %d of %d"
+			% [idle, swimmers])
+	for one: Follower in world.followers.walkers():
+		one._still = 0.0
 	hero.global_position = world.terrain.ground_at(shore - right * 8.0)
 	await _frames(20)
 	_expect(not hero.swimming and not hero.body.is_swimming(),
@@ -343,9 +358,7 @@ func _ready() -> void:
 	var ally: Entity = battle.side(Entity.Team.ALLY)[0]
 	var foe: Entity = battle.side(Entity.Team.FOE)[0]
 	battle.camera.frame_field()
-	battle.camera._eye = battle.camera._eye_goal()
-	battle.camera._aim = battle.camera._aim_goal()
-	battle.camera._place()
+	battle.camera.snap()
 	_expect(_screen(battle.camera, ally.global_position).x
 			< _screen(battle.camera, foe.global_position).x,
 			"the party stands on the screen's left")
@@ -609,10 +622,11 @@ func _check_golems(world: Overworld) -> void:
 			"sent home, they lie down as rocks again: %d ticks" % waited)
 	pass
 
-# That the party jumps, the others a beat after the leader, and lands; slides faster than it
-# runs down a slope; and, once the leader has stood a while, lingers where it is, each in poses of
-# its own, talkable, however the leader moves about, until the leader walks well away and it runs
-# after them.
+# That the party jumps, the others a beat after the leader, and lands, heard; the leader dashes
+# on the ground and again in mid-air, runs half again as fast with the dash held, and dashing down
+# a slope drops into a slide that outruns walking, hissing and laying no footfalls; and, once the
+# leader has stood a while, the party lingers where it is, each in poses of its own, talkable,
+# however the leader moves about, until the leader walks well away and it runs after them.
 func _check_moves(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	hero.shelter(9999.0)
@@ -638,9 +652,13 @@ func _check_moves(world: Overworld) -> void:
 		for index: int in range(trail.size()):
 			rises[index] = maxf(rises[index], trail[index].global_position.y - grounds[index])
 	print("jump: the leader rose %.2f m, the others %s" % [peak, rises])
-	_expect(peak > 0.7 and peak < 1.6 and not hero.airborne,
-			"the leader jumps about a metre and lands again: %.2f m" % peak)
-	_expect(rises.min() > 0.5, "and the others jump after them: %s" % [rises])
+	_expect(peak > 1.1 and peak < 1.8 and not hero.airborne,
+			"the leader jumps a little over a metre and lands again: %.2f m" % peak)
+	_expect(rises.min() > 0.7, "and the others jump after them: %s" % [rises])
+	var voice: AudioStreamPlayer3D = hero.get_node_or_null(^"Moves") as AudioStreamPlayer3D
+	_expect(voice != null and voice.stream == AudioManager.get_sound(&"land"),
+			"the landing is heard, not a footfall")
+	await _check_dash(hero)
 	var shore: Vector3 = _waterline(world, Vector3(1.0, 0.0, 0.0))
 	var top: Vector3 = shore
 	while world.terrain.height_at(top.x, top.z) < shore.y + 6.0 and top.length() > 1.0:
@@ -654,19 +672,25 @@ func _check_moves(world: Overworld) -> void:
 	_hold(Vector2.UP)
 	await _frames(30)
 	var walked: float = Walker.flat(hero.velocity).length()
-	Input.action_press(&"slide")
+	Input.action_press(&"dash")
 	await _frames(60)
 	var slid: float = Walker.flat(hero.velocity).length()
 	var sliding: bool = hero.sliding and hero.body.motion == &"slide"
-	print("slide: sliding %s, the body %s, heading %s" % [hero.sliding, hero.body.motion,
-			hero.heading])
-	Input.action_release(&"slide")
+	var steps: int = hero._treads
+	var hissing: bool = hero._hiss != null and hero._hiss.playing
+	await _frames(30)
+	var quiet: bool = hero._treads == steps
+	print("slide: sliding %s, the body %s, heading %s, grade %.2f" % [hero.sliding,
+			hero.body.motion, hero.heading, hero.grade])
+	Input.action_release(&"dash")
 	_hold(Vector2.ZERO)
 	await _frames(40)
 	print("slide: walking %.1f m/s, sliding %.1f m/s down the beach" % [walked, slid])
 	_expect(sliding and slid > walked * 1.2,
-			"sliding down a slope outruns walking: %.1f against %.1f m/s" % [slid, walked])
-	_expect(not hero.sliding, "and letting go of the slide stands them up again")
+			"dashing down a slope slides, outrunning walking: %.1f against %.1f m/s"
+			% [slid, walked])
+	_expect(hissing and quiet, "the sand hisses under the slide, and no footfall is laid")
+	_expect(not hero.sliding, "and letting go of the button stands them up again")
 	hero.global_position = world.terrain.ground_at(Vector3(24.0, 0.0, -24.0))
 	hero.reset_physics_interpolation()
 	world.call(&"_rally")
@@ -718,9 +742,10 @@ func _check_moves(world: Overworld) -> void:
 # the water and is gone.
 func _check_wildlife(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
-	hero.global_position = world.terrain.ground_at(Vector3(-850.0, 0.0, 1010.0))
+	hero.global_position = world.terrain.ground_at(Vector3(-920.0, 0.0, 1070.0))
 	hero.reset_physics_interpolation()
-	await _frames(240)
+	world.wildlife.rolls.seed = Wildlife.SEED
+	await _frames(600)
 	var census: Vector3i = world.wildlife.census()
 	var glowing: bool = (world.wildlife.get_node("Fireflies") as GPUParticles3D).emitting
 	_expect(census.x > 0 and census.y > 0 and census.z > 0 and glowing,
@@ -770,6 +795,59 @@ func _check_deep_sea(world: Overworld) -> void:
 			and world.deep_guard.menace() == 0.0,
 			"afterwards the party comes round in the shallows: %.2f m of water" % ashore)
 	pass
+
+# That a tap of the dash button bursts the leader a few metres in a quarter of a second, on the
+# ground and once more in mid-air, playing the dash; and that holding it runs half again as fast
+# as walking, playing the sprint.
+func _check_dash(hero: PlayerBody) -> void:
+	await _frames(30)
+	var from: Vector3 = hero.global_position
+	Input.action_press(&"dash")
+	await get_tree().physics_frame
+	Input.action_release(&"dash")
+	await get_tree().physics_frame
+	var shown: StringName = hero.body.motion
+	await _frames(roundi(Walker.DASH_TIME * 60.0) + 2)
+	var burst: float = Walker.flat(hero.global_position - from).length()
+	_expect(shown == &"dash" and burst > 2.5 and not hero.sliding,
+			"a tap of the dash button bursts the leader %.1f m, playing the dash" % burst)
+	await _frames(40)
+	Input.action_press(&"jump")
+	await get_tree().physics_frame
+	Input.action_release(&"jump")
+	await _frames(12)
+	var high: Vector3 = hero.global_position
+	Input.action_press(&"dash")
+	await get_tree().physics_frame
+	Input.action_release(&"dash")
+	await _frames(roundi(Walker.DASH_TIME * 60.0))
+	var aloft: float = Walker.flat(hero.global_position - high).length()
+	_expect(aloft > 2.5 and hero.airborne,
+			"and dashes again in mid-air, %.1f m before coming down" % aloft)
+	await _frames(60)
+	_hold(Vector2.UP)
+	await _frames(40)
+	var walking: float = Walker.flat(hero.velocity).length()
+	Input.action_press(&"dash")
+	await _frames(60)
+	var running: float = Walker.flat(hero.velocity).length()
+	var sprinting: bool = hero.body.motion == &"sprint"
+	Input.action_release(&"dash")
+	_hold(Vector2.ZERO)
+	await _frames(30)
+	_expect(running > walking * 1.4 and sprinting,
+			"held, it runs half again as fast, sprinting: %.1f against %.1f m/s"
+			% [running, walking])
+	pass
+
+# How far the lower of a walker's shoulders stands over the water it swims in, drawn as posed.
+func _shoulders_over(walker: Walker) -> float:
+	var shown: Avatar = walker.get_node(^"%Body") as Avatar
+	var lowest: float = INF
+	for joint: int in shown._shoulders:
+		lowest = minf(lowest, (shown._skeleton.global_transform
+				* shown._skeleton.get_bone_global_pose(joint).origin).y)
+	return lowest - walker.water.x
 
 # Holds the movement keys for a direction on the screen.
 func _hold(way: Vector2) -> void:

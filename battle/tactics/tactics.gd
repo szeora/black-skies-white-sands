@@ -43,8 +43,8 @@ const BOOST_WORTH: float = 4.0
 # =================================================================================================
 
 # The best deed this unit can take now, after holding to what it declared (hold_to()), or null
-# when nothing beats the stir edge. Holding a Defiance gives up the rest of the turn, so it is
-# weighed against what the turn's Energy would otherwise buy, not against one deed.
+# when nothing beats the stir edge. Readying a Defiance leaves the turn going, so it is weighed
+# like any other deed, and the enemy phase plans again after it.
 func plan(actor: Entity, battle: Battle) -> Outcome:
 	var held: Outcome = hold_to(actor, battle)
 	if held != null:
@@ -59,14 +59,10 @@ func declare(actor: Entity, battle: Battle) -> Intent:
 	if not actor.alive():
 		return null
 	var had: int = actor.energy
-	var acted: bool = actor.notes.has(&"acted")
 	actor.energy = actor.vitals().energy + actor.carry() + actor.stack(&"air") \
 			- actor.stack(&"earth")
-	actor.notes.erase(&"acted")
 	var best: Outcome = _best(actor, battle, DECLARE_EDGE)
 	actor.energy = had
-	if acted:
-		actor.notes[&"acted"] = true
 	return Intent.of(best) if best != null else null
 
 # The deed this unit declared, while it still means anything and can be paid for, or null. The
@@ -79,7 +75,7 @@ func hold_to(actor: Entity, battle: Battle) -> Outcome:
 	return made if made.valid else null
 
 # One outcome's total worth: what it does, the kills, what it costs, and for a Defiance held,
-# what enacting it later is likely to be worth, less the turn it gives up.
+# what enacting it later is likely to be worth, less the Essence it will cost.
 func score(outcome: Outcome, battle: Battle) -> float:
 	var actor: Entity = outcome.order.actor
 	var mark: float = worth(actor, outcome, battle)
@@ -164,33 +160,20 @@ func worth(actor: Entity, outcome: Outcome, battle: Battle) -> float:
 # OPERATIONS
 # =================================================================================================
 
-# The best outcome over the edge: every deed at every target, a Defiance held counted against
-# what the rest of the turn would buy with the best deed found — so a unit that holds gives up
-# as many of those as its Energy would have paid for.
+# The best outcome over the edge: every deed at every target, a Defiance held among them.
 func _best(actor: Entity, battle: Battle, edge: float) -> Outcome:
 	var best: Outcome = null
 	var top: float = edge
-	var holding: Outcome = null
-	var hold_mark: float = -INF
 	for deed: Action in actor.deeds():
 		for order: Order in deed.targets(actor, battle):
 			var made: Outcome = deed.outcome(order, battle)
 			if not made.valid:
 				continue
 			var mark: float = score(made, battle)
-			if made.holds != null:
-				if mark > hold_mark:
-					holding = made
-					hold_mark = mark
-			elif mark > top:
+			if mark > top:
 				best = made
 				top = mark
-	if holding == null or hold_mark <= edge:
-		return best
-	var turns: float = 1.0
-	if best != null and best.order.action.kind == Action.Kind.ACTION:
-		turns = maxf(floorf(float(actor.energy) / float(maxi(best.cost, 1))), 1.0)
-	return holding if best == null or hold_mark > top * turns else best
+	return best
 
 # How much one point of a deed's cost weighs, by the pool it comes out of.
 func _price_weight(deed: Action) -> float:

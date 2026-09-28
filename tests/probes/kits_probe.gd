@@ -132,7 +132,6 @@ func _try_deed(owner: String, unit: Entity, deed: Action) -> void:
 func _try_defiance(owner: String, unit: Entity, deed: Action) -> void:
 	var ability: Ability = deed as Ability
 	_refill(unit)
-	unit.notes.erase(&"acted")
 	var held: Array[Order] = deed.targets(unit, _battle)
 	_expect(held.size() == 1 and held[0].readying, "%s %s is held" % [owner, deed.display_name])
 	unit.hold(deed)

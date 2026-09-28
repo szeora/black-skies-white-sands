@@ -47,6 +47,10 @@ const PLACEHOLDER_STINGS: Dictionary[StringName, String] = {
 	&"step_water2": "res://assets/audio/step_water2_placeholder.wav",
 	&"step_water3": "res://assets/audio/step_water3_placeholder.wav",
 	&"splash": "res://assets/audio/splash_placeholder.wav",
+	&"jump": "res://assets/audio/jump_placeholder.wav",
+	&"land": "res://assets/audio/land_placeholder.wav",
+	&"dash": "res://assets/audio/dash_placeholder.wav",
+	&"slide": "res://assets/audio/slide_placeholder.wav",
 	&"wave1": "res://assets/audio/wave1_placeholder.wav",
 	&"wave2": "res://assets/audio/wave2_placeholder.wav",
 	&"wave3": "res://assets/audio/wave3_placeholder.wav",
@@ -55,6 +59,8 @@ const PLACEHOLDER_STINGS: Dictionary[StringName, String] = {
 	&"call_tawny": "res://assets/audio/call_tawny_placeholder.wav",
 	&"croak": "res://assets/audio/croak_placeholder.wav",
 }
+
+const LOOPING_STINGS: Array[StringName] = [&"slide"]
 
 const PLACEHOLDER_TRACKS: Dictionary[StringName, String] = {
 	&"title": "res://assets/audio/music_title_placeholder.mp3",
@@ -264,11 +270,13 @@ func _calm(time: float) -> void:
 	_bed_swap.tween_callback(_bed.stop)
 	pass
 
-# Loads a CC0 placeholder for every key nothing has been authored for yet.
+# Loads a CC0 placeholder for every key nothing has been authored for yet, the ones that play as
+# a held loop (the slide's hiss) set looping.
 func _fill_placeholders() -> void:
 	for key: StringName in PLACEHOLDER_STINGS:
 		if not stings.has(key):
-			stings[key] = load(PLACEHOLDER_STINGS[key]) as AudioStream
+			stings[key] = _looping(PLACEHOLDER_STINGS[key]) if LOOPING_STINGS.has(key) \
+					else load(PLACEHOLDER_STINGS[key]) as AudioStream
 	for key: StringName in PLACEHOLDER_TRACKS:
 		if not tracks.has(key):
 			tracks[key] = _looping(PLACEHOLDER_TRACKS[key])

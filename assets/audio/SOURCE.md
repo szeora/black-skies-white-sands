@@ -95,3 +95,14 @@ Real recordings, **CC0 1.0** (public domain): no attribution required, free to c
 | --- | --- | --- |
 | `wave1..4_placeholder.wav` | Four waves breaking on a beach, 2.3–4 s each; one plays each time a wave is heard breaking on the shore or on rock (`Surf`) | *Beach Ocean Waves*, extracted from jasinski's Alki Beach recording on Freesound: <https://opengameart.org/content/beach-ocean-waves>; converted from FLAC to 16-bit mono WAV at 44.1 kHz |
 | (in `amb_forest_placeholder.wav`) | Crickets at night, 11.5 s, loopable, by Ted Kerr | <https://opengameart.org/content/crickets-ambient-noise-loopable> |
+
+The moves' sounds were made the same way (September 2026), so a jump, a dash and a slide are no
+longer heard as footfalls running on under them:
+
+| File | Key | What it is |
+| --- | --- | --- |
+| `jump_placeholder.wav` | `jump` | A quick scuff of feet leaving the sand: band-passed noise, 0.22 s |
+| `land_placeholder.wav` | `land` | A soft, dull thud into sand and a short spray of grains, 0.34 s |
+| `dash_placeholder.wav` | `dash` | A whoosh of air whose band rises as it passes, 0.38 s |
+| `slide_placeholder.wav` | `slide` | Sand hissing under a body, a 2 s loop with its tail crossfaded into its head so it has no seam; played looping for as long as a slide lasts, louder the faster |
+

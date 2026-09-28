@@ -149,14 +149,14 @@ func summary() -> String:
 				": " + text if not text.is_empty() else ""]
 	return text.left(1).to_upper() + text.substr(1) + "." if not text.is_empty() else blurb
 
-# Every order this could be given: a Defiance is held, with no aim yet, and only as the whole of a
-# turn not yet acted in; anything else by what it aims at.
+# Every order this could be given: a Defiance is held, with no aim yet, one at a time and at any
+# point of its holder's turn; anything else by what it aims at.
 func targets(actor: Entity, battle: Battle) -> Array[Order]:
 	var found: Array[Order] = []
 	if not affordable(actor):
 		return found
 	if kind == Kind.DEFIANCE:
-		if actor.held == null and not actor.notes.has(&"acted"):
+		if actor.held == null:
 			found.append(Order.hold(actor, self))
 		return found
 	match target:
@@ -180,7 +180,7 @@ func resolve(order: Order, battle: Battle) -> Outcome:
 	if not order.free and not affordable(actor):
 		return Outcome.refused(order)
 	if order.readying:
-		if kind != Kind.DEFIANCE or actor.held != null or actor.notes.has(&"acted"):
+		if kind != Kind.DEFIANCE or actor.held != null:
 			return Outcome.refused(order)
 		var held: Outcome = Outcome.granted(order, 0)
 		held.holds = self

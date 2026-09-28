@@ -1,6 +1,12 @@
 class_name BattleCamera
 extends Camera3D
 
+# The battle's one camera, always tied to a character: over an acting ally's shoulder with the
+# commands round them, turned aside and drawn back while a command's page is open or a deed is
+# aimed, so the enemies stand clear of the cards on the left of the frame; in front of an acting
+# foe with the party still in view; out wide for the walk-on and the victory. It leans toward
+# whatever is aimed at, pushes in on a fall and shakes on a critical.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -34,14 +40,18 @@ const GROUND_CLEARANCE: float = 1.0
 
 # -------------------------------------------------------------------------------------------------
 
-@export var over_back: float = 3.0
-@export var over_high: float = 2.0
-@export var over_side: float = 1.75
+@export var over_back: float = 5.0
+@export var over_high: float = 2.25
+@export var over_side: float = 2.75
 @export var over_ahead: float = 10.0
 @export var over_aim: float = 1.5
 @export var front_away: float = 16.0
 @export var front_behind: float = 12.0
 @export var front_high: float = 7.0
+@export var browse_back: float = 6.5
+@export var browse_high: float = 2.25
+@export var browse_side: float = 2.5
+@export var browse_turn: float = 18.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -49,6 +59,7 @@ var shot: Shot = Shot.FIELD
 var subject: Entity = null
 var toward: Vector3 = Vector3.INF
 var marked: Vector3 = Vector3.INF
+var browsing: bool = false
 
 var _eye: Vector3 = Vector3.ZERO
 var _aim: Vector3 = Vector3.ZERO
@@ -78,6 +89,20 @@ func enter_from(seat: Transform3D) -> void:
 	var ahead: Vector3 = seat.origin - seat.basis.z * ENTER_REACH
 	_aim = stage.to_local(ahead) if stage != null else ahead
 	_place()
+	pass
+
+# Puts the camera at its goal at once rather than easing there.
+func snap() -> void:
+	var aim: Vector3 = _aim_goal()
+	_eye = _punched(_seat_goal(aim))
+	_aim = _turned(_eye, aim)
+	_place()
+	pass
+
+# Turns the shoulder shot aside and draws it back while the player reads a page of deeds or aims
+# one, so the enemies stand right of the cards; or brings it back over the shoulder.
+func browse(on: bool) -> void:
+	browsing = on
 	pass
 
 # Leans the shot toward a point, for whatever is being hovered.
@@ -114,17 +139,16 @@ func jolt(power: float) -> void:
 
 # Puts the camera at its goal at once rather than easing in from nowhere.
 func _ready() -> void:
-	_eye = _eye_goal()
-	_aim = _aim_goal()
-	_place()
+	snap()
 	pass
 
 # Eases the seat and the aim toward their goals, and runs the shake and the punch down.
 func _process(delta: float) -> void:
 	var glide: float = clampf(EASE * delta, 0.0, 1.0)
 	var aim: Vector3 = _aim_goal()
-	_eye = _eye.lerp(_punched(_seat_goal(aim)), glide)
-	_aim = _aim.lerp(aim, glide)
+	var seat: Vector3 = _punched(_seat_goal(aim))
+	_eye = _eye.lerp(seat, glide)
+	_aim = _aim.lerp(_turned(seat, aim), glide)
 	_power = maxf(_power - SHAKE_FALL * delta, 0.0)
 	_punch = maxf(_punch - delta, 0.0)
 	_clock += delta * SHAKE_RATE
@@ -135,9 +159,17 @@ func _process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Where the camera wants to sit, including any push-in.
-func _eye_goal() -> Vector3:
-	return _punched(_seat_goal(_aim_goal()))
+# The aim swung round the seat by the browse turn while browsing an ally's deeds, which carries
+# the whole frame across to the right.
+func _turned(seat: Vector3, aim: Vector3) -> Vector3:
+	if not _browsing_ally():
+		return aim
+	return seat + (aim - seat).rotated(Vector3.UP, deg_to_rad(browse_turn))
+
+# Whether the shot is the browsing one: over an ally's shoulder with a page or an aim open.
+func _browsing_ally() -> bool:
+	return browsing and shot == Shot.SHOULDER and is_instance_valid(subject) \
+			and subject.team == Entity.Team.ALLY
 
 # A seat pulled part of the way toward a punched-at point.
 func _punched(seat: Vector3) -> Vector3:
@@ -163,6 +195,9 @@ func _seat_goal(aim: Vector3) -> Vector3:
 					+ way.cross(Vector3.UP) * over_side
 			seat.y += _clearance(subject, seat, here)
 			return seat
+		if _browsing_ally():
+			return here - way * browse_back + Vector3.UP * browse_high \
+					+ way.cross(Vector3.UP) * browse_side
 		return here - way * over_back + Vector3.UP * over_high \
 				+ way.cross(Vector3.UP) * over_side
 	var away: float = clampf(distance, near_limit, far_limit)

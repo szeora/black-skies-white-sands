@@ -70,6 +70,8 @@ func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
 	_rolls.seed = hash(String(one.id) if one != null else "") + spot
 	if not leader.jumped.is_connected(_on_leader_jumped):
 		leader.jumped.connect(_on_leader_jumped)
+	if not leader.dashed.is_connected(_on_leader_dashed):
+		leader.dashed.connect(_on_leader_dashed)
 	rotation.y = ahead.rotation.y
 	global_position = _grounded(ahead.slot_for(spot), ahead.global_position)
 	reset_physics_interpolation()
@@ -100,7 +102,8 @@ func crowd_push() -> Vector3:
 # its place at once. Once the leader has stood still a while (`LINGER_AFTER`) and the follower
 # has come to rest, it lingers: it stays where it is, whatever the leader does, in poses of its
 # own (arms folded, squatting, on guard…) looking a way of its own, until the leader walks off
-# further than `LINGER_REACH`, and then it runs after them.
+# further than `LINGER_REACH`, and then it runs after them. A swimmer never lingers: it treads
+# water and keeps with the leader, and cannot be talked to until it stands again.
 func _physics_process(delta: float) -> void:
 	if leader == null:
 		return
@@ -113,9 +116,9 @@ func _physics_process(delta: float) -> void:
 		_linger(false)
 		return
 	_still = _still + delta if Walker.flat(leader.velocity).length() < STIR else 0.0
-	if lingering and gap > LINGER_REACH:
+	if lingering and (gap > LINGER_REACH or swimming):
 		_linger(false)
-	elif not lingering and not _walking and _still > LINGER_AFTER:
+	elif not lingering and not _walking and not swimming and _still > LINGER_AFTER:
 		_linger(true)
 	if lingering:
 		move(Vector3.ZERO, GRIP, delta)
@@ -129,10 +132,11 @@ func _physics_process(delta: float) -> void:
 		_walking = false
 	if _walking:
 		want = _steer(_around(away.normalized(), delta)) * minf(away.length() * GRIP,
-				leader.speed * SPEED_EDGE)
+				leader.pace() * SPEED_EDGE)
 	var push: Vector3 = crowd_push()
 	if push.length() > YIELD_STIR:
 		want += push.normalized() * leader.speed * YIELD_SHARE
+	running = leader.running and _walking
 	if leader.sliding and not sliding:
 		slide()
 	elif sliding and not leader.sliding:
@@ -148,8 +152,15 @@ func _physics_process(delta: float) -> void:
 # springs up one after another.
 func _on_leader_jumped() -> void:
 	await get_tree().create_timer(JUMP_LAG * float(place)).timeout
-	if is_inside_tree():
+	if is_inside_tree() and not lingering:
 		jump()
+	pass
+
+# Dashes a beat after the leader does, the same way, so the party keeps its shape through it.
+func _on_leader_dashed(way: Vector3) -> void:
+	await get_tree().create_timer(JUMP_LAG * float(place)).timeout
+	if is_inside_tree() and not lingering:
+		dash(way)
 	pass
 
 # Starts or stops lingering: the first of the follower's own resting poses to hold while it

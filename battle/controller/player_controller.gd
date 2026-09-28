@@ -14,6 +14,7 @@ signal picked(deed: Action)
 signal previewed(outcome: Outcome)
 signal glanced(unit: Entity)
 signal passed()
+signal committed()
 
 # -------------------------------------------------------------------------------------------------
 
@@ -93,9 +94,15 @@ func press() -> bool:
 	var made: Outcome = order_here()
 	if made == null:
 		return false
-	battle.commit(made)
+	give(made)
 	change_state(find(&"Busy"), true)
 	return true
+
+# Hands an aimed deed to the battle, which lets any held Defiance answer it first, and says so.
+func give(made: Outcome) -> void:
+	committed.emit()
+	battle.commit(made)
+	pass
 
 # Picks a deed (with an item's option for the Item command), or drops it when it is picked again
 # or can do nothing.

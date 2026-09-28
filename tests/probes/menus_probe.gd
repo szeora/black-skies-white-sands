@@ -308,6 +308,7 @@ func _find_vista(node: Node) -> GameEnvironment:
 # That the battle HUD follows the mockup and walks: turn order, round, commands with keys,
 # plates, cards, a deed picked and aimed along the enemies, and a barred command explained.
 func _check_hud() -> void:
+	get_window().size = Vector2i(1920, 1080)
 	GameState.save_data = null
 	GameState.battle_request = null
 	get_tree().change_scene_to_file("res://battle/battle.tscn")
@@ -321,15 +322,22 @@ func _check_hud() -> void:
 	await _frames(4)
 	var hud: BattleHud = battle.hud
 	var unit: Entity = battle.cycle.current
-	_expect(unit != null and unit.team == Entity.Team.ALLY and hud.commands.visible,
+	_expect(unit != null and unit.team == Entity.Team.ALLY and hud.ring.visible,
 			"an ally's turn opens with the commands up: %s" % (unit.title() if unit != null
 			else "nobody"))
-	_expect(hud.diamond.visible and hud.spell_button.text == "Spell"
-			and hud.action_button.text == "Action" and hud.defiance_button.text == "Defiance",
-			"Spell above, Action and Defiance below it")
-	_expect(hud.spell_button.position.y < hud.action_button.position.y
-			and hud.action_button.position.x < hud.defiance_button.position.x,
-			"laid out as the mockup's diamond")
+	_expect(hud.spell_button.text == "Spell" and hud.action_button.text == "Action"
+			and hud.defiance_button.text == "Defiance",
+			"Spell, Action and Defiance")
+	await _frames(90)
+	var chest: Vector2 = get_viewport().get_camera_3d().unproject_position(unit.global_position
+			+ Vector3.UP * unit.height() * BattleHud.RING_CHEST)
+	var middle: Vector2 = hud.ring.position
+	_expect(hud.spell_button.position.y < 0.0 and hud.item_button.position.y > 0.0
+			and hud.action_button.position.x < 0.0 and hud.defiance_button.position.x > 0.0
+			and middle.distance_to(chest) < 24.0,
+			"laid round the acting character: Spell above, Action left, Defiance right, Item "
+			+ "below, the ring's middle on their chest at %s, %.0f px off" % [chest,
+			middle.distance_to(chest)])
 	var first: PanelContainer = hud.queue.get_child(0).get_child(0) as PanelContainer
 	var skin: StyleBoxFlat = first.get_theme_stylebox(&"panel") as StyleBoxFlat
 	var face: TextureRect = first.find_child("Face", true, false) as TextureRect
@@ -363,16 +371,22 @@ func _check_hud() -> void:
 			+ "%s / %s" % [foe.tally.text, foe.intent.text])
 	_expect(not unit.plate.visible, "the party's own plates stay off: their cards say it all")
 	_press(&"command_action")
-	await _frames(2)
-	_expect(hud.page.visible and not hud.diamond.visible and hud.heading.text == "Action",
-			"1 opens the Actions")
+	await _frames(40)
+	_expect(hud.column.visible and not hud.ring.visible and hud.heading.text == "Action"
+			and battle.camera.browsing, "1 opens the Actions, and the camera turns aside")
 	var entry: DeedCard = hud.entries.get_child(0) as DeedCard
 	var faces: String = " / ".join(entry.find_children("*", "Label", true, false).map(
 			func(line: Label) -> String: return line.text))
-	_expect(entry != null and faces.begins_with("Attack / 1 Energy")
-			and entry.summary.contains("damage"),
-			"laid out as cards with their price and what they do: %s | %s" % [faces,
-			entry.summary])
+	_expect(entry != null and faces.begins_with("Attack / ONE ENEMY / 1 Energy")
+			and entry.summary.contains("damage") and entry.size.x > entry.size.y * 3.0,
+			"laid out as wide cards, one above the other, with their price and what they do: "
+			+ "%s | %s" % [faces, entry.summary])
+	var clear: bool = true
+	for one: Entity in battle.side(Entity.Team.FOE):
+		var plate: Rect2 = one.plate.get_global_rect()
+		for box: Control in [hud.column, hud.glossary]:
+			clear = clear and not (box.visible and box.get_global_rect().intersects(plate))
+	_expect(clear, "and neither the cards nor their keywords cover an enemy's plate")
 	entry.grab_focus()
 	await _frames(1)
 	var boxes: PackedStringArray = []
@@ -386,17 +400,30 @@ func _check_hud() -> void:
 			and battle.controller.aimed.team == Entity.Team.FOE,
 			"picking the Attack aims it at an enemy")
 	_expect(hud.tip.visible and hud.aim.text.contains("damage"), "and previews it")
+	var shown: int = 0
+	for card: Node in hud.entries.get_children():
+		shown += 1 if (card as Control).visible else 0
+	_expect(shown == 1 and get_viewport().gui_get_focus_owner() == null,
+			"the column keeps only the picked card, and lets go of the focus")
+	_expect(unit.body.resting() == &"poise", "the actor readies it, crouched to spring: %s"
+			% unit.body.resting())
 	var was: Entity = battle.controller.aimed
 	_press(&"move_right")
-	await _frames(2)
-	_expect(battle.controller.aimed != was and battle.controller.aimed.glow() == Entity.Glow.HOVER,
-			"right walks the aim to the next enemy, lit")
+	await _frames(20)
+	var aimed: Entity = battle.controller.aimed
+	var facing: Vector3 = -unit.global_basis.z
+	var toward: Vector3 = Walker.flat(aimed.global_position - unit.global_position).normalized()
+	_expect(aimed != was and aimed.glow() == Entity.Glow.HOVER and aimed._mark.visible,
+			"right walks the aim to the next enemy, marked on its chest")
+	_expect(Walker.flat(facing).normalized().dot(toward) > 0.95,
+			"and the actor turns to face it: %.2f" % Walker.flat(facing).normalized().dot(toward))
 	_press(&"cancel")
 	await _frames(2)
-	_expect(battle.controller.deed == null and hud.page.visible, "Q drops the aim, not the list")
+	_expect(battle.controller.deed == null and hud.column.visible
+			and unit.body.resting().is_empty(), "Q drops the aim, not the list")
 	_press(&"cancel")
 	await _frames(2)
-	_expect(hud.diamond.visible, "and again goes back to the commands")
+	_expect(hud.ring.visible, "and again goes back to the commands")
 	var energy: int = unit.energy
 	var target: Entity = battle.side(Entity.Team.FOE)[0]
 	hud.open_group(0)
@@ -410,11 +437,28 @@ func _check_hud() -> void:
 		settle += 1
 	_expect(unit.energy == energy - 1, "clicking an enemy's plate commits the Attack there")
 	await _frames(4)
+	_expect(battle.cycle.current == unit and hud.ring.visible,
+			"and the turn stays, back on the ring of commands")
 	hud.open_group(int(Action.Kind.DEFIANCE))
 	await _frames(1)
-	var barred: Button = hud.entries.get_child(0) as Button
-	_expect(barred.disabled and barred.tooltip_text.contains("before anything else"),
-			"a Defiance is barred once the turn is acted in, and says why")
+	var defy: DeedCard = hud.entries.get_child(0) as DeedCard
+	_expect(defy != null and not defy.disabled,
+			"a Defiance can still be readied after acting: %s" % defy.reason)
+	defy.pressed.emit()
+	await _frames(2)
+	_press(&"select")
+	var held_for: int = 0
+	while (battle.runner.busy() or battle.committing() or unit.held == null) and held_for < 600:
+		await _frames(1)
+		held_for += 1
+	await _frames(4)
+	_expect(unit.held != null and battle.cycle.current == unit and hud.ring.visible,
+			"readied, it leaves the turn going: %s holds %s" % [unit.title(),
+			unit.held.display_name if unit.held != null else "nothing"])
+	unit.energy = 0
+	await _frames(30)
+	_expect(battle.cycle.current == unit,
+			"and a turn with nothing left to spend waits for End Turn")
 	hud.open_root()
 	await _frames(1)
 	_expect(not hud.item_button.disabled or Use.stocked(unit).is_empty(),

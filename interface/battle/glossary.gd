@@ -15,9 +15,9 @@ const CONDITIONS: String = "res://characters/conditions/"
 const RULE_TINT: Color = Palette.GOLD
 const LIGHTEN: float = 0.35
 const RULES: Dictionary[String, String] = {
-	"Defiance": "Held instead of acting, as the whole of a turn. Its Essence is spent only when "
-			+ "it is enacted against an enemy's move, and it lapses when its holder's turn comes "
-			+ "round again.",
+	"Defiance": "Readied like any deed, at any point of a turn, one at a time. Its Essence is "
+			+ "spent only when it is enacted against an enemy's move, and it lapses when its "
+			+ "holder's turn comes round again.",
 	"Test": "The target rolls the named skill against 10 + your driving attribute. Only the "
 			+ "stacks and Conditions ride on it; the damage always lands.",
 	"Contest": "Your skill against the target's, ties to the target. Only the stacks and "

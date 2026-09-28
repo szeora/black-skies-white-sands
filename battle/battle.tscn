@@ -110,10 +110,10 @@ script = ExtResource("30_aiming")
 after_order = NodePath("../Busy")
 after_drop = NodePath("../Chosen")
 
-[node name="Busy" type="Node" parent="Controller" node_paths=PackedStringArray("after_settle", "after_spend")]
+[node name="Busy" type="Node" parent="Controller" node_paths=PackedStringArray("after_settle", "after_fall")]
 script = ExtResource("21_busy")
 after_settle = NodePath("../Chosen")
-after_spend = NodePath("../Idle")
+after_fall = NodePath("../Idle")
 
 [node name="Goals" type="Node" parent="."]
 unique_name_in_owner = true

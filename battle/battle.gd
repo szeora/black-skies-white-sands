@@ -108,18 +108,6 @@ static func middle_of(roll: Array[Entity]) -> Vector3:
 		middle += one.global_position
 	return middle / float(roll.size())
 
-# Whether a unit has any deed it can both afford and aim at something.
-func can_act(unit: Entity) -> bool:
-	if unit == null or not unit.alive():
-		return false
-	for deed: Action in unit.deeds():
-		if deed is Use:
-			if not Use.stocked(unit).is_empty() and deed.affordable(unit):
-				return true
-		elif deed.affordable(unit) and not deed.targets(unit, self).is_empty():
-			return true
-	return false
-
 # Whether the camera is on whoever is taking the turn; orders are refused when it is not.
 func acting() -> bool:
 	return watched == null or cycle.current == null or watched == cycle.current
@@ -178,27 +166,30 @@ func declare(unit: Entity) -> void:
 	unit.declared = unit.tactics().declare(unit, self) if unit.team == Entity.Team.FOE else null
 	pass
 
-# Shows what every foe has declared: the words over it, a line along the ground to whoever it
-# names, and a red ring under them. How hard each will land shows only when someone in the party
-# has Foresight.
+# Shows what every foe has declared: the words over it, and on the card of everyone it means
+# harm an alert naming it. How hard each will land shows only when someone in the party has
+# Foresight.
 func show_intents() -> void:
 	var seer: bool = false
 	for unit: Entity in side(Entity.Team.ALLY):
 		seer = seer or unit.foresight()
-	var named: Dictionary[Entity, bool] = {}
+	var named: Dictionary[Entity, Array] = {}
 	for unit: Entity in units():
 		var aim: Intent = unit.declared if unit.declared != null \
 				and unit.declared.standing() else null
 		var harmful: bool = aim != null and aim.harmful()
-		unit.intend(aim.label(seer) if aim != null else "", aim.target if harmful else null,
-				harmful)
-		if aim == null or not aim.harmful():
+		unit.intend(aim.label(seer) if aim != null else "", harmful)
+		if not harmful:
 			continue
 		for one: Entity in units():
 			if aim.aims_at(one):
-				named[one] = true
+				named.get_or_add(one, []).append(unit)
 	for unit: Entity in units():
-		unit.set_threat(named.has(unit))
+		var foes: Array[Entity] = []
+		for one: Variant in named.get(unit, []):
+			foes.append(one as Entity)
+		unit.set_threats(foes)
+	hud.cards.refresh()
 	pass
 
 # The battle log line for an order: who does what to whom.
@@ -348,6 +339,7 @@ func _ready() -> void:
 	cycle.round_opened.connect(_on_round_opened)
 	hud.turn_asked.connect(_on_turn_asked)
 	hud.deed_asked.connect(controller.aim_with)
+	hud.page_opened.connect(_on_page_opened)
 	hud.cards.pointed.connect(_on_pointed)
 	hud.cards.picked.connect(_on_pressed)
 	result_screen.moved_on.connect(_on_moved_on)
@@ -520,7 +512,7 @@ func _resume_deed() -> void:
 func _on_felled(unit: Entity) -> void:
 	hud.tell("%s falls" % unit.title())
 	unit.declared = null
-	unit.set_threat(false)
+	unit.threats.clear()
 	unit.release_hold()
 	for other: Entity in units():
 		if other != unit and other.declared != null and other.declared.target == unit:
@@ -612,30 +604,46 @@ func _on_round_opened(_number: int) -> void:
 
 # Puts the camera back on the acting unit when a deed is picked, and releases it when dropped.
 func _on_picked(deed: Action) -> void:
-	if deed != null and cycle.current != null:
-		focus(cycle.current)
+	var actor: Entity = cycle.current
+	if actor != null:
+		actor.ready_for(deed)
+	if deed != null and actor != null:
+		focus(actor)
+		camera.browse(true)
 		_lean()
-	else:
+	elif not runner.busy() and not committing():
 		camera.mark(Vector3.INF)
 		_shot()
 	_peek()
 	pass
 
-# A deed starting: the log line, the camera on the actor, leaning at its target.
+# A command's page opening or closing: the camera turns aside to leave the enemies clear of the
+# cards while one is open, and comes back over the shoulder for the ring of commands.
+func _on_page_opened(group: int) -> void:
+	camera.browse(group != BattleHud.ROOT_PAGE)
+	pass
+
+# A deed starting: the log line, the actor turned to whoever it is aimed at, and the camera back
+# over its shoulder, leaning at its target.
 func _on_began(outcome: Outcome) -> void:
 	var order: Order = outcome.order if outcome != null else null
 	if order == null or order.actor == null:
 		return
+	var aimed_at: bool = order.target != null and order.target != order.actor
 	hud.tell(Battle.deed_line(order))
+	camera.browse(false)
 	camera.follow(order.actor, enemy_middle(order.actor))
-	camera.mark(order.target.global_position if order.target != null
-			and order.target != order.actor else Vector3.INF)
+	camera.mark(order.target.global_position if aimed_at else Vector3.INF)
+	if aimed_at:
+		order.actor.turn_to(order.target.global_position)
 	pass
 
-# Restores the resting shot: the watched ally, the acting unit, or the wide field.
+# Restores the resting shot: the watched ally, the acting unit, or the wide field, turned aside
+# while a page of deeds is open.
 func _shot() -> void:
 	face_all()
 	camera.mark(Vector3.INF)
+	camera.browse(hud.commanding() and hud.page_shown() != BattleHud.ROOT_PAGE)
 	if watched != null and watched.alive():
 		camera.follow(watched, enemy_middle(watched))
 	elif cycle.current != null and cycle.current.alive():
@@ -644,10 +652,19 @@ func _shot() -> void:
 		camera.frame_field()
 	pass
 
-# Leans the camera toward whatever the aim is on.
+# Leans the camera toward whatever the aim is on, and turns the acting ally to face it: at a
+# single target it squares up to it, at a whole side it faces the middle of the enemies.
 func _lean() -> void:
 	var aim: Entity = controller.aimed
-	camera.mark(aim.global_position if aim != null and aim != cycle.current else Vector3.INF)
+	var actor: Entity = controller.unit
+	var single: bool = aim != null and aim != actor
+	camera.mark(aim.global_position if single else Vector3.INF)
+	if actor == null or controller.deed == null:
+		return
+	if single:
+		actor.turn_to(aim.global_position)
+	else:
+		face_foes(actor)
 	pass
 
 # Shows which ally the mouse is over on the party cards.
@@ -709,5 +726,6 @@ func _on_turn_asked() -> void:
 		return
 	hud.stand_down()
 	controller.sleep()
+	camera.browse(false)
 	phase.end_turn()
 	pass

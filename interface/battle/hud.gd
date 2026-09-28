@@ -1,13 +1,14 @@
 class_name BattleHud
 extends CanvasLayer
 
-# The battle's interface, placed where the combat interface mockup (documents/references) puts
-# each piece: the turn order across the top with the round under it; the commands beside the
-# acting character on the left — Spell above, Action and Defiance below, Item and End Turn under
-# them, each with its key until the button icons arrive — each opening a page of cards, one deed
-# a card (DeedCard) the way Expedition 33 shows its skills, with the keywords of the card in focus
-# explained in boxes beside the page (Glossary); the party's cards along the bottom right; the
-# preview of an aimed deed; the Defy prompt; and a short log in the corner.
+# The battle's interface: the turn order across the top with the round under it; the commands in
+# a ring round the acting character, following them on screen the way Persona and Expedition 33
+# lay theirs out — Spell above, Action to the left, Defiance to the right, Item below and End
+# Turn beside it, each with its key until the button icons arrive; a command's page as a column
+# of wide cards down the left, one deed a card (DeedCard), with the keywords of the card in focus
+# explained in boxes beside it (Glossary), so nothing covers the enemies or their plates; once a
+# deed is aimed, the column keeps only its card and the preview under it; the party's cards along
+# the bottom right; the Defy prompt; and a short log in the corner.
 
 # =================================================================================================
 # ELEMENTS
@@ -15,6 +16,7 @@ extends CanvasLayer
 
 signal turn_asked()
 signal deed_asked(deed: Action, option: StringName)
+signal page_opened(group: int)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -33,7 +35,7 @@ const CHIP_MARK: float = 10.0
 const BAR_BACK: Color = Color(0.2, 0.16, 0.26)
 const BAR_FILL: Color = Color(0.86, 0.28, 0.30)
 const PLAIN_TINT: Color = Color(0.9, 0.9, 0.94)
-const ENTRY_HIGH: float = 52.0
+const ENTRY_HIGH: float = 44.0
 const BANNER_FADE: float = 0.2
 const BANNER_HOLD: float = 0.75
 const BANNER_QUEUE: int = 4
@@ -46,21 +48,26 @@ const POOL_TINTS: Array[Color] = [Color(0.96, 0.84, 0.46), Color(0.5, 0.72, 1.0)
 const BOX_WIDE: float = 300.0
 const BOX_TEXT: int = 13
 const BOX_TITLE: int = 15
+const RING_REACH: Vector2 = Vector2(400.0, 230.0)
+const RING_MARGIN: float = 16.0
+const RING_ROOF: float = 190.0
+const RING_CHEST: float = 0.5
+const RING_EASE: float = 12.0
+const FLAVOUR_TINT: Color = Color(0.72, 0.7, 0.8)
 
 # -------------------------------------------------------------------------------------------------
 
 @onready var queue: HBoxContainer = %Queue
 @onready var tally: Label = %Round
-@onready var commands: Control = %Commands
-@onready var diamond: Control = %Diamond
+@onready var ring: Control = %Ring
+@onready var column: VBoxContainer = %Column
 @onready var spell_button: Button = %Spell
 @onready var action_button: Button = %Action
 @onready var defiance_button: Button = %Defiance
 @onready var item_button: Button = %Item
 @onready var done: Button = %Done
-@onready var page: PanelContainer = %Page
 @onready var heading: Label = %Heading
-@onready var entries: GridContainer = %Entries
+@onready var entries: VBoxContainer = %Entries
 @onready var glossary: VBoxContainer = %Glossary
 @onready var hint: Label = %Hint
 @onready var tip: PanelContainer = %Tip
@@ -83,6 +90,10 @@ var _deeds: Array[Action] = []
 var _options: Array[StringName] = []
 var _lines: PackedStringArray = []
 var _telling: bool = false
+var _playing: bool = false
+var _ring_at: Vector2 = Vector2.INF
+var _last_deed: Action = null
+var _last_option: StringName = &""
 
 # =================================================================================================
 # METHODS
@@ -97,6 +108,7 @@ func setup(battle: Battle) -> void:
 	battle.controller.previewed.connect(_on_preview)
 	battle.controller.picked.connect(_on_picked)
 	battle.runner.ended.connect(_on_ended)
+	battle.controller.committed.connect(_on_committed)
 	battle.runner.felled.connect(func(_down: Entity) -> void:
 			_on_queue(_battle.cycle.queue())
 			cards.refresh())
@@ -108,11 +120,16 @@ func setup(battle: Battle) -> void:
 # Closes the commands and the preview, for the end of a turn.
 func stand_down() -> void:
 	_standing = true
-	commands.hide()
+	ring.hide()
+	column.hide()
 	tip.hide()
 	hint.hide()
 	glossary.hide()
 	pass
+
+# Whether the commands or a command's page are up for the player.
+func commanding() -> bool:
+	return ring.visible or column.visible
 
 # Slides the watched ally's card to the lead and repaints the commands.
 func follow(unit: Entity) -> void:
@@ -169,13 +186,17 @@ func open_group(group: int) -> void:
 	_build_page()
 	pass
 
-# Returns to the four commands, dropping any deed held.
+# Returns to the ring of commands, dropping any deed held.
 func open_root() -> void:
 	if _battle.controller.deed != null:
 		deed_asked.emit(null, &"")
 	_page = ROOT_PAGE
 	_build_page()
 	pass
+
+# Which page is open: a command group, or ROOT_PAGE for the ring.
+func page_shown() -> int:
+	return _page
 
 # =================================================================================================
 # HOOKS
@@ -184,7 +205,8 @@ func open_root() -> void:
 # Wires the command buttons and starts with nothing up.
 func _ready() -> void:
 	tip.hide()
-	commands.hide()
+	ring.hide()
+	column.hide()
 	prompt.hide()
 	action_button.pressed.connect(open_group.bind(int(Action.Kind.ACTION)))
 	spell_button.pressed.connect(open_group.bind(int(Action.Kind.SPELL)))
@@ -209,7 +231,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		get_viewport().set_input_as_handled()
 		return
-	if _battle == null or not _battle.controller.awake or not commands.visible:
+	if _battle == null or not _battle.controller.awake or not commanding():
 		return
 	var at_root: bool = _page == ROOT_PAGE and _battle.controller.deed == null
 	for index: int in range(HOTKEYS.size()):
@@ -223,24 +245,59 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	pass
 
+# Keeps the ring of commands round the acting character as the camera moves, and brings it back
+# once a deed the player gave has played out and the turn is theirs again.
+func _process(delta: float) -> void:
+	if _playing and _battle.controller.current_state is ControlChosen:
+		_playing = false
+		_page = ROOT_PAGE
+		_build_page()
+		_slide_in()
+	if ring.visible:
+		_place_ring(delta)
+	pass
+
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# Shows the four commands, or the open group's list, for the acting ally.
+# Puts the ring's middle on the acting character's chest as the camera sees it, held inside the
+# screen and under the turn order, easing after it rather than jumping.
+func _place_ring(delta: float) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null or _unit == null or not is_instance_valid(_unit):
+		return
+	var chest: Vector3 = _unit.global_position + Vector3.UP * _unit.height() * RING_CHEST
+	if camera.is_position_behind(chest):
+		return
+	var screen: Vector2 = ring.get_parent_control().size
+	var goal: Vector2 = camera.unproject_position(chest)
+	goal.x = clampf(goal.x, RING_REACH.x + RING_MARGIN, screen.x - RING_REACH.x - RING_MARGIN)
+	goal.y = clampf(goal.y, RING_ROOF + RING_REACH.y, screen.y - RING_REACH.y - RING_MARGIN)
+	_ring_at = goal if not _ring_at.is_finite() \
+			else _ring_at.lerp(goal, minf(RING_EASE * delta, 1.0))
+	ring.position = _ring_at
+	pass
+
+# Shows the ring of commands, or the open group's column of cards, for the acting ally, and says
+# which is open so the camera can frame it.
 func _build_page() -> void:
-	var mine: bool = _unit != null and _unit.team == Entity.Team.ALLY and not _standing
-	commands.visible = mine
+	var mine: bool = _unit != null and _unit.team == Entity.Team.ALLY and not _standing \
+			and not _playing
+	ring.visible = mine and _page == ROOT_PAGE
+	column.visible = mine and _page != ROOT_PAGE
 	if not mine:
 		return
-	diamond.visible = _page == ROOT_PAGE
-	page.visible = _page != ROOT_PAGE
+	page_opened.emit(_page)
+	tip.hide()
 	glossary.hide()
 	Widgets.clear(entries)
 	_pips.clear()
 	_deeds.clear()
 	_options.clear()
 	if _page == ROOT_PAGE:
+		_ring_at = Vector2.INF
+		_place_ring(0.0)
 		_refresh()
 		_focus_root()
 		return
@@ -299,8 +356,7 @@ func _back() -> void:
 	var pip: Button = Button.new()
 	pip.name = "Entry%d" % (_pips.size() + 1)
 	pip.focus_mode = Control.FOCUS_ALL
-	pip.custom_minimum_size = Vector2(0.0, ENTRY_HIGH)
-	pip.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	pip.custom_minimum_size = Vector2(DeedCard.WIDE, ENTRY_HIGH)
 	pip.text = "Back"
 	pip.pressed.connect(func() -> void: AudioManager.play_sound(&"pick"))
 	pip.pressed.connect(open_root)
@@ -312,10 +368,14 @@ func _back() -> void:
 	_options.append(&"")
 	pass
 
-# Explains a card's keywords in boxes beside the page: every element, Condition, pool and rule its
-# words name (Glossary), then the pool it is paid from, and what a Defiance is for one.
+# Explains a card's keywords in boxes beside the page: its flavour first, then every element,
+# Condition, pool and rule its words name (Glossary), the pool it is paid from, and what a
+# Defiance is for one. The boxes start level with the card, as far as the screen allows.
 func _explain(card: DeedCard, deed: Action) -> void:
 	Widgets.clear(glossary)
+	if not card.flavour.is_empty():
+		glossary.add_child(_keyword_box(card.title, {"kind": "Deed", "tint": FLAVOUR_TINT,
+				"text": card.flavour}))
 	var words: PackedStringArray = Glossary.found_in(card.summary)
 	var extra: Array[String] = [Vitals.POOLS[deed.pool()]]
 	if deed.kind == Action.Kind.DEFIANCE:
@@ -327,8 +387,13 @@ func _explain(card: DeedCard, deed: Action) -> void:
 	for word: String in words:
 		if known.has(word):
 			glossary.add_child(_keyword_box(word, known[word]))
-	glossary.visible = glossary.get_child_count() > 0
+	glossary.visible = glossary.get_child_count() > 0 and column.visible
+	glossary.size.y = 0.0
+	var floor_y: float = glossary.get_parent_control().size.y - RING_MARGIN
+	glossary.position.y = clampf(card.global_position.y, column.position.y,
+			maxf(floor_y - glossary.get_combined_minimum_size().y, column.position.y))
 	pass
+
 
 # One keyword's box: its name in its colour, what kind of thing it is, and what it does.
 func _keyword_box(word: String, meaning: Dictionary) -> PanelContainer:
@@ -367,7 +432,7 @@ func _focus_root() -> void:
 
 # Repaints what can be used and why not, without rebuilding anything.
 func _refresh() -> void:
-	if _unit == null or not commands.visible:
+	if _unit == null or not commanding():
 		return
 	var held: bool = not _battle.acting()
 	var busy: bool = _battle.runner.busy() or _battle.committing() or held
@@ -408,8 +473,8 @@ func _why(deed: Action, option: StringName = &"") -> String:
 		return "Not enough %s — %d of %d%s" % [pool, _unit.pool_left(deed.pool()),
 				deed.price(_unit), "" if deed.kind == Action.Kind.ACTION
 				else ".  %s comes back on Rest" % pool]
-	if deed.kind == Action.Kind.DEFIANCE and _unit.notes.has(&"acted"):
-		return "A Defiance must be held before anything else this turn"
+	if deed.kind == Action.Kind.DEFIANCE and _unit.held != null:
+		return "%s is already held ready" % _unit.held.display_name
 	var orders: Array[Order] = (deed as Use).targets_for(_unit, _battle, option) \
 			if deed is Use else deed.targets(_unit, _battle)
 	if orders.is_empty():
@@ -573,6 +638,7 @@ func _on_turn(unit: Entity) -> void:
 	_unit = unit
 	_page = ROOT_PAGE
 	_standing = false
+	_playing = false
 	cards.refresh()
 	tell("%s's turn" % unit.title())
 	announce("%s's Turn" % unit.title())
@@ -581,27 +647,57 @@ func _on_turn(unit: Entity) -> void:
 		_slide_in()
 	pass
 
-# Fades the commands in and lets them settle from a slight squash, as a turn opens.
+# Opens the ring of commands out from the acting character, as a turn opens or comes back to
+# the player.
 func _slide_in() -> void:
-	commands.modulate.a = 0.0
-	commands.scale = Vector2(1.0, 0.96)
-	commands.pivot_offset = Vector2(0.0, commands.size.y)
+	ring.modulate.a = 0.0
+	ring.scale = Vector2.ONE * 0.8
 	var slide: Tween = create_tween()
 	slide.set_parallel(true)
-	slide.tween_property(commands, "modulate:a", 1.0, BANNER_FADE)
-	slide.tween_property(commands, "scale", Vector2.ONE, BANNER_FADE) \
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	slide.tween_property(ring, "modulate:a", 1.0, BANNER_FADE)
+	slide.tween_property(ring, "scale", Vector2.ONE, BANNER_FADE) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	pass
 
-# A deed picked or dropped: the list shows which, and focus returns to it when dropped.
+# A deed picked or dropped. Picked, the column keeps only its card, with the preview under it,
+# and lets go of the keyboard focus so the directions walk the aim, not the cards. Dropped, every
+# card comes back and focus returns to the one that was picked.
 func _on_picked(deed: Action) -> void:
 	_refresh()
-	if deed == null:
-		tip.hide()
-		if _page == ROOT_PAGE:
-			_focus_root()
-		elif not _pips.is_empty():
-			_pips[0].grab_focus()
+	var chosen: Button = null
+	for index: int in range(_pips.size()):
+		var held: bool = deed != null and _deeds[index] == deed \
+				and _options[index] == _battle.controller.option
+		_pips[index].visible = deed == null or held
+		if held:
+			chosen = _pips[index]
+	if deed != null:
+		_last_deed = deed
+		_last_option = _battle.controller.option
+		glossary.hide()
+		get_viewport().gui_release_focus()
+		return
+	tip.hide()
+	if not commanding():
+		return
+	if _page == ROOT_PAGE:
+		_focus_root()
+	elif not _pips.is_empty():
+		var back_to: Button = _pips[0]
+		for index: int in range(_pips.size()):
+			if _deeds[index] == _last_deed and _options[index] == _last_option:
+				back_to = _pips[index]
+		back_to.grab_focus()
+	pass
+
+# The player giving a deed: the commands step aside while it plays, so it is seen whole.
+func _on_committed() -> void:
+	_playing = true
+	ring.hide()
+	column.hide()
+	glossary.hide()
+	tip.hide()
+	hint.hide()
 	pass
 
 # Repaints the commands, the cards and the turn order once a deed has played out.
@@ -610,6 +706,10 @@ func _on_ended(_outcome: Outcome) -> void:
 	_on_queue(_battle.cycle.queue())
 	_refresh()
 	pass
+
+# Whether the held deed has no one to walk the aim along: aimed at a side, its user, or nobody.
+func _candidates_empty() -> bool:
+	return _battle.controller.candidates().size() <= 1
 
 # Fills the preview from an aimed deed, or hides it.
 func _on_preview(outcome: Outcome) -> void:
@@ -623,8 +723,13 @@ func _on_preview(outcome: Outcome) -> void:
 	if not deed.blurb.is_empty():
 		lines.append(deed.blurb)
 	lines.append_array(outcome.lines())
-	lines.append("%d %s" % [outcome.cost, Vitals.POOLS[deed.pool()].to_lower()])
-	lines.append("Left and right to aim, E to confirm, Q to go back")
+	var pool: String = Vitals.POOLS[deed.pool()].to_lower()
+	if outcome.holds != null:
+		lines.append("%d %s when it is enacted, nothing now" % [deed.price(_unit), pool])
+	else:
+		lines.append("%d %s" % [outcome.cost, pool])
+	lines.append("A and D to aim, E to confirm, Q to go back" if not _candidates_empty()
+			else "E to confirm, Q to go back")
 	aim.text = "\n".join(lines)
 	tip.show()
 	pass

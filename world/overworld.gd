@@ -256,8 +256,9 @@ func _map_marks() -> Array[MapMark]:
 		if is_instance_valid(shard) and not shard.is_queued_for_deletion():
 			roll.append(MapMark.of(Vector2(shard.global_position.x, shard.global_position.z),
 					"", RELIC_TINT, MARK_WIDE))
+	var ahead: Vector3 = Walker.flat(-player.global_basis.z)
 	roll.append(MapMark.of(Vector2(player.global_position.x, player.global_position.z),
-			"", PARTY_TINT, PARTY_WIDE))
+			"", PARTY_TINT, PARTY_WIDE).facing(Vector2(ahead.x, ahead.z)))
 	return roll
 
 # Wires one pack, relic or NPC, or deletes it outright if this run already cleared, gathered

@@ -24,8 +24,8 @@ func exit() -> void:
 	pass
 
 # The enemy's turn: plan, then commit the plan, which lets anyone holding a Defiance answer it
-# first. Whatever it does spends what it declared, whether it was that deed or the declaration
-# was dropped; readying a Defiance ends the turn.
+# first, and plan again until nothing is worth doing. Whatever it does spends what it declared,
+# whether it was that deed or the declaration was dropped.
 func process(_delta: float) -> State:
 	var battle: Battle = actor as Battle
 	var cycle: TurnCycle = machine as TurnCycle
@@ -34,7 +34,7 @@ func process(_delta: float) -> State:
 		return next_state
 	elif battle.verdict() >= 0:
 		return after_end
-	elif unit == null or not unit.alive() or unit.held != null:
+	elif unit == null or not unit.alive():
 		return after_enemy
 	elif cycle.resting():
 		return next_state

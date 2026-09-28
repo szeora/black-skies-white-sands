@@ -7,6 +7,7 @@ extends SettingsPage
 
 @onready var whole: CheckButton = %Whole
 @onready var shake: CheckButton = %Shake
+@onready var compass: CheckButton = %Compass
 @onready var sizes: OptionButton = %Sizes
 @onready var quality: OptionButton = %Quality
 @onready var effects: VBoxContainer = %Effects
@@ -17,10 +18,11 @@ var _pips: Dictionary[StringName, CheckButton] = {}
 # HOOKS
 # =================================================================================================
 
-# Wires the fullscreen, size, shake, quality and effect controls.
+# Wires the fullscreen, size, shake, corner map, quality and effect controls.
 func _ready() -> void:
 	whole.toggled.connect(func(on: bool) -> void: Settings.set_fullscreen(on))
 	shake.toggled.connect(func(on: bool) -> void: Settings.set_shake(on))
+	compass.toggled.connect(func(on: bool) -> void: Settings.set_map_turns(on))
 	sizes.item_selected.connect(_on_size)
 	for index: int in range(Settings.QUALITIES.size()):
 		quality.add_item(Settings.QUALITIES[index], index)
@@ -32,6 +34,7 @@ func _ready() -> void:
 func repaint() -> void:
 	whole.set_pressed_no_signal(Settings.fullscreen)
 	shake.set_pressed_no_signal(Settings.screen_shake)
+	compass.set_pressed_no_signal(Settings.map_turns)
 	sizes.clear()
 	var offered: Array[Vector2i] = Settings.offered_sizes()
 	for index: int in range(offered.size()):

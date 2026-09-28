@@ -44,8 +44,8 @@ func _ready() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# That every foe says what it will do when a round opens, shown over it with a line to its mark,
-# the party declaring nothing, and the foe holding to it when its turn comes.
+# That every foe says what it will do when a round opens, shown over it and as an alert on the card
+# of whoever it names, the party declaring nothing, and the foe holding to it when its turn comes.
 func _check_intents(battle: Battle) -> void:
 	battle.cycle.open_round()
 	var declared: int = 0
@@ -60,8 +60,13 @@ func _check_intents(battle: Battle) -> void:
 	_expect(declared == battle.side(Entity.Team.FOE).size(), "every foe declares")
 	var husk: Entity = _foe(battle, "Husk")
 	var aim: Intent = husk.declared
-	_expect(aim.target != null and aim.target.threatened and husk.aim_line.visible,
-			"a red ring under whoever it names, and a line to them on the ground")
+	var card: PanelContainer = battle.hud.cards.card_of(aim.target) if aim.target != null \
+			else null
+	var alert: PanelContainer = card.get_node(^"Over/Alert") as PanelContainer \
+			if card != null else null
+	_expect(aim.target != null and aim.target.threats.has(husk) and alert != null
+			and alert.visible and (alert.get_child(0) as Label).text.contains(husk.title()),
+			"the card of whoever it names carries an alert naming it")
 	var held: Outcome = husk.tactics().plan(husk, battle)
 	_expect(held != null and held.order.action == aim.deed and held.order.target == aim.target,
 			"the Husk holds to what it declared")
@@ -87,7 +92,8 @@ func _check_planning(battle: Battle) -> void:
 	_expect(slowest < PLAN_BUDGET, "every unit plans and declares in %.2f ms at most" % slowest)
 	pass
 
-# That a Defiance is held with its turn, and Valor takes a blow meant for an ally, warded.
+# That a Defiance is readied like any deed, leaving the turn going, and Valor takes a blow meant
+# for an ally, warded.
 func _check_intercept(battle: Battle) -> void:
 	var adam: Entity = _find(battle, &"adam")
 	var eleonora: Entity = _find(battle, &"eleonora")
@@ -96,9 +102,12 @@ func _check_intercept(battle: Battle) -> void:
 	_open(battle, adam)
 	var orders: Array[Order] = valor.targets(adam, battle)
 	_expect(orders.size() == 1 and orders[0].readying, "a Defiance is held with no aim yet")
+	var energy: int = adam.energy
 	battle.commit(valor.outcome(orders[0], battle))
 	battle.runner.resolve_all()
-	_expect(adam.held == valor and adam.energy == 0, "holding it takes the turn")
+	_expect(adam.held == valor and adam.energy == energy and energy > 0,
+			"holding it leaves the turn going, its Energy untouched: %d" % adam.energy)
+	_expect(valor.targets(adam, battle).is_empty(), "and only one is held at a time")
 	_expect(adam.essence == adam.vitals().essence, "and costs nothing until it is enacted")
 	battle.cycle.close_turn()
 	var ravage: Action = _deed(husk, "Ravage")
@@ -168,7 +177,7 @@ func _check_strike_first(battle: Battle) -> void:
 	pass
 
 # That a Defiance let pass stays held for the next enemy move, and lapses when its holder's turn
-# comes round; and that it cannot be held once the turn has been acted in.
+# comes round; and that it can still be readied once the turn has been acted in.
 func _check_refuse_and_lapse(battle: Battle) -> void:
 	var trev: Entity = _find(battle, &"trevelyan")
 	var eleonora: Entity = _find(battle, &"eleonora")
@@ -194,7 +203,8 @@ func _check_refuse_and_lapse(battle: Battle) -> void:
 	var attack: Action = trev.deeds()[0]
 	battle.commit(attack.outcome(Order.on(trev, attack, wraith), battle))
 	battle.runner.resolve_all()
-	_expect(song.targets(trev, battle).is_empty(), "no Defiance once the turn has been acted in")
+	_expect(song.targets(trev, battle).size() == 1,
+			"a Defiance can still be readied after acting")
 	battle.cycle.close_turn()
 	pass
 

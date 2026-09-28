@@ -28,9 +28,11 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
 
 const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
-		&"jump", &"slide", &"interact", &"select", &"cancel", &"end_turn", &"command_action",
+		&"jump", &"dash", &"interact", &"select", &"cancel", &"end_turn", &"command_action",
 		&"command_spell", &"command_defiance", &"command_item", &"pause", &"tab_left",
 		&"tab_right", &"focus_left", &"focus_right"]
+
+const RENAMED_ACTIONS: Dictionary[StringName, StringName] = {&"slide": &"dash"}
 
 const LOOKS: Dictionary[StringName, String] = {
 	&"ambient_occlusion": "Ambient occlusion",
@@ -43,7 +45,7 @@ const LOOKS: Dictionary[StringName, String] = {
 
 const NAMES: Dictionary[StringName, String] = {
 	&"move_up": "Walk up", &"move_down": "Walk down", &"move_left": "Walk left",
-	&"move_right": "Walk right", &"jump": "Jump", &"slide": "Slide",
+	&"move_right": "Walk right", &"jump": "Jump", &"dash": "Dash, hold to run",
 	&"interact": "Interact", &"select": "Choose",
 	&"cancel": "Back", &"end_turn": "End turn", &"command_action": "Battle: Action",
 	&"command_spell": "Battle: Spell", &"command_defiance": "Battle: Defiance",
@@ -61,6 +63,7 @@ var sound_volume: float = 1.0
 var fullscreen: bool = false
 var window_size: Vector2i = Vector2i(1280, 720)
 var screen_shake: bool = true
+var map_turns: bool = true
 
 var ambient_occlusion: bool = false
 var bloom: bool = true
@@ -119,6 +122,13 @@ func set_window_size(size: Vector2i) -> void:
 # Turns screen shake on or off, saves and announces it.
 func set_shake(on: bool) -> void:
 	screen_shake = on
+	save()
+	changed.emit()
+	pass
+
+# Turns the corner map with the camera, or holds it still with north up, saves and announces it.
+func set_map_turns(on: bool) -> void:
+	map_turns = on
 	save()
 	changed.emit()
 	pass
@@ -289,6 +299,7 @@ func save() -> void:
 		"window_width": window_size.x,
 		"window_height": window_size.y,
 		"screen_shake": screen_shake,
+		"map_turns": map_turns,
 		"ambient_occlusion": ambient_occlusion,
 		"bloom": bloom,
 		"haze": haze,
@@ -316,6 +327,7 @@ func _read() -> void:
 	window_size = Vector2i(int(kept.get("window_width", window_size.x)),
 			int(kept.get("window_height", window_size.y)))
 	screen_shake = bool(kept.get("screen_shake", screen_shake))
+	map_turns = bool(kept.get("map_turns", map_turns))
 	for key: StringName in LOOKS:
 		set(key, bool(kept.get(String(key), get(key))))
 	quality = clampi(int(kept.get("quality", LOW)), LOW, HIGH)
@@ -324,7 +336,8 @@ func _read() -> void:
 		ambient_occlusion = false
 	bindings.clear()
 	for action: Variant in kept.get("bindings", {}):
-		bindings[StringName(str(action))] = (kept.get("bindings", {}) as Dictionary)[action]
+		var called: StringName = RENAMED_ACTIONS.get(StringName(str(action)), StringName(str(action)))
+		bindings[called] = (kept.get("bindings", {}) as Dictionary)[action]
 	pass
 
 # Pushes the stored bindings into the InputMap.

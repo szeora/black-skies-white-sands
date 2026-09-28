@@ -1,18 +1,18 @@
 class_name DeedCard
 extends Button
 
-# One deed laid out as a card on the battle's command page, the way Expedition 33 lays out its
-# skills: its name and price across the top, whom it is aimed at, what it does in plain words
-# with every keyword coloured (Glossary), and a line of flavour under that. Held (picked) it is
-# edged in gold; focused, lit; barred, dimmed with the reason across its foot. The keyword boxes
-# beside the page are the HUD's.
+# One deed laid out as a wide card in the battle's column of deeds, the way Expedition 33 lays
+# out its skills: its name, whom it is aimed at and its price along the top, and what it does in
+# plain words under that with every keyword coloured (Glossary). Held (picked) it is edged in
+# gold; focused, lit; barred, dimmed with the reason across its foot. Its flavour and the keyword
+# boxes are shown beside the column by the HUD.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const WIDE: float = 224.0
-const HIGH: float = 188.0
+const WIDE: float = 528.0
+const HIGH: float = 96.0
 const FACE: Color = Color(0.1, 0.08, 0.15, 0.94)
 const LIT: Color = Color(0.17, 0.14, 0.24, 0.97)
 const EDGE: Color = Color(0.36, 0.32, 0.46)
@@ -26,14 +26,15 @@ const SMALL_SIZE: int = 12
 
 # -------------------------------------------------------------------------------------------------
 
+var title: String = ""
 var summary: String = ""
+var flavour: String = ""
 var reason: String = ""
 
 var _called: Label = null
 var _price: Label = null
 var _aim: Label = null
 var _does: RichTextLabel = null
-var _flavour: Label = null
 var _barred: Label = null
 
 # =================================================================================================
@@ -42,16 +43,16 @@ var _barred: Label = null
 
 # Lays a deed out on the card: its name, its price in the colour of the pool it is paid from,
 # whom it is aimed at, what it does and its flavour.
-func fill(title: String, price: String, price_tint: Color, aim: String, does: String,
-		flavour: String) -> void:
+func fill(called: String, price: String, price_tint: Color, aim: String, does: String,
+		lore: String) -> void:
+	title = called
 	summary = does
-	_called.text = title
+	flavour = lore if lore != does else ""
+	_called.text = called
 	_price.text = price
 	_price.add_theme_color_override(&"font_color", price_tint)
 	_aim.text = aim.to_upper()
 	_does.text = Glossary.marked(does)
-	_flavour.text = flavour
-	_flavour.visible = not flavour.is_empty() and flavour != does
 	pass
 
 # Bars the card with a reason across its foot, or clears it with none.
@@ -92,15 +93,16 @@ func _init() -> void:
 	frame.add_child(column)
 	var top: HBoxContainer = HBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override(&"separation", 12)
 	column.add_child(top)
 	_called = _label(NAME_SIZE, TEXT)
-	_called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top.add_child(_called)
+	_aim = _label(SMALL_SIZE, FAINT)
+	_aim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_aim.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top.add_child(_aim)
 	_price = _label(NAME_SIZE, TEXT)
 	top.add_child(_price)
-	_aim = _label(SMALL_SIZE, FAINT)
-	column.add_child(_aim)
 	_does = RichTextLabel.new()
 	_does.bbcode_enabled = true
 	_does.fit_content = true
@@ -109,11 +111,6 @@ func _init() -> void:
 	_does.add_theme_font_size_override(&"normal_font_size", LINE_SIZE)
 	_does.add_theme_color_override(&"default_color", TEXT)
 	column.add_child(_does)
-	_flavour = _label(SMALL_SIZE, FAINT)
-	_flavour.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_flavour.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_flavour.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	column.add_child(_flavour)
 	_barred = _label(SMALL_SIZE, BARRED)
 	_barred.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_barred.visible = false

@@ -25,7 +25,6 @@ const ENTANGLED: String = "Entangled"
 @export var target: Target = Target.FOE
 @export var cost: int = 1
 @export var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
-@export var ends_turn: bool = false
 
 # =================================================================================================
 # METHODS

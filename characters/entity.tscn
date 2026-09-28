@@ -21,9 +21,6 @@ corner_radius_bottom_left = 2
 inner_radius = 0.55
 outer_radius = 0.7
 
-[sub_resource type="BoxMesh" id="Mesh_aim"]
-size = Vector3(1, 0.02, 1)
-
 [node name="Unit" type="Node3D"]
 script = ExtResource("1_unit")
 
@@ -36,13 +33,6 @@ visible = false
 transform = Transform3D(1, 0, 0, 0, 0.1, 0, 0, 0, 1, 0, 0.03, 0)
 cast_shadow = 0
 mesh = SubResource("Mesh_ring")
-
-[node name="Aim" type="MeshInstance3D" parent="."]
-unique_name_in_owner = true
-visible = false
-physics_interpolation_mode = 2
-cast_shadow = 0
-mesh = SubResource("Mesh_aim")
 
 [node name="Plate" type="VBoxContainer" parent="."]
 unique_name_in_owner = true

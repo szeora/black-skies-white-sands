@@ -7,6 +7,7 @@ extends Walker
 
 signal interacted()
 signal jumped()
+signal dashed(way: Vector3)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -52,6 +53,10 @@ func dress(one: Character) -> void:
 	body.dress(one)
 	pass
 
+# How fast the leader walks right now: its speed, half again while it runs.
+func pace() -> float:
+	return speed * (RUN_SCALE if running and not swimming else 1.0)
+
 # Where the follower at that place in the trail should stand, relative to the leader.
 func slot_for(place: int) -> Vector3:
 	var back: Vector3 = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
@@ -67,20 +72,24 @@ func slot_for(place: int) -> Vector3:
 # HOOKS
 # =================================================================================================
 
-# Walks on screen-relative input, so up is up whichever way the camera faces; jumps on the jump
-# button, and slides for as long as the slide button is held.
+# Walks on screen-relative input, so up is up whichever way the camera faces. The jump button
+# jumps; the dash button dashes the way the stick points (or the leader faces), in the air too,
+# and dropping into a slide on a descent; held, it runs, and keeps a slide going.
 func _physics_process(delta: float) -> void:
 	_shelter = maxf(_shelter - delta, 0.0)
 	var steer: Vector2 = Vector2.ZERO
+	var held: bool = false
 	if not frozen:
 		steer = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+		held = Input.is_action_pressed(&"dash")
 		if Input.is_action_just_pressed(&"jump") and jump():
 			jumped.emit()
-		if Input.is_action_just_pressed(&"slide"):
-			slide()
-	if sliding and (frozen or not Input.is_action_pressed(&"slide")):
+		if Input.is_action_just_pressed(&"dash") and dash(_screen(steer)):
+			dashed.emit(_screen(steer))
+	running = held
+	if sliding and not held and slide_age() > SLIDE_HOLD:
 		stop_sliding()
-	move(_screen(steer) * speed, grip, delta)
+	move(_screen(steer) * pace(), grip, delta)
 	pass
 
 # Announces an interact press, for whatever the player is standing at.

@@ -7,6 +7,7 @@ extends Node3D
 
 const GROUP: StringName = &"avatars"
 const FEET: Array[StringName] = [&"LeftFoot", &"LeftToes", &"RightFoot", &"RightToes"]
+const SHOULDERS: Array[StringName] = [&"LeftUpperArm", &"RightUpperArm"]
 const LIMBS: Array[StringName] = [&"LeftFoot", &"RightFoot", &"LeftLowerLeg", &"RightLowerLeg",
 		&"Hips", &"LeftHand", &"RightHand"]
 const FLASH_TIME: float = 0.25
@@ -40,15 +41,18 @@ const CLIPS: Dictionary[StringName, StringName] = {
 	&"slide_start": &"Slide_Start", &"slide": &"Slide", &"slide_end": &"Slide_Exit",
 	&"swim": &"Swim_Fwd", &"tread": &"Swim_Idle", &"wait": &"Idle_FoldArms",
 	&"squat": &"Crouch_Idle", &"guard": &"Sword_Idle", &"shield": &"Idle_Shield",
-	&"poise": &"NinjaJump_Idle", &"channel": &"Spell_Simple_Idle", &"lantern": &"Idle_Lantern",
+	&"poise": &"Sword_Block", &"channel": &"Spell_Simple_Idle", &"lantern": &"Idle_Lantern",
 	&"kneel": &"Fixing_Kneeling", &"torch": &"Idle_Torch", &"strike": &"Sword_Attack",
-	&"cast": &"Spell_Simple_Shoot", &"fall": &"Death01",
+	&"cast": &"Spell_Simple_Shoot", &"fall": &"Death01", &"aim": &"Pistol_Aim_Neutral",
+	&"dash": &"Shield_Dash_RM", &"sprint": &"Sprint",
 }
 const BLEND_TIME: float = 0.2
 const WALK_FROM: float = 0.3
 const RUN_FROM: float = 3.2
 const WALK_PACE: float = 1.4
 const RUN_PACE: float = 4.2
+const SPRINT_PACE: float = 7.0
+const DASH_RATE: float = 1.5
 const PACE_EASE: float = 8.0
 const LEAP: float = 20.0
 const LYING: float = 0.25
@@ -66,12 +70,13 @@ const SWIM_BOB_RATE: float = 2.2
 const SWIM_STROKE: float = 0.7
 const STROKE_SINK: float = 0.7
 const TREAD_SINK: float = 1.2
+const SHOULDER_CLEAR: float = 0.16
 const LAND_RATE: float = 1.8
 const CLIMB_LEAN: float = 0.35
 const DESCENT_LEAN: float = -0.2
 const LEAN_EASE: float = 6.0
 const RESTING: Array[StringName] = [&"wait", &"squat", &"guard", &"shield", &"poise", &"channel",
-		&"lantern", &"kneel", &"torch"]
+		&"lantern", &"kneel", &"torch", &"aim"]
 const REACT_CLIPS: Dictionary[StringName, StringName] = {
 	&"glad": &"cheer", &"grim": &"headShake",
 }
@@ -87,6 +92,7 @@ const REACT_CLIPS: Dictionary[StringName, StringName] = {
 
 var model: Node3D = null
 var wetness: float = 0.0
+var surface: float = -INF
 var wet_line: float = 0.0
 var motion: StringName = &"ground"
 var grade: float = 0.0
@@ -110,6 +116,7 @@ var _swimming: bool = false
 var _skeleton: Skeleton3D = null
 var _feet: PackedInt32Array = PackedInt32Array()
 var _limbs: PackedInt32Array = PackedInt32Array()
+var _shoulders: PackedInt32Array = PackedInt32Array()
 var _bob: float = 0.0
 var _lean: LeanModifier = null
 var _sunk: float = 0.0
@@ -160,6 +167,7 @@ func wear(scene: PackedScene) -> void:
 	_lean = null
 	_feet = PackedInt32Array()
 	_limbs = PackedInt32Array()
+	_shoulders = PackedInt32Array()
 	_busy = false
 	shape.visible = scene == null
 	if scene == null:
@@ -203,16 +211,20 @@ func set_swimming(on: bool) -> void:
 	pass
 
 # Tells the body how it is moving, so it plays the clip for it: `ground` (standing, walking or
-# running, leaning into a slope by its `slope`, rise over run along the way it goes), `air` (a
-# jump or a fall), `slide` or `swim`. Starting a slide and landing from a jump or a slide play
-# their own short clips.
+# running, leaning into a slope by its `slope`, rise over run along the way it goes), `sprint`
+# (running flat out), `dash` (a burst, on the ground or in the air), `air` (a jump or a fall),
+# `slide` or `swim`. Starting a slide and landing from a jump or a slide play their own short
+# clips; a dash cuts through whatever was playing.
 func set_motion(state: StringName, slope: float = 0.0) -> void:
 	grade = slope
 	if state == motion:
 		return
 	var was: StringName = motion
 	motion = state
-	if state == &"slide":
+	if state == &"dash":
+		_busy = false
+		_gestures += 1
+	elif state == &"slide":
 		_gesture(&"slide_start")
 	elif was == &"slide" and state == &"ground":
 		_gesture(&"slide_end", false, true)
@@ -226,10 +238,11 @@ func leap() -> void:
 	_gesture(&"jump_start", false, false, LAND_RATE)
 	pass
 
-# Holds a pose while the body stands still, for a party waiting on its leader: `wait` (arms
-# folded), `squat`, `guard` (a fighter's ready stance), `shield` (a shield held up), `poise` (low
-# and ready to spring), `channel` (a spell held in the hands), `lantern` or `torch` (a light held
-# up) or `kneel`; none, empty, stands idle as usual. Each loops.
+# Holds a pose while the body stands still, for a party waiting on its leader or a fighter
+# readying a deed: `wait` (arms folded), `squat`, `guard` (a fighter's ready stance), `shield` (a
+# shield held up), `poise` (low and ready to spring), `channel` (a spell held in the hands),
+# `lantern` or `torch` (a light held up), `kneel` or `aim` (a hand held out); none, empty, stands
+# idle as usual. Each loops.
 func rest(pose: StringName) -> void:
 	_resting = pose
 	pass
@@ -404,14 +417,14 @@ func _ready() -> void:
 	pass
 
 # Measures how fast the body is going, as drawn, and walks, runs or stands the model to match,
-# leaning into a steep slope; bobs it on the water while it swims; and cuts a landing short once
-# it walks on.
+# leaning into a steep slope; bobs it on the water while it swims, never so low that its shoulders
+# go under the surface; and cuts a landing short once it walks on.
 func _process(delta: float) -> void:
 	if _swimming:
 		_bob += delta * SWIM_BOB_RATE
 		var sink: float = 0.0
 		if not _clip(&"swim").is_empty():
-			sink = STROKE_SINK if _pace > WALK_FROM else TREAD_SINK
+			sink = minf(STROKE_SINK if _pace > WALK_FROM else TREAD_SINK, _deepest_sink())
 		_sunk = lerpf(_sunk, sink, 1.0 - exp(-PACE_EASE * delta * 0.5))
 		_puppet().position.y = _rest_height() + sin(_bob) * SWIM_BOB - _sunk
 	if _player == null or delta <= 0.0:
@@ -425,7 +438,7 @@ func _process(delta: float) -> void:
 	if _busy and _settling and _pace > WALK_FROM:
 		_busy = false
 	if _lean != null:
-		var walking: bool = motion == &"ground" and _pace > WALK_FROM
+		var walking: bool = (motion == &"ground" or motion == &"sprint") and _pace > WALK_FROM
 		var goal: float = 0.0
 		if walking:
 			goal = CLIMB_LEAN * smoothstep(0.15, 0.5, grade) \
@@ -450,6 +463,10 @@ func _find_feet(figure: Node3D) -> void:
 			_limbs = PackedInt32Array()
 			break
 		_limbs.append(limb)
+	for called: StringName in SHOULDERS:
+		var joint: int = _skeleton.find_bone(called)
+		if joint >= 0:
+			_shoulders.append(joint)
 	for called: StringName in FEET:
 		var bone: int = _skeleton.find_bone(called)
 		if bone < 0:
@@ -457,6 +474,18 @@ func _find_feet(figure: Node3D) -> void:
 			return
 		_feet.append(bone)
 	pass
+
+# The most the swimming body may sink before its shoulders go under the surface, as it is posed
+# now: the height of the shoulders over the model's own feet, set against how far the surface
+# stands over the body's origin. Unbounded without a surface or shoulders to measure.
+func _deepest_sink() -> float:
+	if model == null or _skeleton == null or _shoulders.is_empty() or not is_finite(surface):
+		return INF
+	var high: float = 0.0
+	for joint: int in _shoulders:
+		high += (_skeleton.global_transform * _skeleton.get_bone_global_pose(joint).origin).y
+	var over_feet: float = high / float(_shoulders.size()) - model.global_position.y
+	return over_feet + sin(_bob) * SWIM_BOB - (surface - global_position.y) - SHOULDER_CLEAR
 
 # What moves for a placeholder motion: the model's own node, or the capsule.
 func _puppet() -> Node3D:
@@ -585,18 +614,24 @@ func _clip(called: StringName) -> StringName:
 			return borrowed
 	return called if _player.has_animation(called) else &""
 
-# Plays the clip for how the body is moving: in the air the jump's loop, sliding the slide's; in
-# the water a stroke under way or treading water at rest (the walk, for a model without them); on
-# the ground a run, a walk or standing by its pace, its step matched to its pace, and standing
-# still the pose it rests in, if any.
+# Plays the clip for how the body is moving: dashing the dash's burst, in the air the jump's loop,
+# sliding the slide's; in the water a stroke under way or treading water at rest (the walk, for a
+# model without them); running flat out the sprint; on the ground a run, a walk or standing by
+# its pace, its step matched to its pace, and standing still the pose it rests in, if any.
 func _stride() -> void:
 	var clip: StringName = &"idle"
 	var rate: float = 1.0
 	match motion:
+		&"dash":
+			clip = &"dash"
+			rate = DASH_RATE
 		&"air":
 			clip = &"jump"
 		&"slide":
 			clip = &"slide"
+		&"sprint":
+			clip = &"sprint" if _pace > WALK_FROM else &"idle"
+			rate = _pace / SPRINT_PACE
 		&"swim":
 			clip = &"swim" if _pace > WALK_FROM or _clip(&"tread").is_empty() else &"tread"
 			if _clip(clip).is_empty():

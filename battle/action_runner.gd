@@ -48,21 +48,17 @@ func setup(battle: Battle) -> void:
 # -------------------------------------------------------------------------------------------------
 
 # Queues a chosen deed, charging its cost to the actor before anything plays. Readying a
-# Defiance ends the turn; enacting one lets it go.
+# Defiance costs nothing yet and leaves the turn going; enacting one lets it go.
 func push(outcome: Outcome) -> void:
 	if outcome == null or not outcome.valid:
 		return
 	var order: Order = outcome.order
 	if order != null and order.actor != null:
 		order.actor.spend(outcome.cost, order.action.pool())
-		if order.action.ends_turn or order.readying:
-			order.actor.drain()
 		if order.action.kind == Action.Kind.DEFIANCE and not order.readying:
 			order.actor.release_hold()
 		if order.action is Ability and (order.action as Ability).basic:
 			order.actor.notes[&"attacked"] = true
-		if not order.readying and _battle.cycle.current == order.actor:
-			order.actor.notes[&"acted"] = true
 	_stack.push_back(ActionJob.of(outcome))
 	began.emit(outcome)
 	pass
