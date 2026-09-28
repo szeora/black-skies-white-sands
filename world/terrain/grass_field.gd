@@ -13,7 +13,8 @@ extends Node3D
 # wider, so they cover the ground about as thickly for far fewer vertices (what grass costs is its
 # vertices, drawn or folded); and the far ones with a sparse, plainer mesh of wider blades still.
 # The close ring turns into the near one blade by blade before its edge (the shader's `handover`),
-# so a tile passing between them changes nothing on screen; the near ring dithers into the far. Every tile draws the same mesh; each blade works out in the shader
+# so a tile passing between them changes nothing on screen; the near ring dithers into the far.
+# Every tile of a ring draws the same mesh; each blade works out in the shader
 # (assets/shaders/meadow.gdshader) whether it grows, how high the ground under it is, and how it
 # looks and moves, so no blade is ever stored and the cost is only what is in view. The tiles are
 # never interpolated between physics steps: they are handed out afresh as the camera moves, and

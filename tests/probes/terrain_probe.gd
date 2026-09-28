@@ -137,8 +137,8 @@ func _check_shore(world: Overworld, ground: Terrain) -> void:
 	_expect(nearest > 60.0, "and keeps well away from the tower: %.1f m at the closest" % nearest)
 	_expect(_shore_of(sea) == null, "and no wall stands along it: the water itself is the edge")
 	var open_sea: Vector3 = Vector3(ground.extent().end.x - 8.0, 0.0, 0.0)
-	_expect(sea.is_dry(Vector3.ZERO, 0.0, Overworld.COURT_SIZE, Overworld.SHORE_MARGIN)
-			and not sea.is_dry(open_sea, 0.0, Overworld.COURT_SIZE, Overworld.SHORE_MARGIN)
+	_expect(sea.is_dry(Vector3.ZERO, 0.0, BattleSite.COURT_SIZE, BattleSite.SHORE_MARGIN)
+			and not sea.is_dry(open_sea, 0.0, BattleSite.COURT_SIZE, BattleSite.SHORE_MARGIN)
 			and sea.depth_at(open_sea.x, open_sea.z) > 8.0,
 			"the tower stands on dry land, and the open sea runs deep")
 	pass
@@ -282,8 +282,8 @@ func _check_one_river(world: Overworld, ground: Terrain, river: River) -> void:
 			"it can be waded across all the way, head and shoulders deep in its middle: %.2f m"
 			% deepest)
 	var halfway: Vector3 = river.course.sample_baked(length * 0.5, true)
-	_expect(not river.is_dry(halfway, 0.0, Overworld.COURT_SIZE, Overworld.SHORE_MARGIN)
-			and river.is_dry(Vector3.ZERO, 0.0, Overworld.COURT_SIZE, Overworld.SHORE_MARGIN),
+	_expect(not river.is_dry(halfway, 0.0, BattleSite.COURT_SIZE, BattleSite.SHORE_MARGIN)
+			and river.is_dry(Vector3.ZERO, 0.0, BattleSite.COURT_SIZE, BattleSite.SHORE_MARGIN),
 			"no fight is staged across it, and the tower stands clear of it")
 	pass
 
@@ -1008,18 +1008,19 @@ func _check_stage_search(world: Overworld) -> void:
 		for turn: int in range(8):
 			var way: Vector2 = Vector2.from_angle(TAU * float(turn) / 8.0)
 			var near: Vector3 = BASIN + Vector3(way.x, 0.0, way.y) * reach
-			var start: Vector3 = world._staged(near, yaw)
-			var rough: float = world._roughness(start, yaw)
+			var start: Vector3 = world.site.staged(near, yaw)
+			var rough: float = world.site.roughness(start, yaw)
 			if rough <= 1.0:
 				continue
-			var chosen: Vector3 = world._clearing(near, yaw)
+			var chosen: Vector3 = world.site.clearing(near, yaw)
 			if Walker.flat(chosen - near).length() < 0.01:
 				continue
 			tried += 1
-			var usable: bool = world._dry(start, yaw) and world._blockers(start, yaw).is_empty()
-			var landed: float = world._roughness(chosen, yaw)
-			if (usable and landed >= rough) or not world._blockers(chosen, yaw).is_empty() \
-					or not world._dry(chosen, yaw):
+			var usable: bool = world.site.is_dry(start, yaw) \
+					and world.site.blockers(start, yaw).is_empty()
+			var landed: float = world.site.roughness(chosen, yaw)
+			if (usable and landed >= rough) or not world.site.blockers(chosen, yaw).is_empty() \
+					or not world.site.is_dry(chosen, yaw):
 				worse += 1
 			elif landed <= 1.0:
 				gentle += 1
@@ -1028,15 +1029,15 @@ func _check_stage_search(world: Overworld) -> void:
 			+ "%d tried, %d gentle, %d no better" % [tried, gentle, worse])
 	var wet: Vector3 = _waterline(world, Vector3(0.7071, 0.0, 0.7071))
 	var searched: int = Time.get_ticks_usec()
-	var dry: Vector3 = world._clearing(wet, yaw)
+	var dry: Vector3 = world.site.clearing(wet, yaw)
 	var took: float = float(Time.get_ticks_usec() - searched) / 1000.0
 	searched = Time.get_ticks_usec()
-	var tossed: Vector3 = world._clearing(ERG, yaw)
+	var tossed: Vector3 = world.site.clearing(ERG, yaw)
 	print("stage search: %.1f ms off the water's edge, %.1f ms in the big dunes, %.2f rough" % [
 			took, float(Time.get_ticks_usec() - searched) / 1000.0,
-			world._roughness(tossed, yaw)])
-	_expect(not world.sea.is_dry(wet, yaw, Overworld.COURT_SIZE, Overworld.SHORE_MARGIN)
-			and world.sea.is_dry(dry, yaw, Overworld.COURT_SIZE, Overworld.SHORE_MARGIN),
+			world.site.roughness(tossed, yaw)])
+	_expect(not world.sea.is_dry(wet, yaw, BattleSite.COURT_SIZE, BattleSite.SHORE_MARGIN)
+			and world.sea.is_dry(dry, yaw, BattleSite.COURT_SIZE, BattleSite.SHORE_MARGIN),
 			"a fight met at the water's edge is staged on dry sand: %.1f m inland" %
 			Walker.flat(dry - wet).length())
 	pass
@@ -1059,10 +1060,11 @@ func _check_pack_spots(world: Overworld) -> void:
 			var way: Vector3 = Vector3(cos(TAU * float(turn) / 8.0), 0.0,
 					sin(TAU * float(turn) / 8.0))
 			hero.global_position = group.global_position - way * (group.touch_range + 1.0)
-			var bearing: float = world._approach(group)
-			var at: Vector3 = world._staged(group.global_position, bearing)
+			var bearing: float = world.site.bearing_toward(group.global_position,
+					world.player.global_position, world.camera.yaw())
+			var at: Vector3 = world.site.staged(group.global_position, bearing)
 			var off: float = absf(angle_difference(bearing, atan2(-way.z, way.x)))
-			if not world._dry(at, bearing) or world._roughness(at, bearing) > 1.0 \
+			if not world.site.is_dry(at, bearing) or world.site.roughness(at, bearing) > 1.0 \
 					or off > PI / 4.0 + 0.01:
 				poor.append("%s from %d°" % [group.name, turn * 45])
 	hero.global_position = stood

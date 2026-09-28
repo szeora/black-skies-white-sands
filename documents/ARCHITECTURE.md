@@ -1140,21 +1140,25 @@ World (Node3D)
    everything shown again, the parade re-formed, the Eye made current, and the PlayerBody granted a
    2 s respite, which also turns every chasing pack back home.
 
-**Choosing the bearing.** The battlefield is centred on the pack and turned so its local +x — the
-foes' side — runs from the leader to the pack (`Overworld._approach()`). When the ground that way is not
+**Choosing the site** is `BattleSite`'s (`world/battle_site.gd`), a plain object the Overworld
+builds over its terrain, its waters and its physics world (`BattleSite.over()`, kept as
+`Overworld.site`) and asks when a pack touches the party; the probes ask it the same questions of
+the whole map. **The bearing**: the battlefield is centred on the pack and turned so its local +x —
+the foes' side — runs from the leader to the pack (`BattleSite.bearing_toward()`). When the ground that way is not
 **usable and gentle**, it turns a sixteenth of a turn at a time either way, out to an eighth, and
 takes the first bearing that is; failing that, the gentlest usable one. A court is **usable** when
-it stands on ground at least `SHORE_MARGIN` (0.3 m) above every water (`Overworld._dry()`: the
+it stands on ground at least `SHORE_MARGIN` (0.3 m) above every water (`BattleSite.is_dry()`: the
 `is_dry()` of the sea, each pool and the river) and **gentle** when it lies within `COURT_RELIEF`
 (1.5 m) of its own level with nothing under it steeper than `STAGE_STEEP` (35°). Only the court is
 asked, since nobody walks the march lanes past it any more. Whatever overlaps it on the World and
-Roamers layers (`_blockers()`, a shape query as tall as any relief, which cannot find the ground
+Roamers layers (`BattleSite.blockers()`, a shape query as tall as any relief, which cannot find the ground
 because the terrain is on its own layer) hides for the fight. The terrain probe checks every
 pack's home from eight directions, so a pack Roberto places where no battlefield fits is caught
 before it is played; a pack touched elsewhere on its rounds, somewhere wet, falls back to
-`_clearing()`, which searches eight directions every 4 m out to 48 m for the nearest usable,
-gentle spot. (The court words above name the footprint, `COURT_SIZE`; it holds two lineups now.) Nothing is
-levelled for the fight (§15a).
+`BattleSite.clearing()`, which searches eight directions every 4 m out to 48 m for the nearest usable,
+gentle spot. (The court words above name the footprint, `COURT_SIZE`; it holds two lineups now.)
+`BattleSite.covers()` says what stands on a staged court, for hiding it. Nothing is levelled for
+the fight (§15a).
 
 Collision layers, named in `project.godot` and once in code, in `PhysicsLayers`
 (`core/physics_layers.gd`), so no script spells a bit by hand: **1** World (the tower and its
@@ -2435,7 +2439,7 @@ items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring
              library/     life/power/essence _potion, strength_elixir, rebirth_tonic, grenade,
                           moon_shard, sealed_letter, ring_of_might, ring_of_vigor,
                           hourglass_ring (.tres)
-world/       overworld.gd/.tscn  night.tscn  game_environment.gd
+world/       overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
              camera_framing.gd  framing.tres (every exploration camera's framing)
              world_camera.gd  walker.gd
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd

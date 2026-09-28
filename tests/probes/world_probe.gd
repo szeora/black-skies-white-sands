@@ -146,10 +146,10 @@ func _ready() -> void:
 			"and he stands again on dry land")
 	world.deep_guard.calm()
 	var at_sea: Vector3 = shore + right * 80.0
-	var kept: Vector3 = world._clearing(at_sea, camera.yaw())
+	var kept: Vector3 = world.site.clearing(at_sea, camera.yaw())
 	_expect(Walker.flat(kept - at_sea).length() < 0.01,
 			"a spot with no dry ground in reach keeps its own spot: %s" % kept)
-	var named: Array[Node3D] = world._blockers(tower.global_position, camera.yaw())
+	var named: Array[Node3D] = world.site.blockers(tower.global_position, camera.yaw())
 	_expect(named.has(tower), "and names what stands on the field, to hide it: %s" % [named])
 	await _frames(2)
 	_expect(GameState.save_data.in_world and GameState.save_data.world_position.distance_to(

@@ -37,7 +37,8 @@ func _ready() -> void:
 	_expect(tower.hud.cue.text.contains("Choose who marches"), "station prompts")
 	tower.player.interacted.emit()
 	await _frames(2)
-	_expect(tower.party_panel.visible and tower.player.is_frozen(), "muster opens and holds the commander")
+	_expect(tower.party_panel.visible and tower.player.is_frozen(),
+			"muster opens and holds the commander")
 	_expect(tower.player.footing() == &"stone",
 			"the hall floor sounds like stone underfoot: %s" % tower.player.footing())
 	_expect(tower.party_panel.rows.get_child_count() == GameState.save_data.roster.size(),
@@ -93,7 +94,8 @@ func _ready() -> void:
 	_expect(get_viewport().physics_object_picking, "the hall picks what the mouse is over")
 	tower.party_panel.closed.emit()
 	await _frames(2)
-	_expect(not tower.party_panel.visible and not tower.player.is_frozen(), "closing frees the commander")
+	_expect(not tower.party_panel.visible and not tower.player.is_frozen(),
+			"closing frees the commander")
 	waiting.set_process(false)
 	for child: Node in tower.folk.get_children():
 		if child != waiting:
