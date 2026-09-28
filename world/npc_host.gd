@@ -55,7 +55,7 @@ func interact() -> bool:
 	if guest == null or not is_instance_valid(guest) or _talking:
 		return false
 	_talking = true
-	_player.freeze()
+	_player.freeze(PlayerBody.Hold.NPC)
 	_hud.prompt("")
 	guest.face(_player.global_position)
 	_conversation.open(_save_data.leader(), guest.record, guest.record.talk())
@@ -118,6 +118,6 @@ func _on_served() -> void:
 # Lets the party walk again and offers the talk again if they are still standing by.
 func _release() -> void:
 	_talking = false
-	_player.frozen = false
+	_player.thaw(PlayerBody.Hold.NPC)
 	_hud.prompt(guest.cue() if guest != null and is_instance_valid(guest) else "")
 	pass

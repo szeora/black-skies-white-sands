@@ -245,7 +245,7 @@ func _may_turn() -> bool:
 	if not turnable or not current:
 		return false
 	var body: PlayerBody = target as PlayerBody
-	return body == null or not body.frozen
+	return body == null or not body.is_frozen()
 
 # Puts the camera on its orbit arm at the current angle and bearing, as long as the ground lets
 # the arm reach, and never lower over the ground than `CLEARANCE`.

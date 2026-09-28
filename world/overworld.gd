@@ -167,7 +167,7 @@ func _physics_process(_delta: float) -> void:
 # Offers a talk with a companion who lingers within reach of the leader, when nothing else (the
 # tower's door, an NPC) has the prompt.
 func _offer_banter() -> void:
-	if player.frozen or _at_gate or _npcs.guest != null:
+	if player.is_frozen() or _at_gate or _npcs.guest != null:
 		return
 	var near: Follower = null
 	var nearest: float = TALK_REACH
@@ -188,7 +188,7 @@ func _banter_with(one: Follower) -> void:
 	if one == null or not is_instance_valid(one) or not one.lingering:
 		return
 	_bantering = true
-	player.freeze()
+	player.freeze(PlayerBody.Hold.BANTER)
 	hud.prompt("")
 	player.face(one.global_position - player.global_position)
 	one.face(player.global_position - one.global_position)
@@ -202,7 +202,7 @@ func _on_banter_closed() -> void:
 	if not _bantering:
 		return
 	_bantering = false
-	player.frozen = false
+	player.thaw(PlayerBody.Hold.BANTER)
 	_company = null
 	pass
 
@@ -444,14 +444,14 @@ func _on_left(body: Node3D) -> void:
 
 # Enters the tower at its door, or talks to whoever the party is standing by.
 func _on_interacted() -> void:
-	if _engaged or player.frozen:
+	if _engaged or player.is_frozen():
 		return
 	if not _at_gate:
 		if not _npcs.interact():
 			_banter_with(_company)
 		return
 	_engaged = true
-	player.freeze()
+	player.freeze(PlayerBody.Hold.DOOR)
 	save_data.in_world = false
 	SceneManager.go_to(SceneManager.TOWER)
 	pass
@@ -476,7 +476,7 @@ func _on_engaged(group: EnemyGroup) -> void:
 		return
 	_engaged = true
 	_foe = group
-	player.freeze()
+	player.freeze(PlayerBody.Hold.BATTLE)
 	terrain.close_view()
 	_bearing = _approach(group)
 	_arena = _staged(group.global_position, _bearing)
@@ -503,7 +503,7 @@ func _on_struck_at_sea() -> void:
 		return
 	_engaged = true
 	_foe = null
-	player.freeze()
+	player.freeze(PlayerBody.Hold.BATTLE)
 	terrain.close_view()
 	_arena = Vector3(player.global_position.x, sea.level, player.global_position.z)
 	_bearing = camera.yaw()
@@ -606,7 +606,7 @@ func _disband() -> void:
 	camera.make_current()
 	hud.show()
 	hud.refresh()
-	player.frozen = false
+	player.thaw(PlayerBody.Hold.BATTLE)
 	player.shelter(RESPITE)
 	AudioManager.play_music(&"world")
 	_play_region_bed(true)

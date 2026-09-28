@@ -79,7 +79,7 @@ func _on_left(body: Node3D) -> void:
 
 # Takes the stair back down to the hall, or talks to whoever the party stands by.
 func _on_interacted() -> void:
-	if player.frozen:
+	if player.is_frozen():
 		return
 	if not _at_stair:
 		npcs.interact()

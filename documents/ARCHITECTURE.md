@@ -963,8 +963,12 @@ World (Node3D)
   follows what is drawn rather than the step.
 - **`PlayerBody`** is a `Walker` — a `CharacterBody3D` with gravity that turns to face where it goes.
   WASD is read against the current camera's right and back vectors, so up is always up the screen,
-  eased toward `speed 6` m/s. `shelter(time)` makes it untouchable for a moment, and `touchable()` is
-  what the packs ask. **It jumps** on `jump` (Space, Cross; `Walker.jump()`: `JUMP_SPEED` 8 m/s,
+  eased toward `speed 6` m/s. **Whatever stops the player owns its hold**: `freeze(reason)` and
+  `thaw(reason)` take a `PlayerBody.Hold` (`BANTER`, `RESIDENT`, `NPC`, `PANEL`, `BATTLE`, `DOOR`),
+  one per system that can stop them, and `is_frozen()` is true while any is held — so a talk
+  ending under a panel, or a panel closing during a fight, never hands the player back early, and a
+  mistyped reason fails to compile rather than leaving them frozen. `shelter(time)` makes it
+  untouchable for a moment, and `touchable()` is what the packs ask. **It jumps** on `jump` (Space, Cross; `Walker.jump()`: `JUMP_SPEED` 8 m/s,
   about 1.3 m, steering only `AIR_GRIP` in the air; walking off an edge falls the same way) and
   emits `jumped`. **It dashes** on a tap of `dash` (Shift, Circle; `Walker.dash()`): a burst of
   `DASH_SPEED` 16 m/s for `DASH_TIME` (0.25 s, about 4 m) the way the stick points, or the way it
@@ -2217,7 +2221,7 @@ silence, and only a probe caught it.
 them, or the ones named). The runner registers each probe as the last autoload, runs it headless with
 `--fixed-fps 60`, restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 806 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 808 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 

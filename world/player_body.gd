@@ -11,6 +11,10 @@ signal dashed(way: Vector3)
 
 # -------------------------------------------------------------------------------------------------
 
+enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR }
+
+# -------------------------------------------------------------------------------------------------
+
 @export var speed: float = 6.0
 @export var grip: float = 12.0
 @export var sight: float = 24.0
@@ -25,19 +29,34 @@ const SLOT_TAIL: float = 3.5
 
 @onready var body: Avatar = %Body
 
-var frozen: bool = false
-
+var _holds: Array[Hold] = []
 var _shelter: float = 0.0
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Stops the player dead and refuses input until something thaws them.
-func freeze() -> void:
-	frozen = true
+# Stops the player dead and refuses their input for a reason (a talk, a panel, a fight) until
+# that same reason thaws them. Holds stack, so one system letting go never frees the player from
+# another's.
+func freeze(reason: Hold) -> void:
+	if not _holds.has(reason):
+		_holds.append(reason)
 	velocity = Vector3.ZERO
 	pass
+
+# Lets go of the hold one reason put on the player.
+func thaw(reason: Hold) -> void:
+	_holds.erase(reason)
+	pass
+
+# Whether anything holds the player still.
+func is_frozen() -> bool:
+	return not _holds.is_empty()
+
+# The reasons holding the player, in the order they took hold.
+func holds() -> Array[Hold]:
+	return _holds.duplicate()
 
 # Grants a few seconds where no pack can start a fight with the player, used after a fight.
 func shelter(time: float) -> void:
@@ -46,7 +65,7 @@ func shelter(time: float) -> void:
 
 # Whether a pack may start a fight with the player right now.
 func touchable() -> bool:
-	return not frozen and _shelter <= 0.0
+	return not is_frozen() and _shelter <= 0.0
 
 # Dresses the body as the Character leading the party: their model, in their colour.
 func dress(one: Character) -> void:
@@ -79,7 +98,7 @@ func _physics_process(delta: float) -> void:
 	_shelter = maxf(_shelter - delta, 0.0)
 	var steer: Vector2 = Vector2.ZERO
 	var held: bool = false
-	if not frozen:
+	if not is_frozen():
 		steer = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 		held = Input.is_action_pressed(&"dash")
 		if Input.is_action_just_pressed(&"jump") and jump():
@@ -94,7 +113,7 @@ func _physics_process(delta: float) -> void:
 
 # Announces an interact press, for whatever the player is standing at.
 func _unhandled_input(event: InputEvent) -> void:
-	if not frozen and event.is_action_pressed(&"interact"):
+	if not is_frozen() and event.is_action_pressed(&"interact"):
 		get_viewport().set_input_as_handled()
 		interacted.emit()
 	pass

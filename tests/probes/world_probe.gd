@@ -166,7 +166,7 @@ func _ready() -> void:
 	print("party spacing %.2f m" % closest)
 	_expect(closest > 0.7, "the party never stands inside itself: %.2f m apart" % closest)
 	var mate: Follower = line[0]
-	hero.freeze()
+	hero.freeze(PlayerBody.Hold.PANEL)
 	mate.global_position = hero.global_position
 	await _frames(2)
 	_expect(mate.crowd_push().length() > 0.0,
@@ -176,7 +176,13 @@ func _ready() -> void:
 			and mate.crowd_push().is_zero_approx(),
 			"and steps out of them: %.2f m" %
 			mate.global_position.distance_to(hero.global_position))
-	hero.frozen = false
+	hero.freeze(PlayerBody.Hold.BANTER)
+	hero.thaw(PlayerBody.Hold.PANEL)
+	_expect(hero.is_frozen() and hero.holds().size() == 1
+			and hero.holds()[0] == PlayerBody.Hold.BANTER,
+			"one hold let go leaves the player held by the other")
+	hero.thaw(PlayerBody.Hold.BANTER)
+	_expect(not hero.is_frozen(), "and the last one let go frees them")
 	var faced: Vector3 = mate.heading
 	Input.action_press(&"move_up")
 	await _frames(40)
@@ -268,8 +274,8 @@ func _ready() -> void:
 	_expect(pack.mood == EnemyGroup.Mood.ALERT, "but notices the party in front of it")
 	await _frames(roundi(pack.alert_time * 60.0) + 4)
 	_expect(pack.mood == EnemyGroup.Mood.CHASE, "and runs at them")
-	hero.freeze()
-	hero.frozen = false
+	hero.freeze(PlayerBody.Hold.PANEL)
+	hero.thaw(PlayerBody.Hold.PANEL)
 	var waited: int = 0
 	while world.battle == null and waited < 600:
 		await _frames(1)
@@ -375,7 +381,7 @@ func _ready() -> void:
 	_expect(get_tree().current_scene == world and world.battle == null,
 			"the debrief returns to exploring, in place")
 	_expect(not world.actors.has_node("Pack1"), "the beaten pack is gone")
-	_expect(world.camera.current and hero.visible and not hero.frozen and world.hud.visible,
+	_expect(world.camera.current and hero.visible and not hero.is_frozen() and world.hud.visible,
 			"the commander walks again under the eye")
 	_expect(Walker.flat(hero.global_position - spot).length() < 1.0
 			and absf(hero.global_position.y - world.terrain.height_at(spot.x, spot.z)) < 0.2,
@@ -723,11 +729,11 @@ func _check_moves(world: Overworld) -> void:
 			"a lingering companion can be talked to: '%s'" % world.hud.cue.text)
 	hero.interacted.emit()
 	await _frames(5)
-	_expect(world.conversation.active() and world.player.frozen,
+	_expect(world.conversation.active() and world.player.is_frozen(),
 			"and the talk opens, the two of them facing each other")
 	world.conversation.close()
 	await _frames(5)
-	_expect(not world.player.frozen, "the party walks on once the talk ends")
+	_expect(not world.player.is_frozen(), "the party walks on once the talk ends")
 	hero.global_position = world.terrain.ground_at(kept + Vector3(Follower.LINGER_REACH + 4.0,
 			0.0, 0.0))
 	hero.reset_physics_interpolation()
