@@ -156,10 +156,14 @@ the same way. Shape in §14.
 A `CanvasLayer` at layer 128 holding a black `ColorRect`. `go_to(path)` fades out over `FADE_TIME`
 (`0.25`), says **"Loading…"** in the corner of the black (a first load compiles what the world
 draws, three to five seconds on an M4, longer from the editor), swaps the scene, waits two frames,
-fades back, and ignores calls while `busy()`; **a scene that cannot be loaded says so** on the black
+fades back, and ignores calls while `busy()`. **The scene's files load on a worker thread**
+(`ResourceLoader.load_threaded_request()`, polled a frame at a time), so the window keeps drawing
+and answering while they do: the world takes about 3.6 s to arrive, of which 0.66 s is its files
+(now off the main thread), 0.07 s instancing, 1.2 s its `_ready()` (the terrain, mostly) and 1.6 s
+its first frame (shaders compiling); only the last three still hold the main thread; **a scene that cannot be loaded says so** on the black
 ("Could not load …", `FAILED_HOLD` 3 s) and pushes the error to the Output, rather than leaving
 the screen black. Routes:
-`TITLE`, `WORLD`, `TOWER`. `swap(rearrange)` fades out, calls `swap`, and fades back without changing scene
+`TITLE`, `WORLD`, `TOWER`. `swap(rearrange)` fades out, calls `rearrange`, and fades back without changing scene
 — the world stages and strikes its fights with it — and waits its turn instead of dropping when a
 fade is already running. Signal: `arrived(path)`.
 
@@ -2242,7 +2246,10 @@ silence, and only a probe caught it.
 
 **The suite is committed**: eleven probes in `tests/probes/`, run with `tests/run.sh` (all of
 them, or the ones named). The runner registers each probe as the last autoload, runs it headless with
-`--fixed-fps 60`, restores `project.godot` even when a run fails — and the player's own settings
+`--fixed-fps 60` under a watchdog that stops one still running after `PROBE_SECONDS` (300) of wall
+time — never a frame count, since headless frames spin at about 5 µs each while a scene loads on
+its thread, and a probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time
+cap for the same reason — restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
 checks and any script errors. It passes 812 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,

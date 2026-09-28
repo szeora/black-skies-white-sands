@@ -233,6 +233,7 @@ func _ready() -> void:
 	await _frames(6)
 	tower.player.interacted.emit()
 	await _frames(60)
+	await _settle_scene()
 	world = get_tree().current_scene as Overworld
 	_expect(world != null
 			and world.player.global_position.distance_to(world.home.global_position) < 1.0,
@@ -306,6 +307,14 @@ func _check_healer(tower: Tower) -> void:
 	tower.service.closed.emit()
 	await _frames(2)
 	_expect(not tower.player.is_frozen(), "then the party walks on")
+	pass
+
+# Waits for a scene change under way to finish, however long its files take to load, for at most
+# half a minute of wall time: headless frames are too cheap to count a load by.
+func _settle_scene() -> void:
+	var until: int = Time.get_ticks_msec() + 30000
+	while SceneManager.busy() and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
 	pass
 
 # Waits a number of frames.

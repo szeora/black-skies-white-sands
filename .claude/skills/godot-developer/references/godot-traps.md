@@ -216,7 +216,12 @@ place.
 - **A `SceneTreeTimer` can ignore time scale**: `create_timer(time, true, false, true)` is the
   hit-stop-safe form.
 - **Headless runs uncapped**, so `delta` is tiny and wall-clock waits mislead. Use `--fixed-fps 60`
-  and count frames.
+  and count frames — for game time. **Anything on a worker thread runs on wall time**, though: while
+  a scene loads with `ResourceLoader.load_threaded_request()` a near-empty headless frame takes
+  about 5 us, so 60 000 frames pass in a 0.3 s load, and `--quit-after` or a frame-count wait stops
+  the run mid-load (it reports a parse error in the scene as the loader is torn down). Wait on the
+  thing itself (the loader's status, a busy flag) with a cap in `Time.get_ticks_msec()`, and guard
+  a test run with a wall-clock watchdog rather than `--quit-after`.
 
 ## Saving and data
 

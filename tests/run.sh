@@ -42,7 +42,21 @@ ${name}=\"*res://tests/probes/${probe}_probe.gd\"#" project.godot
     echo "FAIL $probe: the autoload anchor in tests/run.sh no longer matches project.godot" >&2
     exit 1
   fi
-  "$GODOT" --headless --path . --fixed-fps 60 --quit-after 30000 > "$LOGS/$probe.log" 2>&1
+  # A probe quits itself; the watchdog only stops one that hangs. It counts seconds, not frames:
+  # scenes load on a worker thread, and headless frames run so fast while one loads (about 5 us
+  # each) that a frame limit would stop a probe mid-load.
+  "$GODOT" --headless --path . --fixed-fps 60 > "$LOGS/$probe.log" 2>&1 &
+  running=$!
+  ticks=0
+  while kill -0 "$running" 2>/dev/null; do
+    if [ "$ticks" -ge $(( ${PROBE_SECONDS:-300} * 5 )) ]; then
+      kill "$running" 2>/dev/null
+      break
+    fi
+    sleep 0.2
+    ticks=$((ticks + 1))
+  done
+  wait "$running" 2>/dev/null
   result="$(grep -E 'done fails=' "$LOGS/$probe.log" | tail -1)"
   errors="$(grep -c 'SCRIPT ERROR' "$LOGS/$probe.log")"
   if [ -z "$result" ] || ! echo "$result" | grep -q 'fails=0' || [ "$errors" != "0" ]; then

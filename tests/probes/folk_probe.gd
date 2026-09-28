@@ -33,6 +33,7 @@ func _ready() -> void:
 	_expect(title.new_game.mode.text.contains("save is lost"), "Dusk explains what it costs")
 	title.new_game._on_begin()
 	await _frames(240)
+	await _settle_scene()
 	var world: Overworld = get_tree().current_scene as Overworld
 	_expect(world != null, "starting reaches the world")
 	var run: SaveData = GameState.save_data
@@ -118,6 +119,14 @@ func _check_sound() -> void:
 	await _frames(20)
 	_expect(not AudioManager._music.playing, "the music can be faded out for a beat of its own")
 	AudioManager.stop_music()
+	pass
+
+# Waits for a scene change under way to finish, however long its files take to load, for at most
+# half a minute of wall time: headless frames are too cheap to count a load by.
+func _settle_scene() -> void:
+	var until: int = Time.get_ticks_msec() + 30000
+	while SceneManager.busy() and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
 	pass
 
 # Waits a number of frames.
