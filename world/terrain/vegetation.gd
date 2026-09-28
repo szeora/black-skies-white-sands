@@ -113,7 +113,7 @@ func _grow_kind(plant: Flora, map: Image) -> void:
 					+ _rolls.randf())
 			for index: int in range(count):
 				var at: Vector2 = spot + Vector2(_rolls.randf(), _rolls.randf()) * cell
-				if not _suits(plant, map, corner, at):
+				if not _suits(plant, at):
 					continue
 				var key: Vector2i = Vector2i((at / CHUNK).floor())
 				if not chunks.has(key):
@@ -121,7 +121,7 @@ func _grow_kind(plant: Flora, map: Image) -> void:
 				chunks[key].append_array(_patch_at(plant, at))
 				grown += 1
 	var near: ArrayMesh = _patch_mesh(plant, SEGMENTS_NEAR, plant.blades)
-	var far: ArrayMesh = _patch_mesh(plant, SEGMENTS_FAR, maxi(plant.blades / 2, 3))
+	var far: ArrayMesh = _patch_mesh(plant, SEGMENTS_FAR, maxi(floori(plant.blades * 0.5), 3))
 	var near_paint: ShaderMaterial = _paint_for(plant)
 	near_paint.set_shader_parameter(&"shown_between", Vector4(-1.0, 0.0, NEAR_TO - FADE_OVER,
 			NEAR_TO))
@@ -156,7 +156,7 @@ func _richness(plant: Flora, here: Color, spot: Vector2) -> float:
 # Whether one patch of a kind may stand at a spot: on its ground, and in water as deep as it wants
 # or out of water altogether; seagrass asks only the sea, since asking every river's course costs
 # a search along it.
-func _suits(plant: Flora, map: Image, corner: Vector2, at: Vector2) -> bool:
+func _suits(plant: Flora, at: Vector2) -> bool:
 	var here: Color = terrain.laid_at(at.x, at.y)
 	if here.r > ROCK_FROM:
 		return false
@@ -183,11 +183,11 @@ func _patch_at(plant: Flora, at: Vector2) -> PackedFloat32Array:
 	var carried: Vector2 = Vector2(clump.y, clump.z) * plant.lean
 	if plant.motion != Flora.Motion.WIND:
 		carried = _carried_way(plant, at)
-	var basis: Basis = Basis(Vector3.UP, turn).scaled(Vector3.ONE * grown)
+	var frame: Basis = Basis(Vector3.UP, turn).scaled(Vector3.ONE * grown)
 	var local: Vector3 = ground - _chunk_middle(Vector2i((at / CHUNK).floor()))
-	return PackedFloat32Array([basis.x.x, basis.y.x, basis.z.x, local.x,
-			basis.x.y, basis.y.y, basis.z.y, local.y,
-			basis.x.z, basis.y.z, basis.z.z, local.z,
+	return PackedFloat32Array([frame.x.x, frame.y.x, frame.z.x, local.x,
+			frame.x.y, frame.y.y, frame.z.y, local.y,
+			frame.x.z, frame.y.z, frame.z.z, local.z,
 			1.0 + (clump.x - 0.5) * plant.height_swing * 2.0, carried.x, carried.y, clump.w])
 
 # The clump a spot of the map belongs to, from two slow noises the way the grass field's shader
@@ -231,6 +231,7 @@ func _lay_chunk(plant: Flora, key: Vector2i, patches: PackedFloat32Array, near: 
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.use_custom_data = true
 		many.mesh = near if fine else far
+		@warning_ignore("integer_division")
 		many.instance_count = patches.size() / 16
 		many.buffer = patches
 		var shown: MultiMeshInstance3D = MultiMeshInstance3D.new()

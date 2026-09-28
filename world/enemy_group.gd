@@ -397,6 +397,7 @@ func _slot(index: int, count: int, one: Resource) -> Vector3:
 	if beast == null and encounter != null and index < encounter.foes.size():
 		beast = encounter.foes[index]
 	var wide: float = SPACING * (beast.stature if beast != null else 1.0)
-	var row: int = int((index + 1) / 2)
+	@warning_ignore("integer_division")
+	var row: int = (index + 1) / 2
 	var side: float = -1.0 if index % 2 == 1 else 1.0
 	return Vector3(side * wide * 0.75, 0.0, float(row) * ROW_GAP)

@@ -71,12 +71,12 @@ func _check_catalogue() -> void:
 	pass
 
 # That three deeds are an Action, a Spell and a Defiance at one price.
-func _check_prices(owner: String, trio: Array, price: int) -> void:
+func _check_prices(holder: String, trio: Array, price: int) -> void:
 	var ok: bool = trio.size() == 3
 	for index: int in range(trio.size()):
 		var deed: Action = trio[index] as Action
 		ok = ok and deed != null and int(deed.kind) == index and deed.cost == price
-	_expect(ok, "%s: an Action, a Spell and a Defiance at %d each" % [owner, price])
+	_expect(ok, "%s: an Action, a Spell and a Defiance at %d each" % [holder, price])
 	pass
 
 # A fresh Character of a race and an archetype, under that archetype's class.
@@ -91,7 +91,7 @@ func _made(race: Race, path: Archetype) -> Character:
 	return one
 
 # Puts a Character in the first ally's place and runs each of its deeds.
-func _try_kit(owner: String, one: Character, trio: Array) -> void:
+func _try_kit(holder: String, one: Character, trio: Array) -> void:
 	var unit: Entity = _battle.formation.line_of(Entity.Team.ALLY)[1]
 	unit.character = one
 	unit.stacks.clear()
@@ -105,21 +105,21 @@ func _try_kit(owner: String, one: Character, trio: Array) -> void:
 		for condition: Condition in foe.worn():
 			foe.lift(condition)
 	for index: int in range(2):
-		_try_deed(owner, unit, trio[index] as Action)
-	_try_defiance(owner, unit, trio[2] as Action)
+		_try_deed(holder, unit, trio[index] as Action)
+	_try_defiance(holder, unit, trio[2] as Action)
 	pass
 
 # That an Action or a Spell has a target, resolves to something, and applies without trouble.
-func _try_deed(owner: String, unit: Entity, deed: Action) -> void:
+func _try_deed(holder: String, unit: Entity, deed: Action) -> void:
 	_refill(unit)
 	unit.wound(8)
 	unit.add_stacks(&"poison", 1)
 	var orders: Array[Order] = deed.targets(unit, _battle)
 	if orders.is_empty():
-		_expect(false, "%s %s has something to aim at" % [owner, deed.display_name])
+		_expect(false, "%s %s has something to aim at" % [holder, deed.display_name])
 		return
 	var made: Outcome = deed.outcome(orders[0], _battle)
-	_expect(made.valid and not made.barren(), "%s %s: %s" % [owner, deed.display_name,
+	_expect(made.valid and not made.barren(), "%s %s: %s" % [holder, deed.display_name,
 			"; ".join(made.lines())])
 	_battle.runner.push(made)
 	_battle.runner.resolve_all()
@@ -129,11 +129,11 @@ func _try_deed(owner: String, unit: Entity, deed: Action) -> void:
 	pass
 
 # That a Defiance is held with the turn, answers the move it is made for, and does something.
-func _try_defiance(owner: String, unit: Entity, deed: Action) -> void:
+func _try_defiance(holder: String, unit: Entity, deed: Action) -> void:
 	var ability: Ability = deed as Ability
 	_refill(unit)
 	var held: Array[Order] = deed.targets(unit, _battle)
-	_expect(held.size() == 1 and held[0].readying, "%s %s is held" % [owner, deed.display_name])
+	_expect(held.size() == 1 and held[0].readying, "%s %s is held" % [holder, deed.display_name])
 	unit.hold(deed)
 	var foe: Entity = null
 	for one: Entity in _battle.side(Entity.Team.FOE):
@@ -155,7 +155,7 @@ func _try_defiance(owner: String, unit: Entity, deed: Action) -> void:
 	var answers: bool = deed.answers(unit, pending, _battle)
 	var reply: Outcome = deed.respond(unit, pending, _battle) if answers \
 			else Outcome.refused(pending.order)
-	_expect(answers and reply.valid and not reply.barren(), "%s %s answers %s: %s" % [owner,
+	_expect(answers and reply.valid and not reply.barren(), "%s %s answers %s: %s" % [holder,
 			deed.display_name, move.display_name, "; ".join(reply.lines())])
 	if reply.valid:
 		_battle.runner.push(reply)

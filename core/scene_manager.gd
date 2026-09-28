@@ -60,12 +60,12 @@ func go_to(path: String) -> void:
 	pass
 
 # Fades out, runs a callable that rearranges the current scene, and fades back in.
-func swap(swap: Callable) -> void:
+func swap(rearrange: Callable) -> void:
 	while _busy:
 		await get_tree().process_frame
 	_busy = true
 	await _dim(1.0)
-	swap.call()
+	rearrange.call()
 	await get_tree().process_frame
 	await _dim(0.0)
 	_busy = false

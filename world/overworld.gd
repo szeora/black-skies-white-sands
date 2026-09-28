@@ -350,6 +350,7 @@ func _approach(group: EnemyGroup) -> float:
 	var best: float = straight
 	var least: float = INF
 	for step: int in range(APPROACH_STEPS * 2 + 1):
+		@warning_ignore("integer_division")
 		var turn: float = straight + APPROACH_STEP * float((step + 1) / 2) \
 				* (1.0 if step % 2 == 1 else -1.0)
 		var at: Vector3 = _staged(group.global_position, turn)

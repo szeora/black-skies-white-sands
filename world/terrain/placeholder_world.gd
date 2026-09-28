@@ -428,10 +428,10 @@ func _blob_inland(at: Vector2, middle: Vector2, radii: Vector2, power: float) ->
 		return radii.x + radii.y
 	return off.length() * (1.0 / reach - 1.0)
 
-# The larger of two values, eased into each other where they come within `ease` of each other.
-func _smooth_max(first: float, second: float, ease: float) -> float:
-	var near: float = maxf(ease - absf(first - second), 0.0) / ease
-	return maxf(first, second) + near * near * ease * 0.25
+# The larger of two values, eased into each other where they come within `blend` of each other.
+func _smooth_max(first: float, second: float, blend: float) -> float:
+	var near: float = maxf(blend - absf(first - second), 0.0) / blend
+	return maxf(first, second) + near * near * blend * 0.25
 
 # How far inside the continent's coast a spot lies, in metres, below zero out at sea: the union of
 # the desert, the mountains and the forest, the coast wandering and cut into bays, and into deeper
@@ -963,6 +963,7 @@ func _band() -> Vector2i:
 
 # The first row of a band and the row after its last.
 func _band_rows(index: int, count: int) -> Vector2i:
+	@warning_ignore("integer_division")
 	return Vector2i(SIZE * index / count, SIZE * (index + 1) / count)
 
 # Hands every band of rows to a copy of this script, one process a core, waits for them all, and
@@ -1043,7 +1044,7 @@ func _build_row(row: int) -> void:
 func _sample(spot: Vector2, at: Vector2, share: Vector3) -> Vector4:
 	var inland: float = _inland(at)
 	if inland < -OPEN_SEA:
-		return Vector4(_open_sea(at, inland), 0.0, 0.0, 0.0)
+		return Vector4(_open_sea(inland), 0.0, 0.0, 0.0)
 	var height: float = _land(spot, at, share)
 	var rock: float = 0.0
 	var damp: float = 0.0
@@ -1308,7 +1309,7 @@ func _river_floor(spot: Vector2, inland: float) -> float:
 # -------------------------------------------------------------------------------------------------
 
 # The seabed out past the drop, falling to the deep floor.
-func _open_sea(at: Vector2, inland: float) -> float:
+func _open_sea(inland: float) -> float:
 	return lerpf(SEA_LEVEL - DROP_DEPTH, SEABED, smoothstep(0.0, DEEP_SLOPE, -inland - 60.0))
 
 # The coast at a spot, as the height and how much the sea has taken of the ground's life: a beach

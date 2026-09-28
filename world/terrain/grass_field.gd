@@ -219,6 +219,7 @@ func _note_tiles() -> void:
 			var ground: float = terrain.height_at(middle.x, middle.y)
 			if ground < floor_level - 1.0:
 				continue
+			@warning_ignore("integer_division")
 			_add_tile(Vector2i(across / BLOCK, down / BLOCK), origin, ground)
 	pass
 
@@ -247,6 +248,7 @@ func _note_masked_tiles() -> void:
 	for cell: Vector2i in noted:
 		var origin: Vector2 = _block_corner + Vector2(cell) * TILE
 		var middle: Vector2 = origin + Vector2.ONE * TILE * 0.5
+		@warning_ignore("integer_division")
 		_add_tile(Vector2i(cell.x / BLOCK, cell.y / BLOCK), origin,
 				terrain.height_at(middle.x, middle.y))
 	pass
@@ -418,6 +420,7 @@ func _tile_mesh(blades: int, segments: int, wider: float) -> ArrayMesh:
 	build.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
 	var first: int = 0
 	for index: int in range(blades):
+		@warning_ignore("integer_division")
 		var spot: Vector2 = (Vector2(float(index % side), float(index / side))
 				+ Vector2(luck.randf(), luck.randf())) * cell
 		var stand: Color = Color(spot.x, spot.y, luck.randf_range(0.0, TAU),

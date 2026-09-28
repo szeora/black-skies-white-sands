@@ -341,8 +341,8 @@ func _gate(actor: Entity, one: Entity) -> CheckGate:
 # Takes every harmful element and Condition off a friend.
 func _cleanse(one: Entity, made: Outcome) -> void:
 	for key: StringName in one.stacks:
-		var kind: Element = Element.of(key)
-		if kind != null and kind.bane:
+		var carried: Element = Element.of(key)
+		if carried != null and carried.bane:
 			made.doses.append(ElementChange.of(one, key, -one.stacks[key], null, "cleansed"))
 	for worn: Condition in one.worn():
 		if worn.bane:

@@ -405,21 +405,21 @@ func _keyword_box(word: String, meaning: Dictionary) -> PanelContainer:
 	skin.border_color = meaning["tint"]
 	skin.border_width_left = 3
 	box.add_theme_stylebox_override(&"panel", skin)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(column)
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(lines)
 	var title: Label = Label.new()
 	title.text = "%s  ·  %s" % [word, meaning["kind"]]
 	title.add_theme_font_size_override(&"font_size", BOX_TITLE)
 	title.add_theme_color_override(&"font_color", meaning["tint"])
-	column.add_child(title)
+	lines.add_child(title)
 	var text: Label = Label.new()
 	text.text = meaning["text"]
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(BOX_WIDE - 20.0, 0.0)
 	text.add_theme_font_size_override(&"font_size", BOX_TEXT)
 	text.add_theme_color_override(&"font_color", PLAIN_TINT)
-	column.add_child(text)
+	lines.add_child(text)
 	return box
 
 # Puts focus on the first command that can be used.
@@ -532,10 +532,10 @@ func _speak() -> void:
 # One entry of the turn order: a boxed square portrait with that unit's Life under it, gold and
 # larger for whoever is acting, and what it carries in small marks below the box.
 func _chip(unit: Entity, acting: bool) -> VBoxContainer:
-	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override(&"separation", CHIP_GAP)
-	column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var entry: VBoxContainer = VBoxContainer.new()
+	entry.add_theme_constant_override(&"separation", CHIP_GAP)
+	entry.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	entry.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var chip: PanelContainer = PanelContainer.new()
 	var skin: StyleBoxFlat = StyleBoxFlat.new()
 	skin.bg_color = CHIP_TINT
@@ -553,9 +553,9 @@ func _chip(unit: Entity, acting: bool) -> VBoxContainer:
 	var wide: float = NOW_SIZE if acting else FACE_SIZE
 	stack.add_child(_chip_face(unit, wide))
 	stack.add_child(_chip_life(unit, wide))
-	column.add_child(chip)
-	column.add_child(_chip_marks(unit, wide))
-	return column
+	entry.add_child(chip)
+	entry.add_child(_chip_marks(unit, wide))
+	return entry
 
 # The square portrait at the head of a chip, cropped to fill rather than letterboxed into the box.
 func _chip_face(unit: Entity, wide: float) -> TextureRect:
@@ -664,13 +664,10 @@ func _slide_in() -> void:
 # card comes back and focus returns to the one that was picked.
 func _on_picked(deed: Action) -> void:
 	_refresh()
-	var chosen: Button = null
 	for index: int in range(_pips.size()):
 		var held: bool = deed != null and _deeds[index] == deed \
 				and _options[index] == _battle.controller.option
 		_pips[index].visible = deed == null or held
-		if held:
-			chosen = _pips[index]
 	if deed != null:
 		_last_deed = deed
 		_last_option = _battle.controller.option

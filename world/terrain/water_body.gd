@@ -122,15 +122,15 @@ func steep_waterline(slope: float) -> PackedVector3Array:
 	if _shore == null or terrain == null:
 		return found
 	var cell: float = _shore_grid.z
-	var size: Vector2i = _shore.get_size()
-	for down: int in range(1, size.y - 1):
-		for across: int in range(1, size.x - 1):
-			var at: int = down * size.x + across
+	var grid: Vector2i = _shore.get_size()
+	for down: int in range(1, grid.y - 1):
+		for across: int in range(1, grid.x - 1):
+			var at: int = down * grid.x + across
 			var reach: float = _shore_values[at]
 			if reach < 0.0 or reach >= cell:
 				continue
 			var seaward: Vector2 = Vector2(_shore_values[at + 1] - _shore_values[at - 1],
-					_shore_values[at + size.x] - _shore_values[at - size.x])
+					_shore_values[at + grid.x] - _shore_values[at - grid.x])
 			if seaward.length() < 0.001:
 				continue
 			seaward = seaward.normalized()

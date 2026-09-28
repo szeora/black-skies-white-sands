@@ -89,6 +89,7 @@ func follow(leader: Node3D) -> void:
 func placed() -> int:
 	var total: int = 0
 	for key: Vector3i in _records:
+		@warning_ignore("integer_division")
 		total += _records[key].size() / RECORD
 	return total
 
@@ -429,6 +430,7 @@ func _draw(kind: ScatterKind, mesh: Mesh, buffer: PackedFloat32Array) -> MultiMe
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_custom_data = true
 	many.mesh = mesh
+	@warning_ignore("integer_division")
 	many.instance_count = buffer.size() / 16
 	many.buffer = buffer
 	var shown: MultiMeshInstance3D = MultiMeshInstance3D.new()
@@ -493,9 +495,9 @@ func _consider(kind: ScatterKind, spot: Vector2, rolls: RandomNumberGenerator,
 # where the kind grows in groves.
 func _suits(kind: ScatterKind, spot: Vector2, groves: bool = true) -> float:
 	var laid: Color = terrain.laid_at(spot.x, spot.y)
-	var ease: float = maxf(kind.region_ease, 0.001)
-	var fit: float = smoothstep(kind.regions.x - ease, kind.regions.x + ease, laid.a) \
-			* (1.0 - smoothstep(kind.regions.y - ease, kind.regions.y + ease, laid.a))
+	var blend: float = maxf(kind.region_ease, 0.001)
+	var fit: float = smoothstep(kind.regions.x - blend, kind.regions.x + blend, laid.a) \
+			* (1.0 - smoothstep(kind.regions.y - blend, kind.regions.y + blend, laid.a))
 	if fit <= 0.0 or laid.r > kind.rock_most or laid.g > kind.damp_most:
 		return 0.0
 	if laid.b > kind.life_most:
@@ -527,7 +529,7 @@ func _transform_of(kind: ScatterKind, index: int, records: PackedFloat32Array,
 	var size: float = records[at + 3]
 	var tall: float = _tall[index][int(records[at + 2])]
 	var ground: float = terrain.height_at(x, z)
-	var placed: Basis = Basis(Vector3.UP, records[at + 4])
+	var frame: Basis = Basis(Vector3.UP, records[at + 4])
 	if kind.follow_slope:
 		var step: float = 0.5
 		var up: Vector3 = Vector3(terrain.height_at(x - step, z) - terrain.height_at(x + step, z),
@@ -535,20 +537,20 @@ func _transform_of(kind: ScatterKind, index: int, records: PackedFloat32Array,
 		up = up.normalized()
 		var axis: Vector3 = Vector3.UP.cross(up)
 		if axis.length() > 0.001:
-			placed = Basis(axis.normalized(), Vector3.UP.angle_to(up)) * placed
-	placed = Basis(Vector3.RIGHT, records[at + 5]) * Basis(Vector3.FORWARD, records[at + 6]) \
-			* placed
+			frame = Basis(axis.normalized(), Vector3.UP.angle_to(up)) * frame
+	frame = Basis(Vector3.RIGHT, records[at + 5]) * Basis(Vector3.FORWARD, records[at + 6]) \
+			* frame
 	var stretched: float = lerpf(kind.stretch.x, kind.stretch.y, records[at + 7] * 0.5 + 0.5)
-	placed = placed.scaled(Vector3(size, size * stretched, size))
-	return Transform3D(placed, Vector3(x, ground - kind.sink * tall * size * stretched, z))
+	frame = frame.scaled(Vector3(size, size * stretched, size))
+	return Transform3D(frame, Vector3(x, ground - kind.sink * tall * size * stretched, z))
 
 # One instance as a MultiMesh row: a 3 x 4 matrix, row by row, then its custom data (its luck and
 # its tone).
-func _row_of(placed: Transform3D, tone: float, turn: float) -> PackedFloat32Array:
-	var shape: Basis = placed.basis
-	return PackedFloat32Array([shape.x.x, shape.y.x, shape.z.x, placed.origin.x,
-			shape.x.y, shape.y.y, shape.z.y, placed.origin.y,
-			shape.x.z, shape.y.z, shape.z.z, placed.origin.z,
+func _row_of(placement: Transform3D, tone: float, turn: float) -> PackedFloat32Array:
+	var shape: Basis = placement.basis
+	return PackedFloat32Array([shape.x.x, shape.y.x, shape.z.x, placement.origin.x,
+			shape.x.y, shape.y.y, shape.z.y, placement.origin.y,
+			shape.x.z, shape.y.z, shape.z.z, placement.origin.z,
 			fposmod(turn, 1.0), tone, 0.0, 0.0])
 
 # -------------------------------------------------------------------------------------------------

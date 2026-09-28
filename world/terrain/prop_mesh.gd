@@ -213,6 +213,7 @@ static func _on_loop(even: PackedVector3Array, share: float) -> Vector3:
 # either way round, the loop itself for none.
 static func _smoothed(loop: PackedVector3Array, half: int) -> PackedVector3Array:
 	var size: int = loop.size()
+	@warning_ignore("integer_division")
 	var reach: int = mini(half, (size - 1) / 2)
 	if reach <= 0:
 		return loop

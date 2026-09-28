@@ -2180,7 +2180,18 @@ GODOT="/Users/grupotaak/Downloads/Jogos/Godot.app/Contents/MacOS/Godot"
 "$GODOT" --headless --path . --import
 "$GODOT" --headless --path . --fixed-fps 60 --quit-after 600
 bash .claude/skills/godot-developer/scripts/audit.sh
+python3 .claude/skills/godot-developer/scripts/lint.py --godot "$GODOT"
 ```
+
+**GDScript warnings are kept at zero.** `lint.py` starts a headless editor on a scratch copy of the
+project, opens every script through the editor's language server and prints what the editor would
+show in yellow or red — the project's own warning settings apply, which include
+`untyped_declaration` and `inferred_declaration`, so the engine itself flags a declaration without
+an explicit type as it is typed. Shadowing a member or a built-in (`ease`, `basis`, `owner`,
+`size`) takes another name; an integer division meant to drop the remainder says so with
+`@warning_ignore("integer_division")` on its statement, or halves with `floori(x * 0.5)`. A warning
+left standing hides the next one, which is why the count is zero rather than low. It takes about 45 s,
+most of it the editor starting.
 
 **The audit runs six checks**, all of them mechanical: no inferred assignment (`:=`), no line past
 column 99, banners exactly 99 characters, every `-> void` ending on `pass` with no name over five

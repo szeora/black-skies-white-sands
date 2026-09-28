@@ -52,7 +52,7 @@ func _ready() -> void:
 	await _check_high_camera(world, ground)
 	await _check_props(world, ground)
 	await _check_walking(world, ground, hero)
-	_check_stage_search(world, ground)
+	_check_stage_search(world)
 	_check_sightline(ground)
 	world.scatter.follow(hero)
 	await _check_flat()
@@ -281,8 +281,8 @@ func _check_one_river(world: Overworld, ground: Terrain, river: River) -> void:
 	_expect(wadeable == steps and deepest > 1.1 and _shore_of(river) == null,
 			"it can be waded across all the way, head and shoulders deep in its middle: %.2f m"
 			% deepest)
-	var middle: Vector3 = river.course.sample_baked(length * 0.5, true)
-	_expect(not river.is_dry(middle, 0.0, Overworld.COURT_SIZE, Overworld.SHORE_MARGIN)
+	var halfway: Vector3 = river.course.sample_baked(length * 0.5, true)
+	_expect(not river.is_dry(halfway, 0.0, Overworld.COURT_SIZE, Overworld.SHORE_MARGIN)
 			and river.is_dry(Vector3.ZERO, 0.0, Overworld.COURT_SIZE, Overworld.SHORE_MARGIN),
 			"no fight is staged across it, and the tower stands clear of it")
 	pass
@@ -989,7 +989,7 @@ func _walkable(world: Overworld, ground: Terrain, from: Vector3, ahead: Vector3)
 # That the stage search walks off rough ground onto gentler ground (or off wet or crowded ground
 # onto any that is dry and clear), and all the way to gentle ground wherever some is near. The
 # ground itself is never levelled for a fight.
-func _check_stage_search(world: Overworld, ground: Terrain) -> void:
+func _check_stage_search(world: Overworld) -> void:
 	var yaw: float = world.camera.yaw()
 	_check_pack_spots(world)
 	var gentle: int = 0
@@ -1154,7 +1154,7 @@ func _check_paths(world: Overworld, ground: Terrain) -> void:
 		while x < area.end.x:
 			var laid: Color = ground.laid_at(x, y)
 			if laid.a < 0.6 and laid.b > 0.95 and laid.r < 0.3 \
-					and _inland(world, ground, x, y):
+					and _inland(world, x, y):
 				cells += 1
 				var slope: float = ground.slope_at(x, y)
 				if slope > worst:
@@ -1172,7 +1172,7 @@ func _check_paths(world: Overworld, ground: Terrain) -> void:
 
 # Whether a spot lies well inland of every water: no sea or water within 60 m of it, where a
 # coast's cliff crowns and a river's banks fall away and the life fades through a path's band.
-func _inland(world: Overworld, ground: Terrain, x: float, z: float) -> bool:
+func _inland(world: Overworld, x: float, z: float) -> bool:
 	for way: Vector2 in [Vector2.ZERO, Vector2(60.0, 0.0), Vector2(-60.0, 0.0), Vector2(0.0, 60.0),
 			Vector2(0.0, -60.0), Vector2(30.0, 0.0), Vector2(-30.0, 0.0), Vector2(0.0, 30.0),
 			Vector2(0.0, -30.0)]:

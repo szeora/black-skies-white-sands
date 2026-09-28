@@ -86,6 +86,10 @@ fiction as display text.
   no longer backs. Run it after any rename and before saying the document is current. It
   over-reports (node names, enum members, the roadmap's proposed classes), so read the output
   rather than gating on it.
+- **GDScript warnings stay at zero.** `python3 ~/.claude/skills/godot-developer/scripts/lint.py
+  --godot "$GODOT"` lints every script headless through the editor's language server, on a scratch
+  copy so the open editor's cache is never touched. The project turns on `untyped_declaration` and
+  `inferred_declaration`, so the editor flags a missing type as it is typed.
 - **The probe suite lives in `tests/probes/`** and runs with `tests/run.sh` (every probe, or the
   ones named); it registers each probe as the last autoload, runs it headless and restores
   `project.godot` even on failure. Run it after every change that matters, and add or extend a probe

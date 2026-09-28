@@ -336,12 +336,12 @@ func react(mood: StringName) -> void:
 	if _gesture(REACT_CLIPS.get(mood, &"agree")) > 0.0:
 		return
 	var puppet: Node3D = _puppet()
-	var rest: float = _rest_height()
+	var rest_height: float = _rest_height()
 	var beat: Tween = create_tween()
 	match mood:
 		&"glad":
-			beat.tween_property(puppet, "position:y", rest + HOP, REACT_TIME * 0.5)
-			beat.tween_property(puppet, "position:y", rest, REACT_TIME * 0.5)
+			beat.tween_property(puppet, "position:y", rest_height + HOP, REACT_TIME * 0.5)
+			beat.tween_property(puppet, "position:y", rest_height, REACT_TIME * 0.5)
 		&"grim":
 			for side: float in [SHUDDER, -SHUDDER, 0.0]:
 				beat.tween_property(puppet, "rotation:z", side, REACT_TIME / 3.0)
@@ -360,7 +360,7 @@ func play_mood(mood: StringName) -> float:
 		if length > 0.0:
 			return length
 	var puppet: Node3D = _puppet()
-	var rest: float = _rest_height()
+	var rest_height: float = _rest_height()
 	var beat: Tween = create_tween()
 	match mood:
 		&"strike":
@@ -370,9 +370,9 @@ func play_mood(mood: StringName) -> float:
 					.set_trans(Tween.TRANS_SINE)
 			return LUNGE_TIME
 		&"cast":
-			beat.tween_property(puppet, "position:y", rest + RISE, CAST_TIME * 0.4) \
+			beat.tween_property(puppet, "position:y", rest_height + RISE, CAST_TIME * 0.4) \
 					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-			beat.tween_property(puppet, "position:y", rest, CAST_TIME * 0.6) \
+			beat.tween_property(puppet, "position:y", rest_height, CAST_TIME * 0.6) \
 					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 			return CAST_TIME
 	beat.tween_property(puppet, "rotation:x", -NOD, DEED_TIME * 0.4)
@@ -581,17 +581,17 @@ static func _shared_moves() -> AnimationLibrary:
 
 # Adds an imported model's clips to the shared moves: all of them under their own names, or, when
 # a name is given, its first clip under that name, in place of any clip already called so.
-static func _borrow_clips(scene: PackedScene, renamed: StringName) -> void:
+static func _borrow_clips(scene: PackedScene, clip_name: StringName) -> void:
 	var figure: Node = scene.instantiate() if scene != null else null
 	if figure == null:
 		return
 	for node: Node in figure.find_children("*", "AnimationPlayer", true, false):
 		var player: AnimationPlayer = node as AnimationPlayer
 		var clips: PackedStringArray = player.get_animation_list()
-		if not renamed.is_empty() and not clips.is_empty():
-			if _moves.has_animation(renamed):
-				_moves.remove_animation(renamed)
-			_moves.add_animation(renamed, player.get_animation(clips[0]))
+		if not clip_name.is_empty() and not clips.is_empty():
+			if _moves.has_animation(clip_name):
+				_moves.remove_animation(clip_name)
+			_moves.add_animation(clip_name, player.get_animation(clips[0]))
 			break
 		for called: String in clips:
 			if not _moves.has_animation(StringName(called.get_file())):

@@ -29,6 +29,7 @@ const PER_ATTRIBUTE: int = 4
 
 # The attribute a skill sits under, four skills to each.
 static func attribute_of(kind: Kind) -> Attributes.Kind:
+	@warning_ignore("integer_division")
 	return (int(kind) / PER_ATTRIBUTE) as Attributes.Kind
 
 # The four skills belonging to one attribute.

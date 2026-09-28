@@ -191,7 +191,7 @@ func _slide(at: Vector3) -> void:
 			SLIDE_DEPTH, SLIDE_RIM, 0.0]))
 	slides += 1
 	var drop: float = clampf(fall.length(), 0.0, 1.5)
-	for index: int in range(rolls.randi_range(SLIDE_GRAINS / 2, SLIDE_GRAINS)):
+	for index: int in range(rolls.randi_range(floori(SLIDE_GRAINS * 0.5), SLIDE_GRAINS)):
 		var spill: Vector2 = down.rotated(rolls.randf_range(-0.35, 0.35)) \
 				* rolls.randf_range(SLIDE_SPEED.x, SLIDE_SPEED.y)
 		if grains != null:
@@ -232,14 +232,14 @@ func _drip(figure: Avatar) -> void:
 # dust that hangs low and fades; never the same twice.
 func _kick(at: Vector3, way: Vector2) -> void:
 	if grains != null:
-		for index: int in range(rolls.randi_range(GRAINS_MOST / 2, GRAINS_MOST)):
+		for index: int in range(rolls.randi_range(floori(GRAINS_MOST * 0.5), GRAINS_MOST)):
 			var fling: Vector2 = way.rotated(rolls.randf_range(-PUFF_SPREAD * 1.4,
 					PUFF_SPREAD * 1.4)) * GRAIN_KICK * rolls.randf_range(0.2, 1.0)
 			grains.emit_particle(Transform3D(Basis(), at + Vector3.UP * 0.01),
 					Vector3(fling.x, GRAIN_RISE * rolls.randf_range(0.3, 1.0), fling.y),
 					Color.WHITE, Color.BLACK,
 					GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
-	var count: int = rolls.randi_range(PUFFS_MOST / 2, PUFFS_MOST)
+	var count: int = rolls.randi_range(floori(PUFFS_MOST * 0.5), PUFFS_MOST)
 	for index: int in range(count):
 		var fan: Vector2 = way.rotated(rolls.randf_range(-PUFF_SPREAD, PUFF_SPREAD))
 		var throw: float = PUFF_KICK * rolls.randf_range(0.3, 1.0)

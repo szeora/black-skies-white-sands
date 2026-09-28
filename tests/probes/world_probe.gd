@@ -434,10 +434,10 @@ func _check_models(world: Overworld, hero: PlayerBody) -> void:
 			"the leader wears a mannequin, not the capsule")
 	Input.action_press(&"move_right")
 	await _frames(30)
-	var going: String = body._player.current_animation if body._player != null else ""
+	var going: String = String(body._player.current_animation) if body._player != null else ""
 	Input.action_release(&"move_right")
 	await _frames(40)
-	var resting: String = body._player.current_animation if body._player != null else ""
+	var resting: String = String(body._player.current_animation) if body._player != null else ""
 	print("moving: %s, then %s" % [going, resting])
 	_expect(going.ends_with("run") or going.ends_with("walk"),
 			"and runs while going: %s" % going)

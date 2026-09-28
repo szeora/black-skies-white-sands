@@ -185,10 +185,10 @@ func show_intents() -> void:
 			if aim.aims_at(one):
 				named.get_or_add(one, []).append(unit)
 	for unit: Entity in units():
-		var foes: Array[Entity] = []
+		var attackers: Array[Entity] = []
 		for one: Variant in named.get(unit, []):
-			foes.append(one as Entity)
-		unit.set_threats(foes)
+			attackers.append(one as Entity)
+		unit.set_threats(attackers)
 	hud.cards.refresh()
 	pass
 

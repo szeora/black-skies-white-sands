@@ -27,6 +27,8 @@ PauseMenu="*res://interface/pause/pause.tscn"
 [debug]
 
 gdscript/warnings/unused_signal=0
+gdscript/warnings/untyped_declaration=1
+gdscript/warnings/inferred_declaration=1
 
 [display]
 

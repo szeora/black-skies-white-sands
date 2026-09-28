@@ -144,16 +144,16 @@ func _limb_stamps(figure: Avatar, cell: float, found: PackedFloat32Array) -> voi
 			continue
 		var under: float = water.x - point.y
 		var speed: float = Walker.flat(point - was).length() / elapsed
-		var press: float = 0.0
+		var pressure: float = 0.0
 		if under > -0.05:
-			press += LIMB_PRESS * speed * exp(-maxf(under, 0.0) / SURFACE_BAND)
+			pressure += LIMB_PRESS * speed * exp(-maxf(under, 0.0) / SURFACE_BAND)
 		if was.y > water.x and point.y <= water.x:
-			press += PLUNGE_PRESS * (was.y - point.y) / elapsed
+			pressure += PLUNGE_PRESS * (was.y - point.y) / elapsed
 		var reach: float = LIMB_REACH
 		if index == hips and under > 0.0:
-			press = maxf(press * 0.3, BODY_PRESS * speed) \
+			pressure = maxf(pressure * 0.3, BODY_PRESS * speed) \
 					+ FIDGET * sin(_clock * FIDGET_RATE + float(figure.get_instance_id() % 7))
 			reach = BODY_REACH
-		if absf(press) > 0.00001:
-			found.append_array([local.x, local.y, reach / cell, press])
+		if absf(pressure) > 0.00001:
+			found.append_array([local.x, local.y, reach / cell, pressure])
 	pass
