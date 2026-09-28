@@ -286,12 +286,10 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Writes every setting to user://settings.json.
+# Writes every setting to user://settings.json, by way of AtomicFile so a crash mid-write never
+# loses them.
 func save() -> void:
-	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
-	if file == null:
-		return
-	file.store_string(JSON.stringify({
+	AtomicFile.write_text(PATH, JSON.stringify({
 		"master_volume": master_volume,
 		"music_volume": music_volume,
 		"sound_volume": sound_volume,
@@ -309,17 +307,14 @@ func save() -> void:
 		"quality": quality,
 		"bindings": bindings,
 	}, "\t"))
-	file.close()
 	pass
 
-# Reads the settings file over the defaults, clamping what it finds.
+# Reads the settings file over the defaults, clamping what it finds; the backup its last write
+# kept stands in when the file will not parse.
 func _read() -> void:
-	if not FileAccess.file_exists(PATH):
+	var kept: Dictionary = AtomicFile.read_dictionary(PATH)
+	if kept.is_empty():
 		return
-	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	if typeof(raw) != TYPE_DICTIONARY:
-		return
-	var kept: Dictionary = raw as Dictionary
 	master_volume = clampf(float(kept.get("master_volume", master_volume)), 0.0, 1.0)
 	music_volume = clampf(float(kept.get("music_volume", music_volume)), 0.0, 1.0)
 	sound_volume = clampf(float(kept.get("sound_volume", sound_volume)), 0.0, 1.0)

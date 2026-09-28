@@ -142,7 +142,14 @@ Signals: `run_started(save_data)`, `day_advanced(day)`.
 ### SaveManager — `core/save_manager.gd`
 
 JSON over `user://saves/slot<N>.json`, three slots, `VERSION = 7`. `save(slot, save_data)`,
-`load_slot(slot) -> SaveData`, `delete(slot)`, `has_save(slot)`. Shape in §14.
+`load_slot(slot) -> SaveData`, `delete(slot)`, `has_save(slot)`, and for the slot lists
+`describe(slot)` and `is_playable(slot)`, which read the file's fields alone (`_peek()`) without
+rebuilding a run or loading a resource. Every write goes through **`AtomicFile`**
+(`core/atomic_file.gd`): the text goes to `slotN.json.tmp`, the file it replaces becomes
+`slotN.json.bak`, and only then does the new file take the name, so a crash or a full disk mid-save
+leaves the slot as it was. A slot whose file will not parse is read from its `.bak`, with a warning;
+one refused for its version is not, since its backup would be an older run. Settings are written
+the same way. Shape in §14.
 
 ### SceneManager — `core/scene_manager.tscn`
 
@@ -866,6 +873,11 @@ the old placeholder traits — are taken again as owed. Earlier steps: `_from_tw
 `fragments` as `sora`, `_from_three()` supplies the pins and the spot, `_from_four()` rewrites
 the paths the regroup moved (`MOVED_FOLDERS`), `_from_five()` gives the Dreamer the gender of their
 face. Anything older than `OLDEST`, or newer than `VERSION`, is **refused** rather than half-read.
+
+**Enums are stored as their numbers** (`difficulty`, `gender`, a scar's `attribute`), so their
+members only ever go on the end: moving or removing one would turn every old save's number into a
+different member without a word. The sheet probe pins the numbers of `SaveData.Difficulty`,
+`Character.Gender` and `Attributes.Kind`, so a reorder fails a check instead of a player's save.
 
 ---
 
@@ -2205,7 +2217,7 @@ silence, and only a probe caught it.
 them, or the ones named). The runner registers each probe as the last autoload, runs it headless with
 `--fixed-fps 60`, restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 798 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 806 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
@@ -2244,7 +2256,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   the template untouched, the deeds and the class passive; a Dreamer from the new-game page and a
   ring's vigour; a journey round-tripping with levelled points, a ring's tier and a class chosen
   again; a version-6 save carried forward (Evan as Dante, gear dropped, levels owed again) and the
-  ladder's ends refused; the stranger omen bringing all 24 once each.
+  ladder's ends refused; a save keeping its backup and leaving no temporary file, a torn slot read
+  from that backup by the loader and the slot list alike, and a delete taking both; the stored
+  enums keeping their numbers; the stranger omen bringing all 24 once each.
 - **menus** — the pause menu opening on System, the music playing on behind it muffled and clearing
   when it closes; the Map's pins set, kept, saved and lifted, the wheel zooming round the pointer,
   a drag sliding the map without setting a pin while a click still sets one, and the whole map
@@ -2355,7 +2369,7 @@ The tree is grouped **by layer**, and a folder's general script sits at its root
 ```
 core/        game_state.gd  save_manager.gd  save_data.gd  scene_manager.gd/.tscn
              settings.gd  audio_manager.gd  state.gd  state_machine.gd
-             physics_layers.gd  ground_ray.gd
+             physics_layers.gd  ground_ray.gd  atomic_file.gd
              library/     start.tres (the starting run: the Dreamer alone)
 actions/     action.gd  order.gd  outcome.gd
              records/     hit  pool_change  element_change  condition_change  check_gate

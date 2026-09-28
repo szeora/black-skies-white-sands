@@ -2,8 +2,9 @@ extends Node
 
 # The Sheet (GAME.md): every authored file loads, the 24 companions derive their attributes and
 # fundamentals by the rules, a Dreamer made on the new-game page is whole, the save round-trips
-# the rework's fields (points, ring, class) and carries a version-6 save forward, and the stranger
-# omen brings each companion once.
+# the rework's fields (points, ring, class) and carries a version-6 save forward, a torn save file
+# is read from its backup, the enums a save stores keep their numbers, and the stranger omen brings
+# each companion once.
 
 const IDS: Array[String] = ["adam", "eleonora", "gwendolyn", "trevelyan", "sharona", "illyas",
 		"morgana", "bellanor", "dante", "astraros", "pandemonica", "lunarica", "orin", "mistra",
@@ -20,6 +21,8 @@ func _ready() -> void:
 	_check_origin()
 	_check_save()
 	_check_migration()
+	_check_backup()
+	_check_stored_enums()
 	_check_omen()
 	print("SHEET done fails=%d" % _fails)
 	get_tree().quit()
@@ -193,6 +196,46 @@ func _check_migration() -> void:
 	_expect(SaveManager.load_slot(2) == null, "a save from a later version is refused")
 	SaveManager.delete(2)
 	SaveManager.delete(3)
+	pass
+
+# That a save lands by way of a temporary file and keeps the one it replaced as a backup, that a
+# slot whose file was torn mid-write is read from that backup (by the slot list too), and that
+# deleting a slot takes the backup with it.
+func _check_backup() -> void:
+	var path: String = "user://saves/slot3.json"
+	var run: SaveData = GameState.new_run()
+	run.day = 3
+	SaveManager.save(3, run)
+	run.day = 4
+	SaveManager.save(3, run)
+	_expect(FileAccess.file_exists(path + AtomicFile.BACKUP)
+			and not FileAccess.file_exists(path + AtomicFile.TEMPORARY),
+			"a save keeps the one before it and leaves no temporary file behind")
+	_expect(SaveManager.load_slot(3) != null and SaveManager.load_slot(3).day == 4,
+			"the slot reads as the newer save")
+	var torn: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	torn.store_string("{\"version\": 7, \"day\": ")
+	torn.close()
+	var back: SaveData = SaveManager.load_slot(3)
+	_expect(back != null and back.day == 3, "a torn slot is read from its backup: day %d"
+			% (back.day if back != null else -1))
+	_expect(SaveManager.is_playable(3) and SaveManager.describe(3).contains("day 3"),
+			"and the slot list reads the backup too: %s" % SaveManager.describe(3))
+	SaveManager.delete(3)
+	_expect(not SaveManager.has_save(3) and not FileAccess.file_exists(path + AtomicFile.BACKUP),
+			"deleting a slot takes its backup with it")
+	pass
+
+# That the enums a save stores as numbers keep them: a member moved or taken out would turn every
+# old save's number into another member, so new members only ever go on the end.
+func _check_stored_enums() -> void:
+	_expect(SaveData.Difficulty.DAWN == 0 and SaveData.Difficulty.TWILIGHT == 1
+			and SaveData.Difficulty.DUSK == 2, "the difficulties keep their stored numbers")
+	_expect(Character.Gender.FEMALE == 0 and Character.Gender.MALE == 1,
+			"the genders keep their stored numbers")
+	_expect(Attributes.Kind.STRENGTH == 0 and Attributes.Kind.DEXTERITY == 1
+			and Attributes.Kind.INTELLECT == 2 and Attributes.Kind.PSYCHE == 3,
+			"the attributes a scar marks keep their stored numbers")
 	pass
 
 # Writes a raw dictionary straight to a slot, to plant an old-format save.

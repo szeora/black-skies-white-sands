@@ -11,11 +11,16 @@ cp project.godot "$LOGS/project.godot.bak"
 # settings file and saves are kept aside and put back, so a run never leaves anything behind.
 USERDATA="$HOME/Library/Application Support/Godot/app_userdata/Black Skies White Sands"
 rm -rf "$LOGS/userdata.bak" && mkdir -p "$LOGS/userdata.bak"
-[ -f "$USERDATA/settings.json" ] && cp "$USERDATA/settings.json" "$LOGS/userdata.bak/"
+for kept in settings.json settings.json.bak; do
+  [ -f "$USERDATA/$kept" ] && cp "$USERDATA/$kept" "$LOGS/userdata.bak/"
+done
 [ -d "$USERDATA/saves" ] && cp -R "$USERDATA/saves" "$LOGS/userdata.bak/"
 restore() {
   cp "$LOGS/project.godot.bak" project.godot
-  [ -f "$LOGS/userdata.bak/settings.json" ] && cp "$LOGS/userdata.bak/settings.json" "$USERDATA/"
+  for kept in settings.json settings.json.bak; do
+    rm -f "$USERDATA/$kept"
+    [ -f "$LOGS/userdata.bak/$kept" ] && cp "$LOGS/userdata.bak/$kept" "$USERDATA/"
+  done
   if [ -d "$LOGS/userdata.bak/saves" ]; then
     rm -rf "$USERDATA/saves" && cp -R "$LOGS/userdata.bak/saves" "$USERDATA/"
   fi
