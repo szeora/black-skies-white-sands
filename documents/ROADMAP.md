@@ -421,7 +421,7 @@ The closing pass of the world phase (September 2026, Roberto's last notes on it)
 - **Stars that stay**: TAA put the stars out whenever the camera turned (it clamps each pixel to
   its neighbours, and a star has none of its colour) and let them creep back once it stopped;
   Smooth edges is SMAA now, which keeps them and costs less.
-- **A moon with a face**: faint seas, craters and a darker limb, the glow kept.
+- **A moon with a face**, tried and taken back: the craters cost the moonshine half its glow.
 - **Idling in character**: a lingering companion no longer talks or turns to the others; each
   works through looping poses of their own (a placeholder set per vocation, overridable per
   Character: guard, shield, squat, a crouch ready to spring, a spell held, a torch or a lantern,
