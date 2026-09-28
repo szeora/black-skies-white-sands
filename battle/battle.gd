@@ -357,6 +357,12 @@ func _ready() -> void:
 	hud.setup(self)
 	AudioManager.play_music(&"battle")
 	AudioManager.play_ambience(&"battle")
+	DevMonitors.watch("plan_ms", func() -> float: return Tactics.last_plan_ms)
+	pass
+
+# Takes the battle's monitors back as it leaves.
+func _exit_tree() -> void:
+	DevMonitors.unwatch("plan_ms")
 	pass
 
 # Steps the turn cycle and the player controller.

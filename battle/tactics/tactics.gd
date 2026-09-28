@@ -38,18 +38,22 @@ const BOOST_WORTH: float = 4.0
 @export var stir_edge: float = 4.0
 @export var answer_edge: float = 2.0
 
+static var last_plan_ms: float = 0.0
+
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
 # The best deed this unit can take now, after holding to what it declared (hold_to()), or null
-# when nothing beats the stir edge. Readying a Defiance leaves the turn going, so it is weighed
-# like any other deed, and the enemy phase plans again after it.
+# when nothing beats the stir edge, timed for the planner's monitor (`last_plan_ms`). Readying a
+# Defiance leaves the turn going, so it is weighed like any other deed, and the enemy phase plans
+# again after it.
 func plan(actor: Entity, battle: Battle) -> Outcome:
+	var started: int = Time.get_ticks_usec()
 	var held: Outcome = hold_to(actor, battle)
-	if held != null:
-		return held
-	return _best(actor, battle, stir_edge)
+	var chosen: Outcome = held if held != null else _best(actor, battle, stir_edge)
+	Tactics.last_plan_ms = float(Time.get_ticks_usec() - started) / 1000.0
+	return chosen
 
 # What this unit means to do on its next turn, said now: the best deed it could take with its
 # pools as they will stand — Energy whole, Power and Essence as they are. Anything worth doing

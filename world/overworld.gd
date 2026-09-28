@@ -67,6 +67,7 @@ var _bed_clock: float = 0.0
 var _company: Follower = null
 var _bantering: bool = false
 var _banters_told: int = 0
+var _site_ms: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -127,6 +128,7 @@ func _ready() -> void:
 	AudioManager.play_music(&"world")
 	_play_region_bed(true)
 	_reveal(true)
+	_watch()
 	pass
 
 # Fades what is out of sight in or out, keeps the leader in view through the dunes, and redraws
@@ -151,9 +153,34 @@ func _physics_process(_delta: float) -> void:
 		save_data.world_position = Vector2(player.global_position.x, player.global_position.z)
 	pass
 
+# Takes the world's monitors back as it leaves.
+func _exit_tree() -> void:
+	for called: String in ["walkers", "grass_tiles", "scatter_instances", "site_search_ms"]:
+		DevMonitors.unwatch(called)
+	pass
+
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Graphs what the world is carrying in the editor's monitors: the walkers, the grass tiles
+# drawn, the scattered instances laid, and how long the last battle-site search took.
+func _watch() -> void:
+	DevMonitors.watch("walkers", func() -> int:
+			return get_tree().get_nodes_in_group(Walker.GROUP).size())
+	DevMonitors.watch("grass_tiles", _grass_tiles)
+	DevMonitors.watch("scatter_instances", scatter.placed)
+	DevMonitors.watch("site_search_ms", func() -> float: return _site_ms)
+	pass
+
+# How many grass tiles every field draws now, in all its rings.
+func _grass_tiles() -> int:
+	var total: int = 0
+	for child: Node in get_children():
+		var field: GrassField = child as GrassField
+		if field != null:
+			total += field.drawn.x + field.drawn.y + field.drawn.z
+	return total
 
 # Offers a talk with a companion who lingers within reach of the leader, when nothing else (the
 # tower's door, an NPC) has the prompt.
@@ -382,11 +409,13 @@ func _on_engaged(group: EnemyGroup) -> void:
 	_foe = group
 	player.freeze(PlayerBody.Hold.BATTLE)
 	terrain.close_view()
+	var searching: int = Time.get_ticks_usec()
 	_bearing = site.bearing_toward(group.global_position, player.global_position, camera.yaw())
 	_arena = site.staged(group.global_position, _bearing)
 	if not site.is_dry(_arena, _bearing):
 		_arena = site.clearing(group.global_position, _bearing)
 	_hidden = site.blockers(_arena, _bearing)
+	_site_ms = float(Time.get_ticks_usec() - searching) / 1000.0
 	for shard: Pickup in _shards:
 		if is_instance_valid(shard) and BattleSite.covers(_arena, _bearing, shard.global_position):
 			_hidden.append(shard)

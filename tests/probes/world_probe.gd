@@ -219,6 +219,11 @@ func _ready() -> void:
 			Vector2(24.0, -12.0)) < 0.5, "a spot on the sheet reads back as the same sands")
 	_expect(map.circular and map.view_span >= 400.0, "the corner map is round, and shows %.0f m"
 			% map.view_span)
+	var walkers: float = float(Performance.get_custom_monitor(&"game/walkers"))
+	var grass: float = float(Performance.get_custom_monitor(&"game/grass_tiles"))
+	_expect(Performance.has_custom_monitor(&"game/scatter_instances") and walkers > 0.0
+			and grass > 0.0, "the world graphs what it carries in the debugger: %d walkers, %d grass "
+			% [walkers, grass] + "tiles")
 	await _check_turning(world, hero)
 	var tower_prop: StaticBody3D = world.actors.get_node("Tower") as StaticBody3D
 	var hull: GeometryInstance3D = tower_prop.get_node("Walls") as GeometryInstance3D

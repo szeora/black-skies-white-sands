@@ -2226,6 +2226,14 @@ bash .claude/skills/godot-developer/scripts/audit.sh
 python3 .claude/skills/godot-developer/scripts/lint.py --godot "$GODOT"
 ```
 
+**The game graphs itself in the debugger.** Run from the editor, Debugger > Monitors shows a
+Game category beside the engine's (`DevMonitors`, `core/dev_monitors.gd`, debug builds only): the
+world's walkers, the grass tiles drawn in all rings, the scattered instances laid and how long the
+last battle-site search took (`game/walkers`, `grass_tiles`, `scatter_instances`,
+`site_search_ms`), and in a fight how long the last foe took to plan (`game/plan_ms`,
+`Tactics.last_plan_ms`). Each system registers its own in `_ready()` and takes them back in
+`_exit_tree()`, so none outlives what it reads.
+
 **GDScript warnings are kept at zero.** `lint.py` starts a headless editor on a scratch copy of the
 project, opens every script through the editor's language server and prints what the editor would
 show in yellow or red — the project's own warning settings apply, which include
@@ -2251,7 +2259,7 @@ time — never a frame count, since headless frames spin at about 5 µs each whi
 its thread, and a probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time
 cap for the same reason — restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 812 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 813 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
@@ -2403,7 +2411,7 @@ The tree is grouped **by layer**, and a folder's general script sits at its root
 ```
 core/        game_state.gd  save_manager.gd  save_data.gd  scene_manager.gd/.tscn
              settings.gd  audio_manager.gd  state.gd  state_machine.gd
-             physics_layers.gd  ground_ray.gd  atomic_file.gd
+             physics_layers.gd  ground_ray.gd  atomic_file.gd  dev_monitors.gd
              library/     start.tres (the starting run: the Dreamer alone)
 actions/     action.gd  order.gd  outcome.gd
              records/     hit  pool_change  element_change  condition_change  check_gate
