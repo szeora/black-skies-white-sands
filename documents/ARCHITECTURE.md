@@ -216,8 +216,9 @@ line in that theme.
 
 `user://settings.json`: three bus volumes, fullscreen, window size, screen shake, the six **look
 toggles** (`LOOKS`: ambient occlusion, bloom, distance haze, shadows, brushwork, smooth edges; the
-last turns on the viewport's TAA in `fit_render_scale()`, which melts the grass's blades and every
-dithered fade into one another) and **a quality** (`quality`, `QUALITIES` Low, Medium, High; Low by
+last turns on the viewport's SMAA in `fit_render_scale()`, never TAA: TAA clamps each pixel to
+its neighbours' colours as the view moves, and a single-pixel star has no neighbour of its colour,
+so the stars went out whenever the camera turned and crept back once it stopped) and **a quality** (`quality`, `QUALITIES` Low, Medium, High; Low by
 default, Roberto's call, so the game runs on his Mac while he debugs): the 3D is drawn at 0.6, 0.8
 or all of the 1080 lines (`QUALITY_LINES`), the dressing, the grass and the fireflies reach 0.6,
 0.8 or all of their distance (`draw_reach()`, read by `Scatter`, `GrassField` and `Wildlife` when
@@ -972,9 +973,15 @@ World (Node3D)
 - **They jump and slide with the leader**: each springs a beat after them (`JUMP_LAG` 0.12 s a
   place in the trail, on `PlayerBody.jumped`), and slides while the leader slides.
 - **They linger.** Once the leader has stood still `LINGER_AFTER` (5 s) and a follower has come to
-  rest, it **lingers**: it stays where it is whatever the leader does, arms folded (`wait`) or, every
-  other one, talking with the nearest of the others (`talk`), turned toward its company, until the
-  leader walks off further than `LINGER_REACH` (9 m), when it runs after them. **A lingering
+  rest, it **lingers**: it stays where it is whatever the leader does, each on its own, never
+  talking and never turned to the others, until the leader walks off further than `LINGER_REACH`
+  (9 m), when it runs after them. It works through **poses of its own**
+  (`Character.resting_poses()`: the Character's own `rest_poses` when Roberto gives any, otherwise
+  its vocation's placeholder set in `Character.RESTING_BY_VOCATION`: the warrior's guard, folded
+  arms and raised shield, the rogue's squat, crouch ready to spring and folded arms, the wizard's
+  spell held in the hands, torch and squat, the cleric's kneel, lantern and folded arms), each
+  companion starting on a different one and changing every 9–18 s (`POSE_LEAST`, `POSE_MOST`) on
+  a seeded clock of its own, turning slowly to look a way of its own (`GAZE_SWING` either side). **A lingering
   companion can be talked to**: within `Overworld.TALK_REACH` (2.5 m) the prompt offers "Talk with
   …", and the talk opens the Hades-style conversation between the leader and them, the two turned
   to each other, with the next of the placeholder banters (`Overworld.BANTERS`,
@@ -1430,8 +1437,15 @@ how deep the water is over a spot.
   scan is an open shell, and its own surface as collision let walkers in through the open side;
   the probe checks every rock is solid inside), so walkers go round it, the
   camera's see-through hole opens through it when it hides most of the party, and a fight staged over one hides it like any prop; it is not drawn past
-  `SHOWN_TO` (360 m, past the fog) plus its radius, and it is drawn from both sides, its back
-  faces lit as fronts, so no shell shows a hole when the turned camera looks at its back. **It wears the project's stone**: `Outcrops.stone_paint()`
+  `SHOWN_TO` (360 m, past the fog) plus its radius. **It is sealed**: a scan is one face of a rock
+  with no back or bottom, which showed as a half-drawn sheet a walker could seem to step into, so
+  every hole in it (every loop of edges only one triangle uses) is closed by a cap
+  (`PropMesh.caps_of()`, worked out once a mesh, drawn in the kind's stone without the scan's
+  normal map): a smooth-shaded dome rising `CAP_DOME` of the hole's breadth away from the mesh's
+  middle, in rings that follow the rim smoothed (by length along it) the more the nearer the peak,
+  untwisting a rim bent out of its plane and swelling in a few slow lumps that settle toward the
+  peak, so a rock's back reads as a weathered hump rather than a sheet, a fan of facets or a
+  pinched star. It is drawn from both sides, its back faces lit as fronts. **It wears the project's stone**: `Outcrops.stone_paint()`
   is `assets/shaders/rock.gdshader` over the same `rock.gdshaderinc` the ground's rock uses, laid
   in the world, with every `rock_` value the ground's material carries copied over, so a crag
   matches the cliff round it; the scan brings only its normal map, and a mesh without tangents
@@ -1767,7 +1781,10 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
   of the view direction (so they are even in every direction, with no pole pinching), an fbm
   milky band along a great circle, and **the moon** where the Moon light shines from
   (`LIGHT0_DIRECTION`; the Fill is kept out of the sky, `sky_mode` light only), a mottled disc
-  bright enough to bloom with a soft halo round it (`moon_on`, `moon_size`, `halo_size`). Below the horizon it fades to a sand tint. `world/night.tscn`
+  bright enough to bloom with a soft halo round it (`moon_on`, `moon_size`, `halo_size`), its face
+  faintly drawn (`moon_face()`): darker seas (`moon_seas`), craters with a lit rim and a shaded
+  floor at two sizes (`moon_pits()`, `moon_craters`), and a limb darkening toward its edge
+  (`moon_limb`), all kept low so it still reads as a glow. Below the horizon it fades to a sand tint. `world/night.tscn`
   holds the one `WorldEnvironment` that uses it, shared by the world and a battle run alone; fog
   does not touch the sky, so the stars stay sharp.
 - **`assets/shaders/night.gdshader`** is the older 2D starfield the title screen still draws through
@@ -1925,7 +1942,8 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
   a slide's end is cut short once it walks on; walking a steep slope it **leans** (`LeanModifier`,
   `characters/lean_modifier.gd`, a `SkeletonModifier3D` bending the Spine and Chest after the
   clip) forward into a climb and back against a descent, its steps slowed by the walker; standing
-  still it may **rest** in a pose (`rest()`: `wait`, arms folded, or `talk`) for a lingering party.
+  still it may **rest** in a looping pose for a lingering party (`rest()`, `RESTING`: `wait` with the
+  arms folded, `squat`, `guard`, `shield`, `poise`, `channel`, `lantern`, `torch` or `kneel`).
   Conversations use `agree` and `headShake`; a fight plays `strike` (a sword attack), `cast` (a
   spell) and `fall` (a death) from the library, and `cheer` replaces its placeholder hop the moment
   a clip by that name exists. `set_tint()`, `set_alpha()`,
@@ -2016,7 +2034,7 @@ Every number here exists to be overwritten.
 | Turn pacing | An enemy thinks 0.75 s, 0.75 s between two deeds in a turn, 2.0 s after the last one before the turn passes |
 | PlayerBody speed / sight | 6 m/s / 24 m, fading over 8 m |
 | Jumping and sliding | Jumps at 7 m/s (about a metre), steering 0.35 in the air, the others 0.12 s a place behind; slides from 1.5 m/s at 1.25 times the pace, turning 1.5 a second, pulled 30 m/s² a unit of grade and slowed 2.5 m/s², up to 16 m/s; climbs past a grade of 0.2 slowing to 0.6, descents to 0.8 |
-| Lingering | After the leader has stood 5 s; until they are 9 m off; talked to within 2.5 m |
+| Lingering | After the leader has stood 5 s; until they are 9 m off; talked to within 2.5 m; a new pose every 9–18 s, looking up to 1.2 rad either side |
 | Wildlife | Kept round the leader every 0.5 s: two flocks 25–50 m off wheeling 6–14 m round 9 m up (bats in the green, gulls over the sands, 1.4 times higher), let go past 120 m; three schools of 4–8 fish 0.4 m long, 8–40 m off where the water is 0.9 m deep, 0.25 m under, scattering within 3.5 m; five frogs 0.22 m long on banks 8–32 m off, croaking every 3–11 s and hopping in within 3.5 m; 160 fireflies in a 52 × 5 × 52 m field over the green |
 | Night calls | Every 6–20 s, 16–44 m off and 6 m up: scops owls and tawny owls in the forest, scops owls in the mountains |
 | Follower spacing / catch-up | 2 m each / 1.25 × leader speed, a dozen headings weighed, caught up at its slot past 28 m |
@@ -2026,7 +2044,7 @@ Every number here exists to be overwritten.
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
 | The continent / tower hall | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / 40 × 20 m |
 | Exploration camera | 14° over the horizon, 45° around to start, 13 m back (5 m at the lowest tilt, a quarter longer looking down), FOV 55°, looking 2.4 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse, tilt −25° to 60°; its arm pulled in against the ground at once, let out at 2 a second, never under 0.35 m over it; the see-through opening once 6 of 9 rays to the leader meet something solid, shutting 0.75 s after the view clears |
-| The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; TAA on (Smooth edges) |
+| The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 3 with a 0.14 rad halo at 0.12, its seas 0.45, craters 0.35 and limb 0.3; SMAA on (Smooth edges), never TAA |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
 | The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |
 | The placeholder continent | 4097 × 4097 samples at 0.5 m, down to −30 m, in the camera's frame. **Coast**: one smooth union (140 m) of three regions, wandering ±22 m with ±12 m bays and 34 m coves, the sea at −11 m; outside the desert a rocky side save in the coves (where the cove noise is under about −0.2) and within 60–130 m of a river's mouth: a 12 m shoulder dropping 0.3 of the height, a face running 0.45 of its height (at least 6 m tall), limestone faces every 16 m along it; a beach of a 7 m low beach rising 0.6 m and a high beach no steeper than 0.2; a shelf 3 to 30 m wide easing down to 0.9 m deep, a 12 to 40 m drop-off to 8 m, the seabed 19 m under the sea 45 m further. **Desert**: an ellipse 390 × 320 m round (60, 0); a flat plaza 16 m round the tower easing into the dunes over 20 m; sharp-crested dunes 28 m apart (a 17 m cross-set at 0.35), ±0.35 m near the tower rising to ±1.1 m; five fields of big dunes to 8 m and three flats of crescent dunes to 4.5 m, most toward the right; four dry lakes at −0.5 m crusted with salt; seven pools; a river 12 m wide from a spring to the south coast; six clusters of rock meshes, mains 12–22 m in radius and 10–18 m tall, each on a mound of fallen rock. **Mountains**: an ellipse 380 × 330 m round (−620, 0); foothills 14 m rising to peaks of 62 m; valleys along three trails and their connectors, floors 22 m wide graded at most 0.08, a 3.6 m path down the middle and grass on the floor (life 0.66, earth 0.46, path 0.3), opening into seven basins 60–68 m across (two holding tarns); the walls ramping over 26 m to at most 7 m above the floor, then no steeper than 0.55; crags every 18 m on faces steeper than 1, kept 36 m off the paths. **Forest**: an ellipse 430 × 560 m round (−1090, 0); hills to 9 m on a 6 m base, life 0.78; two rivers 10–12 m wide. **Rivers**: water 1.2 m under the lowest land near the course (0.5 m in the desert), never rising downstream, smoothed 8 times; 1.25 m deep, 0.5 m at the mouth, banks 0.45 m over the water; an outfall easing over 60 m into the sea; a course point every step where the water falls 0.25 m. **Regions** warped 80 m, blended over 35 m |

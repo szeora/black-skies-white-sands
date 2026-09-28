@@ -257,13 +257,15 @@ func _check_system() -> void:
 	looks.quality.item_selected.emit(Settings.LOW)
 	await _frames(2)
 	_expect(looks.quality.item_count == Settings.QUALITIES.size() and Settings.quality == Settings.LOW
-			and not sky.environment.volumetric_fog_enabled and not get_viewport().use_taa
+			and not sky.environment.volumetric_fog_enabled
+			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED
 			and Settings.draw_reach() < 1.0,
 			"the Quality picker sets Low: fewer lines, no haze in the air, no smoothing, less drawn")
 	looks.quality.item_selected.emit(Settings.HIGH)
 	await _frames(2)
 	_expect(Settings.quality == Settings.HIGH and sky.environment.volumetric_fog_enabled
-			and get_viewport().use_taa and Settings.draw_reach() == 1.0, "and High brings them back")
+			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA
+			and Settings.draw_reach() == 1.0, "and High brings them back")
 	Settings.set_quality(graded)
 	Settings.set_look(&"ambient_occlusion", aura)
 	_expect(sky.compositor == null or sky.compositor.compositor_effects.is_empty(),

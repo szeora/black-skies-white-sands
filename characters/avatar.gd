@@ -38,9 +38,11 @@ const MOVES: StringName = &"moves"
 const CLIPS: Dictionary[StringName, StringName] = {
 	&"jump_start": &"Jump_Start", &"jump": &"Jump", &"jump_land": &"Jump_Land",
 	&"slide_start": &"Slide_Start", &"slide": &"Slide", &"slide_end": &"Slide_Exit",
-	&"swim": &"Swim_Fwd", &"tread": &"Swim_Idle", &"talk": &"Idle_Talking",
-	&"wait": &"Idle_FoldArms", &"strike": &"Sword_Attack", &"cast": &"Spell_Simple_Shoot",
-	&"fall": &"Death01",
+	&"swim": &"Swim_Fwd", &"tread": &"Swim_Idle", &"wait": &"Idle_FoldArms",
+	&"squat": &"Crouch_Idle", &"guard": &"Sword_Idle", &"shield": &"Idle_Shield",
+	&"poise": &"NinjaJump_Idle", &"channel": &"Spell_Simple_Idle", &"lantern": &"Idle_Lantern",
+	&"kneel": &"Fixing_Kneeling", &"torch": &"Idle_Torch", &"strike": &"Sword_Attack",
+	&"cast": &"Spell_Simple_Shoot", &"fall": &"Death01",
 }
 const BLEND_TIME: float = 0.2
 const WALK_FROM: float = 0.3
@@ -68,6 +70,8 @@ const LAND_RATE: float = 1.8
 const CLIMB_LEAN: float = 0.35
 const DESCENT_LEAN: float = -0.2
 const LEAN_EASE: float = 6.0
+const RESTING: Array[StringName] = [&"wait", &"squat", &"guard", &"shield", &"poise", &"channel",
+		&"lantern", &"kneel", &"torch"]
 const REACT_CLIPS: Dictionary[StringName, StringName] = {
 	&"glad": &"cheer", &"grim": &"headShake",
 }
@@ -223,7 +227,9 @@ func leap() -> void:
 	pass
 
 # Holds a pose while the body stands still, for a party waiting on its leader: `wait` (arms
-# folded) or `talk` (talking); none, empty, stands idle as usual.
+# folded), `squat`, `guard` (a fighter's ready stance), `shield` (a shield held up), `poise` (low
+# and ready to spring), `channel` (a spell held in the hands), `lantern` or `torch` (a light held
+# up) or `kneel`; none, empty, stands idle as usual. Each loops.
 func rest(pose: StringName) -> void:
 	_resting = pose
 	pass
@@ -520,8 +526,8 @@ func _animator(figure: Node3D) -> AnimationPlayer:
 	return player
 
 # The clips every model can borrow, gathered once: X Bot's own, every clip of the animation
-# libraries under its own name, then one from every file in the moves folder, under that file's
-# name.
+# libraries under its own name (the resting poses made to loop, on copies of their own), then one
+# from every file in the moves folder, under that file's name.
 static func _shared_moves() -> AnimationLibrary:
 	if _moves != null:
 		return _moves
@@ -530,6 +536,13 @@ static func _shared_moves() -> AnimationLibrary:
 	for library: String in LIBRARIES:
 		if ResourceLoader.exists(library):
 			Avatar._borrow_clips(load(library) as PackedScene, &"")
+	for pose: StringName in RESTING:
+		var clip: StringName = CLIPS.get(pose, pose)
+		if _moves.has_animation(clip):
+			var looped: Animation = _moves.get_animation(clip).duplicate() as Animation
+			looped.loop_mode = Animation.LOOP_LINEAR
+			_moves.remove_animation(clip)
+			_moves.add_animation(clip, looped)
 	if DirAccess.dir_exists_absolute(MOVES_FOLDER):
 		for file: String in ResourceLoader.list_directory(MOVES_FOLDER):
 			if ResourceLoader.exists(MOVES_FOLDER + file, "PackedScene"):

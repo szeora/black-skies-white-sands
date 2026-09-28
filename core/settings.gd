@@ -180,9 +180,9 @@ func apply_display() -> void:
 
 # Draws the 3D at about 1080 lines whatever the screen at High (fewer at Medium and Low,
 # `QUALITY_LINES`), upscaled with FSR, so a Retina or 4K display costs what a 1080p one does; the
-# interface keeps the screen's full resolution. Edges are smoothed over time (TAA) while the Smooth
-# edges look is on, which melts the grass's blades and the dressing's dithered fades into one
-# another.
+# interface keeps the screen's full resolution. Edges are smoothed (SMAA) while the Smooth edges
+# look is on. Not over time: TAA melted the grass's blades together nicely but treated every star
+# as noise while the camera turned, so the sky emptied and slowly filled again when it stopped.
 func fit_render_scale() -> void:
 	var view: Viewport = get_viewport()
 	var tall: float = float(view.get_texture().get_size().y)
@@ -191,7 +191,9 @@ func fit_render_scale() -> void:
 	view.scaling_3d_scale = scale
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if scale < 0.95 \
 			else Viewport.SCALING_3D_MODE_BILINEAR
-	view.use_taa = smoothing
+	view.use_taa = false
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if smoothing \
+			else Viewport.SCREEN_SPACE_AA_DISABLED
 	pass
 
 # =================================================================================================

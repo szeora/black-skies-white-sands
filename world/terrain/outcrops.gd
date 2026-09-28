@@ -8,11 +8,13 @@ extends Node3D
 # is one of a few scanned rock meshes (assets/models/nature/scans), turned, sized to the radius and
 # height the layout asks, and sunk into the lowest ground under it so no edge floats. It wears the
 # project's own stone (assets/shaders/rock.gdshader), violet or pale as the layout says, with the
-# scan's normal map for its detail, drawn from both sides (a scan is an open shell, with no back
-# or bottom), and stands as a body of its own on the World layer, its collision the closed convex
-# hull of its mesh, so no walker gets in through an open side: walkers go round it, the camera's
-# veil fades it when it hides the party, and a fight staged over it hides it like any prop. Far
-# ones are not drawn. It runs in the editor too, its pieces never saved.
+# scan's normal map for its detail. A scan is an open shell (one face of a rock, with no back or
+# bottom), so it is sealed: every hole in it is closed by caps (PropMesh.caps_of()) drawn in the
+# same stone, and it is drawn from both sides, so from no angle does it read as a hollow sheet. It
+# stands as a body of its own on the World layer, its collision the closed convex hull of its
+# mesh, so no walker gets in: walkers go round it, the camera's see-through opens through it when
+# it hides most of the party, and a fight staged over it hides it like any prop. Far ones are not
+# drawn. It runs in the editor too, its pieces never saved.
 
 # =================================================================================================
 # ELEMENTS
@@ -139,6 +141,16 @@ func _paint_for(kind: int, pale: bool) -> ShaderMaterial:
 	_paints[key] = paint
 	return paint
 
+# The stone a kind's caps are drawn in: the kind's own, without the scan's normal map, which the
+# caps have no place on.
+func _cap_paint_for(kind: int, pale: bool) -> ShaderMaterial:
+	var key: int = -1 - (kind * 2 + (1 if pale else 0))
+	if not _paints.has(key):
+		var paint: ShaderMaterial = _paint_for(kind, pale).duplicate() as ShaderMaterial
+		paint.set_shader_parameter(&"surface_on", false)
+		_paints[key] = paint
+	return _paints[key]
+
 # Stands one outcrop: its mesh sized to the radius and height asked (never stretched more than
 # twice one way against the other), its middle over the spot, turned, and sunk into the lowest
 # ground under its foot, with its shape for walkers; nothing where the kind is missing. It is
@@ -177,6 +189,15 @@ func _stand(index: int) -> void:
 	seen.transform = centred
 	seen.visibility_range_end = SHOWN_TO + shape.x
 	body.add_child(seen)
+	var caps: ArrayMesh = PropMesh.caps_of(_meshes[kind])
+	if caps != null:
+		var sealed: MeshInstance3D = MeshInstance3D.new()
+		sealed.name = "Caps"
+		sealed.mesh = caps
+		sealed.material_override = _cap_paint_for(kind, shape.z > 0.5)
+		sealed.transform = centred
+		sealed.visibility_range_end = seen.visibility_range_end
+		body.add_child(sealed)
 	body.position = Vector3(spot.x, low - shape.w - box.position.y * tall, spot.y) \
 			- global_position
 	add_child(body, false, Node.INTERNAL_MODE_BACK)

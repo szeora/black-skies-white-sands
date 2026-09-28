@@ -610,8 +610,9 @@ func _check_golems(world: Overworld) -> void:
 	pass
 
 # That the party jumps, the others a beat after the leader, and lands; slides faster than it
-# runs down a slope; and, once the leader has stood a while, lingers where it is, talkable,
-# however the leader moves about, until the leader walks well away and it runs after them.
+# runs down a slope; and, once the leader has stood a while, lingers where it is, each in poses of
+# its own, talkable, however the leader moves about, until the leader walks well away and it runs
+# after them.
 func _check_moves(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	hero.shelter(9999.0)
@@ -676,6 +677,14 @@ func _check_moves(world: Overworld) -> void:
 	_expect(lingering == world.followers.walkers().size(),
 			"once the leader stands a while, the party lingers: %d of %d" % [lingering,
 			world.followers.walkers().size()])
+	var poses: Array[StringName] = []
+	for one: Follower in world.followers.walkers():
+		poses.append(one.body.resting())
+	var kinds: Dictionary[StringName, bool] = {}
+	for pose: StringName in poses:
+		kinds[pose] = true
+	_expect(not poses.has(&"") and not poses.has(&"talk") and kinds.size() > 1,
+			"each lingers in a pose of its own, none of them talking: %s" % [poses])
 	var company: Follower = world.followers.walkers()[0]
 	var kept: Vector3 = company.global_position
 	hero.global_position = world.terrain.ground_at(company.global_position

@@ -22,6 +22,13 @@ const DREAMER_TREE: String = "res://characters/traits/dreamer.tres"
 const ROSTER_PATH: String = "res://characters/roster/%s.tres"
 const GREETING: String = "res://dialogue/library/greeting.tres"
 const BASE_DEEDS: Array[String] = ["res://actions/library/use.tres"]
+const RESTING_BY_VOCATION: Dictionary[String, Array] = {
+	"warrior": [&"guard", &"wait", &"shield"],
+	"rogue": [&"squat", &"poise", &"wait"],
+	"wizard": [&"channel", &"torch", &"squat"],
+	"cleric": [&"kneel", &"lantern", &"wait"],
+}
+const RESTING_ANYONE: Array[StringName] = [&"wait", &"squat"]
 
 # -------------------------------------------------------------------------------------------------
 
@@ -57,6 +64,7 @@ const BASE_DEEDS: Array[String] = ["res://actions/library/use.tres"]
 @export var scars: Array[Scar] = []
 @export var ring: Item = null
 @export var greeting: Dialogue = null
+@export var rest_poses: Array[StringName] = []
 
 # =================================================================================================
 # METHODS
@@ -113,6 +121,17 @@ func tint() -> Color:
 # The first archetype taken, which is the one shown on the sheet.
 func archetype() -> Archetype:
 	return archetypes.front() if not archetypes.is_empty() else null
+
+# The poses they fall into, one after another, while the party waits on its leader (Avatar.rest()
+# names them): their own when they have any, otherwise their vocation's placeholder set, so each
+# companion idles in a way of their own.
+func resting_poses() -> Array[StringName]:
+	if not rest_poses.is_empty():
+		return rest_poses
+	var kind: String = vocation.resource_path.get_file().get_basename() if vocation != null else ""
+	var poses: Array[StringName] = []
+	poses.assign(RESTING_BY_VOCATION.get(kind, RESTING_ANYONE))
+	return poses
 
 # This Character's own greeting, or the shared placeholder.
 func talk() -> Dialogue:

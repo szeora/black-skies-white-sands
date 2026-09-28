@@ -404,7 +404,7 @@ The Amalfi pass (September 2026, Roberto's notes after the second round):
 - **A lingering party** that stays put when the leader idles, runs after them when left behind, and
   can be talked to (placeholder banter).
 - **An ethereal night**: a little darker and cooler, bloom, a moon, volumetric haze, fireflies,
-  polished armour; TAA as a look (Smooth edges).
+  polished armour; TAA as a look (Smooth edges), since replaced (below).
 - **Life**: flocks, fish, frogs and fireflies; owls calling from the trees; a forest bed with no
   birds on a loop; the sea heard from its breakers.
 - **Battles with cards and no ambush**: each deed a card saying plainly what it does, its keywords
@@ -412,6 +412,20 @@ The Amalfi pass (September 2026, Roberto's notes after the second round):
 - **What it costs** (1600 × 900, TAA on, a noisy measure on a Mac that throttles windows it is not
   showing): the open desert about 17 ms, a salt pan about 30 (its crust shading), the forest about
   45–50 ms; the lower camera sees far more of the land, most of all of the forest (§7a).
+
+The closing pass of the world phase (September 2026, Roberto's last notes on it):
+
+- **Solid rock**: every scanned formation was an open shell, one face of a rock with no back or
+  bottom, so from behind it showed as a half-drawn sheet that seemed to let walkers inside; each
+  is now sealed by domed, smooth caps in its own stone (`PropMesh.caps_of()`).
+- **Stars that stay**: TAA put the stars out whenever the camera turned (it clamps each pixel to
+  its neighbours, and a star has none of its colour) and let them creep back once it stopped;
+  Smooth edges is SMAA now, which keeps them and costs less.
+- **A moon with a face**: faint seas, craters and a darker limb, the glow kept.
+- **Idling in character**: a lingering companion no longer talks or turns to the others; each
+  works through looping poses of their own (a placeholder set per vocation, overridable per
+  Character: guard, shield, squat, a crouch ready to spring, a spell held, a torch or a lantern,
+  kneeling, arms folded), on a clock of their own, looking their own way.
 
 Declined in the grass and rock pass, with the reasoning written down: **sand as geometry** — a blank terrain
 with clumps of sand laid over it for the texture. At the game's 30 m camera a grain, or a clump,
@@ -570,7 +584,8 @@ trees and plants in `world/terrain/scatter/` — and the taste is his. **Still o
   1600 × 900, the open desert about 17 (a salt pan 30), against 16.7. Measured by hiding one layer
   at a time: the terrain's shading is the largest single cost (about 17 ms of the desert's frame;
   a flat material there draws it in 15), then the scatter (about 14 ms in the forest), then the
-  terrain's shadow pass in the forest; the cascades (four or two) and TAA cost about 3 ms each. In
+  terrain's shadow pass in the forest; the cascades (four or two) cost about 3 ms, as TAA did before
+SMAA replaced it. In
   order of what they would give: **a far path for the ground's shader** (past a few tens of
   metres skip the ripples, grain, specks, stones and salt plates, which are finer than a pixel
   there anyway, and the limestone photograph); **impostors**, a tree past about 40 m drawn as a card
@@ -625,8 +640,10 @@ trees and plants in `world/terrain/scatter/` — and the taste is his. **Still o
 - **The camera and the canopy** — S: the Elden Ring camera's arm stops at the ground and nothing
   else, so tilted low in the forest it can sit inside a tree's crown; a sphere cast against the
   trunks' shapes, or crowns dithered near the lens, would keep it clear.
-- **Sitting down** — S, Roberto's: a lingering party stands (arms folded or talking); the free
-  libraries' only sit is on a chair. A sit-on-the-ground clip dropped in as `sit` would seat them.
+- **Sitting down** — S, Roberto's: a lingering party stands, squats or kneels in poses per
+  vocation (`Character.RESTING_BY_VOCATION`, or a Character's own `rest_poses`); the free
+  libraries' only sit is on a chair. A sit-on-the-ground clip added to `Avatar.CLIPS` and
+  `Avatar.RESTING` as `sit` would seat them.
 - **The wildlife's looks** — Roberto's: Quaternius's fish and frog, and flyers that are code-built
   silhouettes; birds with their own flying clips, and more kinds (dolphins far out, lizards on the
   rock, cicadas' noise), when he wants them.

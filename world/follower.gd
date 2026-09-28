@@ -32,7 +32,11 @@ const LOST: float = 28.0
 const JUMP_LAG: float = 0.12
 const LINGER_AFTER: float = 5.0
 const LINGER_REACH: float = 9.0
-const FACE_RATE: float = 3.0
+const FACE_RATE: float = 1.5
+const POSE_LEAST: float = 9.0
+const POSE_MOST: float = 18.0
+const GAZE_SWING: float = 1.2
+const RESTING_ANYWAY: Array[StringName] = [&"wait"]
 
 # -------------------------------------------------------------------------------------------------
 
@@ -48,6 +52,11 @@ var _stalled: float = 0.0
 var _detour: float = 0.0
 var _detour_side: float = 1.0
 var _still: float = 0.0
+var _poses: Array[StringName] = []
+var _pose: int = 0
+var _pose_left: float = 0.0
+var _gaze: float = 0.0
+var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # =================================================================================================
 # METHODS
@@ -58,6 +67,7 @@ func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
 	record = one
 	leader = ahead
 	place = spot
+	_rolls.seed = hash(String(one.id) if one != null else "") + spot
 	if not leader.jumped.is_connected(_on_leader_jumped):
 		leader.jumped.connect(_on_leader_jumped)
 	rotation.y = ahead.rotation.y
@@ -88,9 +98,9 @@ func crowd_push() -> Vector3:
 # Walks toward its place behind the leader with a dead band, so a follower stops rather than
 # jitters, steering round whatever is in the way; one left hopelessly far behind catches up at
 # its place at once. Once the leader has stood still a while (`LINGER_AFTER`) and the follower
-# has come to rest, it lingers: it stays where it is, arms folded or talking with the others,
-# whatever the leader does, until the leader walks off further than `LINGER_REACH`, and then it
-# runs after them.
+# has come to rest, it lingers: it stays where it is, whatever the leader does, in poses of its
+# own (arms folded, squatting, on guard…) looking a way of its own, until the leader walks off
+# further than `LINGER_REACH`, and then it runs after them.
 func _physics_process(delta: float) -> void:
 	if leader == null:
 		return
@@ -109,7 +119,7 @@ func _physics_process(delta: float) -> void:
 		_linger(true)
 	if lingering:
 		move(Vector3.ZERO, GRIP, delta)
-		_face_company(delta)
+		_keep_to_itself(delta)
 		return
 	var away: Vector3 = Walker.flat(slot - global_position)
 	var want: Vector3 = Vector3.ZERO
@@ -142,30 +152,37 @@ func _on_leader_jumped() -> void:
 		jump()
 	pass
 
-# Starts or stops lingering: a pose to hold while it waits (talking every other one, the rest
-# with their arms folded), or none.
+# Starts or stops lingering: the first of the follower's own resting poses to hold while it
+# waits (Character.resting_poses(), each companion starting on a different one), a way of its own
+# to look, and when the next pose comes; or none.
 func _linger(on: bool) -> void:
 	if on == lingering:
 		return
 	lingering = on
-	body.rest((&"talk" if place % 2 == 1 else &"wait") if on else &"")
+	if not on:
+		body.rest(&"")
+		return
+	_poses = record.resting_poses() if record != null else RESTING_ANYWAY
+	_pose = place % _poses.size()
+	_next_pose()
 	pass
 
-# Turns a lingering follower slowly toward whoever it keeps company with: the one it talks to,
-# the nearest of the others, or the leader when it waits.
-func _face_company(delta: float) -> void:
-	var toward: Vector3 = leader.global_position
-	if body.resting() == &"talk":
-		var nearest: float = INF
-		for one: Node3D in _neighbours():
-			var span: float = global_position.distance_to(one.global_position)
-			if span < nearest:
-				nearest = span
-				toward = one.global_position
-	var way: Vector3 = Walker.flat(toward - global_position)
-	if way.length() < 0.01:
-		return
-	rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), minf(FACE_RATE * delta, 1.0))
+# Takes up the next of the follower's resting poses, looking a new way of its own, until the next
+# change comes round, each follower on a clock of its own.
+func _next_pose() -> void:
+	_pose = (_pose + 1) % _poses.size()
+	body.rest(_poses[_pose])
+	_pose_left = _rolls.randf_range(POSE_LEAST, POSE_MOST)
+	_gaze = rotation.y + _rolls.randf_range(-GAZE_SWING, GAZE_SWING)
+	pass
+
+# Keeps a lingering follower to itself: changing pose when its time comes, and turning slowly
+# toward the way it has chosen to look.
+func _keep_to_itself(delta: float) -> void:
+	_pose_left -= delta
+	if _pose_left <= 0.0:
+		_next_pose()
+	rotation.y = lerp_angle(rotation.y, _gaze, minf(FACE_RATE * delta, 1.0))
 	heading = Walker.flat(-global_basis.z).normalized()
 	pass
 
