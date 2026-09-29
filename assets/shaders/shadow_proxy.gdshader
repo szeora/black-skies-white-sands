@@ -6,7 +6,7 @@ render_mode unshaded, cull_disabled;
 // cascade cost more than all the rest of a forest; this blob is cut instead by a noise laid in the
 // world (`gaps` of it open, in holes about `gap_size` across), so the moonlight still falls
 // through a crown in dapples, and only its two faces are ever drawn. It folds away off a fight's
-// stage with the tree it stands for (dressing.gdshaderinc).
+// stage and fades in with the tree it stands for (dressing.gdshaderinc).
 
 #include "res://assets/shaders/noise.gdshaderinc"
 #include "res://assets/shaders/dressing.gdshaderinc"
@@ -24,6 +24,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (faded_out(world_spot, FRAGCOORD.xy)) {
+		discard;
+	}
 	ALBEDO = vec3(0.0);
 	vec3 at = world_spot / gap_size;
 	float leaves = noise_slope(at.xz + at.y * 0.61).x * 0.6

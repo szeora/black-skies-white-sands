@@ -121,6 +121,12 @@ Check anything anchored or font-measured at **two different window sizes**.
 - **Physics-interpolation mistakes show at 10 ticks a second**: drop
   `physics/common/physics_ticks_per_second` for one look and every missed
   `reset_physics_interpolation()` or per-frame move streaks visibly.
+- **A windowed measurement that comes back suspiciously fast may have been paused**: the game's
+  own pause (a lost controller, a key reaching the window while the user works on the machine)
+  stops the world, so nothing moved and nothing streamed. Look at a screenshot from the run, and
+  have the measuring probe close the pause menu every frame.
+- **A windowed A/B on a shared machine drifts by a few percent between runs** (26.7 to 28.5 ms for
+  the same build). Take two samples of each side and interleave them before calling a difference.
 - **The pipeline-compilation monitors** show shaders compiled mid-game; a rise outside a loading
   screen is a first-play stutter the developer's warm driver cache hides.
 

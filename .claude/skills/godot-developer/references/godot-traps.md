@@ -53,6 +53,24 @@ place.
 - **An overridden `_ready()` does not run the parent's.** Godot 4 calls only the most derived one,
   so a subclass that sets itself up there must call `super()` first, or whatever the base class
   readies (floor snap, groups) silently never happens for it.
+- **`await get_tree().process_frame` resumes before that frame's `_process()` calls**: the signal
+  fires as the frame starts. A probe that moves something and then awaits one `process_frame`
+  reads the other nodes before they have reacted. Await two frames (or a `physics_frame` and a
+  `process_frame`) before reading what a `_process()` changes.
+
+## Threads
+
+- **A node's place cannot be read off the main thread**: `global_position` and the transforms are
+  thread-guarded, and a `WorkerThreadPool` task reading them errors. Hand the worker a snapshot
+  instead, a `RefCounted` of plain values and packed arrays, which the owner replaces and never
+  writes once handed out. Sharing a packed array is safe that way: they are copy-on-write, so a
+  later write on the main thread copies it and leaves the worker's untouched.
+- **Every task handed to `WorkerThreadPool` must be waited on**, `wait_for_task_completion()` even
+  after `is_task_completed()` says it is done, or its bookkeeping leaks; a node that hands tasks
+  out waits for the rest in `_exit_tree()`. A `Callable` to a method holds only its object's ID,
+  while bound arguments are held, so put a task's input and output in a `RefCounted` passed as a
+  bound argument and read it only once the task is done. A group task's callable gets the index
+  first, then the bound arguments.
 
 ## Input
 
@@ -149,6 +167,17 @@ place.
   the opaque image after any `PRE_TRANSPARENT` compositor effect has run on it, and is never run
   through that effect itself. Its `hint_depth_texture` holds only the opaque scene, which is what
   makes clear water and screen-space reflections from inside one shader possible.
+- **`CAMERA_POSITION_WORLD` in a shadow pass is the light's camera**, so a fade or a cut worked out
+  from the camera's distance also carves up the shadows (or wipes them). Measure from a global
+  uniform the game sets each frame (the camera's position, the player's) so both passes agree.
+- **Streamed dressing pops in when a cell is made as it enters the draw distance**: a whole
+  MultiMesh square appears at once. Lay cells a lead beyond what is drawn (on a worker thread),
+  keep them hidden until they come within reach, and dither every kind away over the last part of
+  its reach round the player, so instances fade in as the player nears them.
+- **A see-through cut worked out over the map misses what stands overhead**: a canopy over the
+  player is level with them on the map, so a test of "nearer the camera than the player" there
+  never cuts it. Measure along the 3D line from the camera to the player (a cone round it), which
+  also reads on screen as a circle.
 - **A `CompositorEffect` at `EFFECT_CALLBACK_TYPE_PRE_TRANSPARENT` filters the opaque scene only**:
   lines, particles and additive rims drawn after it stay crisp. The sky is where the depth buffer
   reads 0 (Godot's depth is reversed), which is how to leave it alone.

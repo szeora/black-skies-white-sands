@@ -23,7 +23,7 @@ const ASHORE_DEPTH: float = 0.3
 const BED_CHECK: float = 0.5
 const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
 const TALK_REACH: float = 2.5
-const SIGHT_BODY: Vector4 = Vector4(0.9, 0.5, 2.0, 0.6)
+const SIGHT_BODY: Vector4 = Vector4(2.0, 1.0, 0.25, 0.5)
 const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 		"res://dialogue/library/banter_rest.tres"]
 
@@ -156,7 +156,8 @@ func _physics_process(_delta: float) -> void:
 
 # Takes the world's monitors back as it leaves.
 func _exit_tree() -> void:
-	for called: String in ["walkers", "grass_tiles", "scatter_instances", "site_search_ms"]:
+	for called: String in ["walkers", "grass_tiles", "scatter_instances", "scatter_waiting",
+			"site_search_ms"]:
 		DevMonitors.unwatch(called)
 	pass
 
@@ -165,12 +166,14 @@ func _exit_tree() -> void:
 # =================================================================================================
 
 # Graphs what the world is carrying in the editor's monitors: the walkers, the grass tiles
-# drawn, the scattered instances laid, and how long the last battle-site search took.
+# drawn, the scattered instances laid and the cells still to lay, and how long the last
+# battle-site search took.
 func _watch() -> void:
 	DevMonitors.watch("walkers", func() -> int:
 			return get_tree().get_nodes_in_group(Walker.GROUP).size())
 	DevMonitors.watch("grass_tiles", _grass_tiles)
 	DevMonitors.watch("scatter_instances", scatter.placed)
+	DevMonitors.watch("scatter_waiting", scatter.waiting)
 	DevMonitors.watch("site_search_ms", func() -> float: return _site_ms)
 	pass
 
@@ -244,13 +247,15 @@ func _play_region_bed(now: bool) -> void:
 		AudioManager.play_ambience(_bed)
 	pass
 
-# Tells every piece of dressing and the ground where the camera looks at the leader from, and the
-# leader's silhouette, so whatever covers them on screen is cut through (sight.gdshaderinc); and
+# Tells every piece of dressing and the ground where the camera looks at the leader from (where it
+# is drawn from this frame), and the circle round the leader, so whatever covers them on screen is
+# cut through (sight.gdshaderinc); and
 # how far the view of them is clouded (WorldCamera.clouded), which thins the crowns between them
 # and the camera (dressing.gdshaderinc). Nothing is cut while a fight stands.
 func _open_sight(open: bool) -> void:
 	var feet: Vector3 = player.get_global_transform_interpolated().origin
-	RenderingServer.global_shader_parameter_set(&"sight_eye", camera.global_position)
+	RenderingServer.global_shader_parameter_set(&"sight_eye",
+			camera.get_camera_transform().origin)
 	RenderingServer.global_shader_parameter_set(&"sight_feet", feet)
 	RenderingServer.global_shader_parameter_set(&"sight_body", SIGHT_BODY if open
 			else Vector4.ZERO)

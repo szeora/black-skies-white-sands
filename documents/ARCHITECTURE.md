@@ -947,15 +947,20 @@ World (Node3D)
   held, the pause menu opens, or the camera leaves the scene. `turn()`, `tilt()`, `face()` and
   `pitch_to()` do it from code. Walking reads the camera's right and back each frame, so up is
   always up the screen, however turned. `yaw()` is the bearing in radians.
-  **Whatever covers the leader on screen is cut through** (`assets/shaders/sight.gdshaderinc`,
-  shared by the dressing, the rocks and the ground): every fragment inside the pyramid from the
-  camera to the leader's silhouette — `Overworld.SIGHT_BODY`, 0.9 m to each side of them, from
-  their knees (0.5 m) to over their head (2 m), and more than 0.6 m nearer the camera than they are
-  — is dithered away, whether anything solid stands there or not, so a crown, a branch, a boulder
-  or a coast's cliff never hides them, and a bush beside them or only shin-high stays. The world
-  sets it every frame from the leader's drawn position (`Overworld._open_sight()`: `sight_eye`,
-  `sight_feet`, `sight_body`, all zero while a fight stands). Physics rays used to decide this,
-  and leaves have no bodies, which is why canopies hid the party. **Rays still decide the rest**
+  **Whatever covers a circle round the leader on screen is cut through**
+  (`assets/shaders/sight.gdshaderinc`, shared by the dressing, the rocks and the ground): every
+  fragment inside the cone from the camera to the leader's middle — `Overworld.SIGHT_BODY`: 2 m
+  round them at their middle, 1 m over their feet, clear in its inner half and dithering out to a
+  soft rim, and more than 0.5 m nearer the camera along it than they are — is dithered away,
+  whether anything solid stands there or not, so a crown overhead, layer on layer of leaves, a
+  branch, a boulder or a coast's cliff never hides them. Nothing lower than a quarter metre over
+  their feet is cut, so the ground they stand on and the roots and stones on it stay, and a bush
+  beside them, no nearer the camera than they are, stays too. It
+  is measured along the line to the camera, not over the map: the square it replaced measured
+  over the map and missed the crowns standing over the party. The world sets it every frame from
+  the leader's drawn position (`Overworld._open_sight()`: `sight_eye`, `sight_feet`, `sight_body`,
+  all zero while a fight stands). Physics rays used to decide this, and leaves have no bodies,
+  which is why canopies hid the party. **Rays still decide the rest**
   (`_cloak()`): it casts nine rays from the camera to the leader's body (`VEIL_SPOTS`, a 3 × 3 over
   feet, chest and head), and once `CLOUDED_FROM` (0.6) of them meet a solid body (the World layer:
   an outcrop, the tower, a trunk's or a boulder's shape) `clouded` eases up to 1, and back down
@@ -1553,14 +1558,30 @@ how deep the water is over a spot.
   damp it wants, how steep it tolerates, how far apart (`spacing`), in groves or not, beside
   another kind (roots at a pine's foot, mushrooms under the holm oaks), its size, tint and sway,
   and its `reach` and `cell`. **Placement is a rule, not a list**: the land is cut into square
-  cells (64 m for trees, 32 m for the rest), and a cell's instances of a kind are worked out only
-  once the leader comes within that kind's reach, from a seed of the cell and the kind, so the
-  same tree always stands in the same place and nothing of it is saved; a cell `LINGER` (32 m)
-  past reach is let go. Candidates lie on a grid `spacing` apart, each jittered, kept as often as
-  the ground suits the kind (`suits()`), then tilted, sized and sunk. **A cell's instances of one
-  model are one `MultiMesh`**, drawn out to the kind's reach, so what lies out of view is culled
-  whole (128 m cells were tried and culled worse). The work is spread over frames, nearest first,
-  within `BUDGET_MSEC` (2 ms); everything in reach is laid at once when the world loads.
+  cells (64 m for trees, 32 m for the rest), and a cell's instances of a kind are worked out from a
+  seed of the cell and the kind, so the same tree always stands in the same place and nothing of it
+  is saved. Candidates lie on a grid `spacing` apart, each jittered, kept as often as the ground
+  suits the kind (`ScatterPlacer.suits()`), then tilted, sized and sunk. **A cell's instances of
+  one model are one `MultiMesh`**, so what lies out of view is culled whole (128 m cells were
+  tried and culled worse).
+  **It streams like Minecraft's chunks, and nothing is seen appearing.** The rules are a
+  `ScatterPlacer`'s (`world/terrain/scatter_placer.gd`), which reads only what it was handed —
+  the kinds, the rock round every spot, the groves' noise and a `TerrainSnapshot`
+  (`world/terrain/terrain_snapshot.gd`, `Terrain.snapshot()`: the heights, the ground map and the
+  terrain's place, replaced and never changed when any of them changes, since a worker thread may
+  not read a node's position) — so a cell (`ScatterCell`) is worked out on the `WorkerThreadPool`,
+  at most `WORKERS_MOST` (4) at once, once the leader comes within the kind's reach and `LEAD`
+  (16 m) more; the main thread only hands finished rows to the MultiMeshes, nearest first within
+  `BUDGET_MSEC` (2 ms) a frame. A cell is drawn only once it comes within the kind's reach and a
+  planning step (`RESELECT`, 4 m) of the leader (`_update_visibility()`), so the cells laid ahead
+  lie hidden and cost nothing to draw, and every kind dithers away over the last fifth of its
+  reach round the leader (`FADE_SHARE`; `shown_reach` about the `shown_centre` global,
+  dressing.gdshaderinc), so its instances fade in as the party nears them instead of a whole cell
+  appearing at once. A cell laid late, running or sliding, fades in over `APPEAR_SECONDS` (0.5 s,
+  the per-instance `shown_share`). A cell `LINGER` (32 m) past where it is laid is let go. When
+  the world loads, or a probe asks (`follow()`), everything waiting is laid at once, as one group
+  task over every thread. Walking the forest at a run costs the same frame time as before (28.5
+  ms median at High, 1600 × 900, on the M4, against 28.0 and 29.0).
   **Solids**: a trunk or a boulder stands as a `CylinderShape3D` on the World layer only within
   `SOLID_REACH` (36 m) of the leader, from a pool of at most `SOLIDS_MOST`, chosen again once the
   leader has walked `SOLID_STEP` (2 m), so walkers bump into trees without a forest of bodies.
@@ -1568,7 +1589,7 @@ how deep the water is over a spot.
   leaves drawn there cost more than all the rest of the forest (15 ms), so a tree casts with a
   stand-in — a blob of its crown (`CROWN_SHARE`) on a post of its trunk, cut into dapples by a
   noise laid in the world (`assets/shaders/shadow_proxy.gdshader`) — and a lesser kind casts only
-  near the leader (`shadow_reach`). Trees draw at `TREE_DETAIL` (0.6) of the usual mesh detail,
+  near the leader (`shadow_reach`). Trees draw at `TREE_DETAIL` (0.45) of the usual mesh detail,
   their kit LODs doing the rest. Headless runs keep no MultiMesh data, so every cell keeps its own
   record for the probes (`spots_of()`, `placed()`).
 - **Foliage and dressing shaders.** Everything the Scatter strews that grows is drawn by
@@ -1577,7 +1598,7 @@ how deep the water is over a spot.
   bent by the one wind by how high each vertex stands and its leaves fluttering on top — and every
   rock mesh by `rock.gdshader`. Both include `assets/shaders/dressing.gdshaderinc`, which reads
   global uniforms the world sets every frame (`Overworld._open_sight()`, `_mark_stage()`): **the
-  party's silhouette** (sight.gdshaderinc), where anything covering the leader on screen is
+  circle round the party** (sight.gdshaderinc), where anything covering it on screen is
   dithered away, as the ground's own is; **the near cut**, where a tree's
   crown between the camera and the party, nearer the eye than they are, is thinned to a fifth, as
   isometric games thin whatever stands in front of the player, so the forest floor round the party
@@ -2171,7 +2192,7 @@ Every number here exists to be overwritten.
 | A pack | Sees 12 m in a 120° cone; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; touches at 1.6 m; figures in a wedge 2 m apart |
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
 | The continent / tower hall | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / 40 × 20 m |
-| Exploration camera | 14° over the horizon, 45° around to start, 13 m back (5 m at the lowest tilt, a quarter longer looking down), FOV 55°, looking 2.4 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse, tilt −25° to 60°; its arm pulled in against the ground at once, let out at 2 a second, never under 0.35 m over it; the see-through opening once 6 of 9 rays to the leader meet something solid, shutting 0.75 s after the view clears |
+| Exploration camera | 14° over the horizon, 45° around to start, 13 m back (5 m at the lowest tilt, a quarter longer looking down), FOV 55°, looking 2.4 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse, tilt −25° to 60°; its arm pulled in against the ground at once, let out at 2 a second, never under 0.35 m over it; the see-through opening once 6 of 9 rays to the leader meet something solid, shutting 0.75 s after the view clears; the circle cut round the leader 2 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet |
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA on (Smooth edges), never TAA |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
 | The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |
@@ -2187,7 +2208,7 @@ Every number here exists to be overwritten.
 | The Tower's growth | 9 channels 35–70 m long, 1.7 m wide at the root, full at the root and half at the tip, forking one step in five up to 4 deep, curling 0.028 rad a metre; sand drifted over about 40% of it in 7 m patches, the rest thinned to 55–100% in 1.6 m ones |
 | The grass's bend | A 32 m square of 12.5 cm cells round the leader; feet and knees push within 0.45 m, hips within 0.6 m; springing back over 0.8 s |
 | The rock | Blocks 1.1 m (2.5 × taller than wide on the sheer faces), one joint in eight open; grit 4 and 12 cm; rock meshes drawn to 220 m plus their radius, stretched at most 2 ×, sunk to the lowest of 8 points round their foot |
-| The scatter | 16 kinds; trees in 64 m cells drawn to 90–110 m at 0.45 of their mesh detail, the rest in 32 m cells to 26–60 m; rosemary 2.6 m apart at 0.22–0.4 of its size to 28 m and tufts 2.4 m apart to 26 m; flowers 0.18–0.32 and maquis 0.55–0.95 of their size; cypresses 0.5–0.68 wide and 2–2.5 times taller, stone pines 0.8–1.05; 2 ms a frame of placing; trunks and boulders solid within 36 m, at most 320; tree shadows from crown blobs (0.36 of the height) with 53% gaps about 1.1 m across; the near cut thinning crowns 2.2 m above the party to a fifth, 5 m nearer the eye than them, only while the view is clouded |
+| The scatter | 16 kinds; trees in 64 m cells drawn to 90–110 m at 0.45 of their mesh detail, the rest in 32 m cells to 26–60 m; rosemary 2.6 m apart at 0.22–0.4 of its size to 28 m and tufts 2.4 m apart to 26 m; flowers 0.18–0.32 and maquis 0.55–0.95 of their size; cypresses 0.5–0.68 wide and 2–2.5 times taller, stone pines 0.8–1.05; laid 16 m past their reach on 4 worker threads at once, 2 ms a frame of showing, dithered away over the last fifth of their reach, a late cell fading in over 0.5 s; trunks and boulders solid within 36 m, at most 320; tree shadows from crown blobs (0.36 of the height) with 53% gaps about 1.1 m across; the near cut thinning crowns 2.2 m above the party to a fifth, 5 m nearer the eye than them, only while the view is clouded |
 | The land's grass | One field over the mountains and the forest: 128 blades a square metre at 0.5 m (±50%) and 6 cm wide, from life 0.5 to full at 0.64, none above 0.88; blended 0.85; near tiles to 34 m, far to 80 m |
 | The regions' sounds | The bed changes past 0.8 (sands), between 0.3 and 0.7 (mountains) and under 0.2 (forest), checked every 0.5 s; footfalls on grass from life 0.55 |
 | The ground's detail | Patches of 32 × 32 cells; 0.5 m cells within about 64 m of the eye, doubling with every doubling of distance over 7 levels; the last 30% of each level's reach folding into the next; chosen again every 0.5 m of travel; drawn out to 256 m past the heightmap, with a 24 m margin outside the view |
@@ -2274,9 +2295,9 @@ python3 .claude/skills/godot-developer/scripts/lint.py --godot "$GODOT"
 
 **The game graphs itself in the debugger.** Run from the editor, Debugger > Monitors shows a
 Game category beside the engine's (`DevMonitors`, `core/dev_monitors.gd`, debug builds only): the
-world's walkers, the grass tiles drawn in all rings, the scattered instances laid and how long the
-last battle-site search took (`game/walkers`, `grass_tiles`, `scatter_instances`,
-`site_search_ms`), and in a fight how long the last foe took to plan (`game/plan_ms`,
+world's walkers, the grass tiles drawn in all rings, the scattered instances laid, the scatter's
+cells still waiting or being worked out, and how long the last battle-site search took
+(`game/walkers`, `grass_tiles`, `scatter_instances`, `scatter_waiting`, `site_search_ms`), and in a fight how long the last foe took to plan (`game/plan_ms`,
 `Tactics.last_plan_ms`). Each system registers its own in `_ready()` and takes them back in
 `_exit_tree()`, so none outlives what it reads.
 
@@ -2305,7 +2326,7 @@ time — never a frame count, since headless frames spin at about 5 µs each whi
 its thread, and a probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time
 cap for the same reason — restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 816 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 820 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
@@ -2393,8 +2414,11 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   limbs; the rock meshes standing where the layout says, solid and sunk with no edge floating,
   every one solid inside so nobody walks into one, and wearing the rock the ground's material was
   tuned to; the scatter round the forest — pines, holm
-  oaks, olives, rosemary, maquis and roots — laid at once in under a second, the trunks round the
-  leader solid, nothing but boulders strewn over the white desert, and white boulders round the
+  oaks, olives, rosemary, maquis and roots — laid at once in under a second, a cell laid on a
+  worker thread standing exactly as one laid on the main thread, the cells ahead streaming in as the
+  leader walks on (the same ones laying at once would lay), each fading in and only those within
+  reach drawn, the trunks round the leader
+  solid, nothing but boulders strewn over the white desert, and white boulders round the
   mountains' rock and the desert's violet ones only in the desert; the ground map reaching the
   sand's shader; a foot on a slip face setting the sand sliding while one on the flat does not; the sands sounding like sand, the mountains' trails like stone and the
   forest like grass, each region with its own ambience; the ground drawn in a few dozen
@@ -2518,7 +2542,8 @@ world/       overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
                           ground_brush.gd (the painter's brush)
                           grass_field.gd  branch_pattern.gd  branching_growth.gd
                           outcrops.gd  outcrop_layout.gd  outcrops.tres (the rock meshes)
-                          scatter.gd  scatter_kind.gd  prop_mesh.gd
+                          scatter.gd  scatter_kind.gd  scatter_placer.gd  scatter_cell.gd
+                          terrain_snapshot.gd  prop_mesh.gd
                           scatter/ (the 16 kinds strewn over the land, .tres)
                           ground.png (the ground map)
                           height.exr (the placeholder continent)

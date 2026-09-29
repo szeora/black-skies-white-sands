@@ -16,7 +16,8 @@ render_mode cull_disabled;
 // under it) it takes on the ground's own colour, sand, earth or the forest's green by the region
 // there, and the faces turned to the sky carry a little of it too, as dust settles. It is lit in
 // the same soft painted values as the ground (paint.gdshaderinc), and like every piece of dressing
-// it opens round the party and folds away off a fight's stage (dressing.gdshaderinc).
+// it opens round the party, folds away off a fight's stage and, strewn by the Scatter, fades in
+// and out at the edge of what is drawn (dressing.gdshaderinc).
 
 #include "res://assets/shaders/noise.gdshaderinc"
 #include "res://assets/shaders/rock.gdshaderinc"
@@ -54,7 +55,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (in_sight_frustum(world_spot, FRAGCOORD.xy)) {
+	if (faded_out(world_spot, FRAGCOORD.xy) || in_sight_cone(world_spot, FRAGCOORD.xy)) {
 		discard;
 	}
 	float footprint = max(length(dFdx(world_spot)), length(dFdy(world_spot)));

@@ -377,7 +377,7 @@ void fragment() {
 	vec3 base = relief ? facing_at(at, footprint) : vec3(0.0, 1.0, 0.0);
 	float steep = 1.0 - base.y;
 
-	if (in_sight_frustum(world_spot, FRAGCOORD.xy)) {
+	if (in_sight_cone(world_spot, FRAGCOORD.xy)) {
 		discard;
 	}
 	if (hole_open > 0.0) {

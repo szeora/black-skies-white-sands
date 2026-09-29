@@ -401,6 +401,7 @@ func _check_rock_surf(world: Overworld, surf: Surf, shore: Vector3, way: Vector3
 				cut[row * ground.columns + column] = maxf(kept[row * ground.columns + column],
 						foot - ground.global_position.y + inland * 1.5)
 	ground.set(&"_heights", cut)
+	ground.call(&"_take_snapshot")
 	surf.find_rocks()
 	var at_cliff: int = 0
 	for rock: Vector3 in surf.rocks:
@@ -419,6 +420,7 @@ func _check_rock_surf(world: Overworld, surf: Surf, shore: Vector3, way: Vector3
 		if Walker.flat(one - shore).length() < 10.0:
 			on_rock += 1
 	ground.set(&"_heights", kept)
+	ground.call(&"_take_snapshot")
 	surf.find_rocks()
 	hero.global_position = stood
 	await _frames(10)
@@ -735,6 +737,8 @@ func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void
 	_expect(solid > 10, "the trunks round the leader are solid on the World layer: %d" % solid)
 	_expect(took < 900.0, "and everything round the leader is laid at once in under a second: "
 			+ "%.0f ms" % took)
+	_check_cell_threads(scatter, ground)
+	await _check_streaming(scatter, ground, hero)
 	hero.global_position = ground.ground_at(BASIN)
 	scatter.follow(hero)
 	await _frames(2)
@@ -748,6 +752,82 @@ func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void
 			+ "the desert: %d, %d astray" % [boulders.size(), far])
 	hero.global_position = stood
 	scatter.follow(hero)
+	pass
+
+# That a cell of the forest worked out on a worker thread stands exactly as one worked out on the
+# main thread, instance for instance and row for row.
+func _check_cell_threads(scatter: Scatter, ground: Terrain) -> void:
+	var index: int = -1
+	for kind: int in range(scatter.kinds.size()):
+		if scatter.kinds[kind].display_name == "Rosemary":
+			index = kind
+	var size: float = ScatterPlacer.cell_of(scatter.kinds[index])
+	var key: Vector3i = Vector3i(floori(FOREST.x / size), floori(FOREST.z / size), index)
+	var here: ScatterCell = ScatterCell.of(key)
+	scatter.placer().lay_out(here)
+	var there: ScatterCell = ScatterCell.of(key)
+	var task: int = WorkerThreadPool.add_task(scatter.placer().lay_out.bind(there))
+	WorkerThreadPool.wait_for_task_completion(task)
+	_expect(not here.records.is_empty() and here.records == there.records
+			and here.buffers == there.buffers and here.solid_spots == there.solid_spots
+			and ground.snapshot() != null,
+			"a cell of rosemary laid on a worker thread stands as it does on the main thread: "
+			+ "%d and %d numbers" % [here.records.size(), there.records.size()])
+	pass
+
+# That walking on streams the cells ahead on the worker threads until nothing is left waiting,
+# the same cells laying everything at once would lay, each fading in from nothing to whole; that
+# every kind dithers away over the last fifth of its reach round the leader; and that only the
+# cells within that reach (and a planning step) are drawn, the ones laid ahead lying hidden.
+func _check_streaming(scatter: Scatter, ground: Terrain, hero: PlayerBody) -> void:
+	hero.global_position = ground.ground_at(FOREST + Vector3(56.0, 0.0, 0.0))
+	var until: int = Time.get_ticks_msec() + 10000
+	var frames: int = 0
+	await _frames(2)
+	while scatter.waiting() > 0 and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+		frames += 1
+	var streamed: int = scatter.placed()
+	scatter.follow(hero)
+	var wait: float = Scatter.APPEAR_SECONDS + 0.5
+	await get_tree().create_timer(wait).timeout
+	var faded: int = 0
+	var fading: int = 0
+	var drawn: int = 0
+	var hidden: int = 0
+	var reach_kept: bool = true
+	var here: Vector2 = Vector2(hero.global_position.x, hero.global_position.z)
+	var cells: Dictionary = scatter.get(&"_cells") as Dictionary
+	for key: Vector3i in cells:
+		var kind: ScatterKind = scatter.kinds[key.z]
+		var size: float = ScatterPlacer.cell_of(kind)
+		var low: Vector2 = Vector2(float(key.x), float(key.y)) * size
+		var gap: float = here.distance_to(here.clamp(low, low + Vector2.ONE * size))
+		var reach: float = kind.reach * Settings.draw_reach()
+		for part: Node in cells[key]:
+			var shown: MultiMeshInstance3D = part as MultiMeshInstance3D
+			var share: Variant = shown.get_instance_shader_parameter(&"shown_share")
+			if share != null:
+				faded += 1
+				fading += 1 if float(share) < 1.0 else 0
+			drawn += 1 if shown.visible else 0
+			hidden += 0 if shown.visible else 1
+			reach_kept = reach_kept and shown.visible == (gap <= reach + Scatter.RESELECT)
+			var paint: ShaderMaterial = shown.multimesh.mesh.surface_get_material(0) \
+					as ShaderMaterial
+			if paint.shader != Scatter.PROXY:
+				var shown_reach: Vector2 = paint.get_shader_parameter(&"shown_reach")
+				reach_kept = reach_kept and is_equal_approx(shown_reach.y, reach) \
+						and is_equal_approx(shown_reach.x, reach * (1.0 - Scatter.FADE_SHARE))
+	print("streamed %d instances in %d frames; %d meshes faded in, %d still fading; %d drawn, "
+			% [streamed, frames, faded, fading, drawn] + "%d laid ahead and hidden" % hidden)
+	_expect(streamed > 0 and scatter.waiting() == 0 and scatter.placed() == streamed,
+			"walking on, the cells ahead stream in on worker threads, the same ones laying all at "
+			+ "once would lay: %d, then %d" % [streamed, scatter.placed()])
+	_expect(faded > 0 and fading == 0, "each streamed cell fades in, and is whole after %.2f s: "
+			% wait + "%d faded, %d still fading" % [faded, fading])
+	_expect(reach_kept and drawn > 0 and hidden > 0, "every kind dithers away over the last "
+			+ "fifth of its reach round the leader, and only the cells within it are drawn")
 	pass
 
 # That the ground map, the image of where rock and damp sand lie, reaches the sand's shader.

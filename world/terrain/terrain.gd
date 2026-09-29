@@ -66,6 +66,7 @@ var _view: Array[Plane] = []
 var _sight: float = 0.0
 var _ground_image: Image = null
 var _ground_bytes: PackedByteArray = PackedByteArray()
+var _snapshot: TerrainSnapshot = TerrainSnapshot.new()
 
 # =================================================================================================
 # METHODS
@@ -73,35 +74,13 @@ var _ground_bytes: PackedByteArray = PackedByteArray()
 
 # The height of the natural ground under a point on the map, in world metres.
 func height_at(x: float, z: float) -> float:
-	if columns < 2 or rows < 2:
-		return global_position.y
-	var across: float = clampf((x - global_position.x - _corner.x) / pixel_size, 0.0,
-			float(columns - 1))
-	var down: float = clampf((z - global_position.z - _corner.y) / pixel_size, 0.0,
-			float(rows - 1))
-	var left: int = mini(int(across), columns - 2)
-	var top: int = mini(int(down), rows - 2)
-	var part_x: float = across - float(left)
-	var part_z: float = down - float(top)
-	var first: int = top * columns + left
-	var upper: float = lerpf(_heights[first], _heights[first + 1], part_x)
-	var lower: float = lerpf(_heights[first + columns], _heights[first + columns + 1], part_x)
-	return global_position.y + lerpf(upper, lower, part_z)
+	return _snapshot.height_at(x, z)
 
 # The ground map at a spot on the map, read at the nearest pixel: rock (r), damp (g), life (b)
 # and the region (a: 1 the desert, 0.5 the mountains, 0 the forest); the open desert where there
 # is no map or the spot lies off it.
 func laid_at(x: float, z: float) -> Color:
-	var image: Image = ground_image()
-	if image == null:
-		return Color(0.0, 0.0, 0.0, 1.0)
-	var pixel: Vector2i = Vector2i(((Vector2(x, z) - extent().position) / pixel_size).round())
-	if pixel.x < 0 or pixel.y < 0 or pixel.x >= image.get_width() \
-			or pixel.y >= image.get_height():
-		return Color(0.0, 0.0, 0.0, 1.0)
-	var at: int = (pixel.y * image.get_width() + pixel.x) * 4
-	return Color8(_ground_bytes[at], _ground_bytes[at + 1], _ground_bytes[at + 2],
-			_ground_bytes[at + 3])
+	return snapshot().laid_at(x, z)
 
 # Which region a spot lies in, from the ground map's alpha: 1 the white desert, 0.5 the
 # mountains, 0 the forest.
@@ -138,6 +117,7 @@ func ground_image() -> Image:
 			image.convert(Image.FORMAT_RGBA8)
 			_ground_image = image
 			_ground_bytes = image.get_data()
+			_take_snapshot()
 	return _ground_image
 
 # Every height sample in metres, row by row from the map's corner (`columns` a row), above the
@@ -152,10 +132,14 @@ func ground_at(point: Vector3) -> Vector3:
 
 # How steep the ground is under a point, in degrees from level.
 func slope_at(x: float, z: float) -> float:
-	var step: float = maxf(pixel_size, 0.25)
-	var along: float = height_at(x + step, z) - height_at(x - step, z)
-	var across: float = height_at(x, z + step) - height_at(x, z - step)
-	return rad_to_deg(atan(Vector2(along, across).length() / (step * 2.0)))
+	return _snapshot.slope_at(x, z)
+
+# The land as it stands now (TerrainSnapshot), for code on a worker thread to read: replaced, never
+# changed, when the heights, the ground map or the terrain's place change.
+func snapshot() -> TerrainSnapshot:
+	if _snapshot.ground.is_empty() and ground_map != null:
+		ground_image()
+	return _snapshot
 
 # The lowest and highest natural ground anywhere on the map, in world metres.
 func height_range() -> Vector2:
@@ -438,6 +422,7 @@ func set_ground_map(value: Texture2D) -> void:
 	ground_map = value
 	_ground_image = null
 	_ground_bytes = PackedByteArray()
+	_take_snapshot()
 	if _relief != null and _paint != null:
 		_paint.set_shader_parameter(&"ground_on", ground_map != null)
 		_paint.set_shader_parameter(&"ground_map", ground_map)
@@ -456,9 +441,16 @@ func set_paint(value: ShaderMaterial) -> void:
 # HOOKS
 # =================================================================================================
 
-# Builds the ground once the terrain enters the tree.
+# Builds the ground once the terrain enters the tree, and follows its place from then on.
 func _ready() -> void:
+	set_notify_transform(true)
 	rebuild()
+	pass
+
+# Takes the land again wherever the terrain is moved to.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED:
+		_take_snapshot()
 	pass
 
 # Picks which patches to draw, and how finely, around the camera looking at them, again whenever
@@ -530,9 +522,11 @@ func _read_heights() -> void:
 	_lowest = 0.0
 	_highest = 0.0
 	if heightmap == null:
+		_take_snapshot()
 		return
 	var image: Image = heightmap.get_image()
 	if image == null or image.is_empty():
+		_take_snapshot()
 		return
 	if image.is_compressed():
 		image.decompress()
@@ -545,6 +539,24 @@ func _read_heights() -> void:
 			_heights[index] = _heights[index] * height_scale + height_offset
 	_measure_range()
 	_corner = -Vector2(float(columns - 1), float(rows - 1)) * pixel_size * 0.5
+	_take_snapshot()
+	pass
+
+# Takes a new snapshot of the land as it stands, which the lookups answer from and worker threads
+# read; the one handed out before is left as it was.
+func _take_snapshot() -> void:
+	var land: TerrainSnapshot = TerrainSnapshot.new()
+	land.origin = global_position if is_inside_tree() else position
+	land.corner = Vector2(land.origin.x, land.origin.z) + _corner
+	land.pixel_size = pixel_size
+	land.columns = columns
+	land.rows = rows
+	land.heights = _heights
+	if _ground_image != null:
+		land.ground = _ground_bytes
+		land.ground_width = _ground_image.get_width()
+		land.ground_height = _ground_image.get_height()
+	_snapshot = land
 	pass
 
 # Notes the lowest and the highest ground from every third sample each way, a margin wider: the

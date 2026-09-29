@@ -333,6 +333,10 @@ sight_feet={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+shown_centre={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 sight_body={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
