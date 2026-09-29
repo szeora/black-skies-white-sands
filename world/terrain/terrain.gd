@@ -324,17 +324,17 @@ func see_through(eye: Vector3, feet: Vector3, delta: float) -> void:
 	if not blocked and _sight <= 0.0:
 		return
 	_sight = move_toward(_sight, 1.0 if blocked else 0.0, SIGHT_RATE * delta)
-	_paint.set_shader_parameter(&"sight_eye", eye)
-	_paint.set_shader_parameter(&"sight_subject", chest)
-	_paint.set_shader_parameter(&"sight_floor", feet.y + SIGHT_FLOOR)
-	_paint.set_shader_parameter(&"sight_open", _sight)
+	_paint.set_shader_parameter(&"hole_eye", eye)
+	_paint.set_shader_parameter(&"hole_subject", chest)
+	_paint.set_shader_parameter(&"hole_floor", feet.y + SIGHT_FLOOR)
+	_paint.set_shader_parameter(&"hole_open", _sight)
 	pass
 
 # Shuts the see-through hole at once, for when nobody is being watched.
 func close_view() -> void:
 	_sight = 0.0
 	if _paint != null:
-		_paint.set_shader_parameter(&"sight_open", 0.0)
+		_paint.set_shader_parameter(&"hole_open", 0.0)
 	pass
 
 # How open the see-through hole is, from shut at 0 to fully open at 1.
@@ -508,15 +508,18 @@ func _on_heightmap_changed() -> void:
 	_refresh()
 	pass
 
-# The camera the ground is being drawn for: the game's, or the editor's own. The editor is
-# reached by name, since an exported game has no editor to name.
+# The camera the ground is being drawn for: the game's, or in the editor the editor's own view,
+# never a camera standing in the edited scene, which would cull the ground to what it sees rather
+# than to where the editor looks. The editor is reached by name, since an exported game has no
+# editor to name.
 func _viewer() -> Camera3D:
-	var seen: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
-	if seen == null and Engine.is_editor_hint() and Engine.has_singleton(&"EditorInterface"):
+	if Engine.is_editor_hint() and Engine.has_singleton(&"EditorInterface"):
 		var editor: Object = Engine.get_singleton(&"EditorInterface")
 		var view: SubViewport = editor.call(&"get_editor_viewport_3d", 0) as SubViewport
-		seen = view.get_camera_3d() if view != null else null
-	return seen
+		var looking: Camera3D = view.get_camera_3d() if view != null else null
+		if looking != null:
+			return looking
+	return get_viewport().get_camera_3d() if get_viewport() != null else null
 
 # Reads the heights into metres and notes the lowest and the highest.
 func _read_heights() -> void:

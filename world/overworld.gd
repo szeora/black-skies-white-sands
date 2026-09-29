@@ -23,6 +23,7 @@ const ASHORE_DEPTH: float = 0.3
 const BED_CHECK: float = 0.5
 const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
 const TALK_REACH: float = 2.5
+const SIGHT_BODY: Vector4 = Vector4(0.9, 0.5, 2.0, 0.6)
 const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 		"res://dialogue/library/banter_rest.tres"]
 
@@ -243,13 +244,18 @@ func _play_region_bed(now: bool) -> void:
 		AudioManager.play_ambience(_bed)
 	pass
 
-# Tells every piece of dressing where the camera looks at the leader from, and how far the view
-# of them is clouded (WorldCamera.clouded), so crags and trees open round the party only while
-# something solid hides most of them (dressing.gdshaderinc); nothing opens while a fight stands.
+# Tells every piece of dressing and the ground where the camera looks at the leader from, and the
+# leader's silhouette, so whatever covers them on screen is cut through (sight.gdshaderinc); and
+# how far the view of them is clouded (WorldCamera.clouded), which thins the crowns between them
+# and the camera (dressing.gdshaderinc). Nothing is cut while a fight stands.
 func _open_sight(open: bool) -> void:
+	var feet: Vector3 = player.get_global_transform_interpolated().origin
 	RenderingServer.global_shader_parameter_set(&"sight_eye", camera.global_position)
+	RenderingServer.global_shader_parameter_set(&"sight_feet", feet)
+	RenderingServer.global_shader_parameter_set(&"sight_body", SIGHT_BODY if open
+			else Vector4.ZERO)
 	RenderingServer.global_shader_parameter_set(&"sight_subject",
-			player.global_position + Vector3.UP * Terrain.SIGHT_CHEST)
+			feet + Vector3.UP * Terrain.SIGHT_CHEST)
 	RenderingServer.global_shader_parameter_set(&"sight_open", camera.clouded if open else 0.0)
 	pass
 

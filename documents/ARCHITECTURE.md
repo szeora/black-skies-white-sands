@@ -947,14 +947,22 @@ World (Node3D)
   held, the pause menu opens, or the camera leaves the scene. `turn()`, `tilt()`, `face()` and
   `pitch_to()` do it from code. Walking reads the camera's right and back each frame, so up is
   always up the screen, however turned. `yaw()` is the bearing in radians.
-  **It shows the party through what stands in the way only when that hides most of them**
+  **Whatever covers the leader on screen is cut through** (`assets/shaders/sight.gdshaderinc`,
+  shared by the dressing, the rocks and the ground): every fragment inside the pyramid from the
+  camera to the leader's silhouette — `Overworld.SIGHT_BODY`, 0.9 m to each side of them, from
+  their knees (0.5 m) to over their head (2 m), and more than 0.6 m nearer the camera than they are
+  — is dithered away, whether anything solid stands there or not, so a crown, a branch, a boulder
+  or a coast's cliff never hides them, and a bush beside them or only shin-high stays. The world
+  sets it every frame from the leader's drawn position (`Overworld._open_sight()`: `sight_eye`,
+  `sight_feet`, `sight_body`, all zero while a fight stands). Physics rays used to decide this,
+  and leaves have no bodies, which is why canopies hid the party. **Rays still decide the rest**
   (`_cloak()`): it casts nine rays from the camera to the leader's body (`VEIL_SPOTS`, a 3 × 3 over
   feet, chest and head), and once `CLOUDED_FROM` (0.6) of them meet a solid body (the World layer:
   an outcrop, the tower, a trunk's or a boulder's shape) `clouded` eases up to 1, and back down
   once the view has been clear for `VEIL_LINGER` (0.75 s). The world hands `clouded` to every piece
-  of dressing as `sight_open` (`Overworld._open_sight()`, dressing.gdshaderinc), which dithers the
-  hole round the line to the party; a plain mesh in the way (a tower's walls) fades to
-  `transparency 0.8` instead. A trunk or a bush that hides a sliver of the party never opens it,
+  of dressing as `sight_open` (`Overworld._open_sight()`, dressing.gdshaderinc), which thins the
+  crowns between the camera and the party (the near cut); a plain mesh in the way (a tower's
+  walls) fades to `transparency 0.8`. A trunk or a bush that hides a sliver of the party never opens it,
   and nothing is faded any more by a ray that merely touches it — the ghostly, half-drawn rocks
   the old veil left (a transparent mesh drawn from both sides sorts its own faces wrongly).
   The ground opens its own hole (`Terrain.see_through()`) only where it hides the leader's chest
@@ -1569,8 +1577,8 @@ how deep the water is over a spot.
   bent by the one wind by how high each vertex stands and its leaves fluttering on top — and every
   rock mesh by `rock.gdshader`. Both include `assets/shaders/dressing.gdshaderinc`, which reads
   global uniforms the world sets every frame (`Overworld._open_sight()`, `_mark_stage()`): **the
-  see-through hole**, where anything close to the line from the eye to the party's chest and above
-  their knees is dithered away, as the ground's own hole does; **the near cut**, where a tree's
+  party's silhouette** (sight.gdshaderinc), where anything covering the leader on screen is
+  dithered away, as the ground's own is; **the near cut**, where a tree's
   crown between the camera and the party, nearer the eye than they are, is thinned to a fifth, as
   isometric games thin whatever stands in front of the player, so the forest floor round the party
   stays in view; and **the stage**, where whatever stands on a fight's stage folds to its origin
@@ -2186,7 +2194,8 @@ Every number here exists to be overwritten.
 | The sand's look | Ripples 0.36 m at 0.055 slope, swell 2.8 m at 0.06, grain 5 cm at 0.24 slope, specks 2.5 cm in three sizes swinging the tone 16%, rock from 48° of slope, 12% of 5 cm grains able to glint |
 | The brushwork (off) | Sweeps 9 × 2.6 m, bristles 5–11 cm apart, grooves 3.5 mm deep swinging the tone 8%; ripples at 35% under it; light in three values at 0, 0.42 and 1, mixed 20% over the smooth light; the ground map warped 0.9 m |
 | A stage on the dunes | Gentle is the footprint within 1.5 m of its mean level and nothing steeper than 35° under it, all of it 0.3 m above the water; the camera at least 1 m up |
-| The see-through hole | 3.5 m around the line from the eye to the leader's chest (1.2 m up), from 0.5 m above their feet; opens and shuts at 4 a second |
+| The silhouette cut | Everything inside the pyramid from the camera to the leader: 0.9 m each side, from 0.5 m (the knees) to 2 m over their feet, more than 0.6 m nearer the camera than they are; always on while they walk |
+| The ground's hole | Besides the cut: 3.5 m around the line from the eye to the leader's chest (1.2 m up), from 0.5 m above their feet, once the ground hides both chest and head; opens and shuts at 4 a second |
 | Vignette | 0.3 toward the corners, from 55% of the way out |
 | Battle camera | Wide shot 32 m back, FOV 55°; shoulder shot 5 m back, 2.25 m up, 2.75 m to the right, looking 10 m ahead along the line to the enemies at 1.5 m up; browsing 6.5 m back, 2.25 m up, 2.5 m to the right, the gaze swung 18° round the seat; an enemy seen from 12 m beyond the party (16 m least) and 7 m up, aimed 30% back toward them; easing 5 per second |
 | Battlefield | Two lines 8 m apart, 4 m between neighbours (more for a bigger body); the footprint 20 × 24 m |
@@ -2541,7 +2550,7 @@ assets/      fonts/       Spectral-Regular.ttf  Cinzel-Black.otf
              shaders/     spark  lurking_shadow  night  night_sky  sand  water  water_stars
                           rim  wet  vignette  grass  meadow  rock  foliage  shadow_proxy  flap
                           (.gdshader)
-                          noise  wind  swash  water  night_sky  rock  blade  paint  dressing
+                          noise  wind  swash  water  night_sky  rock  blade  paint  dressing  sight
                           (.gdshaderinc, shared)
                           ripples  sand_marks  grass_bend (.glsl, the scrolling fields)
              models/      mixamo/  xbot.glb  mixamo_bones.tres  SOURCE.md  moves/ (shared clips)

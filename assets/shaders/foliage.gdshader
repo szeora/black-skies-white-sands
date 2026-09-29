@@ -32,7 +32,6 @@ uniform float cut : hint_range(0.0, 1.0) = 0.5;
 uniform float backlight : hint_range(0.0, 1.0) = 0.3;
 uniform float leaf_roughness : hint_range(0.0, 1.0) = 0.75;
 uniform float bark_roughness : hint_range(0.0, 1.0) = 0.9;
-uniform float sight_radius = 4.0;
 uniform bool crowned = false;
 uniform float cut_margin = 5.0;
 uniform float cut_crown = 2.2;
@@ -67,7 +66,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (in_sight_hole(world_spot, FRAGCOORD.xy, sight_radius) || (crowned
+	if (in_sight_frustum(world_spot, FRAGCOORD.xy) || (crowned
 			&& in_near_cut(world_spot, FRAGCOORD.xy, cut_margin, cut_crown, cut_share))) {
 		discard;
 	}

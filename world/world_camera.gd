@@ -6,10 +6,11 @@ extends Camera3D
 # ahead of them, turned and tilted with the mouse or the right stick. Tilted down to look up, it
 # swings under toward the leader's feet and shows the sky; its arm never goes into the ground
 # (`ground_mask`), pulled in at once where the ground rises behind the party and let out again
-# slowly. What stands in the way is shown through only when it hides most of the leader
-# (`CLOUDED_FROM` of the rays to their body): then `clouded` rises, which opens the see-through
-# hole in the ground and the dressing (Overworld, dressing.gdshaderinc) and fades any plain mesh in
-# the way (a tower's walls); a trunk, a bush or a boulder that hides a sliver never does.
+# slowly. Whatever covers the leader on screen, leaves included, is cut through by the dressing's
+# and the ground's shaders themselves (sight.gdshaderinc, fed by the Overworld). The rays this
+# casts only decide the rest: once most of the leader's body is hidden (`CLOUDED_FROM` of them),
+# `clouded` rises, which thins the crowns between them and the camera and fades any plain mesh in
+# the way (a tower's walls).
 
 # =================================================================================================
 # ELEMENTS

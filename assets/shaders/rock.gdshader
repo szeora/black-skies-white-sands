@@ -30,7 +30,6 @@ uniform float pale : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D surface_normal : hint_normal, filter_linear_mipmap;
 uniform bool surface_on = false;
 uniform float surface_share : hint_range(0.0, 2.0) = 1.0;
-uniform float sight_radius = 3.0;
 uniform float mesh_lift = 1.2;
 uniform float foot_reach = 1.4;
 uniform float foot_share : hint_range(0.0, 1.0) = 0.85;
@@ -55,7 +54,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (in_sight_hole(world_spot, FRAGCOORD.xy, sight_radius)) {
+	if (in_sight_frustum(world_spot, FRAGCOORD.xy)) {
 		discard;
 	}
 	float footprint = max(length(dFdx(world_spot)), length(dFdy(world_spot)));

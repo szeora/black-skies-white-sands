@@ -2,10 +2,8 @@
 // Scatter, and the rock of the Outcrops), from global uniforms the world sets (project.godot,
 // [shader_globals]):
 //
-// - the see-through hole: while `sight_open` is up, anything standing close to the line from the
-//   eye (`sight_eye`) to the party's chest (`sight_subject`), and higher than their knees, is
-//   dithered away, so a canopy or a crag between the camera and the party never hides them, the
-//   way the ground's own hole does (sand.gdshader);
+// - the party's silhouette (sight.gdshaderinc): whatever covers the leader on screen, between
+//   the camera and them, is dithered away, so a canopy, a branch or a crag never hides them;
 // - the near cut: a tree's crown standing between the camera and the party, nearer the eye than
 //   they are and higher than a trunk, is mostly dithered away, as top-down games thin the trees
 //   between the camera and the player, so the forest floor round the party stays in view and only
@@ -17,10 +15,11 @@
 //   its corner on the map and its size in metres), so dressing can read the ground it stands on.
 // Needs noise.gdshaderinc.
 
+#include "res://assets/shaders/sight.gdshaderinc"
+
 global uniform sampler2D land_heights;
 global uniform sampler2D land_map;
 global uniform vec4 land_area;
-global uniform vec3 sight_eye;
 global uniform vec3 sight_subject;
 global uniform float sight_open;
 global uniform vec4 stage_area;
@@ -51,20 +50,6 @@ bool in_near_cut(vec3 spot, vec2 fragment, float margin, float crown, float shar
 	float nearer = smoothstep(0.0, 3.0, span - margin - along);
 	float lifted = smoothstep(0.0, 1.0, spot.y - (sight_subject.y - 1.2) - crown);
 	return nearer * lifted * share * sight_open > bayer4(fragment);
-}
-
-// Whether a fragment of dressing at a spot in the world falls in the see-through hole, `radius`
-// round the line from the eye to the party, dithered at its rim.
-bool in_sight_hole(vec3 spot, vec2 fragment, float radius) {
-	if (sight_open <= 0.0) {
-		return false;
-	}
-	vec3 line = sight_subject - sight_eye;
-	float along = clamp(dot(spot - sight_eye, line) / max(dot(line, line), 0.001), 0.0, 1.0);
-	float off = length(spot - (sight_eye + line * along));
-	float hole = 1.0 - smoothstep(radius * 0.5, radius, off);
-	hole *= step(along, 0.97) * step(sight_subject.y - 0.8, spot.y);
-	return hole * sight_open > bayer4(fragment);
 }
 
 // The height of the ground under a spot of the map, or far below where there is no land.

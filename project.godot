@@ -329,6 +329,14 @@ sight_eye={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+sight_feet={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+sight_body={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 sight_subject={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
