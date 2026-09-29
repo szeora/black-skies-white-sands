@@ -770,7 +770,9 @@ Small, specific, and easy to lose track of otherwise:
 ## 8. Technical foundations
 
 - **Autosave discipline** — S: after each battle and on entering the world.
-- **String table** — S now, painful later: every player-facing string is inline.
+- **String table** — built (architecture §17b): text goes through `tr()`, `locale/messages.pot`
+  is written by `tests/strings.py`. Left: a language setting, fragment-built rules text, and the
+  first translation, whenever there is one.
 - **Controller support** — M: the input map is rebindable; menus and the battle cursor need focus
   navigation, and the 3D camera needs a stick.
 

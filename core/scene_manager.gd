@@ -43,13 +43,13 @@ func go_to(path: String) -> void:
 		return
 	_busy = true
 	await _dim(1.0)
-	loading.text = LOADING
+	loading.text = tr(LOADING)
 	loading.show()
 	await get_tree().process_frame
 	var error: Error = await _change_in_background(path)
 	if error != OK:
 		push_error("SceneManager could not load %s: %s" % [path, error_string(error)])
-		loading.text = FAILED % [path.get_file(), error_string(error)]
+		loading.text = tr(FAILED) % [path.get_file(), error_string(error)]
 		await get_tree().create_timer(FAILED_HOLD).timeout
 	await get_tree().process_frame
 	await get_tree().process_frame

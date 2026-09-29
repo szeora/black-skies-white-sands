@@ -234,7 +234,7 @@ func bound_event(action: StringName) -> InputEvent:
 func label_for(action: StringName) -> String:
 	var event: InputEvent = bound_event(action)
 	if event == null:
-		return "unbound"
+		return tr("unbound")
 	elif event is InputEventKey:
 		var key: InputEventKey = event as InputEventKey
 		var code: Key = key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
@@ -242,7 +242,7 @@ func label_for(action: StringName) -> String:
 			code = DisplayServer.keyboard_get_keycode_from_physical(code)
 		return OS.get_keycode_string(code)
 	elif event is InputEventMouseButton:
-		return "Mouse %d" % (event as InputEventMouseButton).button_index
+		return tr("Mouse %d") % (event as InputEventMouseButton).button_index
 	return event.as_text()
 
 # Whether another bindable action already answers to the same event.

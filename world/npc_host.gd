@@ -97,7 +97,7 @@ func _on_talked() -> void:
 		Npc.Role.RECRUIT:
 			var one: Character = npc.record
 			if _save_data.recruit(one):
-				_hud.announce("%s joins you" % one.display_name)
+				_hud.announce(tr("%s joins you") % one.display_name)
 				guest = null
 				npc.get_parent().remove_child(npc)
 				npc.queue_free()

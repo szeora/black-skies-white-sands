@@ -12,9 +12,10 @@ extends Resource
 # METHODS
 # =================================================================================================
 
-# One line with the speakers' names and calling filled into its placeholders.
+# One line in the player's language, with the speakers' names and calling filled into its
+# placeholders.
 func spoken(line: Line, dreamer: Character, guest: Character) -> String:
-	return line.text.format({
+	return tr(line.text).format({
 		"name": guest.display_name,
 		"calling": guest.calling(),
 		"dreamer": dreamer.display_name,

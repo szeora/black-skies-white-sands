@@ -23,6 +23,7 @@ func _ready() -> void:
 	_check_migration()
 	_check_backup()
 	_check_stored_enums()
+	_check_translation()
 	_check_omen()
 	print("SHEET done fails=%d" % _fails)
 	get_tree().quit()
@@ -224,6 +225,30 @@ func _check_backup() -> void:
 	SaveManager.delete(3)
 	_expect(not SaveManager.has_save(3) and not FileAccess.file_exists(path + AtomicFile.BACKUP),
 			"deleting a slot takes its backup with it")
+	pass
+
+# That the text a player reads goes through the string table: a translation laid in for a locale
+# turns a save slot's line into its words, template and difficulty both, and taking it out again
+# gives the English back.
+func _check_translation() -> void:
+	var words: Translation = Translation.new()
+	words.locale = "pt_BR"
+	words.add_message("%s, day %d, %s", "%s, dia %d, %s")
+	words.add_message("Twilight", "Crepúsculo")
+	TranslationServer.add_translation(words)
+	var was: String = TranslationServer.get_locale()
+	var run: SaveData = GameState.new_run()
+	run.day = 3
+	SaveManager.save(3, run)
+	TranslationServer.set_locale("pt_BR")
+	var spoken: String = SaveManager.describe(3)
+	TranslationServer.set_locale(was)
+	TranslationServer.remove_translation(words)
+	var plain: String = SaveManager.describe(3)
+	SaveManager.delete(3)
+	_expect(spoken.ends_with(", dia 3, Crepúsculo") and plain.ends_with(", day 3, Twilight"),
+			"a slot's line speaks the player's language: %s, and English again: %s"
+			% [spoken, plain])
 	pass
 
 # That the enums a save stores as numbers keep them: a member moved or taken out would turn every

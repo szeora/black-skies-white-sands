@@ -197,7 +197,7 @@ func _offer_banter() -> void:
 	if near == _company:
 		return
 	_company = near
-	hud.prompt("Talk with %s" % near.record.display_name if near != null else "")
+	hud.prompt(tr("Talk with %s") % near.record.display_name if near != null else "")
 	pass
 
 # Talks with a lingering companion, the two turning to each other: the next of the placeholder
@@ -265,7 +265,7 @@ func _mark_stage(standing: bool) -> void:
 # The corner map's marks: the tower, the packs (but not those lying in wait as rocks), the relics
 # and the party.
 func _map_marks() -> Array[MapMark]:
-	var roll: Array[MapMark] = [MapMark.of(Vector2.ZERO, "Tower", HOME_TINT, MARK_WIDE)]
+	var roll: Array[MapMark] = [MapMark.of(Vector2.ZERO, tr("Tower"), HOME_TINT, MARK_WIDE)]
 	for group: EnemyGroup in _groups:
 		if is_instance_valid(group) and not group.lurking():
 			roll.append(MapMark.of(Vector2(group.global_position.x, group.global_position.z),

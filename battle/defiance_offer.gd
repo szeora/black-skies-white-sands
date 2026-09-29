@@ -28,5 +28,5 @@ static func of(who: Entity, what: Action, against: Entity) -> DefianceOffer:
 
 # The offer as the prompt reads it: who may defy whom, with what, and what it costs.
 func line() -> String:
-	return "%s may defy %s with %s  (%d essence)" % [defier.title(), mover.title(),
+	return tr("%s may defy %s with %s  (%d essence)") % [defier.title(), mover.title(),
 			deed.display_name, deed.price(defier)]

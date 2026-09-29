@@ -79,21 +79,21 @@ func expected() -> float:
 func lines(indent: String = "") -> PackedStringArray:
 	var found: PackedStringArray = []
 	if entangled:
-		found.append("%s%s  is entangled: nothing happens" % [indent, order.actor.title()])
+		found.append(tr("%s%s  is entangled: nothing happens") % [indent, order.actor.title()])
 	if holds != null:
-		found.append("%s%s  holds %s for an enemy's move" % [indent, order.actor.title(),
+		found.append(tr("%s%s  holds %s for an enemy's move") % [indent, order.actor.title(),
 				holds.display_name])
 	for blow: Hit in blows:
 		if blow.missed:
-			found.append("%s%s  misses" % [indent, blow.target.title()])
+			found.append(tr("%s%s  misses") % [indent, blow.target.title()])
 			continue
 		var crit: String = ""
 		if blow.chance > 0.0:
-			crit = "  (%d crit, %d%%)" % [blow.crit_amount(), roundi(blow.chance * 100.0)]
+			crit = tr("  (%d crit, %d%%)") % [blow.crit_amount(), roundi(blow.chance * 100.0)]
 		var why: String = "  (%s)" % ", ".join(blow.remarks) if not blow.remarks.is_empty() \
 				else ""
-		found.append("%s%s  %d damage%s%s%s" % [indent, blow.target.title(), blow.amount, crit,
-				why, "  KO" if blow.lethal() else ""])
+		found.append(tr("%s%s  %d damage%s%s%s") % [indent, blow.target.title(), blow.amount, crit,
+				why, tr("  KO") if blow.lethal() else ""])
 	for flow: PoolChange in flows:
 		found.append(indent + flow.line())
 	for dose: ElementChange in doses:
@@ -107,6 +107,6 @@ func lines(indent: String = "") -> PackedStringArray:
 		found.append_array(gate.then.lines(indent + "    "))
 		var other: PackedStringArray = gate.otherwise.lines(indent + "    ")
 		if not other.is_empty():
-			found.append(indent + "  otherwise")
+			found.append(indent + tr("  otherwise"))
 			found.append_array(other)
 	return found

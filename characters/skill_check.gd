@@ -122,18 +122,18 @@ func roll(rolls: RandomNumberGenerator) -> bool:
 # What the roll reads as over the roller: never its numbers, only how it went, criticals marked.
 func verdict() -> String:
 	if critical:
-		return "CRITICAL SUCCESS"
+		return tr("CRITICAL SUCCESS")
 	elif fumbled:
-		return "CRITICAL FAILURE"
-	return "SUCCESS" if passed else "FAILURE"
+		return tr("CRITICAL FAILURE")
+	return tr("SUCCESS") if passed else tr("FAILURE")
 
 # The check as it reads in a preview: who rolls which skill, and against what, never the
 # difficulty itself.
 func line() -> String:
 	var kind: String = Skills.NAMES[skill]
 	if rival == null:
-		return "%s test (%s)" % [kind, actor.title()]
-	return "%s vs %s" % [kind, Skills.NAMES[against]]
+		return tr("%s test (%s)") % [kind, actor.title()]
+	return tr("%s vs %s") % [kind, Skills.NAMES[against]]
 
 # =================================================================================================
 # OPERATIONS

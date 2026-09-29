@@ -197,7 +197,7 @@ func act(on: bool) -> void:
 
 # Shows the damage a pending action would do over the body, or KO if it would land it.
 func forecast(amount: int, lethal: bool) -> void:
-	omen.text = "KO" if lethal else "-%d" % amount
+	omen.text = tr("KO") if lethal else tr("-%d") % amount
 	omen.show()
 	pass
 
@@ -235,7 +235,7 @@ func show_popup(text: String, shade: Color) -> void:
 # The fall of a Nightmare or an enemy Character: a flash, a DOWN, and the body fading away.
 func sink() -> void:
 	flash(FELL_TINT)
-	show_popup("DOWN", FELL_TINT)
+	show_popup(tr("DOWN"), FELL_TINT)
 	_lay_down_marks()
 	var fall: Tween = create_tween()
 	fall.tween_interval(FLASH_TIME)
@@ -246,7 +246,7 @@ func sink() -> void:
 # The fall of a companion: a flash, an UNCONSCIOUS, and the body toppling but staying.
 func collapse() -> void:
 	flash(FELL_TINT)
-	show_popup("UNCONSCIOUS", FELL_TINT)
+	show_popup(tr("UNCONSCIOUS"), FELL_TINT)
 	_lay_down_marks()
 	var fall: Tween = create_tween()
 	fall.tween_interval(FLASH_TIME)
@@ -286,7 +286,7 @@ func dress() -> void:
 	for one: Condition in entity.worn():
 		chips.add_child(EntityView.chip(one.display_name, one.tint, one.blurb))
 	if entity.held != null:
-		chips.add_child(EntityView.chip("Defiant", Palette.GOLD, "Holds %s ready"
+		chips.add_child(EntityView.chip(tr("Defiant"), Palette.GOLD, tr("Holds %s ready")
 				% entity.held.display_name))
 	pass
 

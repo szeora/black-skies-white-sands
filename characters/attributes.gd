@@ -88,4 +88,4 @@ func shifted(kind: Kind, amount: int) -> Attributes:
 
 # The four scores as one short line of tags.
 func line() -> String:
-	return "STR %d  DEX %d  INT %d  PSY %d" % [strength, dexterity, intellect, psyche]
+	return tr("STR %d  DEX %d  INT %d  PSY %d") % [strength, dexterity, intellect, psyche]

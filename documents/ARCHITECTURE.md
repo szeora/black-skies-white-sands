@@ -1847,6 +1847,39 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
 
 ---
 
+## 17b. Text and translation — `locale/`, `tests/strings.py`
+
+**Every piece of text a player reads can be translated**, by Godot's gettext flow; the English in
+the code and the data is the source language, and no translation ships yet. The rules:
+
+- **Text written in a script goes through `tr()`**, or `TranslationServer.translate()` in a
+  static function, **before it is filled in**: `tr("%s joins you") % one.display_name`, never
+  `tr("%s joins you" % name)`, so the template is one entry for the translator. A count takes
+  `tr_n()` (the map's pins). A sentence split over lines for width is joined inside the call.
+- **Data text** (names, blurbs, dialogue lines) is translated where it is read out:
+  `Entity.title()`, `Item.title()`, `Character.calling()` and `Dialogue.spoken()` translate what they
+  return, and a name or blurb set straight on a control is translated by the control itself
+  (Godot's auto-translation). A control is never found by its text, since its text is the source
+  string (the new-game panel lights its pickers that way, which works only because it compares
+  the source strings).
+- **A control whose text is built from translated parts turns its own translation off**
+  (`auto_translate_mode` Disabled): the sheet's rich text and a deed card's, whose markup would
+  otherwise be read as words, and the game's name on the title, which is a name.
+- **The string table** is `locale/messages.pot`, written by `python3 tests/strings.py` from the
+  `tr()` calls, the constants of display text it lists (`DISPLAY_CONSTANTS`: the difficulties,
+  the settings' names, the attributes and skills, the glossary), the scenes' text properties and
+  the data's text fields (`DATA_FIELDS`). Godot's own generator reads neither constants nor custom
+  resources, which is why it exists. A language is the template copied to `pt_BR.po` (Poedit) and
+  added under Project Settings > Localization > Translations; `OS.get_locale_language()` would pick
+  it, a setting to choose it is not built. **Checked with pseudolocalization**
+  (`internationalization/pseudolocalization/use_pseudolocalization`): every translated string
+  shows accented and bracketed, so a plain one on a screenshot is one that bypasses the table. The
+  sheet probe lays in a two-line Portuguese translation and reads a slot's line in it.
+- **Not yet right for a real translation**: an Ability's rules text is assembled from fragments
+  (`Ability.summary()`), which word order in another language will fight; the glossary finds its
+  keywords by their English names in the text; and a scar's name is written into the save in the
+  language it was taken in.
+
 ## 18. Art, sound and feel
 
 - **`assets/shaders/night_sky.gdshader`** is the 3D sky: a `sky` shader over the whole dome, a gradient
@@ -2260,7 +2293,7 @@ time — never a frame count, since headless frames spin at about 5 µs each whi
 its thread, and a probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time
 cap for the same reason — restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 813 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 814 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
@@ -2524,7 +2557,8 @@ documents/   GAME.md (the design)  RPG (Obsolete).md (the design before it, for 
              KITS.md (today's placeholder kits)  ARCHITECTURE.md  ROADMAP.md
              TERRAIN.md (the heightmap guide)  .gdignore (kept out of the game's resources)
              references/  Class Cards (PT BR).pdf  Combat Interface.png (the battle mockup)
-tests/       run.sh  probes/  (the committed probe suite, §22)
+tests/       run.sh  probes/  (the committed probe suite, §22)  doccheck.py  strings.py
+locale/      messages.pot (the string table, §17b)
 ```
 
 ---

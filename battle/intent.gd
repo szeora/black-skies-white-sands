@@ -57,11 +57,11 @@ func aims_at(unit: Entity) -> bool:
 func label(numbers: bool) -> String:
 	var aim: String = ""
 	if deed.kind == Action.Kind.DEFIANCE:
-		aim = "held"
+		aim = tr("held")
 	elif target != null:
 		aim = target.title()
 	elif deed.target == Action.Target.FOES:
-		aim = "Everyone"
+		aim = tr("Everyone")
 	var told: String = "%s > %s" % [deed.display_name, aim] if not aim.is_empty() \
 			else deed.display_name
 	if numbers and forecast > 0:

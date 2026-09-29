@@ -6,6 +6,7 @@ extends MenuTab
 # =================================================================================================
 
 const EMPTY: String = "(empty)"
+const DEED_LISTS: Array[String] = ["Actions: %s", "Spells: %s", "Defiances: %s"]
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
 const CELL_SIZE: Vector2 = Vector2(146.0, 88.0)
 const LEAD_SIZE: Vector2 = Vector2(300.0, 88.0)
@@ -37,56 +38,57 @@ var _pick: Trait = null
 func tinted(text: String, shade: Color) -> String:
 	return "[color=#%s]%s[/color]" % [shade.to_html(false), text]
 
-# The whole sheet as BBCode: name, calling, attributes, pools, skills, traits and scars.
+# The whole sheet as BBCode: name, calling, attributes, pools, skills, traits and scars, each part
+# in the player's language, since the sheet's label does not translate markup of its own.
 func describe(one: Character, save_data: SaveData) -> String:
 	var score: Attributes = one.attributes()
 	var whole: Vitals = one.vitals()
 	var out: PackedStringArray = []
-	out.append("[font_size=30]%s[/font_size]" % one.display_name)
+	out.append("[font_size=30]%s[/font_size]" % tr(one.display_name))
 	if not one.cognomen.is_empty():
-		out.append("[i]%s[/i]" % one.cognomen)
-	out.append("%s   level %d%s" % [one.calling(), one.level,
-			"   (%d to take)" % save_data.pending(one) if save_data.pending(one) > 0 else ""])
+		out.append("[i]%s[/i]" % tr(one.cognomen))
+	out.append(tr("%s   level %d%s") % [one.calling(), one.level,
+			tr("   (%d to take)") % save_data.pending(one) if save_data.pending(one) > 0 else ""])
 	if not one.story.is_empty():
-		out.append(one.story)
+		out.append(tr(one.story))
 	out.append("")
 	var marks: PackedStringArray = []
 	for kind: Attributes.Kind in Attributes.NAMES:
-		marks.append(tinted("%s %d" % [Attributes.NAMES[kind], score.value(kind)],
+		marks.append(tinted("%s %d" % [tr(Attributes.NAMES[kind]), score.value(kind)],
 				Attributes.TINTS[kind]))
 	out.append("   ".join(marks))
-	out.append("Life %d / %d   Energy %d   Power %d / %d   Essence %d / %d" % [
+	out.append(tr("Life %d / %d   Energy %d   Power %d / %d   Essence %d / %d") % [
 			one.life(), whole.life, whole.energy, one.power(), whole.power, one.essence(),
 			whole.essence])
 	out.append("")
 	for kind: Attributes.Kind in Attributes.NAMES:
 		var skills: PackedStringArray = []
 		for skill: Skills.Kind in Skills.under(kind):
-			skills.append("%s %d" % [Skills.NAMES[skill], one.skill(skill)])
+			skills.append("%s %d" % [tr(Skills.NAMES[skill]), one.skill(skill)])
 		out.append(tinted("   ".join(skills), Attributes.TINTS[kind]))
 	out.append("")
 	var paths: PackedStringArray = []
 	for path: Archetype in one.archetypes:
-		paths.append("%s (%s)" % [path.display_name, path.blurb])
-	out.append("Archetypes: %s" % ", ".join(paths))
+		paths.append("%s (%s)" % [tr(path.display_name), tr(path.blurb)])
+	out.append(tr("Archetypes: %s") % ", ".join(paths))
 	var rules: PackedStringArray = []
 	for rule: Passive in one.passives():
-		rules.append(rule.display_name)
-	out.append("Passives: %s" % ", ".join(rules))
+		rules.append(tr(rule.display_name))
+	out.append(tr("Passives: %s") % ", ".join(rules))
 	for kind: int in range(Action.KINDS.size()):
 		var deeds: PackedStringArray = []
 		for deed: Action in one.deeds():
 			if deed.kind == kind and not deed is Use:
-				deeds.append("%s (%d)" % [deed.display_name, deed.cost])
-		out.append("%ss: %s" % [Action.KINDS[kind], ", ".join(deeds)])
+				deeds.append("%s (%d)" % [tr(deed.display_name), deed.cost])
+		out.append(tr(DEED_LISTS[kind]) % ", ".join(deeds))
 	var picks: PackedStringArray = []
 	for pick: Trait in one.traits:
-		picks.append(pick.display_name)
-	out.append("Traits: %s" % (", ".join(picks) if not picks.is_empty() else "none yet"))
+		picks.append(tr(pick.display_name))
+	out.append(tr("Traits: %s") % (", ".join(picks) if not picks.is_empty() else tr("none yet")))
 	var hurts: PackedStringArray = []
 	for scar: Scar in one.scars:
-		hurts.append(scar.line())
-	out.append("Scars: %s" % (", ".join(hurts) if not hurts.is_empty() else "none"))
+		hurts.append(tr(scar.line()))
+	out.append(tr("Scars: %s") % (", ".join(hurts) if not hurts.is_empty() else tr("none")))
 	return "\n".join(out)
 
 # =================================================================================================
@@ -109,7 +111,7 @@ func refresh(save_data: SaveData) -> void:
 		pip.custom_minimum_size = CELL_SIZE
 		grid.add_child(pip)
 		_dress_pip(pip, one)
-	note.text = "Party level %d    %d experience toward the next" % [save_data.party_level(),
+	note.text = tr("Party level %d    %d experience toward the next") % [save_data.party_level(),
 			save_data.toward()]
 	_paint()
 	pass
@@ -180,9 +182,11 @@ func _paint() -> void:
 	face.texture = _shown.portrait_image()
 	lines.text = describe(_shown, _save_data)
 	Widgets.clear(slots)
-	slots.add_child(_worn("Outfit", _shown.outfit if not _shown.outfit.is_empty() else EMPTY))
-	slots.add_child(_worn("Ring", _shown.ring.title() if _shown.ring != null else EMPTY))
-	slots.add_child(_aside("Rings are changed on the Inventory page."))
+	slots.add_child(_worn(tr("Outfit"), _shown.outfit if not _shown.outfit.is_empty()
+			else tr(EMPTY)))
+	slots.add_child(_worn(tr("Ring"), _shown.ring.title() if _shown.ring != null
+			else tr(EMPTY)))
+	slots.add_child(_aside(tr("Rings are changed on the Inventory page.")))
 	_build_levels()
 	pass
 
@@ -194,9 +198,9 @@ func _build_levels() -> void:
 		return
 	var next: int = _shown.level + 1
 	var gain: Label = Label.new()
-	gain.text = "%s reaches level %d: %d more Life, and a point into one attribute%s" % [
+	gain.text = tr("%s reaches level %d: %d more Life, and a point into one attribute%s") % [
 			_shown.display_name, next, 10 + _shown.attributes().strength,
-			", and a second Archetype" if _shown.second_path_due() else ""]
+			tr(", and a second Archetype") if _shown.second_path_due() else ""]
 	gain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	levels.add_child(gain)
 	var points: HBoxContainer = HBoxContainer.new()
@@ -237,7 +241,7 @@ func _build_levels() -> void:
 	var take: Button = Button.new()
 	take.custom_minimum_size = PICK_SIZE
 	take.focus_mode = Control.FOCUS_ALL
-	take.text = "Take level %d" % next
+	take.text = tr("Take level %d") % next
 	take.disabled = _raise < 0 or (_shown.second_path_due() and _path == null) \
 			or (not picks.is_empty() and _pick == null)
 	take.pressed.connect(_on_taken)

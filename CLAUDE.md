@@ -90,6 +90,8 @@ fiction as display text.
   --godot "$GODOT"` lints every script headless through the editor's language server, on a scratch
   copy so the open editor's cache is never touched. The project turns on `untyped_declaration` and
   `inferred_declaration`, so the editor flags a missing type as it is typed.
+- **Player text goes through `tr()`** (the template, before it is filled) and the string table is
+  regenerated with `python3 tests/strings.py` when text changes; architecture §17b has the rules.
 - **The probe suite lives in `tests/probes/`** and runs with `tests/run.sh` (every probe, or the
   ones named); it registers each probe as the last autoload, runs it headless and restores
   `project.godot` even on failure. Run it after every change that matters, and add or extend a probe

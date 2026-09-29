@@ -200,9 +200,9 @@ func _dress(card: PanelContainer, unit: Entity, lead: bool) -> void:
 # The pools line under a card's Life bar.
 func _spirit(unit: Entity) -> String:
 	if not unit.alive():
-		return "Unconscious"
+		return tr("Unconscious")
 	var whole: Vitals = unit.vitals()
-	return "%d / %d en  %d / %d pw  %d / %d es" % [unit.energy, whole.energy, unit.power,
+	return tr("%d / %d en  %d / %d pw  %d / %d es") % [unit.energy, whole.energy, unit.power,
 			whole.power, unit.essence, whole.essence]
 
 # Refills a card's marks: one chip per element stack, Condition and held Defiance.
@@ -217,8 +217,8 @@ func _mark(row: HBoxContainer, unit: Entity) -> void:
 	for one: Condition in unit.worn():
 		row.add_child(EntityView.chip(one.display_name, one.tint, one.blurb))
 	if unit.held != null:
-		row.add_child(EntityView.chip("Defiant", Palette.GOLD,
-				"Holds %s ready" % unit.held.display_name))
+		row.add_child(EntityView.chip(tr("Defiant"), Palette.GOLD,
+				tr("Holds %s ready") % unit.held.display_name))
 	pass
 
 # Shows over a card which foes mean to strike that ally next, or hides the alert.
@@ -227,7 +227,7 @@ func _warn(alert: Label, unit: Entity) -> void:
 	for foe: Entity in unit.threats:
 		if is_instance_valid(foe) and foe.alive() and not names.has(foe.title()):
 			names.append(foe.title())
-	alert.text = "!  Targeted by %s" % ", ".join(names)
+	alert.text = tr("!  Targeted by %s") % ", ".join(names)
 	alert.get_parent().visible = unit.alive() and not names.is_empty()
 	pass
 

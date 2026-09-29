@@ -30,8 +30,8 @@ func setup(save_data: SaveData) -> void:
 func refresh() -> void:
 	if _save_data == null:
 		return
-	days.text = "Day %d" % _save_data.day
-	purse.text = "%d Sora   %d in the inventory" % [_save_data.inventory.currency,
+	days.text = tr("Day %d") % _save_data.day
+	purse.text = tr("%d Sora   %d in the inventory") % [_save_data.inventory.currency,
 			_save_data.inventory.items.size()]
 	pass
 

@@ -92,8 +92,8 @@ func _exit_tree() -> void:
 
 # Repaints the stair's sign with whether the floor above is open yet.
 func _open_floors() -> void:
-	stair.display_name = "Climb to the second floor" if _upstairs_open() \
-			else "Raise the tower to open the floor above"
+	stair.display_name = tr("Climb to the second floor") if _upstairs_open() \
+			else tr("Raise the tower to open the floor above")
 	stair.refresh()
 	pass
 
@@ -154,7 +154,7 @@ func _cue() -> void:
 	elif npcs != null and npcs.guest != null and is_instance_valid(npcs.guest):
 		hud.prompt(npcs.guest.cue())
 	elif _guest != null:
-		hud.prompt("E    Talk to %s" % _guest.record.display_name)
+		hud.prompt(tr("E    Talk to %s") % _guest.record.display_name)
 	else:
 		hud.prompt("")
 	pass
@@ -219,7 +219,7 @@ func _on_interacted() -> void:
 				GameState.doorway = &"stair"
 				SceneManager.go_to(SceneManager.LOFT)
 			else:
-				hud.prompt("The stair is dark.  Raise the tower first.")
+				hud.prompt(tr("The stair is dark.  Raise the tower first."))
 	pass
 
 # Re-seats the folk and repaints the HUD after a night's rest.

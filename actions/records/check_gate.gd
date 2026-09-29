@@ -52,6 +52,7 @@ func line() -> String:
 	for one: SkillCheck in checks:
 		names.append(one.line())
 	if names.is_empty():
-		return "%d%%  certain" % roundi(chance() * 100.0)
-	return "%d%%  %s %s" % [roundi(chance() * 100.0), "if it wins" if wanted else "if it fails",
+		return tr("%d%%  certain") % roundi(chance() * 100.0)
+	return tr("%d%%  %s %s") % [roundi(chance() * 100.0),
+			tr("if it wins") if wanted else tr("if it fails"),
 			", ".join(names)]

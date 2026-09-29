@@ -20,25 +20,27 @@ signal moved_on()
 # Fills the result screen from a finished battle and shows it.
 func show_result(result: BattleResult) -> void:
 	AudioManager.play_sound(&"won" if result.won else &"fell")
-	verdict.text = "Game Over" if result.perished else "Victory" if result.won else "Defeat"
+	verdict.text = tr("Game Over") if result.perished \
+			else tr("Victory") if result.won else tr("Defeat")
 	var rows: PackedStringArray = [
-		"Rounds  %d" % result.rounds,
-		"Sora  +%d" % result.currency,
-		"Enemies down  %d" % result.slain,
-		"Fallen  %d" % result.lost,
-		"Returning  %s" % (", ".join(result.survivors) if result.survivors.size() > 0 else "none"),
+		tr("Rounds  %d") % result.rounds,
+		tr("Sora  +%d") % result.currency,
+		tr("Enemies down  %d") % result.slain,
+		tr("Fallen  %d") % result.lost,
+		tr("Returning  %s") % (", ".join(result.survivors) if result.survivors.size() > 0
+				else tr("none")),
 		"",
 	]
 	rows.append_array(result.goals)
 	rows.append_array(result.scars)
 	for one: Character in result.lost_forever:
-		rows.append("%s is gone for good" % one.display_name)
+		rows.append(tr("%s is gone for good") % one.display_name)
 	if result.banished:
-		rows.append("The Dreamer wakes at the tower")
+		rows.append(tr("The Dreamer wakes at the tower"))
 	if result.perished:
-		rows.append("The Dreamer is dead. This journey is over.")
+		rows.append(tr("The Dreamer is dead. This journey is over."))
 	lines.text = "\n".join(rows)
-	onward.text = "Return to the title" if result.perished else "Continue"
+	onward.text = tr("Return to the title") if result.perished else tr("Continue")
 	show()
 	pass
 

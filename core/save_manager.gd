@@ -97,17 +97,17 @@ func readable(raw: Dictionary) -> bool:
 # file's fields alone, loading none of the resources a run is rebuilt from.
 func describe(slot: int) -> String:
 	if not has_save(slot):
-		return "empty"
+		return tr("empty")
 	var raw: Dictionary = _peek(slot)
 	if raw.is_empty():
-		return "unreadable"
+		return tr("unreadable")
 	var day: int = int(raw.get("day", 1))
 	var led: String = _leader_name(raw)
 	if bool(raw.get("over", false)):
-		return "%s fell on day %d, the journey is over" % [led, day]
+		return tr("%s fell on day %d, the journey is over") % [led, day]
 	var mode: int = clampi(int(raw.get("difficulty", SaveData.Difficulty.TWILIGHT)), 0,
 			SaveData.MODES.size() - 1)
-	return "%s, day %d, %s" % [led, day, SaveData.MODES[mode]]
+	return tr("%s, day %d, %s") % [led, day, tr(SaveData.MODES[mode])]
 
 # =================================================================================================
 # OPERATIONS
@@ -126,12 +126,12 @@ func _peek(slot: int) -> Dictionary:
 func _leader_name(raw: Dictionary) -> String:
 	var roll: Array = raw.get("roster", []) as Array
 	if roll.is_empty() or roll[0] is not Dictionary:
-		return "nobody"
+		return tr("nobody")
 	var first: Dictionary = roll[0] as Dictionary
 	if first.has("name"):
 		return str(first["name"])
 	var template: Character = Character.template(StringName(str(first.get("id", ""))))
-	return template.display_name if template != null else "nobody"
+	return template.display_name if template != null else tr("nobody")
 
 # -------------------------------------------------------------------------------------------------
 

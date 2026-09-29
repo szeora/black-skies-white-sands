@@ -141,6 +141,6 @@ func advance_day() -> String:
 	var omen: DailyEvent = save_data.advance_day(rolls, omens())
 	var line: String = ""
 	if omen != null:
-		line = "%s — %s" % [omen.display_name, omen.befall(save_data, rolls)]
+		line = "%s — %s" % [tr(omen.display_name), omen.befall(save_data, rolls)]
 	day_advanced.emit(save_data.day)
 	return line

@@ -103,6 +103,26 @@ after_order = NodePath("../Busy")
   warnings (style), `input_devices/joypads/ignore_joypad_on_unfocused_application` (a pad drives
   only the focused window), and physics interpolation for anything moving on the physics tick.
 
+## Text a player reads
+
+- **Translate the template, then fill it**: `tr("%s joins you") % name`, never
+  `tr("%s joins you" % name)`, which is a different string for every name. `tr_n()` for counts;
+  `TranslationServer.translate()` where there is no object (a `static func`); it returns a
+  `StringName`, which still takes `%`.
+- **A control translates its own text** (auto-translation), so a data string set straight on a
+  Label or Button needs no `tr()`, and the control's `text` stays the source string: never find a
+  control by its text. **A control whose text is built from translated parts turns that off**
+  (`auto_translate_mode` Disabled), or it translates the whole again and reads BBCode as words; so
+  does a name that is not to be translated (the game's title).
+- **Godot's template generator reads `tr()` calls and scene text only**, not constants of display
+  text or a custom resource's string fields; a project with either needs its own extractor, or its
+  text never reaches the translator.
+- **Check with pseudolocalization**
+  (`internationalization/pseudolocalization/use_pseudolocalization`): every string that passes
+  through a translation shows accented and bracketed, so a screenshot shows at a glance what
+  bypasses it, and where a label cannot fit longer text. A probe can lay in a `Translation` at
+  runtime (`add_message`, `TranslationServer.add_translation`, `set_locale`) and read a line back.
+
 ## Shaders
 
 - Keep shader parameters uniform-driven and set them from a script that owns the visual, so the same

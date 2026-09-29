@@ -41,7 +41,7 @@ static func spent(what: Item) -> Reward:
 
 # The preview text: what is gained or spent, and from whom.
 func line() -> String:
-	var what: String = item.title() if item != null else "%d Sora" % currency
+	var what: String = item.title() if item != null else tr("%d Sora") % currency
 	if lost:
-		return "spends %s" % (item.article.display_name if item != null else what)
-	return "gains %s%s" % [what, " from %s" % from.title() if from != null else ""]
+		return tr("spends %s") % (item.article.display_name if item != null else what)
+	return tr("gains %s%s") % [what, tr(" from %s") % from.title() if from != null else ""]

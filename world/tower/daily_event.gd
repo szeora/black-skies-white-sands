@@ -27,7 +27,7 @@ func befall(save_data: SaveData, rolls: RandomNumberGenerator) -> String:
 	var one: Character = strangers[rolls.randi() % strangers.size()].copied()
 	one.in_party = false
 	save_data.roster.append(one)
-	return "%s  %s joins the tower." % [blurb, one.display_name]
+	return tr("%s  %s joins the tower.") % [blurb, one.display_name]
 
 # =================================================================================================
 # OPERATIONS

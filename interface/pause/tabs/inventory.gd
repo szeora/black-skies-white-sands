@@ -60,7 +60,7 @@ func refresh(save_data: SaveData) -> void:
 	_build_who(party)
 	_build_rows()
 	bust.seat(_shown)
-	note.text = "%d Sora    %d in the bag" % [save_data.inventory.currency,
+	note.text = tr("%d Sora    %d in the bag") % [save_data.inventory.currency,
 			save_data.inventory.items.size()]
 	pass
 
@@ -94,7 +94,7 @@ func _build_tabs() -> void:
 	Widgets.clear(tabs)
 	for index: int in range(FILTER_NAMES.size()):
 		var mark: Button = Button.new()
-		mark.text = FILTER_NAMES[index]
+		mark.text = tr(FILTER_NAMES[index])
 		mark.flat = true
 		mark.focus_mode = Control.FOCUS_NONE
 		mark.add_theme_font_size_override(&"font_size", 20)
@@ -147,17 +147,17 @@ func _build_rows() -> void:
 func _build_worn() -> void:
 	Widgets.clear(worn)
 	var outfit: Label = Label.new()
-	outfit.text = "Outfit: %s" % (_shown.outfit if not _shown.outfit.is_empty() else "none")
+	outfit.text = tr("Outfit: %s") % (_shown.outfit if not _shown.outfit.is_empty() else "none")
 	worn.add_child(outfit)
 	if _shown.ring == null:
 		var bare: Label = Label.new()
-		bare.text = "Ring: none"
+		bare.text = tr("Ring: none")
 		worn.add_child(bare)
 		return
 	var pip: Button = Button.new()
 	pip.custom_minimum_size = Vector2(0.0, 40.0)
 	pip.focus_mode = Control.FOCUS_ALL
-	pip.text = "Ring: %s    take off" % _shown.ring.title()
+	pip.text = tr("Ring: %s    take off") % _shown.ring.title()
 	pip.pressed.connect(func() -> void:
 			_save_data.take_ring(_shown)
 			refresh(_save_data))
@@ -167,8 +167,8 @@ func _build_worn() -> void:
 # The respec a Tonic of Rebirth opens: pick a class, then one of its archetypes, then drink.
 func _build_rebirth() -> void:
 	var head: Label = Label.new()
-	head.text = "%s drinks the Tonic of Rebirth: every level is given up and taken again as " \
-			% _shown.display_name + "the party's experience allows. Choose a class and an archetype."
+	head.text = tr("%s drinks the Tonic of Rebirth: every level is given up and taken again as "
+			+ "the party's experience allows. Choose a class and an archetype.") % _shown.display_name
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rows.add_child(head)
 	var kinds: HBoxContainer = HBoxContainer.new()
@@ -193,7 +193,7 @@ func _build_rebirth() -> void:
 				_reborn = null
 				_kind = null
 				refresh(_save_data)))
-	rows.add_child(_deed("Back", func() -> void:
+	rows.add_child(_deed(tr("Back"), func() -> void:
 			_reborn = null
 			_kind = null
 			refresh(_save_data)))
@@ -211,7 +211,7 @@ func _row(item: Item, bearer: Character) -> HBoxContainer:
 	var lines: Label = Label.new()
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lines.text = "%s    %s%s\n%s" % [item.title(), item.article.category(),
-			"    worn by %s" % bearer.display_name if bearer != null else "",
+			tr("    worn by %s") % bearer.display_name if bearer != null else "",
 			item.article.blurb]
 	lines.add_theme_font_size_override(&"font_size", 16)
 	if bearer != null:
@@ -219,7 +219,7 @@ func _row(item: Item, bearer: Character) -> HBoxContainer:
 	row.add_child(lines)
 	if item.slot() == Article.Slot.RING:
 		if bearer != _shown:
-			row.add_child(_deed("Put on %s" % _shown.display_name, func() -> void:
+			row.add_child(_deed(tr("Put on %s") % _shown.display_name, func() -> void:
 					_save_data.wear_ring(_shown, item)
 					refresh(_save_data)))
 		return row
@@ -227,11 +227,11 @@ func _row(item: Item, bearer: Character) -> HBoxContainer:
 	if brew == null or not brew.calm_use():
 		return row
 	if brew.rebirth:
-		row.add_child(_deed("Drink", func() -> void:
+		row.add_child(_deed(tr("Drink"), func() -> void:
 				_reborn = item
 				refresh(_save_data)))
 		return row
-	row.add_child(_deed("Use", func() -> void:
+	row.add_child(_deed(tr("Use"), func() -> void:
 			_shown.recover(brew.restores, brew.amount * item.tier)
 			_save_data.inventory.remove(item)
 			refresh(_save_data)))

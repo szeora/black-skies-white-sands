@@ -69,7 +69,7 @@ func damage_on(actor: Entity, mark: Entity, share: float = 1.0) -> Hit:
 	if actor.stack(&"poison") > 0:
 		remarks.append(Element.named(&"poison"))
 	if mark.frailty() != 1.0:
-		remarks.append("Fractured" if mark.frailty() > 1.0 else "Warded")
+		remarks.append(tr("Fractured") if mark.frailty() > 1.0 else tr("Warded"))
 	var amount: int = roundi(maxf(sum, 0.0) * actor.damage_scale(self) * mark.frailty() * share)
 	var made: Hit = Hit.upon(mark, actor, amount, attribute)
 	made.deed = self
@@ -128,24 +128,24 @@ func summary() -> String:
 	var parts: PackedStringArray = []
 	var driven: String = _driven_text()
 	if harm > 0:
-		parts.append("%d%s damage" % [harm, driven])
+		parts.append(tr("%d%s damage") % [harm, driven])
 	if mend > 0:
-		parts.append("restores %d%s %s" % [mend, driven, Vitals.POOLS[restores]])
+		parts.append(tr("restores %d%s %s") % [mend, driven, Vitals.POOLS[restores]])
 	if cleanse:
-		parts.append("ends every harmful element and Condition")
+		parts.append(tr("ends every harmful element and Condition"))
 	var laid: PackedStringArray = []
 	if element != null and stacks > 0:
 		laid.append("%d %s" % [stacks, element.display_name])
 	if condition != null:
 		laid.append(condition.display_name)
 	if not laid.is_empty():
-		var rider: String = " and ".join(laid)
+		var rider: String = tr(" and ").join(laid)
 		if kind != Kind.DEFIANCE or answer == Answer.STRIKE:
 			rider += _check_text()
 		parts.append(rider)
 	var text: String = "; ".join(parts)
 	if kind == Kind.DEFIANCE:
-		return "Held against %s. %s%s." % [_answered_text(), _answer_text(),
+		return tr("Held against %s. %s%s.") % [_answered_text(), _answer_text(),
 				": " + text if not text.is_empty() else ""]
 	return text.left(1).to_upper() + text.substr(1) + "." if not text.is_empty() else blurb
 
@@ -265,8 +265,8 @@ func _driven_text() -> String:
 	if might <= 0.0:
 		return ""
 	var named: String = Attributes.NAMES[attribute]
-	var shares: Dictionary[float, String] = {0.25: "a quarter of ", 0.5: "half ", 1.0: "",
-			2.0: "twice "}
+	var shares: Dictionary[float, String] = {0.25: tr("a quarter of "), 0.5: tr("half "), 1.0: "",
+			2.0: tr("twice ")}
 	for share: float in shares:
 		if absf(might - share) < 0.01:
 			return " + %s%s" % [shares[share], named]
@@ -276,24 +276,24 @@ func _driven_text() -> String:
 func _check_text() -> String:
 	match check:
 		Check.TEST:
-			return ", unless the target passes a %s Test" % Skills.NAMES[resist]
+			return tr(", unless the target passes a %s Test") % Skills.NAMES[resist]
 		Check.CONTEST:
-			return ", if your %s beats their %s" % [Skills.NAMES[skill], Skills.NAMES[resist]]
+			return tr(", if your %s beats their %s") % [Skills.NAMES[skill], Skills.NAMES[resist]]
 	return ""
 
 # What a Defiance does to the move it is held for.
 func _answer_text() -> String:
 	match answer:
 		Answer.CANCEL:
-			return "Cancels the move" + _check_text()
+			return tr("Cancels the move") + _check_text()
 		Answer.INTERCEPT:
-			return "Takes the blow in the ally's place" + _check_text()
-	return "Strikes first"
+			return tr("Takes the blow in the ally's place") + _check_text()
+	return tr("Strikes first")
 
 # Which moves a Defiance answers.
 func _answered_text() -> String:
-	var answers_to: String = "an enemy's Spell" if against_spells else "an enemy's move"
-	return answers_to + (" aimed at you" if personal else "")
+	var answers_to: String = tr("an enemy's Spell") if against_spells else tr("an enemy's move")
+	return answers_to + (tr(" aimed at you") if personal else "")
 
 # Whether one unit may be aimed at by this: a living enemy for a strike, a living friend for help.
 func _suits(actor: Entity, one: Entity) -> bool:

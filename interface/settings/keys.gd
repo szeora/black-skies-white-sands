@@ -55,9 +55,9 @@ func repaint() -> void:
 		pip.add_theme_color_override(&"font_color", LISTEN_TINT if action == _listening
 				else (CLASH_TINT if clash else CALM_TINT))
 	if _listening != &"":
-		note.text = LISTEN_NOTE % Settings.NAMES.get(_listening, String(_listening))
+		note.text = tr(LISTEN_NOTE) % tr(Settings.NAMES.get(_listening, String(_listening)))
 	else:
-		note.text = CLASH_NOTE if tangled else CALM_NOTE
+		note.text = tr(CLASH_NOTE) if tangled else tr(CALM_NOTE)
 	pass
 
 # =================================================================================================

@@ -235,7 +235,7 @@ func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 		one.strain = whole.essence - kept.essence
 	for one: Character in result.fell:
 		var kind: Attributes.Kind = result.fell[one]
-		_wound(one, Scar.taken(SCAR_NAME % Attributes.NAMES[kind], kind), result)
+		_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
 		one.hurt = maxi(one.vitals().life - 1, 0)
 	if result.banished or result.perished:
 		in_world = false
@@ -263,8 +263,8 @@ func _wound(one: Character, scar: Scar, result: BattleResult) -> void:
 		return
 	if not one.doomed():
 		one.take_scar(scar)
-		result.scars.append("%s takes a scar: -1 %s" % [one.display_name,
-				Attributes.NAMES[scar.attribute]])
+		result.scars.append(tr("%s takes a scar: -1 %s") % [one.display_name,
+				tr(Attributes.NAMES[scar.attribute])])
 		return
 	if not one.immortal():
 		if difficulty != Difficulty.DAWN:

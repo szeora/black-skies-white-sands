@@ -146,11 +146,11 @@ func calling() -> String:
 	var path: Archetype = archetype()
 	var parts: PackedStringArray = []
 	if race != null:
-		parts.append(race.display_name)
+		parts.append(tr(race.display_name))
 	if vocation != null:
-		parts.append(vocation.display_name)
+		parts.append(tr(vocation.display_name))
 	if path != null:
-		parts.append(path.display_name)
+		parts.append(tr(path.display_name))
 	return " ".join(parts)
 
 # -------------------------------------------------------------------------------------------------

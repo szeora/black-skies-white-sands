@@ -56,7 +56,7 @@ func _ready() -> void:
 # Repaints the rows for the NPC's role.
 func _refresh() -> void:
 	title.text = _npc.title()
-	purse.text = "%d Sora" % _save_data.inventory.currency
+	purse.text = tr("%d Sora") % _save_data.inventory.currency
 	Widgets.clear(rows)
 	match _npc.role:
 		Npc.Role.HEALER:
@@ -66,7 +66,7 @@ func _refresh() -> void:
 		Npc.Role.MERCHANT:
 			_shop_rows()
 	if rows.get_child_count() == 0:
-		rows.add_child(_line("Nothing to be done here now."))
+		rows.add_child(_line(tr("Nothing to be done here now.")))
 	pass
 
 # One row per scarred Character, each with its scars and a button to heal them.
@@ -77,7 +77,7 @@ func _heal_rows() -> void:
 		var marks: PackedStringArray = []
 		for scar: Scar in one.scars:
 			marks.append(scar.line())
-		rows.add_child(_row("%s    %s" % [one.display_name, ", ".join(marks)], "Heal",
+		rows.add_child(_row(tr("%s    %s") % [one.display_name, ", ".join(marks)], tr("Heal"),
 				func() -> void:
 					_save_data.heal(one)
 					_refresh()))
@@ -88,12 +88,12 @@ func _smith_rows() -> void:
 	for item: Item in _save_data.rings():
 		var cost: int = _save_data.raise_ring_cost(item)
 		var bearer: Character = _save_data.bearer_of(item)
-		var label: String = "%s%s" % [item.title(), "    worn by %s" % bearer.display_name
+		var label: String = tr("%s%s") % [item.title(), tr("    worn by %s") % bearer.display_name
 				if bearer != null else ""]
 		if cost < 0:
-			rows.add_child(_line("%s    at its highest tier" % label))
+			rows.add_child(_line(tr("%s    at its highest tier") % label))
 			continue
-		var pip: HBoxContainer = _row(label, "Raise a tier: %d Sora" % cost, func() -> void:
+		var pip: HBoxContainer = _row(label, tr("Raise a tier: %d Sora") % cost, func() -> void:
 				_save_data.raise_ring(item)
 				_refresh())
 		(pip.get_child(1) as Button).disabled = _save_data.inventory.currency < cost
@@ -104,7 +104,7 @@ func _smith_rows() -> void:
 func _shop_rows() -> void:
 	for article: Article in _npc.stock:
 		var pip: HBoxContainer = _row("%s    %s" % [article.display_name, article.blurb],
-				"Buy: %d Sora" % article.value, func() -> void:
+				tr("Buy: %d Sora") % article.value, func() -> void:
 					_save_data.buy(article)
 					_refresh())
 		(pip.get_child(1) as Button).disabled = _save_data.inventory.currency < article.value

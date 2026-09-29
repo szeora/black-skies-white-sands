@@ -38,11 +38,11 @@ const TURN_RATE: float = 8.0
 
 # The prompt shown when the party stands close enough to talk.
 func cue() -> String:
-	return "E    Talk to %s" % title()
+	return tr("E    Talk to %s") % title()
 
 # The name over the head: the Character's own, with the role it serves in.
 func title() -> String:
-	var called: String = record.display_name if record != null else "Someone"
+	var called: String = record.display_name if record != null else tr("Someone")
 	return called if ROLE_NAMES[role].is_empty() else "%s, %s" % [called, ROLE_NAMES[role]]
 
 # Holds still and turns to face something, for a conversation.

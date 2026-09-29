@@ -357,7 +357,7 @@ func _back() -> void:
 	pip.name = "Entry%d" % (_pips.size() + 1)
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.custom_minimum_size = Vector2(DeedCard.WIDE, ENTRY_HIGH)
-	pip.text = "Back"
+	pip.text = tr("Back")
 	pip.pressed.connect(func() -> void: AudioManager.play_sound(&"pick"))
 	pip.pressed.connect(open_root)
 	pip.focus_entered.connect(func() -> void: glossary.hide())
@@ -409,7 +409,7 @@ func _keyword_box(word: String, meaning: Dictionary) -> PanelContainer:
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lines)
 	var title: Label = Label.new()
-	title.text = "%s  ·  %s" % [word, meaning["kind"]]
+	title.text = "%s  ·  %s" % [tr(word), tr(meaning["kind"])]
 	title.add_theme_font_size_override(&"font_size", BOX_TITLE)
 	title.add_theme_color_override(&"font_color", meaning["tint"])
 	lines.add_child(title)
@@ -457,7 +457,7 @@ func _refresh() -> void:
 		if card.has_focus():
 			reason = why
 	if held:
-		reason = "Watching %s    Z or C to return to %s" % [_battle.watched.title(),
+		reason = tr("Watching %s    Z or C to return to %s") % [_battle.watched.title(),
 				_unit.title()]
 	hint.text = reason
 	hint.visible = not reason.is_empty()
@@ -470,15 +470,15 @@ func _why(deed: Action, option: StringName = &"") -> String:
 		return ""
 	if not deed.affordable(_unit):
 		var pool: String = Vitals.POOLS[deed.pool()]
-		return "Not enough %s — %d of %d%s" % [pool, _unit.pool_left(deed.pool()),
+		return tr("Not enough %s — %d of %d%s") % [pool, _unit.pool_left(deed.pool()),
 				deed.price(_unit), "" if deed.kind == Action.Kind.ACTION
-				else ".  %s comes back on Rest" % pool]
+				else tr(".  %s comes back on Rest") % pool]
 	if deed.kind == Action.Kind.DEFIANCE and _unit.held != null:
-		return "%s is already held ready" % _unit.held.display_name
+		return tr("%s is already held ready") % _unit.held.display_name
 	var orders: Array[Order] = (deed as Use).targets_for(_unit, _battle, option) \
 			if deed is Use else deed.targets(_unit, _battle)
 	if orders.is_empty():
-		return "Nothing to aim it at"
+		return tr("Nothing to aim it at")
 	return ""
 
 # Whether any deed in a group can be used right now.
@@ -501,10 +501,10 @@ func _group_why(group: int) -> String:
 		if not reason.is_empty() and not reasons.has(reason):
 			reasons.append(reason)
 	if group == Entity.ITEM_GROUP and Use.stocked(_unit).is_empty():
-		return "The bag holds nothing to use in a fight"
+		return tr("The bag holds nothing to use in a fight")
 	if reasons.is_empty():
 		return ""
-	return reasons[0] if reasons.size() == 1 else "Nothing here can be used yet"
+	return reasons[0] if reasons.size() == 1 else tr("Nothing here can be used yet")
 
 # Scrolls the log to its newest line, a frame later so the container has laid it out first.
 func _scroll_log() -> void:
@@ -596,7 +596,7 @@ func _chip_marks(unit: Entity, wide: float) -> HBoxContainer:
 	for one: Condition in unit.worn():
 		row.add_child(_chip_mark(one.tint, "%s: %s" % [one.display_name, one.blurb]))
 	if unit.held != null:
-		row.add_child(_chip_mark(Palette.GOLD, "Defiant: holds %s ready"
+		row.add_child(_chip_mark(Palette.GOLD, tr("Defiant: holds %s ready")
 				% unit.held.display_name))
 	return row
 
@@ -619,7 +619,7 @@ func _chip_skin(tint: Color) -> StyleBoxFlat:
 
 # Shows the round number.
 func _on_round(number: int) -> void:
-	tally.text = "Round %d" % number
+	tally.text = tr("Round %d") % number
 	pass
 
 # Rebuilds the turn order: whoever is acting, then everyone still to act this round.
@@ -640,8 +640,8 @@ func _on_turn(unit: Entity) -> void:
 	_standing = false
 	_playing = false
 	cards.refresh()
-	tell("%s's turn" % unit.title())
-	announce("%s's Turn" % unit.title())
+	tell(tr("%s's turn") % unit.title())
+	announce(tr("%s's Turn") % unit.title())
 	_build_page()
 	if unit.team == Entity.Team.ALLY:
 		_slide_in()
@@ -722,11 +722,11 @@ func _on_preview(outcome: Outcome) -> void:
 	lines.append_array(outcome.lines())
 	var pool: String = Vitals.POOLS[deed.pool()].to_lower()
 	if outcome.holds != null:
-		lines.append("%d %s when it is enacted, nothing now" % [deed.price(_unit), pool])
+		lines.append(tr("%d %s when it is enacted, nothing now") % [deed.price(_unit), pool])
 	else:
 		lines.append("%d %s" % [outcome.cost, pool])
-	lines.append("A and D to aim, E to confirm, Q to go back" if not _candidates_empty()
-			else "E to confirm, Q to go back")
+	lines.append(tr("A and D to aim, E to confirm, Q to go back") if not _candidates_empty()
+			else tr("E to confirm, Q to go back"))
 	aim.text = "\n".join(lines)
 	tip.show()
 	pass

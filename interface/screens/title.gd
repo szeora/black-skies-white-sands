@@ -182,12 +182,12 @@ func _build_menu() -> void:
 	_wipe(menu)
 	var kept: int = _newest()
 	if kept > 0:
-		_pip(menu, "Continue", _on_load.bind(kept))
-	_pip(menu, "New Game", _on_new)
+		_pip(menu, tr("Continue"), _on_load.bind(kept))
+	_pip(menu, tr("New Game"), _on_new)
 	if kept > 0:
-		_pip(menu, "Load Game", open_slots)
-	_pip(menu, "Settings", _on_settings)
-	_pip(menu, "Exit", _on_exit)
+		_pip(menu, tr("Load Game"), open_slots)
+	_pip(menu, tr("Settings"), _on_settings)
+	_pip(menu, tr("Exit"), _on_exit)
 	_lay_out()
 	pass
 
@@ -195,10 +195,10 @@ func _build_menu() -> void:
 func _build_slots() -> void:
 	_wipe(slate)
 	for slot: int in range(1, SLOTS + 1):
-		var pip: Button = _pip(slate, "Slot %d  %s" % [slot, _slot_line(slot)],
+		var pip: Button = _pip(slate, tr("Slot %d  %s") % [slot, _slot_line(slot)],
 				_on_load.bind(slot))
 		pip.disabled = not _usable(slot)
-	_pip(slate, "Back", open_menu)
+	_pip(slate, tr("Back"), open_menu)
 	_lay_out()
 	pass
 
@@ -222,7 +222,7 @@ func _newest() -> int:
 # Loads a slot and flies into the world.
 func _on_load(slot: int) -> void:
 	if not GameState.load_slot(slot):
-		notice.text = "That save could not be read."
+		notice.text = tr("That save could not be read.")
 		return
 	_start()
 	pass

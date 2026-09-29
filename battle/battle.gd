@@ -195,13 +195,15 @@ func show_intents() -> void:
 # The battle log line for an order: who does what to whom.
 static func deed_line(order: Order) -> String:
 	if order.readying:
-		return "%s holds %s ready" % [order.actor.title(), order.action.display_name]
+		return TranslationServer.translate("%s holds %s ready") % [order.actor.title(),
+				order.action.display_name]
 	var aim: String = ""
 	if order.target != null and order.target != order.actor:
-		aim = " on %s" % order.target.title()
+		aim = TranslationServer.translate(" on %s") % order.target.title()
 	elif order.target == null and order.action.target == Action.Target.FOES:
-		aim = " on every enemy"
-	return "%s uses %s%s" % [order.actor.title(), order.action.display_name, aim]
+		aim = TranslationServer.translate(" on every enemy")
+	return TranslationServer.translate("%s uses %s%s") % [order.actor.title(),
+			order.action.display_name, aim]
 
 # The objectives this battle is fought under.
 func goals() -> Array[Objective]:
@@ -322,7 +324,7 @@ func _ready() -> void:
 	runner.settled.connect(_on_settled)
 	runner.began.connect(_on_began)
 	runner.fractured.connect(func(unit: Entity) -> void:
-			hud.tell("%s is Fractured" % unit.title()))
+			hud.tell(tr("%s is Fractured") % unit.title()))
 	controller.glanced.connect(func(_unit: Entity) -> void: _peek())
 	controller.passed.connect(_on_turn_asked)
 	controller.previewed.connect(_on_previewed)
@@ -476,8 +478,8 @@ func _settle_offer(yes: bool) -> void:
 	_offers.clear()
 	_resume = _pending.order
 	_pending = null
-	hud.tell("%s defies %s" % [offer.defier.title(), offer.mover.title()])
-	hud.announce("%s defies!" % offer.defier.title())
+	hud.tell(tr("%s defies %s") % [offer.defier.title(), offer.mover.title()])
+	hud.announce(tr("%s defies!") % offer.defier.title())
 	runner.push(reply)
 	pass
 
@@ -497,7 +499,7 @@ func _resume_deed() -> void:
 		cleanup.effects.append(ConditionChange.off(mover, defied))
 		cleanup.flows.append(PoolChange.drain(mover, order.action.pool(),
 				order.action.price(mover), "defied"))
-		hud.tell("%s's %s is defied" % [mover.title(), order.action.display_name])
+		hud.tell(tr("%s's %s is defied") % [mover.title(), order.action.display_name])
 		runner.react(cleanup)
 		return
 	for one: Entity in units():
@@ -516,7 +518,7 @@ func _resume_deed() -> void:
 # A unit going down: companions collapse, everything else sinks, the camera pushes in, and
 # whoever meant to strike it next picks someone else.
 func _on_felled(unit: Entity) -> void:
-	hud.tell("%s falls" % unit.title())
+	hud.tell(tr("%s falls") % unit.title())
 	unit.declared = null
 	unit.threats.clear()
 	unit.release_hold()
@@ -563,9 +565,9 @@ func _on_flowed(flow: PoolChange) -> void:
 func _on_dosed(dose: ElementChange) -> void:
 	if dose.amount > 0:
 		var kind: Element = Element.of(dose.key)
-		dose.unit.view.show_popup("+%d %s" % [dose.amount, kind.display_name], kind.tint)
+		dose.unit.view.show_popup("+%d %s" % [dose.amount, tr(kind.display_name)], kind.tint)
 	if not dose.note.is_empty() and dose.note != Action.ENTANGLED:
-		hud.tell("%s on %s" % [dose.note, dose.unit.title()])
+		hud.tell(tr("%s on %s") % [tr(dose.note), dose.unit.title()])
 	pass
 
 # A check rolling: whether it held, over the roller, never the numbers, criticals marked.
@@ -573,8 +575,8 @@ func _on_checked(gate: CheckGate) -> void:
 	for one: SkillCheck in gate.checks:
 		one.actor.view.show_popup(one.verdict(), EntityView.CRIT_TINT
 				if one.critical or one.fumbled else EntityView.POP_TINT)
-		hud.tell("%s: %s at %s" % [one.actor.title(), one.verdict().capitalize(),
-				Skills.NAMES[one.skill]])
+		hud.tell(tr("%s: %s at %s") % [one.actor.title(), one.verdict().capitalize(),
+				tr(Skills.NAMES[one.skill])])
 	pass
 
 # Slows time to a crawl for a moment, for the weight of a critical or a kill.

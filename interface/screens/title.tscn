@@ -21,10 +21,12 @@ layer = 2
 
 [node name="Upper" type="Label" parent="Shell"]
 unique_name_in_owner = true
+auto_translate_mode = 2
 text = "Black Skies"
 
 [node name="Lower" type="Label" parent="Shell"]
 unique_name_in_owner = true
+auto_translate_mode = 2
 text = "White Sands"
 
 [node name="Prompt" type="Label" parent="Shell"]

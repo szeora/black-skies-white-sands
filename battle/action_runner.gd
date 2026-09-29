@@ -205,7 +205,7 @@ func _apply(outcome: Outcome) -> bool:
 # What a landed blow sets off: the target's rules, then the striker's, then criticals.
 func _answer(blow: Hit) -> void:
 	if blow.missed:
-		blow.target.view.show_popup("MISS", EntityView.POP_TINT)
+		blow.target.view.show_popup(tr("MISS"), EntityView.POP_TINT)
 		return
 	elif blow.amount <= 0:
 		return
@@ -259,10 +259,10 @@ func _wear_poise(mark: Entity, wear: int) -> void:
 		return
 	mark.poise = maxi(mark.poise - wear, 0)
 	if mark.poise > 0:
-		mark.view.show_popup("POISE -%d" % wear, FRACTURE_TINT)
+		mark.view.show_popup(tr("POISE -%d") % wear, FRACTURE_TINT)
 		return
 	mark.adorn(broken, broken.turns)
-	mark.view.show_popup("FRACTURED", FRACTURE_TINT)
+	mark.view.show_popup(tr("FRACTURED"), FRACTURE_TINT)
 	fractured.emit(mark)
 	pass
 

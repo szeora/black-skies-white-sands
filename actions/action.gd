@@ -50,14 +50,14 @@ func hostile() -> bool:
 func aim_text() -> String:
 	match target:
 		Target.FOES:
-			return "Every enemy"
+			return tr("Every enemy")
 		Target.ALLY:
-			return "One ally"
+			return tr("One ally")
 		Target.ALLIES:
-			return "Every ally"
+			return tr("Every ally")
 		Target.SELF:
-			return "Yourself"
-	return "One enemy"
+			return tr("Yourself")
+	return tr("One enemy")
 
 # The full result of an order: the deed's own work and the actor's riders, with what the actor's
 # elements take for it: Fire burns them for acting, and Bramble denies the deed outright,

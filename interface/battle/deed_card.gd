@@ -105,6 +105,7 @@ func _init() -> void:
 	top.add_child(_price)
 	_does = RichTextLabel.new()
 	_does.bbcode_enabled = true
+	_does.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_does.fit_content = true
 	_does.scroll_active = false
 	_does.mouse_filter = Control.MOUSE_FILTER_IGNORE

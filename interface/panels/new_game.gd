@@ -141,7 +141,7 @@ func _preview() -> String:
 	var made: Character = Character.dreamer("", _kind, _path, _face, _gender(),
 			GameState.dreamer())
 	var whole: Vitals = made.vitals()
-	return "%s\n%s     Life %d  Energy %d  Power %d  Essence %d" % [_path.blurb,
+	return tr("%s\n%s     Life %d  Energy %d  Power %d  Essence %d") % [_path.blurb,
 			made.attributes().line(), whole.life, whole.energy, whole.power, whole.essence]
 
 # Builds the Dreamer and hands them out to start the run.

@@ -95,9 +95,9 @@ func rebuild() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# The name this reads as.
+# The name this reads as, in the player's language.
 func title() -> String:
-	return character.display_name if character != null else nightmare.display_name
+	return tr(character.display_name) if character != null else tr(nightmare.display_name)
 
 # The portrait to show, from whichever of Character or Nightmare is behind it.
 func portrait_image() -> Texture2D:
@@ -370,7 +370,7 @@ func release_hold() -> void:
 # Puts a condition on, refusing it outright if this unit is shielded from it.
 func adorn(condition: Condition, turns: int) -> void:
 	if shields(condition):
-		view.show_popup("IMMUNE", EntityView.POP_TINT)
+		view.show_popup(tr("IMMUNE"), EntityView.POP_TINT)
 		return
 	var gaining: bool = not _worn.has(condition)
 	if condition.lasting() or turns <= 0:

@@ -35,5 +35,5 @@ static func off(whom: Entity, what: Condition) -> ConditionChange:
 # The preview text: who gains or loses what, and what it does.
 func line() -> String:
 	var told: String = condition.blurb if not lifted else ""
-	return "%s  %s %s%s" % [unit.title(), "loses" if lifted else "gains", condition.display_name,
+	return tr("%s  %s %s%s") % [unit.title(), "loses" if lifted else "gains", condition.display_name,
 			" — %s" % told if not told.is_empty() else ""]
