@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://interface/settings/sound.tscn" id="4_sound"]
 [ext_resource type="PackedScene" path="res://interface/settings/looks.tscn" id="5_looks"]
 [ext_resource type="PackedScene" path="res://interface/settings/keys.tscn" id="6_keys"]
+[ext_resource type="PackedScene" path="res://interface/settings/language.tscn" id="7_language"]
 
 [node name="System" type="Control"]
 layout_mode = 3
@@ -77,6 +78,10 @@ visible = false
 layout_mode = 1
 
 [node name="Keys" parent="Frame/Pages" instance=ExtResource("6_keys")]
+visible = false
+layout_mode = 1
+
+[node name="Language" parent="Frame/Pages" instance=ExtResource("7_language")]
 visible = false
 layout_mode = 1
 

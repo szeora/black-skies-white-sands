@@ -6,6 +6,8 @@ extends Action
 # of an element, put on a Condition, and gate those secondary effects behind a Test or a Contest
 # (GAME.md, Skills). A Defiance is held on its bearer's turn and enacted against an enemy's move
 # (GAME.md, Defiances): its `answer` says what it does to that move besides its own effect.
+# Its rules text is whole sentences with the deed's own numbers filled in (`summary()`): its own
+# `rules` when one is written, a standard sentence for each thing it does otherwise.
 
 # =================================================================================================
 # ELEMENTS
@@ -14,12 +16,15 @@ extends Action
 enum Check { NONE, TEST, CONTEST }
 enum Answer { STRIKE, CANCEL, INTERCEPT }
 
+const RULE_VALUES: Array[String] = ["damage", "driver", "mend", "pool", "attribute", "stacks",
+		"element", "condition", "skill", "resist", "cost"]
 const DEFIED_PATH: String = "res://characters/conditions/defied.tres"
 const INTERCEPTING_PATH: String = "res://characters/conditions/intercepting.tres"
 
 # -------------------------------------------------------------------------------------------------
 
 @export var basic: bool = false
+@export_multiline var rules: String = ""
 @export var harm: int = 0
 @export var might: float = 1.0
 @export var crit: float = 0.05
@@ -120,34 +125,47 @@ func struck(order: Order, battle: Battle) -> Array[Entity]:
 func power() -> int:
 	return harm
 
-# What this does, in plain words for its card, read off its data the way KITS.md writes it: its
-# blow or its mend with the attribute driving it, what it cleanses, the stacks and the Condition
-# it lays (behind its check when it has one), and for a Defiance what it does to the move it is
-# held for. Elements, Conditions and pools go by the names the glossary explains.
+# The rules as a card reads them, in whole sentences with this deed's numbers filled in: its own
+# `rules` when one is written (any of RULE_VALUES in braces, `{damage}`), and otherwise one
+# standard sentence for each thing it does — what a Defiance is held against and does to that
+# move, the blow or the mend with the attribute driving it, the cleanse, and the stacks and the
+# Condition it lays behind its check. Every sentence is one entry in the string table.
 func summary() -> String:
-	var parts: PackedStringArray = []
-	var driven: String = _driven_text()
-	if harm > 0:
-		parts.append(tr("%d%s damage") % [harm, driven])
-	if mend > 0:
-		parts.append(tr("restores %d%s %s") % [mend, driven, Vitals.POOLS[restores]])
-	if cleanse:
-		parts.append(tr("ends every harmful element and Condition"))
-	var laid: PackedStringArray = []
-	if element != null and stacks > 0:
-		laid.append("%d %s" % [stacks, element.display_name])
-	if condition != null:
-		laid.append(condition.display_name)
-	if not laid.is_empty():
-		var rider: String = tr(" and ").join(laid)
-		if kind != Kind.DEFIANCE or answer == Answer.STRIKE:
-			rider += _check_text()
-		parts.append(rider)
-	var text: String = "; ".join(parts)
+	var values: Dictionary = rule_values()
+	if not rules.is_empty():
+		return tr(rules).format(values)
+	var sentences: PackedStringArray = []
 	if kind == Kind.DEFIANCE:
-		return tr("Held against %s. %s%s.") % [_answered_text(), _answer_text(),
-				": " + text if not text.is_empty() else ""]
-	return text.left(1).to_upper() + text.substr(1) + "." if not text.is_empty() else blurb
+		sentences.append(tr("Held against {answered}.").format({"answered": _answered_text()}))
+		sentences.append(_answer_sentence().format(values))
+	if harm > 0:
+		sentences.append((tr("Deals {damage} damage plus {driver}.") if might > 0.0
+				else tr("Deals {damage} damage.")).format(values))
+	if mend > 0:
+		sentences.append((tr("Restores {mend} {pool} plus {driver}.") if might > 0.0
+				else tr("Restores {mend} {pool}.")).format(values))
+	if cleanse:
+		sentences.append(tr("Ends every harmful element and Condition."))
+	if (element != null and stacks > 0) or condition != null:
+		sentences.append(_laying_sentence().format(values))
+	return " ".join(sentences) if not sentences.is_empty() else tr(blurb)
+
+# The values a rules text is written round, each by its name in RULE_VALUES, in the player's
+# language.
+func rule_values() -> Dictionary:
+	return {
+		"damage": harm,
+		"driver": _driver_text(),
+		"mend": mend,
+		"pool": tr(Vitals.POOLS[restores]),
+		"attribute": tr(Attributes.NAMES[attribute]),
+		"stacks": stacks,
+		"element": tr(element.display_name) if element != null else "",
+		"condition": tr(condition.display_name) if condition != null else "",
+		"skill": tr(Skills.NAMES[skill]),
+		"resist": tr(Skills.NAMES[resist]),
+		"cost": cost,
+	}
 
 # Every order this could be given: a Defiance is held, with no aim yet, one at a time and at any
 # point of its holder's turn; anything else by what it aims at.
@@ -260,40 +278,61 @@ func respond(reactor: Entity, pending: Outcome, battle: Battle) -> Outcome:
 # OPERATIONS
 # =================================================================================================
 
-# The attribute driving a blow or a mend, as the words added to its base: "+ half Intellect".
-func _driven_text() -> String:
-	if might <= 0.0:
-		return ""
-	var named: String = Attributes.NAMES[attribute]
-	var shares: Dictionary[float, String] = {0.25: tr("a quarter of "), 0.5: tr("half "), 1.0: "",
-			2.0: tr("twice ")}
+# The attribute driving a blow or a mend, as the words after "plus": "half Intellect".
+func _driver_text() -> String:
+	var named: String = tr(Attributes.NAMES[attribute])
+	var shares: Dictionary[float, String] = {0.25: tr("a quarter of {attribute}"),
+			0.5: tr("half {attribute}"), 1.0: tr("{attribute}"), 2.0: tr("twice {attribute}")}
 	for share: float in shares:
 		if absf(might - share) < 0.01:
-			return " + %s%s" % [shares[share], named]
-	return " + %s × %s" % [str(snappedf(might, 0.01)), named]
+			return shares[share].format({"attribute": named})
+	return tr("{factor} times {attribute}").format({"factor": str(snappedf(might, 0.01)),
+			"attribute": named})
 
-# The check a secondary effect rides on, as the words after it.
-func _check_text() -> String:
-	match check:
+# The sentence for the stacks and the Condition this lays on a foe, or grants a friend, behind
+# its check unless a Defiance's answer carries the check instead.
+func _laying_sentence() -> String:
+	var laid: String = "{condition}"
+	if element != null and stacks > 0:
+		laid = tr("{stacks} {element} and {condition}") if condition != null \
+				else "{stacks} {element}"
+	var gated: Check = check if kind != Kind.DEFIANCE or answer == Answer.STRIKE else Check.NONE
+	if not hostile():
+		return tr("Grants {laid}.").replace("{laid}", laid)
+	match gated:
 		Check.TEST:
-			return tr(", unless the target passes a %s Test") % Skills.NAMES[resist]
+			return tr("Lays {laid} unless the target passes a Test of {resist}.").replace(
+					"{laid}", laid)
 		Check.CONTEST:
-			return tr(", if your %s beats their %s") % [Skills.NAMES[skill], Skills.NAMES[resist]]
-	return ""
+			return tr("Lays {laid} if your {skill} beats their {resist}.").replace("{laid}", laid)
+	return tr("Lays {laid}.").replace("{laid}", laid)
 
-# What a Defiance does to the move it is held for.
-func _answer_text() -> String:
+# The sentence for what a Defiance does to the move it is held for, behind its check.
+func _answer_sentence() -> String:
 	match answer:
 		Answer.CANCEL:
-			return tr("Cancels the move") + _check_text()
+			match check:
+				Check.TEST:
+					return tr("Cancels the move unless the target passes a Test of {resist}.")
+				Check.CONTEST:
+					return tr("Cancels the move if your {skill} beats their {resist}.")
+			return tr("Cancels the move.")
 		Answer.INTERCEPT:
-			return tr("Takes the blow in the ally's place") + _check_text()
-	return tr("Strikes first")
+			match check:
+				Check.TEST:
+					return tr("Takes the blow in the ally's place unless the target passes a "
+							+ "Test of {resist}.")
+				Check.CONTEST:
+					return tr("Takes the blow in the ally's place if your {skill} beats their "
+							+ "{resist}.")
+			return tr("Takes the blow in the ally's place.")
+	return tr("Strikes first.")
 
-# Which moves a Defiance answers.
+# Which moves a Defiance answers, as the words after "Held against".
 func _answered_text() -> String:
-	var answers_to: String = tr("an enemy's Spell") if against_spells else tr("an enemy's move")
-	return answers_to + (tr(" aimed at you") if personal else "")
+	if against_spells:
+		return tr("an enemy's Spell aimed at you") if personal else tr("an enemy's Spell")
+	return tr("an enemy's move aimed at you") if personal else tr("an enemy's move")
 
 # Whether one unit may be aimed at by this: a living enemy for a strike, a living friend for help.
 func _suits(actor: Entity, one: Entity) -> bool:

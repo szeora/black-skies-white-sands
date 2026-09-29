@@ -25,14 +25,6 @@ msgstr ""
 msgid "  otherwise"
 msgstr ""
 
-#: actions/types/ability.gd:296
-msgid " aimed at you"
-msgstr ""
-
-#: actions/types/ability.gd:142
-msgid " and "
-msgstr ""
-
 #: actions/records/reward.gd:47
 msgid " from %s"
 msgstr ""
@@ -71,10 +63,6 @@ msgstr ""
 
 #: actions/records/check_gate.gd:55
 msgid "%d%%  certain"
-msgstr ""
-
-#: actions/types/ability.gd:131
-msgid "%d%s damage"
 msgstr ""
 
 #: interface/panels/service.gd:94
@@ -203,14 +191,6 @@ msgstr ""
 
 #: interface/pause/tabs/sheet.gd:203
 msgid ", and a second Archetype"
-msgstr ""
-
-#: actions/types/ability.gd:281
-msgid ", if your %s beats their %s"
-msgstr ""
-
-#: actions/types/ability.gd:279
-msgid ", unless the target passes a %s Test"
 msgstr ""
 
 #: interface/battle/hud.gd:475
@@ -413,7 +393,7 @@ msgstr ""
 msgid "Always, {dreamer}."
 msgstr ""
 
-#: core/settings.gd:37
+#: core/settings.gd:38
 msgid "Ambient occlusion"
 msgstr ""
 
@@ -485,11 +465,11 @@ msgstr ""
 msgid "Attunement: Every element you apply lands with one more stack."
 msgstr ""
 
-#: core/settings.gd:46 interface/battle/hud.gd:360 interface/panels/new_game.tscn:92 interface/pause/tabs/inventory.gd:196 interface/screens/title.gd:201
+#: core/settings.gd:47 interface/battle/hud.gd:360 interface/panels/new_game.tscn:92 interface/pause/tabs/inventory.gd:196 interface/screens/title.gd:201
 msgid "Back"
 msgstr ""
 
-#: interface/pause/tabs/system.tscn:106
+#: interface/pause/tabs/system.tscn:111
 msgid "Back to the title"
 msgstr ""
 
@@ -513,19 +493,19 @@ msgstr ""
 msgid "Barrier"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Battle: Action"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Battle: Defiance"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Battle: Item"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Battle: Spell"
 msgstr ""
 
@@ -585,7 +565,7 @@ msgstr ""
 msgid "Bloodlet"
 msgstr ""
 
-#: battle/elements/reactions.tres:56 core/settings.gd:37
+#: battle/elements/reactions.tres:56 core/settings.gd:38
 msgid "Bloom"
 msgstr ""
 
@@ -629,7 +609,7 @@ msgstr ""
 msgid "Bringer of light, an emissary of the Goddess of Darkness sent to vanquish the eternal night and rid the world of the God of Light's nightmares while He slumbers."
 msgstr ""
 
-#: core/settings.gd:37
+#: core/settings.gd:38
 msgid "Brushwork"
 msgstr ""
 
@@ -665,8 +645,16 @@ msgstr ""
 msgid "Call a falling star down on one enemy, charged with Bolt."
 msgstr ""
 
-#: actions/types/ability.gd:288
-msgid "Cancels the move"
+#: actions/types/ability.gd:318
+msgid "Cancels the move if your {skill} beats their {resist}."
+msgstr ""
+
+#: actions/types/ability.gd:316
+msgid "Cancels the move unless the target passes a Test of {resist}."
+msgstr ""
+
+#: actions/types/ability.gd:319
+msgid "Cancels the move."
 msgstr ""
 
 #: actions/library/archetypes/exorcist_exorcism.tres:8
@@ -697,7 +685,7 @@ msgstr ""
 msgid "Chill"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Choose"
 msgstr ""
 
@@ -717,7 +705,7 @@ msgstr ""
 msgid "Climb to the second floor"
 msgstr ""
 
-#: interface/panels/party.tscn:57 interface/panels/rest.tscn:61 interface/panels/service.tscn:64 interface/panels/tower.tscn:60 interface/pause/settings_window.tscn:75
+#: interface/panels/party.tscn:57 interface/panels/rest.tscn:61 interface/panels/service.tscn:64 interface/panels/tower.tscn:60 interface/pause/settings_window.tscn:80
 msgid "Close"
 msgstr ""
 
@@ -805,7 +793,7 @@ msgstr ""
 msgid "Dark"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Dash, hold to run"
 msgstr ""
 
@@ -831,6 +819,14 @@ msgstr ""
 
 #: actions/library/races/dreamer_daybreak.tres:8
 msgid "Daybreak"
+msgstr ""
+
+#: actions/types/ability.gd:142
+msgid "Deals {damage} damage plus {driver}."
+msgstr ""
+
+#: actions/types/ability.gd:143
+msgid "Deals {damage} damage."
 msgstr ""
 
 #: characters/skills.gd:15
@@ -873,7 +869,7 @@ msgstr ""
 msgid "Dexterity"
 msgstr ""
 
-#: core/settings.gd:37
+#: core/settings.gd:38
 msgid "Distance haze"
 msgstr ""
 
@@ -1045,8 +1041,12 @@ msgstr ""
 msgid "End Turn — Enter"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "End turn"
+msgstr ""
+
+#: actions/types/ability.gd:148
+msgid "Ends every harmful element and Condition."
 msgstr ""
 
 #: characters/skills.gd:15
@@ -1253,7 +1253,7 @@ msgstr ""
 msgid "Fourth Floor"
 msgstr ""
 
-#: actions/types/ability.gd:72 characters/conditions/fractured.tres:7
+#: actions/types/ability.gd:77 characters/conditions/fractured.tres:7
 msgid "Fractured"
 msgstr ""
 
@@ -1307,6 +1307,10 @@ msgstr ""
 
 #: characters/vocations/cleric.tres:16
 msgid "Grace: Every healing you give restores 2 more Life."
+msgstr ""
+
+#: actions/types/ability.gd:301
+msgid "Grants {laid}."
 msgstr ""
 
 #: interface/settings/looks.tscn:12
@@ -1369,8 +1373,8 @@ msgstr ""
 msgid "Healer"
 msgstr ""
 
-#: actions/types/ability.gd:148
-msgid "Held against %s. %s%s."
+#: actions/types/ability.gd:139
+msgid "Held against {answered}."
 msgstr ""
 
 #: actions/library/nightmares/wraith_hex.tres:8
@@ -1381,7 +1385,7 @@ msgstr ""
 msgid "Hide your intentions: every strike is a critical hit for two turns."
 msgstr ""
 
-#: core/settings.gd:21
+#: core/settings.gd:22
 msgid "High"
 msgstr ""
 
@@ -1461,7 +1465,7 @@ msgstr ""
 msgid "Intellect"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Interact"
 msgstr ""
 
@@ -1525,7 +1529,7 @@ msgstr ""
 msgid "Judgement · Consecrate · Aegis"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Jump"
 msgstr ""
 
@@ -1553,6 +1557,10 @@ msgstr ""
 msgid "Knight"
 msgstr ""
 
+#: interface/settings/language.tscn:12 interface/settings/language.tscn:29
+msgid "Language"
+msgstr ""
+
 #: actions/library/races/daemon_shadow_lash.tres:9
 msgid "Lash the one about to move with two stacks of Dark."
 msgstr ""
@@ -1569,11 +1577,23 @@ msgstr ""
 msgid "Lay hands on an ally and close their wounds."
 msgstr ""
 
-#: interface/pause/tabs/system.tscn:91
+#: actions/types/ability.gd:307
+msgid "Lays {laid} if your {skill} beats their {resist}."
+msgstr ""
+
+#: actions/types/ability.gd:304
+msgid "Lays {laid} unless the target passes a Test of {resist}."
+msgstr ""
+
+#: actions/types/ability.gd:308
+msgid "Lays {laid}."
+msgstr ""
+
+#: interface/pause/tabs/system.tscn:96
 msgid "Leave"
 msgstr ""
 
-#: interface/pause/tabs/system.tscn:114
+#: interface/pause/tabs/system.tscn:119
 msgid "Leave the game"
 msgstr ""
 
@@ -1645,7 +1665,7 @@ msgstr ""
 msgid "Loses its next turn."
 msgstr ""
 
-#: core/settings.gd:21
+#: core/settings.gd:22
 msgid "Low"
 msgstr ""
 
@@ -1721,7 +1741,7 @@ msgstr ""
 msgid "Master volume"
 msgstr ""
 
-#: core/settings.gd:21
+#: core/settings.gd:22
 msgid "Medium"
 msgstr ""
 
@@ -1785,7 +1805,7 @@ msgstr ""
 msgid "Morgana"
 msgstr ""
 
-#: core/settings.gd:245
+#: core/settings.gd:272
 msgid "Mouse %d"
 msgstr ""
 
@@ -1813,11 +1833,11 @@ msgstr ""
 msgid "New Game"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Next ally or pocket"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Next page"
 msgstr ""
 
@@ -1953,7 +1973,7 @@ msgstr ""
 msgid "Passives: %s"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Pause"
 msgstr ""
 
@@ -2129,11 +2149,11 @@ msgstr ""
 msgid "Press any button to start"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Previous ally or pocket"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Previous page"
 msgstr ""
 
@@ -2247,6 +2267,14 @@ msgstr ""
 
 #: interface/settings/keys.tscn:41
 msgid "Restore default keys"
+msgstr ""
+
+#: actions/types/ability.gd:145
+msgid "Restores {mend} {pool} plus {driver}."
+msgstr ""
+
+#: actions/types/ability.gd:146
+msgid "Restores {mend} {pool}."
 msgstr ""
 
 #: actions/library/archetypes/barbarian_retaliate.tres:7
@@ -2377,7 +2405,7 @@ msgstr ""
 msgid "Save failed."
 msgstr ""
 
-#: interface/pause/tabs/system.tscn:121
+#: interface/pause/tabs/system.tscn:126
 msgid "Save first: leaving does not."
 msgstr ""
 
@@ -2385,7 +2413,7 @@ msgstr ""
 msgid "Saved to slot %d."
 msgstr ""
 
-#: interface/pause/tabs/system.tscn:51
+#: interface/pause/tabs/system.tscn:52
 msgid "Saves"
 msgstr ""
 
@@ -2429,7 +2457,7 @@ msgstr ""
 msgid "Sentinel"
 msgstr ""
 
-#: interface/pause/settings_window.tscn:43 interface/screens/title.gd:189
+#: interface/pause/settings_window.tscn:44 interface/screens/title.gd:189
 msgid "Settings"
 msgstr ""
 
@@ -2437,7 +2465,7 @@ msgstr ""
 msgid "Shadow Lash"
 msgstr ""
 
-#: core/settings.gd:37
+#: core/settings.gd:38
 msgid "Shadows"
 msgstr ""
 
@@ -2493,7 +2521,7 @@ msgstr ""
 msgid "Smith"
 msgstr ""
 
-#: core/settings.gd:37
+#: core/settings.gd:38
 msgid "Smooth edges"
 msgstr ""
 
@@ -2613,8 +2641,8 @@ msgstr ""
 msgid "Strike with the weapon your outfit carries."
 msgstr ""
 
-#: actions/types/ability.gd:291
-msgid "Strikes first"
+#: actions/types/ability.gd:329
+msgid "Strikes first."
 msgstr ""
 
 #: characters/conditions/stunned.tres:7
@@ -2629,7 +2657,7 @@ msgstr ""
 msgid "Swarm"
 msgstr ""
 
-#: interface/pause/tabs/system.tscn:17
+#: interface/pause/tabs/system.tscn:18
 msgid "System"
 msgstr ""
 
@@ -2645,8 +2673,16 @@ msgstr ""
 msgid "Takes a quarter more from every blow."
 msgstr ""
 
-#: actions/types/ability.gd:290
-msgid "Takes the blow in the ally's place"
+#: actions/types/ability.gd:326
+msgid "Takes the blow in the ally's place if your {skill} beats their {resist}."
+msgstr ""
+
+#: actions/types/ability.gd:323
+msgid "Takes the blow in the ally's place unless the target passes a Test of {resist}."
+msgstr ""
+
+#: actions/types/ability.gd:328
+msgid "Takes the blow in the ally's place."
 msgstr ""
 
 #: world/overworld.gd:200
@@ -2933,19 +2969,19 @@ msgstr ""
 msgid "Volition"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Walk down"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Walk left"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Walk right"
 msgstr ""
 
-#: core/settings.gd:46
+#: core/settings.gd:47
 msgid "Walk up"
 msgstr ""
 
@@ -2957,7 +2993,7 @@ msgstr ""
 msgid "Warband"
 msgstr ""
 
-#: actions/types/ability.gd:72 characters/conditions/warded.tres:7
+#: actions/types/ability.gd:77 characters/conditions/warded.tres:7
 msgid "Warded"
 msgstr ""
 
@@ -3081,7 +3117,7 @@ msgstr ""
 msgid "Yourself"
 msgstr ""
 
-#: interface/pause/settings_window.tscn:54 interface/pause/tabs/inventory.tscn:36 interface/pause/tabs/system.tscn:37
+#: interface/pause/settings_window.tscn:55 interface/pause/tabs/inventory.tscn:36 interface/pause/tabs/system.tscn:38
 msgid "Z and C turn the pockets"
 msgstr ""
 
@@ -3093,32 +3129,36 @@ msgstr ""
 msgid "Zoom out"
 msgstr ""
 
-#: actions/types/ability.gd:268
-msgid "a quarter of "
+#: actions/types/ability.gd:284
+msgid "a quarter of {attribute}"
 msgstr ""
 
-#: actions/types/ability.gd:295
+#: actions/types/ability.gd:334
 msgid "an enemy's Spell"
 msgstr ""
 
-#: actions/types/ability.gd:295
+#: actions/types/ability.gd:334
+msgid "an enemy's Spell aimed at you"
+msgstr ""
+
+#: actions/types/ability.gd:335
 msgid "an enemy's move"
+msgstr ""
+
+#: actions/types/ability.gd:335
+msgid "an enemy's move aimed at you"
 msgstr ""
 
 #: core/save_manager.gd:100
 msgid "empty"
 msgstr ""
 
-#: actions/types/ability.gd:135
-msgid "ends every harmful element and Condition"
-msgstr ""
-
 #: actions/records/reward.gd:47
 msgid "gains %s%s"
 msgstr ""
 
-#: actions/types/ability.gd:268
-msgid "half "
+#: actions/types/ability.gd:285
+msgid "half {attribute}"
 msgstr ""
 
 #: battle/intent.gd:60
@@ -3149,19 +3189,15 @@ msgstr ""
 msgid "none yet"
 msgstr ""
 
-#: actions/types/ability.gd:133
-msgid "restores %d%s %s"
-msgstr ""
-
 #: actions/records/reward.gd:46
 msgid "spends %s"
 msgstr ""
 
-#: actions/types/ability.gd:269
-msgid "twice "
+#: actions/types/ability.gd:285
+msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:237
+#: core/settings.gd:264
 msgid "unbound"
 msgstr ""
 
@@ -3169,8 +3205,20 @@ msgstr ""
 msgid "unreadable"
 msgstr ""
 
+#: actions/types/ability.gd:285
+msgid "{attribute}"
+msgstr ""
+
+#: actions/types/ability.gd:289
+msgid "{factor} times {attribute}"
+msgstr ""
+
 #: dialogue/library/banter_rest.tres:9
 msgid "{name}, {calling}, still standing. Mostly."
+msgstr ""
+
+#: actions/types/ability.gd:297
+msgid "{stacks} {element} and {condition}"
 msgstr ""
 
 #: interface/pause/tabs/map.gd:63

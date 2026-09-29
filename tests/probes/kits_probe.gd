@@ -25,6 +25,7 @@ func _ready() -> void:
 	_battle.set_process(false)
 	_battle.cycle.rush()
 	_check_catalogue()
+	_check_rules_text("res://actions/library")
 	var human: Race = load("res://characters/races/human.tres") as Race
 	for path: Archetype in GameState.archetypes(null):
 		_try_kit(path.display_name, _made(human, path), [path.action, path.spell,
@@ -69,6 +70,41 @@ func _check_catalogue() -> void:
 			"Cleric STR 2  DEX 0  INT 0  PSY 2"]), "the classes add what GAME.md says: %s"
 			% ", ".join(mods))
 	pass
+
+# That every deed's rules text reads as whole sentences with its numbers filled in: never empty,
+# no slot left in braces, and an authored template naming only the values a deed has.
+func _check_rules_text(folder: String) -> void:
+	var read: int = 0
+	var faults: PackedStringArray = []
+	var sample: String = ""
+	for file: String in _files_under(folder):
+		var deed: Ability = load(file) as Ability
+		if deed == null:
+			continue
+		read += 1
+		var text: String = deed.summary()
+		if text.is_empty() or text.contains("{") or text.contains("}"):
+			faults.append("%s: %s" % [file.get_file(), text])
+		var named: RegEx = RegEx.create_from_string("\\{(\\w+)\\}")
+		for found: RegExMatch in named.search_all(deed.rules):
+			if not Ability.RULE_VALUES.has(found.get_string(1)):
+				faults.append("%s names {%s}" % [file.get_file(), found.get_string(1)])
+		if sample.is_empty() and deed.kind == Action.Kind.DEFIANCE:
+			sample = text
+	print("rules text of %d deeds, e.g. %s" % [read, sample])
+	_expect(read > 100 and faults.is_empty(), "every deed's rules read as whole sentences: %s"
+			% ", ".join(faults.slice(0, 3)))
+	pass
+
+# Every resource file under a folder, its subfolders included.
+func _files_under(folder: String) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for sub: String in DirAccess.get_directories_at(folder):
+		found.append_array(_files_under(folder.path_join(sub)))
+	for file: String in DirAccess.get_files_at(folder):
+		if file.ends_with(".tres"):
+			found.append(folder.path_join(file))
+	return found
 
 # That three deeds are an Action, a Spell and a Defiance at one price.
 func _check_prices(holder: String, trio: Array, price: int) -> void:

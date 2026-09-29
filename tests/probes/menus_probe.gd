@@ -241,7 +241,7 @@ func _check_system() -> void:
 	for pip: Node in system.strip.get_children():
 		named.append((pip as Button).text)
 	print("system pockets ", named)
-	_expect(system.strip.count() == 5 and named[0] == "Saves" and named[-1] == "Leave",
+	_expect(system.strip.count() == 6 and named[0] == "Saves" and named[-1] == "Leave",
 			"System keeps a pocket for each thing: %s" % named)
 	_expect(system.files.get_child_count() == SystemTab.SLOTS,
 			"the first pocket lists every save slot")
@@ -288,15 +288,25 @@ func _check_system() -> void:
 	system.cycle(1)
 	await _frames(1)
 	_expect(system.strip.current() is KeysPage, "the next pocket holds the key mapping")
-	system.cycle(-3)
+	system.cycle(1)
+	await _frames(1)
+	var speech: LanguagePage = system.strip.current() as LanguagePage
+	var spoken: String = Settings.language
+	Settings.set_language("xx")
+	_expect(speech != null and speech.choice.item_count == Settings.languages().size()
+			and speech.choice.get_item_text(0) == "English" and Settings.language == spoken
+			and spoken == Settings.LANGUAGE_DEFAULT,
+			"then the language, English until a translation is added, a language without one "
+			+ "refused")
+	system.cycle(-4)
 	await _frames(1)
 	for mark: StringName in Settings.LOOKS:
 		Settings.set_look(mark, true)
 	PauseMenu.open_settings()
 	await _frames(2)
 	var panel: SettingsWindow = PauseMenu.settings_window
-	_expect(panel.visible and panel.strip.count() == 3,
-			"the title's settings panel holds the same three pages")
+	_expect(panel.visible and panel.strip.count() == 4,
+			"the title's settings panel holds the same four pages")
 	panel.cycle(1)
 	await _frames(1)
 	_expect(panel.strip.current() is LooksPage, "and turns them the same way")

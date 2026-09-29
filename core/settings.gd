@@ -16,6 +16,7 @@ const BUSES: Dictionary[StringName, StringName] = {
 	&"Sound": &"sound_volume",
 }
 
+const LANGUAGE_DEFAULT: String = "en"
 const RENDER_HEIGHT: float = 1080.0
 const RENDER_LEAST: float = 0.3
 const QUALITIES: Array[String] = ["Low", "Medium", "High"]
@@ -72,6 +73,7 @@ var shadows: bool = true
 var brushwork: bool = false
 var smoothing: bool = false
 var quality: int = LOW
+var language: String = LANGUAGE_DEFAULT
 
 var bindings: Dictionary[StringName, Dictionary] = {}
 
@@ -83,6 +85,7 @@ var bindings: Dictionary[StringName, Dictionary] = {}
 func apply() -> void:
 	for bus: StringName in BUSES:
 		_raise_bus(bus, get(BUSES[bus]))
+	TranslationServer.set_locale(language)
 	apply_display()
 	changed.emit()
 	pass
@@ -152,6 +155,30 @@ func set_quality(level: int) -> void:
 	if quality == LOW:
 		ambient_occlusion = false
 	fit_render_scale()
+	save()
+	changed.emit()
+	pass
+
+# The languages the game can be played in: English, which it is written in, and every one a
+# translation has been added for (Project Settings > Localization > Translations).
+func languages() -> PackedStringArray:
+	var found: PackedStringArray = [LANGUAGE_DEFAULT]
+	for code: String in TranslationServer.get_loaded_locales():
+		if not found.has(code):
+			found.append(code)
+	return found
+
+# A language's own name, as the settings list it.
+func language_name(code: String) -> String:
+	return TranslationServer.get_locale_name(code)
+
+# Sets the language the game speaks, saves and announces it; one without a translation is
+# refused.
+func set_language(code: String) -> void:
+	if not languages().has(code):
+		return
+	language = code
+	TranslationServer.set_locale(code)
 	save()
 	changed.emit()
 	pass
@@ -305,6 +332,7 @@ func save() -> void:
 		"brushwork": brushwork,
 		"smoothing": smoothing,
 		"quality": quality,
+		"language": language,
 		"bindings": bindings,
 	}, "\t"))
 	pass
@@ -326,6 +354,9 @@ func _read() -> void:
 	for key: StringName in LOOKS:
 		set(key, bool(kept.get(String(key), get(key))))
 	quality = clampi(int(kept.get("quality", LOW)), LOW, HIGH)
+	language = str(kept.get("language", LANGUAGE_DEFAULT))
+	if not languages().has(language):
+		language = LANGUAGE_DEFAULT
 	if not kept.has("quality"):
 		smoothing = false
 		ambient_occlusion = false

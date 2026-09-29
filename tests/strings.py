@@ -38,7 +38,7 @@ DISPLAY_CONSTANTS = {
     'interface/settings/keys.gd': ['LISTEN_NOTE', 'CALM_NOTE', 'CLASH_NOTE'],
     'interface/battle/glossary.gd': ['RULES', 'POOLS', 'ATTRIBUTES'],
 }
-DATA_FIELDS = ('display_name', 'blurb', 'text', 'story', 'outfit', 'cognomen', 'title')
+DATA_FIELDS = ('display_name', 'blurb', 'text', 'story', 'outfit', 'cognomen', 'title', 'rules')
 SCENE_FIELDS = ('text', 'tooltip_text', 'placeholder_text', 'title')
 
 LITERAL = r'"((?:[^"\\]|\\.)*)"'

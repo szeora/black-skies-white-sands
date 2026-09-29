@@ -230,7 +230,7 @@ line in that theme.
 
 ### Settings — `core/settings.gd`
 
-`user://settings.json`: three bus volumes, fullscreen, window size, screen shake, whether the corner
+`user://settings.json`: three bus volumes, the language (§17b), fullscreen, window size, screen shake, whether the corner
 map turns with the camera (`map_turns`, on by default; off, it holds still with north up), the six **look
 toggles** (`LOOKS`: ambient occlusion, bloom, distance haze, shadows, brushwork, smooth edges; the
 last turns on the viewport's SMAA in `fit_render_scale()`, never TAA: TAA clamps each pixel to
@@ -1781,7 +1781,7 @@ placeholders waiting for what goes in them.
 | --- | --- | --- |
 | `BattleHud` | Battle (`interface/battle/hud.gd`) | In the project's own Godot theme: the turn order and the round across the top, the commands in a ring round the acting character, a command's cards in a column down the left with their keywords beside it and the preview under the picked card, the log at the top right, the party's cards along the bottom right, the Defy prompt in the middle. Nothing it shows while the player chooses covers an enemy or its plate (the menus probe checks it); while a deed the player gave plays out, the commands step aside and come back as the ring (`committed`) |
 | Turn order | Battle (`BattleHud._chip`) | One boxed portrait per unit in turn order with its Life bar under it and a small tinted square per stack, Condition and held Defiance below; the acting one first, larger and edged in gold, allies edged blue and foes red; under it "Round N" |
-| Commands | Battle (`BattleHud`) | Theme buttons in a **ring round the acting character** (`Ring`), its middle held on their chest as the camera sees it (`_place_ring()`, eased, kept on screen), the way Persona and Expedition 33 lay theirs out: **Spell** above (2), **Action** (1) to the left, **Defiance** (3) to the right, **Item** (4) below and **End Turn** (Enter) beside it, each with its key in small text as a placeholder for the button icons to come; the ring opens out as an ally's turn opens and whenever the turn comes back to the player. A command opens **a column of wide cards** down the left (`Column`), one above the other, then Back: one `DeedCard` (`interface/battle/deed_card.gd`) a deed, the way Expedition 33 lays out its skills — its name, whom it is aimed at (`Action.aim_text()`) and its price in the colour of its pool along the top, and **what it does in plain words** read off its data under that (`Action.summary()`, which `Ability` writes the way KITS.md does: "4 + half Intellect damage; 1 Bolt, if your Ferocity beats their Reflex"; "Held against an enemy's move aimed at you. Cancels the move…"), its keywords coloured; an item's card reads its effect. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2. Power comes back on Rest", "Resolve is already held ready"). **The card in focus is explained** in boxes beside the column, level with it (`Glossary`, `interface/battle/glossary.gd`): its flavour first, then every element and Condition it names, by its own resource's name and blurb, and the pools, attributes and rules (Defiance, Test, Contest) it leans on, placeholders from GAME.md. Once a deed is picked the column keeps only its card, with the preview under it. On a controller Circle is Defiance at the top level and Back inside a page |
+| Commands | Battle (`BattleHud`) | Theme buttons in a **ring round the acting character** (`Ring`), its middle held on their chest as the camera sees it (`_place_ring()`, eased, kept on screen), the way Persona and Expedition 33 lay theirs out: **Spell** above (2), **Action** (1) to the left, **Defiance** (3) to the right, **Item** (4) below and **End Turn** (Enter) beside it, each with its key in small text as a placeholder for the button icons to come; the ring opens out as an ally's turn opens and whenever the turn comes back to the player. A command opens **a column of wide cards** down the left (`Column`), one above the other, then Back: one `DeedCard` (`interface/battle/deed_card.gd`) a deed, the way Expedition 33 lays out its skills — its name, whom it is aimed at (`Action.aim_text()`) and its price in the colour of its pool along the top, and **what it does in plain words** read off its data under that (`Action.summary()`: in whole sentences, one standard template for each thing a deed does with its numbers filled in — "Deals 4 damage plus half Intellect. Lays 1 Bolt if your Ferocity beats their Reflex."; "Held against an enemy's move aimed at you. Cancels the move…" — or the deed's own `rules`, a template of Roberto's wording with the same slots, `Ability.RULE_VALUES`: `{damage}`, `{driver}`, `{stacks}`, `{element}`…, which the kits probe checks), its keywords coloured; an item's card reads its effect. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2. Power comes back on Rest", "Resolve is already held ready"). **The card in focus is explained** in boxes beside the column, level with it (`Glossary`, `interface/battle/glossary.gd`): its flavour first, then every element and Condition it names, by its own resource's name and blurb, and the pools, attributes and rules (Defiance, Test, Contest) it leans on, placeholders from GAME.md. Once a deed is picked the column keeps only its card, with the preview under it. On a controller Circle is Defiance at the top level and Back inside a page |
 | Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name, its stacks, Conditions and a held Defiance as small chips, and its Life bar reading "n / m"; the forecast of an aimed deed above, and its intent above that ("Bleeding Crunch > Wanderer"), warm when it means harm. The name turns gold under the aim, and a **target mark** (`TargetMark`, `interface/battle/target_mark.gd`) breathes on the chest of whoever the deed would land on — red when hostile, blue on a friend, on every unit a deed on a whole side reaches. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off |
 | `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: name, Life bar, "n / m en  n / m pw  n / m es" and their stacks, Conditions and held Defiance. The watched ally's card leads at the right edge at full size, edged in gold; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). A red tab over a card names every foe whose declared intent falls on that ally ("! Targeted by Husk, Wraith"). A card is how the mouse aims at an ally: edged blue when it can be aimed at, gold under the pointer |
 | Preview | Battle (`BattleHud._on_preview`) | While a deed is aimed, under its card: its name and blurb, every line of its outcome with the odds of each check, its cost (a Defiance's, as paid when it is enacted), and the keys |
@@ -1870,15 +1870,18 @@ the code and the data is the source language, and no translation ships yet. The 
   the settings' names, the attributes and skills, the glossary), the scenes' text properties and
   the data's text fields (`DATA_FIELDS`). Godot's own generator reads neither constants nor custom
   resources, which is why it exists. A language is the template copied to `pt_BR.po` (Poedit) and
-  added under Project Settings > Localization > Translations; `OS.get_locale_language()` would pick
-  it, a setting to choose it is not built. **Checked with pseudolocalization**
+  added under Project Settings > Localization > Translations, after which the Language setting
+  lists it. **Checked with pseudolocalization**
   (`internationalization/pseudolocalization/use_pseudolocalization`): every translated string
   shows accented and bracketed, so a plain one on a screenshot is one that bypasses the table. The
   sheet probe lays in a two-line Portuguese translation and reads a slot's line in it.
-- **Not yet right for a real translation**: an Ability's rules text is assembled from fragments
-  (`Ability.summary()`), which word order in another language will fight; the glossary finds its
-  keywords by their English names in the text; and a scar's name is written into the save in the
-  language it was taken in.
+- **The language** is a setting (`Settings.language`, the Language page of the settings and the
+  pause menu's System page): English, the default whatever the machine's own, and every language
+  a translation has been added for (`TranslationServer.get_loaded_locales()`), each listed by its
+  own name; none is added yet.
+- **Left as it is, on purpose**: the glossary finds its keywords by their English names (the code
+  is written in English), and a scar's name is written into the save in the language it was taken
+  in.
 
 ## 18. Art, sound and feel
 
@@ -2293,7 +2296,7 @@ time — never a frame count, since headless frames spin at about 5 µs each whi
 its thread, and a probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time
 cap for the same reason — restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 814 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 816 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
