@@ -505,7 +505,7 @@ Smith join through quests), and sprite animation (the game is 3D now).
    (`assets/audio/SOURCE.md`); what is left is **real audio and a mix**, which is Roberto's.
 5. **Battle staging** — the walk-on, the victory beat and the camera push are in. What remains is
    the models themselves: they should walk, swing and flinch in the shoulder shot. The **timing
-   seam** is in place — the runner asks `Entity.play_action(action)` for the length of the action's
+   seam** is in place — the runner asks `EntityView.play_action(action)` for the length of the action's
    animation and calculates nothing until it has played, so a real clip only has to return a longer
    number. The placeholder lunges, rises and nods live in `Avatar.play_mood()`.
 

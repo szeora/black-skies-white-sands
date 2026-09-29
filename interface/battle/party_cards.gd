@@ -184,14 +184,14 @@ func _dress(card: PanelContainer, unit: Entity, lead: bool) -> void:
 	var skin: StyleBoxFlat = card.get_theme_stylebox(&"panel") as StyleBoxFlat
 	if skin == null:
 		return
-	var glow: Entity.Glow = unit.glow()
+	var glow: EntityView.Glow = unit.view.glow()
 	var acting: bool = _battle.cycle.current == unit
-	var width: int = 3 if glow == Entity.Glow.HOVER else (2 if lead or acting
-			or glow == Entity.Glow.LIT else 0)
+	var width: int = 3 if glow == EntityView.Glow.HOVER else (2 if lead or acting
+			or glow == EntityView.Glow.LIT else 0)
 	skin.set_border_width_all(width)
-	if glow == Entity.Glow.HOVER or (lead and glow == Entity.Glow.NONE):
+	if glow == EntityView.Glow.HOVER or (lead and glow == EntityView.Glow.NONE):
 		skin.border_color = LEAD_EDGE
-	elif glow == Entity.Glow.LIT:
+	elif glow == EntityView.Glow.LIT:
 		skin.border_color = LIT_EDGE
 	else:
 		skin.border_color = ACTING_EDGE
@@ -212,12 +212,12 @@ func _mark(row: HBoxContainer, unit: Entity) -> void:
 		return
 	for key: StringName in unit.stacks:
 		var kind: Element = Element.of(key)
-		row.add_child(Entity.chip("%s %d" % [kind.display_name, unit.stacks[key]], kind.tint,
+		row.add_child(EntityView.chip("%s %d" % [kind.display_name, unit.stacks[key]], kind.tint,
 				kind.blurb))
 	for one: Condition in unit.worn():
-		row.add_child(Entity.chip(one.display_name, one.tint, one.blurb))
+		row.add_child(EntityView.chip(one.display_name, one.tint, one.blurb))
 	if unit.held != null:
-		row.add_child(Entity.chip("Defiant", Palette.GOLD,
+		row.add_child(EntityView.chip("Defiant", Palette.GOLD,
 				"Holds %s ready" % unit.held.display_name))
 	pass
 

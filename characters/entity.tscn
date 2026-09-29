@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://characters/entity.gd" id="1_unit"]
 [ext_resource type="PackedScene" path="res://characters/avatar.tscn" id="2_figure"]
+[ext_resource type="Script" path="res://characters/entity_view.gd" id="3_view"]
 
 [sub_resource type="StyleBoxFlat" id="Style_back"]
 bg_color = Color(0.08, 0.06, 0.12, 0.8)
@@ -23,6 +24,10 @@ outer_radius = 0.7
 
 [node name="Unit" type="Node3D"]
 script = ExtResource("1_unit")
+
+[node name="View" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_view")
 
 [node name="Body" parent="." instance=ExtResource("2_figure")]
 unique_name_in_owner = true

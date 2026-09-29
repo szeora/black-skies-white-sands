@@ -55,8 +55,8 @@ func _check_intents(battle: Battle) -> void:
 			continue
 		if unit.declared != null:
 			declared += 1
-			_expect(unit.intent.text.begins_with(unit.declared.deed.display_name + " > "),
-					"%s says %s" % [unit.title(), unit.intent.text])
+			_expect(unit.view.intent.text.begins_with(unit.declared.deed.display_name + " > "),
+					"%s says %s" % [unit.title(), unit.view.intent.text])
 	_expect(declared == battle.side(Entity.Team.FOE).size(), "every foe declares")
 	var husk: Entity = _foe(battle, "Husk")
 	var aim: Intent = husk.declared
@@ -70,13 +70,14 @@ func _check_intents(battle: Battle) -> void:
 	var held: Outcome = husk.tactics().plan(husk, battle)
 	_expect(held != null and held.order.action == aim.deed and held.order.target == aim.target,
 			"the Husk holds to what it declared")
-	_expect(not husk.intent.text.contains("("), "how hard it lands is hidden without Foresight")
+	_expect(not husk.view.intent.text.contains("("), "how hard it lands is hidden without Foresight")
 	var seer: Character = _fresh("bellanor")
 	var mage: Entity = _find(battle, &"dreamer")
 	mage.character.archetypes.append(seer.archetype())
 	mage.rebuild()
 	battle.show_intents()
-	_expect(husk.intent.text.contains("("), "an Oracle's Foresight shows it: %s" % husk.intent.text)
+	_expect(husk.view.intent.text.contains("("), "an Oracle's Foresight shows it: %s"
+			% husk.view.intent.text)
 	mage.character.archetypes.pop_back()
 	mage.rebuild()
 	pass

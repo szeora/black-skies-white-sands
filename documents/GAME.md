@@ -7,23 +7,8 @@ ___
 ### Characters
 A roster of entities that can be recruited by one player character in order to form a party of allies. Characters have their own progression layer in the RPG format, being able to level up, increase their capacities, and unlock new potentials. The player creates one for themselves at the start of a game, being the Dreamer, a special character tied to the story of the game. There may be enemy characters as well, having the whole system but being hostile to the player.
 
-The characters that may encounter the player and be recruited by them are the following:
+The characters that may encounter the player and be recruited by them are contained within CHARACTERS.md along with their respective sheets.
 
-**Humans:**
-- Adam (Warrior Knight) M
-- Eleonora (Rogue Hunter) F
-- Gwendolyn (Wizard Arcanist) F
-- Trevelyan (Cleric Bard) M
-**Faeries:**
-- Sharona (Warrior Paladin) F
-- Illyas (Rogue Trickster) M
-- Morgana (Wizard Mage) F
-- Bellanor (Cleric Oracle) F
-**Daemons:**
-- Dante (Warrior Gladiator) M
-- Astraros (Rogue Reaver) M
-- Pandemonica (Wizard Warlock) F
-- Lunarica (Cleric Exorcist) F
 **Leshen:**
 - Orin (Warrior Duelist) M
 - Mistra (Rogue Thief) F
@@ -55,54 +40,24 @@ ___
 One side represents the player party, consisting of 4 characters including the Dreamer, which cannot be excluded from it, and the opposite side represents the enemies. This is a setup similar to how Clair Obscur: Expedition 33 and Persona 5 does its combats: the camera stays at the character whose turn is the current one, with the options of what they may be able to do right there at the side of their 3D model. Each side is a lineup of combatants, one beside the other.
 
 ### Actions
-What entities can effectively do in their respective turns. The amount of actions that one can do is defined by their Energy, which is a character fundamental that also extends to nightmares. Every action has a cost of Energy, and every entity has a set of actions that they can do. Energy regenerates to full at the start of every turn.
-
-During combat, "Action" is an option that the player can choose on the menu for each of the characters in their party, accessed by pressing "1" or "Sony Square".
-
-Most actions are single-targeted, but may affect all the enemies as well.
-
-The base action of a character is a simple Attack. Other types of offensive actions come with specific characters or specific traits/races/archetypes.
-
-### Spells
-What entities can do with special effects in their respective turns. The amount of spells that one can do is defined by their Power, which is a character fundamental that also extends to nightmares. Every spell has a cost of Power, and every entity has a set of spells that they can cast. Power is only regenerated during Rests, and doesn't come back on the next turn, unlike Energy.
-
-During combat, "Spell" is an option that the player can choose on the menu for each of the characters in their party, accessed by pressing "2" or "Sony Triangle".
-
-### Defiances
-What entities can do when they need to hold their turn and react to an enemy action or spell. This effectively puts a character's move into a fluctuating position on the turn queue; during an enemy action/spell, the game should prompt the player with the option to "Defy", which would be to enact the character's held move right before the enemy enacts its intent. The player can refuse so they can use Defy to another enemy's turn in that combat round. The amount of defiances that one can do is defined by their Essence, which is a character fundamental that also extends to nightmares. Every defiance has a cost of Essence, and every entity has a set of defiances that they can enact. Essence is only regenerated during Rests, and doesn't come back on the next turn, unlike Energy.
-
-During combat, "Defiance" is an option that the player can choose on the menu for each of the characters in their party, accessed by pressing "3" or "Sony Circle".
+What the characters can do on their turns. These come as attacks, special effects and such. Each character has their own Actions alongside the ones they gain through their Races, Classes, Archetypes, and Traits. Every Action has a cost of Power, a character fundamental.
 
 ### Elements
-Responsible for giving flair to specific actions, spells, and defiances. Each element, when applied to a target, gives a condition to that target with the same enemy as the element itself.
+Responsible for being the engine behind combat. Each element, when applied to a target, grants a stack of itself. The same element cannot be applied more than 3 times to a single enemy. An action that gives a fourth stack of an element bursts the stacks of those elements, spending the stacks, causing damage and a specific effect that. However, the amount of stacks applied during the burst is infinite, scaling the damage and the effect accordingly. For example: an enemy that has 3 Fire stacks may be the target of an Action that gives 3 more Fire stacks; in that case, 6 Fire stacks burst at the same time. That should be encouraged through a non-linear scaling to burst damage.
 
-- **Earth:** each stack reduces the amount of Energy the entity starts their turn with.
-- **Water:** each stack decreases the amount of Power needed to cast each of the target's spells.
-- **Fire:** each stack removes that much of Life of the target on every use of an action/spell/defiance.
-- **Air:** each stack adds to the amount of Energy the entity starts their turn with.
-- **Bolt:** each stack makes all damaging actions/spells/defiances on that target deal that much more damage.
-- **Poison:** each stack removes that much of the damage that the target can deal.
-- **Bramble:** each stack denies an action/spell/defiance by entanglement, and is consumed every time one is used.
-- **Blood:** each stack drains that much of Life of the target and gives it to the original caster on the start of the target's turns.
-- **Dark:** each stack saps that much Essence of the target on the start of the target's turns.
+**Burst Triggers:**
+- **Earth:** gives the target the Fracture condition at a level that equals the amount of Earth stacks. *Fracture: reduces the amount of Power that the target will start their next turn with by the amount of Earth stacks. Gets cleared once that turn ends.*
+- **Water:** gives the burster the Confluence condition at a level that equals the amount of Water stacks. *Confluence: decreases the Power cost of the entity's next Action with a value equal to the condition's level. Gets cleared once an Action is used.*
+- **Fire:** gives the target the Blaze condition at a level that equals the amount of Fire stacks. *Blaze: deals damage per turn to an entity that is a percentage of Life equal to the condition's level.*
+- **Air:** gives the burster the Ether condition at a level that equals the amount of Air stacks. *Ether: adds a value of percentage to the entity's Guard that is equal to the condition's level.*
+- **Bolt:** gives the Spark condition at a level that equals the amount of Bolt stacks. *Spark: deals damage to the entity equal to the condition's level every time that they use an action.*
+- **Poison:** gives the Miasma condition at a level that equals the amount of Poison stacks. *Miasma: removes a percentage of the entity's damage capability that is equal to the condition's level.*
+- **Bramble:** gives the target the Entanglement condition at a level that equals the amount of Bramble stacks. *Entanglement: reduces a value of percentage to the entity's Guard that is equal to the condition's level.*
+- **Blood:** gives the burster the Vampirism condition at a level that equals the amount of Blood stacks. *Vampirism: heals a value of percentage of damage dealt that is equal to the condition's level.*
+- **Dark:** gives the target the Night condition at a level that equals the amount of Dark stacks. each stack saps that much Essence of the target on the start of the target's turns.
 - **Light:** each stack heals that much Life of the target on the start of the target's turns.
 
-Each element should have an interaction with another, making compounding effects.
-
-The following element pairings nullify stacks of each other:
-- Earth and Air
-- Water and Fire
-- Dark and Light
-
-The following element pairings double the amount of stacks given to the target when they encounter the latter:
-- Fire on Bramble (Burn)
-- Bolt on Water (Charge)
-- Poison on Blood (Scourge)
-
-The following element pairings cause a burst of damage scaled by the amount of stacks when they are applied to an enemy that already has the other:
-- Earth and Bramble (Bloom)
-- Fire and Bolt (Plasma)
-- Poison and Dark (Miasma)
+Stacks should be represented by an icon of the respective element under the Life bar of the entity. They shouldn't "stack"; three Fire stacks should be three icons one beside the other. They burst in left-to-right ordering. Example: an entity with 3 Bolt stacks and 3 Fire stacks, if attacked by an Action that gives 1 Bolt and 1 Fire, bursts the Bolt before the Fire. Same element stacks should stick together, however, so an entity with 1 Bolt and 2 Fire, when receiving another Bolt, becomes 2 Bolt and 2 Fire, and not 1 Bolt, 2 Fire, and 1 Bolt. The latter would be unnecessarily confusing.
 
 ### Encounters
 Responsible for where and how a battle starts. Enemies either roam/wander or have set patrol routes, and when they see the player, they run towards them. If the enemy and the player touch, a combat starts, whoever touched whom: there is no ambush.
@@ -252,7 +207,7 @@ Responsible to give the character a special action, a special spell, and a speci
     - **Exorcist:** +2 Psyche, +1 Strength, +1 Intellect
 
 ### Rings
-A ring is the only gear that a character may equip, each having a special effect. Armaments and armor come with the character as "outfits". In the later development phase, that will be more transparent with model variation and stuff. Rings have different variables:
+A ring is the only gear that a character may equip, each having a special effect. Armaments and armor come with the character as their outfits, which can change, but are otherwise just visual, with no real impact on gameplay. In the later development phase, that will be more transparent with model variation and stuff. Rings have different variables:
 
 - **Name:** the ring's name.
 - **Tier:** the ring's own level. Can be upgraded in specific locations by a specific NPC.

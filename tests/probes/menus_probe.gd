@@ -380,11 +380,12 @@ func _check_hud() -> void:
 	battle.focus(unit)
 	await _frames(30)
 	var foe: Entity = battle.side(Entity.Team.FOE)[0]
-	_expect(foe.plate.visible and foe.tally.text == "%d / %d" % [foe.life, foe.vitals().life]
-			and foe.health.value == foe.life and foe.intent.text.contains(" > "),
+	_expect(foe.view.plate.visible
+			and foe.view.tally.text == "%d / %d" % [foe.life, foe.vitals().life]
+			and foe.view.health.value == foe.life and foe.view.intent.text.contains(" > "),
 			"every enemy wears a name and Life bar and says its intent: "
-			+ "%s / %s" % [foe.tally.text, foe.intent.text])
-	_expect(not unit.plate.visible, "the party's own plates stay off: their cards say it all")
+			+ "%s / %s" % [foe.view.tally.text, foe.view.intent.text])
+	_expect(not unit.view.plate.visible, "the party's own plates stay off: their cards say it all")
 	_press(&"command_action")
 	await _frames(40)
 	_expect(hud.column.visible and not hud.ring.visible and hud.heading.text == "Action"
@@ -398,7 +399,7 @@ func _check_hud() -> void:
 			+ "%s | %s" % [faces, entry.summary])
 	var clear: bool = true
 	for one: Entity in battle.side(Entity.Team.FOE):
-		var plate: Rect2 = one.plate.get_global_rect()
+		var plate: Rect2 = one.view.plate.get_global_rect()
 		for box: Control in [hud.column, hud.glossary]:
 			clear = clear and not (box.visible and box.get_global_rect().intersects(plate))
 	_expect(clear, "and neither the cards nor their keywords cover an enemy's plate")
@@ -420,22 +421,22 @@ func _check_hud() -> void:
 		shown += 1 if (card as Control).visible else 0
 	_expect(shown == 1 and get_viewport().gui_get_focus_owner() == null,
 			"the column keeps only the picked card, and lets go of the focus")
-	_expect(unit.body.resting() == &"poise", "the actor readies it, crouched to spring: %s"
-			% unit.body.resting())
+	_expect(unit.view.body.resting() == &"poise", "the actor readies it, crouched to spring: %s"
+			% unit.view.body.resting())
 	var was: Entity = battle.controller.aimed
 	_press(&"move_right")
 	await _frames(20)
 	var aimed: Entity = battle.controller.aimed
 	var facing: Vector3 = -unit.global_basis.z
 	var toward: Vector3 = Walker.flat(aimed.global_position - unit.global_position).normalized()
-	_expect(aimed != was and aimed.glow() == Entity.Glow.HOVER and aimed._mark.visible,
+	_expect(aimed != was and aimed.view.glow() == EntityView.Glow.HOVER and aimed.view.marked(),
 			"right walks the aim to the next enemy, marked on its chest")
 	_expect(Walker.flat(facing).normalized().dot(toward) > 0.95,
 			"and the actor turns to face it: %.2f" % Walker.flat(facing).normalized().dot(toward))
 	_press(&"cancel")
 	await _frames(2)
 	_expect(battle.controller.deed == null and hud.column.visible
-			and unit.body.resting().is_empty(), "Q drops the aim, not the list")
+			and unit.view.body.resting().is_empty(), "Q drops the aim, not the list")
 	_press(&"cancel")
 	await _frames(2)
 	_expect(hud.ring.visible, "and again goes back to the commands")

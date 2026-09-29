@@ -173,17 +173,17 @@ func refresh_targets() -> void:
 	if battle == null:
 		return
 	for one: Entity in battle.units():
-		one.set_highlight(Entity.Glow.NONE)
+		one.view.set_highlight(EntityView.Glow.NONE)
 	if unit == null or not awake or deed == null:
 		return
 	for order: Order in _orders():
 		if order.target != null and not order.readying:
-			order.target.set_highlight(Entity.Glow.LIT)
+			order.target.view.set_highlight(EntityView.Glow.LIT)
 	var here: Outcome = order_here()
 	if here == null:
 		return
 	for one: Entity in _landing(here):
-		one.set_highlight(Entity.Glow.HOVER)
+		one.view.set_highlight(EntityView.Glow.HOVER)
 	pass
 
 # =================================================================================================

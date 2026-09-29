@@ -69,7 +69,7 @@ func arrange() -> void:
 	for child: Node in _battle.entities.get_children():
 		var unit: Entity = child as Entity
 		if unit != null:
-			unit.stand_at(GroundRay.point_below(get_world_3d(), to_global(seat_of(unit))), 0.0)
+			unit.view.stand_at(GroundRay.point_below(get_world_3d(), to_global(seat_of(unit))), 0.0)
 	pass
 
 # Walks both sides on to their seats and returns how long the longest walk takes: from where
@@ -88,6 +88,6 @@ func march_in(time: float, starts: Dictionary[Entity, Vector3] = {}) -> float:
 				if starts.has(unit) else 0.0
 		var stride: float = maxf(time, walk) + float(unit.rank) * MARCH_STEP
 		unit.global_position = start
-		unit.stand_at(home, stride)
+		unit.view.stand_at(home, stride)
 		longest = maxf(longest, stride)
 	return longest

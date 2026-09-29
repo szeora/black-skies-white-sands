@@ -178,7 +178,7 @@ func show_intents() -> void:
 		var aim: Intent = unit.declared if unit.declared != null \
 				and unit.declared.standing() else null
 		var harmful: bool = aim != null and aim.harmful()
-		unit.intend(aim.label(seer) if aim != null else "", harmful)
+		unit.view.intend(aim.label(seer) if aim != null else "", harmful)
 		if not harmful:
 			continue
 		for one: Entity in units():
@@ -256,9 +256,9 @@ func hail() -> void:
 	camera.frame_field(to_local(_rally(won)))
 	AudioManager.fade_music()
 	for unit: Entity in side(Entity.Team.ALLY if won else Entity.Team.FOE):
-		unit.turn_to(camera.global_position)
+		unit.view.turn_to(camera.global_position)
 		if won:
-			unit.cheer()
+			unit.view.cheer()
 	pass
 
 # The mean position of the winning side, which the closing shot frames.
@@ -287,7 +287,7 @@ func face_foes(unit: Entity) -> void:
 		return
 	var middle: Vector3 = enemy_middle(unit)
 	if middle.is_finite():
-		unit.turn_to(middle)
+		unit.view.turn_to(middle)
 	pass
 
 # =================================================================================================
@@ -328,12 +328,12 @@ func _ready() -> void:
 	controller.previewed.connect(_on_previewed)
 	controller.picked.connect(_on_picked)
 	cycle.turn_opened.connect(func(unit: Entity) -> void:
-			unit.act(true)
+			unit.view.act(true)
 			face_foes(unit)
 			focus(unit)
 			show_intents())
 	cycle.turn_closed.connect(func(unit: Entity) -> void:
-			unit.act(false)
+			unit.view.act(false)
 			declare(unit)
 			show_intents())
 	cycle.round_opened.connect(_on_round_opened)
@@ -377,7 +377,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if motion != null:
 		var under: Entity = null
 		for one: Entity in units():
-			if one.covers(motion.position):
+			if one.view.covers(motion.position):
 				under = one
 		if under != _looked:
 			_looked = under
@@ -529,7 +529,7 @@ func _on_felled(unit: Entity) -> void:
 		unit.collapse()
 		banished = banished or (unit.character.immortal() and unit.character.doomed())
 	else:
-		unit.sink()
+		unit.view.sink()
 	camera.punch(unit.global_position)
 	camera.jolt(FELL_JOLT)
 	_hitstop()
@@ -539,14 +539,14 @@ func _on_felled(unit: Entity) -> void:
 # A blow landing: the flash, the number, the shake, and a hitstop on a critical.
 func _on_struck(blow: Hit) -> void:
 	camera.mark(blow.target.global_position)
-	blow.target.flash(Entity.HURT_TINT)
+	blow.target.view.flash(EntityView.HURT_TINT)
 	if blow.critical:
-		blow.target.show_popup("%d!" % blow.amount, Entity.CRIT_TINT)
+		blow.target.view.show_popup("%d!" % blow.amount, EntityView.CRIT_TINT)
 		camera.jolt(CRIT_JOLT)
 		_hitstop()
 		AudioManager.play_sound(&"crit")
 	else:
-		blow.target.show_popup(str(blow.amount), Entity.POP_TINT)
+		blow.target.view.show_popup(str(blow.amount), EntityView.POP_TINT)
 		camera.jolt(HIT_JOLT)
 		AudioManager.play_sound(&"hit")
 	pass
@@ -555,15 +555,15 @@ func _on_struck(blow: Hit) -> void:
 func _on_flowed(flow: PoolChange) -> void:
 	if flow.amount == 0:
 		return
-	var shade: Color = Entity.HEAL_TINT if flow.amount > 0 else Entity.HURT_TINT
-	flow.unit.show_popup("%+d %s" % [flow.amount, Vitals.POOLS[flow.pool].to_lower()], shade)
+	var shade: Color = EntityView.HEAL_TINT if flow.amount > 0 else EntityView.HURT_TINT
+	flow.unit.view.show_popup("%+d %s" % [flow.amount, Vitals.POOLS[flow.pool].to_lower()], shade)
 	pass
 
 # Stacks of an element landing: the element named over the unit, and any reaction told.
 func _on_dosed(dose: ElementChange) -> void:
 	if dose.amount > 0:
 		var kind: Element = Element.of(dose.key)
-		dose.unit.show_popup("+%d %s" % [dose.amount, kind.display_name], kind.tint)
+		dose.unit.view.show_popup("+%d %s" % [dose.amount, kind.display_name], kind.tint)
 	if not dose.note.is_empty() and dose.note != Action.ENTANGLED:
 		hud.tell("%s on %s" % [dose.note, dose.unit.title()])
 	pass
@@ -571,8 +571,8 @@ func _on_dosed(dose: ElementChange) -> void:
 # A check rolling: whether it held, over the roller, never the numbers, criticals marked.
 func _on_checked(gate: CheckGate) -> void:
 	for one: SkillCheck in gate.checks:
-		one.actor.show_popup(one.verdict(), Entity.CRIT_TINT if one.critical or one.fumbled
-				else Entity.POP_TINT)
+		one.actor.view.show_popup(one.verdict(), EntityView.CRIT_TINT
+				if one.critical or one.fumbled else EntityView.POP_TINT)
 		hud.tell("%s: %s at %s" % [one.actor.title(), one.verdict().capitalize(),
 				Skills.NAMES[one.skill]])
 	pass
@@ -612,7 +612,7 @@ func _on_round_opened(_number: int) -> void:
 func _on_picked(deed: Action) -> void:
 	var actor: Entity = cycle.current
 	if actor != null:
-		actor.ready_for(deed)
+		actor.view.ready_for(deed)
 	if deed != null and actor != null:
 		focus(actor)
 		camera.browse(true)
@@ -641,7 +641,7 @@ func _on_began(outcome: Outcome) -> void:
 	camera.follow(order.actor, enemy_middle(order.actor))
 	camera.mark(order.target.global_position if aimed_at else Vector3.INF)
 	if aimed_at:
-		order.actor.turn_to(order.target.global_position)
+		order.actor.view.turn_to(order.target.global_position)
 	pass
 
 # Restores the resting shot: the watched ally, the acting unit, or the wide field, turned aside
@@ -668,7 +668,7 @@ func _lean() -> void:
 	if actor == null or controller.deed == null:
 		return
 	if single:
-		actor.turn_to(aim.global_position)
+		actor.view.turn_to(aim.global_position)
 	else:
 		face_foes(actor)
 	pass
@@ -697,7 +697,7 @@ func _on_pressed(unit: Entity) -> void:
 # Draws the forecast damage over everyone a previewed deed would hit.
 func _on_previewed(outcome: Outcome) -> void:
 	for unit: Entity in units():
-		unit.unforecast()
+		unit.view.unforecast()
 	_lean()
 	if outcome == null or controller.deed == null:
 		return
@@ -705,7 +705,7 @@ func _on_previewed(outcome: Outcome) -> void:
 	for blow: Hit in outcome.blows:
 		owed[blow.target] = owed.get(blow.target, 0) + blow.amount
 	for unit: Entity in owed:
-		unit.forecast(owed[unit], unit.life <= owed[unit])
+		unit.view.forecast(owed[unit], unit.life <= owed[unit])
 	pass
 
 # Leaving the result screen: back to the world, the tower, the title, or the host scene.

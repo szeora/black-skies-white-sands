@@ -498,7 +498,7 @@ player's Busy state and End Turn all wait on it.
 ### The runner — `battle/action_runner.gd`, `battle/action_job.gd`
 
 `ActionRunner` holds a stack of `ActionJob`s, one outcome each; reactions push on top, run, and the
-job underneath resumes. A job **acts its deed out** first: `Entity.play_action()` → `Avatar.play_mood()`
+job underneath resumes. A job **acts its deed out** first: `EntityView.play_action()` → `Avatar.play_mood()`
 plays the placeholder animation for the deed and returns how long it lasts, and nothing is applied
 until it has run out (the seam where a real clip replaces the placeholder is a longer return value).
 `_apply()` then lands, in order: a readied Defiance, blows (critical rolled, Life taken, poise worn,
@@ -570,7 +570,7 @@ camera watches an ally who is not acting (`focus_left` / `focus_right`), `minded
 order.
 
 **Readying and facing.** While a deed is aimed the actor holds it in a looping ready pose
-(`Entity.ready_for()`, `READY_POSES`: crouched to spring for an Action, a hand held out for a
+(`EntityView.ready_for()`, `READY_POSES`: crouched to spring for an Action, a hand held out for a
 Spell, a shield raised for a Defiance, the item held up for the Item — placeholder clips from the
 shared library) and turns to square up to whoever is aimed at (`Battle._lean()`), or to the middle
 of the enemies for a deed on a whole side. When the deed plays it turns to its target again
@@ -688,7 +688,8 @@ The sheet follows `documents/GAME.md`. Three objects, deliberately separate:
 | --- | --- | --- |
 | `Character` (`characters/character.gd`) | Authored in `characters/roster/` (and `characters/npcs/`), copied into the run | Name, cognomen, story, portrait, gender, model, outfit (and the `attack` it gives, else the class's), race, class, archetypes, trait tree and traits, `signature` deeds of their own, `points` put into attributes by levelling, level, `hurt` / `spent` / `strain`, scars, one `ring`, `in_party` |
 | `Nightmare` (`characters/nightmare.gd`) | On disk, shared | Life, Energy, Power, Essence and attributes outright; poise and `heavy_blow`; `weak_to` and `resists` (element keys); immunities; its deeds; its brain; experience, Sora and loot; `stature` |
-| `Entity` (node) | One battle | Pools, stacks, Conditions, a held Defiance, poise, the intent it declared, and every visual — built from a `character` **or** a `nightmare` |
+| `Entity` (node) | One battle | Pools, stacks, Conditions, a held Defiance, poise, the intent it declared and the rules they add up to — built from a `character` **or** a `nightmare`; every change emits `changed` |
+| `EntityView` (its child `View`) | One battle | How that Entity looks: the body and its poses, the ring, the plate and its chips, the intent line, the forecast, floating numbers, the flash and the fall, turning and walking it; repaints on `changed`, never changes the fight |
 
 **Attributes** (`characters/attributes.gd`): Strength, Dexterity, Intellect and Psyche, red,
 green, blue and yellow. `Character.attributes()` folds a base of 1 each, the class's modifiers,
@@ -1696,7 +1697,7 @@ reimported.
 changes while one stands. The world stands the stage at the mean height of the ground under its
 footprint, where the pack was touched and at a bearing it chose to be dry and gentle (§15), and
 then everything on the stage finds the ground under itself through `GroundRay`: a unit walking to
-its seat keeps its feet on the ground under its path (`Entity.stand_at()` steps along it every
+its seat keeps its feet on the ground under its path (`EntityView.stand_at()` steps along it every
 frame, so the walk-on crosses a dune rather than cutting through it), its ring tilts to lie on the
 slope, and the battle camera never sits less than a metre over the ground (a shoulder shot on a
 dune can put its seat inside the rise behind). The ground means nothing to the rules.
@@ -2032,7 +2033,7 @@ Interact, the left mouse button or Enter advance; `cancel` leaves; the last line
   lies down, dimmed.
 - **Feel.** `BattleCamera.jolt()` shakes gently (respecting the setting), `BattleCamera.punch()` leans the camera
   into a body that just went down, a hit-stop drops time scale on crits and deaths, and
-  `Entity.flash/pop/sink/collapse/cheer` handle hits, numbers, deaths and the victory hop through the
+  `EntityView.flash/show_popup/sink/collapse/cheer` handle hits, numbers, deaths and the victory hop through the
   unit's `Avatar`.
 - **Staging.** A fight opens on a walk-on (`Formation.march_in()`) under a wide shot and closes on a
   held beat (`Battle.hail()`) before the debrief — both timed by exported beats on `TurnCycle`, both
@@ -2433,7 +2434,7 @@ battle/      battle.gd/.tscn  formation.gd  turn_cycle.gd  action_runner.gd  act
                           reactions.tres (the table) + earth water fire air bolt poison bramble
                           blood dark light (.tres)
              tactics/     tactics.gd  brute  stalker  caster  warden  skirmisher  mender (.tres)
-characters/  entity.gd/.tscn  avatar.gd/.tscn  lean_modifier.gd  rim.tres  wet.tres  character.gd
+characters/  entity.gd/.tscn  entity_view.gd  avatar.gd/.tscn  lean_modifier.gd  rim.tres  wet.tres  character.gd
              nightmare.gd  skill_check.gd
              attributes.gd  skills.gd  stats.gd  vitals.gd  scar.gd
              rules/       rule.gd (the shared passive interface)

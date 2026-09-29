@@ -141,7 +141,7 @@ func _enact(outcome: Outcome) -> float:
 	var order: Order = outcome.order
 	if order == null or order.actor == null:
 		return BLOW_TIME
-	return order.actor.play_action(order.action)
+	return order.actor.view.play_action(order.action)
 
 # Queues the reaction every one of a unit's live rules gives back from a hook.
 func _each(unit: Entity, hook: Callable) -> void:
@@ -205,7 +205,7 @@ func _apply(outcome: Outcome) -> bool:
 # What a landed blow sets off: the target's rules, then the striker's, then criticals.
 func _answer(blow: Hit) -> void:
 	if blow.missed:
-		blow.target.show_popup("MISS", Entity.POP_TINT)
+		blow.target.view.show_popup("MISS", EntityView.POP_TINT)
 		return
 	elif blow.amount <= 0:
 		return
@@ -259,10 +259,10 @@ func _wear_poise(mark: Entity, wear: int) -> void:
 		return
 	mark.poise = maxi(mark.poise - wear, 0)
 	if mark.poise > 0:
-		mark.show_popup("POISE -%d" % wear, FRACTURE_TINT)
+		mark.view.show_popup("POISE -%d" % wear, FRACTURE_TINT)
 		return
 	mark.adorn(broken, broken.turns)
-	mark.show_popup("FRACTURED", FRACTURE_TINT)
+	mark.view.show_popup("FRACTURED", FRACTURE_TINT)
 	fractured.emit(mark)
 	pass
 
