@@ -93,7 +93,7 @@ msgstr ""
 msgid "%s falls"
 msgstr ""
 
-#: core/save_manager.gd:107
+#: core/save_manager.gd:113
 msgid "%s fell on day %d, the journey is over"
 msgstr ""
 
@@ -173,7 +173,7 @@ msgstr ""
 msgid "%s's turn"
 msgstr ""
 
-#: core/save_manager.gd:110
+#: core/save_manager.gd:116
 msgid "%s, day %d, %s"
 msgstr ""
 
@@ -273,7 +273,7 @@ msgstr ""
 msgid "A mauling that tears deep."
 msgstr ""
 
-#: characters/races/leshen.tres:11
+#: characters/races/leshy.tres:11
 msgid "A mystical being of nature born out of the desire of the land."
 msgstr ""
 
@@ -357,16 +357,20 @@ msgstr ""
 msgid "Actions: %s"
 msgstr ""
 
-#: characters/roster/adam.tres:14
-msgid "Adam"
-msgstr ""
-
 #: actions/library/races/human_adapt.tres:7
 msgid "Adapt"
 msgstr ""
 
 #: actions/library/archetypes/paladin_aegis.tres:8
 msgid "Aegis"
+msgstr ""
+
+#: characters/roster/aeron.tres:21
+msgid "Aeron"
+msgstr ""
+
+#: characters/roster/aeron.tres:23
+msgid "Aeron is a knight of the Griffiths nobles, dispatched by the Light Lords of the Bastion to seek the star that fell down on the desert. He has a lot of promise, being a young man of honor and valor, though he struggles with a subtle self-doubt at the outset of his journey. He is the first ally that the Dreamer encounters, saving him from the grasp of the Silver Wyrm in the white sands of the east."
 msgstr ""
 
 #: battle/elements/air.tres:8
@@ -541,8 +545,12 @@ msgstr ""
 msgid "Behemoth"
 msgstr ""
 
-#: characters/roster/bellanor.tres:14
-msgid "Bellanor"
+#: characters/roster/belanor.tres:14
+msgid "Belanor"
+msgstr ""
+
+#: items/library/beloved_nightsbane.tres:8
+msgid "Beloved Nightsbane"
 msgstr ""
 
 #: actions/library/nightmares/leviathan_bite.tres:7
@@ -785,8 +793,8 @@ msgstr ""
 msgid "Daemon"
 msgstr ""
 
-#: characters/roster/dante.tres:14
-msgid "Dante"
+#: characters/roster/danteros.tres:14
+msgid "Danteros"
 msgstr ""
 
 #: battle/elements/dark.tres:8
@@ -997,12 +1005,24 @@ msgstr ""
 msgid "Each stack takes one off the damage of every blow the bearer deals."
 msgstr ""
 
+#: items/library/eagle_talisman.tres:8
+msgid "Eagle Talisman"
+msgstr ""
+
 #: battle/elements/earth.tres:8
 msgid "Earth"
 msgstr ""
 
-#: characters/roster/eleonora.tres:14
-msgid "Eleonora"
+#: characters/roster/eldryn.tres:13
+msgid "Eldryn"
+msgstr ""
+
+#: characters/roster/elinor.tres:14
+msgid "Elinor"
+msgstr ""
+
+#: characters/roster/elinor.tres:16
+msgid "Elinor is a bounty huntress with a pet lioness who grew together with her. She knows not much of the outgoings of the world, hunting nightmares, outlaws and calamities under the night ever since she found silver to be gained out of doing so. She comes in the Dreamer path first as someone who could get them information on the forest beast, and then as someone who aids the party in subjugating it."
 msgstr ""
 
 #: actions/library/archetypes/alchemist_elixir.tres:8
@@ -1011,6 +1031,10 @@ msgstr ""
 
 #: characters/archetypes/alchemist.tres:18
 msgid "Elixir · Alteration · Flashbang"
+msgstr ""
+
+#: items/library/elk_signet.tres:8
+msgid "Elk Signet"
 msgstr ""
 
 #: characters/skills.gd:15
@@ -1063,10 +1087,6 @@ msgstr ""
 
 #: interface/battle/hud.tscn:233
 msgid "Enter"
-msgstr ""
-
-#: characters/roster/erinna.tres:14
-msgid "Erinna"
 msgstr ""
 
 #: characters/vitals.gd:10 interface/battle/glossary.gd:26
@@ -1329,8 +1349,12 @@ msgstr ""
 msgid "Guardian Spirit"
 msgstr ""
 
-#: characters/roster/gwendolyn.tres:14
+#: characters/roster/gwendolyn.tres:21
 msgid "Gwendolyn"
+msgstr ""
+
+#: characters/roster/gwendolyn.tres:23
+msgid "Gwendolyn is one of the maidens of the Mirror Tower, a circle of wizards located in the depths of the night to fend off the evils of darkness. She was sent to the wastes by the Mirror Witch, the head of the circle, to search for the Dreamer. She has a mission to enact under the witch's command, but soon comes to find she has a will of her own, as well."
 msgstr ""
 
 #: actions/library/archetypes/theurge_sanctuary.tres:9
@@ -1437,6 +1461,18 @@ msgstr ""
 msgid "INT"
 msgstr ""
 
+#: characters/roster/idris.tres:21
+msgid "Idris"
+msgstr ""
+
+#: characters/roster/idris.tres:23
+msgid "Idris is an exiled noble whose House fell into ruin after a territory dispute. Now, drinking his days off and traveling from town to town, he takes his mind away of the matters of nobility by crafting songs and inciting in the common folk the emotions of a broken man. He meets the Dreamer after performing a melancholic song, and helps them by claiming he knows what they need."
+msgstr ""
+
+#: characters/roster/illyana.tres:14
+msgid "Illyana"
+msgstr ""
+
 #: characters/roster/illyas.tres:14
 msgid "Illyas"
 msgstr ""
@@ -1511,6 +1547,10 @@ msgstr ""
 
 #: characters/conditions/defied.tres:8
 msgid "Its move has been defied: it comes to nothing."
+msgstr ""
+
+#: characters/roster/jareva.tres:14
+msgid "Jareva"
 msgstr ""
 
 #: actions/library/nightmares/leviathan_bite.tres:8
@@ -1601,8 +1641,12 @@ msgstr ""
 msgid "Lend an ally the sky's breath: a stack of Air."
 msgstr ""
 
-#: characters/races/leshen.tres:10
-msgid "Leshen"
+#: characters/roster/elinor.tres:15
+msgid "Leonine Bloodhound"
+msgstr ""
+
+#: characters/races/leshy.tres:10
+msgid "Leshy"
 msgstr ""
 
 #: interface/battle/hud.tscn:406
@@ -1689,10 +1733,6 @@ msgstr ""
 msgid "MISS"
 msgstr ""
 
-#: characters/roster/maelor.tres:13
-msgid "Maelor"
-msgstr ""
-
 #: characters/archetypes/mage.tres:16
 msgid "Mage"
 msgstr ""
@@ -1773,12 +1813,12 @@ msgstr ""
 msgid "Mirror Image"
 msgstr ""
 
-#: actions/library/archetypes/trickster_misdirection.tres:8
-msgid "Misdirection"
+#: characters/roster/gwendolyn.tres:22
+msgid "Mirror Maiden"
 msgstr ""
 
-#: characters/roster/mistra.tres:14
-msgid "Mistra"
+#: actions/library/archetypes/trickster_misdirection.tres:8
+msgid "Misdirection"
 msgstr ""
 
 #: actions/library/archetypes/bard_mockery.tres:8
@@ -1801,8 +1841,8 @@ msgstr ""
 msgid "Moon Shard"
 msgstr ""
 
-#: characters/roster/morgana.tres:14
-msgid "Morgana"
+#: characters/roster/mora.tres:14
+msgid "Mora"
 msgstr ""
 
 #: core/settings.gd:272
@@ -1821,12 +1861,12 @@ msgstr ""
 msgid "Mystic"
 msgstr ""
 
-#: dialogue/library/banter_road.tres:15
-msgid "Neither are the Nightmares."
+#: characters/roster/naeve.tres:13
+msgid "Naeve"
 msgstr ""
 
-#: characters/roster/neve.tres:13
-msgid "Neve"
+#: dialogue/library/banter_road.tres:15
+msgid "Neither are the Nightmares."
 msgstr ""
 
 #: interface/screens/title.gd:186
@@ -1873,8 +1913,8 @@ msgstr ""
 msgid "Nullified"
 msgstr ""
 
-#: characters/roster/nuria.tres:13
-msgid "Nuria"
+#: characters/roster/nyrun.tres:13
+msgid "Nyrun"
 msgstr ""
 
 #: world/terrain/scatter/oak_roots.tres:9
@@ -1901,10 +1941,6 @@ msgstr ""
 msgid "Oracle"
 msgstr ""
 
-#: characters/roster/orin.tres:14
-msgid "Orin"
-msgstr ""
-
 #: interface/pause/tabs/sheet.gd:185
 msgid "Outfit"
 msgstr ""
@@ -1913,7 +1949,7 @@ msgstr ""
 msgid "Outfit: %s"
 msgstr ""
 
-#: actions/library/races/leshen_overgrowth.tres:8
+#: actions/library/races/leshy_overgrowth.tres:8
 msgid "Overgrowth"
 msgstr ""
 
@@ -2049,7 +2085,7 @@ msgstr ""
 msgid "Placeholder mystic item: a sliver of the sky that remembers light."
 msgstr ""
 
-#: characters/npcs/healer.tres:15 characters/npcs/merchant.tres:15 characters/npcs/smith.tres:15 characters/roster/adam.tres:17 characters/roster/astraros.tres:17 characters/roster/bellanor.tres:17
+#: characters/npcs/healer.tres:15 characters/npcs/merchant.tres:15 characters/npcs/smith.tres:15 characters/roster/aeron.tres:26 characters/roster/astraros.tres:17 characters/roster/belanor.tres:17
 msgid "Placeholder outfit"
 msgstr ""
 
@@ -2065,11 +2101,15 @@ msgstr ""
 msgid "Placeholder potion: restores 4 Power."
 msgstr ""
 
-#: items/library/ring_of_vigor.tres:9
+#: items/library/elk_signet.tres:9 items/library/ring_of_vigor.tres:9
 msgid "Placeholder ring: 8 more Life for each tier."
 msgstr ""
 
-#: items/library/ring_of_might.tres:9
+#: items/library/eagle_talisman.tres:9
+msgid "Placeholder ring: a tenth more chance of a critical hit."
+msgstr ""
+
+#: items/library/beloved_nightsbane.tres:9 items/library/ring_of_might.tres:9
 msgid "Placeholder ring: attacks deal 1 more damage for each tier."
 msgstr ""
 
@@ -2193,7 +2233,7 @@ msgstr ""
 msgid "Raise a tier: %d Sora"
 msgstr ""
 
-#: actions/library/races/leshen_overgrowth.tres:9
+#: actions/library/races/leshy_overgrowth.tres:9
 msgid "Raise brambles round an enemy: two stacks of Bramble."
 msgstr ""
 
@@ -2331,10 +2371,6 @@ msgstr ""
 
 #: actions/library/archetypes/duelist_riposte.tres:7
 msgid "Riposte"
-msgstr ""
-
-#: characters/roster/riven.tres:13
-msgid "Riven"
 msgstr ""
 
 #: world/terrain/flora/river_weed.tres:7
@@ -2485,7 +2521,7 @@ msgstr ""
 msgid "Shelter"
 msgstr ""
 
-#: actions/library/races/leshen_take_root.tres:9
+#: actions/library/races/leshy_take_root.tres:9
 msgid "Sink your feet into the earth and draw from it: two stacks of Light."
 msgstr ""
 
@@ -2661,7 +2697,7 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: actions/library/races/leshen_take_root.tres:8
+#: actions/library/races/leshy_take_root.tres:8
 msgid "Take Root"
 msgstr ""
 
@@ -2685,7 +2721,7 @@ msgstr ""
 msgid "Takes the blow in the ally's place."
 msgstr ""
 
-#: world/overworld.gd:200
+#: world/overworld.gd:204
 msgid "Talk with %s"
 msgstr ""
 
@@ -2813,10 +2849,6 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: characters/roster/theron.tres:14
-msgid "Theron"
-msgstr ""
-
 #: characters/archetypes/theurge.tres:16
 msgid "Theurge"
 msgstr ""
@@ -2829,7 +2861,7 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: actions/library/races/leshen_thornguard.tres:8
+#: actions/library/races/leshy_thornguard.tres:8
 msgid "Thornguard"
 msgstr ""
 
@@ -2841,7 +2873,7 @@ msgstr ""
 msgid "Thornlash · Dominion · Regrowth"
 msgstr ""
 
-#: actions/library/races/leshen_thornguard.tres:9
+#: actions/library/races/leshy_thornguard.tres:9
 msgid "Thorns bite the one about to move, and cling."
 msgstr ""
 
@@ -2853,7 +2885,7 @@ msgstr ""
 msgid "Touch an ally with your luck: a quarter more chance of a critical hit for two turns."
 msgstr ""
 
-#: interface/pause/tabs/map.gd:57 world/overworld.gd:268
+#: interface/pause/tabs/map.gd:57 world/overworld.gd:279
 msgid "Tower"
 msgstr ""
 
@@ -2873,12 +2905,12 @@ msgstr ""
 msgid "Traits: %s"
 msgstr ""
 
-#: actions/library/nightmares/behemoth_tremor.tres:8
-msgid "Tremor"
+#: characters/roster/idris.tres:22
+msgid "Traveling Minstrel"
 msgstr ""
 
-#: characters/roster/trevelyan.tres:14
-msgid "Trevelyan"
+#: actions/library/nightmares/behemoth_tremor.tres:8
+msgid "Tremor"
 msgstr ""
 
 #: characters/archetypes/trickster.tres:18
@@ -2949,8 +2981,20 @@ msgstr ""
 msgid "Vanquisher of the Night"
 msgstr ""
 
+#: characters/roster/vedomar.tres:14
+msgid "Vedomar"
+msgstr ""
+
 #: actions/library/nightmares/wraith_veil.tres:7
 msgid "Veil"
+msgstr ""
+
+#: characters/roster/velyar.tres:14
+msgid "Velyar"
+msgstr ""
+
+#: characters/roster/veyrath.tres:13
+msgid "Veyrath"
 msgstr ""
 
 #: interface/screens/result.gd:24
@@ -3101,6 +3145,10 @@ msgstr ""
 msgid "You saw this coming: Wisdom against the mover's Deception, or its move comes to nothing."
 msgstr ""
 
+#: characters/roster/aeron.tres:22
+msgid "Young Gryffin"
+msgstr ""
+
 #: actions/library/archetypes/summoner_familiar.tres:9
 msgid "Your familiar mauls one enemy, leaving a stack of Earth."
 msgstr ""
@@ -3149,7 +3197,7 @@ msgstr ""
 msgid "an enemy's move aimed at you"
 msgstr ""
 
-#: core/save_manager.gd:100
+#: core/save_manager.gd:106
 msgid "empty"
 msgstr ""
 
@@ -3177,7 +3225,7 @@ msgstr ""
 msgid "no pins yet"
 msgstr ""
 
-#: core/save_manager.gd:129 core/save_manager.gd:134
+#: core/save_manager.gd:135 core/save_manager.gd:140
 msgid "nobody"
 msgstr ""
 
@@ -3201,7 +3249,7 @@ msgstr ""
 msgid "unbound"
 msgstr ""
 
-#: core/save_manager.gd:103
+#: core/save_manager.gd:109
 msgid "unreadable"
 msgstr ""
 

@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="Character" format=3]
 
 [ext_resource type="Script" path="res://characters/character.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/textures/portraits/theron_portrait.png" id="2"]
-[ext_resource type="Resource" path="res://characters/races/leshen.tres" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/portraits/vedomar_portrait.png" id="2"]
+[ext_resource type="Resource" path="res://characters/races/leshy.tres" id="3"]
 [ext_resource type="Resource" path="res://characters/vocations/wizard.tres" id="4"]
 [ext_resource type="Resource" path="res://characters/archetypes/alchemist.tres" id="5"]
 [ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="6"]
@@ -10,8 +10,8 @@
 
 [resource]
 script = ExtResource("1")
-id = &"theron"
-display_name = "Theron"
+id = &"vedomar"
+display_name = "Vedomar"
 portrait = ExtResource("2")
 gender = 1
 outfit = "Placeholder outfit"

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dblmxg6tt01ja"
-path="res://.godot/imported/orin_portrait.png-1baaa642ba9e55514c83b7df3d01b9ca.ctex"
+uid="uid://dqljsikmia5mi"
+path="res://.godot/imported/aeron_portrait.png-369a858c417278a747740c398af134ba.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/portraits/orin_portrait.png"
-dest_files=["res://.godot/imported/orin_portrait.png-1baaa642ba9e55514c83b7df3d01b9ca.ctex"]
+source_file="res://assets/textures/portraits/aeron_portrait.png"
+dest_files=["res://.godot/imported/aeron_portrait.png-369a858c417278a747740c398af134ba.ctex"]
 
 [params]
 

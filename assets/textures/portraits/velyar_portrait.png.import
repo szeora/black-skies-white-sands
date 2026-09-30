@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b2r41sw46mcva"
-path="res://.godot/imported/trevelyan_portrait.png-054a77e81f721287af81fbd747b27094.ctex"
+uid="uid://dblmxg6tt01ja"
+path="res://.godot/imported/velyar_portrait.png-a7efa6a8fe97d6121f5283c30f523ce9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/portraits/trevelyan_portrait.png"
-dest_files=["res://.godot/imported/trevelyan_portrait.png-054a77e81f721287af81fbd747b27094.ctex"]
+source_file="res://assets/textures/portraits/velyar_portrait.png"
+dest_files=["res://.godot/imported/velyar_portrait.png-a7efa6a8fe97d6121f5283c30f523ce9.ctex"]
 
 [params]
 

@@ -39,10 +39,10 @@ func _ready() -> void:
 
 # That the standalone party derives by GAME.md's formulas and turns come in Dexterity order.
 func _check_sheets() -> void:
-	var adam: Entity = _find(&"adam")
-	var whole: Vitals = adam.vitals()
-	_expect(adam.character.attributes().line() == "STR 6  DEX 3  INT 2  PSY 1",
-			"Adam the Human Warrior Knight: %s" % adam.character.attributes().line())
+	var aeron: Entity = _find(&"aeron")
+	var whole: Vitals = aeron.vitals()
+	_expect(aeron.character.attributes().line() == "STR 6  DEX 3  INT 2  PSY 1",
+			"Aeron the Human Warrior Knight: %s" % aeron.character.attributes().line())
 	_expect(whole.life == 36 and whole.energy == 4 and whole.power == 4 and whole.essence == 3,
 			"Life 20 + (10 + Str) x level, pools 3 + half their attribute: %d %d %d %d"
 			% [whole.life, whole.energy, whole.power, whole.essence])
@@ -50,14 +50,14 @@ func _check_sheets() -> void:
 	var names: PackedStringArray = []
 	for one: Entity in order:
 		names.append(one.title())
-	_expect(order[0].title() == "Eleonora" and order.back().title() == "Wanderer",
+	_expect(order[0].title() == "Elinor" and order.back().title() == "Wanderer",
 			"initiative by Dexterity: %s" % ", ".join(names))
 	pass
 
 # That a Test is a d20 and the skill against a difficulty, a natural 20 always passes and a
 # natural 1 always fails, the edges reshape it, and seeded rolls land on the printed odds.
 func _check_checks() -> void:
-	var trev: Entity = _find(&"trevelyan")
+	var trev: Entity = _find(&"idris")
 	var husk: Entity = _foe("Husk")
 	var even: SkillCheck = SkillCheck.test(trev, Skills.Kind.WISDOM, 12)
 	_expect(trev.skill(Skills.Kind.WISDOM) == 1 and is_equal_approx(even.chance(), 0.5),
@@ -133,61 +133,61 @@ func _check_brews() -> void:
 
 # That each element's stacks do what GAME.md says while a unit carries them.
 func _check_stacks() -> void:
-	var adam: Entity = _find(&"adam")
+	var aeron: Entity = _find(&"aeron")
 	var husk: Entity = _foe("Husk")
-	var attack: Action = adam.deeds()[0]
+	var attack: Action = aeron.deeds()[0]
 	_expect(attack is Ability and (attack as Ability).basic and attack.cost == 1,
 			"a Character's first deed is the one-Energy Attack")
-	var plain: int = _damage(adam, attack, husk)
+	var plain: int = _damage(aeron, attack, husk)
 	_expect(plain == 4, "Attack: 1 + a quarter of Strength 6, and the Warrior's +1: %d" % plain)
-	adam.add_stacks(&"earth", 2)
-	adam.renew()
-	_expect(adam.energy == 2, "Earth takes Energy from the start of the turn: %d" % adam.energy)
-	adam.stacks.clear()
-	adam.add_stacks(&"air", 1)
-	adam.renew()
-	_expect(adam.energy == 5, "Air adds Energy to it: %d" % adam.energy)
-	adam.stacks.clear()
+	aeron.add_stacks(&"earth", 2)
+	aeron.renew()
+	_expect(aeron.energy == 2, "Earth takes Energy from the start of the turn: %d" % aeron.energy)
+	aeron.stacks.clear()
+	aeron.add_stacks(&"air", 1)
+	aeron.renew()
+	_expect(aeron.energy == 5, "Air adds Energy to it: %d" % aeron.energy)
+	aeron.stacks.clear()
 	var mage: Entity = _find(&"dreamer")
 	var spell: Action = _deed(mage, "Divergence")
 	mage.add_stacks(&"water", 1)
 	_expect(spell.price(mage) == 1, "Water takes Power off every Spell: %d" % spell.price(mage))
 	mage.stacks.clear()
-	adam.add_stacks(&"fire", 3)
-	var burnt: Outcome = attack.outcome(Order.on(adam, attack, husk), _battle)
+	aeron.add_stacks(&"fire", 3)
+	var burnt: Outcome = attack.outcome(Order.on(aeron, attack, husk), _battle)
 	var self_burn: bool = false
 	for flow: PoolChange in burnt.flows:
-		self_burn = self_burn or (flow.unit == adam and flow.amount == -3)
+		self_burn = self_burn or (flow.unit == aeron and flow.amount == -3)
 	_expect(self_burn, "Fire burns the bearer for using anything")
-	adam.stacks.clear()
+	aeron.stacks.clear()
 	husk.add_stacks(&"bolt", 2)
-	_expect(_damage(adam, attack, husk) == 6, "Bolt adds to every blow on the bearer")
+	_expect(_damage(aeron, attack, husk) == 6, "Bolt adds to every blow on the bearer")
 	husk.stacks.clear()
-	adam.add_stacks(&"poison", 2)
-	_expect(_damage(adam, attack, husk) == 2, "Poison takes from every blow the bearer deals")
-	adam.stacks.clear()
-	adam.add_stacks(&"bramble", 1)
-	adam.energy = 4
-	var denied: Outcome = attack.outcome(Order.on(adam, attack, husk), _battle)
+	aeron.add_stacks(&"poison", 2)
+	_expect(_damage(aeron, attack, husk) == 2, "Poison takes from every blow the bearer deals")
+	aeron.stacks.clear()
+	aeron.add_stacks(&"bramble", 1)
+	aeron.energy = 4
+	var denied: Outcome = attack.outcome(Order.on(aeron, attack, husk), _battle)
 	_expect(denied.entangled and denied.blows.is_empty(), "Bramble denies the deed")
 	var whole: int = husk.life
 	_battle.runner.push(denied)
 	_battle.runner.resolve_all()
-	_expect(adam.stack(&"bramble") == 0 and husk.life == whole and adam.energy == 3,
+	_expect(aeron.stack(&"bramble") == 0 and husk.life == whole and aeron.energy == 3,
 			"and is spent on it, the Energy paid and nothing done")
 	pass
 
 # That Blood, Dark and Light act at the top of the bearer's turn, and stacks wear down.
 func _check_upkeep() -> void:
-	var adam: Entity = _find(&"adam")
+	var aeron: Entity = _find(&"aeron")
 	var husk: Entity = _foe("Husk")
-	adam.wound(10)
-	husk.add_stacks(&"blood", 2, adam)
+	aeron.wound(10)
+	husk.add_stacks(&"blood", 2, aeron)
 	husk.add_stacks(&"bramble", 1)
-	var before: Vector2i = Vector2i(husk.life, adam.life)
+	var before: Vector2i = Vector2i(husk.life, aeron.life)
 	_open(husk)
-	_expect(husk.life == before.x - 2 and adam.life == before.y + 2,
-			"Blood drains the bearer to whoever bled it: %d %d" % [husk.life, adam.life])
+	_expect(husk.life == before.x - 2 and aeron.life == before.y + 2,
+			"Blood drains the bearer to whoever bled it: %d %d" % [husk.life, aeron.life])
 	_expect(husk.stack(&"blood") == 1 and husk.stack(&"bramble") == 1,
 			"stacks wear down a turn, Bramble only when spent")
 	husk.stacks.clear()
@@ -196,13 +196,13 @@ func _check_upkeep() -> void:
 	var essence: int = mage.essence
 	_open(mage)
 	_expect(mage.essence == essence - 1, "Dark saps Essence")
-	var trev: Entity = _find(&"trevelyan")
+	var trev: Entity = _find(&"idris")
 	trev.wound(6)
 	trev.add_stacks(&"light", 2)
 	var life: int = trev.life
 	_open(trev)
 	_expect(trev.life == life + 2, "Light heals")
-	adam.flow(Vitals.Pool.LIFE, 99)
+	aeron.flow(Vitals.Pool.LIFE, 99)
 	trev.flow(Vitals.Pool.LIFE, 99)
 	for one: Entity in _battle.units():
 		one.stacks.clear()
@@ -212,32 +212,32 @@ func _check_upkeep() -> void:
 func _check_abilities() -> void:
 	var husk: Entity = _foe("Husk")
 	var mage: Entity = _find(&"dreamer")
-	var adam: Entity = _find(&"adam")
+	var aeron: Entity = _find(&"aeron")
 	var dawn: Action = _deed(mage, "Dawn")
-	adam.wound(12)
-	var mended: Outcome = dawn.outcome(Order.on(mage, dawn, adam), _battle)
+	aeron.wound(12)
+	var mended: Outcome = dawn.outcome(Order.on(mage, dawn, aeron), _battle)
 	_expect(mended.flows.size() == 1 and mended.flows[0].amount == 4
 			and mended.doses.size() == 1 and mended.doses[0].key == &"light",
 			"Dawn heals 2 and half of Psyche 3, and lays Light: %s" % mended.lines())
-	adam.flow(Vitals.Pool.LIFE, 99)
-	var eleonora: Entity = _find(&"eleonora")
-	eleonora.add_stacks(&"fire", 2)
-	eleonora.add_stacks(&"air", 1)
-	var adapt: Action = _deed(eleonora, "Adapt")
-	_battle.runner.push(adapt.outcome(Order.on(eleonora, adapt, eleonora), _battle))
+	aeron.flow(Vitals.Pool.LIFE, 99)
+	var elinor: Entity = _find(&"elinor")
+	elinor.add_stacks(&"fire", 2)
+	elinor.add_stacks(&"air", 1)
+	var adapt: Action = _deed(elinor, "Adapt")
+	_battle.runner.push(adapt.outcome(Order.on(elinor, adapt, elinor), _battle))
 	_battle.runner.resolve_all()
-	_expect(eleonora.stack(&"fire") == 0 and eleonora.stack(&"air") == 1,
+	_expect(elinor.stack(&"fire") == 0 and elinor.stack(&"air") == 1,
 			"Adapt cleanses what harms and keeps what helps")
-	eleonora.stacks.clear()
-	eleonora.renew()
-	var mark: Action = _deed(eleonora, "Mark")
-	var marked: Outcome = mark.outcome(Order.on(eleonora, mark, husk), _battle)
+	elinor.stacks.clear()
+	elinor.renew()
+	var mark: Action = _deed(elinor, "Mark")
+	var marked: Outcome = mark.outcome(Order.on(elinor, mark, husk), _battle)
 	_battle.runner.push(marked)
 	_battle.runner.resolve_all()
 	_expect(husk.wears(MARKED) and husk.frailty() == 1.25, "Mark lands: blows land a quarter "
 			+ "harder")
 	husk.lift(MARKED)
-	var trev: Entity = _find(&"trevelyan")
+	var trev: Entity = _find(&"idris")
 	var mock: Action = _deed(trev, "Mockery")
 	var gated: Outcome = mock.outcome(Order.on(trev, mock, husk), _battle)
 	_expect(gated.blows.size() == 1 and gated.blows[0].amount == 7 and gated.gates.size() == 1,
@@ -250,16 +250,16 @@ func _check_abilities() -> void:
 
 # That a Condition that costs a turn costs it, and one that ages goes on time.
 func _check_conditions() -> void:
-	var adam: Entity = _find(&"adam")
-	adam.adorn(STUNNED, STUNNED.turns)
-	_expect(not _open(adam), "a Stunned unit loses its turn")
-	_expect(_open(adam), "and acts the one after")
-	adam.adorn(DREAD, DREAD.turns)
-	_expect(adam.score(Attributes.Kind.STRENGTH) == 5, "Dread lowers every attribute by 1")
-	_open(adam)
-	_expect(adam.wears(DREAD), "still there after one turn of two")
-	_open(adam)
-	_expect(not adam.wears(DREAD), "and gone after two")
+	var aeron: Entity = _find(&"aeron")
+	aeron.adorn(STUNNED, STUNNED.turns)
+	_expect(not _open(aeron), "a Stunned unit loses its turn")
+	_expect(_open(aeron), "and acts the one after")
+	aeron.adorn(DREAD, DREAD.turns)
+	_expect(aeron.score(Attributes.Kind.STRENGTH) == 5, "Dread lowers every attribute by 1")
+	_open(aeron)
+	_expect(aeron.wears(DREAD), "still there after one turn of two")
+	_open(aeron)
+	_expect(not aeron.wears(DREAD), "and gone after two")
 	pass
 
 # That asking what any deed would do, of any unit at any target, changes nothing.

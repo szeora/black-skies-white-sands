@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://brixiscwlj7mq"
-path="res://.godot/imported/bellanor_portrait.png-e924b962a35a403455802c5304890f06.ctex"
+uid="uid://2f0k03b2mfhd"
+path="res://.godot/imported/elinor_portrait.png-2c29f1fff8a173cae66169d364c023d8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/portraits/bellanor_portrait.png"
-dest_files=["res://.godot/imported/bellanor_portrait.png-e924b962a35a403455802c5304890f06.ctex"]
+source_file="res://assets/textures/portraits/elinor_portrait.png"
+dest_files=["res://.godot/imported/elinor_portrait.png-2c29f1fff8a173cae66169d364c023d8.ctex"]
 
 [params]
 

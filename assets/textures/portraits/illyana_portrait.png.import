@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://byw7cywkflir1"
-path="res://.godot/imported/dante_portrait.png-1af532d1fe153921fe764acb9cb2c73f.ctex"
+uid="uid://ciurbbyg684s1"
+path="res://.godot/imported/illyana_portrait.png-9d1af3fefc75b80995d412731add53b3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/portraits/dante_portrait.png"
-dest_files=["res://.godot/imported/dante_portrait.png-1af532d1fe153921fe764acb9cb2c73f.ctex"]
+source_file="res://assets/textures/portraits/illyana_portrait.png"
+dest_files=["res://.godot/imported/illyana_portrait.png-9d1af3fefc75b80995d412731add53b3.ctex"]
 
 [params]
 

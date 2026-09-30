@@ -9,8 +9,8 @@
 
 [resource]
 script = ExtResource("1")
-id = &"neve"
-display_name = "Neve"
+id = &"naeve"
+display_name = "Naeve"
 gender = 1
 outfit = "Placeholder outfit"
 race = ExtResource("2")

@@ -76,7 +76,7 @@ Bolster, Attunement and Grace are names from your old class passives; what they 
 | Spell | Umbra | 1 Power | every enemy | 1 Dark |
 | Defiance | Shadow Lash *(new)* | 1 Essence | one enemy | 2 Dark; strikes first |
 
-### Leshen
+### Leshy
 
 *A mystical being of nature born out of the desire of the land.*
 

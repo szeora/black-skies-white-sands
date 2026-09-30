@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="Character" format=3]
 
 [ext_resource type="Script" path="res://characters/character.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/textures/portraits/eleonora_portrait.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/portraits/elinor_portrait.png" id="2"]
 [ext_resource type="Resource" path="res://characters/races/human.tres" id="3"]
 [ext_resource type="Resource" path="res://characters/vocations/rogue.tres" id="4"]
 [ext_resource type="Resource" path="res://characters/archetypes/hunter.tres" id="5"]
@@ -10,8 +10,10 @@
 
 [resource]
 script = ExtResource("1")
-id = &"eleonora"
-display_name = "Eleonora"
+id = &"elinor"
+display_name = "Elinor"
+cognomen = "Leonine Bloodhound"
+story = "Elinor is a bounty huntress with a pet lioness who grew together with her. She knows not much of the outgoings of the world, hunting nightmares, outlaws and calamities under the night ever since she found silver to be gained out of doing so. She comes in the Dreamer path first as someone who could get them information on the forest beast, and then as someone who aids the party in subjugating it."
 portrait = ExtResource("2")
 gender = 0
 outfit = "Placeholder outfit"

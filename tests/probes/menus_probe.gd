@@ -26,7 +26,7 @@ func _ready() -> void:
 func _check_pages() -> void:
 	GameState.start_run(GameState.new_run())
 	var run: SaveData = GameState.save_data
-	for id: StringName in [&"adam", &"eleonora", &"trevelyan", &"riven", &"wyn"]:
+	for id: StringName in [&"aeron", &"elinor", &"idris", &"veyrath", &"wyn"]:
 		run.recruit(Character.template(id))
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(8)
@@ -95,8 +95,8 @@ func _check_stores(run: SaveData) -> void:
 		pockets.append((mark as Button).text)
 	_expect(pockets == PackedStringArray(["All", "Rings", "Consumables", "General", "Mystic",
 			"Key"]), "the bag's pockets are GAME.md's: %s" % pockets)
-	var adam: Character = run.member(&"adam")
-	stores._shown = adam
+	var aeron: Character = run.member(&"aeron")
+	stores._shown = aeron
 	stores.filter = InventoryTab.Filter.RING
 	stores.refresh(run)
 	await _frames(1)
@@ -105,15 +105,15 @@ func _check_stores(run: SaveData) -> void:
 			"the Rings pocket offers the ring to whoever is shown")
 	(row.get_child(1) as Button).pressed.emit()
 	await _frames(1)
-	_expect(adam.ring != null and adam.ring.article == RING, "and puts it on Adam")
+	_expect(aeron.ring != null and aeron.ring.article == RING, "and puts it on Aeron")
 	stores.refresh(run)
 	await _frames(1)
 	var worn: HBoxContainer = _row_named(stores, "Ring of Might")
-	_expect(worn != null and (worn.get_child(0) as Label).text.contains("worn by Adam"),
+	_expect(worn != null and (worn.get_child(0) as Label).text.contains("worn by Aeron"),
 			"it stays listed, saying who wears it")
-	run.take_ring(adam)
+	run.take_ring(aeron)
 	stores.filter = InventoryTab.Filter.CONSUMABLE
-	var trev: Character = run.member(&"trevelyan")
+	var trev: Character = run.member(&"idris")
 	trev.hurt = 20
 	stores._shown = trev
 	stores.refresh(run)
@@ -123,10 +123,10 @@ func _check_stores(run: SaveData) -> void:
 	(sip.get_child(1) as Button).pressed.emit()
 	await _frames(1)
 	_expect(trev.hurt == 4 and run.inventory.holds(POTION) == held - 1,
-			"a potion mends Trevelyan outside battle: %d hurt left" % trev.hurt)
-	var riven: Character = run.member(&"riven")
-	riven.level_up(Attributes.Kind.STRENGTH)
-	stores._shown = riven
+			"a potion mends Idris outside battle: %d hurt left" % trev.hurt)
+	var veyrath: Character = run.member(&"veyrath")
+	veyrath.level_up(Attributes.Kind.STRENGTH)
+	stores._shown = veyrath
 	stores.refresh(run)
 	await _frames(1)
 	var drink: HBoxContainer = _row_named(stores, "Tonic of Rebirth")
@@ -146,9 +146,9 @@ func _check_stores(run: SaveData) -> void:
 			(button as Button).pressed.emit()
 			break
 	await _frames(1)
-	_expect(riven.vocation.display_name == "Wizard" and riven.archetype().display_name
-			== "Warlock" and riven.level == 1 and run.inventory.holds(TONIC) == 0,
-			"and Riven is reborn a Wizard Warlock at level one, the tonic spent")
+	_expect(veyrath.vocation.display_name == "Wizard" and veyrath.archetype().display_name
+			== "Warlock" and veyrath.level == 1 and run.inventory.holds(TONIC) == 0,
+			"and Veyrath is reborn a Wizard Warlock at level one, the tonic spent")
 	stores.filter = InventoryTab.Filter.ALL
 	pass
 

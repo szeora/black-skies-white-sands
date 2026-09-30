@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dqljsikmia5mi"
-path="res://.godot/imported/adam_portrait.png-bec6d811784fea28e700b2b744e39fa8.ctex"
+uid="uid://brixiscwlj7mq"
+path="res://.godot/imported/belanor_portrait.png-2f34fd464f8dae617d71750237b155cc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/portraits/adam_portrait.png"
-dest_files=["res://.godot/imported/adam_portrait.png-bec6d811784fea28e700b2b744e39fa8.ctex"]
+source_file="res://assets/textures/portraits/belanor_portrait.png"
+dest_files=["res://.godot/imported/belanor_portrait.png-2f34fd464f8dae617d71750237b155cc.ctex"]
 
 [params]
 

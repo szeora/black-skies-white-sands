@@ -71,7 +71,7 @@ func _check_intents(battle: Battle) -> void:
 	_expect(held != null and held.order.action == aim.deed and held.order.target == aim.target,
 			"the Husk holds to what it declared")
 	_expect(not husk.view.intent.text.contains("("), "how hard it lands is hidden without Foresight")
-	var seer: Character = _fresh("bellanor")
+	var seer: Character = _fresh("belanor")
 	var mage: Entity = _find(battle, &"dreamer")
 	mage.character.archetypes.append(seer.archetype())
 	mage.rebuild()
@@ -96,43 +96,43 @@ func _check_planning(battle: Battle) -> void:
 # That a Defiance is readied like any deed, leaving the turn going, and Valor takes a blow meant
 # for an ally, warded.
 func _check_intercept(battle: Battle) -> void:
-	var adam: Entity = _find(battle, &"adam")
-	var eleonora: Entity = _find(battle, &"eleonora")
+	var aeron: Entity = _find(battle, &"aeron")
+	var elinor: Entity = _find(battle, &"elinor")
 	var husk: Entity = _foe(battle, "Husk")
-	var valor: Action = _deed(adam, "Valor")
-	_open(battle, adam)
-	var orders: Array[Order] = valor.targets(adam, battle)
+	var valor: Action = _deed(aeron, "Valor")
+	_open(battle, aeron)
+	var orders: Array[Order] = valor.targets(aeron, battle)
 	_expect(orders.size() == 1 and orders[0].readying, "a Defiance is held with no aim yet")
-	var energy: int = adam.energy
+	var energy: int = aeron.energy
 	battle.commit(valor.outcome(orders[0], battle))
 	battle.runner.resolve_all()
-	_expect(adam.held == valor and adam.energy == energy and energy > 0,
-			"holding it leaves the turn going, its Energy untouched: %d" % adam.energy)
-	_expect(valor.targets(adam, battle).is_empty(), "and only one is held at a time")
-	_expect(adam.essence == adam.vitals().essence, "and costs nothing until it is enacted")
+	_expect(aeron.held == valor and aeron.energy == energy and energy > 0,
+			"holding it leaves the turn going, its Energy untouched: %d" % aeron.energy)
+	_expect(valor.targets(aeron, battle).is_empty(), "and only one is held at a time")
+	_expect(aeron.essence == aeron.vitals().essence, "and costs nothing until it is enacted")
 	battle.cycle.close_turn()
 	var ravage: Action = _deed(husk, "Ravage")
 	_open(battle, husk)
-	var blow: Outcome = ravage.outcome(Order.on(husk, ravage, eleonora), battle)
+	var blow: Outcome = ravage.outcome(Order.on(husk, ravage, elinor), battle)
 	var full: int = blow.blows[0].amount
 	battle.commit(blow)
 	_expect(battle.hud.prompt.visible and battle.committing(), "the player is asked to defy")
-	var whole: int = eleonora.life
-	var before: int = adam.life
+	var whole: int = elinor.life
+	var before: int = aeron.life
 	battle.answer(true)
 	_play(battle)
-	_expect(eleonora.life == whole, "the ally is spared")
-	_expect(adam.life == before - roundi(float(full) * 0.5),
-			"Adam takes it, warded to half: %d of %d" % [before - adam.life, full])
-	_expect(adam.held == null and adam.essence == adam.vitals().essence - 2,
+	_expect(elinor.life == whole, "the ally is spared")
+	_expect(aeron.life == before - roundi(float(full) * 0.5),
+			"Aeron takes it, warded to half: %d of %d" % [before - aeron.life, full])
+	_expect(aeron.held == null and aeron.essence == aeron.vitals().essence - 2,
 			"the Defiance is spent, and its 2 Essence with it")
 	battle.cycle.close_turn()
 	pass
 
 # That a Defiance that cancels leaves the enemy's move to nothing, and the move is still paid.
 func _check_cancel(battle: Battle) -> void:
-	var trev: Entity = _find(battle, &"trevelyan")
-	var eleonora: Entity = _find(battle, &"eleonora")
+	var trev: Entity = _find(battle, &"idris")
+	var elinor: Entity = _find(battle, &"elinor")
 	var husk: Entity = _foe(battle, "Husk")
 	var stop: Ability = Ability.new()
 	stop.display_name = "Probe Stop"
@@ -143,12 +143,12 @@ func _check_cancel(battle: Battle) -> void:
 	trev.hold(stop)
 	_open(battle, husk)
 	var ravage: Action = _deed(husk, "Ravage")
-	var whole: int = eleonora.life
+	var whole: int = elinor.life
 	var energy: int = husk.energy
-	battle.commit(ravage.outcome(Order.on(husk, ravage, eleonora), battle))
+	battle.commit(ravage.outcome(Order.on(husk, ravage, elinor), battle))
 	battle.answer(true)
 	_play(battle)
-	_expect(eleonora.life == whole, "a cancelled move does nothing")
+	_expect(elinor.life == whole, "a cancelled move does nothing")
 	_expect(husk.energy == energy - ravage.cost, "and its Energy is spent all the same")
 	_expect(not husk.wears(Ability.mark_of(Ability.DEFIED_PATH)), "the mark is cleared after")
 	battle.cycle.close_turn()
@@ -156,8 +156,8 @@ func _check_cancel(battle: Battle) -> void:
 
 # That a Defiance that strikes first can fell the mover before its move lands.
 func _check_strike_first(battle: Battle) -> void:
-	var adam: Entity = _find(battle, &"adam")
-	var eleonora: Entity = _find(battle, &"eleonora")
+	var aeron: Entity = _find(battle, &"aeron")
+	var elinor: Entity = _find(battle, &"elinor")
 	var husk: Entity = _foe(battle, "Husk")
 	var smite: Ability = Ability.new()
 	smite.display_name = "Probe Smite"
@@ -165,35 +165,35 @@ func _check_strike_first(battle: Battle) -> void:
 	smite.target = Action.Target.FOE
 	smite.harm = 200
 	smite.cost = 1
-	adam.essence = 3
-	adam.hold(smite)
+	aeron.essence = 3
+	aeron.hold(smite)
 	_open(battle, husk)
 	var ravage: Action = _deed(husk, "Ravage")
-	var whole: int = eleonora.life
-	battle.commit(ravage.outcome(Order.on(husk, ravage, eleonora), battle))
+	var whole: int = elinor.life
+	battle.commit(ravage.outcome(Order.on(husk, ravage, elinor), battle))
 	battle.answer(true)
 	_play(battle)
-	_expect(not husk.alive() and eleonora.life == whole, "the mover falls before it can move")
+	_expect(not husk.alive() and elinor.life == whole, "the mover falls before it can move")
 	battle.cycle.close_turn()
 	pass
 
 # That a Defiance let pass stays held for the next enemy move, and lapses when its holder's turn
 # comes round; and that it can still be readied once the turn has been acted in.
 func _check_refuse_and_lapse(battle: Battle) -> void:
-	var trev: Entity = _find(battle, &"trevelyan")
-	var eleonora: Entity = _find(battle, &"eleonora")
+	var trev: Entity = _find(battle, &"idris")
+	var elinor: Entity = _find(battle, &"elinor")
 	var wraith: Entity = _foe(battle, "Wraith")
 	var song: Action = _deed(trev, "Countersong")
 	var chill: Action = _deed(wraith, "Chill")
 	trev.essence = trev.vitals().essence
 	trev.hold(song)
 	_open(battle, wraith)
-	battle.commit(chill.outcome(Order.on(wraith, chill, eleonora), battle))
+	battle.commit(chill.outcome(Order.on(wraith, chill, elinor), battle))
 	_expect(not battle.hud.prompt.visible, "Countersong does not answer an Action")
 	_play(battle)
 	var hex: Action = _deed(wraith, "Hex")
 	wraith.power = wraith.vitals().power
-	battle.commit(hex.outcome(Order.on(wraith, hex, eleonora), battle))
+	battle.commit(hex.outcome(Order.on(wraith, hex, elinor), battle))
 	_expect(battle.hud.prompt.visible, "but is offered against a Spell")
 	battle.answer(false)
 	_play(battle)
@@ -212,7 +212,7 @@ func _check_refuse_and_lapse(battle: Battle) -> void:
 # That a foe holding a Defiance answers a move aimed at it by itself, when its brain says so.
 func _check_enemy_defiance(battle: Battle) -> void:
 	var wraith: Entity = _foe(battle, "Wraith")
-	var adam: Entity = _find(battle, &"adam")
+	var aeron: Entity = _find(battle, &"aeron")
 	var veil: Action = _deed(wraith, "Veil")
 	var eager: Tactics = BRUTE.duplicate() as Tactics
 	eager.answer_edge = -1000.0
@@ -220,18 +220,18 @@ func _check_enemy_defiance(battle: Battle) -> void:
 	wraith.nightmare.tactics = eager
 	wraith.essence = wraith.vitals().essence
 	wraith.hold(veil)
-	_open(battle, adam)
-	var attack: Action = adam.deeds()[0]
+	_open(battle, aeron)
+	var attack: Action = aeron.deeds()[0]
 	var whole: int = wraith.life
-	var energy: int = adam.energy
-	battle.commit(attack.outcome(Order.on(adam, attack, wraith), battle))
+	var energy: int = aeron.energy
+	battle.commit(attack.outcome(Order.on(aeron, attack, wraith), battle))
 	_expect(not battle.hud.prompt.visible, "the player is not asked about a foe's Defiance")
 	_play(battle)
 	var dodged: bool = wraith.life == whole
 	_expect(wraith.held == null and wraith.essence == wraith.vitals().essence - veil.cost,
 			"the Wraith enacts Veil against the blow aimed at it (%s)"
 			% ("dodged" if dodged else "the contest lost"))
-	_expect(adam.energy == energy - attack.cost, "Adam's Attack is paid either way")
+	_expect(aeron.energy == energy - attack.cost, "Aeron's Attack is paid either way")
 	battle.cycle.close_turn()
 	pass
 
@@ -239,15 +239,15 @@ func _check_enemy_defiance(battle: Battle) -> void:
 # then its poise comes back and it acts first the round after.
 func _check_fracture(battle: Battle) -> void:
 	var husk: Entity = _foe(battle, "Husk")
-	var adam: Entity = _find(battle, &"adam")
+	var aeron: Entity = _find(battle, &"aeron")
 	_expect(husk.poise == 2 and husk.heavy() == 12, "a Husk has 2 poise, worn by a 12 blow")
 	var burn: Outcome = Outcome.natural()
-	burn.doses.append(ElementChange.of(husk, &"fire", 1, adam))
+	burn.doses.append(ElementChange.of(husk, &"fire", 1, aeron))
 	battle.runner.react(burn)
 	battle.runner.resolve_all()
 	_expect(husk.poise == 1, "a stack of what it is weak to wears one: %d" % husk.poise)
 	var heavy: Outcome = Outcome.natural()
-	heavy.blows.append(Hit.upon(husk, adam, 12))
+	heavy.blows.append(Hit.upon(husk, aeron, 12))
 	battle.runner.react(heavy)
 	battle.runner.resolve_all()
 	var broken: Condition = Entity.fractured_mark()
@@ -264,32 +264,32 @@ func _check_fracture(battle: Battle) -> void:
 # That a fall scars the attribute of the blow that caused it, a companion's fourth costs them on
 # Twilight, and the Dreamer's fourth sends them home.
 func _check_falls(battle: Battle) -> void:
-	var eleonora: Entity = _find(battle, &"eleonora")
+	var elinor: Entity = _find(battle, &"elinor")
 	var husk: Entity = _foe(battle, "Husk")
 	var fall: Outcome = Outcome.natural()
-	fall.blows.append(Hit.upon(eleonora, husk, 999, Attributes.Kind.DEXTERITY))
+	fall.blows.append(Hit.upon(elinor, husk, 999, Attributes.Kind.DEXTERITY))
 	battle.runner.react(fall)
 	battle.runner.resolve_all()
-	_expect(not eleonora.alive() and eleonora.down, "Eleonora falls unconscious")
-	_expect(eleonora.fell_to == Attributes.Kind.DEXTERITY, "to a blow driven by Dexterity")
+	_expect(not elinor.alive() and elinor.down, "Elinor falls unconscious")
+	_expect(elinor.fell_to == Attributes.Kind.DEXTERITY, "to a blow driven by Dexterity")
 	var tale: BattleResult = BattleResult.of(battle, false)
-	_expect(tale.fell.get(eleonora.character, -1) == Attributes.Kind.DEXTERITY,
+	_expect(tale.fell.get(elinor.character, -1) == Attributes.Kind.DEXTERITY,
 			"the result carries what she fell to")
 	var run: SaveData = SaveData.new()
-	run.roster.append(eleonora.character)
+	run.roster.append(elinor.character)
 	var ask: BattleRequest = BattleRequest.against(load("res://world/library/husks.tres")
 			as Encounter, &"probe", 1)
 	run.apply_result(tale, ask)
-	_expect(eleonora.character.scars.size() == 1
-			and eleonora.character.scars[0].attribute == Attributes.Kind.DEXTERITY,
+	_expect(elinor.character.scars.size() == 1
+			and elinor.character.scars[0].attribute == Attributes.Kind.DEXTERITY,
 			"a fall leaves a scar: -1 Dexterity")
 	_expect(tale.scars.size() == 1, "and the result says so: %s" % tale.scars)
 	for index: int in range(3):
-		eleonora.character.take_scar(Scar.taken("Probe", Attributes.Kind.STRENGTH))
+		elinor.character.take_scar(Scar.taken("Probe", Attributes.Kind.STRENGTH))
 	var fourth: BattleResult = BattleResult.new()
-	fourth.fell[eleonora.character] = Attributes.Kind.STRENGTH
+	fourth.fell[elinor.character] = Attributes.Kind.STRENGTH
 	run.apply_result(fourth, ask)
-	_expect(not run.roster.has(eleonora.character) and fourth.lost_forever.size() == 1,
+	_expect(not run.roster.has(elinor.character) and fourth.lost_forever.size() == 1,
 			"a fourth fall on Twilight costs a companion for good")
 	var mage: Entity = _find(battle, &"dreamer")
 	for index: int in range(3):

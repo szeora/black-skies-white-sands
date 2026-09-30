@@ -141,7 +141,7 @@ Signals: `run_started(save_data)`, `day_advanced(day)`.
 
 ### SaveManager — `core/save_manager.gd`
 
-JSON over `user://saves/slot<N>.json`, three slots, `VERSION = 7`. `save(slot, save_data)`,
+JSON over `user://saves/slot<N>.json`, three slots, `VERSION = 8`. `save(slot, save_data)`,
 `load_slot(slot) -> SaveData`, `delete(slot)`, `has_save(slot)`, and for the slot lists
 `describe(slot)` and `is_playable(slot)`, which read the file's fields alone (`_peek()`) without
 rebuilding a run or loading a resource. Every write goes through **`AtomicFile`**
@@ -480,7 +480,7 @@ GAME.md's Defiance, as built:
    `answers()` the pending deed — a unit hostile to its maker, the move not itself a Defiance; only
    a move aimed at the holder when `personal`, only a Spell when `against_spells`, only a blow at an
    ally when it intercepts — and puts each to its holder in turn: the party through the HUD's
-   prompt ("Adam may defy Husk with Valor  (2 essence)" — Defy / Let it pass), a foe through
+   prompt ("Aeron may defy Husk with Valor  (2 essence)" — Defy / Let it pass), a foe through
    `Tactics.answer()`. One answer is taken per move.
 3. **Enacted.** `respond()` builds the Defiance's own outcome aimed at the mover (`FOE`), the ally
    the move is aimed at (`ALLY`), itself or a side, through `outcome()` (so Fire and Bramble apply),
@@ -750,13 +750,16 @@ own kits and brains.
 
 ### The roster
 
-`characters/roster/<id>.tres` holds GAME.md's 24 companions — Humans Adam, Eleonora, Gwendolyn,
-Trevelyan; Faeries Sharona, Illyas, Morgana, Bellanor; Daemons Dante, Astraros, Pandemonica,
-Lunarica; Leshen Orin, Mistra, Theron, Erinna; Drakes Riven, Neve, Maelor, Nuria; Colossi Ur, Bren,
-Dorn, Wyn — each of their race, class and archetype, and `dreamer.tres`, the standalone stand-in
-for the player. `Character.template(id)` loads one; a run always holds a `copied()` one. Sixteen
-wear their portraits from before the rework (renamed with them); the Drakes and Colossi wear the
-blank face until theirs are drawn. `characters/npcs/` holds the NPCs' sheets (the Healer, the
+`characters/roster/<id>.tres` holds CHARACTERS.md's 24 companions — Humans Aeron, Elinor,
+Gwendolyn, Idris; Faeries Sharona, Illyas, Illyana, Belanor; Daemons Danteros, Astraros,
+Pandemonica, Lunarica; Leshy Velyar, Mora, Vedomar, Jareva; Drakes Veyrath, Naeve, Eldryn, Nyrun;
+Colossi Ur, Bren, Dorn, Wyn — each of their race, class and archetype (their attributes come from
+those alone, over a base of 1), with the cognomen, story and starting ring CHARACTERS.md gives
+them where it gives one (the rings' effects are placeholders), and `dreamer.tres`, the standalone
+stand-in for the player. Surnames live in CHARACTERS.md only, for the sheet to show later.
+`Character.template(id)` loads one; a run always holds a `copied()` one. Sixteen wear their
+portraits from before the rework (renamed with them); the Drakes and Colossi wear the blank face
+until theirs are drawn. `characters/npcs/` holds the NPCs' sheets (the Healer, the
 Smith, the Merchant), since GAME.md gives everyone a sheet.
 
 ### Who the game starts with
@@ -764,7 +767,7 @@ Smith, the Merchant), since GAME.md gives everyone a sheet.
 **For this developmental phase, everyone** (Roberto's call, overriding GAME.md's Dreamer alone
 for now): `core/library/start.tres` lists the Dreamer, every one of the 24 companions and two
 potions, and `GameState.new_run()` sets the first four of that list marching — the Dreamer with
-**Adam** (the human warrior), **Illyas** (the faerie rogue) and **Lunarica** (the daemon cleric).
+**Aeron** (the human warrior), **Illyas** (the faerie rogue) and **Lunarica** (the daemon cleric).
 The other 21 wait at the tower as residents, swapped in through the PartyPanel. Reordering that
 list is how the starting party changes. The recruiting itself stays built: an `Npc` recruit set
 down in the world (§15) still joins when spoken to, and the stranger omen still brings one the run
@@ -840,7 +843,7 @@ Entering the tower, resting and a defeat clear `abroad`, which brings the party 
 
 ### The save file
 
-`user://saves/slot<N>.json`, `VERSION = 7`, storing only what cannot be derived:
+`user://saves/slot<N>.json`, `VERSION = 8`, storing only what cannot be derived:
 
 ```json
 { "version": 7, "day": 5, "experience": 120, "sora": 72, "tower": 3,
@@ -871,12 +874,18 @@ over the copy — including the class, which a Tonic of Rebirth may have changed
 class and articles are saved by path, traits by key within the Character's tree.
 
 **Older saves are carried forward, not refused.** `_migrate()` walks a ladder one version at a time
-from `OLDEST` (2) to `VERSION`, each step a small named function. **`_from_six()` is the rework's**:
-it renames the companions GAME.md renamed (`RENAMED_IDS`: Leonie → Eleonora, Evan → Dante, Owen
-→ Illyas, Morgan → Morgana, Rya → Pandemonica, Olga → Lunarica, Wallace → Orin, Alpachol → Theron,
-Erina → Erinna), drops the armaments, armor and amulets (articles that no longer exist fall out of
-the bag when relinked), and sets every Character back to level 1 so their levels — now points, not
-the old placeholder traits — are taken again as owed. Earlier steps: `_from_two()` reads
+from `OLDEST` (2) to `VERSION`, each step a small named function. **`_from_seven()` gives the
+companions the names CHARACTERS.md settled on** (`FINAL_NAMES`: Adam → Aeron, Eleonora → Elinor,
+Trevelyan → Idris, Morgana → Illyana, Bellanor → Belanor, Dante → Danteros, Orin → Velyar, Mistra
+→ Mora, Theron → Vedomar, Erinna → Jareva, Riven → Veyrath, Neve → Naeve, Maelor → Eldryn, Nuria →
+Nyrun) and puts on the ring a companion starts with (Aeron's Eagle Talisman, Gwendolyn's Beloved
+Nightsbane, Idris's Elk Signet) where the save had none. **`_from_six()` is the first rework's**:
+it renamed the companions of that day (`RENAMED_IDS`: Leonie → Eleonora, Evan → Dante, Owen →
+Illyas, Morgan → Morgana, Rya → Pandemonica, Olga → Lunarica, Wallace → Orin, Alpachol → Theron,
+Erina → Erinna, each carried on by `_from_seven()`), dropped the armaments, armor and amulets
+(articles that no longer exist fall out of the bag when relinked), and set every Character back
+to level 1 so their levels — now points, not the old placeholder traits — are taken again as
+owed. Earlier steps: `_from_two()` reads
 `fragments` as `sora`, `_from_three()` supplies the pins and the spot, `_from_four()` rewrites
 the paths the regroup moved (`MOVED_FOLDERS`), `_from_five()` gives the Dreamer the gender of their
 face. Anything older than `OLDEST`, or newer than `VERSION`, is **refused** rather than half-read.
@@ -1814,8 +1823,8 @@ placeholders waiting for what goes in them.
 | Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name, its stacks, Conditions and a held Defiance as small chips, and its Life bar reading "n / m"; the forecast of an aimed deed above, and its intent above that ("Bleeding Crunch > Wanderer"), warm when it means harm. The name turns gold under the aim, and a **target mark** (`TargetMark`, `interface/battle/target_mark.gd`) breathes on the chest of whoever the deed would land on — red when hostile, blue on a friend, on every unit a deed on a whole side reaches. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off |
 | `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: name, Life bar, "n / m en  n / m pw  n / m es" and their stacks, Conditions and held Defiance. The watched ally's card leads at the right edge at full size, edged in gold; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). A red tab over a card names every foe whose declared intent falls on that ally ("! Targeted by Husk, Wraith"). A card is how the mouse aims at an ally: edged blue when it can be aimed at, gold under the pointer |
 | Preview | Battle (`BattleHud._on_preview`) | While a deed is aimed, under its card: its name and blurb, every line of its outcome with the odds of each check, its cost (a Defiance's, as paid when it is enacted), and the keys |
-| Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Adam defies!") |
-| Defy prompt | Battle (`BattleHud.ask`) | "Adam may defy Husk with Valor  (2 essence)" — Defy (3 or Circle) / Let it pass (Q) — while an enemy's move waits on it |
+| Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Aeron defies!") |
+| Defy prompt | Battle (`BattleHud.ask`) | "Aeron may defy Husk with Valor  (2 essence)" — Defy (3 or Circle) / Let it pass (Q) — while an enemy's move waits on it |
 | `WorldHud` | World, tower, loft | Day, Sora, the interact prompt, a news line ("Gwendolyn joins you"), the corner map |
 | `Tooltip` | Tower | Hover card for a resident |
 | `ResultScreen` | Battle | Victory, Defeat or Game Over; rounds, foes down, Sora won, fallen, who returns, goals, and every scar taken |
@@ -2364,7 +2373,7 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   each of their archetype's class, two derived by hand, genders; Life by level, a scar lowering it,
   the template untouched, the deeds and the class passive; a Dreamer from the new-game page and a
   ring's vigour; a journey round-tripping with levelled points, a ring's tier and a class chosen
-  again; a version-6 save carried forward (Evan as Dante, gear dropped, levels owed again) and the
+  again; a version-6 save carried forward (Evan as Danteros, gear dropped, levels owed again) and the
   ladder's ends refused; a save keeping its backup and leaving no temporary file, a torn slot read
   from that backup by the loader and the slot list alike, and a delete taking both; the stored
   enums keeping their numbers; the stranger omen bringing all 24 once each.
@@ -2385,7 +2394,7 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   the ring, a Defiance readied after acting and the turn going on, a turn with nothing left to
   spend waiting, and End Turn.
 - **folk** — the title's new game offering four classes, six archetypes and three difficulties,
-  the Dreamer starting with every companion on the roster and Adam, Illyas and Lunarica marching,
+  the Dreamer starting with every companion on the roster and Aeron, Illyas and Lunarica marching,
   two potions, the roster, the party, name and portrait round-tripping, and every sound key
   loaded and crossfading.
 - **terrain** — the heightmap reading 4097 samples a side half a metre apart, a seabed well under
@@ -2507,7 +2516,7 @@ characters/  entity.gd/.tscn  entity_view.gd  avatar.gd/.tscn  lean_modifier.gd 
              nightmare.gd  skill_check.gd
              attributes.gd  skills.gd  stats.gd  vitals.gd  scar.gd
              rules/       rule.gd (the shared passive interface)
-             races/       race.gd  dreamer  human  faerie  daemon  leshen  drake  colossus (.tres)
+             races/       race.gd  dreamer  human  faerie  daemon  leshy  drake  colossus (.tres)
              vocations/   vocation.gd  warrior  rogue  wizard  cleric (.tres)
              archetypes/  archetype.gd  <the 24 archetypes>.tres
              traits/      trait.gd  trait_tree.gd  dreamer.tres  companion.tres (empty trees)

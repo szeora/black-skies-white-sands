@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2f0k03b2mfhd"
-path="res://.godot/imported/eleonora_portrait.png-b6831aee5a008bc05f1a70ae99b85bda.ctex"
+uid="uid://byw7cywkflir1"
+path="res://.godot/imported/danteros_portrait.png-5f3efb1eff84f32ff3606b20d6327eeb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/portraits/eleonora_portrait.png"
-dest_files=["res://.godot/imported/eleonora_portrait.png-b6831aee5a008bc05f1a70ae99b85bda.ctex"]
+source_file="res://assets/textures/portraits/danteros_portrait.png"
+dest_files=["res://.godot/imported/danteros_portrait.png-5f3efb1eff84f32ff3606b20d6327eeb.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://brqxpg31pb236"
-path="res://.godot/imported/theron_portrait.png-d0e11c188571388f2d0aa47d72345e93.ctex"
+uid="uid://b2r41sw46mcva"
+path="res://.godot/imported/idris_portrait.png-720535f709681b418aa3aa6c8b8c4abe.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/portraits/theron_portrait.png"
-dest_files=["res://.godot/imported/theron_portrait.png-d0e11c188571388f2d0aa47d72345e93.ctex"]
+source_file="res://assets/textures/portraits/idris_portrait.png"
+dest_files=["res://.godot/imported/idris_portrait.png-720535f709681b418aa3aa6c8b8c4abe.ctex"]
 
 [params]
 

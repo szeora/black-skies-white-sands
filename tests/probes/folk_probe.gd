@@ -48,7 +48,7 @@ func _ready() -> void:
 	_expect(run.roster.size() == 25 and run.leader().display_name == "Roberto",
 			"the Dreamer starts with every companion on the roster: %d" % run.roster.size())
 	_expect(run.roster[0].vocation.display_name == "Wizard", "the chosen class stuck")
-	_expect(marching.size() == 4 and marching.slice(1) == PackedStringArray(["adam", "illyas",
+	_expect(marching.size() == 4 and marching.slice(1) == PackedStringArray(["aeron", "illyas",
 			"lunarica"]), "marching beside a human warrior, a faerie rogue and a daemon cleric: %s"
 			% [marching])
 	_expect(run.difficulty == SaveData.Difficulty.DUSK, "the chosen difficulty stuck")

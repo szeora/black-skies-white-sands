@@ -457,7 +457,7 @@ func _check_models(world: Overworld, hero: PlayerBody) -> void:
 	var pack: EnemyGroup = world.actors.get_node("Pack1") as EnemyGroup
 	_expect(pack.figures[0].model == null and pack.figures[0].shape.visible,
 			"a pack of Nightmares keeps its capsules until they have models")
-	var man: Character = Character.template(&"trevelyan")
+	var man: Character = Character.template(&"idris")
 	var mannequin: PackedScene = Avatar.model_for(man)
 	_expect(man.gender == Character.Gender.MALE and mannequin != null
 			and mannequin.resource_path == (Avatar.MALE_MODEL

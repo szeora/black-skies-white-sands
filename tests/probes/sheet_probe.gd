@@ -6,9 +6,9 @@ extends Node
 # is read from its backup, the enums a save stores keep their numbers, and the stranger omen brings
 # each companion once.
 
-const IDS: Array[String] = ["adam", "eleonora", "gwendolyn", "trevelyan", "sharona", "illyas",
-		"morgana", "bellanor", "dante", "astraros", "pandemonica", "lunarica", "orin", "mistra",
-		"theron", "erinna", "riven", "neve", "maelor", "nuria", "ur", "bren", "dorn", "wyn"]
+const IDS: Array[String] = ["aeron", "elinor", "gwendolyn", "idris", "sharona", "illyas",
+		"illyana", "belanor", "danteros", "astraros", "pandemonica", "lunarica", "velyar", "mora",
+		"vedomar", "jareva", "veyrath", "naeve", "eldryn", "nyrun", "ur", "bren", "dorn", "wyn"]
 const RING: Article = preload("res://items/library/ring_of_vigor.tres")
 
 var _fails: int = 0
@@ -69,29 +69,29 @@ func _check_sheets() -> void:
 			"six races, four companions each: %s" % races)
 	_expect(calls.size() == 24, "every race has one of each class")
 	_expect(lowest >= 1, "every attribute on the roster is at least 1 (lowest %d)" % lowest)
-	var riven: Character = Character.template(&"riven").copied()
-	_expect(_line(riven).ends_with("STR 7  DEX 3  INT 1  PSY 1  L37 E4 P3 S3 I3"),
-			"Riven the Drake Warrior Barbarian derives by hand: %s" % _line(riven))
+	var veyrath: Character = Character.template(&"veyrath").copied()
+	_expect(_line(veyrath).ends_with("STR 7  DEX 3  INT 1  PSY 1  L37 E4 P3 S3 I3"),
+			"Veyrath the Drake Warrior Barbarian derives by hand: %s" % _line(veyrath))
 	var wyn: Character = Character.template(&"wyn").copied()
 	_expect(_line(wyn).ends_with("STR 3  DEX 1  INT 1  PSY 7  L33 E3 P3 S6 I1"),
 			"Wyn the Colossus Cleric Theurge derives by hand: %s" % _line(wyn))
-	_expect(Character.template(&"morgana").gender == Character.Gender.FEMALE
-			and Character.template(&"dante").gender == Character.Gender.MALE,
+	_expect(Character.template(&"illyana").gender == Character.Gender.FEMALE
+			and Character.template(&"danteros").gender == Character.Gender.MALE,
 			"genders as GAME.md gives them")
-	riven.level = 3
-	_expect(riven.vitals().life == 71, "life grows by 10 + Strength a level: %d"
-			% riven.vitals().life)
-	riven.take_scar(Scar.taken("Test", Attributes.Kind.STRENGTH))
-	_expect(riven.vitals().life == 68 and riven.attributes().strength == 6,
+	veyrath.level = 3
+	_expect(veyrath.vitals().life == 71, "life grows by 10 + Strength a level: %d"
+			% veyrath.vitals().life)
+	veyrath.take_scar(Scar.taken("Test", Attributes.Kind.STRENGTH))
+	_expect(veyrath.vitals().life == 68 and veyrath.attributes().strength == 6,
 			"a Strength scar lowers Strength, and Life with it")
-	_expect(Character.template(&"riven").scars.is_empty(), "the template stays untouched")
+	_expect(Character.template(&"veyrath").scars.is_empty(), "the template stays untouched")
 	var deeds: PackedStringArray = []
-	for deed: Action in riven.deeds():
+	for deed: Action in veyrath.deeds():
 		deeds.append(deed.display_name)
 	_expect(deeds.size() == 8 and deeds[0] == "Attack" and deeds.has("Scorch")
 			and deeds.has("Frenzy") and deeds.has("Use an Item"),
 			"the Attack, three for the race, three for the archetype, and an item: %s" % deeds)
-	_expect(riven.passives().size() == 1 and riven.passives()[0].display_name == "Bolster",
+	_expect(veyrath.passives().size() == 1 and veyrath.passives()[0].display_name == "Bolster",
 			"a Warrior carries its class's passive")
 	pass
 
@@ -126,7 +126,7 @@ func _check_save() -> void:
 			GameState.dreamer()))
 	run.day = 4
 	run.experience = 300
-	for id: StringName in [&"sharona", &"neve", &"ur"]:
+	for id: StringName in [&"sharona", &"naeve", &"ur"]:
 		run.recruit(Character.template(id))
 	var sharona: Character = run.member(&"sharona")
 	sharona.level_up(Attributes.Kind.PSYCHE)
@@ -136,8 +136,8 @@ func _check_save() -> void:
 	run.inventory.add(RING)
 	run.wear_ring(sharona, run.inventory.fitting(Article.Slot.RING)[0])
 	sharona.ring.tier = 3
-	var neve: Character = run.member(&"neve")
-	neve.reborn(kinds[2], GameState.archetypes(kinds[2])[5])
+	var naeve: Character = run.member(&"naeve")
+	naeve.reborn(kinds[2], GameState.archetypes(kinds[2])[5])
 	run.enlist(run.member(&"ur"), false)
 	var before: String = _sketch(run)
 	GameState.slot = 3
@@ -154,8 +154,8 @@ func _check_save() -> void:
 	_expect(back.member(&"sharona").points.psyche == 1
 			and back.member(&"sharona").ring.tier == 3,
 			"a level's point and a ring's tier come back")
-	_expect(back.member(&"neve").vocation.display_name == "Wizard"
-			and back.member(&"neve").archetype().display_name == "Enchanter",
+	_expect(back.member(&"naeve").vocation.display_name == "Wizard"
+			and back.member(&"naeve").archetype().display_name == "Enchanter",
 			"a class chosen again at rebirth comes back")
 	pass
 
@@ -184,13 +184,25 @@ func _check_migration() -> void:
 		return
 	_expect(carried.inventory.items.size() == 1, "gear that no longer exists is dropped: %d left"
 			% carried.inventory.items.size())
-	_expect(carried.roster.size() == 2 and carried.roster[1].id == &"dante"
-			and carried.roster[1].display_name == "Dante", "Evan comes across as Dante")
+	_expect(carried.roster.size() == 2 and carried.roster[1].id == &"danteros"
+			and carried.roster[1].display_name == "Danteros", "Evan comes across as Danteros")
 	_expect(carried.roster[1].scars.size() == 1 and carried.roster[1].hurt == 4,
 			"with his scar and his wounds")
 	_expect(carried.roster[0].level == 1 and carried.roster[1].level == 1
 			and carried.pending(carried.roster[0]) > 0,
 			"and every level to be taken again, as the party's experience allows")
+	_write_save(2, {"version": 7, "day": 2, "roster": [{"id": "adam", "party": true,
+			"level": 2, "ring": null, "archetypes": ["res://characters/archetypes/knight.tres"],
+			"traits": [], "scars": []}, {"id": "trevelyan", "party": false, "level": 2,
+			"ring": {"path": "res://items/library/ring_of_might.tres", "tier": 2, "count": 1},
+			"archetypes": [], "traits": [], "scars": []}]})
+	var named: SaveData = SaveManager.load_slot(2)
+	_expect(named != null and named.roster.size() == 2 and named.roster[0].id == &"aeron"
+			and named.roster[0].ring != null
+			and named.roster[0].ring.article.display_name == "Eagle Talisman"
+			and named.roster[1].id == &"idris" and named.roster[1].ring.tier == 2,
+			"a version-7 save names Adam Aeron, who puts on his Eagle Talisman, and Trevelyan "
+			+ "Idris, who keeps the ring he wore")
 	_write_save(2, {"version": 1, "day": 1, "roster": []})
 	_expect(SaveManager.load_slot(2) == null, "a v1 save is older than the ladder reaches")
 	_write_save(2, {"version": SaveManager.VERSION + 1, "day": 1, "roster": []})

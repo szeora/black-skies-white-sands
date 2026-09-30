@@ -46,9 +46,9 @@ func _ready() -> void:
 
 # That the Item command offers only what does something in a fight, and only to the party.
 func _check_offer() -> void:
-	var adam: Entity = _find(&"adam")
+	var aeron: Entity = _find(&"aeron")
 	var names: PackedStringArray = []
-	for one: Item in Use.stocked(adam):
+	for one: Item in Use.stocked(aeron):
 		names.append(one.article.display_name)
 	_expect(names.size() == 4 and not names.has("Tonic of Rebirth")
 			and not names.has("Sealed Letter"), "tonics and key items stay in the bag: %s" % names)
@@ -61,29 +61,29 @@ func _check_offer() -> void:
 
 # That a potion heals an ally by its amount and tier, costs 2 Energy, and is spent.
 func _check_potion() -> void:
-	var adam: Entity = _find(&"adam")
-	var use: Use = _use(adam)
-	var eleonora: Entity = _find(&"eleonora")
-	eleonora.wound(20)
+	var aeron: Entity = _find(&"aeron")
+	var use: Use = _use(aeron)
+	var elinor: Entity = _find(&"elinor")
+	elinor.wound(20)
 	var key: StringName = StringName(POTION.resource_path)
-	var orders: Array[Order] = use.targets_for(adam, _battle, key)
+	var orders: Array[Order] = use.targets_for(aeron, _battle, key)
 	var aimed: Order = null
 	for order: Order in orders:
-		if order.target == eleonora:
+		if order.target == elinor:
 			aimed = order
 	_expect(aimed != null, "a potion can be given to any of the party")
-	var life: int = eleonora.life
-	var energy: int = adam.energy
+	var life: int = elinor.life
+	var energy: int = aeron.energy
 	_battle.runner.push(use.outcome(aimed, _battle))
 	_battle.runner.resolve_all()
-	_expect(eleonora.life == life + 16 and adam.energy == energy - 2,
-			"it heals 16 for 2 Energy: %d, %d" % [eleonora.life - life, energy - adam.energy])
+	_expect(elinor.life == life + 16 and aeron.energy == energy - 2,
+			"it heals 16 for 2 Energy: %d, %d" % [elinor.life - life, energy - aeron.energy])
 	_expect(_battle.inventory.holds(POTION) == 1, "and one is spent")
 	pass
 
 # That an elixir raises an attribute for the rest of the battle.
 func _check_elixir() -> void:
-	var trev: Entity = _find(&"trevelyan")
+	var trev: Entity = _find(&"idris")
 	trev.energy = 9
 	var use: Use = _use(trev)
 	var strength: int = trev.score(Attributes.Kind.STRENGTH)
@@ -95,10 +95,10 @@ func _check_elixir() -> void:
 
 # That a grenade strikes every enemy and sets each alight.
 func _check_grenade() -> void:
-	var eleonora: Entity = _find(&"eleonora")
-	eleonora.energy = 9
-	var use: Use = _use(eleonora)
-	var orders: Array[Order] = use.targets_for(eleonora, _battle, StringName(
+	var elinor: Entity = _find(&"elinor")
+	elinor.energy = 9
+	var use: Use = _use(elinor)
+	var orders: Array[Order] = use.targets_for(elinor, _battle, StringName(
 			GRENADE.resource_path))
 	_expect(orders.size() == 1 and orders[0].target == null, "a grenade is thrown at them all")
 	var made: Outcome = use.outcome(orders[0], _battle)
@@ -122,7 +122,8 @@ func _check_mystic() -> void:
 
 # That a ring is worn, one at a time, and its tier multiplies what it grants.
 func _check_rings() -> void:
-	var one: Character = Character.template(&"adam").copied()
+	var one: Character = Character.template(&"aeron").copied()
+	one.strip()
 	var plain: int = _attack_on(one)
 	var ring: Item = Item.of(MIGHT, 1)
 	_expect(one.wear(ring) == null and one.ring == ring, "a ring goes on the hand")
@@ -131,7 +132,7 @@ func _check_rings() -> void:
 	_expect(_attack_on(one) == plain + 3, "at the third tier, 3")
 	var glass: Item = Item.of(HOURGLASS, 2)
 	_expect(one.wear(glass) == ring, "a second ring replaces the first")
-	var unit: Entity = _find(&"adam")
+	var unit: Entity = _find(&"aeron")
 	unit.character = one
 	unit.rebuild()
 	unit.energy = 3
@@ -146,7 +147,7 @@ func _check_rings() -> void:
 
 # The damage a Character's Attack would deal to the first Husk, standing in the first ally's place.
 func _attack_on(one: Character) -> int:
-	var unit: Entity = _find(&"adam") if _find(&"adam") != null else _battle.side(
+	var unit: Entity = _find(&"aeron") if _find(&"aeron") != null else _battle.side(
 			Entity.Team.ALLY)[1]
 	var kept: Character = unit.character
 	unit.character = one

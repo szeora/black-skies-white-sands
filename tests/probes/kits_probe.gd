@@ -6,7 +6,7 @@ extends Node
 # resolved and applied for the first two, held and enacted against a move for the Defiance.
 
 const BATTLE: PackedScene = preload("res://battle/battle.tscn")
-const RACES: Array[String] = ["dreamer", "human", "faerie", "daemon", "leshen", "drake",
+const RACES: Array[String] = ["dreamer", "human", "faerie", "daemon", "leshy", "drake",
 		"colossus"]
 
 var _fails: int = 0

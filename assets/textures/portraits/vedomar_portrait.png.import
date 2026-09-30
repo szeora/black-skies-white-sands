@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://3i37rvmktr1s"
-path="res://.godot/imported/erinna_portrait.png-d3d7fcebd4ad00db08b3a54c94fa6204.ctex"
+uid="uid://brqxpg31pb236"
+path="res://.godot/imported/vedomar_portrait.png-de6b828183459f91e9d328cb9d06286a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/portraits/erinna_portrait.png"
-dest_files=["res://.godot/imported/erinna_portrait.png-d3d7fcebd4ad00db08b3a54c94fa6204.ctex"]
+source_file="res://assets/textures/portraits/vedomar_portrait.png"
+dest_files=["res://.godot/imported/vedomar_portrait.png-de6b828183459f91e9d328cb9d06286a.ctex"]
 
 [params]
 

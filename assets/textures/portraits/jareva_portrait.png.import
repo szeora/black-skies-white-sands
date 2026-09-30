@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ciurbbyg684s1"
-path="res://.godot/imported/morgana_portrait.png-e8ea8ba3a2c8847c42ac74bd367b09ab.ctex"
+uid="uid://3i37rvmktr1s"
+path="res://.godot/imported/jareva_portrait.png-c3fd9a68a3ea2c05a40d87864a57ff27.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/portraits/morgana_portrait.png"
-dest_files=["res://.godot/imported/morgana_portrait.png-e8ea8ba3a2c8847c42ac74bd367b09ab.ctex"]
+source_file="res://assets/textures/portraits/jareva_portrait.png"
+dest_files=["res://.godot/imported/jareva_portrait.png-c3fd9a68a3ea2c05a40d87864a57ff27.ctex"]
 
 [params]
 

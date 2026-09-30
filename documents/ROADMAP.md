@@ -360,7 +360,7 @@ continent:
   sand as wet prints and drips, and dry in time; reflections give back only what stands above the
   water, and what is under it wavers.
 - **Everyone at the tower**: a new run marches the Dreamer with a human warrior, a faerie rogue
-  and a daemon cleric (Adam, Illyas, Lunarica); the other 21 wait in the hall with the Healer.
+  and a daemon cleric (Aeron, Illyas, Lunarica); the other 21 wait in the hall with the Healer.
 - **Maps**: the corner map round, 400 m across and turning with the camera; the pause map zoomed
   and dragged like an image program's hand tool.
 - **The pause menu muffles the music** instead of stopping it.

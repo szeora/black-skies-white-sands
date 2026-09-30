@@ -15,7 +15,7 @@ signal loaded(slot: int)
 # -------------------------------------------------------------------------------------------------
 
 const FOLDER: String = "user://saves"
-const VERSION: int = 7
+const VERSION: int = 8
 const OLDEST: int = 2
 
 const MOVED_FOLDERS: Dictionary[String, String] = {
@@ -38,6 +38,12 @@ const RENAMED_IDS: Dictionary[String, String] = {
 	"leonie": "eleonora", "owen": "illyas", "morgan": "morgana", "evan": "dante",
 	"rya": "pandemonica", "olga": "lunarica", "wallace": "orin", "alpachol": "theron",
 	"erina": "erinna",
+}
+const FINAL_NAMES: Dictionary[String, String] = {
+	"adam": "aeron", "eleonora": "elinor", "trevelyan": "idris", "morgana": "illyana",
+	"bellanor": "belanor", "dante": "danteros", "orin": "velyar", "mistra": "mora",
+	"theron": "vedomar", "erinna": "jareva", "riven": "veyrath", "neve": "naeve",
+	"maelor": "eldryn", "nuria": "nyrun",
 }
 
 # =================================================================================================
@@ -243,6 +249,8 @@ func _migrate(raw: Dictionary) -> Dictionary:
 				_from_five(kept)
 			6:
 				_from_six(kept)
+			7:
+				_from_seven(kept)
 			_:
 				return {}
 		kept["version"] = step + 1
@@ -322,6 +330,19 @@ func _from_six(kept: Dictionary) -> void:
 		one["traits"] = []
 		one["points"] = [0, 0, 0, 0]
 		one["ring"] = null
+	pass
+
+# Version 7 to 8: the companions take the names CHARACTERS.md settled on, and those who start
+# wearing a ring put it on.
+func _from_seven(kept: Dictionary) -> void:
+	for entry: Variant in kept.get("roster", []):
+		var one: Dictionary = entry as Dictionary
+		if one == null:
+			continue
+		one["id"] = FINAL_NAMES.get(str(one.get("id", "")), str(one.get("id", "")))
+		var template: Character = Character.template(StringName(str(one["id"])))
+		if one.get("ring") == null and template != null and template.ring != null:
+			one["ring"] = _pack_item(template.ring)
 	pass
 
 # Rewrites the stored article paths of a bag of items.

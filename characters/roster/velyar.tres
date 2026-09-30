@@ -1,19 +1,19 @@
 [gd_resource type="Resource" script_class="Character" format=3]
 
 [ext_resource type="Script" path="res://characters/character.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/textures/portraits/bellanor_portrait.png" id="2"]
-[ext_resource type="Resource" path="res://characters/races/faerie.tres" id="3"]
-[ext_resource type="Resource" path="res://characters/vocations/cleric.tres" id="4"]
-[ext_resource type="Resource" path="res://characters/archetypes/oracle.tres" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/portraits/velyar_portrait.png" id="2"]
+[ext_resource type="Resource" path="res://characters/races/leshy.tres" id="3"]
+[ext_resource type="Resource" path="res://characters/vocations/warrior.tres" id="4"]
+[ext_resource type="Resource" path="res://characters/archetypes/duelist.tres" id="5"]
 [ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="6"]
 [ext_resource type="Resource" path="res://characters/traits/companion.tres" id="7"]
 
 [resource]
 script = ExtResource("1")
-id = &"bellanor"
-display_name = "Bellanor"
+id = &"velyar"
+display_name = "Velyar"
 portrait = ExtResource("2")
-gender = 0
+gender = 1
 outfit = "Placeholder outfit"
 race = ExtResource("3")
 vocation = ExtResource("4")

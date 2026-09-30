@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://didfqpbktyfw5"
-path="res://.godot/imported/mistra_portrait.png-ddf7abd822fee68e717fc4c3b5bd2707.ctex"
+path="res://.godot/imported/mora_portrait.png-69512fb515d4222e5fd7bce9602966e5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/portraits/mistra_portrait.png"
-dest_files=["res://.godot/imported/mistra_portrait.png-ddf7abd822fee68e717fc4c3b5bd2707.ctex"]
+source_file="res://assets/textures/portraits/mora_portrait.png"
+dest_files=["res://.godot/imported/mora_portrait.png-69512fb515d4222e5fd7bce9602966e5.ctex"]
 
 [params]
 
