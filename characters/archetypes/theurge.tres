@@ -12,7 +12,7 @@ psyche = 4
 [resource]
 script = ExtResource("1")
 display_name = "Theurge"
-blurb = "Mend · Sanctuary · Communion"
+blurb = "Mend"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
 action = ExtResource("4")

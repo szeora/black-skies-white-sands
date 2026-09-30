@@ -9,7 +9,7 @@ msgstr ""
 msgid "    worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:51
+#: interface/pause/tabs/sheet.gd:54
 msgid "   (%d to take)"
 msgstr ""
 
@@ -37,7 +37,7 @@ msgstr ""
 msgid "!  Targeted by %s"
 msgstr ""
 
-#: battle/battle.gd:490
+#: battle/battle.gd:492
 msgid "%d %s burst on %s"
 msgstr ""
 
@@ -49,19 +49,19 @@ msgstr ""
 msgid "%d / %d pw  %d / %d es  %d%% gd"
 msgstr ""
 
-#: interface/battle/hud.gd:369
+#: interface/battle/hud.gd:370
 msgid "%d Essence"
 msgstr ""
 
-#: interface/battle/hud.gd:329 interface/battle/hud.gd:717
+#: interface/battle/hud.gd:330 interface/battle/hud.gd:718
 msgid "%d Power"
 msgstr ""
 
-#: interface/battle/hud.gd:718
+#: interface/battle/hud.gd:719
 msgid "%d Power, %d Essence"
 msgstr ""
 
-#: actions/records/reward.gd:44 interface/panels/service.gd:59
+#: actions/records/reward.gd:44 interface/panels/service.gd:59 interface/pause/pause.gd:236
 msgid "%d Sora"
 msgstr ""
 
@@ -77,7 +77,7 @@ msgstr ""
 msgid "%s    at its highest tier"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:50
+#: interface/pause/tabs/sheet.gd:53
 msgid "%s   level %d%s"
 msgstr ""
 
@@ -89,11 +89,11 @@ msgstr ""
 msgid "%s  %s joins the tower."
 msgstr ""
 
-#: battle/battle.gd:495
+#: battle/battle.gd:497
 msgid "%s %s on %s"
 msgstr ""
 
-#: battle/battle.gd:488
+#: battle/battle.gd:490
 msgid "%s BURST %d"
 msgstr ""
 
@@ -105,11 +105,11 @@ msgstr ""
 msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
 msgstr ""
 
-#: battle/battle.gd:437
+#: battle/battle.gd:439
 msgid "%s falls"
 msgstr ""
 
-#: core/save_manager.gd:113
+#: core/save_manager.gd:127
 msgid "%s fell on day %d, the journey is over"
 msgstr ""
 
@@ -125,7 +125,7 @@ msgstr ""
 msgid "%s joins you"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:194
+#: interface/pause/tabs/sheet.gd:235
 msgid "%s reaches level %d: %d more Life, and a point into one attribute%s"
 msgstr ""
 
@@ -149,19 +149,19 @@ msgstr ""
 msgid "%s%s  misses"
 msgstr ""
 
-#: interface/battle/hud.gd:637
+#: interface/battle/hud.gd:638
 msgid "%s's Turn"
 msgstr ""
 
-#: interface/battle/hud.gd:636
+#: interface/battle/hud.gd:637
 msgid "%s's turn"
 msgstr ""
 
-#: core/save_manager.gd:116
+#: core/save_manager.gd:130
 msgid "%s, day %d, %s"
 msgstr ""
 
-#: battle/intent.gd:62 interface/battle/hud.gd:713
+#: battle/intent.gd:62 interface/battle/hud.gd:714
 msgid "%s, empowered"
 msgstr ""
 
@@ -173,11 +173,11 @@ msgstr ""
 msgid "%s\n%s  level %d   %d / %d life%s"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:196
+#: interface/pause/tabs/sheet.gd:237
 msgid ", and a second Archetype"
 msgstr ""
 
-#: interface/battle/hud.gd:722
+#: interface/battle/hud.gd:723
 msgid "3 to empower or not.  %s"
 msgstr ""
 
@@ -185,7 +185,7 @@ msgstr ""
 msgid "8 more Life a tier."
 msgstr ""
 
-#: interface/battle/hud.gd:719
+#: interface/battle/hud.gd:720
 msgid "A and D to aim, E to confirm, Q to go back"
 msgstr ""
 
@@ -365,19 +365,15 @@ msgstr ""
 msgid "An intelligent being of the world, inhabiting it since its origin, able to adapt to any environment."
 msgstr ""
 
-#: actions/library/archetypes/mage_arc.tres:15
+#: actions/library/archetypes/mage_arc.tres:15 characters/archetypes/mage.tres:15
 msgid "Arc"
-msgstr ""
-
-#: characters/archetypes/mage.tres:15
-msgid "Arc · Divergence · Convergence"
 msgstr ""
 
 #: characters/archetypes/arcanist.tres:15
 msgid "Arcanist"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:67
+#: interface/pause/tabs/sheet.gd:70
 msgid "Archetypes: %s"
 msgstr ""
 
@@ -429,7 +425,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:47 interface/battle/hud.gd:348 interface/panels/new_game.tscn:92 interface/pause/tabs/inventory.gd:196 interface/screens/title.gd:201
+#: core/settings.gd:47 interface/battle/hud.gd:349 interface/panels/new_game.tscn:92 interface/pause/tabs/inventory.gd:196 interface/screens/title.gd:296
 msgid "Back"
 msgstr ""
 
@@ -653,7 +649,7 @@ msgstr ""
 msgid "Consumables"
 msgstr ""
 
-#: interface/screens/result.gd:43 interface/screens/result.tscn:48 interface/screens/title.gd:185
+#: interface/screens/result.gd:43 interface/screens/result.tscn:48 interface/screens/title.gd:277
 msgid "Continue"
 msgstr ""
 
@@ -697,7 +693,7 @@ msgstr ""
 msgid "Dawn"
 msgstr ""
 
-#: interface/world/hud.gd:33
+#: interface/pause/pause.gd:235 interface/world/hud.gd:33
 msgid "Day %d"
 msgstr ""
 
@@ -801,11 +797,15 @@ msgstr ""
 msgid "E    Talk to %s"
 msgstr ""
 
+#: interface/pause/pause.tscn:97
+msgid "E opens    Escape closes"
+msgstr ""
+
 #: interface/dialogue/conversation.tscn:149
 msgid "E or click to continue    Backspace to leave"
 msgstr ""
 
-#: interface/battle/hud.gd:720
+#: interface/battle/hud.gd:721
 msgid "E to confirm, Q to go back"
 msgstr ""
 
@@ -829,27 +829,19 @@ msgstr ""
 msgid "Elinor is a bounty huntress with a pet lioness who grew together with her. She knows not much of the outgoings of the world, hunting nightmares, outlaws and calamities under the night ever since she found silver to be gained out of doing so. She comes in the Dreamer path first as someone who could get them information on the forest beast, and then as someone who aids the party in subjugating it."
 msgstr ""
 
-#: actions/library/archetypes/alchemist_elixir.tres:15
+#: actions/library/archetypes/alchemist_elixir.tres:15 characters/archetypes/alchemist.tres:16
 msgid "Elixir"
-msgstr ""
-
-#: characters/archetypes/alchemist.tres:16
-msgid "Elixir · Alteration · Flashbang"
 msgstr ""
 
 #: items/library/elk_signet.tres:8
 msgid "Elk Signet"
 msgstr ""
 
-#: actions/library/archetypes/enchanter_empower.tres:8
+#: actions/library/archetypes/enchanter_empower.tres:8 characters/archetypes/enchanter.tres:17
 msgid "Empower"
 msgstr ""
 
-#: characters/archetypes/enchanter.tres:17
-msgid "Empower · Haste · Glamour"
-msgstr ""
-
-#: interface/battle/glossary.gd:17 interface/battle/hud.gd:369
+#: interface/battle/glossary.gd:17 interface/battle/hud.gd:370
 msgid "Empowered"
 msgstr ""
 
@@ -949,7 +941,7 @@ msgstr ""
 msgid "Everyone"
 msgstr ""
 
-#: interface/screens/title.gd:190
+#: interface/screens/title.gd:282
 msgid "Exit"
 msgstr ""
 
@@ -969,20 +961,12 @@ msgstr ""
 msgid "Fallen wood"
 msgstr ""
 
-#: actions/library/archetypes/summoner_familiar.tres:15
+#: actions/library/archetypes/summoner_familiar.tres:15 characters/archetypes/summoner.tres:17
 msgid "Familiar"
 msgstr ""
 
-#: characters/archetypes/summoner.tres:17
-msgid "Familiar · Swarm · Guardian Spirit"
-msgstr ""
-
-#: actions/library/archetypes/trickster_feint.tres:15
+#: actions/library/archetypes/trickster_feint.tres:15 characters/archetypes/trickster.tres:17
 msgid "Feint"
-msgstr ""
-
-#: characters/archetypes/trickster.tres:17
-msgid "Feint · Misdirection · Mirror Image"
 msgstr ""
 
 #: battle/elements/fire.tres:9
@@ -1017,12 +1001,8 @@ msgstr ""
 msgid "Fullscreen"
 msgstr ""
 
-#: actions/library/archetypes/barbarian_fury.tres:8 characters/conditions/fury.tres:7
+#: actions/library/archetypes/barbarian_fury.tres:8 characters/archetypes/barbarian.tres:15 characters/conditions/fury.tres:7
 msgid "Fury"
-msgstr ""
-
-#: characters/archetypes/barbarian.tres:15
-msgid "Fury · Frenzy · Retaliate"
 msgstr ""
 
 #: interface/screens/result.gd:23
@@ -1093,12 +1073,8 @@ msgstr ""
 msgid "Harrow"
 msgstr ""
 
-#: actions/library/archetypes/pugilist_haymaker.tres:15
+#: actions/library/archetypes/pugilist_haymaker.tres:15 characters/archetypes/pugilist.tres:17
 msgid "Haymaker"
-msgstr ""
-
-#: characters/archetypes/pugilist.tres:17
-msgid "Haymaker · Iron Body · Counter"
 msgstr ""
 
 #: interface/panels/service.gd:80
@@ -1177,12 +1153,8 @@ msgstr ""
 msgid "Illyas"
 msgstr ""
 
-#: actions/library/archetypes/knight_impetus.tres:7
+#: actions/library/archetypes/knight_impetus.tres:7 characters/archetypes/knight.tres:16
 msgid "Impetus"
-msgstr ""
-
-#: characters/archetypes/knight.tres:16
-msgid "Impetus · Stance · Valor"
 msgstr ""
 
 #: characters/conditions/inspired.tres:18
@@ -1253,12 +1225,8 @@ msgstr ""
 msgid "Journal"
 msgstr ""
 
-#: actions/library/archetypes/paladin_judgement.tres:7
+#: actions/library/archetypes/paladin_judgement.tres:7 characters/archetypes/paladin.tres:16
 msgid "Judgement"
-msgstr ""
-
-#: characters/archetypes/paladin.tres:16
-msgid "Judgement · Consecrate · Aegis"
 msgstr ""
 
 #: core/settings.gd:47
@@ -1329,7 +1297,7 @@ msgstr ""
 msgid "Life"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:60
+#: interface/pause/tabs/sheet.gd:63
 msgid "Life %d / %d   Guard %d%%   Power %d   Essence %d / %d"
 msgstr ""
 
@@ -1349,7 +1317,7 @@ msgstr ""
 msgid "Load"
 msgstr ""
 
-#: interface/screens/title.gd:188
+#: interface/screens/title.gd:280
 msgid "Load Game"
 msgstr ""
 
@@ -1385,12 +1353,8 @@ msgstr ""
 msgid "Lunarica"
 msgstr ""
 
-#: actions/library/archetypes/duelist_lunge.tres:15
+#: actions/library/archetypes/duelist_lunge.tres:15 characters/archetypes/duelist.tres:17
 msgid "Lunge"
-msgstr ""
-
-#: characters/archetypes/duelist.tres:17
-msgid "Lunge · Flourish · Riposte"
 msgstr ""
 
 #: battle/action_runner.gd:194
@@ -1401,12 +1365,8 @@ msgstr ""
 msgid "Mage"
 msgstr ""
 
-#: actions/library/archetypes/warlock_malice.tres:15
+#: actions/library/archetypes/warlock_malice.tres:15 characters/archetypes/warlock.tres:16
 msgid "Malice"
-msgstr ""
-
-#: characters/archetypes/warlock.tres:16
-msgid "Malice · Horror · Contract"
 msgstr ""
 
 #: interface/pause/tabs/map.tscn:13
@@ -1421,12 +1381,8 @@ msgstr ""
 msgid "Maquis"
 msgstr ""
 
-#: actions/library/archetypes/hunter_mark.tres:8
+#: actions/library/archetypes/hunter_mark.tres:8 characters/archetypes/hunter.tres:16
 msgid "Mark"
-msgstr ""
-
-#: characters/archetypes/hunter.tres:16
-msgid "Mark · Territory · Snare"
 msgstr ""
 
 #: characters/conditions/marked.tres:7
@@ -1445,12 +1401,8 @@ msgstr ""
 msgid "Medium"
 msgstr ""
 
-#: actions/library/archetypes/theurge_mend.tres:7
+#: actions/library/archetypes/theurge_mend.tres:7 characters/archetypes/theurge.tres:15
 msgid "Mend"
-msgstr ""
-
-#: characters/archetypes/theurge.tres:15
-msgid "Mend · Sanctuary · Communion"
 msgstr ""
 
 #: battle/tactics/mender.tres:7
@@ -1473,12 +1425,8 @@ msgstr ""
 msgid "Mirror Maiden"
 msgstr ""
 
-#: actions/library/archetypes/bard_mockery.tres:8
+#: actions/library/archetypes/bard_mockery.tres:8 characters/archetypes/bard.tres:17
 msgid "Mockery"
-msgstr ""
-
-#: characters/archetypes/bard.tres:17
-msgid "Mockery · Anthem · Countersong"
 msgstr ""
 
 #: characters/archetypes/monk.tres:15
@@ -1521,7 +1469,7 @@ msgstr ""
 msgid "Neither are the Nightmares."
 msgstr ""
 
-#: interface/screens/title.gd:186
+#: interface/screens/title.gd:278
 msgid "New Game"
 msgstr ""
 
@@ -1541,7 +1489,7 @@ msgstr ""
 msgid "Night effects"
 msgstr ""
 
-#: interface/battle/hud.gd:468
+#: interface/battle/hud.gd:469
 msgid "Not enough Power — %d of %d"
 msgstr ""
 
@@ -1553,11 +1501,11 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: interface/battle/hud.gd:498
+#: interface/battle/hud.gd:499
 msgid "Nothing here can be used yet"
 msgstr ""
 
-#: interface/battle/hud.gd:472
+#: interface/battle/hud.gd:473
 msgid "Nothing to aim it at"
 msgstr ""
 
@@ -1589,7 +1537,7 @@ msgstr ""
 msgid "Oracle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:178
+#: interface/pause/tabs/sheet.gd:219
 msgid "Outfit"
 msgstr ""
 
@@ -1605,8 +1553,8 @@ msgstr ""
 msgid "PSY"
 msgstr ""
 
-#: interface/pause/pause.tscn:63
-msgid "Page Up and Page Down turn the pages    Escape closes"
+#: interface/pause/pause.tscn:148
+msgid "Page Up and Page Down turn the pages    Q goes back    Escape closes"
 msgstr ""
 
 #: interface/battle/glossary.gd:23
@@ -1617,12 +1565,8 @@ msgstr ""
 msgid "Paladin"
 msgstr ""
 
-#: actions/library/archetypes/monk_palm.tres:8
+#: actions/library/archetypes/monk_palm.tres:8 characters/archetypes/monk.tres:16
 msgid "Palm"
-msgstr ""
-
-#: characters/archetypes/monk.tres:16
-msgid "Palm · Balance · Karma"
 msgstr ""
 
 #: characters/roster/pandemonica.tres:14
@@ -1637,11 +1581,11 @@ msgstr ""
 msgid "Party  %d / %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:107
+#: interface/pause/tabs/sheet.gd:115
 msgid "Party level %d    %d experience toward the next"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:71
+#: interface/pause/tabs/sheet.gd:74
 msgid "Passives: %s"
 msgstr ""
 
@@ -1649,24 +1593,16 @@ msgstr ""
 msgid "Pause"
 msgstr ""
 
-#: actions/library/archetypes/thief_pilfer.tres:7
+#: actions/library/archetypes/thief_pilfer.tres:7 characters/archetypes/thief.tres:15
 msgid "Pilfer"
-msgstr ""
-
-#: characters/archetypes/thief.tres:15
-msgid "Pilfer · Fortune · Slip"
 msgstr ""
 
 #: world/terrain/scatter/pine_roots.tres:10
 msgid "Pine roots"
 msgstr ""
 
-#: actions/library/archetypes/sentinel_pinning_shot.tres:15
+#: actions/library/archetypes/sentinel_pinning_shot.tres:15 characters/archetypes/sentinel.tres:16
 msgid "Pinning Shot"
-msgstr ""
-
-#: characters/archetypes/sentinel.tres:16
-msgid "Pinning Shot · Vigilance · Readiness"
 msgstr ""
 
 #: characters/npcs/healer.tres:13
@@ -1801,15 +1737,11 @@ msgstr ""
 msgid "Precision: A tenth more chance of a critical hit on every strike."
 msgstr ""
 
-#: actions/library/archetypes/oracle_presage.tres:8
+#: actions/library/archetypes/oracle_presage.tres:8 characters/archetypes/oracle.tres:17
 msgid "Presage"
 msgstr ""
 
-#: characters/archetypes/oracle.tres:17
-msgid "Presage · Reversal · Foretold"
-msgstr ""
-
-#: interface/screens/title.tscn:24
+#: interface/screens/title.tscn:142
 msgid "Press any button to start"
 msgstr ""
 
@@ -1865,20 +1797,12 @@ msgstr ""
 msgid "Reaver"
 msgstr ""
 
-#: actions/library/archetypes/exorcist_rebuke.tres:7
+#: actions/library/archetypes/exorcist_rebuke.tres:7 characters/archetypes/exorcist.tres:17
 msgid "Rebuke"
 msgstr ""
 
-#: characters/archetypes/exorcist.tres:17
-msgid "Rebuke · Exorcism · Abjure"
-msgstr ""
-
-#: actions/library/archetypes/reaver_rend.tres:15
+#: actions/library/archetypes/reaver_rend.tres:15 characters/archetypes/reaver.tres:16
 msgid "Rend"
-msgstr ""
-
-#: characters/archetypes/reaver.tres:16
-msgid "Rend · Harvest · Bloodlet"
 msgstr ""
 
 #: characters/passives/hourglass_ring.tres:7
@@ -1917,7 +1841,7 @@ msgstr ""
 msgid "Returning  %s"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:180
+#: interface/pause/tabs/sheet.gd:221
 msgid "Ring"
 msgstr ""
 
@@ -1941,7 +1865,7 @@ msgstr ""
 msgid "Rings"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:182
+#: interface/pause/tabs/sheet.gd:223
 msgid "Rings are changed on the Inventory page."
 msgstr ""
 
@@ -1949,12 +1873,8 @@ msgstr ""
 msgid "RiverWeed"
 msgstr ""
 
-#: actions/library/archetypes/gladiator_roar.tres:15
+#: actions/library/archetypes/gladiator_roar.tres:15 characters/archetypes/gladiator.tres:16
 msgid "Roar"
-msgstr ""
-
-#: characters/archetypes/gladiator.tres:16
-msgid "Roar · Arena · Tenacity"
 msgstr ""
 
 #: actions/library/nightmares/golem_rockslide.tres:7
@@ -1985,7 +1905,7 @@ msgstr ""
 msgid "Rosemary"
 msgstr ""
 
-#: interface/battle/hud.gd:615
+#: interface/battle/hud.gd:616
 msgid "Round %d"
 msgstr ""
 
@@ -1993,12 +1913,8 @@ msgstr ""
 msgid "Rounds  %d"
 msgstr ""
 
-#: actions/library/archetypes/assassin_rubric.tres:15
+#: actions/library/archetypes/assassin_rubric.tres:15 characters/archetypes/assassin.tres:17
 msgid "Rubric"
-msgstr ""
-
-#: characters/archetypes/assassin.tres:17
-msgid "Rubric · Mask · Garrote"
 msgstr ""
 
 #: characters/attributes.gd:17
@@ -2029,7 +1945,7 @@ msgstr ""
 msgid "Saves"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:84
+#: interface/pause/tabs/sheet.gd:87
 msgid "Scars: %s"
 msgstr ""
 
@@ -2061,7 +1977,7 @@ msgstr ""
 msgid "Sentinel"
 msgstr ""
 
-#: interface/pause/settings_window.tscn:44 interface/screens/title.gd:189
+#: interface/pause/settings_window.tscn:44 interface/screens/title.gd:281
 msgid "Settings"
 msgstr ""
 
@@ -2097,7 +2013,7 @@ msgstr ""
 msgid "Slot %d    %s"
 msgstr ""
 
-#: interface/screens/title.gd:198
+#: interface/screens/title.gd:293
 msgid "Slot %d  %s"
 msgstr ""
 
@@ -2129,12 +2045,8 @@ msgstr ""
 msgid "Sound"
 msgstr ""
 
-#: actions/action.gd:87 actions/library/archetypes/arcanist_spark.tres:15 characters/conditions/spark.tres:7
+#: actions/action.gd:87 actions/library/archetypes/arcanist_spark.tres:15 characters/archetypes/arcanist.tres:16 characters/conditions/spark.tres:7
 msgid "Spark"
-msgstr ""
-
-#: characters/archetypes/arcanist.tres:16
-msgid "Spark · Rift · Barrier"
 msgstr ""
 
 #: interface/battle/glossary.gd:23
@@ -2205,7 +2117,7 @@ msgstr ""
 msgid "Take Root"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:237
+#: interface/pause/tabs/sheet.gd:278
 msgid "Take level %d"
 msgstr ""
 
@@ -2233,7 +2145,7 @@ msgstr ""
 msgid "Tear a wound that bleeds to you."
 msgstr ""
 
-#: interface/pause/tabs/system.gd:138 interface/screens/title.gd:225
+#: interface/pause/tabs/system.gd:138 interface/screens/title.gd:313
 msgid "That save could not be read."
 msgstr ""
 
@@ -2253,7 +2165,7 @@ msgstr ""
 msgid "The Dreamer's traits"
 msgstr ""
 
-#: interface/battle/hud.gd:495
+#: interface/battle/hud.gd:496
 msgid "The bag holds nothing to use in a fight"
 msgstr ""
 
@@ -2341,12 +2253,8 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: actions/library/archetypes/druid_thornlash.tres:15
+#: actions/library/archetypes/druid_thornlash.tres:15 characters/archetypes/druid.tres:16
 msgid "Thornlash"
-msgstr ""
-
-#: characters/archetypes/druid.tres:16
-msgid "Thornlash · Dominion · Regrowth"
 msgstr ""
 
 #: items/library/rebirth_tonic.tres:7
@@ -2373,7 +2281,7 @@ msgstr ""
 msgid "Track your prey: it takes a quarter more from every blow for three turns."
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:80
+#: interface/pause/tabs/sheet.gd:83
 msgid "Traits: %s"
 msgstr ""
 
@@ -2513,7 +2421,7 @@ msgstr ""
 msgid "Warrior Deed III"
 msgstr ""
 
-#: interface/battle/hud.gd:457
+#: interface/battle/hud.gd:458
 msgid "Watching %s    Z or C to return to %s"
 msgstr ""
 
@@ -2633,7 +2541,7 @@ msgstr ""
 msgid "cleansed"
 msgstr ""
 
-#: core/save_manager.gd:106
+#: core/save_manager.gd:120
 msgid "empty"
 msgstr ""
 
@@ -2657,15 +2565,15 @@ msgstr ""
 msgid "no pins yet"
 msgstr ""
 
-#: core/save_manager.gd:135 core/save_manager.gd:140
+#: core/save_manager.gd:149 core/save_manager.gd:154
 msgid "nobody"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:84 interface/screens/result.gd:31
+#: interface/pause/tabs/sheet.gd:87 interface/screens/result.gd:31
 msgid "none"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:80
+#: interface/pause/tabs/sheet.gd:83
 msgid "none yet"
 msgstr ""
 
@@ -2685,7 +2593,7 @@ msgstr ""
 msgid "unbound"
 msgstr ""
 
-#: core/save_manager.gd:109
+#: core/save_manager.gd:123
 msgid "unreadable"
 msgstr ""
 

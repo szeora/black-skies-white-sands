@@ -271,7 +271,8 @@ add; the paint is laid on the surfaces instead (the brushwork, §18).
 
 ### PauseMenu — `interface/pause/pause.tscn`
 
-Layer 64, `PROCESS_MODE_ALWAYS`, so it runs while `get_tree().paused` is true. Details in §17.
+Layer 64, `PROCESS_MODE_ALWAYS`, so it runs while `get_tree().paused` is true. It says when it
+opens and closes (`shown`), which every `PlayerBody` holds still on (`Hold.MENU`). Details in §17.
 
 ---
 
@@ -995,7 +996,8 @@ World (Node3D)
 - **`PlayerBody`** is a `Walker` — a `CharacterBody3D` with gravity that turns to face where it goes.
   WASD is read against the current camera's right and back vectors, so up is always up the screen,
   eased toward `speed 6` m/s. **Whatever stops the player owns its hold**: `freeze(reason)` and
-  `thaw(reason)` take a `PlayerBody.Hold` (`BANTER`, `RESIDENT`, `NPC`, `PANEL`, `BATTLE`, `DOOR`),
+  `thaw(reason)` take a `PlayerBody.Hold` (`BANTER`, `RESIDENT`, `NPC`, `PANEL`, `BATTLE`, `DOOR`,
+  `MENU` — the pause menu's, taken on its `shown` signal),
   one per system that can stop them, and `is_frozen()` is true while any is held — so a talk
   ending under a panel, or a panel closing during a fight, never hands the player back early, and a
   mistyped reason fails to compile rather than leaving them frozen. `shelter(time)` makes it
@@ -1838,26 +1840,48 @@ placeholders waiting for what goes in them.
 | `SettingsWindow` | Title only | The same settings pages in one panel, for a game that has not begun |
 | `TabStrip` | System, Inventory, the settings window (`interface/pause/tab_strip.gd`) | The strip of pocket buttons over a stack of pages: `gather()` reads the `MenuTab` children of its `pages` node, `turn_to()` / `cycle()` shows one and emits `turned` |
 
-**The pause menu.** Escape opens and closes it; the button at the top right does the same with the
-mouse; it refuses to open on the title or mid-fade. **It always opens on System**, whatever page was
-last read. Page Up and Page Down turn the pages, and Z and C
-turn the pockets **inside** a page, so settings never move the page under them.
+**The pause menu is Elden Ring's** (Roberto, September 2026). Escape (Start) opens an **overlay**
+over the world, which **goes on running** beneath it — the sky, the water, the packs — while the
+party is held still (`PlayerBody.Hold.MENU`, which also keeps any pack from starting a fight) and a
+battle ignores its keys (`PlayerController.minded()`, the HUD, `Battle._unhandled_input()`). Both
+sides darken in a soft vignette: down the left, the pages as one large choice each (Party,
+Inventory, Journal, Map, System, `%Choices`); down the right, the day, the Sora and every marcher
+with their Life (`%Summary`). **Choosing one opens that page whole** over a shade, and only then is
+the game paused and the music muffled (`open_page()`, `paging()`); Q goes back to the overlay,
+on the page it came from (`back()`), and Escape closes it all from anywhere. A controller coming
+loose opens the System page, paused. It refuses to open on the title or mid-fade. On a page, Page
+Up and Page Down turn the pages, and Z and C turn the pockets **inside** a page, so settings never
+move the page under them.
 
 | Page | Shows |
 | --- | --- |
-| **Party** | The roster as a grid of portraits — the Dreamer above, then two across, marchers first and in colour while those left at the tower are greyed — with the party's level beneath it. Beside it, the chosen Character: portrait, name, cognomen, calling, level, colour-coded attributes, fundamentals (Life, Guard, Power, Essence), archetypes, passives, Actions with their costs, traits, scars, their outfit and ring, and **the level-up** when one is owed (GAME.md: after Baldur's Gate 3): what it gives, a button for each attribute to put the point into, every other archetype at the fifth level, the tree's traits when it has any, and Take level |
+| **Party** | The roster as portraits — the Dreamer above, then **a row to each race**, four across in CHARACTERS.md's order (Humans, Faeries, Daemons, Leshy, Drakes, Colossi; `GameState.RACES`), each row by class, **whether they march or not**; the marchers in colour and those left at the tower in greys (`assets/shaders/grayscale.gdshader`, lifted toward a mid grey so a dark face never sinks to black) — with the party's level beneath it. Beside it, the chosen Character: portrait, name, cognomen, calling, level, colour-coded attributes, fundamentals (Life, Guard, Power, Essence), archetypes, passives, Actions with their costs, traits, scars, their outfit and ring, and **the level-up** when one is owed (GAME.md: after Baldur's Gate 3): what it gives, a button for each attribute to put the point into, every other archetype at the fifth level, the tree's traits when it has any, and Take level |
 | **Inventory** (`stores`) | GAME.md's pockets across the top — All, Rings, Consumables, General, Mystic, Key — turned with `focus_left` / `focus_right` or clicked. Each row: the item, its category, what it does, who wears it; a ring **Put on** whoever is shown, a potion **Use**d on them, the Tonic of Rebirth **Drink**, which turns the rows into the respec: pick a class, then one of its archetypes, and the Character is reborn at level one. On the right stands whoever is shown — any of the roster, from the strip of portraits — rendered live in a `DialogueBust`, with their outfit and ring (a button that takes it off) |
 | **Journal** | The quest log — empty until quests exist (GAME.md's NPCs hand them out; roadmap §2), with the day, the difficulty and what has been beaten and found beneath it |
 | **Map** (`atlas`) | The whole aerial sheet, the Tower and the party marked on it, and the player's own **pins**: click the sands to set one, click a pin to lift it, one button lifts them all. They are kept on the run and saved |
 | **System** | **Five pockets of its own** (`TabStrip`, turned with Z and C like the inventory): **Saves** — the three save slots, each reading who leads, the day and the difficulty, with Save and Load (both refused while a battle is underway, `GameState.battle_request`); **Sound** — the three bus volumes; **Graphics** — fullscreen, window size, screen shake, the quality (Low, Medium, High) and the six look toggles; **Controls** — the key mapping, every bindable action, clashes in red, and a restore; **Leave** — back to the title, or out of the game. The Sound, Graphics and Controls pages are the shared `SettingsPage` scenes under `interface/settings/`, the same three the title's `SettingsWindow` panel holds |
 
-**The title.** `TitleBackdrop` draws a gradient sand plane under a `ColorRect` running
-`assets/shaders/night.gdshader`. "Black Skies" sits in white on the sky and "White Sands" in black on the
-sand, Cinzel Black at `0.115` of screen height. **Everything is laid out from the vertical centre** —
-the horizon is the centre line — **and the lettering is placed by its ink, not its label box**:
-`_cap_height()` reads the real capital height of "H" from the `TextServer`, and the upper baseline and
-lower cap-top sit the same small gap either side of the horizon. Starting pans the camera down to the
-sand, fades the lettering and crosses into the world.
+**The title is the world itself** (`interface/screens/title.tscn`, after Sea of Stars' main menu):
+the night (`world/night.tscn`), the terrain, the rock formations, the sea, the pools and rivers
+and the tower, the same pieces the overworld stands on — the folk probe checks every one of them
+against `overworld.tscn`, so the view can never be of a world that has since changed. The camera
+sits behind a crag of the mountains' spur at `Title.overlook` (−212, 256), the ledge a scan of the
+desert's rim picked for dropping a good 15 m toward the open sand, 32 m back, 18 m to the right and
+13 m up, looking out over the desert toward its middle; **the party of the run last played**
+(`SaveManager.last_played()`, the playable slot written most recently; with no save, the party a
+new run starts with) stands small on the crag's edge in the bottom left, side by side, looking out,
+each in their resting pose. The camera is tilted so the horizon falls at `horizon_share` (0.38) of
+the screen, the sky above smaller than the sand below, and **the moon is hung where the screen
+wants it** (`moon_at`, 0.76 across and 0.16 down): the Moon light is turned to shine from that
+direction, so the sky draws the disc there and the party stands against it. "Black Skies" sits in
+white on the sky and "White Sands" in black on the sand, Cinzel Black at `0.105` of screen height,
+**laid out from the horizon** — where the camera projects a point far along its gaze — **and placed
+by its ink, not its label box**: `_cap_height()` reads the real capital height of "H" from the
+`TextServer`, and the upper baseline and lower cap-top sit the same small gap either side of it.
+The menu runs **one choice under the other** down the middle of the sand, Elden Ring's way:
+Continue (the run last played), New Game, Load Game, Settings, Exit, the first in focus. Starting
+sweeps the camera out over the party toward the desert, rising to clear the crag, fades the
+lettering and crosses into the world.
 
 ---
 
@@ -1932,8 +1956,6 @@ the code and the data is the source language, and no translation ships yet. The 
   bright enough to bloom with a soft halo round it (`moon_on`, `moon_size`, `halo_size`). Below the horizon it fades to a sand tint. `world/night.tscn`
   holds the one `WorldEnvironment` that uses it, shared by the world and a battle run alone; fog
   does not touch the sky, so the stars stay sharp.
-- **`assets/shaders/night.gdshader`** is the older 2D starfield the title screen still draws through
-  `interface/screens/backdrop.gd`.
 - **`assets/shaders/sand.gdshader`** is every ground in the game (§15a), with its look authored in
   `world/terrain/sand.tres`, every value a placeholder: a near-white tone swinging slightly over
   40 m; **wind ripples** (0.36 m, skewed like real ones, their heading wandering, gathered in patches
@@ -2141,7 +2163,7 @@ the code and the data is the source language, and no translation ships yet. The 
 | `command_empower` | 3 | B (Circle) | Battle: while a deed is aimed, turn it into its empowered form and back |
 | `command_item` | 4 | — | Battle: open the Items |
 | `end_turn` | Enter, KP Enter | Back (Select) | End the turn |
-| `pause` | Escape | Start | The pause menu |
+| `pause` | Escape | Start | The pause menu: the overlay, and closing it all from a page |
 | `tab_left` / `tab_right` | Page Up / Page Down | L2 / R2 | Turn the pause pages |
 | `focus_left` / `focus_right` | Z / C | L1 / R1 | Watch the previous or next ally; turn the pockets of the Inventory, the System page and the settings panel |
 | `turn_left` / `turn_right`, `tilt_up` / `tilt_down` | — (the mouse turns and tilts the camera) | Right stick | Turn and tilt the exploration camera |
@@ -2157,8 +2179,8 @@ backs out, while the keyboard keeps 3 and Q apart.
 
 Every one of them is rebindable in Settings; nothing reads a keycode directly. The exploration
 camera takes the mouse (captured, its pointer hidden, while the party walks) and the right stick.
-**There is no pause button**: the pause action (Escape, Start) opens the menu, which shows the
-pointer again.
+**There is no pause button**: the pause action (Escape, Start) opens the menu's overlay, which
+shows the pointer again; the game pauses only once a page is open (§17).
 
 **A controller coming loose pauses the game** (`Input.joy_connection_changed`, heard by the pause
 menu), as a console requires, so a flat battery never leaves the party walking into a pack alone;
@@ -2335,7 +2357,7 @@ time — never a frame count, since headless frames spin at about 5 µs each whi
 its thread, and a probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time
 cap for the same reason — restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 745 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 756 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
@@ -2379,11 +2401,15 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   version-7 one naming Adam Aeron with his Eagle Talisman put on, and the ladder's ends refused; a save keeping its backup and leaving no temporary file, a torn slot read
   from that backup by the loader and the slot list alike, and a delete taking both; the stored
   enums keeping their numbers; the stranger omen bringing all 24 once each.
-- **menus** — the pause menu opening on System, the music playing on behind it muffled and clearing
-  when it closes; the Map's pins set, kept, saved and lifted, the wheel zooming round the pointer,
+- **menus** — pause opening the overlay, the pages listed down the left with Party in focus, the
+  day, the Sora and the party down the right, the world running on beneath it (the tide moving)
+  with the party held and out of any pack's reach; a page opening whole and only then pausing,
+  back returning to the overlay on its page and unpausing, and closing letting the party walk
+  again; the music playing on behind a page muffled and clearing when it closes; the Map's pins set, kept, saved and lifted, the wheel zooming round the pointer,
   a drag sliding the map without setting a pin while a click still sets one, and the whole map
   back at one button; the
-  Party page's grid and sheet; the Inventory's six pockets, a ring put on and listed as worn, a
+  Party page's rows, four across and one race each, the marchers in colour and the rest in greys,
+  and its sheet; the Inventory's six pockets, a ring put on and listed as worn, a
   potion outside battle, and a Tonic of Rebirth drunk through its respec; the System pockets and the
   settings panel; then the battle HUD — the commands up on an ally's turn in a ring round them, its
   middle on their chest, the turn order led by the actor's portrait edged in gold, the round, four
@@ -2396,7 +2422,11 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   aim and then the list, a plate clicked committing it and the turn staying on the ring, 2 taking
   up the Attack from the ring and striking with the turn going on, a turn with nothing left to
   spend waiting, and End Turn.
-- **folk** — the title's new game offering four classes, six archetypes and three difficulties,
+- **folk** — the title standing on the world's own land and water (the terrain, the rocks, every
+  pool and river checked against `overworld.tscn`), its horizon at its share of the screen with the
+  words either side, the moon in the upper right, the party small in the bottom left and the menu
+  one choice under the other; its new game offering four classes, six archetypes and three
+  difficulties,
   the Dreamer starting with every companion on the roster and Aeron, Illyas and Lunarica marching,
   two potions, the roster, the party, name and portrait round-tripping, and every sound key
   loaded and crossfading.
@@ -2572,7 +2602,7 @@ interface/   skin.tres  palette.gd  widgets.gd
                           target_mark.gd
                           tooltip.gd/.tscn
              world/       hud.gd/.tscn  map.gd  map_mark.gd
-             screens/     title.gd/.tscn  result.gd/.tscn  backdrop.gd
+             screens/     title.gd/.tscn (the title, over the world)  result.gd/.tscn
              panels/      party  tower  rest  new_game  service (.gd/.tscn)
              pause/       pause.gd/.tscn  menu_tab.gd  tab_strip.gd  settings_window.gd/.tscn
                           tabs/  sheet (the Party page)  inventory  journal  map  system (.gd/.tscn)

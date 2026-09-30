@@ -11,7 +11,7 @@ signal dashed(way: Vector3)
 
 # -------------------------------------------------------------------------------------------------
 
-enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR }
+enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR, MENU }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -91,6 +91,16 @@ func slot_for(place: int) -> Vector3:
 # HOOKS
 # =================================================================================================
 
+# Holds still while the pause menu is open over the world, which runs on beneath it.
+func _enter_tree() -> void:
+	PauseMenu.shown.connect(_on_menu_shown)
+	pass
+
+# Lets go of the pause menu when leaving, so no hold outlives the scene.
+func _exit_tree() -> void:
+	PauseMenu.shown.disconnect(_on_menu_shown)
+	pass
+
 # Walks on screen-relative input, so up is up whichever way the camera faces. The jump button
 # jumps; the dash button dashes the way the stick points (or the leader faces), in the air too,
 # and dropping into a slide on a descent; held, it runs, and keeps a slide going.
@@ -130,3 +140,11 @@ func _screen(steer: Vector2) -> Vector3:
 	var right: Vector3 = Walker.flat(view.global_basis.x).normalized()
 	var back: Vector3 = Walker.flat(view.global_basis.z).normalized()
 	return right * steer.x + back * steer.y
+
+# Freezes or thaws the player as the pause menu opens or closes.
+func _on_menu_shown(open: bool) -> void:
+	if open:
+		freeze(Hold.MENU)
+	else:
+		thaw(Hold.MENU)
+	pass

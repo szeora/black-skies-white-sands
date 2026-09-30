@@ -13,7 +13,7 @@ psyche = 1
 [resource]
 script = ExtResource("1")
 display_name = "Warlock"
-blurb = "Malice · Horror · Contract"
+blurb = "Malice"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
 action = ExtResource("4")

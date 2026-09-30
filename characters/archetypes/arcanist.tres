@@ -13,7 +13,7 @@ intellect = 3
 [resource]
 script = ExtResource("1")
 display_name = "Arcanist"
-blurb = "Spark · Rift · Barrier"
+blurb = "Spark"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
 action = ExtResource("4")

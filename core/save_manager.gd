@@ -94,6 +94,20 @@ func is_playable(slot: int) -> bool:
 	var raw: Dictionary = _peek(slot)
 	return not raw.is_empty() and not bool(raw.get("over", false))
 
+# The playable slot written to most recently, which is the run last played, or 0 when none is.
+func last_played(slots: int) -> int:
+	var found: int = 0
+	var newest: int = -1
+	for slot: int in range(1, slots + 1):
+		if not is_playable(slot):
+			continue
+		var when: int = FileAccess.get_modified_time(_path(slot)) \
+				if FileAccess.file_exists(_path(slot)) else 0
+		if when > newest:
+			newest = when
+			found = slot
+	return found
+
 # Whether a save's version sits inside the range the ladder can carry.
 func readable(raw: Dictionary) -> bool:
 	var found: int = int(raw.get("version", 0))

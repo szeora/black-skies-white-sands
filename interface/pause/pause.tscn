@@ -8,6 +8,20 @@
 [ext_resource type="PackedScene" path="res://interface/pause/tabs/system.tscn" id="5_system"]
 [ext_resource type="PackedScene" path="res://interface/pause/settings_window.tscn" id="6_tune"]
 
+[sub_resource type="Gradient" id="Fade_left"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0.02, 0.015, 0.035, 0.9, 0.02, 0.015, 0.035, 0.55, 0.02, 0.015, 0.035, 0)
+
+[sub_resource type="GradientTexture2D" id="Shade_left"]
+gradient = SubResource("Fade_left")
+fill_from = Vector2(0, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="GradientTexture2D" id="Shade_right"]
+gradient = SubResource("Fade_left")
+fill_from = Vector2(1, 0.5)
+fill_to = Vector2(0, 0.5)
+
 [node name="PauseMenu" type="CanvasLayer"]
 layer = 64
 script = ExtResource("1_pause")
@@ -19,14 +33,85 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Shade" type="ColorRect" parent="Root"]
+[node name="Overlay" type="Control" parent="Root"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.04, 0.03, 0.06, 0.88)
 
-[node name="Frame" type="VBoxContainer" parent="Root"]
+[node name="Left" type="TextureRect" parent="Root/Overlay"]
+layout_mode = 1
+anchor_right = 0.4
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("Shade_left")
+expand_mode = 1
+
+[node name="Right" type="TextureRect" parent="Root/Overlay"]
+layout_mode = 1
+anchor_left = 0.6
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("Shade_right")
+expand_mode = 1
+
+[node name="Choices" type="VBoxContainer" parent="Root/Overlay"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 96.0
+offset_top = -180.0
+offset_right = 460.0
+offset_bottom = 180.0
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Summary" type="VBoxContainer" parent="Root/Overlay"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -420.0
+offset_top = -200.0
+offset_right = -96.0
+offset_bottom = 200.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Hint" type="Label" parent="Root/Overlay"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 96.0
+offset_top = -72.0
+offset_right = 760.0
+offset_bottom = -40.0
+theme_override_colors/font_color = Color(0.72, 0.7, 0.8, 1)
+theme_override_font_sizes/font_size = 18
+text = "E opens    Escape closes"
+
+[node name="Page" type="Control" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Shade" type="ColorRect" parent="Root/Page"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.04, 0.03, 0.06, 0.92)
+
+[node name="Frame" type="VBoxContainer" parent="Root/Page"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -37,30 +122,30 @@ offset_right = -120.0
 offset_bottom = -64.0
 theme_override_constants/separation = 16
 
-[node name="Strip" type="HBoxContainer" parent="Root/Frame"]
+[node name="Strip" type="HBoxContainer" parent="Root/Page/Frame"]
 unique_name_in_owner = true
 alignment = 1
 theme_override_constants/separation = 16
 
-[node name="Pages" type="Control" parent="Root/Frame"]
+[node name="Pages" type="Control" parent="Root/Page/Frame"]
 unique_name_in_owner = true
 size_flags_vertical = 3
 
-[node name="Sheet" parent="Root/Frame/Pages" instance=ExtResource("8_sheet")]
+[node name="Sheet" parent="Root/Page/Frame/Pages" instance=ExtResource("8_sheet")]
 
-[node name="Stores" parent="Root/Frame/Pages" instance=ExtResource("3_stores")]
+[node name="Stores" parent="Root/Page/Frame/Pages" instance=ExtResource("3_stores")]
 visible = false
 
-[node name="Journal" parent="Root/Frame/Pages" instance=ExtResource("4_journal")]
+[node name="Journal" parent="Root/Page/Frame/Pages" instance=ExtResource("4_journal")]
 
-[node name="Atlas" parent="Root/Frame/Pages" instance=ExtResource("9_atlas")]
+[node name="Atlas" parent="Root/Page/Frame/Pages" instance=ExtResource("9_atlas")]
 
-[node name="System" parent="Root/Frame/Pages" instance=ExtResource("5_system")]
+[node name="System" parent="Root/Page/Frame/Pages" instance=ExtResource("5_system")]
 
-[node name="Hint" type="Label" parent="Root/Frame"]
+[node name="Hint" type="Label" parent="Root/Page/Frame"]
 theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
-text = "Page Up and Page Down turn the pages    Escape closes"
+text = "Page Up and Page Down turn the pages    Q goes back    Escape closes"
 
 [node name="Settings" parent="." instance=ExtResource("6_tune")]
 unique_name_in_owner = true

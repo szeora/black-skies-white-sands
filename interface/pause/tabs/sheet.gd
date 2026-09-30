@@ -8,16 +8,18 @@ extends MenuTab
 const EMPTY: String = "(empty)"
 const DEED_LISTS: Array[String] = ["Actions: %s"]
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
-const CELL_SIZE: Vector2 = Vector2(146.0, 88.0)
-const LEAD_SIZE: Vector2 = Vector2(300.0, 88.0)
-const PORTRAIT: float = 48.0
-const GREY_TINT: Color = Color(0.45, 0.45, 0.5)
+const CELL_SIZE: Vector2 = Vector2(96.0, 84.0)
+const CELL_GAP: int = 6
+const PORTRAIT: float = 52.0
+const NAME_TEXT: int = 14
+const GREY_TINT: Color = Color(0.55, 0.55, 0.6)
 const DIM_TINT: Color = Color(0.72, 0.70, 0.78)
+const GREYSCALE: Shader = preload("res://assets/shaders/grayscale.gdshader")
 
 # -------------------------------------------------------------------------------------------------
 
 @onready var lead: Button = %Lead
-@onready var grid: GridContainer = %Grid
+@onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
 @onready var levels: VBoxContainer = %Levels
 @onready var face: TextureRect = %Face
@@ -29,6 +31,7 @@ var _shown: Character = null
 var _raise: int = -1
 var _path: Archetype = null
 var _pick: Trait = null
+var _greys: ShaderMaterial = null
 
 # =================================================================================================
 # METHODS
@@ -88,22 +91,27 @@ func describe(one: Character, save_data: SaveData) -> String:
 # HOOKS
 # =================================================================================================
 
-# Repaints the page: the roster grid, the sheet beside it and any level-ups owed.
+# Repaints the page: the Dreamer above the roster, the roster a row to each race, four across
+# (GAME.md's four a race, one of each class), the sheet beside it and any level-ups owed.
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
 	if _shown == null or not save_data.roster.has(_shown):
 		_shown = save_data.leader()
-	Widgets.clear(grid)
+	Widgets.clear(rows)
 	var chief: Character = save_data.leader()
-	lead.custom_minimum_size = LEAD_SIZE
+	lead.custom_minimum_size = CELL_SIZE
 	_dress_pip(lead, chief)
-	for one: Character in _order(save_data):
-		if one == chief:
-			continue
-		var pip: Button = Button.new()
-		pip.custom_minimum_size = CELL_SIZE
-		grid.add_child(pip)
-		_dress_pip(pip, one)
+	for kin: Array[Character] in _by_race(save_data):
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", CELL_GAP)
+		rows.add_child(row)
+		for one: Character in kin:
+			if one == chief:
+				continue
+			var pip: Button = Button.new()
+			pip.custom_minimum_size = CELL_SIZE
+			row.add_child(pip)
+			_dress_pip(pip, one)
 	note.text = tr("Party level %d    %d experience toward the next") % [save_data.party_level(),
 			save_data.toward()]
 	_paint()
@@ -113,7 +121,17 @@ func refresh(save_data: SaveData) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Builds one roster portrait button, with the name under it and the calling on hover.
+# Every roster Character in the cells they are shown in: a row to each race, in CHARACTERS.md's
+# order, each ordered by class, whoever marches or not; anyone of another race after them.
+func cells(save_data: SaveData) -> Array[Character]:
+	var found: Array[Character] = []
+	for kin: Array[Character] in _by_race(save_data):
+		found.append_array(kin)
+	found.erase(save_data.leader())
+	return found
+
+# Builds one roster portrait button, with the name under it and the calling on hover: in colour
+# for whoever marches, in greys for whoever waits at the tower.
 func _dress_pip(pip: Button, one: Character) -> void:
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.toggle_mode = true
@@ -132,13 +150,14 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	face_part.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face_part.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	face_part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	face_part.modulate = Color.WHITE if one.in_party else GREY_TINT
+	face_part.material = null if one.in_party else _greyscale()
 	stack.add_child(face_part)
 	var called: Label = Label.new()
 	called.text = one.display_name
 	called.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	called.clip_text = true
 	called.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	called.add_theme_font_size_override(&"font_size", 15)
+	called.add_theme_font_size_override(&"font_size", NAME_TEXT)
 	called.modulate = Color.WHITE if one.in_party else GREY_TINT
 	stack.add_child(called)
 	if pip.pressed.is_connected(_on_shown):
@@ -160,13 +179,35 @@ func _forget_picks() -> void:
 	_pick = null
 	pass
 
-# The roster with the marching party first.
-func _order(save_data: SaveData) -> Array[Character]:
-	var found: Array[Character] = save_data.party()
+# The roster in rows of one race each, in CHARACTERS.md's order and each by class; a race the
+# list does not name gets a row after them.
+func _by_race(save_data: SaveData) -> Array[Array]:
+	var order: Array[Race] = GameState.races()
+	var classes: Array[Vocation] = GameState.vocations()
+	var grouped: Dictionary[Race, Array] = {}
 	for one: Character in save_data.roster:
-		if not found.has(one):
-			found.append(one)
+		if one == save_data.leader() or one.race == null:
+			continue
+		if not order.has(one.race):
+			order.append(one.race)
+		grouped.get_or_add(one.race, []).append(one)
+	var found: Array[Array] = []
+	for race: Race in order:
+		if not grouped.has(race):
+			continue
+		var kin: Array[Character] = []
+		kin.assign(grouped[race])
+		kin.sort_custom(func(a: Character, b: Character) -> bool:
+				return classes.find(a.vocation) < classes.find(b.vocation))
+		found.append(kin)
 	return found
+
+# The one greyscale material every portrait of someone left at the tower shares.
+func _greyscale() -> ShaderMaterial:
+	if _greys == null:
+		_greys = ShaderMaterial.new()
+		_greys.shader = GREYSCALE
+	return _greys
 
 # Repaints the shown Character's portrait, sheet and equipment.
 func _paint() -> void:

@@ -1,5 +1,15 @@
 class_name Title
-extends Node2D
+extends Node3D
+
+# The title, over the world itself: the night sky with the moon in a corner and the white desert
+# under it, seen from a spur of the mountains that drops away into the sands, after Sea of Stars'
+# main menu — the party of the run last played standing small on its edge in the bottom left
+# (on a crag at `overlook`, the ledge a scan of the desert's rim picked for dropping a good 15 m
+# toward the open sand), looking out toward the horizon (with no save, the party a new run would
+# start with). The sky
+# takes the top of the screen and the desert the rest, the horizon where the camera's tilt puts
+# it (`horizon_share`): "Black Skies" in white on the sky, "White Sands" in black on the sand,
+# and the menu down the middle, one choice under the other, as Elden Ring lays its own out.
 
 # =================================================================================================
 # ELEMENTS
@@ -9,17 +19,21 @@ enum Moment { WAITING, MENU, SLOTS, ORIGIN, LEAVING }
 
 const SLOTS: int = 3
 const FACE: FontFile = preload("res://assets/fonts/Cinzel-Black.otf")
+const BODY: PackedScene = preload("res://characters/avatar.tscn")
 
-const TITLE_RATIO: float = 0.115
+const TITLE_RATIO: float = 0.105
 const GAP_RATIO: float = 0.014
 const CAP_GLYPH: String = "H"
 const PROMPT_RATIO: float = 0.028
-const MENU_RATIO: float = 0.024
-const MENU_DROP: float = 0.30
+const MENU_RATIO: float = 0.03
+const MENU_DROP: float = 0.2
+const MENU_ROW: float = 0.055
 const PAN_TIME: float = 1.75
-const PAN_DROP: float = 400.0
-const PAN_ZOOM: float = 1.2
+const PAN_REACH: float = 48.0
+const PAN_RISE: float = 6.0
 const FADE_TIME: float = 0.75
+const FAR: float = 5000.0
+const CLEARANCE: float = 3.0
 
 const SKY_INK: Color = Color(1.0, 1.0, 1.0)
 const SAND_INK: Color = Color(0.07, 0.05, 0.05)
@@ -27,22 +41,37 @@ const SOFT_INK: Color = Color(0.20, 0.15, 0.12)
 
 # -------------------------------------------------------------------------------------------------
 
-@onready var camera: Camera2D = %Camera
+@export var overlook: Vector2 = Vector2(-212.0, 256.0)
+@export var toward: Vector2 = Vector2(60.0, 0.0)
+@export var camera_back: float = 32.0
+@export var camera_aside: float = 18.0
+@export var camera_high: float = 13.0
+@export var horizon_share: float = 0.38
+@export var moon_at: Vector2 = Vector2(0.76, 0.16)
+@export var party_gap: float = 1.2
+
+# -------------------------------------------------------------------------------------------------
+
+@onready var terrain: Terrain = %Terrain
+@onready var party: Node3D = %Party
+@onready var camera: Camera3D = %Camera
+@onready var moon: DirectionalLight3D = $Night/Moon
 @onready var upper: Label = %Upper
 @onready var lower: Label = %Lower
 @onready var prompt: Label = %Prompt
 @onready var notice: Label = %Notice
-@onready var menu: HBoxContainer = %Menu
-@onready var slate: HBoxContainer = %Slate
+@onready var menu: VBoxContainer = %Menu
+@onready var slate: VBoxContainer = %Slate
 @onready var new_game: NewGamePanel = %NewGame
 
 var _moment: Moment = Moment.WAITING
+var _gaze: Vector3 = Vector3.FORWARD
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Shows the main menu row and hides the save slots.
+# Shows the main menu and hides the save slots.
 func open_menu() -> void:
 	_moment = Moment.MENU
 	prompt.hide()
@@ -64,17 +93,20 @@ func open_slots() -> void:
 # HOOKS
 # =================================================================================================
 
-# Lays the title out, builds the menu and picks up the newest save.
+# Stands the party on the overlook, frames the view with the moon in its corner, lays the title
+# out and starts the music.
 func _ready() -> void:
 	menu.hide()
 	slate.hide()
 	notice.text = ""
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	AudioManager.play_music(&"title")
 	AudioManager.play_ambience(&"")
 	new_game.begun.connect(_on_begun)
 	new_game.dropped.connect(open_menu)
-	get_viewport().size_changed.connect(_lay_out)
-	_lay_out()
+	get_viewport().size_changed.connect(_frame)
+	_stand_party()
+	_frame()
 	pass
 
 # Any key past the prompt opens the menu; cancel backs out of the slots.
@@ -92,37 +124,95 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Sizes and places every part of the title against the window height, so it scales.
+# Where the party stands on the overlook, on the ground, and the way they look out.
+func _ledge() -> Vector3:
+	return terrain.ground_at(Vector3(overlook.x, 0.0, overlook.y))
+
+# Stands the party of the run last played along the edge of the overlook, side by side, facing
+# out over the desert, each in the pose they wait in.
+func _stand_party() -> void:
+	Widgets.clear(party)
+	var out: Vector2 = (toward - overlook).normalized()
+	var across: Vector3 = Vector3(-out.y, 0.0, out.x)
+	var roll: Array[Character] = _marchers()
+	for index: int in range(roll.size()):
+		var one: Character = roll[index]
+		var body: Avatar = BODY.instantiate() as Avatar
+		party.add_child(body)
+		body.dress(one)
+		var poses: Array[StringName] = one.resting_poses()
+		body.rest(poses[index % poses.size()] if not poses.is_empty() else &"")
+		var spot: Vector3 = _ledge() + across * (float(index) - float(roll.size() - 1) * 0.5) \
+				* party_gap
+		body.global_position = terrain.ground_at(spot)
+		body.look_at(body.global_position + Vector3(out.x, 0.0, out.y), Vector3.UP, true)
+	pass
+
+# The party of the run last played, or the one a new run starts with when there is none.
+func _marchers() -> Array[Character]:
+	var slot: int = SaveManager.last_played(SLOTS)
+	var run: SaveData = SaveManager.load_slot(slot) if slot > 0 else null
+	if run == null:
+		run = GameState.new_run()
+	return run.party()
+
+# Seats the camera behind the party and above them, to their right, so they stand small in the
+# bottom left, tilted so the horizon falls at `horizon_share` of the screen's height; hangs the
+# moon where `moon_at` says on the screen; and lays the words and the menu out round the horizon.
+func _frame() -> void:
+	var out: Vector2 = (toward - overlook).normalized()
+	var ahead: Vector3 = Vector3(out.x, 0.0, out.y)
+	var right: Vector3 = ahead.cross(Vector3.UP).normalized()
+	var ledge: Vector3 = _ledge()
+	var seat: Vector3 = ledge - ahead * camera_back + right * camera_aside
+	seat.y = maxf(ledge.y + camera_high, terrain.height_at(seat.x, seat.z) + CLEARANCE)
+	var tilt: float = atan((1.0 - 2.0 * horizon_share) * tan(deg_to_rad(camera.fov) * 0.5))
+	_gaze = (ahead * cos(tilt) - Vector3.UP * sin(tilt)).normalized()
+	camera.global_position = seat
+	camera.look_at(seat + _gaze, Vector3.UP)
+	camera.reset_physics_interpolation()
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var up_there: Vector3 = camera.project_ray_normal(screen * moon_at)
+	moon.global_basis = Basis.looking_at(-up_there, Vector3.UP)
+	_lay_out()
+	pass
+
+# Where the horizon falls on the screen, in pixels from the top.
+func _horizon_y() -> float:
+	var far: Vector3 = camera.global_position + Walker.flat(_gaze).normalized() * FAR
+	return camera.unproject_position(far).y
+
+# Sizes and places every part of the title against the window height and the horizon.
 func _lay_out() -> void:
 	var tall: float = get_viewport().get_visible_rect().size.y
+	var line_y: float = _horizon_y()
 	var huge: int = roundi(tall * TITLE_RATIO)
 	var gap: float = tall * GAP_RATIO
 	var rise: float = FACE.get_ascent(huge)
 	var sink: float = FACE.get_descent(huge)
 	var line: float = FACE.get_height(huge)
 	var cap: float = _cap_height(huge)
-
 	upper.add_theme_constant_override(&"line_spacing", 0)
 	lower.add_theme_constant_override(&"line_spacing", 0)
 	_ink(upper, huge, SKY_INK)
 	upper.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_band(upper, -gap + sink - line, -gap + sink)
-
+	_band(upper, line_y - gap + sink - line, line_y - gap + sink)
 	_ink(lower, huge, SAND_INK)
 	lower.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_band(lower, gap + cap - rise, gap + cap - rise + line)
-
+	_band(lower, line_y + gap + cap - rise, line_y + gap + cap - rise + line)
+	var below: float = line_y + gap + cap + tall * MENU_DROP * 0.4
 	var small: int = roundi(tall * PROMPT_RATIO)
 	_line(prompt, small, SOFT_INK)
-	_band(prompt, tall * MENU_DROP, tall * MENU_DROP + float(small) * 1.6)
-	_line(notice, small, SOFT_INK)
-	_band(notice, tall * (MENU_DROP + 0.09), tall * (MENU_DROP + 0.09) + float(small) * 1.6)
-
-	for row: HBoxContainer in [menu, slate]:
-		_band(row, tall * MENU_DROP, tall * MENU_DROP + tall * 0.07)
-		row.add_theme_constant_override(&"separation", roundi(tall * 0.02))
-		for pip: Node in row.get_children():
+	_band(prompt, below + tall * 0.08, below + tall * 0.08 + float(small) * 1.6)
+	for column: VBoxContainer in [menu, slate]:
+		var rows: int = maxi(column.get_child_count(), 1)
+		_band(column, below, below + tall * MENU_ROW * float(rows))
+		column.add_theme_constant_override(&"separation", 0)
+		for pip: Node in column.get_children():
 			_dress(pip as Button, tall)
+	var after: float = below + tall * MENU_ROW * float(maxi(menu.get_child_count(), 1))
+	_line(notice, small, SOFT_INK)
+	_band(notice, after + tall * 0.01, after + tall * 0.01 + float(small) * 1.6)
 	pass
 
 # The cap height of the title face at a size, measured off the font rather than guessed.
@@ -134,12 +224,12 @@ func _cap_height(size: int) -> float:
 	server.font_render_glyph(rid, at, glyph)
 	return -server.font_get_glyph_offset(rid, at, glyph).y
 
-# Anchors a control to a horizontal band of the screen.
+# Anchors a control to a horizontal band of the screen, from its top in pixels.
 func _band(part: Control, top: float, bottom: float) -> void:
 	part.anchor_left = 0.0
 	part.anchor_right = 1.0
-	part.anchor_top = 0.5
-	part.anchor_bottom = 0.5
+	part.anchor_top = 0.0
+	part.anchor_bottom = 0.0
 	part.offset_left = 0.0
 	part.offset_right = 0.0
 	part.offset_top = top
@@ -159,12 +249,13 @@ func _line(part: Label, size: int, tint: Color) -> void:
 	part.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pass
 
-# Sizes one menu button against the window height.
+# Sizes one menu button against the window height, centred in its column.
 func _dress(pip: Button, tall: float) -> void:
 	if pip == null:
 		return
 	pip.add_theme_font_size_override(&"font_size", roundi(tall * MENU_RATIO))
-	pip.custom_minimum_size = Vector2(tall * 0.26, tall * 0.06)
+	pip.custom_minimum_size = Vector2(tall * 0.4, tall * MENU_ROW)
+	pip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pass
 
 # -------------------------------------------------------------------------------------------------
@@ -177,10 +268,11 @@ func _pressed(event: InputEvent) -> bool:
 		return event.pressed
 	return event is InputEventJoypadButton and event.pressed
 
-# Builds the main menu row: Continue, New Game, Settings and Quit.
+# Builds the main menu, one choice under the other: Continue (the run last played), New Game,
+# Load Game, Settings and Exit.
 func _build_menu() -> void:
 	_wipe(menu)
-	var kept: int = _newest()
+	var kept: int = SaveManager.last_played(SLOTS)
 	if kept > 0:
 		_pip(menu, tr("Continue"), _on_load.bind(kept))
 	_pip(menu, tr("New Game"), _on_new)
@@ -189,6 +281,9 @@ func _build_menu() -> void:
 	_pip(menu, tr("Settings"), _on_settings)
 	_pip(menu, tr("Exit"), _on_exit)
 	_lay_out()
+	var first: Button = menu.get_child(0) as Button if menu.get_child_count() > 0 else null
+	if first != null:
+		first.grab_focus()
 	pass
 
 # Builds the three save slot buttons and a Back.
@@ -210,13 +305,6 @@ func _slot_line(slot: int) -> String:
 func _usable(slot: int) -> bool:
 	return SaveManager.is_playable(slot)
 
-# The first slot with a playable run, or 0.
-func _newest() -> int:
-	for slot: int in range(1, SLOTS + 1):
-		if _usable(slot):
-			return slot
-	return 0
-
 # -------------------------------------------------------------------------------------------------
 
 # Loads a slot and flies into the world.
@@ -227,7 +315,7 @@ func _on_load(slot: int) -> void:
 	_start()
 	pass
 
-# Opens the new-game page over the starfield.
+# Opens the new-game page over the view.
 func _on_new() -> void:
 	_moment = Moment.ORIGIN
 	menu.hide()
@@ -258,14 +346,16 @@ func _on_exit() -> void:
 	get_tree().quit()
 	pass
 
-# The fly-in: the camera drops and zooms, the title fades, and the world loads.
+# The fly-in: the camera sweeps out over the party toward the desert, rising a little to clear
+# the spur, the title fades, and the world loads.
 func _start() -> void:
 	_moment = Moment.LEAVING
 	var fly: Tween = create_tween()
 	fly.set_parallel(true)
-	fly.tween_property(camera, "position:y", camera.position.y + PAN_DROP, PAN_TIME) \
+	var goal: Vector3 = camera.global_position + Walker.flat(_gaze).normalized() * PAN_REACH \
+			+ Vector3.UP * PAN_RISE
+	fly.tween_property(camera, "global_position", goal, PAN_TIME) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	fly.tween_property(camera, "zoom", Vector2.ONE * PAN_ZOOM, PAN_TIME).set_trans(Tween.TRANS_SINE)
 	for part: CanvasItem in [upper, lower, prompt, notice, menu, slate]:
 		fly.tween_property(part, "modulate:a", 0.0, FADE_TIME)
 	fly.chain().tween_callback(func() -> void: SceneManager.go_to(SceneManager.WORLD))
@@ -283,12 +373,12 @@ func _open_slot() -> int:
 
 # -------------------------------------------------------------------------------------------------
 
-# Empties a row of buttons.
+# Empties a column of buttons.
 func _wipe(nest: Control) -> void:
 	Widgets.clear(nest)
 	pass
 
-# One menu button in a row, wired to what it does.
+# One menu button in a column, wired to what it does.
 func _pip(nest: Control, text: String, hit: Callable) -> Button:
 	var pip: Button = Button.new()
 	pip.text = text
@@ -296,6 +386,7 @@ func _pip(nest: Control, text: String, hit: Callable) -> Button:
 	pip.flat = true
 	pip.add_theme_color_override(&"font_color", SAND_INK)
 	pip.add_theme_color_override(&"font_hover_color", Color(0.45, 0.22, 0.10))
+	pip.add_theme_color_override(&"font_focus_color", Color(0.45, 0.22, 0.10))
 	pip.add_theme_color_override(&"font_disabled_color", Color(0.45, 0.40, 0.34))
 	pip.pressed.connect(hit)
 	nest.add_child(pip)

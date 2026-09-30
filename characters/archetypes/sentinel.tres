@@ -13,7 +13,7 @@ intellect = 1
 [resource]
 script = ExtResource("1")
 display_name = "Sentinel"
-blurb = "Pinning Shot · Vigilance · Readiness"
+blurb = "Pinning Shot"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
 action = ExtResource("4")

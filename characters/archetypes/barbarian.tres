@@ -12,7 +12,7 @@ strength = 4
 [resource]
 script = ExtResource("1")
 display_name = "Barbarian"
-blurb = "Fury · Frenzy · Retaliate"
+blurb = "Fury"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
 action = ExtResource("4")

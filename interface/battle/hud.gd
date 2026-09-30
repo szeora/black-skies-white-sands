@@ -216,7 +216,8 @@ func _ready() -> void:
 # The command hotkeys, and backing out of a group.
 func _unhandled_input(event: InputEvent) -> void:
 	var pad: bool = event is InputEventJoypadButton or event is InputEventJoypadMotion
-	if _battle == null or not _battle.controller.awake or not commanding():
+	if _battle == null or not _battle.controller.awake or not commanding() \
+			or PauseMenu.active:
 		return
 	var at_root: bool = _page == ROOT_PAGE and _battle.controller.deed == null
 	if event.is_action_pressed(&"command_attack") and (at_root or not pad):

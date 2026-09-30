@@ -14,7 +14,7 @@ psyche = 3
 [resource]
 script = ExtResource("1")
 display_name = "Oracle"
-blurb = "Presage · Reversal · Foretold"
+blurb = "Presage"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
 passive = ExtResource("4")

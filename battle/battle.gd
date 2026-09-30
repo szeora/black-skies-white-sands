@@ -360,6 +360,8 @@ func _process(delta: float) -> void:
 
 # Tracks which body the mouse is over, and walks the watched ally with the focus keys.
 func _unhandled_input(event: InputEvent) -> void:
+	if PauseMenu.active:
+		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null:
 		var under: Entity = null

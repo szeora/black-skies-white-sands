@@ -13,7 +13,7 @@ dexterity = 3
 [resource]
 script = ExtResource("1")
 display_name = "Reaver"
-blurb = "Rend · Harvest · Bloodlet"
+blurb = "Rend"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
 action = ExtResource("4")

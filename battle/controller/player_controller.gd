@@ -68,9 +68,10 @@ func release() -> void:
 	refresh_targets()
 	pass
 
-# Whether the battle is in a state that accepts orders at all.
+# Whether the battle is in a state that accepts orders at all: an ally acting, and no pause menu
+# open over the fight.
 func minded() -> bool:
-	return battle != null and battle.acting()
+	return battle != null and battle.acting() and not PauseMenu.active
 
 # Aims at one unit, if the held deed can be aimed at it, and relights the field.
 func hover(one: Entity) -> void:

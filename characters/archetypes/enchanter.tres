@@ -14,7 +14,7 @@ psyche = 1
 [resource]
 script = ExtResource("1")
 display_name = "Enchanter"
-blurb = "Empower · Haste · Glamour"
+blurb = "Empower"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
 action = ExtResource("4")

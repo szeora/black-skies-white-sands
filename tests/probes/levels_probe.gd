@@ -125,7 +125,7 @@ func _check_rebirth(run: SaveData) -> void:
 func _check_page(run: SaveData) -> void:
 	get_tree().change_scene_to_file("res://world/tower/tower.tscn")
 	await _frames(10)
-	PauseMenu.open()
+	PauseMenu.open_page(&"party")
 	await _frames(2)
 	var sheet: SheetTab = PauseMenu.find_child("Sheet", true, false) as SheetTab
 	if sheet == null:

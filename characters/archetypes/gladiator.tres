@@ -13,7 +13,7 @@ dexterity = 1
 [resource]
 script = ExtResource("1")
 display_name = "Gladiator"
-blurb = "Roar · Arena · Tenacity"
+blurb = "Roar"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
 action = ExtResource("4")

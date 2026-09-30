@@ -33,10 +33,36 @@ func _check_pages() -> void:
 	var music: AudioStreamPlayer = AudioManager.get_node("Music") as AudioStreamPlayer
 	var tune: AudioStreamPlayer = music if music.playing \
 			else AudioManager.get_node("Music2") as AudioStreamPlayer
+	var world: Overworld = get_tree().current_scene as Overworld
 	PauseMenu.open()
 	await _frames(2)
-	_expect(PauseMenu._current != null and PauseMenu._current.key == &"system",
-			"the pause menu opens on System")
+	var listed: PackedStringArray = []
+	for pick: Node in PauseMenu.choices.get_children():
+		listed.append((pick as Button).text)
+	_expect(PauseMenu.active and not PauseMenu.paging() and PauseMenu.overlay.visible
+			and not PauseMenu.page.visible and not get_tree().paused
+			and listed == PackedStringArray(["Party", "Inventory", "Journal", "Map", "System"])
+			and PauseMenu.choices.get_child(0).has_focus(),
+			"pause opens the overlay, the pages listed down the left: %s" % ", ".join(listed))
+	var right: PackedStringArray = []
+	for line: Node in PauseMenu.summary.find_children("*", "Label", true, false):
+		right.append((line as Label).text)
+	_expect(" | ".join(right).begins_with("Day %d" % run.day)
+			and " | ".join(right).contains(run.leader().display_name),
+			"the day, the Sora and the party down the right: %s" % " | ".join(right))
+	var ticks: int = world.get_tree().get_frame()
+	var clock: float = world.sea.tide
+	await _frames(12)
+	_expect(world.player.holds().has(PlayerBody.Hold.MENU) and not world.player.touchable()
+			and not is_equal_approx(world.sea.tide, clock) and not AudioManager.muffled(),
+			"the world runs on beneath it, the party held still and out of any pack's reach: "
+			+ "the tide from %.2f to %.2f over %d frames" % [clock, world.sea.tide,
+			world.get_tree().get_frame() - ticks])
+	PauseMenu.open_page(&"system")
+	await _frames(2)
+	_expect(PauseMenu.paging() and PauseMenu.page.visible and get_tree().paused
+			and PauseMenu._current != null and PauseMenu._current.key == &"system",
+			"choosing System opens its page whole, and only now is the game paused")
 	await get_tree().create_timer(0.5, true).timeout
 	var low: AudioEffectLowPassFilter = AudioServer.get_bus_effect(AudioServer.get_bus_index(
 			AudioManager.MUSIC_BUS), AudioServer.get_bus_effect_count(AudioServer.get_bus_index(
@@ -48,10 +74,33 @@ func _check_pages() -> void:
 	PauseMenu._show_tab(&"party")
 	await _frames(1)
 	var sheet: SheetTab = PauseMenu._find(&"party") as SheetTab
-	_expect(sheet != null and sheet.grid.get_child_count() == run.roster.size() - 1
-			and sheet.grid.columns == 2,
-			"the Party page grids everyone but the Dreamer, two across: %d"
-			% sheet.grid.get_child_count())
+	PauseMenu.back()
+	await _frames(1)
+	_expect(not PauseMenu.paging() and PauseMenu.overlay.visible and not get_tree().paused
+			and PauseMenu.choices.get_child(0).has_focus(),
+			"going back from the Party page returns to the overlay, on Party, and unpauses")
+	PauseMenu.open_page(&"party")
+	await _frames(1)
+	var widest: int = 0
+	var cells: int = 0
+	var kin_rows: bool = true
+	var greyed: bool = true
+	for row: Node in sheet.rows.get_children():
+		widest = maxi(widest, row.get_child_count())
+		cells += row.get_child_count()
+		var races: Array[Race] = []
+		for cell: Node in row.get_children():
+			var shown: Character = sheet.cells(run)[cells - row.get_child_count()
+					+ cell.get_index()]
+			if not races.has(shown.race):
+				races.append(shown.race)
+			var portrait: TextureRect = cell.get_child(0).get_child(0) as TextureRect
+			greyed = greyed and ((portrait.material != null) != shown.in_party)
+		kin_rows = kin_rows and races.size() == 1
+	_expect(sheet != null and cells == run.roster.size() - 1 and widest == 4 and kin_rows,
+			"the Party page rows everyone but the Dreamer by race, four across: %d in %d rows"
+			% [cells, sheet.rows.get_child_count()])
+	_expect(greyed, "those marching in colour, those at the tower in greys")
 	var sheet_text: String = sheet.lines.text
 	_expect(sheet_text.contains("Vanquisher of the Night") and sheet_text.contains("[color=#")
 			and sheet_text.contains("Guard") and not sheet_text.contains("Ferocity"),
@@ -62,6 +111,9 @@ func _check_pages() -> void:
 	await _check_stores(run)
 	await _check_system()
 	PauseMenu.close()
+	await _frames(2)
+	_expect(not world.player.holds().has(PlayerBody.Hold.MENU),
+			"closing the menu lets the party walk again")
 	await get_tree().create_timer(0.5, true).timeout
 	_expect(not AudioManager.muffled() and low.cutoff_hz > 20000.0,
 			"and clears again once the menu closes: %.0f Hz" % low.cutoff_hz)

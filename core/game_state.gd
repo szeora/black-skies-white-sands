@@ -15,6 +15,7 @@ const ARCHETYPES: Array[String] = ["barbarian", "gladiator", "knight", "paladin"
 		"pugilist", "thief", "reaver", "sentinel", "hunter", "assassin", "trickster", "mage",
 		"arcanist", "alchemist", "warlock", "summoner", "enchanter", "theurge", "druid", "monk",
 		"oracle", "bard", "exorcist"]
+const RACES: Array[String] = ["human", "faerie", "daemon", "leshy", "drake", "colossus"]
 const DREAMER: String = "res://characters/races/dreamer.tres"
 const OMENS: Array[String] = ["quiet", "stranger", "windfall"]
 const ROOMS: Array[String] = ["second", "third", "fourth"]
@@ -127,6 +128,15 @@ func archetypes(of: Vocation) -> Array[Archetype]:
 	for key: String in ARCHETYPES:
 		var one: Archetype = load("res://characters/archetypes/%s.tres" % key) as Archetype
 		if one != null and (of == null or one.vocation == of):
+			found.append(one)
+	return found
+
+# The races the companions come from, in CHARACTERS.md's order.
+func races() -> Array[Race]:
+	var found: Array[Race] = []
+	for key: String in RACES:
+		var one: Race = load("res://characters/races/%s.tres" % key) as Race
+		if one != null:
 			found.append(one)
 	return found
 
