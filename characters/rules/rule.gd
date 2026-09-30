@@ -12,8 +12,6 @@ extends Resource
 
 @export var hurt_scale: float = 1.0
 @export var boost: Attributes = null
-@export var advantage: Array[Skills.Kind] = []
-@export var disadvantage: Array[Skills.Kind] = []
 
 # -------------------------------------------------------------------------------------------------
 
@@ -37,13 +35,6 @@ func fits(deed: Action) -> bool:
 # =================================================================================================
 # HOOKS
 # =================================================================================================
-
-# The rule's lean on one skill: +1 for advantage, -1 for disadvantage, 0 for neither.
-func edge_for(_bearer: Entity, kind: Skills.Kind) -> int:
-	var lean: int = 1 if advantage.has(kind) else 0
-	if disadvantage.has(kind):
-		lean -= 1
-	return lean
 
 # The rule's mark on a finished outcome; override to add to what an action already did.
 func apply_rider(_bearer: Entity, _made: Outcome, _battle: Battle) -> void:
@@ -77,10 +68,6 @@ func on_hit_landed(_bearer: Entity, _blow: Hit, _battle: Battle) -> Outcome:
 
 # Runs on the bearer's critical hit; override to act on it.
 func on_critical(_bearer: Entity, _blow: Hit, _battle: Battle) -> Outcome:
-	return null
-
-# Runs when the bearer rolls a natural 20; override to act on it.
-func on_check_won(_bearer: Entity, _check: SkillCheck, _battle: Battle) -> Outcome:
 	return null
 
 # Runs when one of the bearer's side goes down; override to act on it.

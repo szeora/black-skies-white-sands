@@ -978,11 +978,7 @@ func _autoplay(battle: Battle, allies_act: bool) -> void:
 	while not battle.cycle.current_state is PhaseFinish and frames < 30000:
 		await _frames(1)
 		frames += 1
-		if battle.hud.prompt.visible:
-			battle.answer(true)
-			continue
-		if not battle.cycle.current_state is PhasePlayer or battle.runner.busy() \
-				or battle.committing():
+		if not battle.cycle.current_state is PhasePlayer or battle.runner.busy():
 			continue
 		var plan: Outcome = tactics.plan(battle.cycle.current, battle) if allies_act else null
 		if plan == null:

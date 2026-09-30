@@ -8,6 +8,7 @@ extends RefCounted
 var unit: Entity = null
 var condition: Condition = null
 var turns: int = 0
+var level: int = 0
 var lifted: bool = false
 
 # =================================================================================================
@@ -20,6 +21,12 @@ static func upon(whom: Entity, what: Condition, span: int = -1) -> ConditionChan
 	made.unit = whom
 	made.condition = what
 	made.turns = what.turns if span < 0 else span
+	return made
+
+# Putting a burst's condition on someone at a level.
+static func at_level(whom: Entity, what: Condition, height: int) -> ConditionChange:
+	var made: ConditionChange = ConditionChange.upon(whom, what)
+	made.level = height
 	return made
 
 # Taking a condition off someone.
@@ -35,5 +42,8 @@ static func off(whom: Entity, what: Condition) -> ConditionChange:
 # The preview text: who gains or loses what, and what it does.
 func line() -> String:
 	var told: String = condition.blurb if not lifted else ""
-	return tr("%s  %s %s%s") % [unit.title(), "loses" if lifted else "gains", condition.display_name,
-			" — %s" % told if not told.is_empty() else ""]
+	var named: String = tr(condition.display_name)
+	if level > 0:
+		named = "%s %d" % [named, level]
+	return tr("%s  %s %s%s") % [unit.title(), tr("loses") if lifted else tr("gains"), named,
+			" — %s" % tr(told) if not told.is_empty() else ""]

@@ -2,13 +2,9 @@
 
 [ext_resource type="Script" path="res://characters/races/race.gd" id="1"]
 [ext_resource type="Resource" path="res://actions/library/races/drake_scorch.tres" id="2"]
-[ext_resource type="Resource" path="res://actions/library/races/drake_dragon_s_breath.tres" id="3"]
-[ext_resource type="Resource" path="res://actions/library/races/drake_scales.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Drake"
 blurb = "A primordial being of the elements born out of the malevolence of the world."
 action = ExtResource("2")
-spell = ExtResource("3")
-defiance = ExtResource("4")

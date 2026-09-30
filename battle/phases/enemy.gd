@@ -23,14 +23,14 @@ func exit() -> void:
 	(machine as TurnCycle).close_turn()
 	pass
 
-# The enemy's turn: plan, then commit the plan, which lets anyone holding a Defiance answer it
-# first, and plan again until nothing is worth doing. Whatever it does spends what it declared,
-# whether it was that deed or the declaration was dropped.
+# The enemy's turn: plan, then commit the plan, and plan again until nothing is worth doing.
+# Whatever it does spends what it declared, whether it was that deed or the declaration was
+# dropped.
 func process(_delta: float) -> State:
 	var battle: Battle = actor as Battle
 	var cycle: TurnCycle = machine as TurnCycle
 	var unit: Entity = cycle.current
-	if battle.runner.busy() or battle.committing():
+	if battle.runner.busy():
 		return next_state
 	elif battle.verdict() >= 0:
 		return after_end

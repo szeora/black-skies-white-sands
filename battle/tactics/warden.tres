@@ -6,4 +6,3 @@
 script = ExtResource("1")
 display_name = "Warden"
 stir_edge = 8.0
-defy_weight = 2.0

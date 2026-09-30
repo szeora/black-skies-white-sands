@@ -4,8 +4,6 @@
 [ext_resource type="Resource" uid="uid://bw2rntnwbjw2" path="res://characters/vocations/rogue.tres" id="2"]
 [ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3"]
 [ext_resource type="Resource" path="res://actions/library/archetypes/hunter_mark.tres" id="4"]
-[ext_resource type="Resource" path="res://actions/library/archetypes/hunter_territory.tres" id="5"]
-[ext_resource type="Resource" path="res://actions/library/archetypes/hunter_snare.tres" id="6"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("3")
@@ -19,5 +17,3 @@ blurb = "Mark · Territory · Snare"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
 action = ExtResource("4")
-spell = ExtResource("5")
-defiance = ExtResource("6")

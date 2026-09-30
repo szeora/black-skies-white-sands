@@ -4,7 +4,7 @@ extends Node3D
 # One fight (GAME.md, Combat): the party and its enemies in two lineups, turns in order of
 # Dexterity, and no way out once it has begun. It takes a BattleRequest and gives back a
 # BattleResult; the runner is the only thing that changes the field, and commit() is the one way
-# a chosen deed reaches it, so that anyone holding a Defiance may answer it first.
+# a chosen deed reaches it.
 
 # =================================================================================================
 # ELEMENTS
@@ -48,7 +48,6 @@ const STAGE: Vector3 = FOOTPRINT + Vector3(Formation.MARCH_BACK * 2.0, 0.0, 0.0)
 @onready var result_screen: ResultScreen = %Result
 
 var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
-var reactions: ElementReactions = null
 var inventory: Inventory = null
 var banished: bool = false
 var permadeath: bool = false
@@ -57,9 +56,6 @@ var watched: Entity = null
 var _looked: Entity = null
 var _fallen: Dictionary[Entity.Team, int] = {}
 var _starts: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
-var _pending: Outcome = null
-var _offers: Array[DefianceOffer] = []
-var _resume: Order = null
 
 # =================================================================================================
 # METHODS
@@ -123,37 +119,11 @@ func shift_focus(step: int) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Hands a chosen deed to the runner, first offering it to everyone holding a Defiance against
-# its maker (GAME.md, Defiances): the AI answers for itself, the player is asked.
+# Hands a chosen deed to the runner.
 func commit(made: Outcome) -> void:
 	if made == null or not made.valid:
 		return
-	_offers = defiances_against(made)
-	if _offers.is_empty():
-		runner.push(made)
-		return
-	_pending = made
-	_offer_next()
-	pass
-
-# Whether a deed is still waiting on a Defiance: being offered, or to go once the answer lands.
-func committing() -> bool:
-	return _pending != null or _resume != null
-
-# Every held Defiance that could answer a pending deed.
-func defiances_against(pending: Outcome) -> Array[DefianceOffer]:
-	var found: Array[DefianceOffer] = []
-	if pending == null or pending.order == null or pending.order.actor == null:
-		return found
-	for unit: Entity in units():
-		if unit.held != null and unit.held.answers(unit, pending, self):
-			found.append(DefianceOffer.of(unit, unit.held, pending.order.actor))
-	return found
-
-# The player's answer to a Defiance prompt.
-func answer(yes: bool) -> void:
-	hud.ask(null)
-	_settle_offer(yes)
+	runner.push(made)
 	pass
 
 # -------------------------------------------------------------------------------------------------
@@ -192,18 +162,18 @@ func show_intents() -> void:
 	hud.cards.refresh()
 	pass
 
-# The battle log line for an order: who does what to whom.
+# The battle log line for an order: who does what to whom, and whether it is empowered.
 static func deed_line(order: Order) -> String:
-	if order.readying:
-		return TranslationServer.translate("%s holds %s ready") % [order.actor.title(),
-				order.action.display_name]
 	var aim: String = ""
 	if order.target != null and order.target != order.actor:
 		aim = TranslationServer.translate(" on %s") % order.target.title()
 	elif order.target == null and order.action.target == Action.Target.FOES:
 		aim = TranslationServer.translate(" on every enemy")
+	if order.empowered():
+		return TranslationServer.translate("%s uses %s, empowered,%s") % [order.actor.title(),
+				TranslationServer.translate(order.listed().display_name), aim]
 	return TranslationServer.translate("%s uses %s%s") % [order.actor.title(),
-			order.action.display_name, aim]
+			TranslationServer.translate(order.action.display_name), aim]
 
 # The objectives this battle is fought under.
 func goals() -> Array[Objective]:
@@ -308,7 +278,6 @@ func _ready() -> void:
 		luck = battle_request.luck
 		_starts = [battle_request.ally_spots, battle_request.foe_spots]
 	rolls.seed = luck
-	reactions = ElementReactions.table()
 	inventory = GameState.save_data.inventory if battle_request != null \
 			and GameState.save_data != null else Inventory.new()
 	permadeath = battle_request != null and GameState.save_data != null \
@@ -319,12 +288,11 @@ func _ready() -> void:
 	runner.struck.connect(_on_struck)
 	runner.flowed.connect(_on_flowed)
 	runner.dosed.connect(_on_dosed)
-	runner.checked.connect(_on_checked)
 	runner.ended.connect(_on_ended)
 	runner.settled.connect(_on_settled)
 	runner.began.connect(_on_began)
-	runner.fractured.connect(func(unit: Entity) -> void:
-			hud.tell(tr("%s is Fractured") % unit.title()))
+	runner.broke.connect(func(unit: Entity) -> void:
+			hud.tell(tr("%s is Broken") % unit.title()))
 	controller.glanced.connect(func(_unit: Entity) -> void: _peek())
 	controller.passed.connect(_on_turn_asked)
 	controller.previewed.connect(_on_previewed)
@@ -446,82 +414,12 @@ func _join(unit: Entity) -> void:
 	unit.picked.connect(_on_pressed)
 	pass
 
-# -------------------------------------------------------------------------------------------------
-
-# Puts the next Defiance offer to whoever holds it, or pushes the pending deed when none is left.
-func _offer_next() -> void:
-	if _offers.is_empty():
-		var go: Outcome = _pending
-		_pending = null
-		runner.push(go)
-		return
-	var offer: DefianceOffer = _offers.front()
-	if offer.defier.team == Entity.Team.FOE:
-		_settle_offer(offer.defier.tactics().answer(offer.defier, offer, _pending, self))
-		return
-	hud.ask(offer)
-	pass
-
-# Takes an answer to the Defiance offer at the head of the line. A Defiance taken plays first;
-# the pending deed waits, and is worked out afresh once it has landed (_resume_deed()).
-func _settle_offer(yes: bool) -> void:
-	if _offers.is_empty() or _pending == null:
-		return
-	var offer: DefianceOffer = _offers.pop_front()
-	if not yes or not offer.deed.answers(offer.defier, _pending, self):
-		_offer_next()
-		return
-	var reply: Outcome = offer.deed.respond(offer.defier, _pending, self)
-	if not reply.valid:
-		_offer_next()
-		return
-	_offers.clear()
-	_resume = _pending.order
-	_pending = null
-	hud.tell(tr("%s defies %s") % [offer.defier.title(), offer.mover.title()])
-	hud.announce(tr("%s defies!") % offer.defier.title())
-	runner.push(reply)
-	pass
-
-# The deed a Defiance answered, once the Defiance has landed: lost if the mover fell or was
-# defied outright, turned on whoever stepped in to take it, or otherwise worked out again as the
-# field now stands.
-func _resume_deed() -> void:
-	var order: Order = _resume
-	_resume = null
-	var mover: Entity = order.actor
-	if mover == null or not mover.alive():
-		return
-	var defied: Condition = Ability.mark_of(Ability.DEFIED_PATH)
-	var standing_in: Condition = Ability.mark_of(Ability.INTERCEPTING_PATH)
-	var cleanup: Outcome = Outcome.natural()
-	if mover.wears(defied):
-		cleanup.effects.append(ConditionChange.off(mover, defied))
-		cleanup.flows.append(PoolChange.drain(mover, order.action.pool(),
-				order.action.price(mover), "defied"))
-		hud.tell(tr("%s's %s is defied") % [mover.title(), order.action.display_name])
-		runner.react(cleanup)
-		return
-	for one: Entity in units():
-		if one.wears(standing_in):
-			cleanup.effects.append(ConditionChange.off(one, standing_in))
-			if order.target != null and not one.hostile(order.target):
-				order = order.turned_on(one)
-	runner.react(cleanup)
-	var again: Outcome = order.action.outcome(order, self)
-	if again.valid:
-		runner.push(again)
-	pass
-
-# -------------------------------------------------------------------------------------------------
-
 # A unit going down: companions collapse, everything else sinks, the camera pushes in, and
 # whoever meant to strike it next picks someone else.
 func _on_felled(unit: Entity) -> void:
 	hud.tell(tr("%s falls") % unit.title())
 	unit.declared = null
 	unit.threats.clear()
-	unit.release_hold()
 	for other: Entity in units():
 		if other != unit and other.declared != null and other.declared.target == unit:
 			declare(other)
@@ -561,22 +459,19 @@ func _on_flowed(flow: PoolChange) -> void:
 	flow.unit.view.show_popup("%+d %s" % [flow.amount, Vitals.POOLS[flow.pool].to_lower()], shade)
 	pass
 
-# Stacks of an element landing: the element named over the unit, and any reaction told.
+# Stacks of an element landing, spent or bursting: the element named over the unit, and a burst
+# or a spending told in the log.
 func _on_dosed(dose: ElementChange) -> void:
-	if dose.amount > 0:
-		var kind: Element = Element.of(dose.key)
+	var kind: Element = Element.of(dose.key)
+	if dose.burst > 0:
+		dose.unit.view.show_popup(tr("%s BURST %d") % [tr(kind.display_name).to_upper(),
+				dose.burst], kind.tint)
+		hud.tell(tr("%d %s burst on %s") % [dose.burst, tr(kind.display_name),
+				dose.unit.title()])
+	elif dose.amount > 0:
 		dose.unit.view.show_popup("+%d %s" % [dose.amount, tr(kind.display_name)], kind.tint)
-	if not dose.note.is_empty() and dose.note != Action.ENTANGLED:
-		hud.tell(tr("%s on %s") % [tr(dose.note), dose.unit.title()])
-	pass
-
-# A check rolling: whether it held, over the roller, never the numbers, criticals marked.
-func _on_checked(gate: CheckGate) -> void:
-	for one: SkillCheck in gate.checks:
-		one.actor.view.show_popup(one.verdict(), EntityView.CRIT_TINT
-				if one.critical or one.fumbled else EntityView.POP_TINT)
-		hud.tell(tr("%s: %s at %s") % [one.actor.title(), one.verdict().capitalize(),
-				tr(Skills.NAMES[one.skill])])
+	elif not dose.note.is_empty():
+		hud.tell(tr("%s %s on %s") % [tr(kind.display_name), tr(dose.note), dose.unit.title()])
 	pass
 
 # Slows time to a crawl for a moment, for the weight of a critical or a kill.
@@ -594,10 +489,8 @@ func _on_ended(_outcome: Outcome) -> void:
 	show_intents()
 	pass
 
-# The stack running dry: the deed a Defiance held up goes now, and the resting shot returns.
+# The stack running dry: the resting shot returns.
 func _on_settled() -> void:
-	if _resume != null:
-		_resume_deed()
 	_shot()
 	pass
 
@@ -619,7 +512,7 @@ func _on_picked(deed: Action) -> void:
 		focus(actor)
 		camera.browse(true)
 		_lean()
-	elif not runner.busy() and not committing():
+	elif not runner.busy():
 		camera.mark(Vector3.INF)
 		_shot()
 	_peek()
@@ -730,7 +623,7 @@ func _on_moved_on() -> void:
 # Ends the acting ally's turn, from the End Turn button or the key.
 func _on_turn_asked() -> void:
 	var phase: PhasePlayer = cycle.current_state as PhasePlayer
-	if phase == null or committing():
+	if phase == null:
 		return
 	hud.stand_down()
 	controller.sleep()

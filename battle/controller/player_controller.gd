@@ -3,8 +3,8 @@ extends StateMachine
 
 # Drives exactly the ally whose turn it is. A deed is picked from the HUD's command menu; its
 # targets light up and the aim walks along them left and right, or follows the mouse over the
-# enemies' plates and the party's cards; select commits it through Battle.commit(), which lets
-# any enemy holding a Defiance answer first.
+# enemies' plates and the party's cards; the empower key turns it into its empowered form and
+# back (GAME.md, Empowering) while the Essence allows; select commits it through Battle.commit().
 
 # =================================================================================================
 # ELEMENTS
@@ -15,6 +15,7 @@ signal previewed(outcome: Outcome)
 signal glanced(unit: Entity)
 signal passed()
 signal committed()
+signal empowered(on: bool)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -23,6 +24,7 @@ var unit: Entity = null
 var deed: Action = null
 var aimed: Entity = null
 var option: StringName = &""
+var empowering: bool = false
 var awake: bool = false
 
 var _shown: String = ""
@@ -45,6 +47,7 @@ func begin_turn(who: Entity) -> void:
 	unit = who
 	deed = null
 	option = &""
+	empowering = false
 	aimed = null
 	change_state(find(&"Chosen"), true)
 	pass
@@ -98,7 +101,7 @@ func press() -> bool:
 	change_state(find(&"Busy"), true)
 	return true
 
-# Hands an aimed deed to the battle, which lets any held Defiance answer it first, and says so.
+# Hands an aimed deed to the battle, and says so.
 func give(made: Outcome) -> void:
 	committed.emit()
 	battle.commit(made)
@@ -117,6 +120,8 @@ func aim_with(what: Action, chosen: StringName = &"") -> void:
 		return
 	option = chosen
 	deed = what
+	empowering = false
+	empowered.emit(false)
 	aimed = null
 	if _orders().is_empty():
 		deed = null
@@ -127,6 +132,23 @@ func aim_with(what: Action, chosen: StringName = &"") -> void:
 	change_state(find(&"Aiming"), true)
 	refresh_targets()
 	pass
+
+# Turns the held deed into its empowered form, or back, when it has one and the Essence for it
+# (or the form is already on), keeping the aim where the new form can still land and walking it
+# to the first unit it can otherwise.
+func toggle_empower() -> bool:
+	if deed == null or not deed.empowerable() or not current_state is ControlAiming:
+		return false
+	empowering = not empowering
+	if _orders().is_empty():
+		empowering = not empowering
+		return false
+	var roll: Array[Entity] = candidates()
+	if not roll.has(aimed):
+		aimed = roll[0] if not roll.is_empty() else null
+	empowered.emit(empowering)
+	refresh_targets()
+	return true
 
 # Announces a preview, but only when it differs from the one already shown.
 func preview(outcome: Outcome) -> void:
@@ -144,8 +166,8 @@ func preview(outcome: Outcome) -> void:
 func candidates() -> Array[Entity]:
 	var found: Array[Entity] = []
 	for order: Order in _orders():
-		if order.target != null and not order.readying and not found.has(order.target) \
-				and deed.target != Action.Target.SELF:
+		if order.target != null and not found.has(order.target) \
+				and order.action.target != Action.Target.SELF:
 			found.append(order.target)
 	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 	if camera != null:
@@ -159,10 +181,10 @@ func order_here() -> Outcome:
 	if unit == null or deed == null:
 		return null
 	for order: Order in _orders():
-		if order.target != null and not order.readying and deed.target != Action.Target.SELF \
+		if order.target != null and order.action.target != Action.Target.SELF \
 				and order.target != aimed:
 			continue
-		var made: Outcome = deed.outcome(order, battle)
+		var made: Outcome = order.action.outcome(order, battle)
 		if made.valid:
 			return made
 	return null
@@ -177,7 +199,7 @@ func refresh_targets() -> void:
 	if unit == null or not awake or deed == null:
 		return
 	for order: Order in _orders():
-		if order.target != null and not order.readying:
+		if order.target != null:
 			order.target.view.set_highlight(EntityView.Glow.LIT)
 	var here: Outcome = order_here()
 	if here == null:
@@ -190,12 +212,15 @@ func refresh_targets() -> void:
 # HOOKS
 # =================================================================================================
 
-# Passes input to the current state, taking End Turn for itself.
+# Passes input to the current state, taking End Turn and the empower key for itself.
 func _unhandled_input(event: InputEvent) -> void:
 	if battle == null or not awake or not minded():
 		return
 	if event.is_action_pressed(&"end_turn"):
 		passed.emit()
+		return
+	if event.is_action_pressed(&"command_empower") and toggle_empower():
+		get_viewport().set_input_as_handled()
 		return
 	handle(event)
 	pass
@@ -210,14 +235,11 @@ func _orders() -> Array[Order]:
 		return []
 	if deed is Use:
 		return (deed as Use).targets_for(unit, battle, option)
-	return deed.targets(unit, battle)
+	return deed.orders(unit, battle, empowering)
 
 # Everyone an outcome would land on, for lighting.
 func _landing(outcome: Outcome) -> Array[Entity]:
 	var found: Array[Entity] = []
-	if outcome.order.readying:
-		found.append(outcome.order.actor)
-		return found
 	for blow: Hit in outcome.blows:
 		if not found.has(blow.target):
 			found.append(blow.target)
@@ -231,23 +253,8 @@ func _landing(outcome: Outcome) -> Array[Entity]:
 	for dose: ElementChange in outcome.doses:
 		if not found.has(dose.unit):
 			found.append(dose.unit)
-	for gate: CheckGate in outcome.gates:
-		for one: Entity in _landing_of(gate.then):
-			if not found.has(one):
-				found.append(one)
 	if found.is_empty() and outcome.order.target != null:
 		found.append(outcome.order.target)
-	return found
-
-# Everyone a gate's branch would land on.
-func _landing_of(branch: Outcome) -> Array[Entity]:
-	var found: Array[Entity] = []
-	for blow: Hit in branch.blows:
-		found.append(blow.target)
-	for dose: ElementChange in branch.doses:
-		found.append(dose.unit)
-	for charm: ConditionChange in branch.effects:
-		found.append(charm.unit)
 	return found
 
 # A short signature of an outcome, so the preview only redraws when something changed.
@@ -263,5 +270,5 @@ func _sign(outcome: Outcome) -> String:
 		bits.append("%s %s %d" % [dose.unit.name, dose.key, dose.amount])
 	for charm: ConditionChange in outcome.effects:
 		bits.append("%s %s" % [charm.unit.name, charm.condition.display_name])
-	bits.append("gates %d" % outcome.gates.size())
+	bits.append("essence %d" % outcome.essence)
 	return "|".join(bits)

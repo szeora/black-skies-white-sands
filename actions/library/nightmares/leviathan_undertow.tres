@@ -3,15 +3,20 @@
 [ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
 [ext_resource type="Resource" path="res://battle/elements/earth.tres" id="2"]
 
+[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="dose_script"]
+
+[sub_resource type="Resource" id="Dose_1"]
+script = ExtResource("dose_script")
+element = ExtResource("2")
+stacks = 1
+
 [resource]
 script = ExtResource("1")
 display_name = "Undertow"
 blurb = "The sea drags at the whole party."
-kind = 0
 target = 1
 cost = 3
 attribute = 0
 harm = 8
 might = 0.5
-element = ExtResource("2")
-stacks = 1
+doses = Array[ExtResource("dose_script")]([SubResource("Dose_1")])

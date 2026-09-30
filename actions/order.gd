@@ -1,6 +1,10 @@
 class_name Order
 extends RefCounted
 
+# One deed given: who does it, which Action (the empowered form itself when Essence is spent on
+# one, with the Action it is the empowered form of as `base` and the Essence it costs), and whom
+# it is aimed at, or nobody for a deed that sweeps a whole side.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -9,8 +13,9 @@ var actor: Entity = null
 var action: Action = null
 var target: Entity = null
 var free: bool = false
-var readying: bool = false
 var option: StringName = &""
+var base: Action = null
+var essence: int = 0
 
 # =================================================================================================
 # METHODS
@@ -31,12 +36,6 @@ static func everyone(who: Entity, what: Action) -> Order:
 	made.action = what
 	return made
 
-# An order to hold a Defiance ready for an enemy's move, which aims at nobody yet.
-static func hold(who: Entity, what: Action) -> Order:
-	var made: Order = Order.on(who, what, who)
-	made.readying = true
-	return made
-
 # -------------------------------------------------------------------------------------------------
 
 # A copy of this order carrying a chosen option, such as which item to use.
@@ -46,12 +45,22 @@ func with_option(chosen: StringName) -> Order:
 	made.action = action
 	made.target = target
 	made.free = free
-	made.readying = readying
+	made.base = base
+	made.essence = essence
 	made.option = chosen
 	return made
 
-# The same order aimed at someone else, for a blow a Defiance takes in an ally's place.
-func turned_on(whom: Entity) -> Order:
+# This order as the empowered form of another Action, costing that much Essence on top.
+func empowered_from(original: Action, spend: int) -> Order:
 	var made: Order = with_option(option)
-	made.target = whom
+	made.base = original
+	made.essence = spend
 	return made
+
+# Whether Essence is spent on this, as an Action's empowered form.
+func empowered() -> bool:
+	return base != null
+
+# The Action as the player picked it off the list: the base of an empowered form, else itself.
+func listed() -> Action:
+	return base if base != null else action

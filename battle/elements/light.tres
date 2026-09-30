@@ -1,15 +1,17 @@
 [gd_resource type="Resource" script_class="Element" format=3]
 
 [ext_resource type="Script" path="res://battle/elements/element.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/conditions/dawn.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 key = &"light"
 display_name = "Light"
-blurb = "Each stack heals one Life at the start of the bearer's turn."
+blurb = "The one friendly element: its burst heals instead of harming, and leaves Dawn, which heals a share of Life every turn."
 tint = Color(1.0, 0.95, 0.7, 1)
-effect = 9
-bane = false
-decay = 1
-worth = 3.0
 attribute = 3
+condition = ExtResource("2")
+to_burster = false
+heals = true
+bane = false
+worth = 3.0

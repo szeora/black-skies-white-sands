@@ -40,7 +40,7 @@ func exit() -> void:
 func process(_delta: float) -> State:
 	var battle: Battle = actor as Battle
 	var unit: Entity = (machine as TurnCycle).current
-	if battle.runner.busy() or battle.committing():
+	if battle.runner.busy():
 		return next_state
 	elif battle.verdict() >= 0:
 		return after_end

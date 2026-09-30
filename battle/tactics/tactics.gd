@@ -1,11 +1,11 @@
 class_name Tactics
 extends Resource
 
-# A brain for anything the AI plays: it enumerates every order of every deed, resolves each (the
-# same outcome() the preview and the runner use, so they can never disagree), scores the valid
-# ones and takes the best. It says what it will do a turn ahead (declare()), holds to that when
-# the turn comes (hold_to()), weighs what its allies have already declared as done, and decides
-# whether a Defiance it holds is worth enacting against the move in front of it (answer()).
+# A brain for anything the AI plays: it enumerates every order of every deed, as itself and as
+# its empowered form, resolves each (the same outcome() the preview and the runner use, so they
+# can never disagree), scores the valid ones and takes the best. It says what it will do a turn
+# ahead (declare()), holds to that when the turn comes (hold_to()), and weighs what its allies
+# have already declared as done.
 
 # =================================================================================================
 # ELEMENTS
@@ -18,6 +18,8 @@ const FRIENDLY_SCALE: float = 2.0
 const DECLARE_EDGE: float = 0.0
 const FRAIL_WORTH: float = 16.0
 const BOOST_WORTH: float = 4.0
+const GUARD_WORTH: float = 0.5
+const POWER_WORTH: float = 6.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -28,15 +30,12 @@ const BOOST_WORTH: float = 4.0
 @export var harm_weight: float = 1.0
 @export var kill_weight: float = 24.0
 @export var cost_weight: float = 0.25
-@export var power_weight: float = 2.0
 @export var essence_weight: float = 2.0
 @export var element_weight: float = 1.0
 @export var status_weight: float = 1.0
 @export var mend_weight: float = 1.0
-@export var defy_weight: float = 1.0
 @export var spill_weight: float = 0.25
 @export var stir_edge: float = 4.0
-@export var answer_edge: float = 2.0
 
 static var last_plan_ms: float = 0.0
 
@@ -45,9 +44,8 @@ static var last_plan_ms: float = 0.0
 # =================================================================================================
 
 # The best deed this unit can take now, after holding to what it declared (hold_to()), or null
-# when nothing beats the stir edge, timed for the planner's monitor (`last_plan_ms`). Readying a
-# Defiance leaves the turn going, so it is weighed like any other deed, and the enemy phase plans
-# again after it.
+# when nothing beats the stir edge, timed for the planner's monitor (`last_plan_ms`); the enemy
+# phase plans again after each deed until nothing is worth doing.
 func plan(actor: Entity, battle: Battle) -> Outcome:
 	var started: int = Time.get_ticks_usec()
 	var held: Outcome = hold_to(actor, battle)
@@ -56,30 +54,27 @@ func plan(actor: Entity, battle: Battle) -> Outcome:
 	return chosen
 
 # What this unit means to do on its next turn, said now: the best deed it could take with its
-# pools as they will stand — Energy whole, Power and Essence as they are. Anything worth doing
-# at all is declared, even under the stir edge, since a foe that says what it will do and then
-# idles tells the party nothing.
+# Power whole and its Essence as it is. Anything worth doing at all is declared, even under the
+# stir edge, since a foe that says what it will do and then idles tells the party nothing.
 func declare(actor: Entity, battle: Battle) -> Intent:
 	if not actor.alive():
 		return null
-	var had: int = actor.energy
-	actor.energy = actor.vitals().energy + actor.carry() + actor.stack(&"air") \
-			- actor.stack(&"earth")
+	var had: int = actor.power
+	actor.power = actor.vitals().power + actor.carry()
 	var best: Outcome = _best(actor, battle, DECLARE_EDGE)
-	actor.energy = had
+	actor.power = had
 	return Intent.of(best) if best != null else null
 
 # The deed this unit declared, while it still means anything and can be paid for, or null. The
 # enemy phase spends the declaration once anything is done (PhaseEnemy.process()).
 func hold_to(actor: Entity, battle: Battle) -> Outcome:
 	var aim: Intent = actor.declared
-	if aim == null or not aim.standing() or not aim.deed.affordable(actor):
+	if aim == null or not aim.standing() or not aim.deed.affordable(actor, aim.essence):
 		return null
 	var made: Outcome = aim.deed.outcome(aim.order(), battle)
 	return made if made.valid else null
 
-# One outcome's total worth: what it does, the kills, what it costs, and for a Defiance held,
-# what enacting it later is likely to be worth, less the Essence it will cost.
+# One outcome's total worth: what it does, the kills, and the Power and Essence it costs.
 func score(outcome: Outcome, battle: Battle) -> float:
 	var actor: Entity = outcome.order.actor
 	var mark: float = worth(actor, outcome, battle)
@@ -88,53 +83,12 @@ func score(outcome: Outcome, battle: Battle) -> float:
 		if owed.get(doomed, 0.0) >= float(doomed.life):
 			continue
 		mark += kill_weight if actor.hostile(doomed) else -kill_weight * FRIENDLY_SCALE
-	mark -= float(outcome.cost) * _price_weight(outcome.order.action)
-	if outcome.holds != null:
-		mark += hold_worth(actor, outcome.holds, battle) \
-				- float(outcome.holds.price(actor)) * essence_weight
+	mark -= float(outcome.cost) * cost_weight + float(outcome.essence) * essence_weight
 	return mark
-
-# Whether enacting a held Defiance against a move gains more than it costs.
-func answer(defier: Entity, offer: DefianceOffer, pending: Outcome, battle: Battle) -> bool:
-	if defier == null or offer == null or pending == null:
-		return false
-	var reply: Outcome = offer.deed.respond(defier, pending, battle)
-	if not reply.valid:
-		return false
-	var gain: float = worth(defier, reply, battle) - worth(defier, pending, battle) \
-			* _undone(offer.deed, reply)
-	gain -= float(offer.deed.price(defier)) * essence_weight
-	return gain > answer_edge
-
-# What holding a Defiance is worth now: the best its own effect could do to any enemy who might
-# move, plus what it would take away from that move — the whole of the mover's strongest deed
-# for a cancel, half for a blow taken in an ally's place — at the odds its check gives it.
-func hold_worth(actor: Entity, deed: Action, battle: Battle) -> float:
-	var ability: Ability = deed as Ability
-	if ability == null:
-		return 0.0
-	var best: float = 0.0
-	for other: Entity in battle.units():
-		if not actor.hostile(other):
-			continue
-		var aim: Entity = other if ability.target == Action.Target.FOE else actor
-		var order: Order = Order.everyone(actor, ability) if ability.sweeping() \
-				else Order.on(actor, ability, aim)
-		order.free = true
-		var made: Outcome = ability.resolve(order, battle)
-		var mark: float = worth(actor, made, battle) if made.valid else 0.0
-		var stopped: float = float(_strongest(other)) * harm_weight
-		match ability.answer:
-			Ability.Answer.CANCEL:
-				mark += stopped * ability.answer_odds(actor, other)
-			Ability.Answer.INTERCEPT:
-				mark += stopped * 0.5 * ability.answer_odds(actor, other)
-		best = maxf(best, mark)
-	return best * defy_weight
 
 # -------------------------------------------------------------------------------------------------
 
-# What an outcome is worth in itself, walking blows, pools, stacks, conditions and gates. What
+# What an outcome is worth in itself, walking blows, pools, stacks and conditions. What
 # the actor's allies have already declared counts as done: harm owed to a target leaves less of
 # it to take, and a Condition promised to a unit is worth nothing twice.
 func worth(actor: Entity, outcome: Outcome, battle: Battle) -> float:
@@ -151,10 +105,6 @@ func worth(actor: Entity, outcome: Outcome, battle: Battle) -> float:
 		if not charm.lifted and _promised(claims, charm):
 			continue
 		mark += _charm_worth(actor, charm)
-	for gate: CheckGate in outcome.gates:
-		var odds: float = gate.chance()
-		mark += odds * worth(actor, gate.then, battle)
-		mark += (1.0 - odds) * worth(actor, gate.otherwise, battle)
 	for gain: Reward in outcome.gains:
 		if gain.lost and gain.item != null:
 			mark -= float(gain.item.article.value) * GAIN_WORTH
@@ -164,43 +114,20 @@ func worth(actor: Entity, outcome: Outcome, battle: Battle) -> float:
 # OPERATIONS
 # =================================================================================================
 
-# The best outcome over the edge: every deed at every target, a Defiance held among them.
+# The best outcome over the edge: every deed at every target, plain and empowered.
 func _best(actor: Entity, battle: Battle, edge: float) -> Outcome:
 	var best: Outcome = null
 	var top: float = edge
 	for deed: Action in actor.deeds():
-		for order: Order in deed.targets(actor, battle):
-			var made: Outcome = deed.outcome(order, battle)
-			if not made.valid:
-				continue
-			var mark: float = score(made, battle)
-			if mark > top:
-				best = made
-				top = mark
-	return best
-
-# How much one point of a deed's cost weighs, by the pool it comes out of.
-func _price_weight(deed: Action) -> float:
-	match deed.kind:
-		Action.Kind.SPELL:
-			return power_weight
-		Action.Kind.DEFIANCE:
-			return essence_weight
-	return cost_weight
-
-# How much of the move in front of it a Defiance's answer takes away: all of it when it cancels
-# or takes the blow itself, none when it only strikes first.
-func _undone(deed: Action, _reply: Outcome) -> float:
-	var ability: Ability = deed as Ability
-	if ability == null or ability.answer == Ability.Answer.STRIKE:
-		return 0.0
-	return 1.0
-
-# The hardest-hitting deed a unit has, which is roughly what cancelling its move takes away.
-func _strongest(unit: Entity) -> int:
-	var best: int = 0
-	for deed: Action in unit.deeds():
-		best = maxi(best, deed.power())
+		for empower: bool in [false, true]:
+			for order: Order in deed.orders(actor, battle, empower):
+				var made: Outcome = order.action.outcome(order, battle)
+				if not made.valid:
+					continue
+				var mark: float = score(made, battle)
+				if mark > top:
+					best = made
+					top = mark
 	return best
 
 # What the actor's allies have declared they will do, as outcomes: every standing intent but the
@@ -254,28 +181,34 @@ func _flow_worth(actor: Entity, flow: PoolChange) -> float:
 	return -mark if actor.hostile(flow.unit) else mark
 
 # Stacks of an element gained or lost: a bane is good on a foe and bad on a friend, a boon the
-# other way round, each stack at the element's own worth.
+# other way round, each stack at the element's own worth. The stacks a burst takes count for
+# nothing here, since its blow and its Condition carry what it is worth.
 func _dose_worth(actor: Entity, dose: ElementChange) -> float:
 	var kind: Element = Element.of(dose.key)
-	if kind == null or dose.unit == null:
+	if kind == null or dose.unit == null or dose.burst > 0:
 		return 0.0
 	var mark: float = float(dose.amount) * kind.worth * element_weight
 	if not kind.bane:
 		mark = -mark
 	return mark if actor.hostile(dose.unit) else -mark
 
-# A condition landing or lifting, and nothing at all when it would change nothing.
+# A condition landing or lifting, and nothing at all when it would change nothing: one worn at a
+# level is worth only the levels it adds.
 func _charm_worth(actor: Entity, charm: ConditionChange) -> float:
 	if charm.lifted:
-		return -_condition_worth(actor, charm.unit, charm.condition) \
-				if charm.unit.wears(charm.condition) else 0.0
+		return -_condition_worth(actor, charm.unit, charm.condition,
+				charm.unit.level_of(charm.condition)) if charm.unit.wears(charm.condition) else 0.0
+	elif charm.condition.levelled():
+		var gained: int = charm.level - charm.unit.level_of(charm.condition)
+		return _condition_worth(actor, charm.unit, charm.condition, gained) if gained > 0 else 0.0
 	elif charm.unit.wears(charm.condition):
 		return 0.0
-	return _condition_worth(actor, charm.unit, charm.condition)
+	return _condition_worth(actor, charm.unit, charm.condition, 0)
 
-# What one condition is worth: a lost turn, how much harder or softer blows land, and the
-# attributes it raises or lowers, good on a friend and bad on a foe as it helps or hinders.
-func _condition_worth(actor: Entity, unit: Entity, cure: Condition) -> float:
+# What one condition is worth: a lost turn, how much harder or softer blows land, the attributes
+# it raises or lowers, and for one worn at a level what each level does to Guard, damage, Power,
+# Essence and Life, good on a friend and bad on a foe as it helps or hinders.
+func _condition_worth(actor: Entity, unit: Entity, cure: Condition, level: int) -> float:
 	var harm: float = 0.0
 	if cure.skips:
 		harm += SKIP_WORTH
@@ -286,5 +219,14 @@ func _condition_worth(actor: Entity, unit: Entity, cure: Condition) -> float:
 		harm -= float(lift) * BOOST_WORTH
 	harm -= float(cure.bonus + cure.potency + cure.mending) * BOOST_WORTH
 	harm -= cure.keen * FRAIL_WORTH
+	var whole: float = float(unit.vitals().life)
+	var height: float = float(level)
+	harm -= float(cure.guard_step) * GUARD_WORTH * height
+	harm -= cure.harm_step * FRAIL_WORTH * 4.0 * height
+	harm += float(cure.power_drain) * POWER_WORTH * height
+	harm -= float(cure.cost_cut) * POWER_WORTH * height
+	harm += (cure.burn_share - cure.glow_share) * whole * height * (height + 1.0) * 0.5
+	harm += float(cure.spark + cure.sap) * height * (height + 1.0) * 0.5
+	harm -= cure.leech_share * FRAIL_WORTH * 4.0 * height
 	var mark: float = harm if actor.hostile(unit) else -harm
 	return mark * status_weight

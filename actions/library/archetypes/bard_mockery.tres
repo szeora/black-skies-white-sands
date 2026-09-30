@@ -6,14 +6,10 @@
 [resource]
 script = ExtResource("1")
 display_name = "Mockery"
-blurb = "A cutting verse: the enemy is struck, and tests Volition or is filled with Dread."
-kind = 0
+blurb = "A cutting verse: the enemy is struck and filled with Dread."
 target = 0
 cost = 2
 attribute = 3
 harm = 4
 might = 0.5
 condition = ExtResource("2")
-check = 1
-skill = 0
-resist = 12

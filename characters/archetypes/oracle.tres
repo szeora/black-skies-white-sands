@@ -5,8 +5,6 @@
 [ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
 [ext_resource type="Resource" path="res://characters/passives/foresight.tres" id="4"]
 [ext_resource type="Resource" path="res://actions/library/archetypes/oracle_presage.tres" id="5"]
-[ext_resource type="Resource" path="res://actions/library/archetypes/oracle_reversal.tres" id="6"]
-[ext_resource type="Resource" path="res://actions/library/archetypes/oracle_foretold.tres" id="7"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("3")
@@ -21,5 +19,3 @@ vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
 passive = ExtResource("4")
 action = ExtResource("5")
-spell = ExtResource("6")
-defiance = ExtResource("7")

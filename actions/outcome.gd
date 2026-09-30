@@ -1,21 +1,24 @@
 class_name Outcome
 extends RefCounted
 
+# What one order would do, computed and never applied here: the blows, the pools moved, the
+# element stacks laid or spent, the Conditions put on or taken off and the items gained or used,
+# with the Power and Essence it costs. The preview, the planner and the runner all read the same
+# one, so what is shown is what happens.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 var order: Order = null
 var cost: int = 0
+var essence: int = 0
 var valid: bool = false
-var entangled: bool = false
-var holds: Action = null
 
 var blows: Array[Hit] = []
 var flows: Array[PoolChange] = []
 var effects: Array[ConditionChange] = []
 var doses: Array[ElementChange] = []
-var gates: Array[CheckGate] = []
 var gains: Array[Reward] = []
 
 # =================================================================================================
@@ -63,26 +66,18 @@ func kills() -> Array[Entity]:
 # Whether the outcome does nothing at all.
 func barren() -> bool:
 	return blows.is_empty() and flows.is_empty() and effects.is_empty() and doses.is_empty() \
-			and gates.is_empty() and gains.is_empty() and holds == null and not entangled
+			and gains.is_empty()
 
-# The damage this is worth on average, weighting criticals and both sides of every gate.
+# The damage this is worth on average, weighting criticals.
 func expected() -> float:
 	var total: float = 0.0
 	for blow: Hit in blows:
 		total += blow.expected()
-	for gate: CheckGate in gates:
-		total += gate.then.expected() * gate.chance()
-		total += gate.otherwise.expected() * (1.0 - gate.chance())
 	return total
 
-# The preview text, one line per thing that happens, indented under each gate.
+# The preview text, one line per thing that happens.
 func lines(indent: String = "") -> PackedStringArray:
 	var found: PackedStringArray = []
-	if entangled:
-		found.append(tr("%s%s  is entangled: nothing happens") % [indent, order.actor.title()])
-	if holds != null:
-		found.append(tr("%s%s  holds %s for an enemy's move") % [indent, order.actor.title(),
-				holds.display_name])
 	for blow: Hit in blows:
 		if blow.missed:
 			found.append(tr("%s%s  misses") % [indent, blow.target.title()])
@@ -102,11 +97,4 @@ func lines(indent: String = "") -> PackedStringArray:
 		found.append(indent + charm.line())
 	for gain: Reward in gains:
 		found.append(indent + gain.line())
-	for gate: CheckGate in gates:
-		found.append(indent + gate.line())
-		found.append_array(gate.then.lines(indent + "    "))
-		var other: PackedStringArray = gate.otherwise.lines(indent + "    ")
-		if not other.is_empty():
-			found.append(indent + tr("  otherwise"))
-			found.append_array(other)
 	return found

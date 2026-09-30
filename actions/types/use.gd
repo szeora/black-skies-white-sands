@@ -95,7 +95,6 @@ func resolve(order: Order, battle: Battle) -> Outcome:
 		made.flows = done.flows
 		made.doses = done.doses
 		made.effects = done.effects
-		made.gates = done.gates
 	else:
 		var brew: Consumable = item.article as Consumable
 		if order.target == null or actor.hostile(order.target) or brew == null:

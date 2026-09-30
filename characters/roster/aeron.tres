@@ -11,6 +11,11 @@
 [ext_resource type="Resource" path="res://items/library/eagle_talisman.tres" id="ring_article"]
 [ext_resource type="Script" path="res://items/item.gd" id="item_script"]
 
+[ext_resource type="Resource" path="res://actions/library/characters/aeron_toriad.tres" id="own_toriad"]
+[ext_resource type="Resource" path="res://actions/library/characters/aeron_gwynt.tres" id="own_gwynt"]
+[ext_resource type="Resource" path="res://actions/library/characters/aeron_berlewyg.tres" id="own_berlewyg"]
+[ext_resource type="Script" path="res://actions/action.gd" id="action_script"]
+
 [sub_resource type="Resource" id="Sub_ring"]
 script = ExtResource("item_script")
 article = ExtResource("ring_article")
@@ -29,3 +34,4 @@ vocation = ExtResource("4")
 archetypes = Array[ExtResource("6")]([ExtResource("5")])
 tree = ExtResource("7")
 ring = SubResource("Sub_ring")
+signature = Array[ExtResource("action_script")]([ExtResource("own_toriad"), ExtResource("own_gwynt"), ExtResource("own_berlewyg")])

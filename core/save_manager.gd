@@ -193,7 +193,6 @@ func _pack_record(one: Character) -> Dictionary:
 		"party": one.in_party,
 		"level": one.level,
 		"hurt": one.hurt,
-		"spent": one.spent,
 		"strain": one.strain,
 		"scars": marks,
 		"archetypes": _paths(one.archetypes),
@@ -429,7 +428,6 @@ func _unpack_record(raw: Dictionary) -> Character:
 	made.in_party = bool(raw.get("party", false))
 	made.level = int(raw.get("level", 1))
 	made.hurt = int(raw.get("hurt", 0))
-	made.spent = int(raw.get("spent", 0))
 	made.strain = int(raw.get("strain", 0))
 	var paths: Array[Archetype] = []
 	for path: Variant in raw.get("archetypes", []):

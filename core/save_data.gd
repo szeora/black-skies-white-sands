@@ -224,14 +224,14 @@ func heal(one: Character) -> bool:
 	one.heal_scars()
 	return true
 
-# Folds a battle into the run: what everyone has left, a scar for every fall on the attribute
-# of the blow that caused it, deaths as the difficulty decides, experience, Sora and loot.
+# Folds a battle into the run: the Life and Essence everyone has left, a scar for every fall on
+# the attribute of the blow that caused it, deaths as the difficulty decides, experience, Sora and
+# loot.
 func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 	for one: Character in result.left:
 		var kept: Vitals = result.left[one]
 		var whole: Vitals = one.vitals()
 		one.hurt = whole.life - kept.life
-		one.spent = whole.power - kept.power
 		one.strain = whole.essence - kept.essence
 	for one: Character in result.fell:
 		var kind: Attributes.Kind = result.fell[one]

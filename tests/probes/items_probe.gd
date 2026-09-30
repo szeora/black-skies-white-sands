@@ -1,7 +1,7 @@
 extends Node
 
 # The party's things (GAME.md, Inventory and Rings): in battle any character uses an item for 2
-# Energy — a potion heals by its tier, an elixir raises an attribute, a grenade strikes every
+# Power — a potion heals by its tier, an elixir raises an attribute, a grenade strikes every
 # enemy, a mystic item does its own thing — and the item is spent; tonics and key items stay in
 # the bag; foes never reach into it. A ring is the one thing worn, its effect growing with its
 # tier.
@@ -59,7 +59,7 @@ func _check_offer() -> void:
 	_expect(not foe_use and Use.bag_for(husk) == null, "foes never reach into the bag")
 	pass
 
-# That a potion heals an ally by its amount and tier, costs 2 Energy, and is spent.
+# That a potion heals an ally by its amount and tier, costs 2 Power, and is spent.
 func _check_potion() -> void:
 	var aeron: Entity = _find(&"aeron")
 	var use: Use = _use(aeron)
@@ -73,18 +73,18 @@ func _check_potion() -> void:
 			aimed = order
 	_expect(aimed != null, "a potion can be given to any of the party")
 	var life: int = elinor.life
-	var energy: int = aeron.energy
+	var power: int = aeron.power
 	_battle.runner.push(use.outcome(aimed, _battle))
 	_battle.runner.resolve_all()
-	_expect(elinor.life == life + 16 and aeron.energy == energy - 2,
-			"it heals 16 for 2 Energy: %d, %d" % [elinor.life - life, energy - aeron.energy])
+	_expect(elinor.life == life + 16 and aeron.power == power - 2,
+			"it heals 16 for 2 Power: %d, %d" % [elinor.life - life, power - aeron.power])
 	_expect(_battle.inventory.holds(POTION) == 1, "and one is spent")
 	pass
 
 # That an elixir raises an attribute for the rest of the battle.
 func _check_elixir() -> void:
 	var trev: Entity = _find(&"idris")
-	trev.energy = 9
+	trev.power = 9
 	var use: Use = _use(trev)
 	var strength: int = trev.score(Attributes.Kind.STRENGTH)
 	_battle.runner.push(use.outcome(Order.on(trev, use, trev).with_option(
@@ -96,7 +96,7 @@ func _check_elixir() -> void:
 # That a grenade strikes every enemy and sets each alight.
 func _check_grenade() -> void:
 	var elinor: Entity = _find(&"elinor")
-	elinor.energy = 9
+	elinor.power = 9
 	var use: Use = _use(elinor)
 	var orders: Array[Order] = use.targets_for(elinor, _battle, StringName(
 			GRENADE.resource_path))
@@ -112,7 +112,7 @@ func _check_grenade() -> void:
 # That a mystic item does what its own effect does.
 func _check_mystic() -> void:
 	var mage: Entity = _find(&"dreamer")
-	mage.energy = 9
+	mage.power = 9
 	var use: Use = _use(mage)
 	var orders: Array[Order] = use.targets_for(mage, _battle, StringName(SHARD.resource_path))
 	var made: Outcome = use.outcome(orders[0], _battle)
@@ -135,12 +135,12 @@ func _check_rings() -> void:
 	var unit: Entity = _find(&"aeron")
 	unit.character = one
 	unit.rebuild()
-	unit.energy = 3
+	unit.power = 3
 	_battle.cycle.current = unit
 	_battle.cycle.close_turn()
 	unit.renew()
-	_expect(unit.energy == unit.vitals().energy + 2,
-			"an Hourglass Ring at the second tier keeps 2 unspent Energy: %d" % unit.energy)
+	_expect(unit.power == unit.vitals().power + 2,
+			"an Hourglass Ring at the second tier keeps 2 unspent Power: %d" % unit.power)
 	pass
 
 # -------------------------------------------------------------------------------------------------

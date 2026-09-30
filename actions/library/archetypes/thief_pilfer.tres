@@ -6,7 +6,6 @@
 script = ExtResource("1")
 display_name = "Pilfer"
 blurb = "Strike where it is least guarded: a high chance of a critical hit."
-kind = 0
 target = 0
 cost = 2
 attribute = 1

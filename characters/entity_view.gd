@@ -2,11 +2,11 @@ class_name EntityView
 extends Node
 
 # How one combatant looks on the field, apart from what it is: the body and its poses, the ring
-# under it, the plate over it (the name, the Life line, one chip per element, Condition and held
-# Defiance), the words it means to act on, the forecast of a blow, the numbers that float off it,
-# its flash, its fall, and turning and walking it. The Entity it belongs to holds the rules and the
-# pools, hands itself over in setup(), and says when anything changed, which repaints the plate;
-# nothing here changes the fight.
+# under it, the plate over it (the name, the Life line, under it one icon for every element stack
+# in the order they burst, and a chip per Condition), the words it means to act on, the forecast
+# of a blow, the numbers that float off it, its flash, its fall, and turning and walking it. The
+# Entity it belongs to holds the rules and the pools, hands itself over in setup(), and says when
+# anything changed, which repaints the plate; nothing here changes the fight.
 
 # =================================================================================================
 # ELEMENTS
@@ -29,8 +29,10 @@ const CHEST_SHARE: float = 0.6
 const PICK_MARGIN: float = 6.0
 const LAID_ALPHA: float = 0.45
 const CHIP_TEXT: int = 12
-const READY_POSES: Dictionary[Action.Kind, StringName] = {
-	Action.Kind.ACTION: &"poise", Action.Kind.SPELL: &"aim", Action.Kind.DEFIANCE: &"shield",
+const ICON_SIZE: float = 14.0
+const ICON_TEXT: int = 10
+const READY_POSES: Dictionary[Action.Pose, StringName] = {
+	Action.Pose.AUTO: &"poise", Action.Pose.STRIKE: &"poise", Action.Pose.CAST: &"aim",
 }
 const ITEM_POSE: StringName = &"lantern"
 
@@ -172,12 +174,12 @@ func play_action(deed: Action) -> float:
 	return body.play_mood(Entity.mood_of(deed))
 
 # Holds the body in the pose it readies a deed with while the player aims it, looping — crouched
-# to spring for an Action, a hand held out for a Spell, a shield raised for a Defiance, the item
-# held up for the Item — or lets it stand again with none.
+# to spring for a blow, a hand held out for a cast, the item held up for the Item — or lets it
+# stand again with none.
 func ready_for(deed: Action) -> void:
 	var pose: StringName = &""
 	if deed != null:
-		pose = ITEM_POSE if deed is Use else READY_POSES.get(deed.kind, &"")
+		pose = ITEM_POSE if deed is Use else READY_POSES.get(deed.pose, &"")
 	body.rest(pose)
 	pass
 
@@ -266,8 +268,8 @@ func cheer() -> void:
 	body.react(&"glad")
 	pass
 
-# Repaints the plate: the name, the Life line, and one chip per element, Condition and held
-# Defiance.
+# Repaints the plate: the name, the Life line, one icon for every element stack, and a chip per
+# Condition, with its level when it is worn at one.
 func dress() -> void:
 	if body == null or entity == null:
 		return
@@ -279,19 +281,44 @@ func dress() -> void:
 	Widgets.clear(chips)
 	if not entity.alive():
 		return
-	for key: StringName in entity.stacks:
-		var kind: Element = Element.of(key)
-		chips.add_child(EntityView.chip("%s %d" % [kind.display_name, entity.stacks[key]],
-				kind.tint, kind.blurb))
-	for one: Condition in entity.worn():
-		chips.add_child(EntityView.chip(one.display_name, one.tint, one.blurb))
-	if entity.held != null:
-		chips.add_child(EntityView.chip(tr("Defiant"), Palette.GOLD, tr("Holds %s ready")
-				% entity.held.display_name))
+	EntityView.mark_all(chips, entity)
 	pass
 
-# One small labelled chip in a colour, with its meaning on hover: an element's stacks, a
-# Condition, or a Defiance held ready.
+# Fills a row with a unit's marks: one icon for every stack of every element, grouped by element
+# in the order they burst (GAME.md, Elements), then a chip for every Condition.
+static func mark_all(row: Container, unit: Entity) -> void:
+	for key: StringName in unit.stacks:
+		var kind: Element = Element.of(key)
+		for index: int in range(unit.stacks[key]):
+			row.add_child(EntityView.stack_icon(kind, unit.stacks[key]))
+	for one: Condition in unit.worn():
+		var level: int = unit.level_of(one)
+		var named: String = TranslationServer.translate(one.display_name)
+		row.add_child(EntityView.chip(named if level <= 0 else "%s %d" % [named, level],
+				one.tint, TranslationServer.translate(one.blurb)))
+	pass
+
+# One stack's icon: a small square in the element's colour with its initial, a placeholder until
+# the element icons are drawn, the element and its stacks on hover.
+static func stack_icon(kind: Element, count: int) -> PanelContainer:
+	var made: PanelContainer = PanelContainer.new()
+	made.custom_minimum_size = Vector2.ONE * ICON_SIZE
+	var skin: StyleBoxFlat = StyleBoxFlat.new()
+	skin.bg_color = kind.tint.darkened(0.2)
+	skin.set_corner_radius_all(2)
+	made.add_theme_stylebox_override(&"panel", skin)
+	var named: String = TranslationServer.translate(kind.display_name)
+	made.tooltip_text = "%s %d: %s" % [named, count, TranslationServer.translate(kind.blurb)]
+	var tag: Label = Label.new()
+	tag.text = named.left(1)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tag.add_theme_font_size_override(&"font_size", ICON_TEXT)
+	tag.add_theme_color_override(&"font_color", Color(0.06, 0.05, 0.1))
+	made.add_child(tag)
+	return made
+
+# One small labelled chip in a colour, with its meaning on hover: a Condition.
 static func chip(text: String, shade: Color, meaning: String) -> PanelContainer:
 	var made: PanelContainer = PanelContainer.new()
 	var skin: StyleBoxFlat = StyleBoxFlat.new()

@@ -2,9 +2,10 @@ class_name Character
 extends Resource
 
 # A full sheet (GAME.md, Sheet): who they are, their race, class and archetypes, the points they
-# have put into their attributes as they levelled, their pools as the last fight left them, their
-# scars, and the one ring they wear. Armament and armor come with the Character as their outfit,
-# which only decides their base Attack today.
+# have put into their attributes as they levelled, their Life and Essence as the last fight left
+# them (Power refills every turn, so it is never carried), their scars, and the one ring they
+# wear. Armament and armor come with the Character as their outfit, which only decides their base
+# Attack today.
 
 # =================================================================================================
 # ELEMENTS
@@ -59,7 +60,6 @@ const RESTING_ANYONE: Array[StringName] = [&"wait", &"squat"]
 @export var level: int = 1
 @export var in_party: bool = false
 @export var hurt: int = 0
-@export var spent: int = 0
 @export var strain: int = 0
 @export var scars: Array[Scar] = []
 @export var ring: Item = null
@@ -171,10 +171,6 @@ func attributes() -> Attributes:
 		score = score.plus(one.toll())
 	return score
 
-# A skill rating: the attribute it sits under.
-func skill(kind: Skills.Kind) -> int:
-	return attributes().value(Skills.attribute_of(kind))
-
 # The pools this Character's attributes and level derive.
 func vitals() -> Vitals:
 	return Stats.derive(self)
@@ -183,31 +179,27 @@ func vitals() -> Vitals:
 func life() -> int:
 	return maxi(vitals().life - hurt, 0)
 
-# Power left after what is still spent.
-func power() -> int:
-	return maxi(vitals().power - spent, 0)
-
 # Essence left after what is still strained.
 func essence() -> int:
 	return maxi(vitals().essence - strain, 0)
 
 # -------------------------------------------------------------------------------------------------
 
-# Everything this Character can do: their Attack, their own deeds, their race's three, each
-# archetype's three, their traits' grants and the use of an item.
+# Everything this Character can do: their Attack, their own three (their class's stand-ins until
+# theirs are written), their race's Action, each archetype's, their traits' grants and the use of
+# an item.
 func deeds() -> Array[Action]:
 	var found: Array[Action] = []
 	_offer(found, attack if attack != null else (vocation.attack if vocation != null else null))
-	for one: Action in signature:
+	var own: Array[Action] = signature
+	if own.is_empty() and vocation != null:
+		own = vocation.stand_ins
+	for one: Action in own:
 		_offer(found, one)
 	if race != null:
 		_offer(found, race.action)
-		_offer(found, race.spell)
-		_offer(found, race.defiance)
 	for one: Archetype in archetypes:
 		_offer(found, one.action)
-		_offer(found, one.spell)
-		_offer(found, one.defiance)
 	for one: Trait in traits:
 		_offer(found, one.grants)
 	for path: String in BASE_DEEDS:
@@ -296,8 +288,6 @@ func recover(pool: Vitals.Pool, amount: int) -> void:
 	match pool:
 		Vitals.Pool.LIFE:
 			hurt = maxi(hurt - amount, 0)
-		Vitals.Pool.POWER:
-			spent = maxi(spent - amount, 0)
 		Vitals.Pool.ESSENCE:
 			strain = maxi(strain - amount, 0)
 	pass
@@ -305,7 +295,6 @@ func recover(pool: Vitals.Pool, amount: int) -> void:
 # A Rest: every pool full again.
 func rest() -> void:
 	hurt = 0
-	spent = 0
 	strain = 0
 	pass
 

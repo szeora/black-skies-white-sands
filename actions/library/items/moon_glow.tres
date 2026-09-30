@@ -3,14 +3,19 @@
 [ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
 [ext_resource type="Resource" path="res://battle/elements/light.tres" id="2"]
 
+[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="dose_script"]
+
+[sub_resource type="Resource" id="Dose_1"]
+script = ExtResource("dose_script")
+element = ExtResource("2")
+stacks = 2
+
 [resource]
 script = ExtResource("1")
 display_name = "Moon Glow"
 blurb = "The shard's light settles on your side: two stacks of Light each."
-kind = 0
 target = 3
 cost = 0
 attribute = 3
 might = 0.5
-element = ExtResource("2")
-stacks = 2
+doses = Array[ExtResource("dose_script")]([SubResource("Dose_1")])

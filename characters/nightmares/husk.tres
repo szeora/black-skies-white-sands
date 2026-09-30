@@ -24,6 +24,7 @@ display_name = "Husk"
 blurb = "Placeholder: a hollow thing that bites and bleeds its prey."
 tint = Color(0.72, 0.3, 0.32, 1)
 portrait = ExtResource("2")
+power = 3
 life = 48
 essence = 2
 scores = SubResource("Sub_1")

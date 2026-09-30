@@ -30,7 +30,7 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector
 
 const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
 		&"jump", &"dash", &"interact", &"select", &"cancel", &"end_turn", &"command_action",
-		&"command_spell", &"command_defiance", &"command_item", &"pause", &"tab_left",
+		&"command_attack", &"command_empower", &"command_item", &"pause", &"tab_left",
 		&"tab_right", &"focus_left", &"focus_right"]
 
 const RENAMED_ACTIONS: Dictionary[StringName, StringName] = {&"slide": &"dash"}
@@ -49,7 +49,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"move_right": "Walk right", &"jump": "Jump", &"dash": "Dash, hold to run",
 	&"interact": "Interact", &"select": "Choose",
 	&"cancel": "Back", &"end_turn": "End turn", &"command_action": "Battle: Action",
-	&"command_spell": "Battle: Spell", &"command_defiance": "Battle: Defiance",
+	&"command_attack": "Battle: Attack", &"command_empower": "Battle: Empower",
 	&"command_item": "Battle: Item", &"pause": "Pause",
 	&"tab_left": "Previous page", &"tab_right": "Next page",
 	&"focus_left": "Previous ally or pocket", &"focus_right": "Next ally or pocket",

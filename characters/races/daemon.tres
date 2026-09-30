@@ -2,13 +2,9 @@
 
 [ext_resource type="Script" path="res://characters/races/race.gd" id="1"]
 [ext_resource type="Resource" path="res://actions/library/races/daemon_siphon.tres" id="2"]
-[ext_resource type="Resource" path="res://actions/library/races/daemon_umbra.tres" id="3"]
-[ext_resource type="Resource" path="res://actions/library/races/daemon_shadow_lash.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Daemon"
 blurb = "A mystical being of the occult born out of the shadows of the night."
 action = ExtResource("2")
-spell = ExtResource("3")
-defiance = ExtResource("4")

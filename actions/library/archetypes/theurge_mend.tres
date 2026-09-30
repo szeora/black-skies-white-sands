@@ -6,7 +6,6 @@
 script = ExtResource("1")
 display_name = "Mend"
 blurb = "Lay hands on an ally and close their wounds."
-kind = 0
 target = 2
 cost = 2
 attribute = 3

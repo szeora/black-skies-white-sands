@@ -6,6 +6,6 @@
 [resource]
 script = ExtResource("1")
 display_name = "Hourglass Ring"
-blurb = "Placeholder ring: keeps 1 unspent Energy into the next turn for each tier."
+blurb = "Placeholder ring: keeps 1 unspent Power into the next turn for each tier."
 value = 24
 passive = ExtResource("2")

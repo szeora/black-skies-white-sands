@@ -99,23 +99,21 @@ func next_unit() -> Entity:
 
 # -------------------------------------------------------------------------------------------------
 
-# Opens a turn: a Defiance held since the unit's last turn lapses, Energy refills (Earth and Air
-# bend it), the elements it carries act and wear down, turn-start rules fire, and a Fractured unit
+# Opens a turn: Power refills (less what Fracture takes), the levels the unit wears act (Blaze,
+# Dawn, Night), turn-start rules fire, what it wears for turns counts down, and a Broken unit
 # comes back to its full poise once its lost turn has passed.
 func open_turn(unit: Entity) -> bool:
 	current = unit
 	_stirred = false
 	unit.notes.erase(&"rallies")
 	unit.begin_turn()
-	if unit.held != null:
-		unit.release_hold()
 	unit.renew()
 	var skipping: bool = unit.skips()
 	battle.runner.react(unit.upkeep())
 	for one: Rule in unit.rules():
 		battle.runner.react(one.on_turn_start(unit, battle))
 	unit.tick_conditions()
-	if unit.poise <= 0 and unit.poise_most() > 0 and not unit.wears(Entity.fractured_mark()):
+	if unit.poise <= 0 and unit.poise_most() > 0 and not unit.wears(Entity.broken_mark()):
 		unit.poise = unit.poise_most()
 		unit.notes[&"rallies"] = true
 	AudioManager.play_sound(&"turn")
@@ -123,8 +121,8 @@ func open_turn(unit: Entity) -> bool:
 	queue_changed.emit(queue())
 	return not skipping
 
-# Closes a turn, holding a beat if anything actually happened and keeping what Energy the unit
-# may carry over.
+# Closes a turn, holding a beat if anything actually happened, keeping what Power the unit may
+# carry over, and wearing its levels down a step (GAME.md, Elements).
 func close_turn() -> void:
 	var done: Entity = current
 	current = null
@@ -132,9 +130,10 @@ func close_turn() -> void:
 		return
 	if _stirred:
 		hold(turn_pause)
-	var keep: int = mini(done.energy, done.carry())
+	var keep: int = mini(done.power, done.carry())
 	if keep > 0:
 		done.notes[&"kept"] = keep
+	done.wear_down()
 	turn_closed.emit(done)
 	pass
 
@@ -158,7 +157,7 @@ func _on_settled() -> void:
 	hold(action_pause)
 	pass
 
-# Turn order: whoever has just come back from being Fractured first, then initiative (Dexterity),
+# Turn order: whoever has just come back from being Broken first, then initiative (Dexterity),
 # then allies over foes, then roster order.
 static func _before(a: Entity, b: Entity) -> bool:
 	if a.notes.has(&"rallies") != b.notes.has(&"rallies"):

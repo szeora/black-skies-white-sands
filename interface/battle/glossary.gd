@@ -3,7 +3,7 @@ extends RefCounted
 
 # The keywords a deed's card can name and what each one means, for the help boxes the battle shows
 # beside the cards (BattleHud): every element and Condition under its own name and blurb (their
-# resources hold the rule, so the box and the rule never disagree), the four pools, the four
+# resources hold the rule, so the box and the rule never disagree), the fundamentals, the four
 # attributes, and the few rules a card leans on. The texts of the pools, attributes and rules are
 # placeholders written from GAME.md and KITS.md, for Roberto to replace.
 
@@ -15,24 +15,21 @@ const CONDITIONS: String = "res://characters/conditions/"
 const RULE_TINT: Color = Palette.GOLD
 const LIGHTEN: float = 0.35
 const RULES: Dictionary[String, String] = {
-	"Defiance": "Readied like any deed, at any point of a turn, one at a time. Its Essence is "
-			+ "spent only when it is enacted against an enemy's move, and it lapses when its "
-			+ "holder's turn comes round again.",
-	"Test": "The target rolls the named skill against 10 + your driving attribute. Only the "
-			+ "stacks and Conditions ride on it; the damage always lands.",
-	"Contest": "Your skill against the target's, ties to the target. Only the stacks and "
-			+ "Conditions ride on it; the damage always lands.",
+	"burst": "A fourth stack of an element bursts every stack of it at once, those there and "
+			+ "those laid: a blow that grows faster than the stacks do, and the element's "
+			+ "Condition at a level of that many.",
+	"Empowered": "The deed's other form, which spending Essence on it turns it into.",
 }
 const POOLS: Dictionary[String, String] = {
-	"Energy": "Paid for Actions and for using items. Refills at the start of every turn.",
-	"Power": "Paid for Spells. Comes back only on a Rest.",
-	"Essence": "Paid for Defiances. Comes back only on a Rest.",
+	"Power": "Paid for every deed. Refills at the start of every turn.",
+	"Essence": "Spent to empower a deed. Comes back only on a Rest or with an item.",
+	"Guard": "The share of every blow the bearer ignores.",
 	"Life": "At none, the bearer falls, out of the fight, and is scarred by the blow's "
 			+ "attribute.",
 }
 const ATTRIBUTES: Dictionary[String, String] = {
 	"Strength": "Drives the blows it is named in, and adds to Life.",
-	"Dexterity": "Drives the blows it is named in, and adds to Energy.",
+	"Dexterity": "Drives the blows it is named in, adds to Guard, and decides who acts first.",
 	"Intellect": "Drives the deeds it is named in, and adds to Power.",
 	"Psyche": "Drives the deeds it is named in, and adds to Essence.",
 }

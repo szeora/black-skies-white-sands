@@ -2,8 +2,9 @@ class_name Vocation
 extends Resource
 
 # A Character's one Class (GAME.md, Classes): the base attributes it adds, the attribute that
-# drives its archetypes' abilities and the difficulty of what they force on others, the passive
-# it grants, and the base Attack a Character of it has when their outfit gives none.
+# drives its archetypes' Actions, the passive it grants, the basic Attack a Character of it has
+# when their outfit gives none, and three placeholder Actions (`stand_ins`, costing 1, 2 and 3
+# Power) that stand in for a Character's own until CHARACTERS.md gives them theirs.
 
 # =================================================================================================
 # ELEMENTS
@@ -19,3 +20,4 @@ extends Resource
 
 @export var passive: Passive = null
 @export var attack: Action = null
+@export var stand_ins: Array[Action] = []

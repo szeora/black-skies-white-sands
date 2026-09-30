@@ -1,14 +1,15 @@
 class_name BattleHud
 extends CanvasLayer
 
-# The battle's interface: the turn order across the top with the round under it; the commands in
+# The battle's interface: the turn order across the top with the round under it, each unit's
+# stacks under its chip one icon a stack, left to right in the order they burst; the commands in
 # a ring round the acting character, following them on screen the way Persona and Expedition 33
-# lay theirs out — Spell above, Action to the left, Defiance to the right, Item below and End
-# Turn beside it, each with its key until the button icons arrive; a command's page as a column
-# of wide cards down the left, one deed a card (DeedCard), with the keywords of the card in focus
+# lay theirs out — Attack above, Actions to the left, End Turn to the right and Item below, each
+# with its key until the button icons arrive; a command's page as a column of wide cards down the
+# left, one deed a card (DeedCard), with the keywords of the card in focus and its empowered form
 # explained in boxes beside it (Glossary), so nothing covers the enemies or their plates; once a
 # deed is aimed, the column keeps only its card and the preview under it; the party's cards along
-# the bottom right; the Defy prompt; and a short log in the corner.
+# the bottom right; and a short log in the corner.
 
 # =================================================================================================
 # ELEMENTS
@@ -41,10 +42,9 @@ const BANNER_HOLD: float = 0.75
 const BANNER_QUEUE: int = 4
 const LOG_TEXT: int = 13
 const LOG_KEPT: int = 60
-const HOTKEYS: Array[StringName] = [&"command_action", &"command_spell", &"command_defiance",
-		&"command_item"]
-const POOL_TINTS: Array[Color] = [Color(0.96, 0.84, 0.46), Color(0.5, 0.72, 1.0),
-		Color(0.8, 0.6, 1.0)]
+const HOTKEYS: Array[StringName] = [&"command_action", &"command_item"]
+const POWER_TINT: Color = Color(0.5, 0.72, 1.0)
+const ESSENCE_TINT: Color = Color(0.8, 0.6, 1.0)
 const BOX_WIDE: float = 300.0
 const BOX_TEXT: int = 13
 const BOX_TITLE: int = 15
@@ -61,9 +61,8 @@ const FLAVOUR_TINT: Color = Color(0.72, 0.7, 0.8)
 @onready var tally: Label = %Round
 @onready var ring: Control = %Ring
 @onready var column: VBoxContainer = %Column
-@onready var spell_button: Button = %Spell
+@onready var attack_button: Button = %Attack
 @onready var action_button: Button = %Action
-@onready var defiance_button: Button = %Defiance
 @onready var item_button: Button = %Item
 @onready var done: Button = %Done
 @onready var heading: Label = %Heading
@@ -76,10 +75,6 @@ const FLAVOUR_TINT: Color = Color(0.72, 0.7, 0.8)
 @onready var banner: Label = %Banner
 @onready var log_scroll: ScrollContainer = %Scroll
 @onready var log_lines: VBoxContainer = %Lines
-@onready var prompt: PanelContainer = %Prompt
-@onready var question: Label = %Question
-@onready var yes: Button = %Yes
-@onready var no: Button = %No
 
 var _battle: Battle = null
 var _unit: Entity = null
@@ -109,11 +104,10 @@ func setup(battle: Battle) -> void:
 	battle.controller.picked.connect(_on_picked)
 	battle.runner.ended.connect(_on_ended)
 	battle.controller.committed.connect(_on_committed)
+	battle.controller.empowered.connect(func(_on: bool) -> void: _refresh())
 	battle.runner.felled.connect(func(_down: Entity) -> void:
 			_on_queue(_battle.cycle.queue())
 			cards.refresh())
-	yes.pressed.connect(func() -> void: battle.answer(true))
-	no.pressed.connect(func() -> void: battle.answer(false))
 	cards.setup(battle)
 	pass
 
@@ -135,14 +129,6 @@ func commanding() -> bool:
 func follow(unit: Entity) -> void:
 	cards.follow(unit)
 	_refresh()
-	pass
-
-# Shows or hides the Defy prompt.
-func ask(offer: DefianceOffer) -> void:
-	prompt.visible = offer != null
-	question.text = offer.line() if offer != null else ""
-	if offer != null:
-		yes.grab_focus()
 	pass
 
 # Adds a line to the battle log: the newest at the foot, the rest scrolling back, each one row.
@@ -186,6 +172,16 @@ func open_group(group: int) -> void:
 	_build_page()
 	pass
 
+# Picks the acting ally's basic Attack straight from the ring: its page opens with the Attack
+# held, so its card and the preview show while it is aimed.
+func open_attack() -> void:
+	if _unit == null or _unit.attack() == null:
+		return
+	open_group(Entity.ACTION_GROUP)
+	if _page == Entity.ACTION_GROUP:
+		deed_asked.emit(_unit.attack(), &"")
+	pass
+
 # Returns to the ring of commands, dropping any deed held.
 func open_root() -> void:
 	if _battle.controller.deed != null:
@@ -207,33 +203,26 @@ func _ready() -> void:
 	tip.hide()
 	ring.hide()
 	column.hide()
-	prompt.hide()
-	action_button.pressed.connect(open_group.bind(int(Action.Kind.ACTION)))
-	spell_button.pressed.connect(open_group.bind(int(Action.Kind.SPELL)))
-	defiance_button.pressed.connect(open_group.bind(int(Action.Kind.DEFIANCE)))
+	attack_button.pressed.connect(open_attack)
+	action_button.pressed.connect(open_group.bind(Entity.ACTION_GROUP))
 	item_button.pressed.connect(open_group.bind(Entity.ITEM_GROUP))
 	done.pressed.connect(func() -> void:
 			stand_down()
 			turn_asked.emit())
-	for pip: Button in [action_button, spell_button, defiance_button, item_button, done]:
+	for pip: Button in [attack_button, action_button, item_button, done]:
 		pip.pressed.connect(func() -> void: AudioManager.play_sound(&"pick"))
 	pass
 
-# The Defy prompt's keys, then the command hotkeys and backing out of a group.
+# The command hotkeys, and backing out of a group.
 func _unhandled_input(event: InputEvent) -> void:
 	var pad: bool = event is InputEventJoypadButton or event is InputEventJoypadMotion
-	if prompt.visible:
-		if event.is_action_pressed(&"command_defiance"):
-			_battle.answer(true)
-		elif event.is_action_pressed(&"cancel") and not pad:
-			_battle.answer(false)
-		else:
-			return
-		get_viewport().set_input_as_handled()
-		return
 	if _battle == null or not _battle.controller.awake or not commanding():
 		return
 	var at_root: bool = _page == ROOT_PAGE and _battle.controller.deed == null
+	if event.is_action_pressed(&"command_attack") and (at_root or not pad):
+		open_attack()
+		get_viewport().set_input_as_handled()
+		return
 	for index: int in range(HOTKEYS.size()):
 		if event.is_action_pressed(HOTKEYS[index]) and (at_root or not pad):
 			open_group(index)
@@ -337,8 +326,7 @@ func _card(deed: Action, option: StringName, title: String, aim_text: String, do
 		flavour: String) -> void:
 	var card: DeedCard = DeedCard.new()
 	card.name = "Entry%d" % (_pips.size() + 1)
-	card.fill(title, "%d %s" % [deed.price(_unit), Vitals.POOLS[deed.pool()]],
-			POOL_TINTS[int(deed.kind)], aim_text, does, flavour)
+	card.fill(title, tr("%d Power") % deed.price(_unit), POWER_TINT, aim_text, does, flavour)
 	card.pressed.connect(func() -> void: AudioManager.play_sound(&"pick"))
 	card.pressed.connect(func() -> void: deed_asked.emit(deed, option))
 	card.focus_entered.connect(_explain.bind(card, deed))
@@ -368,18 +356,24 @@ func _back() -> void:
 	_options.append(&"")
 	pass
 
-# Explains a card's keywords in boxes beside the page: its flavour first, then every element,
-# Condition, pool and rule its words name (Glossary), the pool it is paid from, and what a
-# Defiance is for one. The boxes start level with the card, as far as the screen allows.
+# Explains a card's keywords in boxes beside the page: its flavour first, then its empowered form
+# and what it costs, then every element, Condition, pool and rule its words name (Glossary), and
+# the Power it is paid with. The boxes start level with the card, as far as the screen allows.
 func _explain(card: DeedCard, deed: Action) -> void:
 	Widgets.clear(glossary)
 	if not card.flavour.is_empty():
 		glossary.add_child(_keyword_box(card.title, {"kind": "Deed", "tint": FLAVOUR_TINT,
 				"text": card.flavour}))
 	var words: PackedStringArray = Glossary.found_in(card.summary)
-	var extra: Array[String] = [Vitals.POOLS[deed.pool()]]
-	if deed.kind == Action.Kind.DEFIANCE:
-		extra.push_front("Defiance")
+	if deed.empowerable():
+		glossary.add_child(_keyword_box(tr("Empowered"), {"kind": tr("%d Essence")
+				% deed.empower_cost, "tint": ESSENCE_TINT, "text": deed.empowered.summary()}))
+		for word: String in Glossary.found_in(deed.empowered.summary()):
+			if not words.has(word):
+				words.append(word)
+	var extra: Array[String] = ["Power"]
+	if deed.empowerable():
+		extra.append("Essence")
 	for word: String in extra:
 		if not words.has(word):
 			words.append(word)
@@ -424,7 +418,7 @@ func _keyword_box(word: String, meaning: Dictionary) -> PanelContainer:
 
 # Puts focus on the first command that can be used.
 func _focus_root() -> void:
-	for pip: Button in [action_button, spell_button, defiance_button, item_button, done]:
+	for pip: Button in [attack_button, action_button, item_button, done]:
 		if not pip.disabled:
 			pip.grab_focus()
 			return
@@ -435,12 +429,15 @@ func _refresh() -> void:
 	if _unit == null or not commanding():
 		return
 	var held: bool = not _battle.acting()
-	var busy: bool = _battle.runner.busy() or _battle.committing() or held
-	var groups: Array[Button] = [action_button, spell_button, defiance_button, item_button]
+	var busy: bool = _battle.runner.busy() or held
+	var groups: Array[Button] = [action_button, item_button]
 	for index: int in range(groups.size()):
 		groups[index].disabled = busy or not _group_ready(index)
 		groups[index].tooltip_text = _group_why(index)
-	done.disabled = held or _battle.committing()
+	var striking: Action = _unit.attack()
+	attack_button.disabled = busy or striking == null or not _why(striking).is_empty()
+	attack_button.tooltip_text = _why(striking) if striking != null else ""
+	done.disabled = held
 	var reason: String = ""
 	for index: int in range(_pips.size()):
 		var deed: Action = _deeds[index]
@@ -463,18 +460,12 @@ func _refresh() -> void:
 	hint.visible = not reason.is_empty()
 	pass
 
-# Why a deed cannot be used now: the pool it is short of, a Defiance after acting, or nothing to
-# aim it at.
+# Why a deed cannot be used now: the Power it is short of, or nothing to aim it at.
 func _why(deed: Action, option: StringName = &"") -> String:
 	if _unit == null or deed == null:
 		return ""
 	if not deed.affordable(_unit):
-		var pool: String = Vitals.POOLS[deed.pool()]
-		return tr("Not enough %s — %d of %d%s") % [pool, _unit.pool_left(deed.pool()),
-				deed.price(_unit), "" if deed.kind == Action.Kind.ACTION
-				else tr(".  %s comes back on Rest") % pool]
-	if deed.kind == Action.Kind.DEFIANCE and _unit.held != null:
-		return tr("%s is already held ready") % _unit.held.display_name
+		return tr("Not enough Power — %d of %d") % [_unit.power, deed.price(_unit)]
 	var orders: Array[Order] = (deed as Use).targets_for(_unit, _battle, option) \
 			if deed is Use else deed.targets(_unit, _battle)
 	if orders.is_empty():
@@ -580,8 +571,9 @@ func _chip_life(unit: Entity, wide: float) -> ProgressBar:
 	bar.add_theme_stylebox_override(&"fill", _chip_skin(BAR_FILL))
 	return bar
 
-# The marks under a chip, one small tinted square per element, Condition and held Defiance. No
-# minimum height, so a unit carrying nothing adds no row at all.
+# The marks under a chip: one small tinted square for every stack of every element, grouped by
+# element in the order they burst (GAME.md, Elements), then one for every Condition. No minimum
+# height, so a unit carrying nothing adds no row at all.
 func _chip_marks(unit: Entity, wide: float) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "Marks"
@@ -591,13 +583,14 @@ func _chip_marks(unit: Entity, wide: float) -> HBoxContainer:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for key: StringName in unit.stacks:
 		var kind: Element = Element.of(key)
-		row.add_child(_chip_mark(kind.tint, "%s %d: %s" % [kind.display_name, unit.stacks[key],
-				kind.blurb]))
+		for index: int in range(unit.stacks[key]):
+			row.add_child(_chip_mark(kind.tint, "%s %d: %s" % [tr(kind.display_name),
+					unit.stacks[key], tr(kind.blurb)]))
 	for one: Condition in unit.worn():
-		row.add_child(_chip_mark(one.tint, "%s: %s" % [one.display_name, one.blurb]))
-	if unit.held != null:
-		row.add_child(_chip_mark(Palette.GOLD, tr("Defiant: holds %s ready")
-				% unit.held.display_name))
+		var level: int = unit.level_of(one)
+		var named: String = tr(one.display_name) if level <= 0 \
+				else "%s %d" % [tr(one.display_name), level]
+		row.add_child(_chip_mark(one.tint, "%s: %s" % [named, tr(one.blurb)]))
 	return row
 
 # One small tinted square under a chip, with its meaning on hover.
@@ -715,18 +708,19 @@ func _on_preview(outcome: Outcome) -> void:
 		aim.text = ""
 		tip.hide()
 		return
-	var deed: Action = outcome.order.action
-	var lines: PackedStringArray = [deed.display_name]
+	var deed: Action = outcome.order.listed()
+	var lines: PackedStringArray = [tr(deed.display_name) if not outcome.order.empowered()
+			else tr("%s, empowered") % tr(deed.display_name)]
 	if not deed.blurb.is_empty():
-		lines.append(deed.blurb)
+		lines.append(tr(deed.blurb))
 	lines.append_array(outcome.lines())
-	var pool: String = Vitals.POOLS[deed.pool()].to_lower()
-	if outcome.holds != null:
-		lines.append(tr("%d %s when it is enacted, nothing now") % [deed.price(_unit), pool])
-	else:
-		lines.append("%d %s" % [outcome.cost, pool])
-	lines.append(tr("A and D to aim, E to confirm, Q to go back") if not _candidates_empty()
-			else tr("E to confirm, Q to go back"))
+	lines.append(tr("%d Power") % outcome.cost if outcome.essence <= 0
+			else tr("%d Power, %d Essence") % [outcome.cost, outcome.essence])
+	var keys: String = tr("A and D to aim, E to confirm, Q to go back") \
+			if not _candidates_empty() else tr("E to confirm, Q to go back")
+	if deed.empowerable():
+		keys = tr("3 to empower or not.  %s") % keys
+	lines.append(keys)
 	aim.text = "\n".join(lines)
 	tip.show()
 	pass

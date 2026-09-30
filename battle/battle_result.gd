@@ -57,7 +57,6 @@ static func of(battle: Battle, victory: bool) -> BattleResult:
 			continue
 		var kept: Vitals = Vitals.new()
 		kept.life = unit.life
-		kept.power = unit.power
 		kept.essence = unit.essence
 		made.left[unit.character] = kept
 		if not unit.alive():

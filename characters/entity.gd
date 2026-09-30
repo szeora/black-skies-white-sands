@@ -2,7 +2,8 @@ class_name Entity
 extends Node3D
 
 # One combatant for one battle, built from a Character or a Nightmare: its pools as they stand,
-# the element stacks and Conditions it carries, the Defiance it holds ready, its poise, and the
+# the element stacks it carries (in the order they were first laid, which is the order they
+# burst in) and the Conditions it wears (for so many turns, or at a level), its poise, and the
 # rules those add up to. Nothing here changes during a fight except through the runner, and every
 # change says so (`changed`). How it looks — the body, the ring, the plate, the numbers floating
 # off it — is its view's (`EntityView`, the child `View`), which repaints on that signal.
@@ -22,10 +23,12 @@ enum Team { ALLY, FOE }
 # -------------------------------------------------------------------------------------------------
 
 const HEIGHT: float = 1.8
-const GROUPS: Array[String] = ["Action", "Spell", "Defiance", "Item"]
-const ITEM_GROUP: int = 3
+const GROUPS: Array[String] = ["Actions", "Items"]
+const ACTION_GROUP: int = 0
+const ITEM_GROUP: int = 1
+const GUARD_MOST: int = 60
 const FALLBACK_TACTICS: Tactics = preload("res://battle/tactics/brute.tres")
-const FRACTURED_PATH: String = "res://characters/conditions/fractured.tres"
+const BROKEN_PATH: String = "res://characters/conditions/broken.tres"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -41,7 +44,6 @@ var rank: int = 0
 @onready var view: EntityView = %View
 
 var life: int = 0
-var energy: int = 0
 var power: int = 0
 var essence: int = 0
 var initiative: int = 0
@@ -50,10 +52,8 @@ var declared: Intent = null
 var threats: Array[Entity] = []
 var down: bool = false
 var fell_to: Attributes.Kind = Attributes.Kind.STRENGTH
-var held: Action = null
 var notes: Dictionary[StringName, Variant] = {}
 var stacks: Dictionary[StringName, int] = {}
-var blood_from: Entity = null
 
 var _whole: Vitals = null
 var _deeds: Array[Action] = []
@@ -61,17 +61,17 @@ var _passives: Array[Rule] = []
 var _worn: Dictionary[Condition, int] = {}
 var _fresh: Array[Condition] = []
 
-static var _fractured: Condition = null
+static var _broken: Condition = null
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# The Condition a Nightmare wears when its poise is gone, loaded on first use.
-static func fractured_mark() -> Condition:
-	if _fractured == null:
-		_fractured = load(FRACTURED_PATH) as Condition
-	return _fractured
+# The Condition a Nightmare wears when its poise is gone (GAME.md, Break), loaded on first use.
+static func broken_mark() -> Condition:
+	if _broken == null:
+		_broken = load(BROKEN_PATH) as Condition
+	return _broken
 
 # Rebuilds everything derived from the Character or Nightmare behind this body, and fits its view
 # to it.
@@ -85,9 +85,8 @@ func rebuild() -> void:
 		for one: Passive in character.passives():
 			_passives.append(one)
 	life = maxi(character.life(), 1) if character != null else whole.life
-	power = character.power() if character != null else whole.power
+	power = whole.power
 	essence = character.essence() if character != null else whole.essence
-	energy = whole.energy
 	initiative = whole.initiative
 	poise = poise_most()
 	view.refit()
@@ -120,14 +119,7 @@ func pool_left(which: Vitals.Pool) -> int:
 			return life
 		Vitals.Pool.POWER:
 			return power
-		Vitals.Pool.ESSENCE:
-			return essence
-	return energy
-
-# A skill rating, including whatever the live rules boost its attribute by.
-func skill(kind: Skills.Kind) -> int:
-	var mark: int = character.skill(kind) if character != null else nightmare.skill(kind)
-	return mark + _boost(Skills.attribute_of(kind))
+	return essence
 
 # One attribute score, including whatever the live rules boost it by.
 func score(kind: Attributes.Kind) -> int:
@@ -177,7 +169,7 @@ func frailty() -> float:
 		factor *= one.hurt_scale
 	return factor
 
-# The most unspent Energy this unit keeps from one turn to the next.
+# The most unspent Power this unit keeps from one turn to the next.
 func carry() -> int:
 	var most: int = 0
 	for one: Rule in rules():
@@ -213,17 +205,49 @@ func poise_most() -> int:
 func heavy() -> int:
 	return nightmare.heavy() if nightmare != null else 0
 
-# Advantage, disadvantage or neither on a skill, with both cancelling out.
-func edge(kind: Skills.Kind) -> SkillCheck.Edge:
-	var up: bool = false
-	var low: bool = false
-	for one: Rule in rules():
-		var lean: int = one.edge_for(self, kind)
-		up = up or lean > 0
-		low = low or lean < 0
-	if up == low:
-		return SkillCheck.Edge.NONE
-	return SkillCheck.Edge.ADVANTAGE if up else SkillCheck.Edge.DISADVANTAGE
+# The share of every blow this unit ignores, in whole percent: its Guard with what the levels of
+# what it wears add or take (Ether, Entanglement), never under nothing or over GUARD_MOST.
+func guard() -> int:
+	var total: int = vitals().guard
+	for one: Condition in _worn:
+		total += one.guard_step * level_of(one)
+	return clampi(total, 0, GUARD_MOST)
+
+# A blow's damage once this unit's Guard has taken its share and its frailty (Broken) its toll.
+func guarded(raw: float) -> int:
+	return roundi(maxf(raw, 0.0) * frailty() * (1.0 - float(guard()) / 100.0))
+
+# How much of their damage this unit's blows keep: less for every level of Miasma.
+func harm_factor() -> float:
+	var factor: float = 1.0
+	for one: Condition in _worn:
+		factor += one.harm_step * float(level_of(one))
+	return maxf(factor, 0.0)
+
+# How much Power the levels of what this unit wears take off its next Action (Confluence).
+func discount() -> int:
+	var total: int = 0
+	for one: Condition in _worn:
+		total += one.cost_cut * level_of(one)
+	return total
+
+# The share of the damage it deals this unit heals, from the levels of its Vampirism.
+func leech() -> float:
+	var total: float = 0.0
+	for one: Condition in _worn:
+		total += one.leech_share * float(level_of(one))
+	return total
+
+# The Life this unit loses every time it uses an Action, from the levels of its Spark.
+func spark_toll() -> int:
+	var total: int = 0
+	for one: Condition in _worn:
+		total += one.spark * level_of(one)
+	return total
+
+# The level a Condition is worn at, or 0 when it is not worn or is worn for turns.
+func level_of(condition: Condition) -> int:
+	return _worn.get(condition, 0) if condition.levelled() else 0
 
 # The flat damage the live rules add to a deed against a target.
 func bonus(deed: Action, target: Entity) -> int:
@@ -270,51 +294,65 @@ func worn() -> Array[Condition]:
 		found.append(one)
 	return found
 
-# What the elements this unit carries do at the top of its turn: Blood drains its Life to whoever
-# bled it, Dark saps its Essence, Light heals it; then every element but Bramble wears down.
+# What the levels of what this unit wears do at the top of its turn: Blaze burns a share of its
+# Life, Dawn heals one, Night saps its Essence. The stacks it carries do nothing until they burst.
 func upkeep() -> Outcome:
 	var made: Outcome = Outcome.natural()
-	var blood: int = stack(&"blood")
-	if blood > 0:
-		var drained: PoolChange = PoolChange.drain(self, Vitals.Pool.LIFE, blood,
-				Element.named(&"blood"))
-		drained.attribute = Element.of(&"blood").attribute
-		made.flows.append(drained)
-		if blood_from != null and blood_from.alive():
-			made.flows.append(PoolChange.restore(blood_from, Vitals.Pool.LIFE, blood,
-					Element.named(&"blood")))
-	if stack(&"dark") > 0:
-		made.flows.append(PoolChange.drain(self, Vitals.Pool.ESSENCE, stack(&"dark"),
-				Element.named(&"dark")))
-	if stack(&"light") > 0:
-		made.flows.append(PoolChange.restore(self, Vitals.Pool.LIFE, stack(&"light"),
-				Element.named(&"light")))
-	for key: StringName in stacks:
-		var kind: Element = Element.of(key)
-		if kind != null and kind.decay > 0 and stacks[key] > 0:
-			made.doses.append(ElementChange.of(self, key, -mini(kind.decay, stacks[key])))
+	var whole: int = vitals().life
+	for one: Condition in _worn:
+		var level: int = level_of(one)
+		if level <= 0:
+			continue
+		if one.burn_share > 0.0:
+			var burned: PoolChange = PoolChange.drain(self, Vitals.Pool.LIFE,
+					maxi(roundi(float(whole) * one.burn_share * float(level)), 1),
+					tr(one.display_name))
+			burned.attribute = Attributes.Kind.INTELLECT
+			made.flows.append(burned)
+		if one.glow_share > 0.0:
+			made.flows.append(PoolChange.restore(self, Vitals.Pool.LIFE,
+					maxi(roundi(float(whole) * one.glow_share * float(level)), 1),
+					tr(one.display_name)))
+		if one.sap > 0 and essence > 0:
+			made.flows.append(PoolChange.drain(self, Vitals.Pool.ESSENCE, one.sap * level,
+					tr(one.display_name)))
 	return made
 
 # Everything this unit can do.
 func deeds() -> Array[Action]:
 	return _deeds
 
-# The deeds of one command group: Actions, Spells, Defiances or the Item.
+# The deeds of one command group: the Actions (all but the basic Attack, which has its own
+# command) or the Item.
 func menu(group: int) -> Array[Action]:
 	var found: Array[Action] = []
 	for one: Action in _deeds:
-		if Entity.group_of(one) == group:
+		if Entity.group_of(one) == group and not Entity.is_attack(one):
 			found.append(one)
 	return found
 
+# The basic Attack this unit's class gives it, or null.
+func attack() -> Action:
+	for one: Action in _deeds:
+		if Entity.is_attack(one):
+			return one
+	return null
+
 # Which command group a deed belongs in.
 static func group_of(deed: Action) -> int:
-	return ITEM_GROUP if deed is Use else int(deed.kind)
+	return ITEM_GROUP if deed is Use else ACTION_GROUP
 
-# Which animation a deed calls for.
+# Whether a deed is a basic Attack.
+static func is_attack(deed: Action) -> bool:
+	return deed is Ability and (deed as Ability).basic
+
+# Which animation a deed calls for: its own pose, or a strike at a foe and a gesture otherwise.
 static func mood_of(deed: Action) -> StringName:
-	if deed.kind == Action.Kind.SPELL:
-		return &"cast"
+	match deed.pose:
+		Action.Pose.CAST:
+			return &"cast"
+		Action.Pose.STRIKE:
+			return &"strike"
 	return &"strike" if deed.hostile() else &"deed"
 
 # The brain behind this unit, falling back to the brute when none is authored.
@@ -334,46 +372,38 @@ func collapse() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Takes a cost out of one pool.
-func spend(amount: int, which: Vitals.Pool) -> void:
-	match which:
-		Vitals.Pool.POWER:
-			power = maxi(power - amount, 0)
-		Vitals.Pool.ESSENCE:
-			essence = maxi(essence - amount, 0)
-		_:
-			energy = maxi(energy - amount, 0)
+# Pays for an Action: its Power and the Essence an empowered one adds; and since it acts, what
+# it wears until it next acts (Confluence) comes off.
+func spend(amount: int, spirit: int = 0) -> void:
+	power = maxi(power - amount, 0)
+	essence = maxi(essence - spirit, 0)
+	for one: Condition in _worn.keys():
+		if one.wear == Condition.Wear.NEXT_ACTION:
+			_worn.erase(one)
 	changed.emit()
 	pass
 
-# Fills Energy back up at the top of a turn: its whole, what it kept over, and what Air gives and
-# Earth takes.
+# Fills Power back up at the top of a turn: its whole and what it kept over, less what the levels
+# of its Fracture take.
 func renew() -> void:
-	energy = maxi(vitals().energy + int(notes.get(&"kept", 0)) + stack(&"air") - stack(&"earth"),
-			0)
+	var drained: int = 0
+	for one: Condition in _worn:
+		drained += one.power_drain * level_of(one)
+	power = maxi(vitals().power + int(notes.get(&"kept", 0)) - drained, 0)
 	notes.erase(&"kept")
 	changed.emit()
 	pass
 
-# Readies a Defiance to be enacted against an enemy's move.
-func hold(deed: Action) -> void:
-	held = deed
-	changed.emit()
-	pass
-
-# Lets a held Defiance go, enacted or lapsed.
-func release_hold() -> void:
-	held = null
-	changed.emit()
-	pass
-
-# Puts a condition on, refusing it outright if this unit is shielded from it.
-func adorn(condition: Condition, turns: int) -> void:
+# Puts a condition on, for so many turns or at a level (the higher of the one it wears and the
+# new one), refusing it outright if this unit is shielded from it.
+func adorn(condition: Condition, turns: int, level: int = 0) -> void:
 	if shields(condition):
 		view.show_popup(tr("IMMUNE"), EntityView.POP_TINT)
 		return
 	var gaining: bool = not _worn.has(condition)
-	if condition.lasting() or turns <= 0:
+	if condition.levelled():
+		_worn[condition] = maxi(_worn.get(condition, 0), maxi(level, 1))
+	elif condition.lasting() or turns <= 0:
 		_worn[condition] = 0
 	elif _worn.get(condition, 1) > 0:
 		_worn[condition] = maxi(_worn.get(condition, 0), turns)
@@ -399,8 +429,6 @@ func flow(which: Vitals.Pool, amount: int) -> void:
 			power = clampi(power + amount, 0, whole.power)
 		Vitals.Pool.ESSENCE:
 			essence = clampi(essence + amount, 0, whole.essence)
-		Vitals.Pool.ENERGY:
-			energy = maxi(energy + amount, 0)
 	changed.emit()
 	pass
 
@@ -410,15 +438,14 @@ func wound(amount: int) -> void:
 	changed.emit()
 	pass
 
-# Gains or loses stacks of an element, remembering whose Blood it is.
-func add_stacks(key: StringName, amount: int, from: Entity = null) -> void:
-	var left: int = maxi(stack(key) + amount, 0)
+# Gains or loses stacks of an element; one that comes to nothing leaves the row, so the next
+# stacks of it are laid at the end.
+func add_stacks(key: StringName, amount: int) -> void:
+	var left: int = mini(maxi(stack(key) + amount, 0), Element.STACK_CAP)
 	if left > 0:
 		stacks[key] = left
 	else:
 		stacks.erase(key)
-	if key == &"blood" and amount > 0 and from != null:
-		blood_from = from
 	changed.emit()
 	pass
 
@@ -435,14 +462,30 @@ func begin_turn() -> void:
 	_fresh.clear()
 	pass
 
-# Counts every worn condition down a turn and drops what ran out.
+# Counts every condition worn for turns down a turn and drops what ran out.
 func tick_conditions() -> void:
 	for one: Condition in _worn.keys():
-		if _worn[one] <= 0:
+		if one.levelled() or _worn[one] <= 0:
 			continue
 		_worn[one] -= 1
 		if _worn[one] <= 0:
 			_worn.erase(one)
+	changed.emit()
+	pass
+
+# At the end of this unit's turn: every condition worn at a level loses one, and what clears when
+# the turn ends goes, except whatever landed during this very turn.
+func wear_down() -> void:
+	for one: Condition in _worn.keys():
+		if _fresh.has(one):
+			continue
+		match one.wear:
+			Condition.Wear.LEVEL:
+				_worn[one] -= 1
+				if _worn[one] <= 0:
+					_worn.erase(one)
+			Condition.Wear.TURN_END:
+				_worn.erase(one)
 	changed.emit()
 	pass
 

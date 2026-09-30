@@ -69,8 +69,8 @@ func _check_second_path(run: SaveData) -> void:
 		deeds.append(deed.display_name)
 	_expect(aeron.archetypes.size() == 2 and aeron.archetypes[1] == mage,
 			"a Warrior may take a Wizard's archetype")
-	_expect(aeron.attributes().intellect == intellect + 4 and deeds.has("Arc")
-			and deeds.has("Convergence"), "with its bonus and its three deeds: %s" % deeds)
+	_expect(aeron.attributes().intellect == intellect + 4 and deeds.has("Arc"),
+			"with its bonus and its Action: %s" % deeds)
 	pass
 
 # That a trait tree, when it offers one, is chosen from at the level and kept.

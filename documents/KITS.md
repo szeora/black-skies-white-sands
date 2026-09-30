@@ -1,38 +1,58 @@
 # Kits
 
-> **Placeholders.** GAME.md sets the shape of every kit — a race gives an Action, a Spell and a
-> Defiance at 1 each, an archetype the same three at 2 each, a class a passive — but not what they
-> do. These are the kits the game plays today, built on the new mechanics (Defiances, element
-> stacks and reactions, Fracture) so every system has something to run; Roberto is remaking them,
-> and this document goes when his arrive. Names marked *new* are mine; every number is a
-> placeholder. Each deed is one `.tres` under `actions/library/`.
+> **Placeholders.** GAME.md sets the shape of every kit — a race gives one Action at 1 Power, an archetype one at 2 and a passive, a class its Attack and a passive, and each character has their own three at 1, 2 and 3 (CHARACTERS.md) — but not, for most of them, what they do. These are the kits the game plays today, on the rework's mechanics (Power, empowered forms, element bursts, Break), so every system has something to run; Roberto is remaking them, and this document goes when his arrive. Every number is a placeholder, and every deed is one `.tres` under `actions/library/`. The text of every deed below is what its card reads in the game (`Ability.summary()`), written out by a probe.
 
 ## How the numbers read
 
-- **Damage** is a base plus a share of the attribute that drives the deed, the class's own for
-  an archetype (Strength for a Warrior, Dexterity for a Rogue, Intellect for a Wizard, Psyche for
-  a Cleric). Bolt on the target adds to it, Poison on the striker takes from it, a Fractured target
-  takes half again, a Warded one half.
-- **The Attack**, every Character's base Action, costs 1 Energy and deals 1 + a quarter of their
-  class's attribute. A Character's outfit may give them their own.
-- **A test** a deed forces is 10 + the caster's driving attribute; **a contest** pits the caster's
-  skill against the target's, ties to the defender. Only a deed's secondary effect (its stacks,
-  its Condition, a Defiance's cancel) rides on the roll; its damage always lands.
-- **Stacks** wear down by one at the start of the bearer's turn, Bramble only when spent.
-- **A Defiance** is readied like any deed, at any point of a turn and one at a time, leaving the
-  turn going, and costs its Essence only when it is enacted against an enemy's move. It lapses
-  when its holder's turn comes round.
+- **Damage** is a base plus a share of the attribute that drives the deed. The target's Guard takes its share off, Miasma on the striker takes from it, a Broken target takes half again, a Warded one half.
+- **Power** pays for every deed and refills at the start of every turn; **Essence** pays for a deed's empowered form and comes back only on a Rest.
+- **Stacks** do nothing until they burst: three at most of an element, and a fourth bursts every stack of it into a blow of the triangular number of the stacks times half the burster's attribute for that element, and the element's Condition at a level of that many (GAME.md, Elements).
+- **Stand-ins** are three placeholder Actions per class that every character plays until CHARACTERS.md gives them their own.
 
 ## Classes
 
 | Class | Attributes | Drives | Passive |
 | --- | --- | --- | --- |
-| Warrior | +2 Strength, +2 Dexterity | Strength | **Bolster**: Attacks deal 1 more damage. |
-| Rogue | +2 Dexterity, +2 Intellect | Dexterity | **Precision *(new)***: A tenth more chance of a critical hit on every strike. |
-| Wizard | +2 Intellect, +2 Psyche | Intellect | **Attunement**: Every element you apply lands with one more stack. |
-| Cleric | +2 Strength, +2 Psyche | Psyche | **Grace**: Every healing you give restores 2 more Life. |
+| Warrior | STR 2  DEX 2  INT 0  PSY 0 | Strength | **Bolster**: Attacks deal 1 more damage. |
+| Rogue | STR 0  DEX 2  INT 2  PSY 0 | Dexterity | **Precision**: A tenth more chance of a critical hit on every strike. |
+| Wizard | STR 0  DEX 0  INT 2  PSY 2 | Intellect | **Attunement**: Every element you apply lands with one more stack. |
+| Cleric | STR 2  DEX 0  INT 0  PSY 2 | Psyche | **Grace**: Every healing you give restores 2 more Life. |
 
-Bolster, Attunement and Grace are names from your old class passives; what they do is new.
+### Warrior
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Attack | 1 Power | One enemy | Deals 1 damage plus a quarter of Strength. | — |
+| Warrior Deed I | 1 Power | One enemy | Deals 6 damage plus half Strength. Lays 1 Earth. | 1 Essence: Deals 10 damage plus half Strength. Lays 2 Earth. |
+| Warrior Deed II | 2 Power | One enemy | Deals 8 damage plus half Strength. Lays 2 Earth. | 2 Essence: Deals 12 damage plus half Strength. Lays 3 Earth. |
+| Warrior Deed III | 3 Power | Every enemy | Deals 6 damage plus half Strength. Lays 1 Earth and 1 Fire. | 2 Essence: Deals 10 damage plus half Strength. Lays 2 Earth and 2 Fire. |
+
+### Rogue
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Attack | 1 Power | One enemy | Deals 1 damage plus a quarter of Dexterity. | — |
+| Rogue Deed I | 1 Power | One enemy | Deals 5 damage plus half Dexterity. Lays 1 Poison. | 1 Essence: Deals 9 damage plus half Dexterity. Lays 2 Poison. |
+| Rogue Deed II | 2 Power | One enemy | Deals 6 damage plus half Dexterity. Deals 50% more for every Poison stack on the target, spending them all. | 2 Essence: Deals 10 damage plus half Dexterity. Deals 50% more for every Poison stack on the target, spending them all. |
+| Rogue Deed III | 3 Power | Every enemy | Deals 5 damage plus half Dexterity. Lays 1 Poison and 1 Blood. | 2 Essence: Deals 9 damage plus half Dexterity. Lays 2 Poison and 2 Blood. |
+
+### Wizard
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Attack | 1 Power | One enemy | Deals 1 damage plus a quarter of Intellect. | — |
+| Wizard Deed I | 1 Power | One enemy | Deals 5 damage plus half Intellect. Lays 1 Fire. | 1 Essence: Deals 9 damage plus half Intellect. Lays 2 Fire. |
+| Wizard Deed II | 2 Power | One enemy | Deals 6 damage plus half Intellect. Lays 2 Water. | 2 Essence: Deals 10 damage plus half Intellect. Lays 3 Water. |
+| Wizard Deed III | 3 Power | Every enemy | Deals 5 damage plus half Intellect. Lays 1 Fire and 1 Bolt. | 2 Essence: Deals 9 damage plus half Intellect. Lays 2 Fire and 2 Bolt. |
+
+### Cleric
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Attack | 1 Power | One enemy | Deals 1 damage plus a quarter of Psyche. | — |
+| Cleric Deed I | 1 Power | One ally | Restores 4 Life plus half Psyche. Grants 1 Light. | 1 Essence: Restores 8 Life plus half Psyche. Grants 2 Light. |
+| Cleric Deed II | 2 Power | One enemy | Deals 6 damage plus half Psyche. Lays 2 Dark. | 2 Essence: Deals 10 damage plus half Psyche. Lays 3 Dark. |
+| Cleric Deed III | 3 Power | Every ally | Restores 6 Life plus half Psyche. Cleanses one stack of the last element on each ally. | 2 Essence: Restores 10 Life plus half Psyche. Cleanses 2 stacks of the last element on each ally. |
 
 ## Races
 
@@ -40,303 +60,317 @@ Bolster, Attunement and Grace are names from your old class passives; what they 
 
 *Bringer of light, an emissary of the Goddess of Darkness sent to vanquish the eternal night and rid the world of the God of Light's nightmares while He slumbers.*
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Dawn | 1 Energy | one ally | restores 2 + half Psyche Life; 1 Light |
-| Spell | Radiance | 1 Power | every enemy | 2 + half Psyche damage |
-| Defiance | Daybreak *(new)* | 1 Essence | one ally | 2 Light; strikes first |
+| Dawn | 1 Power | One ally | Restores 2 Life plus half Psyche. Grants 1 Light. | — |
 
 ### Human
 
 *An intelligent being of the world, inhabiting it since its origin, able to adapt to any environment.*
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Adapt | 1 Energy | self | cleanses harmful stacks and Conditions |
-| Spell | Improvise | 1 Power | self | restores 2 Energy |
-| Defiance | Resolve *(new)* | 1 Essence | self | Warded; strikes first (only a move aimed at you) |
+| Adapt | 1 Power | Yourself | Ends every harmful element and Condition. | — |
 
 ### Faerie
 
 *A mystical being of the cosmos born out of the shine of the stars.*
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Starlight *(new)* | 1 Energy | one ally | 1 Air |
-| Spell | Starfall | 1 Power | one enemy | 4 + half Intellect damage; 1 Bolt |
-| Defiance | Flit | 1 Essence | self | cancels the move — if Reflex beats its Perception (only a move aimed at you) |
+| Starlight | 1 Power | One ally | Grants 1 Light. | — |
 
 ### Daemon
 
 *A mystical being of the occult born out of the shadows of the night.*
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Siphon | 1 Energy | one enemy | 2 + half Intellect damage; 1 Blood |
-| Spell | Umbra | 1 Power | every enemy | 1 Dark |
-| Defiance | Shadow Lash *(new)* | 1 Essence | one enemy | 2 Dark; strikes first |
+| Siphon | 1 Power | One enemy | Deals 2 damage plus half Intellect. Lays 1 Blood. | — |
 
 ### Leshy
 
 *A mystical being of nature born out of the desire of the land.*
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Take Root | 1 Energy | self | 2 Light |
-| Spell | Overgrowth | 1 Power | one enemy | 2 Bramble |
-| Defiance | Thornguard *(new)* | 1 Essence | one enemy | 2 + half Strength damage; 1 Bramble; strikes first |
+| Take Root | 1 Power | Yourself | Grants 2 Light. | — |
 
 ### Drake
 
 *A primordial being of the elements born out of the malevolence of the world.*
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Scorch *(new)* | 1 Energy | one enemy | 2 + half Strength damage; 1 Fire |
-| Spell | Dragon's Breath *(new)* | 1 Power | every enemy | 2 + half Intellect damage; 1 Fire |
-| Defiance | Scales *(new)* | 1 Essence | self | Warded; strikes first (only a move aimed at you) |
+| Scorch | 1 Power | One enemy | Deals 2 damage plus half Strength. Lays 1 Fire. | — |
 
 ### Colossus
 
 *A primordial being of the land born out of the benevolence of the world.*
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Quake *(new)* | 1 Energy | one enemy | 2 + half Strength damage; 1 Earth |
-| Spell | Bulwark *(new)* | 1 Power | self | Stance |
-| Defiance | Shelter *(new)* | 1 Essence | self | Warded; takes the blow meant for an ally |
+| Quake | 1 Power | One enemy | Deals 2 damage plus half Strength. Lays 1 Earth. | — |
 
 ## Archetypes
 
 ### Warrior
 
-**Barbarian** — +4 Strength
+**Barbarian** — STR 4  DEX 0  INT 0  PSY 0
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Fury | 2 Energy | self | Fury |
-| Spell | Frenzy | 2 Power | one enemy | 8 + half Strength damage; 2 Blood |
-| Defiance | Retaliate *(new)* | 2 Essence | one enemy | 4 + half Strength damage; strikes first |
+| Fury | 2 Power | Yourself | Grants Fury. | — |
 
-**Gladiator** — +3 Strength, +1 Dexterity
+**Gladiator** — STR 3  DEX 1  INT 0  PSY 0
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Roar | 2 Energy | every enemy | 1 Earth — unless it passes a test of Instinct |
-| Spell | Arena | 2 Power | self | Champion |
-| Defiance | Tenacity | 2 Essence | self | restores 2 + half Strength Life; strikes first (only a move aimed at you) |
+| Roar | 2 Power | Every enemy | Lays 1 Earth. | — |
 
-**Knight** — +3 Strength, +1 Intellect
+**Knight** — STR 3  DEX 0  INT 1  PSY 0
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Impetus | 2 Energy | one enemy | 6 + half Strength damage (10% crit) |
-| Spell | Stance | 2 Power | the whole party | Stance |
-| Defiance | Valor | 2 Essence | self | Warded; takes the blow meant for an ally |
+| Impetus | 2 Power | One enemy | Deals 6 damage plus half Strength. | — |
 
-**Paladin** — +3 Strength, +1 Psyche
+**Paladin** — STR 3  DEX 0  INT 0  PSY 1
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Judgement | 2 Energy | one enemy | 4 + half Strength damage (10% crit) |
-| Spell | Consecrate *(new)* | 2 Power | the whole party | 2 Light |
-| Defiance | Aegis *(new)* | 2 Essence | one ally | Warded; strikes first |
+| Judgement | 2 Power | One enemy | Deals 4 damage plus half Strength. | — |
 
-**Duelist** — +2 Strength, +1 Dexterity, +1 Intellect
+**Duelist** — STR 2  DEX 1  INT 1  PSY 0
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Lunge *(new)* | 2 Energy | one enemy | 4 + half Strength damage (15% crit); 1 Bolt |
-| Spell | Flourish *(new)* | 2 Power | self | Focused |
-| Defiance | Riposte *(new)* | 2 Essence | one enemy | 4 + half Strength damage; cancels the move — if Reflex beats its Ferocity (only a move aimed at you) |
+| Lunge | 2 Power | One enemy | Deals 4 damage plus half Strength. Lays 1 Bolt. | — |
 
-**Pugilist** — +2 Strength, +1 Dexterity, +1 Psyche
+**Pugilist** — STR 2  DEX 1  INT 0  PSY 1
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Haymaker *(new)* | 2 Energy | one enemy | 4 + half Strength damage; 2 Earth |
-| Spell | Iron Body *(new)* | 2 Power | self | Iron Body |
-| Defiance | Counter *(new)* | 2 Essence | one enemy | 4 + half Strength damage; strikes first (only a move aimed at you) |
+| Haymaker | 2 Power | One enemy | Deals 4 damage plus half Strength. Lays 2 Earth. | — |
 
 ### Rogue
 
-**Thief** — +4 Dexterity
+**Thief** — STR 0  DEX 4  INT 0  PSY 0
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Pilfer | 2 Energy | one enemy | 4 + half Dexterity damage (30% crit) |
-| Spell | Fortune | 2 Power | one ally | Focused |
-| Defiance | Slip *(new)* | 2 Essence | self | cancels the move — if Finesse beats its Perception (only a move aimed at you) |
+| Pilfer | 2 Power | One enemy | Deals 4 damage plus half Dexterity. | — |
 
-**Reaver** — +1 Strength, +3 Dexterity
+**Reaver** — STR 1  DEX 3  INT 0  PSY 0
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Rend *(new)* | 2 Energy | one enemy | 4 + half Dexterity damage; 2 Blood |
-| Spell | Harvest *(new)* | 2 Power | every enemy | 4 + a quarter of Dexterity damage; 1 Blood |
-| Defiance | Bloodlet *(new)* | 2 Essence | one enemy | 2 + half Dexterity damage; 2 Blood; strikes first |
+| Rend | 2 Power | One enemy | Deals 4 damage plus half Dexterity. Lays 2 Blood. | — |
 
-**Sentinel** — +3 Dexterity, +1 Intellect
+**Sentinel** — STR 0  DEX 3  INT 1  PSY 0
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Pinning Shot *(new)* | 2 Energy | one enemy | 4 + half Dexterity damage; 2 Bolt |
-| Spell | Vigilance | 2 Power | the whole party | Focused |
-| Defiance | Readiness | 2 Essence | one enemy | 6 + half Dexterity damage (25% crit); strikes first |
+| Pinning Shot | 2 Power | One enemy | Deals 4 damage plus half Dexterity. Lays 2 Bolt. | — |
 
-**Hunter** — +3 Dexterity, +1 Psyche
+**Hunter** — STR 0  DEX 3  INT 0  PSY 1
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Mark | 2 Energy | one enemy | 2 + half Dexterity damage; Marked |
-| Spell | Territory | 2 Power | every enemy | 1 Bramble |
-| Defiance | Snare *(new)* | 2 Essence | one enemy | 2 Bramble; strikes first |
+| Mark | 2 Power | One enemy | Deals 2 damage plus half Dexterity. Lays Marked. | — |
 
-**Assassin** — +1 Strength, +2 Dexterity, +1 Intellect
+**Assassin** — STR 1  DEX 2  INT 1  PSY 0
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Rubric | 2 Energy | one enemy | 4 + half Dexterity damage; 2 Poison |
-| Spell | Mask | 2 Power | self | Masked |
-| Defiance | Garrote *(new)* | 2 Essence | one enemy | 4 + half Dexterity damage (25% crit); 1 Poison; strikes first |
+| Rubric | 2 Power | One enemy | Deals 4 damage plus half Dexterity. Lays 2 Poison. | — |
 
-**Trickster** — +2 Dexterity, +1 Intellect, +1 Psyche
+**Trickster** — STR 0  DEX 2  INT 1  PSY 1
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Feint *(new)* | 2 Energy | one enemy | 4 + half Dexterity damage (15% crit); 1 Dark |
-| Spell | Misdirection *(new)* | 2 Power | every enemy | 2 Dark — unless it passes a test of Wisdom |
-| Defiance | Mirror Image *(new)* | 2 Essence | self | cancels the move — if Deception beats its Perception (only a move aimed at you) |
+| Feint | 2 Power | One enemy | Deals 4 damage plus half Dexterity. Lays 1 Dark. | — |
 
 ### Wizard
 
-**Mage** — +4 Intellect
+**Mage** — STR 0  DEX 0  INT 4  PSY 0
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Arc *(new)* | 2 Energy | one enemy | 4 + half Intellect damage; 2 Bolt |
-| Spell | Divergence | 2 Power | every enemy | 4 + half Intellect damage; 1 Fire |
-| Defiance | Convergence | 2 Essence | one enemy | cancels the move — if Logic beats its Volition (only a Spell) |
+| Arc | 2 Power | One enemy | Deals 4 damage plus half Intellect. Lays 2 Bolt. | — |
 
-**Arcanist** — +1 Strength, +3 Intellect
+**Arcanist** — STR 1  DEX 0  INT 3  PSY 0
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Spark | 2 Energy | one enemy | 4 + half Intellect damage; 2 Fire |
-| Spell | Rift | 2 Power | one enemy | 10 + half Intellect damage |
-| Defiance | Barrier | 2 Essence | one ally | Warded; strikes first |
+| Spark | 2 Power | One enemy | Deals 4 damage plus half Intellect. Lays 2 Fire. | — |
 
-**Alchemist** — +1 Dexterity, +3 Intellect
+**Alchemist** — STR 0  DEX 1  INT 3  PSY 0
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Elixir | 2 Energy | one ally | restores 4 + half Intellect Life; 1 Water |
-| Spell | Alteration | 2 Power | one enemy | Altered — unless it passes a test of Endurance |
-| Defiance | Flashbang *(new)* | 2 Essence | one enemy | cancels the move — unless it passes a test of Reflex |
+| Elixir | 2 Power | One ally | Restores 4 Life plus half Intellect. Grants 1 Light. | — |
 
-**Warlock** — +3 Intellect, +1 Psyche
+**Warlock** — STR 0  DEX 0  INT 3  PSY 1
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Malice | 2 Energy | one enemy | 4 + half Intellect damage; 2 Dark |
-| Spell | Horror | 2 Power | every enemy | 4 + a quarter of Intellect damage; Dread — unless it passes a test of Volition |
-| Defiance | Contract | 2 Essence | one enemy | 2 + half Intellect damage; 2 Blood; strikes first |
+| Malice | 2 Power | One enemy | Deals 4 damage plus half Intellect. Lays 2 Dark. | — |
 
-**Summoner** — +1 Strength, +2 Intellect, +1 Psyche
+**Summoner** — STR 1  DEX 0  INT 2  PSY 1
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Familiar *(new)* | 2 Energy | one enemy | 4 + half Intellect damage; 1 Earth |
-| Spell | Swarm *(new)* | 2 Power | every enemy | 4 + a quarter of Intellect damage; 1 Poison |
-| Defiance | Guardian Spirit *(new)* | 2 Essence | self | Warded; takes the blow meant for an ally |
+| Familiar | 2 Power | One enemy | Deals 4 damage plus half Intellect. Lays 1 Earth. | — |
 
-**Enchanter** — +1 Dexterity, +2 Intellect, +1 Psyche
+**Enchanter** — STR 0  DEX 1  INT 2  PSY 1
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Empower *(new)* | 2 Energy | one ally | Fury |
-| Spell | Haste *(new)* | 2 Power | the whole party | 2 Air |
-| Defiance | Glamour *(new)* | 2 Essence | one enemy | cancels the move — if Rhetoric beats its Volition |
+| Empower | 2 Power | One ally | Grants Fury. | — |
 
 ### Cleric
 
-**Theurge** — +4 Psyche
+**Theurge** — STR 0  DEX 0  INT 0  PSY 4
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Mend | 2 Energy | one ally | restores 6 + half Psyche Life |
-| Spell | Sanctuary | 2 Power | the whole party | restores 4 + a quarter of Psyche Life; 1 Light |
-| Defiance | Communion | 2 Essence | one ally | restores 4 + half Psyche Life; strikes first |
+| Mend | 2 Power | One ally | Restores 6 Life plus half Psyche. | — |
 
-**Druid** — +1 Strength, +3 Psyche
+**Druid** — STR 1  DEX 0  INT 0  PSY 3
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Thornlash *(new)* | 2 Energy | one enemy | 4 + half Psyche damage; 1 Bramble |
-| Spell | Dominion | 2 Power | every enemy | 2 + a quarter of Psyche damage; 1 Bramble |
-| Defiance | Regrowth *(new)* | 2 Essence | one ally | restores 2 + a quarter of Psyche Life; 2 Light; strikes first |
+| Thornlash | 2 Power | One enemy | Deals 4 damage plus half Psyche. Lays 1 Bramble. | — |
 
-**Monk** — +1 Dexterity, +3 Psyche
+**Monk** — STR 0  DEX 1  INT 0  PSY 3
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Palm | 2 Energy | one enemy | 4 + half Psyche damage; Stunned — unless it passes a test of Endurance |
-| Spell | Balance | 2 Power | the whole party | 1 Water, cleanses harmful stacks and Conditions |
-| Defiance | Karma | 2 Essence | one enemy | 4 + half Psyche damage; strikes first (only a move aimed at you) |
+| Palm | 2 Power | One enemy | Deals 4 damage plus half Psyche. Lays Stunned. | — |
 
-**Oracle** — +1 Intellect, +3 Psyche
+**Oracle** — STR 0  DEX 0  INT 1  PSY 3; passive **Foresight**: The party sees how hard each enemy's declared move will land.
 
-*Passive — Foresight:* The party sees how hard each enemy's declared move will land.
-
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Presage | 2 Energy | one ally | Warded |
-| Spell | Reversal | 2 Power | one enemy | Stunned — if Volition beats its Logic |
-| Defiance | Foretold *(new)* | 2 Essence | one enemy | cancels the move — if Wisdom beats its Deception |
+| Presage | 2 Power | One ally | Grants Warded. | — |
 
-**Bard** — +1 Strength, +1 Dexterity, +2 Psyche
+**Bard** — STR 1  DEX 1  INT 0  PSY 2
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Mockery *(new)* | 2 Energy | one enemy | 4 + half Psyche damage; Dread — unless it passes a test of Volition |
-| Spell | Anthem *(new)* | 2 Power | the whole party | Inspired |
-| Defiance | Countersong *(new)* | 2 Essence | one enemy | cancels the move — if Performance beats its Volition (only a Spell) |
+| Mockery | 2 Power | One enemy | Deals 4 damage plus half Psyche. Lays Dread. | — |
 
-**Exorcist** — +1 Strength, +1 Intellect, +2 Psyche
+**Exorcist** — STR 1  DEX 0  INT 1  PSY 2
 
-| | Name | Cost | Aim | What it does |
+| Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Action | Rebuke *(new)* | 2 Energy | one enemy | 4 + half Psyche damage (10% crit) |
-| Spell | Exorcism *(new)* | 2 Power | every enemy | 4 + a quarter of Psyche damage |
-| Defiance | Abjure *(new)* | 2 Essence | one enemy | cancels the move — unless it passes a test of Volition |
+| Rebuke | 2 Power | One enemy | Deals 4 damage plus half Psyche. | — |
 
-## Conditions the kits lay
+## Aeron's own
 
-| Condition | Lasts | Does |
-| --- | --- | --- |
-| Fractured | 1 turn | Loses its next turn, and takes half again the damage of every hit until then. |
-| Warded | until struck, 2 turns at most | The next blow lands at half. |
-| Stance | 2 turns | Every blow lands at three quarters. |
-| Fury | 3 turns | Attacks deal 3 more damage. |
-| Champion | 3 turns | Blows land at three quarters, and Attacks deal 2 more. |
-| Iron Body | 2 turns | Every blow lands at half. |
-| Focused | 2 turns | A quarter more chance of a critical hit. |
-| Masked | 2 turns | Every strike is a critical hit. |
-| Marked | 3 turns | Takes a quarter more from every blow. |
-| Dread | 2 turns | Every attribute 1 lower. |
-| Inspired | 3 turns | Every attribute 1 higher. |
-| Stunned | 1 turn | Loses its next turn. |
-| Altered | 2 turns | Turned into something harmless: loses its next two turns. |
+CHARACTERS.md's Toriad, Gwynt and Berlewyg; their numbers and empowered forms are placeholders.
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Toriad | 1 Power | One enemy | Deals 6 damage plus half Strength. Lays 1 Air. | 1 Essence: Deals 9 damage plus half Strength. Lays 2 Air. |
+| Gwynt | 2 Power | Every ally | Restores 6 Life plus half Strength. Cleanses one stack of the last element on each ally. | 2 Essence: Restores 6 Life plus half Strength. Ends every harmful element and Condition. |
+| Berlewyg | 3 Power | Every enemy | Deals 6 damage plus half Strength. Lays 1 Air and 1 Bolt. | 2 Essence: Deals 6 damage plus half Strength. Lays 2 Air and 2 Bolt. |
+
+## Conditions
+
+| Condition | What it does |
+| --- | --- |
+| Altered | Turned into something harmless: loses its next two turns. |
+| Blaze | Burns 2% of its Life for each level at the start of each of its turns; loses a level at the end of each. |
+| Broken | Loses its next turn, and takes half again the damage of every hit until then. |
+| Champion | Blows land at three quarters, and Attacks deal 2 more. |
+| Confluence | Its next Action costs a Power less for each level; clears once it acts. |
+| Dawn | Heals 5% of its Life for each level at the start of each of its turns; loses a level at the end of each. |
+| Dread | Every attribute 1 lower. |
+| Entanglement | Its Guard is 5% lower for each level; loses a level at the end of each of its turns. |
+| Ether | Its Guard is 5% higher for each level; loses a level at the end of each of its turns. |
+| Focused | A quarter more chance of a critical hit. |
+| Fracture | Starts its next turn with a Power less for each level; clears when that turn ends. |
+| Fury | Attacks deal 3 more damage. |
+| Inspired | Every attribute 1 higher. |
+| Iron Body | Every blow lands at half. |
+| Marked | Takes a quarter more from every blow. |
+| Masked | Every strike is a critical hit. |
+| Miasma | Deals 5% less damage for each level; loses a level at the end of each of its turns. |
+| Night | Loses an Essence for each level at the start of each of its turns; loses a level at the end of each. |
+| Spark | Takes 1 damage for each level every time it uses an Action; loses a level at the end of each of its turns. |
+| Stance | Every blow lands at three quarters. |
+| Stunned | Loses its next turn. |
+| Vampirism | Heals 5% of the damage it deals for each level; loses a level at the end of each of its turns. |
+| Warded | The next blow lands at half. |
+
+| Element | Its burst |
+| --- | --- |
+| Earth | Bursts into Fracture on the target: a Power less at the start of its next turn for every stack burst. |
+| Water | Bursts into Confluence on the burster: their next Action costs a Power less for every stack burst. |
+| Fire | Bursts into Blaze on the target: it burns a share of its Life every turn, longer and harder for every stack burst. |
+| Air | Bursts into Ether on the burster: their Guard rises for every stack burst. |
+| Bolt | Bursts into Spark on the target: it takes damage every time it acts. |
+| Poison | Bursts into Miasma on the target: it deals less damage for every stack burst. |
+| Bramble | Bursts into Entanglement on the target: its Guard falls for every stack burst. |
+| Blood | Bursts into Vampirism on the burster: they heal a share of the damage they deal. |
+| Dark | Bursts into Night on the target: it loses Essence at the start of every turn. |
+| Light | The one friendly element: its burst heals instead of harming, and leaves Dawn, which heals a share of Life every turn. |
 
 ## Placeholder Nightmares
 
-| Nightmare | Life | Energy / Power / Essence | Poise | Weak to | Resists | Deeds |
-| --- | --- | --- | --- | --- | --- | --- |
-| Wisp | 24 | 2 / 0 / 0 | 1 | light | — | Flicker |
-| Husk | 48 | 3 / 0 / 2 | 2 | fire | poison | Bleeding Crunch, Ravage, Snap |
-| Wraith | 36 | 3 / 6 / 4 | 3 | light | dark | Chill, Hex, Veil |
-| Behemoth | 120 | 4 / 0 / 0 | 5 | bolt | — | Crush, Tremor |
-| Leviathan | 480 | 4 / 0 / 0 | 8 | — | — | Bite, Undertow |
-| Golem | 56 | 4 / 0 / 0 | 4 | water | earth | Stone Fist, Rockslide |
+### Wisp
 
-*Bleeding Crunch* and *Ravage* are the names from your combat mockup.
+24 Life, 2 Power, 0 Essence, poise 1; weak to Light, resists nothing
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Flicker | 1 Power | One enemy | Deals 2 damage plus half Dexterity. | — |
+
+### Husk
+
+48 Life, 3 Power, 2 Essence, poise 2; weak to Fire, resists Poison
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Bleeding Crunch | 1 Power | One enemy | Deals 2 damage plus half Strength. Lays 1 Blood. | — |
+| Ravage | 2 Power | One enemy | Deals 6 damage plus half Strength. | — |
+| Snap | 1 Power | One enemy | Deals 2 damage plus half Strength. | — |
+
+### Wraith
+
+36 Life, 3 Power, 4 Essence, poise 3; weak to Light, resists Dark
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Chill | 1 Power | One enemy | Deals 2 damage plus half Dexterity. Lays 1 Earth. | — |
+| Hex | 2 Power | One enemy | Deals 4 damage plus half Psyche. Lays 2 Dark. | — |
+| Veil | 2 Power | Yourself | It fades from a move aimed at it: Finesse against the mover's Perception. | — |
+
+### Behemoth
+
+120 Life, 4 Power, 0 Essence, poise 5; weak to Bolt, resists nothing
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Crush | 2 Power | One enemy | Deals 10 damage plus half Strength. | — |
+| Tremor | 2 Power | Every enemy | Deals 4 damage plus half Strength. Lays 1 Earth. | — |
+
+### Leviathan
+
+480 Life, 4 Power, 0 Essence, poise 8; weak to nothing, resists nothing
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Bite | 2 Power | One enemy | Deals 16 damage plus half Strength. | — |
+| Undertow | 3 Power | Every enemy | Deals 8 damage plus half Strength. Lays 1 Earth. | — |
+
+### Golem
+
+56 Life, 4 Power, 0 Essence, poise 4; weak to Water, resists Earth
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Stone Fist | 2 Power | One enemy | Deals 6 damage plus half Strength. Lays 1 Earth. | — |
+| Rockslide | 3 Power | Every enemy | Deals 3 damage plus a quarter of Strength. | — |
+

@@ -2,13 +2,9 @@
 
 [ext_resource type="Script" path="res://characters/races/race.gd" id="1"]
 [ext_resource type="Resource" path="res://actions/library/races/leshy_take_root.tres" id="2"]
-[ext_resource type="Resource" path="res://actions/library/races/leshy_overgrowth.tres" id="3"]
-[ext_resource type="Resource" path="res://actions/library/races/leshy_thornguard.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Leshy"
 blurb = "A mystical being of nature born out of the desire of the land."
 action = ExtResource("2")
-spell = ExtResource("3")
-defiance = ExtResource("4")

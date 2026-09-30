@@ -5,6 +5,11 @@
 [ext_resource type="Resource" path="res://characters/passives/precision.tres" id="3"]
 [ext_resource type="Resource" path="res://actions/library/attacks/rogue_attack.tres" id="4"]
 
+[ext_resource type="Resource" path="res://actions/library/stand_ins/rogue_1.tres" id="stand_1"]
+[ext_resource type="Resource" path="res://actions/library/stand_ins/rogue_2.tres" id="stand_2"]
+[ext_resource type="Resource" path="res://actions/library/stand_ins/rogue_3.tres" id="stand_3"]
+[ext_resource type="Script" path="res://actions/action.gd" id="action_script"]
+
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("2")
 dexterity = 2
@@ -19,3 +24,4 @@ modifiers = SubResource("Sub_1")
 attribute = 1
 passive = ExtResource("3")
 attack = ExtResource("4")
+stand_ins = Array[ExtResource("action_script")]([ExtResource("stand_1"), ExtResource("stand_2"), ExtResource("stand_3")])

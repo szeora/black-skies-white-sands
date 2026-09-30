@@ -43,8 +43,8 @@ func _check_files(dir: String) -> void:
 # One Character flattened to a line, for readable failure messages.
 func _line(one: Character) -> String:
 	var whole: Vitals = one.vitals()
-	return "%s [%s] %s  L%d E%d P%d S%d I%d" % [one.display_name, one.calling(),
-			one.attributes().line(), whole.life, whole.energy, whole.power, whole.essence,
+	return "%s [%s] %s  L%d G%d P%d S%d I%d" % [one.display_name, one.calling(),
+			one.attributes().line(), whole.life, whole.guard, whole.power, whole.essence,
 			whole.initiative]
 
 # That the 24 companions are GAME.md's, four to a race and one to a class each, and derive.
@@ -70,10 +70,10 @@ func _check_sheets() -> void:
 	_expect(calls.size() == 24, "every race has one of each class")
 	_expect(lowest >= 1, "every attribute on the roster is at least 1 (lowest %d)" % lowest)
 	var veyrath: Character = Character.template(&"veyrath").copied()
-	_expect(_line(veyrath).ends_with("STR 7  DEX 3  INT 1  PSY 1  L37 E4 P3 S3 I3"),
+	_expect(_line(veyrath).ends_with("STR 7  DEX 3  INT 1  PSY 1  L37 G3 P4 S4 I3"),
 			"Veyrath the Drake Warrior Barbarian derives by hand: %s" % _line(veyrath))
 	var wyn: Character = Character.template(&"wyn").copied()
-	_expect(_line(wyn).ends_with("STR 3  DEX 1  INT 1  PSY 7  L33 E3 P3 S6 I1"),
+	_expect(_line(wyn).ends_with("STR 3  DEX 1  INT 1  PSY 7  L33 G1 P4 S7 I1"),
 			"Wyn the Colossus Cleric Theurge derives by hand: %s" % _line(wyn))
 	_expect(Character.template(&"illyana").gender == Character.Gender.FEMALE
 			and Character.template(&"danteros").gender == Character.Gender.MALE,
@@ -88,9 +88,9 @@ func _check_sheets() -> void:
 	var deeds: PackedStringArray = []
 	for deed: Action in veyrath.deeds():
 		deeds.append(deed.display_name)
-	_expect(deeds.size() == 8 and deeds[0] == "Attack" and deeds.has("Scorch")
-			and deeds.has("Frenzy") and deeds.has("Use an Item"),
-			"the Attack, three for the race, three for the archetype, and an item: %s" % deeds)
+	_expect(deeds == PackedStringArray(["Attack", "Warrior Deed I", "Warrior Deed II",
+			"Warrior Deed III", "Scorch", "Fury", "Use an Item"]), "the Attack, the class's "
+			+ "three stand-ins, the race's Action, the archetype's, and an item: %s" % deeds)
 	_expect(veyrath.passives().size() == 1 and veyrath.passives()[0].display_name == "Bolster",
 			"a Warrior carries its class's passive")
 	pass
@@ -107,8 +107,9 @@ func _check_origin() -> void:
 	print(_line(made))
 	_expect(made.immortal() and made.cognomen == "Vanquisher of the Night",
 			"the Dreamer is immortal and titled")
-	_expect(made.attributes().dexterity == 7 and made.vitals().energy == 6,
-			"a Rogue Thief Dreamer has Dexterity 7 and 6 Energy")
+	_expect(made.attributes().dexterity == 7 and made.vitals().guard == 7
+			and made.vitals().power == 5, "a Rogue Thief Dreamer has Dexterity 7, Guard 7% and "
+			+ "5 Power")
 	var life: int = made.vitals().life
 	made.wear(Item.of(RING, 2))
 	_expect(made.vitals().life == life + 16, "a tier-2 Ring of Vigor adds 16 Life")
@@ -307,8 +308,8 @@ func _sketch(run: SaveData) -> String:
 		var marks: PackedStringArray = []
 		for scar: Scar in one.scars:
 			marks.append(scar.line())
-		bits.append("%s/%s/%s/%d/%d/%d/%d/%s/%s/%s" % [one.display_name, one.calling(),
-				one.in_party, one.level, one.hurt, one.spent, one.strain, ",".join(marks),
+		bits.append("%s/%s/%s/%d/%d/%d/%s/%s/%s" % [one.display_name, one.calling(),
+				one.in_party, one.level, one.hurt, one.strain, ",".join(marks),
 				one.attributes().line(), one.ring.title() if one.ring != null else "-"])
 	return " ".join(bits)
 

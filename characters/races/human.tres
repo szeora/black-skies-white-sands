@@ -2,13 +2,9 @@
 
 [ext_resource type="Script" path="res://characters/races/race.gd" id="1"]
 [ext_resource type="Resource" path="res://actions/library/races/human_adapt.tres" id="2"]
-[ext_resource type="Resource" path="res://actions/library/races/human_improvise.tres" id="3"]
-[ext_resource type="Resource" path="res://actions/library/races/human_resolve.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Human"
 blurb = "An intelligent being of the world, inhabiting it since its origin, able to adapt to any environment."
 action = ExtResource("2")
-spell = ExtResource("3")
-defiance = ExtResource("4")

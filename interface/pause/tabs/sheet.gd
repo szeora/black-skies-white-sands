@@ -6,7 +6,7 @@ extends MenuTab
 # =================================================================================================
 
 const EMPTY: String = "(empty)"
-const DEED_LISTS: Array[String] = ["Actions: %s", "Spells: %s", "Defiances: %s"]
+const DEED_LISTS: Array[String] = ["Actions: %s"]
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
 const CELL_SIZE: Vector2 = Vector2(146.0, 88.0)
 const LEAD_SIZE: Vector2 = Vector2(300.0, 88.0)
@@ -38,8 +38,8 @@ var _pick: Trait = null
 func tinted(text: String, shade: Color) -> String:
 	return "[color=#%s]%s[/color]" % [shade.to_html(false), text]
 
-# The whole sheet as BBCode: name, calling, attributes, pools, skills, traits and scars, each part
-# in the player's language, since the sheet's label does not translate markup of its own.
+# The whole sheet as BBCode: name, calling, attributes, fundamentals, deeds, traits and scars,
+# each part in the player's language, since the sheet's label does not translate markup of its own.
 func describe(one: Character, save_data: SaveData) -> String:
 	var score: Attributes = one.attributes()
 	var whole: Vitals = one.vitals()
@@ -57,15 +57,9 @@ func describe(one: Character, save_data: SaveData) -> String:
 		marks.append(tinted("%s %d" % [tr(Attributes.NAMES[kind]), score.value(kind)],
 				Attributes.TINTS[kind]))
 	out.append("   ".join(marks))
-	out.append(tr("Life %d / %d   Energy %d   Power %d / %d   Essence %d / %d") % [
-			one.life(), whole.life, whole.energy, one.power(), whole.power, one.essence(),
+	out.append(tr("Life %d / %d   Guard %d%%   Power %d   Essence %d / %d") % [one.life(),
+			whole.life, mini(whole.guard, Entity.GUARD_MOST), whole.power, one.essence(),
 			whole.essence])
-	out.append("")
-	for kind: Attributes.Kind in Attributes.NAMES:
-		var skills: PackedStringArray = []
-		for skill: Skills.Kind in Skills.under(kind):
-			skills.append("%s %d" % [tr(Skills.NAMES[skill]), one.skill(skill)])
-		out.append(tinted("   ".join(skills), Attributes.TINTS[kind]))
 	out.append("")
 	var paths: PackedStringArray = []
 	for path: Archetype in one.archetypes:
@@ -75,12 +69,11 @@ func describe(one: Character, save_data: SaveData) -> String:
 	for rule: Passive in one.passives():
 		rules.append(tr(rule.display_name))
 	out.append(tr("Passives: %s") % ", ".join(rules))
-	for kind: int in range(Action.KINDS.size()):
-		var deeds: PackedStringArray = []
-		for deed: Action in one.deeds():
-			if deed.kind == kind and not deed is Use:
-				deeds.append("%s (%d)" % [tr(deed.display_name), deed.cost])
-		out.append(tr(DEED_LISTS[kind]) % ", ".join(deeds))
+	var deeds: PackedStringArray = []
+	for deed: Action in one.deeds():
+		if not deed is Use:
+			deeds.append("%s (%d)" % [tr(deed.display_name), deed.cost])
+	out.append(tr(DEED_LISTS[0]) % ", ".join(deeds))
 	var picks: PackedStringArray = []
 	for pick: Trait in one.traits:
 		picks.append(tr(pick.display_name))

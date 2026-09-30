@@ -2,8 +2,6 @@
 
 [ext_resource type="Script" path="res://characters/races/race.gd" id="1"]
 [ext_resource type="Resource" path="res://actions/library/races/dreamer_dawn.tres" id="2"]
-[ext_resource type="Resource" path="res://actions/library/races/dreamer_radiance.tres" id="3"]
-[ext_resource type="Resource" path="res://actions/library/races/dreamer_daybreak.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
@@ -11,5 +9,3 @@ display_name = "Dreamer"
 blurb = "Bringer of light, an emissary of the Goddess of Darkness sent to vanquish the eternal night and rid the world of the God of Light's nightmares while He slumbers."
 immortal = true
 action = ExtResource("2")
-spell = ExtResource("3")
-defiance = ExtResource("4")

@@ -54,10 +54,10 @@ func _check_pages() -> void:
 			% sheet.grid.get_child_count())
 	var sheet_text: String = sheet.lines.text
 	_expect(sheet_text.contains("Vanquisher of the Night") and sheet_text.contains("[color=#")
-			and sheet_text.contains("Ferocity") and sheet_text.contains("Performance"),
-			"the Dreamer's sheet shows the cognomen, coloured attributes and all sixteen skills")
-	_expect(sheet_text.contains("Actions:") and sheet_text.contains("Spells:")
-			and sheet_text.contains("Defiances:"), "and what they can do, by kind")
+			and sheet_text.contains("Guard") and not sheet_text.contains("Ferocity"),
+			"the Dreamer's sheet shows the cognomen, coloured attributes and the fundamentals")
+	_expect(sheet_text.contains("Actions:") and not sheet_text.contains("Spells:")
+			and not sheet_text.contains("Defiances:"), "and what they can do")
 	_expect(sheet.slots.get_child_count() == 3, "the outfit, the ring, and where to change it")
 	await _check_stores(run)
 	await _check_system()
@@ -350,17 +350,17 @@ func _check_hud() -> void:
 	_expect(unit != null and unit.team == Entity.Team.ALLY and hud.ring.visible,
 			"an ally's turn opens with the commands up: %s" % (unit.title() if unit != null
 			else "nobody"))
-	_expect(hud.spell_button.text == "Spell" and hud.action_button.text == "Action"
-			and hud.defiance_button.text == "Defiance",
-			"Spell, Action and Defiance")
+	_expect(hud.attack_button.text == "Attack" and hud.action_button.text == "Actions"
+			and hud.item_button.text == "Item" and hud.done.text == "End Turn",
+			"Attack, Actions, Item and End Turn")
 	await _frames(90)
 	var chest: Vector2 = get_viewport().get_camera_3d().unproject_position(unit.global_position
 			+ Vector3.UP * unit.height() * BattleHud.RING_CHEST)
 	var middle: Vector2 = hud.ring.position
-	_expect(hud.spell_button.position.y < 0.0 and hud.item_button.position.y > 0.0
-			and hud.action_button.position.x < 0.0 and hud.defiance_button.position.x > 0.0
+	_expect(hud.attack_button.position.y < 0.0 and hud.item_button.position.y > 0.0
+			and hud.action_button.position.x < 0.0 and hud.done.position.x > 0.0
 			and middle.distance_to(chest) < 24.0,
-			"laid round the acting character: Spell above, Action left, Defiance right, Item "
+			"laid round the acting character: Attack above, Actions left, End Turn right, Item "
 			+ "below, the ring's middle on their chest at %s, %.0f px off" % [chest,
 			middle.distance_to(chest)])
 	var first: PanelContainer = hud.queue.get_child(0).get_child(0) as PanelContainer
@@ -378,8 +378,8 @@ func _check_hud() -> void:
 			"four portrait cards, the acting ally's leading at the right edge: %s leads, %s at %s"
 			% [hud.cards.leading().title(), lead.size, lead.position])
 	var spirit: Label = lead.find_child("Spirit", true, false) as Label
-	_expect(spirit.text.contains(" en ") and spirit.text.contains(" pw ")
-			and spirit.text.ends_with(" es"), "each card reads its pools: %s" % spirit.text)
+	_expect(spirit.text.contains(" pw ") and spirit.text.contains(" es ")
+			and spirit.text.ends_with(" gd"), "each card reads its pools: %s" % spirit.text)
 	battle.shift_focus(1)
 	await _frames(30)
 	var next: Entity = battle.watched
@@ -398,12 +398,12 @@ func _check_hud() -> void:
 	_expect(not unit.view.plate.visible, "the party's own plates stay off: their cards say it all")
 	_press(&"command_action")
 	await _frames(40)
-	_expect(hud.column.visible and not hud.ring.visible and hud.heading.text == "Action"
+	_expect(hud.column.visible and not hud.ring.visible and hud.heading.text == "Actions"
 			and battle.camera.browsing, "1 opens the Actions, and the camera turns aside")
 	var entry: DeedCard = hud.entries.get_child(0) as DeedCard
 	var faces: String = " / ".join(entry.find_children("*", "Label", true, false).map(
 			func(line: Label) -> String: return line.text))
-	_expect(entry != null and faces.begins_with("Attack / ONE ENEMY / 1 Energy")
+	_expect(entry != null and faces.contains(" / ONE ENEMY / 1 Power")
 			and entry.summary.contains("damage") and entry.size.x > entry.size.y * 3.0,
 			"laid out as wide cards, one above the other, with their price and what they do: "
 			+ "%s | %s" % [faces, entry.summary])
@@ -418,13 +418,14 @@ func _check_hud() -> void:
 	var boxes: PackedStringArray = []
 	for box: Node in hud.glossary.get_children():
 		boxes.append((box.find_children("*", "Label", true, false)[0] as Label).text)
-	_expect(hud.glossary.visible and ", ".join(boxes).contains("Energy"),
+	_expect(hud.glossary.visible and ", ".join(boxes).contains("Power")
+			and ", ".join(boxes).contains("Empowered"),
 			"and its keywords explained beside the page: %s" % ", ".join(boxes))
 	entry.pressed.emit()
 	await _frames(4)
 	_expect(battle.controller.deed != null and battle.controller.aimed != null
 			and battle.controller.aimed.team == Entity.Team.FOE,
-			"picking the Attack aims it at an enemy")
+			"picking the first Action aims it at an enemy")
 	_expect(hud.tip.visible and hud.aim.text.contains("damage"), "and previews it")
 	var shown: int = 0
 	for card: Node in hud.entries.get_children():
@@ -443,6 +444,16 @@ func _check_hud() -> void:
 			"right walks the aim to the next enemy, marked on its chest")
 	_expect(Walker.flat(facing).normalized().dot(toward) > 0.95,
 			"and the actor turns to face it: %.2f" % Walker.flat(facing).normalized().dot(toward))
+	var essence_shown: String = hud.aim.text
+	_press(&"command_empower")
+	await _frames(2)
+	_expect(battle.controller.empowering and hud.aim.text.contains("empowered")
+			and hud.aim.text.contains("Essence") and not essence_shown.contains("Essence"),
+			"3 turns it into its empowered form, priced in Essence too: %s"
+			% hud.aim.text.replace("\n", " | "))
+	_press(&"command_empower")
+	await _frames(2)
+	_expect(not battle.controller.empowering, "and 3 again turns it back")
 	_press(&"cancel")
 	await _frames(2)
 	_expect(battle.controller.deed == null and hud.column.visible
@@ -450,7 +461,7 @@ func _check_hud() -> void:
 	_press(&"cancel")
 	await _frames(2)
 	_expect(hud.ring.visible, "and again goes back to the commands")
-	var energy: int = unit.energy
+	var power: int = unit.power
 	var target: Entity = battle.side(Entity.Team.FOE)[0]
 	hud.open_group(0)
 	await _frames(1)
@@ -458,30 +469,28 @@ func _check_hud() -> void:
 	await _frames(2)
 	target.picked.emit(target)
 	var settle: int = 0
-	while (battle.runner.busy() or battle.committing()) and settle < 600:
+	while battle.runner.busy() and settle < 600:
 		await _frames(1)
 		settle += 1
-	_expect(unit.energy == energy - 1, "clicking an enemy's plate commits the Attack there")
+	_expect(unit.power == power - 1, "clicking an enemy's plate commits the Action there")
 	await _frames(4)
 	_expect(battle.cycle.current == unit and hud.ring.visible,
 			"and the turn stays, back on the ring of commands")
-	hud.open_group(int(Action.Kind.DEFIANCE))
-	await _frames(1)
-	var defy: DeedCard = hud.entries.get_child(0) as DeedCard
-	_expect(defy != null and not defy.disabled,
-			"a Defiance can still be readied after acting: %s" % defy.reason)
-	defy.pressed.emit()
+	_press(&"command_attack")
 	await _frames(2)
+	_expect(battle.controller.deed == unit.attack() and hud.column.visible,
+			"2 takes up the Attack straight from the ring")
+	power = unit.power
 	_press(&"select")
-	var held_for: int = 0
-	while (battle.runner.busy() or battle.committing() or unit.held == null) and held_for < 600:
+	await _frames(2)
+	settle = 0
+	while battle.runner.busy() and settle < 600:
 		await _frames(1)
-		held_for += 1
+		settle += 1
 	await _frames(4)
-	_expect(unit.held != null and battle.cycle.current == unit and hud.ring.visible,
-			"readied, it leaves the turn going: %s holds %s" % [unit.title(),
-			unit.held.display_name if unit.held != null else "nothing"])
-	unit.energy = 0
+	_expect(unit.power == power - 1 and battle.cycle.current == unit and hud.ring.visible,
+			"struck, a Power spent, the turn still going: %d left" % unit.power)
+	unit.power = 0
 	await _frames(30)
 	_expect(battle.cycle.current == unit,
 			"and a turn with nothing left to spend waits for End Turn")

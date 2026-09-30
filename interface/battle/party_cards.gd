@@ -197,28 +197,20 @@ func _dress(card: PanelContainer, unit: Entity, lead: bool) -> void:
 		skin.border_color = ACTING_EDGE
 	pass
 
-# The pools line under a card's Life bar.
+# The pools line under a card's Life bar: Power, Essence and Guard.
 func _spirit(unit: Entity) -> String:
 	if not unit.alive():
 		return tr("Unconscious")
 	var whole: Vitals = unit.vitals()
-	return tr("%d / %d en  %d / %d pw  %d / %d es") % [unit.energy, whole.energy, unit.power,
-			whole.power, unit.essence, whole.essence]
+	return tr("%d / %d pw  %d / %d es  %d%% gd") % [unit.power, whole.power, unit.essence,
+			whole.essence, unit.guard()]
 
-# Refills a card's marks: one chip per element stack, Condition and held Defiance.
+# Refills a card's marks: an icon for every element stack and a chip for every Condition.
 func _mark(row: HBoxContainer, unit: Entity) -> void:
 	Widgets.clear(row)
 	if not unit.alive():
 		return
-	for key: StringName in unit.stacks:
-		var kind: Element = Element.of(key)
-		row.add_child(EntityView.chip("%s %d" % [kind.display_name, unit.stacks[key]], kind.tint,
-				kind.blurb))
-	for one: Condition in unit.worn():
-		row.add_child(EntityView.chip(one.display_name, one.tint, one.blurb))
-	if unit.held != null:
-		row.add_child(EntityView.chip(tr("Defiant"), Palette.GOLD,
-				tr("Holds %s ready") % unit.held.display_name))
+	EntityView.mark_all(row, unit)
 	pass
 
 # Shows over a card which foes mean to strike that ally next, or hides the alert.

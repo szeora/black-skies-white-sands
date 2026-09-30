@@ -7,7 +7,6 @@
 script = ExtResource("1")
 display_name = "Fury"
 blurb = "Tap into the wrath of your ancestors: your Attacks deal 3 more for three turns."
-kind = 0
 target = 4
 cost = 2
 attribute = 0

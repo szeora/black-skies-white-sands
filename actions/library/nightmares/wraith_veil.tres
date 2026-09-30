@@ -6,13 +6,7 @@
 script = ExtResource("1")
 display_name = "Veil"
 blurb = "It fades from a move aimed at it: Finesse against the mover's Perception."
-kind = 2
 target = 4
 cost = 2
 attribute = 1
 might = 0.5
-check = 2
-skill = 5
-resist = 6
-answer = 1
-personal = true

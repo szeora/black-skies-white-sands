@@ -2,8 +2,8 @@ class_name Nightmare
 extends Resource
 
 # A monster (GAME.md, Nightmares): set fundamentals and attributes rather than a sheet, its own
-# actions, spells and defiances, the elements it is weak to (which wear its poise) or resists
-# (which land at half), and its poise.
+# Actions, the elements it is weak to (which wear its poise) or resists (which land at half), the
+# Conditions it is immune to, and its poise.
 
 # =================================================================================================
 # ELEMENTS
@@ -18,9 +18,9 @@ extends Resource
 # -------------------------------------------------------------------------------------------------
 
 @export var life: int = 16
-@export var energy: int = 3
-@export var power: int = 0
+@export var power: int = 4
 @export var essence: int = 0
+@export var guard: int = 0
 @export var scores: Attributes = null
 @export var poise: int = 0
 @export var heavy_blow: int = 0
@@ -39,10 +39,6 @@ extends Resource
 # =================================================================================================
 # METHODS
 # =================================================================================================
-
-# A Nightmare's skill rating, which is just the attribute behind it.
-func skill(kind: Skills.Kind) -> int:
-	return scores.value(Skills.attribute_of(kind)) if scores != null else 0
 
 # The damage one blow must deal to wear its poise: its own, or a quarter of its Life.
 func heavy() -> int:

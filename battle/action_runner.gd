@@ -3,8 +3,8 @@ extends Node
 
 # The one place a fight changes. It holds a stack of jobs, one outcome each: a deed pushed by the
 # player or the AI, or a reaction a rule or a turn's upkeep queues on top. Each job acts its deed
-# out, then applies it — blows, pools, stacks, Conditions, spent items, checks — and gives any
-# fall its own beat.
+# out, then applies it — blows, pools, stacks, Conditions, spent items — and gives any fall its
+# own beat.
 
 # =================================================================================================
 # ELEMENTS
@@ -13,10 +13,9 @@ extends Node
 signal began(outcome: Outcome)
 signal struck(blow: Hit)
 signal felled(unit: Entity)
-signal fractured(unit: Entity)
+signal broke(unit: Entity)
 signal flowed(flow: PoolChange)
 signal dosed(dose: ElementChange)
-signal checked(gate: CheckGate)
 signal ended(outcome: Outcome)
 signal settled()
 
@@ -27,7 +26,7 @@ const TELL_TIME: float = 0.9
 const FELL_TIME: float = 0.5
 const TICK_TIME: float = 0.25
 const SETTLE_LIMIT: int = 4096
-const FRACTURE_TINT: Color = Color(1.0, 0.55, 0.3)
+const BREAK_TINT: Color = Color(1.0, 0.55, 0.3)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -47,17 +46,14 @@ func setup(battle: Battle) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Queues a chosen deed, charging its cost to the actor before anything plays. Readying a
-# Defiance costs nothing yet and leaves the turn going; enacting one lets it go.
+# Queues a chosen deed, charging its Power and any Essence to the actor before anything plays.
 func push(outcome: Outcome) -> void:
 	if outcome == null or not outcome.valid:
 		return
 	var order: Order = outcome.order
 	if order != null and order.actor != null:
-		order.actor.spend(outcome.cost, order.action.pool())
-		if order.action.kind == Action.Kind.DEFIANCE and not order.readying:
-			order.actor.release_hold()
-		if order.action is Ability and (order.action as Ability).basic:
+		order.actor.spend(outcome.cost, outcome.essence)
+		if Entity.is_attack(order.listed()):
 			order.actor.notes[&"attacked"] = true
 	_stack.push_back(ActionJob.of(outcome))
 	began.emit(outcome)
@@ -149,12 +145,11 @@ func _each(unit: Entity, hook: Callable) -> void:
 		react(hook.call(one) as Outcome)
 	pass
 
-# The one place the world actually changes: blows, pools, stacks, conditions, items, a readied
-# Defiance and the checks that gate the rest.
+# The one place the world actually changes: blows, pools, stacks, conditions and items. A stack
+# of an element a Nightmare is weak to wears a point of its poise, and a burst of one as many
+# points as the stacks it burst (GAME.md, Break).
 func _apply(outcome: Outcome) -> bool:
 	var touched: Array[Entity] = []
-	if outcome.holds != null and outcome.order != null:
-		outcome.order.actor.hold(outcome.holds)
 	for blow: Hit in outcome.blows:
 		if not blow.target.alive():
 			continue
@@ -172,29 +167,20 @@ func _apply(outcome: Outcome) -> bool:
 			touched.append(flow.unit)
 	for dose: ElementChange in outcome.doses:
 		if dose.unit.alive():
-			dose.unit.add_stacks(dose.key, dose.amount, dose.source)
+			dose.unit.add_stacks(dose.key, dose.amount)
 			dosed.emit(dose)
-			if dose.amount > 0 and dose.unit.weak_to(dose.key):
-				_wear_poise(dose.unit, 1)
+			if dose.unit.weak_to(dose.key):
+				_wear_poise(dose.unit, dose.burst if dose.burst > 0 else maxi(dose.amount, 0))
 	for charm: ConditionChange in outcome.effects:
 		if not charm.unit.alive():
 			continue
 		if charm.lifted:
 			charm.unit.lift(charm.condition)
 		else:
-			charm.unit.adorn(charm.condition, charm.turns)
+			charm.unit.adorn(charm.condition, charm.turns, charm.level)
 	for gain: Reward in outcome.gains:
 		_take(gain)
 	var mourned: bool = false
-	for gate: CheckGate in outcome.gates:
-		gate.roll(_rolls)
-		checked.emit(gate)
-		for one: SkillCheck in gate.checks:
-			if one.critical:
-				_each(one.actor, func(rule: Rule) -> Outcome:
-						return rule.on_check_won(one.actor, one, _battle))
-		var branch: Outcome = gate.then if gate.landed else gate.otherwise
-		mourned = _apply(branch) or mourned
 	for unit: Entity in touched:
 		if unit.alive() or unit.down:
 			continue
@@ -251,19 +237,19 @@ func _blow_wear(blow: Hit) -> int:
 		wear += 1
 	return wear
 
-# Wears a Nightmare's poise (GAME.md, Fracture). With none left it is Fractured: it loses its next
-# turn and takes half again the damage until then, and the cycle makes its poise whole after.
+# Wears a Nightmare's poise (GAME.md, Break). With none left it is Broken: it loses its next turn
+# and takes half again the damage until then, and the cycle makes its poise whole after.
 func _wear_poise(mark: Entity, wear: int) -> void:
-	var broken: Condition = Entity.fractured_mark()
+	var broken: Condition = Entity.broken_mark()
 	if wear <= 0 or mark.poise <= 0 or not mark.alive() or mark.wears(broken):
 		return
 	mark.poise = maxi(mark.poise - wear, 0)
 	if mark.poise > 0:
-		mark.view.show_popup(tr("POISE -%d") % wear, FRACTURE_TINT)
+		mark.view.show_popup(tr("POISE -%d") % wear, BREAK_TINT)
 		return
 	mark.adorn(broken, broken.turns)
-	mark.view.show_popup(tr("FRACTURED"), FRACTURE_TINT)
-	fractured.emit(mark)
+	mark.view.show_popup(tr("BROKEN"), BREAK_TINT)
+	broke.emit(mark)
 	pass
 
 # Holds a beat over whoever just went down before the job ends.
