@@ -34,6 +34,8 @@ const PAN_RISE: float = 6.0
 const FADE_TIME: float = 0.75
 const FAR: float = 5000.0
 const CLEARANCE: float = 3.0
+const FORMATION: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(-1.0, 1.0), Vector2(1.0, 1.0),
+		Vector2(0.0, 2.0), Vector2(-2.0, 2.0), Vector2(2.0, 2.0)]
 
 const SKY_INK: Color = Color(1.0, 1.0, 1.0)
 const SAND_INK: Color = Color(0.07, 0.05, 0.05)
@@ -49,6 +51,7 @@ const SOFT_INK: Color = Color(0.20, 0.15, 0.12)
 @export var horizon_share: float = 0.38
 @export var moon_at: Vector2 = Vector2(0.76, 0.16)
 @export var party_gap: float = 1.2
+@export var party_row: float = 1.5
 
 # -------------------------------------------------------------------------------------------------
 
@@ -102,6 +105,8 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	AudioManager.play_music(&"title")
 	AudioManager.play_ambience(&"")
+	FocusKeeper.watch(menu)
+	FocusKeeper.watch(slate)
 	new_game.begun.connect(_on_begun)
 	new_game.dropped.connect(open_menu)
 	get_viewport().size_changed.connect(_frame)
@@ -128,11 +133,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _ledge() -> Vector3:
 	return terrain.ground_at(Vector3(overlook.x, 0.0, overlook.y))
 
-# Stands the party of the run last played along the edge of the overlook, side by side, facing
-# out over the desert, each in the pose they wait in.
+# Stands the party of the last played run on the ledge, all looking out over the desert, away
+# from the camera: the Dreamer at the edge, the rest in a triangle behind them (`FORMATION`).
 func _stand_party() -> void:
 	Widgets.clear(party)
 	var out: Vector2 = (toward - overlook).normalized()
+	var ahead: Vector3 = Vector3(out.x, 0.0, out.y)
 	var across: Vector3 = Vector3(-out.y, 0.0, out.x)
 	var roll: Array[Character] = _marchers()
 	for index: int in range(roll.size()):
@@ -141,11 +147,12 @@ func _stand_party() -> void:
 		party.add_child(body)
 		body.dress(one)
 		var poses: Array[StringName] = one.resting_poses()
-		body.rest(poses[index % poses.size()] if not poses.is_empty() else &"")
-		var spot: Vector3 = _ledge() + across * (float(index) - float(roll.size() - 1) * 0.5) \
-				* party_gap
+		var rests: bool = index > 0 and not poses.is_empty()
+		body.rest(poses[index % poses.size()] if rests else &"")
+		var place: Vector2 = FORMATION[mini(index, FORMATION.size() - 1)]
+		var spot: Vector3 = _ledge() + across * place.x * party_gap - ahead * place.y * party_row
 		body.global_position = terrain.ground_at(spot)
-		body.look_at(body.global_position + Vector3(out.x, 0.0, out.y), Vector3.UP, true)
+		body.look_at(body.global_position + ahead, Vector3.UP)
 	pass
 
 # The party of the run last played, or the one a new run starts with when there is none.

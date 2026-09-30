@@ -77,8 +77,9 @@ func close() -> void:
 # HOOKS
 # =================================================================================================
 
-# Starts hidden.
+# Starts hidden. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(root)
 	root.hide()
 	pass
 

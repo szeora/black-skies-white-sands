@@ -171,8 +171,9 @@ func _ready() -> void:
 		add_child(figure)
 		figure.position = _slot(index, roll.size(), roll[index])
 		var beast: Nightmare = roll[index] as Nightmare
+		figure.add_to_group(Avatar.INTERESTS)
 		if beast != null:
-			figure.set_tint(beast.tint)
+			figure.dress_nightmare(beast)
 			figure.scale = Vector3.ONE * beast.stature
 		else:
 			figure.dress(roll[index] as Character)

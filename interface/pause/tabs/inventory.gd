@@ -3,7 +3,9 @@ extends MenuTab
 
 # The party's shared possessions (GAME.md, Inventory): Sora, and the bag in pockets — Rings,
 # Consumables, General, Mystic and Key items, turned with the pocket keys. A ring is put on
-# whoever is shown beside the bag; a potion is drunk by them; a Tonic of Rebirth opens their
+# whoever is shown beside the bag, in the next of their five ring slots, which stand in a row
+# under them (a worn ring's slot takes it off, an empty one opens the Rings); a potion is drunk
+# by them; a Tonic of Rebirth opens their
 # respec (class, then archetype). Whoever is shown is picked on a reel the way Breath of the
 # Wild turns its tabs: them in the middle, the one either side of them smaller with the key that
 # brings them in beside it, the party first and then everyone at the tower by race, sliding
@@ -25,6 +27,8 @@ const NAME_TEXT: int = 16
 const SLIDE_STEP: float = 68.0
 const SLIDE_TIME: float = 0.25
 const ROW_HIGH: float = 56.0
+const SLOT_SIZE: Vector2 = Vector2(68.0, 68.0)
+const SLOT_TEXT: int = 11
 const HEAD_TINT: Color = Palette.GOLD
 const IDLE_TINT: Color = Palette.MUTED
 const WORN_TINT: Color = Color(0.68, 0.84, 1.0)
@@ -38,6 +42,7 @@ const WORN_TINT: Color = Color(0.68, 0.84, 1.0)
 @onready var who: Control = %Who
 @onready var reel: HBoxContainer = %Reel
 @onready var bust: DialogueBust = %Bust
+@onready var slots: HBoxContainer = %Slots
 @onready var worn: VBoxContainer = %Worn
 
 var filter: Filter = Filter.ALL
@@ -276,31 +281,58 @@ func _build_rows() -> void:
 			rows.add_child(_row(item, null))
 	if filter == Filter.ALL or filter == Filter.RING:
 		for one: Character in _save_data.roster:
-			if one.ring != null:
-				rows.add_child(_row(one.ring, one))
+			for ring: Item in one.rings:
+				rows.add_child(_row(ring, one))
 	_build_worn()
 	pass
 
-# What the shown Character wears and carries, beside the live preview.
+# What the shown Character wears, beside the live preview: their five ring slots in a row under
+# it, and their outfit.
 func _build_worn() -> void:
+	Widgets.clear(slots)
+	for index: int in range(Character.RING_SLOTS):
+		slots.add_child(_slot(_shown.rings[index] if index < _shown.rings.size() else null))
 	Widgets.clear(worn)
 	var outfit: Label = Label.new()
 	outfit.text = tr("Outfit: %s") % (_shown.outfit if not _shown.outfit.is_empty() else "none")
 	worn.add_child(outfit)
-	if _shown.ring == null:
-		var bare: Label = Label.new()
-		bare.text = tr("Ring: none")
-		worn.add_child(bare)
-		return
-	var pip: Button = Button.new()
-	pip.custom_minimum_size = Vector2(0.0, 40.0)
-	pip.focus_mode = Control.FOCUS_ALL
-	pip.text = tr("Ring: %s    take off") % _shown.ring.title()
-	pip.pressed.connect(func() -> void:
-			_save_data.take_ring(_shown)
-			refresh(_save_data))
-	worn.add_child(pip)
+	var room: Label = Label.new()
+	room.text = tr("Rings: %d of %d") % [_shown.rings.size(), Character.RING_SLOTS]
+	room.add_theme_color_override(&"font_color", IDLE_TINT)
+	worn.add_child(room)
 	pass
+
+# One ring slot: the ring worn there, pressed to take it off; or empty, pressed to open the
+# Rings pocket.
+func _slot(ring: Item) -> Button:
+	var pip: Button = Button.new()
+	pip.custom_minimum_size = SLOT_SIZE
+	pip.focus_mode = Control.FOCUS_ALL
+	pip.clip_text = true
+	pip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pip.add_theme_font_size_override(&"font_size", SLOT_TEXT)
+	var edge: StyleBoxFlat = StyleBoxFlat.new()
+	edge.bg_color = Palette.PANEL
+	edge.border_color = WORN_TINT if ring != null else IDLE_TINT
+	edge.set_border_width_all(1)
+	edge.set_corner_radius_all(6)
+	edge.set_content_margin_all(4.0)
+	pip.add_theme_stylebox_override(&"normal", edge)
+	if ring == null:
+		pip.text = "—"
+		pip.tooltip_text = tr("An empty ring slot")
+		pip.add_theme_color_override(&"font_color", IDLE_TINT)
+		pip.pressed.connect(func() -> void:
+				filter = Filter.RING
+				refresh(_save_data))
+		return pip
+	pip.text = ring.title()
+	pip.tooltip_text = "%s\n%s\n%s" % [ring.title(), ring.article.blurb, tr("Press to take off")]
+	pip.add_theme_color_override(&"font_color", WORN_TINT)
+	pip.pressed.connect(func() -> void:
+			_save_data.take_ring(_shown, ring)
+			refresh(_save_data))
+	return pip
 
 # The respec a Tonic of Rebirth opens: pick a class, then one of its archetypes, then drink.
 func _build_rebirth() -> void:
@@ -357,9 +389,12 @@ func _row(item: Item, bearer: Character) -> HBoxContainer:
 	row.add_child(lines)
 	if item.slot() == Article.Slot.RING:
 		if bearer != _shown:
-			row.add_child(_deed(tr("Put on %s") % _shown.display_name, func() -> void:
+			var wear: Button = _deed(tr("Put on %s") % _shown.display_name, func() -> void:
 					_save_data.wear_ring(_shown, item)
-					refresh(_save_data)))
+					refresh(_save_data))
+			wear.disabled = _shown.ring_room() <= 0
+			wear.tooltip_text = tr("Every ring slot is taken") if wear.disabled else ""
+			row.add_child(wear)
 		return row
 	var brew: Consumable = item.article as Consumable
 	if brew == null or not brew.calm_use():

@@ -10,6 +10,7 @@ extends Resource
 @export var display_name: String = ""
 @export_multiline var blurb: String = ""
 @export var immortal: bool = false
+@export var card_art: Texture2D = null
 
 # -------------------------------------------------------------------------------------------------
 

@@ -59,12 +59,17 @@ func set_alpha(alpha: float) -> void:
 func faded() -> float:
 	return _faded
 
+# Where a glance at it falls: the gem.
+func gaze_point() -> Vector3:
+	return gem.global_position
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Builds the glowing material and starts the bob and spin loops.
+# Builds the glowing material, starts the bob and spin loops, and draws the party's glances.
 func _ready() -> void:
+	add_to_group(Avatar.INTERESTS)
 	_paint = StandardMaterial3D.new()
 	_paint.albedo_color = SHINE
 	_paint.emission_enabled = true

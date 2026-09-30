@@ -13,6 +13,7 @@ extends Resource
 @export_multiline var blurb: String = ""
 @export var tint: Color = Color(0.6, 0.6, 0.6)
 @export var portrait: Texture2D = null
+@export var model: PackedScene = null
 @export var stature: float = 1.0
 
 # -------------------------------------------------------------------------------------------------

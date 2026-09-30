@@ -1,10 +1,10 @@
 class_name PlayerController
 extends StateMachine
 
-# Drives exactly the ally whose turn it is. A deed is picked from the HUD's command menu; its
-# targets light up and the aim walks along them left and right, or follows the mouse over the
-# enemies' plates and the party's cards; the empower key turns it into its empowered form and
-# back (GAME.md, Empowering) while the Essence allows; select commits it through Battle.commit().
+# Drives exactly the ally whose turn it is. A deed is taken up from the HUD's command menu, in its
+# empowered form (GAME.md, Empowering) when the menu's Empower was on; its targets light up and
+# the aim walks along them left and right, or follows the mouse over the enemies' plates and the
+# party's cards; select commits it through Battle.commit().
 
 # =================================================================================================
 # ELEMENTS
@@ -108,9 +108,9 @@ func give(made: Outcome) -> void:
 	battle.commit(made)
 	pass
 
-# Picks a deed (with an item's option for the Item command), or drops it when it is picked again
-# or can do nothing.
-func aim_with(what: Action, chosen: StringName = &"") -> void:
+# Picks a deed (with an item's option for the Item command), in its empowered form when asked and
+# it has one, or drops it when it is picked again or can do nothing.
+func aim_with(what: Action, chosen: StringName = &"", empower: bool = false) -> void:
 	if not awake or not minded() or unit == null or not current_state.interruptible():
 		return
 	elif what == null or (what == deed and chosen == option) or not unit.deeds().has(what):
@@ -121,8 +121,8 @@ func aim_with(what: Action, chosen: StringName = &"") -> void:
 		return
 	option = chosen
 	deed = what
-	empowering = false
-	empowered.emit(false)
+	empowering = empower and what.empowerable()
+	empowered.emit(empowering)
 	aimed = null
 	if _orders().is_empty():
 		deed = null
@@ -133,23 +133,6 @@ func aim_with(what: Action, chosen: StringName = &"") -> void:
 	change_state(find(&"Aiming"), true)
 	refresh_targets()
 	pass
-
-# Turns the held deed into its empowered form, or back, when it has one and the Essence for it
-# (or the form is already on), keeping the aim where the new form can still land and walking it
-# to the first unit it can otherwise.
-func toggle_empower() -> bool:
-	if deed == null or not deed.empowerable() or not current_state is ControlAiming:
-		return false
-	empowering = not empowering
-	if _orders().is_empty():
-		empowering = not empowering
-		return false
-	var roll: Array[Entity] = candidates()
-	if not roll.has(aimed):
-		aimed = roll[0] if not roll.is_empty() else null
-	empowered.emit(empowering)
-	refresh_targets()
-	return true
 
 # Announces a preview, but only when it differs from the one already shown.
 func preview(outcome: Outcome) -> void:
@@ -213,15 +196,12 @@ func refresh_targets() -> void:
 # HOOKS
 # =================================================================================================
 
-# Passes input to the current state, taking End Turn and the empower key for itself.
+# Passes input to the current state, taking End Turn for itself.
 func _unhandled_input(event: InputEvent) -> void:
 	if battle == null or not awake or not minded():
 		return
 	if event.is_action_pressed(&"end_turn"):
 		passed.emit()
-		return
-	if event.is_action_pressed(&"command_empower") and toggle_empower():
-		get_viewport().set_input_as_handled()
 		return
 	handle(event)
 	pass

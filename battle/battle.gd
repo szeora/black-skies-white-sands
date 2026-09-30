@@ -533,9 +533,10 @@ func _on_picked(deed: Action) -> void:
 		actor.view.ready_for(deed)
 	if deed != null and actor != null:
 		focus(actor)
-		camera.browse(true)
+		camera.take_aim(true)
 		_lean()
 	elif not runner.busy():
+		camera.take_aim(false)
 		camera.mark(Vector3.INF)
 		_shot()
 	_peek()
@@ -555,6 +556,7 @@ func _on_began(outcome: Outcome) -> void:
 	var aimed_at: bool = order.target != null and order.target != order.actor
 	hud.tell(Battle.deed_line(order))
 	camera.browse(false)
+	camera.take_aim(false)
 	camera.follow(order.actor, enemy_middle(order.actor))
 	camera.mark(order.target.global_position if aimed_at else Vector3.INF)
 	if aimed_at:
@@ -576,8 +578,8 @@ func _shot() -> void:
 	pass
 
 # Leans the camera toward whatever the aim is on, and turns the acting ally to face it: at a
-# single enemy it squares up to them and the camera swings round behind the ally to keep that
-# enemy straight ahead; at anyone else it faces the middle of the enemies.
+# single target it squares up to them and the camera, close behind the ally, looks straight at
+# them; at a whole side, or at themselves, it faces the middle of the enemies.
 func _lean() -> void:
 	var aim: Entity = controller.aimed
 	var actor: Entity = controller.unit
@@ -589,8 +591,7 @@ func _lean() -> void:
 		actor.view.turn_to(aim.global_position)
 	else:
 		face_foes(actor)
-	var ahead: bool = single and aim.hostile(actor)
-	camera.follow(actor, aim.global_position if ahead else enemy_middle(actor))
+	camera.follow(actor, aim.global_position if single else enemy_middle(actor))
 	pass
 
 # Shows which ally the mouse is over on the party cards.
@@ -614,18 +615,10 @@ func _on_pressed(unit: Entity) -> void:
 	controller.press()
 	pass
 
-# Draws the forecast damage over everyone a previewed deed would hit.
-func _on_previewed(outcome: Outcome) -> void:
-	for unit: Entity in units():
-		unit.view.unforecast()
+# The aim moving to another target: the camera and the actor turn to it. Nothing of what the
+# deed would do is shown; only whom it is aimed at.
+func _on_previewed(_outcome: Outcome) -> void:
 	_lean()
-	if outcome == null or controller.deed == null:
-		return
-	var owed: Dictionary[Entity, int] = {}
-	for blow: Hit in outcome.blows:
-		owed[blow.target] = owed.get(blow.target, 0) + blow.amount
-	for unit: Entity in owed:
-		unit.view.forecast(owed[unit], unit.life <= owed[unit])
 	pass
 
 # Leaving the result screen: back to the world, the tower, the title, or the host scene.
@@ -653,5 +646,6 @@ func _on_turn_asked() -> void:
 	hud.stand_down()
 	controller.sleep()
 	camera.browse(false)
+	camera.take_aim(false)
 	phase.end_turn()
 	pass

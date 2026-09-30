@@ -41,7 +41,7 @@ unique_name_in_owner = true
 current = true
 fov = 55.0
 script = ExtResource("31_lens")
-distance = 32.0
+distance = 17.0
 
 [node name="Runner" type="Node" parent="."]
 unique_name_in_owner = true

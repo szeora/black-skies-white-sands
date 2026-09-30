@@ -7,17 +7,19 @@ extends CanvasLayer
 # Expedition 33 stands its menus — Attack, Actions, Item and End Turn, each with its key until
 # the button icons arrive; a command's page on the same screen as a column of wide cards, one
 # deed a card (DeedCard), three in view at a time and scrolling with the focus, with the keywords
-# of the card in focus and its empowered form explained in boxes beside them (Glossary); once a
-# deed is aimed, the column keeps only its card and the preview under it; the party's cards along
-# the bottom right; and a short log in the corner. It tells the camera how much of the screen is
-# in use, so the shot keeps that much clear of the enemies.
+# of the card in focus and its empowered form explained in boxes beside them (Glossary), and an
+# Empower toggle that turns every card into its empowered form, paid in Essence too; once a deed
+# is taken up the whole screen steps aside and only the aim is left, with nothing of what the
+# deed would do shown; the party's cards along the bottom right; and a short log in the corner.
+# It tells the camera how much of the screen is in use, so the shot keeps that much clear of the
+# enemies.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 signal turn_asked()
-signal deed_asked(deed: Action, option: StringName)
+signal deed_asked(deed: Action, option: StringName, empowered: bool)
 signal page_opened(group: int)
 
 # -------------------------------------------------------------------------------------------------
@@ -72,8 +74,7 @@ const FLAVOUR_TINT: Color = Color(0.72, 0.7, 0.8)
 @onready var deck: ScrollContainer = %Deck
 @onready var glossary: VBoxContainer = %Glossary
 @onready var hint: Label = %Hint
-@onready var tip: PanelContainer = %Tip
-@onready var aim: Label = %Aim
+@onready var empower: Button = %Empower
 @onready var cards: PartyCards = %Cards
 @onready var banner: Label = %Banner
 @onready var log_scroll: ScrollContainer = %Scroll
@@ -89,6 +90,8 @@ var _options: Array[StringName] = []
 var _lines: PackedStringArray = []
 var _telling: bool = false
 var _playing: bool = false
+var _aiming: bool = false
+var _empowering: bool = false
 var _last_deed: Action = null
 var _last_option: StringName = &""
 
@@ -102,7 +105,7 @@ func setup(battle: Battle) -> void:
 	battle.cycle.round_opened.connect(_on_round)
 	battle.cycle.queue_changed.connect(_on_queue)
 	battle.cycle.turn_opened.connect(_on_turn)
-	battle.controller.previewed.connect(_on_preview)
+	battle.controller.previewed.connect(func(_outcome: Outcome) -> void: cards.refresh())
 	battle.controller.picked.connect(_on_picked)
 	battle.runner.ended.connect(_on_ended)
 	battle.controller.committed.connect(_on_committed)
@@ -114,12 +117,12 @@ func setup(battle: Battle) -> void:
 	screen.camera = battle.camera
 	pass
 
-# Closes the commands and the preview, for the end of a turn.
+# Closes the commands, for the end of a turn.
 func stand_down() -> void:
 	_standing = true
+	_aiming = false
 	commands.hide()
 	column.hide()
-	tip.hide()
 	hint.hide()
 	glossary.hide()
 	pass
@@ -170,28 +173,46 @@ func open_group(group: int) -> void:
 			or not _battle.acting():
 		return
 	if _battle.controller.deed != null:
-		deed_asked.emit(null, &"")
+		deed_asked.emit(null, &"", false)
 	_page = group
 	_build_page()
 	pass
 
-# Picks the acting ally's basic Attack straight from the commands: a page of its own card opens
-# with the Attack held, so the card and the preview show while it is aimed.
+# Opens the acting ally's basic Attack from the commands: a page of its own card, where it can be
+# empowered before it is taken up.
 func open_attack() -> void:
 	if _unit == null or _unit.attack() == null:
 		return
 	open_group(ATTACK_PAGE)
-	if _page == ATTACK_PAGE:
-		deed_asked.emit(_unit.attack(), &"")
 	pass
 
 # Returns to the list of commands, dropping any deed held.
 func open_root() -> void:
 	if _battle.controller.deed != null:
-		deed_asked.emit(null, &"")
+		deed_asked.emit(null, &"", false)
 	_page = ROOT_PAGE
 	_build_page()
 	pass
+
+# Turns the page's cards into their empowered forms, paid in Essence too, or back; the cards and
+# their keywords are rewritten to match, the focus kept on the card it was on.
+func toggle_empower() -> void:
+	if _page == ROOT_PAGE or _page == Entity.ITEM_GROUP or _battle.controller.deed != null:
+		return
+	var on: int = maxi(_pips.find(board.gui_get_focus_owner() as Button), 0)
+	_empowering = not _empowering
+	_build_page()
+	if on < _pips.size() and _pips[on].visible and not _pips[on].disabled:
+		_pips[on].grab_focus()
+	pass
+
+# Whether the page's cards are shown, and taken up, in their empowered forms.
+func empowering() -> bool:
+	return _empowering
+
+# Whether a deed has been taken up and the player is choosing whom it lands on.
+func aiming() -> bool:
+	return _aiming
 
 # Which page is open: a command group, ATTACK_PAGE for the Attack's own card, or ROOT_PAGE for
 # the list of commands.
@@ -217,7 +238,6 @@ func board_used() -> Vector2:
 
 # Wires the command buttons and starts with nothing up.
 func _ready() -> void:
-	tip.hide()
 	commands.hide()
 	column.hide()
 	attack_button.pressed.connect(open_attack)
@@ -226,17 +246,23 @@ func _ready() -> void:
 	done.pressed.connect(func() -> void:
 			stand_down()
 			turn_asked.emit())
-	for pip: Button in [attack_button, action_button, item_button, done]:
+	for pip: Button in [attack_button, action_button, item_button, done, empower]:
 		pip.pressed.connect(func() -> void: AudioManager.play_sound(&"pick"))
+	empower.pressed.connect(toggle_empower)
 	pass
 
-# The command hotkeys, and backing out of a group.
+# The command hotkeys, the empower key on a page, and backing out of a group.
 func _unhandled_input(event: InputEvent) -> void:
 	var pad: bool = event is InputEventJoypadButton or event is InputEventJoypadMotion
 	if _battle == null or not _battle.controller.awake or not commanding() \
 			or PauseMenu.active:
 		return
 	var at_root: bool = _page == ROOT_PAGE and _battle.controller.deed == null
+	if event.is_action_pressed(&"command_empower") and empower.is_visible_in_tree() \
+			and not empower.disabled:
+		toggle_empower()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"command_attack") and (at_root or not pad):
 		open_attack()
 		get_viewport().set_input_as_handled()
@@ -276,14 +302,13 @@ func _process(_delta: float) -> void:
 func _build_page() -> void:
 	var mine: bool = _unit != null and _unit.team == Entity.Team.ALLY and not _standing \
 			and not _playing
-	commands.visible = mine and _page == ROOT_PAGE
-	column.visible = mine and _page != ROOT_PAGE
+	commands.visible = mine and _page == ROOT_PAGE and not _aiming
+	column.visible = mine and _page != ROOT_PAGE and not _aiming
 	if not mine:
 		return
 	if screen.subject != _unit:
 		screen.stand_by(_unit)
 	page_opened.emit(_page)
-	tip.hide()
 	glossary.hide()
 	Widgets.clear(entries)
 	_pips.clear()
@@ -293,18 +318,18 @@ func _build_page() -> void:
 		_refresh()
 		_focus_root()
 		return
+	var listed: Array[Action] = []
 	if _page == ATTACK_PAGE:
-		heading.text = tr("Attack")
-		var striking: Action = _unit.attack()
-		_card(striking, &"", striking.display_name, striking.aim_text(), striking.summary(),
-				striking.blurb)
-	elif _page == Entity.ITEM_GROUP:
-		heading.text = Entity.GROUPS[_page]
+		listed.append(_unit.attack())
+	else:
+		listed = _unit.menu(_page)
+	heading.text = tr("Attack") if _page == ATTACK_PAGE else Entity.GROUPS[_page]
+	_dress_empower(listed)
+	if _page == Entity.ITEM_GROUP:
 		_build_items()
 	else:
-		heading.text = Entity.GROUPS[_page]
-		for deed: Action in _unit.menu(_page):
-			_card(deed, &"", deed.display_name, deed.aim_text(), deed.summary(), deed.blurb)
+		for deed: Action in listed:
+			_deed_card(deed)
 	_back()
 	_fit_deck()
 	_refresh()
@@ -347,15 +372,47 @@ func _build_items() -> void:
 				effect.summary() if effect != null else use.blurb, item.article.blurb)
 	pass
 
+# Shows the Empower toggle on the Attack's and the Actions' pages, lit while it is on, and barred
+# when nothing on the page has an empowered form.
+func _dress_empower(listed: Array[Action]) -> void:
+	var any: bool = false
+	for deed: Action in listed:
+		any = any or (deed != null and deed.empowerable())
+	empower.visible = _page != Entity.ITEM_GROUP
+	empower.disabled = not any
+	if not any:
+		_empowering = false
+	empower.set_pressed_no_signal(_empowering)
+	empower.text = tr("Empowered  3") if _empowering else tr("Empower  3")
+	empower.add_theme_color_override(&"font_color", ESSENCE_TINT if _empowering
+			else PLAIN_TINT)
+	empower.tooltip_text = tr("%d Essence left") % _unit.essence
+	pass
+
+# One card for a deed on the Attack's or the Actions' page, in its empowered form, priced in
+# Essence as well, while Empower is on and it has one.
+func _deed_card(deed: Action) -> void:
+	if _empowering and deed.empowerable():
+		var form: Action = deed.empowered
+		_card(deed, &"", tr("%s, empowered") % tr(deed.display_name), form.aim_text(),
+				form.summary(), deed.blurb, tr("%d Power  ·  %d Essence")
+				% [form.price(_unit), deed.empower_cost], ESSENCE_TINT)
+		return
+	_card(deed, &"", deed.display_name, deed.aim_text(), deed.summary(), deed.blurb)
+	pass
+
 # One card on a group's page: a deed (with the option it is used with, such as the item), what
-# it is called, whom it aims at, what it does and its flavour. Focused, it explains its keywords.
+# it is called, whom it aims at, what it does, its flavour, and its price (Power, unless said).
+# Focused, it explains its keywords; pressed, it takes the deed up, empowered while Empower is on.
 func _card(deed: Action, option: StringName, title: String, aim_text: String, does: String,
-		flavour: String) -> void:
+		flavour: String, price: String = "", price_tint: Color = POWER_TINT) -> void:
 	var card: DeedCard = DeedCard.new()
 	card.name = "Entry%d" % (_pips.size() + 1)
-	card.fill(title, tr("%d Power") % deed.price(_unit), POWER_TINT, aim_text, does, flavour)
+	card.fill(title, price if not price.is_empty() else tr("%d Power") % deed.price(_unit),
+			price_tint, aim_text, does, flavour)
+	var strong: bool = _empowering and deed.empowerable() and option.is_empty()
 	card.pressed.connect(func() -> void: AudioManager.play_sound(&"pick"))
-	card.pressed.connect(func() -> void: deed_asked.emit(deed, option))
+	card.pressed.connect(func() -> void: deed_asked.emit(deed, option, strong))
 	card.focus_entered.connect(_explain.bind(card, deed))
 	card.mouse_entered.connect(_explain.bind(card, deed))
 	card.focus_entered.connect(_refresh)
@@ -480,7 +537,8 @@ func _refresh() -> void:
 			pip.disabled = busy
 			continue
 		var card: DeedCard = pip as DeedCard
-		var why: String = _why(deed, _options[index])
+		var why: String = _why(deed, _options[index], _empowering and deed.empowerable()
+				and _options[index].is_empty())
 		card.bar(why)
 		card.disabled = busy or not why.is_empty()
 		card.set_pressed_no_signal(deed == _battle.controller.deed
@@ -494,14 +552,18 @@ func _refresh() -> void:
 	hint.visible = not reason.is_empty()
 	pass
 
-# Why a deed cannot be used now: the Power it is short of, or nothing to aim it at.
-func _why(deed: Action, option: StringName = &"") -> String:
+# Why a deed cannot be used now, in its empowered form when asked: the Power or the Essence it is
+# short of, or nothing to aim it at.
+func _why(deed: Action, option: StringName = &"", strong: bool = false) -> String:
 	if _unit == null or deed == null:
 		return ""
-	if not deed.affordable(_unit):
-		return tr("Not enough Power — %d of %d") % [_unit.power, deed.price(_unit)]
+	var paid: Action = deed.empowered if strong else deed
+	if not paid.affordable(_unit):
+		return tr("Not enough Power — %d of %d") % [_unit.power, paid.price(_unit)]
+	if strong and _unit.essence < deed.empower_cost:
+		return tr("Not enough Essence — %d of %d") % [_unit.essence, deed.empower_cost]
 	var orders: Array[Order] = (deed as Use).targets_for(_unit, _battle, option) \
-			if deed is Use else deed.targets(_unit, _battle)
+			if deed is Use else deed.orders(_unit, _battle, strong)
 	if orders.is_empty():
 		return tr("Nothing to aim it at")
 	return ""
@@ -666,6 +728,8 @@ func _on_turn(unit: Entity) -> void:
 	_page = ROOT_PAGE
 	_standing = false
 	_playing = false
+	_aiming = false
+	_empowering = false
 	cards.refresh()
 	tell(tr("%s's turn") % unit.title())
 	announce(tr("%s's Turn") % unit.title())
@@ -687,25 +751,31 @@ func _slide_in() -> void:
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	pass
 
-# A deed picked or dropped. Picked, the column keeps only its card, with the preview under it,
-# and lets go of the keyboard focus so the directions walk the aim, not the cards. Dropped, every
-# card comes back and focus returns to the one that was picked.
+# A deed taken up or dropped. Taken up, the whole command screen steps aside and lets go of the
+# keyboard focus, so only the aim is left and the directions walk it, with the keys for it along
+# the foot of the screen. Dropped, the page comes back with the focus on the card that was taken.
 func _on_picked(deed: Action) -> void:
-	_refresh()
-	for index: int in range(_pips.size()):
-		var held: bool = deed != null and _deeds[index] == deed \
-				and _options[index] == _battle.controller.option
-		_pips[index].visible = deed == null or held
-	_fit_deck()
 	if deed != null:
+		_aiming = true
 		_last_deed = deed
 		_last_option = _battle.controller.option
+		commands.hide()
+		column.hide()
 		glossary.hide()
 		board.gui_release_focus()
+		hint.text = tr("A and D to aim, E to confirm, Q to go back") \
+				if not _candidates_empty() else tr("E to confirm, Q to go back")
+		hint.show()
 		return
-	tip.hide()
-	if not commanding():
+	var was: bool = _aiming
+	_aiming = false
+	hint.hide()
+	if not was or _standing or _playing:
 		return
+	commands.visible = _page == ROOT_PAGE
+	column.visible = _page != ROOT_PAGE
+	page_opened.emit(_page)
+	_refresh()
 	if _page == ROOT_PAGE:
 		_focus_root()
 	elif not _pips.is_empty():
@@ -716,13 +786,13 @@ func _on_picked(deed: Action) -> void:
 		back_to.grab_focus()
 	pass
 
-# The player giving a deed: the commands step aside while it plays, so it is seen whole.
+# The player giving a deed: the commands stay aside while it plays, so it is seen whole.
 func _on_committed() -> void:
 	_playing = true
+	_aiming = false
 	commands.hide()
 	column.hide()
 	glossary.hide()
-	tip.hide()
 	hint.hide()
 	pass
 
@@ -736,27 +806,3 @@ func _on_ended(_outcome: Outcome) -> void:
 # Whether the held deed has no one to walk the aim along: aimed at a side, its user, or nobody.
 func _candidates_empty() -> bool:
 	return _battle.controller.candidates().size() <= 1
-
-# Fills the preview from an aimed deed, or hides it.
-func _on_preview(outcome: Outcome) -> void:
-	cards.refresh()
-	if outcome == null or not outcome.valid or _battle.controller.deed == null:
-		aim.text = ""
-		tip.hide()
-		return
-	var deed: Action = outcome.order.listed()
-	var lines: PackedStringArray = [tr(deed.display_name) if not outcome.order.empowered()
-			else tr("%s, empowered") % tr(deed.display_name)]
-	if not deed.blurb.is_empty():
-		lines.append(tr(deed.blurb))
-	lines.append_array(outcome.lines())
-	lines.append(tr("%d Power") % outcome.cost if outcome.essence <= 0
-			else tr("%d Power, %d Essence") % [outcome.cost, outcome.essence])
-	var keys: String = tr("A and D to aim, E to confirm, Q to go back") \
-			if not _candidates_empty() else tr("E to confirm, Q to go back")
-	if deed.empowerable():
-		keys = tr("3 to empower or not.  %s") % keys
-	lines.append(keys)
-	aim.text = "\n".join(lines)
-	tip.show()
-	pass

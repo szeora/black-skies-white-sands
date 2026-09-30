@@ -108,7 +108,7 @@ func _check_cap(run: SaveData) -> void:
 # chosen again, the levels owed once more.
 func _check_rebirth(run: SaveData) -> void:
 	var aeron: Character = run.member(&"aeron")
-	aeron.strip()
+	aeron.rings.clear()
 	var cleric: Vocation = load("res://characters/vocations/cleric.tres") as Vocation
 	var monk: Archetype = load("res://characters/archetypes/monk.tres") as Archetype
 	aeron.reborn(cleric, monk)
@@ -132,7 +132,7 @@ func _check_page(run: SaveData) -> void:
 		_expect(false, "the Party page is there")
 		return
 	PauseMenu._show_tab(&"party")
-	sheet._on_shown(run.member(&"vedomar"))
+	sheet.show_member(run.member(&"vedomar"))
 	await _frames(2)
 	var take: Button = null
 	var intellect: Button = null

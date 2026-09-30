@@ -88,7 +88,9 @@ place.
   `input_devices/joypads/ignore_joypad_on_unfocused_application` is on. Joypad buttons also send
   no echo events: a held D-pad repeats only if a `Timer` feeds `Input.parse_input_event()`.
 - **Two actions bound to the same key both fire.** If one system opens a menu on `Escape` and another
-  cancels on `Escape`, both happen — separate the bindings deliberately.
+  cancels on `Escape`, both happen — separate the bindings deliberately, and check the pad's
+  bindings as well as the keyboard's: a pad has few buttons, so two actions often share one there
+  while the keys keep them apart.
 - **A SubViewport outside a `SubViewportContainer` gets no input at all.** Offer it the events
   yourself from the main viewport's `_input`: `push_input(event, true)` with a mouse position mapped
   into its canvas (its `size_2d_override` space, not its render size), then
@@ -96,6 +98,14 @@ place.
   swallows a key the way one in the main viewport would. Forward `InputEventAction` too, or a
   probe's presses never reach it; send a pointer that leaves it one last motion off its rect, or its
   hover sticks. `grab_focus()` and `gui_release_focus()` belong to its own viewport.
+- **A menu that rebuilds its list when a button is pressed loses the focus**: the pressed button is
+  freed, nothing is focused, and the next key does nothing (a controller player is stranded).
+  Keep the focus alive per menu: note the focused control's path of child indices under the menu
+  every frame, and when the focus is gone while the menu is up, grab whatever stands at that path
+  now, or the first focusable control under the nearest node of it still there.
+- **`_unhandled_input` reaches a node's descendants before the node itself** (the group is walked
+  in reverse tree order), so a page inside a menu can take `cancel` for itself — back out of a
+  sub-mode — before the menu that owns it closes the page. Mark it handled.
 - **`Input.parse_input_event()` takes a mouse position in window pixels**, not in the stretched
   canvas: with `canvas_items` stretch on a Retina or 1440p window, a point from
   `unproject_position()` lands short. Map it with `get_tree().root.get_final_transform() * point`.

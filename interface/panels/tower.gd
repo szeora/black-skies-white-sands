@@ -33,8 +33,9 @@ func open(save_data: SaveData) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the raise and close buttons.
+# Wires the raise and close buttons. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(self)
 	lift.pressed.connect(_on_lift)
 	shut.pressed.connect(func() -> void: closed.emit())
 	hide()

@@ -38,8 +38,9 @@ func open(save_data: SaveData) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the close button.
+# Wires the close button. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(self)
 	shut.pressed.connect(func() -> void: closed.emit())
 	hide()
 	pass

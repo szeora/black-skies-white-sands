@@ -112,10 +112,13 @@ func open_settings() -> void:
 # HOOKS
 # =================================================================================================
 
-# Gathers the pages, builds the choices and wires the buttons, starting hidden, and listens for
-# a controller coming loose.
+# Gathers the pages, builds the choices and wires the buttons, starting hidden, keeps the focus
+# alive in the menu and the settings window (FocusKeeper), and listens for a controller coming
+# loose.
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	FocusKeeper.watch(root)
+	FocusKeeper.watch(settings_window)
 	root.hide()
 	settings_window.closed.connect(_on_settings_closed)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)

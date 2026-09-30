@@ -48,8 +48,9 @@ func show_result(result: BattleResult) -> void:
 # HOOKS
 # =================================================================================================
 
-# Starts hidden and wires its button.
+# Starts hidden and wires its button. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(%Shade)
 	hide()
 	onward.pressed.connect(func() -> void: moved_on.emit())
 	pass

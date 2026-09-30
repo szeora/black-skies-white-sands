@@ -179,6 +179,22 @@ func _check_title_view(title: Title) -> void:
 		small = small and foot.x < screen.x * 0.4 and foot.y > screen.y * 0.6
 	_expect(small, "the party, %d of them, small in the bottom left"
 			% title.party.get_child_count())
+	var gaze: Vector3 = Walker.flat(-title.camera.global_basis.z).normalized()
+	var away: bool = true
+	var bodies: Array[Node] = title.party.get_children()
+	var lead_ahead: float = -INF
+	var most_ahead: float = -INF
+	for index: int in range(bodies.size()):
+		var body: Node3D = bodies[index] as Node3D
+		away = away and Walker.flat(-body.global_basis.z).normalized().dot(gaze) > 0.7
+		var reach: float = body.global_position.dot(gaze)
+		if index == 0:
+			lead_ahead = reach
+		else:
+			most_ahead = maxf(most_ahead, reach)
+	_expect(away and (bodies.size() < 2 or lead_ahead > most_ahead),
+			"all of them looking out, away from the camera, the Dreamer at the edge ahead of "
+			+ "the rest")
 	var stacked: bool = title.menu.get_child_count() >= 3
 	for index: int in range(1, title.menu.get_child_count()):
 		var above: Control = title.menu.get_child(index - 1) as Control

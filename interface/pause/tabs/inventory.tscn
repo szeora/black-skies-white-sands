@@ -77,6 +77,12 @@ turn = -20.0
 distance = 5.2
 height = 0.95
 
+[node name="Slots" type="HBoxContainer" parent="Frame/Bearer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
 [node name="Worn" type="VBoxContainer" parent="Frame/Bearer"]
 unique_name_in_owner = true
 layout_mode = 2

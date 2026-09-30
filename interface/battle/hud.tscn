@@ -319,11 +319,29 @@ theme_override_styles/panel = SubResource("Style_panel")
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Heading" type="Label" parent="Board/Sheet/Column/Page/Rows"]
+[node name="Head" type="HBoxContainer" parent="Board/Sheet/Column/Page/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Heading" type="Label" parent="Board/Sheet/Column/Page/Rows/Head"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
 theme_override_font_sizes/font_size = 20
+
+[node name="Empower" type="Button" parent="Board/Sheet/Column/Page/Rows/Head"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 36)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+theme_override_styles/normal = SubResource("Style_command")
+theme_override_styles/disabled = SubResource("Style_command_off")
+theme_override_styles/hover = SubResource("Style_command_lit")
+theme_override_styles/pressed = SubResource("Style_command_lit")
+theme_override_font_sizes/font_size = 16
+text = "Empower"
 
 [node name="Deck" type="ScrollContainer" parent="Board/Sheet/Column/Page/Rows"]
 unique_name_in_owner = true
@@ -337,20 +355,6 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
-
-[node name="Tip" type="PanelContainer" parent="Board/Sheet/Column"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("Style_panel")
-
-[node name="Aim" type="Label" parent="Board/Sheet/Column/Tip"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(528, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 17
-autowrap_mode = 3
 
 [node name="Glossary" type="VBoxContainer" parent="Board/Sheet"]
 unique_name_in_owner = true

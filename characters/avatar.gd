@@ -10,6 +10,8 @@ enum Motion { GROUND, SPRINT, DASH, AIR, SLIDE, SWIM }
 # -------------------------------------------------------------------------------------------------
 
 const GROUP: StringName = &"avatars"
+const INTERESTS: StringName = &"gaze_interests"
+const INTEREST_HEIGHT: float = 1.5
 const FEET: Array[StringName] = [&"LeftFoot", &"LeftToes", &"RightFoot", &"RightToes"]
 const SHOULDERS: Array[StringName] = [&"LeftUpperArm", &"RightUpperArm"]
 const LIMBS: Array[StringName] = [&"LeftFoot", &"RightFoot", &"LeftLowerLeg", &"RightLowerLeg",
@@ -67,6 +69,9 @@ const STEEL_GLOSS: float = 0.36
 const LEATHER_SHADE: float = 0.3
 const LEATHER_ROUGH: float = 0.75
 const JOINTS_UNDER: float = 0.2
+const SHADOW: Color = Color(0.03, 0.03, 0.04)
+const SHADOW_HUE: float = 0.05
+const SHADOW_JOINTS: float = 0.5
 const SWIM_PITCH: float = 1.3
 const SWIM_TIP: float = 0.4
 const SWIM_BOB: float = 0.05
@@ -88,6 +93,7 @@ const REACT_CLIPS: Dictionary[StringName, StringName] = {
 # -------------------------------------------------------------------------------------------------
 
 @export var tint: Color = Color(0.6, 0.6, 0.6)
+@export var shadowed: bool = false
 
 # -------------------------------------------------------------------------------------------------
 
@@ -123,6 +129,8 @@ var _limbs: PackedInt32Array = PackedInt32Array()
 var _shoulders: PackedInt32Array = PackedInt32Array()
 var _bob: float = 0.0
 var _lean: LeanModifier = null
+var _gaze: GazeModifier = null
+var _gazing_at: Vector3 = Vector3.INF
 var _sunk: float = 0.0
 var _settling: bool = false
 var _gestures: int = 0
@@ -144,6 +152,39 @@ static func model_for(one: Character) -> PackedScene:
 	var path: String = MALE_MODEL if one.gender == Character.Gender.MALE \
 			and ResourceLoader.exists(MALE_MODEL) else FEMALE_MODEL
 	return load(path) as PackedScene
+
+# Turns the head toward a point in the world, as far as a neck will go, easing there; INF lets it
+# settle back to straight ahead.
+func look_toward(point: Vector3) -> void:
+	_gazing_at = point
+	if _gaze != null:
+		_gaze.target = point
+	pass
+
+# Where the head is turned toward, INF for nowhere in particular.
+func looking_toward() -> Vector3:
+	return _gazing_at
+
+# Where others look when they glance at this body: about its eyes, by its size.
+func gaze_point() -> Vector3:
+	return global_position + Vector3.UP * INTEREST_HEIGHT * scale.y
+
+# The model a Nightmare is drawn with: its own once it has one, otherwise Y Bot (X Bot until Y
+# Bot's file is dropped in), which is drawn in black.
+static func model_for_nightmare(beast: Nightmare) -> PackedScene:
+	if beast == null:
+		return null
+	if beast.model != null:
+		return beast.model
+	return load(MALE_MODEL if ResourceLoader.exists(MALE_MODEL) else FEMALE_MODEL) as PackedScene
+
+# Dresses the body as a Nightmare: its model, a mannequin drawn in black with only a breath of
+# its own colour.
+func dress_nightmare(beast: Nightmare) -> void:
+	shadowed = true
+	wear(Avatar.model_for_nightmare(beast))
+	set_tint(beast.tint if beast != null else tint)
+	pass
 
 # Dresses the body as a Character: their model, painted their colour.
 func dress(one: Character) -> void:
@@ -169,6 +210,7 @@ func wear(scene: PackedScene) -> void:
 	_player = null
 	_skeleton = null
 	_lean = null
+	_gaze = null
 	_feet = PackedInt32Array()
 	_limbs = PackedInt32Array()
 	_shoulders = PackedInt32Array()
@@ -190,6 +232,10 @@ func wear(scene: PackedScene) -> void:
 		_lean = LeanModifier.new()
 		_lean.name = "Lean"
 		_skeleton.add_child(_lean)
+		_gaze = GazeModifier.new()
+		_gaze.name = "Gaze"
+		_gaze.target = _gazing_at
+		_skeleton.add_child(_gaze)
 	_apply_colours()
 	set_alpha(_faded)
 	_pace = 0.0
@@ -526,13 +572,17 @@ func _take_materials(figure: Node3D) -> void:
 	pass
 
 # Paints a mannequin's materials in the tint, so each Character's stands apart: its plates steel
-# washed with the tint, its joints the tint darkened to leather. A Character's own model keeps its
-# own colours. The fade is kept.
+# washed with the tint, its joints the tint darkened to leather; a Nightmare's (`shadowed`) black,
+# its plates touched with a little of the tint and its joints darker still. A model of its own
+# keeps its own colours. The fade is kept.
 func _apply_colours() -> void:
 	for index: int in range(_paints.size()):
 		var own: Color = _colours[index]
 		var shown: Color = own
-		if _mannequin:
+		if _mannequin and shadowed:
+			var black: Color = SHADOW.lerp(tint, SHADOW_HUE)
+			shown = black if own.get_luminance() >= JOINTS_UNDER else black * SHADOW_JOINTS
+		elif _mannequin:
 			shown = STEEL.lerp(tint, STEEL_TINT) if own.get_luminance() >= JOINTS_UNDER \
 					else tint * LEATHER_SHADE
 		_paints[index].albedo_color = Color(shown, _faded)

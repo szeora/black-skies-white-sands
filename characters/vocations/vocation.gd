@@ -13,6 +13,7 @@ extends Resource
 @export var display_name: String = ""
 @export_multiline var blurb: String = ""
 @export var tint: Color = Color(0.6, 0.6, 0.6)
+@export var card_art: Texture2D = null
 @export var modifiers: Attributes = null
 @export var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
 

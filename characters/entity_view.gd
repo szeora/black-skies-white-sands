@@ -3,8 +3,8 @@ extends Node
 
 # How one combatant looks on the field, apart from what it is: the body and its poses, the ring
 # under it, the plate over it (the name, the Life line, under it one icon for every element stack
-# in the order they burst, and a chip per Condition), the words it means to act on, the forecast
-# of a blow, the numbers that float off it, its flash, its fall, and turning and walking it. The
+# in the order they burst, and a chip per Condition), the words it means to act on, the numbers
+# that float off it, its flash, its fall, and turning and walking it. The
 # Entity it belongs to holds the rules and the pools, hands itself over in setup(), and says when
 # anything changed, which repaints the plate; nothing here changes the fight.
 
@@ -26,6 +26,7 @@ const GIRTH: float = 0.4
 const PLATE_GAP: float = 12.0
 const TURN_TIME: float = 0.3
 const CHEST_SHARE: float = 0.6
+const HEAD_SHARE: float = 0.9
 const PICK_MARGIN: float = 6.0
 const LAID_ALPHA: float = 0.45
 const CHIP_TEXT: int = 12
@@ -58,7 +59,6 @@ const NAME_HOVER_TINT: Color = Palette.GOLD
 @onready var called: Label = %Called
 @onready var health: ProgressBar = %Health
 @onready var tally: Label = %Tally
-@onready var omen: Label = %Omen
 @onready var intent: Label = %Intent
 @onready var chips: HBoxContainer = %Chips
 
@@ -75,12 +75,15 @@ var _mark: TargetMark = null
 # METHODS
 # =================================================================================================
 
-# Takes the Entity this view draws: puts a Character's model on the body, builds the ring's
+# Takes the Entity this view draws: puts a Character's model on the body (a Nightmare's, in
+# black), builds the ring's
 # material and the target mark, wires the plate as a target picker, and repaints on every change.
 func setup(owner_entity: Entity) -> void:
 	entity = owner_entity
 	if entity.character != null:
 		body.wear(Avatar.model_for(entity.character))
+	elif entity.nightmare != null:
+		body.dress_nightmare(entity.nightmare)
 	body.set_tint(entity.tint())
 	_halo = StandardMaterial3D.new()
 	_halo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -195,17 +198,6 @@ func set_highlight(shine: Glow) -> void:
 func act(on: bool) -> void:
 	_acting = on
 	_ring()
-	pass
-
-# Shows the damage a pending action would do over the body, or KO if it would land it.
-func forecast(amount: int, lethal: bool) -> void:
-	omen.text = tr("KO") if lethal else tr("-%d") % amount
-	omen.show()
-	pass
-
-# Clears the forecast.
-func unforecast() -> void:
-	omen.hide()
 	pass
 
 # Blinks the body a colour.
@@ -337,18 +329,18 @@ static func chip(text: String, shade: Color, meaning: String) -> PanelContainer:
 # HOOKS
 # =================================================================================================
 
-# Keeps the plate, the forecast and the intent over the body's head and the target mark on its
-# chest, and hides them off-camera.
+# Keeps the plate and the intent over the body's head and the target mark on its
+# chest, and hides them off-camera; and keeps the head turned toward what matters on the field.
 func _process(_delta: float) -> void:
 	if entity == null:
 		return
+	body.look_toward(_gaze_target())
 	var camera: Camera3D = entity.get_viewport().get_camera_3d()
 	var shown: bool = camera != null and entity.visible \
 			and not camera.is_position_behind(entity.global_position)
 	var mine: bool = entity.team == Entity.Team.FOE and entity.alive()
 	plate.visible = shown and mine
 	chips.visible = chips.get_child_count() > 0
-	omen.visible = omen.visible and shown
 	intent.visible = shown and mine and not intent.text.is_empty()
 	_mark.visible = shown and entity.alive() and _glow == Glow.HOVER
 	if not shown:
@@ -361,15 +353,36 @@ func _process(_delta: float) -> void:
 	var at: Vector2 = _head(camera)
 	plate.size.y = 0.0
 	plate.position = at - Vector2(plate.size.x * 0.5, plate.size.y + PLATE_GAP)
-	omen.position = Vector2(at.x - omen.size.x * 0.5, plate.position.y - omen.size.y)
-	var roof: float = omen.position.y if omen.visible else plate.position.y
 	intent.size.y = 0.0
-	intent.position = Vector2(at.x - intent.size.x * 0.5, roof - intent.size.y)
+	intent.position = Vector2(at.x - intent.size.x * 0.5, plate.position.y - intent.size.y)
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# What this body looks at on the field: whoever is acting, when it is not them; while they act,
+# whomever they aim at; otherwise the nearest enemy standing. INF for nothing, or once fallen.
+func _gaze_target() -> Vector3:
+	var field: Battle = entity.battle
+	if field == null or not entity.alive():
+		return Vector3.INF
+	var acting: Entity = field.cycle.current
+	var seen: Entity = null
+	if acting != null and acting != entity and acting.alive():
+		seen = acting
+	elif acting == entity and field.controller.unit == entity and field.controller.aimed != null \
+			and field.controller.aimed != entity:
+		seen = field.controller.aimed
+	else:
+		var nearest: float = INF
+		for one: Entity in field.units():
+			var gap: float = one.global_position.distance_to(entity.global_position)
+			if one.alive() and one.hostile(entity) and gap < nearest:
+				nearest = gap
+				seen = one
+	return seen.global_position + Vector3.UP * seen.height() * HEAD_SHARE if seen != null \
+			else Vector3.INF
 
 # A click on the plate picks this one as the target.
 func _on_plate_input(event: InputEvent) -> void:
@@ -386,14 +399,12 @@ func _head(camera: Camera3D = null) -> Vector2:
 		return Vector2.ZERO
 	return seat.unproject_position(entity.global_position + Vector3.UP * entity.height())
 
-# How far above the head the plate, the omen and the intent stand on screen, and how wide the
-# widest of them is, in the interface's pixels; nothing for an ally, whose plate is not shown.
+# How far above the head the plate and the intent stand on screen, and how wide the wider of them
+# is, in the interface's pixels; nothing for an ally, whose plate is not shown.
 func label_extent() -> Vector2:
 	if entity == null or entity.team != Entity.Team.FOE:
 		return Vector2.ZERO
 	var high: float = plate.size.y + PLATE_GAP
-	if omen.visible:
-		high += omen.size.y
 	if not intent.text.is_empty():
 		high += intent.size.y
 	return Vector2(maxf(plate.size.x, intent.size.x), high)
@@ -416,7 +427,6 @@ func _settle_ring() -> void:
 
 # Hides everything that marks a combatant on the field, once it has fallen.
 func _lay_down_marks() -> void:
-	unforecast()
 	set_highlight(Glow.NONE)
 	act(false)
 	intend("")

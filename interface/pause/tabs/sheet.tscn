@@ -48,26 +48,44 @@ layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="Body" type="VBoxContainer" parent="Frame/Scroll"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 16
 
-[node name="Face" type="TextureRect" parent="Frame/Scroll/Body"]
+[node name="Head" type="HBoxContainer" parent="Frame/Scroll/Body"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Face" type="TextureRect" parent="Frame/Scroll/Body/Head"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(128, 128)
 layout_mode = 2
 size_flags_horizontal = 0
+size_flags_vertical = 0
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lines" type="RichTextLabel" parent="Frame/Scroll/Body"]
+[node name="Lines" type="RichTextLabel" parent="Frame/Scroll/Body/Head"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
+size_flags_horizontal = 3
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
-theme_override_font_sizes/normal_font_size = 20
+theme_override_font_sizes/normal_font_size = 18
+
+[node name="Cards" type="HBoxContainer" parent="Frame/Scroll/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Hint" type="Label" parent="Frame/Scroll/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
+theme_override_font_sizes/font_size = 15
 
 [node name="Slots" type="VBoxContainer" parent="Frame/Scroll/Body"]
 unique_name_in_owner = true

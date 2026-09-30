@@ -12,6 +12,7 @@ extends Resource
 @export var display_name: String = ""
 @export_multiline var blurb: String = ""
 @export var vocation: Vocation = null
+@export var card_art: Texture2D = null
 @export var bonus: Attributes = null
 
 # -------------------------------------------------------------------------------------------------

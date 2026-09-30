@@ -52,12 +52,18 @@ func face(toward: Vector3) -> void:
 		rotation.y = atan2(-way.x, -way.z)
 	pass
 
+# Where a glance at them falls: about their eyes.
+func gaze_point() -> Vector3:
+	return body.gaze_point()
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Dresses the body as its Character, names it, and wires the area that offers a talk.
+# Dresses the body as its Character, names it, wires the area that offers a talk, and draws the
+# party's glances.
 func _ready() -> void:
+	add_to_group(Avatar.INTERESTS)
 	if record != null:
 		body.dress(record)
 	tag.text = title()

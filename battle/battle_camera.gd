@@ -4,9 +4,10 @@ extends Camera3D
 # The battle's one camera, always tied to a character: close over an acting ally's shoulder while
 # their command screen is up, the screen just right of them, in the closest shot that keeps every
 # enemy and their plate whole and clear of it (RoomShot, worked out again only when what it
-# depends on changes); over the shoulder of whoever acts while a deed plays; in front of an
-# acting foe with the party still in view; out wide for the walk-on and the victory. It leans
-# toward whatever is aimed at, pushes in on a fall and shakes on a critical.
+# depends on changes); closer still behind their shoulder while they aim a deed, as if helping
+# them sight it, the aimed one straight ahead; over the shoulder of whoever acts while a deed
+# plays; in front of an acting foe with the party still in view; out wide for the walk-on and the
+# victory. It leans toward whatever is aimed at, pushes in on a fall and shakes on a critical.
 
 # =================================================================================================
 # ELEMENTS
@@ -64,11 +65,19 @@ const BODY_HALF: float = 0.5
 
 # -------------------------------------------------------------------------------------------------
 
+@export var aim_back: float = 1.75
+@export var aim_side: float = 0.75
+@export var aim_high: float = 1.75
+@export var aim_chest: float = 1.1
+
+# -------------------------------------------------------------------------------------------------
+
 var shot: Shot = Shot.FIELD
 var subject: Entity = null
 var toward: Vector3 = Vector3.INF
 var marked: Vector3 = Vector3.INF
 var browsing: bool = false
+var aiming: bool = false
 
 var _eye: Vector3 = Vector3.ZERO
 var _aim: Vector3 = Vector3.ZERO
@@ -115,6 +124,12 @@ func snap() -> void:
 # that keeps the enemies clear of it; or lets it go.
 func browse(on: bool) -> void:
 	browsing = on
+	pass
+
+# Draws in close behind the ally's shoulder while they aim a deed, looking straight at whatever
+# they aim at (follow() says what); or lets it go.
+func take_aim(on: bool) -> void:
+	aiming = on
 	pass
 
 # How much of the command screen is in use, in its own pixels, so the shot keeps that much of it
@@ -205,9 +220,11 @@ func _process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The seat and the aim the camera eases toward, before the shake and the punch: the room shot
-# while an ally's command screen is up, the plain shot otherwise.
+# The seat and the aim the camera eases toward, before the shake and the punch: the aiming shot
+# while an ally aims, the room shot while their command screen is up, the plain shot otherwise.
 func _goal() -> PackedVector3Array:
+	if aiming and _over_ally():
+		return _aim_shot()
 	if _making_room():
 		return _room_shot()
 	var aim: Vector3 = _aim_goal()
@@ -215,8 +232,26 @@ func _goal() -> PackedVector3Array:
 
 # Whether the shot makes room for the command screen: over an ally's shoulder with it up.
 func _making_room() -> bool:
-	return browsing and shot == Shot.SHOULDER and is_instance_valid(subject) \
+	return browsing and _over_ally()
+
+# Whether the shot rides an ally's shoulder.
+func _over_ally() -> bool:
+	return shot == Shot.SHOULDER and is_instance_valid(subject) \
 			and subject.team == Entity.Team.ALLY
+
+# The shot while an ally aims: `aim_back` behind them, `aim_side` to their right and `aim_high`
+# up, looking straight at the chest of whatever they aim at, so it stands in the middle of the
+# frame just past their shoulder.
+func _aim_shot() -> PackedVector3Array:
+	var here: Vector3 = _local(subject.global_position)
+	var at: Vector3 = toward if toward.is_finite() else here + _facing(subject) * over_ahead
+	var way: Vector3 = _flat(at - here)
+	if way.length() < 0.01:
+		way = _facing(subject)
+	way = way.normalized()
+	var seat: Vector3 = here - way * aim_back + way.cross(Vector3.UP) * aim_side \
+			+ Vector3.UP * aim_high
+	return PackedVector3Array([seat, Vector3(at.x, at.y + aim_chest, at.z)])
 
 # The room shot's seat and aim, worked out again only when something it depends on has changed:
 # the ally, what they face, how much of the screen is in use, the lens, the window, and where

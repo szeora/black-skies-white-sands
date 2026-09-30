@@ -14,6 +14,7 @@ extends Resource
 enum Gender { FEMALE, MALE }
 
 const LEVEL_CAP: int = 10
+const RING_SLOTS: int = 5
 const BASE_SCORE: int = 1
 const SCAR_LIMIT: int = 3
 const SECOND_PATH: int = 5
@@ -62,7 +63,7 @@ const RESTING_ANYONE: Array[StringName] = [&"wait", &"squat"]
 @export var hurt: int = 0
 @export var strain: int = 0
 @export var scars: Array[Scar] = []
-@export var ring: Item = null
+@export var rings: Array[Item] = []
 @export var greeting: Dialogue = null
 @export var rest_poses: Array[StringName] = []
 
@@ -101,7 +102,10 @@ func copied() -> Character:
 	made.scars = scars.duplicate()
 	made.signature = signature.duplicate()
 	made.points = points.plus(null) if points != null else null
-	made.ring = ring.duplicate() as Item if ring != null else null
+	var worn: Array[Item] = []
+	for one: Item in rings:
+		worn.append(one.duplicate() as Item)
+	made.rings = worn
 	return made
 
 # -------------------------------------------------------------------------------------------------
@@ -217,25 +221,33 @@ func passives() -> Array[Passive]:
 	for one: Trait in traits:
 		if one.passive != null and not found.has(one.passive):
 			found.append(one.passive)
-	if ring != null and ring.article is Ring:
-		var worn: Passive = (ring.article as Ring).effect_at(ring.tier)
-		if worn != null:
-			found.append(worn)
+	for ring: Item in rings:
+		if ring.article is Ring:
+			var worn: Passive = (ring.article as Ring).effect_at(ring.tier)
+			if worn != null:
+				found.append(worn)
 	return found
 
 # -------------------------------------------------------------------------------------------------
 
-# Puts a ring on and hands back the one it replaced, or null.
-func wear(item: Item) -> Item:
-	var shed: Item = ring
-	ring = item
-	return shed
+# Puts a ring on in the next free slot, of `RING_SLOTS`; refuses when every one is taken or it is
+# already worn.
+func wear(item: Item) -> bool:
+	if item == null or rings.has(item) or rings.size() >= RING_SLOTS:
+		return false
+	rings.append(item)
+	return true
 
-# Takes the ring off and hands it back, or null when there was none.
-func strip() -> Item:
-	var shed: Item = ring
-	ring = null
-	return shed
+# Takes one ring off, and says whether it was worn.
+func strip(item: Item) -> bool:
+	if not rings.has(item):
+		return false
+	rings.erase(item)
+	return true
+
+# How many more rings there is room for.
+func ring_room() -> int:
+	return RING_SLOTS - rings.size()
 
 # -------------------------------------------------------------------------------------------------
 

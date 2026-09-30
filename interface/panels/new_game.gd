@@ -51,8 +51,9 @@ func open() -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the name field, the buttons and the start button.
+# Wires the name field, the buttons and the start button. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(self)
 	called.text_changed.connect(func(_text: String) -> void: _refresh())
 	begin.pressed.connect(_on_begin)
 	back.pressed.connect(func() -> void: dropped.emit())

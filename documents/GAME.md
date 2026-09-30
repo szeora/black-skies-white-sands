@@ -38,7 +38,7 @@ Power refills at the start of every turn, and Actions cost 1 to 3 of it, so a tu
 Most Actions are aimed at one combatant, some at a whole side, some at the user. Nothing in combat is rolled except critical hits: every effect of an Action lands, bent only by the target's Guard, resistances and immunities.
 
 ### Empowering
-Every Action has one empowered form, authored with it: what it does instead when Essence is spent on it, and how much Essence that costs (for example, Gwynt empowered cleanses every stack instead of one). When an Action is chosen, the player may empower it before confirming, and the preview shows the empowered result. Essence doesn't come back between turns (only on Rest or through an item), and Night drains it, so it is the reserve kept for the turn that matters. Enemies may empower their Actions the same way, and their intents say so.
+Every Action has one empowered form, authored with it: what it does instead when Essence is spent on it, and how much Essence that costs (for example, Gwynt empowered cleanses every stack instead of one). On the Attack and Actions menus, the player turns Empower on to take an Action up in its empowered form, the menu's cards showing the empowered forms and their Essence while it is on. Once an Action is taken up only its target is chosen: nothing previews what it will do. Essence doesn't come back between turns (only on Rest or through an item), and Night drains it, so it is the reserve kept for the turn that matters. Enemies may empower their Actions the same way, and their intents say so.
 
 ### Elements
 Responsible for being the engine behind combat. Each element, when applied to a target, grants a stack of itself. The same element cannot be applied more than 3 times to a single combatant. An action that gives a fourth stack of an element bursts the stacks of that element, spending the stacks, causing damage and a specific effect. However, the amount of stacks applied during the burst is infinite, scaling the damage and the effect accordingly. For example: an enemy that has 3 Fire stacks may be the target of an Action that gives 3 more Fire stacks; in that case, 6 Fire stacks burst at the same time.
@@ -190,7 +190,7 @@ Responsible to add to the base Attributes of a character, and to give them a spe
 Perks a character picks as they level: at some levels, the character is offered a choice of traits, and takes one. A trait may raise an attribute, give a passive, or grant an Action. Each character has their own (CHARACTERS.md); the Dreamer has theirs. A Tonic of Rebirth gives them all back to be chosen again.
 
 ### Rings
-A ring is the only gear that a character may equip, each having a special effect. Armaments and armor come with the character as their outfits, which can change, but are otherwise just visual, with no real impact on gameplay. In the later development phase, that will be more transparent with model variation and stuff. Rings have different variables:
+A ring is the only gear that a character may equip, each having a special effect. A character wears up to five at once, and every one of them counts. Armaments and armor come with the character as their outfits, which can change, but are otherwise just visual, with no real impact on gameplay. In the later development phase, that will be more transparent with model variation and stuff. Rings have different variables:
 
 - **Name:** the ring's name.
 - **Tier:** the ring's own level. Can be upgraded in specific locations by a specific NPC.

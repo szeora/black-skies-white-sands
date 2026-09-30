@@ -15,7 +15,7 @@ signal loaded(slot: int)
 # -------------------------------------------------------------------------------------------------
 
 const FOLDER: String = "user://saves"
-const VERSION: int = 8
+const VERSION: int = 9
 const OLDEST: int = 2
 
 const MOVED_FOLDERS: Dictionary[String, String] = {
@@ -212,7 +212,7 @@ func _pack_record(one: Character) -> Dictionary:
 		"archetypes": _paths(one.archetypes),
 		"traits": _keys(one.traits),
 		"points": _pack_points(one.points),
-		"ring": _pack_item(one.ring),
+		"rings": _pack_items(one.rings),
 		"vocation": one.vocation.resource_path if one.vocation != null else "",
 	}
 	if one.immortal():
@@ -264,6 +264,8 @@ func _migrate(raw: Dictionary) -> Dictionary:
 				_from_six(kept)
 			7:
 				_from_seven(kept)
+			8:
+				_from_eight(kept)
 			_:
 				return {}
 		kept["version"] = step + 1
@@ -354,8 +356,20 @@ func _from_seven(kept: Dictionary) -> void:
 			continue
 		one["id"] = FINAL_NAMES.get(str(one.get("id", "")), str(one.get("id", "")))
 		var template: Character = Character.template(StringName(str(one["id"])))
-		if one.get("ring") == null and template != null and template.ring != null:
-			one["ring"] = _pack_item(template.ring)
+		if one.get("ring") == null and template != null and not template.rings.is_empty():
+			one["ring"] = _pack_item(template.rings[0])
+	pass
+
+# Version 8 to 9: a Character wears up to five rings, so the one ring each wore becomes the first
+# of their list.
+func _from_eight(kept: Dictionary) -> void:
+	for entry: Variant in kept.get("roster", []):
+		var one: Dictionary = entry as Dictionary
+		if one == null:
+			continue
+		var worn: Variant = one.get("ring")
+		one["rings"] = [worn] if worn != null else []
+		one.erase("ring")
 	pass
 
 # Rewrites the stored article paths of a bag of items.
@@ -458,7 +472,12 @@ func _unpack_record(raw: Dictionary) -> Character:
 	var kind: Vocation = _relink(raw.get("vocation", "")) as Vocation
 	if kind != null:
 		made.vocation = kind
-	made.ring = _unpack_item(raw.get("ring"))
+	var worn: Array[Item] = []
+	for entry: Variant in raw.get("rings", []) as Array:
+		var item: Item = _unpack_item(entry)
+		if item != null and worn.size() < Character.RING_SLOTS:
+			worn.append(item)
+	made.rings = worn
 	var spent: Array = raw.get("points", [0, 0, 0, 0]) as Array
 	if spent != null and spent.size() == 4:
 		made.points = Attributes.rolled(int(spent[0]), int(spent[1]), int(spent[2]),

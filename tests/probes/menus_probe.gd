@@ -102,6 +102,38 @@ func _check_pages() -> void:
 			"the Party page rows everyone but the Dreamer by race, four across: %d in %d rows"
 			% [cells, sheet.rows.get_child_count()])
 	_expect(greyed, "those marching in colour, those at the tower in greys")
+	var chief: Character = run.leader()
+	sheet.take_focus()
+	await _frames(2)
+	var first_card: FlipCard = sheet.cards.get_child(0) as FlipCard
+	_expect(sheet.cards.get_child_count() >= 3 and first_card != null
+			and first_card.kind == "Race card" and not sheet.inspecting()
+			and first_card.focus_mode == Control.FOCUS_NONE and not first_card.turned(),
+			"the sheet opens on its cards, race, class and archetype, face up, the keys left on "
+			+ "the portraits: %d cards" % sheet.cards.get_child_count())
+	_press(&"ui_down")
+	await _frames(2)
+	var on: Control = get_viewport().gui_get_focus_owner()
+	_expect(on != null and sheet.rows.is_ancestor_of(on) and sheet.shown() != chief,
+			"moving the focus to another portrait shows their sheet: %s"
+			% (sheet.shown().display_name if sheet.shown() != null else "nobody"))
+	_press(&"ui_accept")
+	await _frames(2)
+	var card_on: FlipCard = get_viewport().gui_get_focus_owner() as FlipCard
+	_expect(sheet.inspecting() and card_on != null,
+			"pressing it crosses into their sheet, on the first card")
+	await _frames(20)
+	_expect(card_on != null and card_on.turned() and card_on.back_text.contains("✦"),
+			"which turns over to show what it gives: %s" % (card_on.back_text.left(60)
+			if card_on != null else ""))
+	_press(&"cancel")
+	await _frames(2)
+	on = get_viewport().gui_get_focus_owner()
+	_expect(not sheet.inspecting() and PauseMenu.paging() and on != null
+			and sheet.rows.is_ancestor_of(on),
+			"and Q returns to the portraits, the page still open")
+	sheet.show_member(chief)
+	await _frames(1)
 	var sheet_text: String = sheet.lines.text
 	_expect(sheet_text.contains("Vanquisher of the Night") and sheet_text.contains("[color=#")
 			and sheet_text.contains("Guard") and not sheet_text.contains("Ferocity"),
@@ -188,15 +220,27 @@ func _check_stores(run: SaveData) -> void:
 	var row: HBoxContainer = _row_named(stores, "Ring of Might")
 	_expect(row != null and (row.get_child(1) as Button).text.begins_with("Put on"),
 			"the Rings pocket offers the ring to whoever is shown")
+	var had: int = aeron.rings.size()
 	(row.get_child(1) as Button).pressed.emit()
 	await _frames(1)
-	_expect(aeron.ring != null and aeron.ring.article == RING, "and puts it on Aeron")
+	_expect(aeron.rings.size() == had + 1 and aeron.rings.back().article == RING,
+			"and puts it on Aeron beside the ring he wore")
 	stores.refresh(run)
 	await _frames(1)
 	var worn: HBoxContainer = _row_named(stores, "Ring of Might")
 	_expect(worn != null and (worn.get_child(0) as Label).text.contains("worn by Aeron"),
 			"it stays listed, saying who wears it")
-	run.take_ring(aeron)
+	var filled: int = 0
+	for slot: Node in stores.slots.get_children():
+		filled += 0 if (slot as Button).text == "—" else 1
+	_expect(stores.slots.get_child_count() == Character.RING_SLOTS and filled == had + 1,
+			"five ring slots stand in a row under him, %d filled" % filled)
+	var might: Item = aeron.rings.back()
+	(stores.slots.get_child(had) as Button).pressed.emit()
+	await _frames(1)
+	_expect(not aeron.rings.has(might) and run.inventory.holds(RING) > 0,
+			"and pressing a worn one's slot takes it off into the bag")
+	stores.filter = InventoryTab.Filter.RING
 	stores.filter = InventoryTab.Filter.CONSUMABLE
 	var trev: Character = run.member(&"idris")
 	trev.hurt = 20
@@ -205,8 +249,13 @@ func _check_stores(run: SaveData) -> void:
 	await _frames(1)
 	var held: int = run.inventory.holds(POTION)
 	var sip: HBoxContainer = _row_named(stores, "Life Potion")
-	(sip.get_child(1) as Button).pressed.emit()
+	(sip.get_child(1) as Button).grab_focus()
 	await _frames(1)
+	_press(&"ui_accept")
+	await _frames(2)
+	var kept: Control = get_viewport().gui_get_focus_owner()
+	_expect(kept != null and stores.is_ancestor_of(kept),
+			"E on a button whose row is rebuilt keeps the focus in the page: %s" % kept)
 	_expect(trev.hurt == 4 and run.inventory.holds(POTION) == held - 1,
 			"a potion mends Idris outside battle: %d hurt left" % trev.hurt)
 	var veyrath: Character = run.member(&"veyrath")
@@ -554,19 +603,38 @@ func _check_hud() -> void:
 			and hud.glossary.get_combined_minimum_size().y <= room + 1.0,
 			"and its keywords explained beside the page, as many as its room holds, the pools "
 			+ "last: %s" % ", ".join(boxes))
+	var plain: String = entry.summary
+	_press(&"command_empower")
+	await _frames(2)
+	var strong: DeedCard = hud.entries.get_child(0) as DeedCard
+	var priced: String = " / ".join(strong.find_children("*", "Label", true, false).map(
+			func(line: Label) -> String: return line.text))
+	_expect(hud.empowering() and hud.empower.button_pressed and strong.title.contains("empowered")
+			and priced.contains("Essence") and strong.summary != plain,
+			"3 turns the page's cards into their empowered forms, priced in Essence too: %s | %s"
+			% [priced, strong.summary])
+	_press(&"command_empower")
+	await _frames(2)
+	_expect(not hud.empowering() and (hud.entries.get_child(0) as DeedCard).summary == plain,
+			"and 3 again turns them back")
+	entry = hud.entries.get_child(0) as DeedCard
 	entry.pressed.emit()
 	await _frames(4)
 	_expect(battle.controller.deed != null and battle.controller.aimed != null
-			and battle.controller.aimed.team == Entity.Team.FOE,
+			and battle.controller.aimed.team == Entity.Team.FOE and not battle.controller.empowering,
 			"picking the first Action aims it at an enemy")
-	_expect(hud.tip.visible and hud.aim.text.contains("damage"), "and previews it")
-	var shown: int = 0
-	for card: Node in hud.entries.get_children():
-		shown += 1 if (card as Control).visible else 0
-	_expect(shown == 1 and hud.board.gui_get_focus_owner() == null,
-			"the column keeps only the picked card, and lets go of the focus")
+	_expect(not hud.commands.visible and not hud.column.visible and not hud.screen.visible
+			and hud.board.gui_get_focus_owner() == null and hud.hint.text.contains("confirm"),
+			"and the whole menu steps aside, leaving only the aim and its keys: %s" % hud.hint.text)
 	_expect(unit.view.body.resting() == &"poise", "the actor readies it, crouched to spring: %s"
 			% unit.view.body.resting())
+	await _frames(120)
+	var target_at: Vector2 = lens.unproject_position(battle.controller.aimed.global_position
+			+ Vector3.UP * battle.camera.aim_chest)
+	var near: float = Walker.flat(lens.global_position - unit.global_position).length()
+	_expect(near < 2.5 and absf(target_at.x - frame.x * 0.5) < frame.x * 0.08,
+			"the camera draws in behind their shoulder, the aim in the middle: %.1f m back, %s"
+			% [near, target_at.round()])
 	var was: Entity = battle.controller.aimed
 	_press(&"move_right")
 	await _frames(20)
@@ -578,25 +646,25 @@ func _check_hud() -> void:
 	_expect(Walker.flat(facing).normalized().dot(toward) > 0.95,
 			"and the actor turns to face it: %.2f" % Walker.flat(facing).normalized().dot(toward))
 	await _frames(120)
-	var ahead: Vector3 = Walker.flat(aimed.global_position - lens.global_position).normalized()
-	var looking: Vector3 = Walker.flat(-lens.global_basis.z).normalized()
-	_expect(_board_clear(battle).is_empty() and ahead.dot(looking) > 0.8,
-			"the camera swings round behind them to keep it ahead, the screen still clear: %.2f %s"
-			% [ahead.dot(looking), _board_clear(battle)])
-	var essence_shown: String = hud.aim.text
-	_press(&"command_empower")
-	await _frames(2)
-	_expect(battle.controller.empowering and hud.aim.text.contains("empowered")
-			and hud.aim.text.contains("Essence") and not essence_shown.contains("Essence"),
-			"3 turns it into its empowered form, priced in Essence too: %s"
-			% hud.aim.text.replace("\n", " | "))
-	_press(&"command_empower")
-	await _frames(2)
-	_expect(not battle.controller.empowering, "and 3 again turns it back")
+	target_at = lens.unproject_position(aimed.global_position + Vector3.UP
+			* battle.camera.aim_chest)
+	_expect(absf(target_at.x - frame.x * 0.5) < frame.x * 0.08,
+			"and the camera swings round with it: %s" % target_at.round())
 	_press(&"cancel")
 	await _frames(2)
 	_expect(battle.controller.deed == null and hud.column.visible
-			and unit.view.body.resting().is_empty(), "Q drops the aim, not the list")
+			and hud.board.gui_get_focus_owner() is DeedCard
+			and unit.view.body.resting().is_empty(), "Q drops the aim, back on the page and its card")
+	_press(&"command_empower")
+	await _frames(2)
+	(hud.entries.get_child(0) as DeedCard).pressed.emit()
+	await _frames(2)
+	_expect(battle.controller.deed != null and battle.controller.empowering,
+			"a card taken up while Empower is on is aimed in its empowered form")
+	_press(&"cancel")
+	await _frames(2)
+	_press(&"command_empower")
+	await _frames(2)
 	_press(&"cancel")
 	await _frames(2)
 	_expect(hud.commands.visible, "and again goes back to the commands")
@@ -617,8 +685,13 @@ func _check_hud() -> void:
 			"and the turn stays, back on the commands")
 	_press(&"command_attack")
 	await _frames(2)
-	_expect(battle.controller.deed == unit.attack() and hud.column.visible,
-			"2 takes up the Attack straight from the commands")
+	_expect(hud.page_shown() == BattleHud.ATTACK_PAGE and hud.column.visible
+			and hud.empower.is_visible_in_tree()
+			and (hud.board.gui_get_focus_owner() as DeedCard) != null,
+			"2 opens the Attack's own card, with Empower beside it")
+	_press(&"ui_accept")
+	await _frames(2)
+	_expect(battle.controller.deed == unit.attack(), "and taking the card aims the Attack")
 	power = unit.power
 	_press(&"select")
 	await _frames(2)

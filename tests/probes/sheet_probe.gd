@@ -136,7 +136,7 @@ func _check_save() -> void:
 	sharona.take_scar(Scar.taken("Dexterity scar", Attributes.Kind.DEXTERITY))
 	run.inventory.add(RING)
 	run.wear_ring(sharona, run.inventory.fitting(Article.Slot.RING)[0])
-	sharona.ring.tier = 3
+	sharona.rings[0].tier = 3
 	var naeve: Character = run.member(&"naeve")
 	naeve.reborn(kinds[2], GameState.archetypes(kinds[2])[5])
 	run.enlist(run.member(&"ur"), false)
@@ -153,7 +153,8 @@ func _check_save() -> void:
 			and back.leader().gender == Character.Gender.MALE,
 			"the Dreamer is stored in full")
 	_expect(back.member(&"sharona").points.psyche == 1
-			and back.member(&"sharona").ring.tier == 3,
+			and back.member(&"sharona").rings.size() == 1
+			and back.member(&"sharona").rings[0].tier == 3,
 			"a level's point and a ring's tier come back")
 	_expect(back.member(&"naeve").vocation.display_name == "Wizard"
 			and back.member(&"naeve").archetype().display_name == "Enchanter",
@@ -199,9 +200,9 @@ func _check_migration() -> void:
 			"archetypes": [], "traits": [], "scars": []}]})
 	var named: SaveData = SaveManager.load_slot(2)
 	_expect(named != null and named.roster.size() == 2 and named.roster[0].id == &"aeron"
-			and named.roster[0].ring != null
-			and named.roster[0].ring.article.display_name == "Eagle Talisman"
-			and named.roster[1].id == &"idris" and named.roster[1].ring.tier == 2,
+			and named.roster[0].rings.size() == 1
+			and named.roster[0].rings[0].article.display_name == "Eagle Talisman"
+			and named.roster[1].id == &"idris" and named.roster[1].rings[0].tier == 2,
 			"a version-7 save names Adam Aeron, who puts on his Eagle Talisman, and Trevelyan "
 			+ "Idris, who keeps the ring he wore")
 	_write_save(2, {"version": 1, "day": 1, "roster": []})
@@ -310,7 +311,8 @@ func _sketch(run: SaveData) -> String:
 			marks.append(scar.line())
 		bits.append("%s/%s/%s/%d/%d/%d/%s/%s/%s" % [one.display_name, one.calling(),
 				one.in_party, one.level, one.hurt, one.strain, ",".join(marks),
-				one.attributes().line(), one.ring.title() if one.ring != null else "-"])
+				one.attributes().line(), ", ".join(one.rings.map(
+				func(worn: Item) -> String: return worn.title()))])
 	return " ".join(bits)
 
 # Waits a number of frames.

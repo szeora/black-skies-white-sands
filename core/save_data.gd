@@ -158,33 +158,30 @@ func stow(key: StringName, article: Article) -> bool:
 	inventory.add(article)
 	return true
 
-# Moves a ring from the bag, or off whoever wears it, onto a Character, bagging the one it
-# replaces.
+# Moves a ring from the bag, or off whoever wears it, into a Character's next free ring slot;
+# refuses when they have no slot free.
 func wear_ring(one: Character, item: Item) -> bool:
-	if item == null or item.slot() != Article.Slot.RING:
+	if item == null or item.slot() != Article.Slot.RING or one.ring_room() <= 0 \
+			or one.rings.has(item):
 		return false
 	var bearer: Character = bearer_of(item)
 	if bearer != null:
-		bearer.strip()
+		bearer.strip(item)
 	elif inventory.remove(item) == null:
 		return false
-	var shed: Item = one.wear(item)
-	if shed != null:
-		inventory.stow(shed)
-	return true
+	return one.wear(item)
 
-# Takes a Character's ring off and back into the bag.
-func take_ring(one: Character) -> bool:
-	var shed: Item = one.strip()
-	if shed == null:
+# Takes one of a Character's rings off and back into the bag.
+func take_ring(one: Character, item: Item) -> bool:
+	if not one.strip(item):
 		return false
-	inventory.stow(shed)
+	inventory.stow(item)
 	return true
 
 # Whoever is wearing that ring, or null.
 func bearer_of(item: Item) -> Character:
 	for one: Character in roster:
-		if one.ring == item:
+		if one.rings.has(item):
 			return one
 	return null
 
@@ -192,8 +189,7 @@ func bearer_of(item: Item) -> Character:
 func rings() -> Array[Item]:
 	var found: Array[Item] = inventory.fitting(Article.Slot.RING)
 	for one: Character in roster:
-		if one.ring != null:
-			found.append(one.ring)
+		found.append_array(one.rings)
 	return found
 
 # What a smith asks to raise a ring a tier, or -1 when it cannot go higher.

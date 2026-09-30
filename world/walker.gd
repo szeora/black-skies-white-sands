@@ -48,6 +48,8 @@ const SLIDE_STEER: float = 1.5
 const CLIMB_FROM: float = 0.2
 const CLIMB_SLOW: float = 0.6
 const DESCENT_SLOW: float = 0.8
+const GLANCE_STEP: float = 0.25
+const GLANCE_REACH: float = 10.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -77,6 +79,7 @@ var _air_dashed: bool = false
 var _falling: float = 0.0
 var _moves: AudioStreamPlayer3D = null
 var _hiss: AudioStreamPlayer3D = null
+var _glance_clock: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -228,6 +231,18 @@ func face(way: Vector3) -> void:
 # HOOKS
 # =================================================================================================
 
+# Every so often turns the head toward the nearest thing of interest close by — a Nightmare, a
+# relic, someone to talk to (Avatar.INTERESTS) — or lets it settle when there is none.
+func _process(delta: float) -> void:
+	_glance_clock -= delta
+	if _glance_clock > 0.0:
+		return
+	_glance_clock = GLANCE_STEP
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.look_toward(_interest(shown))
+	pass
+
 # Sets the floor snap so walking down a slope does not leave the ground, keeps the pace the same
 # up a slope as down it, and joins the walkers the water ripples round.
 func _ready() -> void:
@@ -348,6 +363,22 @@ func _land() -> void:
 	elif not airborne and not swimming and not is_on_floor() and velocity.y < -FALL * 0.25:
 		airborne = true
 	pass
+
+# Where the nearest thing of interest within `GLANCE_REACH` is looked at, INF for nothing near;
+# what is hidden, a boulder a pack lies as for one, draws no look.
+func _interest(shown: Avatar) -> Vector3:
+	var best: Vector3 = Vector3.INF
+	var nearest: float = GLANCE_REACH
+	for node: Node in get_tree().get_nodes_in_group(Avatar.INTERESTS):
+		var spot: Node3D = node as Node3D
+		if spot == null or spot == shown or not spot.is_visible_in_tree():
+			continue
+		var gap: float = spot.global_position.distance_to(global_position)
+		if gap < nearest:
+			nearest = gap
+			best = spot.call(&"gaze_point") if spot.has_method(&"gaze_point") \
+					else spot.global_position + Vector3.UP * Avatar.INTEREST_HEIGHT
+	return best
 
 # Tells the body how it moves, so it plays the clip for it.
 func _show_motion() -> void:

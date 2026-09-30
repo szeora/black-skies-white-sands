@@ -439,7 +439,8 @@ func _ready() -> void:
 	pass
 
 # That the party wears the Mixamo mannequins and moves them: a walk or a run while going, idle
-# once stopped, while what roams keeps its capsule; a man wears X Bot until Y Bot is dropped in.
+# once stopped, and the Nightmares the same mannequin in black; a man wears X Bot until Y Bot is
+# dropped in.
 func _check_models(world: Overworld, hero: PlayerBody) -> void:
 	var body: Avatar = hero.body
 	_expect(body.model != null and not body.shape.visible,
@@ -455,8 +456,12 @@ func _check_models(world: Overworld, hero: PlayerBody) -> void:
 			"and runs while going: %s" % going)
 	_expect(resting.ends_with("idle"), "then stands idle once stopped: %s" % resting)
 	var pack: EnemyGroup = world.actors.get_node("Pack1") as EnemyGroup
-	_expect(pack.figures[0].model == null and pack.figures[0].shape.visible,
-			"a pack of Nightmares keeps its capsules until they have models")
+	var beast: Avatar = pack.figures[0]
+	_expect(beast.model != null and not beast.shape.visible and beast.shadowed
+			and beast._paints[0].albedo_color.get_luminance() < 0.1,
+			"a pack of Nightmares wears the mannequin too, drawn in black: %s %s %s %s"
+			% [beast.model, beast.shape.visible, beast.shadowed,
+			beast._paints[0].albedo_color if not beast._paints.is_empty() else Color.WHITE])
 	var man: Character = Character.template(&"idris")
 	var mannequin: PackedScene = Avatar.model_for(man)
 	_expect(man.gender == Character.Gender.MALE and mannequin != null

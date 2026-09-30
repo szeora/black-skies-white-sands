@@ -271,7 +271,7 @@ func _check_loft_folk(loft: TowerLoft, save_data: SaveData) -> void:
 	_expect(not loft.service.visible and not loft.player.is_frozen(), "closing the shop frees you")
 	save_data.inventory.add(RING)
 	var ring: Item = save_data.inventory.fitting(Article.Slot.RING)[0]
-	_expect(save_data.wear_ring(save_data.leader(), ring) and save_data.leader().ring == ring,
+	_expect(save_data.wear_ring(save_data.leader(), ring) and save_data.leader().rings.has(ring),
 			"a ring goes on")
 	var cost: int = save_data.raise_ring_cost(ring)
 	var purse: int = save_data.inventory.currency

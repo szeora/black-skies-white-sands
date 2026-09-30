@@ -34,8 +34,9 @@ func open(save_data: SaveData) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the sleep and close buttons.
+# Wires the sleep and close buttons. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(self)
 	sleep.pressed.connect(_on_sleep)
 	shut.pressed.connect(func() -> void: closed.emit())
 	hide()

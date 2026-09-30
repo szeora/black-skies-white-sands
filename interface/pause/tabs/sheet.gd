@@ -1,6 +1,13 @@
 class_name SheetTab
 extends MenuTab
 
+# The Party page: the roster down the left as portraits, the Dreamer above and a row to each race
+# below, and the sheet of whoever is chosen on the right. The keys walk only the portraits, and
+# the sheet follows the one in focus; pressing a portrait crosses over into its sheet, whose
+# cards and level-up then take the keys, and back returns to the portraits. The sheet opens on
+# the Character's cards — their race, class and archetypes (FlipCard) — each turning over to
+# what it gives while the focus or the pointer is on it.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -14,6 +21,10 @@ const PORTRAIT: float = 52.0
 const NAME_TEXT: int = 14
 const GREY_TINT: Color = Color(0.55, 0.55, 0.6)
 const DIM_TINT: Color = Color(0.72, 0.70, 0.78)
+const RACE_TINT: Color = Color(0.62, 0.56, 0.78)
+const COST_TINT: Color = Color(1.0, 0.84, 0.4)
+const PASSIVE_TINT: Color = Color(0.86, 0.36, 0.42)
+const COST_MARK: String = "✦"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -24,9 +35,14 @@ const DIM_TINT: Color = Color(0.72, 0.70, 0.78)
 @onready var face: TextureRect = %Face
 @onready var lines: RichTextLabel = %Lines
 @onready var slots: VBoxContainer = %Slots
+@onready var body: VBoxContainer = %Body
+@onready var cards: HBoxContainer = %Cards
+@onready var hint: Label = %Hint
 
 var _save_data: SaveData = null
 var _shown: Character = null
+var _inspecting: bool = false
+var _pips: Dictionary[Character, Button] = {}
 var _raise: int = -1
 var _path: Archetype = null
 var _pick: Trait = null
@@ -62,10 +78,6 @@ func describe(one: Character, save_data: SaveData) -> String:
 			whole.life, mini(whole.guard, Entity.GUARD_MOST), whole.power, one.essence(),
 			whole.essence])
 	out.append("")
-	var paths: PackedStringArray = []
-	for path: Archetype in one.archetypes:
-		paths.append("%s (%s)" % [tr(path.display_name), tr(path.blurb)])
-	out.append(tr("Archetypes: %s") % ", ".join(paths))
 	var rules: PackedStringArray = []
 	for rule: Passive in one.passives():
 		rules.append(tr(rule.display_name))
@@ -89,13 +101,16 @@ func describe(one: Character, save_data: SaveData) -> String:
 # HOOKS
 # =================================================================================================
 
-# Repaints the page: the Dreamer above the roster, the roster a row to each race, four across
-# (GAME.md's four a race, one of each class), the sheet beside it and any level-ups owed.
+# Repaints the page, back on the portraits: the Dreamer above the roster, the roster a row to
+# each race, four across (GAME.md's four a race, one of each class), and the sheet of whoever is
+# chosen beside it.
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
+	_inspecting = false
 	if _shown == null or not save_data.roster.has(_shown):
 		_shown = save_data.leader()
 	Widgets.clear(rows)
+	_pips.clear()
 	var chief: Character = save_data.leader()
 	lead.custom_minimum_size = CELL_SIZE
 	_dress_pip(lead, chief)
@@ -115,9 +130,57 @@ func refresh(save_data: SaveData) -> void:
 	_paint()
 	pass
 
+# Puts the focus on the portrait of whoever is shown.
+func take_focus() -> void:
+	var pip: Button = _pips.get(_shown, lead)
+	pip.grab_focus()
+	pass
+
+# Back, while a sheet is being looked into, returns to the portraits instead of closing the page.
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not _inspecting or not event.is_action_pressed(&"cancel"):
+		return
+	leave_sheet()
+	get_viewport().set_input_as_handled()
+	pass
+
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Shows one Character's sheet, as moving the focus onto their portrait does.
+func show_member(one: Character) -> void:
+	if one == null or one == _shown:
+		return
+	_shown = one
+	_forget_picks()
+	for other: Character in _pips:
+		_pips[other].set_pressed_no_signal(other == one)
+	_paint()
+	pass
+
+# Crosses from the portraits into the shown Character's sheet: its cards and level-up take the
+# keys, starting on the first card.
+func look_into_sheet() -> void:
+	_inspecting = true
+	_reach_sheet(true)
+	Widgets.grab_first_focus(body)
+	pass
+
+# Leaves the sheet for the portraits again, the focus back on whoever is shown.
+func leave_sheet() -> void:
+	_inspecting = false
+	_reach_sheet(false)
+	take_focus()
+	pass
+
+# Whether the keys are in the shown Character's sheet rather than on the portraits.
+func inspecting() -> bool:
+	return _inspecting
+
+# Whose sheet is shown.
+func shown() -> Character:
+	return _shown
 
 # Every roster Character in the cells they are shown in: a row to each race, in CHARACTERS.md's
 # order, each ordered by class, whoever marches or not; anyone of another race after them.
@@ -129,7 +192,8 @@ func cells(save_data: SaveData) -> Array[Character]:
 	return found
 
 # Builds one roster portrait button, with the name under it and the calling on hover: in colour
-# for whoever marches, in greys for whoever waits at the tower.
+# for whoever marches, in greys for whoever waits at the tower. The focus on it shows its sheet;
+# pressing it crosses into that sheet.
 func _dress_pip(pip: Button, one: Character) -> void:
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.toggle_mode = true
@@ -158,16 +222,16 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	called.add_theme_font_size_override(&"font_size", NAME_TEXT)
 	called.modulate = Color.WHITE if one.in_party else GREY_TINT
 	stack.add_child(called)
-	if pip.pressed.is_connected(_on_shown):
-		pip.pressed.disconnect(_on_shown)
-	pip.pressed.connect(_on_shown.bind(one))
-	pass
-
-# Switches the sheet to the Character whose portrait was pressed.
-func _on_shown(one: Character) -> void:
-	_shown = one
-	_forget_picks()
-	refresh(_save_data)
+	for linked: Dictionary in pip.pressed.get_connections():
+		pip.pressed.disconnect(linked["callable"])
+	for linked: Dictionary in pip.focus_entered.get_connections():
+		pip.focus_entered.disconnect(linked["callable"])
+	pip.focus_entered.connect(show_member.bind(one))
+	pip.pressed.connect(func() -> void:
+			show_member(one)
+			pip.set_pressed_no_signal(true)
+			look_into_sheet())
+	_pips[one] = pip
 	pass
 
 # Drops whatever was picked toward a level-up.
@@ -183,20 +247,101 @@ func _by_race(save_data: SaveData) -> Array[Array]:
 	others.erase(save_data.leader())
 	return GameState.by_race(others)
 
-# Repaints the shown Character's portrait, sheet and equipment.
+# Repaints the shown Character's portrait, sheet, cards and equipment, their controls taking the
+# keys only while the sheet is being looked into.
 func _paint() -> void:
 	if _shown == null:
 		return
 	face.texture = _shown.portrait_image()
 	lines.text = describe(_shown, _save_data)
+	_build_cards()
 	Widgets.clear(slots)
 	slots.add_child(_worn(tr("Outfit"), _shown.outfit if not _shown.outfit.is_empty()
 			else tr(EMPTY)))
-	slots.add_child(_worn(tr("Ring"), _shown.ring.title() if _shown.ring != null
-			else tr(EMPTY)))
+	var worn: PackedStringArray = []
+	for ring: Item in _shown.rings:
+		worn.append(ring.title())
+	slots.add_child(_worn(tr("Rings %d of %d") % [_shown.rings.size(), Character.RING_SLOTS],
+			", ".join(worn) if not worn.is_empty() else tr(EMPTY)))
 	slots.add_child(_aside(tr("Rings are changed on the Inventory page.")))
 	_build_levels()
+	_reach_sheet(_inspecting)
 	pass
+
+# Lets the sheet's buttons take the keys, or keeps the keys on the portraits; the pointer reaches
+# them either way.
+func _reach_sheet(open: bool) -> void:
+	for part: Node in body.find_children("*", "BaseButton", true, false):
+		(part as BaseButton).focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
+	hint.text = tr("Q returns to the portraits") if open \
+			else tr("E looks into %s's sheet") % (_shown.display_name if _shown != null else "")
+	pass
+
+# Lays out the shown Character's cards: their race, their class, and each archetype they follow.
+func _build_cards() -> void:
+	Widgets.clear(cards)
+	if _shown.race != null:
+		cards.add_child(_race_card(_shown.race))
+	if _shown.vocation != null:
+		cards.add_child(_class_card(_shown.vocation))
+	for path: Archetype in _shown.archetypes:
+		cards.add_child(_path_card(path))
+	pass
+
+# A race's card: what it is, and its Action.
+func _race_card(race: Race) -> FlipCard:
+	var back: PackedStringArray = [tr(race.blurb)] if not race.blurb.is_empty() else []
+	if race.action != null:
+		back.append(_deed_text(race.action))
+	return _card(tr("Race card"), tr(race.display_name), race.card_art, RACE_TINT,
+			"\n\n".join(back))
+
+# A class's card: the attributes it adds, its passive and its Attack.
+func _class_card(kind: Vocation) -> FlipCard:
+	var back: PackedStringArray = [_gains(kind.modifiers)]
+	if kind.passive != null:
+		back.append(_passive_text(kind.passive))
+	if kind.attack != null:
+		back.append(_deed_text(kind.attack))
+	return _card(tr("Class card"), tr(kind.display_name), kind.card_art, kind.tint,
+			"\n\n".join(back))
+
+# An archetype's card: the attributes it adds, its passive when it has one, and its Action.
+func _path_card(path: Archetype) -> FlipCard:
+	var back: PackedStringArray = [_gains(path.bonus)]
+	if path.passive != null:
+		back.append(_passive_text(path.passive))
+	if path.action != null:
+		back.append(_deed_text(path.action))
+	var tint: Color = path.vocation.tint if path.vocation != null else RACE_TINT
+	return _card(tr("Archetype card"), tr(path.display_name), path.card_art, tint,
+			"\n\n".join(back))
+
+# One card, filled.
+func _card(kind: String, called: String, art: Texture2D, tint: Color, back: String) -> FlipCard:
+	var card: FlipCard = FlipCard.new()
+	card.fill(kind, called, art, tint, back)
+	return card
+
+# The attributes something adds, each in its colour, or nothing when it adds none.
+func _gains(score: Attributes) -> String:
+	var marks: PackedStringArray = []
+	if score != null:
+		for kind: Attributes.Kind in Attributes.NAMES:
+			if score.value(kind) != 0:
+				marks.append(tinted("%+d %s" % [score.value(kind), tr(Attributes.TAGS[kind])],
+						Attributes.TINTS[kind]))
+	return "  ".join(marks) if not marks.is_empty() else tinted(tr("No attributes"), DIM_TINT)
+
+# A passive as a card writes it: marked as one, its name, and what it does.
+func _passive_text(rule: Passive) -> String:
+	return "%s  [b]%s[/b]\n%s" % [tinted(tr("Passive"), PASSIVE_TINT), tr(rule.display_name),
+			Glossary.marked(tr(rule.blurb))]
+
+# An Action as a card writes it: its Power, its name, and what it does.
+func _deed_text(deed: Action) -> String:
+	return "%s  [b]%s[/b]\n%s" % [tinted("%d %s" % [deed.cost, COST_MARK], COST_TINT),
+			tr(deed.display_name), Glossary.marked(deed.summary())]
 
 # Builds the level-up section: a point for one attribute, the trait on offer if the tree has
 # one, and at the fifth level any second archetype, then the button that takes the level.
@@ -273,7 +418,7 @@ func _on_taken() -> void:
 	_shown.level_up(_raise as Attributes.Kind, _pick,
 			_path if _shown.second_path_due() else null)
 	_forget_picks()
-	refresh(_save_data)
+	_paint()
 	pass
 
 # One row of what a Character carries: its name and what it is.

@@ -120,18 +120,33 @@ func _check_mystic() -> void:
 			"the Moon Shard lays Light on the whole party: %s" % made.lines())
 	pass
 
-# That a ring is worn, one at a time, and its tier multiplies what it grants.
+# That up to five rings are worn at once, each granting what it does, and a tier multiplies it.
 func _check_rings() -> void:
 	var one: Character = Character.template(&"aeron").copied()
-	one.strip()
+	for worn: Item in one.rings.duplicate():
+		one.strip(worn)
 	var plain: int = _attack_on(one)
 	var ring: Item = Item.of(MIGHT, 1)
-	_expect(one.wear(ring) == null and one.ring == ring, "a ring goes on the hand")
+	_expect(one.wear(ring) and one.rings.size() == 1 and one.rings[0] == ring,
+			"a ring goes on the hand")
 	_expect(_attack_on(one) == plain + 1, "a Ring of Might adds 1 to Attacks")
 	ring.tier = 3
 	_expect(_attack_on(one) == plain + 3, "at the third tier, 3")
+	var second: Item = Item.of(MIGHT, 1)
+	_expect(one.wear(second) and _attack_on(one) == plain + 4,
+			"a second ring is worn beside the first, and both count")
+	one.strip(second)
+	var extra: Array[Item] = []
+	for index: int in range(Character.RING_SLOTS - 1):
+		extra.append(Item.of(MIGHT, 1))
+	for worn: Item in extra:
+		one.wear(worn)
+	_expect(one.rings.size() == Character.RING_SLOTS and one.ring_room() == 0
+			and not one.wear(Item.of(MIGHT, 1)), "five at most: a sixth is refused")
+	for worn: Item in extra:
+		one.strip(worn)
 	var glass: Item = Item.of(HOURGLASS, 2)
-	_expect(one.wear(glass) == ring, "a second ring replaces the first")
+	_expect(one.wear(glass) and one.rings.size() == 2, "the Hourglass beside the Might")
 	var unit: Entity = _find(&"aeron")
 	unit.character = one
 	unit.rebuild()

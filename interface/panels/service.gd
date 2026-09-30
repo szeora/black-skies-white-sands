@@ -43,8 +43,9 @@ func open(save_data: SaveData, npc: Npc) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the close button and starts hidden.
+# Wires the close button and starts hidden. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(self)
 	shut.pressed.connect(func() -> void: closed.emit())
 	hide()
 	pass
