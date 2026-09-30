@@ -25,11 +25,11 @@ msgstr ""
 msgid " from %s"
 msgstr ""
 
-#: battle/battle.gd:169
+#: battle/battle.gd:186
 msgid " on %s"
 msgstr ""
 
-#: battle/battle.gd:171
+#: battle/battle.gd:188
 msgid " on every enemy"
 msgstr ""
 
@@ -37,7 +37,7 @@ msgstr ""
 msgid "!  Targeted by %s"
 msgstr ""
 
-#: battle/battle.gd:469
+#: battle/battle.gd:490
 msgid "%d %s burst on %s"
 msgstr ""
 
@@ -89,11 +89,11 @@ msgstr ""
 msgid "%s  %s joins the tower."
 msgstr ""
 
-#: battle/battle.gd:474
+#: battle/battle.gd:495
 msgid "%s %s on %s"
 msgstr ""
 
-#: battle/battle.gd:467
+#: battle/battle.gd:488
 msgid "%s BURST %d"
 msgstr ""
 
@@ -105,7 +105,7 @@ msgstr ""
 msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
 msgstr ""
 
-#: battle/battle.gd:420
+#: battle/battle.gd:437
 msgid "%s falls"
 msgstr ""
 
@@ -113,7 +113,7 @@ msgstr ""
 msgid "%s fell on day %d, the journey is over"
 msgstr ""
 
-#: battle/battle.gd:295
+#: battle/battle.gd:312
 msgid "%s is Broken"
 msgstr ""
 
@@ -129,15 +129,15 @@ msgstr ""
 msgid "%s reaches level %d: %d more Life, and a point into one attribute%s"
 msgstr ""
 
-#: core/save_data.gd:265
+#: core/save_data.gd:266
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
-#: battle/battle.gd:175
+#: battle/battle.gd:192
 msgid "%s uses %s%s"
 msgstr ""
 
-#: battle/battle.gd:173
+#: battle/battle.gd:190
 msgid "%s uses %s, empowered,%s"
 msgstr ""
 
@@ -1153,7 +1153,7 @@ msgstr ""
 msgid "I am {name}, {calling}. The tower is quiet tonight."
 msgstr ""
 
-#: characters/entity.gd:401
+#: characters/entity.gd:403
 msgid "IMMUNE"
 msgstr ""
 

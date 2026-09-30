@@ -56,13 +56,6 @@ theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 15
 horizontal_alignment = 1
 
-[node name="Chips" type="HBoxContainer" parent="Plate"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 2
-alignment = 1
-
 [node name="Health" type="ProgressBar" parent="Plate"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 16)
@@ -83,6 +76,13 @@ theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Chips" type="HBoxContainer" parent="Plate"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 2
+alignment = 1
 
 [node name="Intent" type="Label" parent="."]
 unique_name_in_owner = true

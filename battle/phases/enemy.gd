@@ -23,9 +23,9 @@ func exit() -> void:
 	(machine as TurnCycle).close_turn()
 	pass
 
-# The enemy's turn: plan, then commit the plan, and plan again until nothing is worth doing.
-# Whatever it does spends what it declared, whether it was that deed or the declaration was
-# dropped.
+# The enemy's turn: the next step of what it declared (or what takes its place), committed, and
+# the step taken off, again until none is left; a unit that declared nothing plans until nothing
+# is worth doing.
 func process(_delta: float) -> State:
 	var battle: Battle = actor as Battle
 	var cycle: TurnCycle = machine as TurnCycle
@@ -40,8 +40,9 @@ func process(_delta: float) -> State:
 		return next_state
 	var plan: Outcome = unit.tactics().plan(unit, battle)
 	if plan == null:
-		unit.declared = null
+		unit.declared.clear()
 		return after_enemy
-	unit.declared = null
+	if not unit.declared.is_empty():
+		unit.declared.pop_front()
 	battle.commit(plan)
 	return next_state

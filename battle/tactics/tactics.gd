@@ -3,9 +3,10 @@ extends Resource
 
 # A brain for anything the AI plays: it enumerates every order of every deed, as itself and as
 # its empowered form, resolves each (the same outcome() the preview and the runner use, so they
-# can never disagree), scores the valid ones and takes the best. It says what it will do a turn
-# ahead (declare()), holds to that when the turn comes (hold_to()), and weighs what its allies
-# have already declared as done.
+# can never disagree), scores the valid ones and takes the best. It says what its whole next turn
+# will be (declare(): every deed in order, played out on a quiet copy of the field so a deed can
+# build on the one before), holds to that step by step when the turn comes (hold_to()), and weighs
+# what its allies have already declared as done.
 
 # =================================================================================================
 # ELEMENTS
@@ -18,6 +19,7 @@ const FRIENDLY_SCALE: float = 2.0
 const DECLARE_EDGE: float = 0.0
 const FRAIL_WORTH: float = 16.0
 const BOOST_WORTH: float = 4.0
+const STEPS_MOST: int = 4
 const GUARD_WORTH: float = 0.5
 const POWER_WORTH: float = 6.0
 
@@ -43,36 +45,77 @@ static var last_plan_ms: float = 0.0
 # METHODS
 # =================================================================================================
 
-# The best deed this unit can take now, after holding to what it declared (hold_to()), or null
-# when nothing beats the stir edge, timed for the planner's monitor (`last_plan_ms`); the enemy
-# phase plans again after each deed until nothing is worth doing.
+# The next deed this unit takes: the next step of what it declared, held to (hold_to()); or, a
+# unit that declared nothing, the best deed over the stir edge, or null; timed for the planner's
+# monitor (`last_plan_ms`). The enemy phase plans again after each deed until nothing is left.
 func plan(actor: Entity, battle: Battle) -> Outcome:
 	var started: int = Time.get_ticks_usec()
-	var held: Outcome = hold_to(actor, battle)
-	var chosen: Outcome = held if held != null else _best(actor, battle, stir_edge)
+	var chosen: Outcome = hold_to(actor, battle) if not actor.declared.is_empty() \
+			else _best(actor, battle, stir_edge)
 	Tactics.last_plan_ms = float(Time.get_ticks_usec() - started) / 1000.0
 	return chosen
 
-# What this unit means to do on its next turn, said now: the best deed it could take with its
-# Power whole and its Essence as it is. Anything worth doing at all is declared, even under the
-# stir edge, since a foe that says what it will do and then idles tells the party nothing.
-func declare(actor: Entity, battle: Battle) -> Intent:
+# What this unit means to do on its whole next turn, said now (GAME.md, Intents): deed after
+# deed, each the best it could take with the Power and Essence the ones before leave it, each
+# worked out on the field as the ones before would leave it — played out quietly on every unit
+# and put back after, so nothing is ever shown changing. Anything worth doing at all is
+# declared, even under the stir edge, since a foe that says what it will do and then idles tells
+# the party nothing.
+func declare(actor: Entity, battle: Battle) -> Array[Intent]:
+	var steps: Array[Intent] = []
 	if not actor.alive():
-		return null
-	var had: int = actor.power
-	actor.power = actor.vitals().power + actor.carry()
-	var best: Outcome = _best(actor, battle, DECLARE_EDGE)
-	actor.power = had
-	return Intent.of(best) if best != null else null
+		return steps
+	var saved: Dictionary[Entity, Array] = {}
+	for unit: Entity in battle.units():
+		saved[unit] = unit.state()
+		unit.quiet = true
+	actor.renew()
+	while steps.size() < STEPS_MOST:
+		var best: Outcome = _best(actor, battle, DECLARE_EDGE)
+		if best == null:
+			break
+		steps.append(Intent.of(best))
+		Tactics.suppose(best)
+	for unit: Entity in saved:
+		unit.restore(saved[unit])
+		unit.quiet = false
+	return steps
 
-# The deed this unit declared, while it still means anything and can be paid for, or null. The
-# enemy phase spends the declaration once anything is done (PhaseEnemy.process()).
+# The next step of what this unit declared, as it now stands: the step itself while it still
+# means anything and can be paid for, or else the best deed that takes its place (GAME.md: an
+# enemy whose mark is gone chooses something else for that Action), or null once nothing is left
+# to do. The enemy phase takes the step off once the deed is done (PhaseEnemy.process()).
 func hold_to(actor: Entity, battle: Battle) -> Outcome:
-	var aim: Intent = actor.declared
-	if aim == null or not aim.standing() or not aim.deed.affordable(actor, aim.essence):
-		return null
-	var made: Outcome = aim.deed.outcome(aim.order(), battle)
-	return made if made.valid else null
+	while not actor.declared.is_empty():
+		var aim: Intent = actor.declared.front()
+		if aim.standing() and aim.deed.affordable(actor, aim.essence):
+			var made: Outcome = aim.deed.outcome(aim.order(), battle)
+			if made.valid:
+				return made
+		var instead: Outcome = _best(actor, battle, DECLARE_EDGE)
+		if instead != null:
+			return instead
+		actor.declared.pop_front()
+	return null
+
+# Plays an outcome out on the field without anyone seeing: the units it touches must be quiet.
+# The blows land at their plain amount, and the actor pays for it.
+static func suppose(made: Outcome) -> void:
+	var actor: Entity = made.order.actor if made.order != null else null
+	if actor != null:
+		actor.spend(made.cost, made.essence)
+	for blow: Hit in made.blows:
+		blow.target.wound(blow.amount)
+	for flow: PoolChange in made.flows:
+		flow.unit.flow(flow.pool, flow.amount)
+	for dose: ElementChange in made.doses:
+		dose.unit.add_stacks(dose.key, dose.amount)
+	for charm: ConditionChange in made.effects:
+		if charm.lifted:
+			charm.unit.lift(charm.condition)
+		else:
+			charm.unit.adorn(charm.condition, charm.turns, charm.level)
+	pass
 
 # One outcome's total worth: what it does, the kills, and the Power and Essence it costs.
 func score(outcome: Outcome, battle: Battle) -> float:
@@ -130,15 +173,16 @@ func _best(actor: Entity, battle: Battle, edge: float) -> Outcome:
 					top = mark
 	return best
 
-# What the actor's allies have declared they will do, as outcomes: every standing intent but the
-# actor's own.
+# What the actor's allies have declared they will do, as outcomes: every standing step of every
+# intent but the actor's own.
 func _claims(actor: Entity, battle: Battle) -> Array[Outcome]:
 	var found: Array[Outcome] = []
 	for other: Entity in battle.units():
-		var aim: Intent = other.declared
-		if other != actor and not actor.hostile(other) and aim != null and aim.standing() \
-				and aim.outcome != null:
-			found.append(aim.outcome)
+		if other == actor or actor.hostile(other):
+			continue
+		for aim: Intent in other.declared:
+			if aim.standing() and aim.outcome != null:
+				found.append(aim.outcome)
 	return found
 
 # The harm the actor's allies have declared against each unit, on average.

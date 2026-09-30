@@ -128,15 +128,19 @@ func commit(made: Outcome) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Has a unit the AI plays say what it will do on its next turn (Tactics.declare()); the party
+# Has a unit the AI plays say what its whole next turn will be (Tactics.declare()); the party
 # declares nothing.
 func declare(unit: Entity) -> void:
 	if unit == null or not unit.alive():
 		return
-	unit.declared = unit.tactics().declare(unit, self) if unit.team == Entity.Team.FOE else null
+	if unit.team == Entity.Team.FOE:
+		unit.declared = unit.tactics().declare(unit, self)
+	else:
+		unit.declared.clear()
 	pass
 
-# Shows what every foe has declared: the words over it, and on the card of everyone it means
+# Shows what every foe has declared: a line over it for every deed of its turn (the same deed at
+# the same mark twice running as one line, "×2"), and on the card of everyone any of them means
 # harm an alert naming it. How hard each will land shows only when someone in the party has
 # Foresight.
 func show_intents() -> void:
@@ -145,15 +149,28 @@ func show_intents() -> void:
 		seer = seer or unit.foresight()
 	var named: Dictionary[Entity, Array] = {}
 	for unit: Entity in units():
-		var aim: Intent = unit.declared if unit.declared != null \
-				and unit.declared.standing() else null
-		var harmful: bool = aim != null and aim.harmful()
-		unit.view.intend(aim.label(seer) if aim != null else "", harmful)
-		if not harmful:
-			continue
-		for one: Entity in units():
-			if aim.aims_at(one):
-				named.get_or_add(one, []).append(unit)
+		var told: PackedStringArray = []
+		var runs: Array[int] = []
+		var harmful: bool = false
+		for aim: Intent in unit.declared:
+			if not aim.standing():
+				continue
+			var line: String = aim.label(seer)
+			if not told.is_empty() and told[-1] == line:
+				runs[-1] += 1
+			else:
+				told.append(line)
+				runs.append(1)
+			if not aim.harmful():
+				continue
+			harmful = true
+			for one: Entity in units():
+				if aim.aims_at(one) and not named.get(one, []).has(unit):
+					named.get_or_add(one, []).append(unit)
+		for index: int in range(told.size()):
+			if runs[index] > 1:
+				told[index] = "%s  ×%d" % [told[index], runs[index]]
+		unit.view.intend("\n".join(told), harmful)
 	for unit: Entity in units():
 		var attackers: Array[Entity] = []
 		for one: Variant in named.get(unit, []):
@@ -418,11 +435,15 @@ func _join(unit: Entity) -> void:
 # whoever meant to strike it next picks someone else.
 func _on_felled(unit: Entity) -> void:
 	hud.tell(tr("%s falls") % unit.title())
-	unit.declared = null
+	unit.declared.clear()
 	unit.threats.clear()
 	for other: Entity in units():
-		if other != unit and other.declared != null and other.declared.target == unit:
-			declare(other)
+		if other == unit:
+			continue
+		for aim: Intent in other.declared:
+			if aim.target == unit and other != cycle.current:
+				declare(other)
+				break
 	_fallen[unit.team] = _fallen.get(unit.team, 0) + 1
 	var dies: bool = permadeath and unit.character != null and not unit.character.immortal()
 	if unit.character != null and unit.team == Entity.Team.ALLY and not dies:
@@ -498,7 +519,7 @@ func _on_settled() -> void:
 # is everyone on the first round.
 func _on_round_opened(_number: int) -> void:
 	for unit: Entity in units():
-		if unit.declared == null:
+		if unit.declared.is_empty():
 			declare(unit)
 	show_intents()
 	pass

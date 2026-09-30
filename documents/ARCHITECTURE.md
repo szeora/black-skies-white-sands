@@ -610,14 +610,16 @@ the victory. It leans toward whatever is aimed at (`mark()`), pushes in on a fal
 shakes on a critical (`jolt()`, which the setting turns off), and never sinks into the ground;
 `snap()` puts it at its goal at once.
 
-**Every foe says what it will do** (GAME.md, Intents). `Battle.declare(unit)` asks the brain for an
-`Intent` (`battle/intent.gd`: a deed and whom it names, with its forecast) and keeps it on
-`Entity.declared`; the party declares nothing. It runs for every foe when a round opens, for a foe
-when its turn closes, and again for anyone whose named target falls. `show_intents()` repaints it:
-the words over the foe's plate ("Bleeding Crunch > Wanderer", "(n)" added when anyone in the party
-has Foresight), and on the party card of everyone it means harm **a red alert naming it**
-("! Targeted by Husk, Wraith", `Entity.threats`, `PartyCards._warn()`). A deed on every enemy names
-the whole party. The line along the ground and the red ring under the target that used to show it
+**Every foe says what its whole next turn will be** (GAME.md, Intents). `Battle.declare(unit)`
+asks the brain for its turn, deed after deed, each an `Intent` (`battle/intent.gd`: a deed, plain
+or empowered, whom it names, and its forecast), and keeps them in order on `Entity.declared`; the
+party declares nothing. It runs for every foe when a round opens, for a foe when its turn closes,
+and again for anyone one of whose deeds names someone who falls (except the unit acting, which
+replaces the step as it comes). `show_intents()` repaints it: a line over the foe's plate for
+every deed ("Bleeding Crunch > Wanderer", the same deed at the same mark running on as one line,
+"×3", ", empowered" when it will be, "(n)" added when anyone in the party has Foresight), and on
+the party card of everyone any of them means harm **a red alert naming it** ("! Targeted by Husk,
+Wraith", `Entity.threats`, `PartyCards._warn()`). A deed on every enemy names the whole party. The line along the ground and the red ring under the target that used to show it
 were dropped (Roberto: the words over the foe already say it).
 
 **The fight narrates itself** — every deed (said to be empowered when it is), burst, spending,
@@ -634,11 +636,13 @@ Character has left, the spoils), hands it to `GameState.finish_battle()`, shows 
 
 ## 12. Enemy tactics — `battle/tactics/tactics.gd`
 
-A `Tactics` resource sits on a Nightmare (or a Character the AI plays). `plan(actor, battle)` holds
-to the declared intent first (`hold_to()`), otherwise takes the best of every order of every deed,
-plain and empowered (`Action.orders(actor, battle, empower)`), resolved through `outcome()` and
-scored — or nothing, when nothing beats `stir_edge`. The enemy phase plans again after each deed,
-so a foe spends its Power on as many deeds as are worth it.
+A `Tactics` resource sits on a Nightmare (or a Character the AI plays). `plan(actor, battle)` takes
+the next step of what it declared (`hold_to()`): the step itself while its mark still stands and it
+can be paid for, else the best deed that takes its place, else the step is dropped. A unit that
+declared nothing takes the best of every order of every deed, plain and empowered
+(`Action.orders(actor, battle, empower)`), resolved through `outcome()` and scored — or nothing,
+when nothing beats `stir_edge`. The enemy phase takes a step off `Entity.declared` with every deed
+it commits, and ends the turn once none is left.
 
 ```
 score = worth(outcome) + kills × kill_weight − Power × cost_weight − Essence × essence_weight
@@ -654,8 +658,13 @@ worth = expected damage × harm_weight          capped at what the target can st
                                                  Essence and Life for the levels it adds
 ```
 
-**Saying it first.** `declare()` is the same search run with the unit's Power whole; anything worth
-over `DECLARE_EDGE` is declared, even under the stir edge.
+**Saying it first.** `declare()` plays the unit's next turn out: every unit's state is saved
+(`Entity.state()`) and made `quiet` (no `changed`, no popups), the unit's Power refilled as its turn
+would (`renew()`), and then, up to `STEPS_MOST` (4) times, the best deed worth over `DECLARE_EDGE`
+is taken and played out on the field (`Tactics.suppose()`: its blows at their plain amount, pools,
+stacks and Conditions), so the next step is worked out on the field the last one leaves — stacks
+laid by one step can burst in the next. Then everything is put back (`restore()`). Nothing on the
+field is ever seen changing.
 **Allies plan around each other**: harm another has declared on a unit is spent from what it can
 still take, and a Condition another has promised is worth nothing twice.
 
@@ -1813,7 +1822,7 @@ placeholders waiting for what goes in them.
 | `BattleHud` | Battle (`interface/battle/hud.gd`) | In the project's own Godot theme: the turn order and the round across the top, the commands in a ring round the acting character, a command's cards in a column down the left with their keywords beside it and the preview under the picked card, the log at the top right, the party's cards along the bottom right, the Defy prompt in the middle. Nothing it shows while the player chooses covers an enemy or its plate (the menus probe checks it); while a deed the player gave plays out, the commands step aside and come back as the ring (`committed`) |
 | Turn order | Battle (`BattleHud._chip`) | One boxed portrait per unit in turn order with its Life bar under it, and below it a small tinted square for every element stack (grouped, in the order they burst) and every Condition; the acting one first, larger and edged in gold, allies edged blue and foes red; under it "Round N" |
 | Commands | Battle (`BattleHud`) | Theme buttons in a **ring round the acting character** (`Ring`), its middle held on their chest as the camera sees it (`_place_ring()`, eased, kept on screen), the way Persona and Expedition 33 lay theirs out: **Attack** above (2), **Actions** (1) to the left, **End Turn** (Enter) to the right and **Item** (4) below, each with its key in small text as a placeholder for the button icons to come; the ring opens out as an ally's turn opens and whenever the turn comes back to the player. Attack takes up the class's Attack at once (`open_attack()`); Actions and Item open **a column of wide cards** down the left (`Column`), one above the other, then Back: one `DeedCard` (`interface/battle/deed_card.gd`) a deed, the way Expedition 33 lays out its skills — its name, whom it is aimed at (`Action.aim_text()`) and its price in Power along the top, and **what it does in plain words** read off its data under that (`Action.summary()`: whole sentences, "Deals 6 damage plus half Strength. Lays 1 Air and 1 Bolt.", or the deed's own `rules`, which the kits probe checks), its keywords coloured; an item's card reads its effect. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2"). **The card in focus is explained** in boxes beside the column, level with it (`Glossary`, `interface/battle/glossary.gd`): its flavour first, then its **empowered form** and its Essence, then every element and Condition it names, by its own resource's name and blurb, and the fundamentals, attributes and rules (the burst) it leans on, placeholders from GAME.md. Once a deed is picked the column keeps only its card, with the preview under it |
-| Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name, its Life bar reading "n / m" and under it an icon for every element stack, in the order they burst (placeholder squares with the element's initial, `EntityView.stack_icon()`), and a chip for every Condition with its level; the forecast of an aimed deed above, and its intent above that ("Bleeding Crunch > Wanderer"), warm when it means harm. The name turns gold under the aim, and a **target mark** (`TargetMark`, `interface/battle/target_mark.gd`) breathes on the chest of whoever the deed would land on — red when hostile, blue on a friend, on every unit a deed on a whole side reaches. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off |
+| Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name, its Life bar reading "n / m" and under it an icon for every element stack, in the order they burst (placeholder squares with the element's initial, `EntityView.stack_icon()`), and a chip for every Condition with its level; the forecast of an aimed deed above, and its intent above that, a line a deed of its next turn ("Bleeding Crunch > Wanderer  ×2"), warm when it means harm. The name turns gold under the aim, and a **target mark** (`TargetMark`, `interface/battle/target_mark.gd`) breathes on the chest of whoever the deed would land on — red when hostile, blue on a friend, on every unit a deed on a whole side reaches. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off |
 | `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: name, Life bar, "n / m pw  n / m es  g% gd" (Power, Essence and Guard) and the same stack icons and Condition chips. The watched ally's card leads at the right edge at full size, edged in gold; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). A red tab over a card names every foe whose declared intent falls on that ally ("! Targeted by Husk, Wraith"). A card is how the mouse aims at an ally: edged blue when it can be aimed at, gold under the pointer |
 | Preview | Battle (`BattleHud._on_preview`) | While a deed is aimed, under its card: its name ("…, empowered" when it is), its blurb, every line of its outcome — blows with their critical odds, stacks laid or spent, bursts and the Conditions at their levels — its cost in Power and Essence, and the keys ("3 to empower or not" when it has a form) |
 | Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Aeron defies!") |
@@ -2176,7 +2185,7 @@ Every number here exists to be overwritten.
 | The starting run | The Dreamer alone and 2 Life Potions |
 | Encounters | Lone Wisp 20 xp, 4 Sora; Husk Pack and Wraith Coven 40, 8; Warband 80, 16; Golem Ambush 70, 14; the Deep 200, 32 |
 | AI weights | kill 24, Power 0.25, Essence 2 a point, stir edge 4 |
-| Intents | Declared when worth over 0, with the Power of a whole turn |
+| Intents | A whole turn declared, up to 4 deeds, each worth over 0, within the Power of a whole turn |
 | Break | Poise worn 1 by each stack of a weakness laid, a point a stack when it bursts, 1 by a critical, 1 by a blow of a quarter of Life; Broken for 1 turn at × 1.5 damage taken |
 | The command ring | Round the chest (half the body's height): Attack 200 px above, Actions and End Turn 200 px either side, Item 200 px below; kept 16 px inside the screen and under the turn order, easing at 12 a second |
 | Battle timings | Blow 0.25 s, mourn 0.5 s, shift 0.25 s, hit-stop 0.1 s at 0.2 speed |
@@ -2326,7 +2335,7 @@ time — never a frame count, since headless frames spin at about 5 µs each whi
 its thread, and a probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time
 cap for the same reason — restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 744 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 745 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 

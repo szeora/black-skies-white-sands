@@ -40,22 +40,41 @@ func _ready() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# That every foe says what it will do when a round opens, shown over it and as an alert on the card
-# of whoever it names, the party declaring nothing, and the foe holding to it when its turn comes.
+# That every foe says what its whole next turn will be when a round opens, a line over it for every
+# deed within its Power, and as an alert on the card of whoever any of them names; that declaring
+# changes nothing on the field; the party declaring nothing; and the foe holding to it, step by
+# step, when its turn comes.
 func _check_intents(battle: Battle) -> void:
+	var before: String = _field(battle)
 	battle.cycle.open_round()
+	_expect(_field(battle) == before, "declaring whole turns plays them out and puts the field "
+			+ "back: nothing on it changed")
 	var declared: int = 0
+	var longest: int = 0
 	for unit: Entity in battle.units():
 		if unit.team == Entity.Team.ALLY:
-			_expect(unit.declared == null, "%s, of the party, declares nothing" % unit.title())
+			_expect(unit.declared.is_empty(), "%s, of the party, declares nothing" % unit.title())
 			continue
-		if unit.declared != null:
-			declared += 1
-			_expect(unit.view.intent.text.begins_with(unit.declared.order().listed().display_name),
-					"%s says %s" % [unit.title(), unit.view.intent.text])
-	_expect(declared == battle.side(Entity.Team.FOE).size(), "every foe declares")
+		if unit.declared.is_empty():
+			continue
+		declared += 1
+		longest = maxi(longest, unit.declared.size())
+		var power: int = 0
+		for step: Intent in unit.declared:
+			power += step.outcome.cost
+		var shown: PackedStringArray = unit.view.intent.text.split("\n")
+		var deeds: int = 0
+		for line: String in shown:
+			deeds += int(line.get_slice("×", 1)) if line.contains("×") else 1
+		_expect(deeds == unit.declared.size()
+				and shown[0].begins_with(unit.declared[0].order().listed().display_name)
+				and power <= unit.vitals().power + unit.carry(),
+				"%s declares %d deeds within its %d Power, a line each (the same twice, ×2): %s"
+				% [unit.title(), unit.declared.size(), unit.vitals().power, " | ".join(shown)])
+	_expect(declared == battle.side(Entity.Team.FOE).size() and longest >= 2,
+			"every foe declares, and a turn holds more than one deed: %d at most" % longest)
 	var husk: Entity = _foe(battle, "Husk")
-	var aim: Intent = husk.declared
+	var aim: Intent = husk.declared[0]
 	var card: PanelContainer = battle.hud.cards.card_of(aim.target) if aim.target != null \
 			else null
 	var alert: PanelContainer = card.get_node(^"Over/Alert") as PanelContainer \
@@ -66,7 +85,7 @@ func _check_intents(battle: Battle) -> void:
 	var held: Outcome = husk.tactics().plan(husk, battle)
 	_expect(held != null and held.order.listed() == aim.order().listed()
 			and held.order.target == aim.target,
-			"the Husk holds to what it declared")
+			"the Husk holds to the first deed it declared")
 	_expect(not husk.view.intent.text.contains("("), "how hard it lands is hidden without Foresight")
 	var seer: Character = _fresh("belanor")
 	var mage: Entity = _find(battle, &"dreamer")
@@ -247,21 +266,21 @@ func _check_falls(battle: Battle) -> void:
 func _autoplay(battle: Battle) -> void:
 	battle.cycle.rush()
 	battle.cycle.victory_pause = 0.25
-	var said: Dictionary[Entity, Intent] = {}
+	var said: Dictionary[Entity, Array] = {}
 	var tally: Array[int] = [0, 0, 0, 0]
 	battle.cycle.turn_opened.connect(func(unit: Entity) -> void:
-			if unit.team == Entity.Team.FOE and unit.declared != null:
-				said[unit] = unit.declared)
+			if unit.team == Entity.Team.FOE and not unit.declared.is_empty():
+				said[unit] = unit.declared.duplicate())
 	battle.runner.began.connect(func(made: Outcome) -> void:
 			var actor: Entity = made.order.actor if made.order != null else null
 			if actor != null and made.order.empowered():
 				tally[2] += 1
-			if actor == null or not said.has(actor):
+			if actor == null or not said.has(actor) or said[actor].is_empty():
 				return
 			tally[0] += 1
-			if made.order.listed() == said[actor].order().listed():
-				tally[1] += 1
-			said.erase(actor))
+			var step: Intent = said[actor].pop_front() as Intent
+			if made.order.listed() == step.order().listed():
+				tally[1] += 1)
 	battle.runner.dosed.connect(func(dose: ElementChange) -> void:
 			tally[3] += 1 if dose.burst > 0 else 0)
 	var frames: int = 0
@@ -276,13 +295,21 @@ func _autoplay(battle: Battle) -> void:
 			battle.controller.passed.emit()
 		else:
 			battle.commit(plan)
-	print("autoplay: %d rounds, foes did what they said %d of %d, %d empowered, %d bursts"
+	print("autoplay: %d rounds, foes did the deeds they said %d of %d, %d empowered, %d bursts"
 			% [battle.cycle.round_number, tally[1], tally[0], tally[2], tally[3]])
 	_expect(battle.cycle.current_state is PhaseFinish, "an autoplayed fight reaches a result")
 	_expect(tally[0] > 0 and tally[1] * 2 >= tally[0], "foes mostly do what they declared")
 	pass
 
 # -------------------------------------------------------------------------------------------------
+
+# Every unit's pools, stacks and Conditions, as a line, to tell whether anything changed.
+func _field(battle: Battle) -> String:
+	var bits: PackedStringArray = []
+	for unit: Entity in battle.units():
+		bits.append("%s %d %d %d %d %s %d" % [unit.name, unit.life, unit.power, unit.essence,
+				unit.poise, unit.stacks, unit.worn().size()])
+	return "|".join(bits)
 
 # A standalone battle, staged and held still for checks that drive it by hand.
 func _stage() -> Battle:

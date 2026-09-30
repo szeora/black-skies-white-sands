@@ -48,7 +48,8 @@ var power: int = 0
 var essence: int = 0
 var initiative: int = 0
 var poise: int = 0
-var declared: Intent = null
+var declared: Array[Intent] = []
+var quiet: bool = false
 var threats: Array[Entity] = []
 var down: bool = false
 var fell_to: Attributes.Kind = Attributes.Kind.STRENGTH
@@ -366,7 +367,7 @@ func tactics() -> Tactics:
 func collapse() -> void:
 	_worn.clear()
 	stacks.clear()
-	changed.emit()
+	_tell()
 	view.collapse()
 	pass
 
@@ -380,7 +381,7 @@ func spend(amount: int, spirit: int = 0) -> void:
 	for one: Condition in _worn.keys():
 		if one.wear == Condition.Wear.NEXT_ACTION:
 			_worn.erase(one)
-	changed.emit()
+	_tell()
 	pass
 
 # Fills Power back up at the top of a turn: its whole and what it kept over, less what the levels
@@ -391,14 +392,15 @@ func renew() -> void:
 		drained += one.power_drain * level_of(one)
 	power = maxi(vitals().power + int(notes.get(&"kept", 0)) - drained, 0)
 	notes.erase(&"kept")
-	changed.emit()
+	_tell()
 	pass
 
 # Puts a condition on, for so many turns or at a level (the higher of the one it wears and the
 # new one), refusing it outright if this unit is shielded from it.
 func adorn(condition: Condition, turns: int, level: int = 0) -> void:
 	if shields(condition):
-		view.show_popup(tr("IMMUNE"), EntityView.POP_TINT)
+		if not quiet:
+			view.show_popup(tr("IMMUNE"), EntityView.POP_TINT)
 		return
 	var gaining: bool = not _worn.has(condition)
 	if condition.levelled():
@@ -410,13 +412,13 @@ func adorn(condition: Condition, turns: int, level: int = 0) -> void:
 	if gaining:
 		_fresh.append(condition)
 		condition.gained(self)
-	changed.emit()
+	_tell()
 	pass
 
 # Takes a condition off.
 func lift(condition: Condition) -> void:
 	_worn.erase(condition)
-	changed.emit()
+	_tell()
 	pass
 
 # Moves one pool by an amount, clamped to what it can hold.
@@ -429,13 +431,13 @@ func flow(which: Vitals.Pool, amount: int) -> void:
 			power = clampi(power + amount, 0, whole.power)
 		Vitals.Pool.ESSENCE:
 			essence = clampi(essence + amount, 0, whole.essence)
-	changed.emit()
+	_tell()
 	pass
 
 # Takes damage off Life.
 func wound(amount: int) -> void:
 	life = maxi(life - amount, 0)
-	changed.emit()
+	_tell()
 	pass
 
 # Gains or loses stacks of an element; one that comes to nothing leaves the row, so the next
@@ -446,7 +448,7 @@ func add_stacks(key: StringName, amount: int) -> void:
 		stacks[key] = left
 	else:
 		stacks.erase(key)
-	changed.emit()
+	_tell()
 	pass
 
 # Names the foes whose declared intent falls on this unit, which its party card shows as an
@@ -470,7 +472,7 @@ func tick_conditions() -> void:
 		_worn[one] -= 1
 		if _worn[one] <= 0:
 			_worn.erase(one)
-	changed.emit()
+	_tell()
 	pass
 
 # At the end of this unit's turn: every condition worn at a level loses one, and what clears when
@@ -486,7 +488,7 @@ func wear_down() -> void:
 					_worn.erase(one)
 			Condition.Wear.TURN_END:
 				_worn.erase(one)
-	changed.emit()
+	_tell()
 	pass
 
 # Drops the conditions that only last while untouched.
@@ -494,7 +496,26 @@ func clear_unhurt_states() -> void:
 	for one: Condition in _worn.keys():
 		if one.keep == Condition.Keep.UNHURT:
 			_worn.erase(one)
-	changed.emit()
+	_tell()
+	pass
+
+# -------------------------------------------------------------------------------------------------
+
+# What a turn can change on this unit, for the planner to play a turn out on and put back.
+func state() -> Array:
+	return [life, power, essence, poise, stacks.duplicate(), _worn.duplicate(),
+			_fresh.duplicate(), notes.duplicate()]
+
+# Puts back what state() took, telling nobody, since nothing was ever shown changing.
+func restore(saved: Array) -> void:
+	life = saved[0]
+	power = saved[1]
+	essence = saved[2]
+	poise = saved[3]
+	stacks.assign(saved[4])
+	_worn.assign(saved[5])
+	_fresh.assign(saved[6])
+	notes.assign(saved[7])
 	pass
 
 # =================================================================================================
@@ -509,6 +530,12 @@ func _ready() -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Says that something changed, unless the planner is playing a turn out on this unit quietly.
+func _tell() -> void:
+	if not quiet:
+		changed.emit()
+	pass
 
 # What the live rules add to one attribute.
 func _boost(kind: Attributes.Kind) -> int:

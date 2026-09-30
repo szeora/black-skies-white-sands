@@ -121,6 +121,13 @@ Check anything anchored or font-measured at **two different window sizes**.
 - **Physics-interpolation mistakes show at 10 ticks a second**: drop
   `physics/common/physics_ticks_per_second` for one look and every missed
   `reset_physics_interpolation()` or per-frame move streaks visibly.
+- **A key a probe presses lands on the next frame**: `Input.parse_input_event()` queues the event,
+  so a probe that presses and at once waits `while runner.busy()` sees nothing pending, moves on,
+  and then fails a check against a deed that is only now starting. Await a frame or two after a
+  press before waiting on what it sets off.
+- **A scene a probe adds to the root plays beside the scene already running**: in a windowed
+  screenshot the title (or whatever the main scene is) draws through it. `change_scene_to_packed()`
+  to see it alone.
 - **A windowed measurement that comes back suspiciously fast may have been paused**: the game's
   own pause (a lost controller, a key reaching the window while the user works on the machine)
   stops the world, so nothing moved and nothing streamed. Look at a screenshot from the run, and

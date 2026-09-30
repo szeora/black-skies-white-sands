@@ -90,6 +90,10 @@ Details in `references/scene-and-resource.md`. The short form:
   scoring and the real execution, so they can never disagree.
 - **One mutation point.** Name the single place state changes (a runner, a director) and keep
   everything else read-only. It makes bugs findable.
+- **Plan a sequence by playing it out and putting it back.** For an AI turn of several deeds where
+  each builds on the one before, save every unit's mutable state, mute their change signals, apply
+  each chosen outcome to the live objects, plan the next, then restore. It is far cheaper than
+  cloning the scene, and the planner keeps using the same pure `outcome()` everything else does.
 - **Seeded randomness.** Randomness lives in a `RandomNumberGenerator` owned by the system that uses
   it and seeded from saved data, so a run replays identically and tests are deterministic.
 - **Signals up, calls down.** A child emits; the parent wires. Don't reach across the tree. A scene
