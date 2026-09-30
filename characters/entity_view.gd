@@ -386,6 +386,18 @@ func _head(camera: Camera3D = null) -> Vector2:
 		return Vector2.ZERO
 	return seat.unproject_position(entity.global_position + Vector3.UP * entity.height())
 
+# How far above the head the plate, the omen and the intent stand on screen, and how wide the
+# widest of them is, in the interface's pixels; nothing for an ally, whose plate is not shown.
+func label_extent() -> Vector2:
+	if entity == null or entity.team != Entity.Team.FOE:
+		return Vector2.ZERO
+	var high: float = plate.size.y + PLATE_GAP
+	if omen.visible:
+		high += omen.size.y
+	if not intent.text.is_empty():
+		high += intent.size.y
+	return Vector2(maxf(plate.size.x, intent.size.x), high)
+
 # One step of a walk: along the straight line between two points, and up or down with the ground
 # under it.
 func _stride_step(share: float, from: Vector3, to: Vector3) -> void:

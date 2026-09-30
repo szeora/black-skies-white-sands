@@ -16,6 +16,7 @@ const LINE_GAP: float = 12.0
 const ARC_DEPTH: float = 2.0
 const FOE_ARC: float = 1.0
 const SPACING: float = 4.0
+const PARTY_SPACING: float = 6.0
 const MARCH_BACK: float = 14.0
 const MARCH_STEP: float = 0.12
 const MARCH_PACE: float = 6.0
@@ -44,13 +45,15 @@ func line_of(team: Entity.Team) -> Array[Entity]:
 	return found
 
 # Where one unit stands in the stage's own frame: its side's line, spaced by how big everyone in
-# it stands, centred, and bowed back in the middle.
+# it stands, centred, and bowed back in the middle. The party stands wider apart than its enemies
+# (`PARTY_SPACING`), so the close shot over one ally's shoulder shows no other.
 func seat_of(unit: Entity) -> Vector3:
 	var line: Array[Entity] = line_of(unit.team)
 	var widths: Array[float] = []
 	var span: float = 0.0
+	var gap: float = PARTY_SPACING if unit.team == Entity.Team.ALLY else SPACING
 	for one: Entity in line:
-		widths.append(SPACING * maxf(one.stature(), 1.0))
+		widths.append(gap * maxf(one.stature(), 1.0))
 		span += widths.back()
 	var along: float = -span * 0.5
 	var at: float = 0.0

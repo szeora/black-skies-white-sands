@@ -23,7 +23,7 @@ const ASHORE_DEPTH: float = 0.3
 const BED_CHECK: float = 0.5
 const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
 const TALK_REACH: float = 2.5
-const SIGHT_BODY: Vector4 = Vector4(2.0, 1.0, 0.25, 0.5)
+const SIGHT_BODY: Vector4 = Vector4(4.0, 1.0, 0.25, 0.5)
 const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 		"res://dialogue/library/banter_rest.tres"]
 
@@ -52,6 +52,7 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 var save_data: SaveData = null
 var battle: Battle = null
 var site: BattleSite = null
+var sight_eye: Vector3 = Vector3.ZERO
 
 var _engaged: bool = false
 var _at_gate: bool = false
@@ -254,8 +255,8 @@ func _play_region_bed(now: bool) -> void:
 # and the camera (dressing.gdshaderinc). Nothing is cut while a fight stands.
 func _open_sight(open: bool) -> void:
 	var feet: Vector3 = player.get_global_transform_interpolated().origin
-	RenderingServer.global_shader_parameter_set(&"sight_eye",
-			camera.get_camera_transform().origin)
+	sight_eye = camera.get_camera_transform().origin
+	RenderingServer.global_shader_parameter_set(&"sight_eye", sight_eye)
 	RenderingServer.global_shader_parameter_set(&"sight_feet", feet)
 	RenderingServer.global_shader_parameter_set(&"sight_body", SIGHT_BODY if open
 			else Vector4.ZERO)

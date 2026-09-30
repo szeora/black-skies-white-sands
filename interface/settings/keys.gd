@@ -15,6 +15,8 @@ const CLASH_NOTE: String = "Red lines answer to the same input."
 # -------------------------------------------------------------------------------------------------
 
 @onready var rows: VBoxContainer = %Rows
+@onready var sensitivity: HSlider = %Sensitivity
+@onready var share: Label = %Share
 @onready var note: Label = %Note
 @onready var reset: Button = %Reset
 
@@ -25,8 +27,11 @@ var _pips: Dictionary[StringName, Button] = {}
 # HOOKS
 # =================================================================================================
 
-# Wires the restore button and builds the binding rows.
+# Wires the camera sensitivity slider and the restore button, and builds the binding rows.
 func _ready() -> void:
+	sensitivity.min_value = Settings.SENSITIVITY_LEAST
+	sensitivity.max_value = Settings.SENSITIVITY_MOST
+	sensitivity.value_changed.connect(_on_sensitivity)
 	reset.pressed.connect(_on_reset)
 	_build_rows()
 	pass
@@ -44,8 +49,10 @@ func _input(event: InputEvent) -> void:
 	repaint()
 	pass
 
-# Repaints every row's label, tinting the clashing ones red.
+# Repaints the camera sensitivity and every row's label, tinting the clashing ones red.
 func repaint() -> void:
+	sensitivity.set_value_no_signal(Settings.camera_sensitivity)
+	share.text = "%d%%" % roundi(Settings.camera_sensitivity * 100.0)
 	var tangled: bool = false
 	for action: StringName in _pips:
 		var pip: Button = _pips[action]
@@ -82,6 +89,12 @@ func _build_rows() -> void:
 		row.add_child(pip)
 		rows.add_child(row)
 		_pips[action] = pip
+	pass
+
+# Sets the camera sensitivity as its slider moves.
+func _on_sensitivity(level: float) -> void:
+	Settings.set_camera_sensitivity(level)
+	share.text = "%d%%" % roundi(Settings.camera_sensitivity * 100.0)
 	pass
 
 # Starts listening for the next key to bind to an action.

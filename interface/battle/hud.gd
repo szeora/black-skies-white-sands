@@ -2,14 +2,15 @@ class_name BattleHud
 extends CanvasLayer
 
 # The battle's interface: the turn order across the top with the round under it, each unit's
-# stacks under its chip one icon a stack, left to right in the order they burst; the commands in
-# a ring round the acting character, following them on screen the way Persona and Expedition 33
-# lay theirs out — Attack above, Actions to the left, End Turn to the right and Item below, each
-# with its key until the button icons arrive; a command's page as a column of wide cards down the
-# left, one deed a card (DeedCard), with the keywords of the card in focus and its empowered form
-# explained in boxes beside it (Glossary), so nothing covers the enemies or their plates; once a
+# stacks under its chip one icon a stack, left to right in the order they burst; the commands as
+# a list on a screen standing in the scene to the right of the acting ally (CommandScreen), as
+# Expedition 33 stands its menus — Attack, Actions, Item and End Turn, each with its key until
+# the button icons arrive; a command's page on the same screen as a column of wide cards, one
+# deed a card (DeedCard), three in view at a time and scrolling with the focus, with the keywords
+# of the card in focus and its empowered form explained in boxes beside them (Glossary); once a
 # deed is aimed, the column keeps only its card and the preview under it; the party's cards along
-# the bottom right; and a short log in the corner.
+# the bottom right; and a short log in the corner. It tells the camera how much of the screen is
+# in use, so the shot keeps that much clear of the enemies.
 
 # =================================================================================================
 # ELEMENTS
@@ -22,6 +23,7 @@ signal page_opened(group: int)
 # -------------------------------------------------------------------------------------------------
 
 const ROOT_PAGE: int = -1
+const ATTACK_PAGE: int = -2
 const CHIP_TINT: Color = Palette.PANEL
 const ALLY_EDGE: Color = Palette.PARTY
 const FOE_EDGE: Color = Palette.FOE
@@ -48,18 +50,18 @@ const ESSENCE_TINT: Color = Color(0.8, 0.6, 1.0)
 const BOX_WIDE: float = 300.0
 const BOX_TEXT: int = 13
 const BOX_TITLE: int = 15
-const RING_REACH: Vector2 = Vector2(400.0, 230.0)
-const RING_MARGIN: float = 16.0
-const RING_ROOF: float = 190.0
-const RING_CHEST: float = 0.5
-const RING_EASE: float = 12.0
+const BOARD_MARGIN: float = 16.0
+const DECK_ROWS: int = 3
+const GLOSSARY_LEAST: float = 360.0
 const FLAVOUR_TINT: Color = Color(0.72, 0.7, 0.8)
 
 # -------------------------------------------------------------------------------------------------
 
 @onready var queue: HBoxContainer = %Queue
 @onready var tally: Label = %Round
-@onready var ring: Control = %Ring
+@onready var commands: VBoxContainer = %Commands
+@onready var screen: CommandScreen = %Screen
+@onready var board: SubViewport = %Board
 @onready var column: VBoxContainer = %Column
 @onready var attack_button: Button = %Attack
 @onready var action_button: Button = %Action
@@ -67,6 +69,7 @@ const FLAVOUR_TINT: Color = Color(0.72, 0.7, 0.8)
 @onready var done: Button = %Done
 @onready var heading: Label = %Heading
 @onready var entries: VBoxContainer = %Entries
+@onready var deck: ScrollContainer = %Deck
 @onready var glossary: VBoxContainer = %Glossary
 @onready var hint: Label = %Hint
 @onready var tip: PanelContainer = %Tip
@@ -86,7 +89,6 @@ var _options: Array[StringName] = []
 var _lines: PackedStringArray = []
 var _telling: bool = false
 var _playing: bool = false
-var _ring_at: Vector2 = Vector2.INF
 var _last_deed: Action = null
 var _last_option: StringName = &""
 
@@ -109,12 +111,13 @@ func setup(battle: Battle) -> void:
 			_on_queue(_battle.cycle.queue())
 			cards.refresh())
 	cards.setup(battle)
+	screen.camera = battle.camera
 	pass
 
 # Closes the commands and the preview, for the end of a turn.
 func stand_down() -> void:
 	_standing = true
-	ring.hide()
+	commands.hide()
 	column.hide()
 	tip.hide()
 	hint.hide()
@@ -123,7 +126,7 @@ func stand_down() -> void:
 
 # Whether the commands or a command's page are up for the player.
 func commanding() -> bool:
-	return ring.visible or column.visible
+	return commands.visible or column.visible
 
 # Slides the watched ally's card to the lead and repaints the commands.
 func follow(unit: Entity) -> void:
@@ -172,17 +175,17 @@ func open_group(group: int) -> void:
 	_build_page()
 	pass
 
-# Picks the acting ally's basic Attack straight from the ring: its page opens with the Attack
-# held, so its card and the preview show while it is aimed.
+# Picks the acting ally's basic Attack straight from the commands: a page of its own card opens
+# with the Attack held, so the card and the preview show while it is aimed.
 func open_attack() -> void:
 	if _unit == null or _unit.attack() == null:
 		return
-	open_group(Entity.ACTION_GROUP)
-	if _page == Entity.ACTION_GROUP:
+	open_group(ATTACK_PAGE)
+	if _page == ATTACK_PAGE:
 		deed_asked.emit(_unit.attack(), &"")
 	pass
 
-# Returns to the ring of commands, dropping any deed held.
+# Returns to the list of commands, dropping any deed held.
 func open_root() -> void:
 	if _battle.controller.deed != null:
 		deed_asked.emit(null, &"")
@@ -190,9 +193,23 @@ func open_root() -> void:
 	_build_page()
 	pass
 
-# Which page is open: a command group, or ROOT_PAGE for the ring.
+# Which page is open: a command group, ATTACK_PAGE for the Attack's own card, or ROOT_PAGE for
+# the list of commands.
 func page_shown() -> int:
 	return _page
+
+# How much of the command screen is in use, in its own pixels from its top left: the commands,
+# or the column, and beside a page being browsed the room its keyword boxes may take.
+func board_used() -> Vector2:
+	if commands.visible:
+		return commands.size
+	if not column.visible:
+		return Vector2.ZERO
+	var used: Vector2 = column.size
+	if _battle != null and _battle.controller.deed == null:
+		used.x = glossary.position.x + glossary.size.x
+		used.y = maxf(used.y, GLOSSARY_LEAST)
+	return used
 
 # =================================================================================================
 # HOOKS
@@ -201,7 +218,7 @@ func page_shown() -> int:
 # Wires the command buttons and starts with nothing up.
 func _ready() -> void:
 	tip.hide()
-	ring.hide()
+	commands.hide()
 	column.hide()
 	attack_button.pressed.connect(open_attack)
 	action_button.pressed.connect(open_group.bind(Entity.ACTION_GROUP))
@@ -235,49 +252,36 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	pass
 
-# Keeps the ring of commands round the acting character as the camera moves, and brings it back
-# once a deed the player gave has played out and the turn is theirs again.
-func _process(delta: float) -> void:
+# Brings the commands back once a deed the player gave has played out and the turn is theirs
+# again, shows the command screen only while the camera is on the acting ally, and tells the
+# camera how much of it is in use.
+func _process(_delta: float) -> void:
+	if _battle == null:
+		return
 	if _playing and _battle.controller.current_state is ControlChosen:
 		_playing = false
 		_page = ROOT_PAGE
 		_build_page()
 		_slide_in()
-	if ring.visible:
-		_place_ring(delta)
+	screen.visible = commanding() and _battle.acting()
+	_battle.camera.make_room(board_used())
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# Puts the ring's middle on the acting character's chest as the camera sees it, held inside the
-# screen and under the turn order, easing after it rather than jumping.
-func _place_ring(delta: float) -> void:
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null or _unit == null or not is_instance_valid(_unit):
-		return
-	var chest: Vector3 = _unit.global_position + Vector3.UP * _unit.height() * RING_CHEST
-	if camera.is_position_behind(chest):
-		return
-	var screen: Vector2 = ring.get_parent_control().size
-	var goal: Vector2 = camera.unproject_position(chest)
-	goal.x = clampf(goal.x, RING_REACH.x + RING_MARGIN, screen.x - RING_REACH.x - RING_MARGIN)
-	goal.y = clampf(goal.y, RING_ROOF + RING_REACH.y, screen.y - RING_REACH.y - RING_MARGIN)
-	_ring_at = goal if not _ring_at.is_finite() \
-			else _ring_at.lerp(goal, minf(RING_EASE * delta, 1.0))
-	ring.position = _ring_at
-	pass
-
-# Shows the ring of commands, or the open group's column of cards, for the acting ally, and says
-# which is open so the camera can frame it.
+# Shows the list of commands, or the open group's column of cards, for the acting ally on the
+# command screen beside them, and says which is open so the camera can frame it.
 func _build_page() -> void:
 	var mine: bool = _unit != null and _unit.team == Entity.Team.ALLY and not _standing \
 			and not _playing
-	ring.visible = mine and _page == ROOT_PAGE
+	commands.visible = mine and _page == ROOT_PAGE
 	column.visible = mine and _page != ROOT_PAGE
 	if not mine:
 		return
+	if screen.subject != _unit:
+		screen.stand_by(_unit)
 	page_opened.emit(_page)
 	tip.hide()
 	glossary.hide()
@@ -286,21 +290,43 @@ func _build_page() -> void:
 	_deeds.clear()
 	_options.clear()
 	if _page == ROOT_PAGE:
-		_ring_at = Vector2.INF
-		_place_ring(0.0)
 		_refresh()
 		_focus_root()
 		return
-	heading.text = Entity.GROUPS[_page]
-	if _page == Entity.ITEM_GROUP:
+	if _page == ATTACK_PAGE:
+		heading.text = tr("Attack")
+		var striking: Action = _unit.attack()
+		_card(striking, &"", striking.display_name, striking.aim_text(), striking.summary(),
+				striking.blurb)
+	elif _page == Entity.ITEM_GROUP:
+		heading.text = Entity.GROUPS[_page]
 		_build_items()
 	else:
+		heading.text = Entity.GROUPS[_page]
 		for deed: Action in _unit.menu(_page):
 			_card(deed, &"", deed.display_name, deed.aim_text(), deed.summary(), deed.blurb)
 	_back()
+	_fit_deck()
 	_refresh()
 	if not _pips.is_empty():
 		_pips[0].grab_focus()
+	pass
+
+# Sizes the deck to show at most `DECK_ROWS` of the entries in view, the rest scrolled to as the
+# focus reaches them.
+func _fit_deck() -> void:
+	var tall: float = 0.0
+	var shown: int = 0
+	var gap: float = float(entries.get_theme_constant(&"separation"))
+	for entry: Node in entries.get_children():
+		var part: Control = entry as Control
+		if part == null or not part.visible:
+			continue
+		if shown == DECK_ROWS:
+			break
+		tall += part.get_combined_minimum_size().y + (gap if shown > 0 else 0.0)
+		shown += 1
+	deck.custom_minimum_size.y = tall
 	pass
 
 # One entry per item in the bag that does anything in a fight.
@@ -359,7 +385,8 @@ func _back() -> void:
 
 # Explains a card's keywords in boxes beside the page: its flavour first, then its empowered form
 # and what it costs, then every element, Condition, pool and rule its words name (Glossary), and
-# the Power it is paid with. The boxes start level with the card, as far as the screen allows.
+# the Power it is paid with, dropping the last of them that would run past the column's foot. The
+# boxes start level with the card, as far as the column allows.
 func _explain(card: DeedCard, deed: Action) -> void:
 	Widgets.clear(glossary)
 	if not card.flavour.is_empty():
@@ -382,9 +409,14 @@ func _explain(card: DeedCard, deed: Action) -> void:
 	for word: String in words:
 		if known.has(word):
 			glossary.add_child(_keyword_box(word, known[word]))
+	var room: float = maxf(column.get_combined_minimum_size().y, GLOSSARY_LEAST)
+	while glossary.get_child_count() > 1 and glossary.get_combined_minimum_size().y > room:
+		var last: Node = glossary.get_child(glossary.get_child_count() - 1)
+		glossary.remove_child(last)
+		last.queue_free()
 	glossary.visible = glossary.get_child_count() > 0 and column.visible
 	glossary.size.y = 0.0
-	var floor_y: float = glossary.get_parent_control().size.y - RING_MARGIN
+	var floor_y: float = column.position.y + room
 	glossary.position.y = clampf(card.global_position.y, column.position.y,
 			maxf(floor_y - glossary.get_combined_minimum_size().y, column.position.y))
 	pass
@@ -412,6 +444,7 @@ func _keyword_box(word: String, meaning: Dictionary) -> PanelContainer:
 	text.text = meaning["text"]
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(BOX_WIDE - 20.0, 0.0)
+	text.size.x = BOX_WIDE - 20.0
 	text.add_theme_font_size_override(&"font_size", BOX_TEXT)
 	text.add_theme_color_override(&"font_color", PLAIN_TINT)
 	lines.add_child(text)
@@ -641,15 +674,16 @@ func _on_turn(unit: Entity) -> void:
 		_slide_in()
 	pass
 
-# Opens the ring of commands out from the acting character, as a turn opens or comes back to
-# the player.
+# Opens the list of commands out from the acting character's side, as a turn opens or comes
+# back to the player.
 func _slide_in() -> void:
-	ring.modulate.a = 0.0
-	ring.scale = Vector2.ONE * 0.8
+	commands.modulate.a = 0.0
+	commands.pivot_offset = Vector2(0.0, commands.size.y * 0.5)
+	commands.scale = Vector2.ONE * 0.8
 	var slide: Tween = create_tween()
 	slide.set_parallel(true)
-	slide.tween_property(ring, "modulate:a", 1.0, BANNER_FADE)
-	slide.tween_property(ring, "scale", Vector2.ONE, BANNER_FADE) \
+	slide.tween_property(commands, "modulate:a", 1.0, BANNER_FADE)
+	slide.tween_property(commands, "scale", Vector2.ONE, BANNER_FADE) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	pass
 
@@ -662,11 +696,12 @@ func _on_picked(deed: Action) -> void:
 		var held: bool = deed != null and _deeds[index] == deed \
 				and _options[index] == _battle.controller.option
 		_pips[index].visible = deed == null or held
+	_fit_deck()
 	if deed != null:
 		_last_deed = deed
 		_last_option = _battle.controller.option
 		glossary.hide()
-		get_viewport().gui_release_focus()
+		board.gui_release_focus()
 		return
 	tip.hide()
 	if not commanding():
@@ -684,7 +719,7 @@ func _on_picked(deed: Action) -> void:
 # The player giving a deed: the commands step aside while it plays, so it is seen whole.
 func _on_committed() -> void:
 	_playing = true
-	ring.hide()
+	commands.hide()
 	column.hide()
 	glossary.hide()
 	tip.hide()

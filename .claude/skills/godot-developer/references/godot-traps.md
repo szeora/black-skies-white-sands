@@ -89,6 +89,16 @@ place.
   no echo events: a held D-pad repeats only if a `Timer` feeds `Input.parse_input_event()`.
 - **Two actions bound to the same key both fire.** If one system opens a menu on `Escape` and another
   cancels on `Escape`, both happen — separate the bindings deliberately.
+- **A SubViewport outside a `SubViewportContainer` gets no input at all.** Offer it the events
+  yourself from the main viewport's `_input`: `push_input(event, true)` with a mouse position mapped
+  into its canvas (its `size_2d_override` space, not its render size), then
+  `if board.is_input_handled(): get_viewport().set_input_as_handled()`, so a focused button in it
+  swallows a key the way one in the main viewport would. Forward `InputEventAction` too, or a
+  probe's presses never reach it; send a pointer that leaves it one last motion off its rect, or its
+  hover sticks. `grab_focus()` and `gui_release_focus()` belong to its own viewport.
+- **`Input.parse_input_event()` takes a mouse position in window pixels**, not in the stretched
+  canvas: with `canvas_items` stretch on a Retina or 1440p window, a point from
+  `unproject_position()` lands short. Map it with `get_tree().root.get_final_transform() * point`.
 
 ## Physics and 2D
 
@@ -119,6 +129,10 @@ place.
   late when the camera is moved outside the physics step. Read everything about a camera from
   `get_camera_transform()` — position, gaze and frustum together — so a stale frame is followed by a
   move you notice. Mixing it with the node's `global_position` once culled half a terrain for good.
+- **Parents run `_process` before their children** (then by `process_priority`, lower first). A
+  scene root that reads its child camera's transform in `_process` reads last frame's seat, and
+  anything fed from it (a see-through cut, a marker) trails the camera by a frame, badly while it
+  turns. Give the camera a negative `process_priority` so it is placed before anyone reads it.
 - **A probe only sees an interpolation bug if it moves things outside the physics step.** Code
   resumed after `await get_tree().physics_frame` runs inside the step, where the new transform is
   taken at once; resume after `process_frame` to move things the way a game frame does.
@@ -178,6 +192,20 @@ place.
   player is level with them on the map, so a test of "nearer the camera than the player" there
   never cuts it. Measure along the 3D line from the camera to the player (a cone round it), which
   also reads on screen as a circle.
+- **An interface put in the 3D scene on a mesh (a `ViewportTexture` on a quad) is drawn at the 3D's
+  resolution**, so `scaling_3d_scale` under 1 (FSR) blurs its text, and it is fogged, tone-mapped
+  and bloomed with the scene. To stand a panel in the world with crisp text, keep it in 2D: render
+  the controls to a SubViewport and draw its texture through the camera each frame as a grid of
+  small cells (`unproject_position()` per vertex, `RenderingServer.canvas_item_add_triangle_array`
+  with the texture's RID); 8 × 8 cells follow the perspective with no visible bend. Map the pointer
+  back through the panel's plane with `project_ray_origin()` / `project_ray_normal()`.
+- **A transparent SubViewport's texture holds premultiplied colour**: drawn with the ordinary mix
+  blend, every translucent panel in it comes out darker. Draw it with a `CanvasItemMaterial` at
+  `BLEND_MODE_PREMULT_ALPHA`.
+- **An autowrapped `Label` measured before layout reports the height of one word a line**: its
+  width is still 0. Set `size.x` as well as `custom_minimum_size.x` before asking for
+  `get_combined_minimum_size()`, and read a container's size from its minimum size in the frame its
+  children are rebuilt, since `size` is only laid out later.
 - **A `CompositorEffect` at `EFFECT_CALLBACK_TYPE_PRE_TRANSPARENT` filters the opaque scene only**:
   lines, particles and additive rims drawn after it stay crisp. The sky is where the depth buffer
   reads 0 (Godot's depth is reversed), which is how to leave it alone.

@@ -3,8 +3,9 @@ extends CanvasLayer
 # The pause menu, after Elden Ring's: pause opens an overlay over the world, which goes on
 # running (the party held still, `shown`), dark at both sides — the pages listed down the left,
 # the day, the Sora and the marching party down the right. Choosing a page opens it whole, over
-# a shade, and only then does the game pause; going back from a page returns to the overlay, and
-# pause closes it all from anywhere. The settings window opens over either.
+# a shade and under its name, and only then does the game pause; going back from a page returns
+# to the overlay, which is the one place the pages are chosen, so a page keeps every key for
+# itself. Pause closes it all from anywhere. The settings window opens over either.
 
 # =================================================================================================
 # ELEMENTS
@@ -18,7 +19,6 @@ enum Layer { CLOSED, OVERLAY, PAGE }
 
 const HOME_PAGE: StringName = &"system"
 const LIVE_TINT: Color = Palette.GOLD
-const IDLE_TINT: Color = Palette.MUTED
 const CHOICE_TEXT: int = 30
 const CHOICE_SIZE: Vector2 = Vector2(300.0, 52.0)
 const SUMMARY_TEXT: int = 20
@@ -33,14 +33,13 @@ const MEMBER_BAR: Vector2 = Vector2(180.0, 8.0)
 @onready var summary: VBoxContainer = %Summary
 @onready var page: Control = %Page
 @onready var pages: Control = %Pages
-@onready var strip: HBoxContainer = %Strip
+@onready var heading: Label = %Heading
 @onready var settings_window: SettingsWindow = %Settings
 
 var active: bool = false
 var layer_shown: Layer = Layer.CLOSED
 
 var _tabs: Array[MenuTab] = []
-var _pips: Dictionary[StringName, Button] = {}
 var _picks: Dictionary[StringName, Button] = {}
 var _current: MenuTab = null
 
@@ -113,8 +112,8 @@ func open_settings() -> void:
 # HOOKS
 # =================================================================================================
 
-# Gathers the pages, builds the strip and the choices and wires the buttons, starting hidden,
-# and listens for a controller coming loose.
+# Gathers the pages, builds the choices and wires the buttons, starting hidden, and listens for
+# a controller coming loose.
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	root.hide()
@@ -130,12 +129,11 @@ func _ready() -> void:
 	if system != null:
 		system.asked_title.connect(_on_title_asked)
 		system.asked_world.connect(_on_world_asked)
-	_build_strip()
 	_build_choices()
 	pass
 
 # Pause opens and closes the menu; back steps from a page to the overlay and from the overlay
-# out; the tab keys walk a page's neighbours.
+# out.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause"):
 		if settings_window.visible:
@@ -148,17 +146,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not active or settings_window.visible:
 		return
-	if event.is_action_pressed(&"cancel"):
-		if paging():
-			back()
-		else:
-			close()
-	elif paging() and event.is_action_pressed(&"tab_left"):
-		_cycle(-1)
-	elif paging() and event.is_action_pressed(&"tab_right"):
-		_cycle(1)
-	else:
+	if not event.is_action_pressed(&"cancel"):
 		return
+	if paging():
+		back()
+	else:
+		close()
 	get_viewport().set_input_as_handled()
 	pass
 
@@ -189,21 +182,6 @@ func _find(key: StringName) -> MenuTab:
 		if tab.key == key:
 			return tab
 	return null
-
-# Builds one button per page along the top of an open page.
-func _build_strip() -> void:
-	Widgets.clear(strip)
-	_pips.clear()
-	for tab: MenuTab in _tabs:
-		var pip: Button = Button.new()
-		pip.text = tab.title
-		pip.flat = true
-		pip.focus_mode = Control.FOCUS_ALL
-		pip.custom_minimum_size = Vector2(180.0, 48.0)
-		pip.pressed.connect(_show_tab.bind(tab.key))
-		strip.add_child(pip)
-		_pips[tab.key] = pip
-	pass
 
 # Builds the overlay's list of pages down the left, one large button each, gold in focus.
 func _build_choices() -> void:
@@ -274,7 +252,7 @@ func _member(one: Character) -> HBoxContainer:
 	row.add_child(face)
 	return row
 
-# Shows one page, refreshes it from the run, tints its button and gives it focus.
+# Shows one page under its name, refreshes it from the run and gives it focus.
 func _show_tab(key: StringName) -> void:
 	var wanted: MenuTab = _find(key)
 	if wanted == null:
@@ -282,19 +260,9 @@ func _show_tab(key: StringName) -> void:
 	for tab: MenuTab in _tabs:
 		tab.visible = tab == wanted
 	_current = wanted
+	heading.text = wanted.title
 	wanted.refresh(GameState.save_data)
 	wanted.take_focus()
-	for mark: StringName in _pips:
-		_pips[mark].add_theme_color_override(&"font_color",
-				LIVE_TINT if mark == key else IDLE_TINT)
-	pass
-
-# Turns an open page one along, wrapping.
-func _cycle(step: int) -> void:
-	if _tabs.is_empty():
-		return
-	var index: int = _tabs.find(_current)
-	_show_tab(_tabs[posmod(index + step, _tabs.size())].key)
 	pass
 
 # Hides the settings window when it asks to close.

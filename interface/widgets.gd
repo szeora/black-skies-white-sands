@@ -2,6 +2,12 @@ class_name Widgets
 extends RefCounted
 
 # =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+const GREYSCALE: ShaderMaterial = preload("res://assets/shaders/grayscale.tres")
+
+# =================================================================================================
 # METHODS
 # =================================================================================================
 
@@ -23,3 +29,7 @@ static func grab_first_focus(node: Node) -> bool:
 		if Widgets.grab_first_focus(child):
 			return true
 	return false
+
+# The one greyscale material every portrait of someone left at the tower shares.
+static func greyscale() -> ShaderMaterial:
+	return GREYSCALE

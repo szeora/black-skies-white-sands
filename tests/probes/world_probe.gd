@@ -927,6 +927,36 @@ func _check_turning(world: Overworld, hero: PlayerBody) -> void:
 	camera.face(WorldCamera.FRAMING.bearing)
 	camera.pitch_to(WorldCamera.FRAMING.angle)
 	await _frames(2)
+	var kept: float = Settings.camera_sensitivity
+	var swings: Array[float] = []
+	for keen: float in [1.0, 2.0]:
+		Settings.set_camera_sensitivity(keen)
+		camera.face(WorldCamera.FRAMING.bearing)
+		Input.action_press(&"turn_right")
+		await _frames(10)
+		Input.action_release(&"turn_right")
+		await _frames(60)
+		swings.append(absf(camera.bearing - WorldCamera.FRAMING.bearing))
+	Settings.set_camera_sensitivity(9.0)
+	var ceiling: float = Settings.camera_sensitivity
+	Settings.set_camera_sensitivity(kept)
+	_expect(absf(swings[1] / maxf(swings[0], 0.01) - 2.0) < 0.1
+			and is_equal_approx(ceiling, Settings.SENSITIVITY_MOST),
+			"the camera sensitivity setting scales the turn: %.1f and %.1f degrees, held to %.2f"
+			% [swings[0], swings[1], ceiling])
+	camera.face(WorldCamera.FRAMING.bearing)
+	var eyes: int = 0
+	Input.action_press(&"turn_right")
+	await get_tree().process_frame
+	for index: int in range(12):
+		await get_tree().process_frame
+		eyes += 1 if world.sight_eye.is_equal_approx(camera.get_camera_transform().origin) else 0
+	Input.action_release(&"turn_right")
+	camera.face(WorldCamera.FRAMING.bearing)
+	await _frames(30)
+	_expect(eyes == 12, "the see-through is fed this frame's camera, never the last one's, so "
+			+ "its circle keeps up as the camera turns: %d of 12 frames" % eyes)
+	_expect(is_equal_approx(Overworld.SIGHT_BODY.x, 4.0), "and it is 4 m round the leader")
 	pass
 
 # That nobody waits in the sands this phase (everyone is at the tower), and that a recruit set

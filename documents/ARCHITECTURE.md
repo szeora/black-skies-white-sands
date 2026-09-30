@@ -33,7 +33,7 @@ A fantasy RPG on a white-sand desert under a black sky.
   down, and in the mountains some lie in wait disguised as boulders.
 - **Battle.** Touching a pack starts a turn-based fight right there, in the manner of Clair
   Obscur: Expedition 33 — the party in a line on one side, its enemies in a line on the other, the
-  camera over the acting character's shoulder with the commands in a ring round them. Turns go by
+  camera close over the acting character's shoulder with the commands on a screen standing beside them. Turns go by
   Dexterity; every deed costs **Power**, which refills every turn, so a turn is two or three of
   them until End Turn, and **Essence** (refilled only by rest) turns a deed into its **empowered
   form**. **Guard** takes a share off every blow. Elements leave **stacks**, three at most, and a
@@ -99,9 +99,9 @@ World. The pause menu sits over all of it.
 | --- | --- |
 | Design source | `documents/GAME.md`. Anything the obsolete RPG document had that GAME.md does not is gone: areas, reach, positioning, hazards and field reactions, Move, armaments, armors, amulets, throwing, Guard, escape, battlefield events, the old kits |
 | Exploration view | An angled follow camera low enough to show almost to the horizon, which the player turns and tilts round the party with the mouse (its pointer hidden while exploring) or the right stick; movement is always screen-relative |
-| Battlefield | Two lines 12 m apart, each bowed back up to 2 m in its middle (the enemies' 1 m), 4 m between neighbours (more for a bigger body), on a 20 × 24 m footprint |
-| Battle view | The camera is always tied to a character and moves with what the player is doing (Roberto, September 2026, after Clair Obscur and Persona): over the acting ally's shoulder with the commands in a ring round them; turned aside and drawn back while a command's page is open or a deed is aimed, so the enemies stand clear of the cards on the left; back over the shoulder, leaning at the target, as a deed plays; in front of an acting enemy from the party's side. The look stays the project's own Godot theme, portraits and sliding cards |
-| Commands | A ring round the acting character, following them on screen: **Attack** above, **Actions** to the left, **End Turn** to the right and **Item** below (keys 2, 1, Enter, 4; pad Triangle, Square, Select); Actions and Item open a column of wide cards down the left, one a deed, after Expedition 33, and Attack takes up the Attack at once. While a deed is aimed, 3 (Circle) turns it into its empowered form and back. The buttons carry their key as small text until the button icons arrive as art |
+| Battlefield | Two lines 12 m apart, each bowed back up to 2 m in its middle (the enemies' 1 m), 4 m between neighbouring enemies and 6 m between allies (more for a bigger body), on a 20 × 24 m footprint |
+| Battle view | The camera is always tied to a character and moves with what the player is doing (Roberto, September 2026, after Clair Obscur and Persona): close over the acting ally's shoulder, in the closest shot that keeps every enemy and their plate clear of the command screen beside them, and swinging round behind them to keep a single aimed enemy straight ahead; back over the shoulder, leaning at the target, as a deed plays; in front of an acting enemy from the party's side. The menus never cover an enemy or their plate. The look stays the project's own Godot theme, portraits and sliding cards |
+| Commands | A list on a screen standing in the scene just right of the acting character, after Expedition 33: **Attack**, **Actions**, **Item** and **End Turn**, one under another (keys 2, 1, 4, Enter; pad Triangle, Square, Select); Actions and Item open a column of wide cards on the same screen, one a deed, three in view at a time, and Attack opens its own card with the Attack taken up. While a deed is aimed, 3 (Circle) turns it into its empowered form and back. The buttons carry their key as small text until the button icons arrive as art |
 | Targets | Once a deed is picked the directions (WASD, the arrows, the stick) belong to the aim, not the menu: left and up walk it back, right and down on, a red mark on the chest of whatever it lands on (blue on a friend); E commits and Q goes back. The acting ally readies the deed in a looping pose and turns to face the target. The mouse points through the enemies' plates and the party's cards, never the 3D bodies |
 | Ending a turn | Only End Turn ends a player's turn (or a fall): a unit with nothing left to spend waits for it |
 | Turn order | Rounds sorted by Dexterity; everyone acts once a round, shown across the top |
@@ -231,7 +231,9 @@ line in that theme.
 ### Settings — `core/settings.gd`
 
 `user://settings.json`: three bus volumes, the language (§17b), fullscreen, window size, screen shake, whether the corner
-map turns with the camera (`map_turns`, on by default; off, it holds still with north up), the six **look
+map turns with the camera (`map_turns`, on by default; off, it holds still with north up), how fast the mouse
+and the right stick turn the camera (`camera_sensitivity`, a share of the usual speed from a quarter to double,
+set on the Controls page and read by `WorldCamera`), the six **look
 toggles** (`LOOKS`: ambient occlusion, bloom, distance haze, shadows, brushwork, smooth edges; the
 last turns on the viewport's SMAA in `fit_render_scale()`, never TAA: TAA clamps each pixel to
 its neighbours' colours as the view moves, and a single-pixel star has no neighbour of its colour,
@@ -375,7 +377,8 @@ Queries: `kills()`, `expected()` (critical-weighted), `barren()`, `lines()` (the
 
 The battlefield is **two lineups** (GAME.md, Battlefield): the party at `x = −LINE_GAP / 2` in the
 stage's own frame, its enemies at `+LINE_GAP / 2` (12 m apart, so the fight shows more of the
-place round it), each side one beside the other along z, in roster order, spaced `SPACING` apart
+place round it), each side one beside the other along z, in roster order, spaced `SPACING` (4 m)
+apart, the party `PARTY_SPACING` (6 m) so the close shot over one ally's shoulder shows no other,
 and more for a bigger body (`stature`), and **bowed into a gentle arc**: the middle of a line
 drawn back from the other side by up to `ARC_DEPTH` (2 m, `FOE_ARC` 1 m for the enemies), its ends
 forward, the way a party stands rather than a rank on parade. `seat_of(unit)` is the
@@ -551,7 +554,7 @@ still going; the Dreamer banished (§14) is a loss.
 | State | Behaviour |
 | --- | --- |
 | `Idle` | Not the player's turn; lets go of everything |
-| `Chosen` | The ring of commands or a command's page is up and nothing is picked; the directions walk the menu's focus (WASD are in `ui_*`, §19) |
+| `Chosen` | The commands or a command's page is up and nothing is picked; the directions walk the menu's focus (WASD are in `ui_*`, §19) |
 | `Aiming` | A deed is picked: `candidates()` are the units it can be aimed at, left to right as they stand on screen; every direction walks `aimed` along them (left and up back, right and down on), the HUD having let go of the focus so no menu takes the press; the empower key (`command_empower`, 3 or Circle) turns the deed into its empowered form and back (`toggle_empower()`) while the Essence allows, the aim kept where the new form can land; `select` (not a mouse click) commits through `give()`, which says `committed` and hands it to `Battle.commit()`; `cancel` drops the deed. Whatever it takes it marks handled |
 | `Busy` | Waits on the runner, then back to `Chosen` for as long as the unit stands: only End Turn leaves the turn |
 
@@ -598,16 +601,27 @@ the world's sky and ground, and Continue only emits `dismissed`. `_ready()` read
 was caught unaware — and enlists the party from `GameState.save_data.party()`.
 
 **The camera** (`battle/battle_camera.gd`) works in the stage's frame and eases between its shots,
-**moving with what the player is doing**. Over an acting ally's **shoulder** it sits `over_back`
-behind, `over_side` to the right and `over_high` up, and looks along the line to the middle of the
-enemies, far enough back that the ring of commands fits round the ally. While a command's page is
-open or a deed is aimed it is **browsing** (`browse()`, driven by `BattleHud.page_opened` and the
-controller's `picked`): drawn back to `browse_back`, and its gaze swung `browse_turn` (18°) round
-its seat, which carries the whole frame to the right, so the ally stands in the middle and the
-enemies with their plates on the right, clear of the column of cards on the left. A deed that
-starts playing takes it back over the shoulder, leaning at the target. In front of an acting
-**foe** it sits behind the party looking past them at it. The **field** shot frames the walk-on and
-the victory. It leans toward whatever is aimed at (`mark()`), pushes in on a fall (`punch()`),
+**moving with what the player is doing**. While an acting ally's command screen is up it is
+**browsing** (`browse()`, driven by `BattleHud.page_opened`, the controller's `picked` and
+`Battle._shot()`) and takes the **room shot** (`battle/room_shot.gd`), which is Expedition 33's
+frame found by search rather than by hand: close behind the ally and to their right, the command
+screen standing just right of them at their shoulder, the enemies ahead. `RoomShot.solve()` tries
+seats from 2.5 m back outward (`BACKS`), looks down from 8° to 20°, turns either side, the screen
+at the shoulder or a little higher and at three scales, and takes the first shot in which the
+ally's head is in frame, the screen stands whole between the turn order and the party's cards
+(`ROOF`, `FLOOR`) clear of the ally's upper body, and every enemy stands whole in frame under the
+round label with **its body, plate and intent clear of the screen** (`label_extent()` of its
+`EntityView`, at their own size on screen) — first asking also that no other ally shows, then
+not. It is solved only when what it depends on changes (the ally, what they face, how much of the
+screen `BattleHud.board_used()` says is in use, the lens, the window, where everyone stands and
+how big the plates are: `_refresh_room()` hashes them), and takes about a tenth of a millisecond;
+`room_fits()` says whether any shot fitted, and when none does it keeps the farthest, steepest
+one. `board_frame()` and `board_metres()` hand the `CommandScreen` where to stand and how large.
+Aiming a single enemy swings the shot round behind the ally toward them (`Battle._lean()`
+follows the target), so the aimed enemy is straight ahead. A deed that starts playing takes it
+back over the shoulder (`over_back`, `over_side`, `over_high`), leaning at the target. In front of
+an acting **foe** it sits behind the party looking past them at it. The **field** shot frames the
+walk-on and the victory. It leans toward whatever is aimed at (`mark()`), pushes in on a fall (`punch()`),
 shakes on a critical (`jolt()`, which the setting turns off), and never sinks into the ground;
 `snap()` puts it at its goal at once.
 
@@ -961,7 +975,7 @@ World (Node3D)
   always up the screen, however turned. `yaw()` is the bearing in radians.
   **Whatever covers a circle round the leader on screen is cut through**
   (`assets/shaders/sight.gdshaderinc`, shared by the dressing, the rocks and the ground): every
-  fragment inside the cone from the camera to the leader's middle — `Overworld.SIGHT_BODY`: 2 m
+  fragment inside the cone from the camera to the leader's middle — `Overworld.SIGHT_BODY`: 4 m
   round them at their middle, 1 m over their feet, clear in its inner half and dithering out to a
   soft rim, and more than 0.5 m nearer the camera along it than they are — is dithered away,
   whether anything solid stands there or not, so a crown overhead, layer on layer of leaves, a
@@ -971,7 +985,9 @@ World (Node3D)
   is measured along the line to the camera, not over the map: the square it replaced measured
   over the map and missed the crowns standing over the party. The world sets it every frame from
   the leader's drawn position (`Overworld._open_sight()`: `sight_eye`, `sight_feet`, `sight_body`,
-  all zero while a fight stands). Physics rays used to decide this, and leaves have no bodies,
+  all zero while a fight stands). The camera is placed before anything else runs its frame
+  (`WorldCamera.PLACED_FIRST`): read a frame late, the cone's tip trailed the turning camera and
+  the cut slid behind whatever it was cutting. Physics rays used to decide this, and leaves have no bodies,
   which is why canopies hid the party. **Rays still decide the rest**
   (`_cloak()`): it casts nine rays from the camera to the leader's body (`VEIL_SPOTS`, a 3 × 3 over
   feet, chest and head), and once `CLOUDED_FROM` (0.6) of them meet a solid body (the World layer:
@@ -1821,9 +1837,10 @@ placeholders waiting for what goes in them.
 
 | Piece | Where | Shows |
 | --- | --- | --- |
-| `BattleHud` | Battle (`interface/battle/hud.gd`) | In the project's own Godot theme: the turn order and the round across the top, the commands in a ring round the acting character, a command's cards in a column down the left with their keywords beside it and the preview under the picked card, the log at the top right, the party's cards along the bottom right, the Defy prompt in the middle. Nothing it shows while the player chooses covers an enemy or its plate (the menus probe checks it); while a deed the player gave plays out, the commands step aside and come back as the ring (`committed`) |
+| `BattleHud` | Battle (`interface/battle/hud.gd`) | In the project's own Godot theme: the turn order and the round across the top, the commands, a command's cards with their keywords beside them and the preview under the picked card on the command screen beside the acting character, the log at the top right, the party's cards along the bottom right, the Defy prompt in the middle. Nothing it shows while the player chooses covers an enemy or its plate: it tells the camera how much of the screen is in use (`board_used()`, `BattleCamera.make_room()`) and the room shot keeps that clear (the menus probe checks it as the camera really sees it); while a deed the player gave plays out, the commands step aside and come back (`committed`) |
+| `CommandScreen` | Battle (`interface/battle/command_screen.gd`, `%Screen` over the `%Board` SubViewport) | The commands, the cards, the preview and the keyword boxes are laid out on `Board`, a SubViewport 896 × 820 drawn off screen (rendered at the window's own sharpness through `size_2d_override`), and `Screen` draws it as **a flat panel standing in the scene** where the camera's room shot puts it (`BattleCamera.board_frame()`), turned so its far side runs away (`board_turn` 16°): each frame it is seen through the camera as an 8 × 8 grid of cells (`canvas_item_add_triangle_array`), eased after where it should stand rather than riding the lens, so it holds its place in the world while the camera moves, shakes or pushes in. It is drawn in the interface rather than the 3D pass so its text keeps the full resolution (the 3D is drawn at 0.6 of it on Low) and no fog, tone mapping or bloom touches it; `Blend_premultiplied` draws the transparent board's colours right. **Input**: the pointer is carried onto the board through the panel's plane (`to_board()`, `push_input`), and every key, button and action is offered to the board first; whatever it uses (`is_input_handled()`) goes no further, as a focused button in the main viewport would. `to_screen()` says where a board point is seen |
 | Turn order | Battle (`BattleHud._chip`) | One boxed portrait per unit in turn order with its Life bar under it, and below it a small tinted square for every element stack (grouped, in the order they burst) and every Condition; the acting one first, larger and edged in gold, allies edged blue and foes red; under it "Round N" |
-| Commands | Battle (`BattleHud`) | Theme buttons in a **ring round the acting character** (`Ring`), its middle held on their chest as the camera sees it (`_place_ring()`, eased, kept on screen), the way Persona and Expedition 33 lay theirs out: **Attack** above (2), **Actions** (1) to the left, **End Turn** (Enter) to the right and **Item** (4) below, each with its key in small text as a placeholder for the button icons to come; the ring opens out as an ally's turn opens and whenever the turn comes back to the player. Attack takes up the class's Attack at once (`open_attack()`); Actions and Item open **a column of wide cards** down the left (`Column`), one above the other, then Back: one `DeedCard` (`interface/battle/deed_card.gd`) a deed, the way Expedition 33 lays out its skills — its name, whom it is aimed at (`Action.aim_text()`) and its price in Power along the top, and **what it does in plain words** read off its data under that (`Action.summary()`: whole sentences, "Deals 6 damage plus half Strength. Lays 1 Air and 1 Bolt.", or the deed's own `rules`, which the kits probe checks), its keywords coloured; an item's card reads its effect. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2"). **The card in focus is explained** in boxes beside the column, level with it (`Glossary`, `interface/battle/glossary.gd`): its flavour first, then its **empowered form** and its Essence, then every element and Condition it names, by its own resource's name and blurb, and the fundamentals, attributes and rules (the burst) it leans on, placeholders from GAME.md. Once a deed is picked the column keeps only its card, with the preview under it |
+| Commands | Battle (`BattleHud`) | Theme buttons **one under another** on the command screen (`Commands`), just right of the acting character, after Expedition 33: **Attack** (2), **Actions** (1), **Item** (4) and **End Turn** (Enter), each with its key in small text as a placeholder for the button icons to come; the list opens out as an ally's turn opens and whenever the turn comes back to the player. Attack opens a page of its own card with the class's Attack taken up (`open_attack()`, `ATTACK_PAGE`); Actions and Item open **a column of wide cards** on the same screen (`Column`), one above the other, then Back, **three in view at a time** (`Deck`, `DECK_ROWS`) and scrolled to as the focus reaches the rest: one `DeedCard` (`interface/battle/deed_card.gd`) a deed, the way Expedition 33 lays out its skills — its name, whom it is aimed at (`Action.aim_text()`) and its price in Power along the top, and **what it does in plain words** read off its data under that (`Action.summary()`: whole sentences, "Deals 6 damage plus half Strength. Lays 1 Air and 1 Bolt.", or the deed's own `rules`, which the kits probe checks), its keywords coloured; an item's card reads its effect. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2"). **The card in focus is explained** in boxes beside the column, level with it (`Glossary`, `interface/battle/glossary.gd`): its flavour first, then its **empowered form** and its Essence, then every element and Condition it names, by its own resource's name and blurb, and the fundamentals, attributes and rules (the burst) it leans on, placeholders from GAME.md — as many as the column's height (or `GLOSSARY_LEAST`) holds, the last (the pools) dropped first, since that room is what the camera keeps clear. Once a deed is picked the column keeps only its card, with the preview under it |
 | Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name, its Life bar reading "n / m" and under it an icon for every element stack, in the order they burst (placeholder squares with the element's initial, `EntityView.stack_icon()`), and a chip for every Condition with its level; the forecast of an aimed deed above, and its intent above that, a line a deed of its next turn ("Bleeding Crunch > Wanderer  ×2"), warm when it means harm. The name turns gold under the aim, and a **target mark** (`TargetMark`, `interface/battle/target_mark.gd`) breathes on the chest of whoever the deed would land on — red when hostile, blue on a friend, on every unit a deed on a whole side reaches. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off |
 | `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: name, Life bar, "n / m pw  n / m es  g% gd" (Power, Essence and Guard) and the same stack icons and Condition chips. The watched ally's card leads at the right edge at full size, edged in gold; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). A red tab over a card names every foe whose declared intent falls on that ally ("! Targeted by Husk, Wraith"). A card is how the mouse aims at an ally: edged blue when it can be aimed at, gold under the pointer |
 | Preview | Battle (`BattleHud._on_preview`) | While a deed is aimed, under its card: its name ("…, empowered" when it is), its blurb, every line of its outcome — blows with their critical odds, stacks laid or spent, bursts and the Conditions at their levels — its cost in Power and Essence, and the keys ("3 to empower or not" when it has a form) |
@@ -1849,14 +1866,16 @@ Inventory, Journal, Map, System, `%Choices`); down the right, the day, the Sora 
 with their Life (`%Summary`). **Choosing one opens that page whole** over a shade, and only then is
 the game paused and the music muffled (`open_page()`, `paging()`); Q goes back to the overlay,
 on the page it came from (`back()`), and Escape closes it all from anywhere. A controller coming
-loose opens the System page, paused. It refuses to open on the title or mid-fade. On a page, Page
-Up and Page Down turn the pages, and Z and C turn the pockets **inside** a page, so settings never
-move the page under them.
+loose opens the System page, paused. It refuses to open on the title or mid-fade. **The overlay is
+the one place pages are chosen**: an open page carries only its name at the top (`%Heading`),
+with no row of pages to turn, so a page keeps every key for itself — Page Up and Page Down
+(`tab_left` / `tab_right`) now turn the Inventory's pockets, and Z and C (`focus_left` /
+`focus_right`) its reel of Characters and the System page's own pockets.
 
 | Page | Shows |
 | --- | --- |
 | **Party** | The roster as portraits — the Dreamer above, then **a row to each race**, four across in CHARACTERS.md's order (Humans, Faeries, Daemons, Leshy, Drakes, Colossi; `GameState.RACES`), each row by class, **whether they march or not**; the marchers in colour and those left at the tower in greys (`assets/shaders/grayscale.gdshader`, lifted toward a mid grey so a dark face never sinks to black) — with the party's level beneath it. Beside it, the chosen Character: portrait, name, cognomen, calling, level, colour-coded attributes, fundamentals (Life, Guard, Power, Essence), archetypes, passives, Actions with their costs, traits, scars, their outfit and ring, and **the level-up** when one is owed (GAME.md: after Baldur's Gate 3): what it gives, a button for each attribute to put the point into, every other archetype at the fifth level, the tree's traits when it has any, and Take level |
-| **Inventory** (`stores`) | GAME.md's pockets across the top — All, Rings, Consumables, General, Mystic, Key — turned with `focus_left` / `focus_right` or clicked. Each row: the item, its category, what it does, who wears it; a ring **Put on** whoever is shown, a potion **Use**d on them, the Tonic of Rebirth **Drink**, which turns the rows into the respec: pick a class, then one of its archetypes, and the Character is reborn at level one. On the right stands whoever is shown — any of the roster, from the strip of portraits — rendered live in a `DialogueBust`, with their outfit and ring (a button that takes it off) |
+| **Inventory** (`stores`) | GAME.md's pockets across the top — All, Rings, Consumables, General, Mystic, Key — turned with `tab_left` / `tab_right` (Page Up, Page Down) or clicked. Each row: the item, its category, what it does, who wears it; a ring **Put on** whoever is shown, a potion **Use**d on them, the Tonic of Rebirth **Drink**, which turns the rows into the respec: pick a class, then one of its archetypes, and the Character is reborn at level one. On the right stands whoever is shown, rendered live in a `DialogueBust`, with their outfit and ring (a button that takes it off). **Who is shown is picked on a reel**, the way Breath of the Wild turns its tabs (`Who`/`Reel`, `turn_bearer()`): them large in the middle with their name, the one either side smaller beside the key that brings them in (`focus_left` / `focus_right`, Z and C, their bound labels) and pressed to bring them in, sliding along as it turns; it runs through the party as it marches and then everyone at the tower by race (`bearers()`, `GameState.by_race()`), the Dreamer first, those at the tower in greys as on the Party page (`Widgets.greyscale()`) |
 | **Journal** | The quest log — empty until quests exist (GAME.md's NPCs hand them out; roadmap §2), with the day, the difficulty and what has been beaten and found beneath it |
 | **Map** (`atlas`) | The whole aerial sheet, the Tower and the party marked on it, and the player's own **pins**: click the sands to set one, click a pin to lift it, one button lifts them all. They are kept on the run and saved |
 | **System** | **Five pockets of its own** (`TabStrip`, turned with Z and C like the inventory): **Saves** — the three save slots, each reading who leads, the day and the difficulty, with Save and Load (both refused while a battle is underway, `GameState.battle_request`); **Sound** — the three bus volumes; **Graphics** — fullscreen, window size, screen shake, the quality (Low, Medium, High) and the six look toggles; **Controls** — the key mapping, every bindable action, clashes in red, and a restore; **Leave** — back to the title, or out of the game. The Sound, Graphics and Controls pages are the shared `SettingsPage` scenes under `interface/settings/`, the same three the title's `SettingsWindow` panel holds |
@@ -2164,9 +2183,9 @@ the code and the data is the source language, and no translation ships yet. The 
 | `command_item` | 4 | — | Battle: open the Items |
 | `end_turn` | Enter, KP Enter | Back (Select) | End the turn |
 | `pause` | Escape | Start | The pause menu: the overlay, and closing it all from a page |
-| `tab_left` / `tab_right` | Page Up / Page Down | L2 / R2 | Turn the pause pages |
-| `focus_left` / `focus_right` | Z / C | L1 / R1 | Watch the previous or next ally; turn the pockets of the Inventory, the System page and the settings panel |
-| `turn_left` / `turn_right`, `tilt_up` / `tilt_down` | — (the mouse turns and tilts the camera) | Right stick | Turn and tilt the exploration camera |
+| `tab_left` / `tab_right` | Page Up / Page Down | L2 / R2 | Turn the Inventory's pockets. The pause pages no longer turn: they are chosen on the overlay |
+| `focus_left` / `focus_right` | Z / C | L1 / R1 | Watch the previous or next ally; turn the Inventory's reel of Characters, and the pockets of the System page and the settings panel |
+| `turn_left` / `turn_right`, `tilt_up` / `tilt_down` | — (the mouse turns and tilts the camera) | Right stick | Turn and tilt the exploration camera, both scaled by `Settings.camera_sensitivity` (the Controls page's slider) |
 | `ui_accept` / `ui_cancel` | **E** and Enter / Space · **Q** and Escape | A / B | Godot's own focus actions, extended so E takes and Q backs out everywhere, battle included |
 | `ui_left` / `ui_right` / `ui_up` / `ui_down` | **A D W S** and the arrows | Left stick, D-pad | Godot's own focus actions, extended with WASD so every menu walks on them (Roberto, September 2026); in battle, once a deed is picked, the HUD lets go of the focus and every direction walks the aim instead |
 
@@ -2177,7 +2196,9 @@ it opens, a pause page when it is shown, a panel when it opens. **Circle is both
 on a controller: while a deed is aimed and it has an empowered form, Circle turns it; otherwise it
 backs out, while the keyboard keeps 3 and Q apart.
 
-Every one of them is rebindable in Settings; nothing reads a keycode directly. The exploration
+Every one of them is rebindable in Settings; nothing reads a keycode directly. In battle the
+command screen is offered every key, button and action first (`CommandScreen._input()`), since
+its buttons live in a SubViewport the main viewport's focus never reaches. The exploration
 camera takes the mouse (captured, its pointer hidden, while the party walks) and the right stick.
 **There is no pause button**: the pause action (Escape, Start) opens the menu's overlay, which
 shows the pointer again; the game pauses only once a page is open (§17).
@@ -2209,7 +2230,7 @@ Every number here exists to be overwritten.
 | AI weights | kill 24, Power 0.25, Essence 2 a point, stir edge 4 |
 | Intents | A whole turn declared, up to 4 deeds, each worth over 0, within the Power of a whole turn |
 | Break | Poise worn 1 by each stack of a weakness laid, a point a stack when it bursts, 1 by a critical, 1 by a blow of a quarter of Life; Broken for 1 turn at × 1.5 damage taken |
-| The command ring | Round the chest (half the body's height): Attack 200 px above, Actions and End Turn 200 px either side, Item 200 px below; kept 16 px inside the screen and under the turn order, easing at 12 a second |
+| The command screen | A board of 896 × 820 px: the commands 260 × 54 px each, 8 px apart; a page's cards 528 px wide, three in view; the keyword boxes 300 px wide from 576 px across, in at least 360 px of room; eased after its place at 6 a second, seen through an 8 × 8 grid |
 | Battle timings | Blow 0.25 s, mourn 0.5 s, shift 0.25 s, hit-stop 0.1 s at 0.2 speed |
 | Action animations | Lunge 0.75 s, cast 1.0 s, other deeds 0.5 s, a step 0.25 s — the placeholder `Avatar.play_mood()` clips |
 | Turn pacing | An enemy thinks 0.75 s, 0.75 s between two deeds in a turn, 2.0 s after the last one before the turn passes |
@@ -2224,7 +2245,7 @@ Every number here exists to be overwritten.
 | A pack | Sees 12 m in a 120° cone; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; touches at 1.6 m; figures in a wedge 2 m apart |
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
 | The continent / tower hall | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / 40 × 20 m |
-| Exploration camera | 14° over the horizon, 45° around to start, 13 m back (5 m at the lowest tilt, a quarter longer looking down), FOV 55°, looking 2.4 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse, tilt −25° to 60°; its arm pulled in against the ground at once, let out at 2 a second, never under 0.35 m over it; the see-through opening once 6 of 9 rays to the leader meet something solid, shutting 0.75 s after the view clears; the circle cut round the leader 2 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet |
+| Exploration camera | 14° over the horizon, 45° around to start, 13 m back (5 m at the lowest tilt, a quarter longer looking down), FOV 55°, looking 2.4 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm pulled in against the ground at once, let out at 2 a second, never under 0.35 m over it; the see-through opening once 6 of 9 rays to the leader meet something solid, shutting 0.75 s after the view clears; the circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet |
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA on (Smooth edges), never TAA |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
 | The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |
@@ -2250,8 +2271,8 @@ Every number here exists to be overwritten.
 | The silhouette cut | Everything inside the pyramid from the camera to the leader: 0.9 m each side, from 0.5 m (the knees) to 2 m over their feet, more than 0.6 m nearer the camera than they are; always on while they walk |
 | The ground's hole | Besides the cut: 3.5 m around the line from the eye to the leader's chest (1.2 m up), from 0.5 m above their feet, once the ground hides both chest and head; opens and shuts at 4 a second |
 | Vignette | 0.3 toward the corners, from 55% of the way out |
-| Battle camera | Wide shot 32 m back, FOV 55°; shoulder shot 5 m back, 2.25 m up, 2.75 m to the right, looking 10 m ahead along the line to the enemies at 1.5 m up; browsing 6.5 m back, 2.25 m up, 2.5 m to the right, the gaze swung 18° round the seat; an enemy seen from 12 m beyond the party (16 m least) and 7 m up, aimed 30% back toward them; easing 5 per second |
-| Battlefield | Two lines 8 m apart, 4 m between neighbours (more for a bigger body); the footprint 20 × 24 m |
+| Battle camera | Wide shot 32 m back, FOV 55°; shoulder shot as a deed plays 5 m back, 2.25 m up, 2.75 m to the right, looking 10 m ahead along the line to the enemies at 1.5 m up; the room shot (`RoomShot`) from 2.5 m back out to 26 m, 1 m to the right and 1.9 m up growing by 0.15 and 0.25 a metre back, looking down 8° to 20° in steps of 2°, turned up to 30° right or 12° left, the command screen's corner 0.45 m right of the ally, 0.6 m ahead and 1.55 m up (or 0.25 m higher), turned 16°, at 1, 0.9 or 0.8 of the screen's pixels, kept under 0.17 of the height (the enemies' plates under 0.15), over 0.86 (the party's cards), 12 px from any enemy, and with no other ally in the shot out to 8 m back; an enemy seen from 12 m beyond the party (16 m least) and 7 m up, aimed 30% back toward them; easing 5 per second |
+| Battlefield | Two lines 12 m apart, 4 m between neighbouring enemies and 6 m between allies (more for a bigger body); the footprint 20 × 24 m |
 | Party spacing | Yield inside 1.6 m, stepping aside at 0.75 × the leader's speed |
 | Tower stair | Emerges at z 6, climbs 8 m over 16 (26.6°), the deck 28 × 20 m, the bar lifts at tower level 2 |
 | The map sheet | 2048² pixels over a 2200 m square round (−428, 392), turned 45° to the camera; the corner map a circle showing 400 m round the party, turned with the camera; the pause map zooming 1.25× a wheel step up to 12×, a drag starting past 4 px; marks 4–6 px, pins grabbed within 14 px |
@@ -2357,7 +2378,7 @@ time — never a frame count, since headless frames spin at about 5 µs each whi
 its thread, and a probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time
 cap for the same reason — restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 756 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 770 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
@@ -2409,19 +2430,24 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   a drag sliding the map without setting a pin while a click still sets one, and the whole map
   back at one button; the
   Party page's rows, four across and one race each, the marchers in colour and the rest in greys,
-  and its sheet; the Inventory's six pockets, a ring put on and listed as worn, a
-  potion outside battle, and a Tonic of Rebirth drunk through its respec; the System pockets and the
-  settings panel; then the battle HUD — the commands up on an ally's turn in a ring round them, its
-  middle on their chest, the turn order led by the actor's portrait edged in gold, the round, four
-  portrait cards with the acting ally's leading at the right edge and their pools, another ally's
-  card sliding to the lead when watched, every enemy's plate and intent, 1 opening the Actions as
-  wide cards with their costs and the camera turning aside, neither the cards nor their keywords
-  over an enemy's plate, a deed aimed at an enemy with only its card left and the focus let go, the
-  actor readying it in its pose, walked to the next with right, marked on the chest and faced,
-  3 turning the aimed deed into its empowered form, priced in Essence, and back, cancel dropping the
-  aim and then the list, a plate clicked committing it and the turn staying on the ring, 2 taking
-  up the Attack from the ring and striking with the turn going on, a turn with nothing left to
-  spend waiting, and End Turn.
+  and its sheet; an open page carrying its name and no row of pages; the Inventory's six pockets,
+  its reel starting on the Dreamer with the party first, the one either side beside its key, Z and C
+  turning it and Page Down the pockets, a ring put on and listed as worn, a potion outside battle,
+  and a Tonic of Rebirth drunk through its respec; the System pockets and the settings panel; then
+  the battle HUD — the commands up on an ally's turn, one under another on a screen standing just
+  right of them, framed clear of every enemy's body, plate and intent as the camera really sees it,
+  close over their shoulder with no other ally in the shot, a click carried through the screen's
+  plane opening the Actions and the keys walking the commands on it, the turn order led by the
+  actor's portrait edged in gold, the round, four portrait cards with the acting ally's leading at
+  the right edge and their pools, another ally's card sliding to the lead when watched, every
+  enemy's plate and intent, 1 opening the Actions as wide cards with their costs, three in view,
+  the page still clear of the enemies, its keywords explained as far as their room holds, a deed
+  aimed at an enemy with only its card left and the focus let go, the actor readying it in its
+  pose, walked to the next with right, marked on the chest and faced, the camera swinging round to
+  keep it ahead with the screen still clear, 3 turning the aimed deed into its empowered form,
+  priced in Essence, and back, cancel dropping the aim and then the list, a plate clicked
+  committing it and the turn staying, 2 taking up the Attack and striking with the turn going on,
+  a turn with nothing left to spend waiting, and End Turn.
 - **folk** — the title standing on the world's own land and water (the terrain, the rocks, every
   pool and river checked against `overworld.tscn`), its horizon at its share of the screen with the
   words either side, the moon in the upper right, the party small in the bottom left and the menu
@@ -2479,7 +2505,8 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   the leader's way, everyone facing the way they walk, the shared framing, the mannequins walking
   and idling while Nightmares keep their capsules, the corner map round, marking and following, the
   camera turning on the right stick with walking and the corner map turning with it, and tilting
-  within its limits, the tower
+  within its limits, the camera sensitivity doubling the turn at 2 and held to its most, the
+  see-through fed this frame's camera on every frame of a turn and 4 m round, the tower
   fading while it hides the leader, wading and swimming, a swimmer treading water with the
   shoulders over the surface and a companion swimming never lingering, relics gathered once; no NPC standing in
   the sands, and a recruit set down there joining through a talk and not placed again; a pack
@@ -2537,7 +2564,7 @@ actions/     action.gd  order.gd  outcome.gd
                           nightmares/  <nightmare>_<deed>.tres
                           items/       grenade_blast  moon_glow (.tres, what items do)
 battle/      battle.gd/.tscn  formation.gd  turn_cycle.gd  action_runner.gd  action_job.gd
-             battle_camera.gd  intent.gd  encounter.gd
+             battle_camera.gd  room_shot.gd  intent.gd  encounter.gd
              battle_request.gd  battle_result.gd
              controller/  player_controller.gd + states/ idle  chosen  aiming  busy
              phases/      opening  round  turn  player  enemy  close  finish
@@ -2598,7 +2625,7 @@ world/       overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
                           omens/    quiet.tres  stranger.tres  windfall.tres
                           library/  second.tres  third.tres  fourth.tres
 interface/   skin.tres  palette.gd  widgets.gd
-             battle/      hud.gd/.tscn  party_cards.gd  deed_card.gd  glossary.gd
+             battle/      hud.gd/.tscn  command_screen.gd  party_cards.gd  deed_card.gd  glossary.gd
                           target_mark.gd
                           tooltip.gd/.tscn
              world/       hud.gd/.tscn  map.gd  map_mark.gd

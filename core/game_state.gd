@@ -140,6 +140,29 @@ func races() -> Array[Race]:
 			found.append(one)
 	return found
 
+# A roll of Characters in rows of one race each, in CHARACTERS.md's order and each by class; a
+# race the list does not name gets a row after them, and anyone without a race is left out.
+func by_race(roll: Array[Character]) -> Array[Array]:
+	var order: Array[Race] = races()
+	var classes: Array[Vocation] = vocations()
+	var grouped: Dictionary[Race, Array] = {}
+	for one: Character in roll:
+		if one.race == null:
+			continue
+		if not order.has(one.race):
+			order.append(one.race)
+		grouped.get_or_add(one.race, []).append(one)
+	var found: Array[Array] = []
+	for race: Race in order:
+		if not grouped.has(race):
+			continue
+		var kin: Array[Character] = []
+		kin.assign(grouped[race])
+		kin.sort_custom(func(a: Character, b: Character) -> bool:
+				return classes.find(a.vocation) < classes.find(b.vocation))
+		found.append(kin)
+	return found
+
 # The Dreamer's race resource.
 func dreamer() -> Race:
 	return load(DREAMER) as Race

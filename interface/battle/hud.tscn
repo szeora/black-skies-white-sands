@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://interface/battle/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://interface/battle/party_cards.gd" id="2_cards"]
+[ext_resource type="Script" path="res://interface/battle/command_screen.gd" id="3_screen"]
+
+[sub_resource type="CanvasItemMaterial" id="Blend_premultiplied"]
+blend_mode = 4
 
 [sub_resource type="StyleBoxFlat" id="Style_panel"]
 bg_color = Color(0.08, 0.06, 0.12, 0.85)
@@ -99,169 +103,6 @@ theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 26
 horizontal_alignment = 1
 
-[node name="Ring" type="Control" parent="Root"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 3
-anchors_preset = 0
-mouse_filter = 2
-
-[node name="Attack" type="Button" parent="Root/Ring"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = -98.0
-offset_top = -227.0
-offset_right = 98.0
-offset_bottom = -173.0
-tooltip_text = "Attack — 2"
-theme_override_styles/normal = SubResource("Style_command")
-theme_override_styles/disabled = SubResource("Style_command_off")
-theme_override_styles/hover = SubResource("Style_command_lit")
-theme_override_styles/focus = SubResource("Style_command_focus")
-theme_override_font_sizes/font_size = 24
-text = "Attack"
-
-[node name="Key" type="Label" parent="Root/Ring/Attack"]
-layout_mode = 0
-offset_left = 172.0
-offset_top = 2.0
-offset_right = 192.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 14
-text = "2"
-
-[node name="Action" type="Button" parent="Root/Ring"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = -298.0
-offset_top = -27.0
-offset_right = -102.0
-offset_bottom = 27.0
-tooltip_text = "Actions — 1"
-theme_override_styles/normal = SubResource("Style_command")
-theme_override_styles/disabled = SubResource("Style_command_off")
-theme_override_styles/hover = SubResource("Style_command_lit")
-theme_override_styles/focus = SubResource("Style_command_focus")
-theme_override_font_sizes/font_size = 24
-text = "Actions"
-
-[node name="Key" type="Label" parent="Root/Ring/Action"]
-layout_mode = 0
-offset_left = 172.0
-offset_top = 2.0
-offset_right = 192.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 14
-text = "1"
-
-[node name="Item" type="Button" parent="Root/Ring"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = -98.0
-offset_top = 173.0
-offset_right = 98.0
-offset_bottom = 227.0
-tooltip_text = "Item — 4"
-theme_override_styles/normal = SubResource("Style_command")
-theme_override_styles/disabled = SubResource("Style_command_off")
-theme_override_styles/hover = SubResource("Style_command_lit")
-theme_override_styles/focus = SubResource("Style_command_focus")
-theme_override_font_sizes/font_size = 20
-text = "Item"
-
-[node name="Key" type="Label" parent="Root/Ring/Item"]
-layout_mode = 0
-offset_left = 172.0
-offset_top = 2.0
-offset_right = 192.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 14
-text = "4"
-
-[node name="Done" type="Button" parent="Root/Ring"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 102.0
-offset_top = -27.0
-offset_right = 298.0
-offset_bottom = 27.0
-tooltip_text = "End Turn — Enter"
-theme_override_styles/normal = SubResource("Style_command")
-theme_override_styles/disabled = SubResource("Style_command_off")
-theme_override_styles/hover = SubResource("Style_command_lit")
-theme_override_styles/focus = SubResource("Style_command_focus")
-theme_override_font_sizes/font_size = 24
-text = "End Turn"
-
-[node name="Key" type="Label" parent="Root/Ring/Done"]
-layout_mode = 0
-offset_left = 144.0
-offset_top = 2.0
-offset_right = 192.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 14
-horizontal_alignment = 2
-text = "Enter"
-
-[node name="Column" type="VBoxContainer" parent="Root"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_left = 40.0
-offset_top = 200.0
-offset_right = 600.0
-offset_bottom = 200.0
-mouse_filter = 2
-theme_override_constants/separation = 10
-
-[node name="Page" type="PanelContainer" parent="Root/Column"]
-layout_mode = 2
-theme_override_styles/panel = SubResource("Style_panel")
-
-[node name="Rows" type="VBoxContainer" parent="Root/Column/Page"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Heading" type="Label" parent="Root/Column/Page/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
-theme_override_font_sizes/font_size = 20
-
-[node name="Entries" type="VBoxContainer" parent="Root/Column/Page/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Tip" type="PanelContainer" parent="Root/Column"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("Style_panel")
-
-[node name="Aim" type="Label" parent="Root/Column/Tip"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(528, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 17
-autowrap_mode = 3
-
-[node name="Glossary" type="VBoxContainer" parent="Root"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_left = 616.0
-offset_top = 200.0
-offset_right = 916.0
-offset_bottom = 200.0
-mouse_filter = 2
-theme_override_constants/separation = 8
-
 [node name="Hint" type="Label" parent="Root"]
 unique_name_in_owner = true
 visible = false
@@ -319,6 +160,18 @@ grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("2_cards")
 
+[node name="Screen" type="Control" parent="Root" node_paths=PackedStringArray("board")]
+unique_name_in_owner = true
+visible = false
+material = SubResource("Blend_premultiplied")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3_screen")
+board = NodePath("../../Board")
+
 [node name="Banner" type="Label" parent="Root"]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
@@ -337,3 +190,173 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 34
 horizontal_alignment = 1
 
+[node name="Board" type="SubViewport" parent="."]
+unique_name_in_owner = true
+disable_3d = true
+transparent_bg = true
+gui_snap_controls_to_pixels = false
+size = Vector2i(896, 820)
+render_target_update_mode = 4
+
+[node name="Sheet" type="Control" parent="Board"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Commands" type="VBoxContainer" parent="Board/Sheet"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_right = 260.0
+offset_bottom = 240.0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Attack" type="Button" parent="Board/Sheet/Commands"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 54)
+layout_mode = 2
+tooltip_text = "Attack — 2"
+theme_override_styles/normal = SubResource("Style_command")
+theme_override_styles/disabled = SubResource("Style_command_off")
+theme_override_styles/hover = SubResource("Style_command_lit")
+theme_override_styles/focus = SubResource("Style_command_focus")
+theme_override_font_sizes/font_size = 24
+text = "Attack"
+
+[node name="Key" type="Label" parent="Board/Sheet/Commands/Attack"]
+layout_mode = 0
+offset_left = 232.0
+offset_top = 2.0
+offset_right = 252.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
+theme_override_font_sizes/font_size = 14
+text = "2"
+
+[node name="Action" type="Button" parent="Board/Sheet/Commands"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 54)
+layout_mode = 2
+tooltip_text = "Actions — 1"
+theme_override_styles/normal = SubResource("Style_command")
+theme_override_styles/disabled = SubResource("Style_command_off")
+theme_override_styles/hover = SubResource("Style_command_lit")
+theme_override_styles/focus = SubResource("Style_command_focus")
+theme_override_font_sizes/font_size = 24
+text = "Actions"
+
+[node name="Key" type="Label" parent="Board/Sheet/Commands/Action"]
+layout_mode = 0
+offset_left = 232.0
+offset_top = 2.0
+offset_right = 252.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
+theme_override_font_sizes/font_size = 14
+text = "1"
+
+[node name="Item" type="Button" parent="Board/Sheet/Commands"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 54)
+layout_mode = 2
+tooltip_text = "Item — 4"
+theme_override_styles/normal = SubResource("Style_command")
+theme_override_styles/disabled = SubResource("Style_command_off")
+theme_override_styles/hover = SubResource("Style_command_lit")
+theme_override_styles/focus = SubResource("Style_command_focus")
+theme_override_font_sizes/font_size = 24
+text = "Item"
+
+[node name="Key" type="Label" parent="Board/Sheet/Commands/Item"]
+layout_mode = 0
+offset_left = 232.0
+offset_top = 2.0
+offset_right = 252.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
+theme_override_font_sizes/font_size = 14
+text = "4"
+
+[node name="Done" type="Button" parent="Board/Sheet/Commands"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 54)
+layout_mode = 2
+tooltip_text = "End Turn — Enter"
+theme_override_styles/normal = SubResource("Style_command")
+theme_override_styles/disabled = SubResource("Style_command_off")
+theme_override_styles/hover = SubResource("Style_command_lit")
+theme_override_styles/focus = SubResource("Style_command_focus")
+theme_override_font_sizes/font_size = 24
+text = "End Turn"
+
+[node name="Key" type="Label" parent="Board/Sheet/Commands/Done"]
+layout_mode = 0
+offset_left = 196.0
+offset_top = 2.0
+offset_right = 252.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 2
+text = "Enter"
+
+[node name="Column" type="VBoxContainer" parent="Board/Sheet"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_right = 560.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Page" type="PanelContainer" parent="Board/Sheet/Column"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Style_panel")
+
+[node name="Rows" type="VBoxContainer" parent="Board/Sheet/Column/Page"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="Board/Sheet/Column/Page/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="Deck" type="ScrollContainer" parent="Board/Sheet/Column/Page/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="Entries" type="VBoxContainer" parent="Board/Sheet/Column/Page/Rows/Deck"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Tip" type="PanelContainer" parent="Board/Sheet/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Style_panel")
+
+[node name="Aim" type="Label" parent="Board/Sheet/Column/Tip"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(528, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3
+
+[node name="Glossary" type="VBoxContainer" parent="Board/Sheet"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 576.0
+offset_right = 876.0
+mouse_filter = 2
+theme_override_constants/separation = 8

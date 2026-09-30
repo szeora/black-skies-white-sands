@@ -541,10 +541,9 @@ func _on_picked(deed: Action) -> void:
 	_peek()
 	pass
 
-# A command's page opening or closing: the camera turns aside to leave the enemies clear of the
-# cards while one is open, and comes back over the shoulder for the ring of commands.
-func _on_page_opened(group: int) -> void:
-	camera.browse(group != BattleHud.ROOT_PAGE)
+# The commands or a command's page opening: the camera makes room for the command screen.
+func _on_page_opened(_group: int) -> void:
+	camera.browse(true)
 	pass
 
 # A deed starting: the log line, the actor turned to whoever it is aimed at, and the camera back
@@ -562,12 +561,12 @@ func _on_began(outcome: Outcome) -> void:
 		order.actor.view.turn_to(order.target.global_position)
 	pass
 
-# Restores the resting shot: the watched ally, the acting unit, or the wide field, turned aside
-# while a page of deeds is open.
+# Restores the resting shot: the watched ally, the acting unit, or the wide field, making room
+# for the command screen while it is up.
 func _shot() -> void:
 	face_all()
 	camera.mark(Vector3.INF)
-	camera.browse(hud.commanding() and hud.page_shown() != BattleHud.ROOT_PAGE)
+	camera.browse(hud.commanding())
 	if watched != null and watched.alive():
 		camera.follow(watched, enemy_middle(watched))
 	elif cycle.current != null and cycle.current.alive():
@@ -577,7 +576,8 @@ func _shot() -> void:
 	pass
 
 # Leans the camera toward whatever the aim is on, and turns the acting ally to face it: at a
-# single target it squares up to it, at a whole side it faces the middle of the enemies.
+# single enemy it squares up to them and the camera swings round behind the ally to keep that
+# enemy straight ahead; at anyone else it faces the middle of the enemies.
 func _lean() -> void:
 	var aim: Entity = controller.aimed
 	var actor: Entity = controller.unit
@@ -589,6 +589,8 @@ func _lean() -> void:
 		actor.view.turn_to(aim.global_position)
 	else:
 		face_foes(actor)
+	var ahead: bool = single and aim.hostile(actor)
+	camera.follow(actor, aim.global_position if ahead else enemy_middle(actor))
 	pass
 
 # Shows which ally the mouse is over on the party cards.

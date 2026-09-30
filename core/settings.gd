@@ -24,6 +24,8 @@ const QUALITY_LINES: Array[float] = [0.6, 0.8, 1.0]
 const QUALITY_REACH: Array[float] = [0.6, 0.8, 1.0]
 const LOW: int = 0
 const HIGH: int = 2
+const SENSITIVITY_LEAST: float = 0.25
+const SENSITIVITY_MOST: float = 2.0
 
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080),
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
@@ -51,8 +53,8 @@ const NAMES: Dictionary[StringName, String] = {
 	&"cancel": "Back", &"end_turn": "End turn", &"command_action": "Battle: Action",
 	&"command_attack": "Battle: Attack", &"command_empower": "Battle: Empower",
 	&"command_item": "Battle: Item", &"pause": "Pause",
-	&"tab_left": "Previous page", &"tab_right": "Next page",
-	&"focus_left": "Previous ally or pocket", &"focus_right": "Next ally or pocket",
+	&"tab_left": "Previous pocket", &"tab_right": "Next pocket",
+	&"focus_left": "Previous ally or tab", &"focus_right": "Next ally or tab",
 }
 
 # -------------------------------------------------------------------------------------------------
@@ -65,6 +67,7 @@ var fullscreen: bool = false
 var window_size: Vector2i = Vector2i(1280, 720)
 var screen_shake: bool = true
 var map_turns: bool = true
+var camera_sensitivity: float = 1.0
 
 var ambient_occlusion: bool = false
 var bloom: bool = true
@@ -132,6 +135,14 @@ func set_shake(on: bool) -> void:
 # Turns the corner map with the camera, or holds it still with north up, saves and announces it.
 func set_map_turns(on: bool) -> void:
 	map_turns = on
+	save()
+	changed.emit()
+	pass
+
+# Sets how fast the mouse and the right stick turn the camera, as a share of the usual speed held
+# between `SENSITIVITY_LEAST` and `SENSITIVITY_MOST`, saves and announces it.
+func set_camera_sensitivity(level: float) -> void:
+	camera_sensitivity = clampf(level, SENSITIVITY_LEAST, SENSITIVITY_MOST)
 	save()
 	changed.emit()
 	pass
@@ -325,6 +336,7 @@ func save() -> void:
 		"window_height": window_size.y,
 		"screen_shake": screen_shake,
 		"map_turns": map_turns,
+		"camera_sensitivity": camera_sensitivity,
 		"ambient_occlusion": ambient_occlusion,
 		"bloom": bloom,
 		"haze": haze,
@@ -351,6 +363,8 @@ func _read() -> void:
 			int(kept.get("window_height", window_size.y)))
 	screen_shake = bool(kept.get("screen_shake", screen_shake))
 	map_turns = bool(kept.get("map_turns", map_turns))
+	camera_sensitivity = clampf(float(kept.get("camera_sensitivity", camera_sensitivity)),
+			SENSITIVITY_LEAST, SENSITIVITY_MOST)
 	for key: StringName in LOOKS:
 		set(key, bool(kept.get(String(key), get(key))))
 	quality = clampi(int(kept.get("quality", LOW)), LOW, HIGH)

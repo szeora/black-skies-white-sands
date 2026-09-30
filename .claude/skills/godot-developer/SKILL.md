@@ -103,6 +103,11 @@ Details in `references/scene-and-resource.md`. The short form:
 - **Whoever stops the player owns the hold.** Freezing input takes a typed reason (an enum) and
   holds stack, so one system letting go never frees the player from another's; never one shared
   `frozen` flag that the first to finish clears for everyone.
+- **Frame a rule by search, not by numbers.** When a shot must keep something clear (a menu never
+  over an enemy, a subject never behind a wall), list candidate framings in order of preference,
+  test each against the rule with plain projection math, and take the first that passes, with a
+  fallback when none does. Solve only when an input changes (hash them), not every frame. Hand-tuned
+  offsets hold for the layout they were tuned on and break on the next one.
 - **Save only what cannot be derived**, and version the format. Refuse a version you don't know
   rather than half-reading it. **Write it atomically**: to a temporary file, the old one kept as a
   backup, then renamed into place; read the backup when the file will not parse (but not when its

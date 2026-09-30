@@ -1,0 +1,6 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/grayscale.gdshader" id="1_grey"]
+
+[resource]
+shader = ExtResource("1_grey")

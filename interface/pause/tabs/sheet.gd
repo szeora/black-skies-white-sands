@@ -14,7 +14,6 @@ const PORTRAIT: float = 52.0
 const NAME_TEXT: int = 14
 const GREY_TINT: Color = Color(0.55, 0.55, 0.6)
 const DIM_TINT: Color = Color(0.72, 0.70, 0.78)
-const GREYSCALE: Shader = preload("res://assets/shaders/grayscale.gdshader")
 
 # -------------------------------------------------------------------------------------------------
 
@@ -31,7 +30,6 @@ var _shown: Character = null
 var _raise: int = -1
 var _path: Archetype = null
 var _pick: Trait = null
-var _greys: ShaderMaterial = null
 
 # =================================================================================================
 # METHODS
@@ -150,7 +148,7 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	face_part.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face_part.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	face_part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	face_part.material = null if one.in_party else _greyscale()
+	face_part.material = null if one.in_party else Widgets.greyscale()
 	stack.add_child(face_part)
 	var called: Label = Label.new()
 	called.text = one.display_name
@@ -179,35 +177,11 @@ func _forget_picks() -> void:
 	_pick = null
 	pass
 
-# The roster in rows of one race each, in CHARACTERS.md's order and each by class; a race the
-# list does not name gets a row after them.
+# The roster but the Dreamer in rows of one race each (GameState.by_race()).
 func _by_race(save_data: SaveData) -> Array[Array]:
-	var order: Array[Race] = GameState.races()
-	var classes: Array[Vocation] = GameState.vocations()
-	var grouped: Dictionary[Race, Array] = {}
-	for one: Character in save_data.roster:
-		if one == save_data.leader() or one.race == null:
-			continue
-		if not order.has(one.race):
-			order.append(one.race)
-		grouped.get_or_add(one.race, []).append(one)
-	var found: Array[Array] = []
-	for race: Race in order:
-		if not grouped.has(race):
-			continue
-		var kin: Array[Character] = []
-		kin.assign(grouped[race])
-		kin.sort_custom(func(a: Character, b: Character) -> bool:
-				return classes.find(a.vocation) < classes.find(b.vocation))
-		found.append(kin)
-	return found
-
-# The one greyscale material every portrait of someone left at the tower shares.
-func _greyscale() -> ShaderMaterial:
-	if _greys == null:
-		_greys = ShaderMaterial.new()
-		_greys.shader = GREYSCALE
-	return _greys
+	var others: Array[Character] = save_data.roster.duplicate()
+	others.erase(save_data.leader())
+	return GameState.by_race(others)
 
 # Repaints the shown Character's portrait, sheet and equipment.
 func _paint() -> void:

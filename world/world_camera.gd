@@ -41,6 +41,7 @@ const ARM_MARGIN: float = 0.4
 const ARM_LEAST: float = 1.5
 const ARM_EASE: float = 2.0
 const CLEARANCE: float = 0.35
+const PLACED_FIRST: int = -8
 
 # -------------------------------------------------------------------------------------------------
 
@@ -117,10 +118,13 @@ func pitch_to(degrees: float) -> void:
 # =================================================================================================
 
 # Takes the camera out of physics interpolation: it is placed every frame, after the subject's
-# drawn position, so interpolating it again would only make it lag. Its lens is the shared
-# framing's, so every place is seen alike.
+# drawn position, so interpolating it again would only make it lag. It is placed before anything
+# else runs its frame (`process_priority`), so whatever reads where it looks from (the
+# see-through, the corner map) reads this frame's seat, never the last one's. Its lens is the
+# shared framing's, so every place is seen alike.
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	process_priority = PLACED_FIRST
 	fov = FRAMING.fov
 	pass
 
@@ -133,8 +137,9 @@ func _process(delta: float) -> void:
 		focus = aim + (focus - aim) * exp(-EASE * delta)
 	var turning: bool = _may_turn()
 	if turning:
-		turn(Input.get_axis(&"turn_left", &"turn_right") * TURN_RATE * delta)
-		tilt(Input.get_axis(&"tilt_up", &"tilt_down") * TILT_RATE * delta)
+		var keen: float = Settings.camera_sensitivity
+		turn(Input.get_axis(&"turn_left", &"turn_right") * TURN_RATE * keen * delta)
+		tilt(Input.get_axis(&"tilt_up", &"tilt_down") * TILT_RATE * keen * delta)
 	_hold_mouse(turning)
 	bearing = _turn_to + (bearing - _turn_to) * exp(-TURN_EASE * delta)
 	angle = _tilt_to + (angle - _tilt_to) * exp(-TURN_EASE * delta)
@@ -144,14 +149,15 @@ func _process(delta: float) -> void:
 	_cloak(delta)
 	pass
 
-# Turns and tilts the camera with the mouse, whose pointer is hidden and held while it does.
+# Turns and tilts the camera with the mouse, whose pointer is hidden and held while it does, as
+# fast as the player's camera sensitivity asks.
 func _unhandled_input(event: InputEvent) -> void:
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion == null or not _may_turn() \
 			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	turn(motion.relative.x * MOUSE_TURN)
-	tilt(motion.relative.y * MOUSE_TILT)
+	turn(motion.relative.x * MOUSE_TURN * Settings.camera_sensitivity)
+	tilt(motion.relative.y * MOUSE_TILT * Settings.camera_sensitivity)
 	pass
 
 # Gives the mouse back whenever this camera stops being the one that looks.
