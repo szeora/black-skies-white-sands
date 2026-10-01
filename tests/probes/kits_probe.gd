@@ -1,17 +1,21 @@
 extends Node
 
-# Every kit (GAME.md, Actions): each of the 24 archetypes and 7 races carries one Action, at 2 and
-# 1 Power, each archetype under its class with the right bonus; each class its basic Attack at 1
-# and three stand-ins at 1, 2 and 3 for the characters whose own are not written yet; Aeron his
-# own three as CHARACTERS.md writes them. Every one of those deeds, and every empowered form among
-# them, actually does something through the real pipeline — aimed, resolved and applied — and
-# every rules text reads as whole sentences.
+# Every kit (GAME.md, Actions): each of the 7 races carries two Passives; each class two Skills,
+# at 1 and 2 Power, and three stand-in Actions at 1, 2 and 3 for the characters whose own are not
+# written yet; each of the 24 archetypes one Skill under its class with the right bonus; the four
+# Humans their own three as CHARACTERS.md writes them; and nobody an Attack. Every one of those
+# Actions and Skills, and the empowered form each of them has, actually does something through
+# the real pipeline — aimed, resolved and applied — and every rules text reads as whole
+# sentences.
 
 const BATTLE: PackedScene = preload("res://battle/battle.tscn")
 const RACES: Array[String] = ["dreamer", "human", "faerie", "daemon", "leshy", "drake",
 		"colossus"]
-const DEEDS_TOTAL: int = 59
-const EMPOWERED_TOTAL: int = 24
+const DEEDS_TOTAL: int = 56
+const LEADS: Dictionary[String, Attributes.Kind] = {
+	"Warrior": Attributes.Kind.STRENGTH, "Rogue": Attributes.Kind.DEXTERITY,
+	"Wizard": Attributes.Kind.INTELLECT, "Cleric": Attributes.Kind.PSYCHE,
+}
 const HUMANS: Dictionary[StringName, String] = {
 	&"elinor": "Arogl 1, Helfa 2, Neidio 3",
 	&"gwendolyn": "Llewyrch 1, Cysgodion 2, Drych 3",
@@ -37,17 +41,14 @@ func _ready() -> void:
 	_check_catalogue()
 	_check_aeron()
 	_check_rules_text("res://actions/library")
+	_check_shape()
 	var human: Race = load("res://characters/races/human.tres") as Race
 	for path: Archetype in GameState.archetypes(null):
-		_try_kit(path.display_name, _made(human, path), [path.action])
-	var mage: Archetype = load("res://characters/archetypes/mage.tres") as Archetype
-	for key: String in RACES:
-		var race: Race = load("res://characters/races/%s.tres" % key) as Race
-		_try_kit(race.display_name, _made(race, mage), [race.action])
+		_try_kit(path.display_name, _made(human, path), [path.skill])
 	for kind: Vocation in GameState.vocations():
-		var trio: Array = [kind.attack]
-		trio.append_array(kind.stand_ins)
-		_try_kit(kind.display_name, _made(human, GameState.archetypes(kind)[0]), trio)
+		var given: Array = kind.skills.duplicate()
+		given.append_array(kind.stand_ins)
+		_try_kit(kind.display_name, _made(human, GameState.archetypes(kind)[0]), given)
 	var aeron: Character = Character.template(&"aeron").copied()
 	_try_kit("Aeron", aeron, aeron.signature)
 	for id: StringName in HUMANS:
@@ -58,47 +59,55 @@ func _ready() -> void:
 		_expect(", ".join(names) == HUMANS[id], "%s's own three: %s" % [one.display_name,
 				", ".join(names)])
 		var first: Entity = _battle.formation.line_of(Entity.Team.ALLY)[0]
-		_battle.runner.push(first.attack().outcome(first.attack().orders(first, _battle)[0],
-				_battle))
+		var opener: Action = first.menu(Entity.ACTION_GROUP)[0]
+		_refill(first)
+		_battle.runner.push(opener.outcome(opener.orders(first, _battle)[0], _battle))
 		_battle.runner.resolve_all()
 		_try_kit(one.display_name, one, one.signature)
-	_expect(_enacted == DEEDS_TOTAL and _empowered == EMPOWERED_TOTAL,
-			"all %d deeds did something, and all %d empowered forms: %d, %d" % [DEEDS_TOTAL,
-			EMPOWERED_TOTAL, _enacted, _empowered])
+	_expect(_enacted == DEEDS_TOTAL and _empowered == DEEDS_TOTAL,
+			"all %d Actions and Skills did something, and the empowered form of each: %d, %d"
+			% [DEEDS_TOTAL, _enacted, _empowered])
 	print("KITS done fails=%d" % _fails)
 	get_tree().quit()
 	pass
 
 # -------------------------------------------------------------------------------------------------
 
-# That the catalogue is whole: six archetypes a class, each with its Action at 2, each race's at
-# 1, each class's Attack at 1 and its stand-ins at 1, 2 and 3, the bonuses GAME.md gives, and
-# Foresight on the Oracle alone.
+# That the catalogue is whole: six archetypes a class, each with the bonus GAME.md gives and one
+# Skill with an empowered form; each class two Skills at 1 and 2 Power and stand-in Actions at 1,
+# 2 and 3; each race two Passives; and Foresight on the Oracle, the one archetype Passive written.
 func _check_catalogue() -> void:
 	for kind: Vocation in GameState.vocations():
 		var paths: Array[Archetype] = GameState.archetypes(kind)
 		_expect(paths.size() == 6, "%s has six archetypes" % kind.display_name)
-		var own: int = int(kind.attribute)
 		for path: Archetype in paths:
 			var bonus: Attributes = path.bonus
 			var total: int = bonus.strength + bonus.dexterity + bonus.intellect + bonus.psyche
-			_expect(total == 4 and bonus.value(own as Attributes.Kind) >= 2,
+			_expect(total == 4 and bonus.value(LEADS[kind.display_name]) >= 2,
 					"%s: +4 in all, led by its class's attribute (%s)" % [path.display_name,
 					bonus.line()])
-			_expect(path.action != null and path.action.cost == 2,
-					"%s: one Action at 2 Power" % path.display_name)
+			_expect(path.skill != null and path.skill.empowerable(),
+					"%s: one Skill, %s, with an empowered form" % [path.display_name,
+					path.skill.display_name if path.skill != null else "none"])
 			_expect((path.passive != null) == (path.display_name == "Oracle"),
 					"%s passive: %s" % [path.display_name, path.passive.display_name
-					if path.passive != null else "none"])
+					if path.passive != null else "none yet"])
 		var costs: Array[int] = []
 		for one: Action in kind.stand_ins:
 			costs.append(one.cost)
-		_expect(Entity.is_attack(kind.attack) and kind.attack.cost == 1 and costs == [1, 2, 3],
-				"%s: an Attack at 1 Power and stand-ins at %s" % [kind.display_name, costs])
+		var prices: Array[int] = []
+		for one: Action in kind.skills:
+			prices.append(one.cost if one.empowerable() else -1)
+		_expect(prices == [1, 2] and costs == [1, 2, 3], "%s: two Skills at %s Power, each "
+				% [kind.display_name, prices] + "with an empowered form, and stand-in Actions "
+				+ "at %s" % [costs])
 	for key: String in RACES:
 		var race: Race = load("res://characters/races/%s.tres" % key) as Race
-		_expect(race.action != null and race.action.cost == 1,
-				"%s: one Action at 1 Power" % race.display_name)
+		var named: PackedStringArray = []
+		for rule: Passive in race.passives:
+			named.append(rule.display_name)
+		_expect(race.passives.size() == Race.PASSIVES and not named.has(""),
+				"%s: two Passives, %s" % [race.display_name, ", ".join(named)])
 	var mods: PackedStringArray = []
 	for kind: Vocation in GameState.vocations():
 		mods.append("%s %s" % [kind.display_name, kind.modifiers.line()])
@@ -106,6 +115,47 @@ func _check_catalogue() -> void:
 			"Rogue STR 0  DEX 2  INT 2  PSY 0", "Wizard STR 0  DEX 0  INT 2  PSY 2",
 			"Cleric STR 2  DEX 0  INT 0  PSY 2"]), "the classes add what GAME.md says: %s"
 			% ", ".join(mods))
+	pass
+
+# That a kit has the shape GAME.md gives it: a Character's own Actions on one page and their
+# Skills on another, four of each at most, with no Attack anywhere; three Skills with one
+# archetype (the class's two and the archetype's), four with a second; the race's two Passives
+# among theirs; and a Nightmare's deeds all Actions.
+func _check_shape() -> void:
+	var human: Race = load("res://characters/races/human.tres") as Race
+	var knight: Archetype = load("res://characters/archetypes/knight.tres") as Archetype
+	var oracle: Archetype = load("res://characters/archetypes/oracle.tres") as Archetype
+	var one: Character = _made(human, knight)
+	var plain: Array[Action] = one.skills()
+	_expect(one.actions().size() == 3 and plain.size() == 3 and plain[0] == knight.vocation.skills[0]
+			and plain[2] == knight.skill, "a Character with one archetype: three Actions (the "
+			+ "class's stand-ins), and three Skills, the class's two and the archetype's")
+	one.archetypes.append(oracle)
+	var names: PackedStringArray = []
+	for rule: Passive in one.passives():
+		names.append(rule.display_name)
+	_expect(one.skills().size() == Character.SLOTS and one.skills()[3] == oracle.skill
+			and names == PackedStringArray(["Adaptable", "Resourceful", "Foresight"]),
+			"with a second: four Skills, and the race's two Passives beside the archetypes': %s"
+			% ", ".join(names))
+	var listed: PackedStringArray = []
+	for deed: Action in one.deeds():
+		listed.append(deed.display_name)
+	_expect(not listed.has("Attack") and listed.size() == 8 and one.deeds().back() is Use,
+			"nobody has an Attack: %s" % ", ".join(listed))
+	var unit: Entity = _battle.formation.line_of(Entity.Team.ALLY)[1]
+	var kept: Character = unit.character
+	unit.character = one
+	unit.rebuild()
+	var husk: Entity = _battle.formation.line_of(Entity.Team.FOE)[0]
+	_expect(unit.menu(Entity.ACTION_GROUP).size() == 3 and unit.menu(Entity.SKILL_GROUP).size() == 4
+			and unit.menu(Entity.ITEM_GROUP).size() == 1 and Entity.GROUPS.size() == 3
+			and husk.menu(Entity.ACTION_GROUP).size() == husk.deeds().size()
+			and husk.menu(Entity.SKILL_GROUP).is_empty(),
+			"in a fight: a page of Actions, a page of Skills and the Item; a Nightmare's deeds "
+			+ "are all Actions")
+	unit.character = kept
+	unit.rebuild()
 	pass
 
 # That Aeron carries his own three as CHARACTERS.md writes them: Toriad strikes one, lays an Air
@@ -130,7 +180,7 @@ func _check_aeron() -> void:
 			and toriad.delivered() == Action.Delivery.MELEE,
 			"Toriad strikes one enemy in melee, lays one Air and draws its intents")
 	_expect(gwynt.target == Action.Target.FOE and gwynt.gathers == 1 and gwynt.harm == 0
-			and (gwynt.empowered as Ability).gathers == Ability.GATHER_ALL
+			and (gwynt.empowered as Ability).gathers == Ability.EVERY
 			and gwynt.delivered() == Action.Delivery.RANGED,
 			"Gwynt blows the last harmful stack off every ally onto one enemy, every stack "
 			+ "empowered")
@@ -169,7 +219,7 @@ func _check_rules_text(folder: String) -> void:
 			if sample.is_empty() and form.doses.size() > 1:
 				sample = text
 	print("rules text of %d deeds, e.g. %s" % [read, sample])
-	_expect(read > 60 and faults.is_empty(), "every deed's rules read as whole sentences: %s"
+	_expect(read > 100 and faults.is_empty(), "every deed's rules read as whole sentences: %s"
 			% ", ".join(faults.slice(0, 3)))
 	pass
 
@@ -203,11 +253,6 @@ func _try_kit(holder: String, one: Character, deeds: Array) -> void:
 	for condition: Condition in unit.worn():
 		unit.lift(condition)
 	unit.rebuild()
-	for foe: Entity in _battle.formation.line_of(Entity.Team.FOE):
-		foe.life = foe.vitals().life
-		foe.stacks.clear()
-		for condition: Condition in foe.worn():
-			foe.lift(condition)
 	for deed: Variant in deeds:
 		_try_deed(holder, unit, deed as Action, false)
 		if (deed as Action).empowerable():
@@ -215,16 +260,24 @@ func _try_kit(holder: String, one: Character, deeds: Array) -> void:
 	pass
 
 # That a deed, or its empowered form, has a target, resolves to something, and applies without
-# trouble; one that hunts a Condition is given a foe wearing it first.
+# trouble. Every enemy is made whole first and given a few stacks, so a deed that needs them on
+# its target has them; one that hunts a Condition is given a foe wearing it; and the user is
+# hurt and carries a stack, so a mend and a cleansing have something to do.
 func _try_deed(holder: String, unit: Entity, deed: Action, empower: bool) -> void:
 	_refill(unit)
 	unit.wound(8)
 	unit.add_stacks(&"poison", 1)
 	var hunted: Condition = (deed as Ability).hunts if deed is Ability else null
 	for foe: Entity in _battle.formation.line_of(Entity.Team.FOE):
-		if hunted != null and foe.alive():
+		foe.life = foe.vitals().life
+		foe.poise = foe.poise_most()
+		foe.stacks.clear()
+		for condition: Condition in foe.worn():
+			foe.lift(condition)
+		foe.add_stacks(&"bramble", 2)
+		foe.add_stacks(&"bolt", 1)
+		if hunted != null:
 			foe.adorn(hunted, 0, 2)
-			break
 	var orders: Array[Order] = deed.orders(unit, _battle, empower)
 	var called: String = deed.display_name + (" (empowered)" if empower else "")
 	if orders.is_empty():

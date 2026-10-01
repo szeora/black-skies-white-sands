@@ -67,6 +67,17 @@ func seat_of(unit: Entity) -> Vector3:
 	var depth: float = (ARC_DEPTH if unit.team == Entity.Team.ALLY else FOE_ARC) * bend
 	return Vector3(side * (LINE_GAP * 0.5 + depth), 0.0, at)
 
+# Who stands next to a unit in its own line, on either hand: none, one or two.
+func beside(unit: Entity) -> Array[Entity]:
+	var line: Array[Entity] = line_of(unit.team)
+	var at: int = line.find(unit)
+	var found: Array[Entity] = []
+	if at > 0:
+		found.append(line[at - 1])
+	if at >= 0 and at < line.size() - 1:
+		found.append(line[at + 1])
+	return found
+
 # Puts every unit in its seat on the ground, at once.
 func arrange() -> void:
 	for child: Node in _battle.entities.get_children():

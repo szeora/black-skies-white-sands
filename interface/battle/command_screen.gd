@@ -10,8 +10,8 @@ extends Control
 # should stand rather than riding the lens, so it holds its place in the world while the camera
 # moves, shakes or pushes in. It is drawn in the interface, not in the 3D pass, so its text keeps
 # the screen's full resolution rather than the 3D's lowered one, and no fog, tone mapping or
-# bloom reaches it. The pointer is carried onto the board through the panel's plane, and keys and
-# buttons are offered to it first: whatever the board uses goes no further.
+# bloom reaches it. The pointer is carried onto the board through the panel's plane; keys and
+# buttons never are, since the battle menu takes those itself (BattleHud).
 
 # =================================================================================================
 # ELEMENTS
@@ -129,18 +129,11 @@ func _draw() -> void:
 			marks, PackedInt32Array(), PackedFloat32Array(), board.get_texture().get_rid())
 	pass
 
-# Carries the pointer onto the board where it falls on the panel, and offers the board every key
-# and button first; whatever the board uses goes no further.
+# Carries the pointer onto the board where it falls on the panel; what the board uses of it goes
+# no further.
 func _input(event: InputEvent) -> void:
-	if not visible or not _placed or board == null:
-		return
 	var pointer: InputEventMouse = event as InputEventMouse
-	if pointer == null:
-		if event is InputEventKey or event is InputEventJoypadButton \
-				or event is InputEventJoypadMotion or event is InputEventAction:
-			board.push_input(event, true)
-			if board.is_input_handled():
-				get_viewport().set_input_as_handled()
+	if pointer == null or not visible or not _placed or board == null or PauseMenu.active:
 		return
 	var at: Vector2 = to_board(pointer.position)
 	var on_board: bool = at.is_finite() and Rect2(Vector2.ZERO, board_size).has_point(at)

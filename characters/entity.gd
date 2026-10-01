@@ -7,6 +7,12 @@ extends Node3D
 # rules those add up to. Nothing here changes during a fight except through the runner, and every
 # change says so (`changed`). How it looks — the body, the ring, the plate, the numbers floating
 # off it — is its view's (`EntityView`, the child `View`), which repaints on that signal.
+#
+# What it can do is its Actions and its Skills (GAME.md, Actions), a page of the battle menu
+# each, and the Item. What it carries is worked out once and kept: its attribute scores, its
+# passives summed into one (`_gift`), and, every time a Condition lands, lifts or wears, the
+# totals of what it wears (`_tally()`), so nothing the planner asks a thousand times a turn
+# walks a list.
 
 # =================================================================================================
 # ELEMENTS
@@ -23,9 +29,10 @@ enum Team { ALLY, FOE }
 # -------------------------------------------------------------------------------------------------
 
 const HEIGHT: float = 1.8
-const GROUPS: Array[String] = ["Actions", "Items"]
+const GROUPS: Array[String] = ["Actions", "Skills", "Items"]
 const ACTION_GROUP: int = 0
-const ITEM_GROUP: int = 1
+const SKILL_GROUP: int = 1
+const ITEM_GROUP: int = 2
 const GUARD_MOST: int = 60
 const FALLBACK_TACTICS: Tactics = preload("res://battle/tactics/brute.tres")
 const BROKEN_PATH: String = "res://characters/conditions/broken.tres"
@@ -53,14 +60,33 @@ var quiet: bool = false
 var threats: Array[Entity] = []
 var down: bool = false
 var fell_to: Attributes.Kind = Attributes.Kind.STRENGTH
-var notes: Dictionary[StringName, Variant] = {}
+var kept_power: int = 0
+var rallied: bool = false
+var endured: int = 0
 var stacks: Dictionary[StringName, int] = {}
+var layers: Dictionary[Condition, Entity] = {}
 
 var _whole: Vitals = null
+var _scores: Attributes = null
 var _deeds: Array[Action] = []
-var _passives: Array[Rule] = []
+var _actions: Array[Action] = []
+var _skills: Array[Action] = []
+var _passives: Array[Passive] = []
+var _gift: Passive = Passive.new()
 var _worn: Dictionary[Condition, int] = {}
 var _fresh: Array[Condition] = []
+var _rules: Array[Rule] = []
+
+var _frailty: float = 1.0
+var _boost: Attributes = null
+var _guard_shift: int = 0
+var _harm_factor: float = 1.0
+var _discount: int = 0
+var _leech: float = 0.0
+var _spark: int = 0
+var _power_drain: int = 0
+var _skips: bool = false
+var _mirror: float = 0.0
 
 static var _broken: Condition = null
 
@@ -74,17 +100,26 @@ static func broken_mark() -> Condition:
 		_broken = load(BROKEN_PATH) as Condition
 	return _broken
 
-# Rebuilds everything derived from the Character or Nightmare behind this body, and fits its view
-# to it.
+# Rebuilds everything derived from the Character or Nightmare behind this body — its pools, its
+# scores, what it can do and the passives it carries, summed — and fits its view to it.
 func rebuild() -> void:
 	_whole = null
+	_scores = character.attributes() if character != null else nightmare.scores
 	var whole: Vitals = vitals()
 	_whole = whole
-	_deeds = character.deeds() if character != null else nightmare.actions
+	_actions.clear()
+	_skills.clear()
 	_passives.clear()
 	if character != null:
-		for one: Passive in character.passives():
-			_passives.append(one)
+		_actions = character.actions()
+		_skills = character.skills()
+		_deeds = character.deeds()
+		_passives = character.passives()
+	else:
+		_actions.assign(nightmare.actions)
+		_deeds = _actions
+	_gift = Passive.merged(_passives)
+	_tally()
 	life = maxi(character.life(), 1) if character != null else whole.life
 	power = whole.power
 	essence = character.essence() if character != null else whole.essence
@@ -113,20 +148,10 @@ func vitals() -> Vitals:
 		return _whole
 	return Stats.derive(character) if character != null else Stats.of_nightmare(nightmare)
 
-# How much is left of one pool.
-func pool_left(which: Vitals.Pool) -> int:
-	match which:
-		Vitals.Pool.LIFE:
-			return life
-		Vitals.Pool.POWER:
-			return power
-	return essence
-
-# One attribute score, including whatever the live rules boost it by.
+# One attribute score, including whatever its passives and what it wears add.
 func score(kind: Attributes.Kind) -> int:
-	if character != null:
-		return character.attributes().value(kind) + _boost(kind)
-	return (nightmare.scores.value(kind) if nightmare.scores != null else 0) + _boost(kind)
+	return (_scores.value(kind) if _scores != null else 0) \
+			+ (_boost.value(kind) if _boost != null else 0)
 
 # How many stacks of one element this unit carries.
 func stack(key: StringName) -> int:
@@ -156,47 +181,62 @@ func alive() -> bool:
 func hostile(other: Entity) -> bool:
 	return team != other.team
 
-# Every rule live right now: the passives carried and the Conditions worn.
+# Every rule live right now: the passives carried and the Conditions worn. The list is made
+# anew whenever what is worn changes and never edited in place, so it is safe to walk while a
+# reaction lands.
 func rules() -> Array[Rule]:
-	var found: Array[Rule] = _passives.duplicate()
-	for one: Condition in _worn:
-		found.append(one)
-	return found
+	return _rules
 
-# How much harder every blow lands on this unit, from what it wears.
+# How much harder every blow lands on this unit, from what it carries and wears.
 func frailty() -> float:
-	var factor: float = 1.0
-	for one: Rule in rules():
-		factor *= one.hurt_scale
-	return factor
+	return _frailty
 
 # The most unspent Power this unit keeps from one turn to the next.
 func carry() -> int:
-	var most: int = 0
-	for one: Rule in rules():
-		most = maxi(most, one.carry)
-	return most
+	return _gift.carry
 
-# The critical chance every rule adds to this unit's strikes.
+# The critical chance its passives add to this unit's strikes.
 func keenness() -> float:
-	var total: float = 0.0
-	for one: Rule in rules():
-		total += one.keen
-	return total
+	return _gift.keen
 
-# The stacks every rule adds to each element this unit applies.
+# The stacks its passives add to each element this unit lays.
 func potency() -> int:
-	var total: int = 0
-	for one: Rule in rules():
-		total += one.potency
-	return total
+	return _gift.potency
 
-# What every rule adds to the healing this unit gives.
+# What its passives add to the healing this unit gives.
 func mending() -> int:
-	var total: int = 0
-	for one: Rule in rules():
-		total += one.mending
-	return total
+	return _gift.mending
+
+# The flat damage its passives add to every blow this unit strikes.
+func bonus() -> int:
+	return _gift.bonus
+
+# How much more this unit deals to a target, for wearing something harmful (Malice).
+func prey_scale(target: Entity) -> float:
+	return _gift.prey_scale if _gift.prey_scale != 1.0 and target.afflicted() else 1.0
+
+# Whether this unit wears a harm: one of the six harmful Conditions the elements leave.
+func afflicted() -> bool:
+	for one: Condition in _worn:
+		if Element.is_harm(one):
+			return true
+	return false
+
+# The stacks a burst this unit sets off counts beyond those burst (Cataclysm).
+func burst_extra() -> int:
+	return _gift.burst_extra
+
+# The Essence this unit regains for every burst it sets off (Starborn).
+func burst_essence() -> int:
+	return _gift.burst_essence
+
+# The share of a burst's damage this unit takes (Scales).
+func burst_taken() -> float:
+	return _gift.burst_taken
+
+# The Power an Item costs this unit less (Resourceful).
+func item_cut() -> int:
+	return _gift.item_cut
 
 # The poise this unit has whole: a Nightmare's own, and none for anyone else.
 func poise_most() -> int:
@@ -207,44 +247,42 @@ func heavy() -> int:
 	return nightmare.heavy() if nightmare != null else 0
 
 # The share of every blow this unit ignores, in whole percent: its Guard with what the levels of
-# what it wears add or take (Ether, Entanglement), never under nothing or over GUARD_MOST.
-func guard() -> int:
-	var total: int = vitals().guard
-	for one: Condition in _worn:
-		total += one.guard_step * level_of(one)
-	return clampi(total, 0, GUARD_MOST)
+# what it wears add or take (Ether, Entanglement), doubled or so against a sweep by a passive
+# that says so (Weightless), never under nothing or over GUARD_MOST.
+func guard(sweeping: bool = false) -> int:
+	var total: float = float(vitals().guard + _guard_shift)
+	if sweeping:
+		total *= _gift.sweep_guard
+	return clampi(roundi(total), 0, GUARD_MOST)
 
-# A blow's damage once this unit's Guard has taken its share and its frailty (Broken) its toll.
-func guarded(raw: float) -> int:
-	return roundi(maxf(raw, 0.0) * frailty() * (1.0 - float(guard()) / 100.0))
+# A blow's damage once this unit's frailty (Broken) has taken its toll and its Guard its share:
+# a blow that pierces is not guarded against, one of a sweep is by what stands against a sweep,
+# and less of one lands when a neighbour in the line shelters it.
+func guarded(raw: float, sweeping: bool = false, pierced: bool = false) -> int:
+	var kept: float = 1.0 if pierced else 1.0 - float(guard(sweeping)) / 100.0
+	if sweeping:
+		kept *= 1.0 - _sheltered()
+	return roundi(maxf(raw, 0.0) * _frailty * kept)
 
 # How much of their damage this unit's blows keep: less for every level of Miasma.
 func harm_factor() -> float:
-	var factor: float = 1.0
-	for one: Condition in _worn:
-		factor += one.harm_step * float(level_of(one))
-	return maxf(factor, 0.0)
+	return _harm_factor
 
 # How much Power the levels of what this unit wears take off its next Action (Confluence).
 func discount() -> int:
-	var total: int = 0
-	for one: Condition in _worn:
-		total += one.cost_cut * level_of(one)
-	return total
+	return _discount
 
 # The share of the damage it deals this unit heals, from the levels of its Vampirism.
 func leech() -> float:
-	var total: float = 0.0
-	for one: Condition in _worn:
-		total += one.leech_share * float(level_of(one))
-	return total
+	return _leech
 
 # The Life this unit loses every time it uses an Action, from the levels of its Spark.
 func spark_toll() -> int:
-	var total: int = 0
-	for one: Condition in _worn:
-		total += one.spark * level_of(one)
-	return total
+	return _spark
+
+# The strongest mirror this unit wears: the share of an enemy's Action it turns back.
+func mirror() -> float:
+	return _mirror
 
 # How many of the enemies' declared intents name this unit alone, each step counted; a deed on a
 # whole side names nobody.
@@ -264,33 +302,13 @@ func named_by() -> int:
 func level_of(condition: Condition) -> int:
 	return _worn.get(condition, 0) if condition.levelled() else 0
 
-# The flat damage the live rules add to a deed against a target.
-func bonus(deed: Action, target: Entity) -> int:
-	var total: int = 0
-	for one: Rule in rules():
-		total += one.bonus_for(self, deed, target)
-	return total
-
-# The multiplier the live rules put on a deed's damage.
-func damage_scale(deed: Action) -> float:
-	var factor: float = 1.0
-	for one: Rule in rules():
-		factor *= one.scale_for(self, deed)
-	return factor
-
 # Whether this unit shows the party how hard the enemy's intents will land.
 func foresight() -> bool:
-	for one: Rule in rules():
-		if one.foresight:
-			return true
-	return false
+	return _gift.foresight
 
 # Whether a worn condition costs this unit its turn.
 func skips() -> bool:
-	for one: Condition in _worn:
-		if one.skips:
-			return true
-	return false
+	return _skips
 
 # Whether a condition cannot land on this unit, which a Nightmare's immunities decide.
 func shields(condition: Condition) -> bool:
@@ -309,11 +327,16 @@ func worn() -> Array[Condition]:
 		found.append(one)
 	return found
 
-# What the levels of what this unit wears do at the top of its turn: Blaze burns a share of its
-# Life, Dawn heals one, Night saps its Essence. The stacks it carries do nothing until they burst.
+# What happens at the top of its turn: a passive that regrows Life does, and the levels of what
+# it wears do their work — Blaze burns a share of its Life, Dawn heals one, Night saps its
+# Essence. The stacks it carries do nothing until they burst.
 func upkeep() -> Outcome:
 	var made: Outcome = Outcome.natural()
 	var whole: int = vitals().life
+	for one: Passive in _passives:
+		if one.regrowth > 0.0 and life < whole:
+			made.flows.append(PoolChange.restore(self, Vitals.Pool.LIFE,
+					maxi(roundi(float(whole) * one.regrowth), 1), tr(one.display_name)))
 	for one: Condition in _worn:
 		var level: int = level_of(one)
 		if level <= 0:
@@ -337,29 +360,18 @@ func upkeep() -> Outcome:
 func deeds() -> Array[Action]:
 	return _deeds
 
-# The deeds of one command group: the Actions (all but the basic Attack, which has its own
-# command) or the Item.
+# The deeds on one page of the battle menu: its Actions, its Skills, or the Item.
 func menu(group: int) -> Array[Action]:
+	match group:
+		ACTION_GROUP:
+			return _actions
+		SKILL_GROUP:
+			return _skills
 	var found: Array[Action] = []
 	for one: Action in _deeds:
-		if Entity.group_of(one) == group and not Entity.is_attack(one):
+		if one is Use:
 			found.append(one)
 	return found
-
-# The basic Attack this unit's class gives it, or null.
-func attack() -> Action:
-	for one: Action in _deeds:
-		if Entity.is_attack(one):
-			return one
-	return null
-
-# Which command group a deed belongs in.
-static func group_of(deed: Action) -> int:
-	return ITEM_GROUP if deed is Use else ACTION_GROUP
-
-# Whether a deed is a basic Attack.
-static func is_attack(deed: Action) -> bool:
-	return deed is Ability and (deed as Ability).basic
 
 # Which animation a deed calls for: its own pose, or by how it is delivered — a strike in melee,
 # a cast at range, and in place a cast at a foe and a gesture otherwise.
@@ -386,77 +398,132 @@ func tactics() -> Tactics:
 # The fall of a companion: everything it carries drops off it, and its body topples but stays.
 func collapse() -> void:
 	_worn.clear()
+	layers.clear()
 	stacks.clear()
+	_tally()
 	_tell()
 	view.collapse()
 	pass
 
 # -------------------------------------------------------------------------------------------------
 
-# Pays for an Action: its Power and the Essence an empowered one adds; and since it acts, what
-# it wears until it next acts (Confluence, or what lasts only this turn) comes off.
+# Pays for an Action: its Power and the Essence an empowered one adds, the Essence it is short of
+# paid in Life by a unit that may (Pact); and since it acts, what it wears until it next acts
+# (Confluence, or what lasts only this turn) comes off.
 func spend(amount: int, spirit: int = 0) -> void:
 	power = maxi(power - amount, 0)
+	var short: int = maxi(spirit - essence, 0)
 	essence = maxi(essence - spirit, 0)
+	if short > 0:
+		life = maxi(life - short * essence_price(), 1)
+	var shed: bool = false
 	for one: Condition in _worn.keys():
 		if one.wear in [Condition.Wear.NEXT_ACTION, Condition.Wear.THIS_TURN]:
 			_worn.erase(one)
+			layers.erase(one)
+			shed = true
+	if shed:
+		_tally()
 	_tell()
 	pass
 
-# Fills Power back up at the top of a turn: its whole and what it kept over, less what the levels
-# of its Fracture take.
+# The Life one point of Essence costs this unit when it has none left to pay with; nothing for a
+# unit that cannot pay that way.
+func essence_price() -> int:
+	if _gift.life_price <= 0.0:
+		return 0
+	return maxi(ceili(float(vitals().life) * _gift.life_price), 1)
+
+# The Essence this unit can pay: what it has, and what its Life could buy without taking the last
+# of it.
+func essence_reach() -> int:
+	var price: int = essence_price()
+	if price <= 0:
+		return essence
+	@warning_ignore("integer_division")
+	return essence + maxi(life - 1, 0) / price
+
+# Fills Power back up at the top of a turn: its whole, what it kept over and what its passives
+# add for every empty place in its party (Lone Light), less what the levels of its Fracture take.
 func renew() -> void:
-	var drained: int = 0
-	for one: Condition in _worn:
-		drained += one.power_drain * level_of(one)
-	power = maxi(vitals().power + int(notes.get(&"kept", 0)) - drained, 0)
-	notes.erase(&"kept")
+	var lone: int = 0
+	if _gift.lone_power > 0 and battle != null:
+		lone = _gift.lone_power * maxi(SaveData.PARTY_SIZE
+				- battle.formation.line_of(team).size(), 0)
+	power = maxi(vitals().power + kept_power + lone - _power_drain, 0)
+	kept_power = 0
 	_tell()
 	pass
 
 # Puts a condition on, for so many turns or at a level (the higher of the one it wears and the
-# new one), refusing it outright if this unit is shielded from it.
+# new one), refusing it outright if this unit is shielded from it; a harmful one lands a level
+# lower on a unit that eases them (Adaptable), and not at all with no level left.
 func adorn(condition: Condition, turns: int, level: int = 0) -> void:
 	if shields(condition):
 		if not quiet:
 			view.show_popup(tr("IMMUNE"), EntityView.POP_TINT)
 		return
+	var gained: int = maxi(level, 1)
+	if condition.levelled() and condition.bane and _gift.harm_ease > 0:
+		gained -= _gift.harm_ease
+		if gained <= 0:
+			return
 	var gaining: bool = not _worn.has(condition)
 	if condition.levelled():
-		_worn[condition] = maxi(_worn.get(condition, 0), maxi(level, 1))
+		_worn[condition] = maxi(_worn.get(condition, 0), gained)
 	elif condition.lasting() or turns <= 0:
 		_worn[condition] = 0
 	elif _worn.get(condition, 1) > 0:
 		_worn[condition] = maxi(_worn.get(condition, 0), turns)
 	if gaining:
 		_fresh.append(condition)
-		condition.gained(self)
+	_tally()
 	_tell()
 	pass
 
-# Takes a condition off.
+# Takes a condition off, and forgets who laid it.
 func lift(condition: Condition) -> void:
 	_worn.erase(condition)
+	layers.erase(condition)
+	_tally()
 	_tell()
 	pass
 
-# Moves one pool by an amount, clamped to what it can hold.
+# Moves one pool by an amount: a gain up to what the pool holds whole, but never lowering one that
+# stands above it (Power kept over or given for an empty place), a loss down to nothing.
 func flow(which: Vitals.Pool, amount: int) -> void:
 	var whole: Vitals = vitals()
 	match which:
 		Vitals.Pool.LIFE:
-			life = clampi(life + amount, 0, whole.life)
+			life = _moved(life, amount, whole.life)
 		Vitals.Pool.POWER:
-			power = clampi(power + amount, 0, whole.power)
+			power = _moved(power, amount, whole.power)
 		Vitals.Pool.ESSENCE:
-			essence = clampi(essence + amount, 0, whole.essence)
+			essence = _moved(essence, amount, whole.essence)
 	_tell()
 	pass
 
-# Takes damage off Life.
+# Gives back Power a deed cost, outright, whatever the pool holds whole: Power given back is
+# Power that was there.
+func refund(amount: int) -> void:
+	power += maxi(amount, 0)
+	_tell()
+	pass
+
+# Whether a blow that would put this unit down would leave it at 1 Life instead (Lucid).
+func would_endure() -> bool:
+	return life > 0 and endured < _gift.endures
+
+# Takes damage off Life. A blow that would take the last of it leaves 1 instead on a unit that
+# endures (Lucid), as many times a fight as its passives say.
 func wound(amount: int) -> void:
-	life = maxi(life - amount, 0)
+	if amount >= life and life > 0 and endured < _gift.endures:
+		endured += 1
+		life = 1
+		if not quiet:
+			view.show_popup(tr("ENDURES"), EntityView.POP_TINT)
+	else:
+		life = maxi(life - amount, 0)
 	_tell()
 	pass
 
@@ -477,10 +544,8 @@ func set_threats(foes: Array[Entity]) -> void:
 	threats = foes
 	pass
 
-# Clears the turn's notes, so what depends on this turn starts afresh.
+# Starts this unit's turn afresh: nothing it wears is new any more.
 func begin_turn() -> void:
-	notes.erase(&"attacked")
-	notes.erase(&"downed")
 	_fresh.clear()
 	pass
 
@@ -492,6 +557,8 @@ func tick_conditions() -> void:
 		_worn[one] -= 1
 		if _worn[one] <= 0:
 			_worn.erase(one)
+			layers.erase(one)
+	_tally()
 	_tell()
 	pass
 
@@ -512,34 +579,43 @@ func wear_down() -> void:
 					_worn.erase(one)
 			Condition.Wear.TURN_END:
 				_worn.erase(one)
-	_tell()
-	pass
-
-# Drops the conditions that only last while untouched.
-func clear_unhurt_states() -> void:
-	for one: Condition in _worn.keys():
-		if one.keep == Condition.Keep.UNHURT:
-			_worn.erase(one)
+	for one: Condition in layers.keys():
+		if not _worn.has(one):
+			layers.erase(one)
+	_tally()
 	_tell()
 	pass
 
 # -------------------------------------------------------------------------------------------------
 
 # What a turn can change on this unit, for the planner to play a turn out on and put back.
-func state() -> Array:
-	return [life, power, essence, poise, stacks.duplicate(), _worn.duplicate(),
-			_fresh.duplicate(), notes.duplicate()]
+func state() -> EntityState:
+	var saved: EntityState = EntityState.new()
+	saved.life = life
+	saved.power = power
+	saved.essence = essence
+	saved.poise = poise
+	saved.kept_power = kept_power
+	saved.endured = endured
+	saved.stacks = stacks.duplicate()
+	saved.worn = _worn.duplicate()
+	saved.fresh = _fresh.duplicate()
+	saved.layers = layers.duplicate()
+	return saved
 
 # Puts back what state() took, telling nobody, since nothing was ever shown changing.
-func restore(saved: Array) -> void:
-	life = saved[0]
-	power = saved[1]
-	essence = saved[2]
-	poise = saved[3]
-	stacks.assign(saved[4])
-	_worn.assign(saved[5])
-	_fresh.assign(saved[6])
-	notes.assign(saved[7])
+func restore(saved: EntityState) -> void:
+	life = saved.life
+	power = saved.power
+	essence = saved.essence
+	poise = saved.poise
+	kept_power = saved.kept_power
+	endured = saved.endured
+	stacks.assign(saved.stacks)
+	_worn.assign(saved.worn)
+	_fresh.assign(saved.fresh)
+	layers.assign(saved.layers)
+	_tally()
 	pass
 
 # =================================================================================================
@@ -555,17 +631,62 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
+# One pool moved by an amount: a gain up to the whole, never below where it stood; a loss down to
+# nothing.
+func _moved(left: int, amount: int, whole: int) -> int:
+	if amount >= 0:
+		return maxi(left, mini(left + amount, whole))
+	return maxi(left + amount, 0)
+
 # Says that something changed, unless the planner is playing a turn out on this unit quietly.
 func _tell() -> void:
 	if not quiet:
 		changed.emit()
 	pass
 
-# What the live rules add to one attribute.
-func _boost(kind: Attributes.Kind) -> int:
-	var total: int = 0
-	for one: Rule in rules():
+# Works out again everything that follows from what this unit wears, whenever that changes:
+# the list of its live rules, and every total the planner and the runner ask for, so none of
+# them walks the Conditions again.
+func _tally() -> void:
+	var live: Array[Rule] = []
+	live.assign(_passives)
+	_frailty = _gift.hurt_scale
+	_boost = _gift.boost
+	_guard_shift = 0
+	_harm_factor = 1.0
+	_discount = 0
+	_leech = 0.0
+	_spark = 0
+	_power_drain = 0
+	_skips = false
+	_mirror = 0.0
+	for one: Condition in _worn:
+		live.append(one)
+		var level: int = level_of(one)
+		_frailty *= one.hurt_scale
 		if one.boost != null:
-			total += one.boost.value(kind)
-	return total
+			_boost = one.boost.plus(_boost)
+		var step: int = one.guard_step * level
+		if step > 0 or not _gift.steadfast:
+			_guard_shift += step
+		_harm_factor += one.harm_step * float(level)
+		_discount += one.cost_cut * level
+		_leech += one.leech_share * float(level)
+		_spark += one.spark * level
+		_power_drain += one.power_drain * level
+		_skips = _skips or one.skips
+		_mirror = maxf(_mirror, one.reflect)
+	_harm_factor = maxf(_harm_factor, 0.0)
+	_rules = live
+	pass
 
+# The share of a sweep's blow the neighbours in this unit's line take off it: the best shelter of
+# those standing beside it (Shelter).
+func _sheltered() -> float:
+	var share: float = 0.0
+	if battle == null:
+		return share
+	for other: Entity in battle.formation.beside(self):
+		if other.alive():
+			share = maxf(share, other._gift.shelter)
+	return share

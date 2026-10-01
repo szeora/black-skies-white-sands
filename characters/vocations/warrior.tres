@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" uid="uid://b5e834k08iexa" path="res://characters/vocations/vocation.gd" id="1"]
 [ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2"]
-[ext_resource type="Resource" path="res://characters/passives/bolster.tres" id="3"]
-[ext_resource type="Resource" path="res://actions/library/attacks/warrior_attack.tres" id="4"]
+[ext_resource type="Resource" path="res://actions/library/classes/warrior_cleave.tres" id="skill_1"]
+[ext_resource type="Resource" path="res://actions/library/classes/warrior_sunder.tres" id="skill_2"]
 
 [ext_resource type="Resource" path="res://actions/library/stand_ins/warrior_1.tres" id="stand_1"]
 [ext_resource type="Resource" path="res://actions/library/stand_ins/warrior_2.tres" id="stand_2"]
@@ -18,9 +18,8 @@ dexterity = 2
 [resource]
 script = ExtResource("1")
 display_name = "Warrior"
-blurb = "Bolster: Attacks deal 1 more damage."
+blurb = "Breaks the line."
 tint = Color(0.86, 0.3, 0.28, 1)
 modifiers = SubResource("Sub_1")
-passive = ExtResource("3")
-attack = ExtResource("4")
+skills = Array[ExtResource("action_script")]([ExtResource("skill_1"), ExtResource("skill_2")])
 stand_ins = Array[ExtResource("action_script")]([ExtResource("stand_1"), ExtResource("stand_2"), ExtResource("stand_3")])

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Absolve"
+blurb = "A class Skill. Placeholder numbers."
+target = 3
+cost = 2
+attribute = 3
+pose = 2
+rules = "Takes every stack and every harmful Condition off every ally, and restores 3 Life to each of them for every stack taken."
+cleanse = true
+purge = 0
+absolves = 3
+
+[resource]
+script = ExtResource("1")
+display_name = "Absolve"
+blurb = "A class Skill. Placeholder numbers."
+target = 3
+cost = 2
+attribute = 3
+pose = 2
+rules = "Takes the last stack off every ally, and restores 3 Life to each of them for every stack taken."
+purge = 1
+absolves = 3
+empowered = SubResource("Empowered")
+empower_cost = 2

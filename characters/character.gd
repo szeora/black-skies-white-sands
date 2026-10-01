@@ -3,9 +3,12 @@ extends Resource
 
 # A full sheet (GAME.md, Sheet): who they are, their race, class and archetypes, the points they
 # have put into their attributes as they levelled, their Life and Essence as the last fight left
-# them (Power refills every turn, so it is never carried), their scars, and the one ring they
-# wear. Armament and armor come with the Character as their outfit, which only decides their base
-# Attack today.
+# them (Power refills every turn, so it is never carried), their scars, and the rings they wear.
+# What they can do in a fight comes in two kinds, four of each at most: their own Actions
+# (`signature`, or their class's stand-ins until those are written) and their Skills (two from
+# the class, one from each archetype). Their Passives are their race's two and one from each
+# archetype, with whatever their traits and rings add. Armament and armor come with the
+# Character as their outfit, which is only a name today.
 
 # =================================================================================================
 # ELEMENTS
@@ -14,6 +17,7 @@ extends Resource
 enum Gender { FEMALE, MALE }
 
 const LEVEL_CAP: int = 10
+const SLOTS: int = 4
 const RING_SLOTS: int = 5
 const BASE_SCORE: int = 1
 const SCAR_LIMIT: int = 3
@@ -42,7 +46,6 @@ const RESTING_ANYONE: Array[StringName] = [&"wait", &"squat"]
 @export var gender: Gender = Gender.FEMALE
 @export var model: PackedScene = null
 @export var outfit: String = ""
-@export var attack: Action = null
 
 # -------------------------------------------------------------------------------------------------
 
@@ -189,32 +192,47 @@ func essence() -> int:
 
 # -------------------------------------------------------------------------------------------------
 
-# Everything this Character can do: their Attack, their own three (their class's stand-ins until
-# theirs are written), their race's Action, each archetype's, their traits' grants and the use of
-# an item.
-func deeds() -> Array[Action]:
+# Their own Actions, `SLOTS` at most: the ones CHARACTERS.md gives them, or their class's
+# stand-ins until it does, and then whatever their traits grant while there is room.
+func actions() -> Array[Action]:
 	var found: Array[Action] = []
-	_offer(found, attack if attack != null else (vocation.attack if vocation != null else null))
 	var own: Array[Action] = signature
 	if own.is_empty() and vocation != null:
 		own = vocation.stand_ins
 	for one: Action in own:
 		_offer(found, one)
-	if race != null:
-		_offer(found, race.action)
-	for one: Archetype in archetypes:
-		_offer(found, one.action)
 	for one: Trait in traits:
 		_offer(found, one.grants)
-	for path: String in BASE_DEEDS:
-		_offer(found, load(path) as Action)
 	return found
 
-# Every passive they carry, from class, archetypes, traits and ring, each once.
+# Their Skills, `SLOTS` at most: their class's two and one from each archetype.
+func skills() -> Array[Action]:
+	var found: Array[Action] = []
+	if vocation != null:
+		for one: Action in vocation.skills:
+			_offer(found, one)
+	for one: Archetype in archetypes:
+		_offer(found, one.skill)
+	return found
+
+# Everything this Character can do: their Actions, their Skills and the use of an item.
+func deeds() -> Array[Action]:
+	var found: Array[Action] = actions()
+	for one: Action in skills():
+		if not found.has(one):
+			found.append(one)
+	for path: String in BASE_DEEDS:
+		found.append(load(path) as Action)
+	return found
+
+# Every passive they carry, each once: their race's two, one from each archetype, their traits'
+# and one from every ring worn, at its tier.
 func passives() -> Array[Passive]:
 	var found: Array[Passive] = []
-	if vocation != null and vocation.passive != null:
-		found.append(vocation.passive)
+	if race != null:
+		for one: Passive in race.passives:
+			if one != null and not found.has(one):
+				found.append(one)
 	for one: Archetype in archetypes:
 		if one.passive != null and not found.has(one.passive):
 			found.append(one.passive)
@@ -328,8 +346,8 @@ func doomed() -> bool:
 # OPERATIONS
 # =================================================================================================
 
-# Appends an action to a list, skipping nulls and anything already in it.
+# Appends an action to a list of at most `SLOTS`, skipping nulls and anything already in it.
 func _offer(found: Array[Action], one: Action) -> void:
-	if one != null and not found.has(one):
+	if one != null and not found.has(one) and found.size() < SLOTS:
 		found.append(one)
 	pass

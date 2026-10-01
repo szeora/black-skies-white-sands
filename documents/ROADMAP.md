@@ -471,6 +471,22 @@ side of a frame measures 0.14–0.34 ms against a 16.7 ms budget, so the caches 
 hundredths of a millisecond in exchange for cache-invalidation bugs. **`Tactics.plan()` at 414 µs a
 call is the one real hot spot** and wants its own pass with before-and-after timings.
 
+**The kit rework** (October 2026, Roberto's shape): no Attack; a Character's own Actions (four at
+most), Skills on a page of their own (two from the class, one from each archetype), and Passives
+(two from the race, one from each archetype), so a full character has four of each; the races'
+Passives and the classes' Skills built as KITS.md drafts them, the archetypes' Skills as stand-ins
+under their drafted names; the Conditions cut to the ten the bursts leave, Broken and the
+characters' own; elements laid on enemies only, a burst's Condition going by its nature (a boon to
+the burster, a harm to the target) and Light healing its burster; a battle menu of three pages of
+four, taken with 1 2 3 4 or Square Triangle Circle Cross, the same key again committing, Q and E
+(L1, R1) walking the aim, every key named for the device in hand, a keyboard and a controller able
+to do exactly the same. With it, a pass over the combat code: a unit's scores, passives and worn
+totals worked out once and kept instead of walked a thousand times a plan; the allies' claims
+worked out once per sitting; a typed `EntityState` for the planner's play-out; Conditions landed
+through one function by the runner and the planner alike; the per-frame preview, the body hover,
+the missed blow, the never-won reward, the unused rule hooks and the turn notes gone; the enemy's
+turn capped; the hit-stop always undone.
+
 Retired by design changes: scars that heal into traits (scars are permanent now), fragments as a
 currency (Sora replaced them), tower facilities bought with the tower level (the Merchant and the
 Smith join through quests), and sprite animation (the game is 3D now).
@@ -523,8 +539,8 @@ stand on the loft. Recruiting is a talk today; with choices it can ask first.
 
 Held until Roberto's kits are in — his call, and the right order. In the meantime the
 rework's numbers were cut so a fight lasts a few rounds and the foes act (a level-one party took a
-Husk Pack apart in one round before): the Attack is 1 + a quarter of the class's attribute,
-archetype strikes add half of it, Nightmares have more Life (Husk 48, Wraith 36). The difficulty of a
+Husk Pack apart in one round before): Skills add half their attribute, Nightmares have more Life
+(Husk 48, Wraith 36). The difficulty of a
 fight still comes from **which foes are in it**, never from scaling.
 
 When it runs: a full pass over classes, archetypes, races, rings, element stacks and reactions,
@@ -543,13 +559,29 @@ kits, the elements and the Defiances rather than from where anyone stands.
 - **Elites and affixes** — M, the cheapest content multiplier: a modifier rolled onto a pack
   (Scorched, Warded, Swift, Hollow), chosen per encounter rather than per metre.
 - **Pack leaders** — S, on top of the brains: a foe whose fall rattles the rest of its encounter.
-- **Passives that act** — S each: the rule hooks (`on_struck`, `on_hit_landed`, `on_ally_fell`…)
-  are wired and unused; they are where a Tenacity or a Karma that reacts would live, if Roberto
-  wants passives beyond the numeric ones KITS.md proposes.
-- **Signature deeds** — S each, content: `Character.signature` gives a companion deeds of their own,
-  which GAME.md mentions ("specific characters"); none are authored.
+- **The archetypes' ways of playing** — L, the next big thing once Roberto approves KITS.md: each
+  archetype's Passive is a system of its own, shown in the fight and in the world, and belongs to
+  the archetype, not the character. In rough order of cost:
+  - **Companion** (Hunter) — M: a creature beside its Hunter in the line, never a target, woven
+    into the Hunter's deeds; following the party in the world.
+  - **Mount** (Knight) — M–L: a second Life pool, a charge, riding in the world (a faster pace, a
+    longer jump), and the ride and charge animations per character.
+  - **Summon** (Summoner) — L: a fifth combatant on the party's side with its own turns and kit,
+    which means a fifth place in the line, the turn order, the cards, and a combatant that is
+    neither a Character nor a Nightmare (the review's "one source interface" for Entity).
+  - **Shape** (Druid) — L: a second model, moveset and pair of Skills per character, swapped in a
+    fight and in the world.
+  - The rest (Rage, Unseen, a decoy, a held shot, an inscribed deed, a bond, a refrain …) each need
+    a hook or two on `Rule` and a caller in the runner; KITS.md says what each needs.
+- **Models and animations for every kit** — L, Roberto's and an artist's: every character needs a
+  look for every archetype they could take (Elinor riding her lioness as a Knight, Idris a horse).
+- **Effects as parts** — M: `Ability` is a fixed pipeline of some forty optional verbs; the drafted
+  kits want a deed composed of small effect resources, each writing into the Outcome, and many
+  acting at moments other than their own resolution. Worth doing as the archetype Passives land.
+- **A fourth Action for each Human** — S each once Roberto writes them (KITS.md has suggestions);
+  the cap is four.
 - **Outfits** — M, with the models: GAME.md makes armament and armor part of a Character's outfit;
-  today an outfit is a name and the Attack it gives (`Character.outfit`, `attack`).
+  today an outfit is a name (`Character.outfit`).
 - **Battlefield events for bosses** — S: retired with the areas; a boss that acts on its own is a
   rule on a Nightmare now, not a marked area.
 
@@ -571,8 +603,9 @@ kits, the elements and the Defiances rather than from where anyone stands.
 
 ## 6. Characters and gear
 
-- **Roberto's kits** — he is remaking them from the obsolete RPG document; today's are
-  placeholders (`KITS.md`), and every deed is one `.tres` on `Ability`.
+- **Roberto's review of the kit draft** — KITS.md drafts every race's Passives, every class's
+  Skills and every archetype's Passive and Skill; what is in the game is marked there. Every deed is
+  one `.tres` on `Ability`.
 - **Trait trees** — M, content: GAME.md keeps traits (the Tonic respecs them), and the system takes
   them at level-up, but the trees are empty; a level is an attribute point for now.
 - **Portraits for the Drakes and the Colossi** — Roberto's; they wear the blank face.
@@ -728,13 +761,15 @@ capsules being replaced. None of it is work that gets thrown away when the first
 
 Small, specific, and easy to lose track of otherwise:
 
-- **The kits are placeholders.** Every race, class and archetype deed in `documents/KITS.md` is
-  mine and waits on Roberto's remake, written against `documents/RPG (Obsolete).md` and GAME.md.
+- **The kits are a draft.** Every race's, class's and archetype's entry in `documents/KITS.md` is
+  mine and waits on Roberto's review; the races' Passives and the classes' Skills are built as
+  drafted, the archetypes' Skills are stand-ins, their Passives (save Foresight) are not built.
   Each deed is one `.tres` on the one `Ability` type, so a remade kit lands file by file; the kits
-  probe then needs its expectations rewritten with it.
-- **The command buttons carry their key as text** (1, 2, 3, 4) until the button icons arrive as
-  art. The pad bindings behind them already follow GAME.md: Square Action, Triangle Spell, Circle
-  Defiance (and Back inside a list).
+  and rules probes then need their expectations rewritten with it.
+- **The battle menu names its keys in words** ("1", "Square", "L2") until the button icons arrive
+  as art (`Settings.prompt_for()`, which already switches with the device in hand).
+- **The archetypes' Passives carry their stand-in's text** on the Party page's cards only where one
+  is built (Foresight); the others show nothing until they exist.
 - **The Merchant and the Smith stand open.** They are meant to be won through quests; quests are
   not built yet (§2), so for now both trade from the first visit.
 - **`Tactics.plan()` was rewritten for lineups** and has not been timed since: with no areas to
@@ -774,16 +809,17 @@ Small, specific, and easy to lose track of otherwise:
 - **String table** — built (architecture §17b): text goes through `tr()`, `locale/messages.pot`
   is written by `tests/strings.py`. Left: a language setting, fragment-built rules text, and the
   first translation, whenever there is one.
-- **Controller support** — M: the input map is rebindable; menus and the battle cursor need focus
-  navigation, and the 3D camera needs a stick.
+- **Controller support** — built: every menu walks on the D-pad, the camera on the right stick,
+  and the battle menu takes the same buttons a keyboard does. Left: rebinding a controller's
+  buttons (only keys and mouse buttons rebind today), and button icons.
 
 ---
 
 ## If I had to pick an order
 
-**Roberto's kits first**, since the rework's battle is waiting on them: every deed is data now, so
-his remake goes in without code, and the balance review (§3) follows as soon as the numbers are
-his. Then **dialogue and quests** (§2): the biggest pillar still unbuilt, and what gates the
+**Roberto's review of the kit draft first**, and then the archetypes' ways of playing (§4), the
+companion and the mount before the summon and the shape; the balance review (§3) follows as soon
+as the numbers are his. Then **dialogue and quests** (§2): the biggest pillar still unbuilt, and what gates the
 Merchant and the Smith. **Graphics** (§7a) whenever Roberto wants them, and the button icons with
 them. The model pipeline the moment the first model arrives; Roberto's terrain whenever it exists,
 since it is a drop-in now; streaming only when the world outgrows one file. The rest follows

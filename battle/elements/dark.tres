@@ -11,7 +11,5 @@ blurb = "Bursts into Night on the target: it loses Essence at the start of every
 tint = Color(0.46, 0.3, 0.66, 1)
 attribute = 3
 condition = ExtResource("2")
-to_burster = false
 heals = false
-bane = true
 worth = 3.0

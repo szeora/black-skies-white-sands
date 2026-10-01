@@ -11,7 +11,5 @@ blurb = "Bursts into Fracture on the target: a Power less at the start of its ne
 tint = Color(0.62, 0.46, 0.3, 1)
 attribute = 0
 condition = ExtResource("2")
-to_burster = false
 heals = false
-bane = true
 worth = 4.0

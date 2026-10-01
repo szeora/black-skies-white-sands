@@ -19,6 +19,8 @@ const RULES: Dictionary[String, String] = {
 			+ "those laid: a blow that grows faster than the stacks do, and the element's "
 			+ "Condition at a level of that many.",
 	"Empowered": "The deed's other form, which spending Essence on it turns it into.",
+	"poise": "What a Nightmare's weaknesses wear down. At none it is Broken: it loses its next "
+			+ "turn and takes half again the damage until then.",
 }
 const POOLS: Dictionary[String, String] = {
 	"Power": "Paid for every deed. Refills at the start of every turn.",

@@ -88,11 +88,15 @@ func _check_sheets() -> void:
 	var deeds: PackedStringArray = []
 	for deed: Action in veyrath.deeds():
 		deeds.append(deed.display_name)
-	_expect(deeds == PackedStringArray(["Attack", "Warrior Deed I", "Warrior Deed II",
-			"Warrior Deed III", "Scorch", "Fury", "Use an Item"]), "the Attack, the class's "
-			+ "three stand-ins, the race's Action, the archetype's, and an item: %s" % deeds)
-	_expect(veyrath.passives().size() == 1 and veyrath.passives()[0].display_name == "Bolster",
-			"a Warrior carries its class's passive")
+	_expect(deeds == PackedStringArray(["Warrior Deed I", "Warrior Deed II", "Warrior Deed III",
+			"Cleave", "Sunder", "Rampage", "Use an Item"]), "their Actions (the class's three "
+			+ "stand-ins), their Skills (the class's two and the archetype's), and an item: %s"
+			% deeds)
+	var carried: PackedStringArray = []
+	for rule: Passive in veyrath.passives():
+		carried.append(rule.display_name)
+	_expect(carried.slice(0, 2) == PackedStringArray(["Cataclysm", "Scales"]),
+			"a Drake carries its race's two Passives: %s" % ", ".join(carried))
 	pass
 
 # That a Dreamer built on the new-game page comes out whole, and a ring adds what it grants.

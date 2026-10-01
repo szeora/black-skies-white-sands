@@ -69,8 +69,9 @@ func _check_second_path(run: SaveData) -> void:
 		deeds.append(deed.display_name)
 	_expect(aeron.archetypes.size() == 2 and aeron.archetypes[1] == mage,
 			"a Warrior may take a Wizard's archetype")
-	_expect(aeron.attributes().intellect == intellect + 4 and deeds.has("Arc"),
-			"with its bonus and its Action: %s" % deeds)
+	_expect(aeron.attributes().intellect == intellect + 4 and deeds.has("Prism")
+			and aeron.skills().size() == Character.SLOTS,
+			"with its bonus and its Skill, their fourth: %s" % deeds)
 	pass
 
 # That a trait tree, when it offers one, is chosen from at the level and kept.
@@ -116,9 +117,10 @@ func _check_rebirth(run: SaveData) -> void:
 			and aeron.vocation == cleric, "reborn: level 1, a Cleric Monk, every point returned")
 	_expect(run.pending(aeron) == 9, "with nine levels to take again: %d" % run.pending(aeron))
 	var names: PackedStringArray = []
-	for one: Passive in aeron.passives():
+	for one: Action in aeron.skills():
 		names.append(one.display_name)
-	_expect(names == PackedStringArray(["Grace"]), "and the Cleric's passive: %s" % names)
+	_expect(names == PackedStringArray(["Mend", "Absolve", "Open Palm"]),
+			"and the Cleric's Skills with the Monk's: %s" % names)
 	pass
 
 # That the Party page offers an owed level as a choice of attribute and takes it.

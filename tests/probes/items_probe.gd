@@ -76,8 +76,9 @@ func _check_potion() -> void:
 	var power: int = aeron.power
 	_battle.runner.push(use.outcome(aimed, _battle))
 	_battle.runner.resolve_all()
-	_expect(elinor.life == life + 16 and aeron.power == power - 2,
-			"it heals 16 for 2 Power: %d, %d" % [elinor.life - life, power - aeron.power])
+	_expect(elinor.life == life + 16 and aeron.power == power - 1 and use.cost == 2,
+			"it heals 16 for 1 Power, a Human's price for an Item that costs 2: %d, %d"
+			% [elinor.life - life, power - aeron.power])
 	_expect(_battle.inventory.holds(POTION) == 1, "and one is spent")
 	pass
 
@@ -116,8 +117,12 @@ func _check_mystic() -> void:
 	var use: Use = _use(mage)
 	var orders: Array[Order] = use.targets_for(mage, _battle, StringName(SHARD.resource_path))
 	var made: Outcome = use.outcome(orders[0], _battle)
-	_expect(made.doses.size() == _battle.side(Entity.Team.ALLY).size(),
-			"the Moon Shard lays Light on the whole party: %s" % made.lines())
+	var dawns: int = 0
+	for charm: ConditionChange in made.effects:
+		dawns += 1 if charm.condition.display_name == "Dawn" and charm.level == 2 else 0
+	_expect(dawns == _battle.side(Entity.Team.ALLY).size() and made.doses.is_empty(),
+			"the Moon Shard gives the whole party Dawn 2, and lays no element on them: %s"
+			% made.lines())
 	pass
 
 # That up to five rings are worn at once, each granting what it does, and a tier multiplies it.
@@ -125,15 +130,15 @@ func _check_rings() -> void:
 	var one: Character = Character.template(&"aeron").copied()
 	for worn: Item in one.rings.duplicate():
 		one.strip(worn)
-	var plain: int = _attack_on(one)
+	var plain: int = _blow_of(one)
 	var ring: Item = Item.of(MIGHT, 1)
 	_expect(one.wear(ring) and one.rings.size() == 1 and one.rings[0] == ring,
 			"a ring goes on the hand")
-	_expect(_attack_on(one) == plain + 1, "a Ring of Might adds 1 to Attacks")
+	_expect(_blow_of(one) == plain + 1, "a Ring of Might adds 1 to every blow")
 	ring.tier = 3
-	_expect(_attack_on(one) == plain + 3, "at the third tier, 3")
+	_expect(_blow_of(one) == plain + 3, "at the third tier, 3")
 	var second: Item = Item.of(MIGHT, 1)
-	_expect(one.wear(second) and _attack_on(one) == plain + 4,
+	_expect(one.wear(second) and _blow_of(one) == plain + 4,
 			"a second ring is worn beside the first, and both count")
 	one.strip(second)
 	var extra: Array[Item] = []
@@ -160,15 +165,17 @@ func _check_rings() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# The damage a Character's Attack would deal to the first Husk, standing in the first ally's place.
-func _attack_on(one: Character) -> int:
+# The damage the first blow of a Character's first Skill would deal to the first Husk, standing in
+# an ally's place.
+func _blow_of(one: Character) -> int:
 	var unit: Entity = _find(&"aeron") if _find(&"aeron") != null else _battle.side(
 			Entity.Team.ALLY)[1]
 	var kept: Character = unit.character
 	unit.character = one
 	unit.rebuild()
-	var attack: Action = unit.deeds()[0]
-	var made: Outcome = attack.outcome(Order.on(unit, attack, _foe("Husk")), _battle)
+	var skill: Action = unit.menu(Entity.SKILL_GROUP)[0]
+	unit.power = 9
+	var made: Outcome = skill.outcome(Order.on(unit, skill, _foe("Husk")), _battle)
 	unit.character = kept
 	unit.rebuild()
 	return made.blows[0].amount if made.valid and not made.blows.is_empty() else -1

@@ -49,7 +49,7 @@ func retarget(unit: Entity, battle: Battle) -> void:
 			or not actor.hostile(unit) or not unit.alive():
 		return
 	target = unit
-	var saved: Array = actor.state()
+	var saved: EntityState = actor.state()
 	var hushed: bool = actor.quiet
 	actor.quiet = true
 	actor.renew()

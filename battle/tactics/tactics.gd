@@ -12,7 +12,6 @@ extends Resource
 # ELEMENTS
 # =================================================================================================
 
-const SKIP_WORTH: float = 24.0
 const ESSENCE_WORTH: float = 2.0
 const GAIN_WORTH: float = 0.25
 const FRIENDLY_SCALE: float = 2.0
@@ -46,28 +45,29 @@ static var last_plan_ms: float = 0.0
 # =================================================================================================
 
 # The next deed this unit takes: the next step of what it declared, held to (hold_to()); or, a
-# unit that declared nothing, the best deed over the stir edge, or null; timed for the planner's
-# monitor (`last_plan_ms`). The enemy phase plans again after each deed until nothing is left.
+# unit that declared nothing, the best deed over the stir edge, or null. The enemy phase plans
+# again after each deed until nothing is left.
 func plan(actor: Entity, battle: Battle) -> Outcome:
-	var started: int = Time.get_ticks_usec()
-	var chosen: Outcome = hold_to(actor, battle) if not actor.declared.is_empty() \
+	return hold_to(actor, battle) if not actor.declared.is_empty() \
 			else _best(actor, battle, stir_edge)
-	Tactics.last_plan_ms = float(Time.get_ticks_usec() - started) / 1000.0
-	return chosen
 
 # What this unit means to do on its whole next turn, said now (GAME.md, Intents): deed after
 # deed, each the best it could take with the Power and Essence the ones before leave it, each
 # worked out on the field as the ones before would leave it — played out quietly on every unit
 # and put back after, so nothing is ever shown changing. Anything worth doing at all is
 # declared, even under the stir edge, since a foe that says what it will do and then idles tells
-# the party nothing.
+# the party nothing. This is the planner's heavy path, so it is the one timed for the monitor
+# (`last_plan_ms`).
 func declare(actor: Entity, battle: Battle) -> Array[Intent]:
 	var steps: Array[Intent] = []
 	if not actor.alive():
 		return steps
-	var saved: Dictionary[Entity, Array] = {}
+	var started: int = Time.get_ticks_usec()
+	var saved: Dictionary[Entity, EntityState] = {}
+	var hushed: Dictionary[Entity, bool] = {}
 	for unit: Entity in battle.units():
 		saved[unit] = unit.state()
+		hushed[unit] = unit.quiet
 		unit.quiet = true
 	actor.renew()
 	while steps.size() < STEPS_MOST:
@@ -78,7 +78,8 @@ func declare(actor: Entity, battle: Battle) -> Array[Intent]:
 		Tactics.suppose(best)
 	for unit: Entity in saved:
 		unit.restore(saved[unit])
-		unit.quiet = false
+		unit.quiet = hushed[unit]
+	Tactics.last_plan_ms = float(Time.get_ticks_usec() - started) / 1000.0
 	return steps
 
 # The next step of what this unit declared, as it now stands: the step itself while it still
@@ -111,17 +112,20 @@ static func suppose(made: Outcome) -> void:
 	for dose: ElementChange in made.doses:
 		dose.unit.add_stacks(dose.key, dose.amount)
 	for charm: ConditionChange in made.effects:
-		if charm.lifted:
-			charm.unit.lift(charm.condition)
-		else:
-			charm.unit.adorn(charm.condition, charm.turns, charm.level)
+		charm.land()
 	pass
 
-# One outcome's total worth: what it does, the kills, and the Power and Essence it costs.
-func score(outcome: Outcome, battle: Battle) -> float:
+# One outcome's total worth: what it does, the kills, and the Power and Essence it costs. What
+# the actor's allies have declared (`claims`, and the harm of it owed to each unit, `owed`) is
+# the same for every outcome weighed in one sitting, so whoever weighs many works it out once
+# and hands it in; left out, it is worked out here.
+func score(outcome: Outcome, battle: Battle, claims: Array[Outcome] = [],
+		owed: Dictionary[Entity, float] = {}, claimed: bool = false) -> float:
 	var actor: Entity = outcome.order.actor
-	var mark: float = worth(actor, outcome, battle)
-	var owed: Dictionary[Entity, float] = _claimed_harm(actor, battle)
+	if not claimed:
+		claims = _claims(actor, battle)
+		owed = _claimed_harm(claims)
+	var mark: float = worth(actor, outcome, claims, owed.duplicate())
 	for doomed: Entity in outcome.kills():
 		if owed.get(doomed, 0.0) >= float(doomed.life):
 			continue
@@ -134,10 +138,9 @@ func score(outcome: Outcome, battle: Battle) -> float:
 # What an outcome is worth in itself, walking blows, pools, stacks and conditions. What
 # the actor's allies have already declared counts as done: harm owed to a target leaves less of
 # it to take, and a Condition promised to a unit is worth nothing twice.
-func worth(actor: Entity, outcome: Outcome, battle: Battle) -> float:
+func worth(actor: Entity, outcome: Outcome, claims: Array[Outcome],
+		tally: Dictionary[Entity, float]) -> float:
 	var mark: float = 0.0
-	var claims: Array[Outcome] = _claims(actor, battle)
-	var tally: Dictionary[Entity, float] = _claimed_harm(actor, battle)
 	for blow: Hit in outcome.blows:
 		mark += _blow_worth(actor, blow, tally)
 	for flow: PoolChange in outcome.flows:
@@ -157,17 +160,20 @@ func worth(actor: Entity, outcome: Outcome, battle: Battle) -> float:
 # OPERATIONS
 # =================================================================================================
 
-# The best outcome over the edge: every deed at every target, plain and empowered.
+# The best outcome over the edge: every deed at every target, plain and empowered, each weighed
+# against what the actor's allies have already declared, which is worked out once for them all.
 func _best(actor: Entity, battle: Battle, edge: float) -> Outcome:
 	var best: Outcome = null
 	var top: float = edge
+	var claims: Array[Outcome] = _claims(actor, battle)
+	var owed: Dictionary[Entity, float] = _claimed_harm(claims)
 	for deed: Action in actor.deeds():
 		for empower: bool in [false, true]:
 			for order: Order in deed.orders(actor, battle, empower):
 				var made: Outcome = order.action.outcome(order, battle)
 				if not made.valid:
 					continue
-				var mark: float = score(made, battle)
+				var mark: float = score(made, battle, claims, owed, true)
 				if mark > top:
 					best = made
 					top = mark
@@ -185,10 +191,10 @@ func _claims(actor: Entity, battle: Battle) -> Array[Outcome]:
 				found.append(aim.outcome)
 	return found
 
-# The harm the actor's allies have declared against each unit, on average.
-func _claimed_harm(actor: Entity, battle: Battle) -> Dictionary[Entity, float]:
+# The harm some declared outcomes come to against each unit, on average.
+func _claimed_harm(claims: Array[Outcome]) -> Dictionary[Entity, float]:
 	var owed: Dictionary[Entity, float] = {}
-	for one: Outcome in _claims(actor, battle):
+	for one: Outcome in claims:
 		for blow: Hit in one.blows:
 			owed[blow.target] = owed.get(blow.target, 0.0) + blow.expected()
 	return owed
@@ -224,16 +230,14 @@ func _flow_worth(actor: Entity, flow: PoolChange) -> float:
 	var mark: float = much * gain * (mend_weight if flow.amount > 0 else harm_weight)
 	return -mark if actor.hostile(flow.unit) else mark
 
-# Stacks of an element gained or lost: a bane is good on a foe and bad on a friend, a boon the
-# other way round, each stack at the element's own worth. The stacks a burst takes count for
-# nothing here, since its blow and its Condition carry what it is worth.
+# Stacks of an element gained or lost: good on a foe and bad on a friend, each stack at the
+# element's own worth. The stacks a burst takes count for nothing here, since its blow and its
+# Condition carry what it is worth.
 func _dose_worth(actor: Entity, dose: ElementChange) -> float:
 	var kind: Element = Element.of(dose.key)
 	if kind == null or dose.unit == null or dose.burst > 0:
 		return 0.0
 	var mark: float = float(dose.amount) * kind.worth * element_weight
-	if not kind.bane:
-		mark = -mark
 	return mark if actor.hostile(dose.unit) else -mark
 
 # A condition landing or lifting, and nothing at all when it would change nothing: one worn at a
@@ -249,20 +253,15 @@ func _charm_worth(actor: Entity, charm: ConditionChange) -> float:
 		return 0.0
 	return _condition_worth(actor, charm.unit, charm.condition, 0)
 
-# What one condition is worth: a lost turn, how much harder or softer blows land, the attributes
-# it raises or lowers, and for one worn at a level what each level does to Guard, damage, Power,
-# Essence and Life, good on a friend and bad on a foe as it helps or hinders.
+# What one condition is worth: the attributes it raises or lowers, and for one worn at a level
+# what each level does to Guard, damage, Power, Essence and Life, good on a friend and bad on a
+# foe as it helps or hinders.
 func _condition_worth(actor: Entity, unit: Entity, cure: Condition, level: int) -> float:
 	var harm: float = 0.0
-	if cure.skips:
-		harm += SKIP_WORTH
-	harm += (cure.hurt_scale - 1.0) * FRAIL_WORTH
 	if cure.boost != null:
 		var lift: int = cure.boost.strength + cure.boost.dexterity + cure.boost.intellect \
 				+ cure.boost.psyche
 		harm -= float(lift) * BOOST_WORTH
-	harm -= float(cure.bonus + cure.potency + cure.mending) * BOOST_WORTH
-	harm -= cure.keen * FRAIL_WORTH
 	var whole: float = float(unit.vitals().life)
 	var height: float = float(level)
 	harm -= float(cure.guard_step) * GUARD_WORTH * height

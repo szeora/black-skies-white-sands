@@ -92,6 +92,21 @@ place.
 - **A controller reaches every window on the system**, the editor included, unless
   `input_devices/joypads/ignore_joypad_on_unfocused_application` is on. Joypad buttons also send
   no echo events: a held D-pad repeats only if a `Timer` feeds `Input.parse_input_event()`.
+- **`event.is_action_pressed()` on a stick or a trigger is true for every value past the dead
+  zone.** A pull of R2 reports a run of values on the way down and on the way back, each one
+  "pressed", so an action bound to an axis and read per event fires five or six times: a toggle
+  flickers, a page spins, an End Turn on R2 ends the next turn too. Keys and buttons do not do
+  this. Read every action that may be bound to an axis through one helper that latches on a push
+  past a threshold and lets go under a lower one, and caches its answer per event so every node
+  the event reaches agrees; test it by sweeping a real `InputEventJoypadMotion` through its values,
+  since an `InputEventAction` press never shows it.
+- **`InputMap.action_erase_events()` erases the controller's bindings too.** A settings page that
+  rebinds a key that way, or applies stored key bindings at startup that way, leaves the action
+  answering to no button on a pad. Erase only the events of the kind being replaced
+  (`action_erase_event()` on each key or mouse button) and keep the rest.
+- **`Input.parse_input_event()` with an `InputEventAction` is not a device.** A global `_input` that
+  tells keyboard from controller (for button prompts) sees neither from a probe's presses; to test
+  the switch, inject a real `InputEventJoypadButton`, then an `InputEventKey`.
 - **Two actions bound to the same key both fire.** If one system opens a menu on `Escape` and another
   cancels on `Escape`, both happen — separate the bindings deliberately, and check the pad's
   bindings as well as the keyboard's: a pad has few buttons, so two actions often share one there

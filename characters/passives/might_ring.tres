@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 display_name = "Might"
-blurb = "Attacks deal 1 more damage a tier."
+blurb = "Every blow deals 1 more damage a tier."
 bonus = 1
 per_tier = true

@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="1"]
 [ext_resource type="Resource" path="res://characters/vocations/wizard.tres" id="2"]
 [ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
-[ext_resource type="Resource" path="res://actions/library/archetypes/summoner_familiar.tres" id="4"]
+[ext_resource type="Resource" path="res://actions/library/archetypes/summoner_call.tres" id="4"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("3")
@@ -14,7 +14,7 @@ psyche = 1
 [resource]
 script = ExtResource("1")
 display_name = "Summoner"
-blurb = "Familiar"
+blurb = "Call"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
-action = ExtResource("4")
+skill = ExtResource("4")

@@ -16,4 +16,4 @@ display_name = "Reaver"
 blurb = "Rend"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
-action = ExtResource("4")
+skill = ExtResource("4")

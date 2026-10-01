@@ -33,9 +33,10 @@ enum Delivery { AUTO, MELEE, RANGED, IN_PLACE }
 # METHODS
 # =================================================================================================
 
-# Whether the actor can pay for this: its Power, and the Essence an empowered order adds.
+# Whether the actor can pay for this: its Power, and the Essence an empowered order adds (which
+# some may pay in Life, Entity.essence_reach()).
 func affordable(actor: Entity, essence: int = 0) -> bool:
-	return actor.power >= price(actor) and actor.essence >= essence
+	return actor.power >= price(actor) and actor.essence_reach() >= essence
 
 # Whether this aims at a whole side rather than at one unit.
 func sweeping() -> bool:
@@ -68,7 +69,7 @@ func orders(actor: Entity, battle: Battle, empower: bool = false) -> Array[Order
 	if not empower:
 		return targets(actor, battle)
 	var found: Array[Order] = []
-	if empowered == null or actor.essence < empower_cost:
+	if empowered == null or actor.essence_reach() < empower_cost:
 		return found
 	for one: Order in empowered.targets(actor, battle):
 		found.append(one.empowered_from(self, empower_cost))
@@ -87,17 +88,15 @@ func aim_text() -> String:
 			return tr("Yourself")
 	return tr("One enemy")
 
-# The full result of an order: the deed's own work, what the actor's rules ride on it, the
-# Essence an empowered order spends, and what the levels the actor wears take for acting: Spark
-# burns them, Vampirism heals them a share of the damage they deal.
+# The full result of an order: the deed's own work, the Essence an empowered order spends, and
+# what the levels the actor wears take for acting: Spark burns them, Vampirism heals them a share
+# of the damage they deal.
 func outcome(order: Order, battle: Battle) -> Outcome:
 	var actor: Entity = order.actor
 	var made: Outcome = resolve(order, battle)
 	if not made.valid or actor == null:
 		return made
 	made.essence = 0 if order.free else order.essence
-	for one: Rule in actor.rules():
-		one.apply_rider(actor, made, battle)
 	if actor.spark_toll() > 0:
 		made.flows.append(PoolChange.drain(actor, Vitals.Pool.LIFE, actor.spark_toll(),
 				tr("Spark")))
@@ -118,10 +117,6 @@ func outcome(order: Order, battle: Battle) -> Outcome:
 func price(_actor: Entity) -> int:
 	return maxi(cost, 0)
 
-# How much harm this threatens, for the AI to weigh; override on anything that deals damage.
-func threat() -> int:
-	return 0
-
 # What this does, in plain words for its card; override to read it off the deed's own data.
 func summary() -> String:
 	return blurb
@@ -139,6 +134,19 @@ func resolve(order: Order, _battle: Battle) -> Outcome:
 func on_felled(_actor: Entity, _blow: Hit, _battle: Battle) -> Outcome:
 	return null
 
-# The options this action offers before it is aimed, such as which item to use.
-func choices(_actor: Entity) -> Array[StringName]:
-	return []
+# What having another deed done in this one's name comes to, at this one's price: an item's
+# effect when the item is used, an Action repeated. The other deed is worked out free, at the
+# same aim, and everything it does is taken as this one's own.
+func lent(order: Order, deed: Ability, battle: Battle) -> Outcome:
+	var inner: Order = Order.everyone(order.actor, deed) if deed.sweeping() \
+			else Order.on(order.actor, deed, order.target)
+	inner.free = true
+	var done: Outcome = deed.resolve(inner, battle)
+	if not done.valid:
+		return Outcome.refused(order)
+	var made: Outcome = Outcome.granted(order, 0 if order.free else price(order.actor))
+	made.blows = done.blows
+	made.flows = done.flows
+	made.doses = done.doses
+	made.effects = done.effects
+	return made

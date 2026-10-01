@@ -22,7 +22,7 @@ SKIP = ('.godot', '.git', 'addons', 'tests', 'documents', '.claude', 'assets')
 
 DISPLAY_CONSTANTS = {
     'core/save_data.gd': ['MODES', 'MODE_LINES', 'SCAR_NAME'],
-    'core/settings.gd': ['QUALITIES', 'LOOKS', 'NAMES'],
+    'core/settings.gd': ['QUALITIES', 'LOOKS', 'NAMES', 'PAD_BUTTONS', 'PAD_AXES'],
     'core/scene_manager.gd': ['LOADING', 'FAILED'],
     'characters/attributes.gd': ['NAMES', 'TAGS'],
     'characters/vitals.gd': ['POOLS'],

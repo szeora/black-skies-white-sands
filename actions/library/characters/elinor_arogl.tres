@@ -2,16 +2,16 @@
 
 [ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
 [ext_resource type="Script" path="res://characters/conditions/condition_dose.gd" id="3"]
-[ext_resource type="Resource" path="res://characters/conditions/quarry.tres" id="co_quarry"]
+[ext_resource type="Resource" path="res://characters/conditions/marked.tres" id="co_marked"]
 
 [sub_resource type="Resource" id="Mark"]
 script = ExtResource("3")
-condition = ExtResource("co_quarry")
+condition = ExtResource("co_marked")
 level = 2
 
 [sub_resource type="Resource" id="Mark_e"]
 script = ExtResource("3")
-condition = ExtResource("co_quarry")
+condition = ExtResource("co_marked")
 level = 4
 
 [sub_resource type="Resource" id="Empowered"]
@@ -23,7 +23,7 @@ cost = 1
 attribute = 1
 pose = 2
 delivery = 3
-rules = "Marks the target as Quarry 4: you follow every blow an ally deals it with a light hit of your own."
+rules = "Marks the target, Marked 4: you follow every blow an ally deals it with a light hit of your own."
 grants = Array[ExtResource("3")]([SubResource("Mark_e")])
 
 [resource]
@@ -35,7 +35,7 @@ cost = 1
 attribute = 1
 pose = 2
 delivery = 3
-rules = "Marks the target as Quarry 2: you follow every blow an ally deals it with a light hit of your own."
+rules = "Marks the target, Marked 2: you follow every blow an ally deals it with a light hit of your own."
 grants = Array[ExtResource("3")]([SubResource("Mark")])
 empowered = SubResource("Empowered")
 empower_cost = 1

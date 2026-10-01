@@ -1,11 +1,15 @@
 class_name Race
 extends Resource
 
-# Where a Character comes from (GAME.md, Races): one Action of its own, costing 1 Power.
+# Where a Character comes from (GAME.md, Races): two Passives of its own, and whether it can die.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
+
+const PASSIVES: int = 2
+
+# -------------------------------------------------------------------------------------------------
 
 @export var display_name: String = ""
 @export_multiline var blurb: String = ""
@@ -14,4 +18,4 @@ extends Resource
 
 # -------------------------------------------------------------------------------------------------
 
-@export var action: Action = null
+@export var passives: Array[Passive] = []

@@ -49,19 +49,57 @@ static func granted(what: Order, spend: int) -> Outcome:
 # OPERATIONS
 # =================================================================================================
 
-# Everyone this outcome would put down, counted once each.
+# Everyone this outcome would put down, counted once each: its blows landing in order, the first
+# that would put down one who endures a fall leaving them at 1 Life instead (Lucid), as the
+# runner lands them, then the Life it drains.
 func kills() -> Array[Entity]:
 	var doomed: Array[Entity] = []
-	var owed: Dictionary[Entity, int] = {}
+	var left: Dictionary[Entity, int] = {}
+	var spared: Dictionary[Entity, bool] = {}
 	for blow: Hit in blows:
-		owed[blow.target] = owed.get(blow.target, 0) + blow.amount
+		var unit: Entity = blow.target
+		if unit == null:
+			continue
+		if not left.has(unit):
+			left[unit] = unit.life
+			spared[unit] = unit.would_endure()
+		if left[unit] <= 0:
+			continue
+		if blow.amount >= left[unit] and spared[unit]:
+			left[unit] = 1
+			spared[unit] = false
+		else:
+			left[unit] -= blow.amount
 	for flow: PoolChange in flows:
-		if flow.pool == Vitals.Pool.LIFE and flow.amount < 0:
-			owed[flow.unit] = owed.get(flow.unit, 0) - flow.amount
-	for unit: Entity in owed:
-		if unit != null and unit.life <= owed[unit]:
+		if flow.pool == Vitals.Pool.LIFE and flow.amount < 0 and flow.unit != null:
+			left[flow.unit] = left.get(flow.unit, flow.unit.life) + flow.amount
+	for unit: Entity in left:
+		if left[unit] <= 0:
 			doomed.append(unit)
 	return doomed
+
+# Everyone this would land on, each once: whoever its blows, pools, stacks and Conditions touch,
+# leaving its own actor out when it lands on others too and was not aimed at them.
+func touched() -> Array[Entity]:
+	var found: Array[Entity] = []
+	for blow: Hit in blows:
+		if not found.has(blow.target):
+			found.append(blow.target)
+	for dose: ElementChange in doses:
+		if not found.has(dose.unit):
+			found.append(dose.unit)
+	for charm: ConditionChange in effects:
+		if not found.has(charm.unit):
+			found.append(charm.unit)
+	for flow: PoolChange in flows:
+		if not found.has(flow.unit):
+			found.append(flow.unit)
+	var actor: Entity = order.actor if order != null else null
+	if actor != null and found.size() > 1 and order.target != actor:
+		found.erase(actor)
+	if found.is_empty() and order != null and order.target != null:
+		found.append(order.target)
+	return found
 
 # Whether the outcome does nothing at all.
 func barren() -> bool:
@@ -79,9 +117,6 @@ func expected() -> float:
 func lines(indent: String = "") -> PackedStringArray:
 	var found: PackedStringArray = []
 	for blow: Hit in blows:
-		if blow.missed:
-			found.append(tr("%s%s  misses") % [indent, blow.target.title()])
-			continue
 		var crit: String = ""
 		if blow.chance > 0.0:
 			crit = tr("  (%d crit, %d%%)") % [blow.crit_amount(), roundi(blow.chance * 100.0)]

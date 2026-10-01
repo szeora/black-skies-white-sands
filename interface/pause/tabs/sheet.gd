@@ -13,7 +13,7 @@ extends MenuTab
 # =================================================================================================
 
 const EMPTY: String = "(empty)"
-const DEED_LISTS: Array[String] = ["Actions: %s"]
+const DEED_LISTS: Array[String] = ["Actions: %s", "Skills: %s"]
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
 const CELL_SIZE: Vector2 = Vector2(96.0, 84.0)
 const CELL_GAP: int = 6
@@ -82,11 +82,12 @@ func describe(one: Character, save_data: SaveData) -> String:
 	for rule: Passive in one.passives():
 		rules.append(tr(rule.display_name))
 	out.append(tr("Passives: %s") % ", ".join(rules))
-	var deeds: PackedStringArray = []
-	for deed: Action in one.deeds():
-		if not deed is Use:
+	var lists: Array[Array] = [one.actions(), one.skills()]
+	for index: int in range(lists.size()):
+		var deeds: PackedStringArray = []
+		for deed: Action in lists[index]:
 			deeds.append("%s (%d)" % [tr(deed.display_name), deed.cost])
-	out.append(tr(DEED_LISTS[0]) % ", ".join(deeds))
+		out.append(tr(DEED_LISTS[index]) % ", ".join(deeds))
 	var picks: PackedStringArray = []
 	for pick: Trait in one.traits:
 		picks.append(tr(pick.display_name))
@@ -288,31 +289,29 @@ func _build_cards() -> void:
 		cards.add_child(_path_card(path))
 	pass
 
-# A race's card: what it is, and its Action.
+# A race's card: its two Passives.
 func _race_card(race: Race) -> FlipCard:
-	var back: PackedStringArray = [tr(race.blurb)] if not race.blurb.is_empty() else []
-	if race.action != null:
-		back.append(_deed_text(race.action))
+	var back: PackedStringArray = []
+	for rule: Passive in race.passives:
+		back.append(_passive_text(rule))
 	return _card(tr("Race card"), tr(race.display_name), race.card_art, RACE_TINT,
 			"\n\n".join(back))
 
-# A class's card: the attributes it adds, its passive and its Attack.
+# A class's card: the attributes it adds and its two Skills.
 func _class_card(kind: Vocation) -> FlipCard:
 	var back: PackedStringArray = [_gains(kind.modifiers)]
-	if kind.passive != null:
-		back.append(_passive_text(kind.passive))
-	if kind.attack != null:
-		back.append(_deed_text(kind.attack))
+	for skill: Action in kind.skills:
+		back.append(_deed_text(skill))
 	return _card(tr("Class card"), tr(kind.display_name), kind.card_art, kind.tint,
 			"\n\n".join(back))
 
-# An archetype's card: the attributes it adds, its passive when it has one, and its Action.
+# An archetype's card: the attributes it adds, its Passive when it has one, and its Skill.
 func _path_card(path: Archetype) -> FlipCard:
 	var back: PackedStringArray = [_gains(path.bonus)]
 	if path.passive != null:
 		back.append(_passive_text(path.passive))
-	if path.action != null:
-		back.append(_deed_text(path.action))
+	if path.skill != null:
+		back.append(_deed_text(path.skill))
 	var tint: Color = path.vocation.tint if path.vocation != null else RACE_TINT
 	return _card(tr("Archetype card"), tr(path.display_name), path.card_art, tint,
 			"\n\n".join(back))
@@ -338,7 +337,7 @@ func _passive_text(rule: Passive) -> String:
 	return "%s  [b]%s[/b]\n%s" % [tinted(tr("Passive"), PASSIVE_TINT), tr(rule.display_name),
 			Glossary.marked(tr(rule.blurb))]
 
-# An Action as a card writes it: its Power, its name, and what it does.
+# A Skill as a card writes it: its Power, its name, and what it does.
 func _deed_text(deed: Action) -> String:
 	return "%s  [b]%s[/b]\n%s" % [tinted("%d %s" % [deed.cost, COST_MARK], COST_TINT),
 			tr(deed.display_name), Glossary.marked(deed.summary())]

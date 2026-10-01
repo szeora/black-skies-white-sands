@@ -21,7 +21,6 @@ const GROUND: PackedScene = preload("res://world/terrain/terrain.tscn")
 
 const STOP_TIME: float = 0.1
 const STOP_SCALE: float = 0.2
-const HIT_JOLT: float = 0.0
 const CRIT_JOLT: float = 0.05
 const FELL_JOLT: float = 0.08
 const FOOTPRINT: Vector3 = Vector3(20.0, 2.0, 24.0)
@@ -53,7 +52,7 @@ var banished: bool = false
 var permadeath: bool = false
 var watched: Entity = null
 
-var _looked: Entity = null
+var _goals: Array[Objective] = []
 var _fallen: Dictionary[Entity.Team, int] = {}
 var _starts: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 
@@ -77,6 +76,14 @@ func side(team: Entity.Team) -> Array[Entity]:
 		if unit.team == team:
 			found.append(unit)
 	return found
+
+# Whether anyone of a team is still standing, which is all an objective asks.
+func stands(team: Entity.Team) -> bool:
+	for child: Node in entities.get_children():
+		var unit: Entity = child as Entity
+		if unit != null and unit.team == team and unit.alive():
+			return true
+	return false
 
 # Puts the camera and the HUD on one ally, without giving away whose turn it is.
 func focus(unit: Entity) -> void:
@@ -161,7 +168,8 @@ func show_intents() -> void:
 	for unit: Entity in side(Entity.Team.ALLY):
 		seer = seer or unit.foresight()
 	var named: Dictionary[Entity, Array] = {}
-	for unit: Entity in units():
+	var standing: Array[Entity] = units()
+	for unit: Entity in standing:
 		var told: PackedStringArray = []
 		var runs: Array[int] = []
 		var harmful: bool = false
@@ -177,14 +185,14 @@ func show_intents() -> void:
 			if not aim.harmful():
 				continue
 			harmful = true
-			for one: Entity in units():
+			for one: Entity in standing:
 				if aim.aims_at(one) and not named.get(one, []).has(unit):
 					named.get_or_add(one, []).append(unit)
 		for index: int in range(told.size()):
 			if runs[index] > 1:
 				told[index] = "%s  ×%d" % [told[index], runs[index]]
 		unit.view.intend("\n".join(told), harmful)
-	for unit: Entity in units():
+	for unit: Entity in standing:
 		var attackers: Array[Entity] = []
 		for one: Variant in named.get(unit, []):
 			attackers.append(one as Entity)
@@ -205,14 +213,9 @@ static func deed_line(order: Order) -> String:
 	return TranslationServer.translate("%s uses %s%s") % [order.actor.title(),
 			TranslationServer.translate(order.action.display_name), aim]
 
-# The objectives this battle is fought under.
+# The objectives this battle is fought under, gathered once when it is built.
 func goals() -> Array[Objective]:
-	var found: Array[Objective] = []
-	for child: Node in goals_nest.get_children():
-		var goal: Objective = child as Objective
-		if goal != null:
-			found.append(goal)
-	return found
+	return _goals
 
 # How many of one team have gone down.
 func fallen(team: Entity.Team) -> int:
@@ -222,19 +225,15 @@ func fallen(team: Entity.Team) -> int:
 func verdict() -> int:
 	if banished:
 		return 0
-	for goal: Objective in goals():
+	var wins: int = 0
+	var won: int = 0
+	for goal: Objective in _goals:
 		if goal.kind == Objective.Kind.LOSE and goal.met():
 			return 0
-	var wins: Array[Objective] = []
-	for goal: Objective in goals():
-		if goal.kind == Objective.Kind.WIN:
-			wins.append(goal)
-	if wins.is_empty():
-		return -1
-	for goal: Objective in wins:
-		if not goal.met():
-			return -1
-	return 1
+		elif goal.kind == Objective.Kind.WIN:
+			wins += 1
+			won += 1 if goal.met() else 0
+	return 1 if wins > 0 and won == wins else -1
 
 # -------------------------------------------------------------------------------------------------
 
@@ -326,9 +325,8 @@ func _ready() -> void:
 	runner.charged.connect(_on_charged)
 	runner.withdrew.connect(func(_actor: Entity) -> void: camera.chase(null))
 	runner.loosed.connect(_on_loosed)
-	controller.glanced.connect(func(_unit: Entity) -> void: _peek())
+	controller.glanced.connect(_on_glanced)
 	controller.passed.connect(_on_turn_asked)
-	controller.previewed.connect(_on_previewed)
 	controller.picked.connect(_on_picked)
 	cycle.turn_opened.connect(_on_turn_opened)
 	cycle.turn_closed.connect(func(unit: Entity) -> void:
@@ -349,7 +347,10 @@ func _ready() -> void:
 	_haunt(foes)
 	_invade(_copies(villains))
 	formation.arrange()
-	for goal: Objective in goals():
+	for child: Node in goals_nest.get_children():
+		if child is Objective:
+			_goals.append(child as Objective)
+	for goal: Objective in _goals:
 		goal.setup(self)
 	controller.start(self)
 	cycle.start(self)
@@ -359,9 +360,11 @@ func _ready() -> void:
 	DevMonitors.watch("plan_ms", func() -> float: return Tactics.last_plan_ms)
 	pass
 
-# Takes the battle's monitors back as it leaves.
+# Takes the battle's monitors back as it leaves, and lets time run again should it leave in the
+# middle of a hit-stop.
 func _exit_tree() -> void:
 	DevMonitors.unwatch("plan_ms")
+	Engine.time_scale = 1.0
 	pass
 
 # Steps the turn cycle and the player controller.
@@ -370,22 +373,15 @@ func _process(delta: float) -> void:
 	controller.process(delta)
 	pass
 
-# Tracks which body the mouse is over, and walks the watched ally with the focus keys.
+# Walks the watched ally with the target keys while no deed is held; held, the same keys walk the
+# aim (ControlAiming), which takes them first.
 func _unhandled_input(event: InputEvent) -> void:
-	if PauseMenu.active:
+	if PauseMenu.active or runner.busy() or cycle.current == null \
+			or cycle.current.team != Entity.Team.ALLY:
 		return
-	var motion: InputEventMouseMotion = event as InputEventMouseMotion
-	if motion != null:
-		var under: Entity = null
-		for one: Entity in units():
-			if one.view.covers(motion.position):
-				under = one
-		if under != _looked:
-			_looked = under
-			_peek()
-	if event.is_action_pressed(&"focus_left"):
+	if Settings.fresh_press(event, &"target_left"):
 		shift_focus(-1)
-	elif event.is_action_pressed(&"focus_right"):
+	elif Settings.fresh_press(event, &"target_right"):
 		shift_focus(1)
 	else:
 		return
@@ -482,7 +478,6 @@ func _on_struck(blow: Hit) -> void:
 		AudioManager.play_sound(&"crit")
 	else:
 		blow.target.view.show_popup(str(blow.amount), EntityView.POP_TINT)
-		camera.jolt(HIT_JOLT)
 		AudioManager.play_sound(&"hit")
 	pass
 
@@ -506,7 +501,7 @@ func _on_dosed(dose: ElementChange) -> void:
 	elif dose.amount > 0:
 		dose.unit.view.show_popup("+%d %s" % [dose.amount, tr(kind.display_name)], kind.tint)
 	elif not dose.note.is_empty():
-		hud.tell(tr("%s %s on %s") % [tr(kind.display_name), tr(dose.note), dose.unit.title()])
+		hud.tell(tr("%s %s on %s") % [tr(kind.display_name), dose.note, dose.unit.title()])
 	pass
 
 # Slows time to a crawl for a moment, for the weight of a critical or a kill.
@@ -655,9 +650,10 @@ func _on_pressed(unit: Entity) -> void:
 	controller.press()
 	pass
 
-# The aim moving to another target: the camera and the actor turn to it. Nothing of what the
-# deed would do is shown; only whom it is aimed at.
-func _on_previewed(_outcome: Outcome) -> void:
+# The aim moving to another target: the cards show it, and the camera and the actor turn to it.
+# Nothing of what the deed would do is shown; only whom it is aimed at.
+func _on_glanced(_unit: Entity) -> void:
+	_peek()
 	_lean()
 	pass
 

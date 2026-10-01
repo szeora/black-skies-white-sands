@@ -1,37 +1,49 @@
 class_name Ability
 extends Action
 
-# The one authored kind of Action: every deed in the game is one of these, told apart by its
-# data. It may strike (damage driven by an attribute, bent by the target's Guard), spend the
-# target's stacks of an element for more damage, mend a pool, lay stacks of one or more elements
-# (which may burst, GAME.md, Elements), put on a Condition, and cleanse. Nothing it does is
-# rolled but its critical hits. Its rules text is whole sentences with the deed's own numbers
-# filled in (`summary()`): its own `rules` when one is written, a standard sentence for each thing
-# it does otherwise.
+# The one authored kind of Action: every Action and Skill in the game is one of these, told apart
+# by its data. It may strike (damage driven by an attribute, bent by the target's Guard), spend
+# the target's stacks for more damage, mend a pool, lay stacks of one or more elements on an
+# enemy (which may burst, GAME.md, Elements), and cleanse a friend. Nothing it does is rolled
+# but its critical hits. Its rules text is whole sentences with the deed's own numbers filled in
+# (`summary()`): its own `rules` when one is written, a standard sentence for each thing it does
+# otherwise.
 #
-# Beyond that it has the verbs a Character's own Actions are written in, each plain data, each
-# off unless set: Conditions put on at a level, on the target or on the user (`grants`); a strike
-# for every stack the target carries (`flurry`); more against a target under half its Life
-# (`cull_scale`) and for every enemy intent naming the user (`intent_bonus`); harmful stacks blown
-# off the user's side onto the target (`gathers`); a stack of whichever element was laid last
-# this turn (`echoes`); a mend for the user's whole side beside the blow (`tends`); damage and
-# mending that grow with the level of a Condition the user wears, spent or kept (`scales_with`);
-# what follows when the blow puts its target down (`kill_grants`, `kill_moves`); and a deed that
-# may only be aimed at whoever wears a Condition (`hunts`). A deed aimed at a side where someone
-# wears a mirror (Condition.reflect) lands on its own user instead.
+# Beyond that it has the verbs kits are written in, each plain data, each off unless set:
+#
+# - Conditions put on at a level, on the target or on the user (`grants`);
+# - several blows: a fixed number (`strikes`), or one for every stack the target carries
+#   (`flurry`); a share of the blow for the enemies standing beside the target (`splash`);
+# - more damage against a target under half its Life, and more mending for a friend under half
+#   theirs (`cull_scale`), and for every enemy intent naming the user (`intent_bonus`);
+# - a blow that ignores Guard (`pierces`), wears poise outright (`poise_wear`), gives its Power
+#   back when it Breaks its target (`break_refund`), or is a critical hit on a target none of
+#   whose intents names the user (`ambush`);
+# - stacks spent for damage: one element's (`spends`) or every element's (`spends_all`), taken
+#   off or left standing (`spend_keeps`);
+# - stacks added to every element the target already carries (`swells`), a stack of whichever
+#   element was laid last this turn (`echoes`), harmful stacks blown off the user's side onto the
+#   target (`gathers`), and elements burst on the spot whatever their count (`detonates`);
+# - a mend for the user's whole side beside the blow (`tends`), and Life for every stack taken
+#   off a friend (`absolves`);
+# - damage and mending that grow with the level of a Condition the user wears, spent or kept
+#   (`scales_with`);
+# - what follows when the blow puts its target down (`kill_grants`, `kill_moves`);
+# - and a deed that may only be aimed at whoever wears a Condition (`hunts`).
+#
+# A deed aimed at a side where someone wears a mirror (Condition.reflect) lands on its own user
+# instead, once, and whatever that bursts is the mirror's bearer's.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 const RULE_VALUES: Array[String] = ["damage", "driver", "mend", "pool", "attribute", "stacks",
-		"element", "laid", "spent", "bonus", "purge", "condition", "cost", "essence"]
-const BROKEN_PATH: String = "res://characters/conditions/broken.tres"
-const GATHER_ALL: int = 9
+		"element", "laid", "spent", "bonus", "purge", "cost", "essence"]
+const EVERY: int = 9
 
 # -------------------------------------------------------------------------------------------------
 
-@export var basic: bool = false
 @export_multiline var rules: String = ""
 @export var harm: int = 0
 @export var might: float = 1.0
@@ -44,7 +56,6 @@ const GATHER_ALL: int = 9
 @export var spend_bonus: float = 0.5
 @export var mend: int = 0
 @export var restores: Vitals.Pool = Vitals.Pool.LIFE
-@export var condition: Condition = null
 @export var cleanse: bool = false
 @export var purge: int = 0
 
@@ -64,72 +75,65 @@ const GATHER_ALL: int = 9
 @export var kill_moves: Condition = null
 @export var hunts: Condition = null
 
+# -------------------------------------------------------------------------------------------------
+
+@export var strikes: int = 1
+@export var splash: float = 0.0
+@export var pierces: bool = false
+@export var poise_wear: int = 0
+@export var break_refund: bool = false
+@export var ambush: bool = false
+@export var spends_all: bool = false
+@export var spend_keeps: bool = false
+@export var swells: int = 0
+@export var detonates: int = 0
+@export var absolves: int = 0
+
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# The blow this would land on one target: the base harm and the driving attribute, what the
-# actor's rules add, half again for every stack it spends, more for every enemy intent naming
-# the actor, against a target under half its Life and for the level of what it scales with, less
-# what the actor's Miasma takes, more on a Broken target, and the share of it the target's Guard
-# ignores.
+# The blow this would land on one target: the base harm and the driving attribute and what the
+# actor's passives add, half again for every stack it spends, more for every enemy intent naming
+# the actor, against a target under half its Life, for the level of what it scales with and
+# against one who wears a harm when the actor preys on those, less what the actor's Miasma takes,
+# more on a Broken target, and the share of it the target's Guard ignores unless it pierces.
 func damage_on(actor: Entity, mark: Entity, share: float = 1.0) -> Hit:
-	var sum: float = float(harm) + float(actor.score(attribute)) * might \
-			+ float(actor.bonus(self, mark))
-	var remarks: PackedStringArray = []
-	var spent: int = mark.stack(spends.key) if spends != null else 0
+	var sum: float = float(harm) + float(actor.score(attribute)) * might + float(actor.bonus())
+	var spent: int = _spendable(mark)
 	if spent > 0:
 		sum *= 1.0 + spend_bonus * float(spent)
-		remarks.append(tr("%d %s spent") % [spent, Element.named(spends.key)])
-	var named: int = actor.named_by() if intent_bonus > 0.0 else 0
-	if named > 0:
-		sum *= 1.0 + intent_bonus * float(named)
-		remarks.append(tr("named %d times") % named)
+	if intent_bonus > 0.0:
+		sum *= 1.0 + intent_bonus * float(actor.named_by())
 	if cull_scale != 1.0 and mark.life * 2 < mark.vitals().life:
 		sum *= cull_scale
-		remarks.append(tr("under half Life"))
-	sum *= _scaling(actor)
-	if actor.harm_factor() < 1.0:
-		remarks.append(tr("Miasma"))
-	if mark.frailty() > 1.0:
-		remarks.append(tr("Broken"))
-	var guard: int = mark.guard()
-	if guard > 0:
-		remarks.append(tr("Guard %d%%") % guard)
-	var raw: float = maxf(sum, 0.0) * actor.damage_scale(self) * actor.harm_factor() * share
-	var made: Hit = Hit.upon(mark, actor, mark.guarded(raw), attribute)
+	var raw: float = maxf(sum, 0.0) * _scaling(actor) * actor.prey_scale(mark) \
+			* actor.harm_factor() * share
+	var made: Hit = Hit.upon(mark, actor, mark.guarded(raw, sweeping(), pierces), attribute)
 	made.deed = self
-	made.remarks = remarks
-	made.chance = clampf(crit + actor.keenness(), 0.0, 1.0)
+	made.wear = poise_wear
+	made.chance = 1.0 if ambush and not _named_by(mark, actor) \
+			else clampf(crit + actor.keenness(), 0.0, 1.0)
 	return made
 
-# How much a mend restores: its base and the driving attribute, and what the actor's rules add to
-# healing; a mend of a pool with no scaling reads as its base alone.
-func mend_on(actor: Entity) -> int:
-	return _mended(actor, mend, restores)
+# How much a mend restores to one friend: its base and the driving attribute, what the actor's
+# passives add to healing, and more for a friend under half their Life when it says so; a mend
+# of a pool with no scaling reads as its base alone.
+func mend_on(actor: Entity, mark: Entity = null) -> int:
+	var sum: int = _mended(actor, mend, restores)
+	if mark != null and cull_scale != 1.0 and mark.life * 2 < mark.vitals().life:
+		sum = roundi(float(sum) * cull_scale)
+	return sum
 
-# How many times this strikes one target: once, or for a flurry once for every stack it carries,
-# of any element, and never less than once.
+# How many times this strikes one target: its own count, or for a flurry once for every stack it
+# carries, of any element, and never less than once.
 func strikes_on(mark: Entity) -> int:
 	if not flurry:
-		return 1
+		return maxi(strikes, 1)
 	var count: int = 0
 	for key: StringName in mark.stacks:
 		count += mark.stacks[key]
 	return maxi(count, 1)
-
-# The share of this that is turned back on its user when aimed at a unit: the strongest mirror
-# anyone on that unit's side wears (Condition.reflect), nothing for a friend or with no mirror up.
-func turned_back(actor: Entity, mark: Entity, battle: Battle) -> float:
-	var share: float = 0.0
-	if not actor.hostile(mark):
-		return share
-	for one: Entity in battle.units():
-		if not one.alive() or one.hostile(mark):
-			continue
-		for worn: Condition in one.worn():
-			share = maxf(share, worn.reflect)
-	return share
 
 # Everyone an order lands on: the unit it names, or a whole side for a sweeping deed.
 func struck(order: Order, battle: Battle) -> Array[Entity]:
@@ -138,7 +142,7 @@ func struck(order: Order, battle: Battle) -> Array[Entity]:
 	match target:
 		Target.FOES:
 			for one: Entity in battle.units():
-				if actor.hostile(one):
+				if actor.hostile(one) and (hunts == null or one.wears(hunts)):
 					found.append(one)
 		Target.ALLIES:
 			for one: Entity in battle.units():
@@ -159,15 +163,11 @@ func struck(order: Order, battle: Battle) -> Array[Entity]:
 func price(actor: Entity) -> int:
 	return maxi(cost - actor.discount(), 0)
 
-# How much harm this threatens, for the AI to weigh.
-func threat() -> int:
-	return harm
-
 # The rules as a card reads them, in whole sentences with this deed's numbers filled in: its own
 # `rules` when one is written (any of RULE_VALUES in braces, `{damage}`), and otherwise one
 # standard sentence for each thing it does — the blow or the mend with the attribute driving it,
-# the stacks it spends, the cleansing, and the stacks and the Condition it lays. Every sentence is
-# one entry in the string table.
+# the stacks it spends, the cleansing, and the stacks it lays. Every sentence is one entry in the
+# string table.
 func summary() -> String:
 	var values: Dictionary = rule_values()
 	if not rules.is_empty():
@@ -183,12 +183,12 @@ func summary() -> String:
 		sentences.append((tr("Restores {mend} {pool} plus {driver}.") if might > 0.0
 				else tr("Restores {mend} {pool}.")).format(values))
 	if purge > 0:
-		sentences.append(tr_n("Cleanses one stack of the last element on each ally.",
-				"Cleanses {purge} stacks of the last element on each ally.", purge).format(values))
+		sentences.append(tr_n("Takes one stack of the last element off each ally.",
+				"Takes {purge} stacks of the last element off each ally.", purge).format(values))
 	if cleanse:
-		sentences.append(tr("Ends every harmful element and Condition."))
-	if not doses.is_empty() or condition != null:
-		sentences.append(_laying_sentence().format(values))
+		sentences.append(tr("Takes every stack and every harmful Condition off."))
+	if not doses.is_empty():
+		sentences.append(tr("Lays {laid}.").format(values))
 	return " ".join(sentences) if not sentences.is_empty() else tr(blurb)
 
 # The values a rules text is written round, each by its name in RULE_VALUES, in the player's
@@ -208,7 +208,6 @@ func rule_values() -> Dictionary:
 		"spent": tr(spends.display_name) if spends != null else "",
 		"bonus": roundi(spend_bonus * 100.0),
 		"purge": purge,
-		"condition": tr(condition.display_name) if condition != null else "",
 		"cost": cost,
 		"essence": empower_cost,
 	}
@@ -226,8 +225,7 @@ func on_felled(actor: Entity, blow: Hit, battle: Battle) -> Outcome:
 	if kill_moves != null and fallen.wears(kill_moves):
 		var next: Entity = null
 		for one: Entity in battle.units():
-			if one.alive() and one != fallen and actor.hostile(one) \
-					and (next == null or one.life < next.life):
+			if one != fallen and actor.hostile(one) and (next == null or one.life < next.life):
 				next = one
 		if next != null:
 			var layer: Entity = kill_moves.laid_by(fallen)
@@ -265,7 +263,7 @@ func aims(actor: Entity, battle: Battle) -> Array[Order]:
 	return found
 
 # What the order does to everyone it lands on: every blow, mend, cleansing, spent stack, burst
-# and Condition.
+# and Condition; or, aimed at a side that wears a mirror, what it does to its own user instead.
 func resolve(order: Order, battle: Battle) -> Outcome:
 	var actor: Entity = order.actor
 	if not order.free and not affordable(actor, order.essence):
@@ -274,25 +272,11 @@ func resolve(order: Order, battle: Battle) -> Outcome:
 	if landed.is_empty():
 		return Outcome.refused(order)
 	var made: Outcome = Outcome.granted(order, 0 if order.free else price(actor))
-	var gathered: Array[ElementDose] = _gather(actor, battle, made)
-	var turned: bool = false
-	for one: Entity in landed:
-		var share: float = turned_back(actor, one, battle)
-		if share > 0.0:
-			if not turned:
-				_turn_back(actor, share, battle, made)
-			turned = true
-			continue
-		var count: int = strikes_on(one)
-		if harm > 0 and actor.hostile(one):
-			for index: int in range(count):
-				made.blows.append(damage_on(actor, one))
-		if mend > 0 and not actor.hostile(one):
-			made.flows.append(PoolChange.restore(one, restores, mend_on(actor)))
-		if not actor.hostile(one):
-			_cleanse(one, made)
-		_lay(actor, one, made, _laid_on(count, gathered, battle))
-		_grant(actor, one, made, false)
+	var mirror: Entity = _mirror_before(actor, battle) if hostile() else null
+	if mirror != null:
+		_turn_back(actor, mirror, battle, made)
+	else:
+		_land(actor, landed, battle, made)
 	_grant(actor, actor, made, true)
 	_tend(actor, battle, made)
 	if scales_with != null and scale_spent and actor.level_of(scales_with) > 0:
@@ -304,6 +288,40 @@ func resolve(order: Order, battle: Battle) -> Outcome:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Everything this does to those it lands on: an enemy struck (and the enemies beside it, for a
+# deed that splashes) and laid with its stacks; a friend mended and cleansed; and its Conditions
+# put on either.
+func _land(actor: Entity, landed: Array[Entity], battle: Battle, made: Outcome) -> void:
+	var gathered: Array[ElementDose] = _gather(actor, battle, made)
+	var taken: int = 0
+	for one: Entity in landed:
+		var count: int = strikes_on(one)
+		if actor.hostile(one):
+			if harm > 0:
+				for index: int in range(count):
+					made.blows.append(damage_on(actor, one))
+				_splash(actor, one, battle, made)
+			_lay(actor, one, made, _laid_on(one, count, gathered, battle))
+		else:
+			if mend > 0:
+				made.flows.append(PoolChange.restore(one, restores, mend_on(actor, one)))
+			taken += _cleanse(one, made)
+		_grant(actor, one, made, false)
+	if absolves > 0 and taken > 0:
+		for one: Entity in landed:
+			if not actor.hostile(one):
+				made.flows.append(PoolChange.restore(one, Vitals.Pool.LIFE, absolves * taken))
+	pass
+
+# A share of the blow for the enemies standing beside the one it landed on.
+func _splash(actor: Entity, one: Entity, battle: Battle, made: Outcome) -> void:
+	if splash <= 0.0:
+		return
+	for other: Entity in battle.formation.beside(one):
+		if other.alive() and actor.hostile(other):
+			made.blows.append(damage_on(actor, other, splash))
+	pass
 
 # The attribute driving a blow or a mend, as the words after "plus": "half Intellect".
 func _driver_text() -> String:
@@ -327,15 +345,6 @@ func _doses_text() -> String:
 	return tr("{most} and {last}").format({"most": ", ".join(parts.slice(0, -1)),
 			"last": parts[-1]})
 
-# The sentence for the stacks and the Condition this lays on a foe, or grants a friend.
-func _laying_sentence() -> String:
-	var laid: String = "{condition}"
-	if not doses.is_empty():
-		laid = tr("{laid} and {condition}") if condition != null else "{laid}"
-	if not hostile():
-		return tr("Grants {laid}.").replace("{laid}", laid)
-	return tr("Lays {laid}.").replace("{laid}", laid)
-
 # Whether one unit may be aimed at by this: a living enemy for a strike (one wearing what this
 # hunts, when it hunts), a living friend for help.
 func _suits(actor: Entity, one: Entity) -> bool:
@@ -348,6 +357,23 @@ func _suits(actor: Entity, one: Entity) -> bool:
 			return one == actor
 	return not actor.hostile(one)
 
+# Whether any standing intent a unit has declared names another.
+func _named_by(one: Entity, named: Entity) -> bool:
+	for aim: Intent in one.declared:
+		if aim.standing() and aim.target == named:
+			return true
+	return false
+
+# How many stacks on a target this spends for damage: every one it carries, one element's, or
+# none.
+func _spendable(mark: Entity) -> int:
+	if spends_all:
+		var count: int = 0
+		for key: StringName in mark.stacks:
+			count += mark.stacks[key]
+		return count
+	return mark.stack(spends.key) if spends != null else 0
+
 # How much the level of what this scales with multiplies its damage and its mending by.
 func _scaling(actor: Entity) -> float:
 	if scales_with == null:
@@ -355,7 +381,7 @@ func _scaling(actor: Entity) -> float:
 	return 1.0 + scale_step * float(actor.level_of(scales_with))
 
 # How much a mend of a base amount restores to a pool: the base and the driving attribute, grown
-# by what this scales with, and what the actor's rules add to healing.
+# by what this scales with, and what the actor's passives add to healing.
 func _mended(actor: Entity, base: int, pool: Vitals.Pool) -> int:
 	var sum: int = roundi(float(base + roundi(float(actor.score(attribute)) * might))
 			* _scaling(actor))
@@ -363,60 +389,65 @@ func _mended(actor: Entity, base: int, pool: Vitals.Pool) -> int:
 		sum += actor.mending()
 	return maxi(sum, 0)
 
-# Blows harmful stacks off everyone on the actor's side, to be laid on the target: the last
-# harmful element each carries, `gathers` of its stacks, or every harmful stack with GATHER_ALL.
-# Returns what was taken, one dose an element.
+# The enemy of the actor whose mirror turns this back, the strongest one standing; null when
+# nobody on that side wears one.
+func _mirror_before(actor: Entity, battle: Battle) -> Entity:
+	var found: Entity = null
+	for one: Entity in battle.units():
+		if actor.hostile(one) and one.mirror() > 0.0 \
+				and (found == null or one.mirror() > found.mirror()):
+			found = one
+	return found
+
+# Blows stacks off everyone on the actor's side, to be laid on the target: the last element each
+# carries, `gathers` of its stacks, or every stack with EVERY. Returns what was taken, one dose
+# an element.
 func _gather(actor: Entity, battle: Battle, made: Outcome) -> Array[ElementDose]:
+	var found: Array[ElementDose] = []
+	if gathers <= 0:
+		return found
 	var taken: Dictionary[StringName, int] = {}
-	if gathers > 0:
-		for one: Entity in battle.units():
-			if not one.alive() or actor.hostile(one):
-				continue
-			var banes: Array[StringName] = []
-			for key: StringName in one.stacks:
-				var carried: Element = Element.of(key)
-				if carried != null and carried.bane:
-					banes.append(key)
-			if gathers < GATHER_ALL and banes.size() > 1:
-				var last: StringName = banes.back()
-				banes.clear()
-				banes.append(last)
-			for key: StringName in banes:
-				var lifted: int = one.stacks[key] if gathers >= GATHER_ALL \
-						else mini(gathers, one.stacks[key])
-				made.doses.append(ElementChange.of(one, key, -lifted, actor, tr("blown away")))
-				taken[key] = taken.get(key, 0) + lifted
-	var found: Array[ElementDose] = []
+	for one: Entity in battle.units():
+		if actor.hostile(one) or one.stacks.is_empty():
+			continue
+		var keys: Array[StringName] = []
+		keys.assign(one.stacks.keys())
+		if gathers < EVERY:
+			var last: StringName = keys.back()
+			keys.clear()
+			keys.append(last)
+		for key: StringName in keys:
+			var lifted: int = one.stacks[key] if gathers >= EVERY \
+					else mini(gathers, one.stacks[key])
+			made.doses.append(ElementChange.of(one, key, -lifted, tr("blown away")))
+			taken[key] = taken.get(key, 0) + lifted
 	for key: StringName in taken:
-		found.append(_dose(Element.of(key), taken[key]))
+		found.append(ElementDose.of(Element.of(key), taken[key]))
 	return found
 
-# Every dose this lays on one target: its own, once for every strike of a flurry, what was
-# gathered off the actor's side, and its echo of whichever element was laid last this turn.
-func _laid_on(count: int, gathered: Array[ElementDose], battle: Battle) -> Array[ElementDose]:
+# Every dose this lays on one target: a stack more of every element it already carries for a
+# deed that swells them, or else its own doses (once for every strike of a flurry); what was
+# gathered off the actor's side; and its echo of whichever element was laid last this turn.
+func _laid_on(one: Entity, count: int, gathered: Array[ElementDose],
+		battle: Battle) -> Array[ElementDose]:
 	var found: Array[ElementDose] = []
-	for dose: ElementDose in doses:
-		found.append(_dose(dose.element, dose.stacks * count) if count > 1 else dose)
+	if swells > 0 and not one.stacks.is_empty():
+		for key: StringName in one.stacks:
+			found.append(ElementDose.of(Element.of(key), swells))
+	else:
+		for dose: ElementDose in doses:
+			found.append(ElementDose.of(dose.element, dose.stacks * count) if count > 1 else dose)
 	found.append_array(gathered)
-	var last: Element = Element.of(battle.runner.last_laid) if echoes > 0 \
-			and not battle.runner.last_laid.is_empty() else null
-	if last != null:
-		found.append(_dose(last, echoes))
+	if echoes > 0 and not battle.runner.last_laid.is_empty():
+		found.append(ElementDose.of(Element.of(battle.runner.last_laid), echoes))
 	return found
 
-# One dose of an element, made on the spot.
-func _dose(element: Element, stacks: int) -> ElementDose:
-	var made: ElementDose = ElementDose.new()
-	made.element = element
-	made.stacks = stacks
-	return made
-
-# Puts this deed's Conditions on a unit: those meant for whoever it lands on, or, asked for the
-# actor's, those meant for its user.
-func _grant(actor: Entity, one: Entity, made: Outcome, own: bool) -> void:
+# Puts this deed's Conditions on a unit, as laid by someone: those meant for whoever it lands on,
+# or, asked for the user's, those meant for its user.
+func _grant(layer: Entity, one: Entity, made: Outcome, own: bool) -> void:
 	for dose: ConditionDose in grants:
 		if dose.condition != null and dose.to_actor == own:
-			made.effects.append(dose.change_on(one, actor))
+			made.effects.append(dose.change_on(one, layer))
 	pass
 
 # Mends the Life of everyone standing on the actor's side beside whatever else this does.
@@ -424,89 +455,72 @@ func _tend(actor: Entity, battle: Battle, made: Outcome) -> void:
 	if tends <= 0:
 		return
 	for one: Entity in battle.units():
-		if one.alive() and not actor.hostile(one):
+		if not actor.hostile(one):
 			made.flows.append(PoolChange.restore(one, Vitals.Pool.LIFE,
 					_mended(actor, tends, Vitals.Pool.LIFE)))
 	pass
 
-# Lands this deed on its own user in place of whoever it was aimed at, at a share of its
-# strength: the blow, as one nothing answers, and every stack and Condition it lays.
-func _turn_back(actor: Entity, share: float, battle: Battle, made: Outcome) -> void:
+# Lands this deed on its own user in place of whoever it was aimed at, at the mirror's share of
+# its strength: the blow, as one nothing answers, and every stack and Condition it lays — laid by
+# the mirror's bearer, so whatever that bursts is theirs.
+func _turn_back(actor: Entity, mirror: Entity, battle: Battle, made: Outcome) -> void:
 	if harm > 0:
-		var blow: Hit = damage_on(actor, actor, share)
+		var blow: Hit = damage_on(actor, actor, mirror.mirror())
 		blow.reflex = true
 		blow.remarks.append(tr("turned back"))
 		made.blows.append(blow)
 	var none: Array[ElementDose] = []
-	_lay(actor, actor, made, _laid_on(1, none, battle))
-	_grant(actor, actor, made, false)
-	pass
-
-# Spends, lays and bursts elements on one unit and puts on the Condition: the stacks spent come
-# off first, then every dose lands (stronger by what the actor's rules add), and every burst it
-# sets off deals its blow (or, for Light, its mend) and leaves its Condition, on the unit or on
-# the actor as the element says.
-func _lay(actor: Entity, one: Entity, made: Outcome, laying: Array[ElementDose]) -> void:
-	var standing: Dictionary[StringName, int] = one.stacks.duplicate()
-	if spends != null and actor.hostile(one) and standing.get(spends.key, 0) > 0:
-		made.doses.append(ElementChange.of(one, spends.key, -standing[spends.key], actor,
-				tr("spent")))
-		standing.erase(spends.key)
+	var laying: Array[ElementDose] = _laid_on(actor, 1, none, battle)
 	if not laying.is_empty():
-		var brewed: ElementBrew = ElementBrew.of(one, standing, laying, actor, actor.potency())
-		var burst_at: Dictionary[StringName, ElementBurst] = {}
-		for burst: ElementBurst in brewed.bursts:
-			burst_at[burst.key] = burst
-		for key: StringName in brewed.changes:
-			var change: ElementChange = ElementChange.of(one, key, brewed.changes[key], actor)
-			if burst_at.has(key):
-				change.burst = burst_at[key].stacks
-			made.doses.append(change)
-		for burst: ElementBurst in brewed.bursts:
-			_burst(actor, one, burst, made)
-	if condition != null:
-		made.effects.append(ConditionChange.upon(one, condition))
+		ElementBrew.of(actor, actor.stacks, laying, mirror).record(made)
+	_grant(mirror, actor, made, false)
 	pass
 
-# One burst's blow or mend and its Condition.
-func _burst(actor: Entity, one: Entity, burst: ElementBurst, made: Outcome) -> void:
-	var kind: Element = Element.of(burst.key)
-	if kind.heals:
-		made.flows.append(PoolChange.restore(one, Vitals.Pool.LIFE, burst.amount,
-				tr("%s burst") % tr(kind.display_name)))
-	else:
-		var blow: Hit = Hit.upon(one, actor, one.guarded(float(burst.amount)), kind.attribute)
-		blow.reflex = true
-		blow.remarks.append(tr("%s burst") % tr(kind.display_name))
-		if burst.chained > 0:
-			blow.remarks.append(tr("chain %d") % (burst.chained + 1))
-		made.blows.append(blow)
-	if kind.condition != null:
-		var bearer: Entity = actor if kind.to_burster else one
-		made.effects.append(ConditionChange.at_level(bearer, kind.condition, burst.stacks))
+# Spends, lays and bursts elements on one enemy: the stacks spent come off first (unless they are
+# kept), then every dose lands and every burst it sets off is written down (ElementBrew), and
+# then whatever this bursts outright.
+func _lay(actor: Entity, one: Entity, made: Outcome, laying: Array[ElementDose]) -> void:
+	var standing: Dictionary[StringName, int] = one.stacks
+	if (spends != null or spends_all) and not spend_keeps:
+		standing = one.stacks.duplicate()
+		for key: StringName in one.stacks:
+			if spends_all or key == spends.key:
+				made.doses.append(ElementChange.of(one, key, -one.stacks[key], tr("spent")))
+				standing.erase(key)
+	if not laying.is_empty():
+		ElementBrew.of(one, standing, laying, actor).record(made)
+	if detonates > 0:
+		ElementBrew.bursting(one, _detonated(one), actor).record(made)
 	pass
 
-# Takes stacks off a friend: `purge` of the last harmful element they carry, and with `cleanse`
-# every harmful element and Condition.
-func _cleanse(one: Entity, made: Outcome) -> void:
+# The elements of a target this bursts outright: every one it carries, in order, or the one it
+# carries most of (the first of them, when several tie).
+func _detonated(one: Entity) -> Array[StringName]:
+	var keys: Array[StringName] = []
+	keys.assign(one.stacks.keys())
+	if detonates >= EVERY or keys.size() <= 1:
+		return keys
+	var most: StringName = keys[0]
+	for key: StringName in keys:
+		if one.stacks[key] > one.stacks[most]:
+			most = key
+	keys.clear()
+	keys.append(most)
+	return keys
+
+# Takes stacks off a friend, and says how many: `purge` of the last element they carry, and with
+# `cleanse` every stack and every harmful Condition.
+func _cleanse(one: Entity, made: Outcome) -> int:
+	var taken: int = 0
 	if cleanse:
 		for key: StringName in one.stacks:
-			var carried: Element = Element.of(key)
-			if carried != null and carried.bane:
-				made.doses.append(ElementChange.of(one, key, -one.stacks[key], null,
-						tr("cleansed")))
+			made.doses.append(ElementChange.of(one, key, -one.stacks[key], tr("cleansed")))
+			taken += one.stacks[key]
 		for worn: Condition in one.worn():
 			if worn.bane:
 				made.effects.append(ConditionChange.off(one, worn))
-		return
-	if purge <= 0:
-		return
-	var last: StringName = &""
-	for key: StringName in one.stacks:
-		var carried: Element = Element.of(key)
-		if carried != null and carried.bane:
-			last = key
-	if not last.is_empty():
-		made.doses.append(ElementChange.of(one, last, -mini(purge, one.stacks[last]), null,
-				tr("cleansed")))
-	pass
+	elif purge > 0 and not one.stacks.is_empty():
+		var last: StringName = one.stacks.keys().back()
+		taken = mini(purge, one.stacks[last])
+		made.doses.append(ElementChange.of(one, last, -taken, tr("cleansed")))
+	return taken

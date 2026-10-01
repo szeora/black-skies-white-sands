@@ -36,6 +36,17 @@ func by(who: Entity) -> ConditionChange:
 	source = who
 	return self
 
+# Lands this on the field: the Condition lifted, or put on with whoever laid it remembered. The
+# runner and the planner's play-out both land it through here, so they cannot differ.
+func land() -> void:
+	if lifted:
+		unit.lift(condition)
+		return
+	unit.adorn(condition, turns, level)
+	if source != null and unit.wears(condition):
+		unit.layers[condition] = source
+	pass
+
 # Taking a condition off someone.
 static func off(whom: Entity, what: Condition) -> ConditionChange:
 	var made: ConditionChange = ConditionChange.new()

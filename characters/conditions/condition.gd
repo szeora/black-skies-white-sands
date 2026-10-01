@@ -17,17 +17,13 @@ extends Rule
 # ELEMENTS
 # =================================================================================================
 
-enum Keep { ALWAYS, UNHURT }
 enum Wear { TURNS, LEVEL, TURN_END, NEXT_ACTION, THIS_TURN, KEPT }
-
-const LAYER_NOTE: String = "laid_by:%s"
 
 # -------------------------------------------------------------------------------------------------
 
 @export var tint: Color = Color(1.0, 1.0, 1.0)
 @export var turns: int = 1
 @export var bane: bool = true
-@export var keep: Keep = Keep.ALWAYS
 @export var skips: bool = false
 @export var wear: Wear = Wear.TURNS
 
@@ -53,17 +49,10 @@ const LAYER_NOTE: String = "laid_by:%s"
 # METHODS
 # =================================================================================================
 
-# The note a bearer keeps whoever laid this under.
-func layer_note() -> StringName:
-	return StringName(LAYER_NOTE % resource_path)
-
 # Whoever laid this on a bearer, when they are still standing; null otherwise.
 func laid_by(bearer: Entity) -> Entity:
-	var kept: Variant = bearer.notes.get(layer_note(), null)
-	if not is_instance_valid(kept):
-		return null
-	var layer: Entity = kept as Entity
-	return layer if layer != null and layer.alive() else null
+	var layer: Entity = bearer.layers.get(self, null)
+	return layer if is_instance_valid(layer) and layer.alive() else null
 
 # Whether this never expires on its own.
 func lasting() -> bool:

@@ -22,12 +22,10 @@ const POP_TIME: float = 0.75
 const POP_RISE: float = 48.0
 const POP_SIZE: int = 32
 const POP_WIDE: float = 320.0
-const GIRTH: float = 0.4
 const PLATE_GAP: float = 12.0
 const TURN_TIME: float = 0.3
 const CHEST_SHARE: float = 0.6
 const HEAD_SHARE: float = 0.9
-const PICK_MARGIN: float = 6.0
 const LAID_ALPHA: float = 0.45
 const CHIP_TEXT: int = 12
 const ICON_SIZE: float = 14.0
@@ -135,22 +133,6 @@ func glow() -> Glow:
 # Whether the target mark is showing over the body's chest.
 func marked() -> bool:
 	return _mark != null and _mark.visible
-
-# Whether a screen point falls on the body.
-func covers(point: Vector2) -> bool:
-	var camera: Camera3D = entity.get_viewport().get_camera_3d()
-	if camera == null or not entity.visible or camera.is_position_behind(entity.global_position):
-		return false
-	var feet: Vector2 = camera.unproject_position(entity.global_position)
-	var head: Vector2 = camera.unproject_position(entity.global_position
-			+ Vector3.UP * entity.height())
-	var side: Vector2 = camera.unproject_position(entity.global_position
-			+ camera.global_basis.x * GIRTH * entity.stature())
-	var half: float = absf(side.x - feet.x) + PICK_MARGIN
-	var top: float = minf(head.y, feet.y) - PICK_MARGIN
-	var bottom: float = maxf(head.y, feet.y) + PICK_MARGIN
-	return point.x > feet.x - half and point.x < feet.x + half \
-			and point.y > top and point.y < bottom
 
 # Walks the body to a point over a time, or puts it there at once when the time is zero, keeping
 # its feet on whatever ground lies under it on the way. A run it cuts short stops sprinting.
@@ -297,6 +279,8 @@ func dress() -> void:
 		return
 	body.set_tint(entity.tint())
 	called.text = entity.title()
+	if entity.team == Entity.Team.ALLY:
+		return
 	health.max_value = maxi(entity.vitals().life, 1)
 	health.value = entity.life
 	tally.text = "%d / %d" % [entity.life, entity.vitals().life]

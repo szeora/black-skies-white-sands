@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="Passive" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Pact"
+blurb = "With no Essence left, pays for an empowered form in Life instead: a tenth of their whole Life an Essence."
+life_price = 0.1

@@ -16,8 +16,8 @@ var raw: int = 0
 var amount: int = 0
 var chance: float = 0.0
 var critical: bool = false
-var missed: bool = false
 var reflex: bool = false
+var wear: int = 0
 var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
 var remarks: PackedStringArray = []
 
@@ -38,17 +38,9 @@ static func upon(whom: Entity, from: Entity, harm: int,
 
 # -------------------------------------------------------------------------------------------------
 
-# Turns this blow into a miss, so nothing of it lands.
-func miss() -> void:
-	missed = true
-	raw = 0
-	amount = 0
-	chance = 0.0
-	pass
-
-# Whether this would put the target down.
+# Whether this would put the target down, which it would not on one who endures a fall (Lucid).
 func lethal() -> bool:
-	return target != null and target.life <= amount
+	return target != null and target.life <= amount and not target.would_endure()
 
 # What this would deal on a critical.
 func crit_amount() -> int:

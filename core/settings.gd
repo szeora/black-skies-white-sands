@@ -5,6 +5,7 @@ extends Node
 # =================================================================================================
 
 signal changed()
+signal device_changed(pad: bool)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -31,9 +32,22 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
 
 const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
-		&"jump", &"dash", &"interact", &"select", &"cancel", &"end_turn", &"command_action",
-		&"command_attack", &"command_empower", &"command_item", &"pause", &"tab_left",
-		&"tab_right", &"focus_left", &"focus_right"]
+		&"jump", &"dash", &"interact", &"select", &"cancel", &"slot_1", &"slot_2", &"slot_3",
+		&"slot_4", &"target_left", &"target_right", &"empower", &"end_turn", &"pause",
+		&"tab_left", &"tab_right", &"focus_left", &"focus_right"]
+
+const PAD_BUTTONS: Dictionary[int, String] = {
+	JOY_BUTTON_A: "Cross", JOY_BUTTON_B: "Circle", JOY_BUTTON_X: "Square", JOY_BUTTON_Y: "Triangle",
+	JOY_BUTTON_BACK: "Share", JOY_BUTTON_START: "Options", JOY_BUTTON_LEFT_STICK: "L3",
+	JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1",
+	JOY_BUTTON_DPAD_UP: "Pad up", JOY_BUTTON_DPAD_DOWN: "Pad down",
+	JOY_BUTTON_DPAD_LEFT: "Pad left", JOY_BUTTON_DPAD_RIGHT: "Pad right",
+}
+const PAD_AXES: Dictionary[int, String] = {
+	JOY_AXIS_TRIGGER_LEFT: "L2", JOY_AXIS_TRIGGER_RIGHT: "R2",
+}
+const STICK_PUSH: float = 0.5
+const STICK_LET_GO: float = 0.3
 
 const RENAMED_ACTIONS: Dictionary[StringName, StringName] = {&"slide": &"dash"}
 
@@ -50,9 +64,10 @@ const NAMES: Dictionary[StringName, String] = {
 	&"move_up": "Walk up", &"move_down": "Walk down", &"move_left": "Walk left",
 	&"move_right": "Walk right", &"jump": "Jump", &"dash": "Dash, hold to run",
 	&"interact": "Interact", &"select": "Choose",
-	&"cancel": "Back", &"end_turn": "End turn", &"command_action": "Battle: Action",
-	&"command_attack": "Battle: Attack", &"command_empower": "Battle: Empower",
-	&"command_item": "Battle: Item", &"pause": "Pause",
+	&"cancel": "Back", &"slot_1": "Battle: first entry", &"slot_2": "Battle: second entry",
+	&"slot_3": "Battle: third entry", &"slot_4": "Battle: fourth entry",
+	&"target_left": "Battle: previous target", &"target_right": "Battle: next target",
+	&"empower": "Battle: Empower", &"end_turn": "Battle: End Turn", &"pause": "Pause",
 	&"tab_left": "Previous pocket", &"tab_right": "Next pocket",
 	&"focus_left": "Previous ally or tab", &"focus_right": "Next ally or tab",
 }
@@ -79,6 +94,11 @@ var quality: int = LOW
 var language: String = LANGUAGE_DEFAULT
 
 var bindings: Dictionary[StringName, Dictionary] = {}
+var pad_active: bool = false
+
+var _latched: Dictionary[StringName, bool] = {}
+var _asked: int = 0
+var _answers: Dictionary[StringName, bool] = {}
 
 # =================================================================================================
 # METHODS
@@ -248,12 +268,12 @@ func fit_render_scale() -> void:
 # BINDINGS
 # =================================================================================================
 
-# Binds an action to an event, replacing what it had, and saves.
+# Binds an action to a key or a mouse button, replacing the ones it had (what it answers to on a
+# controller stays), and saves.
 func rebind(action: StringName, event: InputEvent) -> bool:
 	if not InputMap.has_action(action) or not bindable(event):
 		return false
-	InputMap.action_erase_events(action)
-	InputMap.action_add_event(action, event)
+	_bind(action, event)
 	bindings[action] = _keep(event)
 	save()
 	changed.emit()
@@ -263,10 +283,52 @@ func rebind(action: StringName, event: InputEvent) -> bool:
 func bindable(event: InputEvent) -> bool:
 	return event is InputEventKey or event is InputEventMouseButton
 
-# The first event bound to an action, or null.
+# The first key or mouse button bound to an action, or null.
 func bound_event(action: StringName) -> InputEvent:
-	var events: Array[InputEvent] = InputMap.action_get_events(action)
-	return events.front() if not events.is_empty() else null
+	for event: InputEvent in InputMap.action_get_events(action):
+		if bindable(event):
+			return event
+	return null
+
+# Whether an event is a fresh press of an action: a key or a button going down (never an echo),
+# or a stick or a trigger pushed past half way after it had been let go. A stick or a trigger
+# reports a run of values as it moves, every one of them past its dead zone and so "pressed";
+# this answers once for the whole push, as a key does. Asked again about the same event, by
+# whoever else it reaches, it gives the same answer.
+func fresh_press(event: InputEvent, action: StringName) -> bool:
+	if event.get_instance_id() != _asked:
+		_asked = event.get_instance_id()
+		_answers.clear()
+	if _answers.has(action):
+		return _answers[action]
+	var fresh: bool = false
+	if event is InputEventJoypadMotion:
+		if event.is_action(action):
+			var strength: float = event.get_action_strength(action)
+			if strength >= STICK_PUSH and not _latched.get(action, false):
+				_latched[action] = true
+				fresh = true
+			elif strength < STICK_LET_GO:
+				_latched[action] = false
+	else:
+		fresh = event.is_action_pressed(action)
+	_answers[action] = fresh
+	return fresh
+
+# What the player presses for an action on the device in their hands: the key, or the name of
+# the controller's button while a controller is the last thing they touched. The names stand in
+# for button icons until those are drawn.
+func prompt_for(action: StringName) -> String:
+	if not pad_active:
+		return label_for(action)
+	for event: InputEvent in InputMap.action_get_events(action):
+		var button: InputEventJoypadButton = event as InputEventJoypadButton
+		var motion: InputEventJoypadMotion = event as InputEventJoypadMotion
+		if button != null and PAD_BUTTONS.has(button.button_index):
+			return tr(PAD_BUTTONS[button.button_index])
+		elif motion != null and PAD_AXES.has(motion.axis):
+			return tr(PAD_AXES[motion.axis])
+	return label_for(action)
 
 # What a binding reads as on the keys page.
 func label_for(action: StringName) -> String:
@@ -318,6 +380,21 @@ func _ready() -> void:
 	apply()
 	get_viewport().size_changed.connect(fit_render_scale)
 	fit_render_scale.call_deferred()
+	pass
+
+# Notes which device the player last touched, a controller or the keyboard and mouse, and says
+# so when it changes, so every prompt on screen can name the right button.
+func _input(event: InputEvent) -> void:
+	var motion: InputEventJoypadMotion = event as InputEventJoypadMotion
+	var pad: bool = pad_active
+	if event is InputEventJoypadButton or (motion != null
+			and absf(motion.axis_value) > STICK_PUSH):
+		pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		pad = false
+	if pad != pad_active:
+		pad_active = pad
+		device_changed.emit(pad)
 	pass
 
 # =================================================================================================
@@ -388,8 +465,16 @@ func _apply_bindings() -> void:
 		var event: InputEvent = _revive(bindings[action])
 		if event == null:
 			continue
-		InputMap.action_erase_events(action)
-		InputMap.action_add_event(action, event)
+		_bind(action, event)
+	pass
+
+# Puts a key or a mouse button on an action in place of the ones it had, leaving what it answers
+# to on a controller alone.
+func _bind(action: StringName, event: InputEvent) -> void:
+	for old: InputEvent in InputMap.action_get_events(action):
+		if bindable(old):
+			InputMap.action_erase_event(action, old)
+	InputMap.action_add_event(action, event)
 	pass
 
 # One input event as a dictionary JSON can hold.

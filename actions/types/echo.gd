@@ -57,15 +57,4 @@ func resolve(order: Order, battle: Battle) -> Outcome:
 	var played: Ability = repeated(actor)
 	if played == null or (not order.free and not affordable(actor, order.essence)):
 		return Outcome.refused(order)
-	var inner: Order = Order.everyone(actor, played) if played.sweeping() \
-			else Order.on(actor, played, order.target)
-	inner.free = true
-	var done: Outcome = played.resolve(inner, battle)
-	if not done.valid:
-		return Outcome.refused(order)
-	var made: Outcome = Outcome.granted(order, 0 if order.free else price(actor))
-	made.blows = done.blows
-	made.flows = done.flows
-	made.doses = done.doses
-	made.effects = done.effects
-	return made
+	return lent(order, played, battle)

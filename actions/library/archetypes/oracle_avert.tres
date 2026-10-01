@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" path="res://characters/conditions/condition_dose.gd" id="3"]
+[ext_resource type="Resource" path="res://characters/conditions/miasma.tres" id="co_miasma"]
+
+[sub_resource type="Resource" id="Grant_e1"]
+script = ExtResource("3")
+condition = ExtResource("co_miasma")
+level = 6
+
+[sub_resource type="Resource" id="Grant_1"]
+script = ExtResource("3")
+condition = ExtResource("co_miasma")
+level = 3
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Avert"
+blurb = "Placeholder for the archetype's Skill: weakens what the target will do; it strikes no intent out yet."
+target = 0
+cost = 2
+attribute = 3
+pose = 2
+delivery = 3
+rules = "The target gains Miasma 6: it deals 30% less damage."
+grants = Array[ExtResource("3")]([SubResource("Grant_e1")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Avert"
+blurb = "Placeholder for the archetype's Skill: weakens what the target will do; it strikes no intent out yet."
+target = 0
+cost = 2
+attribute = 3
+pose = 2
+delivery = 3
+rules = "The target gains Miasma 3: it deals 15% less damage."
+grants = Array[ExtResource("3")]([SubResource("Grant_1")])
+empowered = SubResource("Empowered")
+empower_cost = 2

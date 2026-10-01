@@ -1,18 +1,6 @@
 [gd_resource type="Resource" script_class="Ability" format=3]
 
 [ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="2"]
-[ext_resource type="Resource" path="res://battle/elements/light.tres" id="el_light"]
-
-[sub_resource type="Resource" id="Dose_1"]
-script = ExtResource("2")
-element = ExtResource("el_light")
-stacks = 1
-
-[sub_resource type="Resource" id="Dose_e1"]
-script = ExtResource("2")
-element = ExtResource("el_light")
-stacks = 2
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
@@ -24,7 +12,6 @@ attribute = 3
 pose = 2
 might = 0.5
 mend = 8
-doses = Array[ExtResource("2")]([SubResource("Dose_e1")])
 
 [resource]
 script = ExtResource("1")
@@ -36,6 +23,5 @@ attribute = 3
 pose = 2
 might = 0.5
 mend = 4
-doses = Array[ExtResource("2")]([SubResource("Dose_1")])
 empowered = SubResource("Empowered")
 empower_cost = 1

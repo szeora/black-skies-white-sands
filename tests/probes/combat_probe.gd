@@ -1,8 +1,8 @@
 extends Node
 
 # The fight itself (GAME.md, Combat): intents declared and held to, Power refilling every turn
-# and paying for every deed, empowered forms paid in Essence, Break, falls that scar the
-# attribute of the blow, the Dreamer banished on a fourth, the planner inside a frame, deeds
+# and paying for every Action and Skill, empowered forms paid in Essence, Break, falls that scar
+# the attribute of the blow, the Dreamer banished on a fourth, the planner inside a frame, deeds
 # acted out in melee and at range, and an autoplayed fight reaching a result.
 
 const BATTLE: PackedScene = preload("res://battle/battle.tscn")
@@ -123,7 +123,7 @@ func _check_turn_economy(battle: Battle) -> void:
 	var whole: int = aeron.vitals().power
 	_expect(aeron.power == whole and whole == 5, "Aeron starts his turn with his whole Power: %d"
 			% aeron.power)
-	var attack: Action = aeron.attack()
+	var attack: Action = _deed(aeron, "Cleave")
 	var deeds: int = 0
 	while not attack.orders(aeron, battle).is_empty() and deeds < 9:
 		battle.commit(attack.outcome(Order.on(aeron, attack, husk), battle))
@@ -131,7 +131,7 @@ func _check_turn_economy(battle: Battle) -> void:
 		deeds += 1
 		if not husk.alive():
 			break
-	_expect(deeds == whole and aeron.power == 0, "the Attack costs 1 Power, so a turn holds %d "
+	_expect(deeds == whole and aeron.power == 0, "Cleave costs 1 Power, so a turn holds %d "
 			% whole + "of them: %d, %d Power left" % [deeds, aeron.power])
 	_expect(attack.orders(aeron, battle).is_empty(), "and with none left it offers nothing")
 	aeron.essence = 1
@@ -203,7 +203,7 @@ func _check_break(battle: Battle) -> void:
 	var aeron: Entity = _find(battle, &"aeron")
 	_expect(husk.poise == 2 and husk.heavy() == 12, "a Husk has 2 poise, worn by a 12 blow")
 	var burn: Outcome = Outcome.natural()
-	burn.doses.append(ElementChange.of(husk, &"fire", 1, aeron))
+	burn.doses.append(ElementChange.of(husk, &"fire", 1))
 	battle.runner.react(burn)
 	battle.runner.resolve_all()
 	_expect(husk.poise == 1, "a stack of what it is weak to wears one: %d" % husk.poise)
@@ -212,7 +212,7 @@ func _check_break(battle: Battle) -> void:
 	other.poise = 5
 	other.stacks[&"fire"] = 3
 	var blast: Outcome = Outcome.natural()
-	var spent: ElementChange = ElementChange.of(other, &"fire", -3, aeron)
+	var spent: ElementChange = ElementChange.of(other, &"fire", -3)
 	spent.burst = 4
 	blast.doses.append(spent)
 	battle.runner.react(blast)
@@ -228,11 +228,11 @@ func _check_break(battle: Battle) -> void:
 	_expect(husk.poise == 0 and husk.wears(broken), "a heavy blow wears the last: Broken")
 	_expect(is_equal_approx(husk.frailty(), 1.5), "taking half again the damage")
 	_expect(not _open(battle, husk), "it loses its turn")
-	_expect(husk.poise == 2 and husk.notes.has(&"rallies"), "then its poise is whole again")
+	_expect(husk.poise == 2 and husk.rallied, "then its poise is whole again")
 	var order: Array[Entity] = TurnCycle.ordered(battle.units())
 	_expect(order[0] == husk, "and it acts first the round after")
 	husk.stacks.clear()
-	husk.notes.erase(&"rallies")
+	husk.rallied = false
 	pass
 
 # That a fall scars the attribute of the blow that caused it, a companion's fourth costs them on
@@ -268,6 +268,12 @@ func _check_falls(battle: Battle) -> void:
 	var mage: Entity = _find(battle, &"dreamer")
 	for index: int in range(3):
 		mage.character.take_scar(Scar.taken("Probe", Attributes.Kind.PSYCHE))
+	var near: Outcome = Outcome.natural()
+	near.blows.append(Hit.upon(mage, husk, 999))
+	battle.runner.react(near)
+	battle.runner.resolve_all()
+	_expect(mage.life == 1 and not battle.banished,
+			"a blow that would put the Dreamer down leaves them at 1 Life, once (Lucid)")
 	var last: Outcome = Outcome.natural()
 	last.blows.append(Hit.upon(mage, husk, 999))
 	battle.runner.react(last)
@@ -347,7 +353,7 @@ func _check_staging(battle: Battle) -> void:
 	var husk: Entity = _foe(battle, "Husk")
 	aeron.power = 9
 	var home: Vector3 = aeron.global_position
-	var strike: Action = aeron.attack()
+	var strike: Action = _deed(aeron, "Cleave")
 	var charges: Array[Entity] = []
 	battle.runner.charged.connect(func(actor: Entity, _at: Vector3) -> void: charges.append(actor))
 	var life: int = husk.life
@@ -366,7 +372,7 @@ func _check_staging(battle: Battle) -> void:
 			landed_at = gap
 	_expect(strike.delivered() == Action.Delivery.MELEE and charges.size() == 1
 			and charges[0] == aeron and nearest < 2.5
-			and landed_at >= 0.0 and landed_at < 2.5, "a melee Attack runs Aeron up to the Husk "
+			and landed_at >= 0.0 and landed_at < 2.5, "a melee Skill runs Aeron up to the Husk "
 			+ "and lands beside it: %.1f m off at the blow" % landed_at)
 	_expect(chased and not battle.camera.chasing(), "the camera right behind him as he runs")
 	await _frames(TURN_FRAMES)
@@ -380,7 +386,7 @@ func _check_staging(battle: Battle) -> void:
 	var wraith: Entity = _foe(battle, "Wraith")
 	wanderer.power = 9
 	var seat: Vector3 = wanderer.global_position
-	var bolt: Action = wanderer.attack()
+	var bolt: Action = _deed(wanderer, "Amplify")
 	var shots: Array[Projectile] = []
 	battle.runner.loosed.connect(
 			func(shot: Projectile, _by: Entity, _alone: bool) -> void: shots.append(shot))
@@ -402,7 +408,7 @@ func _check_staging(battle: Battle) -> void:
 			arrived = flying.progress()
 		early = early or (shots.is_empty() and wraith.life < life)
 	_expect(bolt.delivered() == Action.Delivery.RANGED and shots.size() == 1 and strayed < 0.05
-			and not early and arrived > 0.9, "a ranged Attack keeps the Wanderer where they stand "
+			and not early and arrived > 0.9, "a ranged Skill keeps the Wanderer where they stand "
 			+ "and looses a bolt, the blow landing as it arrives: %.2f of the way" % arrived)
 	_expect(chased, "the camera following the bolt once it is loosed")
 	pass

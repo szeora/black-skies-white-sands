@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
 [ext_resource type="Script" path="res://characters/conditions/condition_dose.gd" id="3"]
 [ext_resource type="Resource" path="res://characters/conditions/momentum.tres" id="co_momentum"]
-[ext_resource type="Resource" path="res://characters/conditions/quarry.tres" id="co_quarry"]
+[ext_resource type="Resource" path="res://characters/conditions/marked.tres" id="co_marked"]
 
 [sub_resource type="Resource" id="Free"]
 script = ExtResource("3")
@@ -17,11 +17,11 @@ blurb = "Placeholder numbers."
 target = 0
 cost = 2
 attribute = 1
-rules = "Deals {damage} damage plus {driver}, twice as much to a target under half its Life. If the target falls, your next Action this turn costs no Power, and its Quarry leaps to the enemy with the least Life."
+rules = "Deals {damage} damage plus {driver}, twice as much to a target under half its Life. If the target falls, your next Action this turn costs no Power, and the Mark leaps to the enemy with the least Life."
 harm = 10
 cull_scale = 2.0
 kill_grants = Array[ExtResource("3")]([SubResource("Free")])
-kill_moves = ExtResource("co_quarry")
+kill_moves = ExtResource("co_marked")
 
 [resource]
 script = ExtResource("1")
@@ -30,9 +30,9 @@ blurb = "Placeholder numbers."
 target = 0
 cost = 2
 attribute = 1
-rules = "Deals {damage} damage plus {driver}. If the target falls, your next Action this turn costs no Power, and its Quarry leaps to the enemy with the least Life."
+rules = "Deals {damage} damage plus {driver}. If the target falls, your next Action this turn costs no Power, and the Mark leaps to the enemy with the least Life."
 harm = 10
 kill_grants = Array[ExtResource("3")]([SubResource("Free")])
-kill_moves = ExtResource("co_quarry")
+kill_moves = ExtResource("co_marked")
 empowered = SubResource("Empowered")
 empower_cost = 2

@@ -181,18 +181,6 @@ func room_fits() -> bool:
 	_refresh_room()
 	return _room.fits
 
-# The frame the command screen is laid out in, in the world: the seat the camera is easing to,
-# looking where it will look, with no shake or punch, so the screen stands still in the world
-# while the lens moves round it.
-func room_frame() -> Transform3D:
-	var goal: PackedVector3Array = _goal()
-	var way: Vector3 = goal[1] - goal[0]
-	if way.length() < 0.01:
-		return global_transform
-	var frame: Transform3D = Transform3D(Basis.looking_at(way, Vector3.UP), goal[0])
-	var stage: Node3D = _stage()
-	return stage.global_transform * frame if stage != null else frame
-
 # Leans the shot toward a point, for whatever is being hovered.
 func mark(point: Vector3) -> void:
 	marked = _local(point) if point.is_finite() else Vector3.INF

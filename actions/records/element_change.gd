@@ -11,7 +11,6 @@ extends RefCounted
 var unit: Entity = null
 var key: StringName = &""
 var amount: int = 0
-var source: Entity = null
 var note: String = ""
 var burst: int = 0
 
@@ -20,13 +19,11 @@ var burst: int = 0
 # =================================================================================================
 
 # Stacks of an element put on or taken off a unit.
-static func of(whom: Entity, element: StringName, much: int, from: Entity = null,
-		why: String = "") -> ElementChange:
+static func of(whom: Entity, element: StringName, much: int, why: String = "") -> ElementChange:
 	var made: ElementChange = ElementChange.new()
 	made.unit = whom
 	made.key = element
 	made.amount = much
-	made.source = from
 	made.note = why
 	return made
 

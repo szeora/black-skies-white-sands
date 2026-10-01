@@ -1,4 +1,4 @@
-> The four Humans' Actions are in the game as written here (2026-10-01); their numbers are placeholders. The Actions marked *recommended* on everyone else are Claude's suggestions of 2026-09-30, which Roberto did not take (too close to their classes and archetypes to be a Character's own): they stand only until he writes those Characters' stories and cognomens, and new ones are recommended from those. None of them are in the game.
+> The four Humans' Actions are in the game as written here (2026-10-01); their numbers are placeholders. The Actions marked *recommended* on everyone else are Claude's suggestions of 2026-09-30, which Roberto did not take (too close to their classes and archetypes to be a Character's own): they stand only until he writes those Characters' stories and cognomens, and new ones are recommended from those. None of them are in the game, and they predate the October 2026 kit rework (no Attack, elements only on enemies, the ten Conditions), so some lean on things that are gone.
 
 ## Humans
 ___

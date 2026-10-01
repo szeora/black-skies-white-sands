@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "One-Two"
+blurb = "Placeholder for the archetype's Skill: two quick blows."
+target = 0
+cost = 1
+attribute = 0
+rules = "Strikes three times for {damage} damage plus {driver} each."
+harm = 2
+might = 0.25
+strikes = 3
+
+[resource]
+script = ExtResource("1")
+display_name = "One-Two"
+blurb = "Placeholder for the archetype's Skill: two quick blows."
+target = 0
+cost = 1
+attribute = 0
+rules = "Strikes twice for {damage} damage plus {driver} each."
+harm = 2
+might = 0.25
+strikes = 2
+empowered = SubResource("Empowered")
+empower_cost = 1

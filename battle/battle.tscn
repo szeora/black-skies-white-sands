@@ -100,9 +100,8 @@ initial_state = NodePath("Idle")
 [node name="Idle" type="Node" parent="Controller"]
 script = ExtResource("19_idle")
 
-[node name="Chosen" type="Node" parent="Controller" node_paths=PackedStringArray("after_order", "after_drop")]
+[node name="Chosen" type="Node" parent="Controller" node_paths=PackedStringArray("after_drop")]
 script = ExtResource("20_chosen")
-after_order = NodePath("../Busy")
 after_drop = NodePath("../Idle")
 
 [node name="Aiming" type="Node" parent="Controller" node_paths=PackedStringArray("after_order", "after_drop")]

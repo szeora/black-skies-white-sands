@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Shift"
+blurb = "Placeholder for the archetype's Skill: the mending of a change of shape; there is no shape to change into yet."
+target = 4
+cost = 1
+attribute = 3
+might = 0.5
+mend = 4
+cleanse = true
+
+[resource]
+script = ExtResource("1")
+display_name = "Shift"
+blurb = "Placeholder for the archetype's Skill: the mending of a change of shape; there is no shape to change into yet."
+target = 4
+cost = 1
+attribute = 3
+might = 0.5
+mend = 4
+empowered = SubResource("Empowered")
+empower_cost = 1

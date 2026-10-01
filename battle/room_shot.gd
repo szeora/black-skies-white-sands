@@ -27,7 +27,6 @@ const FOE_ROOF: float = 0.15
 const FLOOR: float = 0.86
 const EDGE: float = 0.02
 const GAP: float = 12.0
-const BODY_HALF: float = 0.5
 const SITTER_HALF: float = 0.35
 const WAIST_SHARE: float = 0.5
 const CHEST_SHARE: float = 0.6
@@ -63,7 +62,6 @@ var aim: Vector3 = Vector3.FORWARD
 var board: Transform3D = Transform3D.IDENTITY
 var metres: float = 0.003
 var fits: bool = false
-var last_solve_ms: float = 0.0
 
 var _ahead: Vector3 = Vector3.FORWARD
 var _across: Vector3 = Vector3.RIGHT
@@ -78,13 +76,11 @@ var _wide: float = 0.9
 # Finds the closest shot that fits and keeps it in `seat`, `aim`, `board` and `metres`; when none
 # fits, keeps the farthest and steepest unturned one and says so.
 func solve() -> bool:
-	var started: int = Time.get_ticks_usec()
 	_tall = tan(deg_to_rad(fov) * 0.5)
 	_wide = _tall * frame.x / maxf(frame.y, 1.0)
 	fits = _search()
 	if not fits:
 		_try(BACKS.back(), LOOKS_DOWN.back(), 0.0, false, true)
-	last_solve_ms = float(Time.get_ticks_usec() - started) / 1000.0
 	return fits
 
 # Tries every shot in order, closest first, and keeps the first that fits.

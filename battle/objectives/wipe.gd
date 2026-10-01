@@ -7,7 +7,7 @@ extends Objective
 
 # Met once no ally is left standing, which loses the battle.
 func met() -> bool:
-	return battle.side(Entity.Team.ALLY).is_empty()
+	return not battle.stands(Entity.Team.ALLY)
 
 # How it reads on the result screen: the goal and how many allies remain.
 func progress() -> String:

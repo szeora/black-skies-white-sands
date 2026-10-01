@@ -10,12 +10,8 @@ extends RefCounted
 # ELEMENTS
 # =================================================================================================
 
-enum Beat { EFFECT, DONE }
-
-# -------------------------------------------------------------------------------------------------
-
 var outcome: Outcome = null
-var beat: Beat = Beat.EFFECT
+var done: bool = false
 
 var clock: float = 0.0
 var wind: float = 0.0
@@ -48,13 +44,17 @@ static func of(what: Outcome) -> ActionJob:
 
 # Whether this job has played out.
 func is_done() -> bool:
-	return beat == Beat.DONE
+	return done
+
+# Whoever acts this job's deed out, or null for a reaction nobody acts.
+func actor() -> Entity:
+	return outcome.order.actor if outcome.order != null else null
 
 # Whether the actor left where they stood to strike, and has somewhere to go back to.
 func ran() -> bool:
 	return home.is_finite()
 
-# Ends the job at once, whatever beat it was on.
+# Ends the job at once.
 func halt() -> void:
-	beat = Beat.DONE
+	done = true
 	pass

@@ -1,12 +1,20 @@
 [gd_resource type="Resource" script_class="Ability" format=3]
 
 [ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" path="res://characters/conditions/condition_dose.gd" id="3"]
+[ext_resource type="Resource" path="res://characters/conditions/ether.tres" id="co_ether"]
+
+[sub_resource type="Resource" id="Grant_1"]
+script = ExtResource("3")
+condition = ExtResource("co_ether")
+level = 3
 
 [resource]
 script = ExtResource("1")
 display_name = "Veil"
-blurb = "It fades from a move aimed at it: Finesse against the mover's Perception."
+blurb = "It fades behind a veil of the night."
 target = 4
 cost = 2
 attribute = 1
-might = 0.5
+rules = "Gains Ether 3."
+grants = Array[ExtResource("3")]([SubResource("Grant_1")])

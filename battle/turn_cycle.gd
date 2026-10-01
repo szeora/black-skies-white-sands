@@ -101,23 +101,21 @@ func next_unit() -> Entity:
 
 # -------------------------------------------------------------------------------------------------
 
-# Opens a turn: Power refills (less what Fracture takes), the levels the unit wears act (Blaze,
-# Dawn, Night), turn-start rules fire, what it wears for turns counts down, and a Broken unit
-# comes back to its full poise once its lost turn has passed.
+# Opens a turn: Power refills (less what Fracture takes), its passives and the levels it wears
+# act (Rooted, Blaze, Dawn, Night), what it wears for turns counts down, and a Broken unit comes
+# back to its full poise once its lost turn has passed.
 func open_turn(unit: Entity) -> bool:
 	current = unit
 	_stirred = false
-	unit.notes.erase(&"rallies")
+	unit.rallied = false
 	unit.begin_turn()
 	unit.renew()
 	var skipping: bool = unit.skips()
 	battle.runner.react(unit.upkeep())
-	for one: Rule in unit.rules():
-		battle.runner.react(one.on_turn_start(unit, battle))
 	unit.tick_conditions()
 	if unit.poise <= 0 and unit.poise_most() > 0 and not unit.wears(Entity.broken_mark()):
 		unit.poise = unit.poise_most()
-		unit.notes[&"rallies"] = true
+		unit.rallied = true
 	AudioManager.play_sound(&"turn")
 	turn_opened.emit(unit)
 	queue_changed.emit(queue())
@@ -132,9 +130,7 @@ func close_turn() -> void:
 		return
 	if _stirred:
 		hold(turn_pause)
-	var keep: int = mini(done.power, done.carry())
-	if keep > 0:
-		done.notes[&"kept"] = keep
+	done.kept_power = mini(done.power, done.carry())
 	done.wear_down()
 	turn_closed.emit(done)
 	pass
@@ -162,8 +158,8 @@ func _on_settled() -> void:
 # Turn order: whoever has just come back from being Broken first, then initiative (Dexterity),
 # then allies over foes, then roster order.
 static func _before(a: Entity, b: Entity) -> bool:
-	if a.notes.has(&"rallies") != b.notes.has(&"rallies"):
-		return a.notes.has(&"rallies")
+	if a.rallied != b.rallied:
+		return a.rallied
 	elif a.initiative != b.initiative:
 		return a.initiative > b.initiative
 	elif a.team != b.team:

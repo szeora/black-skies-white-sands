@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://interface/battle/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://interface/battle/party_cards.gd" id="2_cards"]
 [ext_resource type="Script" path="res://interface/battle/command_screen.gd" id="3_screen"]
+[ext_resource type="Script" path="res://interface/battle/turn_strip.gd" id="4_strip"]
 
 [sub_resource type="CanvasItemMaterial" id="Blend_premultiplied"]
 blend_mode = 4
@@ -54,18 +55,6 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
-[sub_resource type="StyleBoxFlat" id="Style_command_focus"]
-draw_center = false
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 0.84, 0.4, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1_hud")
 
@@ -94,6 +83,7 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 1
+script = ExtResource("4_strip")
 
 [node name="Round" type="Label" parent="Root/Top"]
 unique_name_in_owner = true
@@ -205,104 +195,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Commands" type="VBoxContainer" parent="Board/Sheet"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_right = 260.0
-offset_bottom = 240.0
-mouse_filter = 2
-theme_override_constants/separation = 8
-
-[node name="Attack" type="Button" parent="Board/Sheet/Commands"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 54)
-layout_mode = 2
-tooltip_text = "Attack — 2"
-theme_override_styles/normal = SubResource("Style_command")
-theme_override_styles/disabled = SubResource("Style_command_off")
-theme_override_styles/hover = SubResource("Style_command_lit")
-theme_override_styles/focus = SubResource("Style_command_focus")
-theme_override_font_sizes/font_size = 24
-text = "Attack"
-
-[node name="Key" type="Label" parent="Board/Sheet/Commands/Attack"]
-layout_mode = 0
-offset_left = 232.0
-offset_top = 2.0
-offset_right = 252.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 14
-text = "2"
-
-[node name="Action" type="Button" parent="Board/Sheet/Commands"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 54)
-layout_mode = 2
-tooltip_text = "Actions — 1"
-theme_override_styles/normal = SubResource("Style_command")
-theme_override_styles/disabled = SubResource("Style_command_off")
-theme_override_styles/hover = SubResource("Style_command_lit")
-theme_override_styles/focus = SubResource("Style_command_focus")
-theme_override_font_sizes/font_size = 24
-text = "Actions"
-
-[node name="Key" type="Label" parent="Board/Sheet/Commands/Action"]
-layout_mode = 0
-offset_left = 232.0
-offset_top = 2.0
-offset_right = 252.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 14
-text = "1"
-
-[node name="Item" type="Button" parent="Board/Sheet/Commands"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 54)
-layout_mode = 2
-tooltip_text = "Item — 4"
-theme_override_styles/normal = SubResource("Style_command")
-theme_override_styles/disabled = SubResource("Style_command_off")
-theme_override_styles/hover = SubResource("Style_command_lit")
-theme_override_styles/focus = SubResource("Style_command_focus")
-theme_override_font_sizes/font_size = 24
-text = "Item"
-
-[node name="Key" type="Label" parent="Board/Sheet/Commands/Item"]
-layout_mode = 0
-offset_left = 232.0
-offset_top = 2.0
-offset_right = 252.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 14
-text = "4"
-
-[node name="Done" type="Button" parent="Board/Sheet/Commands"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 54)
-layout_mode = 2
-tooltip_text = "End Turn — Enter"
-theme_override_styles/normal = SubResource("Style_command")
-theme_override_styles/disabled = SubResource("Style_command_off")
-theme_override_styles/hover = SubResource("Style_command_lit")
-theme_override_styles/focus = SubResource("Style_command_focus")
-theme_override_font_sizes/font_size = 24
-text = "End Turn"
-
-[node name="Key" type="Label" parent="Board/Sheet/Commands/Done"]
-layout_mode = 0
-offset_left = 196.0
-offset_top = 2.0
-offset_right = 252.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 14
-horizontal_alignment = 2
-text = "Enter"
-
 [node name="Column" type="VBoxContainer" parent="Board/Sheet"]
 unique_name_in_owner = true
 visible = false
@@ -319,20 +211,31 @@ theme_override_styles/panel = SubResource("Style_panel")
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Head" type="HBoxContainer" parent="Board/Sheet/Column/Page/Rows"]
+[node name="Tabs" type="HBoxContainer" parent="Board/Sheet/Column/Page/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Entries" type="VBoxContainer" parent="Board/Sheet/Column/Page/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="More" type="Label" parent="Board/Sheet/Column/Page/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.62, 0.72, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Foot" type="HBoxContainer" parent="Board/Sheet/Column/Page/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Heading" type="Label" parent="Board/Sheet/Column/Page/Rows/Head"]
+[node name="Empower" type="Button" parent="Board/Sheet/Column/Page/Rows/Foot"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
-theme_override_font_sizes/font_size = 20
-
-[node name="Empower" type="Button" parent="Board/Sheet/Column/Page/Rows/Head"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 36)
+custom_minimum_size = Vector2(240, 36)
 layout_mode = 2
 focus_mode = 0
 toggle_mode = true
@@ -343,18 +246,22 @@ theme_override_styles/pressed = SubResource("Style_command_lit")
 theme_override_font_sizes/font_size = 16
 text = "Empower"
 
-[node name="Deck" type="ScrollContainer" parent="Board/Sheet/Column/Page/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-follow_focus = true
-horizontal_scroll_mode = 0
-vertical_scroll_mode = 3
-
-[node name="Entries" type="VBoxContainer" parent="Board/Sheet/Column/Page/Rows/Deck"]
-unique_name_in_owner = true
+[node name="Gap" type="Control" parent="Board/Sheet/Column/Page/Rows/Foot"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 8
+mouse_filter = 2
+
+[node name="Done" type="Button" parent="Board/Sheet/Column/Page/Rows/Foot"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("Style_command")
+theme_override_styles/disabled = SubResource("Style_command_off")
+theme_override_styles/hover = SubResource("Style_command_lit")
+theme_override_styles/pressed = SubResource("Style_command_lit")
+theme_override_font_sizes/font_size = 16
+text = "End Turn"
 
 [node name="Glossary" type="VBoxContainer" parent="Board/Sheet"]
 unique_name_in_owner = true

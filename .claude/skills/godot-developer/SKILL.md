@@ -97,6 +97,18 @@ Details in `references/scene-and-resource.md`. The short form:
   each builds on the one before, save every unit's mutable state, mute their change signals, apply
   each chosen outcome to the live objects, plan the next, then restore. It is far cheaper than
   cloning the scene, and the planner keeps using the same pure `outcome()` everything else does.
+  Keep what is saved a typed snapshot class, not a positional array: every new thing a deed can
+  change goes into it once, or the planner leaks it onto the field; and apply an outcome's records
+  through methods the real applier shares (a Condition's `land()`), so the play-out cannot drift
+  from what really happens.
+- **Totals worked out where the state changes, not where they are read.** A combatant asked for
+  its frailty, its Guard bonus and a dozen other sums thousands of times a plan should keep them in
+  fields recomputed whenever what it wears changes, and its passives merged into one when it is
+  built; the reads then cost nothing and allocate nothing.
+- **Input parity as a check.** When keyboard and controller must offer the same things, have a
+  probe walk the input map's actions for that screen and fail on any bound on one and not the
+  other; and when a menu takes its own keys instead of the focus, give every control
+  `FOCUS_NONE`, so nothing else answers the same press.
 - **Stage a sequence as marks on a clock, not as awaits.** When a job starts, work every moment
   of it out (the swing starts, the blow lands, the actor turns for home) from the clips' lengths
   and the distances, and count them on the job's own clock in the one place that steps it. What is

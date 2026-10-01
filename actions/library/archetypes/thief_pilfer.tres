@@ -2,13 +2,27 @@
 
 [ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
 
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Pilfer"
+blurb = "Placeholder for the archetype's Skill: a strike likely to be a critical; it takes no stacks yet."
+target = 0
+cost = 2
+attribute = 1
+harm = 8
+might = 0.5
+crit = 0.3
+
 [resource]
 script = ExtResource("1")
 display_name = "Pilfer"
-blurb = "Strike where it is least guarded: a high chance of a critical hit."
+blurb = "Placeholder for the archetype's Skill: a strike likely to be a critical; it takes no stacks yet."
 target = 0
 cost = 2
 attribute = 1
 harm = 4
 might = 0.5
 crit = 0.3
+empowered = SubResource("Empowered")
+empower_cost = 2

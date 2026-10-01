@@ -1,11 +1,13 @@
 [gd_resource type="Resource" script_class="Race" format=3]
 
 [ext_resource type="Script" path="res://characters/races/race.gd" id="1"]
-[ext_resource type="Resource" path="res://actions/library/races/dreamer_dawn.tres" id="2"]
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://characters/passives/lone_light.tres" id="p1"]
+[ext_resource type="Resource" path="res://characters/passives/lucid.tres" id="p2"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Dreamer"
 blurb = "Bringer of light, an emissary of the Goddess of Darkness sent to vanquish the eternal night and rid the world of the God of Light's nightmares while He slumbers."
 immortal = true
-action = ExtResource("2")
+passives = Array[ExtResource("2")]([ExtResource("p1"), ExtResource("p2")])

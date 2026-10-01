@@ -27,8 +27,6 @@ const LEAD_EDGE: Color = Palette.GOLD
 const ACTING_EDGE: Color = Color(1.0, 1.0, 1.0)
 const LIT_EDGE: Color = Palette.PARTY
 const IDLE_TINT: Color = Color(0.68, 0.68, 0.74, 0.75)
-const BAR_BACK: Color = Color(0.2, 0.16, 0.26)
-const BAR_FILL: Color = Color(0.86, 0.28, 0.30)
 const NAME_SIZE: int = 18
 const LINE_SIZE: int = 14
 const ALERT_SIZE: int = 15
@@ -235,7 +233,7 @@ func _alert_tab(card: PanelContainer) -> Label:
 	tab.visible = false
 	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tab.position = Vector2(0.0, -ALERT_HIGH - 14.0)
-	var skin: StyleBoxFlat = _skin(ALERT_TINT)
+	var skin: StyleBoxFlat = TurnStrip.skin(ALERT_TINT)
 	skin.border_color = ALERT_EDGE
 	skin.set_border_width_all(1)
 	skin.set_content_margin_all(4.0)
@@ -294,8 +292,8 @@ func _card(unit: Entity) -> PanelContainer:
 	bar.custom_minimum_size = Vector2(0.0, 16.0)
 	bar.show_percentage = false
 	bar.mouse_filter = Control.MOUSE_FILTER_PASS
-	bar.add_theme_stylebox_override(&"background", _skin(BAR_BACK))
-	bar.add_theme_stylebox_override(&"fill", _skin(BAR_FILL))
+	bar.add_theme_stylebox_override(&"background", TurnStrip.skin(TurnStrip.BAR_BACK))
+	bar.add_theme_stylebox_override(&"fill", TurnStrip.skin(TurnStrip.BAR_FILL))
 	lines.add_child(bar)
 	var tally: Label = Label.new()
 	tally.name = "Tally"
@@ -320,10 +318,3 @@ func _card(unit: Entity) -> PanelContainer:
 	_marks.append(marks)
 	_alerts.append(_alert_tab(card))
 	return card
-
-# A small rounded fill in one colour, for a card's Life bar.
-func _skin(tint: Color) -> StyleBoxFlat:
-	var made: StyleBoxFlat = StyleBoxFlat.new()
-	made.bg_color = tint
-	made.set_corner_radius_all(2)
-	return made

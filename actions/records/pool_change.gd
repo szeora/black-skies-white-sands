@@ -35,10 +35,6 @@ static func restore(whom: Entity, which: Vitals.Pool, much: int, why: String = "
 
 # -------------------------------------------------------------------------------------------------
 
-# Whether this drain would take the last of a unit's Life.
-func lethal() -> bool:
-	return pool == Vitals.Pool.LIFE and amount < 0 and unit.life + amount <= 0
-
 # The preview text: who gains or loses how much of which pool, and why.
 func line() -> String:
 	return "%s  %+d %s%s" % [unit.title(), amount, Vitals.POOLS[pool].to_lower(),

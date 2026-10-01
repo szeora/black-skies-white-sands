@@ -24,30 +24,31 @@ ___
 One side represents the player party, consisting of 4 characters including the Dreamer, which cannot be excluded from it, and the opposite side represents the enemies. This is a setup similar to how Clair Obscur: Expedition 33 and Persona 5 does its combats: the camera stays at the character whose turn is the current one, with the options of what they may be able to do right there at the side of their 3D model. Each side is a lineup of combatants, one beside the other.
 
 ### Actions
-What the characters can do on their turns. These come as attacks, special effects and such. Each character has their own Actions alongside the ones they gain through their Races, Classes, Archetypes, and Traits. Every Action has a cost of Power, a character fundamental.
+What the characters can do on their turns. These come as attacks, special effects and such. Each character has their own Actions alongside the Skills they gain through their Classes and Archetypes. Every Action and every Skill has a cost of Power, a character fundamental.
 
-Power refills at the start of every turn, and Actions cost 1 to 3 of it, so a turn is usually two or three Actions. A turn only ends when the player chooses End Turn; Power left unspent is lost. Where a character's Actions come from:
+Power refills at the start of every turn, and Actions and Skills cost 1 to 3 of it, so a turn is usually two or three of them. A turn only ends when the player chooses End Turn; Power left unspent is lost. There is no basic Attack. What a character brings to a fight:
 
-- **Class:** the basic Attack (1 Power), plus the class's passive.
-- **Race:** one Action (1 Power).
-- **Archetype:** one Action (2 Power), plus the archetype's passive. A second archetype at level 5 brings its own.
-- **The character's own:** three Actions, costing 1, 2 and 3 Power (CHARACTERS.md).
-- **Traits:** whatever Actions a trait grants.
+- **Actions:** the character's own, up to 4 of them (CHARACTERS.md). They belong to who the character is, and stay with them whatever their class or archetype.
+- **Skills:** basically an Action, but separated from the character, and so a menu of its own in combat. A Class gives 2; an Archetype gives 1, and a second archetype at level 5 brings its own: 4 in all.
+- **Passives:** a Race gives 2; an Archetype gives 1 each: 4 in all.
+- **Traits:** whatever a trait grants.
 - **Items:** using one costs 2 Power.
+
+A fully built character therefore has 4 Passives, 4 Actions and 4 Skills. In combat the four entries of the open menu are chosen with 1, 2, 3 and 4 on a keyboard, which are Square, Triangle, Circle and Cross on a controller; whatever one device can do the other can too.
 
 Most Actions are aimed at one combatant, some at a whole side, some at the user. Nothing in combat is rolled except critical hits: every effect of an Action lands, bent only by the target's Guard, resistances and immunities.
 
 ### Empowering
-Every Action has one empowered form, authored with it: what it does instead when Essence is spent on it, and how much Essence that costs (for example, Gwynt empowered cleanses every stack instead of one). On the Attack and Actions menus, the player turns Empower on to take an Action up in its empowered form, the menu's cards showing the empowered forms and their Essence while it is on. Once an Action is taken up only its target is chosen: nothing previews what it will do. Essence doesn't come back between turns (only on Rest or through an item), and Night drains it, so it is the reserve kept for the turn that matters. Enemies may empower their Actions the same way, and their intents say so.
+Every Action has one empowered form, authored with it: what it does instead when Essence is spent on it, and how much Essence that costs (for example, Gwynt empowered cleanses every stack instead of one). On the Actions and Skills menus, the player turns Empower on to take an Action up in its empowered form, the menu's cards showing the empowered forms and their Essence while it is on. Once an Action is taken up only its target is chosen: nothing previews what it will do. Essence doesn't come back between turns (only on Rest or through an item), and Night drains it, so it is the reserve kept for the turn that matters. Enemies may empower their Actions the same way, and their intents say so.
 
 ### Elements
 Responsible for being the engine behind combat. Each element, when applied to a target, grants a stack of itself. The same element cannot be applied more than 3 times to a single combatant. An action that gives a fourth stack of an element bursts the stacks of that element, spending the stacks, causing damage and a specific effect. However, the amount of stacks applied during the burst is infinite, scaling the damage and the effect accordingly. For example: an enemy that has 3 Fire stacks may be the target of an Action that gives 3 more Fire stacks; in that case, 6 Fire stacks burst at the same time.
 
 Elements work both ways: enemies stack and burst elements on the party exactly as the party does on them. Stacks never wear off on their own; they stay until they burst, are spent, or are cleansed.
 
-- **Burst damage** grows non-linearly with the stacks burst, as a triangular number: 4 stacks deal 10 units, 5 deal 15, 6 deal 21. A unit is driven by the burster's attribute tied to that element (placeholder: half of it). Light is the exception: its burst heals.
+- **Burst damage** grows non-linearly with the stacks burst, as a triangular number: 4 stacks deal 10 units, 5 deal 15, 6 deal 21. A unit is driven by the burster's attribute tied to that element (placeholder: half of it). Light is the exception: its burst heals the burster instead of harming the target.
 - **Burst Conditions** take a level equal to the stacks burst, and lose one level at the end of each of the bearer's turns, going away at zero; Fracture and Confluence instead clear as written below. A bigger burst therefore both hits harder each turn and lasts longer: Blaze from 4 stacks burns 4 + 3 + 2 + 1, from 6 stacks 21.
-- **Burster and target:** a Condition "given to the burster" goes to whoever's Action set the burst off; one "given to the target" goes to whoever burst.
+- **Burster and target:** elements are laid on enemies, and the Condition a burst gives goes by its nature: a positive one (Confluence, Ether, Vampirism, Dawn) goes to the burster, whoever's Action set the burst off, and a negative one (Fracture, Blaze, Spark, Miasma, Entanglement, Night) goes to the target, whoever burst. Nobody lays elements on their own party.
 - **Chains:** when one Action sets off more than one burst, each burst after the first deals half again more damage than the one before (placeholder). An Action laying two elements on a target already carrying both is the way to chain.
 - **Spending:** some Actions spend a target's stacks of an element instead of adding to them, for a bonus of their own (for example, half again the damage for every Fire stack spent). Spending is a choice between cashing in now and building to a burst.
 - **Weaknesses and resistances:** every stack of an element a Nightmare is weak to costs it a point of poise, and bursting that element costs it as many points as the stacks burst. An element it resists lays half its stacks, rounded down.
@@ -58,12 +59,14 @@ Elements work both ways: enemies stack and burst elements on the party exactly a
 - **Water:** gives the burster the Confluence condition at a level that equals the amount of Water stacks. *Confluence: decreases the Power cost of the entity's next Action with a value equal to the condition's level. Gets cleared once an Action is used.*
 - **Fire:** gives the target the Blaze condition at a level that equals the amount of Fire stacks. *Blaze: deals damage per turn to an entity that is a percentage of Life equal to the condition's level.*
 - **Air:** gives the burster the Ether condition at a level that equals the amount of Air stacks. *Ether: adds a value of percentage to the entity's Guard that is equal to the condition's level.*
-- **Bolt:** gives the Spark condition at a level that equals the amount of Bolt stacks. *Spark: deals damage to the entity equal to the condition's level every time that they use an action.*
-- **Poison:** gives the Miasma condition at a level that equals the amount of Poison stacks. *Miasma: removes a percentage of the entity's damage capability that is equal to the condition's level.*
+- **Bolt:** gives the target the Spark condition at a level that equals the amount of Bolt stacks. *Spark: deals damage to the entity equal to the condition's level every time that they use an action.*
+- **Poison:** gives the target the Miasma condition at a level that equals the amount of Poison stacks. *Miasma: removes a percentage of the entity's damage capability that is equal to the condition's level.*
 - **Bramble:** gives the target the Entanglement condition at a level that equals the amount of Bramble stacks. *Entanglement: reduces a value of percentage to the entity's Guard that is equal to the condition's level.*
 - **Blood:** gives the burster the Vampirism condition at a level that equals the amount of Blood stacks. *Vampirism: heals a value of percentage of damage dealt that is equal to the condition's level.*
 - **Dark:** gives the target the Night condition at a level that equals the amount of Dark stacks. *Night: saps Essence equal to the condition's level from the entity at the start of each of its turns.*
-- **Light:** the one friendly element, laid on allies. Its burst heals the target instead of harming them, and gives them the Dawn condition at a level that equals the amount of Light stacks. *Dawn: heals a percentage of the entity's Life equal to the condition's level at the start of each of its turns.*
+- **Light:** gives the burster the Dawn condition at a level that equals the amount of Light stacks, and its burst heals the burster instead of harming the target. *Dawn: heals a percentage of the entity's Life equal to the condition's level at the start of each of its turns.*
+
+These ten are the only Conditions there are, save those that belong to one character's own Actions.
 
 Stacks should be represented by an icon of the respective element under the Life bar of the entity. They shouldn't "stack"; three Fire stacks should be three icons one beside the other. They burst in left-to-right ordering. Example: an entity with 3 Bolt stacks and 3 Fire stacks, if attacked by an Action that gives 1 Bolt and 1 Fire, bursts the Bolt before the Fire. Same element stacks should stick together, however, so an entity with 1 Bolt and 2 Fire, when receiving another Bolt, becomes 2 Bolt and 2 Fire, and not 1 Bolt, 2 Fire, and 1 Bolt. The latter would be unnecessarily confusing.
 
@@ -136,7 +139,7 @@ In the Godot game, the player character is a Dreamer, an immortal being. If the 
 Death coming through a fourth scar is only applicable to allies. Enemy characters should die as soon as their Life hits zero.
 
 ### Races
-Responsible in giving a special Action for the character, costing 1 Power. The world in which the game takes place is a world where the night is eternal, and in the wake of living nightmares, a desert of white sand has been formed, calling all folks from around the land to face the calamity of darkness.
+Responsible in giving the character 2 Passives. The world in which the game takes place is a world where the night is eternal, and in the wake of living nightmares, a desert of white sand has been formed, calling all folks from around the land to face the calamity of darkness.
 
 - **Dreamer (Player Character):** bringer of light, an emissary of the Goddess of Darkness sent to vanquish the eternal night and rid the world of the God of Light's nightmares while He slumbers.
 - **Human:** an intelligent being of the world, inhabiting it since its origin, able to adapt to any environment.
@@ -147,7 +150,7 @@ Responsible in giving a special Action for the character, costing 1 Power. The w
 - **Colossus:** a primordial being of the land born out of the benevolence of the world.
 
 ### Classes
-Responsible to set the base Attributes of a character, gives the character their basic Attack (1 Power), and gives the character a passive that can benefit them in battle. A character can have only one Class.
+Responsible to set the base Attributes of a character, and gives the character 2 Skills. A character can have only one Class.
 
 - **Warrior:** +2 Strength, +2 Dexterity.
 - **Rogue:** +2 Dexterity, +2 Intellect.
@@ -155,7 +158,9 @@ Responsible to set the base Attributes of a character, gives the character their
 - **Cleric:** +2 Psyche, +2 Strength.
 
 ### Archetypes
-Responsible to add to the base Attributes of a character, and to give them a special Action, costing 2 Power, and a passive. Characters start with one that should be associated with their class, and on level 5 they can get a new one that they can choose freely between all options. With a Tonic of Rebirth, any character can respec their archetypes.
+Responsible to add to the base Attributes of a character, and to give them 1 Passive and 1 Skill. Characters start with one that should be associated with their class, and on level 5 they can get a new one that they can choose freely between all options. With a Tonic of Rebirth, any character can respec their archetypes.
+
+Each race, class and archetype is a very different way of playing the game, and its uniqueness is reflected both in combat and in the overworld. A Hunter has an animal companion that sits beside them in combat and walks beside the party in the overworld: it has no turns of its own, but takes a large part in the Hunter's. A Knight has a mount, and rides it in combat and in the overworld. A Summoner invokes a fifth combatant to the ally side, with its own turns and its own kit, improved by the Summoner's capabilities. A Druid has a transformation, a different model for each character. These belong to the archetype, not to the character: Elinor's lioness fights beside her only while she is a Hunter (as a Knight she would ride it), and Aeron rides his griffin only while he is a Knight. Every character therefore has models and animations for every kit they could take. Characters are unique; classes and archetypes make them differ even more.
 
 - **Warrior Associated:** colored Red.
 	- **Barbarian:** +4 Strength.

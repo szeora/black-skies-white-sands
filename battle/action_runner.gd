@@ -85,8 +85,6 @@ func push(outcome: Outcome) -> void:
 	var order: Order = outcome.order
 	if order != null and order.actor != null:
 		order.actor.spend(outcome.cost, outcome.essence)
-		if Entity.is_attack(order.listed()):
-			order.actor.notes[&"attacked"] = true
 		_round_orders.append(order)
 	_stack.push_back(ActionJob.of(outcome))
 	began.emit(outcome)
@@ -195,7 +193,7 @@ func _effect(job: ActionJob, delta: float) -> void:
 # nothing out (`instant`), every mark stays at nothing and the outcome lands at once.
 func _stage(job: ActionJob) -> void:
 	var order: Order = job.outcome.order
-	var actor: Entity = order.actor if order != null else null
+	var actor: Entity = job.actor()
 	if instant:
 		job.swung = true
 		return
@@ -321,7 +319,7 @@ func _loose(job: ActionJob) -> void:
 
 # Turns a melee actor for home once the swing is out, if they still stand.
 func _withdraw(job: ActionJob) -> void:
-	var actor: Entity = job.outcome.order.actor if job.outcome.order != null else null
+	var actor: Entity = job.actor()
 	if not job.ran() or actor == null or not actor.alive():
 		return
 	actor.view.run_to(job.home, job.away)
@@ -330,7 +328,7 @@ func _withdraw(job: ActionJob) -> void:
 
 # Puts a melee actor exactly where they stood, facing their enemies again, as the job ends.
 func _seat(job: ActionJob) -> void:
-	var actor: Entity = job.outcome.order.actor if job.outcome.order != null else null
+	var actor: Entity = job.actor()
 	if not job.ran() or actor == null or not actor.alive():
 		return
 	actor.view.stand_at(job.home, 0.0)
@@ -345,12 +343,6 @@ func _enact(outcome: Outcome) -> void:
 	order.actor.view.play_action(order.action, order)
 	pass
 
-# Queues the reaction every one of a unit's live rules gives back from a hook.
-func _each(unit: Entity, hook: Callable) -> void:
-	for one: Rule in unit.rules():
-		react(hook.call(one) as Outcome)
-	pass
-
 # The one place the world actually changes: blows, pools, stacks, conditions and items. A stack
 # of an element a Nightmare is weak to wears a point of its poise, and a burst of one as many
 # points as the stacks it burst (GAME.md, Break).
@@ -363,7 +355,8 @@ func _apply(outcome: Outcome) -> bool:
 		blow.target.wound(blow.amount)
 		if not blow.target.alive():
 			blow.target.fell_to = blow.attribute
-		_wear_poise(blow.target, _blow_wear(blow))
+		if _wear_poise(blow.target, _blow_wear(blow)):
+			_refund(blow, outcome.cost)
 		touched.append(blow.target)
 		struck.emit(blow)
 		_answer(blow)
@@ -382,13 +375,8 @@ func _apply(outcome: Outcome) -> bool:
 	for charm: ConditionChange in outcome.effects:
 		if not charm.unit.alive():
 			continue
-		if charm.lifted:
-			charm.unit.lift(charm.condition)
-			continue
-		charm.unit.adorn(charm.condition, charm.turns, charm.level)
-		if charm.source != null and charm.unit.wears(charm.condition):
-			charm.unit.notes[charm.condition.layer_note()] = charm.source
-		if charm.condition.draws:
+		charm.land()
+		if not charm.lifted and charm.condition.draws:
 			_battle.draw_intents(charm.unit)
 	for gain: Reward in outcome.gains:
 		_take(gain)
@@ -400,36 +388,32 @@ func _apply(outcome: Outcome) -> bool:
 		mourned = true
 	return mourned
 
-# What a landed blow sets off: the target's rules, then the striker's, then criticals.
+# What a landed blow sets off: what the target's rules answer it with (whoever marked it, a
+# Leshy's thorns), and, when it put the target down, what its deed says follows.
 func _answer(blow: Hit) -> void:
-	if blow.missed:
-		blow.target.view.show_popup(tr("MISS"), EntityView.POP_TINT)
+	if blow.amount <= 0:
 		return
-	elif blow.amount <= 0:
-		return
-	blow.target.clear_unhurt_states()
-	_each(blow.target, func(one: Rule) -> Outcome: return one.on_struck(blow.target, blow, _battle))
-	if blow.source == null or blow.reflex:
-		return
-	if not blow.target.alive():
-		blow.source.notes[&"downed"] = true
-		if blow.deed != null:
-			react(blow.deed.on_felled(blow.source, blow, _battle))
-	_each(blow.source, func(one: Rule) -> Outcome:
-			return one.on_hit_landed(blow.source, blow, _battle))
-	if blow.critical:
-		_each(blow.source, func(one: Rule) -> Outcome:
-				return one.on_critical(blow.source, blow, _battle))
+	for one: Rule in blow.target.rules():
+		react(one.on_struck(blow.target, blow, _battle))
+	if blow.source != null and not blow.reflex and not blow.target.alive() and blow.deed != null:
+		react(blow.deed.on_felled(blow.source, blow, _battle))
 	pass
 
-# Banks a reward into the party's bag, or takes a spent item out of it.
+# Gives a blow's striker back the Power its deed was paid with, when the deed says a Break does
+# (Sunder): what was paid, after any discount, and nothing for a deed given free.
+func _refund(blow: Hit, paid: int) -> void:
+	var deed: Ability = blow.deed as Ability
+	if deed == null or not deed.break_refund or blow.source == null or not blow.source.alive() \
+			or paid <= 0:
+		return
+	blow.source.refund(paid)
+	blow.source.view.show_popup(tr("POWER +%d") % paid, BREAK_TINT)
+	pass
+
+# Takes a spent item out of the party's bag.
 func _take(gain: Reward) -> void:
 	if gain.lost and gain.item != null:
 		_battle.inventory.remove(gain.item)
-		return
-	if gain.item != null:
-		_battle.inventory.stow(gain.item)
-	_battle.inventory.earn(gain.currency)
 	pass
 
 # Moves a pool, remembering the attribute behind a drain that takes the last of a unit's Life.
@@ -438,41 +422,38 @@ func _pour(flow: PoolChange) -> void:
 	if not flow.unit.alive():
 		flow.unit.fell_to = flow.attribute
 	flowed.emit(flow)
-	if flow.pool == Vitals.Pool.LIFE and flow.amount < 0:
-		flow.unit.clear_unhurt_states()
 	pass
 
-# How much poise one landed blow costs: one for a critical, one for a blow heavy enough on its own.
+# How much poise one landed blow costs: what its deed wears outright, one for a critical, and one
+# for a blow heavy enough on its own.
 func _blow_wear(blow: Hit) -> int:
-	if blow.missed or blow.amount <= 0:
+	if blow.amount <= 0:
 		return 0
-	var wear: int = 1 if blow.critical else 0
+	var wear: int = blow.wear + (1 if blow.critical else 0)
 	if blow.target.heavy() > 0 and blow.amount >= blow.target.heavy():
 		wear += 1
 	return wear
 
-# Wears a Nightmare's poise (GAME.md, Break). With none left it is Broken: it loses its next turn
-# and takes half again the damage until then, and the cycle makes its poise whole after.
-func _wear_poise(mark: Entity, wear: int) -> void:
+# Wears a Nightmare's poise (GAME.md, Break), and says whether that Broke it. With none left it
+# is Broken: it loses its next turn and takes half again the damage until then, and the cycle
+# makes its poise whole after.
+func _wear_poise(mark: Entity, wear: int) -> bool:
 	var broken: Condition = Entity.broken_mark()
 	if wear <= 0 or mark.poise <= 0 or not mark.alive() or mark.wears(broken):
-		return
+		return false
 	mark.poise = maxi(mark.poise - wear, 0)
 	if mark.poise > 0:
 		mark.view.show_popup(tr("POISE -%d") % wear, BREAK_TINT)
-		return
+		return false
 	mark.adorn(broken, broken.turns)
 	mark.view.show_popup(tr("BROKEN"), BREAK_TINT)
 	broke.emit(mark)
-	pass
+	return true
 
-# Puts a unit down once, and lets everyone on its side react.
+# Puts a unit down, once.
 func _fell(unit: Entity) -> void:
 	if unit.down:
 		return
 	unit.down = true
 	felled.emit(unit)
-	for other: Entity in _battle.units():
-		if not other.hostile(unit):
-			_each(other, func(one: Rule) -> Outcome: return one.on_ally_fell(other, unit, _battle))
 	pass

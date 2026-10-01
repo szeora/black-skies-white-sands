@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Charge"
+blurb = "Placeholder for the archetype's Skill: rides through the target into its neighbours; it does not carry on yet."
+target = 1
+cost = 2
+attribute = 0
+rules = "Deals {damage} damage plus {driver} to every enemy."
+harm = 6
+might = 0.5
+splash = 0.0
+
+[resource]
+script = ExtResource("1")
+display_name = "Charge"
+blurb = "Placeholder for the archetype's Skill: rides through the target into its neighbours; it does not carry on yet."
+target = 0
+cost = 2
+attribute = 0
+rules = "Deals {damage} damage plus {driver}, and half as much to the enemies standing beside the target."
+harm = 6
+might = 0.5
+splash = 0.5
+empowered = SubResource("Empowered")
+empower_cost = 2

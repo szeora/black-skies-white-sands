@@ -7,11 +7,9 @@
 script = ExtResource("1")
 key = &"light"
 display_name = "Light"
-blurb = "The one friendly element: its burst heals instead of harming, and leaves Dawn, which heals a share of Life every turn."
+blurb = "Bursts into Dawn on the burster, and its burst heals them instead of harming the target."
 tint = Color(1.0, 0.95, 0.7, 1)
 attribute = 3
 condition = ExtResource("2")
-to_burster = false
 heals = true
-bane = false
 worth = 3.0
