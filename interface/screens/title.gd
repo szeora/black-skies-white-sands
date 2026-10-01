@@ -126,8 +126,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _moment == Moment.WAITING and _pressed(event):
 		get_viewport().set_input_as_handled()
+		AudioManager.play_press(&"open")
 		open_menu()
 	elif _moment in [Moment.SLOTS, Moment.ORIGIN] and event.is_action_pressed(&"cancel"):
+		AudioManager.play_press(&"back")
 		open_menu()
 	pass
 
@@ -382,7 +384,9 @@ func _usable(slot: int) -> bool:
 func _on_load(slot: int) -> void:
 	if not GameState.load_slot(slot):
 		notice.text = tr("That save could not be read.")
+		AudioManager.play_press(&"refuse")
 		return
+	AudioManager.play_press(&"start")
 	_start()
 	pass
 
@@ -404,6 +408,7 @@ func _on_begun(record: Character, mode: SaveData.Difficulty) -> void:
 	GameState.slot = _open_slot()
 	GameState.save()
 	new_game.hide()
+	AudioManager.play_press(&"start")
 	_start()
 	pass
 

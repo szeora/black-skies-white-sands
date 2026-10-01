@@ -1,12 +1,12 @@
 class_name Projectile
 extends Node3D
 
-# What a ranged deed looses at its target: a bright bolt in the deed's colour that flies from the
-# actor's chest to the target's over a set time, on a low arc, trailing sparks, and bursts where
-# it lands. A placeholder for the real effects: a glowing sphere, a trail of smaller ones and a
-# burst of them, all one unshaded colour bright enough to bloom. It flies on its own clock and
-# tells nobody when it arrives: the runner lands the deed at the same moment by its own count,
-# so nothing here ever decides what happens in the fight.
+# What a ranged action looses at its target: a bright bolt in the action's colour that flies from
+# the actor's chest to the target's over a set time, on a low arc, trailing sparks, and bursts
+# where it lands. A placeholder for the real effects: a glowing sphere, a trail of smaller ones and
+# a burst of them, all one unshaded colour bright enough to bloom. It flies on its own clock and
+# tells nobody when it arrives: the runner lands the action at the same moment by its own count, so
+# nothing here ever decides what happens in the fight.
 
 # =================================================================================================
 # ELEMENTS

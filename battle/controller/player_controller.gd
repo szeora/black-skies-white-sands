@@ -12,7 +12,7 @@ extends StateMachine
 # ELEMENTS
 # =================================================================================================
 
-signal picked(deed: Action)
+signal picked(action: Action)
 signal glanced(unit: Entity)
 signal passed()
 signal committed()
@@ -21,7 +21,7 @@ signal committed()
 
 var battle: Battle = null
 var unit: Entity = null
-var deed: Action = null
+var action: Action = null
 var aimed: Entity = null
 var option: StringName = &""
 var empowering: bool = false
@@ -68,21 +68,21 @@ func release() -> void:
 func minded() -> bool:
 	return battle != null and battle.acting() and not PauseMenu.active
 
-# Whether a deed, with its option and form, is the one held now.
+# Whether an action, with its option and form, is the one held now.
 func holds(what: Action, chosen: StringName, empower: bool) -> bool:
-	return deed != null and what == deed and chosen == option \
+	return action != null and what == action and chosen == option \
 			and (empower and what.empowerable()) == empowering
 
-# Aims at one unit, if the held deed can be aimed at it, and relights the field.
+# Aims at one unit, if the held action can be aimed at it, and relights the field.
 func hover(one: Entity) -> void:
-	if deed == null or one == aimed or not _candidates.has(one):
+	if action == null or one == aimed or not _candidates.has(one):
 		return
 	aimed = one
 	glanced.emit(aimed)
 	refresh_targets()
 	pass
 
-# Walks the aim one step left or right along the deed's targets, as they stand on screen.
+# Walks the aim one step left or right along the action's targets, as they stand on screen.
 func cycle(step: int) -> void:
 	if _candidates.is_empty():
 		return
@@ -101,19 +101,19 @@ func press() -> bool:
 	change_state(find(&"Busy"), true)
 	return true
 
-# Hands an aimed deed to the battle, and says so.
+# Hands an aimed action to the battle, and says so.
 func give(made: Outcome) -> void:
 	committed.emit()
 	battle.commit(made)
 	pass
 
-# Takes a deed up (with an item's option for the Item), in its empowered form when asked and it
+# Takes an action up (with an item's option for the Item), in its empowered form when asked and it
 # has one, and works out whom it could be aimed at; nothing drops whatever is held. Taking up
 # what is already held changes nothing, and so does one that has nothing to aim at.
 func aim_with(what: Action, chosen: StringName = &"", empower: bool = false) -> void:
 	if not awake or not minded() or unit == null or not current_state.interruptible():
 		return
-	elif what == null or not unit.deeds().has(what):
+	elif what == null or not unit.all_actions().has(what):
 		change_state(find(&"Chosen"), true)
 		return
 	elif holds(what, chosen, empower):
@@ -124,7 +124,7 @@ func aim_with(what: Action, chosen: StringName = &"", empower: bool = false) -> 
 	if found.is_empty():
 		return
 	option = chosen
-	deed = what
+	action = what
 	empowering = strong
 	_orders = found
 	_candidates = _aims(found)
@@ -141,14 +141,14 @@ func drop() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# The units the held deed can be aimed at one by one, left to right as they stood on screen when
-# it was taken up; none for a deed that aims at a whole side, at its user alone, or at nobody.
+# The units the held action can be aimed at one by one, left to right as they stood on screen when
+# it was taken up; none for an action that aims at a whole side, at its user alone, or at nobody.
 func candidates() -> Array[Entity]:
 	return _candidates
 
-# The outcome of the held deed at whatever is aimed at, or null.
+# The outcome of the held action at whatever is aimed at, or null.
 func order_here() -> Outcome:
-	if unit == null or deed == null:
+	if unit == null or action == null:
 		return null
 	for order: Order in _orders:
 		if order.target != null and order.action.target != Action.Target.SELF \
@@ -159,14 +159,14 @@ func order_here() -> Outcome:
 			return made
 	return null
 
-# Relights the field: everyone the held deed could reach lit, and everyone it would land on as
+# Relights the field: everyone the held action could reach lit, and everyone it would land on as
 # it is aimed now lit brighter.
 func refresh_targets() -> void:
 	if battle == null:
 		return
 	for one: Entity in battle.units():
 		one.view.set_highlight(EntityView.Glow.NONE)
-	if unit == null or not awake or deed == null:
+	if unit == null or not awake or action == null:
 		return
 	for order: Order in _orders:
 		if order.target != null:
@@ -181,7 +181,7 @@ func refresh_targets() -> void:
 # HOOKS
 # =================================================================================================
 
-# Lets a held deed go on a right click wherever the pointer is, a plate or a card included,
+# Lets a held action go on a right click wherever the pointer is, a plate or a card included,
 # before anything under the pointer takes the click.
 func _input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
@@ -189,10 +189,11 @@ func _input(event: InputEvent) -> void:
 			or not awake or not minded() or not current_state is ControlAiming:
 		return
 	get_viewport().set_input_as_handled()
+	AudioManager.play_press(&"back")
 	change_state(find(&"Chosen"), true)
 	pass
 
-# Passes input to the current state, taking End Turn for itself whenever no deed is playing, once
+# Passes input to the current state, taking End Turn for itself whenever no action is playing, once
 # a press, a trigger's too (Settings.fresh_press()).
 func _unhandled_input(event: InputEvent) -> void:
 	if battle == null or not awake or not minded():
@@ -208,9 +209,9 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Forgets the held deed and everything worked out for it.
+# Forgets the held action and everything worked out for it.
 func _forget() -> void:
-	deed = null
+	action = null
 	option = &""
 	empowering = false
 	aimed = null

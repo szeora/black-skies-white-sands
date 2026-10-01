@@ -9,6 +9,10 @@ signal device_changed(pad: bool)
 
 # -------------------------------------------------------------------------------------------------
 
+enum Smoothing { OFF, FXAA, SMAA, MSAA_2, MSAA_4, SMAA_MSAA, TAA }
+
+# -------------------------------------------------------------------------------------------------
+
 const PATH: String = "user://settings.json"
 
 const BUSES: Dictionary[StringName, StringName] = {
@@ -20,11 +24,17 @@ const BUSES: Dictionary[StringName, StringName] = {
 const LANGUAGE_DEFAULT: String = "en"
 const RENDER_HEIGHT: float = 1080.0
 const RENDER_LEAST: float = 0.3
-const QUALITIES: Array[String] = ["Low", "Medium", "High"]
-const QUALITY_LINES: Array[float] = [0.6, 0.8, 1.0]
-const QUALITY_REACH: Array[float] = [0.6, 0.8, 1.0]
+const QUALITIES: Array[String] = ["Low", "Medium", "High", "Ultra"]
+const QUALITY_LINES: Array[float] = [0.6, 0.8, 1.0, 1.5]
+const QUALITY_REACH: Array[float] = [0.6, 0.8, 1.0, 1.0]
 const LOW: int = 0
 const HIGH: int = 2
+const ULTRA: int = 3
+const SMOOTHINGS: Array[String] = ["Off", "FXAA", "SMAA", "MSAA 2x", "MSAA 4x",
+		"SMAA and MSAA 2x", "TAA (stars shimmer)"]
+const QUALITY_SMOOTHING: Array[int] = [Smoothing.FXAA, Smoothing.SMAA, Smoothing.SMAA,
+		Smoothing.SMAA]
+const DEEP_LOOKS: Array[StringName] = [&"global_light", &"indirect_light", &"reflections"]
 const SENSITIVITY_LEAST: float = 0.25
 const SENSITIVITY_MOST: float = 2.0
 
@@ -57,7 +67,9 @@ const LOOKS: Dictionary[StringName, String] = {
 	&"haze": "Distance haze",
 	&"shadows": "Shadows",
 	&"brushwork": "Brushwork",
-	&"smoothing": "Smooth edges",
+	&"global_light": "Global illumination",
+	&"indirect_light": "Indirect light",
+	&"reflections": "Reflections",
 }
 
 const NAMES: Dictionary[StringName, String] = {
@@ -89,7 +101,10 @@ var bloom: bool = true
 var haze: bool = true
 var shadows: bool = true
 var brushwork: bool = false
-var smoothing: bool = false
+var global_light: bool = false
+var indirect_light: bool = false
+var reflections: bool = false
+var smoothing: int = Smoothing.FXAA
 var quality: int = LOW
 var language: String = LANGUAGE_DEFAULT
 
@@ -177,14 +192,27 @@ func set_look(key: StringName, on: bool) -> void:
 	changed.emit()
 	pass
 
-# Sets the graphics quality, Low, Medium or High (`QUALITIES`), and with it the looks that suit it:
-# Low turns the smoothing and the ambient occlusion off, the others turn the smoothing on; each
-# can be turned back afterwards. Saves and announces it.
+# Sets the graphics quality, Low to Ultra (`QUALITIES`), and with it the looks that suit it: the
+# antialiasing of that tier (`QUALITY_SMOOTHING`), the ambient occlusion off at Low, and the
+# engine's heaviest lighting (global illumination, indirect light, reflections: `DEEP_LOOKS`) on
+# at Ultra and off under it; each can be turned back afterwards. Saves and announces it.
 func set_quality(level: int) -> void:
-	quality = clampi(level, LOW, HIGH)
-	smoothing = quality > LOW
+	quality = clampi(level, LOW, ULTRA)
+	smoothing = QUALITY_SMOOTHING[quality]
 	if quality == LOW:
 		ambient_occlusion = false
+	for key: StringName in DEEP_LOOKS:
+		set(key, quality == ULTRA)
+	if quality == ULTRA:
+		ambient_occlusion = true
+	fit_render_scale()
+	save()
+	changed.emit()
+	pass
+
+# Sets how edges are smoothed, one of `Smoothing`; saves and announces it.
+func set_smoothing(kind: int) -> void:
+	smoothing = clampi(kind, Smoothing.OFF, Smoothing.TAA)
 	fit_render_scale()
 	save()
 	changed.emit()
@@ -246,11 +274,13 @@ func apply_display() -> void:
 	DisplayServer.window_set_position(Vector2i(gap))
 	pass
 
-# Draws the 3D at about 1080 lines whatever the screen at High (fewer at Medium and Low,
-# `QUALITY_LINES`), upscaled with FSR, so a Retina or 4K display costs what a 1080p one does; the
-# interface keeps the screen's full resolution. Edges are smoothed (SMAA) while the Smooth edges
-# look is on. Not over time: TAA melted the grass's blades together nicely but treated every star
-# as noise while the camera turned, so the sky emptied and slowly filled again when it stopped.
+# Draws the 3D at about 1080 lines whatever the screen at High (fewer at Medium and Low, more at
+# Ultra, `QUALITY_LINES`, never more than the screen has), upscaled with FSR, so a Retina or 4K
+# display costs what a 1080p one does; the interface keeps the screen's full resolution. Edges
+# are smoothed the way the player chose (`Smoothing`): in the picture (FXAA, SMAA), in the
+# geometry (MSAA), both, or over time. TAA is offered and never a tier's own: it melts the
+# grass's blades together nicely but treats every star as noise while the camera turns, so the
+# sky empties and slowly fills again when it stops.
 func fit_render_scale() -> void:
 	var view: Viewport = get_viewport()
 	var tall: float = float(view.get_texture().get_size().y)
@@ -259,9 +289,26 @@ func fit_render_scale() -> void:
 	view.scaling_3d_scale = scale
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if scale < 0.95 \
 			else Viewport.SCALING_3D_MODE_BILINEAR
-	view.use_taa = false
-	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if smoothing \
-			else Viewport.SCREEN_SPACE_AA_DISABLED
+	smooth(view)
+	pass
+
+# Smooths one viewport's edges the way the player chose, the main one or a portrait's.
+func smooth(view: Viewport) -> void:
+	view.use_taa = smoothing == Smoothing.TAA
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	view.msaa_3d = Viewport.MSAA_DISABLED
+	match smoothing:
+		Smoothing.FXAA:
+			view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+		Smoothing.SMAA:
+			view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+		Smoothing.MSAA_2:
+			view.msaa_3d = Viewport.MSAA_2X
+		Smoothing.MSAA_4:
+			view.msaa_3d = Viewport.MSAA_4X
+		Smoothing.SMAA_MSAA:
+			view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+			view.msaa_3d = Viewport.MSAA_2X
 	pass
 
 # =================================================================================================
@@ -419,7 +466,10 @@ func save() -> void:
 		"haze": haze,
 		"shadows": shadows,
 		"brushwork": brushwork,
-		"smoothing": smoothing,
+		"global_light": global_light,
+		"indirect_light": indirect_light,
+		"reflections": reflections,
+		"antialiasing": smoothing,
 		"quality": quality,
 		"language": language,
 		"bindings": bindings,
@@ -444,12 +494,14 @@ func _read() -> void:
 			SENSITIVITY_LEAST, SENSITIVITY_MOST)
 	for key: StringName in LOOKS:
 		set(key, bool(kept.get(String(key), get(key))))
-	quality = clampi(int(kept.get("quality", LOW)), LOW, HIGH)
+	quality = clampi(int(kept.get("quality", LOW)), LOW, ULTRA)
+	var once: int = Smoothing.SMAA if bool(kept.get("smoothing", false)) \
+			else QUALITY_SMOOTHING[quality]
+	smoothing = clampi(int(kept.get("antialiasing", once)), Smoothing.OFF, Smoothing.TAA)
 	language = str(kept.get("language", LANGUAGE_DEFAULT))
 	if not languages().has(language):
 		language = LANGUAGE_DEFAULT
 	if not kept.has("quality"):
-		smoothing = false
 		ambient_occlusion = false
 	bindings.clear()
 	for action: Variant in kept.get("bindings", {}):

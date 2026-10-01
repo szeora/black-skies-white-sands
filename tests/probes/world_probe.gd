@@ -280,6 +280,10 @@ func _ready() -> void:
 	_expect(pack.mood == EnemyGroup.Mood.ALERT, "but notices the party in front of it")
 	await _frames(roundi(pack.alert_time * 60.0) + 4)
 	_expect(pack.mood == EnemyGroup.Mood.CHASE, "and runs at them")
+	await _frames(20)
+	var chasing: String = String(pack.figures[0]._player.current_animation)
+	_expect(chasing.ends_with("run") or chasing.ends_with("walk"),
+			"on its legs, not gliding in the pose it noticed them with: %s" % chasing)
 	hero.freeze(PlayerBody.Hold.PANEL)
 	hero.thaw(PlayerBody.Hold.PANEL)
 	var waited: int = 0
@@ -347,6 +351,14 @@ func _ready() -> void:
 			seated += 1
 	_expect(seated == battle.units().size(), "and stands in its seat once the march is done: %d"
 			% seated)
+	var turned: int = 0
+	for unit: Entity in battle.units():
+		var their_way: Vector3 = Walker.flat(battle.enemy_middle(unit) - unit.global_position)
+		if Walker.flat(-unit.global_basis.z).normalized().dot(their_way.normalized()) > 0.9:
+			turned += 1
+	_expect(turned == battle.units().size(),
+			"everyone facing their enemies from the moment the fight starts: %d of %d"
+			% [turned, battle.units().size()])
 	var floating: float = 0.0
 	for unit: Entity in battle.units():
 		floating = maxf(floating, absf(unit.global_position.y

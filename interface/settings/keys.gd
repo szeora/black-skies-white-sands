@@ -43,8 +43,10 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion or not event.is_pressed():
 		return
 	get_viewport().set_input_as_handled()
-	if not (event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE):
-		Settings.rebind(_listening, event)
+	if event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE:
+		AudioManager.play_press(&"back")
+	else:
+		AudioManager.play_press(&"equip" if Settings.rebind(_listening, event) else &"refuse")
 	_listening = &""
 	repaint()
 	pass

@@ -2,7 +2,7 @@ class_name Echo
 extends Ability
 
 # An Action that repeats another: the last one anyone else on the user's side took this round
-# (ActionRunner.last_deed_beside()), done again by the user, aimed afresh, in its plain form or,
+# (ActionRunner.last_action_beside()), done again by the user, aimed afresh, in its plain form or,
 # when this `empowers`, in its empowered one. It follows the item's precedent (Use): it offers
 # the orders the repeated Action would be aimed as, with itself as the Action, and resolves by
 # having the repeated one worked out for free and taking what it does as its own. With nothing
@@ -22,7 +22,7 @@ extends Ability
 func repeated(actor: Entity) -> Ability:
 	if actor == null or actor.battle == null:
 		return null
-	var last: Ability = actor.battle.runner.last_deed_beside(actor) as Ability
+	var last: Ability = actor.battle.runner.last_action_beside(actor) as Ability
 	if last == null:
 		return null
 	return last.empowered as Ability if empowers and last.empowered is Ability else last

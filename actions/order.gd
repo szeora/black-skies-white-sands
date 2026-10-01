@@ -1,9 +1,9 @@
 class_name Order
 extends RefCounted
 
-# One deed given: who does it, which Action (the empowered form itself when Essence is spent on
+# One action given: who does it, which Action (the empowered form itself when Essence is spent on
 # one, with the Action it is the empowered form of as `base` and the Essence it costs), and whom
-# it is aimed at, or nobody for a deed that sweeps a whole side.
+# it is aimed at, or nobody for an action that sweeps a whole side.
 
 # =================================================================================================
 # ELEMENTS

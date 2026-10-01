@@ -3,10 +3,10 @@ extends Resource
 
 # What an entity can do on its turn (GAME.md, Actions): every one is paid in Power, which refills
 # at the start of every turn, and may carry one empowered form of its own (GAME.md, Empowering),
-# the Action it becomes when Essence is spent on it. Every deed, from any source, goes through the
-# same pipeline: orders() says what could be done, outcome() what it would do (read-only), and
+# the Action it becomes when Essence is spent on it. Every action, from any source, goes through
+# the same pipeline: orders() says what could be done, outcome() what it would do (read-only), and
 # the runner alone applies it. How it is delivered (`delivery`: in melee, at range or in place)
-# changes nothing it does, only how it is acted out: a melee deed runs its user up to the target
+# changes nothing it does, only how it is acted out: a melee action runs its user up to the target
 # to strike, a ranged one looses something that flies there.
 
 # =================================================================================================
@@ -49,7 +49,7 @@ func hostile() -> bool:
 # How this is delivered, which decides only how it is acted out: as authored, or by what it is —
 # in place for what means no harm, in melee when Strength or Dexterity drives it, at range when
 # Intellect or Psyche does. The order tells an Action that stands in for another (an item, a
-# repeated deed) which one.
+# repeated action) which one.
 func delivered(_order: Order = null) -> Delivery:
 	if delivery != Delivery.AUTO:
 		return delivery
@@ -88,7 +88,7 @@ func aim_text() -> String:
 			return tr("Yourself")
 	return tr("One enemy")
 
-# The full result of an order: the deed's own work, the Essence an empowered order spends, and
+# The full result of an order: the action's own work, the Essence an empowered order spends, and
 # what the levels the actor wears take for acting: Spark burns them, Vampirism heals them a share
 # of the damage they deal.
 func outcome(order: Order, battle: Battle) -> Outcome:
@@ -117,7 +117,7 @@ func outcome(order: Order, battle: Battle) -> Outcome:
 func price(_actor: Entity) -> int:
 	return maxi(cost, 0)
 
-# What this does, in plain words for its card; override to read it off the deed's own data.
+# What this does, in plain words for its card; override to read it off the action's own data.
 func summary() -> String:
 	return blurb
 
@@ -134,14 +134,14 @@ func resolve(order: Order, _battle: Battle) -> Outcome:
 func on_felled(_actor: Entity, _blow: Hit, _battle: Battle) -> Outcome:
 	return null
 
-# What having another deed done in this one's name comes to, at this one's price: an item's
-# effect when the item is used, an Action repeated. The other deed is worked out free, at the
+# What having another action done in this one's name comes to, at this one's price: an item's
+# effect when the item is used, an Action repeated. The other action is worked out free, at the
 # same aim, and everything it does is taken as this one's own.
-func lent(order: Order, deed: Ability, battle: Battle) -> Outcome:
-	var inner: Order = Order.everyone(order.actor, deed) if deed.sweeping() \
-			else Order.on(order.actor, deed, order.target)
+func lent(order: Order, action: Ability, battle: Battle) -> Outcome:
+	var inner: Order = Order.everyone(order.actor, action) if action.sweeping() \
+			else Order.on(order.actor, action, order.target)
 	inner.free = true
-	var done: Outcome = deed.resolve(inner, battle)
+	var done: Outcome = action.resolve(inner, battle)
 	if not done.valid:
 		return Outcome.refused(order)
 	var made: Outcome = Outcome.granted(order, 0 if order.free else price(order.actor))

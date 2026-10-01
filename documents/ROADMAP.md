@@ -26,9 +26,9 @@ document (kept as `documents/RPG (Obsolete).md`):
 - **Elements as stacks** with GAME.md's ten effects, and the reaction table: three pairs cancel,
   three double, three burst. **Fracture** replaces Break; **scars** now fall on the attribute of the
   blow and are healed by an NPC; checks fail on a natural 1 and never show their numbers.
-- **One authored deed type, `Ability`**, and **placeholder kits** on it for 7 races and 24
-  archetypes, three deeds each, and the four class passives, written out in `documents/KITS.md`.
-  Roberto is remaking the kits; each deed is one `.tres`, so his replace them file by file.
+- **One authored action type, `Ability`**, and **placeholder kits** on it for 7 races and 24
+  archetypes, three actions each, and the four class passives, written out in `documents/KITS.md`.
+  Roberto is remaking the kits; each action is one `.tres`, so his replace them file by file.
   Guard, armaments, armors, amulets and throwing are gone; a **ring** is the one thing worn, its
   tier raised by a smith.
 - **The roster GAME.md names**: 24 companions over six races (Drakes and Colossi new), the Dreamer
@@ -41,7 +41,7 @@ document (kept as `documents/RPG (Obsolete).md`):
   through one talk flow shared by the world and the loft; the Inventory in GAME.md's pockets.
 - **The save carried forward** (v7): a pre-rework save keeps its run, its companions under their new
   names, their scars and wounds, and takes its levels again.
-- **A new probe suite** — eleven probes, 721 checks, every one of the 93 deeds exercised.
+- **A new probe suite** — eleven probes, 721 checks, every one of the 93 actions exercised.
 
 The RPG pass (September 2026) delivered, from the earlier version of this roadmap:
 
@@ -234,7 +234,7 @@ The combat planner pass (September 2026) delivered:
 
 The combat pass (September 2026) delivered, as Roberto chose from a list of ten and then refined:
 
-- **Intents** — every foe declares its next deed and its mark at the end of its turn, shown over it,
+- **Intents** — every foe declares its next action and its mark at the end of its turn, shown over it,
   under its target, inside a marked area and on the mini-map, and holds to it (RPG.md, Intents).
 - **Positioning** — Engagement, Screening and Flanking, one rule every unit fights under.
 - **Break** — Nightmare poise worn by weakness, Flanks and criticals, a lost turn when it runs out.
@@ -407,7 +407,7 @@ The Amalfi pass (September 2026, Roberto's notes after the second round):
   polished armour; TAA as a look (Smooth edges), since replaced (below).
 - **Life**: flocks, fish, frogs and fireflies; owls calling from the trees; a forest bed with no
   birds on a loop; the sea heard from its breakers.
-- **Battles with cards and no ambush**: each deed a card saying plainly what it does, its keywords
+- **Battles with cards and no ambush**: each action a card saying plainly what it does, its keywords
   explained beside it; the party in a gentle arc, the enemies 12 m off.
 - **What it costs** (1600 × 900, TAA on, a noisy measure on a Mac that throttles windows it is not
   showing): the open desert about 17 ms, a salt pan about 30 (its crust shading), the forest about
@@ -432,17 +432,17 @@ the world phase:
 
 - **Commands round the character**, after Clair Obscur and Persona: Spell, Action, Defiance and
   Item in a ring round the acting ally, following them on screen, with End Turn beside it; a
-  command opens a **column of wide cards** down the left, one deed each, its keywords explained
+  command opens a **column of wide cards** down the left, one action each, its keywords explained
   beside it, and nothing the player reads covers an enemy or its Life bar.
 - **A camera that moves with the choosing**: over the shoulder for the ring, turned aside and
-  drawn back while a page is open or a deed is aimed so the enemies stand clear of the cards, back
-  over the shoulder leaning at the target as the deed plays.
-- **Readying and aiming**: a picked deed is held in a looping pose (crouched for an Action, a hand
+  drawn back while a page is open or an action is aimed so the enemies stand clear of the cards, back
+  over the shoulder leaning at the target as the action plays.
+- **Readying and aiming**: a picked action is held in a looping pose (crouched for an Action, a hand
   out for a Spell, a shield up for a Defiance), the actor turns to face the target, a red mark sits
   on the target's chest (blue on a friend), and every direction walks the aim while the menus let
   go of the focus; WASD now walk every menu in the game.
 - **End Turn ends a turn**, and nothing else: a turn with nothing left to spend waits for it.
-- **Defiances like any deed**: readied at any point of a turn, one at a time, leaving the turn
+- **Defiances like any action**: readied at any point of a turn, one at a time, leaving the turn
   going; still paid only when enacted. The AI plays by the same rule.
 - **Intents without the arrow**: the words over the foe, and an alert over the card of whoever
   it names; the line on the ground and the red ring are gone.
@@ -522,7 +522,7 @@ Smith join through quests), and sprite animation (the game is 3D now).
 5. **Battle staging** — the walk-on, the victory beat and the camera push are in. What remains is
    the models themselves: they should walk, swing and flinch in the shoulder shot. The **timing
    seam** is in place — the runner asks `EntityView.action_time()` for the length of the action's
-   animation and sets every moment of the deed by it as marks on the job's clock (the run in, the
+   animation and sets every moment of the action by it as marks on the job's clock (the run in, the
    blow part of the way through the swing, the run home; ARCHITECTURE.md §8), so a real clip only
    has to be as long as it is. The placeholder lunges, rises and nods live in `Avatar.play_mood()`.
 
@@ -555,7 +555,7 @@ outliers.
 kits, the elements and the Defiances rather than from where anyone stands.
 
 - **Harder foes further out** — M, and **authored, not scaled**: new Nightmares and new encounters
-  placed deeper in the sands, each with its own deeds and Defiances. The brains are ready.
+  placed deeper in the sands, each with its own actions and Defiances. The brains are ready.
 - **Elites and affixes** — M, the cheapest content multiplier: a modifier rolled onto a pack
   (Scorched, Warded, Swift, Hollow), chosen per encounter rather than per metre.
 - **Pack leaders** — S, on top of the brains: a foe whose fall rattles the rest of its encounter.
@@ -563,7 +563,7 @@ kits, the elements and the Defiances rather than from where anyone stands.
   archetype's Passive is a system of its own, shown in the fight and in the world, and belongs to
   the archetype, not the character. In rough order of cost:
   - **Companion** (Hunter) — M: a creature beside its Hunter in the line, never a target, woven
-    into the Hunter's deeds; following the party in the world.
+    into the Hunter's actions; following the party in the world.
   - **Mount** (Knight) — M–L: a second Life pool, a charge, riding in the world (a faster pace, a
     longer jump), and the ride and charge animations per character.
   - **Summon** (Summoner) — L: a fifth combatant on the party's side with its own turns and kit,
@@ -571,12 +571,12 @@ kits, the elements and the Defiances rather than from where anyone stands.
     neither a Character nor a Nightmare (the review's "one source interface" for Entity).
   - **Shape** (Druid) — L: a second model, moveset and pair of Skills per character, swapped in a
     fight and in the world.
-  - The rest (Rage, Unseen, a decoy, a held shot, an inscribed deed, a bond, a refrain …) each need
+  - The rest (Rage, Unseen, a decoy, a held shot, an inscribed action, a bond, a refrain …) each need
     a hook or two on `Rule` and a caller in the runner; KITS.md says what each needs.
 - **Models and animations for every kit** — L, Roberto's and an artist's: every character needs a
   look for every archetype they could take (Elinor riding her lioness as a Knight, Idris a horse).
 - **Effects as parts** — M: `Ability` is a fixed pipeline of some forty optional verbs; the drafted
-  kits want a deed composed of small effect resources, each writing into the Outcome, and many
+  kits want an action composed of small effect resources, each writing into the Outcome, and many
   acting at moments other than their own resolution. Worth doing as the archetype Passives land.
 - **A fourth Action for each Human** — S each once Roberto writes them (KITS.md has suggestions);
   the cap is four.
@@ -604,7 +604,7 @@ kits, the elements and the Defiances rather than from where anyone stands.
 ## 6. Characters and gear
 
 - **Roberto's review of the kit draft** — KITS.md drafts every race's Passives, every class's
-  Skills and every archetype's Passive and Skill; what is in the game is marked there. Every deed is
+  Skills and every archetype's Passive and Skill; what is in the game is marked there. Every action is
   one `.tres` on `Ability`.
 - **Trait trees** — M, content: GAME.md keeps traits (the Tonic respecs them), and the system takes
   them at level-up, but the trees are empty; a level is an attribute point for now.
@@ -764,7 +764,7 @@ Small, specific, and easy to lose track of otherwise:
 - **The kits are a draft.** Every race's, class's and archetype's entry in `documents/KITS.md` is
   mine and waits on Roberto's review; the races' Passives and the classes' Skills are built as
   drafted, the archetypes' Skills are stand-ins, their Passives (save Foresight) are not built.
-  Each deed is one `.tres` on the one `Ability` type, so a remade kit lands file by file; the kits
+  Each action is one `.tres` on the one `Ability` type, so a remade kit lands file by file; the kits
   and rules probes then need their expectations rewritten with it.
 - **The battle menu names its keys in words** ("1", "Square", "L2") until the button icons arrive
   as art (`Settings.prompt_for()`, which already switches with the device in hand).

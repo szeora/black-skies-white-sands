@@ -59,6 +59,16 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 
+[node name="Smooth" type="Label" parent="Frame/Grade"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Antialiasing"
+
+[node name="Edges" type="OptionButton" parent="Frame/Grade"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 40)
+layout_mode = 2
+
 [node name="Head" type="Label" parent="Frame"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)

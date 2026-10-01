@@ -25,6 +25,6 @@ func process(_delta: float) -> State:
 		return after_drop
 	return next_state
 
-# The player may always pick a deed from here.
+# The player may always pick an action from here.
 func interruptible() -> bool:
 	return true

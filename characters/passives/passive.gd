@@ -103,8 +103,8 @@ static func merged(roll: Array[Passive]) -> Passive:
 # which may burst like any other.
 func on_struck(bearer: Entity, blow: Hit, _battle: Battle) -> Outcome:
 	if thorn == null or thorn_stacks <= 0 or blow.reflex or blow.source == null \
-			or blow.deed == null or not blow.source.alive() or not blow.source.hostile(bearer) \
-			or blow.deed.delivered() != Action.Delivery.MELEE:
+			or blow.action == null or not blow.source.alive() or not blow.source.hostile(bearer) \
+			or blow.action.delivered() != Action.Delivery.MELEE:
 		return null
 	var made: Outcome = Outcome.natural()
 	var laid: Array[ElementDose] = [ElementDose.of(thorn, thorn_stacks)]

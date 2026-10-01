@@ -34,8 +34,8 @@ A fantasy RPG on a white-sand desert under a black sky.
 - **Battle.** Touching a pack starts a turn-based fight right there, in the manner of Clair
   Obscur: Expedition 33 — the party in a line on one side, its enemies in a line on the other, the
   camera close over the acting character's shoulder with the commands on a screen standing beside them. Turns go by
-  Dexterity; every deed costs **Power**, which refills every turn, so a turn is two or three of
-  them until End Turn, and **Essence** (refilled only by rest) turns a deed into its **empowered
+  Dexterity; every action costs **Power**, which refills every turn, so a turn is two or three of
+  them until End Turn, and **Essence** (refilled only by rest) turns an action into its **empowered
   form**. **Guard** takes a share off every blow. Elements leave **stacks**, three at most, and a
   fourth **bursts** them all into a blow and a Condition at a level; a Nightmare's **poise** worn
   away, above all by bursting what it is weak to, **Breaks** it; a fall **scars**. Nothing is
@@ -100,13 +100,13 @@ World. The pause menu sits over all of it.
 | Design source | `documents/GAME.md`. Anything the obsolete RPG document had that GAME.md does not is gone: areas, reach, positioning, hazards and field reactions, Move, armaments, armors, amulets, throwing, Guard, escape, battlefield events, the old kits |
 | Exploration view | An angled follow camera low enough to show almost to the horizon, which the player turns and tilts round the party with the mouse (its pointer hidden while exploring) or the right stick; movement is always screen-relative |
 | Battlefield | Two lines 12 m apart, each bowed back up to 2 m in its middle (the enemies' 1 m), 4 m between neighbouring enemies and 6 m between allies (more for a bigger body), on a 20 × 24 m footprint |
-| Battle view | The camera is always tied to a character and moves with what the player is doing (Roberto, September 2026, after Clair Obscur and Persona): close over the acting ally's shoulder, in the closest shot that keeps every enemy and their plate clear of the command screen beside them, and swinging round behind them to keep a single aimed enemy straight ahead; back over the shoulder, leaning at the target, as a deed plays; in front of an acting enemy from the party's side. The menus never cover an enemy or their plate. The look stays the project's own Godot theme, portraits and sliding cards |
-| Commands | A menu on a screen standing in the scene just right of the acting character, after Expedition 33: three pages, **Actions**, **Skills** and **Items**, of four entries each, one a wide card. There is no Attack. Nothing on it takes the keyboard focus, and a keyboard and a controller can do exactly the same things (Roberto, October 2026): **1 2 3 4, or Square Triangle Circle Cross, take up the entry in that slot**, and the same key again commits it; left and right (A D, the D-pad, the stick) turn the page; up and down look from one entry to the next, the keywords of the one looked at explained beside the page, and scroll the bag past four; **Empower** (Shift, L2) turns every card into its empowered form, priced in Essence too, and back; **End Turn** is Space or R2. Every key is named beside what it does, in the words of whichever device was last touched. Once a card is taken, the whole screen steps aside: **only the aim is left**, with the camera drawn in close behind the actor, and nothing of what the deed would do is shown. The button names stand in for icons until those are drawn |
-| Targets | Once a deed is taken up, **Q and E (L1 and R1) walk the aim** from one target to the next, as do left and right; a red mark on the chest of whatever it lands on (blue on a friend); **the deed's own slot key again commits it**, another slot's takes that one up instead, and down lets it go. With nothing held, Q and E watch another ally. The acting ally readies the deed in a looping pose and turns to face the target. The mouse points through the enemies' plates and the party's cards, never the 3D bodies |
+| Battle view | The camera is always tied to a character and moves with what the player is doing (Roberto, September 2026, after Clair Obscur and Persona): close over the acting ally's shoulder, in the closest shot that keeps every enemy and their plate clear of the command screen beside them, and swinging round behind them to keep a single aimed enemy straight ahead; back over the shoulder, leaning at the target, as an action plays; in front of an acting enemy from the party's side. The menus never cover an enemy or their plate. The look stays the project's own Godot theme, portraits and sliding cards |
+| Commands | A menu on a screen standing in the scene just right of the acting character, after Expedition 33: three pages, **Actions**, **Skills** and **Items**, of four entries each, one a wide card. There is no Attack. Nothing on it takes the keyboard focus, and a keyboard and a controller can do exactly the same things (Roberto, October 2026): **1 2 3 4, or Square Triangle Circle Cross, take up the entry in that slot**, and the same key again commits it; left and right (A D, the D-pad, the stick) turn the page; up and down look from one entry to the next, the keywords of the one looked at explained beside the page, and scroll the bag past four; **Empower** (Shift, L2) turns every card into its empowered form, priced in Essence too, and back; **End Turn** is Space or R2. Every key is named beside what it does, in the words of whichever device was last touched. Once a card is taken, the whole screen steps aside: **only the aim is left**, with the camera drawn in close behind the actor, and nothing of what the action would do is shown. The button names stand in for icons until those are drawn |
+| Targets | Once an action is taken up, **Q and E (L1 and R1) walk the aim** from one target to the next, as do left and right; a red mark on the chest of whatever it lands on (blue on a friend); **the action's own slot key again commits it**, another slot's takes that one up instead, and down lets it go. With nothing held, Q and E watch another ally. The acting ally readies the action in a looping pose and turns to face the target. The mouse points through the enemies' plates and the party's cards, never the 3D bodies |
 | Ending a turn | Only End Turn ends a player's turn (or a fall): a unit with nothing left to spend waits for it |
 | Turn order | Rounds sorted by Dexterity; everyone acts once a round, shown across the top |
-| Fundamentals | Power `4 + Int/2` refilled every turn and paying every deed; Essence `4 + Psy/2` refilled only by rest and paying for empowered forms; Guard `Dex × level` percent, at most 60 (Roberto's rework, September 2026: no Energy, Spells, Defiances or Skills) |
-| Elements | Laid on enemies only. Three stacks at most, doing nothing until a fourth bursts them all: a triangular blow and the element's Condition at a level that wears down a turn — **on the burster when it is a boon, on the target when it is a harm** (Roberto, October 2026); bursts go left to right and chain; some deeds spend stacks instead. The ten Conditions the elements leave are the only ones there are, save a character's own |
+| Fundamentals | Power `4 + Int/2` refilled every turn and paying every action; Essence `4 + Psy/2` refilled only by rest and paying for empowered forms; Guard `Dex × level` percent, at most 60 (Roberto's rework, September 2026: no Energy, Spells, Defiances or Skills) |
+| Elements | Laid on enemies only. Three stacks at most, doing nothing until a fourth bursts them all: a triangular blow and the element's Condition at a level that wears down a turn — **on the burster when it is a boon, on the target when it is a harm** (Roberto, October 2026); bursts go left to right and chain; some actions spend stacks instead. The ten Conditions the elements leave are the only ones there are, save a character's own |
 | Falls | A fall scars the attribute of the blow that caused it; scars stay until a healer takes them; a fourth fall costs a companion (by difficulty) and sends the Dreamer home |
 | Encounters | Packs wander or patrol, see in a cone and chase; touching starts the fight where it happens. No ambush (dropped, September 2026), no escape |
 | Party | The Dreamer and up to three companions; everyone else waits at the tower. For this developmental phase every companion is on the roster from the start (§13) |
@@ -175,8 +175,31 @@ exist before its audio does. The voices go round-robin, so a ninth sound cuts th
 key asked for twice in one frame plays once** — a blow landing on four foes would otherwise stack
 four copies louder and take half the voices. Keys in use: `hit`, `crit`, `fell`, `turn`, `pick`, `shift`, `weather`,
 `gather`, `raise`, `rest`, `won`, the moves' `jump`, `land`, `dash` and `slide` (a loop, one of
-`LOOPING_STINGS`, which a walker plays on a 3D voice of its own for as long as it slides), plus
-`play_music(&"title")`.
+`LOOPING_STINGS`, which a walker plays on a 3D voice of its own for as long as it slides), the
+interface's (below), plus `play_music(&"title")`.
+
+**Every interface sounds, and no screen has to remember to.** The manager listens to the tree
+from `_enter_tree()` (an autoload enters ahead of the pause menu and of every scene; from
+`_ready()` it would miss the buttons those are born with) and wires every control that joins it
+(`_on_node_added()`): a button sounds when pressed, a picker when an item is chosen, a row of tabs
+when turned, a slider as it moves, and every viewport's focus as it moves (`gui_focus_changed`,
+the battle's `Board` included) — only when the player's hand moved it (a key, a button or a stick
+within the last frame, `_input()`), so a menu setting its own focus as it opens is silent, and a
+click, which moves the focus and presses at once, sounds as the press. The sounds: `move` (the
+focus, a look, an aim, a slider), `confirm` (the common press), `back`, `page` (a page or a pocket
+turned), `open` and `close` (the pause menu, the settings, the title's menu), `refuse` (anything
+that could not be done), and one each for what is unique: `end_turn`, `empower` and `empower_off`
+(the toggle, and `empower` again when an empowered action goes off), `equip` and `unequip` (a
+ring on or off, a ring raised a tier, a key bound), `use` (an item, the Tonic), `save`, `start` (a
+run loaded or begun), with `raise`, `rest` and `gather` kept for a level taken or a floor raised,
+a rest or a heal, and a purchase. **A press's own sound takes the common one's place**: a button
+may name its sound (`give_sound(button, key)`, as every Shut and Back does), or its handler may
+play one (`play_press(key)`); the common press waits for the end of the frame
+(`_common_press()`) and is dropped when anything else of the interface has sounded by then.
+Whatever takes keys without a button (the battle menu's slots, pages and aim, the pause key,
+the conversation) calls `play_press()` or `play_sound(MOVE_SOUND)` itself. `last_press` names
+the last one played, which the probes read (a headless run has no audio clock, so a voice never
+stops "playing"). All fifteen are synthesized stand-ins (`assets/audio/SOURCE.md`).
 
 **Music crossfades.** Two players take turns: `play_music(key)` hands the new track to the idle one,
 raises it from silence over `FADE_TIME` (1.5 s) while the other falls, and stops the loser at the
@@ -233,17 +256,30 @@ line in that theme.
 `user://settings.json`: three bus volumes, the language (§17b), fullscreen, window size, screen shake, whether the corner
 map turns with the camera (`map_turns`, on by default; off, it holds still with north up), how fast the mouse
 and the right stick turn the camera (`camera_sensitivity`, a share of the usual speed from a quarter to double,
-set on the Controls page and read by `WorldCamera`), the six **look
-toggles** (`LOOKS`: ambient occlusion, bloom, distance haze, shadows, brushwork, smooth edges; the
-last turns on the viewport's SMAA in `fit_render_scale()`, never TAA: TAA clamps each pixel to
+set on the Controls page and read by `WorldCamera`), the eight **look
+toggles** (`LOOKS`: ambient occlusion, bloom, distance haze, shadows, brushwork, and the three
+`DEEP_LOOKS` — global illumination, indirect light, reflections), **how edges are smoothed**
+(`smoothing`, one of `Smoothing`, set in `smooth()`: off, FXAA, SMAA, MSAA 2x or 4x, SMAA with
+MSAA 2x, or TAA — offered and never a tier's own: TAA clamps each pixel to
 its neighbours' colours as the view moves, and a single-pixel star has no neighbour of its colour,
-so the stars went out whenever the camera turned and crept back once it stopped) and **a quality** (`quality`, `QUALITIES` Low, Medium, High; Low by
-default, Roberto's call, so the game runs on his Mac while he debugs): the 3D is drawn at 0.6, 0.8
-or all of the 1080 lines (`QUALITY_LINES`), the dressing, the grass and the fireflies reach 0.6,
+so the stars go out whenever the camera turns and creep back once it stops) and **a quality** (`quality`, `QUALITIES` Low, Medium, High, Ultra; Low by
+default, Roberto's call, so the game runs on his Mac while he debugs): the 3D is drawn at 0.6, 0.8,
+all or one and a half of the 1080 lines (`QUALITY_LINES`, never more than the screen has), the dressing, the grass and the fireflies reach 0.6,
 0.8 or all of their distance (`draw_reach()`, read by `Scatter`, `GrassField` and `Wildlife` when
-they are laid, so it takes hold at the next load), the volumetric haze is on only at High, and at
-Low the moon's shadows keep two cascades over 40 m (`GameEnvironment`). `set_quality()` also turns
-the smoothing off at Low (and ambient occlusion) and on above it; each can be turned back. Ambient
+they are laid, so it takes hold at the next load), the volumetric haze is on from High up, at
+Low the moon's shadows keep two cascades over 40 m, and at Ultra they reach half again as far on
+an 8192 map (`GameEnvironment`). `set_quality()` also sets
+the smoothing the tier suits (`QUALITY_SMOOTHING`: FXAA at Low, SMAA above), turns ambient
+occlusion off at Low, and turns the deep looks on at Ultra and off under it; each can be turned
+back, and the Graphics page repaints on every change, since a tier moves the other controls.
+**The deep looks are the engine's heaviest lighting, and what "ray tracing" comes to in Godot
+4.7**, whose renderer has no hardware ray tracing: `sdfgi` (light bounced off the world — the
+moon off the white sand into what stands on it, and into the haze), `ssil` (light bounced between
+near things on screen) and `ssr` (the world mirrored in what is glossy: the mannequins' steel).
+On the M4 at 1080 lines with vsync off, a frame by the Tower costs about 9 ms at Low, 13 at
+Medium, 17 at High and 33 at Ultra (the global illumination alone about 6 of those; MSAA 2x
+another 6), so Ultra is for a screenshot or a faster machine. A saved file from before the
+picker reads its old Smooth edges toggle as SMAA. Ambient
 occlusion
 **off by default** since the brighter night, where it cost about 6 ms a frame to darken creases
 the brief asked to lighten; a settings file saved earlier keeps its own choice) and the key
@@ -280,7 +316,7 @@ opens and closes (`shown`), which every `PlayerBody` holds still on (`Hold.MENU`
 
 ## 5. The action pipeline
 
-Every deed in a battle goes through one pipeline, and nothing else mutates the fight.
+Every action in a battle goes through one pipeline, and nothing else mutates the fight.
 
 ```
 Action.orders(actor, battle, empower) -> Array[Order]   what could be done, plain or empowered
@@ -304,32 +340,32 @@ immunities.
 | `cost: int` | The Power it costs; `price(actor)` takes the actor's Confluence off (§7) |
 | `attribute` | The attribute that drives it: its damage and mending scale by it, and a fall to it scars it |
 | `pose: Pose` | How the actor plays it: `STRIKE`, `CAST` (the hand held out), or `AUTO` (a strike at a foe, a gesture otherwise) |
-| `delivery: Delivery` | How it is acted out (§8): `MELEE` (the actor runs up and strikes), `RANGED` (it stays and looses something), `IN_PLACE`, or `AUTO` — in place when it is not hostile, in melee by Strength or Dexterity, at range by Intellect or Psyche. It changes nothing a deed does, only how it is shown; `delivered(order)` reads it |
+| `delivery: Delivery` | How it is acted out (§8): `MELEE` (the actor runs up and strikes), `RANGED` (it stays and looses something), `IN_PLACE`, or `AUTO` — in place when it is not hostile, in melee by Strength or Dexterity, at range by Intellect or Psyche. It changes nothing an action does, only how it is shown; `delivered(order)` reads it |
 | `empowered: Action`, `empower_cost` | Its one empowered form (GAME.md, Empowering) and the Essence that costs; none when it has no form yet |
 
-**A deed is an Action or a Skill** (GAME.md, Actions): the same class and the same pipeline, told
+**An action is an Action or a Skill** (GAME.md, Actions): the same class and the same pipeline, told
 apart only by where a Character gets it (§13) and which page of the battle menu it stands on.
-**Every deed is paid in Power**, which refills at the top of every turn; Essence pays only for an
+**Every action is paid in Power**, which refills at the top of every turn; Essence pays only for an
 empowered form (a unit that may pays the Essence it is short of in Life, `Entity.essence_reach()`). `orders(actor, battle, true)` offers the empowered form's own orders, each naming
 this as its `base` and carrying the Essence, and only when the actor has it. `outcome()` is
 `resolve()` plus the actor's rule riders and what the levels it wears take for acting (Spark's bite,
 Vampirism's share of the damage it deals, §7). Hooks a subclass overrides: `targets()`, `resolve()`,
 `delivered()` (the Item's is its effect's, a drink's in place) and `on_felled()` (what follows a
-blow of its that puts its target down, queued by the runner as a reaction). `lent(order, deed,
-battle)` is what having another deed done in this one's name comes to, which is how the Item
+blow of its that puts its target down, queued by the runner as a reaction). `lent(order, action,
+battle)` is what having another action done in this one's name comes to, which is how the Item
 uses an article's effect and how an `Echo` repeats an Action.
 
 ### Ability — `actions/types/ability.gd`
 
-**Every authored deed is an `Ability`**: every class's and archetype's Skill, the class stand-in
-Actions, the four Humans' own three each, the Nightmares' deeds, every empowered form (a
-sub-resource of the deed it belongs to), and the effect an item has when used. It is told apart by
+**Every authored action is an `Ability`**: every class's and archetype's Skill, the class stand-in
+Actions, the four Humans' own three each, the Nightmares' actions, every empowered form (a
+sub-resource of the action it belongs to), and the effect an item has when used. It is told apart by
 data alone:
 
 | Export | Meaning |
 | --- | --- |
 | `harm`, `might`, `crit` | Damage `harm + attribute × might`, and the critical chance |
-| `doses: Array[ElementDose]` | Stacks of each element it lays on an **enemy** it lands on (§7); a deed aimed at a friend lays nothing, whatever its data says |
+| `doses: Array[ElementDose]` | Stacks of each element it lays on an **enemy** it lands on (§7); an action aimed at a friend lays nothing, whatever its data says |
 | `spends`, `spend_bonus` | An element whose stacks on the target it spends first, for half again the damage (`spend_bonus`) for each |
 | `mend`, `restores` | A pool it restores to a friend, `mend + attribute × might` (and what the actor's passives add for Life) |
 | `purge`, `cleanse` | On a friend: stacks of the last element they carry it takes off; or every stack and every harmful Condition |
@@ -347,7 +383,7 @@ stands for "all of them" wherever a verb counts:
 | Export | Meaning |
 | --- | --- |
 | `grants: Array[ConditionDose]` | Conditions put on at a level, each on whoever it lands on or on the user (`to_actor`), added to the level already worn when it `grows` |
-| `flurry` | A strike for every stack of any element the target carries, one at least (`strikes_on()`); what the deed lays, it lays once for each |
+| `flurry` | A strike for every stack of any element the target carries, one at least (`strikes_on()`); what the action lays, it lays once for each |
 | `cull_scale` | The damage multiplied against a target under half its Life |
 | `intent_bonus` | A share more damage for every enemy intent that names the user (`Entity.named_by()`) |
 | `gathers` | Stacks taken off the user's whole side and laid on the target: so many of each ally's last element, or all of them (`EVERY`) |
@@ -372,10 +408,10 @@ A **`ConditionDose`** (`characters/conditions/condition_dose.gd`) is a Condition
 on at (0 for its own turns), whether it goes on the user, and whether it grows; `change_on()` makes
 the `ConditionChange`, which remembers who laid it (`by()`). **`Echo`** (`actions/types/echo.gd`)
 is the one subclass: it repeats the last Action anyone else on the user's side took this round
-(`ActionRunner.last_deed_beside()`, never an item or another Echo), aimed afresh, in its plain form
+(`ActionRunner.last_action_beside()`, never an item or another Echo), aimed afresh, in its plain form
 or, when it `empowers`, its empowered one — it offers the orders the repeated Action would be aimed
 as with itself as the Action, the way `Use` does, and resolves through `Action.lent()`; with
-nothing to repeat it offers nothing. A hostile deed aimed at a side where someone wears a mirror
+nothing to repeat it offers nothing. A hostile action aimed at a side where someone wears a mirror
 (`Condition.reflect`, §7; `Entity.mirror()`) lands that share of itself on its own user instead,
 once (`_turn_back()`), and whatever that bursts is the mirror's bearer's.
 
@@ -390,7 +426,7 @@ entry in the string table.
 exports: every new verb is an export, a branch and a sentence. That is right for the kits the game
 has, and wrong for the seventy the kit draft asks for (KITS.md), many of which act at other
 moments than their own resolution. When those are approved the verbs should become a list of small
-effect resources a deed is composed of, each writing into the Outcome (ROADMAP.md).
+effect resources an action is composed of, each writing into the Outcome (ROADMAP.md).
 
 ### Use — `actions/types/use.gd`
 
@@ -437,7 +473,7 @@ one rule for where anyone stands; `arrange()` puts everyone there at once, and `
 both sides on from where they stood in the world (or from the wings) and returns how long it takes.
 Nobody moves during a fight; the fallen keep their places, a companion lying where they fell.
 
-**Where a unit stands is never a rule.** There is no reach and no adjacency: any deed can be aimed
+**Where a unit stands is never a rule.** There is no reach and no adjacency: any action can be aimed
 at any living unit its `target` allows. `Battle.FOOTPRINT` (20 × 24 m) is the ground the two lines
 need, which the world keeps dry, gentle and clear (§15); `STAGE` adds the lanes the sides march in
 along when a fight has no world spots.
@@ -525,7 +561,7 @@ keeps each once loaded. **Elements are laid on enemies, and stacks do nothing un
   the stacks burst (§8).
 - **Pure, and written down in one place.** `ElementBrew.of()` works a laying out and changes
   nothing; `record(outcome)` writes it into an Outcome — the stacks, each burst's blow or mend and
-  its Condition — so a deed's own doses, a mirror's turned-back ones and a Leshy's thorns all burst
+  its Condition — so an action's own doses, a mirror's turned-back ones and a Leshy's thorns all burst
   the same way. `ElementBrew.bursting()` is the brew of bursting what a target carries on the spot
   (Detonate).
 
@@ -553,7 +589,7 @@ bursts) went with the September 2026 rework; the burst is the one way elements p
 
 ### Rules — `characters/rules/rule.gd`
 
-**`Rule`** is the one interface behind everything that bends a fight without being a deed:
+**`Rule`** is the one interface behind everything that bends a fight without being an action:
 `Passive` (a race's, an archetype's, a trait's and a ring's) and `Condition` both extend it. What
 they share is on `Rule` — the name and its words, `hurt_scale` (how much harder blows land on the
 bearer: Broken 1.5), `boost` (added to the bearer's attributes: Inspired, an elixir) — and one
@@ -577,7 +613,7 @@ authored in the inspector:
 | `harm_ease` | Levels a harmful Condition lands lower by, not at all with none left | Adaptable (Human) |
 | `item_cut` | Power an Item costs the bearer less | Resourceful (Human) |
 | `burst_essence` | Essence regained for every burst the bearer sets off | Starborn (Faerie) |
-| `sweep_guard` | What the bearer's Guard is multiplied by against a deed aimed at their whole side | Weightless (Faerie) |
+| `sweep_guard` | What the bearer's Guard is multiplied by against an action aimed at their whole side | Weightless (Faerie) |
 | `life_price` | The share of whole Life an Essence costs when the bearer has none to pay with (`Entity.essence_reach()`, `spend()`) | Pact (Daemon) |
 | `prey_scale` | Damage multiplied against a target wearing anything harmful | Malice (Daemon) |
 | `regrowth` | A share of Life healed at the top of each of the bearer's turns | Rooted (Leshy) |
@@ -605,19 +641,19 @@ taken, poise worn, the attribute noted if it fells, the target's rules answering
 doses (poise worn by a weak element: a point a stack laid, as many as a burst takes), Conditions
 (`ConditionChange.land()`, which the planner's play-out uses too: a burst's at its level, whoever
 laid it remembered, a drawing one turning the bearer's intents), and spent items. Anyone at 0 Life
-falls (`felled`), with a beat of its own; a blow that fells asks its deed what follows
-(`Action.on_felled()`). `push()` pays the deed's Power and Essence (`Entity.spend()`, which also
-takes Confluence off) and records the order for the round (`last_deed_beside()`); `react()` queues
+falls (`felled`), with a beat of its own; a blow that fells asks its action what follows
+(`Action.on_felled()`). `push()` pays the action's Power and Essence (`Entity.spend()`, which also
+takes Confluence off) and records the order for the round (`last_action_beside()`); `react()` queues
 without paying. `last_laid` is the element laid last this turn.
 
-**A job acts its deed out by how it is delivered** (`Action.delivered()`), and the outcome lands
+**A job acts its action out by how it is delivered** (`Action.delivered()`), and the outcome lands
 where the acting says:
 
 | Delivery | What plays | The outcome lands |
 | --- | --- | --- |
-| `MELEE` | The actor runs up to within `STRIKE_GAP` (1.5 m, times the target's stature) of whoever it lands on (`EntityView.run_to()`, an even sprint at `RUN_SPEED` held between `RUN_LEAST` and `RUN_MOST`; `charged`), swings, turns for home `RECOVER_TIME` after the blow (`withdrew`) and is seated exactly where they stood, facing their enemies, neither run faster than `RUN_LIMIT` (three quarters) of what the body takes for a teleport (`Avatar.LEAP`). With less than `RUN_SHORT` left to run the target is struck from where the actor stands | `STRIKE_SHARE` of the way through the swing |
+| `MELEE` | The actor runs up to within `STRIKE_GAP` (1.5 m, times the target's stature) of whoever it lands on (`EntityView.run_to()`, an even sprint at `RUN_SPEED` held between `RUN_LEAST` and `RUN_MOST`; `charged`), swings, **jumps back home** `RECOVER_TIME` after the blow (`EntityView.hop_to()`: an arc, in the air's pose, never turning, so they keep facing whom they struck; `HOP_SPEED` held between `HOP_LEAST` and `HOP_MOST`; `withdrew`) and is seated exactly where they stood, facing their enemies, the run never faster than `RUN_LIMIT` (three quarters) of what the body takes for a teleport (`Avatar.LEAP`). With less than `RUN_SHORT` left to run the target is struck from where the actor stands | `STRIKE_SHARE` of the way through the swing |
 | `RANGED` | The cast plays where the actor stands and, `RELEASE_SHARE` of the way through it, a `Projectile` flies from their chest to every target's (`loosed`, which the battle adds to the scene), all arriving together | As it arrives, `flight` after the release (the farthest target's distance at `SHOT_SPEED`, held between `FLIGHT_LEAST` and `FLIGHT_MOST`) |
-| `IN_PLACE` | The deed plays where the actor stands | `STRIKE_SHARE` of the way through it |
+| `IN_PLACE` | The action plays where the actor stands | `STRIKE_SHARE` of the way through it |
 
 A reaction with nobody acting it (a burst, a turn's upkeep) keeps its short beat; one that is
 someone's blow from afar (Elinor answering a blow on the enemy she marked) looses a bolt that lands with it.
@@ -631,13 +667,13 @@ still to come. **`instant`** skips all of it — every mark stays at nothing and
 once — which is what `resolve_all()` (the probes' fast-forward) and `TurnCycle.rush()` set. The
 `Projectile` (`battle/projectile.gd`) flies on its own clock along a low arc and tells nobody when
 it arrives; it is a placeholder for the real effects, a glowing sphere with a trail and a burst in
-the colour of the first element the deed lays.
+the colour of the first element the action lays.
 
 **Break** (GAME.md): a Nightmare's `poise` loses a point for every stack laid of an element it is
 `weak_to`, as many as the stacks when it bursts, 1 for a critical, 1 for a blow of at least
-`Nightmare.heavy()` (a quarter of its Life unless authored), and whatever the blow's deed wears
+`Nightmare.heavy()` (a quarter of its Life unless authored), and whatever the blow's action wears
 outright (`Hit.wear`, Sunder). At none it wears **Broken** (skips its next turn, `hurt_scale 1.5`)
-and the runner emits `broke`; a deed that says so gets its Power back for it (`_refund()`). Once
+and the runner emits `broke`; an action that says so gets its Power back for it (`_refund()`). Once
 that turn has passed, `TurnCycle.open_turn()` makes its poise whole again and marks it `rallied`,
 which sorts it first in the next round. Characters have no poise. (GAME.md called this Fracture until September 2026; Fracture
 is Earth's burst now.)
@@ -654,7 +690,7 @@ is Earth's burst now.)
 | `Round` | `open_round()`: number up, queue sorted by Dexterity | `Turn` |
 | `Turn` | — | verdict → `Finish`; queue empty → `Close`; else `open_turn(unit)`, then `Player` or `Enemy`, or the next unit when it `skips` |
 | `Player` | Hands the unit to `PlayerController` | waits on the runner; End Turn or a fall → `Turn`, and nothing else |
-| `Enemy` | Holds a beat | asks `Tactics.plan()` (which holds to the declared intent first, §12) and `commit()`s it, and plans again once it has played; no plan, or as many deeds as a turn may be declared with (`Tactics.STEPS_MOST`), → `Turn` |
+| `Enemy` | Holds a beat | asks `Tactics.plan()` (which holds to the declared intent first, §12) and `commit()`s it, and plans again once it has played; no plan, or as many actions as a turn may be declared with (`Tactics.STEPS_MOST`), → `Turn` |
 | `Close` | `close_round()` (nothing ticks on the field) | `Round` |
 | `Finish` | Sleeps the controller, `Battle.hail()`, holds, then `Battle.finish()` | — |
 
@@ -689,18 +725,18 @@ loss.
 | --- | --- |
 | `Idle` | Not the player's turn; lets go of everything |
 | `Chosen` | The battle menu is up and nothing is held; the menu's keys are the HUD's (§17) |
-| `Aiming` | A deed is held: `target_left` and `target_right` (Q and E, L1 and R1) and left and right walk `aimed` along `candidates()`; `move_down` or a right click lets the deed go; on its way out the state says `picked(null)`, once. Whatever it takes it marks handled |
+| `Aiming` | An action is held: `target_left` and `target_right` (Q and E, L1 and R1) and left and right walk `aimed` along `candidates()`; `move_down` or a right click lets the action go; on its way out the state says `picked(null)`, once. Whatever it takes it marks handled |
 | `Busy` | Waits on the runner, then back to `Chosen` for as long as the unit stands: only End Turn leaves the turn |
 
-`aim_with(deed, option, empower)` takes a deed up (the HUD calls it; the Item's option names the
+`aim_with(action, option, empower)` takes an action up (the HUD calls it; the Item's option names the
 article), in its empowered form when asked and it has one. **What it could be aimed at is worked
 out once, there** — its orders, and `candidates()`, the units they name one by one, left to right
 as they stand on screen — since nothing on the field moves while the player aims; taking up what
-is already held (`holds()`) changes nothing, and neither does a deed with nothing to aim at.
+is already held (`holds()`) changes nothing, and neither does an action with nothing to aim at.
 `press()` commits whatever is aimed at through `give()`, which says `committed` and hands the
-outcome to `Battle.commit()`: **the HUD calls it when the held deed's own slot key is pressed
+outcome to `Battle.commit()`: **the HUD calls it when the held action's own slot key is pressed
 again**, and the Battle when a plate or a card is clicked. `refresh_targets()` lights every unit
-the deed can reach (`LIT`) and everyone it would land on as it is aimed now (`HOVER`,
+the action can reach (`LIT`) and everyone it would land on as it is aimed now (`HOVER`,
 `Outcome.touched()`) — ring under the body, gold edge on the plate or card. `hover()` moves the
 aim and says `glanced`, which the Battle answers by repainting the cards and leaning the camera;
 nothing is worked out while the player merely waits. End Turn (`end_turn`) is the controller's
@@ -711,11 +747,11 @@ own, taken in any state but `Busy`.
 **With nothing held, the target keys watch another ally** (`Battle.shift_focus()`); while the
 camera is on one who is not acting, `minded()` refuses every order and the menu steps aside.
 
-**Readying and facing.** While a deed is aimed the actor holds it in a looping ready pose
-(`EntityView.ready_for()`, `READY_POSES` by the deed's `pose`: crouched to spring for a blow, a
+**Readying and facing.** While an action is aimed the actor holds it in a looping ready pose
+(`EntityView.ready_for()`, `READY_POSES` by the action's `pose`: crouched to spring for a blow, a
 hand held out for a cast, the item held up for the Item — placeholder clips from the shared
 library) and turns to square up to whoever is aimed at (`Battle._lean()`), or to the middle
-of the enemies for a deed on a whole side. When the deed plays it turns to its target again
+of the enemies for an action on a whole side. When the action plays it turns to its target again
 (`_on_began()`), so a strike lands the way it is aimed.
 
 ---
@@ -749,7 +785,7 @@ was caught unaware — and enlists the party from `GameState.save_data.party()`.
 `Battle._shot()`) and takes the **room shot** (`battle/room_shot.gd`), which is Expedition 33's
 frame found by search rather than by hand: close behind the ally and to their right, the command
 screen standing just right of them at their shoulder, the enemies ahead. `RoomShot.solve()` tries
-seats from 2.5 m back outward (`BACKS`), looks down from 8° to 20°, turns either side, the screen
+seats from 4 m back outward (`BACKS`), looks down from 8° to 20°, turns either side, the screen
 at the shoulder or a little higher and at three scales, and takes the first shot in which the
 ally's head is in frame, the screen stands whole between the turn order and the party's cards
 (`ROOF`, `FLOOR`) clear of the ally's upper body, and every enemy stands whole in frame under the
@@ -760,42 +796,42 @@ screen `BattleHud.board_used()` says is in use, the lens, the window, where ever
 how big the plates are: `_refresh_room()` hashes them), and takes about a tenth of a millisecond;
 `room_fits()` says whether any shot fitted, and when none does it keeps the farthest, steepest
 one. `board_frame()` and `board_metres()` hand the `CommandScreen` where to stand and how large.
-**While the ally aims** a deed (`take_aim()`, driven by the controller's `picked`) the command
-screen is gone and the camera draws in close behind their shoulder as if helping them sight it
-(`aim_back` 1.75 m, `aim_side` 0.75 m, `aim_high` 1.75 m), looking straight at the chest of
-whatever they aim at (`Battle._lean()` follows the target), which swings round with the aim. A deed that starts playing takes it
+**While the ally aims** an action (`take_aim()`, driven by the controller's `picked`) the command
+screen is gone and the camera draws in behind their shoulder as if helping them sight it
+(`aim_back` 3.75 m, `aim_side` 1.25 m, `aim_high` 2.1 m), looking straight at the chest of
+whatever they aim at (`Battle._lean()` follows the target), which swings round with the aim. An action that starts playing takes it
 back over the shoulder (`over_back`, `over_side`, `over_high`), leaning at the target. **While an
-ally's deed is acted out it chases** (`chase()`, `_chase_shot()`): right behind an ally running in
-to strike (the runner's `charged`: `chase_back` 4 m behind, `chase_side` 1 m to their right,
+ally's action is acted out it chases** (`chase()`, `_chase_shot()`): right behind an ally running in
+to strike (the runner's `charged`: `chase_back` 5 m behind, `chase_side` 1 m to their right,
 `chase_high` 2 m up, looking at the chest of whom they run at, easing fast at `CHASE_EASE`) until
-they turn for home (`withdrew`), and after a single bolt an ally looses the moment it leaves them
+they jump back (`withdrew`), and after a single bolt an ally looses the moment it leaves them
 (`loosed`: `shot_back` 2.5 m behind it and `shot_high` 0.5 m over it) until the stack settles. The
 way it is headed is kept once it is all but there, so the shot does not spin as it arrives. A
-foe's deed, and a volley at a whole side, are watched from the shot already up. In front of
+foe's action, and a volley at a whole side, are watched from the shot already up. In front of
 an acting **foe** it sits behind the party looking past them at it. The **field** shot frames the
 walk-on and the victory. It leans toward whatever is aimed at (`mark()`), pushes in on a fall (`punch()`),
 shakes on a critical (`jolt()`, which the setting turns off), and never sinks into the ground;
 `snap()` puts it at its goal at once.
 
 **Every foe says what its whole next turn will be** (GAME.md, Intents). `Battle.declare(unit)`
-asks the brain for its turn, deed after deed, each an `Intent` (`battle/intent.gd`: a deed, plain
+asks the brain for its turn, action after action, each an `Intent` (`battle/intent.gd`: an action, plain
 or empowered, whom it names, and its forecast), and keeps them in order on `Entity.declared`; the
 party declares nothing. It runs for every foe when a round opens, for a foe when its turn closes,
-and again for anyone one of whose deeds names someone who falls (except the unit acting, which
+and again for anyone one of whose actions names someone who falls (except the unit acting, which
 replaces the step as it comes). A foe that wears a Condition that `draws` (§7) has every
 single-target hostile step turned onto whoever laid it (`draw_intents()` → `Intent.retarget()`, worked
 out on the Power its turn will open with), when the Condition lands and whenever it declares. A foe
 that had nothing worth declaring when it last tried (every blow of its would have come back off a
 mirror) tries again at every turn that opens (`_on_turn_opened()`), so nobody acts unannounced. `show_intents()` repaints it: a line over the foe's plate for
-every deed ("Bleeding Crunch > Wanderer", the same deed at the same mark running on as one line,
+every action ("Bleeding Crunch > Wanderer", the same action at the same mark running on as one line,
 "×3", ", empowered" when it will be, "(n)" added when anyone in the party has Foresight), and on
 the party card of everyone any of them means harm **a red alert naming it** ("! Targeted by Husk,
-Wraith", `Entity.threats`, `PartyCards._warn()`). A deed on every enemy names the whole party. The line along the ground and the red ring under the target that used to show it
+Wraith", `Entity.threats`, `PartyCards._warn()`). An action on every enemy names the whole party. The line along the ground and the red ring under the target that used to show it
 were dropped (Roberto: the words over the foe already say it).
 
-**The fight narrates itself** — every deed (said to be empowered when it is), burst, spending,
+**The fight narrates itself** — every action (said to be empowered when it is), burst, spending,
 Break and fall is told in the log — and **feels** its blows: a flash and a number on every hit
-(orange on a critical), a hit-stop and a jolt on criticals and falls, the element's name floating
+(orange on a critical), **a hit-stop and a jolt on every blow** (`_hitstop()`: time all but stopped, `STOP_SCALE`, for `HIT_STOP`, longer on a critical and longest on a fall, a longer stop taking a shorter one's place; never while the runner acts nothing out), the element's name floating
 up with its stacks, and "FIRE BURST 4" over whoever a burst goes off on. `_on_felled` lays a
 companion down, sinks anything else, and pushes the camera in.
 
@@ -809,10 +845,10 @@ Character has left, the spoils), hands it to `GameState.finish_battle()`, shows 
 
 A `Tactics` resource sits on a Nightmare (or a Character the AI plays). `plan(actor, battle)` takes
 the next step of what it declared (`hold_to()`): the step itself while its mark still stands and it
-can be paid for, else the best deed that takes its place, else the step is dropped. A unit that
-declared nothing takes the best of every order of every deed, plain and empowered
+can be paid for, else the best action that takes its place, else the step is dropped. A unit that
+declared nothing takes the best of every order of every action, plain and empowered
 (`Action.orders(actor, battle, empower)`), resolved through `outcome()` and scored — or nothing,
-when nothing beats `stir_edge`. The enemy phase takes a step off `Entity.declared` with every deed
+when nothing beats `stir_edge`. The enemy phase takes a step off `Entity.declared` with every action
 it commits, and ends the turn once none is left.
 
 ```
@@ -831,9 +867,9 @@ worth = expected damage × harm_weight          capped at what the target can st
 
 **Saying it first.** `declare()` plays the unit's next turn out: every unit's state is saved
 (`Entity.state()`, a typed `EntityState`: pools, poise, kept Power, falls survived, stacks,
-Conditions and who laid them — **a new thing a deed can change is added there, once, or the
+Conditions and who laid them — **a new thing an action can change is added there, once, or the
 planner leaks it**) and made `quiet` (no `changed`, no popups), the unit's Power refilled as its
-turn would (`renew()`), and then, up to `STEPS_MOST` (4) times, the best deed worth over
+turn would (`renew()`), and then, up to `STEPS_MOST` (4) times, the best action worth over
 `DECLARE_EDGE` is taken and played out on the field (`Tactics.suppose()`: its blows at their plain
 amount, pools, stacks and Conditions, landed through the same `ConditionChange.land()` the runner
 uses), so the next step is worked out on the field the last one leaves — stacks laid by one step
@@ -866,7 +902,7 @@ The sheet follows `documents/GAME.md`. Three objects, deliberately separate:
 | Object | Lives | Holds |
 | --- | --- | --- |
 | `Character` (`characters/character.gd`) | Authored in `characters/roster/` (and `characters/npcs/`), copied into the run | Name, cognomen, story, portrait, gender, model, outfit (a name only, today), race, class, archetypes, trait tree and traits, `signature` (their own Actions, `SLOTS` 4 at most), `points` put into attributes by levelling, level, `hurt` and `strain` (the Life and Essence a fight left spent; Power is never carried), scars, up to five `rings` (`RING_SLOTS`; `wear()`, `strip()`, `ring_room()`, every one's passive counted), `in_party` |
-| `Nightmare` (`characters/nightmare.gd`) | On disk, shared | Life, Power, Essence, Guard and attributes outright; poise and `heavy_blow`; `weak_to` and `resists` (element keys); immunities; its deeds; its brain; experience, Sora and loot; `stature` |
+| `Nightmare` (`characters/nightmare.gd`) | On disk, shared | Life, Power, Essence, Guard and attributes outright; poise and `heavy_blow`; `weak_to` and `resists` (element keys); immunities; its actions; its brain; experience, Sora and loot; `stature` |
 | `Entity` (node) | One battle | Life, Power and Essence as they stand, stacks in order, Conditions (for turns or at a level) and who laid them (`layers`), poise, the intent it declared, its Actions and its Skills (`menu(group)`), and what all it carries adds up to, worked out once and kept (§8) — built from a `character` **or** a `nightmare`; every change emits `changed`. `state()` and `restore()` hand the planner a typed `EntityState` (§12) |
 | `EntityView` (its child `View`) | One battle | How that Entity looks: the body and its poses, the ring, the plate with an icon for every stack and a chip for every Condition (`mark_all()`, `stack_icon()`, placeholder squares with the element's initial), the intent line, floating numbers, the head turned toward whoever is acting or aimed at (`_gaze_target()`), the flash and the fall, turning and walking it; repaints on `changed`, never changes the fight |
 
@@ -897,7 +933,7 @@ initiative = Dexterity                       Nightmares' too, from their attribu
 **There is no Attack**: nothing in the game is `basic`, and no command is one. `Character.actions()`
 is their own Actions (or their class's stand-ins while `signature` is empty), then what their
 traits grant, `SLOTS` (4) at most; `Character.skills()` their class's two and one from each
-archetype, 4 at most with the second archetype of level 5; `deeds()` both and the Item;
+archetype, 4 at most with the second archetype of level 5; `all_actions()` both and the Item;
 `passives()` the race's two, one from each archetype, the traits' and one a ring worn, at its
 tier. The race Passives and the class Skills are KITS.md's as drafted. **The archetypes' Skills are
 stand-ins** under the names KITS.md drafts, each with an empowered form, and their Passives are
@@ -2021,13 +2057,13 @@ placeholders waiting for what goes in them.
 
 | Piece | Where | Shows |
 | --- | --- | --- |
-| `BattleHud` | Battle (`interface/battle/hud.gd`) | In the project's own Godot theme: the turn order and the round across the top (`TurnStrip`), the battle menu on the command screen beside the acting character — its row of pages, four cards, the keyword boxes of the card looked at, Empower and End Turn — the keys for the aim along the foot while a deed is held, the log at the top right, the party's cards along the bottom right. **It takes the menu's keys itself** (`_unhandled_input()`: the four slots, the pages, looking up and down, Empower) and names each beside what it does in the words of the device last touched (`Settings.prompt_for()`, repainted on `Settings.device_changed`). Nothing it shows while the player chooses covers an enemy or its plate: it tells the camera how much of the screen is in use (`board_used()`, `BattleCamera.make_room()`) and the room shot keeps that clear (the menus probe checks it as the camera really sees it); while a deed the player gave plays out, the menu steps aside and comes back on the page it was on (`committed`) |
+| `BattleHud` | Battle (`interface/battle/hud.gd`) | In the project's own Godot theme: the turn order and the round across the top (`TurnStrip`), the battle menu on the command screen beside the acting character — its row of pages, four cards, the keyword boxes of the card looked at, Empower and End Turn — the keys for the aim along the foot while an action is held, the log at the top right, the party's cards along the bottom right. **It takes the menu's keys itself** (`_unhandled_input()`: the four slots, the pages, looking up and down, Empower) and names each beside what it does in the words of the device last touched (`Settings.prompt_for()`, repainted on `Settings.device_changed`). Nothing it shows while the player chooses covers an enemy or its plate: it tells the camera how much of the screen is in use (`board_used()`, `BattleCamera.make_room()`) and the room shot keeps that clear (the menus probe checks it as the camera really sees it); while an action the player gave plays out, the menu steps aside and comes back on the page it was on (`committed`) |
 | `CommandScreen` | Battle (`interface/battle/command_screen.gd`, `%Screen` over the `%Board` SubViewport) | The menu and the keyword boxes are laid out on `Board`, a SubViewport 896 × 820 drawn off screen (rendered at the window's own sharpness through `size_2d_override`), and `Screen` draws it as **a flat panel standing in the scene** where the camera's room shot puts it (`BattleCamera.board_frame()`), turned so its far side runs away (`board_turn` 16°): each frame it is seen through the camera as an 8 × 8 grid of cells (`canvas_item_add_triangle_array`), eased after where it should stand rather than riding the lens, so it holds its place in the world while the camera moves, shakes or pushes in. It is drawn in the interface rather than the 3D pass so its text keeps the full resolution (the 3D is drawn at 0.6 of it on Low) and no fog, tone mapping or bloom touches it; `Blend_premultiplied` draws the transparent board's colours right. **Input**: only the pointer is carried onto the board, through the panel's plane (`to_board()`, `push_input`), and not under the pause menu; keys and buttons never are, since nothing on the board takes the keyboard focus. `to_screen()` says where a board point is seen |
 | Turn order | Battle (`TurnStrip`, `interface/battle/turn_strip.gd`) | One boxed portrait per unit in turn order with its Life bar under it, and below it a small tinted square for every element stack (grouped, in the order they burst) and every Condition; the acting one first, larger and edged in gold, allies edged blue and foes red; under it "Round N". `TurnStrip.skin()` is the small rounded fill the party cards and the keyword boxes use too |
-| The menu | Battle (`BattleHud`, `MenuEntry`) | **Three pages, Actions, Skills and Items** (`PAGES`, `Entity.GROUPS`), named along the head with the keys that turn them at either end, the open one in gold; under them **four wide cards**, one an entry (`DeedCard`, `interface/battle/deed_card.gd`), the way Expedition 33 lays out its skills — the key of its slot, its name, whom it is aimed at (`Action.aim_text()`) and its price in Power along the top, and **what it does in plain words** read off its data under that (`Action.summary()`: whole sentences, or the deed's own `rules`, which the kits probe checks), its keywords coloured; a slot the page does not fill is a faint empty frame, so the four keys always stand where they do. The Items page lists the bag one article an entry (`MenuEntry.of_item()`) and scrolls past four (`_first`), saying how; it has no Empower. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2"). **The card looked at is lit and explained** in boxes beside the page, level with it (`Glossary`, `interface/battle/glossary.gd`): its flavour first, then its **empowered form** and its Essence, then every element and Condition it names, by its own resource's name and blurb, and the fundamentals, attributes and rules (the burst, poise) it leans on — as many as the page's height (or `GLOSSARY_LEAST`) holds, the last (the pools) dropped first, since that room is what the camera keeps clear. Along the foot, **Empower** (`toggle_empower()`), which rewrites every card that has an empowered form into it — "…, empowered", what the form does, "n Power · m Essence" — and takes the deed up empowered; and **End Turn**. Nothing on the board takes the keyboard focus (`DeedCard` is `FOCUS_NONE`); the mouse can click a card or either button |
-| Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name, its Life bar reading "n / m" and under it an icon for every element stack, in the order they burst (placeholder squares with the element's initial, `EntityView.stack_icon()`), and a chip for every Condition with its level; its intent above, a line a deed of its next turn ("Bleeding Crunch > Wanderer  ×2"), warm when it means harm. The name turns gold under the aim, and a **target mark** (`TargetMark`, `interface/battle/target_mark.gd`) breathes on the chest of whoever the deed would land on — red when hostile, blue on a friend, on every unit a deed on a whole side reaches. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off, and are not even painted (`EntityView.dress()`) |
+| The menu | Battle (`BattleHud`, `MenuEntry`) | **Three pages, Actions, Skills and Items** (`PAGES`, `Entity.GROUPS`), named along the head with the keys that turn them at either end, the open one in gold; under them **four wide cards**, one an entry (`ActionCard`, `interface/battle/action_card.gd`), the way Expedition 33 lays out its skills — the key of its slot, its name, whom it is aimed at (`Action.aim_text()`) and its price in Power along the top, and **what it does in plain words** read off its data under that (`Action.summary()`: whole sentences, or the action's own `rules`, which the kits probe checks), its keywords coloured; a slot the page does not fill is a faint empty frame, so the four keys always stand where they do. The Items page lists the bag one article an entry (`MenuEntry.of_item()`) and scrolls past four (`_first`), saying how; it has no Empower. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2"). **The card looked at is lit and explained** in boxes beside the page, level with it (`Glossary`, `interface/battle/glossary.gd`): its flavour first (under its name alone), then its **empowered form** and its Essence, then every element and Condition it names, by its own resource's name and blurb, and the fundamentals, attributes and rules (the burst, poise) it leans on — as many as the page's height (or `GLOSSARY_LEAST`) holds, the last (the pools) dropped first, since that room is what the camera keeps clear. Along the foot, **Empower** (`toggle_empower()`), which rewrites every card that has an empowered form into it — "…, empowered", what the form does, "n Power · m Essence" — and takes the action up empowered; and **End Turn**. Nothing on the board takes the keyboard focus (`ActionCard` is `FOCUS_NONE`); the mouse can click a card or either button |
+| Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name, its Life bar reading "n / m" and under it an icon for every element stack, in the order they burst (placeholder squares with the element's initial, `EntityView.stack_icon()`), and a chip for every Condition with its level; its intent above, a line an action of its next turn ("Bleeding Crunch > Wanderer  ×2"), warm when it means harm. The name turns gold under the aim, and a **target mark** (`TargetMark`, `interface/battle/target_mark.gd`) breathes on the chest of whoever the action would land on — red when hostile, blue on a friend, on every unit an action on a whole side reaches. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off, and are not even painted (`EntityView.dress()`) |
 | `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: name, Life bar, "n / m pw  n / m es  g% gd" (Power, Essence and Guard) and the same stack icons and Condition chips. The watched ally's card leads at the right edge at full size, edged in gold; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). A red tab over a card names every foe whose declared intent falls on that ally ("! Targeted by Husk, Wraith"). A card is how the mouse aims at an ally: edged blue when it can be aimed at, gold under the pointer |
-| The aim | Battle (`BattleHud._on_picked`) | Once a deed is taken up the command screen steps aside whole: only the aim is left — the lit targets, the mark on the chest of whoever it lands on, and along the foot its keys, named for the device in hand ("Q and E choose the target    1 again to confirm    S to go back"). Nothing previews what the deed will do. Down brings the page back, as it was |
+| The aim | Battle (`BattleHud._on_picked`) | Once an action is taken up the command screen steps aside whole: only the aim is left — the lit targets, the mark on the chest of whoever it lands on, and along the foot its keys, named for the device in hand ("Q and E choose the target    1 again to confirm    S to go back"). Nothing previews what the action will do. Down brings the page back, as it was |
 | Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Aeron defies!") |
 | `WorldHud` | World, tower, loft | Day, Sora, the interact prompt, a news line ("Gwendolyn joins you"), the corner map |
 | `Tooltip` | Tower | Hover card for a resident |
@@ -2062,7 +2098,7 @@ with no row of pages to turn, so a page keeps every key for itself — Page Up a
 | **Inventory** (`stores`) | GAME.md's pockets across the top — All, Rings, Consumables, General, Mystic, Key — turned with `tab_left` / `tab_right` (Page Up, Page Down) or clicked. Each row: the item, its category, what it does, who wears it; a ring **Put on** whoever is shown, a potion **Use**d on them, the Tonic of Rebirth **Drink**, which turns the rows into the respec: pick a class, then one of its archetypes, and the Character is reborn at level one. On the right stands whoever is shown, rendered live in a `DialogueBust`, with their outfit, and **five ring slots in a row under them** (`Slots`): a worn ring's slot takes it off, an empty one opens the Rings pocket, and a ring is put on into the next free slot, refused when all five are taken. **Who is shown is picked on a reel**, the way Breath of the Wild turns its tabs (`Who`/`Reel`, `turn_bearer()`): them large in the middle with their name, the one either side smaller beside the key that brings them in (`focus_left` / `focus_right`, Z and C, their bound labels) and pressed to bring them in, sliding along as it turns; it runs through the party as it marches and then everyone at the tower by race (`bearers()`, `GameState.by_race()`), the Dreamer first, those at the tower in greys as on the Party page (`Widgets.greyscale()`) |
 | **Journal** | The quest log — empty until quests exist (GAME.md's NPCs hand them out; roadmap §2), with the day, the difficulty and what has been beaten and found beneath it |
 | **Map** (`atlas`) | The whole aerial sheet, the Tower and the party marked on it, and the player's own **pins**: click the sands to set one, click a pin to lift it, one button lifts them all. They are kept on the run and saved |
-| **System** | **Five pockets of its own** (`TabStrip`, turned with Z and C like the inventory): **Saves** — the three save slots, each reading who leads, the day and the difficulty, with Save and Load (both refused while a battle is underway, `GameState.battle_request`); **Sound** — the three bus volumes; **Graphics** — fullscreen, window size, screen shake, the quality (Low, Medium, High) and the six look toggles; **Controls** — the key mapping, every bindable action, clashes in red, and a restore; **Leave** — back to the title, or out of the game. The Sound, Graphics and Controls pages are the shared `SettingsPage` scenes under `interface/settings/`, the same three the title's `SettingsWindow` panel holds |
+| **System** | **Five pockets of its own** (`TabStrip`, turned with Z and C like the inventory): **Saves** — the three save slots, each reading who leads, the day and the difficulty, with Save and Load (both refused while a battle is underway, `GameState.battle_request`); **Sound** — the three bus volumes; **Graphics** — fullscreen, window size, screen shake, the quality (Low, Medium, High, Ultra), the antialiasing and the eight look toggles; **Controls** — the key mapping, every bindable action, clashes in red, and a restore; **Leave** — back to the title, or out of the game. The Sound, Graphics and Controls pages are the shared `SettingsPage` scenes under `interface/settings/`, the same three the title's `SettingsWindow` panel holds |
 
 **The title is the world itself** (`interface/screens/title.tscn`, after Sea of Stars' main menu):
 the night (`world/night.tscn`), the terrain, the rock formations, the sea, the pools and rivers
@@ -2139,7 +2175,7 @@ the code and the data is the source language, and no translation ships yet. The 
   string (the new-game panel lights its pickers that way, which works only because it compares
   the source strings).
 - **A control whose text is built from translated parts turns its own translation off**
-  (`auto_translate_mode` Disabled): the sheet's rich text and a deed card's, whose markup would
+  (`auto_translate_mode` Disabled): the sheet's rich text and an action card's, whose markup would
   otherwise be read as words, and the game's name on the title, which is a name.
 - **The string table** is `locale/messages.pot`, written by `python3 tests/strings.py` from the
   `tr()` calls, the constants of display text it lists (`DISPLAY_CONSTANTS`: the difficulties,
@@ -2286,7 +2322,7 @@ the code and the data is the source language, and no translation ships yet. The 
   the surf and the seagrass. A full meadow cost 1.1–2.3 ms where it filled the view, once the
   clump noise was two noises rather than a Voronoi of nine cells a vertex. With vsync on a 60 Hz
   screen that is a steady 16.7 ms; a 120 Hz screen allows 8.3 ms, which the game does not yet make. SSR and SSIL are off: at this
-  angle, on matte sand, they cost more than they showed. Those numbers were taken with the old
+  angle, on matte sand, they cost more than they showed (they are the Ultra tier's now, opt-in: §3, Settings). Those numbers were taken with the old
   high camera; the continent's regions under the low one are measured in §15a.
 - **Atmosphere.** The vignette is the environment's (§4); the dust motes that drifted round the
   leader were taken out with the blown sand. Glow is now crossed on purpose by relics (emission 2.5), every body's hit
@@ -2335,7 +2371,7 @@ the code and the data is the source language, and no translation ships yet. The 
   the nearest thing of interest within 10 m (`Avatar.INTERESTS`: the figures of a pack, relics, NPCs,
   each with its `gaze_point()`), and in a fight each body looks at whoever is acting, while it acts
   at whomever it aims at, otherwise at the nearest enemy (`EntityView._gaze_target()`); standing
-  still it may **rest** in a looping pose for a lingering party or a fighter readying a deed
+  still it may **rest** in a looping pose for a lingering party or a fighter readying an action
   (`rest()`, `RESTING`: `wait` with the arms folded, `squat`, `guard`, `shield`, `poise` (a crouch,
   the library's sword block; its mid-air ninja idle floated the body), `channel`, `lantern`,
   `torch`, `kneel` or `aim`, a hand held out).
@@ -2349,7 +2385,7 @@ the code and the data is the source language, and no translation ships yet. The 
   and a mark on the chest whoever the aim lands on. A felled Nightmare fades; an Unconscious ally
   lies down, dimmed.
 - **Feel.** `BattleCamera.jolt()` shakes gently (respecting the setting), `BattleCamera.punch()` leans the camera
-  into a body that just went down, a hit-stop drops time scale on crits and deaths, and
+  into a body that just went down, a hit-stop all but stops time on every blow, longer on crits and deaths, and
   `EntityView.flash/show_popup/sink/collapse/cheer` handle hits, numbers, deaths and the victory hop through the
   unit's `Avatar`.
 - **Staging.** A fight opens on a walk-on (`Formation.march_in()`) under a wide shot and closes on a
@@ -2372,16 +2408,16 @@ the code and the data is the source language, and no translation ships yet. The 
 
 | Action | Keyboard | Controller | Used by |
 | --- | --- | --- | --- |
-| `move_up/down/left/right` | W A S D, arrows | Left stick, D-pad | Walking; in battle, left and right turn the menu's page and up and down look along it; once a deed is held, left and right walk the aim and down lets it go |
+| `move_up/down/left/right` | W A S D, arrows | Left stick, D-pad | Walking; in battle, left and right turn the menu's page and up and down look along it; once an action is held, left and right walk the aim and down lets it go |
 | `interact` | E | Y (Triangle) | Doors, stations, residents, NPCs, lingering companions, dialogue — moved to Triangle for the jump, as Elden Ring has it |
 | `jump` | Space | A (Cross) | Jump; the party jumps a beat after |
 | `dash` | Shift | B (Circle) | A tap dashes (in mid-air too; down a slope it drops into a slide); held, it runs half again as fast, and keeps a slide going. The party follows. Bindings saved as `slide` are read as `dash` |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button outside a fight |
 | `cancel` | Right mouse, Backspace, Q | B (Circle) | Back out of a list or a panel outside a fight |
-| `slot_1` … `slot_4` | 1 2 3 4 | X Y B A (Square, Triangle, Circle, Cross) | Battle: take up the entry in that slot of the open page; the held deed's own slot again commits it |
+| `slot_1` … `slot_4` | 1 2 3 4 | X Y B A (Square, Triangle, Circle, Cross) | Battle: take up the entry in that slot of the open page; the held action's own slot again commits it |
 | `target_left` / `target_right` | Q / E | L1 / R1 | Battle: walk the aim to the previous or next target; with nothing held, watch the previous or next ally |
 | `empower` | Shift | L2 | Battle: Empower on or off, on the Actions' and the Skills' pages |
-| `end_turn` | Space, Enter, KP Enter | R2 | Battle: end the turn, in any state but while a deed plays |
+| `end_turn` | Space, Enter, KP Enter | R2 | Battle: end the turn, in any state but while an action plays |
 | `pause` | Escape | Start | The pause menu: the overlay, and closing it all from a page |
 | `tab_left` / `tab_right` | Page Up / Page Down | L2 / R2 | Turn the Inventory's pockets. The pause pages no longer turn: they are chosen on the overlay |
 | `focus_left` / `focus_right` | Z / C | L1 / R1 | Turn the Inventory's reel of Characters, and the pockets of the System page and the settings panel |
@@ -2428,7 +2464,7 @@ Every number here exists to be overwritten.
 | --- | --- |
 | Costs | Class Skills 1 and 2 Power; archetype Skills 2 (One-Two and Shift 1, Showstopper and Miracle 3); a character's own and the stand-ins 1, 2 and 3; an item 2 Power (1 for a Human); empowered forms 1 or 2 Essence |
 | Damage | Class Skills: Cleave 5 + half Strength (half of it on the neighbours, all of it empowered), Sunder 6 + half past Guard, Backstab 4 + half, Exploit 6 + half and half again a stack, Amplify 2 + half; archetype Skills 2–6 + half the attribute (KITS.md has every one); the class stand-ins 5–8 + half; the Humans' own: Toriad and Berlewyg 6 + half Strength (Berlewyg half again an intent naming Aeron); Neidio 3 + a quarter a strike, Elinor's answer to a blow on the enemy she marked 2 + a quarter, Helfa 10 + Dexterity (double under half Life, empowered); Llewyrch 3 + half; Campwaith 6 + half and a mend of 4 + half, half again a Stanza; Mirrored a half, Mirrored Whole all; Marked 2 (4) levels, Momentum one Action free, Burdened one Power dearer |
-| Criticals | `5%` unless a deed says more, `× 1.5`; Precision +10%; Backstab certain on a target not looking |
+| Criticals | `5%` unless an action says more, `× 1.5`; Precision +10%; Backstab certain on a target not looking |
 | Race passives | Lone Light +1 Power an empty place; Lucid once a fight; Adaptable a level off a harm; Resourceful an Item 1 Power less; Starborn 1 Essence a burst; Weightless Guard × 2 against a sweep; Pact a tenth of Life an Essence; Malice × 1.25 on the afflicted; Rooted 5% of Life a turn; Thornhide 1 Bramble; Cataclysm a stack more a burst; Scales half a burst; Mountain; Shelter a quarter off a sweep for the neighbours |
 | Class Skills | Mend 4 + half Psyche, double under half Life; Absolve 3 Life a stack taken; Sunder 1 poise (2 empowered); Amplify 1 stack (2) |
 | Elements | At most 3 stacks; a burst deals the triangular number of its stacks times half the burster's attribute (at least 1), each chained burst half again; burst Conditions 5% a level (Blaze 2% of Life, Fracture and Confluence a Power, Spark 1 Life, Night 1 Essence); Guard at most 60% |
@@ -2438,13 +2474,13 @@ Every number here exists to be overwritten.
 | The starting run | The Dreamer, every companion on the roster (Aeron, Elinor and Idris marching) and 2 Life Potions |
 | Encounters | Lone Wisp 20 xp, 4 Sora; Husk Pack and Wraith Coven 40, 8; Warband 80, 16; Golem Ambush 70, 14; the Deep 200, 32 |
 | AI weights | kill 24, Power 0.25, Essence 2 a point, stir edge 4 |
-| Intents | A whole turn declared, up to 4 deeds, each worth over 0, within the Power of a whole turn |
+| Intents | A whole turn declared, up to 4 actions, each worth over 0, within the Power of a whole turn |
 | Break | Poise worn 1 by each stack of a weakness laid, a point a stack when it bursts, 1 by a critical, 1 by a blow of a quarter of Life; Broken for 1 turn at × 1.5 damage taken |
 | The command screen | A board of 896 × 820 px: the commands 260 × 54 px each, 8 px apart; a page's cards 528 px wide, three in view; the keyword boxes 300 px wide from 576 px across, in at least 360 px of room; eased after its place at 6 a second, seen through an 8 × 8 grid |
-| Battle timings | Blow 0.25 s, mourn 0.5 s, shift 0.25 s, hit-stop 0.1 s at 0.2 speed |
-| Staging a deed | Melee: a sprint at 14 m/s taking 0.5 to 1 s (longer when that would pass 15 m/s), stopping 1.5 m short (times the target's stature), a run of under 1 m not taken; the blow half-way through the swing; home 0.5 s after it lands, in three quarters of the time out. Ranged: loosed half-way through the cast, flying at 24 m/s for 0.25 to 0.75 s, 0.25 s to settle. The bolt a 0.16 m sphere twice as bright as its colour, on an arc 8% of its flight high, 24 sparks trailing and 20 bursting |
-| Action animations | Lunge 0.75 s, cast 1.0 s, other deeds 0.5 s, a step 0.25 s — the placeholder `Avatar.play_mood()` clips |
-| Turn pacing | An enemy thinks 0.75 s, 0.75 s between two deeds in a turn, 2.0 s after the last one before the turn passes |
+| Battle timings | Blow 0.25 s, mourn 0.5 s, shift 0.25 s; hit-stop at 0.05 speed for 0.06 s on a blow, 0.12 on a critical, 0.16 on a fall; the jolt 0.02, 0.05 and 0.08 |
+| Staging an action | Melee: a sprint at 24 m/s taking 0.3 to 0.6 s (longer when that would pass 30 m/s), stopping 1.5 m short (times the target's stature), a run of under 1 m not taken; the blow half-way through the swing; the jump back 0.5 s after it lands, at 28 m/s taking 0.3 to 0.45 s, its arc 15% of the way high (0.5 to 1.5 m). Ranged: loosed half-way through the cast, flying at 24 m/s for 0.25 to 0.75 s, 0.25 s to settle. The bolt a 0.16 m sphere twice as bright as its colour, on an arc 8% of its flight high, 24 sparks trailing and 20 bursting |
+| Action animations | Lunge 0.75 s, cast 1.0 s, other actions 0.5 s, a step 0.25 s — the placeholder `Avatar.play_mood()` clips |
+| Turn pacing | An enemy thinks 0.75 s, 0.75 s between two actions in a turn, 2.0 s after the last one before the turn passes |
 | PlayerBody speed / sight | 6 m/s / 24 m, fading over 8 m |
 | Jumping, dashing and sliding | Jumps at 8 m/s (about 1.3 m), steering 0.35 in the air, the others 0.12 s a place behind; dashes at 16 m/s for 0.25 s (about 4 m), once more in the air, no oftener than every 0.5 s, sliding instead on ground falling away steeper than 0.15; runs at 1.5 times the pace (9 m/s); a landing heard from 3 m/s; a slide hisses from −18 dB up to full at 16 m/s and lasts at least 0.5 s once a dash starts it; slides from 1.5 m/s at 1.25 times the pace, turning 1.5 a second, pulled 30 m/s² a unit of grade and slowed 2.5 m/s², up to 16 m/s; climbs past a grade of 0.2 slowing to 0.6, descents to 0.8 |
 | Lingering | After the leader has stood 5 s; until they are 9 m off; talked to within 2.5 m; a new pose every 9–18 s, looking up to 1.2 rad either side |
@@ -2482,13 +2518,13 @@ Every number here exists to be overwritten.
 | The silhouette cut | Everything inside the pyramid from the camera to the leader: 0.9 m each side, from 0.5 m (the knees) to 2 m over their feet, more than 0.6 m nearer the camera than they are; always on while they walk |
 | The ground's hole | Besides the cut: 3.5 m around the line from the eye to the leader's chest (1.2 m up), from 0.5 m above their feet, once the ground hides both chest and head; opens and shuts at 4 a second |
 | Vignette | 0.3 toward the corners, from 55% of the way out |
-| Battle camera | Wide shot 17 m back (the run-in and the victory), FOV 55°; shoulder shot as a deed plays 5 m back, 2.25 m up, 2.75 m to the right, looking 10 m ahead along the line to the enemies at 1.5 m up; the room shot (`RoomShot`) from 2.5 m back out to 26 m, 1 m to the right and 1.9 m up growing by 0.15 and 0.25 a metre back, looking down 8° to 20° in steps of 2°, turned up to 30° right or 12° left, the command screen's corner 0.45 m right of the ally, 0.6 m ahead and 1.55 m up (or 0.25 m higher), turned 16°, at 1, 0.9 or 0.8 of the screen's pixels, kept under 0.17 of the height (the enemies' plates under 0.15), over 0.86 (the party's cards), 12 px from any enemy, and with no other ally in the shot out to 8 m back; an enemy seen from 12 m beyond the party (16 m least) and 7 m up, aimed 30% back toward them; easing 5 per second; the chase 4 m behind a running ally, 1 m to their right and 2 m up, or 2.5 m behind a bolt and 0.5 m over it, easing 10 per second |
+| Battle camera | Wide shot 17 m back (the run-in and the victory), FOV 55°; shoulder shot as an action plays 6.5 m back, 2.25 m up, 2.75 m to the right, looking 10 m ahead along the line to the enemies at 1.5 m up; the room shot (`RoomShot`) from 4 m back out to 26 m, 1 m to the right and 1.9 m up growing by 0.15 and 0.25 a metre back, looking down 8° to 20° in steps of 2°, turned up to 30° right or 12° left, the command screen's corner 0.45 m right of the ally, 0.6 m ahead and 1.55 m up (or 0.25 m higher), turned 16°, at 1, 0.9 or 0.8 of the screen's pixels, kept under 0.17 of the height (the enemies' plates under 0.15), over 0.86 (the party's cards), 12 px from any enemy, and with no other ally in the shot out to 8 m back; an enemy seen from 12 m beyond the party (16 m least) and 7 m up, aimed 30% back toward them; easing 5 per second; the chase 5 m behind a running ally, 1 m to their right and 2 m up, or 2.5 m behind a bolt and 0.5 m over it, easing 10 per second |
 | Battlefield | Two lines 12 m apart, 4 m between neighbouring enemies and 6 m between allies (more for a bigger body); the footprint 20 × 24 m |
 | Party spacing | Yield inside 1.6 m, stepping aside at 0.75 × the leader's speed |
 | Tower stair | Emerges at z 6, climbs 8 m over 16 (26.6°), the deck 28 × 20 m, the bar lifts at tower level 2 |
 | The map sheet | 2048² pixels over a 2200 m square round (−428, 392), turned 45° to the camera; the corner map a circle showing 400 m round the party, turned with the camera; the pause map zooming 1.25× a wheel step up to 12×, a drag starting past 4 px; marks 4–6 px, pins grabbed within 14 px |
 | The rim | A band 0.18 of the way in from the silhouette, 0.02 soft, 1.4 times the key light's colour, near-white, from a 0.3 facing toward it; only from directional lights over 2.5 |
-| Mannequins | Walk from 0.3 m/s, run from 3.2, the walk carrying 1.4 m/s and the run 4.2 at normal speed, clips blended over 0.2 s; plates steel (0.8, 0.82, 0.86) 45% toward the class colour, metallic 0.85, roughness 0.28; joints the colour at 0.3, roughness 0.75; a landing and a jump's take-off at 1.8 times; leaning 0.35 rad into a climb and 0.2 back against a descent from a grade of 0.15 to 0.5; swimming sunk 0.7 m under way, 1.2 treading water, never past the shoulders; the sprint carrying 7 m/s at normal speed, the dash played at 1.5 times |
+| Mannequins | Walk from 0.3 m/s, run from 3.2, the walk carrying 1.4 m/s and the run 4.2 at normal speed, clips blended over 0.2 s; plates steel (0.8, 0.82, 0.86) 45% toward the class colour, metallic 0.85, roughness 0.28; joints the colour at 0.3, roughness 0.75; a landing and a jump's take-off at 1.8 times; leaning 0.35 rad into a climb and 0.2 back against a descent from a grade of 0.15 to 0.5; swimming sunk 0.7 m under way, 1.2 treading water, never past the shoulders; the sprint carrying 5.25 m/s (so a run at 9 m/s steps quicker than a walk at 6, which plays the run clip) at normal speed, the dash played at 1.5 times |
 | Render scale | The 3D at 1080 lines at High (0.8 of them at Medium, 0.6 at Low), never under 0.3 of the window, FSR 1 below 0.95 |
 | After a fight | 2 s respite; a wet spot searched in 4 m steps out to 48 m; a battlefield turned up to 45° off the approach in 11.25° steps |
 | Tower raise cost | `level × 32` Sora |
@@ -2509,7 +2545,7 @@ its `empowered` form, an `Ability` sub-resource of its own, with the `empower_co
 Hang it on a class's `skills` or `stand_ins`, an archetype's `skill`, a Character's `signature`
 (four at most), a `Trait.grants`, a Nightmare's `actions`, or an article's `effect`. Targeting,
 the planner, the menu and KITS.md's reading of it all follow from the data. A genuinely new kind
-of deed means a new `Action` subclass overriding `targets()` and `resolve()`.
+of action means a new `Action` subclass overriding `targets()` and `resolve()`.
 
 **A Passive.** A `.tres` on `Passive` in `characters/passives/`, its numbers from the table in §8;
 hang it on a race's `passives` (two), an archetype's `passive`, a `Trait.passive` or a ring. A
@@ -2517,7 +2553,7 @@ Passive that acts at a moment of its own (the archetypes' companions and mounts)
 `Rule` and a caller in the runner, as `on_struck` has.
 
 **A Condition.** Only a character's own Actions may bring a new one (§7); its name goes in the
-rules probe's `ALLOWED`. A `.tres` in `characters/conditions/`, hung on the deed that lays it: its
+rules probe's `ALLOWED`. A `.tres` in `characters/conditions/`, hung on the action that lays it: its
 `wear`, and for one worn at a level its numbers a level. Ageing, display and the planner's
 valuation are automatic.
 
@@ -2596,7 +2632,7 @@ time — never a frame count, since headless frames spin at about 5 µs each whi
 its thread, and a probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time
 cap for the same reason — restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 909 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 918 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
@@ -2604,16 +2640,16 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   turning in Dexterity order; Guard taking its share and stopping at its cap; stacks sitting in the
   order first laid and a resisted element laying half; a fourth stack bursting four into a blow of
   10 and Blaze 4, three laid on three bursting all six for 21, Water's Confluence going to the
-  burster; two bursts from one deed going in the target's order, the second chained for half
+  burster; two bursts from one action going in the target's order, the second chained for half
   again; **a burst's Condition going to the burster when it is a boon and to the target when it is
-  a harm, for all ten elements**, Light's burst healing its burster and striking nobody, and a deed
+  a harm, for all ten elements**, Light's burst healing its burster and striking nobody, and an action
   aimed at an ally laying nothing on them; spending two Poison doubling a blow; Gwynt blowing the
   last stack off every ally onto its target and its empowered form every one; every burst
   Condition doing what its level says and wearing off as written (Fracture, Confluence, Blaze,
   Spark, Miasma, Vampirism, Night, Dawn); **no Condition on disk but the ten, Broken and the
-  characters' own**, and one worn for turns ageing on time; every outcome of every deed of every
+  characters' own**, and one worn for turns ageing on time; every outcome of every action of every
   unit, plain and empowered, asked for without changing anything; **every race's two Passives**
-  doing what they say (Lone Light, Lucid — and what a deed would do knowing it — Adaptable,
+  doing what they say (Lone Light, Lucid — and what an action would do knowing it — Adaptable,
   Resourceful, Starborn, Weightless, Pact, Malice against a harm and not against Drawn, Rooted,
   Thornhide, Cataclysm, Scales, Mountain, Shelter); **every class's two Skills**
   (Cleave reaching the neighbours, Sunder past Guard wearing poise and the Power it was paid with back on a Break,
@@ -2635,10 +2671,10 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   mark, holding to it, and the numbers shown only with Foresight; planning inside a frame; Power
   whole at the top of a turn, Cleave at 1 Power so a turn holds that many, nothing offered once it
   is gone, and the next turn refilling Power but never Essence; Toriad's empowered form costing its
-  Essence, giving Aeron Ether 2 besides, and not offered without the Essence; **a deed acted out as
+  Essence, giving Aeron Ether 2 besides, and not offered without the Essence; **an action acted out as
   it is delivered** — a melee Skill running Aeron up to the Husk with the camera right behind, the
-  blow landing 1.5 m from it and Aeron home where he stood facing his enemies, no longer
-  sprinting, and a ranged Skill leaving the Wanderer where they stand, loosing one bolt the camera
+  blow landing 1.5 m from it and stopping time for a breath, and Aeron jumping back to where he
+  stood, quickly, off the ground and never turning his back, and a ranged Skill leaving the Wanderer where they stand, loosing one bolt the camera
   follows, the blow landing as it arrives; Break worn by a weakness laid, a burst of it and a heavy
   blow, the lost turn and half again, the poise back and the first place next round; a fall
   scarring the attribute of its blow, a fourth costing a companion, the Dreamer surviving one blow
@@ -2649,7 +2685,7 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   and stand-in Actions at 1, 2 and 3; each race two Passives; the classes' modifiers; **a kit's
   shape** — three Actions and three Skills with one archetype, four Skills with a second, the
   race's Passives beside the archetypes', nobody an Attack, and in a fight a page of Actions, a
-  page of Skills and the Item, a Nightmare's deeds all Actions; the four Humans' own three each at
+  page of Skills and the Item, a Nightmare's actions all Actions; the four Humans' own three each at
   1, 2 and 3 Power by the names CHARACTERS.md gives them, and Aeron's attributes from his class and
   archetype; every rules text, the empowered forms' too, in whole sentences; and all 56 Actions and
   Skills and the empowered form of each doing something through the real pipeline.
@@ -2675,7 +2711,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   day, the Sora and the party down the right, the world running on beneath it (the tide moving)
   with the party held and out of any pack's reach; a page opening whole and only then pausing,
   back returning to the overlay on its page and unpausing, and closing letting the party walk
-  again; the music playing on behind a page muffled and clearing when it closes; the Map's pins set, kept, saved and lifted, the wheel zooming round the pointer,
+  again; the music playing on behind a page muffled and clearing when it closes; a button
+  anywhere sounding when pressed, one that names its own sound playing that, and what a press did
+  sounding in place of the common press; the Map's pins set, kept, saved and lifted, the wheel zooming round the pointer,
   a drag sliding the map without setting a pin while a click still sets one, and the whole map
   back at one button; the
   Party page's rows, four across and one race each, the marchers in colour and the rest in greys,
@@ -2706,7 +2744,7 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   the next, marked on the chest and faced, the camera swinging with it, down letting it go back on
   its page, a card taken with Empower on aimed empowered, another slot's key taking that one up
   instead and the same key again committing it with the turn going on, a plate clicked committing
-  a deed held, every key renamed for the device last touched (Square on a controller, 1 on the
+  an action held, every key renamed for the device last touched (Square on a controller, 1 on the
   keyboard), a pull of L2 turning Empower on once and a push of the stick turning the page once
   however many values they report, a turn with nothing left to spend waiting with its cards
   barred, the Items page listing the bag four at a time and scrolling to the rest, and a pull of R2
@@ -2769,7 +2807,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   screen's right and up with the body turning to face it, the party of four mustering on the ground
   behind the leader in a diamond and staying there, never inside itself, a marcher stepping out of
   the leader's way, everyone facing the way they walk, the shared framing, the mannequins walking
-  and idling while the Nightmares wear the same mannequin drawn in black, the corner map round, marking and following, the
+  and idling while the Nightmares wear the same mannequin drawn in black, a pack that has noticed
+  the party running at them on its legs rather than gliding in the pose it noticed them with,
+  everyone in a fight facing their enemies from the moment it starts, the corner map round, marking and following, the
   camera turning on the right stick with walking and the corner map turning with it, and tilting
   within its limits, the camera sensitivity doubling the turn at 2 and held to its most, the
   see-through fed this frame's camera on every frame of a turn and 4 m round, the tower
@@ -2820,7 +2860,7 @@ core/        game_state.gd  save_manager.gd  save_data.gd  scene_manager.gd/.tsc
              library/     start.tres (the starting run: the Dreamer and all 24, the Humans first)
 actions/     action.gd  order.gd  outcome.gd
              records/     hit  pool_change  element_change  condition_change  reward (.gd)
-             types/       ability.gd (every authored deed)  echo.gd (one that repeats another)
+             types/       ability.gd (every authored action)  echo.gd (one that repeats another)
                           use.gd (the Item)
              library/     use.tres
                           classes/     <class>_<skill>.tres, two a class (its Skills)
@@ -2829,7 +2869,7 @@ actions/     action.gd  order.gd  outcome.gd
                           characters/  aeron_ toriad gwynt berlewyg, elinor_ arogl helfa
                                        neidio, gwendolyn_ llewyrch cysgodion drych, idris_
                                        penillion galar campwaith (.tres, the Humans' own)
-                          nightmares/  <nightmare>_<deed>.tres
+                          nightmares/  <nightmare>_<action>.tres
                           items/       grenade_blast  moon_glow (.tres, what items do)
 battle/      battle.gd/.tscn  formation.gd  turn_cycle.gd  action_runner.gd  action_job.gd
              battle_camera.gd  room_shot.gd  projectile.gd  intent.gd  encounter.gd
@@ -2896,7 +2936,7 @@ world/       overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
                           library/  second.tres  third.tres  fourth.tres
 interface/   skin.tres  palette.gd  widgets.gd  focus_keeper.gd
              battle/      hud.gd/.tscn  turn_strip.gd  command_screen.gd  menu_entry.gd
-                          deed_card.gd  party_cards.gd  glossary.gd  target_mark.gd
+                          action_card.gd  party_cards.gd  glossary.gd  target_mark.gd
                           tooltip.gd/.tscn
              world/       hud.gd/.tscn  map.gd  map_mark.gd
              screens/     title.gd/.tscn (the title, over the world)  result.gd/.tscn

@@ -73,7 +73,7 @@ ___
 - **Cysgodion (2 Power):** Repeats the last Action an ally took this round on a target of her choosing, in its plain form, for no Power of theirs. *Empowered (2 Essence):* Repeats it in its empowered form.
 - **Drych (3 Power):** Until her next turn, every enemy Action aimed at an ally is turned back on the enemy that used it, at half strength. *Empowered (2 Essence):* At full strength.
 
-*Plays as:* The mirror: she casts back what has just happened — the last deed an ally did, or an enemy's own intent turned on it.
+*Plays as:* The mirror: she casts back what has just happened — the last action an ally did, or an enemy's own intent turned on it.
 *The engine would need:* remembering the last order given; a Condition that reflects blows back on their sender.
 
 **Traits:**

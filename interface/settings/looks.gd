@@ -10,6 +10,7 @@ extends SettingsPage
 @onready var compass: CheckButton = %Compass
 @onready var sizes: OptionButton = %Sizes
 @onready var quality: OptionButton = %Quality
+@onready var edges: OptionButton = %Edges
 @onready var effects: VBoxContainer = %Effects
 
 var _pips: Dictionary[StringName, CheckButton] = {}
@@ -18,7 +19,8 @@ var _pips: Dictionary[StringName, CheckButton] = {}
 # HOOKS
 # =================================================================================================
 
-# Wires the fullscreen, size, shake, corner map, quality and effect controls.
+# Wires the fullscreen, size, shake, corner map, quality, antialiasing and effect controls, and
+# repaints whenever a setting changes, since a tier moves the others.
 func _ready() -> void:
 	whole.toggled.connect(func(on: bool) -> void: Settings.set_fullscreen(on))
 	shake.toggled.connect(func(on: bool) -> void: Settings.set_shake(on))
@@ -27,6 +29,10 @@ func _ready() -> void:
 	for index: int in range(Settings.QUALITIES.size()):
 		quality.add_item(Settings.QUALITIES[index], index)
 	quality.item_selected.connect(func(index: int) -> void: Settings.set_quality(index))
+	for index: int in range(Settings.SMOOTHINGS.size()):
+		edges.add_item(Settings.SMOOTHINGS[index], index)
+	edges.item_selected.connect(func(index: int) -> void: Settings.set_smoothing(index))
+	Settings.changed.connect(repaint)
 	_build_effects()
 	pass
 
@@ -43,6 +49,7 @@ func repaint() -> void:
 			sizes.selected = index
 	sizes.disabled = Settings.fullscreen
 	quality.selected = Settings.quality
+	edges.selected = Settings.smoothing
 	for mark: StringName in _pips:
 		_pips[mark].set_pressed_no_signal(Settings.look(mark))
 	pass

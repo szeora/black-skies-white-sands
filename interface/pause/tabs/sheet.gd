@@ -13,7 +13,7 @@ extends MenuTab
 # =================================================================================================
 
 const EMPTY: String = "(empty)"
-const DEED_LISTS: Array[String] = ["Actions: %s", "Skills: %s"]
+const ACTION_LISTS: Array[String] = ["Actions: %s", "Skills: %s"]
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
 const CELL_SIZE: Vector2 = Vector2(96.0, 84.0)
 const CELL_GAP: int = 6
@@ -55,7 +55,7 @@ var _pick: Trait = null
 func tinted(text: String, shade: Color) -> String:
 	return "[color=#%s]%s[/color]" % [shade.to_html(false), text]
 
-# The whole sheet as BBCode: name, calling, attributes, fundamentals, deeds, traits and scars,
+# The whole sheet as BBCode: name, calling, attributes, fundamentals, names, traits and scars,
 # each part in the player's language, since the sheet's label does not translate markup of its own.
 func describe(one: Character, save_data: SaveData) -> String:
 	var score: Attributes = one.attributes()
@@ -84,10 +84,10 @@ func describe(one: Character, save_data: SaveData) -> String:
 	out.append(tr("Passives: %s") % ", ".join(rules))
 	var lists: Array[Array] = [one.actions(), one.skills()]
 	for index: int in range(lists.size()):
-		var deeds: PackedStringArray = []
-		for deed: Action in lists[index]:
-			deeds.append("%s (%d)" % [tr(deed.display_name), deed.cost])
-		out.append(tr(DEED_LISTS[index]) % ", ".join(deeds))
+		var names: PackedStringArray = []
+		for action: Action in lists[index]:
+			names.append("%s (%d)" % [tr(action.display_name), action.cost])
+		out.append(tr(ACTION_LISTS[index]) % ", ".join(names))
 	var picks: PackedStringArray = []
 	for pick: Trait in one.traits:
 		picks.append(tr(pick.display_name))
@@ -173,6 +173,7 @@ func leave_sheet() -> void:
 	_inspecting = false
 	_reach_sheet(false)
 	take_focus()
+	AudioManager.play_press(&"back")
 	pass
 
 # Whether the keys are in the shown Character's sheet rather than on the portraits.
@@ -224,7 +225,8 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	called.modulate = Color.WHITE if one.in_party else GREY_TINT
 	stack.add_child(called)
 	for linked: Dictionary in pip.pressed.get_connections():
-		pip.pressed.disconnect(linked["callable"])
+		if (linked["callable"] as Callable).get_object() != AudioManager:
+			pip.pressed.disconnect(linked["callable"])
 	for linked: Dictionary in pip.focus_entered.get_connections():
 		pip.focus_entered.disconnect(linked["callable"])
 	pip.focus_entered.connect(show_member.bind(one))
@@ -301,7 +303,7 @@ func _race_card(race: Race) -> FlipCard:
 func _class_card(kind: Vocation) -> FlipCard:
 	var back: PackedStringArray = [_gains(kind.modifiers)]
 	for skill: Action in kind.skills:
-		back.append(_deed_text(skill))
+		back.append(_action_text(skill))
 	return _card(tr("Class card"), tr(kind.display_name), kind.card_art, kind.tint,
 			"\n\n".join(back))
 
@@ -311,7 +313,7 @@ func _path_card(path: Archetype) -> FlipCard:
 	if path.passive != null:
 		back.append(_passive_text(path.passive))
 	if path.skill != null:
-		back.append(_deed_text(path.skill))
+		back.append(_action_text(path.skill))
 	var tint: Color = path.vocation.tint if path.vocation != null else RACE_TINT
 	return _card(tr("Archetype card"), tr(path.display_name), path.card_art, tint,
 			"\n\n".join(back))
@@ -338,9 +340,9 @@ func _passive_text(rule: Passive) -> String:
 			Glossary.marked(tr(rule.blurb))]
 
 # A Skill as a card writes it: its Power, its name, and what it does.
-func _deed_text(deed: Action) -> String:
-	return "%s  [b]%s[/b]\n%s" % [tinted("%d %s" % [deed.cost, COST_MARK], COST_TINT),
-			tr(deed.display_name), Glossary.marked(deed.summary())]
+func _action_text(action: Action) -> String:
+	return "%s  [b]%s[/b]\n%s" % [tinted("%d %s" % [action.cost, COST_MARK], COST_TINT),
+			tr(action.display_name), Glossary.marked(action.summary())]
 
 # Builds the level-up section: a point for one attribute, the trait on offer if the tree has
 # one, and at the fifth level any second archetype, then the button that takes the level.
@@ -414,6 +416,7 @@ func _choice(text: String, picked: bool) -> Button:
 func _on_taken() -> void:
 	if _raise < 0:
 		return
+	AudioManager.play_press(&"raise")
 	_shown.level_up(_raise as Attributes.Kind, _pick,
 			_path if _shown.second_path_due() else null)
 	_forget_picks()

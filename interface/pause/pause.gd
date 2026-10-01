@@ -59,6 +59,7 @@ func open() -> void:
 	active = true
 	root.show()
 	_show_overlay()
+	AudioManager.play_press(&"open")
 	shown.emit(true)
 	pass
 
@@ -84,6 +85,7 @@ func back() -> void:
 	if layer_shown != Layer.PAGE:
 		return
 	_show_overlay()
+	AudioManager.play_press(&"back")
 	pass
 
 # Closes the menu and lets the game run again.
@@ -96,6 +98,7 @@ func close() -> void:
 	settings_window.hide()
 	get_tree().paused = false
 	AudioManager.muffle(false)
+	AudioManager.play_press(&"close")
 	shown.emit(false)
 	pass
 
@@ -106,6 +109,7 @@ func paging() -> bool:
 # Opens the settings window over the menu.
 func open_settings() -> void:
 	settings_window.open()
+	AudioManager.play_press(&"open")
 	pass
 
 # =================================================================================================
@@ -201,7 +205,6 @@ func _build_choices() -> void:
 		pick.add_theme_color_override(&"font_color", Palette.MUTED)
 		pick.add_theme_color_override(&"font_focus_color", LIVE_TINT)
 		pick.add_theme_color_override(&"font_hover_color", LIVE_TINT)
-		pick.pressed.connect(func() -> void: AudioManager.play_sound(&"pick"))
 		pick.pressed.connect(open_page.bind(tab.key))
 		choices.add_child(pick)
 		_picks[tab.key] = pick

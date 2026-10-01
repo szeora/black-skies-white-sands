@@ -57,6 +57,7 @@ func _ready() -> void:
 	called.text_changed.connect(func(_text: String) -> void: _refresh())
 	begin.pressed.connect(_on_begin)
 	back.pressed.connect(func() -> void: dropped.emit())
+	AudioManager.give_sound(back, &"back")
 	hide()
 	pass
 

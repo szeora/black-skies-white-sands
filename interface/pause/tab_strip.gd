@@ -49,6 +49,7 @@ func gather() -> void:
 		pip.add_theme_font_size_override(&"font_size", PIP_TEXT)
 		var spot: int = _pips.size()
 		pip.pressed.connect(func() -> void: turn_to(spot))
+		AudioManager.give_sound(pip, AudioManager.PAGE_SOUND)
 		add_child(pip)
 		_pips.append(pip)
 	turn_to(pocket)
@@ -71,6 +72,7 @@ func cycle(step: int) -> void:
 	if _tabs.is_empty():
 		return
 	turn_to(posmod(pocket + step, _tabs.size()))
+	AudioManager.play_press(AudioManager.PAGE_SOUND)
 	pass
 
 # The page currently shown, or null.

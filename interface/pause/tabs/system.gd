@@ -110,13 +110,13 @@ func _file(slot: int) -> HBoxContainer:
 	line.add_theme_color_override(&"font_color",
 			HEAD_TINT if slot == GameState.slot else PLAIN_TINT)
 	row.add_child(line)
-	row.add_child(_deed(tr("Save"), fighting, func() -> void: _on_keep(slot)))
-	row.add_child(_deed(tr("Load"), fighting or not SaveManager.is_playable(slot),
+	row.add_child(_row_button(tr("Save"), fighting, func() -> void: _on_keep(slot)))
+	row.add_child(_row_button(tr("Load"), fighting or not SaveManager.is_playable(slot),
 			func() -> void: _on_recall(slot)))
 	return row
 
 # One button in a row, disabled when the action is blocked.
-func _deed(text: String, blocked: bool, hit: Callable) -> Button:
+func _row_button(text: String, blocked: bool, hit: Callable) -> Button:
 	var pip: Button = Button.new()
 	pip.custom_minimum_size = PICK_SIZE
 	pip.focus_mode = Control.FOCUS_ALL
@@ -130,12 +130,15 @@ func _on_keep(slot: int) -> void:
 	var done: bool = GameState.save(slot)
 	_build_files()
 	note.text = tr("Saved to slot %d.") % slot if done else tr("Save failed.")
+	AudioManager.play_press(&"save" if done else &"refuse")
 	pass
 
 # Loads a slot and leaves for the world, or says it could not be read.
 func _on_recall(slot: int) -> void:
 	if not GameState.load_slot(slot):
 		note.text = tr("That save could not be read.")
+		AudioManager.play_press(&"refuse")
 		return
+	AudioManager.play_press(&"start")
 	asked_world.emit()
 	pass

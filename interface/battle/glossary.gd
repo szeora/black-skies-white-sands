@@ -1,11 +1,11 @@
 class_name Glossary
 extends RefCounted
 
-# The keywords a deed's card can name and what each one means, for the help boxes the battle shows
-# beside the cards (BattleHud): every element and Condition under its own name and blurb (their
-# resources hold the rule, so the box and the rule never disagree), the fundamentals, the four
-# attributes, and the few rules a card leans on. The texts of the pools, attributes and rules are
-# placeholders written from GAME.md and KITS.md, for Roberto to replace.
+# The keywords an action's card can name and what each one means, for the help boxes the battle
+# shows beside the cards (BattleHud): every element and Condition under its own name and blurb
+# (their resources hold the rule, so the box and the rule never disagree), the fundamentals, the
+# four attributes, and the few rules a card leans on. The texts of the pools, attributes and rules
+# are placeholders written from GAME.md and KITS.md, for Roberto to replace.
 
 # =================================================================================================
 # ELEMENTS
@@ -18,13 +18,15 @@ const RULES: Dictionary[String, String] = {
 	"burst": "A fourth stack of an element bursts every stack of it at once, those there and "
 			+ "those laid: a blow that grows faster than the stacks do, and the element's "
 			+ "Condition at a level of that many.",
-	"Empowered": "The deed's other form, which spending Essence on it turns it into.",
+	"Empowered": "The other form of an Action or a Skill, which spending Essence on it turns "
+			+ "it into.",
 	"poise": "What a Nightmare's weaknesses wear down. At none it is Broken: it loses its next "
 			+ "turn and takes half again the damage until then.",
 }
 const POOLS: Dictionary[String, String] = {
-	"Power": "Paid for every deed. Refills at the start of every turn.",
-	"Essence": "Spent to empower a deed. Comes back only on a Rest or with an item.",
+	"Power": "Paid for every Action and Skill. Refills at the start of every turn.",
+	"Essence": "Spent to empower an Action or a Skill. Comes back only on a Rest or with an "
+			+ "item.",
 	"Guard": "The share of every blow the bearer ignores.",
 	"Life": "At none, the bearer falls, out of the fight, and is scarred by the blow's "
 			+ "attribute.",
@@ -32,8 +34,8 @@ const POOLS: Dictionary[String, String] = {
 const ATTRIBUTES: Dictionary[String, String] = {
 	"Strength": "Drives the blows it is named in, and adds to Life.",
 	"Dexterity": "Drives the blows it is named in, adds to Guard, and decides who acts first.",
-	"Intellect": "Drives the deeds it is named in, and adds to Power.",
-	"Psyche": "Drives the deeds it is named in, and adds to Essence.",
+	"Intellect": "Drives what it is named in, and adds to Power.",
+	"Psyche": "Drives what it is named in, and adds to Essence.",
 }
 
 # -------------------------------------------------------------------------------------------------

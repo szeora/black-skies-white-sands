@@ -68,7 +68,7 @@ var layers: Dictionary[Condition, Entity] = {}
 
 var _whole: Vitals = null
 var _scores: Attributes = null
-var _deeds: Array[Action] = []
+var _all_actions: Array[Action] = []
 var _actions: Array[Action] = []
 var _skills: Array[Action] = []
 var _passives: Array[Passive] = []
@@ -113,11 +113,11 @@ func rebuild() -> void:
 	if character != null:
 		_actions = character.actions()
 		_skills = character.skills()
-		_deeds = character.deeds()
+		_all_actions = character.all_actions()
 		_passives = character.passives()
 	else:
 		_actions.assign(nightmare.actions)
-		_deeds = _actions
+		_all_actions = _actions
 	_gift = Passive.merged(_passives)
 	_tally()
 	life = maxi(character.life(), 1) if character != null else whole.life
@@ -284,7 +284,7 @@ func spark_toll() -> int:
 func mirror() -> float:
 	return _mirror
 
-# How many of the enemies' declared intents name this unit alone, each step counted; a deed on a
+# How many of the enemies' declared intents name this unit alone, each step counted; an action on a
 # whole side names nobody.
 func named_by() -> int:
 	var count: int = 0
@@ -357,10 +357,10 @@ func upkeep() -> Outcome:
 	return made
 
 # Everything this unit can do.
-func deeds() -> Array[Action]:
-	return _deeds
+func all_actions() -> Array[Action]:
+	return _all_actions
 
-# The deeds on one page of the battle menu: its Actions, its Skills, or the Item.
+# The actions on one page of the battle menu: its Actions, its Skills, or the Item.
 func menu(group: int) -> Array[Action]:
 	match group:
 		ACTION_GROUP:
@@ -368,25 +368,25 @@ func menu(group: int) -> Array[Action]:
 		SKILL_GROUP:
 			return _skills
 	var found: Array[Action] = []
-	for one: Action in _deeds:
+	for one: Action in _all_actions:
 		if one is Use:
 			found.append(one)
 	return found
 
-# Which animation a deed calls for: its own pose, or by how it is delivered — a strike in melee,
-# a cast at range, and in place a cast at a foe and a gesture otherwise.
-static func mood_of(deed: Action, order: Order = null) -> StringName:
-	match deed.pose:
+# Which animation an action calls for: its own pose, or by how it is delivered — a strike in
+# melee, a cast at range, and in place a cast at a foe and a gesture otherwise.
+static func mood_of(action: Action, order: Order = null) -> StringName:
+	match action.pose:
 		Action.Pose.CAST:
 			return &"cast"
 		Action.Pose.STRIKE:
 			return &"strike"
-	match deed.delivered(order):
+	match action.delivered(order):
 		Action.Delivery.MELEE:
 			return &"strike"
 		Action.Delivery.RANGED:
 			return &"cast"
-	return &"cast" if deed.hostile() else &"deed"
+	return &"cast" if action.hostile() else &"act"
 
 # The brain behind this unit, falling back to the brute when none is authored.
 func tactics() -> Tactics:
@@ -503,7 +503,7 @@ func flow(which: Vitals.Pool, amount: int) -> void:
 	_tell()
 	pass
 
-# Gives back Power a deed cost, outright, whatever the pool holds whole: Power given back is
+# Gives back Power an action cost, outright, whatever the pool holds whole: Power given back is
 # Power that was there.
 func refund(amount: int) -> void:
 	power += maxi(amount, 0)

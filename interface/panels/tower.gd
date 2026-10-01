@@ -38,6 +38,7 @@ func _ready() -> void:
 	FocusKeeper.watch(self)
 	lift.pressed.connect(_on_lift)
 	shut.pressed.connect(func() -> void: closed.emit())
+	AudioManager.give_sound(shut, &"back")
 	hide()
 	pass
 
@@ -60,8 +61,10 @@ func _refresh() -> void:
 # Pays for the next floor, raises the tower and announces it.
 func _on_lift() -> void:
 	if _save_data.raise_tower():
-		AudioManager.play_sound(&"raise")
+		AudioManager.play_press(&"raise")
 		raised.emit()
+	else:
+		AudioManager.play_press(&"refuse")
 	_refresh()
 	pass
 

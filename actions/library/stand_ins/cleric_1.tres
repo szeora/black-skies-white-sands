@@ -4,7 +4,7 @@
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
-display_name = "Cleric Deed I"
+display_name = "Cleric Action I"
 blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
 target = 2
 cost = 1
@@ -15,7 +15,7 @@ mend = 8
 
 [resource]
 script = ExtResource("1")
-display_name = "Cleric Deed I"
+display_name = "Cleric Action I"
 blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
 target = 2
 cost = 1

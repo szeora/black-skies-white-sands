@@ -42,6 +42,7 @@ func open(save_data: SaveData) -> void:
 func _ready() -> void:
 	FocusKeeper.watch(self)
 	shut.pressed.connect(func() -> void: closed.emit())
+	AudioManager.give_sound(shut, &"back")
 	hide()
 	pass
 
@@ -93,6 +94,8 @@ func _scars(one: Character) -> String:
 func _on_toggled(one: Character) -> void:
 	if _save_data.enlist(one, not one.in_party):
 		changed.emit()
+	else:
+		AudioManager.play_press(&"refuse")
 	_build()
 	pass
 

@@ -14,7 +14,7 @@ var _taken: int = 0
 # HOOKS
 # =================================================================================================
 
-# Holds for the enemy pause, so their turn is watchable, and counts its deeds from none.
+# Holds for the enemy pause, so their turn is watchable, and counts its actions from none.
 func enter() -> void:
 	var cycle: TurnCycle = machine as TurnCycle
 	cycle.hold(cycle.enemy_pause)
@@ -28,8 +28,8 @@ func exit() -> void:
 
 # The enemy's turn: the next step of what it declared (or what takes its place), committed, and
 # the step taken off, again until none is left; a unit that declared nothing plans until nothing
-# is worth doing. Either way it takes no more deeds than a turn may be declared with
-# (Tactics.STEPS_MOST), so a deed that costs nothing can never hold the turn for ever.
+# is worth doing. Either way it takes no more actions than a turn may be declared with
+# (Tactics.STEPS_MOST), so an action that costs nothing can never hold the turn for ever.
 func process(_delta: float) -> State:
 	var battle: Battle = actor as Battle
 	var cycle: TurnCycle = machine as TurnCycle

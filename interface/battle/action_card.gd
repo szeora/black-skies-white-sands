@@ -1,7 +1,7 @@
-class_name DeedCard
+class_name ActionCard
 extends Button
 
-# One deed laid out as a wide card on a page of the battle menu, the way Expedition 33 lays out
+# One action laid out as a wide card on a page of the battle menu, the way Expedition 33 lays out
 # its skills: the key that takes it up, its name, whom it is aimed at and its price along the
 # top, and what it does in plain words under that with every keyword coloured
 # (Glossary). Looked at (`look()`), it is lit and edged; barred, dimmed with the reason across
@@ -44,7 +44,7 @@ var _barred: Label = null
 # METHODS
 # =================================================================================================
 
-# Lays a deed out on the card: its name, its price in the colour of the pool it is paid from,
+# Lays an action out on the card: its name, its price in the colour of the pool it is paid from,
 # whom it is aimed at, what it does and its flavour.
 func fill(called: String, price: String, price_tint: Color, aim: String, does: String,
 		lore: String) -> void:
@@ -69,7 +69,7 @@ func look(on: bool) -> void:
 			else _skin(FACE, EDGE, 1))
 	pass
 
-# Empties the card: a faint frame with only its key, holding the place of a deed not yet there.
+# Empties the card: a faint frame with only its key, holding the place of an action not yet there.
 func leave_empty(word: String) -> void:
 	title = ""
 	summary = ""

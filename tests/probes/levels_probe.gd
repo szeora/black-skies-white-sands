@@ -64,14 +64,14 @@ func _check_second_path(run: SaveData) -> void:
 	var mage: Archetype = load("res://characters/archetypes/mage.tres") as Archetype
 	var intellect: int = aeron.attributes().intellect
 	aeron.level_up(Attributes.Kind.STRENGTH, null, mage)
-	var deeds: PackedStringArray = []
-	for deed: Action in aeron.deeds():
-		deeds.append(deed.display_name)
+	var names: PackedStringArray = []
+	for action: Action in aeron.all_actions():
+		names.append(action.display_name)
 	_expect(aeron.archetypes.size() == 2 and aeron.archetypes[1] == mage,
 			"a Warrior may take a Wizard's archetype")
-	_expect(aeron.attributes().intellect == intellect + 4 and deeds.has("Prism")
+	_expect(aeron.attributes().intellect == intellect + 4 and names.has("Prism")
 			and aeron.skills().size() == Character.SLOTS,
-			"with its bonus and its Skill, their fourth: %s" % deeds)
+			"with its bonus and its Skill, their fourth: %s" % names)
 	pass
 
 # That a trait tree, when it offers one, is chosen from at the level and kept.

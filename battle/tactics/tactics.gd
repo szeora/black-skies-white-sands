@@ -1,10 +1,10 @@
 class_name Tactics
 extends Resource
 
-# A brain for anything the AI plays: it enumerates every order of every deed, as itself and as
-# its empowered form, resolves each (the same outcome() the preview and the runner use, so they
-# can never disagree), scores the valid ones and takes the best. It says what its whole next turn
-# will be (declare(): every deed in order, played out on a quiet copy of the field so a deed can
+# A brain for anything the AI plays: it enumerates every order of every action, as itself and as
+# its empowered form, resolves each (the same outcome() the preview and the runner use, so they can
+# never disagree), scores the valid ones and takes the best. It says what its whole next turn will
+# be (declare(): every action in order, played out on a quiet copy of the field so an action can
 # build on the one before), holds to that step by step when the turn comes (hold_to()), and weighs
 # what its allies have already declared as done.
 
@@ -44,15 +44,15 @@ static var last_plan_ms: float = 0.0
 # METHODS
 # =================================================================================================
 
-# The next deed this unit takes: the next step of what it declared, held to (hold_to()); or, a
-# unit that declared nothing, the best deed over the stir edge, or null. The enemy phase plans
-# again after each deed until nothing is left.
+# The next action this unit takes: the next step of what it declared, held to (hold_to()); or, a
+# unit that declared nothing, the best action over the stir edge, or null. The enemy phase plans
+# again after each action until nothing is left.
 func plan(actor: Entity, battle: Battle) -> Outcome:
 	return hold_to(actor, battle) if not actor.declared.is_empty() \
 			else _best(actor, battle, stir_edge)
 
-# What this unit means to do on its whole next turn, said now (GAME.md, Intents): deed after
-# deed, each the best it could take with the Power and Essence the ones before leave it, each
+# What this unit means to do on its whole next turn, said now (GAME.md, Intents): action after
+# action, each the best it could take with the Power and Essence the ones before leave it, each
 # worked out on the field as the ones before would leave it — played out quietly on every unit
 # and put back after, so nothing is ever shown changing. Anything worth doing at all is
 # declared, even under the stir edge, since a foe that says what it will do and then idles tells
@@ -83,14 +83,14 @@ func declare(actor: Entity, battle: Battle) -> Array[Intent]:
 	return steps
 
 # The next step of what this unit declared, as it now stands: the step itself while it still
-# means anything and can be paid for, or else the best deed that takes its place (GAME.md: an
+# means anything and can be paid for, or else the best action that takes its place (GAME.md: an
 # enemy whose mark is gone chooses something else for that Action), or null once nothing is left
-# to do. The enemy phase takes the step off once the deed is done (PhaseEnemy.process()).
+# to do. The enemy phase takes the step off once the action is done (PhaseEnemy.process()).
 func hold_to(actor: Entity, battle: Battle) -> Outcome:
 	while not actor.declared.is_empty():
 		var aim: Intent = actor.declared.front()
-		if aim.standing() and aim.deed.affordable(actor, aim.essence):
-			var made: Outcome = aim.deed.outcome(aim.order(), battle)
+		if aim.standing() and aim.action.affordable(actor, aim.essence):
+			var made: Outcome = aim.action.outcome(aim.order(), battle)
 			if made.valid:
 				return made
 		var instead: Outcome = _best(actor, battle, DECLARE_EDGE)
@@ -160,16 +160,16 @@ func worth(actor: Entity, outcome: Outcome, claims: Array[Outcome],
 # OPERATIONS
 # =================================================================================================
 
-# The best outcome over the edge: every deed at every target, plain and empowered, each weighed
+# The best outcome over the edge: every action at every target, plain and empowered, each weighed
 # against what the actor's allies have already declared, which is worked out once for them all.
 func _best(actor: Entity, battle: Battle, edge: float) -> Outcome:
 	var best: Outcome = null
 	var top: float = edge
 	var claims: Array[Outcome] = _claims(actor, battle)
 	var owed: Dictionary[Entity, float] = _claimed_harm(claims)
-	for deed: Action in actor.deeds():
+	for action: Action in actor.all_actions():
 		for empower: bool in [false, true]:
-			for order: Order in deed.orders(actor, battle, empower):
+			for order: Order in action.orders(actor, battle, empower):
 				var made: Outcome = order.action.outcome(order, battle)
 				if not made.valid:
 					continue

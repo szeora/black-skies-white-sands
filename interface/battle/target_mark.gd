@@ -1,9 +1,10 @@
 class_name TargetMark
 extends Control
 
-# The mark on the chest of whoever a deed is aimed at: a broken ring with four ticks pointing in,
-# red when the aim is hostile and blue when it is friendly, breathing slowly so it reads over any
-# body. It is drawn round its own position, so a unit only has to place it on the projected chest.
+# The mark on the chest of whoever an action is aimed at: a broken ring with four ticks pointing
+# in, red when the aim is hostile and blue when it is friendly, breathing slowly so it reads over
+# any body. It is drawn round its own position, so a unit only has to place it on the projected
+# chest.
 
 # =================================================================================================
 # ELEMENTS

@@ -54,8 +54,8 @@ func _check_offer() -> void:
 			and not names.has("Sealed Letter"), "tonics and key items stay in the bag: %s" % names)
 	var husk: Entity = _foe("Husk")
 	var foe_use: bool = false
-	for deed: Action in husk.deeds():
-		foe_use = foe_use or deed is Use
+	for action: Action in husk.all_actions():
+		foe_use = foe_use or action is Use
 	_expect(not foe_use and Use.bag_for(husk) == null, "foes never reach into the bag")
 	pass
 
@@ -182,9 +182,9 @@ func _blow_of(one: Character) -> int:
 
 # The Item command of one unit.
 func _use(unit: Entity) -> Use:
-	for deed: Action in unit.deeds():
-		if deed is Use:
-			return deed as Use
+	for action: Action in unit.all_actions():
+		if action is Use:
+			return action as Use
 	return null
 
 # The unit with that id on the field.

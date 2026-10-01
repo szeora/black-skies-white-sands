@@ -69,6 +69,7 @@ func _paint() -> void:
 # Sets a pin where the sands were clicked.
 func _on_marked(at: Vector2) -> void:
 	_save_data.map_pins.append(at)
+	AudioManager.play_press(AudioManager.PRESS_SOUND)
 	_paint()
 	pass
 
@@ -76,6 +77,7 @@ func _on_marked(at: Vector2) -> void:
 func _on_cleared(index: int) -> void:
 	if index >= 0 and index < _save_data.map_pins.size():
 		_save_data.map_pins.remove_at(index)
+		AudioManager.play_press(&"back")
 	_paint()
 	pass
 

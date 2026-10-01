@@ -1,8 +1,8 @@
 class_name ControlAiming
 extends State
 
-# A deed is held and the player is choosing whom it lands on: the target keys and left and right
-# walk the aim, down lets the deed go (a right click too, PlayerController._input()), and taking
+# An action is held and the player is choosing whom it lands on: the target keys and left and right
+# walk the aim, down lets the action go (a right click too, PlayerController._input()), and taking
 # it up again commits it (the battle menu hears that key, BattleHud). A click commits only through
 # a plate or a card.
 
@@ -22,12 +22,12 @@ const ON: Array[StringName] = [&"target_right", &"move_right"]
 # HOOKS
 # =================================================================================================
 
-# Lights the deed's legal targets.
+# Lights the action's legal targets.
 func enter() -> void:
 	(machine as PlayerController).refresh_targets()
 	pass
 
-# Lets the deed go on the way out, and says so, once.
+# Lets the action go on the way out, and says so, once.
 func exit() -> void:
 	var post: PlayerController = machine as PlayerController
 	post.drop()
@@ -35,22 +35,24 @@ func exit() -> void:
 	post.refresh_targets()
 	pass
 
-# Falls back if the unit or the deed is gone.
+# Falls back if the unit or the action is gone.
 func process(_delta: float) -> State:
 	var post: PlayerController = machine as PlayerController
-	if post.unit == null or not post.unit.alive() or post.deed == null:
+	if post.unit == null or not post.unit.alive() or post.action == null:
 		return after_drop
 	return next_state
 
-# Walks the aim, or lets the deed go. Whatever it takes is marked handled, so nothing behind it
+# Walks the aim, or lets the action go. Whatever it takes is marked handled, so nothing behind it
 # acts on the same press.
 func handle(event: InputEvent) -> State:
 	var post: PlayerController = machine as PlayerController
 	var step: int = _step(event)
 	if Settings.fresh_press(event, &"move_down"):
 		post.get_viewport().set_input_as_handled()
+		AudioManager.play_press(&"back")
 		return after_drop
 	elif step != 0:
+		AudioManager.play_sound(AudioManager.MOVE_SOUND)
 		post.cycle(step)
 		post.get_viewport().set_input_as_handled()
 	return next_state

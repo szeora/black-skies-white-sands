@@ -25,7 +25,7 @@ const NOD: float = 0.2
 const SHUDDER: float = 0.12
 const LUNGE_TIME: float = 0.75
 const CAST_TIME: float = 1.0
-const DEED_TIME: float = 0.5
+const ACT_TIME: float = 0.5
 const STEP_TIME: float = 0.25
 const LUNGE: float = 0.6
 const RISE: float = 0.5
@@ -57,10 +57,10 @@ const WALK_FROM: float = 0.3
 const RUN_FROM: float = 3.2
 const WALK_PACE: float = 1.4
 const RUN_PACE: float = 4.2
-const SPRINT_PACE: float = 7.0
+const SPRINT_PACE: float = 5.25
 const DASH_RATE: float = 1.5
 const PACE_EASE: float = 8.0
-const LEAP: float = 20.0
+const LEAP: float = 40.0
 const LYING: float = 0.25
 const STEEL: Color = Color(0.8, 0.82, 0.86)
 const STEEL_TINT: float = 0.45
@@ -288,11 +288,11 @@ func leap() -> void:
 	_gesture(&"jump_start", false, false, LAND_RATE)
 	pass
 
-# Holds a pose while the body stands still, for a party waiting on its leader or a fighter
-# readying a deed: `wait` (arms folded), `squat`, `guard` (a fighter's ready stance), `shield` (a
-# shield held up), `poise` (low and ready to spring), `channel` (a spell held in the hands),
-# `lantern` or `torch` (a light held up), `kneel` or `aim` (a hand held out); none, empty, stands
-# idle as usual. Each loops.
+# Holds a pose while the body stands still, for a party waiting on its leader or a fighter readying
+# an action: `wait` (arms folded), `squat`, `guard` (a fighter's ready stance), `shield` (a shield
+# held up), `poise` (low and ready to spring), `channel` (a spell held in the hands), `lantern` or
+# `torch` (a light held up), `kneel` or `aim` (a hand held out); none, empty, stands idle as usual.
+# Each loops.
 func rest(pose: StringName) -> void:
 	_resting = pose
 	pass
@@ -381,9 +381,10 @@ func flash(color: Color) -> void:
 	pass
 
 # A small gesture in a conversation: a hop for glad, a shudder for grim, a nod otherwise, or the
-# model's own clip for it where it has one.
+# model's own clip for it where it has one, which the body drops the moment it walks on (a pack
+# that shakes its head at the party and then runs at them runs, it does not glide).
 func react(mood: StringName) -> void:
-	if _gesture(REACT_CLIPS.get(mood, &"agree")) > 0.0:
+	if _gesture(REACT_CLIPS.get(mood, &"agree"), false, true) > 0.0:
 		return
 	var puppet: Node3D = _puppet()
 	var rest_height: float = _rest_height()
@@ -410,7 +411,7 @@ func mood_time(mood: StringName) -> float:
 		if not playing.is_empty():
 			return _player.get_animation(playing).length
 		return LUNGE_TIME if mood == &"strike" else CAST_TIME
-	return DEED_TIME
+	return ACT_TIME
 
 # Plays the animation for an action and returns how long it lasts: the model's own clip named for
 # it where it has one, the placeholder motion otherwise.
@@ -437,9 +438,9 @@ func play_mood(mood: StringName) -> float:
 			beat.tween_property(puppet, "position:y", rest_height, CAST_TIME * 0.6) \
 					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 			return CAST_TIME
-	beat.tween_property(puppet, "rotation:x", -NOD, DEED_TIME * 0.4)
-	beat.tween_property(puppet, "rotation:x", 0.0, DEED_TIME * 0.6)
-	return DEED_TIME
+	beat.tween_property(puppet, "rotation:x", -NOD, ACT_TIME * 0.4)
+	beat.tween_property(puppet, "rotation:x", 0.0, ACT_TIME * 0.6)
+	return ACT_TIME
 
 # Lays the body on its side over a time, for a fall: the model's fall clip where it has one, held
 # at its end.

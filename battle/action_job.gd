@@ -2,7 +2,7 @@ class_name ActionJob
 extends RefCounted
 
 # One outcome on the runner's stack, and the marks of how it is acted out, all counted on the
-# job's own clock so nothing but the clock ever decides when it lands: when the deed's animation
+# job's own clock so nothing but the clock ever decides when it lands: when the action's animation
 # starts (after a run-in for a melee one), when a ranged one looses what it throws, when the
 # outcome is applied, when a melee actor turns for home, and when the job is over.
 
@@ -46,7 +46,7 @@ static func of(what: Outcome) -> ActionJob:
 func is_done() -> bool:
 	return done
 
-# Whoever acts this job's deed out, or null for a reaction nobody acts.
+# Whoever acts this job's action out, or null for a reaction nobody acts.
 func actor() -> Entity:
 	return outcome.order.actor if outcome.order != null else null
 

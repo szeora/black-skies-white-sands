@@ -215,7 +215,7 @@ that every archetype has something on its Skills page today.
   for the damage dealt.
 - *In the game today (a stand-in):* 2 Power, one enemy. Deals 4 damage plus half Dexterity. Lays 2
   Blood. *Empowered (2 Essence):* Deals 6 damage plus half Dexterity. Lays 3 Blood.
-- *Needs:* a count of deeds done this turn; trails on the map.
+- *Needs:* a count of actions done this turn; trails on the map.
 
 **Sentinel** — DEX 3, INT 1
 
@@ -297,7 +297,7 @@ that every archetype has something on its Skills page today.
   and that Action lands at half.
 - *In the game today (a stand-in):* 2 Power, one enemy. Deals 4 damage plus half Intellect. Lays 2
   Fire. *Empowered (2 Essence):* Deals 6 damage plus half Intellect. Lays 3 Fire.
-- *Needs:* a deed held and resolved later; a reaction to an enemy's Action; script in the world.
+- *Needs:* an action held and resolved later; a reaction to an enemy's Action; script in the world.
 
 **Alchemist** — INT 3, DEX 1
 
@@ -364,7 +364,7 @@ that every archetype has something on its Skills page today.
   the Scar they took stays. *Empowered (2 Essence):* at half, with nothing harmful on them.
 - *In the game today (a stand-in):* 3 Power, one ally. Restores 10 Life plus Psyche. *Empowered
   (2 Essence):* Restores 16 Life plus Psyche. Takes every stack and every harmful Condition off.
-- *Needs:* aiming at the fallen; a deed done at a Rest.
+- *Needs:* aiming at the fallen; an action done at a Rest.
 
 **Druid** — PSY 3, STR 1
 
@@ -417,7 +417,7 @@ that every archetype has something on its Skills page today.
 - *In the game today (a stand-in):* 2 Power, every ally. Every ally gains Confluence 1: their next
   Action costs 1 Power less. *Empowered (2 Essence):* Every ally gains Confluence 2: their next
   Action costs 2 Power less.
-- *Needs:* a deed repeated at a share of its strength; Nightmares that listen.
+- *Needs:* an action repeated at a share of its strength; Nightmares that listen.
 
 **Exorcist** — PSY 2, STR 1, INT 1
 
@@ -522,33 +522,33 @@ a harm to whoever burst.
 
 | Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Warrior Deed I | 1 Power | One enemy | Deals 6 damage plus half Strength. Lays 1 Earth. | 1 Essence: Deals 10 damage plus half Strength. Lays 2 Earth. |
-| Warrior Deed II | 2 Power | One enemy | Deals 8 damage plus half Strength. Lays 2 Earth. | 2 Essence: Deals 12 damage plus half Strength. Lays 3 Earth. |
-| Warrior Deed III | 3 Power | Every enemy | Deals 6 damage plus half Strength. Lays 1 Earth and 1 Fire. | 2 Essence: Deals 10 damage plus half Strength. Lays 2 Earth and 2 Fire. |
+| Warrior Action I | 1 Power | One enemy | Deals 6 damage plus half Strength. Lays 1 Earth. | 1 Essence: Deals 10 damage plus half Strength. Lays 2 Earth. |
+| Warrior Action II | 2 Power | One enemy | Deals 8 damage plus half Strength. Lays 2 Earth. | 2 Essence: Deals 12 damage plus half Strength. Lays 3 Earth. |
+| Warrior Action III | 3 Power | Every enemy | Deals 6 damage plus half Strength. Lays 1 Earth and 1 Fire. | 2 Essence: Deals 10 damage plus half Strength. Lays 2 Earth and 2 Fire. |
 
 ### Rogue
 
 | Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Rogue Deed I | 1 Power | One enemy | Deals 5 damage plus half Dexterity. Lays 1 Poison. | 1 Essence: Deals 9 damage plus half Dexterity. Lays 2 Poison. |
-| Rogue Deed II | 2 Power | One enemy | Deals 6 damage plus half Dexterity. Deals 50% more for every Poison stack on the target, spending them all. | 2 Essence: Deals 10 damage plus half Dexterity. Deals 50% more for every Poison stack on the target, spending them all. |
-| Rogue Deed III | 3 Power | Every enemy | Deals 5 damage plus half Dexterity. Lays 1 Poison and 1 Blood. | 2 Essence: Deals 9 damage plus half Dexterity. Lays 2 Poison and 2 Blood. |
+| Rogue Action I | 1 Power | One enemy | Deals 5 damage plus half Dexterity. Lays 1 Poison. | 1 Essence: Deals 9 damage plus half Dexterity. Lays 2 Poison. |
+| Rogue Action II | 2 Power | One enemy | Deals 6 damage plus half Dexterity. Deals 50% more for every Poison stack on the target, spending them all. | 2 Essence: Deals 10 damage plus half Dexterity. Deals 50% more for every Poison stack on the target, spending them all. |
+| Rogue Action III | 3 Power | Every enemy | Deals 5 damage plus half Dexterity. Lays 1 Poison and 1 Blood. | 2 Essence: Deals 9 damage plus half Dexterity. Lays 2 Poison and 2 Blood. |
 
 ### Wizard
 
 | Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Wizard Deed I | 1 Power | One enemy | Deals 5 damage plus half Intellect. Lays 1 Fire. | 1 Essence: Deals 9 damage plus half Intellect. Lays 2 Fire. |
-| Wizard Deed II | 2 Power | One enemy | Deals 6 damage plus half Intellect. Lays 2 Water. | 2 Essence: Deals 10 damage plus half Intellect. Lays 3 Water. |
-| Wizard Deed III | 3 Power | Every enemy | Deals 5 damage plus half Intellect. Lays 1 Fire and 1 Bolt. | 2 Essence: Deals 9 damage plus half Intellect. Lays 2 Fire and 2 Bolt. |
+| Wizard Action I | 1 Power | One enemy | Deals 5 damage plus half Intellect. Lays 1 Fire. | 1 Essence: Deals 9 damage plus half Intellect. Lays 2 Fire. |
+| Wizard Action II | 2 Power | One enemy | Deals 6 damage plus half Intellect. Lays 2 Water. | 2 Essence: Deals 10 damage plus half Intellect. Lays 3 Water. |
+| Wizard Action III | 3 Power | Every enemy | Deals 5 damage plus half Intellect. Lays 1 Fire and 1 Bolt. | 2 Essence: Deals 9 damage plus half Intellect. Lays 2 Fire and 2 Bolt. |
 
 ### Cleric
 
 | Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Cleric Deed I | 1 Power | One ally | Restores 4 Life plus half Psyche. | 1 Essence: Restores 8 Life plus half Psyche. |
-| Cleric Deed II | 2 Power | One enemy | Deals 6 damage plus half Psyche. Lays 2 Dark. | 2 Essence: Deals 10 damage plus half Psyche. Lays 3 Dark. |
-| Cleric Deed III | 3 Power | Every ally | Restores 6 Life plus half Psyche. Takes one stack of the last element off each ally. | 2 Essence: Restores 10 Life plus half Psyche. Takes 2 stacks of the last element off each ally. |
+| Cleric Action I | 1 Power | One ally | Restores 4 Life plus half Psyche. | 1 Essence: Restores 8 Life plus half Psyche. |
+| Cleric Action II | 2 Power | One enemy | Deals 6 damage plus half Psyche. Lays 2 Dark. | 2 Essence: Deals 10 damage plus half Psyche. Lays 3 Dark. |
+| Cleric Action III | 3 Power | Every ally | Restores 6 Life plus half Psyche. Takes one stack of the last element off each ally. | 2 Essence: Restores 10 Life plus half Psyche. Takes 2 stacks of the last element off each ally. |
 
 ## Placeholder Nightmares
 

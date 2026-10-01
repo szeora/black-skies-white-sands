@@ -24,6 +24,9 @@ const POP_SIZE: int = 32
 const POP_WIDE: float = 320.0
 const PLATE_GAP: float = 12.0
 const TURN_TIME: float = 0.3
+const HOP_SHARE: float = 0.15
+const HOP_LEAST: float = 0.5
+const HOP_MOST: float = 1.5
 const CHEST_SHARE: float = 0.6
 const HEAD_SHARE: float = 0.9
 const LAID_ALPHA: float = 0.45
@@ -135,20 +138,25 @@ func marked() -> bool:
 	return _mark != null and _mark.visible
 
 # Walks the body to a point over a time, or puts it there at once when the time is zero, keeping
-# its feet on whatever ground lies under it on the way. A run it cuts short stops sprinting.
-func stand_at(point: Vector3, time: float) -> void:
+# its feet on whatever ground lies under it on the way, and does what it is asked to on arriving
+# (`then`). A run it cuts short stops sprinting.
+func stand_at(point: Vector3, time: float, then: Callable = Callable()) -> void:
 	if _stride != null:
 		_stride.kill()
 		body.set_motion(Avatar.Motion.GROUND)
 	if time <= 0.0:
 		entity.global_position = point
 		_settle_ring()
+		if then.is_valid():
+			then.call()
 		return
 	turn_to(point, minf(time, TURN_TIME))
 	_stride = create_tween()
 	_stride.tween_method(_stride_step.bind(entity.global_position, point), 0.0, 1.0, time) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_stride.tween_callback(_settle_ring)
+	if then.is_valid():
+		_stride.tween_callback(then)
 	pass
 
 # -------------------------------------------------------------------------------------------------
@@ -170,31 +178,49 @@ func run_to(point: Vector3, time: float) -> void:
 	_stride.tween_callback(_settle_ring)
 	pass
 
+# Jumps the body to a point over a time without turning it, so one who jumps back from a blow
+# keeps facing whom they struck: an arc `HOP_SHARE` of the way high, in the air's pose, landing on
+# the ground there. A time of zero puts it there at once.
+func hop_to(point: Vector3, time: float) -> void:
+	if time <= 0.0:
+		stand_at(point, 0.0)
+		return
+	if _stride != null:
+		_stride.kill()
+	var from: Vector3 = entity.global_position
+	var high: float = clampf(Walker.flat(point - from).length() * HOP_SHARE, HOP_LEAST, HOP_MOST)
+	body.set_motion(Avatar.Motion.AIR)
+	_stride = create_tween()
+	_stride.tween_method(_hop_step.bind(from, point, high), 0.0, 1.0, time)
+	_stride.tween_callback(body.set_motion.bind(Avatar.Motion.GROUND))
+	_stride.tween_callback(_settle_ring)
+	pass
+
 # Where the middle of the body is in the world, which is where what is thrown leaves it and lands.
 func chest() -> Vector3:
 	return entity.global_position + Vector3.UP * entity.height() * CHEST_SHARE
 
 # -------------------------------------------------------------------------------------------------
 
-# Plays the body's animation for a deed and returns how long it runs.
-func play_action(deed: Action, order: Order = null) -> float:
-	if deed == null or not entity.alive():
+# Plays the body's animation for an action and returns how long it runs.
+func play_action(action: Action, order: Order = null) -> float:
+	if action == null or not entity.alive():
 		return 0.0
-	return body.play_mood(Entity.mood_of(deed, order))
+	return body.play_mood(Entity.mood_of(action, order))
 
-# How long the body's animation for a deed runs, playing nothing.
-func action_time(deed: Action, order: Order = null) -> float:
-	if deed == null or not entity.alive():
+# How long the body's animation for an action runs, playing nothing.
+func action_time(action: Action, order: Order = null) -> float:
+	if action == null or not entity.alive():
 		return 0.0
-	return body.mood_time(Entity.mood_of(deed, order))
+	return body.mood_time(Entity.mood_of(action, order))
 
-# Holds the body in the pose it readies a deed with while the player aims it, looping — crouched
-# to spring for a blow, a hand held out for a cast, the item held up for the Item — or lets it
-# stand again with none.
-func ready_for(deed: Action) -> void:
+# Holds the body in the pose it readies an action with while the player aims it, looping —
+# crouched to spring for a blow, a hand held out for a cast, the item held up for the Item — or
+# lets it stand again with none.
+func ready_for(action: Action) -> void:
 	var pose: StringName = &""
-	if deed != null:
-		pose = ITEM_POSE if deed is Use else READY_POSES.get(deed.pose, &"")
+	if action != null:
+		pose = ITEM_POSE if action is Use else READY_POSES.get(action.pose, &"")
 	body.rest(pose)
 	pass
 
@@ -427,6 +453,13 @@ func label_extent() -> Vector2:
 # under it.
 func _stride_step(share: float, from: Vector3, to: Vector3) -> void:
 	entity.global_position = GroundRay.point_below(entity.get_world_3d(), from.lerp(to, share))
+	pass
+
+# One step of a jump: along the straight line between two points, over the ground under it by
+# an arc that is highest half way.
+func _hop_step(share: float, from: Vector3, to: Vector3, high: float) -> void:
+	var under: Vector3 = GroundRay.point_below(entity.get_world_3d(), from.lerp(to, share))
+	entity.global_position = under + Vector3.UP * high * 4.0 * share * (1.0 - share)
 	pass
 
 # Tilts the ring under the body to lie on the ground it stands on, in the body's own frame.

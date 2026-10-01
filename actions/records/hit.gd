@@ -11,7 +11,7 @@ const CRIT_SCALE: float = 1.5
 
 var target: Entity = null
 var source: Entity = null
-var deed: Action = null
+var action: Action = null
 var raw: int = 0
 var amount: int = 0
 var chance: float = 0.0

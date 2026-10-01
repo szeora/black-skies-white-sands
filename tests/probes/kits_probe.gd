@@ -11,7 +11,7 @@ extends Node
 const BATTLE: PackedScene = preload("res://battle/battle.tscn")
 const RACES: Array[String] = ["dreamer", "human", "faerie", "daemon", "leshy", "drake",
 		"colossus"]
-const DEEDS_TOTAL: int = 56
+const ACTIONS_TOTAL: int = 56
 const LEADS: Dictionary[String, Attributes.Kind] = {
 	"Warrior": Attributes.Kind.STRENGTH, "Rogue": Attributes.Kind.DEXTERITY,
 	"Wizard": Attributes.Kind.INTELLECT, "Cleric": Attributes.Kind.PSYCHE,
@@ -54,8 +54,8 @@ func _ready() -> void:
 	for id: StringName in HUMANS:
 		var one: Character = Character.template(id).copied()
 		var names: PackedStringArray = []
-		for deed: Action in one.signature:
-			names.append("%s %d" % [deed.display_name, deed.cost])
+		for action: Action in one.signature:
+			names.append("%s %d" % [action.display_name, action.cost])
 		_expect(", ".join(names) == HUMANS[id], "%s's own three: %s" % [one.display_name,
 				", ".join(names)])
 		var first: Entity = _battle.formation.line_of(Entity.Team.ALLY)[0]
@@ -64,9 +64,9 @@ func _ready() -> void:
 		_battle.runner.push(opener.outcome(opener.orders(first, _battle)[0], _battle))
 		_battle.runner.resolve_all()
 		_try_kit(one.display_name, one, one.signature)
-	_expect(_enacted == DEEDS_TOTAL and _empowered == DEEDS_TOTAL,
+	_expect(_enacted == ACTIONS_TOTAL and _empowered == ACTIONS_TOTAL,
 			"all %d Actions and Skills did something, and the empowered form of each: %d, %d"
-			% [DEEDS_TOTAL, _enacted, _empowered])
+			% [ACTIONS_TOTAL, _enacted, _empowered])
 	print("KITS done fails=%d" % _fails)
 	get_tree().quit()
 	pass
@@ -120,7 +120,7 @@ func _check_catalogue() -> void:
 # That a kit has the shape GAME.md gives it: a Character's own Actions on one page and their
 # Skills on another, four of each at most, with no Attack anywhere; three Skills with one
 # archetype (the class's two and the archetype's), four with a second; the race's two Passives
-# among theirs; and a Nightmare's deeds all Actions.
+# among theirs; and a Nightmare's actions all Actions.
 func _check_shape() -> void:
 	var human: Race = load("res://characters/races/human.tres") as Race
 	var knight: Archetype = load("res://characters/archetypes/knight.tres") as Archetype
@@ -139,9 +139,9 @@ func _check_shape() -> void:
 			"with a second: four Skills, and the race's two Passives beside the archetypes': %s"
 			% ", ".join(names))
 	var listed: PackedStringArray = []
-	for deed: Action in one.deeds():
-		listed.append(deed.display_name)
-	_expect(not listed.has("Attack") and listed.size() == 8 and one.deeds().back() is Use,
+	for action: Action in one.all_actions():
+		listed.append(action.display_name)
+	_expect(not listed.has("Attack") and listed.size() == 8 and one.all_actions().back() is Use,
 			"nobody has an Attack: %s" % ", ".join(listed))
 	var unit: Entity = _battle.formation.line_of(Entity.Team.ALLY)[1]
 	var kept: Character = unit.character
@@ -150,9 +150,9 @@ func _check_shape() -> void:
 	var husk: Entity = _battle.formation.line_of(Entity.Team.FOE)[0]
 	_expect(unit.menu(Entity.ACTION_GROUP).size() == 3 and unit.menu(Entity.SKILL_GROUP).size() == 4
 			and unit.menu(Entity.ITEM_GROUP).size() == 1 and Entity.GROUPS.size() == 3
-			and husk.menu(Entity.ACTION_GROUP).size() == husk.deeds().size()
+			and husk.menu(Entity.ACTION_GROUP).size() == husk.all_actions().size()
 			and husk.menu(Entity.SKILL_GROUP).is_empty(),
-			"in a fight: a page of Actions, a page of Skills and the Item; a Nightmare's deeds "
+			"in a fight: a page of Actions, a page of Skills and the Item; a Nightmare's actions "
 			+ "are all Actions")
 	unit.character = kept
 	unit.rebuild()
@@ -193,20 +193,20 @@ func _check_aeron() -> void:
 			"a Warrior Knight from a base of 1: %s" % aeron.attributes().line())
 	pass
 
-# That every deed's rules text, and its empowered form's, reads as whole sentences with its
+# That every action's rules text, and its empowered form's, reads as whole sentences with its
 # numbers filled in: never empty, no slot left in braces, and an authored template naming only
-# the values a deed has.
+# the values an action has.
 func _check_rules_text(folder: String) -> void:
 	var read: int = 0
 	var faults: PackedStringArray = []
 	var sample: String = ""
 	for file: String in _files_under(folder):
-		var deed: Ability = load(file) as Ability
-		if deed == null:
+		var action: Ability = load(file) as Ability
+		if action == null:
 			continue
-		var forms: Array[Ability] = [deed]
-		if deed.empowered is Ability:
-			forms.append(deed.empowered as Ability)
+		var forms: Array[Ability] = [action]
+		if action.empowered is Ability:
+			forms.append(action.empowered as Ability)
 		for form: Ability in forms:
 			read += 1
 			var text: String = form.summary()
@@ -218,8 +218,8 @@ func _check_rules_text(folder: String) -> void:
 					faults.append("%s names {%s}" % [file.get_file(), found.get_string(1)])
 			if sample.is_empty() and form.doses.size() > 1:
 				sample = text
-	print("rules text of %d deeds, e.g. %s" % [read, sample])
-	_expect(read > 100 and faults.is_empty(), "every deed's rules read as whole sentences: %s"
+	print("rules text of %d actions, e.g. %s" % [read, sample])
+	_expect(read > 100 and faults.is_empty(), "every action's rules read as whole sentences: %s"
 			% ", ".join(faults.slice(0, 3)))
 	pass
 
@@ -244,30 +244,30 @@ func _made(race: Race, path: Archetype) -> Character:
 	one.archetypes = paths
 	return one
 
-# Puts a Character in the first ally's place and runs each of the given deeds, and the empowered
+# Puts a Character in the first ally's place and runs each of the given actions, and the empowered
 # form of each that has one.
-func _try_kit(holder: String, one: Character, deeds: Array) -> void:
+func _try_kit(holder: String, one: Character, kit: Array) -> void:
 	var unit: Entity = _battle.formation.line_of(Entity.Team.ALLY)[1]
 	unit.character = one
 	unit.stacks.clear()
 	for condition: Condition in unit.worn():
 		unit.lift(condition)
 	unit.rebuild()
-	for deed: Variant in deeds:
-		_try_deed(holder, unit, deed as Action, false)
-		if (deed as Action).empowerable():
-			_try_deed(holder, unit, deed as Action, true)
+	for action: Variant in kit:
+		_try_action(holder, unit, action as Action, false)
+		if (action as Action).empowerable():
+			_try_action(holder, unit, action as Action, true)
 	pass
 
-# That a deed, or its empowered form, has a target, resolves to something, and applies without
-# trouble. Every enemy is made whole first and given a few stacks, so a deed that needs them on
+# That an action, or its empowered form, has a target, resolves to something, and applies without
+# trouble. Every enemy is made whole first and given a few stacks, so an action that needs them on
 # its target has them; one that hunts a Condition is given a foe wearing it; and the user is
 # hurt and carries a stack, so a mend and a cleansing have something to do.
-func _try_deed(holder: String, unit: Entity, deed: Action, empower: bool) -> void:
+func _try_action(holder: String, unit: Entity, action: Action, empower: bool) -> void:
 	_refill(unit)
 	unit.wound(8)
 	unit.add_stacks(&"poison", 1)
-	var hunted: Condition = (deed as Ability).hunts if deed is Ability else null
+	var hunted: Condition = (action as Ability).hunts if action is Ability else null
 	for foe: Entity in _battle.formation.line_of(Entity.Team.FOE):
 		foe.life = foe.vitals().life
 		foe.poise = foe.poise_most()
@@ -278,8 +278,8 @@ func _try_deed(holder: String, unit: Entity, deed: Action, empower: bool) -> voi
 		foe.add_stacks(&"bolt", 1)
 		if hunted != null:
 			foe.adorn(hunted, 0, 2)
-	var orders: Array[Order] = deed.orders(unit, _battle, empower)
-	var called: String = deed.display_name + (" (empowered)" if empower else "")
+	var orders: Array[Order] = action.orders(unit, _battle, empower)
+	var called: String = action.display_name + (" (empowered)" if empower else "")
 	if orders.is_empty():
 		_expect(false, "%s %s has something to aim at" % [holder, called])
 		return
@@ -297,7 +297,7 @@ func _try_deed(holder: String, unit: Entity, deed: Action, empower: bool) -> voi
 	unit.stacks.clear()
 	pass
 
-# Tops a unit's pools up, so a deed is never refused for want of them.
+# Tops a unit's pools up, so an action is never refused for want of them.
 func _refill(unit: Entity) -> void:
 	unit.power = 99
 	unit.essence = 99

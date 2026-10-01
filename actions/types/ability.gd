@@ -5,7 +5,7 @@ extends Action
 # by its data. It may strike (damage driven by an attribute, bent by the target's Guard), spend
 # the target's stacks for more damage, mend a pool, lay stacks of one or more elements on an
 # enemy (which may burst, GAME.md, Elements), and cleanse a friend. Nothing it does is rolled
-# but its critical hits. Its rules text is whole sentences with the deed's own numbers filled in
+# but its critical hits. Its rules text is whole sentences with the action's own numbers filled in
 # (`summary()`): its own `rules` when one is written, a standard sentence for each thing it does
 # otherwise.
 #
@@ -29,9 +29,9 @@ extends Action
 # - damage and mending that grow with the level of a Condition the user wears, spent or kept
 #   (`scales_with`);
 # - what follows when the blow puts its target down (`kill_grants`, `kill_moves`);
-# - and a deed that may only be aimed at whoever wears a Condition (`hunts`).
+# - and an action that may only be aimed at whoever wears a Condition (`hunts`).
 #
-# A deed aimed at a side where someone wears a mirror (Condition.reflect) lands on its own user
+# An action aimed at a side where someone wears a mirror (Condition.reflect) lands on its own user
 # instead, once, and whatever that bursts is the mirror's bearer's.
 
 # =================================================================================================
@@ -110,7 +110,7 @@ func damage_on(actor: Entity, mark: Entity, share: float = 1.0) -> Hit:
 	var raw: float = maxf(sum, 0.0) * _scaling(actor) * actor.prey_scale(mark) \
 			* actor.harm_factor() * share
 	var made: Hit = Hit.upon(mark, actor, mark.guarded(raw, sweeping(), pierces), attribute)
-	made.deed = self
+	made.action = self
 	made.wear = poise_wear
 	made.chance = 1.0 if ambush and not _named_by(mark, actor) \
 			else clampf(crit + actor.keenness(), 0.0, 1.0)
@@ -135,7 +135,7 @@ func strikes_on(mark: Entity) -> int:
 		count += mark.stacks[key]
 	return maxi(count, 1)
 
-# Everyone an order lands on: the unit it names, or a whole side for a sweeping deed.
+# Everyone an order lands on: the unit it names, or a whole side for a sweeping action.
 func struck(order: Order, battle: Battle) -> Array[Entity]:
 	var found: Array[Entity] = []
 	var actor: Entity = order.actor
@@ -163,7 +163,7 @@ func struck(order: Order, battle: Battle) -> Array[Entity]:
 func price(actor: Entity) -> int:
 	return maxi(cost - actor.discount(), 0)
 
-# The rules as a card reads them, in whole sentences with this deed's numbers filled in: its own
+# The rules as a card reads them, in whole sentences with this action's numbers filled in: its own
 # `rules` when one is written (any of RULE_VALUES in braces, `{damage}`), and otherwise one
 # standard sentence for each thing it does — the blow or the mend with the attribute driving it,
 # the stacks it spends, the cleansing, and the stacks it lays. Every sentence is one entry in the
@@ -212,7 +212,7 @@ func rule_values() -> Dictionary:
 		"essence": empower_cost,
 	}
 
-# What follows when one of this deed's blows puts its target down: the Conditions it grants its
+# What follows when one of this action's blows puts its target down: the Conditions it grants its
 # user for the kill, and the Condition it carries from the fallen to the enemy with the least
 # Life left, at the level the fallen wore, still answering to whoever laid it.
 func on_felled(actor: Entity, blow: Hit, battle: Battle) -> Outcome:
@@ -290,7 +290,7 @@ func resolve(order: Order, battle: Battle) -> Outcome:
 # =================================================================================================
 
 # Everything this does to those it lands on: an enemy struck (and the enemies beside it, for a
-# deed that splashes) and laid with its stacks; a friend mended and cleansed; and its Conditions
+# action that splashes) and laid with its stacks; a friend mended and cleansed; and its Conditions
 # put on either.
 func _land(actor: Entity, landed: Array[Entity], battle: Battle, made: Outcome) -> void:
 	var gathered: Array[ElementDose] = _gather(actor, battle, made)
@@ -426,7 +426,7 @@ func _gather(actor: Entity, battle: Battle, made: Outcome) -> Array[ElementDose]
 	return found
 
 # Every dose this lays on one target: a stack more of every element it already carries for a
-# deed that swells them, or else its own doses (once for every strike of a flurry); what was
+# action that swells them, or else its own doses (once for every strike of a flurry); what was
 # gathered off the actor's side; and its echo of whichever element was laid last this turn.
 func _laid_on(one: Entity, count: int, gathered: Array[ElementDose],
 		battle: Battle) -> Array[ElementDose]:
@@ -442,7 +442,7 @@ func _laid_on(one: Entity, count: int, gathered: Array[ElementDose],
 		found.append(ElementDose.of(Element.of(battle.runner.last_laid), echoes))
 	return found
 
-# Puts this deed's Conditions on a unit, as laid by someone: those meant for whoever it lands on,
+# Puts this action's Conditions on a unit, as laid by someone: those meant for whoever it lands on,
 # or, asked for the user's, those meant for its user.
 func _grant(layer: Entity, one: Entity, made: Outcome, own: bool) -> void:
 	for dose: ConditionDose in grants:
@@ -460,7 +460,7 @@ func _tend(actor: Entity, battle: Battle, made: Outcome) -> void:
 					_mended(actor, tends, Vitals.Pool.LIFE)))
 	pass
 
-# Lands this deed on its own user in place of whoever it was aimed at, at the mirror's share of
+# Lands this action on its own user in place of whoever it was aimed at, at the mirror's share of
 # its strength: the blow, as one nothing answers, and every stack and Condition it lays — laid by
 # the mirror's bearer, so whatever that bursts is theirs.
 func _turn_back(actor: Entity, mirror: Entity, battle: Battle, made: Outcome) -> void:

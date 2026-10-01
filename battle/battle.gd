@@ -4,7 +4,7 @@ extends Node3D
 # One fight (GAME.md, Combat): the party and its enemies in two lineups, turns in order of
 # Dexterity, and no way out once it has begun. It takes a BattleRequest and gives back a
 # BattleResult; the runner is the only thing that changes the field, and commit() is the one way
-# a chosen deed reaches it.
+# a chosen action reaches it.
 
 # =================================================================================================
 # ELEMENTS
@@ -19,8 +19,11 @@ const UNIT: PackedScene = preload("res://characters/entity.tscn")
 const NIGHT: PackedScene = preload("res://world/night.tscn")
 const GROUND: PackedScene = preload("res://world/terrain/terrain.tscn")
 
-const STOP_TIME: float = 0.1
-const STOP_SCALE: float = 0.2
+const STOP_SCALE: float = 0.05
+const HIT_STOP: float = 0.06
+const CRIT_STOP: float = 0.12
+const FELL_STOP: float = 0.16
+const HIT_JOLT: float = 0.02
 const CRIT_JOLT: float = 0.05
 const FELL_JOLT: float = 0.08
 const FOOTPRINT: Vector3 = Vector3(20.0, 2.0, 24.0)
@@ -55,6 +58,8 @@ var watched: Entity = null
 var _goals: Array[Objective] = []
 var _fallen: Dictionary[Entity.Team, int] = {}
 var _starts: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+var _stops: int = 0
+var _stop_until: int = 0
 
 # =================================================================================================
 # METHODS
@@ -122,11 +127,12 @@ func shift_focus(step: int) -> void:
 		return
 	var index: int = maxi(line.find(watched), 0)
 	focus(line[posmod(index + step, line.size())])
+	AudioManager.play_sound(AudioManager.MOVE_SOUND)
 	pass
 
 # -------------------------------------------------------------------------------------------------
 
-# Hands a chosen deed to the runner.
+# Hands a chosen action to the runner.
 func commit(made: Outcome) -> void:
 	if made == null or not made.valid:
 		return
@@ -159,8 +165,8 @@ func draw_intents(unit: Entity) -> void:
 			aim.retarget(layer, self)
 	pass
 
-# Shows what every foe has declared: a line over it for every deed of its turn (the same deed at
-# the same mark twice running as one line, "×2"), and on the card of everyone any of them means
+# Shows what every foe has declared: a line over it for every action of its turn (the same action
+# at the same mark twice running as one line, "×2"), and on the card of everyone any of them means
 # harm an alert naming it. How hard each will land shows only when someone in the party has
 # Foresight.
 func show_intents() -> void:
@@ -201,7 +207,7 @@ func show_intents() -> void:
 	pass
 
 # The battle log line for an order: who does what to whom, and whether it is empowered.
-static func deed_line(order: Order) -> String:
+static func action_line(order: Order) -> String:
 	var aim: String = ""
 	if order.target != null and order.target != order.actor:
 		aim = TranslationServer.translate(" on %s") % order.target.title()
@@ -246,6 +252,8 @@ func open_stage() -> float:
 		if unit.rank < spots.size():
 			starts[unit] = spots[unit.rank]
 	var walk: float = formation.march_in(cycle.march_time, starts)
+	if walk <= 0.0:
+		face_all()
 	camera.frame_field()
 	return walk
 
@@ -335,7 +343,7 @@ func _ready() -> void:
 			show_intents())
 	cycle.round_opened.connect(_on_round_opened)
 	hud.turn_asked.connect(_on_turn_asked)
-	hud.deed_asked.connect(controller.aim_with)
+	hud.action_asked.connect(controller.aim_with)
 	hud.page_opened.connect(_on_page_opened)
 	hud.cards.pointed.connect(_on_pointed)
 	hud.cards.picked.connect(_on_pressed)
@@ -373,7 +381,7 @@ func _process(delta: float) -> void:
 	controller.process(delta)
 	pass
 
-# Walks the watched ally with the target keys while no deed is held; held, the same keys walk the
+# Walks the watched ally with the target keys while no action is held; held, the same keys walk the
 # aim (ControlAiming), which takes them first.
 func _unhandled_input(event: InputEvent) -> void:
 	if PauseMenu.active or runner.busy() or cycle.current == null \
@@ -463,21 +471,23 @@ func _on_felled(unit: Entity) -> void:
 		unit.view.sink()
 	camera.punch(unit.global_position)
 	camera.jolt(FELL_JOLT)
-	_hitstop()
+	_hitstop(FELL_STOP)
 	AudioManager.play_sound(&"fell")
 	pass
 
-# A blow landing: the flash, the number, the shake, and a hitstop on a critical.
+# A blow landing: the flash, the number, the shake and the hit-stop, each heavier on a critical.
 func _on_struck(blow: Hit) -> void:
 	camera.mark(blow.target.global_position)
 	blow.target.view.flash(EntityView.HURT_TINT)
 	if blow.critical:
 		blow.target.view.show_popup("%d!" % blow.amount, EntityView.CRIT_TINT)
 		camera.jolt(CRIT_JOLT)
-		_hitstop()
+		_hitstop(CRIT_STOP)
 		AudioManager.play_sound(&"crit")
 	else:
 		blow.target.view.show_popup(str(blow.amount), EntityView.POP_TINT)
+		camera.jolt(HIT_JOLT)
+		_hitstop(HIT_STOP)
 		AudioManager.play_sound(&"hit")
 	pass
 
@@ -504,16 +514,29 @@ func _on_dosed(dose: ElementChange) -> void:
 		hud.tell(tr("%s %s on %s") % [tr(kind.display_name), dose.note, dose.unit.title()])
 	pass
 
-# Slows time to a crawl for a moment, for the weight of a critical or a kill.
-func _hitstop() -> void:
-	if Engine.time_scale < 1.0:
+# All but stops time for a moment, for the weight of a blow: a breath for any blow, longer for a
+# critical, longest for a fall. A longer stop asked for while a shorter one runs takes its place;
+# a fight acting nothing out (the runner's `instant`) never stops.
+func _hitstop(time: float) -> void:
+	if runner.instant or time <= _stop_left():
 		return
+	_stop_until = Time.get_ticks_msec() + int(time * 1000.0)
+	_stops += 1
+	var mine: int = _stops
 	Engine.time_scale = STOP_SCALE
-	var beat: SceneTreeTimer = get_tree().create_timer(STOP_TIME, true, false, true)
-	beat.timeout.connect(func() -> void: Engine.time_scale = 1.0)
+	var beat: SceneTreeTimer = get_tree().create_timer(time, true, false, true)
+	beat.timeout.connect(func() -> void:
+			if mine == _stops:
+				Engine.time_scale = 1.0)
 	pass
 
-# Relights the field and redraws every intent once a deed has played out.
+# How much of a hit-stop is still to run, in seconds.
+func _stop_left() -> float:
+	if Engine.time_scale >= 1.0:
+		return 0.0
+	return maxf(float(_stop_until - Time.get_ticks_msec()) / 1000.0, 0.0)
+
+# Relights the field and redraws every intent once an action has played out.
 func _on_ended(_outcome: Outcome) -> void:
 	controller.refresh_targets()
 	show_intents()
@@ -546,12 +569,12 @@ func _on_round_opened(_number: int) -> void:
 	show_intents()
 	pass
 
-# Puts the camera back on the acting unit when a deed is picked, and releases it when dropped.
-func _on_picked(deed: Action) -> void:
+# Puts the camera back on the acting unit when an action is picked, and releases it when dropped.
+func _on_picked(action: Action) -> void:
 	var actor: Entity = cycle.current
 	if actor != null:
-		actor.view.ready_for(deed)
-	if deed != null and actor != null:
+		actor.view.ready_for(action)
+	if action != null and actor != null:
 		focus(actor)
 		camera.take_aim(true)
 		_lean()
@@ -567,14 +590,16 @@ func _on_page_opened(_group: int) -> void:
 	camera.browse(true)
 	pass
 
-# A deed starting: the log line, the actor turned to whoever it is aimed at, and the camera back
+# An action starting: the log line, the actor turned to whoever it is aimed at, and the camera back
 # over its shoulder, leaning at its target.
 func _on_began(outcome: Outcome) -> void:
 	var order: Order = outcome.order if outcome != null else null
 	if order == null or order.actor == null:
 		return
 	var aimed_at: bool = order.target != null and order.target != order.actor
-	hud.tell(Battle.deed_line(order))
+	if order.empowered() and not runner.instant:
+		AudioManager.play_sound(&"empower")
+	hud.tell(Battle.action_line(order))
 	camera.browse(false)
 	camera.take_aim(false)
 	camera.follow(order.actor, enemy_middle(order.actor))
@@ -589,7 +614,7 @@ func _on_charged(actor: Entity, at: Vector3) -> void:
 		camera.chase(actor, at)
 	pass
 
-# What a ranged deed looses takes the field; when an ally looses a single bolt, the camera
+# What a ranged action looses takes the field; when an ally looses a single bolt, the camera
 # follows it to its target.
 func _on_loosed(shot: Projectile, actor: Entity, alone: bool) -> void:
 	add_child(shot)
@@ -620,7 +645,7 @@ func _lean() -> void:
 	var actor: Entity = controller.unit
 	var single: bool = aim != null and aim != actor
 	camera.mark(aim.global_position if single else Vector3.INF)
-	if actor == null or controller.deed == null:
+	if actor == null or controller.action == null:
 		return
 	if single:
 		actor.view.turn_to(aim.global_position)
@@ -634,7 +659,7 @@ func _peek() -> void:
 	hud.cards.refresh()
 	pass
 
-# The mouse over a plate or a card: aims there, if the held deed can, and leans the camera.
+# The mouse over a plate or a card: aims there, if the held action can, and leans the camera.
 func _on_pointed(unit: Entity) -> void:
 	controller.hover(unit)
 	_lean()
@@ -642,16 +667,17 @@ func _on_pointed(unit: Entity) -> void:
 
 # A plate or a card clicked: commits the aim there, or, with nothing held, watches that ally.
 func _on_pressed(unit: Entity) -> void:
-	if controller.deed == null:
+	if controller.action == null:
 		if unit != null and unit.team == Entity.Team.ALLY:
 			focus(unit)
 		return
 	controller.hover(unit)
-	controller.press()
+	if controller.press():
+		AudioManager.play_press(AudioManager.PRESS_SOUND)
 	pass
 
 # The aim moving to another target: the cards show it, and the camera and the actor turn to it.
-# Nothing of what the deed would do is shown; only whom it is aimed at.
+# Nothing of what the action would do is shown; only whom it is aimed at.
 func _on_glanced(_unit: Entity) -> void:
 	_peek()
 	_lean()
@@ -683,5 +709,6 @@ func _on_turn_asked() -> void:
 	controller.sleep()
 	camera.browse(false)
 	camera.take_aim(false)
+	AudioManager.play_press(&"end_turn")
 	phase.end_turn()
 	pass

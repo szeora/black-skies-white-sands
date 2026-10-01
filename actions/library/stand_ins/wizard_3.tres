@@ -27,7 +27,7 @@ stacks = 2
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
-display_name = "Wizard Deed III"
+display_name = "Wizard Action III"
 blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
 target = 1
 cost = 3
@@ -39,7 +39,7 @@ doses = Array[ExtResource("2")]([SubResource("Dose_e1"), SubResource("Dose_e2")]
 
 [resource]
 script = ExtResource("1")
-display_name = "Wizard Deed III"
+display_name = "Wizard Action III"
 blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
 target = 1
 cost = 3

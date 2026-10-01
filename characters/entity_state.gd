@@ -2,8 +2,8 @@ class_name EntityState
 extends RefCounted
 
 # Everything a turn can change on one combatant, taken so the planner can play a turn out on the
-# field and put it back (Entity.state(), Entity.restore()). A new thing a deed can change is added
-# here, once, or the planner leaks it.
+# field and put it back (Entity.state(), Entity.restore()). A new thing an action can change is
+# added here, once, or the planner leaks it.
 
 # =================================================================================================
 # ELEMENTS

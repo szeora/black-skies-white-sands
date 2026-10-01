@@ -2,7 +2,7 @@ extends Node
 
 # The fight itself (GAME.md, Combat): intents declared and held to, Power refilling every turn
 # and paying for every Action and Skill, empowered forms paid in Essence, Break, falls that scar
-# the attribute of the blow, the Dreamer banished on a fourth, the planner inside a frame, deeds
+# the attribute of the blow, the Dreamer banished on a fourth, the planner inside a frame, actions
 # acted out in melee and at range, and an autoplayed fight reaching a result.
 
 const BATTLE: PackedScene = preload("res://battle/battle.tscn")
@@ -45,7 +45,7 @@ func _ready() -> void:
 # -------------------------------------------------------------------------------------------------
 
 # That every foe says what its whole next turn will be when a round opens, a line over it for every
-# deed within its Power, and as an alert on the card of whoever any of them names; that declaring
+# action within its Power, and as an alert on the card of whoever any of them names; that declaring
 # changes nothing on the field; the party declaring nothing; and the foe holding to it, step by
 # step, when its turn comes.
 func _check_intents(battle: Battle) -> void:
@@ -67,16 +67,16 @@ func _check_intents(battle: Battle) -> void:
 		for step: Intent in unit.declared:
 			power += step.outcome.cost
 		var shown: PackedStringArray = unit.view.intent.text.split("\n")
-		var deeds: int = 0
+		var taken: int = 0
 		for line: String in shown:
-			deeds += int(line.get_slice("×", 1)) if line.contains("×") else 1
-		_expect(deeds == unit.declared.size()
+			taken += int(line.get_slice("×", 1)) if line.contains("×") else 1
+		_expect(taken == unit.declared.size()
 				and shown[0].begins_with(unit.declared[0].order().listed().display_name)
 				and power <= unit.vitals().power + unit.carry(),
-				"%s declares %d deeds within its %d Power, a line each (the same twice, ×2): %s"
+				"%s declares %d actions within its %d Power, a line each (the same twice, ×2): %s"
 				% [unit.title(), unit.declared.size(), unit.vitals().power, " | ".join(shown)])
 	_expect(declared == battle.side(Entity.Team.FOE).size() and longest >= 2,
-			"every foe declares, and a turn holds more than one deed: %d at most" % longest)
+			"every foe declares, and a turn holds more than one action: %d at most" % longest)
 	var husk: Entity = _foe(battle, "Husk")
 	var aim: Intent = husk.declared[0]
 	var card: PanelContainer = battle.hud.cards.card_of(aim.target) if aim.target != null \
@@ -89,7 +89,7 @@ func _check_intents(battle: Battle) -> void:
 	var held: Outcome = husk.tactics().plan(husk, battle)
 	_expect(held != null and held.order.listed() == aim.order().listed()
 			and held.order.target == aim.target,
-			"the Husk holds to the first deed it declared")
+			"the Husk holds to the first action it declared")
 	_expect(not husk.view.intent.text.contains("("), "how hard it lands is hidden without Foresight")
 	var seer: Character = _fresh("belanor")
 	var mage: Entity = _find(battle, &"dreamer")
@@ -113,8 +113,8 @@ func _check_planning(battle: Battle) -> void:
 	_expect(slowest < PLAN_BUDGET, "every unit plans and declares in %.2f ms at most" % slowest)
 	pass
 
-# That Power refills at the top of every turn and pays for every deed, so a turn holds several
-# until it runs out, while Essence does not come back; and that a deed the actor cannot pay for
+# That Power refills at the top of every turn and pays for every action, so a turn holds several
+# until it runs out, while Essence does not come back; and that an action the actor cannot pay for
 # offers nothing.
 func _check_turn_economy(battle: Battle) -> void:
 	var aeron: Entity = _find(battle, &"aeron")
@@ -123,16 +123,16 @@ func _check_turn_economy(battle: Battle) -> void:
 	var whole: int = aeron.vitals().power
 	_expect(aeron.power == whole and whole == 5, "Aeron starts his turn with his whole Power: %d"
 			% aeron.power)
-	var attack: Action = _deed(aeron, "Cleave")
-	var deeds: int = 0
-	while not attack.orders(aeron, battle).is_empty() and deeds < 9:
+	var attack: Action = _action(aeron, "Cleave")
+	var taken: int = 0
+	while not attack.orders(aeron, battle).is_empty() and taken < 9:
 		battle.commit(attack.outcome(Order.on(aeron, attack, husk), battle))
 		battle.runner.resolve_all()
-		deeds += 1
+		taken += 1
 		if not husk.alive():
 			break
-	_expect(deeds == whole and aeron.power == 0, "Cleave costs 1 Power, so a turn holds %d "
-			% whole + "of them: %d, %d Power left" % [deeds, aeron.power])
+	_expect(taken == whole and aeron.power == 0, "Cleave costs 1 Power, so a turn holds %d "
+			% whole + "of them: %d, %d Power left" % [taken, aeron.power])
 	_expect(attack.orders(aeron, battle).is_empty(), "and with none left it offers nothing")
 	aeron.essence = 1
 	battle.cycle.close_turn()
@@ -152,7 +152,7 @@ func _check_empowered(battle: Battle) -> void:
 	var aeron: Entity = _find(battle, &"aeron")
 	var wraith: Entity = _foe(battle, "Wraith")
 	_open(battle, aeron)
-	var toriad: Action = _deed(aeron, "Toriad")
+	var toriad: Action = _action(aeron, "Toriad")
 	var plain: Order = toriad.orders(aeron, battle, false).filter(func(one: Order) -> bool:
 			return one.target == wraith)[0]
 	var strong: Array[Order] = toriad.orders(aeron, battle, true)
@@ -316,7 +316,7 @@ func _autoplay(battle: Battle) -> void:
 			battle.controller.passed.emit()
 		else:
 			battle.commit(plan)
-	print("autoplay: %d rounds, foes did the deeds they said %d of %d, %d empowered, %d bursts"
+	print("autoplay: %d rounds, foes did the actions they said %d of %d, %d empowered, %d bursts"
 			% [battle.cycle.round_number, tally[1], tally[0], tally[2], tally[3]])
 	_expect(battle.cycle.current_state is PhaseFinish, "an autoplayed fight reaches a result")
 	_expect(tally[0] > 0 and tally[1] * 2 >= tally[0], "foes mostly do what they declared")
@@ -343,17 +343,18 @@ func _stage() -> Battle:
 	battle.face_all()
 	return battle
 
-# That a deed is acted out as it is delivered, with the outcome landing where the acting says:
+# That an action is acted out as it is delivered, with the outcome landing where the acting says:
 # in melee the actor runs up to the target with the camera right behind, the blow lands beside
-# it, and they run home to where they stood, facing their enemies; at range they stay where they
-# are and a bolt flies to the target, the camera after it, the blow landing as it arrives.
+# it and stops time a breath, and they jump back to where they stood, never turning their back;
+# at range they stay where they are and a bolt flies to the target, the camera after it, the
+# blow landing as it arrives.
 func _check_staging(battle: Battle) -> void:
 	battle.runner.instant = false
 	var aeron: Entity = _find(battle, &"aeron")
 	var husk: Entity = _foe(battle, "Husk")
 	aeron.power = 9
 	var home: Vector3 = aeron.global_position
-	var strike: Action = _deed(aeron, "Cleave")
+	var strike: Action = _action(aeron, "Cleave")
 	var charges: Array[Entity] = []
 	battle.runner.charged.connect(func(actor: Entity, _at: Vector3) -> void: charges.append(actor))
 	var life: int = husk.life
@@ -362,31 +363,47 @@ func _check_staging(battle: Battle) -> void:
 	var landed_at: float = -1.0
 	var chased: bool = false
 	var frames: int = 0
+	var stopped: bool = false
+	var back_frames: int = 0
+	var highest: float = 0.0
+	var least_facing: float = 1.0
+	var space: World3D = battle.get_world_3d()
 	while battle.runner.busy() and frames < 900:
 		await _frames(1)
 		frames += 1
 		var gap: float = Walker.flat(aeron.global_position - husk.global_position).length()
 		nearest = minf(nearest, gap)
 		chased = chased or battle.camera.chasing()
+		stopped = stopped or Engine.time_scale < 1.0
 		if landed_at < 0.0 and husk.life < life:
 			landed_at = gap
+		if aeron.view.body.motion == Avatar.Motion.AIR:
+			back_frames += 1
+			highest = maxf(highest, aeron.global_position.y
+					- GroundRay.point_below(space, aeron.global_position).y)
+			least_facing = minf(least_facing, Walker.flat(-aeron.global_basis.z).normalized().dot(
+					Walker.flat(husk.global_position - aeron.global_position).normalized()))
 	_expect(strike.delivered() == Action.Delivery.MELEE and charges.size() == 1
 			and charges[0] == aeron and nearest < 2.5
 			and landed_at >= 0.0 and landed_at < 2.5, "a melee Skill runs Aeron up to the Husk "
 			+ "and lands beside it: %.1f m off at the blow" % landed_at)
 	_expect(chased and not battle.camera.chasing(), "the camera right behind him as he runs")
+	_expect(stopped and is_equal_approx(Engine.time_scale, 1.0),
+			"the blow stops time for a breath, and lets it run again")
+	_expect(back_frames > 4 and back_frames < 40 and highest > 0.3 and least_facing > 0.7,
+			"and he jumps back, quickly and still facing the Husk: %d frames, %.1f m up, %.2f"
+			% [back_frames, highest, least_facing])
 	await _frames(TURN_FRAMES)
 	var facing: Vector3 = Walker.flat(-aeron.global_basis.z).normalized()
 	var foes: Vector3 = Walker.flat(battle.enemy_middle(aeron) - aeron.global_position).normalized()
 	_expect(Walker.flat(aeron.global_position - home).length() < 0.05 and facing.dot(foes) > 0.9
 			and aeron.view.body.motion == Avatar.Motion.GROUND,
-			"and he runs home to where he stood, facing the enemies again and no longer sprinting, "
-			+ "in %d frames" % frames)
+			"landing where he stood, facing the enemies and on his feet, in %d frames" % frames)
 	var wanderer: Entity = battle.side(Entity.Team.ALLY)[0]
 	var wraith: Entity = _foe(battle, "Wraith")
 	wanderer.power = 9
 	var seat: Vector3 = wanderer.global_position
-	var bolt: Action = _deed(wanderer, "Amplify")
+	var bolt: Action = _action(wanderer, "Amplify")
 	var shots: Array[Projectile] = []
 	battle.runner.loosed.connect(
 			func(shot: Projectile, _by: Entity, _alone: bool) -> void: shots.append(shot))
@@ -443,11 +460,11 @@ func _foe(battle: Battle, called: String) -> Entity:
 			return unit
 	return null
 
-# One unit's deed by display name.
-func _deed(unit: Entity, called: String) -> Action:
-	for deed: Action in unit.deeds():
-		if deed.display_name == called:
-			return deed
+# One unit's action by display name.
+func _action(unit: Entity, called: String) -> Action:
+	for action: Action in unit.all_actions():
+		if action.display_name == called:
+			return action
 	return null
 
 # Waits a number of physics frames.

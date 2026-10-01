@@ -5,7 +5,7 @@ extends Node
 # and the battle HUD after the combat interface mockup: the turn order and the round, the
 # commands on a screen standing beside the acting character with their keys, never over an
 # enemy or their plate, reached by the mouse and the keys; the enemy plates, the party's cards,
-# picking and aiming a deed, and the reasons a command is barred.
+# picking and aiming an action, and the reasons a command is barred.
 
 const RING: Article = preload("res://items/library/ring_of_might.tres")
 const TONIC: Article = preload("res://items/library/rebirth_tonic.tres")
@@ -159,6 +159,7 @@ func _check_pages() -> void:
 		if player != null and player.playing and player.stream == AudioManager.get_sound(&"hit"):
 			hits += 1
 	_expect(hits == 1, "a sound asked for four times in one frame plays once: %d" % hits)
+	await _check_presses()
 	Input.joy_connection_changed.emit(0, false)
 	await _frames(1)
 	_expect(PauseMenu.active and get_tree().paused, "a controller coming loose pauses the game")
@@ -404,19 +405,39 @@ func _check_system() -> void:
 	_expect(Settings.ambient_occlusion and sky.environment.ssao_enabled, "and back on again")
 	var graded: int = Settings.quality
 	var aura: bool = Settings.ambient_occlusion
+	var edged: int = Settings.smoothing
 	looks.quality.item_selected.emit(Settings.LOW)
 	await _frames(2)
 	_expect(looks.quality.item_count == Settings.QUALITIES.size() and Settings.quality == Settings.LOW
 			and not sky.environment.volumetric_fog_enabled
-			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED
+			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA
+			and looks.edges.selected == Settings.Smoothing.FXAA
 			and Settings.draw_reach() < 1.0,
-			"the Quality picker sets Low: fewer lines, no haze in the air, no smoothing, less drawn")
+			"the Quality picker sets Low: fewer lines, no haze in the air, the cheapest "
+			+ "antialiasing, less drawn")
 	looks.quality.item_selected.emit(Settings.HIGH)
 	await _frames(2)
 	_expect(Settings.quality == Settings.HIGH and sky.environment.volumetric_fog_enabled
 			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA
+			and not sky.environment.sdfgi_enabled
 			and Settings.draw_reach() == 1.0, "and High brings them back")
+	looks.quality.item_selected.emit(Settings.ULTRA)
+	await _frames(2)
+	_expect(sky.environment.sdfgi_enabled and sky.environment.ssil_enabled
+			and sky.environment.ssr_enabled and sky.environment.ssao_enabled
+			and looks.effects.get_child_count() == Settings.LOOKS.size()
+			and (looks.effects.get_child(Settings.LOOKS.size() - 1) as CheckButton).button_pressed,
+			"Ultra turns on the engine's heaviest lighting, each a toggle of its own: light "
+			+ "bounced off the world and between near things, and reflections")
+	looks.edges.item_selected.emit(Settings.Smoothing.MSAA_4)
+	await _frames(2)
+	_expect(looks.edges.item_count == Settings.SMOOTHINGS.size()
+			and get_viewport().msaa_3d == Viewport.MSAA_4X
+			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED
+			and not get_viewport().use_taa,
+			"and the Antialiasing picker sets how edges are smoothed on its own")
 	Settings.set_quality(graded)
+	Settings.set_smoothing(edged)
 	Settings.set_look(&"ambient_occlusion", aura)
 	_expect(sky.compositor == null or sky.compositor.compositor_effects.is_empty(),
 			"and nothing is painted over the world: the picture is the renderer's own")
@@ -511,13 +532,13 @@ func _check_hud() -> void:
 	var stacked: bool = hud.entries.get_child_count() == BattleHud.SLOTS.size()
 	var keys: PackedStringArray = []
 	for index: int in range(hud.entries.get_child_count()):
-		var card: DeedCard = hud.entries.get_child(index) as DeedCard
+		var card: ActionCard = hud.entries.get_child(index) as ActionCard
 		keys.append((card.find_children("*", "Label", true, false)[0] as Label).text)
 		if index > 0:
 			var above: Control = hud.entries.get_child(index - 1) as Control
 			stacked = stacked and card.position.y > above.position.y \
 					and is_equal_approx(card.position.x, above.position.x)
-	var top_card: DeedCard = hud.entries.get_child(0) as DeedCard
+	var top_card: ActionCard = hud.entries.get_child(0) as ActionCard
 	var first_at: Vector2 = hud.screen.to_screen(top_card.get_global_rect().get_center())
 	var frame: Vector2 = get_viewport().get_visible_rect().size
 	_expect(stacked and keys == PackedStringArray(["1", "2", "3", "4"]),
@@ -556,14 +577,14 @@ func _check_hud() -> void:
 	lift.pressed = false
 	Input.parse_input_event(lift)
 	await _frames(4)
-	_expect(battle.controller.deed == unit.menu(Entity.ACTION_GROUP)[0] and owner_before == null
+	_expect(battle.controller.action == unit.menu(Entity.ACTION_GROUP)[0] and owner_before == null
 			and main_before == null and hud.board.gui_get_focus_owner() == null
 			and get_viewport().gui_get_focus_owner() == null,
 			"a click on a card, carried through the screen's plane, takes it up; nothing on "
 			+ "the menu holds the keyboard focus")
 	_press(&"move_down")
 	await _frames(4)
-	_expect(battle.controller.deed == null and hud.column.visible,
+	_expect(battle.controller.action == null and hud.column.visible,
 			"and down lets it go, back on the page")
 	var first: PanelContainer = hud.queue.get_child(0).get_child(0) as PanelContainer
 	var skin: StyleBoxFlat = first.get_theme_stylebox(&"panel") as StyleBoxFlat
@@ -605,7 +626,7 @@ func _check_hud() -> void:
 	await _frames(120)
 	var filled: int = 0
 	for card: Node in hud.entries.get_children():
-		filled += 0 if (card as DeedCard).title.is_empty() else 1
+		filled += 0 if (card as ActionCard).title.is_empty() else 1
 	_expect(hud.column.visible and hud.heading.text == "Skills"
 			and hud.page_shown() == Entity.SKILL_GROUP and filled == unit.menu(
 			Entity.SKILL_GROUP).size() and hud.entries.get_child_count() == 4
@@ -626,10 +647,10 @@ func _check_hud() -> void:
 			"on to the Items, where nothing is empowered, round to the Actions, and left back")
 	var pick: int = 0
 	for index: int in range(hud.entries.get_child_count()):
-		if (hud.entries.get_child(index) as DeedCard).summary.contains("damage"):
+		if (hud.entries.get_child(index) as ActionCard).summary.contains("damage"):
 			pick = index
 			break
-	var entry: DeedCard = hud.entries.get_child(pick) as DeedCard
+	var entry: ActionCard = hud.entries.get_child(pick) as ActionCard
 	var faces: String = " / ".join(entry.find_children("*", "Label", true, false).map(
 			func(line: Label) -> String: return line.text))
 	_expect(entry != null and faces.contains(" / ONE ENEMY / ") and faces.contains(" Power")
@@ -651,14 +672,14 @@ func _check_hud() -> void:
 	await _frames(1)
 	var looked: String = (hud.glossary.get_child(0).find_children("*", "Label", true, false)[0]
 			as Label).text if hud.glossary.get_child_count() > 0 else ""
-	var below: DeedCard = hud.entries.get_child(pick + 1) as DeedCard
+	var below: ActionCard = hud.entries.get_child(pick + 1) as ActionCard
 	_expect(looked.begins_with(below.title), "down looks at the next card: %s" % looked)
 	_press(&"move_up")
 	await _frames(1)
 	var plain: String = entry.summary
 	_press(&"empower")
 	await _frames(2)
-	var strong: DeedCard = hud.entries.get_child(pick) as DeedCard
+	var strong: ActionCard = hud.entries.get_child(pick) as ActionCard
 	var priced: String = " / ".join(strong.find_children("*", "Label", true, false).map(
 			func(line: Label) -> String: return line.text))
 	_expect(hud.empowering() and hud.empower.button_pressed and strong.title.contains("empowered")
@@ -667,7 +688,7 @@ func _check_hud() -> void:
 			+ "%s | %s" % [priced, strong.summary])
 	_press(&"empower")
 	await _frames(2)
-	_expect(not hud.empowering() and (hud.entries.get_child(pick) as DeedCard).summary == plain,
+	_expect(not hud.empowering() and (hud.entries.get_child(pick) as ActionCard).summary == plain,
 			"and again turns them back")
 	await _sweep(JOY_AXIS_TRIGGER_LEFT, 1.0)
 	var pulled: bool = hud.empowering()
@@ -687,20 +708,20 @@ func _check_hud() -> void:
 	var skills: Array[Action] = unit.menu(Entity.SKILL_GROUP)
 	_press(BattleHud.SLOTS[pick])
 	await _frames(4)
-	_expect(battle.controller.deed == skills[pick] and battle.controller.aimed != null
+	_expect(battle.controller.action == skills[pick] and battle.controller.aimed != null
 			and battle.controller.aimed.team == Entity.Team.FOE and not battle.controller.empowering,
 			"the key of a card's slot takes it up, aimed at an enemy")
 	_expect(not hud.column.visible and not hud.screen.visible and hud.hint.visible
 			and hud.hint.text.contains("again to confirm") and hud.hint.text.contains("go back"),
 			"and the whole menu steps aside, leaving only the aim and its keys: %s" % hud.hint.text)
-	_expect(unit.view.body.resting() == EntityView.READY_POSES[battle.controller.deed.pose],
+	_expect(unit.view.body.resting() == EntityView.READY_POSES[battle.controller.action.pose],
 			"the actor readies it, in the pose the Skill is readied with: %s"
 			% unit.view.body.resting())
 	await _frames(120)
 	var target_at: Vector2 = lens.unproject_position(battle.controller.aimed.global_position
 			+ Vector3.UP * battle.camera.aim_chest)
 	var near: float = Walker.flat(lens.global_position - unit.global_position).length()
-	_expect(near < 2.5 and absf(target_at.x - frame.x * 0.5) < frame.x * 0.08,
+	_expect(near > 3.0 and near < 4.5 and absf(target_at.x - frame.x * 0.5) < frame.x * 0.08,
 			"the camera draws in behind their shoulder, the aim in the middle: %.1f m back, %s"
 			% [near, target_at.round()])
 	var was: Entity = battle.controller.aimed
@@ -721,14 +742,14 @@ func _check_hud() -> void:
 			"and the camera swings round with it: %s" % target_at.round())
 	_press(&"move_down")
 	await _frames(2)
-	_expect(battle.controller.deed == null and hud.column.visible
+	_expect(battle.controller.action == null and hud.column.visible
 			and hud.heading.text == "Skills" and unit.view.body.resting().is_empty(),
-			"down lets the deed go, back on the page it was taken from")
+			"down lets the action go, back on the page it was taken from")
 	_press(&"empower")
 	await _frames(2)
 	_press(BattleHud.SLOTS[pick])
 	await _frames(2)
-	_expect(battle.controller.deed != null and battle.controller.empowering,
+	_expect(battle.controller.action != null and battle.controller.empowering,
 			"a card taken up while Empower is on is aimed in its empowered form")
 	_press(&"move_down")
 	await _frames(2)
@@ -738,7 +759,7 @@ func _check_hud() -> void:
 	await _frames(2)
 	_press(&"slot_2")
 	await _frames(2)
-	_expect(battle.controller.deed == skills[1], "another slot's key, while one is held, takes "
+	_expect(battle.controller.action == skills[1], "another slot's key, while one is held, takes "
 			+ "that one up instead")
 	var power: int = unit.power
 	_press(&"slot_2")
@@ -763,17 +784,17 @@ func _check_hud() -> void:
 		settle += 1
 	await _frames(4)
 	_expect(unit.power == power - skills[0].cost,
-			"clicking an enemy's plate commits a deed held there")
+			"clicking an enemy's plate commits an action held there")
 	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
 	pad.button_index = JOY_BUTTON_RIGHT_STICK
 	pad.pressed = true
 	Input.parse_input_event(pad)
 	await _frames(2)
-	var on_pad: String = ((hud.entries.get_child(0) as DeedCard).find_children("*", "Label",
+	var on_pad: String = ((hud.entries.get_child(0) as ActionCard).find_children("*", "Label",
 			true, false)[0] as Label).text
 	Input.parse_input_event(key)
 	await _frames(2)
-	var on_keys: String = ((hud.entries.get_child(0) as DeedCard).find_children("*", "Label",
+	var on_keys: String = ((hud.entries.get_child(0) as ActionCard).find_children("*", "Label",
 			true, false)[0] as Label).text
 	_expect(on_pad == "Square" and on_keys == "1" and hud.done.text.contains("End Turn"),
 			"every key on the menu is named for the device last touched: %s on a controller, "
@@ -782,7 +803,7 @@ func _check_hud() -> void:
 	await _frames(30)
 	hud.open_page(Entity.SKILL_GROUP)
 	await _frames(2)
-	var barred: DeedCard = hud.entries.get_child(0) as DeedCard
+	var barred: ActionCard = hud.entries.get_child(0) as ActionCard
 	_expect(battle.cycle.current == unit and barred.disabled
 			and barred.reason.contains("Not enough Power"),
 			"a turn with nothing left to spend waits for End Turn, its cards barred: %s"
@@ -795,14 +816,14 @@ func _check_hud() -> void:
 	await _frames(1)
 	var stocked: int = 0
 	for card: Node in hud.entries.get_children():
-		stocked += 0 if (card as DeedCard).title.is_empty() else 1
+		stocked += 0 if (card as ActionCard).title.is_empty() else 1
 	var listed: int = Use.stocked(unit).size()
 	_press(&"move_down")
 	_press(&"move_down")
 	_press(&"move_down")
 	_press(&"move_down")
 	await _frames(2)
-	var fifth: String = (hud.entries.get_child(3) as DeedCard).title
+	var fifth: String = (hud.entries.get_child(3) as ActionCard).title
 	_expect(listed >= 6 and stocked == 4 and hud.more.visible and hud.more.text.contains("of %d"
 			% listed) and fifth == Use.stocked(unit)[4].title(),
 			"the Items page lists the bag four at a time and scrolls to the rest: %s, then %s"
@@ -862,6 +883,42 @@ func _sweep(axis: JoyAxis, toward: float) -> void:
 		Input.parse_input_event(motion)
 		await _frames(1)
 	pass
+
+# That every button sounds without being told to: the common press for any button, its own
+# sound for one that names it, and what a press did in place of the common one when its handler
+# sounds for itself.
+func _check_presses() -> void:
+	var plain: Button = Button.new()
+	var named: Button = Button.new()
+	var telling: Button = Button.new()
+	AudioManager.give_sound(named, &"end_turn")
+	telling.pressed.connect(func() -> void: AudioManager.play_press(&"equip"))
+	for one: Button in [plain, named, telling]:
+		add_child(one)
+	await _frames(3)
+	plain.pressed.emit()
+	await _frames(2)
+	_expect(_sounding(&"confirm") and AudioManager.last_press == &"confirm",
+			"a button anywhere sounds when pressed")
+	named.pressed.emit()
+	await _frames(2)
+	_expect(_sounding(&"end_turn") and AudioManager.last_press == &"end_turn",
+			"one that names its own sound plays that instead")
+	telling.pressed.emit()
+	await _frames(2)
+	_expect(_sounding(&"equip") and AudioManager.last_press == &"equip",
+			"and what a press did sounds in place of the common press")
+	for one: Button in [plain, named, telling]:
+		one.queue_free()
+	pass
+
+# Whether a voice is playing a sound right now.
+func _sounding(key: StringName) -> bool:
+	for voice: Node in AudioManager.get_children():
+		var player: AudioStreamPlayer = voice as AudioStreamPlayer
+		if player != null and player.playing and player.stream == AudioManager.get_sound(key):
+			return true
+	return false
 
 # Presses an input action for one frame.
 func _press(action: StringName) -> void:

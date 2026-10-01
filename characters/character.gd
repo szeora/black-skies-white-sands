@@ -27,7 +27,7 @@ const BLANK_FACE: Texture2D = preload("res://assets/textures/placeholder/face_al
 const DREAMER_TREE: String = "res://characters/traits/dreamer.tres"
 const ROSTER_PATH: String = "res://characters/roster/%s.tres"
 const GREETING: String = "res://dialogue/library/greeting.tres"
-const BASE_DEEDS: Array[String] = ["res://actions/library/use.tres"]
+const BASE_ACTIONS: Array[String] = ["res://actions/library/use.tres"]
 const RESTING_BY_VOCATION: Dictionary[String, Array] = {
 	"warrior": [&"guard", &"wait", &"shield"],
 	"rogue": [&"squat", &"poise", &"wait"],
@@ -216,12 +216,12 @@ func skills() -> Array[Action]:
 	return found
 
 # Everything this Character can do: their Actions, their Skills and the use of an item.
-func deeds() -> Array[Action]:
+func all_actions() -> Array[Action]:
 	var found: Array[Action] = actions()
 	for one: Action in skills():
 		if not found.has(one):
 			found.append(one)
-	for path: String in BASE_DEEDS:
+	for path: String in BASE_ACTIONS:
 		found.append(load(path) as Action)
 	return found
 

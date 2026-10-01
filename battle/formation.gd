@@ -87,7 +87,8 @@ func arrange() -> void:
 	pass
 
 # Walks both sides on to their seats and returns how long the longest walk takes: from where
-# each stood in the world when the fight was met, at a walker's pace, or from the wings.
+# each stood in the world when the fight was met, at a walker's pace, or from the wings. Each
+# turns to face its enemies as it arrives.
 func march_in(time: float, starts: Dictionary[Entity, Vector3] = {}) -> float:
 	if time <= 0.0:
 		return 0.0
@@ -102,6 +103,6 @@ func march_in(time: float, starts: Dictionary[Entity, Vector3] = {}) -> float:
 				if starts.has(unit) else 0.0
 		var stride: float = maxf(time, walk) + float(unit.rank) * MARCH_STEP
 		unit.global_position = start
-		unit.view.stand_at(home, stride)
+		unit.view.stand_at(home, stride, _battle.face_foes.bind(unit))
 		longest = maxf(longest, stride)
 	return longest

@@ -12,7 +12,7 @@ extends State
 # HOOKS
 # =================================================================================================
 
-# Relights the field while the deed plays.
+# Relights the field while the action plays.
 func enter() -> void:
 	(machine as PlayerController).refresh_targets()
 	pass
@@ -26,6 +26,6 @@ func process(_delta: float) -> State:
 	var post: PlayerController = machine as PlayerController
 	return after_settle if post.unit != null and post.unit.alive() else after_fall
 
-# Nothing may cut in while a deed is playing.
+# Nothing may cut in while an action is playing.
 func interruptible() -> bool:
 	return false

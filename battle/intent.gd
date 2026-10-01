@@ -1,7 +1,7 @@
 class_name Intent
 extends RefCounted
 
-# What a unit has said it will do on its next turn (GAME.md, Intents): one deed, plain or
+# What a unit has said it will do on its next turn (GAME.md, Intents): one action, plain or
 # empowered, at one unit or at a whole side, with the outcome it foresaw, which its allies plan
 # around. Every foe declares when its turn ends (Tactics.declare()); it shows over the foe, and
 # the foe holds to it when its turn comes (Tactics.hold_to()).
@@ -11,7 +11,7 @@ extends RefCounted
 # =================================================================================================
 
 var actor: Entity = null
-var deed: Action = null
+var action: Action = null
 var base: Action = null
 var essence: int = 0
 var target: Entity = null
@@ -22,11 +22,11 @@ var outcome: Outcome = null
 # METHODS
 # =================================================================================================
 
-# The intent to do again what an outcome does: its deed, plain or empowered, at its unit or side.
+# The intent to do again what an outcome does: its action, plain or empowered, at its unit or side.
 static func of(made: Outcome) -> Intent:
 	var said: Intent = Intent.new()
 	said.actor = made.order.actor
-	said.deed = made.order.action
+	said.action = made.order.action
 	said.base = made.order.base
 	said.essence = made.order.essence
 	said.target = made.order.target
@@ -36,8 +36,8 @@ static func of(made: Outcome) -> Intent:
 
 # The order that carries this intent out.
 func order() -> Order:
-	var made: Order = Order.on(actor, deed, target) if target != null \
-			else Order.everyone(actor, deed)
+	var made: Order = Order.on(actor, action, target) if target != null \
+			else Order.everyone(actor, action)
 	return made.empowered_from(base, essence) if base != null else made
 
 # Names another unit in place of the enemy this was aimed at, and works out again what it will
@@ -53,7 +53,7 @@ func retarget(unit: Entity, battle: Battle) -> void:
 	var hushed: bool = actor.quiet
 	actor.quiet = true
 	actor.renew()
-	outcome = deed.outcome(order(), battle)
+	outcome = action.outcome(order(), battle)
 	actor.restore(saved)
 	actor.quiet = hushed
 	forecast = roundi(outcome.expected())
@@ -65,24 +65,24 @@ func standing() -> bool:
 
 # Whether this means harm, which the party is warned of in red.
 func harmful() -> bool:
-	return deed.hostile()
+	return action.hostile()
 
 # Whether a unit would be caught by this if it landed now.
 func aims_at(unit: Entity) -> bool:
 	if target != null:
 		return target == unit
-	return deed.target == Action.Target.FOES and actor.hostile(unit)
+	return action.target == Action.Target.FOES and actor.hostile(unit)
 
-# The words over the actor's head: the deed (empowered or not) and whom it names, with how hard
+# The words over the actor's head: the action (empowered or not) and whom it names, with how hard
 # it will land when the party can see that far.
 func label(numbers: bool) -> String:
-	var named: String = TranslationServer.translate((base if base != null else deed).display_name)
+	var named: String = TranslationServer.translate((base if base != null else action).display_name)
 	if base != null:
 		named = TranslationServer.translate("%s, empowered") % named
 	var aim: String = ""
 	if target != null and target != actor:
 		aim = target.title()
-	elif deed.target == Action.Target.FOES:
+	elif action.target == Action.Target.FOES:
 		aim = TranslationServer.translate("Everyone")
 	var told: String = "%s > %s" % [named, aim] if not aim.is_empty() else named
 	if numbers and forecast > 0:

@@ -4,10 +4,10 @@ extends Camera3D
 # The battle's one camera, always tied to a character: close over an acting ally's shoulder while
 # their command screen is up, the screen just right of them, in the closest shot that keeps every
 # enemy and their plate whole and clear of it (RoomShot, worked out again only when what it
-# depends on changes); closer still behind their shoulder while they aim a deed, as if helping
+# depends on changes); closer still behind their shoulder while they aim an action, as if helping
 # them sight it, the aimed one straight ahead; right behind an ally running in to strike, and
-# behind what a ranged deed looses as it flies (`chase()`); over the shoulder of whoever acts
-# while a deed plays; in front of an acting foe with the party still in view; out wide for the
+# behind what a ranged action looses as it flies (`chase()`); over the shoulder of whoever acts
+# while an action plays; in front of an acting foe with the party still in view; out wide for the
 # walk-on and the victory. It leans toward whatever is aimed at, pushes in on a fall and shakes
 # on a critical.
 
@@ -46,7 +46,7 @@ const BODY_HALF: float = 0.5
 
 # -------------------------------------------------------------------------------------------------
 
-@export var over_back: float = 5.0
+@export var over_back: float = 6.5
 @export var over_high: float = 2.25
 @export var over_side: float = 2.75
 @export var over_ahead: float = 10.0
@@ -68,14 +68,14 @@ const BODY_HALF: float = 0.5
 
 # -------------------------------------------------------------------------------------------------
 
-@export var aim_back: float = 1.75
-@export var aim_side: float = 0.75
-@export var aim_high: float = 1.75
+@export var aim_back: float = 3.75
+@export var aim_side: float = 1.25
+@export var aim_high: float = 2.1
 @export var aim_chest: float = 1.1
 
 # -------------------------------------------------------------------------------------------------
 
-@export var chase_back: float = 4.0
+@export var chase_back: float = 5.0
 @export var chase_side: float = 1.0
 @export var chase_high: float = 2.0
 @export var shot_back: float = 2.5
@@ -140,14 +140,14 @@ func browse(on: bool) -> void:
 	browsing = on
 	pass
 
-# Draws in close behind the ally's shoulder while they aim a deed, looking straight at whatever
+# Draws in close behind the ally's shoulder while they aim an action, looking straight at whatever
 # they aim at (follow() says what); or lets it go.
 func take_aim(on: bool) -> void:
 	aiming = on
 	pass
 
 # Rides right behind something as it moves toward a point, looking at that point past it: an
-# ally running in to strike, or what a ranged deed has loosed. It lets go with nothing to chase,
+# ally running in to strike, or what a ranged action has loosed. It lets go with nothing to chase,
 # or by itself once what it chased is gone.
 func chase(what: Node3D, at: Vector3 = Vector3.INF) -> void:
 	_chased = what

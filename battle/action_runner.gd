@@ -1,18 +1,18 @@
 class_name ActionRunner
 extends Node
 
-# The one place a fight changes. It holds a stack of jobs, one outcome each: a deed pushed by the
-# player or the AI, or a reaction a rule or a turn's upkeep queues on top. Each job acts its deed
-# out, then applies it — blows, pools, stacks, Conditions, spent items — and gives any fall its
-# own beat.
+# The one place a fight changes. It holds a stack of jobs, one outcome each: an action
+# pushed by the player or the AI, or a reaction a rule or a turn's upkeep queues on top.
+# Each job acts its action out, then applies it — blows, pools, stacks, Conditions, spent
+# items — and gives any fall its own beat.
 #
-# How a deed is acted out follows how it is delivered (Action.delivered()). In melee the actor
+# How an action is acted out follows how it is delivered (Action.delivered()). In melee the actor
 # runs up to the target (`charged`), strikes, the outcome landing part of the way through the
-# swing, and runs home (`withdrew`). At range the cast plays where they stand and, part of the
-# way through it, a Projectile flies to every target (`loosed`), the outcome landing as it
-# arrives. In place the deed plays where they stand. Every mark is worked out when the job first
-# moves and counted on the job's clock, so nothing shown ever decides what happens or when:
-# `instant` skips all of it, which resolve_all() and a rushed fight use.
+# swing, and jumps back home, still facing whom they struck (`withdrew`). At range the cast plays
+# where they stand and, part of the way through it, a Projectile flies to every target (`loosed`),
+# the outcome landing as it arrives. In place the action plays where they stand. Every mark is
+# worked out when the job first moves and counted on the job's clock, so nothing shown ever decides
+# what happens or when: `instant` skips all of it, which resolve_all() and a rushed fight use.
 
 # =================================================================================================
 # ELEMENTS
@@ -38,12 +38,14 @@ const FELL_TIME: float = 0.5
 const TICK_TIME: float = 0.25
 const SETTLE_LIMIT: int = 4096
 const BREAK_TINT: Color = Color(1.0, 0.55, 0.3)
-const RUN_SPEED: float = 14.0
-const RUN_LEAST: float = 0.5
-const RUN_MOST: float = 1.0
+const RUN_SPEED: float = 24.0
+const RUN_LEAST: float = 0.3
+const RUN_MOST: float = 0.6
 const RUN_SHORT: float = 1.0
 const RUN_LIMIT: float = 0.75
-const BACK_SHARE: float = 0.75
+const HOP_SPEED: float = 28.0
+const HOP_LEAST: float = 0.3
+const HOP_MOST: float = 0.45
 const STRIKE_GAP: float = 1.5
 const STRIKE_SHARE: float = 0.5
 const RECOVER_TIME: float = 0.5
@@ -78,7 +80,7 @@ func setup(battle: Battle) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Queues a chosen deed, charging its Power and any Essence to the actor before anything plays.
+# Queues a chosen action, charging its Power and any Essence to the actor before anything plays.
 func push(outcome: Outcome) -> void:
 	if outcome == null or not outcome.valid:
 		return
@@ -93,13 +95,13 @@ func push(outcome: Outcome) -> void:
 # The last Action anyone on a unit's side but the unit itself took this round, as it was listed
 # (an empowered one as the Action it came from), leaving out items and anything that itself
 # repeats another; null when nobody has acted.
-func last_deed_beside(unit: Entity) -> Action:
+func last_action_beside(unit: Entity) -> Action:
 	for index: int in range(_round_orders.size() - 1, -1, -1):
 		var order: Order = _round_orders[index]
-		var deed: Action = order.listed()
+		var action: Action = order.listed()
 		if order.actor != unit and is_instance_valid(order.actor) \
-				and not order.actor.hostile(unit) and not deed is Use and not deed is Echo:
-			return deed
+				and not order.actor.hostile(unit) and not action is Use and not action is Echo:
+			return action
 	return null
 
 # Queues a free reaction, which costs nothing and is dropped if it would do nothing.
@@ -155,7 +157,7 @@ func _advance(delta: float) -> void:
 # -------------------------------------------------------------------------------------------------
 
 # One job's beat, every mark of it counted on its clock: the marks are set when it first moves,
-# the animation starts, a ranged deed looses, the outcome lands (holding a beat over anyone it
+# the animation starts, a ranged action looses, the outcome lands (holding a beat over anyone it
 # put down, and stepping aside for whatever reaction it set off), a melee actor turns for home,
 # and it ends.
 func _effect(job: ActionJob, delta: float) -> void:
@@ -189,7 +191,7 @@ func _effect(job: ActionJob, delta: float) -> void:
 		job.halt()
 	pass
 
-# Sets a job's marks by how its deed is delivered, and starts a melee actor running. Acting
+# Sets a job's marks by how its action is delivered, and starts a melee actor running. Acting
 # nothing out (`instant`), every mark stays at nothing and the outcome lands at once.
 func _stage(job: ActionJob) -> void:
 	var order: Order = job.outcome.order
@@ -218,16 +220,16 @@ func _stage_reaction(job: ActionJob) -> void:
 	job.land_at = BLOW_TIME
 	job.wind = BLOW_TIME
 	var blow: Hit = job.outcome.blows.front() if not job.outcome.blows.is_empty() else null
-	if blow != null and blow.deed != null and blow.source != null and blow.source != blow.target:
+	if blow != null and blow.action != null and blow.source != null and blow.source != blow.target:
 		job.loose_at = 0.0
 		job.flight = BLOW_TIME
 	pass
 
-# A melee deed's marks: the run up to within a stride of whoever it lands on, the swing, the
-# blow landing part of the way through it, and the run home a moment after it lands, without
-# waiting the swing out. Neither run is ever faster than `RUN_LIMIT` of what the body takes for a
-# teleport (Avatar.LEAP), or it would glide. With less than `RUN_SHORT` left to run, the target
-# is struck from where the actor stands.
+# A melee action's marks: the run up to within a stride of whoever it lands on, the swing, the
+# blow landing part of the way through it, and the jump back home a moment after it lands,
+# without waiting the swing out. The run is never faster than `RUN_LIMIT` of what the body takes
+# for a teleport (Avatar.LEAP), or it would glide. With less than `RUN_SHORT` left to run, the
+# target is struck from where the actor stands.
 func _stage_melee(job: ActionJob, actor: Entity, swing: float) -> void:
 	var marks: Array[Entity] = _marks(job.outcome, actor)
 	var at: Vector3 = Battle.middle_of(marks)
@@ -243,7 +245,7 @@ func _stage_melee(job: ActionJob, actor: Entity, swing: float) -> void:
 	var least: float = reach / (Avatar.LEAP * RUN_LIMIT)
 	var out: float = maxf(clampf(reach / RUN_SPEED, RUN_LEAST, RUN_MOST), least)
 	job.home = actor.global_position
-	job.away = maxf(out * BACK_SHARE, least)
+	job.away = clampf(reach / HOP_SPEED, HOP_LEAST, HOP_MOST)
 	job.strike_at = out
 	job.land_at = out + swing * STRIKE_SHARE
 	job.back_at = minf(out + swing, job.land_at + RECOVER_TIME)
@@ -253,7 +255,7 @@ func _stage_melee(job: ActionJob, actor: Entity, swing: float) -> void:
 	charged.emit(actor, at)
 	pass
 
-# A ranged deed's marks: the cast where the actor stands, what it throws loosed part of the way
+# A ranged action's marks: the cast where the actor stands, what it throws loosed part of the way
 # through it, and the outcome landing as that arrives at the farthest target.
 func _stage_ranged(job: ActionJob, actor: Entity, swing: float) -> void:
 	var far: float = 0.0
@@ -265,8 +267,8 @@ func _stage_ranged(job: ActionJob, actor: Entity, swing: float) -> void:
 	job.wind = maxf(swing, job.land_at) + SETTLE_TIME
 	pass
 
-# Everyone a deed is acted out toward: whoever the order names, or everyone but the actor its
-# outcome touches on the side it is aimed at; a deed turned back on its user still flies at
+# Everyone an action is acted out toward: whoever the order names, or everyone but the actor its
+# outcome touches on the side it is aimed at; an action turned back on its user still flies at
 # whoever it was aimed at.
 func _marks(outcome: Outcome, actor: Entity) -> Array[Entity]:
 	var found: Array[Entity] = []
@@ -293,8 +295,8 @@ func _marks(outcome: Outcome, actor: Entity) -> Array[Entity]:
 				found.append(one)
 	return found
 
-# Looses what a ranged deed throws, one bolt at every target, all arriving together: in the
-# colour of the first element the deed lays, or the actor's own.
+# Looses what a ranged action throws, one bolt at every target, all arriving together: in the
+# colour of the first element the action lays, or the actor's own.
 func _loose(job: ActionJob) -> void:
 	if instant:
 		return
@@ -317,12 +319,13 @@ func _loose(job: ActionJob) -> void:
 				actor, marks.size() == 1 and order != null)
 	pass
 
-# Turns a melee actor for home once the swing is out, if they still stand.
+# Jumps a melee actor back home once the swing is out, if they still stand.
 func _withdraw(job: ActionJob) -> void:
 	var actor: Entity = job.actor()
 	if not job.ran() or actor == null or not actor.alive():
 		return
-	actor.view.run_to(job.home, job.away)
+	actor.view.hop_to(job.home, job.away)
+	AudioManager.play_sound(&"jump")
 	withdrew.emit(actor)
 	pass
 
@@ -335,7 +338,7 @@ func _seat(job: ActionJob) -> void:
 	_battle.face_foes(actor)
 	pass
 
-# Plays the actor's animation for the deed.
+# Plays the actor's animation for the action.
 func _enact(outcome: Outcome) -> void:
 	var order: Order = outcome.order
 	if instant or order == null or order.actor == null:
@@ -389,21 +392,21 @@ func _apply(outcome: Outcome) -> bool:
 	return mourned
 
 # What a landed blow sets off: what the target's rules answer it with (whoever marked it, a
-# Leshy's thorns), and, when it put the target down, what its deed says follows.
+# Leshy's thorns), and, when it put the target down, what its action says follows.
 func _answer(blow: Hit) -> void:
 	if blow.amount <= 0:
 		return
 	for one: Rule in blow.target.rules():
 		react(one.on_struck(blow.target, blow, _battle))
-	if blow.source != null and not blow.reflex and not blow.target.alive() and blow.deed != null:
-		react(blow.deed.on_felled(blow.source, blow, _battle))
+	if blow.source != null and not blow.reflex and not blow.target.alive() and blow.action != null:
+		react(blow.action.on_felled(blow.source, blow, _battle))
 	pass
 
-# Gives a blow's striker back the Power its deed was paid with, when the deed says a Break does
-# (Sunder): what was paid, after any discount, and nothing for a deed given free.
+# Gives a blow's striker back the Power its action was paid with, when the action says a Break does
+# (Sunder): what was paid, after any discount, and nothing for an action given free.
 func _refund(blow: Hit, paid: int) -> void:
-	var deed: Ability = blow.deed as Ability
-	if deed == null or not deed.break_refund or blow.source == null or not blow.source.alive() \
+	var action: Ability = blow.action as Ability
+	if action == null or not action.break_refund or blow.source == null or not blow.source.alive() \
 			or paid <= 0:
 		return
 	blow.source.refund(paid)
@@ -424,7 +427,7 @@ func _pour(flow: PoolChange) -> void:
 	flowed.emit(flow)
 	pass
 
-# How much poise one landed blow costs: what its deed wears outright, one for a critical, and one
+# How much poise one landed blow costs: what its action wears outright, one for a critical, and one
 # for a blow heavy enough on its own.
 func _blow_wear(blow: Hit) -> int:
 	if blow.amount <= 0:

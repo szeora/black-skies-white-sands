@@ -85,13 +85,13 @@ func _check_sheets() -> void:
 	_expect(veyrath.vitals().life == 68 and veyrath.attributes().strength == 6,
 			"a Strength scar lowers Strength, and Life with it")
 	_expect(Character.template(&"veyrath").scars.is_empty(), "the template stays untouched")
-	var deeds: PackedStringArray = []
-	for deed: Action in veyrath.deeds():
-		deeds.append(deed.display_name)
-	_expect(deeds == PackedStringArray(["Warrior Deed I", "Warrior Deed II", "Warrior Deed III",
+	var names: PackedStringArray = []
+	for action: Action in veyrath.all_actions():
+		names.append(action.display_name)
+	_expect(names == PackedStringArray(["Warrior Action I", "Warrior Action II", "Warrior Action III",
 			"Cleave", "Sunder", "Rampage", "Use an Item"]), "their Actions (the class's three "
 			+ "stand-ins), their Skills (the class's two and the archetype's), and an item: %s"
-			% deeds)
+			% names)
 	var carried: PackedStringArray = []
 	for rule: Passive in veyrath.passives():
 		carried.append(rule.display_name)

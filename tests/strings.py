@@ -29,7 +29,7 @@ DISPLAY_CONSTANTS = {
     'characters/character.gd': ['DREAMER_COGNOMEN'],
     'characters/entity.gd': ['GROUPS'],
     'world/npc.gd': ['ROLE_NAMES'],
-    'interface/pause/tabs/sheet.gd': ['EMPTY', 'DEED_LISTS'],
+    'interface/pause/tabs/sheet.gd': ['EMPTY', 'ACTION_LISTS'],
     'interface/pause/tabs/inventory.gd': ['FILTER_NAMES'],
     'interface/pause/tabs/journal.gd': ['EMPTY'],
     'interface/pause/tabs/system.gd': ['FIGHT_NOTE', 'CALM_NOTE'],

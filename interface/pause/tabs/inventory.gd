@@ -61,6 +61,7 @@ var _slide: Tween = null
 func turn_pocket(step: int) -> void:
 	filter = posmod(filter + step, FILTER_NAMES.size()) as Filter
 	refresh(_save_data)
+	AudioManager.play_press(AudioManager.PAGE_SOUND)
 	pass
 
 # Turns the reel one Character along, wrapping, and slides it in from that side.
@@ -72,6 +73,7 @@ func turn_bearer(step: int) -> void:
 	_reborn = null
 	_kind = null
 	refresh(_save_data)
+	AudioManager.play_press(AudioManager.PAGE_SOUND)
 	_slide_reel(step)
 	pass
 
@@ -330,7 +332,8 @@ func _slot(ring: Item) -> Button:
 	pip.tooltip_text = "%s\n%s\n%s" % [ring.title(), ring.article.blurb, tr("Press to take off")]
 	pip.add_theme_color_override(&"font_color", WORN_TINT)
 	pip.pressed.connect(func() -> void:
-			_save_data.take_ring(_shown, ring)
+			if _save_data.take_ring(_shown, ring):
+				AudioManager.play_press(&"unequip")
 			refresh(_save_data))
 	return pip
 
@@ -347,7 +350,7 @@ func _build_rebirth() -> void:
 	if _kind == null:
 		_kind = _shown.vocation
 	for one: Vocation in GameState.vocations():
-		var pip: Button = _deed(one.display_name, func() -> void:
+		var pip: Button = _row_button(one.display_name, func() -> void:
 				_kind = one
 				refresh(_save_data))
 		pip.toggle_mode = true
@@ -357,13 +360,15 @@ func _build_rebirth() -> void:
 	paths.columns = 3
 	rows.add_child(paths)
 	for path: Archetype in GameState.archetypes(_kind):
-		paths.add_child(_deed(path.display_name, func() -> void:
+		paths.add_child(_row_button(path.display_name, func() -> void:
+				AudioManager.play_press(&"use")
 				_shown.reborn(_kind, path)
 				_save_data.inventory.remove(_reborn)
 				_reborn = null
 				_kind = null
 				refresh(_save_data)))
-	rows.add_child(_deed(tr("Back"), func() -> void:
+	rows.add_child(_row_button(tr("Back"), func() -> void:
+			AudioManager.play_press(&"back")
 			_reborn = null
 			_kind = null
 			refresh(_save_data)))
@@ -389,8 +394,9 @@ func _row(item: Item, bearer: Character) -> HBoxContainer:
 	row.add_child(lines)
 	if item.slot() == Article.Slot.RING:
 		if bearer != _shown:
-			var wear: Button = _deed(tr("Put on %s") % _shown.display_name, func() -> void:
-					_save_data.wear_ring(_shown, item)
+			var wear: Button = _row_button(tr("Put on %s") % _shown.display_name, func() -> void:
+					AudioManager.play_press(&"equip" if _save_data.wear_ring(_shown, item)
+							else &"refuse")
 					refresh(_save_data))
 			wear.disabled = _shown.ring_room() <= 0
 			wear.tooltip_text = tr("Every ring slot is taken") if wear.disabled else ""
@@ -400,18 +406,19 @@ func _row(item: Item, bearer: Character) -> HBoxContainer:
 	if brew == null or not brew.calm_use():
 		return row
 	if brew.rebirth:
-		row.add_child(_deed(tr("Drink"), func() -> void:
+		row.add_child(_row_button(tr("Drink"), func() -> void:
 				_reborn = item
 				refresh(_save_data)))
 		return row
-	row.add_child(_deed(tr("Use"), func() -> void:
+	row.add_child(_row_button(tr("Use"), func() -> void:
+			AudioManager.play_press(&"use")
 			_shown.recover(brew.restores, brew.amount * item.tier)
 			_save_data.inventory.remove(item)
 			refresh(_save_data)))
 	return row
 
 # One small button in an item row.
-func _deed(text: String, hit: Callable) -> Button:
+func _row_button(text: String, hit: Callable) -> Button:
 	var pip: Button = Button.new()
 	pip.custom_minimum_size = PICK_SIZE
 	pip.focus_mode = Control.FOCUS_ALL
