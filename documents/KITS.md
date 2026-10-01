@@ -266,15 +266,41 @@
 | --- | --- | --- | --- | --- |
 | Rebuke | 2 Power | One enemy | Deals 4 damage plus half Psyche. | — |
 
-## Aeron's own
+## The Humans' own
 
-CHARACTERS.md's Toriad, Gwynt and Berlewyg; their numbers and empowered forms are placeholders.
+CHARACTERS.md's own three for Aeron, Elinor, Gwendolyn and Idris, by the names Roberto gave them; their numbers are placeholders. Everyone else plays their class's stand-ins until theirs are written.
+
+### Aeron
 
 | Name | Cost | Aim | What it does | Empowered |
 | --- | --- | --- | --- | --- |
-| Toriad | 1 Power | One enemy | Deals 6 damage plus half Strength. Lays 1 Air. | 1 Essence: Deals 9 damage plus half Strength. Lays 2 Air. |
-| Gwynt | 2 Power | Every ally | Restores 6 Life plus half Strength. Cleanses one stack of the last element on each ally. | 2 Essence: Restores 6 Life plus half Strength. Ends every harmful element and Condition. |
-| Berlewyg | 3 Power | Every enemy | Deals 6 damage plus half Strength. Lays 1 Air and 1 Bolt. | 2 Essence: Deals 6 damage plus half Strength. Lays 2 Air and 2 Bolt. |
+| Toriad | 1 Power | One enemy | Deals 6 damage plus half Strength and lays 1 Air. The target's intents that name an ally name you instead. | 1 Essence: Deals 6 damage plus half Strength and lays 1 Air. The target's intents that name an ally name you instead. You gain Ether 2. |
+| Gwynt | 2 Power | One enemy | Blows the last harmful stack off every ally and lays them all on the target. | 2 Essence: Blows every harmful stack off every ally and lays them all on the target. |
+| Berlewyg | 3 Power | Every enemy | Deals 6 damage plus half Strength to every enemy and lays 1 Air and 1 Bolt. Deals half again more for every enemy intent that names you. | 2 Essence: Deals 6 damage plus half Strength to every enemy and lays 2 Air and 2 Bolt. Deals half again more for every enemy intent that names you. |
+
+### Elinor
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Arogl | 1 Power | One enemy | Marks the target as Quarry 2: you follow every blow an ally deals it with a light hit of your own. | 1 Essence: Marks the target as Quarry 4: you follow every blow an ally deals it with a light hit of your own. |
+| Helfa | 2 Power | One enemy | Deals 10 damage plus Dexterity. If the target falls, your next Action this turn costs no Power, and its Quarry leaps to the enemy with the least Life. | 2 Essence: Deals 10 damage plus Dexterity, twice as much to a target under half its Life. If the target falls, your next Action this turn costs no Power, and its Quarry leaps to the enemy with the least Life. |
+| Neidio | 3 Power | One enemy wearing Quarry | Strikes your Quarry once for every stack it carries, at least once, for 3 damage plus a quarter of Dexterity each. | 2 Essence: Strikes your Quarry once for every stack it carries, at least once, for 3 damage plus a quarter of Dexterity each. Every strike lays 1 Blood. |
+
+### Gwendolyn
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Llewyrch | 1 Power | One enemy | Deals 3 damage plus half Intellect and lays 1 stack of whichever element was laid last this turn. | 1 Essence: Deals 3 damage plus half Intellect and lays 2 stacks of whichever element was laid last this turn. |
+| Cysgodion | 2 Power | As what it repeats | Repeats the last Action an ally took this round, aimed anew, in its plain form. | 2 Essence: Repeats the last Action an ally took this round, aimed anew, in its empowered form. |
+| Drych | 3 Power | Yourself | Until your next turn, every enemy Action aimed at your side lands on the enemy that used it, at half strength. | 2 Essence: Until your next turn, every enemy Action aimed at your side lands on the enemy that used it, at full strength. |
+
+### Idris
+
+| Name | Cost | Aim | What it does | Empowered |
+| --- | --- | --- | --- | --- |
+| Penillion | 1 Power | Every ally | Every ally is Inspired through their next turn. You gain a Stanza. | 1 Essence: Every ally is Inspired through their next turn and loses one stack of the last harmful element on them. You gain a Stanza. |
+| Galar | 2 Power | Every enemy | Every enemy gains Entanglement 2 and is Burdened: its next Action costs a Power more. You gain a Stanza. | 1 Essence: Every enemy gains Entanglement 4 and is Burdened: its next Action costs a Power more. You gain a Stanza. |
+| Campwaith | 3 Power | Every enemy | Deals 6 damage plus half Psyche to every enemy and restores 4 Life plus half Psyche to every ally, half again more for every Stanza you hold, which are all spent. | 2 Essence: Deals 6 damage plus half Psyche to every enemy and restores 4 Life plus half Psyche to every ally, half again more for every Stanza you hold, which you keep. |
 
 ## Conditions
 
@@ -283,9 +309,11 @@ CHARACTERS.md's Toriad, Gwynt and Berlewyg; their numbers and empowered forms ar
 | Altered | Turned into something harmless: loses its next two turns. |
 | Blaze | Burns 2% of its Life for each level at the start of each of its turns; loses a level at the end of each. |
 | Broken | Loses its next turn, and takes half again the damage of every hit until then. |
+| Burdened | Its next Action costs a Power more; clears once it acts. |
 | Champion | Blows land at three quarters, and Attacks deal 2 more. |
 | Confluence | Its next Action costs a Power less for each level; clears once it acts. |
 | Dawn | Heals 5% of its Life for each level at the start of each of its turns; loses a level at the end of each. |
+| Drawn | Its intents that name an enemy name whoever drew it instead; clears when its turn ends. |
 | Dread | Every attribute 1 lower. |
 | Entanglement | Its Guard is 5% lower for each level; loses a level at the end of each of its turns. |
 | Ether | Its Guard is 5% higher for each level; loses a level at the end of each of its turns. |
@@ -297,9 +325,14 @@ CHARACTERS.md's Toriad, Gwynt and Berlewyg; their numbers and empowered forms ar
 | Marked | Takes a quarter more from every blow. |
 | Masked | Every strike is a critical hit. |
 | Miasma | Deals 5% less damage for each level; loses a level at the end of each of its turns. |
+| Mirrored Whole | Until its next turn, every enemy Action aimed at its side lands on the enemy that used it, at full strength. |
+| Mirrored | Until its next turn, every enemy Action aimed at its side lands on the enemy that used it, at half strength. |
+| Momentum | Its next Action this turn costs a Power less for each level. |
 | Night | Loses an Essence for each level at the start of each of its turns; loses a level at the end of each. |
+| Quarry | Whoever marked it follows every blow an enemy deals it with a light hit of their own; loses a level at the end of each of its turns. |
 | Spark | Takes 1 damage for each level every time it uses an Action; loses a level at the end of each of its turns. |
 | Stance | Every blow lands at three quarters. |
+| Stanza | A verse sung this fight, kept until a Campwaith spends it. |
 | Stunned | Loses its next turn. |
 | Vampirism | Heals 5% of the damage it deals for each level; loses a level at the end of each of its turns. |
 | Warded | The next blow lands at half. |

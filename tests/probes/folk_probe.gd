@@ -50,8 +50,8 @@ func _ready() -> void:
 	_expect(run.roster.size() == 25 and run.leader().display_name == "Roberto",
 			"the Dreamer starts with every companion on the roster: %d" % run.roster.size())
 	_expect(run.roster[0].vocation.display_name == "Wizard", "the chosen class stuck")
-	_expect(marching.size() == 4 and marching.slice(1) == PackedStringArray(["aeron", "illyas",
-			"lunarica"]), "marching beside a human warrior, a faerie rogue and a daemon cleric: %s"
+	_expect(marching.size() == 4 and marching.slice(1) == PackedStringArray(["aeron", "elinor",
+			"idris"]), "marching beside three Humans, a warrior, a rogue and a cleric: %s"
 			% [marching])
 	_expect(run.difficulty == SaveData.Difficulty.DUSK, "the chosen difficulty stuck")
 	_expect(SaveManager.has_save(GameState.slot), "slot %d was claimed at once" % GameState.slot)
@@ -195,6 +195,50 @@ func _check_title_view(title: Title) -> void:
 	_expect(away and (bodies.size() < 2 or lead_ahead > most_ahead),
 			"all of them looking out, away from the camera, the Dreamer at the edge ahead of "
 			+ "the rest")
+	var lead: Node3D = bodies[0] as Node3D
+	var brink: Vector3 = lead.global_position + gaze * Title.TIP_LOOK
+	var fall: float = lead.global_position.y - title.terrain.height_at(brink.x, brink.z)
+	var highest: float = -INF
+	for along: int in range(-16, 17):
+		for across: int in range(-16, 17):
+			var near: Vector3 = lead.global_position + Vector3(along, 0.0, across) * 0.5
+			highest = maxf(highest, title.terrain.height_at(near.x, near.z))
+	_expect(fall > Title.TIP_DROP * 0.75 and highest - lead.global_position.y < 1.0,
+			"the Dreamer at the very tip of the ledge: the ground falling %.1f m just ahead, " % fall
+			+ "and nothing within 8 m standing more than %.1f m higher"
+			% (highest - lead.global_position.y))
+	var back: Vector3 = Vector3(sin(lead.rotation.y), 0.0, cos(lead.rotation.y))
+	var diamond: bool = true
+	var level: bool = true
+	var clear: bool = true
+	var seen: bool = _seen_from(title, lead)
+	var kept: int = 0
+	var chest: Vector2 = title.camera.unproject_position(lead.global_position + Vector3.UP * 1.2)
+	for index: int in range(1, bodies.size()):
+		var body: Node3D = bodies[index] as Node3D
+		var slot: Vector3 = PlayerBody.slot_behind(lead.global_position, lead.rotation.y, index)
+		var off: Vector3 = Walker.flat(body.global_position - lead.global_position)
+		var due: Vector3 = Walker.flat(slot - lead.global_position)
+		var aside: Vector3 = off - back * off.dot(back)
+		var due_aside: Vector3 = due - back * due.dot(back)
+		diamond = diamond and absf(off.dot(back) - due.dot(back)) < 0.05 \
+				and aside.length() < due_aside.length() + 0.05 and aside.dot(due_aside) > -0.01
+		kept += 1 if (off - due).length() < 0.05 else 0
+		level = level and absf(body.global_position.y - lead.global_position.y) <= Title.TIP_LEVEL
+		seen = seen and _seen_from(title, body)
+		var across: Vector3 = title.camera.global_basis.x * 0.3
+		var shape: Rect2 = Rect2(title.camera.unproject_position(body.global_position),
+				Vector2.ZERO)
+		for point: Vector3 in [body.global_position - across, body.global_position + across,
+				body.global_position + Vector3.UP * 1.8 - across,
+				body.global_position + Vector3.UP * 1.8 + across]:
+			shape = shape.expand(title.camera.unproject_position(point))
+		clear = clear and not shape.has_point(chest)
+	_expect(diamond and level and kept >= maxi(bodies.size() - 2, 0),
+			"the rest behind in the diamond they march in, %d of %d in their own place and the "
+			% [kept, bodies.size() - 1] + "others stepped in from it, all on the ledge")
+	_expect(clear and seen, "none of them covering the Dreamer, and the land hiding nobody "
+			+ "from the camera")
 	var stacked: bool = title.menu.get_child_count() >= 3
 	for index: int in range(1, title.menu.get_child_count()):
 		var above: Control = title.menu.get_child(index - 1) as Control
@@ -210,6 +254,17 @@ func _frames(count: int) -> void:
 	for index: int in range(count):
 		await get_tree().physics_frame
 	pass
+
+# Whether the land leaves a body in the title camera's sight: no ground along the line from the
+# camera to its chest standing higher than the line.
+func _seen_from(title: Title, body: Node3D) -> bool:
+	var eye: Vector3 = title.camera.global_position
+	var chest: Vector3 = body.global_position + Vector3.UP * 1.2
+	for step: int in range(1, 128):
+		var point: Vector3 = eye.lerp(chest, float(step) / 128.0)
+		if title.terrain.height_at(point.x, point.z) > point.y:
+			return false
+	return true
 
 # Records one check: prints PASS or FAIL and counts the failures.
 func _expect(ok: bool, what: String) -> void:

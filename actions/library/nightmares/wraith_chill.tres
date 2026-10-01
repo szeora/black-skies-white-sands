@@ -12,6 +12,7 @@ stacks = 1
 
 [resource]
 script = ExtResource("1")
+delivery = 2
 display_name = "Chill"
 blurb = "A cold touch from afar that slows: a stack of Earth."
 target = 0

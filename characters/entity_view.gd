@@ -153,10 +153,11 @@ func covers(point: Vector2) -> bool:
 			and point.y > top and point.y < bottom
 
 # Walks the body to a point over a time, or puts it there at once when the time is zero, keeping
-# its feet on whatever ground lies under it on the way.
+# its feet on whatever ground lies under it on the way. A run it cuts short stops sprinting.
 func stand_at(point: Vector3, time: float) -> void:
 	if _stride != null:
 		_stride.kill()
+		body.set_motion(Avatar.Motion.GROUND)
 	if time <= 0.0:
 		entity.global_position = point
 		_settle_ring()
@@ -170,11 +171,40 @@ func stand_at(point: Vector3, time: float) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
+# Runs the body to a point at an even pace over a time, sprinting and turned the way it goes,
+# its feet on the ground all the way; a time of zero puts it there at once. An even pace, not
+# stand_at()'s eased one, so a long run never outruns what the body takes for a teleport.
+func run_to(point: Vector3, time: float) -> void:
+	if time <= 0.0:
+		stand_at(point, 0.0)
+		return
+	if _stride != null:
+		_stride.kill()
+	turn_to(point, minf(time, TURN_TIME))
+	body.set_motion(Avatar.Motion.SPRINT)
+	_stride = create_tween()
+	_stride.tween_method(_stride_step.bind(entity.global_position, point), 0.0, 1.0, time)
+	_stride.tween_callback(body.set_motion.bind(Avatar.Motion.GROUND))
+	_stride.tween_callback(_settle_ring)
+	pass
+
+# Where the middle of the body is in the world, which is where what is thrown leaves it and lands.
+func chest() -> Vector3:
+	return entity.global_position + Vector3.UP * entity.height() * CHEST_SHARE
+
+# -------------------------------------------------------------------------------------------------
+
 # Plays the body's animation for a deed and returns how long it runs.
-func play_action(deed: Action) -> float:
+func play_action(deed: Action, order: Order = null) -> float:
 	if deed == null or not entity.alive():
 		return 0.0
-	return body.play_mood(Entity.mood_of(deed))
+	return body.play_mood(Entity.mood_of(deed, order))
+
+# How long the body's animation for a deed runs, playing nothing.
+func action_time(deed: Action, order: Order = null) -> float:
+	if deed == null or not entity.alive():
+		return 0.0
+	return body.mood_time(Entity.mood_of(deed, order))
 
 # Holds the body in the pose it readies a deed with while the player aims it, looping — crouched
 # to spring for a blow, a hand held out for a cast, the item held up for the Item — or lets it

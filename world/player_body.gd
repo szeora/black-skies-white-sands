@@ -78,14 +78,20 @@ func pace() -> float:
 
 # Where the follower at that place in the trail should stand, relative to the leader.
 func slot_for(place: int) -> Vector3:
-	var back: Vector3 = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+	return PlayerBody.slot_behind(global_position, rotation.y, place)
+
+# Where the follower at a place stands behind a leader who is at a point and turned so far: the
+# party's diamond, one behind either shoulder and the third at the tail. Anything that stands the
+# party as it marches (the title's overlook) asks this, so there is one formation.
+static func slot_behind(leader: Vector3, turn: float, place: int) -> Vector3:
+	var back: Vector3 = Vector3(sin(turn), 0.0, cos(turn))
 	var aside: Vector3 = back.cross(Vector3.UP).normalized()
 	match posmod(place, 3):
 		1:
-			return global_position + back * SLOT_BACK - aside * SLOT_ASIDE
+			return leader + back * SLOT_BACK - aside * SLOT_ASIDE
 		2:
-			return global_position + back * SLOT_BACK + aside * SLOT_ASIDE
-	return global_position + back * SLOT_TAIL
+			return leader + back * SLOT_BACK + aside * SLOT_ASIDE
+	return leader + back * SLOT_TAIL
 
 # =================================================================================================
 # HOOKS

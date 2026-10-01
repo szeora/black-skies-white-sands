@@ -10,8 +10,13 @@ extends Node
 const BATTLE: PackedScene = preload("res://battle/battle.tscn")
 const RACES: Array[String] = ["dreamer", "human", "faerie", "daemon", "leshy", "drake",
 		"colossus"]
-const DEEDS_TOTAL: int = 50
-const EMPOWERED_TOTAL: int = 15
+const DEEDS_TOTAL: int = 59
+const EMPOWERED_TOTAL: int = 24
+const HUMANS: Dictionary[StringName, String] = {
+	&"elinor": "Arogl 1, Helfa 2, Neidio 3",
+	&"gwendolyn": "Llewyrch 1, Cysgodion 2, Drych 3",
+	&"idris": "Penillion 1, Galar 2, Campwaith 3",
+}
 
 var _fails: int = 0
 var _battle: Battle = null
@@ -45,6 +50,18 @@ func _ready() -> void:
 		_try_kit(kind.display_name, _made(human, GameState.archetypes(kind)[0]), trio)
 	var aeron: Character = Character.template(&"aeron").copied()
 	_try_kit("Aeron", aeron, aeron.signature)
+	for id: StringName in HUMANS:
+		var one: Character = Character.template(id).copied()
+		var names: PackedStringArray = []
+		for deed: Action in one.signature:
+			names.append("%s %d" % [deed.display_name, deed.cost])
+		_expect(", ".join(names) == HUMANS[id], "%s's own three: %s" % [one.display_name,
+				", ".join(names)])
+		var first: Entity = _battle.formation.line_of(Entity.Team.ALLY)[0]
+		_battle.runner.push(first.attack().outcome(first.attack().orders(first, _battle)[0],
+				_battle))
+		_battle.runner.resolve_all()
+		_try_kit(one.display_name, one, one.signature)
 	_expect(_enacted == DEEDS_TOTAL and _empowered == EMPOWERED_TOTAL,
 			"all %d deeds did something, and all %d empowered forms: %d, %d" % [DEEDS_TOTAL,
 			EMPOWERED_TOTAL, _enacted, _empowered])
@@ -91,10 +108,11 @@ func _check_catalogue() -> void:
 			% ", ".join(mods))
 	pass
 
-# That Aeron carries his own three as CHARACTERS.md writes them: Toriad strikes one and lays an
-# Air, Gwynt heals the party and cleanses a stack of each one's last element, Berlewyg strikes
-# every enemy and lays an Air and a Bolt, at 1, 2 and 3 Power; and that his attributes come from
-# his class and archetype alone.
+# That Aeron carries his own three as CHARACTERS.md writes them: Toriad strikes one, lays an Air
+# and draws its intents onto him, Gwynt blows the last harmful stack off every ally onto one
+# enemy (every stack, empowered), Berlewyg strikes every enemy, lays an Air and a Bolt and grows
+# with every intent naming him, at 1, 2 and 3 Power; and that his attributes come from his class
+# and archetype alone.
 func _check_aeron() -> void:
 	var aeron: Character = Character.template(&"aeron").copied()
 	var own: Array[Action] = aeron.signature
@@ -107,14 +125,20 @@ func _check_aeron() -> void:
 	var gwynt: Ability = own[1] as Ability
 	var berlewyg: Ability = own[2] as Ability
 	_expect(toriad.target == Action.Target.FOE and toriad.harm > 0 and toriad.doses.size() == 1
-			and toriad.doses[0].element.key == &"air" and toriad.doses[0].stacks == 1,
-			"Toriad strikes one enemy and lays one Air")
-	_expect(gwynt.target == Action.Target.ALLIES and gwynt.mend > 0 and gwynt.purge == 1,
-			"Gwynt heals the party and cleanses one stack of each one's last element")
+			and toriad.doses[0].element.key == &"air" and toriad.doses[0].stacks == 1
+			and toriad.grants.size() == 1 and toriad.grants[0].condition.draws
+			and toriad.delivered() == Action.Delivery.MELEE,
+			"Toriad strikes one enemy in melee, lays one Air and draws its intents")
+	_expect(gwynt.target == Action.Target.FOE and gwynt.gathers == 1 and gwynt.harm == 0
+			and (gwynt.empowered as Ability).gathers == Ability.GATHER_ALL
+			and gwynt.delivered() == Action.Delivery.RANGED,
+			"Gwynt blows the last harmful stack off every ally onto one enemy, every stack "
+			+ "empowered")
 	_expect(berlewyg.target == Action.Target.FOES and berlewyg.harm > 0
 			and berlewyg.doses.size() == 2 and berlewyg.doses[0].element.key == &"air"
-			and berlewyg.doses[1].element.key == &"bolt", "Berlewyg strikes every enemy and "
-			+ "lays an Air and a Bolt")
+			and berlewyg.doses[1].element.key == &"bolt"
+			and is_equal_approx(berlewyg.intent_bonus, 0.5), "Berlewyg strikes every enemy, "
+			+ "lays an Air and a Bolt and grows by half for every intent naming him")
 	_expect(aeron.attributes().line() == "STR 6  DEX 3  INT 2  PSY 1",
 			"a Warrior Knight from a base of 1: %s" % aeron.attributes().line())
 	pass
@@ -191,11 +215,16 @@ func _try_kit(holder: String, one: Character, deeds: Array) -> void:
 	pass
 
 # That a deed, or its empowered form, has a target, resolves to something, and applies without
-# trouble.
+# trouble; one that hunts a Condition is given a foe wearing it first.
 func _try_deed(holder: String, unit: Entity, deed: Action, empower: bool) -> void:
 	_refill(unit)
 	unit.wound(8)
 	unit.add_stacks(&"poison", 1)
+	var hunted: Condition = (deed as Ability).hunts if deed is Ability else null
+	for foe: Entity in _battle.formation.line_of(Entity.Team.FOE):
+		if hunted != null and foe.alive():
+			foe.adorn(hunted, 0, 2)
+			break
 	var orders: Array[Order] = deed.orders(unit, _battle, empower)
 	var called: String = deed.display_name + (" (empowered)" if empower else "")
 	if orders.is_empty():

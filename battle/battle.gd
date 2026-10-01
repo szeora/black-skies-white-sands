@@ -135,8 +135,21 @@ func declare(unit: Entity) -> void:
 		return
 	if unit.team == Entity.Team.FOE:
 		unit.declared = unit.tactics().declare(unit, self)
+		draw_intents(unit)
 	else:
 		unit.declared.clear()
+	pass
+
+# Turns what a unit has declared onto whoever drew it: while it wears a Condition that draws
+# (Condition.draws) and whoever laid it stands, every step of its turn that names one of its
+# enemies names them instead.
+func draw_intents(unit: Entity) -> void:
+	for worn: Condition in unit.worn():
+		var layer: Entity = worn.laid_by(unit) if worn.draws else null
+		if layer == null or not layer.hostile(unit):
+			continue
+		for aim: Intent in unit.declared:
+			aim.retarget(layer, self)
 	pass
 
 # Shows what every foe has declared: a line over it for every deed of its turn (the same deed at
@@ -310,15 +323,14 @@ func _ready() -> void:
 	runner.began.connect(_on_began)
 	runner.broke.connect(func(unit: Entity) -> void:
 			hud.tell(tr("%s is Broken") % unit.title()))
+	runner.charged.connect(_on_charged)
+	runner.withdrew.connect(func(_actor: Entity) -> void: camera.chase(null))
+	runner.loosed.connect(_on_loosed)
 	controller.glanced.connect(func(_unit: Entity) -> void: _peek())
 	controller.passed.connect(_on_turn_asked)
 	controller.previewed.connect(_on_previewed)
 	controller.picked.connect(_on_picked)
-	cycle.turn_opened.connect(func(unit: Entity) -> void:
-			unit.view.act(true)
-			face_foes(unit)
-			focus(unit)
-			show_intents())
+	cycle.turn_opened.connect(_on_turn_opened)
 	cycle.turn_closed.connect(func(unit: Entity) -> void:
 			unit.view.act(false)
 			declare(unit)
@@ -517,6 +529,19 @@ func _on_settled() -> void:
 	_shot()
 	pass
 
+# A turn opening: the unit takes the stage, and any foe that had nothing worth declaring when it
+# last tried (a mirror stood in its way, say) tries again now that this unit's Conditions have
+# worn down.
+func _on_turn_opened(unit: Entity) -> void:
+	unit.view.act(true)
+	face_foes(unit)
+	focus(unit)
+	for foe: Entity in side(Entity.Team.FOE):
+		if foe != unit and foe.declared.is_empty():
+			declare(foe)
+	show_intents()
+	pass
+
 # A round opening: anyone the AI plays that has not yet said what it will do says it now, which
 # is everyone on the first round.
 func _on_round_opened(_number: int) -> void:
@@ -563,10 +588,25 @@ func _on_began(outcome: Outcome) -> void:
 		order.actor.view.turn_to(order.target.global_position)
 	pass
 
+# An ally running in to strike: the camera goes right behind them, looking at whom they run at.
+func _on_charged(actor: Entity, at: Vector3) -> void:
+	if actor.team == Entity.Team.ALLY:
+		camera.chase(actor, at)
+	pass
+
+# What a ranged deed looses takes the field; when an ally looses a single bolt, the camera
+# follows it to its target.
+func _on_loosed(shot: Projectile, actor: Entity, alone: bool) -> void:
+	add_child(shot)
+	if alone and actor.team == Entity.Team.ALLY:
+		camera.chase(shot, shot.to)
+	pass
+
 # Restores the resting shot: the watched ally, the acting unit, or the wide field, making room
 # for the command screen while it is up.
 func _shot() -> void:
 	face_all()
+	camera.chase(null)
 	camera.mark(Vector3.INF)
 	camera.browse(hud.commanding())
 	if watched != null and watched.alive():

@@ -88,6 +88,13 @@ Rules that make probes trustworthy:
 - **A runner that swaps `project.godot` to register probes must not run while the game is being
   played from the editor**, which reads the file as it launches; keep full-suite runs to one per
   change when someone is testing.
+- **Put the scene at rest before measuring where things are.** A probe that builds a scene and
+  measures two frames later measures its opening: both sides were still walking on, so "the blow
+  landed 12 m from its target" was the probe's own mistake. Call the scene's instant placement, or
+  wait its intro out, first.
+- **A check keyed on who acts first, or on the first entry of a list, breaks when the data
+  changes.** Pick what the check needs by what it is (the first card that deals damage), and read
+  the expectation off the thing picked (the pose its own data names), not off a literal.
 - Print a compact line of measurements (`"gaps %.0f %.0f %.0f"`), not a wall of text: the numbers are
   the point.
 
@@ -107,6 +114,12 @@ shaders settle, then save. On macOS the file lands in
 `~/Library/Application Support/Godot/app_userdata/<project>/`.
 
 Check anything anchored or font-measured at **two different window sizes**.
+
+**A layout check that passes is not a picture.** "The leader stands at the edge and nobody covers
+them" passed while the screenshot showed the whole party down a slope behind a rock. Take the
+screenshot before trusting a check about what the player sees, then write what it showed to be
+wrong into the probe as a check of its own (a line of sight sampled over the heightfield, the
+ground level under every body).
 
 ## Measuring
 

@@ -34,8 +34,14 @@ const PAN_RISE: float = 6.0
 const FADE_TIME: float = 0.75
 const FAR: float = 5000.0
 const CLEARANCE: float = 3.0
-const FORMATION: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(-1.0, 1.0), Vector2(1.0, 1.0),
-		Vector2(0.0, 2.0), Vector2(-2.0, 2.0), Vector2(2.0, 2.0)]
+const TIP_STEP: float = 0.25
+const TIP_GRID: float = 0.5
+const TIP_LOOK: float = 2.0
+const TIP_DROP: float = 2.0
+const TIP_LEVEL: float = 1.5
+const TIP_MARGIN: float = 0.5
+const TIP_REACH: float = 8.0
+const TIP_CLEAR: float = 0.75
 
 const SKY_INK: Color = Color(1.0, 1.0, 1.0)
 const SAND_INK: Color = Color(0.07, 0.05, 0.05)
@@ -50,8 +56,6 @@ const SOFT_INK: Color = Color(0.20, 0.15, 0.12)
 @export var camera_high: float = 13.0
 @export var horizon_share: float = 0.38
 @export var moon_at: Vector2 = Vector2(0.76, 0.16)
-@export var party_gap: float = 1.2
-@export var party_row: float = 1.5
 
 # -------------------------------------------------------------------------------------------------
 
@@ -69,6 +73,7 @@ const SOFT_INK: Color = Color(0.20, 0.15, 0.12)
 
 var _moment: Moment = Moment.WAITING
 var _gaze: Vector3 = Vector3.FORWARD
+var _tip: Vector3 = Vector3.ZERO
 
 # =================================================================================================
 # METHODS
@@ -110,6 +115,7 @@ func _ready() -> void:
 	new_game.begun.connect(_on_begun)
 	new_game.dropped.connect(open_menu)
 	get_viewport().size_changed.connect(_frame)
+	_tip = _ledge()
 	_stand_party()
 	_frame()
 	pass
@@ -129,17 +135,56 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Where the party stands on the overlook, on the ground, and the way they look out.
+# Where the Dreamer stands: the very tip of the ledge. Of every spot round the overlook that is a
+# brink (_is_brink()), the highest, stood a margin back from; with none within reach, the
+# overlook itself.
 func _ledge() -> Vector3:
-	return terrain.ground_at(Vector3(overlook.x, 0.0, overlook.y))
+	var out: Vector2 = (toward - overlook).normalized()
+	var aside: Vector2 = Vector2(-out.y, out.x)
+	var cells: int = roundi(TIP_REACH / TIP_GRID)
+	var best: Vector2 = overlook + out * TIP_MARGIN
+	var highest: float = -INF
+	for along: int in range(-cells, cells + 1):
+		for across: int in range(-cells, cells + 1):
+			var here: Vector2 = overlook + (out * float(along) + aside * float(across)) * TIP_GRID
+			var level: float = terrain.height_at(here.x, here.y)
+			if level > highest and here.distance_to(overlook) <= TIP_REACH \
+					and _is_brink(here, out):
+				highest = level
+				best = here
+	var stand: Vector2 = best - out * TIP_MARGIN
+	return terrain.ground_at(Vector3(stand.x, 0.0, stand.y))
+
+# Whether a spot is the edge of a drop the way the party looks: ground about level with what
+# lies a step behind it, falling away steeper than can be stood on the next step out and still
+# falling a look beyond.
+func _is_brink(here: Vector2, out: Vector2) -> bool:
+	var level: float = terrain.height_at(here.x, here.y)
+	var behind: Vector2 = here - out * TIP_STEP
+	var next: Vector2 = here + out * TIP_STEP
+	var beyond: Vector2 = here + out * TIP_LOOK
+	return absf(terrain.height_at(behind.x, behind.y) - level) < TIP_STEP \
+			and level - terrain.height_at(next.x, next.y) > TIP_STEP \
+			and level - terrain.height_at(beyond.x, beyond.y) > TIP_DROP
+
+# Where the camera sits for a party whose Dreamer stands at a point: behind it, to its right and
+# above it, clear of the ground under itself.
+func _camera_seat(tip: Vector3) -> Vector3:
+	var out: Vector2 = (toward - overlook).normalized()
+	var ahead: Vector3 = Vector3(out.x, 0.0, out.y)
+	var right: Vector3 = ahead.cross(Vector3.UP).normalized()
+	var seat: Vector3 = tip - ahead * camera_back + right * camera_aside
+	seat.y = maxf(tip.y + camera_high, terrain.height_at(seat.x, seat.z) + CLEARANCE)
+	return seat
 
 # Stands the party of the last played run on the ledge, all looking out over the desert, away
-# from the camera: the Dreamer at the edge, the rest in a triangle behind them (`FORMATION`).
+# from the camera: the Dreamer at its very tip, the rest behind them in the diamond they march
+# in out in the world, as far as the ledge and the view allow (_follower_spot()).
 func _stand_party() -> void:
 	Widgets.clear(party)
 	var out: Vector2 = (toward - overlook).normalized()
 	var ahead: Vector3 = Vector3(out.x, 0.0, out.y)
-	var across: Vector3 = Vector3(-out.y, 0.0, out.x)
+	var turn: float = atan2(-ahead.x, -ahead.z)
 	var roll: Array[Character] = _marchers()
 	for index: int in range(roll.size()):
 		var one: Character = roll[index]
@@ -149,11 +194,33 @@ func _stand_party() -> void:
 		var poses: Array[StringName] = one.resting_poses()
 		var rests: bool = index > 0 and not poses.is_empty()
 		body.rest(poses[index % poses.size()] if rests else &"")
-		var place: Vector2 = FORMATION[mini(index, FORMATION.size() - 1)]
-		var spot: Vector3 = _ledge() + across * place.x * party_gap - ahead * place.y * party_row
-		body.global_position = terrain.ground_at(spot)
-		body.look_at(body.global_position + ahead, Vector3.UP)
+		body.global_position = _tip if index == 0 else _follower_spot(_tip, turn, index)
+		body.rotation.y = turn
 	pass
+
+# Where the follower at a place stands behind the Dreamer: its place in the marching diamond
+# (PlayerBody.slot_behind()) or, where the ledge does not reach that far or standing there would
+# hide the Dreamer from the camera, the nearest spot to it on the way in to the Dreamer's own
+# line that is on the ledge and in nobody's way.
+func _follower_spot(tip: Vector3, turn: float, place: int) -> Vector3:
+	var slot: Vector3 = PlayerBody.slot_behind(tip, turn, place)
+	var back: Vector3 = Vector3(sin(turn), 0.0, cos(turn))
+	var line: Vector3 = tip + back * (slot - tip).dot(back)
+	var steps: int = ceili(Walker.flat(line - slot).length() / TIP_GRID)
+	for step: int in range(steps):
+		var spot: Vector3 = slot.lerp(line, float(step) / float(steps))
+		if absf(terrain.height_at(spot.x, spot.z) - tip.y) <= TIP_LEVEL \
+				and not _hides_tip(spot, tip):
+			return terrain.ground_at(spot)
+	return terrain.ground_at(line)
+
+# Whether someone standing at a spot would be between the camera and the Dreamer at the tip:
+# nearer the camera, and within a body's width of the line between them.
+func _hides_tip(spot: Vector3, tip: Vector3) -> bool:
+	var sight: Vector3 = Walker.flat(_camera_seat(tip) - tip).normalized()
+	var off: Vector3 = Walker.flat(spot - tip)
+	var toward_camera: float = off.dot(sight)
+	return toward_camera > 0.0 and (off - sight * toward_camera).length() < TIP_CLEAR
 
 # The party of the run last played, or the one a new run starts with when there is none.
 func _marchers() -> Array[Character]:
@@ -169,10 +236,7 @@ func _marchers() -> Array[Character]:
 func _frame() -> void:
 	var out: Vector2 = (toward - overlook).normalized()
 	var ahead: Vector3 = Vector3(out.x, 0.0, out.y)
-	var right: Vector3 = ahead.cross(Vector3.UP).normalized()
-	var ledge: Vector3 = _ledge()
-	var seat: Vector3 = ledge - ahead * camera_back + right * camera_aside
-	seat.y = maxf(ledge.y + camera_high, terrain.height_at(seat.x, seat.z) + CLEARANCE)
+	var seat: Vector3 = _camera_seat(_tip)
 	var tilt: float = atan((1.0 - 2.0 * horizon_share) * tan(deg_to_rad(camera.fov) * 0.5))
 	_gaze = (ahead * cos(tilt) - Vector3.UP * sin(tilt)).normalized()
 	camera.global_position = seat

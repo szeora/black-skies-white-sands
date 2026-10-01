@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+delivery = 3
 display_name = "Rockslide"
 blurb = "Placeholder: the slope it hid on comes down on the whole party."
 target = 1

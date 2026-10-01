@@ -14,7 +14,10 @@ GDScript. It is engine-general: every rule here holds for any Godot project.
 ## How to work
 
 1. **Read before writing.** Read the file being changed and the ones around it. Every codebase has
-   local conventions; matching them beats any general best practice.
+   local conventions; matching them beats any general best practice. **A design document is read
+   as it is on disk today** (`git diff` on it first): the designer edits it between turns, and an
+   uncommitted change there that you did not make is their decision, even over your own earlier
+   draft of the same text.
 2. **Check the architecture document first.** If `documents/ARCHITECTURE.md` (or equivalent) exists,
    read it before adding a system, and update it in the same session as the work. A stale
    architecture document is worse than none, because it is trusted.
@@ -94,6 +97,11 @@ Details in `references/scene-and-resource.md`. The short form:
   each builds on the one before, save every unit's mutable state, mute their change signals, apply
   each chosen outcome to the live objects, plan the next, then restore. It is far cheaper than
   cloning the scene, and the planner keeps using the same pure `outcome()` everything else does.
+- **Stage a sequence as marks on a clock, not as awaits.** When a job starts, work every moment
+  of it out (the swing starts, the blow lands, the actor turns for home) from the clips' lengths
+  and the distances, and count them on the job's own clock in the one place that steps it. What is
+  shown then never decides what happens or when, a job pushed on top simply stops the clock under
+  it, and one `instant` flag skips the whole show for tests and fast-forward.
 - **Seeded randomness.** Randomness lives in a `RandomNumberGenerator` owned by the system that uses
   it and seeded from saved data, so a run replays identically and tests are deterministic.
 - **Signals up, calls down.** A child emits; the parent wires. Don't reach across the tree. A scene

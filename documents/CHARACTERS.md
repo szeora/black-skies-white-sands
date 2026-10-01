@@ -1,4 +1,4 @@
-> The Actions marked *recommended* are Claude's suggestions for review (2026-09-30), built on GAME.md's systems so that each Character plays differently. None of them are in the game yet; Aeron's current three are.
+> The four Humans' Actions are in the game as written here (2026-10-01); their numbers are placeholders. The Actions marked *recommended* on everyone else are Claude's suggestions of 2026-09-30, which Roberto did not take (too close to their classes and archetypes to be a Character's own): they stand only until he writes those Characters' stories and cognomens, and new ones are recommended from those. None of them are in the game.
 
 ## Humans
 ___
@@ -14,18 +14,12 @@ ___
 
 **Ring:** Eagle Talisman (Start)
 
-**Actions (in the game now):**
-- **Toriad (1 Power):** Deals damage to a single opponent and applies one stack of Air.
-- **Gwynt (2 Power):** Heals the party and cleanses one stack of the last element in each of them.
-- **Berlewyg (3 Power):** Deals damage to all opponents, and applies one stack of Air and one stack of Bolt to them.
-
-**Actions (recommended by Claude, 2026-09-30 — not decided; names and numbers are placeholders):**
+**Actions**
 - **Toriad (1 Power):** Strikes one enemy and lays 1 Air. If that enemy's intent names an ally, it names Aeron instead. *Empowered (1 Essence):* Aeron also gains Ether 2.
 - **Gwynt (2 Power):** A gust that blows harm away: every ally loses the last harmful stack laid on them, and Aeron lays all the stacks taken on one enemy. *Empowered (2 Essence):* Every harmful stack on every ally is blown onto the enemy.
 - **Berlewyg (3 Power):** Strikes every enemy, laying 1 Air and 1 Bolt; deals half again more for every enemy intent that names Aeron. *Empowered (2 Essence):* Lays 2 Air and 2 Bolt.
 
-*Plays as (recommended):* The party's shield: he draws the blows meant for the others and turns every hit he weathers into Guard and thunder.
-
+*Plays as:* The party's shield: he draws the blows meant for the others and turns every hit he weathers into Guard and thunder.
 *The engine would need:* an intent redirect (taunt); moving stacks from one unit to another.
 
 **Traits:**
@@ -47,14 +41,13 @@ ___
 
 **Ring:** (Start)
 
-**Actions (recommended by Claude, 2026-09-30 — not decided; names and numbers are placeholders):**
-- **Scent (1 Power):** Marks one enemy (Marked 2). Every ally's blow on a Marked enemy is followed by the lioness's pounce, a light hit. *Empowered (1 Essence):* Marked 4.
-- **Pounce (2 Power):** The lioness strikes the Marked enemy once for every stack it carries, of any element; each hit can be a critical. *Empowered (1 Essence):* Every pounce lays 1 Blood.
-- **Last Chase (3 Power):** A heavy strike on one enemy. If it falls, Elinor's next Action this turn costs no Power and the Mark leaps to the enemy with the least Life. *Empowered (2 Essence):* Deals double to an enemy under half its Life.
+**Actions:**
+- **Arogl (1 Power):** Marks one enemy (Marked 2). Every ally's blow on a Marked enemy is followed by a light hit from Elinor. *Empowered (1 Essence):* Marked 4.
+- **Helfa (2 Power):** A heavy strike on one enemy. If it falls, Elinor's next Action this turn costs no Power and the Mark leaps to the enemy with the least Life. *Empowered (2 Essence):* Deals double to an enemy under half its Life.
+- **Neidio (3 Power):** Elinor strikes the Marked enemy once for every stack it carries, of any element; each hit can be a critical. *Empowered (2 Essence):* Every strike lays 1 Blood.
 
-*Plays as (recommended):* A huntress and her lioness: she marks one quarry, and the lioness pounces on it every time the party strikes it.
-
-*The engine would need:* a companion that strikes without standing in the lineup; blows that trigger on a Condition; on-kill riders.
+*Plays as:* A huntress who marks one quarry, and pounces on it every time the party strikes it.
+*The engine would need:* blows that trigger on a Condition; on-kill riders.
 
 **Traits:**
 - **E:**
@@ -75,13 +68,12 @@ ___
 
 **Ring:** Beloved Nightsbane (Start)
 
-**Actions (recommended by Claude, 2026-09-30 — not decided; names and numbers are placeholders):**
-- **Glimmer (1 Power):** Light damage to one enemy, laying 1 of whichever element was laid last this turn, by anyone. *Empowered (1 Essence):* Lays 2 of it.
-- **Reflection (2 Power):** Repeats the last Action an ally took this round on a target of her choosing, in its plain form, for no Power of theirs. *Empowered (2 Essence):* Repeats it in its empowered form.
-- **Mirror Hall (3 Power):** Until her next turn, every enemy Action aimed at an ally is turned back on the enemy that used it, at half strength. *Empowered (2 Essence):* At full strength.
+**Actions:**
+- **Llewyrch (1 Power):** Light damage to one enemy, laying 1 of whichever element was laid last this turn, by anyone. *Empowered (1 Essence):* Lays 2 of it.
+- **Cysgodion (2 Power):** Repeats the last Action an ally took this round on a target of her choosing, in its plain form, for no Power of theirs. *Empowered (2 Essence):* Repeats it in its empowered form.
+- **Drych (3 Power):** Until her next turn, every enemy Action aimed at an ally is turned back on the enemy that used it, at half strength. *Empowered (2 Essence):* At full strength.
 
-*Plays as (recommended):* The mirror: she casts back what has just happened — the last deed an ally did, or an enemy's own intent turned on it.
-
+*Plays as:* The mirror: she casts back what has just happened — the last deed an ally did, or an enemy's own intent turned on it.
 *The engine would need:* remembering the last order given; a Condition that reflects blows back on their sender.
 
 **Traits:**
@@ -103,13 +95,12 @@ ___
 
 **Ring:** Elk Signet (Start)
 
-**Actions (recommended by Claude, 2026-09-30 — not decided; names and numbers are placeholders):**
-- **Verse of Nerve (1 Power):** The party gains Inspired for a turn, and Idris gains a Stanza. *Empowered (1 Essence):* Also cleanses one harmful stack from every ally.
-- **Lament (2 Power):** Every enemy gains Entanglement 2, and the next Action each takes costs a Power more. Idris gains a Stanza. *Empowered (1 Essence):* Entanglement 4.
-- **Finale (3 Power):** Deals damage to every enemy and heals every ally, both growing with the Stanzas sung, which are all spent. *Empowered (2 Essence):* The Stanzas are not spent.
+**Actions:**
+- **Penillion (1 Power):** The party gains Inspired for a turn, and Idris gains a Stanza. *Empowered (1 Essence):* Also cleanses one harmful stack from every ally.
+- **Galar (2 Power):** Every enemy gains Entanglement 2, and the next Action each takes costs a Power more. Idris gains a Stanza. *Empowered (1 Essence):* Entanglement 4.
+- **Campwaith (3 Power):** Deals damage to every enemy and heals every ally, both growing with the Stanzas sung, which are all spent. *Empowered (2 Essence):* The Stanzas are not spent.
 
-*Plays as (recommended):* The minstrel whose songs keep playing: every verse adds a Stanza, and his finale grows with every one sung this fight.
-
+*Plays as:* The minstrel whose songs keep playing: every verse adds a Stanza, and his finale grows with every one sung this fight.
 *The engine would need:* a counter a character carries through a fight (Stanzas); raising the cost of an enemy's next Action.
 
 **Traits:**

@@ -7,6 +7,10 @@
 [ext_resource type="Resource" path="res://characters/archetypes/hunter.tres" id="5"]
 [ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="6"]
 [ext_resource type="Resource" path="res://characters/traits/companion.tres" id="7"]
+[ext_resource type="Resource" path="res://actions/library/characters/elinor_arogl.tres" id="own_1"]
+[ext_resource type="Resource" path="res://actions/library/characters/elinor_helfa.tres" id="own_2"]
+[ext_resource type="Resource" path="res://actions/library/characters/elinor_neidio.tres" id="own_3"]
+[ext_resource type="Script" path="res://actions/action.gd" id="action_script"]
 
 [resource]
 script = ExtResource("1")
@@ -21,3 +25,4 @@ race = ExtResource("3")
 vocation = ExtResource("4")
 archetypes = Array[ExtResource("6")]([ExtResource("5")])
 tree = ExtResource("7")
+signature = Array[ExtResource("action_script")]([ExtResource("own_1"), ExtResource("own_2"), ExtResource("own_3")])

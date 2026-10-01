@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+delivery = 1
 display_name = "Attack"
 blurb = "Strike with the weapon your outfit carries."
 target = 0

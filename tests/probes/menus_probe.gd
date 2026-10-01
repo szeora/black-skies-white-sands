@@ -585,10 +585,15 @@ func _check_hud() -> void:
 	_expect(rows == BattleHud.DECK_ROWS and hud.entries.get_child_count() > rows,
 			"%d cards in view at a time of %d, the rest scrolled to" % [rows,
 			hud.entries.get_child_count()])
-	var entry: DeedCard = hud.entries.get_child(0) as DeedCard
+	var pick: int = 0
+	for index: int in range(hud.entries.get_child_count()):
+		if (hud.entries.get_child(index) as DeedCard).summary.contains("damage"):
+			pick = index
+			break
+	var entry: DeedCard = hud.entries.get_child(pick) as DeedCard
 	var faces: String = " / ".join(entry.find_children("*", "Label", true, false).map(
 			func(line: Label) -> String: return line.text))
-	_expect(entry != null and faces.contains(" / ONE ENEMY / 1 Power")
+	_expect(entry != null and faces.contains(" / ONE ENEMY / ") and faces.contains(" Power")
 			and entry.summary.contains("damage") and entry.size.x > entry.size.y * 3.0,
 			"laid out as wide cards, one above the other, with their price and what they do: "
 			+ "%s | %s" % [faces, entry.summary])
@@ -606,7 +611,7 @@ func _check_hud() -> void:
 	var plain: String = entry.summary
 	_press(&"command_empower")
 	await _frames(2)
-	var strong: DeedCard = hud.entries.get_child(0) as DeedCard
+	var strong: DeedCard = hud.entries.get_child(pick) as DeedCard
 	var priced: String = " / ".join(strong.find_children("*", "Label", true, false).map(
 			func(line: Label) -> String: return line.text))
 	_expect(hud.empowering() and hud.empower.button_pressed and strong.title.contains("empowered")
@@ -615,18 +620,19 @@ func _check_hud() -> void:
 			% [priced, strong.summary])
 	_press(&"command_empower")
 	await _frames(2)
-	_expect(not hud.empowering() and (hud.entries.get_child(0) as DeedCard).summary == plain,
+	_expect(not hud.empowering() and (hud.entries.get_child(pick) as DeedCard).summary == plain,
 			"and 3 again turns them back")
-	entry = hud.entries.get_child(0) as DeedCard
+	entry = hud.entries.get_child(pick) as DeedCard
 	entry.pressed.emit()
 	await _frames(4)
 	_expect(battle.controller.deed != null and battle.controller.aimed != null
 			and battle.controller.aimed.team == Entity.Team.FOE and not battle.controller.empowering,
-			"picking the first Action aims it at an enemy")
+			"picking an Action that deals damage aims it at an enemy")
 	_expect(not hud.commands.visible and not hud.column.visible and not hud.screen.visible
 			and hud.board.gui_get_focus_owner() == null and hud.hint.text.contains("confirm"),
 			"and the whole menu steps aside, leaving only the aim and its keys: %s" % hud.hint.text)
-	_expect(unit.view.body.resting() == &"poise", "the actor readies it, crouched to spring: %s"
+	_expect(unit.view.body.resting() == EntityView.READY_POSES[battle.controller.deed.pose],
+			"the actor readies it, in the pose the Action is readied with: %s"
 			% unit.view.body.resting())
 	await _frames(120)
 	var target_at: Vector2 = lens.unproject_position(battle.controller.aimed.global_position

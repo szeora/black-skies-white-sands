@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1")
+delivery = 3
 display_name = "Mark"
 blurb = "Track your prey: it takes a quarter more from every blow for three turns."
 target = 0

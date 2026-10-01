@@ -115,6 +115,33 @@ PY2
 note "scripts checked"
 find . -name "*.gd" -not -path "./.godot/*" | wc -l
 
+note "format strings split before the % operator (only the last piece is formatted)"
+python3 - <<'PY' || status=1
+import os, re
+
+bad = []
+slot = r'%[\d.]*[dsf]'
+for root_dir, dirs, files in os.walk('.'):
+    if '.godot' in root_dir or 'legacy' in root_dir:
+        continue
+    for name in files:
+        if not name.endswith('.gd'):
+            continue
+        path = os.path.join(root_dir, name)
+        lines = open(path, encoding='utf-8').read().split('\n')
+        for index in range(len(lines) - 1):
+            above = lines[index].rstrip()
+            below = lines[index + 1].strip()
+            if not above.endswith('"') or above.count('"') < 2:
+                continue
+            if not re.search(slot, above.split('"')[-2]):
+                continue
+            if re.match(r'\+ "(?:[^"\\]|\\.)*" % ', below):
+                bad.append('%s:%d' % (path, index + 1))
+print('\n'.join(bad) if bad else 'clean')
+raise SystemExit(1 if bad else 0)
+PY
+
 note "stray probe autoloads"
 if grep -n "probe" project.godot 2>/dev/null; then status=1; fi
 

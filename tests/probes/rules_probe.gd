@@ -18,6 +18,15 @@ const MIASMA: Condition = preload("res://characters/conditions/miasma.tres")
 const VAMPIRISM: Condition = preload("res://characters/conditions/vampirism.tres")
 const NIGHT: Condition = preload("res://characters/conditions/night.tres")
 const DAWN: Condition = preload("res://characters/conditions/dawn.tres")
+const DRAWN: Condition = preload("res://characters/conditions/drawn.tres")
+const QUARRY: Condition = preload("res://characters/conditions/quarry.tres")
+const MOMENTUM: Condition = preload("res://characters/conditions/momentum.tres")
+const MIRRORED: Condition = preload("res://characters/conditions/mirrored.tres")
+const STANZA: Condition = preload("res://characters/conditions/stanza.tres")
+const BURDENED: Condition = preload("res://characters/conditions/burdened.tres")
+const INSPIRED: Condition = preload("res://characters/conditions/inspired.tres")
+const ENTANGLEMENT: Condition = preload("res://characters/conditions/entanglement.tres")
+const SPENDER: Ability = preload("res://actions/library/stand_ins/rogue_2.tres")
 
 var _fails: int = 0
 var _battle: Battle = null
@@ -43,6 +52,10 @@ func _ready() -> void:
 	_check_levels()
 	_check_conditions()
 	_check_pure()
+	_check_aeron()
+	_check_elinor()
+	_check_gwendolyn()
+	_check_idris()
 	print("RULES done fails=%d" % _fails)
 	get_tree().quit()
 	pass
@@ -167,12 +180,12 @@ func _check_friendly_burst() -> void:
 	pass
 
 # That spending an element's stacks adds half again the damage for each and takes them all, and
-# that Gwynt cleanses one stack of each ally's last element while its empowered form ends every
-# harmful stack and Condition.
+# that Gwynt blows the last harmful stack off every ally onto its target while its empowered form
+# blows every harmful stack off them.
 func _check_spend_and_cleanse() -> void:
 	var elinor: Entity = _find(&"elinor")
 	var wraith: Entity = _foe("Wraith")
-	var spender: Action = _deed(elinor, "Rogue Deed II")
+	var spender: Action = SPENDER
 	var plain: int = _damage(elinor, spender, wraith)
 	wraith.stacks[&"poison"] = 2
 	var spent: Outcome = spender.outcome(Order.on(elinor, spender, wraith), _battle)
@@ -186,17 +199,26 @@ func _check_spend_and_cleanse() -> void:
 	var gwynt: Action = _deed(aeron, "Gwynt")
 	elinor.stacks[&"fire"] = 2
 	elinor.stacks[&"bolt"] = 1
-	elinor.adorn(STUNNED, STUNNED.turns)
+	aeron.stacks[&"poison"] = 1
 	aeron.power = 9
-	_battle.runner.push(gwynt.outcome(Order.everyone(aeron, gwynt), _battle))
-	_battle.runner.resolve_all()
-	_expect(elinor.stacks == {&"fire": 2} and elinor.wears(STUNNED),
-			"Gwynt cleanses one stack of the last element, Bolt: %s" % elinor.stacks)
-	var strong: Array[Order] = gwynt.orders(aeron, _battle, true)
-	_battle.runner.push(strong[0].action.outcome(strong[0], _battle))
-	_battle.runner.resolve_all()
-	_expect(elinor.stacks.is_empty() and not elinor.wears(STUNNED),
-			"empowered, it ends every harmful stack and Condition")
+	aeron.essence = 9
+	_do(aeron, gwynt, wraith)
+	_expect(elinor.stacks == {&"fire": 2} and aeron.stacks.is_empty()
+			and wraith.stack(&"bolt") == 1 and wraith.stack(&"poison") == 1,
+			"Gwynt blows the last harmful stack off every ally onto its target: "
+			+ "Elinor %s, the Wraith %s" % [elinor.stacks, wraith.stacks])
+	wraith.stacks.clear()
+	_find(&"idris").stacks[&"bramble"] = 2
+	_do(aeron, gwynt, wraith, true)
+	_expect(elinor.stacks.is_empty() and _find(&"idris").stacks.is_empty()
+			and wraith.stack(&"fire") == 2 and wraith.stack(&"bramble") == 2,
+			"empowered, it blows every harmful stack off them all: the Wraith %s" % wraith.stacks)
+	wraith.stacks.clear()
+	for worn: Condition in wraith.worn():
+		wraith.lift(worn)
+	wraith.life = wraith.vitals().life
+	_expect(gwynt.orders(aeron, _battle).is_empty() or not gwynt.outcome(Order.on(aeron, gwynt,
+			wraith), _battle).valid, "and with no harm on anyone it has nothing to do")
 	pass
 
 # That every burst Condition does what its level says and wears off as written: Fracture takes
@@ -343,6 +365,289 @@ func _find(id: StringName) -> Entity:
 func _foe(called: String) -> Entity:
 	for unit: Entity in _battle.side(Entity.Team.FOE):
 		if unit.title().begins_with(called):
+			return unit
+	return null
+
+# That Aeron is the party's shield: Toriad draws the intents of whoever it strikes onto him, for
+# as long as that enemy's turn, even if it declares anew; and Berlewyg lands half again harder
+# for every intent that names him.
+func _check_aeron() -> void:
+	var aeron: Entity = _find(&"aeron")
+	var elinor: Entity = _find(&"elinor")
+	var husk: Entity = _foe("Husk")
+	_reset()
+	_refill()
+	_battle.declare(husk)
+	for aim: Intent in husk.declared:
+		aim.retarget(elinor, _battle)
+	var naming: int = 0
+	for aim: Intent in husk.declared:
+		naming += 1 if aim.target == elinor else 0
+	var berlewyg: Action = _deed(aeron, "Berlewyg")
+	var base: int = berlewyg.outcome(Order.everyone(aeron, berlewyg), _battle).blows[0].amount
+	husk.power = 0
+	_do(aeron, _deed(aeron, "Toriad"), husk)
+	var drawn: int = 0
+	var told: bool = true
+	for aim: Intent in husk.declared:
+		drawn += 1 if aim.target == aeron else 0
+		told = told and aim.outcome.valid and aim.forecast > 0
+	_expect(naming > 0 and drawn == naming and husk.wears(DRAWN) and aeron.named_by() == drawn,
+			"Toriad draws the Husk's %d steps off Elinor onto Aeron: %d name him now" % [naming,
+			drawn])
+	_expect(told and husk.power == 0, "and each still says how hard it will land, worked out on "
+			+ "the Power the Husk's turn opens with though it has none left now")
+	var named: int = berlewyg.outcome(Order.everyone(aeron, berlewyg), _battle).blows[0].amount
+	_expect(absf(float(named) - float(base) * (1.0 + 0.5 * float(drawn))) <= 1.0,
+			"Berlewyg lands half again harder for every intent naming him: %d to %d" % [base,
+			named])
+	_battle.declare(husk)
+	var held: bool = true
+	for aim: Intent in husk.declared:
+		held = held and (aim.target == null or aim.target == aeron or not husk.hostile(aim.target))
+	_expect(held and not husk.declared.is_empty(),
+			"and a Husk that declares again while drawn still names him")
+	_refill()
+	var before: int = aeron.level_of(ETHER)
+	_do(aeron, _deed(aeron, "Toriad"), husk, true)
+	_expect(aeron.level_of(ETHER) == maxi(before, 2), "empowered, Toriad gives him Ether 2")
+	_open(husk)
+	_expect(not husk.wears(DRAWN), "the draw ends with that enemy's turn")
+	_reset()
+	pass
+
+# That Elinor hunts one quarry: Arogl marks a Quarry she follows every ally's blow on with a hit
+# of her own; Neidio strikes it once for every stack, and nobody else; and Helfa, when it kills,
+# frees her next Action this turn and carries the Quarry on to the weakest enemy.
+func _check_elinor() -> void:
+	var elinor: Entity = _find(&"elinor")
+	var aeron: Entity = _find(&"aeron")
+	var wraith: Entity = _foe("Wraith")
+	_refill()
+	_do(elinor, _deed(elinor, "Arogl"), wraith)
+	_expect(wraith.level_of(QUARRY) == 2 and QUARRY.laid_by(wraith) == elinor,
+			"Arogl marks the Wraith as Elinor's Quarry 2")
+	var follows: Array[Hit] = []
+	var seen: Callable = func(blow: Hit) -> void:
+			if blow.reflex and blow.source == elinor:
+				follows.append(blow)
+	_battle.runner.struck.connect(seen)
+	_do(aeron, aeron.attack(), wraith)
+	_expect(follows.size() == 1 and follows[0].target == wraith and follows[0].amount > 0,
+			"she follows Aeron's blow on it with a hit of her own: %d" % follows.size())
+	follows.clear()
+	wraith.life = wraith.vitals().life
+	wraith.stacks[&"fire"] = 2
+	wraith.stacks[&"poison"] = 1
+	var flurried: Action = _deed(elinor, "Neidio")
+	var hunted: Array[Order] = flurried.orders(elinor, _battle)
+	_expect(hunted.size() == 1 and hunted[0].target == wraith,
+			"Neidio can be aimed at her Quarry and at nobody else")
+	var flurry: Outcome = flurried.outcome(Order.on(elinor, flurried, wraith), _battle)
+	wraith.stacks.clear()
+	var single: Outcome = flurried.outcome(Order.on(elinor, flurried, wraith), _battle)
+	_expect(flurry.blows.size() == 3 and single.blows.size() == 1,
+			"it strikes once for every stack the Quarry carries, 3 for three, and once for none")
+	wraith.stacks[&"fire"] = 2
+	_do(elinor, flurried, wraith, true)
+	_expect(wraith.stack(&"blood") == 2 and follows.size() == 2,
+			"empowered, every strike lays a Blood, and she follows each with a hit of her own: "
+			+ "%d Blood, %d hits" % [wraith.stack(&"blood"), follows.size()])
+	_battle.runner.struck.disconnect(seen)
+	_reset()
+	_refill()
+	var husks: Array[Entity] = []
+	for one: Entity in _battle.side(Entity.Team.FOE):
+		if one.title().begins_with("Husk"):
+			husks.append(one)
+	var chase: Action = _deed(elinor, "Helfa")
+	var whole: int = chase.outcome(Order.on(elinor, chase, husks[0]), _battle).blows[0].amount
+	husks[0].life = floori(float(husks[0].vitals().life) * 0.5) - 1
+	var strong: Array[Order] = chase.orders(elinor, _battle, true).filter(func(one: Order) -> bool:
+			return one.target == husks[0])
+	var culled: int = strong[0].action.outcome(strong[0], _battle).blows[0].amount
+	_expect(absi(culled - whole * 2) <= 1, "empowered, Helfa deals double under half Life: "
+			+ "%d to %d" % [whole, culled])
+	husks[0].life = 1
+	husks[0].adorn(QUARRY, 0, 3)
+	husks[0].notes[QUARRY.layer_note()] = elinor
+	husks[1].life = 5
+	_do(elinor, chase, husks[0])
+	_expect(not husks[0].alive() and elinor.level_of(MOMENTUM) == 3
+			and _deed(elinor, "Neidio").price(elinor) == 0 and chase.price(elinor) == 0,
+			"Helfa puts the Husk down and Elinor's next Action costs nothing")
+	_expect(husks[1].level_of(QUARRY) == 3 and QUARRY.laid_by(husks[1]) == elinor,
+			"and the Quarry leaps to the enemy with the least Life, still hers")
+	elinor.wear_down()
+	_expect(not elinor.wears(MOMENTUM), "unused, that ends with her turn")
+	_reset()
+	pass
+
+# That Gwendolyn is the mirror: Llewyrch lays whichever element was laid last this turn;
+# Cysgodion repeats the last Action an ally took this round, as her own; and Drych turns
+# an enemy's Action aimed at her side back on it at half strength until her next turn.
+func _check_gwendolyn() -> void:
+	var gwen: Entity = _battle.formation.line_of(Entity.Team.ALLY)[0]
+	gwen.character = Character.template(&"gwendolyn").copied()
+	gwen.rebuild()
+	var aeron: Entity = _find(&"aeron")
+	var elinor: Entity = _find(&"elinor")
+	var wraith: Entity = _foe("Wraith")
+	var husk: Entity = _standing("Husk")
+	_refill()
+	var glimmer: Action = _deed(gwen, "Llewyrch")
+	_battle.runner.last_laid = &""
+	var bare: Outcome = glimmer.outcome(Order.on(gwen, glimmer, wraith), _battle)
+	_battle.runner.last_laid = &"fire"
+	var echoed: Outcome = glimmer.outcome(Order.on(gwen, glimmer, wraith), _battle)
+	_expect(bare.doses.is_empty() and bare.blows.size() == 1 and echoed.doses.size() == 1
+			and echoed.doses[0].key == &"fire" and echoed.doses[0].amount == 1 + gwen.potency(),
+			"Llewyrch lays the element laid last this turn, Fire, and nothing when none was")
+	_do(aeron, _deed(aeron, "Toriad"), wraith)
+	_expect(_battle.runner.last_laid == &"air", "the runner remembers Air as the last laid")
+	wraith.stacks.clear()
+	var reflection: Action = _deed(gwen, "Cysgodion")
+	_battle.runner._round_orders.clear()
+	_expect(reflection.orders(gwen, _battle).is_empty(),
+			"Cysgodion has nothing to repeat when no ally has acted this round")
+	_do(aeron, aeron.attack(), husk)
+	husk.life = husk.vitals().life
+	var orders: Array[Order] = reflection.orders(gwen, _battle)
+	var again: Outcome = orders[0].action.outcome(orders[0], _battle) if not orders.is_empty() \
+			else null
+	var own: int = (aeron.attack() as Ability).damage_on(gwen, orders[0].target).amount \
+			if again != null else -1
+	_expect(again != null and again.valid and orders[0].action == reflection
+			and again.blows.size() == 1 and again.blows[0].source == gwen
+			and again.blows[0].amount == own and again.cost == reflection.cost,
+			"Cysgodion repeats Aeron's Attack as her own blow, at its own price: %d" % own)
+	_do(aeron, _deed(aeron, "Toriad"), wraith)
+	var strong: Array[Order] = reflection.orders(gwen, _battle, true)
+	var grand: Outcome = strong[0].action.outcome(strong[0], _battle) if not strong.is_empty() \
+			else null
+	var guarded: bool = false
+	if grand != null:
+		for charm: ConditionChange in grand.effects:
+			guarded = guarded or (charm.unit == gwen and charm.condition == ETHER)
+	_expect(grand != null and grand.valid and grand.essence == reflection.empower_cost and guarded,
+			"empowered, it repeats Toriad's empowered form, Ether on her and all")
+	_reset()
+	_refill()
+	var bite: Action = husk.deeds()[0]
+	for deed: Action in husk.deeds():
+		if deed.target == Action.Target.FOE and (deed as Ability).harm > 0:
+			bite = deed
+	var plain: Outcome = bite.outcome(Order.on(husk, bite, elinor), _battle)
+	_do(gwen, _deed(gwen, "Drych"), gwen)
+	var turned: Outcome = bite.outcome(Order.on(husk, bite, elinor), _battle)
+	var half: int = (bite as Ability).damage_on(husk, husk, 0.5).amount
+	var spared: bool = true
+	for blow: Hit in turned.blows:
+		spared = spared and blow.target == husk
+	_expect(gwen.wears(MIRRORED) and plain.blows[0].target == elinor and spared
+			and turned.blows[0].amount == half and turned.blows[0].reflex,
+			"Drych turns a Husk's %s at Elinor back on it at half strength: %d"
+			% [bite.display_name, half])
+	var sweep: Ability = Ability.new()
+	sweep.target = Action.Target.FOES
+	sweep.harm = 4
+	sweep.cost = 0
+	var swept: Outcome = sweep.outcome(Order.everyone(husk, sweep), _battle)
+	_expect(swept.blows.size() == 1 and swept.blows[0].target == husk,
+			"an Action aimed at her whole side comes back once, not once an ally: %d blows"
+			% swept.blows.size())
+	husk.declared.clear()
+	_battle.declare(husk)
+	var silent: bool = husk.declared.is_empty()
+	_open(gwen)
+	_expect(not gwen.wears(MIRRORED), "until her next turn")
+	_battle.cycle.turn_opened.emit(gwen)
+	_expect(silent and not husk.declared.is_empty(), "a Husk with nothing worth declaring "
+			+ "behind the mirror says its turn the moment the mirror is down")
+	_reset()
+	pass
+
+# That Idris's songs build to a finale: a Penillion heartens the party and adds a Stanza, a Galar
+# snares and burdens every enemy and adds another, and the Campwaith's blow and mend grow with the
+# Stanzas, which it spends.
+func _check_idris() -> void:
+	var idris: Entity = _find(&"idris")
+	var husk: Entity = _standing("Husk")
+	_refill()
+	_do(idris, _deed(idris, "Penillion"), null)
+	var heartened: bool = true
+	for one: Entity in _battle.side(Entity.Team.ALLY):
+		heartened = heartened and one.wears(INSPIRED)
+	_expect(heartened and idris.level_of(STANZA) == 1,
+			"a Penillion inspires the party and gives Idris a Stanza")
+	var cost: int = husk.deeds()[0].price(husk)
+	_do(idris, _deed(idris, "Galar"), null)
+	var snared: bool = true
+	for one: Entity in _battle.side(Entity.Team.FOE):
+		snared = snared and one.level_of(ENTANGLEMENT) == 2 and one.wears(BURDENED)
+	_expect(snared and idris.level_of(STANZA) == 2 and husk.deeds()[0].price(husk) == cost + 1,
+			"a Galar entangles and burdens every enemy, and gives a second Stanza; an enemy's "
+			+ "next Action costs %d, not %d" % [cost + 1, cost])
+	husk.spend(0)
+	_expect(not husk.wears(BURDENED), "the burden goes once it acts")
+	var finale: Action = _deed(idris, "Campwaith")
+	var grown: Outcome = finale.outcome(Order.everyone(idris, finale), _battle)
+	idris.lift(STANZA)
+	var flat: Outcome = finale.outcome(Order.everyone(idris, finale), _battle)
+	idris.adorn(STANZA, 0, 2)
+	var mends: int = 0
+	for flow: PoolChange in grown.flows:
+		mends += 1 if flow.amount > 0 and not idris.hostile(flow.unit) else 0
+	_expect(absf(float(grown.blows[0].amount) - float(flat.blows[0].amount) * 2.0) <= 1.0
+			and mends == _battle.side(Entity.Team.ALLY).size()
+			and grown.flows[0].amount > flat.flows[0].amount,
+			"the Campwaith's blow doubles with two Stanzas, %d to %d, and it mends every ally"
+			% [flat.blows[0].amount, grown.blows[0].amount])
+	_do(idris, finale, null, true)
+	_expect(idris.level_of(STANZA) == 2, "empowered, the Stanzas are kept")
+	_refill()
+	_do(idris, finale, null)
+	_expect(not idris.wears(STANZA), "plain, they are all spent")
+	_reset()
+	pass
+
+# Gives a deed, plain or empowered, at one target or at its whole side, and plays it out at once;
+# returns what it did, or null when it could not be given.
+func _do(actor: Entity, deed: Action, mark: Entity, empower: bool = false) -> Outcome:
+	for order: Order in deed.orders(actor, _battle, empower):
+		if mark != null and order.target != null and order.target != mark:
+			continue
+		var made: Outcome = order.action.outcome(order, _battle)
+		if not made.valid:
+			return null
+		_battle.runner.push(made)
+		_battle.runner.resolve_all()
+		return made
+	return null
+
+# Fills everyone's Power and Essence, so no check is refused for want of them.
+func _refill() -> void:
+	for unit: Entity in _battle.units():
+		unit.power = 99
+		unit.essence = 99
+	pass
+
+# Puts everyone standing back to full Life with no stacks, no Conditions and nothing declared.
+func _reset() -> void:
+	for unit: Entity in _battle.units():
+		if not unit.alive():
+			continue
+		unit.life = unit.vitals().life
+		unit.stacks.clear()
+		unit.declared.clear()
+		for worn: Condition in unit.worn():
+			unit.lift(worn)
+	pass
+
+# The first foe still standing whose name begins so.
+func _standing(called: String) -> Entity:
+	for unit: Entity in _battle.side(Entity.Team.FOE):
+		if unit.alive() and unit.title().begins_with(called):
 			return unit
 	return null
 

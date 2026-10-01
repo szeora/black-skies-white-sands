@@ -52,8 +52,10 @@ func hold(time: float) -> void:
 	_rest = maxf(_rest, time)
 	pass
 
-# Zeroes every pause, which is what skipping the staging does.
+# Zeroes every pause and has the runner act nothing out, which is what skipping the staging does.
 func rush() -> void:
+	if battle != null:
+		battle.runner.instant = true
 	turn_pause = 0.0
 	action_pause = 0.0
 	enemy_pause = 0.0

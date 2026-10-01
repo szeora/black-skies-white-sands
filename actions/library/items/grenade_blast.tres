@@ -12,6 +12,7 @@ stacks = 1
 
 [resource]
 script = ExtResource("1")
+delivery = 2
 display_name = "Grenade"
 blurb = "Every enemy is caught in the blast and set alight."
 target = 1

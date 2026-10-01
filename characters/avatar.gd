@@ -400,6 +400,18 @@ func react(mood: StringName) -> void:
 			beat.tween_property(puppet, "rotation:x", 0.0, REACT_TIME * 0.5)
 	pass
 
+# How long the animation for an action lasts, playing nothing: the model's own clip where it has
+# one, the placeholder motion's time otherwise.
+func mood_time(mood: StringName) -> float:
+	if mood == &"stride":
+		return STEP_TIME
+	if mood == &"strike" or mood == &"cast":
+		var playing: StringName = _clip(mood)
+		if not playing.is_empty():
+			return _player.get_animation(playing).length
+		return LUNGE_TIME if mood == &"strike" else CAST_TIME
+	return DEED_TIME
+
 # Plays the animation for an action and returns how long it lasts: the model's own clip named for
 # it where it has one, the placeholder motion otherwise.
 func play_mood(mood: StringName) -> float:

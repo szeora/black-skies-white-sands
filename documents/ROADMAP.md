@@ -359,8 +359,8 @@ continent:
 - **Water that leaves you wet**: bodies darken and gloss below the waterline, carry it onto the
   sand as wet prints and drips, and dry in time; reflections give back only what stands above the
   water, and what is under it wavers.
-- **Everyone at the tower**: a new run marches the Dreamer with a human warrior, a faerie rogue
-  and a daemon cleric (Aeron, Illyas, Lunarica); the other 21 wait in the hall with the Healer.
+- **Everyone at the tower**: a new run marches the Dreamer with three of the Humans (Aeron,
+  Elinor, Idris), the ones with kits of their own; the other 21 wait in the hall with the Healer.
 - **Maps**: the corner map round, 400 m across and turning with the camera; the pause map zoomed
   and dragged like an image program's hand tool.
 - **The pause menu muffles the music** instead of stopping it.
@@ -505,9 +505,10 @@ Smith join through quests), and sprite animation (the game is 3D now).
    (`assets/audio/SOURCE.md`); what is left is **real audio and a mix**, which is Roberto's.
 5. **Battle staging** — the walk-on, the victory beat and the camera push are in. What remains is
    the models themselves: they should walk, swing and flinch in the shoulder shot. The **timing
-   seam** is in place — the runner asks `EntityView.play_action(action)` for the length of the action's
-   animation and calculates nothing until it has played, so a real clip only has to return a longer
-   number. The placeholder lunges, rises and nods live in `Avatar.play_mood()`.
+   seam** is in place — the runner asks `EntityView.action_time()` for the length of the action's
+   animation and sets every moment of the deed by it as marks on the job's clock (the run in, the
+   blow part of the way through the swing, the run home; ARCHITECTURE.md §8), so a real clip only
+   has to be as long as it is. The placeholder lunges, rises and nods live in `Avatar.play_mood()`.
 
 ## 2. Dialogue, NPCs and quests — M–L
 

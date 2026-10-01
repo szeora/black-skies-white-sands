@@ -40,6 +40,25 @@ func order() -> Order:
 			else Order.everyone(actor, deed)
 	return made.empowered_from(base, essence) if base != null else made
 
+# Names another unit in place of the enemy this was aimed at, and works out again what it will
+# do there, on the Power the actor's turn will open with, as it was declared (the actor is
+# renewed without a word and put back); an intent on a whole side, on the actor's own side or on
+# itself is left as it is.
+func retarget(unit: Entity, battle: Battle) -> void:
+	if target == null or unit == null or target == unit or not actor.hostile(target) \
+			or not actor.hostile(unit) or not unit.alive():
+		return
+	target = unit
+	var saved: Array = actor.state()
+	var hushed: bool = actor.quiet
+	actor.quiet = true
+	actor.renew()
+	outcome = deed.outcome(order(), battle)
+	actor.restore(saved)
+	actor.quiet = hushed
+	forecast = roundi(outcome.expected())
+	pass
+
 # Whether this still means anything: the unit it named is standing, or it names none.
 func standing() -> bool:
 	return target == null or target.alive()

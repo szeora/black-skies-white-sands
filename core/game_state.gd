@@ -64,7 +64,8 @@ func finish_battle(tale: BattleResult) -> void:
 	pass
 
 # A fresh run from the starting template, with the roster copied so edits stay local; the first
-# four of its roster march, the rest wait at the tower.
+# four of its roster march (the Dreamer and three Humans: Aeron, Elinor, Idris), the rest wait
+# at the tower.
 func new_run() -> SaveData:
 	var run: SaveData = load(START) as SaveData
 	if run == null:

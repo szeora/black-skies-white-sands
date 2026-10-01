@@ -10,6 +10,7 @@ var condition: Condition = null
 var turns: int = 0
 var level: int = 0
 var lifted: bool = false
+var source: Entity = null
 
 # =================================================================================================
 # METHODS
@@ -28,6 +29,12 @@ static func at_level(whom: Entity, what: Condition, height: int) -> ConditionCha
 	var made: ConditionChange = ConditionChange.upon(whom, what)
 	made.level = height
 	return made
+
+# Says who laid this, which a Condition that answers to its layer (a quarry's hunter, a drawn
+# enemy's knight) remembers on its bearer; returns itself to chain.
+func by(who: Entity) -> ConditionChange:
+	source = who
+	return self
 
 # Taking a condition off someone.
 static func off(whom: Entity, what: Condition) -> ConditionChange:

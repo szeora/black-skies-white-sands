@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Condition" format=3]
+
+[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Stanza"
+blurb = "A verse sung this fight, kept until a Campwaith spends it."
+tint = Color(0.94, 0.8, 0.3, 1)
+bane = false
+wear = 5

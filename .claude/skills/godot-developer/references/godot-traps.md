@@ -32,6 +32,11 @@ place.
   `snappedf`) are checked and faster.
 - **`class_name` scripts are global**: two classes with the same name anywhere in the project is a
   hard error, including in `addons/`.
+- **`%` binds tighter than `+`**, so a format string wrapped over two lines formats only its last
+  piece: `"gap %d, " + "took %d" % [gap, took]` hands both values to `"took %d"`, which then comes
+  back with its placeholders still in it, and nothing counts as a script error. Break the line
+  where every placeholder ends up in the last literal, or put the whole string in brackets before
+  the `%`. `scripts/audit.sh` reports the ones it can see.
 
 ## Lifecycle
 

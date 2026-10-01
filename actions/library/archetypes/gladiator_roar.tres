@@ -12,6 +12,7 @@ stacks = 1
 
 [resource]
 script = ExtResource("1")
+delivery = 3
 display_name = "Roar"
 blurb = "Every enemy tests Instinct, or staggers under a stack of Earth."
 target = 1

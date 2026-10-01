@@ -43,6 +43,12 @@ static func effect_of(item: Item) -> Ability:
 # HOOKS
 # =================================================================================================
 
+# How the item is delivered: as its own effect is (a grenade is thrown), in place for a drink.
+func delivered(order: Order = null) -> Delivery:
+	var item: Item = Use.picked(order.actor, order.option) if order != null else null
+	var effect: Ability = Use.effect_of(item)
+	return effect.delivered() if effect != null else Delivery.IN_PLACE
+
 # One option per distinct usable article in the bag.
 func choices(actor: Entity) -> Array[StringName]:
 	var found: Array[StringName] = []

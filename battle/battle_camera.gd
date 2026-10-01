@@ -5,9 +5,11 @@ extends Camera3D
 # their command screen is up, the screen just right of them, in the closest shot that keeps every
 # enemy and their plate whole and clear of it (RoomShot, worked out again only when what it
 # depends on changes); closer still behind their shoulder while they aim a deed, as if helping
-# them sight it, the aimed one straight ahead; over the shoulder of whoever acts while a deed
-# plays; in front of an acting foe with the party still in view; out wide for the walk-on and the
-# victory. It leans toward whatever is aimed at, pushes in on a fall and shakes on a critical.
+# them sight it, the aimed one straight ahead; right behind an ally running in to strike, and
+# behind what a ranged deed looses as it flies (`chase()`); over the shoulder of whoever acts
+# while a deed plays; in front of an acting foe with the party still in view; out wide for the
+# walk-on and the victory. It leans toward whatever is aimed at, pushes in on a fall and shakes
+# on a critical.
 
 # =================================================================================================
 # ELEMENTS
@@ -18,6 +20,7 @@ enum Shot { FIELD, SHOULDER }
 # -------------------------------------------------------------------------------------------------
 
 const EASE: float = 5.0
+const CHASE_EASE: float = 10.0
 const SHAKE_FALL: float = 1.2
 const SHAKE_RATE: float = 30.0
 const SHAKE_MOST: float = 0.15
@@ -72,6 +75,14 @@ const BODY_HALF: float = 0.5
 
 # -------------------------------------------------------------------------------------------------
 
+@export var chase_back: float = 4.0
+@export var chase_side: float = 1.0
+@export var chase_high: float = 2.0
+@export var shot_back: float = 2.5
+@export var shot_high: float = 0.5
+
+# -------------------------------------------------------------------------------------------------
+
 var shot: Shot = Shot.FIELD
 var subject: Entity = null
 var toward: Vector3 = Vector3.INF
@@ -88,6 +99,9 @@ var _punch: float = 0.0
 var _room: RoomShot = RoomShot.new()
 var _room_used: Vector2 = Vector2.ZERO
 var _room_key: int = 0
+var _chased: Node3D = null
+var _chase_at: Vector3 = Vector3.INF
+var _chase_way: Vector3 = Vector3.FORWARD
 
 # =================================================================================================
 # METHODS
@@ -131,6 +145,18 @@ func browse(on: bool) -> void:
 func take_aim(on: bool) -> void:
 	aiming = on
 	pass
+
+# Rides right behind something as it moves toward a point, looking at that point past it: an
+# ally running in to strike, or what a ranged deed has loosed. It lets go with nothing to chase,
+# or by itself once what it chased is gone.
+func chase(what: Node3D, at: Vector3 = Vector3.INF) -> void:
+	_chased = what
+	_chase_at = _local(at) if at.is_finite() else Vector3.INF
+	pass
+
+# Whether the camera is riding behind something.
+func chasing() -> bool:
+	return is_instance_valid(_chased)
 
 # How much of the command screen is in use, in its own pixels, so the shot keeps that much of it
 # clear of the enemies.
@@ -206,7 +232,7 @@ func _ready() -> void:
 
 # Eases the seat and the aim toward their goals, and runs the shake and the punch down.
 func _process(delta: float) -> void:
-	var glide: float = clampf(EASE * delta, 0.0, 1.0)
+	var glide: float = clampf((CHASE_EASE if chasing() else EASE) * delta, 0.0, 1.0)
 	var goal: PackedVector3Array = _goal()
 	_eye = _eye.lerp(_punched(goal[0]), glide)
 	_aim = _aim.lerp(goal[1], glide)
@@ -223,6 +249,8 @@ func _process(delta: float) -> void:
 # The seat and the aim the camera eases toward, before the shake and the punch: the aiming shot
 # while an ally aims, the room shot while their command screen is up, the plain shot otherwise.
 func _goal() -> PackedVector3Array:
+	if chasing():
+		return _chase_shot()
 	if aiming and _over_ally():
 		return _aim_shot()
 	if _making_room():
@@ -238,6 +266,23 @@ func _making_room() -> bool:
 func _over_ally() -> bool:
 	return shot == Shot.SHOULDER and is_instance_valid(subject) \
 			and subject.team == Entity.Team.ALLY
+
+# The shot behind what is being chased: a body from `chase_back` behind, `chase_side` to its right
+# and `chase_high` up; anything else (a bolt in flight) from `shot_back` behind and `shot_high`
+# over it; both looking at the chest of where it is headed. The way it is headed is kept once it
+# is all but there, so the shot does not spin as it arrives.
+func _chase_shot() -> PackedVector3Array:
+	var here: Vector3 = _local(_chased.global_position)
+	var at: Vector3 = _chase_at if _chase_at.is_finite() else here + _chase_way * over_ahead
+	var way: Vector3 = _flat(at - here)
+	if way.length() > 0.5:
+		_chase_way = way.normalized()
+	var body: bool = _chased is Entity
+	var seat: Vector3 = here - _chase_way * (chase_back if body else shot_back) \
+			+ Vector3.UP * (chase_high if body else shot_high)
+	if body:
+		seat += _chase_way.cross(Vector3.UP) * chase_side
+	return PackedVector3Array([seat, Vector3(at.x, at.y + (aim_chest if body else 0.0), at.z)])
 
 # The shot while an ally aims: `aim_back` behind them, `aim_side` to their right and `aim_high`
 # up, looking straight at the chest of whatever they aim at, so it stands in the middle of the

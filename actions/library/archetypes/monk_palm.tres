@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1")
+delivery = 1
 display_name = "Palm"
 blurb = "A strike of repulsion: the enemy tests Endurance or is Stunned."
 target = 0

@@ -2,13 +2,14 @@ extends Node
 
 # The fight itself (GAME.md, Combat): intents declared and held to, Power refilling every turn
 # and paying for every deed, empowered forms paid in Essence, Break, falls that scar the
-# attribute of the blow, the Dreamer banished on a fourth, the planner inside a frame, and an
-# autoplayed fight reaching a result.
+# attribute of the blow, the Dreamer banished on a fourth, the planner inside a frame, deeds
+# acted out in melee and at range, and an autoplayed fight reaching a result.
 
 const BATTLE: PackedScene = preload("res://battle/battle.tscn")
 const FIRE: Element = preload("res://battle/elements/fire.tres")
 const BRUTE: Tactics = preload("res://battle/tactics/brute.tres")
 const PLAN_BUDGET: float = 12.0
+const TURN_FRAMES: int = 30
 
 var _fails: int = 0
 
@@ -29,6 +30,9 @@ func _ready() -> void:
 	battle = await _stage()
 	_check_break(battle)
 	_check_falls(battle)
+	await _drop(battle)
+	battle = await _stage()
+	await _check_staging(battle)
 	await _drop(battle)
 	battle = await _stage()
 	battle.set_process(true)
@@ -142,8 +146,8 @@ func _check_turn_economy(battle: Battle) -> void:
 	pass
 
 # That an Action's empowered form costs its Essence on top of the Power and does what it says
-# instead: Aeron's Toriad, empowered, lays two Air for one; and that it is not offered without the
-# Essence to pay for it.
+# instead: Aeron's Toriad, empowered, gives him Ether 2 besides; and that it is not offered
+# without the Essence to pay for it.
 func _check_empowered(battle: Battle) -> void:
 	var aeron: Entity = _find(battle, &"aeron")
 	var wraith: Entity = _foe(battle, "Wraith")
@@ -161,16 +165,27 @@ func _check_empowered(battle: Battle) -> void:
 			"Toriad has an empowered form, costing %d Essence" % toriad.empower_cost)
 	var weak: Outcome = toriad.outcome(plain, battle)
 	var full: Outcome = boosted.action.outcome(boosted, battle)
-	_expect(weak.doses.size() == 1 and weak.doses[0].amount == 1 and full.doses[0].amount == 2
-			and full.blows[0].amount > weak.blows[0].amount and full.essence == 1
-			and full.cost == toriad.cost, "empowered, it lays 2 Air for 1 and strikes harder, "
+	var warded: bool = false
+	for charm: ConditionChange in full.effects:
+		warded = warded or (charm.unit == aeron and charm.level == 2
+				and charm.condition.display_name == "Ether")
+	_expect(weak.doses.size() == 1 and weak.doses[0].amount == 1 and warded
+			and weak.effects.size() < full.effects.size() and full.essence == 1
+			and full.cost == toriad.cost, "empowered, it gives Aeron Ether 2 besides, "
 			+ "for %d Power and %d Essence" % [full.cost, full.essence])
 	var essence: int = aeron.essence
 	battle.commit(full)
 	battle.runner.resolve_all()
-	_expect(aeron.essence == essence - 1 and wraith.stack(&"air") == 2,
-			"and the Essence is spent: %d left, %d Air laid" % [aeron.essence,
-			wraith.stack(&"air")])
+	var ether: int = 0
+	for worn: Condition in aeron.worn():
+		ether = maxi(ether, aeron.level_of(worn) if worn.display_name == "Ether" else 0)
+	_expect(aeron.essence == essence - 1 and wraith.stack(&"air") == 1 and ether == 2,
+			"and the Essence is spent: %d left, %d Air laid, Ether %d" % [aeron.essence,
+			wraith.stack(&"air"), ether])
+	for worn: Condition in aeron.worn():
+		aeron.lift(worn)
+	for worn: Condition in wraith.worn():
+		wraith.lift(worn)
 	aeron.essence = 0
 	_expect(toriad.orders(aeron, battle, true).is_empty(),
 			"with no Essence left, the empowered form is not offered")
@@ -318,7 +333,79 @@ func _stage() -> Battle:
 	await _frames(2)
 	battle.set_process(false)
 	battle.cycle.rush()
+	battle.formation.arrange()
+	battle.face_all()
 	return battle
+
+# That a deed is acted out as it is delivered, with the outcome landing where the acting says:
+# in melee the actor runs up to the target with the camera right behind, the blow lands beside
+# it, and they run home to where they stood, facing their enemies; at range they stay where they
+# are and a bolt flies to the target, the camera after it, the blow landing as it arrives.
+func _check_staging(battle: Battle) -> void:
+	battle.runner.instant = false
+	var aeron: Entity = _find(battle, &"aeron")
+	var husk: Entity = _foe(battle, "Husk")
+	aeron.power = 9
+	var home: Vector3 = aeron.global_position
+	var strike: Action = aeron.attack()
+	var charges: Array[Entity] = []
+	battle.runner.charged.connect(func(actor: Entity, _at: Vector3) -> void: charges.append(actor))
+	var life: int = husk.life
+	battle.commit(strike.outcome(Order.on(aeron, strike, husk), battle))
+	var nearest: float = INF
+	var landed_at: float = -1.0
+	var chased: bool = false
+	var frames: int = 0
+	while battle.runner.busy() and frames < 900:
+		await _frames(1)
+		frames += 1
+		var gap: float = Walker.flat(aeron.global_position - husk.global_position).length()
+		nearest = minf(nearest, gap)
+		chased = chased or battle.camera.chasing()
+		if landed_at < 0.0 and husk.life < life:
+			landed_at = gap
+	_expect(strike.delivered() == Action.Delivery.MELEE and charges.size() == 1
+			and charges[0] == aeron and nearest < 2.5
+			and landed_at >= 0.0 and landed_at < 2.5, "a melee Attack runs Aeron up to the Husk "
+			+ "and lands beside it: %.1f m off at the blow" % landed_at)
+	_expect(chased and not battle.camera.chasing(), "the camera right behind him as he runs")
+	await _frames(TURN_FRAMES)
+	var facing: Vector3 = Walker.flat(-aeron.global_basis.z).normalized()
+	var foes: Vector3 = Walker.flat(battle.enemy_middle(aeron) - aeron.global_position).normalized()
+	_expect(Walker.flat(aeron.global_position - home).length() < 0.05 and facing.dot(foes) > 0.9
+			and aeron.view.body.motion == Avatar.Motion.GROUND,
+			"and he runs home to where he stood, facing the enemies again and no longer sprinting, "
+			+ "in %d frames" % frames)
+	var wanderer: Entity = battle.side(Entity.Team.ALLY)[0]
+	var wraith: Entity = _foe(battle, "Wraith")
+	wanderer.power = 9
+	var seat: Vector3 = wanderer.global_position
+	var bolt: Action = wanderer.attack()
+	var shots: Array[Projectile] = []
+	battle.runner.loosed.connect(
+			func(shot: Projectile, _by: Entity, _alone: bool) -> void: shots.append(shot))
+	life = wraith.life
+	battle.commit(bolt.outcome(Order.on(wanderer, bolt, wraith), battle))
+	var strayed: float = 0.0
+	var early: bool = false
+	var arrived: float = -1.0
+	chased = false
+	frames = 0
+	while battle.runner.busy() and frames < 900:
+		await _frames(1)
+		frames += 1
+		strayed = maxf(strayed, Walker.flat(wanderer.global_position - seat).length())
+		var flying: Projectile = shots[0] if not shots.is_empty() and is_instance_valid(shots[0]) \
+				else null
+		chased = chased or (flying != null and battle.camera.chasing())
+		if flying != null and wraith.life < life and arrived < 0.0:
+			arrived = flying.progress()
+		early = early or (shots.is_empty() and wraith.life < life)
+	_expect(bolt.delivered() == Action.Delivery.RANGED and shots.size() == 1 and strayed < 0.05
+			and not early and arrived > 0.9, "a ranged Attack keeps the Wanderer where they stand "
+			+ "and looses a bolt, the blow landing as it arrives: %.2f of the way" % arrived)
+	_expect(chased, "the camera following the bolt once it is loosed")
+	pass
 
 # Frees a battle and waits for it to go.
 func _drop(battle: Battle) -> void:

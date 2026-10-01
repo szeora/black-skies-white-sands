@@ -25,11 +25,11 @@ msgstr ""
 msgid " from %s"
 msgstr ""
 
-#: battle/battle.gd:186
+#: battle/battle.gd:199
 msgid " on %s"
 msgstr ""
 
-#: battle/battle.gd:188
+#: battle/battle.gd:201
 msgid " on every enemy"
 msgstr ""
 
@@ -37,11 +37,11 @@ msgstr ""
 msgid "!  Targeted by %s"
 msgstr ""
 
-#: battle/battle.gd:492
+#: battle/battle.gd:504
 msgid "%d %s burst on %s"
 msgstr ""
 
-#: actions/types/ability.gd:53
+#: actions/types/ability.gd:83
 msgid "%d %s spent"
 msgstr ""
 
@@ -49,19 +49,19 @@ msgstr ""
 msgid "%d / %d pw  %d / %d es  %d%% gd"
 msgstr ""
 
-#: interface/battle/hud.gd:453
+#: interface/battle/hud.gd:454
 msgid "%d Essence"
 msgstr ""
 
-#: interface/battle/hud.gd:388
+#: interface/battle/hud.gd:389
 msgid "%d Essence left"
 msgstr ""
 
-#: interface/battle/hud.gd:410
+#: interface/battle/hud.gd:411
 msgid "%d Power"
 msgstr ""
 
-#: interface/battle/hud.gd:397
+#: interface/battle/hud.gd:398
 msgid "%d Power  ·  %d Essence"
 msgstr ""
 
@@ -93,11 +93,11 @@ msgstr ""
 msgid "%s  %s joins the tower."
 msgstr ""
 
-#: battle/battle.gd:497
+#: battle/battle.gd:509
 msgid "%s %s on %s"
 msgstr ""
 
-#: battle/battle.gd:490
+#: battle/battle.gd:502
 msgid "%s BURST %d"
 msgstr ""
 
@@ -105,7 +105,7 @@ msgstr ""
 msgid "%s and %s turn the pockets"
 msgstr ""
 
-#: actions/types/ability.gd:275 actions/types/ability.gd:279
+#: actions/types/ability.gd:476 actions/types/ability.gd:480
 msgid "%s burst"
 msgstr ""
 
@@ -113,7 +113,7 @@ msgstr ""
 msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
 msgstr ""
 
-#: battle/battle.gd:439
+#: battle/battle.gd:451
 msgid "%s falls"
 msgstr ""
 
@@ -121,7 +121,7 @@ msgstr ""
 msgid "%s fell on day %d, the journey is over"
 msgstr ""
 
-#: battle/battle.gd:312
+#: battle/battle.gd:325
 msgid "%s is Broken"
 msgstr ""
 
@@ -141,11 +141,11 @@ msgstr ""
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
-#: battle/battle.gd:192
+#: battle/battle.gd:205
 msgid "%s uses %s%s"
 msgstr ""
 
-#: battle/battle.gd:190
+#: battle/battle.gd:203
 msgid "%s uses %s, empowered,%s"
 msgstr ""
 
@@ -157,11 +157,11 @@ msgstr ""
 msgid "%s%s  misses"
 msgstr ""
 
-#: interface/battle/hud.gd:734
+#: interface/battle/hud.gd:735
 msgid "%s's Turn"
 msgstr ""
 
-#: interface/battle/hud.gd:733
+#: interface/battle/hud.gd:734
 msgid "%s's turn"
 msgstr ""
 
@@ -169,7 +169,7 @@ msgstr ""
 msgid "%s, day %d, %s"
 msgstr ""
 
-#: battle/intent.gd:62 interface/battle/hud.gd:396
+#: battle/intent.gd:81 interface/battle/hud.gd:397
 msgid "%s, empowered"
 msgstr ""
 
@@ -189,7 +189,7 @@ msgstr ""
 msgid "8 more Life a tier."
 msgstr ""
 
-#: interface/battle/hud.gd:765
+#: interface/battle/hud.gd:766
 msgid "A and D to aim, E to confirm, Q to go back"
 msgstr ""
 
@@ -201,11 +201,11 @@ msgstr ""
 msgid "A blow like a falling wall."
 msgstr ""
 
-#: actions/library/races/drake_scorch.tres:16
+#: actions/library/races/drake_scorch.tres:17
 msgid "A breath of flame on one enemy."
 msgstr ""
 
-#: actions/library/nightmares/wraith_chill.tres:16
+#: actions/library/nightmares/wraith_chill.tres:17
 msgid "A cold touch from afar that slows: a stack of Earth."
 msgstr ""
 
@@ -297,7 +297,7 @@ msgstr ""
 msgid "A quiet night"
 msgstr ""
 
-#: actions/library/archetypes/sentinel_pinning_shot.tres:16
+#: actions/library/archetypes/sentinel_pinning_shot.tres:17
 msgid "A shot that leaves two charges of Bolt in the enemy."
 msgstr ""
 
@@ -305,7 +305,7 @@ msgstr ""
 msgid "A stranger arrives"
 msgstr ""
 
-#: actions/library/archetypes/monk_palm.tres:9
+#: actions/library/archetypes/monk_palm.tres:10
 msgid "A strike of repulsion: the enemy tests Endurance or is Stunned."
 msgstr ""
 
@@ -313,7 +313,11 @@ msgstr ""
 msgid "A tenth more chance of a critical hit on every strike."
 msgstr ""
 
-#: actions/library/nightmares/wisp_flicker.tres:8
+#: characters/conditions/stanza.tres:8
+msgid "A verse sung this fight, kept until a Campwaith spends it."
+msgstr ""
+
+#: actions/library/nightmares/wisp_flicker.tres:9
 msgid "A weak lash of cold light."
 msgstr ""
 
@@ -385,6 +389,14 @@ msgstr ""
 msgid "Archetype card"
 msgstr ""
 
+#: actions/library/characters/elinor_arogl.tres:19 actions/library/characters/elinor_arogl.tres:31 characters/conditions/quarry.tres:8
+msgid "Arogl"
+msgstr ""
+
+#: actions/types/echo.gd:41
+msgid "As what it repeats"
+msgstr ""
+
 #: characters/archetypes/assassin.tres:16
 msgid "Assassin"
 msgstr ""
@@ -401,7 +413,7 @@ msgstr ""
 msgid "At the tower"
 msgstr ""
 
-#: actions/library/attacks/cleric_attack.tres:7 actions/library/attacks/rogue_attack.tres:7 actions/library/attacks/warrior_attack.tres:7 actions/library/attacks/wizard_attack.tres:7 interface/battle/hud.gd:325 interface/battle/hud.tscn:227
+#: actions/library/attacks/cleric_attack.tres:8 actions/library/attacks/rogue_attack.tres:7 actions/library/attacks/warrior_attack.tres:7 actions/library/attacks/wizard_attack.tres:7 interface/battle/hud.gd:326 interface/battle/hud.tscn:227
 msgid "Attack"
 msgstr ""
 
@@ -429,11 +441,11 @@ msgstr ""
 msgid "Attunement: Every element you apply lands with one more stack."
 msgstr ""
 
-#: battle/action_runner.gd:251
+#: battle/action_runner.gd:465
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:49 interface/battle/hud.gd:431 interface/panels/new_game.tscn:92 interface/pause/tabs/inventory.gd:366 interface/screens/title.gd:303
+#: core/settings.gd:49 interface/battle/hud.gd:432 interface/panels/new_game.tscn:92 interface/pause/tabs/inventory.gd:366 interface/screens/title.gd:367
 msgid "Back"
 msgstr ""
 
@@ -481,7 +493,7 @@ msgstr ""
 msgid "Beloved Nightsbane"
 msgstr ""
 
-#: actions/library/characters/aeron_berlewyg.tres:30 actions/library/characters/aeron_berlewyg.tres:41
+#: actions/library/characters/aeron_berlewyg.tres:30 actions/library/characters/aeron_berlewyg.tres:45
 msgid "Berlewyg"
 msgstr ""
 
@@ -505,8 +517,16 @@ msgstr ""
 msgid "Bloom"
 msgstr ""
 
+#: actions/library/characters/aeron_gwynt.tres:14
+msgid "Blows every harmful stack off every ally and lays them all on the target."
+msgstr ""
+
 #: characters/conditions/champion.tres:8
 msgid "Blows land at three quarters, and Attacks deal 2 more."
+msgstr ""
+
+#: actions/library/characters/aeron_gwynt.tres:26
+msgid "Blows the last harmful stack off every ally and lays them all on the target."
 msgstr ""
 
 #: characters/passives/bolster.tres:7
@@ -545,7 +565,7 @@ msgstr ""
 msgid "Bringer of light, an emissary of the Goddess of Darkness sent to vanquish the eternal night and rid the world of the God of Light's nightmares while He slumbers."
 msgstr ""
 
-#: actions/types/ability.gd:57 characters/conditions/broken.tres:7
+#: actions/types/ability.gd:95 characters/conditions/broken.tres:7
 msgid "Broken"
 msgstr ""
 
@@ -555,6 +575,10 @@ msgstr ""
 
 #: battle/tactics/brute.tres:7
 msgid "Brute"
+msgstr ""
+
+#: characters/conditions/burdened.tres:7
+msgid "Burdened"
 msgstr ""
 
 #: characters/conditions/blaze.tres:8
@@ -605,6 +629,10 @@ msgstr ""
 msgid "Camera sensitivity"
 msgstr ""
 
+#: actions/library/characters/idris_campwaith.tres:24 actions/library/characters/idris_campwaith.tres:8
+msgid "Campwaith"
+msgstr ""
+
 #: battle/tactics/caster.tres:7
 msgid "Caster"
 msgstr ""
@@ -617,7 +645,7 @@ msgstr ""
 msgid "Charge one enemy with the drive of a noble knight."
 msgstr ""
 
-#: actions/library/nightmares/wraith_chill.tres:15
+#: actions/library/nightmares/wraith_chill.tres:16
 msgid "Chill"
 msgstr ""
 
@@ -665,7 +693,7 @@ msgstr ""
 msgid "Consumables"
 msgstr ""
 
-#: interface/screens/result.gd:43 interface/screens/result.tscn:49 interface/screens/title.gd:284
+#: interface/screens/result.gd:43 interface/screens/result.tscn:49 interface/screens/title.gd:348
 msgid "Continue"
 msgstr ""
 
@@ -681,11 +709,15 @@ msgstr ""
 msgid "Cypress"
 msgstr ""
 
+#: actions/library/characters/gwendolyn_cysgodion.tres:17 actions/library/characters/gwendolyn_cysgodion.tres:7
+msgid "Cysgodion"
+msgstr ""
+
 #: characters/attributes.gd:17
 msgid "DEX"
 msgstr ""
 
-#: characters/entity_view.gd:232
+#: characters/entity_view.gd:262
 msgid "DOWN"
 msgstr ""
 
@@ -729,15 +761,51 @@ msgstr ""
 msgid "Deals 5% less damage for each level; loses a level at the end of each of its turns."
 msgstr ""
 
-#: actions/types/ability.gd:122
+#: actions/types/ability.gd:180
 msgid "Deals {bonus}% more for every {spent} stack on the target, spending them all."
 msgstr ""
 
-#: actions/types/ability.gd:119
+#: actions/library/characters/gwendolyn_llewyrch.tres:24
+msgid "Deals {damage} damage plus {driver} and lays 1 stack of whichever element was laid last this turn."
+msgstr ""
+
+#: actions/library/characters/gwendolyn_llewyrch.tres:12
+msgid "Deals {damage} damage plus {driver} and lays 2 stacks of whichever element was laid last this turn."
+msgstr ""
+
+#: actions/library/characters/aeron_toriad.tres:45
+msgid "Deals {damage} damage plus {driver} and lays {laid}. The target's intents that name an ally name you instead."
+msgstr ""
+
+#: actions/library/characters/aeron_toriad.tres:32
+msgid "Deals {damage} damage plus {driver} and lays {laid}. The target's intents that name an ally name you instead. You gain Ether 2."
+msgstr ""
+
+#: actions/library/characters/aeron_berlewyg.tres:37 actions/library/characters/aeron_berlewyg.tres:52
+msgid "Deals {damage} damage plus {driver} to every enemy and lays {laid}. Deals half again more for every enemy intent that names you."
+msgstr ""
+
+#: actions/library/characters/idris_campwaith.tres:30
+msgid "Deals {damage} damage plus {driver} to every enemy and restores 4 Life plus {driver} to every ally, half again more for every Stanza you hold, which are all spent."
+msgstr ""
+
+#: actions/library/characters/idris_campwaith.tres:14
+msgid "Deals {damage} damage plus {driver} to every enemy and restores 4 Life plus {driver} to every ally, half again more for every Stanza you hold, which you keep."
+msgstr ""
+
+#: actions/library/characters/elinor_helfa.tres:20
+msgid "Deals {damage} damage plus {driver}, twice as much to a target under half its Life. If the target falls, your next Action this turn costs no Power, and its Quarry leaps to the enemy with the least Life."
+msgstr ""
+
+#: actions/types/ability.gd:177
 msgid "Deals {damage} damage plus {driver}."
 msgstr ""
 
-#: actions/types/ability.gd:120
+#: actions/library/characters/elinor_helfa.tres:33
+msgid "Deals {damage} damage plus {driver}. If the target falls, your next Action this turn costs no Power, and its Quarry leaps to the enemy with the least Life."
+msgstr ""
+
+#: actions/types/ability.gd:178
 msgid "Deals {damage} damage."
 msgstr ""
 
@@ -759,6 +827,10 @@ msgstr ""
 
 #: characters/races/drake.tres:8
 msgid "Drake"
+msgstr ""
+
+#: characters/conditions/drawn.tres:7
+msgid "Drawn"
 msgstr ""
 
 #: characters/conditions/dread.tres:17
@@ -801,6 +873,10 @@ msgstr ""
 msgid "Druid"
 msgstr ""
 
+#: actions/library/characters/gwendolyn_drych.tres:18 actions/library/characters/gwendolyn_drych.tres:29
+msgid "Drych"
+msgstr ""
+
 #: characters/archetypes/duelist.tres:16
 msgid "Duelist"
 msgstr ""
@@ -825,7 +901,7 @@ msgstr ""
 msgid "E or click to continue    Backspace to leave"
 msgstr ""
 
-#: interface/battle/hud.gd:766
+#: interface/battle/hud.gd:767
 msgid "E to confirm, Q to go back"
 msgstr ""
 
@@ -841,11 +917,11 @@ msgstr ""
 msgid "Eldryn"
 msgstr ""
 
-#: characters/roster/elinor.tres:14
+#: characters/roster/elinor.tres:18
 msgid "Elinor"
 msgstr ""
 
-#: characters/roster/elinor.tres:16
+#: characters/roster/elinor.tres:20
 msgid "Elinor is a bounty huntress with a pet lioness who grew together with her. She knows not much of the outgoings of the world, hunting nightmares, outlaws and calamities under the night ever since she found silver to be gained out of doing so. She comes in the Dreamer path first as someone who could get them information on the forest beast, and then as someone who aids the party in subjugating it."
 msgstr ""
 
@@ -861,15 +937,15 @@ msgstr ""
 msgid "Empower"
 msgstr ""
 
-#: interface/battle/hud.gd:385
+#: interface/battle/hud.gd:386
 msgid "Empower  3"
 msgstr ""
 
-#: interface/battle/glossary.gd:17 interface/battle/hud.gd:453
+#: interface/battle/glossary.gd:17 interface/battle/hud.gd:454
 msgid "Empowered"
 msgstr ""
 
-#: interface/battle/hud.gd:385
+#: interface/battle/hud.gd:386
 msgid "Empowered  3"
 msgstr ""
 
@@ -893,7 +969,7 @@ msgstr ""
 msgid "End turn"
 msgstr ""
 
-#: actions/types/ability.gd:131
+#: actions/types/ability.gd:189
 msgid "Ends every harmful element and Condition."
 msgstr ""
 
@@ -921,8 +997,16 @@ msgstr ""
 msgid "Ether"
 msgstr ""
 
-#: actions/action.gd:69
+#: actions/action.gd:85
 msgid "Every ally"
+msgstr ""
+
+#: actions/library/characters/idris_penillion.tres:28
+msgid "Every ally is Inspired through their next turn and loses one stack of the last harmful element on them. You gain a Stanza."
+msgstr ""
+
+#: actions/library/characters/idris_penillion.tres:40
+msgid "Every ally is Inspired through their next turn. You gain a Stanza."
 msgstr ""
 
 #: characters/conditions/inspired.tres:19
@@ -945,15 +1029,23 @@ msgstr ""
 msgid "Every element you apply lands with one more stack."
 msgstr ""
 
-#: actions/action.gd:65
+#: actions/action.gd:81
 msgid "Every enemy"
 msgstr ""
 
-#: actions/library/items/grenade_blast.tres:16
+#: actions/library/characters/idris_galar.tres:52
+msgid "Every enemy gains Entanglement 2 and is Burdened: its next Action costs a Power more. You gain a Stanza."
+msgstr ""
+
+#: actions/library/characters/idris_galar.tres:40
+msgid "Every enemy gains Entanglement 4 and is Burdened: its next Action costs a Power more. You gain a Stanza."
+msgstr ""
+
+#: actions/library/items/grenade_blast.tres:17
 msgid "Every enemy is caught in the blast and set alight."
 msgstr ""
 
-#: actions/library/archetypes/gladiator_roar.tres:16
+#: actions/library/archetypes/gladiator_roar.tres:17
 msgid "Every enemy tests Instinct, or staggers under a stack of Earth."
 msgstr ""
 
@@ -969,11 +1061,11 @@ msgstr ""
 msgid "Every strike is a critical hit."
 msgstr ""
 
-#: battle/intent.gd:67
+#: battle/intent.gd:86
 msgid "Everyone"
 msgstr ""
 
-#: interface/screens/title.gd:289
+#: interface/screens/title.gd:353
 msgid "Exit"
 msgstr ""
 
@@ -1005,7 +1097,7 @@ msgstr ""
 msgid "Fire"
 msgstr ""
 
-#: actions/library/nightmares/wisp_flicker.tres:7
+#: actions/library/nightmares/wisp_flicker.tres:8
 msgid "Flicker"
 msgstr ""
 
@@ -1037,6 +1129,10 @@ msgstr ""
 msgid "Fury"
 msgstr ""
 
+#: actions/library/characters/idris_galar.tres:33 actions/library/characters/idris_galar.tres:45
+msgid "Galar"
+msgstr ""
+
 #: interface/screens/result.gd:23
 msgid "Game Over"
 msgstr ""
@@ -1065,7 +1161,7 @@ msgstr ""
 msgid "Grace: Every healing you give restores 2 more Life."
 msgstr ""
 
-#: actions/types/ability.gd:230
+#: actions/types/ability.gd:336
 msgid "Grants {laid}."
 msgstr ""
 
@@ -1077,7 +1173,7 @@ msgstr ""
 msgid "Grass"
 msgstr ""
 
-#: actions/library/items/grenade_blast.tres:15 items/library/grenade.tres:8
+#: actions/library/items/grenade_blast.tres:16 items/library/grenade.tres:8
 msgid "Grenade"
 msgstr ""
 
@@ -1085,19 +1181,19 @@ msgstr ""
 msgid "Guard"
 msgstr ""
 
-#: actions/types/ability.gd:60
+#: actions/types/ability.gd:98
 msgid "Guard %d%%"
 msgstr ""
 
-#: characters/roster/gwendolyn.tres:21
+#: characters/roster/gwendolyn.tres:25
 msgid "Gwendolyn"
 msgstr ""
 
-#: characters/roster/gwendolyn.tres:23
+#: characters/roster/gwendolyn.tres:27
 msgid "Gwendolyn is one of the maidens of the Mirror Tower, a circle of wizards located in the depths of the night to fend off the evils of darkness. She was sent to the wastes by the Mirror Witch, the head of the circle, to search for the Dreamer. She has a mission to enact under the witch's command, but soon comes to find she has a will of her own, as well."
 msgstr ""
 
-#: actions/library/characters/aeron_gwynt.tres:20 actions/library/characters/aeron_gwynt.tres:8
+#: actions/library/characters/aeron_gwynt.tres:19 actions/library/characters/aeron_gwynt.tres:7
 msgid "Gwynt"
 msgstr ""
 
@@ -1123,6 +1219,10 @@ msgstr ""
 
 #: characters/conditions/vampirism.tres:8
 msgid "Heals 5% of the damage it deals for each level; loses a level at the end of each of its turns."
+msgstr ""
+
+#: actions/library/characters/elinor_helfa.tres:15 actions/library/characters/elinor_helfa.tres:28
+msgid "Helfa"
 msgstr ""
 
 #: actions/library/nightmares/wraith_hex.tres:15
@@ -1161,7 +1261,7 @@ msgstr ""
 msgid "I am {name}, {calling}. The tower is quiet tonight."
 msgstr ""
 
-#: characters/entity.gd:403
+#: characters/entity.gd:423
 msgid "IMMUNE"
 msgstr ""
 
@@ -1169,11 +1269,11 @@ msgstr ""
 msgid "INT"
 msgstr ""
 
-#: characters/roster/idris.tres:21
+#: characters/roster/idris.tres:25
 msgid "Idris"
 msgstr ""
 
-#: characters/roster/idris.tres:23
+#: characters/roster/idris.tres:27
 msgid "Idris is an exiled noble whose House fell into ruin after a territory dispute. Now, drinking his days off and traveling from town to town, he takes his mind away of the matters of nobility by crafting songs and inciting in the common folk the emotions of a broken man. He meets the Dreamer after performing a melancholic song, and helps them by claiming he knows what they need."
 msgstr ""
 
@@ -1241,8 +1341,20 @@ msgstr ""
 msgid "Its Guard is 5% lower for each level; loses a level at the end of each of its turns."
 msgstr ""
 
+#: characters/conditions/drawn.tres:8
+msgid "Its intents that name an enemy name whoever drew it instead; clears when its turn ends."
+msgstr ""
+
 #: characters/conditions/confluence.tres:8
 msgid "Its next Action costs a Power less for each level; clears once it acts."
+msgstr ""
+
+#: characters/conditions/burdened.tres:8
+msgid "Its next Action costs a Power more; clears once it acts."
+msgstr ""
+
+#: characters/conditions/momentum.tres:8
+msgid "Its next Action this turn costs a Power less for each level."
 msgstr ""
 
 #: characters/roster/jareva.tres:14
@@ -1293,7 +1405,7 @@ msgstr ""
 msgid "Lay hands on an ally and close their wounds."
 msgstr ""
 
-#: actions/types/ability.gd:231
+#: actions/types/ability.gd:337
 msgid "Lays {laid}."
 msgstr ""
 
@@ -1309,7 +1421,7 @@ msgstr ""
 msgid "Lend an ally the stars' shine: a stack of Light."
 msgstr ""
 
-#: characters/roster/elinor.tres:15
+#: characters/roster/elinor.tres:19
 msgid "Leonine Bloodhound"
 msgstr ""
 
@@ -1341,11 +1453,15 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
+#: actions/library/characters/gwendolyn_llewyrch.tres:19 actions/library/characters/gwendolyn_llewyrch.tres:7
+msgid "Llewyrch"
+msgstr ""
+
 #: interface/pause/tabs/system.gd:114
 msgid "Load"
 msgstr ""
 
-#: interface/screens/title.gd:287
+#: interface/screens/title.gd:351
 msgid "Load Game"
 msgstr ""
 
@@ -1385,7 +1501,7 @@ msgstr ""
 msgid "Lunge"
 msgstr ""
 
-#: battle/action_runner.gd:194
+#: battle/action_runner.gd:406
 msgid "MISS"
 msgstr ""
 
@@ -1409,12 +1525,20 @@ msgstr ""
 msgid "Maquis"
 msgstr ""
 
-#: actions/library/archetypes/hunter_mark.tres:8 characters/archetypes/hunter.tres:16
+#: actions/library/archetypes/hunter_mark.tres:9 characters/archetypes/hunter.tres:16
 msgid "Mark"
 msgstr ""
 
 #: characters/conditions/marked.tres:7
 msgid "Marked"
+msgstr ""
+
+#: actions/library/characters/elinor_arogl.tres:38
+msgid "Marks the target as Quarry 2: you follow every blow an ally deals it with a light hit of your own."
+msgstr ""
+
+#: actions/library/characters/elinor_arogl.tres:26
+msgid "Marks the target as Quarry 4: you follow every blow an ally deals it with a light hit of your own."
 msgstr ""
 
 #: characters/conditions/masked.tres:7
@@ -1441,7 +1565,7 @@ msgstr ""
 msgid "Merchant"
 msgstr ""
 
-#: actions/types/ability.gd:55 characters/conditions/miasma.tres:7
+#: actions/types/ability.gd:93 characters/conditions/miasma.tres:7
 msgid "Miasma"
 msgstr ""
 
@@ -1449,12 +1573,24 @@ msgstr ""
 msgid "Might"
 msgstr ""
 
-#: characters/roster/gwendolyn.tres:22
+#: characters/roster/gwendolyn.tres:26
 msgid "Mirror Maiden"
+msgstr ""
+
+#: characters/conditions/mirrored.tres:7
+msgid "Mirrored"
+msgstr ""
+
+#: characters/conditions/mirrored_whole.tres:7
+msgid "Mirrored Whole"
 msgstr ""
 
 #: actions/library/archetypes/bard_mockery.tres:8 characters/archetypes/bard.tres:17
 msgid "Mockery"
+msgstr ""
+
+#: characters/conditions/momentum.tres:7
+msgid "Momentum"
 msgstr ""
 
 #: characters/archetypes/monk.tres:15
@@ -1493,11 +1629,15 @@ msgstr ""
 msgid "Naeve"
 msgstr ""
 
+#: actions/library/characters/elinor_neidio.tres:15 actions/library/characters/elinor_neidio.tres:29
+msgid "Neidio"
+msgstr ""
+
 #: dialogue/library/banter_road.tres:15
 msgid "Neither are the Nightmares."
 msgstr ""
 
-#: interface/screens/title.gd:285
+#: interface/screens/title.gd:349
 msgid "New Game"
 msgstr ""
 
@@ -1521,11 +1661,11 @@ msgstr ""
 msgid "No attributes"
 msgstr ""
 
-#: interface/battle/hud.gd:563
+#: interface/battle/hud.gd:564
 msgid "Not enough Essence — %d of %d"
 msgstr ""
 
-#: interface/battle/hud.gd:561
+#: interface/battle/hud.gd:562
 msgid "Not enough Power — %d of %d"
 msgstr ""
 
@@ -1537,11 +1677,11 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: interface/battle/hud.gd:593
+#: interface/battle/hud.gd:594
 msgid "Nothing here can be used yet"
 msgstr ""
 
-#: interface/battle/hud.gd:567
+#: interface/battle/hud.gd:568
 msgid "Nothing to aim it at"
 msgstr ""
 
@@ -1561,12 +1701,16 @@ msgstr ""
 msgid "Olive"
 msgstr ""
 
-#: actions/action.gd:67
+#: actions/action.gd:83
 msgid "One ally"
 msgstr ""
 
-#: actions/action.gd:72
+#: actions/action.gd:88
 msgid "One enemy"
+msgstr ""
+
+#: actions/types/ability.gd:241
+msgid "One enemy wearing %s"
 msgstr ""
 
 #: characters/archetypes/oracle.tres:16
@@ -1581,7 +1725,7 @@ msgstr ""
 msgid "Outfit: %s"
 msgstr ""
 
-#: battle/action_runner.gd:248
+#: battle/action_runner.gd:462
 msgid "POISE -%d"
 msgstr ""
 
@@ -1597,7 +1741,7 @@ msgstr ""
 msgid "Paladin"
 msgstr ""
 
-#: actions/library/archetypes/monk_palm.tres:8 characters/archetypes/monk.tres:16
+#: actions/library/archetypes/monk_palm.tres:9 characters/archetypes/monk.tres:16
 msgid "Palm"
 msgstr ""
 
@@ -1629,6 +1773,10 @@ msgstr ""
 msgid "Pause"
 msgstr ""
 
+#: actions/library/characters/idris_penillion.tres:22 actions/library/characters/idris_penillion.tres:34
+msgid "Penillion"
+msgstr ""
+
 #: actions/library/archetypes/thief_pilfer.tres:7 characters/archetypes/thief.tres:15
 msgid "Pilfer"
 msgstr ""
@@ -1637,7 +1785,7 @@ msgstr ""
 msgid "Pine roots"
 msgstr ""
 
-#: actions/library/archetypes/sentinel_pinning_shot.tres:15 characters/archetypes/sentinel.tres:16
+#: actions/library/archetypes/sentinel_pinning_shot.tres:16 characters/archetypes/sentinel.tres:16
 msgid "Pinning Shot"
 msgstr ""
 
@@ -1681,8 +1829,8 @@ msgstr ""
 msgid "Placeholder mystic item: a sliver of the sky that remembers light."
 msgstr ""
 
-#: actions/library/characters/aeron_berlewyg.tres:31 actions/library/characters/aeron_berlewyg.tres:42 actions/library/characters/aeron_gwynt.tres:21 actions/library/characters/aeron_gwynt.tres:9 actions/library/characters/aeron_toriad.tres:20 actions/library/characters/aeron_toriad.tres:31
-msgid "Placeholder numbers and empowered form."
+#: actions/library/characters/aeron_berlewyg.tres:31 actions/library/characters/aeron_berlewyg.tres:46 actions/library/characters/aeron_gwynt.tres:20 actions/library/characters/aeron_gwynt.tres:8 actions/library/characters/aeron_toriad.tres:28 actions/library/characters/aeron_toriad.tres:41
+msgid "Placeholder numbers."
 msgstr ""
 
 #: characters/npcs/healer.tres:15 characters/npcs/merchant.tres:15 characters/npcs/smith.tres:15 characters/roster/aeron.tres:31 characters/roster/astraros.tres:17 characters/roster/belanor.tres:17
@@ -1745,7 +1893,11 @@ msgstr ""
 msgid "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
 msgstr ""
 
-#: actions/library/nightmares/golem_rockslide.tres:8
+#: characters/conditions/quarry.tres:9
+msgid "Placeholder: the light hit whoever marked a Quarry follows a blow on it with."
+msgstr ""
+
+#: actions/library/nightmares/golem_rockslide.tres:9
 msgid "Placeholder: the slope it hid on comes down on the whole party."
 msgstr ""
 
@@ -1813,12 +1965,16 @@ msgstr ""
 msgid "Q returns to the portraits"
 msgstr ""
 
-#: actions/library/races/colossus_quake.tres:15
+#: actions/library/races/colossus_quake.tres:16
 msgid "Quake"
 msgstr ""
 
 #: interface/settings/looks.tscn:55
 msgid "Quality"
+msgstr ""
+
+#: characters/conditions/quarry.tres:19
+msgid "Quarry"
 msgstr ""
 
 #: characters/npcs/merchant.tres:12
@@ -1857,6 +2013,14 @@ msgstr ""
 msgid "Rend"
 msgstr ""
 
+#: actions/library/characters/gwendolyn_cysgodion.tres:12
+msgid "Repeats the last Action an ally took this round, aimed anew, in its empowered form."
+msgstr ""
+
+#: actions/library/characters/gwendolyn_cysgodion.tres:22
+msgid "Repeats the last Action an ally took this round, aimed anew, in its plain form."
+msgstr ""
+
 #: characters/passives/hourglass_ring.tres:7
 msgid "Reserve"
 msgstr ""
@@ -1877,11 +2041,11 @@ msgstr ""
 msgid "Restore default keys"
 msgstr ""
 
-#: actions/types/ability.gd:125
+#: actions/types/ability.gd:183
 msgid "Restores {mend} {pool} plus {driver}."
 msgstr ""
 
-#: actions/types/ability.gd:126
+#: actions/types/ability.gd:184
 msgid "Restores {mend} {pool}."
 msgstr ""
 
@@ -1921,11 +2085,11 @@ msgstr ""
 msgid "RiverWeed"
 msgstr ""
 
-#: actions/library/archetypes/gladiator_roar.tres:15 characters/archetypes/gladiator.tres:16
+#: actions/library/archetypes/gladiator_roar.tres:16 characters/archetypes/gladiator.tres:16
 msgid "Roar"
 msgstr ""
 
-#: actions/library/nightmares/golem_rockslide.tres:7
+#: actions/library/nightmares/golem_rockslide.tres:8
 msgid "Rockslide"
 msgstr ""
 
@@ -1953,7 +2117,7 @@ msgstr ""
 msgid "Rosemary"
 msgstr ""
 
-#: interface/battle/hud.gd:710
+#: interface/battle/hud.gd:711
 msgid "Round %d"
 msgstr ""
 
@@ -1997,7 +2161,7 @@ msgstr ""
 msgid "Scars: %s"
 msgstr ""
 
-#: actions/library/races/drake_scorch.tres:15
+#: actions/library/races/drake_scorch.tres:16
 msgid "Scorch"
 msgstr ""
 
@@ -2025,7 +2189,7 @@ msgstr ""
 msgid "Sentinel"
 msgstr ""
 
-#: interface/pause/settings_window.tscn:44 interface/screens/title.gd:288
+#: interface/pause/settings_window.tscn:44 interface/screens/title.gd:352
 msgid "Settings"
 msgstr ""
 
@@ -2061,7 +2225,7 @@ msgstr ""
 msgid "Slot %d    %s"
 msgstr ""
 
-#: interface/screens/title.gd:300
+#: interface/screens/title.gd:364
 msgid "Slot %d  %s"
 msgstr ""
 
@@ -2093,7 +2257,7 @@ msgstr ""
 msgid "Sound"
 msgstr ""
 
-#: actions/action.gd:87 actions/library/archetypes/arcanist_spark.tres:15 characters/archetypes/arcanist.tres:16 characters/conditions/spark.tres:7
+#: actions/action.gd:103 actions/library/archetypes/arcanist_spark.tres:15 characters/archetypes/arcanist.tres:16 characters/conditions/spark.tres:7
 msgid "Spark"
 msgstr ""
 
@@ -2105,12 +2269,16 @@ msgstr ""
 msgid "Stalker"
 msgstr ""
 
-#: actions/library/races/colossus_quake.tres:16
+#: actions/library/races/colossus_quake.tres:17
 msgid "Stamp the ground under one enemy: a stack of Earth."
 msgstr ""
 
 #: characters/conditions/stance.tres:7
 msgid "Stance"
+msgstr ""
+
+#: characters/conditions/stanza.tres:7
+msgid "Stanza"
 msgstr ""
 
 #: actions/library/races/faerie_starlight.tres:15
@@ -2145,8 +2313,16 @@ msgstr ""
 msgid "Strike where it is least guarded: a high chance of a critical hit."
 msgstr ""
 
-#: actions/library/attacks/cleric_attack.tres:8 actions/library/attacks/rogue_attack.tres:8 actions/library/attacks/warrior_attack.tres:8 actions/library/attacks/wizard_attack.tres:8
+#: actions/library/attacks/cleric_attack.tres:9 actions/library/attacks/rogue_attack.tres:8 actions/library/attacks/warrior_attack.tres:8 actions/library/attacks/wizard_attack.tres:8
 msgid "Strike with the weapon your outfit carries."
+msgstr ""
+
+#: actions/library/characters/elinor_neidio.tres:34
+msgid "Strikes your Quarry once for every stack it carries, at least once, for {damage} damage plus {driver} each."
+msgstr ""
+
+#: actions/library/characters/elinor_neidio.tres:20
+msgid "Strikes your Quarry once for every stack it carries, at least once, for {damage} damage plus {driver} each. Every strike lays 1 Blood."
 msgstr ""
 
 #: characters/conditions/stunned.tres:7
@@ -2193,7 +2369,7 @@ msgstr ""
 msgid "Tear a wound that bleeds to you."
 msgstr ""
 
-#: interface/pause/tabs/system.gd:138 interface/screens/title.gd:320
+#: interface/pause/tabs/system.gd:138 interface/screens/title.gd:384
 msgid "That save could not be read."
 msgstr ""
 
@@ -2213,7 +2389,7 @@ msgstr ""
 msgid "The Dreamer's traits"
 msgstr ""
 
-#: interface/battle/hud.gd:590
+#: interface/battle/hud.gd:591
 msgid "The bag holds nothing to use in a fight"
 msgstr ""
 
@@ -2221,7 +2397,7 @@ msgstr ""
 msgid "The deed's other form, which spending Essence on it turns it into."
 msgstr ""
 
-#: actions/library/nightmares/behemoth_tremor.tres:16
+#: actions/library/nightmares/behemoth_tremor.tres:17
 msgid "The ground heaves under the whole party."
 msgstr ""
 
@@ -2253,7 +2429,7 @@ msgstr ""
 msgid "The sands were loud enough for both of us."
 msgstr ""
 
-#: actions/library/nightmares/leviathan_undertow.tres:16
+#: actions/library/nightmares/leviathan_undertow.tres:17
 msgid "The sea drags at the whole party."
 msgstr ""
 
@@ -2309,7 +2485,7 @@ msgstr ""
 msgid "Tonic of Rebirth"
 msgstr ""
 
-#: actions/library/characters/aeron_toriad.tres:19 actions/library/characters/aeron_toriad.tres:30
+#: actions/library/characters/aeron_toriad.tres:27 actions/library/characters/aeron_toriad.tres:40
 msgid "Toriad"
 msgstr ""
 
@@ -2325,7 +2501,7 @@ msgstr ""
 msgid "Tower level %d\n%d Sora held\n%d Sora to raise it"
 msgstr ""
 
-#: actions/library/archetypes/hunter_mark.tres:9
+#: actions/library/archetypes/hunter_mark.tres:10
 msgid "Track your prey: it takes a quarter more from every blow for three turns."
 msgstr ""
 
@@ -2333,11 +2509,11 @@ msgstr ""
 msgid "Traits: %s"
 msgstr ""
 
-#: characters/roster/idris.tres:22
+#: characters/roster/idris.tres:26
 msgid "Traveling Minstrel"
 msgstr ""
 
-#: actions/library/nightmares/behemoth_tremor.tres:15
+#: actions/library/nightmares/behemoth_tremor.tres:16
 msgid "Tremor"
 msgstr ""
 
@@ -2357,7 +2533,7 @@ msgstr ""
 msgid "Twilight"
 msgstr ""
 
-#: characters/entity_view.gd:243
+#: characters/entity_view.gd:273
 msgid "UNCONSCIOUS"
 msgstr ""
 
@@ -2365,8 +2541,24 @@ msgstr ""
 msgid "Unconscious"
 msgstr ""
 
-#: actions/library/nightmares/leviathan_undertow.tres:15
+#: actions/library/nightmares/leviathan_undertow.tres:16
 msgid "Undertow"
+msgstr ""
+
+#: characters/conditions/mirrored_whole.tres:8
+msgid "Until its next turn, every enemy Action aimed at its side lands on the enemy that used it, at full strength."
+msgstr ""
+
+#: characters/conditions/mirrored.tres:8
+msgid "Until its next turn, every enemy Action aimed at its side lands on the enemy that used it, at half strength."
+msgstr ""
+
+#: actions/library/characters/gwendolyn_drych.tres:24
+msgid "Until your next turn, every enemy Action aimed at your side lands on the enemy that used it, at full strength."
+msgstr ""
+
+#: actions/library/characters/gwendolyn_drych.tres:35
+msgid "Until your next turn, every enemy Action aimed at your side lands on the enemy that used it, at half strength."
 msgstr ""
 
 #: characters/roster/ur.tres:13
@@ -2385,7 +2577,7 @@ msgstr ""
 msgid "Use something from the party's bag. Costs 2 Power."
 msgstr ""
 
-#: actions/action.gd:94 characters/conditions/vampirism.tres:7
+#: actions/action.gd:110 characters/conditions/vampirism.tres:7
 msgid "Vampirism"
 msgstr ""
 
@@ -2469,7 +2661,7 @@ msgstr ""
 msgid "Warrior Deed III"
 msgstr ""
 
-#: interface/battle/hud.gd:548
+#: interface/battle/hud.gd:549
 msgid "Watching %s    Z or C to return to %s"
 msgstr ""
 
@@ -2495,6 +2687,10 @@ msgstr ""
 
 #: interface/panels/new_game.tscn:39
 msgid "Who walks the sands?"
+msgstr ""
+
+#: characters/conditions/quarry.tres:20
+msgid "Whoever marked it follows every blow an enemy deals it with a light hit of their own; loses a level at the end of each of its turns."
 msgstr ""
 
 #: world/terrain/scatter/flowers.tres:9
@@ -2557,7 +2753,7 @@ msgstr ""
 msgid "Your name"
 msgstr ""
 
-#: actions/action.gd:71
+#: actions/action.gd:87
 msgid "Yourself"
 msgstr ""
 
@@ -2573,19 +2769,23 @@ msgstr ""
 msgid "Zoom out"
 msgstr ""
 
-#: actions/types/ability.gd:205
+#: actions/types/ability.gd:311
 msgid "a quarter of {attribute}"
+msgstr ""
+
+#: actions/types/ability.gd:387
+msgid "blown away"
 msgstr ""
 
 #: interface/battle/glossary.gd:17
 msgid "burst"
 msgstr ""
 
-#: actions/types/ability.gd:281
+#: actions/types/ability.gd:482
 msgid "chain %d"
 msgstr ""
 
-#: actions/types/ability.gd:296 actions/types/ability.gd:310
+#: actions/types/ability.gd:497 actions/types/ability.gd:511
 msgid "cleansed"
 msgstr ""
 
@@ -2593,7 +2793,7 @@ msgstr ""
 msgid "empty"
 msgstr ""
 
-#: actions/records/condition_change.gd:48
+#: actions/records/condition_change.gd:55
 msgid "gains"
 msgstr ""
 
@@ -2601,12 +2801,16 @@ msgstr ""
 msgid "gains %s%s"
 msgstr ""
 
-#: actions/types/ability.gd:206
+#: actions/types/ability.gd:312
 msgid "half {attribute}"
 msgstr ""
 
-#: actions/records/condition_change.gd:48
+#: actions/records/condition_change.gd:55
 msgid "loses"
+msgstr ""
+
+#: actions/types/ability.gd:87
+msgid "named %d times"
 msgstr ""
 
 #: interface/pause/tabs/map.gd:62
@@ -2633,11 +2837,15 @@ msgstr ""
 msgid "spends %s"
 msgstr ""
 
-#: actions/types/ability.gd:252
+#: actions/types/ability.gd:453
 msgid "spent"
 msgstr ""
 
-#: actions/types/ability.gd:206
+#: actions/types/ability.gd:438
+msgid "turned back"
+msgstr ""
+
+#: actions/types/ability.gd:312
 msgid "twice {attribute}"
 msgstr ""
 
@@ -2645,23 +2853,27 @@ msgstr ""
 msgid "unbound"
 msgstr ""
 
+#: actions/types/ability.gd:90
+msgid "under half Life"
+msgstr ""
+
 #: core/save_manager.gd:123
 msgid "unreadable"
 msgstr ""
 
-#: actions/types/ability.gd:206
+#: actions/types/ability.gd:312
 msgid "{attribute}"
 msgstr ""
 
-#: actions/types/ability.gd:210
+#: actions/types/ability.gd:316
 msgid "{factor} times {attribute}"
 msgstr ""
 
-#: actions/types/ability.gd:228
+#: actions/types/ability.gd:334
 msgid "{laid} and {condition}"
 msgstr ""
 
-#: actions/types/ability.gd:221
+#: actions/types/ability.gd:327
 msgid "{most} and {last}"
 msgstr ""
 
@@ -2675,7 +2887,7 @@ msgid_plural "%d pins set"
 msgstr[0] ""
 msgstr[1] ""
 
-#: actions/types/ability.gd:128
+#: actions/types/ability.gd:186
 msgid "Cleanses one stack of the last element on each ally."
 msgid_plural "Cleanses {purge} stacks of the last element on each ally."
 msgstr[0] ""

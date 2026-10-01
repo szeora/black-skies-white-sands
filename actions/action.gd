@@ -5,7 +5,9 @@ extends Resource
 # at the start of every turn, and may carry one empowered form of its own (GAME.md, Empowering),
 # the Action it becomes when Essence is spent on it. Every deed, from any source, goes through the
 # same pipeline: orders() says what could be done, outcome() what it would do (read-only), and
-# the runner alone applies it.
+# the runner alone applies it. How it is delivered (`delivery`: in melee, at range or in place)
+# changes nothing it does, only how it is acted out: a melee deed runs its user up to the target
+# to strike, a ranged one looses something that flies there.
 
 # =================================================================================================
 # ELEMENTS
@@ -13,6 +15,7 @@ extends Resource
 
 enum Target { FOE, FOES, ALLY, ALLIES, SELF }
 enum Pose { AUTO, STRIKE, CAST }
+enum Delivery { AUTO, MELEE, RANGED, IN_PLACE }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -22,6 +25,7 @@ enum Pose { AUTO, STRIKE, CAST }
 @export var cost: int = 1
 @export var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
 @export var pose: Pose = Pose.AUTO
+@export var delivery: Delivery = Delivery.AUTO
 @export var empowered: Action = null
 @export var empower_cost: int = 1
 
@@ -40,6 +44,18 @@ func sweeping() -> bool:
 # Whether this means harm to the side it is aimed at.
 func hostile() -> bool:
 	return target == Target.FOE or target == Target.FOES
+
+# How this is delivered, which decides only how it is acted out: as authored, or by what it is —
+# in place for what means no harm, in melee when Strength or Dexterity drives it, at range when
+# Intellect or Psyche does. The order tells an Action that stands in for another (an item, a
+# repeated deed) which one.
+func delivered(_order: Order = null) -> Delivery:
+	if delivery != Delivery.AUTO:
+		return delivery
+	if not hostile():
+		return Delivery.IN_PLACE
+	return Delivery.MELEE if attribute in [Attributes.Kind.STRENGTH, Attributes.Kind.DEXTERITY] \
+			else Delivery.RANGED
 
 # Whether this has an empowered form to become.
 func empowerable() -> bool:
@@ -117,6 +133,11 @@ func targets(_actor: Entity, _battle: Battle) -> Array[Order]:
 # What this action would do, computed and not applied; override or it refuses.
 func resolve(order: Order, _battle: Battle) -> Outcome:
 	return Outcome.refused(order)
+
+# What follows when one of this action's blows puts its target down, as a reaction of its own;
+# override to give one.
+func on_felled(_actor: Entity, _blow: Hit, _battle: Battle) -> Outcome:
+	return null
 
 # The options this action offers before it is aimed, such as which item to use.
 func choices(_actor: Entity) -> Array[StringName]:

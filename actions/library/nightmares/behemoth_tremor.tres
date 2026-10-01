@@ -12,6 +12,7 @@ stacks = 1
 
 [resource]
 script = ExtResource("1")
+delivery = 3
 display_name = "Tremor"
 blurb = "The ground heaves under the whole party."
 target = 1

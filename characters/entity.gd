@@ -246,6 +246,20 @@ func spark_toll() -> int:
 		total += one.spark * level_of(one)
 	return total
 
+# How many of the enemies' declared intents name this unit alone, each step counted; a deed on a
+# whole side names nobody.
+func named_by() -> int:
+	var count: int = 0
+	if battle == null:
+		return count
+	for one: Entity in battle.units():
+		if not one.alive() or not one.hostile(self):
+			continue
+		for aim: Intent in one.declared:
+			if aim.standing() and aim.target == self:
+				count += 1
+	return count
+
 # The level a Condition is worn at, or 0 when it is not worn or is worn for turns.
 func level_of(condition: Condition) -> int:
 	return _worn.get(condition, 0) if condition.levelled() else 0
@@ -347,14 +361,20 @@ static func group_of(deed: Action) -> int:
 static func is_attack(deed: Action) -> bool:
 	return deed is Ability and (deed as Ability).basic
 
-# Which animation a deed calls for: its own pose, or a strike at a foe and a gesture otherwise.
-static func mood_of(deed: Action) -> StringName:
+# Which animation a deed calls for: its own pose, or by how it is delivered — a strike in melee,
+# a cast at range, and in place a cast at a foe and a gesture otherwise.
+static func mood_of(deed: Action, order: Order = null) -> StringName:
 	match deed.pose:
 		Action.Pose.CAST:
 			return &"cast"
 		Action.Pose.STRIKE:
 			return &"strike"
-	return &"strike" if deed.hostile() else &"deed"
+	match deed.delivered(order):
+		Action.Delivery.MELEE:
+			return &"strike"
+		Action.Delivery.RANGED:
+			return &"cast"
+	return &"cast" if deed.hostile() else &"deed"
 
 # The brain behind this unit, falling back to the brute when none is authored.
 func tactics() -> Tactics:
@@ -374,12 +394,12 @@ func collapse() -> void:
 # -------------------------------------------------------------------------------------------------
 
 # Pays for an Action: its Power and the Essence an empowered one adds; and since it acts, what
-# it wears until it next acts (Confluence) comes off.
+# it wears until it next acts (Confluence, or what lasts only this turn) comes off.
 func spend(amount: int, spirit: int = 0) -> void:
 	power = maxi(power - amount, 0)
 	essence = maxi(essence - spirit, 0)
 	for one: Condition in _worn.keys():
-		if one.wear == Condition.Wear.NEXT_ACTION:
+		if one.wear in [Condition.Wear.NEXT_ACTION, Condition.Wear.THIS_TURN]:
 			_worn.erase(one)
 	_tell()
 	pass
@@ -476,9 +496,13 @@ func tick_conditions() -> void:
 	pass
 
 # At the end of this unit's turn: every condition worn at a level loses one, and what clears when
-# the turn ends goes, except whatever landed during this very turn.
+# the turn ends goes, except whatever landed during this very turn; what lasts only this turn
+# goes whenever it landed.
 func wear_down() -> void:
 	for one: Condition in _worn.keys():
+		if one.wear == Condition.Wear.THIS_TURN:
+			_worn.erase(one)
+			continue
 		if _fresh.has(one):
 			continue
 		match one.wear:
