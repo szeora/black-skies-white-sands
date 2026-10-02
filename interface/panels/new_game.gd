@@ -77,6 +77,7 @@ func _build() -> void:
 	_face = load(FACES[0]) as Texture2D
 	for path: String in FACES:
 		var pip: Button = Button.new()
+		pip.theme_type_variation = &"Portrait"
 		pip.focus_mode = Control.FOCUS_ALL
 		pip.custom_minimum_size = Vector2.ONE * FACE_SIZE
 		pip.icon = load(path) as Texture2D
@@ -144,7 +145,7 @@ func _preview() -> String:
 	var skilled: PackedStringArray = []
 	for skill: Action in made.skills():
 		skilled.append(tr(skill.display_name))
-	return tr("%s\n%s     Life %d  Guard %d%%  Power %d  Essence %d") % [", ".join(skilled),
+	return tr("%s\n%s     Life %d  Guard %d  Power %d  Essence %d") % [", ".join(skilled),
 			made.attributes().line(), whole.life, whole.guard, whole.power, whole.essence]
 
 # Builds the Dreamer and hands them out to start the run.
@@ -161,6 +162,7 @@ func _on_begin() -> void:
 func _pip(nest: HBoxContainer, text: String) -> Button:
 	var pip: Button = Button.new()
 	pip.text = text
+	pip.theme_type_variation = &"Square"
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.custom_minimum_size = PIP_SIZE
 	nest.add_child(pip)

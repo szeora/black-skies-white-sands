@@ -783,7 +783,7 @@ func _check_hud() -> void:
 	var guard: Label = lead.find_child("Guard", true, false) as Label
 	_expect(discs.total == unit.vitals().power and discs.filled == unit.power
 			and stars.total == unit.vitals().essence and stars.filled == unit.essence
-			and stars.look == Pips.Look.STAR and guard.text.contains("%d%%" % unit.guard())
+			and stars.look == Pips.Look.STAR and guard.text.contains("%d Guard" % unit.guard())
 			and lead.theme == Widgets.SAND,
 			"each card reads its pools, Power in discs and Essence in stars, and the lead is "
 			+ "on the sand: %d of %d, %d of %d, %s" % [discs.filled, discs.total, stars.filled,

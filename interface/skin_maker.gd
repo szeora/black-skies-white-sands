@@ -204,11 +204,10 @@ static func _labels(made: Theme, kit: Kit) -> void:
 	pass
 
 # The words that stand straight on the world, each on a band of its own rather than an outline,
-# slanted forward, the same on either ground. A Nightmare's name stands on a pale band in ink, as
-# the Nightmares are the black side; the one aimed at turns gold.
+# slanted forward, the same on either ground. A Nightmare's name stands on a night band, edged in
+# the aim's gold while it can be aimed at and turned over onto the sand under the aim.
 static func _bands(made: Theme, kit: Kit) -> void:
 	var night: Color = Color(Palette.NIGHT, BAND_ALPHA)
-	var pale: Color = Color(Palette.DUNE, BAND_ALPHA)
 	_label_kind(made, &"Alert", kit.slab, LABEL_SIZE, Palette.MOON,
 			_slanted(Palette.NIGHTMARE, 12.0, 2.0))
 	_label_kind(made, &"Banner", kit.display, HEADING_SIZE, Palette.MOON,
@@ -221,14 +220,15 @@ static func _bands(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"Round", kit.display, NAME_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"Round", 8)
 	made.set_color(&"font_outline_color", &"Round", Color(Palette.SKY, 0.7))
-	_label_kind(made, &"PlateName", kit.slab, LABEL_SIZE, Palette.INK, _slanted(pale, 10.0, 1.0))
-	var lit: StyleBoxFlat = _slanted(pale, 10.0, 1.0)
+	_label_kind(made, &"PlateName", kit.slab, LABEL_SIZE, Palette.MOON,
+			_slanted(night, 10.0, 1.0))
+	var lit: StyleBoxFlat = _slanted(night, 10.0, 1.0)
 	lit.border_color = Palette.SORA
 	lit.border_width_top = 3
 	lit.content_margin_top = 4.0
-	_label_kind(made, &"PlateNameLit", kit.slab, LABEL_SIZE, Palette.INK, lit)
+	_label_kind(made, &"PlateNameLit", kit.slab, LABEL_SIZE, Palette.MOON, lit)
 	_label_kind(made, &"PlateNameAimed", kit.slab, LABEL_SIZE, Palette.INK,
-			_slanted(Palette.SORA, 10.0, 1.0))
+			_slanted(Palette.SAND, 10.0, 1.0))
 	_label_kind(made, &"IntentHarm", kit.slab, LABEL_SIZE, Palette.NIGHTMARE.lightened(0.2),
 			_slanted(night, 10.0, 1.0))
 	_label_kind(made, &"IntentAid", kit.slab, LABEL_SIZE, Palette.MOON, _slanted(night, 10.0, 1.0))
@@ -245,6 +245,14 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 	_button_kind(made, &"Button", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 16.0, 8.0),
 			_plate(kit, "focus", 16.0, 8.0), _plate(kit, "focus", 16.0, 8.0))
 	made.set_constant(&"h_separation", &"Button", 10)
+	_button_kind(made, &"Square", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 16.0, 8.0, false),
+			_plate(kit, "focus", 16.0, 8.0, false), _plate(kit, "focus", 16.0, 8.0, false))
+	_button_kind(made, &"Portrait", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 4.0, 4.0,
+			false), _plate(kit, "focus", 4.0, 4.0, false), _plate(kit, "focus", 4.0, 4.0, false))
+	for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color",
+			&"icon_hover_pressed_color", &"icon_focus_color", &"icon_disabled_color"]:
+		made.set_color(state, &"Portrait", Color.WHITE)
+	made.set_constant(&"icon_max_width", &"Portrait", 0)
 	for kind: StringName in [&"Warned", &"Listening"]:
 		made.set_type_variation(kind, &"Button")
 		made.set_color(&"font_color", kind, Palette.NIGHTMARE.lightened(0.2) if kind == &"Warned"
@@ -363,18 +371,18 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	made.set_constant(&"separation", &"HSeparator", 16)
 	pass
 
-# The bars: the party's Life in moonlight on the ground's own well, a Nightmare's in ink on a pale
-# one, as the two sides are.
+# The bars, every one of them Life: red on the ground's own well, and a Nightmare's on a night
+# band where it stands over the world.
 static func _gauges(made: Theme, kit: Kit) -> void:
 	made.set_stylebox(&"background", &"ProgressBar", _box(kit.well, 0.0, 0.0))
-	made.set_stylebox(&"fill", &"ProgressBar", _box(kit.fill, 0.0, 0.0))
+	made.set_stylebox(&"fill", &"ProgressBar", _box(Palette.LIFE, 0.0, 0.0))
 	made.set_font(&"font", &"ProgressBar", kit.figures)
 	made.set_font_size(&"font_size", &"ProgressBar", LABEL_SIZE)
 	made.set_color(&"font_color", &"ProgressBar", kit.text)
 	made.set_type_variation(&"GaugeFoe", &"ProgressBar")
-	made.set_stylebox(&"background", &"GaugeFoe", _box(Color(Palette.DUNE, BAND_ALPHA), 0.0,
+	made.set_stylebox(&"background", &"GaugeFoe", _box(Color(Palette.NIGHT, BAND_ALPHA), 0.0,
 			0.0))
-	made.set_stylebox(&"fill", &"GaugeFoe", _box(Palette.INK, 0.0, 0.0))
+	made.set_stylebox(&"fill", &"GaugeFoe", _box(Palette.LIFE, 0.0, 0.0))
 	made.set_color(&"font_color", &"GaugeFoe", Palette.MOON)
 	made.set_constant(&"outline_size", &"GaugeFoe", 4)
 	made.set_color(&"font_outline_color", &"GaugeFoe", Palette.INK)

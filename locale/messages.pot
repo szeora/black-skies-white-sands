@@ -41,7 +41,11 @@ msgstr ""
 msgid "%d Essence left"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:417
+#: interface/battle/party_cards.gd:193
+msgid "%d Guard"
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:418
 msgid "%d Power"
 msgstr ""
 
@@ -55,10 +59,6 @@ msgstr ""
 
 #: interface/panels/rest.gd:57
 msgid "%d wounds to mend, %d scars"
-msgstr ""
-
-#: interface/battle/party_cards.gd:193
-msgid "%d%% Guard"
 msgstr ""
 
 #: interface/pause/tabs/journal.gd:27
@@ -133,7 +133,7 @@ msgstr ""
 msgid "%s joins you"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:428
+#: interface/pause/tabs/sheet.gd:429
 msgid "%s reaches level %d: %d more Life, and a point into one attribute%s"
 msgstr ""
 
@@ -141,7 +141,7 @@ msgstr ""
 msgid "%s returns at %d Life"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:336
+#: interface/pause/tabs/sheet.gd:337
 msgid "%s returns to the profile"
 msgstr ""
 
@@ -189,15 +189,15 @@ msgstr ""
 msgid "%s, empowered"
 msgstr ""
 
-#: interface/panels/new_game.gd:147
-msgid "%s\n%s     Life %d  Guard %d%%  Power %d  Essence %d"
+#: interface/panels/new_game.gd:148
+msgid "%s\n%s     Life %d  Guard %d  Power %d  Essence %d"
 msgstr ""
 
 #: interface/panels/party.gd:71
 msgid "%s\n%s  level %d   %d / %d life%s"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:430
+#: interface/pause/tabs/sheet.gd:431
 msgid ", and a second Archetype"
 msgstr ""
 
@@ -269,7 +269,7 @@ msgstr ""
 msgid "A fall leaves a scar. Nobody dies."
 msgstr ""
 
-#: interface/battle/glossary.gd:19
+#: interface/battle/glossary.gd:23
 msgid "A fourth stack of an element bursts every stack of it at once, those there and those laid: a blow that grows faster than the stacks do, and the element's Condition at a level of that many."
 msgstr ""
 
@@ -433,7 +433,7 @@ msgstr ""
 msgid "Arcanist"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:391
+#: interface/pause/tabs/sheet.gd:392
 msgid "Archetype card"
 msgstr ""
 
@@ -453,7 +453,7 @@ msgstr ""
 msgid "Astraros"
 msgstr ""
 
-#: interface/battle/glossary.gd:28
+#: interface/battle/glossary.gd:32
 msgid "At none, the bearer falls, out of the fight, and is scarred by the blow's attribute."
 msgstr ""
 
@@ -469,7 +469,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:52 interface/panels/new_game.tscn:72 interface/pause/tabs/inventory.gd:368 interface/screens/title.gd:380
+#: core/settings.gd:52 interface/panels/new_game.tscn:73 interface/pause/tabs/inventory.gd:368 interface/screens/title.gd:382
 msgid "Back"
 msgstr ""
 
@@ -741,7 +741,7 @@ msgstr ""
 msgid "Circle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:380
+#: interface/pause/tabs/sheet.gd:381
 msgid "Class card"
 msgstr ""
 
@@ -789,7 +789,7 @@ msgstr ""
 msgid "Consumables"
 msgstr ""
 
-#: interface/screens/result.gd:43 interface/screens/result.tscn:48 interface/screens/title.gd:361
+#: interface/screens/result.gd:43 interface/screens/result.tscn:48 interface/screens/title.gd:363
 msgid "Continue"
 msgstr ""
 
@@ -973,7 +973,7 @@ msgstr ""
 msgid "Detonate"
 msgstr ""
 
-#: characters/attributes.gd:10 interface/battle/glossary.gd:36
+#: characters/attributes.gd:10 interface/battle/glossary.gd:40
 msgid "Dexterity"
 msgstr ""
 
@@ -1005,19 +1005,19 @@ msgstr ""
 msgid "Drink"
 msgstr ""
 
-#: interface/battle/glossary.gd:36
+#: interface/battle/glossary.gd:40
 msgid "Drives the blows it is named in, adds to Guard, and decides who acts first."
 msgstr ""
 
-#: interface/battle/glossary.gd:36
+#: interface/battle/glossary.gd:40
 msgid "Drives the blows it is named in, and adds to Life."
 msgstr ""
 
-#: interface/battle/glossary.gd:36
+#: interface/battle/glossary.gd:40
 msgid "Drives what it is named in, and adds to Essence."
 msgstr ""
 
-#: interface/battle/glossary.gd:36
+#: interface/battle/glossary.gd:40
 msgid "Drives what it is named in, and adds to Power."
 msgstr ""
 
@@ -1077,7 +1077,7 @@ msgstr ""
 msgid "Empower"
 msgstr ""
 
-#: interface/battle/glossary.gd:19 interface/battle/hud.gd:386 interface/battle/hud.gd:454
+#: interface/battle/glossary.gd:23 interface/battle/hud.gd:386 interface/battle/hud.gd:454
 msgid "Empowered"
 msgstr ""
 
@@ -1105,8 +1105,12 @@ msgstr ""
 msgid "Entanglement"
 msgstr ""
 
-#: characters/vitals.gd:15 interface/battle/glossary.gd:28
+#: characters/vitals.gd:15 interface/battle/glossary.gd:32
 msgid "Essence"
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:89
+msgid "Essence %d / %d"
 msgstr ""
 
 #: items/library/essence_potion.tres:7
@@ -1181,7 +1185,7 @@ msgstr ""
 msgid "Eviscerate"
 msgstr ""
 
-#: interface/screens/title.gd:366
+#: interface/screens/title.gd:368
 msgid "Exit"
 msgstr ""
 
@@ -1301,8 +1305,12 @@ msgstr ""
 msgid "Grenade"
 msgstr ""
 
-#: interface/battle/glossary.gd:28
+#: interface/battle/glossary.gd:32
 msgid "Guard"
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:87
+msgid "Guard %d"
 msgstr ""
 
 #: characters/roster/gwendolyn.tres:25
@@ -1457,7 +1465,7 @@ msgstr ""
 msgid "Inspired"
 msgstr ""
 
-#: characters/attributes.gd:10 interface/battle/glossary.gd:36
+#: characters/attributes.gd:10 interface/battle/glossary.gd:40
 msgid "Intellect"
 msgstr ""
 
@@ -1465,7 +1473,7 @@ msgstr ""
 msgid "Interact"
 msgstr ""
 
-#: interface/panels/new_game.tscn:78
+#: interface/panels/new_game.tscn:80
 msgid "Into the desert"
 msgstr ""
 
@@ -1573,12 +1581,12 @@ msgstr ""
 msgid "Leviathan"
 msgstr ""
 
-#: characters/vitals.gd:15 interface/battle/glossary.gd:28
+#: characters/vitals.gd:15 interface/battle/glossary.gd:32
 msgid "Life"
 msgstr ""
 
 #: interface/pause/tabs/sheet.gd:86
-msgid "Life %d / %d   Guard %d%%   Power %d   Essence %d / %d"
+msgid "Life %d / %d"
 msgstr ""
 
 #: items/library/life_potion.tres:7
@@ -1609,7 +1617,7 @@ msgstr ""
 msgid "Load"
 msgstr ""
 
-#: interface/screens/title.gd:364
+#: interface/screens/title.gd:366
 msgid "Load Game"
 msgstr ""
 
@@ -1805,7 +1813,7 @@ msgstr ""
 msgid "Neither are the Nightmares."
 msgstr ""
 
-#: interface/screens/title.gd:362
+#: interface/screens/title.gd:364
 msgid "New Game"
 msgstr ""
 
@@ -1821,7 +1829,7 @@ msgstr ""
 msgid "Night"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:408
+#: interface/pause/tabs/sheet.gd:409
 msgid "No attributes"
 msgstr ""
 
@@ -1913,7 +1921,7 @@ msgstr ""
 msgid "Oracle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:319
+#: interface/pause/tabs/sheet.gd:320
 msgid "Outfit"
 msgstr ""
 
@@ -1953,7 +1961,7 @@ msgstr ""
 msgid "Pad up"
 msgstr ""
 
-#: interface/battle/glossary.gd:28
+#: interface/battle/glossary.gd:32
 msgid "Paid for every Action and Skill. Refills at the start of every turn."
 msgstr ""
 
@@ -1973,15 +1981,15 @@ msgstr ""
 msgid "Party  %d / %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:139
+#: interface/pause/tabs/sheet.gd:140
 msgid "Party level %d    %d experience toward the next"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:412
+#: interface/pause/tabs/sheet.gd:413
 msgid "Passive"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:93
+#: interface/pause/tabs/sheet.gd:94
 msgid "Passives: %s"
 msgstr ""
 
@@ -2209,8 +2217,12 @@ msgstr ""
 msgid "Poison"
 msgstr ""
 
-#: characters/vitals.gd:15 interface/battle/glossary.gd:28
+#: characters/vitals.gd:15 interface/battle/glossary.gd:32
 msgid "Power"
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:88
+msgid "Power %d"
 msgstr ""
 
 #: items/library/power_potion.tres:7
@@ -2241,7 +2253,7 @@ msgstr ""
 msgid "Prism"
 msgstr ""
 
-#: characters/attributes.gd:10 interface/battle/glossary.gd:36
+#: characters/attributes.gd:10 interface/battle/glossary.gd:40
 msgid "Psyche"
 msgstr ""
 
@@ -2265,7 +2277,7 @@ msgstr ""
 msgid "RETURNS"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:372
+#: interface/pause/tabs/sheet.gd:373
 msgid "Race card"
 msgstr ""
 
@@ -2381,11 +2393,11 @@ msgstr ""
 msgid "Rings"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:324
+#: interface/pause/tabs/sheet.gd:325
 msgid "Rings %d of %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:326
+#: interface/pause/tabs/sheet.gd:327
 msgid "Rings are changed on the Inventory page."
 msgstr ""
 
@@ -2477,7 +2489,7 @@ msgstr ""
 msgid "Scales"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:107
+#: interface/pause/tabs/sheet.gd:108
 msgid "Scars: %s"
 msgstr ""
 
@@ -2517,7 +2529,7 @@ msgstr ""
 msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, laying 1 Blood with every bite, and the target deals a quarter less to anyone but you."
 msgstr ""
 
-#: interface/pause/settings_window.tscn:26 interface/screens/title.gd:365
+#: interface/pause/settings_window.tscn:26 interface/screens/title.gd:367
 msgid "Settings"
 msgstr ""
 
@@ -2577,7 +2589,7 @@ msgstr ""
 msgid "Slot %d    %s"
 msgstr ""
 
-#: interface/screens/title.gd:377
+#: interface/screens/title.gd:379
 msgid "Slot %d  %s"
 msgstr ""
 
@@ -2621,7 +2633,7 @@ msgstr ""
 msgid "Spark"
 msgstr ""
 
-#: interface/battle/glossary.gd:28
+#: interface/battle/glossary.gd:32
 msgid "Spent to empower an Action or a Skill. Comes back only on a Rest or with an item."
 msgstr ""
 
@@ -2665,7 +2677,7 @@ msgstr ""
 msgid "Stone pine"
 msgstr ""
 
-#: characters/attributes.gd:10 interface/battle/glossary.gd:36
+#: characters/attributes.gd:10 interface/battle/glossary.gd:40
 msgid "Strength"
 msgstr ""
 
@@ -2717,7 +2729,7 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:471
+#: interface/pause/tabs/sheet.gd:472
 msgid "Take level %d"
 msgstr ""
 
@@ -2745,7 +2757,7 @@ msgstr ""
 msgid "Takes the last stack off every ally, and restores 3 Life to each of them for every stack taken."
 msgstr ""
 
-#: world/overworld.gd:205
+#: world/overworld.gd:203
 msgid "Talk with %s"
 msgstr ""
 
@@ -2757,7 +2769,7 @@ msgstr ""
 msgid "Texture filtering"
 msgstr ""
 
-#: interface/pause/tabs/system.gd:134 interface/screens/title.gd:397
+#: interface/pause/tabs/system.gd:134 interface/screens/title.gd:399
 msgid "That save could not be read."
 msgstr ""
 
@@ -2809,7 +2821,7 @@ msgstr ""
 msgid "The night went unkept."
 msgstr ""
 
-#: interface/battle/glossary.gd:19
+#: interface/battle/glossary.gd:23
 msgid "The other form of an Action or a Skill, which spending Essence on it turns it into."
 msgstr ""
 
@@ -2833,7 +2845,7 @@ msgstr ""
 msgid "The shard's light settles on your side."
 msgstr ""
 
-#: interface/battle/glossary.gd:28
+#: interface/battle/glossary.gd:32
 msgid "The share of every blow the bearer ignores."
 msgstr ""
 
@@ -2897,7 +2909,7 @@ msgstr ""
 msgid "Toriad"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:120 world/overworld.gd:280
+#: interface/pause/tabs/map.gd:120 world/overworld.gd:278
 msgid "Tower"
 msgstr ""
 
@@ -2909,7 +2921,7 @@ msgstr ""
 msgid "Tower level %d\n%d Sora held\n%d Sora to raise it"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:103
+#: interface/pause/tabs/sheet.gd:104
 msgid "Traits: %s"
 msgstr ""
 
@@ -3121,7 +3133,7 @@ msgstr ""
 msgid "Weightless"
 msgstr ""
 
-#: interface/battle/glossary.gd:19
+#: interface/battle/glossary.gd:23
 msgid "What a Nightmare's weaknesses wear down. At none it is Broken: it loses its next turn and takes half again the damage until then."
 msgstr ""
 
@@ -3225,11 +3237,11 @@ msgstr ""
 msgid "blown away"
 msgstr ""
 
-#: interface/battle/glossary.gd:19
+#: interface/battle/glossary.gd:23
 msgid "burst"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:316
+#: interface/pause/tabs/sheet.gd:317
 msgid "cards and story"
 msgstr ""
 
@@ -3277,11 +3289,11 @@ msgstr ""
 msgid "nobody"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:476 interface/pause/tabs/sheet.gd:107 interface/screens/result.gd:31
+#: interface/pause/tabs/inventory.gd:476 interface/pause/tabs/sheet.gd:108 interface/screens/result.gd:31
 msgid "none"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:103
+#: interface/pause/tabs/sheet.gd:104
 msgid "none yet"
 msgstr ""
 
@@ -3297,7 +3309,7 @@ msgstr ""
 msgid "places pins"
 msgstr ""
 
-#: interface/battle/glossary.gd:19
+#: interface/battle/glossary.gd:23
 msgid "poise"
 msgstr ""
 

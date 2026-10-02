@@ -202,11 +202,13 @@ func _ledger() -> PanelContainer:
 	stack.add_child(_cap)
 	_power = Pips.new()
 	_power.name = "Power"
+	_power.tint = Palette.POWER
 	_power.per_row = PIPS_ACROSS
 	_power.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	stack.add_child(_power)
 	_essence = Pips.new()
 	_essence.name = "Essence"
+	_essence.tint = Palette.ESSENCE
 	_essence.look = Pips.Look.STAR
 	_essence.per_row = PIPS_ACROSS
 	_essence.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

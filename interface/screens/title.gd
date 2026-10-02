@@ -86,6 +86,8 @@ func open_menu() -> void:
 	prompt.hide()
 	slate.hide()
 	new_game.hide()
+	upper.show()
+	lower.show()
 	menu.show()
 	_build_menu()
 	pass
@@ -406,6 +408,8 @@ func _on_new() -> void:
 	_moment = Moment.ORIGIN
 	menu.hide()
 	slate.hide()
+	upper.hide()
+	lower.hide()
 	notice.text = ""
 	new_game.open()
 	pass

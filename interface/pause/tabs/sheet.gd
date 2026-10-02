@@ -83,9 +83,10 @@ func describe(one: Character, save_data: SaveData) -> String:
 		marks.append(tinted("%s %d" % [tr(Attributes.NAMES[kind]), score.value(kind)],
 				Attributes.TINTS[kind]))
 	out.append("   ".join(marks))
-	out.append(tr("Life %d / %d   Guard %d%%   Power %d   Essence %d / %d") % [one.life(),
-			whole.life, mini(whole.guard, Entity.GUARD_MOST), whole.power, one.essence(),
-			whole.essence])
+	out.append("   ".join([tinted(tr("Life %d / %d") % [one.life(), whole.life], Palette.LIFE),
+			tinted(tr("Guard %d") % mini(whole.guard, Entity.GUARD_MOST), Palette.GUARD),
+			tinted(tr("Power %d") % whole.power, Palette.POWER),
+			tinted(tr("Essence %d / %d") % [one.essence(), whole.essence], Palette.ESSENCE)]))
 	out.append("")
 	var rules: PackedStringArray = []
 	for rule: Passive in one.passives():

@@ -32,9 +32,16 @@ const ZOOM_MOST: float = 12.0
 const ZOOM_STEP: float = 1.25
 const DRAG_FROM: float = 4.0
 const PAN_GESTURE: float = 12.0
-const NORTH_SIZE: int = 15
+const BEZEL_WIDE: float = 22.0
+const BEZEL_TINT: Color = Palette.NIGHT
+const RIM_TINT: Color = Palette.MOON
+const TICK_TINT: Color = Palette.STONE
+const TICKS: int = 24
+const TICKS_A_POINT: int = 6
+const CARDINALS: Array[String] = ["N", "E", "S", "W"]
+const CARDINAL_SIZE: int = 15
 const NORTH_TINT: Color = Palette.MOON
-const NORTH_INSET: float = 13.0
+const CARDINAL_TINT: Color = Palette.DUSK
 
 # -------------------------------------------------------------------------------------------------
 
@@ -142,9 +149,7 @@ func _draw() -> void:
 		tints.append(Color.WHITE)
 	draw_colored_polygon(outline, BACK_TINT)
 	draw_polygon(outline, tints, sheet, SHEET)
-	if circular:
-		draw_arc(size * 0.5, _radius() - 1.0, 0.0, TAU, ROUND_POINTS, EDGE_TINT, 2.0, true)
-	else:
+	if not circular:
 		draw_rect(Rect2(Vector2.ZERO, size), EDGE_TINT, false, 2.0)
 	var letters: Font = ThemeDB.fallback_font
 	for pin: Vector2 in pins:
@@ -167,13 +172,35 @@ func _draw() -> void:
 		if naming and not one.called.is_empty():
 			draw_string(letters, spot + Vector2(one.wide + 4.0, NAME_LIFT), one.called,
 					HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, one.tint)
-	if follow and circular:
-		var north: Vector2 = size * 0.5 + Vector2.UP.rotated(deg_to_rad(turn)) \
-				* (_radius() - NORTH_INSET)
-		draw_string_outline(letters, north + Vector2(-5.0, 5.0), "N", HORIZONTAL_ALIGNMENT_LEFT,
-				-1.0, NORTH_SIZE, 4, BACK_TINT)
-		draw_string(letters, north + Vector2(-5.0, 5.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-				NORTH_SIZE, NORTH_TINT)
+	if circular:
+		_draw_bezel()
+	pass
+
+# The corner map's bezel, a compass ring round the sheet: a dark band edged in moonlight inside,
+# ticks round it, and the four cardinal points on it, north the brightest, turning as the map does.
+func _draw_bezel() -> void:
+	var middle_at: Vector2 = size * 0.5
+	var outer: float = _radius()
+	var band: float = outer - BEZEL_WIDE * 0.5
+	draw_arc(middle_at, band, 0.0, TAU, ROUND_POINTS, BEZEL_TINT, BEZEL_WIDE, true)
+	draw_arc(middle_at, outer - BEZEL_WIDE, 0.0, TAU, ROUND_POINTS, RIM_TINT, 2.0, true)
+	draw_arc(middle_at, outer - 0.5, 0.0, TAU, ROUND_POINTS, TICK_TINT, 1.0, true)
+	for step: int in range(TICKS):
+		if step % TICKS_A_POINT == 0:
+			continue
+		var way: Vector2 = Vector2.UP.rotated(TAU * float(step) / TICKS + deg_to_rad(turn))
+		draw_line(middle_at + way * (band - 3.0), middle_at + way * (band + 3.0), TICK_TINT, 1.0,
+				true)
+	var face: Font = get_theme_font(&"font", &"Tag")
+	for index: int in range(CARDINALS.size()):
+		var way: Vector2 = Vector2.UP.rotated(TAU * 0.25 * float(index) + deg_to_rad(turn))
+		var word: String = CARDINALS[index]
+		var wide: Vector2 = face.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+				CARDINAL_SIZE)
+		var spot: Vector2 = middle_at + way * band + Vector2(-wide.x * 0.5,
+				(face.get_ascent(CARDINAL_SIZE) - face.get_descent(CARDINAL_SIZE)) * 0.5)
+		draw_string(face, spot, word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, CARDINAL_SIZE,
+				NORTH_TINT if index == 0 else CARDINAL_TINT)
 	pass
 
 # A mark drawn as an arrow pointing along a way on the map, edged so it reads on any ground.

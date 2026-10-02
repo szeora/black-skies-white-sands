@@ -1352,7 +1352,7 @@ World (Node3D)
 │   ├── Golems1..5 (EnemyGroup, dormant)    lying in wait as boulders in the mountains' basins
 │   └── Relic1..4
 ├── Battle                           only while a fight is staged
-├── Hud (WorldHud)                   day, Sora, the interact prompt, news, the corner map
+├── Hud (WorldHud)                   Sora, the interact prompt, news, the corner map
 ├── Conversation                     the Hades-style talk (§17a)
 └── Overlay/Service (ServicePanel)   what an NPC does after the talk
 ```
@@ -1497,12 +1497,15 @@ World (Node3D)
   with the camera** (`turn` = the camera's bearing, handed in by `WorldHud.draw_map()`), so up on
   the map is always the way the camera looks — or, with the Graphics page's *Map turns with the
   camera* off (`Settings.map_turns`), held still with north up (`turn` 0). It sits flush in the
-  screen's top-right corner, an **N** on its rim shows where north lies either way, and the party
-  is drawn as an arrow pointing the way the leader faces (`MapMark.facing()`). The pause menu's Map page shows the whole sheet and
+  screen's top-right corner inside a **compass bezel** (`_draw_bezel()`: a night band edged in
+  moonlight, ticks round it and the four cardinal points on it, north the brightest, turning with
+  the map), and **it shows only the way**: the Tower and the party, drawn as an arrow pointing the
+  way the leader faces (`MapMark.facing()`), never a pack or a relic (Roberto, October 2026:
+  "just an orientation visual"; `Overworld._map_marks()`). The pause menu's Map page shows the whole sheet and
   **zooms and drags** like an image program's hand tool: the wheel and a pinch zoom round the
   pointer (`zoom_at()`, up to `ZOOM_MOST` 12×), a drag or a two-finger swipe slides it
-  (`pan_by()`), held on the sheet, and a click that did not drag sets or lifts a pin; buttons zoom
-  and show the whole map again for a controller. The sheet is drawn as one textured polygon (the
+  (`pan_by()`), held on the sheet, and in marker mode (`marking`) a click that did not drag sets
+  or lifts a pin; the page's own keys zoom and show the whole map again (§17). The sheet is drawn as one textured polygon (the
   circle, or the page's rectangle) whose corners carry the sheet's coordinates, so turning,
   zooming and panning are all one mapping.
   **The sheet is turned to the camera**, because the Eye looks along a 45° bearing and a north-up map
@@ -2269,11 +2272,13 @@ in focus turns over onto the sand** (`SAND`, in ink); text is moonlight on the s
 sand; and **the frame carries no colour of its own**, so the colours the data authors (the
 attributes, the elements, the Conditions, the classes) are the only colour a player reads, shown
 as a dot or a badge beside a word rather than in its ink, so they read on either ground. **The
-two sides are white and black** (Roberto, October 2026: blue and red were colours the classes,
-archetypes and attributes wear): the party's Life is moonlight on the dark, a Nightmare's is ink
-on a pale band and its name in ink on pale, its turn-order stripe ink edged in moonlight. Red is
-kept for harm and danger (`NIGHTMARE`: an intent that hurts, a reason a card is barred, the alert
-over a targeted ally, the aim mark on a foe), gold for the Sora and the aim (`SORA`), and the
+four pools wear the colours of the attributes that feed them** (Roberto, October 2026): Life red
+(`LIFE`, every bar in the game, a Nightmare's on a night band), Power blue (`POWER`, its discs),
+Essence yellow (`ESSENCE`, its stars) and Guard green (`GUARD`, a dot before the figure, shown as
+a plain number, never a percentage), in the cards, the sheet and the glossary alike. **The two
+sides are white and black only on the turn order's stripes** (the party's moonlight, a
+Nightmare's ink edged in moonlight). Red is also harm and danger (`NIGHTMARE`: an intent that
+hurts, a reason a card is barred, the alert over a targeted ally, the aim mark on a foe), gold for the Sora and the aim (`SORA`), and the
 Tower's blue (`TOWER`) for the Tower alone. **Surfaces are flat colours** (Roberto, October 2026:
 gradients are uglier, and cut corners were weird): **anything holding text or a picture is a
 square plate** (cards, the battle's options, plates, rows, portraits, every window and whole

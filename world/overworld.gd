@@ -13,8 +13,6 @@ const WADE_LIMIT: float = 0.2
 const PACK_STEEP: float = 40.0
 const HOME_TINT: Color = Color(0.72, 0.66, 0.9)
 const PARTY_TINT: Color = Palette.MOON
-const FOE_TINT: Color = Palette.INK
-const RELIC_TINT: Color = Palette.SORA
 const PARTY_WIDE: float = 5.0
 const MARK_WIDE: float = 4.0
 const SEA_FLOOR: Vector3 = Vector3(96.0, 1.0, 96.0)
@@ -274,18 +272,10 @@ func _mark_stage(standing: bool) -> void:
 			Vector2(Battle.FOOTPRINT.x, Battle.FOOTPRINT.z) * 0.5)
 	pass
 
-# The corner map's marks: the tower, the packs (but not those lying in wait as rocks), the relics
-# and the party.
+# The corner map's marks, which are there to find one's way and nothing else: the tower and the
+# party, never a pack or a relic (Roberto, October 2026).
 func _map_marks() -> Array[MapMark]:
 	var roll: Array[MapMark] = [MapMark.of(Vector2.ZERO, tr("Tower"), HOME_TINT, MARK_WIDE)]
-	for group: EnemyGroup in _groups:
-		if is_instance_valid(group) and not group.lurking():
-			roll.append(MapMark.of(Vector2(group.global_position.x, group.global_position.z),
-					"", FOE_TINT, MARK_WIDE))
-	for shard: Pickup in _shards:
-		if is_instance_valid(shard) and not shard.is_queued_for_deletion():
-			roll.append(MapMark.of(Vector2(shard.global_position.x, shard.global_position.z),
-					"", RELIC_TINT, MARK_WIDE))
 	var ahead: Vector3 = Walker.flat(-player.global_basis.z)
 	roll.append(MapMark.of(Vector2(player.global_position.x, player.global_position.z),
 			"", PARTY_TINT, PARTY_WIDE).facing(Vector2(ahead.x, ahead.z)))

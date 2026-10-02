@@ -190,7 +190,7 @@ func _pools(index: int, unit: Entity) -> void:
 	var up: bool = unit.alive()
 	_powers[index].show_count(whole.power if up else 0, unit.power)
 	_essences[index].show_count(whole.essence if up else 0, unit.essence)
-	_guards[index].text = tr("%d%% Guard") % unit.guard() if up else tr("Unconscious")
+	_guards[index].text = tr("%d Guard") % unit.guard() if up else tr("Unconscious")
 	pass
 
 # Refills a card's marks: an icon for every element stack and a chip for every Condition.
@@ -284,10 +284,12 @@ func _card(unit: Entity) -> PanelContainer:
 	lines.add_child(pools)
 	var power: Pips = Pips.new()
 	power.name = "Power"
+	power.tint = Palette.POWER
 	power.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pools.add_child(power)
 	var essence: Pips = Pips.new()
 	essence.name = "Essence"
+	essence.tint = Palette.ESSENCE
 	essence.look = Pips.Look.STAR
 	essence.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pools.add_child(essence)
@@ -295,6 +297,9 @@ func _card(unit: Entity) -> PanelContainer:
 	foot.mouse_filter = Control.MOUSE_FILTER_PASS
 	foot.add_theme_constant_override(&"separation", 8)
 	lines.add_child(foot)
+	var shield: Badge = Badge.of(Palette.GUARD, 10.0)
+	shield.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(shield)
 	var guard: Label = Widgets.text_in("", &"Caption")
 	guard.name = "Guard"
 	guard.uppercase = true

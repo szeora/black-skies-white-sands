@@ -27,11 +27,15 @@ const STONE: Color = Color(0.37, 0.35, 0.44)
 
 # -------------------------------------------------------------------------------------------------
 
-# The signals. The sides are moonlight and ink, as the game's name is: the party white, the
-# Nightmares black, so no colour a class, an archetype or an attribute wears ever means a side.
-# Red is kept for harm and danger, gold for money and the aim, and the Tower's blue for the
-# Tower itself.
+# The signals. The four pools wear the colours of the attributes that feed them: Life red
+# (Strength), Power blue (Intellect), Essence yellow (Psyche), Guard green (Dexterity). The sides
+# are moonlight and ink only on the turn order's stripes, as the game's name is. Red is also
+# harm and danger, gold money and the aim, and the Tower's blue the Tower itself.
 
+const LIFE: Color = Color(0.86, 0.3, 0.28)
+const POWER: Color = Color(0.34, 0.52, 0.9)
+const ESSENCE: Color = Color(0.94, 0.8, 0.3)
+const GUARD: Color = Color(0.36, 0.72, 0.4)
 const TOWER: Color = Color(0.25, 0.42, 1.0)
 const NIGHTMARE: Color = Color(0.9, 0.28, 0.3)
 const SORA: Color = Color(1.0, 0.84, 0.4)

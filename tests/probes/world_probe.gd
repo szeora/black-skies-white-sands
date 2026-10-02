@@ -196,8 +196,9 @@ func _ready() -> void:
 	world.hud.draw_map(world._map_marks(), leader, camera.bearing)
 	await _frames(2)
 	var map: WorldMap = world.hud.map
-	_expect(map.visible and map.marks.size() >= 5,
-			"the corner map marks the tower, the party and what roams: %d" % map.marks.size())
+	_expect(map.visible and map.marks.size() == 2,
+			"the corner map marks only the tower and the party, to find one's way by: %d"
+			% map.marks.size())
 	_expect(map.follow and map.to_pixels(leader).distance_to(map.size * 0.5) < 1.0,
 			"the leader stands at the middle of the corner map: %s" % map.to_pixels(leader))
 	var home_spot: Vector2 = map.to_pixels(Vector2.ZERO)

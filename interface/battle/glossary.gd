@@ -16,6 +16,10 @@ extends RefCounted
 
 const CONDITIONS: String = "res://characters/conditions/"
 const NO_TINT: Color = Color.TRANSPARENT
+const POOL_TINTS: Dictionary[String, Color] = {
+	"Power": Palette.POWER, "Essence": Palette.ESSENCE, "Guard": Palette.GUARD,
+	"Life": Palette.LIFE,
+}
 const RULES: Dictionary[String, String] = {
 	"burst": "A fourth stack of an element bursts every stack of it at once, those there and "
 			+ "those laid: a blow that grows faster than the stacks do, and the element's "
@@ -68,7 +72,7 @@ static func entries() -> Dictionary[String, Dictionary]:
 	for word: String in RULES:
 		_entries[word] = {"text": RULES[word], "kind": "Rule", "tint": NO_TINT}
 	for word: String in POOLS:
-		_entries[word] = {"text": POOLS[word], "kind": "Pool", "tint": NO_TINT}
+		_entries[word] = {"text": POOLS[word], "kind": "Pool", "tint": POOL_TINTS[word]}
 	for kind: Attributes.Kind in Attributes.NAMES:
 		var word: String = Attributes.NAMES[kind]
 		_entries[word] = {"text": ATTRIBUTES[word], "kind": "Attribute",
