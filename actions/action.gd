@@ -149,4 +149,5 @@ func lent(order: Order, action: Ability, battle: Battle) -> Outcome:
 	made.flows = done.flows
 	made.doses = done.doses
 	made.effects = done.effects
-	return made
+	made.changes = done.changes
+	return made if not made.barren() else Outcome.refused(order)

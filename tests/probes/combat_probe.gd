@@ -31,10 +31,10 @@ func _ready() -> void:
 	_check_break(battle)
 	_check_falls(battle)
 	await _drop(battle)
-	battle = await _stage()
+	battle = await _stage(false)
 	await _check_staging(battle)
 	await _drop(battle)
-	battle = await _stage()
+	battle = await _stage(false)
 	battle.set_process(true)
 	await _autoplay(battle)
 	await _drop(battle)
@@ -332,8 +332,9 @@ func _field(battle: Battle) -> String:
 				unit.poise, unit.stacks, unit.worn().size()])
 	return "|".join(bits)
 
-# A standalone battle, staged and held still for checks that drive it by hand.
-func _stage() -> Battle:
+# A standalone battle, staged and held still for checks that drive it by hand, its riders on
+# foot unless told otherwise, so the checks of the rules themselves read plain numbers.
+func _stage(afoot: bool = true) -> Battle:
 	var battle: Battle = BATTLE.instantiate() as Battle
 	get_tree().root.add_child(battle)
 	await _frames(2)
@@ -341,6 +342,10 @@ func _stage() -> Battle:
 	battle.cycle.rush()
 	battle.formation.arrange()
 	battle.face_all()
+	for unit: Entity in battle.units():
+		if afoot:
+			unit.mounted = false
+			unit.mount_life = 0
 	return battle
 
 # That an action is acted out as it is delivered, with the outcome landing where the acting says:

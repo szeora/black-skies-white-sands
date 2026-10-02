@@ -13,19 +13,19 @@ msgstr ""
 msgid "   (%d to take)"
 msgstr ""
 
-#: actions/outcome.gd:122
+#: actions/outcome.gd:131
 msgid "  (%d crit, %d%%)"
 msgstr ""
 
-#: actions/outcome.gd:126
+#: actions/outcome.gd:135
 msgid "  KO"
 msgstr ""
 
-#: battle/battle.gd:213
+#: battle/battle.gd:270
 msgid " on %s"
 msgstr ""
 
-#: battle/battle.gd:215
+#: battle/battle.gd:272
 msgid " on every enemy"
 msgstr ""
 
@@ -33,7 +33,7 @@ msgstr ""
 msgid "!  Targeted by %s"
 msgstr ""
 
-#: battle/battle.gd:509
+#: battle/battle.gd:573
 msgid "%d %s burst on %s"
 msgstr ""
 
@@ -85,12 +85,16 @@ msgstr ""
 msgid "%s  %s joins the tower."
 msgstr ""
 
-#: battle/battle.gd:514
+#: battle/battle.gd:578
 msgid "%s %s on %s"
 msgstr ""
 
-#: battle/battle.gd:507
+#: battle/battle.gd:571
 msgid "%s BURST %d"
+msgstr ""
+
+#: actions/records/state_change.gd:85
+msgid "%s acts at once"
 msgstr ""
 
 #: interface/battle/hud.gd:568
@@ -113,11 +117,15 @@ msgstr ""
 msgid "%s burst"
 msgstr ""
 
+#: actions/records/state_change.gd:80
+msgid "%s changes shape"
+msgstr ""
+
 #: interface/pause/tabs/inventory.gd:343
 msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
 msgstr ""
 
-#: battle/battle.gd:455
+#: battle/battle.gd:514
 msgid "%s falls"
 msgstr ""
 
@@ -125,7 +133,7 @@ msgstr ""
 msgid "%s fell on day %d, the journey is over"
 msgstr ""
 
-#: battle/battle.gd:332
+#: battle/battle.gd:389
 msgid "%s is Broken"
 msgstr ""
 
@@ -141,6 +149,14 @@ msgstr ""
 msgid "%s reaches level %d: %d more Life, and a point into one attribute%s"
 msgstr ""
 
+#: actions/records/state_change.gd:84
+msgid "%s returns at %d Life"
+msgstr ""
+
+#: actions/records/state_change.gd:82
+msgid "%s sets their companion on %s"
+msgstr ""
+
 #: actions/records/reward.gd:28
 msgid "%s spent"
 msgstr ""
@@ -153,15 +169,15 @@ msgstr ""
 msgid "%s to go back"
 msgstr ""
 
-#: battle/battle.gd:219
+#: battle/battle.gd:276
 msgid "%s uses %s%s"
 msgstr ""
 
-#: battle/battle.gd:217
+#: battle/battle.gd:274
 msgid "%s uses %s, empowered,%s"
 msgstr ""
 
-#: actions/outcome.gd:125
+#: actions/outcome.gd:134
 msgid "%s%s  %d damage%s%s%s"
 msgstr ""
 
@@ -261,6 +277,26 @@ msgstr ""
 msgid "A mystical being of the occult born out of the shadows of the night."
 msgstr ""
 
+#: characters/summons/familiar.tres:11
+msgid "A placeholder for every Summoner's creature: the characters' model in magenta."
+msgstr ""
+
+#: actions/library/summons/summon_1.tres:9
+msgid "A placeholder for the first Action of a summoned creature."
+msgstr ""
+
+#: actions/library/shapes/beast_1.tres:20 actions/library/shapes/beast_1.tres:9
+msgid "A placeholder for the first Skill of a Druid's shape."
+msgstr ""
+
+#: actions/library/summons/summon_2.tres:21
+msgid "A placeholder for the second Action of a summoned creature."
+msgstr ""
+
+#: actions/library/shapes/beast_2.tres:19 actions/library/shapes/beast_2.tres:9
+msgid "A placeholder for the second Skill of a Druid's shape."
+msgstr ""
+
 #: characters/races/drake.tres:11
 msgid "A primordial being of the elements born out of the malevolence of the world."
 msgstr ""
@@ -293,7 +329,7 @@ msgstr ""
 msgid "Absolve"
 msgstr ""
 
-#: characters/entity.gd:32
+#: characters/entity.gd:39
 msgid "Actions"
 msgstr ""
 
@@ -329,12 +365,16 @@ msgstr ""
 msgid "Always, {dreamer}."
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:65
 msgid "Ambient occlusion"
 msgstr ""
 
 #: actions/library/classes/wizard_amplify.tres:19 actions/library/classes/wizard_amplify.tres:33
 msgid "Amplify"
+msgstr ""
+
+#: characters/passives/companion.tres:10
+msgid "An animal fights at their side and walks beside the party. It takes no turns and is never a target; after every Action or Skill they land on one enemy, it bites that enemy."
 msgstr ""
 
 #: interface/pause/tabs/inventory.gd:325
@@ -393,11 +433,11 @@ msgstr ""
 msgid "Avert"
 msgstr ""
 
-#: battle/action_runner.gd:452
+#: battle/action_runner.gd:478
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:75 interface/panels/new_game.tscn:92 interface/pause/tabs/inventory.gd:370 interface/screens/title.gd:369
+#: core/settings.gd:76 interface/panels/new_game.tscn:92 interface/pause/tabs/inventory.gd:370 interface/screens/title.gd:369
 msgid "Back"
 msgstr ""
 
@@ -421,36 +461,44 @@ msgstr ""
 msgid "Bare stone, waiting to be furnished."
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Battle: Empower"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Battle: End Turn"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Battle: first entry"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Battle: fourth entry"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Battle: next target"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Battle: previous target"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Battle: second entry"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Battle: third entry"
+msgstr ""
+
+#: actions/library/shapes/beast_1.tres:19 actions/library/shapes/beast_1.tres:8
+msgid "Beast Skill I"
+msgstr ""
+
+#: actions/library/shapes/beast_2.tres:18 actions/library/shapes/beast_2.tres:8
+msgid "Beast Skill II"
 msgstr ""
 
 #: characters/nightmares/behemoth.tres:22
@@ -469,7 +517,7 @@ msgstr ""
 msgid "Berlewyg"
 msgstr ""
 
-#: actions/library/nightmares/leviathan_bite.tres:7
+#: actions/library/companions/bite.tres:8 actions/library/nightmares/leviathan_bite.tres:7
 msgid "Bite"
 msgstr ""
 
@@ -485,7 +533,7 @@ msgstr ""
 msgid "Blood"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:65
 msgid "Bloom"
 msgstr ""
 
@@ -525,7 +573,7 @@ msgstr ""
 msgid "Broken"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:65
 msgid "Brushwork"
 msgstr ""
 
@@ -597,8 +645,20 @@ msgstr ""
 msgid "Buy: %d Sora"
 msgstr ""
 
-#: actions/library/archetypes/summoner_call.tres:19 actions/library/archetypes/summoner_call.tres:31 characters/archetypes/summoner.tres:17
+#: actions/library/archetypes/summoner_call.tres:21 actions/library/archetypes/summoner_call.tres:8 characters/archetypes/summoner.tres:18
 msgid "Call"
+msgstr ""
+
+#: characters/passives/summon.tres:9
+msgid "Calls a creature to stand as a fifth in the line and to follow the party. It takes its own turns with Actions of its own; its Life and attributes are half its Summoner's, and more with every level; it wears nothing the party gives it. If it falls it is gone until called again."
+msgstr ""
+
+#: actions/library/archetypes/summoner_call.tres:27
+msgid "Calls your creature back at half its Life if it is gone; if it stands, it acts at once, out of turn."
+msgstr ""
+
+#: actions/library/archetypes/summoner_call.tres:14
+msgid "Calls your creature back at its whole Life if it is gone; if it stands, it acts twice at once, out of turn."
 msgstr ""
 
 #: interface/settings/keys.tscn:29
@@ -617,7 +677,15 @@ msgstr ""
 msgid "Cataclysm"
 msgstr ""
 
-#: actions/library/archetypes/knight_charge.tres:20 actions/library/archetypes/knight_charge.tres:8 characters/archetypes/knight.tres:16
+#: actions/library/archetypes/druid_shift.tres:14
+msgid "Changes your shape, either way, restoring a tenth of your Life and taking every stack and every harmful Condition off you."
+msgstr ""
+
+#: actions/library/archetypes/druid_shift.tres:27
+msgid "Changes your shape, either way, restoring a tenth of your Life."
+msgstr ""
+
+#: actions/library/archetypes/knight_charge.tres:20 actions/library/archetypes/knight_charge.tres:8 actions/types/ability.gd:377 characters/archetypes/knight.tres:17
 msgid "Charge"
 msgstr ""
 
@@ -625,11 +693,11 @@ msgstr ""
 msgid "Chill"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Choose"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Circle"
 msgstr ""
 
@@ -669,6 +737,10 @@ msgstr ""
 msgid "Colossus"
 msgstr ""
 
+#: characters/passives/companion.tres:9
+msgid "Companion"
+msgstr ""
+
 #: characters/conditions/confluence.tres:7
 msgid "Confluence"
 msgstr ""
@@ -685,7 +757,7 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Cross"
 msgstr ""
 
@@ -709,7 +781,7 @@ msgstr ""
 msgid "DEX"
 msgstr ""
 
-#: characters/entity_view.gd:270
+#: characters/entity_view.gd:269
 msgid "DOWN"
 msgstr ""
 
@@ -725,7 +797,7 @@ msgstr ""
 msgid "Dark"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Dash, hold to run"
 msgstr ""
 
@@ -757,7 +829,7 @@ msgstr ""
 msgid "Deals a quarter more damage to an enemy wearing any harmful Condition."
 msgstr ""
 
-#: actions/types/ability.gd:180
+#: actions/types/ability.gd:201
 msgid "Deals {bonus}% more for every {spent} stack on the target, spending them all."
 msgstr ""
 
@@ -845,7 +917,7 @@ msgstr ""
 msgid "Deals {damage} damage plus {driver}, twice as much to a target under half its Life. If the target falls, your next Action this turn costs no Power, and the Mark leaps to the enemy with the least Life."
 msgstr ""
 
-#: actions/types/ability.gd:177
+#: actions/types/ability.gd:198
 msgid "Deals {damage} damage plus {driver}."
 msgstr ""
 
@@ -857,7 +929,7 @@ msgstr ""
 msgid "Deals {damage} damage plus {driver}: a critical hit when none of the target's intents names you."
 msgstr ""
 
-#: actions/types/ability.gd:178
+#: actions/types/ability.gd:199
 msgid "Deals {damage} damage."
 msgstr ""
 
@@ -873,7 +945,7 @@ msgstr ""
 msgid "Dexterity"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:65
 msgid "Distance haze"
 msgstr ""
 
@@ -913,7 +985,7 @@ msgstr ""
 msgid "Drives what it is named in, and adds to Power."
 msgstr ""
 
-#: characters/archetypes/druid.tres:15
+#: characters/archetypes/druid.tres:16
 msgid "Druid"
 msgstr ""
 
@@ -945,7 +1017,7 @@ msgstr ""
 msgid "E or click to continue    Backspace to leave"
 msgstr ""
 
-#: characters/entity.gd:524
+#: characters/entity.gd:748
 msgid "ENDURES"
 msgstr ""
 
@@ -1105,6 +1177,10 @@ msgstr ""
 msgid "Fallen wood"
 msgstr ""
 
+#: characters/summons/familiar.tres:10
+msgid "Familiar"
+msgstr ""
+
 #: battle/elements/fire.tres:9
 msgid "Fire"
 msgstr ""
@@ -1149,7 +1225,7 @@ msgstr ""
 msgid "Gladiator"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:65
 msgid "Global illumination"
 msgstr ""
 
@@ -1197,6 +1273,10 @@ msgstr ""
 msgid "Harrow"
 msgstr ""
 
+#: characters/passives/wild_shape.tres:9
+msgid "Has a beast's shape to change into, in a fight and in the world. Shifted, their class's Skills give way to the beast's two, Strength stands in for Psyche, their Guard is half again, and they cannot use Items."
+msgstr ""
+
 #: interface/panels/service.gd:82
 msgid "Heal"
 msgstr ""
@@ -1233,6 +1313,10 @@ msgstr ""
 msgid "Holm oak"
 msgstr ""
 
+#: characters/beasts/horse.tres:8
+msgid "Horse"
+msgstr ""
+
 #: items/library/hourglass_ring.tres:8
 msgid "Hourglass Ring"
 msgstr ""
@@ -1241,7 +1325,7 @@ msgstr ""
 msgid "Human"
 msgstr ""
 
-#: characters/archetypes/hunter.tres:15
+#: characters/archetypes/hunter.tres:16
 msgid "Hunter"
 msgstr ""
 
@@ -1257,7 +1341,7 @@ msgstr ""
 msgid "I am {name}, {calling}. The tower is quiet tonight."
 msgstr ""
 
-#: characters/entity.gd:464
+#: characters/entity.gd:678
 msgid "IMMUNE"
 msgstr ""
 
@@ -1285,7 +1369,7 @@ msgstr ""
 msgid "Imbue"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:65
 msgid "Indirect light"
 msgstr ""
 
@@ -1297,7 +1381,7 @@ msgstr ""
 msgid "Intellect"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Interact"
 msgstr ""
 
@@ -1317,7 +1401,7 @@ msgstr ""
 msgid "It snaps at whoever moves against its pack."
 msgstr ""
 
-#: characters/entity.gd:32
+#: characters/entity.gd:39
 msgid "Items"
 msgstr ""
 
@@ -1357,7 +1441,7 @@ msgstr ""
 msgid "Journal"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Jump"
 msgstr ""
 
@@ -1377,7 +1461,7 @@ msgstr ""
 msgid "Key"
 msgstr ""
 
-#: characters/archetypes/knight.tres:15
+#: characters/archetypes/knight.tres:16
 msgid "Knight"
 msgstr ""
 
@@ -1385,7 +1469,7 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: actions/types/ability.gd:191
+#: actions/types/ability.gd:212
 msgid "Lays {laid}."
 msgstr ""
 
@@ -1427,6 +1511,10 @@ msgstr ""
 
 #: battle/elements/light.tres:9
 msgid "Light"
+msgstr ""
+
+#: characters/beasts/lion.tres:8
+msgid "Lion"
 msgstr ""
 
 #: actions/library/characters/gwendolyn_llewyrch.tres:19 actions/library/characters/gwendolyn_llewyrch.tres:7
@@ -1573,11 +1661,27 @@ msgstr ""
 msgid "Mora"
 msgstr ""
 
+#: characters/entity.gd:368
+msgid "Mount %d / %d"
+msgstr ""
+
+#: core/settings.gd:76
+msgid "Mount or change shape"
+msgstr ""
+
+#: characters/entity.gd:370
+msgid "Mount waiting, %d / %d"
+msgstr ""
+
 #: characters/passives/mountain.tres:7
 msgid "Mountain"
 msgstr ""
 
-#: core/settings.gd:392
+#: characters/passives/mounted.tres:8
+msgid "Mounted"
+msgstr ""
+
+#: core/settings.gd:393
 msgid "Mouse %d"
 msgstr ""
 
@@ -1609,11 +1713,11 @@ msgstr ""
 msgid "New Game"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Next ally or tab"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Next pocket"
 msgstr ""
 
@@ -1685,7 +1789,7 @@ msgstr ""
 msgid "One enemy"
 msgstr ""
 
-#: actions/types/ability.gd:239
+#: actions/types/ability.gd:260
 msgid "One enemy wearing %s"
 msgstr ""
 
@@ -1697,7 +1801,7 @@ msgstr ""
 msgid "Open Palm"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Options"
 msgstr ""
 
@@ -1713,11 +1817,11 @@ msgstr ""
 msgid "Outfit: %s"
 msgstr ""
 
-#: battle/action_runner.gd:449
+#: battle/action_runner.gd:475
 msgid "POISE -%d"
 msgstr ""
 
-#: battle/action_runner.gd:413
+#: battle/action_runner.gd:439
 msgid "POWER +%d"
 msgstr ""
 
@@ -1729,19 +1833,19 @@ msgstr ""
 msgid "Pact"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Pad down"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Pad left"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Pad right"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Pad up"
 msgstr ""
 
@@ -1777,7 +1881,7 @@ msgstr ""
 msgid "Passives: %s"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Pause"
 msgstr ""
 
@@ -1819,10 +1923,6 @@ msgstr ""
 
 #: items/library/strength_elixir.tres:15
 msgid "Placeholder elixir: +2 Strength for the rest of a battle."
-msgstr ""
-
-#: actions/library/archetypes/hunter_sic.tres:20 actions/library/archetypes/hunter_sic.tres:31
-msgid "Placeholder for the archetype's Skill: a bite that lays Blood; the companion is not in the game yet."
 msgstr ""
 
 #: actions/library/archetypes/monk_open_palm.tres:20 actions/library/archetypes/monk_open_palm.tres:34
@@ -1893,14 +1993,6 @@ msgstr ""
 msgid "Placeholder for the archetype's Skill: rides through the target into its neighbours; it does not carry on yet."
 msgstr ""
 
-#: actions/library/archetypes/summoner_call.tres:20 actions/library/archetypes/summoner_call.tres:32
-msgid "Placeholder for the archetype's Skill: the creature strikes once; it does not stand in the line yet."
-msgstr ""
-
-#: actions/library/archetypes/druid_shift.tres:20 actions/library/archetypes/druid_shift.tres:9
-msgid "Placeholder for the archetype's Skill: the mending of a change of shape; there is no shape to change into yet."
-msgstr ""
-
 #: actions/library/archetypes/mage_prism.tres:42 actions/library/archetypes/mage_prism.tres:54
 msgid "Placeholder for the archetype's Skill: three elements at once."
 msgstr ""
@@ -1933,7 +2025,7 @@ msgstr ""
 msgid "Placeholder mystic item: a sliver of the sky that remembers light."
 msgstr ""
 
-#: actions/library/characters/aeron_berlewyg.tres:31 actions/library/characters/aeron_berlewyg.tres:46 actions/library/characters/aeron_gwynt.tres:20 actions/library/characters/aeron_gwynt.tres:8 actions/library/characters/aeron_toriad.tres:28 actions/library/characters/aeron_toriad.tres:41
+#: actions/library/archetypes/druid_shift.tres:22 actions/library/archetypes/druid_shift.tres:9 actions/library/archetypes/hunter_sic.tres:22 actions/library/archetypes/hunter_sic.tres:9 actions/library/archetypes/summoner_call.tres:22 actions/library/archetypes/summoner_call.tres:9
 msgid "Placeholder numbers."
 msgstr ""
 
@@ -2033,11 +2125,11 @@ msgstr ""
 msgid "Press to take off"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Previous ally or tab"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Previous pocket"
 msgstr ""
 
@@ -2073,6 +2165,10 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
+#: characters/entity_view.gd:282
+msgid "RETURNS"
+msgstr ""
+
 #: interface/pause/tabs/sheet.gd:299
 msgid "Race card"
 msgstr ""
@@ -2101,7 +2197,7 @@ msgstr ""
 msgid "Reaver"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:65
 msgid "Reflections"
 msgstr ""
 
@@ -2153,11 +2249,11 @@ msgstr ""
 msgid "Restores {mend} Life plus {driver}, twice as much to an ally under half their Life."
 msgstr ""
 
-#: actions/types/ability.gd:183
+#: actions/types/ability.gd:204
 msgid "Restores {mend} {pool} plus {driver}."
 msgstr ""
 
-#: actions/types/ability.gd:184
+#: actions/types/ability.gd:205
 msgid "Restores {mend} {pool}."
 msgstr ""
 
@@ -2167,6 +2263,10 @@ msgstr ""
 
 #: interface/screens/result.gd:30
 msgid "Returning  %s"
+msgstr ""
+
+#: characters/passives/mounted.tres:9
+msgid "Rides a mount into the fight and across the world. The first melee blow of each turn is a charge: half again the damage and a point of poise. The mount has half the rider's Life and takes every blow first; at none the rider is thrown, and fights on foot until the fight ends."
 msgstr ""
 
 #: items/library/ring_of_might.tres:8
@@ -2297,15 +2397,27 @@ msgstr ""
 msgid "Sentinel"
 msgstr ""
 
+#: characters/entity.gd:376
+msgid "Set on %s"
+msgstr ""
+
+#: actions/library/archetypes/hunter_sic.tres:28
+msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, and the target deals a quarter less to anyone but you."
+msgstr ""
+
+#: actions/library/archetypes/hunter_sic.tres:15
+msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, laying 1 Blood with every bite, and the target deals a quarter less to anyone but you."
+msgstr ""
+
 #: interface/pause/settings_window.tscn:44 interface/screens/title.gd:354
 msgid "Settings"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:65
 msgid "Shadows"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Share"
 msgstr ""
 
@@ -2317,15 +2429,19 @@ msgstr ""
 msgid "Shelter"
 msgstr ""
 
-#: actions/library/archetypes/druid_shift.tres:19 actions/library/archetypes/druid_shift.tres:8 characters/archetypes/druid.tres:16
+#: actions/library/archetypes/druid_shift.tres:21 actions/library/archetypes/druid_shift.tres:8 characters/archetypes/druid.tres:17
 msgid "Shift"
+msgstr ""
+
+#: characters/entity.gd:374
+msgid "Shifted"
 msgstr ""
 
 #: actions/library/archetypes/gladiator_showstopper.tres:19 actions/library/archetypes/gladiator_showstopper.tres:8 characters/archetypes/gladiator.tres:16
 msgid "Showstopper"
 msgstr ""
 
-#: actions/library/archetypes/hunter_sic.tres:19 actions/library/archetypes/hunter_sic.tres:30 characters/archetypes/hunter.tres:16
+#: actions/library/archetypes/hunter_sic.tres:21 actions/library/archetypes/hunter_sic.tres:8 characters/archetypes/hunter.tres:17
 msgid "Sic"
 msgstr ""
 
@@ -2333,7 +2449,7 @@ msgstr ""
 msgid "Sister Ada"
 msgstr ""
 
-#: characters/entity.gd:32
+#: characters/entity.gd:39
 msgid "Skills"
 msgstr ""
 
@@ -2389,8 +2505,12 @@ msgstr ""
 msgid "Spent to empower an Action or a Skill. Comes back only on a Rest or with an item."
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Square"
+msgstr ""
+
+#: characters/beasts/stag.tres:8 characters/beasts/stag_shape.tres:11
+msgid "Stag"
 msgstr ""
 
 #: battle/tactics/stalker.tres:7
@@ -2453,7 +2573,19 @@ msgstr ""
 msgid "Strikes where it is not looked for."
 msgstr ""
 
-#: characters/archetypes/summoner.tres:16
+#: characters/passives/summon.tres:8
+msgid "Summon"
+msgstr ""
+
+#: actions/library/summons/summon_1.tres:8
+msgid "Summon Action I"
+msgstr ""
+
+#: actions/library/summons/summon_2.tres:20
+msgid "Summon Action II"
+msgstr ""
+
+#: characters/archetypes/summoner.tres:17
 msgid "Summoner"
 msgstr ""
 
@@ -2477,7 +2609,7 @@ msgstr ""
 msgid "Takes every stack and every harmful Condition off every ally, and restores 3 Life to each of them for every stack taken."
 msgstr ""
 
-#: actions/types/ability.gd:189
+#: actions/types/ability.gd:210
 msgid "Takes every stack and every harmful Condition off."
 msgstr ""
 
@@ -2519,6 +2651,10 @@ msgstr ""
 
 #: interface/battle/hud.gd:402
 msgid "The bag holds nothing to use in a fight"
+msgstr ""
+
+#: actions/library/companions/bite.tres:9
+msgid "The companion's bite: a light blow by its Hunter's Dexterity. A placeholder."
 msgstr ""
 
 #: actions/library/nightmares/behemoth_tremor.tres:17
@@ -2653,7 +2789,7 @@ msgstr ""
 msgid "Tremor"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Triangle"
 msgstr ""
 
@@ -2673,8 +2809,12 @@ msgstr ""
 msgid "Twilight"
 msgstr ""
 
-#: characters/entity_view.gd:281
+#: characters/entity_view.gd:288
 msgid "UNCONSCIOUS"
+msgstr ""
+
+#: characters/entity.gd:743
+msgid "UNHORSED"
 msgstr ""
 
 #: core/settings.gd:27
@@ -2687,6 +2827,10 @@ msgstr ""
 
 #: actions/library/nightmares/leviathan_undertow.tres:16
 msgid "Undertow"
+msgstr ""
+
+#: characters/entity.gd:372
+msgid "Unhorsed"
 msgstr ""
 
 #: characters/conditions/mirrored_whole.tres:8
@@ -2757,19 +2901,19 @@ msgstr ""
 msgid "Vigor"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Walk down"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Walk left"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Walk right"
 msgstr ""
 
-#: core/settings.gd:75
+#: core/settings.gd:76
 msgid "Walk up"
 msgstr ""
 
@@ -2843,6 +2987,10 @@ msgstr ""
 
 #: characters/conditions/marked.tres:20
 msgid "Whoever marked it follows every blow an enemy deals it with a light hit of their own; loses a level at the end of each of its turns."
+msgstr ""
+
+#: characters/passives/wild_shape.tres:8
+msgid "Wild Shape"
 msgstr ""
 
 #: world/terrain/scatter/flowers.tres:9
@@ -2921,11 +3069,11 @@ msgstr ""
 msgid "Zoom out"
 msgstr ""
 
-#: actions/types/ability.gd:329
+#: actions/types/ability.gd:397
 msgid "a quarter of {attribute}"
 msgstr ""
 
-#: actions/types/ability.gd:422
+#: actions/types/ability.gd:490
 msgid "blown away"
 msgstr ""
 
@@ -2937,7 +3085,7 @@ msgstr ""
 msgid "chain %d"
 msgstr ""
 
-#: actions/types/ability.gd:517 actions/types/ability.gd:525
+#: actions/types/ability.gd:585 actions/types/ability.gd:593
 msgid "cleansed"
 msgstr ""
 
@@ -2949,7 +3097,7 @@ msgstr ""
 msgid "gains"
 msgstr ""
 
-#: actions/types/ability.gd:330
+#: actions/types/ability.gd:398
 msgid "half {attribute}"
 msgstr ""
 
@@ -2981,19 +3129,19 @@ msgstr ""
 msgid "poise"
 msgstr ""
 
-#: actions/types/ability.gd:488
+#: actions/types/ability.gd:556
 msgid "spent"
 msgstr ""
 
-#: actions/types/ability.gd:470
+#: actions/types/ability.gd:538
 msgid "turned back"
 msgstr ""
 
-#: actions/types/ability.gd:330
+#: actions/types/ability.gd:398
 msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:384
+#: core/settings.gd:385
 msgid "unbound"
 msgstr ""
 
@@ -3001,15 +3149,15 @@ msgstr ""
 msgid "unreadable"
 msgstr ""
 
-#: actions/types/ability.gd:330
+#: actions/types/ability.gd:398
 msgid "{attribute}"
 msgstr ""
 
-#: actions/types/ability.gd:334
+#: actions/types/ability.gd:402
 msgid "{factor} times {attribute}"
 msgstr ""
 
-#: actions/types/ability.gd:345
+#: actions/types/ability.gd:413
 msgid "{most} and {last}"
 msgstr ""
 
@@ -3023,7 +3171,7 @@ msgid_plural "%d pins set"
 msgstr[0] ""
 msgstr[1] ""
 
-#: actions/types/ability.gd:186
+#: actions/types/ability.gd:207
 msgid "Takes one stack of the last element off each ally."
 msgid_plural "Takes {purge} stacks of the last element off each ally."
 msgstr[0] ""

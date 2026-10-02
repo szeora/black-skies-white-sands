@@ -21,6 +21,9 @@ const BOOST_WORTH: float = 4.0
 const STEPS_MOST: int = 4
 const GUARD_WORTH: float = 0.5
 const POWER_WORTH: float = 6.0
+const HASTEN_WORTH: float = 8.0
+const SIC_WORTH: float = 6.0
+const SHIFT_WORTH: float = 4.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -54,7 +57,8 @@ func plan(actor: Entity, battle: Battle) -> Outcome:
 # What this unit means to do on its whole next turn, said now (GAME.md, Intents): action after
 # action, each the best it could take with the Power and Essence the ones before leave it, each
 # worked out on the field as the ones before would leave it — played out quietly on every unit
-# and put back after, so nothing is ever shown changing. Anything worth doing at all is
+# (the fallen too: a play-out may call one back) and put back after, so nothing is ever shown
+# changing. Anything worth doing at all is
 # declared, even under the stir edge, since a foe that says what it will do and then idles tells
 # the party nothing. This is the planner's heavy path, so it is the one timed for the monitor
 # (`last_plan_ms`).
@@ -65,7 +69,7 @@ func declare(actor: Entity, battle: Battle) -> Array[Intent]:
 	var started: int = Time.get_ticks_usec()
 	var saved: Dictionary[Entity, EntityState] = {}
 	var hushed: Dictionary[Entity, bool] = {}
-	for unit: Entity in battle.units():
+	for unit: Entity in battle.everyone():
 		saved[unit] = unit.state()
 		hushed[unit] = unit.quiet
 		unit.quiet = true
@@ -105,6 +109,7 @@ static func suppose(made: Outcome) -> void:
 	var actor: Entity = made.order.actor if made.order != null else null
 	if actor != null:
 		actor.spend(made.cost, made.essence)
+		actor.acted(made.order)
 	for blow: Hit in made.blows:
 		blow.target.wound(blow.amount)
 	for flow: PoolChange in made.flows:
@@ -113,6 +118,8 @@ static func suppose(made: Outcome) -> void:
 		dose.unit.add_stacks(dose.key, dose.amount)
 	for charm: ConditionChange in made.effects:
 		charm.land()
+	for change: StateChange in made.changes:
+		change.land()
 	pass
 
 # One outcome's total worth: what it does, the kills, and the Power and Essence it costs. What
@@ -154,6 +161,8 @@ func worth(actor: Entity, outcome: Outcome, claims: Array[Outcome],
 	for gain: Reward in outcome.gains:
 		if gain.lost and gain.item != null:
 			mark -= float(gain.item.article.value) * GAIN_WORTH
+	for change: StateChange in outcome.changes:
+		mark += _change_worth(actor, change)
 	return mark
 
 # =================================================================================================
@@ -208,6 +217,19 @@ func _promised(claims: Array[Outcome], charm: ConditionChange) -> bool:
 				return true
 	return false
 
+# What a change to an archetype's state is worth: a creature called back, its Life as healing; a
+# creature hurried on, a turn's worth for each turn; a companion set on someone new, a few bites;
+# a shape taken, a little, and one given up, nothing.
+func _change_worth(actor: Entity, change: StateChange) -> float:
+	match change.kind:
+		StateChange.Kind.CALL:
+			return float(change.amount) * mend_weight
+		StateChange.Kind.HASTEN:
+			return HASTEN_WORTH * float(change.amount)
+		StateChange.Kind.SIC:
+			return SIC_WORTH if actor.prey != change.target else 0.0
+	return 0.0 if actor.shifted else SHIFT_WORTH
+
 # A blow's worth, discounting the damage past what the target can take, and negative on allies.
 func _blow_worth(actor: Entity, blow: Hit, tally: Dictionary[Entity, float]) -> float:
 	if blow.target == null:
@@ -216,7 +238,7 @@ func _blow_worth(actor: Entity, blow: Hit, tally: Dictionary[Entity, float]) -> 
 	if much <= 0.0:
 		return 0.0
 	var spent: float = tally.get(blow.target, 0.0)
-	var room: float = maxf(float(blow.target.life) - spent, 0.0)
+	var room: float = maxf(float(blow.target.life + blow.target.buffer()) - spent, 0.0)
 	tally[blow.target] = spent + much
 	var told: float = (minf(much, room) + maxf(much - room, 0.0) * spill_weight) * harm_weight
 	return told if actor.hostile(blow.target) else -told * FRIENDLY_SCALE

@@ -7,8 +7,10 @@ extends Resource
 # What they can do in a fight comes in two kinds, four of each at most: their own Actions
 # (`signature`, or their class's stand-ins until those are written) and their Skills (two from
 # the class, one from each archetype). Their Passives are their race's two and one from each
-# archetype, with whatever their traits and rings add. Armament and armor come with the
-# Character as their outfit, which is only a name today.
+# archetype, with whatever their traits and rings add. Where an archetype's Passive brings a
+# creature or a shape, the Character's own takes its place once they have one (`mount`,
+# `companion`, `summon`, `shape`: Elinor's lioness, Aeron's griffin). Armament and armor come
+# with the Character as their outfit, which is only a name today.
 
 # =================================================================================================
 # ELEMENTS
@@ -55,6 +57,10 @@ const RESTING_ANYONE: Array[StringName] = [&"wait", &"squat"]
 @export var tree: TraitTree = null
 @export var traits: Array[Trait] = []
 @export var signature: Array[Action] = []
+@export var mount: Beast = null
+@export var companion: Beast = null
+@export var summon: Summon = null
+@export var shape: Shape = null
 @export var base: Attributes = null
 @export var points: Attributes = null
 @export var tactics: Tactics = null
@@ -245,6 +251,34 @@ func passives() -> Array[Passive]:
 			if worn != null:
 				found.append(worn)
 	return found
+
+# Every passive they carry, as one (Passive.merged()).
+func gift() -> Passive:
+	return Passive.merged(passives())
+
+# What they ride while an archetype of theirs rides (the Knight): their own mount, or the
+# placeholder the archetype's Passive names; null for anyone who does not ride.
+func ridden() -> Beast:
+	var given: Beast = gift().mount
+	return mount if mount != null and given != null else given
+
+# The animal at their side while an archetype of theirs keeps one (the Hunter): their own, or the
+# archetype's placeholder; null without one.
+func kept() -> Beast:
+	var given: Beast = gift().companion
+	return companion if companion != null and given != null else given
+
+# What they call to their side while an archetype of theirs summons (the Summoner): their own
+# creature, or the archetype's placeholder; null without one.
+func summoned() -> Summon:
+	var given: Summon = gift().summon
+	return summon if summon != null and given != null else given
+
+# The beast they change into while an archetype of theirs does (the Druid): their own shape, or
+# the archetype's placeholder; null without one.
+func worn_shape() -> Shape:
+	var given: Shape = gift().shape
+	return shape if shape != null and given != null else given
 
 # -------------------------------------------------------------------------------------------------
 

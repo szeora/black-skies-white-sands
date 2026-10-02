@@ -318,12 +318,14 @@ func _adopt(child: Node) -> void:
 		_shards.append(shard)
 	pass
 
-# Re-forms the trail behind the leader and sets how far the party sees.
+# Re-forms the trail behind the leader, everyone with what their archetypes bring to the world
+# (a mount, a shape, an animal, a summoned creature).
 func _rally() -> void:
 	var party: Array[Character] = save_data.party()
 	if not party.is_empty():
 		player.dress(party[0])
-	followers.form(player, party)
+		player.ways(party[0].ridden(), party[0].worn_shape())
+	followers.form(player, party, true)
 	pass
 
 # Sets a prop, a pack, a relic or a marker down on the ground under where it was placed, and

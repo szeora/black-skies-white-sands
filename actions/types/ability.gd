@@ -29,7 +29,16 @@ extends Action
 # - damage and mending that grow with the level of a Condition the user wears, spent or kept
 #   (`scales_with`);
 # - what follows when the blow puts its target down (`kill_grants`, `kill_moves`);
-# - and an action that may only be aimed at whoever wears a Condition (`hunts`).
+# - an action that may only be aimed at whoever wears a Condition (`hunts`);
+# - and what the archetypes' ways of playing ask of a Skill: a share of the target's whole Life
+#   restored (`mend_share`), the user changing shape (`shifts`), their companion set on the
+#   target (`sics`, laying Blood with every bite when `sic_bleeds`), and their summoned creature
+#   called back at a share of its Life if it is gone or hurried on for so many turns if it
+#   stands (`calls`, `call_share`, `call_turns`).
+#
+# A rider's first melee blow of a turn is a charge (Entity.charging()): half again the blow and a
+# point of poise, on the first blow it lands only. An enemy a Hunter's companion is set on deals
+# less to anyone but that Hunter (Entity.hounded()).
 #
 # An action aimed at a side where someone wears a mirror (Condition.reflect) lands on its own user
 # instead, once, and whatever that bursts is the mirror's bearer's.
@@ -89,6 +98,17 @@ const EVERY: int = 9
 @export var detonates: int = 0
 @export var absolves: int = 0
 
+# -------------------------------------------------------------------------------------------------
+
+@export_group("Ways of playing")
+@export var mend_share: float = 0.0
+@export var shifts: bool = false
+@export var sics: bool = false
+@export var sic_bleeds: bool = false
+@export var calls: bool = false
+@export var call_share: float = 0.5
+@export var call_turns: int = 1
+
 # =================================================================================================
 # METHODS
 # =================================================================================================
@@ -96,7 +116,8 @@ const EVERY: int = 9
 # The blow this would land on one target: the base harm and the driving attribute and what the
 # actor's passives add, half again for every stack it spends, more for every enemy intent naming
 # the actor, against a target under half its Life, for the level of what it scales with and
-# against one who wears a harm when the actor preys on those, less what the actor's Miasma takes,
+# against one who wears a harm when the actor preys on those, less what the actor's Miasma takes
+# and what a companion set on the actor takes off blows at anyone but its Hunter,
 # more on a Broken target, and the share of it the target's Guard ignores unless it pierces.
 func damage_on(actor: Entity, mark: Entity, share: float = 1.0) -> Hit:
 	var sum: float = float(harm) + float(actor.score(attribute)) * might + float(actor.bonus())
@@ -108,7 +129,7 @@ func damage_on(actor: Entity, mark: Entity, share: float = 1.0) -> Hit:
 	if cull_scale != 1.0 and mark.life * 2 < mark.vitals().life:
 		sum *= cull_scale
 	var raw: float = maxf(sum, 0.0) * _scaling(actor) * actor.prey_scale(mark) \
-			* actor.harm_factor() * share
+			* actor.harm_factor() * actor.hounded(mark) * share
 	var made: Hit = Hit.upon(mark, actor, mark.guarded(raw, sweeping(), pierces), attribute)
 	made.action = self
 	made.wear = poise_wear
@@ -146,7 +167,7 @@ func struck(order: Order, battle: Battle) -> Array[Entity]:
 					found.append(one)
 		Target.ALLIES:
 			for one: Entity in battle.units():
-				if not actor.hostile(one):
+				if not actor.hostile(one) and _helps(actor, one):
 					found.append(one)
 		Target.SELF:
 			found.append(actor)
@@ -246,9 +267,12 @@ func targets(actor: Entity, battle: Battle) -> Array[Order]:
 	return aims(actor, battle)
 
 # Every order this could be aimed as, whatever it costs: one at a whole side, one at the user, or
-# one at every unit it suits.
+# one at every unit it suits; none at all for a user without what it asks of their archetype (a
+# shape, a companion, a creature), whoever's name it is done in.
 func aims(actor: Entity, battle: Battle) -> Array[Order]:
 	var found: Array[Order] = []
+	if not _able(actor, battle):
+		return found
 	match target:
 		Target.FOES, Target.ALLIES:
 			var made: Order = Order.everyone(actor, self)
@@ -269,7 +293,7 @@ func resolve(order: Order, battle: Battle) -> Outcome:
 	if not order.free and not affordable(actor, order.essence):
 		return Outcome.refused(order)
 	var landed: Array[Entity] = struck(order, battle)
-	if landed.is_empty():
+	if landed.is_empty() or not _able(actor, battle):
 		return Outcome.refused(order)
 	var made: Outcome = Outcome.granted(order, 0 if order.free else price(actor))
 	var mirror: Entity = _mirror_before(actor, battle) if hostile() else null
@@ -277,6 +301,9 @@ func resolve(order: Order, battle: Battle) -> Outcome:
 		_turn_back(actor, mirror, battle, made)
 	else:
 		_land(actor, landed, battle, made)
+		if actor.charging(self) and not made.blows.is_empty():
+			_charge(actor, made.blows[0])
+	_play(actor, landed, battle, made)
 	_grant(actor, actor, made, true)
 	_tend(actor, battle, made)
 	if scales_with != null and scale_spent and actor.level_of(scales_with) > 0:
@@ -306,6 +333,9 @@ func _land(actor: Entity, landed: Array[Entity], battle: Battle, made: Outcome) 
 		else:
 			if mend > 0:
 				made.flows.append(PoolChange.restore(one, restores, mend_on(actor, one)))
+			if mend_share > 0.0:
+				made.flows.append(PoolChange.restore(one, Vitals.Pool.LIFE,
+						maxi(roundi(float(one.vitals().life) * mend_share), 1)))
 			taken += _cleanse(one, made)
 		_grant(actor, one, made, false)
 	if absolves > 0 and taken > 0:
@@ -313,6 +343,44 @@ func _land(actor: Entity, landed: Array[Entity], battle: Battle, made: Outcome) 
 			if not actor.hostile(one):
 				made.flows.append(PoolChange.restore(one, Vitals.Pool.LIFE, absolves * taken))
 	pass
+
+# Whether the user has what this asks of their archetype's way of playing: a shape to change
+# into, a companion to set on someone, a creature to call.
+func _able(actor: Entity, battle: Battle) -> bool:
+	if shifts and actor.shape() == null:
+		return false
+	if sics and actor.companion() == null:
+		return false
+	return not calls or battle.servant_of(actor) != null
+
+# What this does to what the user's archetype keeps: their shape changed, their companion set on
+# whoever it landed on, their creature called back if it is gone or hurried on if it stands.
+func _play(actor: Entity, landed: Array[Entity], battle: Battle, made: Outcome) -> void:
+	if shifts:
+		made.changes.append(StateChange.shift(actor))
+	if sics and not landed.is_empty() and actor.hostile(landed[0]):
+		made.changes.append(StateChange.sic(actor, landed[0], sic_bleeds))
+	if calls:
+		var creature: Entity = battle.servant_of(actor)
+		if not creature.alive():
+			made.changes.append(StateChange.call_back(actor, creature,
+					maxi(roundi(float(creature.vitals().life) * call_share), 1)))
+		else:
+			made.changes.append(StateChange.hasten(actor, creature, maxi(call_turns, 1)))
+	pass
+
+# Makes a blow the rider's charge: half again or so, and the poise it wears.
+func _charge(actor: Entity, blow: Hit) -> void:
+	blow.raw = roundi(float(blow.raw) * actor.charge_scale())
+	blow.amount = roundi(float(blow.amount) * actor.charge_scale())
+	blow.wear += actor.charge_wear()
+	blow.remarks.append(tr("Charge"))
+	pass
+
+# Whether help may land on a friend: a summoned creature wears nothing the party gives it, only
+# what it does for itself.
+func _helps(actor: Entity, one: Entity) -> bool:
+	return one.summon == null or one == actor
 
 # A share of the blow for the enemies standing beside the one it landed on.
 func _splash(actor: Entity, one: Entity, battle: Battle, made: Outcome) -> void:
@@ -355,7 +423,7 @@ func _suits(actor: Entity, one: Entity) -> bool:
 			return actor.hostile(one) and (hunts == null or one.wears(hunts))
 		Target.SELF:
 			return one == actor
-	return not actor.hostile(one)
+	return not actor.hostile(one) and _helps(actor, one)
 
 # Whether any standing intent a unit has declared names another.
 func _named_by(one: Entity, named: Entity) -> bool:
@@ -455,7 +523,7 @@ func _tend(actor: Entity, battle: Battle, made: Outcome) -> void:
 	if tends <= 0:
 		return
 	for one: Entity in battle.units():
-		if not actor.hostile(one):
+		if not actor.hostile(one) and _helps(actor, one):
 			made.flows.append(PoolChange.restore(one, Vitals.Pool.LIFE,
 					_mended(actor, tends, Vitals.Pool.LIFE)))
 	pass

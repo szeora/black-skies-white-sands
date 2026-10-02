@@ -453,9 +453,10 @@ Action as listed) and the `essence` it costs. `Order.on()`, `Order.everyone()`,
 | `doses: Array[ElementChange]` | Element stacks laid, spent, cleansed or taken by a burst (`burst` holds how many burst) |
 | `effects: Array[ConditionChange]` | Conditions gained or lost, a burst's at its `level` |
 | `gains: Array[Reward]` | Items spent from the bag |
+| `changes: Array[StateChange]` | What an archetype keeps changed: a shape taken or left, a companion set on someone, a summoned creature called back or hurried on (§13) |
 | `cost`, `essence` | The Power and the Essence it costs |
 
-Queries: `kills()`, `expected()` (critical-weighted), `barren()`, `touched()` (everyone it lands
+Queries: `kills()` (blows on a mount first, a fall endured counted), `expected()` (critical-weighted), `barren()`, `touched()` (everyone it lands
 on, which the aim lights), `lines()` (what it does as text, for the probes).
 
 ---
@@ -472,6 +473,11 @@ forward, the way a party stands rather than a rank on parade. `seat_of(unit)` is
 one rule for where anyone stands; `arrange()` puts everyone there at once, and `march_in()` walks
 both sides on from where they stood in the world (or from the wings) and returns how long it takes.
 Nobody moves during a fight; the fallen keep their places, a companion lying where they fell.
+**A line longer than the stage is wide stands closer to fit it** (`LINE_SPAN`, 24 m: five allies,
+with a creature summoned, stand 4.8 m apart). The Formation also stands the animals that fight
+beside their Hunters (`escort()`; §13): a `Creature` a step behind and to one side of its Hunter's
+seat (`ESCORT_BACK`, `ESCORT_ASIDE`), which takes no place in the line, walks on with its Hunter,
+and leaps at whoever it is sent to bite and back (`pounce()`).
 
 **Where a unit stands is never a rule.** There is no reach and no adjacency: any action can be aimed
 at any living unit its `target` allows. `Battle.FOOTPRINT` (20 × 24 m) is the ground the two lines
@@ -622,6 +628,10 @@ authored in the inspector:
 | `burst_taken` | The share of a burst's damage the bearer takes | Scales (Drake) |
 | `steadfast` | The bearer's Guard cannot be lowered | Mountain (Colossus) |
 | `shelter` | The share less a sweep deals to the allies standing beside the bearer | Shelter (Colossus) |
+| `mount`, `mount_share`, `charge_scale`, `charge_wear` | A mount ridden into the fight and across the world, its Life as a share of the rider's, and the charge of their first melee blow each turn (§13, Ways of playing) | Mounted (Knight) |
+| `companion`, `bite`, `sic_ease` | An animal beside the bearer, the blow it bites with, and how much less an enemy it is set on deals to anyone else | Companion (Hunter) |
+| `summon` | The creature called to stand as a fifth in the line | Summon (Summoner) |
+| `shape` | The beast's shape the bearer may change into | Wild Shape (Druid) |
 
 A `Passive` with `per_tier` grows with the tier of the ring that carries it: `at_tier(tier)` hands
 back a copy with its numbers multiplied, so the authored file is never written to. **An `Entity`
@@ -631,7 +641,8 @@ the boosts, the Guard they add or take, Miasma, Confluence, Vampirism, Spark, Fr
 lost, the mirror) and the list `rules()` hands out — so `damage_on()` reads fields, not lists. The
 hooks the first `Rule` had for passives that act (`on_turn_start`, `on_hit_landed`, `on_critical`,
 `on_ally_fell`, `apply_rider`) were never overridden and are gone; the archetypes' Passives
-(KITS.md) will bring back the ones they need.
+(KITS.md) will bring back the ones they need. The four that are ways of playing needed none:
+what they keep is state on the Entity, and the runner asks for a companion's bite outright (§13).
 
 ### The runner — `battle/action_runner.gd`, `battle/action_job.gd`
 
@@ -640,10 +651,13 @@ job underneath resumes. `_apply()` lands a job's outcome, in order: blows (criti
 taken, poise worn, the attribute noted if it fells, the target's rules answering it), flows,
 doses (poise worn by a weak element: a point a stack laid, as many as a burst takes), Conditions
 (`ConditionChange.land()`, which the planner's play-out uses too: a burst's at its level, whoever
-laid it remembered, a drawing one turning the bearer's intents), and spent items. Anyone at 0 Life
+laid it remembered, a drawing one turning the bearer's intents), spent items, and what an archetype
+keeps (`StateChange.land()`, shared with the planner too; a creature hurried on is handed to the
+turn order here). Anyone at 0 Life
 falls (`felled`), with a beat of its own; a blow that fells asks its action what follows
-(`Action.on_felled()`). `push()` pays the action's Power and Essence (`Entity.spend()`, which also
-takes Confluence off) and records the order for the round (`last_action_beside()`); `react()` queues
+(`Action.on_felled()`); and once an order aimed at one enemy has landed, the actor's companion
+bites that enemy (`_follow()`, §13). `push()` pays the action's Power and Essence (`Entity.spend()`, which also
+takes Confluence off), notes what acting spends beside (`Entity.acted()`: a rider's charge) and records the order for the round (`last_action_beside()`); `react()` queues
 without paying. `last_laid` is the element laid last this turn.
 
 **A job acts its action out by how it is delivered** (`Action.delivered()`), and the outcome lands
@@ -655,7 +669,7 @@ where the acting says:
 | `RANGED` | The cast plays where the actor stands and, `RELEASE_SHARE` of the way through it, a `Projectile` flies from their chest to every target's (`loosed`, which the battle adds to the scene), all arriving together | As it arrives, `flight` after the release (the farthest target's distance at `SHOT_SPEED`, held between `FLIGHT_LEAST` and `FLIGHT_MOST`) |
 | `IN_PLACE` | The action plays where the actor stands | `STRIKE_SHARE` of the way through it |
 
-A reaction with nobody acting it (a burst, a turn's upkeep) keeps its short beat; one that is
+A reaction with nobody acting it (a burst, a turn's upkeep) keeps its short beat; a companion's bite is a pounce (`pounced`, `POUNCE_TIME` each way, the bite landing as it arrives); one that is
 someone's blow from afar (Elinor answering a blow on the enemy she marked) looses a bolt that lands with it.
 
 **Staging is marks on a clock, never an `await`.** When a job first moves, `_stage()` works every
@@ -687,7 +701,7 @@ is Earth's burst now.)
 | State | Enter | Process → |
 | --- | --- | --- |
 | `Opening` | `Battle.open_stage()`: both sides walk on; holds for the walk | `Round` |
-| `Round` | `open_round()`: number up, queue sorted by Dexterity | `Turn` |
+| `Round` | `open_round()`: number up, queue sorted by Dexterity (`cut_in()` puts a unit at its head mid-round: a summoned creature hurried on) | `Turn` |
 | `Turn` | — | verdict → `Finish`; queue empty → `Close`; else `open_turn(unit)`, then `Player` or `Enemy`, or the next unit when it `skips` |
 | `Player` | Hands the unit to `PlayerController` | waits on the runner; End Turn or a fall → `Turn`, and nothing else |
 | `Enemy` | Holds a beat | asks `Tactics.plan()` (which holds to the declared intent first, §12) and `commit()`s it, and plans again once it has played; no plan, or as many actions as a turn may be declared with (`Tactics.STEPS_MOST`), → `Turn` |
@@ -697,7 +711,7 @@ is Earth's burst now.)
 `open_turn()` refills the unit's Power (`Entity.renew()`: whole, plus what a ring kept over
 (`kept_power`) and what a passive adds for every empty place in the party, less the levels of
 Fracture), notes whether it `skips`, queues its **upkeep** (`Entity.upkeep()`: a passive's regrowth,
-and the levels it wears — Blaze burns, Dawn heals, Night saps), counts down what it wears for
+and the levels it wears — Blaze burns, Dawn heals, Night saps) and the bite of a companion set on someone (`Entity.hunt()`), counts down what it wears for
 turns, and restores a Broken unit's poise once its lost turn has passed. Essence is never refilled in a fight. `close_turn()` keeps up to
 `Entity.carry()` unspent Power and wears its levels down (`Entity.wear_down()`: a level off each
 burst Condition, Fracture gone, both sparing what landed that very turn). `TurnCycle.ordered()`
@@ -805,7 +819,9 @@ ally's action is acted out it chases** (`chase()`, `_chase_shot()`): right behin
 to strike (the runner's `charged`: `chase_back` 5 m behind, `chase_side` 1 m to their right,
 `chase_high` 2 m up, looking at the chest of whom they run at, easing fast at `CHASE_EASE`) until
 they jump back (`withdrew`), and after a single bolt an ally looses the moment it leaves them
-(`loosed`: `shot_back` 2.5 m behind it and `shot_high` 0.5 m over it) until the stack settles. The
+(`loosed`: `shot_back` 2.5 m behind it and `shot_high` 0.5 m over it) until the stack settles. Every shot over an ally's shoulder rises by how high they ride
+(`_lift()`: a Knight's seat on their mount), so a mount never stands between the camera and what
+is aimed at. The
 way it is headed is kept once it is all but there, so the shot does not spin as it arrives. A
 foe's action, and a volley at a whole side, are watched from the shot already up. In front of
 an acting **foe** it sits behind the party looking past them at it. The **field** shot frames the
@@ -903,7 +919,7 @@ The sheet follows `documents/GAME.md`. Three objects, deliberately separate:
 | --- | --- | --- |
 | `Character` (`characters/character.gd`) | Authored in `characters/roster/` (and `characters/npcs/`), copied into the run | Name, cognomen, story, portrait, gender, model, outfit (a name only, today), race, class, archetypes, trait tree and traits, `signature` (their own Actions, `SLOTS` 4 at most), `points` put into attributes by levelling, level, `hurt` and `strain` (the Life and Essence a fight left spent; Power is never carried), scars, up to five `rings` (`RING_SLOTS`; `wear()`, `strip()`, `ring_room()`, every one's passive counted), `in_party` |
 | `Nightmare` (`characters/nightmare.gd`) | On disk, shared | Life, Power, Essence, Guard and attributes outright; poise and `heavy_blow`; `weak_to` and `resists` (element keys); immunities; its actions; its brain; experience, Sora and loot; `stature` |
-| `Entity` (node) | One battle | Life, Power and Essence as they stand, stacks in order, Conditions (for turns or at a level) and who laid them (`layers`), poise, the intent it declared, its Actions and its Skills (`menu(group)`), and what all it carries adds up to, worked out once and kept (§8) — built from a `character` **or** a `nightmare`; every change emits `changed`. `state()` and `restore()` hand the planner a typed `EntityState` (§12) |
+| `Entity` (node) | One battle | Life, Power and Essence as they stand, stacks in order, Conditions (for turns or at a level) and who laid them (`layers`), poise, the intent it declared, its Actions and its Skills (`menu(group)`), and what all it carries adds up to, worked out once and kept (§8) — built from a `character`, a `nightmare`, **or** a `summon` and the `master` that called it; every change emits `changed`. `state()` and `restore()` hand the planner a typed `EntityState` (§12) |
 | `EntityView` (its child `View`) | One battle | How that Entity looks: the body and its poses, the ring, the plate with an icon for every stack and a chip for every Condition (`mark_all()`, `stack_icon()`, placeholder squares with the element's initial), the intent line, floating numbers, the head turned toward whoever is acting or aimed at (`_gaze_target()`), the flash and the fall, turning and walking it; repaints on `changed`, never changes the fight |
 
 **Attributes** (`characters/attributes.gd`): Strength, Dexterity, Intellect and Psyche, red,
@@ -936,10 +952,10 @@ traits grant, `SLOTS` (4) at most; `Character.skills()` their class's two and on
 archetype, 4 at most with the second archetype of level 5; `all_actions()` both and the Item;
 `passives()` the race's two, one from each archetype, the traits' and one a ring worn, at its
 tier. The race Passives and the class Skills are KITS.md's as drafted. **The archetypes' Skills are
-stand-ins** under the names KITS.md drafts, each with an empowered form, and their Passives are
-not built (only the Oracle's Foresight is): those are the companion, the mount, the summoned
-fifth and the changed shape, which belong to the archetype and need systems of their own
-(ROADMAP.md). **The four Humans have their own three** (CHARACTERS.md's, at 1, 2 and 3 Power),
+stand-ins** under the names KITS.md drafts, each with an empowered form, and five of their
+Passives are built: the Oracle's Foresight, and the four that are **ways of playing** (below) with
+the three Skills that act on them (Sic, Call, Shift), as KITS.md drafts them. The other nineteen
+Passives are drafted only (ROADMAP.md). **The four Humans have their own three** (CHARACTERS.md's, at 1, 2 and 3 Power),
 each kit written round one idea in the verbs of §5, so no two play alike; the other twenty and the
 Dreamer stand on their class's stand-ins until Roberto writes their stories and cognomens. Every
 number in them is a placeholder:
@@ -954,6 +970,108 @@ number in them is a placeholder:
 The names of the Actions are Roberto's, from CHARACTERS.md. Elinor's follow-up hit is shown as a
 bolt from where she stands, a placeholder. An `Entity` builds its Actions, its Skills and its
 passives once, in `rebuild()`.
+
+### Ways of playing — the mount, the companion, the summon, the shape
+
+GAME.md makes every archetype a different way of playing **in the fight and in the world**, and
+the thing that makes it so (a creature, a shape) **belongs to the archetype, not the Character**:
+respec Elinor out of Hunter and her lioness stays home. Four are built, on placeholders every
+Character is to replace with their own:
+
+| | Fight | World | Placeholder |
+| --- | --- | --- | --- |
+| **Mounted** (Knight) | Rides in; the mount has Life of its own (`mount_share`, half the rider's) and takes every blow first, the rest of a blow that fells it going on to the rider, who is then thrown and fights on foot; the first melee blow of each turn is a charge (`charge_scale` half again, `charge_wear` a point of poise) | Every Knight in the party rides: faster, jumping higher, steered like a horse, never dashing or sliding; the leader gets down and up at the feature key | A horse |
+| **Companion** (Hunter) | An animal beside its Hunter that is no combatant; it bites whoever the Hunter has just struck with an Action or Skill on one enemy; **Sic** sets it on an enemy, which it bites at the top of each of the Hunter's turns and which deals a quarter less (`sic_ease`) to anyone but the Hunter | It keeps beside its Hunter | A lion (a wolf's model, tinted) |
+| **Summon** (Summoner) | A fifth combatant in the line, with its own turns, which the player takes, and Actions of its own; a share of its Summoner's Life, Guard and attributes; fills no place in the party, takes nothing the party gives; **Call** hurries it on while it stands and brings it back when it has fallen | It follows behind the party's people | The characters' model in magenta |
+| **Wild Shape** (Druid) | **Shift** changes them into a beast and back: the beast's two Skills in their class's place, no Item, Strength for Psyche, Guard half again | A Druid who leads shifts at the feature key; one who follows shifts when the party runs | A stag |
+
+**The data.** A `Beast` (`characters/beasts/beast.gd`) is a creature that is not a person: its
+model, its length in metres, which of its clips is which, how fast its walk and its run carry
+it, and where a rider sits. A `Shape` (`shape.gd`) is a Beast with two Skills, the attribute that
+stands in for another and a Guard scale. A `Summon` (`characters/summon.gd`) is a tint, a stature,
+Actions and the share of its Summoner it is (`share`, `share_a_level`; `scores_of()`,
+`vitals_of()`). The archetype's `Passive` names one (`mount`, `companion` with its `bite`, `summon`,
+`shape`: its "Ways of playing" group, the first of each kept by `merged()`), and **a Character's
+own takes its place** when they have one (`Character.mount`, `companion`, `summon`, `shape`; read
+through `ridden()`, `kept()`, `summoned()`, `worn_shape()`, which answer null for anyone whose
+archetypes bring none, so nothing rides without a Knight's Passive).
+
+**The bodies.** A `Creature` (`characters/creature.gd`) wears a Beast: fitted to its length,
+turned to face -z, walking or running by the pace it measures itself at (as an Avatar does), with
+`act()` (a strike, a flinch), `fall()` and `rise()`, tinted, faded and flashed like the bodies
+beside it, and `seat_point()`, the saddle, read off the bone that carries it. An `Avatar` rides
+one (`ride()`, `dismount()`, `unhorse()`: the mount stays down where it fell, cut loose from the body's frame, and fades): its hips
+are kept on the seat as the gait moves it (`_sit()`), it plays the library's seated `Driving`
+loop, hands out as on reins, and `RideModifier` (`characters/ride_modifier.gd`) turns its thighs
+and shins astride over whatever clip plays, so a rider strikes and casts from the saddle with the
+clips everyone has. It becomes one (`shift()`, `unshift()`): the model hidden, the Creature
+moving, striking and falling for it. A mounted or shifted body leaves no prints
+(`feet()`, `limbs()` are empty). A summoned creature is the mannequin painted `flat`.
+
+**In a fight** these are states the Entity keeps, **not Conditions** (KITS.md): `mounted` and
+`mount_life`, `charged` (the charge used this turn, given back by `renew()`), `shifted`, `prey`
+and `prey_bleeds` on a Hunter and `hounds` on whoever a companion is set on (every Hunter set
+on it, so two may hold the same enemy), and for a
+summoned creature its `summon` and its `master` — the third thing an Entity is built from, beside
+a Character and a Nightmare. Every one is in `EntityState`, with `down`, so the planner's
+play-out puts them back — and it saves `Battle.everyone()`, the fallen too, since a plan may
+call a fallen creature back. **A shape never rides**: `astride()` is mounted and not shifted,
+and it is what the mount's Life, the charge and the body go by, so a Druid who is a Knight too
+gets down to shift and finds the mount waiting, as it was. `wound()` feeds the mount; `buffer()` is what stands between a blow and
+the unit's own Life, which `Hit.lethal()`, `Outcome.kills()` and the planner's `_blow_worth()`
+count. `charging(action)` says whether an action would be the charge, and `Ability.resolve()`
+makes the first blow it lands one (`_charge()`); `acted(order)`, called by the runner's `push()`
+and the planner's `suppose()` alike, spends it. `score()`, `guard()`, `menu()` and
+`all_actions()` answer for the shape while `shifted`. `states()` names them for the card, and
+`EntityView.mark_all()` shows each as a chip before the stacks.
+
+**What a Skill changes in them is a record**, `StateChange` (`actions/records/state_change.gd`,
+`Outcome.changes`): `SHIFT`, `SIC`, `CALL` (a fallen creature back at so much Life) and `HASTEN`
+(a standing one takes so many turns at once), landed by `land()`, which the runner and the
+planner share; the runner alone hands a `HASTEN` to the turn order (`TurnCycle.cut_in()`).
+`Ability` writes them from four verbs (`shifts`, `sics` and `sic_bleeds`, `calls` with
+`call_share` and `call_turns`; `mend_share` restores a share of the target's whole Life) and
+refuses outright for a user with no shape, companion or creature (`_able()`), who is offered no
+aim for it either (`aims()`), in whoever's name it would be done: an `Echo` repeating Sic for
+someone with no companion has nothing to aim at, and one that can carries the change across
+(`Action.lent()` copies `changes`).
+
+**The companion's bite** is a reaction: after an order aimed at one enemy has landed, the runner
+asks the actor for it (`_follow()`, `Entity.bite()`; never after an Item), and at the top of a
+Hunter's turn the cycle asks for the one on its prey (`Entity.hunt()`). The blow is `reflex`, so
+nothing answers it, and `fanged`, so it is staged as a pounce (`pounced`,
+`Formation.pounce()`: the Creature leaps to the target, bites as it arrives and leaps back). The
+Creature itself is the Formation's (`escort()`, `escort_of()`, `dismiss()`, `lay_down()`): it
+stands a step behind and to one side of its Hunter's seat, walks on with them, and is no child of
+`%Entities`, so nothing that counts combatants counts it.
+
+**The summoned creature** is an Entity under `%Entities` with `summon` and `master` set:
+`Battle.attend(unit)`, which every `Entity.rebuild()` calls, adds it for a unit whose kit
+summons and takes it away from one whose kit no longer does (and does the same for the
+companion), so a kit changed on the field is followed. It ranks after everyone's people
+(`SUMMON_RANK`), so it stands at the end of the line, which draws its seats closer to fit
+(`Formation.LINE_SPAN`). It is an ally in every way but four: `Battle.stands()` and
+`party_size()` leave it out (a party is down when its people are; it fills no place against Lone
+Light), `Ability._helps()` keeps the party's help off it, and `BattleResult` keeps nothing of
+it. When it falls it sinks like a Nightmare, and `Entity.revive()` with `EntityView.rise()`
+brings it back.
+
+**In the world** a `Walker` is told what its Character's archetypes give it (`ways(mount,
+shape)`, from `Overworld._rally()` for the leader and `FollowerGroup.form(leader, party,
+afield)` for the others; the tower and the loft form the trail without `afield`, so indoors the
+party is only its people, on foot). Told the same again it stays as it is, so a leader who got
+down, or took their shape, is not put back when the trail re-forms after a fight. `saddle()` puts it on a mount: `gait()` a quarter
+faster (not while swimming, when the mount is out of sight and the rider swims alone), the jump a quarter higher, no dash and no slide, and `_reined()` in place of the grip —
+its way comes round toward where it is asked to go at `MOUNT_STEER` and its pace gathers and is
+given up over a moment, so it turns in an arc as a horse does (a follower's mount answers the
+rein more readily, `rein()`, since it has a place to keep). `take_shape()` changes it into its
+beast: faster, and as fast in the water as out. The leader switches at the **feature** action
+(`PlayerBody.change_way()`: F, or Square); a following Druid shifts once the leader has run a
+moment and back a while after they stop (`Follower._keep_pace()`). `FollowerGroup.form()` adds,
+after the people, a `Follower` for every creature summoned (`call_as()`: nobody to talk with, in
+a second row of the diamond) and a `Companion` (`world/companion.gd`) beside every Hunter: a
+Creature that keeps a step to one side of its keeper, on the ground or at the surface of deep
+water. `walkers()` is still the party's people; `summoned()` and `companions()` the rest.
 
 **Scars** (`characters/scar.gd`) are −1 to one attribute: **the attribute that drove the blow
 that felled them** (`Hit.attribute`, `PoolChange.attribute`, noted as `Entity.fell_to`). They stay
@@ -2410,6 +2528,7 @@ the code and the data is the source language, and no translation ships yet. The 
 | --- | --- | --- | --- |
 | `move_up/down/left/right` | W A S D, arrows | Left stick, D-pad | Walking; in battle, left and right turn the menu's page and up and down look along it; once an action is held, left and right walk the aim and down lets it go |
 | `interact` | E | Y (Triangle) | Doors, stations, residents, NPCs, lingering companions, dialogue — moved to Triangle for the jump, as Elden Ring has it |
+| `feature` | F | X (Square) | What the leader's archetype gives them in the world: a Knight gets down from their mount or back up, a Druid changes shape or back (`PlayerBody.change_way()`); nothing for anyone else |
 | `jump` | Space | A (Cross) | Jump; the party jumps a beat after |
 | `dash` | Shift | B (Circle) | A tap dashes (in mid-air too; down a slope it drops into a slide); held, it runs half again as fast, and keeps a slide going. The party follows. Bindings saved as `slide` are read as `dash` |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button outside a fight |
@@ -2462,6 +2581,7 @@ Every number here exists to be overwritten.
 
 | Value | Placeholder |
 | --- | --- |
+| Ways of playing | Mounted: the mount half the rider's Life, the charge half again and a point of poise; in the world a quarter faster and a quarter higher, coming round at 2 rad/s, gathering pace at 12 m/s² and giving it up at 16 (a follower's mount 2.5 times as readily). Companion: the bite 2 + a quarter of Dexterity, the prey a quarter less to anyone else; it stands 0.75 m behind and 1.25 m aside in a fight, pounces in 0.3 s each way, and keeps 1.25 m aside and 0.5 m behind in the world. Summon: half its Summoner's Life, Guard and attributes and a twentieth more a level, Power by its own Intellect, no Essence; its Actions 3 and 5 + half Intellect (the second laying 1 Earth); Call back at half its Life (whole, empowered), or one turn at once (two). Wild Shape: Guard half again, Strength for Psyche, a quarter faster in the world; Shift a tenth of Life; the beast's Skills 4 + half Strength wearing a point of poise, and 3 + half on every enemy. The horse 2.8 m long, the lion 1.8, the stag 2.25 tall |
 | Costs | Class Skills 1 and 2 Power; archetype Skills 2 (One-Two and Shift 1, Showstopper and Miracle 3); a character's own and the stand-ins 1, 2 and 3; an item 2 Power (1 for a Human); empowered forms 1 or 2 Essence |
 | Damage | Class Skills: Cleave 5 + half Strength (half of it on the neighbours, all of it empowered), Sunder 6 + half past Guard, Backstab 4 + half, Exploit 6 + half and half again a stack, Amplify 2 + half; archetype Skills 2–6 + half the attribute (KITS.md has every one); the class stand-ins 5–8 + half; the Humans' own: Toriad and Berlewyg 6 + half Strength (Berlewyg half again an intent naming Aeron); Neidio 3 + a quarter a strike, Elinor's answer to a blow on the enemy she marked 2 + a quarter, Helfa 10 + Dexterity (double under half Life, empowered); Llewyrch 3 + half; Campwaith 6 + half and a mend of 4 + half, half again a Stanza; Mirrored a half, Mirrored Whole all; Marked 2 (4) levels, Momentum one Action free, Burdened one Power dearer |
 | Criticals | `5%` unless an action says more, `× 1.5`; Precision +10%; Backstab certain on a target not looking |
@@ -2549,8 +2669,16 @@ of action means a new `Action` subclass overriding `targets()` and `resolve()`.
 
 **A Passive.** A `.tres` on `Passive` in `characters/passives/`, its numbers from the table in §8;
 hang it on a race's `passives` (two), an archetype's `passive`, a `Trait.passive` or a ring. A
-Passive that acts at a moment of its own (the archetypes' companions and mounts) needs a hook on
-`Rule` and a caller in the runner, as `on_struck` has.
+Passive that acts at a moment of its own needs a hook on `Rule` and a caller in the runner, as
+`on_struck` has; one that keeps a state of its own needs the state on `Entity` **and in
+`EntityState`**, as the ways of playing have (§13).
+
+**A Character's own mount, companion, creature or shape.** A `Beast` in `characters/beasts/`
+(the model, its `length`, its clips' names in `clips`, the paces its walk and run carry, the
+bone that carries the saddle), or a `Shape` or a `Summon`, then that Character's `mount`,
+`companion`, `shape` or `summon`. It replaces the archetype's placeholder for them alone, and
+only while an archetype of theirs brings one. A new placeholder for everyone goes on the
+archetype's Passive instead.
 
 **A Condition.** Only a character's own Actions may bring a new one (§7); its name goes in the
 rules probe's `ALLOWED`. A `.tres` in `characters/conditions/`, hung on the action that lays it: its
@@ -2632,7 +2760,7 @@ time — never a frame count, since headless frames spin at about 5 µs each whi
 its thread, and a probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time
 cap for the same reason — restores `project.godot` even when a run fails — and the player's own settings
 file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 918 checks today. **Do not run it while the game is being
+checks and any script errors. It passes 974 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
@@ -2665,8 +2793,27 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   weakest enemy; Llewyrch laying the element laid last, Cysgodion repeating an ally's Skill (its
   empowered form too) and offering nothing with none, Drych turning a blow back at half strength
   until her next turn, a sweep at her whole side coming back once, and a Husk with nothing to
-  declare behind the mirror declaring the moment it is down; and a Penillion and a Galar building
-  two Stanzas that double the Campwaith, spent plain and kept empowered.
+  declare behind the mirror declaring the moment it is down; a Penillion and a Galar building
+  two Stanzas that double the Campwaith, spent plain and kept empowered; and **the four ways of
+  playing** — a Knight on a mount with half his Life, his first melee blow of a turn a charge and
+  only that one, the mount taking his blows first with the forecasts knowing it, thrown at none
+  and put back by the planner; a Hunter's animal beside her and nobody in the line, biting
+  whoever she has just struck and nobody after a sweep, Sic worked out without setting anything,
+  setting it on an enemy that then deals a quarter less to anyone but her and is bitten at the
+  top of her turn, another setting on it and off again leaving her hold as it was, with Blood in
+  every bite empowered, set on nobody once its prey is down, and nobody without a companion
+  handed Sic to do in their name;
+  a Summoner's creature as a fifth in the line that fills no place in the party, with half their
+  Life and attributes, its own turns and Actions, the five standing closer to fit, nothing of
+  the party's help reaching it while its enemies may aim at it, Call hurrying it on and bringing
+  it back at half its Life, nobody lost when it falls, the planner's play-out taking in the
+  fallen so one called back in a plan is put back down, nothing of it kept afterwards, and gone
+  with the kit; a Druid's Shift worked out without changing anything, changing them into their
+  beast and back with a tenth of their Life, the beast's two Skills in their class's place and
+  no Item, Strength for Psyche and Guard half again, the planner putting the shape back, the
+  empowered form cleansing, a Druid who is a Knight too getting down to shift with the mount
+  waiting and taking no blow, and no shape without the archetype. The checks of the rules
+  themselves run with the riders on foot, so their numbers read plain.
 - **combat** — every foe declaring, the words over it and an alert naming it on the card of its
   mark, holding to it, and the numbers shown only with Foresight; planning inside a frame; Power
   whole at the top of a turn, Cleave at 1 Power so a turn holds that many, nothing offered once it
@@ -2681,7 +2828,7 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   at 1 Life and then banished; and an autoplayed fight, the party joining from its second round,
   reaching a result, the foes mostly doing what they said.
 - **kits** — six archetypes a class, each +4 led by its class's attribute and carrying one Skill
-  with an empowered form, Foresight on the Oracle alone; each class two Skills at 1 and 2 Power
+  with an empowered form, a Passive on the five that have one built (`BUILT`) and on no other; each class two Skills at 1 and 2 Power
   and stand-in Actions at 1, 2 and 3; each race two Passives; the classes' modifiers; **a kit's
   shape** — three Actions and three Skills with one archetype, four Skills with a second, the
   race's Passives beside the archetypes', nobody an Attack, and in a fight a page of Actions, a
@@ -2830,9 +2977,17 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   drips carried onto the sand, and the body drying; the followers round a rock formation; golems lying in wait
   in the mountains' basins as rocks, their bodies hidden and nowhere on the map, breathing, rising
   as the party comes near, standing and running them down, and lying down again once sent home;
+  the ways of playing in the world — a Knight in the party riding and nobody else, a Hunter's
+  animal with the party and nobody in the trail, keeping beside her on the ground, a Knight who
+  leads riding a quarter faster, coming round like a horse and not on the spot, never dashing,
+  jumping higher, down and up at the feature key and staying down when the trail forms again,
+  swimming at a swimmer's pace, a Summoner's creature following behind the
+  people in its own colour, a Druid taking their shape at the feature key and outrunning their
+  own pace, and none of it without the archetype;
   and the deep sea's guard striking a swimmer and the party coming round in the shallows.
 - **tower** — a new run marching four and every other companion waiting in the hall, door and station
-  prompts, the party mustering on the floor, the whole roster in the PartyPanel, the party cap and
+  prompts, the party mustering on the floor, only its people and on foot (no mount, no animal
+  indoors), the whole roster in the PartyPanel, the party cap and
   the locked leader, a stood-down marcher waiting at the tower in their colours, residents on the
   grid, the hover card, a talk with the Dreamer on the left and the guest on the right, the Healer
   in the hall offering her talk and then her service and taking a scar, the Eye held
@@ -2859,7 +3014,8 @@ core/        game_state.gd  save_manager.gd  save_data.gd  scene_manager.gd/.tsc
              physics_layers.gd  ground_ray.gd  atomic_file.gd  dev_monitors.gd
              library/     start.tres (the starting run: the Dreamer and all 24, the Humans first)
 actions/     action.gd  order.gd  outcome.gd
-             records/     hit  pool_change  element_change  condition_change  reward (.gd)
+             records/     hit  pool_change  element_change  condition_change  reward
+                          state_change (.gd)
              types/       ability.gd (every authored action)  echo.gd (one that repeats another)
                           use.gd (the Item)
              library/     use.tres
@@ -2871,6 +3027,10 @@ actions/     action.gd  order.gd  outcome.gd
                                        penillion galar campwaith (.tres, the Humans' own)
                           nightmares/  <nightmare>_<action>.tres
                           items/       grenade_blast  moon_glow (.tres, what items do)
+                          companions/  bite.tres (what a Hunter's animal bites with)
+                          summons/     summon_1 _2 (.tres, a summoned creature's placeholder
+                                       Actions)
+                          shapes/      beast_1 _2 (.tres, a shape's placeholder Skills)
 battle/      battle.gd/.tscn  formation.gd  turn_cycle.gd  action_runner.gd  action_job.gd
              battle_camera.gd  room_shot.gd  projectile.gd  intent.gd  encounter.gd
              battle_request.gd  battle_result.gd
@@ -2881,9 +3041,13 @@ battle/      battle.gd/.tscn  formation.gd  turn_cycle.gd  action_runner.gd  act
                           earth water fire air bolt poison bramble blood dark light (.tres)
              tactics/     tactics.gd  brute  stalker  caster  warden  skirmisher  mender (.tres)
 characters/  entity.gd/.tscn  entity_state.gd  entity_view.gd  avatar.gd/.tscn  lean_modifier.gd
-             gaze_modifier.gd  rim.tres  wet.tres  character.gd  nightmare.gd
+             gaze_modifier.gd  ride_modifier.gd  rim.tres  wet.tres  character.gd  nightmare.gd
+             creature.gd (the body of a Beast)  summon.gd (what a Summoner calls)
              attributes.gd  stats.gd  vitals.gd  scar.gd
              rules/       rule.gd (the shared passive interface)
+             beasts/      beast.gd  shape.gd  horse  lion  stag  stag_shape (.tres, the
+                          placeholder mount, companion and shape)
+             summons/     familiar.tres (the placeholder summoned creature)
              races/       race.gd  dreamer  human  faerie  daemon  leshy  drake  colossus (.tres)
              vocations/   vocation.gd  warrior  rogue  wizard  cleric (.tres)
              archetypes/  archetype.gd  <the 24 archetypes>.tres
@@ -2898,6 +3062,7 @@ characters/  entity.gd/.tscn  entity_state.gd  entity_view.gd  avatar.gd/.tscn  
              passives/    passive.gd + the races' two each (lone_light lucid, adaptable
                           resourceful, starborn weightless, pact malice, rooted thornhide,
                           cataclysm scales, mountain shelter), foresight (the Oracle's),
+                          mounted companion summon wild_shape (the ways of playing),
                           precision might_ring vigor_ring hourglass_ring (the rings') (.tres)
 items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring.gd  item.gd
              inventory.gd
@@ -2908,6 +3073,7 @@ world/       overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
              camera_framing.gd  framing.tres (every exploration camera's framing)
              world_camera.gd  walker.gd
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd
+             companion.gd (a Hunter's animal, beside its keeper)
              enemy_group.gd/.tscn  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
              deep_sea_guard.gd/.tscn (the Leviathan's lurking shape and strike)
              night_calls.gd (the owls round the party)
@@ -2963,6 +3129,8 @@ assets/      fonts/       Spectral-Regular.ttf  Cinzel-Black.otf
                           moves/  universal_animation_library(_2).glb  rigify_bones.tres
                                   unreal_bones.tres  SOURCE.md (Quaternius's clips)
                           wildlife/  fish_a/b/c.glb  frog.glb  SOURCE.md
+                          beasts/  horse.glb  wolf.glb  stag.glb  SOURCE.md (Quaternius's
+                          animals: the placeholder mount, companion and shape)
                           nature/  kit/ (Quaternius trees and plants)  scans/ (Poly Haven rock
                           and wood scans)  SOURCE.md (every file's origin and licence)
              textures/    limestone/    marble_cliff_04 (_diff, _nor_gl .jpg)  SOURCE.md

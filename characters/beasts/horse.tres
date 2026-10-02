@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Beast" format=3]
+
+[ext_resource type="Script" path="res://characters/beasts/beast.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/beasts/horse.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Horse"
+model = ExtResource("2")
+length = 2.8
+turn = 3.1415927
+tint = Color(1, 1, 1, 1)
+walk_pace = 1.8
+run_pace = 10.0
+run_from = 4.0
+clips = Dictionary[StringName, String]({
+&"idle": "Idle",
+&"walk": "Walk",
+&"run": "Gallop",
+&"jump": "Gallop_Jump",
+&"strike": "Attack_Headbutt",
+&"hurt": "Idle_HitReact_Left",
+&"fall": "Death"
+})
+seat_bone = &"Torso2"
+seat_rise = 0.25

@@ -8,6 +8,7 @@ extends Walker
 signal interacted()
 signal jumped()
 signal dashed(way: Vector3)
+signal changed_way()
 
 # -------------------------------------------------------------------------------------------------
 
@@ -72,26 +73,49 @@ func dress(one: Character) -> void:
 	body.dress(one)
 	pass
 
-# How fast the leader walks right now: its speed, half again while it runs.
+# How fast the leader walks right now: its speed, half again while it runs, and faster on a mount
+# or in a beast's shape.
 func pace() -> float:
-	return speed * (RUN_SCALE if running and not swimming else 1.0)
+	return speed * (RUN_SCALE if running and not swimming else 1.0) * gait()
+
+# Uses what the leader's archetypes give them to cross the world with, on the feature key: a
+# Knight gets down from their mount or back on it, a Druid changes shape or back, and one who is
+# both goes round the three. Says whether anything changed.
+func change_way() -> bool:
+	if mount_kept == null and shape_kept == null:
+		return false
+	if airborne or swimming or sliding:
+		return false
+	if riding():
+		saddle(null)
+		take_shape(shape_kept)
+	elif shaped():
+		take_shape(null)
+	elif mount_kept != null:
+		saddle(mount_kept)
+	else:
+		take_shape(shape_kept)
+	return _told_way()
 
 # Where the follower at that place in the trail should stand, relative to the leader.
 func slot_for(place: int) -> Vector3:
 	return PlayerBody.slot_behind(global_position, rotation.y, place)
 
 # Where the follower at a place stands behind a leader who is at a point and turned so far: the
-# party's diamond, one behind either shoulder and the third at the tail. Anything that stands the
-# party as it marches (the title's overlook) asks this, so there is one formation.
+# party's diamond, one behind either shoulder and the third at the tail, and a second diamond
+# behind that for whoever a Summoner called. Anything that stands the party as it marches (the
+# title's overlook) asks this, so there is one formation.
 static func slot_behind(leader: Vector3, turn: float, place: int) -> Vector3:
 	var back: Vector3 = Vector3(sin(turn), 0.0, cos(turn))
 	var aside: Vector3 = back.cross(Vector3.UP).normalized()
+	@warning_ignore("integer_division")
+	var deeper: Vector3 = back * SLOT_TAIL * float(maxi(place - 1, 0) / 3)
 	match posmod(place, 3):
 		1:
-			return leader + back * SLOT_BACK - aside * SLOT_ASIDE
+			return leader + deeper + back * SLOT_BACK - aside * SLOT_ASIDE
 		2:
-			return leader + back * SLOT_BACK + aside * SLOT_ASIDE
-	return leader + back * SLOT_TAIL
+			return leader + deeper + back * SLOT_BACK + aside * SLOT_ASIDE
+	return leader + deeper + back * SLOT_TAIL
 
 # =================================================================================================
 # HOOKS
@@ -109,7 +133,8 @@ func _exit_tree() -> void:
 
 # Walks on screen-relative input, so up is up whichever way the camera faces. The jump button
 # jumps; the dash button dashes the way the stick points (or the leader faces), in the air too,
-# and dropping into a slide on a descent; held, it runs, and keeps a slide going.
+# and dropping into a slide on a descent; held, it runs, and keeps a slide going; the feature
+# button mounts, dismounts or changes shape.
 func _physics_process(delta: float) -> void:
 	_shelter = maxf(_shelter - delta, 0.0)
 	var steer: Vector2 = Vector2.ZERO
@@ -121,6 +146,8 @@ func _physics_process(delta: float) -> void:
 			jumped.emit()
 		if Input.is_action_just_pressed(&"dash") and dash(_screen(steer)):
 			dashed.emit(_screen(steer))
+		if Input.is_action_just_pressed(&"feature"):
+			change_way()
 	running = held
 	if sliding and not held and slide_age() > SLIDE_HOLD:
 		stop_sliding()
@@ -137,6 +164,12 @@ func _unhandled_input(event: InputEvent) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Announces that the leader changed how they cross the world, with its sound.
+func _told_way() -> bool:
+	AudioManager.play_press(&"equip" if riding() or shaped() else &"unequip")
+	changed_way.emit()
+	return true
 
 # Turns stick or key input into a world direction, read off the camera's facing.
 func _screen(steer: Vector2) -> Vector3:

@@ -443,6 +443,7 @@ func _ready() -> void:
 	await _check_prints(world)
 	await _check_formation(world)
 	await _check_moves(world)
+	await _check_ways(world)
 	await _check_wildlife(world)
 	await _check_golems(world)
 	await _check_deep_sea(world)
@@ -559,7 +560,7 @@ func _check_formation(world: Overworld) -> void:
 		reach += 0.5
 	reach += 2.5
 	hero.global_position = world.terrain.ground_at(rock + Vector3(reach, 0.0, 0.0))
-	world.followers.form(hero, GameState.save_data.party())
+	world.followers.form(hero, GameState.save_data.party(), true)
 	await _frames(30)
 	var right: Vector3 = Walker.flat(world.camera.global_basis.x).normalized()
 	var back: Vector3 = Walker.flat(world.camera.global_basis.z).normalized()
@@ -877,6 +878,124 @@ func _shoulders_over(walker: Walker) -> float:
 		lowest = minf(lowest, (shown._skeleton.global_transform
 				* shown._skeleton.get_bone_global_pose(joint).origin).y)
 	return lowest - walker.water.x
+
+# That the archetypes' ways of playing show in the world (GAME.md, Archetypes): a Knight rides,
+# faster, jumping higher, coming round in an arc and never dashing, and gets down and up at the
+# feature key; a Hunter's animal keeps beside her; a Summoner's creature follows behind the
+# people; a Druid takes their shape at the feature key and outruns their own pace; and all of it
+# goes with the archetype.
+func _check_ways(world: Overworld) -> void:
+	var hero: PlayerBody = world.player
+	var run: SaveData = GameState.save_data
+	hero.shelter(9999.0)
+	hero.global_position = world.terrain.ground_at(Vector3(24.0, 0.0, -24.0))
+	hero.reset_physics_interpolation()
+	world.call(&"_rally")
+	await _frames(40)
+	var trail: Array[Follower] = world.followers.walkers()
+	var animals: Array[Companion] = world.followers.companions()
+	var knight: Follower = null
+	var hunter: Follower = null
+	for one: Follower in trail:
+		if one.record.id == &"aeron":
+			knight = one
+		elif one.record.id == &"elinor":
+			hunter = one
+	_expect(knight != null and knight.riding() and knight.body.riding() and not hero.riding()
+			and trail.size() == 3,
+			"a Knight in the party rides in the world, and nobody else does")
+	_expect(animals.size() == 1 and animals[0].master == hunter
+			and world.followers.summoned().is_empty(),
+			"a Hunter's animal walks with the party, and it is nobody in the trail")
+	_hold(Vector2.RIGHT)
+	await _frames(120)
+	var beside_her: float = Walker.flat(animals[0].global_position
+			- hunter.global_position).length()
+	var under: float = absf(animals[0].global_position.y - GroundRay.point_below(
+			world.get_world_3d(), animals[0].global_position).y)
+	_expect(beside_her < 3.0 and under < 0.05 and animals[0].creature.pace() > 1.0,
+			"keeping beside her as she goes, on the ground: %.1f m off, %.1f m/s" % [beside_her,
+			animals[0].creature.pace()])
+	_hold(Vector2.ZERO)
+	await _frames(30)
+	var paths: Array[Archetype] = run.leader().archetypes.duplicate()
+	var afoot: int = await _turn_about(hero)
+	var walking: float = hero.pace()
+	run.leader().archetypes.assign([load("res://characters/archetypes/knight.tres")
+			as Archetype])
+	world.call(&"_rally")
+	await _frames(30)
+	_expect(hero.riding() and hero.body.riding() and is_equal_approx(hero.pace(),
+			walking * Walker.MOUNT_PACE),
+			"a Knight who leads rides: a quarter faster, %.1f m/s" % hero.pace())
+	var mounted: int = await _turn_about(hero)
+	_expect(mounted > afoot * 3 and mounted > 20 and mounted < 300,
+			"and comes round like a horse, not on the spot: %d frames against %d on foot"
+			% [mounted, afoot])
+	await _frames(30)
+	var ground: float = hero.global_position.y
+	_expect(not hero.dash(hero.heading), "a rider does not dash")
+	Input.action_press(&"jump")
+	await get_tree().physics_frame
+	Input.action_release(&"jump")
+	var peak: float = 0.0
+	for tick: int in range(90):
+		await get_tree().physics_frame
+		peak = maxf(peak, hero.global_position.y - ground)
+	_expect(peak > 1.8, "and jumps higher from the saddle: %.2f m" % peak)
+	var press: InputEventAction = InputEventAction.new()
+	press.action = &"feature"
+	press.pressed = true
+	Input.parse_input_event(press)
+	await _frames(3)
+	var lift: InputEventAction = InputEventAction.new()
+	lift.action = &"feature"
+	Input.parse_input_event(lift)
+	await _frames(3)
+	_expect(not hero.riding() and not hero.body.riding() and is_equal_approx(hero.pace(),
+			walking), "the feature key gets them down from the saddle")
+	world.call(&"_rally")
+	await _frames(10)
+	_expect(not hero.riding(), "where they stay when the trail forms again, as after a fight")
+	_expect(hero.change_way() and hero.riding(), "and back up")
+	hero.swimming = true
+	var afloat: float = hero.gait()
+	hero.swimming = false
+	_expect(is_equal_approx(afloat, 1.0) and is_equal_approx(hero.gait(), Walker.MOUNT_PACE),
+			"a rider in deep water swims at a swimmer's pace, the mount no help")
+	run.leader().archetypes.assign([load("res://characters/archetypes/druid.tres")
+			as Archetype, load("res://characters/archetypes/summoner.tres") as Archetype])
+	world.call(&"_rally")
+	await _frames(30)
+	var called: Array[Follower] = world.followers.summoned()
+	_expect(not hero.riding() and not hero.shaped() and called.size() == 1
+			and called[0].body.flat and world.followers.walkers().size() == 3,
+			"a Summoner's creature follows behind the party's people, in its own colour")
+	_expect(hero.change_way() and hero.shaped() and hero.body.shifted()
+			and hero.pace() > walking, "a Druid who leads takes their beast's shape at the "
+			+ "feature key, and outruns their own pace: %.1f m/s" % hero.pace())
+	_expect(hero.change_way() and not hero.shaped() and not hero.body.shifted(),
+			"and their own again")
+	run.leader().archetypes.assign(paths)
+	world.call(&"_rally")
+	await _frames(30)
+	_expect(not hero.riding() and world.followers.summoned().is_empty(),
+			"and back in their own kit, the leader walks and nothing is summoned")
+	pass
+
+# How many frames the leader takes to come about: running one way, then asked the other.
+func _turn_about(hero: PlayerBody) -> int:
+	_hold(Vector2.RIGHT)
+	await _frames(60)
+	var start: Vector3 = hero.heading
+	_hold(Vector2.LEFT)
+	var frames: int = 0
+	while hero.heading.dot(start) > -0.9 and frames < 300:
+		await get_tree().physics_frame
+		frames += 1
+	_hold(Vector2.ZERO)
+	await _frames(40)
+	return frames
 
 # Holds the movement keys for a direction on the screen.
 func _hold(way: Vector2) -> void:

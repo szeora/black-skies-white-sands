@@ -26,6 +26,7 @@ const FELL_STOP: float = 0.16
 const HIT_JOLT: float = 0.02
 const CRIT_JOLT: float = 0.05
 const FELL_JOLT: float = 0.08
+const SUMMON_RANK: int = 100
 const FOOTPRINT: Vector3 = Vector3(20.0, 2.0, 24.0)
 const STAGE: Vector3 = FOOTPRINT + Vector3(Formation.MARCH_BACK * 2.0, 0.0, 0.0)
 
@@ -74,6 +75,16 @@ func units() -> Array[Entity]:
 			found.append(unit)
 	return found
 
+# Every combatant on the field, standing or fallen: whoever the planner's play-out might change
+# and must put back (a fallen creature its Summoner calls again).
+func everyone() -> Array[Entity]:
+	var found: Array[Entity] = []
+	for child: Node in entities.get_children():
+		var unit: Entity = child as Entity
+		if unit != null:
+			found.append(unit)
+	return found
+
 # Everyone still standing on one side.
 func side(team: Entity.Team) -> Array[Entity]:
 	var found: Array[Entity] = []
@@ -82,13 +93,59 @@ func side(team: Entity.Team) -> Array[Entity]:
 			found.append(unit)
 	return found
 
-# Whether anyone of a team is still standing, which is all an objective asks.
+# Whether anyone of a team is still standing, which is all an objective asks. A summoned
+# creature stands for nobody: a party is down when its people are.
 func stands(team: Entity.Team) -> bool:
 	for child: Node in entities.get_children():
 		var unit: Entity = child as Entity
-		if unit != null and unit.team == team and unit.alive():
+		if unit != null and unit.team == team and unit.alive() and unit.summon == null:
 			return true
 	return false
+
+# How many places of a team's party are filled, standing or fallen: its people, and nothing they
+# summoned.
+func party_size(team: Entity.Team) -> int:
+	var count: int = 0
+	for child: Node in entities.get_children():
+		var unit: Entity = child as Entity
+		if unit != null and unit.team == team and unit.summon == null:
+			count += 1
+	return count
+
+# Gives a unit what its archetype's way of playing brings to a fight, as its kit now stands: the
+# creature it summons, as one more in its line after everyone's people (Summon), and the animal
+# that stands beside it (Companion); and takes away either that it no longer brings. An Entity
+# asks for this whenever it is rebuilt.
+func attend(unit: Entity) -> void:
+	var kit: Summon = unit.summon_kit()
+	var creature: Entity = servant_of(unit)
+	if creature != null and creature.summon != kit:
+		entities.remove_child(creature)
+		creature.queue_free()
+		creature = null
+	if kit != null and creature == null:
+		creature = UNIT.instantiate() as Entity
+		creature.summon = kit
+		creature.master = unit
+		creature.team = unit.team
+		creature.rank = SUMMON_RANK + unit.rank
+		creature.name = "Summon%d" % (unit.rank + 1)
+		_join(creature)
+	var kept: Beast = unit.companion()
+	var beside_it: Creature = formation.escort_of(unit)
+	if kept == null:
+		formation.dismiss(unit)
+	elif beside_it == null or beside_it.beast != kept:
+		formation.escort(unit, kept)
+	pass
+
+# The creature a unit summoned, standing or fallen, or null.
+func servant_of(unit: Entity) -> Entity:
+	for child: Node in entities.get_children():
+		var other: Entity = child as Entity
+		if other != null and other.master == unit:
+			return other
+	return null
 
 # Puts the camera and the HUD on one ally, without giving away whose turn it is.
 func focus(unit: Entity) -> void:
@@ -333,6 +390,8 @@ func _ready() -> void:
 	runner.charged.connect(_on_charged)
 	runner.withdrew.connect(func(_actor: Entity) -> void: camera.chase(null))
 	runner.loosed.connect(_on_loosed)
+	runner.pounced.connect(func(hunter: Entity, target: Entity, time: float) -> void:
+			formation.pounce(hunter, target, time))
 	controller.glanced.connect(_on_glanced)
 	controller.passed.connect(_on_turn_asked)
 	controller.picked.connect(_on_picked)
@@ -462,7 +521,12 @@ func _on_felled(unit: Entity) -> void:
 			if aim.target == unit and other != cycle.current:
 				declare(other)
 				break
-	_fallen[unit.team] = _fallen.get(unit.team, 0) + 1
+	if unit.summon == null:
+		_fallen[unit.team] = _fallen.get(unit.team, 0) + 1
+	formation.lay_down(unit)
+	for other: Entity in units():
+		if other.prey == unit:
+			other.set_prey(null, false)
 	var dies: bool = permadeath and unit.character != null and not unit.character.immortal()
 	if unit.character != null and unit.team == Entity.Team.ALLY and not dies:
 		unit.collapse()

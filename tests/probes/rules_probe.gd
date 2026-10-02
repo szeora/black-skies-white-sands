@@ -37,6 +37,7 @@ const BOONS: Dictionary[StringName, bool] = {&"earth": false, &"water": true, &"
 		&"air": true, &"bolt": false, &"poison": false, &"bramble": false, &"blood": true,
 		&"dark": false, &"light": true}
 const RACE: String = "res://characters/races/%s.tres"
+const ARCHETYPE: String = "res://characters/archetypes/%s.tres"
 
 var _fails: int = 0
 var _battle: Battle = null
@@ -52,6 +53,9 @@ func _ready() -> void:
 	await _frames(2)
 	_battle.set_process(false)
 	_battle.cycle.rush()
+	for rider: Entity in _battle.units():
+		rider.mounted = false
+		rider.mount_life = 0
 	_check_sheets()
 	_check_guard()
 	_check_stacks()
@@ -64,6 +68,13 @@ func _ready() -> void:
 	_check_pure()
 	_check_races()
 	_check_skills()
+	_check_mounted()
+	_check_companion()
+	_check_summon()
+	_check_shape()
+	for rider: Entity in _battle.units():
+		rider.mounted = false
+		rider.mount_life = 0
 	_check_aeron()
 	_check_elinor()
 	_check_gwendolyn()
@@ -729,8 +740,11 @@ func _check_elinor() -> void:
 	_expect(wraith.level_of(MARKED) == 2 and MARKED.laid_by(wraith) == elinor,
 			"Arogl marks the Wraith as Marked 2, Elinor's")
 	var follows: Array[Hit] = []
+	var fangs: Array[Hit] = []
 	var seen: Callable = func(blow: Hit) -> void:
-			if blow.reflex and blow.source == elinor:
+			if blow.fanged:
+				fangs.append(blow)
+			elif blow.reflex and blow.source == elinor:
 				follows.append(blow)
 	_battle.runner.struck.connect(seen)
 	_do(aeron, _action(aeron, "Toriad"), wraith)
@@ -755,6 +769,9 @@ func _check_elinor() -> void:
 	_expect(wraith.stack(&"blood") == 2 and follows.size() == 2,
 			"empowered, every strike lays a Blood, and she follows each with a hit of her own: "
 			+ "%d Blood, %d hits" % [wraith.stack(&"blood"), follows.size()])
+	_expect(not fangs.is_empty() and fangs[-1].source == elinor and fangs[-1].target == wraith,
+			"and her companion bites whoever she has just struck, once an Action: %d bites"
+			% fangs.size())
 	_battle.runner.struck.disconnect(seen)
 	_reset()
 	_refill()
@@ -940,10 +957,297 @@ func _reset() -> void:
 		if not unit.alive():
 			continue
 		unit.life = unit.vitals().life
+		unit.mounted = false
+		unit.mount_life = 0
 		unit.stacks.clear()
 		unit.declared.clear()
 		for worn: Condition in unit.worn():
 			unit.lift(worn)
+	pass
+
+# That a Knight rides (KITS.md, Mounted): on a mount with half his Life, which takes his blows
+# first and at none throws him; the first melee blow of his turn a charge, half again and a
+# point of poise, and only that one; and that what the forecasts and the planner read knows it.
+func _check_mounted() -> void:
+	var aeron: Entity = _find(&"aeron")
+	var husk: Entity = _foe("Husk")
+	_reset()
+	_refill()
+	aeron.rebuild()
+	_refill()
+	husk.poise = 99
+	var whole: int = aeron.mount_whole()
+	_expect(aeron.mounted and aeron.mount_life == whole and aeron.view.body.riding()
+			and whole == roundi(float(aeron.vitals().life) * 0.5),
+			"a Knight rides into the fight, on a mount with half his Life: %d" % whole)
+	var cleave: Action = _action(aeron, "Cleave")
+	aeron.charged = true
+	var plain: int = _damage(aeron, cleave, husk)
+	aeron.charged = false
+	var charge: Outcome = cleave.outcome(Order.on(aeron, cleave, husk), _battle)
+	_expect(charge.blows[0].amount == roundi(float(plain) * 1.5) and charge.blows[0].wear == 1
+			and not aeron.charged, "his first melee blow of a turn is a charge, half again and "
+			+ "a point of poise: %d to %d" % [plain, charge.blows[0].amount])
+	_battle.runner.push(charge)
+	_battle.runner.resolve_all()
+	_expect(aeron.charged and _damage(aeron, cleave, husk) == plain,
+			"and only the first: the next lands as it would on foot")
+	aeron.renew()
+	_expect(not aeron.charged, "until his next turn gives him the charge again")
+	var life: int = aeron.life
+	var saved: EntityState = aeron.state()
+	aeron.wound(whole - 1)
+	var held: bool = aeron.life == life and aeron.mount_life == 1 and aeron.mounted
+	var blow: Hit = Hit.upon(aeron, husk, aeron.life)
+	var spared: bool = not blow.lethal()
+	var tale: Outcome = Outcome.natural()
+	tale.blows.append(blow)
+	_expect(held and spared and tale.kills().is_empty(), "the mount takes his blows first, and "
+			+ "what an action would do knows it: a blow of all his Life is no kill")
+	aeron.wound(5)
+	_expect(not aeron.mounted and aeron.life == life - 4 and not aeron.charging(cleave)
+			and aeron.states() == PackedStringArray(["Unhorsed"]),
+			"at none he is thrown, takes what is left of the blow, and fights on foot: %s"
+			% aeron.states())
+	aeron.restore(saved)
+	_expect(aeron.mounted and aeron.mount_life == whole and aeron.life == life,
+			"and the planner's play-out puts him back in the saddle")
+	_reset()
+	husk.poise = husk.poise_most()
+	pass
+
+# That a Hunter keeps an animal (KITS.md, Companion): beside her and nobody in the line; biting
+# whoever she has just struck with an Action or Skill on one enemy, and nothing after a sweep;
+# set on an enemy by Sic, biting it at the top of each of her turns and easing its blows on
+# anyone but her, with Blood in every bite when empowered.
+func _check_companion() -> void:
+	var elinor: Entity = _find(&"elinor")
+	var aeron: Entity = _find(&"aeron")
+	var husk: Entity = _foe("Husk")
+	var wraith: Entity = _foe("Wraith")
+	_reset()
+	_refill()
+	husk.poise = 99
+	var beside_her: Creature = _battle.formation.escort_of(elinor)
+	_expect(beside_her != null and beside_her.beast == elinor.companion()
+			and _battle.formation.line_of(Entity.Team.ALLY).size() == 4,
+			"a Hunter's animal stands beside her, and is nobody in the line")
+	var fangs: Array[Hit] = []
+	var seen: Callable = func(blow: Hit) -> void:
+			if blow.fanged:
+				fangs.append(blow)
+	_battle.runner.struck.connect(seen)
+	_do(elinor, _action(elinor, "Backstab"), husk)
+	_expect(fangs.size() == 1 and fangs[0].target == husk and fangs[0].source == elinor
+			and fangs[0].reflex and fangs[0].amount > 0,
+			"it bites whoever she has just struck: %d for %d" % [fangs.size(),
+			fangs[0].amount if not fangs.is_empty() else 0])
+	_battle.runner.push(_lay_outcome(elinor, null, [&"fire", 1], Action.Target.FOES))
+	_battle.runner.resolve_all()
+	_expect(fangs.size() == 1, "and nobody after an Action on a whole side")
+	var sic: Action = _action(elinor, "Sic")
+	var idle: Outcome = sic.outcome(Order.on(elinor, sic, wraith), _battle)
+	_expect(idle.valid and idle.changes.size() == 1 and elinor.prey == null,
+			"Sic is worked out without setting anything")
+	_do(elinor, sic, wraith)
+	_expect(elinor.prey == wraith and wraith.hounds == [elinor] and fangs.size() == 2
+			and elinor.states() == PackedStringArray(["Set on Wraith"]),
+			"Sic sets it on an enemy, with a first bite: %s" % elinor.states())
+	var claw: Action = null
+	for one: Action in wraith.all_actions():
+		if one is Ability and (one as Ability).harm > 0 and one.target == Action.Target.FOE:
+			claw = one
+	var eased: int = _damage(wraith, claw, aeron)
+	var own: int = _damage(wraith, claw, elinor)
+	elinor.set_prey(null, false)
+	var free: int = _damage(wraith, claw, aeron)
+	var open: int = _damage(wraith, claw, elinor)
+	elinor.set_prey(wraith, false)
+	_expect(absi(eased - roundi(float(free) * 0.75)) <= 1 and eased < free and own == open,
+			"that enemy deals a quarter less to anyone but her: %d for %d, her own %d" % [eased,
+			free, own])
+	aeron.set_prey(wraith, false)
+	aeron.set_prey(null, false)
+	_expect(wraith.hounds == [elinor] and _damage(wraith, claw, aeron) == eased,
+			"and another setting on it and off again leaves her hold on it as it was")
+	var before: int = wraith.life
+	_open(elinor)
+	_expect(wraith.life < before and fangs.size() == 3,
+			"and is bitten at the top of each of her turns: %d Life" % (before - wraith.life))
+	_refill()
+	wraith.stacks.clear()
+	_do(elinor, sic, wraith, true)
+	_expect(elinor.prey_bleeds and wraith.stack(&"blood") == 1,
+			"empowered, every bite lays a Blood: %d" % wraith.stack(&"blood"))
+	var whole: int = wraith.life
+	wraith.life = 0
+	var none: Outcome = elinor.hunt()
+	wraith.life = whole
+	_expect(none == null and elinor.prey == null and wraith.hounds.is_empty(),
+			"and once its prey is down it is set on nobody")
+	_expect(sic.aims(aeron, _battle).is_empty() and not sic.aims(elinor, _battle).is_empty(),
+			"and nobody without a companion can be handed Sic to do in their name")
+	_battle.runner.struck.disconnect(seen)
+	husk.poise = husk.poise_most()
+	_reset()
+	pass
+
+# That a Summoner calls a fifth (KITS.md, Summon): a creature in their line after everyone's
+# people, with its own turns and Actions, half its Summoner's Life and attributes, that fills no
+# place in the party, takes nothing the party gives and can be aimed at by its enemies; the line
+# standing closer to fit it; Call hurrying it on while it stands and bringing it back when it
+# has fallen; and nothing of it kept once the fight is over.
+func _check_summon() -> void:
+	var dreamer: Entity = _find(&"dreamer")
+	var idris: Entity = _find(&"idris")
+	var husk: Entity = _foe("Husk")
+	_reset()
+	var paths: Array[Archetype] = dreamer.character.archetypes.duplicate()
+	dreamer.character.archetypes.assign([load(ARCHETYPE % "summoner") as Archetype])
+	dreamer.rebuild()
+	_refill()
+	var creature: Entity = _battle.servant_of(dreamer)
+	var line: Array[Entity] = _battle.formation.line_of(Entity.Team.ALLY)
+	_expect(creature != null and creature.summon != null and creature.team == Entity.Team.ALLY
+			and line.size() == 5 and line[4] == creature
+			and _battle.party_size(Entity.Team.ALLY) == 4,
+			"a Summoner's creature stands as a fifth in the line, and fills no place in the party")
+	var master: Vitals = dreamer.vitals()
+	_expect(creature.vitals().life == roundi(float(master.life) * 0.5)
+			and creature.score(Attributes.Kind.INTELLECT)
+			== roundi(float(dreamer.character.attributes().intellect) * 0.5)
+			and creature.vitals().essence == 0 and creature.life == creature.vitals().life,
+			"with half its Summoner's Life and attributes: %d Life, INT %d" % [
+			creature.vitals().life, creature.score(Attributes.Kind.INTELLECT)])
+	_expect(creature.menu(Entity.ACTION_GROUP).size() == 2
+			and creature.menu(Entity.SKILL_GROUP).is_empty()
+			and creature.menu(Entity.ITEM_GROUP).is_empty()
+			and TurnCycle.ordered(_battle.units()).has(creature),
+			"its own turns, and Actions of its own and nothing else")
+	var widest: float = 0.0
+	for one: Entity in line:
+		widest = maxf(widest, absf(_battle.formation.seat_of(one).z))
+	_expect(widest <= Formation.LINE_SPAN * 0.5,
+			"the five stand closer to fit the field: %.1f m from the middle at most" % widest)
+	var helped: bool = false
+	for order: Order in _action(idris, "Mend").orders(idris, _battle):
+		helped = helped or order.target == creature
+	var aimed: bool = false
+	for order: Order in husk.all_actions()[0].orders(husk, _battle):
+		aimed = aimed or order.target == creature
+	_expect(not helped and aimed, "it takes nothing the party gives, and its enemies may aim "
+			+ "at it")
+	var summons: Action = _action(dreamer, "Call")
+	_do(dreamer, summons, null)
+	_expect(_battle.cycle.queue().front() == creature,
+			"Call hurries a standing creature on: it acts next, out of turn")
+	var lost: int = _battle.fallen(Entity.Team.ALLY)
+	var end: Outcome = Outcome.natural()
+	end.blows.append(Hit.upon(creature, husk, 999))
+	_battle.runner.react(end)
+	_battle.runner.resolve_all()
+	_expect(not creature.alive() and creature.down and _battle.fallen(Entity.Team.ALLY) == lost
+			and _battle.stands(Entity.Team.ALLY), "it falls like anyone, and is nobody lost")
+	var fallen: EntityState = creature.state()
+	creature.quiet = true
+	StateChange.call_back(dreamer, creature, 5).land()
+	var risen: bool = creature.alive() and not creature.down
+	creature.restore(fallen)
+	creature.quiet = false
+	dreamer.tactics().declare(dreamer, _battle)
+	_expect(risen and not creature.alive() and creature.down
+			and _battle.everyone().has(creature) and not _battle.units().has(creature),
+			"the planner's play-out takes in the fallen too, so one it calls back in a plan is "
+			+ "put back down")
+	_refill()
+	_do(dreamer, summons, null)
+	_expect(creature.alive() and not creature.down
+			and creature.life == roundi(float(creature.vitals().life) * 0.5),
+			"and Call brings a fallen one back at half its Life: %d" % creature.life)
+	var tale: BattleResult = BattleResult.of(_battle, true)
+	_expect(not tale.left.has(null) and not tale.survivors.has(creature.title())
+			and tale.left.size() == 4, "nothing of it is kept when the fight is over")
+	dreamer.character.archetypes.assign(paths)
+	dreamer.rebuild()
+	_expect(_battle.servant_of(dreamer) == null
+			and _battle.formation.line_of(Entity.Team.ALLY).size() == 4,
+			"and one who no longer summons has no creature")
+	for rider: Entity in _battle.units():
+		rider.mounted = false
+	_reset()
+	pass
+
+# That a Druid changes shape (KITS.md, Wild Shape): Shift into a beast and back, a tenth of
+# their Life each time; shifted, the beast's two Skills in their class's place, no Item,
+# Strength for Psyche and Guard half again; worked out without changing anything, and put back
+# by the planner.
+func _check_shape() -> void:
+	var idris: Entity = _find(&"idris")
+	_reset()
+	var paths: Array[Archetype] = idris.character.archetypes.duplicate()
+	idris.character.archetypes.assign([load(ARCHETYPE % "druid") as Archetype])
+	idris.rebuild()
+	_refill()
+	var shift: Action = _action(idris, "Shift")
+	var own: Array[Action] = idris.menu(Entity.SKILL_GROUP).duplicate()
+	idris.adorn(ETHER, 0, 4)
+	var guard: int = idris.guard()
+	idris.life -= 20
+	var hurt: int = idris.life
+	var idle: Outcome = shift.outcome(Order.on(idris, shift, idris), _battle)
+	_expect(idle.valid and not idris.shifted and idris.life == hurt,
+			"Shift is worked out without changing anything")
+	_do(idris, shift, null)
+	var beast: Array[Action] = idris.menu(Entity.SKILL_GROUP)
+	_expect(idris.shifted and idris.view.body.shifted()
+			and idris.life == hurt + maxi(roundi(float(idris.vitals().life) * 0.1), 1),
+			"Shift changes a Druid into their beast, restoring a tenth of their Life: %d to %d"
+			% [hurt, idris.life])
+	_expect(beast.size() == 3 and beast[0].display_name == "Beast Skill I"
+			and beast[1].display_name == "Beast Skill II" and beast[2] == shift
+			and idris.menu(Entity.ITEM_GROUP).is_empty() and own.size() == 3 and own[2] == shift,
+			"shifted, the beast's two Skills take their class's place, and there is no Item")
+	_expect(idris.score(Attributes.Kind.PSYCHE) == idris.score(Attributes.Kind.STRENGTH)
+			and guard > 0 and idris.guard() == mini(roundi(float(guard) * 1.5), Entity.GUARD_MOST)
+			and idris.states() == PackedStringArray(["Shifted"]),
+			"Strength stands in for Psyche and their Guard is half again: %d%% to %d%%" % [guard,
+			idris.guard()])
+	var saved: EntityState = idris.state()
+	idris.set_shifted(false)
+	idris.restore(saved)
+	_expect(idris.shifted, "the planner's play-out puts the shape back")
+	_refill()
+	_do(idris, shift, null)
+	_expect(not idris.shifted and not idris.view.body.shifted()
+			and idris.menu(Entity.SKILL_GROUP) == own
+			and idris.menu(Entity.ITEM_GROUP).size() == 1, "and Shift again changes them back")
+	idris.adorn(BLAZE, 0, 2)
+	_refill()
+	_do(idris, shift, null, true)
+	_expect(idris.shifted and not idris.wears(BLAZE),
+			"empowered, it throws off every harmful Condition as well")
+	idris.character.archetypes.assign([load(ARCHETYPE % "druid") as Archetype,
+			load(ARCHETYPE % "knight") as Archetype])
+	idris.rebuild()
+	_refill()
+	var steed: int = idris.mount_life
+	_do(idris, _action(idris, "Shift"), null)
+	var borne: int = idris.life
+	idris.wound(3)
+	_expect(idris.shifted and idris.mounted and not idris.astride() and idris.buffer() == 0
+			and idris.life == borne - 3 and idris.mount_life == steed
+			and not idris.view.body.riding() and idris.view.body.shifted(),
+			"a Druid who is a Knight too gets down to take their shape: the mount waits, and "
+			+ "takes no blow meanwhile: %s" % idris.states())
+	_refill()
+	_do(idris, _action(idris, "Shift"), null)
+	_expect(idris.astride() and idris.view.body.riding() and not idris.view.body.shifted(),
+			"and is back in the saddle in their own shape")
+	idris.character.archetypes.assign(paths)
+	idris.rebuild()
+	_expect(not idris.shifted and idris.shape() == null and not idris.view.body.shifted(),
+			"and one who is no longer a Druid has no shape to take")
+	_reset()
 	pass
 
 # The first foe still standing whose name begins so.

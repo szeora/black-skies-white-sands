@@ -60,6 +60,11 @@ after_order = NodePath("../Busy")
   none — and a resource declared as an inner class never serializes; give it its own file.
 - **A resource shared by several nodes must never be written to at runtime.** Two units pointing at
   the same profile share it; per-unit state belongs on the node. This bug is silent and confusing.
+- **A scene's sub-resource is shared by every instance of that scene, and across scene changes
+  while the scene stays cached.** A node that switches a flag on one (an `Environment`'s fog for a
+  quality tier) and "remembers what was authored" in `_ready()` reads, in the next instance, what
+  the last one left. Keep the authored value on the resource itself the first time it is seen
+  (`set_meta`), or mark the sub-resource local to scene.
 - `duplicate(true)` when a run needs its own mutable copy of authored data (a starting save, a
   template character), or the file on disk will accumulate play state.
 - A `Resource` with a `class_name` can be created in the editor's inspector; keep the export list
@@ -78,6 +83,14 @@ after_order = NodePath("../Busy")
   its own data. A helper with no state is a `class_name` with `static func`s (and `static var` for a
   cache), not an autoload.
 - Anything that must run while the tree is paused needs `process_mode = PROCESS_MODE_ALWAYS`.
+- **One autoload can wire every control in the game** by listening to `SceneTree.node_added` —
+  from `_enter_tree()`, not `_ready()`: the autoloads after it and the first scene enter the tree
+  before any `_ready()` runs, and their nodes would be missed. That is how every button gets a
+  sound (or a tooltip, or analytics) without any screen remembering to. Let a control name its
+  own behaviour in metadata, and play the common one deferred to the frame's end, dropped when
+  the press's handler has already sounded for itself, so a unique button is never heard twice.
+  A screen that disconnects everything from a signal it re-wires
+  (`for linked in pressed.get_connections()`) strips the hook: disconnect only your own.
 
 ## Folder layout
 

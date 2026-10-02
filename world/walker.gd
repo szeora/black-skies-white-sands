@@ -50,6 +50,12 @@ const CLIMB_SLOW: float = 0.6
 const DESCENT_SLOW: float = 0.8
 const GLANCE_STEP: float = 0.25
 const GLANCE_REACH: float = 10.0
+const MOUNT_PACE: float = 1.25
+const MOUNT_STEER: float = 2.0
+const MOUNT_SURGE: float = 12.0
+const MOUNT_REIN: float = 16.0
+const MOUNT_TURN: float = 4.0
+const MOUNT_JUMP: float = 1.25
 
 # -------------------------------------------------------------------------------------------------
 
@@ -65,6 +71,10 @@ var airborne: bool = false
 var running: bool = false
 var grade: float = 0.0
 var water: Vector2 = Vector2(-INF, -INF)
+var steed: Beast = null
+var guise: Shape = null
+var mount_kept: Beast = null
+var shape_kept: Shape = null
 
 var _tread: float = 0.0
 var _treads: int = 0
@@ -85,11 +95,61 @@ var _glance_clock: float = 0.0
 # METHODS
 # =================================================================================================
 
+# Says what this walker's archetypes give it to cross the world with (GAME.md, Archetypes): the
+# mount a Knight rides, which it starts on, and the shape a Druid may take, which it starts out
+# of. With neither it walks. Told the same again, it stays as it is: whoever got down from
+# their mount, or took their shape, is not put back by the trail re-forming after a fight.
+func ways(mount: Beast, shape: Shape) -> void:
+	if mount == mount_kept and shape == shape_kept:
+		return
+	mount_kept = mount
+	shape_kept = shape
+	take_shape(null)
+	saddle(mount)
+	pass
+
+# Puts the walker on a mount, or back on its feet with none. Mounted it goes faster and jumps
+# higher, but is steered like a horse: it comes round in an arc, gathers its pace and gives it up
+# over a moment, and neither dashes nor slides.
+func saddle(kind: Beast) -> void:
+	steed = kind
+	sliding = false
+	_dash_left = 0.0
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.ride(kind)
+	pass
+
+# Whether the walker is on a mount.
+func riding() -> bool:
+	return steed != null
+
+# Changes the walker into a beast's shape, or back into its own with none: faster on land, and
+# as fast in the water as out of it.
+func take_shape(worn: Shape) -> void:
+	guise = worn
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.shift(worn.beast if worn != null else null)
+	pass
+
+# Whether the walker wears a beast's shape.
+func shaped() -> bool:
+	return guise != null
+
+# How much faster than on its own feet the walker goes as it is: on a mount (but not swimming,
+# when the rider swims alone), or in a shape.
+func gait() -> float:
+	if riding() and not swimming:
+		return MOUNT_PACE
+	return guise.pace_scale if guise != null else 1.0
+
 # A direction with its height dropped, for reasoning on the ground plane.
 static func flat(way: Vector3) -> Vector3:
 	return Vector3(way.x, 0.0, way.z)
 
-# Steers toward a wanted velocity with a grip, turns and lays footfalls. On land and in the
+# Steers toward a wanted velocity with a grip (or, mounted, as a horse is reined), turns and
+# lays footfalls. On land and in the
 # shallows gravity holds it to the ground, the deeper the water the slower it wades, and a steep
 # climb or descent slows it; past chest deep it swims, floating at the surface at a swimmer's
 # pace, until the bottom rises under it again. In the air it keeps its way, steering only a
@@ -107,7 +167,7 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 	grade = _grade_along(Walker.flat(velocity) if Walker.flat(velocity).length() > STIR
 			else pace)
 	if swimming:
-		pace *= SWIM_PACE
+		pace *= 1.0 if shaped() else SWIM_PACE
 	elif water.y > 0.0:
 		pace *= lerpf(1.0, WADE_SLOW, clampf(water.y / SWIM_FROM, 0.0, 1.0))
 	elif not sliding:
@@ -115,6 +175,8 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 				* lerpf(1.0, DESCENT_SLOW, smoothstep(CLIMB_FROM, 0.7, -grade))
 	var glide: Vector3 = Walker.flat(velocity).lerp(pace, minf(grip * delta
 			* (AIR_GRIP if airborne else 1.0), 1.0))
+	if riding() and not swimming and not airborne:
+		glide = _reined(pace, delta)
 	if sliding:
 		_slide_age += delta
 		glide = _slid(pace, delta)
@@ -146,7 +208,7 @@ func jump() -> bool:
 	airborne = true
 	sliding = false
 	floor_snap_length = 0.0
-	velocity.y = JUMP_SPEED
+	velocity.y = JUMP_SPEED * (MOUNT_JUMP if riding() else 1.0)
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
 	if shown != null:
 		shown.leap()
@@ -157,7 +219,7 @@ func jump() -> bool:
 # that falls away along that way it drops into a slide instead, which carries it on down the
 # slope. Never while swimming, sliding, or too soon after the last one; whether it did.
 func dash(way: Vector3) -> bool:
-	if swimming or sliding or _dash_rest > 0.0 or (airborne and _air_dashed):
+	if swimming or sliding or riding() or _dash_rest > 0.0 or (airborne and _air_dashed):
 		return false
 	var level: Vector3 = Walker.flat(way)
 	level = level.normalized() if level.length() > 0.01 else heading
@@ -182,7 +244,8 @@ func dashing() -> bool:
 # only and never from a standstill; whether it did.
 func slide() -> bool:
 	var moving: Vector3 = Walker.flat(velocity)
-	if sliding or airborne or swimming or not is_on_floor() or moving.length() < SLIDE_LEAST:
+	if sliding or airborne or swimming or riding() or not is_on_floor() \
+			or moving.length() < SLIDE_LEAST:
 		return false
 	_begin_slide(moving.normalized(), moving.length() * SLIDE_BOOST)
 	return true
@@ -451,5 +514,23 @@ func _turn(delta: float) -> void:
 		return
 	heading = motion.normalized()
 	var goal: float = atan2(-heading.x, -heading.z)
-	rotation.y = lerp_angle(rotation.y, goal, minf(TURN_RATE * delta, 1.0))
+	var rate: float = MOUNT_TURN if riding() and not swimming else TURN_RATE
+	rotation.y = lerp_angle(rotation.y, goal, minf(rate * delta, 1.0))
 	pass
+
+# A mounted walker's way along the ground this step: it cannot turn on the spot, so its way comes
+# round toward where it is asked to go at `MOUNT_STEER`, and its pace gathers at `MOUNT_SURGE`
+# and is given up at `MOUNT_REIN`, never at once.
+func _reined(pace: Vector3, delta: float) -> Vector3:
+	var now: Vector3 = Walker.flat(velocity)
+	var way: Vector3 = now.normalized() if now.length() > STIR else heading
+	var asked: float = pace.length()
+	if asked > 0.01:
+		way = way.slerp(pace / asked, minf(MOUNT_STEER * rein() * delta, 1.0)).normalized()
+	var gain: float = (MOUNT_SURGE if asked > now.length() else MOUNT_REIN) * rein()
+	return way * move_toward(now.length(), asked, gain * delta)
+
+# How much more readily than the leader's this walker's mount answers the rein: as readily, for
+# anyone but a follower, who has a place to keep.
+func rein() -> float:
+	return 1.0

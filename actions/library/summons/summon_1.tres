@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+
+[resource]
+script = ExtResource("1")
+display_name = "Summon Action I"
+blurb = "A placeholder for the first Action of a summoned creature."
+target = 0
+cost = 1
+attribute = 2
+delivery = 1
+harm = 3
+might = 0.5

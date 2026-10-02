@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Beast Skill II"
+blurb = "A placeholder for the second Skill of a Druid's shape."
+target = 1
+cost = 2
+attribute = 0
+harm = 6
+might = 0.5
+
+[resource]
+script = ExtResource("1")
+display_name = "Beast Skill II"
+blurb = "A placeholder for the second Skill of a Druid's shape."
+target = 1
+cost = 2
+attribute = 0
+harm = 3
+might = 0.5
+empowered = SubResource("Empowered")
+empower_cost = 2

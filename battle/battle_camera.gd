@@ -267,7 +267,7 @@ func _chase_shot() -> PackedVector3Array:
 		_chase_way = way.normalized()
 	var body: bool = _chased is Entity
 	var seat: Vector3 = here - _chase_way * (chase_back if body else shot_back) \
-			+ Vector3.UP * (chase_high if body else shot_high)
+			+ Vector3.UP * (chase_high + _lift(_chased as Entity) if body else shot_high)
 	if body:
 		seat += _chase_way.cross(Vector3.UP) * chase_side
 	return PackedVector3Array([seat, Vector3(at.x, at.y + (aim_chest if body else 0.0), at.z)])
@@ -283,7 +283,7 @@ func _aim_shot() -> PackedVector3Array:
 		way = _facing(subject)
 	way = way.normalized()
 	var seat: Vector3 = here - way * aim_back + way.cross(Vector3.UP) * aim_side \
-			+ Vector3.UP * aim_high
+			+ Vector3.UP * (aim_high + _lift(subject))
 	return PackedVector3Array([seat, Vector3(at.x, at.y + aim_chest, at.z)])
 
 # The room shot's seat and aim, worked out again only when something it depends on has changed:
@@ -373,7 +373,7 @@ func _seat_goal(aim: Vector3) -> Vector3:
 					+ way.cross(Vector3.UP) * over_side
 			seat.y += _clearance(subject, seat, here)
 			return seat
-		return here - way * over_back + Vector3.UP * over_high \
+		return here - way * over_back + Vector3.UP * (over_high + _lift(subject)) \
 				+ way.cross(Vector3.UP) * over_side
 	var away: float = clampf(distance, near_limit, far_limit)
 	return focus + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * away
@@ -396,6 +396,13 @@ func _aim_goal() -> Vector3:
 	if marked.is_finite():
 		goal = goal.lerp(Vector3(marked.x, goal.y, marked.z), MARK_SHARE)
 	return goal
+
+# How much higher than a body on its own feet a unit's head is carried, which the shots over
+# its shoulder rise by: a rider's seat on their mount, and nothing for anyone on foot.
+func _lift(unit: Entity) -> float:
+	if unit == null or not is_instance_valid(unit) or unit.view == null:
+		return 0.0
+	return unit.view.body.lift()
 
 # How far to lift the shot so a taller body between camera and subject does not block it.
 func _clearance(body: Entity, eye: Vector3, aim: Vector3) -> float:

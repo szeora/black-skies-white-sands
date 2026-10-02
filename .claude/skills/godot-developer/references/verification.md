@@ -38,7 +38,12 @@ reads JSON or `Dictionary.get()`, so they earn their place only on typed-through
 
 ## Probe autoloads
 
-For anything that cannot be seen from a boot log, write a temporary probe:
+For anything that cannot be seen from a boot log, write a temporary probe. **A probe runs
+against the player's saved settings and saves unless it sets what it depends on**: a check that
+passes for months can fail the day the designer changes a toggle, and when it does, look first for
+a real bug it has uncovered (state kept between scenes), then pin the setting in the probe.
+**The headless audio driver never finishes a sound**: `AudioStreamPlayer.playing` stays true, so
+assert what was asked to play (a last-played field), never that something stopped.
 
 ```gdscript
 extends Node

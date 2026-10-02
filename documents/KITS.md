@@ -99,9 +99,14 @@ A Passive may keep a **state** of its own (Mounted, Unseen, Shifted, a Rage coun
 a Condition: it is shown on the character's card and on their model, nothing cleanses it, and it
 goes when the archetype says so.
 
-**None of these Passives are in the game yet**, save the Oracle's Foresight. Every Skill below is
-a draft too: the game plays a simpler stand-in under the same name (written out under each), so
-that every archetype has something on its Skills page today.
+**Five of these Passives are in the game**: the Oracle's Foresight, and the four that are a
+creature or a shape — the Knight's Mounted, the Hunter's Companion, the Summoner's Summon and the
+Druid's Wild Shape — each on a placeholder every Character is to replace with their own (every
+mount a horse, every companion a lion, every summon the characters' model in magenta, every shape
+a stag). Their Skills Sic, Call and Shift are in the game as drafted, since the Passives are what
+they act on. Every other Passive is drafted only, and every other Skill is a draft too: the game
+plays a simpler stand-in under the same name (written out under each), so that every archetype
+has something on its Skills page today.
 
 ### Warrior archetypes (red)
 
@@ -133,20 +138,25 @@ that every archetype has something on its Skills page today.
 
 **Knight** — STR 3, INT 1
 
-- **Passive — Mounted.** The Knight rides their own mount into the fight. The first melee blow of
-  each of their turns is a charge: half again the damage and a point of poise. The mount has Life of
-  its own (half the Knight's): blows aimed at the Knight land on the mount first, and at none the
-  Knight is unhorsed and fights on foot, without this Passive, until the fight ends.
+- **Passive — Mounted** *(in the game, on a horse)*. The Knight rides their own mount into the
+  fight. The first melee blow of each of their turns is a charge: half again the damage and a
+  point of poise. The mount has Life of its own (half the Knight's): blows aimed at the Knight
+  land on the mount first, and at none the Knight is unhorsed and fights on foot, without this
+  Passive, until the fight ends.
   *In the world:* the party's leader rides: a faster pace that never tires, a longer jump (a glide,
   on Aeron's griffin), and the mount waits where the Knight dismounts.
+  *Built:* every Knight in the party rides, the leader or not: a quarter faster, jumping a quarter
+  higher, steered like a horse (it comes round in an arc and gathers its pace, and neither dashes
+  nor slides), down and up again at the feature key (F, or Square). *Not yet:* the mount waiting
+  where it was left (it goes when the Knight gets down), and a glide.
 - **Skill — Charge** (2 Power, one enemy, Strength). Rides the target down, and through it into
   the enemies standing either side for half. If the target falls the charge carries on to the next
   enemy in the line. *Empowered (2 Essence):* rides the whole line down at full strength.
 - *In the game today (a stand-in):* 2 Power, one enemy. Deals 6 damage plus half Strength, and
   half as much to the enemies standing beside the target. *Empowered (2 Essence):* Deals 6 damage
   plus half Strength to every enemy.
-- *Needs:* a mount per character (model, ride and charge animations), a second Life pool, mounted
-  movement in the world.
+- *Needs:* a mount per character (model, ride and charge animations); the second Life pool and
+  the mounted movement are built.
 
 **Paladin** — STR 3, PSY 1
 
@@ -233,18 +243,20 @@ that every archetype has something on its Skills page today.
 
 **Hunter** — DEX 3, PSY 1
 
-- **Passive — Companion.** An animal of the Hunter's own fights at their side. It takes no turns and
-  is never a target; after every Action or Skill the Hunter lands on one enemy, it bites that enemy
-  (a light blow, by the Hunter's Dexterity).
+- **Passive — Companion** *(in the game, as a lion: a wolf's model stands in for it)*. An animal
+  of the Hunter's own fights at their side. It takes no turns and is never a target; after every
+  Action or Skill the Hunter lands on one enemy, it bites that enemy (a light blow, by the
+  Hunter's Dexterity).
   *In the world:* it walks beside the party, digs up what is buried nearby, and bristles at a pack
   lying in wait (a Golem that looks like a boulder is one).
-- **Skill — Sic** (2 Power, one enemy). Sets the companion on an enemy until it falls: it bites at
-  the start of each of the Hunter's turns, and that enemy's Actions aimed at anyone but the Hunter
-  deal a quarter less. *Empowered (2 Essence):* every bite lays 1 Blood.
-- *In the game today (a stand-in):* 2 Power, one enemy. Deals 4 damage plus half Dexterity. Lays 1
-  Blood. *Empowered (2 Essence):* Deals 6 damage plus half Dexterity. Lays 2 Blood.
-- *Needs:* a companion per character (model, idle, bite, walk), standing beside its Hunter in the
-  line and following in the world.
+  *Built:* it keeps beside its Hunter wherever they walk, leader or not. *Not yet:* digging and
+  bristling.
+- **Skill — Sic** *(in the game as written)* (2 Power, one enemy). Sets the companion on an enemy
+  until it falls: it bites at the start of each of the Hunter's turns, and that enemy's Actions
+  aimed at anyone but the Hunter deal a quarter less. *Empowered (2 Essence):* every bite lays 1
+  Blood.
+- *Needs:* a companion per character (model, idle, bite, walk); standing beside its Hunter and
+  following in the world are built.
 
 **Assassin** — DEX 2, INT 1, STR 1
 
@@ -327,18 +339,21 @@ that every archetype has something on its Skills page today.
 
 **Summoner** — INT 2, PSY 1, STR 1
 
-- **Passive — Summon.** Calls a creature of their own to stand as a fifth in the line. It takes its
-  own turns with a kit of its own; its Life and attributes are a share of the Summoner's (half,
-  growing with level), and it wears nothing the party gives it. If it falls it is gone until called
-  again.
+- **Passive — Summon** *(in the game, as the characters' model in magenta)*. Calls a creature of
+  their own to stand as a fifth in the line. It takes its own turns with a kit of its own; its
+  Life and attributes are a share of the Summoner's (half, growing with level), and it wears
+  nothing the party gives it. If it falls it is gone until called again.
   *In the world:* the creature follows the party and can be sent ahead, across a gap or through a
   crack, to fetch or pull what the party cannot reach.
-- **Skill — Call** (2 Power, yourself). Calls the creature back at half its Life if it is gone; if
-  it stands, it acts at once, out of turn. *Empowered (2 Essence):* at full Life, or twice.
-- *In the game today (a stand-in):* 2 Power, one enemy. Deals 4 damage plus half Intellect. Lays 1
-  Earth. *Empowered (2 Essence):* Deals 6 damage plus half Intellect. Lays 2 Earth.
-- *Needs:* a fifth place in the line and a combatant that is neither Character nor Nightmare; a
-  creature per character; sending it in the world.
+  *Built:* the player takes its turns as they do an ally's, with two placeholder Actions of its
+  own and no Skills or Item; it has Power by its own Intellect and no Essence; half its Summoner's
+  Life, Guard and attributes at level 1 and a twentieth more each level; it follows behind the
+  party's people in the world. *Not yet:* sending it ahead.
+- **Skill — Call** *(in the game as written)* (2 Power, yourself). Calls the creature back at half
+  its Life if it is gone; if it stands, it acts at once, out of turn. *Empowered (2 Essence):* at
+  full Life, or twice.
+- *Needs:* a creature per character, with a kit of its own to replace the two placeholder Actions;
+  sending it in the world. The fifth place and the third kind of combatant are built.
 
 **Enchanter** — INT 2, PSY 1, DEX 1
 
@@ -368,17 +383,21 @@ that every archetype has something on its Skills page today.
 
 **Druid** — PSY 3, STR 1
 
-- **Passive — Wild Shape.** Has a beast's shape of their own. Shifted, their class Skills give way
-  to the beast's two, Strength stands in for Psyche, their Guard is half again, and they cannot use
-  Items.
+- **Passive — Wild Shape** *(in the game, as a stag)*. Has a beast's shape of their own. Shifted,
+  their class Skills give way to the beast's two, Strength stands in for Psyche, their Guard is
+  half again, and they cannot use Items.
   *In the world:* shifts at will; the beast outruns the party's pace and crosses what its kind
   crosses (water without tiring, a climb, a glide).
-- **Skill — Shift** (1 Power, yourself). Changes shape, either way, restoring a tenth of their
-  Life. *Empowered (1 Essence):* and throws off every harmful Condition.
-- *In the game today (a stand-in):* 1 Power, yourself. Restores 4 Life plus half Psyche.
-  *Empowered (1 Essence):* Restores 4 Life plus half Psyche. Takes every stack and every harmful
-  Condition off.
-- *Needs:* a second model, moveset and Skill pair per character; shifted movement in the world.
+  *Built:* a Druid who leads shifts at the feature key (F, or Square), a quarter faster on land
+  and as fast in the water as out of it; one who follows shifts once the party has run a moment
+  and back a while after it stops. The beast's two Skills are placeholders (Beast Skill I: 1
+  Power, one enemy, 4 damage plus half Strength, wearing a point of poise; Beast Skill II: 2
+  Power, every enemy, 3 damage plus half Strength). *Not yet:* a climb or a glide.
+- **Skill — Shift** *(in the game as written)* (1 Power, yourself). Changes shape, either way,
+  restoring a tenth of their Life. *Empowered (1 Essence):* and throws off every harmful
+  Condition.
+- *Needs:* a second model, moveset and Skill pair per character. Shifting in the fight and in
+  the world is built.
 
 **Monk** — PSY 3, DEX 1
 
@@ -479,6 +498,34 @@ leans on an archetype: they would stay true if the character were respecced.
 | **Elinor** | **Gwobr** ("bounty") | 1 Power, the Marked enemy | Names a price on the Marked enemy: whoever puts it down this round has their Power made whole at once, and the party is paid half again its Sora. | 1 Essence: the bounty stands until it falls. |
 | **Gwendolyn** | **Adlewyrch** ("reflection") | 2 Power, one enemy | Every other enemy takes a copy of the stacks the target carries, laid by Gwendolyn, so whatever that bursts is hers. | 2 Essence: and a copy of every harm it wears. |
 | **Idris** | **Hiraeth** ("longing for home") | 2 Power, one ally | Sings them back: restores the Life the ally has lost since the round began, and Idris gains a Stanza. | 2 Essence: the whole party. |
+
+## A burst of its own for every element (a proposal)
+
+> **Not in the game; for Roberto to take, change or drop.** He liked that Light's burst does
+> something other than harm (it heals whoever set it off) and asked for more of that. Today nine
+> of the ten bursts do the same thing, damage and their Condition. Below, each element's burst
+> keeps its Condition and gets one thing that is its alone, chosen to deepen what the element
+> already means. Fire stays the plain one: it is the element whose point is the damage.
+
+| Element | Its Condition | What its burst would do of its own | What it asks of the code |
+| --- | --- | --- | --- |
+| **Earth** | Fracture (target) | **A quake**: the enemies standing beside the target take half the burst, and a Nightmare loses a point of poise for every two stacks whether or not it is weak to Earth. | Small: the splash and the poise wear exist. |
+| **Water** | Confluence (burster) | **A wash, in place of damage**: every harmful stack and Condition is taken off the burster's whole party. | Small: the cleanse exists. |
+| **Fire** | Blaze (target) | Damage, as now. | Nothing. |
+| **Air** | Ether (burster) | **A second wind, in place of damage**: the Power the Action that set it off cost comes back. | Small: the refund exists (Sunder's). |
+| **Bolt** | Spark (target) | **An arc**: the burst leaps to the next enemy along the line at half, and on from there at half again, until it is spent. | Small: a loop over the line. |
+| **Poison** | Miasma (target) | **A plague, in place of damage**: every other stack the target carries is copied to the enemies beside it. | Small to medium: stacks laid by a burst, which may burst in turn (a chain). |
+| **Bramble** | Entanglement (target) | **Roots, in place of damage**: the first Action the target has declared is struck out. | Medium: an intent struck out, which the Oracle's Avert and the Duelist's En Garde want too. |
+| **Blood** | Vampirism (burster) | **A share for the party**: every ally is healed for a quarter of the damage the burst deals. | Small. |
+| **Dark** | Night (target) | **A theft, in place of damage**: every boon the target wears goes to the burster, at its level. | Small to medium: moving a Condition exists (Helfa moves the Mark). |
+| **Light** | Dawn (burster) | Heals the burster, as now. | Built. |
+
+Two things to weigh before taking it. **Half the elements would stop dealing burst damage**, so a
+party built to burst (the Wizard's Detonate and Amplify, a Drake's Cataclysm) would choose its
+elements for what they do rather than how hard they hit, which is the point, but the numbers of
+Detonate and of the Nightmares' Life would want another look. And **the enemies burst too**: a
+Nightmare that bursts Bramble on the party strikes out an Action the player chose, which is harsh
+unless it only delays it.
 
 ## Conditions
 

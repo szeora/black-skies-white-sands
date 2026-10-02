@@ -515,7 +515,7 @@ func _check_hud() -> void:
 	var lacking: PackedStringArray = []
 	for action: StringName in [&"slot_1", &"slot_2", &"slot_3", &"slot_4", &"target_left",
 			&"target_right", &"empower", &"end_turn", &"move_up", &"move_down", &"move_left",
-			&"move_right"]:
+			&"move_right", &"jump", &"dash", &"interact", &"feature"]:
 		var keyed: bool = false
 		var padded: bool = false
 		for bound: InputEvent in InputMap.action_get_events(action):
@@ -523,8 +523,8 @@ func _check_hud() -> void:
 			padded = padded or bound is InputEventJoypadButton or bound is InputEventJoypadMotion
 		if not keyed or not padded:
 			lacking.append(String(action))
-	_expect(lacking.is_empty(), "every key of the fight has a button on a controller, and "
-			+ "every button a key: %s" % ", ".join(lacking))
+	_expect(lacking.is_empty(), "every key of the fight and of the world has a button on a "
+			+ "controller, and every button a key: %s" % ", ".join(lacking))
 	await _frames(120)
 	var lens: Camera3D = get_viewport().get_camera_3d()
 	var chest: Vector2 = lens.unproject_position(unit.global_position

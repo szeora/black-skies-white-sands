@@ -30,6 +30,9 @@ func _ready() -> void:
 	await _frames(2)
 	_battle.set_process(false)
 	_battle.cycle.rush()
+	for rider: Entity in _battle.units():
+		rider.mounted = false
+		rider.mount_life = 0
 	for article: Article in [POTION, ELIXIR, GRENADE, SHARD, TONIC, LETTER]:
 		_battle.inventory.add(article, 1, 2)
 	_check_offer()
@@ -173,6 +176,7 @@ func _blow_of(one: Character) -> int:
 	var kept: Character = unit.character
 	unit.character = one
 	unit.rebuild()
+	unit.mounted = false
 	var skill: Action = unit.menu(Entity.SKILL_GROUP)[0]
 	unit.power = 9
 	var made: Outcome = skill.outcome(Order.on(unit, skill, _foe("Husk")), _battle)

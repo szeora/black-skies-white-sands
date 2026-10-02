@@ -8,6 +8,7 @@ extends WorldEnvironment
 const VIGNETTE_SHADER: Shader = preload("res://assets/shaders/vignette.gdshader")
 const VIGNETTE_LAYER: int = -1
 const LOW_SHADOW_REACH: float = 40.0
+const AUTHORED_HAZE: StringName = &"authored_haze"
 const ULTRA_SHADOW_REACH: float = 1.5
 const SHADOW_ATLAS: Array[int] = [2048, 4096, 4096, 8192]
 const BOUNCE: float = 1.0
@@ -72,9 +73,13 @@ func apply_settings() -> void:
 # =================================================================================================
 
 # Remembers the authored haze and shadow reach, takes the graphics toggles on every settings
-# change and once now, then lays the vignette.
+# change and once now, then lays the vignette. The haze is remembered on the environment itself:
+# every scene that wears the night shares the one resource, and a scene loaded after a lower
+# tier had switched its haze off would otherwise take that for what was authored.
 func _ready() -> void:
-	_vapour = environment != null and environment.volumetric_fog_enabled
+	if environment != null and not environment.has_meta(AUTHORED_HAZE):
+		environment.set_meta(AUTHORED_HAZE, environment.volumetric_fog_enabled)
+	_vapour = environment != null and bool(environment.get_meta(AUTHORED_HAZE))
 	_shadow_reach = lamp.directional_shadow_max_distance if lamp != null else 0.0
 	Settings.changed.connect(apply_settings)
 	apply_settings()

@@ -28,6 +28,11 @@ func _ready() -> void:
 	_expect(aloft < 0.5,
 			"entering the tower musters the party on the hall floor, never on the deck above: %.2f"
 			% aloft)
+	var afoot: bool = not tower.player.riding() and tower.followers.companions().is_empty() \
+			and tower.followers.summoned().is_empty()
+	for one: Follower in tower.followers.walkers():
+		afoot = afoot and not one.riding() and not one.body.riding()
+	_expect(afoot, "and indoors the party is only its people, on foot: no mount, no animal")
 	var waits: int = GameState.save_data.roster.size() - GameState.save_data.party().size()
 	_expect(waits == 21 and tower.folk.get_child_count() == waits,
 			"everyone who does not march waits at the tower: %d" % tower.folk.get_child_count())

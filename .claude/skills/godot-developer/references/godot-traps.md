@@ -291,6 +291,21 @@ place.
   every default option for each listed clip — thousands of lines — and that is harmless.
 - **Mixamo faces +Z; Godot faces -Z.** Turn the imported model half round under a pivot node, and
   move the pivot, or a pitch meant to nod forward nods backward.
+- **A rider needs no riding clips.** Pin the rider's hips to a bone of the mount every frame
+  (`skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin`, moving the rider's
+  model by the difference between that seat and its own Hips), so it rides the gait's own bob;
+  play any seated loop for the arms; and turn the legs astride in a `SkeletonModifier3D` that
+  runs after the animation — for each thigh and shin, rotate the bone's global pose by the
+  rotation from where its tip now points to where it should
+  (`Basis(Quaternion(now, toward)) * pose.basis`, then `set_bone_global_pose`), thigh before
+  shin. Every other clip the body has (a strike, a cast) then plays from the saddle unchanged.
+- **Free animal packs come at any scale and carry each clip twice** (`Gallop` and
+  `Armature|Gallop`), with an armature scaled 100 over a mesh in centimetres. Fit a model by the
+  box its meshes fill once instantiated (walk every `MeshInstance3D`'s transform up to the root)
+  to a length in metres, ask for clips by exact name, and set `loop_mode` on the loops yourself.
+- **Match a creature's step to its ground speed from what it measures, not what it is told**: its
+  drawn position's travel a frame, eased, over the pace the clip carries at rate 1. One body then
+  animates right however it is moved — walked, tweened, carried as a child of something else.
 
 ## Tweens, pausing and time
 
@@ -328,6 +343,9 @@ place.
 
 ## Tooling and headless
 
+- **macOS `sed` has no `\b`.** A word-boundary rename with `sed -i ''` silently matches nothing;
+  use `perl -pi -e 's/\bold\b/new/g'`. For a rename across a codebase, change by hand the few
+  locals that would collide or read wrong, run the regex, then let the linter find what shadows.
 - **`--import` first, always.** After deleting or adding `class_name` scripts the global class cache
   must rebuild, or every `class_name` fails to resolve.
 - **`--script` tooling does not register autoloads**, so a mint tool cannot load a script that

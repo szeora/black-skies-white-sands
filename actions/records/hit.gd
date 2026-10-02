@@ -17,6 +17,7 @@ var amount: int = 0
 var chance: float = 0.0
 var critical: bool = false
 var reflex: bool = false
+var fanged: bool = false
 var wear: int = 0
 var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
 var remarks: PackedStringArray = []
@@ -38,9 +39,11 @@ static func upon(whom: Entity, from: Entity, harm: int,
 
 # -------------------------------------------------------------------------------------------------
 
-# Whether this would put the target down, which it would not on one who endures a fall (Lucid).
+# Whether this would put the target down, which it would not on one who endures a fall (Lucid)
+# or whose mount takes it (Mounted).
 func lethal() -> bool:
-	return target != null and target.life <= amount and not target.would_endure()
+	return target != null and target.life + target.buffer() <= amount \
+			and not target.would_endure()
 
 # What this would deal on a critical.
 func crit_amount() -> int:

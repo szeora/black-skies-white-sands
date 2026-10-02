@@ -1,41 +1,32 @@
 [gd_resource type="Resource" script_class="Ability" format=3]
 
 [ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="2"]
-[ext_resource type="Resource" path="res://battle/elements/earth.tres" id="el_earth"]
 
-[sub_resource type="Resource" id="Dose_e1"]
-script = ExtResource("2")
-element = ExtResource("el_earth")
-stacks = 2
-
-[sub_resource type="Resource" id="Dose_1"]
-script = ExtResource("2")
-element = ExtResource("el_earth")
-stacks = 1
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
 display_name = "Call"
-blurb = "Placeholder for the archetype's Skill: the creature strikes once; it does not stand in the line yet."
-target = 0
+blurb = "Placeholder numbers."
+target = 4
 cost = 2
 attribute = 2
 pose = 2
-harm = 6
-might = 0.5
-doses = Array[ExtResource("2")]([SubResource("Dose_e1")])
+rules = "Calls your creature back at its whole Life if it is gone; if it stands, it acts twice at once, out of turn."
+calls = true
+call_share = 1.0
+call_turns = 2
 
 [resource]
 script = ExtResource("1")
 display_name = "Call"
-blurb = "Placeholder for the archetype's Skill: the creature strikes once; it does not stand in the line yet."
-target = 0
+blurb = "Placeholder numbers."
+target = 4
 cost = 2
 attribute = 2
 pose = 2
-harm = 4
-might = 0.5
-doses = Array[ExtResource("2")]([SubResource("Dose_1")])
+rules = "Calls your creature back at half its Life if it is gone; if it stands, it acts at once, out of turn."
+calls = true
+call_share = 0.5
+call_turns = 1
 empowered = SubResource("Empowered")
 empower_cost = 2

@@ -10,6 +10,12 @@ extends Rule
 # every turn, an element laid on whoever strikes them in melee, bursts that count a stack more or
 # hurt them less, Guard that cannot be lowered, and shelter for the allies standing beside them.
 # An Entity reads them all summed into one (`merged()`), worked out once when it is built.
+#
+# An archetype's Passive may also be a way of playing (GAME.md, Archetypes), which is a creature
+# or a shape and the numbers that go with it: a mount ridden into the fight, with Life of its own
+# and a charge; a companion that bites whoever its Hunter strikes; a creature summoned as a fifth
+# in the line; a beast's shape to change into. Each is a placeholder every Character may replace
+# with their own (`Character.mount` and the like).
 
 # =================================================================================================
 # ELEMENTS
@@ -45,6 +51,19 @@ extends Rule
 @export var steadfast: bool = false
 @export var shelter: float = 0.0
 
+# -------------------------------------------------------------------------------------------------
+
+@export_group("Ways of playing")
+@export var mount: Beast = null
+@export var mount_share: float = 0.5
+@export var charge_scale: float = 1.0
+@export var charge_wear: int = 0
+@export var companion: Beast = null
+@export var bite: Ability = null
+@export var sic_ease: float = 0.0
+@export var summon: Summon = null
+@export var shape: Shape = null
+
 # =================================================================================================
 # METHODS
 # =================================================================================================
@@ -64,7 +83,8 @@ func at_tier(tier: int) -> Passive:
 	return made
 
 # Every number of a roll of passives as one: sums added, shares multiplied, the most Power kept,
-# the cheapest Life an Essence, and whatever any one of them switches on.
+# the cheapest Life an Essence, whatever any one of them switches on, and the first mount,
+# companion, summon and shape among them.
 static func merged(roll: Array[Passive]) -> Passive:
 	var made: Passive = Passive.new()
 	for one: Passive in roll:
@@ -93,6 +113,19 @@ static func merged(roll: Array[Passive]) -> Passive:
 		made.burst_taken *= one.burst_taken
 		made.steadfast = made.steadfast or one.steadfast
 		made.shelter = maxf(made.shelter, one.shelter)
+		if one.mount != null and made.mount == null:
+			made.mount = one.mount
+			made.mount_share = one.mount_share
+		made.charge_scale *= one.charge_scale
+		made.charge_wear += one.charge_wear
+		if one.companion != null and made.companion == null:
+			made.companion = one.companion
+			made.bite = one.bite
+		made.sic_ease = maxf(made.sic_ease, one.sic_ease)
+		if one.summon != null and made.summon == null:
+			made.summon = one.summon
+		if one.shape != null and made.shape == null:
+			made.shape = one.shape
 	return made
 
 # =================================================================================================

@@ -12,6 +12,10 @@ const BATTLE: PackedScene = preload("res://battle/battle.tscn")
 const RACES: Array[String] = ["dreamer", "human", "faerie", "daemon", "leshy", "drake",
 		"colossus"]
 const ACTIONS_TOTAL: int = 56
+const BUILT: Dictionary[String, String] = {
+	"Oracle": "Foresight", "Knight": "Mounted", "Hunter": "Companion", "Summoner": "Summon",
+	"Druid": "Wild Shape",
+}
 const LEADS: Dictionary[String, Attributes.Kind] = {
 	"Warrior": Attributes.Kind.STRENGTH, "Rogue": Attributes.Kind.DEXTERITY,
 	"Wizard": Attributes.Kind.INTELLECT, "Cleric": Attributes.Kind.PSYCHE,
@@ -89,9 +93,10 @@ func _check_catalogue() -> void:
 			_expect(path.skill != null and path.skill.empowerable(),
 					"%s: one Skill, %s, with an empowered form" % [path.display_name,
 					path.skill.display_name if path.skill != null else "none"])
-			_expect((path.passive != null) == (path.display_name == "Oracle"),
-					"%s passive: %s" % [path.display_name, path.passive.display_name
-					if path.passive != null else "none yet"])
+			var given: String = path.passive.display_name if path.passive != null else ""
+			_expect(given == BUILT.get(path.display_name, ""),
+					"%s passive: %s" % [path.display_name, given if not given.is_empty()
+					else "none yet"])
 		var costs: Array[int] = []
 		for one: Action in kind.stand_ins:
 			costs.append(one.cost)
@@ -135,7 +140,7 @@ func _check_shape() -> void:
 	for rule: Passive in one.passives():
 		names.append(rule.display_name)
 	_expect(one.skills().size() == Character.SLOTS and one.skills()[3] == oracle.skill
-			and names == PackedStringArray(["Adaptable", "Resourceful", "Foresight"]),
+			and names == PackedStringArray(["Adaptable", "Resourceful", "Mounted", "Foresight"]),
 			"with a second: four Skills, and the race's two Passives beside the archetypes': %s"
 			% ", ".join(names))
 	var listed: PackedStringArray = []

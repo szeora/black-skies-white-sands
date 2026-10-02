@@ -1,7 +1,8 @@
 class_name Entity
 extends Node3D
 
-# One combatant for one battle, built from a Character or a Nightmare: its pools as they stand,
+# One combatant for one battle, built from a Character, a Nightmare, or a Summon and whoever
+# called it: its pools as they stand,
 # the element stacks it carries (in the order they were first laid, which is the order they
 # burst in) and the Conditions it wears (for so many turns, or at a level), its poise, and the
 # rules those add up to. Nothing here changes during a fight except through the runner, and every
@@ -13,6 +14,12 @@ extends Node3D
 # passives summed into one (`_gift`), and, every time a Condition lands, lifts or wears, the
 # totals of what it wears (`_tally()`), so nothing the planner asks a thousand times a turn
 # walks a list.
+#
+# It also keeps what its archetype's way of playing keeps, which is no Condition (KITS.md): a
+# mount under it with Life of its own, taking its blows until it falls, and the charge of its
+# first melee blow each turn (Mounted); a companion that bites whoever it strikes, and the enemy
+# that companion is set on (Companion); the beast's shape it has changed into, with that shape's
+# Skills, attribute and Guard (Wild Shape); and, for a creature summoned, whose it is (Summon).
 
 # =================================================================================================
 # ELEMENTS
@@ -43,6 +50,8 @@ const BROKEN_PATH: String = "res://characters/conditions/broken.tres"
 
 var character: Character = null
 var nightmare: Nightmare = null
+var summon: Summon = null
+var master: Entity = null
 var battle: Battle = null
 var rank: int = 0
 
@@ -66,11 +75,21 @@ var endured: int = 0
 var stacks: Dictionary[StringName, int] = {}
 var layers: Dictionary[Condition, Entity] = {}
 
+var mounted: bool = false
+var mount_life: int = 0
+var charged: bool = false
+var shifted: bool = false
+var prey: Entity = null
+var prey_bleeds: bool = false
+var hounds: Array[Entity] = []
+
 var _whole: Vitals = null
 var _scores: Attributes = null
 var _all_actions: Array[Action] = []
 var _actions: Array[Action] = []
 var _skills: Array[Action] = []
+var _beast_skills: Array[Action] = []
+var _beast_actions: Array[Action] = []
 var _passives: Array[Passive] = []
 var _gift: Passive = Passive.new()
 var _worn: Dictionary[Condition, int] = {}
@@ -100,58 +119,94 @@ static func broken_mark() -> Condition:
 		_broken = load(BROKEN_PATH) as Condition
 	return _broken
 
-# Rebuilds everything derived from the Character or Nightmare behind this body — its pools, its
-# scores, what it can do and the passives it carries, summed — and fits its view to it.
+# Rebuilds everything derived from the Character, Nightmare or Summon behind this body — its
+# pools, its scores, what it can do and the passives it carries, summed — puts it on its mount
+# and in its own shape again, with no prey, fits its view to it, and has the battle bring what
+# its kit brings (its summoned creature, its companion).
 func rebuild() -> void:
 	_whole = null
-	_scores = character.attributes() if character != null else nightmare.scores
-	var whole: Vitals = vitals()
-	_whole = whole
-	_actions.clear()
-	_skills.clear()
-	_passives.clear()
+	if character != null:
+		_scores = character.attributes()
+	elif summon != null:
+		_scores = summon.scores_of(master.character) if _called() else Attributes.new()
+	else:
+		_scores = nightmare.scores
+	_actions = []
+	_skills = []
+	_passives = []
 	if character != null:
 		_actions = character.actions()
 		_skills = character.skills()
 		_all_actions = character.all_actions()
 		_passives = character.passives()
+	elif summon != null:
+		_actions.assign(summon.actions)
+		_all_actions = _actions
 	else:
 		_actions.assign(nightmare.actions)
 		_all_actions = _actions
 	_gift = Passive.merged(_passives)
+	var whole: Vitals = vitals()
+	_whole = whole
 	_tally()
 	life = maxi(character.life(), 1) if character != null else whole.life
 	power = whole.power
 	essence = character.essence() if character != null else whole.essence
 	initiative = whole.initiative
 	poise = poise_most()
+	mounted = mount() != null
+	mount_life = mount_whole() if mounted else 0
+	charged = false
+	shifted = false
+	set_prey(null, false)
+	_shape_kit()
 	view.refit()
+	if battle != null:
+		battle.attend(self)
 	pass
 
 # -------------------------------------------------------------------------------------------------
 
 # The name this reads as, in the player's language.
 func title() -> String:
-	return tr(character.display_name) if character != null else tr(nightmare.display_name)
+	if character != null:
+		return tr(character.display_name)
+	return tr(summon.display_name) if summon != null else tr(nightmare.display_name)
 
-# The portrait to show, from whichever of Character or Nightmare is behind it.
+# The portrait to show, from whichever of Character, Summon or Nightmare is behind it.
 func portrait_image() -> Texture2D:
-	return character.portrait_image() if character != null else nightmare.portrait
+	if character != null:
+		return character.portrait_image()
+	if summon != null:
+		return summon.portrait if summon.portrait != null else Character.BLANK_FACE
+	return nightmare.portrait
 
 # The colour this body is painted.
 func tint() -> Color:
-	return character.tint() if character != null else nightmare.tint
+	if character != null:
+		return character.tint()
+	return summon.tint if summon != null else nightmare.tint
 
-# The full pools, cached since rebuild() so the AI's inner loop does not re-derive them.
+# The full pools, cached since rebuild() so the AI's inner loop does not re-derive them: a
+# Character's by their sheet, a Nightmare's as authored, a summoned creature's by its share of
+# whoever called it.
 func vitals() -> Vitals:
 	if _whole != null:
 		return _whole
-	return Stats.derive(character) if character != null else Stats.of_nightmare(nightmare)
+	if character != null:
+		return Stats.derive(character)
+	if summon != null:
+		return summon.vitals_of(master.character) if _called() else Vitals.new()
+	return Stats.of_nightmare(nightmare)
 
-# One attribute score, including whatever its passives and what it wears add.
+# One attribute score, including whatever its passives and what it wears add; in a beast's shape,
+# the attribute that shape stands in for another (Strength for Psyche).
 func score(kind: Attributes.Kind) -> int:
-	return (_scores.value(kind) if _scores != null else 0) \
-			+ (_boost.value(kind) if _boost != null else 0)
+	var read: Attributes.Kind = kind
+	if shifted and shape() != null and kind == shape().stands_for:
+		read = shape().stands_in
+	return (_scores.value(read) if _scores != null else 0) \
+			+ (_boost.value(read) if _boost != null else 0)
 
 # How many stacks of one element this unit carries.
 func stack(key: StringName) -> int:
@@ -165,13 +220,161 @@ func resists(key: StringName) -> bool:
 func weak_to(key: StringName) -> bool:
 	return nightmare != null and nightmare.weak_to.has(key)
 
-# How large this body stands, which only Nightmares vary.
+# How large this body stands, which Nightmares and summoned creatures vary.
 func stature() -> float:
+	if summon != null:
+		return summon.stature
 	return nightmare.stature if nightmare != null else 1.0
 
-# The body's height in metres, by its stature.
+# The body's height in metres, by its stature, and over the ground by how high it rides.
 func height() -> float:
-	return HEIGHT * stature()
+	return HEIGHT * stature() + (view.body.lift() if view != null and astride() else 0.0)
+
+# -------------------------------------------------------------------------------------------------
+
+# What this unit rides while its archetype rides (Mounted): its Character's own mount or the
+# archetype's placeholder; null for anyone who does not ride.
+func mount() -> Beast:
+	if _gift.mount == null:
+		return null
+	return character.mount if character != null and character.mount != null else _gift.mount
+
+# The animal at this unit's side while its archetype keeps one (Companion); null without one.
+func companion() -> Beast:
+	if _gift.companion == null:
+		return null
+	return character.companion if character != null and character.companion != null \
+			else _gift.companion
+
+# What this unit calls to its side while its archetype summons (Summon); null without one.
+func summon_kit() -> Summon:
+	if _gift.summon == null:
+		return null
+	return character.summon if character != null and character.summon != null else _gift.summon
+
+# The beast this unit may change into while its archetype does (Wild Shape); null without one.
+func shape() -> Shape:
+	if _gift.shape == null:
+		return null
+	return character.shape if character != null and character.shape != null else _gift.shape
+
+# The Life this unit's mount has whole: its share of the rider's own.
+func mount_whole() -> int:
+	return maxi(roundi(float(vitals().life) * _gift.mount_share), 1) if mount() != null else 0
+
+# Whether this unit is in the saddle right now: it has its mount, and is not in a beast's shape,
+# which never rides (its mount waits, with the Life it had, until the shape is dropped).
+func astride() -> bool:
+	return mounted and not shifted
+
+# The damage that lands on something else before it reaches this unit's Life: its mount's Life.
+func buffer() -> int:
+	return mount_life if astride() else 0
+
+# Whether an action of this unit's would be its charge: the first melee blow of its turn, from
+# the saddle.
+func charging(action: Action) -> bool:
+	return astride() and not charged and _gift.charge_scale != 1.0 and action.hostile() \
+			and action.delivered() == Action.Delivery.MELEE
+
+# How much more a charge deals.
+func charge_scale() -> float:
+	return _gift.charge_scale
+
+# The poise a charge wears outright.
+func charge_wear() -> int:
+	return _gift.charge_wear
+
+# Notes what acting changes on this unit beyond what it pays: a charge is spent by the first
+# melee blow struck from the saddle. The runner and the planner's play-out both call it.
+func acted(order: Order) -> void:
+	if order != null and charging(order.action):
+		charged = true
+	pass
+
+# Changes this unit into its beast's shape or back, with the shape's Skills in place of its
+# class's and no Item while it lasts.
+func set_shifted(on: bool) -> void:
+	shifted = on and shape() != null
+	_tell()
+	pass
+
+# Sets this unit's companion on an enemy (or on nobody), which then answers to it: the enemy's
+# blows on anyone else land lighter while the Hunter stands. More than one Hunter may be set on
+# the same enemy, each remembered on it.
+func set_prey(target: Entity, bleeds: bool) -> void:
+	if prey != null and is_instance_valid(prey):
+		prey.hounds.erase(self)
+	prey = target
+	prey_bleeds = bleeds and target != null
+	if target != null and not target.hounds.has(self):
+		target.hounds.append(self)
+	_tell()
+	pass
+
+# How much lighter this unit's blows land on someone: by the most that any Hunter whose
+# companion is set on it eases them, who still stands and is not the one struck.
+func hounded(mark: Entity) -> float:
+	var eased: float = 0.0
+	for hunter: Entity in hounds:
+		if is_instance_valid(hunter) and hunter.alive() and hunter != mark:
+			eased = maxf(eased, hunter._gift.sic_ease)
+	return 1.0 - eased
+
+# The companion's bite on an enemy: a light blow by this unit's own numbers that sets nothing
+# further off, laying Blood when it has been set on that enemy to bleed it. Null without a
+# companion, or a living enemy to bite.
+func bite(target: Entity) -> Outcome:
+	var fang: Ability = _gift.bite
+	if fang == null or companion() == null or target == null or not target.alive() \
+			or not hostile(target) or not alive():
+		return null
+	var made: Outcome = Outcome.natural()
+	var blow: Hit = fang.damage_on(self, target)
+	blow.reflex = true
+	blow.fanged = true
+	blow.remarks.append(tr(fang.display_name))
+	made.blows.append(blow)
+	if prey == target and prey_bleeds:
+		var laid: Array[ElementDose] = [ElementDose.of(Element.of(&"blood"), 1)]
+		ElementBrew.of(target, target.stacks, laid, self).record(made)
+	return made
+
+# What the companion does at the top of this unit's turn: bites whoever it is set on, if they
+# still stand.
+func hunt() -> Outcome:
+	if prey != null and (not is_instance_valid(prey) or not prey.alive()):
+		set_prey(null, false)
+	return bite(prey) if prey != null else null
+
+# Brings a fallen unit back at so much Life, with nothing on it: a summoned creature called again.
+func revive(amount: int) -> void:
+	life = clampi(amount, 1, vitals().life)
+	down = false
+	_worn.clear()
+	layers.clear()
+	stacks.clear()
+	_tally()
+	if not quiet:
+		view.rise()
+	_tell()
+	pass
+
+# What this unit's archetype keeps on it, for its card: its mount's Life, its shape, whom its
+# companion is set on.
+func states() -> PackedStringArray:
+	var found: PackedStringArray = []
+	if astride():
+		found.append(tr("Mount %d / %d") % [mount_life, mount_whole()])
+	elif mounted:
+		found.append(tr("Mount waiting, %d / %d") % [mount_life, mount_whole()])
+	elif mount() != null:
+		found.append(tr("Unhorsed"))
+	if shifted:
+		found.append(tr("Shifted"))
+	if prey != null and is_instance_valid(prey) and prey.alive():
+		found.append(tr("Set on %s") % prey.title())
+	return found
 
 # Whether there is any Life left.
 func alive() -> bool:
@@ -248,11 +451,14 @@ func heavy() -> int:
 
 # The share of every blow this unit ignores, in whole percent: its Guard with what the levels of
 # what it wears add or take (Ether, Entanglement), doubled or so against a sweep by a passive
-# that says so (Weightless), never under nothing or over GUARD_MOST.
+# that says so (Weightless), half again or so in a beast's shape, never under nothing or over
+# GUARD_MOST.
 func guard(sweeping: bool = false) -> int:
 	var total: float = float(vitals().guard + _guard_shift)
 	if sweeping:
 		total *= _gift.sweep_guard
+	if shifted and shape() != null:
+		total *= shape().guard_scale
 	return clampi(roundi(total), 0, GUARD_MOST)
 
 # A blow's damage once this unit's frailty (Broken) has taken its toll and its Guard its share:
@@ -356,9 +562,10 @@ func upkeep() -> Outcome:
 					tr(one.display_name)))
 	return made
 
-# Everything this unit can do.
+# Everything this unit can do: in a beast's shape, its own Actions, the shape's Skills in its
+# class's place, and no Item.
 func all_actions() -> Array[Action]:
-	return _all_actions
+	return _beast_actions if shifted else _all_actions
 
 # The actions on one page of the battle menu: its Actions, its Skills, or the Item.
 func menu(group: int) -> Array[Action]:
@@ -366,9 +573,9 @@ func menu(group: int) -> Array[Action]:
 		ACTION_GROUP:
 			return _actions
 		SKILL_GROUP:
-			return _skills
+			return _beast_skills if shifted else _skills
 	var found: Array[Action] = []
-	for one: Action in _all_actions:
+	for one: Action in all_actions():
 		if one is Use:
 			found.append(one)
 	return found
@@ -390,7 +597,13 @@ static func mood_of(action: Action, order: Order = null) -> StringName:
 
 # The brain behind this unit, falling back to the brute when none is authored.
 func tactics() -> Tactics:
-	var mind: Tactics = character.tactics if character != null else nightmare.tactics
+	var mind: Tactics = null
+	if character != null:
+		mind = character.tactics
+	elif summon != null:
+		mind = summon.tactics
+	else:
+		mind = nightmare.tactics
 	return mind if mind != null else FALLBACK_TACTICS
 
 # -------------------------------------------------------------------------------------------------
@@ -444,14 +657,15 @@ func essence_reach() -> int:
 	return essence + maxi(life - 1, 0) / price
 
 # Fills Power back up at the top of a turn: its whole, what it kept over and what its passives
-# add for every empty place in its party (Lone Light), less what the levels of its Fracture take.
+# add for every empty place in its party (Lone Light; a summoned creature fills none), less what
+# the levels of its Fracture take; and a rider has their charge again.
 func renew() -> void:
 	var lone: int = 0
 	if _gift.lone_power > 0 and battle != null:
-		lone = _gift.lone_power * maxi(SaveData.PARTY_SIZE
-				- battle.formation.line_of(team).size(), 0)
+		lone = _gift.lone_power * maxi(SaveData.PARTY_SIZE - battle.party_size(team), 0)
 	power = maxi(vitals().power + kept_power + lone - _power_drain, 0)
 	kept_power = 0
+	charged = false
 	_tell()
 	pass
 
@@ -514,9 +728,19 @@ func refund(amount: int) -> void:
 func would_endure() -> bool:
 	return life > 0 and endured < _gift.endures
 
-# Takes damage off Life. A blow that would take the last of it leaves 1 instead on a unit that
-# endures (Lucid), as many times a fight as its passives say.
-func wound(amount: int) -> void:
+# Takes damage off Life. A rider's mount takes it first, and at none of its own throws them, to
+# fight on foot until the fight ends (Mounted); a blow that would take the last of the unit's own
+# Life leaves 1 instead on one that endures (Lucid), as many times a fight as its passives say.
+func wound(hurt: int) -> void:
+	var amount: int = hurt
+	if astride() and amount > 0:
+		var borne: int = mini(amount, mount_life)
+		mount_life -= borne
+		amount -= borne
+		if mount_life <= 0:
+			mounted = false
+			if not quiet:
+				view.show_popup(tr("UNHORSED"), EntityView.FELL_TINT)
 	if amount >= life and life > 0 and endured < _gift.endures:
 		endured += 1
 		life = 1
@@ -601,6 +825,14 @@ func state() -> EntityState:
 	saved.worn = _worn.duplicate()
 	saved.fresh = _fresh.duplicate()
 	saved.layers = layers.duplicate()
+	saved.down = down
+	saved.mounted = mounted
+	saved.mount_life = mount_life
+	saved.charged = charged
+	saved.shifted = shifted
+	saved.prey = prey
+	saved.prey_bleeds = prey_bleeds
+	saved.hounds = hounds.duplicate()
 	return saved
 
 # Puts back what state() took, telling nobody, since nothing was ever shown changing.
@@ -615,6 +847,14 @@ func restore(saved: EntityState) -> void:
 	_worn.assign(saved.worn)
 	_fresh.assign(saved.fresh)
 	layers.assign(saved.layers)
+	down = saved.down
+	mounted = saved.mounted
+	mount_life = saved.mount_life
+	charged = saved.charged
+	shifted = saved.shifted
+	prey = saved.prey
+	prey_bleeds = saved.prey_bleeds
+	hounds.assign(saved.hounds)
 	_tally()
 	pass
 
@@ -630,6 +870,27 @@ func _ready() -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Whether this is a summoned creature whose Summoner is still there to take its measure from.
+func _called() -> bool:
+	return master != null and is_instance_valid(master) and master.character != null
+
+# Works out what this unit can do in its beast's shape: the shape's Skills in the place of its
+# class's, its archetypes' kept, and everything but the Item.
+func _shape_kit() -> void:
+	_beast_skills = []
+	_beast_actions = []
+	var beast_shape: Shape = shape()
+	if beast_shape == null or character == null:
+		return
+	_beast_skills.assign(beast_shape.skills)
+	for path: Archetype in character.archetypes:
+		if path.skill != null and not _beast_skills.has(path.skill) \
+				and _beast_skills.size() < Character.SLOTS:
+			_beast_skills.append(path.skill)
+	_beast_actions.assign(_actions)
+	_beast_actions.append_array(_beast_skills)
+	pass
 
 # One pool moved by an amount: a gain up to the whole, never below where it stood; a loss down to
 # nothing.

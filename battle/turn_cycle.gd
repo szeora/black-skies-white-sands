@@ -99,11 +99,21 @@ func next_unit() -> Entity:
 			return unit
 	return null
 
+# Puts a unit at the head of the order, so many times over: it acts next, out of its own turn,
+# which it still takes when that comes (a Summoner hurrying their creature on).
+func cut_in(unit: Entity, turns: int = 1) -> void:
+	if unit == null or not unit.alive():
+		return
+	for index: int in range(maxi(turns, 1)):
+		_queue.push_front(unit)
+	queue_changed.emit(queue())
+	pass
+
 # -------------------------------------------------------------------------------------------------
 
 # Opens a turn: Power refills (less what Fracture takes), its passives and the levels it wears
-# act (Rooted, Blaze, Dawn, Night), what it wears for turns counts down, and a Broken unit comes
-# back to its full poise once its lost turn has passed.
+# act (Rooted, Blaze, Dawn, Night), its companion bites whoever it is set on, what it wears for
+# turns counts down, and a Broken unit comes back to its full poise once its lost turn has passed.
 func open_turn(unit: Entity) -> bool:
 	current = unit
 	_stirred = false
@@ -112,6 +122,7 @@ func open_turn(unit: Entity) -> bool:
 	unit.renew()
 	var skipping: bool = unit.skips()
 	battle.runner.react(unit.upkeep())
+	battle.runner.react(unit.hunt())
 	unit.tick_conditions()
 	if unit.poise <= 0 and unit.poise_most() > 0 and not unit.wears(Entity.broken_mark()):
 		unit.poise = unit.poise_most()

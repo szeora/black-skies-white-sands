@@ -487,6 +487,22 @@ through one function by the runner and the planner alike; the per-frame preview,
 the missed blow, the never-won reward, the unused rule hooks and the turn notes gone; the enemy's
 turn capped; the hit-stop always undone.
 
+**The ways of playing** (October 2026): the four archetypes whose Passive is a creature or a
+shape, in the fight and in the world, each on a placeholder every Character is to replace — a
+Knight's mount (a horse) with Life of its own and a charge, ridden in the world with a horse's
+turns; a Hunter's companion (a lion, on a wolf's model) biting whoever she strikes and set on an
+enemy by Sic; a Summoner's creature (the mannequin in magenta) as a fifth in the line with its
+own turns, called back by Call; a Druid's shape (a stag) taken by Shift and, in the world, at the
+feature key. With them: a `Beast` and a `Creature` for anything four-legged, riding as a pose
+over every clip, a third kind of combatant, a record for a state changed, and the line that
+stands closer for five.
+
+**The feel pass** (October 2026): a jump back from a melee blow and faster runs, hit-stop on
+every blow, everyone facing their enemies as the fight opens, the camera further back, packs that
+run on their legs, a sprint that steps quicker than a walk; a sound for every press on every
+screen and unique ones for unique buttons; an antialiasing picker, an Ultra tier with global
+illumination, indirect light and reflections; and "deed" gone from the game and the code.
+
 Retired by design changes: scars that heal into traits (scars are permanent now), fragments as a
 currency (Sora replaced them), tower facilities bought with the tower level (the Merchant and the
 Smith join through quests), and sprite animation (the game is 3D now).
@@ -559,20 +575,20 @@ kits, the elements and the Defiances rather than from where anyone stands.
 - **Elites and affixes** — M, the cheapest content multiplier: a modifier rolled onto a pack
   (Scorched, Warded, Swift, Hollow), chosen per encounter rather than per metre.
 - **Pack leaders** — S, on top of the brains: a foe whose fall rattles the rest of its encounter.
-- **The archetypes' ways of playing** — L, the next big thing once Roberto approves KITS.md: each
-  archetype's Passive is a system of its own, shown in the fight and in the world, and belongs to
-  the archetype, not the character. In rough order of cost:
-  - **Companion** (Hunter) — M: a creature beside its Hunter in the line, never a target, woven
-    into the Hunter's actions; following the party in the world.
-  - **Mount** (Knight) — M–L: a second Life pool, a charge, riding in the world (a faster pace, a
-    longer jump), and the ride and charge animations per character.
-  - **Summon** (Summoner) — L: a fifth combatant on the party's side with its own turns and kit,
-    which means a fifth place in the line, the turn order, the cards, and a combatant that is
-    neither a Character nor a Nightmare (the review's "one source interface" for Entity).
-  - **Shape** (Druid) — L: a second model, moveset and pair of Skills per character, swapped in a
-    fight and in the world.
-  - The rest (Rage, Unseen, a decoy, a held shot, an inscribed action, a bond, a refrain …) each need
-    a hook or two on `Rule` and a caller in the runner; KITS.md says what each needs.
+- **The other nineteen archetype Passives** — S to L each, once Roberto approves KITS.md: the
+  four that are a creature or a shape are built (below); the rest are a number, a hook or a small
+  system each. Roughly by cost: Mage, Monk, Theurge, Paladin, Reaver, Enchanter, Gladiator and
+  Thief are one field read at one place; Barbarian, Pugilist, Duelist, Sentinel, Bard, Arcanist,
+  Warlock, Assassin and Exorcist each need a hook on `Rule` or a state on `Entity` (and in
+  `EntityState`), and three shared pieces — a strength on `Order` (half, half again), a hook on
+  the striker's side of a blow, and one before an action lands; Trickster (a decoy in the line)
+  and Alchemist (brews of their own, chosen at a Rest) are systems. Every one also has a half in
+  the world that waits on world content (locks, shades, pockets, props that break).
+- **What the four ways of playing still lack** — S to M each: a mount that waits where its Knight
+  left it, and a glide; a companion that digs and bristles at a pack lying in wait; a summoned
+  creature sent ahead; a shape that climbs or glides; the Knight's Charge as drafted (it plays
+  its stand-in); a kit of its own for a summoned creature, in place of its two placeholder
+  Actions; hooves' prints in the sand (a mounted or shifted body leaves none).
 - **Models and animations for every kit** — L, Roberto's and an artist's: every character needs a
   look for every archetype they could take (Elinor riding her lioness as a Knight, Idris a horse).
 - **Effects as parts** — M: `Ability` is a fixed pipeline of some forty optional verbs; the drafted

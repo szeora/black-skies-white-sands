@@ -37,12 +37,17 @@ const POSE_LEAST: float = 9.0
 const POSE_MOST: float = 18.0
 const GAZE_SWING: float = 1.2
 const RESTING_ANYWAY: Array[StringName] = [&"wait"]
+const REIN: float = 2.5
+const MOUNT_ROOM: float = 1.75
+const SHIFT_AFTER: float = 0.5
+const SHIFT_BACK: float = 2.0
 
 # -------------------------------------------------------------------------------------------------
 
 @onready var body: Avatar = %Body
 
 var record: Character = null
+var called: Summon = null
 var leader: PlayerBody = null
 var place: int = 1
 var lingering: bool = false
@@ -57,6 +62,8 @@ var _pose: int = 0
 var _pose_left: float = 0.0
 var _gaze: float = 0.0
 var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
+var _hurried: float = 0.0
+var _eased: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -79,19 +86,38 @@ func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
 	body.dress(one)
 	pass
 
-# The push away from anyone standing too close, so the party does not pile up.
+# Makes this follower a Summoner's creature instead of a companion: nobody to talk with, wearing
+# the characters' model in the creature's own colour, at its size.
+func call_as(kit: Summon) -> void:
+	called = kit
+	record = null
+	body.flat = true
+	body.wear(load(Avatar.FEMALE_MODEL) as PackedScene)
+	body.set_tint(kit.tint)
+	body.scale = Vector3.ONE * kit.stature
+	pass
+
+# The push away from anyone standing too close, so the party does not pile up; a mount is given
+# more room than a person.
 func crowd_push() -> Vector3:
 	var push: Vector3 = Vector3.ZERO
 	for one: Node3D in _neighbours():
 		var offset: Vector3 = Walker.flat(global_position - one.global_position)
 		var span: float = offset.length()
-		if span >= PERSONAL:
+		var room: float = PERSONAL * (MOUNT_ROOM if riding() or (one is Walker
+				and (one as Walker).riding()) else 1.0)
+		if span >= room:
 			continue
 		if span <= 0.01:
 			push += heading
 			continue
-		push += offset.normalized() * (1.0 - span / PERSONAL)
+		push += offset.normalized() * (1.0 - span / room)
 	return push
+
+# A follower's mount answers the rein more readily than the leader's, since it has a place in
+# the trail to keep and others to keep clear of.
+func rein() -> float:
+	return REIN
 
 # =================================================================================================
 # HOOKS
@@ -132,11 +158,12 @@ func _physics_process(delta: float) -> void:
 		_walking = false
 	if _walking:
 		want = _steer(_around(away.normalized(), delta)) * minf(away.length() * GRIP,
-				leader.pace() * SPEED_EDGE)
+				maxf(leader.pace(), leader.speed * gait()) * SPEED_EDGE)
 	var push: Vector3 = crowd_push()
 	if push.length() > YIELD_STIR:
 		want += push.normalized() * leader.speed * YIELD_SHARE
 	running = leader.running and _walking
+	_keep_pace(delta)
 	if leader.sliding and not sliding:
 		slide()
 	elif sliding and not leader.sliding:
@@ -147,6 +174,19 @@ func _physics_process(delta: float) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# A follower with a beast's shape takes it to keep up once the leader has run a moment, and its
+# own again a while after they stop (Wild Shape: the beast outruns the party's pace).
+func _keep_pace(delta: float) -> void:
+	if shape_kept == null or riding():
+		return
+	_hurried = _hurried + delta if leader.running else 0.0
+	_eased = _eased + delta if not leader.running else 0.0
+	if not shaped() and _hurried > SHIFT_AFTER and not swimming:
+		take_shape(shape_kept)
+	elif shaped() and _eased > SHIFT_BACK and not swimming:
+		take_shape(null)
+	pass
 
 # Jumps a beat after the leader does, the further back in the trail the later, so the party
 # springs up one after another.

@@ -100,7 +100,8 @@ Details in `references/scene-and-resource.md`. The short form:
   Keep what is saved a typed snapshot class, not a positional array: every new thing a deed can
   change goes into it once, or the planner leaks it onto the field; and apply an outcome's records
   through methods the real applier shares (a Condition's `land()`), so the play-out cannot drift
-  from what really happens.
+  from what really happens. The snapshot covers every unit, so state one unit's action writes on
+  **another** (who hounds whom, who was revived) belongs in it as much as the actor's own.
 - **Totals worked out where the state changes, not where they are read.** A combatant asked for
   its frailty, its Guard bonus and a dozen other sums thousands of times a plan should keep them in
   fields recomputed whenever what it wears changes, and its passives merged into one when it is

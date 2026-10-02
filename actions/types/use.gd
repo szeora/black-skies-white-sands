@@ -72,7 +72,7 @@ func targets_for(actor: Entity, battle: Battle, option: StringName) -> Array[Ord
 			found.append(made)
 		return found
 	for one: Entity in battle.units():
-		if not actor.hostile(one):
+		if not actor.hostile(one) and (one.summon == null or one == actor):
 			found.append(Order.on(actor, self, one).with_option(
 					StringName(item.article.resource_path)))
 	return found

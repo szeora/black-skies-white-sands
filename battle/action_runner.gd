@@ -29,6 +29,7 @@ signal settled()
 signal charged(actor: Entity, at: Vector3)
 signal withdrew(actor: Entity)
 signal loosed(shot: Projectile, actor: Entity, alone: bool)
+signal pounced(hunter: Entity, target: Entity, time: float)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -54,6 +55,7 @@ const SHOT_SPEED: float = 24.0
 const FLIGHT_LEAST: float = 0.25
 const FLIGHT_MOST: float = 0.75
 const SETTLE_TIME: float = 0.25
+const POUNCE_TIME: float = 0.3
 
 # -------------------------------------------------------------------------------------------------
 
@@ -87,6 +89,7 @@ func push(outcome: Outcome) -> void:
 	var order: Order = outcome.order
 	if order != null and order.actor != null:
 		order.actor.spend(outcome.cost, outcome.essence)
+		order.actor.acted(order)
 		_round_orders.append(order)
 	_stack.push_back(ActionJob.of(outcome))
 	began.emit(outcome)
@@ -181,6 +184,7 @@ func _effect(job: ActionJob, delta: float) -> void:
 		if _apply(job.outcome):
 			job.back_at += FELL_TIME
 			job.wind += FELL_TIME
+		_follow(job.outcome)
 		if _stack.back() != job:
 			return
 	if not job.returned and job.clock >= job.back_at:
@@ -213,14 +217,20 @@ func _stage(job: ActionJob) -> void:
 			job.wind = maxf(swing, TELL_TIME)
 	pass
 
-# A reaction's marks: a short beat, and when it is someone's blow from afar (a quarry's hunter
-# answering), a bolt loosed at once that lands with it.
+# A reaction's marks: a short beat; when it is a companion's bite, the pounce that carries it to
+# the target, the bite landing as it arrives; and when it is someone's blow from afar (a
+# quarry's hunter answering), a bolt loosed at once that lands with it.
 func _stage_reaction(job: ActionJob) -> void:
 	job.swung = true
 	job.land_at = BLOW_TIME
 	job.wind = BLOW_TIME
 	var blow: Hit = job.outcome.blows.front() if not job.outcome.blows.is_empty() else null
-	if blow != null and blow.action != null and blow.source != null and blow.source != blow.target:
+	if blow != null and blow.fanged and blow.source != null:
+		job.land_at = POUNCE_TIME
+		job.wind = POUNCE_TIME * 2.0
+		pounced.emit(blow.source, blow.target, POUNCE_TIME)
+	elif blow != null and blow.action != null and blow.source != null \
+			and blow.source != blow.target:
 		job.loose_at = 0.0
 		job.flight = BLOW_TIME
 	pass
@@ -346,7 +356,19 @@ func _enact(outcome: Outcome) -> void:
 	order.actor.view.play_action(order.action, order)
 	pass
 
-# The one place the world actually changes: blows, pools, stacks, conditions and items. A stack
+# After an action has landed on one enemy, the actor's companion bites that enemy, if they keep
+# one (Companion): a reaction on top of the stack, so it lands before anything else goes on. An
+# Item sets no bite off, nor does anything aimed at a whole side or at a friend.
+func _follow(outcome: Outcome) -> void:
+	var order: Order = outcome.order
+	if order == null or order.actor == null or not is_instance_valid(order.actor) \
+			or order.target == null or order.target == order.actor or order.listed() is Use:
+		return
+	react(order.actor.bite(order.target))
+	pass
+
+# The one place the world actually changes: blows, pools, stacks, conditions, items and what an
+# archetype keeps. A stack
 # of an element a Nightmare is weak to wears a point of its poise, and a burst of one as many
 # points as the stacks it burst (GAME.md, Break).
 func _apply(outcome: Outcome) -> bool:
@@ -383,6 +405,10 @@ func _apply(outcome: Outcome) -> bool:
 			_battle.draw_intents(charm.unit)
 	for gain: Reward in outcome.gains:
 		_take(gain)
+	for change: StateChange in outcome.changes:
+		change.land()
+		if change.kind == StateChange.Kind.HASTEN:
+			_battle.cycle.cut_in(change.target, change.amount)
 	var mourned: bool = false
 	for unit: Entity in touched:
 		if unit.alive() or unit.down:

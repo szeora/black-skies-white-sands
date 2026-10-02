@@ -42,7 +42,8 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
 
 const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
-		&"jump", &"dash", &"interact", &"select", &"cancel", &"slot_1", &"slot_2", &"slot_3",
+		&"jump", &"dash", &"interact", &"feature", &"select", &"cancel", &"slot_1", &"slot_2",
+		&"slot_3",
 		&"slot_4", &"target_left", &"target_right", &"empower", &"end_turn", &"pause",
 		&"tab_left", &"tab_right", &"focus_left", &"focus_right"]
 
@@ -75,7 +76,7 @@ const LOOKS: Dictionary[StringName, String] = {
 const NAMES: Dictionary[StringName, String] = {
 	&"move_up": "Walk up", &"move_down": "Walk down", &"move_left": "Walk left",
 	&"move_right": "Walk right", &"jump": "Jump", &"dash": "Dash, hold to run",
-	&"interact": "Interact", &"select": "Choose",
+	&"interact": "Interact", &"feature": "Mount or change shape", &"select": "Choose",
 	&"cancel": "Back", &"slot_1": "Battle: first entry", &"slot_2": "Battle: second entry",
 	&"slot_3": "Battle: third entry", &"slot_4": "Battle: fourth entry",
 	&"target_left": "Battle: previous target", &"target_right": "Battle: next target",

@@ -51,6 +51,8 @@ const AID_TEXT_TINT: Color = Color(0.75, 0.85, 1.0)
 const NAME_TINT: Color = Color(1.0, 1.0, 1.0)
 const NAME_LIT_TINT: Color = Color(1.0, 0.92, 0.7)
 const NAME_HOVER_TINT: Color = Palette.GOLD
+const STATE_TINT: Color = Color(0.82, 0.78, 0.62)
+const UNHORSE_TIME: float = 1.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -81,11 +83,7 @@ var _mark: TargetMark = null
 # material and the target mark, wires the plate as a target picker, and repaints on every change.
 func setup(owner_entity: Entity) -> void:
 	entity = owner_entity
-	if entity.character != null:
-		body.wear(Avatar.model_for(entity.character))
-	elif entity.nightmare != null:
-		body.dress_nightmare(entity.nightmare)
-	body.set_tint(entity.tint())
+	_wear()
 	_halo = StandardMaterial3D.new()
 	_halo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_halo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -99,10 +97,11 @@ func setup(owner_entity: Entity) -> void:
 	_ring()
 	pass
 
-# Fits the body to what it now stands for: facing its enemies' side, sized by its stature, the
-# plate shown for a foe only, and repainted.
+# Fits the body to what it now stands for: its model, facing its enemies' side, sized by its
+# stature, the plate shown for a foe only, and repainted.
 func refit() -> void:
 	entity.rotation.y = -PI * 0.5 if entity.team == Entity.Team.ALLY else PI * 0.5
+	_wear()
 	body.scale = Vector3.ONE * entity.stature()
 	ring.scale = Vector3(entity.stature(), 0.1, entity.stature())
 	plate.visible = entity.team == Entity.Team.FOE
@@ -257,11 +256,11 @@ func show_popup(text: String, shade: Color) -> void:
 	note.size = Vector2(POP_WIDE, float(POP_SIZE) * 1.5)
 	note.position = _head() - Vector2(POP_WIDE * 0.5, note.size.y + PLATE_GAP)
 	add_child(note)
-	var rise: Tween = create_tween()
-	rise.set_parallel(true)
-	rise.tween_property(note, "position:y", note.position.y - POP_RISE, POP_TIME)
-	rise.tween_property(note, "modulate:a", 0.0, POP_TIME)
-	rise.chain().tween_callback(note.queue_free)
+	var drift: Tween = create_tween()
+	drift.set_parallel(true)
+	drift.tween_property(note, "position:y", note.position.y - POP_RISE, POP_TIME)
+	drift.tween_property(note, "modulate:a", 0.0, POP_TIME)
+	drift.chain().tween_callback(note.queue_free)
 	pass
 
 # The fall of a Nightmare or an enemy Character: a flash, a DOWN, and the body fading away.
@@ -273,6 +272,14 @@ func sink() -> void:
 	fall.tween_interval(FLASH_TIME)
 	fall.tween_method(body.set_alpha, 1.0, 0.0, SINK_TIME)
 	fall.tween_callback(entity.hide)
+	pass
+
+# A fallen body back on its feet and whole to the eye again: a summoned creature called back.
+func rise() -> void:
+	entity.show()
+	body.set_alpha(1.0)
+	flash(HEAL_TINT)
+	show_popup(tr("RETURNS"), HEAL_TINT)
 	pass
 
 # The fall of a companion: a flash, an UNCONSCIOUS, and the body toppling but staying.
@@ -304,6 +311,7 @@ func dress() -> void:
 	if body == null or entity == null:
 		return
 	body.set_tint(entity.tint())
+	_show_states()
 	called.text = entity.title()
 	if entity.team == Entity.Team.ALLY:
 		return
@@ -316,9 +324,12 @@ func dress() -> void:
 	EntityView.mark_all(chips, entity)
 	pass
 
-# Fills a row with a unit's marks: one icon for every stack of every element, grouped by element
-# in the order they burst (GAME.md, Elements), then a chip for every Condition.
+# Fills a row with a unit's marks: a chip for each state its archetype keeps (its mount's Life,
+# its shape, whom its companion is set on), one icon for every stack of every element, grouped by
+# element in the order they burst (GAME.md, Elements), then a chip for every Condition.
 static func mark_all(row: Container, unit: Entity) -> void:
+	for state: String in unit.states():
+		row.add_child(EntityView.chip(state, STATE_TINT, ""))
 	for key: StringName in unit.stacks:
 		var kind: Element = Element.of(key)
 		for index: int in range(unit.stacks[key]):
@@ -470,6 +481,36 @@ func _settle_ring() -> void:
 	var local: Vector3 = (entity.global_basis.inverse() * facing).normalized()
 	ring.basis = Basis(Quaternion(Vector3.UP, local)) \
 			* Basis.from_scale(Vector3(entity.stature(), 0.1, entity.stature()))
+	pass
+
+# Puts on the body the model of whatever the Entity stands for: a Character's, a Nightmare's (in
+# black), or a summoned creature's (the characters' mannequin in the creature's own colour).
+func _wear() -> void:
+	body.shadowed = entity.nightmare != null
+	body.flat = entity.summon != null
+	if entity.character != null:
+		body.wear(Avatar.model_for(entity.character))
+	elif entity.summon != null:
+		body.wear(load(Avatar.FEMALE_MODEL) as PackedScene)
+	elif entity.nightmare != null:
+		body.dress_nightmare(entity.nightmare)
+	body.set_tint(entity.tint())
+	pass
+
+# Shows on the body what the Entity's archetype keeps: on its mount while it rides (the mount
+# falling away when it is thrown), and in its beast's shape while it is shifted, never both: a
+# shape gets down first.
+func _show_states() -> void:
+	var steed: Beast = entity.mount()
+	if entity.astride() and steed != null:
+		body.ride(steed)
+	elif body.riding():
+		if steed != null and entity.alive() and not entity.mounted:
+			body.unhorse(UNHORSE_TIME)
+		else:
+			body.dismount()
+	var worn: Shape = entity.shape()
+	body.shift(worn.beast if entity.shifted and worn != null else null)
 	pass
 
 # Hides everything that marks a combatant on the field, once it has fallen.
