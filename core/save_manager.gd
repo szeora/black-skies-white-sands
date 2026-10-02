@@ -1,5 +1,10 @@
 extends Node
 
+# The three save slots on disk: a run written out as versioned JSON and read back, older versions
+# carried up the migration ladder a step at a time. Every write goes through AtomicFile, so a crash
+# mid-save leaves the slot as it was, and a slot whose file will not parse is read from the backup
+# its last save kept.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -10,90 +15,143 @@ signal loaded(slot: int)
 # -------------------------------------------------------------------------------------------------
 
 const FOLDER: String = "user://saves"
-const VERSION: int = 7
+const VERSION: int = 9
 const OLDEST: int = 2
+
+const MOVED_FOLDERS: Dictionary[String, String] = {
+	"res://units/tactics/": "res://battle/tactics/",
+	"res://units/nightmares/": "res://characters/nightmares/",
+	"res://units/archetypes/": "res://characters/archetypes/",
+	"res://units/conditions/": "res://characters/conditions/",
+	"res://units/passives/": "res://characters/passives/",
+	"res://units/races/": "res://characters/races/",
+	"res://units/roster/": "res://characters/roster/",
+	"res://units/traits/": "res://characters/traits/",
+	"res://units/vocations/": "res://characters/vocations/",
+	"res://units/": "res://characters/",
+	"res://articles/": "res://items/",
+	"res://art/portraits/": "res://assets/textures/portraits/",
+	"res://art/placeholder/": "res://assets/textures/placeholder/",
+}
+
+const RENAMED_IDS: Dictionary[String, String] = {
+	"leonie": "eleonora", "owen": "illyas", "morgan": "morgana", "evan": "dante",
+	"rya": "pandemonica", "olga": "lunarica", "wallace": "orin", "alpachol": "theron",
+	"erina": "erinna",
+}
+const FINAL_NAMES: Dictionary[String, String] = {
+	"adam": "aeron", "eleonora": "elinor", "trevelyan": "idris", "morgana": "illyana",
+	"bellanor": "belanor", "dante": "danteros", "orin": "velyar", "mistra": "mora",
+	"theron": "vedomar", "erinna": "jareva", "riven": "veyrath", "neve": "naeve",
+	"maelor": "eldryn", "nuria": "nyrun",
+}
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Writes a run to a slot as JSON, creating the save folder if it is missing.
+# Writes a run to a slot as JSON, creating the save folder if it is missing; a failed write leaves
+# the slot as it was.
 func save(slot: int, save_data: SaveData) -> bool:
 	DirAccess.make_dir_recursive_absolute(FOLDER)
-	var file: FileAccess = FileAccess.open(_path(slot), FileAccess.WRITE)
-	if file == null:
+	if not AtomicFile.write_text(_path(slot), JSON.stringify(_pack(save_data), "\t")):
 		return false
-	file.store_string(JSON.stringify(_pack(save_data), "\t"))
-	file.close()
 	saved.emit(slot)
 	return true
 
-# Reads a slot back into a run, migrating an older format on the way.
+# Reads a slot back into a run, migrating an older format on the way, from the slot's backup when
+# its own file will not parse.
 func load_slot(slot: int) -> SaveData:
-	if not FileAccess.file_exists(_path(slot)):
+	var raw: Dictionary = AtomicFile.parse_dictionary(_path(slot))
+	if raw.is_empty():
+		raw = AtomicFile.read_dictionary(_path(slot))
+		if not raw.is_empty():
+			push_warning("Slot %d could not be read; its backup was" % slot)
+	if raw.is_empty():
 		return null
-	var file: FileAccess = FileAccess.open(_path(slot), FileAccess.READ)
-	if file == null:
+	var from: int = int(raw.get("version", 0))
+	var made: SaveData = _unpack(raw)
+	if made == null:
 		return null
-	var raw: Variant = JSON.parse_string(file.get_as_text())
-	file.close()
-	if typeof(raw) != TYPE_DICTIONARY:
-		return null
-	var made: SaveData = _unpack(raw as Dictionary)
-	if made != null:
-		loaded.emit(slot)
+	if from < VERSION:
+		push_warning("Slot %d was read from version %d and carried to %d" % [slot, from, VERSION])
+	loaded.emit(slot)
 	return made
 
 # -------------------------------------------------------------------------------------------------
 
-# Removes a slot's file.
+# Removes a slot's file, its backup and anything a write left behind.
 func delete(slot: int) -> void:
-	if FileAccess.file_exists(_path(slot)):
-		DirAccess.remove_absolute(_path(slot))
+	AtomicFile.remove(_path(slot))
 	pass
 
-# Whether a slot has a file at all.
+# Whether a slot has a file at all, or the backup of one.
 func has_save(slot: int) -> bool:
-	return FileAccess.file_exists(_path(slot))
+	return AtomicFile.exists(_path(slot))
 
 # Whether a slot holds a run that can still be continued.
 func is_playable(slot: int) -> bool:
-	if not has_save(slot):
-		return false
-	var run: SaveData = load_slot(slot)
-	return run != null and not run.is_over
+	var raw: Dictionary = _peek(slot)
+	return not raw.is_empty() and not bool(raw.get("over", false))
+
+# The playable slot written to most recently, which is the run last played, or 0 when none is.
+func last_played(slots: int) -> int:
+	var found: int = 0
+	var newest: int = -1
+	for slot: int in range(1, slots + 1):
+		if not is_playable(slot):
+			continue
+		var when: int = FileAccess.get_modified_time(_path(slot)) \
+				if FileAccess.file_exists(_path(slot)) else 0
+		if when > newest:
+			newest = when
+			found = slot
+	return found
 
 # Whether a save's version sits inside the range the ladder can carry.
 func readable(raw: Dictionary) -> bool:
 	var found: int = int(raw.get("version", 0))
 	return found >= OLDEST and found <= VERSION
 
-# The one-line summary a save slot shows: who leads, the day and the difficulty.
+# The one-line summary a save slot shows: who leads, the day and the difficulty. It reads the
+# file's fields alone, loading none of the resources a run is rebuilt from.
 func describe(slot: int) -> String:
 	if not has_save(slot):
-		return "empty"
-	var run: SaveData = load_slot(slot)
-	if run == null:
-		return "unreadable"
-	var led: String = run.roster[0].display_name if not run.roster.is_empty() else "nobody"
-	if run.is_over:
-		return "%s fell on day %d, the journey is over" % [led, run.day]
-	return "%s, day %d, %s" % [led, run.day, SaveData.MODES[run.difficulty]]
+		return tr("empty")
+	var raw: Dictionary = _peek(slot)
+	if raw.is_empty():
+		return tr("unreadable")
+	var day: int = int(raw.get("day", 1))
+	var led: String = _leader_name(raw)
+	if bool(raw.get("over", false)):
+		return tr("%s fell on day %d, the journey is over") % [led, day]
+	var mode: int = clampi(int(raw.get("difficulty", SaveData.Difficulty.TWILIGHT)), 0,
+			SaveData.MODES.size() - 1)
+	return tr("%s, day %d, %s") % [led, day, tr(SaveData.MODES[mode])]
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# Map pins as pairs of floats, since JSON has no Vector2.
-func _pack_pins(stuck: Array[Vector2]) -> Array:
-	var rolled: Array = []
-	for pin: Vector2 in stuck:
-		rolled.append([pin.x, pin.y])
-	return rolled
-
 # The file path of a slot.
 func _path(slot: int) -> String:
 	return "%s/slot%d.json" % [FOLDER, slot]
+
+# A slot's fields carried to the current version, from its backup when its own file will not
+# parse; empty when neither reads or the version is out of the ladder's reach.
+func _peek(slot: int) -> Dictionary:
+	return _migrate(AtomicFile.read_dictionary(_path(slot)))
+
+# The name of whoever leads a stored run: the Dreamer's own, or a companion template's.
+func _leader_name(raw: Dictionary) -> String:
+	var roll: Array = raw.get("roster", []) as Array
+	if roll.is_empty() or roll[0] is not Dictionary:
+		return tr("nobody")
+	var first: Dictionary = roll[0] as Dictionary
+	if first.has("name"):
+		return str(first["name"])
+	var template: Character = Character.template(StringName(str(first.get("id", ""))))
+	return template.display_name if template != null else tr("nobody")
 
 # -------------------------------------------------------------------------------------------------
 
@@ -119,6 +177,13 @@ func _pack(save_data: SaveData) -> Dictionary:
 		"roster": roll,
 	}
 
+# Map pins as pairs of floats, since JSON has no Vector2.
+func _pack_pins(stuck: Array[Vector2]) -> Array:
+	var rolled: Array = []
+	for pin: Vector2 in stuck:
+		rolled.append([pin.x, pin.y])
+	return rolled
+
 # A bag of items as plain dictionaries.
 func _pack_items(roll: Array[Item]) -> Array:
 	var packed: Array = []
@@ -132,25 +197,6 @@ func _pack_item(one: Item) -> Variant:
 		return null
 	return {"path": one.article.resource_path, "tier": one.tier, "count": one.count}
 
-# Rebuilds a bag of items, dropping any whose article no longer exists.
-func _unpack_items(raw: Variant) -> Array[Item]:
-	var roll: Array[Item] = []
-	for entry: Variant in raw as Array:
-		var one: Item = _unpack_item(entry)
-		if one != null:
-			roll.append(one)
-	return roll
-
-# Rebuilds one item from its stored article path, tier and count.
-func _unpack_item(raw: Variant) -> Item:
-	if not raw is Dictionary:
-		return null
-	var entry: Dictionary = raw as Dictionary
-	var what: Article = _relink(entry.get("path", "")) as Article
-	if what == null:
-		return null
-	return Item.of(what, int(entry.get("tier", 1)), int(entry.get("count", 1)))
-
 # One Character as a dictionary; the Dreamer also stores what no template can supply.
 func _pack_record(one: Character) -> Dictionary:
 	var marks: Array = []
@@ -161,13 +207,12 @@ func _pack_record(one: Character) -> Dictionary:
 		"party": one.in_party,
 		"level": one.level,
 		"hurt": one.hurt,
-		"spent": one.spent,
 		"strain": one.strain,
 		"scars": marks,
 		"archetypes": _paths(one.archetypes),
 		"traits": _keys(one.traits),
 		"points": _pack_points(one.points),
-		"ring": _pack_item(one.ring),
+		"rings": _pack_items(one.rings),
 		"vocation": one.vocation.resource_path if one.vocation != null else "",
 	}
 	if one.immortal():
@@ -197,11 +242,6 @@ func _paths(roll: Array) -> Array:
 		found.append(one.resource_path)
 	return found
 
-# Loads a resource by stored path, or null if nothing is there any more.
-func _relink(path: Variant) -> Resource:
-	var found: String = str(path)
-	return load(found) if not found.is_empty() and ResourceLoader.exists(found) else null
-
 # -------------------------------------------------------------------------------------------------
 
 # Carries a save up the version ladder a step at a time, refusing what it cannot reach.
@@ -222,10 +262,13 @@ func _migrate(raw: Dictionary) -> Dictionary:
 				_from_five(kept)
 			6:
 				_from_six(kept)
+			7:
+				_from_seven(kept)
+			8:
+				_from_eight(kept)
 			_:
 				return {}
 		kept["version"] = step + 1
-		push_warning("Save read from version %d, carried to %d" % [step, step + 1])
 	return kept
 
 # Version 2 to 3: fragments became Sora, and the satchel became the inventory.
@@ -241,21 +284,19 @@ func _from_two(kept: Dictionary) -> void:
 		one["traits"] = one.get("traits", [])
 	pass
 
-const MOVED_FOLDERS: Dictionary[String, String] = {
-	"res://units/tactics/": "res://battle/tactics/",
-	"res://units/nightmares/": "res://characters/nightmares/",
-	"res://units/archetypes/": "res://characters/archetypes/",
-	"res://units/conditions/": "res://characters/conditions/",
-	"res://units/passives/": "res://characters/passives/",
-	"res://units/races/": "res://characters/races/",
-	"res://units/roster/": "res://characters/roster/",
-	"res://units/traits/": "res://characters/traits/",
-	"res://units/vocations/": "res://characters/vocations/",
-	"res://units/": "res://characters/",
-	"res://articles/": "res://items/",
-	"res://art/portraits/": "res://assets/textures/portraits/",
-	"res://art/placeholder/": "res://assets/textures/placeholder/",
-}
+# Version 3 to 4: map pins, and where the party stood in the world.
+func _from_three(kept: Dictionary) -> void:
+	kept["pins"] = kept.get("pins", [])
+	kept["abroad"] = bool(kept.get("abroad", false))
+	kept["spot"] = kept.get("spot", [0.0, 0.0])
+	for entry: Variant in kept.get("roster", []):
+		var one: Dictionary = entry as Dictionary
+		if one == null:
+			continue
+		one["hurt"] = int(one.get("hurt", 0))
+		one["spent"] = int(one.get("spent", 0))
+		one["strain"] = int(one.get("strain", 0))
+	pass
 
 # Version 4 to 5: rewrites every stored resource path to where the regroup moved it.
 func _from_four(kept: Dictionary) -> void:
@@ -289,12 +330,6 @@ func _from_five(kept: Dictionary) -> void:
 					else Character.Gender.MALE
 	pass
 
-const RENAMED_IDS: Dictionary[String, String] = {
-	"leonie": "eleonora", "owen": "illyas", "morgan": "morgana", "evan": "dante",
-	"rya": "pandemonica", "olga": "lunarica", "wallace": "orin", "alpachol": "theron",
-	"erina": "erinna",
-}
-
 # Version 6 to 7, the rework: the companions renamed, armaments, armor and amulets gone (armament
 # and armor come with a Character now, and a ring is the only thing worn), and every level taken
 # again, since a level is now a point put into an attribute rather than a trait from the old tree.
@@ -310,6 +345,31 @@ func _from_six(kept: Dictionary) -> void:
 		one["traits"] = []
 		one["points"] = [0, 0, 0, 0]
 		one["ring"] = null
+	pass
+
+# Version 7 to 8: the companions take the names CHARACTERS.md settled on, and those who start
+# wearing a ring put it on.
+func _from_seven(kept: Dictionary) -> void:
+	for entry: Variant in kept.get("roster", []):
+		var one: Dictionary = entry as Dictionary
+		if one == null:
+			continue
+		one["id"] = FINAL_NAMES.get(str(one.get("id", "")), str(one.get("id", "")))
+		var template: Character = Character.template(StringName(str(one["id"])))
+		if one.get("ring") == null and template != null and not template.rings.is_empty():
+			one["ring"] = _pack_item(template.rings[0])
+	pass
+
+# Version 8 to 9: a Character wears up to five rings, so the one ring each wore becomes the first
+# of their list.
+func _from_eight(kept: Dictionary) -> void:
+	for entry: Variant in kept.get("roster", []):
+		var one: Dictionary = entry as Dictionary
+		if one == null:
+			continue
+		var worn: Variant = one.get("ring")
+		one["rings"] = [worn] if worn != null else []
+		one.erase("ring")
 	pass
 
 # Rewrites the stored article paths of a bag of items.
@@ -332,19 +392,7 @@ func _moved(path: String) -> String:
 			return MOVED_FOLDERS[old] + path.substr(old.length())
 	return path
 
-# Version 3 to 4: map pins, and where the party stood in the world.
-func _from_three(kept: Dictionary) -> void:
-	kept["pins"] = kept.get("pins", [])
-	kept["abroad"] = bool(kept.get("abroad", false))
-	kept["spot"] = kept.get("spot", [0.0, 0.0])
-	for entry: Variant in kept.get("roster", []):
-		var one: Dictionary = entry as Dictionary
-		if one == null:
-			continue
-		one["hurt"] = int(one.get("hurt", 0))
-		one["spent"] = int(one.get("spent", 0))
-		one["strain"] = int(one.get("strain", 0))
-	pass
+# -------------------------------------------------------------------------------------------------
 
 # Rebuilds a run from a migrated dictionary, or null if it cannot be read.
 func _unpack(given: Dictionary) -> SaveData:
@@ -408,7 +456,6 @@ func _unpack_record(raw: Dictionary) -> Character:
 	made.in_party = bool(raw.get("party", false))
 	made.level = int(raw.get("level", 1))
 	made.hurt = int(raw.get("hurt", 0))
-	made.spent = int(raw.get("spent", 0))
 	made.strain = int(raw.get("strain", 0))
 	var paths: Array[Archetype] = []
 	for path: Variant in raw.get("archetypes", []):
@@ -425,7 +472,12 @@ func _unpack_record(raw: Dictionary) -> Character:
 	var kind: Vocation = _relink(raw.get("vocation", "")) as Vocation
 	if kind != null:
 		made.vocation = kind
-	made.ring = _unpack_item(raw.get("ring"))
+	var worn: Array[Item] = []
+	for entry: Variant in raw.get("rings", []) as Array:
+		var item: Item = _unpack_item(entry)
+		if item != null and worn.size() < Character.RING_SLOTS:
+			worn.append(item)
+	made.rings = worn
 	var spent: Array = raw.get("points", [0, 0, 0, 0]) as Array
 	if spent != null and spent.size() == 4:
 		made.points = Attributes.rolled(int(spent[0]), int(spent[1]), int(spent[2]),
@@ -437,3 +489,27 @@ func _unpack_record(raw: Dictionary) -> Character:
 				int(mark.get("attribute", 0)) as Attributes.Kind))
 	made.scars = marks
 	return made
+
+# Rebuilds a bag of items, dropping any whose article no longer exists.
+func _unpack_items(raw: Variant) -> Array[Item]:
+	var roll: Array[Item] = []
+	for entry: Variant in raw as Array:
+		var one: Item = _unpack_item(entry)
+		if one != null:
+			roll.append(one)
+	return roll
+
+# Rebuilds one item from its stored article path, tier and count.
+func _unpack_item(raw: Variant) -> Item:
+	if not raw is Dictionary:
+		return null
+	var entry: Dictionary = raw as Dictionary
+	var what: Article = _relink(entry.get("path", "")) as Article
+	if what == null:
+		return null
+	return Item.of(what, int(entry.get("tier", 1)), int(entry.get("count", 1)))
+
+# Loads a resource by stored path, or null if nothing is there any more.
+func _relink(path: Variant) -> Resource:
+	var found: String = str(path)
+	return load(found) if not found.is_empty() and ResourceLoader.exists(found) else null

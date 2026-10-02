@@ -4,9 +4,9 @@
 [ext_resource type="Script" path="res://battle/action_runner.gd" id="2_runner"]
 [ext_resource type="Script" path="res://characters/character.gd" id="3_character"]
 [ext_resource type="Resource" path="res://characters/roster/dreamer.tres" id="4_dreamer"]
-[ext_resource type="Resource" path="res://characters/roster/adam.tres" id="5_adam"]
-[ext_resource type="Resource" path="res://characters/roster/eleonora.tres" id="6_eleonora"]
-[ext_resource type="Resource" path="res://characters/roster/trevelyan.tres" id="7_trevelyan"]
+[ext_resource type="Resource" path="res://characters/roster/aeron.tres" id="5_aeron"]
+[ext_resource type="Resource" path="res://characters/roster/elinor.tres" id="6_elinor"]
+[ext_resource type="Resource" path="res://characters/roster/idris.tres" id="7_idris"]
 [ext_resource type="Resource" path="res://characters/nightmares/husk.tres" id="8_husk"]
 [ext_resource type="Resource" path="res://characters/nightmares/wraith.tres" id="9_wraith"]
 [ext_resource type="Script" path="res://characters/nightmare.gd" id="32_nightmare"]
@@ -33,7 +33,7 @@
 [node name="Battle" type="Node3D"]
 physics_interpolation_mode = 2
 script = ExtResource("1_battle")
-allies = Array[ExtResource("3_character")]([ExtResource("4_dreamer"), ExtResource("5_adam"), ExtResource("6_eleonora"), ExtResource("7_trevelyan")])
+allies = Array[ExtResource("3_character")]([ExtResource("4_dreamer"), ExtResource("5_aeron"), ExtResource("6_elinor"), ExtResource("7_idris")])
 foes = Array[ExtResource("32_nightmare")]([ExtResource("8_husk"), ExtResource("9_wraith"), ExtResource("8_husk")])
 
 [node name="Camera" type="Camera3D" parent="."]
@@ -41,7 +41,7 @@ unique_name_in_owner = true
 current = true
 fov = 55.0
 script = ExtResource("31_lens")
-distance = 32.0
+distance = 17.0
 
 [node name="Runner" type="Node" parent="."]
 unique_name_in_owner = true
@@ -100,9 +100,8 @@ initial_state = NodePath("Idle")
 [node name="Idle" type="Node" parent="Controller"]
 script = ExtResource("19_idle")
 
-[node name="Chosen" type="Node" parent="Controller" node_paths=PackedStringArray("after_order", "after_drop")]
+[node name="Chosen" type="Node" parent="Controller" node_paths=PackedStringArray("after_drop")]
 script = ExtResource("20_chosen")
-after_order = NodePath("../Busy")
 after_drop = NodePath("../Idle")
 
 [node name="Aiming" type="Node" parent="Controller" node_paths=PackedStringArray("after_order", "after_drop")]
@@ -110,10 +109,10 @@ script = ExtResource("30_aiming")
 after_order = NodePath("../Busy")
 after_drop = NodePath("../Chosen")
 
-[node name="Busy" type="Node" parent="Controller" node_paths=PackedStringArray("after_settle", "after_spend")]
+[node name="Busy" type="Node" parent="Controller" node_paths=PackedStringArray("after_settle", "after_fall")]
 script = ExtResource("21_busy")
 after_settle = NodePath("../Chosen")
-after_spend = NodePath("../Idle")
+after_fall = NodePath("../Idle")
 
 [node name="Goals" type="Node" parent="."]
 unique_name_in_owner = true

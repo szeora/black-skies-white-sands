@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Call"
+blurb = "Placeholder numbers."
+target = 4
+cost = 2
+attribute = 2
+pose = 2
+rules = "Calls your creature back at its whole Life if it is gone; if it stands, it acts twice at once, out of turn."
+calls = true
+call_share = 1.0
+call_turns = 2
+
+[resource]
+script = ExtResource("1")
+display_name = "Call"
+blurb = "Placeholder numbers."
+target = 4
+cost = 2
+attribute = 2
+pose = 2
+rules = "Calls your creature back at half its Life if it is gone; if it stands, it acts at once, out of turn."
+calls = true
+call_share = 0.5
+call_turns = 1
+empowered = SubResource("Empowered")
+empower_cost = 2

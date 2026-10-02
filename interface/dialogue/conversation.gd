@@ -52,6 +52,8 @@ func next_line() -> void:
 	if talk == null or index >= talk.lines.size():
 		close()
 		return
+	if index > 0:
+		AudioManager.play_press(AudioManager.PRESS_SOUND)
 	var line: Line = talk.lines[index]
 	var ours: bool = line.voice == Line.Voice.DREAMER
 	var speaker: Character = dreamer if ours else guest
@@ -70,6 +72,7 @@ func close() -> void:
 	if not root.visible:
 		return
 	root.hide()
+	AudioManager.play_press(&"back")
 	closed.emit()
 	pass
 
@@ -77,8 +80,9 @@ func close() -> void:
 # HOOKS
 # =================================================================================================
 
-# Starts hidden.
+# Starts hidden. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(root)
 	root.hide()
 	pass
 

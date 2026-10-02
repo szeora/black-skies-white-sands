@@ -19,12 +19,12 @@ static func hash21(at: Vector2) -> float:
 static func value(at: Vector2) -> float:
 	var cell: Vector2 = at.floor()
 	var part: Vector2 = at - cell
-	var ease: Vector2 = part * part * (Vector2.ONE * 3.0 - 2.0 * part)
+	var fade: Vector2 = part * part * (Vector2.ONE * 3.0 - 2.0 * part)
 	var a: float = hash21(cell)
 	var b: float = hash21(cell + Vector2(1.0, 0.0))
 	var c: float = hash21(cell + Vector2(0.0, 1.0))
 	var d: float = hash21(cell + Vector2(1.0, 1.0))
-	return a + (b - a) * ease.x + (c - a) * ease.y + (a - b - c + d) * ease.x * ease.y
+	return a + (b - a) * fade.x + (c - a) * fade.y + (a - b - c + d) * fade.x * fade.y
 
 # =================================================================================================
 # OPERATIONS

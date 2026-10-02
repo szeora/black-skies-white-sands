@@ -6,7 +6,6 @@
 script = ExtResource("1")
 display_name = "Snap"
 blurb = "It snaps at whoever moves against its pack."
-kind = 2
 target = 0
 cost = 1
 attribute = 0

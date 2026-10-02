@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_flora")
 display_name = "Woods grass"
-density = 5.0
+density = 8.0
 spread = 7.0
 blades = 16
 patch_reach = 0.3

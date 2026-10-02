@@ -30,17 +30,18 @@ func setup(save_data: SaveData) -> void:
 func refresh() -> void:
 	if _save_data == null:
 		return
-	days.text = "Day %d" % _save_data.day
-	purse.text = "%d Sora   %d in the inventory" % [_save_data.inventory.currency,
+	days.text = tr("Day %d") % _save_data.day
+	purse.text = tr("%d Sora   %d in the inventory") % [_save_data.inventory.currency,
 			_save_data.inventory.items.size()]
 	pass
 
 # Hands the corner map a fresh set of marks, the spot it keeps in its middle and the bearing the
-# camera looks along (degrees), which it turns to.
+# camera looks along (degrees), which it turns to, or holds it still with north up when the
+# player has chosen so (Settings.map_turns).
 func draw_map(roll: Array[MapMark], centre: Vector2, bearing: float) -> void:
 	if _save_data == null:
 		return
-	map.turn = bearing
+	map.turn = bearing if Settings.map_turns else 0.0
 	map.show_marks(roll, _save_data.map_pins, centre)
 	pass
 

@@ -3,15 +3,21 @@
 [ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
 [ext_resource type="Resource" path="res://battle/elements/fire.tres" id="2"]
 
+[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="dose_script"]
+
+[sub_resource type="Resource" id="Dose_1"]
+script = ExtResource("dose_script")
+element = ExtResource("2")
+stacks = 1
+
 [resource]
 script = ExtResource("1")
+delivery = 2
 display_name = "Grenade"
 blurb = "Every enemy is caught in the blast and set alight."
-kind = 0
 target = 1
 cost = 0
 attribute = 0
 harm = 8
 might = 0.0
-element = ExtResource("2")
-stacks = 1
+doses = Array[ExtResource("dose_script")]([SubResource("Dose_1")])

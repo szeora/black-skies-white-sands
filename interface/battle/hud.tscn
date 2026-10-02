@@ -2,6 +2,11 @@
 
 [ext_resource type="Script" path="res://interface/battle/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://interface/battle/party_cards.gd" id="2_cards"]
+[ext_resource type="Script" path="res://interface/battle/command_screen.gd" id="3_screen"]
+[ext_resource type="Script" path="res://interface/battle/turn_strip.gd" id="4_strip"]
+
+[sub_resource type="CanvasItemMaterial" id="Blend_premultiplied"]
+blend_mode = 4
 
 [sub_resource type="StyleBoxFlat" id="Style_panel"]
 bg_color = Color(0.08, 0.06, 0.12, 0.85)
@@ -13,6 +18,42 @@ corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Style_command"]
+bg_color = Color(0.08, 0.06, 0.12, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.32, 0.46, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="Style_command_off"]
+bg_color = Color(0.08, 0.06, 0.12, 0.5)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.22, 0.2, 0.28, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="Style_command_lit"]
+bg_color = Color(0.17, 0.14, 0.24, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.62, 0.56, 0.74, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -42,6 +83,7 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 1
+script = ExtResource("4_strip")
 
 [node name="Round" type="Label" parent="Root/Top"]
 unique_name_in_owner = true
@@ -51,164 +93,21 @@ theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 26
 horizontal_alignment = 1
 
-[node name="Commands" type="Control" parent="Root"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 3
-anchors_preset = 0
-offset_left = 80.0
-offset_top = 208.0
-offset_right = 524.0
-offset_bottom = 468.0
-mouse_filter = 2
-
-[node name="Diamond" type="Control" parent="Root/Commands"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-
-[node name="Spell" type="Button" parent="Root/Commands/Diamond"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 119.0
-offset_right = 325.0
-offset_bottom = 64.0
-tooltip_text = "Spell — 2"
-theme_override_font_sizes/font_size = 24
-text = "Spell"
-
-[node name="Key" type="Label" parent="Root/Commands/Diamond/Spell"]
-layout_mode = 0
-offset_left = 180.0
-offset_top = 2.0
-offset_right = 202.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 14
-text = "2"
-
-[node name="Action" type="Button" parent="Root/Commands/Diamond"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_top = 88.0
-offset_right = 206.0
-offset_bottom = 152.0
-tooltip_text = "Action — 1"
-theme_override_font_sizes/font_size = 24
-text = "Action"
-
-[node name="Key" type="Label" parent="Root/Commands/Diamond/Action"]
-layout_mode = 0
-offset_left = 180.0
-offset_top = 2.0
-offset_right = 202.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 14
-text = "1"
-
-[node name="Defiance" type="Button" parent="Root/Commands/Diamond"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 238.0
-offset_top = 88.0
-offset_right = 444.0
-offset_bottom = 152.0
-tooltip_text = "Defiance — 3"
-theme_override_font_sizes/font_size = 24
-text = "Defiance"
-
-[node name="Key" type="Label" parent="Root/Commands/Diamond/Defiance"]
-layout_mode = 0
-offset_left = 180.0
-offset_top = 2.0
-offset_right = 202.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 14
-text = "3"
-
-[node name="Item" type="Button" parent="Root/Commands/Diamond"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_top = 176.0
-offset_right = 206.0
-offset_bottom = 224.0
-tooltip_text = "Item — 4"
-theme_override_font_sizes/font_size = 20
-text = "Item"
-
-[node name="Key" type="Label" parent="Root/Commands/Diamond/Item"]
-layout_mode = 0
-offset_left = 180.0
-offset_top = 2.0
-offset_right = 202.0
-offset_bottom = 24.0
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 14
-text = "4"
-
-[node name="Done" type="Button" parent="Root/Commands/Diamond"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 238.0
-offset_top = 176.0
-offset_right = 444.0
-offset_bottom = 224.0
-tooltip_text = "End Turn — Enter"
-theme_override_font_sizes/font_size = 20
-text = "End Turn"
-
-[node name="Page" type="PanelContainer" parent="Root/Commands"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_right = 444.0
-offset_bottom = 60.0
-theme_override_styles/panel = SubResource("Style_panel")
-
-[node name="Rows" type="VBoxContainer" parent="Root/Commands/Page"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Heading" type="Label" parent="Root/Commands/Page/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
-theme_override_font_sizes/font_size = 20
-
-[node name="Entries" type="GridContainer" parent="Root/Commands/Page/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 10
-columns = 3
-
-[node name="Glossary" type="VBoxContainer" parent="Root/Commands"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_left = 736.0
-offset_right = 1036.0
-offset_bottom = 400.0
-mouse_filter = 2
-theme_override_constants/separation = 8
-
 [node name="Hint" type="Label" parent="Root"]
 unique_name_in_owner = true
 visible = false
-layout_mode = 0
-offset_left = 80.0
-offset_top = 476.0
-offset_right = 524.0
-offset_bottom = 520.0
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -64.0
+offset_right = 880.0
+offset_bottom = -24.0
 theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
 [node name="Log" type="PanelContainer" parent="Root"]
@@ -234,28 +133,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Tip" type="PanelContainer" parent="Root"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -520.0
-offset_top = 160.0
-offset_right = -24.0
-offset_bottom = 208.0
-grow_horizontal = 0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("Style_panel")
-
-[node name="Aim" type="Label" parent="Root/Tip"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(464, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-autowrap_mode = 3
-
 [node name="Cards" type="Control" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -272,6 +149,18 @@ grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("2_cards")
+
+[node name="Screen" type="Control" parent="Root" node_paths=PackedStringArray("board")]
+unique_name_in_owner = true
+visible = false
+material = SubResource("Blend_premultiplied")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3_screen")
+board = NodePath("../../Board")
 
 [node name="Banner" type="Label" parent="Root"]
 unique_name_in_owner = true
@@ -291,45 +180,94 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 34
 horizontal_alignment = 1
 
-[node name="Prompt" type="PanelContainer" parent="Root"]
+[node name="Board" type="SubViewport" parent="."]
+unique_name_in_owner = true
+disable_3d = true
+transparent_bg = true
+gui_snap_controls_to_pixels = false
+size = Vector2i(896, 820)
+render_target_update_mode = 4
+
+[node name="Sheet" type="Control" parent="Board"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Column" type="VBoxContainer" parent="Board/Sheet"]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -340.0
-offset_top = -150.0
-offset_right = 340.0
-offset_bottom = -30.0
+layout_mode = 0
+offset_right = 560.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Page" type="PanelContainer" parent="Board/Sheet/Column"]
+layout_mode = 2
 theme_override_styles/panel = SubResource("Style_panel")
 
-[node name="Stack" type="VBoxContainer" parent="Root/Prompt"]
+[node name="Rows" type="VBoxContainer" parent="Board/Sheet/Column/Page"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Tabs" type="HBoxContainer" parent="Board/Sheet/Column/Page/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Entries" type="VBoxContainer" parent="Board/Sheet/Column/Page/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="More" type="Label" parent="Board/Sheet/Column/Page/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.62, 0.72, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Foot" type="HBoxContainer" parent="Board/Sheet/Column/Page/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Question" type="Label" parent="Root/Prompt/Stack"]
+[node name="Empower" type="Button" parent="Board/Sheet/Column/Page/Rows/Foot"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
-horizontal_alignment = 1
-autowrap_mode = 3
+focus_mode = 0
+toggle_mode = true
+theme_override_styles/normal = SubResource("Style_command")
+theme_override_styles/disabled = SubResource("Style_command_off")
+theme_override_styles/hover = SubResource("Style_command_lit")
+theme_override_styles/pressed = SubResource("Style_command_lit")
+theme_override_font_sizes/font_size = 16
+text = "Empower"
 
-[node name="Choices" type="HBoxContainer" parent="Root/Prompt/Stack"]
+[node name="Gap" type="Control" parent="Board/Sheet/Column/Page/Rows/Foot"]
 layout_mode = 2
-theme_override_constants/separation = 16
-alignment = 1
+size_flags_horizontal = 3
+mouse_filter = 2
 
-[node name="Yes" type="Button" parent="Root/Prompt/Stack/Choices"]
+[node name="Done" type="Button" parent="Board/Sheet/Column/Page/Rows/Foot"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 48)
+custom_minimum_size = Vector2(240, 36)
 layout_mode = 2
-text = "Defy"
+focus_mode = 0
+theme_override_styles/normal = SubResource("Style_command")
+theme_override_styles/disabled = SubResource("Style_command_off")
+theme_override_styles/hover = SubResource("Style_command_lit")
+theme_override_styles/pressed = SubResource("Style_command_lit")
+theme_override_font_sizes/font_size = 16
+text = "End Turn"
 
-[node name="No" type="Button" parent="Root/Prompt/Stack/Choices"]
+[node name="Glossary" type="VBoxContainer" parent="Board/Sheet"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 48)
-layout_mode = 2
-text = "Let it pass"
+visible = false
+layout_mode = 0
+offset_left = 576.0
+offset_right = 876.0
+mouse_filter = 2
+theme_override_constants/separation = 8

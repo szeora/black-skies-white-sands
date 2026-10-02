@@ -43,14 +43,16 @@ static func effect_of(item: Item) -> Ability:
 # HOOKS
 # =================================================================================================
 
-# One option per distinct usable article in the bag.
-func choices(actor: Entity) -> Array[StringName]:
-	var found: Array[StringName] = []
-	for one: Item in Use.stocked(actor):
-		var key: StringName = StringName(one.article.resource_path)
-		if not found.has(key):
-			found.append(key)
-	return found
+# How the item is delivered: as its own effect is (a grenade is thrown), in place for a drink.
+func delivered(order: Order = null) -> Delivery:
+	var item: Item = Use.picked(order.actor, order.option) if order != null else null
+	var effect: Ability = Use.effect_of(item)
+	return effect.delivered() if effect != null else Delivery.IN_PLACE
+
+# The Power using an item costs the actor: its own cost, less what the actor's passives take off
+# it (Resourceful), and never nothing.
+func price(actor: Entity) -> int:
+	return maxi(cost - actor.item_cut(), 1)
 
 # Every order the item on offer can be given: a drink for any ally, an effect as it aims.
 func targets(actor: Entity, battle: Battle) -> Array[Order]:
@@ -70,7 +72,7 @@ func targets_for(actor: Entity, battle: Battle, option: StringName) -> Array[Ord
 			found.append(made)
 		return found
 	for one: Entity in battle.units():
-		if not actor.hostile(one):
+		if not actor.hostile(one) and (one.summon == null or one == actor):
 			found.append(Order.on(actor, self, one).with_option(
 					StringName(item.article.resource_path)))
 	return found
@@ -82,21 +84,12 @@ func resolve(order: Order, battle: Battle) -> Outcome:
 	var item: Item = Use.picked(actor, order.option)
 	if item == null or (not order.free and not affordable(actor)):
 		return Outcome.refused(order)
-	var made: Outcome = Outcome.granted(order, 0 if order.free else price(actor))
 	var effect: Ability = Use.effect_of(item)
-	if effect != null:
-		var inner: Order = Order.everyone(actor, effect) if effect.sweeping() \
-				else Order.on(actor, effect, order.target)
-		inner.free = true
-		var done: Outcome = effect.resolve(inner, battle)
-		if not done.valid:
-			return Outcome.refused(order)
-		made.blows = done.blows
-		made.flows = done.flows
-		made.doses = done.doses
-		made.effects = done.effects
-		made.gates = done.gates
-	else:
+	var made: Outcome = lent(order, effect, battle) if effect != null \
+			else Outcome.granted(order, 0 if order.free else price(actor))
+	if not made.valid:
+		return made
+	if effect == null:
 		var brew: Consumable = item.article as Consumable
 		if order.target == null or actor.hostile(order.target) or brew == null:
 			return Outcome.refused(order)

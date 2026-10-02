@@ -1,11 +1,9 @@
-[gd_resource type="Resource" script_class="Archetype" format=3 uid="uid://p1i57xrn04yk"]
+[gd_resource type="Resource" script_class="Archetype" format=3]
 
-[ext_resource type="Script" uid="uid://b1yrka8wl7hge" path="res://characters/archetypes/archetype.gd" id="1"]
-[ext_resource type="Resource" uid="uid://cynjtcxfvhvey" path="res://characters/vocations/cleric.tres" id="2"]
-[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3"]
-[ext_resource type="Resource" path="res://actions/library/archetypes/bard_mockery.tres" id="4"]
-[ext_resource type="Resource" path="res://actions/library/archetypes/bard_anthem.tres" id="5"]
-[ext_resource type="Resource" path="res://actions/library/archetypes/bard_countersong.tres" id="6"]
+[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/vocations/cleric.tres" id="2"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Resource" path="res://actions/library/archetypes/bard_anthem.tres" id="4"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("3")
@@ -16,9 +14,7 @@ psyche = 2
 [resource]
 script = ExtResource("1")
 display_name = "Bard"
-blurb = "Mockery · Anthem · Countersong"
+blurb = "Anthem"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
-action = ExtResource("4")
-spell = ExtResource("5")
-defiance = ExtResource("6")
+skill = ExtResource("4")

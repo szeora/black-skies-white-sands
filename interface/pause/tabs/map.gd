@@ -54,20 +54,22 @@ func take_focus() -> void:
 func _paint() -> void:
 	if _save_data == null:
 		return
-	var roll: Array[MapMark] = [MapMark.of(Vector2.ZERO, "Tower", HOME_TINT, MARK_WIDE)]
-	roll.append(MapMark.of(_save_data.world_position, "The party", PARTY_TINT, MARK_WIDE))
+	var roll: Array[MapMark] = [MapMark.of(Vector2.ZERO, tr("Tower"), HOME_TINT, MARK_WIDE)]
+	roll.append(MapMark.of(_save_data.world_position, tr("The party"), PARTY_TINT,
+			MARK_WIDE))
 	map.show_marks(roll, _save_data.map_pins)
 	var pins: Array[Vector2] = _save_data.map_pins
-	note.text = ("Day %d    %s    scroll or pinch to zoom, drag to move, click the sands to set a"
-			+ " pin and a pin to lift it") % [_save_data.day,
-			"no pins yet" if pins.is_empty() else "%d pin%s set" % [pins.size(),
-			"" if pins.size() == 1 else "s"]]
+	var pinned: String = tr("no pins yet") if pins.is_empty() \
+			else tr_n("%d pin set", "%d pins set", pins.size()) % pins.size()
+	note.text = tr("Day %d    %s    scroll or pinch to zoom, drag to move, click the sands to set a"
+			+ " pin and a pin to lift it") % [_save_data.day, pinned]
 	wipe.disabled = _save_data.map_pins.is_empty()
 	pass
 
 # Sets a pin where the sands were clicked.
 func _on_marked(at: Vector2) -> void:
 	_save_data.map_pins.append(at)
+	AudioManager.play_press(AudioManager.PRESS_SOUND)
 	_paint()
 	pass
 
@@ -75,6 +77,7 @@ func _on_marked(at: Vector2) -> void:
 func _on_cleared(index: int) -> void:
 	if index >= 0 and index < _save_data.map_pins.size():
 		_save_data.map_pins.remove_at(index)
+		AudioManager.play_press(&"back")
 	_paint()
 	pass
 

@@ -38,9 +38,11 @@ func open(save_data: SaveData) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the close button.
+# Wires the close button. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(self)
 	shut.pressed.connect(func() -> void: closed.emit())
+	AudioManager.give_sound(shut, &"back")
 	hide()
 	pass
 
@@ -53,7 +55,7 @@ func _build() -> void:
 	Widgets.clear(rows)
 	for one: Character in _save_data.roster:
 		rows.add_child(_row(one))
-	note.text = "Party  %d / %d" % [_save_data.party().size(), SaveData.PARTY_SIZE]
+	note.text = tr("Party  %d / %d") % [_save_data.party().size(), SaveData.PARTY_SIZE]
 	pass
 
 # One roster row: portrait, name, calling, scars and the march toggle.
@@ -68,13 +70,13 @@ func _row(one: Character) -> HBoxContainer:
 	row.add_child(portrait)
 	var line: Label = Label.new()
 	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.text = "%s\n%s  level %d   %d / %d life%s" % [one.display_name, one.calling(),
+	line.text = tr("%s\n%s  level %d   %d / %d life%s") % [one.display_name, one.calling(),
 			one.level, one.life(), one.vitals().life, _scars(one)]
 	row.add_child(line)
 	var pip: Button = Button.new()
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.custom_minimum_size = Vector2(160.0, 48.0)
-	pip.text = "With you" if one.in_party else "At the tower"
+	pip.text = tr("With you") if one.in_party else tr("At the tower")
 	pip.add_theme_color_override(&"font_color", IN_TINT if one.in_party else OUT_TINT)
 	pip.disabled = one == _save_data.leader()
 	pip.pressed.connect(_on_toggled.bind(one))
@@ -92,6 +94,8 @@ func _scars(one: Character) -> String:
 func _on_toggled(one: Character) -> void:
 	if _save_data.enlist(one, not one.in_party):
 		changed.emit()
+	else:
+		AudioManager.play_press(&"refuse")
 	_build()
 	pass
 

@@ -34,6 +34,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Screen shake"
 
+[node name="Compass" type="CheckButton" parent="Frame/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Map turns with the camera"
+
 [node name="Sizes" type="OptionButton" parent="Frame/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 40)
@@ -53,24 +59,25 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 
-[node name="Head" type="Label" parent="Frame"]
+[node name="Scroll" type="ScrollContainer" parent="Frame"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
-theme_override_font_sizes/font_size = 20
-text = "Night effects"
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
 
-[node name="Effects" type="VBoxContainer" parent="Frame"]
+[node name="Options" type="GridContainer" parent="Frame/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 6
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 8
+columns = 4
 
 [node name="Note" type="Label" parent="Frame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 autowrap_mode = 3
 theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
 theme_override_font_sizes/font_size = 16
-text = "Low draws the world at fewer lines, nearer and plainer, for a tired machine; each effect can still be turned back on."
-
-[node name="Filler" type="Control" parent="Frame"]
-layout_mode = 2
-size_flags_vertical = 3
+text = "A quality sets every option under it; change one by hand and it reads Custom."

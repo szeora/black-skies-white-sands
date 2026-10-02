@@ -51,11 +51,13 @@ func open() -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the name field, the buttons and the start button.
+# Wires the name field, the buttons and the start button. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(self)
 	called.text_changed.connect(func(_text: String) -> void: _refresh())
 	begin.pressed.connect(_on_begin)
 	back.pressed.connect(func() -> void: dropped.emit())
+	AudioManager.give_sound(back, &"back")
 	hide()
 	pass
 
@@ -141,8 +143,11 @@ func _preview() -> String:
 	var made: Character = Character.dreamer("", _kind, _path, _face, _gender(),
 			GameState.dreamer())
 	var whole: Vitals = made.vitals()
-	return "%s\n%s     Life %d  Energy %d  Power %d  Essence %d" % [_path.blurb,
-			made.attributes().line(), whole.life, whole.energy, whole.power, whole.essence]
+	var skilled: PackedStringArray = []
+	for skill: Action in made.skills():
+		skilled.append(tr(skill.display_name))
+	return tr("%s\n%s     Life %d  Guard %d%%  Power %d  Essence %d") % [", ".join(skilled),
+			made.attributes().line(), whole.life, whole.guard, whole.power, whole.essence]
 
 # Builds the Dreamer and hands them out to start the run.
 func _on_begin() -> void:

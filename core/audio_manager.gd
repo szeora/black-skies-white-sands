@@ -47,6 +47,10 @@ const PLACEHOLDER_STINGS: Dictionary[StringName, String] = {
 	&"step_water2": "res://assets/audio/step_water2_placeholder.wav",
 	&"step_water3": "res://assets/audio/step_water3_placeholder.wav",
 	&"splash": "res://assets/audio/splash_placeholder.wav",
+	&"jump": "res://assets/audio/jump_placeholder.wav",
+	&"land": "res://assets/audio/land_placeholder.wav",
+	&"dash": "res://assets/audio/dash_placeholder.wav",
+	&"slide": "res://assets/audio/slide_placeholder.wav",
 	&"wave1": "res://assets/audio/wave1_placeholder.wav",
 	&"wave2": "res://assets/audio/wave2_placeholder.wav",
 	&"wave3": "res://assets/audio/wave3_placeholder.wav",
@@ -54,7 +58,33 @@ const PLACEHOLDER_STINGS: Dictionary[StringName, String] = {
 	&"call_scops": "res://assets/audio/call_scops_placeholder.wav",
 	&"call_tawny": "res://assets/audio/call_tawny_placeholder.wav",
 	&"croak": "res://assets/audio/croak_placeholder.wav",
+	&"move": "res://assets/audio/ui_move_placeholder.wav",
+	&"confirm": "res://assets/audio/ui_confirm_placeholder.wav",
+	&"back": "res://assets/audio/ui_back_placeholder.wav",
+	&"page": "res://assets/audio/ui_page_placeholder.wav",
+	&"open": "res://assets/audio/ui_open_placeholder.wav",
+	&"close": "res://assets/audio/ui_close_placeholder.wav",
+	&"refuse": "res://assets/audio/ui_refuse_placeholder.wav",
+	&"end_turn": "res://assets/audio/ui_end_turn_placeholder.wav",
+	&"empower": "res://assets/audio/ui_empower_placeholder.wav",
+	&"empower_off": "res://assets/audio/ui_empower_off_placeholder.wav",
+	&"equip": "res://assets/audio/ui_equip_placeholder.wav",
+	&"unequip": "res://assets/audio/ui_unequip_placeholder.wav",
+	&"use": "res://assets/audio/ui_use_placeholder.wav",
+	&"save": "res://assets/audio/ui_save_placeholder.wav",
+	&"start": "res://assets/audio/ui_start_placeholder.wav",
 }
+
+const LOOPING_STINGS: Array[StringName] = [&"slide"]
+
+# -------------------------------------------------------------------------------------------------
+
+const SOUND_META: StringName = &"sound"
+const PRESS_SOUND: StringName = &"confirm"
+const MOVE_SOUND: StringName = &"move"
+const PAGE_SOUND: StringName = &"page"
+const SILENT: StringName = &""
+const SLIDE_GAP: int = 6
 
 const PLACEHOLDER_TRACKS: Dictionary[StringName, String] = {
 	&"title": "res://assets/audio/music_title_placeholder.mp3",
@@ -77,6 +107,8 @@ const PLACEHOLDER_BEDS: Dictionary[StringName, String] = {
 @export var tracks: Dictionary[StringName, AudioStream] = {}
 @export var beds: Dictionary[StringName, AudioStream] = {}
 
+var last_press: StringName = &""
+
 var _voices: Array[AudioStreamPlayer] = []
 var _music: AudioStreamPlayer = null
 var _spare: AudioStreamPlayer = null
@@ -88,20 +120,47 @@ var _next: int = 0
 var _muffles: Array[Array] = []
 var _muffling: Tween = null
 var _muffled: bool = false
+var _heard_on: Dictionary[StringName, int] = {}
+var _pressed_on: int = -8
+var _stirred_on: int = -8
+var _slid_on: int = -8
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Plays a one-shot sound on the next free voice, round-robin across the eight.
+# Plays a one-shot sound on the next voice, round-robin across the eight, so a ninth cuts the
+# oldest. A sound asked for again in the same frame (a blow landing on four foes at once) plays
+# once: four copies would only stack louder and take half the voices.
 func play_sound(key: StringName) -> void:
 	var stream: AudioStream = stings.get(key, null)
 	if stream == null or _voices.is_empty():
 		return
+	var frame: int = Engine.get_process_frames()
+	if _heard_on.get(key, -1) == frame:
+		return
+	_heard_on[key] = frame
 	var voice: AudioStreamPlayer = _voices[_next]
 	_next = (_next + 1) % _voices.size()
 	voice.stream = stream
 	voice.play()
+	pass
+
+# Plays an interface sound that is not a move of the focus (a press, a page turned, a menu opened
+# or shut, a ring put on), and holds the focus's own sound back for the frame it would otherwise
+# play over it: opening a menu moves the focus too, and should be heard once.
+func play_press(key: StringName) -> void:
+	if key == SILENT:
+		return
+	_pressed_on = Engine.get_process_frames()
+	last_press = key
+	play_sound(key)
+	pass
+
+# Names the sound a button makes when pressed in place of the common one: End Turn's, a ring's
+# going on. `SILENT` (empty) is for a button whose handler plays its own.
+func give_sound(button: Control, key: StringName) -> void:
+	button.set_meta(SOUND_META, key)
 	pass
 
 # The stream registered under that key, or null.
@@ -193,6 +252,14 @@ func muffled() -> bool:
 # HOOKS
 # =================================================================================================
 
+# Starts listening for every control that joins the tree from here on, which is everything but
+# the autoloads before this one: an autoload enters the tree ahead of the pause menu and of every
+# scene, and listening from `_ready()` would be too late for the buttons those are born with.
+func _enter_tree() -> void:
+	get_tree().node_added.connect(_on_node_added)
+	get_tree().root.gui_focus_changed.connect(_on_focus_changed)
+	pass
+
 # Builds the buses, the four music and bed players and the eight voices. It runs through a pause,
 # so the music plays on (muffled) behind the pause menu and the menu's own sounds are heard.
 func _ready() -> void:
@@ -209,6 +276,14 @@ func _ready() -> void:
 	_bed_spare = _player("Bed2", BED_BUS)
 	for index: int in range(VOICES):
 		_voices.append(_player("Voice%d" % (index + 1), SOUND_BUS))
+	pass
+
+# Notes that the player touched a key, a button or a stick, so a focus that moves this frame or
+# the next moved by their hand and is heard; a focus a menu sets as it opens is not, nor one a
+# click moves, which sounds as a press.
+func _input(event: InputEvent) -> void:
+	if event.is_pressed() and not event is InputEventMouse:
+		_stirred_on = Engine.get_process_frames()
 	pass
 
 # Stops every player and drops the stream references so the autoload frees cleanly.
@@ -228,6 +303,63 @@ func _exit_tree() -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Every control that joins the tree is wired to sound, wherever it is made, so no screen has to
+# remember to: a button when pressed (its own sound if it names one, `give_sound()`), a picker
+# when an item is chosen, a row of tabs when turned, a slider as it moves, and every viewport's
+# focus as it moves.
+func _on_node_added(node: Node) -> void:
+	if node is BaseButton:
+		(node as BaseButton).pressed.connect(_on_pressed.bind(node))
+	if node is OptionButton:
+		(node as OptionButton).item_selected.connect(func(_index: int) -> void:
+				play_press(PRESS_SOUND))
+	elif node is TabBar:
+		(node as TabBar).tab_changed.connect(func(_index: int) -> void: play_press(PAGE_SOUND))
+	elif node is TabContainer:
+		(node as TabContainer).tab_changed.connect(func(_index: int) -> void:
+				play_press(PAGE_SOUND))
+	elif node is Slider:
+		(node as Slider).value_changed.connect(_on_slid)
+	elif node is SubViewport:
+		(node as SubViewport).gui_focus_changed.connect(_on_focus_changed)
+	pass
+
+# A button pressed: the sound it names (`give_sound()`) at once, or else the common one at the
+# frame's end, unless what the press did has sounded for itself by then (a ring going on, a save
+# written, a refusal). A picker's button only opens its list.
+func _on_pressed(button: BaseButton) -> void:
+	if button is OptionButton or button.disabled:
+		return
+	if button.has_meta(SOUND_META):
+		play_press(button.get_meta(SOUND_META))
+		return
+	_common_press.call_deferred(Engine.get_process_frames())
+	pass
+
+# Plays the common press, if nothing else of the interface has sounded since it was asked for.
+func _common_press(asked_on: int) -> void:
+	if _pressed_on < asked_on:
+		play_press(PRESS_SOUND)
+	pass
+
+# The focus moving to another control by the player's hand: the soft tick of a cursor.
+func _on_focus_changed(_control: Control) -> void:
+	var frame: int = Engine.get_process_frames()
+	if frame - _stirred_on > 1 or frame - _pressed_on <= 1:
+		return
+	play_sound(MOVE_SOUND)
+	pass
+
+# A slider dragged or stepped: a tick, a few frames apart at the least.
+func _on_slid(_value: float) -> void:
+	var frame: int = Engine.get_process_frames()
+	var by_hand: bool = frame - _stirred_on <= 1 or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if not by_hand or frame - _slid_on < SLIDE_GAP:
+		return
+	_slid_on = frame
+	play_sound(MOVE_SOUND)
+	pass
 
 # Adds a named AudioStreamPlayer on a bus and returns it.
 func _player(called: String, bus: StringName) -> AudioStreamPlayer:
@@ -264,11 +396,13 @@ func _calm(time: float) -> void:
 	_bed_swap.tween_callback(_bed.stop)
 	pass
 
-# Loads a CC0 placeholder for every key nothing has been authored for yet.
+# Loads a CC0 placeholder for every key nothing has been authored for yet, the ones that play as
+# a held loop (the slide's hiss) set looping.
 func _fill_placeholders() -> void:
 	for key: StringName in PLACEHOLDER_STINGS:
 		if not stings.has(key):
-			stings[key] = load(PLACEHOLDER_STINGS[key]) as AudioStream
+			stings[key] = _looping(PLACEHOLDER_STINGS[key]) if LOOPING_STINGS.has(key) \
+					else load(PLACEHOLDER_STINGS[key]) as AudioStream
 	for key: StringName in PLACEHOLDER_TRACKS:
 		if not tracks.has(key):
 			tracks[key] = _looping(PLACEHOLDER_TRACKS[key])

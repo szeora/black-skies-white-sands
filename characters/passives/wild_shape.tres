@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Passive" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/beasts/stag_shape.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Wild Shape"
+blurb = "Has a beast's shape to change into, in a fight and in the world. Shifted, their class's Skills give way to the beast's two, Strength stands in for Psyche, their Guard is half again, and they cannot use Items."
+shape = ExtResource("2")

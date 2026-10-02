@@ -158,33 +158,30 @@ func stow(key: StringName, article: Article) -> bool:
 	inventory.add(article)
 	return true
 
-# Moves a ring from the bag, or off whoever wears it, onto a Character, bagging the one it
-# replaces.
+# Moves a ring from the bag, or off whoever wears it, into a Character's next free ring slot;
+# refuses when they have no slot free.
 func wear_ring(one: Character, item: Item) -> bool:
-	if item == null or item.slot() != Article.Slot.RING:
+	if item == null or item.slot() != Article.Slot.RING or one.ring_room() <= 0 \
+			or one.rings.has(item):
 		return false
 	var bearer: Character = bearer_of(item)
 	if bearer != null:
-		bearer.strip()
+		bearer.strip(item)
 	elif inventory.remove(item) == null:
 		return false
-	var shed: Item = one.wear(item)
-	if shed != null:
-		inventory.stow(shed)
-	return true
+	return one.wear(item)
 
-# Takes a Character's ring off and back into the bag.
-func take_ring(one: Character) -> bool:
-	var shed: Item = one.strip()
-	if shed == null:
+# Takes one of a Character's rings off and back into the bag.
+func take_ring(one: Character, item: Item) -> bool:
+	if not one.strip(item):
 		return false
-	inventory.stow(shed)
+	inventory.stow(item)
 	return true
 
 # Whoever is wearing that ring, or null.
 func bearer_of(item: Item) -> Character:
 	for one: Character in roster:
-		if one.ring == item:
+		if one.rings.has(item):
 			return one
 	return null
 
@@ -192,8 +189,7 @@ func bearer_of(item: Item) -> Character:
 func rings() -> Array[Item]:
 	var found: Array[Item] = inventory.fitting(Article.Slot.RING)
 	for one: Character in roster:
-		if one.ring != null:
-			found.append(one.ring)
+		found.append_array(one.rings)
 	return found
 
 # What a smith asks to raise a ring a tier, or -1 when it cannot go higher.
@@ -224,18 +220,18 @@ func heal(one: Character) -> bool:
 	one.heal_scars()
 	return true
 
-# Folds a battle into the run: what everyone has left, a scar for every fall on the attribute
-# of the blow that caused it, deaths as the difficulty decides, experience, Sora and loot.
+# Folds a battle into the run: the Life and Essence everyone has left, a scar for every fall on
+# the attribute of the blow that caused it, deaths as the difficulty decides, experience, Sora and
+# loot.
 func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 	for one: Character in result.left:
 		var kept: Vitals = result.left[one]
 		var whole: Vitals = one.vitals()
 		one.hurt = whole.life - kept.life
-		one.spent = whole.power - kept.power
 		one.strain = whole.essence - kept.essence
 	for one: Character in result.fell:
 		var kind: Attributes.Kind = result.fell[one]
-		_wound(one, Scar.taken(SCAR_NAME % Attributes.NAMES[kind], kind), result)
+		_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
 		one.hurt = maxi(one.vitals().life - 1, 0)
 	if result.banished or result.perished:
 		in_world = false
@@ -263,8 +259,8 @@ func _wound(one: Character, scar: Scar, result: BattleResult) -> void:
 		return
 	if not one.doomed():
 		one.take_scar(scar)
-		result.scars.append("%s takes a scar: -1 %s" % [one.display_name,
-				Attributes.NAMES[scar.attribute]])
+		result.scars.append(tr("%s takes a scar: -1 %s") % [one.display_name,
+				tr(Attributes.NAMES[scar.attribute])])
 		return
 	if not one.immortal():
 		if difficulty != Difficulty.DAWN:

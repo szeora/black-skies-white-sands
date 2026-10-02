@@ -34,10 +34,12 @@ func open(save_data: SaveData) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the sleep and close buttons.
+# Wires the sleep and close buttons. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(self)
 	sleep.pressed.connect(_on_sleep)
 	shut.pressed.connect(func() -> void: closed.emit())
+	AudioManager.give_sound(shut, &"back")
 	hide()
 	pass
 
@@ -52,12 +54,12 @@ func _refresh() -> void:
 	for one: Character in _save_data.roster:
 		hurt += one.hurt
 		scars += one.scars.size()
-	standing.text = "Day %d\n%d wounds to mend, %d scars" % [_save_data.day, hurt, scars]
+	standing.text = tr("Day %d\n%d wounds to mend, %d scars") % [_save_data.day, hurt, scars]
 	pass
 
 # Sleeps: turns the day over, draws the omen, saves the run and repaints.
 func _on_sleep() -> void:
-	AudioManager.play_sound(&"rest")
+	AudioManager.play_press(&"rest")
 	var line: String = GameState.advance_day()
 	tidings.text = "%s\n%s" % [line, _stow()]
 	_refresh()
@@ -66,7 +68,8 @@ func _on_sleep() -> void:
 
 # The line naming what the night's omen brought.
 func _stow() -> String:
-	return "Kept in slot %d." % GameState.slot if GameState.save() else "The night went unkept."
+	return tr("Kept in slot %d.") % GameState.slot if GameState.save() \
+			else tr("The night went unkept.")
 
 # =================================================================================================
 # OPERATIONS

@@ -1,19 +1,21 @@
 class_name Race
 extends Resource
 
-# Where a Character comes from (GAME.md, Races): one Action, one Spell and one Defiance of its
-# own, each costing 1 of its pool.
+# Where a Character comes from (GAME.md, Races): two Passives of its own, and whether it can die.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-@export var display_name: String = ""
-@export_multiline var blurb: String = ""
-@export var immortal: bool = false
+const PASSIVES: int = 2
 
 # -------------------------------------------------------------------------------------------------
 
-@export var action: Action = null
-@export var spell: Action = null
-@export var defiance: Action = null
+@export var display_name: String = ""
+@export_multiline var blurb: String = ""
+@export var immortal: bool = false
+@export var card_art: Texture2D = null
+
+# -------------------------------------------------------------------------------------------------
+
+@export var passives: Array[Passive] = []

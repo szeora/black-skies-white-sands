@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://characters/entity.gd" id="1_unit"]
 [ext_resource type="PackedScene" path="res://characters/avatar.tscn" id="2_figure"]
+[ext_resource type="Script" path="res://characters/entity_view.gd" id="3_view"]
 
 [sub_resource type="StyleBoxFlat" id="Style_back"]
 bg_color = Color(0.08, 0.06, 0.12, 0.8)
@@ -21,11 +22,12 @@ corner_radius_bottom_left = 2
 inner_radius = 0.55
 outer_radius = 0.7
 
-[sub_resource type="BoxMesh" id="Mesh_aim"]
-size = Vector3(1, 0.02, 1)
-
 [node name="Unit" type="Node3D"]
 script = ExtResource("1_unit")
+
+[node name="View" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_view")
 
 [node name="Body" parent="." instance=ExtResource("2_figure")]
 unique_name_in_owner = true
@@ -36,13 +38,6 @@ visible = false
 transform = Transform3D(1, 0, 0, 0, 0.1, 0, 0, 0, 1, 0, 0.03, 0)
 cast_shadow = 0
 mesh = SubResource("Mesh_ring")
-
-[node name="Aim" type="MeshInstance3D" parent="."]
-unique_name_in_owner = true
-visible = false
-physics_interpolation_mode = 2
-cast_shadow = 0
-mesh = SubResource("Mesh_aim")
 
 [node name="Plate" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
@@ -60,13 +55,6 @@ theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 15
 horizontal_alignment = 1
-
-[node name="Chips" type="HBoxContainer" parent="Plate"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 2
-alignment = 1
 
 [node name="Health" type="ProgressBar" parent="Plate"]
 unique_name_in_owner = true
@@ -89,6 +77,13 @@ theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="Chips" type="HBoxContainer" parent="Plate"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 2
+alignment = 1
+
 [node name="Intent" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -103,15 +98,3 @@ theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 vertical_alignment = 2
 autowrap_mode = 3
-
-[node name="Omen" type="Label" parent="."]
-unique_name_in_owner = true
-visible = false
-offset_right = 120.0
-offset_bottom = 40.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.4, 0.35, 1)
-theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 28
-horizontal_alignment = 1

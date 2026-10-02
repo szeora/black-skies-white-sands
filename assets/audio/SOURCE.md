@@ -87,6 +87,28 @@ slow burble on top. They exist so the water is heard at all; real recordings rep
 | `croak_placeholder.wav` | A frog's two-pulse croak (`Frog`): a buzzing pulse train through two resonances, at about 90 Hz |
 | `step_water1..3_placeholder.wav` | Footfalls while wading — `water`, chosen by `Walker.footing()` past 8 cm deep |
 
+### The interface
+
+Fifteen short sounds for the menus, synthesized by a throwaway script (October 2026) from decaying
+sines and filtered noise, mono 44.1 kHz: soft and low, after Elden Ring's menus. They are stand-ins
+that prove every press, page and focus move sounds (`AudioManager`), and that the unique buttons
+sound unlike the rest; a sound designer's replace them file for file.
+
+| File | Plays when |
+| --- | --- |
+| `ui_move_placeholder.wav` | The focus moves, an entry is looked at, the aim walks, a slider moves |
+| `ui_confirm_placeholder.wav` | Any button is pressed that has no sound of its own |
+| `ui_back_placeholder.wav` | Backing out: a page to the overlay, a panel shut, a held action let go |
+| `ui_page_placeholder.wav` | A page, a pocket or the reel turns |
+| `ui_open_placeholder.wav`, `ui_close_placeholder.wav` | The pause menu, the settings, the title's menu |
+| `ui_refuse_placeholder.wav` | Something could not be done |
+| `ui_end_turn_placeholder.wav` | End Turn |
+| `ui_empower_placeholder.wav`, `ui_empower_off_placeholder.wav` | Empower turned on or off; on again as an empowered action goes off |
+| `ui_equip_placeholder.wav`, `ui_unequip_placeholder.wav` | A ring put on or taken off, a ring raised a tier, a key bound |
+| `ui_use_placeholder.wav` | An item used from the Inventory, the Tonic drunk |
+| `ui_save_placeholder.wav` | A save written |
+| `ui_start_placeholder.wav` | A run loaded or begun |
+
 ## Recorded
 
 Real recordings, **CC0 1.0** (public domain): no attribution required, free to change and ship.
@@ -95,3 +117,14 @@ Real recordings, **CC0 1.0** (public domain): no attribution required, free to c
 | --- | --- | --- |
 | `wave1..4_placeholder.wav` | Four waves breaking on a beach, 2.3–4 s each; one plays each time a wave is heard breaking on the shore or on rock (`Surf`) | *Beach Ocean Waves*, extracted from jasinski's Alki Beach recording on Freesound: <https://opengameart.org/content/beach-ocean-waves>; converted from FLAC to 16-bit mono WAV at 44.1 kHz |
 | (in `amb_forest_placeholder.wav`) | Crickets at night, 11.5 s, loopable, by Ted Kerr | <https://opengameart.org/content/crickets-ambient-noise-loopable> |
+
+The moves' sounds were made the same way (September 2026), so a jump, a dash and a slide are no
+longer heard as footfalls running on under them:
+
+| File | Key | What it is |
+| --- | --- | --- |
+| `jump_placeholder.wav` | `jump` | A quick scuff of feet leaving the sand: band-passed noise, 0.22 s |
+| `land_placeholder.wav` | `land` | A soft, dull thud into sand and a short spray of grains, 0.34 s |
+| `dash_placeholder.wav` | `dash` | A whoosh of air whose band rises as it passes, 0.38 s |
+| `slide_placeholder.wav` | `slide` | Sand hissing under a body, a 2 s loop with its tail crossfaded into its head so it has no seam; played looping for as long as a slide lasts, louder the faster |
+

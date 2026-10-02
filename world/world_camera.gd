@@ -6,10 +6,11 @@ extends Camera3D
 # ahead of them, turned and tilted with the mouse or the right stick. Tilted down to look up, it
 # swings under toward the leader's feet and shows the sky; its arm never goes into the ground
 # (`ground_mask`), pulled in at once where the ground rises behind the party and let out again
-# slowly. What stands in the way is shown through only when it hides most of the leader
-# (`CLOUDED_FROM` of the rays to their body): then `clouded` rises, which opens the see-through
-# hole in the ground and the dressing (Overworld, dressing.gdshaderinc) and fades any plain mesh in
-# the way (a tower's walls); a trunk, a bush or a boulder that hides a sliver never does.
+# slowly. Whatever covers the leader on screen, leaves included, is cut through by the dressing's
+# and the ground's shaders themselves (sight.gdshaderinc, fed by the Overworld). The rays this
+# casts only decide the rest: once most of the leader's body is hidden (`CLOUDED_FROM` of them),
+# `clouded` rises, which thins the crowns between them and the camera and fades any plain mesh in
+# the way (a tower's walls).
 
 # =================================================================================================
 # ELEMENTS
@@ -40,6 +41,7 @@ const ARM_MARGIN: float = 0.4
 const ARM_LEAST: float = 1.5
 const ARM_EASE: float = 2.0
 const CLEARANCE: float = 0.35
+const PLACED_FIRST: int = -8
 
 # -------------------------------------------------------------------------------------------------
 
@@ -116,10 +118,13 @@ func pitch_to(degrees: float) -> void:
 # =================================================================================================
 
 # Takes the camera out of physics interpolation: it is placed every frame, after the subject's
-# drawn position, so interpolating it again would only make it lag. Its lens is the shared
-# framing's, so every place is seen alike.
+# drawn position, so interpolating it again would only make it lag. It is placed before anything
+# else runs its frame (`process_priority`), so whatever reads where it looks from (the
+# see-through, the corner map) reads this frame's seat, never the last one's. Its lens is the
+# shared framing's, so every place is seen alike.
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	process_priority = PLACED_FIRST
 	fov = FRAMING.fov
 	pass
 
@@ -132,8 +137,9 @@ func _process(delta: float) -> void:
 		focus = aim + (focus - aim) * exp(-EASE * delta)
 	var turning: bool = _may_turn()
 	if turning:
-		turn(Input.get_axis(&"turn_left", &"turn_right") * TURN_RATE * delta)
-		tilt(Input.get_axis(&"tilt_up", &"tilt_down") * TILT_RATE * delta)
+		var keen: float = Settings.camera_sensitivity
+		turn(Input.get_axis(&"turn_left", &"turn_right") * TURN_RATE * keen * delta)
+		tilt(Input.get_axis(&"tilt_up", &"tilt_down") * TILT_RATE * keen * delta)
 	_hold_mouse(turning)
 	bearing = _turn_to + (bearing - _turn_to) * exp(-TURN_EASE * delta)
 	angle = _tilt_to + (angle - _tilt_to) * exp(-TURN_EASE * delta)
@@ -143,14 +149,15 @@ func _process(delta: float) -> void:
 	_cloak(delta)
 	pass
 
-# Turns and tilts the camera with the mouse, whose pointer is hidden and held while it does.
+# Turns and tilts the camera with the mouse, whose pointer is hidden and held while it does, as
+# fast as the player's camera sensitivity asks.
 func _unhandled_input(event: InputEvent) -> void:
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion == null or not _may_turn() \
 			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	turn(motion.relative.x * MOUSE_TURN)
-	tilt(motion.relative.y * MOUSE_TILT)
+	turn(motion.relative.x * MOUSE_TURN * Settings.camera_sensitivity)
+	tilt(motion.relative.y * MOUSE_TILT * Settings.camera_sensitivity)
 	pass
 
 # Gives the mouse back whenever this camera stops being the one that looks.
@@ -245,7 +252,7 @@ func _may_turn() -> bool:
 	if not turnable or not current:
 		return false
 	var body: PlayerBody = target as PlayerBody
-	return body == null or not body.frozen
+	return body == null or not body.is_frozen()
 
 # Puts the camera on its orbit arm at the current angle and bearing, as long as the ground lets
 # the arm reach, and never lower over the ground than `CLEARANCE`.

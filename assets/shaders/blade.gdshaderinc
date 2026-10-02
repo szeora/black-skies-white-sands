@@ -87,16 +87,19 @@ vec4 blade_push(vec3 root, vec3 side, vec3 carried, float tall, float luck) {
 
 // Where a point of a blade lies in the world, `t` of the way up it and `across` it (-0.5 to 0.5),
 // given its root, the way its width runs, its lean and push, its height and width; its facing
-// comes out through `facing`.
+// comes out through `facing`. `straight` (0 to 1) eases it from its curve to the straight,
+// evenly tapering triangle a blade of one segment draws, so the two can hand over unseen.
 vec3 blade_point(vec3 root, vec3 side, vec3 lean, vec3 push, float tall, float wide, float t,
-		float across, out vec3 facing) {
+		float across, float straight, out vec3 facing) {
 	vec3 middle = root + vec3(0.0, tall * 0.62, 0.0) + lean * 0.35 + push * 0.4;
 	vec3 tip = root + vec3(0.0, tall, 0.0) + lean + push;
 	vec3 stem = tip - root;
 	tip = root + normalize(stem) * tall * mix(1.0, length(stem) / tall, 0.35);
-	vec3 point = mix(mix(root, middle, t), mix(middle, tip, t), t);
-	vec3 slope = 2.0 * (1.0 - t) * (middle - root) + 2.0 * t * (tip - middle);
-	float taper = wide * pow(max(1.0 - t, 0.0), 0.7);
+	vec3 point = mix(mix(mix(root, middle, t), mix(middle, tip, t), t), mix(root, tip, t),
+			straight);
+	vec3 slope = mix(2.0 * (1.0 - t) * (middle - root) + 2.0 * t * (tip - middle), tip - root,
+			straight);
+	float taper = wide * mix(pow(max(1.0 - t, 0.0), 0.7), max(1.0 - t, 0.0), straight);
 	vec3 flat_facing = normalize(cross(side, normalize(slope)));
 	vec3 rounded = normalize(flat_facing + side * across * 1.2);
 	facing = normalize(mix(rounded, vec3(0.0, 1.0, 0.0), 0.55 + 0.4 * t));

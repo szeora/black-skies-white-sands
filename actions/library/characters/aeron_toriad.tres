@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="2"]
+[ext_resource type="Script" path="res://characters/conditions/condition_dose.gd" id="3"]
+[ext_resource type="Resource" path="res://battle/elements/air.tres" id="el_air"]
+[ext_resource type="Resource" path="res://characters/conditions/drawn.tres" id="co_drawn"]
+[ext_resource type="Resource" path="res://characters/conditions/ether.tres" id="co_ether"]
+
+[sub_resource type="Resource" id="Dose_1"]
+script = ExtResource("2")
+element = ExtResource("el_air")
+stacks = 1
+
+[sub_resource type="Resource" id="Draw"]
+script = ExtResource("3")
+condition = ExtResource("co_drawn")
+
+[sub_resource type="Resource" id="Guard"]
+script = ExtResource("3")
+condition = ExtResource("co_ether")
+level = 2
+to_actor = true
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Toriad"
+blurb = "Placeholder numbers."
+target = 0
+cost = 1
+attribute = 0
+rules = "Deals {damage} damage plus {driver} and lays {laid}. The target's intents that name an ally name you instead. You gain Ether 2."
+harm = 6
+might = 0.5
+doses = Array[ExtResource("2")]([SubResource("Dose_1")])
+grants = Array[ExtResource("3")]([SubResource("Draw"), SubResource("Guard")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Toriad"
+blurb = "Placeholder numbers."
+target = 0
+cost = 1
+attribute = 0
+rules = "Deals {damage} damage plus {driver} and lays {laid}. The target's intents that name an ally name you instead."
+harm = 6
+might = 0.5
+doses = Array[ExtResource("2")]([SubResource("Dose_1")])
+grants = Array[ExtResource("3")]([SubResource("Draw")])
+empowered = SubResource("Empowered")
+empower_cost = 1

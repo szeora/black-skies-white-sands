@@ -11,8 +11,8 @@ render_mode cull_disabled, depth_draw_opaque, world_vertex_coords;
 // high each vertex stands (its crown most, its foot not at all), in the gusts of the one wind
 // every shader shares (wind.gdshaderinc), and leaves flutter on top of that. It is lit through
 // from behind a little, and dithered away where it would hide the party or stand on a fight's
-// stage, and a tree's crown thinned between the camera and the party (`crowned`,
-// dressing.gdshaderinc). Every value is a placeholder, set per kind by the Scatter.
+// stage, past its kind's reach or while its cell fades in, and a tree's crown thinned between the
+// camera and the party (`crowned`, dressing.gdshaderinc). Every value is a placeholder, set per kind by the Scatter.
 
 #include "res://assets/shaders/noise.gdshaderinc"
 #include "res://assets/shaders/wind.gdshaderinc"
@@ -32,7 +32,6 @@ uniform float cut : hint_range(0.0, 1.0) = 0.5;
 uniform float backlight : hint_range(0.0, 1.0) = 0.3;
 uniform float leaf_roughness : hint_range(0.0, 1.0) = 0.75;
 uniform float bark_roughness : hint_range(0.0, 1.0) = 0.9;
-uniform float sight_radius = 4.0;
 uniform bool crowned = false;
 uniform float cut_margin = 5.0;
 uniform float cut_crown = 2.2;
@@ -67,8 +66,9 @@ void vertex() {
 }
 
 void fragment() {
-	if (in_sight_hole(world_spot, FRAGCOORD.xy, sight_radius) || (crowned
-			&& in_near_cut(world_spot, FRAGCOORD.xy, cut_margin, cut_crown, cut_share))) {
+	if (faded_out(world_spot, FRAGCOORD.xy) || in_sight_cone(world_spot, FRAGCOORD.xy)
+			|| (crowned && in_near_cut(world_spot, FRAGCOORD.xy, cut_margin, cut_crown,
+			cut_share))) {
 		discard;
 	}
 	vec4 laid = texture(albedo_texture, UV);

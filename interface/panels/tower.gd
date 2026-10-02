@@ -33,10 +33,12 @@ func open(save_data: SaveData) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the raise and close buttons.
+# Wires the raise and close buttons. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(self)
 	lift.pressed.connect(_on_lift)
 	shut.pressed.connect(func() -> void: closed.emit())
+	AudioManager.give_sound(shut, &"back")
 	hide()
 	pass
 
@@ -46,20 +48,23 @@ func _ready() -> void:
 
 # Repaints the tower level, the cost of the next floor and what it opens.
 func _refresh() -> void:
-	standing.text = "Tower level %d\n%d Sora held\n%d Sora to raise it" % [
+	standing.text = tr("Tower level %d\n%d Sora held\n%d Sora to raise it") % [
 			_save_data.tower_level, _save_data.inventory.currency, _save_data.raise_cost()]
 	var lines: PackedStringArray = []
 	for one: TowerFloor in _save_data.rooms(GameState.facilities()):
 		lines.append("%s — %s" % [one.display_name, one.blurb])
-	rooms.text = "\n".join(lines) if lines.size() > 0 else "Nothing above the ground floor yet."
+	rooms.text = "\n".join(lines) if lines.size() > 0 \
+			else tr("Nothing above the ground floor yet.")
 	lift.disabled = not _save_data.may_raise()
 	pass
 
 # Pays for the next floor, raises the tower and announces it.
 func _on_lift() -> void:
 	if _save_data.raise_tower():
-		AudioManager.play_sound(&"raise")
+		AudioManager.play_press(&"raise")
 		raised.emit()
+	else:
+		AudioManager.play_press(&"refuse")
 	_refresh()
 	pass
 

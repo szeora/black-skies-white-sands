@@ -1,19 +1,25 @@
 class_name Element
 extends Resource
 
-# One of the ten elements. Applied to a unit, an element leaves stacks of a Condition of its own
-# name, and what those stacks do is the element's effect (GAME.md, Elements). The stacks live on
-# the Entity (Entity.stacks); how two elements meet is the reaction table (ElementReactions).
+# One of the ten elements (GAME.md, Elements). Laid on an enemy, an element leaves stacks of
+# itself, at most STACK_CAP; a dose that would take it past that bursts every stack there and
+# every stack laid, however many: a blow that grows as a triangular number of the stacks burst
+# (Light's burst heals whoever set it off instead), and the element's Condition at a level of
+# that many. Who wears that Condition follows its nature and nothing else: a boon goes to
+# whoever set the burst off, a harm to whoever burst (`boon()`). The stacks live on the Entity
+# (Entity.stacks), in the order they were first laid, which is the order they burst in
+# (ElementBrew).
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-enum Effect { EARTH, WATER, FIRE, AIR, BOLT, POISON, BRAMBLE, BLOOD, DARK, LIGHT }
-
 const KEYS: Array[StringName] = [&"earth", &"water", &"fire", &"air", &"bolt", &"poison",
 		&"bramble", &"blood", &"dark", &"light"]
 const FOLDER: String = "res://battle/elements/%s.tres"
+const STACK_CAP: int = 3
+const BURST_SHARE: float = 0.5
+const CHAIN_STEP: float = 0.5
 
 # -------------------------------------------------------------------------------------------------
 
@@ -21,18 +27,15 @@ const FOLDER: String = "res://battle/elements/%s.tres"
 @export var display_name: String = ""
 @export_multiline var blurb: String = ""
 @export var tint: Color = Color(1.0, 1.0, 1.0)
-@export var effect: Effect = Effect.EARTH
-
-# -------------------------------------------------------------------------------------------------
-
-@export var bane: bool = true
-@export var decay: int = 1
-@export var worth: float = 4.0
 @export var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
+@export var condition: Condition = null
+@export var heals: bool = false
+@export var worth: float = 4.0
 
 # -------------------------------------------------------------------------------------------------
 
 static var _found: Dictionary[StringName, Element] = {}
+static var _harms: Array[Condition] = []
 
 # =================================================================================================
 # METHODS
@@ -51,7 +54,42 @@ static func of(wanted: StringName) -> Element:
 	_found[wanted] = found
 	return found
 
-# An element's display name, falling back to the key capitalised.
+# Whether a Condition is one of the harms the elements leave (Fracture, Blaze, Spark, Miasma,
+# Entanglement, Night), and not a boon or a Condition of some other kind.
+static func is_harm(worn: Condition) -> bool:
+	if _harms.is_empty():
+		for each: StringName in KEYS:
+			var kind: Element = Element.of(each)
+			if kind != null and kind.condition != null and not kind.boon():
+				_harms.append(kind.condition)
+	return _harms.has(worn)
+
+# An element's display name in the player's language, falling back to the key capitalised.
 static func named(wanted: StringName) -> String:
 	var found: Element = Element.of(wanted)
-	return found.display_name if found != null else String(wanted).capitalize()
+	return tr_of(found.display_name) if found != null else String(wanted).capitalize()
+
+# A word in the player's language, from a static function, where tr() cannot be reached.
+static func tr_of(word: String) -> String:
+	return String(TranslationServer.translate(word))
+
+# The triangular number of a count of stacks: 4 comes to 10, 5 to 15, 6 to 21.
+static func triangular(stacks: int) -> int:
+	@warning_ignore("integer_division")
+	return stacks * (stacks + 1) / 2
+
+# -------------------------------------------------------------------------------------------------
+
+# Whether the Condition this bursts into is a boon, which goes to whoever set the burst off, and
+# not a harm, which goes to whoever burst.
+func boon() -> bool:
+	return condition != null and not condition.bane
+
+# What one burst of this element deals (or, for Light, heals its burster) before Guard: the
+# triangular number of the stacks burst times the burster's unit (their attribute for this
+# element, halved), half again more for each burst before it that the same Action set off on
+# the same target.
+func burst_amount(burster: Entity, stacks: int, chained: int) -> int:
+	var unit: int = maxi(roundi(float(burster.score(attribute)) * BURST_SHARE), 1) \
+			if burster != null else 1
+	return roundi(float(Element.triangular(stacks) * unit) * pow(1.0 + CHAIN_STEP, chained))

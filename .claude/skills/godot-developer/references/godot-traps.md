@@ -22,9 +22,25 @@ place.
   Array[Area]` inside `area.gd` makes the script hold a reference to itself, reported at exit as
   "resources still in use: area.gd". Type the member as the engine base (`Array[Node2D]`) and return
   a typed `Array[Area]` from an accessor instead. Locals and return types are fine.
-- **A local variable may shadow a method name** and make the call unreachable. Rename the local.
+- **A local variable may shadow a method name** and make the call unreachable. Rename the local. The
+  same goes for a base class's property (`basis`, `owner`, `size`, `name`) and a built-in function
+  (`ease`, `lerp`): legal, warned, and a trap the moment someone reaches for the real one.
+- **`x as T` is null on a mismatch, without a word**, so the error surfaces far away. `var x: T =
+  value` fails at the line; when the mismatch is expected, check `is T` (or `is not T`) first.
+- **The untyped globals return `Variant`**: `abs`, `clamp`, `lerp`, `max`, `min`, `round`, `sign`,
+  `snapped`. Their typed forms (`absf`, `clampi`, `lerpf`, `maxf`, `mini`, `roundi`, `signf`,
+  `snappedf`) are checked and faster.
 - **`class_name` scripts are global**: two classes with the same name anywhere in the project is a
   hard error, including in `addons/`.
+- **`%` binds tighter than `+`**, so a format string wrapped over two lines formats only its last
+  piece: `"gap %d, " + "took %d" % [gap, took]` hands both values to `"took %d"`, which then comes
+  back with its placeholders still in it, and nothing counts as a script error. Break the line
+  where every placeholder ends up in the last literal, or put the whole string in brackets before
+  the `%`. `scripts/audit.sh` reports the ones it can see.
+
+- **A helper named `_set`, `_get` or `_notification` is taken for `Object`'s own virtual** and
+  fails to parse over its signature ("the function signature doesn't match the parent"). Name a
+  private helper for what it does (`_wear`, `_try`), never after a verb the engine owns.
 
 ## Lifecycle
 
@@ -38,9 +54,32 @@ place.
 - **`await` across a scene change leaves you holding a freed node.** Read what you need into a local
   before travelling, and re-fetch `get_tree().current_scene` afterwards.
 - **`is_instance_valid()` before touching anything you kept a reference to across frames.**
+- **Exported values are not set yet in `_init()`**: it sees the declared defaults, and the scene's
+  values arrive after. Read them in `_ready()` or in the property's setter.
+- **`get_tree().quit()` sends no `NOTIFICATION_WM_CLOSE_REQUEST`.** Code that saves or confirms on
+  close never runs; `get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)` first.
+- **An autoload must never be freed at runtime**; the engine crashes.
 - **An overridden `_ready()` does not run the parent's.** Godot 4 calls only the most derived one,
   so a subclass that sets itself up there must call `super()` first, or whatever the base class
   readies (floor snap, groups) silently never happens for it.
+- **`await get_tree().process_frame` resumes before that frame's `_process()` calls**: the signal
+  fires as the frame starts. A probe that moves something and then awaits one `process_frame`
+  reads the other nodes before they have reacted. Await two frames (or a `physics_frame` and a
+  `process_frame`) before reading what a `_process()` changes.
+
+## Threads
+
+- **A node's place cannot be read off the main thread**: `global_position` and the transforms are
+  thread-guarded, and a `WorkerThreadPool` task reading them errors. Hand the worker a snapshot
+  instead, a `RefCounted` of plain values and packed arrays, which the owner replaces and never
+  writes once handed out. Sharing a packed array is safe that way: they are copy-on-write, so a
+  later write on the main thread copies it and leaves the worker's untouched.
+- **Every task handed to `WorkerThreadPool` must be waited on**, `wait_for_task_completion()` even
+  after `is_task_completed()` says it is done, or its bookkeeping leaks; a node that hands tasks
+  out waits for the rest in `_exit_tree()`. A `Callable` to a method holds only its object's ID,
+  while bound arguments are held, so put a task's input and output in a `RefCounted` passed as a
+  bound argument and read it only once the task is done. A group task's callable gets the index
+  first, then the bound arguments.
 
 ## Input
 
@@ -52,8 +91,48 @@ place.
 - **The real mouse fights a windowed test.** Any cursor movement over the window sends motion events
   that overwrite whatever aim state a probe set; disable the input handler or hide the cursor while
   measuring.
+- **`Input.get_vector()` gives a round dead zone; a `Vector2` built from two axes gives a square
+  one**, so diagonals start late. Use `get_vector()` for any stick or WASD pair.
+- **A controller reaches every window on the system**, the editor included, unless
+  `input_devices/joypads/ignore_joypad_on_unfocused_application` is on. Joypad buttons also send
+  no echo events: a held D-pad repeats only if a `Timer` feeds `Input.parse_input_event()`.
+- **`event.is_action_pressed()` on a stick or a trigger is true for every value past the dead
+  zone.** A pull of R2 reports a run of values on the way down and on the way back, each one
+  "pressed", so an action bound to an axis and read per event fires five or six times: a toggle
+  flickers, a page spins, an End Turn on R2 ends the next turn too. Keys and buttons do not do
+  this. Read every action that may be bound to an axis through one helper that latches on a push
+  past a threshold and lets go under a lower one, and caches its answer per event so every node
+  the event reaches agrees; test it by sweeping a real `InputEventJoypadMotion` through its values,
+  since an `InputEventAction` press never shows it.
+- **`InputMap.action_erase_events()` erases the controller's bindings too.** A settings page that
+  rebinds a key that way, or applies stored key bindings at startup that way, leaves the action
+  answering to no button on a pad. Erase only the events of the kind being replaced
+  (`action_erase_event()` on each key or mouse button) and keep the rest.
+- **`Input.parse_input_event()` with an `InputEventAction` is not a device.** A global `_input` that
+  tells keyboard from controller (for button prompts) sees neither from a probe's presses; to test
+  the switch, inject a real `InputEventJoypadButton`, then an `InputEventKey`.
 - **Two actions bound to the same key both fire.** If one system opens a menu on `Escape` and another
-  cancels on `Escape`, both happen — separate the bindings deliberately.
+  cancels on `Escape`, both happen — separate the bindings deliberately, and check the pad's
+  bindings as well as the keyboard's: a pad has few buttons, so two actions often share one there
+  while the keys keep them apart.
+- **A SubViewport outside a `SubViewportContainer` gets no input at all.** Offer it the events
+  yourself from the main viewport's `_input`: `push_input(event, true)` with a mouse position mapped
+  into its canvas (its `size_2d_override` space, not its render size), then
+  `if board.is_input_handled(): get_viewport().set_input_as_handled()`, so a focused button in it
+  swallows a key the way one in the main viewport would. Forward `InputEventAction` too, or a
+  probe's presses never reach it; send a pointer that leaves it one last motion off its rect, or its
+  hover sticks. `grab_focus()` and `gui_release_focus()` belong to its own viewport.
+- **A menu that rebuilds its list when a button is pressed loses the focus**: the pressed button is
+  freed, nothing is focused, and the next key does nothing (a controller player is stranded).
+  Keep the focus alive per menu: note the focused control's path of child indices under the menu
+  every frame, and when the focus is gone while the menu is up, grab whatever stands at that path
+  now, or the first focusable control under the nearest node of it still there.
+- **`_unhandled_input` reaches a node's descendants before the node itself** (the group is walked
+  in reverse tree order), so a page inside a menu can take `cancel` for itself — back out of a
+  sub-mode — before the menu that owns it closes the page. Mark it handled.
+- **`Input.parse_input_event()` takes a mouse position in window pixels**, not in the stretched
+  canvas: with `canvas_items` stretch on a Retina or 1440p window, a point from
+  `unproject_position()` lands short. Map it with `get_tree().root.get_final_transform() * point`.
 
 ## Physics and 2D
 
@@ -74,6 +153,9 @@ place.
   `_process`, a tweened body, a billboard: set `physics_interpolation_mode` to OFF on it or its
   root, or it is drawn a physics step behind where it was put, and judders. Bodies moved in
   `_physics_process` keep it — that is what it is for.
+- **Interpolation works on local transforms**: a child with `physics_interpolation_mode` off still
+  moves smoothly with an interpolated parent, and only its own offset is left raw. A tween, an
+  `AnimationPlayer` or a path follow that moves an interpolated node must run on the physics tick.
 - **A teleport needs `reset_physics_interpolation()`**, called after the move, or the body glides
   over one step from where it was.
 - **An interpolated camera reports where it is drawn, not where it is.** `Camera3D.get_frustum()`
@@ -81,6 +163,10 @@ place.
   late when the camera is moved outside the physics step. Read everything about a camera from
   `get_camera_transform()` — position, gaze and frustum together — so a stale frame is followed by a
   move you notice. Mixing it with the node's `global_position` once culled half a terrain for good.
+- **Parents run `_process` before their children** (then by `process_priority`, lower first). A
+  scene root that reads its child camera's transform in `_process` reads last frame's seat, and
+  anything fed from it (a see-through cut, a marker) trails the camera by a frame, badly while it
+  turns. Give the camera a negative `process_priority` so it is placed before anyone reads it.
 - **A probe only sees an interpolation bug if it moves things outside the physics step.** Code
   resumed after `await get_tree().physics_frame` runs inside the step, where the new transform is
   taken at once; resume after `process_frame` to move things the way a game frame does.
@@ -129,9 +215,56 @@ place.
   the opaque image after any `PRE_TRANSPARENT` compositor effect has run on it, and is never run
   through that effect itself. Its `hint_depth_texture` holds only the opaque scene, which is what
   makes clear water and screen-space reflections from inside one shader possible.
+- **`CAMERA_POSITION_WORLD` in a shadow pass is the light's camera**, so a fade or a cut worked out
+  from the camera's distance also carves up the shadows (or wipes them). Measure from a global
+  uniform the game sets each frame (the camera's position, the player's) so both passes agree.
+- **Streamed dressing pops in when a cell is made as it enters the draw distance**: a whole
+  MultiMesh square appears at once. Lay cells a lead beyond what is drawn (on a worker thread),
+  keep them hidden until they come within reach, and dither every kind away over the last part of
+  its reach round the player, so instances fade in as the player nears them.
+- **A see-through cut worked out over the map misses what stands overhead**: a canopy over the
+  player is level with them on the map, so a test of "nearer the camera than the player" there
+  never cuts it. Measure along the 3D line from the camera to the player (a cone round it), which
+  also reads on screen as a circle.
+- **An interface put in the 3D scene on a mesh (a `ViewportTexture` on a quad) is drawn at the 3D's
+  resolution**, so `scaling_3d_scale` under 1 (FSR) blurs its text, and it is fogged, tone-mapped
+  and bloomed with the scene. To stand a panel in the world with crisp text, keep it in 2D: render
+  the controls to a SubViewport and draw its texture through the camera each frame as a grid of
+  small cells (`unproject_position()` per vertex, `RenderingServer.canvas_item_add_triangle_array`
+  with the texture's RID); 8 × 8 cells follow the perspective with no visible bend. Map the pointer
+  back through the panel's plane with `project_ray_origin()` / `project_ray_normal()`.
+- **A transparent SubViewport's texture holds premultiplied colour**: drawn with the ordinary mix
+  blend, every translucent panel in it comes out darker. Draw it with a `CanvasItemMaterial` at
+  `BLEND_MODE_PREMULT_ALPHA`.
+- **An autowrapped `Label` measured before layout reports the height of one word a line**: its
+  width is still 0. Set `size.x` as well as `custom_minimum_size.x` before asking for
+  `get_combined_minimum_size()`, and read a container's size from its minimum size in the frame its
+  children are rebuilt, since `size` is only laid out later.
 - **A `CompositorEffect` at `EFFECT_CALLBACK_TYPE_PRE_TRANSPARENT` filters the opaque scene only**:
   lines, particles and additive rims drawn after it stay crisp. The sky is where the depth buffer
   reads 0 (Godot's depth is reversed), which is how to leave it alone.
+
+- **Anything that works over time puts out one-pixel lights.** TAA, FSR 2 and MetalFX temporal
+  rebuild a pixel from earlier frames clamped to its neighbours' colours, and a star a pixel
+  wide has no neighbour of its colour: the sky empties while the camera turns and creeps back
+  when it stops. `use_taa` is the only setting there is, and nothing can be drawn after the
+  resolve, so a starry game offers FXAA, SMAA and MSAA and the spatial upscalers (FSR 1,
+  MetalFX spatial) and no others.
+- **A point of light narrower than a pixel blinks as it crosses the grid**, antialiasing or not
+  (MSAA does nothing inside a sky shader). Floor its width at about 0.8 of a pixel and dim it by
+  as much as it is widened (`share = sigma² / wide²`), so it gives the same light at every
+  resolution; `max(length(dFdx(dir)), length(dFdy(dir)))` on `EYEDIR` gives a pixel's angle and
+  compiles inside `sky()`.
+- **A directional shadow atlas costs by its area, whatever is cast into it.** On an M4, 8192
+  over 4096 was 2.8 ms a frame; lengthening the shadows' reach cost nothing, and redrawing the
+  ground into the shadow pass with a depth-only shader in place of one that can `discard` saved
+  nothing either. Reach for the atlas size first.
+- **The screen-space effects share one prepass.** SSAO, SSIL, SSR and SDFGI each need the
+  normal-roughness prepass, so the first one switched on pays for it (about 1.5 ms at 1296
+  lines) and the others are cheap beside it: turning one off saves little while another stays.
+  Their quality is set on the server, not the environment (`environment_set_ssao_quality()`,
+  `environment_set_ssil_quality()`, `environment_set_ssr_half_size()`,
+  `gi_set_use_half_resolution()`), and applies to every environment at once.
 
 ## Images, heightmaps and measuring
 
@@ -144,6 +277,20 @@ place.
 - **A `HeightMapShape3D` takes one sample per unit.** For a heightmap at half a metre a pixel,
   divide the heights by the pixel size and scale the shape back up by it, uniformly — a scaled
   collision shape must stay uniform, and scaling alone would squash the heights too.
+- **An effect first instanced mid-game compiles its pipelines then** (a hit spark, a spell): with
+  4.4's precompilation, keep one hidden instance in the scene from the start and the stutter goes.
+  Changing MSAA, SSAO, SSR or SDFGI mid-game recompiles too; do it from a settings screen.
+- **A vertex folded to a point in the shader still costs nearly a whole vertex run.** Grass whose
+  unneeded blades collapse in `vertex()` pays for them anyway (measured: doubling the blades and
+  folding half before any texture read still cost 80% of drawing them all). Save by cutting the
+  mesh: rings of tiles with fewer vertices further out, a blade's tip one vertex rather than two.
+  Width is nearly free when vertices are the bottleneck, so a sparser ring of wider blades covers as
+  thickly. A ring can hand over to the next without a dither band if the next ring's mesh is a
+  subset of its blades (every other cell) and the shader narrows the rest to nothing across the
+  band while the kept ones widen and straighten to the next ring's shape.
+- **Alpha-blended materials never auto-instance** (opaque, scissor and hash do); many copies of one
+  want a `MultiMesh`. Reading anything back from `RenderingServer` or `PhysicsServer3D` every frame
+  stalls the server thread, and an RID does not keep its `Resource` alive — hold the resource.
 - **A custom `light()` replaces the engine's lighting entirely**, diffuse and specular both. Write
   one only for what only `light()` knows — whether a spot is in shadow (`ATTENUATION`).
 - **`load()` of a resource already in memory still costs about 0.1 ms** (0.12 ms measured on a
@@ -170,17 +317,44 @@ place.
   every default option for each listed clip — thousands of lines — and that is harmless.
 - **Mixamo faces +Z; Godot faces -Z.** Turn the imported model half round under a pivot node, and
   move the pivot, or a pitch meant to nod forward nods backward.
+- **A rider needs no riding clips.** Pin the rider's hips to a bone of the mount every frame
+  (`skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin`, moving the rider's
+  model by the difference between that seat and its own Hips), so it rides the gait's own bob;
+  play any seated loop for the arms; and turn the legs astride in a `SkeletonModifier3D` that
+  runs after the animation — for each thigh and shin, rotate the bone's global pose by the
+  rotation from where its tip now points to where it should
+  (`Basis(Quaternion(now, toward)) * pose.basis`, then `set_bone_global_pose`), thigh before
+  shin. Every other clip the body has (a strike, a cast) then plays from the saddle unchanged.
+- **Free animal packs come at any scale and carry each clip twice** (`Gallop` and
+  `Armature|Gallop`), with an armature scaled 100 over a mesh in centimetres. Fit a model by the
+  box its meshes fill once instantiated (walk every `MeshInstance3D`'s transform up to the root)
+  to a length in metres, ask for clips by exact name, and set `loop_mode` on the loops yourself.
+- **Match a creature's step to its ground speed from what it measures, not what it is told**: its
+  drawn position's travel a frame, eased, over the pace the clip carries at rate 1. One body then
+  animates right however it is moved — walked, tweened, carried as a child of something else.
+
+- **`AnimationPlayer.play()` of the clip already playing does not start it again.** A second
+  swing asked for mid-swing shows as one; follow the `play()` with `seek(0.0, true)` when the
+  clip asked for is the one playing. To count repeats in a probe, watch
+  `current_animation_position` fall, since the clip's name never changes.
 
 ## Tweens, pausing and time
 
 - **A `Tween` created on a node dies with the node** and pauses with it. That is usually what you
   want; when it is not, create it on a node with `PROCESS_MODE_ALWAYS`.
+- **Signals still reach a paused node**: its connected methods run even while its `_process` does
+  not. Guard a handler that must not act during a pause.
 - **`get_tree().paused = true` stops every node whose `process_mode` inherits.** The menu doing the
   pausing must be `PROCESS_MODE_ALWAYS`, and so must any fade it triggers on the way out.
 - **A `SceneTreeTimer` can ignore time scale**: `create_timer(time, true, false, true)` is the
   hit-stop-safe form.
 - **Headless runs uncapped**, so `delta` is tiny and wall-clock waits mislead. Use `--fixed-fps 60`
-  and count frames.
+  and count frames — for game time. **Anything on a worker thread runs on wall time**, though: while
+  a scene loads with `ResourceLoader.load_threaded_request()` a near-empty headless frame takes
+  about 5 us, so 60 000 frames pass in a 0.3 s load, and `--quit-after` or a frame-count wait stops
+  the run mid-load (it reports a parse error in the scene as the loader is torn down). Wait on the
+  thing itself (the loader's status, a busy flag) with a cap in `Time.get_ticks_msec()`, and guard
+  a test run with a wall-clock watchdog rather than `--quit-after`.
 
 ## Saving and data
 
@@ -191,9 +365,18 @@ place.
 - **Version the save and refuse unknown versions.** Half-reading an old save produces bugs that look
   like gameplay faults.
 - **`user://` is the only writable path.** `res://` is read-only in an exported game.
+- **`FileAccess.WRITE` straight onto a save truncates it first**, so a crash, a full disk or a
+  killed process mid-write leaves a torn file and a lost run. Write a temporary file, keep the old
+  one as a backup, then `DirAccess.rename_absolute()` into place. `store_string()` returns whether it
+  wrote (4.4 on); check it before the rename.
+- **An enum stored as its number is append-only.** Reordering or removing a member silently turns
+  every old save's number into a different member; pin the numbers in a probe.
 
 ## Tooling and headless
 
+- **macOS `sed` has no `\b`.** A word-boundary rename with `sed -i ''` silently matches nothing;
+  use `perl -pi -e 's/\bold\b/new/g'`. For a rename across a codebase, change by hand the few
+  locals that would collide or read wrong, run the regex, then let the linter find what shadows.
 - **`--import` first, always.** After deleting or adding `class_name` scripts the global class cache
   must rebuild, or every `class_name` fails to resolve.
 - **`--script` tooling does not register autoloads**, so a mint tool cannot load a script that
@@ -201,5 +384,7 @@ place.
 - **The headless display server cannot do everything**: `keyboard_get_keycode_from_physical()` errors,
   window size defaults to 64×64 (which collapses anchored layouts), and no real input arrives. Guard
   those calls with `DisplayServer.get_name() != "headless"`.
+- **GDScript warnings never appear in a headless run.** Only the editor and its language server
+  report them; `scripts/lint.py` in this skill reads them from the language server.
 - **"Leaked instances at exit" for `GDScript` objects** is usually the engine tearing down
   cross-referencing `class_name` scripts, not a node leak. Check the listed types before chasing it.

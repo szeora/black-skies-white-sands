@@ -1,15 +1,15 @@
 [gd_resource type="Resource" script_class="Element" format=3]
 
 [ext_resource type="Script" path="res://battle/elements/element.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/conditions/entanglement.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 key = &"bramble"
 display_name = "Bramble"
-blurb = "Each stack denies one Action, Spell or Defiance, and is spent on it."
+blurb = "Bursts into Entanglement on the target: its Guard falls for every stack burst."
 tint = Color(0.3, 0.56, 0.25, 1)
-effect = 6
-bane = true
-decay = 0
-worth = 8.0
 attribute = 0
+condition = ExtResource("2")
+heals = false
+worth = 8.0

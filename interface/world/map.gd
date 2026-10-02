@@ -32,6 +32,9 @@ const ZOOM_MOST: float = 12.0
 const ZOOM_STEP: float = 1.25
 const DRAG_FROM: float = 4.0
 const PAN_GESTURE: float = 12.0
+const NORTH_SIZE: int = 15
+const NORTH_TINT: Color = Palette.GOLD
+const NORTH_INSET: float = 13.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -145,11 +148,33 @@ func _draw() -> void:
 		var spot: Vector2 = to_pixels(one.at)
 		if not _inside(spot, one.wide):
 			continue
-		draw_circle(spot, one.wide, one.tint)
-		draw_arc(spot, one.wide + 1.0, 0.0, TAU, 16, BACK_TINT, 1.0)
+		if one.heading != Vector2.ZERO:
+			_draw_arrow(spot, one.heading.rotated(deg_to_rad(turn)), one.wide, one.tint)
+		else:
+			draw_circle(spot, one.wide, one.tint)
+			draw_arc(spot, one.wide + 1.0, 0.0, TAU, 16, BACK_TINT, 1.0)
 		if naming and not one.called.is_empty():
 			draw_string(letters, spot + Vector2(one.wide + 4.0, NAME_LIFT), one.called,
 					HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, one.tint)
+	if follow and circular:
+		var north: Vector2 = size * 0.5 + Vector2.UP.rotated(deg_to_rad(turn)) \
+				* (_radius() - NORTH_INSET)
+		draw_string_outline(letters, north + Vector2(-5.0, 5.0), "N", HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0, NORTH_SIZE, 4, BACK_TINT)
+		draw_string(letters, north + Vector2(-5.0, 5.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+				NORTH_SIZE, NORTH_TINT)
+	pass
+
+# A mark drawn as an arrow pointing along a way on the map, edged so it reads on any ground.
+func _draw_arrow(spot: Vector2, way: Vector2, wide: float, tint: Color) -> void:
+	var side: Vector2 = way.orthogonal()
+	var points: PackedVector2Array = PackedVector2Array([spot + way * (wide + 4.0),
+			spot - way * wide + side * wide, spot - way * wide * 0.4,
+			spot - way * wide - side * wide])
+	draw_colored_polygon(points, tint)
+	var edge: PackedVector2Array = points.duplicate()
+	edge.append(points[0])
+	draw_polyline(edge, BACK_TINT, 1.0, true)
 	pass
 
 # The pause map's hand: the wheel and a pinch zoom round the pointer, a drag (or a two-finger

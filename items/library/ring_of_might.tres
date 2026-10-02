@@ -6,6 +6,6 @@
 [resource]
 script = ExtResource("1")
 display_name = "Ring of Might"
-blurb = "Placeholder ring: attacks deal 1 more damage for each tier."
+blurb = "Placeholder ring: every blow deals 1 more damage for each tier."
 value = 24
 passive = ExtResource("2")

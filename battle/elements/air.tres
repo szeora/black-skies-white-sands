@@ -1,15 +1,15 @@
 [gd_resource type="Resource" script_class="Element" format=3]
 
 [ext_resource type="Script" path="res://battle/elements/element.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/conditions/ether.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 key = &"air"
 display_name = "Air"
-blurb = "Each stack adds one Energy to the start of the bearer's turn."
+blurb = "Bursts into Ether on the burster: their Guard rises for every stack burst."
 tint = Color(0.78, 0.92, 0.96, 1)
-effect = 3
-bane = false
-decay = 1
-worth = 4.0
 attribute = 1
+condition = ExtResource("2")
+heals = false
+worth = 4.0

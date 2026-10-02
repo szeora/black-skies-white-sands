@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Exorcise"
+blurb = "Placeholder for the archetype's Skill: a rebuke; it strips nothing yet."
+target = 0
+cost = 2
+attribute = 3
+harm = 8
+might = 0.5
+crit = 0.1
+
+[resource]
+script = ExtResource("1")
+display_name = "Exorcise"
+blurb = "Placeholder for the archetype's Skill: a rebuke; it strips nothing yet."
+target = 0
+cost = 2
+attribute = 3
+harm = 4
+might = 0.5
+crit = 0.1
+empowered = SubResource("Empowered")
+empower_cost = 2

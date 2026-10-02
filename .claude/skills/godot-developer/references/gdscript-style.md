@@ -13,6 +13,17 @@ var found: Array[Unit] = []                 # typed collections
 var tallies: Dictionary[StringName, int] = {}
 ```
 
+Two warnings keep this true without anyone remembering: turn on
+`debug/gdscript/warnings/untyped_declaration` and `inferred_declaration` in `project.godot`.
+
+**States, modes and reasons are enums, never `StringName`s.** `set_motion(&"slied")` compiles and
+does nothing; `set_motion(Motion.SLIED)` does not compile. Keep `StringName` for keys that are
+data (an audio cue, an item id), not for a closed set a `match` switches on.
+
+**Integer division that means to drop the remainder says so**, or the warning stands:
+`@warning_ignore("integer_division")` on the line above the statement, or `floori(count * 0.5)` for
+a half. A division that should keep it takes a float operand.
+
 Function signatures are fully typed, including the return:
 
 ```gdscript

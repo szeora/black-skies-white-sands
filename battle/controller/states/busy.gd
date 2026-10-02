@@ -6,29 +6,26 @@ extends State
 # =================================================================================================
 
 @export var after_settle: State = null
-@export var after_spend: State = null
+@export var after_fall: State = null
 
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Relights the field while the deed plays.
+# Relights the field while the action plays.
 func enter() -> void:
 	(machine as PlayerController).refresh_targets()
 	pass
 
-# Waits out the runner and any Defiance answering the deed, then hands the turn back while
-# anything can still be done, or lets it go once a Defiance is held.
+# Waits out the runner, then hands the commands back for as long as the unit stands, whatever it
+# has left to spend: only End Turn ends a turn.
 func process(_delta: float) -> State:
 	var battle: Battle = actor as Battle
-	if battle.runner.busy() or battle.committing():
+	if battle.runner.busy():
 		return next_state
 	var post: PlayerController = machine as PlayerController
-	if post.unit != null and post.unit.alive() and post.unit.held == null \
-			and battle.can_act(post.unit):
-		return after_settle
-	return after_spend
+	return after_settle if post.unit != null and post.unit.alive() else after_fall
 
-# Nothing may cut in while a deed is playing.
+# Nothing may cut in while an action is playing.
 func interruptible() -> bool:
 	return false

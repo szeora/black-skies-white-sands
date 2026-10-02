@@ -1,14 +1,12 @@
 [gd_resource type="Resource" script_class="Race" format=3]
 
 [ext_resource type="Script" path="res://characters/races/race.gd" id="1"]
-[ext_resource type="Resource" path="res://actions/library/races/human_adapt.tres" id="2"]
-[ext_resource type="Resource" path="res://actions/library/races/human_improvise.tres" id="3"]
-[ext_resource type="Resource" path="res://actions/library/races/human_resolve.tres" id="4"]
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://characters/passives/adaptable.tres" id="p1"]
+[ext_resource type="Resource" path="res://characters/passives/resourceful.tres" id="p2"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Human"
 blurb = "An intelligent being of the world, inhabiting it since its origin, able to adapt to any environment."
-action = ExtResource("2")
-spell = ExtResource("3")
-defiance = ExtResource("4")
+passives = Array[ExtResource("2")]([ExtResource("p1"), ExtResource("p2")])

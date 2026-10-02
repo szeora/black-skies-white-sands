@@ -2,8 +2,13 @@
 
 [ext_resource type="Script" uid="uid://b5e834k08iexa" path="res://characters/vocations/vocation.gd" id="1"]
 [ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2"]
-[ext_resource type="Resource" path="res://characters/passives/attunement.tres" id="3"]
-[ext_resource type="Resource" path="res://actions/library/attacks/wizard_attack.tres" id="4"]
+[ext_resource type="Resource" path="res://actions/library/classes/wizard_amplify.tres" id="skill_1"]
+[ext_resource type="Resource" path="res://actions/library/classes/wizard_detonate.tres" id="skill_2"]
+
+[ext_resource type="Resource" path="res://actions/library/stand_ins/wizard_1.tres" id="stand_1"]
+[ext_resource type="Resource" path="res://actions/library/stand_ins/wizard_2.tres" id="stand_2"]
+[ext_resource type="Resource" path="res://actions/library/stand_ins/wizard_3.tres" id="stand_3"]
+[ext_resource type="Script" path="res://actions/action.gd" id="action_script"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("2")
@@ -13,9 +18,8 @@ psyche = 2
 [resource]
 script = ExtResource("1")
 display_name = "Wizard"
-blurb = "Attunement: Every element you apply lands with one more stack."
+blurb = "Builds the burst."
 tint = Color(0.34, 0.52, 0.9, 1)
 modifiers = SubResource("Sub_1")
-attribute = 2
-passive = ExtResource("3")
-attack = ExtResource("4")
+skills = Array[ExtResource("action_script")]([ExtResource("skill_1"), ExtResource("skill_2")])
+stand_ins = Array[ExtResource("action_script")]([ExtResource("stand_1"), ExtResource("stand_2"), ExtResource("stand_3")])

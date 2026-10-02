@@ -32,15 +32,16 @@ void sky() {
 	vec3 dir = normalize(EYEDIR);
 	float up = clamp(dir.y, 0.0, 1.0);
 	float belt = sky_belt(dir, band_normal, band_width);
-	float glow = sky_stars(dir, star_scale, star_cut, star_sigma, star_spread)
-			+ sky_stars(dir, far_scale, far_cut, star_sigma, star_spread) * (0.3 + belt);
+	float pixel_angle = max(length(dFdx(dir)), length(dFdy(dir)));
+	float glow = sky_stars(dir, star_scale, star_cut, star_sigma, star_spread, pixel_angle)
+			+ sky_stars(dir, far_scale, far_cut, star_sigma, star_spread, pixel_angle) * (0.3 + belt);
 	vec3 night = sky_glow(dir, deep_tint, rim_tint, rim_fall, band_normal, band_tint, band_width,
 			band_strength, 4) + star_tint * glow * star_glow * smoothstep(0.0, 0.12, up);
 	if (moon_on && LIGHT0_ENABLED) {
 		float gap = acos(clamp(dot(dir, LIGHT0_DIRECTION), -1.0, 1.0));
 		float disc = 1.0 - smoothstep(moon_size * 0.92, moon_size, gap);
-		night += moon_tint * (disc * moon_glow * (0.8 + 0.2 * sky_fbm13(dir * 60.0, 3))
-				+ exp(-gap / halo_size) * halo_strength);
+		float mottle = disc > 0.0 ? 0.8 + 0.2 * sky_fbm13(dir * 60.0, 3) : 0.0;
+		night += moon_tint * (disc * moon_glow * mottle + exp(-gap / halo_size) * halo_strength);
 	}
 	COLOR = dir.y >= 0.0 ? night : mix(rim_tint, ground_tint, clamp(-dir.y * 4.0, 0.0, 1.0));
 }

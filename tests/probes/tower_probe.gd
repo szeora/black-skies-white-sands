@@ -28,6 +28,11 @@ func _ready() -> void:
 	_expect(aloft < 0.5,
 			"entering the tower musters the party on the hall floor, never on the deck above: %.2f"
 			% aloft)
+	var afoot: bool = not tower.player.riding() and tower.followers.companions().is_empty() \
+			and tower.followers.summoned().is_empty()
+	for one: Follower in tower.followers.walkers():
+		afoot = afoot and not one.riding() and not one.body.riding()
+	_expect(afoot, "and indoors the party is only its people, on foot: no mount, no animal")
 	var waits: int = GameState.save_data.roster.size() - GameState.save_data.party().size()
 	_expect(waits == 21 and tower.folk.get_child_count() == waits,
 			"everyone who does not march waits at the tower: %d" % tower.folk.get_child_count())
@@ -37,7 +42,8 @@ func _ready() -> void:
 	_expect(tower.hud.cue.text.contains("Choose who marches"), "station prompts")
 	tower.player.interacted.emit()
 	await _frames(2)
-	_expect(tower.party_panel.visible and tower.player.frozen, "muster opens and holds the commander")
+	_expect(tower.party_panel.visible and tower.player.is_frozen(),
+			"muster opens and holds the commander")
 	_expect(tower.player.footing() == &"stone",
 			"the hall floor sounds like stone underfoot: %s" % tower.player.footing())
 	_expect(tower.party_panel.rows.get_child_count() == GameState.save_data.roster.size(),
@@ -93,7 +99,8 @@ func _ready() -> void:
 	_expect(get_viewport().physics_object_picking, "the hall picks what the mouse is over")
 	tower.party_panel.closed.emit()
 	await _frames(2)
-	_expect(not tower.party_panel.visible and not tower.player.frozen, "closing frees the commander")
+	_expect(not tower.party_panel.visible and not tower.player.is_frozen(),
+			"closing frees the commander")
 	waiting.set_process(false)
 	for child: Node in tower.folk.get_children():
 		if child != waiting:
@@ -117,7 +124,7 @@ func _ready() -> void:
 	_press(&"interact")
 	await _frames(2)
 	var talk: Conversation = tower.conversation
-	_expect(talk.active() and tower.player.frozen, "talking opens the conversation")
+	_expect(talk.active() and tower.player.is_frozen(), "talking opens the conversation")
 	_expect(talk.left.sitting == save_data.leader() and talk.right.sitting == guard,
 			"the Dreamer sits on the left and the guest on the right")
 	_expect(talk.called.text == guard.display_name and talk.words.text.contains(guard.display_name)
@@ -133,7 +140,7 @@ func _ready() -> void:
 	await _frames(2)
 	_press(&"interact")
 	await _frames(2)
-	_expect(not talk.active() and not tower.player.frozen,
+	_expect(not talk.active() and not tower.player.is_frozen(),
 			"the last line ends the talk and frees the commander")
 	await _check_healer(tower)
 	waiting.set_process(true)
@@ -231,6 +238,7 @@ func _ready() -> void:
 	await _frames(6)
 	tower.player.interacted.emit()
 	await _frames(60)
+	await _settle_scene()
 	world = get_tree().current_scene as Overworld
 	_expect(world != null
 			and world.player.global_position.distance_to(world.home.global_position) < 1.0,
@@ -258,17 +266,17 @@ func _check_loft_folk(loft: TowerLoft, save_data: SaveData) -> void:
 	_expect(loft.conversation.active(), "and talking opens the conversation")
 	loft.conversation.closed.emit()
 	await _frames(2)
-	_expect(loft.service.visible and loft.player.frozen, "then the shop opens")
+	_expect(loft.service.visible and loft.player.is_frozen(), "then the shop opens")
 	var potions: int = save_data.inventory.holds(merchant.stock[0])
 	_expect(save_data.buy(merchant.stock[0]) and save_data.inventory.holds(merchant.stock[0])
 			== potions + 1 and save_data.inventory.currency == 100 - merchant.stock[0].value,
 			"buying spends Sora and fills the bag")
 	loft.service.closed.emit()
 	await _frames(2)
-	_expect(not loft.service.visible and not loft.player.frozen, "closing the shop frees you")
+	_expect(not loft.service.visible and not loft.player.is_frozen(), "closing the shop frees you")
 	save_data.inventory.add(RING)
 	var ring: Item = save_data.inventory.fitting(Article.Slot.RING)[0]
-	_expect(save_data.wear_ring(save_data.leader(), ring) and save_data.leader().ring == ring,
+	_expect(save_data.wear_ring(save_data.leader(), ring) and save_data.leader().rings.has(ring),
 			"a ring goes on")
 	var cost: int = save_data.raise_ring_cost(ring)
 	var purse: int = save_data.inventory.currency
@@ -297,13 +305,21 @@ func _check_healer(tower: Tower) -> void:
 	_expect(tower.conversation.active(), "talking to her opens the conversation")
 	tower.conversation.closed.emit()
 	await _frames(2)
-	_expect(tower.service.visible and tower.player.frozen,
+	_expect(tower.service.visible and tower.player.is_frozen(),
 			"the Healer opens her service after the talk, the party held")
 	_expect(save_data.heal(save_data.leader()) and save_data.leader().scars.is_empty(),
 			"and takes the scar away")
 	tower.service.closed.emit()
 	await _frames(2)
-	_expect(not tower.player.frozen, "then the party walks on")
+	_expect(not tower.player.is_frozen(), "then the party walks on")
+	pass
+
+# Waits for a scene change under way to finish, however long its files take to load, for at most
+# half a minute of wall time: headless frames are too cheap to count a load by.
+func _settle_scene() -> void:
+	var until: int = Time.get_ticks_msec() + 30000
+	while SceneManager.busy() and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
 	pass
 
 # Waits a number of frames.

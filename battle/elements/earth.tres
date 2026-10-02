@@ -1,15 +1,15 @@
 [gd_resource type="Resource" script_class="Element" format=3]
 
 [ext_resource type="Script" path="res://battle/elements/element.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/conditions/fracture.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 key = &"earth"
 display_name = "Earth"
-blurb = "Each stack takes one Energy from the start of the bearer's turn."
+blurb = "Bursts into Fracture on the target: a Power less at the start of its next turn for every stack burst."
 tint = Color(0.62, 0.46, 0.3, 1)
-effect = 0
-bane = true
-decay = 1
-worth = 4.0
 attribute = 0
+condition = ExtResource("2")
+heals = false
+worth = 4.0

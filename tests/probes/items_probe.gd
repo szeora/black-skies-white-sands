@@ -1,7 +1,7 @@
 extends Node
 
 # The party's things (GAME.md, Inventory and Rings): in battle any character uses an item for 2
-# Energy — a potion heals by its tier, an elixir raises an attribute, a grenade strikes every
+# Power — a potion heals by its tier, an elixir raises an attribute, a grenade strikes every
 # enemy, a mystic item does its own thing — and the item is spent; tonics and key items stay in
 # the bag; foes never reach into it. A ring is the one thing worn, its effect growing with its
 # tier.
@@ -30,6 +30,9 @@ func _ready() -> void:
 	await _frames(2)
 	_battle.set_process(false)
 	_battle.cycle.rush()
+	for rider: Entity in _battle.units():
+		rider.mounted = false
+		rider.mount_life = 0
 	for article: Article in [POTION, ELIXIR, GRENADE, SHARD, TONIC, LETTER]:
 		_battle.inventory.add(article, 1, 2)
 	_check_offer()
@@ -46,45 +49,46 @@ func _ready() -> void:
 
 # That the Item command offers only what does something in a fight, and only to the party.
 func _check_offer() -> void:
-	var adam: Entity = _find(&"adam")
+	var aeron: Entity = _find(&"aeron")
 	var names: PackedStringArray = []
-	for one: Item in Use.stocked(adam):
+	for one: Item in Use.stocked(aeron):
 		names.append(one.article.display_name)
 	_expect(names.size() == 4 and not names.has("Tonic of Rebirth")
 			and not names.has("Sealed Letter"), "tonics and key items stay in the bag: %s" % names)
 	var husk: Entity = _foe("Husk")
 	var foe_use: bool = false
-	for deed: Action in husk.deeds():
-		foe_use = foe_use or deed is Use
+	for action: Action in husk.all_actions():
+		foe_use = foe_use or action is Use
 	_expect(not foe_use and Use.bag_for(husk) == null, "foes never reach into the bag")
 	pass
 
-# That a potion heals an ally by its amount and tier, costs 2 Energy, and is spent.
+# That a potion heals an ally by its amount and tier, costs 2 Power, and is spent.
 func _check_potion() -> void:
-	var adam: Entity = _find(&"adam")
-	var use: Use = _use(adam)
-	var eleonora: Entity = _find(&"eleonora")
-	eleonora.wound(20)
+	var aeron: Entity = _find(&"aeron")
+	var use: Use = _use(aeron)
+	var elinor: Entity = _find(&"elinor")
+	elinor.wound(20)
 	var key: StringName = StringName(POTION.resource_path)
-	var orders: Array[Order] = use.targets_for(adam, _battle, key)
+	var orders: Array[Order] = use.targets_for(aeron, _battle, key)
 	var aimed: Order = null
 	for order: Order in orders:
-		if order.target == eleonora:
+		if order.target == elinor:
 			aimed = order
 	_expect(aimed != null, "a potion can be given to any of the party")
-	var life: int = eleonora.life
-	var energy: int = adam.energy
+	var life: int = elinor.life
+	var power: int = aeron.power
 	_battle.runner.push(use.outcome(aimed, _battle))
 	_battle.runner.resolve_all()
-	_expect(eleonora.life == life + 16 and adam.energy == energy - 2,
-			"it heals 16 for 2 Energy: %d, %d" % [eleonora.life - life, energy - adam.energy])
+	_expect(elinor.life == life + 16 and aeron.power == power - 1 and use.cost == 2,
+			"it heals 16 for 1 Power, a Human's price for an Item that costs 2: %d, %d"
+			% [elinor.life - life, power - aeron.power])
 	_expect(_battle.inventory.holds(POTION) == 1, "and one is spent")
 	pass
 
 # That an elixir raises an attribute for the rest of the battle.
 func _check_elixir() -> void:
-	var trev: Entity = _find(&"trevelyan")
-	trev.energy = 9
+	var trev: Entity = _find(&"idris")
+	trev.power = 9
 	var use: Use = _use(trev)
 	var strength: int = trev.score(Attributes.Kind.STRENGTH)
 	_battle.runner.push(use.outcome(Order.on(trev, use, trev).with_option(
@@ -95,10 +99,10 @@ func _check_elixir() -> void:
 
 # That a grenade strikes every enemy and sets each alight.
 func _check_grenade() -> void:
-	var eleonora: Entity = _find(&"eleonora")
-	eleonora.energy = 9
-	var use: Use = _use(eleonora)
-	var orders: Array[Order] = use.targets_for(eleonora, _battle, StringName(
+	var elinor: Entity = _find(&"elinor")
+	elinor.power = 9
+	var use: Use = _use(elinor)
+	var orders: Array[Order] = use.targets_for(elinor, _battle, StringName(
 			GRENADE.resource_path))
 	_expect(orders.size() == 1 and orders[0].target == null, "a grenade is thrown at them all")
 	var made: Outcome = use.outcome(orders[0], _battle)
@@ -112,56 +116,79 @@ func _check_grenade() -> void:
 # That a mystic item does what its own effect does.
 func _check_mystic() -> void:
 	var mage: Entity = _find(&"dreamer")
-	mage.energy = 9
+	mage.power = 9
 	var use: Use = _use(mage)
 	var orders: Array[Order] = use.targets_for(mage, _battle, StringName(SHARD.resource_path))
 	var made: Outcome = use.outcome(orders[0], _battle)
-	_expect(made.doses.size() == _battle.side(Entity.Team.ALLY).size(),
-			"the Moon Shard lays Light on the whole party: %s" % made.lines())
+	var dawns: int = 0
+	for charm: ConditionChange in made.effects:
+		dawns += 1 if charm.condition.display_name == "Dawn" and charm.level == 2 else 0
+	_expect(dawns == _battle.side(Entity.Team.ALLY).size() and made.doses.is_empty(),
+			"the Moon Shard gives the whole party Dawn 2, and lays no element on them: %s"
+			% made.lines())
 	pass
 
-# That a ring is worn, one at a time, and its tier multiplies what it grants.
+# That up to five rings are worn at once, each granting what it does, and a tier multiplies it.
 func _check_rings() -> void:
-	var one: Character = Character.template(&"adam").copied()
-	var plain: int = _attack_on(one)
+	var one: Character = Character.template(&"aeron").copied()
+	for worn: Item in one.rings.duplicate():
+		one.strip(worn)
+	var plain: int = _blow_of(one)
 	var ring: Item = Item.of(MIGHT, 1)
-	_expect(one.wear(ring) == null and one.ring == ring, "a ring goes on the hand")
-	_expect(_attack_on(one) == plain + 1, "a Ring of Might adds 1 to Attacks")
+	_expect(one.wear(ring) and one.rings.size() == 1 and one.rings[0] == ring,
+			"a ring goes on the hand")
+	_expect(_blow_of(one) == plain + 1, "a Ring of Might adds 1 to every blow")
 	ring.tier = 3
-	_expect(_attack_on(one) == plain + 3, "at the third tier, 3")
+	_expect(_blow_of(one) == plain + 3, "at the third tier, 3")
+	var second: Item = Item.of(MIGHT, 1)
+	_expect(one.wear(second) and _blow_of(one) == plain + 4,
+			"a second ring is worn beside the first, and both count")
+	one.strip(second)
+	var extra: Array[Item] = []
+	for index: int in range(Character.RING_SLOTS - 1):
+		extra.append(Item.of(MIGHT, 1))
+	for worn: Item in extra:
+		one.wear(worn)
+	_expect(one.rings.size() == Character.RING_SLOTS and one.ring_room() == 0
+			and not one.wear(Item.of(MIGHT, 1)), "five at most: a sixth is refused")
+	for worn: Item in extra:
+		one.strip(worn)
 	var glass: Item = Item.of(HOURGLASS, 2)
-	_expect(one.wear(glass) == ring, "a second ring replaces the first")
-	var unit: Entity = _find(&"adam")
+	_expect(one.wear(glass) and one.rings.size() == 2, "the Hourglass beside the Might")
+	var unit: Entity = _find(&"aeron")
 	unit.character = one
 	unit.rebuild()
-	unit.energy = 3
+	unit.power = 3
 	_battle.cycle.current = unit
 	_battle.cycle.close_turn()
 	unit.renew()
-	_expect(unit.energy == unit.vitals().energy + 2,
-			"an Hourglass Ring at the second tier keeps 2 unspent Energy: %d" % unit.energy)
+	_expect(unit.power == unit.vitals().power + 2,
+			"an Hourglass Ring at the second tier keeps 2 unspent Power: %d" % unit.power)
 	pass
 
 # -------------------------------------------------------------------------------------------------
 
-# The damage a Character's Attack would deal to the first Husk, standing in the first ally's place.
-func _attack_on(one: Character) -> int:
-	var unit: Entity = _find(&"adam") if _find(&"adam") != null else _battle.side(
+# The damage the first blow of a Character's first Skill would deal to the first Husk, standing in
+# an ally's place.
+func _blow_of(one: Character) -> int:
+	var unit: Entity = _find(&"aeron") if _find(&"aeron") != null else _battle.side(
 			Entity.Team.ALLY)[1]
 	var kept: Character = unit.character
 	unit.character = one
 	unit.rebuild()
-	var attack: Action = unit.deeds()[0]
-	var made: Outcome = attack.outcome(Order.on(unit, attack, _foe("Husk")), _battle)
+	unit.mounted = false
+	var skill: Action = unit.menu(Entity.SKILL_GROUP)[0]
+	unit.power = 9
+	var made: Outcome = skill.outcome(Order.on(unit, skill, _foe("Husk")), _battle)
 	unit.character = kept
 	unit.rebuild()
 	return made.blows[0].amount if made.valid and not made.blows.is_empty() else -1
 
 # The Item command of one unit.
 func _use(unit: Entity) -> Use:
-	for deed: Action in unit.deeds():
-		if deed is Use:
-			return deed as Use
+	for action: Action in unit.all_actions():
+		if action is Use:
+			return action as Use
 	return null
 
 # The unit with that id on the field.

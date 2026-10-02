@@ -12,7 +12,7 @@ func _ready() -> void:
 	await _frames(2)
 	GameState.start_run(GameState.new_run())
 	var run: SaveData = GameState.save_data
-	for id: StringName in [&"adam", &"wyn", &"mistra", &"theron", &"riven"]:
+	for id: StringName in [&"aeron", &"wyn", &"mora", &"vedomar", &"veyrath"]:
 		run.recruit(Character.template(id))
 	_check_experience(run)
 	_check_level_up(run)
@@ -36,41 +36,42 @@ func _check_experience(run: SaveData) -> void:
 	_expect(run.party_level() == 2 and run.toward() == 150, "and 200 more the third: %d toward"
 			% run.toward())
 	run.experience = 300
-	var bench: Character = run.member(&"riven")
+	var bench: Character = run.member(&"veyrath")
 	_expect(not bench.in_party and run.pending(bench) == 2 and run.pending(run.leader()) == 2,
 			"levels are synchronised: the one at the tower owes them too")
 	pass
 
 # That a level is a point into the chosen attribute, and Life grows with it.
 func _check_level_up(run: SaveData) -> void:
-	var adam: Character = run.member(&"adam")
-	var life: int = adam.vitals().life
-	var dex: int = adam.attributes().dexterity
-	adam.level_up(Attributes.Kind.DEXTERITY)
-	_expect(adam.level == 2 and adam.attributes().dexterity == dex + 1,
+	var aeron: Character = run.member(&"aeron")
+	var life: int = aeron.vitals().life
+	var dex: int = aeron.attributes().dexterity
+	aeron.level_up(Attributes.Kind.DEXTERITY)
+	_expect(aeron.level == 2 and aeron.attributes().dexterity == dex + 1,
 			"a level puts a point into the attribute chosen")
-	_expect(adam.vitals().life == life + 10 + adam.attributes().strength,
-			"and Life grows by 10 and Strength: %d" % adam.vitals().life)
-	_expect(run.pending(adam) == 1, "one level still owed")
+	_expect(aeron.vitals().life == life + 10 + aeron.attributes().strength,
+			"and Life grows by 10 and Strength: %d" % aeron.vitals().life)
+	_expect(run.pending(aeron) == 1, "one level still owed")
 	pass
 
 # That the fifth level brings a second archetype, chosen freely from all of them, kit and all.
 func _check_second_path(run: SaveData) -> void:
 	run.experience = 1000
-	var adam: Character = run.member(&"adam")
-	while adam.level < 4:
-		adam.level_up(Attributes.Kind.STRENGTH)
-	_expect(adam.second_path_due(), "the fifth level brings a second archetype")
+	var aeron: Character = run.member(&"aeron")
+	while aeron.level < 4:
+		aeron.level_up(Attributes.Kind.STRENGTH)
+	_expect(aeron.second_path_due(), "the fifth level brings a second archetype")
 	var mage: Archetype = load("res://characters/archetypes/mage.tres") as Archetype
-	var intellect: int = adam.attributes().intellect
-	adam.level_up(Attributes.Kind.STRENGTH, null, mage)
-	var deeds: PackedStringArray = []
-	for deed: Action in adam.deeds():
-		deeds.append(deed.display_name)
-	_expect(adam.archetypes.size() == 2 and adam.archetypes[1] == mage,
+	var intellect: int = aeron.attributes().intellect
+	aeron.level_up(Attributes.Kind.STRENGTH, null, mage)
+	var names: PackedStringArray = []
+	for action: Action in aeron.all_actions():
+		names.append(action.display_name)
+	_expect(aeron.archetypes.size() == 2 and aeron.archetypes[1] == mage,
 			"a Warrior may take a Wizard's archetype")
-	_expect(adam.attributes().intellect == intellect + 4 and deeds.has("Arc")
-			and deeds.has("Convergence"), "with its bonus and its three deeds: %s" % deeds)
+	_expect(aeron.attributes().intellect == intellect + 4 and names.has("Prism")
+			and aeron.skills().size() == Character.SLOTS,
+			"with its bonus and its Skill, their fourth: %s" % names)
 	pass
 
 # That a trait tree, when it offers one, is chosen from at the level and kept.
@@ -97,41 +98,43 @@ func _check_traits(run: SaveData) -> void:
 func _check_cap(run: SaveData) -> void:
 	run.experience = 999999
 	_expect(run.party_level() == Character.LEVEL_CAP, "the party level stops at ten")
-	var mistra: Character = run.member(&"mistra")
+	var mora: Character = run.member(&"mora")
 	for index: int in range(20):
-		mistra.level_up(Attributes.Kind.DEXTERITY)
-	_expect(mistra.level == 10 and mistra.points.dexterity == 9,
+		mora.level_up(Attributes.Kind.DEXTERITY)
+	_expect(mora.level == 10 and mora.points.dexterity == 9,
 			"a Character stops at ten, with nine points taken")
 	pass
 
 # That the Tonic of Rebirth unmakes every level's choice and lets the class and archetype be
 # chosen again, the levels owed once more.
 func _check_rebirth(run: SaveData) -> void:
-	var adam: Character = run.member(&"adam")
+	var aeron: Character = run.member(&"aeron")
+	aeron.rings.clear()
 	var cleric: Vocation = load("res://characters/vocations/cleric.tres") as Vocation
 	var monk: Archetype = load("res://characters/archetypes/monk.tres") as Archetype
-	adam.reborn(cleric, monk)
-	_expect(adam.level == 1 and adam.points == null and adam.archetypes == [monk]
-			and adam.vocation == cleric, "reborn: level 1, a Cleric Monk, every point returned")
-	_expect(run.pending(adam) == 9, "with nine levels to take again: %d" % run.pending(adam))
+	aeron.reborn(cleric, monk)
+	_expect(aeron.level == 1 and aeron.points == null and aeron.archetypes == [monk]
+			and aeron.vocation == cleric, "reborn: level 1, a Cleric Monk, every point returned")
+	_expect(run.pending(aeron) == 9, "with nine levels to take again: %d" % run.pending(aeron))
 	var names: PackedStringArray = []
-	for one: Passive in adam.passives():
+	for one: Action in aeron.skills():
 		names.append(one.display_name)
-	_expect(names == PackedStringArray(["Grace"]), "and the Cleric's passive: %s" % names)
+	_expect(names == PackedStringArray(["Mend", "Absolve", "Open Palm"]),
+			"and the Cleric's Skills with the Monk's: %s" % names)
 	pass
 
 # That the Party page offers an owed level as a choice of attribute and takes it.
 func _check_page(run: SaveData) -> void:
 	get_tree().change_scene_to_file("res://world/tower/tower.tscn")
 	await _frames(10)
-	PauseMenu.open()
+	PauseMenu.open_page(&"party")
 	await _frames(2)
 	var sheet: SheetTab = PauseMenu.find_child("Sheet", true, false) as SheetTab
 	if sheet == null:
 		_expect(false, "the Party page is there")
 		return
 	PauseMenu._show_tab(&"party")
-	sheet._on_shown(run.member(&"theron"))
+	sheet.show_member(run.member(&"vedomar"))
 	await _frames(2)
 	var take: Button = null
 	var intellect: Button = null
@@ -151,10 +154,10 @@ func _check_page(run: SaveData) -> void:
 		if (child as Button).text.begins_with("Take level"):
 			take = child as Button
 	_expect(not take.disabled, "then it can be taken")
-	var theron: Character = run.member(&"theron")
+	var vedomar: Character = run.member(&"vedomar")
 	take.pressed.emit()
 	await _frames(2)
-	_expect(theron.level == 2 and theron.points.intellect == 1, "and the page takes it")
+	_expect(vedomar.level == 2 and vedomar.points.intellect == 1, "and the page takes it")
 	PauseMenu.close()
 	pass
 

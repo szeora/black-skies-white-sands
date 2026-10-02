@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Shift"
+blurb = "Placeholder numbers."
+target = 4
+cost = 1
+attribute = 3
+pose = 2
+rules = "Changes your shape, either way, restoring a tenth of your Life and taking every stack and every harmful Condition off you."
+cleanse = true
+mend_share = 0.1
+shifts = true
+
+[resource]
+script = ExtResource("1")
+display_name = "Shift"
+blurb = "Placeholder numbers."
+target = 4
+cost = 1
+attribute = 3
+pose = 2
+rules = "Changes your shape, either way, restoring a tenth of your Life."
+mend_share = 0.1
+shifts = true
+empowered = SubResource("Empowered")
+empower_cost = 1

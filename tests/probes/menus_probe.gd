@@ -3,8 +3,9 @@ extends Node
 # The interface: the pause menu's pages — the Party grid and sheet, the Map's pins, the System
 # page, and an Inventory in GAME.md's pockets with rings put on and a Tonic of Rebirth drunk —
 # and the battle HUD after the combat interface mockup: the turn order and the round, the
-# commands beside the acting character with their keys, the enemy plates, the party's cards,
-# picking and aiming a deed, and the reasons a command is barred.
+# commands on a screen standing beside the acting character with their keys, never over an
+# enemy or their plate, reached by the mouse and the keys; the enemy plates, the party's cards,
+# picking and aiming an action, and the reasons a command is barred.
 
 const RING: Article = preload("res://items/library/ring_of_might.tres")
 const TONIC: Article = preload("res://items/library/rebirth_tonic.tres")
@@ -26,17 +27,43 @@ func _ready() -> void:
 func _check_pages() -> void:
 	GameState.start_run(GameState.new_run())
 	var run: SaveData = GameState.save_data
-	for id: StringName in [&"adam", &"eleonora", &"trevelyan", &"riven", &"wyn"]:
+	for id: StringName in [&"aeron", &"elinor", &"idris", &"veyrath", &"wyn"]:
 		run.recruit(Character.template(id))
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(8)
 	var music: AudioStreamPlayer = AudioManager.get_node("Music") as AudioStreamPlayer
 	var tune: AudioStreamPlayer = music if music.playing \
 			else AudioManager.get_node("Music2") as AudioStreamPlayer
+	var world: Overworld = get_tree().current_scene as Overworld
 	PauseMenu.open()
 	await _frames(2)
-	_expect(PauseMenu._current != null and PauseMenu._current.key == &"system",
-			"the pause menu opens on System")
+	var listed: PackedStringArray = []
+	for pick: Node in PauseMenu.choices.get_children():
+		listed.append((pick as Button).text)
+	_expect(PauseMenu.active and not PauseMenu.paging() and PauseMenu.overlay.visible
+			and not PauseMenu.page.visible and not get_tree().paused
+			and listed == PackedStringArray(["Party", "Inventory", "Journal", "Map", "System"])
+			and PauseMenu.choices.get_child(0).has_focus(),
+			"pause opens the overlay, the pages listed down the left: %s" % ", ".join(listed))
+	var right: PackedStringArray = []
+	for line: Node in PauseMenu.summary.find_children("*", "Label", true, false):
+		right.append((line as Label).text)
+	_expect(" | ".join(right).begins_with("Day %d" % run.day)
+			and " | ".join(right).contains(run.leader().display_name),
+			"the day, the Sora and the party down the right: %s" % " | ".join(right))
+	var ticks: int = world.get_tree().get_frame()
+	var clock: float = world.sea.tide
+	await _frames(12)
+	_expect(world.player.holds().has(PlayerBody.Hold.MENU) and not world.player.touchable()
+			and not is_equal_approx(world.sea.tide, clock) and not AudioManager.muffled(),
+			"the world runs on beneath it, the party held still and out of any pack's reach: "
+			+ "the tide from %.2f to %.2f over %d frames" % [clock, world.sea.tide,
+			world.get_tree().get_frame() - ticks])
+	PauseMenu.open_page(&"system")
+	await _frames(2)
+	_expect(PauseMenu.paging() and PauseMenu.page.visible and get_tree().paused
+			and PauseMenu._current != null and PauseMenu._current.key == &"system",
+			"choosing System opens its page whole, and only now is the game paused")
 	await get_tree().create_timer(0.5, true).timeout
 	var low: AudioEffectLowPassFilter = AudioServer.get_bus_effect(AudioServer.get_bus_index(
 			AudioManager.MUSIC_BUS), AudioServer.get_bus_effect_count(AudioServer.get_bus_index(
@@ -48,23 +75,98 @@ func _check_pages() -> void:
 	PauseMenu._show_tab(&"party")
 	await _frames(1)
 	var sheet: SheetTab = PauseMenu._find(&"party") as SheetTab
-	_expect(sheet != null and sheet.grid.get_child_count() == run.roster.size() - 1
-			and sheet.grid.columns == 2,
-			"the Party page grids everyone but the Dreamer, two across: %d"
-			% sheet.grid.get_child_count())
+	PauseMenu.back()
+	await _frames(1)
+	_expect(not PauseMenu.paging() and PauseMenu.overlay.visible and not get_tree().paused
+			and PauseMenu.choices.get_child(0).has_focus(),
+			"going back from the Party page returns to the overlay, on Party, and unpauses")
+	PauseMenu.open_page(&"party")
+	await _frames(1)
+	var widest: int = 0
+	var cells: int = 0
+	var kin_rows: bool = true
+	var greyed: bool = true
+	for row: Node in sheet.rows.get_children():
+		widest = maxi(widest, row.get_child_count())
+		cells += row.get_child_count()
+		var races: Array[Race] = []
+		for cell: Node in row.get_children():
+			var shown: Character = sheet.cells(run)[cells - row.get_child_count()
+					+ cell.get_index()]
+			if not races.has(shown.race):
+				races.append(shown.race)
+			var portrait: TextureRect = cell.get_child(0).get_child(0) as TextureRect
+			greyed = greyed and ((portrait.material != null) != shown.in_party)
+		kin_rows = kin_rows and races.size() == 1
+	_expect(sheet != null and cells == run.roster.size() - 1 and widest == 4 and kin_rows,
+			"the Party page rows everyone but the Dreamer by race, four across: %d in %d rows"
+			% [cells, sheet.rows.get_child_count()])
+	_expect(greyed, "those marching in colour, those at the tower in greys")
+	var chief: Character = run.leader()
+	sheet.take_focus()
+	await _frames(2)
+	var first_card: FlipCard = sheet.cards.get_child(0) as FlipCard
+	_expect(sheet.cards.get_child_count() >= 3 and first_card != null
+			and first_card.kind == "Race card" and not sheet.inspecting()
+			and first_card.focus_mode == Control.FOCUS_NONE and not first_card.turned(),
+			"the sheet opens on its cards, race, class and archetype, face up, the keys left on "
+			+ "the portraits: %d cards" % sheet.cards.get_child_count())
+	_press(&"ui_down")
+	await _frames(2)
+	var on: Control = get_viewport().gui_get_focus_owner()
+	_expect(on != null and sheet.rows.is_ancestor_of(on) and sheet.shown() != chief,
+			"moving the focus to another portrait shows their sheet: %s"
+			% (sheet.shown().display_name if sheet.shown() != null else "nobody"))
+	_press(&"ui_accept")
+	await _frames(2)
+	var card_on: FlipCard = get_viewport().gui_get_focus_owner() as FlipCard
+	_expect(sheet.inspecting() and card_on != null,
+			"pressing it crosses into their sheet, on the first card")
+	await _frames(20)
+	_expect(card_on != null and card_on.turned() and card_on.back_text.contains("Passive"),
+			"which turns over to show what it gives: %s" % (card_on.back_text.left(60)
+			if card_on != null else ""))
+	_press(&"cancel")
+	await _frames(2)
+	on = get_viewport().gui_get_focus_owner()
+	_expect(not sheet.inspecting() and PauseMenu.paging() and on != null
+			and sheet.rows.is_ancestor_of(on),
+			"and Q returns to the portraits, the page still open")
+	sheet.show_member(chief)
+	await _frames(1)
 	var sheet_text: String = sheet.lines.text
 	_expect(sheet_text.contains("Vanquisher of the Night") and sheet_text.contains("[color=#")
-			and sheet_text.contains("Ferocity") and sheet_text.contains("Performance"),
-			"the Dreamer's sheet shows the cognomen, coloured attributes and all sixteen skills")
-	_expect(sheet_text.contains("Actions:") and sheet_text.contains("Spells:")
-			and sheet_text.contains("Defiances:"), "and what they can do, by kind")
+			and sheet_text.contains("Guard") and not sheet_text.contains("Ferocity"),
+			"the Dreamer's sheet shows the cognomen, coloured attributes and the fundamentals")
+	_expect(sheet_text.contains("Actions:") and sheet_text.contains("Skills:")
+			and sheet_text.contains("Passives:") and not sheet_text.contains("Attack"),
+			"and what they can do: their Actions, their Skills and their Passives")
 	_expect(sheet.slots.get_child_count() == 3, "the outfit, the ring, and where to change it")
 	await _check_stores(run)
 	await _check_system()
 	PauseMenu.close()
+	await _frames(2)
+	_expect(not world.player.holds().has(PlayerBody.Hold.MENU),
+			"closing the menu lets the party walk again")
 	await get_tree().create_timer(0.5, true).timeout
 	_expect(not AudioManager.muffled() and low.cutoff_hz > 20000.0,
 			"and clears again once the menu closes: %.0f Hz" % low.cutoff_hz)
+	for index: int in range(4):
+		AudioManager.play_sound(&"hit")
+	var hits: int = 0
+	for voice: Node in AudioManager.get_children():
+		var player: AudioStreamPlayer = voice as AudioStreamPlayer
+		if player != null and player.playing and player.stream == AudioManager.get_sound(&"hit"):
+			hits += 1
+	_expect(hits == 1, "a sound asked for four times in one frame plays once: %d" % hits)
+	await _check_presses()
+	Input.joy_connection_changed.emit(0, false)
+	await _frames(1)
+	_expect(PauseMenu.active and get_tree().paused, "a controller coming loose pauses the game")
+	PauseMenu.close()
+	Input.joy_connection_changed.emit(0, true)
+	await _frames(1)
+	_expect(not PauseMenu.active, "and one plugged in again leaves it be")
 	pass
 
 # That the Inventory keeps GAME.md's pockets, puts a ring on whoever is shown, heals with a
@@ -80,38 +182,87 @@ func _check_stores(run: SaveData) -> void:
 		pockets.append((mark as Button).text)
 	_expect(pockets == PackedStringArray(["All", "Rings", "Consumables", "General", "Mystic",
 			"Key"]), "the bag's pockets are GAME.md's: %s" % pockets)
-	var adam: Character = run.member(&"adam")
-	stores._shown = adam
+	_expect(PauseMenu.heading.text == "Inventory"
+			and PauseMenu.get_node_or_null("Root/Page/Frame/Strip") == null,
+			"an open page carries its name, with no row of pages to turn: the overlay is where "
+			+ "pages are chosen: %s" % PauseMenu.heading.text)
+	var order: Array[Character] = stores.bearers()
+	var marching: int = run.party().size()
+	var kin_after: bool = true
+	for index: int in range(marching, order.size()):
+		kin_after = kin_after and not order[index].in_party
+	_expect(stores.shown() == run.leader() and order[0] == run.leader()
+			and order.size() == run.roster.size() and kin_after,
+			"the Inventory's reel starts on the Dreamer, the party first and the tower after")
+	var caps: PackedStringArray = []
+	for part: Node in stores.reel.get_children():
+		if part is PanelContainer:
+			caps.append(((part as PanelContainer).get_child(0) as Label).text)
+	_expect(stores.reel.get_child_count() == 5
+			and caps == PackedStringArray([Settings.label_for(&"focus_left"),
+			Settings.label_for(&"focus_right")]),
+			"the one either side smaller, beside the key that brings them in: %s" % ", ".join(caps))
+	_press(&"focus_right")
+	await _frames(2)
+	_expect(stores.shown() == order[1], "the key turns the reel to the next: %s"
+			% stores.shown().display_name)
+	_press(&"focus_left")
+	await _frames(2)
+	_expect(stores.shown() == order[0], "and back")
+	var pocket: InventoryTab.Filter = stores.filter
+	_press(&"tab_right")
+	await _frames(2)
+	_expect(stores.filter != pocket, "the freed page keys turn the pockets now")
+	stores.filter = InventoryTab.Filter.ALL
+	var aeron: Character = run.member(&"aeron")
+	stores._shown = aeron
 	stores.filter = InventoryTab.Filter.RING
 	stores.refresh(run)
 	await _frames(1)
 	var row: HBoxContainer = _row_named(stores, "Ring of Might")
 	_expect(row != null and (row.get_child(1) as Button).text.begins_with("Put on"),
 			"the Rings pocket offers the ring to whoever is shown")
+	var had: int = aeron.rings.size()
 	(row.get_child(1) as Button).pressed.emit()
 	await _frames(1)
-	_expect(adam.ring != null and adam.ring.article == RING, "and puts it on Adam")
+	_expect(aeron.rings.size() == had + 1 and aeron.rings.back().article == RING,
+			"and puts it on Aeron beside the ring he wore")
 	stores.refresh(run)
 	await _frames(1)
 	var worn: HBoxContainer = _row_named(stores, "Ring of Might")
-	_expect(worn != null and (worn.get_child(0) as Label).text.contains("worn by Adam"),
+	_expect(worn != null and (worn.get_child(0) as Label).text.contains("worn by Aeron"),
 			"it stays listed, saying who wears it")
-	run.take_ring(adam)
+	var filled: int = 0
+	for slot: Node in stores.slots.get_children():
+		filled += 0 if (slot as Button).text == "—" else 1
+	_expect(stores.slots.get_child_count() == Character.RING_SLOTS and filled == had + 1,
+			"five ring slots stand in a row under him, %d filled" % filled)
+	var might: Item = aeron.rings.back()
+	(stores.slots.get_child(had) as Button).pressed.emit()
+	await _frames(1)
+	_expect(not aeron.rings.has(might) and run.inventory.holds(RING) > 0,
+			"and pressing a worn one's slot takes it off into the bag")
+	stores.filter = InventoryTab.Filter.RING
 	stores.filter = InventoryTab.Filter.CONSUMABLE
-	var trev: Character = run.member(&"trevelyan")
+	var trev: Character = run.member(&"idris")
 	trev.hurt = 20
 	stores._shown = trev
 	stores.refresh(run)
 	await _frames(1)
 	var held: int = run.inventory.holds(POTION)
 	var sip: HBoxContainer = _row_named(stores, "Life Potion")
-	(sip.get_child(1) as Button).pressed.emit()
+	(sip.get_child(1) as Button).grab_focus()
 	await _frames(1)
+	_press(&"ui_accept")
+	await _frames(2)
+	var kept: Control = get_viewport().gui_get_focus_owner()
+	_expect(kept != null and stores.is_ancestor_of(kept),
+			"E on a button whose row is rebuilt keeps the focus in the page: %s" % kept)
 	_expect(trev.hurt == 4 and run.inventory.holds(POTION) == held - 1,
-			"a potion mends Trevelyan outside battle: %d hurt left" % trev.hurt)
-	var riven: Character = run.member(&"riven")
-	riven.level_up(Attributes.Kind.STRENGTH)
-	stores._shown = riven
+			"a potion mends Idris outside battle: %d hurt left" % trev.hurt)
+	var veyrath: Character = run.member(&"veyrath")
+	veyrath.level_up(Attributes.Kind.STRENGTH)
+	stores._shown = veyrath
 	stores.refresh(run)
 	await _frames(1)
 	var drink: HBoxContainer = _row_named(stores, "Tonic of Rebirth")
@@ -131,9 +282,9 @@ func _check_stores(run: SaveData) -> void:
 			(button as Button).pressed.emit()
 			break
 	await _frames(1)
-	_expect(riven.vocation.display_name == "Wizard" and riven.archetype().display_name
-			== "Warlock" and riven.level == 1 and run.inventory.holds(TONIC) == 0,
-			"and Riven is reborn a Wizard Warlock at level one, the tonic spent")
+	_expect(veyrath.vocation.display_name == "Wizard" and veyrath.archetype().display_name
+			== "Warlock" and veyrath.level == 1 and run.inventory.holds(TONIC) == 0,
+			"and Veyrath is reborn a Wizard Warlock at level one, the tonic spent")
 	stores.filter = InventoryTab.Filter.ALL
 	pass
 
@@ -217,8 +368,8 @@ func _button(index: MouseButton, down: bool, at: Vector2) -> InputEventMouseButt
 
 # That the save slots read, save and load, and that the settings pages work.
 func _check_system() -> void:
-	for mark: StringName in Settings.LOOKS:
-		Settings.set_look(mark, true)
+	var chosen: Dictionary[StringName, int] = Settings.graphics.duplicate()
+	Settings.set_quality(Graphics.Tier.ULTRA)
 	PauseMenu._show_tab(&"system")
 	await _frames(1)
 	var system: SystemTab = PauseMenu._find(&"system") as SystemTab
@@ -226,7 +377,7 @@ func _check_system() -> void:
 	for pip: Node in system.strip.get_children():
 		named.append((pip as Button).text)
 	print("system pockets ", named)
-	_expect(system.strip.count() == 5 and named[0] == "Saves" and named[-1] == "Leave",
+	_expect(system.strip.count() == 6 and named[0] == "Saves" and named[-1] == "Leave",
 			"System keeps a pocket for each thing: %s" % named)
 	_expect(system.files.get_child_count() == SystemTab.SLOTS,
 			"the first pocket lists every save slot")
@@ -239,49 +390,121 @@ func _check_system() -> void:
 	await _frames(1)
 	var looks: LooksPage = system.strip.current() as LooksPage
 	_expect(looks != null and looks.visible
-			and looks.effects.get_child_count() == Settings.LOOKS.size(),
-			"the Graphics pocket toggles every night effect")
+			and looks.pickers.size() == Graphics.OPTIONS.size()
+			and looks.quality.selected == Graphics.Tier.ULTRA,
+			"the Graphics pocket holds a picker for every graphics option, %d of them"
+			% Graphics.OPTIONS.size())
 	var sky: GameEnvironment = _vista()
 	_expect(sky != null and sky.environment.ssao_enabled,
-			"the world wears ambient occlusion by default")
-	var pip: CheckButton = looks.effects.get_child(0) as CheckButton
-	pip.button_pressed = false
+			"the world wears ambient occlusion at Ultra")
+	var creases: OptionButton = looks.pickers[&"ambient_occlusion"]
+	creases.item_selected.emit(0)
 	await _frames(2)
-	_expect(not Settings.ambient_occlusion and sky != null and not sky.environment.ssao_enabled,
-			"and turning it off reaches the world environment at once")
-	pip.button_pressed = true
+	_expect(Settings.option(&"ambient_occlusion") == 0 and sky != null
+			and not sky.environment.ssao_enabled
+			and looks.quality.selected == Graphics.Tier.CUSTOM,
+			"turning it off reaches the world environment at once, and the quality reads Custom")
+	creases.item_selected.emit(Graphics.PRESETS[&"ambient_occlusion"][Graphics.Tier.ULTRA])
 	await _frames(2)
-	_expect(Settings.ambient_occlusion and sky.environment.ssao_enabled, "and back on again")
-	var graded: int = Settings.quality
-	var aura: bool = Settings.ambient_occlusion
-	looks.quality.item_selected.emit(Settings.LOW)
+	_expect(sky.environment.ssao_enabled and Settings.quality() == Graphics.Tier.ULTRA,
+			"and put back, it is Ultra again")
+	looks.pickers[&"shadows"].focus_entered.emit()
+	_expect(looks.note.text == Graphics.NOTES[&"shadows"],
+			"the option in hand has what it does written under the pickers")
+	looks.quality.item_selected.emit(Graphics.Tier.LOW)
 	await _frames(2)
-	_expect(looks.quality.item_count == Settings.QUALITIES.size() and Settings.quality == Settings.LOW
-			and not sky.environment.volumetric_fog_enabled
-			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED
+	_expect(looks.quality.item_count == Graphics.TIERS.size()
+			and Settings.quality() == Graphics.Tier.LOW
+			and not sky.environment.volumetric_fog_enabled and sky.environment.fog_enabled
+			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA
+			and looks.pickers[&"smoothing"].selected == Graphics.Smoothing.FXAA
+			and sky.lamp.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 			and Settings.draw_reach() < 1.0,
-			"the Quality picker sets Low: fewer lines, no haze in the air, no smoothing, less drawn")
-	looks.quality.item_selected.emit(Settings.HIGH)
+			"the Quality picker sets Low: fewer lines, no moonlight in the air, the cheapest "
+			+ "antialiasing, shorter shadows, less drawn")
+	looks.quality.item_selected.emit(Graphics.Tier.HIGH)
 	await _frames(2)
-	_expect(Settings.quality == Settings.HIGH and sky.environment.volumetric_fog_enabled
+	_expect(Settings.quality() == Graphics.Tier.HIGH and sky.environment.volumetric_fog_enabled
 			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA
+			and not sky.environment.sdfgi_enabled
+			and sky.lamp.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 			and Settings.draw_reach() == 1.0, "and High brings them back")
-	Settings.set_quality(graded)
-	Settings.set_look(&"ambient_occlusion", aura)
+	var reach: float = sky.lamp.directional_shadow_max_distance
+	looks.quality.item_selected.emit(Graphics.Tier.ULTRA)
+	await _frames(2)
+	_expect(sky.environment.sdfgi_enabled and sky.environment.ssil_enabled
+			and sky.environment.ssr_enabled and sky.environment.ssao_enabled
+			and sky.lamp.directional_shadow_max_distance >= reach
+			and get_viewport().anisotropic_filtering_level == Viewport.ANISOTROPY_16X,
+			"Ultra turns on the engine's heaviest lighting, each an option of its own: light "
+			+ "bounced off the world and between near things, and reflections")
+	var edges: OptionButton = looks.pickers[&"smoothing"]
+	var temporal: bool = false
+	for index: int in range(edges.item_count):
+		temporal = temporal or edges.get_item_text(index).contains("TAA")
+	edges.item_selected.emit(Graphics.Smoothing.MSAA_4)
+	await _frames(2)
+	_expect(edges.item_count == Graphics.Smoothing.size() and not temporal
+			and get_viewport().msaa_3d == Viewport.MSAA_4X
+			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED
+			and not get_viewport().use_taa,
+			"the Antialiasing picker sets how edges are smoothed on its own, and offers "
+			+ "nothing that works over time: the stars never shimmer")
+	looks.pickers[&"shadows"].item_selected.emit(0)
+	looks.pickers[&"haze"].item_selected.emit(Graphics.Haze.OFF)
+	looks.pickers[&"frame_cap"].item_selected.emit(2)
+	await _frames(2)
+	_expect(not sky.lamp.shadow_enabled and not sky.environment.fog_enabled
+			and not sky.environment.volumetric_fog_enabled
+			and Engine.max_fps == Graphics.CAPS[2],
+			"shadows and fog turn off outright, and the frame rate takes a limit")
+	_expect(looks.pickers[&"upscaling"].item_count == Graphics.offered(&"upscaling").size()
+			and (Graphics.metal()
+			or looks.pickers[&"upscaling"].item_count == Graphics.Upscaling.METALFX),
+			"an upscaler this machine's renderer lacks is not offered")
+	Settings._read_graphics({"quality": Graphics.Tier.ULTRA, "antialiasing": 6, "bloom": false})
+	_expect(Settings.option(&"smoothing") == Graphics.Smoothing.SMAA
+			and Settings.quality() == Graphics.Tier.ULTRA and Settings.option(&"bloom") == 0
+			and Settings.option(&"vsync") == Graphics.TASTES[&"vsync"],
+			"an older settings file keeps its tier and its tastes, its temporal antialiasing "
+			+ "become SMAA")
+	Settings._read_graphics({"quality": Graphics.Tier.HIGH, "shadows": false, "haze": true,
+			"ambient_occlusion": true, "reflections": false})
+	_expect(Settings.option(&"shadows") == 0
+			and Settings.option(&"haze") == Graphics.Haze.VOLUMETRIC
+			and Settings.option(&"ambient_occlusion")
+			== Graphics.PRESETS[&"ambient_occlusion"][Graphics.Tier.ULTRA]
+			and Settings.option(&"reflections") == 0 and Settings.option(&"global_light") == 0,
+			"and the effects it had switched by hand: off is off, on stands where a tier puts it")
+	Settings._read_graphics({"graphics": {"shadows": 99, "resolution": 2.0}})
+	_expect(Settings.option(&"shadows") == Graphics.CHOICES[&"shadows"].size() - 1
+			and Settings.option(&"resolution") == 2
+			and Settings.quality() == Graphics.Tier.CUSTOM,
+			"and a stored choice an option does not offer is held to the nearest it does")
+	Settings.graphics = chosen.duplicate()
+	Settings.set_quality(Graphics.Tier.ULTRA)
 	_expect(sky.compositor == null or sky.compositor.compositor_effects.is_empty(),
 			"and nothing is painted over the world: the picture is the renderer's own")
 	system.cycle(1)
 	await _frames(1)
 	_expect(system.strip.current() is KeysPage, "the next pocket holds the key mapping")
-	system.cycle(-3)
+	system.cycle(1)
 	await _frames(1)
-	for mark: StringName in Settings.LOOKS:
-		Settings.set_look(mark, true)
+	var speech: LanguagePage = system.strip.current() as LanguagePage
+	var spoken: String = Settings.language
+	Settings.set_language("xx")
+	_expect(speech != null and speech.choice.item_count == Settings.languages().size()
+			and speech.choice.get_item_text(0) == "English" and Settings.language == spoken
+			and spoken == Settings.LANGUAGE_DEFAULT,
+			"then the language, English until a translation is added, a language without one "
+			+ "refused")
+	system.cycle(-4)
+	await _frames(1)
 	PauseMenu.open_settings()
 	await _frames(2)
 	var panel: SettingsWindow = PauseMenu.settings_window
-	_expect(panel.visible and panel.strip.count() == 3,
-			"the title's settings panel holds the same three pages")
+	_expect(panel.visible and panel.strip.count() == 4,
+			"the title's settings panel holds the same four pages")
 	panel.cycle(1)
 	await _frames(1)
 	_expect(panel.strip.current() is LooksPage, "and turns them the same way")
@@ -305,9 +528,11 @@ func _find_vista(node: Node) -> GameEnvironment:
 			return found
 	return null
 
-# That the battle HUD follows the mockup and walks: turn order, round, commands with keys,
-# plates, cards, a deed picked and aimed along the enemies, and a barred command explained.
+# That the battle HUD follows the mockup and walks: turn order, round, the menu's three pages of
+# four with their keys, plates, cards, a Skill taken up by its slot's key, aimed along the
+# enemies with the target keys and committed by the same key again, and a barred card explained.
 func _check_hud() -> void:
+	get_window().size = Vector2i(1920, 1080)
 	GameState.save_data = null
 	GameState.battle_request = null
 	get_tree().change_scene_to_file("res://battle/battle.tscn")
@@ -321,15 +546,90 @@ func _check_hud() -> void:
 	await _frames(4)
 	var hud: BattleHud = battle.hud
 	var unit: Entity = battle.cycle.current
-	_expect(unit != null and unit.team == Entity.Team.ALLY and hud.commands.visible,
-			"an ally's turn opens with the commands up: %s" % (unit.title() if unit != null
-			else "nobody"))
-	_expect(hud.diamond.visible and hud.spell_button.text == "Spell"
-			and hud.action_button.text == "Action" and hud.defiance_button.text == "Defiance",
-			"Spell above, Action and Defiance below it")
-	_expect(hud.spell_button.position.y < hud.action_button.position.y
-			and hud.action_button.position.x < hud.defiance_button.position.x,
-			"laid out as the mockup's diamond")
+	var pages: PackedStringArray = []
+	for tab: Node in hud.tabs.get_children().slice(1, -1):
+		pages.append((tab as Label).text)
+	_expect(unit != null and unit.team == Entity.Team.ALLY and hud.column.visible
+			and hud.heading.text == "Actions"
+			and pages == PackedStringArray(["Actions", "Skills", "Items"]),
+			"an ally's turn opens with the menu up on its first page of three: %s, %s"
+			% [unit.title() if unit != null else "nobody", ", ".join(pages)])
+	var lacking: PackedStringArray = []
+	for action: StringName in [&"slot_1", &"slot_2", &"slot_3", &"slot_4", &"target_left",
+			&"target_right", &"empower", &"end_turn", &"move_up", &"move_down", &"move_left",
+			&"move_right", &"jump", &"dash", &"interact", &"feature"]:
+		var keyed: bool = false
+		var padded: bool = false
+		for bound: InputEvent in InputMap.action_get_events(action):
+			keyed = keyed or bound is InputEventKey
+			padded = padded or bound is InputEventJoypadButton or bound is InputEventJoypadMotion
+		if not keyed or not padded:
+			lacking.append(String(action))
+	_expect(lacking.is_empty(), "every key of the fight and of the world has a button on a "
+			+ "controller, and every button a key: %s" % ", ".join(lacking))
+	await _frames(120)
+	var lens: Camera3D = get_viewport().get_camera_3d()
+	var chest: Vector2 = lens.unproject_position(unit.global_position
+			+ Vector3.UP * unit.height() * RoomShot.CHEST_SHARE)
+	var stacked: bool = hud.entries.get_child_count() == BattleHud.SLOTS.size()
+	var keys: PackedStringArray = []
+	for index: int in range(hud.entries.get_child_count()):
+		var card: ActionCard = hud.entries.get_child(index) as ActionCard
+		keys.append((card.find_children("*", "Label", true, false)[0] as Label).text)
+		if index > 0:
+			var above: Control = hud.entries.get_child(index - 1) as Control
+			stacked = stacked and card.position.y > above.position.y \
+					and is_equal_approx(card.position.x, above.position.x)
+	var top_card: ActionCard = hud.entries.get_child(0) as ActionCard
+	var first_at: Vector2 = hud.screen.to_screen(top_card.get_global_rect().get_center())
+	var frame: Vector2 = get_viewport().get_visible_rect().size
+	_expect(stacked and keys == PackedStringArray(["1", "2", "3", "4"]),
+			"four entries, one under another, each with the key that takes it up: %s"
+			% ", ".join(keys))
+	_expect(hud.screen.visible and first_at.x > chest.x and first_at.x < frame.x * 0.8
+			and absf(first_at.y - chest.y) < frame.y * 0.4,
+			"on a screen standing just right of them: "
+			+ "the actor's chest at %s, the first card at %s" % [chest.round(), first_at.round()])
+	_expect(battle.camera.room_fits() and _board_clear(battle).is_empty(),
+			"and the camera frames it clear of every enemy and their plate: %s"
+			% _board_clear(battle))
+	_expect(chest.x < frame.x * 0.36 and chest.y > frame.y * 0.5,
+			"with the actor at the bottom left of the frame: %s" % chest.round())
+	var alone: bool = true
+	for one: Entity in battle.side(Entity.Team.ALLY):
+		var mate: Vector3 = one.global_position + Vector3.UP * one.height() * 0.6
+		if one != unit and not lens.is_position_behind(mate):
+			alone = alone and not Rect2(Vector2.ZERO, frame).has_point(
+					lens.unproject_position(mate))
+	_expect(alone, "close over their shoulder, with no other ally in the shot")
+	var owner_before: Control = hud.board.gui_get_focus_owner()
+	var main_before: Control = get_viewport().gui_get_focus_owner()
+	var pointer: Vector2 = get_tree().root.get_final_transform() * first_at
+	var move: InputEventMouseMotion = InputEventMouseMotion.new()
+	move.position = pointer
+	move.global_position = pointer
+	Input.parse_input_event(move)
+	await _frames(1)
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = pointer
+	click.global_position = pointer
+	click.pressed = true
+	Input.parse_input_event(click)
+	await _frames(1)
+	var lift: InputEventMouseButton = click.duplicate() as InputEventMouseButton
+	lift.pressed = false
+	Input.parse_input_event(lift)
+	await _frames(4)
+	_expect(battle.controller.action == unit.menu(Entity.ACTION_GROUP)[0] and owner_before == null
+			and main_before == null and hud.board.gui_get_focus_owner() == null
+			and get_viewport().gui_get_focus_owner() == null,
+			"a click on a card, carried through the screen's plane, takes it up; nothing on "
+			+ "the menu holds the keyboard focus")
+	_press(&"move_down")
+	await _frames(4)
+	_expect(battle.controller.action == null and hud.column.visible,
+			"and down lets it go, back on the page")
 	var first: PanelContainer = hud.queue.get_child(0).get_child(0) as PanelContainer
 	var skin: StyleBoxFlat = first.get_theme_stylebox(&"panel") as StyleBoxFlat
 	var face: TextureRect = first.find_child("Face", true, false) as TextureRect
@@ -345,85 +645,273 @@ func _check_hud() -> void:
 			"four portrait cards, the acting ally's leading at the right edge: %s leads, %s at %s"
 			% [hud.cards.leading().title(), lead.size, lead.position])
 	var spirit: Label = lead.find_child("Spirit", true, false) as Label
-	_expect(spirit.text.contains(" en ") and spirit.text.contains(" pw ")
-			and spirit.text.ends_with(" es"), "each card reads its pools: %s" % spirit.text)
-	battle.shift_focus(1)
+	_expect(spirit.text.contains(" pw ") and spirit.text.contains(" es ")
+			and spirit.text.ends_with(" gd"), "each card reads its pools: %s" % spirit.text)
+	_press(&"target_right")
 	await _frames(30)
 	var next: Entity = battle.watched
 	var slid: PanelContainer = hud.cards.card_of(next)
 	_expect(next != unit and hud.cards.leading() == next and slid.scale == Vector2.ONE
-			and lead.scale.x < 1.0 and lead.position.x < slid.position.x,
-			"watching another ally slides that card to the lead")
-	battle.focus(unit)
+			and lead.scale.x < 1.0 and lead.position.x < slid.position.x
+			and not hud.screen.visible and hud.hint.text.contains(next.title()),
+			"with nothing held, the target keys watch another ally, whose card slides to the "
+			+ "lead: %s" % hud.hint.text)
+	_press(&"target_left")
 	await _frames(30)
+	_expect(battle.watched == unit and hud.screen.visible, "and back")
 	var foe: Entity = battle.side(Entity.Team.FOE)[0]
-	_expect(foe.plate.visible and foe.tally.text == "%d / %d" % [foe.life, foe.vitals().life]
-			and foe.health.value == foe.life and foe.intent.text.contains(" > "),
+	_expect(foe.view.plate.visible
+			and foe.view.tally.text == "%d / %d" % [foe.life, foe.vitals().life]
+			and foe.view.health.value == foe.life and foe.view.intent.text.contains(" > "),
 			"every enemy wears a name and Life bar and says its intent: "
-			+ "%s / %s" % [foe.tally.text, foe.intent.text])
-	_expect(not unit.plate.visible, "the party's own plates stay off: their cards say it all")
-	_press(&"command_action")
+			+ "%s / %s" % [foe.view.tally.text, foe.view.intent.text])
+	_expect(not unit.view.plate.visible, "the party's own plates stay off: their cards say it all")
+	_press(&"move_right")
+	await _frames(120)
+	var filled: int = 0
+	for card: Node in hud.entries.get_children():
+		filled += 0 if (card as ActionCard).title.is_empty() else 1
+	_expect(hud.column.visible and hud.heading.text == "Skills"
+			and hud.page_shown() == Entity.SKILL_GROUP and filled == unit.menu(
+			Entity.SKILL_GROUP).size() and hud.entries.get_child_count() == 4
+			and battle.camera.browsing and _board_clear(battle).is_empty(),
+			"right turns the page to the Skills: %d of four slots filled, the rest empty frames, "
+			% filled + "still clear of every enemy: %s" % _board_clear(battle))
+	_press(&"move_right")
 	await _frames(2)
-	_expect(hud.page.visible and not hud.diamond.visible and hud.heading.text == "Action",
-			"1 opens the Actions")
-	var entry: DeedCard = hud.entries.get_child(0) as DeedCard
+	var on_items: bool = hud.heading.text == "Items" and not hud.empower.visible
+	_press(&"move_right")
+	await _frames(2)
+	var wrapped: bool = hud.heading.text == "Actions"
+	_press(&"move_left")
+	await _frames(2)
+	_press(&"move_left")
+	await _frames(2)
+	_expect(on_items and wrapped and hud.heading.text == "Skills",
+			"on to the Items, where nothing is empowered, round to the Actions, and left back")
+	var pick: int = 0
+	for index: int in range(hud.entries.get_child_count()):
+		if (hud.entries.get_child(index) as ActionCard).summary.contains("damage"):
+			pick = index
+			break
+	var entry: ActionCard = hud.entries.get_child(pick) as ActionCard
 	var faces: String = " / ".join(entry.find_children("*", "Label", true, false).map(
 			func(line: Label) -> String: return line.text))
-	_expect(entry != null and faces.begins_with("Attack / 1 Energy")
-			and entry.summary.contains("damage"),
-			"laid out as cards with their price and what they do: %s | %s" % [faces,
-			entry.summary])
-	entry.grab_focus()
+	_expect(entry != null and faces.contains(" / ONE ENEMY / ") and faces.contains(" Power")
+			and entry.summary.contains("damage") and entry.size.x > entry.size.y * 3.0,
+			"laid out as wide cards with their price and what they do: %s | %s"
+			% [faces, entry.summary])
+	hud.look(pick)
 	await _frames(1)
 	var boxes: PackedStringArray = []
 	for box: Node in hud.glossary.get_children():
 		boxes.append((box.find_children("*", "Label", true, false)[0] as Label).text)
-	_expect(hud.glossary.visible and ", ".join(boxes).contains("Energy"),
-			"and its keywords explained beside the page: %s" % ", ".join(boxes))
-	entry.pressed.emit()
-	await _frames(4)
-	_expect(battle.controller.deed != null and battle.controller.aimed != null
-			and battle.controller.aimed.team == Entity.Team.FOE,
-			"picking the Attack aims it at an enemy")
-	_expect(hud.tip.visible and hud.aim.text.contains("damage"), "and previews it")
-	var was: Entity = battle.controller.aimed
-	_press(&"move_right")
-	await _frames(2)
-	_expect(battle.controller.aimed != was and battle.controller.aimed.glow() == Entity.Glow.HOVER,
-			"right walks the aim to the next enemy, lit")
-	_press(&"cancel")
-	await _frames(2)
-	_expect(battle.controller.deed == null and hud.page.visible, "Q drops the aim, not the list")
-	_press(&"cancel")
-	await _frames(2)
-	_expect(hud.diamond.visible, "and again goes back to the commands")
-	var energy: int = unit.energy
-	var target: Entity = battle.side(Entity.Team.FOE)[0]
-	hud.open_group(0)
+	var room: float = maxf(hud.column.get_combined_minimum_size().y, BattleHud.GLOSSARY_LEAST)
+	_expect(hud.glossary.visible and ", ".join(boxes).contains("Empowered")
+			and ", ".join(boxes).contains("Dexterity")
+			and hud.glossary.get_combined_minimum_size().y <= room + 1.0,
+			"the keywords of the card looked at explained beside the page, as many as its room "
+			+ "holds, the pools last: %s" % ", ".join(boxes))
+	_press(&"move_down")
 	await _frames(1)
-	(hud.entries.get_child(0) as Button).pressed.emit()
+	var looked: String = (hud.glossary.get_child(0).find_children("*", "Label", true, false)[0]
+			as Label).text if hud.glossary.get_child_count() > 0 else ""
+	var below: ActionCard = hud.entries.get_child(pick + 1) as ActionCard
+	_expect(looked.begins_with(below.title), "down looks at the next card: %s" % looked)
+	_press(&"move_up")
+	await _frames(1)
+	var plain: String = entry.summary
+	_press(&"empower")
 	await _frames(2)
-	target.picked.emit(target)
+	var strong: ActionCard = hud.entries.get_child(pick) as ActionCard
+	var priced: String = " / ".join(strong.find_children("*", "Label", true, false).map(
+			func(line: Label) -> String: return line.text))
+	_expect(hud.empowering() and hud.empower.button_pressed and strong.title.contains("empowered")
+			and priced.contains("Essence") and strong.summary != plain,
+			"Empower turns the page's cards into their empowered forms, priced in Essence too: "
+			+ "%s | %s" % [priced, strong.summary])
+	_press(&"empower")
+	await _frames(2)
+	_expect(not hud.empowering() and (hud.entries.get_child(pick) as ActionCard).summary == plain,
+			"and again turns them back")
+	await _sweep(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	var pulled: bool = hud.empowering()
+	await _sweep(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_expect(pulled and not hud.empowering(), "a pull of L2 turns Empower on once however many "
+			+ "values the trigger reports on the way, and the next turns it off")
+	await _sweep(JOY_AXIS_LEFT_X, 1.0)
+	var pushed: String = hud.heading.text
+	await _sweep(JOY_AXIS_LEFT_X, -1.0)
+	_expect(pushed == "Items" and hud.heading.text == "Skills", "a push of the stick turns "
+			+ "the page once, and back: %s, %s" % [pushed, hud.heading.text])
+	var key: InputEventKey = InputEventKey.new()
+	key.keycode = KEY_F12
+	key.pressed = true
+	Input.parse_input_event(key)
+	await _frames(2)
+	var skills: Array[Action] = unit.menu(Entity.SKILL_GROUP)
+	_press(BattleHud.SLOTS[pick])
+	await _frames(4)
+	_expect(battle.controller.action == skills[pick] and battle.controller.aimed != null
+			and battle.controller.aimed.team == Entity.Team.FOE and not battle.controller.empowering,
+			"the key of a card's slot takes it up, aimed at an enemy")
+	_expect(not hud.column.visible and not hud.screen.visible and hud.hint.visible
+			and hud.hint.text.contains("again to confirm") and hud.hint.text.contains("go back"),
+			"and the whole menu steps aside, leaving only the aim and its keys: %s" % hud.hint.text)
+	_expect(unit.view.body.resting() == EntityView.READY_POSES[battle.controller.action.pose],
+			"the actor readies it, in the pose the Skill is readied with: %s"
+			% unit.view.body.resting())
+	await _frames(120)
+	var target_at: Vector2 = lens.unproject_position(battle.controller.aimed.global_position
+			+ Vector3.UP * battle.camera.aim_chest)
+	var near: float = Walker.flat(lens.global_position - unit.global_position).length()
+	var head_at: Vector2 = lens.unproject_position(unit.global_position + Vector3.UP
+			* unit.height())
+	_expect(near > 3.0 and near < 4.5 and absf(target_at.x - frame.x * 0.5) < frame.x * 0.08,
+			"the camera draws in behind their shoulder, the aim in the middle: %.1f m back, %s"
+			% [near, target_at.round()])
+	_expect(head_at.x < frame.x * 0.36, "and the actor stands on the left of the frame: "
+			+ "%.0f%% across" % (head_at.x / frame.x * 100.0))
+	var was: Entity = battle.controller.aimed
+	_press(&"target_right")
+	await _frames(20)
+	var aimed: Entity = battle.controller.aimed
+	var facing: Vector3 = -unit.global_basis.z
+	var toward: Vector3 = Walker.flat(aimed.global_position - unit.global_position).normalized()
+	_expect(aimed != was and aimed.view.glow() == EntityView.Glow.HOVER and aimed.view.marked()
+			and battle.watched == unit,
+			"held, the target keys walk the aim to the next enemy, marked on its chest")
+	_expect(Walker.flat(facing).normalized().dot(toward) > 0.95,
+			"and the actor turns to face it: %.2f" % Walker.flat(facing).normalized().dot(toward))
+	await _frames(120)
+	target_at = lens.unproject_position(aimed.global_position + Vector3.UP
+			* battle.camera.aim_chest)
+	_expect(absf(target_at.x - frame.x * 0.5) < frame.x * 0.08,
+			"and the camera swings round with it: %s" % target_at.round())
+	_press(&"move_down")
+	await _frames(2)
+	_expect(battle.controller.action == null and hud.column.visible
+			and hud.heading.text == "Skills" and unit.view.body.resting().is_empty(),
+			"down lets the action go, back on the page it was taken from")
+	_press(&"empower")
+	await _frames(2)
+	_press(BattleHud.SLOTS[pick])
+	await _frames(2)
+	_expect(battle.controller.action != null and battle.controller.empowering,
+			"a card taken up while Empower is on is aimed in its empowered form")
+	_press(&"move_down")
+	await _frames(2)
+	_press(&"empower")
+	await _frames(2)
+	_press(&"slot_1")
+	await _frames(2)
+	_press(&"slot_2")
+	await _frames(2)
+	_expect(battle.controller.action == skills[1], "another slot's key, while one is held, takes "
+			+ "that one up instead")
+	var power: int = unit.power
+	_press(&"slot_2")
 	var settle: int = 0
-	while (battle.runner.busy() or battle.committing()) and settle < 600:
+	await _frames(2)
+	while battle.runner.busy() and settle < 600:
 		await _frames(1)
 		settle += 1
-	_expect(unit.energy == energy - 1, "clicking an enemy's plate commits the Attack there")
 	await _frames(4)
-	hud.open_group(int(Action.Kind.DEFIANCE))
-	await _frames(1)
-	var barred: Button = hud.entries.get_child(0) as Button
-	_expect(barred.disabled and barred.tooltip_text.contains("before anything else"),
-			"a Defiance is barred once the turn is acted in, and says why")
-	hud.open_root()
-	await _frames(1)
-	_expect(not hud.item_button.disabled or Use.stocked(unit).is_empty(),
-			"the Item command follows the bag")
-	_press(&"end_turn")
+	_expect(unit.power == power - skills[1].cost and battle.cycle.current == unit
+			and hud.column.visible and hud.heading.text == "Skills",
+			"and the same key again commits it: %d Power spent, the turn still going, the menu "
+			% skills[1].cost + "back on its page")
+	power = unit.power
+	var target: Entity = battle.side(Entity.Team.FOE)[0]
+	_press(&"slot_1")
+	await _frames(2)
+	target.picked.emit(target)
+	settle = 0
+	while battle.runner.busy() and settle < 600:
+		await _frames(1)
+		settle += 1
 	await _frames(4)
-	_expect(battle.cycle.current != unit, "End Turn hands the turn on, to %s"
+	_expect(unit.power == power - skills[0].cost,
+			"clicking an enemy's plate commits an action held there")
+	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_RIGHT_STICK
+	pad.pressed = true
+	Input.parse_input_event(pad)
+	await _frames(2)
+	var on_pad: String = ((hud.entries.get_child(0) as ActionCard).find_children("*", "Label",
+			true, false)[0] as Label).text
+	Input.parse_input_event(key)
+	await _frames(2)
+	var on_keys: String = ((hud.entries.get_child(0) as ActionCard).find_children("*", "Label",
+			true, false)[0] as Label).text
+	_expect(on_pad == "Square" and on_keys == "1" and hud.done.text.contains("End Turn"),
+			"every key on the menu is named for the device last touched: %s on a controller, "
+			% on_pad + "%s on the keyboard" % on_keys)
+	unit.power = 0
+	await _frames(30)
+	hud.open_page(Entity.SKILL_GROUP)
+	await _frames(2)
+	var barred: ActionCard = hud.entries.get_child(0) as ActionCard
+	_expect(battle.cycle.current == unit and barred.disabled
+			and barred.reason.contains("Not enough Power"),
+			"a turn with nothing left to spend waits for End Turn, its cards barred: %s"
+			% barred.reason)
+	for article: String in ["life_potion", "power_potion", "essence_potion", "strength_elixir",
+			"grenade", "moon_shard"]:
+		battle.inventory.add(load("res://items/library/%s.tres" % article) as Article)
+	unit.power = 9
+	hud.open_page(Entity.ITEM_GROUP)
+	await _frames(1)
+	var stocked: int = 0
+	for card: Node in hud.entries.get_children():
+		stocked += 0 if (card as ActionCard).title.is_empty() else 1
+	var listed: int = Use.stocked(unit).size()
+	_press(&"move_down")
+	_press(&"move_down")
+	_press(&"move_down")
+	_press(&"move_down")
+	await _frames(2)
+	var fifth: String = (hud.entries.get_child(3) as ActionCard).title
+	_expect(listed >= 6 and stocked == 4 and hud.more.visible and hud.more.text.contains("of %d"
+			% listed) and fifth == Use.stocked(unit)[4].title(),
+			"the Items page lists the bag four at a time and scrolls to the rest: %s, then %s"
+			% [hud.more.text, fifth])
+	var passes: Array[int] = [0]
+	battle.controller.passed.connect(func() -> void: passes[0] += 1)
+	await _sweep(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await _frames(30)
+	_expect(battle.cycle.current != unit and passes[0] == 1, "a pull of R2 ends the turn, once, "
+			+ "however many values the trigger reports: on to %s"
 			% (battle.cycle.current.title() if battle.cycle.current != null else "nobody"))
 	pass
+
+# What of the command screen, as the camera sees it now, overlaps an enemy's body, plate or
+# intent; empty when nothing does.
+func _board_clear(battle: Battle) -> String:
+	var hud: BattleHud = battle.hud
+	var lens: Camera3D = get_viewport().get_camera_3d()
+	var used: Vector2 = hud.board_used()
+	var board: Rect2 = Rect2(hud.screen.to_screen(Vector2.ZERO), Vector2.ZERO)
+	for corner: Vector2 in [Vector2(used.x, 0.0), Vector2(0.0, used.y), used]:
+		board = board.expand(hud.screen.to_screen(corner))
+	var found: PackedStringArray = []
+	for one: Entity in battle.side(Entity.Team.FOE):
+		if not one.alive():
+			continue
+		var across: Vector3 = lens.global_basis.x * 0.5 * one.stature()
+		var feet: Vector3 = one.global_position
+		var head: Vector3 = feet + Vector3.UP * one.height()
+		var body: Rect2 = Rect2(lens.unproject_position(feet), Vector2.ZERO)
+		for point: Vector3 in [feet - across, feet + across, head - across, head + across]:
+			body = body.expand(lens.unproject_position(point))
+		var parts: Array[Rect2] = [body, one.view.plate.get_global_rect()]
+		if one.view.intent.visible:
+			parts.append(one.view.intent.get_global_rect())
+		for part: Rect2 in parts:
+			if board.intersects(part):
+				found.append("%s under the screen at %s" % [one.title(), part])
+				break
+	return ", ".join(found)
 
 # The first item row whose text begins with a name.
 func _row_named(stores: InventoryTab, called: String) -> HBoxContainer:
@@ -432,6 +920,53 @@ func _row_named(stores: InventoryTab, called: String) -> HBoxContainer:
 		if row != null and (row.get_child(0) as Label).text.begins_with(called):
 			return row
 	return null
+
+# Pulls a controller's trigger or pushes its stick all the way and lets it go, a value a frame,
+# as a real one reports it.
+func _sweep(axis: JoyAxis, toward: float) -> void:
+	for share: float in [0.25, 0.5, 0.75, 1.0, 1.0, 0.75, 0.5, 0.25, 0.0]:
+		var motion: InputEventJoypadMotion = InputEventJoypadMotion.new()
+		motion.axis = axis
+		motion.axis_value = share * toward
+		Input.parse_input_event(motion)
+		await _frames(1)
+	pass
+
+# That every button sounds without being told to: the common press for any button, its own
+# sound for one that names it, and what a press did in place of the common one when its handler
+# sounds for itself.
+func _check_presses() -> void:
+	var plain: Button = Button.new()
+	var named: Button = Button.new()
+	var telling: Button = Button.new()
+	AudioManager.give_sound(named, &"end_turn")
+	telling.pressed.connect(func() -> void: AudioManager.play_press(&"equip"))
+	for one: Button in [plain, named, telling]:
+		add_child(one)
+	await _frames(3)
+	plain.pressed.emit()
+	await _frames(2)
+	_expect(_sounding(&"confirm") and AudioManager.last_press == &"confirm",
+			"a button anywhere sounds when pressed")
+	named.pressed.emit()
+	await _frames(2)
+	_expect(_sounding(&"end_turn") and AudioManager.last_press == &"end_turn",
+			"one that names its own sound plays that instead")
+	telling.pressed.emit()
+	await _frames(2)
+	_expect(_sounding(&"equip") and AudioManager.last_press == &"equip",
+			"and what a press did sounds in place of the common press")
+	for one: Button in [plain, named, telling]:
+		one.queue_free()
+	pass
+
+# Whether a voice is playing a sound right now.
+func _sounding(key: StringName) -> bool:
+	for voice: Node in AudioManager.get_children():
+		var player: AudioStreamPlayer = voice as AudioStreamPlayer
+		if player != null and player.playing and player.stream == AudioManager.get_sound(key):
+			return true
+	return false
 
 # Presses an input action for one frame.
 func _press(action: StringName) -> void:

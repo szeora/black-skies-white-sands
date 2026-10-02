@@ -2,8 +2,13 @@
 
 [ext_resource type="Script" uid="uid://b5e834k08iexa" path="res://characters/vocations/vocation.gd" id="1"]
 [ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2"]
-[ext_resource type="Resource" path="res://characters/passives/precision.tres" id="3"]
-[ext_resource type="Resource" path="res://actions/library/attacks/rogue_attack.tres" id="4"]
+[ext_resource type="Resource" path="res://actions/library/classes/rogue_backstab.tres" id="skill_1"]
+[ext_resource type="Resource" path="res://actions/library/classes/rogue_exploit.tres" id="skill_2"]
+
+[ext_resource type="Resource" path="res://actions/library/stand_ins/rogue_1.tres" id="stand_1"]
+[ext_resource type="Resource" path="res://actions/library/stand_ins/rogue_2.tres" id="stand_2"]
+[ext_resource type="Resource" path="res://actions/library/stand_ins/rogue_3.tres" id="stand_3"]
+[ext_resource type="Script" path="res://actions/action.gd" id="action_script"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("2")
@@ -13,9 +18,8 @@ intellect = 2
 [resource]
 script = ExtResource("1")
 display_name = "Rogue"
-blurb = "Precision: A tenth more chance of a critical hit on every strike."
+blurb = "Strikes where it is not looked for."
 tint = Color(0.36, 0.72, 0.4, 1)
 modifiers = SubResource("Sub_1")
-attribute = 1
-passive = ExtResource("3")
-attack = ExtResource("4")
+skills = Array[ExtResource("action_script")]([ExtResource("skill_1"), ExtResource("skill_2")])
+stand_ins = Array[ExtResource("action_script")]([ExtResource("stand_1"), ExtResource("stand_2"), ExtResource("stand_3")])

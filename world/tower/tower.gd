@@ -92,8 +92,8 @@ func _exit_tree() -> void:
 
 # Repaints the stair's sign with whether the floor above is open yet.
 func _open_floors() -> void:
-	stair.display_name = "Climb to the second floor" if _upstairs_open() \
-			else "Raise the tower to open the floor above"
+	stair.display_name = tr("Climb to the second floor") if _upstairs_open() \
+			else tr("Raise the tower to open the floor above")
 	stair.refresh()
 	pass
 
@@ -154,7 +154,7 @@ func _cue() -> void:
 	elif npcs != null and npcs.guest != null and is_instance_valid(npcs.guest):
 		hud.prompt(npcs.guest.cue())
 	elif _guest != null:
-		hud.prompt("E    Talk to %s" % _guest.record.display_name)
+		hud.prompt(tr("E    Talk to %s") % _guest.record.display_name)
 	else:
 		hud.prompt("")
 	pass
@@ -194,7 +194,7 @@ func _on_departed(one: Resident) -> void:
 # Opens whatever the party is standing at: a panel, the gate, the stair, or a talk with a
 # resident or an NPC.
 func _on_interacted() -> void:
-	if player.frozen:
+	if player.is_frozen():
 		return
 	if _station == null:
 		if npcs.interact():
@@ -219,7 +219,7 @@ func _on_interacted() -> void:
 				GameState.doorway = &"stair"
 				SceneManager.go_to(SceneManager.LOFT)
 			else:
-				hud.prompt("The stair is dark.  Raise the tower first.")
+				hud.prompt(tr("The stair is dark.  Raise the tower first."))
 	pass
 
 # Re-seats the folk and repaints the HUD after a night's rest.
@@ -233,7 +233,7 @@ func _on_rested() -> void:
 # Opens a panel and holds the party still behind it.
 func _show(panel: Control) -> void:
 	_open = panel
-	player.freeze()
+	player.freeze(PlayerBody.Hold.PANEL)
 	hud.prompt("")
 	pass
 
@@ -242,14 +242,14 @@ func _shut() -> void:
 	if _open != null:
 		_open.hide()
 	_open = null
-	player.frozen = false
+	player.thaw(PlayerBody.Hold.PANEL)
 	hud.refresh()
 	_cue()
 	pass
 
 # Starts a conversation: holds both sides still and turns the resident to face the Dreamer.
 func _converse(one: Resident) -> void:
-	player.freeze()
+	player.freeze(PlayerBody.Hold.RESIDENT)
 	hud.prompt("")
 	tooltip.drop()
 	one.hold(true, player.global_position)
@@ -264,6 +264,6 @@ func _on_talked() -> void:
 	_talking = false
 	if _guest != null:
 		_guest.hold(false)
-	player.frozen = false
+	player.thaw(PlayerBody.Hold.RESIDENT)
 	_cue()
 	pass

@@ -11,15 +11,6 @@ const FADE_STEP: float = 0.05
 const RESPITE: float = 2.0
 const WADE_LIMIT: float = 0.2
 const PACK_STEEP: float = 40.0
-const CLEAR_STEP: float = 4.0
-const CLEAR_RINGS: int = 12
-const CLEAR_WAYS: int = 8
-const CLEAR_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.ROAMERS
-const CLEAR_HIGH: float = 64.0
-const COURT_SIZE: Vector2 = Vector2(Battle.FOOTPRINT.x, Battle.FOOTPRINT.z)
-const COURT_RELIEF: float = 1.5
-const STAGE_STEEP: float = 35.0
-const SHORE_MARGIN: float = 0.3
 const HOME_TINT: Color = Color(0.72, 0.66, 0.9)
 const PARTY_TINT: Color = Palette.PARTY
 const FOE_TINT: Color = Palette.FOE
@@ -29,11 +20,10 @@ const MARK_WIDE: float = 4.0
 const SEA_FLOOR: Vector3 = Vector3(96.0, 1.0, 96.0)
 const ASHORE_STEP: float = 1.0
 const ASHORE_DEPTH: float = 0.3
-const APPROACH_STEP: float = PI / 16.0
-const APPROACH_STEPS: int = 4
 const BED_CHECK: float = 0.5
 const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
 const TALK_REACH: float = 2.5
+const SIGHT_BODY: Vector4 = Vector4(4.0, 1.0, 0.25, 0.5)
 const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 		"res://dialogue/library/banter_rest.tres"]
 
@@ -61,6 +51,8 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 
 var save_data: SaveData = null
 var battle: Battle = null
+var site: BattleSite = null
+var sight_eye: Vector3 = Vector3.ZERO
 
 var _engaged: bool = false
 var _at_gate: bool = false
@@ -77,6 +69,7 @@ var _bed_clock: float = 0.0
 var _company: Follower = null
 var _bantering: bool = false
 var _banters_told: int = 0
+var _site_ms: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -100,6 +93,7 @@ func _ready() -> void:
 	if GameState.save_data == null:
 		GameState.start_run(GameState.new_run())
 	save_data = GameState.save_data
+	site = BattleSite.over(terrain, waters(), get_world_3d())
 	for child: Node in actors.get_children():
 		_stand(child)
 	if save_data.in_world:
@@ -136,6 +130,7 @@ func _ready() -> void:
 	AudioManager.play_music(&"world")
 	_play_region_bed(true)
 	_reveal(true)
+	_watch()
 	pass
 
 # Fades what is out of sight in or out, keeps the leader in view through the dunes, and redraws
@@ -160,14 +155,42 @@ func _physics_process(_delta: float) -> void:
 		save_data.world_position = Vector2(player.global_position.x, player.global_position.z)
 	pass
 
+# Takes the world's monitors back as it leaves.
+func _exit_tree() -> void:
+	for called: String in ["walkers", "grass_tiles", "scatter_instances", "scatter_waiting",
+			"site_search_ms"]:
+		DevMonitors.unwatch(called)
+	pass
+
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
+# Graphs what the world is carrying in the editor's monitors: the walkers, the grass tiles
+# drawn, the scattered instances laid and the cells still to lay, and how long the last
+# battle-site search took.
+func _watch() -> void:
+	DevMonitors.watch("walkers", func() -> int:
+			return get_tree().get_nodes_in_group(Walker.GROUP).size())
+	DevMonitors.watch("grass_tiles", _grass_tiles)
+	DevMonitors.watch("scatter_instances", scatter.placed)
+	DevMonitors.watch("scatter_waiting", scatter.waiting)
+	DevMonitors.watch("site_search_ms", func() -> float: return _site_ms)
+	pass
+
+# How many grass tiles every field draws now, in all its rings.
+func _grass_tiles() -> int:
+	var total: int = 0
+	for child: Node in get_children():
+		var field: GrassField = child as GrassField
+		if field != null:
+			total += field.drawn.x + field.drawn.y + field.drawn.z
+	return total
+
 # Offers a talk with a companion who lingers within reach of the leader, when nothing else (the
 # tower's door, an NPC) has the prompt.
 func _offer_banter() -> void:
-	if player.frozen or _at_gate or _npcs.guest != null:
+	if player.is_frozen() or _at_gate or _npcs.guest != null:
 		return
 	var near: Follower = null
 	var nearest: float = TALK_REACH
@@ -179,7 +202,7 @@ func _offer_banter() -> void:
 	if near == _company:
 		return
 	_company = near
-	hud.prompt("Talk with %s" % near.record.display_name if near != null else "")
+	hud.prompt(tr("Talk with %s") % near.record.display_name if near != null else "")
 	pass
 
 # Talks with a lingering companion, the two turning to each other: the next of the placeholder
@@ -188,7 +211,7 @@ func _banter_with(one: Follower) -> void:
 	if one == null or not is_instance_valid(one) or not one.lingering:
 		return
 	_bantering = true
-	player.freeze()
+	player.freeze(PlayerBody.Hold.BANTER)
 	hud.prompt("")
 	player.face(one.global_position - player.global_position)
 	one.face(player.global_position - one.global_position)
@@ -202,7 +225,7 @@ func _on_banter_closed() -> void:
 	if not _bantering:
 		return
 	_bantering = false
-	player.frozen = false
+	player.thaw(PlayerBody.Hold.BANTER)
 	_company = null
 	pass
 
@@ -225,13 +248,20 @@ func _play_region_bed(now: bool) -> void:
 		AudioManager.play_ambience(_bed)
 	pass
 
-# Tells every piece of dressing where the camera looks at the leader from, and how far the view
-# of them is clouded (WorldCamera.clouded), so crags and trees open round the party only while
-# something solid hides most of them (dressing.gdshaderinc); nothing opens while a fight stands.
+# Tells every piece of dressing and the ground where the camera looks at the leader from (where it
+# is drawn from this frame), and the circle round the leader, so whatever covers them on screen is
+# cut through (sight.gdshaderinc); and
+# how far the view of them is clouded (WorldCamera.clouded), which thins the crowns between them
+# and the camera (dressing.gdshaderinc). Nothing is cut while a fight stands.
 func _open_sight(open: bool) -> void:
-	RenderingServer.global_shader_parameter_set(&"sight_eye", camera.global_position)
+	var feet: Vector3 = player.get_global_transform_interpolated().origin
+	sight_eye = camera.get_camera_transform().origin
+	RenderingServer.global_shader_parameter_set(&"sight_eye", sight_eye)
+	RenderingServer.global_shader_parameter_set(&"sight_feet", feet)
+	RenderingServer.global_shader_parameter_set(&"sight_body", SIGHT_BODY if open
+			else Vector4.ZERO)
 	RenderingServer.global_shader_parameter_set(&"sight_subject",
-			player.global_position + Vector3.UP * Terrain.SIGHT_CHEST)
+			feet + Vector3.UP * Terrain.SIGHT_CHEST)
 	RenderingServer.global_shader_parameter_set(&"sight_open", camera.clouded if open else 0.0)
 	pass
 
@@ -247,7 +277,7 @@ func _mark_stage(standing: bool) -> void:
 # The corner map's marks: the tower, the packs (but not those lying in wait as rocks), the relics
 # and the party.
 func _map_marks() -> Array[MapMark]:
-	var roll: Array[MapMark] = [MapMark.of(Vector2.ZERO, "Tower", HOME_TINT, MARK_WIDE)]
+	var roll: Array[MapMark] = [MapMark.of(Vector2.ZERO, tr("Tower"), HOME_TINT, MARK_WIDE)]
 	for group: EnemyGroup in _groups:
 		if is_instance_valid(group) and not group.lurking():
 			roll.append(MapMark.of(Vector2(group.global_position.x, group.global_position.z),
@@ -256,8 +286,9 @@ func _map_marks() -> Array[MapMark]:
 		if is_instance_valid(shard) and not shard.is_queued_for_deletion():
 			roll.append(MapMark.of(Vector2(shard.global_position.x, shard.global_position.z),
 					"", RELIC_TINT, MARK_WIDE))
+	var ahead: Vector3 = Walker.flat(-player.global_basis.z)
 	roll.append(MapMark.of(Vector2(player.global_position.x, player.global_position.z),
-			"", PARTY_TINT, PARTY_WIDE))
+			"", PARTY_TINT, PARTY_WIDE).facing(Vector2(ahead.x, ahead.z)))
 	return roll
 
 # Wires one pack, relic or NPC, or deletes it outright if this run already cleared, gathered
@@ -287,12 +318,14 @@ func _adopt(child: Node) -> void:
 		_shards.append(shard)
 	pass
 
-# Re-forms the trail behind the leader and sets how far the party sees.
+# Re-forms the trail behind the leader, everyone with what their archetypes bring to the world
+# (a mount, a shape, an animal, a summoned creature).
 func _rally() -> void:
 	var party: Array[Character] = save_data.party()
 	if not party.is_empty():
 		player.dress(party[0])
-	followers.form(player, party)
+		player.ways(party[0].ridden(), party[0].worn_shape())
+	followers.form(player, party, true)
 	pass
 
 # Sets a prop, a pack, a relic or a marker down on the ground under where it was placed, and
@@ -315,97 +348,11 @@ func _walkable(point: Vector3) -> bool:
 			return false
 	return terrain.slope_at(point.x, point.z) < PACK_STEEP
 
-# The nearest ground a battlefield can stand on, searched in rings outward. The fight is never
-# given flattened ground: its court lies over the land as it is, so the search wants the whole
-# court dry and clear of props, within COURT_RELIEF of its own level, and nothing under it
-# steeper than STAGE_STEEP. With no spot that good, it takes the gentlest dry and clear
-# one it saw, and with none of those either, the spot itself. Only a pack standing somewhere no
-# court fits needs it; the spot a pack stands on is otherwise the fight's.
-func _clearing(near: Vector3, yaw: float) -> Vector3:
-	var gentlest: Vector3 = Vector3.INF
-	var least: float = INF
-	for ring: int in range(CLEAR_RINGS + 1):
-		var ways: int = CLEAR_WAYS if ring > 0 else 1
-		for way: int in range(ways):
-			var turn: float = TAU * float(way) / float(ways)
-			var at: Vector3 = _staged(near + Vector3(cos(turn), 0.0, sin(turn)) * CLEAR_STEP
-					* float(ring), yaw)
-			if not _dry(at, yaw) or not _blockers(at, yaw).is_empty():
-				continue
-			var rough: float = _roughness(at, yaw)
-			if rough <= 1.0:
-				return at
-			if rough < least:
-				least = rough
-				gentlest = at
-	return gentlest if gentlest.is_finite() else _staged(near, yaw)
-
-# The bearing a fight at a pack's spot is staged on: the court turned so the party's side faces
-# the way they came, or as little off that as the ground allows, a sixteenth of a turn at a time
-# out to an eighth either way; the gentlest dry bearing when none is gentle enough.
-func _approach(group: EnemyGroup) -> float:
-	var way: Vector3 = Walker.flat(group.global_position - player.global_position)
-	var straight: float = atan2(-way.z, way.x) if way.length() > 0.01 else camera.yaw()
-	var best: float = straight
-	var least: float = INF
-	for step: int in range(APPROACH_STEPS * 2 + 1):
-		var turn: float = straight + APPROACH_STEP * float((step + 1) / 2) \
-				* (1.0 if step % 2 == 1 else -1.0)
-		var at: Vector3 = _staged(group.global_position, turn)
-		if not _dry(at, turn):
-			continue
-		var rough: float = _roughness(at, turn)
-		if rough <= 1.0:
-			return turn
-		if rough < least:
-			least = rough
-			best = turn
-	return best
-
 # Where each of the party stands, the leader first, which is where each walks on to the court from.
 func _party_spots() -> PackedVector3Array:
 	var found: PackedVector3Array = PackedVector3Array([player.global_position])
 	for one: Follower in followers.walkers():
 		found.append(one.global_position)
-	return found
-
-# Whether a court at a spot stands clear of every water, the sea and each pool, by a margin. Only
-# the court: everyone walks on from where they stood, so no lane beyond it is ever walked.
-func _dry(at: Vector3, yaw: float) -> bool:
-	for body: WaterBody in waters():
-		if not body.is_dry(at, yaw, COURT_SIZE, SHORE_MARGIN):
-			return false
-	return true
-
-# The same spot raised or lowered to the mean height of the ground its court would cover.
-func _staged(at: Vector3, yaw: float) -> Vector3:
-	return Vector3(at.x, terrain.mean_height(at, yaw, COURT_SIZE), at.z)
-
-# How rough the ground under a court at this spot is, as a share of what a fight tolerates: at
-# or under 1 its relief and its slopes are both within their limits.
-func _roughness(at: Vector3, yaw: float) -> float:
-	var relief: float = terrain.unevenness(at, yaw, COURT_SIZE, at.y) / COURT_RELIEF
-	var steep: float = terrain.steepest_under(at, yaw, COURT_SIZE) / STAGE_STEEP
-	return maxf(relief, steep)
-
-# Whether a point falls inside the staged battlefield.
-func _on_stage(point: Vector3) -> bool:
-	var local: Vector3 = Basis(Vector3.UP, _bearing).inverse() * (point - _arena)
-	return absf(local.x) <= Battle.FOOTPRINT.x * 0.5 and absf(local.z) <= Battle.FOOTPRINT.z * 0.5
-
-# Everything standing where a battlefield would go.
-func _blockers(at: Vector3, yaw: float) -> Array[Node3D]:
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(Battle.FOOTPRINT.x, CLEAR_HIGH, Battle.FOOTPRINT.z)
-	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-	query.shape = box
-	query.transform = Transform3D(Basis(Vector3.UP, yaw), at)
-	query.collision_mask = CLEAR_MASK
-	var found: Array[Node3D] = []
-	for hit: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 32):
-		var thing: Node3D = hit.get("collider") as Node3D
-		if thing != null and not found.has(thing):
-			found.append(thing)
 	return found
 
 # Fades packs and relics by how close they are, snapping on the first frame.
@@ -442,14 +389,14 @@ func _on_left(body: Node3D) -> void:
 
 # Enters the tower at its door, or talks to whoever the party is standing by.
 func _on_interacted() -> void:
-	if _engaged or player.frozen:
+	if _engaged or player.is_frozen():
 		return
 	if not _at_gate:
 		if not _npcs.interact():
 			_banter_with(_company)
 		return
 	_engaged = true
-	player.freeze()
+	player.freeze(PlayerBody.Hold.DOOR)
 	save_data.in_world = false
 	SceneManager.go_to(SceneManager.TOWER)
 	pass
@@ -474,18 +421,21 @@ func _on_engaged(group: EnemyGroup) -> void:
 		return
 	_engaged = true
 	_foe = group
-	player.freeze()
+	player.freeze(PlayerBody.Hold.BATTLE)
 	terrain.close_view()
-	_bearing = _approach(group)
-	_arena = _staged(group.global_position, _bearing)
-	if not _dry(_arena, _bearing):
-		_arena = _clearing(group.global_position, _bearing)
-	_hidden = _blockers(_arena, _bearing)
+	var searching: int = Time.get_ticks_usec()
+	_bearing = site.bearing_toward(group.global_position, player.global_position, camera.yaw())
+	_arena = site.staged(group.global_position, _bearing)
+	if not site.is_dry(_arena, _bearing):
+		_arena = site.clearing(group.global_position, _bearing)
+	_hidden = site.blockers(_arena, _bearing)
+	_site_ms = float(Time.get_ticks_usec() - searching) / 1000.0
 	for shard: Pickup in _shards:
-		if is_instance_valid(shard) and _on_stage(shard.global_position):
+		if is_instance_valid(shard) and BattleSite.covers(_arena, _bearing, shard.global_position):
 			_hidden.append(shard)
 	for other: EnemyGroup in _groups:
-		if other != group and is_instance_valid(other) and _on_stage(other.global_position):
+		if other != group and is_instance_valid(other) \
+				and BattleSite.covers(_arena, _bearing, other.global_position):
 			_hidden.append(other)
 	actors.process_mode = Node.PROCESS_MODE_DISABLED
 	var at: Vector3 = player.global_position
@@ -501,7 +451,7 @@ func _on_struck_at_sea() -> void:
 		return
 	_engaged = true
 	_foe = null
-	player.freeze()
+	player.freeze(PlayerBody.Hold.BATTLE)
 	terrain.close_view()
 	_arena = Vector3(player.global_position.x, sea.level, player.global_position.z)
 	_bearing = camera.yaw()
@@ -604,7 +554,7 @@ func _disband() -> void:
 	camera.make_current()
 	hud.show()
 	hud.refresh()
-	player.frozen = false
+	player.thaw(PlayerBody.Hold.BATTLE)
 	player.shelter(RESPITE)
 	AudioManager.play_music(&"world")
 	_play_region_bed(true)

@@ -1,11 +1,10 @@
-[gd_resource type="Resource" script_class="Archetype" format=3 uid="uid://d0uqfpe0juv3d"]
+[gd_resource type="Resource" script_class="Archetype" format=3]
 
-[ext_resource type="Script" uid="uid://b1yrka8wl7hge" path="res://characters/archetypes/archetype.gd" id="1"]
-[ext_resource type="Resource" uid="uid://dhletg4hb53lc" path="res://characters/vocations/warrior.tres" id="2"]
-[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3"]
-[ext_resource type="Resource" path="res://actions/library/archetypes/knight_impetus.tres" id="4"]
-[ext_resource type="Resource" path="res://actions/library/archetypes/knight_stance.tres" id="5"]
-[ext_resource type="Resource" path="res://actions/library/archetypes/knight_valor.tres" id="6"]
+[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/vocations/warrior.tres" id="2"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Resource" path="res://actions/library/archetypes/knight_charge.tres" id="4"]
+[ext_resource type="Resource" path="res://characters/passives/mounted.tres" id="5"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("3")
@@ -15,9 +14,8 @@ intellect = 1
 [resource]
 script = ExtResource("1")
 display_name = "Knight"
-blurb = "Impetus · Stance · Valor"
+blurb = "Charge"
 vocation = ExtResource("2")
 bonus = SubResource("Sub_1")
-action = ExtResource("4")
-spell = ExtResource("5")
-defiance = ExtResource("6")
+passive = ExtResource("5")
+skill = ExtResource("4")

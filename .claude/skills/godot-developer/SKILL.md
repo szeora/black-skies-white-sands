@@ -14,7 +14,10 @@ GDScript. It is engine-general: every rule here holds for any Godot project.
 ## How to work
 
 1. **Read before writing.** Read the file being changed and the ones around it. Every codebase has
-   local conventions; matching them beats any general best practice.
+   local conventions; matching them beats any general best practice. **A design document is read
+   as it is on disk today** (`git diff` on it first): the designer edits it between turns, and an
+   uncommitted change there that you did not make is their decision, even over your own earlier
+   draft of the same text.
 2. **Check the architecture document first.** If `documents/ARCHITECTURE.md` (or equivalent) exists,
    read it before adding a system, and update it in the same session as the work. A stale
    architecture document is worse than none, because it is trusted.
@@ -22,8 +25,13 @@ GDScript. It is engine-general: every rule here holds for any Godot project.
    systems together before the first one runs.
 4. **Verify by running it, never by reading it.** See `references/verification.md`. Nothing is
    "done" until the engine has executed it.
-5. **Run the style audit before reporting.** `scripts/audit.sh` catches the mechanical rules.
-6. **Report faithfully.** If a probe measured something surprising, say so. If a diagnosis was
+5. **Run the style audit and the linter before reporting.** `scripts/audit.sh` catches the
+   mechanical rules; `scripts/lint.py` prints every warning the editor would show, which no headless
+   run ever prints. Keep the warning count at zero: one left standing hides the next.
+6. **Prefer a rule the engine or a probe enforces to one that is only written down.** A project
+   warning turned on, a probe check that pins a number, a typed enum instead of a string: each fails
+   the moment the rule is broken, where a line in a guide fails only once it is remembered.
+7. **Report faithfully.** If a probe measured something surprising, say so. If a diagnosis was
    wrong, correct it plainly. Never dress up a partial result as a finished one.
 
 ## Build behaviour, not looks
@@ -85,11 +93,46 @@ Details in `references/scene-and-resource.md`. The short form:
   scoring and the real execution, so they can never disagree.
 - **One mutation point.** Name the single place state changes (a runner, a director) and keep
   everything else read-only. It makes bugs findable.
+- **Plan a sequence by playing it out and putting it back.** For an AI turn of several deeds where
+  each builds on the one before, save every unit's mutable state, mute their change signals, apply
+  each chosen outcome to the live objects, plan the next, then restore. It is far cheaper than
+  cloning the scene, and the planner keeps using the same pure `outcome()` everything else does.
+  Keep what is saved a typed snapshot class, not a positional array: every new thing a deed can
+  change goes into it once, or the planner leaks it onto the field; and apply an outcome's records
+  through methods the real applier shares (a Condition's `land()`), so the play-out cannot drift
+  from what really happens. The snapshot covers every unit, so state one unit's action writes on
+  **another** (who hounds whom, who was revived) belongs in it as much as the actor's own.
+- **Totals worked out where the state changes, not where they are read.** A combatant asked for
+  its frailty, its Guard bonus and a dozen other sums thousands of times a plan should keep them in
+  fields recomputed whenever what it wears changes, and its passives merged into one when it is
+  built; the reads then cost nothing and allocate nothing.
+- **Input parity as a check.** When keyboard and controller must offer the same things, have a
+  probe walk the input map's actions for that screen and fail on any bound on one and not the
+  other; and when a menu takes its own keys instead of the focus, give every control
+  `FOCUS_NONE`, so nothing else answers the same press.
+- **Stage a sequence as marks on a clock, not as awaits.** When a job starts, work every moment
+  of it out (the swing starts, the blow lands, the actor turns for home) from the clips' lengths
+  and the distances, and count them on the job's own clock in the one place that steps it. What is
+  shown then never decides what happens or when, a job pushed on top simply stops the clock under
+  it, and one `instant` flag skips the whole show for tests and fast-forward.
 - **Seeded randomness.** Randomness lives in a `RandomNumberGenerator` owned by the system that uses
   it and seeded from saved data, so a run replays identically and tests are deterministic.
-- **Signals up, calls down.** A child emits; the parent wires. Don't reach across the tree.
+- **Signals up, calls down.** A child emits; the parent wires. Don't reach across the tree. A scene
+  gets the context it needs handed to it (a signal connected, a method called, a `Callable` or a
+  node reference set), and a node that spawns things emits the scene for its ancestor to add —
+  `get_parent()` in a spawner is the smell. Such a scene runs standalone, which is how it is tested.
+- **Whoever stops the player owns the hold.** Freezing input takes a typed reason (an enum) and
+  holds stack, so one system letting go never frees the player from another's; never one shared
+  `frozen` flag that the first to finish clears for everyone.
+- **Frame a rule by search, not by numbers.** When a shot must keep something clear (a menu never
+  over an enemy, a subject never behind a wall), list candidate framings in order of preference,
+  test each against the rule with plain projection math, and take the first that passes, with a
+  fallback when none does. Solve only when an input changes (hash them), not every frame. Hand-tuned
+  offsets hold for the layout they were tuned on and break on the next one.
 - **Save only what cannot be derived**, and version the format. Refuse a version you don't know
-  rather than half-reading it.
+  rather than half-reading it. **Write it atomically**: to a temporary file, the old one kept as a
+  backup, then renamed into place; read the backup when the file will not parse (but not when its
+  version is refused). An enum stored as its number is append-only, pinned by a probe.
 
 ## Engine traps
 
@@ -112,17 +155,59 @@ See `references/verification.md` for the full loop. Always:
 GODOT="/path/to/Godot"                      # the project's engine binary
 "$GODOT" --headless --path . --import       # first, always: rebuilds the class cache
 "$GODOT" --headless --path . --fixed-fps 60 --quit-after 600
+python3 scripts/lint.py --godot "$GODOT"     # the editor's warnings, which no boot log shows
 ```
 
 For anything you cannot see, write a temporary `*_probe.gd` autoload that drives the game and prints
 measurements, run it, read the numbers, then **delete the script, its `.uid` and its autoload line**.
 A stale probe autoload breaks startup.
 
+## Deciding without overthinking
+
+Most questions in game work are cheaper to settle by looking than by reasoning, and every question
+put to the designer costs them a context switch. So:
+
+- **Look, then decide.** A screenshot settles a layout, a probe number settles a performance
+  question, a frame of a clip settles which animation reads. Reach for them before a paragraph of
+  analysis, and before asking.
+- **Reversible and cheap: pick and build.** A placeholder number, a clip, a layout, a colour, a
+  default: take the conventional choice, build it, look at it, adjust. Say in the report which
+  one was taken so it can be overruled in a line.
+- **Ask only what is theirs or costly to undo**: the feel, the look, a name, a design rule, or
+  work that would be thrown away by the other answer. Batch such questions into one message.
+- **Two plausible readings of a request**: build the one that changes less or matches the stated
+  reference (the game they named), and say which reading it was.
+- **A trade-off gets one line** — what it costs, what it gives, which way we went — not a survey.
+
+## Keeping this skill current
+
+**This skill improves itself.** When the work turns up something worth knowing — a coding practice
+that paid off or cost time, an engine behaviour, how well a program, a tool, a library or the
+machine actually performs, a faster way to settle a kind of question — write it into the skill in
+the same session, without being asked, where it will be looked for:
+
+- an engine trap → `references/godot-traps.md`, under its heading: the symptom, the cause, the fix;
+- a style or structure rule → `references/gdscript-style.md` or `references/scene-and-resource.md`,
+  and `scripts/audit.sh` too when a machine can check it;
+- a verification, measuring or tooling trick, or what a tool is good or bad at →
+  `references/verification.md`;
+- a way to decide faster → *Deciding without overthinking*, above;
+- a change to how the work itself goes → this file.
+
+The rules for editing it: **one fact, once**, in the place it is looked for; **correct or delete** an
+entry the moment it proves wrong or stale; keep entries **engine-general** (what is true of one
+project belongs in that project's `CLAUDE.md` or architecture document); an entry earns its place by
+having cost or saved real time, so it never becomes a diary; **edit every copy of the skill
+together** (the user-level one that loads, and any copy vendored into a project); and **say in the
+report what was added or changed**. A project's own instructions still win over this skill, and an
+explicit instruction from the designer still wins over both.
+
 ## Before saying it is done
 
-- The engine imported and booted with no script errors.
+- The engine imported and booted with no script errors, and `scripts/lint.py` reports nothing.
 - The new behaviour was exercised and measured, not assumed.
 - `scripts/audit.sh` is clean.
 - Probes and their autoload lines are deleted.
 - The architecture document matches the code.
 - The report says what changed, what was verified, and what is still placeholder.
+- Anything worth knowing that the work taught is written into this skill (above).

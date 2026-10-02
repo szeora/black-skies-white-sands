@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Condition" format=3]
+
+[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Momentum"
+blurb = "Its next Action this turn costs a Power less for each level."
+tint = Color(0.36, 0.72, 0.4, 1)
+bane = false
+wear = 4
+cost_cut = 1

@@ -35,20 +35,21 @@ func busy() -> bool:
 
 # Fades out, changes to a scene, and fades back in. While it loads, the black says so (a first
 # load can take a few seconds while the machine compiles what it draws); a scene that cannot be
-# loaded says that instead, and the fade comes back to where it was.
+# loaded says that instead, and the fade comes back to where it was. The scene's files load on a
+# worker thread (the world's take about 0.7 s), so the window keeps drawing and answering
+# meanwhile; only building the scene and its first frame hold the main thread.
 func go_to(path: String) -> void:
 	if _busy:
 		return
 	_busy = true
 	await _dim(1.0)
-	loading.text = LOADING
+	loading.text = tr(LOADING)
 	loading.show()
 	await get_tree().process_frame
-	await get_tree().process_frame
-	var error: Error = get_tree().change_scene_to_file(path)
+	var error: Error = await _change_in_background(path)
 	if error != OK:
 		push_error("SceneManager could not load %s: %s" % [path, error_string(error)])
-		loading.text = FAILED % [path.get_file(), error_string(error)]
+		loading.text = tr(FAILED) % [path.get_file(), error_string(error)]
 		await get_tree().create_timer(FAILED_HOLD).timeout
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -60,12 +61,12 @@ func go_to(path: String) -> void:
 	pass
 
 # Fades out, runs a callable that rearranges the current scene, and fades back in.
-func swap(swap: Callable) -> void:
+func swap(rearrange: Callable) -> void:
 	while _busy:
 		await get_tree().process_frame
 	_busy = true
 	await _dim(1.0)
-	swap.call()
+	rearrange.call()
 	await get_tree().process_frame
 	await _dim(0.0)
 	_busy = false
@@ -74,6 +75,21 @@ func swap(swap: Callable) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Loads a scene's files on a worker thread, waiting a frame at a time, then changes to it; the
+# error when it cannot be loaded or changed to.
+func _change_in_background(path: String) -> Error:
+	var asked: Error = ResourceLoader.load_threaded_request(path, "PackedScene")
+	if asked != OK:
+		return asked
+	var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(path)
+	while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+		status = ResourceLoader.load_threaded_get_status(path)
+	var scene: PackedScene = ResourceLoader.load_threaded_get(path) as PackedScene
+	if status != ResourceLoader.THREAD_LOAD_LOADED or scene == null:
+		return ERR_CANT_OPEN
+	return get_tree().change_scene_to_packed(scene)
 
 # Tweens the black shade to an alpha and waits for it.
 func _dim(to: float) -> void:

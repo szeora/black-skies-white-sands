@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Summon" format=3]
+
+[ext_resource type="Script" path="res://characters/summon.gd" id="1"]
+[ext_resource type="Script" path="res://actions/action.gd" id="2"]
+[ext_resource type="Resource" path="res://actions/library/summons/summon_1.tres" id="3"]
+[ext_resource type="Resource" path="res://actions/library/summons/summon_2.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Familiar"
+blurb = "A placeholder for every Summoner's creature: the characters' model in magenta."
+tint = Color(1, 0, 1, 1)
+share = 0.5
+share_a_level = 0.05
+actions = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])

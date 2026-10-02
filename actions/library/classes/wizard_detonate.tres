@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Detonate"
+blurb = "A class Skill. Placeholder numbers."
+target = 0
+cost = 2
+attribute = 2
+pose = 2
+delivery = 2
+rules = "Bursts every element the target carries, one after another."
+detonates = 9
+
+[resource]
+script = ExtResource("1")
+display_name = "Detonate"
+blurb = "A class Skill. Placeholder numbers."
+target = 0
+cost = 2
+attribute = 2
+pose = 2
+delivery = 2
+rules = "Bursts the element the target carries most of, now, whatever its count."
+detonates = 1
+empowered = SubResource("Empowered")
+empower_cost = 2

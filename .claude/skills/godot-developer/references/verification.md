@@ -17,9 +17,39 @@ GODOT="/path/to/Godot"                       # the project's engine binary
 Read the output for `SCRIPT ERROR`, `Parse Error` and `Invalid access`. A clean boot prints the
 engine banner and nothing else.
 
+## Lint: the warnings only the editor shows
+
+**GDScript warnings never reach a headless run's output.** Shadowed names, integer division,
+unused parameters and the typing warnings live in the editor's script panel and its language
+server, and nowhere else — a clean boot log says nothing about them. `scripts/lint.py` gets them:
+
+```bash
+python3 scripts/lint.py --godot "$GODOT"          # from the project root
+```
+
+It rsyncs the project to a scratch copy (so a headless editor never touches the `.godot/` cache
+of an editor the designer has open), starts `--headless --editor --lsp-port`, opens every script
+through the language server and prints each diagnostic with its warning code. About 45 s on a
+175-script project, nearly all of it the editor starting; it exits 1 when anything is reported.
+The project's own warning settings apply, so turning on `debug/gdscript/warnings/
+untyped_declaration` and `inferred_declaration` makes the engine enforce "types are always
+explicit" — free when the code already complies. The `unsafe_*` warnings are loud on any code that
+reads JSON or `Dictionary.get()`, so they earn their place only on typed-through code.
+
 ## Probe autoloads
 
-For anything that cannot be seen from a boot log, write a temporary probe:
+For anything that cannot be seen from a boot log, write a temporary probe. **A probe runs
+against the player's saved settings and saves unless it sets what it depends on**: a check that
+passes for months can fail the day the designer changes a toggle, and when it does, look first for
+a real bug it has uncovered (state kept between scenes), then pin the setting in the probe.
+**The headless audio driver never finishes a sound**: `AudioStreamPlayer.playing` stays true, so
+assert what was asked to play (a last-played field), never that something stopped.
+**A harness that sets the player's files aside keeps them where a restart cannot empty them**
+(beside the files, never under `/tmp`), and on starting puts a leftover copy back before it
+takes a new one: a run cut short by a crash otherwise loses the player's settings, and the next
+run backs up the probe's leftovers as if they were theirs. Better still, **a probe that only
+measures or shoots sets state without saving it** (assign the fields and call what applies
+them, not the setters that write the file), so there is nothing to put back.
 
 ```gdscript
 extends Node
@@ -59,6 +89,23 @@ Rules that make probes trustworthy:
 - **Do not hold a node across a scene change.** Re-fetch `get_tree().current_scene`.
 - **Use a scratch save slot and wipe it**, so a test never leaves a save where a player's would be.
 - **`PROCESS_MODE_ALWAYS` on the probe** if it must keep running while the game is paused.
+- **Engine signals can be emitted from a probe** to stage what hardware does:
+  `Input.joy_connection_changed.emit(0, false)` pulls a controller; `Input.parse_input_event()` with
+  an `InputEventAction` presses a button.
+- **Break things on purpose to test recovery.** Truncate a save file by hand and check the loader
+  reads the backup; plant a save from a future version and check it is refused.
+- **Pin what must never change**: the numbers of an enum a save stores, so a reorder fails a check
+  rather than a player's save.
+- **A runner that swaps `project.godot` to register probes must not run while the game is being
+  played from the editor**, which reads the file as it launches; keep full-suite runs to one per
+  change when someone is testing.
+- **Put the scene at rest before measuring where things are.** A probe that builds a scene and
+  measures two frames later measures its opening: both sides were still walking on, so "the blow
+  landed 12 m from its target" was the probe's own mistake. Call the scene's instant placement, or
+  wait its intro out, first.
+- **A check keyed on who acts first, or on the first entry of a list, breaks when the data
+  changes.** Pick what the check needs by what it is (the first card that deals damage), and read
+  the expectation off the thing picked (the pose its own data names), not off a literal.
 - Print a compact line of measurements (`"gaps %.0f %.0f %.0f"`), not a wall of text: the numbers are
   the point.
 
@@ -79,6 +126,52 @@ shaders settle, then save. On macOS the file lands in
 
 Check anything anchored or font-measured at **two different window sizes**.
 
+**A layout check that passes is not a picture.** "The leader stands at the edge and nobody covers
+them" passed while the screenshot showed the whole party down a slope behind a rock. Take the
+screenshot before trusting a check about what the player sees, then write what it showed to be
+wrong into the probe as a check of its own (a line of sight sampled over the heightfield, the
+ground level under every body).
+
+## Measuring
+
+- **Time code with `Time.get_ticks_usec()` over many runs**, averaged: one run measures the cache,
+  not the code. Profile, fix the largest cost, profile again; a frame costs the slower of CPU and
+  GPU, so a CPU saving under a GPU-bound frame buys nothing.
+- **Custom monitors** (`Performance.add_custom_monitor("game/planner_ms", callable)`) graph in the
+  editor's Debugger > Monitors while the game runs from the editor, and read back in game with
+  `Performance.get_custom_monitor()`. The callable must return a number of zero or more.
+- **The ObjectDB profiler** (Debugger, 4.6+) snapshots every live object; diff two snapshots to find
+  a leak or an orphaned node.
+- **Physics-interpolation mistakes show at 10 ticks a second**: drop
+  `physics/common/physics_ticks_per_second` for one look and every missed
+  `reset_physics_interpolation()` or per-frame move streaks visibly.
+- **A key a probe presses lands on the next frame**: `Input.parse_input_event()` queues the event,
+  so a probe that presses and at once waits `while runner.busy()` sees nothing pending, moves on,
+  and then fails a check against a deed that is only now starting. Await a frame or two after a
+  press before waiting on what it sets off.
+- **A scene a probe adds to the root plays beside the scene already running**: in a windowed
+  screenshot the title (or whatever the main scene is) draws through it. `change_scene_to_packed()`
+  to see it alone.
+- **A windowed measurement that comes back suspiciously fast may have been paused**: the game's
+  own pause (a lost controller, a key reaching the window while the user works on the machine)
+  stops the world, so nothing moved and nothing streamed. Look at a screenshot from the run, and
+  have the measuring probe close the pause menu every frame.
+- **A windowed A/B on a shared machine drifts by a few percent between runs** (26.7 to 28.5 ms for
+  the same build). Take two samples of each side and interleave them before calling a difference.
+- **Time graphics options against each other in one run, interleaved over rounds**: each trial
+  set, ninety frames to settle, then 150 timed, the whole list two or three times over, and the
+  least or the median of each reported. Single runs a minute apart differed by more than most
+  of the options being compared.
+- **What a HiDPI screen costs is lines drawn, not the screen**: with the 3D at a fixed number
+  of lines and scaled up, each further hundred lines over 1080 cost about 1.7 ms on an M4 with
+  the heavy lighting on. Make the render resolution its own option before tuning anything else.
+- **An experiment with a renderer project setting can take the machine down.** One run with
+  `rendering/driver/depth_prepass/enable=false` on Forward+ and Metal ended with the Mac
+  restarting. Try such a setting last and alone, with nothing unsaved and nothing of the
+  player's set aside in a temporary folder, and take the line back out before anything else.
+- **The pipeline-compilation monitors** show shaders compiled mid-game; a rise outside a loading
+  screen is a first-play stutter the developer's warm driver cache hides.
+
 ## The style audit
 
 Run before reporting. `scripts/audit.sh` in this skill does all of it:
@@ -87,11 +180,13 @@ Run before reporting. `scripts/audit.sh` in this skill does all of it:
 - lines past column 99
 - banners that are not exactly 99 characters
 - `-> void` functions that do not end on `pass`
-- names longer than three underscore-separated words
+- names longer than five underscore-separated words
+- functions with no brief comment line directly above them
+- scene `parent=` paths that name no declared node
 
 ## What "done" means
 
-- Imported and booted with no script errors.
+- Imported and booted with no script errors; `scripts/lint.py` clean.
 - The new behaviour exercised and measured by a probe or a screenshot.
 - Style audit clean.
 - Probes and autoload lines deleted.

@@ -1,15 +1,39 @@
 [gd_resource type="Resource" script_class="Ability" format=3]
 
 [ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Resource" path="res://characters/conditions/inspired.tres" id="2"]
+[ext_resource type="Script" path="res://characters/conditions/condition_dose.gd" id="3"]
+[ext_resource type="Resource" path="res://characters/conditions/confluence.tres" id="co_confluence"]
+
+[sub_resource type="Resource" id="Grant_e1"]
+script = ExtResource("3")
+condition = ExtResource("co_confluence")
+level = 2
+
+[sub_resource type="Resource" id="Grant_1"]
+script = ExtResource("3")
+condition = ExtResource("co_confluence")
+level = 1
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Anthem"
+blurb = "Placeholder for the archetype's Skill: every ally's next Action made cheaper."
+target = 3
+cost = 2
+attribute = 3
+pose = 2
+rules = "Every ally gains Confluence 2: their next Action costs 2 Power less."
+grants = Array[ExtResource("3")]([SubResource("Grant_e1")])
 
 [resource]
 script = ExtResource("1")
 display_name = "Anthem"
-blurb = "A song for your side: every attribute 1 higher for three turns."
-kind = 1
+blurb = "Placeholder for the archetype's Skill: every ally's next Action made cheaper."
 target = 3
 cost = 2
 attribute = 3
-might = 0.5
-condition = ExtResource("2")
+pose = 2
+rules = "Every ally gains Confluence 1: their next Action costs 1 Power less."
+grants = Array[ExtResource("3")]([SubResource("Grant_1")])
+empowered = SubResource("Empowered")
+empower_cost = 2

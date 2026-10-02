@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Echo" format=3]
+
+[ext_resource type="Script" path="res://actions/types/echo.gd" id="1"]
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Cysgodion"
+blurb = "Placeholder numbers."
+target = 0
+cost = 2
+attribute = 2
+rules = "Repeats the last Action an ally took this round, aimed anew, in its empowered form."
+empowers = true
+
+[resource]
+script = ExtResource("1")
+display_name = "Cysgodion"
+blurb = "Placeholder numbers."
+target = 0
+cost = 2
+attribute = 2
+rules = "Repeats the last Action an ally took this round, aimed anew, in its plain form."
+empowered = SubResource("Empowered")
+empower_cost = 2

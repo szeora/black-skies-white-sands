@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Cleric Action I"
+blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
+target = 2
+cost = 1
+attribute = 3
+pose = 2
+might = 0.5
+mend = 8
+
+[resource]
+script = ExtResource("1")
+display_name = "Cleric Action I"
+blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
+target = 2
+cost = 1
+attribute = 3
+pose = 2
+might = 0.5
+mend = 4
+empowered = SubResource("Empowered")
+empower_cost = 1

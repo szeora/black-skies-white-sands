@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Sic"
+blurb = "Placeholder numbers."
+target = 0
+cost = 2
+attribute = 1
+pose = 2
+delivery = 3
+rules = "Sets your companion on the target until it falls: it bites at the start of each of your turns, laying 1 Blood with every bite, and the target deals a quarter less to anyone but you."
+sics = true
+sic_bleeds = true
+
+[resource]
+script = ExtResource("1")
+display_name = "Sic"
+blurb = "Placeholder numbers."
+target = 0
+cost = 2
+attribute = 1
+pose = 2
+delivery = 3
+rules = "Sets your companion on the target until it falls: it bites at the start of each of your turns, and the target deals a quarter less to anyone but you."
+sics = true
+empowered = SubResource("Empowered")
+empower_cost = 2

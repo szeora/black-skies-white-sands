@@ -38,11 +38,11 @@ const TURN_RATE: float = 8.0
 
 # The prompt shown when the party stands close enough to talk.
 func cue() -> String:
-	return "E    Talk to %s" % title()
+	return tr("E    Talk to %s") % title()
 
 # The name over the head: the Character's own, with the role it serves in.
 func title() -> String:
-	var called: String = record.display_name if record != null else "Someone"
+	var called: String = record.display_name if record != null else tr("Someone")
 	return called if ROLE_NAMES[role].is_empty() else "%s, %s" % [called, ROLE_NAMES[role]]
 
 # Holds still and turns to face something, for a conversation.
@@ -52,12 +52,18 @@ func face(toward: Vector3) -> void:
 		rotation.y = atan2(-way.x, -way.z)
 	pass
 
+# Where a glance at them falls: about their eyes.
+func gaze_point() -> Vector3:
+	return body.gaze_point()
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Dresses the body as its Character, names it, and wires the area that offers a talk.
+# Dresses the body as its Character, names it, wires the area that offers a talk, and draws the
+# party's glances.
 func _ready() -> void:
+	add_to_group(Avatar.INTERESTS)
 	if record != null:
 		body.dress(record)
 	tag.text = title()

@@ -24,6 +24,15 @@ the *same* scene may not.
 - Prefer a small scene instanced many times over one scene with many near-identical branches.
 - Give a scene a script only when it has behaviour. Pure layout needs no script.
 - Keep the visual tree shallow; nest only for Y-sorting, transforms or containers that matter.
+- **A scene gets its context handed to it** — a signal connected, a method called, a `Callable` or a
+  node reference set by the parent — rather than finding it with `get_parent()` or an absolute path.
+  Siblings never know each other; their common ancestor wires them. What cannot run without
+  something the editor should say so: a `@tool` script's `_get_configuration_warnings()`.
+- **Parent and child only when the child belongs to the parent** (would removing the parent remove
+  it?). A spawner emits what it spawned and the level adds it; a node that must not inherit its
+  parent's transform takes `top_level` or a plain `Node` between.
+- **Set a node's properties before `add_child()`**: setters are cheaper outside the tree, and
+  `_ready()` then sees them. Building a tree in script is slower than instancing a saved scene.
 
 ## Hand-written `.tscn`
 
@@ -47,8 +56,15 @@ after_order = NodePath("../Busy")
 
 - Authored constants — archetypes, abilities, items, encounter tables — belong in `.tres` files with
   a small `Resource` script and `@export`ed fields, so a designer can edit them without code.
+- **A custom `Resource`'s `_init()` parameters all need defaults** — the inspector constructs it with
+  none — and a resource declared as an inner class never serializes; give it its own file.
 - **A resource shared by several nodes must never be written to at runtime.** Two units pointing at
   the same profile share it; per-unit state belongs on the node. This bug is silent and confusing.
+- **A scene's sub-resource is shared by every instance of that scene, and across scene changes
+  while the scene stays cached.** A node that switches a flag on one (an `Environment`'s fog for a
+  quality tier) and "remembers what was authored" in `_ready()` reads, in the next instance, what
+  the last one left. Keep the authored value on the resource itself the first time it is seen
+  (`set_meta`), or mark the sub-resource local to scene.
 - `duplicate(true)` when a run needs its own mutable copy of authored data (a starting save, a
   template character), or the file on disk will accumulate play state.
 - A `Resource` with a `class_name` can be created in the editor's inspector; keep the export list
@@ -63,8 +79,18 @@ after_order = NodePath("../Busy")
 - An autoload scene (rather than a script) is the right shape when the service owns nodes — a fade
   layer, a pause menu, an audio pool.
 - Keep autoloads few: global state is the thing that makes a project hard to reason about. A service
-  qualifies when it genuinely outlives scenes (save state, scene travel, audio, settings).
+  qualifies when it genuinely outlives scenes (save state, scene travel, audio, settings) and keeps
+  its own data. A helper with no state is a `class_name` with `static func`s (and `static var` for a
+  cache), not an autoload.
 - Anything that must run while the tree is paused needs `process_mode = PROCESS_MODE_ALWAYS`.
+- **One autoload can wire every control in the game** by listening to `SceneTree.node_added` —
+  from `_enter_tree()`, not `_ready()`: the autoloads after it and the first scene enter the tree
+  before any `_ready()` runs, and their nodes would be missed. That is how every button gets a
+  sound (or a tooltip, or analytics) without any screen remembering to. Let a control name its
+  own behaviour in metadata, and play the common one deferred to the frame's end, dropped when
+  the press's handler has already sounded for itself, so a unique button is never heard twice.
+  A screen that disconnects everything from a signal it re-wires
+  (`for linked in pressed.get_connections()`) strips the hook: disconnect only your own.
 
 ## Folder layout
 
@@ -83,7 +109,32 @@ after_order = NodePath("../Busy")
   Name actions for intent (`interact`, `end_turn`), not for keys.
 - Set the default clear colour to the game's own background so a missing backdrop reads as intended
   rather than as engine grey.
-- Keep `project.godot` edits minimal and legible; they are reviewed as code.
+- Keep `project.godot` edits minimal and legible; they are reviewed as code. An editor open on the
+  project keeps its settings in memory and writes them back when it changes one, so an edit made
+  beside a running editor can be undone by it: say so, and have it reloaded.
+- Settings worth turning on in any project: the `untyped_declaration` and `inferred_declaration`
+  warnings (style), `input_devices/joypads/ignore_joypad_on_unfocused_application` (a pad drives
+  only the focused window), and physics interpolation for anything moving on the physics tick.
+
+## Text a player reads
+
+- **Translate the template, then fill it**: `tr("%s joins you") % name`, never
+  `tr("%s joins you" % name)`, which is a different string for every name. `tr_n()` for counts;
+  `TranslationServer.translate()` where there is no object (a `static func`); it returns a
+  `StringName`, which still takes `%`.
+- **A control translates its own text** (auto-translation), so a data string set straight on a
+  Label or Button needs no `tr()`, and the control's `text` stays the source string: never find a
+  control by its text. **A control whose text is built from translated parts turns that off**
+  (`auto_translate_mode` Disabled), or it translates the whole again and reads BBCode as words; so
+  does a name that is not to be translated (the game's title).
+- **Godot's template generator reads `tr()` calls and scene text only**, not constants of display
+  text or a custom resource's string fields; a project with either needs its own extractor, or its
+  text never reaches the translator.
+- **Check with pseudolocalization**
+  (`internationalization/pseudolocalization/use_pseudolocalization`): every string that passes
+  through a translation shows accented and bracketed, so a screenshot shows at a glance what
+  bypasses it, and where a label cannot fit longer text. A probe can lay in a `Translation` at
+  runtime (`add_message`, `TranslationServer.add_translation`, `set_locale`) and read a line back.
 
 ## Shaders
 

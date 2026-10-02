@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+
+
+[sub_resource type="Resource" id="Empowered"]
+script = ExtResource("1")
+display_name = "Mend"
+blurb = "A class Skill. Placeholder numbers."
+target = 2
+cost = 1
+attribute = 3
+pose = 2
+rules = "Restores {mend} Life plus {driver}, twice as much to an ally under half their Life, and takes the last stack off them."
+might = 0.5
+mend = 4
+purge = 1
+cull_scale = 2.0
+
+[resource]
+script = ExtResource("1")
+display_name = "Mend"
+blurb = "A class Skill. Placeholder numbers."
+target = 2
+cost = 1
+attribute = 3
+pose = 2
+rules = "Restores {mend} Life plus {driver}, twice as much to an ally under half their Life."
+might = 0.5
+mend = 4
+cull_scale = 2.0
+empowered = SubResource("Empowered")
+empower_cost = 1

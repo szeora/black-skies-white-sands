@@ -6,21 +6,31 @@ extends Node3D
 # (Guerrilla's GPU procedural placement, GDC 2017): each kind (ScatterKind) is a rule that reads
 # the ground map (its region, life, rock and damp), the relief and a slow noise of groves, and the
 # land is cut into square cells (each kind its own size: big ones for trees, small for weeds). A
-# cell's instances of a kind are worked out only once the camera's subject comes within that kind's
-# reach of it, from a seed of the cell and the kind, so the same tree always stands in the same
-# place; they are let go again once it moves well away. Candidates lie on a grid `spacing` apart,
-# each jittered in its square and kept as often as the ground there suits the kind; a kind may
-# instead grow beside another's instances (roots at a tree's foot). A cell's instances of one model
-# are one MultiMesh, drawn out to the kind's reach, so what lies out of view is culled whole and
-# what lies far is never built. Every caster is drawn again into each of the moon's shadow
-# cascades, and a tree's cut-out leaves drawn there cost more than all the rest of a forest, so a
-# tree casts its shadow with a stand-in instead (a blob of its crown, cut in dapples, on a post of
-# its trunk, assets/shaders/shadow_proxy.gdshader), and any other kind that casts shadows casts
-# them only near the subject (`shadow_reach`). The work is spread over frames within a small
-# budget, nearest first; everything within reach is laid at once when the world loads. The things a
-# walker would bump into (trunks, boulders) stand as bodies on the World layer only round the
-# leader. Headless runs keep no MultiMesh data, so every cell keeps its own list of what it holds
-# for the probes (`spots_of()`).
+# cell's instances of a kind are worked out from a seed of the cell and the kind, so the same tree
+# always stands in the same place; candidates lie on a grid `spacing` apart, each jittered in its
+# square and kept as often as the ground there suits the kind, and a kind may instead grow beside
+# another's instances (roots at a tree's foot). The rules are a ScatterPlacer's, which reads only
+# a snapshot of the land, never a node.
+#
+# It streams the way Minecraft streams its chunks: a cell is worked out on a worker thread
+# (WorkerThreadPool) once the leader comes within the kind's reach of it and a lead more (`LEAD`),
+# so it is ready, hidden, well before anything in it can be seen; the main thread only hands the
+# finished rows to a MultiMesh a model, a few cells a frame within a small budget, nearest first.
+# Nothing is ever seen appearing: every kind is dithered away over the last fifth of its reach
+# round the leader (`shown_reach` about `shown_centre`, dressing.gdshaderinc), so its instances
+# fade in as the leader nears them, and a cell is drawn only once it comes within that reach (and
+# a planning step more), so the cells laid ahead cost nothing to draw. One laid late (running, or
+# sliding downhill) fades in over a moment (`shown_share`) instead of appearing. Cells are let go
+# again once the leader moves well away. When the world loads, or a probe asks, everything round
+# the leader is laid at once, spread over every worker thread.
+#
+# Every caster is drawn again into each of the moon's shadow cascades, and a tree's cut-out leaves
+# drawn there cost more than all the rest of a forest, so a tree casts its shadow with a stand-in
+# instead (a blob of its crown, cut in dapples, on a post of its trunk,
+# assets/shaders/shadow_proxy.gdshader), and any other kind that casts shadows casts them only
+# near the subject (`shadow_reach`). The things a walker would bump into (trunks, boulders) stand
+# as bodies on the World layer only round the leader. Headless runs keep no MultiMesh data, so
+# every cell keeps its own list of what it holds for the probes (`spots_of()`).
 
 # =================================================================================================
 # ELEMENTS
@@ -33,13 +43,14 @@ const TREE_DETAIL: float = 0.45
 const TRUNK_SHARE: float = 0.035
 const BUDGET_MSEC: float = 2.0
 const RESELECT: float = 4.0
+const LEAD: float = 16.0
 const LINGER: float = 32.0
+const FADE_SHARE: float = 0.2
+const APPEAR_SECONDS: float = 0.5
+const WORKERS_MOST: int = 4
 const SOLID_REACH: float = 36.0
 const SOLID_STEP: float = 2.0
 const SOLIDS_MOST: int = 320
-const RECORD: int = 8
-const NEAR_ROCK_LEVEL: int = 3
-const GROVE_SEED: int = 811
 
 # -------------------------------------------------------------------------------------------------
 
@@ -53,11 +64,14 @@ const GROVE_SEED: int = 811
 var solids: Array[StaticBody3D] = []
 
 var _leader: Node3D = null
+var _placer: ScatterPlacer = null
 var _cells: Dictionary[Vector3i, Array] = {}
 var _records: Dictionary[Vector3i, PackedFloat32Array] = {}
 var _solid_spots: Dictionary[Vector3i, PackedVector4Array] = {}
 var _queue: Array[Vector3i] = []
 var _queued: Dictionary[Vector3i, bool] = {}
+var _working: Dictionary[Vector3i, ScatterCell] = {}
+var _appearing: Dictionary[GeometryInstance3D, float] = {}
 var _focus: Vector3 = Vector3.INF
 var _solid_at: Vector3 = Vector3.INF
 var _meshes: Array[Array] = []
@@ -65,11 +79,6 @@ var _tall: Array[PackedFloat32Array] = []
 var _proxies: Array[Array] = []
 var _proxy_paint: ShaderMaterial = null
 var _paints: Dictionary[String, Material] = {}
-var _groves: FastNoiseLite = FastNoiseLite.new()
-var _near_bytes: PackedByteArray = PackedByteArray()
-var _near_width: int = 0
-var _near_height: int = 0
-var _sea_level: float = -INF
 var _laid: bool = false
 var _reach_scale: float = 1.0
 
@@ -89,8 +98,13 @@ func follow(leader: Node3D) -> void:
 func placed() -> int:
 	var total: int = 0
 	for key: Vector3i in _records:
-		total += _records[key].size() / RECORD
+		@warning_ignore("integer_division")
+		total += _records[key].size() / ScatterPlacer.RECORD
 	return total
+
+# How many cells are still to be laid: waiting their turn, or being worked out on a worker thread.
+func waiting() -> int:
+	return _queue.size() + _working.size()
 
 # Where every instance of a kind laid now stands, on the ground, found by the kind's name.
 func spots_of(kind_name: String) -> PackedVector3Array:
@@ -99,14 +113,14 @@ func spots_of(kind_name: String) -> PackedVector3Array:
 		if kinds[key.z].display_name != kind_name:
 			continue
 		var rows: PackedFloat32Array = _records[key]
-		for at: int in range(0, rows.size(), RECORD):
+		for at: int in range(0, rows.size(), ScatterPlacer.RECORD):
 			found.append(Vector3(rows[at], terrain.height_at(rows[at], rows[at + 1]),
 					rows[at + 1]))
 	return found
 
-# How much of a kind the ground at a spot of the map suits, 0 to 1, as the placing reads it.
-func suits(kind: ScatterKind, x: float, z: float) -> float:
-	return _suits(kind, Vector2(x, z))
+# The rules the cells are laid by, for a probe to lay one of its own.
+func placer() -> ScatterPlacer:
+	return _placer
 
 # =================================================================================================
 # HOOKS
@@ -122,56 +136,38 @@ func _ready() -> void:
 	_setup.call_deferred()
 	pass
 
-# Keeps the cells round the subject laid, a few at a time, and the solids round the leader.
-func _process(_delta: float) -> void:
+# Keeps the cells round the subject laid, a few at a time, fades in those just laid, tells the
+# shaders where the kinds are drawn round, and keeps the solids round the leader.
+func _process(delta: float) -> void:
 	if _laid:
 		_refresh(false)
+		_fade_in(delta)
+		_publish_centre()
+	pass
+
+# Waits for every cell still being worked out, since a task the pool was handed must be waited on.
+func _exit_tree() -> void:
+	for cell: ScatterCell in _working.values():
+		WorkerThreadPool.wait_for_task_completion(cell.task)
+	_working.clear()
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# Readies every kind's meshes and materials, the ground's neighbourhood of rock and the groves'
-# noise, and lays the first cells.
+# Readies every kind's meshes and materials and the rules the cells are laid by, and lays the
+# first cells.
 func _setup() -> void:
-	_sea_level = sea.level if sea != null else -INF
-	_groves.seed = GROVE_SEED
-	_groves.frequency = 1.0
-	_groves.fractal_type = FastNoiseLite.FRACTAL_FBM
-	_groves.fractal_octaves = 2
-	_read_near_rock()
 	_proxy_paint = ShaderMaterial.new()
 	_proxy_paint.shader = PROXY
 	for index: int in range(kinds.size()):
 		_prepare(kinds[index], index)
+	_placer = ScatterPlacer.over(kinds, _tall, terrain.snapshot(), terrain.ground_image(),
+			sea.level if sea != null else -INF, density)
 	_laid = true
 	_refresh(true)
 	pass
-
-# The ground map's rock averaged over a few metres round every spot (a mip of it), for kinds that
-# stand where rock is near.
-func _read_near_rock() -> void:
-	var map: Image = terrain.ground_image()
-	if map == null:
-		return
-	var coarse: Image = map.duplicate() as Image
-	coarse.generate_mipmaps()
-	_near_width = maxi(coarse.get_width() >> NEAR_ROCK_LEVEL, 1)
-	_near_height = maxi(coarse.get_height() >> NEAR_ROCK_LEVEL, 1)
-	var start: int = coarse.get_mipmap_offset(NEAR_ROCK_LEVEL)
-	_near_bytes = coarse.get_data().slice(start, start + _near_width * _near_height * 4)
-	pass
-
-# How much rock lies round a spot of the map, 0 to 1, from the averaged map.
-func _rock_near(spot: Vector2) -> float:
-	if _near_bytes.is_empty():
-		return 0.0
-	var cell: float = terrain.pixel_size * float(1 << NEAR_ROCK_LEVEL)
-	var pixel: Vector2i = Vector2i(((spot - terrain.extent().position) / cell).floor())
-	if pixel.x < 0 or pixel.y < 0 or pixel.x >= _near_width or pixel.y >= _near_height:
-		return 0.0
-	return float(_near_bytes[(pixel.y * _near_width + pixel.x) * 4]) / 255.0
 
 # Opens a kind's models once, each dressed in the kind's own materials, and notes how tall each
 # stands.
@@ -244,7 +240,7 @@ func _proxy_of(kind: ScatterKind, mesh: Mesh) -> Mesh:
 
 # The material one surface of a kind's model is drawn with: the rock's stone for a rock kind, or
 # the foliage shader as a leaf, a petal or bark (by its material's name), given the kind's tint,
-# motion and the model's texture; shared by every surface alike.
+# motion and the model's texture, and how far it is drawn; shared by every surface alike.
 func _paint_for(kind: ScatterKind, index: int, mesh: Mesh, surface: int,
 		height: float) -> Material:
 	var original: Material = mesh.surface_get_material(surface)
@@ -273,6 +269,7 @@ func _paint_for(kind: ScatterKind, index: int, mesh: Mesh, surface: int,
 		paint.set_shader_parameter(&"flutter", kind.flutter)
 		paint.set_shader_parameter(&"model_height", height)
 		paint.set_shader_parameter(&"crowned", _crowned(kind))
+	paint.set_shader_parameter(&"shown_reach", _shown_reach(kind))
 	_paints[key] = paint
 	return paint
 
@@ -291,8 +288,9 @@ func _surface_kind(kind: ScatterKind, title: String) -> int:
 # -------------------------------------------------------------------------------------------------
 
 # Follows the subject: when it has moved far enough, plans which cells each kind wants and lets go
-# of those it no longer does; lays the nearest waiting cells within the frame's budget (all of
-# them when `at_once`); and keeps the solids round the leader.
+# of those it no longer does. When `at_once`, lays every waiting cell there and then; otherwise
+# shows the cells the worker threads have finished and hands them the next ones. Keeps the solids
+# round the leader either way.
 func _refresh(at_once: bool) -> void:
 	var subject: Vector3 = _subject()
 	if not subject.is_finite():
@@ -300,14 +298,11 @@ func _refresh(at_once: bool) -> void:
 	if at_once or Walker.flat(subject - _focus).length() > RESELECT:
 		_focus = subject
 		_plan()
-	var started: int = Time.get_ticks_usec()
-	while not _queue.is_empty():
-		if not at_once and float(Time.get_ticks_usec() - started) > BUDGET_MSEC * 1000.0:
-			break
-		var key: Vector3i = _queue.pop_front()
-		_queued.erase(key)
-		if not _cells.has(key) and _wanted(key):
-			_fill(key)
+	if at_once:
+		_lay_all_waiting()
+	else:
+		_show_finished()
+		_hand_out_work()
 	if _leader != null and (at_once or Walker.flat(_leader.global_position - _solid_at).length()
 			> SOLID_STEP):
 		_stand_solids()
@@ -325,51 +320,143 @@ func _subject() -> Vector3:
 
 # How far a cell lies from the subject, on the map: none inside it.
 func _gap_to(key: Vector3i) -> float:
-	var size: float = _cell_of(kinds[key.z])
+	var size: float = ScatterPlacer.cell_of(kinds[key.z])
 	var low: Vector2 = Vector2(float(key.x), float(key.y)) * size
 	var at: Vector2 = Vector2(_focus.x, _focus.z)
 	return at.distance_to(at.clamp(low, low + Vector2.ONE * size))
 
-# The size of the cells a kind is laid in: its own, or for a kind growing beside another, the
-# other's, so it finds the other's instances in the same cell.
-func _cell_of(kind: ScatterKind) -> float:
-	return kind.beside.cell if kind.beside != null else kind.cell
+# How far from the subject a kind is drawn in full, and how far until it has dithered away: its
+# reach at the chosen quality.
+func _shown_reach(kind: ScatterKind) -> Vector2:
+	var reach: float = kind.reach * _reach_scale
+	return Vector2(reach * (1.0 - FADE_SHARE), reach)
 
-# Whether a kind still wants a cell laid: within its reach of the subject.
+# How far from the subject a kind's cells are laid: past where it is drawn by the lead.
+func _laid_reach(kind: ScatterKind) -> float:
+	return _shown_reach(kind).y + LEAD
+
+# Hands the shaders the point on the map every kind is drawn round (`shown_centre`): the leader
+# where they are drawn this frame, or the subject without one.
+func _publish_centre() -> void:
+	var at: Vector3 = _leader.get_global_transform_interpolated().origin \
+			if _leader != null and is_instance_valid(_leader) else _subject()
+	if at.is_finite():
+		RenderingServer.global_shader_parameter_set(&"shown_centre", Vector2(at.x, at.z))
+	pass
+
+# Whether a kind still wants a cell laid: within its laid reach of the subject.
 func _wanted(key: Vector3i) -> bool:
-	return _gap_to(key) <= kinds[key.z].reach * _reach_scale
+	return _gap_to(key) <= _laid_reach(kinds[key.z])
 
-# Queues every cell each kind wants and does not hold yet, nearest first, lets go of every cell
-# it holds that has fallen well out of its reach, and lets only the near ones cast shadows.
+# Queues every cell each kind wants and neither holds nor is working out yet, nearest first, lets
+# go of every cell it holds that has fallen well out of its reach, and draws only the ones within
+# it, letting only the near ones cast shadows.
 func _plan() -> void:
 	var middle: Vector2 = Vector2(_focus.x, _focus.z)
 	for index: int in range(kinds.size()):
-		var reach: float = kinds[index].reach * _reach_scale
-		var size: float = _cell_of(kinds[index])
+		var reach: float = _laid_reach(kinds[index])
+		var size: float = ScatterPlacer.cell_of(kinds[index])
 		var first: Vector2i = Vector2i(((middle - Vector2.ONE * reach) / size).floor())
 		var last: Vector2i = Vector2i(((middle + Vector2.ONE * reach) / size).floor())
 		for down: int in range(first.y, last.y + 1):
 			for across: int in range(first.x, last.x + 1):
 				var key: Vector3i = Vector3i(across, down, index)
-				if not _cells.has(key) and not _queued.has(key) and _wanted(key):
+				if not _cells.has(key) and not _queued.has(key) and not _working.has(key) \
+						and _wanted(key):
 					_queue.append(key)
 					_queued[key] = true
 	for key: Vector3i in _cells.keys():
-		if _gap_to(key) > kinds[key.z].reach * _reach_scale + LINGER:
+		if _gap_to(key) > _laid_reach(kinds[key.z]) + LINGER:
 			_let_go(key)
 		else:
-			_shade(key)
+			_update_visibility(key)
 	_queue.sort_custom(func(first: Vector3i, second: Vector3i) -> bool:
 			return _gap_to(first) < _gap_to(second))
 	pass
 
-# Whether a cell's meshes cast shadows: only a kind that does, only near the subject, and never
-# a tree itself, whose stand-in casts for it.
-func _shade(key: Vector3i) -> void:
+# The next waiting cell the scatter still wants and does not hold, taken off the queue, or null
+# when none is left.
+func _next_waiting() -> ScatterCell:
+	while not _queue.is_empty():
+		var key: Vector3i = _queue.pop_front()
+		_queued.erase(key)
+		if not _cells.has(key) and not _working.has(key) and _wanted(key):
+			return ScatterCell.of(key)
+	return null
+
+# Works out every waiting cell at once, spread over every worker thread, and shows them all, the
+# ones still out on the threads included: the world is loading behind its curtain, or a probe is
+# waiting on it.
+func _lay_all_waiting() -> void:
+	var batch: Array[ScatterCell] = []
+	for key: Vector3i in _working:
+		WorkerThreadPool.wait_for_task_completion(_working[key].task)
+		batch.append(_working[key])
+	_working.clear()
+	var handed: int = batch.size()
+	var cell: ScatterCell = _next_waiting()
+	while cell != null:
+		batch.append(cell)
+		cell = _next_waiting()
+	if batch.size() > handed:
+		var fresh: Array[ScatterCell] = batch.slice(handed)
+		var group: int = WorkerThreadPool.add_group_task(_placer.lay_out_one_of.bind(fresh),
+				fresh.size(), -1, true, "Scatter cells")
+		WorkerThreadPool.wait_for_group_task_completion(group)
+	for laid: ScatterCell in batch:
+		if not _cells.has(laid.key) and _wanted(laid.key):
+			_show(laid, false)
+	pass
+
+# Hands the nearest waiting cells to the worker threads, as many as may be worked out at once.
+func _hand_out_work() -> void:
+	while _working.size() < WORKERS_MOST:
+		var cell: ScatterCell = _next_waiting()
+		if cell == null:
+			break
+		cell.task = WorkerThreadPool.add_task(_placer.lay_out.bind(cell), false, "Scatter cell")
+		_working[cell.key] = cell
+	pass
+
+# Shows the cells the worker threads have finished, within the frame's budget, fading each in;
+# a cell no longer wanted by the time it is done is dropped.
+func _show_finished() -> void:
+	var started: int = Time.get_ticks_usec()
+	for key: Vector3i in _working.keys():
+		if float(Time.get_ticks_usec() - started) > BUDGET_MSEC * 1000.0:
+			break
+		var cell: ScatterCell = _working[key]
+		if not WorkerThreadPool.is_task_completed(cell.task):
+			continue
+		WorkerThreadPool.wait_for_task_completion(cell.task)
+		_working.erase(key)
+		if not _cells.has(key) and _wanted(key):
+			_show(cell, true)
+	pass
+
+# Brings the cells just laid into view over a moment, dithered in rather than all at once.
+func _fade_in(delta: float) -> void:
+	for shown: GeometryInstance3D in _appearing.keys():
+		var share: float = minf(_appearing[shown] + delta / APPEAR_SECONDS, 1.0)
+		shown.set_instance_shader_parameter(&"shown_share", share)
+		if share >= 1.0:
+			_appearing.erase(shown)
+		else:
+			_appearing[shown] = share
+	pass
+
+# Whether a cell's meshes are drawn: only within its kind's reach of the subject, and a planning
+# step more, since the subject may come that much nearer before the next plan. And whether they
+# cast shadows: only a kind that does, only near the subject, and never a tree itself, whose
+# stand-in casts for it.
+func _update_visibility(key: Vector3i) -> void:
+	var gap: float = _gap_to(key)
+	var drawn: bool = gap <= _shown_reach(kinds[key.z]).y + RESELECT
 	var casting: bool = kinds[key.z].shadows \
-			and _gap_to(key) <= kinds[key.z].shadow_reach * _reach_scale \
+			and gap <= kinds[key.z].shadow_reach * _reach_scale \
 			and not _crowned(kinds[key.z])
 	for shown: Node in _cells[key]:
+		(shown as GeometryInstance3D).visible = drawn
 		if shown.has_meta(&"proxy"):
 			continue
 		(shown as GeometryInstance3D).cast_shadow = \
@@ -380,6 +467,7 @@ func _shade(key: Vector3i) -> void:
 # Lets go of one cell of one kind: its meshes, its list and its solids.
 func _let_go(key: Vector3i) -> void:
 	for shown: Node in _cells[key]:
+		_appearing.erase(shown)
 		if is_instance_valid(shown):
 			shown.queue_free()
 	_cells.erase(key)
@@ -387,169 +475,50 @@ func _let_go(key: Vector3i) -> void:
 	_solid_spots.erase(key)
 	pass
 
-# Lays one cell of one kind: every instance it holds, as one MultiMesh a model.
-func _fill(key: Vector3i) -> void:
-	var kind: ScatterKind = kinds[key.z]
-	var records: PackedFloat32Array = _placements(kind, key.z, Vector2i(key.x, key.y))
-	var buffers: Array[PackedFloat32Array] = []
-	for model: int in range(kind.models.size()):
-		buffers.append(PackedFloat32Array())
-	var spots: PackedVector4Array = PackedVector4Array()
-	for at: int in range(0, records.size(), RECORD):
-		var model: int = int(records[at + 2])
-		var placed_at: Transform3D = _transform_of(kind, key.z, records, at)
-		buffers[model].append_array(_row_of(placed_at, records[at + 7], records[at + 4]))
-		var size: float = records[at + 3]
-		if kind.solid > 0.0 and size >= kind.solid_from:
-			spots.append(Vector4(records[at], records[at + 1], kind.solid * size,
-					kind.solid_height * size))
+# Shows one cell worked out: one MultiMesh a model (and a tree's shadow stand-ins), faded in from
+# nothing when `fading` and it is drawn at once, its list for the probes and its solids.
+func _show(cell: ScatterCell, fading: bool) -> void:
+	var kind: ScatterKind = kinds[cell.key.z]
 	var shown: Array[Node] = []
-	for model: int in range(buffers.size()):
-		if buffers[model].is_empty() or _meshes[key.z][model] == null:
+	for model: int in range(cell.buffers.size()):
+		if cell.buffers[model].is_empty() or _meshes[cell.key.z][model] == null:
 			continue
-		shown.append(_draw(kind, _meshes[key.z][model], buffers[model]))
-		var proxy: Mesh = _proxies[key.z][model]
+		shown.append(_draw(kind, _meshes[cell.key.z][model], cell.buffers[model]))
+		var proxy: Mesh = _proxies[cell.key.z][model]
 		if proxy != null:
-			var shade: MultiMeshInstance3D = _draw(kind, proxy, buffers[model])
+			var shade: MultiMeshInstance3D = _draw(kind, proxy, cell.buffers[model])
 			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			shade.set_meta(&"proxy", true)
 			shown.append(shade)
-	_cells[key] = shown
-	_shade(key)
-	_records[key] = records
-	if not spots.is_empty():
-		_solid_spots[key] = spots
+	_cells[cell.key] = shown
+	_update_visibility(cell.key)
+	if fading and not shown.is_empty() and (shown[0] as GeometryInstance3D).visible:
+		for part: Node in shown:
+			(part as GeometryInstance3D).set_instance_shader_parameter(&"shown_share", 0.0)
+			_appearing[part as GeometryInstance3D] = 0.0
+	_records[cell.key] = cell.records
+	if not cell.solid_spots.is_empty():
+		_solid_spots[cell.key] = cell.solid_spots
 		_solid_at = Vector3.INF
 	pass
 
-# One MultiMesh of a model's instances in a cell, drawn out to the kind's reach, casting shadows
-# only where the kind does.
+# One MultiMesh of a model's instances in a cell, hidden until the cell is placed in or out of
+# view.
 func _draw(kind: ScatterKind, mesh: Mesh, buffer: PackedFloat32Array) -> MultiMeshInstance3D:
 	var many: MultiMesh = MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_custom_data = true
 	many.mesh = mesh
+	@warning_ignore("integer_division")
 	many.instance_count = buffer.size() / 16
 	many.buffer = buffer
 	var shown: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	shown.multimesh = many
-	shown.visibility_range_end = kind.reach * _reach_scale + _cell_of(kind)
+	shown.visible = false
 	shown.lod_bias = TREE_DETAIL if _crowned(kind) else 1.0
 	shown.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(shown)
 	return shown
-
-# Every instance of a kind in a cell, as records of RECORD numbers: x and z on the map, its model,
-# its size, its turn, its lean along x and z, and its tone. Seeded by the cell and the kind, and
-# drawing the same numbers for every candidate whether it is kept or not, so a cell is always laid
-# the same, and a kind growing beside another finds the other's instances where they stand.
-func _placements(kind: ScatterKind, index: int, cell: Vector2i) -> PackedFloat32Array:
-	var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
-	rolls.seed = hash(Vector3i(cell.x, cell.y, index * 7919 + 13))
-	var records: PackedFloat32Array = PackedFloat32Array()
-	if kind.beside != null:
-		var parent: int = kinds.find(kind.beside)
-		if parent < 0:
-			return records
-		var parents: PackedFloat32Array = _placements(kind.beside, parent, cell)
-		for at: int in range(0, parents.size(), RECORD):
-			var count: int = rolls.randi_range(kind.beside_count.x, kind.beside_count.y)
-			for child: int in range(count):
-				var way: Vector2 = Vector2.from_angle(rolls.randf() * TAU) * rolls.randf_range(
-						kind.beside_reach.x, kind.beside_reach.y) * parents[at + 3]
-				var spot: Vector2 = Vector2(parents[at], parents[at + 1]) + way
-				_consider(kind, spot, rolls, records, false)
-		return records
-	var count_side: int = maxi(ceili(_cell_of(kind) / (kind.spacing
-			/ sqrt(maxf(density, 0.01)))), 1)
-	var step: float = _cell_of(kind) / float(count_side)
-	var corner: Vector2 = Vector2(cell) * _cell_of(kind)
-	for down: int in range(count_side):
-		for across: int in range(count_side):
-			var spot: Vector2 = corner + (Vector2(float(across), float(down))
-					+ Vector2(rolls.randf(), rolls.randf())) * step
-			_consider(kind, spot, rolls, records, true)
-	return records
-
-# Weighs one candidate of a kind at a spot, drawing the same numbers whether it is kept or not, and
-# keeps it as often as the ground there suits the kind.
-func _consider(kind: ScatterKind, spot: Vector2, rolls: RandomNumberGenerator,
-		records: PackedFloat32Array, groves: bool) -> void:
-	var luck: float = rolls.randf()
-	var model: int = rolls.randi_range(0, maxi(kind.models.size() - 1, 0))
-	var grown: float = rolls.randf()
-	var turn: float = rolls.randf() * TAU
-	var lean: Vector2 = Vector2(rolls.randf() - 0.5, rolls.randf() - 0.5) * 2.0
-	var tone: float = rolls.randf() * 2.0 - 1.0
-	if luck >= kind.share * _suits(kind, spot, groves):
-		return
-	records.append_array(PackedFloat32Array([spot.x, spot.y, float(model),
-			lerpf(kind.size.x, kind.size.y, grown), turn, lean.x * kind.tilt,
-			lean.y * kind.tilt, tone]))
-	pass
-
-# How much of a kind the ground at a spot suits, 0 to 1: its region, its life, no more rock or
-# damp than it bears, rock near enough (or not too near), dry and gentle enough, and inside a grove
-# where the kind grows in groves.
-func _suits(kind: ScatterKind, spot: Vector2, groves: bool = true) -> float:
-	var laid: Color = terrain.laid_at(spot.x, spot.y)
-	var ease: float = maxf(kind.region_ease, 0.001)
-	var fit: float = smoothstep(kind.regions.x - ease, kind.regions.x + ease, laid.a) \
-			* (1.0 - smoothstep(kind.regions.y - ease, kind.regions.y + ease, laid.a))
-	if fit <= 0.0 or laid.r > kind.rock_most or laid.g > kind.damp_most:
-		return 0.0
-	if laid.b > kind.life_most:
-		return 0.0
-	if kind.life.y > kind.life.x:
-		fit *= smoothstep(kind.life.x, kind.life.y, laid.b)
-	if fit <= 0.0:
-		return 0.0
-	if kind.near_rock.x >= 0.0:
-		var near: float = _rock_near(spot)
-		if near < kind.near_rock.x or near > kind.near_rock.y:
-			return 0.0
-		fit *= smoothstep(kind.near_rock.x, kind.near_rock.x + 0.15, near)
-	if terrain.height_at(spot.x, spot.y) < _sea_level + kind.above_sea \
-			or terrain.slope_at(spot.x, spot.y) > kind.steep_most:
-		return 0.0
-	if groves and kind.groves > 0.0:
-		var grove: float = _groves.get_noise_2d(spot.x / kind.grove_size,
-				spot.y / kind.grove_size) * 0.5 + 0.5
-		fit *= smoothstep(kind.groves - 0.12, kind.groves + 0.12, grove)
-	return fit
-
-# Where one instance stands: on the ground under its spot, sunk by part of its model's height,
-# turned, leaning a little (or lying along the slope), and sized, taller or squatter by its tone.
-func _transform_of(kind: ScatterKind, index: int, records: PackedFloat32Array,
-		at: int) -> Transform3D:
-	var x: float = records[at]
-	var z: float = records[at + 1]
-	var size: float = records[at + 3]
-	var tall: float = _tall[index][int(records[at + 2])]
-	var ground: float = terrain.height_at(x, z)
-	var placed: Basis = Basis(Vector3.UP, records[at + 4])
-	if kind.follow_slope:
-		var step: float = 0.5
-		var up: Vector3 = Vector3(terrain.height_at(x - step, z) - terrain.height_at(x + step, z),
-				step * 2.0, terrain.height_at(x, z - step) - terrain.height_at(x, z + step))
-		up = up.normalized()
-		var axis: Vector3 = Vector3.UP.cross(up)
-		if axis.length() > 0.001:
-			placed = Basis(axis.normalized(), Vector3.UP.angle_to(up)) * placed
-	placed = Basis(Vector3.RIGHT, records[at + 5]) * Basis(Vector3.FORWARD, records[at + 6]) \
-			* placed
-	var stretched: float = lerpf(kind.stretch.x, kind.stretch.y, records[at + 7] * 0.5 + 0.5)
-	placed = placed.scaled(Vector3(size, size * stretched, size))
-	return Transform3D(placed, Vector3(x, ground - kind.sink * tall * size * stretched, z))
-
-# One instance as a MultiMesh row: a 3 x 4 matrix, row by row, then its custom data (its luck and
-# its tone).
-func _row_of(placed: Transform3D, tone: float, turn: float) -> PackedFloat32Array:
-	var shape: Basis = placed.basis
-	return PackedFloat32Array([shape.x.x, shape.y.x, shape.z.x, placed.origin.x,
-			shape.x.y, shape.y.y, shape.z.y, placed.origin.y,
-			shape.x.z, shape.y.z, shape.z.z, placed.origin.z,
-			fposmod(turn, 1.0), tone, 0.0, 0.0])
 
 # -------------------------------------------------------------------------------------------------
 
@@ -560,7 +529,7 @@ func _stand_solids() -> void:
 	var here: Vector2 = Vector2(_solid_at.x, _solid_at.z)
 	var near: Array[Vector4] = []
 	for key: Vector3i in _solid_spots:
-		var size: float = _cell_of(kinds[key.z])
+		var size: float = ScatterPlacer.cell_of(kinds[key.z])
 		var low: Vector2 = Vector2(float(key.x), float(key.y)) * size
 		if here.distance_to(here.clamp(low, low + Vector2.ONE * size)) > SOLID_REACH:
 			continue

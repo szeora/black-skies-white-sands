@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1")
+delivery = 2
 display_name = "Flicker"
 blurb = "A weak lash of cold light."
-kind = 0
 target = 0
 cost = 1
 attribute = 1

@@ -29,7 +29,7 @@ func slot() -> Article.Slot:
 
 # What the item reads as: its name, its tier as a plus, and its count.
 func title() -> String:
-	var called: String = article.display_name if article != null else "Nothing"
+	var called: String = tr(article.display_name) if article != null else tr("Nothing")
 	if tier > 1:
 		called += " +%d" % (tier - 1)
 	if count > 1:

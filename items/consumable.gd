@@ -19,19 +19,24 @@ enum Brew { POTION, ELIXIR, TONIC }
 @export var boost: Attributes = null
 @export var rebirth: bool = false
 
+var _lifted: Condition = null
+
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# The Condition an elixir leaves while it lasts, which is the rest of the battle.
+# The Condition an elixir leaves while it lasts, which is the rest of the battle: one for this
+# article, made once and kept, so drinking a second changes nothing and everything that asks
+# whether it is worn gets the same answer.
 func lift() -> Condition:
-	var made: Condition = Condition.new()
-	made.display_name = display_name
-	made.blurb = blurb
-	made.bane = false
-	made.turns = 0
-	made.boost = boost
-	return made
+	if _lifted == null:
+		_lifted = Condition.new()
+		_lifted.display_name = display_name
+		_lifted.blurb = blurb
+		_lifted.bane = false
+		_lifted.turns = 0
+		_lifted.boost = boost
+	return _lifted
 
 # Whether this can be taken outside a fight: a potion, or a tonic.
 func calm_use() -> bool:

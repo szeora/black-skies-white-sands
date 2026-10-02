@@ -14,7 +14,7 @@ signal closed()
 # -------------------------------------------------------------------------------------------------
 
 const ROW_SIZE: Vector2 = Vector2(0.0, 48.0)
-const DEED_SIZE: Vector2 = Vector2(220.0, 44.0)
+const BUTTON_SIZE: Vector2 = Vector2(220.0, 44.0)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -43,9 +43,11 @@ func open(save_data: SaveData, npc: Npc) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the close button and starts hidden.
+# Wires the close button and starts hidden. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	FocusKeeper.watch(self)
 	shut.pressed.connect(func() -> void: closed.emit())
+	AudioManager.give_sound(shut, &"back")
 	hide()
 	pass
 
@@ -56,7 +58,7 @@ func _ready() -> void:
 # Repaints the rows for the NPC's role.
 func _refresh() -> void:
 	title.text = _npc.title()
-	purse.text = "%d Sora" % _save_data.inventory.currency
+	purse.text = tr("%d Sora") % _save_data.inventory.currency
 	Widgets.clear(rows)
 	match _npc.role:
 		Npc.Role.HEALER:
@@ -66,7 +68,7 @@ func _refresh() -> void:
 		Npc.Role.MERCHANT:
 			_shop_rows()
 	if rows.get_child_count() == 0:
-		rows.add_child(_line("Nothing to be done here now."))
+		rows.add_child(_line(tr("Nothing to be done here now.")))
 	pass
 
 # One row per scarred Character, each with its scars and a button to heal them.
@@ -77,9 +79,9 @@ func _heal_rows() -> void:
 		var marks: PackedStringArray = []
 		for scar: Scar in one.scars:
 			marks.append(scar.line())
-		rows.add_child(_row("%s    %s" % [one.display_name, ", ".join(marks)], "Heal",
+		rows.add_child(_row(tr("%s    %s") % [one.display_name, ", ".join(marks)], tr("Heal"),
 				func() -> void:
-					_save_data.heal(one)
+					AudioManager.play_press(&"rest" if _save_data.heal(one) else &"refuse")
 					_refresh()))
 	pass
 
@@ -88,13 +90,13 @@ func _smith_rows() -> void:
 	for item: Item in _save_data.rings():
 		var cost: int = _save_data.raise_ring_cost(item)
 		var bearer: Character = _save_data.bearer_of(item)
-		var label: String = "%s%s" % [item.title(), "    worn by %s" % bearer.display_name
+		var label: String = tr("%s%s") % [item.title(), tr("    worn by %s") % bearer.display_name
 				if bearer != null else ""]
 		if cost < 0:
-			rows.add_child(_line("%s    at its highest tier" % label))
+			rows.add_child(_line(tr("%s    at its highest tier") % label))
 			continue
-		var pip: HBoxContainer = _row(label, "Raise a tier: %d Sora" % cost, func() -> void:
-				_save_data.raise_ring(item)
+		var pip: HBoxContainer = _row(label, tr("Raise a tier: %d Sora") % cost, func() -> void:
+				AudioManager.play_press(&"equip" if _save_data.raise_ring(item) else &"refuse")
 				_refresh())
 		(pip.get_child(1) as Button).disabled = _save_data.inventory.currency < cost
 		rows.add_child(pip)
@@ -104,15 +106,15 @@ func _smith_rows() -> void:
 func _shop_rows() -> void:
 	for article: Article in _npc.stock:
 		var pip: HBoxContainer = _row("%s    %s" % [article.display_name, article.blurb],
-				"Buy: %d Sora" % article.value, func() -> void:
-					_save_data.buy(article)
+				tr("Buy: %d Sora") % article.value, func() -> void:
+					AudioManager.play_press(&"gather" if _save_data.buy(article) else &"refuse")
 					_refresh())
 		(pip.get_child(1) as Button).disabled = _save_data.inventory.currency < article.value
 		rows.add_child(pip)
 	pass
 
 # A row of text with one button at its end.
-func _row(text: String, deed: String, hit: Callable) -> HBoxContainer:
+func _row(text: String, action: String, hit: Callable) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.custom_minimum_size = ROW_SIZE
 	row.add_theme_constant_override(&"separation", 12)
@@ -120,9 +122,9 @@ func _row(text: String, deed: String, hit: Callable) -> HBoxContainer:
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(words)
 	var pip: Button = Button.new()
-	pip.custom_minimum_size = DEED_SIZE
+	pip.custom_minimum_size = BUTTON_SIZE
 	pip.focus_mode = Control.FOCUS_ALL
-	pip.text = deed
+	pip.text = action
 	pip.pressed.connect(hit)
 	row.add_child(pip)
 	return row

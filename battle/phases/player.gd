@@ -35,16 +35,15 @@ func exit() -> void:
 	(machine as TurnCycle).close_turn()
 	pass
 
-# Waits while the player acts, and moves on once they pass, ready a Defiance, or have nothing
-# left they can do.
+# Waits while the player acts, and moves on only once they end the turn or the unit falls: a
+# turn with nothing left to do still waits for End Turn.
 func process(_delta: float) -> State:
 	var battle: Battle = actor as Battle
 	var unit: Entity = (machine as TurnCycle).current
-	if battle.runner.busy() or battle.committing():
+	if battle.runner.busy():
 		return next_state
 	elif battle.verdict() >= 0:
 		return after_end
-	elif _asked or unit == null or not unit.alive() or unit.held != null \
-			or not battle.can_act(unit):
+	elif _asked or unit == null or not unit.alive():
 		return after_player
 	return next_state

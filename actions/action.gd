@@ -1,43 +1,42 @@
 class_name Action
 extends Resource
 
-# What an entity can do on the field (GAME.md, Actions, Spells and Defiances): an Action paid
-# with Energy, a Spell with Power, a Defiance with Essence. Every deed, from any source, goes
-# through the same pipeline: targets() says what could be done, outcome() what it would do
-# (read-only), and the runner alone applies it.
+# What an entity can do on its turn (GAME.md, Actions): every one is paid in Power, which refills
+# at the start of every turn, and may carry one empowered form of its own (GAME.md, Empowering),
+# the Action it becomes when Essence is spent on it. Every action, from any source, goes through
+# the same pipeline: orders() says what could be done, outcome() what it would do (read-only), and
+# the runner alone applies it. How it is delivered (`delivery`: in melee, at range or in place)
+# changes nothing it does, only how it is acted out: a melee action runs its user up to the target
+# to strike, a ranged one looses something that flies there.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-enum Kind { ACTION, SPELL, DEFIANCE }
 enum Target { FOE, FOES, ALLY, ALLIES, SELF }
-
-const KINDS: Array[String] = ["Action", "Spell", "Defiance"]
-const POOLS: Array[Vitals.Pool] = [Vitals.Pool.ENERGY, Vitals.Pool.POWER, Vitals.Pool.ESSENCE]
-const ENTANGLED: String = "Entangled"
+enum Pose { AUTO, STRIKE, CAST }
+enum Delivery { AUTO, MELEE, RANGED, IN_PLACE }
 
 # -------------------------------------------------------------------------------------------------
 
 @export var display_name: String = ""
 @export_multiline var blurb: String = ""
-@export var kind: Kind = Kind.ACTION
 @export var target: Target = Target.FOE
 @export var cost: int = 1
 @export var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
-@export var ends_turn: bool = false
+@export var pose: Pose = Pose.AUTO
+@export var delivery: Delivery = Delivery.AUTO
+@export var empowered: Action = null
+@export var empower_cost: int = 1
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# The pool this is paid from: Energy for an Action, Power for a Spell, Essence for a Defiance.
-func pool() -> Vitals.Pool:
-	return POOLS[kind]
-
-# Whether the actor can pay for this out of the pool it costs.
-func affordable(actor: Entity) -> bool:
-	return actor.pool_left(pool()) >= price(actor)
+# Whether the actor can pay for this: its Power, and the Essence an empowered order adds (which
+# some may pay in Life, Entity.essence_reach()).
+func affordable(actor: Entity, essence: int = 0) -> bool:
+	return actor.power >= price(actor) and actor.essence_reach() >= essence
 
 # Whether this aims at a whole side rather than at one unit.
 func sweeping() -> bool:
@@ -47,55 +46,78 @@ func sweeping() -> bool:
 func hostile() -> bool:
 	return target == Target.FOE or target == Target.FOES
 
+# How this is delivered, which decides only how it is acted out: as authored, or by what it is —
+# in place for what means no harm, in melee when Strength or Dexterity drives it, at range when
+# Intellect or Psyche does. The order tells an Action that stands in for another (an item, a
+# repeated action) which one.
+func delivered(_order: Order = null) -> Delivery:
+	if delivery != Delivery.AUTO:
+		return delivery
+	if not hostile():
+		return Delivery.IN_PLACE
+	return Delivery.MELEE if attribute in [Attributes.Kind.STRENGTH, Attributes.Kind.DEXTERITY] \
+			else Delivery.RANGED
+
+# Whether this has an empowered form to become.
+func empowerable() -> bool:
+	return empowered != null
+
+# Every order this could be given now, as itself or, when `empower` is asked, as its empowered
+# form: each such order names this as its base and carries the Essence it costs, and none is
+# offered that the actor cannot pay that Essence for.
+func orders(actor: Entity, battle: Battle, empower: bool = false) -> Array[Order]:
+	if not empower:
+		return targets(actor, battle)
+	var found: Array[Order] = []
+	if empowered == null or actor.essence_reach() < empower_cost:
+		return found
+	for one: Order in empowered.targets(actor, battle):
+		found.append(one.empowered_from(self, empower_cost))
+	return found
+
 # Whom this is aimed at, in a few words for its card.
 func aim_text() -> String:
 	match target:
 		Target.FOES:
-			return "Every enemy"
+			return tr("Every enemy")
 		Target.ALLY:
-			return "One ally"
+			return tr("One ally")
 		Target.ALLIES:
-			return "Every ally"
+			return tr("Every ally")
 		Target.SELF:
-			return "Yourself"
-	return "One enemy"
+			return tr("Yourself")
+	return tr("One enemy")
 
-# The full result of an order: the deed's own work and the actor's riders, with what the actor's
-# elements take for it: Fire burns them for acting, and Bramble denies the deed outright,
-# spending a stack instead.
+# The full result of an order: the action's own work, the Essence an empowered order spends, and
+# what the levels the actor wears take for acting: Spark burns them, Vampirism heals them a share
+# of the damage they deal.
 func outcome(order: Order, battle: Battle) -> Outcome:
 	var actor: Entity = order.actor
-	if actor != null and not order.readying and actor.stack(&"bramble") > 0:
-		return _entangled(order)
 	var made: Outcome = resolve(order, battle)
-	if not made.valid or actor == null or order.readying:
+	if not made.valid or actor == null:
 		return made
-	for one: Rule in actor.rules():
-		one.apply_rider(actor, made, battle)
-	var fire: int = actor.stack(&"fire")
-	if fire > 0:
-		var burn: PoolChange = PoolChange.drain(actor, Vitals.Pool.LIFE, fire,
-				Element.named(&"fire"))
-		burn.attribute = Element.of(&"fire").attribute
-		made.flows.append(burn)
+	made.essence = 0 if order.free else order.essence
+	if actor.spark_toll() > 0:
+		made.flows.append(PoolChange.drain(actor, Vitals.Pool.LIFE, actor.spark_toll(),
+				tr("Spark")))
+	var dealt: int = 0
+	for blow: Hit in made.blows:
+		if actor.hostile(blow.target):
+			dealt += blow.amount
+	if actor.leech() > 0.0 and dealt > 0:
+		made.flows.append(PoolChange.restore(actor, Vitals.Pool.LIFE,
+				maxi(roundi(float(dealt) * actor.leech()), 1), tr("Vampirism")))
 	return made
 
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# What this costs the actor: the authored cost, less what Water takes off a Spell.
-func price(actor: Entity) -> int:
-	var sum: int = cost
-	if kind == Kind.SPELL:
-		sum -= actor.stack(&"water")
-	return maxi(sum, 0)
+# The Power this costs the actor.
+func price(_actor: Entity) -> int:
+	return maxi(cost, 0)
 
-# How much harm this threatens, for the AI to weigh; override on anything that deals damage.
-func power() -> int:
-	return 0
-
-# What this does, in plain words for its card; override to read it off the deed's own data.
+# What this does, in plain words for its card; override to read it off the action's own data.
 func summary() -> String:
 	return blurb
 
@@ -107,25 +129,25 @@ func targets(_actor: Entity, _battle: Battle) -> Array[Order]:
 func resolve(order: Order, _battle: Battle) -> Outcome:
 	return Outcome.refused(order)
 
-# The options this action offers before it is aimed, such as which item to use.
-func choices(_actor: Entity) -> Array[StringName]:
-	return []
+# What follows when one of this action's blows puts its target down, as a reaction of its own;
+# override to give one.
+func on_felled(_actor: Entity, _blow: Hit, _battle: Battle) -> Outcome:
+	return null
 
-# Whether this held Defiance may answer a pending outcome; override on a Defiance.
-func answers(_reactor: Entity, _pending: Outcome, _battle: Battle) -> bool:
-	return false
-
-# What this Defiance does when it answers a pending outcome; override on a Defiance.
-func respond(_reactor: Entity, pending: Outcome, _battle: Battle) -> Outcome:
-	return Outcome.refused(pending.order)
-
-# =================================================================================================
-# OPERATIONS
-# =================================================================================================
-
-# A deed denied by Bramble: it is paid for and does nothing, and one stack is spent.
-func _entangled(order: Order) -> Outcome:
+# What having another action done in this one's name comes to, at this one's price: an item's
+# effect when the item is used, an Action repeated. The other action is worked out free, at the
+# same aim, and everything it does is taken as this one's own.
+func lent(order: Order, action: Ability, battle: Battle) -> Outcome:
+	var inner: Order = Order.everyone(order.actor, action) if action.sweeping() \
+			else Order.on(order.actor, action, order.target)
+	inner.free = true
+	var done: Outcome = action.resolve(inner, battle)
+	if not done.valid:
+		return Outcome.refused(order)
 	var made: Outcome = Outcome.granted(order, 0 if order.free else price(order.actor))
-	made.entangled = true
-	made.doses.append(ElementChange.of(order.actor, &"bramble", -1, null, ENTANGLED))
-	return made
+	made.blows = done.blows
+	made.flows = done.flows
+	made.doses = done.doses
+	made.effects = done.effects
+	made.changes = done.changes
+	return made if not made.barren() else Outcome.refused(order)

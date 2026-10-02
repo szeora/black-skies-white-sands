@@ -34,6 +34,7 @@ func cycle(step: int) -> void:
 # Wires the close button and the strip, then starts hidden.
 func _ready() -> void:
 	shut.pressed.connect(func() -> void: closed.emit())
+	AudioManager.give_sound(shut, &"back")
 	strip.turned.connect(_on_turned)
 	strip.gather()
 	hide()

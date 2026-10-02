@@ -5,8 +5,15 @@ extends Node3D
 # ELEMENTS
 # =================================================================================================
 
+enum Motion { GROUND, SPRINT, DASH, AIR, SLIDE, SWIM }
+
+# -------------------------------------------------------------------------------------------------
+
 const GROUP: StringName = &"avatars"
+const INTERESTS: StringName = &"gaze_interests"
+const INTEREST_HEIGHT: float = 1.5
 const FEET: Array[StringName] = [&"LeftFoot", &"LeftToes", &"RightFoot", &"RightToes"]
+const SHOULDERS: Array[StringName] = [&"LeftUpperArm", &"RightUpperArm"]
 const LIMBS: Array[StringName] = [&"LeftFoot", &"RightFoot", &"LeftLowerLeg", &"RightLowerLeg",
 		&"Hips", &"LeftHand", &"RightHand"]
 const FLASH_TIME: float = 0.25
@@ -18,7 +25,7 @@ const NOD: float = 0.2
 const SHUDDER: float = 0.12
 const LUNGE_TIME: float = 0.75
 const CAST_TIME: float = 1.0
-const DEED_TIME: float = 0.5
+const ACT_TIME: float = 0.5
 const STEP_TIME: float = 0.25
 const LUNGE: float = 0.6
 const RISE: float = 0.5
@@ -40,17 +47,20 @@ const CLIPS: Dictionary[StringName, StringName] = {
 	&"slide_start": &"Slide_Start", &"slide": &"Slide", &"slide_end": &"Slide_Exit",
 	&"swim": &"Swim_Fwd", &"tread": &"Swim_Idle", &"wait": &"Idle_FoldArms",
 	&"squat": &"Crouch_Idle", &"guard": &"Sword_Idle", &"shield": &"Idle_Shield",
-	&"poise": &"NinjaJump_Idle", &"channel": &"Spell_Simple_Idle", &"lantern": &"Idle_Lantern",
+	&"poise": &"Sword_Block", &"channel": &"Spell_Simple_Idle", &"lantern": &"Idle_Lantern",
 	&"kneel": &"Fixing_Kneeling", &"torch": &"Idle_Torch", &"strike": &"Sword_Attack",
-	&"cast": &"Spell_Simple_Shoot", &"fall": &"Death01",
+	&"cast": &"Spell_Simple_Shoot", &"fall": &"Death01", &"aim": &"Pistol_Aim_Neutral",
+	&"dash": &"Shield_Dash_RM", &"sprint": &"Sprint", &"ride": &"Driving",
 }
 const BLEND_TIME: float = 0.2
 const WALK_FROM: float = 0.3
 const RUN_FROM: float = 3.2
 const WALK_PACE: float = 1.4
 const RUN_PACE: float = 4.2
+const SPRINT_PACE: float = 5.25
+const DASH_RATE: float = 1.5
 const PACE_EASE: float = 8.0
-const LEAP: float = 20.0
+const LEAP: float = 40.0
 const LYING: float = 0.25
 const STEEL: Color = Color(0.8, 0.82, 0.86)
 const STEEL_TINT: float = 0.45
@@ -59,6 +69,12 @@ const STEEL_GLOSS: float = 0.36
 const LEATHER_SHADE: float = 0.3
 const LEATHER_ROUGH: float = 0.75
 const JOINTS_UNDER: float = 0.2
+const SHADOW: Color = Color(0.03, 0.03, 0.04)
+const SHADOW_HUE: float = 0.05
+const SHADOW_JOINTS: float = 0.5
+const FLAT_JOINTS: float = 0.55
+const HIPS: StringName = &"Hips"
+const FLOAT_EASE: float = 4.0
 const SWIM_PITCH: float = 1.3
 const SWIM_TIP: float = 0.4
 const SWIM_BOB: float = 0.05
@@ -66,12 +82,13 @@ const SWIM_BOB_RATE: float = 2.2
 const SWIM_STROKE: float = 0.7
 const STROKE_SINK: float = 0.7
 const TREAD_SINK: float = 1.2
+const SHOULDER_CLEAR: float = 0.16
 const LAND_RATE: float = 1.8
 const CLIMB_LEAN: float = 0.35
 const DESCENT_LEAN: float = -0.2
 const LEAN_EASE: float = 6.0
 const RESTING: Array[StringName] = [&"wait", &"squat", &"guard", &"shield", &"poise", &"channel",
-		&"lantern", &"kneel", &"torch"]
+		&"lantern", &"kneel", &"torch", &"aim"]
 const REACT_CLIPS: Dictionary[StringName, StringName] = {
 	&"glad": &"cheer", &"grim": &"headShake",
 }
@@ -79,6 +96,8 @@ const REACT_CLIPS: Dictionary[StringName, StringName] = {
 # -------------------------------------------------------------------------------------------------
 
 @export var tint: Color = Color(0.6, 0.6, 0.6)
+@export var shadowed: bool = false
+@export var flat: bool = false
 
 # -------------------------------------------------------------------------------------------------
 
@@ -86,9 +105,12 @@ const REACT_CLIPS: Dictionary[StringName, StringName] = {
 @onready var nose: MeshInstance3D = %Nose
 
 var model: Node3D = null
+var steed: Creature = null
+var form: Creature = null
 var wetness: float = 0.0
+var surface: float = -INF
 var wet_line: float = 0.0
-var motion: StringName = &"ground"
+var motion: Motion = Motion.GROUND
 var grade: float = 0.0
 
 var _worn: PackedScene = null
@@ -110,8 +132,13 @@ var _swimming: bool = false
 var _skeleton: Skeleton3D = null
 var _feet: PackedInt32Array = PackedInt32Array()
 var _limbs: PackedInt32Array = PackedInt32Array()
+var _shoulders: PackedInt32Array = PackedInt32Array()
 var _bob: float = 0.0
 var _lean: LeanModifier = null
+var _gaze: GazeModifier = null
+var _astride: RideModifier = null
+var _hips: int = -1
+var _gazing_at: Vector3 = Vector3.INF
 var _sunk: float = 0.0
 var _settling: bool = false
 var _gestures: int = 0
@@ -133,6 +160,39 @@ static func model_for(one: Character) -> PackedScene:
 	var path: String = MALE_MODEL if one.gender == Character.Gender.MALE \
 			and ResourceLoader.exists(MALE_MODEL) else FEMALE_MODEL
 	return load(path) as PackedScene
+
+# Turns the head toward a point in the world, as far as a neck will go, easing there; INF lets it
+# settle back to straight ahead.
+func look_toward(point: Vector3) -> void:
+	_gazing_at = point
+	if _gaze != null:
+		_gaze.target = point
+	pass
+
+# Where the head is turned toward, INF for nowhere in particular.
+func looking_toward() -> Vector3:
+	return _gazing_at
+
+# Where others look when they glance at this body: about its eyes, by its size.
+func gaze_point() -> Vector3:
+	return global_position + Vector3.UP * INTEREST_HEIGHT * scale.y
+
+# The model a Nightmare is drawn with: its own once it has one, otherwise Y Bot (X Bot until Y
+# Bot's file is dropped in), which is drawn in black.
+static func model_for_nightmare(beast: Nightmare) -> PackedScene:
+	if beast == null:
+		return null
+	if beast.model != null:
+		return beast.model
+	return load(MALE_MODEL if ResourceLoader.exists(MALE_MODEL) else FEMALE_MODEL) as PackedScene
+
+# Dresses the body as a Nightmare: its model, a mannequin drawn in black with only a breath of
+# its own colour.
+func dress_nightmare(beast: Nightmare) -> void:
+	shadowed = true
+	wear(Avatar.model_for_nightmare(beast))
+	set_tint(beast.tint if beast != null else tint)
+	pass
 
 # Dresses the body as a Character: their model, painted their colour.
 func dress(one: Character) -> void:
@@ -158,8 +218,12 @@ func wear(scene: PackedScene) -> void:
 	_player = null
 	_skeleton = null
 	_lean = null
+	_gaze = null
+	_astride = null
+	_hips = -1
 	_feet = PackedInt32Array()
 	_limbs = PackedInt32Array()
+	_shoulders = PackedInt32Array()
 	_busy = false
 	shape.visible = scene == null
 	if scene == null:
@@ -178,21 +242,128 @@ func wear(scene: PackedScene) -> void:
 		_lean = LeanModifier.new()
 		_lean.name = "Lean"
 		_skeleton.add_child(_lean)
+		_gaze = GazeModifier.new()
+		_gaze.name = "Gaze"
+		_gaze.target = _gazing_at
+		_skeleton.add_child(_gaze)
 	_apply_colours()
 	set_alpha(_faded)
 	_pace = 0.0
 	_last = Vector3.INF
+	if steed != null:
+		_saddle()
+	model.visible = form == null
 	_stride()
 	pass
 
+# Puts the body on a mount, or takes it off one with none: the mount stands under it, walking and
+# galloping by its own pace, and the body sits astride it, reins in hand, riding its gait.
+func ride(kind: Beast) -> void:
+	if kind == null:
+		dismount()
+		return
+	if steed != null and steed.beast == kind:
+		return
+	dismount()
+	steed = Creature.new()
+	steed.name = "Steed"
+	add_child(steed)
+	steed.wear(kind)
+	steed.set_alpha(_faded)
+	_saddle()
+	pass
+
+# Takes the body off its mount, which goes, and stands it on its own feet again.
+func dismount() -> void:
+	if steed == null:
+		return
+	remove_child(steed)
+	steed.queue_free()
+	steed = null
+	if _astride != null:
+		_astride.queue_free()
+		_astride = null
+	if model != null:
+		model.position = Vector3.ZERO
+	pass
+
+# Throws the body from its mount: the mount falls where it stood, staying there whatever the
+# body does next, and fades over a time, and the body stands on its own feet.
+func unhorse(time: float) -> void:
+	if steed == null:
+		return
+	var fallen: Creature = steed
+	steed = null
+	if _astride != null:
+		_astride.queue_free()
+		_astride = null
+	if model != null:
+		model.position = Vector3.ZERO
+	var where: Transform3D = fallen.global_transform
+	fallen.top_level = true
+	fallen.global_transform = where
+	fallen.fall()
+	var fade: Tween = fallen.create_tween()
+	fade.tween_interval(time)
+	fade.tween_method(fallen.set_alpha, _faded, 0.0, time)
+	fade.tween_callback(fallen.queue_free)
+	pass
+
+# Whether the body is on a mount.
+func riding() -> bool:
+	return steed != null
+
+# How far over the ground a mounted body's own feet are carried: nothing on foot.
+func lift() -> float:
+	return model.position.y if steed != null and model != null else 0.0
+
+# Changes the body into a beast's shape, or back into its own with none: the beast stands in its
+# place and moves, strikes and falls for it.
+func shift(kind: Beast) -> void:
+	if kind == null:
+		unshift()
+		return
+	if form != null and form.beast == kind:
+		return
+	unshift()
+	form = Creature.new()
+	form.name = "Form"
+	add_child(form)
+	form.wear(kind)
+	form.set_alpha(_faded)
+	if model != null:
+		model.hide()
+	shape.hide()
+	pass
+
+# Changes the body back into its own shape.
+func unshift() -> void:
+	if form == null:
+		return
+	remove_child(form)
+	form.queue_free()
+	form = null
+	if model != null:
+		model.show()
+	shape.visible = model == null
+	pass
+
+# Whether the body wears a beast's shape.
+func shifted() -> bool:
+	return form != null
+
 # Starts or stops swimming: the swimming clips while it lasts (a stroke under way, the body sunk
 # to lie along the surface; treading water at rest, sunk to the shoulders), or, for a model
-# without them, the body laid along the water, tipping over a moment.
+# without them, the body laid along the water, tipping over a moment. A mounted body keeps its
+# seat while its mount swims under it, and one in a beast's shape swims as the beast
+# (`_float()`).
 func set_swimming(on: bool) -> void:
 	if on == _swimming:
 		return
 	_swimming = on
-	set_motion(&"swim" if on else &"ground")
+	set_motion(Motion.SWIM if on else Motion.GROUND)
+	if steed != null or form != null:
+		return
 	var puppet: Node3D = _puppet()
 	var tip: Tween = create_tween()
 	var laid: bool = on and _clip(&"swim").is_empty()
@@ -202,34 +373,41 @@ func set_swimming(on: bool) -> void:
 		tip.parallel().tween_property(puppet, ^"position:y", _rest_height(), SWIM_TIP)
 	pass
 
-# Tells the body how it is moving, so it plays the clip for it: `ground` (standing, walking or
-# running, leaning into a slope by its `slope`, rise over run along the way it goes), `air` (a
-# jump or a fall), `slide` or `swim`. Starting a slide and landing from a jump or a slide play
-# their own short clips.
-func set_motion(state: StringName, slope: float = 0.0) -> void:
+# Tells the body how it is moving, so it plays the clip for it: `GROUND` (standing, walking or
+# running, leaning into a slope by its `slope`, rise over run along the way it goes), `SPRINT`
+# (running flat out), `DASH` (a burst, on the ground or in the air), `AIR` (a jump or a fall),
+# `SLIDE` or `SWIM`. Starting a slide and landing from a jump or a slide play their own short
+# clips; a dash cuts through whatever was playing.
+func set_motion(state: Motion, slope: float = 0.0) -> void:
 	grade = slope
 	if state == motion:
 		return
-	var was: StringName = motion
+	var was: Motion = motion
 	motion = state
-	if state == &"slide":
+	if state == Motion.DASH:
+		_busy = false
+		_gestures += 1
+	elif state == Motion.SLIDE:
 		_gesture(&"slide_start")
-	elif was == &"slide" and state == &"ground":
+	elif was == Motion.SLIDE and state == Motion.GROUND:
 		_gesture(&"slide_end", false, true)
-	elif was == &"air" and state == &"ground":
+	elif was == Motion.AIR and state == Motion.GROUND:
 		_gesture(&"jump_land", false, true, LAND_RATE)
 	pass
 
-# Springs into a jump: the take-off, then the jump's own loop until the body lands.
+# Springs into a jump: the take-off, then the jump's own loop until the body lands. A mounted
+# body keeps its seat while its mount jumps.
 func leap() -> void:
-	motion = &"air"
-	_gesture(&"jump_start", false, false, LAND_RATE)
+	motion = Motion.AIR
+	if steed == null and form == null:
+		_gesture(&"jump_start", false, false, LAND_RATE)
 	pass
 
-# Holds a pose while the body stands still, for a party waiting on its leader: `wait` (arms
-# folded), `squat`, `guard` (a fighter's ready stance), `shield` (a shield held up), `poise` (low
-# and ready to spring), `channel` (a spell held in the hands), `lantern` or `torch` (a light held
-# up) or `kneel`; none, empty, stands idle as usual. Each loops.
+# Holds a pose while the body stands still, for a party waiting on its leader or a fighter readying
+# an action: `wait` (arms folded), `squat`, `guard` (a fighter's ready stance), `shield` (a shield
+# held up), `poise` (low and ready to spring), `channel` (a spell held in the hands), `lantern` or
+# `torch` (a light held up), `kneel` or `aim` (a hand held out); none, empty, stands idle as usual.
+# Each loops.
 func rest(pose: StringName) -> void:
 	_resting = pose
 	pass
@@ -246,7 +424,7 @@ func is_swimming() -> bool:
 # for the capsule, or a model without feet on the humanoid skeleton.
 func feet() -> PackedVector3Array:
 	var found: PackedVector3Array = PackedVector3Array()
-	if _skeleton == null or _feet.size() < FEET.size():
+	if _skeleton == null or _feet.size() < FEET.size() or steed != null or form != null:
 		return found
 	for bone: int in _feet:
 		found.append(_skeleton.global_transform * _skeleton.get_bone_global_pose(bone).origin)
@@ -257,7 +435,7 @@ func feet() -> PackedVector3Array:
 # skeleton.
 func limbs() -> PackedVector3Array:
 	var found: PackedVector3Array = PackedVector3Array()
-	if _skeleton == null or _limbs.size() < LIMBS.size():
+	if _skeleton == null or _limbs.size() < LIMBS.size() or steed != null or form != null:
 		return found
 	for bone: int in _limbs:
 		found.append(_skeleton.global_transform * _skeleton.get_bone_global_pose(bone).origin)
@@ -274,6 +452,10 @@ func set_tint(color: Color) -> void:
 # Fades the body, switching its materials to alpha only while it is needed, and its rim with it.
 func set_alpha(alpha: float) -> void:
 	_faded = alpha
+	if steed != null:
+		steed.set_alpha(alpha)
+	if form != null:
+		form.set_alpha(alpha)
 	if _skin == null:
 		return
 	shape.set_instance_shader_parameter(&"fade", alpha)
@@ -306,6 +488,8 @@ func faded() -> float:
 
 # Blinks the body a colour and back, glowing past the bloom threshold, for a hit or a heal.
 func flash(color: Color) -> void:
+	if form != null:
+		form.flash(color)
 	if _skin == null:
 		return
 	var beat: Tween = create_tween()
@@ -318,17 +502,20 @@ func flash(color: Color) -> void:
 	pass
 
 # A small gesture in a conversation: a hop for glad, a shudder for grim, a nod otherwise, or the
-# model's own clip for it where it has one.
+# model's own clip for it where it has one, which the body drops the moment it walks on (a pack
+# that shakes its head at the party and then runs at them runs, it does not glide).
 func react(mood: StringName) -> void:
-	if _gesture(REACT_CLIPS.get(mood, &"agree")) > 0.0:
+	if form != null:
+		return
+	if _gesture(REACT_CLIPS.get(mood, &"agree"), false, true) > 0.0:
 		return
 	var puppet: Node3D = _puppet()
-	var rest: float = _rest_height()
+	var rest_height: float = _rest_height()
 	var beat: Tween = create_tween()
 	match mood:
 		&"glad":
-			beat.tween_property(puppet, "position:y", rest + HOP, REACT_TIME * 0.5)
-			beat.tween_property(puppet, "position:y", rest, REACT_TIME * 0.5)
+			beat.tween_property(puppet, "position:y", rest_height + HOP, REACT_TIME * 0.5)
+			beat.tween_property(puppet, "position:y", rest_height, REACT_TIME * 0.5)
 		&"grim":
 			for side: float in [SHUDDER, -SHUDDER, 0.0]:
 				beat.tween_property(puppet, "rotation:z", side, REACT_TIME / 3.0)
@@ -337,17 +524,34 @@ func react(mood: StringName) -> void:
 			beat.tween_property(puppet, "rotation:x", 0.0, REACT_TIME * 0.5)
 	pass
 
+# How long the animation for an action lasts, playing nothing: the model's own clip where it has
+# one, the placeholder motion's time otherwise.
+func mood_time(mood: StringName) -> float:
+	if mood == &"stride":
+		return STEP_TIME
+	if form != null:
+		return LUNGE_TIME if mood == &"strike" else ACT_TIME
+	if mood == &"strike" or mood == &"cast":
+		var playing: StringName = _clip(mood)
+		if not playing.is_empty():
+			return _player.get_animation(playing).length
+		return LUNGE_TIME if mood == &"strike" else CAST_TIME
+	return ACT_TIME
+
 # Plays the animation for an action and returns how long it lasts: the model's own clip named for
 # it where it has one, the placeholder motion otherwise.
 func play_mood(mood: StringName) -> float:
 	if mood == &"stride":
 		return STEP_TIME
+	if form != null:
+		form.act(&"strike")
+		return LUNGE_TIME if mood == &"strike" else ACT_TIME
 	if mood == &"strike" or mood == &"cast":
 		var length: float = _gesture(mood)
 		if length > 0.0:
 			return length
 	var puppet: Node3D = _puppet()
-	var rest: float = _rest_height()
+	var rest_height: float = _rest_height()
 	var beat: Tween = create_tween()
 	match mood:
 		&"strike":
@@ -357,18 +561,23 @@ func play_mood(mood: StringName) -> float:
 					.set_trans(Tween.TRANS_SINE)
 			return LUNGE_TIME
 		&"cast":
-			beat.tween_property(puppet, "position:y", rest + RISE, CAST_TIME * 0.4) \
+			beat.tween_property(puppet, "position:y", rest_height + RISE, CAST_TIME * 0.4) \
 					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-			beat.tween_property(puppet, "position:y", rest, CAST_TIME * 0.6) \
+			beat.tween_property(puppet, "position:y", rest_height, CAST_TIME * 0.6) \
 					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 			return CAST_TIME
-	beat.tween_property(puppet, "rotation:x", -NOD, DEED_TIME * 0.4)
-	beat.tween_property(puppet, "rotation:x", 0.0, DEED_TIME * 0.6)
-	return DEED_TIME
+	beat.tween_property(puppet, "rotation:x", -NOD, ACT_TIME * 0.4)
+	beat.tween_property(puppet, "rotation:x", 0.0, ACT_TIME * 0.6)
+	return ACT_TIME
 
 # Lays the body on its side over a time, for a fall: the model's fall clip where it has one, held
 # at its end.
 func topple(time: float) -> void:
+	if form != null:
+		form.fall()
+		return
+	if steed != null:
+		steed.fall()
 	if _gesture(&"fall", true) > 0.0:
 		return
 	var fall: Tween = create_tween()
@@ -404,14 +613,18 @@ func _ready() -> void:
 	pass
 
 # Measures how fast the body is going, as drawn, and walks, runs or stands the model to match,
-# leaning into a steep slope; bobs it on the water while it swims; and cuts a landing short once
-# it walks on.
+# leaning into a steep slope; bobs it on the water while it swims, never so low that its shoulders
+# go under the surface; and cuts a landing short once it walks on.
 func _process(delta: float) -> void:
-	if _swimming:
+	if steed != null:
+		_float(steed, delta)
+	elif form != null:
+		_float(form, delta)
+	elif _swimming:
 		_bob += delta * SWIM_BOB_RATE
 		var sink: float = 0.0
 		if not _clip(&"swim").is_empty():
-			sink = STROKE_SINK if _pace > WALK_FROM else TREAD_SINK
+			sink = minf(STROKE_SINK if _pace > WALK_FROM else TREAD_SINK, _deepest_sink())
 		_sunk = lerpf(_sunk, sink, 1.0 - exp(-PACE_EASE * delta * 0.5))
 		_puppet().position.y = _rest_height() + sin(_bob) * SWIM_BOB - _sunk
 	if _player == null or delta <= 0.0:
@@ -425,7 +638,7 @@ func _process(delta: float) -> void:
 	if _busy and _settling and _pace > WALK_FROM:
 		_busy = false
 	if _lean != null:
-		var walking: bool = motion == &"ground" and _pace > WALK_FROM
+		var walking: bool = (motion == Motion.GROUND or motion == Motion.SPRINT) and _pace > WALK_FROM
 		var goal: float = 0.0
 		if walking:
 			goal = CLIMB_LEAN * smoothstep(0.15, 0.5, grade) \
@@ -433,23 +646,65 @@ func _process(delta: float) -> void:
 		_lean.lean = lerpf(_lean.lean, goal, 1.0 - exp(-LEAN_EASE * delta))
 	if not _busy:
 		_stride()
+	if steed != null:
+		_sit()
+	if form != null:
+		form.airborne = motion == Motion.AIR
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
+# Floats the mount under the body, or the beast it has become, while it swims: its feet as deep
+# under the surface as that creature swims, paddling; and on its feet again on land.
+func _float(creature: Creature, delta: float) -> void:
+	creature.afloat = _swimming
+	var sunk: float = 0.0
+	if _swimming and is_finite(surface):
+		sunk = minf(surface - creature.swim_depth() - global_position.y, 0.0)
+	creature.position.y = lerpf(creature.position.y, sunk, minf(FLOAT_EASE * delta, 1.0))
+	pass
+
+# Keeps a mounted body in its saddle: its hips over the bone of the mount that carries the seat,
+# as the gait moves it, the mount in the air while the body is.
+func _sit() -> void:
+	steed.airborne = motion == Motion.AIR
+	if model == null:
+		return
+	var seat: Vector3 = steed.seat_point()
+	if _skeleton == null or _hips < 0:
+		model.global_position = seat
+		return
+	var hips: Vector3 = _skeleton.global_transform * _skeleton.get_bone_global_pose(_hips).origin
+	model.global_position += seat - hips
+	pass
+
+# Sits the model astride: the modifier that turns its legs round the mount.
+func _saddle() -> void:
+	if _skeleton == null or _astride != null:
+		return
+	_astride = RideModifier.new()
+	_astride.name = "Astride"
+	_skeleton.add_child(_astride)
+	pass
+
 # Finds the model's humanoid skeleton and the bones of its feet, if it has them.
 func _find_feet(figure: Node3D) -> void:
 	_skeleton = figure.find_child("GeneralSkeleton", true, false) as Skeleton3D
 	if _skeleton == null:
 		return
+	_hips = _skeleton.find_bone(HIPS)
 	for called: StringName in LIMBS:
 		var limb: int = _skeleton.find_bone(called)
 		if limb < 0:
 			_limbs = PackedInt32Array()
 			break
 		_limbs.append(limb)
+	for called: StringName in SHOULDERS:
+		var joint: int = _skeleton.find_bone(called)
+		if joint >= 0:
+			_shoulders.append(joint)
 	for called: StringName in FEET:
 		var bone: int = _skeleton.find_bone(called)
 		if bone < 0:
@@ -457,6 +712,18 @@ func _find_feet(figure: Node3D) -> void:
 			return
 		_feet.append(bone)
 	pass
+
+# The most the swimming body may sink before its shoulders go under the surface, as it is posed
+# now: the height of the shoulders over the model's own feet, set against how far the surface
+# stands over the body's origin. Unbounded without a surface or shoulders to measure.
+func _deepest_sink() -> float:
+	if model == null or _skeleton == null or _shoulders.is_empty() or not is_finite(surface):
+		return INF
+	var high: float = 0.0
+	for joint: int in _shoulders:
+		high += (_skeleton.global_transform * _skeleton.get_bone_global_pose(joint).origin).y
+	var over_feet: float = high / float(_shoulders.size()) - model.global_position.y
+	return over_feet + sin(_bob) * SWIM_BOB - (surface - global_position.y) - SHOULDER_CLEAR
 
 # What moves for a placeholder motion: the model's own node, or the capsule.
 func _puppet() -> Node3D:
@@ -493,13 +760,20 @@ func _take_materials(figure: Node3D) -> void:
 	pass
 
 # Paints a mannequin's materials in the tint, so each Character's stands apart: its plates steel
-# washed with the tint, its joints the tint darkened to leather. A Character's own model keeps its
-# own colours. The fade is kept.
+# washed with the tint, its joints the tint darkened to leather; a Nightmare's (`shadowed`) black,
+# its plates touched with a little of the tint and its joints darker still; a summoned one's
+# (`flat`) the tint outright, its joints a shade darker. A model of its own keeps its own colours.
+# The fade is kept.
 func _apply_colours() -> void:
 	for index: int in range(_paints.size()):
 		var own: Color = _colours[index]
 		var shown: Color = own
-		if _mannequin:
+		if _mannequin and shadowed:
+			var black: Color = SHADOW.lerp(tint, SHADOW_HUE)
+			shown = black if own.get_luminance() >= JOINTS_UNDER else black * SHADOW_JOINTS
+		elif _mannequin and flat:
+			shown = tint if own.get_luminance() >= JOINTS_UNDER else tint * FLAT_JOINTS
+		elif _mannequin:
 			shown = STEEL.lerp(tint, STEEL_TINT) if own.get_luminance() >= JOINTS_UNDER \
 					else tint * LEATHER_SHADE
 		_paints[index].albedo_color = Color(shown, _faded)
@@ -552,17 +826,17 @@ static func _shared_moves() -> AnimationLibrary:
 
 # Adds an imported model's clips to the shared moves: all of them under their own names, or, when
 # a name is given, its first clip under that name, in place of any clip already called so.
-static func _borrow_clips(scene: PackedScene, renamed: StringName) -> void:
+static func _borrow_clips(scene: PackedScene, clip_name: StringName) -> void:
 	var figure: Node = scene.instantiate() if scene != null else null
 	if figure == null:
 		return
 	for node: Node in figure.find_children("*", "AnimationPlayer", true, false):
 		var player: AnimationPlayer = node as AnimationPlayer
 		var clips: PackedStringArray = player.get_animation_list()
-		if not renamed.is_empty() and not clips.is_empty():
-			if _moves.has_animation(renamed):
-				_moves.remove_animation(renamed)
-			_moves.add_animation(renamed, player.get_animation(clips[0]))
+		if not clip_name.is_empty() and not clips.is_empty():
+			if _moves.has_animation(clip_name):
+				_moves.remove_animation(clip_name)
+			_moves.add_animation(clip_name, player.get_animation(clips[0]))
 			break
 		for called: String in clips:
 			if not _moves.has_animation(StringName(called.get_file())):
@@ -585,19 +859,31 @@ func _clip(called: StringName) -> StringName:
 			return borrowed
 	return called if _player.has_animation(called) else &""
 
-# Plays the clip for how the body is moving: in the air the jump's loop, sliding the slide's; in
-# the water a stroke under way or treading water at rest (the walk, for a model without them); on
-# the ground a run, a walk or standing by its pace, its step matched to its pace, and standing
-# still the pose it rests in, if any.
+# Plays the clip for how the body is moving: dashing the dash's burst, in the air the jump's loop,
+# sliding the slide's; in the water a stroke under way or treading water at rest (the walk, for a
+# model without them); running flat out the sprint; on the ground a run, a walk or standing by
+# its pace, its step matched to its pace, and standing still the pose it rests in, if any.
 func _stride() -> void:
 	var clip: StringName = &"idle"
 	var rate: float = 1.0
+	if steed != null and not _clip(&"ride").is_empty():
+		var seated: StringName = _clip(&"ride")
+		if _player.current_animation != seated:
+			_player.play(seated, BLEND_TIME)
+		_player.speed_scale = 1.0
+		return
 	match motion:
-		&"air":
+		Motion.DASH:
+			clip = &"dash"
+			rate = DASH_RATE
+		Motion.AIR:
 			clip = &"jump"
-		&"slide":
+		Motion.SLIDE:
 			clip = &"slide"
-		&"swim":
+		Motion.SPRINT:
+			clip = &"sprint" if _pace > WALK_FROM else &"idle"
+			rate = _pace / SPRINT_PACE
+		Motion.SWIM:
 			clip = &"swim" if _pace > WALK_FROM or _clip(&"tread").is_empty() else &"tread"
 			if _clip(clip).is_empty():
 				clip = &"walk"
@@ -623,7 +909,8 @@ func _stride() -> void:
 
 # Plays a one-off clip if the model has it, holding off the walking until it ends (or for good,
 # when held, or until the body walks on, when `settling`), at a rate, and returns how long it
-# lasts: nothing without the clip.
+# lasts: nothing without the clip. Asked for again while it plays, it starts over: a second
+# swing is seen as one.
 func _gesture(called: StringName, held: bool = false, settling: bool = false,
 		rate: float = 1.0) -> float:
 	var playing: StringName = _clip(called)
@@ -635,7 +922,10 @@ func _gesture(called: StringName, held: bool = false, settling: bool = false,
 	_gestures += 1
 	var mine: int = _gestures
 	_player.speed_scale = rate
+	var again: bool = _player.current_animation == playing
 	_player.play(playing, BLEND_TIME)
+	if again:
+		_player.seek(0.0, true)
 	if not held:
 		var wait: Tween = create_tween()
 		wait.tween_interval(length)

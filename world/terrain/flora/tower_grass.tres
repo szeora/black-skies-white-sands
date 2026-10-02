@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_flora")
 display_name = "Tower Grass"
-density = 6.0
+density = 10.0
 spread = 7.0
 blades = 16
 patch_reach = 0.3

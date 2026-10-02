@@ -1,15 +1,15 @@
 [gd_resource type="Resource" script_class="Element" format=3]
 
 [ext_resource type="Script" path="res://battle/elements/element.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/conditions/blaze.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 key = &"fire"
 display_name = "Fire"
-blurb = "Each stack burns one Life every time the bearer uses an Action, Spell or Defiance."
+blurb = "Bursts into Blaze on the target: it burns a share of its Life every turn, longer and harder for every stack burst."
 tint = Color(1.0, 0.45, 0.2, 1)
-effect = 2
-bane = true
-decay = 1
-worth = 3.0
 attribute = 2
+condition = ExtResource("2")
+heals = false
+worth = 3.0
