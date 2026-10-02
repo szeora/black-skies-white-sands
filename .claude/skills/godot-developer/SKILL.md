@@ -72,6 +72,8 @@ Full rules with examples in `references/gdscript-style.md`. The short form:
 Details in `references/scene-and-resource.md`. The short form:
 
 - **One-word node names** (`Body`, `Machine`, `Grid`); duplicates take a number.
+- **The interface's look lives in the `Theme`**, never in per-node overrides or StyleBoxes built in
+  scripts; count them before an overhaul and drive the count to zero.
 - **`unique_name_in_owner` for anything a script reaches**, then `%Name` — and remember `%Name`
   returns null if that flag is not set.
 - **A folder's general script sits at its root** (`entities/entity.gd`), subfolders hold families of

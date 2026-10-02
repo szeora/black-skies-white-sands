@@ -5,9 +5,6 @@ extends SettingsPage
 # ELEMENTS
 # =================================================================================================
 
-const CLASH_TINT: Color = Color(0.94, 0.34, 0.32)
-const CALM_TINT: Color = Color(0.92, 0.90, 0.96)
-const LISTEN_TINT: Color = Color(1.0, 0.84, 0.24)
 const LISTEN_NOTE: String = "Press a key or mouse button for %s"
 const CALM_NOTE: String = "Pick a line, then press what you want on it."
 const CLASH_NOTE: String = "Red lines answer to the same input."
@@ -61,8 +58,8 @@ func repaint() -> void:
 		var clash: bool = Settings.clashes(action)
 		tangled = tangled or clash
 		pip.text = "…" if action == _listening else Settings.label_for(action)
-		pip.add_theme_color_override(&"font_color", LISTEN_TINT if action == _listening
-				else (CLASH_TINT if clash else CALM_TINT))
+		pip.theme_type_variation = &"Listening" if action == _listening \
+				else (&"Warned" if clash else &"")
 	if _listening != &"":
 		note.text = tr(LISTEN_NOTE) % tr(Settings.NAMES.get(_listening, String(_listening)))
 	else:

@@ -11,8 +11,6 @@ signal changed()
 # -------------------------------------------------------------------------------------------------
 
 const FACE_SIZE: float = 56.0
-const IN_TINT: Color = Palette.GOLD
-const OUT_TINT: Color = Color(0.72, 0.70, 0.78)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -77,7 +75,8 @@ func _row(one: Character) -> HBoxContainer:
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.custom_minimum_size = Vector2(160.0, 48.0)
 	pip.text = tr("With you") if one.in_party else tr("At the tower")
-	pip.add_theme_color_override(&"font_color", IN_TINT if one.in_party else OUT_TINT)
+	pip.toggle_mode = true
+	pip.set_pressed_no_signal(one.in_party)
 	pip.disabled = one == _save_data.leader()
 	pip.pressed.connect(_on_toggled.bind(one))
 	row.add_child(pip)

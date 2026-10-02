@@ -7,22 +7,6 @@
 [ext_resource type="PackedScene" path="res://interface/settings/keys.tscn" id="5_keys"]
 [ext_resource type="PackedScene" path="res://interface/settings/language.tscn" id="6_language"]
 
-[sub_resource type="StyleBoxFlat" id="Style_panel"]
-bg_color = Color(0.08, 0.06, 0.12, 0.98)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.45, 0.38, 0.55, 1)
-content_margin_left = 32.0
-content_margin_top = 24.0
-content_margin_right = 32.0
-content_margin_bottom = 24.0
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
 [node name="Settings" type="PanelContainer"]
 anchors_preset = 8
 anchor_left = 0.5
@@ -33,15 +17,14 @@ offset_left = -560.0
 offset_top = -440.0
 offset_right = 560.0
 offset_bottom = 440.0
-theme_override_styles/panel = SubResource("Style_panel")
 script = ExtResource("1_tune")
 
 [node name="Frame" type="VBoxContainer" parent="."]
 theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Frame"]
-theme_override_font_sizes/font_size = 32
 text = "Settings"
+theme_type_variation = &"Display"
 
 [node name="Strip" type="HBoxContainer" parent="Frame" node_paths=PackedStringArray("pages")]
 unique_name_in_owner = true
@@ -50,9 +33,8 @@ script = ExtResource("2_pockets")
 pages = NodePath("../Pages")
 
 [node name="Hint" type="Label" parent="Frame"]
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 15
 text = "Z and C turn the pockets"
+theme_type_variation = &"Note"
 
 [node name="Pages" type="Control" parent="Frame"]
 unique_name_in_owner = true
@@ -76,5 +58,4 @@ layout_mode = 1
 [node name="Shut" type="Button" parent="Frame"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
-theme_override_font_sizes/font_size = 20
 text = "Close"

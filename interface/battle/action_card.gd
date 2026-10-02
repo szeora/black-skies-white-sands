@@ -2,29 +2,24 @@ class_name ActionCard
 extends Button
 
 # One action laid out as a wide card on a page of the battle menu, the way Expedition 33 lays out
-# its skills: the key that takes it up, its name, whom it is aimed at and its price along the
-# top, and what it does in plain words under that with every keyword coloured
-# (Glossary). Looked at (`look()`), it is lit and edged; barred, dimmed with the reason across
-# its foot; empty, it is a faint frame holding its place. It never takes the keyboard focus: the
-# menu's own keys pick it. Its flavour and the keyword boxes are shown beside the page by the
-# HUD.
+# its skills and the class cards lay out an ability: a ledger down its left side with the key
+# that takes it up and its price under it (a disc for every Power, a star for every Essence), and
+# beside it its name, whom it is aimed at and what it does in plain words, every keyword in bold
+# behind a dot of its colour (Glossary). Looked at (`look()`), it turns over onto the sand;
+# barred, it is dimmed with the reason across its foot; empty, it is a quiet plate holding its
+# place. It never takes the keyboard focus: the menu's own keys pick it. Its flavour and the
+# keyword boxes are shown beside the page by the HUD.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 const WIDE: float = 528.0
-const HIGH: float = 96.0
-const FACE: Color = Color(0.1, 0.08, 0.15, 0.94)
-const LIT: Color = Color(0.17, 0.14, 0.24, 0.97)
-const EDGE: Color = Color(0.36, 0.32, 0.46)
-const HELD_EDGE: Color = Palette.GOLD
-const TEXT: Color = Color(0.9, 0.9, 0.94)
-const FAINT: Color = Color(0.64, 0.62, 0.72)
-const BARRED: Color = Color(0.84, 0.5, 0.52)
-const NAME_SIZE: int = 18
-const LINE_SIZE: int = 14
-const SMALL_SIZE: int = 12
+const HIGH: float = 88.0
+const LEDGER_WIDE: float = 56.0
+const PIPS_ACROSS: int = 3
+const EMPTY_ALPHA: float = 0.6
+const BARRED_ALPHA: float = 0.6
 
 # -------------------------------------------------------------------------------------------------
 
@@ -32,55 +27,64 @@ var title: String = ""
 var summary: String = ""
 var flavour: String = ""
 var reason: String = ""
+var cost: int = 0
+var essence_cost: int = 0
 
+var _row: HBoxContainer = null
 var _cap: Label = null
 var _called: Label = null
-var _price: Label = null
 var _aim: Label = null
 var _does: RichTextLabel = null
 var _barred: Label = null
+var _power: Pips = null
+var _essence: Pips = null
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Lays an action out on the card: its name, its price in the colour of the pool it is paid from,
-# whom it is aimed at, what it does and its flavour.
-func fill(called: String, price: String, price_tint: Color, aim: String, does: String,
+# Lays an action out on the card: its name, its price in Power and in Essence, whom it is aimed
+# at, what it does and its flavour.
+func fill(called: String, power: int, essence: int, aim: String, does: String,
 		lore: String) -> void:
 	title = called
 	summary = does
 	flavour = lore if lore != does else ""
+	cost = power
+	essence_cost = essence
 	_called.text = called
-	_price.text = price
-	_price.add_theme_color_override(&"font_color", price_tint)
+	_called.theme_type_variation = &"Strong"
+	_power.show_count(power, power)
+	_essence.show_count(essence, essence)
 	_aim.text = aim.to_upper()
 	_does.text = Glossary.marked(does)
 	pass
 
-# Writes the key that takes this card up in its cap.
+# Writes the key that takes this card up in its ledger.
 func key(prompt: String) -> void:
 	_cap.text = prompt
 	pass
 
-# Lights the card as the one being looked at, or lets it rest.
+# Turns the card over onto the sand as the one being looked at, or back.
 func look(on: bool) -> void:
-	add_theme_stylebox_override(&"normal", _skin(LIT, HELD_EDGE.lerp(TEXT, 0.4), 2) if on
-			else _skin(FACE, EDGE, 1))
+	Widgets.set_sand(self, on)
 	pass
 
-# Empties the card: a faint frame with only its key, holding the place of an action not yet there.
+# Empties the card: a quiet plate with only its key, holding the place of an action not yet there.
 func leave_empty(word: String) -> void:
 	title = ""
 	summary = ""
 	flavour = ""
+	cost = 0
+	essence_cost = 0
 	_called.text = word
-	_called.add_theme_color_override(&"font_color", FAINT)
-	_price.text = ""
+	_called.theme_type_variation = &"StrongQuiet"
+	_power.show_count(0, 0)
+	_essence.show_count(0, 0)
 	_aim.text = ""
 	_does.text = ""
 	disabled = true
-	modulate.a = 0.45
+	modulate.a = EMPTY_ALPHA
 	pass
 
 # Bars the card with a reason across its foot, or clears it with none.
@@ -90,56 +94,58 @@ func bar(why: String) -> void:
 	tooltip_text = why
 	_barred.text = why
 	_barred.visible = not why.is_empty()
-	modulate.a = 0.62 if disabled else 1.0
+	modulate.a = BARRED_ALPHA if disabled else 1.0
 	pass
 
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Builds the card's face and its looks for every state.
+# Builds the card: the ledger with its key and price, and the body with the words.
 func _init() -> void:
 	custom_minimum_size = Vector2(WIDE, HIGH)
 	focus_mode = Control.FOCUS_NONE
 	clip_contents = true
-	for state: StringName in [&"normal", &"disabled"]:
-		add_theme_stylebox_override(state, _skin(FACE, EDGE, 1))
-	add_theme_stylebox_override(&"hover", _skin(LIT, EDGE, 1))
-	add_theme_stylebox_override(&"pressed", _skin(LIT, HELD_EDGE, 3))
-	var frame: MarginContainer = MarginContainer.new()
-	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side: StringName in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
-		frame.add_theme_constant_override(side, 10)
-	add_child(frame)
+	theme_type_variation = &"Card"
+	var row: HBoxContainer = HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override(&"separation", 0)
+	row.minimum_size_changed.connect(_fit)
+	add_child(row)
+	_row = row
+	row.add_child(_ledger())
+	var body: MarginContainer = MarginContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: StringName in [&"margin_left", &"margin_right"]:
+		body.add_theme_constant_override(side, 12)
+	body.add_theme_constant_override(&"margin_top", 6)
+	body.add_theme_constant_override(&"margin_bottom", 8)
+	row.add_child(body)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override(&"separation", 4)
-	frame.add_child(column)
+	column.add_theme_constant_override(&"separation", 2)
+	body.add_child(column)
 	var top: HBoxContainer = HBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_theme_constant_override(&"separation", 12)
 	column.add_child(top)
-	_cap = _label(NAME_SIZE, HELD_EDGE)
-	top.add_child(_cap)
-	_called = _label(NAME_SIZE, TEXT)
+	_called = Widgets.text_in("", &"Strong")
 	top.add_child(_called)
-	_aim = _label(SMALL_SIZE, FAINT)
+	_aim = Widgets.text_in("", &"Caption")
 	_aim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_aim.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_aim.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(_aim)
-	_price = _label(NAME_SIZE, TEXT)
-	top.add_child(_price)
 	_does = RichTextLabel.new()
+	_does.theme_type_variation = &"CardText"
 	_does.bbcode_enabled = true
 	_does.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_does.fit_content = true
 	_does.scroll_active = false
 	_does.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_does.add_theme_font_size_override(&"normal_font_size", LINE_SIZE)
-	_does.add_theme_color_override(&"default_color", TEXT)
 	column.add_child(_does)
-	_barred = _label(SMALL_SIZE, BARRED)
+	_barred = Widgets.text_in("", &"Barred")
 	_barred.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_barred.visible = false
 	column.add_child(_barred)
@@ -149,20 +155,37 @@ func _init() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# One line of the card's text, at a size and colour, letting the mouse through to the card.
-func _label(font_size: int, tint: Color) -> Label:
-	var line: Label = Label.new()
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_theme_font_size_override(&"font_size", font_size)
-	line.add_theme_color_override(&"font_color", tint)
-	return line
+# Grows the card to hold its words: a button sizes itself by its own text, never by what it holds.
+func _fit() -> void:
+	custom_minimum_size = Vector2(WIDE, maxf(HIGH, _row.get_combined_minimum_size().y))
+	pass
 
-# The card's panel in one state: a fill, an edge and its width, rounded.
-func _skin(fill_tint: Color, edge: Color, width: int) -> StyleBoxFlat:
-	var skin: StyleBoxFlat = StyleBoxFlat.new()
-	skin.bg_color = fill_tint
-	skin.border_color = edge
-	skin.set_border_width_all(width)
-	skin.set_corner_radius_all(8)
-	skin.draw_center = fill_tint.a > 0.0
-	return skin
+# The ledger down the card's left side, on the sky whichever ground the card is on: the key that
+# takes it up, and its price in Power, then in Essence.
+func _ledger() -> PanelContainer:
+	var ledger: PanelContainer = PanelContainer.new()
+	ledger.name = "Ledger"
+	ledger.theme = Widgets.SKY
+	ledger.theme_type_variation = &"Ledger"
+	ledger.custom_minimum_size = Vector2(LEDGER_WIDE, 0.0)
+	ledger.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stack: VBoxContainer = VBoxContainer.new()
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override(&"separation", 8)
+	ledger.add_child(stack)
+	_cap = Widgets.key_cap("")
+	_cap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stack.add_child(_cap)
+	_power = Pips.new()
+	_power.name = "Power"
+	_power.per_row = PIPS_ACROSS
+	_power.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stack.add_child(_power)
+	_essence = Pips.new()
+	_essence.name = "Essence"
+	_essence.look = Pips.Look.STAR
+	_essence.per_row = PIPS_ACROSS
+	_essence.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stack.add_child(_essence)
+	return ledger

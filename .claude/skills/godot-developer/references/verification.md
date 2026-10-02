@@ -126,6 +126,19 @@ shaders settle, then save. On macOS the file lands in
 
 Check anything anchored or font-measured at **two different window sizes**.
 
+**Shooting a scene through a temporary look probe**: register it as the last autoload in a copy
+step that restores `project.godot` on exit (a shell `trap`), run windowed with `--resolution`,
+have the probe drive the scene (change it, open a page, inject an `InputEventKey` to pass a
+"press any button"), save PNGs to a scratch folder named by an environment variable, then quit.
+macOS has no `timeout`; `perl -e 'alarm shift; exec @ARGV' 240 "$GODOT" ...` is the watchdog.
+
+On macOS, `sips -Z 1600 shot.png --out small.png` shrinks a screenshot of several megabytes
+before it is read, and `qlmanage -t -s 1600 -o <dir> file.pdf` renders a PDF's first page to a
+PNG when no PDF tool is installed (a designer's reference sheet, say). Looking up a reference
+game on the web returns words, not pictures: image galleries come back empty and portfolio and
+blog hosts often refuse the fetch, so what is said about its look rests on memory and should be
+reported as such.
+
 **A layout check that passes is not a picture.** "The leader stands at the edge and nobody covers
 them" passed while the screenshot showed the whole party down a slope behind a rock. Take the
 screenshot before trusting a check about what the player sees, then write what it showed to be

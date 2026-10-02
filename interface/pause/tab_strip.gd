@@ -9,10 +9,7 @@ signal turned(page: MenuTab)
 
 # -------------------------------------------------------------------------------------------------
 
-const HEAD_TINT: Color = Palette.GOLD
-const IDLE_TINT: Color = Palette.MUTED
 const PIP_SIZE: Vector2 = Vector2(150.0, 40.0)
-const PIP_TEXT: int = 20
 
 # -------------------------------------------------------------------------------------------------
 
@@ -43,10 +40,9 @@ func gather() -> void:
 		_tabs.append(tab)
 		var pip: Button = Button.new()
 		pip.text = tab.title
-		pip.flat = true
+		pip.theme_type_variation = &"PocketOff"
 		pip.focus_mode = Control.FOCUS_NONE
 		pip.custom_minimum_size = PIP_SIZE
-		pip.add_theme_font_size_override(&"font_size", PIP_TEXT)
 		var spot: int = _pips.size()
 		pip.pressed.connect(func() -> void: turn_to(spot))
 		AudioManager.give_sound(pip, AudioManager.PAGE_SOUND)
@@ -55,15 +51,14 @@ func gather() -> void:
 	turn_to(pocket)
 	pass
 
-# Shows one page, tints its button, and announces the turn.
+# Shows one page, underlines its button, and announces the turn.
 func turn_to(index: int) -> void:
 	if _tabs.is_empty():
 		return
 	pocket = clampi(index, 0, _tabs.size() - 1)
 	for spot: int in range(_tabs.size()):
 		_tabs[spot].visible = spot == pocket
-		_pips[spot].add_theme_color_override(&"font_color",
-				HEAD_TINT if spot == pocket else IDLE_TINT)
+		_pips[spot].theme_type_variation = &"PocketOn" if spot == pocket else &"PocketOff"
 	turned.emit(_tabs[pocket])
 	pass
 

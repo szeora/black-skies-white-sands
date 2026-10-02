@@ -39,9 +39,8 @@ theme_override_constants/separation = 6
 [node name="Note" type="Label" parent="Frame/Roster"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
-theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
+theme_type_variation = &"Strong"
 
 [node name="Scroll" type="ScrollContainer" parent="Frame"]
 layout_mode = 2
@@ -74,7 +73,7 @@ size_flags_horizontal = 3
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
-theme_override_font_sizes/normal_font_size = 18
+theme_type_variation = &"CardText"
 
 [node name="Cards" type="HBoxContainer" parent="Frame/Scroll/Body"]
 unique_name_in_owner = true
@@ -84,8 +83,7 @@ theme_override_constants/separation = 14
 [node name="Hint" type="Label" parent="Frame/Scroll/Body"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"Note"
 
 [node name="Slots" type="VBoxContainer" parent="Frame/Scroll/Body"]
 unique_name_in_owner = true

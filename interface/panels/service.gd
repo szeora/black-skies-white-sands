@@ -134,5 +134,5 @@ func _line(text: String) -> Label:
 	var words: Label = Label.new()
 	words.text = text
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.add_theme_font_size_override(&"font_size", 18)
+	words.theme_type_variation = &"Detail"
 	return words

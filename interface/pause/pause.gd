@@ -18,12 +18,9 @@ signal shown(open: bool)
 enum Layer { CLOSED, OVERLAY, PAGE }
 
 const HOME_PAGE: StringName = &"system"
-const LIVE_TINT: Color = Palette.GOLD
-const CHOICE_TEXT: int = 30
-const CHOICE_SIZE: Vector2 = Vector2(300.0, 52.0)
-const SUMMARY_TEXT: int = 20
-const MEMBER_FACE: float = 44.0
-const MEMBER_BAR: Vector2 = Vector2(180.0, 8.0)
+const CHOICE_SIZE: Vector2 = Vector2(320.0, 56.0)
+const MEMBER_FACE: float = 48.0
+const MEMBER_BAR: Vector2 = Vector2(180.0, 6.0)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -34,6 +31,8 @@ const MEMBER_BAR: Vector2 = Vector2(180.0, 8.0)
 @onready var page: Control = %Page
 @onready var pages: Control = %Pages
 @onready var heading: Label = %Heading
+@onready var overlay_hint: HBoxContainer = %OverlayHint
+@onready var page_hint: HBoxContainer = %PageHint
 @onready var settings_window: SettingsWindow = %Settings
 
 var active: bool = false
@@ -176,6 +175,8 @@ func _show_overlay() -> void:
 	AudioManager.muffle(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_build_summary()
+	Widgets.prompt_row(overlay_hint, [PackedStringArray([Settings.hint_for(&"ui_accept"),
+			tr("opens")]), PackedStringArray([Settings.hint_for(&"pause"), tr("closes")])])
 	var focused: Button = _picks.get(from, null) if not from.is_empty() else null
 	if focused == null and not _tabs.is_empty():
 		focused = _picks.get(_tabs.front().key, null)
@@ -190,21 +191,18 @@ func _find(key: StringName) -> MenuTab:
 			return tab
 	return null
 
-# Builds the overlay's list of pages down the left, one large button each, gold in focus.
+# Builds the overlay's list of pages down the left, one large choice each, the one in focus on
+# the sand with the moon at its side.
 func _build_choices() -> void:
 	Widgets.clear(choices)
 	_picks.clear()
 	for tab: MenuTab in _tabs:
 		var pick: Button = Button.new()
 		pick.text = tab.title
-		pick.flat = true
+		pick.theme_type_variation = &"Choice"
 		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		pick.focus_mode = Control.FOCUS_ALL
 		pick.custom_minimum_size = CHOICE_SIZE
-		pick.add_theme_font_size_override(&"font_size", CHOICE_TEXT)
-		pick.add_theme_color_override(&"font_color", Palette.MUTED)
-		pick.add_theme_color_override(&"font_focus_color", LIVE_TINT)
-		pick.add_theme_color_override(&"font_hover_color", LIVE_TINT)
 		pick.pressed.connect(open_page.bind(tab.key))
 		choices.add_child(pick)
 		_picks[tab.key] = pick
@@ -216,19 +214,18 @@ func _build_summary() -> void:
 	var run: SaveData = GameState.save_data
 	if run == null:
 		return
-	summary.add_child(_summary_line(tr("Day %d") % run.day, Palette.GOLD))
-	summary.add_child(_summary_line(tr("%d Sora") % run.inventory.currency, Palette.MUTED))
+	summary.add_child(_summary_line(tr("Day %d") % run.day, &"Display"))
+	var sora: Label = _summary_line(tr("%d Sora") % run.inventory.currency, &"Strong")
+	sora.modulate = Palette.SORA
+	summary.add_child(sora)
 	for one: Character in run.party():
 		summary.add_child(_member(one))
 	pass
 
-# One right-aligned line of the overlay's summary.
-func _summary_line(text: String, tint: Color) -> Label:
-	var line: Label = Label.new()
-	line.text = text
+# One right-aligned line of the overlay's summary, in one of the theme's styles.
+func _summary_line(text: String, style: StringName) -> Label:
+	var line: Label = Widgets.text_in(text, style)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	line.add_theme_font_size_override(&"font_size", SUMMARY_TEXT)
-	line.add_theme_color_override(&"font_color", tint)
 	return line
 
 # One marcher on the overlay: their name and Life over a bar, beside their portrait.
@@ -241,7 +238,7 @@ func _member(one: Character) -> HBoxContainer:
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	var whole: int = one.vitals().life
 	words.add_child(_summary_line("%s   %d / %d" % [tr(one.display_name), one.life(), whole],
-			Color.WHITE))
+			&"Strong"))
 	var bar: ProgressBar = ProgressBar.new()
 	bar.custom_minimum_size = MEMBER_BAR
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -267,6 +264,8 @@ func _show_tab(key: StringName) -> void:
 		tab.visible = tab == wanted
 	_current = wanted
 	heading.text = wanted.title
+	Widgets.prompt_row(page_hint, [PackedStringArray([Settings.hint_for(&"cancel"),
+			tr("goes back")]), PackedStringArray([Settings.hint_for(&"pause"), tr("closes")])])
 	wanted.refresh(GameState.save_data)
 	wanted.take_focus()
 	pass

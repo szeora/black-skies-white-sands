@@ -18,13 +18,9 @@ const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
 const CELL_SIZE: Vector2 = Vector2(96.0, 84.0)
 const CELL_GAP: int = 6
 const PORTRAIT: float = 52.0
-const NAME_TEXT: int = 14
-const GREY_TINT: Color = Color(0.55, 0.55, 0.6)
-const DIM_TINT: Color = Color(0.72, 0.70, 0.78)
+const GREY_TINT: Color = Palette.DUSK
 const RACE_TINT: Color = Color(0.62, 0.56, 0.78)
-const COST_TINT: Color = Color(1.0, 0.84, 0.4)
-const PASSIVE_TINT: Color = Color(0.86, 0.36, 0.42)
-const COST_MARK: String = "✦"
+const NAME_POINTS: int = 32
 
 # -------------------------------------------------------------------------------------------------
 
@@ -51,9 +47,14 @@ var _pick: Trait = null
 # METHODS
 # =================================================================================================
 
-# One piece of text wrapped in a BBCode colour tag.
+# One piece of text marked as a keyword is: in bold, behind a dot of its colour, so it reads on
+# the sky of the sheet and on the sand of a card's back alike.
 func tinted(text: String, shade: Color) -> String:
-	return "[color=#%s]%s[/color]" % [shade.to_html(false), text]
+	return Widgets.keyword_code(text, shade)
+
+# A small word in capitals saying what kind of thing follows, as a card's ledger does.
+func kind_mark(word: String) -> String:
+	return "[font_size=%d]%s[/font_size]" % [SkinMaker.LABEL_SIZE, word.to_upper()]
 
 # The whole sheet as BBCode: name, calling, attributes, fundamentals, names, traits and scars,
 # each part in the player's language, since the sheet's label does not translate markup of its own.
@@ -61,7 +62,8 @@ func describe(one: Character, save_data: SaveData) -> String:
 	var score: Attributes = one.attributes()
 	var whole: Vitals = one.vitals()
 	var out: PackedStringArray = []
-	out.append("[font_size=30]%s[/font_size]" % tr(one.display_name))
+	out.append("[font=%s][font_size=%d]%s[/font_size][/font]" % [SkinMaker.SLAB_FACE,
+			NAME_POINTS, tr(one.display_name)])
 	if not one.cognomen.is_empty():
 		out.append("[i]%s[/i]" % tr(one.cognomen))
 	out.append(tr("%s   level %d%s") % [one.calling(), one.level,
@@ -156,7 +158,7 @@ func show_member(one: Character) -> void:
 	_shown = one
 	_forget_picks()
 	for other: Character in _pips:
-		_pips[other].set_pressed_no_signal(other == one)
+		_mark_shown(_pips[other], other == one)
 	_paint()
 	pass
 
@@ -193,6 +195,12 @@ func cells(save_data: SaveData) -> Array[Character]:
 	found.erase(save_data.leader())
 	return found
 
+# Marks a portrait as the one whose sheet is shown, turning it over onto the sand, or lets it be.
+func _mark_shown(pip: Button, on: bool) -> void:
+	pip.set_pressed_no_signal(on)
+	Widgets.set_sand(pip, on)
+	pass
+
 # Builds one roster portrait button, with the name under it and the calling on hover: in colour
 # for whoever marches, in greys for whoever waits at the tower. The focus on it shows its sheet;
 # pressing it crosses into that sheet.
@@ -200,7 +208,8 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.toggle_mode = true
 	pip.tooltip_text = one.calling()
-	pip.set_pressed_no_signal(one == _shown)
+	pip.theme_type_variation = &"Cell"
+	_mark_shown(pip, one == _shown)
 	Widgets.clear(pip)
 	var stack: VBoxContainer = VBoxContainer.new()
 	stack.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -221,7 +230,7 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	called.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	called.clip_text = true
 	called.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	called.add_theme_font_size_override(&"font_size", NAME_TEXT)
+	called.theme_type_variation = &"Tag"
 	called.modulate = Color.WHITE if one.in_party else GREY_TINT
 	stack.add_child(called)
 	for linked: Dictionary in pip.pressed.get_connections():
@@ -332,16 +341,16 @@ func _gains(score: Attributes) -> String:
 			if score.value(kind) != 0:
 				marks.append(tinted("%+d %s" % [score.value(kind), tr(Attributes.TAGS[kind])],
 						Attributes.TINTS[kind]))
-	return "  ".join(marks) if not marks.is_empty() else tinted(tr("No attributes"), DIM_TINT)
+	return "  ".join(marks) if not marks.is_empty() else "[i]%s[/i]" % tr("No attributes")
 
 # A passive as a card writes it: marked as one, its name, and what it does.
 func _passive_text(rule: Passive) -> String:
-	return "%s  [b]%s[/b]\n%s" % [tinted(tr("Passive"), PASSIVE_TINT), tr(rule.display_name),
+	return "%s  [b]%s[/b]\n%s" % [kind_mark(tr("Passive")), tr(rule.display_name),
 			Glossary.marked(tr(rule.blurb))]
 
 # A Skill as a card writes it: its Power, its name, and what it does.
 func _action_text(action: Action) -> String:
-	return "%s  [b]%s[/b]\n%s" % [tinted("%d %s" % [action.cost, COST_MARK], COST_TINT),
+	return "%s  [b]%s[/b]\n%s" % [kind_mark(tr("%d Power") % action.cost),
 			tr(action.display_name), Glossary.marked(action.summary())]
 
 # Builds the level-up section: a point for one attribute, the trait on offer if the tree has
@@ -362,7 +371,7 @@ func _build_levels() -> void:
 	levels.add_child(points)
 	for kind: Attributes.Kind in Attributes.NAMES:
 		var pip: Button = _choice("+1 %s" % Attributes.NAMES[kind], int(kind) == _raise)
-		pip.add_theme_color_override(&"font_color", Attributes.TINTS[kind])
+		Widgets.dot_icon(pip, Attributes.TINTS[kind])
 		pip.pressed.connect(func() -> void:
 				_raise = int(kind)
 				_paint())
@@ -376,7 +385,7 @@ func _build_levels() -> void:
 				continue
 			var pip: Button = _choice(path.display_name, path == _path)
 			pip.tooltip_text = path.blurb
-			pip.add_theme_color_override(&"font_color", path.vocation.tint)
+			Widgets.dot_icon(pip, path.vocation.tint)
 			pip.pressed.connect(func() -> void:
 					_path = path
 					_paint())
@@ -427,10 +436,9 @@ func _on_taken() -> void:
 func _worn(label: String, what: String) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 12)
-	var tag: Label = Label.new()
-	tag.text = label
+	var tag: Label = Widgets.text_in(label, &"Caption")
+	tag.uppercase = true
 	tag.custom_minimum_size = Vector2(160.0, 0.0)
-	tag.add_theme_color_override(&"font_color", DIM_TINT)
 	row.add_child(tag)
 	var worn: Label = Label.new()
 	worn.text = what
@@ -440,8 +448,4 @@ func _worn(label: String, what: String) -> HBoxContainer:
 
 # A small dim line, for the notes under a section.
 func _aside(text: String) -> Label:
-	var line: Label = Label.new()
-	line.text = text
-	line.add_theme_color_override(&"font_color", DIM_TINT)
-	line.add_theme_font_size_override(&"font_size", 16)
-	return line
+	return Widgets.text_in(text, &"Note")

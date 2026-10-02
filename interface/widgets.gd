@@ -6,6 +6,9 @@ extends RefCounted
 # =================================================================================================
 
 const GREYSCALE: ShaderMaterial = preload("res://assets/shaders/grayscale.tres")
+const SKY: Theme = preload("res://interface/skin.tres")
+const SAND: Theme = preload("res://interface/sand.tres")
+const DISC_MARK: String = "res://interface/marks/disc.svg"
 
 # =================================================================================================
 # METHODS
@@ -29,6 +32,56 @@ static func grab_first_focus(node: Node) -> bool:
 		if Widgets.grab_first_focus(child):
 			return true
 	return false
+
+# A line of text in one of the theme's styles (SkinMaker), letting the pointer through.
+static func text_in(words: String, style: StringName) -> Label:
+	var made: Label = Label.new()
+	made.text = words
+	made.theme_type_variation = style
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return made
+
+# A key's name on its pill, the way the interface names every key it asks for. The name comes
+# translated already (Settings.prompt_for()).
+static func key_cap(prompt: String) -> Label:
+	var made: Label = Widgets.text_in(prompt, &"KeyCap")
+	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	made.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return made
+
+# Fills a row with keys and what they do: each key on its pill, then its words.
+static func prompt_row(row: HBoxContainer, pairs: Array[PackedStringArray]) -> void:
+	Widgets.clear(row)
+	for pair: PackedStringArray in pairs:
+		row.add_child(Widgets.key_cap(pair[0]))
+		var words: Label = Widgets.text_in(pair[1], &"Note")
+		words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		row.add_child(words)
+	pass
+
+# Puts a dot of a colour before a button's words, in that colour whatever state it is in, for a
+# choice that stands for something coloured (an attribute, a class).
+static func dot_icon(pip: Button, shade: Color) -> void:
+	pip.icon = load(DISC_MARK) as Texture2D
+	for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color",
+			&"icon_hover_pressed_color", &"icon_focus_color", &"icon_disabled_color"]:
+		pip.add_theme_color_override(state, shade)
+	pass
+
+# Turns a part of the interface over onto the sand, the look of the one thing in focus, or back
+# onto the sky; everything inside it follows.
+static func set_sand(part: Control, on: bool) -> void:
+	part.theme = SAND if on else null
+	pass
+
+# A word as BBCode marked the way a keyword is: in bold, behind a dot of its colour when it has
+# one.
+static func keyword_code(word: String, shade: Color) -> String:
+	if shade.a <= 0.0:
+		return "[b]%s[/b]" % word
+	return "[img width=12 height=12 color=#%s]%s[/img] [b]%s[/b]" % [shade.to_html(false),
+			DISC_MARK, word]
 
 # The one greyscale material every portrait of someone left at the tower shares.
 static func greyscale() -> ShaderMaterial:

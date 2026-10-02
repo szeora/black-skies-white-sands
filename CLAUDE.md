@@ -90,6 +90,11 @@ fiction as display text.
   --godot "$GODOT"` lints every script headless through the editor's language server, on a scratch
   copy so the open editor's cache is never touched. The project turns on `untyped_declaration` and
   `inferred_declaration`, so the editor flags a missing type as it is typed.
+- **The interface's look is generated, never hand-set.** Colours live in `interface/palette.gd`,
+  every style in `interface/skin_maker.gd`, which writes `skin.tres` and `sand.tres`; run it with
+  `"$GODOT" --headless --path . --script res://interface/skin_maker.gd` after changing either
+  (twice, with an import between, when it says it drew a mark anew). A screen picks a type
+  variation and never overrides a colour, font, size or style box; the menus probe checks both.
 - **Player text goes through `tr()`** (the template, before it is filled) and the string table is
   regenerated with `python3 tests/strings.py` when text changes; architecture §17b has the rules.
 - **The probe suite lives in `tests/probes/`** and runs with `tests/run.sh` (every probe, or the

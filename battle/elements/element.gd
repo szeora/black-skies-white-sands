@@ -27,6 +27,7 @@ const CHAIN_STEP: float = 0.5
 @export var display_name: String = ""
 @export_multiline var blurb: String = ""
 @export var tint: Color = Color(1.0, 1.0, 1.0)
+@export var icon: Texture2D = null
 @export var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
 @export var condition: Condition = null
 @export var heals: bool = false

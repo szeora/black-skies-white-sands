@@ -6,7 +6,6 @@ extends SettingsPage
 # =================================================================================================
 
 const PICKER_SIZE: Vector2 = Vector2(240.0, 40.0)
-const FONT_SIZE: int = 18
 
 # -------------------------------------------------------------------------------------------------
 
@@ -69,7 +68,6 @@ func _build_options() -> void:
 	for option: StringName in Graphics.OPTIONS:
 		var called: Label = Label.new()
 		called.text = Graphics.NAMES[option]
-		called.add_theme_font_size_override(&"font_size", FONT_SIZE)
 		options.add_child(called)
 		var picker: OptionButton = OptionButton.new()
 		picker.name = String(option).to_pascal_case()

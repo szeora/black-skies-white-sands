@@ -31,9 +31,8 @@ pinning = true
 [node name="Note" type="Label" parent="Frame"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
-theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
+theme_type_variation = &"Strong"
 
 [node name="Tools" type="HBoxContainer" parent="Frame"]
 layout_mode = 2
@@ -44,26 +43,22 @@ theme_override_constants/separation = 12
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 48)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 text = "Zoom in"
 
 [node name="Farther" type="Button" parent="Frame/Tools"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 48)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 text = "Zoom out"
 
 [node name="Whole" type="Button" parent="Frame/Tools"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 48)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 text = "The whole map"
 
 [node name="Wipe" type="Button" parent="Frame/Tools"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 48)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 text = "Lift every pin"

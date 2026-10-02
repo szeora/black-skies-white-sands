@@ -15,8 +15,6 @@ const FACES: Array[String] = ["res://assets/textures/portraits/player_male_portr
 
 const FACE_SIZE: float = 168.0
 const PIP_SIZE: Vector2 = Vector2(148.0, 56.0)
-const PICKED_TINT: Color = Palette.GOLD
-const IDLE_TINT: Color = Color(0.68, 0.66, 0.74)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -168,11 +166,12 @@ func _pip(nest: HBoxContainer, text: String) -> Button:
 	nest.add_child(pip)
 	return pip
 
-# Tints the picked button in a row gold and the rest grey.
+# Holds the picked button in a row down, on the sand, and lets the rest up.
 func _light(nest: HBoxContainer, picked: String) -> void:
 	for pip: Node in nest.get_children():
-		var mine: bool = (pip as Button).text == picked
-		(pip as Button).add_theme_color_override(&"font_color", PICKED_TINT if mine else IDLE_TINT)
+		var button: Button = pip as Button
+		button.toggle_mode = true
+		button.set_pressed_no_signal(button.text == picked)
 	pass
 
 # Empties a picker row.

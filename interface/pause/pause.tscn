@@ -84,7 +84,8 @@ mouse_filter = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="Hint" type="Label" parent="Root/Overlay"]
+[node name="OverlayHint" type="HBoxContainer" parent="Root/Overlay"]
+unique_name_in_owner = true
 layout_mode = 1
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -92,9 +93,8 @@ offset_left = 96.0
 offset_top = -72.0
 offset_right = 760.0
 offset_bottom = -40.0
-theme_override_colors/font_color = Color(0.72, 0.7, 0.8, 1)
-theme_override_font_sizes/font_size = 18
-text = "E opens    Escape closes"
+mouse_filter = 2
+theme_override_constants/separation = 10
 
 [node name="Page" type="Control" parent="Root"]
 unique_name_in_owner = true
@@ -104,12 +104,11 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Shade" type="ColorRect" parent="Root/Page"]
+[node name="Shade" type="Panel" parent="Root/Page"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.04, 0.03, 0.06, 0.92)
 
 [node name="Frame" type="VBoxContainer" parent="Root/Page"]
 layout_mode = 1
@@ -124,8 +123,7 @@ theme_override_constants/separation = 16
 
 [node name="Heading" type="Label" parent="Root/Page/Frame"]
 unique_name_in_owner = true
-theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
-theme_override_font_sizes/font_size = 30
+theme_type_variation = &"Display"
 
 [node name="Pages" type="Control" parent="Root/Page/Frame"]
 unique_name_in_owner = true
@@ -142,10 +140,11 @@ visible = false
 
 [node name="System" parent="Root/Page/Frame/Pages" instance=ExtResource("5_system")]
 
-[node name="Hint" type="Label" parent="Root/Page/Frame"]
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-text = "Q goes back    Escape closes"
+[node name="PageHint" type="HBoxContainer" parent="Root/Page/Frame"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
 
 [node name="Settings" parent="." instance=ExtResource("6_tune")]
 unique_name_in_owner = true

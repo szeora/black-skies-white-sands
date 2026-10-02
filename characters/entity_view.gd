@@ -30,9 +30,8 @@ const HOP_MOST: float = 1.5
 const CHEST_SHARE: float = 0.6
 const HEAD_SHARE: float = 0.9
 const LAID_ALPHA: float = 0.45
-const CHIP_TEXT: int = 12
-const ICON_SIZE: float = 14.0
-const ICON_TEXT: int = 10
+const ICON_SIZE: float = 16.0
+const DOT_SIZE: float = 10.0
 const READY_POSES: Dictionary[Action.Pose, StringName] = {
 	Action.Pose.AUTO: &"poise", Action.Pose.STRIKE: &"poise", Action.Pose.CAST: &"aim",
 }
@@ -44,14 +43,9 @@ const CRIT_TINT: Color = Color(1.0, 0.55, 0.2)
 const FELL_TINT: Color = Color(1.0, 0.35, 0.3)
 const HEAL_TINT: Color = Color(0.5, 1.0, 0.6)
 const ACT_TINT: Color = Color(1.0, 1.0, 1.0, 0.9)
-const LIT_TINT: Color = Color(1.0, 0.84, 0.40, 0.55)
-const HOVER_TINT: Color = Color(1.0, 0.84, 0.40, 1.0)
-const HARM_TEXT_TINT: Color = Color(1.0, 0.72, 0.66)
-const AID_TEXT_TINT: Color = Color(0.75, 0.85, 1.0)
-const NAME_TINT: Color = Color(1.0, 1.0, 1.0)
-const NAME_LIT_TINT: Color = Color(1.0, 0.92, 0.7)
-const NAME_HOVER_TINT: Color = Palette.GOLD
-const STATE_TINT: Color = Color(0.82, 0.78, 0.62)
+const LIT_TINT: Color = Color(Palette.SORA, 0.55)
+const HOVER_TINT: Color = Palette.SORA
+const STATE_TINT: Color = Palette.DUSK
 const UNHORSE_TIME: float = 1.0
 
 # -------------------------------------------------------------------------------------------------
@@ -256,10 +250,7 @@ func show_popup(text: String, shade: Color) -> void:
 	note.modulate = shade
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	note.add_theme_font_size_override(&"font_size", POP_SIZE)
-	note.add_theme_constant_override(&"outline_size", 6)
-	note.add_theme_color_override(&"font_color", Color.WHITE)
-	note.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	note.theme_type_variation = &"FloatingText"
 	note.size = Vector2(POP_WIDE, float(POP_SIZE) * 1.5)
 	note.position = _head() - Vector2(POP_WIDE * 0.5, note.size.y + PLATE_GAP)
 	add_child(note)
@@ -300,11 +291,11 @@ func collapse() -> void:
 	fall.tween_method(body.set_alpha, 1.0, LAID_ALPHA, SINK_TIME)
 	pass
 
-# Shows what this one means to do on its next turn over its plate, warm when it means harm.
+# Shows what this one means to do on its next turn over its plate, red when it means harm.
 func intend(text: String, harmful: bool = false) -> void:
 	intent.text = text
 	intent.visible = not text.is_empty() and plate.visible
-	intent.add_theme_color_override(&"font_color", HARM_TEXT_TINT if harmful else AID_TEXT_TINT)
+	intent.theme_type_variation = &"IntentHarm" if harmful else &"IntentAid"
 	pass
 
 # A small glad gesture, for a victory.
@@ -348,39 +339,27 @@ static func mark_all(row: Container, unit: Entity) -> void:
 				one.tint, TranslationServer.translate(one.blurb)))
 	pass
 
-# One stack's icon: a small square in the element's colour with its initial, a placeholder until
-# the element icons are drawn, the element and its stacks on hover.
-static func stack_icon(kind: Element, count: int) -> PanelContainer:
-	var made: PanelContainer = PanelContainer.new()
-	made.custom_minimum_size = Vector2.ONE * ICON_SIZE
-	var skin: StyleBoxFlat = StyleBoxFlat.new()
-	skin.bg_color = kind.tint.darkened(0.2)
-	skin.set_corner_radius_all(2)
-	made.add_theme_stylebox_override(&"panel", skin)
+# One stack's icon: a disc in the element's colour with its initial, a placeholder until the
+# element's own icon is drawn (`Element.icon`), the element and its stacks on hover.
+static func stack_icon(kind: Element, count: int) -> Badge:
 	var named: String = TranslationServer.translate(kind.display_name)
-	made.tooltip_text = "%s %d: %s" % [named, count, TranslationServer.translate(kind.blurb)]
-	var tag: Label = Label.new()
-	tag.text = named.left(1)
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	tag.add_theme_font_size_override(&"font_size", ICON_TEXT)
-	tag.add_theme_color_override(&"font_color", Color(0.06, 0.05, 0.1))
-	made.add_child(tag)
-	return made
+	return Badge.of(kind.tint, ICON_SIZE, named.left(1), kind.icon, "%s %d: %s" % [named, count,
+			TranslationServer.translate(kind.blurb)])
 
-# One small labelled chip in a colour, with its meaning on hover: a Condition.
+# One small chip: a dot in a colour and a word, with its meaning on hover: a Condition, or a
+# state an archetype keeps.
 static func chip(text: String, shade: Color, meaning: String) -> PanelContainer:
 	var made: PanelContainer = PanelContainer.new()
-	var skin: StyleBoxFlat = StyleBoxFlat.new()
-	skin.bg_color = shade.darkened(0.35)
-	skin.set_corner_radius_all(3)
-	skin.set_content_margin_all(2.0)
-	made.add_theme_stylebox_override(&"panel", skin)
+	made.theme_type_variation = &"Chip"
 	made.tooltip_text = meaning
-	var tag: Label = Label.new()
-	tag.text = text
-	tag.add_theme_font_size_override(&"font_size", CHIP_TEXT)
-	made.add_child(tag)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override(&"separation", 4)
+	made.add_child(row)
+	var dot: Badge = Badge.of(shade, DOT_SIZE)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(dot)
+	row.add_child(Widgets.text_in(text, &"Tag"))
 	return made
 
 # =================================================================================================
@@ -411,7 +390,7 @@ func _process(_delta: float) -> void:
 	var at: Vector2 = _head(camera)
 	plate.size.y = 0.0
 	plate.position = at - Vector2(plate.size.x * 0.5, plate.size.y + PLATE_GAP)
-	intent.size.y = 0.0
+	intent.size = Vector2.ZERO
 	intent.position = Vector2(at.x - intent.size.x * 0.5, plate.position.y - intent.size.y)
 	pass
 
@@ -539,7 +518,6 @@ func _ring() -> void:
 		_halo.albedo_color = LIT_TINT
 	else:
 		_halo.albedo_color = ACT_TINT
-	var shade: Color = NAME_HOVER_TINT if _glow == Glow.HOVER else (NAME_LIT_TINT
-			if _glow == Glow.LIT else NAME_TINT)
-	called.add_theme_color_override(&"font_color", shade)
+	called.theme_type_variation = &"PlateNameAimed" if _glow == Glow.HOVER \
+			else (&"PlateNameLit" if _glow == Glow.LIT else &"PlateName")
 	pass

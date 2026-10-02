@@ -35,22 +35,13 @@ signal page_opened(group: int)
 
 const PAGES: Array[int] = [Entity.ACTION_GROUP, Entity.SKILL_GROUP, Entity.ITEM_GROUP]
 const SLOTS: Array[StringName] = [&"slot_1", &"slot_2", &"slot_3", &"slot_4"]
-const PLAIN_TINT: Color = Color(0.9, 0.9, 0.94)
-const FAINT_TINT: Color = Color(0.64, 0.62, 0.72)
-const HEAD_TINT: Color = Palette.GOLD
-const POWER_TINT: Color = Color(0.5, 0.72, 1.0)
-const ESSENCE_TINT: Color = Color(0.8, 0.6, 1.0)
-const FLAVOUR_TINT: Color = Color(0.72, 0.7, 0.8)
-const TAB_TEXT: int = 20
-const CAP_TEXT: int = 14
 const BANNER_FADE: float = 0.2
 const BANNER_HOLD: float = 0.75
 const BANNER_QUEUE: int = 4
-const LOG_TEXT: int = 13
 const LOG_KEPT: int = 60
 const BOX_WIDE: float = 300.0
-const BOX_TEXT: int = 13
-const BOX_TITLE: int = 15
+const BOX_ROOM: float = 24.0
+const DOT_SIDE: float = 12.0
 const GLOSSARY_LEAST: float = 360.0
 
 # -------------------------------------------------------------------------------------------------
@@ -63,8 +54,8 @@ const GLOSSARY_LEAST: float = 360.0
 @onready var tabs: HBoxContainer = %Tabs
 @onready var entries: VBoxContainer = %Entries
 @onready var more: Label = %More
-@onready var empower: Button = %Empower
-@onready var done: Button = %Done
+@onready var empower: PromptButton = %Empower
+@onready var done: PromptButton = %Done
 @onready var glossary: VBoxContainer = %Glossary
 @onready var hint: Label = %Hint
 @onready var cards: PartyCards = %Cards
@@ -132,13 +123,11 @@ func follow(unit: Entity) -> void:
 func tell(text: String) -> void:
 	if text.is_empty():
 		return
-	var line: Label = Label.new()
-	line.text = text
+	var line: Label = Widgets.text_in(text, &"Detail")
+	line.mouse_filter = Control.MOUSE_FILTER_PASS
 	line.autowrap_mode = TextServer.AUTOWRAP_OFF
 	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	line.clip_text = true
-	line.add_theme_font_size_override(&"font_size", LOG_TEXT)
-	line.add_theme_color_override(&"font_color", PLAIN_TINT)
 	log_lines.add_child(line)
 	while log_lines.get_child_count() > LOG_KEPT:
 		var oldest: Node = log_lines.get_child(0)
@@ -334,24 +323,22 @@ func _list() -> void:
 		_listed.append(MenuEntry.of_action(action))
 	pass
 
-# The row of pages along the head: the open one in gold, the others faint, with the keys that
-# turn the page at either end.
+# The row of pages along the head: the open one underlined, the others quiet, with the keys that
+# turn the page on their pills at either end.
 func _dress_tabs() -> void:
 	Widgets.clear(tabs)
-	tabs.add_child(_cap(Settings.prompt_for(&"move_left")))
+	tabs.add_child(Widgets.key_cap(Settings.prompt_for(&"move_left")))
 	for group: int in PAGES:
-		var tab: Label = Label.new()
-		tab.text = tr(Entity.GROUPS[group])
-		tab.add_theme_font_size_override(&"font_size", TAB_TEXT)
-		tab.add_theme_color_override(&"font_color", HEAD_TINT if group == _page else FAINT_TINT)
+		var tab: Label = Widgets.text_in(tr(Entity.GROUPS[group]),
+				&"TabOn" if group == _page else &"TabOff")
 		tabs.add_child(tab)
 		if group == _page:
 			heading = tab
-	tabs.add_child(_cap(Settings.prompt_for(&"move_right")))
+	tabs.add_child(Widgets.key_cap(Settings.prompt_for(&"move_right")))
 	pass
 
-# The foot of the page: Empower, lit while it is on and barred where nothing has an empowered
-# form, and End Turn, each with its key.
+# The foot of the page: Empower, turned over onto the sand while it is on and barred where
+# nothing has an empowered form, and End Turn, each with its key on a pill.
 func _dress_foot() -> void:
 	var any: bool = false
 	for entry: MenuEntry in _listed:
@@ -361,12 +348,11 @@ func _dress_foot() -> void:
 	if not any:
 		_empowering = false
 	empower.set_pressed_no_signal(_empowering)
-	empower.text = "%s    %s" % [Settings.prompt_for(&"empower"),
-			tr("Empowered") if _empowering else tr("Empower")]
-	empower.add_theme_color_override(&"font_color", ESSENCE_TINT if _empowering
-			else PLAIN_TINT)
+	empower.say(Settings.prompt_for(&"empower"), tr("Empowered") if _empowering
+			else tr("Empower"))
+	Widgets.set_sand(empower, _empowering)
 	empower.tooltip_text = tr("%d Essence left") % _unit.essence
-	done.text = "%s    %s" % [Settings.prompt_for(&"end_turn"), tr("End Turn")]
+	done.say(Settings.prompt_for(&"end_turn"), tr("End Turn"))
 	pass
 
 # The four cards in view: the entries from the first one shown, each with the key of its slot,
@@ -386,12 +372,11 @@ func _show_entries() -> void:
 		var entry: MenuEntry = _listed[index]
 		if _strong(entry):
 			var form: Action = entry.action.empowered
-			card.fill(tr("%s, empowered") % tr(entry.title), tr("%d Power  ·  %d Essence")
-					% [form.price(_unit), entry.action.empower_cost], ESSENCE_TINT,
-					form.aim_text(), form.summary(), entry.flavour)
+			card.fill(tr("%s, empowered") % tr(entry.title), form.price(_unit),
+					entry.action.empower_cost, form.aim_text(), form.summary(), entry.flavour)
 		else:
-			card.fill(entry.title, tr("%d Power") % entry.action.price(_unit), POWER_TINT,
-					entry.aim, entry.does, entry.flavour)
+			card.fill(entry.title, entry.action.price(_unit), 0, entry.aim, entry.does,
+					entry.flavour)
 		card.pressed.connect(take.bind(slot))
 		card.mouse_entered.connect(look.bind(index))
 	more.visible = _listed.size() > SLOTS.size() or _listed.is_empty()
@@ -427,12 +412,13 @@ func _strong(entry: MenuEntry) -> bool:
 func _explain(card: ActionCard, action: Action) -> void:
 	Widgets.clear(glossary)
 	if not card.flavour.is_empty():
-		glossary.add_child(_keyword_box(card.title, {"kind": "", "tint": FLAVOUR_TINT,
+		glossary.add_child(_keyword_box(card.title, {"kind": "", "tint": Glossary.NO_TINT,
 				"text": card.flavour}))
 	var words: PackedStringArray = Glossary.found_in(card.summary)
 	if action.empowerable():
 		glossary.add_child(_keyword_box(tr("Empowered"), {"kind": tr("%d Essence")
-				% action.empower_cost, "tint": ESSENCE_TINT, "text": action.empowered.summary()}))
+				% action.empower_cost, "tint": Glossary.NO_TINT,
+				"text": action.empowered.summary()}))
 		for word: String in Glossary.found_in(action.empowered.summary()):
 			if not words.has(word):
 				words.append(word)
@@ -458,44 +444,39 @@ func _explain(card: ActionCard, action: Action) -> void:
 			maxf(floor_y - glossary.get_combined_minimum_size().y, column.position.y))
 	pass
 
-# One keyword's box: its name in its colour, what kind of thing it is (nothing, for the card's
-# own flavour), and what it does.
+# One keyword's box: a plate with its name behind a dot of its colour, what kind of thing it is,
+# and what it does; the card's own flavour, which has no kind, in italics.
 func _keyword_box(word: String, meaning: Dictionary) -> PanelContainer:
 	var box: PanelContainer = PanelContainer.new()
+	box.theme_type_variation = &"Plate"
 	box.custom_minimum_size = Vector2(BOX_WIDE, 0.0)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var skin: StyleBoxFlat = TurnStrip.skin(Palette.PANEL)
-	skin.set_content_margin_all(10.0)
-	skin.border_color = meaning["tint"]
-	skin.border_width_left = 3
-	box.add_theme_stylebox_override(&"panel", skin)
 	var lines: VBoxContainer = VBoxContainer.new()
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lines)
-	var title: Label = Label.new()
+	var head: HBoxContainer = HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override(&"separation", 8)
+	lines.add_child(head)
+	var shade: Color = meaning["tint"]
+	if shade.a > 0.0:
+		var dot: Badge = Badge.of(shade, DOT_SIDE)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(dot)
+	head.add_child(Widgets.text_in(tr(word), &"Strong"))
 	var kind: String = meaning["kind"]
-	title.text = tr(word) if kind.is_empty() else "%s  ·  %s" % [tr(word), tr(kind)]
-	title.add_theme_font_size_override(&"font_size", BOX_TITLE)
-	title.add_theme_color_override(&"font_color", meaning["tint"])
-	lines.add_child(title)
-	var text: Label = Label.new()
-	text.text = meaning["text"]
+	if not kind.is_empty():
+		var called: Label = Widgets.text_in(tr(kind), &"Caption")
+		called.uppercase = true
+		called.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(called)
+	var text: Label = Widgets.text_in(meaning["text"], &"Flavour" if kind.is_empty()
+			else &"Detail")
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size = Vector2(BOX_WIDE - 20.0, 0.0)
-	text.size.x = BOX_WIDE - 20.0
-	text.add_theme_font_size_override(&"font_size", BOX_TEXT)
-	text.add_theme_color_override(&"font_color", PLAIN_TINT)
+	text.custom_minimum_size = Vector2(BOX_WIDE - BOX_ROOM, 0.0)
+	text.size.x = BOX_WIDE - BOX_ROOM
 	lines.add_child(text)
 	return box
-
-# A key's name in a small faint label, for the ends of the row of pages.
-func _cap(prompt: String) -> Label:
-	var cap: Label = Label.new()
-	cap.text = prompt
-	cap.add_theme_font_size_override(&"font_size", CAP_TEXT)
-	cap.add_theme_color_override(&"font_color", FAINT_TINT)
-	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return cap
 
 # Repaints what can be used and why not, without rebuilding anything.
 func _refresh() -> void:

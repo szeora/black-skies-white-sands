@@ -25,7 +25,6 @@ const TITLE_RATIO: float = 0.105
 const GAP_RATIO: float = 0.014
 const CAP_GLYPH: String = "H"
 const PROMPT_RATIO: float = 0.028
-const MENU_RATIO: float = 0.03
 const MENU_DROP: float = 0.2
 const MENU_ROW: float = 0.055
 const PAN_TIME: float = 1.75
@@ -44,8 +43,10 @@ const TIP_REACH: float = 8.0
 const TIP_CLEAR: float = 0.75
 
 const SKY_INK: Color = Color(1.0, 1.0, 1.0)
-const SAND_INK: Color = Color(0.07, 0.05, 0.05)
-const SOFT_INK: Color = Color(0.20, 0.15, 0.12)
+const SAND_INK: Color = Palette.INK
+const SOFT_INK: Color = Palette.INK
+const PILL_WIDE: float = 0.26
+const PILL_HIGH: float = 0.046
 
 # -------------------------------------------------------------------------------------------------
 
@@ -280,7 +281,7 @@ func _lay_out() -> void:
 	for column: VBoxContainer in [menu, slate]:
 		var rows: int = maxi(column.get_child_count(), 1)
 		_band(column, below, below + tall * MENU_ROW * float(rows))
-		column.add_theme_constant_override(&"separation", 0)
+		column.add_theme_constant_override(&"separation", roundi(tall * (MENU_ROW - PILL_HIGH)))
 		for pip: Node in column.get_children():
 			_dress(pip as Button, tall)
 	var after: float = below + tall * MENU_ROW * float(maxi(menu.get_child_count(), 1))
@@ -322,12 +323,11 @@ func _line(part: Label, size: int, tint: Color) -> void:
 	part.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pass
 
-# Sizes one menu button against the window height, centred in its column.
+# Sizes one menu pill against the window height, centred in its column.
 func _dress(pip: Button, tall: float) -> void:
 	if pip == null:
 		return
-	pip.add_theme_font_size_override(&"font_size", roundi(tall * MENU_RATIO))
-	pip.custom_minimum_size = Vector2(tall * 0.4, tall * MENU_ROW)
+	pip.custom_minimum_size = Vector2(tall * PILL_WIDE, tall * PILL_HIGH)
 	pip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pass
 
@@ -454,16 +454,12 @@ func _wipe(nest: Control) -> void:
 	Widgets.clear(nest)
 	pass
 
-# One menu button in a column, wired to what it does.
+# One menu pill in a column, wired to what it does: moonlight at rest, the sky in focus.
 func _pip(nest: Control, text: String, hit: Callable) -> Button:
 	var pip: Button = Button.new()
 	pip.text = text
 	pip.focus_mode = Control.FOCUS_ALL
-	pip.flat = true
-	pip.add_theme_color_override(&"font_color", SAND_INK)
-	pip.add_theme_color_override(&"font_hover_color", Color(0.45, 0.22, 0.10))
-	pip.add_theme_color_override(&"font_focus_color", Color(0.45, 0.22, 0.10))
-	pip.add_theme_color_override(&"font_disabled_color", Color(0.45, 0.40, 0.34))
+	pip.theme_type_variation = &"Pill"
 	pip.pressed.connect(hit)
 	nest.add_child(pip)
 	return pip

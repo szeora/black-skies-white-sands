@@ -22,7 +22,6 @@ func refresh(save_data: SaveData) -> void:
 	Widgets.clear(rows)
 	var blank: Label = Label.new()
 	blank.text = tr(EMPTY)
-	blank.add_theme_font_size_override(&"font_size", 20)
 	blank.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rows.add_child(blank)
 	note.text = tr("Day %d    %s    %d beaten    %d found") % [save_data.day,

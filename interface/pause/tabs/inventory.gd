@@ -22,16 +22,10 @@ const CATEGORIES: Array[String] = ["", "Ring", "Consumable", "General", "Mystic"
 const PICK_SIZE: Vector2 = Vector2(150.0, 44.0)
 const NOW_FACE: float = 88.0
 const NEAR_FACE: float = 56.0
-const KEY_TEXT: int = 18
-const NAME_TEXT: int = 16
 const SLIDE_STEP: float = 68.0
 const SLIDE_TIME: float = 0.25
 const ROW_HIGH: float = 56.0
-const SLOT_SIZE: Vector2 = Vector2(68.0, 68.0)
-const SLOT_TEXT: int = 11
-const HEAD_TINT: Color = Palette.GOLD
-const IDLE_TINT: Color = Palette.MUTED
-const WORN_TINT: Color = Color(0.68, 0.84, 1.0)
+const SLOT_SIZE: Vector2 = Vector2(88.0, 88.0)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -154,11 +148,8 @@ func _build_tabs() -> void:
 	for index: int in range(FILTER_NAMES.size()):
 		var mark: Button = Button.new()
 		mark.text = tr(FILTER_NAMES[index])
-		mark.flat = true
+		mark.theme_type_variation = &"PocketOn" if index == filter else &"PocketOff"
 		mark.focus_mode = Control.FOCUS_NONE
-		mark.add_theme_font_size_override(&"font_size", 20)
-		mark.add_theme_color_override(&"font_color",
-				HEAD_TINT if index == filter else IDLE_TINT)
 		mark.pressed.connect(func() -> void:
 				filter = index as Filter
 				refresh(_save_data))
@@ -190,18 +181,15 @@ func _now_face(one: Character) -> VBoxContainer:
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_child(_face(one, NOW_FACE))
-	var called: Label = Label.new()
-	called.text = one.display_name
+	var called: Label = Widgets.text_in(one.display_name, &"Strong")
 	called.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	called.add_theme_font_size_override(&"font_size", NAME_TEXT)
-	called.add_theme_color_override(&"font_color", HEAD_TINT)
 	stack.add_child(called)
 	return stack
 
 # The one a turn of the reel would bring in, small, pressed to bring them in.
 func _near_face(one: Character, step: int) -> Button:
 	var pip: Button = Button.new()
-	pip.flat = true
+	pip.theme_type_variation = &"Bare"
 	pip.focus_mode = Control.FOCUS_NONE
 	pip.tooltip_text = one.display_name
 	pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -223,26 +211,9 @@ func _face(one: Character, wide: float) -> TextureRect:
 	face.material = null if one.in_party else Widgets.greyscale()
 	return face
 
-# The key an action is bound to, in a small box.
-func _key_cap(action: StringName) -> PanelContainer:
-	var cap: PanelContainer = PanelContainer.new()
-	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var skin: StyleBoxFlat = StyleBoxFlat.new()
-	skin.bg_color = Palette.PANEL
-	skin.border_color = IDLE_TINT
-	skin.set_border_width_all(1)
-	skin.set_corner_radius_all(4)
-	skin.content_margin_left = 8.0
-	skin.content_margin_right = 8.0
-	skin.content_margin_top = 2.0
-	skin.content_margin_bottom = 2.0
-	cap.add_theme_stylebox_override(&"panel", skin)
-	var called: Label = Label.new()
-	called.text = Settings.label_for(action)
-	called.add_theme_font_size_override(&"font_size", KEY_TEXT)
-	cap.add_child(called)
-	return cap
+# The key an action is bound to, on its pill.
+func _key_cap(action: StringName) -> Label:
+	return Widgets.key_cap(Settings.label_for(action))
 
 # Puts the reel in the middle of its strip, where a slide eases it back to.
 func _centre_reel() -> void:
@@ -298,9 +269,8 @@ func _build_worn() -> void:
 	var outfit: Label = Label.new()
 	outfit.text = tr("Outfit: %s") % (_shown.outfit if not _shown.outfit.is_empty() else "none")
 	worn.add_child(outfit)
-	var room: Label = Label.new()
-	room.text = tr("Rings: %d of %d") % [_shown.rings.size(), Character.RING_SLOTS]
-	room.add_theme_color_override(&"font_color", IDLE_TINT)
+	var room: Label = Widgets.text_in(tr("Rings: %d of %d") % [_shown.rings.size(),
+			Character.RING_SLOTS], &"Note")
 	worn.add_child(room)
 	pass
 
@@ -312,25 +282,16 @@ func _slot(ring: Item) -> Button:
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.clip_text = true
 	pip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pip.add_theme_font_size_override(&"font_size", SLOT_TEXT)
-	var edge: StyleBoxFlat = StyleBoxFlat.new()
-	edge.bg_color = Palette.PANEL
-	edge.border_color = WORN_TINT if ring != null else IDLE_TINT
-	edge.set_border_width_all(1)
-	edge.set_corner_radius_all(6)
-	edge.set_content_margin_all(4.0)
-	pip.add_theme_stylebox_override(&"normal", edge)
+	pip.theme_type_variation = &"SlotWorn" if ring != null else &"SlotEmpty"
 	if ring == null:
 		pip.text = "—"
 		pip.tooltip_text = tr("An empty ring slot")
-		pip.add_theme_color_override(&"font_color", IDLE_TINT)
 		pip.pressed.connect(func() -> void:
 				filter = Filter.RING
 				refresh(_save_data))
 		return pip
 	pip.text = ring.title()
 	pip.tooltip_text = "%s\n%s\n%s" % [ring.title(), ring.article.blurb, tr("Press to take off")]
-	pip.add_theme_color_override(&"font_color", WORN_TINT)
 	pip.pressed.connect(func() -> void:
 			if _save_data.take_ring(_shown, ring):
 				AudioManager.play_press(&"unequip")
@@ -388,9 +349,7 @@ func _row(item: Item, bearer: Character) -> HBoxContainer:
 	lines.text = "%s    %s%s\n%s" % [item.title(), item.article.category(),
 			tr("    worn by %s") % bearer.display_name if bearer != null else "",
 			item.article.blurb]
-	lines.add_theme_font_size_override(&"font_size", 16)
-	if bearer != null:
-		lines.add_theme_color_override(&"font_color", WORN_TINT)
+	lines.theme_type_variation = &"DetailOurs" if bearer != null else &"Detail"
 	row.add_child(lines)
 	if item.slot() == Article.Slot.RING:
 		if bearer != _shown:

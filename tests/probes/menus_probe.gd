@@ -17,10 +17,79 @@ var _fails: int = 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	await _frames(2)
+	_check_skin()
 	await _check_pages()
 	await _check_hud()
 	print("MENUS done fails=%d" % _fails)
 	get_tree().quit()
+	pass
+
+# That the two saved themes are what SkinMaker builds from today's palette, so a palette changed
+# without running the maker again fails here rather than on screen; and that no scene or script
+# styles a control by hand.
+func _check_skin() -> void:
+	var drift: PackedStringArray = []
+	for ground: SkinMaker.Ground in [SkinMaker.Ground.SKY, SkinMaker.Ground.SAND]:
+		var saved: Theme = Widgets.SKY if ground == SkinMaker.Ground.SKY else Widgets.SAND
+		drift.append_array(_theme_drift(SkinMaker.build(ground), saved))
+	_expect(drift.is_empty() and ProjectSettings.get_setting("gui/theme/custom")
+			== Widgets.SKY.resource_path, "the saved themes match what the maker builds: %s"
+			% ", ".join(drift.slice(0, 6)))
+	var styled: PackedStringArray = []
+	for folder: String in ["res://interface", "res://characters", "res://battle", "res://world",
+			"res://core"]:
+		_find_styling(folder, styled)
+	_expect(styled.is_empty(), "no scene or script overrides a colour, font, size or style box "
+			+ "by hand, beyond data colours and the title lettering: %s" % ", ".join(styled))
+	pass
+
+# Every item where one theme differs from another, by type, kind and name.
+func _theme_drift(built: Theme, saved: Theme) -> PackedStringArray:
+	var differ: PackedStringArray = []
+	for kind: int in range(Theme.DATA_TYPE_MAX):
+		for type_name: StringName in built.get_type_list():
+			for item: StringName in built.get_theme_item_list(kind, type_name):
+				var want: Variant = built.get_theme_item(kind, item, type_name)
+				if not saved.has_theme_item(kind, item, type_name) \
+						or not _same(want, saved.get_theme_item(kind, item, type_name)):
+					differ.append("%s.%s" % [type_name, item])
+	return differ
+
+# Whether two theme values are alike: equal plain values, the same file, or resources whose
+# stored properties are alike.
+func _same(first: Variant, second: Variant) -> bool:
+	if not (first is Resource and second is Resource):
+		return first == second
+	var one: Resource = first as Resource
+	var other: Resource = second as Resource
+	if one.get_class() != other.get_class():
+		return false
+	if not one.resource_path.is_empty() and not one.resource_path.contains("::"):
+		return one.resource_path == other.resource_path
+	for property: Dictionary in one.get_property_list():
+		var named: StringName = property["name"]
+		if not (int(property["usage"]) & PROPERTY_USAGE_STORAGE) \
+				or named.begins_with("resource_") or named == &"script":
+			continue
+		if not _same(one.get(named), other.get(named)):
+			return false
+	return true
+
+# Adds every file under a folder that styles a control by hand, beyond the title lettering and
+# Widgets' data colours.
+func _find_styling(folder: String, found: PackedStringArray) -> void:
+	var pattern: RegEx = RegEx.create_from_string(
+			"theme_override_(colors|font_sizes|styles|fonts)/|add_theme_(color|font|font_size|"
+			+ "stylebox)_override|StyleBox(Flat|Texture|Line)\\.new|type=\"StyleBox")
+	for file: String in ResourceLoader.list_directory(folder):
+		var path: String = folder.path_join(file)
+		if file.ends_with("/"):
+			_find_styling(path.trim_suffix("/"), found)
+		elif (file.ends_with(".gd") or file.ends_with(".tscn")) and not path.ends_with(
+				"skin_maker.gd") and not path.ends_with("title.gd") \
+				and not path.ends_with("widgets.gd"):
+			if pattern.search(FileAccess.get_file_as_string(path)) != null:
+				found.append(path)
 	pass
 
 # That every pause page opens and does its work on a journey with a few recruits.
@@ -123,7 +192,7 @@ func _check_pages() -> void:
 	_expect(sheet.inspecting() and card_on != null,
 			"pressing it crosses into their sheet, on the first card")
 	await _frames(20)
-	_expect(card_on != null and card_on.turned() and card_on.back_text.contains("Passive"),
+	_expect(card_on != null and card_on.turned() and card_on.back_text.contains("PASSIVE"),
 			"which turns over to show what it gives: %s" % (card_on.back_text.left(60)
 			if card_on != null else ""))
 	_press(&"cancel")
@@ -135,9 +204,11 @@ func _check_pages() -> void:
 	sheet.show_member(chief)
 	await _frames(1)
 	var sheet_text: String = sheet.lines.text
-	_expect(sheet_text.contains("Vanquisher of the Night") and sheet_text.contains("[color=#")
+	_expect(sheet_text.contains("Vanquisher of the Night") and sheet_text.contains("[img")
+			and sheet_text.contains("color=#")
 			and sheet_text.contains("Guard") and not sheet_text.contains("Ferocity"),
-			"the Dreamer's sheet shows the cognomen, coloured attributes and the fundamentals")
+			"the Dreamer's sheet shows the cognomen, the attributes behind dots of their "
+			+ "colours, and the fundamentals")
 	_expect(sheet_text.contains("Actions:") and sheet_text.contains("Skills:")
 			and sheet_text.contains("Passives:") and not sheet_text.contains("Attack"),
 			"and what they can do: their Actions, their Skills and their Passives")
@@ -196,8 +267,8 @@ func _check_stores(run: SaveData) -> void:
 			"the Inventory's reel starts on the Dreamer, the party first and the tower after")
 	var caps: PackedStringArray = []
 	for part: Node in stores.reel.get_children():
-		if part is PanelContainer:
-			caps.append(((part as PanelContainer).get_child(0) as Label).text)
+		if part is Label and (part as Label).theme_type_variation == &"KeyCap":
+			caps.append((part as Label).text)
 	_expect(stores.reel.get_child_count() == 5
 			and caps == PackedStringArray([Settings.label_for(&"focus_left"),
 			Settings.label_for(&"focus_right")]),
@@ -631,11 +702,13 @@ func _check_hud() -> void:
 	_expect(battle.controller.action == null and hud.column.visible,
 			"and down lets it go, back on the page")
 	var first: PanelContainer = hud.queue.get_child(0).get_child(0) as PanelContainer
-	var skin: StyleBoxFlat = first.get_theme_stylebox(&"panel") as StyleBoxFlat
 	var face: TextureRect = first.find_child("Face", true, false) as TextureRect
+	var after: PanelContainer = hud.queue.get_child(1).get_child(0) as PanelContainer
 	_expect(face != null and face.texture == unit.portrait_image()
-			and skin.border_color == Palette.GOLD and skin.border_width_top == 4,
-			"the turn order leads with the actor's portrait, edged in gold")
+			and first.theme == Widgets.SAND and after.theme == null
+			and face.custom_minimum_size.x > TurnStrip.FACE_SIZE
+			and (first.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color == Palette.SAND,
+			"the turn order leads with the actor's portrait, larger and on the sand")
 	_expect(hud.tally.text == "Round 1", "the round under it: %s" % hud.tally.text)
 	await _frames(24)
 	var cards: Array[Node] = hud.cards.get_children()
@@ -644,9 +717,16 @@ func _check_hud() -> void:
 			and is_equal_approx(lead.position.x + lead.size.x, hud.cards.size.x),
 			"four portrait cards, the acting ally's leading at the right edge: %s leads, %s at %s"
 			% [hud.cards.leading().title(), lead.size, lead.position])
-	var spirit: Label = lead.find_child("Spirit", true, false) as Label
-	_expect(spirit.text.contains(" pw ") and spirit.text.contains(" es ")
-			and spirit.text.ends_with(" gd"), "each card reads its pools: %s" % spirit.text)
+	var discs: Pips = lead.find_child("Power", true, false) as Pips
+	var stars: Pips = lead.find_child("Essence", true, false) as Pips
+	var guard: Label = lead.find_child("Guard", true, false) as Label
+	_expect(discs.total == unit.vitals().power and discs.filled == unit.power
+			and stars.total == unit.vitals().essence and stars.filled == unit.essence
+			and stars.look == Pips.Look.STAR and guard.text.contains("%d%%" % unit.guard())
+			and lead.theme == Widgets.SAND,
+			"each card reads its pools, Power in discs and Essence in stars, and the lead is "
+			+ "on the sand: %d of %d, %d of %d, %s" % [discs.filled, discs.total, stars.filled,
+			stars.total, guard.text])
 	_press(&"target_right")
 	await _frames(30)
 	var next: Entity = battle.watched
@@ -697,7 +777,8 @@ func _check_hud() -> void:
 	var entry: ActionCard = hud.entries.get_child(pick) as ActionCard
 	var faces: String = " / ".join(entry.find_children("*", "Label", true, false).map(
 			func(line: Label) -> String: return line.text))
-	_expect(entry != null and faces.contains(" / ONE ENEMY / ") and faces.contains(" Power")
+	_expect(entry != null and faces.contains(" / ONE ENEMY / ") and entry.cost > 0
+			and (entry.find_child("Power", true, false) as Pips).total == entry.cost
 			and entry.summary.contains("damage") and entry.size.x > entry.size.y * 3.0,
 			"laid out as wide cards with their price and what they do: %s | %s"
 			% [faces, entry.summary])
@@ -727,7 +808,9 @@ func _check_hud() -> void:
 	var priced: String = " / ".join(strong.find_children("*", "Label", true, false).map(
 			func(line: Label) -> String: return line.text))
 	_expect(hud.empowering() and hud.empower.button_pressed and strong.title.contains("empowered")
-			and priced.contains("Essence") and strong.summary != plain,
+			and strong.essence_cost > 0 and strong.summary != plain
+			and (strong.find_child("Essence", true, false) as Pips).total == strong.essence_cost
+			and hud.empower.theme == Widgets.SAND,
 			"Empower turns the page's cards into their empowered forms, priced in Essence too: "
 			+ "%s | %s" % [priced, strong.summary])
 	_press(&"empower")
@@ -844,7 +927,7 @@ func _check_hud() -> void:
 	await _frames(2)
 	var on_keys: String = ((hud.entries.get_child(0) as ActionCard).find_children("*", "Label",
 			true, false)[0] as Label).text
-	_expect(on_pad == "Square" and on_keys == "1" and hud.done.text.contains("End Turn"),
+	_expect(on_pad == "Square" and on_keys == "1" and hud.done.words.contains("End Turn"),
 			"every key on the menu is named for the device last touched: %s on a controller, "
 			% on_pad + "%s on the keyboard" % on_keys)
 	unit.power = 0

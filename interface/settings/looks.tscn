@@ -25,19 +25,16 @@ theme_override_constants/separation = 24
 [node name="Whole" type="CheckButton" parent="Frame/Row"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Fullscreen"
 
 [node name="Shake" type="CheckButton" parent="Frame/Row"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Screen shake"
 
 [node name="Compass" type="CheckButton" parent="Frame/Row"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Map turns with the camera"
 
 [node name="Sizes" type="OptionButton" parent="Frame/Row"]
@@ -51,7 +48,6 @@ theme_override_constants/separation = 24
 
 [node name="Called" type="Label" parent="Frame/Grade"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Quality"
 
 [node name="Quality" type="OptionButton" parent="Frame/Grade"]
@@ -78,6 +74,6 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 16
 text = "A quality sets every option under it; change one by hand and it reads Custom."
+theme_type_variation = &"Note"
+

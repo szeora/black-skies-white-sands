@@ -25,7 +25,6 @@ theme_override_constants/separation = 16
 [node name="Name" type="Label" parent="Frame/Look"]
 custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Camera sensitivity"
 vertical_alignment = 1
 
@@ -44,14 +43,13 @@ value = 1.0
 unique_name_in_owner = true
 custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="Note" type="Label" parent="Frame"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_type_variation = &"Note"
 
 [node name="Scroll" type="ScrollContainer" parent="Frame"]
 layout_mode = 2
@@ -67,5 +65,4 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 text = "Restore default keys"

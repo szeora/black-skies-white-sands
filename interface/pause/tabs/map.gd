@@ -5,8 +5,8 @@ extends MenuTab
 # ELEMENTS
 # =================================================================================================
 
-const HOME_TINT: Color = Color(0.72, 0.66, 0.9)
-const PARTY_TINT: Color = Palette.PARTY
+const HOME_TINT: Color = Palette.TOWER
+const PARTY_TINT: Color = Palette.MOON
 const MARK_WIDE: float = 6.0
 
 # -------------------------------------------------------------------------------------------------

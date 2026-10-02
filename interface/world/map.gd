@@ -20,9 +20,9 @@ signal cleared(index: int)
 # -------------------------------------------------------------------------------------------------
 
 const SHEET: Texture2D = preload("res://assets/textures/placeholder/world_map.png")
-const EDGE_TINT: Color = Palette.MUTED
-const BACK_TINT: Color = Palette.PANEL
-const PIN_TINT: Color = Palette.GOLD
+const EDGE_TINT: Color = Palette.DUSK
+const BACK_TINT: Color = Palette.NIGHT
+const PIN_TINT: Color = Palette.MOON
 const PIN_WIDE: float = 6.0
 const PIN_GRAB: float = 14.0
 const NAME_SIZE: int = 13
@@ -33,7 +33,7 @@ const ZOOM_STEP: float = 1.25
 const DRAG_FROM: float = 4.0
 const PAN_GESTURE: float = 12.0
 const NORTH_SIZE: int = 15
-const NORTH_TINT: Color = Palette.GOLD
+const NORTH_TINT: Color = Palette.MOON
 const NORTH_INSET: float = 13.0
 
 # -------------------------------------------------------------------------------------------------

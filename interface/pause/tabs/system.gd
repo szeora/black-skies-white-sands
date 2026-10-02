@@ -13,8 +13,6 @@ signal asked_world()
 const SLOTS: int = 3
 const ROW_HIGH: float = 56.0
 const PICK_SIZE: Vector2 = Vector2(140.0, 44.0)
-const HEAD_TINT: Color = Palette.GOLD
-const PLAIN_TINT: Color = Color(0.92, 0.90, 0.96)
 const FIGHT_NOTE: String = "A battle cannot be saved or left. Finish it first."
 const CALM_NOTE: String = "Saved games keep the day, the party and the sands you have walked."
 
@@ -103,12 +101,9 @@ func _file(slot: int) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.custom_minimum_size = Vector2(0.0, ROW_HIGH)
 	row.add_theme_constant_override(&"separation", 12)
-	var line: Label = Label.new()
+	var line: Label = Widgets.text_in(tr("Slot %d    %s") % [slot, SaveManager.describe(slot)],
+			&"Strong" if slot == GameState.slot else &"")
 	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.text = tr("Slot %d    %s") % [slot, SaveManager.describe(slot)]
-	line.add_theme_font_size_override(&"font_size", 18)
-	line.add_theme_color_override(&"font_color",
-			HEAD_TINT if slot == GameState.slot else PLAIN_TINT)
 	row.add_child(line)
 	row.add_child(_row_button(tr("Save"), fighting, func() -> void: _on_keep(slot)))
 	row.add_child(_row_button(tr("Load"), fighting or not SaveManager.is_playable(slot),

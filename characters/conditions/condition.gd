@@ -22,6 +22,7 @@ enum Wear { TURNS, LEVEL, TURN_END, NEXT_ACTION, THIS_TURN, KEPT }
 # -------------------------------------------------------------------------------------------------
 
 @export var tint: Color = Color(1.0, 1.0, 1.0)
+@export var icon: Texture2D = null
 @export var turns: int = 1
 @export var bane: bool = true
 @export var skips: bool = false

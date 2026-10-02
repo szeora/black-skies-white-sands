@@ -75,9 +75,7 @@ func _ready() -> void:
 	_news.offset_top = 96.0
 	_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_news.add_theme_font_size_override(&"font_size", 30)
-	_news.add_theme_constant_override(&"outline_size", 6)
-	_news.add_theme_color_override(&"font_outline_color", Color(0.04, 0.03, 0.08))
+	_news.theme_type_variation = &"Banner"
 	_news.modulate.a = 0.0
 	cue.get_parent().add_child(_news)
 	pass

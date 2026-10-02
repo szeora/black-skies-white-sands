@@ -7,7 +7,6 @@ extends PanelContainer
 
 const NUDGE: Vector2 = Vector2(24.0, 24.0)
 const MARGIN: float = 8.0
-const BACK_TINT: Color = Color(0.08, 0.08, 0.11, 0.92)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -48,13 +47,9 @@ func drop() -> void:
 # HOOKS
 # =================================================================================================
 
-# Builds the dark rounded panel and takes itself out of mouse picking.
+# Stands the card on a plate and takes itself out of mouse picking.
 func _ready() -> void:
-	var skin: StyleBoxFlat = StyleBoxFlat.new()
-	skin.bg_color = BACK_TINT
-	skin.set_content_margin_all(10.0)
-	skin.set_corner_radius_all(4)
-	add_theme_stylebox_override(&"panel", skin)
+	theme_type_variation = &"Plate"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
 	pass

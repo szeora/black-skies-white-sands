@@ -2,30 +2,7 @@
 
 [ext_resource type="Script" path="res://interface/dialogue/conversation.gd" id="1_conversation"]
 [ext_resource type="PackedScene" path="res://interface/dialogue/bust.tscn" id="2_sitter"]
-
-[sub_resource type="StyleBoxFlat" id="Style_box"]
-content_margin_left = 40.0
-content_margin_top = 28.0
-content_margin_right = 40.0
-content_margin_bottom = 28.0
-bg_color = Color(0.07, 0.06, 0.1, 0.94)
-border_width_top = 2
-border_color = Color(1, 0.84, 0.4, 0.6)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="Style_plate"]
-content_margin_left = 16.0
-content_margin_top = 8.0
-content_margin_right = 24.0
-content_margin_bottom = 8.0
-bg_color = Color(0.16, 0.12, 0.2, 0.96)
-border_width_bottom = 2
-border_color = Color(1, 0.84, 0.4, 0.8)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
+[ext_resource type="Theme" path="res://interface/sand.tres" id="3_sand"]
 
 [node name="Conversation" type="CanvasLayer"]
 layer = 20
@@ -86,7 +63,8 @@ mouse_filter = 2
 [node name="Plate" type="PanelContainer" parent="Root/Plates"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Style_plate")
+theme = ExtResource("3_sand")
+theme_type_variation = &"Plate"
 
 [node name="Row" type="HBoxContainer" parent="Root/Plates/Plate"]
 layout_mode = 2
@@ -106,13 +84,12 @@ alignment = 1
 [node name="Called" type="Label" parent="Root/Plates/Plate/Row/Names"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
+theme_type_variation = &"Name"
 
 [node name="Epithet" type="Label" parent="Root/Plates/Plate/Row/Names"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
-theme_override_font_sizes/font_size = 18
+theme_type_variation = &"Caption"
 
 [node name="Box" type="PanelContainer" parent="Root"]
 layout_mode = 1
@@ -124,14 +101,13 @@ offset_top = -300.0
 offset_right = -120.0
 offset_bottom = -56.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Style_box")
 
 [node name="Words" type="Label" parent="Root/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 28
 autowrap_mode = 3
+theme_type_variation = &"Speech"
 
 [node name="Hint" type="Label" parent="Root"]
 layout_mode = 1
@@ -143,7 +119,7 @@ offset_left = -720.0
 offset_top = -52.0
 offset_right = -136.0
 offset_bottom = -20.0
-theme_override_colors/font_color = Color(0.7, 0.68, 0.76, 1)
-theme_override_font_sizes/font_size = 16
 horizontal_alignment = 2
 text = "E or click to continue    Backspace to leave"
+theme_type_variation = &"Note"
+

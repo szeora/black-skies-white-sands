@@ -32,8 +32,7 @@ theme_override_constants/separation = 20
 [node name="Hint" type="Label" parent="Frame/Kept"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"Note"
 
 [node name="Scroll" type="ScrollContainer" parent="Frame/Kept"]
 layout_mode = 2
@@ -48,8 +47,7 @@ theme_override_constants/separation = 10
 [node name="Note" type="Label" parent="Frame/Kept"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"Strong"
 
 [node name="Bearer" type="VBoxContainer" parent="Frame"]
 custom_minimum_size = Vector2(380, 0)

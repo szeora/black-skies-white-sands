@@ -136,6 +136,41 @@ after_order = NodePath("../Busy")
   bypasses it, and where a label cannot fit longer text. A probe can lay in a `Translation` at
   runtime (`add_message`, `TranslationServer.add_translation`, `set_locale`) and read a line back.
 
+## The interface's look
+
+- **The look lives in the project's `Theme` and its type variations, never on a node.** A
+  `theme_override_*` in a scene, an `add_theme_*_override()` or a `StyleBoxFlat.new()` in a script,
+  and a StyleBox sub-resource in a scene are each a look no single change can reach; a theme that
+  only names a font means every screen restates the rest and the game reads as the engine's
+  default. A script may override what is data (a bar in its element's colour), not what is style.
+- **Measure before proposing an overhaul**, and again as screens are moved over; the counts falling
+  to zero is what "migrated" means:
+
+  ```bash
+  grep -rc --include='*.tscn' 'theme_override_' . | grep -v ':0$'
+  grep -rc --include='*.gd' -E 'add_theme_[a-z_]+_override' . | grep -v ':0$'
+  grep -rn -E 'StyleBox[A-Za-z]*\.new|sub_resource type="StyleBox' --include='*.gd' --include='*.tscn' .
+  grep -rhoE --include='*.gd' --include='*.tscn' 'font_size[a-z_/"]* ?[=,] ?[0-9]+' . | grep -oE '[0-9]+$' | sort -n | uniq -c
+  ```
+- **Count what an accent colour already means before using it as decoration.** A game that authors
+  colours on its data (teams, elements, attributes) needs a frame with none, or one gold ends up
+  marking the selection, a keyword, a currency and a status at once. Colour that must read on both
+  a dark and a light surface goes in a mark beside the word, not in the word's ink.
+- **Generate the theme from the palette in code, and check it in a probe.** A script that builds
+  the Theme (fonts, colours, style boxes, variations) and saves it as `.tres` keeps one source for
+  every look; a second theme built by the same code for the other ground (a light plate) lets a
+  part of the interface turn over by setting `theme` on its node. A probe that builds it again and
+  compares it item by item with the saved file catches a palette changed without the theme being
+  rebuilt, and a probe that greps scenes and scripts for `theme_override_` and
+  `add_theme_*_override` keeps hand styling from creeping back.
+- **Measure what the camera or layout can afford before raising text sizes.** Text drawn on a
+  panel the camera fits into a fixed share of the screen gets no larger on screen when its font
+  grows; the panel grows and is drawn smaller. Find the panel's limit (the probe that frames it)
+  and size the text to fit under it.
+- **Take the look from what the designer has already made** (a mock-up, a card, the title screen in
+  the repository) before a named reference game: it is their taste on the page, where a reference
+  is described in words.
+
 ## Shaders
 
 - Keep shader parameters uniform-driven and set them from a script that owns the visual, so the same

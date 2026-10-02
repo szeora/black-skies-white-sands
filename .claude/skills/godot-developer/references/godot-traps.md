@@ -266,6 +266,26 @@ place.
   `environment_set_ssil_quality()`, `environment_set_ssr_half_size()`,
   `gi_set_use_half_resolution()`), and applies to every environment at once.
 
+- **A Button never asks a script for its minimum size.** `Button` overrides
+  `get_minimum_size()` natively from its own text and icon, so a script's `_get_minimum_size()` on
+  a Button subclass is silently ignored, and controls added inside a Button never grow it: a card
+  built as a Button with its words in child labels clips them. Set `custom_minimum_size` from the
+  children instead (on their `minimum_size_changed`).
+- **A theme's nearest owner wins item by item, before any variation.** Lookup walks up from the
+  control and, in each theme found, tries the control's types in order (its variation, then its
+  class, then the base classes) before going on to the next theme. So a theme set on a subtree
+  that defines only `Label.font_color` beats the project theme's `Caption.font_color` for every
+  caption in it: a sub-theme meant to turn a part over (light plate, dark ink) must define every
+  item the project theme does, built by the same code, or half its text keeps the other ground's
+  ink. Setting the project theme itself on a node inside such a subtree turns that node back.
+- **A theme entry named after a built-in class is refused as a variation**
+  ("A type associated with a built-in class cannot be marked as a variation"): `Popup`, `Panel`
+  and the like. Name variations for their role (`FloatingText`).
+- **Inside a light sub-theme, "pressed" and "focus" take that theme's focus colour too**: a
+  toggle button held down and turned over at the same time shows the other ground's plate, dark
+  on light. Give a button that is turned over by state its own variation whose pressed box is its
+  rest box.
+
 ## Images, heightmaps and measuring
 
 - **A 16-bit PNG is read as 8-bit.** Godot's PNG loader strips every channel to 8 bits, which cuts a
@@ -373,6 +393,13 @@ place.
   every old save's number into a different member; pin the numbers in a probe.
 
 ## Tooling and headless
+
+- **A texture made in a headless `--script` run cannot be kept inside a saved resource.** An
+  `ImageTexture` holds its pixels on the renderer, which a headless run lacks, so it saves empty;
+  a `PortableCompressedTexture2D` saves, but always writes its `size_override` before its data and
+  prints `Parameter "tex" is null` from `texture_set_size_override` on every load. Write the
+  picture as a file (an SVG) and load it once the project has been imported: have the tool save
+  nothing on a pass that wrote a file anew and say to import and run it again.
 
 - **macOS `sed` has no `\b`.** A word-boundary rename with `sed -i ''` silently matches nothing;
   use `perl -pi -e 's/\bold\b/new/g'`. For a rename across a codebase, change by hand the few

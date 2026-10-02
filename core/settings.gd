@@ -351,14 +351,27 @@ func label_for(action: StringName) -> String:
 	if event == null:
 		return tr("unbound")
 	elif event is InputEventKey:
-		var key: InputEventKey = event as InputEventKey
-		var code: Key = key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
-		if DisplayServer.get_name() != "headless":
-			code = DisplayServer.keyboard_get_keycode_from_physical(code)
-		return OS.get_keycode_string(code)
+		return _key_name(event as InputEventKey)
 	elif event is InputEventMouseButton:
 		return tr("Mouse %d") % (event as InputEventMouseButton).button_index
 	return event.as_text()
+
+# What a hint names for an action: the controller's button while a controller is in hand,
+# otherwise its first key, rather than a mouse button bound before it (cancel's right click).
+func hint_for(action: StringName) -> String:
+	if pad_active:
+		return prompt_for(action)
+	for event: InputEvent in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			return _key_name(event as InputEventKey)
+	return prompt_for(action)
+
+# A key's name on the player's own keyboard layout.
+func _key_name(key: InputEventKey) -> String:
+	var code: Key = key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+	if DisplayServer.get_name() != "headless":
+		code = DisplayServer.keyboard_get_keycode_from_physical(code)
+	return OS.get_keycode_string(code)
 
 # Whether another bindable action already answers to the same event.
 func clashes(action: StringName) -> bool:

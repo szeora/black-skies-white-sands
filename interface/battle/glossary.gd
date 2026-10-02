@@ -4,16 +4,18 @@ extends RefCounted
 # The keywords an action's card can name and what each one means, for the help boxes the battle
 # shows beside the cards (BattleHud): every element and Condition under its own name and blurb
 # (their resources hold the rule, so the box and the rule never disagree), the fundamentals, the
-# four attributes, and the few rules a card leans on. The texts of the pools, attributes and rules
-# are placeholders written from GAME.md and KITS.md, for Roberto to replace.
+# four attributes, and the few rules a card leans on. A keyword is marked in bold, behind a dot of
+# its own colour where it has one (an element's, a Condition's, an attribute's): the colour sits
+# beside the word rather than in it, so it reads on the sky and on the sand alike. The texts of
+# the pools, attributes and rules are placeholders written from GAME.md and KITS.md, for Roberto
+# to replace.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 const CONDITIONS: String = "res://characters/conditions/"
-const RULE_TINT: Color = Palette.GOLD
-const LIGHTEN: float = 0.35
+const NO_TINT: Color = Color.TRANSPARENT
 const RULES: Dictionary[String, String] = {
 	"burst": "A fourth stack of an element bursts every stack of it at once, those there and "
 			+ "those laid: a blow that grows faster than the stacks do, and the element's "
@@ -56,19 +58,21 @@ static func entries() -> Dictionary[String, Dictionary]:
 		var element: Element = Element.of(key)
 		if element != null:
 			_entries[element.display_name] = {"text": element.blurb, "kind": "Element",
-					"tint": element.tint.lightened(LIGHTEN)}
+					"tint": element.tint}
 	for file: String in ResourceLoader.list_directory(CONDITIONS):
 		var condition: Condition = load(CONDITIONS + file) as Condition \
 				if file.ends_with(".tres") else null
 		if condition != null and not condition.blurb.is_empty():
 			_entries[condition.display_name] = {"text": condition.blurb, "kind": "Condition",
-					"tint": condition.tint.lightened(LIGHTEN)}
+					"tint": condition.tint}
 	for word: String in RULES:
-		_entries[word] = {"text": RULES[word], "kind": "Rule", "tint": RULE_TINT}
+		_entries[word] = {"text": RULES[word], "kind": "Rule", "tint": NO_TINT}
 	for word: String in POOLS:
-		_entries[word] = {"text": POOLS[word], "kind": "Pool", "tint": RULE_TINT}
-	for word: String in ATTRIBUTES:
-		_entries[word] = {"text": ATTRIBUTES[word], "kind": "Attribute", "tint": RULE_TINT}
+		_entries[word] = {"text": POOLS[word], "kind": "Pool", "tint": NO_TINT}
+	for kind: Attributes.Kind in Attributes.NAMES:
+		var word: String = Attributes.NAMES[kind]
+		_entries[word] = {"text": ATTRIBUTES[word], "kind": "Attribute",
+				"tint": Attributes.TINTS[kind]}
 	return _entries
 
 # The keywords a text names, each once, in the order it first names them.
@@ -79,7 +83,7 @@ static func found_in(text: String) -> PackedStringArray:
 			found.append(hit.get_string())
 	return found
 
-# A text with every keyword in it coloured the way its help box is, as BBCode.
+# A text with every keyword in it marked, as BBCode: bold, behind a dot of its colour.
 static func marked(text: String) -> String:
 	var shown: String = ""
 	var from: int = 0
@@ -87,7 +91,7 @@ static func marked(text: String) -> String:
 	for hit: RegExMatch in Glossary._keywords().search_all(text):
 		var word: String = hit.get_string()
 		shown += text.substr(from, hit.get_start() - from)
-		shown += "[color=#%s]%s[/color]" % [(known[word]["tint"] as Color).to_html(false), word]
+		shown += Widgets.keyword_code(word, known[word]["tint"])
 		from = hit.get_end()
 	return shown + text.substr(from)
 
