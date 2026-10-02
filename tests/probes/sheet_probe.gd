@@ -24,7 +24,7 @@ func _ready() -> void:
 	_check_backup()
 	_check_stored_enums()
 	_check_translation()
-	_check_omen()
+	_check_new_roster()
 	print("SHEET done fails=%d" % _fails)
 	get_tree().quit()
 	pass
@@ -129,7 +129,6 @@ func _check_save() -> void:
 	var oracle: Archetype = GameState.archetypes(kinds[3])[3]
 	run.lead(Character.dreamer("Aster", kinds[3], oracle, face, Character.Gender.MALE,
 			GameState.dreamer()))
-	run.day = 4
 	run.experience = 300
 	for id: StringName in [&"sharona", &"naeve", &"ur"]:
 		run.recruit(Character.template(id))
@@ -184,7 +183,7 @@ func _check_migration() -> void:
 			"armaments": [], "armor": null, "amulet": null,
 			"scars": [{"name": "Battle wound", "attribute": 0}]}]})
 	var carried: SaveData = SaveManager.load_slot(2)
-	_expect(carried != null and carried.day == 5 and carried.inventory.currency == 30,
+	_expect(carried != null and carried.experience == 300 and carried.inventory.currency == 30,
 			"a version-6 save is carried forward, not refused")
 	if carried == null:
 		return
@@ -223,21 +222,21 @@ func _check_migration() -> void:
 func _check_backup() -> void:
 	var path: String = "user://saves/slot3.json"
 	var run: SaveData = GameState.new_run()
-	run.day = 3
+	run.experience = 3
 	SaveManager.save(3, run)
-	run.day = 4
+	run.experience = 4
 	SaveManager.save(3, run)
 	_expect(FileAccess.file_exists(path + AtomicFile.BACKUP)
 			and not FileAccess.file_exists(path + AtomicFile.TEMPORARY),
 			"a save keeps the one before it and leaves no temporary file behind")
-	_expect(SaveManager.load_slot(3) != null and SaveManager.load_slot(3).day == 4,
+	_expect(SaveManager.load_slot(3) != null and SaveManager.load_slot(3).experience == 4,
 			"the slot reads as the newer save")
 	var torn: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	torn.store_string("{\"version\": 7, \"day\": ")
+	torn.store_string("{\"version\": 7, \"experience\": ")
 	torn.close()
 	var back: SaveData = SaveManager.load_slot(3)
-	_expect(back != null and back.day == 3, "a torn slot is read from its backup: day %d"
-			% (back.day if back != null else -1))
+	_expect(back != null and back.experience == 3, "a torn slot is read from its backup: %d"
+			% (back.experience if back != null else -1))
 	_expect(SaveManager.is_playable(3) and SaveManager.describe(3) != tr("unreadable"),
 			"and the slot list reads the backup too: %s" % SaveManager.describe(3))
 	SaveManager.delete(3)
@@ -256,7 +255,6 @@ func _check_translation() -> void:
 	TranslationServer.add_translation(words)
 	var was: String = TranslationServer.get_locale()
 	var run: SaveData = GameState.new_run()
-	run.day = 3
 	SaveManager.save(3, run)
 	TranslationServer.set_locale("pt_BR")
 	var spoken: String = SaveManager.describe(3)
@@ -289,26 +287,17 @@ func _write_save(slot: int, raw: Dictionary) -> void:
 	file.close()
 	pass
 
-# That the stranger omen brings every companion once, as a copy, to the tower.
-func _check_omen() -> void:
+# That a new journey starts with every companion on the roster, four of them marching: recruits
+# come from the world and its quests now, not from omens.
+func _check_new_roster() -> void:
 	var run: SaveData = GameState.new_run()
 	_expect(run.roster.size() == 25 and run.party().size() == 4,
 			"a new journey starts with every companion, four of them marching")
-	run.roster.resize(1)
-	var omen: DailyEvent = load("res://world/tower/omens/stranger.tres") as DailyEvent
-	var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
-	rolls.seed = 7
-	for index: int in range(30):
-		omen.befall(run, rolls)
-	_expect(run.roster.size() == 25, "all twenty-four join, once each: %d" % run.roster.size())
-	var joined: Character = run.roster[4]
-	_expect(not joined.in_party and joined != Character.template(joined.id),
-			"a stranger joins as a copy, at the tower")
 	pass
 
 # A run flattened to one string, so two runs can be compared for equality.
 func _sketch(run: SaveData) -> String:
-	var bits: PackedStringArray = ["d%d x%d" % [run.day, run.experience]]
+	var bits: PackedStringArray = ["x%d" % run.experience]
 	for one: Character in run.roster:
 		var marks: PackedStringArray = []
 		for scar: Scar in one.scars:

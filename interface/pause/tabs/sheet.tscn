@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://interface/pause/tabs/sheet.gd" id="1_tab"]
+[ext_resource type="PackedScene" path="res://interface/dialogue/bust.tscn" id="2_sitter"]
 
 [node name="Sheet" type="Control"]
 layout_mode = 3
@@ -52,56 +53,107 @@ offset_right = -48.0
 offset_bottom = -104.0
 theme_type_variation = &"Sheet"
 
-[node name="Scroll" type="ScrollContainer" parent="Panel"]
+[node name="Profile" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Figure" parent="Panel/Profile" instance=ExtResource("2_sitter")]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.42
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+turn = -20.0
+distance = 3.8
+height = 1.0
+
+[node name="Facts" type="VBoxContainer" parent="Panel/Profile"]
+layout_mode = 1
+anchor_right = 0.58
+anchor_bottom = 1.0
+offset_bottom = -232.0
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Lines" type="RichTextLabel" parent="Panel/Profile/Facts"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = false
+scroll_active = false
+theme_type_variation = &"CardText"
+
+[node name="Signature" type="VBoxContainer" parent="Panel/Profile"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 0.7
+anchor_bottom = 1.0
+offset_top = -216.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 2
+
+[node name="Called" type="Label" parent="Panel/Profile/Signature"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Signature"
+auto_translate_mode = 2
+
+[node name="Tags" type="HBoxContainer" parent="Panel/Profile/Signature"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Switch" type="HBoxContainer" parent="Panel/Profile/Signature"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Deck" type="ScrollContainer" parent="Panel"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="Body" type="VBoxContainer" parent="Panel/Scroll"]
+[node name="Body" type="VBoxContainer" parent="Panel/Deck"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 16
 
-[node name="Head" type="HBoxContainer" parent="Panel/Scroll/Body"]
-layout_mode = 2
-theme_override_constants/separation = 20
-
-[node name="Face" type="TextureRect" parent="Panel/Scroll/Body/Head"]
+[node name="Story" type="Label" parent="Panel/Deck/Body"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(128, 128)
 layout_mode = 2
-size_flags_horizontal = 0
-size_flags_vertical = 0
-expand_mode = 1
-stretch_mode = 5
+autowrap_mode = 3
+theme_type_variation = &"Flavour"
 
-[node name="Lines" type="RichTextLabel" parent="Panel/Scroll/Body/Head"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-layout_mode = 2
-size_flags_horizontal = 3
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-theme_type_variation = &"CardText"
-
-[node name="Cards" type="HBoxContainer" parent="Panel/Scroll/Body"]
+[node name="Cards" type="HBoxContainer" parent="Panel/Deck/Body"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="Hint" type="Label" parent="Panel/Scroll/Body"]
+[node name="Hint" type="Label" parent="Panel/Deck/Body"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Note"
 
-[node name="Slots" type="VBoxContainer" parent="Panel/Scroll/Body"]
+[node name="Slots" type="VBoxContainer" parent="Panel/Deck/Body"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Levels" type="VBoxContainer" parent="Panel/Scroll/Body"]
+[node name="Levels" type="VBoxContainer" parent="Panel/Deck/Body"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8

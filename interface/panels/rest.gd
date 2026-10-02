@@ -57,16 +57,16 @@ func _refresh() -> void:
 	standing.text = tr("%d wounds to mend, %d scars") % [hurt, scars]
 	pass
 
-# Sleeps: turns the day over, draws the omen, saves the run and repaints.
+# Sleeps: everyone rests and mends, the run is saved, and the panel repaints.
 func _on_sleep() -> void:
 	AudioManager.play_press(&"rest")
-	var line: String = GameState.advance_day()
-	tidings.text = "%s\n%s" % [line, _stow()]
+	GameState.rest()
+	tidings.text = "%s\n%s" % [tr("Everyone rests and mends."), _stow()]
 	_refresh()
 	rested.emit()
 	pass
 
-# The line naming what the night's omen brought.
+# The line saying where the run was kept.
 func _stow() -> String:
 	return tr("Kept in slot %d.") % GameState.slot if GameState.save() \
 			else tr("The night went unkept.")

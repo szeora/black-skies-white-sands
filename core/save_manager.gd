@@ -161,7 +161,6 @@ func _pack(save_data: SaveData) -> Dictionary:
 		roll.append(_pack_record(one))
 	return {
 		"version": VERSION,
-		"day": save_data.day,
 		"experience": save_data.experience,
 		"sora": save_data.inventory.currency,
 		"tower": save_data.tower_level,
@@ -399,7 +398,6 @@ func _unpack(given: Dictionary) -> SaveData:
 	if raw.is_empty():
 		return null
 	var made: SaveData = SaveData.new()
-	made.day = int(raw.get("day", 1))
 	made.experience = int(raw.get("experience", 0))
 	made.inventory = Inventory.new()
 	made.inventory.currency = int(raw.get("sora", 0))

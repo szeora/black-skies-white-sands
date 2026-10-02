@@ -12,8 +12,10 @@ extends CanvasLayer
 # (Settings.prompt_for()), and a keyboard and a controller can do exactly the same things:
 #
 # - the four slot keys (1 2 3 4, or Square Triangle Circle Cross) take up the entry in that slot,
-#   and the same key again commits it at whoever it is aimed at; Confirm (E, R1) takes up the
-#   entry looked at and commits a held one, Cancel (Q, L1) lets a held one go;
+#   and the same key again commits it at whoever it is aimed at; Confirm (E, Cross) takes up the
+#   entry looked at and commits a held one, Cancel (Q, Circle) lets a held one go. While one is
+#   held, Cross and Circle are Confirm and Cancel before they are slot keys, so on a controller
+#   an action taken up with Circle is confirmed with Cross and let go with Circle;
 # - left and right turn the page, up and down look from one entry to the next (the keywords of
 #   the one looked at are explained in boxes beside the page, Glossary) and scroll the bag when
 #   it holds more than four;
@@ -213,6 +215,18 @@ func take(slot: int) -> void:
 	action_asked.emit(entry.action, entry.option, strong)
 	pass
 
+# While an action is held, Confirm commits it and Cancel lets it go; says whether the press was one
+# of those.
+func _answer_aim(event: InputEvent) -> bool:
+	if Settings.fresh_press(event, &"battle_confirm"):
+		_confirm()
+		return true
+	if Settings.fresh_press(event, &"battle_cancel"):
+		AudioManager.play_press(&"back")
+		action_asked.emit(null, &"", false)
+		return true
+	return false
+
 # Confirm: commits the action held at whoever it is aimed at, or takes up the entry looked at.
 func _confirm() -> void:
 	if _aiming and _battle.controller.action != null:
@@ -258,6 +272,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _battle == null or _unit == null or not _battle.controller.awake or PauseMenu.active \
 			or not _battle.acting() or _standing or _playing:
 		return
+	if _aiming and _answer_aim(event):
+		get_viewport().set_input_as_handled()
+		return
 	for slot: int in range(SLOTS.size()):
 		if Settings.fresh_press(event, SLOTS[slot]):
 			take(slot)
@@ -268,9 +285,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if Settings.fresh_press(event, &"battle_cancel"):
-		if _aiming:
-			AudioManager.play_press(&"back")
-			action_asked.emit(null, &"", false)
 		get_viewport().set_input_as_handled()
 		return
 	if _aiming:
@@ -556,15 +570,13 @@ func _speak() -> void:
 	pass
 
 # The words along the foot of the screen while an action is held: the keys that walk the aim, the
-# one that commits it (its own slot's, again) and the one that lets it go.
+# one that commits it and the one that lets it go.
 func _aim_words() -> String:
-	var slot: int = clampi(_held - _first, 0, SLOTS.size() - 1)
 	var parts: PackedStringArray = []
 	if _battle.controller.candidates().size() > 1:
 		parts.append(tr("%s and %s choose the target") % [Settings.prompt_for(&"move_left"),
 				Settings.prompt_for(&"move_right")])
-	parts.append(tr("%s or %s again to confirm") % [Settings.prompt_for(&"battle_confirm"),
-			Settings.prompt_for(SLOTS[slot])])
+	parts.append(tr("%s to confirm") % Settings.prompt_for(&"battle_confirm"))
 	parts.append(tr("%s to go back") % Settings.prompt_for(&"battle_cancel"))
 	return "    ".join(parts)
 

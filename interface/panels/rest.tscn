@@ -33,7 +33,7 @@ autowrap_mode = 3
 [node name="Sleep" type="Button" parent="Frame"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
-text = "Rest until morning"
+text = "Rest and mend"
 
 [node name="Shut" type="Button" parent="Frame"]
 unique_name_in_owner = true

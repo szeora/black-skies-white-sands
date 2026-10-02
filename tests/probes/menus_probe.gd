@@ -200,23 +200,37 @@ func _check_pages() -> void:
 			% (sheet.shown().display_name if sheet.shown() != null else "nobody"))
 	_press(&"ui_accept")
 	await _frames(2)
+	var holder: Control = get_viewport().gui_get_focus_owner()
+	var opened: Character = sheet.shown()
+	_expect(sheet.panel_shown() and not sheet.inspecting() and PauseMenu.paging()
+			and get_tree().paused and not world.hud.map.visible and sheet.profile.visible
+			and sheet.signature.text == opened.display_name and sheet.figure.sitting == opened
+			and sheet.figure.avatar.resting() == opened.linger()
+			and sheet.tags.get_child_count() >= 3 and holder != null
+			and sheet.rows.is_ancestor_of(holder),
+			"pressing it opens their profile on the right, pausing the game: their figure in "
+			+ "its own pose, their name and their tags, the keys left on the portraits")
+	_press(&"feature")
+	await _frames(2)
 	var card_on: FlipCard = get_viewport().gui_get_focus_owner() as FlipCard
-	_expect(sheet.inspecting() and card_on != null and sheet.panel_shown()
-			and PauseMenu.paging() and get_tree().paused and not world.hud.map.visible,
-			"pressing it opens their sheet on the right, pausing the game, on the first card")
+	_expect(sheet.inspecting() and card_on != null and sheet.deck.visible
+			and not sheet.profile.visible,
+			"the card key turns the panel to their deck, on the first card")
 	await _frames(20)
 	_expect(card_on != null and card_on.turned() and card_on.back_text.contains("PASSIVE"),
 			"which turns over to show what it gives: %s" % (card_on.back_text.left(60)
 			if card_on != null else ""))
 	_press(&"cancel")
 	await _frames(2)
+	_expect(not sheet.inspecting() and sheet.panel_shown() and sheet.profile.visible
+			and not card_on.turned() and is_equal_approx(card_on.scale.x, 1.0),
+			"back returns to the profile, the card face up and whole")
+	_press(&"cancel")
+	await _frames(2)
 	on = get_viewport().gui_get_focus_owner()
-	_expect(not sheet.inspecting() and not sheet.panel_shown() and not PauseMenu.paging()
-			and PauseMenu.docking() and not get_tree().paused and on != null
-			and sheet.rows.is_ancestor_of(on) and not card_on.turned()
-			and is_equal_approx(card_on.scale.x, 1.0),
-			"and back closes the panel onto the portraits, the world running again, the card "
-			+ "face up and whole")
+	_expect(not sheet.panel_shown() and not PauseMenu.paging() and PauseMenu.docking()
+			and not get_tree().paused and on != null and sheet.rows.is_ancestor_of(on),
+			"and back again closes the panel onto the portraits, the world running again")
 	sheet.show_member(chief)
 	await _frames(1)
 	var sheet_text: String = sheet.lines.text
@@ -391,7 +405,13 @@ func _check_map(run: SaveData) -> void:
 	var atlas: MapTab = PauseMenu._find(&"map") as MapTab
 	_expect(atlas != null and atlas.map.marks.size() == 2,
 			"the Map page marks the tower and the party")
-	_expect(atlas.map.pinning, "and takes pins where the mouse goes")
+	var hints: PackedStringArray = []
+	for part: Node in atlas.keys.get_children():
+		hints.append((part as Label).text)
+	_expect(atlas.map.pinning and not atlas.marking()
+			and atlas.find_children("*", "Button", true, false).is_empty()
+			and " ".join(hints).contains("places pins") and " ".join(hints).contains("zoom"),
+			"and names its keys along the foot, with no buttons: %s" % " ".join(hints))
 	run.map_pins.clear()
 	atlas.map.marked.emit(Vector2(24.0, -16.0))
 	await _frames(1)
@@ -405,14 +425,14 @@ func _check_map(run: SaveData) -> void:
 	atlas.map.marked.emit(Vector2(8.0, 8.0))
 	atlas.map.marked.emit(Vector2(-8.0, 8.0))
 	await _frames(1)
-	_expect(run.map_pins.size() == 2 and not atlas.wipe.disabled, "two pins stand")
+	_expect(run.map_pins.size() == 2, "two pins stand")
 	GameState.save(3)
 	var kept: SaveData = SaveManager.load_slot(3)
 	_expect(kept != null and kept.map_pins.size() == 2, "and the save carries them home")
 	SaveManager.delete(3)
-	atlas.wipe.pressed.emit()
+	_press(&"map_clear")
 	await _frames(1)
-	_expect(run.map_pins.is_empty() and atlas.wipe.disabled, "and one button lifts them all")
+	_expect(run.map_pins.is_empty(), "and one key lifts them all")
 	await _check_map_hand(atlas, run)
 	pass
 
@@ -447,10 +467,25 @@ func _check_map_hand(atlas: MapTab, run: SaveData) -> void:
 	map._gui_input(_button(MOUSE_BUTTON_LEFT, true, spot))
 	map._gui_input(_button(MOUSE_BUTTON_LEFT, false, spot))
 	await _frames(1)
-	_expect(run.map_pins.size() == 1 and run.map_pins[0].distance_to(map.place_of(spot)) < 1.0,
-			"while a click that does not drag sets a pin where it lands")
-	atlas.whole.pressed.emit()
-	_expect(is_equal_approx(map.zoom, 1.0), "and one button shows the whole map again")
+	_expect(run.map_pins.is_empty(), "a click out of marker mode sets nothing")
+	_press(&"feature")
+	await _frames(1)
+	map._gui_input(_button(MOUSE_BUTTON_LEFT, true, spot))
+	map._gui_input(_button(MOUSE_BUTTON_LEFT, false, spot))
+	await _frames(1)
+	_expect(atlas.marking() and run.map_pins.size() == 1
+			and run.map_pins[0].distance_to(map.place_of(spot)) < 1.0,
+			"in marker mode, which its key turns on, a click that does not drag sets a pin")
+	_press(&"cancel")
+	await _frames(1)
+	_expect(not atlas.marking() and PauseMenu.paging(), "and back leaves marker mode first")
+	var zoomed: float = map.zoom
+	_press(&"tab_left")
+	await _frames(1)
+	_expect(map.zoom < zoomed, "the left trigger zooms out: x%.1f to x%.1f" % [zoomed, map.zoom])
+	_press(&"map_whole")
+	await _frames(1)
+	_expect(is_equal_approx(map.zoom, 1.0), "and one key shows the whole map again")
 	run.map_pins.clear()
 	pass
 
@@ -865,8 +900,21 @@ func _check_hud() -> void:
 			and battle.controller.aimed.team == Entity.Team.FOE and not battle.controller.empowering,
 			"the key of a card's slot takes it up, aimed at an enemy")
 	_expect(not hud.column.visible and not hud.screen.visible and hud.hint.visible
-			and hud.hint.text.contains("again to confirm") and hud.hint.text.contains("go back"),
+			and hud.hint.text.contains("to confirm") and hud.hint.text.contains("go back"),
 			"and the whole menu steps aside, leaving only the aim and its keys: %s" % hud.hint.text)
+	var circle: InputEventJoypadButton = InputEventJoypadButton.new()
+	circle.button_index = JOY_BUTTON_B
+	circle.pressed = true
+	Input.parse_input_event(circle)
+	await _frames(4)
+	var lifted: InputEventJoypadButton = InputEventJoypadButton.new()
+	lifted.button_index = JOY_BUTTON_B
+	Input.parse_input_event(lifted)
+	await _frames(2)
+	_expect(battle.controller.action == null and hud.column.visible,
+			"on a controller, Circle while an action is held lets it go rather than taking slot 3")
+	_press(BattleHud.SLOTS[pick])
+	await _frames(4)
 	_expect(unit.view.body.resting() == EntityView.READY_POSES[battle.controller.action.pose],
 			"the actor readies it, in the pose the Skill is readied with: %s"
 			% unit.view.body.resting())

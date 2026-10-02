@@ -194,9 +194,7 @@ func _stand_party() -> void:
 		var body: Avatar = BODY.instantiate() as Avatar
 		party.add_child(body)
 		body.dress(one)
-		var poses: Array[StringName] = one.resting_poses()
-		var rests: bool = index > 0 and not poses.is_empty()
-		body.rest(poses[index % poses.size()] if rests else &"")
+		body.rest(one.linger() if index > 0 else &"")
 		body.global_position = _tip if index == 0 else _follower_spot(_tip, turn, index)
 		body.rotation.y = turn
 	pass

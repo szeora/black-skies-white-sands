@@ -24,7 +24,6 @@ const MODE_LINES: Array[String] = [
 
 # -------------------------------------------------------------------------------------------------
 
-@export var day: int = 1
 @export var experience: int = 0
 @export var roster: Array[Character] = []
 @export var inventory: Inventory = Inventory.new()
@@ -142,13 +141,12 @@ func recruit(one: Character) -> bool:
 
 # -------------------------------------------------------------------------------------------------
 
-# Turns the day over: everyone rests, the party comes home, and an omen is drawn.
-func advance_day(rolls: RandomNumberGenerator, omens: Array[DailyEvent]) -> DailyEvent:
-	day += 1
+# Rests everyone at the tower, and the party comes home.
+func rest_everyone() -> void:
 	in_world = false
 	for one: Character in roster:
 		one.rest()
-	return _draw(omens, rolls)
+	pass
 
 # Takes a relic once, keyed so the same pickup never pays twice.
 func stow(key: StringName, article: Article) -> bool:
@@ -279,17 +277,3 @@ func _lose(one: Character, result: BattleResult) -> void:
 	roster.erase(one)
 	result.lost_forever.append(one)
 	pass
-
-# Picks one omen at random, weighted.
-func _draw(omens: Array[DailyEvent], rolls: RandomNumberGenerator) -> DailyEvent:
-	var total: float = 0.0
-	for one: DailyEvent in omens:
-		total += maxf(one.weight, 0.0)
-	if total <= 0.0:
-		return null
-	var pick: float = rolls.randf() * total
-	for one: DailyEvent in omens:
-		pick -= maxf(one.weight, 0.0)
-		if pick <= 0.0:
-			return one
-	return omens.back()

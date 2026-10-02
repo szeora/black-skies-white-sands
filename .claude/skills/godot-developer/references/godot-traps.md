@@ -283,6 +283,10 @@ place.
   screen's foot and only `offset_top` set stays 600 pixels below where it was meant to end: the
   instance measured 1520 tall instead of 920, and everything framed in it looked far too close.
   Write every offset (and `offset_bottom = 0.0`) on the instance, or measure its `size`.
+- **A skewed `StyleBoxFlat` shears past its own rect**, by `skew.x × height / 2` at two corners,
+  while the content inside stays upright: a tall box (a card of text, a portrait frame) loses the
+  ends of its first and last lines to the slant. Slant only single lines; keep anything holding
+  text or a picture square.
 - **A ScrollContainer gives its child the whole width**: a child's `SIZE_SHRINK_CENTER` does
   nothing there. To centre a grid in a page, shrink the ScrollContainer itself (with horizontal
   scrolling off, it is as wide as its child).

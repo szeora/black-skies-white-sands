@@ -44,7 +44,7 @@ document (kept as `documents/RPG (Obsolete).md`):
   Guard, armaments, armors, amulets and throwing are gone; a **ring** is the one thing worn, its
   tier raised by a smith.
 - **The roster GAME.md names**: 24 companions over six races (Drakes and Colossi new), the Dreamer
-  starting alone, recruits met in the sands, the stranger omen bringing the rest.
+  starting alone, recruits met in the sands (the stranger omen was taken out in October 2026).
 - **Packs that roam**: they wander or patrol, see in a cone, chase, and touching them starts the
   fight where it happens (the ambush that once opened it was dropped, September 2026).
 - **Levelling as GAME.md asks**: a point into an attribute each level, any second archetype at the
@@ -782,7 +782,7 @@ light update saved nothing; the forest was not measured again. In
   else, so tilted low in the forest it can sit inside a tree's crown; a sphere cast against the
   trunks' shapes, or crowns dithered near the lens, would keep it clear.
 - **Sitting down** — S, Roberto's: a lingering party stands, squats or kneels in poses per
-  vocation (`Character.RESTING_BY_VOCATION`, or a Character's own `rest_poses`); the free
+  vocation (`Character.RESTING_BY_VOCATION`, or a Character's own `linger_pose`), one held on a loop; the free
   libraries' only sit is on a chair. A sit-on-the-ground clip added to `Avatar.CLIPS` and
   `Avatar.RESTING` as `sit` would seat them.
 - **The wildlife's looks** — Roberto's: Quaternius's fish and frog, and flyers that are code-built

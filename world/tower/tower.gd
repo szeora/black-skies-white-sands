@@ -126,12 +126,13 @@ func _on_party_changed() -> void:
 	_settle_folk()
 	pass
 
-# Rebuilds the residents: everyone off the party, seated on free grid posts, seeded by day.
+# Rebuilds the residents: everyone off the party, seated on free grid posts, seeded by who is on
+# the roster, so the same tower stands the same way.
 func _settle_folk() -> void:
 	_guest = null
 	Widgets.clear(folk)
 	var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
-	rolls.seed = save_data.day
+	rolls.seed = save_data.roster.size()
 	var posts: Array[Vector3] = TowerGrid.posts(_plinths())
 	var index: int = 0
 	for one: Character in save_data.roster:

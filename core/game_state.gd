@@ -5,7 +5,6 @@ extends Node
 # =================================================================================================
 
 signal run_started(save_data: SaveData)
-signal day_advanced(day: int)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -17,9 +16,7 @@ const ARCHETYPES: Array[String] = ["barbarian", "gladiator", "knight", "paladin"
 		"oracle", "bard", "exorcist"]
 const RACES: Array[String] = ["human", "faerie", "daemon", "leshy", "drake", "colossus"]
 const DREAMER: String = "res://characters/races/dreamer.tres"
-const OMENS: Array[String] = ["quiet", "stranger", "windfall"]
 const ROOMS: Array[String] = ["second", "third", "fourth"]
-const SEED: int = 20260916
 
 # -------------------------------------------------------------------------------------------------
 
@@ -29,18 +26,16 @@ var result: BattleResult = null
 var slot: int = 1
 var doorway: StringName = &""
 
-var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Takes a run as the live one, clears any battle in flight and seeds the day's RNG.
+# Takes a run as the live one and clears any battle in flight.
 func start_run(run: SaveData) -> void:
 	save_data = run
 	battle_request = null
 	result = null
-	rolls.seed = SEED + save_data.day
 	run_started.emit(save_data)
 	pass
 
@@ -48,7 +43,7 @@ func start_run(run: SaveData) -> void:
 func start_battle(encounter: Encounter, key: StringName, at: Vector2,
 		ally_spots: PackedVector3Array = PackedVector3Array(),
 		foe_spots: PackedVector3Array = PackedVector3Array()) -> void:
-	battle_request = BattleRequest.against(encounter, key, save_data.day)
+	battle_request = BattleRequest.against(encounter, key, save_data.encounters_cleared.size())
 	battle_request.ally_spots = ally_spots
 	battle_request.foe_spots = foe_spots
 	save_data.world_position = at
@@ -95,15 +90,6 @@ func load_slot(from: int = 1) -> bool:
 	slot = from
 	start_run(found)
 	return true
-
-# Every authored daily event.
-func omens() -> Array[DailyEvent]:
-	var found: Array[DailyEvent] = []
-	for key: String in OMENS:
-		var one: DailyEvent = load("res://world/tower/omens/%s.tres" % key) as DailyEvent
-		if one != null:
-			found.append(one)
-	return found
 
 # Every authored tower floor.
 func facilities() -> Array[TowerFloor]:
@@ -170,11 +156,7 @@ func dreamer() -> Race:
 
 # -------------------------------------------------------------------------------------------------
 
-# Turns the day over and returns the drawn omen's line, or an empty string.
-func advance_day() -> String:
-	var omen: DailyEvent = save_data.advance_day(rolls, omens())
-	var line: String = ""
-	if omen != null:
-		line = "%s — %s" % [tr(omen.display_name), omen.befall(save_data, rolls)]
-	day_advanced.emit(save_data.day)
-	return line
+# Rests everyone at the tower: every pool refilled, every wound mended, the party home.
+func rest() -> void:
+	save_data.rest_everyone()
+	pass

@@ -2,9 +2,8 @@ class_name ControlAiming
 extends State
 
 # An action is held and the player is choosing whom it lands on: left and right walk the aim, down
-# lets the action go (as Cancel and a right click do, BattleHud and PlayerController._input()),
-# and Confirm or taking it up again commits it (the battle menu hears those keys, BattleHud). A
-# click commits only through a plate or a card.
+# lets the action go (as Cancel does), and Confirm or taking it up again commits it (the battle
+# menu hears those keys, BattleHud). A click commits only through a plate or a card.
 
 # =================================================================================================
 # ELEMENTS

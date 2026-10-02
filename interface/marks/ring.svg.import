@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://klxolyetoecu"
-path="res://.godot/imported/surface_plate_sky_8.svg-6044981164e4f5729e11aa8711b67e40.ctex"
+uid="uid://dydi3en2x8gta"
+path="res://.godot/imported/ring.svg-f43b2d754489328a1046cfb58e837463.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://interface/marks/surface_plate_sky_8.svg"
-dest_files=["res://.godot/imported/surface_plate_sky_8.svg-6044981164e4f5729e11aa8711b67e40.ctex"]
+source_file="res://interface/marks/ring.svg"
+dest_files=["res://.godot/imported/ring.svg-f43b2d754489328a1046cfb58e837463.ctex"]
 
 [params]
 

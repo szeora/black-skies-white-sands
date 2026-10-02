@@ -208,30 +208,15 @@ func _ready() -> void:
 	var roster_before: int = save_data.roster.size()
 	tower.rest_panel.sleep.pressed.emit()
 	await _frames(2)
-	_expect(save_data.day == 2, "resting advances the day")
 	var savers: int = 0
 	for child: Node in tower.rest_panel.get_node("Frame").get_children():
 		var pip: Button = child as Button
 		savers += 1 if pip != null and pip.text.to_lower().contains("save") else 0
 	_expect(savers == 0, "the rest offers no save of its own — that lives on the System page")
 	_expect(save_data.roster[1].hurt == 0, "rest heals fully")
-	_expect(not tower.rest_panel.tidings.text.is_empty(), "the day brings tidings: '%s'" %
-			tower.rest_panel.tidings.text)
-	var arrivals: int = save_data.roster.size() - roster_before
-	print("roster grew by ", arrivals, " sora ", save_data.inventory.currency)
-	for id: StringName in [&"wyn", &"dorn"]:
-		save_data.roster.erase(save_data.member(id))
-	var days: int = 0
-	var joined: int = 0
-	var shards: int = 0
-	while days < 40:
-		var line: String = GameState.advance_day()
-		if line.contains("joins the tower"):
-			joined += 1
-		days += 1
-	shards = save_data.inventory.currency
-	_expect(joined == 2, "strangers fill the two missing places over 40 days: %d" % joined)
-	_expect(shards > 8, "windfalls add Sora over 40 days: %d" % shards)
+	_expect(save_data.roster.size() == roster_before
+			and tower.rest_panel.tidings.text.contains("rests"),
+			"and brings nobody new, and no day turns: '%s'" % tower.rest_panel.tidings.text)
 	tower.rest_panel.closed.emit()
 	var gate: TowerStation = tower.actors.get_node("Gate") as TowerStation
 	tower.player.global_position = gate.global_position

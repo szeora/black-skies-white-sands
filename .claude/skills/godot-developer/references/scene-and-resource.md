@@ -163,11 +163,10 @@ after_order = NodePath("../Busy")
   compares it item by item with the saved file catches a palette changed without the theme being
   rebuilt, and a probe that greps scenes and scripts for `theme_override_` and
   `add_theme_*_override` keeps hand styling from creeping back.
-- **Shape a surface as a generated nine-patch picture**, not a flat style box, when the look wants
-  more than a colour: an SVG with cut corners, a vertical gradient and a one-pixel top glint,
-  written by the theme generator and loaded as a `StyleBoxTexture` whose texture margins cover the
-  corners, so they never stretch. Flat boxes still serve the small things (chips, pills, bars),
-  and a `StyleBoxFlat.skew` slants a band for words over the world.
+- **A surface can be a generated nine-patch picture** (an SVG with cut corners or a gradient,
+  written by the theme generator, loaded as a `StyleBoxTexture` whose texture margins cover the
+  corners) when the look wants more than a colour; but try the flat version beside it first, since
+  a designer may well prefer flat colour and a slant (`StyleBoxFlat.skew`) to gradients and cuts.
 - **Fix a menu's size and shrink its words to fit**, rather than letting a card grow with its
   text: a list whose cards grow jumps whenever its text changes (a form toggled, a page turned).
   Set the words at the largest of a few sizes whose content height fits (`[font_size=n]` in

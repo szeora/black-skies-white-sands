@@ -5,10 +5,10 @@ extends Control
 # world coordinates. The sheet was taken looking along `sheet_turn`; the map shows it turned to
 # `turn`, so the corner map (`follow`, `circular`) can turn with the camera and keep up on the map
 # the way the camera looks. The pause menu's map (`pinning`) shows the whole sheet, zooms in and
-# out round the pointer, and is dragged about like an image program's hand tool; a click that does
-# not drag sets or lifts a pin. The sheet is drawn as a polygon (a circle or the control's
-# rectangle) whose corners carry the sheet's coordinates, so turning, zooming and panning are one
-# mapping.
+# out round the pointer, and is dragged about like an image program's hand tool; in marker mode
+# (`marking`), a click that does not drag sets or lifts a pin. The sheet is drawn as a polygon
+# (a circle or the control's rectangle) whose corners carry the sheet's coordinates, so turning,
+# zooming and panning are one mapping.
 
 # =================================================================================================
 # ELEMENTS
@@ -46,6 +46,8 @@ const NORTH_INSET: float = 13.0
 @export var circular: bool = false
 @export var pinning: bool = false
 @export var naming: bool = true
+
+var marking: bool = false
 
 var marks: Array[MapMark] = []
 var pins: Array[Vector2] = []
@@ -100,6 +102,15 @@ func pan_by(pixels: Vector2) -> void:
 	centre -= (pixels / _scale()).rotated(-deg_to_rad(turn))
 	_keep_on_sheet()
 	queue_redraw()
+	pass
+
+# Sets a pin at a point of the map, or lifts the pin under it.
+func mark_at(spot: Vector2) -> void:
+	var held: int = near_pin(spot)
+	if held >= 0:
+		cleared.emit(held)
+	else:
+		marked.emit(place_of(spot))
 	pass
 
 # Shows the whole sheet again, turned the way it was taken.
@@ -212,7 +223,8 @@ func _gui_input(event: InputEvent) -> void:
 # =================================================================================================
 
 # One press or release of a mouse button on the pause map: the wheel zooms, a press starts a
-# possible drag, and a left release that never dragged is a click on the sands or on a pin.
+# possible drag, and a left release that never dragged, in marker mode, is a click on the sands
+# or on a pin.
 func _on_click(click: InputEventMouseButton) -> void:
 	if click.pressed:
 		match click.button_index:
@@ -229,13 +241,9 @@ func _on_click(click: InputEventMouseButton) -> void:
 	_pressed_at = Vector2.INF
 	_panned = false
 	mouse_default_cursor_shape = Control.CURSOR_ARROW
-	if not clicked:
+	if not clicked or not marking:
 		return
-	var held: int = near_pin(click.position)
-	if held >= 0:
-		cleared.emit(held)
-	else:
-		marked.emit(place_of(click.position))
+	mark_at(click.position)
 	pass
 
 # The map's outline in its own pixels: a circle when circular, else the whole rectangle.

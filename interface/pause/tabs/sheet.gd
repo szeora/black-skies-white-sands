@@ -3,10 +3,14 @@ extends MenuTab
 
 # The Party page, docked on the pause overlay's left with the world running on: the roster as
 # portraits, the Dreamer above and a row to each race below. Pressing a portrait opens that
-# Character's sheet in the panel on the right, which pauses the game (MenuTab.panel_wanted), and
-# crosses into it: its cards and level-up take the keys, and back closes the panel onto the
-# portraits again. The sheet opens on the Character's cards — their race, class and archetypes
-# (FlipCard) — each turning over to what it gives while the focus or the pointer is on it.
+# Character's profile in the panel on the right, which pauses the game (MenuTab.panel_wanted),
+# the way Deadlock shows a hero: their own model standing in their lingering pose, their name
+# large in a face of its own (a placeholder for Roberto's lettering), their race, class and
+# archetypes as tags, and their base facts. While it is open the keys still walk the portraits
+# and the profile follows them. The card key (F, Square) turns the panel to their deck: their
+# story, their cards — race, class and archetypes (FlipCard), each turning over to what it gives
+# while the focus or the pointer is on it — their outfit and rings and their level-up, which then
+# take the keys; back returns to the profile, and back again closes the panel.
 
 # =================================================================================================
 # ELEMENTS
@@ -20,7 +24,6 @@ const CELL_GAP: int = 6
 const PORTRAIT: float = 64.0
 const GREY_TINT: Color = Palette.DUSK
 const RACE_TINT: Color = Color(0.62, 0.56, 0.78)
-const NAME_POINTS: int = 32
 
 # -------------------------------------------------------------------------------------------------
 
@@ -28,7 +31,13 @@ const NAME_POINTS: int = 32
 @onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
 @onready var levels: VBoxContainer = %Levels
-@onready var face: TextureRect = %Face
+@onready var figure: DialogueBust = %Figure
+@onready var signature: Label = %Called
+@onready var tags: HBoxContainer = %Tags
+@onready var switch: HBoxContainer = %Switch
+@onready var profile: Control = %Profile
+@onready var deck: ScrollContainer = %Deck
+@onready var story: Label = %Story
 @onready var lines: RichTextLabel = %Lines
 @onready var slots: VBoxContainer = %Slots
 @onready var body: VBoxContainer = %Body
@@ -57,20 +66,17 @@ func tinted(text: String, shade: Color) -> String:
 func kind_mark(word: String) -> String:
 	return "[font_size=%d]%s[/font_size]" % [SkinMaker.LABEL_SIZE, word.to_upper()]
 
-# The whole sheet as BBCode: name, calling, attributes, fundamentals, names, traits and scars,
-# each part in the player's language, since the sheet's label does not translate markup of its own.
+# A Character's base facts as BBCode: cognomen, calling, attributes, fundamentals, what they
+# can do, traits and scars, each part in the player's language, since the label does not
+# translate markup of its own. Their name stands large above it, and their story in the deck.
 func describe(one: Character, save_data: SaveData) -> String:
 	var score: Attributes = one.attributes()
 	var whole: Vitals = one.vitals()
 	var out: PackedStringArray = []
-	out.append("[font=%s][font_size=%d]%s[/font_size][/font]" % [SkinMaker.SLAB_FACE,
-			NAME_POINTS, tr(one.display_name)])
 	if not one.cognomen.is_empty():
 		out.append("[i]%s[/i]" % tr(one.cognomen))
 	out.append(tr("%s   level %d%s") % [one.calling(), one.level,
 			tr("   (%d to take)") % save_data.pending(one) if save_data.pending(one) > 0 else ""])
-	if not one.story.is_empty():
-		out.append(tr(one.story))
 	out.append("")
 	var marks: PackedStringArray = []
 	for kind: Attributes.Kind in Attributes.NAMES:
@@ -141,13 +147,13 @@ func take_focus() -> void:
 	pip.grab_focus()
 	pass
 
-# Opens the shown Character's sheet in the panel on the right and crosses into it.
+# Opens the shown Character's profile in the panel on the right, the keys left on the portraits.
 func open_panel() -> void:
 	panel.show()
-	look_into_sheet()
+	leave_sheet()
 	pass
 
-# Closes the sheet's panel and puts the focus back on the portrait.
+# Closes the panel and puts the focus back on the portrait.
 func close_panel() -> void:
 	panel.hide()
 	leave_sheet()
@@ -156,6 +162,25 @@ func close_panel() -> void:
 # Whether the sheet's panel is open.
 func panel_shown() -> bool:
 	return panel.visible
+
+# The card key turns the open panel between the profile and the deck; back from the deck returns
+# to the profile, before the pause menu closes the panel.
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not panel.visible:
+		return
+	if event.is_action_pressed(&"feature"):
+		if _inspecting:
+			leave_sheet()
+		else:
+			look_into_sheet()
+		AudioManager.play_press(AudioManager.PAGE_SOUND)
+	elif _inspecting and event.is_action_pressed(&"cancel"):
+		leave_sheet()
+		AudioManager.play_press(&"back")
+	else:
+		return
+	get_viewport().set_input_as_handled()
+	pass
 
 # =================================================================================================
 # OPERATIONS
@@ -172,22 +197,26 @@ func show_member(one: Character) -> void:
 	_paint()
 	pass
 
-# Crosses from the portraits into the shown Character's sheet: its cards and level-up take the
-# keys, starting on the first card.
+# Turns the panel to the shown Character's deck: their story, their cards, their outfit and their
+# level-up take the keys, starting on the first card.
 func look_into_sheet() -> void:
 	_inspecting = true
+	profile.hide()
+	deck.show()
 	_reach_sheet(true)
 	Widgets.grab_first_focus(body)
 	pass
 
-# Leaves the sheet for the portraits again, the focus back on whoever is shown.
+# Turns the panel back to the profile, the focus back on whoever is shown.
 func leave_sheet() -> void:
 	_inspecting = false
+	deck.hide()
+	profile.show()
 	_reach_sheet(false)
 	take_focus()
 	pass
 
-# Whether the keys are in the shown Character's sheet rather than on the portraits.
+# Whether the keys are in the shown Character's deck rather than on the portraits.
 func inspecting() -> bool:
 	return _inspecting
 
@@ -251,10 +280,10 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	pip.pressed.connect(func() -> void:
 			show_member(one)
 			_mark_shown(pip, true)
-			if panel.visible:
-				look_into_sheet()
-			else:
-				panel_wanted.emit(true))
+			if not panel.visible:
+				panel_wanted.emit(true)
+			elif not _inspecting:
+				look_into_sheet())
 	_pips[one] = pip
 	pass
 
@@ -276,8 +305,15 @@ func _by_race(save_data: SaveData) -> Array[Array]:
 func _paint() -> void:
 	if _shown == null:
 		return
-	face.texture = _shown.portrait_image()
 	lines.text = describe(_shown, _save_data)
+	signature.text = _shown.display_name
+	_build_tags()
+	figure.seat(_shown)
+	figure.avatar.rest(_shown.linger())
+	story.text = tr(_shown.story)
+	story.visible = not _shown.story.is_empty()
+	Widgets.prompt_row(switch, [PackedStringArray([Settings.hint_for(&"feature"),
+			tr("cards and story")])])
 	_build_cards()
 	Widgets.clear(slots)
 	slots.add_child(_worn(tr("Outfit"), _shown.outfit if not _shown.outfit.is_empty()
@@ -297,7 +333,24 @@ func _paint() -> void:
 func _reach_sheet(open: bool) -> void:
 	for part: Node in body.find_children("*", "BaseButton", true, false):
 		(part as BaseButton).focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
-	hint.text = tr("%s returns to the portraits") % Settings.hint_for(&"cancel")
+	hint.text = tr("%s returns to the profile") % Settings.hint_for(&"cancel")
+	pass
+
+# The tags under the name: the shown Character's race, class and every archetype they follow.
+func _build_tags() -> void:
+	Widgets.clear(tags)
+	var named: PackedStringArray = []
+	if _shown.race != null:
+		named.append(tr(_shown.race.display_name))
+	if _shown.vocation != null:
+		named.append(tr(_shown.vocation.display_name))
+	for path: Archetype in _shown.archetypes:
+		named.append(tr(path.display_name))
+	for word: String in named:
+		var tag: Label = Widgets.text_in(word, &"Tagline")
+		tag.uppercase = true
+		tag.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		tags.add_child(tag)
 	pass
 
 # Lays out the shown Character's cards: their race, their class, and each archetype they follow.

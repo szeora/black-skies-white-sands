@@ -223,7 +223,7 @@ func _build_rows() -> void:
 # under that, turning over onto the sand while it holds the focus; pressing it picks the item.
 func _row(item: Item, bearer: Character) -> Button:
 	var row: Button = Button.new()
-	row.theme_type_variation = &"Cell"
+	row.theme_type_variation = &"Row"
 	row.focus_mode = Control.FOCUS_ALL
 	row.custom_minimum_size = Vector2(0.0, ROW_HIGH)
 	row.set_meta(&"item", item)
