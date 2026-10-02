@@ -276,8 +276,8 @@ func _lay_out() -> void:
 	_band(lower, line_y + gap + cap - rise, line_y + gap + cap - rise + line)
 	var below: float = line_y + gap + cap + tall * MENU_DROP * 0.4
 	var small: int = roundi(tall * PROMPT_RATIO)
-	_line(prompt, small, SOFT_INK)
-	_band(prompt, below + tall * 0.08, below + tall * 0.08 + float(small) * 1.6)
+	prompt.theme_type_variation = &"PromptPill"
+	_pill_at(prompt, below + tall * 0.08)
 	for column: VBoxContainer in [menu, slate]:
 		var rows: int = maxi(column.get_child_count(), 1)
 		_band(column, below, below + tall * MENU_ROW * float(rows))
@@ -308,6 +308,19 @@ func _band(part: Control, top: float, bottom: float) -> void:
 	part.offset_right = 0.0
 	part.offset_top = top
 	part.offset_bottom = bottom
+	pass
+
+# Stands a pill centred across the screen with its top at a height, as wide as its words.
+func _pill_at(part: Control, top: float) -> void:
+	part.anchor_left = 0.5
+	part.anchor_right = 0.5
+	part.anchor_top = 0.0
+	part.anchor_bottom = 0.0
+	part.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	part.offset_left = 0.0
+	part.offset_right = 0.0
+	part.offset_top = top
+	part.offset_bottom = top
 	pass
 
 # Paints a title word at a size and colour.

@@ -12,7 +12,8 @@ extends CanvasLayer
 # (Settings.prompt_for()), and a keyboard and a controller can do exactly the same things:
 #
 # - the four slot keys (1 2 3 4, or Square Triangle Circle Cross) take up the entry in that slot,
-#   and the same key again commits it at whoever it is aimed at;
+#   and the same key again commits it at whoever it is aimed at; Confirm (E, R1) takes up the
+#   entry looked at and commits a held one, Cancel (Q, L1) lets a held one go;
 # - left and right turn the page, up and down look from one entry to the next (the keywords of
 #   the one looked at are explained in boxes beside the page, Glossary) and scroll the bag when
 #   it holds more than four;
@@ -212,6 +213,16 @@ func take(slot: int) -> void:
 	action_asked.emit(entry.action, entry.option, strong)
 	pass
 
+# Confirm: commits the action held at whoever it is aimed at, or takes up the entry looked at.
+func _confirm() -> void:
+	if _aiming and _battle.controller.action != null:
+		AudioManager.play_press(AudioManager.PRESS_SOUND)
+		_battle.controller.press()
+		return
+	if _looked >= _first and _looked < _first + SLOTS.size():
+		take(_looked - _first)
+	pass
+
 # Whether the page's cards are shown, and taken up, in their empowered forms.
 func empowering() -> bool:
 	return _empowering
@@ -252,6 +263,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			take(slot)
 			get_viewport().set_input_as_handled()
 			return
+	if Settings.fresh_press(event, &"battle_confirm"):
+		_confirm()
+		get_viewport().set_input_as_handled()
+		return
+	if Settings.fresh_press(event, &"battle_cancel"):
+		if _aiming:
+			AudioManager.play_press(&"back")
+			action_asked.emit(null, &"", false)
+		get_viewport().set_input_as_handled()
+		return
 	if _aiming:
 		return
 	if Settings.fresh_press(event, &"move_left"):
@@ -483,11 +504,7 @@ func _refresh() -> void:
 	if _unit == null:
 		return
 	var held: bool = not _battle.acting()
-	if held:
-		hint.text = tr("Watching %s    %s or %s to return to %s") % [_battle.watched.title(),
-				Settings.prompt_for(&"target_left"), Settings.prompt_for(&"target_right"),
-				_unit.title()]
-	hint.visible = held or _aiming
+	hint.visible = _aiming
 	if not commanding():
 		return
 	var busy: bool = _battle.runner.busy() or held
@@ -544,10 +561,11 @@ func _aim_words() -> String:
 	var slot: int = clampi(_held - _first, 0, SLOTS.size() - 1)
 	var parts: PackedStringArray = []
 	if _battle.controller.candidates().size() > 1:
-		parts.append(tr("%s and %s choose the target") % [Settings.prompt_for(&"target_left"),
-				Settings.prompt_for(&"target_right")])
-	parts.append(tr("%s again to confirm") % Settings.prompt_for(SLOTS[slot]))
-	parts.append(tr("%s to go back") % Settings.prompt_for(&"move_down"))
+		parts.append(tr("%s and %s choose the target") % [Settings.prompt_for(&"move_left"),
+				Settings.prompt_for(&"move_right")])
+	parts.append(tr("%s or %s again to confirm") % [Settings.prompt_for(&"battle_confirm"),
+			Settings.prompt_for(SLOTS[slot])])
+	parts.append(tr("%s to go back") % Settings.prompt_for(&"battle_cancel"))
 	return "    ".join(parts)
 
 # -------------------------------------------------------------------------------------------------

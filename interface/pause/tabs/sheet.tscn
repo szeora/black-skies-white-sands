@@ -7,56 +7,66 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 2
 script = ExtResource("1_tab")
 key = &"party"
 title = "Party"
+docked = true
 
-[node name="Frame" type="HBoxContainer" parent="."]
+[node name="Roster" type="VBoxContainer" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_constants/separation = 24
+offset_left = 96.0
+offset_top = 144.0
+offset_right = 600.0
+offset_bottom = -104.0
+theme_override_constants/separation = 8
 
-[node name="Roster" type="VBoxContainer" parent="Frame"]
-custom_minimum_size = Vector2(404, 0)
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Lead" type="Button" parent="Frame/Roster"]
+[node name="Lead" type="Button" parent="Roster"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 84)
+custom_minimum_size = Vector2(120, 104)
 layout_mode = 2
 size_flags_horizontal = 0
 toggle_mode = true
 
-[node name="Rows" type="VBoxContainer" parent="Frame/Roster"]
+[node name="Rows" type="VBoxContainer" parent="Roster"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 6
 
-[node name="Note" type="Label" parent="Frame/Roster"]
+[node name="Note" type="Label" parent="Roster"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
 theme_type_variation = &"Strong"
 
-[node name="Scroll" type="ScrollContainer" parent="Frame"]
-layout_mode = 2
-size_flags_horizontal = 3
+[node name="Panel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0.36
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 48.0
+offset_right = -48.0
+offset_bottom = -104.0
+theme_type_variation = &"Sheet"
 
-[node name="Body" type="VBoxContainer" parent="Frame/Scroll"]
+[node name="Scroll" type="ScrollContainer" parent="Panel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Body" type="VBoxContainer" parent="Panel/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 16
 
-[node name="Head" type="HBoxContainer" parent="Frame/Scroll/Body"]
+[node name="Head" type="HBoxContainer" parent="Panel/Scroll/Body"]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="Face" type="TextureRect" parent="Frame/Scroll/Body/Head"]
+[node name="Face" type="TextureRect" parent="Panel/Scroll/Body/Head"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(128, 128)
 layout_mode = 2
@@ -65,7 +75,7 @@ size_flags_vertical = 0
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lines" type="RichTextLabel" parent="Frame/Scroll/Body/Head"]
+[node name="Lines" type="RichTextLabel" parent="Panel/Scroll/Body/Head"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
@@ -75,22 +85,23 @@ fit_content = true
 scroll_active = false
 theme_type_variation = &"CardText"
 
-[node name="Cards" type="HBoxContainer" parent="Frame/Scroll/Body"]
+[node name="Cards" type="HBoxContainer" parent="Panel/Scroll/Body"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
+alignment = 1
 
-[node name="Hint" type="Label" parent="Frame/Scroll/Body"]
+[node name="Hint" type="Label" parent="Panel/Scroll/Body"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Note"
 
-[node name="Slots" type="VBoxContainer" parent="Frame/Scroll/Body"]
+[node name="Slots" type="VBoxContainer" parent="Panel/Scroll/Body"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Levels" type="VBoxContainer" parent="Frame/Scroll/Body"]
+[node name="Levels" type="VBoxContainer" parent="Panel/Scroll/Body"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8

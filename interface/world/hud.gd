@@ -5,16 +5,19 @@ extends CanvasLayer
 # ELEMENTS
 # =================================================================================================
 
-@onready var days: Label = %Days
-@onready var purse: Label = %Purse
+@onready var purse: HBoxContainer = %Purse
 @onready var cue: Label = %Cue
 @onready var map: WorldMap = %Map
 
 const NEWS_HOLD: float = 2.5
 const NEWS_FADE: float = 0.5
+const OVER_PAUSE: int = 65
+const COIN_SIDE: float = 18.0
 
 var _save_data: SaveData = null
 var _news: Label = null
+var _sora: Label = null
+var _rest_layer: int = 1
 
 # =================================================================================================
 # METHODS
@@ -26,14 +29,16 @@ func setup(save_data: SaveData) -> void:
 	refresh()
 	pass
 
-# Repaints the day, the purse and the bag.
+# Repaints the Sora in the purse.
 func refresh() -> void:
 	if _save_data == null:
 		return
-	days.text = tr("Day %d") % _save_data.day
-	purse.text = tr("%d Sora   %d in the inventory") % [_save_data.inventory.currency,
-			_save_data.inventory.items.size()]
+	_sora.text = tr("%d Sora") % _save_data.inventory.currency
 	pass
+
+# The Sora as the purse reads it, for whoever asks.
+func sora_text() -> String:
+	return _sora.text
 
 # Hands the corner map a fresh set of marks, the spot it keeps in its middle and the bearing the
 # camera looks along (degrees), which it turns to, or holds it still with north up when the
@@ -48,7 +53,7 @@ func draw_map(roll: Array[MapMark], centre: Vector2, bearing: float) -> void:
 # Shows the interact prompt, or hides it on an empty string.
 func prompt(text: String) -> void:
 	cue.text = text
-	cue.visible = not text.is_empty()
+	cue.visible = not text.is_empty() and not PauseMenu.active
 	pass
 
 # Shows a line of news across the top for a moment, such as someone joining the party.
@@ -64,9 +69,16 @@ func announce(text: String) -> void:
 # HOOKS
 # =================================================================================================
 
-# Starts with no prompt showing, and lays the news line across the top.
+# Starts with no prompt showing, lays the news line across the top and the Sora at the bottom
+# right, and stands the corner map and the Sora over the pause menu while it is open.
 func _ready() -> void:
 	cue.hide()
+	_rest_layer = layer
+	purse.add_child(Badge.of(Palette.SORA, COIN_SIDE))
+	_sora = Widgets.text_in("", &"WorldLine")
+	purse.add_child(_sora)
+	PauseMenu.shown.connect(_on_pause_shown)
+	PauseMenu.covered.connect(_on_pause_covered)
 	_news = Label.new()
 	_news.name = "News"
 	_news.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -78,4 +90,23 @@ func _ready() -> void:
 	_news.theme_type_variation = &"Banner"
 	_news.modulate.a = 0.0
 	cue.get_parent().add_child(_news)
+	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# The pause menu opening or closing: while it is open the corner map and the Sora stand over it,
+# fitted into its overlay, and the prompt and the news step aside.
+func _on_pause_shown(open: bool) -> void:
+	layer = OVER_PAUSE if open else _rest_layer
+	cue.visible = not open and not cue.text.is_empty()
+	_news.visible = not open
+	_on_pause_covered(false)
+	pass
+
+# A page or a panel of the pause menu covering the screen: the map and the Sora get out of its way.
+func _on_pause_covered(on: bool) -> void:
+	map.visible = not on
+	purse.visible = not on
 	pass

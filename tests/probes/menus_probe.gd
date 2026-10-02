@@ -117,9 +117,15 @@ func _check_pages() -> void:
 	var right: PackedStringArray = []
 	for line: Node in PauseMenu.summary.find_children("*", "Label", true, false):
 		right.append((line as Label).text)
-	_expect(" | ".join(right).begins_with("Day %d" % run.day)
+	_expect(not " | ".join(right).contains("Day")
 			and " | ".join(right).contains(run.leader().display_name),
-			"the day, the Sora and the party down the right: %s" % " | ".join(right))
+			"the party down the right, and no day anywhere: %s" % " | ".join(right))
+	_expect(world.hud.layer > PauseMenu.layer and world.hud.map.visible
+			and world.hud.purse.visible and world.hud.sora_text().ends_with("Sora")
+			and world.hud.purse.get_global_rect().position.x > 1400.0
+			and world.hud.purse.get_global_rect().position.y > 900.0,
+			"the corner map and the Sora, at the bottom right, stand over the overlay: %s at %s"
+			% [world.hud.sora_text(), world.hud.purse.get_global_rect().position.round()])
 	var ticks: int = world.get_tree().get_frame()
 	var clock: float = world.sea.tide
 	await _frames(12)
@@ -131,8 +137,10 @@ func _check_pages() -> void:
 	PauseMenu.open_page(&"system")
 	await _frames(2)
 	_expect(PauseMenu.paging() and PauseMenu.page.visible and get_tree().paused
-			and PauseMenu._current != null and PauseMenu._current.key == &"system",
-			"choosing System opens its page whole, and only now is the game paused")
+			and PauseMenu._current != null and PauseMenu._current.key == &"system"
+			and not world.hud.map.visible and not world.hud.purse.visible,
+			"choosing System opens its page whole, pausing the game, the map and the Sora out "
+			+ "of its way")
 	await get_tree().create_timer(0.5, true).timeout
 	var low: AudioEffectLowPassFilter = AudioServer.get_bus_effect(AudioServer.get_bus_index(
 			AudioManager.MUSIC_BUS), AudioServer.get_bus_effect_count(AudioServer.get_bus_index(
@@ -151,6 +159,10 @@ func _check_pages() -> void:
 			"going back from the Party page returns to the overlay, on Party, and unpauses")
 	PauseMenu.open_page(&"party")
 	await _frames(1)
+	_expect(PauseMenu.docking() and not PauseMenu.paging() and not get_tree().paused
+			and not PauseMenu.choices.visible and PauseMenu.dock_heading.text == "Party"
+			and not sheet.panel_shown() and world.hud.map.visible,
+			"Party opens on the overlay's left in place of the list, the world running on")
 	var widest: int = 0
 	var cells: int = 0
 	var kin_rows: bool = true
@@ -189,8 +201,9 @@ func _check_pages() -> void:
 	_press(&"ui_accept")
 	await _frames(2)
 	var card_on: FlipCard = get_viewport().gui_get_focus_owner() as FlipCard
-	_expect(sheet.inspecting() and card_on != null,
-			"pressing it crosses into their sheet, on the first card")
+	_expect(sheet.inspecting() and card_on != null and sheet.panel_shown()
+			and PauseMenu.paging() and get_tree().paused and not world.hud.map.visible,
+			"pressing it opens their sheet on the right, pausing the game, on the first card")
 	await _frames(20)
 	_expect(card_on != null and card_on.turned() and card_on.back_text.contains("PASSIVE"),
 			"which turns over to show what it gives: %s" % (card_on.back_text.left(60)
@@ -198,9 +211,12 @@ func _check_pages() -> void:
 	_press(&"cancel")
 	await _frames(2)
 	on = get_viewport().gui_get_focus_owner()
-	_expect(not sheet.inspecting() and PauseMenu.paging() and on != null
-			and sheet.rows.is_ancestor_of(on),
-			"and Q returns to the portraits, the page still open")
+	_expect(not sheet.inspecting() and not sheet.panel_shown() and not PauseMenu.paging()
+			and PauseMenu.docking() and not get_tree().paused and on != null
+			and sheet.rows.is_ancestor_of(on) and not card_on.turned()
+			and is_equal_approx(card_on.scale.x, 1.0),
+			"and back closes the panel onto the portraits, the world running again, the card "
+			+ "face up and whole")
 	sheet.show_member(chief)
 	await _frames(1)
 	var sheet_text: String = sheet.lines.text
@@ -240,12 +256,13 @@ func _check_pages() -> void:
 	_expect(not PauseMenu.active, "and one plugged in again leaves it be")
 	pass
 
-# That the Inventory keeps GAME.md's pockets, puts a ring on whoever is shown, heals with a
-# potion, and opens the respec when a Tonic of Rebirth is drunk.
+# That the Inventory keeps GAME.md's pockets on the overlay's left, opens an item in the panel
+# on the right, puts a ring on whoever is shown there, heals with a potion, and opens the respec
+# when a Tonic of Rebirth is drunk.
 func _check_stores(run: SaveData) -> void:
 	run.inventory.add(RING)
 	run.inventory.add(TONIC)
-	PauseMenu._show_tab(&"stores")
+	PauseMenu.open_page(&"stores")
 	await _frames(1)
 	var stores: InventoryTab = PauseMenu._find(&"stores") as InventoryTab
 	var pockets: PackedStringArray = []
@@ -253,10 +270,22 @@ func _check_stores(run: SaveData) -> void:
 		pockets.append((mark as Button).text)
 	_expect(pockets == PackedStringArray(["All", "Rings", "Consumables", "General", "Mystic",
 			"Key"]), "the bag's pockets are GAME.md's: %s" % pockets)
-	_expect(PauseMenu.heading.text == "Inventory"
-			and PauseMenu.get_node_or_null("Root/Page/Frame/Strip") == null,
-			"an open page carries its name, with no row of pages to turn: the overlay is where "
-			+ "pages are chosen: %s" % PauseMenu.heading.text)
+	_expect(PauseMenu.dock_heading.text == "Inventory" and PauseMenu.docking()
+			and not get_tree().paused and not stores.panel_shown(),
+			"the Inventory opens on the overlay's left, the world running on")
+	var pocket: InventoryTab.Filter = stores.filter
+	_press(&"tab_right")
+	await _frames(2)
+	_expect(stores.filter != pocket, "the freed page keys turn the pockets")
+	stores.filter = InventoryTab.Filter.RING
+	stores.refresh(run)
+	await _frames(1)
+	var ring_row: Button = _row_named(stores, "Ring of Might")
+	_expect(ring_row != null, "the Rings pocket lists the ring")
+	ring_row.pressed.emit()
+	await _frames(2)
+	_expect(stores.panel_shown() and stores.chosen() != null and PauseMenu.paging()
+			and get_tree().paused, "pressing it opens the panel on the right, pausing the game")
 	var order: Array[Character] = stores.bearers()
 	var marching: int = run.party().size()
 	var kin_after: bool = true
@@ -264,7 +293,7 @@ func _check_stores(run: SaveData) -> void:
 		kin_after = kin_after and not order[index].in_party
 	_expect(stores.shown() == run.leader() and order[0] == run.leader()
 			and order.size() == run.roster.size() and kin_after,
-			"the Inventory's reel starts on the Dreamer, the party first and the tower after")
+			"the panel's reel starts on the Dreamer, the party first and the tower after")
 	var caps: PackedStringArray = []
 	for part: Node in stores.reel.get_children():
 		if part is Label and (part as Label).theme_type_variation == &"KeyCap":
@@ -280,29 +309,20 @@ func _check_stores(run: SaveData) -> void:
 	_press(&"focus_left")
 	await _frames(2)
 	_expect(stores.shown() == order[0], "and back")
-	var pocket: InventoryTab.Filter = stores.filter
-	_press(&"tab_right")
-	await _frames(2)
-	_expect(stores.filter != pocket, "the freed page keys turn the pockets now")
-	stores.filter = InventoryTab.Filter.ALL
 	var aeron: Character = run.member(&"aeron")
-	stores._shown = aeron
-	stores.filter = InventoryTab.Filter.RING
-	stores.refresh(run)
+	stores.show_bearer(aeron)
 	await _frames(1)
-	var row: HBoxContainer = _row_named(stores, "Ring of Might")
-	_expect(row != null and (row.get_child(1) as Button).text.begins_with("Put on"),
-			"the Rings pocket offers the ring to whoever is shown")
+	var wear: Button = _deed_named(stores, "Put on Aeron")
+	_expect(wear != null, "the panel offers the ring to whoever is shown")
 	var had: int = aeron.rings.size()
-	(row.get_child(1) as Button).pressed.emit()
+	wear.pressed.emit()
 	await _frames(1)
 	_expect(aeron.rings.size() == had + 1 and aeron.rings.back().article == RING,
 			"and puts it on Aeron beside the ring he wore")
-	stores.refresh(run)
-	await _frames(1)
-	var worn: HBoxContainer = _row_named(stores, "Ring of Might")
-	_expect(worn != null and (worn.get_child(0) as Label).text.contains("worn by Aeron"),
-			"it stays listed, saying who wears it")
+	var worn: Button = _row_named(stores, "Ring of Might")
+	_expect(worn != null and (worn.find_child("Called", true, false) as Label).text.contains(
+			"worn by Aeron") and _deed_named(stores, "Take off Aeron") != null,
+			"it stays listed, saying who wears it, and the panel offers to take it off")
 	var filled: int = 0
 	for slot: Node in stores.slots.get_children():
 		filled += 0 if (slot as Button).text == "—" else 1
@@ -313,55 +333,60 @@ func _check_stores(run: SaveData) -> void:
 	await _frames(1)
 	_expect(not aeron.rings.has(might) and run.inventory.holds(RING) > 0,
 			"and pressing a worn one's slot takes it off into the bag")
-	stores.filter = InventoryTab.Filter.RING
+	PauseMenu.back()
+	await _frames(1)
+	_expect(not stores.panel_shown() and not get_tree().paused and PauseMenu.docking(),
+			"back closes the panel onto the list, the world running again")
 	stores.filter = InventoryTab.Filter.CONSUMABLE
 	var trev: Character = run.member(&"idris")
 	trev.hurt = 20
-	stores._shown = trev
 	stores.refresh(run)
 	await _frames(1)
 	var held: int = run.inventory.holds(POTION)
-	var sip: HBoxContainer = _row_named(stores, "Life Potion")
-	(sip.get_child(1) as Button).grab_focus()
+	stores.choose(_row_named(stores, "Life Potion").get_meta(&"item") as Item, null)
+	await _frames(1)
+	stores.show_bearer(trev)
+	await _frames(1)
+	var sip: Button = _deed_named(stores, "Use on Idris")
+	sip.grab_focus()
 	await _frames(1)
 	_press(&"ui_accept")
 	await _frames(2)
 	var kept: Control = get_viewport().gui_get_focus_owner()
 	_expect(kept != null and stores.is_ancestor_of(kept),
-			"E on a button whose row is rebuilt keeps the focus in the page: %s" % kept)
+			"E on a button the panel rebuilds keeps the focus in the page: %s" % kept)
 	_expect(trev.hurt == 4 and run.inventory.holds(POTION) == held - 1,
 			"a potion mends Idris outside battle: %d hurt left" % trev.hurt)
 	var veyrath: Character = run.member(&"veyrath")
 	veyrath.level_up(Attributes.Kind.STRENGTH)
-	stores._shown = veyrath
-	stores.refresh(run)
+	stores.choose(_row_named(stores, "Tonic of Rebirth").get_meta(&"item") as Item, null)
 	await _frames(1)
-	var drink: HBoxContainer = _row_named(stores, "Tonic of Rebirth")
-	(drink.get_child(1) as Button).pressed.emit()
+	stores.show_bearer(veyrath)
+	await _frames(1)
+	_deed_named(stores, "Drink").pressed.emit()
 	await _frames(1)
 	var choices: PackedStringArray = []
-	for button: Node in stores.rows.find_children("*", "Button", true, false):
+	for button: Node in stores.deeds.find_children("*", "Button", true, false):
 		choices.append((button as Button).text)
 	_expect(choices.has("Wizard") and choices.has("Barbarian"),
 			"drinking the Tonic offers the classes and the archetypes: %s" % choices)
-	for button: Node in stores.rows.find_children("*", "Button", true, false):
-		if (button as Button).text == "Wizard":
-			(button as Button).pressed.emit()
+	_deed_named(stores, "Wizard").pressed.emit()
 	await _frames(1)
-	for button: Node in stores.rows.find_children("*", "Button", true, false):
-		if (button as Button).text == "Warlock":
-			(button as Button).pressed.emit()
-			break
+	_deed_named(stores, "Warlock").pressed.emit()
 	await _frames(1)
 	_expect(veyrath.vocation.display_name == "Wizard" and veyrath.archetype().display_name
-			== "Warlock" and veyrath.level == 1 and run.inventory.holds(TONIC) == 0,
-			"and Veyrath is reborn a Wizard Warlock at level one, the tonic spent")
+			== "Warlock" and veyrath.level == 1 and run.inventory.holds(TONIC) == 0
+			and not stores.panel_shown(),
+			"and Veyrath is reborn a Wizard Warlock at level one, the tonic spent and its "
+			+ "panel closed")
 	stores.filter = InventoryTab.Filter.ALL
+	PauseMenu.back()
+	await _frames(1)
 	pass
 
 # That the map draws its marks and that pins are set, lifted and kept by the run.
 func _check_map(run: SaveData) -> void:
-	PauseMenu._show_tab(&"map")
+	PauseMenu.open_page(&"map")
 	await _frames(2)
 	var atlas: MapTab = PauseMenu._find(&"map") as MapTab
 	_expect(atlas != null and atlas.map.marks.size() == 2,
@@ -441,7 +466,7 @@ func _button(index: MouseButton, down: bool, at: Vector2) -> InputEventMouseButt
 func _check_system() -> void:
 	var chosen: Dictionary[StringName, int] = Settings.graphics.duplicate()
 	Settings.set_quality(Graphics.Tier.ULTRA)
-	PauseMenu._show_tab(&"system")
+	PauseMenu.open_page(&"system")
 	await _frames(1)
 	var system: SystemTab = PauseMenu._find(&"system") as SystemTab
 	var named: PackedStringArray = []
@@ -626,8 +651,8 @@ func _check_hud() -> void:
 			"an ally's turn opens with the menu up on its first page of three: %s, %s"
 			% [unit.title() if unit != null else "nobody", ", ".join(pages)])
 	var lacking: PackedStringArray = []
-	for action: StringName in [&"slot_1", &"slot_2", &"slot_3", &"slot_4", &"target_left",
-			&"target_right", &"empower", &"end_turn", &"move_up", &"move_down", &"move_left",
+	for action: StringName in [&"slot_1", &"slot_2", &"slot_3", &"slot_4", &"battle_cancel",
+			&"battle_confirm", &"empower", &"end_turn", &"move_up", &"move_down", &"move_left",
 			&"move_right", &"jump", &"dash", &"interact", &"feature"]:
 		var keyed: bool = false
 		var padded: bool = false
@@ -707,7 +732,8 @@ func _check_hud() -> void:
 	_expect(face != null and face.texture == unit.portrait_image()
 			and first.theme == Widgets.SAND and after.theme == null
 			and face.custom_minimum_size.x > TurnStrip.FACE_SIZE
-			and (first.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color == Palette.SAND,
+			and first.get_theme_stylebox(&"panel") == Widgets.SAND.get_stylebox(&"panel",
+			&"Frame"),
 			"the turn order leads with the actor's portrait, larger and on the sand")
 	_expect(hud.tally.text == "Round 1", "the round under it: %s" % hud.tally.text)
 	await _frames(24)
@@ -727,18 +753,18 @@ func _check_hud() -> void:
 			"each card reads its pools, Power in discs and Essence in stars, and the lead is "
 			+ "on the sand: %d of %d, %d of %d, %s" % [discs.filled, discs.total, stars.filled,
 			stars.total, guard.text])
-	_press(&"target_right")
+	_press(&"battle_cancel")
 	await _frames(30)
-	var next: Entity = battle.watched
-	var slid: PanelContainer = hud.cards.card_of(next)
-	_expect(next != unit and hud.cards.leading() == next and slid.scale == Vector2.ONE
-			and lead.scale.x < 1.0 and lead.position.x < slid.position.x
-			and not hud.screen.visible and hud.hint.text.contains(next.title()),
-			"with nothing held, the target keys watch another ally, whose card slides to the "
-			+ "lead: %s" % hud.hint.text)
-	_press(&"target_left")
-	await _frames(30)
-	_expect(battle.watched == unit and hud.screen.visible, "and back")
+	_expect(battle.watched == unit and hud.cards.leading() == unit and hud.screen.visible
+			and battle.controller.action == null,
+			"with nothing held, Cancel moves nothing: the camera stays on whoever's turn it is")
+	_press(&"battle_confirm")
+	await _frames(4)
+	var confirmed: bool = battle.controller.action != null and hud.hint.visible
+	_press(&"battle_cancel")
+	await _frames(4)
+	_expect(confirmed and battle.controller.action == null and hud.column.visible,
+			"Confirm takes up the card looked at, and Cancel lets it go, back on the page")
 	var foe: Entity = battle.side(Entity.Team.FOE)[0]
 	_expect(foe.view.plate.visible
 			and foe.view.tally.text == "%d / %d" % [foe.life, foe.vitals().life]
@@ -856,14 +882,14 @@ func _check_hud() -> void:
 	_expect(head_at.x < frame.x * 0.36, "and the actor stands on the left of the frame: "
 			+ "%.0f%% across" % (head_at.x / frame.x * 100.0))
 	var was: Entity = battle.controller.aimed
-	_press(&"target_right")
+	_press(&"move_right")
 	await _frames(20)
 	var aimed: Entity = battle.controller.aimed
 	var facing: Vector3 = -unit.global_basis.z
 	var toward: Vector3 = Walker.flat(aimed.global_position - unit.global_position).normalized()
 	_expect(aimed != was and aimed.view.glow() == EntityView.Glow.HOVER and aimed.view.marked()
 			and battle.watched == unit,
-			"held, the target keys walk the aim to the next enemy, marked on its chest")
+			"held, right walks the aim to the next enemy, marked on its chest")
 	_expect(Walker.flat(facing).normalized().dot(toward) > 0.95,
 			"and the actor turns to face it: %.2f" % Walker.flat(facing).normalized().dot(toward))
 	await _frames(120)
@@ -997,11 +1023,19 @@ func _board_clear(battle: Battle) -> String:
 	return ", ".join(found)
 
 # The first item row whose text begins with a name.
-func _row_named(stores: InventoryTab, called: String) -> HBoxContainer:
+func _row_named(stores: InventoryTab, called: String) -> Button:
 	for child: Node in stores.rows.get_children():
-		var row: HBoxContainer = child as HBoxContainer
-		if row != null and (row.get_child(0) as Label).text.begins_with(called):
+		var row: Button = child as Button
+		if row != null and (row.find_child("Called", true, false) as Label).text.begins_with(
+				called):
 			return row
+	return null
+
+# The button in the Inventory's panel whose words are these, or null.
+func _deed_named(stores: InventoryTab, called: String) -> Button:
+	for child: Node in stores.deeds.find_children("*", "Button", true, false):
+		if (child as Button).text == called:
+			return child as Button
 	return null
 
 # Pulls a controller's trigger or pushes its stick all the way and lets it go, a value a frame,

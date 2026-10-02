@@ -1,12 +1,12 @@
 class_name SheetTab
 extends MenuTab
 
-# The Party page: the roster down the left as portraits, the Dreamer above and a row to each race
-# below, and the sheet of whoever is chosen on the right. The keys walk only the portraits, and
-# the sheet follows the one in focus; pressing a portrait crosses over into its sheet, whose
-# cards and level-up then take the keys, and back returns to the portraits. The sheet opens on
-# the Character's cards — their race, class and archetypes (FlipCard) — each turning over to
-# what it gives while the focus or the pointer is on it.
+# The Party page, docked on the pause overlay's left with the world running on: the roster as
+# portraits, the Dreamer above and a row to each race below. Pressing a portrait opens that
+# Character's sheet in the panel on the right, which pauses the game (MenuTab.panel_wanted), and
+# crosses into it: its cards and level-up take the keys, and back closes the panel onto the
+# portraits again. The sheet opens on the Character's cards — their race, class and archetypes
+# (FlipCard) — each turning over to what it gives while the focus or the pointer is on it.
 
 # =================================================================================================
 # ELEMENTS
@@ -15,9 +15,9 @@ extends MenuTab
 const EMPTY: String = "(empty)"
 const ACTION_LISTS: Array[String] = ["Actions: %s", "Skills: %s"]
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
-const CELL_SIZE: Vector2 = Vector2(96.0, 84.0)
+const CELL_SIZE: Vector2 = Vector2(120.0, 104.0)
 const CELL_GAP: int = 6
-const PORTRAIT: float = 52.0
+const PORTRAIT: float = 64.0
 const GREY_TINT: Color = Palette.DUSK
 const RACE_TINT: Color = Color(0.62, 0.56, 0.78)
 const NAME_POINTS: int = 32
@@ -34,6 +34,7 @@ const NAME_POINTS: int = 32
 @onready var body: VBoxContainer = %Body
 @onready var cards: HBoxContainer = %Cards
 @onready var hint: Label = %Hint
+@onready var panel: PanelContainer = %Panel
 
 var _save_data: SaveData = null
 var _shown: Character = null
@@ -104,12 +105,13 @@ func describe(one: Character, save_data: SaveData) -> String:
 # HOOKS
 # =================================================================================================
 
-# Repaints the page, back on the portraits: the Dreamer above the roster, the roster a row to
-# each race, four across (GAME.md's four a race, one of each class), and the sheet of whoever is
-# chosen beside it.
+# Repaints the page, back on the portraits with the panel closed: the Dreamer above the roster,
+# the roster a row to each race, four across (GAME.md's four a race, one of each class), and the
+# sheet of whoever is chosen, ready in the panel.
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
 	_inspecting = false
+	panel.hide()
 	if _shown == null or not save_data.roster.has(_shown):
 		_shown = save_data.leader()
 	Widgets.clear(rows)
@@ -139,13 +141,21 @@ func take_focus() -> void:
 	pip.grab_focus()
 	pass
 
-# Back, while a sheet is being looked into, returns to the portraits instead of closing the page.
-func _unhandled_input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or not _inspecting or not event.is_action_pressed(&"cancel"):
-		return
-	leave_sheet()
-	get_viewport().set_input_as_handled()
+# Opens the shown Character's sheet in the panel on the right and crosses into it.
+func open_panel() -> void:
+	panel.show()
+	look_into_sheet()
 	pass
+
+# Closes the sheet's panel and puts the focus back on the portrait.
+func close_panel() -> void:
+	panel.hide()
+	leave_sheet()
+	pass
+
+# Whether the sheet's panel is open.
+func panel_shown() -> bool:
+	return panel.visible
 
 # =================================================================================================
 # OPERATIONS
@@ -175,7 +185,6 @@ func leave_sheet() -> void:
 	_inspecting = false
 	_reach_sheet(false)
 	take_focus()
-	AudioManager.play_press(&"back")
 	pass
 
 # Whether the keys are in the shown Character's sheet rather than on the portraits.
@@ -241,8 +250,11 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	pip.focus_entered.connect(show_member.bind(one))
 	pip.pressed.connect(func() -> void:
 			show_member(one)
-			pip.set_pressed_no_signal(true)
-			look_into_sheet())
+			_mark_shown(pip, true)
+			if panel.visible:
+				look_into_sheet()
+			else:
+				panel_wanted.emit(true))
 	_pips[one] = pip
 	pass
 
@@ -285,8 +297,7 @@ func _paint() -> void:
 func _reach_sheet(open: bool) -> void:
 	for part: Node in body.find_children("*", "BaseButton", true, false):
 		(part as BaseButton).focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
-	hint.text = tr("Q returns to the portraits") if open \
-			else tr("E looks into %s's sheet") % (_shown.display_name if _shown != null else "")
+	hint.text = tr("%s returns to the portraits") % Settings.hint_for(&"cancel")
 	pass
 
 # Lays out the shown Character's cards: their race, their class, and each archetype they follow.

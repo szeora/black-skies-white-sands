@@ -1,15 +1,17 @@
 class_name InventoryTab
 extends MenuTab
 
-# The party's shared possessions (GAME.md, Inventory): Sora, and the bag in pockets — Rings,
-# Consumables, General, Mystic and Key items, turned with the pocket keys. A ring is put on
-# whoever is shown beside the bag, in the next of their five ring slots, which stand in a row
-# under them (a worn ring's slot takes it off, an empty one opens the Rings); a potion is drunk
-# by them; a Tonic of Rebirth opens their
-# respec (class, then archetype). Whoever is shown is picked on a reel the way Breath of the
-# Wild turns its tabs: them in the middle, the one either side of them smaller with the key that
-# brings them in beside it, the party first and then everyone at the tower by race, sliding
-# along as it turns. Those left at the tower are in greys, as on the Party page.
+# The party's shared possessions (GAME.md, Inventory), docked on the pause overlay's left with
+# the world running on: the bag in pockets — Rings, Consumables, General, Mystic and Key items,
+# turned with the pocket keys — one row an item, every ring worn by anyone listed too. Pressing a
+# row opens the panel on the right, which pauses the game (MenuTab.panel_wanted): what the item
+# is and what can be done with it for whoever is shown there — a ring put on into the next of
+# their five ring slots or taken off, a potion drunk, a Tonic of Rebirth opening their respec
+# (class, then archetype) — beside them, live, with their ring slots in a row under them (a worn
+# ring's slot takes it off, an empty one opens the Rings). Whoever is shown is picked on a reel
+# the way Breath of the Wild turns its tabs: them in the middle, the one either side smaller with
+# the key that brings them in beside it, the party first and then everyone at the tower by race,
+# sliding along as it turns. Those left at the tower are in greys, as on the Party page.
 
 # =================================================================================================
 # ELEMENTS
@@ -19,12 +21,12 @@ enum Filter { ALL, RING, CONSUMABLE, GENERAL, MYSTIC, KEY }
 
 const FILTER_NAMES: Array[String] = ["All", "Rings", "Consumables", "General", "Mystic", "Key"]
 const CATEGORIES: Array[String] = ["", "Ring", "Consumable", "General", "Mystic", "Key"]
-const PICK_SIZE: Vector2 = Vector2(150.0, 44.0)
+const PICK_SIZE: Vector2 = Vector2(240.0, 48.0)
 const NOW_FACE: float = 88.0
 const NEAR_FACE: float = 56.0
 const SLIDE_STEP: float = 68.0
 const SLIDE_TIME: float = 0.25
-const ROW_HIGH: float = 56.0
+const ROW_HIGH: float = 72.0
 const SLOT_SIZE: Vector2 = Vector2(88.0, 88.0)
 
 # -------------------------------------------------------------------------------------------------
@@ -33,6 +35,8 @@ const SLOT_SIZE: Vector2 = Vector2(88.0, 88.0)
 @onready var hint: Label = %Hint
 @onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
+@onready var panel: PanelContainer = %Panel
+@onready var deeds: VBoxContainer = %Deeds
 @onready var who: Control = %Who
 @onready var reel: HBoxContainer = %Reel
 @onready var bust: DialogueBust = %Bust
@@ -43,6 +47,7 @@ var filter: Filter = Filter.ALL
 
 var _save_data: SaveData = null
 var _shown: Character = null
+var _chosen: Item = null
 var _reborn: Item = null
 var _kind: Vocation = null
 var _slide: Tween = null
@@ -91,43 +96,89 @@ func bearers() -> Array[Character]:
 func shown() -> Character:
 	return _shown
 
+# Shows someone on the reel.
+func show_bearer(one: Character) -> void:
+	_shown = one
+	refresh(_save_data)
+	pass
+
+# Picks an item to do something with, opening the panel on it; a ring worn by someone shows
+# them on the reel.
+func choose(item: Item, bearer: Character = null) -> void:
+	_chosen = item
+	_reborn = null
+	_kind = null
+	if bearer != null:
+		_shown = bearer
+	if panel.visible:
+		refresh(_save_data)
+	else:
+		panel_wanted.emit(true)
+	pass
+
+# The item the panel is about, or null.
+func chosen() -> Item:
+	return _chosen
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Repaints the page: the pockets, the reel, the item rows, and what the shown one wears.
+# Repaints the page: the pockets and the item rows, and, while it is open, the panel.
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
 	if _shown == null or not save_data.roster.has(_shown):
 		_shown = save_data.leader()
 	_build_tabs()
-	_build_reel()
 	_build_rows()
-	bust.seat(_shown)
-	note.text = tr("%d Sora    %d in the bag") % [save_data.inventory.currency,
-			save_data.inventory.items.size()]
+	note.text = tr("%d in the bag") % save_data.inventory.items.size()
+	hint.text = tr("%s and %s turn the pockets") % [Settings.hint_for(&"tab_left"),
+			Settings.hint_for(&"tab_right")]
+	if panel.visible:
+		_paint_panel()
 	pass
 
-# Puts keyboard focus on the first usable control.
+# Puts keyboard focus on the first item row, or on the chosen one's.
 func take_focus() -> void:
-	if not rows.get_children().is_empty():
-		Widgets.grab_first_focus(rows)
+	var row: Button = _row_of(_chosen)
+	if row != null:
+		row.grab_focus()
 		return
-	Widgets.grab_first_focus(worn)
+	Widgets.grab_first_focus(rows)
 	pass
+
+# Opens the panel on the chosen item and moves the focus into what can be done with it.
+func open_panel() -> void:
+	panel.show()
+	_paint_panel()
+	if not Widgets.grab_first_focus(deeds):
+		Widgets.grab_first_focus(slots)
+	pass
+
+# Closes the panel and puts the focus back on the item's row.
+func close_panel() -> void:
+	panel.hide()
+	_reborn = null
+	_kind = null
+	take_focus()
+	pass
+
+# Whether the panel is open.
+func panel_shown() -> bool:
+	return panel.visible
 
 # Keeps the reel centred as the page is laid out.
 func _ready() -> void:
 	who.resized.connect(_centre_reel)
 	pass
 
-# The focus keys turn the reel, the pocket keys the pockets, while the page is up.
+# The focus keys turn the reel while the panel is open, and the pocket keys the pockets.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	if event.is_action_pressed(&"focus_right"):
+	if panel.visible and event.is_action_pressed(&"focus_right"):
 		turn_bearer(1)
-	elif event.is_action_pressed(&"focus_left"):
+	elif panel.visible and event.is_action_pressed(&"focus_left"):
 		turn_bearer(-1)
 	elif event.is_action_pressed(&"tab_right"):
 		turn_pocket(1)
@@ -156,6 +207,180 @@ func _build_tabs() -> void:
 		tabs.add_child(mark)
 	pass
 
+# The item rows the pocket lets through: the bag, then every ring someone wears.
+func _build_rows() -> void:
+	Widgets.clear(rows)
+	for item: Item in _save_data.inventory.items:
+		if _fits(item):
+			rows.add_child(_row(item, null))
+	if filter == Filter.ALL or filter == Filter.RING:
+		for one: Character in _save_data.roster:
+			for ring: Item in one.rings:
+				rows.add_child(_row(ring, one))
+	pass
+
+# One item row: a button with the item's name, its category and who wears it, and what it does
+# under that, turning over onto the sand while it holds the focus; pressing it picks the item.
+func _row(item: Item, bearer: Character) -> Button:
+	var row: Button = Button.new()
+	row.theme_type_variation = &"Cell"
+	row.focus_mode = Control.FOCUS_ALL
+	row.custom_minimum_size = Vector2(0.0, ROW_HIGH)
+	row.set_meta(&"item", item)
+	Widgets.sand_on_focus(row)
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lines.offset_left = 12.0
+	lines.offset_right = -12.0
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(lines)
+	var called: Label = Widgets.text_in("%s    %s%s" % [item.title(), item.article.category(),
+			tr("    worn by %s") % bearer.display_name if bearer != null else ""], &"Strong")
+	called.name = "Called"
+	called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lines.add_child(called)
+	var does: Label = Widgets.text_in(item.article.blurb, &"Detail")
+	does.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lines.add_child(does)
+	row.pressed.connect(choose.bind(item, bearer))
+	return row
+
+# The row standing for an item, or null.
+func _row_of(item: Item) -> Button:
+	if item == null:
+		return null
+	for child: Node in rows.get_children():
+		if child.get_meta(&"item", null) == item:
+			return child as Button
+	return null
+
+# Repaints the panel: the reel, whoever is shown and what they wear, and the chosen item with what
+# can be done with it; closes it once the item is gone.
+func _paint_panel() -> void:
+	if _chosen != null and not _held(_chosen):
+		_chosen = null
+		panel_wanted.emit(false)
+		return
+	_build_reel()
+	bust.seat(_shown)
+	_build_worn()
+	_build_deeds()
+	pass
+
+# Whether the bag holds an item still, or someone wears it.
+func _held(item: Item) -> bool:
+	if _save_data.inventory.items.has(item):
+		return true
+	for one: Character in _save_data.roster:
+		if one.rings.has(item):
+			return true
+	return false
+
+# Who wears a ring, or null.
+func _wearer(item: Item) -> Character:
+	for one: Character in _save_data.roster:
+		if one.rings.has(item):
+			return one
+	return null
+
+# The chosen item, what it is, and the buttons that do what can be done with it for whoever is
+# shown: put on or take off a ring, drink a potion, or the respec a tonic opens.
+func _build_deeds() -> void:
+	Widgets.clear(deeds)
+	if _chosen == null:
+		deeds.add_child(Widgets.text_in(tr("Choose an item on the left"), &"Note"))
+		return
+	deeds.add_child(Widgets.text_in(_chosen.title(), &"Heading"))
+	var kind: Label = Widgets.text_in(_chosen.article.category(), &"Caption")
+	kind.uppercase = true
+	deeds.add_child(kind)
+	var does: Label = Widgets.text_in(_chosen.article.blurb, &"Label")
+	does.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	deeds.add_child(does)
+	if _reborn != null:
+		_build_rebirth()
+		return
+	if _chosen.slot() == Article.Slot.RING:
+		var wearer: Character = _wearer(_chosen)
+		if wearer == _shown:
+			deeds.add_child(_deed(tr("Take off %s") % _shown.display_name, func() -> void:
+					if _save_data.take_ring(_shown, _chosen):
+						AudioManager.play_press(&"unequip")
+					refresh(_save_data)))
+			return
+		if wearer != null:
+			deeds.add_child(Widgets.text_in(tr("Worn by %s") % wearer.display_name, &"Note"))
+		var wear: Button = _deed(tr("Put on %s") % _shown.display_name, func() -> void:
+				AudioManager.play_press(&"equip" if _save_data.wear_ring(_shown, _chosen)
+						else &"refuse")
+				refresh(_save_data))
+		wear.disabled = _shown.ring_room() <= 0
+		wear.tooltip_text = tr("Every ring slot is taken") if wear.disabled else ""
+		deeds.add_child(wear)
+		return
+	var brew: Consumable = _chosen.article as Consumable
+	if brew == null or not brew.calm_use():
+		deeds.add_child(Widgets.text_in(tr("Nothing to do with it here"), &"Note"))
+		return
+	if brew.rebirth:
+		deeds.add_child(_deed(tr("Drink"), func() -> void:
+				_reborn = _chosen
+				refresh(_save_data)))
+		return
+	deeds.add_child(_deed(tr("Use on %s") % _shown.display_name, func() -> void:
+			AudioManager.play_press(&"use")
+			_shown.recover(brew.restores, brew.amount * _chosen.tier)
+			_save_data.inventory.remove(_chosen)
+			refresh(_save_data)))
+	pass
+
+# The respec a Tonic of Rebirth opens: pick a class, then one of its archetypes, then drink.
+func _build_rebirth() -> void:
+	var head: Label = Widgets.text_in(tr("%s drinks the Tonic of Rebirth: every level is given "
+			+ "up and taken again as the party's experience allows. Choose a class and an "
+			+ "archetype.") % _shown.display_name, &"Detail")
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	deeds.add_child(head)
+	var kinds: GridContainer = GridContainer.new()
+	kinds.columns = 2
+	deeds.add_child(kinds)
+	if _kind == null:
+		_kind = _shown.vocation
+	for one: Vocation in GameState.vocations():
+		var pip: Button = _deed(one.display_name, func() -> void:
+				_kind = one
+				refresh(_save_data))
+		pip.toggle_mode = true
+		pip.set_pressed_no_signal(one == _kind)
+		kinds.add_child(pip)
+	var paths: GridContainer = GridContainer.new()
+	paths.columns = 2
+	deeds.add_child(paths)
+	for path: Archetype in GameState.archetypes(_kind):
+		paths.add_child(_deed(path.display_name, func() -> void:
+				AudioManager.play_press(&"use")
+				_shown.reborn(_kind, path)
+				_save_data.inventory.remove(_reborn)
+				_reborn = null
+				_kind = null
+				refresh(_save_data)))
+	deeds.add_child(_deed(tr("Back"), func() -> void:
+			AudioManager.play_press(&"back")
+			_reborn = null
+			_kind = null
+			refresh(_save_data)))
+	pass
+
+# One button of what can be done, wired to do it.
+func _deed(text: String, hit: Callable) -> Button:
+	var pip: Button = Button.new()
+	pip.custom_minimum_size = PICK_SIZE
+	pip.focus_mode = Control.FOCUS_ALL
+	pip.text = text
+	pip.pressed.connect(hit)
+	return pip
+
 # Builds the reel: the key that turns it back and the one it would bring in, whoever is shown
 # large with their name under them, and the one it would bring in the other way and its key.
 func _build_reel() -> void:
@@ -163,8 +388,6 @@ func _build_reel() -> void:
 	var order: Array[Character] = bearers()
 	var at: int = order.find(_shown)
 	var turns: bool = order.size() > 1
-	hint.text = tr("%s and %s turn the pockets") % [Settings.label_for(&"tab_left"),
-			Settings.label_for(&"tab_right")]
 	if turns:
 		reel.add_child(_key_cap(&"focus_left"))
 		reel.add_child(_near_face(order[posmod(at - 1, order.size())], -1))
@@ -242,23 +465,6 @@ func _slide_reel(step: int) -> void:
 	_slide.tween_property(reel, "modulate:a", 1.0, SLIDE_TIME)
 	pass
 
-# Builds the item rows the pocket lets through, or the respec when a tonic is being drunk.
-func _build_rows() -> void:
-	Widgets.clear(rows)
-	if _reborn != null:
-		_build_rebirth()
-		_build_worn()
-		return
-	for item: Item in _save_data.inventory.items:
-		if _fits(item):
-			rows.add_child(_row(item, null))
-	if filter == Filter.ALL or filter == Filter.RING:
-		for one: Character in _save_data.roster:
-			for ring: Item in one.rings:
-				rows.add_child(_row(ring, one))
-	_build_worn()
-	pass
-
 # What the shown Character wears, beside the live preview: their five ring slots in a row under
 # it, and their outfit.
 func _build_worn() -> void:
@@ -266,11 +472,13 @@ func _build_worn() -> void:
 	for index: int in range(Character.RING_SLOTS):
 		slots.add_child(_slot(_shown.rings[index] if index < _shown.rings.size() else null))
 	Widgets.clear(worn)
-	var outfit: Label = Label.new()
-	outfit.text = tr("Outfit: %s") % (_shown.outfit if not _shown.outfit.is_empty() else "none")
+	var outfit: Label = Widgets.text_in(tr("Outfit: %s") % (_shown.outfit
+			if not _shown.outfit.is_empty() else tr("none")), &"Label")
+	outfit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	worn.add_child(outfit)
 	var room: Label = Widgets.text_in(tr("Rings: %d of %d") % [_shown.rings.size(),
 			Character.RING_SLOTS], &"Note")
+	room.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	worn.add_child(room)
 	pass
 
@@ -298,89 +506,6 @@ func _slot(ring: Item) -> Button:
 			refresh(_save_data))
 	return pip
 
-# The respec a Tonic of Rebirth opens: pick a class, then one of its archetypes, then drink.
-func _build_rebirth() -> void:
-	var head: Label = Label.new()
-	head.text = tr("%s drinks the Tonic of Rebirth: every level is given up and taken again as "
-			+ "the party's experience allows. Choose a class and an archetype.") % _shown.display_name
-	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rows.add_child(head)
-	var kinds: HBoxContainer = HBoxContainer.new()
-	kinds.add_theme_constant_override(&"separation", 8)
-	rows.add_child(kinds)
-	if _kind == null:
-		_kind = _shown.vocation
-	for one: Vocation in GameState.vocations():
-		var pip: Button = _row_button(one.display_name, func() -> void:
-				_kind = one
-				refresh(_save_data))
-		pip.toggle_mode = true
-		pip.set_pressed_no_signal(one == _kind)
-		kinds.add_child(pip)
-	var paths: GridContainer = GridContainer.new()
-	paths.columns = 3
-	rows.add_child(paths)
-	for path: Archetype in GameState.archetypes(_kind):
-		paths.add_child(_row_button(path.display_name, func() -> void:
-				AudioManager.play_press(&"use")
-				_shown.reborn(_kind, path)
-				_save_data.inventory.remove(_reborn)
-				_reborn = null
-				_kind = null
-				refresh(_save_data)))
-	rows.add_child(_row_button(tr("Back"), func() -> void:
-			AudioManager.play_press(&"back")
-			_reborn = null
-			_kind = null
-			refresh(_save_data)))
-	pass
-
 # Whether one item belongs in the current pocket.
 func _fits(item: Item) -> bool:
 	return filter == Filter.ALL or item.article.category() == CATEGORIES[filter]
-
-# One item row: name, category and what it does, who wears it, and what can be done with it.
-func _row(item: Item, bearer: Character) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0.0, ROW_HIGH)
-	row.add_theme_constant_override(&"separation", 12)
-	var lines: Label = Label.new()
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lines.text = "%s    %s%s\n%s" % [item.title(), item.article.category(),
-			tr("    worn by %s") % bearer.display_name if bearer != null else "",
-			item.article.blurb]
-	lines.theme_type_variation = &"DetailOurs" if bearer != null else &"Detail"
-	row.add_child(lines)
-	if item.slot() == Article.Slot.RING:
-		if bearer != _shown:
-			var wear: Button = _row_button(tr("Put on %s") % _shown.display_name, func() -> void:
-					AudioManager.play_press(&"equip" if _save_data.wear_ring(_shown, item)
-							else &"refuse")
-					refresh(_save_data))
-			wear.disabled = _shown.ring_room() <= 0
-			wear.tooltip_text = tr("Every ring slot is taken") if wear.disabled else ""
-			row.add_child(wear)
-		return row
-	var brew: Consumable = item.article as Consumable
-	if brew == null or not brew.calm_use():
-		return row
-	if brew.rebirth:
-		row.add_child(_row_button(tr("Drink"), func() -> void:
-				_reborn = item
-				refresh(_save_data)))
-		return row
-	row.add_child(_row_button(tr("Use"), func() -> void:
-			AudioManager.play_press(&"use")
-			_shown.recover(brew.restores, brew.amount * item.tier)
-			_save_data.inventory.remove(item)
-			refresh(_save_data)))
-	return row
-
-# One small button in an item row.
-func _row_button(text: String, hit: Callable) -> Button:
-	var pip: Button = Button.new()
-	pip.custom_minimum_size = PICK_SIZE
-	pip.focus_mode = Control.FOCUS_ALL
-	pip.text = text
-	pip.pressed.connect(hit)
-	return pip

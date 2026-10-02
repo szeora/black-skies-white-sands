@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://interface/pause/tabs/map.tscn" id="9_atlas"]
 [ext_resource type="PackedScene" path="res://interface/pause/tabs/system.tscn" id="5_system"]
 [ext_resource type="PackedScene" path="res://interface/pause/settings_window.tscn" id="6_tune"]
+[ext_resource type="Script" path="res://interface/pad_pointer.gd" id="7_pointer"]
 
 [sub_resource type="Gradient" id="Fade_left"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -39,6 +40,7 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="Left" type="TextureRect" parent="Root/Overlay"]
 layout_mode = 1
@@ -84,6 +86,33 @@ mouse_filter = 2
 theme_override_constants/separation = 10
 alignment = 1
 
+[node name="DockHeading" type="Label" parent="Root/Overlay"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 96.0
+offset_top = 56.0
+offset_right = 700.0
+offset_bottom = 128.0
+theme_type_variation = &"Display"
+
+[node name="Dock" type="Control" parent="Root/Overlay"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Sheet" parent="Root/Overlay/Dock" instance=ExtResource("8_sheet")]
+visible = false
+
+[node name="Stores" parent="Root/Overlay/Dock" instance=ExtResource("3_stores")]
+visible = false
+
+[node name="Journal" parent="Root/Overlay/Dock" instance=ExtResource("4_journal")]
+visible = false
+
 [node name="OverlayHint" type="HBoxContainer" parent="Root/Overlay"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -110,41 +139,53 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Frame" type="VBoxContainer" parent="Root/Page"]
+[node name="Pages" type="Control" parent="Root/Page"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 120.0
-offset_top = 64.0
-offset_right = -120.0
-offset_bottom = -64.0
-theme_override_constants/separation = 16
+mouse_filter = 2
 
-[node name="Heading" type="Label" parent="Root/Page/Frame"]
-unique_name_in_owner = true
-theme_type_variation = &"Display"
-
-[node name="Pages" type="Control" parent="Root/Page/Frame"]
-unique_name_in_owner = true
-size_flags_vertical = 3
-
-[node name="Sheet" parent="Root/Page/Frame/Pages" instance=ExtResource("8_sheet")]
-
-[node name="Stores" parent="Root/Page/Frame/Pages" instance=ExtResource("3_stores")]
+[node name="Atlas" parent="Root/Page/Pages" instance=ExtResource("9_atlas")]
 visible = false
 
-[node name="Journal" parent="Root/Page/Frame/Pages" instance=ExtResource("4_journal")]
+[node name="System" parent="Root/Page/Pages" instance=ExtResource("5_system")]
+visible = false
+offset_left = 120.0
+offset_top = 160.0
+offset_right = -120.0
+offset_bottom = -104.0
 
-[node name="Atlas" parent="Root/Page/Frame/Pages" instance=ExtResource("9_atlas")]
-
-[node name="System" parent="Root/Page/Frame/Pages" instance=ExtResource("5_system")]
-
-[node name="PageHint" type="HBoxContainer" parent="Root/Page/Frame"]
+[node name="Heading" type="Label" parent="Root/Page"]
 unique_name_in_owner = true
+layout_mode = 0
+offset_left = 96.0
+offset_top = 56.0
+offset_right = 900.0
+offset_bottom = 128.0
+mouse_filter = 2
+theme_type_variation = &"Display"
+
+[node name="PageHint" type="HBoxContainer" parent="Root/Page"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = -64.0
+offset_right = 400.0
+offset_bottom = -32.0
+grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 alignment = 1
 
 [node name="Settings" parent="." instance=ExtResource("6_tune")]
 unique_name_in_owner = true
+
+[node name="Pointer" type="Node" parent="."]
+script = ExtResource("7_pointer")

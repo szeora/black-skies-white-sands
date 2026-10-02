@@ -29,11 +29,13 @@ unique_name_in_owner = true
 layout_mode = 1
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 80.0
-offset_top = -900.0
-offset_right = 560.0
-offset_bottom = -300.0
-turn = 32.0
+offset_left = 24.0
+offset_top = -920.0
+offset_right = 664.0
+offset_bottom = 0.0
+turn = 28.0
+distance = 1.9
+height = 1.45
 
 [node name="Right" parent="Root" instance=ExtResource("2_sitter")]
 unique_name_in_owner = true
@@ -42,22 +44,27 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -560.0
-offset_top = -900.0
-offset_right = -80.0
-offset_bottom = -300.0
-turn = -32.0
+offset_left = -664.0
+offset_top = -920.0
+offset_right = -24.0
+offset_bottom = 0.0
+turn = -28.0
+distance = 1.9
+height = 1.45
 
 [node name="Plates" type="HBoxContainer" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = 160.0
-offset_top = -392.0
-offset_right = -160.0
-offset_bottom = -300.0
+offset_left = -480.0
+offset_top = -360.0
+offset_right = 480.0
+offset_bottom = -268.0
+grow_horizontal = 2
 mouse_filter = 2
 
 [node name="Plate" type="PanelContainer" parent="Root/Plates"]
@@ -93,13 +100,17 @@ theme_type_variation = &"Caption"
 
 [node name="Box" type="PanelContainer" parent="Root"]
 layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = 120.0
-offset_top = -300.0
-offset_right = -120.0
+offset_left = -480.0
+offset_top = -264.0
+offset_right = 480.0
 offset_bottom = -56.0
+grow_horizontal = 2
+theme_type_variation = &"Sheet"
 mouse_filter = 2
 
 [node name="Words" type="Label" parent="Root/Box"]
@@ -111,14 +122,16 @@ theme_type_variation = &"Speech"
 
 [node name="Hint" type="Label" parent="Root"]
 layout_mode = 1
-anchor_left = 1.0
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -720.0
-offset_top = -52.0
-offset_right = -136.0
+offset_left = -480.0
+offset_top = -48.0
+offset_right = 480.0
 offset_bottom = -20.0
+grow_horizontal = 2
 horizontal_alignment = 2
 text = "E or click to continue    Backspace to leave"
 theme_type_variation = &"Note"

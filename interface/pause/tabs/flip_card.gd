@@ -7,15 +7,18 @@ extends Button
 # the sand, as the class cards' body is white, with everything it gives written out in ink (the
 # attributes, the passive, the Actions with their Power). It shows its front, and turns over to
 # its back while the focus or the pointer is on it, which is how the focus shows, and back again
-# when they leave. A card with no picture yet stands on a placeholder in its colour, marked as
-# one.
+# when they leave; only while it can take the focus, so the pointer never turns a card the keys
+# cannot reach, and a turn cut short by another always finishes. Its back writes everything at
+# the largest size that fits. A card with no picture yet stands on a placeholder in its colour,
+# marked as one.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const WIDE: float = 248.0
-const HIGH: float = 344.0
+const WIDE: float = 288.0
+const HIGH: float = 408.0
+const BACK_SIZES: Array[int] = [16, 15, 14, 13, 12]
 const FLIP_TIME: float = 0.12
 const STRIPE_HIGH: float = 4.0
 const INITIAL_ALPHA: float = 0.35
@@ -56,7 +59,7 @@ func fill(what: String, called: String, art: Texture2D, tint: Color, back: Strin
 	_stand_in.visible = art == null
 	_stand_in.color = tint.darkened(0.45)
 	_initial.text = called.substr(0, 1).to_upper() if art == null else ""
-	_words.text = "[b]%s[/b]\n\n%s" % [called, back]
+	_fit_words.call_deferred()
 	pass
 
 # Whether the card shows its back.
@@ -70,11 +73,12 @@ func turn_to(back: bool) -> void:
 	_turned = back
 	if _turn != null:
 		_turn.kill()
-	if not is_inside_tree():
+	if not is_visible_in_tree():
+		scale.x = 1.0
 		_show_face()
 		return
 	_turn = create_tween()
-	_turn.tween_property(self, "scale:x", 0.0, FLIP_TIME).set_trans(Tween.TRANS_SINE)
+	_turn.tween_property(self, "scale:x", 0.0, FLIP_TIME * scale.x).set_trans(Tween.TRANS_SINE)
 	_turn.tween_callback(_show_face)
 	_turn.tween_property(self, "scale:x", 1.0, FLIP_TIME).set_trans(Tween.TRANS_SINE)
 	pass
@@ -137,6 +141,10 @@ func _init() -> void:
 	_words.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	back_rows.add_child(_words)
+	_words.resized.connect(_fit_words)
+	visibility_changed.connect(func() -> void:
+			if not is_visible_in_tree():
+				turn_to(false))
 	focus_entered.connect(_follow)
 	focus_exited.connect(_follow)
 	mouse_entered.connect(_follow)
@@ -149,9 +157,20 @@ func _init() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Shows the back while the focus or the pointer is on the card, the front otherwise.
+# Shows the back while the focus or the pointer is on the card, the front otherwise; never while
+# the card cannot take the focus.
 func _follow() -> void:
-	turn_to.call_deferred(has_focus() or is_hovered())
+	turn_to.call_deferred(focus_mode != Control.FOCUS_NONE and (has_focus() or is_hovered()))
+	pass
+
+# Writes the back at the largest size whose words fit the card.
+func _fit_words() -> void:
+	if _words.size.y <= 0.0:
+		return
+	for points: int in BACK_SIZES:
+		_words.text = "[font_size=%d][b]%s[/b]\n\n%s[/font_size]" % [points, title, back_text]
+		if _words.get_content_height() <= _words.size.y:
+			return
 	pass
 
 # Shows whichever face the card is turned to.

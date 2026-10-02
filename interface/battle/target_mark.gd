@@ -17,7 +17,7 @@ const GAP: float = 0.35
 const BREATH: float = 0.12
 const BREATH_RATE: float = 4.0
 const HOSTILE_TINT: Color = Palette.NIGHTMARE
-const FRIENDLY_TINT: Color = Palette.TOWER
+const FRIENDLY_TINT: Color = Palette.MOON
 const SHADE: Color = Color(0.04, 0.03, 0.08, 0.7)
 
 # -------------------------------------------------------------------------------------------------

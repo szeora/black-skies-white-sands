@@ -163,6 +163,15 @@ after_order = NodePath("../Busy")
   compares it item by item with the saved file catches a palette changed without the theme being
   rebuilt, and a probe that greps scenes and scripts for `theme_override_` and
   `add_theme_*_override` keeps hand styling from creeping back.
+- **Shape a surface as a generated nine-patch picture**, not a flat style box, when the look wants
+  more than a colour: an SVG with cut corners, a vertical gradient and a one-pixel top glint,
+  written by the theme generator and loaded as a `StyleBoxTexture` whose texture margins cover the
+  corners, so they never stretch. Flat boxes still serve the small things (chips, pills, bars),
+  and a `StyleBoxFlat.skew` slants a band for words over the world.
+- **Fix a menu's size and shrink its words to fit**, rather than letting a card grow with its
+  text: a list whose cards grow jumps whenever its text changes (a form toggled, a page turned).
+  Set the words at the largest of a few sizes whose content height fits (`[font_size=n]` in
+  BBCode keeps it out of theme overrides), refitting when the width changes.
 - **Measure what the camera or layout can afford before raising text sizes.** Text drawn on a
   panel the camera fits into a fixed share of the screen gets no larger on screen when its font
   grows; the panel grows and is drawn smaller. Find the panel's limit (the probe that frames it)

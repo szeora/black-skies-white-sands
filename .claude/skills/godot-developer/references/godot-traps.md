@@ -278,6 +278,18 @@ place.
   caption in it: a sub-theme meant to turn a part over (light plate, dark ink) must define every
   item the project theme does, built by the same code, or half its text keeps the other ground's
   ink. Setting the project theme itself on a node inside such a subtree turns that node back.
+- **An instanced scene keeps its root's offsets unless the instance sets them all.** A
+  SubViewportContainer scene saved with `offset_bottom = 600` and instanced with anchors to the
+  screen's foot and only `offset_top` set stays 600 pixels below where it was meant to end: the
+  instance measured 1520 tall instead of 920, and everything framed in it looked far too close.
+  Write every offset (and `offset_bottom = 0.0`) on the instance, or measure its `size`.
+- **A ScrollContainer gives its child the whole width**: a child's `SIZE_SHRINK_CENTER` does
+  nothing there. To centre a grid in a page, shrink the ScrollContainer itself (with horizontal
+  scrolling off, it is as wide as its child).
+- **`set_input_as_handled()` in an `_input` under a late autoload starves the ones before it.**
+  `_input` runs from the end of the tree back, so a node under the last autoload sees events
+  before an earlier autoload that tracks the device in use; handling a controller button there
+  left the game naming keyboard keys. Let a press through unless taking it is the point.
 - **A theme entry named after a built-in class is refused as a variation**
   ("A type associated with a built-in class cannot be marked as a variation"): `Popup`, `Panel`
   and the like. Name variations for their role (`FloatingText`).

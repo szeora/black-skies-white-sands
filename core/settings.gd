@@ -31,7 +31,7 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector
 const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
 		&"jump", &"dash", &"interact", &"feature", &"select", &"cancel", &"slot_1", &"slot_2",
 		&"slot_3",
-		&"slot_4", &"target_left", &"target_right", &"empower", &"end_turn", &"pause",
+		&"slot_4", &"battle_cancel", &"battle_confirm", &"empower", &"end_turn", &"pause",
 		&"tab_left", &"tab_right", &"focus_left", &"focus_right"]
 
 const PAD_BUTTONS: Dictionary[int, String] = {
@@ -55,7 +55,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"interact": "Interact", &"feature": "Mount or change shape", &"select": "Choose",
 	&"cancel": "Back", &"slot_1": "Battle: first entry", &"slot_2": "Battle: second entry",
 	&"slot_3": "Battle: third entry", &"slot_4": "Battle: fourth entry",
-	&"target_left": "Battle: previous target", &"target_right": "Battle: next target",
+	&"battle_cancel": "Battle: Cancel", &"battle_confirm": "Battle: Confirm",
 	&"empower": "Battle: Empower", &"end_turn": "Battle: End Turn", &"pause": "Pause",
 	&"tab_left": "Previous pocket", &"tab_right": "Next pocket",
 	&"focus_left": "Previous ally or tab", &"focus_right": "Next ally or tab",
@@ -418,7 +418,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton or (motion != null
 			and absf(motion.axis_value) > STICK_PUSH):
 		pad = true
-	elif event is InputEventKey or event is InputEventMouseButton:
+	elif (event is InputEventKey or event is InputEventMouseButton) \
+			and event.device != InputEvent.DEVICE_ID_EMULATION:
 		pad = false
 	if pad != pad_active:
 		pad_active = pad

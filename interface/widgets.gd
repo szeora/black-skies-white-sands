@@ -69,6 +69,13 @@ static func dot_icon(pip: Button, shade: Color) -> void:
 		pip.add_theme_color_override(state, shade)
 	pass
 
+# Turns a button over onto the sand while it holds the focus, words and all, for a button whose
+# words are its children (a row, a portrait) and so do not take the focus colours themselves.
+static func sand_on_focus(pip: Button) -> void:
+	pip.focus_entered.connect(Widgets.set_sand.bind(pip, true))
+	pip.focus_exited.connect(Widgets.set_sand.bind(pip, false))
+	pass
+
 # Turns a part of the interface over onto the sand, the look of the one thing in focus, or back
 # onto the sky; everything inside it follows.
 static func set_sand(part: Control, on: bool) -> void:

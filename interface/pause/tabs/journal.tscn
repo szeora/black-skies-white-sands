@@ -7,15 +7,19 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 2
 script = ExtResource("1_tab")
 key = &"journal"
 title = "Journal"
+docked = true
 
 [node name="Frame" type="VBoxContainer" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 96.0
+offset_top = 144.0
+offset_right = 640.0
+offset_bottom = -104.0
 theme_override_constants/separation = 16
 
 [node name="Scroll" type="ScrollContainer" parent="Frame"]

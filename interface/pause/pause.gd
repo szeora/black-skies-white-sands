@@ -1,21 +1,24 @@
 extends CanvasLayer
 
 # The pause menu, after Elden Ring's: pause opens an overlay over the world, which goes on
-# running (the party held still, `shown`), dark at both sides — the pages listed down the left,
-# the day, the Sora and the marching party down the right. Choosing a page opens it whole, over
-# a shade and under its name, and only then does the game pause; going back from a page returns
-# to the overlay, which is the one place the pages are chosen, so a page keeps every key for
-# itself. Pause closes it all from anywhere. The settings window opens over either.
+# running (the party held still, `shown`), dark at both sides: the pages listed down the left and
+# the marching party down the right, with the corner map and the Sora standing over it (WorldHud).
+# A docked page (Party, Inventory, Journal) takes the overlay's left side in place of the list,
+# the world still running; only its right panel, opened from it, pauses the game and covers the
+# right side (`covered`), where the map and the Sora step aside. The Map and System pages cover
+# the screen whole and pause it. Back steps out one layer at a time; pause closes it all from
+# anywhere. The settings window opens over any of it.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 signal shown(open: bool)
+signal covered(on: bool)
 
 # -------------------------------------------------------------------------------------------------
 
-enum Layer { CLOSED, OVERLAY, PAGE }
+enum Layer { CLOSED, OVERLAY, DOCK, PANEL, PAGE }
 
 const HOME_PAGE: StringName = &"system"
 const CHOICE_SIZE: Vector2 = Vector2(320.0, 56.0)
@@ -28,6 +31,8 @@ const MEMBER_BAR: Vector2 = Vector2(180.0, 6.0)
 @onready var overlay: Control = %Overlay
 @onready var choices: VBoxContainer = %Choices
 @onready var summary: VBoxContainer = %Summary
+@onready var dock: Control = %Dock
+@onready var dock_heading: Label = %DockHeading
 @onready var page: Control = %Page
 @onready var pages: Control = %Pages
 @onready var heading: Label = %Heading
@@ -57,12 +62,13 @@ func open() -> void:
 		return
 	active = true
 	root.show()
+	shown.emit(true)
 	_show_overlay()
 	AudioManager.play_press(&"open")
-	shown.emit(true)
 	pass
 
-# Opens one page whole and pauses the game, from the overlay or from nothing.
+# Opens one page: a docked one on the overlay's left, the world running on; any other whole,
+# pausing the game. Opens the menu first when it is closed.
 func open_page(key: StringName) -> void:
 	if not active:
 		if not may_open():
@@ -70,20 +76,28 @@ func open_page(key: StringName) -> void:
 		active = true
 		root.show()
 		shown.emit(true)
+	var wanted: MenuTab = _find(key) if _find(key) != null else _tabs.front()
+	if wanted.docked:
+		_open_dock(wanted)
+		return
+	if layer_shown == Layer.PANEL and _current != null:
+		_current.close_panel()
 	layer_shown = Layer.PAGE
 	overlay.hide()
 	page.show()
-	get_tree().paused = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	AudioManager.muffle(true)
-	_show_tab(key if _find(key) != null else _tabs.front().key)
+	_hold(true)
+	covered.emit(true)
+	_show_tab(wanted.key)
 	pass
 
-# Steps back from a page to the overlay, letting the world run again.
+# Steps back one layer: from a panel to its page, from a page to the overlay.
 func back() -> void:
-	if layer_shown != Layer.PAGE:
+	if layer_shown == Layer.PANEL:
+		_close_panel()
+	elif layer_shown == Layer.DOCK or layer_shown == Layer.PAGE:
+		_show_overlay()
+	else:
 		return
-	_show_overlay()
 	AudioManager.play_press(&"back")
 	pass
 
@@ -91,19 +105,29 @@ func back() -> void:
 func close() -> void:
 	if not active:
 		return
+	if layer_shown == Layer.PANEL and _current != null:
+		_current.close_panel()
 	active = false
 	layer_shown = Layer.CLOSED
 	root.hide()
 	settings_window.hide()
-	get_tree().paused = false
-	AudioManager.muffle(false)
+	_hold(false)
+	covered.emit(false)
 	AudioManager.play_press(&"close")
 	shown.emit(false)
 	pass
 
-# Whether a page is open, pausing the game, rather than the overlay.
+# Whether the game is paused under a whole page or a docked page's panel.
 func paging() -> bool:
-	return layer_shown == Layer.PAGE
+	return layer_shown == Layer.PAGE or layer_shown == Layer.PANEL
+
+# Whether a docked page is up on the overlay's left, with or without its panel.
+func docking() -> bool:
+	return layer_shown == Layer.DOCK or layer_shown == Layer.PANEL
+
+# The page that is open, or null on the overlay.
+func current() -> MenuTab:
+	return _current if layer_shown != Layer.OVERLAY and layer_shown != Layer.CLOSED else null
 
 # Opens the settings window over the menu.
 func open_settings() -> void:
@@ -125,12 +149,14 @@ func _ready() -> void:
 	root.hide()
 	settings_window.closed.connect(_on_settings_closed)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
-	for child: Node in pages.get_children():
-		var tab: MenuTab = child as MenuTab
-		if tab == null:
-			continue
-		_tabs.append(tab)
-		tab.hide()
+	for holder: Control in [dock, pages]:
+		for child: Node in holder.get_children():
+			var tab: MenuTab = child as MenuTab
+			if tab == null:
+				continue
+			_tabs.append(tab)
+			tab.hide()
+			tab.panel_wanted.connect(_on_panel_wanted.bind(tab))
 	var system: SystemTab = _find(&"system") as SystemTab
 	if system != null:
 		system.asked_title.connect(_on_title_asked)
@@ -138,8 +164,7 @@ func _ready() -> void:
 	_build_choices()
 	pass
 
-# Pause opens and closes the menu; back steps from a page to the overlay and from the overlay
-# out.
+# Pause opens and closes the menu; back steps out one layer, and from the overlay out.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause"):
 		if settings_window.visible:
@@ -154,10 +179,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not event.is_action_pressed(&"cancel"):
 		return
-	if paging():
-		back()
-	else:
+	if layer_shown == Layer.OVERLAY:
 		close()
+	else:
+		back()
 	get_viewport().set_input_as_handled()
 	pass
 
@@ -165,23 +190,92 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Shows the overlay, the game running under it, and the summary of the run on the right.
+# Shows the overlay, the game running under it, the list of pages and the party, the focus on
+# the page it came back from.
 func _show_overlay() -> void:
-	var from: StringName = _current.key if _current != null and paging() else &""
+	var from: StringName = _current.key if _current != null else &""
+	if layer_shown == Layer.PANEL and _current != null:
+		_current.close_panel()
 	layer_shown = Layer.OVERLAY
 	page.hide()
 	overlay.show()
-	get_tree().paused = false
-	AudioManager.muffle(false)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	for tab: MenuTab in _tabs:
+		tab.hide()
+	choices.show()
+	summary.show()
+	dock_heading.hide()
+	_hold(false)
+	covered.emit(false)
 	_build_summary()
-	Widgets.prompt_row(overlay_hint, [PackedStringArray([Settings.hint_for(&"ui_accept"),
-			tr("opens")]), PackedStringArray([Settings.hint_for(&"pause"), tr("closes")])])
+	_name_keys(overlay_hint, &"ui_accept", tr("opens"))
 	var focused: Button = _picks.get(from, null) if not from.is_empty() else null
 	if focused == null and not _tabs.is_empty():
 		focused = _picks.get(_tabs.front().key, null)
 	if focused != null:
 		focused.grab_focus()
+	pass
+
+# Opens a docked page on the overlay's left, the world running on beside it.
+func _open_dock(tab: MenuTab) -> void:
+	if layer_shown == Layer.PANEL and _current != null:
+		_current.close_panel()
+	layer_shown = Layer.DOCK
+	page.hide()
+	overlay.show()
+	choices.hide()
+	summary.show()
+	_hold(false)
+	covered.emit(false)
+	for other: MenuTab in _tabs:
+		other.visible = other == tab
+	_current = tab
+	dock_heading.text = tab.title
+	dock_heading.show()
+	_name_keys(overlay_hint, &"cancel", tr("goes back"))
+	tab.refresh(GameState.save_data)
+	tab.take_focus()
+	pass
+
+# A docked page asking for its right panel, or to close it.
+func _on_panel_wanted(wanted: bool, tab: MenuTab) -> void:
+	if tab != _current or not docking():
+		return
+	if not wanted:
+		if layer_shown == Layer.PANEL:
+			_close_panel()
+		return
+	if layer_shown == Layer.PANEL:
+		return
+	layer_shown = Layer.PANEL
+	summary.hide()
+	_hold(true)
+	covered.emit(true)
+	AudioManager.play_press(&"open")
+	tab.open_panel()
+	pass
+
+# Closes a docked page's right panel, the world running again beside the page.
+func _close_panel() -> void:
+	layer_shown = Layer.DOCK
+	summary.show()
+	_hold(false)
+	covered.emit(false)
+	_build_summary()
+	if _current != null:
+		_current.close_panel()
+	pass
+
+# Pauses the game and muffles the music, or lets it run again.
+func _hold(paused: bool) -> void:
+	get_tree().paused = paused
+	AudioManager.muffle(paused)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	pass
+
+# Names the keys along the foot: the one given and what it does, then pause closing it all.
+func _name_keys(row: HBoxContainer, action: StringName, does: String) -> void:
+	Widgets.prompt_row(row, [PackedStringArray([Settings.hint_for(action), does]),
+			PackedStringArray([Settings.hint_for(&"pause"), tr("closes")])])
 	pass
 
 # The page with that key, or null.
@@ -208,16 +302,13 @@ func _build_choices() -> void:
 		_picks[tab.key] = pick
 	pass
 
-# Builds the overlay's right side: the day and the Sora, then every marcher with their Life.
+# Builds the overlay's right side: every marcher with their Life. The Sora and the map are the
+# world HUD's, standing over the menu.
 func _build_summary() -> void:
 	Widgets.clear(summary)
 	var run: SaveData = GameState.save_data
 	if run == null:
 		return
-	summary.add_child(_summary_line(tr("Day %d") % run.day, &"Display"))
-	var sora: Label = _summary_line(tr("%d Sora") % run.inventory.currency, &"Strong")
-	sora.modulate = Palette.SORA
-	summary.add_child(sora)
 	for one: Character in run.party():
 		summary.add_child(_member(one))
 	pass
@@ -255,7 +346,7 @@ func _member(one: Character) -> HBoxContainer:
 	row.add_child(face)
 	return row
 
-# Shows one page under its name, refreshes it from the run and gives it focus.
+# Shows one whole page under its name, refreshes it from the run and gives it focus.
 func _show_tab(key: StringName) -> void:
 	var wanted: MenuTab = _find(key)
 	if wanted == null:
@@ -264,8 +355,7 @@ func _show_tab(key: StringName) -> void:
 		tab.visible = tab == wanted
 	_current = wanted
 	heading.text = wanted.title
-	Widgets.prompt_row(page_hint, [PackedStringArray([Settings.hint_for(&"cancel"),
-			tr("goes back")]), PackedStringArray([Settings.hint_for(&"pause"), tr("closes")])])
+	_name_keys(page_hint, &"cancel", tr("goes back"))
 	wanted.refresh(GameState.save_data)
 	wanted.take_focus()
 	pass

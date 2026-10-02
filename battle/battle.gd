@@ -177,16 +177,6 @@ static func middle_of(roll: Array[Entity]) -> Vector3:
 func acting() -> bool:
 	return watched == null or cycle.current == null or watched == cycle.current
 
-# Walks the watched ally one step along the party, which the focus keys do.
-func shift_focus(step: int) -> void:
-	var line: Array[Entity] = side(Entity.Team.ALLY)
-	if line.is_empty():
-		return
-	var index: int = maxi(line.find(watched), 0)
-	focus(line[posmod(index + step, line.size())])
-	AudioManager.play_sound(AudioManager.MOVE_SOUND)
-	pass
-
 # -------------------------------------------------------------------------------------------------
 
 # Hands a chosen action to the runner.
@@ -438,21 +428,6 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	cycle.process(delta)
 	controller.process(delta)
-	pass
-
-# Walks the watched ally with the target keys while no action is held; held, the same keys walk the
-# aim (ControlAiming), which takes them first.
-func _unhandled_input(event: InputEvent) -> void:
-	if PauseMenu.active or runner.busy() or cycle.current == null \
-			or cycle.current.team != Entity.Team.ALLY:
-		return
-	if Settings.fresh_press(event, &"target_left"):
-		shift_focus(-1)
-	elif Settings.fresh_press(event, &"target_right"):
-		shift_focus(1)
-	else:
-		return
-	get_viewport().set_input_as_handled()
 	pass
 
 # =================================================================================================
@@ -729,11 +704,10 @@ func _on_pointed(unit: Entity) -> void:
 	_lean()
 	pass
 
-# A plate or a card clicked: commits the aim there, or, with nothing held, watches that ally.
+# A plate or a card clicked: commits the aim there; with nothing held it does nothing, since the
+# camera stays on whoever's turn it is.
 func _on_pressed(unit: Entity) -> void:
 	if controller.action == null:
-		if unit != null and unit.team == Entity.Team.ALLY:
-			focus(unit)
 		return
 	controller.hover(unit)
 	if controller.press():

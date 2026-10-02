@@ -121,13 +121,12 @@ func describe(slot: int) -> String:
 	var raw: Dictionary = _peek(slot)
 	if raw.is_empty():
 		return tr("unreadable")
-	var day: int = int(raw.get("day", 1))
 	var led: String = _leader_name(raw)
 	if bool(raw.get("over", false)):
-		return tr("%s fell on day %d, the journey is over") % [led, day]
+		return tr("%s fell, the journey is over") % led
 	var mode: int = clampi(int(raw.get("difficulty", SaveData.Difficulty.TWILIGHT)), 0,
 			SaveData.MODES.size() - 1)
-	return tr("%s, day %d, %s") % [led, day, tr(SaveData.MODES[mode])]
+	return tr("%s, %s") % [led, tr(SaveData.MODES[mode])]
 
 # =================================================================================================
 # OPERATIONS

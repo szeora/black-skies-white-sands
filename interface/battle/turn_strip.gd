@@ -3,7 +3,8 @@ extends HBoxContainer
 
 # The turn order across the top of a battle: whoever is acting first, larger and turned over onto
 # the sand, then everyone still to act this round. Each is a framed portrait with its Life under
-# it and a stripe for its side (the Tower's blue for the party, red for a Nightmare), and what it
+# it and a stripe for its side (moonlight for the party, ink edged in moonlight for a Nightmare,
+# as the two sides are white and black), and what it
 # carries in small badges below: one a stack, grouped by element in the order they burst
 # (GAME.md, Elements), then one a Condition.
 
@@ -15,7 +16,7 @@ const FACE_SIZE: float = 56.0
 const NOW_SIZE: float = 80.0
 const CHIP_GAP: int = 4
 const LIFE_HIGH: float = 6.0
-const SIDE_HIGH: float = 4.0
+const SIDE_HIGH: float = 6.0
 const MARK_SIDE: float = 10.0
 
 # =================================================================================================
@@ -81,11 +82,11 @@ func _life(unit: Entity, wide: float) -> ProgressBar:
 	bar.theme_type_variation = &"GaugeFoe" if unit.team == Entity.Team.FOE else &""
 	return bar
 
-# The stripe of a unit's side under its frame.
-func _side(unit: Entity) -> ColorRect:
-	var stripe: ColorRect = ColorRect.new()
+# The stripe of a unit's side under its frame: white for the party, black for a Nightmare.
+func _side(unit: Entity) -> Panel:
+	var stripe: Panel = Panel.new()
 	stripe.name = "Side"
-	stripe.color = Palette.TOWER if unit.team == Entity.Team.ALLY else Palette.NIGHTMARE
+	stripe.theme_type_variation = &"SideAlly" if unit.team == Entity.Team.ALLY else &"SideFoe"
 	stripe.custom_minimum_size = Vector2(0.0, SIDE_HIGH)
 	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return stripe

@@ -238,7 +238,7 @@ func _check_backup() -> void:
 	var back: SaveData = SaveManager.load_slot(3)
 	_expect(back != null and back.day == 3, "a torn slot is read from its backup: day %d"
 			% (back.day if back != null else -1))
-	_expect(SaveManager.is_playable(3) and SaveManager.describe(3).contains("day 3"),
+	_expect(SaveManager.is_playable(3) and SaveManager.describe(3) != tr("unreadable"),
 			"and the slot list reads the backup too: %s" % SaveManager.describe(3))
 	SaveManager.delete(3)
 	_expect(not SaveManager.has_save(3) and not FileAccess.file_exists(path + AtomicFile.BACKUP),
@@ -251,7 +251,7 @@ func _check_backup() -> void:
 func _check_translation() -> void:
 	var words: Translation = Translation.new()
 	words.locale = "pt_BR"
-	words.add_message("%s, day %d, %s", "%s, dia %d, %s")
+	words.add_message("%s, %s", "%s — %s")
 	words.add_message("Twilight", "Crepúsculo")
 	TranslationServer.add_translation(words)
 	var was: String = TranslationServer.get_locale()
@@ -264,7 +264,7 @@ func _check_translation() -> void:
 	TranslationServer.remove_translation(words)
 	var plain: String = SaveManager.describe(3)
 	SaveManager.delete(3)
-	_expect(spoken.ends_with(", dia 3, Crepúsculo") and plain.ends_with(", day 3, Twilight"),
+	_expect(spoken.ends_with(" — Crepúsculo") and plain.ends_with(", Twilight"),
 			"a slot's line speaks the player's language: %s, and English again: %s"
 			% [spoken, plain])
 	pass

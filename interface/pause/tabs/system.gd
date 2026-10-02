@@ -14,7 +14,7 @@ const SLOTS: int = 3
 const ROW_HIGH: float = 56.0
 const PICK_SIZE: Vector2 = Vector2(140.0, 44.0)
 const FIGHT_NOTE: String = "A battle cannot be saved or left. Finish it first."
-const CALM_NOTE: String = "Saved games keep the day, the party and the sands you have walked."
+const CALM_NOTE: String = "Saved games keep the party and the sands you have walked."
 
 # -------------------------------------------------------------------------------------------------
 

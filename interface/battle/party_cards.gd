@@ -5,8 +5,8 @@ extends Control
 # at the right edge at full size and turned over onto the sand, the rest smaller and dimmed to its
 # left, sliding round when the watch moves on. Each reads its Life, its Power as discs and its
 # Essence as stars (spent ones hollow), its Guard and its marks. A red alert over a card names
-# every foe whose declared intent falls on that ally. A card is also a target: banded in the
-# Tower's blue when the action held can be aimed at it and in the aim's gold under the pointer;
+# every foe whose declared intent falls on that ally. A card is also a target: banded faintly in
+# the aim's gold when the action held can be aimed at it and fully under the pointer;
 # hovering it aims at that ally and clicking commits, which is how the mouse reaches the party.
 
 # =================================================================================================
@@ -175,7 +175,7 @@ func _wrap(card: PanelContainer, place: Vector2, wide: float, shade: Color) -> v
 	pass
 
 # Dresses a card for where it stands and what it can be: on the sand while it leads the row,
-# banded gold under the pointer and blue when the action held can be aimed at it.
+# banded gold under the pointer and faintly gold when the action held can be aimed at it.
 func _dress(card: PanelContainer, unit: Entity, lead: bool) -> void:
 	var glow: EntityView.Glow = unit.view.glow()
 	card.theme_type_variation = &"PlateAimed" if glow == EntityView.Glow.HOVER \

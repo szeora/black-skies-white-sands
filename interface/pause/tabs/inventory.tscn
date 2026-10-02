@@ -8,80 +8,102 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 2
 script = ExtResource("1_tab")
 key = &"stores"
 title = "Inventory"
+docked = true
 
-[node name="Frame" type="HBoxContainer" parent="."]
+[node name="Kept" type="VBoxContainer" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_constants/separation = 24
-
-[node name="Kept" type="VBoxContainer" parent="Frame"]
-layout_mode = 2
-size_flags_horizontal = 3
+offset_left = 96.0
+offset_top = 144.0
+offset_right = 640.0
+offset_bottom = -104.0
 theme_override_constants/separation = 12
 
-[node name="Tabs" type="HBoxContainer" parent="Frame/Kept"]
+[node name="Tabs" type="HBoxContainer" parent="Kept"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 12
 
-[node name="Hint" type="Label" parent="Frame/Kept"]
+[node name="Hint" type="Label" parent="Kept"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Note"
 
-[node name="Scroll" type="ScrollContainer" parent="Frame/Kept"]
+[node name="Scroll" type="ScrollContainer" parent="Kept"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
-[node name="Rows" type="VBoxContainer" parent="Frame/Kept/Scroll"]
+[node name="Rows" type="VBoxContainer" parent="Kept/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="Note" type="Label" parent="Frame/Kept"]
+[node name="Note" type="Label" parent="Kept"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Strong"
 
-[node name="Bearer" type="VBoxContainer" parent="Frame"]
-custom_minimum_size = Vector2(380, 0)
+[node name="Panel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0.36
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 48.0
+offset_right = -48.0
+offset_bottom = -104.0
+theme_type_variation = &"Sheet"
+
+[node name="Split" type="HBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="Deeds" type="VBoxContainer" parent="Panel/Split"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Bearer" type="VBoxContainer" parent="Panel/Split"]
+custom_minimum_size = Vector2(480, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Who" type="Control" parent="Frame/Bearer"]
+[node name="Who" type="Control" parent="Panel/Split/Bearer"]
 unique_name_in_owner = true
 clip_contents = true
-custom_minimum_size = Vector2(0, 128)
+custom_minimum_size = Vector2(0, 136)
 layout_mode = 2
 
-[node name="Reel" type="HBoxContainer" parent="Frame/Bearer/Who"]
+[node name="Reel" type="HBoxContainer" parent="Panel/Split/Bearer/Who"]
 unique_name_in_owner = true
 layout_mode = 0
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Bust" parent="Frame/Bearer" instance=ExtResource("2_sitter")]
+[node name="Bust" parent="Panel/Split/Bearer" instance=ExtResource("2_sitter")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(360, 420)
+custom_minimum_size = Vector2(400, 420)
 layout_mode = 2
 size_flags_vertical = 3
 turn = -20.0
 distance = 5.2
 height = 0.95
 
-[node name="Slots" type="HBoxContainer" parent="Frame/Bearer"]
+[node name="Slots" type="HBoxContainer" parent="Panel/Split/Bearer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="Worn" type="VBoxContainer" parent="Frame/Bearer"]
+[node name="Worn" type="VBoxContainer" parent="Panel/Split/Bearer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6

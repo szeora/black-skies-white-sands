@@ -50,6 +50,9 @@ const DISPLAY_WEIGHT: int = 600
 const GRABBER_SIZE: float = 20.0
 const TOGGLE_SIZE: Vector2 = Vector2(44.0, 24.0)
 const BAND_ALPHA: float = 0.92
+const SURFACE_SIDE: int = 96
+const BRACKET_LENGTH: int = 18
+const SLANT: Vector2 = Vector2(0.18, 0.0)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -70,6 +73,17 @@ class Kit:
 	var focus_text: Color = Palette.INK
 	var chip: Color = Palette.NIGHT
 	var rule: Color = Palette.STONE
+	var called: String = "sky"
+	var plate_top: Color = Palette.NIGHT_HIGH
+	var plate_bottom: Color = Palette.NIGHT
+	var lifted_top: Color = Palette.NIGHT_HIGH.lightened(0.08)
+	var lifted_bottom: Color = Palette.NIGHT_LIFTED
+	var focus_top: Color = Palette.SAND_LIT
+	var focus_bottom: Color = Palette.DUNE_DEEP
+	var deep_top: Color = Color(Palette.SKY, 0.96)
+	var deep_bottom: Color = Color(Palette.HORIZON, 0.96)
+	var glint: Color = Color(Palette.MOON, 0.22)
+	var rim: Color = Color(Palette.DUSK, 0.5)
 	var read: Font = null
 	var read_strong: Font = null
 	var read_italic: Font = null
@@ -141,6 +155,17 @@ static func _kit(ground: Ground) -> Kit:
 		kit.focus_text = Palette.MOON
 		kit.chip = Palette.DUNE
 		kit.rule = Palette.DUNE
+		kit.called = "sand"
+		kit.plate_top = Palette.SAND_LIT
+		kit.plate_bottom = Palette.DUNE_DEEP
+		kit.lifted_top = Palette.SAND_LIT
+		kit.lifted_bottom = Palette.DUNE
+		kit.focus_top = Palette.NIGHT_HIGH
+		kit.focus_bottom = Palette.INK
+		kit.deep_top = Palette.SAND_LIT
+		kit.deep_bottom = Palette.DUNE_DEEP
+		kit.glint = Color(Color.WHITE, 0.8)
+		kit.rim = Color(Palette.STONE, 0.45)
 	kit.read = load(READ_FACE) as Font
 	kit.read_strong = load(READ_STRONG_FACE) as Font
 	kit.read_italic = load(READ_ITALIC_FACE) as Font
@@ -180,11 +205,11 @@ static func _labels(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"Speech", kit.read, NAME_SIZE, kit.text)
 	_label_kind(made, &"Detail", kit.read, LABEL_SIZE, kit.text)
 	_label_kind(made, &"Note", kit.read, LABEL_SIZE, kit.second)
-	_label_kind(made, &"DetailOurs", kit.read, LABEL_SIZE, Palette.TOWER_ON_SKY
-			if kit.text == Palette.MOON else Palette.TOWER)
 	_label_kind(made, &"Barred", kit.slab, LABEL_SIZE, Palette.NIGHTMARE)
 	_label_kind(made, &"KeyCap", kit.slab, LABEL_SIZE, kit.focus_text,
 			_box(kit.text, 10.0, 1.0, PILL_ROUND))
+	_label_kind(made, &"PromptPill", kit.slab, NAME_SIZE, Palette.INK,
+			_box(Color(Palette.MOON, 0.9), 40.0, 8.0, PILL_ROUND))
 	var underline: StyleBoxFlat = _box(Color.TRANSPARENT, 0.0, 0.0)
 	underline.border_color = kit.text
 	underline.border_width_bottom = 3
@@ -196,58 +221,67 @@ static func _labels(made: Theme, kit: Kit) -> void:
 	pass
 
 # The words that stand straight on the world, each on a band of its own rather than an outline,
-# the same on either ground.
+# slanted forward, the same on either ground. A Nightmare's name stands on a pale band in ink, as
+# the Nightmares are the black side; the one aimed at turns gold.
 static func _bands(made: Theme, kit: Kit) -> void:
 	var night: Color = Color(Palette.NIGHT, BAND_ALPHA)
-	_label_kind(made, &"Alert", kit.slab, LABEL_SIZE, Palette.INK,
-			_box(Palette.NIGHTMARE, 10.0, 2.0))
+	var pale: Color = Color(Palette.DUNE, BAND_ALPHA)
+	_label_kind(made, &"Alert", kit.slab, LABEL_SIZE, Palette.MOON,
+			_slanted(Palette.NIGHTMARE, 12.0, 2.0))
 	_label_kind(made, &"Banner", kit.display, HEADING_SIZE, Palette.MOON,
-			_box(Color(Palette.SKY, 0.82), 40.0, 10.0))
+			_slanted(Color(Palette.SKY, 0.82), 48.0, 10.0))
 	_label_kind(made, &"Hint", kit.slab_quiet, READ_SIZE, Palette.MOON,
-			_box(Color(Palette.SKY, 0.86), 20.0, 8.0))
+			_slanted(Color(Palette.SKY, 0.86), 24.0, 8.0))
 	_label_kind(made, &"WorldLine", kit.slab, READ_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"WorldLine", 6)
 	made.set_color(&"font_outline_color", &"WorldLine", Color(Palette.SKY, 0.7))
 	_label_kind(made, &"Round", kit.display, NAME_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"Round", 8)
 	made.set_color(&"font_outline_color", &"Round", Color(Palette.SKY, 0.7))
-	_label_kind(made, &"PlateName", kit.slab, LABEL_SIZE, Palette.MOON, _box(night, 8.0, 1.0))
-	_label_kind(made, &"PlateNameLit", kit.slab, LABEL_SIZE, Palette.MOON,
-			_banded(night, Palette.SORA, 3, 8.0, 1.0))
+	_label_kind(made, &"PlateName", kit.slab, LABEL_SIZE, Palette.INK, _slanted(pale, 10.0, 1.0))
+	var lit: StyleBoxFlat = _slanted(pale, 10.0, 1.0)
+	lit.border_color = Palette.SORA
+	lit.border_width_top = 3
+	lit.content_margin_top = 4.0
+	_label_kind(made, &"PlateNameLit", kit.slab, LABEL_SIZE, Palette.INK, lit)
 	_label_kind(made, &"PlateNameAimed", kit.slab, LABEL_SIZE, Palette.INK,
-			_box(Palette.SAND, 8.0, 1.0))
+			_slanted(Palette.SORA, 10.0, 1.0))
 	_label_kind(made, &"IntentHarm", kit.slab, LABEL_SIZE, Palette.NIGHTMARE.lightened(0.2),
-			_box(night, 8.0, 1.0))
-	_label_kind(made, &"IntentAid", kit.slab, LABEL_SIZE, Palette.TOWER_ON_SKY,
-			_box(night, 8.0, 1.0))
+			_slanted(night, 10.0, 1.0))
+	_label_kind(made, &"IntentAid", kit.slab, LABEL_SIZE, Palette.MOON, _slanted(night, 10.0, 1.0))
 	_label_kind(made, &"FloatingText", kit.figures, HEADING_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"FloatingText", 8)
 	made.set_color(&"font_outline_color", &"FloatingText", Palette.INK)
 	pass
 
 # The plain button, a plate that turns over to the other ground when it is pointed at or holds
-# the focus; the card a battle menu lays an action on; and the command along the menu's foot.
+# the focus; the card a battle menu lays an action on; the command along the menu's foot; a row
+# or a portrait whose words are its own children (it turns over by its theme, Widgets); a ring
+# slot; and a button standing over a picture (the map).
 static func _buttons(made: Theme, kit: Kit) -> void:
-	_button_kind(made, &"Button", kit.slab, READ_SIZE, kit, _box(kit.plate, 16.0, 8.0),
-			_box(kit.focus, 16.0, 8.0), _box(kit.focus, 16.0, 8.0))
+	_button_kind(made, &"Button", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 16.0, 8.0),
+			_plate(kit, "focus", 16.0, 8.0), _plate(kit, "focus", 16.0, 8.0))
 	made.set_constant(&"h_separation", &"Button", 10)
 	for kind: StringName in [&"Warned", &"Listening"]:
 		made.set_type_variation(kind, &"Button")
 		made.set_color(&"font_color", kind, Palette.NIGHTMARE.lightened(0.2) if kind == &"Warned"
-				else Palette.TOWER_ON_SKY)
-	_button_kind(made, &"Card", kit.slab, READ_SIZE, kit, _box(kit.plate, 0.0, 0.0),
-			_box(kit.lifted, 0.0, 0.0), StyleBoxEmpty.new())
-	_button_kind(made, &"Command", kit.slab, READ_SIZE, kit, _box(kit.plate, 12.0, 8.0),
-			_box(kit.lifted, 12.0, 8.0), StyleBoxEmpty.new())
-	_button_kind(made, &"SlotEmpty", kit.slab, LABEL_SIZE, kit, _box(kit.plate, 6.0, 6.0),
-			_box(kit.focus, 6.0, 6.0), _box(kit.focus, 6.0, 6.0))
+				else Palette.SORA)
+	_button_kind(made, &"Card", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 0.0, 0.0, 12),
+			_plate(kit, "lifted", 0.0, 0.0, 12), StyleBoxEmpty.new())
+	_button_kind(made, &"Command", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 12.0, 8.0),
+			_plate(kit, "lifted", 12.0, 8.0), StyleBoxEmpty.new())
+	var hollow: StyleBoxTexture = _plate(kit, "plate", 6.0, 6.0) as StyleBoxTexture
+	hollow.modulate_color = Color(1.0, 1.0, 1.0, 0.55)
+	_button_kind(made, &"SlotEmpty", kit.slab, LABEL_SIZE, kit, hollow,
+			_plate(kit, "focus", 6.0, 6.0), _plate(kit, "focus", 6.0, 6.0))
 	made.set_color(&"font_color", &"SlotEmpty", kit.second)
-	_button_kind(made, &"SlotWorn", kit.slab, LABEL_SIZE, kit,
-			_banded(kit.plate, Palette.TOWER, 4, 6.0, 6.0),
-			_banded(kit.focus, Palette.TOWER, 4, 6.0, 6.0),
-			_banded(kit.focus, Palette.TOWER, 4, 6.0, 6.0))
-	_button_kind(made, &"Cell", kit.slab, READ_SIZE, kit, _box(kit.plate, 4.0, 4.0),
-			_box(kit.lifted, 4.0, 4.0), StyleBoxEmpty.new())
+	_button_kind(made, &"SlotWorn", kit.slab, LABEL_SIZE, kit, _plate(kit, "plate", 6.0, 6.0),
+			_plate(kit, "focus", 6.0, 6.0), _plate(kit, "focus", 6.0, 6.0))
+	_button_kind(made, &"Cell", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 4.0, 4.0),
+			_plate(kit, "lifted", 4.0, 4.0), StyleBoxEmpty.new())
+	_button_kind(made, &"Overlay", kit.slab, READ_SIZE, kit,
+			_slanted(Color(Palette.SKY, 0.8), 20.0, 8.0), _plate(kit, "focus", 20.0, 8.0),
+			_plate(kit, "focus", 20.0, 8.0))
 	made.set_constant(&"icon_max_width", &"Button", 16)
 	_button_kind(made, &"Bare", kit.slab, READ_SIZE, kit, StyleBoxEmpty.new(),
 			StyleBoxEmpty.new(), StyleBoxEmpty.new())
@@ -257,6 +291,11 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 		for state: StringName in [&"font_hover_color", &"font_pressed_color",
 				&"font_hover_pressed_color", &"icon_hover_color", &"icon_pressed_color"]:
 			made.set_color(state, kind, kit.text)
+	made.set_constant(&"icon_max_width", &"CheckButton", 0)
+	for state: StringName in [&"pressed", &"hover_pressed"]:
+		made.set_stylebox(state, &"CheckButton", made.get_stylebox(&"normal" if state == &"pressed"
+				else &"hover", &"Button"))
+	made.set_color(&"font_pressed_color", &"CheckButton", kit.text)
 	made.set_icon(&"arrow", &"OptionButton", kit.chevron)
 	made.set_constant(&"modulate_arrow", &"OptionButton", 1)
 	made.set_constant(&"arrow_margin", &"OptionButton", 12)
@@ -278,7 +317,7 @@ static func _choices(made: Theme, kit: Kit) -> void:
 	rest.content_margin_right = 24.0
 	rest.content_margin_top = 6.0
 	rest.content_margin_bottom = 6.0
-	var lit: StyleBoxFlat = _box(Palette.SAND, 14.0, 6.0)
+	var lit: StyleBoxFlat = _slanted(Palette.SAND, 14.0, 6.0)
 	lit.content_margin_right = 24.0
 	_button_kind(made, &"Choice", kit.slab, HEADING_SIZE, kit, rest, lit, lit)
 	made.set_color(&"font_color", &"Choice", Palette.MOON)
@@ -307,24 +346,34 @@ static func _choices(made: Theme, kit: Kit) -> void:
 		made.set_color(state, &"PocketOff", kit.second if state == &"font_color" else kit.text)
 	pass
 
-# The surfaces: the ground every window stands on, the plate a card is, the ledger down a card's
-# side, a chip, the log, and a plate edged to say it can be aimed at or is.
+# The surfaces: the ground every window stands on (darkening toward the violet of the horizon,
+# its square corners bracketed and its cut ones drawn), the plate a card is, the ledger down a
+# card's side, a chip, the log, a plate banded gold to say it can be aimed at or is, and the marks
+# of the two sides.
 static func _panels(made: Theme, kit: Kit) -> void:
-	var ground: Color = Color(kit.ground, 0.96) if kit.ground == Palette.SKY else kit.ground
 	for kind: StringName in [&"PanelContainer", &"Panel"]:
-		made.set_stylebox(&"panel", kind, _box(ground, 16.0, 16.0))
-	_panel_kind(made, &"Plate", _box(kit.plate, 12.0, 10.0))
-	_panel_kind(made, &"Frame", _box(kit.plate, 4.0, 4.0))
-	_panel_kind(made, &"PlateAimable", _banded(kit.plate, Palette.TOWER, 4, 12.0, 10.0))
-	_panel_kind(made, &"PlateAimed", _banded(kit.plate, Palette.SORA, 4, 12.0, 10.0))
+		made.set_stylebox(&"panel", kind, _plate(kit, "deep", 16.0, 16.0, 12, true))
+	_panel_kind(made, &"Sheet", _plate(kit, "deep", 32.0, 28.0, 16, true))
+	_panel_kind(made, &"Plate", _plate(kit, "plate", 12.0, 10.0))
+	_panel_kind(made, &"Frame", _plate(kit, "plate", 4.0, 4.0, 6))
+	_panel_kind(made, &"PlateAimable", _plate(kit, "plate", 12.0, 13.0, 8, false,
+			Color(Palette.SORA, 0.55), 3))
+	_panel_kind(made, &"PlateAimed", _plate(kit, "plate", 12.0, 14.0, 8, false, Palette.SORA, 4))
 	_panel_kind(made, &"Ledger", _box(Palette.SKY, 8.0, 12.0))
 	_panel_kind(made, &"Chip", _box(Color(kit.chip, BAND_ALPHA), 6.0, 1.0))
-	_panel_kind(made, &"Log", _box(Color(Palette.SKY, 0.8), 16.0, 12.0))
+	_panel_kind(made, &"Log", _plate(kit, "deep", 16.0, 12.0, 8, true))
 	_panel_kind(made, &"Clear", StyleBoxEmpty.new())
-	made.set_stylebox(&"panel", &"TooltipPanel", _box(Palette.NIGHT, 12.0, 8.0))
+	for kind: StringName in [&"SideAlly", &"SideFoe"]:
+		made.set_type_variation(kind, &"Panel")
+		var mark: StyleBoxFlat = _box(Palette.MOON if kind == &"SideAlly" else Palette.INK, 0.0,
+				0.0)
+		mark.border_color = Palette.MOON
+		mark.set_border_width_all(0 if kind == &"SideAlly" else 1)
+		made.set_stylebox(&"panel", kind, mark)
+	made.set_stylebox(&"panel", &"TooltipPanel", _plate(kit, "plate", 12.0, 8.0))
 	made.set_font(&"font", &"TooltipLabel", kit.read)
 	made.set_font_size(&"font_size", &"TooltipLabel", LABEL_SIZE)
-	made.set_color(&"font_color", &"TooltipLabel", Palette.MOON)
+	made.set_color(&"font_color", &"TooltipLabel", kit.text)
 	var rule: StyleBoxLine = StyleBoxLine.new()
 	rule.color = kit.rule
 	rule.thickness = 1
@@ -332,7 +381,8 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	made.set_constant(&"separation", &"HSeparator", 16)
 	pass
 
-# The bars: Life on the ground's own well, filled in its ink, and a Nightmare's in red.
+# The bars: the party's Life in moonlight on the ground's own well, a Nightmare's in ink on a pale
+# one, as the two sides are.
 static func _gauges(made: Theme, kit: Kit) -> void:
 	made.set_stylebox(&"background", &"ProgressBar", _box(kit.well, 0.0, 0.0))
 	made.set_stylebox(&"fill", &"ProgressBar", _box(kit.fill, 0.0, 0.0))
@@ -340,10 +390,12 @@ static func _gauges(made: Theme, kit: Kit) -> void:
 	made.set_font_size(&"font_size", &"ProgressBar", LABEL_SIZE)
 	made.set_color(&"font_color", &"ProgressBar", kit.text)
 	made.set_type_variation(&"GaugeFoe", &"ProgressBar")
-	made.set_stylebox(&"background", &"GaugeFoe", _box(Color(Palette.NIGHT, BAND_ALPHA), 0.0,
+	made.set_stylebox(&"background", &"GaugeFoe", _box(Color(Palette.DUNE, BAND_ALPHA), 0.0,
 			0.0))
-	made.set_stylebox(&"fill", &"GaugeFoe", _box(Palette.NIGHTMARE, 0.0, 0.0))
+	made.set_stylebox(&"fill", &"GaugeFoe", _box(Palette.INK, 0.0, 0.0))
 	made.set_color(&"font_color", &"GaugeFoe", Palette.MOON)
+	made.set_constant(&"outline_size", &"GaugeFoe", 4)
+	made.set_color(&"font_outline_color", &"GaugeFoe", Palette.INK)
 	pass
 
 # The slider and the toggle, drawn from the palette in the ground's own ink.
@@ -453,6 +505,8 @@ static func _button_kind(made: Theme, kind: StringName, face: Font, size: int, k
 	if faded is StyleBoxFlat:
 		var flat: StyleBoxFlat = faded as StyleBoxFlat
 		flat.bg_color = Color(flat.bg_color, flat.bg_color.a * 0.5)
+	elif faded is StyleBoxTexture:
+		(faded as StyleBoxTexture).modulate_color = Color(1.0, 1.0, 1.0, 0.5)
 	made.set_stylebox(&"disabled", kind, faded)
 	made.set_color(&"font_color", kind, kit.text)
 	made.set_color(&"font_disabled_color", kind, kit.second)
@@ -483,6 +537,36 @@ static func _box(tint: Color, across: float, down: float, rounded: int = 0) -> S
 	made.anti_aliasing = rounded > 0
 	return made
 
+# A flat band slanted forward, for words that stand on the world.
+static func _slanted(tint: Color, across: float, down: float) -> StyleBoxFlat:
+	var made: StyleBoxFlat = _box(tint, across, down)
+	made.skew = SLANT
+	made.anti_aliasing = true
+	return made
+
+# A shaped surface drawn as a picture and stretched round its corners (a nine-patch): lit from
+# above in a gradient of one of the kit's pairs (`plate`, `lifted`, `focus`, `deep`), its top
+# left and bottom right corners cut, a glint of moonlight along its top edge, and, on the large
+# ones, the cut corners drawn and the square ones bracketed; or a band of colour along its top.
+static func _plate(kit: Kit, pair: String, across: float, down: float, cut: int = 8,
+		bracketed: bool = false, band: Color = Color.TRANSPARENT, band_width: int = 0) -> StyleBox:
+	var top: Color = kit.get(pair + "_top")
+	var bottom: Color = kit.get(pair + "_bottom")
+	var called: String = "%s_%s_%d%s%s" % [pair, kit.called, cut, "_framed" if bracketed else "",
+			"_band%d_%d" % [band_width, roundi(band.a * 100.0)] if band_width > 0 else ""]
+	var picture: Texture2D = _mark("surface_" + called, _surface_svg(top, bottom, kit.glint,
+			kit.rim if bracketed else Color.TRANSPARENT, cut, band, band_width))
+	var margin: int = (maxi(cut, BRACKET_LENGTH) if bracketed else maxi(cut, band_width)) + 2
+	var made: StyleBoxTexture = StyleBoxTexture.new()
+	made.texture = picture
+	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		made.set_texture_margin(side, margin)
+	made.content_margin_left = across
+	made.content_margin_right = across
+	made.content_margin_top = down
+	made.content_margin_bottom = down
+	return made
+
 # A plate with a band of colour along its top edge, inside its room.
 static func _banded(tint: Color, edge: Color, width: int, across: float,
 		down: float) -> StyleBoxFlat:
@@ -508,6 +592,37 @@ static func _mark(called: String, svg: String) -> Texture2D:
 		_drawn_anew.append(called)
 		return null
 	return load(path) as Texture2D
+
+# The picture of a surface: the plate's outline with its top left and bottom right corners cut,
+# filled with a gradient from top to bottom, a one-pixel glint along the top, and either a band
+# along the top or, when it has a rim colour, the cut corners drawn and the others bracketed.
+static func _surface_svg(top: Color, bottom: Color, glint: Color, rim: Color, cut: int,
+		band: Color, band_width: int) -> String:
+	var side: int = SURFACE_SIDE
+	var shape: String = "M%d 0 H%d V%d L%d %d H0 V%d Z" % [cut, side, side - cut, side - cut,
+			side, cut]
+	var parts: PackedStringArray = []
+	parts.append("<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d'>" % [side, side])
+	parts.append(("<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' "
+			+ "stop-color='#%s' stop-opacity='%.3f'/><stop offset='1' stop-color='#%s' "
+			+ "stop-opacity='%.3f'/></linearGradient><clipPath id='k'><path d='%s'/></clipPath>"
+			+ "</defs>") % [top.to_html(false), top.a, bottom.to_html(false), bottom.a, shape])
+	parts.append("<path d='%s' fill='url(#g)'/>" % shape)
+	if band_width > 0:
+		parts.append(("<rect x='0' y='0' width='%d' height='%d' fill='#%s' fill-opacity='%.3f' "
+				+ "clip-path='url(#k)'/>") % [side, band_width, band.to_html(false), band.a])
+	else:
+		parts.append(("<path d='M%d 0.5 H%d' stroke='#%s' stroke-opacity='%.3f' "
+				+ "stroke-width='1'/>") % [cut, side, glint.to_html(false), glint.a])
+	if rim.a > 0.0:
+		var reach: int = BRACKET_LENGTH
+		parts.append(("<path d='M0.5 %d L%d 0.5 M%d %.1f L%.1f %d M%d 1.5 H%.1f V%d M1.5 %d "
+				+ "V%.1f H%d' fill='none' stroke='#%s' stroke-opacity='%.3f' "
+				+ "stroke-width='1.5'/>") % [
+				cut, cut, side - cut, side - 0.5, side - 0.5, side - cut, side - reach,
+				side - 1.5, reach, side - reach, side - 1.5, reach, rim.to_html(false), rim.a])
+	parts.append("</svg>")
+	return "".join(parts)
 
 # A disc in one colour, the slider's grabber.
 static func _disc_svg(tint: Color) -> String:

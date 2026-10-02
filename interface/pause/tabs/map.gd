@@ -61,8 +61,9 @@ func _paint() -> void:
 	var pins: Array[Vector2] = _save_data.map_pins
 	var pinned: String = tr("no pins yet") if pins.is_empty() \
 			else tr_n("%d pin set", "%d pins set", pins.size()) % pins.size()
-	note.text = tr("Day %d    %s    scroll or pinch to zoom, drag to move, click the sands to set a"
-			+ " pin and a pin to lift it") % [_save_data.day, pinned]
+	note.text = tr("%s    scroll or pinch to zoom, drag to move, click the sands to set a pin and a "
+			+ "pin to lift it; on a controller the right stick moves the pointer and pressing it "
+			+ "clicks") % pinned
 	wipe.disabled = _save_data.map_pins.is_empty()
 	pass
 
