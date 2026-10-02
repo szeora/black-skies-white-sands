@@ -433,6 +433,41 @@ func _check_staging(battle: Battle) -> void:
 			and not early and arrived > 0.9, "a ranged Skill keeps the Wanderer where they stand "
 			+ "and looses a bolt, the blow landing as it arrives: %.2f of the way" % arrived)
 	_expect(chased, "the camera following the bolt once it is loosed")
+	var elinor: Entity = _find(battle, &"elinor")
+	elinor.power = 9
+	var arogl: Action = _action(elinor, "Arogl")
+	battle.commit(arogl.outcome(Order.on(elinor, arogl, husk), battle))
+	frames = 0
+	while battle.runner.busy() and frames < 900:
+		await _frames(1)
+		frames += 1
+	shots.clear()
+	var answers: Array[Hit] = []
+	var heard: Callable = func(blow: Hit) -> void:
+			if blow.reflex and blow.source == elinor and not blow.fanged:
+				answers.append(blow)
+	battle.runner.struck.connect(heard)
+	var helfa: Action = _action(elinor, "Helfa")
+	husk.life = husk.vitals().life
+	battle.commit(helfa.outcome(Order.on(elinor, helfa, husk), battle))
+	var swings: int = 0
+	var was: float = INF
+	frames = 0
+	while battle.runner.busy() and frames < 900:
+		await _frames(1)
+		frames += 1
+		var player: AnimationPlayer = elinor.view.body._player
+		var striking: bool = String(player.current_animation).ends_with(
+				String(Avatar.CLIPS[&"strike"]))
+		var at: float = player.current_animation_position if striking else INF
+		if striking and at < was:
+			swings += 1
+		was = at
+	battle.runner.struck.disconnect(heard)
+	_expect(answers.size() == 1 and shots.is_empty() and swings >= 2,
+			"striking the enemy she marked in melee, Elinor answers with a second swing where "
+			+ "she stands, no bolt from her empty place: %d answers, %d bolts, %d swings"
+			% [answers.size(), shots.size(), swings])
 	pass
 
 # Frees a battle and waits for it to go.

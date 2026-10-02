@@ -17,15 +17,21 @@ const PACE_EASE: float = 8.0
 const BLEND_TIME: float = 0.2
 const RATE_LEAST: float = 0.5
 const RATE_MOST: float = 2.5
-const LOOPS: Array[StringName] = [&"idle", &"walk", &"run"]
+const LOOPS: Array[StringName] = [&"idle", &"walk", &"run", &"swim"]
 const FLASH_GLOW: float = 2.0
 const FLASH_TIME: float = 0.25
+const SWIM_RATE: float = 0.6
+const SWIM_STROKE: float = 0.25
+const SWIM_BOB: float = 0.05
+const SWIM_BOB_RATE: float = 2.2
+const FLOAT_EASE: float = 4.0
 
 # -------------------------------------------------------------------------------------------------
 
 var beast: Beast = null
 var model: Node3D = null
 var airborne: bool = false
+var afloat: bool = false
 
 var _player: AnimationPlayer = null
 var _skeleton: Skeleton3D = null
@@ -39,6 +45,7 @@ var _colours: Array[Color] = []
 var _meshes: Array[GeometryInstance3D] = []
 var _faded: float = 1.0
 var _flare: Color = Color.BLACK
+var _bob: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -97,12 +104,16 @@ func seat_point() -> Vector3:
 	return _skeleton.global_transform * _skeleton.get_bone_global_pose(_seat).origin + lifted \
 			+ ahead
 
+# How far under the surface the creature's feet hang while it swims; nothing without a Beast.
+func swim_depth() -> float:
+	return beast.swim_sunk if beast != null else 0.0
+
 # How fast the creature is being carried, as it measures itself.
 func pace() -> float:
 	return _pace
 
-# Plays one of its clips once (a strike, a flinch) and returns how long it lasts: nothing
-# without the clip.
+# Plays one of its clips once (a strike, a flinch), from its start even while it plays, and
+# returns how long it lasts: nothing without the clip.
 func act(called: StringName) -> float:
 	var clip: StringName = _clip(called)
 	if clip.is_empty() or _held:
@@ -110,7 +121,10 @@ func act(called: StringName) -> float:
 	_busy += 1
 	var mine: int = _busy
 	_player.speed_scale = 1.0
+	var again: bool = _player.current_animation == clip
 	_player.play(clip, BLEND_TIME)
+	if again:
+		_player.seek(0.0, true)
 	var length: float = _player.get_animation(clip).length
 	var wait: Tween = create_tween()
 	wait.tween_interval(length)
@@ -162,7 +176,8 @@ func flash(color: Color) -> void:
 # HOOKS
 # =================================================================================================
 
-# Measures how fast the creature is going, as drawn, and stands, walks or runs it to match.
+# Measures how fast the creature is going, as drawn, and stands, walks, runs or swims it to
+# match, bobbing on the water while it is afloat.
 func _process(delta: float) -> void:
 	if _player == null or delta <= 0.0:
 		return
@@ -172,6 +187,10 @@ func _process(delta: float) -> void:
 		var speed: float = Vector2(travelled.x, travelled.z).length() / delta
 		_pace = 0.0 if speed > Avatar.LEAP else lerpf(_pace, speed, 1.0 - exp(-PACE_EASE * delta))
 	_last = at
+	if model != null:
+		_bob += delta * SWIM_BOB_RATE
+		var lifted: float = sin(_bob) * SWIM_BOB if afloat else 0.0
+		model.position.y = lerpf(model.position.y, lifted, minf(FLOAT_EASE * delta, 1.0))
 	if _busy == 0 and not _held:
 		_step()
 	pass
@@ -180,14 +199,18 @@ func _process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Plays the clip for how the creature is moving: in the air its jump, running or walking by its
-# pace with its step in time with the ground, standing otherwise.
+# Plays the clip for how the creature is moving: afloat its swimming (a slow paddle, quicker
+# under way), in the air its jump, running or walking by its pace with its step in time with the
+# ground, standing otherwise.
 func _step() -> void:
 	if _player == null:
 		return
 	var called: StringName = &"idle"
 	var rate: float = 1.0
-	if airborne and not _clip(&"jump").is_empty():
+	if afloat and not _clip(&"swim").is_empty():
+		called = &"swim"
+		rate = SWIM_RATE + _pace / beast.walk_pace * SWIM_STROKE
+	elif airborne and not _clip(&"jump").is_empty():
 		called = &"jump"
 	elif _pace > beast.run_from:
 		called = &"run"

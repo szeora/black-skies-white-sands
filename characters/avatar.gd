@@ -74,6 +74,7 @@ const SHADOW_HUE: float = 0.05
 const SHADOW_JOINTS: float = 0.5
 const FLAT_JOINTS: float = 0.55
 const HIPS: StringName = &"Hips"
+const FLOAT_EASE: float = 4.0
 const SWIM_PITCH: float = 1.3
 const SWIM_TIP: float = 0.4
 const SWIM_BOB: float = 0.05
@@ -269,7 +270,6 @@ func ride(kind: Beast) -> void:
 	add_child(steed)
 	steed.wear(kind)
 	steed.set_alpha(_faded)
-	steed.visible = not _swimming
 	_saddle()
 	pass
 
@@ -354,26 +354,23 @@ func shifted() -> bool:
 
 # Starts or stops swimming: the swimming clips while it lasts (a stroke under way, the body sunk
 # to lie along the surface; treading water at rest, sunk to the shoulders), or, for a model
-# without them, the body laid along the water, tipping over a moment.
+# without them, the body laid along the water, tipping over a moment. A mounted body keeps its
+# seat while its mount swims under it, and one in a beast's shape swims as the beast
+# (`_float()`).
 func set_swimming(on: bool) -> void:
 	if on == _swimming:
 		return
 	_swimming = on
-	if steed != null:
-		steed.visible = not on
-		if _astride != null:
-			_astride.active = not on
-		if on and model != null:
-			model.position = Vector3.ZERO
 	set_motion(Motion.SWIM if on else Motion.GROUND)
+	if steed != null or form != null:
+		return
 	var puppet: Node3D = _puppet()
 	var tip: Tween = create_tween()
 	var laid: bool = on and _clip(&"swim").is_empty()
 	tip.tween_property(puppet, ^"rotation:x", -SWIM_PITCH if laid else 0.0, SWIM_TIP)
 	if not on:
 		_sunk = 0.0
-		if steed == null:
-			tip.parallel().tween_property(puppet, ^"position:y", _rest_height(), SWIM_TIP)
+		tip.parallel().tween_property(puppet, ^"position:y", _rest_height(), SWIM_TIP)
 	pass
 
 # Tells the body how it is moving, so it plays the clip for it: `GROUND` (standing, walking or
@@ -619,7 +616,11 @@ func _ready() -> void:
 # leaning into a steep slope; bobs it on the water while it swims, never so low that its shoulders
 # go under the surface; and cuts a landing short once it walks on.
 func _process(delta: float) -> void:
-	if _swimming:
+	if steed != null:
+		_float(steed, delta)
+	elif form != null:
+		_float(form, delta)
+	elif _swimming:
 		_bob += delta * SWIM_BOB_RATE
 		var sink: float = 0.0
 		if not _clip(&"swim").is_empty():
@@ -655,11 +656,21 @@ func _process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
+# Floats the mount under the body, or the beast it has become, while it swims: its feet as deep
+# under the surface as that creature swims, paddling; and on its feet again on land.
+func _float(creature: Creature, delta: float) -> void:
+	creature.afloat = _swimming
+	var sunk: float = 0.0
+	if _swimming and is_finite(surface):
+		sunk = minf(surface - creature.swim_depth() - global_position.y, 0.0)
+	creature.position.y = lerpf(creature.position.y, sunk, minf(FLOAT_EASE * delta, 1.0))
+	pass
+
 # Keeps a mounted body in its saddle: its hips over the bone of the mount that carries the seat,
 # as the gait moves it, the mount in the air while the body is.
 func _sit() -> void:
 	steed.airborne = motion == Motion.AIR
-	if model == null or _swimming:
+	if model == null:
 		return
 	var seat: Vector3 = steed.seat_point()
 	if _skeleton == null or _hips < 0:
@@ -675,7 +686,6 @@ func _saddle() -> void:
 		return
 	_astride = RideModifier.new()
 	_astride.name = "Astride"
-	_astride.active = not _swimming
 	_skeleton.add_child(_astride)
 	pass
 
@@ -856,7 +866,7 @@ func _clip(called: StringName) -> StringName:
 func _stride() -> void:
 	var clip: StringName = &"idle"
 	var rate: float = 1.0
-	if steed != null and not _swimming and not _clip(&"ride").is_empty():
+	if steed != null and not _clip(&"ride").is_empty():
 		var seated: StringName = _clip(&"ride")
 		if _player.current_animation != seated:
 			_player.play(seated, BLEND_TIME)
@@ -899,7 +909,8 @@ func _stride() -> void:
 
 # Plays a one-off clip if the model has it, holding off the walking until it ends (or for good,
 # when held, or until the body walks on, when `settling`), at a rate, and returns how long it
-# lasts: nothing without the clip.
+# lasts: nothing without the clip. Asked for again while it plays, it starts over: a second
+# swing is seen as one.
 func _gesture(called: StringName, held: bool = false, settling: bool = false,
 		rate: float = 1.0) -> float:
 	var playing: StringName = _clip(called)
@@ -911,7 +922,10 @@ func _gesture(called: StringName, held: bool = false, settling: bool = false,
 	_gestures += 1
 	var mine: int = _gestures
 	_player.speed_scale = rate
+	var again: bool = _player.current_animation == playing
 	_player.play(playing, BLEND_TIME)
+	if again:
+		_player.seek(0.0, true)
 	if not held:
 		var wait: Tween = create_tween()
 		wait.tween_interval(length)

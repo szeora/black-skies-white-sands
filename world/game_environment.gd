@@ -7,10 +7,27 @@ extends WorldEnvironment
 
 const VIGNETTE_SHADER: Shader = preload("res://assets/shaders/vignette.gdshader")
 const VIGNETTE_LAYER: int = -1
-const LOW_SHADOW_REACH: float = 40.0
 const AUTHORED_HAZE: StringName = &"authored_haze"
-const ULTRA_SHADOW_REACH: float = 1.5
-const SHADOW_ATLAS: Array[int] = [2048, 4096, 4096, 8192]
+const SHADOW_SPLITS: Array[int] = [DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
+		DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
+		DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS]
+const SHADOW_REACH: Array[float] = [0.0, 0.75, 1.0, 1.0, 1.5]
+const SHADOW_ATLAS: Array[int] = [2048, 2048, 4096, 4096, 8192]
+const SHADOW_FILTERS: Array[int] = [RenderingServer.SHADOW_QUALITY_HARD,
+		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
+		RenderingServer.SHADOW_QUALITY_SOFT_HIGH]
+const OCCLUSION: Array[int] = [RenderingServer.ENV_SSAO_QUALITY_VERY_LOW,
+		RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM,
+		RenderingServer.ENV_SSAO_QUALITY_HIGH]
+const INDIRECT: Array[int] = [RenderingServer.ENV_SSIL_QUALITY_VERY_LOW,
+		RenderingServer.ENV_SSIL_QUALITY_LOW, RenderingServer.ENV_SSIL_QUALITY_MEDIUM,
+		RenderingServer.ENV_SSIL_QUALITY_HIGH]
+const FULL_SIZE: int = 3
+const ADAPTIVE_TARGET: float = 0.5
+const OCCLUSION_BLUR: int = 2
+const INDIRECT_BLUR: int = 4
+const FADE_FROM: float = 50.0
+const FADE_TO: float = 300.0
 const BOUNCE: float = 1.0
 const BOUNCE_CASCADES: int = 4
 const BOUNCE_REACH: float = 200.0
@@ -33,39 +50,30 @@ var _shadow_reach: float = 0.0
 # METHODS
 # =================================================================================================
 
-# Pushes the player's graphics toggles and quality into the environment and the sun: the
-# volumetric haze from High up, at Low the moon's shadows in two cascades over a shorter reach,
-# at Ultra over a longer one on a larger map; and the engine's heaviest lighting where its looks
-# are on — light bounced off the world (SDFGI: the moon off the white sand into what stands on
-# it), light bounced between near things on screen (SSIL), and the world mirrored in what is
-# glossy (SSR).
+# Pushes the player's graphics options (`Graphics.OPTIONS`) into the environment, the moon and
+# the renderer: the glow, the haze of distance and the moonlight caught in the air; light
+# bounced off the world (SDFGI: the moon off the white sand into what stands on it), between
+# near things on screen (SSIL) and off what is glossy (SSR), each at the cost its choice asks;
+# the moon's shadows; and the brushwork.
 func apply_settings() -> void:
 	if environment == null:
 		return
-	environment.ssao_enabled = Settings.look(&"ambient_occlusion")
-	environment.glow_enabled = Settings.look(&"bloom")
-	environment.fog_enabled = hazy and Settings.look(&"haze")
-	environment.volumetric_fog_enabled = _vapour and Settings.look(&"haze") \
-			and Settings.quality >= Settings.HIGH
-	environment.sdfgi_enabled = Settings.look(&"global_light")
+	var haze: int = Settings.option(&"haze")
+	var bounce: int = Settings.option(&"global_light")
+	environment.glow_enabled = Settings.option(&"bloom") > 0
+	environment.fog_enabled = hazy and haze >= Graphics.Haze.DISTANCE
+	environment.volumetric_fog_enabled = _vapour and haze == Graphics.Haze.VOLUMETRIC
+	environment.sdfgi_enabled = bounce > 0
 	environment.sdfgi_use_occlusion = true
 	environment.sdfgi_cascades = BOUNCE_CASCADES
 	environment.sdfgi_max_distance = BOUNCE_REACH
 	environment.sdfgi_energy = BOUNCE
-	environment.volumetric_fog_gi_inject = 1.0 if Settings.look(&"global_light") else 0.0
-	environment.ssil_enabled = Settings.look(&"indirect_light")
-	environment.ssr_enabled = Settings.look(&"reflections")
-	if lamp != null:
-		lamp.shadow_enabled = Settings.look(&"shadows")
-		var low: bool = Settings.quality == Settings.LOW
-		var ultra: bool = Settings.quality == Settings.ULTRA
-		lamp.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if low \
-				else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-		lamp.directional_shadow_max_distance = minf(_shadow_reach, LOW_SHADOW_REACH) if low \
-				else _shadow_reach * (ULTRA_SHADOW_REACH if ultra else 1.0)
-		RenderingServer.directional_shadow_atlas_set_size(SHADOW_ATLAS[Settings.quality], true)
+	environment.volumetric_fog_gi_inject = 1.0 if bounce > 0 else 0.0
+	RenderingServer.gi_set_use_half_resolution(bounce == 1)
+	_apply_screen_light()
+	_apply_shadows()
 	RenderingServer.global_shader_parameter_set(&"brushwork",
-			1.0 if Settings.look(&"brushwork") else 0.0)
+			float(Settings.option(&"brushwork")))
 	pass
 
 # =================================================================================================
@@ -89,6 +97,40 @@ func _ready() -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Sets the three effects worked out from what is on screen, each at the quality its option asks:
+# the ambient occlusion and the indirect light at half the picture's size below High, the
+# reflections at half size at Low. Medium is what the engine does unasked.
+func _apply_screen_light() -> void:
+	var creases: int = Settings.option(&"ambient_occlusion")
+	var near: int = Settings.option(&"indirect_light")
+	var mirrored: int = Settings.option(&"reflections")
+	environment.ssao_enabled = creases > 0
+	environment.ssil_enabled = near > 0
+	environment.ssr_enabled = mirrored > 0
+	RenderingServer.environment_set_ssao_quality(
+			OCCLUSION[creases] as RenderingServer.EnvironmentSSAOQuality, creases < FULL_SIZE,
+			ADAPTIVE_TARGET, OCCLUSION_BLUR, FADE_FROM, FADE_TO)
+	RenderingServer.environment_set_ssil_quality(
+			INDIRECT[near] as RenderingServer.EnvironmentSSILQuality, near < FULL_SIZE,
+			ADAPTIVE_TARGET, INDIRECT_BLUR, FADE_FROM, FADE_TO)
+	RenderingServer.environment_set_ssr_half_size(mirrored <= 1)
+	pass
+
+# Sets the moon's shadows as their option asks: how many cascades, over how much of the reach
+# the scene was authored with, on how large a map, and how soft their edge is filtered.
+func _apply_shadows() -> void:
+	var soft: int = Settings.option(&"shadow_filter")
+	RenderingServer.directional_soft_shadow_filter_set_quality(
+			SHADOW_FILTERS[soft] as RenderingServer.ShadowQuality)
+	if lamp == null:
+		return
+	var cast: int = Settings.option(&"shadows")
+	lamp.shadow_enabled = cast > 0
+	lamp.directional_shadow_mode = SHADOW_SPLITS[cast] as DirectionalLight3D.ShadowMode
+	lamp.directional_shadow_max_distance = maxf(_shadow_reach * SHADOW_REACH[cast], 1.0)
+	RenderingServer.directional_shadow_atlas_set_size(SHADOW_ATLAS[cast], true)
+	pass
 
 # Darkens the screen's corners on a layer above the 3D and below every interface.
 func _lay_vignette() -> void:

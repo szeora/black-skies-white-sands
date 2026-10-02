@@ -9,10 +9,6 @@ signal device_changed(pad: bool)
 
 # -------------------------------------------------------------------------------------------------
 
-enum Smoothing { OFF, FXAA, SMAA, MSAA_2, MSAA_4, SMAA_MSAA, TAA }
-
-# -------------------------------------------------------------------------------------------------
-
 const PATH: String = "user://settings.json"
 
 const BUSES: Dictionary[StringName, StringName] = {
@@ -22,19 +18,10 @@ const BUSES: Dictionary[StringName, StringName] = {
 }
 
 const LANGUAGE_DEFAULT: String = "en"
-const RENDER_HEIGHT: float = 1080.0
-const RENDER_LEAST: float = 0.3
-const QUALITIES: Array[String] = ["Low", "Medium", "High", "Ultra"]
-const QUALITY_LINES: Array[float] = [0.6, 0.8, 1.0, 1.5]
-const QUALITY_REACH: Array[float] = [0.6, 0.8, 1.0, 1.0]
-const LOW: int = 0
-const HIGH: int = 2
-const ULTRA: int = 3
-const SMOOTHINGS: Array[String] = ["Off", "FXAA", "SMAA", "MSAA 2x", "MSAA 4x",
-		"SMAA and MSAA 2x", "TAA (stars shimmer)"]
-const QUALITY_SMOOTHING: Array[int] = [Smoothing.FXAA, Smoothing.SMAA, Smoothing.SMAA,
-		Smoothing.SMAA]
-const DEEP_LOOKS: Array[StringName] = [&"global_light", &"indirect_light", &"reflections"]
+const RENDER_LEAST: float = 0.2
+const NATIVE: float = 0.95
+const OLD_TOGGLES: Array[StringName] = [&"ambient_occlusion", &"bloom", &"haze", &"shadows",
+		&"brushwork", &"global_light", &"indirect_light", &"reflections"]
 const SENSITIVITY_LEAST: float = 0.25
 const SENSITIVITY_MOST: float = 2.0
 
@@ -62,17 +49,6 @@ const STICK_LET_GO: float = 0.3
 
 const RENAMED_ACTIONS: Dictionary[StringName, StringName] = {&"slide": &"dash"}
 
-const LOOKS: Dictionary[StringName, String] = {
-	&"ambient_occlusion": "Ambient occlusion",
-	&"bloom": "Bloom",
-	&"haze": "Distance haze",
-	&"shadows": "Shadows",
-	&"brushwork": "Brushwork",
-	&"global_light": "Global illumination",
-	&"indirect_light": "Indirect light",
-	&"reflections": "Reflections",
-}
-
 const NAMES: Dictionary[StringName, String] = {
 	&"move_up": "Walk up", &"move_down": "Walk down", &"move_left": "Walk left",
 	&"move_right": "Walk right", &"jump": "Jump", &"dash": "Dash, hold to run",
@@ -97,16 +73,7 @@ var screen_shake: bool = true
 var map_turns: bool = true
 var camera_sensitivity: float = 1.0
 
-var ambient_occlusion: bool = false
-var bloom: bool = true
-var haze: bool = true
-var shadows: bool = true
-var brushwork: bool = false
-var global_light: bool = false
-var indirect_light: bool = false
-var reflections: bool = false
-var smoothing: int = Smoothing.FXAA
-var quality: int = LOW
+var graphics: Dictionary[StringName, int] = Graphics.defaults(Graphics.Tier.LOW)
 var language: String = LANGUAGE_DEFAULT
 
 var bindings: Dictionary[StringName, Dictionary] = {}
@@ -126,6 +93,7 @@ func apply() -> void:
 		_raise_bus(bus, get(BUSES[bus]))
 	TranslationServer.set_locale(language)
 	apply_display()
+	apply_pacing()
 	changed.emit()
 	pass
 
@@ -183,40 +151,20 @@ func set_camera_sensitivity(level: float) -> void:
 	changed.emit()
 	pass
 
-# Turns one night-effect toggle on or off, saves and announces it.
-func set_look(key: StringName, on: bool) -> void:
-	if not LOOKS.has(key):
+# Sets one graphics option (`Graphics.OPTIONS`) to one of the choices it offers on this
+# machine, saves and announces it.
+func set_option(key: StringName, index: int) -> void:
+	if not Graphics.OPTIONS.has(key):
 		return
-	set(key, on)
-	fit_render_scale()
-	save()
-	changed.emit()
+	graphics[key] = Graphics.fitted(key, index)
+	_apply_graphics()
 	pass
 
-# Sets the graphics quality, Low to Ultra (`QUALITIES`), and with it the looks that suit it: the
-# antialiasing of that tier (`QUALITY_SMOOTHING`), the ambient occlusion off at Low, and the
-# engine's heaviest lighting (global illumination, indirect light, reflections: `DEEP_LOOKS`) on
-# at Ultra and off under it; each can be turned back afterwards. Saves and announces it.
-func set_quality(level: int) -> void:
-	quality = clampi(level, LOW, ULTRA)
-	smoothing = QUALITY_SMOOTHING[quality]
-	if quality == LOW:
-		ambient_occlusion = false
-	for key: StringName in DEEP_LOOKS:
-		set(key, quality == ULTRA)
-	if quality == ULTRA:
-		ambient_occlusion = true
-	fit_render_scale()
-	save()
-	changed.emit()
-	pass
-
-# Sets how edges are smoothed, one of `Smoothing`; saves and announces it.
-func set_smoothing(kind: int) -> void:
-	smoothing = clampi(kind, Smoothing.OFF, Smoothing.TAA)
-	fit_render_scale()
-	save()
-	changed.emit()
+# Sets the graphics quality, Low to Ultra: every option a tier has a say in goes to that tier's
+# (`Graphics.PRESETS`), and each can be changed again afterwards. Saves and announces it.
+func set_quality(tier: int) -> void:
+	graphics.merge(Graphics.preset(tier), true)
+	_apply_graphics()
 	pass
 
 # The languages the game can be played in: English, which it is written in, and every one a
@@ -243,14 +191,18 @@ func set_language(code: String) -> void:
 	changed.emit()
 	pass
 
-# How far the dressing, the grass and the like are drawn at the chosen quality, as a share of how
-# far they are drawn at High.
-func draw_reach() -> float:
-	return QUALITY_REACH[quality]
+# The choice a graphics option stands at, as an index into what it offers.
+func option(key: StringName) -> int:
+	return graphics.get(key, 0)
 
-# Whether a night effect is on.
-func look(key: StringName) -> bool:
-	return bool(get(key)) if LOOKS.has(key) else true
+# The graphics quality the options add up to: a tier, or Custom once one of them has been moved.
+func quality() -> int:
+	return Graphics.tier_of(graphics)
+
+# How far the dressing, the grass and the like are drawn, as a share of how far they are drawn
+# with Draw distance at High.
+func draw_reach() -> float:
+	return Graphics.REACH[clampi(option(&"detail"), 0, Graphics.REACH.size() - 1)]
 
 # The window sizes that fit on this screen, never empty.
 func offered_sizes() -> Array[Vector2i]:
@@ -275,39 +227,54 @@ func apply_display() -> void:
 	DisplayServer.window_set_position(Vector2i(gap))
 	pass
 
-# Draws the 3D at about 1080 lines whatever the screen at High (fewer at Medium and Low, more at
-# Ultra, `QUALITY_LINES`, never more than the screen has), upscaled with FSR, so a Retina or 4K
-# display costs what a 1080p one does; the interface keeps the screen's full resolution. Edges
-# are smoothed the way the player chose (`Smoothing`): in the picture (FXAA, SMAA), in the
-# geometry (MSAA), both, or over time. TAA is offered and never a tier's own: it melts the
-# grass's blades together nicely but treats every star as noise while the camera turns, so the
-# sky empties and slowly fills again when it stops.
+# Paces the frames the way the player chose: held to the screen's refresh or not, and to at most
+# so many a second.
+func apply_pacing() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if option(&"vsync") > 0
+			else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = Graphics.CAPS[clampi(option(&"frame_cap"), 0, Graphics.CAPS.size() - 1)]
+	pass
+
+# Draws the 3D at the chosen number of lines whatever the screen (Render resolution, never more
+# than the screen has), scaled up to it the chosen way (Upscaling), so a Retina or 4K display
+# costs what a 1080p one does; the interface keeps the screen's full resolution. A picture drawn
+# at the screen's own lines, or nearly, is not scaled at all. Edges are smoothed the way the
+# player chose (`Graphics.Smoothing`), and textures filtered as sharply as they asked. Nothing
+# here works over time: temporal antialiasing and the temporal upscalers treat every star as
+# noise while the camera turns, so the sky empties and slowly fills again when it stops.
 func fit_render_scale() -> void:
 	var view: Viewport = get_viewport()
-	var tall: float = float(view.get_texture().get_size().y)
-	var scale: float = clampf(RENDER_HEIGHT * QUALITY_LINES[quality] / maxf(tall, 1.0),
-			RENDER_LEAST, 1.0)
+	var tall: float = maxf(float(view.get_texture().get_size().y), 1.0)
+	var lines: float = float(Graphics.LINES[clampi(option(&"resolution"), 0,
+			Graphics.LINES.size() - 1)])
+	var scale: float = clampf(lines / tall, RENDER_LEAST, 1.0) if lines > 0.0 else 1.0
 	view.scaling_3d_scale = scale
-	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if scale < 0.95 \
-			else Viewport.SCALING_3D_MODE_BILINEAR
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	if scale < NATIVE:
+		match option(&"upscaling"):
+			Graphics.Upscaling.FSR:
+				view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+			Graphics.Upscaling.METALFX:
+				view.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL
+	view.anisotropic_filtering_level = option(&"filtering") as Viewport.AnisotropicFiltering
 	smooth(view)
 	pass
 
 # Smooths one viewport's edges the way the player chose, the main one or a portrait's.
 func smooth(view: Viewport) -> void:
-	view.use_taa = smoothing == Smoothing.TAA
+	view.use_taa = false
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	view.msaa_3d = Viewport.MSAA_DISABLED
-	match smoothing:
-		Smoothing.FXAA:
+	match option(&"smoothing"):
+		Graphics.Smoothing.FXAA:
 			view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
-		Smoothing.SMAA:
+		Graphics.Smoothing.SMAA:
 			view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
-		Smoothing.MSAA_2:
+		Graphics.Smoothing.MSAA_2:
 			view.msaa_3d = Viewport.MSAA_2X
-		Smoothing.MSAA_4:
+		Graphics.Smoothing.MSAA_4:
 			view.msaa_3d = Viewport.MSAA_4X
-		Smoothing.SMAA_MSAA:
+		Graphics.Smoothing.SMAA_MSAA:
 			view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
 			view.msaa_3d = Viewport.MSAA_2X
 	pass
@@ -462,16 +429,7 @@ func save() -> void:
 		"screen_shake": screen_shake,
 		"map_turns": map_turns,
 		"camera_sensitivity": camera_sensitivity,
-		"ambient_occlusion": ambient_occlusion,
-		"bloom": bloom,
-		"haze": haze,
-		"shadows": shadows,
-		"brushwork": brushwork,
-		"global_light": global_light,
-		"indirect_light": indirect_light,
-		"reflections": reflections,
-		"antialiasing": smoothing,
-		"quality": quality,
+		"graphics": graphics,
 		"language": language,
 		"bindings": bindings,
 	}, "\t"))
@@ -493,21 +451,47 @@ func _read() -> void:
 	map_turns = bool(kept.get("map_turns", map_turns))
 	camera_sensitivity = clampf(float(kept.get("camera_sensitivity", camera_sensitivity)),
 			SENSITIVITY_LEAST, SENSITIVITY_MOST)
-	for key: StringName in LOOKS:
-		set(key, bool(kept.get(String(key), get(key))))
-	quality = clampi(int(kept.get("quality", LOW)), LOW, ULTRA)
-	var once: int = Smoothing.SMAA if bool(kept.get("smoothing", false)) \
-			else QUALITY_SMOOTHING[quality]
-	smoothing = clampi(int(kept.get("antialiasing", once)), Smoothing.OFF, Smoothing.TAA)
+	_read_graphics(kept)
 	language = str(kept.get("language", LANGUAGE_DEFAULT))
 	if not languages().has(language):
 		language = LANGUAGE_DEFAULT
-	if not kept.has("quality"):
-		ambient_occlusion = false
 	bindings.clear()
 	for action: Variant in kept.get("bindings", {}):
 		var called: StringName = RENAMED_ACTIONS.get(StringName(str(action)), StringName(str(action)))
 		bindings[called] = (kept.get("bindings", {}) as Dictionary)[action]
+	pass
+
+# Reads the graphics options over a tier's own: each stored choice held to what its option
+# offers here. A file from before the options were kept one by one gives its tier (`quality`),
+# its antialiasing where that is still offered (the temporal one it once had becomes SMAA) and
+# the effects it had switched (`OLD_TOGGLES`): one it had off is off, and one it had on stands
+# where its tier puts it or, where its tier leaves it off, where Ultra does.
+func _read_graphics(kept: Dictionary) -> void:
+	var stored: Variant = kept.get("graphics")
+	graphics = Graphics.defaults(int(kept.get("quality", Graphics.Tier.LOW)))
+	if typeof(stored) == TYPE_DICTIONARY:
+		for key: StringName in Graphics.OPTIONS:
+			var index: int = int((stored as Dictionary).get(String(key), graphics.get(key, 0)))
+			graphics[key] = Graphics.fitted(key, index)
+		return
+	var edges: int = int(kept.get("antialiasing", graphics[&"smoothing"]))
+	graphics[&"smoothing"] = Graphics.fitted(&"smoothing", edges) \
+			if edges <= Graphics.Smoothing.SMAA_MSAA else Graphics.Smoothing.SMAA
+	var fullest: Dictionary[StringName, int] = Graphics.defaults(Graphics.Tier.ULTRA)
+	for key: StringName in OLD_TOGGLES:
+		if not kept.has(String(key)):
+			continue
+		var lit: int = graphics[key] if graphics[key] > 0 else fullest[key]
+		graphics[key] = lit if bool(kept[String(key)]) else 0
+	pass
+
+# Pushes the graphics options at the viewport and the frame's pacing, saves and announces them
+# for the world to take (`GameEnvironment.apply_settings()`).
+func _apply_graphics() -> void:
+	fit_render_scale()
+	apply_pacing()
+	save()
+	changed.emit()
 	pass
 
 # Pushes the stored bindings into the InputMap.

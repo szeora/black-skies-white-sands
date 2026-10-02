@@ -218,8 +218,10 @@ func _stage(job: ActionJob) -> void:
 	pass
 
 # A reaction's marks: a short beat; when it is a companion's bite, the pounce that carries it to
-# the target, the bite landing as it arrives; and when it is someone's blow from afar (a
-# quarry's hunter answering), a bolt loosed at once that lands with it.
+# the target, the bite landing as it arrives; when it is someone's blow and they already stand
+# at the target (a quarry's hunter answering her own strike), a second swing where they stand,
+# the blow landing part of the way through it; and when it is someone's blow from afar, a bolt
+# loosed at once that lands with it.
 func _stage_reaction(job: ActionJob) -> void:
 	job.swung = true
 	job.land_at = BLOW_TIME
@@ -230,10 +232,23 @@ func _stage_reaction(job: ActionJob) -> void:
 		job.wind = POUNCE_TIME * 2.0
 		pounced.emit(blow.source, blow.target, POUNCE_TIME)
 	elif blow != null and blow.action != null and blow.source != null \
+			and blow.source != blow.target and _within_reach(blow.source, blow.target):
+		var swing: float = blow.source.view.strike()
+		job.land_at = swing * STRIKE_SHARE
+		job.wind = maxf(swing, BLOW_TIME)
+	elif blow != null and blow.action != null and blow.source != null \
 			and blow.source != blow.target:
 		job.loose_at = 0.0
 		job.flight = BLOW_TIME
 	pass
+
+# Whether one unit stands close enough to another to strike it where it stands: within a stride
+# of it, as a melee actor stands once it has run up.
+func _within_reach(striker: Entity, mark: Entity) -> bool:
+	if not is_instance_valid(striker) or not is_instance_valid(mark):
+		return false
+	var gap: float = Walker.flat(striker.global_position - mark.global_position).length()
+	return gap <= STRIKE_GAP * maxf(mark.stature(), 1.0) + RUN_SHORT
 
 # A melee action's marks: the run up to within a stride of whoever it lands on, the swing, the
 # blow landing part of the way through it, and the jump back home a moment after it lands,

@@ -57,7 +57,7 @@ const BODY_HALF: float = 0.5
 
 # -------------------------------------------------------------------------------------------------
 
-@export var room_side: float = 1.0
+@export var room_side: float = 1.75
 @export var room_side_grow: float = 0.15
 @export var room_high: float = 1.9
 @export var room_high_grow: float = 0.25
@@ -69,7 +69,7 @@ const BODY_HALF: float = 0.5
 # -------------------------------------------------------------------------------------------------
 
 @export var aim_back: float = 3.75
-@export var aim_side: float = 1.25
+@export var aim_side: float = 1.75
 @export var aim_high: float = 2.1
 @export var aim_chest: float = 1.1
 

@@ -2,9 +2,9 @@ class_name Companion
 extends Node3D
 
 # The animal a Hunter keeps, out in the world (GAME.md, Archetypes; KITS.md, Companion): it walks
-# beside whoever keeps it, a step to one side, at their pace, on the ground under it (and
-# swimming where the water is deep), turning the way it goes. It is nobody's to talk with and
-# takes no part in the trail; a Creature wearing its Beast is its body.
+# beside whoever keeps it, a step to one side, at their pace, on the ground under it, swimming
+# where the water is deeper than it can stand in, turning the way it goes. It is nobody's to
+# talk with and takes no part in the trail; a Creature wearing its Beast is its body.
 
 # =================================================================================================
 # ELEMENTS
@@ -17,8 +17,6 @@ const PACE_MOST: float = 16.0
 const REST: float = 0.3
 const TURN_RATE: float = 8.0
 const LOST: float = 28.0
-const SWIM_FROM: float = 0.7
-const SWIM_SUNK: float = 0.6
 
 # -------------------------------------------------------------------------------------------------
 
@@ -80,10 +78,12 @@ func _slot() -> Vector3:
 	var aside: Vector3 = back.cross(Vector3.UP).normalized()
 	return master.global_position + aside * ASIDE * flank + back * BACK
 
-# A point set on the ground under it, or near the surface where the water there is deep.
+# A point set on the ground under it, or, where the water there is deeper than the animal can
+# stand in, as deep under the surface as it swims; and the animal told which, so it paddles.
 func _grounded(point: Vector3) -> Vector3:
 	var found: Vector3 = GroundRay.point_below(get_world_3d(), point)
 	var water: Vector2 = WaterBody.deepest_at(get_tree(), point.x, point.z)
-	if water.y > SWIM_FROM:
-		found.y = water.x - SWIM_SUNK
+	creature.afloat = water.y > creature.swim_depth()
+	if creature.afloat:
+		found.y = water.x - creature.swim_depth()
 	return found

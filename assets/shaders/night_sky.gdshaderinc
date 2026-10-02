@@ -2,14 +2,13 @@
 // every water that gives it back (water.gdshader, water_stars.gdshader), so what the water
 // reflects is the sky that is there: the same gradient, the same milky band, the same stars.
 
+const float STAR_FLOOR = 0.8;
+const float STAR_WIDEST = 0.34;
+
 float sky_hash13(vec3 p) {
 	p = fract(p * 0.1031);
 	p += dot(p, p.zyx + 31.32);
 	return fract((p.x + p.y) * p.z);
-}
-
-vec3 sky_hash33(vec3 p) {
-	return vec3(sky_hash13(p), sky_hash13(p + 17.1), sky_hash13(p + 41.7));
 }
 
 float sky_noise13(vec3 p) {
@@ -38,22 +37,30 @@ float sky_fbm13(vec3 p, int octaves) {
 }
 
 // One field of stars: every 3D cell of the direction's shell may hold one, lit as a gaussian.
-float sky_stars(vec3 dir, float scale, float cut, float sigma, float spread) {
+// Whether a cell holds one is asked first, since most do not, and the rest only of those.
+// A star is never drawn narrower than the pixels can hold (`pixel_angle`, the angle one of them
+// covers): under about half a pixel wide its light would depend on where it fell on the grid,
+// and it would blink as the camera turned. Widened, it is dimmed by as much, so it gives the
+// same light whatever the resolution.
+float sky_stars(vec3 dir, float scale, float cut, float sigma, float spread, float pixel_angle) {
 	vec3 spot = dir * scale;
 	vec3 cell = floor(spot);
+	float wide = clamp(STAR_FLOOR * pixel_angle * scale, sigma, STAR_WIDEST);
+	float share = sigma * sigma / (wide * wide);
 	float lit = 0.0;
 	for (int x = -1; x <= 1; x++) {
 		for (int y = -1; y <= 1; y++) {
 			for (int z = -1; z <= 1; z++) {
 				vec3 near = cell + vec3(float(x), float(y), float(z));
-				vec3 seed = sky_hash33(near);
-				if (seed.z < cut) {
+				float chance = sky_hash13(near + 41.7);
+				if (chance < cut) {
 					continue;
 				}
+				vec3 seed = vec3(sky_hash13(near), sky_hash13(near + 17.1), chance);
 				vec3 centre = near + 0.5 + (seed - 0.5) * 0.6;
 				float gap = length(normalize(centre) * scale - spot);
 				float bright = pow((seed.z - cut) / max(1.0 - cut, 0.001), spread);
-				lit += bright * exp(-gap * gap / (2.0 * sigma * sigma));
+				lit += bright * share * exp(-gap * gap / (2.0 * wide * wide));
 			}
 		}
 	}
@@ -71,10 +78,11 @@ float sky_stars_near(vec3 dir, float scale, float cut, float sigma, float spread
 		for (int y = 0; y <= 1; y++) {
 			for (int z = 0; z <= 1; z++) {
 				vec3 near = first + vec3(float(x), float(y), float(z));
-				vec3 seed = sky_hash33(near);
-				if (seed.z < cut) {
+				float chance = sky_hash13(near + 41.7);
+				if (chance < cut) {
 					continue;
 				}
+				vec3 seed = vec3(sky_hash13(near), sky_hash13(near + 17.1), chance);
 				vec3 centre = near + 0.5 + (seed - 0.5) * 0.6;
 				float gap = length(normalize(centre) * scale - spot);
 				float bright = pow((seed.z - cut) / max(1.0 - cut, 0.001), spread);

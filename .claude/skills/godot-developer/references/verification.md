@@ -44,6 +44,12 @@ passes for months can fail the day the designer changes a toggle, and when it do
 a real bug it has uncovered (state kept between scenes), then pin the setting in the probe.
 **The headless audio driver never finishes a sound**: `AudioStreamPlayer.playing` stays true, so
 assert what was asked to play (a last-played field), never that something stopped.
+**A harness that sets the player's files aside keeps them where a restart cannot empty them**
+(beside the files, never under `/tmp`), and on starting puts a leftover copy back before it
+takes a new one: a run cut short by a crash otherwise loses the player's settings, and the next
+run backs up the probe's leftovers as if they were theirs. Better still, **a probe that only
+measures or shoots sets state without saving it** (assign the fields and call what applies
+them, not the setters that write the file), so there is nothing to put back.
 
 ```gdscript
 extends Node
@@ -152,6 +158,17 @@ ground level under every body).
   have the measuring probe close the pause menu every frame.
 - **A windowed A/B on a shared machine drifts by a few percent between runs** (26.7 to 28.5 ms for
   the same build). Take two samples of each side and interleave them before calling a difference.
+- **Time graphics options against each other in one run, interleaved over rounds**: each trial
+  set, ninety frames to settle, then 150 timed, the whole list two or three times over, and the
+  least or the median of each reported. Single runs a minute apart differed by more than most
+  of the options being compared.
+- **What a HiDPI screen costs is lines drawn, not the screen**: with the 3D at a fixed number
+  of lines and scaled up, each further hundred lines over 1080 cost about 1.7 ms on an M4 with
+  the heavy lighting on. Make the render resolution its own option before tuning anything else.
+- **An experiment with a renderer project setting can take the machine down.** One run with
+  `rendering/driver/depth_prepass/enable=false` on Forward+ and Metal ended with the Mac
+  restarting. Try such a setting last and alone, with nothing unsaved and nothing of the
+  player's set aside in a temporary folder, and take the line back out before anything else.
 - **The pipeline-compilation monitors** show shaders compiled mid-game; a rise outside a loading
   screen is a first-play stutter the developer's warm driver cache hides.
 

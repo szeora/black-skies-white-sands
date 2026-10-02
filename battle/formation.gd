@@ -181,10 +181,11 @@ func march_in(time: float, starts: Dictionary[Entity, Vector3] = {}) -> float:
 	return longest
 
 # Where a unit's companion stands, on the ground: a step behind the unit's seat (or a point given
-# for it) and to one side along the line.
+# for it) and to one side along the line — for an ally, its left, away from the camera, which
+# looks over their right shoulder.
 func _escort_seat(unit: Entity, at: Vector3 = Vector3.INF) -> Vector3:
 	var seat: Vector3 = at if at.is_finite() else to_global(seat_of(unit))
 	var side: float = -1.0 if unit.team == Entity.Team.ALLY else 1.0
 	var offset: Vector3 = global_basis.x.normalized() * side * ESCORT_BACK \
-			+ global_basis.z.normalized() * ESCORT_ASIDE
+			+ global_basis.z.normalized() * side * ESCORT_ASIDE
 	return GroundRay.point_below(get_world_3d(), seat + offset)

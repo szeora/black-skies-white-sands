@@ -38,6 +38,10 @@ place.
   where every placeholder ends up in the last literal, or put the whole string in brackets before
   the `%`. `scripts/audit.sh` reports the ones it can see.
 
+- **A helper named `_set`, `_get` or `_notification` is taken for `Object`'s own virtual** and
+  fails to parse over its signature ("the function signature doesn't match the parent"). Name a
+  private helper for what it does (`_wear`, `_try`), never after a verb the engine owns.
+
 ## Lifecycle
 
 - **`@onready` and `%Name` resolve when the node becomes ready.** A node that is added and *then*
@@ -240,6 +244,28 @@ place.
   lines, particles and additive rims drawn after it stay crisp. The sky is where the depth buffer
   reads 0 (Godot's depth is reversed), which is how to leave it alone.
 
+- **Anything that works over time puts out one-pixel lights.** TAA, FSR 2 and MetalFX temporal
+  rebuild a pixel from earlier frames clamped to its neighbours' colours, and a star a pixel
+  wide has no neighbour of its colour: the sky empties while the camera turns and creeps back
+  when it stops. `use_taa` is the only setting there is, and nothing can be drawn after the
+  resolve, so a starry game offers FXAA, SMAA and MSAA and the spatial upscalers (FSR 1,
+  MetalFX spatial) and no others.
+- **A point of light narrower than a pixel blinks as it crosses the grid**, antialiasing or not
+  (MSAA does nothing inside a sky shader). Floor its width at about 0.8 of a pixel and dim it by
+  as much as it is widened (`share = sigma² / wide²`), so it gives the same light at every
+  resolution; `max(length(dFdx(dir)), length(dFdy(dir)))` on `EYEDIR` gives a pixel's angle and
+  compiles inside `sky()`.
+- **A directional shadow atlas costs by its area, whatever is cast into it.** On an M4, 8192
+  over 4096 was 2.8 ms a frame; lengthening the shadows' reach cost nothing, and redrawing the
+  ground into the shadow pass with a depth-only shader in place of one that can `discard` saved
+  nothing either. Reach for the atlas size first.
+- **The screen-space effects share one prepass.** SSAO, SSIL, SSR and SDFGI each need the
+  normal-roughness prepass, so the first one switched on pays for it (about 1.5 ms at 1296
+  lines) and the others are cheap beside it: turning one off saves little while another stays.
+  Their quality is set on the server, not the environment (`environment_set_ssao_quality()`,
+  `environment_set_ssil_quality()`, `environment_set_ssr_half_size()`,
+  `gi_set_use_half_resolution()`), and applies to every environment at once.
+
 ## Images, heightmaps and measuring
 
 - **A 16-bit PNG is read as 8-bit.** Godot's PNG loader strips every channel to 8 bits, which cuts a
@@ -306,6 +332,11 @@ place.
 - **Match a creature's step to its ground speed from what it measures, not what it is told**: its
   drawn position's travel a frame, eased, over the pace the clip carries at rate 1. One body then
   animates right however it is moved — walked, tweened, carried as a child of something else.
+
+- **`AnimationPlayer.play()` of the clip already playing does not start it again.** A second
+  swing asked for mid-swing shows as one; follow the `play()` with `seek(0.0, true)` when the
+  clip asked for is the one playing. To count repeats in a probe, watch
+  `current_animation_position` fall, since the clip's name never changes.
 
 ## Tweens, pausing and time
 

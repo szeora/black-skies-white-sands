@@ -6,8 +6,9 @@ extends RefCounted
 # just right of them, and every enemy in view. It is found by trying shots from the closest out —
 # nearer seats first, then steeper looks down, then turns to either side, then the screen a little
 # higher beside them (`RISES`), then a smaller screen — and taking the first in which the ally's
-# head is in frame, the screen stands whole between the turn order and the party's cards (`ROOF`,
-# `FLOOR`) and clear of the ally, every enemy stands whole in frame under the turn order, plate
+# head is in frame on its left third (`SITTER_RIGHT`), so they stand at the bottom left, the
+# screen stands whole between the turn order and the party's cards (`ROOF`, `FLOOR`) and clear
+# of the ally, every enemy stands whole in frame under the turn order, plate
 # and intent included, and none of them falls under the screen or within `GAP` of it. A first
 # pass also asks that no other ally shows, out to `ALONE_BACK`; a second lets them. Everything is
 # in the battle stage's own space; the camera carries it into the world.
@@ -28,6 +29,7 @@ const FLOOR: float = 0.86
 const EDGE: float = 0.02
 const GAP: float = 12.0
 const SITTER_HALF: float = 0.35
+const SITTER_RIGHT: float = 0.33
 const WAIST_SHARE: float = 0.5
 const CHEST_SHARE: float = 0.6
 const NEAREST: float = 0.25
@@ -112,7 +114,7 @@ func _try(back: float, down: float, turn: float, alone: bool, forced: bool = fal
 	_upward = _across.cross(_ahead)
 	var sitter: Rect2 = _upper_box(eye)
 	var top: Vector2 = _share(eye, here + Vector3.UP * stature)
-	var fine: bool = forced or (_inside(top, EDGE, ROOF, 1.0 - EDGE, 1.0 - EDGE))
+	var fine: bool = forced or (_inside(top, EDGE, ROOF, SITTER_RIGHT, 1.0 - EDGE))
 	if fine and alone and not forced:
 		for chest: Vector3 in mates:
 			if _inside(_share(eye, chest), 0.0, 0.0, 1.0, 1.0):

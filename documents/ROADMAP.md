@@ -503,6 +503,17 @@ run on their legs, a sprint that steps quicker than a walk; a sound for every pr
 screen and unique ones for unique buttons; an antialiasing picker, an Ultra tier with global
 illumination, indirect light and reflections; and "deed" gone from the game and the code.
 
+**The last of the combat pass** (October 2026): riders sit on the horse's back, and mounts,
+shapes and a Hunter's animal swim instead of vanishing or walking on the water; the acting ally
+stands at the bottom left of the frame; an answer to a Mark made from beside the enemy is a
+second swing, not a bolt from an empty seat. **The graphics page is the options a large game
+offers**, one picker each (render resolution, upscaling, antialiasing, texture filtering,
+shadows and their filtering, ambient occlusion, global illumination, indirect light,
+reflections, fog, draw distance, bloom, brushwork, vertical sync, a frame-rate limit), the four
+tiers presets over them and Custom once one is moved; **Ultra costs 16.7 ms on the M4 where it
+cost 26.1**; and temporal antialiasing is gone, with a floor on how narrow a star is drawn, so
+the stars neither go out nor blink.
+
 Retired by design changes: scars that heal into traits (scars are permanent now), fragments as a
 currency (Sora replaced them), tower facilities bought with the tower level (the Merchant and the
 Smith join through quests), and sprite animation (the game is 3D now).

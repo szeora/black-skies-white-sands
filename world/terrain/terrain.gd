@@ -751,7 +751,9 @@ func _emit(middle: Vector2, size: float, level: int) -> void:
 	_drawn += 1
 	pass
 
-# Lays one plain sheet of sand to the horizon, for a battle standing on nothing else.
+# Lays one plain sheet of sand to the horizon, for a battle standing on nothing else. It casts
+# no shadow, having nothing under it to cast one on, and so stays out of the shadow maps, every
+# texel of which it would fill.
 func _build_flat() -> void:
 	_relief = null
 	_paint.set_shader_parameter(&"relief", false)
@@ -761,6 +763,7 @@ func _build_flat() -> void:
 	piece.name = "Sheet"
 	piece.mesh = sheet
 	piece.material_override = _paint
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_attach(piece)
 	pass
 

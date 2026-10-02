@@ -368,8 +368,8 @@ func _button(index: MouseButton, down: bool, at: Vector2) -> InputEventMouseButt
 
 # That the save slots read, save and load, and that the settings pages work.
 func _check_system() -> void:
-	for mark: StringName in Settings.LOOKS:
-		Settings.set_look(mark, true)
+	var chosen: Dictionary[StringName, int] = Settings.graphics.duplicate()
+	Settings.set_quality(Graphics.Tier.ULTRA)
 	PauseMenu._show_tab(&"system")
 	await _frames(1)
 	var system: SystemTab = PauseMenu._find(&"system") as SystemTab
@@ -390,55 +390,99 @@ func _check_system() -> void:
 	await _frames(1)
 	var looks: LooksPage = system.strip.current() as LooksPage
 	_expect(looks != null and looks.visible
-			and looks.effects.get_child_count() == Settings.LOOKS.size(),
-			"the Graphics pocket toggles every night effect")
+			and looks.pickers.size() == Graphics.OPTIONS.size()
+			and looks.quality.selected == Graphics.Tier.ULTRA,
+			"the Graphics pocket holds a picker for every graphics option, %d of them"
+			% Graphics.OPTIONS.size())
 	var sky: GameEnvironment = _vista()
 	_expect(sky != null and sky.environment.ssao_enabled,
-			"the world wears ambient occlusion by default")
-	var pip: CheckButton = looks.effects.get_child(0) as CheckButton
-	pip.button_pressed = false
+			"the world wears ambient occlusion at Ultra")
+	var creases: OptionButton = looks.pickers[&"ambient_occlusion"]
+	creases.item_selected.emit(0)
 	await _frames(2)
-	_expect(not Settings.ambient_occlusion and sky != null and not sky.environment.ssao_enabled,
-			"and turning it off reaches the world environment at once")
-	pip.button_pressed = true
+	_expect(Settings.option(&"ambient_occlusion") == 0 and sky != null
+			and not sky.environment.ssao_enabled
+			and looks.quality.selected == Graphics.Tier.CUSTOM,
+			"turning it off reaches the world environment at once, and the quality reads Custom")
+	creases.item_selected.emit(Graphics.PRESETS[&"ambient_occlusion"][Graphics.Tier.ULTRA])
 	await _frames(2)
-	_expect(Settings.ambient_occlusion and sky.environment.ssao_enabled, "and back on again")
-	var graded: int = Settings.quality
-	var aura: bool = Settings.ambient_occlusion
-	var edged: int = Settings.smoothing
-	looks.quality.item_selected.emit(Settings.LOW)
+	_expect(sky.environment.ssao_enabled and Settings.quality() == Graphics.Tier.ULTRA,
+			"and put back, it is Ultra again")
+	looks.pickers[&"shadows"].focus_entered.emit()
+	_expect(looks.note.text == Graphics.NOTES[&"shadows"],
+			"the option in hand has what it does written under the pickers")
+	looks.quality.item_selected.emit(Graphics.Tier.LOW)
 	await _frames(2)
-	_expect(looks.quality.item_count == Settings.QUALITIES.size() and Settings.quality == Settings.LOW
-			and not sky.environment.volumetric_fog_enabled
+	_expect(looks.quality.item_count == Graphics.TIERS.size()
+			and Settings.quality() == Graphics.Tier.LOW
+			and not sky.environment.volumetric_fog_enabled and sky.environment.fog_enabled
 			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA
-			and looks.edges.selected == Settings.Smoothing.FXAA
+			and looks.pickers[&"smoothing"].selected == Graphics.Smoothing.FXAA
+			and sky.lamp.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 			and Settings.draw_reach() < 1.0,
-			"the Quality picker sets Low: fewer lines, no haze in the air, the cheapest "
-			+ "antialiasing, less drawn")
-	looks.quality.item_selected.emit(Settings.HIGH)
+			"the Quality picker sets Low: fewer lines, no moonlight in the air, the cheapest "
+			+ "antialiasing, shorter shadows, less drawn")
+	looks.quality.item_selected.emit(Graphics.Tier.HIGH)
 	await _frames(2)
-	_expect(Settings.quality == Settings.HIGH and sky.environment.volumetric_fog_enabled
+	_expect(Settings.quality() == Graphics.Tier.HIGH and sky.environment.volumetric_fog_enabled
 			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA
 			and not sky.environment.sdfgi_enabled
+			and sky.lamp.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 			and Settings.draw_reach() == 1.0, "and High brings them back")
-	looks.quality.item_selected.emit(Settings.ULTRA)
+	var reach: float = sky.lamp.directional_shadow_max_distance
+	looks.quality.item_selected.emit(Graphics.Tier.ULTRA)
 	await _frames(2)
 	_expect(sky.environment.sdfgi_enabled and sky.environment.ssil_enabled
 			and sky.environment.ssr_enabled and sky.environment.ssao_enabled
-			and looks.effects.get_child_count() == Settings.LOOKS.size()
-			and (looks.effects.get_child(Settings.LOOKS.size() - 1) as CheckButton).button_pressed,
-			"Ultra turns on the engine's heaviest lighting, each a toggle of its own: light "
+			and sky.lamp.directional_shadow_max_distance >= reach
+			and get_viewport().anisotropic_filtering_level == Viewport.ANISOTROPY_16X,
+			"Ultra turns on the engine's heaviest lighting, each an option of its own: light "
 			+ "bounced off the world and between near things, and reflections")
-	looks.edges.item_selected.emit(Settings.Smoothing.MSAA_4)
+	var edges: OptionButton = looks.pickers[&"smoothing"]
+	var temporal: bool = false
+	for index: int in range(edges.item_count):
+		temporal = temporal or edges.get_item_text(index).contains("TAA")
+	edges.item_selected.emit(Graphics.Smoothing.MSAA_4)
 	await _frames(2)
-	_expect(looks.edges.item_count == Settings.SMOOTHINGS.size()
+	_expect(edges.item_count == Graphics.Smoothing.size() and not temporal
 			and get_viewport().msaa_3d == Viewport.MSAA_4X
 			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED
 			and not get_viewport().use_taa,
-			"and the Antialiasing picker sets how edges are smoothed on its own")
-	Settings.set_quality(graded)
-	Settings.set_smoothing(edged)
-	Settings.set_look(&"ambient_occlusion", aura)
+			"the Antialiasing picker sets how edges are smoothed on its own, and offers "
+			+ "nothing that works over time: the stars never shimmer")
+	looks.pickers[&"shadows"].item_selected.emit(0)
+	looks.pickers[&"haze"].item_selected.emit(Graphics.Haze.OFF)
+	looks.pickers[&"frame_cap"].item_selected.emit(2)
+	await _frames(2)
+	_expect(not sky.lamp.shadow_enabled and not sky.environment.fog_enabled
+			and not sky.environment.volumetric_fog_enabled
+			and Engine.max_fps == Graphics.CAPS[2],
+			"shadows and fog turn off outright, and the frame rate takes a limit")
+	_expect(looks.pickers[&"upscaling"].item_count == Graphics.offered(&"upscaling").size()
+			and (Graphics.metal()
+			or looks.pickers[&"upscaling"].item_count == Graphics.Upscaling.METALFX),
+			"an upscaler this machine's renderer lacks is not offered")
+	Settings._read_graphics({"quality": Graphics.Tier.ULTRA, "antialiasing": 6, "bloom": false})
+	_expect(Settings.option(&"smoothing") == Graphics.Smoothing.SMAA
+			and Settings.quality() == Graphics.Tier.ULTRA and Settings.option(&"bloom") == 0
+			and Settings.option(&"vsync") == Graphics.TASTES[&"vsync"],
+			"an older settings file keeps its tier and its tastes, its temporal antialiasing "
+			+ "become SMAA")
+	Settings._read_graphics({"quality": Graphics.Tier.HIGH, "shadows": false, "haze": true,
+			"ambient_occlusion": true, "reflections": false})
+	_expect(Settings.option(&"shadows") == 0
+			and Settings.option(&"haze") == Graphics.Haze.VOLUMETRIC
+			and Settings.option(&"ambient_occlusion")
+			== Graphics.PRESETS[&"ambient_occlusion"][Graphics.Tier.ULTRA]
+			and Settings.option(&"reflections") == 0 and Settings.option(&"global_light") == 0,
+			"and the effects it had switched by hand: off is off, on stands where a tier puts it")
+	Settings._read_graphics({"graphics": {"shadows": 99, "resolution": 2.0}})
+	_expect(Settings.option(&"shadows") == Graphics.CHOICES[&"shadows"].size() - 1
+			and Settings.option(&"resolution") == 2
+			and Settings.quality() == Graphics.Tier.CUSTOM,
+			"and a stored choice an option does not offer is held to the nearest it does")
+	Settings.graphics = chosen.duplicate()
+	Settings.set_quality(Graphics.Tier.ULTRA)
 	_expect(sky.compositor == null or sky.compositor.compositor_effects.is_empty(),
 			"and nothing is painted over the world: the picture is the renderer's own")
 	system.cycle(1)
@@ -456,8 +500,6 @@ func _check_system() -> void:
 			+ "refused")
 	system.cycle(-4)
 	await _frames(1)
-	for mark: StringName in Settings.LOOKS:
-		Settings.set_look(mark, true)
 	PauseMenu.open_settings()
 	await _frames(2)
 	var panel: SettingsWindow = PauseMenu.settings_window
@@ -551,6 +593,8 @@ func _check_hud() -> void:
 	_expect(battle.camera.room_fits() and _board_clear(battle).is_empty(),
 			"and the camera frames it clear of every enemy and their plate: %s"
 			% _board_clear(battle))
+	_expect(chest.x < frame.x * 0.36 and chest.y > frame.y * 0.5,
+			"with the actor at the bottom left of the frame: %s" % chest.round())
 	var alone: bool = true
 	for one: Entity in battle.side(Entity.Team.ALLY):
 		var mate: Vector3 = one.global_position + Vector3.UP * one.height() * 0.6
@@ -721,9 +765,13 @@ func _check_hud() -> void:
 	var target_at: Vector2 = lens.unproject_position(battle.controller.aimed.global_position
 			+ Vector3.UP * battle.camera.aim_chest)
 	var near: float = Walker.flat(lens.global_position - unit.global_position).length()
+	var head_at: Vector2 = lens.unproject_position(unit.global_position + Vector3.UP
+			* unit.height())
 	_expect(near > 3.0 and near < 4.5 and absf(target_at.x - frame.x * 0.5) < frame.x * 0.08,
 			"the camera draws in behind their shoulder, the aim in the middle: %.1f m back, %s"
 			% [near, target_at.round()])
+	_expect(head_at.x < frame.x * 0.36, "and the actor stands on the left of the frame: "
+			+ "%.0f%% across" % (head_at.x / frame.x * 100.0))
 	var was: Entity = battle.controller.aimed
 	_press(&"target_right")
 	await _frames(20)

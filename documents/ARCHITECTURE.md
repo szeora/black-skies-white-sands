@@ -256,49 +256,98 @@ line in that theme.
 `user://settings.json`: three bus volumes, the language (§17b), fullscreen, window size, screen shake, whether the corner
 map turns with the camera (`map_turns`, on by default; off, it holds still with north up), how fast the mouse
 and the right stick turn the camera (`camera_sensitivity`, a share of the usual speed from a quarter to double,
-set on the Controls page and read by `WorldCamera`), the eight **look
-toggles** (`LOOKS`: ambient occlusion, bloom, distance haze, shadows, brushwork, and the three
-`DEEP_LOOKS` — global illumination, indirect light, reflections), **how edges are smoothed**
-(`smoothing`, one of `Smoothing`, set in `smooth()`: off, FXAA, SMAA, MSAA 2x or 4x, SMAA with
-MSAA 2x, or TAA — offered and never a tier's own: TAA clamps each pixel to
-its neighbours' colours as the view moves, and a single-pixel star has no neighbour of its colour,
-so the stars go out whenever the camera turns and creep back once it stops) and **a quality** (`quality`, `QUALITIES` Low, Medium, High, Ultra; Low by
-default, Roberto's call, so the game runs on his Mac while he debugs): the 3D is drawn at 0.6, 0.8,
-all or one and a half of the 1080 lines (`QUALITY_LINES`, never more than the screen has), the dressing, the grass and the fireflies reach 0.6,
-0.8 or all of their distance (`draw_reach()`, read by `Scatter`, `GrassField` and `Wildlife` when
-they are laid, so it takes hold at the next load), the volumetric haze is on from High up, at
-Low the moon's shadows keep two cascades over 40 m, and at Ultra they reach half again as far on
-an 8192 map (`GameEnvironment`). `set_quality()` also sets
-the smoothing the tier suits (`QUALITY_SMOOTHING`: FXAA at Low, SMAA above), turns ambient
-occlusion off at Low, and turns the deep looks on at Ultra and off under it; each can be turned
-back, and the Graphics page repaints on every change, since a tier moves the other controls.
-**The deep looks are the engine's heaviest lighting, and what "ray tracing" comes to in Godot
-4.7**, whose renderer has no hardware ray tracing: `sdfgi` (light bounced off the world — the
-moon off the white sand into what stands on it, and into the haze), `ssil` (light bounced between
-near things on screen) and `ssr` (the world mirrored in what is glossy: the mannequins' steel).
-On the M4 at 1080 lines with vsync off, a frame by the Tower costs about 9 ms at Low, 13 at
-Medium, 17 at High and 33 at Ultra (the global illumination alone about 6 of those; MSAA 2x
-another 6), so Ultra is for a screenshot or a faster machine. A saved file from before the
-picker reads its old Smooth edges toggle as SMAA. Ambient
-occlusion
-**off by default** since the brighter night, where it cost about 6 ms a frame to darken creases
-the brief asked to lighten; a settings file saved earlier keeps its own choice) and the key
-bindings. A saved file that still carries the retired painted look's toggle has it ignored.
+set on the Controls page and read by `WorldCamera`), the **graphics options** (`graphics`, an
+index for each of `Graphics.OPTIONS`; below) and the key bindings.
 A binding saved under an action since renamed is read under its new name (`RENAMED_ACTIONS`:
 `slide` became `dash`). `rebind(action, event)` erases that action's events and seats the new one; `clashes(action)` reports a
-duplicate binding; `reset_bindings()` reloads the project map; `set_look(key, on)` / `look(key)` carry
-the toggles. Emits `changed()`. `BattleCamera.jolt()` obeys `screen_shake`.
+duplicate binding; `reset_bindings()` reloads the project map. Emits `changed()`. `BattleCamera.jolt()` obeys `screen_shake`.
 
-**The 3D is drawn at about 1080 lines on any screen** (`RENDER_HEIGHT`, never under half the
-window, `RENDER_LEAST`) and upscaled with FSR 1, refitted whenever the window changes size; the
-interface keeps the screen's full resolution. A Retina or 4K display then costs what a 1080p one
-does. This was half of the walking stutter: the default window on a Retina Mac drew the 3D at
-3414 × 1920, 19.9 ms a frame, which missed every other refresh.
+**The graphics page is data** (`core/graphics.gd`, `Graphics`): `OPTIONS` names every option
+the player may set, `CHOICES` what each offers from cheapest to dearest, `NOTES` a line on what
+it does, and `PRESETS` what each of the four tiers sets it to. `Settings.graphics` holds the
+index chosen for each; `set_option(key, index)` sets one, `set_quality(tier)` sets every option a
+tier has a say in, and `quality()` is derived — the tier whose column the options all match, or
+Custom once one has been moved by hand. An option absent from `PRESETS` is a matter of taste no
+tier touches (`TASTES`: bloom, brushwork, vertical sync, the frame-rate limit). `offered(key)`
+leaves out what the renderer cannot do (MetalFX anywhere but on Apple's Metal driver) and
+`fitted()` holds a tier's or a saved file's index to what is offered. The Graphics page
+(`interface/settings/looks.gd`) builds one named picker an option from it, with the note of the
+one in hand written underneath; adding an option is a row in each table and the lines that apply
+it.
 
-**`GameEnvironment` (`world/game_environment.gd`) is the one place a look toggle reaches the world.** It is the script on
+| Option | Choices | Applied by |
+|---|---|---|
+| Render resolution | 648, 864, 1080, 1296, 1440, 1620 lines, Native | `fit_render_scale()`: `scaling_3d_scale`, never more lines than the screen has nor under `RENDER_LEAST` of them |
+| Upscaling | Bilinear, FSR 1, MetalFX (spatial) | `fit_render_scale()`; a picture within `NATIVE` of the screen's own lines is not scaled |
+| Antialiasing | Off, FXAA, SMAA, MSAA 2x, MSAA 4x, SMAA and MSAA 2x | `smooth(view)`, the main viewport or a portrait's |
+| Texture filtering | Trilinear, anisotropic 2x to 16x | `Viewport.anisotropic_filtering_level` |
+| Shadows | Off; Low (2 cascades, three quarters of the authored reach, a 2048 map); Medium (2 cascades, 4096); High (4 cascades, 4096); Ultra (4 cascades, half again the reach, 8192) | `GameEnvironment._apply_shadows()` |
+| Shadow filtering | Hard, three grades of soft | `directional_soft_shadow_filter_set_quality()` |
+| Ambient occlusion | Off, Low, Medium, High (full size) | `_apply_screen_light()`: `environment_set_ssao_quality()` |
+| Global illumination | Off, Low (half resolution), High | `sdfgi_enabled`, `gi_set_use_half_resolution()` |
+| Indirect light | Off, Low, Medium, High (full size) | `environment_set_ssil_quality()` |
+| Reflections | Off, Low (half size), High | `ssr_enabled`, `environment_set_ssr_half_size()` |
+| Fog | Off, Distance, Volumetric | `fog_enabled`, `volumetric_fog_enabled` |
+| Draw distance | Low, Medium, High | `draw_reach()` (0.6, 0.8, all), read by `Scatter`, `GrassField` and `Wildlife` when they are laid, so it takes hold at the next load |
+| Bloom, Brushwork | Off, On | `glow_enabled`; the `brushwork` shader global (§18) |
+| Vertical sync, Frame rate limit | Off, On; Unlimited, 30, 60, 120 | `apply_pacing()` |
+
+**The tiers.** Low: 648 lines, FXAA, short shadows, distance fog, less drawn. Medium: 864 lines,
+SMAA. High: 1080 lines, the volumetric haze, everything drawn. Ultra: 1296 lines scaled with
+MetalFX where there is Metal, anisotropic 16x, and the engine's heaviest lighting — **which is
+what "ray tracing" comes to in Godot 4.7**, whose renderer has no hardware ray tracing: `sdfgi`
+(light bounced off the world — the moon off the white sand into what stands on it, and into the
+haze), `ssil` (light bounced between near things on screen), `ssr` (the world mirrored in what
+is glossy: the mannequins' steel) and ambient occlusion. Low is the default (Roberto's call, so
+the game runs while he debugs).
+
+**What a frame costs**, measured on the M4 by the Tower with vsync off, fullscreen on a
+4502 × 2828 display, trials interleaved: Low 6.5 ms, Medium 8.2, High 9.3 to 9.9, Ultra 16.7.
+Ultra as it first shipped (1620 lines with FSR 1, full-resolution global illumination, the 8192
+shadow map) cost 26.1 ms; what it gave up for the difference is each still a choice on the page.
+Where Ultra's time goes: drawing lines is about 1.7 ms a hundred over 1080 (the three screen
+passes and the normal prepass they need are paid a pixel); the **8192 shadow map 2.8 ms over the
+4096 one** (its reach costs nothing; the map's area does, and a depth-only twin of the ground in
+the shadow pass saved nothing, so it is the fill, not the sand's shader); global illumination at
+half resolution 1.9 ms and another 0.9 at full; indirect light 1.1; the volumetric haze 0.8;
+ambient occlusion and reflections a quarter of a millisecond each once one of the others has
+already paid for the prepass (all four off together saves 5.1). MSAA 2x over SMAA adds 2.6 ms.
+MetalFX in FSR 1's place saves about half a millisecond at an output this large. Measured and
+found to be nothing on this scene: drawing the ground last, taking the small dressing out of the
+global illumination, a slower light update for it, a bilinear glow, and the vignette. **The
+depth prepass is left alone**: the one run with `rendering/driver/depth_prepass/enable` off
+ended with the machine restarting, and it has not been tried again.
+
+**Nothing in the picture works over time, so the stars never go out.** Temporal antialiasing
+is not offered, and neither are the temporal upscalers (FSR 2, MetalFX temporal): each rebuilds
+a pixel from the frames before it, clamped to its neighbours' colours as the view moves, and a
+star a pixel wide has no neighbour of its colour, so every one of them is put out while the
+camera turns and creeps back once it stops. The engine exposes no setting that spares the sky
+(`use_taa` is the whole of it) and no stage after the resolve to draw stars in. A saved file
+that chose it reads as SMAA. The stars also carry **a floor on their width** (`STAR_FLOOR` in
+`night_sky.gdshaderinc`): a star narrower than about a drawn pixel gives a light that depends on
+where it falls on the grid and blinks as it crosses, so one is never drawn narrower than 0.8 of
+a pixel's angle, and is dimmed by as much as it is widened, which keeps its light the same at
+every resolution. Turning the eye a sixth of a pixel a frame, the light of a patch of sky then
+varies by 2 to 3% at Low to High where it varied by 5 to 7%.
+
+**A file from before the options were kept one by one** gives its tier (`quality`), its
+antialiasing and the effects it had switched by hand (`_read_graphics()`, `OLD_TOGGLES`: off is
+off, on stands where its tier puts it or, failing that, where Ultra does); a stored index an
+option does not offer is held to the nearest it does.
+
+**The 3D is drawn at a fixed number of lines on any screen** and scaled up to it, refitted
+whenever the window changes size; the interface keeps the screen's full resolution. A Retina or
+4K display then costs what a 1080p one does. This was half of the walking stutter: the default
+window on a Retina Mac drew the 3D at 3414 × 1920, 19.9 ms a frame, which missed every other
+refresh.
+
+**`GameEnvironment` (`world/game_environment.gd`) is the one place a graphics option reaches the world.** It is the script on
 every `WorldEnvironment` (the shared night, the tower hall), holds an exported `lamp` and `hazy`, and
-on `_ready` and on every `Settings.changed` writes `ssao_enabled`, `glow_enabled`, `fog_enabled`,
-the light's `shadow_enabled` and the `brushwork` shader global (§18). The authored environments carry the richer look — SSAO, bloom, ACES
+on `_ready` and on every `Settings.changed` pushes the options at the environment, the moon and
+the renderer (`apply_settings()`, the table above). The shadows' reach is a share of what the
+scene was authored with, and the haze is switched only where the scene had it (kept in the
+environment's own meta, since every scene that wears the night shares the one resource). The authored environments carry the richer look — SSAO, bloom, ACES
 tonemapping and a touch of contrast and saturation — and the toggles only switch parts of it off.
 It also lays the place's **vignette**: a `CanvasLayer` at layer −1 (over the 3D, under every
 interface) with a `ColorRect` running `assets/shaders/vignette.gdshader`, its strength and tint
@@ -476,7 +525,8 @@ Nobody moves during a fight; the fallen keep their places, a companion lying whe
 **A line longer than the stage is wide stands closer to fit it** (`LINE_SPAN`, 24 m: five allies,
 with a creature summoned, stand 4.8 m apart). The Formation also stands the animals that fight
 beside their Hunters (`escort()`; §13): a `Creature` a step behind and to one side of its Hunter's
-seat (`ESCORT_BACK`, `ESCORT_ASIDE`), which takes no place in the line, walks on with its Hunter,
+seat (`ESCORT_BACK`, `ESCORT_ASIDE`; an ally's stands on their left, away from the camera, which
+looks over their right shoulder), which takes no place in the line, walks on with its Hunter,
 and leaps at whoever it is sent to bite and back (`pounce()`).
 
 **Where a unit stands is never a rule.** There is no reach and no adjacency: any action can be aimed
@@ -670,7 +720,9 @@ where the acting says:
 | `IN_PLACE` | The action plays where the actor stands | `STRIKE_SHARE` of the way through it |
 
 A reaction with nobody acting it (a burst, a turn's upkeep) keeps its short beat; a companion's bite is a pounce (`pounced`, `POUNCE_TIME` each way, the bite landing as it arrives); one that is
-someone's blow from afar (Elinor answering a blow on the enemy she marked) looses a bolt that lands with it.
+someone's blow from afar (Elinor answering a blow on the enemy she marked) looses a bolt that lands with it —
+unless they already stand at the target (`_within_reach()`: she ran in to strike it herself), when the seat the bolt
+would leave from is empty and the answer is a second swing where she stands (`EntityView.strike()`).
 
 **Staging is marks on a clock, never an `await`.** When a job first moves, `_stage()` works every
 moment out — `strike_at`, `loose_at`, `land_at`, `back_at`, `wind` — from the clip's length
@@ -801,7 +853,9 @@ frame found by search rather than by hand: close behind the ally and to their ri
 screen standing just right of them at their shoulder, the enemies ahead. `RoomShot.solve()` tries
 seats from 4 m back outward (`BACKS`), looks down from 8° to 20°, turns either side, the screen
 at the shoulder or a little higher and at three scales, and takes the first shot in which the
-ally's head is in frame, the screen stands whole between the turn order and the party's cards
+ally's head is in frame on its left third (`SITTER_RIGHT`: with the seat `room_side` 1.75 m to
+their right, the ally stands at the bottom left and the frame's middle is the enemies'), the
+screen stands whole between the turn order and the party's cards
 (`ROOF`, `FLOOR`) clear of the ally's upper body, and every enemy stands whole in frame under the
 round label with **its body, plate and intent clear of the screen** (`label_extent()` of its
 `EntityView`, at their own size on screen) — first asking also that no other ally shows, then
@@ -812,7 +866,7 @@ how big the plates are: `_refresh_room()` hashes them), and takes about a tenth 
 one. `board_frame()` and `board_metres()` hand the `CommandScreen` where to stand and how large.
 **While the ally aims** an action (`take_aim()`, driven by the controller's `picked`) the command
 screen is gone and the camera draws in behind their shoulder as if helping them sight it
-(`aim_back` 3.75 m, `aim_side` 1.25 m, `aim_high` 2.1 m), looking straight at the chest of
+(`aim_back` 3.75 m, `aim_side` 1.75 m, `aim_high` 2.1 m, which keeps them on the left of the frame), looking straight at the chest of
 whatever they aim at (`Battle._lean()` follows the target), which swings round with the aim. An action that starts playing takes it
 back over the shoulder (`over_back`, `over_side`, `over_high`), leaning at the target. **While an
 ally's action is acted out it chases** (`chase()`, `_chase_shot()`): right behind an ally running in
@@ -998,8 +1052,12 @@ archetypes bring none, so nothing rides without a Knight's Passive).
 
 **The bodies.** A `Creature` (`characters/creature.gd`) wears a Beast: fitted to its length,
 turned to face -z, walking or running by the pace it measures itself at (as an Avatar does), with
-`act()` (a strike, a flinch), `fall()` and `rise()`, tinted, faded and flashed like the bodies
-beside it, and `seat_point()`, the saddle, read off the bone that carries it. An `Avatar` rides
+`act()` (a strike, a flinch; asked again while it plays, the clip starts over), `fall()` and `rise()`, tinted, faded and flashed like the bodies
+beside it, and `seat_point()`, the saddle, read off the bone that carries it and raised by the
+Beast's `seat_rise` to its back. **It swims** (`afloat`): its feet hang `Beast.swim_sunk` under
+the surface (`swim_depth()`), it paddles with its `swim` clip (the walk, slowed, until an animal
+has one of its own) and bobs; `Avatar._float()` sinks a mount or a shape to that depth under its
+rider, who stays in the saddle above the water, and a `Companion` does the same for itself. An `Avatar` rides
 one (`ride()`, `dismount()`, `unhorse()`: the mount stays down where it fell, cut loose from the body's frame, and fades): its hips
 are kept on the seat as the gait moves it (`_sit()`), it plays the library's seated `Driving`
 loop, hands out as on reins, and `RideModifier` (`characters/ride_modifier.gd`) turns its thighs
@@ -1061,7 +1119,7 @@ shape)`, from `Overworld._rally()` for the leader and `FollowerGroup.form(leader
 afield)` for the others; the tower and the loft form the trail without `afield`, so indoors the
 party is only its people, on foot). Told the same again it stays as it is, so a leader who got
 down, or took their shape, is not put back when the trail re-forms after a fight. `saddle()` puts it on a mount: `gait()` a quarter
-faster (not while swimming, when the mount is out of sight and the rider swims alone), the jump a quarter higher, no dash and no slide, and `_reined()` in place of the grip —
+faster (not while swimming, when the mount swims under its rider no faster than a person), the jump a quarter higher, no dash and no slide, and `_reined()` in place of the grip —
 its way comes round toward where it is asked to go at `MOUNT_STEER` and its pace gathers and is
 given up over a moment, so it turns in an arc as a horse does (a follower's mount answers the
 rein more readily, `rein()`, since it has a place to keep). `take_shape()` changes it into its
@@ -2613,7 +2671,7 @@ Every number here exists to be overwritten.
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
 | The continent / tower hall | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / 40 × 20 m |
 | Exploration camera | 14° over the horizon, 45° around to start, 13 m back (5 m at the lowest tilt, a quarter longer looking down), FOV 55°, looking 2.4 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm pulled in against the ground at once, let out at 2 a second, never under 0.35 m over it; the see-through opening once 6 of 9 rays to the leader meet something solid, shutting 0.75 s after the view clears; the circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet |
-| The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA on (Smooth edges), never TAA |
+| The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
 | The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |
 | The placeholder continent | 4097 × 4097 samples at 0.5 m, down to −30 m, in the camera's frame. **Coast**: one smooth union (140 m) of three regions, wandering ±22 m with ±12 m bays and 34 m coves, the sea at −11 m; outside the desert a rocky side save in the coves (where the cove noise is under about −0.2) and within 60–130 m of a river's mouth: a 12 m shoulder dropping 0.3 of the height, a face running 0.45 of its height (at least 6 m tall), limestone faces every 16 m along it; a beach of a 7 m low beach rising 0.6 m and a high beach no steeper than 0.2; a shelf 3 to 30 m wide easing down to 0.9 m deep, a 12 to 40 m drop-off to 8 m, the seabed 19 m under the sea 45 m further. **Desert**: an ellipse 390 × 320 m round (60, 0); a flat plaza 16 m round the tower easing into the dunes over 20 m; sharp-crested dunes 28 m apart (a 17 m cross-set at 0.35), ±0.35 m near the tower rising to ±1.1 m; five fields of big dunes to 8 m and three flats of crescent dunes to 4.5 m, most toward the right; four dry lakes at −0.5 m crusted with salt; seven pools; a river 12 m wide from a spring to the south coast; six clusters of rock meshes, mains 12–22 m in radius and 10–18 m tall, each on a mound of fallen rock. **Mountains**: an ellipse 380 × 330 m round (−620, 0); foothills 14 m rising to peaks of 62 m; valleys along three trails and their connectors, floors 22 m wide graded at most 0.08, a 3.6 m path down the middle and grass on the floor (life 0.66, earth 0.46, path 0.3), opening into seven basins 60–68 m across (two holding tarns); the walls ramping over 26 m to at most 7 m above the floor, then no steeper than 0.55; crags every 18 m on faces steeper than 1, kept 36 m off the paths. **Forest**: an ellipse 430 × 560 m round (−1090, 0); hills to 9 m on a 6 m base, life 0.78; two rivers 10–12 m wide. **Rivers**: water 1.2 m under the lowest land near the course (0.5 m in the desert), never rising downstream, smoothed 8 times; 1.25 m deep, 0.5 m at the mouth, banks 0.45 m over the water; an outfall easing over 60 m into the sea; a course point every step where the water falls 0.25 m. **Regions** warped 80 m, blended over 35 m |
@@ -2638,7 +2696,7 @@ Every number here exists to be overwritten.
 | The silhouette cut | Everything inside the pyramid from the camera to the leader: 0.9 m each side, from 0.5 m (the knees) to 2 m over their feet, more than 0.6 m nearer the camera than they are; always on while they walk |
 | The ground's hole | Besides the cut: 3.5 m around the line from the eye to the leader's chest (1.2 m up), from 0.5 m above their feet, once the ground hides both chest and head; opens and shuts at 4 a second |
 | Vignette | 0.3 toward the corners, from 55% of the way out |
-| Battle camera | Wide shot 17 m back (the run-in and the victory), FOV 55°; shoulder shot as an action plays 6.5 m back, 2.25 m up, 2.75 m to the right, looking 10 m ahead along the line to the enemies at 1.5 m up; the room shot (`RoomShot`) from 4 m back out to 26 m, 1 m to the right and 1.9 m up growing by 0.15 and 0.25 a metre back, looking down 8° to 20° in steps of 2°, turned up to 30° right or 12° left, the command screen's corner 0.45 m right of the ally, 0.6 m ahead and 1.55 m up (or 0.25 m higher), turned 16°, at 1, 0.9 or 0.8 of the screen's pixels, kept under 0.17 of the height (the enemies' plates under 0.15), over 0.86 (the party's cards), 12 px from any enemy, and with no other ally in the shot out to 8 m back; an enemy seen from 12 m beyond the party (16 m least) and 7 m up, aimed 30% back toward them; easing 5 per second; the chase 5 m behind a running ally, 1 m to their right and 2 m up, or 2.5 m behind a bolt and 0.5 m over it, easing 10 per second |
+| Battle camera | Wide shot 17 m back (the run-in and the victory), FOV 55°; shoulder shot as an action plays 6.5 m back, 2.25 m up, 2.75 m to the right, looking 10 m ahead along the line to the enemies at 1.5 m up; the room shot (`RoomShot`) from 4 m back out to 26 m, 1.75 m to the right and 1.9 m up growing by 0.15 and 0.25 a metre back, looking down 8° to 20° in steps of 2°, turned up to 30° right or 12° left, the command screen's corner 0.45 m right of the ally, 0.6 m ahead and 1.55 m up (or 0.25 m higher), turned 16°, at 1, 0.9 or 0.8 of the screen's pixels, kept under 0.17 of the height (the enemies' plates under 0.15), over 0.86 (the party's cards), 12 px from any enemy, and with no other ally in the shot out to 8 m back; an enemy seen from 12 m beyond the party (16 m least) and 7 m up, aimed 30% back toward them; easing 5 per second; the chase 5 m behind a running ally, 1 m to their right and 2 m up, or 2.5 m behind a bolt and 0.5 m over it, easing 10 per second |
 | Battlefield | Two lines 12 m apart, 4 m between neighbouring enemies and 6 m between allies (more for a bigger body); the footprint 20 × 24 m |
 | Party spacing | Yield inside 1.6 m, stepping aside at 0.75 × the leader's speed |
 | Tower stair | Emerges at z 6, climbs 8 m over 16 (26.6°), the deck 28 × 20 m, the bar lifts at tower level 2 |
@@ -2759,8 +2817,10 @@ them, or the ones named). The runner registers each probe as the last autoload, 
 time — never a frame count, since headless frames spin at about 5 µs each while a scene loads on
 its thread, and a probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time
 cap for the same reason — restores `project.godot` even when a run fails — and the player's own settings
-file and save slots, which the probes write to as they test the menus — and reports each probe's
-checks and any script errors. It passes 974 checks today. **Do not run it while the game is being
+file and save slots, which the probes write to as they test the menus (kept beside the player's data
+in `.probe_backup`, not under `/tmp`, so a run cut short by a restart is put back by the next one
+before it does anything else) — and reports each probe's
+checks and any script errors. It passes 986 checks today. **Do not run it while the game is being
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 

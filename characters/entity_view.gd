@@ -207,6 +207,13 @@ func play_action(action: Action, order: Order = null) -> float:
 		return 0.0
 	return body.play_mood(Entity.mood_of(action, order))
 
+# Plays the body's strike, whatever the action calls for, and returns how long it runs: a blow
+# struck where the body already stands beside its target.
+func strike() -> float:
+	if not entity.alive():
+		return 0.0
+	return body.play_mood(&"strike")
+
 # How long the body's animation for an action runs, playing nothing.
 func action_time(action: Action, order: Order = null) -> float:
 	if action == null or not entity.alive():

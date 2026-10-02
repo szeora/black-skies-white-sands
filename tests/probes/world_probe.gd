@@ -943,6 +943,30 @@ func _check_ways(world: Overworld) -> void:
 		await get_tree().physics_frame
 		peak = maxf(peak, hero.global_position.y - ground)
 	_expect(peak > 1.8, "and jumps higher from the saddle: %.2f m" % peak)
+	await _frames(40)
+	var sitting: float = _hips_of(hero.body) - hero.global_position.y
+	_expect(sitting > 1.75 and absf(_hips_of(hero.body) - hero.body.steed.seat_point().y) < 0.05,
+			"sitting on the horse's back, not in it: the hips %.2f m over the ground" % sitting)
+	var dry: Vector3 = hero.global_position
+	var shore: Vector3 = _waterline(world, Vector3(1.0, 0.0, 0.0))
+	var deep: Vector3 = shore + Vector3(24.0, 0.0, 0.0)
+	var surface: float = world.sea.surface_at(deep.x, deep.z)
+	hero.global_position = Vector3(deep.x, surface, deep.z)
+	hero.reset_physics_interpolation()
+	await _frames(150)
+	var animal: Companion = world.followers.companions()[0] \
+			if not world.followers.companions().is_empty() else null
+	_expect(hero.swimming and hero.body.steed.visible and hero.body.steed.afloat
+			and hero.body.steed.global_position.y < surface - 0.5
+			and _hips_of(hero.body) > surface,
+			"in deep water the horse swims under its rider, who stays in the saddle above it")
+	_expect(animal != null and animal.creature.afloat and absf(animal.global_position.y
+			- (surface - animal.creature.swim_depth())) < 0.3
+			and String(animal.creature._player.current_animation).ends_with("Walk"),
+			"and the Hunter's animal swims beside her, its head over the water")
+	hero.global_position = dry
+	hero.reset_physics_interpolation()
+	await _frames(60)
 	var press: InputEventAction = InputEventAction.new()
 	press.action = &"feature"
 	press.pressed = true
@@ -982,6 +1006,11 @@ func _check_ways(world: Overworld) -> void:
 	_expect(not hero.riding() and world.followers.summoned().is_empty(),
 			"and back in their own kit, the leader walks and nothing is summoned")
 	pass
+
+# Where a body's hips are, in the world.
+func _hips_of(body: Avatar) -> float:
+	var bone: int = body._skeleton.find_bone(&"Hips")
+	return (body._skeleton.global_transform * body._skeleton.get_bone_global_pose(bone).origin).y
 
 # How many frames the leader takes to come about: running one way, then asked the other.
 func _turn_about(hero: PlayerBody) -> int:

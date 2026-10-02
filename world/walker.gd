@@ -138,7 +138,7 @@ func shaped() -> bool:
 	return guise != null
 
 # How much faster than on its own feet the walker goes as it is: on a mount (but not swimming,
-# when the rider swims alone), or in a shape.
+# when the mount swims no faster than a person), or in a shape.
 func gait() -> float:
 	if riding() and not swimming:
 		return MOUNT_PACE

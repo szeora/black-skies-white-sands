@@ -3,10 +3,11 @@ extends Resource
 
 # A creature that is not a person: a Knight's mount, a Hunter's companion, a Druid's shape. It is
 # the model, how long it stands from nose to tail, which of its clips is which, how fast its walk
-# and its run carry it at their own speed (so its legs keep time with the ground), and where a
-# rider sits on it. A `Creature` wears one. Every one in the game today is a placeholder: each
-# Character is to have their own (GAME.md, Archetypes), and what an archetype's Passive names is
-# only what stands in until they do.
+# and its run carry it at their own speed (so its legs keep time with the ground), how deep its
+# feet hang under the surface while it swims, and where a rider sits on it. A `Creature` wears
+# one. Every one in the game today is a placeholder: each Character is to have their own
+# (GAME.md, Archetypes), and what an archetype's Passive names is only what stands in until
+# they do.
 
 # =================================================================================================
 # ELEMENTS
@@ -25,8 +26,9 @@ extends Resource
 @export var run_from: float = 3.5
 @export var clips: Dictionary[StringName, String] = {
 	&"idle": "Idle", &"walk": "Walk", &"run": "Gallop", &"jump": "Gallop_Jump",
-	&"strike": "Attack", &"hurt": "Idle_HitReact_Left", &"fall": "Death",
+	&"strike": "Attack", &"hurt": "Idle_HitReact_Left", &"fall": "Death", &"swim": "Walk",
 }
+@export var swim_sunk: float = 0.75
 
 # -------------------------------------------------------------------------------------------------
 
