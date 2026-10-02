@@ -147,8 +147,9 @@ has something on its Skills page today.
   on Aeron's griffin), and the mount waits where the Knight dismounts.
   *Built:* every Knight in the party rides, the leader or not: a quarter faster, jumping a quarter
   higher, steered like a horse (it comes round in an arc and gathers its pace, and neither dashes
-  nor slides), down and up again at the feature key (F, or Square). *Not yet:* the mount waiting
-  where it was left (it goes when the Knight gets down), and a glide.
+  nor slides), down and up again at the feature key (F, or Square), and the mount swims under
+  its rider where the water is deep. *Not yet:* the mount waiting where it was left (it goes
+  when the Knight gets down), and a glide.
 - **Skill — Charge** (2 Power, one enemy, Strength). Rides the target down, and through it into
   the enemies standing either side for half. If the target falls the charge carries on to the next
   enemy in the line. *Empowered (2 Essence):* rides the whole line down at full strength.
@@ -249,8 +250,8 @@ has something on its Skills page today.
   Hunter's Dexterity).
   *In the world:* it walks beside the party, digs up what is buried nearby, and bristles at a pack
   lying in wait (a Golem that looks like a boulder is one).
-  *Built:* it keeps beside its Hunter wherever they walk, leader or not. *Not yet:* digging and
-  bristling.
+  *Built:* it keeps beside its Hunter wherever they walk, leader or not, and swims where the
+  water is too deep for it to stand. *Not yet:* digging and bristling.
 - **Skill — Sic** *(in the game as written)* (2 Power, one enemy). Sets the companion on an enemy
   until it falls: it bites at the start of each of the Hunter's turns, and that enemy's Actions
   aimed at anyone but the Hunter deal a quarter less. *Empowered (2 Essence):* every bite lays 1

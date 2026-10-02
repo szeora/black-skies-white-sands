@@ -3,8 +3,10 @@
 The map of the game: every layer, every system, and the contracts between them. Read `CLAUDE.md` for
 how we work and the `godot-developer` skill for the house style; this document describes what exists.
 **The design is `documents/GAME.md`** (Roberto's). `documents/RPG (Obsolete).md` is the design
-before the rework, kept as his reference and followed by nothing. `documents/KITS.md` writes out
-the placeholder kits the game plays today; Roberto is remaking the kits, so it will be replaced.
+before the rework, kept as his reference and followed by nothing. `documents/CHARACTERS.md` is
+his too: the 24 companions, their stories and their own Actions. `documents/KITS.md` writes out
+the kits the game plays today and the draft of the rest, which waits on his review.
+`documents/ROADMAP.md` is what is built, in order, and what is not.
 
 **What belongs here, and what does not.** Every function in the project carries a brief comment line
 directly above it, so what one function does is written beside it and cannot drift. This document is
@@ -28,8 +30,9 @@ A fantasy RPG on a white-sand desert under a black sky.
   round the tower, rocky mountains off to its left cut by trails, and a Mediterranean forest beyond
   them, the whole continent standing over the sea on limestone sides the way the Amalfi Coast
   does, and coming down to it only where sand meets it. The party jumps, dashes (in the air too), runs, slides and swims, and
-  lingers when the leader stands a while. The Dreamer starts alone and meets the others out here: recruits wait in the sands,
-  NPCs talk and serve, packs of Nightmares wander or patrol, see the party in a cone and run it
+  lingers when the leader stands a while. The Dreamer sets out with three of the Humans; for this phase of development every
+  other companion waits on the roster at the tower and nobody stands in the world to be met
+  (GAME.md has recruits in the sands and NPCs who talk and serve, and the scenes for both exist). Packs of Nightmares wander or patrol, see the party in a cone and run it
   down, and in the mountains some lie in wait disguised as boulders.
 - **Battle.** Touching a pack starts a turn-based fight right there, in the manner of Clair
   Obscur: Expedition 33 — the party in a line on one side, its enemies in a line on the other, the
@@ -3070,7 +3073,7 @@ The tree is grouped **by layer**, and a folder's general script sits at its root
 
 ```
 core/        game_state.gd  save_manager.gd  save_data.gd  scene_manager.gd/.tscn
-             settings.gd  audio_manager.gd  state.gd  state_machine.gd
+             settings.gd  graphics.gd  audio_manager.gd  state.gd  state_machine.gd
              physics_layers.gd  ground_ray.gd  atomic_file.gd  dev_monitors.gd
              library/     start.tres (the starting run: the Dreamer and all 24, the Humans first)
 actions/     action.gd  order.gd  outcome.gd
@@ -3170,8 +3173,8 @@ interface/   skin.tres  palette.gd  widgets.gd  focus_keeper.gd
              pause/       pause.gd/.tscn  menu_tab.gd  tab_strip.gd  settings_window.gd/.tscn
                           tabs/  sheet (the Party page)  inventory  journal  map  system (.gd/.tscn)
                                  flip_card.gd (the Party page's cards)
-             settings/    page.gd  sound  looks  keys (.gd/.tscn) — shared by System and the
-                          title's settings window
+             settings/    page.gd  sound  looks  keys  language (.gd/.tscn) — shared by System
+                          and the title's settings window
              dialogue/    conversation.gd/.tscn  bust.gd/.tscn
 dialogue/    line.gd  dialogue.gd
              library/     greeting.tres  banter_road.tres  banter_rest.tres (placeholders)
@@ -3181,7 +3184,7 @@ assets/      fonts/       Spectral-Regular.ttf  Cinzel-Black.otf
                           sounds made here + SOURCE.md
              shaders/     spark  lurking_shadow  night  night_sky  sand  water  water_stars
                           rim  wet  vignette  grass  meadow  rock  foliage  shadow_proxy  flap
-                          (.gdshader)
+                          grayscale (.gdshader)
                           noise  wind  swash  water  night_sky  rock  blade  paint  dressing  sight
                           (.gdshaderinc, shared)
                           ripples  sand_marks  grass_bend (.glsl, the scrolling fields)
@@ -3200,7 +3203,8 @@ assets/      fonts/       Spectral-Regular.ttf  Cinzel-Black.otf
                                         world_map.png (the aerial sheet, re-rendered from
                                         overworld.tscn)
 documents/   GAME.md (the design)  RPG (Obsolete).md (the design before it, for reference)
-             KITS.md (today's placeholder kits)  ARCHITECTURE.md  ROADMAP.md
+             CHARACTERS.md (the companions)  KITS.md (today's kits and the draft of the rest)
+             ARCHITECTURE.md  ROADMAP.md
              TERRAIN.md (the heightmap guide)  .gdignore (kept out of the game's resources)
              references/  Class Cards (PT BR).pdf  Combat Interface.png (the battle mockup)
 tests/       run.sh  probes/  (the committed probe suite, §22)  doccheck.py  strings.py

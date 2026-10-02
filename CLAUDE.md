@@ -73,7 +73,7 @@ fiction as display text.
   and the CLI is not. Pushing, pulling and PRs happen in GitHub Desktop until that is sorted, so
   never report a push as landed from the CLI — you cannot see it.
 - **Commits read `[Tag] Title Case Words`** — a bracketed tag naming the batch, then a short title
-  with every word capitalised but the connectors: `[Version 0.1] Functional Gameplay`,
+  with every word capitalised but the connectors: `[Version 0.0.1] Functional Gameplay`,
   `[Renaming] API Methods and Variables`. A whole branch shares one tag; detail goes in the body.
 - **Placeholder names are mine to invent and his to replace.** Characters, abilities, items, floors
   and omens all carry obvious placeholder names today.

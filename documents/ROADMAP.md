@@ -11,6 +11,18 @@ overrides anything here.
 
 ## Already built
 
+**Version 0.0.2, Mechanics Rework, closed in October 2026.** It is everything since
+`[Version 0.0.1] Functional Gameplay`: the `rework` branch (the game rebuilt on GAME.md), the
+`world` branch (the continent, the camera, the water and the night) and the `combat` branch (the
+battle as it plays now, the kits' shape, the four ways of playing, the menus and the graphics
+options), each merged into `main`. **Combat is done for now**: what it still lacks is written
+under §3, §4 and §7b, and most of it waits on Roberto's review of the kits.
+
+The list below runs in the order things were built, and a later entry overrules an earlier one:
+the first rework's Spells, Defiances, Energy and reaction table, the eight-area court before it
+and the command ring after it are all gone, each replaced further down. `ARCHITECTURE.md`
+describes only what stands today.
+
 The rework (September 2026) rebuilt the game on `documents/GAME.md`, which replaced the RPG
 document (kept as `documents/RPG (Obsolete).md`):
 
@@ -471,6 +483,31 @@ side of a frame measures 0.14–0.34 ms against a 16.7 ms budget, so the caches 
 hundredths of a millisecond in exchange for cache-invalidation bugs. **`Tactics.plan()` at 414 µs a
 call is the one real hot spot** and wants its own pass with before-and-after timings.
 
+**The best-practices pass** (September 2026, on the `combat` branch), a review of the whole
+codebase against the engine's own guidance: GDScript warnings at zero with typing enforced by
+the engine; saves and settings written so a crash cannot tear them; every hold on the player
+owned by whoever took it; a controller coming loose pauses the game; the walker's states typed;
+one sound a key a frame; scenes loaded on a worker thread behind the fade; the battle's site a
+class of its own; what a combatant is kept apart from how it looks; monitors of the game's own
+in the debugger; denser grass for what it cost before; the ground's cells streamed ahead of the
+party; **a string table** for every word a player reads, rules text built as whole sentences,
+and a language setting; and the companions under their final names.
+
+**The mechanics rework** (September and October 2026, GAME.md as Roberto rewrote it): Energy,
+Spells and Defiances gone; every action paid in **Power**, refilled each turn, with **Essence**
+turning one into its empowered form and **Guard** taking a share off every blow; nothing rolled
+but criticals; elements that do nothing until a fourth stack **bursts** them into a blow and a
+Condition, in place of the reaction table; **enemies declaring their whole turn**, each step
+worked out on the field the one before leaves. Round it: the pause menu as an overlay over the
+running world, pages chosen from it; a title that is the world itself, the last party standing
+on a ledge; the battle's commands on **a screen standing in the scene beside the acting ally**,
+the camera finding by search the shot that keeps every enemy clear of it; aiming with nothing
+else on screen, Empower a toggle on the menu; Nightmares on the mannequin in black; heads that
+turn to what matters; a Party page of portraits, flip cards and five ring slots, an Inventory
+with a reel of Characters; **actions acted out** by how they are delivered (a run in and a
+swing, or a cast and a bolt), staged as marks on a clock; and the four Humans' own Actions as
+CHARACTERS.md writes them.
+
 **The kit rework** (October 2026, Roberto's shape): no Attack; a Character's own Actions (four at
 most), Skills on a page of their own (two from the class, one from each archetype), and Passives
 (two from the race, one from each archetype), so a full character has four of each; the races'
@@ -527,7 +564,8 @@ Smith join through quests), and sprite animation (the game is 3D now).
    map, and one shared set of clips plays on all of them (`assets/models/mixamo/SOURCE.md`). What
    is left is Roberto's first rigged character from Blender (glTF), a Mixamo-style export guide for
    it, the battle clips (`strike`, `cast`, `fall`, `cheer`) from Mixamo or his own hand, and models
-   for the Nightmares, who still wear capsules.
+   for the Nightmares, who wear the mannequin in black until they have their own, and for the
+   mounts, companions and shapes (a horse, a wolf and a stag stand in).
 2. **Roberto's terrain, then streaming.** The pipeline exists (architecture §15a): his terrain is a
    drop-in replacement of `world/terrain/height.exr`, `ground.png` (its alpha the region), the
    rivers' courses and the rock meshes' layout — S, whenever he has one, plus re-rendering the map
@@ -546,12 +584,13 @@ Smith join through quests), and sprite animation (the game is 3D now).
 4. **Sound** — the `AudioManager` boots with CC0 placeholders for every key it calls, crossfades its
    music, runs an ambience bed per place and plays per-material footfalls
    (`assets/audio/SOURCE.md`); what is left is **real audio and a mix**, which is Roberto's.
-5. **Battle staging** — the walk-on, the victory beat and the camera push are in. What remains is
-   the models themselves: they should walk, swing and flinch in the shoulder shot. The **timing
-   seam** is in place — the runner asks `EntityView.action_time()` for the length of the action's
-   animation and sets every moment of the action by it as marks on the job's clock (the run in, the
-   blow part of the way through the swing, the run home; ARCHITECTURE.md §8), so a real clip only
-   has to be as long as it is. The placeholder lunges, rises and nods live in `Avatar.play_mood()`.
+5. **Battle staging** — built on the mannequins: the walk-on, the victory beat, the run in, the
+   swing, the hit-stop, the jump back, the cast and its bolt. What remains is the real models and
+   their clips. The **timing seam** is in place — the runner asks `EntityView.action_time()` for
+   the length of the action's animation and sets every moment of the action by it as marks on the
+   job's clock (the run in, the blow part of the way through the swing, the jump back;
+   ARCHITECTURE.md §8), so a real clip only has to be as long as it is. The placeholder moods
+   live in `Avatar.play_mood()`.
 
 ## 2. Dialogue, NPCs and quests — M–L
 
@@ -570,8 +609,8 @@ Husk Pack apart in one round before): Skills add half their attribute, Nightmare
 (Husk 48, Wraith 36). The difficulty of a
 fight still comes from **which foes are in it**, never from scaling.
 
-When it runs: a full pass over classes, archetypes, races, rings, element stacks and reactions,
-Defiance values, Nightmares and encounters, with simulated fights (the probes can autoplay hundreds of battles headless) and a
+When it runs: a full pass over classes, archetypes, races, rings, elements and their bursts,
+empowered forms, Nightmares and encounters, with simulated fights (the probes can autoplay hundreds of battles headless) and a
 written proposal for Roberto: expected damage per turn, time-to-kill, pool budgets per rest, and the
 outliers.
 
@@ -579,10 +618,11 @@ outliers.
 
 **Combat is combat** — Roberto's call: no objectives beyond the fight itself for ordinary battles.
 `ObjectiveEliminate` and `ObjectiveWipe` are all the goals there are. The depth now comes from the
-kits, the elements and the Defiances rather than from where anyone stands.
+kits, the elements and their bursts, and what the enemies declare, rather than from where anyone
+stands.
 
 - **Harder foes further out** — M, and **authored, not scaled**: new Nightmares and new encounters
-  placed deeper in the sands, each with its own actions and Defiances. The brains are ready.
+  placed deeper in the sands, each with its own Actions. The brains are ready.
 - **Elites and affixes** — M, the cheapest content multiplier: a modifier rolled onto a pack
   (Scorched, Warded, Swift, Hollow), chosen per encounter rather than per metre.
 - **Pack leaders** — S, on top of the brains: a foe whose fall rattles the rest of its encounter.
@@ -599,7 +639,8 @@ kits, the elements and the Defiances rather than from where anyone stands.
   left it, and a glide; a companion that digs and bristles at a pack lying in wait; a summoned
   creature sent ahead; a shape that climbs or glides; the Knight's Charge as drafted (it plays
   its stand-in); a kit of its own for a summoned creature, in place of its two placeholder
-  Actions; hooves' prints in the sand (a mounted or shifted body leaves none).
+  Actions; hooves' prints in the sand (a mounted or shifted body leaves none); a swimming clip
+  for each animal (they paddle with their walk, slowed).
 - **Models and animations for every kit** — L, Roberto's and an artist's: every character needs a
   look for every archetype they could take (Elinor riding her lioness as a Knight, Idris a horse).
 - **Effects as parts** — M: `Ability` is a fixed pipeline of some forty optional verbs; the drafted
@@ -675,16 +716,26 @@ trees and plants in `world/terrain/scatter/` — and the taste is his. **Still o
   at a time: the terrain's shading is the largest single cost (about 17 ms of the desert's frame;
   a flat material there draws it in 15), then the scatter (about 14 ms in the forest), then the
   terrain's shadow pass in the forest; the cascades (four or two) cost about 3 ms, as TAA did before
-SMAA replaced it. In
+SMAA replaced it. **The graphics options pass re-measured the Tower's frame only** (architecture
+§4, Settings): there the cost is the lines drawn, the shadow map's size and the screen-space
+lighting, and drawing the ground last, a depth-only ground in the shadow pass and a slower
+light update saved nothing; the forest was not measured again. In
   order of what they would give: **a far path for the ground's shader** (past a few tens of
   metres skip the ripples, grain, specks, stones and salt plates, which are finer than a pixel
   there anyway, and the limestone photograph); **impostors**, a tree past about 40 m drawn as a card
   baked from its model; the terrain casting shadows only near the camera; and Roberto's own trees
   built to a vertex budget. Entering a region first time also stalls for its pipelines; warming
   them at load (a hidden frame of every material) would hide it.
-- **Ambient occlusion is off by default** — cost about 6 ms a frame everywhere, and darkened what
-  the lighter night was meant to lift. A settings file saved before keeps its own choice; the
-  toggle is in Settings, Looks.
+- **Ambient occlusion is off under Ultra** — it darkened what the lighter night was meant to
+  lift, and alone it pays for the normal prepass (2 to 5 ms at High; beside Ultra's other
+  lighting, a quarter of a millisecond). It is an option of its own on the Graphics page.
+- **Left from the graphics options pass** — S each: whether the faint stars still blink in play
+  now that each is at least a pixel wide (Roberto's eye; the floor is one number, `STAR_FLOOR`);
+  the same floor for the stars the water gives back; motion blur, film grain and depth of field,
+  which were not added; and ideas read off the code and never measured — hiding the sea's sheet
+  inland (it copies the screen every frame), choosing the grass's tiles a block at a time when
+  the camera turns, and idling the ripple and print simulations when nothing has touched them.
+  **The depth prepass stays on**: the one run with it off ended with the Mac restarting.
 - **A fight starts dry** — S: a wet walker's battle unit is a fresh body; carrying `wetness` over
   into the fight is a copy at staging.
 - **The regions' looks and numbers** — Roberto's: every colour, density and size in the scatter's
@@ -790,18 +841,18 @@ Small, specific, and easy to lose track of otherwise:
 
 - **The kits are a draft.** Every race's, class's and archetype's entry in `documents/KITS.md` is
   mine and waits on Roberto's review; the races' Passives and the classes' Skills are built as
-  drafted, the archetypes' Skills are stand-ins, their Passives (save Foresight) are not built.
+  drafted, the archetypes' Skills are stand-ins, and five of their Passives are built (Foresight
+  and the four ways of playing), the other nineteen drafted only (§4).
   Each action is one `.tres` on the one `Ability` type, so a remade kit lands file by file; the kits
   and rules probes then need their expectations rewritten with it.
 - **The battle menu names its keys in words** ("1", "Square", "L2") until the button icons arrive
   as art (`Settings.prompt_for()`, which already switches with the device in hand).
-- **The archetypes' Passives carry their stand-in's text** on the Party page's cards only where one
-  is built (Foresight); the others show nothing until they exist.
+- **The archetypes' Passives carry their text** on the Party page's cards only where one is built
+  (Foresight and the four ways of playing); the others show nothing until they exist.
 - **The Merchant and the Smith stand open.** They are meant to be won through quests; quests are
   not built yet (§2), so for now both trade from the first visit.
-- **`Tactics.plan()` was rewritten for lineups** and has not been timed since: with no areas to
-  weigh it should be cheaper than the 0.3–0.45 ms it cost before, but that is a guess until a probe
-  measures it.
+- **The planner is timed every turn** (`Tactics.last_plan_ms`, the `plan_ms` monitor): a unit
+  plans and declares its whole turn in a few milliseconds, and the combat probe fails over 12.
 - **Three authored brains are unwired** — nothing references
   `battle/tactics/{caster,mender,skirmisher}.tres`. They are content waiting for the encounters
   that will use them, not dead code; they stay until Roberto says otherwise.
@@ -820,8 +871,9 @@ Small, specific, and easy to lose track of otherwise:
   the Healer stands in the tower hall. A pack must stand where a
   fight's footprint (`Battle.FOOTPRINT`) lies dry and gentle from every side, which the terrain
   probe checks for each one.
-- **120 Hz screens.** A frame is about 11 ms, inside 60 Hz but not the 8.3 ms a 120 Hz screen asks;
-  a frame-rate cap in the settings would keep pacing even there.
+- **120 Hz screens.** A frame at High is about 9 to 10 ms, inside 60 Hz but not the 8.3 ms a
+  120 Hz screen asks; the Graphics page's frame-rate limit (30, 60, 120) and vertical sync keep
+  the pacing even there.
 - **The map sheet is a photograph** of the ground from above, re-taken by a throwaway render
   whenever the ground changes (last re-taken for the continent pass, in one shot, with the forest
   tinted greener afterwards so the regions read). Once Roberto iterates on
@@ -834,8 +886,8 @@ Small, specific, and easy to lose track of otherwise:
 
 - **Autosave discipline** — S: after each battle and on entering the world.
 - **String table** — built (architecture §17b): text goes through `tr()`, `locale/messages.pot`
-  is written by `tests/strings.py`. Left: a language setting, fragment-built rules text, and the
-  first translation, whenever there is one.
+  is written by `tests/strings.py`, rules text is built as whole sentences, and the settings
+  have a Language page. Left: the first translation, whenever there is one.
 - **Controller support** — built: every menu walks on the D-pad, the camera on the right stick,
   and the battle menu takes the same buttons a keyboard does. Left: rebinding a controller's
   buttons (only keys and mouse buttons rebind today), and button icons.
@@ -844,10 +896,10 @@ Small, specific, and easy to lose track of otherwise:
 
 ## If I had to pick an order
 
-**Roberto's review of the kit draft first**, and then the archetypes' ways of playing (§4), the
-companion and the mount before the summon and the shape; the balance review (§3) follows as soon
-as the numbers are his. Then **dialogue and quests** (§2): the biggest pillar still unbuilt, and what gates the
-Merchant and the Smith. **Graphics** (§7a) whenever Roberto wants them, and the button icons with
+Version 0.0.2 closed with the combat done for now (*Already built*). **Roberto's review of the
+kit draft** is what the rest of the battle waits on: the other nineteen archetype Passives (§4)
+and the balance review (§3) follow as soon as the kits and the numbers are his. **Dialogue and
+quests** (§2) are the biggest pillar still unbuilt, and what gates the Merchant and the Smith. **Graphics** (§7a) whenever Roberto wants them, and the button icons with
 them. The model pipeline the moment the first model arrives; Roberto's terrain whenever it exists,
 since it is a drop-in now; streaming only when the world outgrows one file. The rest follows
 whatever Roberto's design asks for first.
