@@ -43,6 +43,12 @@ func _ready() -> void:
 	hide()
 	pass
 
+# Steps between the page and its tab row before the focus moves on its own (TabStrip.steer()).
+func _input(event: InputEvent) -> void:
+	if visible and strip.steer(event):
+		get_viewport().set_input_as_handled()
+	pass
+
 # The shoulder buttons turn its pages while it is open.
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:

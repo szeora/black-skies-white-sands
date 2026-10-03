@@ -58,10 +58,6 @@ const PAD_AXES: Dictionary[int, String] = {
 }
 const STICK_PUSH: float = 0.5
 const STICK_LET_GO: float = 0.3
-const MENU_KEYS: Array[Key] = [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]
-const MENU_BUTTONS: Array[JoyButton] = [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN,
-		JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]
-const WALKING: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 
 const RENAMED_ACTIONS: Dictionary[StringName, StringName] = {&"slide": &"dash"}
 
@@ -430,40 +426,6 @@ func hint_for(action: StringName) -> String:
 			return _key_name(event as InputEventKey)
 	return prompt_for(action)
 
-# Whether an event is one the menus keep for themselves while the party walks under the pause
-# overlay: an arrow key or the D-pad.
-func is_menu_key(event: InputEvent) -> bool:
-	var key: InputEventKey = event as InputEventKey
-	if key != null:
-		return MENU_KEYS.has(key.physical_keycode if key.physical_keycode != KEY_NONE
-				else key.keycode)
-	var button: InputEventJoypadButton = event as InputEventJoypadButton
-	return button != null and MENU_BUTTONS.has(button.button_index)
-
-# Whether an event walks the party under the pause overlay: bound to walking (the keys, the left
-# stick either way it moves), and not one of the menu's own keys.
-func is_walk_event(event: InputEvent) -> bool:
-	if is_menu_key(event):
-		return false
-	var motion: InputEventJoypadMotion = event as InputEventJoypadMotion
-	for action: StringName in WALKING:
-		for bound: InputEvent in InputMap.action_get_events(action):
-			if is_menu_key(bound):
-				continue
-			var stick: InputEventJoypadMotion = bound as InputEventJoypadMotion
-			if stick != null and motion != null:
-				if stick.axis == motion.axis:
-					return true
-			elif bound.is_match(event, false):
-				return true
-	return false
-
-# The way the walking bindings point, leaving out the arrow keys and the D-pad, which the menus
-# keep while the party walks under the pause overlay.
-func walk_vector() -> Vector2:
-	return Vector2(_held_off_menu(&"move_right") - _held_off_menu(&"move_left"),
-			_held_off_menu(&"move_down") - _held_off_menu(&"move_up")).limit_length(1.0)
-
 # A key's name on the player's own keyboard layout.
 func _key_name(key: InputEventKey) -> String:
 	var code: Key = key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
@@ -544,30 +506,6 @@ func _lay_vision() -> void:
 	_vision.hide()
 	layer.add_child(_vision)
 	pass
-
-# How far one walking action is held by any of its bindings but the menu's keys: a key or a
-# button down is all the way, a stick its push past the action's dead zone.
-func _held_off_menu(action: StringName) -> float:
-	var most: float = 0.0
-	var dead: float = InputMap.action_get_deadzone(action)
-	for bound: InputEvent in InputMap.action_get_events(action):
-		if is_menu_key(bound):
-			continue
-		var key: InputEventKey = bound as InputEventKey
-		var button: InputEventJoypadButton = bound as InputEventJoypadButton
-		var stick: InputEventJoypadMotion = bound as InputEventJoypadMotion
-		if key != null:
-			var down: bool = Input.is_physical_key_pressed(key.physical_keycode) \
-					if key.physical_keycode != KEY_NONE else Input.is_key_pressed(key.keycode)
-			most = 1.0 if down else most
-		for pad: int in Input.get_connected_joypads():
-			if button != null and Input.is_joy_button_pressed(pad, button.button_index):
-				most = 1.0
-			elif stick != null:
-				var push: float = Input.get_joy_axis(pad, stick.axis) * signf(stick.axis_value)
-				if push > dead:
-					most = maxf(most, (minf(push, 1.0) - dead) / (1.0 - dead))
-	return most
 
 # Writes every setting to user://settings.json, by way of AtomicFile so a crash mid-write never
 # loses them.

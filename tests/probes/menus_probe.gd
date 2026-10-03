@@ -133,12 +133,12 @@ func _check_pages() -> void:
 	var ticks: int = world.get_tree().get_frame()
 	var clock: float = world.sea.tide
 	await _frames(12)
-	_expect(not world.player.holds().has(PlayerBody.Hold.MENU) and world.player.walks_under_menu()
+	_expect(world.player.holds().has(PlayerBody.Hold.MENU) and not world.player.touchable()
 			and not is_equal_approx(world.sea.tide, clock) and not AudioManager.muffled(),
-			"the world runs on beneath it, the party free to walk: "
+			"the world runs on beneath it, the party held still and out of any pack's reach: "
 			+ "the tide from %.2f to %.2f over %d frames" % [clock, world.sea.tide,
 			world.get_tree().get_frame() - ticks])
-	await _check_walking(world)
+	await _check_menu_keys(world)
 	PauseMenu.open_page(&"system")
 	await _frames(2)
 	_expect(PauseMenu.paging() and PauseMenu.page.visible and get_tree().paused
@@ -166,8 +166,12 @@ func _check_pages() -> void:
 	await _frames(1)
 	_expect(PauseMenu.docking() and not PauseMenu.paging() and not get_tree().paused
 			and not PauseMenu.choices.visible and PauseMenu.dock_heading.text == "Party"
-			and not sheet.panel_shown() and world.hud.map.visible,
-			"Party opens on the overlay's left in place of the list, the world running on")
+			and not sheet.panel_shown() and sheet.panel.visible and sheet.profile.visible
+			and not world.hud.map.visible and not PauseMenu.summary.visible
+			and sheet.panel.theme_type_variation == &"Pane",
+			"Party opens on the overlay's left in place of the list, the world running on, the "
+			+ "profile on the right all the while, on a pane the world shows through, the corner "
+			+ "map stepping aside")
 	var widest: int = 0
 	var cells: int = 0
 	var kin_rows: bool = true
@@ -203,39 +207,40 @@ func _check_pages() -> void:
 	_expect(on != null and sheet.rows.is_ancestor_of(on) and sheet.shown() != chief,
 			"moving the focus to another portrait shows their sheet: %s"
 			% (sheet.shown().display_name if sheet.shown() != null else "nobody"))
-	_press(&"ui_accept")
-	await _frames(2)
-	var holder: Control = get_viewport().gui_get_focus_owner()
 	var opened: Character = sheet.shown()
-	_expect(sheet.panel_shown() and not sheet.inspecting() and PauseMenu.paging()
-			and get_tree().paused and not world.hud.map.visible and sheet.profile.visible
+	_expect(not sheet.panel_shown() and not get_tree().paused and sheet.profile.visible
 			and sheet.signature.text == opened.display_name and sheet.figure.sitting == opened
 			and sheet.figure.avatar.resting() == opened.linger()
-			and sheet.tags.get_child_count() >= 3 and holder != null
-			and sheet.rows.is_ancestor_of(holder),
-			"pressing it opens their profile on the right, pausing the game: their figure in "
-			+ "its own pose, their name and their tags, the keys left on the portraits")
-	_press(&"feature")
+			and sheet.tags.get_child_count() >= 3,
+			"and the profile follows the focus, the world running: their figure in its own pose, "
+			+ "their name and their tags")
+	_press(&"ui_accept")
 	await _frames(2)
 	var card_on: FlipCard = get_viewport().gui_get_focus_owner() as FlipCard
-	_expect(sheet.inspecting() and card_on != null and sheet.deck.visible
-			and not sheet.profile.visible,
-			"the card key turns the panel to their deck, on the first card")
+	_expect(sheet.panel_shown() and sheet.inspecting() and PauseMenu.paging()
+			and get_tree().paused and card_on != null and sheet.deck.visible
+			and not sheet.profile.visible and sheet.shown() == opened,
+			"pressing their portrait steps into the panel, on their deck, pausing the game")
 	await _frames(20)
 	_expect(card_on != null and card_on.turned() and card_on.back_text.contains("PASSIVE"),
-			"which turns over to show what it gives: %s" % (card_on.back_text.left(60)
+			"whose first card turns over to show what it gives: %s" % (card_on.back_text.left(60)
 			if card_on != null else ""))
 	_press(&"cancel")
 	await _frames(2)
-	_expect(not sheet.inspecting() and sheet.panel_shown() and sheet.profile.visible
-			and not card_on.turned() and is_equal_approx(card_on.scale.x, 1.0),
-			"back returns to the profile, the card face up and whole")
-	_press(&"cancel")
-	await _frames(2)
 	on = get_viewport().gui_get_focus_owner()
-	_expect(not sheet.panel_shown() and not PauseMenu.paging() and PauseMenu.docking()
-			and not get_tree().paused and on != null and sheet.rows.is_ancestor_of(on),
-			"and back again closes the panel onto the portraits, the world running again")
+	_expect(not sheet.inspecting() and not sheet.panel_shown() and sheet.profile.visible
+			and sheet.panel.visible and PauseMenu.docking() and not get_tree().paused
+			and card_on != null and not card_on.turned() and is_equal_approx(card_on.scale.x, 1.0)
+			and on != null and sheet.rows.is_ancestor_of(on),
+			"back steps out to the profile and the portraits, the world running again, the card "
+			+ "face up and whole")
+	_press(&"feature")
+	await _frames(2)
+	var by_key: bool = sheet.inspecting() and get_tree().paused
+	_press(&"feature")
+	await _frames(2)
+	_expect(by_key and not sheet.inspecting() and not get_tree().paused,
+			"the card key steps into the deck and back out of it too")
 	sheet.show_member(chief)
 	await _frames(1)
 	var sheet_text: String = sheet.lines.text
@@ -251,6 +256,7 @@ func _check_pages() -> void:
 	await _check_stores(run)
 	await _check_system()
 	await _check_quit_and_map()
+	await _check_beacons(world, run)
 	PauseMenu.open_page(&"party")
 	await _frames(1)
 	PauseMenu.close()
@@ -293,8 +299,8 @@ func _check_stores(run: SaveData) -> void:
 	_expect(pockets == PackedStringArray(["All", "Rings", "Consumables", "General", "Mystic",
 			"Key"]), "the bag's pockets are GAME.md's: %s" % pockets)
 	_expect(PauseMenu.dock_heading.text == "Inventory" and PauseMenu.docking()
-			and not get_tree().paused and not stores.panel_shown(),
-			"the Inventory opens on the overlay's left, the world running on")
+			and not get_tree().paused and not stores.panel_shown() and stores.panel.visible,
+			"the Inventory opens on the overlay's left, the world running on, its panel up")
 	var pocket: InventoryTab.Filter = stores.filter
 	_press(&"tab_right")
 	await _frames(2)
@@ -313,6 +319,12 @@ func _check_stores(run: SaveData) -> void:
 	await _frames(1)
 	var ring_row: Button = _row_named(stores, "Ring of Might")
 	_expect(ring_row != null, "the Rings pocket lists the ring")
+	ring_row.grab_focus()
+	await _frames(1)
+	_expect(stores.chosen() == ring_row.get_meta(&"item") and not stores.panel_shown()
+			and not get_tree().paused and _deed_named(stores, "Put on %s"
+			% stores.shown().display_name) != null,
+			"the focus on its row shows it in the panel without stepping in or pausing")
 	ring_row.pressed.emit()
 	await _frames(2)
 	_expect(stores.panel_shown() and stores.chosen() != null and PauseMenu.paging()
@@ -427,8 +439,10 @@ func _check_map(run: SaveData) -> void:
 		hints.append((part as Label).text)
 	_expect(atlas.map.pinning and not atlas.marking()
 			and atlas.find_children("*", "Button", true, false).is_empty()
-			and " ".join(hints).contains("places pins") and " ".join(hints).contains("zoom"),
-			"and names its keys along the foot, with no buttons: %s" % " ".join(hints))
+			and " ".join(hints).contains("places pins") and " ".join(hints).contains("zoom")
+			and (Settings.pad_active or " ".join(hints).contains("Scroll Wheel")),
+			"and names its keys along the foot, with no buttons, the wheel for zooming: %s"
+			% " ".join(hints))
 	run.map_pins.clear()
 	atlas.map.marked.emit(Vector2(24.0, -16.0))
 	await _frames(1)
@@ -709,6 +723,15 @@ func _check_saves(system: SystemTab) -> void:
 func _check_tab_row(system: SystemTab) -> void:
 	system.saves.browser.take_focus()
 	await _frames(1)
+	_press(&"ui_up")
+	await _frames(2)
+	_expect(system.strip.pocket == 0 and system.strip.current_pip().has_focus(),
+			"up from the top of the Saves list lands on its tab")
+	_press(&"ui_down")
+	await _frames(2)
+	var into: Control = get_viewport().gui_get_focus_owner()
+	_expect(into != null and system.saves.is_ancestor_of(into),
+			"and down goes back into the page")
 	system.strip._pips[3].grab_focus()
 	await _frames(2)
 	_expect(system.strip.pocket == 0 and system.strip.current_pip().has_focus(),
@@ -756,31 +779,31 @@ func _check_access(access: AccessPage) -> void:
 			+ "without stopping time")
 	access.switches[&"invert_tilt"].toggled.emit(false)
 	access.switches[&"hit_stop"].toggled.emit(true)
+	access.language.grab_focus()
+	await _frames(1)
+	_press(&"ui_up")
+	await _frames(2)
+	var system: SystemTab = PauseMenu._find(&"system") as SystemTab
+	_expect(system.strip.current_pip().has_focus() and system.strip.current() == access,
+			"up from its first option lands on its tab")
+	access.take_focus()
 	pass
 
-# That the party walks under the overlay on the walking keys while the menu's focus stays put,
-# and that the arrow keys move the menu's focus and walk nobody.
-func _check_walking(world: Overworld) -> void:
+# That W and S walk the overlay's list, the party staying where it stands.
+func _check_menu_keys(world: Overworld) -> void:
 	var start: Vector3 = world.player.global_position
-	var focus_was: Control = get_viewport().gui_get_focus_owner()
+	Input.parse_input_event(_key(KEY_S, true))
+	await _frames(1)
+	Input.parse_input_event(_key(KEY_S, false))
+	await _frames(1)
+	var down: bool = get_viewport().gui_get_focus_owner() == PauseMenu.choices.get_child(1)
 	Input.parse_input_event(_key(KEY_W, true))
 	await _frames(20)
-	var walked: float = Walker.flat(world.player.global_position - start).length()
-	var kept: bool = get_viewport().gui_get_focus_owner() == focus_was
 	Input.parse_input_event(_key(KEY_W, false))
-	await _frames(10)
-	_expect(walked > 0.5 and kept,
-			"W walks the party under the overlay and never moves the menu's focus: %.1f m" % walked)
-	var stood: Vector3 = world.player.global_position
-	Input.parse_input_event(_key(KEY_DOWN, true))
 	await _frames(1)
-	var moved_focus: bool = get_viewport().gui_get_focus_owner() == PauseMenu.choices.get_child(1)
-	await _frames(10)
-	Input.parse_input_event(_key(KEY_DOWN, false))
-	_expect(moved_focus and Walker.flat(world.player.global_position - stood).length() < 0.05,
-			"the arrow keys move the menu's focus and walk nobody")
-	PauseMenu.choices.get_child(0).grab_focus()
-	await _frames(1)
+	_expect(down and get_viewport().gui_get_focus_owner() == PauseMenu.choices.get_child(0)
+			and Walker.flat(world.player.global_position - start).length() < 0.05,
+			"S and W walk the overlay's list, and the party stays where it stands")
 	pass
 
 # A physical key going down or up.
@@ -833,6 +856,29 @@ func _check_quit_and_map() -> void:
 	SaveManager.delete_journey(journey)
 	pass
 
+# That every pin stands a beam of light in the world once the menu closes, and that the corner
+# map shows a pin out of view on its compass ring and one in view on the sheet.
+func _check_beacons(world: Overworld, run: SaveData) -> void:
+	var here: Vector2 = Vector2(world.player.global_position.x, world.player.global_position.z)
+	var near: Vector2 = here + Vector2(24.0, 0.0)
+	var far: Vector2 = here + Vector2(0.0, 1200.0)
+	run.map_pins.assign([near, far])
+	PauseMenu.open()
+	await _frames(1)
+	PauseMenu.close()
+	await _frames(3)
+	var beams: Array[Node] = world._beacons.get_children()
+	var grounded: bool = beams.size() == 2 and (beams[0] as Node3D).global_position.distance_to(
+			world.terrain.ground_at(Vector3(near.x, 0.0, near.y))) < 0.1
+	_expect(grounded and beams[0] is Beacon,
+			"closing the menu stands a beam of light on the ground at every pin: %d" % beams.size())
+	var map: WorldMap = world.hud.map
+	_expect(map._on_ring(map.to_pixels(far)) and not map._on_ring(map.to_pixels(near)),
+			"the corner map shows a pin out of view on its compass ring, one in view on the sheet")
+	run.map_pins.clear()
+	world._raise_beacons()
+	pass
+
 # The environment node in the running scene.
 func _vista() -> GameEnvironment:
 	return _find_vista(get_tree().current_scene)
@@ -874,6 +920,13 @@ func _check_hud() -> void:
 			and pages == PackedStringArray(["Actions", "Skills", "Items"]),
 			"an ally's turn opens with the menu up on its first page of three: %s, %s"
 			% [unit.title() if unit != null else "nobody", ", ".join(pages)])
+	var first_card: ActionCard = hud.entries.get_child(hud._looked - hud._first) as ActionCard
+	var at: int = hud.cards._line.find(unit)
+	var flashing: Pips = hud.cards._powers[at] if at >= 0 else null
+	_expect(flashing != null and first_card != null and first_card.cost > 0
+			and flashing.spending == first_card.cost and flashing.is_processing(),
+			"the Power the card looked at would spend flashes on the acting ally's card: %d"
+			% (first_card.cost if first_card != null else -1))
 	var lacking: PackedStringArray = []
 	for action: StringName in [&"slot_1", &"slot_2", &"slot_3", &"slot_4", &"battle_cancel",
 			&"battle_confirm", &"empower", &"end_turn", &"move_up", &"move_down", &"move_left",

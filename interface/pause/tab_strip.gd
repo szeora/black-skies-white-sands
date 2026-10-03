@@ -2,9 +2,10 @@ class_name TabStrip
 extends HBoxContainer
 
 # A row of tabs over a stack of pages, one tab per MenuTab child of `pages`. The row is a row like
-# any other: stepping up from a page lands on the tab that is open, wherever the step came from;
-# left and right along the row turn the pages as they go; and down goes back into the page. The
-# shoulder buttons (focus_left, focus_right) turn it from anywhere on the page too.
+# any other: stepping up from the top of a page (wherever up has nowhere left to go inside it)
+# lands on the tab that is open; left and right along the row turn the pages as they go; and down
+# goes back into the page (steer(), which its host calls from `_input`). The shoulder buttons
+# (focus_left, focus_right) turn it from anywhere on the page too.
 
 # =================================================================================================
 # ELEMENTS
@@ -103,6 +104,27 @@ func holds_focus() -> bool:
 func current_pip() -> Button:
 	return _pips[pocket] if pocket < _pips.size() else null
 
+# Moves the focus between the page and the row for a step up or down, before the focus would
+# move on its own: up from wherever a page has nothing above inside it lands on the open tab, and
+# down from the row goes into the page. Says whether it took the step.
+func steer(event: InputEvent) -> bool:
+	var page: MenuTab = current()
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if page == null or focused == null:
+		return false
+	if holds_focus() and event.is_action_pressed(&"ui_down"):
+		page.take_focus()
+		return true
+	if not event.is_action_pressed(&"ui_up") or not page.is_ancestor_of(focused) \
+			or _in_question(focused):
+		return false
+	var above: Control = focused.find_valid_focus_neighbor(SIDE_TOP)
+	if above != null and above != focused and page.is_ancestor_of(above):
+		return false
+	_came_from = current_pip()
+	current_pip().grab_focus()
+	return true
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -131,6 +153,16 @@ func _on_focus_changed(now: Control) -> void:
 	else:
 		_pips[pocket].grab_focus.call_deferred()
 	pass
+
+# Whether a control stands in a question put over the page (ConfirmBox), whose answers keep the
+# focus to themselves.
+func _in_question(part: Control) -> bool:
+	var at: Node = part
+	while at != null and at != self:
+		if at is ConfirmBox:
+			return true
+		at = at.get_parent()
+	return false
 
 # A tab pressed: the open one sends the focus down into its page, another turns to its page.
 func _on_pip_pressed(spot: int) -> void:

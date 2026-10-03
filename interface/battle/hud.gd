@@ -329,6 +329,7 @@ func _build_page() -> void:
 	column.visible = mine and not _aiming
 	if not mine:
 		glossary.hide()
+		cards.preview_cost(null, 0, 0)
 		return
 	if screen.subject != _unit:
 		screen.stand_by(_unit)
@@ -339,6 +340,7 @@ func _build_page() -> void:
 	_looked = clampi(_looked, 0, maxi(_listed.size() - 1, 0))
 	_first = clampi(_first, 0, maxi(_listed.size() - SLOTS.size(), 0))
 	_show_entries()
+	_flash_cost()
 	pass
 
 # Everything the open page offers: one entry an action, or, on the Items page, one an article in
@@ -434,6 +436,19 @@ func _mark_looked() -> void:
 		_explain(entries.get_child(_looked - _first) as ActionCard, _listed[_looked].action)
 	else:
 		glossary.hide()
+	_flash_cost()
+	pass
+
+# Flashes on the acting ally's card what the card looked at would spend, or, while one is held
+# and aimed, what the held one will; nothing while no card is in play.
+func _flash_cost() -> void:
+	var slot: int = (_held if _aiming else _looked) - _first
+	var priced: ActionCard = entries.get_child(slot) as ActionCard \
+			if slot >= 0 and slot < entries.get_child_count() else null
+	var shown: bool = priced != null and (column.visible or _aiming) and not _playing \
+			and _first + slot < _listed.size()
+	cards.preview_cost(_unit if shown else null, priced.cost if shown else 0,
+			priced.essence_cost if shown else 0)
 	pass
 
 # Whether an entry is shown and taken up in its empowered form: Empower is on and it has one.

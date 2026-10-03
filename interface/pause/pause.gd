@@ -1,12 +1,10 @@
 extends CanvasLayer
 
 # The pause menu, after Elden Ring's: pause opens an overlay over the world, which goes on
-# running, dark at both sides: the pages listed down the left, then quitting to the title or the
-# desktop, and the marching party down the right, with the corner map and the Sora standing over
-# it (WorldHud). While the overlay is up the party may still walk (`walking`), on the walking keys
-# and the left stick only: the arrow keys, the D-pad and the pointer work the menu, which never
-# sees the walking keys. A docked page (Party, Inventory, Journal) takes the overlay's left side
-# in place of the list and holds the party still (`shown`), the world running on; only its right
+# running (the party held still, `shown`), dark at both sides: the pages listed down the left,
+# then quitting to the title or the desktop, and the marching party down the right, with the
+# corner map and the Sora standing over it (WorldHud). A docked page (Party, Inventory, Journal)
+# takes the overlay's left side in place of the list, the world running on; only its right
 # panel, opened from it, pauses the game and covers the right side (`covered`), where the map and
 # the Sora step aside. The Map and System pages cover the screen whole and pause it; the map key
 # opens the Map from anywhere and closes it again. Back steps out one layer at a time; pause closes
@@ -19,7 +17,6 @@ extends CanvasLayer
 
 signal shown(open: bool)
 signal covered(on: bool)
-signal walking(on: bool)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -98,7 +95,7 @@ func open_page(key: StringName) -> void:
 		return
 	if layer_shown == Layer.PANEL and _current != null:
 		_current.close_panel()
-	_set_layer(Layer.PAGE)
+	layer_shown = Layer.PAGE
 	overlay.hide()
 	page.show()
 	_hold(true)
@@ -124,7 +121,7 @@ func close() -> void:
 	if layer_shown == Layer.PANEL and _current != null:
 		_current.close_panel()
 	active = false
-	_set_layer(Layer.CLOSED)
+	layer_shown = Layer.CLOSED
 	root.hide()
 	settings_window.hide()
 	confirm.dismiss()
@@ -188,23 +185,12 @@ func _ready() -> void:
 	_build_choices()
 	pass
 
-# Keeps the walking keys and the left stick away from the overlay's menu while the party walks
-# under it, so only the arrows, the D-pad and the pointer move its focus.
-func _input(event: InputEvent) -> void:
-	if layer_shown == Layer.OVERLAY and not settings_window.visible and not confirm.visible \
-			and Settings.is_walk_event(event):
-		get_viewport().set_input_as_handled()
-	pass
-
-# Lets a passing line at the top fade away, and takes the overlay down when the party is carried
-# off under it (a fight, a door).
+# Lets a passing line at the top fade away.
 func _process(delta: float) -> void:
 	if _toast_left > 0.0:
 		_toast_left -= delta
 		toast.modulate.a = clampf(_toast_left / 0.5, 0.0, 1.0)
 		toast.visible = _toast_left > 0.0
-	if layer_shown == Layer.OVERLAY and SceneManager.busy():
-		close()
 	pass
 
 # Pause opens and closes the menu; the map key opens the Map and closes it; the quick keys save
@@ -255,7 +241,7 @@ func _show_overlay() -> void:
 	var from: StringName = _current.key if _current != null else &""
 	if layer_shown == Layer.PANEL and _current != null:
 		_current.close_panel()
-	_set_layer(Layer.OVERLAY)
+	layer_shown = Layer.OVERLAY
 	page.hide()
 	overlay.show()
 	for tab: MenuTab in _tabs:
@@ -276,17 +262,18 @@ func _show_overlay() -> void:
 		focused.grab_focus()
 	pass
 
-# Opens a docked page on the overlay's left, the world running on beside it.
+# Opens a docked page on the overlay's left, the world running on beside it; one that keeps its
+# panel up covers the right side from the start, the party list and the corner map stepping aside.
 func _open_dock(tab: MenuTab) -> void:
 	if layer_shown == Layer.PANEL and _current != null:
 		_current.close_panel()
-	_set_layer(Layer.DOCK)
+	layer_shown = Layer.DOCK
 	page.hide()
 	overlay.show()
 	choices.hide()
-	summary.show()
+	summary.visible = not tab.keeps_panel
 	_hold(false)
-	covered.emit(false)
+	covered.emit(tab.keeps_panel)
 	for other: MenuTab in _tabs:
 		other.visible = other == tab
 	_current = tab
@@ -307,7 +294,7 @@ func _on_panel_wanted(wanted: bool, tab: MenuTab) -> void:
 		return
 	if layer_shown == Layer.PANEL:
 		return
-	_set_layer(Layer.PANEL)
+	layer_shown = Layer.PANEL
 	summary.hide()
 	_hold(true)
 	covered.emit(true)
@@ -317,21 +304,14 @@ func _on_panel_wanted(wanted: bool, tab: MenuTab) -> void:
 
 # Closes a docked page's right panel, the world running again beside the page.
 func _close_panel() -> void:
-	_set_layer(Layer.DOCK)
-	summary.show()
+	layer_shown = Layer.DOCK
+	var keeps: bool = _current != null and _current.keeps_panel
+	summary.visible = not keeps
 	_hold(false)
-	covered.emit(false)
+	covered.emit(keeps)
 	_build_summary()
 	if _current != null:
 		_current.close_panel()
-	pass
-
-# Moves to a layer, saying whether the party may walk under it: only under the overlay.
-func _set_layer(wanted: Layer) -> void:
-	var was_walking: bool = layer_shown == Layer.OVERLAY
-	layer_shown = wanted
-	if was_walking != (wanted == Layer.OVERLAY):
-		walking.emit(wanted == Layer.OVERLAY)
 	pass
 
 # Pauses the game and muffles the music, or lets it run again.

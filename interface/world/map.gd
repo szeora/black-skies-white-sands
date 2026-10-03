@@ -8,7 +8,8 @@ extends Control
 # out round the pointer, and is dragged about like an image program's hand tool; in marker mode
 # (`marking`), a click that does not drag sets or lifts a pin. The sheet is drawn as a polygon
 # (a circle or the control's rectangle) whose corners carry the sheet's coordinates, so turning,
-# zooming and panning are one mapping.
+# zooming and panning are one mapping. On the corner map a pin out of view stands on the compass
+# ring at its bearing, as Elden Ring's compass shows a marker.
 
 # =================================================================================================
 # ELEMENTS
@@ -22,8 +23,9 @@ signal cleared(index: int)
 const SHEET: Texture2D = preload("res://assets/textures/placeholder/world_map.png")
 const EDGE_TINT: Color = Palette.DUSK
 const BACK_TINT: Color = Palette.NIGHT
-const PIN_TINT: Color = Palette.MOON
+const PIN_TINT: Color = Palette.BEACON
 const PIN_WIDE: float = 6.0
+const RING_PIN: float = 6.0
 const PIN_GRAB: float = 14.0
 const NAME_SIZE: int = 13
 const NAME_LIFT: float = 6.0
@@ -154,7 +156,7 @@ func _draw() -> void:
 	var letters: Font = ThemeDB.fallback_font
 	for pin: Vector2 in pins:
 		var spot: Vector2 = to_pixels(pin)
-		if not _inside(spot, PIN_WIDE):
+		if not _inside(spot, PIN_WIDE) or (circular and _on_ring(spot)):
 			continue
 		draw_line(spot - Vector2(PIN_WIDE, PIN_WIDE), spot + Vector2(PIN_WIDE, PIN_WIDE),
 				PIN_TINT, 2.0)
@@ -177,7 +179,8 @@ func _draw() -> void:
 	pass
 
 # The corner map's bezel, a compass ring round the sheet: a dark band edged in moonlight inside,
-# ticks round it, and the four cardinal points on it, north the brightest, turning as the map does.
+# ticks round it, the four cardinal points on it, north the brightest, turning as the map does,
+# and every pin out of view on it at its bearing.
 func _draw_bezel() -> void:
 	var middle_at: Vector2 = size * 0.5
 	var outer: float = _radius()
@@ -201,6 +204,26 @@ func _draw_bezel() -> void:
 				(face.get_ascent(CARDINAL_SIZE) - face.get_descent(CARDINAL_SIZE)) * 0.5)
 		draw_string(face, spot, word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, CARDINAL_SIZE,
 				NORTH_TINT if index == 0 else CARDINAL_TINT)
+	for pin: Vector2 in pins:
+		var off: Vector2 = to_pixels(pin) - middle_at
+		if _on_ring(middle_at + off):
+			_draw_ring_pin(middle_at + off.normalized() * band)
+	pass
+
+# Whether a point of the corner map lies under its compass ring or beyond, where a pin is shown on
+# the ring instead.
+func _on_ring(spot: Vector2) -> bool:
+	return spot.distance_to(size * 0.5) > _radius() - BEZEL_WIDE - PIN_WIDE
+
+# A pin on the compass ring: a diamond in the pins' colour, edged so it reads on the dark band.
+func _draw_ring_pin(spot: Vector2) -> void:
+	var points: PackedVector2Array = PackedVector2Array([spot + Vector2.UP * RING_PIN,
+			spot + Vector2.RIGHT * RING_PIN, spot + Vector2.DOWN * RING_PIN,
+			spot + Vector2.LEFT * RING_PIN])
+	draw_colored_polygon(points, PIN_TINT)
+	var edge: PackedVector2Array = points.duplicate()
+	edge.append(points[0])
+	draw_polyline(edge, BACK_TINT, 1.0, true)
 	pass
 
 # A mark drawn as an arrow pointing along a way on the map, edged so it reads on any ground.

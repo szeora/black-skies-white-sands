@@ -3,10 +3,8 @@ extends HBoxContainer
 
 # The turn order across the top of a battle: whoever is acting first, larger and turned over onto
 # the sand, then everyone still to act this round. Each is a framed portrait with its Life under
-# it and a stripe for its side (moonlight for the party, ink edged in moonlight for a Nightmare,
-# as the two sides are white and black), and what it
-# carries in small badges below: one a stack, grouped by element in the order they burst
-# (GAME.md, Elements), then one a Condition.
+# it, and what it carries in small badges below: one a stack, grouped by element in the order
+# they burst (GAME.md, Elements), then one a Condition.
 
 # =================================================================================================
 # ELEMENTS
@@ -16,7 +14,6 @@ const FACE_SIZE: float = 56.0
 const NOW_SIZE: float = 80.0
 const CHIP_GAP: int = 4
 const LIFE_HIGH: float = 6.0
-const SIDE_HIGH: float = 6.0
 const MARK_SIDE: float = 10.0
 
 # =================================================================================================
@@ -37,8 +34,7 @@ func show_order(acting: Entity, upcoming: Array[Entity]) -> void:
 # =================================================================================================
 
 # One entry of the turn order: a framed square portrait with that unit's Life under it, on the
-# sand and larger for whoever is acting, its side's stripe under the frame and what it carries in
-# small badges below.
+# sand and larger for whoever is acting, and what it carries in small badges below.
 func _chip(unit: Entity, acting: bool) -> VBoxContainer:
 	var entry: VBoxContainer = VBoxContainer.new()
 	entry.add_theme_constant_override(&"separation", CHIP_GAP)
@@ -56,7 +52,6 @@ func _chip(unit: Entity, acting: bool) -> VBoxContainer:
 	stack.add_child(_face(unit, wide))
 	stack.add_child(_life(unit, wide))
 	entry.add_child(chip)
-	entry.add_child(_side(unit))
 	entry.add_child(_marks(unit, wide))
 	return entry
 
@@ -81,15 +76,6 @@ func _life(unit: Entity, wide: float) -> ProgressBar:
 	bar.show_percentage = false
 	bar.theme_type_variation = &"GaugeFoe" if unit.team == Entity.Team.FOE else &""
 	return bar
-
-# The stripe of a unit's side under its frame: white for the party, black for a Nightmare.
-func _side(unit: Entity) -> Panel:
-	var stripe: Panel = Panel.new()
-	stripe.name = "Side"
-	stripe.theme_type_variation = &"SideAlly" if unit.team == Entity.Team.ALLY else &"SideFoe"
-	stripe.custom_minimum_size = Vector2(0.0, SIDE_HIGH)
-	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return stripe
 
 # The marks under a chip: one small badge for every stack of every element, then one for every
 # Condition. No minimum height, so a unit carrying nothing adds no row at all.

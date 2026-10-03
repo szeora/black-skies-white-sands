@@ -13,6 +13,7 @@ script = ExtResource("1_tab")
 key = &"party"
 title = "Party"
 docked = true
+keeps_panel = true
 
 [node name="Roster" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -51,7 +52,7 @@ anchor_bottom = 1.0
 offset_top = 48.0
 offset_right = -48.0
 offset_bottom = -104.0
-theme_type_variation = &"Sheet"
+theme_type_variation = &"Pane"
 
 [node name="Profile" type="Control" parent="Panel"]
 unique_name_in_owner = true

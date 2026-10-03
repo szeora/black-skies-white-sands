@@ -138,6 +138,12 @@ place.
   splits one set of keys between a menu and the world under it (walking under a pause overlay):
   the menu's `_input` takes the walking keys away from the GUI, and the walker polls them binding
   by binding, leaving out the menu's own keys, since `get_vector()` would count the arrows too.
+- **A list whose first row points `focus_neighbor_top` at itself swallows the press**: the GUI
+  "moves" the focus onto the same control and marks the event handled, so nothing outside the
+  list (a row of tabs above it) ever hears up. To step out of a page when up has nowhere to go
+  inside it, ask `focused.find_valid_focus_neighbor(SIDE_TOP)` in the page's `_input`, before the
+  GUI moves the focus, and take the step yourself when the answer is null, itself, or outside the
+  page.
 - **While `focus_exited` runs, `gui_get_focus_owner()` is null**: the old owner is told before the
   new one is set. To know where the focus came from, remember the last owner in
   `Viewport.gui_focus_changed`.
@@ -297,6 +303,10 @@ place.
   screen's foot and only `offset_top` set stays 600 pixels below where it was meant to end: the
   instance measured 1520 tall instead of 920, and everything framed in it looked far too close.
   Write every offset (and `offset_bottom = 0.0`) on the instance, or measure its `size`.
+- **Additive light vanishes over a bright ground.** A `blend_add` beam or glow adds to what is
+  behind it, and white plus anything is white: over snow or white sand it cannot be seen at all.
+  Mix it (`blend_mix`) in a colour darker than the ground, and keep additive light for dark
+  backgrounds.
 - **A skewed `StyleBoxFlat` shears past its own rect**, by `skew.x × height / 2` at two corners,
   while the content inside stays upright: a tall box (a card of text, a portrait frame) loses the
   ends of its first and last lines to the slant. Slant only single lines; keep anything holding

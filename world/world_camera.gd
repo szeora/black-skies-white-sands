@@ -249,13 +249,12 @@ func _hold_mouse(turning: bool) -> void:
 	pass
 
 # Whether the player may turn the camera now: it is the one drawn, it turns in this place, and the
-# party it follows is not held (a talk, a panel, a fight) nor walking under the pause overlay,
-# whose menu has the pointer and the right stick then.
+# party it follows is not held (a talk, a panel, a fight).
 func _may_turn() -> bool:
 	if not turnable or not current:
 		return false
 	var body: PlayerBody = target as PlayerBody
-	return body == null or (not body.is_frozen() and not body.walks_under_menu())
+	return body == null or not body.is_frozen()
 
 # Puts the camera on its orbit arm at the current angle and bearing, as long as the ground lets
 # the arm reach, and never lower over the ground than `CLEARANCE`.

@@ -127,7 +127,8 @@ func _paint() -> void:
 	_name_keys()
 	pass
 
-# Names the map's keys along the foot, in the words of the device last touched.
+# Names the map's keys along the foot, in the words of the device last touched: on a keyboard
+# and mouse the wheel zooms, on a controller the triggers.
 func _name_keys() -> void:
 	var pairs: Array[PackedStringArray] = []
 	if map.marking:
@@ -135,8 +136,9 @@ func _name_keys() -> void:
 		pairs.append(PackedStringArray([Settings.hint_for(&"feature"), tr("stops marking")]))
 	else:
 		pairs.append(PackedStringArray([Settings.hint_for(&"feature"), tr("places pins")]))
-	pairs.append(PackedStringArray(["%s %s" % [Settings.hint_for(&"tab_left"),
-			Settings.hint_for(&"tab_right")], tr("zoom")]))
+	var zoom_keys: String = "%s %s" % [Settings.hint_for(&"tab_left"),
+			Settings.hint_for(&"tab_right")] if Settings.pad_active else tr("Scroll Wheel")
+	pairs.append(PackedStringArray([zoom_keys, tr("zoom")]))
 	pairs.append(PackedStringArray([Settings.hint_for(&"map_whole"), tr("the whole map")]))
 	pairs.append(PackedStringArray([Settings.hint_for(&"map_clear"), tr("lifts every pin")]))
 	Widgets.prompt_row(keys, pairs)

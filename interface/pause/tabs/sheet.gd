@@ -2,15 +2,15 @@ class_name SheetTab
 extends MenuTab
 
 # The Party page, docked on the pause overlay's left with the world running on: the roster as
-# portraits, the Dreamer above and a row to each race below. Pressing a portrait opens that
-# Character's profile in the panel on the right, which pauses the game (MenuTab.panel_wanted),
-# the way Deadlock shows a hero: their own model standing in their lingering pose, their name
-# large in a face of its own (a placeholder for Roberto's lettering), their race, class and
-# archetypes as tags, and their base facts. While it is open the keys still walk the portraits
-# and the profile follows them. The card key (F, Square) turns the panel to their deck: their
-# story, their cards — race, class and archetypes (FlipCard), each turning over to what it gives
-# while the focus or the pointer is on it — their outfit and rings and their level-up, which then
-# take the keys; back returns to the profile, and back again closes the panel.
+# portraits, the Dreamer above and a row to each race below, and on the right, all the while,
+# the profile of whoever's portrait holds the focus (MenuTab.keeps_panel), the way Deadlock shows
+# a hero: their own model standing in their lingering pose, their name large in a face of its own
+# (a placeholder for Roberto's lettering), their race, class and archetypes as tags, and their
+# base facts. Pressing a portrait, or the card key (F, Square), steps into the panel, which turns
+# to their deck and pauses the game (MenuTab.panel_wanted): their story, their cards — race,
+# class and archetypes (FlipCard), each turning over to what it gives while the focus or the
+# pointer is on it — their outfit and rings and their level-up, which then take the keys; back,
+# or the card key again, returns to the profile and the portraits.
 
 # =================================================================================================
 # ELEMENTS
@@ -112,13 +112,16 @@ func describe(one: Character, save_data: SaveData) -> String:
 # HOOKS
 # =================================================================================================
 
-# Repaints the page, back on the portraits with the panel closed: the Dreamer above the roster,
-# the roster a row to each race, four across (GAME.md's four a race, one of each class), and the
-# sheet of whoever is chosen, ready in the panel.
+# Repaints the page, back on the portraits with the profile up: the Dreamer above the roster, the
+# roster a row to each race, four across (GAME.md's four a race, one of each class), and the
+# profile of whoever is chosen in the panel.
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
 	_inspecting = false
-	panel.hide()
+	panel.show()
+	deck.hide()
+	profile.show()
+	_reach_sheet(false)
 	if _shown == null or not save_data.roster.has(_shown):
 		_shown = save_data.leader()
 	Widgets.clear(rows)
@@ -148,39 +151,27 @@ func take_focus() -> void:
 	pip.grab_focus()
 	pass
 
-# Opens the shown Character's profile in the panel on the right, the keys left on the portraits.
+# Steps into the panel: it turns to the shown Character's deck, which takes the keys.
 func open_panel() -> void:
 	panel.show()
-	leave_sheet()
+	look_into_sheet()
 	pass
 
-# Closes the panel and puts the focus back on the portrait.
+# Steps back out: the panel turns back to the profile, the focus back on the portrait.
 func close_panel() -> void:
-	panel.hide()
 	leave_sheet()
 	pass
 
-# Whether the sheet's panel is open.
+# Whether the keys are in the panel, on the deck.
 func panel_shown() -> bool:
-	return panel.visible
+	return _inspecting
 
-# The card key turns the open panel between the profile and the deck; back from the deck returns
-# to the profile, before the pause menu closes the panel.
+# The card key steps into the deck or back out of it (back does too, through the pause menu).
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or not panel.visible:
-		return
-	if event.is_action_pressed(&"feature"):
-		if _inspecting:
-			leave_sheet()
-		else:
-			look_into_sheet()
-		AudioManager.play_press(AudioManager.PAGE_SOUND)
-	elif _inspecting and event.is_action_pressed(&"cancel"):
-		leave_sheet()
-		AudioManager.play_press(&"back")
-	else:
+	if not is_visible_in_tree() or not event.is_action_pressed(&"feature"):
 		return
 	get_viewport().set_input_as_handled()
+	panel_wanted.emit(not _inspecting)
 	pass
 
 # =================================================================================================
@@ -281,10 +272,8 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	pip.pressed.connect(func() -> void:
 			show_member(one)
 			_mark_shown(pip, true)
-			if not panel.visible:
-				panel_wanted.emit(true)
-			elif not _inspecting:
-				look_into_sheet())
+			if not _inspecting:
+				panel_wanted.emit(true))
 	_pips[one] = pip
 	pass
 

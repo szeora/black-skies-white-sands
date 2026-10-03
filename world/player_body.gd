@@ -32,7 +32,6 @@ const SLOT_TAIL: float = 3.5
 
 var _holds: Array[Hold] = []
 var _shelter: float = 0.0
-var _menu_walk: bool = false
 var _kept_running: bool = false
 
 # =================================================================================================
@@ -69,10 +68,6 @@ func shelter(time: float) -> void:
 # Whether a pack may start a fight with the player right now.
 func touchable() -> bool:
 	return not is_frozen() and _shelter <= 0.0
-
-# Whether the player is walking under the pause overlay, where only walking answers.
-func walks_under_menu() -> bool:
-	return _menu_walk
 
 # Dresses the body as the Character leading the party: their model, in their colour.
 func dress(one: Character) -> void:
@@ -127,31 +122,25 @@ static func slot_behind(leader: Vector3, turn: float, place: int) -> Vector3:
 # HOOKS
 # =================================================================================================
 
-# Holds still while a page of the pause menu is open over the world, which runs on beneath it,
-# and only walks while its overlay is up.
+# Holds still while the pause menu is open over the world, which runs on beneath it.
 func _enter_tree() -> void:
 	PauseMenu.shown.connect(_on_menu_shown)
-	PauseMenu.walking.connect(_on_menu_walking)
 	pass
 
 # Lets go of the pause menu when leaving, so no hold outlives the scene.
 func _exit_tree() -> void:
 	PauseMenu.shown.disconnect(_on_menu_shown)
-	PauseMenu.walking.disconnect(_on_menu_walking)
 	pass
 
 # Walks on screen-relative input, so up is up whichever way the camera faces. The jump button
 # jumps; the dash button dashes the way the stick points (or the leader faces), in the air too,
 # and dropping into a slide on a descent; held, it runs, and keeps a slide going; the feature
-# button mounts, dismounts or changes shape. Under the pause overlay it only walks, on the
-# walking keys and the left stick, since the arrows and the D-pad are the menu's then.
+# button mounts, dismounts or changes shape.
 func _physics_process(delta: float) -> void:
 	_shelter = maxf(_shelter - delta, 0.0)
 	var steer: Vector2 = Vector2.ZERO
 	var held: bool = false
-	if _menu_walk and not is_frozen():
-		steer = Settings.walk_vector()
-	elif not is_frozen():
+	if not is_frozen():
 		steer = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 		held = _run_held(steer)
 		if Input.is_action_just_pressed(&"jump") and jump():
@@ -166,10 +155,9 @@ func _physics_process(delta: float) -> void:
 	move(_screen(steer) * pace(), grip, delta)
 	pass
 
-# Announces an interact press, for whatever the player is standing at, except under the pause
-# overlay, whose choices the same key opens.
+# Announces an interact press, for whatever the player is standing at.
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_frozen() and not _menu_walk and event.is_action_pressed(&"interact"):
+	if not is_frozen() and event.is_action_pressed(&"interact"):
 		get_viewport().set_input_as_handled()
 		interacted.emit()
 	pass
@@ -207,19 +195,8 @@ func _screen(steer: Vector2) -> Vector3:
 
 # Freezes or thaws the player as the pause menu opens or closes.
 func _on_menu_shown(open: bool) -> void:
-	_menu_walk = false
 	if open:
 		freeze(Hold.MENU)
 	else:
 		thaw(Hold.MENU)
-	pass
-
-# Lets the player walk while the pause overlay is up, and holds them again when a page opens over
-# it (PauseMenu.walking).
-func _on_menu_walking(on: bool) -> void:
-	_menu_walk = on
-	if on:
-		thaw(Hold.MENU)
-	elif PauseMenu.active:
-		freeze(Hold.MENU)
 	pass

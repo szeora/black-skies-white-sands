@@ -4,9 +4,10 @@ extends Control
 # The party along the bottom right: one portrait card per marcher, the watched ally's card leading
 # at the right edge at full size and turned over onto the sand, the rest smaller and dimmed to its
 # left, sliding round when the watch moves on. Each reads its Life, its Power as discs and its
-# Essence as stars (spent ones hollow), its Guard and its marks. A red alert over a card names
-# every foe whose declared intent falls on that ally. A card is also a target: banded faintly in
-# the aim's gold when the action held can be aimed at it and fully under the pointer;
+# Essence as stars (spent ones hollow), its Guard and its marks; the discs and stars the action
+# looked at would spend flash on the acting ally's card (preview_cost()). A red alert over a card
+# names every foe whose declared intent falls on that ally. A card is also a target: banded
+# faintly in the aim's gold when the action held can be aimed at it and fully under the pointer;
 # hovering it aims at that ally and clicking commits, which is how the mouse reaches the party.
 
 # =================================================================================================
@@ -90,6 +91,15 @@ func follow(unit: Entity) -> void:
 	_first = index
 	_lay(true)
 	refresh()
+	pass
+
+# Flashes the Power and Essence an action would spend on one ally's card, and stops any other
+# card flashing; no ally stops them all.
+func preview_cost(unit: Entity, power: int, essence: int) -> void:
+	for index: int in range(_line.size()):
+		var mine: bool = _line[index] == unit
+		_powers[index].show_spending(power if mine else 0)
+		_essences[index].show_spending(essence if mine else 0)
 	pass
 
 # The ally whose card currently leads the row.

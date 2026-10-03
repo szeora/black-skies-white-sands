@@ -3,12 +3,14 @@ extends MenuTab
 
 # The party's shared possessions (GAME.md, Inventory), docked on the pause overlay's left with
 # the world running on: the bag in pockets — Rings, Consumables, General, Mystic and Key items,
-# turned with the pocket keys — one row an item, every ring worn by anyone listed too. Pressing a
-# row opens the panel on the right, which pauses the game (MenuTab.panel_wanted): what the item
-# is and what can be done with it for whoever is shown there — a ring put on into the next of
-# their five ring slots or taken off, a potion drunk, a Tonic of Rebirth opening their respec
-# (class, then archetype) — beside them, live, with their ring slots in a row under them (a worn
-# ring's slot takes it off, an empty one opens the Rings). Whoever is shown is picked on a reel
+# turned with left and right or the pocket keys — one row an item, every ring worn by anyone
+# listed too. The panel on the right shows all the while (MenuTab.keeps_panel) the item whose row
+# holds the focus: what it is and what can be done with it for whoever is shown there — a ring
+# put on into the next of their five ring slots or taken off, a potion drunk, a Tonic of Rebirth
+# opening their respec (class, then archetype) — beside them, live, with their ring slots in a
+# row under them (a worn ring's slot takes it off, an empty one opens the Rings). Pressing a row,
+# or the focus or a click landing in the panel, steps into it, which pauses the game
+# (MenuTab.panel_wanted). Whoever is shown is picked on a reel
 # the way Breath of the Wild turns its tabs: them in the middle, the one either side smaller with
 # the key that brings them in beside it, the party first and then everyone at the tower by race,
 # sliding along as it turns. Those left at the tower are in greys, as on the Party page.
@@ -51,6 +53,7 @@ var _chosen: Item = null
 var _reborn: Item = null
 var _kind: Vocation = null
 var _slide: Tween = null
+var _entered: bool = false
 
 # =================================================================================================
 # METHODS
@@ -102,18 +105,31 @@ func show_bearer(one: Character) -> void:
 	refresh(_save_data)
 	pass
 
-# Picks an item to do something with, opening the panel on it; a ring worn by someone shows
-# them on the reel.
+# Picks an item to do something with, stepping into the panel on it; a ring worn by someone
+# shows them on the reel.
 func choose(item: Item, bearer: Character = null) -> void:
 	_chosen = item
 	_reborn = null
 	_kind = null
 	if bearer != null:
 		_shown = bearer
-	if panel.visible:
+	if _entered:
 		refresh(_save_data)
 	else:
 		panel_wanted.emit(true)
+	pass
+
+# Shows an item in the panel without stepping into it, as the focus landing on its row does; a
+# ring worn by someone shows them on the reel.
+func preview(item: Item, bearer: Character = null) -> void:
+	if _entered or item == _chosen:
+		return
+	_chosen = item
+	_reborn = null
+	_kind = null
+	if bearer != null:
+		_shown = bearer
+	_paint_panel()
 	pass
 
 # The item the panel is about, or null.
@@ -131,11 +147,13 @@ func refresh(save_data: SaveData) -> void:
 		_shown = save_data.leader()
 	_build_tabs()
 	_build_rows()
+	if not _entered and _row_of(_chosen) == null:
+		_chosen = null
 	note.text = tr("%d in the bag") % save_data.inventory.items.size()
 	hint.text = tr("%s and %s turn the pockets") % [Settings.hint_for(&"ui_left"),
 			Settings.hint_for(&"ui_right")]
-	if panel.visible:
-		_paint_panel()
+	panel.show()
+	_paint_panel()
 	pass
 
 # Puts keyboard focus on the first item row, or on the chosen one's.
@@ -147,45 +165,67 @@ func take_focus() -> void:
 	Widgets.grab_first_focus(rows)
 	pass
 
-# Opens the panel on the chosen item and moves the focus into what can be done with it.
+# Steps into the panel on the chosen item, the focus on what can be done with it unless it is in
+# the panel already (a click there stepped in).
 func open_panel() -> void:
+	_entered = true
 	panel.show()
 	_paint_panel()
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused != null and panel.is_ancestor_of(focused):
+		return
 	if not Widgets.grab_first_focus(deeds):
 		Widgets.grab_first_focus(slots)
 	pass
 
-# Closes the panel and puts the focus back on the item's row.
+# Steps back out to the item rows, the panel still showing the item.
 func close_panel() -> void:
-	panel.hide()
+	_entered = false
 	_reborn = null
 	_kind = null
+	_paint_panel()
 	take_focus()
 	pass
 
-# Whether the panel is open.
+# Whether the keys are in the panel.
 func panel_shown() -> bool:
-	return panel.visible
+	return _entered
 
-# Keeps the reel centred as the page is laid out.
+# Keeps the reel centred as the page is laid out, and steps into the panel whenever the focus
+# lands in it, by a click or otherwise.
 func _ready() -> void:
 	who.resized.connect(_centre_reel)
+	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	pass
 
-# The focus keys turn the reel while the panel is open; while no item is picked, left and right
-# (A and D, the D-pad, the stick) turn the pockets, as the pocket keys do at any time.
+# While the keys are on the rows, left and right (A and D, the D-pad, the stick) turn the
+# pockets, before the focus could slide across into the panel beside them.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or _entered:
+		return
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused == null or not rows.is_ancestor_of(focused):
+		return
+	if Settings.fresh_press(event, &"ui_right"):
+		turn_pocket(1)
+	elif Settings.fresh_press(event, &"ui_left"):
+		turn_pocket(-1)
+	elif not event.is_action(&"ui_right") and not event.is_action(&"ui_left"):
+		return
+	get_viewport().set_input_as_handled()
+	pass
+
+# The focus keys turn the reel, and the pocket keys the pockets, at any time.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	if panel.visible and event.is_action_pressed(&"focus_right"):
+	if event.is_action_pressed(&"focus_right"):
 		turn_bearer(1)
-	elif panel.visible and event.is_action_pressed(&"focus_left"):
+	elif event.is_action_pressed(&"focus_left"):
 		turn_bearer(-1)
-	elif event.is_action_pressed(&"tab_right") \
-			or (not panel.visible and Settings.fresh_press(event, &"ui_right")):
+	elif event.is_action_pressed(&"tab_right"):
 		turn_pocket(1)
-	elif event.is_action_pressed(&"tab_left") \
-			or (not panel.visible and Settings.fresh_press(event, &"ui_left")):
+	elif event.is_action_pressed(&"tab_left"):
 		turn_pocket(-1)
 	else:
 		return
@@ -195,6 +235,13 @@ func _unhandled_input(event: InputEvent) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Steps into the panel when the focus lands in it while the keys were on the rows.
+func _on_focus_changed(now: Control) -> void:
+	if not _entered and is_visible_in_tree() and is_instance_valid(now) \
+			and panel.is_ancestor_of(now):
+		panel_wanted.emit(true)
+	pass
 
 # Builds one button per pocket along the top.
 func _build_tabs() -> void:
@@ -210,7 +257,8 @@ func _build_tabs() -> void:
 		tabs.add_child(mark)
 	pass
 
-# The item rows the pocket lets through: the bag, then every ring someone wears.
+# The item rows the pocket lets through: the bag, then every ring someone wears, chained up and
+# down so the keys stay in the list, the panel beside it reached only by pressing.
 func _build_rows() -> void:
 	Widgets.clear(rows)
 	for item: Item in _save_data.inventory.items:
@@ -220,6 +268,11 @@ func _build_rows() -> void:
 		for one: Character in _save_data.roster:
 			for ring: Item in one.rings:
 				rows.add_child(_row(ring, one))
+	var listed: Array[Node] = rows.get_children()
+	for index: int in range(listed.size()):
+		var row: Button = listed[index] as Button
+		row.focus_neighbor_top = row.get_path_to(listed[maxi(index - 1, 0)])
+		row.focus_neighbor_bottom = row.get_path_to(listed[mini(index + 1, listed.size() - 1)])
 	pass
 
 # One item row: a button with the item's name, its category and who wears it, and what it does
@@ -247,6 +300,7 @@ func _row(item: Item, bearer: Character) -> Button:
 	does.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lines.add_child(does)
 	row.pressed.connect(choose.bind(item, bearer))
+	row.focus_entered.connect(preview.bind(item, bearer))
 	return row
 
 # The row standing for an item, or null.
@@ -259,12 +313,13 @@ func _row_of(item: Item) -> Button:
 	return null
 
 # Repaints the panel: the reel, whoever is shown and what they wear, and the chosen item with what
-# can be done with it; closes it once the item is gone.
+# can be done with it; steps back out once the item is gone.
 func _paint_panel() -> void:
 	if _chosen != null and not _held(_chosen):
 		_chosen = null
-		panel_wanted.emit(false)
-		return
+		if _entered:
+			panel_wanted.emit(false)
+			return
 	_build_reel()
 	bust.seat(_shown)
 	_build_worn()

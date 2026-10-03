@@ -53,6 +53,7 @@ const GRABBER_SIZE: float = 20.0
 const TOGGLE_SIZE: Vector2 = Vector2(44.0, 24.0)
 const BAND_ALPHA: float = 0.92
 const VEIL_ALPHA: float = 0.75
+const PANE_ALPHA: float = 0.82
 const SLANT: Vector2 = Vector2(0.18, 0.0)
 
 # -------------------------------------------------------------------------------------------------
@@ -343,14 +344,18 @@ static func _choices(made: Theme, kit: Kit) -> void:
 	pass
 
 # The surfaces, flat and square, since anything holding text or a picture is clipped by a slant:
-# the ground every window stands on, the plate a card is and the ledger down its side, a frame
-# round a picture, a chip, the log, a plate banded gold to say it can be aimed at or is, the veil
-# dimming whatever a question stands over, and the marks of the two sides. The slant is kept for
-# single lines: buttons, bands, tags.
+# the ground every window stands on (and, letting the world show through a little, the pane a
+# docked page's panel stands on beside the overlay), the plate a card is and the ledger down its
+# side, a frame round a picture, a chip, the log, a plate banded gold to say it can be aimed at or
+# is, and the veil dimming whatever a question stands over. The slant is kept for single lines:
+# buttons, bands, tags.
 static func _panels(made: Theme, kit: Kit) -> void:
 	for kind: StringName in [&"PanelContainer", &"Panel"]:
 		made.set_stylebox(&"panel", kind, _plate(kit, "ground", 16.0, 16.0, false))
 	_panel_kind(made, &"Sheet", _plate(kit, "ground", 32.0, 28.0, false))
+	var pane: StyleBoxFlat = _plate(kit, "ground", 32.0, 28.0, false)
+	pane.bg_color = Color(pane.bg_color, PANE_ALPHA)
+	_panel_kind(made, &"Pane", pane)
 	_panel_kind(made, &"Plate", _plate(kit, "plate", 12.0, 10.0, false))
 	_panel_kind(made, &"Frame", _plate(kit, "plate", 4.0, 4.0, false))
 	_panel_kind(made, &"PlateAimable", _plate(kit, "plate", 12.0, 10.0, false,
@@ -361,13 +366,6 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	_panel_kind(made, &"Log", _plate(kit, "ground", 16.0, 12.0, false))
 	_panel_kind(made, &"Clear", StyleBoxEmpty.new())
 	_panel_kind(made, &"Veil", _box(Color(Palette.NIGHT, VEIL_ALPHA), 0.0, 0.0))
-	for kind: StringName in [&"SideAlly", &"SideFoe"]:
-		made.set_type_variation(kind, &"Panel")
-		var mark: StyleBoxFlat = _box(Palette.MOON if kind == &"SideAlly" else Palette.INK, 0.0,
-				0.0)
-		mark.border_color = Palette.MOON
-		mark.set_border_width_all(0 if kind == &"SideAlly" else 1)
-		made.set_stylebox(&"panel", kind, mark)
 	made.set_stylebox(&"panel", &"TooltipPanel", _plate(kit, "plate", 12.0, 8.0, false))
 	made.set_font(&"font", &"TooltipLabel", kit.read)
 	made.set_font_size(&"font_size", &"TooltipLabel", LABEL_SIZE)

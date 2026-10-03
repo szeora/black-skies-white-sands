@@ -61,6 +61,12 @@ func take_focus() -> void:
 		page.take_focus()
 	pass
 
+# Steps between the page and its tab row before the focus moves on its own (TabStrip.steer()).
+func _input(event: InputEvent) -> void:
+	if is_visible_in_tree() and strip.steer(event):
+		get_viewport().set_input_as_handled()
+	pass
+
 # The shoulder buttons turn its pockets from anywhere on the page.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():

@@ -5,7 +5,8 @@ extends Control
 # Power as discs and Essence as stars, so the two pools differ by shape and not by colour alone.
 # The ones still there are filled and the ones spent hollow. Its ink is the text colour of the
 # ground it stands on (the sky's moonlight, the sand's ink), so it turns over with a card, unless
-# it is given a tint of its own.
+# it is given a tint of its own. The last few still there can be marked as about to be spent
+# (show_spending()): they ease toward white and back, slowly, for as long as they are marked.
 
 # =================================================================================================
 # ELEMENTS
@@ -20,6 +21,8 @@ const GAP: float = 4.0
 const RING: float = 2.0
 const HOLLOW_ALPHA: float = 0.6
 const STAR_WAIST: float = 0.36
+const FLASH_PERIOD: float = 1.5
+const FLASH_REACH: float = 0.6
 
 # -------------------------------------------------------------------------------------------------
 
@@ -29,6 +32,9 @@ const STAR_WAIST: float = 0.36
 
 var total: int = 0
 var filled: int = 0
+var spending: int = 0
+
+var _clock: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -43,13 +49,33 @@ func show_count(whole: int, left: int) -> void:
 	queue_redraw()
 	pass
 
+# Marks the last so many of the shapes still there as about to be spent, flashing them; none
+# stops it.
+func show_spending(count: int) -> void:
+	var wanted: int = maxi(count, 0)
+	if wanted == spending:
+		return
+	spending = wanted
+	_clock = 0.0
+	set_process(spending > 0)
+	queue_redraw()
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Lets the pointer through to whatever the count stands on.
+# Lets the pointer through to whatever the count stands on, and stays still until something is
+# about to be spent.
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_process(false)
+	pass
+
+# Keeps the shapes about to be spent flashing.
+func _process(delta: float) -> void:
+	_clock = fmod(_clock + delta, FLASH_PERIOD)
+	queue_redraw()
 	pass
 
 # As wide as its shapes in a row, or in rows of `per_row`.
@@ -64,15 +90,19 @@ func _notification(what: int) -> void:
 		queue_redraw()
 	pass
 
-# Draws every shape, filled or hollow, centred in whatever room it was given.
+# Draws every shape, filled or hollow, centred in whatever room it was given, those about to be
+# spent eased toward white on the flash's clock.
 func _draw() -> void:
-	var ink: Color = tint if tint.a > 0.0 else get_theme_color(&"font_color", &"Label")
+	var base: Color = tint if tint.a > 0.0 else get_theme_color(&"font_color", &"Label")
+	var glow: float = (0.5 - 0.5 * cos(TAU * _clock / FLASH_PERIOD)) * FLASH_REACH
+	var flashed: Color = base.lerp(Color(1.0, 1.0, 1.0, base.a), glow)
 	var start: Vector2 = ((size - get_combined_minimum_size()) * 0.5).floor()
 	for index: int in range(total):
 		var column: int = index if per_row <= 0 else index % per_row
 		var row: int = 0 if per_row <= 0 else floori(float(index) / per_row)
 		var centre: Vector2 = start + Vector2(column, row) * (SIDE + GAP) + Vector2.ONE * SIDE * 0.5
 		var full: bool = index < filled
+		var ink: Color = flashed if full and index >= filled - spending else base
 		if look == Look.STAR:
 			_star(centre, ink, full)
 		elif full:

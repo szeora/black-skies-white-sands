@@ -69,6 +69,7 @@ var _company: Follower = null
 var _bantering: bool = false
 var _banters_told: int = 0
 var _site_ms: float = 0.0
+var _beacons: Node3D = null
 
 # =================================================================================================
 # METHODS
@@ -132,6 +133,11 @@ func _ready() -> void:
 	for child: Node in actors.get_children():
 		_adopt(child)
 	hud.setup(save_data)
+	_beacons = Node3D.new()
+	_beacons.name = "Beacons"
+	add_child(_beacons)
+	_raise_beacons()
+	PauseMenu.shown.connect(_on_menu_shown)
 	AudioManager.play_music(&"world")
 	_play_region_bed(true)
 	_reveal(true)
@@ -160,11 +166,13 @@ func _physics_process(_delta: float) -> void:
 		save_data.world_position = Vector2(player.global_position.x, player.global_position.z)
 	pass
 
-# Takes the world's monitors back as it leaves.
+# Takes the world's monitors back as it leaves, and lets go of the pause menu.
 func _exit_tree() -> void:
 	for called: String in ["walkers", "grass_tiles", "scatter_instances", "scatter_waiting",
 			"site_search_ms"]:
 		DevMonitors.unwatch(called)
+	if PauseMenu.shown.is_connected(_on_menu_shown):
+		PauseMenu.shown.disconnect(_on_menu_shown)
 	pass
 
 # =================================================================================================
@@ -400,6 +408,21 @@ func _on_interacted() -> void:
 	player.freeze(PlayerBody.Hold.DOOR)
 	save_data.in_world = false
 	GameState.cross_to(SceneManager.TOWER)
+	pass
+
+# Stands a beam of light on every pin the player set on the map (Beacon), on the ground there.
+func _raise_beacons() -> void:
+	Widgets.clear(_beacons)
+	for pin: Vector2 in save_data.map_pins:
+		var beam: Beacon = Beacon.new()
+		_beacons.add_child(beam)
+		beam.global_position = terrain.ground_at(Vector3(pin.x, 0.0, pin.y))
+	pass
+
+# Raises the beacons again as the pause menu closes, since its map is where pins are set.
+func _on_menu_shown(open: bool) -> void:
+	if not open:
+		_raise_beacons()
 	pass
 
 # Takes a relic into the bag, once, and plays it away.
