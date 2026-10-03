@@ -34,6 +34,14 @@ var _open: Control = null
 var _talking: bool = false
 
 # =================================================================================================
+# METHODS
+# =================================================================================================
+
+# Where the party stands, the way a save names it.
+func place() -> String:
+	return tr(GameState.TOWER_PLACE)
+
+# =================================================================================================
 # HOOKS
 # =================================================================================================
 
@@ -214,11 +222,11 @@ func _on_interacted() -> void:
 			_show(rest_panel)
 			rest_panel.open(save_data)
 		TowerStation.Kind.GATE:
-			SceneManager.go_to(SceneManager.WORLD)
+			GameState.cross_to(SceneManager.WORLD)
 		TowerStation.Kind.STAIR:
 			if _upstairs_open():
 				GameState.doorway = &"stair"
-				SceneManager.go_to(SceneManager.LOFT)
+				GameState.cross_to(SceneManager.LOFT)
 			else:
 				hud.prompt(tr("The stair is dark.  Raise the tower first."))
 	pass

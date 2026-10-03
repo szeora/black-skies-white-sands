@@ -66,9 +66,9 @@ func _on_sleep() -> void:
 	rested.emit()
 	pass
 
-# The line saying where the run was kept.
+# Saves on its own after the night, and says whether it was kept.
 func _stow() -> String:
-	return tr("Kept in slot %d.") % GameState.slot if GameState.save() \
+	return tr("The journey is saved.") if GameState.autosave(true) != null \
 			else tr("The night went unkept.")
 
 # =================================================================================================

@@ -1,7 +1,9 @@
 extends Node
 
-# The interface: the pause menu's pages — the Party grid and sheet, the Map's pins, the System
-# page, and an Inventory in GAME.md's pockets with rings put on and a Tonic of Rebirth drunk —
+# The interface: the pause menu's pages — the overlay the party walks under, the Party grid and
+# sheet, the Map's pins and its key, the System page with its saves, tab row and Accessibility,
+# quitting under System, the quick save, and an Inventory in GAME.md's pockets with rings put on
+# and a Tonic of Rebirth drunk —
 # and the battle HUD after the combat interface mockup: the turn order and the round, the
 # commands on a screen standing beside the acting character with their keys, never over an
 # enemy or their plate, reached by the mouse and the keys; the enemy plates, the party's cards,
@@ -111,9 +113,11 @@ func _check_pages() -> void:
 		listed.append((pick as Button).text)
 	_expect(PauseMenu.active and not PauseMenu.paging() and PauseMenu.overlay.visible
 			and not PauseMenu.page.visible and not get_tree().paused
-			and listed == PackedStringArray(["Party", "Inventory", "Journal", "Map", "System"])
+			and listed == PackedStringArray(["Party", "Inventory", "Journal", "Map", "System",
+			"Quit to Title", "Quit to Desktop"])
 			and PauseMenu.choices.get_child(0).has_focus(),
-			"pause opens the overlay, the pages listed down the left: %s" % ", ".join(listed))
+			"pause opens the overlay, the pages listed down the left and quitting under System: %s"
+			% ", ".join(listed))
 	var right: PackedStringArray = []
 	for line: Node in PauseMenu.summary.find_children("*", "Label", true, false):
 		right.append((line as Label).text)
@@ -129,11 +133,12 @@ func _check_pages() -> void:
 	var ticks: int = world.get_tree().get_frame()
 	var clock: float = world.sea.tide
 	await _frames(12)
-	_expect(world.player.holds().has(PlayerBody.Hold.MENU) and not world.player.touchable()
+	_expect(not world.player.holds().has(PlayerBody.Hold.MENU) and world.player.walks_under_menu()
 			and not is_equal_approx(world.sea.tide, clock) and not AudioManager.muffled(),
-			"the world runs on beneath it, the party held still and out of any pack's reach: "
+			"the world runs on beneath it, the party free to walk: "
 			+ "the tide from %.2f to %.2f over %d frames" % [clock, world.sea.tide,
 			world.get_tree().get_frame() - ticks])
+	await _check_walking(world)
 	PauseMenu.open_page(&"system")
 	await _frames(2)
 	_expect(PauseMenu.paging() and PauseMenu.page.visible and get_tree().paused
@@ -245,6 +250,9 @@ func _check_pages() -> void:
 	_expect(sheet.slots.get_child_count() == 3, "the outfit, the ring, and where to change it")
 	await _check_stores(run)
 	await _check_system()
+	await _check_quit_and_map()
+	PauseMenu.open_page(&"party")
+	await _frames(1)
 	PauseMenu.close()
 	await _frames(2)
 	_expect(not world.player.holds().has(PlayerBody.Hold.MENU),
@@ -291,6 +299,15 @@ func _check_stores(run: SaveData) -> void:
 	_press(&"tab_right")
 	await _frames(2)
 	_expect(stores.filter != pocket, "the freed page keys turn the pockets")
+	pocket = stores.filter
+	_press(&"ui_right")
+	await _frames(2)
+	var turned: bool = stores.filter != pocket
+	_press(&"ui_left")
+	await _frames(2)
+	_expect(turned and stores.filter == pocket and not stores.panel_shown()
+			and stores.hint.text.begins_with(Settings.hint_for(&"ui_left")),
+			"with no item picked, left and right turn them too: %s" % stores.hint.text)
 	stores.filter = InventoryTab.Filter.RING
 	stores.refresh(run)
 	await _frames(1)
@@ -426,10 +443,11 @@ func _check_map(run: SaveData) -> void:
 	atlas.map.marked.emit(Vector2(-8.0, 8.0))
 	await _frames(1)
 	_expect(run.map_pins.size() == 2, "two pins stand")
-	GameState.save(3)
-	var kept: SaveData = SaveManager.load_slot(3)
+	var made: SaveEntry = SaveManager.save(run, SaveEntry.Kind.MANUAL, "Probe")
+	var kept: SaveData = SaveManager.load_save(made.path) if made != null else null
 	_expect(kept != null and kept.map_pins.size() == 2, "and the save carries them home")
-	SaveManager.delete(3)
+	if made != null:
+		SaveManager.delete(made.path)
 	_press(&"map_clear")
 	await _frames(1)
 	_expect(run.map_pins.is_empty(), "and one key lifts them all")
@@ -497,7 +515,8 @@ func _button(index: MouseButton, down: bool, at: Vector2) -> InputEventMouseButt
 	made.position = at
 	return made
 
-# That the save slots read, save and load, and that the settings pages work.
+# That the Saves pocket saves the live journey anew and deletes a save on a yes, that the tab row
+# is a row the focus walks, and that the settings pages work.
 func _check_system() -> void:
 	var chosen: Dictionary[StringName, int] = Settings.graphics.duplicate()
 	Settings.set_quality(Graphics.Tier.ULTRA)
@@ -508,15 +527,11 @@ func _check_system() -> void:
 	for pip: Node in system.strip.get_children():
 		named.append((pip as Button).text)
 	print("system pockets ", named)
-	_expect(system.strip.count() == 6 and named[0] == "Saves" and named[-1] == "Leave",
-			"System keeps a pocket for each thing: %s" % named)
-	_expect(system.files.get_child_count() == SystemTab.SLOTS,
-			"the first pocket lists every save slot")
-	var row: HBoxContainer = system.files.get_child(GameState.slot - 1) as HBoxContainer
-	(row.get_child(1) as Button).pressed.emit()
-	await _frames(1)
-	_expect(system.note.text.contains("Saved to slot"), "and saves into one: %s" % system.note.text)
-	_expect(SaveManager.is_playable(GameState.slot), "which reads back as a journey")
+	_expect(system.strip.count() == 5 and named[0] == "Saves" and named[-1] == "Accessibility"
+			and not named.has("Leave"),
+			"System keeps a pocket for each thing, quitting no longer among them: %s" % named)
+	await _check_saves(system)
+	await _check_tab_row(system)
 	system.cycle(2)
 	await _frames(1)
 	var looks: LooksPage = system.strip.current() as LooksPage
@@ -542,6 +557,17 @@ func _check_system() -> void:
 	looks.pickers[&"shadows"].focus_entered.emit()
 	_expect(looks.note.text == Graphics.NOTES[&"shadows"],
 			"the option in hand has what it does written under the pickers")
+	looks.whole.set_pressed_no_signal(true)
+	looks.whole.grab_focus()
+	await _frames(1)
+	var lit: bool = looks.whole.theme_type_variation == &"SwitchLit" \
+			and looks.whole.get_theme_color(&"font_pressed_color") == Palette.INK
+	looks.compass.grab_focus()
+	await _frames(1)
+	_expect(lit and looks.whole.theme_type_variation == &"",
+			"a switch that is on inks its words for the sand while it holds the focus, and lets "
+			+ "go after: never white on white")
+	looks.whole.set_pressed_no_signal(Settings.fullscreen)
 	looks.quality.item_selected.emit(Graphics.Tier.LOW)
 	await _frames(2)
 	_expect(looks.quality.item_count == Graphics.TIERS.size()
@@ -618,17 +644,18 @@ func _check_system() -> void:
 			"and nothing is painted over the world: the picture is the renderer's own")
 	system.cycle(1)
 	await _frames(1)
-	_expect(system.strip.current() is KeysPage, "the next pocket holds the key mapping")
+	var binds: KeysPage = system.strip.current() as KeysPage
+	var scroll: ScrollContainer = binds.rows.get_parent() as ScrollContainer if binds != null \
+			else null
+	var last: Button = binds._pips[Settings.BINDABLE[-1]] if binds != null else null
+	_expect(binds != null and scroll.follow_focus
+			and last.get_node(last.focus_neighbor_bottom) == binds.reset
+			and binds.reset.get_node(binds.reset.focus_neighbor_top) == last,
+			"the next pocket holds the key mapping, whose list down walks every row, its scroll "
+			+ "following, before it reaches the restore button")
 	system.cycle(1)
 	await _frames(1)
-	var speech: LanguagePage = system.strip.current() as LanguagePage
-	var spoken: String = Settings.language
-	Settings.set_language("xx")
-	_expect(speech != null and speech.choice.item_count == Settings.languages().size()
-			and speech.choice.get_item_text(0) == "English" and Settings.language == spoken
-			and spoken == Settings.LANGUAGE_DEFAULT,
-			"then the language, English until a translation is added, a language without one "
-			+ "refused")
+	await _check_access(system.strip.current() as AccessPage)
 	system.cycle(-4)
 	await _frames(1)
 	PauseMenu.open_settings()
@@ -642,6 +669,168 @@ func _check_system() -> void:
 	PauseMenu._on_settings_closed()
 	await _frames(1)
 	_expect(not panel.visible, "and closes again")
+	pass
+
+# That the Saves pocket opens on the live journey with a new save heading its list, saves the
+# journey anew under its Dreamer with where the party stands, and deletes a save only on a yes.
+func _check_saves(system: SystemTab) -> void:
+	var browser: SaveBrowser = system.saves.browser
+	var fresh: Button = browser.save_rows.get_child(0) as Button \
+			if browser.save_rows.get_child_count() > 0 else null
+	_expect(fresh != null and fresh.text == "New Save" and not fresh.disabled and fresh.has_focus(),
+			"the Saves pocket opens on the live journey, a new save heading its list in focus")
+	if fresh == null:
+		return
+	fresh.pressed.emit()
+	await _frames(1)
+	var journey: String = GameState.save_data.journey
+	var listed: Array[SaveEntry] = SaveManager.entries(journey)
+	_expect(not journey.is_empty() and listed.size() == 1
+			and browser.save_rows.get_child_count() == 2 and browser.note.text == "Saved."
+			and browser._journey_pips.has(journey),
+			"and saves the journey anew, listing it under its Dreamer: %d saved" % listed.size())
+	var row: Button = browser.save_rows.get_child(1) as Button
+	var called: Label = row.find_child("Line0", true, false) as Label
+	_expect(row.has_focus() and called.text.begins_with("Save")
+			and not listed[0].place.is_empty() and called.text.contains(listed[0].place),
+			"the new save takes the focus, named with where the party stands: %s" % called.text)
+	browser._delete_focused()
+	await _frames(1)
+	_expect(browser.confirm.visible and browser.confirm.refuse.has_focus(),
+			"the delete key asks first, the focus on keeping it")
+	browser.confirm.agree.pressed.emit()
+	await _frames(1)
+	_expect(SaveManager.entries(journey).is_empty() and browser.save_rows.get_child_count() == 1,
+			"and deletes the save on a yes")
+	pass
+
+# That the System page's tabs are a row like any other: stepping up out of a page lands on the
+# page's own tab wherever the step came from, and moving along the row turns the pages.
+func _check_tab_row(system: SystemTab) -> void:
+	system.saves.browser.take_focus()
+	await _frames(1)
+	system.strip._pips[3].grab_focus()
+	await _frames(2)
+	_expect(system.strip.pocket == 0 and system.strip.current_pip().has_focus(),
+			"stepping up out of a page lands on its own tab, wherever the step came from")
+	system.strip._pips[1].grab_focus()
+	await _frames(2)
+	_expect(system.strip.pocket == 1 and system.strip.holds_focus()
+			and system.strip.current().key == &"sound"
+			and system.hint.text.contains(Settings.hint_for(&"ui_left")),
+			"and moving along the row turns the pages as it goes, as the page says: %s"
+			% system.hint.text)
+	system.strip.turn_to(0)
+	system.saves.browser.take_focus()
+	await _frames(1)
+	pass
+
+# That the Accessibility page holds the language, lays a colour vision correction over the whole
+# screen and takes it away, and works its switches.
+func _check_access(access: AccessPage) -> void:
+	var spoken: String = Settings.language
+	Settings.set_language("xx")
+	_expect(access != null and access.language.item_count == Settings.languages().size()
+			and access.language.get_item_text(0) == "English" and Settings.language == spoken
+			and spoken == Settings.LANGUAGE_DEFAULT,
+			"then Accessibility, with the language, English until a translation is added, a "
+			+ "language without one refused")
+	if access == null:
+		return
+	access.vision.item_selected.emit(Settings.Vision.DEUTERANOPIA)
+	await _frames(1)
+	var lens: ColorRect = Settings._vision
+	_expect(lens.visible and lens.get_parent() is CanvasLayer
+			and (lens.get_parent() as CanvasLayer).layer > PauseMenu.layer
+			and int((lens.material as ShaderMaterial).get_shader_parameter(&"kind")) == 2
+			and access.strength.editable,
+			"a colour vision picked lays its correction over the whole screen, menus and all")
+	access.vision.item_selected.emit(Settings.Vision.TYPICAL)
+	await _frames(1)
+	_expect(not lens.visible and not access.strength.editable, "and Typical takes it away")
+	access.switches[&"invert_tilt"].toggled.emit(true)
+	access.switches[&"hit_stop"].toggled.emit(false)
+	_expect(Settings.look_sign(true) < 0.0 and Settings.look_sign(false) > 0.0
+			and not Settings.hit_stop and not access.switches[&"hit_stop"].button_pressed,
+			"its switches reach the settings: the camera tilts the other way, and blows land "
+			+ "without stopping time")
+	access.switches[&"invert_tilt"].toggled.emit(false)
+	access.switches[&"hit_stop"].toggled.emit(true)
+	pass
+
+# That the party walks under the overlay on the walking keys while the menu's focus stays put,
+# and that the arrow keys move the menu's focus and walk nobody.
+func _check_walking(world: Overworld) -> void:
+	var start: Vector3 = world.player.global_position
+	var focus_was: Control = get_viewport().gui_get_focus_owner()
+	Input.parse_input_event(_key(KEY_W, true))
+	await _frames(20)
+	var walked: float = Walker.flat(world.player.global_position - start).length()
+	var kept: bool = get_viewport().gui_get_focus_owner() == focus_was
+	Input.parse_input_event(_key(KEY_W, false))
+	await _frames(10)
+	_expect(walked > 0.5 and kept,
+			"W walks the party under the overlay and never moves the menu's focus: %.1f m" % walked)
+	var stood: Vector3 = world.player.global_position
+	Input.parse_input_event(_key(KEY_DOWN, true))
+	await _frames(1)
+	var moved_focus: bool = get_viewport().gui_get_focus_owner() == PauseMenu.choices.get_child(1)
+	await _frames(10)
+	Input.parse_input_event(_key(KEY_DOWN, false))
+	_expect(moved_focus and Walker.flat(world.player.global_position - stood).length() < 0.05,
+			"the arrow keys move the menu's focus and walk nobody")
+	PauseMenu.choices.get_child(0).grab_focus()
+	await _frames(1)
+	pass
+
+# A physical key going down or up.
+func _key(code: Key, down: bool) -> InputEventKey:
+	var made: InputEventKey = InputEventKey.new()
+	made.keycode = code
+	made.physical_keycode = code
+	made.pressed = down
+	return made
+
+# That the overlay asks before quitting to the title, back answering no; that the map key opens
+# the Map from the world and closes it; that the quick save key saves from the world, saying so;
+# and that arriving across an area saves on its own.
+func _check_quit_and_map() -> void:
+	PauseMenu.back()
+	await _frames(1)
+	var quit_title: Button = PauseMenu.choices.get_child(5) as Button
+	quit_title.grab_focus()
+	quit_title.pressed.emit()
+	await _frames(1)
+	_expect(PauseMenu.confirm.visible and PauseMenu.confirm.question.text == "Quit to the title?"
+			and PauseMenu.confirm.refuse.has_focus() and not PauseMenu.confirm.detail.text.is_empty(),
+			"Quit to Title asks first, saying when the journey was last saved: %s"
+			% PauseMenu.confirm.detail.text)
+	_press(&"cancel")
+	await _frames(1)
+	_expect(not PauseMenu.confirm.visible and PauseMenu.active and quit_title.has_focus(),
+			"and back answers no, the menu still up")
+	PauseMenu.close()
+	await _frames(1)
+	_press(&"map")
+	await _frames(2)
+	_expect(PauseMenu.current() != null and PauseMenu.current().key == &"map"
+			and get_tree().paused, "the map key opens the Map straight from the world")
+	_press(&"map")
+	await _frames(2)
+	_expect(not PauseMenu.active and not get_tree().paused, "and closes it again")
+	_press(&"quick_save")
+	await _frames(1)
+	var journey: String = GameState.save_data.journey
+	var quick: SaveEntry = SaveManager.latest(journey, SaveEntry.Kind.QUICK)
+	_expect(quick != null and PauseMenu.toast.visible
+			and PauseMenu.toast_words.text == "Quick saved." and not quick.place.is_empty(),
+			"the quick save key saves from the world, saying so, with where the party stands: %s"
+			% (quick.place if quick != null else "nothing"))
+	GameState._crossing = true
+	GameState._on_arrived(SceneManager.WORLD)
+	_expect(SaveManager.latest(journey, SaveEntry.Kind.AUTO) != null,
+			"and arriving across an area saves on its own")
+	SaveManager.delete_journey(journey)
 	pass
 
 # The environment node in the running scene.

@@ -555,9 +555,10 @@ func _on_dosed(dose: ElementChange) -> void:
 
 # All but stops time for a moment, for the weight of a blow: a breath for any blow, longer for a
 # critical, longest for a fall. A longer stop asked for while a shorter one runs takes its place;
-# a fight acting nothing out (the runner's `instant`) never stops.
+# a fight acting nothing out (the runner's `instant`) never stops, nor one whose player turned
+# hit stop off (Settings.hit_stop).
 func _hitstop(time: float) -> void:
-	if runner.instant or time <= _stop_left():
+	if runner.instant or not Settings.hit_stop or time <= _stop_left():
 		return
 	_stop_until = Time.get_ticks_msec() + int(time * 1000.0)
 	_stops += 1
@@ -731,7 +732,7 @@ func _on_moved_on() -> void:
 		return
 	var tale: BattleResult = GameState.result
 	if tale != null and tale.perished:
-		GameState.save()
+		GameState.end_journey()
 		SceneManager.go_to(SceneManager.TITLE)
 		return
 	var home: bool = tale != null and tale.banished

@@ -2,11 +2,12 @@
 
 [ext_resource type="Script" path="res://interface/pause/tabs/system.gd" id="1_tab"]
 [ext_resource type="Script" path="res://interface/pause/tab_strip.gd" id="2_pockets"]
-[ext_resource type="Script" path="res://interface/pause/menu_tab.gd" id="3_menu_tab"]
 [ext_resource type="PackedScene" path="res://interface/settings/sound.tscn" id="4_sound"]
 [ext_resource type="PackedScene" path="res://interface/settings/looks.tscn" id="5_looks"]
 [ext_resource type="PackedScene" path="res://interface/settings/keys.tscn" id="6_keys"]
-[ext_resource type="PackedScene" path="res://interface/settings/language.tscn" id="7_language"]
+[ext_resource type="PackedScene" path="res://interface/settings/access.tscn" id="7_access"]
+[ext_resource type="Script" path="res://interface/saves/saves_page.gd" id="8_saves"]
+[ext_resource type="PackedScene" path="res://interface/saves/save_browser.tscn" id="9_browser"]
 
 [node name="System" type="Control"]
 layout_mode = 3
@@ -32,8 +33,8 @@ script = ExtResource("2_pockets")
 pages = NodePath("../Pages")
 
 [node name="Hint" type="Label" parent="Frame"]
+unique_name_in_owner = true
 layout_mode = 2
-text = "Z and C turn the pockets"
 theme_type_variation = &"Note"
 
 [node name="Pages" type="Control" parent="Frame"]
@@ -42,31 +43,19 @@ layout_mode = 2
 size_flags_vertical = 3
 
 [node name="Journeys" type="Control" parent="Frame/Pages"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-script = ExtResource("3_menu_tab")
+script = ExtResource("8_saves")
 key = &"saves"
 title = "Saves"
 
-[node name="Stack" type="VBoxContainer" parent="Frame/Pages/Journeys"]
+[node name="Browser" parent="Frame/Pages/Journeys" instance=ExtResource("9_browser")]
+unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme_override_constants/separation = 12
-
-[node name="Files" type="VBoxContainer" parent="Frame/Pages/Journeys/Stack"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Note" type="Label" parent="Frame/Pages/Journeys/Stack"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-theme_type_variation = &"Detail"
+saving = true
 
 [node name="Sound" parent="Frame/Pages" instance=ExtResource("4_sound")]
 visible = false
@@ -80,45 +69,6 @@ layout_mode = 1
 visible = false
 layout_mode = 1
 
-[node name="Language" parent="Frame/Pages" instance=ExtResource("7_language")]
+[node name="Access" parent="Frame/Pages" instance=ExtResource("7_access")]
 visible = false
 layout_mode = 1
-
-[node name="Leaving" type="Control" parent="Frame/Pages"]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-script = ExtResource("3_menu_tab")
-key = &"leaving"
-title = "Leave"
-
-[node name="Stack" type="VBoxContainer" parent="Frame/Pages/Leaving"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme_override_constants/separation = 16
-
-[node name="Leave" type="Button" parent="Frame/Pages/Leaving/Stack"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 56)
-layout_mode = 2
-size_flags_horizontal = 4
-text = "Back to the title"
-
-[node name="Quit" type="Button" parent="Frame/Pages/Leaving/Stack"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 56)
-layout_mode = 2
-size_flags_horizontal = 4
-text = "Leave the game"
-
-[node name="Aside" type="Label" parent="Frame/Pages/Leaving/Stack"]
-layout_mode = 2
-size_flags_vertical = 3
-text = "Save first: leaving does not."
-horizontal_alignment = 1
-theme_type_variation = &"Note"
-

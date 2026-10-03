@@ -138,8 +138,10 @@ func _process(delta: float) -> void:
 	var turning: bool = _may_turn()
 	if turning:
 		var keen: float = Settings.camera_sensitivity
-		turn(Input.get_axis(&"turn_left", &"turn_right") * TURN_RATE * keen * delta)
-		tilt(Input.get_axis(&"tilt_up", &"tilt_down") * TILT_RATE * keen * delta)
+		turn(Input.get_axis(&"turn_left", &"turn_right") * TURN_RATE * keen * delta
+				* Settings.look_sign(false))
+		tilt(Input.get_axis(&"tilt_up", &"tilt_down") * TILT_RATE * keen * delta
+				* Settings.look_sign(true))
 	_hold_mouse(turning)
 	bearing = _turn_to + (bearing - _turn_to) * exp(-TURN_EASE * delta)
 	angle = _tilt_to + (angle - _tilt_to) * exp(-TURN_EASE * delta)
@@ -156,8 +158,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if motion == null or not _may_turn() \
 			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	turn(motion.relative.x * MOUSE_TURN * Settings.camera_sensitivity)
-	tilt(motion.relative.y * MOUSE_TILT * Settings.camera_sensitivity)
+	turn(motion.relative.x * MOUSE_TURN * Settings.camera_sensitivity * Settings.look_sign(false))
+	tilt(motion.relative.y * MOUSE_TILT * Settings.camera_sensitivity * Settings.look_sign(true))
 	pass
 
 # Gives the mouse back whenever this camera stops being the one that looks.
@@ -247,12 +249,13 @@ func _hold_mouse(turning: bool) -> void:
 	pass
 
 # Whether the player may turn the camera now: it is the one drawn, it turns in this place, and the
-# party it follows is not held (a talk, a panel, a fight).
+# party it follows is not held (a talk, a panel, a fight) nor walking under the pause overlay,
+# whose menu has the pointer and the right stick then.
 func _may_turn() -> bool:
 	if not turnable or not current:
 		return false
 	var body: PlayerBody = target as PlayerBody
-	return body == null or not body.is_frozen()
+	return body == null or (not body.is_frozen() and not body.walks_under_menu())
 
 # Puts the camera on its orbit arm at the current angle and bearing, as long as the ground lets
 # the arm reach, and never lower over the ground than `CLEARANCE`.

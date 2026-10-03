@@ -1,6 +1,11 @@
 class_name TabStrip
 extends HBoxContainer
 
+# A row of tabs over a stack of pages, one tab per MenuTab child of `pages`. The row is a row like
+# any other: stepping up from a page lands on the tab that is open, wherever the step came from;
+# left and right along the row turn the pages as they go; and down goes back into the page. The
+# shoulder buttons (focus_left, focus_right) turn it from anywhere on the page too.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -19,6 +24,7 @@ var pocket: int = 0
 
 var _tabs: Array[MenuTab] = []
 var _pips: Array[Button] = []
+var _came_from: Control = null
 
 # =================================================================================================
 # METHODS
@@ -41,13 +47,18 @@ func gather() -> void:
 		var pip: Button = Button.new()
 		pip.text = tab.title
 		pip.theme_type_variation = &"PocketOff"
-		pip.focus_mode = Control.FOCUS_NONE
+		pip.focus_mode = Control.FOCUS_ALL
 		pip.custom_minimum_size = PIP_SIZE
 		var spot: int = _pips.size()
-		pip.pressed.connect(func() -> void: turn_to(spot))
+		pip.pressed.connect(_on_pip_pressed.bind(spot))
 		AudioManager.give_sound(pip, AudioManager.PAGE_SOUND)
 		add_child(pip)
 		_pips.append(pip)
+	for spot: int in range(_pips.size()):
+		var pip: Button = _pips[spot]
+		pip.focus_neighbor_left = pip.get_path_to(_pips[maxi(spot - 1, 0)])
+		pip.focus_neighbor_right = pip.get_path_to(_pips[mini(spot + 1, _pips.size() - 1)])
+		pip.focus_neighbor_top = NodePath(".")
 	turn_to(pocket)
 	pass
 
@@ -62,11 +73,16 @@ func turn_to(index: int) -> void:
 	turned.emit(_tabs[pocket])
 	pass
 
-# Turns the strip one page along, wrapping.
+# Turns the strip one page along, wrapping, the focus moving along the row with it when it is
+# on the row.
 func cycle(step: int) -> void:
 	if _tabs.is_empty():
 		return
+	var on_row: bool = holds_focus()
 	turn_to(posmod(pocket + step, _tabs.size()))
+	if on_row:
+		_came_from = _pips[pocket]
+		_pips[pocket].grab_focus()
 	AudioManager.play_press(AudioManager.PAGE_SOUND)
 	pass
 
@@ -77,3 +93,49 @@ func current() -> MenuTab:
 # How many pages the strip holds.
 func count() -> int:
 	return _tabs.size()
+
+# Whether the keyboard focus is on one of the tabs.
+func holds_focus() -> bool:
+	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	return focused != null and focused.get_parent() == self
+
+# The tab button of the page that is open, or null.
+func current_pip() -> Button:
+	return _pips[pocket] if pocket < _pips.size() else null
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Follows the focus, to turn the pages as it moves along the row.
+func _ready() -> void:
+	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# Turns to the tab the focus moved onto along the row; coming up from the page instead, puts the
+# focus on the tab that is open. A click is left to the press.
+func _on_focus_changed(now: Control) -> void:
+	var spot: int = _pips.find(now as Button) if is_instance_valid(now) and now is Button else -1
+	var along: bool = is_instance_valid(_came_from) and _came_from is Button \
+			and _pips.has(_came_from as Button)
+	_came_from = now
+	if spot < 0 or spot == pocket or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return
+	if along:
+		turn_to(spot)
+		AudioManager.play_press(AudioManager.PAGE_SOUND)
+	else:
+		_pips[pocket].grab_focus.call_deferred()
+	pass
+
+# A tab pressed: the open one sends the focus down into its page, another turns to its page.
+func _on_pip_pressed(spot: int) -> void:
+	if spot == pocket:
+		_tabs[pocket].take_focus()
+	else:
+		turn_to(spot)
+	pass

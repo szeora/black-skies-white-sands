@@ -15,9 +15,8 @@ extends Node3D
 # ELEMENTS
 # =================================================================================================
 
-enum Moment { WAITING, MENU, SLOTS, ORIGIN, LEAVING }
+enum Moment { WAITING, MENU, SAVES, ORIGIN, LEAVING }
 
-const SLOTS: int = 3
 const FACE: FontFile = preload("res://assets/fonts/Cinzel-Black.otf")
 const BODY: PackedScene = preload("res://characters/avatar.tscn")
 
@@ -69,7 +68,8 @@ const PILL_HIGH: float = 0.046
 @onready var prompt: Label = %Prompt
 @onready var notice: Label = %Notice
 @onready var menu: VBoxContainer = %Menu
-@onready var slate: VBoxContainer = %Slate
+@onready var saves: Control = %Saves
+@onready var browser: SaveBrowser = %Browser
 @onready var new_game: NewGamePanel = %NewGame
 
 var _moment: Moment = Moment.WAITING
@@ -80,11 +80,11 @@ var _tip: Vector3 = Vector3.ZERO
 # METHODS
 # =================================================================================================
 
-# Shows the main menu and hides the save slots.
+# Shows the main menu and hides the saves.
 func open_menu() -> void:
 	_moment = Moment.MENU
 	prompt.hide()
-	slate.hide()
+	saves.hide()
 	new_game.hide()
 	upper.show()
 	lower.show()
@@ -92,12 +92,17 @@ func open_menu() -> void:
 	_build_menu()
 	pass
 
-# Shows the three save slots in place of the main menu.
-func open_slots() -> void:
-	_moment = Moment.SLOTS
+# Shows every journey's saves (SaveBrowser) over the view in place of the main menu and the
+# title's words.
+func open_saves() -> void:
+	_moment = Moment.SAVES
 	menu.hide()
-	slate.show()
-	_build_slots()
+	upper.hide()
+	lower.hide()
+	notice.text = ""
+	saves.show()
+	browser.open()
+	browser.take_focus()
 	pass
 
 # =================================================================================================
@@ -108,13 +113,15 @@ func open_slots() -> void:
 # out and starts the music.
 func _ready() -> void:
 	menu.hide()
-	slate.hide()
+	saves.hide()
 	notice.text = ""
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	AudioManager.play_music(&"title")
 	AudioManager.play_ambience(&"")
 	FocusKeeper.watch(menu)
-	FocusKeeper.watch(slate)
+	FocusKeeper.watch(saves)
+	browser.loaded.connect(_on_loaded)
+	browser.backed.connect(open_menu)
 	new_game.begun.connect(_on_begun)
 	new_game.dropped.connect(open_menu)
 	get_viewport().size_changed.connect(_frame)
@@ -123,7 +130,7 @@ func _ready() -> void:
 	_frame()
 	pass
 
-# Any key past the prompt opens the menu; cancel backs out of the slots.
+# Any key past the prompt opens the menu; cancel backs out of the saves and the new game page.
 func _unhandled_input(event: InputEvent) -> void:
 	if _moment == Moment.LEAVING or PauseMenu.settings_window.visible:
 		return
@@ -131,7 +138,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		AudioManager.play_press(&"open")
 		open_menu()
-	elif _moment in [Moment.SLOTS, Moment.ORIGIN] and event.is_action_pressed(&"cancel"):
+	elif _moment in [Moment.SAVES, Moment.ORIGIN] and event.is_action_pressed(&"cancel"):
 		AudioManager.play_press(&"back")
 		open_menu()
 	pass
@@ -227,8 +234,8 @@ func _hides_tip(spot: Vector3, tip: Vector3) -> bool:
 
 # The party of the run last played, or the one a new run starts with when there is none.
 func _marchers() -> Array[Character]:
-	var slot: int = SaveManager.last_played(SLOTS)
-	var run: SaveData = SaveManager.load_slot(slot) if slot > 0 else null
+	var newest: SaveEntry = SaveManager.latest()
+	var run: SaveData = SaveManager.load_save(newest.path) if newest != null else null
 	if run == null:
 		run = GameState.new_run()
 	return run.party()
@@ -278,12 +285,11 @@ func _lay_out() -> void:
 	var small: int = roundi(tall * PROMPT_RATIO)
 	prompt.theme_type_variation = &"PromptPill"
 	_pill_at(prompt, below + tall * 0.08)
-	for column: VBoxContainer in [menu, slate]:
-		var rows: int = maxi(column.get_child_count(), 1)
-		_band(column, below, below + tall * MENU_ROW * float(rows))
-		column.add_theme_constant_override(&"separation", roundi(tall * (MENU_ROW - PILL_HIGH)))
-		for pip: Node in column.get_children():
-			_dress(pip as Button, tall)
+	var rows: int = maxi(menu.get_child_count(), 1)
+	_band(menu, below, below + tall * MENU_ROW * float(rows))
+	menu.add_theme_constant_override(&"separation", roundi(tall * (MENU_ROW - PILL_HIGH)))
+	for pip: Node in menu.get_children():
+		_dress(pip as Button, tall)
 	var after: float = below + tall * MENU_ROW * float(maxi(menu.get_child_count(), 1))
 	_line(notice, small, SOFT_INK)
 	_band(notice, after + tall * 0.01, after + tall * 0.01 + float(small) * 1.6)
@@ -354,16 +360,16 @@ func _pressed(event: InputEvent) -> bool:
 		return event.pressed
 	return event is InputEventJoypadButton and event.pressed
 
-# Builds the main menu, one choice under the other: Continue (the run last played), New Game,
-# Load Game, Settings and Exit.
+# Builds the main menu, one choice under the other: Continue (the newest save of any journey),
+# New Game, Load Game, Settings and Exit.
 func _build_menu() -> void:
 	_wipe(menu)
-	var kept: int = SaveManager.last_played(SLOTS)
-	if kept > 0:
-		_pip(menu, tr("Continue"), _on_load.bind(kept))
+	var newest: SaveEntry = SaveManager.latest()
+	if newest != null:
+		_pip(menu, tr("Continue"), _on_continue.bind(newest.path))
 	_pip(menu, tr("New Game"), _on_new)
-	if kept > 0:
-		_pip(menu, tr("Load Game"), open_slots)
+	if not SaveManager.journeys().is_empty():
+		_pip(menu, tr("Load Game"), open_saves)
 	_pip(menu, tr("Settings"), _on_settings)
 	_pip(menu, tr("Exit"), _on_exit)
 	_lay_out()
@@ -372,30 +378,11 @@ func _build_menu() -> void:
 		first.grab_focus()
 	pass
 
-# Builds the three save slot buttons and a Back.
-func _build_slots() -> void:
-	_wipe(slate)
-	for slot: int in range(1, SLOTS + 1):
-		var pip: Button = _pip(slate, tr("Slot %d  %s") % [slot, _slot_line(slot)],
-				_on_load.bind(slot))
-		pip.disabled = not _usable(slot)
-	_pip(slate, tr("Back"), open_menu)
-	_lay_out()
-	pass
-
-# What one save slot reads as.
-func _slot_line(slot: int) -> String:
-	return SaveManager.describe(slot)
-
-# Whether a slot holds a run that can be continued.
-func _usable(slot: int) -> bool:
-	return SaveManager.is_playable(slot)
-
 # -------------------------------------------------------------------------------------------------
 
-# Loads a slot and flies into the world.
-func _on_load(slot: int) -> void:
-	if not GameState.load_slot(slot):
+# Loads the newest save and flies into the world.
+func _on_continue(path: String) -> void:
+	if not GameState.load_save(path):
 		notice.text = tr("That save could not be read.")
 		AudioManager.play_press(&"refuse")
 		return
@@ -403,25 +390,30 @@ func _on_load(slot: int) -> void:
 	_start()
 	pass
 
+# Flies into the world once the browser has loaded a save.
+func _on_loaded() -> void:
+	saves.hide()
+	_start()
+	pass
+
 # Opens the new-game page over the view.
 func _on_new() -> void:
 	_moment = Moment.ORIGIN
 	menu.hide()
-	slate.hide()
+	saves.hide()
 	upper.hide()
 	lower.hide()
 	notice.text = ""
 	new_game.open()
 	pass
 
-# Starts a fresh run from the new-game page and flies into the world.
+# Begins a new journey from the new-game page (saved at once, so it is listed from the start)
+# and flies into the world.
 func _on_begun(record: Character, mode: SaveData.Difficulty) -> void:
 	var run: SaveData = GameState.new_run()
 	run.difficulty = mode
 	run.lead(record)
-	GameState.start_run(run)
-	GameState.slot = _open_slot()
-	GameState.save()
+	GameState.begin_journey(run)
 	new_game.hide()
 	AudioManager.play_press(&"start")
 	_start()
@@ -447,20 +439,10 @@ func _start() -> void:
 			+ Vector3.UP * PAN_RISE
 	fly.tween_property(camera, "global_position", goal, PAN_TIME) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	for part: CanvasItem in [upper, lower, prompt, notice, menu, slate]:
+	for part: CanvasItem in [upper, lower, prompt, notice, menu, saves]:
 		fly.tween_property(part, "modulate:a", 0.0, FADE_TIME)
 	fly.chain().tween_callback(func() -> void: SceneManager.go_to(SceneManager.WORLD))
 	pass
-
-# The slot a new run should take: an empty one first, then an unplayable one.
-func _open_slot() -> int:
-	for slot: int in range(1, SLOTS + 1):
-		if not SaveManager.has_save(slot):
-			return slot
-	for slot: int in range(1, SLOTS + 1):
-		if not _usable(slot):
-			return slot
-	return 1
 
 # -------------------------------------------------------------------------------------------------
 

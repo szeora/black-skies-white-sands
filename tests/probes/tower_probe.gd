@@ -229,9 +229,16 @@ func _ready() -> void:
 			and world.player.global_position.distance_to(world.home.global_position) < 1.0,
 			"leaving the tower puts the commander at the door")
 	_expect(not get_viewport().physics_object_picking, "and picking is off again outside")
-	_expect(SaveManager.has_save(GameState.slot),
-			"resting saved the journey to slot %d" % GameState.slot)
-	SaveManager.delete(GameState.slot)
+	var journey: String = GameState.save_data.journey
+	var autos: Array[SaveEntry] = SaveManager.entries(journey).filter(
+			func(entry: SaveEntry) -> bool: return entry.kind == SaveEntry.Kind.AUTO)
+	_expect(not journey.is_empty() and autos.size() >= 2,
+			"resting saved the journey, and walking out of the tower saved it again: %d autosaves"
+			% autos.size())
+	_expect(not autos.is_empty() and autos[0].place == world.place(),
+			"the newest named for where the party arrived: %s"
+			% (autos[0].place if not autos.is_empty() else "nothing"))
+	SaveManager.delete_journey(journey)
 	print("TOWER done fails=%d" % _fails)
 	get_tree().quit()
 	pass

@@ -38,6 +38,11 @@ const MODE_LINES: Array[String] = [
 @export var in_world: bool = false
 @export var world_position: Vector2 = Vector2.ZERO
 @export var map_pins: Array[Vector2] = []
+@export var play_time: float = 0.0
+
+# -------------------------------------------------------------------------------------------------
+
+var journey: String = ""
 
 # =================================================================================================
 # METHODS

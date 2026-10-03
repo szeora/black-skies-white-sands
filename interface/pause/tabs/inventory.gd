@@ -132,8 +132,8 @@ func refresh(save_data: SaveData) -> void:
 	_build_tabs()
 	_build_rows()
 	note.text = tr("%d in the bag") % save_data.inventory.items.size()
-	hint.text = tr("%s and %s turn the pockets") % [Settings.hint_for(&"tab_left"),
-			Settings.hint_for(&"tab_right")]
+	hint.text = tr("%s and %s turn the pockets") % [Settings.hint_for(&"ui_left"),
+			Settings.hint_for(&"ui_right")]
 	if panel.visible:
 		_paint_panel()
 	pass
@@ -172,7 +172,8 @@ func _ready() -> void:
 	who.resized.connect(_centre_reel)
 	pass
 
-# The focus keys turn the reel while the panel is open, and the pocket keys the pockets.
+# The focus keys turn the reel while the panel is open; while no item is picked, left and right
+# (A and D, the D-pad, the stick) turn the pockets, as the pocket keys do at any time.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
@@ -180,9 +181,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		turn_bearer(1)
 	elif panel.visible and event.is_action_pressed(&"focus_left"):
 		turn_bearer(-1)
-	elif event.is_action_pressed(&"tab_right"):
+	elif event.is_action_pressed(&"tab_right") \
+			or (not panel.visible and Settings.fresh_press(event, &"ui_right")):
 		turn_pocket(1)
-	elif event.is_action_pressed(&"tab_left"):
+	elif event.is_action_pressed(&"tab_left") \
+			or (not panel.visible and Settings.fresh_press(event, &"ui_left")):
 		turn_pocket(-1)
 	else:
 		return

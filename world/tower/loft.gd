@@ -6,6 +6,7 @@ extends Node3D
 # =================================================================================================
 
 const START: Vector3 = Vector3(16.0, 0.0, 0.0)
+const UPPER_PLACE: String = "The Tower's Upper Floor"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -22,6 +23,14 @@ var save_data: SaveData = null
 var npcs: NpcHost = null
 
 var _at_stair: bool = false
+
+# =================================================================================================
+# METHODS
+# =================================================================================================
+
+# Where the party stands, the way a save names it.
+func place() -> String:
+	return tr(UPPER_PLACE)
 
 # =================================================================================================
 # HOOKS
@@ -85,5 +94,5 @@ func _on_interacted() -> void:
 		npcs.interact()
 		return
 	GameState.doorway = &"stair"
-	SceneManager.go_to(SceneManager.TOWER)
+	GameState.cross_to(SceneManager.TOWER)
 	pass

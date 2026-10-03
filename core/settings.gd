@@ -9,6 +9,10 @@ signal device_changed(pad: bool)
 
 # -------------------------------------------------------------------------------------------------
 
+enum Vision { TYPICAL, PROTANOPIA, DEUTERANOPIA, TRITANOPIA }
+
+# -------------------------------------------------------------------------------------------------
+
 const PATH: String = "user://settings.json"
 
 const BUSES: Dictionary[StringName, StringName] = {
@@ -24,6 +28,12 @@ const OLD_TOGGLES: Array[StringName] = [&"ambient_occlusion", &"bloom", &"haze",
 		&"brushwork", &"global_light", &"indirect_light", &"reflections"]
 const SENSITIVITY_LEAST: float = 0.25
 const SENSITIVITY_MOST: float = 2.0
+const VISIONS: Array[String] = ["Typical", "Protanopia (red-weak)", "Deuteranopia (green-weak)",
+		"Tritanopia (blue-weak)"]
+const VISION_SHADER: String = "res://interface/colour_vision.gdshader"
+const VISION_LAYER: int = 128
+const SWITCHES: Array[StringName] = [&"screen_shake", &"map_turns", &"hit_stop", &"keep_running",
+		&"invert_turn", &"invert_tilt"]
 
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080),
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
@@ -32,7 +42,8 @@ const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"m
 		&"jump", &"dash", &"interact", &"feature", &"select", &"cancel", &"slot_1", &"slot_2",
 		&"slot_3",
 		&"slot_4", &"battle_cancel", &"battle_confirm", &"empower", &"end_turn", &"pause",
-		&"tab_left", &"tab_right", &"focus_left", &"focus_right"]
+		&"map", &"quick_save", &"quick_load", &"tab_left", &"tab_right", &"focus_left",
+		&"focus_right"]
 
 const PAD_BUTTONS: Dictionary[int, String] = {
 	JOY_BUTTON_A: "Cross", JOY_BUTTON_B: "Circle", JOY_BUTTON_X: "Square", JOY_BUTTON_Y: "Triangle",
@@ -40,12 +51,17 @@ const PAD_BUTTONS: Dictionary[int, String] = {
 	JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1",
 	JOY_BUTTON_DPAD_UP: "Pad up", JOY_BUTTON_DPAD_DOWN: "Pad down",
 	JOY_BUTTON_DPAD_LEFT: "Pad left", JOY_BUTTON_DPAD_RIGHT: "Pad right",
+	JOY_BUTTON_TOUCHPAD: "Touchpad",
 }
 const PAD_AXES: Dictionary[int, String] = {
 	JOY_AXIS_TRIGGER_LEFT: "L2", JOY_AXIS_TRIGGER_RIGHT: "R2",
 }
 const STICK_PUSH: float = 0.5
 const STICK_LET_GO: float = 0.3
+const MENU_KEYS: Array[Key] = [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]
+const MENU_BUTTONS: Array[JoyButton] = [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN,
+		JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]
+const WALKING: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 
 const RENAMED_ACTIONS: Dictionary[StringName, StringName] = {&"slide": &"dash"}
 
@@ -57,6 +73,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"slot_3": "Battle: third entry", &"slot_4": "Battle: fourth entry",
 	&"battle_cancel": "Battle: Cancel", &"battle_confirm": "Battle: Confirm",
 	&"empower": "Battle: Empower", &"end_turn": "Battle: End Turn", &"pause": "Pause",
+	&"map": "Map", &"quick_save": "Quick save", &"quick_load": "Quick load",
 	&"tab_left": "Previous pocket", &"tab_right": "Next pocket",
 	&"focus_left": "Previous ally or tab", &"focus_right": "Next ally or tab",
 }
@@ -72,6 +89,12 @@ var window_size: Vector2i = Vector2i(1280, 720)
 var screen_shake: bool = true
 var map_turns: bool = true
 var camera_sensitivity: float = 1.0
+var colour_vision: Vision = Vision.TYPICAL
+var vision_strength: float = 1.0
+var hit_stop: bool = true
+var keep_running: bool = false
+var invert_turn: bool = false
+var invert_tilt: bool = false
 
 var graphics: Dictionary[StringName, int] = Graphics.defaults(Graphics.Tier.LOW)
 var language: String = LANGUAGE_DEFAULT
@@ -79,6 +102,7 @@ var language: String = LANGUAGE_DEFAULT
 var bindings: Dictionary[StringName, Dictionary] = {}
 var pad_active: bool = false
 
+var _vision: ColorRect = null
 var _latched: Dictionary[StringName, bool] = {}
 var _asked: int = 0
 var _answers: Dictionary[StringName, bool] = {}
@@ -94,8 +118,48 @@ func apply() -> void:
 	TranslationServer.set_locale(language)
 	apply_display()
 	apply_pacing()
+	apply_vision()
 	changed.emit()
 	pass
+
+# Lays the colour vision filter over the whole screen at its strength, or takes it away.
+func apply_vision() -> void:
+	if _vision == null:
+		return
+	_vision.visible = colour_vision != Vision.TYPICAL and vision_strength > 0.0
+	var paint: ShaderMaterial = _vision.material as ShaderMaterial
+	paint.set_shader_parameter(&"kind", int(colour_vision))
+	paint.set_shader_parameter(&"strength", vision_strength)
+	pass
+
+# Sets the colour vision the screen is corrected for, saves and announces it.
+func set_colour_vision(kind: int) -> void:
+	colour_vision = clampi(kind, 0, Vision.size() - 1) as Vision
+	apply_vision()
+	save()
+	changed.emit()
+	pass
+
+# Sets how strongly the screen is corrected for colour vision, 0..1, saves and announces it.
+func set_vision_strength(level: float) -> void:
+	vision_strength = clampf(level, 0.0, 1.0)
+	apply_vision()
+	save()
+	changed.emit()
+	pass
+
+# Turns one of the plain switches (SWITCHES) on or off, saves and announces it.
+func set_switch(key: StringName, on: bool) -> void:
+	if not SWITCHES.has(key):
+		return
+	set(key, on)
+	save()
+	changed.emit()
+	pass
+
+# Which way the camera turns or tilts for a push, flipped where the player asked for it.
+func look_sign(tilting: bool) -> float:
+	return -1.0 if (invert_tilt if tilting else invert_turn) else 1.0
 
 # Sets one bus level, saves and announces it.
 func set_volume(bus: StringName, level: float) -> void:
@@ -366,6 +430,40 @@ func hint_for(action: StringName) -> String:
 			return _key_name(event as InputEventKey)
 	return prompt_for(action)
 
+# Whether an event is one the menus keep for themselves while the party walks under the pause
+# overlay: an arrow key or the D-pad.
+func is_menu_key(event: InputEvent) -> bool:
+	var key: InputEventKey = event as InputEventKey
+	if key != null:
+		return MENU_KEYS.has(key.physical_keycode if key.physical_keycode != KEY_NONE
+				else key.keycode)
+	var button: InputEventJoypadButton = event as InputEventJoypadButton
+	return button != null and MENU_BUTTONS.has(button.button_index)
+
+# Whether an event walks the party under the pause overlay: bound to walking (the keys, the left
+# stick either way it moves), and not one of the menu's own keys.
+func is_walk_event(event: InputEvent) -> bool:
+	if is_menu_key(event):
+		return false
+	var motion: InputEventJoypadMotion = event as InputEventJoypadMotion
+	for action: StringName in WALKING:
+		for bound: InputEvent in InputMap.action_get_events(action):
+			if is_menu_key(bound):
+				continue
+			var stick: InputEventJoypadMotion = bound as InputEventJoypadMotion
+			if stick != null and motion != null:
+				if stick.axis == motion.axis:
+					return true
+			elif bound.is_match(event, false):
+				return true
+	return false
+
+# The way the walking bindings point, leaving out the arrow keys and the D-pad, which the menus
+# keep while the party walks under the pause overlay.
+func walk_vector() -> Vector2:
+	return Vector2(_held_off_menu(&"move_right") - _held_off_menu(&"move_left"),
+			_held_off_menu(&"move_down") - _held_off_menu(&"move_up")).limit_length(1.0)
+
 # A key's name on the player's own keyboard layout.
 func _key_name(key: InputEventKey) -> String:
 	var code: Key = key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
@@ -405,6 +503,7 @@ func _ready() -> void:
 			ProjectSettings.get_setting("display/window/size/viewport_height", 720))
 	_read()
 	_apply_bindings()
+	_lay_vision()
 	apply()
 	get_viewport().size_changed.connect(fit_render_scale)
 	fit_render_scale.call_deferred()
@@ -430,6 +529,46 @@ func _input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
+# Lays the colour vision filter on a layer over everything, hidden until it is asked for.
+func _lay_vision() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.name = "Vision"
+	layer.layer = VISION_LAYER
+	add_child(layer)
+	_vision = ColorRect.new()
+	_vision.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vision.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = load(VISION_SHADER) as Shader
+	_vision.material = paint
+	_vision.hide()
+	layer.add_child(_vision)
+	pass
+
+# How far one walking action is held by any of its bindings but the menu's keys: a key or a
+# button down is all the way, a stick its push past the action's dead zone.
+func _held_off_menu(action: StringName) -> float:
+	var most: float = 0.0
+	var dead: float = InputMap.action_get_deadzone(action)
+	for bound: InputEvent in InputMap.action_get_events(action):
+		if is_menu_key(bound):
+			continue
+		var key: InputEventKey = bound as InputEventKey
+		var button: InputEventJoypadButton = bound as InputEventJoypadButton
+		var stick: InputEventJoypadMotion = bound as InputEventJoypadMotion
+		if key != null:
+			var down: bool = Input.is_physical_key_pressed(key.physical_keycode) \
+					if key.physical_keycode != KEY_NONE else Input.is_key_pressed(key.keycode)
+			most = 1.0 if down else most
+		for pad: int in Input.get_connected_joypads():
+			if button != null and Input.is_joy_button_pressed(pad, button.button_index):
+				most = 1.0
+			elif stick != null:
+				var push: float = Input.get_joy_axis(pad, stick.axis) * signf(stick.axis_value)
+				if push > dead:
+					most = maxf(most, (minf(push, 1.0) - dead) / (1.0 - dead))
+	return most
+
 # Writes every setting to user://settings.json, by way of AtomicFile so a crash mid-write never
 # loses them.
 func save() -> void:
@@ -443,6 +582,12 @@ func save() -> void:
 		"screen_shake": screen_shake,
 		"map_turns": map_turns,
 		"camera_sensitivity": camera_sensitivity,
+		"colour_vision": colour_vision,
+		"vision_strength": vision_strength,
+		"hit_stop": hit_stop,
+		"keep_running": keep_running,
+		"invert_turn": invert_turn,
+		"invert_tilt": invert_tilt,
 		"graphics": graphics,
 		"language": language,
 		"bindings": bindings,
@@ -465,6 +610,11 @@ func _read() -> void:
 	map_turns = bool(kept.get("map_turns", map_turns))
 	camera_sensitivity = clampf(float(kept.get("camera_sensitivity", camera_sensitivity)),
 			SENSITIVITY_LEAST, SENSITIVITY_MOST)
+	colour_vision = clampi(int(kept.get("colour_vision", colour_vision)), 0,
+			Vision.size() - 1) as Vision
+	vision_strength = clampf(float(kept.get("vision_strength", vision_strength)), 0.0, 1.0)
+	for key: StringName in [&"hit_stop", &"keep_running", &"invert_turn", &"invert_tilt"]:
+		set(key, bool(kept.get(String(key), get(key))))
 	_read_graphics(kept)
 	language = str(kept.get("language", LANGUAGE_DEFAULT))
 	if not languages().has(language):

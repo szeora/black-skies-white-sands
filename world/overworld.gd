@@ -20,6 +20,7 @@ const ASHORE_STEP: float = 1.0
 const ASHORE_DEPTH: float = 0.3
 const BED_CHECK: float = 0.5
 const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
+const PLACES: Array[String] = ["The Forest", "The Mountains", "The White Desert"]
 const TALK_REACH: float = 2.5
 const SIGHT_BODY: Vector4 = Vector4(4.0, 1.0, 0.25, 0.5)
 const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
@@ -72,6 +73,12 @@ var _site_ms: float = 0.0
 # =================================================================================================
 # METHODS
 # =================================================================================================
+
+# Where the party stands, the way a save names it: the region whose ambience plays (PLACES holds
+# placeholder names, one per region, in BEDS' order).
+func place() -> String:
+	var region: int = BEDS.find(_bed)
+	return tr(PLACES[region]) if region >= 0 else tr(PLACES[BEDS.size() - 1])
 
 # Every water in the world: the sea, then each pool and the river.
 func waters() -> Array[WaterBody]:
@@ -229,7 +236,8 @@ func _on_banter_closed() -> void:
 
 # Plays the ambience of the region the leader stands in (the sands, the mountains or the forest),
 # changing only once they are well inside another, so walking along a border never flips it back
-# and forth; at once, whatever was playing, when `now`.
+# and forth; at once, whatever was playing, when `now`. Walking into another region saves on its
+# own (GameState.autosave(), which keeps a gap between two).
 func _play_region_bed(now: bool) -> void:
 	var region: float = terrain.region_at(player.global_position.x, player.global_position.z)
 	var wanted: StringName = _bed
@@ -242,8 +250,11 @@ func _play_region_bed(now: bool) -> void:
 	elif _bed.is_empty():
 		wanted = BEDS[2] if region >= 0.5 else BEDS[0]
 	if wanted != _bed or now:
+		var crossed: bool = not now and not _bed.is_empty()
 		_bed = wanted
 		AudioManager.play_ambience(_bed)
+		if crossed and not _engaged:
+			GameState.autosave()
 	pass
 
 # Tells every piece of dressing and the ground where the camera looks at the leader from (where it
@@ -388,7 +399,7 @@ func _on_interacted() -> void:
 	_engaged = true
 	player.freeze(PlayerBody.Hold.DOOR)
 	save_data.in_world = false
-	SceneManager.go_to(SceneManager.TOWER)
+	GameState.cross_to(SceneManager.TOWER)
 	pass
 
 # Takes a relic into the bag, once, and plays it away.
@@ -501,7 +512,7 @@ func _host() -> void:
 func _on_dismissed() -> void:
 	var tale: BattleResult = GameState.result
 	if tale != null and tale.perished:
-		GameState.save()
+		GameState.end_journey()
 		SceneManager.go_to(SceneManager.TITLE)
 	elif tale != null and tale.banished:
 		SceneManager.go_to(SceneManager.TOWER)

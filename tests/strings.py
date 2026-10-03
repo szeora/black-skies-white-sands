@@ -22,7 +22,11 @@ SKIP = ('.godot', '.git', 'addons', 'tests', 'documents', '.claude', 'assets')
 
 DISPLAY_CONSTANTS = {
     'core/save_data.gd': ['MODES', 'MODE_LINES', 'SCAR_NAME'],
-    'core/settings.gd': ['NAMES', 'PAD_BUTTONS', 'PAD_AXES'],
+    'core/settings.gd': ['NAMES', 'PAD_BUTTONS', 'PAD_AXES', 'VISIONS'],
+    'core/save_entry.gd': ['NAMES'],
+    'core/game_state.gd': ['TOWER_PLACE'],
+    'world/overworld.gd': ['PLACES'],
+    'world/tower/loft.gd': ['UPPER_PLACE'],
     'core/graphics.gd': ['TIERS', 'NAMES', 'CHOICES', 'NOTES'],
     'core/scene_manager.gd': ['LOADING', 'FAILED'],
     'characters/attributes.gd': ['NAMES', 'TAGS'],
@@ -33,7 +37,8 @@ DISPLAY_CONSTANTS = {
     'interface/pause/tabs/sheet.gd': ['EMPTY', 'ACTION_LISTS'],
     'interface/pause/tabs/inventory.gd': ['FILTER_NAMES'],
     'interface/pause/tabs/journal.gd': ['EMPTY'],
-    'interface/pause/tabs/system.gd': ['FIGHT_NOTE', 'CALM_NOTE'],
+    'interface/saves/save_browser.gd': ['FIGHT_NOTE', 'ENDED_NOTE', 'MONTHS'],
+    'interface/settings/access.gd': ['NOTES'],
     'interface/settings/keys.gd': ['LISTEN_NOTE', 'CALM_NOTE', 'CLASH_NOTE'],
     'interface/battle/glossary.gd': ['RULES', 'POOLS', 'ATTRIBUTES'],
 }

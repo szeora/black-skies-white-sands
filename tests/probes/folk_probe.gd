@@ -54,15 +54,18 @@ func _ready() -> void:
 			"idris"]), "marching beside three Humans, a warrior, a rogue and a cleric: %s"
 			% [marching])
 	_expect(run.difficulty == SaveData.Difficulty.DUSK, "the chosen difficulty stuck")
-	_expect(SaveManager.has_save(GameState.slot), "slot %d was claimed at once" % GameState.slot)
-	var back: SaveData = SaveManager.load_slot(GameState.slot)
+	var journey: String = run.journey
+	var first: SaveEntry = SaveManager.latest(journey)
+	_expect(not journey.is_empty() and first != null and first.kind == SaveEntry.Kind.AUTO,
+			"the new journey was saved at once, so it is listed from the start")
+	var back: SaveData = SaveManager.load_save(first.path) if first != null else run
 	_expect(back.roster[0].display_name == "Roberto" and back.roster[0].portrait != null
 			and back.roster[0].portrait.resource_path.contains("player_female"),
 			"name and portrait round-trip")
 	_expect(back.roster.size() == 25 and back.party().size() == 4 and back.inventory.holds(load(
 			"res://items/library/life_potion.tres") as Article) == 2,
 			"the roster and the party round-trip, and two potions are in the bag")
-	SaveManager.delete(GameState.slot)
+	SaveManager.delete_journey(journey)
 	await _check_sound()
 	print("FOLK done fails=%d" % _fails)
 	get_tree().quit()

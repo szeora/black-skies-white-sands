@@ -70,10 +70,13 @@ func repaint() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Builds one row per bindable action.
+# Builds one row per bindable action, chained up and down from the camera slider through every
+# row to the restore button, so stepping down walks the whole list (its scroll following) before
+# it reaches the button, whatever the list's scroll hides.
 func _build_rows() -> void:
 	Widgets.clear(rows)
 	_pips.clear()
+	var chain: Array[Control] = [sensitivity]
 	for action: StringName in Settings.BINDABLE:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override(&"separation", 16)
@@ -88,6 +91,13 @@ func _build_rows() -> void:
 		row.add_child(pip)
 		rows.add_child(row)
 		_pips[action] = pip
+		chain.append(pip)
+	chain.append(reset)
+	for index: int in range(chain.size()):
+		var above: Control = chain[index - 1] if index > 0 else chain[index]
+		var below: Control = chain[index + 1] if index < chain.size() - 1 else chain[index]
+		chain[index].focus_neighbor_top = chain[index].get_path_to(above)
+		chain[index].focus_neighbor_bottom = chain[index].get_path_to(below)
 	pass
 
 # Sets the camera sensitivity as its slider moves.

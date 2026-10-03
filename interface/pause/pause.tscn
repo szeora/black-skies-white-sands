@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://interface/pause/tabs/system.tscn" id="5_system"]
 [ext_resource type="PackedScene" path="res://interface/pause/settings_window.tscn" id="6_tune"]
 [ext_resource type="Script" path="res://interface/pad_pointer.gd" id="7_pointer"]
+[ext_resource type="PackedScene" path="res://interface/widgets/confirm_box.tscn" id="10_confirm"]
 
 [sub_resource type="Gradient" id="Fade_left"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -189,3 +190,23 @@ unique_name_in_owner = true
 
 [node name="Pointer" type="Node" parent="."]
 script = ExtResource("7_pointer")
+
+[node name="Confirm" parent="." instance=ExtResource("10_confirm")]
+unique_name_in_owner = true
+
+[node name="Toast" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 40.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"Plate"
+
+[node name="ToastWords" type="Label" parent="Toast"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Strong"
+horizontal_alignment = 1

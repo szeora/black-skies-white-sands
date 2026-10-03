@@ -10,7 +10,6 @@ const PICKER_SIZE: Vector2 = Vector2(240.0, 40.0)
 # -------------------------------------------------------------------------------------------------
 
 @onready var whole: CheckButton = %Whole
-@onready var shake: CheckButton = %Shake
 @onready var compass: CheckButton = %Compass
 @onready var sizes: OptionButton = %Sizes
 @onready var quality: OptionButton = %Quality
@@ -23,12 +22,11 @@ var pickers: Dictionary[StringName, OptionButton] = {}
 # HOOKS
 # =================================================================================================
 
-# Wires the fullscreen, size, shake, corner map and quality controls, builds a picker for every
+# Wires the fullscreen, size, corner map and quality controls, builds a picker for every
 # graphics option, and repaints whenever a setting changes, since a tier moves the options and
 # an option moved by hand turns the tier to Custom.
 func _ready() -> void:
 	whole.toggled.connect(func(on: bool) -> void: Settings.set_fullscreen(on))
-	shake.toggled.connect(func(on: bool) -> void: Settings.set_shake(on))
 	compass.toggled.connect(func(on: bool) -> void: Settings.set_map_turns(on))
 	sizes.item_selected.connect(_on_size)
 	for index: int in range(Graphics.TIERS.size()):
@@ -42,7 +40,6 @@ func _ready() -> void:
 # Puts every graphics control where the stored settings are.
 func repaint() -> void:
 	whole.set_pressed_no_signal(Settings.fullscreen)
-	shake.set_pressed_no_signal(Settings.screen_shake)
 	compass.set_pressed_no_signal(Settings.map_turns)
 	sizes.clear()
 	var offered: Array[Vector2i] = Settings.offered_sizes()

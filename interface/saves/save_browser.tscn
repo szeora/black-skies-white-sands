@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/saves/save_browser.gd" id="1_browser"]
+[ext_resource type="Script" path="res://interface/widgets/prompt_button.gd" id="2_prompt"]
+[ext_resource type="PackedScene" path="res://interface/widgets/confirm_box.tscn" id="3_confirm"]
+
+[node name="Saves" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_browser")
+
+[node name="Split" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/separation = 40
+
+[node name="Left" type="VBoxContainer" parent="Split"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Called" type="Label" parent="Split/Left"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Journeys"
+
+[node name="JourneyScroll" type="ScrollContainer" parent="Split/Left"]
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="JourneyRows" type="VBoxContainer" parent="Split/Left/JourneyScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Right" type="VBoxContainer" parent="Split"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Heading" type="Label" parent="Split/Right"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Heading"
+
+[node name="SaveScroll" type="ScrollContainer" parent="Split/Right"]
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="SaveRows" type="VBoxContainer" parent="Split/Right/SaveScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Note" type="Label" parent="Split/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Detail"
+autowrap_mode = 3
+
+[node name="Keys" type="HBoxContainer" parent="Split/Right"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LoadKey" type="Button" parent="Split/Right/Keys"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 40)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"Command"
+script = ExtResource("2_prompt")
+
+[node name="DeleteKey" type="Button" parent="Split/Right/Keys"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 40)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"Command"
+script = ExtResource("2_prompt")
+
+[node name="BackKey" type="Button" parent="Split/Right/Keys"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(160, 40)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"Command"
+script = ExtResource("2_prompt")
+
+[node name="Confirm" parent="." instance=ExtResource("3_confirm")]
+unique_name_in_owner = true
+layout_mode = 1

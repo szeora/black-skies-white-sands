@@ -76,6 +76,19 @@ static func sand_on_focus(pip: Button) -> void:
 	pip.focus_exited.connect(Widgets.set_sand.bind(pip, false))
 	pass
 
+# Inks a switch's words for the focus plate while it holds the focus: a switch that is on draws
+# as pressed, whose words Godot never gives the focus colour, so they would sit pale on the sand.
+static func light_switch(pip: CheckButton) -> void:
+	pip.focus_entered.connect(func() -> void: pip.theme_type_variation = &"SwitchLit")
+	pip.focus_exited.connect(func() -> void: pip.theme_type_variation = &"")
+	pass
+
+# Lights every switch under a node (light_switch()).
+static func light_switches(nest: Node) -> void:
+	for found: Node in nest.find_children("*", "CheckButton", true, false):
+		light_switch(found as CheckButton)
+	pass
+
 # Turns a part of the interface over onto the sand, the look of the one thing in focus, or back
 # onto the sky; everything inside it follows.
 static func set_sand(part: Control, on: bool) -> void:

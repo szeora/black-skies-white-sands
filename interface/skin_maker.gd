@@ -52,6 +52,7 @@ const DISPLAY_WEIGHT: int = 600
 const GRABBER_SIZE: float = 20.0
 const TOGGLE_SIZE: Vector2 = Vector2(44.0, 24.0)
 const BAND_ALPHA: float = 0.92
+const VEIL_ALPHA: float = 0.75
 const SLANT: Vector2 = Vector2(0.18, 0.0)
 
 # -------------------------------------------------------------------------------------------------
@@ -240,7 +241,9 @@ static func _bands(made: Theme, kit: Kit) -> void:
 # The plain button, a slanted plate that turns over to the other ground when it is pointed at or
 # holds the focus; and, square because their words would be clipped, the card a battle menu lays
 # an action on, the command along the menu's foot, a list row and a portrait whose words are their
-# own children (they turn over by their theme, Widgets), and a ring slot.
+# own children (they turn over by their theme, Widgets), and a ring slot. A switch that is on
+# keeps its resting plate, so it wears SwitchLit while it holds the focus (Widgets.light_switch()),
+# its words inked for the focus plate Godot lays over it.
 static func _buttons(made: Theme, kit: Kit) -> void:
 	_button_kind(made, &"Button", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 16.0, 8.0),
 			_plate(kit, "focus", 16.0, 8.0), _plate(kit, "focus", 16.0, 8.0))
@@ -286,13 +289,16 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 		made.set_stylebox(state, &"CheckButton", made.get_stylebox(&"normal" if state == &"pressed"
 				else &"hover", &"Button"))
 	made.set_color(&"font_pressed_color", &"CheckButton", kit.text)
+	made.set_type_variation(&"SwitchLit", &"CheckButton")
+	made.set_color(&"font_pressed_color", &"SwitchLit", kit.focus_text)
 	made.set_icon(&"arrow", &"OptionButton", kit.chevron)
 	made.set_constant(&"modulate_arrow", &"OptionButton", 1)
 	made.set_constant(&"arrow_margin", &"OptionButton", 12)
 	pass
 
 # The choices of a menu: the title's pills, the pause overlay's list with the moon at the one in
-# focus, and the pockets along the head of a page.
+# focus, and the tabs along the head of a page, the open one underlined, any pointed at or in
+# focus turned over like a button.
 static func _choices(made: Theme, kit: Kit) -> void:
 	_button_kind(made, &"Pill", kit.slab, NAME_SIZE, kit,
 			_box(Color(Palette.MOON, 0.9), 40.0, 6.0, PILL_ROUND),
@@ -328,18 +334,19 @@ static func _choices(made: Theme, kit: Kit) -> void:
 	level.content_margin_left = 4.0
 	level.content_margin_right = 4.0
 	level.content_margin_bottom = 7.0
-	_button_kind(made, &"PocketOn", kit.slab, NAME_SIZE, kit, under, under, under)
-	_button_kind(made, &"PocketOff", kit.slab_quiet, NAME_SIZE, kit, level, level, level)
-	for state: StringName in [&"font_color", &"font_hover_color", &"font_focus_color",
-			&"font_pressed_color", &"font_hover_pressed_color"]:
-		made.set_color(state, &"PocketOn", kit.text)
-		made.set_color(state, &"PocketOff", kit.second if state == &"font_color" else kit.text)
+	var turned: StyleBoxFlat = _plate(kit, "focus", 4.0, 0.0)
+	turned.content_margin_bottom = 7.0
+	_button_kind(made, &"PocketOn", kit.slab, NAME_SIZE, kit, under, turned, turned)
+	_button_kind(made, &"PocketOff", kit.slab_quiet, NAME_SIZE, kit, level, turned, turned)
+	made.set_color(&"font_color", &"PocketOn", kit.text)
+	made.set_color(&"font_color", &"PocketOff", kit.second)
 	pass
 
 # The surfaces, flat and square, since anything holding text or a picture is clipped by a slant:
 # the ground every window stands on, the plate a card is and the ledger down its side, a frame
-# round a picture, a chip, the log, a plate banded gold to say it can be aimed at or is, and the
-# marks of the two sides. The slant is kept for single lines: buttons, bands, tags.
+# round a picture, a chip, the log, a plate banded gold to say it can be aimed at or is, the veil
+# dimming whatever a question stands over, and the marks of the two sides. The slant is kept for
+# single lines: buttons, bands, tags.
 static func _panels(made: Theme, kit: Kit) -> void:
 	for kind: StringName in [&"PanelContainer", &"Panel"]:
 		made.set_stylebox(&"panel", kind, _plate(kit, "ground", 16.0, 16.0, false))
@@ -353,6 +360,7 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	_panel_kind(made, &"Chip", _box(Color(kit.chip, BAND_ALPHA), 6.0, 1.0))
 	_panel_kind(made, &"Log", _plate(kit, "ground", 16.0, 12.0, false))
 	_panel_kind(made, &"Clear", StyleBoxEmpty.new())
+	_panel_kind(made, &"Veil", _box(Color(Palette.NIGHT, VEIL_ALPHA), 0.0, 0.0))
 	for kind: StringName in [&"SideAlly", &"SideFoe"]:
 		made.set_type_variation(kind, &"Panel")
 		var mark: StyleBoxFlat = _box(Palette.MOON if kind == &"SideAlly" else Palette.INK, 0.0,

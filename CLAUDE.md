@@ -77,8 +77,9 @@ fiction as display text.
   `[Renaming] API Methods and Variables`. A whole branch shares one tag; detail goes in the body.
 - **Placeholder names are mine to invent and his to replace.** Characters, abilities, items, floors
   and omens all carry obvious placeholder names today.
-- **Saves live in three slots** (`user://saves/slotN.json`) and are versioned; settings live in
-  `user://settings.json`.
+- **Saves live in journeys, after Baldur's Gate 3**: any number of them, one folder a journey
+  (`user://saves/<journey>/<kind>-<unix ms>.json`, a picture beside each), versioned; settings
+  live in `user://settings.json`. The probes make journeys of their own and delete them.
 - **The battle, the world and the tower each run standalone** from the editor, starting a fresh
   journey when none exists. Keep it that way — it is how everything gets tested.
 - **`documents/ARCHITECTURE.md` is checked, not trusted.** `python3 tests/doccheck.py` reads every

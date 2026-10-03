@@ -10,15 +10,17 @@ signal closed()
 # -------------------------------------------------------------------------------------------------
 
 @onready var strip: TabStrip = %Strip
+@onready var hint: Label = %Hint
 @onready var shut: Button = %Shut
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Shows the window and refreshes whichever page is up.
+# Shows the window and refreshes whichever page is up, naming the keys that turn its tabs.
 func open() -> void:
 	show()
+	hint.text = SystemTab.tab_hint()
 	_on_turned(strip.current())
 	pass
 
@@ -37,10 +39,11 @@ func _ready() -> void:
 	AudioManager.give_sound(shut, &"back")
 	strip.turned.connect(_on_turned)
 	strip.gather()
+	Settings.device_changed.connect(func(_pad: bool) -> void: hint.text = SystemTab.tab_hint())
 	hide()
 	pass
 
-# The focus keys turn its pages while it is open.
+# The shoulder buttons turn its pages while it is open.
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -57,10 +60,12 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Repaints a page and puts focus on it when the strip turns to it.
+# Repaints a page when the strip turns to it, and puts focus on it unless the focus is moving
+# along the tabs.
 func _on_turned(page: MenuTab) -> void:
 	if page == null:
 		return
 	page.refresh(null)
-	page.take_focus()
+	if not strip.holds_focus():
+		page.take_focus()
 	pass

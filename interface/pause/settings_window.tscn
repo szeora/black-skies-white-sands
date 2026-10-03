@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://interface/settings/sound.tscn" id="3_sound"]
 [ext_resource type="PackedScene" path="res://interface/settings/looks.tscn" id="4_looks"]
 [ext_resource type="PackedScene" path="res://interface/settings/keys.tscn" id="5_keys"]
-[ext_resource type="PackedScene" path="res://interface/settings/language.tscn" id="6_language"]
+[ext_resource type="PackedScene" path="res://interface/settings/access.tscn" id="6_access"]
 
 [node name="Settings" type="PanelContainer"]
 anchors_preset = 8
@@ -33,7 +33,7 @@ script = ExtResource("2_pockets")
 pages = NodePath("../Pages")
 
 [node name="Hint" type="Label" parent="Frame"]
-text = "Z and C turn the pockets"
+unique_name_in_owner = true
 theme_type_variation = &"Note"
 
 [node name="Pages" type="Control" parent="Frame"]
@@ -51,7 +51,7 @@ layout_mode = 1
 visible = false
 layout_mode = 1
 
-[node name="Language" parent="Frame/Pages" instance=ExtResource("6_language")]
+[node name="Access" parent="Frame/Pages" instance=ExtResource("6_access")]
 visible = false
 layout_mode = 1
 

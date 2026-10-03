@@ -53,7 +53,9 @@ place.
   `get_children()`, still counted. To rebuild a list now, `remove_child()` first, then `queue_free()`.
 - **`await` across a scene change leaves you holding a freed node.** Read what you need into a local
   before travelling, and re-fetch `get_tree().current_scene` afterwards.
-- **`is_instance_valid()` before touching anything you kept a reference to across frames.**
+- **`is_instance_valid()` before touching anything you kept a reference to across frames.** Even
+  `kept is Button` on a freed instance is a script error ("Left operand of 'is' is a previously
+  freed instance"), not false.
 - **Exported values are not set yet in `_init()`**: it sees the declared defaults, and the scene's
   values arrive after. Read them in `_ready()` or in the property's setter.
 - **`get_tree().quit()` sends no `NOTIFICATION_WM_CLOSE_REQUEST`.** Code that saves or confirms on
@@ -127,6 +129,18 @@ place.
   Keep the focus alive per menu: note the focused control's path of child indices under the menu
   every frame, and when the focus is gone while the menu is up, grab whatever stands at that path
   now, or the first focusable control under the nearest node of it still there.
+- **Down from the last row a ScrollContainer shows can jump past the rows it hides** to whatever
+  stands below the scroll (a Restore button), since the focus goes to the nearest control on
+  screen, not to the next in the list. Chain a list's rows with `focus_neighbor_top` /
+  `focus_neighbor_bottom` (the last one pointing at what follows) and turn `follow_focus` on.
+- **`set_input_as_handled()` in `_input` keeps an event from the GUI and `_unhandled_input`, never
+  from `Input` polling**: `Input.is_physical_key_pressed()` and `get_joy_axis()` still see it. That
+  splits one set of keys between a menu and the world under it (walking under a pause overlay):
+  the menu's `_input` takes the walking keys away from the GUI, and the walker polls them binding
+  by binding, leaving out the menu's own keys, since `get_vector()` would count the arrows too.
+- **While `focus_exited` runs, `gui_get_focus_owner()` is null**: the old owner is told before the
+  new one is set. To know where the focus came from, remember the last owner in
+  `Viewport.gui_focus_changed`.
 - **`_unhandled_input` reaches a node's descendants before the node itself** (the group is walked
   in reverse tree order), so a page inside a menu can take `cancel` for itself — back out of a
   sub-mode — before the menu that owns it closes the page. Mark it handled.
@@ -301,6 +315,12 @@ place.
   toggle button held down and turned over at the same time shows the other ground's plate, dark
   on light. Give a button that is turned over by state its own variation whose pressed box is its
   rest box.
+- **A button that is on never shows its words in the focus colour.** `font_focus_color` is given to
+  the normal state alone; a toggle (a `CheckButton` above all) that is on draws as pressed, in
+  `font_pressed_color`, and the `focus` box is then laid over it, so a switch whose pressed plate is
+  its rest plate shows rest-coloured words on the focus plate: white on white. Either give pressed
+  the focus look, or swap in a variation on `focus_entered` whose `font_pressed_color` is the focus
+  ink. Hover the same: a hover state that can sit under the focus box needs words that read on it.
 
 ## Images, heightmaps and measuring
 
@@ -405,6 +425,9 @@ place.
   killed process mid-write leaves a torn file and a lost run. Write a temporary file, keep the old
   one as a backup, then `DirAccess.rename_absolute()` into place. `store_string()` returns whether it
   wrote (4.4 on); check it before the rename.
+- **`FileAccess.get_modified_time()` counts whole seconds.** A cache of what files hold, keyed on
+  it alone, serves the old contents of a file written twice inside a second (a test does that all
+  the time); key it on the time and the length together.
 - **An enum stored as its number is append-only.** Reordering or removing a member silently turns
   every old save's number into a different member; pin the numbers in a probe.
 

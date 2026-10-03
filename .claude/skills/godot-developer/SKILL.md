@@ -131,7 +131,9 @@ Details in `references/scene-and-resource.md`. The short form:
   test each against the rule with plain projection math, and take the first that passes, with a
   fallback when none does. Solve only when an input changes (hash them), not every frame. Hand-tuned
   offsets hold for the layout they were tuned on and break on the next one.
-- **Save only what cannot be derived**, and version the format. Refuse a version you don't know
+- **Save only what cannot be derived**, and version the format. What a list of saves sorts and
+  groups by (its kind, its moment, its campaign) can live in the file's name and folder, so the
+  list reads no file to order them. Refuse a version you don't know
   rather than half-reading it. **Write it atomically**: to a temporary file, the old one kept as a
   backup, then renamed into place; read the backup when the file will not parse (but not when its
   version is refused). An enum stored as its number is append-only, pinned by a probe.
