@@ -196,7 +196,6 @@ func _build_saves() -> void:
 		fresh.disabled = not GameState.can_save()
 		fresh.pressed.connect(_on_new_save)
 		AudioManager.give_sound(fresh, AudioManager.SILENT)
-		fresh.mouse_entered.connect(_hover.bind(fresh))
 		save_rows.add_child(fresh)
 	for entry: SaveEntry in listed:
 		save_rows.add_child(_save_row(entry))
@@ -235,15 +234,14 @@ func _save_row(entry: SaveEntry) -> Button:
 	return row
 
 # A row button of up to three lines (a heading, a detail and a note), behind a picture when one
-# is given, turning over onto the sand while it holds the focus, and taking the focus as the
-# pointer comes over it, so the keys along the foot act on what the pointer is on.
+# is given, turning over onto the sand while it holds the focus (which the pointer coming over it
+# gives it, HoverFocus, so the keys along the foot act on what the pointer is on).
 func _row(lines: PackedStringArray, high: float, shot: Texture2D) -> Button:
 	var row: Button = Button.new()
 	row.theme_type_variation = &"Row"
 	row.focus_mode = Control.FOCUS_ALL
 	row.custom_minimum_size = Vector2(0.0, high)
 	Widgets.sand_on_focus(row)
-	row.mouse_entered.connect(_hover.bind(row))
 	var split: HBoxContainer = HBoxContainer.new()
 	split.set_anchors_preset(Control.PRESET_FULL_RECT)
 	split.offset_left = 12.0
@@ -300,12 +298,6 @@ func _first_entry() -> Button:
 		if pip != null and pip.focus_mode != Control.FOCUS_NONE:
 			return pip
 	return null
-
-# Takes the focus onto what the pointer came over, unless a question is up.
-func _hover(pip: Button) -> void:
-	if not confirm.visible and pip.is_visible_in_tree():
-		pip.grab_focus()
-	pass
 
 # Names the keys along the foot for the device in hand.
 func _name_keys() -> void:

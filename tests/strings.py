@@ -34,7 +34,7 @@ DISPLAY_CONSTANTS = {
     'characters/character.gd': ['DREAMER_COGNOMEN'],
     'characters/entity.gd': ['GROUPS'],
     'world/npc.gd': ['ROLE_NAMES'],
-    'interface/pause/tabs/sheet.gd': ['EMPTY', 'ACTION_LISTS'],
+    'interface/pause/tabs/sheet.gd': ['EMPTY', 'ABILITY_HEADS'],
     'interface/pause/tabs/inventory.gd': ['FILTER_NAMES'],
     'interface/pause/tabs/journal.gd': ['EMPTY'],
     'interface/saves/save_browser.gd': ['FIGHT_NOTE', 'ENDED_NOTE', 'MONTHS'],
@@ -42,7 +42,8 @@ DISPLAY_CONSTANTS = {
     'interface/settings/keys.gd': ['LISTEN_NOTE', 'CALM_NOTE', 'CLASH_NOTE'],
     'interface/battle/glossary.gd': ['RULES', 'POOLS', 'ATTRIBUTES'],
 }
-DATA_FIELDS = ('display_name', 'blurb', 'text', 'story', 'outfit', 'cognomen', 'title', 'rules')
+DATA_FIELDS = ('display_name', 'blurb', 'lore', 'text', 'story', 'outfit', 'cognomen', 'title',
+               'rules')
 SCENE_FIELDS = ('text', 'tooltip_text', 'placeholder_text', 'title')
 
 LITERAL = r'"((?:[^"\\]|\\.)*)"'

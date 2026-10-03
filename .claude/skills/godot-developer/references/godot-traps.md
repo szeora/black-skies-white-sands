@@ -144,6 +144,12 @@ place.
   inside it, ask `focused.find_valid_focus_neighbor(SIDE_TOP)` in the page's `_input`, before the
   GUI moves the focus, and take the step yourself when the answer is null, itself, or outside the
   page.
+- **Hover and focus are two selections.** A button keeps its pointed-at look until the mouse
+  moves, so a key moving the focus elsewhere leaves two buttons lit. For one selection, give the
+  focus to whatever the pointer moves onto (`Viewport.gui_get_hovered_control()` after a motion
+  event), and when the focus moves off the button the pointer rests on, send that button
+  `NOTIFICATION_MOUSE_EXIT`: it drops its hover look (and emits `mouse_exited`) though the mouse
+  has not moved; send `NOTIFICATION_MOUSE_ENTER` when the pointer moves over it again.
 - **While `focus_exited` runs, `gui_get_focus_owner()` is null**: the old owner is told before the
   new one is set. To know where the focus came from, remember the last owner in
   `Viewport.gui_focus_changed`.

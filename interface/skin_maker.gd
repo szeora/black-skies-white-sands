@@ -299,7 +299,8 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 
 # The choices of a menu: the title's pills, the pause overlay's list with the moon at the one in
 # focus, and the tabs along the head of a page, the open one underlined, any pointed at or in
-# focus turned over like a button.
+# focus turned over like a button (the underline slanted as the plate is, so the plate laid over
+# it in focus covers it exactly).
 static func _choices(made: Theme, kit: Kit) -> void:
 	_button_kind(made, &"Pill", kit.slab, NAME_SIZE, kit,
 			_box(Color(Palette.MOON, 0.9), 40.0, 6.0, PILL_ROUND),
@@ -331,6 +332,8 @@ static func _choices(made: Theme, kit: Kit) -> void:
 	under.border_color = kit.text
 	under.border_width_bottom = 3
 	under.content_margin_bottom = 4.0
+	under.skew = SLANT
+	under.anti_aliasing = true
 	var level: StyleBoxEmpty = StyleBoxEmpty.new()
 	level.content_margin_left = 4.0
 	level.content_margin_right = 4.0

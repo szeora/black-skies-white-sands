@@ -45,10 +45,14 @@ func _ready() -> void:
 	Settings.device_changed.connect(func(_pad: bool) -> void: _name_keys())
 	pass
 
-# Repaints the page in hand and names the keys that turn the pockets.
+# Opens on the Saves pocket whichever was open last, repainting it, and names the keys that turn
+# the pockets.
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
 	_name_keys()
+	if strip.pocket != 0:
+		strip.turn_to(0)
+		return
 	var page: MenuTab = strip.current()
 	if page != null:
 		page.refresh(_save_data)

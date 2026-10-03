@@ -249,9 +249,19 @@ func _check_pages() -> void:
 			and sheet_text.contains("Guard") and not sheet_text.contains("Ferocity"),
 			"the Dreamer's sheet shows the cognomen, the attributes behind dots of their "
 			+ "colours, and the fundamentals")
-	_expect(sheet_text.contains("Actions:") and sheet_text.contains("Skills:")
-			and sheet_text.contains("Passives:") and not sheet_text.contains("Attack"),
-			"and what they can do: their Actions, their Skills and their Passives")
+	var heads: PackedStringArray = []
+	for part: Node in sheet.abilities.get_children():
+		if part is Label:
+			heads.append((part as Label).text)
+	_expect(not sheet_text.contains("Actions:") and not sheet_text.contains("Passives:")
+			and heads == PackedStringArray(["Passives", "Actions", "Skills"])
+			and sheet.abilities.get_child_count() > 6 and sheet.abilities.get_index() == 0
+			and sheet.story.get_index() > sheet.cards.get_index(),
+			"what they can do is in the deck, not the profile: their passives, Actions and "
+			+ "Skills written out ahead of the cards, the story after them")
+	_expect(sheet.figure.get_parent() == sheet and not sheet.panel.is_ancestor_of(sheet.figure)
+			and sheet.figure.visible and sheet.figure.distance < 3.0,
+			"the model stands out of the panel's frame, closer, beside the profile")
 	_expect(sheet.slots.get_child_count() == 3, "the outfit, the ring, and where to change it")
 	await _check_stores(run)
 	await _check_system()
@@ -325,6 +335,13 @@ func _check_stores(run: SaveData) -> void:
 			and not get_tree().paused and _deed_named(stores, "Put on %s"
 			% stores.shown().display_name) != null,
 			"the focus on its row shows it in the panel without stepping in or pausing")
+	_expect(stores.called_line.text == "Ring of Might" and stores.stand_in.visible
+			and stores.art.texture == null and stores.lore_line.visible
+			and stores.lore_line.text.begins_with("Placeholder lore")
+			and stores.effects_line.text.contains("Tier 1")
+			and not (ring_row.find_child("Called", true, false) as Label).text.contains("lore"),
+			"the panel shows its picture, a stand-in until there is one, what it does and its "
+			+ "lore, which the list leaves out")
 	ring_row.pressed.emit()
 	await _frames(2)
 	_expect(stores.panel_shown() and stores.chosen() != null and PauseMenu.paging()
@@ -366,16 +383,12 @@ func _check_stores(run: SaveData) -> void:
 	_expect(worn != null and (worn.find_child("Called", true, false) as Label).text.contains(
 			"worn by Aeron") and _deed_named(stores, "Take off Aeron") != null,
 			"it stays listed, saying who wears it, and the panel offers to take it off")
-	var filled: int = 0
-	for slot: Node in stores.slots.get_children():
-		filled += 0 if (slot as Button).text == "—" else 1
-	_expect(stores.slots.get_child_count() == Character.RING_SLOTS and filled == had + 1,
-			"five ring slots stand in a row under him, %d filled" % filled)
 	var might: Item = aeron.rings.back()
-	(stores.slots.get_child(had) as Button).pressed.emit()
+	_deed_named(stores, "Take off Aeron").pressed.emit()
 	await _frames(1)
-	_expect(not aeron.rings.has(might) and run.inventory.holds(RING) > 0,
-			"and pressing a worn one's slot takes it off into the bag")
+	_expect(not aeron.rings.has(might) and run.inventory.holds(RING) > 0
+			and stores.find_children("*", "DialogueBust", true, false).is_empty(),
+			"and taking it off puts it back in the bag; no model stands in the panel")
 	PauseMenu.back()
 	await _frames(1)
 	_expect(not stores.panel_shown() and not get_tree().paused and PauseMenu.docking(),
@@ -804,6 +817,21 @@ func _check_menu_keys(world: Overworld) -> void:
 	_expect(down and get_viewport().gui_get_focus_owner() == PauseMenu.choices.get_child(0)
 			and Walker.flat(world.player.global_position - start).length() < 0.05,
 			"S and W walk the overlay's list, and the party stays where it stands")
+	var pointed: Button = PauseMenu.choices.get_child(2) as Button
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = get_tree().root.get_final_transform() * pointed.get_global_rect().get_center()
+	motion.global_position = motion.position
+	motion.relative = Vector2(4.0, 0.0)
+	Input.parse_input_event(motion)
+	await _frames(3)
+	var took: bool = pointed.has_focus() and pointed.is_hovered()
+	_press(&"ui_down")
+	await _frames(2)
+	_expect(took and PauseMenu.choices.get_child(3).has_focus() and not pointed.is_hovered(),
+			"the pointer coming over a choice gives it the focus, and a key moving the focus on "
+			+ "drops the pointer's highlight: one selection at a time")
+	PauseMenu.choices.get_child(0).grab_focus()
+	await _frames(1)
 	pass
 
 # A physical key going down or up.

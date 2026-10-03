@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://interface/pause/tabs/inventory.gd" id="1_tab"]
-[ext_resource type="PackedScene" path="res://interface/dialogue/bust.tscn" id="2_sitter"]
 
 [node name="Stores" type="Control"]
 layout_mode = 3
@@ -62,49 +61,94 @@ offset_right = -48.0
 offset_bottom = -104.0
 theme_type_variation = &"Pane"
 
-[node name="Split" type="HBoxContainer" parent="Panel"]
+[node name="Scroll" type="ScrollContainer" parent="Panel"]
 layout_mode = 2
-theme_override_constants/separation = 32
+follow_focus = true
+horizontal_scroll_mode = 0
 
-[node name="Deeds" type="VBoxContainer" parent="Panel/Split"]
+[node name="Sheet" type="VBoxContainer" parent="Panel/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="Picture" type="PanelContainer" parent="Panel/Scroll/Sheet"]
+custom_minimum_size = Vector2(0, 300)
+layout_mode = 2
+theme_type_variation = &"Frame"
+
+[node name="Art" type="TextureRect" parent="Panel/Scroll/Sheet/Picture"]
+unique_name_in_owner = true
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="StandIn" type="VBoxContainer" parent="Panel/Scroll/Sheet/Picture"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Initial" type="Label" parent="Panel/Scroll/Sheet/Picture/StandIn"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Display"
+horizontal_alignment = 1
+
+[node name="StandNote" type="Label" parent="Panel/Scroll/Sheet/Picture/StandIn"]
+layout_mode = 2
+theme_type_variation = &"Note"
+text = "Placeholder picture"
+horizontal_alignment = 1
+
+[node name="Called" type="Label" parent="Panel/Scroll/Sheet"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Heading"
+
+[node name="Kind" type="Label" parent="Panel/Scroll/Sheet"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Caption"
+uppercase = true
+
+[node name="Effects" type="Label" parent="Panel/Scroll/Sheet"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Lore" type="Label" parent="Panel/Scroll/Sheet"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Flavour"
+autowrap_mode = 3
+
+[node name="Rule" type="HSeparator" parent="Panel/Scroll/Sheet"]
+layout_mode = 2
+
+[node name="Use" type="HBoxContainer" parent="Panel/Scroll/Sheet"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Deeds" type="VBoxContainer" parent="Panel/Scroll/Sheet/Use"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
-
-[node name="Bearer" type="VBoxContainer" parent="Panel/Split"]
-custom_minimum_size = Vector2(480, 0)
-layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Who" type="Control" parent="Panel/Split/Bearer"]
+[node name="Who" type="Control" parent="Panel/Scroll/Sheet/Use"]
 unique_name_in_owner = true
 clip_contents = true
-custom_minimum_size = Vector2(0, 136)
+custom_minimum_size = Vector2(420, 136)
 layout_mode = 2
 
-[node name="Reel" type="HBoxContainer" parent="Panel/Split/Bearer/Who"]
+[node name="Reel" type="HBoxContainer" parent="Panel/Scroll/Sheet/Use/Who"]
 unique_name_in_owner = true
 layout_mode = 0
 theme_override_constants/separation = 12
 alignment = 1
-
-[node name="Bust" parent="Panel/Split/Bearer" instance=ExtResource("2_sitter")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(400, 420)
-layout_mode = 2
-size_flags_vertical = 3
-turn = -20.0
-distance = 5.2
-height = 0.95
-
-[node name="Slots" type="HBoxContainer" parent="Panel/Split/Bearer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 6
-alignment = 1
-
-[node name="Worn" type="VBoxContainer" parent="Panel/Split/Bearer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 6

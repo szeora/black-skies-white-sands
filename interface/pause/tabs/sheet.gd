@@ -4,20 +4,21 @@ extends MenuTab
 # The Party page, docked on the pause overlay's left with the world running on: the roster as
 # portraits, the Dreamer above and a row to each race below, and on the right, all the while,
 # the profile of whoever's portrait holds the focus (MenuTab.keeps_panel), the way Deadlock shows
-# a hero: their own model standing in their lingering pose, their name large in a face of its own
-# (a placeholder for Roberto's lettering), their race, class and archetypes as tags, and their
-# base facts. Pressing a portrait, or the card key (F, Square), steps into the panel, which turns
-# to their deck and pauses the game (MenuTab.panel_wanted): their story, their cards — race,
-# class and archetypes (FlipCard), each turning over to what it gives while the focus or the
-# pointer is on it — their outfit and rings and their level-up, which then take the keys; back,
-# or the card key again, returns to the profile and the portraits.
+# a hero: their own model large and close, standing out of the panel's frame in their lingering
+# pose, their name large in a face of its own (a placeholder for Roberto's lettering), their
+# race, class and archetypes as tags, and their base facts. Pressing a portrait, or the card key
+# (F, Square), steps into the panel, which turns to their deck and pauses the game
+# (MenuTab.panel_wanted), the model stepping away: every passive, Action and Skill they have,
+# then their cards — race, class and archetypes (FlipCard), each turning over to what it gives
+# while the focus or the pointer is on it — their story, their outfit and rings and their
+# level-up, which then take the keys; back, or the card key again, returns to the profile.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 const EMPTY: String = "(empty)"
-const ACTION_LISTS: Array[String] = ["Actions: %s", "Skills: %s"]
+const ABILITY_HEADS: Array[String] = ["Passives", "Actions", "Skills"]
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
 const CELL_SIZE: Vector2 = Vector2(120.0, 104.0)
 const CELL_GAP: int = 6
@@ -44,6 +45,7 @@ const RACE_TINT: Color = Color(0.62, 0.56, 0.78)
 @onready var cards: HBoxContainer = %Cards
 @onready var hint: Label = %Hint
 @onready var panel: PanelContainer = %Panel
+@onready var abilities: VBoxContainer = %Abilities
 
 var _save_data: SaveData = null
 var _shown: Character = null
@@ -66,9 +68,9 @@ func tinted(text: String, shade: Color) -> String:
 func kind_mark(word: String) -> String:
 	return "[font_size=%d]%s[/font_size]" % [SkinMaker.LABEL_SIZE, word.to_upper()]
 
-# A Character's base facts as BBCode: cognomen, calling, attributes, fundamentals, what they
-# can do, traits and scars, each part in the player's language, since the label does not
-# translate markup of its own. Their name stands large above it, and their story in the deck.
+# A Character's base facts as BBCode: cognomen, calling, attributes, fundamentals, traits and
+# scars, each part in the player's language, since the label does not translate markup of its
+# own. Their name stands large above it; what they can do and their story are in the deck.
 func describe(one: Character, save_data: SaveData) -> String:
 	var score: Attributes = one.attributes()
 	var whole: Vitals = one.vitals()
@@ -88,16 +90,6 @@ func describe(one: Character, save_data: SaveData) -> String:
 			tinted(tr("Power %d") % whole.power, Palette.POWER),
 			tinted(tr("Essence %d / %d") % [one.essence(), whole.essence], Palette.ESSENCE)]))
 	out.append("")
-	var rules: PackedStringArray = []
-	for rule: Passive in one.passives():
-		rules.append(tr(rule.display_name))
-	out.append(tr("Passives: %s") % ", ".join(rules))
-	var lists: Array[Array] = [one.actions(), one.skills()]
-	for index: int in range(lists.size()):
-		var names: PackedStringArray = []
-		for action: Action in lists[index]:
-			names.append("%s (%d)" % [tr(action.display_name), action.cost])
-		out.append(tr(ACTION_LISTS[index]) % ", ".join(names))
 	var picks: PackedStringArray = []
 	for pick: Trait in one.traits:
 		picks.append(tr(pick.display_name))
@@ -121,6 +113,7 @@ func refresh(save_data: SaveData) -> void:
 	panel.show()
 	deck.hide()
 	profile.show()
+	figure.show()
 	_reach_sheet(false)
 	if _shown == null or not save_data.roster.has(_shown):
 		_shown = save_data.leader()
@@ -189,21 +182,24 @@ func show_member(one: Character) -> void:
 	_paint()
 	pass
 
-# Turns the panel to the shown Character's deck: their story, their cards, their outfit and their
-# level-up take the keys, starting on the first card.
+# Turns the panel to the shown Character's deck: what they can do, their cards, their story, their
+# outfit and their level-up take the keys, starting on the first card, the model stepping away.
 func look_into_sheet() -> void:
 	_inspecting = true
 	profile.hide()
+	figure.hide()
 	deck.show()
 	_reach_sheet(true)
 	Widgets.grab_first_focus(body)
 	pass
 
-# Turns the panel back to the profile, the focus back on whoever is shown.
+# Turns the panel back to the profile, the model back beside it, the focus back on whoever is
+# shown.
 func leave_sheet() -> void:
 	_inspecting = false
 	deck.hide()
 	profile.show()
+	figure.show()
 	_reach_sheet(false)
 	take_focus()
 	pass
@@ -303,7 +299,8 @@ func _paint() -> void:
 	story.text = tr(_shown.story)
 	story.visible = not _shown.story.is_empty()
 	Widgets.prompt_row(switch, [PackedStringArray([Settings.hint_for(&"feature"),
-			tr("cards and story")])])
+			tr("abilities, cards and story")])])
+	_build_abilities()
 	_build_cards()
 	Widgets.clear(slots)
 	slots.add_child(_worn(tr("Outfit"), _shown.outfit if not _shown.outfit.is_empty()
@@ -406,6 +403,29 @@ func _passive_text(rule: Passive) -> String:
 func _action_text(action: Action) -> String:
 	return "%s  [b]%s[/b]\n%s" % [kind_mark(tr("%d Power") % action.cost),
 			tr(action.display_name), Glossary.marked(action.summary())]
+
+# Builds the head of the deck: every passive the shown Character has, then their Actions, then
+# their Skills, each under its heading and written out the way a card writes it.
+func _build_abilities() -> void:
+	Widgets.clear(abilities)
+	var parts: Array[Array] = [_shown.passives(), _shown.actions(), _shown.skills()]
+	for index: int in range(parts.size()):
+		if parts[index].is_empty():
+			continue
+		abilities.add_child(Widgets.text_in(tr(ABILITY_HEADS[index]), &"Heading"))
+		for one: Variant in parts[index]:
+			var text: RichTextLabel = RichTextLabel.new()
+			text.bbcode_enabled = true
+			text.fit_content = true
+			text.scroll_active = false
+			text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			text.theme_type_variation = &"CardText"
+			text.text = _passive_text(one as Passive) if one is Passive \
+					else _action_text(one as Action)
+			abilities.add_child(text)
+	pass
 
 # Builds the level-up section: a point for one attribute, the trait on offer if the tree has
 # one, and at the fifth level any second archetype, then the button that takes the level.

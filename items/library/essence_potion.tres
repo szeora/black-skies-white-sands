@@ -6,6 +6,7 @@
 script = ExtResource("1")
 display_name = "Essence Potion"
 blurb = "Placeholder potion: restores 4 Essence."
+lore = "Placeholder lore. Distilled at night from flowers that only open under the moon, it tastes of nothing at all, and leaves the drinker feeling that they have just remembered something important."
 value = 16
 restores = 2
 amount = 4

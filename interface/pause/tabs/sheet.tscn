@@ -59,20 +59,6 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Figure" parent="Panel/Profile" instance=ExtResource("2_sitter")]
-unique_name_in_owner = true
-layout_mode = 1
-anchor_left = 0.42
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 0.0
-offset_bottom = 0.0
-turn = -20.0
-distance = 3.8
-height = 1.0
-
 [node name="Facts" type="VBoxContainer" parent="Panel/Profile"]
 layout_mode = 1
 anchor_right = 0.58
@@ -132,11 +118,10 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 16
 
-[node name="Story" type="Label" parent="Panel/Deck/Body"]
+[node name="Abilities" type="VBoxContainer" parent="Panel/Deck/Body"]
 unique_name_in_owner = true
 layout_mode = 2
-autowrap_mode = 3
-theme_type_variation = &"Flavour"
+theme_override_constants/separation = 10
 
 [node name="Cards" type="HBoxContainer" parent="Panel/Deck/Body"]
 unique_name_in_owner = true
@@ -149,6 +134,12 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Note"
 
+[node name="Story" type="Label" parent="Panel/Deck/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_type_variation = &"Flavour"
+
 [node name="Slots" type="VBoxContainer" parent="Panel/Deck/Body"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -158,3 +149,19 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
+
+[node name="Figure" parent="." instance=ExtResource("2_sitter")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0.62
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+turn = -20.0
+distance = 2.7
+height = 1.15

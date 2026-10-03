@@ -5,11 +5,11 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: interface/panels/service.gd:93 interface/pause/tabs/inventory.gd:295
+#: interface/panels/service.gd:93 interface/pause/tabs/inventory.gd:283
 msgid "    worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:79
+#: interface/pause/tabs/sheet.gd:81
 msgid "   (%d to take)"
 msgstr ""
 
@@ -45,7 +45,7 @@ msgstr ""
 msgid "%d Guard"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:407
+#: interface/pause/tabs/sheet.gd:404
 msgid "%d Power"
 msgstr ""
 
@@ -53,15 +53,15 @@ msgstr ""
 msgid "%d Sora"
 msgstr ""
 
-#: interface/saves/save_browser.gd:435
+#: interface/saves/save_browser.gd:427
 msgid "%d h %02d min played"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:152
+#: interface/pause/tabs/inventory.gd:154
 msgid "%d in the bag"
 msgstr ""
 
-#: interface/saves/save_browser.gd:434
+#: interface/saves/save_browser.gd:426
 msgid "%d min played"
 msgstr ""
 
@@ -81,7 +81,7 @@ msgstr ""
 msgid "%s    at its highest tier"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:78
+#: interface/pause/tabs/sheet.gd:80
 msgid "%s   level %d%s"
 msgstr ""
 
@@ -101,7 +101,7 @@ msgstr ""
 msgid "%s acts at once"
 msgstr ""
 
-#: interface/pause/tabs/system.gd:106
+#: interface/pause/tabs/system.gd:110
 msgid "%s and %s change tabs"
 msgstr ""
 
@@ -113,7 +113,7 @@ msgstr ""
 msgid "%s and %s for more: %d to %d of %d"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:153
+#: interface/pause/tabs/inventory.gd:155
 msgid "%s and %s turn the pockets"
 msgstr ""
 
@@ -125,7 +125,7 @@ msgstr ""
 msgid "%s changes shape"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:398
+#: interface/pause/tabs/inventory.gd:407
 msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
 msgstr ""
 
@@ -145,7 +145,7 @@ msgstr ""
 msgid "%s joins you"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:418
+#: interface/pause/tabs/sheet.gd:438
 msgid "%s reaches level %d: %d more Life, and a point into one attribute%s"
 msgstr ""
 
@@ -153,7 +153,7 @@ msgstr ""
 msgid "%s returns at %d Life"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:326
+#: interface/pause/tabs/sheet.gd:323
 msgid "%s returns to the profile"
 msgstr ""
 
@@ -185,6 +185,10 @@ msgstr ""
 msgid "%s uses %s, empowered,%s"
 msgstr ""
 
+#: interface/pause/tabs/inventory.gd:370
+msgid "%s wears %d of %d rings"
+msgstr ""
+
 #: actions/outcome.gd:134
 msgid "%s%s  %d damage%s%s%s"
 msgstr ""
@@ -209,7 +213,7 @@ msgstr ""
 msgid "%s\n%s  level %d   %d / %d life%s"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:420
+#: interface/pause/tabs/sheet.gd:440
 msgid ", and a second Archetype"
 msgstr ""
 
@@ -369,12 +373,8 @@ msgstr ""
 msgid "Accessibility"
 msgstr ""
 
-#: characters/entity.gd:39
+#: characters/entity.gd:39 interface/pause/tabs/sheet.gd:21
 msgid "Actions"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:20
-msgid "Actions: %s"
 msgstr ""
 
 #: characters/passives/adaptable.tres:7
@@ -401,7 +401,7 @@ msgstr ""
 msgid "Alchemist"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:24
+#: interface/pause/tabs/inventory.gd:23
 msgid "All"
 msgstr ""
 
@@ -419,10 +419,6 @@ msgstr ""
 
 #: characters/passives/companion.tres:10
 msgid "An animal fights at their side and walks beside the party. It takes no turns and is never a target; after every Action or Skill they land on one enemy, it bites that enemy."
-msgstr ""
-
-#: interface/pause/tabs/inventory.gd:554
-msgid "An empty ring slot"
 msgstr ""
 
 #: characters/passives/thornhide.tres:9
@@ -457,7 +453,7 @@ msgstr ""
 msgid "Antialiasing"
 msgstr ""
 
-#: interface/saves/save_browser.gd:342
+#: interface/saves/save_browser.gd:334
 msgid "Anything since your last save is lost."
 msgstr ""
 
@@ -469,7 +465,7 @@ msgstr ""
 msgid "Arcanist"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:381
+#: interface/pause/tabs/sheet.gd:378
 msgid "Archetype card"
 msgstr ""
 
@@ -513,7 +509,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:64 interface/panels/new_game.tscn:73 interface/pause/tabs/inventory.gd:426 interface/saves/save_browser.gd:314
+#: core/settings.gd:64 interface/panels/new_game.tscn:73 interface/pause/tabs/inventory.gd:435 interface/saves/save_browser.gd:306
 msgid "Back"
 msgstr ""
 
@@ -745,6 +741,10 @@ msgstr ""
 msgid "Campwaith"
 msgstr ""
 
+#: interface/pause/tabs/inventory.gd:339
+msgid "Can be used in a fight"
+msgstr ""
+
 #: interface/widgets/confirm_box.tscn:64
 msgid "Cancel"
 msgstr ""
@@ -777,7 +777,7 @@ msgstr ""
 msgid "Choose"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:350
+#: interface/pause/tabs/inventory.gd:323
 msgid "Choose an item on the left"
 msgstr ""
 
@@ -785,7 +785,7 @@ msgstr ""
 msgid "Circle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:370
+#: interface/pause/tabs/sheet.gd:367
 msgid "Class card"
 msgstr ""
 
@@ -833,7 +833,7 @@ msgstr ""
 msgid "Confluence"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:24
+#: interface/pause/tabs/inventory.gd:23
 msgid "Consumables"
 msgstr ""
 
@@ -1029,15 +1029,15 @@ msgstr ""
 msgid "Defeat"
 msgstr ""
 
-#: interface/saves/save_browser.gd:313 interface/saves/save_browser.gd:371 interface/saves/save_browser.gd:375
+#: interface/saves/save_browser.gd:305 interface/saves/save_browser.gd:363 interface/saves/save_browser.gd:367
 msgid "Delete"
 msgstr ""
 
-#: interface/saves/save_browser.gd:371
+#: interface/saves/save_browser.gd:363
 msgid "Delete this save?"
 msgstr ""
 
-#: interface/saves/save_browser.gd:374
+#: interface/saves/save_browser.gd:366
 msgid "Delete this whole journey?"
 msgstr ""
 
@@ -1077,7 +1077,7 @@ msgstr ""
 msgid "Dreamer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:385
+#: interface/pause/tabs/inventory.gd:394
 msgid "Drink"
 msgstr ""
 
@@ -1185,7 +1185,7 @@ msgstr ""
 msgid "Essence"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:89
+#: interface/pause/tabs/sheet.gd:91
 msgid "Essence %d / %d"
 msgstr ""
 
@@ -1245,11 +1245,11 @@ msgstr ""
 msgid "Every enemy is caught in the blast and set alight."
 msgstr ""
 
-#: interface/saves/save_browser.gd:374
+#: interface/saves/save_browser.gd:366
 msgid "Every one of its saves is lost."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:377
+#: interface/pause/tabs/inventory.gd:386
 msgid "Every ring slot is taken"
 msgstr ""
 
@@ -1353,7 +1353,7 @@ msgstr ""
 msgid "Game Over"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:24
+#: interface/pause/tabs/inventory.gd:23
 msgid "General"
 msgstr ""
 
@@ -1369,7 +1369,7 @@ msgstr ""
 msgid "Glyph"
 msgstr ""
 
-#: interface/pause/tabs/system.gd:108
+#: interface/pause/tabs/system.gd:112
 msgid "Go up to the tabs, then %s and %s change them"
 msgstr ""
 
@@ -1397,7 +1397,7 @@ msgstr ""
 msgid "Guard"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:87
+#: interface/pause/tabs/sheet.gd:89
 msgid "Guard %d"
 msgstr ""
 
@@ -1573,7 +1573,7 @@ msgstr ""
 msgid "Into the desert"
 msgstr ""
 
-#: interface/pause/tabs/inventory.tscn:14
+#: interface/pause/tabs/inventory.tscn:13
 msgid "Inventory"
 msgstr ""
 
@@ -1585,7 +1585,7 @@ msgstr ""
 msgid "Invert camera up and down"
 msgstr ""
 
-#: interface/saves/save_browser.gd:371
+#: interface/saves/save_browser.gd:363
 msgid "It cannot be brought back."
 msgstr ""
 
@@ -1681,7 +1681,7 @@ msgstr ""
 msgid "Keeps them standing."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:24
+#: interface/pause/tabs/inventory.gd:23
 msgid "Key"
 msgstr ""
 
@@ -1709,7 +1709,7 @@ msgstr ""
 msgid "Leshy"
 msgstr ""
 
-#: interface/saves/save_browser.gd:146 interface/saves/save_browser.gd:227
+#: interface/saves/save_browser.gd:146 interface/saves/save_browser.gd:226
 msgid "Level %d    %s"
 msgstr ""
 
@@ -1725,7 +1725,7 @@ msgstr ""
 msgid "Life"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:86
+#: interface/pause/tabs/sheet.gd:88
 msgid "Life %d / %d"
 msgstr ""
 
@@ -1753,7 +1753,7 @@ msgstr ""
 msgid "Llewyrch"
 msgstr ""
 
-#: interface/saves/save_browser.gd:312 interface/saves/save_browser.gd:343
+#: interface/saves/save_browser.gd:304 interface/saves/save_browser.gd:335
 msgid "Load"
 msgstr ""
 
@@ -1761,7 +1761,7 @@ msgstr ""
 msgid "Load Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:342
+#: interface/saves/save_browser.gd:334
 msgid "Load this save?"
 msgstr ""
 
@@ -1949,7 +1949,7 @@ msgstr ""
 msgid "Music"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:24
+#: interface/pause/tabs/inventory.gd:23
 msgid "Mystic"
 msgstr ""
 
@@ -1989,7 +1989,7 @@ msgstr ""
 msgid "Night"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:398
+#: interface/pause/tabs/sheet.gd:395
 msgid "No attributes"
 msgstr ""
 
@@ -2025,7 +2025,7 @@ msgstr ""
 msgid "Nothing to be done here now."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:382
+#: interface/pause/tabs/inventory.gd:391
 msgid "Nothing to do with it here"
 msgstr ""
 
@@ -2093,12 +2093,8 @@ msgstr ""
 msgid "Oracle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:309
+#: interface/pause/tabs/sheet.gd:306
 msgid "Outfit"
-msgstr ""
-
-#: interface/pause/tabs/inventory.gd:533
-msgid "Outfit: %s"
 msgstr ""
 
 #: battle/action_runner.gd:490
@@ -2153,16 +2149,16 @@ msgstr ""
 msgid "Party  %d / %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:143
+#: interface/pause/tabs/sheet.gd:136
 msgid "Party level %d    %d experience toward the next"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:402
+#: interface/pause/tabs/sheet.gd:399
 msgid "Passive"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:94
-msgid "Passives: %s"
+#: interface/pause/tabs/sheet.gd:21
+msgid "Passives"
 msgstr ""
 
 #: core/settings.gd:64
@@ -2305,6 +2301,62 @@ msgstr ""
 msgid "Placeholder key item: addressed to someone at the tower."
 msgstr ""
 
+#: items/library/grenade.tres:10
+msgid "Placeholder lore. A clay shell packed with the black powder the tower's alchemists swear they did not invent. Thrown hard, it turns a pack of Nightmares into smoke and the thrower into a liar."
+msgstr ""
+
+#: items/library/ring_of_might.tres:10
+msgid "Placeholder lore. A plain iron band, heavier than it looks. Its last owner swore it made every blow land harder; its owner before that swore the same, right up until the end."
+msgstr ""
+
+#: items/library/elk_signet.tres:10
+msgid "Placeholder lore. A seal ring of the old forest houses, its elk worn almost smooth. Idris keeps it as a promise to people who may no longer remember him, and it seems to keep him standing in return."
+msgstr ""
+
+#: items/library/moon_shard.tres:10
+msgid "Placeholder lore. A sliver of the sky, cool to the touch even at noon, that glows faintly whenever the moon is up. The scholars at the tower argue over whether it fell or was taken."
+msgstr ""
+
+#: items/library/strength_elixir.tres:16
+msgid "Placeholder lore. A thick, earthy brew that burns on the way down. For the length of a fight the drinker feels they could lift the tower itself; afterwards, only very tired."
+msgstr ""
+
+#: items/library/rebirth_tonic.tres:9
+msgid "Placeholder lore. A tonic that lets a body forget what it has learned and choose again. Those who drink it describe waking from a long dream into a different one."
+msgstr ""
+
+#: items/library/power_potion.tres:9
+msgid "Placeholder lore. Bright blue and fizzing, brewed to bring back the strength a long fight drains. Its makers warn against drinking two at once; nobody listens."
+msgstr ""
+
+#: items/library/eagle_talisman.tres:10
+msgid "Placeholder lore. Carved from the beak of a bird that hunted over the mountains, it is said to lend its wearer the eagle's patience: to wait for the one moment the guard drops, and to strike there."
+msgstr ""
+
+#: items/library/essence_potion.tres:9
+msgid "Placeholder lore. Distilled at night from flowers that only open under the moon, it tastes of nothing at all, and leaves the drinker feeling that they have just remembered something important."
+msgstr ""
+
+#: items/library/beloved_nightsbane.tres:10
+msgid "Placeholder lore. Gwendolyn never says who gave it to her, only that they meant it to keep her safe, and that it has outlasted them. The band is worn thin on one side, where a thumb has turned it a thousand nights."
+msgstr ""
+
+#: items/library/hourglass_ring.tres:10
+msgid "Placeholder lore. Its sand never quite runs out. Those who wear it long enough claim that time spent holding back is never wasted, only kept for later."
+msgstr ""
+
+#: items/library/life_potion.tres:9
+msgid "Placeholder lore. The common red draught of every traveller in the sands, bitter and warm. Nobody likes the taste, and nobody leaves the tower without two."
+msgstr ""
+
+#: items/library/sealed_letter.tres:9
+msgid "Placeholder lore. The wax is pressed with a sign nobody at the tower recognises, and the hand on the front is careful, as if the writer feared their words would not arrive."
+msgstr ""
+
+#: items/library/ring_of_vigor.tres:10
+msgid "Placeholder lore. Warm against the skin, as if something inside it were breathing. Wearers sleep less and wake stronger, and do not like to take it off."
+msgstr ""
+
 #: items/library/moon_shard.tres:9
 msgid "Placeholder mystic item: a sliver of the sky that remembers light."
 msgstr ""
@@ -2315,6 +2367,10 @@ msgstr ""
 
 #: characters/npcs/healer.tres:15 characters/npcs/merchant.tres:15 characters/npcs/smith.tres:15 characters/roster/aeron.tres:31 characters/roster/astraros.tres:17 characters/roster/belanor.tres:17
 msgid "Placeholder outfit"
+msgstr ""
+
+#: interface/pause/tabs/inventory.tscn:95
+msgid "Placeholder picture"
 msgstr ""
 
 #: items/library/life_potion.tres:8
@@ -2393,7 +2449,7 @@ msgstr ""
 msgid "Power"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:88
+#: interface/pause/tabs/sheet.gd:90
 msgid "Power %d"
 msgstr ""
 
@@ -2407,10 +2463,6 @@ msgstr ""
 
 #: interface/screens/title.tscn:143
 msgid "Press any button to start"
-msgstr ""
-
-#: interface/pause/tabs/inventory.gd:560
-msgid "Press to take off"
 msgstr ""
 
 #: core/settings.gd:64
@@ -2445,7 +2497,7 @@ msgstr ""
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:372
+#: interface/pause/tabs/inventory.gd:381
 msgid "Put on %s"
 msgstr ""
 
@@ -2497,7 +2549,7 @@ msgstr ""
 msgid "RETURNS"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:362
+#: interface/pause/tabs/sheet.gd:359
 msgid "Race card"
 msgstr ""
 
@@ -2609,20 +2661,16 @@ msgstr ""
 msgid "Ring of Vigor"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:24
+#: interface/pause/tabs/inventory.gd:23
 msgid "Rings"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:314
+#: interface/pause/tabs/sheet.gd:311
 msgid "Rings %d of %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:316
+#: interface/pause/tabs/sheet.gd:313
 msgid "Rings are changed on the Inventory page."
-msgstr ""
-
-#: interface/pause/tabs/inventory.gd:537
-msgid "Rings: %d of %d"
 msgstr ""
 
 #: world/terrain/flora/river_weed.tres:7
@@ -2689,11 +2737,11 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: interface/saves/save_browser.gd:324
+#: interface/saves/save_browser.gd:316
 msgid "Save failed."
 msgstr ""
 
-#: interface/saves/save_browser.gd:330
+#: interface/saves/save_browser.gd:322
 msgid "Saved."
 msgstr ""
 
@@ -2705,7 +2753,7 @@ msgstr ""
 msgid "Scales"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:108
+#: interface/pause/tabs/sheet.gd:100
 msgid "Scars: %s"
 msgstr ""
 
@@ -2801,12 +2849,8 @@ msgstr ""
 msgid "Sister Ada"
 msgstr ""
 
-#: characters/entity.gd:39
+#: characters/entity.gd:39 interface/pause/tabs/sheet.gd:21
 msgid "Skills"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:20
-msgid "Skills: %s"
 msgstr ""
 
 #: battle/tactics/skirmisher.tres:7
@@ -2841,7 +2885,7 @@ msgstr ""
 msgid "Someone"
 msgstr ""
 
-#: interface/saves/save_browser.gd:226
+#: interface/saves/save_browser.gd:225
 msgid "Somewhere"
 msgstr ""
 
@@ -2953,11 +2997,11 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:461
+#: interface/pause/tabs/sheet.gd:481
 msgid "Take level %d"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:365
+#: interface/pause/tabs/inventory.gd:374
 msgid "Take off %s"
 msgstr ""
 
@@ -2993,7 +3037,7 @@ msgstr ""
 msgid "Texture filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:351 interface/screens/title.gd:386
+#: interface/saves/save_browser.gd:343 interface/screens/title.gd:386
 msgid "That save could not be read."
 msgstr ""
 
@@ -3161,12 +3205,16 @@ msgstr ""
 msgid "This journey has not been saved yet."
 msgstr ""
 
-#: interface/saves/save_browser.gd:228
+#: interface/saves/save_browser.gd:227
 msgid "This save could not be read"
 msgstr ""
 
 #: characters/passives/thornhide.tres:8
 msgid "Thornhide"
+msgstr ""
+
+#: interface/pause/tabs/inventory.gd:337
+msgid "Tier %d"
 msgstr ""
 
 #: interface/settings/access.gd:13
@@ -3197,7 +3245,7 @@ msgstr ""
 msgid "Tower level %d\n%d Sora held\n%d Sora to raise it"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:104
+#: interface/pause/tabs/sheet.gd:96
 msgid "Traits: %s"
 msgstr ""
 
@@ -3301,7 +3349,7 @@ msgstr ""
 msgid "Use an Item"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:389
+#: interface/pause/tabs/inventory.gd:398
 msgid "Use on %s"
 msgstr ""
 
@@ -3481,8 +3529,12 @@ msgstr ""
 msgid "Woods grass"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:371
+#: interface/pause/tabs/inventory.gd:380
 msgid "Worn by %s"
+msgstr ""
+
+#: interface/pause/tabs/inventory.gd:341
+msgid "Worth %d Sora"
 msgstr ""
 
 #: characters/nightmares/wraith.tres:28
@@ -3513,16 +3565,16 @@ msgstr ""
 msgid "a quarter of {attribute}"
 msgstr ""
 
+#: interface/pause/tabs/sheet.gd:302
+msgid "abilities, cards and story"
+msgstr ""
+
 #: actions/types/ability.gd:490
 msgid "blown away"
 msgstr ""
 
 #: interface/battle/glossary.gd:23
 msgid "burst"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:306
-msgid "cards and story"
 msgstr ""
 
 #: battle/elements/element_brew.gd:94
@@ -3565,11 +3617,11 @@ msgstr ""
 msgid "nobody"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:534 interface/pause/tabs/sheet.gd:108 interface/screens/result.gd:31
+#: interface/pause/tabs/sheet.gd:100 interface/screens/result.gd:31
 msgid "none"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:104
+#: interface/pause/tabs/sheet.gd:96
 msgid "none yet"
 msgstr ""
 

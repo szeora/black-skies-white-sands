@@ -73,7 +73,8 @@ def survey():
             path = os.path.relpath(os.path.join(base, n), ".").replace("./", "")
             src = io.open(os.path.join(base, n), encoding="utf-8").read()
             own = set(re.findall(r"^(?:static )?func (\w+)", src, re.M))
-            own |= set(re.findall(r"^(?:@export \w*\s*|@onready )?(?:var|const) (\w+)", src, re.M))
+            own |= set(re.findall(r"^(?:@export\w*(?:\([^)\n]*\))?\s+\w*\s*|@onready |static )?(?:var|const) (\w+)",
+                                 src, re.M))
             own |= set(re.findall(r"^signal (\w+)", src, re.M))
             own |= set(re.findall(r"^enum (\w+)", src, re.M))
             for block in re.findall(r"^enum \w* *\{([^}]*)\}", src, re.M):

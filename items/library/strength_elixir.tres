@@ -13,4 +13,5 @@ brew = 1
 boost = SubResource("Sub_1")
 display_name = "Strength Elixir"
 blurb = "Placeholder elixir: +2 Strength for the rest of a battle."
+lore = "Placeholder lore. A thick, earthy brew that burns on the way down. For the length of a fight the drinker feels they could lift the tower itself; afterwards, only very tired."
 value = 32

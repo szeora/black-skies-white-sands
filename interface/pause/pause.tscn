@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://interface/pause/settings_window.tscn" id="6_tune"]
 [ext_resource type="Script" path="res://interface/pad_pointer.gd" id="7_pointer"]
 [ext_resource type="PackedScene" path="res://interface/widgets/confirm_box.tscn" id="10_confirm"]
+[ext_resource type="Script" path="res://interface/hover_focus.gd" id="11_hover"]
 
 [sub_resource type="Gradient" id="Fade_left"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -190,6 +191,9 @@ unique_name_in_owner = true
 
 [node name="Pointer" type="Node" parent="."]
 script = ExtResource("7_pointer")
+
+[node name="Hover" type="Node" parent="."]
+script = ExtResource("11_hover")
 
 [node name="Confirm" parent="." instance=ExtResource("10_confirm")]
 unique_name_in_owner = true

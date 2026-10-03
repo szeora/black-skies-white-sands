@@ -6,6 +6,7 @@
 script = ExtResource("1")
 display_name = "Power Potion"
 blurb = "Placeholder potion: restores 4 Power."
+lore = "Placeholder lore. Bright blue and fizzing, brewed to bring back the strength a long fight drains. Its makers warn against drinking two at once; nobody listens."
 value = 16
 restores = 1
 amount = 4

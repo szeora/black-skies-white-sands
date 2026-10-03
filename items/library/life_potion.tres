@@ -6,5 +6,6 @@
 script = ExtResource("1")
 display_name = "Life Potion"
 blurb = "Placeholder potion: restores 16 Life."
+lore = "Placeholder lore. The common red draught of every traveller in the sands, bitter and warm. Nobody likes the taste, and nobody leaves the tower without two."
 value = 16
 amount = 16

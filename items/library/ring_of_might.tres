@@ -7,5 +7,6 @@
 script = ExtResource("1")
 display_name = "Ring of Might"
 blurb = "Placeholder ring: every blow deals 1 more damage for each tier."
+lore = "Placeholder lore. A plain iron band, heavier than it looks. Its last owner swore it made every blow land harder; its owner before that swore the same, right up until the end."
 value = 24
 passive = ExtResource("2")

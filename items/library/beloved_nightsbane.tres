@@ -7,5 +7,6 @@
 script = ExtResource("1")
 display_name = "Beloved Nightsbane"
 blurb = "Placeholder ring: every blow deals 1 more damage for each tier."
+lore = "Placeholder lore. Gwendolyn never says who gave it to her, only that they meant it to keep her safe, and that it has outlasted them. The band is worn thin on one side, where a thumb has turned it a thousand nights."
 value = 24
 passive = ExtResource("2")

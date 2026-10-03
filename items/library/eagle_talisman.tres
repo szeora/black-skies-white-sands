@@ -7,5 +7,6 @@
 script = ExtResource("1")
 display_name = "Eagle Talisman"
 blurb = "Placeholder ring: a tenth more chance of a critical hit."
+lore = "Placeholder lore. Carved from the beak of a bird that hunted over the mountains, it is said to lend its wearer the eagle's patience: to wait for the one moment the guard drops, and to strike there."
 value = 24
 passive = ExtResource("2")

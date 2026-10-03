@@ -5,15 +5,14 @@ extends MenuTab
 # the world running on: the bag in pockets — Rings, Consumables, General, Mystic and Key items,
 # turned with left and right or the pocket keys — one row an item, every ring worn by anyone
 # listed too. The panel on the right shows all the while (MenuTab.keeps_panel) the item whose row
-# holds the focus: what it is and what can be done with it for whoever is shown there — a ring
-# put on into the next of their five ring slots or taken off, a potion drunk, a Tonic of Rebirth
-# opening their respec (class, then archetype) — beside them, live, with their ring slots in a
-# row under them (a worn ring's slot takes it off, an empty one opens the Rings). Pressing a row,
-# or the focus or a click landing in the panel, steps into it, which pauses the game
-# (MenuTab.panel_wanted). Whoever is shown is picked on a reel
-# the way Breath of the Wild turns its tabs: them in the middle, the one either side smaller with
-# the key that brings them in beside it, the party first and then everyone at the tower by race,
-# sliding along as it turns. Those left at the tower are in greys, as on the Party page.
+# holds the focus: its picture (a labelled stand-in until it has one), its name and kind, what it
+# does, and its lore, which the list leaves out; then what can be done with it for whoever is
+# shown beside — a ring put on into the next of their five ring slots or taken off, a potion
+# drunk, a Tonic of Rebirth opening their respec (class, then archetype). Pressing a row steps
+# into the panel, which pauses the game (MenuTab.panel_wanted). Whoever is shown is picked on a
+# reel the way Breath of the Wild turns its tabs: them in the middle, the one either side smaller
+# with the key that brings them in beside it, the party first and then everyone at the tower by
+# race, sliding along as it turns. Those left at the tower are in greys, as on the Party page.
 
 # =================================================================================================
 # ELEMENTS
@@ -29,7 +28,6 @@ const NEAR_FACE: float = 56.0
 const SLIDE_STEP: float = 68.0
 const SLIDE_TIME: float = 0.25
 const ROW_HIGH: float = 72.0
-const SLOT_SIZE: Vector2 = Vector2(88.0, 88.0)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -38,12 +36,16 @@ const SLOT_SIZE: Vector2 = Vector2(88.0, 88.0)
 @onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
 @onready var panel: PanelContainer = %Panel
+@onready var art: TextureRect = %Art
+@onready var stand_in: VBoxContainer = %StandIn
+@onready var initial: Label = %Initial
+@onready var called_line: Label = %Called
+@onready var kind_line: Label = %Kind
+@onready var effects_line: Label = %Effects
+@onready var lore_line: Label = %Lore
 @onready var deeds: VBoxContainer = %Deeds
 @onready var who: Control = %Who
 @onready var reel: HBoxContainer = %Reel
-@onready var bust: DialogueBust = %Bust
-@onready var slots: HBoxContainer = %Slots
-@onready var worn: VBoxContainer = %Worn
 
 var filter: Filter = Filter.ALL
 
@@ -165,17 +167,12 @@ func take_focus() -> void:
 	Widgets.grab_first_focus(rows)
 	pass
 
-# Steps into the panel on the chosen item, the focus on what can be done with it unless it is in
-# the panel already (a click there stepped in).
+# Steps into the panel on the chosen item, the focus on what can be done with it.
 func open_panel() -> void:
 	_entered = true
 	panel.show()
 	_paint_panel()
-	var focused: Control = get_viewport().gui_get_focus_owner()
-	if focused != null and panel.is_ancestor_of(focused):
-		return
-	if not Widgets.grab_first_focus(deeds):
-		Widgets.grab_first_focus(slots)
+	Widgets.grab_first_focus(deeds)
 	pass
 
 # Steps back out to the item rows, the panel still showing the item.
@@ -191,11 +188,9 @@ func close_panel() -> void:
 func panel_shown() -> bool:
 	return _entered
 
-# Keeps the reel centred as the page is laid out, and steps into the panel whenever the focus
-# lands in it, by a click or otherwise.
+# Keeps the reel centred as the page is laid out.
 func _ready() -> void:
 	who.resized.connect(_centre_reel)
-	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	pass
 
 # While the keys are on the rows, left and right (A and D, the D-pad, the stick) turn the
@@ -235,13 +230,6 @@ func _unhandled_input(event: InputEvent) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
-
-# Steps into the panel when the focus lands in it while the keys were on the rows.
-func _on_focus_changed(now: Control) -> void:
-	if not _entered and is_visible_in_tree() and is_instance_valid(now) \
-			and panel.is_ancestor_of(now):
-		panel_wanted.emit(true)
-	pass
 
 # Builds one button per pocket along the top.
 func _build_tabs() -> void:
@@ -312,19 +300,46 @@ func _row_of(item: Item) -> Button:
 			return child as Button
 	return null
 
-# Repaints the panel: the reel, whoever is shown and what they wear, and the chosen item with what
-# can be done with it; steps back out once the item is gone.
+# Repaints the panel: the chosen item, the reel of whoever is shown, and what can be done with the
+# item for them; steps back out once the item is gone.
 func _paint_panel() -> void:
 	if _chosen != null and not _held(_chosen):
 		_chosen = null
 		if _entered:
 			panel_wanted.emit(false)
 			return
+	_paint_item()
 	_build_reel()
-	bust.seat(_shown)
-	_build_worn()
 	_build_deeds()
 	pass
+
+# The chosen item at the head of the panel: its picture, or a stand-in with its initial until it
+# has one; its name and kind; what it does; and its lore.
+func _paint_item() -> void:
+	var article: Article = _chosen.article if _chosen != null else null
+	art.texture = article.picture if article != null else null
+	stand_in.visible = art.texture == null
+	initial.text = tr(article.display_name).left(1) if article != null else ""
+	called_line.text = _chosen.title() if _chosen != null else tr("Choose an item on the left")
+	kind_line.text = tr(article.category()) if article != null else ""
+	effects_line.text = _effects(_chosen)
+	lore_line.text = tr(article.lore) if article != null and not article.lore.is_empty() else ""
+	lore_line.visible = not lore_line.text.is_empty()
+	pass
+
+# What an item does, a line a fact: its own words, its tier for a ring, whether it serves in a
+# fight, and what it is worth.
+func _effects(item: Item) -> String:
+	if item == null:
+		return ""
+	var lines: PackedStringArray = [tr(item.article.blurb)]
+	if item.slot() == Article.Slot.RING:
+		lines.append(tr("Tier %d") % item.tier)
+	if item.article.fights():
+		lines.append(tr("Can be used in a fight"))
+	if item.article.value > 0:
+		lines.append(tr("Worth %d Sora") % item.article.value)
+	return "\n".join(lines)
 
 # Whether the bag holds an item still, or someone wears it.
 func _held(item: Item) -> bool:
@@ -347,19 +362,13 @@ func _wearer(item: Item) -> Character:
 func _build_deeds() -> void:
 	Widgets.clear(deeds)
 	if _chosen == null:
-		deeds.add_child(Widgets.text_in(tr("Choose an item on the left"), &"Note"))
 		return
-	deeds.add_child(Widgets.text_in(_chosen.title(), &"Heading"))
-	var kind: Label = Widgets.text_in(_chosen.article.category(), &"Caption")
-	kind.uppercase = true
-	deeds.add_child(kind)
-	var does: Label = Widgets.text_in(_chosen.article.blurb, &"Label")
-	does.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	deeds.add_child(does)
 	if _reborn != null:
 		_build_rebirth()
 		return
 	if _chosen.slot() == Article.Slot.RING:
+		deeds.add_child(Widgets.text_in(tr("%s wears %d of %d rings") % [_shown.display_name,
+				_shown.rings.size(), Character.RING_SLOTS], &"Note"))
 		var wearer: Character = _wearer(_chosen)
 		if wearer == _shown:
 			deeds.add_child(_deed(tr("Take off %s") % _shown.display_name, func() -> void:
@@ -522,47 +531,6 @@ func _slide_reel(step: int) -> void:
 			.set_ease(Tween.EASE_OUT)
 	_slide.tween_property(reel, "modulate:a", 1.0, SLIDE_TIME)
 	pass
-
-# What the shown Character wears, beside the live preview: their five ring slots in a row under
-# it, and their outfit.
-func _build_worn() -> void:
-	Widgets.clear(slots)
-	for index: int in range(Character.RING_SLOTS):
-		slots.add_child(_slot(_shown.rings[index] if index < _shown.rings.size() else null))
-	Widgets.clear(worn)
-	var outfit: Label = Widgets.text_in(tr("Outfit: %s") % (_shown.outfit
-			if not _shown.outfit.is_empty() else tr("none")), &"Label")
-	outfit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	worn.add_child(outfit)
-	var room: Label = Widgets.text_in(tr("Rings: %d of %d") % [_shown.rings.size(),
-			Character.RING_SLOTS], &"Note")
-	room.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	worn.add_child(room)
-	pass
-
-# One ring slot: the ring worn there, pressed to take it off; or empty, pressed to open the
-# Rings pocket.
-func _slot(ring: Item) -> Button:
-	var pip: Button = Button.new()
-	pip.custom_minimum_size = SLOT_SIZE
-	pip.focus_mode = Control.FOCUS_ALL
-	pip.clip_text = true
-	pip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pip.theme_type_variation = &"SlotWorn" if ring != null else &"SlotEmpty"
-	if ring == null:
-		pip.text = "—"
-		pip.tooltip_text = tr("An empty ring slot")
-		pip.pressed.connect(func() -> void:
-				filter = Filter.RING
-				refresh(_save_data))
-		return pip
-	pip.text = ring.title()
-	pip.tooltip_text = "%s\n%s\n%s" % [ring.title(), ring.article.blurb, tr("Press to take off")]
-	pip.pressed.connect(func() -> void:
-			if _save_data.take_ring(_shown, ring):
-				AudioManager.play_press(&"unequip")
-			refresh(_save_data))
-	return pip
 
 # Whether one item belongs in the current pocket.
 func _fits(item: Item) -> bool:
