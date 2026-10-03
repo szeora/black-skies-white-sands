@@ -5,7 +5,8 @@ extends HBoxContainer
 # any other: stepping up from the top of a page (wherever up has nowhere left to go inside it)
 # lands on the tab that is open; left and right along the row turn the pages as they go; and down
 # goes back into the page (steer(), which its host calls from `_input`). The shoulder buttons
-# (focus_left, focus_right) turn it from anywhere on the page too.
+# (focus_left, focus_right) turn it from anywhere on the page too. The keys that turn it stand on
+# their pills at either end of the row, which is centred on its page.
 
 # =================================================================================================
 # ELEMENTS
@@ -25,6 +26,7 @@ var pocket: int = 0
 
 var _tabs: Array[MenuTab] = []
 var _pips: Array[Button] = []
+var _caps: Array[Label] = []
 var _came_from: Control = null
 
 # =================================================================================================
@@ -38,8 +40,11 @@ func gather() -> void:
 		old.queue_free()
 	_tabs.clear()
 	_pips.clear()
+	_caps.clear()
 	if pages == null:
 		return
+	_caps.append(Widgets.key_cap(""))
+	add_child(_caps[0])
 	for child: Node in pages.get_children():
 		var tab: MenuTab = child as MenuTab
 		if tab == null:
@@ -55,6 +60,9 @@ func gather() -> void:
 		AudioManager.give_sound(pip, AudioManager.PAGE_SOUND)
 		add_child(pip)
 		_pips.append(pip)
+	_caps.append(Widgets.key_cap(""))
+	add_child(_caps[1])
+	_name_caps()
 	for spot: int in range(_pips.size()):
 		var pip: Button = _pips[spot]
 		pip.focus_neighbor_left = pip.get_path_to(_pips[maxi(spot - 1, 0)])
@@ -129,9 +137,12 @@ func steer(event: InputEvent) -> bool:
 # HOOKS
 # =================================================================================================
 
-# Follows the focus, to turn the pages as it moves along the row.
+# Centres the row, follows the focus to turn the pages as it moves along the row, and names its
+# keys again when the device in hand changes.
 func _ready() -> void:
+	alignment = BoxContainer.ALIGNMENT_CENTER
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+	Settings.device_changed.connect(func(_pad: bool) -> void: _name_caps())
 	pass
 
 # =================================================================================================
@@ -152,6 +163,15 @@ func _on_focus_changed(now: Control) -> void:
 		AudioManager.play_press(AudioManager.PAGE_SOUND)
 	else:
 		_pips[pocket].grab_focus.call_deferred()
+	pass
+
+# Names the keys on the pills at either end: left and right along the row on a keyboard, the
+# shoulder buttons on a controller.
+func _name_caps() -> void:
+	if _caps.size() < 2:
+		return
+	_caps[0].text = Settings.hint_for(&"focus_left" if Settings.pad_active else &"ui_left")
+	_caps[1].text = Settings.hint_for(&"focus_right" if Settings.pad_active else &"ui_right")
 	pass
 
 # Whether a control stands in a question put over the page (ConfirmBox), whose answers keep the

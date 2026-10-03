@@ -153,12 +153,14 @@ func rest_everyone() -> void:
 		one.rest()
 	pass
 
-# Takes a relic once, keyed so the same pickup never pays twice.
-func stow(key: StringName, article: Article) -> bool:
+# Takes what a pickup holds into the bag, each article with how many of it, once, keyed so the
+# same pickup never pays twice.
+func stow(key: StringName, found: Dictionary[Article, int]) -> bool:
 	if relics_found.has(key):
 		return false
 	relics_found.append(key)
-	inventory.add(article)
+	for article: Article in found:
+		inventory.add(article, 1, found[article])
 	return true
 
 # Moves a ring from the bag, or off whoever wears it, into a Character's next free ring slot;

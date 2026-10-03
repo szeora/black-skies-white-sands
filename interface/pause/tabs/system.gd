@@ -58,11 +58,11 @@ func refresh(save_data: SaveData) -> void:
 		page.refresh(_save_data)
 	pass
 
-# Puts keyboard focus on the page currently shown in its strip.
+# Puts keyboard focus on the open pocket's tab, Saves as the page opens; down goes into it.
 func take_focus() -> void:
-	var page: MenuTab = strip.current()
-	if page != null:
-		page.take_focus()
+	var pip: Button = strip.current_pip()
+	if pip != null:
+		pip.grab_focus()
 	pass
 
 # Steps between the page and its tab row before the focus moves on its own (TabStrip.steer()).
@@ -104,10 +104,9 @@ func _name_keys() -> void:
 	hint.text = SystemTab.tab_hint()
 	pass
 
-# How a row of tabs turns on the device in hand, for every page that has one.
+# What a row of tabs needs said beside the keys on its pills: on a keyboard, that the keys turn
+# it once the focus is on it; nothing on a controller, whose shoulder buttons turn it anywhere.
 static func tab_hint() -> String:
 	if Settings.pad_active:
-		return TranslationServer.translate("%s and %s change tabs") % [
-				Settings.hint_for(&"focus_left"), Settings.hint_for(&"focus_right")]
-	return TranslationServer.translate("Go up to the tabs, then %s and %s change them") % [
-			Settings.hint_for(&"ui_left"), Settings.hint_for(&"ui_right")]
+		return ""
+	return TranslationServer.translate("Go up to the tabs to turn them")

@@ -242,15 +242,40 @@ func _ready() -> void:
 	_expect(hull.transparency < 0.05, "and comes back once the way is clear: %.2f" %
 			hull.transparency)
 	var shard: Pickup = world.actors.get_node("Relic1") as Pickup
+	var potion: Article = load("res://items/library/life_potion.tres") as Article
+	shard.extras.assign([potion, potion])
+	var charm: Article = load("res://items/library/ring_of_might.tres") as Article
+	var potions: int = GameState.save_data.inventory.holds(potion)
 	hero.global_position = shard.global_position
 	await _frames(6)
-	var charm: Article = load("res://items/library/ring_of_might.tres") as Article
+	_expect(GameState.save_data.inventory.holds(charm) == 0
+			and not GameState.save_data.relics_found.has(&"shard_dune")
+			and world.hud.cue.visible and world.hud.prompt_text() == "Take Ring of Might and 1 more"
+			and world.hud.cue_row.get_child(0).theme_type_variation == &"KeyCap",
+			"walking onto a relic takes nothing: it offers itself on the interact key, the key "
+			+ "on its pill in the box: '%s'" % world.hud.prompt_text())
+	hero.interacted.emit()
+	await _frames(6)
+	var notes: Array[Node] = world.hud.notices.get_children()
+	var noted: PackedStringArray = []
+	for note: Node in notes:
+		for label: Node in note.find_children("*", "Label", true, false):
+			noted.append((label as Label).text)
 	_expect(GameState.save_data.inventory.holds(charm) == 1
-			and GameState.save_data.relics_found.has(&"shard_dune"),
-			"relic gathered once")
+			and GameState.save_data.inventory.holds(potion) == potions + 2
+			and GameState.save_data.relics_found.has(&"shard_dune") and not world.hud.cue.visible,
+			"the interact key takes everything it holds, once")
+	_expect(notes.size() == 2 and noted.has("Ring of Might") and noted.has("Life Potion")
+			and noted.has("×2") and (notes[1] as Control).position.y
+			> (notes[0] as Control).position.y,
+			"and a notice for each thing taken, one under the other: %s" % ", ".join(noted))
 	hero.global_position += Vector3(0.5, 0.0, 0.0)
+	hero.interacted.emit()
 	await _frames(6)
 	_expect(GameState.save_data.inventory.holds(charm) == 1, "no double count")
+	await _frames(roundi((WorldHud.NOTICE_IN + WorldHud.NOTICE_HOLD + WorldHud.NOTICE_FADE)
+			* 60.0) + 20)
+	_expect(world.hud.notices.get_child_count() == 0, "and the notices fade away after a while")
 	await _check_recruits(world)
 	var pack: EnemyGroup = world.actors.get_node("Pack1") as EnemyGroup
 	_expect(pack.figures.size() == pack.encounter.foes.size(),
@@ -750,8 +775,8 @@ func _check_moves(world: Overworld) -> void:
 			"and stays put as the leader walks about among them")
 	var near: Follower = world.get(&"_company") as Follower
 	_expect(near != null and world.hud.cue.visible
-			and world.hud.cue.text.contains(near.record.display_name),
-			"a lingering companion can be talked to: '%s'" % world.hud.cue.text)
+			and world.hud.prompt_text().contains(near.record.display_name),
+			"a lingering companion can be talked to: '%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
 	await _frames(5)
 	_expect(world.conversation.active() and world.player.is_frozen(),
@@ -1146,8 +1171,8 @@ func _check_recruits(world: Overworld) -> void:
 	_expect(gwen.role == Npc.Role.RECRUIT, "a recruit set down in the sands waits there")
 	world.player.global_position = gwen.global_position + Vector3(1.0, 0.0, 0.0)
 	await _frames(8)
-	_expect(world.hud.cue.text.contains("Talk to Gwendolyn"), "walking up offers a talk: '%s'"
-			% world.hud.cue.text)
+	_expect(world.hud.prompt_text().contains("Talk to Gwendolyn"), "walking up offers a talk: '%s'"
+			% world.hud.prompt_text())
 	world.player.interacted.emit()
 	await _frames(2)
 	_expect(world.conversation.active(), "talking opens the conversation")

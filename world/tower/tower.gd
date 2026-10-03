@@ -163,7 +163,7 @@ func _cue() -> void:
 	elif npcs != null and npcs.guest != null and is_instance_valid(npcs.guest):
 		hud.prompt(npcs.guest.cue())
 	elif _guest != null:
-		hud.prompt(tr("E    Talk to %s") % _guest.record.display_name)
+		hud.prompt(tr("Talk to %s") % _guest.record.display_name)
 	else:
 		hud.prompt("")
 	pass
@@ -228,7 +228,7 @@ func _on_interacted() -> void:
 				GameState.doorway = &"stair"
 				GameState.cross_to(SceneManager.LOFT)
 			else:
-				hud.prompt(tr("The stair is dark.  Raise the tower first."))
+				hud.prompt(tr("The stair is dark.  Raise the tower first."), false)
 	pass
 
 # Re-seats the folk and repaints the HUD after a night's rest.

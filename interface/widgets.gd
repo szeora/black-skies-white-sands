@@ -76,6 +76,30 @@ static func sand_on_focus(pip: Button) -> void:
 	pip.focus_exited.connect(Widgets.set_sand.bind(pip, false))
 	pass
 
+# An article's picture in a square frame of a side, or, until it has one, a stand-in with its
+# initial.
+static func item_picture(article: Article, side: float) -> PanelContainer:
+	var frame: PanelContainer = PanelContainer.new()
+	frame.theme_type_variation = &"Frame"
+	frame.custom_minimum_size = Vector2.ONE * side
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if article != null and article.picture != null:
+		var art: TextureRect = TextureRect.new()
+		art.texture = article.picture
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.add_child(art)
+		return frame
+	var initial: Label = Widgets.text_in(TranslationServer.translate(article.display_name).left(1)
+			if article != null else "", &"Heading")
+	initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	initial.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	frame.add_child(initial)
+	return frame
+
 # Inks a switch's words for the focus plate while it holds the focus: a switch that is on draws
 # as pressed, whose words Godot never gives the focus colour, so they would sit pale on the sand.
 static func light_switch(pip: CheckButton) -> void:

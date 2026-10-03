@@ -305,7 +305,8 @@ func _check_stores(run: SaveData) -> void:
 	var stores: InventoryTab = PauseMenu._find(&"stores") as InventoryTab
 	var pockets: PackedStringArray = []
 	for mark: Node in stores.tabs.get_children():
-		pockets.append((mark as Button).text)
+		if mark is Button:
+			pockets.append((mark as Button).text)
 	_expect(pockets == PackedStringArray(["All", "Rings", "Consumables", "General", "Mystic",
 			"Key"]), "the bag's pockets are GAME.md's: %s" % pockets)
 	_expect(PauseMenu.dock_heading.text == "Inventory" and PauseMenu.docking()
@@ -321,9 +322,26 @@ func _check_stores(run: SaveData) -> void:
 	var turned: bool = stores.filter != pocket
 	_press(&"ui_left")
 	await _frames(2)
+	var ends: PackedStringArray = [(stores.tabs.get_child(0) as Label).text,
+			(stores.tabs.get_child(stores.tabs.get_child_count() - 1) as Label).text]
 	_expect(turned and stores.filter == pocket and not stores.panel_shown()
-			and stores.hint.text.begins_with(Settings.hint_for(&"ui_left")),
-			"with no item picked, left and right turn them too: %s" % stores.hint.text)
+			and stores.tabs.alignment == BoxContainer.ALIGNMENT_CENTER
+			and ends == PackedStringArray([Settings.hint_for(&"ui_left"),
+			Settings.hint_for(&"ui_right")]),
+			"with no item picked, left and right turn them too, their keys on pills at either "
+			+ "end of the centred pockets: %s" % " ".join(ends))
+	stores.filter = InventoryTab.Filter.KEY
+	stores.refresh(run)
+	await _frames(2)
+	var lost: bool = get_viewport().gui_get_focus_owner() == null
+	_press(&"ui_left")
+	await _frames(2)
+	_expect(lost and stores.filter == InventoryTab.Filter.MYSTIC
+			and (stores.rows.get_child(0) is Label),
+			"an empty pocket says so, and left and right still turn the pockets from it")
+	stores.filter = pocket
+	stores.refresh(run)
+	await _frames(1)
 	stores.filter = InventoryTab.Filter.RING
 	stores.refresh(run)
 	await _frames(1)
@@ -552,7 +570,8 @@ func _check_system() -> void:
 	var system: SystemTab = PauseMenu._find(&"system") as SystemTab
 	var named: PackedStringArray = []
 	for pip: Node in system.strip.get_children():
-		named.append((pip as Button).text)
+		if pip is Button:
+			named.append((pip as Button).text)
 	print("system pockets ", named)
 	_expect(system.strip.count() == 5 and named[0] == "Saves" and named[-1] == "Accessibility"
 			and not named.has("Leave"),
@@ -704,10 +723,15 @@ func _check_saves(system: SystemTab) -> void:
 	var browser: SaveBrowser = system.saves.browser
 	var fresh: Button = browser.save_rows.get_child(0) as Button \
 			if browser.save_rows.get_child_count() > 0 else null
-	_expect(fresh != null and fresh.text == "New Save" and not fresh.disabled and fresh.has_focus(),
-			"the Saves pocket opens on the live journey, a new save heading its list in focus")
+	_expect(fresh != null and fresh.text == "New Save" and not fresh.disabled
+			and system.strip.current_pip().has_focus() and system.strip.pocket == 0,
+			"System opens with the focus on the Saves tab, the live journey's list under it, a "
+			+ "new save heading it")
 	if fresh == null:
 		return
+	_press(&"ui_down")
+	await _frames(2)
+	_expect(fresh.has_focus(), "down from the tab lands on the new save")
 	fresh.pressed.emit()
 	await _frames(1)
 	var journey: String = GameState.save_data.journey
@@ -751,11 +775,15 @@ func _check_tab_row(system: SystemTab) -> void:
 			"stepping up out of a page lands on its own tab, wherever the step came from")
 	system.strip._pips[1].grab_focus()
 	await _frames(2)
+	var first_cap: Label = system.strip.get_child(0) as Label
+	var last_cap: Label = system.strip.get_child(system.strip.get_child_count() - 1) as Label
 	_expect(system.strip.pocket == 1 and system.strip.holds_focus()
 			and system.strip.current().key == &"sound"
-			and system.hint.text.contains(Settings.hint_for(&"ui_left")),
-			"and moving along the row turns the pages as it goes, as the page says: %s"
-			% system.hint.text)
+			and system.strip.alignment == BoxContainer.ALIGNMENT_CENTER and first_cap != null
+			and first_cap.text == Settings.hint_for(&"ui_left") and last_cap != null
+			and last_cap.text == Settings.hint_for(&"ui_right") and not system.hint.text.is_empty(),
+			"and moving along the row turns the pages as it goes, the row centred between its "
+			+ "keys on their pills: %s" % system.hint.text)
 	system.strip.turn_to(0)
 	system.saves.browser.take_focus()
 	await _frames(1)

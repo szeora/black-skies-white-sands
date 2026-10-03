@@ -216,6 +216,8 @@ static func _bands(made: Theme, kit: Kit) -> void:
 			_slanted(Color(Palette.SKY, 0.82), 48.0, 10.0))
 	_label_kind(made, &"Hint", kit.slab_quiet, READ_SIZE, Palette.MOON,
 			_slanted(Color(Palette.SKY, 0.86), 24.0, 8.0))
+	_panel_kind(made, &"Prompt", _slanted(Color(Palette.SKY, 0.86), 24.0, 8.0))
+	_label_kind(made, &"PromptText", kit.slab_quiet, READ_SIZE, Palette.MOON)
 	_label_kind(made, &"WorldLine", kit.slab, READ_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"WorldLine", 6)
 	made.set_color(&"font_outline_color", &"WorldLine", Color(Palette.SKY, 0.7))

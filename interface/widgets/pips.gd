@@ -5,8 +5,10 @@ extends Control
 # Power as discs and Essence as stars, so the two pools differ by shape and not by colour alone.
 # The ones still there are filled and the ones spent hollow. Its ink is the text colour of the
 # ground it stands on (the sky's moonlight, the sand's ink), so it turns over with a card, unless
-# it is given a tint of its own. The last few still there can be marked as about to be spent
-# (show_spending()): they ease toward white and back, slowly, for as long as they are marked.
+# it is given a tint of its own, which it darkens on a light ground (a card turned over onto the
+# sand) so it still stands out there. The last few still there can be marked as about to be
+# spent (show_spending()): they ease toward the ground's own ink and back, slowly — black on the
+# sand, white on the sky — for as long as they are marked.
 
 # =================================================================================================
 # ELEMENTS
@@ -23,6 +25,7 @@ const HOLLOW_ALPHA: float = 0.6
 const STAR_WAIST: float = 0.36
 const FLASH_PERIOD: float = 1.5
 const FLASH_REACH: float = 0.6
+const LIGHT_DARKEN: float = 0.35
 
 # -------------------------------------------------------------------------------------------------
 
@@ -90,12 +93,16 @@ func _notification(what: int) -> void:
 		queue_redraw()
 	pass
 
-# Draws every shape, filled or hollow, centred in whatever room it was given, those about to be
-# spent eased toward white on the flash's clock.
+# Draws every shape, filled or hollow, centred in whatever room it was given, its tint darkened on
+# a light ground, those about to be spent eased toward the ground's ink on the flash's clock.
 func _draw() -> void:
-	var base: Color = tint if tint.a > 0.0 else get_theme_color(&"font_color", &"Label")
+	var ground_ink: Color = get_theme_color(&"font_color", &"Label")
+	var light_ground: bool = ground_ink.get_luminance() < 0.5
+	var base: Color = ground_ink
+	if tint.a > 0.0:
+		base = tint.darkened(LIGHT_DARKEN) if light_ground else tint
 	var glow: float = (0.5 - 0.5 * cos(TAU * _clock / FLASH_PERIOD)) * FLASH_REACH
-	var flashed: Color = base.lerp(Color(1.0, 1.0, 1.0, base.a), glow)
+	var flashed: Color = base.lerp(Color(ground_ink, base.a), glow)
 	var start: Vector2 = ((size - get_combined_minimum_size()) * 0.5).floor()
 	for index: int in range(total):
 		var column: int = index if per_row <= 0 else index % per_row

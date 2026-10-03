@@ -26,12 +26,8 @@ theme_override_constants/separation = 12
 [node name="Tabs" type="HBoxContainer" parent="Kept"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Hint" type="Label" parent="Kept"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Note"
+theme_override_constants/separation = 6
+alignment = 1
 
 [node name="Scroll" type="ScrollContainer" parent="Kept"]
 layout_mode = 2
@@ -61,93 +57,99 @@ offset_right = -48.0
 offset_bottom = -104.0
 theme_type_variation = &"Pane"
 
-[node name="Scroll" type="ScrollContainer" parent="Panel"]
+[node name="Sheet" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
-follow_focus = true
-horizontal_scroll_mode = 0
-
-[node name="Sheet" type="VBoxContainer" parent="Panel/Scroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
 theme_override_constants/separation = 12
 
-[node name="Picture" type="PanelContainer" parent="Panel/Scroll/Sheet"]
-custom_minimum_size = Vector2(0, 300)
+[node name="Picture" type="PanelContainer" parent="Panel/Sheet"]
+custom_minimum_size = Vector2(0, 280)
 layout_mode = 2
 theme_type_variation = &"Frame"
 
-[node name="Art" type="TextureRect" parent="Panel/Scroll/Sheet/Picture"]
+[node name="Art" type="TextureRect" parent="Panel/Sheet/Picture"]
 unique_name_in_owner = true
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 6
 
-[node name="StandIn" type="VBoxContainer" parent="Panel/Scroll/Sheet/Picture"]
+[node name="StandIn" type="VBoxContainer" parent="Panel/Sheet/Picture"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 alignment = 1
 
-[node name="Initial" type="Label" parent="Panel/Scroll/Sheet/Picture/StandIn"]
+[node name="Initial" type="Label" parent="Panel/Sheet/Picture/StandIn"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Display"
 horizontal_alignment = 1
 
-[node name="StandNote" type="Label" parent="Panel/Scroll/Sheet/Picture/StandIn"]
+[node name="StandNote" type="Label" parent="Panel/Sheet/Picture/StandIn"]
 layout_mode = 2
 theme_type_variation = &"Note"
 text = "Placeholder picture"
 horizontal_alignment = 1
 
-[node name="Called" type="Label" parent="Panel/Scroll/Sheet"]
+[node name="About" type="ScrollContainer" parent="Panel/Sheet"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Words" type="VBoxContainer" parent="Panel/Sheet/About"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Called" type="Label" parent="Panel/Sheet/About/Words"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Heading"
 
-[node name="Kind" type="Label" parent="Panel/Scroll/Sheet"]
+[node name="Kind" type="Label" parent="Panel/Sheet/About/Words"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Caption"
 uppercase = true
 
-[node name="Effects" type="Label" parent="Panel/Scroll/Sheet"]
+[node name="Effects" type="Label" parent="Panel/Sheet/About/Words"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Lore" type="Label" parent="Panel/Scroll/Sheet"]
+[node name="Lore" type="Label" parent="Panel/Sheet/About/Words"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Flavour"
 autowrap_mode = 3
 
-[node name="Rule" type="HSeparator" parent="Panel/Scroll/Sheet"]
+[node name="Rule" type="HSeparator" parent="Panel/Sheet"]
 layout_mode = 2
 
-[node name="Use" type="HBoxContainer" parent="Panel/Scroll/Sheet"]
+[node name="Use" type="HBoxContainer" parent="Panel/Sheet"]
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="Deeds" type="VBoxContainer" parent="Panel/Scroll/Sheet/Use"]
+[node name="Deeds" type="VBoxContainer" parent="Panel/Sheet/Use"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 8
 theme_override_constants/separation = 10
 
-[node name="Who" type="Control" parent="Panel/Scroll/Sheet/Use"]
+[node name="Who" type="Control" parent="Panel/Sheet/Use"]
 unique_name_in_owner = true
 clip_contents = true
 custom_minimum_size = Vector2(420, 136)
 layout_mode = 2
+size_flags_vertical = 8
 
-[node name="Reel" type="HBoxContainer" parent="Panel/Scroll/Sheet/Use/Who"]
+[node name="Reel" type="HBoxContainer" parent="Panel/Sheet/Use/Who"]
 unique_name_in_owner = true
 layout_mode = 0
 theme_override_constants/separation = 12

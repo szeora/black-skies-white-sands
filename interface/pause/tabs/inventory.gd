@@ -32,7 +32,6 @@ const ROW_HIGH: float = 72.0
 # -------------------------------------------------------------------------------------------------
 
 @onready var tabs: HBoxContainer = %Tabs
-@onready var hint: Label = %Hint
 @onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
 @onready var panel: PanelContainer = %Panel
@@ -43,6 +42,7 @@ const ROW_HIGH: float = 72.0
 @onready var kind_line: Label = %Kind
 @onready var effects_line: Label = %Effects
 @onready var lore_line: Label = %Lore
+@onready var about: ScrollContainer = %About
 @onready var deeds: VBoxContainer = %Deeds
 @onready var who: Control = %Who
 @onready var reel: HBoxContainer = %Reel
@@ -152,8 +152,6 @@ func refresh(save_data: SaveData) -> void:
 	if not _entered and _row_of(_chosen) == null:
 		_chosen = null
 	note.text = tr("%d in the bag") % save_data.inventory.items.size()
-	hint.text = tr("%s and %s turn the pockets") % [Settings.hint_for(&"ui_left"),
-			Settings.hint_for(&"ui_right")]
 	panel.show()
 	_paint_panel()
 	pass
@@ -188,18 +186,23 @@ func close_panel() -> void:
 func panel_shown() -> bool:
 	return _entered
 
-# Keeps the reel centred as the page is laid out.
+# Keeps the reel centred as the page is laid out, and names the pockets' keys again when the
+# device in hand changes.
 func _ready() -> void:
 	who.resized.connect(_centre_reel)
+	Settings.device_changed.connect(func(_pad: bool) -> void:
+			if is_visible_in_tree():
+				_build_tabs())
 	pass
 
 # While the keys are on the rows, left and right (A and D, the D-pad, the stick) turn the
-# pockets, before the focus could slide across into the panel beside them.
+# pockets, before the focus could slide across into the panel beside them; and they turn them
+# from an empty pocket too, where nothing holds the focus.
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or _entered:
 		return
 	var focused: Control = get_viewport().gui_get_focus_owner()
-	if focused == null or not rows.is_ancestor_of(focused):
+	if focused != null and not rows.is_ancestor_of(focused):
 		return
 	if Settings.fresh_press(event, &"ui_right"):
 		turn_pocket(1)
@@ -231,9 +234,12 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Builds one button per pocket along the top.
+# Builds one button per pocket along the top, centred, between the keys that turn them on their
+# pills: left and right on a keyboard, the triggers on a controller.
 func _build_tabs() -> void:
 	Widgets.clear(tabs)
+	tabs.add_child(Widgets.key_cap(Settings.hint_for(&"tab_left" if Settings.pad_active
+			else &"ui_left")))
 	for index: int in range(FILTER_NAMES.size()):
 		var mark: Button = Button.new()
 		mark.text = tr(FILTER_NAMES[index])
@@ -243,10 +249,13 @@ func _build_tabs() -> void:
 				filter = index as Filter
 				refresh(_save_data))
 		tabs.add_child(mark)
+	tabs.add_child(Widgets.key_cap(Settings.hint_for(&"tab_right" if Settings.pad_active
+			else &"ui_right")))
 	pass
 
 # The item rows the pocket lets through: the bag, then every ring someone wears, chained up and
-# down so the keys stay in the list, the panel beside it reached only by pressing.
+# down so the keys stay in the list, the panel beside it reached only by pressing; or a line
+# saying the pocket is empty.
 func _build_rows() -> void:
 	Widgets.clear(rows)
 	for item: Item in _save_data.inventory.items:
@@ -256,6 +265,9 @@ func _build_rows() -> void:
 		for one: Character in _save_data.roster:
 			for ring: Item in one.rings:
 				rows.add_child(_row(ring, one))
+	if rows.get_child_count() == 0:
+		rows.add_child(Widgets.text_in(tr("Nothing in this pocket"), &"Note"))
+		return
 	var listed: Array[Node] = rows.get_children()
 	for index: int in range(listed.size()):
 		var row: Button = listed[index] as Button
@@ -314,7 +326,8 @@ func _paint_panel() -> void:
 	pass
 
 # The chosen item at the head of the panel: its picture, or a stand-in with its initial until it
-# has one; its name and kind; what it does; and its lore.
+# has one; then, in a fixed space that scrolls when they run past it, its name and kind, what it
+# does and its lore, back at the top for each new item.
 func _paint_item() -> void:
 	var article: Article = _chosen.article if _chosen != null else null
 	art.texture = article.picture if article != null else null
@@ -325,6 +338,7 @@ func _paint_item() -> void:
 	effects_line.text = _effects(_chosen)
 	lore_line.text = tr(article.lore) if article != null and not article.lore.is_empty() else ""
 	lore_line.visible = not lore_line.text.is_empty()
+	about.scroll_vertical = 0
 	pass
 
 # What an item does, a line a fact: its own words, its tier for a ring, whether it serves in a

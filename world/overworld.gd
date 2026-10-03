@@ -61,6 +61,7 @@ var _bearing: float = 0.0
 var _hidden: Array[Node3D] = []
 var _groups: Array[EnemyGroup] = []
 var _shards: Array[Pickup] = []
+var _relic: Pickup = null
 var _npcs: NpcHost = null
 var _sea_floor: StaticBody3D = null
 var _bed: StringName = &""
@@ -201,9 +202,9 @@ func _grass_tiles() -> int:
 	return total
 
 # Offers a talk with a companion who lingers within reach of the leader, when nothing else (the
-# tower's door, an NPC) has the prompt.
+# tower's door, an NPC, something to take) has the prompt.
 func _offer_banter() -> void:
-	if player.is_frozen() or _at_gate or _npcs.guest != null:
+	if player.is_frozen() or _at_gate or _npcs.guest != null or _relic != null:
 		return
 	var near: Follower = null
 	var nearest: float = TALK_REACH
@@ -323,7 +324,8 @@ func _adopt(child: Node) -> void:
 			actors.remove_child(shard)
 			shard.queue_free()
 			return
-		shard.gathered.connect(_on_gathered)
+		shard.neared.connect(_on_relic_neared)
+		shard.left.connect(_on_relic_left)
 		_shards.append(shard)
 	pass
 
@@ -396,9 +398,13 @@ func _on_left(body: Node3D) -> void:
 		hud.prompt("")
 	pass
 
-# Enters the tower at its door, or talks to whoever the party is standing by.
+# Takes what lies within reach, enters the tower at its door, or talks to whoever the party is
+# standing by.
 func _on_interacted() -> void:
 	if _engaged or player.is_frozen():
+		return
+	if _relic != null and is_instance_valid(_relic) and _relic.takeable():
+		_take(_relic)
 		return
 	if not _at_gate:
 		if not _npcs.interact():
@@ -425,13 +431,34 @@ func _on_menu_shown(open: bool) -> void:
 		_raise_beacons()
 	pass
 
-# Takes a relic into the bag, once, and plays it away.
-func _on_gathered(shard: Pickup) -> void:
-	if not save_data.stow(shard.key, shard.article):
+# Offers to take what lies within reach, on the interact key.
+func _on_relic_neared(shard: Pickup) -> void:
+	_relic = shard
+	_company = null
+	hud.prompt(shard.cue())
+	pass
+
+# Takes the offer back once the party walks out of reach.
+func _on_relic_left(shard: Pickup) -> void:
+	if shard != _relic:
+		return
+	_relic = null
+	hud.prompt("")
+	pass
+
+# Takes what a pickup holds into the bag, once, plays it away, and says what came in, a notice
+# an article down the left of the screen.
+func _take(shard: Pickup) -> void:
+	var held: Dictionary[Article, int] = shard.contents()
+	_relic = null
+	hud.prompt("")
+	if not save_data.stow(shard.key, held):
 		return
 	_shards.erase(shard)
 	shard.vanish()
 	hud.refresh()
+	for article: Article in held:
+		hud.notice_item(article, held[article])
 	AudioManager.play_sound(&"gather")
 	pass
 

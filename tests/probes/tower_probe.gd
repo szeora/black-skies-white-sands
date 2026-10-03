@@ -16,8 +16,8 @@ func _ready() -> void:
 	var world: Overworld = get_tree().current_scene as Overworld
 	world.player.global_position = world.gate.global_position
 	await _frames(6)
-	_expect(world.hud.cue.visible and world.hud.cue.text.contains("Enter the tower"),
-			"the tower door prompts: '%s'" % world.hud.cue.text)
+	_expect(world.hud.cue.visible and world.hud.prompt_text().contains("Enter the tower"),
+			"the tower door prompts: '%s'" % world.hud.prompt_text())
 	world.player.interacted.emit()
 	await _frames(60)
 	var tower: Tower = get_tree().current_scene as Tower
@@ -39,7 +39,7 @@ func _ready() -> void:
 	var muster: TowerStation = tower.actors.get_node("Muster") as TowerStation
 	tower.player.global_position = muster.global_position
 	await _frames(6)
-	_expect(tower.hud.cue.text.contains("Choose who marches"), "station prompts")
+	_expect(tower.hud.prompt_text().contains("Choose who marches"), "station prompts")
 	tower.player.interacted.emit()
 	await _frames(2)
 	_expect(tower.party_panel.visible and tower.player.is_frozen(),
@@ -119,8 +119,8 @@ func _ready() -> void:
 			"hovering a resident brings up their card")
 	tower.player.global_position = waiting.global_position + Vector3(1.2, 0.0, 0.0)
 	await _frames(6)
-	_expect(tower.hud.cue.text.contains("Talk to %s" % guard.display_name),
-			"walking up to a resident offers a talk: '%s'" % tower.hud.cue.text)
+	_expect(tower.hud.prompt_text().contains("Talk to %s" % guard.display_name),
+			"walking up to a resident offers a talk: '%s'" % tower.hud.prompt_text())
 	_press(&"interact")
 	await _frames(2)
 	var talk: Conversation = tower.conversation
@@ -252,7 +252,7 @@ func _check_loft_folk(loft: TowerLoft, save_data: SaveData) -> void:
 	save_data.inventory.currency = 100
 	loft.player.global_position = merchant.global_position + Vector3(1.2, 0.0, 0.0)
 	await _frames(8)
-	_expect(loft.hud.cue.text.contains("Talk to"), "walking up to the Merchant offers a talk")
+	_expect(loft.hud.prompt_text().contains("Talk to"), "walking up to the Merchant offers a talk")
 	loft.player.interacted.emit()
 	await _frames(2)
 	_expect(loft.conversation.active(), "and talking opens the conversation")
@@ -290,8 +290,8 @@ func _check_healer(tower: Tower) -> void:
 	save_data.leader().take_scar(Scar.taken("Probe", Attributes.Kind.STRENGTH))
 	tower.player.global_position = healer.global_position + Vector3(1.0, 0.0, 0.0)
 	await _frames(8)
-	_expect(tower.hud.cue.text.contains("Healer") or tower.hud.cue.text.contains("Talk"),
-			"walking up to her offers a talk: '%s'" % tower.hud.cue.text)
+	_expect(tower.hud.prompt_text().contains("Healer") or tower.hud.prompt_text().contains("Talk"),
+			"walking up to her offers a talk: '%s'" % tower.hud.prompt_text())
 	tower.player.interacted.emit()
 	await _frames(2)
 	_expect(tower.conversation.active(), "talking to her opens the conversation")
