@@ -269,6 +269,17 @@ func _ready() -> void:
 			and noted.has("×2") and (notes[1] as Control).position.y
 			> (notes[0] as Control).position.y,
 			"and a notice for each thing taken, one under the other: %s" % ", ".join(noted))
+	var first_note: Control = notes[0] as Control if notes.size() > 0 else null
+	var second_note: Control = notes[1] as Control if notes.size() > 1 else null
+	_expect(first_note != null and second_note != null
+			and is_equal_approx(first_note.size.x, second_note.size.x)
+			and first_note.size.x >= WorldHud.NOTICE_WIDE
+			and first_note.get_child(0).get_child_count() == 3
+			and first_note.get_global_rect().position.x < 100.0
+			and first_note.get_global_rect().end.y > world.hud.notices.get_global_rect().end.y
+			- first_note.size.y * 2.5,
+			"the notices stand at the bottom left, every one as wide, the count on the name's "
+			+ "line: %.0f px" % (first_note.size.x if first_note != null else 0.0))
 	hero.global_position += Vector3(0.5, 0.0, 0.0)
 	hero.interacted.emit()
 	await _frames(6)

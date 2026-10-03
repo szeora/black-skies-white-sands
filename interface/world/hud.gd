@@ -14,7 +14,8 @@ const NEWS_FADE: float = 0.5
 const NOTICE_HOLD: float = 3.0
 const NOTICE_FADE: float = 0.5
 const NOTICE_IN: float = 0.25
-const NOTICE_PICTURE: float = 56.0
+const NOTICE_PICTURE: float = 48.0
+const NOTICE_WIDE: float = 440.0
 const OVER_PAUSE: int = 65
 const COIN_SIDE: float = 18.0
 
@@ -80,11 +81,13 @@ func prompt(text: String, interacts: bool = true) -> void:
 func prompt_text() -> String:
 	return _cue_text
 
-# Says an article was just taken, and how many: a notice with its picture, its name and the
-# count, under any notice still showing, fading after a little while.
+# Says an article was just taken, and how many: a notice, as wide as every other, with its
+# picture, then its name and the count on one line, under any notice still showing at the bottom
+# left, fading after a little while.
 func notice_item(article: Article, many: int) -> void:
 	var notice: PanelContainer = PanelContainer.new()
 	notice.theme_type_variation = &"Plate"
+	notice.custom_minimum_size = Vector2(NOTICE_WIDE, 0.0)
 	notice.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row: HBoxContainer = HBoxContainer.new()
@@ -92,14 +95,15 @@ func notice_item(article: Article, many: int) -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notice.add_child(row)
 	row.add_child(Widgets.item_picture(article, NOTICE_PICTURE))
-	var words: VBoxContainer = VBoxContainer.new()
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(words)
 	var called: Label = Widgets.text_in(tr(article.display_name), &"Strong")
 	called.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	words.add_child(called)
-	words.add_child(Widgets.text_in("×%d" % many, &"Detail"))
+	called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	called.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(called)
+	var count: Label = Widgets.text_in("×%d" % many, &"Strong")
+	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(count)
 	notices.add_child(notice)
 	notice.modulate.a = 0.0
 	var life: Tween = notice.create_tween()

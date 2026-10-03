@@ -828,6 +828,16 @@ func _check_access(access: AccessPage) -> void:
 	_expect(system.strip.current_pip().has_focus() and system.strip.current() == access,
 			"up from its first option lands on its tab")
 	access.take_focus()
+	var widths: PackedStringArray = []
+	var even: bool = true
+	for page: MenuTab in system.strip._tabs:
+		var frame: Control = page.get_node_or_null(^"Frame") as Control
+		if page is SettingsPage and frame != null:
+			widths.append("%s %d" % [page.title, roundi(frame.size.x)])
+			even = even and is_equal_approx(frame.size.x, SettingsPage.CONTENT_WIDE)
+	_expect(even and widths.size() == 4,
+			"every settings page stands in the same centred column as Graphics: %s"
+			% ", ".join(widths))
 	pass
 
 # That W and S walk the overlay's list, the party staying where it stands.

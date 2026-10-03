@@ -12,7 +12,6 @@ key = &"access"
 title = "Accessibility"
 
 [node name="Frame" type="VBoxContainer" parent="."]
-custom_minimum_size = Vector2(760, 0)
 layout_mode = 1
 anchors_preset = 13
 anchor_left = 0.5
