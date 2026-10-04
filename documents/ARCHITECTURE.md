@@ -2289,11 +2289,18 @@ this phase**: raising the tower (`TowerPanel`) still counts its level and lists 
 opens (`TowerFloor`, `world/tower/library/`), but no floor is barred by it yet.
 
 **Residents.** Everyone on the roster who is not marching stands about the tower as a `Resident`
-(`settle_folk()`, again whenever the party changes or after a rest), each on a post of its own: a
-2 m grid of solid floor clear of the stations and the keepers (`_posts()`), seeded from the
-roster's size so the tower stands the same way on a reload. A seed decides whether each **stays**
-or **walks about** near its post (`ROAM_ODDS` 0.4), never off solid floor of its own storey (the
-`fits` callable it is handed). Residents are `Avatar`s tinted by class. Each has a 2 m `Near`
+(`settle_folk()`, again whenever the party changes or after a rest), **in circles on different
+floors** (Roberto, October 2026: Illyas and Illyana, twins, together; the rest placeholders). A
+circle is a `TowerGathering` (`world/tower/tower_gathering.gd`), a marker under the Tower's
+`%Gatherings` naming its members by id; its floor is read off its height, so moving a circle is
+dragging its marker in the editor. Each member stands on the free post nearest it — a 2 m grid of
+solid floor clear of that floor's stations and keepers (`_posts()`) — turned toward it, seeded
+from the roster's size so the tower stands the same way on a reload; anyone in no circle waits on
+the ground floor. Today: the Humans by the Merchant and the Smith (Floor 2), the twins at the south
+windows and the other Faeries across the hall (Floor 3), a council of the first of each race
+(Floor 4), three circles higher up (Floors 5, 6 and 8), and Lunarica alone on the roof. A seed
+decides whether each **stays** or **walks about** near its post (`ROAM_ODDS` 0.4), never off solid
+floor of its own storey (the `fits` callable it is handed). Residents are `Avatar`s tinted by class. Each has a 2 m `Near`
 sphere; walking into it offers "Talk to *name*". Interact freezes the PlayerBody, holds the
 resident facing them, and opens the `Conversation` with the leader and that Character's `talk()`
 (§17a); closing it lets both go.
@@ -3283,7 +3290,8 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   and the deep sea's guard striking a swimmer and the party coming round in the shallows.
 - **tower** — the Tower standing in the world with no scene ever changing: a new run starting
   inside it by its door on its stone floor, the party only its people and on foot, every other
-  companion standing about it on solid floor; the muster station's prompt and the whole roster in
+  companion standing about it on solid floor, in circles on seven floors, each on its own
+  circle's floor and nobody on another's post, the twins side by side; the muster station's prompt and the whole roster in
   the PartyPanel, the party cap and the locked leader, a stood-down marcher waiting in the tower in
   their colours; a talk with the Dreamer on the left and the guest on the right; the Healer on the
   ground floor offering her talk, then her service, taking a scar; raising the tower for Sora;
@@ -3394,7 +3402,8 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
              library/     wisps  husks  wraiths  warband  golems  leviathan (.tres, the
                           encounters)
              tower/       tower.gd/.tscn  tower_building.gd  tower_lift.gd
-                          tower_station.gd/.tscn  resident.gd/.tscn  tower_floor.gd
+                          tower_station.gd/.tscn  tower_gathering.gd  resident.gd/.tscn
+                          tower_floor.gd
                           library/  second.tres  third.tres  fourth.tres
 interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_keeper.gd
              widgets/ (Pips, Badge, PromptButton, KeyCap)  marks/ (the theme's SVG shapes)

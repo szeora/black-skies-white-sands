@@ -14,6 +14,7 @@
 [ext_resource type="Resource" path="res://items/library/grenade.tres" id="12_grenade"]
 [ext_resource type="Resource" path="res://items/library/rebirth_tonic.tres" id="13_tonic"]
 [ext_resource type="Script" path="res://items/article.gd" id="14_article"]
+[ext_resource type="Script" path="res://world/tower/tower_gathering.gd" id="15_gathering"]
 
 [node name="Tower" type="Node3D"]
 script = ExtResource("1_tower")
@@ -68,3 +69,46 @@ stock = Array[ExtResource("14_article")]([ExtResource("9_potion"), ExtResource("
 
 [node name="Folk" type="Node3D" parent="."]
 unique_name_in_owner = true
+
+[node name="Gatherings" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Humans" type="Marker3D" parent="Gatherings"]
+position = Vector3(-3, 8.05, 1)
+script = ExtResource("15_gathering")
+members = Array[StringName]([&"aeron", &"elinor", &"gwendolyn", &"idris"])
+
+[node name="Twins" type="Marker3D" parent="Gatherings"]
+position = Vector3(-5, 16.05, 8)
+script = ExtResource("15_gathering")
+members = Array[StringName]([&"illyas", &"illyana"])
+
+[node name="Faeries" type="Marker3D" parent="Gatherings"]
+position = Vector3(5, 16.05, -8)
+script = ExtResource("15_gathering")
+members = Array[StringName]([&"sharona", &"belanor"])
+
+[node name="Council" type="Marker3D" parent="Gatherings"]
+position = Vector3(-3, 24.05, -5)
+script = ExtResource("15_gathering")
+members = Array[StringName]([&"danteros", &"velyar", &"ur", &"veyrath"])
+
+[node name="Circle" type="Marker3D" parent="Gatherings"]
+position = Vector3(3, 32.05, 5)
+script = ExtResource("15_gathering")
+members = Array[StringName]([&"wyn", &"nyrun", &"jareva"])
+
+[node name="Company" type="Marker3D" parent="Gatherings"]
+position = Vector3(-3, 40.05, 5)
+script = ExtResource("15_gathering")
+members = Array[StringName]([&"vedomar", &"eldryn", &"dorn", &"pandemonica"])
+
+[node name="Band" type="Marker3D" parent="Gatherings"]
+position = Vector3(3, 56.05, -5)
+script = ExtResource("15_gathering")
+members = Array[StringName]([&"mora", &"naeve", &"astraros", &"bren"])
+
+[node name="Moonwatch" type="Marker3D" parent="Gatherings"]
+position = Vector3(-5, 80.05, -8)
+script = ExtResource("15_gathering")
+members = Array[StringName]([&"lunarica"])

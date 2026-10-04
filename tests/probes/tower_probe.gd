@@ -32,6 +32,7 @@ func _ready() -> void:
 			"everyone who does not march waits in the tower: %d" % tower.folk.get_child_count())
 	_expect(_astray(tower) == 0, "and every resident stands on solid floor: %d astray"
 			% _astray(tower))
+	_check_circles(tower)
 	await _check_muster(world, tower)
 	await _check_talk(world, tower)
 	await _check_healer(world, tower)
@@ -45,6 +46,34 @@ func _ready() -> void:
 	SaveManager.delete_journey(GameState.save_data.journey)
 	print("TOWER done fails=%d" % _fails)
 	get_tree().quit()
+	pass
+
+# That the residents stand in their circles on different floors, each on the floor of its own
+# circle, nobody on another's post, and the twins together.
+func _check_circles(tower: Tower) -> void:
+	var floors: Dictionary[int, bool] = {}
+	var misplaced: PackedStringArray = []
+	var posts: Dictionary[Vector3, bool] = {}
+	var twins: Array[Resident] = []
+	for child: Node in tower.folk.get_children():
+		var one: Resident = child as Resident
+		var index: int = TowerBuilding.floor_at(one.home.y)
+		floors[index] = true
+		posts[one.home] = true
+		var circle: TowerGathering = tower.gathering_of(one.record)
+		if circle == null or TowerBuilding.floor_at(circle.position.y) != index \
+				or Walker.flat(circle.position - one.home).length() > 6.0:
+			misplaced.append(String(one.record.id))
+		if one.record.id in [&"illyas", &"illyana"]:
+			twins.append(one)
+	print("residents on floors %s" % [floors.keys()])
+	_expect(floors.size() >= 6 and posts.size() == tower.folk.get_child_count(),
+			"the residents stand on %d floors, nobody on another's post" % floors.size())
+	_expect(misplaced.is_empty(), "each of them in their own circle, on its floor: %s astray"
+			% misplaced)
+	_expect(twins.size() == 2 and twins[0].home.y == twins[1].home.y
+			and twins[0].home.distance_to(twins[1].home) <= 2.9,
+			"and the twins, Illyas and Illyana, stand side by side")
 	pass
 
 # That the muster station offers the party panel, which lists the roster, lets a marcher stand

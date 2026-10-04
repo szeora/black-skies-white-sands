@@ -39,9 +39,10 @@ var _fits: Callable = Callable()
 # METHODS
 # =================================================================================================
 
-# Seats a Character at a spot of the tower, with its own seeded strolling, kept to wherever
-# `fits` says it may stand (a spot in its floor's plan; anywhere without one).
-func setup(one: Character, at: Vector3, luck: int, roams: bool = true,
+# Seats a Character at a spot of the tower turned toward another (the middle of its circle),
+# with its own seeded strolling, kept to wherever `fits` says it may stand (a spot in its floor's
+# plan; anywhere without one).
+func setup(one: Character, at: Vector3, faces: Vector3, luck: int, roams: bool = true,
 		fits: Callable = Callable()) -> void:
 	record = one
 	_fits = fits
@@ -51,7 +52,8 @@ func setup(one: Character, at: Vector3, luck: int, roams: bool = true,
 	_goal = at
 	_rolls.seed = luck
 	_clock = _rolls.randf_range(REST_LEAST, REST_MOST)
-	rotation.y = _rolls.randf_range(0.0, TAU) if roams else atan2(-at.x, -at.z)
+	var toward: Vector3 = Walker.flat(faces - at)
+	rotation.y = atan2(-toward.x, -toward.z) if toward.length() > 0.01 else 0.0
 	body.dress(one)
 	pass
 
@@ -98,7 +100,7 @@ func _process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Picks somewhere inside the hall to stroll to, or home if the pick fell outside.
+# Picks somewhere near home to stroll to, or home if the pick is not solid floor (`fits`).
 func _wander() -> void:
 	var turn: float = _rolls.randf_range(0.0, TAU)
 	var away: float = _rolls.randf_range(0.25, 1.0) * ROAM_REACH

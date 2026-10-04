@@ -5,7 +5,8 @@ extends Node3D
 # doorway and up by its stairs or its lift (TowerLift), with no scene changing, and what lives in
 # it — the stations of the ground floor (choosing who marches, raising the tower, resting), the
 # NPCs who keep it (the Healer below, the Smith and the Merchant on the floor above), and
-# everyone on the roster who is not marching, about its halls (Resident). It knows what the
+# everyone on the roster who is not marching, in circles about its floors (Resident,
+# TowerGathering). It knows what the
 # leader stands by and says what interact would do there (`cue()`), and does it
 # (`interact()`), asking its world through signals for whatever needs a panel or a talk: the
 # world, which holds the panels, the talk and the party, answers them.
@@ -35,6 +36,7 @@ const CALL_DEPTH: float = 2.0
 @onready var stations: Node3D = %Stations
 @onready var keepers: Node3D = %Keepers
 @onready var folk: Node3D = %Folk
+@onready var gatherings: Node3D = %Gatherings
 
 var save_data: SaveData = null
 var leader: PlayerBody = null
@@ -102,8 +104,9 @@ func interact() -> bool:
 		return true
 	return false
 
-# Seats the residents again: everyone on the roster who is not marching, each on a free post
-# of the ground floor, seeded by who is on the roster, so the same tower stands the same way.
+# Seats the residents again: everyone on the roster who is not marching, each on the free post
+# nearest the circle they gather in (TowerGathering), on its floor, and turned toward it; seeded
+# by who is on the roster, so the same tower stands the same way.
 func settle_folk() -> void:
 	_guest = null
 	Widgets.clear(folk)
@@ -111,21 +114,29 @@ func settle_folk() -> void:
 		return
 	var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 	rolls.seed = save_data.roster.size()
-	var posts: Array[Vector2] = _posts(0)
-	var index: int = 0
+	var given: Array[Vector3] = []
 	for one: Character in save_data.roster:
 		if one.in_party:
 			continue
+		var around: Vector3 = _gathering_of(one)
+		var post: Vector3 = _post_near(around, given)
+		given.append(post)
 		var body: Resident = RESIDENT.instantiate() as Resident
 		folk.add_child(body)
-		var post: Vector2 = posts[index % posts.size()] if not posts.is_empty() else Vector2.ZERO
-		index += 1
-		body.setup(one, Vector3(post.x, TowerBuilding.floor_height(0) + TowerBuilding.TILE_TOP,
-				post.y), rolls.randi(), rolls.randf() < ROAM_ODDS, _roams.bind(0))
+		body.setup(one, post, around, rolls.randi(), rolls.randf() < ROAM_ODDS,
+				_roams.bind(TowerBuilding.floor_at(post.y)))
 		body.approached.connect(_on_approached)
 		body.departed.connect(_on_departed)
 	_recue()
 	pass
+
+# The circle a Character gathers in while they wait in the tower, or null for none.
+func gathering_of(one: Character) -> TowerGathering:
+	for child: Node in gatherings.get_children():
+		var circle: TowerGathering = child as TowerGathering
+		if circle != null and circle.members.has(one.id):
+			return circle
+	return null
 
 # =================================================================================================
 # HOOKS
@@ -182,13 +193,36 @@ func _at_shaft() -> bool:
 	return absf(local.x) < CALL_REACH and local.z > TowerBuilding.SHAFT_HALF \
 			and local.z < TowerBuilding.SHAFT_HALF + CALL_DEPTH
 
-# The free posts of one floor where a resident may stand: a grid of spots on solid floor, clear
-# of the stations and the NPCs.
+# Where a Character's circle gathers, in the tower's own frame: its marker, or a spot on the
+# ground floor toward the doorway for anyone in none.
+func _gathering_of(one: Character) -> Vector3:
+	var circle: TowerGathering = gathering_of(one)
+	if circle != null:
+		return circle.position
+	return Vector3(0.0, TowerBuilding.floor_height(0), TowerBuilding.HALF * 0.5)
+
+# The free post of the floor a spot stands on nearest that spot, none given to anyone yet; the
+# spot itself when every post is taken.
+func _post_near(around: Vector3, given: Array[Vector3]) -> Vector3:
+	var index: int = TowerBuilding.floor_at(around.y)
+	var height: float = TowerBuilding.floor_height(index) + TowerBuilding.TILE_TOP
+	var best: Vector3 = Vector3(around.x, height, around.z)
+	var nearest: float = INF
+	for post: Vector2 in _posts(index):
+		var spot: Vector3 = Vector3(post.x, height, post.y)
+		var gap: float = post.distance_to(Vector2(around.x, around.z))
+		if gap < nearest and not given.has(spot):
+			nearest = gap
+			best = spot
+	return best
+
+# The posts of one floor where a resident may stand: a grid of spots on solid floor, clear of
+# the stations and the NPCs on that floor.
 func _posts(index: int) -> Array[Vector2]:
 	var taken: Array[Vector2] = []
 	for child: Node in stations.get_children() + keepers.get_children():
 		var thing: Node3D = child as Node3D
-		if thing != null:
+		if thing != null and TowerBuilding.floor_at(thing.position.y) == index:
 			taken.append(Vector2(thing.position.x, thing.position.z))
 	var found: Array[Vector2] = []
 	var reach: float = TowerBuilding.HALF - POST_GAP
