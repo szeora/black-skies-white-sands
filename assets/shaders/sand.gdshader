@@ -129,7 +129,6 @@ uniform float lush_from : hint_range(0.0, 1.0) = 0.4;
 uniform float lush_full : hint_range(0.0, 1.0) = 0.75;
 uniform float gravel_most : hint_range(0.0, 1.0) = 0.15;
 uniform float clod_size = 0.18;
-uniform float tuft_share : hint_range(0.0, 1.0) = 0.25;
 
 group_uniforms stones;
 uniform vec4 stone_tint : source_color = vec4(0.46, 0.42, 0.5, 1.0);

@@ -4,58 +4,24 @@ extends Node
 # journey begun from New Game (`user://saves/<journey>/`), each save a run written out as
 # versioned JSON with a picture of the moment beside it. A save is made by hand, on the quick
 # save key, or by the game itself (crossing into another area, resting); only the last few quick
-# and automatic saves of a journey are kept, every one made by hand. Older versions are carried up
-# the migration ladder a step at a time. Every write goes through AtomicFile, so a crash mid-save
-# leaves the save as it was, and a file that will not parse is read from the backup its last
-# write kept. A journey whose Dreamer fell for good (Dusk) is ended: its saves stay listed, but
-# none of them loads.
+# and automatic saves of a journey are kept, every one made by hand. A save of another version is
+# refused until a step carries it (`_migrate()`). Every write goes through AtomicFile, so a crash
+# mid-save leaves the save as it was, and a file that will not parse is read from the backup its
+# last write kept. A journey whose Dreamer fell for good (Dusk) is ended: its saves stay listed,
+# but none of them loads.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-signal saved(entry: SaveEntry)
-signal loaded(entry: SaveEntry)
-
-# -------------------------------------------------------------------------------------------------
-
 const FOLDER: String = "user://saves"
 const VERSION: int = 10
-const OLDEST: int = 2
-const OLD_SLOTS: int = 3
+const OLDEST: int = 10
 const ENDED_FILE: String = "ended.json"
 const QUICK_KEPT: int = 3
 const AUTO_KEPT: int = 3
 const PICTURE_WIDTH: int = 384
 const PICTURE_QUALITY: float = 0.8
-
-const MOVED_FOLDERS: Dictionary[String, String] = {
-	"res://units/tactics/": "res://battle/tactics/",
-	"res://units/nightmares/": "res://characters/nightmares/",
-	"res://units/archetypes/": "res://characters/archetypes/",
-	"res://units/conditions/": "res://characters/conditions/",
-	"res://units/passives/": "res://characters/passives/",
-	"res://units/races/": "res://characters/races/",
-	"res://units/roster/": "res://characters/roster/",
-	"res://units/traits/": "res://characters/traits/",
-	"res://units/vocations/": "res://characters/vocations/",
-	"res://units/": "res://characters/",
-	"res://articles/": "res://items/",
-	"res://art/portraits/": "res://assets/textures/portraits/",
-	"res://art/placeholder/": "res://assets/textures/placeholder/",
-}
-
-const RENAMED_IDS: Dictionary[String, String] = {
-	"leonie": "eleonora", "owen": "illyas", "morgan": "morgana", "evan": "dante",
-	"rya": "pandemonica", "olga": "lunarica", "wallace": "orin", "alpachol": "theron",
-	"erina": "erinna",
-}
-const FINAL_NAMES: Dictionary[String, String] = {
-	"adam": "aeron", "eleonora": "elinor", "trevelyan": "idris", "morgana": "illyana",
-	"bellanor": "belanor", "dante": "danteros", "orin": "velyar", "mistra": "mora",
-	"theron": "vedomar", "erinna": "jareva", "riven": "veyrath", "neve": "naeve",
-	"maelor": "eldryn", "nuria": "nyrun",
-}
 
 # -------------------------------------------------------------------------------------------------
 
@@ -91,13 +57,11 @@ func save(save_data: SaveData, kind: SaveEntry.Kind, place: String,
 	if picture != null and not picture.is_empty():
 		picture.save_jpg(path.get_basename() + ".jpg", PICTURE_QUALITY)
 	_prune(save_data.journey, kind)
-	var entry: SaveEntry = describe(path)
-	saved.emit(entry)
-	return entry
+	return describe(path)
 
-# Reads a save back into a run, migrating an older format on the way, from the save's backup when
-# its own file will not parse; null when neither reads or its version is out of the ladder's
-# reach. The run knows its journey by the save's folder.
+# Reads a save back into a run, from the save's backup when its own file will not parse; null
+# when neither reads or its version is not one the game reads. The run knows its journey by the
+# save's folder.
 func load_save(path: String) -> SaveData:
 	var raw: Dictionary = AtomicFile.parse_dictionary(path)
 	if raw.is_empty():
@@ -106,14 +70,10 @@ func load_save(path: String) -> SaveData:
 			push_warning("%s could not be read; its backup was" % path)
 	if raw.is_empty():
 		return null
-	var from: int = int(raw.get("version", 0))
 	var made: SaveData = _unpack(raw)
 	if made == null:
 		return null
 	made.journey = _journey_of(path)
-	if from < VERSION:
-		push_warning("%s was read from version %d and carried to %d" % [path, from, VERSION])
-	loaded.emit(describe(path))
 	return made
 
 # -------------------------------------------------------------------------------------------------
@@ -189,7 +149,7 @@ func describe(path: String) -> SaveEntry:
 	_known_times[path] = changed
 	return entry
 
-# Whether a save's version sits inside the range the ladder can carry.
+# Whether a save's version is one the game reads, from `OLDEST` to its own.
 func readable(raw: Dictionary) -> bool:
 	var found: int = int(raw.get("version", 0))
 	return found >= OLDEST and found <= VERSION
@@ -258,15 +218,6 @@ func picture_of(entry: SaveEntry) -> Texture2D:
 			else null
 
 # =================================================================================================
-# HOOKS
-# =================================================================================================
-
-# Carries any save from the days of three slots into a journey of its own as the game starts.
-func _ready() -> void:
-	_adopt_slots()
-	pass
-
-# =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
@@ -316,24 +267,6 @@ func _tidy(folder: String) -> void:
 	for file: String in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))
 	DirAccess.remove_absolute(folder)
-	pass
-
-# Carries the saves of the three old slots (`user://saves/slotN.json`) into a journey each, as
-# saves made by hand at the moment they were last written.
-func _adopt_slots() -> void:
-	for slot: int in range(1, OLD_SLOTS + 1):
-		var old: String = FOLDER.path_join("slot%d.json" % slot)
-		if not AtomicFile.exists(old):
-			continue
-		var on_disk: String = old if FileAccess.file_exists(old) else old + AtomicFile.BACKUP
-		var folder: String = FOLDER.path_join(new_journey())
-		DirAccess.make_dir_recursive_absolute(folder)
-		var moved: String = _save_path(folder, SaveEntry.Kind.MANUAL,
-				FileAccess.get_modified_time(on_disk) * 1000)
-		for tail: String in ["", AtomicFile.BACKUP]:
-			if FileAccess.file_exists(old + tail):
-				DirAccess.rename_absolute(old + tail, moved + tail)
-		AtomicFile.remove(old)
 	pass
 
 # The name of whoever leads a stored run: the Dreamer's own, or a companion template's.
@@ -444,162 +377,13 @@ func _paths(roll: Array) -> Array:
 
 # -------------------------------------------------------------------------------------------------
 
-# Carries a save up the version ladder a step at a time, refusing what it cannot reach.
+# A stored run brought to the game's own format, or nothing when its version is not one the game
+# reads. No older format is carried today: when the format next changes, the step that carries
+# version 10 forward goes here, raising a copy one version at a time until it reaches `VERSION`.
 func _migrate(raw: Dictionary) -> Dictionary:
 	if not readable(raw):
 		return {}
-	var kept: Dictionary = raw.duplicate(true)
-	while int(kept.get("version", 0)) < VERSION:
-		var step: int = int(kept.get("version", 0))
-		match step:
-			2:
-				_from_two(kept)
-			3:
-				_from_three(kept)
-			4:
-				_from_four(kept)
-			5:
-				_from_five(kept)
-			6:
-				_from_six(kept)
-			7:
-				_from_seven(kept)
-			8:
-				_from_eight(kept)
-			9:
-				_from_nine(kept)
-			_:
-				return {}
-		kept["version"] = step + 1
-	return kept
-
-# Version 2 to 3: fragments became Sora, and the satchel became the inventory.
-func _from_two(kept: Dictionary) -> void:
-	kept["sora"] = int(kept.get("sora", kept.get("fragments", 0)))
-	kept["inventory"] = kept.get("inventory", kept.get("satchel", []))
-	kept["experience"] = int(kept.get("experience", 0))
-	for entry: Variant in kept.get("roster", []):
-		var one: Dictionary = entry as Dictionary
-		if one == null:
-			continue
-		one["archetypes"] = one.get("archetypes", [])
-		one["traits"] = one.get("traits", [])
-	pass
-
-# Version 3 to 4: map pins, and where the party stood in the world.
-func _from_three(kept: Dictionary) -> void:
-	kept["pins"] = kept.get("pins", [])
-	kept["abroad"] = bool(kept.get("abroad", false))
-	kept["spot"] = kept.get("spot", [0.0, 0.0])
-	for entry: Variant in kept.get("roster", []):
-		var one: Dictionary = entry as Dictionary
-		if one == null:
-			continue
-		one["hurt"] = int(one.get("hurt", 0))
-		one["spent"] = int(one.get("spent", 0))
-		one["strain"] = int(one.get("strain", 0))
-	pass
-
-# Version 4 to 5: rewrites every stored resource path to where the regroup moved it.
-func _from_four(kept: Dictionary) -> void:
-	kept["inventory"] = _moved_items(kept.get("inventory", []))
-	for entry: Variant in kept.get("roster", []):
-		var one: Dictionary = entry as Dictionary
-		if one == null:
-			continue
-		for key: String in ["face", "race", "vocation"]:
-			if one.has(key):
-				one[key] = _moved(str(one[key]))
-		if one.has("archetypes"):
-			var paths: Array = []
-			for path: Variant in one["archetypes"]:
-				paths.append(_moved(str(path)))
-			one["archetypes"] = paths
-		if one.has("armaments"):
-			one["armaments"] = _moved_items(one["armaments"])
-		for key: String in ["armor", "amulet"]:
-			if one.get(key) is Dictionary:
-				one[key] = _moved_item(one[key] as Dictionary)
-	pass
-
-# Version 5 to 6: the Dreamer's gender, which until then only the face picked at the start stood
-# for.
-func _from_five(kept: Dictionary) -> void:
-	for entry: Variant in kept.get("roster", []):
-		var one: Dictionary = entry as Dictionary
-		if one != null and one.has("race"):
-			one["gender"] = Character.Gender.FEMALE if str(one.get("face", "")).contains("female") \
-					else Character.Gender.MALE
-	pass
-
-# Version 6 to 7, the rework: the companions renamed, armaments, armor and amulets gone (armament
-# and armor come with a Character now, and a ring is the only thing worn), and every level taken
-# again, since a level is now a point put into an attribute rather than a trait from the old tree.
-func _from_six(kept: Dictionary) -> void:
-	for entry: Variant in kept.get("roster", []):
-		var one: Dictionary = entry as Dictionary
-		if one == null:
-			continue
-		one["id"] = RENAMED_IDS.get(str(one.get("id", "")), str(one.get("id", "")))
-		for key: String in ["armaments", "armor", "amulet"]:
-			one.erase(key)
-		one["level"] = 1
-		one["traits"] = []
-		one["points"] = [0, 0, 0, 0]
-		one["ring"] = null
-	pass
-
-# Version 7 to 8: the companions take the names CHARACTERS.md settled on, and those who start
-# wearing a ring put it on.
-func _from_seven(kept: Dictionary) -> void:
-	for entry: Variant in kept.get("roster", []):
-		var one: Dictionary = entry as Dictionary
-		if one == null:
-			continue
-		one["id"] = FINAL_NAMES.get(str(one.get("id", "")), str(one.get("id", "")))
-		var template: Character = Character.template(StringName(str(one["id"])))
-		if one.get("ring") == null and template != null and not template.rings.is_empty():
-			one["ring"] = _pack_item(template.rings[0])
-	pass
-
-# Version 8 to 9: a Character wears up to five rings, so the one ring each wore becomes the first
-# of their list.
-func _from_eight(kept: Dictionary) -> void:
-	for entry: Variant in kept.get("roster", []):
-		var one: Dictionary = entry as Dictionary
-		if one == null:
-			continue
-		var worn: Variant = one.get("ring")
-		one["rings"] = [worn] if worn != null else []
-		one.erase("ring")
-	pass
-
-# Version 9 to 10, the journeys: how long the journey has been played, and where the party stood,
-# unknown for a save from before, which counts from nothing and names nowhere.
-func _from_nine(kept: Dictionary) -> void:
-	kept["play_time"] = float(kept.get("play_time", 0.0))
-	kept["place"] = str(kept.get("place", ""))
-	pass
-
-# Rewrites the stored article paths of a bag of items.
-func _moved_items(raw: Variant) -> Array:
-	var roll: Array = []
-	for entry: Variant in raw as Array:
-		roll.append(_moved_item(entry as Dictionary) if entry is Dictionary else entry)
-	return roll
-
-# Rewrites one item's stored article path.
-func _moved_item(one: Dictionary) -> Dictionary:
-	if one.has("path"):
-		one["path"] = _moved(str(one["path"]))
-	return one
-
-# The path a file moved to, or the path unchanged if no folder matched.
-func _moved(path: String) -> String:
-	for old: String in MOVED_FOLDERS:
-		if path.begins_with(old):
-			return MOVED_FOLDERS[old] + path.substr(old.length())
-	return path
+	return raw.duplicate(true)
 
 # -------------------------------------------------------------------------------------------------
 

@@ -182,7 +182,6 @@ static func _labels(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"Strong", kit.slab, READ_SIZE, kit.text)
 	_label_kind(made, &"StrongQuiet", kit.slab_quiet, READ_SIZE, kit.second)
 	_label_kind(made, &"Tag", kit.slab, LABEL_SIZE, kit.text)
-	_label_kind(made, &"NameQuiet", kit.slab_quiet, NAME_SIZE, kit.second)
 	_label_kind(made, &"Figure", kit.figures, NAME_SIZE, kit.text)
 	_label_kind(made, &"Tally", kit.figures, LABEL_SIZE, kit.text)
 	_label_kind(made, &"Caption", kit.spaced, LABEL_SIZE, kit.second)
@@ -370,7 +369,6 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	_panel_kind(made, &"Ledger", _box(Palette.SKY, 8.0, 12.0))
 	_panel_kind(made, &"Chip", _box(Color(kit.chip, BAND_ALPHA), 6.0, 1.0))
 	_panel_kind(made, &"Log", _plate(kit, "ground", 16.0, 12.0, false))
-	_panel_kind(made, &"Clear", StyleBoxEmpty.new())
 	_panel_kind(made, &"Veil", _box(Color(Palette.NIGHT, VEIL_ALPHA), 0.0, 0.0))
 	made.set_stylebox(&"panel", &"TooltipPanel", _plate(kit, "plate", 12.0, 8.0, false))
 	made.set_font(&"font", &"TooltipLabel", kit.read)
@@ -560,15 +558,6 @@ static func _plate(kit: Kit, pair: String, across: float, down: float, slanted: 
 		made.border_color = band
 		made.border_width_top = band_width
 		made.content_margin_top = down + float(band_width)
-	return made
-
-# A plate with a band of colour along its top edge, inside its room.
-static func _banded(tint: Color, edge: Color, width: int, across: float,
-		down: float) -> StyleBoxFlat:
-	var made: StyleBoxFlat = _box(tint, across, down)
-	made.border_color = edge
-	made.border_width_top = width
-	made.content_margin_top = down + float(width)
 	return made
 
 # A mark drawn from SVG under `interface/marks/`: written there when it differs from what is

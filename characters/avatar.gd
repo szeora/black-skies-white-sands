@@ -169,10 +169,6 @@ func look_toward(point: Vector3) -> void:
 		_gaze.target = point
 	pass
 
-# Where the head is turned toward, INF for nowhere in particular.
-func looking_toward() -> Vector3:
-	return _gazing_at
-
 # Where others look when they glance at this body: about its eyes, by its size.
 func gaze_point() -> Vector3:
 	return global_position + Vector3.UP * INTEREST_HEIGHT * scale.y

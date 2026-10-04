@@ -8,7 +8,6 @@ extends Walker
 signal interacted()
 signal jumped()
 signal dashed(way: Vector3)
-signal changed_way()
 
 # -------------------------------------------------------------------------------------------------
 
@@ -181,7 +180,6 @@ func _run_held(steer: Vector2) -> bool:
 # Announces that the leader changed how they cross the world, with its sound.
 func _told_way() -> bool:
 	AudioManager.play_press(&"equip" if riding() or shaped() else &"unequip")
-	changed_way.emit()
 	return true
 
 # Turns stick or key input into a world direction, read off the camera's facing.

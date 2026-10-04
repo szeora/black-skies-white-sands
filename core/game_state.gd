@@ -4,11 +4,6 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-signal run_started(save_data: SaveData)
-signal saved(entry: SaveEntry)
-
-# -------------------------------------------------------------------------------------------------
-
 const START: String = "res://core/library/start.tres"
 const VOCATIONS: Array[String] = ["warrior", "rogue", "wizard", "cleric"]
 const ARCHETYPES: Array[String] = ["barbarian", "gladiator", "knight", "paladin", "duelist",
@@ -40,7 +35,6 @@ func start_run(run: SaveData) -> void:
 	save_data = run
 	battle_request = null
 	result = null
-	run_started.emit(save_data)
 	pass
 
 # Records the encounter to fight, where on the map the party met it, and where everyone stood.
@@ -92,10 +86,7 @@ func save_game(kind: SaveEntry.Kind = SaveEntry.Kind.MANUAL,
 		picture: Image = null) -> SaveEntry:
 	if save_data == null:
 		return null
-	var entry: SaveEntry = SaveManager.save(save_data, kind, place_name(), picture)
-	if entry != null:
-		saved.emit(entry)
-	return entry
+	return SaveManager.save(save_data, kind, place_name(), picture)
 
 # A quick save of the live run, with a picture of the screen, when it may be saved at all.
 func quick_save() -> SaveEntry:

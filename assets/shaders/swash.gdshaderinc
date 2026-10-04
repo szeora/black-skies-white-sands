@@ -38,19 +38,6 @@ float swash_surface(vec2 at, float rest, float height, float phase) {
 	return rest + height * (swash_strength(at, phase) * swash_run(phase) - SWASH_BELOW);
 }
 
-// How freshly a wave left a spot of sand above the water: 1 the moment it drained away, sinking
-// toward 0 over `fade` seconds; 0 where the current wave never reached.
-float swash_film(vec2 at, float ground, float rest, float height, float phase, float period,
-		float fade) {
-	float need = ((ground - rest) / height + SWASH_BELOW) / swash_strength(at, phase);
-	if (need <= 0.0 || need >= 1.0) {
-		return 0.0;
-	}
-	float left = SWASH_RISE + SWASH_DRAIN * (1.0 - need);
-	float since = (fract(phase) - left) * period;
-	return since > 0.0 ? exp(-since / fade) : 0.0;
-}
-
 // How a spot of sand above the water was last left by the waves: x how many seconds since the
 // water drained off it (very many where no wave reached), y how near the top of that wave's run
 // it lies, 0 low on the beach to 1 at the very line the water reached. The wave before the

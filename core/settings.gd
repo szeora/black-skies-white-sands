@@ -207,13 +207,6 @@ func set_window_size(size: Vector2i) -> void:
 	changed.emit()
 	pass
 
-# Turns screen shake on or off, saves and announces it.
-func set_shake(on: bool) -> void:
-	screen_shake = on
-	save()
-	changed.emit()
-	pass
-
 # Turns the corner map with the camera, or holds it still with north up, saves and announces it.
 func set_map_turns(on: bool) -> void:
 	map_turns = on

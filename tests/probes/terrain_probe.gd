@@ -1224,8 +1224,7 @@ func _check_flat() -> void:
 			and body.collision_layer == Terrain.LAYER,
 			"on an endless floor that walkers stand on and hear as sand")
 	var battle: Battle = (load("res://battle/battle.tscn") as PackedScene).instantiate() as Battle
-	_expect(battle.hosted == false and Battle.STAGE.x > Battle.FOOTPRINT.x,
-			"the stage a fight walks on runs past its court, to where the sides march in from")
+	_expect(battle.hosted == false, "a battle opened on its own brings its own ground")
 	battle.free()
 	flat.queue_free()
 	pass

@@ -105,10 +105,6 @@ func sees(point: Vector3) -> bool:
 	var facing: Vector3 = Vector3(-sin(_heading), 0.0, -cos(_heading))
 	return facing.angle_to(way.normalized()) <= deg_to_rad(sight_angle) * 0.5
 
-# Whether the pack is lying in wait as rocks, and so shows nowhere on the map.
-func lurking() -> bool:
-	return mood == Mood.DORMANT or mood == Mood.ROUSING
-
 # Where each foe stands, in the encounter's order (its Nightmares, then its villains), which is
 # where each walks on to the battlefield from.
 func spots() -> PackedVector3Array:

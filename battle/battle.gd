@@ -28,7 +28,6 @@ const CRIT_JOLT: float = 0.05
 const FELL_JOLT: float = 0.08
 const SUMMON_RANK: int = 100
 const FOOTPRINT: Vector3 = Vector3(20.0, 2.0, 24.0)
-const STAGE: Vector3 = FOOTPRINT + Vector3(Formation.MARCH_BACK * 2.0, 0.0, 0.0)
 
 # -------------------------------------------------------------------------------------------------
 

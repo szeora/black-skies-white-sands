@@ -82,8 +82,8 @@ not in GAME.md.
 
 **The dependency rule**: each layer knows only the layers below it. `battle/` never reaches into a
 save; a `BattleRequest` goes in and a `BattleResult` comes out. `world/` knows `core/` and the
-autoloads; the world hosts a battle through four public pieces — `hosted`, `FOOTPRINT`, `STAGE`
-and the `dismissed` signal — and never touches its internals.
+autoloads; the world hosts a battle through three public pieces — `hosted`, `FOOTPRINT` and the
+`dismissed` signal — and never touches its internals.
 
 **Every scene runs standalone.** `battle.tscn` fights its exported `allies` against its exported
 `foes`; `overworld.tscn`, `tower.tscn` and `loft.tscn` call
@@ -150,8 +150,6 @@ region of the world into another autosaves too, no sooner than `AUTOSAVE_GAP` (3
 and so does a night's rest at the tower. Each call says what it does above itself in
 `core/game_state.gd`.
 
-Signals: `run_started(save_data)`, `saved(entry)`.
-
 ### SaveManager — `core/save_manager.gd`
 
 **Saves after Baldur's Gate 3** (Roberto, October 2026): any number of them, kept in **journeys**,
@@ -172,8 +170,7 @@ one played last first), `latest(journey, kind)` and `describe(path) -> SaveEntry
 journey, kind, when, play time, place, leader, level, difficulty), read from the file's fields
 alone without rebuilding a run, and remembered until the file changes (`_stamp_of()`: its time and
 length). **A journey ends** when its Dreamer falls on Dusk: `end_journey()` writes `ended.json` in
-its folder, and its saves stay listed but none of them loads (`SaveEntry.playable()`). The three
-slots of before are carried into a journey each as the game starts (`_adopt_slots()`).
+its folder, and its saves stay listed but none of them loads (`SaveEntry.playable()`).
 
 Every write goes through **`AtomicFile`** (`core/atomic_file.gd`): the text goes to a `.tmp` file,
 the file it replaces (if any) becomes the `.bak`, and only then does the new file take the name, so
@@ -568,8 +565,7 @@ and leaps at whoever it is sent to bite and back (`pounce()`).
 
 **Where a unit stands is never a rule.** There is no reach and no adjacency: any action can be aimed
 at any living unit its `target` allows. `Battle.FOOTPRINT` (20 × 24 m) is the ground the two lines
-need, which the world keeps dry, gentle and clear (§15); `STAGE` adds the lanes the sides march in
-along when a fight has no world spots.
+need, which the world keeps dry, gentle and clear (§15).
 
 ---
 
@@ -1330,22 +1326,12 @@ else is relinked by `id`** from `characters/roster/<id>.tres`, and only their mu
 over the copy — including the class, which a Tonic of Rebirth may have changed. Archetypes, the
 class and articles are saved by path, traits by key within the Character's tree.
 
-**Older saves are carried forward, not refused.** `_migrate()` walks a ladder one version at a time
-from `OLDEST` (2) to `VERSION`, each step a small named function. **`_from_seven()` gives the
-companions the names CHARACTERS.md settled on** (`FINAL_NAMES`: Adam → Aeron, Eleonora → Elinor,
-Trevelyan → Idris, Morgana → Illyana, Bellanor → Belanor, Dante → Danteros, Orin → Velyar, Mistra
-→ Mora, Theron → Vedomar, Erinna → Jareva, Riven → Veyrath, Neve → Naeve, Maelor → Eldryn, Nuria →
-Nyrun) and puts on the ring a companion starts with (Aeron's Eagle Talisman, Gwendolyn's Beloved
-Nightsbane, Idris's Elk Signet) where the save had none. **`_from_six()` is the first rework's**:
-it renamed the companions of that day (`RENAMED_IDS`: Leonie → Eleonora, Evan → Dante, Owen →
-Illyas, Morgan → Morgana, Rya → Pandemonica, Olga → Lunarica, Wallace → Orin, Alpachol → Theron,
-Erina → Erinna, each carried on by `_from_seven()`), dropped the armaments, armor and amulets
-(articles that no longer exist fall out of the bag when relinked), and set every Character back
-to level 1 so their levels — now points, not the old placeholder traits — are taken again as
-owed. Earlier steps: `_from_two()` reads
-`fragments` as `sora`, `_from_three()` supplies the pins and the spot, `_from_four()` rewrites
-the paths the regroup moved (`MOVED_FOLDERS`), `_from_five()` gives the Dreamer the gender of their
-face. Anything older than `OLDEST`, or newer than `VERSION`, is **refused** rather than half-read.
+**A save of another version is refused, never half-read.** `readable()` takes a version from
+`OLDEST` to `VERSION`, both 10 today: the steps that once carried saves up from version 2 (the
+renames, the regroup's moved paths, the gear the rework dropped, the three slots of before the
+journeys) were taken out in October 2026, when no save older than 10 was left to carry.
+`_migrate()` is still where a step goes: the next change of format lowers nothing, raises
+`VERSION`, and adds the function that carries a version-10 save across.
 
 **Enums are stored as their numbers** (`difficulty`, `gender`, a scar's `attribute`), so their
 members only ever go on the end: moving or removing one would turn every old save's number into a
@@ -1589,7 +1575,7 @@ World (Node3D)
   **A pack can lie in wait** (`dormant`, the mountains' `Golems1..5`), after the reference
   project's golems: in **DORMANT** each foe lies as a boulder (`guise`, a rock scan sized by
   `guise_size` and the foe's stature, painted with the ground's own stone and sunk a quarter into
-  the ground), its figures hidden, the pack still and off the map (`lurking()`), with only a slow
+  the ground), its figures hidden, the pack still and off the map, with only a slow
   breath out of step between the rocks to give it away. Once the party is within `rouse_range`
   (7 m) it goes **ROUSING**: the rocks shake and rise over `rouse_time` (1.25 s), nothing stops
   it, and then the foes stand where they lay and **CHASE**. Back home after a chase it lies down
@@ -3082,8 +3068,8 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   each of their archetype's class, two derived by hand, genders; Life by level, a scar lowering it,
   the template untouched, their Actions, Skills and the Item and the race's two Passives; a Dreamer from the new-game page and a
   ring's vigour; a journey round-tripping with levelled points, a ring's tier and a class chosen
-  again; a version-6 save carried forward (Evan as Danteros, gear dropped, levels owed again), a
-  version-7 one naming Adam Aeron with his Eagle Talisman put on, and the ladder's ends refused; a save keeping its backup and leaving no temporary file, a torn slot read
+  again; a save from before or after the game's own version refused and listed as unreadable; a
+  save keeping its backup and leaving no temporary file, a torn slot read
   from that backup by the loader and the slot list alike, and a delete taking both; the stored
   enums keeping their numbers; a new journey starting with all 24 companions.
 - **menus** — pause opening the overlay, the pages listed down the left with Party in focus, the
