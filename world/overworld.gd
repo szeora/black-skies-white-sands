@@ -145,13 +145,12 @@ func _ready() -> void:
 	_watch()
 	pass
 
-# Fades what is out of sight in or out, keeps the leader in view through the dunes, and redraws
+# Fades what is out of sight in or out, keeps the leader in view through the trees, and redraws
 # the corner map round the leader.
 func _process(delta: float) -> void:
 	_reveal(false)
 	_open_sight(not _engaged)
 	if not _engaged:
-		terrain.see_through(camera.global_position, player.global_position, delta)
 		_offer_banter()
 		_bed_clock += delta
 		if _bed_clock >= BED_CHECK:
@@ -266,21 +265,16 @@ func _play_region_bed(now: bool) -> void:
 			GameState.autosave()
 	pass
 
-# Tells every piece of dressing and the ground where the camera looks at the leader from (where it
-# is drawn from this frame), and the circle round the leader, so whatever covers them on screen is
-# cut through (sight.gdshaderinc); and
-# how far the view of them is clouded (WorldCamera.clouded), which thins the crowns between them
-# and the camera (dressing.gdshaderinc). Nothing is cut while a fight stands.
+# Tells the trees where the camera looks at the leader from (where it is drawn from this frame)
+# and the circle round the leader, so a tree that covers them on screen is opened there
+# (sight.gdshaderinc). Nothing else is ever seen through, and no tree is while a fight stands.
 func _open_sight(open: bool) -> void:
-	var feet: Vector3 = player.get_global_transform_interpolated().origin
 	sight_eye = camera.get_camera_transform().origin
 	RenderingServer.global_shader_parameter_set(&"sight_eye", sight_eye)
-	RenderingServer.global_shader_parameter_set(&"sight_feet", feet)
+	RenderingServer.global_shader_parameter_set(&"sight_feet",
+			player.get_global_transform_interpolated().origin)
 	RenderingServer.global_shader_parameter_set(&"sight_body", SIGHT_BODY if open
 			else Vector4.ZERO)
-	RenderingServer.global_shader_parameter_set(&"sight_subject",
-			feet + Vector3.UP * Terrain.SIGHT_CHEST)
-	RenderingServer.global_shader_parameter_set(&"sight_open", camera.clouded if open else 0.0)
 	pass
 
 # Tells every piece of dressing where a fight stands, so whatever grows on its stage folds away
@@ -473,7 +467,6 @@ func _on_engaged(group: EnemyGroup) -> void:
 	_engaged = true
 	_foe = group
 	player.freeze(PlayerBody.Hold.BATTLE)
-	terrain.close_view()
 	var searching: int = Time.get_ticks_usec()
 	_bearing = site.bearing_toward(group.global_position, player.global_position, camera.yaw())
 	_arena = site.staged(group.global_position, _bearing)
@@ -503,7 +496,6 @@ func _on_struck_at_sea() -> void:
 	_engaged = true
 	_foe = null
 	player.freeze(PlayerBody.Hold.BATTLE)
-	terrain.close_view()
 	_arena = Vector3(player.global_position.x, sea.level, player.global_position.z)
 	_bearing = camera.yaw()
 	_sea_floor = StaticBody3D.new()

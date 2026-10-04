@@ -110,8 +110,8 @@ vec3 blade_point(vec3 root, vec3 side, vec3 lean, vec3 push, float tall, float w
 bool blade_hidden(float away, vec2 pixel) {
 	float shown = smoothstep(shown_between.x, shown_between.y, away)
 			* (1.0 - smoothstep(shown_between.z, shown_between.w, away));
-	float threshold = bayer4(pixel);
-	return shown < 1.0 && shown <= (dither_flipped ? 0.9375 - threshold : threshold);
+	float threshold = dither(pixel);
+	return shown < 1.0 && shown <= (dither_flipped ? 1.0 - threshold : threshold);
 }
 
 // A blade's colour from given tints: its root's, its tip's and a dry tip's.

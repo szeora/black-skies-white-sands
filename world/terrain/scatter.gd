@@ -522,24 +522,34 @@ func _draw(kind: ScatterKind, mesh: Mesh, buffer: PackedFloat32Array) -> MultiMe
 
 # -------------------------------------------------------------------------------------------------
 
-# Stands the nearest trunks and boulders round the leader as bodies on the World layer, reusing
-# the bodies it already has, and lets the rest lie idle off every layer.
+# Stands the nearest trunks and boulders round the leader as bodies, reusing the bodies it
+# already has, and lets the rest lie idle off every layer. A boulder stands on the World layer
+# like any rock; a tree's trunk on the Trunks layer, which walkers bump into and the camera's arm
+# passes, since a tree is opened round the party instead (sight.gdshaderinc).
 func _stand_solids() -> void:
 	_solid_at = _leader.global_position
 	var here: Vector2 = Vector2(_solid_at.x, _solid_at.z)
 	var near: Array[Vector4] = []
+	var layers: PackedInt32Array = []
 	for key: Vector3i in _solid_spots:
-		var size: float = ScatterPlacer.cell_of(kinds[key.z])
+		var kind: ScatterKind = kinds[key.z]
+		var size: float = ScatterPlacer.cell_of(kind)
 		var low: Vector2 = Vector2(float(key.x), float(key.y)) * size
 		if here.distance_to(here.clamp(low, low + Vector2.ONE * size)) > SOLID_REACH:
 			continue
+		var layer: int = PhysicsLayers.WORLD if kind.look == ScatterKind.Look.ROCK \
+				else PhysicsLayers.TRUNKS
 		for spot: Vector4 in _solid_spots[key]:
 			if here.distance_to(Vector2(spot.x, spot.y)) <= SOLID_REACH:
 				near.append(spot)
-	near.sort_custom(func(first: Vector4, second: Vector4) -> bool:
-			return here.distance_squared_to(Vector2(first.x, first.y)) \
-					< here.distance_squared_to(Vector2(second.x, second.y)))
-	var count: int = mini(near.size(), SOLIDS_MOST)
+				layers.append(layer)
+	var order: Array[int] = []
+	for index: int in range(near.size()):
+		order.append(index)
+	order.sort_custom(func(first: int, second: int) -> bool:
+			return here.distance_squared_to(Vector2(near[first].x, near[first].y)) \
+					< here.distance_squared_to(Vector2(near[second].x, near[second].y)))
+	var count: int = mini(order.size(), SOLIDS_MOST)
 	while solids.size() < count:
 		solids.append(_solid_body())
 	for index: int in range(solids.size()):
@@ -547,14 +557,14 @@ func _stand_solids() -> void:
 		if index >= count:
 			body.collision_layer = 0
 			continue
-		var spot: Vector4 = near[index]
+		var spot: Vector4 = near[order[index]]
 		var trunk: CylinderShape3D = (body.get_child(0) as CollisionShape3D).shape \
 				as CylinderShape3D
 		trunk.radius = spot.z
 		trunk.height = spot.w
 		body.global_position = Vector3(spot.x, terrain.height_at(spot.x, spot.y) + spot.w * 0.5,
 				spot.y)
-		body.collision_layer = PhysicsLayers.WORLD
+		body.collision_layer = layers[order[index]]
 	pass
 
 # One body a trunk or a boulder stands as, a cylinder of its own, on no layer until it is placed.

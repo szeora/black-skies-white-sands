@@ -18,12 +18,6 @@ const VIEW_MARGIN: float = 24.0
 const FLAT_REACH: float = 2048.0
 const SAMPLE_STEP: float = 4.0
 const CONTOUR_STEP: float = 1.0
-const SIGHT_STEPS: int = 32
-const SIGHT_RATE: float = 4.0
-const SIGHT_MARGIN: float = 0.25
-const SIGHT_CHEST: float = 1.2
-const SIGHT_HEAD: float = 1.8
-const SIGHT_FLOOR: float = 0.5
 const RANGE_STRIDE: int = 3
 const RANGE_MARGIN: float = 2.0
 
@@ -63,7 +57,6 @@ var _drawn: int = 0
 var _eye: Vector3 = Vector3.INF
 var _gaze: Vector3 = Vector3.ZERO
 var _view: Array[Plane] = []
-var _sight: float = 0.0
 var _ground_image: Image = null
 var _ground_bytes: PackedByteArray = PackedByteArray()
 var _snapshot: TerrainSnapshot = TerrainSnapshot.new()
@@ -299,32 +292,6 @@ func set_shoreline(level: float, swash: float = 0.0, period: float = 7.0,
 		_paint.set_shader_parameter(&"swash_spread", spread)
 	pass
 
-# Opens a see-through hole in any ground that hides someone standing at the feet from the eye,
-# chest and head both, and eases it shut again once the view is clear: a crest that only hides
-# their legs is left alone. The ground at their own feet is never cut.
-func see_through(eye: Vector3, feet: Vector3, delta: float) -> void:
-	var chest: Vector3 = feet + Vector3.UP * SIGHT_CHEST
-	var blocked: bool = _hides(eye, chest) and _hides(eye, feet + Vector3.UP * SIGHT_HEAD)
-	if not blocked and _sight <= 0.0:
-		return
-	_sight = move_toward(_sight, 1.0 if blocked else 0.0, SIGHT_RATE * delta)
-	_paint.set_shader_parameter(&"hole_eye", eye)
-	_paint.set_shader_parameter(&"hole_subject", chest)
-	_paint.set_shader_parameter(&"hole_floor", feet.y + SIGHT_FLOOR)
-	_paint.set_shader_parameter(&"hole_open", _sight)
-	pass
-
-# Shuts the see-through hole at once, for when nobody is being watched.
-func close_view() -> void:
-	_sight = 0.0
-	if _paint != null:
-		_paint.set_shader_parameter(&"hole_open", 0.0)
-	pass
-
-# How open the see-through hole is, from shut at 0 to fully open at 1.
-func view_opening() -> float:
-	return _sight
-
 # Where a ray first meets the ground, marching along it a metre at a time and narrowing in on the
 # crossing; INF where it never does within `reach` metres.
 func ground_hit(from: Vector3, way: Vector3, reach: float) -> Vector3:
@@ -378,7 +345,6 @@ func rebuild() -> void:
 	_paint = paint.duplicate() as ShaderMaterial if paint != null else ShaderMaterial.new()
 	if _paint.shader != null:
 		Outcrops.lay_limestone(_paint)
-	_sight = 0.0
 	if columns >= 2 and rows >= 2:
 		_build_relief()
 	else:
@@ -622,16 +588,6 @@ func _seed_crossing(sampled: PackedFloat32Array, field: PackedFloat32Array, inde
 	field[index] = minf(field[index], share * spacing)
 	field[next] = minf(field[next], (1.0 - share) * spacing)
 	pass
-
-# Whether the natural ground rises above the straight line from the eye to the subject.
-func _hides(eye: Vector3, subject: Vector3) -> bool:
-	if columns < 2:
-		return false
-	for step: int in range(1, SIGHT_STEPS):
-		var point: Vector3 = eye.lerp(subject, float(step) / float(SIGHT_STEPS))
-		if height_at(point.x, point.z) > point.y + SIGHT_MARGIN:
-			return true
-	return false
 
 # Adds a built piece as an internal child, so the editor never saves it into the scene.
 func _attach(part: Node) -> void:

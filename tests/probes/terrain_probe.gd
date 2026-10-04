@@ -15,7 +15,7 @@ var _fails: int = 0
 # continent and the sea around it, the shore field the waves come in along, the pools, the rivers,
 # the walkers the water ripples round, the ground map, the rock outcrops and the scattered trees,
 # plants and boulders, the patches drawn, grounded props, a dune walked over, a rock formation
-# refused, the stage search, the see-through hole and the flat sand.
+# refused, the stage search, the ground never seen through and the flat sand.
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await get_tree().process_frame
@@ -725,7 +725,7 @@ func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void
 						region, wet])
 	var solid: int = 0
 	for body: StaticBody3D in scatter.solids:
-		solid += 1 if body.collision_layer == PhysicsLayers.WORLD else 0
+		solid += 1 if body.collision_layer == PhysicsLayers.TRUNKS else 0
 	print("scatter round the forest in %.0f ms: %s, %d solid, %d in the desert" % [took, counts,
 			solid, desert])
 	_expect(desert == 0, "nothing but boulders is strewn over the white desert: %d" % desert)
@@ -734,7 +734,7 @@ func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void
 			and counts.get("Pine roots", 0) + counts.get("Oak roots", 0) > 10
 			and astray.is_empty(), "the forest grows its trees, maquis, rosemary and roots, each "
 			+ "in its own region and out of the water: %s" % [astray.slice(0, 3)])
-	_expect(solid > 10, "the trunks round the leader are solid on the World layer: %d" % solid)
+	_expect(solid > 10, "the trunks round the leader are solid, on their own layer: %d" % solid)
 	_expect(took < 900.0, "and everything round the leader is laid at once in under a second: "
 			+ "%.0f ms" % took)
 	_check_cell_threads(scatter, ground)
@@ -1160,34 +1160,13 @@ func _waterline(world: Overworld, way: Vector3) -> Vector3:
 		spot += way * 0.5
 	return world.terrain.ground_at(spot)
 
-# That the see-through hole opens when the mountains stand between the eye and the party, and
-# shuts.
+# That the ground is never seen through: the sand's shader cuts no hole and no circle round the
+# party, which the camera's arm keeps clear of the ground instead (WorldCamera).
 func _check_sightline(ground: Terrain) -> void:
-	var away: Vector3 = Vector3.RIGHT
-	var tallest: float = -INF
-	for turn: int in range(16):
-		var way: Vector3 = Vector3(cos(TAU * float(turn) / 16.0), 0.0,
-				sin(TAU * float(turn) / 16.0))
-		var wall: Vector3 = BASIN + way * 60.0
-		if ground.height_at(wall.x, wall.z) > tallest:
-			tallest = ground.height_at(wall.x, wall.z)
-			away = -way
-	var feet: Vector3 = ground.ground_at(BASIN - away * 12.0)
-	var hidden_eye: Vector3 = BASIN - away * 90.0
-	hidden_eye.y = feet.y + 3.0
-	for step: int in range(30):
-		ground.see_through(hidden_eye, feet, 1.0 / 60.0)
-	_expect(ground.view_opening() > 0.9,
-			"rock between the eye and the party opens a hole to see them through: %.2f" %
-			ground.view_opening())
-	var clear_eye: Vector3 = feet + away * 30.0 + Vector3.UP * 40.0
-	for step: int in range(30):
-		ground.see_through(clear_eye, feet, 1.0 / 60.0)
-	_expect(ground.view_opening() < 0.01, "and it shuts once the view is clear: %.2f" %
-			ground.view_opening())
-	ground.see_through(hidden_eye, feet, 0.5)
-	ground.close_view()
-	_expect(ground.view_opening() == 0.0, "a fight shuts it at once")
+	var code: String = (ground.paint.shader as Shader).code
+	_expect(not code.contains("in_sight_cone") and not code.contains("hole_open")
+			and not ground.has_method("see_through"),
+			"the ground opens no hole and no circle: it is never seen through")
 	pass
 
 # Where rock first rises steeply, coming in toward a spot along a direction from far off.

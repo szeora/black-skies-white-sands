@@ -1390,42 +1390,40 @@ World (Node3D)
   (120° a second) and `TILT_RATE` (45°), easing there (`TURN_EASE`), the tilt held between
   `TILT_LEAST` (−25°) and `TILT_MOST` (60°). **Tilted down to look up, it swings under toward the
   leader's feet and shows the sky**: the arm draws in from `distance` at the framing's own tilt to
-  `near_distance` (5 m) at the lowest (`_reach()`), and lengthens a quarter looking down. **Its arm
-  never goes into the ground** (`ground_mask`, the Ground layer; the tower's rooms add World): a
-  ray from the focus out along the arm stops it short where the ground rises behind the party,
-  pulled in at once and let out again slowly (`ARM_EASE`), and it never sits lower over the ground
-  than `CLEARANCE` (0.35 m). **The mouse is the camera's while exploring**: it captures and hides
+  `near_distance` (5 m) at the lowest (`_reach()`), and lengthens a quarter looking down. **It rides a
+  spring arm, as Elden Ring's does**: a ball `ARM_RADIUS` (0.4 m) wide is swept from the focus out
+  along the arm (`_free_arm()`, `cast_motion()`) and stops at the first solid thing in its way —
+  the ground, rock, the tower, any wall: `ARM_MASK`, the World and Ground layers — and the camera
+  sits there, in front of it, drawn in at once and let back out slowly (`ARM_EASE`) once the way is
+  clear (`arm_length()`, `full_reach()`). Where the ball already touches something at the focus (the
+  leader pressed to a cliff) a ray stands in for it. **Nothing solid is ever seen through or faded**
+  (Roberto, October 2026: the tower faded, and the circle cut the dunes): the arm is the line from
+  the camera to the leader, so whatever would hide them brings the camera in front of it instead.
+  **The mouse is the camera's while exploring**: it captures and hides
   its pointer whenever it may turn (`_hold_mouse()`), and shows it again the moment the party is
   held, the pause menu opens, or the camera leaves the scene. `turn()`, `tilt()`, `face()` and
   `pitch_to()` do it from code. Walking reads the camera's right and back each frame, so up is
   always up the screen, however turned. `yaw()` is the bearing in radians.
-  **Whatever covers a circle round the leader on screen is cut through**
-  (`assets/shaders/sight.gdshaderinc`, shared by the dressing, the rocks and the ground): every
-  fragment inside the cone from the camera to the leader's middle — `Overworld.SIGHT_BODY`: 4 m
-  round them at their middle, 1 m over their feet, clear in its inner half and dithering out to a
-  soft rim, and more than 0.5 m nearer the camera along it than they are — is dithered away,
-  whether anything solid stands there or not, so a crown overhead, layer on layer of leaves, a
-  branch, a boulder or a coast's cliff never hides them. Nothing lower than a quarter metre over
-  their feet is cut, so the ground they stand on and the roots and stones on it stay, and a bush
-  beside them, no nearer the camera than they are, stays too. It
-  is measured along the line to the camera, not over the map: the square it replaced measured
-  over the map and missed the crowns standing over the party. The world sets it every frame from
-  the leader's drawn position (`Overworld._open_sight()`: `sight_eye`, `sight_feet`, `sight_body`,
-  all zero while a fight stands). The camera is placed before anything else runs its frame
+  **Trees are the one thing the arm passes, and the one thing opened round the party**
+  (`assets/shaders/sight.gdshaderinc`, included by `foliage.gdshader` and acting on the kinds with
+  a crown, `crowned`): a tree's trunk stands on a layer of its own, Trunks, which walkers bump into
+  and the arm ignores, so a forest never shoves the camera into the party's backs; instead every
+  fragment of a tree inside the cone from the camera to the leader's middle — `Overworld.SIGHT_BODY`:
+  4 m round them at their middle, 1 m over their feet, clear in its inner half and thinning out to
+  a soft rim, and more than 0.5 m nearer the camera along it than they are — is opened, and so is
+  any leaf within `SIGHT_LENS` (2 m) of the lens, thinning out to twice that, so a crown overhead or
+  layer on layer of leaves never hides them. **It dissolves in clumps, never in a screen of
+  pixels**: where a tree is only partly covered it is cut against a noise fixed to the tree itself
+  (`SIGHT_GRAIN`, three to the metre), so it thins away a few leaves at a time; a per-pixel dither
+  there showed as a grid, the 3D being drawn at fewer lines than the screen and scaled up. Nothing lower than a quarter metre over their feet is cut. It is measured
+  along the line to the camera, not over the map, and set every frame from the leader's drawn
+  position (`Overworld._open_sight()`: `sight_eye`, `sight_feet`, `sight_body`, all zero while a
+  fight stands). The camera is placed before anything else runs its frame
   (`WorldCamera.PLACED_FIRST`): read a frame late, the cone's tip trailed the turning camera and
-  the cut slid behind whatever it was cutting. Physics rays used to decide this, and leaves have no bodies,
-  which is why canopies hid the party. **Rays still decide the rest**
-  (`_cloak()`): it casts nine rays from the camera to the leader's body (`VEIL_SPOTS`, a 3 × 3 over
-  feet, chest and head), and once `CLOUDED_FROM` (0.6) of them meet a solid body (the World layer:
-  an outcrop, the tower, a trunk's or a boulder's shape) `clouded` eases up to 1, and back down
-  once the view has been clear for `VEIL_LINGER` (0.75 s). The world hands `clouded` to every piece
-  of dressing as `sight_open` (`Overworld._open_sight()`, dressing.gdshaderinc), which thins the
-  crowns between the camera and the party (the near cut); a plain mesh in the way (a tower's
-  walls) fades to `transparency 0.8`. A trunk or a bush that hides a sliver of the party never opens it,
-  and nothing is faded any more by a ray that merely touches it — the ghostly, half-drawn rocks
-  the old veil left (a transparent mesh drawn from both sides sorts its own faces wrongly).
-  The ground opens its own hole (`Terrain.see_through()`) only where it hides the leader's chest
-  and head both.
+  the cut slid behind whatever it was cutting. What still dithers by the pixel (a cell fading in at
+  the edge of what is drawn, grass handing over to the far ring) cuts against `dither()` in
+  noise.gdshaderinc, interleaved gradient noise, in place of the 4 × 4 ordered pattern whose
+  sixteen cells showed as a grid.
 - **Movement is interpolated.** The project turns on physics interpolation
   (`physics/common/physics_interpolation`): walkers move in the 60 Hz physics step and every frame
   draws them between their last two steps, so walking is smooth on a 120 Hz screen, where it used to
@@ -1652,7 +1650,8 @@ the fight (§15a).
 
 Collision layers, named in `project.godot` and once in code, in `PhysicsLayers`
 (`core/physics_layers.gd`), so no script spells a bit by hand: **1** World (the tower and its
-floors), **2** PlayerBody, **3** Roamers, **4** Followers, **6** Ground (the terrain and the shore, §15a). Walkers mask World and Ground; station and relic
+floors), **2** PlayerBody, **3** Roamers, **4** Followers, **5** Trunks (a tree's trunk: bumped
+into by walkers, passed by the camera's arm), **6** Ground (the terrain and the shore, §15a). Walkers mask World, Trunks and Ground; station and relic
 areas watch the PlayerBody only. `GroundRay` (`core/ground_ray.gd`) is the one ray anything casts
 to find the ground under a point — a battle's units, borders and camera — so a fight stands on
 whatever the Ground layer holds.
@@ -1787,7 +1786,7 @@ that reason, which still reads as a wall at the game's distance, and the rock's 
 on all three planes (§18) so a steep face never smears. What is steeper than that, or hangs
 over, arches or hollows — a cliff face proper, a cave, a building — is a mesh stood on the
 ground. **Mountains and trees will be Roberto's own meshes**, made in Blender and stood in the
-world as the tower is (a `StaticBody3D` on the World layer, so the veil fades them); until they
+world as the tower is (a `StaticBody3D` on the World layer, which the camera's arm stops at); until they
 come, free scans and kit models stand in (`Outcrops` and `Scatter`, below).
 
 **One file, three readers:**
@@ -1993,7 +1992,7 @@ how deep the water is over a spot.
   collision of the closed convex hull of its mesh on the World layer, in the group `stone` (a
   scan is an open shell, and its own surface as collision let walkers in through the open side;
   the probe checks every rock is solid inside), so walkers go round it, the
-  camera's see-through hole opens through it when it hides most of the party, and a fight staged over one hides it like any prop; it is not drawn past
+  camera's arm comes in front of it rather than look through it, and a fight staged over one hides it like any prop; it is not drawn past
   `SHOWN_TO` (360 m, past the fog) plus its radius. **It is sealed**: a scan is one face of a rock
   with no back or bottom, which showed as a half-drawn sheet a walker could seem to step into, so
   every hole in it (every loop of edges only one triangle uses) is closed by a cap
@@ -2053,7 +2052,8 @@ how deep the water is over a spot.
   the world loads, or a probe asks (`follow()`), everything waiting is laid at once, as one group
   task over every thread. Walking the forest at a run costs the same frame time as before (28.5
   ms median at High, 1600 × 900, on the M4, against 28.0 and 29.0).
-  **Solids**: a trunk or a boulder stands as a `CylinderShape3D` on the World layer only within
+  **Solids**: a trunk or a boulder stands as a `CylinderShape3D` (a boulder on the World layer, a
+  trunk on Trunks, which the camera's arm passes) only within
   `SOLID_REACH` (36 m) of the leader, from a pool of at most `SOLIDS_MOST`, chosen again once the
   leader has walked `SOLID_STEP` (2 m), so walkers bump into trees without a forest of bodies.
   **Shadows**: every caster is drawn again into each of the moon's cascades, and the trees' cut-out
@@ -2069,11 +2069,7 @@ how deep the water is over a spot.
   bent by the one wind by how high each vertex stands and its leaves fluttering on top — and every
   rock mesh by `rock.gdshader`. Both include `assets/shaders/dressing.gdshaderinc`, which reads
   global uniforms the world sets every frame (`Overworld._open_sight()`, `_mark_stage()`): **the
-  circle round the party** (sight.gdshaderinc), where anything covering it on screen is
-  dithered away, as the ground's own is; **the near cut**, where a tree's
-  crown between the camera and the party, nearer the eye than they are, is thinned to a fifth, as
-  isometric games thin whatever stands in front of the player, so the forest floor round the party
-  stays in view; and **the stage**, where whatever stands on a fight's stage folds to its origin
+  circle round the party** (sight.gdshaderinc), for the trees alone (above); and **the stage**, where whatever stands on a fight's stage folds to its origin
   for as long as the fight lasts, so no tree grows through a lineup and nothing is hidden or freed.
 - **No blown sand.** The plumes off the crests, the veils over the flat, the dust devils
   (the sand wind), the streamers and hopping grains the sand shader drew in the gusts, and the dust
@@ -2177,10 +2173,9 @@ how deep the water is over a spot.
 world grew: 40% less physics time a tick, measured, with the heightfield and the shore walls, and
 the whole suite passing unchanged.
 
-**The Ground layer.** The terrain is kept off the World layer on purpose: the camera's veil (§15)
-fades every mesh of a World body between the eye and the leader, which would fade the whole ground,
-and the arena's blocker query would find the dunes themselves. Walkers mask World and Ground
-(`Walker.FLOOR_MASK`); the veil and the stage search mask World only.
+**The Ground layer.** The terrain is kept off the World layer on purpose: the arena's blocker
+query would find the dunes themselves. Walkers mask World, Ground and Trunks; the camera's arm
+World and Ground; the stage search World, Trunks and Roamers.
 
 **Props are markers.** The world sets every child of `Actors` — packs (and each of their figures),
 relics, the tower,
@@ -2202,12 +2197,8 @@ frame, so the walk-on crosses a dune rather than cutting through it), its ring t
 slope, and the battle camera never sits less than a metre over the ground (a shoulder shot on a
 dune can put its seat inside the rise behind). The ground means nothing to the rules.
 
-**A see-through hole.** At the Hades angle a mesa hides whoever stands close behind it, and the veil
-cannot fade the ground. `Terrain.see_through()` samples the heights along the line from the eye to
-the leader's chest, 32 steps; when the ground rises above that line it eases open a dithered hole
-around it in the sand shader — only ground between the two, and only above the leader's feet, so the
-sand they stand on stays. A fight shuts it (`close_view()`). At 42° it takes something over about
-3 m right in front of the party to trigger it.
+**The ground is never seen through.** A dune or a mesa that would hide the party brings the
+camera's arm in front of it (§15); the sand shader cuts nothing round them.
 
 **Flat, for a battle alone.** With no heightmap the terrain is one sheet of the same sand to the
 horizon over a `WorldBoundaryShape3D`; that is what `battle.tscn` stands on when it runs alone.
@@ -2829,7 +2820,7 @@ Every number here exists to be overwritten.
 | A pack | Sees 12 m in a 120° cone; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; touches at 1.6 m; figures in a wedge 2 m apart |
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
 | The continent / tower hall | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / 40 × 20 m |
-| Exploration camera | 14° over the horizon, 45° around to start, 13 m back (5 m at the lowest tilt, a quarter longer looking down), FOV 55°, looking 2.4 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm pulled in against the ground at once, let out at 2 a second, never under 0.35 m over it; the see-through opening once 6 of 9 rays to the leader meet something solid, shutting 0.75 s after the view clears; the circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet |
+| Exploration camera | 14° over the horizon, 45° around to start, 13 m back (5 m at the lowest tilt, a quarter longer looking down), FOV 55°, looking 2.4 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.4 m ball, drawn in against anything solid at once and let out at 2 a second, never shorter than 0.5 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
 | The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |
@@ -3166,8 +3157,7 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   on their feet and hearing sand, a rock mesh refusing them at its foot, the followers on the
   dunes too; every pack's home taking a dry, gentle battlefield from each of eight directions within
   an eighth of a turn of the approach; the search finding gentler ground near rough ground, and dry
-  sand near the water's edge (timed); the see-through hole opening
-  when rock hides the party, shutting when the view is clear and at once for a fight; the flat sand
+  sand near the water's edge (timed); the ground never seen through; the flat sand
   a battle stands on alone.
 - **world** — the Eye following at its bearing and keeping the leader centred, movement along the
   screen's right and up with the body turning to face it, the party of four mustering on the ground
@@ -3178,8 +3168,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   everyone in a fight facing their enemies from the moment it starts, the corner map round, marking and following, the
   camera turning on the right stick with walking and the corner map turning with it, and tilting
   within its limits, the camera sensitivity doubling the turn at 2 and held to its most, the
-  see-through fed this frame's camera on every frame of a turn and 4 m round, the tower
-  fading while it hides the leader, wading and swimming, a swimmer treading water with the
+  trees' circle fed this frame's camera on every frame of a turn and 4 m round, the camera
+  coming in on its arm in front of the tower that would hide the leader (never fading it) and
+  letting the arm out slowly once clear, the arm passing the trees, wading and swimming, a swimmer treading water with the
   shoulders over the surface and a companion swimming never lingering, relics gathered once; no NPC standing in
   the sands, and a recruit set down there joining through a talk and not placed again; a pack
   wandering round its home, blind behind it, noticing the party in front, stopping and running at

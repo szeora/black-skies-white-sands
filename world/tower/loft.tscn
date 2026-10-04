@@ -90,7 +90,6 @@ shadow_enabled = true
 unique_name_in_owner = true
 current = true
 script = ExtResource("6_eye")
-ground_mask = 33
 bounds = Rect2(-14, -6, 28, 12)
 
 [node name="Hall" type="Node3D" parent="."]

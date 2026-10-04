@@ -231,16 +231,29 @@ func _ready() -> void:
 	hero.global_position = tower_prop.global_position \
 			- Walker.flat(camera.global_position - tower_prop.global_position).normalized() * 6.0
 	await _frames(40)
-	print("veil %.2f" % hull.transparency)
-	_expect(hull.transparency > 0.3,
-			"whatever stands between the eye and the leader fades out: %.2f" % hull.transparency)
+	var held: float = camera.arm_length()
+	var sight: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			camera.global_position, camera.focus)
+	sight.collision_mask = WorldCamera.ARM_MASK
+	var blocked: bool = not world.get_world_3d().direct_space_state.intersect_ray(sight).is_empty()
+	print("arm %.1f of %.1f" % [held, camera.full_reach()])
+	_expect(held < camera.full_reach() - 2.0 and not blocked and hull.transparency == 0.0,
+			"with the tower behind the leader the camera comes in on its arm, in front of the "
+			+ "wall, which is never faded: %.1f of %.1f m" % [held, camera.full_reach()])
+	_expect(hero.body.faded() < 1.0 if held < WorldCamera.NEAR_FADE else true,
+			"and the leader is faded while the arm is drawn in behind their head: %.2f"
+			% hero.body.faded())
+	_expect(WorldCamera.ARM_MASK & PhysicsLayers.TRUNKS == 0
+			and WorldCamera.ARM_MASK & PhysicsLayers.GROUND != 0,
+			"the arm stops at the ground and at anything solid, and passes the trees")
 	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 30.0))
-	await _frames(20)
-	_expect(hull.transparency > 0.3, "and stays faded for a moment after the way clears, so an "
-			+ "edge walked along never flickers: %.2f" % hull.transparency)
-	await _frames(roundi(WorldCamera.VEIL_LINGER * 60.0) + 40)
-	_expect(hull.transparency < 0.05, "and comes back once the way is clear: %.2f" %
-			hull.transparency)
+	await _frames(4)
+	var early: float = camera.arm_length()
+	await _frames(150)
+	_expect(early < camera.full_reach() - 1.0 and camera.arm_length() > early + 1.0,
+			"and once the way is clear it lets the arm back out slowly, not at once: %.1f, then "
+			% early + "%.1f of %.1f m" % [camera.arm_length(), camera.full_reach()])
+	_expect(hero.body.faded() == 1.0, "and the leader is whole again: %.2f" % hero.body.faded())
 	var shard: Pickup = world.actors.get_node("Relic1") as Pickup
 	var potion: Article = load("res://items/library/life_potion.tres") as Article
 	shard.extras.assign([potion, potion])

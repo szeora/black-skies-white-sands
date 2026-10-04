@@ -203,6 +203,11 @@ place.
   overlaps everything, so every body pairs with it: a shore wall round an island cost Godot's own
   physics 1.8 ms a tick. Cut such colliders into pieces a few dozen metres across, each its own
   `CollisionShape3D`, so the broadphase only pairs the pieces near a body.
+- **Jolt's `cast_motion()` passes through what the shape already touches where it starts.**
+  Godot's own engine answers `[0, 0]` for a sweep that begins overlapping; Jolt answers `[1, 1]`,
+  as if the way were clear. A camera arm swept as a ball from a leader standing with their back
+  to a wall went straight through the wall. Sweep a ray along the same line as well and take the
+  shorter, or test the start with `intersect_shape()` first.
 - **Jolt is the faster engine for heightfields and triangle meshes**: switching
   `physics/3d/physics_engine` to "Jolt Physics" took 40% off the physics time of a heightmap
   world, with character movement unchanged. Projects made before 4.6 still say `DEFAULT`, which

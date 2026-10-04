@@ -2,8 +2,8 @@ shader_type spatial;
 render_mode cull_back, world_vertex_coords;
 
 // Every ground in the game: the heightmap terrain of the world, and the flat sand a battle stands
-// on when it runs alone. `Terrain` owns a copy of this material and sets the relief, detail and
-// sightline groups itself; the sea sets the shore; the tone, ripple, wind, marks, rock and glint
+// on when it runs alone. `Terrain` owns a copy of this material and sets the relief and detail
+// groups itself; the sea sets the shore; the tone, ripple, wind, marks, rock and glint
 // groups are the look, authored in world/terrain/sand.tres. The wind that laid the ripples keeps
 // creeping them downwind (wind.gdshaderinc); the prints feet press come from the map of them that
 // follows the party (SandMarks), through two global uniforms: the sand caves into a print, its
@@ -49,13 +49,6 @@ uniform bool ground_on = false;
 
 group_uniforms detail;
 uniform vec3 lod_eye = vec3(0.0);
-
-group_uniforms sightline;
-uniform vec3 hole_eye = vec3(0.0);
-uniform vec3 hole_subject = vec3(0.0);
-uniform float hole_floor = 0.0;
-uniform float hole_open = 0.0;
-uniform float hole_radius = 3.5;
 
 group_uniforms shore;
 uniform bool shore_on = false;
@@ -190,7 +183,6 @@ varying float glint_power;
 varying float paint_broken;
 
 #include "res://assets/shaders/noise.gdshaderinc"
-#include "res://assets/shaders/sight.gdshaderinc"
 #include "res://assets/shaders/wind.gdshaderinc"
 #include "res://assets/shaders/rock.gdshaderinc"
 #include "res://assets/shaders/paint.gdshaderinc"
@@ -375,21 +367,6 @@ void fragment() {
 	float footprint = max(length(dFdx(at)), length(dFdy(at)));
 	vec3 base = relief ? facing_at(at, footprint) : vec3(0.0, 1.0, 0.0);
 	float steep = 1.0 - base.y;
-
-	if (in_sight_cone(world_spot, FRAGCOORD.xy)) {
-		discard;
-	}
-	if (hole_open > 0.0) {
-		vec3 line = hole_subject - hole_eye;
-		float along = clamp(dot(world_spot - hole_eye, line) / max(dot(line, line), 0.001),
-				0.0, 1.0);
-		float off = length(world_spot - (hole_eye + line * along));
-		float hole = 1.0 - smoothstep(hole_radius * 0.55, hole_radius, off);
-		hole *= step(along, 0.97) * step(hole_floor, world_spot.y);
-		if (hole * hole_open > bayer4(FRAGCOORD.xy)) {
-			discard;
-		}
-	}
 
 	vec3 field = relief ? broad_field : broad(at);
 	vec3 sand = mix(sand_tint.rgb, shade_tint.rgb, clamp((0.55 - field.x) * 2.0, 0.0, 1.0)

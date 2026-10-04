@@ -4,13 +4,13 @@ extends Camera3D
 # The camera that walks with the party, framed the way Elden Ring frames its rider: behind and a
 # little over the leader, looking past their head so they stand low on the screen with the world
 # ahead of them, turned and tilted with the mouse or the right stick. Tilted down to look up, it
-# swings under toward the leader's feet and shows the sky; its arm never goes into the ground
-# (`ground_mask`), pulled in at once where the ground rises behind the party and let out again
-# slowly. Whatever covers the leader on screen, leaves included, is cut through by the dressing's
-# and the ground's shaders themselves (sight.gdshaderinc, fed by the Overworld). The rays this
-# casts only decide the rest: once most of the leader's body is hidden (`CLOUDED_FROM` of them),
-# `clouded` rises, which thins the crowns between them and the camera and fades any plain mesh in
-# the way (a tower's walls).
+# swings under toward the leader's feet and shows the sky. It rides a spring arm, as that game's
+# does: a ball swept from the leader out along the arm stops at the first solid thing in its way
+# (the ground, rock, anything built: `ARM_MASK`) and the camera sits there, in front of it, drawn
+# in at once and let back out slowly once the way is clear. Nothing solid is ever looked through
+# or faded. Trees are the one thing the arm passes, their trunks standing on a layer of their
+# own: a tree between the camera and the party is opened round them instead (sight.gdshaderinc,
+# fed by the Overworld).
 
 # =================================================================================================
 # ELEMENTS
@@ -19,15 +19,6 @@ extends Camera3D
 const EASE: float = 6.0
 const ANGLE_LOW: float = -30.0
 const ANGLE_HIGH: float = 85.0
-const VEIL_MOST: float = 0.8
-const VEIL_RATE: float = 5.0
-const VEIL_DEPTH: int = 3
-const VEIL_LINGER: float = 0.75
-const VEIL_SPOTS: Array[Vector2] = [Vector2(-0.5, 0.3), Vector2(0.0, 0.3), Vector2(0.5, 0.3),
-		Vector2(-0.5, 1.1), Vector2(0.0, 1.1), Vector2(0.5, 1.1), Vector2(-0.5, 1.8),
-		Vector2(0.0, 1.8), Vector2(0.5, 1.8)]
-const CLOUDED_FROM: float = 0.6
-const CLOUD_RATE: float = 3.0
 const FRAMING: CameraFraming = preload("res://world/framing.tres")
 const TURN_RATE: float = 120.0
 const TILT_RATE: float = 45.0
@@ -37,33 +28,32 @@ const TURN_EASE: float = 12.0
 const TILT_LEAST: float = -25.0
 const TILT_MOST: float = 60.0
 const HIGH_REACH: float = 1.25
-const ARM_MARGIN: float = 0.4
-const ARM_LEAST: float = 1.5
+const ARM_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.GROUND
+const ARM_RADIUS: float = 0.4
+const ARM_LEAST: float = 0.5
 const ARM_EASE: float = 2.0
-const CLEARANCE: float = 0.35
+const NEAR_FADE: float = 1.5
+const NEAR_LEAST: float = 0.25
 const PLACED_FIRST: int = -8
 
 # -------------------------------------------------------------------------------------------------
 
 @export var bounds: Rect2 = Rect2()
-@export var veil_mask: int = 1
-@export var ground_mask: int = PhysicsLayers.GROUND
 @export var turnable: bool = true
 
 var angle: float = FRAMING.angle
 var bearing: float = FRAMING.bearing
 var distance: float = FRAMING.distance
 var lift: float = FRAMING.lift
-var clouded: float = 0.0
 
 var target: Node3D = null
 var focus: Vector3 = Vector3.ZERO
 
-var _veiled: Dictionary[GeometryInstance3D, float] = {}
 var _turn_to: float = FRAMING.bearing
 var _tilt_to: float = FRAMING.angle
 var _arm: float = FRAMING.distance
-var _cloud_linger: float = 0.0
+var _ball: SphereShape3D = SphereShape3D.new()
+var _subject_alpha: float = 1.0
 
 # =================================================================================================
 # METHODS
@@ -86,6 +76,15 @@ func jump_to_target() -> void:
 # The camera's bearing in radians.
 func yaw() -> float:
 	return deg_to_rad(bearing)
+
+# How long the arm stands now: its full reach at this tilt, or less while something solid holds
+# it in.
+func arm_length() -> float:
+	return _arm
+
+# How long the arm would stand at this tilt with nothing in its way.
+func full_reach() -> float:
+	return _reach()
 
 # Turns the camera round its subject by a number of degrees (positive turns the view to the
 # right), easing there.
@@ -126,11 +125,13 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	process_priority = PLACED_FIRST
 	fov = FRAMING.fov
+	_ball.radius = ARM_RADIUS
 	pass
 
-# Eases toward the subject and round to the bearing asked for, places the camera and fades
-# whatever blocks the view. The easing is an exponential decay, so the camera trails the subject
-# by the same distance at any frame rate.
+# Eases toward the subject and round to the bearing asked for, and places the camera at the end
+# of its arm: drawn in at once to whatever solid thing stands in the arm's way, and let back out
+# slowly once it is clear. The easing is an exponential decay, so the camera trails the subject by
+# the same distance at any frame rate.
 func _process(delta: float) -> void:
 	if target != null and is_instance_valid(target):
 		var aim: Vector3 = _aim()
@@ -148,7 +149,7 @@ func _process(delta: float) -> void:
 	var free: float = _free_arm(_arm_way(), _reach())
 	_arm = free if free < _arm else free + (_arm - free) * exp(-ARM_EASE * delta)
 	_place()
-	_cloak(delta)
+	_fade_subject()
 	pass
 
 # Turns and tilts the camera with the mouse, whose pointer is hidden and held while it does, as
@@ -170,64 +171,6 @@ func _exit_tree() -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
-
-# Works out how clouded the view of the subject is, the share of rays to its body that something
-# solid stops, and eases `clouded` open once most are stopped and shut again once the view has
-# stayed clear for a moment (`VEIL_LINGER`): walking along a tower's edge would otherwise open and
-# shut it at every step. While it is open, the plain meshes in the way fade out (held in `_veiled`
-# as the time left); dressing is left to its own see-through hole.
-func _cloak(delta: float) -> void:
-	var wanted: Dictionary[GeometryInstance3D, bool] = {}
-	var hidden: int = 0
-	if target != null and is_instance_valid(target):
-		var across: Vector3 = global_basis.x
-		for spot: Vector2 in VEIL_SPOTS:
-			var to: Vector3 = target.global_position + Vector3.UP * spot.y + across * spot.x
-			var bodies: Array[CollisionObject3D] = _blocking_along(to)
-			if not bodies.is_empty():
-				hidden += 1
-			for body: CollisionObject3D in bodies:
-				for child: Node in body.get_children():
-					var mesh: GeometryInstance3D = child as GeometryInstance3D
-					if mesh != null and not mesh.material_override is ShaderMaterial:
-						wanted[mesh] = true
-	_cloud_linger = VEIL_LINGER if float(hidden) >= CLOUDED_FROM * float(VEIL_SPOTS.size()) \
-			else _cloud_linger - delta
-	clouded = move_toward(clouded, 1.0 if _cloud_linger > 0.0 else 0.0, CLOUD_RATE * delta)
-	if hidden > 0 and _cloud_linger > 0.0:
-		for one: GeometryInstance3D in wanted:
-			_veiled[one] = VEIL_LINGER
-	var glide: float = minf(VEIL_RATE * delta, 1.0)
-	for one: GeometryInstance3D in _veiled.keys():
-		if not is_instance_valid(one):
-			_veiled.erase(one)
-			continue
-		if not wanted.has(one) or _cloud_linger <= 0.0:
-			_veiled[one] -= delta
-		var goal: float = VEIL_MOST if _veiled[one] > 0.0 else 0.0
-		one.transparency = lerpf(one.transparency, goal, glide)
-		if goal == 0.0 and one.transparency < 0.01:
-			one.transparency = 0.0
-			_veiled.erase(one)
-	pass
-
-# The solid bodies one ray from the camera to a spot passes through, up to three deep.
-func _blocking_along(to: Vector3) -> Array[CollisionObject3D]:
-	var found: Array[CollisionObject3D] = []
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var skip: Array[RID] = []
-	for step: int in range(VEIL_DEPTH):
-		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-				global_position, to)
-		query.collision_mask = veil_mask
-		query.exclude = skip
-		var hit: Dictionary = space.intersect_ray(query)
-		var body: CollisionObject3D = hit.get("collider", null) as CollisionObject3D
-		if body == null:
-			break
-		skip.append(body.get_rid())
-		found.append(body)
-	return found
 
 # The point the camera looks at: where the subject is drawn this frame, lifted, held inside the
 # bounds. Walkers move on physics steps and are drawn between them, so following their physics
@@ -256,20 +199,27 @@ func _may_turn() -> bool:
 	var body: PlayerBody = target as PlayerBody
 	return body == null or not body.is_frozen()
 
-# Puts the camera on its orbit arm at the current angle and bearing, as long as the ground lets
-# the arm reach, and never lower over the ground than `CLEARANCE`.
+# Fades the leader the camera follows while its arm is drawn in close behind their head (from
+# `NEAR_FADE` in, down to `NEAR_LEAST` of them at the arm's least), so a wall at their back never
+# fills the screen with the inside of their body; whole again once the arm is let out. It writes
+# only when what it wants has changed, and only on a leader it follows.
+func _fade_subject() -> void:
+	var leader: PlayerBody = target as PlayerBody
+	if leader == null or not is_instance_valid(leader) or leader.body == null:
+		return
+	var wanted: float = lerpf(NEAR_LEAST, 1.0, smoothstep(ARM_LEAST, NEAR_FADE, _arm))
+	if wanted > 0.99:
+		wanted = 1.0
+	if is_equal_approx(wanted, _subject_alpha) or (absf(wanted - _subject_alpha) < 0.02
+			and wanted < 1.0):
+		return
+	_subject_alpha = wanted
+	leader.body.set_alpha(wanted)
+	pass
+
+# Puts the camera at the end of its arm, at the current angle and bearing, looking at the focus.
 func _place() -> void:
 	global_position = focus + _arm_way() * _arm
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state if is_inside_tree() \
-			else null
-	if space != null:
-		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-				global_position + Vector3.UP * 2.0, global_position + Vector3.DOWN * 2.0)
-		query.collision_mask = ground_mask
-		var hit: Dictionary = space.intersect_ray(query)
-		if not hit.is_empty():
-			global_position.y = maxf(global_position.y,
-					(hit.get("position") as Vector3).y + CLEARANCE)
 	look_at(focus, Vector3.UP)
 	pass
 
@@ -286,15 +236,25 @@ func _reach() -> float:
 				angle))
 	return distance * lerpf(1.0, HIGH_REACH, smoothstep(FRAMING.angle, TILT_MOST, angle))
 
-# How far out along a way the arm may reach, up to a length, before the ground stops it.
+# How far out along a way the arm may reach, up to a length, before something solid stops it: a
+# ball as wide as the camera needs clear round it, swept out from the focus, so the camera never
+# sits in the ground or a wall nor near enough to one to look through it; and a thin ray along
+# the arm as well, since a ball that already touches something where it starts (the leader with
+# their back to a wall) passes through it unseen, the way Jolt sweeps a shape.
 func _free_arm(way: Vector3, length: float) -> float:
 	if not is_inside_tree():
 		return length
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(focus,
-			focus + way * (length + ARM_MARGIN))
-	query.collision_mask = ground_mask
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return length
-	return clampf(focus.distance_to(hit.get("position") as Vector3) - ARM_MARGIN, ARM_LEAST,
-			length)
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = _ball
+	query.transform = Transform3D(Basis.IDENTITY, focus)
+	query.motion = way * length
+	query.collision_mask = ARM_MASK
+	var free: float = length * space.cast_motion(query)[0]
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(focus,
+			focus + way * (length + ARM_RADIUS))
+	ray.collision_mask = ARM_MASK
+	var hit: Dictionary = space.intersect_ray(ray)
+	if not hit.is_empty():
+		free = minf(free, focus.distance_to(hit.get("position") as Vector3) - ARM_RADIUS)
+	return clampf(free, ARM_LEAST, length)

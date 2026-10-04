@@ -1,5 +1,5 @@
-// Noise shared by the ground and the sea: two hashes, value noise with its gradient, a
-// four-octave fbm, and a 4 x 4 ordered dither for see-through holes.
+// Noise shared by the ground, the sea and the dressing: two hashes, value noise with its
+// gradient, a four-octave fbm, and the threshold everything that dithers away is cut against.
 
 float hash21(vec2 at) {
 	vec3 mixed = fract(vec3(at.xyx) * 0.1031);
@@ -39,11 +39,9 @@ float fbm(vec2 at) {
 	return sum;
 }
 
-float bayer2(vec2 at) {
-	at = floor(at);
-	return fract(at.x * 0.5 + at.y * at.y * 0.75);
-}
-
-float bayer4(vec2 at) {
-	return bayer2(at * 0.5) * 0.25 + bayer2(at);
+// The threshold a pixel dithers against, from 0 to 1: interleaved gradient noise (Jimenez, 2014),
+// which spreads its values so evenly over any few neighbouring pixels that a fade reads as a
+// fine, even grain, where an ordered 4 x 4 pattern shows its sixteen cells as a screen of pixels.
+float dither(vec2 screen_at) {
+	return fract(52.9829189 * fract(dot(floor(screen_at), vec2(0.06711056, 0.00583715))));
 }
