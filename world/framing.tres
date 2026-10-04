@@ -9,3 +9,4 @@ distance = 13.0
 near_distance = 5.0
 fov = 55.0
 lift = 2.4
+pivot = 1.6

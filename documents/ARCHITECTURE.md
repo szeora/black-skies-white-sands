@@ -1411,12 +1411,25 @@ World (Node3D)
   `TILT_LEAST` (−25°) and `TILT_MOST` (60°). **Tilted down to look up, it swings under toward the
   leader's feet and shows the sky**: the arm draws in from `distance` at the framing's own tilt to
   `near_distance` (5 m) at the lowest (`_reach()`), and lengthens a quarter looking down. **It rides a
-  spring arm, as Elden Ring's does**: a ball `ARM_RADIUS` (0.4 m) wide is swept from the focus out
-  along the arm (`_free_arm()`, `cast_motion()`) and stops at the first solid thing in its way —
-  the ground, rock, the tower, any wall: `ARM_MASK`, the World and Ground layers — and the camera
-  sits there, in front of it, drawn in at once and let back out slowly (`ARM_EASE`) once the way is
-  clear (`arm_length()`, `full_reach()`). Where the ball already touches something at the focus (the
-  leader pressed to a cliff) a ray stands in for it. **Nothing solid is ever seen through or faded**
+  spring arm, as Elden Ring's does, turning about the leader's head**: the focus is their head
+  (`CameraFraming.pivot`, 1.6 m over their feet, higher on a mount), and the arm runs from it up to
+  the height the framing looks from (`lift`, 2.4 m) and out along the angle and bearing
+  (`_arm_vector()`). A ball `ARM_RADIUS` (0.2 m) wide is swept along it (`_free_arm()`,
+  `cast_motion()`) and stops at the first solid thing in its way — the ground, rock, the tower, any
+  wall: `ARM_MASK`, the World and Ground layers — and the camera sits there, in front of it, drawn
+  in at once and let back out slowly (`ARM_EASE`) once the way is clear (`arm_length()`,
+  `full_reach()`); a ray along the same line catches what the ball already touches where it starts,
+  and the arm never comes in past what stopped it. **What it looks at comes down with it**
+  (`_place()`): 2.4 m over the leader's feet at full reach, their head as the arm comes in, so the
+  camera always looks the same way and, hemmed in by a wall, ends close in front of their face
+  looking at it (Roberto, October 2026: it used to collapse onto a point over their head, which hid
+  them). The leader fades only once the camera is all but inside their head (`NEAR_FADE`, 0.2 m).
+  **It never shows what lies under the ground**: the ball keeps it 0.2 m off every surface, the arm
+  stops short of any water's surface under its end (`_above_water()`), and an eased focus that
+  cuts a corner into a rock is put back on the leader's head at once (`_buried()`); the terrain
+  probe stands it at 1,296 places, turns and tilts round cliffs, dunes, the tower, the forest and a
+  pool and fails on any under the ground, inside rock, under water or behind something solid.
+  **Nothing solid is ever seen through or faded**
   (Roberto, October 2026: the tower faded, and the circle cut the dunes): the arm is the line from
   the camera to the leader, so whatever would hide them brings the camera in front of it instead.
   **The mouse is the camera's while exploring**: it captures and hides
@@ -2220,8 +2233,8 @@ footprint, where the pack was touched and at a bearing it chose to be dry and ge
 then everything on the stage finds the ground under itself through `GroundRay`: a unit walking to
 its seat keeps its feet on the ground under its path (`EntityView.stand_at()` steps along it every
 frame, so the walk-on crosses a dune rather than cutting through it), its ring tilts to lie on the
-slope, and the battle camera never sits less than a metre over the ground (a shoulder shot on a
-dune can put its seat inside the rise behind). The ground means nothing to the rules.
+slope, and the battle camera never sits less than a metre over the ground or over any water under
+it (a shoulder shot on a dune can put its seat inside the rise behind, or out over a pool). The ground means nothing to the rules.
 
 **The ground is never seen through.** A dune or a mesa that would hide the party brings the
 camera's arm in front of it (§15); the sand shader cuts nothing round them.
@@ -2859,7 +2872,7 @@ Every number here exists to be overwritten.
 | A pack | Sees 12 m in a 120° cone; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; touches at 1.6 m; figures in a wedge 2 m apart |
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
 | The continent / tower hall | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / 40 × 20 m |
-| Exploration camera | 14° over the horizon, 45° around to start, 13 m back (5 m at the lowest tilt, a quarter longer looking down), FOV 55°, looking 2.4 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.4 m ball, drawn in against anything solid at once and let out at 2 a second, never shorter than 0.5 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
+| Exploration camera | 14° over the horizon, 45° around to start, 13 m back (5 m at the lowest tilt, a quarter longer looking down), FOV 55°, looking 2.4 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.2 m ball swept from the leader's head (1.6 m over their feet), drawn in against anything solid at once and let out at 2 a second, looking 2.4 m over their feet at full reach and at their head as it comes in, the leader faded only under 0.2 m, never under water by 0.25 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
 | The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |

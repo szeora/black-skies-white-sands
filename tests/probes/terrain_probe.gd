@@ -54,6 +54,7 @@ func _ready() -> void:
 	await _check_walking(world, ground, hero)
 	_check_stage_search(world)
 	_check_sightline(ground)
+	_check_camera_clear(world, ground, hero)
 	world.scatter.follow(hero)
 	await _check_flat()
 	print("TERRAIN done fails=%d" % _fails)
@@ -1159,6 +1160,69 @@ func _waterline(world: Overworld, way: Vector3) -> Vector3:
 	while world.sea.depth_at(spot.x, spot.z) < 0.0 and spot.length() < 800.0:
 		spot += way * 0.5
 	return world.terrain.ground_at(spot)
+
+# That the walking camera never shows what lies under the ground: stood at spots round the
+# mountains' walls, in the dunes, against the tower, in the forest and by a pool, turned every way
+# and tilted from its lowest to its highest, it is never under the ground there, never inside rock
+# or a wall, never under the water, and nothing solid stands between it and the leader's head.
+func _check_camera_clear(world: Overworld, ground: Terrain, hero: PlayerBody) -> void:
+	var camera: WorldCamera = world.camera
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	var stood: Vector3 = hero.global_position
+	var bearing: float = camera.bearing
+	var tilted: float = camera.angle
+	var placed: int = 0
+	var wrong: PackedStringArray = []
+	for centre: Vector3 in [BASIN, ERG, Vector3.ZERO, FOREST, OASIS]:
+		for ring: float in [5.5, 12.0, 40.0]:
+			for step: int in range(8):
+				var spot: Vector3 = centre + Vector3.FORWARD.rotated(Vector3.UP,
+						TAU * float(step) / 8.0) * ring
+				if WaterBody.deepest_at(get_tree(), spot.x, spot.z).y > 0.0:
+					continue
+				hero.global_position = ground.ground_at(spot)
+				hero.reset_physics_interpolation()
+				for turn: float in [0.0, 90.0, 180.0, 270.0]:
+					for tilt: float in [WorldCamera.TILT_LEAST, WorldCamera.FRAMING.angle,
+							WorldCamera.TILT_MOST]:
+						camera.face(turn)
+						camera.pitch_to(tilt)
+						camera.jump_to_target()
+						placed += 1
+						var eye: Vector3 = camera.global_position
+						var why: String = _camera_fault(space, ground, eye, camera.focus)
+						if not why.is_empty():
+							wrong.append("%s at (%.0f, %.0f) turned %.0f tilted %.0f" % [why,
+									spot.x, spot.z, turn, tilt])
+	hero.global_position = stood
+	hero.reset_physics_interpolation()
+	camera.face(bearing)
+	camera.pitch_to(tilted)
+	camera.jump_to_target()
+	_expect(placed > 500 and wrong.is_empty(), "the camera never shows what lies under the ground, "
+			+ "inside rock or under the water, at %d places, turns and tilts: %d wrong %s"
+			% [placed, wrong.size(), wrong.slice(0, 3)])
+	pass
+
+# What is wrong with a camera at an eye looking at a leader's head, or nothing: under the ground,
+# inside something solid, under the water, or with something solid in between.
+func _camera_fault(space: PhysicsDirectSpaceState3D, ground: Terrain, eye: Vector3,
+		head: Vector3) -> String:
+	if eye.y < ground.height_at(eye.x, eye.z) + 0.1:
+		return "under the ground"
+	var inside: PhysicsPointQueryParameters3D = PhysicsPointQueryParameters3D.new()
+	inside.position = eye
+	inside.collision_mask = WorldCamera.ARM_MASK
+	if not space.intersect_point(inside, 1).is_empty():
+		return "inside something solid"
+	var water: Vector2 = WaterBody.deepest_at(get_tree(), eye.x, eye.z)
+	if water.y > 0.0 and eye.y < water.x:
+		return "under the water"
+	var between: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, head,
+			WorldCamera.ARM_MASK)
+	if not space.intersect_ray(between).is_empty():
+		return "behind something solid"
+	return ""
 
 # That the ground is never seen through: the sand's shader cuts no hole and no circle round the
 # party, which the camera's arm keeps clear of the ground instead (WorldCamera).

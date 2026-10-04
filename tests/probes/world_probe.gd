@@ -230,7 +230,9 @@ func _ready() -> void:
 	var hull: GeometryInstance3D = tower_prop.get_node("Walls") as GeometryInstance3D
 	hero.global_position = tower_prop.global_position \
 			- Walker.flat(camera.global_position - tower_prop.global_position).normalized() * 6.0
-	await _frames(40)
+	hero.reset_physics_interpolation()
+	camera.jump_to_target()
+	await _frames(2)
 	var held: float = camera.arm_length()
 	var sight: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 			camera.global_position, camera.focus)
@@ -241,8 +243,23 @@ func _ready() -> void:
 			"with the tower behind the leader the camera comes in on its arm, in front of the "
 			+ "wall, which is never faded: %.1f of %.1f m" % [held, camera.full_reach()])
 	_expect(hero.body.faded() < 1.0 if held < WorldCamera.NEAR_FADE else true,
-			"and the leader is faded while the arm is drawn in behind their head: %.2f"
+			"and the leader is faded only once the camera is all but inside their head: %.2f"
 			% hero.body.faded())
+	var against: Vector3 = Walker.flat(hero.global_position - tower_prop.global_position) \
+			.normalized()
+	hero.global_position = world.terrain.ground_at(tower_prop.global_position + against * 5.45)
+	hero.reset_physics_interpolation()
+	camera.face(rad_to_deg(atan2(-against.x, -against.z)))
+	camera.jump_to_target()
+	await _frames(2)
+	var head: Vector3 = hero.global_position + Vector3.UP * WorldCamera.FRAMING.pivot
+	var on_screen: Vector2 = camera.unproject_position(head)
+	_expect(not camera.is_position_behind(head)
+			and get_viewport().get_visible_rect().has_point(on_screen)
+			and camera.global_position.y < head.y + 0.3 and hero.body.faded() == 1.0,
+			"pressed against the tower with the camera on its side, the camera comes in to the "
+			+ "leader's face and looks at it, never over their head: %.2f m out, %.2f over it"
+			% [camera.arm_length(), camera.global_position.y - head.y])
 	_expect(WorldCamera.ARM_MASK & PhysicsLayers.BARRIERS == 0
 			and WorldCamera.ARM_MASK & PhysicsLayers.GROUND != 0,
 			"the arm stops at the ground and at anything solid, and passes the trees")

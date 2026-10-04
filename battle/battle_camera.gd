@@ -505,13 +505,18 @@ func _local(point: Vector3) -> Vector3:
 	var stage: Node3D = _stage()
 	return stage.to_local(point) if stage != null else point
 
-# Puts the camera at its eased seat with the shake applied, never under the ground, looking at
-# its eased aim. A fight on the dunes can put a seat inside a rise behind the party.
+# Puts the camera at its eased seat with the shake applied, never under the ground nor under
+# any water there, looking at its eased aim. A fight on the dunes can put a seat inside a rise
+# behind the party, or out over a pool beside it.
 func _place() -> void:
 	var shake: Vector3 = Vector3(sin(_clock * 1.7), cos(_clock * 2.3), sin(_clock * 1.3)) * _power
 	position = _eye + shake
 	if is_inside_tree():
 		var floor_height: float = GroundRay.point_below(get_world_3d(), global_position).y
+		var water: Vector2 = WaterBody.deepest_at(get_tree(), global_position.x,
+				global_position.z)
+		if water.y > 0.0:
+			floor_height = maxf(floor_height, water.x)
 		if global_position.y < floor_height + GROUND_CLEARANCE:
 			global_position.y = floor_height + GROUND_CLEARANCE
 	var stage: Node3D = _stage()

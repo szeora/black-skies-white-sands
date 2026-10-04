@@ -5,12 +5,15 @@ extends Camera3D
 # little over the leader, looking past their head so they stand low on the screen with the world
 # ahead of them, turned and tilted with the mouse or the right stick. Tilted down to look up, it
 # swings under toward the leader's feet and shows the sky. It rides a spring arm, as that game's
-# does: a ball swept from the leader out along the arm stops at the first solid thing in its way
-# (the ground, rock, anything built: `ARM_MASK`) and the camera sits there, in front of it, drawn
-# in at once and let back out slowly once the way is clear. Nothing solid is ever looked through
-# or faded. Trees are the one thing the arm passes, their trunks standing on a layer of their
-# own: a tree between the camera and the party is opened round them instead (sight.gdshaderinc,
-# fed by the Overworld).
+# does, turning about the leader's head (the framing's `pivot`): a ball swept from their head out
+# along the arm stops at the first solid thing in its way (the ground, rock, anything built:
+# `ARM_MASK`) and the camera sits there, in front of it, drawn in at once and let back out slowly
+# once the way is clear. As it comes in, what it looks at comes down from over their head to
+# their head itself, so a camera hemmed in by a wall ends close in front of them, looking at them,
+# never over their head. It never goes under the ground or under the water. Nothing solid is ever
+# looked through or faded. Trees are the one thing the arm passes, their trunks standing on a
+# layer of their own: a tree between the camera and the party is opened round them instead
+# (sight.gdshaderinc, fed by the Overworld).
 
 # =================================================================================================
 # ELEMENTS
@@ -29,11 +32,12 @@ const TILT_LEAST: float = -25.0
 const TILT_MOST: float = 60.0
 const HIGH_REACH: float = 1.25
 const ARM_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.GROUND
-const ARM_RADIUS: float = 0.4
-const ARM_LEAST: float = 0.5
+const ARM_RADIUS: float = 0.2
+const ARM_LEAST: float = 0.05
 const ARM_EASE: float = 2.0
-const NEAR_FADE: float = 1.5
+const NEAR_FADE: float = 0.2
 const NEAR_LEAST: float = 0.25
+const WATER_CLEARANCE: float = 0.25
 const PLACED_FIRST: int = -8
 
 # -------------------------------------------------------------------------------------------------
@@ -45,6 +49,7 @@ var angle: float = FRAMING.angle
 var bearing: float = FRAMING.bearing
 var distance: float = FRAMING.distance
 var lift: float = FRAMING.lift
+var pivot: float = FRAMING.pivot
 
 var target: Node3D = null
 var focus: Vector3 = Vector3.ZERO
@@ -69,7 +74,8 @@ func follow(one: Node3D) -> void:
 func jump_to_target() -> void:
 	if target != null:
 		focus = _aim()
-	_arm = _free_arm(_arm_way(), _reach())
+	var arm: Vector3 = _arm_vector()
+	_arm = _free_arm(arm.normalized(), arm.length())
 	_place()
 	pass
 
@@ -84,7 +90,7 @@ func arm_length() -> float:
 
 # How long the arm would stand at this tilt with nothing in its way.
 func full_reach() -> float:
-	return _reach()
+	return _arm_vector().length()
 
 # Turns the camera round its subject by a number of degrees (positive turns the view to the
 # right), easing there.
@@ -136,6 +142,8 @@ func _process(delta: float) -> void:
 	if target != null and is_instance_valid(target):
 		var aim: Vector3 = _aim()
 		focus = aim + (focus - aim) * exp(-EASE * delta)
+		if _buried(focus):
+			focus = aim
 	var turning: bool = _may_turn()
 	if turning:
 		var keen: float = Settings.camera_sensitivity
@@ -146,7 +154,8 @@ func _process(delta: float) -> void:
 	_hold_mouse(turning)
 	bearing = _turn_to + (bearing - _turn_to) * exp(-TURN_EASE * delta)
 	angle = _tilt_to + (angle - _tilt_to) * exp(-TURN_EASE * delta)
-	var free: float = _free_arm(_arm_way(), _reach())
+	var arm: Vector3 = _arm_vector()
+	var free: float = _free_arm(arm.normalized(), arm.length())
 	_arm = free if free < _arm else free + (_arm - free) * exp(-ARM_EASE * delta)
 	_place()
 	_fade_subject()
@@ -172,11 +181,12 @@ func _exit_tree() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The point the camera looks at: where the subject is drawn this frame, lifted, held inside the
-# bounds. Walkers move on physics steps and are drawn between them, so following their physics
-# position would judder at any frame rate that is not the physics rate.
+# The point the arm turns about: the subject's head where they are drawn this frame (higher on
+# a mount), held inside the bounds. Walkers move on physics steps and are drawn between them, so
+# following their physics position would judder at any frame rate that is not the physics rate.
 func _aim() -> Vector3:
-	var at: Vector3 = target.get_global_transform_interpolated().origin + Vector3.UP * lift
+	var at: Vector3 = target.get_global_transform_interpolated().origin \
+			+ Vector3.UP * (pivot + _seat_height())
 	if bounds.has_area():
 		at.x = clampf(at.x, bounds.position.x, bounds.end.x)
 		at.z = clampf(at.z, bounds.position.y, bounds.end.y)
@@ -199,10 +209,28 @@ func _may_turn() -> bool:
 	var body: PlayerBody = target as PlayerBody
 	return body == null or not body.is_frozen()
 
-# Fades the leader the camera follows while its arm is drawn in close behind their head (from
-# `NEAR_FADE` in, down to `NEAR_LEAST` of them at the arm's least), so a wall at their back never
-# fills the screen with the inside of their body; whole again once the arm is let out. It writes
-# only when what it wants has changed, and only on a leader it follows.
+# Whether a point lies inside something solid the arm stops at: an eased focus trailing a leader
+# round the corner of a rock can cut into it, and an arm swept from inside a rock passes through
+# it unseen, so a buried focus is put back on the leader's head at once.
+func _buried(point: Vector3) -> bool:
+	if not is_inside_tree():
+		return false
+	var probe: PhysicsPointQueryParameters3D = PhysicsPointQueryParameters3D.new()
+	probe.position = point
+	probe.collision_mask = ARM_MASK
+	return not get_world_3d().direct_space_state.intersect_point(probe, 1).is_empty()
+
+# How much higher than on foot the leader's head is carried: a rider's seat on their mount.
+func _seat_height() -> float:
+	var leader: PlayerBody = target as PlayerBody
+	if leader == null or not is_instance_valid(leader) or leader.body == null:
+		return 0.0
+	return leader.body.lift()
+
+# Fades the leader the camera follows while its arm has come in so close it is all but inside
+# their head (from `NEAR_FADE` in, down to `NEAR_LEAST` of them at the arm's least): only where
+# nothing at all is left between their head and a wall; whole again once the arm is let out. It
+# writes only when what it wants has changed, and only on a leader it follows.
 func _fade_subject() -> void:
 	var leader: PlayerBody = target as PlayerBody
 	if leader == null or not is_instance_valid(leader) or leader.body == null:
@@ -217,11 +245,22 @@ func _fade_subject() -> void:
 	leader.body.set_alpha(wanted)
 	pass
 
-# Puts the camera at the end of its arm, at the current angle and bearing, looking at the focus.
+# Puts the camera on its arm, as far out as it stands, looking where the framing looks: `lift`
+# over the leader's feet at the arm's full reach, coming down to their head as the arm comes in,
+# so the camera always looks the same way and a short arm looks at them, never past them.
 func _place() -> void:
-	global_position = focus + _arm_way() * _arm
-	look_at(focus, Vector3.UP)
+	var arm: Vector3 = _arm_vector()
+	var share: float = clampf(_arm / maxf(arm.length(), 0.001), 0.0, 1.0)
+	global_position = focus + arm * share
+	var looked_at: Vector3 = focus + Vector3.UP * (lift - pivot) * share
+	if global_position.distance_to(looked_at) > 0.01:
+		look_at(looked_at, Vector3.UP)
 	pass
+
+# The whole arm, from the leader's head to where the camera stands with nothing in its way: up
+# to the height the framing looks from, and out along the current angle and bearing.
+func _arm_vector() -> Vector3:
+	return Vector3.UP * (lift - pivot) + _arm_way() * _reach()
 
 # The way out from the focus the arm runs, at the current angle and bearing.
 func _arm_way() -> Vector3:
@@ -237,10 +276,12 @@ func _reach() -> float:
 	return distance * lerpf(1.0, HIGH_REACH, smoothstep(FRAMING.angle, TILT_MOST, angle))
 
 # How far out along a way the arm may reach, up to a length, before something solid stops it: a
-# ball as wide as the camera needs clear round it, swept out from the focus, so the camera never
-# sits in the ground or a wall nor near enough to one to look through it; and a thin ray along
-# the arm as well, since a ball that already touches something where it starts (the leader with
-# their back to a wall) passes through it unseen, the way Jolt sweeps a shape.
+# ball as wide as the camera needs clear round it, swept out from the leader's head, so the
+# camera never sits in the ground or a wall nor near enough to one to look through it; a thin ray
+# along the arm as well, since a ball that already touches something where it starts (the leader
+# with their back to a wall) passes through it unseen, the way Jolt sweeps a shape; and short of
+# any water's surface, so it never looks up from under a pool or the sea. It never comes in past
+# what stopped it, however close that is.
 func _free_arm(way: Vector3, length: float) -> float:
 	if not is_inside_tree():
 		return length
@@ -257,4 +298,18 @@ func _free_arm(way: Vector3, length: float) -> float:
 	var hit: Dictionary = space.intersect_ray(ray)
 	if not hit.is_empty():
 		free = minf(free, focus.distance_to(hit.get("position") as Vector3) - ARM_RADIUS)
+	free = minf(free, _above_water(way, free))
 	return clampf(free, ARM_LEAST, length)
+
+# How far out along a way the arm may reach before it would dip under the water lying under its
+# end, by `WATER_CLEARANCE`: as far as asked where no water is, or where the leader's head is
+# under the water already.
+func _above_water(way: Vector3, length: float) -> float:
+	if way.y >= 0.0 or not is_inside_tree():
+		return length
+	var end: Vector3 = focus + way * length
+	var water: Vector2 = WaterBody.deepest_at(get_tree(), end.x, end.z)
+	var floor_height: float = water.x + WATER_CLEARANCE
+	if water.y <= 0.0 or end.y >= floor_height or focus.y <= floor_height:
+		return length
+	return (focus.y - floor_height) / -way.y
