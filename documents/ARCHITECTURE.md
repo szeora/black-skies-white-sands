@@ -2627,10 +2627,24 @@ the code and the data is the source language, and no translation ships yet. The 
   trunk reads red under the moon. Beaches outside the desert are pale pebbles, small and close.
 - **Prints in the sand** (`SandMarks`, `world/terrain/sand_marks.gd`, after Journey's detail map).
   A `ScrollingField` 48 m across in 1024² cells follows the leader, or a fight's middle while one
-  is staged, and every figure's feet press it: `Avatar.feet()` reads the heel and toe bones of the
-  humanoid skeleton, and a foot that lifts and comes down again on dry sand presses an oval dent
-  the shape of a foot, pointing the way the foot does, with the sand it pushed aside heaped in a low
-  rim, and kicks up sand fanned forward the way the foot pointed, by manual particle emission: a
+  is staged, and every foot on it presses it — a person's, and a mount's, a companion's or a
+  shape's: `Avatar.feet()` reads the heel and toe bones of the humanoid skeleton, `Creature.feet()`
+  the four feet of the animal kit's rigs (`FF.L`, `FF.R`, `FFB.L`, `FFB.R`). **A foot comes down**
+  (`_came_down()`) when it has lifted over the ground under it and comes back within a few
+  centimetres of it — measured against the ground itself, not the body (which bobs as it runs),
+  by the lowest point of the foot (a runner lands on the ball of it, the heel never under 13 cm),
+  and by height alone, since feet slide a little in their stride whenever a clip is stretched to
+  how fast its body is carried (a sprint, a mount catching up), which a test of a still foot both
+  missed and stamped twice. A person prints only while they walk or run (`Avatar.motion`: no
+  prints in a dash, a slide or the air), an oval dent the shape of a foot pointing the way it does
+  (the way they face when the foot stands too steep to say); a beast a round print the size and
+  depth its `Beast` gives (`print_size`, `print_depth`: a horse's hoof, a lion's paw, a stag's
+  slot, placeholders), pointing the way it faces. On a floor over the ground nothing comes down on
+  the sand. **Prints that overlap merge** into one hollow: the deeper dent wins where they meet,
+  and a rim is heaped only where the sand is not already pressed, never inside another print,
+  which used to leave a stamp of rims inside the dents where the party walked in each other's
+  steps. Each print, with the sand it pushed aside heaped in a low
+  rim, kicks up sand fanned forward the way the foot pointed, by manual particle emission: a
   faint puff of dust (`Puffs`) and a spray of grains (`Grains`) that arc up, fall back under
   gravity and come to rest on the sand round the print (a heightfield collider following the
   camera), then fade. So prints follow the animations — walking, running, lunging in a fight — not

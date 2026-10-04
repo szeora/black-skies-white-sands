@@ -24,5 +24,7 @@ clips = Dictionary[StringName, String]({
 &"swim": "Walk"
 })
 swim_sunk = 0.95
+print_size = Vector2(0.06, 0.04)
+print_depth = 0.75
 seat_bone = &"Torso2"
 seat_rise = 0.0

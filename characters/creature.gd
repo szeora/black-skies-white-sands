@@ -12,6 +12,8 @@ extends Node3D
 # ELEMENTS
 # =================================================================================================
 
+const GROUP: StringName = &"creatures"
+const FEET: Array[StringName] = [&"FF.L", &"FF.R", &"FFB.L", &"FFB.R"]
 const WALK_FROM: float = 0.3
 const PACE_EASE: float = 8.0
 const BLEND_TIME: float = 0.2
@@ -36,6 +38,7 @@ var afloat: bool = false
 var _player: AnimationPlayer = null
 var _skeleton: Skeleton3D = null
 var _seat: int = -1
+var _feet: PackedInt32Array = PackedInt32Array()
 var _pace: float = 0.0
 var _last: Vector3 = Vector3.INF
 var _busy: int = 0
@@ -61,6 +64,7 @@ func wear(kind: Beast) -> void:
 	_player = null
 	_skeleton = null
 	_seat = -1
+	_feet = PackedInt32Array()
 	_paints.clear()
 	_colours.clear()
 	_meshes.clear()
@@ -84,6 +88,13 @@ func wear(kind: Beast) -> void:
 	var bones: Array[Node] = figure.find_children("*", "Skeleton3D", true, false)
 	_skeleton = bones[0] as Skeleton3D if not bones.is_empty() else null
 	_seat = _skeleton.find_bone(kind.seat_bone) if _skeleton != null else -1
+	if _skeleton != null:
+		for called: StringName in FEET:
+			var bone: int = _skeleton.find_bone(called)
+			if bone < 0:
+				_feet = PackedInt32Array()
+				break
+			_feet.append(bone)
 	if _player != null:
 		for called: StringName in LOOPS:
 			var clip: StringName = _clip(called)
@@ -93,6 +104,21 @@ func wear(kind: Beast) -> void:
 	set_alpha(_faded)
 	_step()
 	pass
+
+# Where its four feet are in the world, the forefeet then the hind; empty afloat, or for a
+# model without them (the four feet of the animal kit's rigs are named `FEET`).
+func feet() -> PackedVector3Array:
+	var found: PackedVector3Array = PackedVector3Array()
+	if _skeleton == null or _feet.size() < FEET.size() or afloat:
+		return found
+	for bone: int in _feet:
+		found.append(_skeleton.global_transform * _skeleton.get_bone_global_pose(bone).origin)
+	return found
+
+# The way it faces on the ground.
+func facing() -> Vector3:
+	var ahead: Vector3 = -global_basis.z
+	return Vector3(ahead.x, 0.0, ahead.z).normalized()
 
 # Where a rider sits, in the world: over the bone that carries the saddle as the gait moves it,
 # or over the creature's feet at its seat's height without one.
@@ -175,6 +201,11 @@ func flash(color: Color) -> void:
 # =================================================================================================
 # HOOKS
 # =================================================================================================
+
+# Joins the creatures the sand looks for feet among.
+func _enter_tree() -> void:
+	add_to_group(GROUP)
+	pass
 
 # Measures how fast the creature is going, as drawn, and stands, walks, runs or swims it to
 # match, bobbing on the water while it is afloat.

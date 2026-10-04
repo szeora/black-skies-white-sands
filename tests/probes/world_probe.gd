@@ -567,11 +567,32 @@ func _check_prints(world: Overworld) -> void:
 	await _frames(20)
 	var marks: SandMarks = world.sand_marks
 	marks.pending().clear()
+	marks.footprints = 0
+	marks.hoofprints = 0
 	Input.action_press(&"move_right")
 	await _frames(90)
 	Input.action_release(&"move_right")
 	var on_sand: int = floori(float(marks.pending().size()) / float(SandMarks.PRINT_FLOATS))
+	var walked: Vector2i = Vector2i(marks.footprints, marks.hoofprints)
 	marks.pending().clear()
+	hero.global_position = world.terrain.ground_at(Vector3(20.0, 0.0, 40.0))
+	await _frames(20)
+	marks.pending().clear()
+	var counted: Vector2i = Vector2i(marks.footprints, marks.hoofprints)
+	Input.action_press(&"dash")
+	Input.action_press(&"move_right")
+	await _frames(90)
+	Input.action_release(&"move_right")
+	Input.action_release(&"dash")
+	var ran: Vector2i = Vector2i(marks.footprints, marks.hoofprints) - counted
+	marks.pending().clear()
+	print("prints walking %s, running %s (people, beasts)" % [walked, ran])
+	_expect(float(ran.x) >= float(walked.x) * 0.75 and ran.x >= 8,
+			"running leaves a print at every footfall as walking does: %d running, "
+			% ran.x + "%d walking" % walked.x)
+	_expect(walked.y >= 4 and ran.y >= 4,
+			"and the mounts and the animals beside the party press hoof and paw prints too: %d, %d"
+			% [walked.y, ran.y])
 	var pool: WaterBody = world.inland.get_node("Pool1") as WaterBody
 	var shallow: Vector3 = pool.global_position
 	while pool.depth_at(shallow.x, shallow.z) > 0.4:
