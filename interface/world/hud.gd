@@ -154,11 +154,14 @@ func _ready() -> void:
 # =================================================================================================
 
 # The pause menu opening or closing: while it is open the corner map and the Sora stand over it,
-# fitted into its overlay, and the prompt and the news step aside.
+# fitted into its overlay, the prompt and the news step aside, and the notices of what was just
+# taken are put away for good: what was taken is in the bag the menu opens on.
 func _on_pause_shown(open: bool) -> void:
 	layer = OVER_PAUSE if open else _rest_layer
 	cue.visible = not open and not _cue_text.is_empty()
 	_news.visible = not open
+	if open:
+		Widgets.clear(notices)
 	_on_pause_covered(false)
 	pass
 

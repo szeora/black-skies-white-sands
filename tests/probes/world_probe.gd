@@ -314,6 +314,13 @@ func _ready() -> void:
 	hero.interacted.emit()
 	await _frames(6)
 	_expect(GameState.save_data.inventory.holds(charm) == 1, "no double count")
+	world.hud.notice_item(charm, 1)
+	PauseMenu.open()
+	await _frames(4)
+	_expect(world.hud.notices.get_child_count() == 0,
+			"opening the pause menu puts the notices of what was taken away")
+	PauseMenu.close()
+	await _frames(4)
 	await _frames(roundi((WorldHud.NOTICE_IN + WorldHud.NOTICE_HOLD + WorldHud.NOTICE_FADE)
 			* 60.0) + 20)
 	_expect(world.hud.notices.get_child_count() == 0, "and the notices fade away after a while")

@@ -1641,7 +1641,8 @@ World (Node3D)
   it** (Roberto, October 2026): coming within reach offers it on the interact key ("Take Ring of
   Might and 1 more", `cue()`; `neared` / `left`, ahead of a companion's banter), and the key takes
   it all, once by key (`SaveData.stow()`), a notice an article sliding in down the left of the
-  screen (`WorldHud.notice_item()`).
+  screen (`WorldHud.notice_item()`); opening the pause menu puts them all away, since what was
+  taken is in the bag it opens on.
 - **`TowerStation`** (`world/tower/tower_station.tscn`) is an `Area3D` reach box with a tinted plinth and a floating
   name; the world's tower door hides both.
 - **Sight.** Packs and relics fade in within the PlayerBody's `sight` (24 m) over an 8 m band, and
