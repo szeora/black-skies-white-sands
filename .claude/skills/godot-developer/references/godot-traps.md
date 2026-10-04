@@ -253,6 +253,12 @@ place.
   MultiMesh square appears at once. Lay cells a lead beyond what is drawn (on a worker thread),
   keep them hidden until they come within reach, and dither every kind away over the last part of
   its reach round the player, so instances fade in as the player nears them.
+- **A per-pixel dither shows as a grid once the 3D is drawn below the screen's resolution** (FSR,
+  a render scale): each threshold cell is scaled up into a visible screen of squares, and an
+  ordered 4 x 4 Bayer pattern shows its sixteen cells even at full size. For geometry that thins
+  away (foliage opening round the player), cut against a noise laid in the world instead, a few
+  clumps to the metre: it dissolves leaf by leaf and never shows the pixel grid. Keep a per-pixel
+  threshold (interleaved gradient noise beats Bayer) for far fades nobody looks at closely.
 - **A see-through cut worked out over the map misses what stands overhead**: a canopy over the
   player is level with them on the map, so a test of "nearer the camera than the player" there
   never cuts it. Measure along the 3D line from the camera to the player (a cone round it), which
