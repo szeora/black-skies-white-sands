@@ -5,7 +5,6 @@ extends Node3D
 # ELEMENTS
 # =================================================================================================
 
-signal glanced(record: Character)
 signal approached(resident: Resident)
 signal departed(resident: Resident)
 
@@ -23,7 +22,6 @@ const ARRIVE: float = 0.25
 # -------------------------------------------------------------------------------------------------
 
 @onready var body: Avatar = %Body
-@onready var touch: Area3D = %Touch
 @onready var near: Area3D = %Near
 
 var record: Character = null
@@ -67,10 +65,8 @@ func hold(on: bool, toward: Vector3 = Vector3.ZERO) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the hover card and the two proximity areas that open and close a talk.
+# Wires the area round them that opens and closes a talk as the party comes and goes.
 func _ready() -> void:
-	touch.mouse_entered.connect(func() -> void: glanced.emit(record))
-	touch.mouse_exited.connect(func() -> void: glanced.emit(null))
 	near.body_entered.connect(func(other: Node3D) -> void:
 			if other is PlayerBody:
 				approached.emit(self))

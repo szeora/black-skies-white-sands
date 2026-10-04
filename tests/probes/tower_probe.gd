@@ -96,7 +96,6 @@ func _ready() -> void:
 	_expect(roamers > 0 and roamers < tower.folk.get_child_count(),
 			"some walk about today and some stay put: %d roam" % roamers)
 	_expect(tower.camera.current and tower.camera.target == tower.player, "the eye follows indoors")
-	_expect(get_viewport().physics_object_picking, "the hall picks what the mouse is over")
 	tower.party_panel.closed.emit()
 	await _frames(2)
 	_expect(not tower.party_panel.visible and not tower.player.is_frozen(),
@@ -106,17 +105,8 @@ func _ready() -> void:
 		if child != waiting:
 			(child as Resident).set_process(false)
 			(child as Resident).global_position += Vector3(0.0, 0.0, 400.0)
-	var glimpsed: Array[Character] = []
-	waiting.glanced.connect(func(one: Character) -> void: glimpsed.append(one))
-	tower.player.global_position = waiting.global_position + Vector3(-3.0, 0.0, -3.0)
-	await _frames(30)
-	var over: InputEventMouseMotion = InputEventMouseMotion.new()
-	over.position = tower.camera.unproject_position(waiting.global_position + Vector3.UP)
-	over.global_position = over.position
-	get_viewport().push_input(over)
-	await _frames(4)
-	_expect(glimpsed.has(guard) and tower.tooltip.called.text == guard.display_name,
-			"hovering a resident brings up their card")
+	_expect(not get_viewport().physics_object_picking,
+			"nothing in the hall answers the mouse: no card comes up over a resident")
 	tower.player.global_position = waiting.global_position + Vector3(1.2, 0.0, 0.0)
 	await _frames(6)
 	_expect(tower.hud.prompt_text().contains("Talk to %s" % guard.display_name),
@@ -130,6 +120,14 @@ func _ready() -> void:
 	_expect(talk.called.text == guard.display_name and talk.words.text.contains(guard.display_name)
 			and talk.plates.alignment == BoxContainer.ALIGNMENT_END,
 			"the guest speaks first, named on the right: '%s'" % talk.words.text)
+	var plate: Control = talk.called.get_parent().get_parent() as Control
+	_expect(talk.plates.find_children("*", "TextureRect", true, false).is_empty()
+			and talk.called.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER
+			and talk.epithet.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER
+			and is_equal_approx(talk.called.size.x, talk.epithet.size.x)
+			and talk.called.size.x <= plate.size.x,
+			"the plate carries no portrait, the name and the cognomen centred on it")
+	_expect(talk.keys.get_child_count() == 4, "and the keys that turn the talk are named below")
 	_press(&"interact")
 	await _frames(2)
 	_expect(talk.called.text == save_data.leader().display_name
@@ -228,7 +226,6 @@ func _ready() -> void:
 	_expect(world != null
 			and world.player.global_position.distance_to(world.home.global_position) < 1.0,
 			"leaving the tower puts the commander at the door")
-	_expect(not get_viewport().physics_object_picking, "and picking is off again outside")
 	var journey: String = GameState.save_data.journey
 	var autos: Array[SaveEntry] = SaveManager.entries(journey).filter(
 			func(entry: SaveEntry) -> bool: return entry.kind == SaveEntry.Kind.AUTO)

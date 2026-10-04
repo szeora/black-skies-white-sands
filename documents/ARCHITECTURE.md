@@ -1652,8 +1652,7 @@ the fight (§15a).
 
 Collision layers, named in `project.godot` and once in code, in `PhysicsLayers`
 (`core/physics_layers.gd`), so no script spells a bit by hand: **1** World (the tower and its
-floors), **2** PlayerBody, **3** Roamers, **4** Followers, **5** Pickable (residents, for the mouse),
-**6** Ground (the terrain and the shore, §15a). Walkers mask World and Ground; station and relic
+floors), **2** PlayerBody, **3** Roamers, **4** Followers, **6** Ground (the terrain and the shore, §15a). Walkers mask World and Ground; station and relic
 areas watch the PlayerBody only. `GroundRay` (`core/ground_ray.gd`) is the one ray anything casts
 to find the ground under a point — a battle's units, borders and camera — so a fight stands on
 whatever the Ground layer holds.
@@ -2218,13 +2217,14 @@ horizon over a `WorldBoundaryShape3D`; that is what `battle.tscn` stands on when
 ## 16. The tower — `world/tower/`
 
 A 40 × 20 m hall on two floors, with four `TowerStation`s, the Healer (an `Npc` hosted by an
-`NpcHost`, as in the loft) and everyone on the roster who is not marching milling about as `Resident`s (hovering one shows
-its sheet in the `Tooltip` card). The far walls (north and west) stand 6 m tall; the near two are low
+`NpcHost`, as in the loft) and everyone on the roster who is not marching milling about as `Resident`s. The far walls (north and west) stand 6 m tall; the near two are low
 curbs so the camera sees in, the Hades way, while all four still collide. A dark interior
 `Environment` and one warm directional light replace the night. The same `PlayerBody`, `FollowerGroup` and
 `WorldCamera` walk it — the Eye closer (33 m) and held inside the hall by `bounds`. Residents are `Avatar`s
-tinted by class, picked by the mouse through `Viewport.physics_object_picking`, which the tower turns
-on while it is loaded and off when it leaves.
+tinted by class. **Nothing in the 3D scene answers the mouse** (`physics/common/enable_object_picking`
+is off in `project.godot`): the pointer is hidden while the party walks and belongs to the
+interface, so the card that once came up over a resident under it is gone (October 2026; it
+stuck on screen when the pause overlay was closed with the pointer over someone).
 
 **Talking.** Each `Resident` has a 2 m `Near` sphere; walking into it offers "E    Talk to *name*"
 (a station, when both are in reach, wins). Interact freezes the PlayerBody, holds the resident facing
@@ -2286,7 +2286,6 @@ placeholders waiting for what goes in them.
 | The aim | Battle (`BattleHud._on_picked`) | Once an action is taken up the command screen steps aside whole: only the aim is left — the lit targets, the mark on the chest of whoever it lands on, and along the foot its keys, named for the device in hand ("A and D choose the target    E or 1 again to confirm    Q to go back"). Nothing previews what the action will do. Down brings the page back, as it was |
 | Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Aeron defies!") |
 | `WorldHud` | World, tower, loft | The Sora at the bottom right (a gold coin and the figure), the prompt box (`prompt()`: **the interact key on its pill** beside what it does, the words for the device in hand; a prompt that is no interaction, the dark stair's, has no pill), a news line ("Gwendolyn joins you"), the corner map, and **the notices of what was just taken** at the bottom left (`notice_item()`: every one `NOTICE_WIDE` 440 px wide, the article's picture, or its stand-in, `Widgets.item_picture()`, then its name and how many on one line; one under the other, each fading after `NOTICE_HOLD` 3 s). **No day and no count of what is carried** (Roberto, October 2026). While the pause menu is open the map and the Sora stand over its overlay (`PauseMenu.shown`, the HUD's `layer` raised over it), and step aside whenever a page or a panel covers the screen (`PauseMenu.covered`) |
-| `Tooltip` | Tower | Hover card for a resident |
 | `ResultScreen` | Battle | Victory, Defeat or Game Over; rounds, foes down, Sora won, fallen, who returns, goals, and every scar taken |
 | `PartyPanel` / `TowerPanel` / `RestPanel` | Tower | Party, upgrades, rest |
 | `ServicePanel` | World, loft (`interface/panels/service.gd`) | What an NPC does after the talk: the Healer lists the scarred and heals them, the Smith lists every ring with what raising it costs, the Merchant lists its stock with prices |
@@ -2480,12 +2479,13 @@ designer can edit; choices, flags and quests are the next step (roadmap §2).
 
 **The look is Hades'.** `Conversation` (a `CanvasLayer`) draws the words in a box in the middle
 of the foot of the screen, narrower than it, so the two figures stand in full view at either side,
-the speaker's name and epithet (with the portrait) on a plate of sand just above it — on the left for the
-Dreamer, on the right for the guest — and two **`DialogueBust`s**, framed close from the waist up (`distance`, `height`): `SubViewport`s with their own 3D world,
+the speaker's name and epithet, each centred on a plate of sand just above it — on the left for the
+Dreamer, on the right for the guest, and with no portrait, since the figures stand beside it — and two **`DialogueBust`s**, framed close from the waist up (`distance`, `height`): `SubViewport`s with their own 3D world,
 a camera, a light and a `Avatar`, the Dreamer on the left turned toward the guest on the right. The
 one speaking is lit, the other dimmed, and each line makes the speaker's figure react to its mood
 (`Avatar.react()`: a hop, a shudder or a nod — placeholders for the models' reaction animations).
-Interact, the left mouse button or Enter advance; `cancel` leaves; the last line closes it.
+Interact, the left mouse button or Enter advance; `cancel` leaves; the last line closes it, and
+the keys for both are named under the box as the device in hand calls them (`_name_keys()`).
 
 ---
 
@@ -3208,7 +3208,8 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   prompts, the party mustering on the floor, only its people and on foot (no mount, no animal
   indoors), the whole roster in the PartyPanel, the party cap and
   the locked leader, a stood-down marcher waiting at the tower in their colours, residents on the
-  grid, the hover card, a talk with the Dreamer on the left and the guest on the right, the Healer
+  grid, nothing answering the mouse, a talk with the Dreamer on the left and the guest on the right
+  (no portrait on its plate, the name and the cognomen centred, its keys named), the Healer
   in the hall offering her talk and then her service and taking a scar, the Eye held
   inside the hall, raising the tower for Sora and opening the stair, the party walking up and down
   it; up there the Merchant's talk opening the shop and a purchase paid for, a ring put on and
@@ -3322,7 +3323,6 @@ interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_
              widgets/ (Pips, Badge, PromptButton)  marks/ (the theme's SVG shapes)
              battle/      hud.gd/.tscn  turn_strip.gd  command_screen.gd  menu_entry.gd
                           action_card.gd  party_cards.gd  glossary.gd  target_mark.gd
-                          tooltip.gd/.tscn
              world/       hud.gd/.tscn  map.gd  map_mark.gd
              screens/     title.gd/.tscn (the title, over the world)  result.gd/.tscn
              panels/      party  tower  rest  new_game  service (.gd/.tscn)

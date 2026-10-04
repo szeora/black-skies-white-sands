@@ -21,15 +21,15 @@ msgstr ""
 msgid "  KO"
 msgstr ""
 
-#: battle/battle.gd:260
+#: battle/battle.gd:259
 msgid " on %s"
 msgstr ""
 
-#: battle/battle.gd:262
+#: battle/battle.gd:261
 msgid " on every enemy"
 msgstr ""
 
-#: battle/battle.gd:548
+#: battle/battle.gd:547
 msgid "%d %s burst on %s"
 msgstr ""
 
@@ -89,11 +89,11 @@ msgstr ""
 msgid "%s  %d %s burst"
 msgstr ""
 
-#: battle/battle.gd:553
+#: battle/battle.gd:552
 msgid "%s %s on %s"
 msgstr ""
 
-#: battle/battle.gd:546
+#: battle/battle.gd:545
 msgid "%s BURST %d"
 msgstr ""
 
@@ -121,11 +121,11 @@ msgstr ""
 msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
 msgstr ""
 
-#: battle/battle.gd:489
+#: battle/battle.gd:488
 msgid "%s falls"
 msgstr ""
 
-#: battle/battle.gd:379
+#: battle/battle.gd:378
 msgid "%s is Broken"
 msgstr ""
 
@@ -169,11 +169,11 @@ msgstr ""
 msgid "%s to go back"
 msgstr ""
 
-#: battle/battle.gd:266
+#: battle/battle.gd:265
 msgid "%s uses %s%s"
 msgstr ""
 
-#: battle/battle.gd:264
+#: battle/battle.gd:263
 msgid "%s uses %s, empowered,%s"
 msgstr ""
 
@@ -801,7 +801,7 @@ msgstr ""
 msgid "Cleric Action III"
 msgstr ""
 
-#: world/tower/tower.gd:103
+#: world/tower/tower.gd:96
 msgid "Climb to the second floor"
 msgstr ""
 
@@ -829,7 +829,7 @@ msgstr ""
 msgid "Consumables"
 msgstr ""
 
-#: interface/screens/result.gd:43 interface/screens/result.tscn:48 interface/screens/title.gd:369
+#: interface/screens/result.gd:43 interface/screens/result.tscn:48 interface/screens/title.gd:370
 msgid "Continue"
 msgstr ""
 
@@ -1105,10 +1105,6 @@ msgstr ""
 msgid "Dusk"
 msgstr ""
 
-#: interface/dialogue/conversation.tscn:136
-msgid "E or click to continue    Backspace to leave"
-msgstr ""
-
 #: characters/entity.gd:748
 msgid "ENDURES"
 msgstr ""
@@ -1249,7 +1245,7 @@ msgstr ""
 msgid "Eviscerate"
 msgstr ""
 
-#: interface/screens/title.gd:374
+#: interface/screens/title.gd:375
 msgid "Exit"
 msgstr ""
 
@@ -1367,10 +1363,6 @@ msgstr ""
 
 #: interface/settings/looks.tscn:12
 msgid "Graphics"
-msgstr ""
-
-#: world/terrain/flora/grass.tres:7
-msgid "Grass"
 msgstr ""
 
 #: actions/library/items/grenade_blast.tres:16 items/library/grenade.tres:8
@@ -1741,7 +1733,7 @@ msgstr ""
 msgid "Load"
 msgstr ""
 
-#: interface/screens/title.gd:372
+#: interface/screens/title.gd:373
 msgid "Load Game"
 msgstr ""
 
@@ -1921,7 +1913,7 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:434
+#: core/settings.gd:427
 msgid "Mouse %d"
 msgstr ""
 
@@ -1953,7 +1945,7 @@ msgstr ""
 msgid "Neither are the Nightmares."
 msgstr ""
 
-#: interface/screens/title.gd:370
+#: interface/screens/title.gd:371
 msgid "New Game"
 msgstr ""
 
@@ -2549,7 +2541,7 @@ msgstr ""
 msgid "Raise the tower"
 msgstr ""
 
-#: world/tower/tower.gd:104
+#: world/tower/tower.gd:97
 msgid "Raise the tower to open the floor above"
 msgstr ""
 
@@ -2717,7 +2709,7 @@ msgstr ""
 msgid "STR"
 msgstr ""
 
-#: characters/attributes.gd:91
+#: characters/attributes.gd:87
 msgid "STR %d  DEX %d  INT %d  PSY %d"
 msgstr ""
 
@@ -2793,7 +2785,7 @@ msgstr ""
 msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, laying 1 Blood with every bite, and the target deals a quarter less to anyone but you."
 msgstr ""
 
-#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:373
+#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:374
 msgid "Settings"
 msgstr ""
 
@@ -3021,7 +3013,7 @@ msgstr ""
 msgid "Takes the last stack off every ally, and restores 3 Life to each of them for every stack taken."
 msgstr ""
 
-#: world/npc.gd:41 world/tower/tower.gd:166
+#: world/npc.gd:41 world/tower/tower.gd:158
 msgid "Talk to %s"
 msgstr ""
 
@@ -3037,7 +3029,7 @@ msgstr ""
 msgid "Texture filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:343 interface/screens/title.gd:386
+#: interface/saves/save_browser.gd:343 interface/screens/title.gd:387
 msgid "That save could not be read."
 msgstr ""
 
@@ -3149,7 +3141,7 @@ msgstr ""
 msgid "The share of every blow the bearer ignores."
 msgstr ""
 
-#: world/tower/tower.gd:231
+#: world/tower/tower.gd:223
 msgid "The stair is dark.  Raise the tower first."
 msgstr ""
 
@@ -3589,6 +3581,10 @@ msgstr ""
 msgid "closes"
 msgstr ""
 
+#: interface/dialogue/conversation.gd:112
+msgid "continues"
+msgstr ""
+
 #: actions/records/condition_change.gd:66
 msgid "gains"
 msgstr ""
@@ -3599,6 +3595,10 @@ msgstr ""
 
 #: actions/types/ability.gd:398
 msgid "half {attribute}"
+msgstr ""
+
+#: interface/dialogue/conversation.gd:113
+msgid "leaves"
 msgstr ""
 
 #: interface/pause/tabs/map.gd:143
@@ -3613,7 +3613,7 @@ msgstr ""
 msgid "no pins yet"
 msgstr ""
 
-#: core/save_manager.gd:343 core/save_manager.gd:348 interface/saves/save_browser.gd:145
+#: core/save_manager.gd:276 core/save_manager.gd:281 interface/saves/save_browser.gd:145
 msgid "nobody"
 msgstr ""
 
@@ -3665,7 +3665,7 @@ msgstr ""
 msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:430
+#: core/settings.gd:423
 msgid "unbound"
 msgstr ""
 

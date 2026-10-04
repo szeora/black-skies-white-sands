@@ -13,10 +13,10 @@ signal closed()
 @onready var left: DialogueBust = %Left
 @onready var right: DialogueBust = %Right
 @onready var plates: HBoxContainer = %Plates
-@onready var face: TextureRect = %Face
 @onready var called: Label = %Called
 @onready var epithet: Label = %Epithet
 @onready var words: Label = %Words
+@onready var keys: HBoxContainer = %Keys
 
 var dreamer: Character = null
 var guest: Character = null
@@ -38,6 +38,7 @@ func open(one: Character, other: Character, spoken: Dialogue) -> void:
 	_opened = Engine.get_process_frames()
 	left.seat(one)
 	right.seat(other)
+	_name_keys()
 	root.show()
 	next_line()
 	pass
@@ -59,7 +60,6 @@ func next_line() -> void:
 	var speaker: Character = dreamer if ours else guest
 	called.text = speaker.display_name
 	epithet.text = speaker.epithet()
-	face.texture = speaker.portrait_image()
 	words.text = talk.spoken(line, dreamer, guest)
 	plates.alignment = BoxContainer.ALIGNMENT_BEGIN if ours else BoxContainer.ALIGNMENT_END
 	left.speak(ours)
@@ -80,9 +80,11 @@ func close() -> void:
 # HOOKS
 # =================================================================================================
 
-# Starts hidden. Keeps its focus alive (FocusKeeper).
+# Starts hidden, names its keys again whenever the device in hand changes, and keeps its focus
+# alive (FocusKeeper).
 func _ready() -> void:
 	FocusKeeper.watch(root)
+	Settings.device_changed.connect(func(_pad: bool) -> void: _name_keys())
 	root.hide()
 	pass
 
@@ -98,4 +100,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
+	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# Names along the foot the key that brings the next line and the one that leaves, as the device
+# in hand calls them.
+func _name_keys() -> void:
+	Widgets.prompt_row(keys, [PackedStringArray([Settings.hint_for(&"interact"), tr("continues")]),
+			PackedStringArray([Settings.hint_for(&"cancel"), tr("leaves")])])
 	pass

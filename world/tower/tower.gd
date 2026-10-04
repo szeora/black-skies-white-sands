@@ -17,7 +17,6 @@ const UPPER_LEVEL: int = 2
 @onready var folk: Node3D = %Folk
 @onready var camera: WorldCamera = %Camera
 @onready var hud: WorldHud = %Hud
-@onready var tooltip: Tooltip = %Tooltip
 @onready var party_panel: PartyPanel = %Muster
 @onready var tower_panel: TowerPanel = %Forge
 @onready var rest_panel: RestPanel = %Berth
@@ -51,7 +50,6 @@ func _ready() -> void:
 		GameState.start_run(GameState.new_run())
 	save_data = GameState.save_data
 	save_data.in_world = false
-	get_viewport().physics_object_picking = true
 	player.interacted.connect(_on_interacted)
 	var party: Array[Character] = save_data.party()
 	if not party.is_empty():
@@ -87,11 +85,6 @@ func _ready() -> void:
 	AudioManager.play_music(&"hub")
 	AudioManager.play_ambience(&"tower")
 	hud.setup(save_data)
-	pass
-
-# Turns mouse picking back off, since only the hall wants it.
-func _exit_tree() -> void:
-	get_viewport().physics_object_picking = false
 	pass
 
 # =================================================================================================
@@ -151,7 +144,6 @@ func _settle_folk() -> void:
 		var post: Vector3 = posts[index % posts.size()] if not posts.is_empty() else Vector3.ZERO
 		index += 1
 		body.setup(one, post, rolls.randi(), rolls.randf() < ROAM_ODDS)
-		body.glanced.connect(tooltip.show_record)
 		body.approached.connect(_on_approached)
 		body.departed.connect(_on_departed)
 	pass
@@ -260,7 +252,6 @@ func _shut() -> void:
 func _converse(one: Resident) -> void:
 	player.freeze(PlayerBody.Hold.RESIDENT)
 	hud.prompt("")
-	tooltip.drop()
 	one.hold(true, player.global_position)
 	_talking = true
 	conversation.open(save_data.leader(), one.record, one.record.talk())

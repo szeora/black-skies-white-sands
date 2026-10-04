@@ -4,7 +4,6 @@
 [ext_resource type="PackedScene" path="res://world/tower/tower_station.tscn" id="2_station"]
 [ext_resource type="PackedScene" path="res://world/player_body.tscn" id="3_commander"]
 [ext_resource type="PackedScene" path="res://interface/world/hud.tscn" id="4_trail"]
-[ext_resource type="PackedScene" path="res://interface/battle/tooltip.tscn" id="5_glance"]
 [ext_resource type="PackedScene" path="res://interface/panels/party.tscn" id="6_muster"]
 [ext_resource type="PackedScene" path="res://interface/panels/tower.tscn" id="7_forge"]
 [ext_resource type="PackedScene" path="res://interface/panels/rest.tscn" id="8_berth"]
@@ -195,9 +194,6 @@ role = 2
 [node name="Shell" type="CanvasLayer" parent="."]
 
 [node name="Hud" parent="Shell" instance=ExtResource("4_trail")]
-unique_name_in_owner = true
-
-[node name="Tooltip" parent="Shell" instance=ExtResource("5_glance")]
 unique_name_in_owner = true
 
 [node name="Muster" parent="Shell" instance=ExtResource("6_muster")]

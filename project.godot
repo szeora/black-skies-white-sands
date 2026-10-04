@@ -307,13 +307,13 @@ joypads/ignore_joypad_on_unfocused_application=true
 3d_physics/layer_2="Commander"
 3d_physics/layer_3="Roamers"
 3d_physics/layer_4="Followers"
-3d_physics/layer_5="Pickable"
 3d_physics/layer_6="Ground"
 
 [physics]
 
 3d/physics_engine="Jolt Physics"
 common/physics_interpolation=true
+common/enable_object_picking=false
 
 [rendering]
 
