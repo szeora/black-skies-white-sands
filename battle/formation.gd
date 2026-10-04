@@ -30,6 +30,7 @@ const LINE_SPAN: float = 24.0
 const ESCORT_BACK: float = 0.75
 const ESCORT_ASIDE: float = 1.25
 const POUNCE_GAP: float = 1.25
+const GATHER_SPACING: float = 2.25
 
 # -------------------------------------------------------------------------------------------------
 
@@ -79,6 +80,26 @@ func seat_of(unit: Entity) -> Vector3:
 	var bend: float = 1.0 - pow(at / maxf(span * 0.5, 0.01), 2.0)
 	var depth: float = (ARC_DEPTH if unit.team == Entity.Team.ALLY else FOE_ARC) * bend
 	return Vector3(side * (LINE_GAP * 0.5 + depth), 0.0, at)
+
+# Where a side's winners gather to strike their poses once a fight is won, in the stage's own
+# frame: in the order they stand, `GATHER_SPACING` apart (more for anyone bigger), centred on
+# where their line's middle stands, so the closing shot holds them all close.
+func gather_seats(winners: Array[Entity]) -> PackedVector3Array:
+	var found: PackedVector3Array = []
+	if winners.is_empty():
+		return found
+	var middle: Vector3 = Vector3.ZERO
+	var span: float = 0.0
+	for one: Entity in winners:
+		middle += seat_of(one)
+		span += GATHER_SPACING * maxf(one.stature(), 1.0)
+	middle /= float(winners.size())
+	var along: float = -span * 0.5
+	for one: Entity in winners:
+		var width: float = GATHER_SPACING * maxf(one.stature(), 1.0)
+		found.append(Vector3(middle.x, 0.0, along + width * 0.5))
+		along += width
+	return found
 
 # Who stands next to a unit in its own line, on either hand: none, one or two.
 func beside(unit: Entity) -> Array[Entity]:

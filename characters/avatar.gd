@@ -51,6 +51,7 @@ const CLIPS: Dictionary[StringName, StringName] = {
 	&"kneel": &"Fixing_Kneeling", &"torch": &"Idle_Torch", &"strike": &"Sword_Attack",
 	&"cast": &"Spell_Simple_Shoot", &"fall": &"Death01", &"aim": &"Pistol_Aim_Neutral",
 	&"dash": &"Shield_Dash_RM", &"sprint": &"Sprint", &"ride": &"Driving",
+	&"victory": &"Dance",
 }
 const BLEND_TIME: float = 0.2
 const WALK_FROM: float = 0.3
@@ -518,6 +519,16 @@ func react(mood: StringName) -> void:
 		_:
 			beat.tween_property(puppet, "rotation:x", -NOD, REACT_TIME * 0.5)
 			beat.tween_property(puppet, "rotation:x", 0.0, REACT_TIME * 0.5)
+	pass
+
+# Strikes the pose a fight won is ended in, and holds it: the model's own `victory` clip, or the
+# library's placeholder (a dance), or a hop where there is neither. A creature or a shape does
+# nothing.
+func celebrate() -> void:
+	if form != null:
+		return
+	if _gesture(&"victory", true) <= 0.0:
+		react(&"glad")
 	pass
 
 # How long the animation for an action lasts, playing nothing: the model's own clip where it has

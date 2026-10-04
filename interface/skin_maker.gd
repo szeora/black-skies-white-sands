@@ -381,8 +381,8 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	made.set_constant(&"separation", &"HSeparator", 16)
 	pass
 
-# The bars, every one of them Life: red on the ground's own well, and a Nightmare's on a night
-# band where it stands over the world.
+# The bars: Life red on the ground's own well, a Nightmare's on a night band where it stands over
+# the world, and the party's experience in the ground's own ink, since it is no pool.
 static func _gauges(made: Theme, kit: Kit) -> void:
 	made.set_stylebox(&"background", &"ProgressBar", _box(kit.well, 0.0, 0.0))
 	made.set_stylebox(&"fill", &"ProgressBar", _box(Palette.LIFE, 0.0, 0.0))
@@ -396,6 +396,8 @@ static func _gauges(made: Theme, kit: Kit) -> void:
 	made.set_color(&"font_color", &"GaugeFoe", Palette.MOON)
 	made.set_constant(&"outline_size", &"GaugeFoe", 4)
 	made.set_color(&"font_outline_color", &"GaugeFoe", Palette.INK)
+	made.set_type_variation(&"GaugeExperience", &"ProgressBar")
+	made.set_stylebox(&"fill", &"GaugeExperience", _box(kit.text, 0.0, 0.0))
 	pass
 
 # The slider and the toggle, drawn from the palette in the ground's own ink.

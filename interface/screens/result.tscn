@@ -1,48 +1,122 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://interface/screens/result.gd" id="1_debrief"]
+[ext_resource type="Script" path="res://interface/screens/result.gd" id="1_result"]
+[ext_resource type="Script" path="res://interface/widgets/prompt_button.gd" id="2_prompt"]
 
 [node name="Result" type="CanvasLayer"]
 layer = 2
-script = ExtResource("1_debrief")
+script = ExtResource("1_result")
 
-[node name="Shade" type="ColorRect" parent="."]
+[node name="Root" type="Control" parent="."]
 unique_name_in_owner = true
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.04, 0.04, 0.06, 0.82)
+mouse_filter = 2
 
-[node name="Verdict" type="Label" parent="Shade"]
+[node name="Head" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
+layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -240.0
-offset_top = 160.0
-offset_right = 240.0
-offset_bottom = 216.0
-horizontal_alignment = 1
-theme_type_variation = &"Display"
+offset_left = -560.0
+offset_top = 40.0
+offset_right = 560.0
+offset_bottom = 40.0
+grow_horizontal = 2
+mouse_filter = 2
 
-[node name="Lines" type="Label" parent="Shade"]
+[node name="Verdict" type="Label" parent="Root/Head"]
 unique_name_in_owner = true
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -240.0
-offset_top = 248.0
-offset_right = 240.0
-offset_bottom = 488.0
+layout_mode = 2
+theme_type_variation = &"Signature"
 horizontal_alignment = 1
 
-[node name="Onward" type="Button" parent="Shade"]
+[node name="Summary" type="Label" parent="Root/Head"]
 unique_name_in_owner = true
-anchors_preset = 5
+layout_mode = 2
+theme_type_variation = &"Caption"
+horizontal_alignment = 1
+
+[node name="Board" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
 anchor_left = 0.5
+anchor_top = 1.0
 anchor_right = 0.5
-offset_left = -96.0
-offset_top = 520.0
-offset_right = 96.0
-offset_bottom = 576.0
-text = "Continue"
+anchor_bottom = 1.0
+offset_left = -480.0
+offset_top = -40.0
+offset_right = 480.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"Pane"
+
+[node name="Rows" type="VBoxContainer" parent="Root/Board"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Level" type="HBoxContainer" parent="Root/Board/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Rank" type="Label" parent="Root/Board/Rows/Level"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Name"
+
+[node name="Gained" type="Label" parent="Root/Board/Rows/Level"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Figure"
+
+[node name="Bar" type="ProgressBar" parent="Root/Board/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"GaugeExperience"
+show_percentage = false
+
+[node name="Rise" type="Label" parent="Root/Board/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Strong"
+
+[node name="Rule" type="HSeparator" parent="Root/Board/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Spoils" type="Label" parent="Root/Board/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Detail"
+autowrap_mode = 3
+
+[node name="Tolls" type="Label" parent="Root/Board/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Note"
+autowrap_mode = 3
+
+[node name="Foot" type="HBoxContainer" parent="Root/Board/Rows"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+
+[node name="Onward" type="Button" parent="Root/Board/Rows/Foot"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 40)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"Command"
+script = ExtResource("2_prompt")

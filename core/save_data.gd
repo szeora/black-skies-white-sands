@@ -70,24 +70,34 @@ func member(key: StringName) -> Character:
 
 # The level the party's experience has bought, capped by Character.LEVEL_CAP.
 func party_level() -> int:
+	return SaveData.level_for(experience)
+
+# Experience earned since the current party level, counting toward the next.
+func toward() -> int:
+	return SaveData.toward_for(experience)
+
+# The level a sum of experience buys, capped by Character.LEVEL_CAP.
+static func level_for(points: int) -> int:
 	var rank: int = 1
 	var spent: int = 0
 	while rank < Character.LEVEL_CAP:
-		var need: int = LEVEL_STEP * rank
-		if experience - spent < need:
+		var need: int = SaveData.step_after(rank)
+		if points - spent < need:
 			break
 		spent += need
 		rank += 1
 	return rank
 
-# Experience earned since the current party level, counting toward the next.
-func toward() -> int:
-	var rank: int = 1
+# The experience a sum holds past the level it buys, counting toward the next.
+static func toward_for(points: int) -> int:
 	var spent: int = 0
-	while rank < party_level():
-		spent += LEVEL_STEP * rank
-		rank += 1
-	return experience - spent
+	for rank: int in range(1, SaveData.level_for(points)):
+		spent += SaveData.step_after(rank)
+	return points - spent
+
+# The experience it takes to go from one level to the next.
+static func step_after(level: int) -> int:
+	return LEVEL_STEP * level
 
 # How many level-ups this Character still owes against the party level.
 func pending(one: Character) -> int:
@@ -258,7 +268,9 @@ func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 	if result.banished or result.perished:
 		in_world = false
 	if result.won:
-		experience += battle_request.encounter.experience + result.experience
+		result.experience += battle_request.encounter.experience
+		result.experience_before = experience
+		experience += result.experience
 		encounters_cleared.append(battle_request.key)
 		result.currency += battle_request.encounter.currency
 		inventory.earn(result.currency)

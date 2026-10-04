@@ -860,9 +860,10 @@ Small, specific, and easy to lose track of otherwise:
   `battle/tactics/{caster,mender,skirmisher}.tres`. They are content waiting for the encounters
   that will use them, not dead code; they stay until Roberto says otherwise.
 - **Pushing happens from GitHub Desktop**; the command line cannot reach the remote.
-- **The battle's ready poses, the dash and the sprint are library placeholders** (Quaternius's
-  clips: a sword block, a pistol aim, a raised shield, a shield dash, a sprint); a clip dropped in
-  `assets/models/mixamo/moves/` under `poise`, `aim`, `shield`, `dash` or `sprint` replaces each.
+- **The battle's ready poses, the dash, the sprint and the victory pose are library
+  placeholders** (Quaternius's clips: a sword block, a pistol aim, a raised shield, a shield dash,
+  a sprint, a dance); a clip dropped in `assets/models/mixamo/moves/` under `poise`, `aim`,
+  `shield`, `dash`, `sprint` or `victory` replaces each (Mixamo's "Victory" clips fit the last).
   The body turns to face its target; bending a Spell's outstretched arm up or down toward a tall
   or a low one (a look-at modifier on the arm) is a small step if the models want it.
 - **Y Bot is not in the repository.** Only X Bot could be had without an Adobe login (the three.js

@@ -27,6 +27,7 @@ const HIT_JOLT: float = 0.02
 const CRIT_JOLT: float = 0.05
 const FELL_JOLT: float = 0.08
 const SUMMON_RANK: int = 100
+const HOME_EASE: float = 0.1
 const FOOTPRINT: Vector3 = Vector3(20.0, 2.0, 24.0)
 
 # -------------------------------------------------------------------------------------------------
@@ -265,10 +266,6 @@ static func action_line(order: Order) -> String:
 	return TranslationServer.translate("%s uses %s%s") % [order.actor.title(),
 			TranslationServer.translate(order.action.display_name), aim]
 
-# The objectives this battle is fought under, gathered once when it is built.
-func goals() -> Array[Objective]:
-	return _goals
-
 # How many of one team have gone down.
 func fallen(team: Entity.Team) -> int:
 	return _fallen.get(team, 0)
@@ -303,23 +300,40 @@ func open_stage() -> float:
 	camera.frame_field()
 	return walk
 
-# The victory beat: camera wide on the winners, music fading, survivors turned to face it.
+# The closing beat: the battle's own interface and every plate put away, and a cut to the
+# camera in front of where the winners gather (Formation.gather_seats()); the music fades, and
+# each winner walks there from wherever the fight left them, then turns to the camera, a won
+# party striking its poses.
 func hail() -> void:
 	var won: bool = verdict() == 1
+	var winners: Array[Entity] = side(Entity.Team.ALLY if won else Entity.Team.FOE)
 	watched = null
+	hud.hide()
+	for unit: Entity in everyone():
+		unit.view.quiet = true
 	camera.mark(Vector3.INF)
-	camera.frame_field(to_local(_rally(won)))
+	var homes: PackedVector3Array = []
+	for spot: Vector3 in formation.gather_seats(winners):
+		homes.append(GroundRay.point_below(get_world_3d(), formation.to_global(spot)))
+	var facing: Vector3 = formation.global_basis.x * (1.0 if won else -1.0)
+	var seat: Vector3 = camera.frame_victory(homes, facing)
 	AudioManager.fade_music()
-	for unit: Entity in side(Entity.Team.ALLY if won else Entity.Team.FOE):
-		unit.view.turn_to(camera.global_position)
-		if won:
-			unit.view.cheer()
+	for index: int in range(winners.size()):
+		var unit: Entity = winners[index]
+		var walk: float = unit.global_position.distance_to(homes[index]) / Formation.MARCH_PACE
+		unit.view.stand_at(homes[index], walk if walk > HOME_EASE else 0.0,
+				_strike_pose.bind(unit, seat, won))
 	pass
 
-# The mean position of the winning side, which the closing shot frames.
-func _rally(won: bool) -> Vector3:
-	var middle: Vector3 = Battle.middle_of(side(Entity.Team.ALLY if won else Entity.Team.FOE))
-	return middle if middle.is_finite() else global_position
+# A winner arrived where the side gathers: turned to the closing shot's camera, and posing if
+# the fight was the party's.
+func _strike_pose(unit: Entity, seat: Vector3, won: bool) -> void:
+	if not is_instance_valid(unit):
+		return
+	unit.view.turn_to(seat)
+	if won:
+		unit.view.cheer()
+	pass
 
 # Reads the battle into a result, folds it into the run and shows the result screen.
 func finish() -> void:

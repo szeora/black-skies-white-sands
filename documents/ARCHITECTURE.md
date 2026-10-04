@@ -913,7 +913,11 @@ is aimed at. The
 way it is headed is kept once it is all but there, so the shot does not spin as it arrives. A
 foe's action, and a volley at a whole side, are watched from the shot already up. In front of
 an acting **foe** it sits behind the party looking past them at it. The **field** shot frames the
-walk-on and the victory. It leans toward whatever is aimed at (`mark()`), pushes in on a fall (`punch()`),
+walk-on. **The closing shot** (`frame_victory()`, `Shot.VICTORY`) is a cut to the front of the
+winners where they gather to pose, as far out as frames them all (4 to 14 m), a little aside and
+1.5 m up, looking 1 m over their feet, then drifting a quarter radian round them as it settles.
+It is framed on where they gather, never on where the last blow left them: framed on the latter,
+they walked home out of the shot and left the camera facing the wrong way. It leans toward whatever is aimed at (`mark()`), pushes in on a fall (`punch()`),
 shakes on a critical (`jolt()`, which the setting turns off), and never sinks into the ground;
 `snap()` puts it at its goal at once.
 
@@ -939,9 +943,14 @@ Break and fall is told in the log — and **feels** its blows: a flash and a num
 up with its stacks, and "FIRE BURST 4" over whoever a burst goes off on. `_on_felled` lays a
 companion down, sinks anything else, and pushes the camera in.
 
-**Finishing.** `finish()` builds a `BattleResult` (who fell and to what attribute, what each
-Character has left, the spoils), hands it to `GameState.finish_battle()`, shows the `ResultScreen`
-(scars taken are listed on it) and emits `ended`.
+**Closing.** `hail()` puts the battle's interface and every plate away (`EntityView.quiet`), cuts
+to the closing shot, and walks each winner to where its side gathers to pose
+(`Formation.gather_seats()`: in the order they stand, 2.25 m apart, more for anyone bigger,
+centred on their line's middle), where they turn to the camera and a won party strikes its
+victory pose (`Avatar.celebrate()`). `finish()` then builds a `BattleResult` (who fell and to
+what attribute, what each Character has left, the spoils), hands it to
+`GameState.finish_battle()`, which records the experience the win gave and what the party held
+before it (`experience`, `experience_before`), shows the `ResultScreen` and emits `ended`.
 
 ---
 
@@ -1240,7 +1249,8 @@ archetypes, a portrait and a difficulty; `Character.dreamer()` makes the player 
 | `abroad: bool`, `spot: Vector2` | Whether the PlayerBody is out in the desert, and where (x and z on the sand, in metres) |
 | `pins: Array[Vector2]` | The marks the player has set on the Map page, in the same world metres |
 
-**Levelling is the party's and synchronised** (GAME.md, Progression). `party_level()` turns the
+**Levelling is the party's and synchronised** (GAME.md, Progression). `party_level()` (and
+`level_for()` for any sum, which the result screen's bar reads as it fills) turns the
 shared `experience` into a level (each level costs `LEVEL_STEP 100 × level`, capped at 10),
 `toward()` is the progress into the next, and `pending(one)` how many levels a Character — any
 Character on the roster, marching or not — still owes. The player takes them when they choose, on
@@ -2277,7 +2287,7 @@ placeholders waiting for what goes in them.
 | The aim | Battle (`BattleHud._on_picked`) | Once an action is taken up the command screen steps aside whole: only the aim is left — the lit targets, the mark on the chest of whoever it lands on, and along the foot its keys, named for the device in hand ("A and D choose the target    E or 1 again to confirm    Q to go back"). Nothing previews what the action will do. Down brings the page back, as it was |
 | Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Aeron defies!") |
 | `WorldHud` | World, tower, loft | The Sora at the bottom right (a gold coin and the figure), the prompt box (`prompt()`: **the interact key on its pill** beside what it does, the words for the device in hand; a prompt that is no interaction, the dark stair's, has no pill), a news line ("Gwendolyn joins you"), the corner map, and **the notices of what was just taken** at the bottom left (`notice_item()`: every one `NOTICE_WIDE` 440 px wide, the article's picture, or its stand-in, `Widgets.item_picture()`, then its name and how many on one line; one under the other, each fading after `NOTICE_HOLD` 3 s). **No day and no count of what is carried** (Roberto, October 2026). While the pause menu is open the map and the Sora stand over its overlay (`PauseMenu.shown`, the HUD's `layer` raised over it), and step aside whenever a page or a panel covers the screen (`PauseMenu.covered`) |
-| `ResultScreen` | Battle | Victory, Defeat or Game Over; rounds, foes down, Sora won, fallen, who returns, goals, and every scar taken |
+| `ResultScreen` | Battle (`interface/screens/result.gd`) | Laid over the closing shot: the verdict (Victory, Defeat or Game Over) large across the top in the `Signature` face, written out letter by letter, the rounds, foes down and fallen under it; at the foot a `Pane` board — the party level and its experience bar (`GaugeExperience`), filling from what the party held to what the win gave and rolling over every level reached, which it announces; the Sora and the spoils; every scar, loss and what became of the Dreamer — and the key that moves on in a row of its own beneath it all, so nothing can run under it. A press while the bar fills finishes it; the next moves on |
 | `PartyPanel` / `TowerPanel` / `RestPanel` | Tower | Party, upgrades, rest |
 | `ServicePanel` | World, loft (`interface/panels/service.gd`) | What an NPC does after the talk: the Healer lists the scarred and heals them, the Smith lists every ring with what raising it costs, the Merchant lists its stock with prices |
 | `NewGamePanel` | Title | Name, class, one of its six archetypes, portrait, difficulty (Dawn, Twilight, Dusk with its line), and the resulting sheet |
@@ -2698,8 +2708,8 @@ the code and the data is the source language, and no translation ships yet. The 
   the library's sword block; its mid-air ninja idle floated the body), `channel`, `lantern`,
   `torch`, `kneel` or `aim`, a hand held out).
   Conversations use `agree` and `headShake`; a fight plays `strike` (a sword attack), `cast` (a
-  spell) and `fall` (a death) from the library, and `cheer` replaces its placeholder hop the moment
-  a clip by that name exists. `set_tint()`, `set_alpha()`,
+  spell) and `fall` (a death) from the library, and `victory`, the pose a won fight ends on, the
+  library's dance as a placeholder. `set_tint()`, `set_alpha()`,
   `flash()` and `topple()` carry onto the model.
 - **Battle units** stand in their lines on the sand. Over every enemy a 2D plate projected from its
   3D position carries its name, its chips and its Life bar, and its intent above that; the party's numbers live on their cards, with an alert over the card of whoever a
@@ -2708,7 +2718,7 @@ the code and the data is the source language, and no translation ships yet. The 
   lies down, dimmed.
 - **Feel.** `BattleCamera.jolt()` shakes gently (respecting the setting), `BattleCamera.punch()` leans the camera
   into a body that just went down, a hit-stop all but stops time on every blow, longer on crits and deaths, and
-  `EntityView.flash/show_popup/sink/collapse/cheer` handle hits, numbers, deaths and the victory hop through the
+  `EntityView.flash/show_popup/sink/collapse/cheer` handle hits, numbers, deaths and the victory pose through the
   unit's `Avatar`.
 - **Staging.** A fight opens on a walk-on (`Formation.march_in()`) under a wide shot and closes on a
   held beat (`Battle.hail()`) before the debrief — both timed by exported beats on `TurnCycle`, both
@@ -2846,7 +2856,7 @@ Every number here exists to be overwritten.
 | The silhouette cut | Everything inside the pyramid from the camera to the leader: 0.9 m each side, from 0.5 m (the knees) to 2 m over their feet, more than 0.6 m nearer the camera than they are; always on while they walk |
 | The ground's hole | Besides the cut: 3.5 m around the line from the eye to the leader's chest (1.2 m up), from 0.5 m above their feet, once the ground hides both chest and head; opens and shuts at 4 a second |
 | Vignette | 0.3 toward the corners, from 55% of the way out |
-| Battle camera | Wide shot 17 m back (the run-in and the victory), FOV 55°; shoulder shot as an action plays 6.5 m back, 2.25 m up, 2.75 m to the right, looking 10 m ahead along the line to the enemies at 1.5 m up; the room shot (`RoomShot`) from 4 m back out to 26 m, 1.75 m to the right and 1.9 m up growing by 0.15 and 0.25 a metre back, looking down 8° to 20° in steps of 2°, turned up to 30° right or 12° left, the command screen's corner 0.45 m right of the ally, 0.6 m ahead and 1.55 m up (or 0.25 m higher), turned 16°, at 1, 0.9 or 0.8 of the screen's pixels, kept under 0.17 of the height (the enemies' plates under 0.15), over 0.86 (the party's cards), 12 px from any enemy, and with no other ally in the shot out to 8 m back; an enemy seen from 12 m beyond the party (16 m least) and 7 m up, aimed 30% back toward them; easing 5 per second; the chase 5 m behind a running ally, 1 m to their right and 2 m up, or 2.5 m behind a bolt and 0.5 m over it, easing 10 per second |
+| Battle camera | Wide shot 17 m back (the run-in), FOV 55°; the closing shot 4 to 14 m in front of the winners gathered 2.25 m apart, 1.5 m up, looking 1 m over their feet, 0.3 aside, drifting 0.25 rad over about 4 s; shoulder shot as an action plays 6.5 m back, 2.25 m up, 2.75 m to the right, looking 10 m ahead along the line to the enemies at 1.5 m up; the room shot (`RoomShot`) from 4 m back out to 26 m, 1.75 m to the right and 1.9 m up growing by 0.15 and 0.25 a metre back, looking down 8° to 20° in steps of 2°, turned up to 30° right or 12° left, the command screen's corner 0.45 m right of the ally, 0.6 m ahead and 1.55 m up (or 0.25 m higher), turned 16°, at 1, 0.9 or 0.8 of the screen's pixels, kept under 0.17 of the height (the enemies' plates under 0.15), over 0.86 (the party's cards), 12 px from any enemy, and with no other ally in the shot out to 8 m back; an enemy seen from 12 m beyond the party (16 m least) and 7 m up, aimed 30% back toward them; easing 5 per second; the chase 5 m behind a running ally, 1 m to their right and 2 m up, or 2.5 m behind a bolt and 0.5 m over it, easing 10 per second |
 | Battlefield | Two lines 12 m apart, 4 m between neighbouring enemies and 6 m between allies (more for a bigger body); the footprint 20 × 24 m |
 | Party spacing | Yield inside 1.6 m, stepping aside at 0.75 × the leader's speed |
 | Tower stair | Emerges at z 6, climbs 8 m over 16 (26.6°), the deck 28 × 20 m, the bar lifts at tower level 2 |

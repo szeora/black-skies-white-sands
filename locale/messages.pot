@@ -21,15 +21,15 @@ msgstr ""
 msgid "  KO"
 msgstr ""
 
-#: battle/battle.gd:259
+#: battle/battle.gd:260
 msgid " on %s"
 msgstr ""
 
-#: battle/battle.gd:261
+#: battle/battle.gd:262
 msgid " on every enemy"
 msgstr ""
 
-#: battle/battle.gd:547
+#: battle/battle.gd:561
 msgid "%d %s burst on %s"
 msgstr ""
 
@@ -65,6 +65,10 @@ msgstr ""
 msgid "%d min played"
 msgstr ""
 
+#: interface/screens/result.gd:121
+msgid "%d of the party fell"
+msgstr ""
+
 #: interface/saves/save_browser.gd:151
 msgid "%d saves"
 msgstr ""
@@ -89,11 +93,11 @@ msgstr ""
 msgid "%s  %d %s burst"
 msgstr ""
 
-#: battle/battle.gd:552
+#: battle/battle.gd:566
 msgid "%s %s on %s"
 msgstr ""
 
-#: battle/battle.gd:545
+#: battle/battle.gd:559
 msgid "%s BURST %d"
 msgstr ""
 
@@ -121,15 +125,15 @@ msgstr ""
 msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
 msgstr ""
 
-#: battle/battle.gd:488
+#: battle/battle.gd:502
 msgid "%s falls"
 msgstr ""
 
-#: battle/battle.gd:378
+#: battle/battle.gd:392
 msgid "%s is Broken"
 msgstr ""
 
-#: interface/screens/result.gd:37
+#: interface/screens/result.gd:139
 msgid "%s is gone for good"
 msgstr ""
 
@@ -157,7 +161,7 @@ msgstr ""
 msgid "%s spent"
 msgstr ""
 
-#: core/save_data.gd:284
+#: core/save_data.gd:296
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
@@ -169,11 +173,11 @@ msgstr ""
 msgid "%s to go back"
 msgstr ""
 
-#: battle/battle.gd:265
+#: battle/battle.gd:266
 msgid "%s uses %s%s"
 msgstr ""
 
-#: battle/battle.gd:263
+#: battle/battle.gd:264
 msgid "%s uses %s, empowered,%s"
 msgstr ""
 
@@ -199,6 +203,14 @@ msgstr ""
 
 #: interface/panels/party.gd:71
 msgid "%s\n%s  level %d   %d / %d life%s"
+msgstr ""
+
+#: interface/screens/result.gd:128
+msgid "+%d Sora"
+msgstr ""
+
+#: interface/screens/result.gd:164
+msgid "+%d experience"
 msgstr ""
 
 #: interface/pause/tabs/sheet.gd:440
@@ -829,7 +841,7 @@ msgstr ""
 msgid "Consumables"
 msgstr ""
 
-#: interface/screens/result.gd:43 interface/screens/result.tscn:48 interface/screens/title.gd:370
+#: interface/screens/result.gd:151 interface/screens/title.gd:370
 msgid "Continue"
 msgstr ""
 
@@ -873,7 +885,7 @@ msgstr ""
 msgid "DEX"
 msgstr ""
 
-#: characters/entity_view.gd:267
+#: characters/entity_view.gd:268
 msgid "DOWN"
 msgstr ""
 
@@ -1017,7 +1029,7 @@ msgstr ""
 msgid "Dec"
 msgstr ""
 
-#: interface/screens/result.gd:24
+#: interface/screens/result.gd:59
 msgid "Defeat"
 msgstr ""
 
@@ -1157,10 +1169,6 @@ msgstr ""
 msgid "End Turn"
 msgstr ""
 
-#: interface/screens/result.gd:28
-msgid "Enemies down  %d"
-msgstr ""
-
 #: characters/conditions/entanglement.tres:7
 msgid "Entanglement"
 msgstr ""
@@ -1273,10 +1281,6 @@ msgstr ""
 msgid "Faerie"
 msgstr ""
 
-#: interface/screens/result.gd:29
-msgid "Fallen  %d"
-msgstr ""
-
 #: world/terrain/scatter/fallen_wood.tres:9
 msgid "Fallen wood"
 msgstr ""
@@ -1329,7 +1333,7 @@ msgstr ""
 msgid "Galar"
 msgstr ""
 
-#: interface/screens/result.gd:23
+#: interface/screens/result.gd:58
 msgid "Game Over"
 msgstr ""
 
@@ -1691,6 +1695,10 @@ msgstr ""
 
 #: interface/saves/save_browser.gd:152
 msgid "Level %d    %s    %s"
+msgstr ""
+
+#: interface/screens/result.gd:167
+msgid "Level %d reached: take it on the Party page"
 msgstr ""
 
 #: characters/nightmares/leviathan.tres:22
@@ -2129,6 +2137,10 @@ msgstr ""
 msgid "Party  %d / %d"
 msgstr ""
 
+#: interface/screens/result.gd:163
+msgid "Party level %d"
+msgstr ""
+
 #: interface/pause/tabs/sheet.gd:136
 msgid "Party level %d    %d experience toward the next"
 msgstr ""
@@ -2525,7 +2537,7 @@ msgstr ""
 msgid "Quit to the title?"
 msgstr ""
 
-#: characters/entity_view.gd:280
+#: characters/entity_view.gd:281
 msgid "RETURNS"
 msgstr ""
 
@@ -2621,12 +2633,8 @@ msgstr ""
 msgid "Restores {mend} {pool}."
 msgstr ""
 
-#: interface/screens/result.gd:43
+#: interface/screens/result.gd:150
 msgid "Return to the title"
-msgstr ""
-
-#: interface/screens/result.gd:30
-msgid "Returning  %s"
 msgstr ""
 
 #: characters/passives/mounted.tres:9
@@ -2693,10 +2701,6 @@ msgstr ""
 msgid "Round %d"
 msgstr ""
 
-#: interface/screens/result.gd:26
-msgid "Rounds  %d"
-msgstr ""
-
 #: core/graphics.gd:46
 msgid "SMAA"
 msgstr ""
@@ -2757,7 +2761,7 @@ msgstr ""
 msgid "Second Floor"
 msgstr ""
 
-#: world/tower/loft.tscn:152
+#: world/tower/loft.tscn:151
 msgid "Second floor — bare stone, waiting to be furnished"
 msgstr ""
 
@@ -2867,10 +2871,6 @@ msgstr ""
 
 #: interface/saves/save_browser.gd:225
 msgid "Somewhere"
-msgstr ""
-
-#: interface/screens/result.gd:27
-msgid "Sora  +%d"
 msgstr ""
 
 #: interface/settings/sound.tscn:12 interface/settings/sound.tscn:68
@@ -3017,7 +3017,7 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:219
+#: world/overworld.gd:218
 msgid "Talk with %s"
 msgstr ""
 
@@ -3037,11 +3037,11 @@ msgstr ""
 msgid "The Deep"
 msgstr ""
 
-#: interface/screens/result.gd:41
+#: interface/screens/result.gd:143
 msgid "The Dreamer is dead. This journey is over."
 msgstr ""
 
-#: interface/screens/result.gd:39
+#: interface/screens/result.gd:141
 msgid "The Dreamer wakes at the tower"
 msgstr ""
 
@@ -3225,7 +3225,7 @@ msgstr ""
 msgid "Touchpad"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:120 world/overworld.gd:298
+#: interface/pause/tabs/map.gd:120 world/overworld.gd:292
 msgid "Tower"
 msgstr ""
 
@@ -3285,7 +3285,7 @@ msgstr ""
 msgid "Typical"
 msgstr ""
 
-#: characters/entity_view.gd:286
+#: characters/entity_view.gd:287
 msgid "UNCONSCIOUS"
 msgstr ""
 
@@ -3381,7 +3381,7 @@ msgstr ""
 msgid "Veyrath"
 msgstr ""
 
-#: interface/screens/result.gd:24
+#: interface/screens/result.gd:59
 msgid "Victory"
 msgstr ""
 
@@ -3617,7 +3617,7 @@ msgstr ""
 msgid "nobody"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:100 interface/screens/result.gd:31
+#: interface/pause/tabs/sheet.gd:100
 msgid "none"
 msgstr ""
 
@@ -3689,9 +3689,21 @@ msgstr ""
 msgid "{name}, {calling}, still standing. Mostly."
 msgstr ""
 
+#: interface/screens/result.gd:119
+msgid "%d foe down"
+msgid_plural "%d foes down"
+msgstr[0] ""
+msgstr[1] ""
+
 #: interface/pause/tabs/map.gd:126
 msgid "%d pin set"
 msgid_plural "%d pins set"
+msgstr[0] ""
+msgstr[1] ""
+
+#: interface/screens/result.gd:118
+msgid "%d round"
+msgid_plural "%d rounds"
 msgstr[0] ""
 msgstr[1] ""
 

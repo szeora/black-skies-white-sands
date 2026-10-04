@@ -444,6 +444,7 @@ func _ready() -> void:
 	var xp_before: int = GameState.save_data.experience
 	await _autoplay(battle, true)
 	_expect(battle.result_screen.visible and GameState.result.won, "battle won")
+	await _check_result(battle, true)
 	battle.result_screen.moved_on.emit()
 	await _frames(60)
 	_expect(get_tree().current_scene == world and world.battle == null,
@@ -479,6 +480,7 @@ func _ready() -> void:
 	await _autoplay(battle, false)
 	_expect(not GameState.result.won and not GameState.save_data.in_world,
 			"defeat sends the party home")
+	await _check_result(battle, false)
 	battle.result_screen.moved_on.emit()
 	await _frames(60)
 	world = get_tree().current_scene as Overworld
@@ -1230,6 +1232,44 @@ func _autoplay(battle: Battle, allies_act: bool) -> void:
 			battle.controller.passed.emit()
 		else:
 			battle.commit(plan)
+	pass
+
+# That a fight closes on its winners and the result screen in the interface's own look: the
+# battle's interface put away, the camera in front of the winners, the verdict across the top,
+# the experience a win gave on its bar, and the key that moves on in a row of its own, under
+# everything the board says, so a long defeat never runs under it.
+func _check_result(battle: Battle, won: bool) -> void:
+	await _frames(4)
+	var screen: ResultScreen = battle.result_screen
+	screen.finish_fill()
+	await _frames(4)
+	var tale: BattleResult = GameState.result
+	_expect(not battle.hud.visible and battle.camera.shot == BattleCamera.Shot.VICTORY,
+			"the fight closes on its winners, with its own interface put away")
+	_expect(screen.verdict.text == ("Victory" if won else "Defeat")
+			and screen.verdict.theme_type_variation == &"Signature"
+			and screen.board.theme_type_variation == &"Pane",
+			"the verdict stands across the top, the board in the interface's look: %s"
+			% screen.verdict.text)
+	if won:
+		var after: int = tale.experience_before + tale.experience
+		_expect(screen.bar.visible and tale.experience > 0
+				and screen.gained.text.contains("+%d" % tale.experience)
+				and is_equal_approx(screen.bar.value, float(SaveData.toward_for(after)))
+				and screen.rank.text.contains(str(SaveData.level_for(after))),
+				"a win fills the party's experience bar with what it gave: %s, %.0f of %.0f"
+				% [screen.gained.text, screen.bar.value, screen.bar.max_value])
+	else:
+		_expect(not screen.bar.visible and screen.tolls.visible,
+				"a defeat shows no experience, and what it cost: %s" % screen.tolls.text)
+	var key: Rect2 = screen.onward.get_global_rect()
+	var clear: bool = not key.intersects(screen.head.get_global_rect())
+	for words: Label in [screen.spoils, screen.tolls, screen.rank, screen.rise]:
+		if words.is_visible_in_tree():
+			clear = clear and words.get_global_rect().end.y <= key.position.y + 0.5
+	_expect(clear and screen.board.get_global_rect().intersection(
+			screen.head.get_global_rect()).get_area() == 0.0,
+			"and the key to move on stands below everything the board says, never over it")
 	pass
 
 # Waits a number of frames.
