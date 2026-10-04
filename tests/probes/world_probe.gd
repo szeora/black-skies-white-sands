@@ -243,7 +243,7 @@ func _ready() -> void:
 	_expect(hero.body.faded() < 1.0 if held < WorldCamera.NEAR_FADE else true,
 			"and the leader is faded while the arm is drawn in behind their head: %.2f"
 			% hero.body.faded())
-	_expect(WorldCamera.ARM_MASK & PhysicsLayers.TRUNKS == 0
+	_expect(WorldCamera.ARM_MASK & PhysicsLayers.BARRIERS == 0
 			and WorldCamera.ARM_MASK & PhysicsLayers.GROUND != 0,
 			"the arm stops at the ground and at anything solid, and passes the trees")
 	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 30.0))

@@ -725,7 +725,7 @@ func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void
 						region, wet])
 	var solid: int = 0
 	for body: StaticBody3D in scatter.solids:
-		solid += 1 if body.collision_layer == PhysicsLayers.TRUNKS else 0
+		solid += 1 if body.collision_layer == PhysicsLayers.BARRIERS else 0
 	print("scatter round the forest in %.0f ms: %s, %d solid, %d in the desert" % [took, counts,
 			solid, desert])
 	_expect(desert == 0, "nothing but boulders is strewn over the white desert: %d" % desert)

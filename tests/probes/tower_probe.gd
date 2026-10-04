@@ -96,6 +96,20 @@ func _ready() -> void:
 	_expect(roamers > 0 and roamers < tower.folk.get_child_count(),
 			"some walk about today and some stay put: %d roam" % roamers)
 	_expect(tower.camera.current and tower.camera.target == tower.player, "the eye follows indoors")
+	var bearing: float = tower.camera.bearing
+	var stood: Vector3 = tower.player.global_position
+	tower.player.global_position = Vector3(8.0, 0.0, 4.0)
+	var shortest: float = INF
+	for turn: float in [30.0, 45.0, 60.0]:
+		tower.camera.face(turn)
+		tower.camera.jump_to_target()
+		await _frames(4)
+		shortest = minf(shortest, tower.camera.arm_length())
+	tower.camera.face(bearing)
+	tower.player.global_position = stood
+	_expect(shortest > tower.camera.full_reach() - 0.5,
+			"the camera's arm is never stopped short over the low near walls, looking in over them: "
+			+ "%.1f of %.1f m" % [shortest, tower.camera.full_reach()])
 	tower.party_panel.closed.emit()
 	await _frames(2)
 	_expect(not tower.party_panel.visible and not tower.player.is_frozen(),

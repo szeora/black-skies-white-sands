@@ -156,7 +156,8 @@ and so does a night's rest at the tower. Each call says what it does above itsel
 one for each journey begun from New Game and named on the lists by its Dreamer. A journey is a
 folder, `user://saves/<journey>/`, the journey's name the moment it began in hexadecimal and a
 random tail (`new_journey()`); a save is `<kind>-<unix ms>.json` in it, so how and when it was made
-are both in its name, with a picture of the moment beside it (`<same>.jpg`, 384 px wide, taken by
+are both in its name (the moment never shared by two saves of any kind, `_stamp_taken()`, or two
+made in the same millisecond list in no fixed order), with a picture of the moment beside it (`<same>.jpg`, 384 px wide, taken by
 `capture()`; the pause menu takes it as it opens, so it shows the world without the menu). The
 kinds are `SaveEntry.Kind`: **MANUAL** (made on the Saves page, all kept), **QUICK** (the quick save
 key, the last `QUICK_KEPT` 3 kept) and **AUTO** (crossings, rests and New Game, the last
@@ -1425,7 +1426,7 @@ World (Node3D)
   always up the screen, however turned. `yaw()` is the bearing in radians.
   **Trees are the one thing the arm passes, and the one thing opened round the party**
   (`assets/shaders/sight.gdshaderinc`, included by `foliage.gdshader` and acting on the kinds with
-  a crown, `crowned`): a tree's trunk stands on a layer of its own, Trunks, which walkers bump into
+  a crown, `crowned`): a tree's trunk stands on the Barriers layer, which walkers bump into
   and the arm ignores, so a forest never shoves the camera into the party's backs; instead every
   fragment of a tree inside the cone from the camera to the leader's middle — `Overworld.SIGHT_BODY`:
   4 m round them at their middle, 1 m over their feet, clear in its inner half and thinning out to
@@ -1530,7 +1531,11 @@ World (Node3D)
 - **Everyone faces where they walk.** `Walker._turn()` eases the body's yaw toward its motion every
   frame, and `floor_snap_length` keeps them on slopes, so the tower stair can be climbed.
 - **The map.** `WorldMap` (`interface/world/map.gd`) draws one **pre-rendered aerial image** of the
-  whole continent (`assets/textures/placeholder/world_map.png`) and paints marks on it from world coordinates.
+  whole continent (`assets/textures/placeholder/world_map.png`) and paints marks on it from world coordinates,
+  each name in the `Tag` face with an ink outline so it reads on sand and sea alike. The picture is
+  drawn only inside its own four corners (`_sheet_outline()`), and the map past them is filled with
+  the mean colour of the picture's edges (`_sea()`): drawn over the whole map, zoomed out it
+  smeared its edge pixels across the dark in streaks.
   **The corner map follows the party** (`follow`): the leader stays at its middle and the sheet
   slides under them, showing `view_span` (400 m) of the continent in a circle (`circular`), **turned
   with the camera** (`turn` = the camera's bearing, handed in by `WorldHud.draw_map()`), so up on
@@ -1669,8 +1674,10 @@ the fight (§15a).
 
 Collision layers, named in `project.godot` and once in code, in `PhysicsLayers`
 (`core/physics_layers.gd`), so no script spells a bit by hand: **1** World (the tower and its
-floors), **2** PlayerBody, **3** Roamers, **4** Followers, **5** Trunks (a tree's trunk: bumped
-into by walkers, passed by the camera's arm), **6** Ground (the terrain and the shore, §15a). Walkers mask World, Trunks and Ground; station and relic
+floors), **2** PlayerBody, **3** Roamers, **4** Followers, **5** Barriers (solid to whoever walks and
+passed by the camera's arm: a tree's trunk, and the invisible height kept over a hall's low near
+walls so nobody jumps out, which used to stop the camera's arm short against nothing it could
+show), **6** Ground (the terrain and the shore, §15a). Walkers mask World, Barriers and Ground; station and relic
 areas watch the PlayerBody only. `GroundRay` (`core/ground_ray.gd`) is the one ray anything casts
 to find the ground under a point — a battle's units, borders and camera — so a fight stands on
 whatever the Ground layer holds.
@@ -2072,7 +2079,7 @@ how deep the water is over a spot.
   task over every thread. Walking the forest at a run costs the same frame time as before (28.5
   ms median at High, 1600 × 900, on the M4, against 28.0 and 29.0).
   **Solids**: a trunk or a boulder stands as a `CylinderShape3D` (a boulder on the World layer, a
-  trunk on Trunks, which the camera's arm passes) only within
+  trunk on Barriers, which the camera's arm passes) only within
   `SOLID_REACH` (36 m) of the leader, from a pool of at most `SOLIDS_MOST`, chosen again once the
   leader has walked `SOLID_STEP` (2 m), so walkers bump into trees without a forest of bodies.
   **Shadows**: every caster is drawn again into each of the moon's cascades, and the trees' cut-out
@@ -2193,8 +2200,8 @@ world grew: 40% less physics time a tick, measured, with the heightfield and the
 the whole suite passing unchanged.
 
 **The Ground layer.** The terrain is kept off the World layer on purpose: the arena's blocker
-query would find the dunes themselves. Walkers mask World, Ground and Trunks; the camera's arm
-World and Ground; the stage search World, Trunks and Roamers.
+query would find the dunes themselves. Walkers mask World, Ground and Barriers; the camera's arm
+World and Ground; the stage search World, Barriers and Roamers.
 
 **Props are markers.** The world sets every child of `Actors` — packs (and each of their figures),
 relics, the tower,
@@ -2228,7 +2235,10 @@ horizon over a `WorldBoundaryShape3D`; that is what `battle.tscn` stands on when
 
 A 40 × 20 m hall on two floors, with four `TowerStation`s, the Healer (an `Npc` hosted by an
 `NpcHost`, as in the loft) and everyone on the roster who is not marching milling about as `Resident`s. The far walls (north and west) stand 6 m tall; the near two are low
-curbs so the camera sees in, the Hades way, while all four still collide. A dark interior
+curbs so the camera sees in, the Hades way, while all four still keep the party in: the curbs
+collide at their own height, and the 6 m over them stands on the Barriers layer (`Rails`), which
+walkers bump into and the camera's arm passes, so the arm is never stopped short by a wall that is
+not drawn (the loft is built the same way). A dark interior
 `Environment` and one warm directional light replace the night. The same `PlayerBody`, `FollowerGroup` and
 `WorldCamera` walk it — the Eye closer (33 m) and held inside the hall by `bounds`. Residents are `Avatar`s
 tinted by class. **Nothing in the 3D scene answers the mouse** (`physics/common/enable_object_picking`

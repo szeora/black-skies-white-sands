@@ -250,6 +250,12 @@ func _check_journeys() -> void:
 	for index: int in range(1, listed.size()):
 		ordered = ordered and listed[index - 1].saved_at > listed[index].saved_at
 	_expect(ordered, "a journey's saves are listed newest first")
+	var together: SaveEntry = SaveManager.save(run, SaveEntry.Kind.AUTO, "Probe")
+	var stamps: Dictionary[int, bool] = {}
+	for entry: SaveEntry in SaveManager.entries(PROBE_JOURNEY):
+		stamps[entry.saved_at] = true
+	_expect(together != null and stamps.size() == SaveManager.entries(PROBE_JOURNEY).size(),
+			"and no two of them, of whatever kind, share the moment that orders them")
 	SaveManager.save(other, SaveEntry.Kind.AUTO, "Probe")
 	var named: PackedStringArray = SaveManager.journeys()
 	_expect(named.find(OTHER_JOURNEY) >= 0 and named.find(OTHER_JOURNEY) < named.find(PROBE_JOURNEY),

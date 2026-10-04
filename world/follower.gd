@@ -258,7 +258,7 @@ func _danger(way: Vector3) -> float:
 	var from: Vector3 = global_position + Vector3.UP * PROBE_LIFT
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
 			from + way * PROBE)
-	query.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.TRUNKS
+	query.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.BARRIERS
 	query.exclude = [get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():

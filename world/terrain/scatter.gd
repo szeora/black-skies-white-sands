@@ -524,7 +524,7 @@ func _draw(kind: ScatterKind, mesh: Mesh, buffer: PackedFloat32Array) -> MultiMe
 
 # Stands the nearest trunks and boulders round the leader as bodies, reusing the bodies it
 # already has, and lets the rest lie idle off every layer. A boulder stands on the World layer
-# like any rock; a tree's trunk on the Trunks layer, which walkers bump into and the camera's arm
+# like any rock; a tree's trunk on the Barriers layer, which walkers bump into and the camera's arm
 # passes, since a tree is opened round the party instead (sight.gdshaderinc).
 func _stand_solids() -> void:
 	_solid_at = _leader.global_position
@@ -538,7 +538,7 @@ func _stand_solids() -> void:
 		if here.distance_to(here.clamp(low, low + Vector2.ONE * size)) > SOLID_REACH:
 			continue
 		var layer: int = PhysicsLayers.WORLD if kind.look == ScatterKind.Look.ROCK \
-				else PhysicsLayers.TRUNKS
+				else PhysicsLayers.BARRIERS
 		for spot: Vector4 in _solid_spots[key]:
 			if here.distance_to(Vector2(spot.x, spot.y)) <= SOLID_REACH:
 				near.append(spot)

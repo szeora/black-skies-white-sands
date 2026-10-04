@@ -54,6 +54,12 @@ size = Vector3(42, 6, 1)
 [sub_resource type="BoxShape3D" id="Shape_short"]
 size = Vector3(1, 6, 20)
 
+[sub_resource type="BoxShape3D" id="Shape_curb_long"]
+size = Vector3(42, 0.5, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_curb_short"]
+size = Vector3(1, 0.5, 20)
+
 [sub_resource type="BoxMesh" id="Mesh_long"]
 size = Vector3(42, 6, 1)
 
@@ -111,16 +117,28 @@ position = Vector3(0, 3, -10.5)
 shape = SubResource("Shape_long")
 
 [node name="Side2" type="CollisionShape3D" parent="Hall/Walls"]
-position = Vector3(20.5, 3, 0)
-shape = SubResource("Shape_short")
+position = Vector3(20.5, 0.25, 0)
+shape = SubResource("Shape_curb_short")
 
 [node name="Side3" type="CollisionShape3D" parent="Hall/Walls"]
-position = Vector3(0, 3, 10.5)
-shape = SubResource("Shape_long")
+position = Vector3(0, 0.25, 10.5)
+shape = SubResource("Shape_curb_long")
 
 [node name="Side4" type="CollisionShape3D" parent="Hall/Walls"]
 position = Vector3(-20.5, 3, 0)
 shape = SubResource("Shape_short")
+
+[node name="Rails" type="StaticBody3D" parent="Hall"]
+collision_layer = 16
+collision_mask = 0
+
+[node name="Rail1" type="CollisionShape3D" parent="Hall/Rails"]
+position = Vector3(20.5, 3, 0)
+shape = SubResource("Shape_short")
+
+[node name="Rail2" type="CollisionShape3D" parent="Hall/Rails"]
+position = Vector3(0, 3, 10.5)
+shape = SubResource("Shape_long")
 
 [node name="North" type="MeshInstance3D" parent="Hall/Walls"]
 position = Vector3(0, 3, -10.5)

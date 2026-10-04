@@ -46,10 +46,9 @@ func save(save_data: SaveData, kind: SaveEntry.Kind, place: String,
 	var folder: String = FOLDER.path_join(save_data.journey)
 	DirAccess.make_dir_recursive_absolute(folder)
 	var stamp: int = int(Time.get_unix_time_from_system() * 1000.0)
-	var path: String = _save_path(folder, kind, stamp)
-	while AtomicFile.exists(path):
+	while _stamp_taken(folder, stamp):
 		stamp += 1
-		path = _save_path(folder, kind, stamp)
+	var path: String = _save_path(folder, kind, stamp)
 	var packed: Dictionary = _pack(save_data)
 	packed["place"] = place
 	if not AtomicFile.write_text(path, JSON.stringify(packed, "\t")):
@@ -229,6 +228,15 @@ func _stamp_of(path: String) -> int:
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	var length: int = file.get_length() if file != null else 0
 	return FileAccess.get_modified_time(path) * 1000003 + length
+
+# Whether a save of any kind in a journey's folder already carries a moment, which orders the
+# list: two saves made in the same millisecond, say a quick one and an automatic one, must not
+# share it.
+func _stamp_taken(folder: String, stamp: int) -> bool:
+	for kind: int in SaveEntry.Kind.values():
+		if AtomicFile.exists(_save_path(folder, kind as SaveEntry.Kind, stamp)):
+			return true
+	return false
 
 # The file a save of a kind made at a moment takes in a journey's folder.
 func _save_path(folder: String, kind: SaveEntry.Kind, stamp: int) -> String:
