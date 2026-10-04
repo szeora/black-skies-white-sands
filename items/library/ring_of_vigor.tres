@@ -7,5 +7,6 @@
 script = ExtResource("1")
 display_name = "Ring of Vigor"
 blurb = "Placeholder ring: 8 more Life for each tier."
+lore = "Placeholder lore. Warm against the skin, as if something inside it were breathing. Wearers sleep less and wake stronger, and do not like to take it off."
 value = 24
 passive = ExtResource("2")

@@ -7,5 +7,6 @@
 script = ExtResource("1")
 display_name = "Elk Signet"
 blurb = "Placeholder ring: 8 more Life for each tier."
+lore = "Placeholder lore. A seal ring of the old forest houses, its elk worn almost smooth. Idris keeps it as a promise to people who may no longer remember him, and it seems to keep him standing in return."
 value = 24
 passive = ExtResource("2")

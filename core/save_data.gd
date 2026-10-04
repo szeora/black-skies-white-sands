@@ -24,7 +24,6 @@ const MODE_LINES: Array[String] = [
 
 # -------------------------------------------------------------------------------------------------
 
-@export var day: int = 1
 @export var experience: int = 0
 @export var roster: Array[Character] = []
 @export var inventory: Inventory = Inventory.new()
@@ -39,6 +38,11 @@ const MODE_LINES: Array[String] = [
 @export var in_world: bool = false
 @export var world_position: Vector2 = Vector2.ZERO
 @export var map_pins: Array[Vector2] = []
+@export var play_time: float = 0.0
+
+# -------------------------------------------------------------------------------------------------
+
+var journey: String = ""
 
 # =================================================================================================
 # METHODS
@@ -142,20 +146,21 @@ func recruit(one: Character) -> bool:
 
 # -------------------------------------------------------------------------------------------------
 
-# Turns the day over: everyone rests, the party comes home, and an omen is drawn.
-func advance_day(rolls: RandomNumberGenerator, omens: Array[DailyEvent]) -> DailyEvent:
-	day += 1
+# Rests everyone at the tower, and the party comes home.
+func rest_everyone() -> void:
 	in_world = false
 	for one: Character in roster:
 		one.rest()
-	return _draw(omens, rolls)
+	pass
 
-# Takes a relic once, keyed so the same pickup never pays twice.
-func stow(key: StringName, article: Article) -> bool:
+# Takes what a pickup holds into the bag, each article with how many of it, once, keyed so the
+# same pickup never pays twice.
+func stow(key: StringName, found: Dictionary[Article, int]) -> bool:
 	if relics_found.has(key):
 		return false
 	relics_found.append(key)
-	inventory.add(article)
+	for article: Article in found:
+		inventory.add(article, 1, found[article])
 	return true
 
 # Moves a ring from the bag, or off whoever wears it, into a Character's next free ring slot;
@@ -170,6 +175,23 @@ func wear_ring(one: Character, item: Item) -> bool:
 	elif inventory.remove(item) == null:
 		return false
 	return one.wear(item)
+
+# Puts a ring into one of a Character's five ring slots, from the bag or off whoever wears it:
+# into the next free slot when the one chosen is empty, or in the place of the ring worn there,
+# which goes back to the bag. Refuses a ring they wear already, and a slot there is not.
+func wear_ring_at(one: Character, item: Item, slot: int) -> bool:
+	if item == null or item.slot() != Article.Slot.RING or one.rings.has(item) or slot < 0 \
+			or slot >= Character.RING_SLOTS:
+		return false
+	if slot >= one.rings.size():
+		return wear_ring(one, item)
+	var bearer: Character = bearer_of(item)
+	if bearer != null:
+		bearer.strip(item)
+	elif inventory.remove(item) == null:
+		return false
+	inventory.stow(one.swap_ring(slot, item))
+	return true
 
 # Takes one of a Character's rings off and back into the bag.
 func take_ring(one: Character, item: Item) -> bool:
@@ -279,17 +301,3 @@ func _lose(one: Character, result: BattleResult) -> void:
 	roster.erase(one)
 	result.lost_forever.append(one)
 	pass
-
-# Picks one omen at random, weighted.
-func _draw(omens: Array[DailyEvent], rolls: RandomNumberGenerator) -> DailyEvent:
-	var total: float = 0.0
-	for one: DailyEvent in omens:
-		total += maxf(one.weight, 0.0)
-	if total <= 0.0:
-		return null
-	var pick: float = rolls.randf() * total
-	for one: DailyEvent in omens:
-		pick -= maxf(one.weight, 0.0)
-		if pick <= 0.0:
-			return one
-	return omens.back()

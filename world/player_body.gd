@@ -32,6 +32,7 @@ const SLOT_TAIL: float = 3.5
 
 var _holds: Array[Hold] = []
 var _shelter: float = 0.0
+var _kept_running: bool = false
 
 # =================================================================================================
 # METHODS
@@ -141,7 +142,7 @@ func _physics_process(delta: float) -> void:
 	var held: bool = false
 	if not is_frozen():
 		steer = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-		held = Input.is_action_pressed(&"dash")
+		held = _run_held(steer)
 		if Input.is_action_just_pressed(&"jump") and jump():
 			jumped.emit()
 		if Input.is_action_just_pressed(&"dash") and dash(_screen(steer)):
@@ -164,6 +165,18 @@ func _unhandled_input(event: InputEvent) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Whether the leader runs: while the dash button is held or, for a player who asked to keep
+# running (Settings.keep_running), from a dash until they stop walking.
+func _run_held(steer: Vector2) -> bool:
+	if not Settings.keep_running:
+		_kept_running = false
+		return Input.is_action_pressed(&"dash")
+	if Input.is_action_just_pressed(&"dash"):
+		_kept_running = true
+	elif steer == Vector2.ZERO:
+		_kept_running = false
+	return _kept_running or Input.is_action_pressed(&"dash")
 
 # Announces that the leader changed how they cross the world, with its sound.
 func _told_way() -> bool:

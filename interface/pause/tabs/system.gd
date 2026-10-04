@@ -1,30 +1,21 @@
 class_name SystemTab
 extends MenuTab
 
+# The System page: its pockets (the saves, sound, graphics, controls and accessibility) along a
+# tab row (TabStrip) over the page in hand. Quitting is no pocket of its own: the pause overlay
+# offers it under System.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-signal asked_title()
 signal asked_world()
 
 # -------------------------------------------------------------------------------------------------
 
-const SLOTS: int = 3
-const ROW_HIGH: float = 56.0
-const PICK_SIZE: Vector2 = Vector2(140.0, 44.0)
-const HEAD_TINT: Color = Palette.GOLD
-const PLAIN_TINT: Color = Color(0.92, 0.90, 0.96)
-const FIGHT_NOTE: String = "A battle cannot be saved or left. Finish it first."
-const CALM_NOTE: String = "Saved games keep the day, the party and the sands you have walked."
-
-# -------------------------------------------------------------------------------------------------
-
 @onready var strip: TabStrip = %Strip
-@onready var files: VBoxContainer = %Files
-@onready var note: Label = %Note
-@onready var leave: Button = %Leave
-@onready var quit: Button = %Quit
+@onready var hint: Label = %Hint
+@onready var saves: SavesPage = %Journeys
 
 var _save_data: SaveData = null
 
@@ -37,34 +28,50 @@ func cycle(step: int) -> void:
 	strip.cycle(step)
 	pass
 
+# Hands the save browser the picture to make a new save with, taken before the menu showed.
+func set_picture(shot: Image) -> void:
+	saves.browser.picture = shot
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Wires the strip and the pages.
+# Wires the strip, the pages and the hint.
 func _ready() -> void:
-	leave.pressed.connect(func() -> void: asked_title.emit())
-	quit.pressed.connect(func() -> void: get_tree().quit())
+	saves.browser.loaded.connect(func() -> void: asked_world.emit())
 	strip.turned.connect(_on_turned)
 	strip.gather()
+	Settings.device_changed.connect(func(_pad: bool) -> void: _name_keys())
 	pass
 
-# Repaints the page, rebuilding the save slots.
+# Opens on the Saves pocket whichever was open last, repainting it, and names the keys that turn
+# the pockets.
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
-	_build_files()
-	leave.disabled = GameState.battle_request != null
-	_on_turned(strip.current())
-	pass
-
-# Puts keyboard focus on the page currently shown in its strip.
-func take_focus() -> void:
+	_name_keys()
+	if strip.pocket != 0:
+		strip.turn_to(0)
+		return
 	var page: MenuTab = strip.current()
 	if page != null:
-		page.take_focus()
+		page.refresh(_save_data)
 	pass
 
-# The focus keys turn its pockets while the page is up.
+# Puts keyboard focus on the open pocket's tab, Saves as the page opens; down goes into it.
+func take_focus() -> void:
+	var pip: Button = strip.current_pip()
+	if pip != null:
+		pip.grab_focus()
+	pass
+
+# Steps between the page and its tab row before the focus moves on its own (TabStrip.steer()).
+func _input(event: InputEvent) -> void:
+	if is_visible_in_tree() and strip.steer(event):
+		get_viewport().set_input_as_handled()
+	pass
+
+# The shoulder buttons turn its pockets from anywhere on the page.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
@@ -81,64 +88,25 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Repaints and focuses a pocket when the strip turns to it.
+# Repaints a pocket when the strip turns to it, and gives it the focus unless the focus is moving
+# along the tabs.
 func _on_turned(page: MenuTab) -> void:
 	if page == null:
 		return
 	page.refresh(_save_data)
-	page.take_focus()
+	if not strip.holds_focus():
+		page.take_focus()
 	pass
 
-# Rebuilds the three save slot rows and the note under them.
-func _build_files() -> void:
-	Widgets.clear(files)
-	for slot: int in range(1, SLOTS + 1):
-		files.add_child(_file(slot))
-	note.text = tr(FIGHT_NOTE) if GameState.battle_request != null else tr(CALM_NOTE)
+# Says how the pockets turn on the device in hand: the shoulder buttons on a controller; on the
+# keyboard, up onto the tabs and along them.
+func _name_keys() -> void:
+	hint.text = SystemTab.tab_hint()
 	pass
 
-# One save slot row: what is in it, and its Save and Load buttons.
-func _file(slot: int) -> HBoxContainer:
-	var fighting: bool = GameState.battle_request != null
-	var row: HBoxContainer = HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0.0, ROW_HIGH)
-	row.add_theme_constant_override(&"separation", 12)
-	var line: Label = Label.new()
-	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.text = tr("Slot %d    %s") % [slot, SaveManager.describe(slot)]
-	line.add_theme_font_size_override(&"font_size", 18)
-	line.add_theme_color_override(&"font_color",
-			HEAD_TINT if slot == GameState.slot else PLAIN_TINT)
-	row.add_child(line)
-	row.add_child(_row_button(tr("Save"), fighting, func() -> void: _on_keep(slot)))
-	row.add_child(_row_button(tr("Load"), fighting or not SaveManager.is_playable(slot),
-			func() -> void: _on_recall(slot)))
-	return row
-
-# One button in a row, disabled when the action is blocked.
-func _row_button(text: String, blocked: bool, hit: Callable) -> Button:
-	var pip: Button = Button.new()
-	pip.custom_minimum_size = PICK_SIZE
-	pip.focus_mode = Control.FOCUS_ALL
-	pip.disabled = blocked
-	pip.text = text
-	pip.pressed.connect(hit)
-	return pip
-
-# Saves the run to a slot and says whether it worked.
-func _on_keep(slot: int) -> void:
-	var done: bool = GameState.save(slot)
-	_build_files()
-	note.text = tr("Saved to slot %d.") % slot if done else tr("Save failed.")
-	AudioManager.play_press(&"save" if done else &"refuse")
-	pass
-
-# Loads a slot and leaves for the world, or says it could not be read.
-func _on_recall(slot: int) -> void:
-	if not GameState.load_slot(slot):
-		note.text = tr("That save could not be read.")
-		AudioManager.play_press(&"refuse")
-		return
-	AudioManager.play_press(&"start")
-	asked_world.emit()
-	pass
+# What a row of tabs needs said beside the keys on its pills: on a keyboard, that the keys turn
+# it once the focus is on it; nothing on a controller, whose shoulder buttons turn it anywhere.
+static func tab_hint() -> String:
+	if Settings.pad_active:
+		return ""
+	return TranslationServer.translate("Go up to the tabs to turn them")

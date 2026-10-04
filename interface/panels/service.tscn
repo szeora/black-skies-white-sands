@@ -2,22 +2,6 @@
 
 [ext_resource type="Script" path="res://interface/panels/service.gd" id="1_panel"]
 
-[sub_resource type="StyleBoxFlat" id="Style_panel"]
-bg_color = Color(0.1, 0.08, 0.14, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.45, 0.38, 0.55, 1)
-content_margin_left = 24.0
-content_margin_top = 20.0
-content_margin_right = 24.0
-content_margin_bottom = 20.0
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
 [node name="Service" type="PanelContainer"]
 anchors_preset = 8
 anchor_left = 0.5
@@ -28,7 +12,6 @@ offset_left = -520.0
 offset_top = -320.0
 offset_right = 520.0
 offset_bottom = 320.0
-theme_override_styles/panel = SubResource("Style_panel")
 script = ExtResource("1_panel")
 
 [node name="Frame" type="VBoxContainer" parent="."]
@@ -38,12 +21,12 @@ theme_override_constants/separation = 16
 [node name="Title" type="Label" parent="Frame"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
+theme_type_variation = &"Display"
 
 [node name="Purse" type="Label" parent="Frame"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"Strong"
 
 [node name="Scroll" type="ScrollContainer" parent="Frame"]
 layout_mode = 2
@@ -60,5 +43,4 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
 text = "Close"

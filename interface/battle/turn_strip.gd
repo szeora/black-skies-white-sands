@@ -1,28 +1,20 @@
 class_name TurnStrip
 extends HBoxContainer
 
-# The turn order across the top of a battle: whoever is acting, gold and larger, then everyone
-# still to act this round, each a boxed portrait with its Life under it and what it carries in
-# small marks below — one square a stack, grouped by element in the order they burst (GAME.md,
-# Elements), then one a Condition.
+# The turn order across the top of a battle: whoever is acting first, larger and turned over onto
+# the sand, then everyone still to act this round. Each is a framed portrait with its Life under
+# it, and what it carries in small badges below: one a stack, grouped by element in the order
+# they burst (GAME.md, Elements), then one a Condition.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const CHIP_TINT: Color = Palette.PANEL
-const ALLY_EDGE: Color = Palette.PARTY
-const FOE_EDGE: Color = Palette.FOE
-const NOW_EDGE: Color = Palette.GOLD
 const FACE_SIZE: float = 56.0
-const NOW_SIZE: float = 72.0
-const EDGE_WIDTH: int = 2
-const NOW_WIDTH: int = 4
-const CHIP_GAP: int = 3
-const CHIP_BAR: float = 6.0
-const CHIP_MARK: float = 10.0
-const BAR_BACK: Color = Color(0.2, 0.16, 0.26)
-const BAR_FILL: Color = Color(0.86, 0.28, 0.30)
+const NOW_SIZE: float = 80.0
+const CHIP_GAP: int = 4
+const LIFE_HIGH: float = 6.0
+const MARK_SIDE: float = 10.0
 
 # =================================================================================================
 # METHODS
@@ -37,33 +29,20 @@ func show_order(acting: Entity, upcoming: Array[Entity]) -> void:
 		add_child(_chip(unit, false))
 	pass
 
-# A small rounded fill in one colour, for a chip's Life bar and its marks.
-static func skin(tint: Color) -> StyleBoxFlat:
-	var made: StyleBoxFlat = StyleBoxFlat.new()
-	made.bg_color = tint
-	made.set_corner_radius_all(2)
-	return made
-
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# One entry of the turn order: a boxed square portrait with that unit's Life under it, gold and
-# larger for whoever is acting, and what it carries in small marks below the box.
+# One entry of the turn order: a framed square portrait with that unit's Life under it, on the
+# sand and larger for whoever is acting, and what it carries in small badges below.
 func _chip(unit: Entity, acting: bool) -> VBoxContainer:
 	var entry: VBoxContainer = VBoxContainer.new()
 	entry.add_theme_constant_override(&"separation", CHIP_GAP)
 	entry.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	entry.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var chip: PanelContainer = PanelContainer.new()
-	var edge: StyleBoxFlat = StyleBoxFlat.new()
-	edge.bg_color = CHIP_TINT
-	edge.set_border_width_all(NOW_WIDTH if acting else EDGE_WIDTH)
-	edge.border_color = NOW_EDGE if acting else (ALLY_EDGE if unit.team == Entity.Team.ALLY
-			else FOE_EDGE)
-	edge.set_content_margin_all(4.0)
-	edge.set_corner_radius_all(4)
-	chip.add_theme_stylebox_override(&"panel", edge)
+	chip.theme_type_variation = &"Frame"
+	Widgets.set_sand(chip, acting)
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.tooltip_text = unit.title()
 	var stack: VBoxContainer = VBoxContainer.new()
@@ -87,20 +66,19 @@ func _face(unit: Entity, wide: float) -> TextureRect:
 	face.clip_contents = true
 	return face
 
-# The Life bar under a chip's portrait.
+# The Life bar under a chip's portrait, red for a Nightmare.
 func _life(unit: Entity, wide: float) -> ProgressBar:
 	var bar: ProgressBar = ProgressBar.new()
 	bar.name = "Health"
-	bar.custom_minimum_size = Vector2(wide, CHIP_BAR)
+	bar.custom_minimum_size = Vector2(wide, LIFE_HIGH)
 	bar.max_value = maxi(unit.vitals().life, 1)
 	bar.value = unit.life
 	bar.show_percentage = false
-	bar.add_theme_stylebox_override(&"background", TurnStrip.skin(BAR_BACK))
-	bar.add_theme_stylebox_override(&"fill", TurnStrip.skin(BAR_FILL))
+	bar.theme_type_variation = &"GaugeFoe" if unit.team == Entity.Team.FOE else &""
 	return bar
 
-# The marks under a chip: one small tinted square for every stack of every element, then one for
-# every Condition. No minimum height, so a unit carrying nothing adds no row at all.
+# The marks under a chip: one small badge for every stack of every element, then one for every
+# Condition. No minimum height, so a unit carrying nothing adds no row at all.
 func _marks(unit: Entity, wide: float) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "Marks"
@@ -111,19 +89,12 @@ func _marks(unit: Entity, wide: float) -> HBoxContainer:
 	for key: StringName in unit.stacks:
 		var kind: Element = Element.of(key)
 		for index: int in range(unit.stacks[key]):
-			row.add_child(_mark(kind.tint, "%s %d: %s" % [tr(kind.display_name),
-					unit.stacks[key], tr(kind.blurb)]))
+			row.add_child(Badge.of(kind.tint, MARK_SIDE, "", kind.icon, "%s %d: %s" % [
+					tr(kind.display_name), unit.stacks[key], tr(kind.blurb)]))
 	for one: Condition in unit.worn():
 		var level: int = unit.level_of(one)
 		var named: String = tr(one.display_name) if level <= 0 \
 				else "%s %d" % [tr(one.display_name), level]
-		row.add_child(_mark(one.tint, "%s: %s" % [named, tr(one.blurb)]))
+		row.add_child(Badge.of(one.tint, MARK_SIDE, "", one.icon, "%s: %s" % [named,
+				tr(one.blurb)]))
 	return row
-
-# One small tinted square under a chip, with its meaning on hover.
-func _mark(tint: Color, meaning: String) -> PanelContainer:
-	var mark: PanelContainer = PanelContainer.new()
-	mark.custom_minimum_size = Vector2.ONE * CHIP_MARK
-	mark.tooltip_text = meaning
-	mark.add_theme_stylebox_override(&"panel", TurnStrip.skin(tint))
-	return mark

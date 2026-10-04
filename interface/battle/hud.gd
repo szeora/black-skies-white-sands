@@ -12,7 +12,10 @@ extends CanvasLayer
 # (Settings.prompt_for()), and a keyboard and a controller can do exactly the same things:
 #
 # - the four slot keys (1 2 3 4, or Square Triangle Circle Cross) take up the entry in that slot,
-#   and the same key again commits it at whoever it is aimed at;
+#   and the same key again commits it at whoever it is aimed at; Confirm (E, Cross) takes up the
+#   entry looked at and commits a held one, Cancel (Q, Circle) lets a held one go. While one is
+#   held, Cross and Circle are Confirm and Cancel before they are slot keys, so on a controller
+#   an action taken up with Circle is confirmed with Cross and let go with Circle;
 # - left and right turn the page, up and down look from one entry to the next (the keywords of
 #   the one looked at are explained in boxes beside the page, Glossary) and scroll the bag when
 #   it holds more than four;
@@ -35,22 +38,13 @@ signal page_opened(group: int)
 
 const PAGES: Array[int] = [Entity.ACTION_GROUP, Entity.SKILL_GROUP, Entity.ITEM_GROUP]
 const SLOTS: Array[StringName] = [&"slot_1", &"slot_2", &"slot_3", &"slot_4"]
-const PLAIN_TINT: Color = Color(0.9, 0.9, 0.94)
-const FAINT_TINT: Color = Color(0.64, 0.62, 0.72)
-const HEAD_TINT: Color = Palette.GOLD
-const POWER_TINT: Color = Color(0.5, 0.72, 1.0)
-const ESSENCE_TINT: Color = Color(0.8, 0.6, 1.0)
-const FLAVOUR_TINT: Color = Color(0.72, 0.7, 0.8)
-const TAB_TEXT: int = 20
-const CAP_TEXT: int = 14
 const BANNER_FADE: float = 0.2
 const BANNER_HOLD: float = 0.75
 const BANNER_QUEUE: int = 4
-const LOG_TEXT: int = 13
 const LOG_KEPT: int = 60
 const BOX_WIDE: float = 300.0
-const BOX_TEXT: int = 13
-const BOX_TITLE: int = 15
+const BOX_ROOM: float = 24.0
+const DOT_SIDE: float = 12.0
 const GLOSSARY_LEAST: float = 360.0
 
 # -------------------------------------------------------------------------------------------------
@@ -63,8 +57,8 @@ const GLOSSARY_LEAST: float = 360.0
 @onready var tabs: HBoxContainer = %Tabs
 @onready var entries: VBoxContainer = %Entries
 @onready var more: Label = %More
-@onready var empower: Button = %Empower
-@onready var done: Button = %Done
+@onready var empower: PromptButton = %Empower
+@onready var done: PromptButton = %Done
 @onready var glossary: VBoxContainer = %Glossary
 @onready var hint: Label = %Hint
 @onready var cards: PartyCards = %Cards
@@ -132,13 +126,11 @@ func follow(unit: Entity) -> void:
 func tell(text: String) -> void:
 	if text.is_empty():
 		return
-	var line: Label = Label.new()
-	line.text = text
+	var line: Label = Widgets.text_in(text, &"Detail")
+	line.mouse_filter = Control.MOUSE_FILTER_PASS
 	line.autowrap_mode = TextServer.AUTOWRAP_OFF
 	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	line.clip_text = true
-	line.add_theme_font_size_override(&"font_size", LOG_TEXT)
-	line.add_theme_color_override(&"font_color", PLAIN_TINT)
 	log_lines.add_child(line)
 	while log_lines.get_child_count() > LOG_KEPT:
 		var oldest: Node = log_lines.get_child(0)
@@ -223,6 +215,28 @@ func take(slot: int) -> void:
 	action_asked.emit(entry.action, entry.option, strong)
 	pass
 
+# While an action is held, Confirm commits it and Cancel lets it go; says whether the press was one
+# of those.
+func _answer_aim(event: InputEvent) -> bool:
+	if Settings.fresh_press(event, &"battle_confirm"):
+		_confirm()
+		return true
+	if Settings.fresh_press(event, &"battle_cancel"):
+		AudioManager.play_press(&"back")
+		action_asked.emit(null, &"", false)
+		return true
+	return false
+
+# Confirm: commits the action held at whoever it is aimed at, or takes up the entry looked at.
+func _confirm() -> void:
+	if _aiming and _battle.controller.action != null:
+		AudioManager.play_press(AudioManager.PRESS_SOUND)
+		_battle.controller.press()
+		return
+	if _looked >= _first and _looked < _first + SLOTS.size():
+		take(_looked - _first)
+	pass
+
 # Whether the page's cards are shown, and taken up, in their empowered forms.
 func empowering() -> bool:
 	return _empowering
@@ -258,11 +272,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _battle == null or _unit == null or not _battle.controller.awake or PauseMenu.active \
 			or not _battle.acting() or _standing or _playing:
 		return
+	if _aiming and _answer_aim(event):
+		get_viewport().set_input_as_handled()
+		return
 	for slot: int in range(SLOTS.size()):
 		if Settings.fresh_press(event, SLOTS[slot]):
 			take(slot)
 			get_viewport().set_input_as_handled()
 			return
+	if Settings.fresh_press(event, &"battle_confirm"):
+		_confirm()
+		get_viewport().set_input_as_handled()
+		return
+	if Settings.fresh_press(event, &"battle_cancel"):
+		get_viewport().set_input_as_handled()
+		return
 	if _aiming:
 		return
 	if Settings.fresh_press(event, &"move_left"):
@@ -305,6 +329,7 @@ func _build_page() -> void:
 	column.visible = mine and not _aiming
 	if not mine:
 		glossary.hide()
+		cards.preview_cost(null, 0, 0)
 		return
 	if screen.subject != _unit:
 		screen.stand_by(_unit)
@@ -315,6 +340,7 @@ func _build_page() -> void:
 	_looked = clampi(_looked, 0, maxi(_listed.size() - 1, 0))
 	_first = clampi(_first, 0, maxi(_listed.size() - SLOTS.size(), 0))
 	_show_entries()
+	_flash_cost()
 	pass
 
 # Everything the open page offers: one entry an action, or, on the Items page, one an article in
@@ -334,24 +360,22 @@ func _list() -> void:
 		_listed.append(MenuEntry.of_action(action))
 	pass
 
-# The row of pages along the head: the open one in gold, the others faint, with the keys that
-# turn the page at either end.
+# The row of pages along the head: the open one underlined, the others quiet, with the keys that
+# turn the page on their pills at either end.
 func _dress_tabs() -> void:
 	Widgets.clear(tabs)
-	tabs.add_child(_cap(Settings.prompt_for(&"move_left")))
+	tabs.add_child(Widgets.key_cap(Settings.prompt_for(&"move_left")))
 	for group: int in PAGES:
-		var tab: Label = Label.new()
-		tab.text = tr(Entity.GROUPS[group])
-		tab.add_theme_font_size_override(&"font_size", TAB_TEXT)
-		tab.add_theme_color_override(&"font_color", HEAD_TINT if group == _page else FAINT_TINT)
+		var tab: Label = Widgets.text_in(tr(Entity.GROUPS[group]),
+				&"TabOn" if group == _page else &"TabOff")
 		tabs.add_child(tab)
 		if group == _page:
 			heading = tab
-	tabs.add_child(_cap(Settings.prompt_for(&"move_right")))
+	tabs.add_child(Widgets.key_cap(Settings.prompt_for(&"move_right")))
 	pass
 
-# The foot of the page: Empower, lit while it is on and barred where nothing has an empowered
-# form, and End Turn, each with its key.
+# The foot of the page: Empower, turned over onto the sand while it is on and barred where
+# nothing has an empowered form, and End Turn, each with its key on a pill.
 func _dress_foot() -> void:
 	var any: bool = false
 	for entry: MenuEntry in _listed:
@@ -361,12 +385,11 @@ func _dress_foot() -> void:
 	if not any:
 		_empowering = false
 	empower.set_pressed_no_signal(_empowering)
-	empower.text = "%s    %s" % [Settings.prompt_for(&"empower"),
-			tr("Empowered") if _empowering else tr("Empower")]
-	empower.add_theme_color_override(&"font_color", ESSENCE_TINT if _empowering
-			else PLAIN_TINT)
+	empower.say(Settings.prompt_for(&"empower"), tr("Empowered") if _empowering
+			else tr("Empower"))
+	Widgets.set_sand(empower, _empowering)
 	empower.tooltip_text = tr("%d Essence left") % _unit.essence
-	done.text = "%s    %s" % [Settings.prompt_for(&"end_turn"), tr("End Turn")]
+	done.say(Settings.prompt_for(&"end_turn"), tr("End Turn"))
 	pass
 
 # The four cards in view: the entries from the first one shown, each with the key of its slot,
@@ -386,12 +409,11 @@ func _show_entries() -> void:
 		var entry: MenuEntry = _listed[index]
 		if _strong(entry):
 			var form: Action = entry.action.empowered
-			card.fill(tr("%s, empowered") % tr(entry.title), tr("%d Power  ·  %d Essence")
-					% [form.price(_unit), entry.action.empower_cost], ESSENCE_TINT,
-					form.aim_text(), form.summary(), entry.flavour)
+			card.fill(tr("%s, empowered") % tr(entry.title), form.price(_unit),
+					entry.action.empower_cost, form.aim_text(), form.summary(), entry.flavour)
 		else:
-			card.fill(entry.title, tr("%d Power") % entry.action.price(_unit), POWER_TINT,
-					entry.aim, entry.does, entry.flavour)
+			card.fill(entry.title, entry.action.price(_unit), 0, entry.aim, entry.does,
+					entry.flavour)
 		card.pressed.connect(take.bind(slot))
 		card.mouse_entered.connect(look.bind(index))
 	more.visible = _listed.size() > SLOTS.size() or _listed.is_empty()
@@ -414,6 +436,19 @@ func _mark_looked() -> void:
 		_explain(entries.get_child(_looked - _first) as ActionCard, _listed[_looked].action)
 	else:
 		glossary.hide()
+	_flash_cost()
+	pass
+
+# Flashes on the acting ally's card what the card looked at would spend, or, while one is held
+# and aimed, what the held one will; nothing while no card is in play.
+func _flash_cost() -> void:
+	var slot: int = (_held if _aiming else _looked) - _first
+	var priced: ActionCard = entries.get_child(slot) as ActionCard \
+			if slot >= 0 and slot < entries.get_child_count() else null
+	var shown: bool = priced != null and (column.visible or _aiming) and not _playing \
+			and _first + slot < _listed.size()
+	cards.preview_cost(_unit if shown else null, priced.cost if shown else 0,
+			priced.essence_cost if shown else 0)
 	pass
 
 # Whether an entry is shown and taken up in its empowered form: Empower is on and it has one.
@@ -427,12 +462,13 @@ func _strong(entry: MenuEntry) -> bool:
 func _explain(card: ActionCard, action: Action) -> void:
 	Widgets.clear(glossary)
 	if not card.flavour.is_empty():
-		glossary.add_child(_keyword_box(card.title, {"kind": "", "tint": FLAVOUR_TINT,
+		glossary.add_child(_keyword_box(card.title, {"kind": "", "tint": Glossary.NO_TINT,
 				"text": card.flavour}))
 	var words: PackedStringArray = Glossary.found_in(card.summary)
 	if action.empowerable():
 		glossary.add_child(_keyword_box(tr("Empowered"), {"kind": tr("%d Essence")
-				% action.empower_cost, "tint": ESSENCE_TINT, "text": action.empowered.summary()}))
+				% action.empower_cost, "tint": Glossary.NO_TINT,
+				"text": action.empowered.summary()}))
 		for word: String in Glossary.found_in(action.empowered.summary()):
 			if not words.has(word):
 				words.append(word)
@@ -458,55 +494,46 @@ func _explain(card: ActionCard, action: Action) -> void:
 			maxf(floor_y - glossary.get_combined_minimum_size().y, column.position.y))
 	pass
 
-# One keyword's box: its name in its colour, what kind of thing it is (nothing, for the card's
-# own flavour), and what it does.
+# One keyword's box: a plate with its name behind a dot of its colour, what kind of thing it is,
+# and what it does; the card's own flavour, which has no kind, in italics.
 func _keyword_box(word: String, meaning: Dictionary) -> PanelContainer:
 	var box: PanelContainer = PanelContainer.new()
+	box.theme_type_variation = &"Plate"
 	box.custom_minimum_size = Vector2(BOX_WIDE, 0.0)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var skin: StyleBoxFlat = TurnStrip.skin(Palette.PANEL)
-	skin.set_content_margin_all(10.0)
-	skin.border_color = meaning["tint"]
-	skin.border_width_left = 3
-	box.add_theme_stylebox_override(&"panel", skin)
 	var lines: VBoxContainer = VBoxContainer.new()
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lines)
-	var title: Label = Label.new()
+	var head: HBoxContainer = HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override(&"separation", 8)
+	lines.add_child(head)
+	var shade: Color = meaning["tint"]
+	if shade.a > 0.0:
+		var dot: Badge = Badge.of(shade, DOT_SIDE)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(dot)
+	head.add_child(Widgets.text_in(tr(word), &"Strong"))
 	var kind: String = meaning["kind"]
-	title.text = tr(word) if kind.is_empty() else "%s  ·  %s" % [tr(word), tr(kind)]
-	title.add_theme_font_size_override(&"font_size", BOX_TITLE)
-	title.add_theme_color_override(&"font_color", meaning["tint"])
-	lines.add_child(title)
-	var text: Label = Label.new()
-	text.text = meaning["text"]
+	if not kind.is_empty():
+		var called: Label = Widgets.text_in(tr(kind), &"Caption")
+		called.uppercase = true
+		called.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(called)
+	var text: Label = Widgets.text_in(meaning["text"], &"Flavour" if kind.is_empty()
+			else &"Detail")
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size = Vector2(BOX_WIDE - 20.0, 0.0)
-	text.size.x = BOX_WIDE - 20.0
-	text.add_theme_font_size_override(&"font_size", BOX_TEXT)
-	text.add_theme_color_override(&"font_color", PLAIN_TINT)
+	text.custom_minimum_size = Vector2(BOX_WIDE - BOX_ROOM, 0.0)
+	text.size.x = BOX_WIDE - BOX_ROOM
 	lines.add_child(text)
 	return box
-
-# A key's name in a small faint label, for the ends of the row of pages.
-func _cap(prompt: String) -> Label:
-	var cap: Label = Label.new()
-	cap.text = prompt
-	cap.add_theme_font_size_override(&"font_size", CAP_TEXT)
-	cap.add_theme_color_override(&"font_color", FAINT_TINT)
-	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return cap
 
 # Repaints what can be used and why not, without rebuilding anything.
 func _refresh() -> void:
 	if _unit == null:
 		return
 	var held: bool = not _battle.acting()
-	if held:
-		hint.text = tr("Watching %s    %s or %s to return to %s") % [_battle.watched.title(),
-				Settings.prompt_for(&"target_left"), Settings.prompt_for(&"target_right"),
-				_unit.title()]
-	hint.visible = held or _aiming
+	hint.visible = _aiming
 	if not commanding():
 		return
 	var busy: bool = _battle.runner.busy() or held
@@ -558,15 +585,14 @@ func _speak() -> void:
 	pass
 
 # The words along the foot of the screen while an action is held: the keys that walk the aim, the
-# one that commits it (its own slot's, again) and the one that lets it go.
+# one that commits it and the one that lets it go.
 func _aim_words() -> String:
-	var slot: int = clampi(_held - _first, 0, SLOTS.size() - 1)
 	var parts: PackedStringArray = []
 	if _battle.controller.candidates().size() > 1:
-		parts.append(tr("%s and %s choose the target") % [Settings.prompt_for(&"target_left"),
-				Settings.prompt_for(&"target_right")])
-	parts.append(tr("%s again to confirm") % Settings.prompt_for(SLOTS[slot]))
-	parts.append(tr("%s to go back") % Settings.prompt_for(&"move_down"))
+		parts.append(tr("%s and %s choose the target") % [Settings.prompt_for(&"move_left"),
+				Settings.prompt_for(&"move_right")])
+	parts.append(tr("%s to confirm") % Settings.prompt_for(&"battle_confirm"))
+	parts.append(tr("%s to go back") % Settings.prompt_for(&"battle_cancel"))
 	return "    ".join(parts)
 
 # -------------------------------------------------------------------------------------------------

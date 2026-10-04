@@ -5,7 +5,7 @@ extends Node
 # =================================================================================================
 
 signal run_started(save_data: SaveData)
-signal day_advanced(day: int)
+signal saved(entry: SaveEntry)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -17,30 +17,29 @@ const ARCHETYPES: Array[String] = ["barbarian", "gladiator", "knight", "paladin"
 		"oracle", "bard", "exorcist"]
 const RACES: Array[String] = ["human", "faerie", "daemon", "leshy", "drake", "colossus"]
 const DREAMER: String = "res://characters/races/dreamer.tres"
-const OMENS: Array[String] = ["quiet", "stranger", "windfall"]
 const ROOMS: Array[String] = ["second", "third", "fourth"]
-const SEED: int = 20260916
+const TOWER_PLACE: String = "The Tower"
+const AUTOSAVE_GAP: float = 30.0
 
 # -------------------------------------------------------------------------------------------------
 
 var save_data: SaveData = null
 var battle_request: BattleRequest = null
 var result: BattleResult = null
-var slot: int = 1
 var doorway: StringName = &""
 
-var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
+var _crossing: bool = false
+var _last_autosave: int = -1
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Takes a run as the live one, clears any battle in flight and seeds the day's RNG.
+# Takes a run as the live one and clears any battle in flight.
 func start_run(run: SaveData) -> void:
 	save_data = run
 	battle_request = null
 	result = null
-	rolls.seed = SEED + save_data.day
 	run_started.emit(save_data)
 	pass
 
@@ -48,7 +47,7 @@ func start_run(run: SaveData) -> void:
 func start_battle(encounter: Encounter, key: StringName, at: Vector2,
 		ally_spots: PackedVector3Array = PackedVector3Array(),
 		foe_spots: PackedVector3Array = PackedVector3Array()) -> void:
-	battle_request = BattleRequest.against(encounter, key, save_data.day)
+	battle_request = BattleRequest.against(encounter, key, save_data.encounters_cleared.size())
 	battle_request.ally_spots = ally_spots
 	battle_request.foe_spots = foe_spots
 	save_data.world_position = at
@@ -81,29 +80,78 @@ func new_run() -> SaveData:
 
 # -------------------------------------------------------------------------------------------------
 
-# Writes the live run to a slot, defaulting to the one last used.
-func save(into: int = 0) -> bool:
-	if into > 0:
-		slot = into
-	return SaveManager.save(slot, save_data) if save_data != null else false
+# Whether the run may be saved now: one is live and still going, no fight is staged, no scene
+# is loading, and the party stands somewhere a save can name.
+func can_save() -> bool:
+	return save_data != null and not save_data.is_over and battle_request == null \
+			and not SceneManager.busy() and not place_name().is_empty()
 
-# Reads a slot and starts it, refusing a run that is already over.
-func load_slot(from: int = 1) -> bool:
-	var found: SaveData = SaveManager.load_slot(from)
+# Writes the live run as a new save of its journey, of a kind, with a picture of the moment;
+# the save, or null when there is no run or the write failed.
+func save_game(kind: SaveEntry.Kind = SaveEntry.Kind.MANUAL,
+		picture: Image = null) -> SaveEntry:
+	if save_data == null:
+		return null
+	var entry: SaveEntry = SaveManager.save(save_data, kind, place_name(), picture)
+	if entry != null:
+		saved.emit(entry)
+	return entry
+
+# A quick save of the live run, with a picture of the screen, when it may be saved at all.
+func quick_save() -> SaveEntry:
+	return save_game(SaveEntry.Kind.QUICK, SaveManager.capture(get_viewport())) if can_save() \
+			else null
+
+# Saves the run on its own, as the game does on crossing into another area or resting: not
+# twice inside the gap unless forced, and only when it may be saved at all.
+func autosave(forced: bool = false) -> SaveEntry:
+	if not can_save():
+		return null
+	var now: int = Time.get_ticks_msec()
+	if not forced and _last_autosave >= 0 and now - _last_autosave < AUTOSAVE_GAP * 1000.0:
+		return null
+	_last_autosave = now
+	return save_game(SaveEntry.Kind.AUTO, SaveManager.capture(get_viewport()))
+
+# Reads a save and starts it, refusing one that will not read or whose journey has ended.
+func load_save(path: String) -> bool:
+	if not SaveManager.describe(path).playable():
+		return false
+	var found: SaveData = SaveManager.load_save(path)
 	if found == null or found.is_over:
 		return false
-	slot = from
 	start_run(found)
 	return true
 
-# Every authored daily event.
-func omens() -> Array[DailyEvent]:
-	var found: Array[DailyEvent] = []
-	for key: String in OMENS:
-		var one: DailyEvent = load("res://world/tower/omens/%s.tres" % key) as DailyEvent
-		if one != null:
-			found.append(one)
-	return found
+# Begins a new journey with a run, saving it at once so the journey is listed from the start.
+func begin_journey(run: SaveData) -> void:
+	run.journey = SaveManager.new_journey()
+	start_run(run)
+	save_game(SaveEntry.Kind.AUTO)
+	pass
+
+# Ends the live journey for good, its Dreamer fallen on Dusk: none of its saves loads again.
+func end_journey() -> void:
+	if save_data == null:
+		return
+	save_data.is_over = true
+	SaveManager.end_journey(save_data.journey)
+	pass
+
+# Walks the party into another area (the tower, the world, a floor), saving on its own once they
+# arrive there.
+func cross_to(path: String) -> void:
+	_crossing = true
+	SceneManager.go_to(path)
+	pass
+
+# Where the party stands, the way a save names it: the scene's own word for it (`place()`), or the
+# tower for a run not yet out in the world; empty where a save cannot be made.
+func place_name() -> String:
+	var scene: Node = get_tree().current_scene if is_inside_tree() else null
+	if scene != null and scene.has_method(&"place"):
+		return str(scene.call(&"place"))
+	return tr(TOWER_PLACE) if save_data != null and not save_data.in_world else ""
 
 # Every authored tower floor.
 func facilities() -> Array[TowerFloor]:
@@ -170,11 +218,38 @@ func dreamer() -> Race:
 
 # -------------------------------------------------------------------------------------------------
 
-# Turns the day over and returns the drawn omen's line, or an empty string.
-func advance_day() -> String:
-	var omen: DailyEvent = save_data.advance_day(rolls, omens())
-	var line: String = ""
-	if omen != null:
-		line = "%s — %s" % [tr(omen.display_name), omen.befall(save_data, rolls)]
-	day_advanced.emit(save_data.day)
-	return line
+# Rests everyone at the tower: every pool refilled, every wound mended, the party home.
+func rest() -> void:
+	save_data.rest_everyone()
+	pass
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Keeps counting play time under the pause menu too, and saves on arriving across an area.
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	SceneManager.arrived.connect(_on_arrived)
+	pass
+
+# Counts the time played while the party stands somewhere a save can name (paused or not).
+func _process(delta: float) -> void:
+	var scene: Node = get_tree().current_scene
+	if save_data != null and not save_data.is_over and scene != null \
+			and scene.has_method(&"place"):
+		save_data.play_time += delta
+	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# Saves on its own once a walk across into another area has arrived (cross_to()).
+func _on_arrived(_path: String) -> void:
+	if not _crossing:
+		return
+	_crossing = false
+	autosave(true)
+	pass
+

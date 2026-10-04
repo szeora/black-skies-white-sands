@@ -47,28 +47,28 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Repaints the day, the party's state and what a night would restore.
+# Repaints the party's state and what a night would restore.
 func _refresh() -> void:
 	var hurt: int = 0
 	var scars: int = 0
 	for one: Character in _save_data.roster:
 		hurt += one.hurt
 		scars += one.scars.size()
-	standing.text = tr("Day %d\n%d wounds to mend, %d scars") % [_save_data.day, hurt, scars]
+	standing.text = tr("%d wounds to mend, %d scars") % [hurt, scars]
 	pass
 
-# Sleeps: turns the day over, draws the omen, saves the run and repaints.
+# Sleeps: everyone rests and mends, the run is saved, and the panel repaints.
 func _on_sleep() -> void:
 	AudioManager.play_press(&"rest")
-	var line: String = GameState.advance_day()
-	tidings.text = "%s\n%s" % [line, _stow()]
+	GameState.rest()
+	tidings.text = "%s\n%s" % [tr("Everyone rests and mends."), _stow()]
 	_refresh()
 	rested.emit()
 	pass
 
-# The line naming what the night's omen brought.
+# Saves on its own after the night, and says whether it was kept.
 func _stow() -> String:
-	return tr("Kept in slot %d.") % GameState.slot if GameState.save() \
+	return tr("The journey is saved.") if GameState.autosave(true) != null \
 			else tr("The night went unkept.")
 
 # =================================================================================================

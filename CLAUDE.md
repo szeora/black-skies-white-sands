@@ -77,8 +77,9 @@ fiction as display text.
   `[Renaming] API Methods and Variables`. A whole branch shares one tag; detail goes in the body.
 - **Placeholder names are mine to invent and his to replace.** Characters, abilities, items, floors
   and omens all carry obvious placeholder names today.
-- **Saves live in three slots** (`user://saves/slotN.json`) and are versioned; settings live in
-  `user://settings.json`.
+- **Saves live in journeys, after Baldur's Gate 3**: any number of them, one folder a journey
+  (`user://saves/<journey>/<kind>-<unix ms>.json`, a picture beside each), versioned; settings
+  live in `user://settings.json`. The probes make journeys of their own and delete them.
 - **The battle, the world and the tower each run standalone** from the editor, starting a fresh
   journey when none exists. Keep it that way — it is how everything gets tested.
 - **`documents/ARCHITECTURE.md` is checked, not trusted.** `python3 tests/doccheck.py` reads every
@@ -90,6 +91,11 @@ fiction as display text.
   --godot "$GODOT"` lints every script headless through the editor's language server, on a scratch
   copy so the open editor's cache is never touched. The project turns on `untyped_declaration` and
   `inferred_declaration`, so the editor flags a missing type as it is typed.
+- **The interface's look is generated, never hand-set.** Colours live in `interface/palette.gd`,
+  every style in `interface/skin_maker.gd`, which writes `skin.tres` and `sand.tres`; run it with
+  `"$GODOT" --headless --path . --script res://interface/skin_maker.gd` after changing either
+  (twice, with an import between, when it says it drew a mark anew). A screen picks a type
+  variation and never overrides a colour, font, size or style box; the menus probe checks both.
 - **Player text goes through `tr()`** (the template, before it is filled) and the string table is
   regenerated with `python3 tests/strings.py` when text changes; architecture §17b has the rules.
 - **The probe suite lives in `tests/probes/`** and runs with `tests/run.sh` (every probe, or the

@@ -3,13 +3,16 @@ extends Node
 # The Sheet (GAME.md): every authored file loads, the 24 companions derive their attributes and
 # fundamentals by the rules, a Dreamer made on the new-game page is whole, the save round-trips
 # the rework's fields (points, ring, class) and carries a version-6 save forward, a torn save file
-# is read from its backup, the enums a save stores keep their numbers, and the stranger omen brings
-# each companion once.
+# is read from its backup, journeys list their saves newest first and keep only the last few quick
+# ones, an ended journey loads no more, the old slots are carried into journeys, and the enums a
+# save stores keep their numbers.
 
 const IDS: Array[String] = ["aeron", "elinor", "gwendolyn", "idris", "sharona", "illyas",
 		"illyana", "belanor", "danteros", "astraros", "pandemonica", "lunarica", "velyar", "mora",
 		"vedomar", "jareva", "veyrath", "naeve", "eldryn", "nyrun", "ur", "bren", "dorn", "wyn"]
 const RING: Article = preload("res://items/library/ring_of_vigor.tres")
+const PROBE_JOURNEY: String = "0probe"
+const OTHER_JOURNEY: String = "0probe2"
 
 var _fails: int = 0
 
@@ -22,9 +25,11 @@ func _ready() -> void:
 	_check_save()
 	_check_migration()
 	_check_backup()
+	_check_journeys()
+	_check_adoption()
 	_check_stored_enums()
 	_check_translation()
-	_check_omen()
+	_check_new_roster()
 	print("SHEET done fails=%d" % _fails)
 	get_tree().quit()
 	pass
@@ -129,7 +134,6 @@ func _check_save() -> void:
 	var oracle: Archetype = GameState.archetypes(kinds[3])[3]
 	run.lead(Character.dreamer("Aster", kinds[3], oracle, face, Character.Gender.MALE,
 			GameState.dreamer()))
-	run.day = 4
 	run.experience = 300
 	for id: StringName in [&"sharona", &"naeve", &"ur"]:
 		run.recruit(Character.template(id))
@@ -144,11 +148,13 @@ func _check_save() -> void:
 	var naeve: Character = run.member(&"naeve")
 	naeve.reborn(kinds[2], GameState.archetypes(kinds[2])[5])
 	run.enlist(run.member(&"ur"), false)
+	run.play_time = 125.5
 	var before: String = _sketch(run)
-	GameState.slot = 3
-	_expect(GameState.save(), "stored to slot 3")
+	var made: SaveEntry = GameState.save_game()
+	_expect(made != null and made.kind == SaveEntry.Kind.MANUAL and not run.journey.is_empty()
+			and made.journey == run.journey, "stored as a save of a journey of its own")
 	GameState.save_data = null
-	_expect(GameState.load_slot(3), "recalled from slot 3")
+	_expect(made != null and GameState.load_save(made.path), "and loaded back")
 	var back: SaveData = GameState.save_data
 	print("before ", before)
 	print("after  ", _sketch(back))
@@ -163,12 +169,19 @@ func _check_save() -> void:
 	_expect(back.member(&"naeve").vocation.display_name == "Wizard"
 			and back.member(&"naeve").archetype().display_name == "Enchanter",
 			"a class chosen again at rebirth comes back")
+	_expect(is_equal_approx(back.play_time, 125.5) and back.journey == made.journey
+			and is_equal_approx(made.play_time, 125.5) and made.leader == "Aster",
+			"with the time played and its journey, which the list reads without loading it")
+	SaveManager.delete_journey(made.journey)
+	_expect(SaveManager.entries(made.journey).is_empty()
+			and not DirAccess.dir_exists_absolute(SaveManager.FOLDER.path_join(made.journey)),
+			"deleting a journey takes every save and the folder")
 	pass
 
 # That a version-6 save, from before the rework, is carried forward: companions renamed, the old
 # gear dropped, and every level to be taken again; and that the ladder's ends still refuse.
 func _check_migration() -> void:
-	_write_save(2, {"version": 6, "day": 5, "tower": 2, "sora": 30, "experience": 300,
+	var path: String = _write_save({"version": 6, "day": 5, "tower": 2, "sora": 30, "experience": 300,
 			"inventory": [{"path": "res://items/library/life_potion.tres", "tier": 1,
 			"count": 3}, {"path": "res://items/library/light_blade.tres", "tier": 1,
 			"count": 1}],
@@ -183,8 +196,8 @@ func _check_migration() -> void:
 			"archetypes": ["res://characters/archetypes/barbarian.tres"], "traits": [],
 			"armaments": [], "armor": null, "amulet": null,
 			"scars": [{"name": "Battle wound", "attribute": 0}]}]})
-	var carried: SaveData = SaveManager.load_slot(2)
-	_expect(carried != null and carried.day == 5 and carried.inventory.currency == 30,
+	var carried: SaveData = SaveManager.load_save(path)
+	_expect(carried != null and carried.experience == 300 and carried.inventory.currency == 30,
 			"a version-6 save is carried forward, not refused")
 	if carried == null:
 		return
@@ -197,77 +210,159 @@ func _check_migration() -> void:
 	_expect(carried.roster[0].level == 1 and carried.roster[1].level == 1
 			and carried.pending(carried.roster[0]) > 0,
 			"and every level to be taken again, as the party's experience allows")
-	_write_save(2, {"version": 7, "day": 2, "roster": [{"id": "adam", "party": true,
+	_write_save({"version": 7, "day": 2, "roster": [{"id": "adam", "party": true,
 			"level": 2, "ring": null, "archetypes": ["res://characters/archetypes/knight.tres"],
 			"traits": [], "scars": []}, {"id": "trevelyan", "party": false, "level": 2,
 			"ring": {"path": "res://items/library/ring_of_might.tres", "tier": 2, "count": 1},
 			"archetypes": [], "traits": [], "scars": []}]})
-	var named: SaveData = SaveManager.load_slot(2)
+	var named: SaveData = SaveManager.load_save(path)
 	_expect(named != null and named.roster.size() == 2 and named.roster[0].id == &"aeron"
 			and named.roster[0].rings.size() == 1
 			and named.roster[0].rings[0].article.display_name == "Eagle Talisman"
 			and named.roster[1].id == &"idris" and named.roster[1].rings[0].tier == 2,
 			"a version-7 save names Adam Aeron, who puts on his Eagle Talisman, and Trevelyan "
 			+ "Idris, who keeps the ring he wore")
-	_write_save(2, {"version": 1, "day": 1, "roster": []})
-	_expect(SaveManager.load_slot(2) == null, "a v1 save is older than the ladder reaches")
-	_write_save(2, {"version": SaveManager.VERSION + 1, "day": 1, "roster": []})
-	_expect(SaveManager.load_slot(2) == null, "a save from a later version is refused")
-	SaveManager.delete(2)
-	SaveManager.delete(3)
+	_write_save({"version": 1, "day": 1, "roster": []})
+	_expect(SaveManager.load_save(path) == null and not SaveManager.describe(path).readable,
+			"a v1 save is older than the ladder reaches")
+	_write_save({"version": SaveManager.VERSION + 1, "day": 1, "roster": []})
+	_expect(SaveManager.load_save(path) == null, "a save from a later version is refused")
+	SaveManager.delete_journey(PROBE_JOURNEY)
 	pass
 
-# That a save lands by way of a temporary file and keeps the one it replaced as a backup, that a
-# slot whose file was torn mid-write is read from that backup (by the slot list too), and that
-# deleting a slot takes the backup with it.
+# That a save lands whole by way of a temporary file; that one written over keeps what it replaced
+# as a backup, and is read from that backup (by the list too) when it was torn mid-write; and that
+# deleting it takes the backup and, its journey left empty, the journey's folder.
 func _check_backup() -> void:
-	var path: String = "user://saves/slot3.json"
 	var run: SaveData = GameState.new_run()
-	run.day = 3
-	SaveManager.save(3, run)
-	run.day = 4
-	SaveManager.save(3, run)
-	_expect(FileAccess.file_exists(path + AtomicFile.BACKUP)
+	run.journey = PROBE_JOURNEY
+	run.experience = 3
+	var made: SaveEntry = SaveManager.save(run, SaveEntry.Kind.MANUAL, "Probe")
+	var path: String = made.path if made != null else ""
+	_expect(FileAccess.file_exists(path)
 			and not FileAccess.file_exists(path + AtomicFile.TEMPORARY),
-			"a save keeps the one before it and leaves no temporary file behind")
-	_expect(SaveManager.load_slot(3) != null and SaveManager.load_slot(3).day == 4,
-			"the slot reads as the newer save")
+			"a save lands whole and leaves no temporary file behind")
+	run.experience = 4
+	AtomicFile.write_text(path, JSON.stringify(SaveManager._pack(run)))
+	_expect(FileAccess.file_exists(path + AtomicFile.BACKUP)
+			and SaveManager.load_save(path).experience == 4,
+			"a save written over keeps the one before it, and reads as the newer")
 	var torn: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	torn.store_string("{\"version\": 7, \"day\": ")
+	torn.store_string("{\"version\": 7, \"experience\": ")
 	torn.close()
-	var back: SaveData = SaveManager.load_slot(3)
-	_expect(back != null and back.day == 3, "a torn slot is read from its backup: day %d"
-			% (back.day if back != null else -1))
-	_expect(SaveManager.is_playable(3) and SaveManager.describe(3).contains("day 3"),
-			"and the slot list reads the backup too: %s" % SaveManager.describe(3))
-	SaveManager.delete(3)
-	_expect(not SaveManager.has_save(3) and not FileAccess.file_exists(path + AtomicFile.BACKUP),
-			"deleting a slot takes its backup with it")
+	var back: SaveData = SaveManager.load_save(path)
+	_expect(back != null and back.experience == 3, "a torn save is read from its backup: %d"
+			% (back.experience if back != null else -1))
+	var listed: SaveEntry = SaveManager.describe(path)
+	_expect(listed.playable() and listed.place == "Probe",
+			"and the list reads the backup too: %s" % listed.place)
+	SaveManager.delete(path)
+	_expect(not AtomicFile.exists(path)
+			and not DirAccess.dir_exists_absolute(SaveManager.FOLDER.path_join(PROBE_JOURNEY)),
+			"deleting the last save takes its backup and its journey's folder with it")
+	pass
+
+# That journeys list their saves newest first and the journey played last first; that only the
+# last few quick and automatic saves are kept, every one made by hand; and that a journey ended
+# (its Dreamer fallen on Dusk) is still listed but loads no more.
+func _check_journeys() -> void:
+	var run: SaveData = GameState.new_run()
+	run.journey = PROBE_JOURNEY
+	var other: SaveData = GameState.new_run()
+	other.journey = OTHER_JOURNEY
+	for index: int in range(SaveManager.QUICK_KEPT + 1):
+		run.experience = index
+		SaveManager.save(run, SaveEntry.Kind.QUICK, "Probe")
+	for index: int in range(SaveManager.QUICK_KEPT + 1):
+		SaveManager.save(run, SaveEntry.Kind.MANUAL, "Probe")
+	var quick: Array[SaveEntry] = SaveManager.entries(PROBE_JOURNEY).filter(
+			func(entry: SaveEntry) -> bool: return entry.kind == SaveEntry.Kind.QUICK)
+	_expect(quick.size() == SaveManager.QUICK_KEPT,
+			"only the last %d quick saves are kept: %d" % [SaveManager.QUICK_KEPT, quick.size()])
+	_expect(SaveManager.entries(PROBE_JOURNEY).size() == SaveManager.QUICK_KEPT * 2 + 1,
+			"and every save made by hand")
+	var newest_quick: SaveEntry = SaveManager.latest(PROBE_JOURNEY, SaveEntry.Kind.QUICK)
+	_expect(newest_quick != null and SaveManager.load_save(newest_quick.path).experience
+			== SaveManager.QUICK_KEPT, "the quick load takes the newest quick save")
+	var listed: Array[SaveEntry] = SaveManager.entries(PROBE_JOURNEY)
+	var ordered: bool = true
+	for index: int in range(1, listed.size()):
+		ordered = ordered and listed[index - 1].saved_at > listed[index].saved_at
+	_expect(ordered, "a journey's saves are listed newest first")
+	SaveManager.save(other, SaveEntry.Kind.AUTO, "Probe")
+	var named: PackedStringArray = SaveManager.journeys()
+	_expect(named.find(OTHER_JOURNEY) >= 0 and named.find(OTHER_JOURNEY) < named.find(PROBE_JOURNEY),
+			"the journey saved last is listed first")
+	SaveManager.end_journey(OTHER_JOURNEY)
+	var fallen: SaveEntry = SaveManager.entries(OTHER_JOURNEY)[0]
+	_expect(not fallen.playable() and not GameState.load_save(fallen.path)
+			and SaveManager.latest(OTHER_JOURNEY) == null and SaveManager.journeys().has(OTHER_JOURNEY),
+			"an ended journey is still listed, and none of its saves loads")
+	SaveManager.delete_journey(PROBE_JOURNEY)
+	SaveManager.delete_journey(OTHER_JOURNEY)
+	_expect(not SaveManager.journeys().has(PROBE_JOURNEY)
+			and not SaveManager.journeys().has(OTHER_JOURNEY), "and both go when deleted")
+	pass
+
+# That a save left in one of the old three slots is carried into a journey of its own as the game
+# starts, readable and loadable, the slot file gone.
+func _check_adoption() -> void:
+	var before: PackedStringArray = SaveManager.journeys()
+	var run: SaveData = GameState.new_run()
+	run.experience = 42
+	DirAccess.make_dir_recursive_absolute(SaveManager.FOLDER)
+	var old: String = SaveManager.FOLDER.path_join("slot2.json")
+	AtomicFile.write_text(old, JSON.stringify(SaveManager._pack(run)))
+	SaveManager._adopt_slots()
+	var found: String = ""
+	for journey: String in SaveManager.journeys():
+		if not before.has(journey):
+			found = journey
+	var carried: SaveEntry = SaveManager.latest(found) if not found.is_empty() else null
+	_expect(not AtomicFile.exists(old) and carried != null
+			and carried.kind == SaveEntry.Kind.MANUAL
+			and SaveManager.load_save(carried.path).experience == 42,
+			"an old slot's save is carried into a journey of its own")
+	if not found.is_empty():
+		SaveManager.delete_journey(found)
 	pass
 
 # That the text a player reads goes through the string table: a translation laid in for a locale
-# turns a save slot's line into its words, template and difficulty both, and taking it out again
-# gives the English back.
+# turns a journey's line on the save list into its words, template and difficulty both, and
+# taking it out again gives the English back.
 func _check_translation() -> void:
 	var words: Translation = Translation.new()
 	words.locale = "pt_BR"
-	words.add_message("%s, day %d, %s", "%s, dia %d, %s")
+	words.add_message("Level %d    %s    %s", "Nível %d    %s    %s")
 	words.add_message("Twilight", "Crepúsculo")
 	TranslationServer.add_translation(words)
 	var was: String = TranslationServer.get_locale()
 	var run: SaveData = GameState.new_run()
-	run.day = 3
-	SaveManager.save(3, run)
+	run.journey = PROBE_JOURNEY
+	SaveManager.save(run, SaveEntry.Kind.MANUAL, "Probe")
+	var browser: SaveBrowser = (load("res://interface/saves/save_browser.tscn") as PackedScene) \
+			.instantiate() as SaveBrowser
+	add_child(browser)
 	TranslationServer.set_locale("pt_BR")
-	var spoken: String = SaveManager.describe(3)
+	browser.open()
+	var spoken: String = _journey_line(browser)
 	TranslationServer.set_locale(was)
 	TranslationServer.remove_translation(words)
-	var plain: String = SaveManager.describe(3)
-	SaveManager.delete(3)
-	_expect(spoken.ends_with(", dia 3, Crepúsculo") and plain.ends_with(", day 3, Twilight"),
-			"a slot's line speaks the player's language: %s, and English again: %s"
+	browser.open()
+	var plain: String = _journey_line(browser)
+	browser.queue_free()
+	SaveManager.delete_journey(PROBE_JOURNEY)
+	_expect(spoken.begins_with("Nível 1") and spoken.contains("Crepúsculo")
+			and plain.begins_with("Level 1") and plain.contains("Twilight"),
+			"a journey's line speaks the player's language: %s, and English again: %s"
 			% [spoken, plain])
 	pass
+
+# The second line of the probe journey's row on a save list.
+func _journey_line(browser: SaveBrowser) -> String:
+	var row: Button = browser._journey_pips.get(PROBE_JOURNEY, null)
+	var line: Label = row.find_child("Line1", true, false) as Label if row != null else null
+	return line.text if line != null else ""
 
 # That the enums a save stores as numbers keep them: a member moved or taken out would turn every
 # old save's number into another member, so new members only ever go on the end.
@@ -281,34 +376,28 @@ func _check_stored_enums() -> void:
 			"the attributes a scar marks keep their stored numbers")
 	pass
 
-# Writes a raw dictionary straight to a slot, to plant an old-format save.
-func _write_save(slot: int, raw: Dictionary) -> void:
-	DirAccess.make_dir_recursive_absolute(SaveManager.FOLDER)
-	var file: FileAccess = FileAccess.open("user://saves/slot%d.json" % slot, FileAccess.WRITE)
+# Writes a raw dictionary straight to the probe journey's one save, to plant an old-format save;
+# the save's path.
+func _write_save(raw: Dictionary) -> String:
+	var folder: String = SaveManager.FOLDER.path_join(PROBE_JOURNEY)
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path: String = folder.path_join("save-1000.json")
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(raw))
 	file.close()
-	pass
+	return path
 
-# That the stranger omen brings every companion once, as a copy, to the tower.
-func _check_omen() -> void:
+# That a new journey starts with every companion on the roster, four of them marching: recruits
+# come from the world and its quests now, not from omens.
+func _check_new_roster() -> void:
 	var run: SaveData = GameState.new_run()
 	_expect(run.roster.size() == 25 and run.party().size() == 4,
 			"a new journey starts with every companion, four of them marching")
-	run.roster.resize(1)
-	var omen: DailyEvent = load("res://world/tower/omens/stranger.tres") as DailyEvent
-	var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
-	rolls.seed = 7
-	for index: int in range(30):
-		omen.befall(run, rolls)
-	_expect(run.roster.size() == 25, "all twenty-four join, once each: %d" % run.roster.size())
-	var joined: Character = run.roster[4]
-	_expect(not joined.in_party and joined != Character.template(joined.id),
-			"a stranger joins as a copy, at the tower")
 	pass
 
 # A run flattened to one string, so two runs can be compared for equality.
 func _sketch(run: SaveData) -> String:
-	var bits: PackedStringArray = ["d%d x%d" % [run.day, run.experience]]
+	var bits: PackedStringArray = ["x%d" % run.experience]
 	for one: Character in run.roster:
 		var marks: PackedStringArray = []
 		for scar: Scar in one.scars:

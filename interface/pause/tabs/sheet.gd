@@ -1,30 +1,30 @@
 class_name SheetTab
 extends MenuTab
 
-# The Party page: the roster down the left as portraits, the Dreamer above and a row to each race
-# below, and the sheet of whoever is chosen on the right. The keys walk only the portraits, and
-# the sheet follows the one in focus; pressing a portrait crosses over into its sheet, whose
-# cards and level-up then take the keys, and back returns to the portraits. The sheet opens on
-# the Character's cards — their race, class and archetypes (FlipCard) — each turning over to
-# what it gives while the focus or the pointer is on it.
+# The Party page, docked on the pause overlay's left with the world running on: the roster as
+# portraits, the Dreamer above and a row to each race below, and on the right, all the while,
+# the profile of whoever's portrait holds the focus (MenuTab.keeps_panel), the way Deadlock shows
+# a hero: their own model large and close, standing out of the panel's frame in their lingering
+# pose, their name large in a face of its own (a placeholder for Roberto's lettering), their
+# race, class and archetypes as tags, and their base facts. Pressing a portrait, or the card key
+# (F, Square), steps into the panel, which turns to their deck and pauses the game
+# (MenuTab.panel_wanted), the model stepping away: every passive, Action and Skill they have,
+# then their cards — race, class and archetypes (FlipCard), each turning over to what it gives
+# while the focus or the pointer is on it — their story, their outfit and rings and their
+# level-up, which then take the keys; back, or the card key again, returns to the profile.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 const EMPTY: String = "(empty)"
-const ACTION_LISTS: Array[String] = ["Actions: %s", "Skills: %s"]
+const ABILITY_HEADS: Array[String] = ["Passives", "Actions", "Skills"]
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
-const CELL_SIZE: Vector2 = Vector2(96.0, 84.0)
+const CELL_SIZE: Vector2 = Vector2(120.0, 104.0)
 const CELL_GAP: int = 6
-const PORTRAIT: float = 52.0
-const NAME_TEXT: int = 14
-const GREY_TINT: Color = Color(0.55, 0.55, 0.6)
-const DIM_TINT: Color = Color(0.72, 0.70, 0.78)
+const PORTRAIT: float = 64.0
+const GREY_TINT: Color = Palette.DUSK
 const RACE_TINT: Color = Color(0.62, 0.56, 0.78)
-const COST_TINT: Color = Color(1.0, 0.84, 0.4)
-const PASSIVE_TINT: Color = Color(0.86, 0.36, 0.42)
-const COST_MARK: String = "✦"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -32,12 +32,20 @@ const COST_MARK: String = "✦"
 @onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
 @onready var levels: VBoxContainer = %Levels
-@onready var face: TextureRect = %Face
+@onready var figure: DialogueBust = %Figure
+@onready var signature: Label = %Called
+@onready var tags: HBoxContainer = %Tags
+@onready var switch: HBoxContainer = %Switch
+@onready var profile: Control = %Profile
+@onready var deck: ScrollContainer = %Deck
+@onready var story: Label = %Story
 @onready var lines: RichTextLabel = %Lines
 @onready var slots: VBoxContainer = %Slots
 @onready var body: VBoxContainer = %Body
 @onready var cards: HBoxContainer = %Cards
 @onready var hint: Label = %Hint
+@onready var panel: PanelContainer = %Panel
+@onready var abilities: VBoxContainer = %Abilities
 
 var _save_data: SaveData = null
 var _shown: Character = null
@@ -51,43 +59,37 @@ var _pick: Trait = null
 # METHODS
 # =================================================================================================
 
-# One piece of text wrapped in a BBCode colour tag.
+# One piece of text marked as a keyword is: in bold, behind a dot of its colour, so it reads on
+# the sky of the sheet and on the sand of a card's back alike.
 func tinted(text: String, shade: Color) -> String:
-	return "[color=#%s]%s[/color]" % [shade.to_html(false), text]
+	return Widgets.keyword_code(text, shade)
 
-# The whole sheet as BBCode: name, calling, attributes, fundamentals, names, traits and scars,
-# each part in the player's language, since the sheet's label does not translate markup of its own.
+# A small word in capitals saying what kind of thing follows, as a card's ledger does.
+func kind_mark(word: String) -> String:
+	return "[font_size=%d]%s[/font_size]" % [SkinMaker.LABEL_SIZE, word.to_upper()]
+
+# A Character's base facts as BBCode: cognomen, calling, attributes, fundamentals, traits and
+# scars, each part in the player's language, since the label does not translate markup of its
+# own. Their name stands large above it; what they can do and their story are in the deck.
 func describe(one: Character, save_data: SaveData) -> String:
 	var score: Attributes = one.attributes()
 	var whole: Vitals = one.vitals()
 	var out: PackedStringArray = []
-	out.append("[font_size=30]%s[/font_size]" % tr(one.display_name))
 	if not one.cognomen.is_empty():
 		out.append("[i]%s[/i]" % tr(one.cognomen))
 	out.append(tr("%s   level %d%s") % [one.calling(), one.level,
 			tr("   (%d to take)") % save_data.pending(one) if save_data.pending(one) > 0 else ""])
-	if not one.story.is_empty():
-		out.append(tr(one.story))
 	out.append("")
 	var marks: PackedStringArray = []
 	for kind: Attributes.Kind in Attributes.NAMES:
 		marks.append(tinted("%s %d" % [tr(Attributes.NAMES[kind]), score.value(kind)],
 				Attributes.TINTS[kind]))
 	out.append("   ".join(marks))
-	out.append(tr("Life %d / %d   Guard %d%%   Power %d   Essence %d / %d") % [one.life(),
-			whole.life, mini(whole.guard, Entity.GUARD_MOST), whole.power, one.essence(),
-			whole.essence])
+	out.append("   ".join([tinted(tr("Life %d / %d") % [one.life(), whole.life], Palette.LIFE),
+			tinted(tr("Guard %d") % mini(whole.guard, Entity.GUARD_MOST), Palette.GUARD),
+			tinted(tr("Power %d") % whole.power, Palette.POWER),
+			tinted(tr("Essence %d / %d") % [one.essence(), whole.essence], Palette.ESSENCE)]))
 	out.append("")
-	var rules: PackedStringArray = []
-	for rule: Passive in one.passives():
-		rules.append(tr(rule.display_name))
-	out.append(tr("Passives: %s") % ", ".join(rules))
-	var lists: Array[Array] = [one.actions(), one.skills()]
-	for index: int in range(lists.size()):
-		var names: PackedStringArray = []
-		for action: Action in lists[index]:
-			names.append("%s (%d)" % [tr(action.display_name), action.cost])
-		out.append(tr(ACTION_LISTS[index]) % ", ".join(names))
 	var picks: PackedStringArray = []
 	for pick: Trait in one.traits:
 		picks.append(tr(pick.display_name))
@@ -102,12 +104,17 @@ func describe(one: Character, save_data: SaveData) -> String:
 # HOOKS
 # =================================================================================================
 
-# Repaints the page, back on the portraits: the Dreamer above the roster, the roster a row to
-# each race, four across (GAME.md's four a race, one of each class), and the sheet of whoever is
-# chosen beside it.
+# Repaints the page, back on the portraits with the profile up: the Dreamer above the roster, the
+# roster a row to each race, four across (GAME.md's four a race, one of each class), and the
+# profile of whoever is chosen in the panel.
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
 	_inspecting = false
+	panel.show()
+	deck.hide()
+	profile.show()
+	figure.show()
+	_reach_sheet(false)
 	if _shown == null or not save_data.roster.has(_shown):
 		_shown = save_data.leader()
 	Widgets.clear(rows)
@@ -137,12 +144,27 @@ func take_focus() -> void:
 	pip.grab_focus()
 	pass
 
-# Back, while a sheet is being looked into, returns to the portraits instead of closing the page.
-func _unhandled_input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or not _inspecting or not event.is_action_pressed(&"cancel"):
-		return
+# Steps into the panel: it turns to the shown Character's deck, which takes the keys.
+func open_panel() -> void:
+	panel.show()
+	look_into_sheet()
+	pass
+
+# Steps back out: the panel turns back to the profile, the focus back on the portrait.
+func close_panel() -> void:
 	leave_sheet()
+	pass
+
+# Whether the keys are in the panel, on the deck.
+func panel_shown() -> bool:
+	return _inspecting
+
+# The card key steps into the deck or back out of it (back does too, through the pause menu).
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not event.is_action_pressed(&"feature"):
+		return
 	get_viewport().set_input_as_handled()
+	panel_wanted.emit(not _inspecting)
 	pass
 
 # =================================================================================================
@@ -156,27 +178,33 @@ func show_member(one: Character) -> void:
 	_shown = one
 	_forget_picks()
 	for other: Character in _pips:
-		_pips[other].set_pressed_no_signal(other == one)
+		_mark_shown(_pips[other], other == one)
 	_paint()
 	pass
 
-# Crosses from the portraits into the shown Character's sheet: its cards and level-up take the
-# keys, starting on the first card.
+# Turns the panel to the shown Character's deck: what they can do, their cards, their story, their
+# outfit and their level-up take the keys, starting on the first card, the model stepping away.
 func look_into_sheet() -> void:
 	_inspecting = true
+	profile.hide()
+	figure.hide()
+	deck.show()
 	_reach_sheet(true)
 	Widgets.grab_first_focus(body)
 	pass
 
-# Leaves the sheet for the portraits again, the focus back on whoever is shown.
+# Turns the panel back to the profile, the model back beside it, the focus back on whoever is
+# shown.
 func leave_sheet() -> void:
 	_inspecting = false
+	deck.hide()
+	profile.show()
+	figure.show()
 	_reach_sheet(false)
 	take_focus()
-	AudioManager.play_press(&"back")
 	pass
 
-# Whether the keys are in the shown Character's sheet rather than on the portraits.
+# Whether the keys are in the shown Character's deck rather than on the portraits.
 func inspecting() -> bool:
 	return _inspecting
 
@@ -193,6 +221,12 @@ func cells(save_data: SaveData) -> Array[Character]:
 	found.erase(save_data.leader())
 	return found
 
+# Marks a portrait as the one whose sheet is shown, turning it over onto the sand, or lets it be.
+func _mark_shown(pip: Button, on: bool) -> void:
+	pip.set_pressed_no_signal(on)
+	Widgets.set_sand(pip, on)
+	pass
+
 # Builds one roster portrait button, with the name under it and the calling on hover: in colour
 # for whoever marches, in greys for whoever waits at the tower. The focus on it shows its sheet;
 # pressing it crosses into that sheet.
@@ -200,7 +234,8 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.toggle_mode = true
 	pip.tooltip_text = one.calling()
-	pip.set_pressed_no_signal(one == _shown)
+	pip.theme_type_variation = &"Cell"
+	_mark_shown(pip, one == _shown)
 	Widgets.clear(pip)
 	var stack: VBoxContainer = VBoxContainer.new()
 	stack.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -221,7 +256,7 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	called.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	called.clip_text = true
 	called.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	called.add_theme_font_size_override(&"font_size", NAME_TEXT)
+	called.theme_type_variation = &"Tag"
 	called.modulate = Color.WHITE if one.in_party else GREY_TINT
 	stack.add_child(called)
 	for linked: Dictionary in pip.pressed.get_connections():
@@ -232,8 +267,9 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	pip.focus_entered.connect(show_member.bind(one))
 	pip.pressed.connect(func() -> void:
 			show_member(one)
-			pip.set_pressed_no_signal(true)
-			look_into_sheet())
+			_mark_shown(pip, true)
+			if not _inspecting:
+				panel_wanted.emit(true))
 	_pips[one] = pip
 	pass
 
@@ -255,8 +291,16 @@ func _by_race(save_data: SaveData) -> Array[Array]:
 func _paint() -> void:
 	if _shown == null:
 		return
-	face.texture = _shown.portrait_image()
 	lines.text = describe(_shown, _save_data)
+	signature.text = _shown.display_name
+	_build_tags()
+	figure.seat(_shown)
+	figure.avatar.rest(_shown.linger())
+	story.text = tr(_shown.story)
+	story.visible = not _shown.story.is_empty()
+	Widgets.prompt_row(switch, [PackedStringArray([Settings.hint_for(&"feature"),
+			tr("abilities, cards and story")])])
+	_build_abilities()
 	_build_cards()
 	Widgets.clear(slots)
 	slots.add_child(_worn(tr("Outfit"), _shown.outfit if not _shown.outfit.is_empty()
@@ -276,8 +320,24 @@ func _paint() -> void:
 func _reach_sheet(open: bool) -> void:
 	for part: Node in body.find_children("*", "BaseButton", true, false):
 		(part as BaseButton).focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
-	hint.text = tr("Q returns to the portraits") if open \
-			else tr("E looks into %s's sheet") % (_shown.display_name if _shown != null else "")
+	hint.text = tr("%s returns to the profile") % Settings.hint_for(&"cancel")
+	pass
+
+# The tags under the name: the shown Character's race, class and every archetype they follow.
+func _build_tags() -> void:
+	Widgets.clear(tags)
+	var named: PackedStringArray = []
+	if _shown.race != null:
+		named.append(tr(_shown.race.display_name))
+	if _shown.vocation != null:
+		named.append(tr(_shown.vocation.display_name))
+	for path: Archetype in _shown.archetypes:
+		named.append(tr(path.display_name))
+	for word: String in named:
+		var tag: Label = Widgets.text_in(word, &"Tagline")
+		tag.uppercase = true
+		tag.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		tags.add_child(tag)
 	pass
 
 # Lays out the shown Character's cards: their race, their class, and each archetype they follow.
@@ -332,17 +392,40 @@ func _gains(score: Attributes) -> String:
 			if score.value(kind) != 0:
 				marks.append(tinted("%+d %s" % [score.value(kind), tr(Attributes.TAGS[kind])],
 						Attributes.TINTS[kind]))
-	return "  ".join(marks) if not marks.is_empty() else tinted(tr("No attributes"), DIM_TINT)
+	return "  ".join(marks) if not marks.is_empty() else "[i]%s[/i]" % tr("No attributes")
 
 # A passive as a card writes it: marked as one, its name, and what it does.
 func _passive_text(rule: Passive) -> String:
-	return "%s  [b]%s[/b]\n%s" % [tinted(tr("Passive"), PASSIVE_TINT), tr(rule.display_name),
+	return "%s  [b]%s[/b]\n%s" % [kind_mark(tr("Passive")), tr(rule.display_name),
 			Glossary.marked(tr(rule.blurb))]
 
 # A Skill as a card writes it: its Power, its name, and what it does.
 func _action_text(action: Action) -> String:
-	return "%s  [b]%s[/b]\n%s" % [tinted("%d %s" % [action.cost, COST_MARK], COST_TINT),
+	return "%s  [b]%s[/b]\n%s" % [kind_mark(tr("%d Power") % action.cost),
 			tr(action.display_name), Glossary.marked(action.summary())]
+
+# Builds the head of the deck: every passive the shown Character has, then their Actions, then
+# their Skills, each under its heading and written out the way a card writes it.
+func _build_abilities() -> void:
+	Widgets.clear(abilities)
+	var parts: Array[Array] = [_shown.passives(), _shown.actions(), _shown.skills()]
+	for index: int in range(parts.size()):
+		if parts[index].is_empty():
+			continue
+		abilities.add_child(Widgets.text_in(tr(ABILITY_HEADS[index]), &"Heading"))
+		for one: Variant in parts[index]:
+			var text: RichTextLabel = RichTextLabel.new()
+			text.bbcode_enabled = true
+			text.fit_content = true
+			text.scroll_active = false
+			text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			text.theme_type_variation = &"CardText"
+			text.text = _passive_text(one as Passive) if one is Passive \
+					else _action_text(one as Action)
+			abilities.add_child(text)
+	pass
 
 # Builds the level-up section: a point for one attribute, the trait on offer if the tree has
 # one, and at the fifth level any second archetype, then the button that takes the level.
@@ -362,7 +445,7 @@ func _build_levels() -> void:
 	levels.add_child(points)
 	for kind: Attributes.Kind in Attributes.NAMES:
 		var pip: Button = _choice("+1 %s" % Attributes.NAMES[kind], int(kind) == _raise)
-		pip.add_theme_color_override(&"font_color", Attributes.TINTS[kind])
+		Widgets.dot_icon(pip, Attributes.TINTS[kind])
 		pip.pressed.connect(func() -> void:
 				_raise = int(kind)
 				_paint())
@@ -376,7 +459,7 @@ func _build_levels() -> void:
 				continue
 			var pip: Button = _choice(path.display_name, path == _path)
 			pip.tooltip_text = path.blurb
-			pip.add_theme_color_override(&"font_color", path.vocation.tint)
+			Widgets.dot_icon(pip, path.vocation.tint)
 			pip.pressed.connect(func() -> void:
 					_path = path
 					_paint())
@@ -427,10 +510,9 @@ func _on_taken() -> void:
 func _worn(label: String, what: String) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 12)
-	var tag: Label = Label.new()
-	tag.text = label
+	var tag: Label = Widgets.text_in(label, &"Caption")
+	tag.uppercase = true
 	tag.custom_minimum_size = Vector2(160.0, 0.0)
-	tag.add_theme_color_override(&"font_color", DIM_TINT)
 	row.add_child(tag)
 	var worn: Label = Label.new()
 	worn.text = what
@@ -440,8 +522,4 @@ func _worn(label: String, what: String) -> HBoxContainer:
 
 # A small dim line, for the notes under a section.
 func _aside(text: String) -> Label:
-	var line: Label = Label.new()
-	line.text = text
-	line.add_theme_color_override(&"font_color", DIM_TINT)
-	line.add_theme_font_size_override(&"font_size", 16)
-	return line
+	return Widgets.text_in(text, &"Note")

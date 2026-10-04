@@ -22,11 +22,11 @@ theme_override_constants/separation = 2
 
 [node name="Called" type="Label" parent="Row/Lines"]
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"Strong"
 
 [node name="Vigour" type="Label" parent="Row/Lines"]
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 16
+theme_type_variation = &"Detail"
 
 [node name="Bar" type="ProgressBar" parent="Row/Lines"]
 unique_name_in_owner = true

@@ -74,7 +74,7 @@ const RESTING_ANYONE: Array[StringName] = [&"wait", &"squat"]
 @export var scars: Array[Scar] = []
 @export var rings: Array[Item] = []
 @export var greeting: Dialogue = null
-@export var rest_poses: Array[StringName] = []
+@export var linger_pose: StringName = &""
 
 # =================================================================================================
 # METHODS
@@ -137,14 +137,15 @@ func archetype() -> Archetype:
 
 # The poses they fall into, one after another, while the party waits on its leader (Avatar.rest()
 # names them): their own when they have any, otherwise their vocation's placeholder set, so each
-# companion idles in a way of their own.
-func resting_poses() -> Array[StringName]:
-	if not rest_poses.is_empty():
-		return rest_poses
+# The one looping pose this Character lingers in, a way of standing that is their own and never
+# changes: their `linger_pose` once it is set (Roberto's to choose, for their personality),
+# otherwise a placeholder picked from their class's poses.
+func linger() -> StringName:
+	if not linger_pose.is_empty():
+		return linger_pose
 	var kind: String = vocation.resource_path.get_file().get_basename() if vocation != null else ""
-	var poses: Array[StringName] = []
-	poses.assign(RESTING_BY_VOCATION.get(kind, RESTING_ANYONE))
-	return poses
+	var poses: Array = RESTING_BY_VOCATION.get(kind, RESTING_ANYONE)
+	return poses[posmod(hash(String(id)), poses.size())]
 
 # This Character's own greeting, or the shared placeholder.
 func talk() -> Dialogue:
@@ -296,6 +297,15 @@ func strip(item: Item) -> bool:
 		return false
 	rings.erase(item)
 	return true
+
+# Puts a ring in the place of the one worn in a slot and hands that one back; null when the slot
+# holds none or the ring is worn already.
+func swap_ring(slot: int, item: Item) -> Item:
+	if item == null or rings.has(item) or slot < 0 or slot >= rings.size():
+		return null
+	var old: Item = rings[slot]
+	rings[slot] = item
+	return old
 
 # How many more rings there is room for.
 func ring_room() -> int:

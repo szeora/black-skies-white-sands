@@ -6,12 +6,10 @@ extends SettingsPage
 # =================================================================================================
 
 const PICKER_SIZE: Vector2 = Vector2(240.0, 40.0)
-const FONT_SIZE: int = 18
 
 # -------------------------------------------------------------------------------------------------
 
 @onready var whole: CheckButton = %Whole
-@onready var shake: CheckButton = %Shake
 @onready var compass: CheckButton = %Compass
 @onready var sizes: OptionButton = %Sizes
 @onready var quality: OptionButton = %Quality
@@ -24,12 +22,11 @@ var pickers: Dictionary[StringName, OptionButton] = {}
 # HOOKS
 # =================================================================================================
 
-# Wires the fullscreen, size, shake, corner map and quality controls, builds a picker for every
+# Wires the fullscreen, size, corner map and quality controls, builds a picker for every
 # graphics option, and repaints whenever a setting changes, since a tier moves the options and
 # an option moved by hand turns the tier to Custom.
 func _ready() -> void:
 	whole.toggled.connect(func(on: bool) -> void: Settings.set_fullscreen(on))
-	shake.toggled.connect(func(on: bool) -> void: Settings.set_shake(on))
 	compass.toggled.connect(func(on: bool) -> void: Settings.set_map_turns(on))
 	sizes.item_selected.connect(_on_size)
 	for index: int in range(Graphics.TIERS.size()):
@@ -43,7 +40,6 @@ func _ready() -> void:
 # Puts every graphics control where the stored settings are.
 func repaint() -> void:
 	whole.set_pressed_no_signal(Settings.fullscreen)
-	shake.set_pressed_no_signal(Settings.screen_shake)
 	compass.set_pressed_no_signal(Settings.map_turns)
 	sizes.clear()
 	var offered: Array[Vector2i] = Settings.offered_sizes()
@@ -55,11 +51,30 @@ func repaint() -> void:
 	quality.selected = Settings.quality()
 	for option: StringName in pickers:
 		pickers[option].selected = Settings.option(option)
+	_chain_head()
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Chains the head of the page by hand, since the nearest control on screen is not always the next
+# one: right walks along the first row (fullscreen, the corner map, the window size, which is
+# passed over while fullscreen greys it) and only then reaches Quality; down from any of them
+# goes to Quality, and up and left from Quality go back to the row.
+func _chain_head() -> void:
+	var row: Array[Control] = [whole, compass]
+	if not sizes.disabled:
+		row.append(sizes)
+	for index: int in range(row.size()):
+		var here: Control = row[index]
+		var after: Control = row[index + 1] if index < row.size() - 1 else quality
+		here.focus_neighbor_left = here.get_path_to(row[maxi(index - 1, 0)])
+		here.focus_neighbor_right = here.get_path_to(after)
+		here.focus_neighbor_bottom = here.get_path_to(quality)
+	quality.focus_neighbor_left = quality.get_path_to(row.back())
+	quality.focus_neighbor_top = quality.get_path_to(whole)
+	pass
 
 # Builds one named picker per graphics option, holding the choices it offers on this machine;
 # the one under the cursor or the focus has what it does written in the note below.
@@ -69,7 +84,6 @@ func _build_options() -> void:
 	for option: StringName in Graphics.OPTIONS:
 		var called: Label = Label.new()
 		called.text = Graphics.NAMES[option]
-		called.add_theme_font_size_override(&"font_size", FONT_SIZE)
 		options.add_child(called)
 		var picker: OptionButton = OptionButton.new()
 		picker.name = String(option).to_pascal_case()

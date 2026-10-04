@@ -1,0 +1,124 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/settings/access.gd" id="1_access"]
+
+[node name="Access" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_access")
+key = &"access"
+title = "Accessibility"
+
+[node name="Frame" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+grow_horizontal = 2
+theme_override_constants/separation = 12
+
+[node name="Seeing" type="Label" parent="Frame"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Seeing"
+
+[node name="LanguageRow" type="HBoxContainer" parent="Frame"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Name" type="Label" parent="Frame/LanguageRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Language"
+vertical_alignment = 1
+
+[node name="Language" type="OptionButton" parent="Frame/LanguageRow"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(420, 40)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="VisionRow" type="HBoxContainer" parent="Frame"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Name" type="Label" parent="Frame/VisionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Colour vision"
+vertical_alignment = 1
+
+[node name="Vision" type="OptionButton" parent="Frame/VisionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 40)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="StrengthRow" type="HBoxContainer" parent="Frame"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Name" type="Label" parent="Frame/StrengthRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Correction strength"
+vertical_alignment = 1
+
+[node name="Strength" type="HSlider" parent="Frame/StrengthRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(332, 32)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="Share" type="Label" parent="Frame/StrengthRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Motion" type="Label" parent="Frame"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Motion and control"
+
+[node name="Shake" type="CheckButton" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Screen shake"
+
+[node name="Stop" type="CheckButton" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Hit stop"
+
+[node name="Running" type="CheckButton" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Keep running after a dash"
+
+[node name="Turn" type="CheckButton" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Invert camera left and right"
+
+[node name="Tilt" type="CheckButton" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Invert camera up and down"
+
+[node name="Note" type="Label" parent="Frame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_vertical = 10
+theme_type_variation = &"Note"
+horizontal_alignment = 1
+autowrap_mode = 3

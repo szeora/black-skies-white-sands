@@ -29,7 +29,7 @@ const PLINTH_GLOW: float = 0.4
 
 # The interact prompt this station shows when the player stands at it.
 func cue() -> String:
-	return "E    %s" % display_name
+	return tr(display_name)
 
 # Repaints the banner after its name changes.
 func refresh() -> void:

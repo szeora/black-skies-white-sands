@@ -6,4 +6,5 @@
 script = ExtResource("1")
 display_name = "Sealed Letter"
 blurb = "Placeholder key item: addressed to someone at the tower."
+lore = "Placeholder lore. The wax is pressed with a sign nobody at the tower recognises, and the hand on the front is careful, as if the writer feared their words would not arrive."
 key = &"sealed_letter"

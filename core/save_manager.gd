@@ -1,22 +1,33 @@
 extends Node
 
-# The three save slots on disk: a run written out as versioned JSON and read back, older versions
-# carried up the migration ladder a step at a time. Every write goes through AtomicFile, so a crash
-# mid-save leaves the slot as it was, and a slot whose file will not parse is read from the backup
-# its last save kept.
+# Saves on disk, after Baldur's Gate 3: any number of them, kept in journeys, one folder for each
+# journey begun from New Game (`user://saves/<journey>/`), each save a run written out as
+# versioned JSON with a picture of the moment beside it. A save is made by hand, on the quick
+# save key, or by the game itself (crossing into another area, resting); only the last few quick
+# and automatic saves of a journey are kept, every one made by hand. Older versions are carried up
+# the migration ladder a step at a time. Every write goes through AtomicFile, so a crash mid-save
+# leaves the save as it was, and a file that will not parse is read from the backup its last
+# write kept. A journey whose Dreamer fell for good (Dusk) is ended: its saves stay listed, but
+# none of them loads.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-signal saved(slot: int)
-signal loaded(slot: int)
+signal saved(entry: SaveEntry)
+signal loaded(entry: SaveEntry)
 
 # -------------------------------------------------------------------------------------------------
 
 const FOLDER: String = "user://saves"
-const VERSION: int = 9
+const VERSION: int = 10
 const OLDEST: int = 2
+const OLD_SLOTS: int = 3
+const ENDED_FILE: String = "ended.json"
+const QUICK_KEPT: int = 3
+const AUTO_KEPT: int = 3
+const PICTURE_WIDTH: int = 384
+const PICTURE_QUALITY: float = 0.8
 
 const MOVED_FOLDERS: Dictionary[String, String] = {
 	"res://units/tactics/": "res://battle/tactics/",
@@ -46,101 +57,284 @@ const FINAL_NAMES: Dictionary[String, String] = {
 	"maelor": "eldryn", "nuria": "nyrun",
 }
 
+# -------------------------------------------------------------------------------------------------
+
+var _known: Dictionary[String, SaveEntry] = {}
+var _known_times: Dictionary[String, int] = {}
+
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Writes a run to a slot as JSON, creating the save folder if it is missing; a failed write leaves
-# the slot as it was.
-func save(slot: int, save_data: SaveData) -> bool:
-	DirAccess.make_dir_recursive_absolute(FOLDER)
-	if not AtomicFile.write_text(_path(slot), JSON.stringify(_pack(save_data), "\t")):
-		return false
-	saved.emit(slot)
-	return true
+# A fresh journey's name: the moment it began, and a random tail so two begun at once differ.
+func new_journey() -> String:
+	return "%x%04x" % [int(Time.get_unix_time_from_system() * 1000.0), randi() % 0x10000]
 
-# Reads a slot back into a run, migrating an older format on the way, from the slot's backup when
-# its own file will not parse.
-func load_slot(slot: int) -> SaveData:
-	var raw: Dictionary = AtomicFile.parse_dictionary(_path(slot))
+# Writes a run as a new save of its journey (giving it one when it has none), with where the party
+# stands and a picture of the moment, then lets go of the oldest quick or automatic saves past the
+# few kept; the save as the lists show it, or null when the write failed (and nothing changed).
+func save(save_data: SaveData, kind: SaveEntry.Kind, place: String,
+		picture: Image = null) -> SaveEntry:
+	if save_data.journey.is_empty():
+		save_data.journey = new_journey()
+	var folder: String = FOLDER.path_join(save_data.journey)
+	DirAccess.make_dir_recursive_absolute(folder)
+	var stamp: int = int(Time.get_unix_time_from_system() * 1000.0)
+	var path: String = _save_path(folder, kind, stamp)
+	while AtomicFile.exists(path):
+		stamp += 1
+		path = _save_path(folder, kind, stamp)
+	var packed: Dictionary = _pack(save_data)
+	packed["place"] = place
+	if not AtomicFile.write_text(path, JSON.stringify(packed, "\t")):
+		return null
+	if picture != null and not picture.is_empty():
+		picture.save_jpg(path.get_basename() + ".jpg", PICTURE_QUALITY)
+	_prune(save_data.journey, kind)
+	var entry: SaveEntry = describe(path)
+	saved.emit(entry)
+	return entry
+
+# Reads a save back into a run, migrating an older format on the way, from the save's backup when
+# its own file will not parse; null when neither reads or its version is out of the ladder's
+# reach. The run knows its journey by the save's folder.
+func load_save(path: String) -> SaveData:
+	var raw: Dictionary = AtomicFile.parse_dictionary(path)
 	if raw.is_empty():
-		raw = AtomicFile.read_dictionary(_path(slot))
+		raw = AtomicFile.read_dictionary(path)
 		if not raw.is_empty():
-			push_warning("Slot %d could not be read; its backup was" % slot)
+			push_warning("%s could not be read; its backup was" % path)
 	if raw.is_empty():
 		return null
 	var from: int = int(raw.get("version", 0))
 	var made: SaveData = _unpack(raw)
 	if made == null:
 		return null
+	made.journey = _journey_of(path)
 	if from < VERSION:
-		push_warning("Slot %d was read from version %d and carried to %d" % [slot, from, VERSION])
-	loaded.emit(slot)
+		push_warning("%s was read from version %d and carried to %d" % [path, from, VERSION])
+	loaded.emit(describe(path))
 	return made
 
 # -------------------------------------------------------------------------------------------------
 
-# Removes a slot's file, its backup and anything a write left behind.
-func delete(slot: int) -> void:
-	AtomicFile.remove(_path(slot))
-	pass
-
-# Whether a slot has a file at all, or the backup of one.
-func has_save(slot: int) -> bool:
-	return AtomicFile.exists(_path(slot))
-
-# Whether a slot holds a run that can still be continued.
-func is_playable(slot: int) -> bool:
-	var raw: Dictionary = _peek(slot)
-	return not raw.is_empty() and not bool(raw.get("over", false))
-
-# The playable slot written to most recently, which is the run last played, or 0 when none is.
-func last_played(slots: int) -> int:
-	var found: int = 0
-	var newest: int = -1
-	for slot: int in range(1, slots + 1):
-		if not is_playable(slot):
+# Every save of one journey, or of every journey when none is named, newest first. A save whose
+# file is gone but whose backup is not (a write cut off at the rename) is listed by its backup.
+func entries(journey: String = "") -> Array[SaveEntry]:
+	var found: Array[SaveEntry] = []
+	if not DirAccess.dir_exists_absolute(FOLDER):
+		return found
+	var names: PackedStringArray = PackedStringArray([journey]) if not journey.is_empty() \
+			else DirAccess.get_directories_at(FOLDER)
+	for one: String in names:
+		var folder: String = FOLDER.path_join(one)
+		if not DirAccess.dir_exists_absolute(folder):
 			continue
-		var when: int = FileAccess.get_modified_time(_path(slot)) \
-				if FileAccess.file_exists(_path(slot)) else 0
-		if when > newest:
-			newest = when
-			found = slot
+		var ended: bool = FileAccess.file_exists(folder.path_join(ENDED_FILE))
+		var seen: PackedStringArray = []
+		for file: String in DirAccess.get_files_at(folder):
+			var named: String = file.trim_suffix(AtomicFile.BACKUP)
+			if not _is_save_name(named) or seen.has(named):
+				continue
+			seen.append(named)
+			var entry: SaveEntry = describe(folder.path_join(named))
+			entry.ended = entry.ended or ended
+			found.append(entry)
+	found.sort_custom(func(a: SaveEntry, b: SaveEntry) -> bool: return a.saved_at > b.saved_at)
 	return found
+
+# Every journey with a save in it, the one played most recently first.
+func journeys() -> PackedStringArray:
+	var found: PackedStringArray = []
+	for entry: SaveEntry in entries():
+		if not found.has(entry.journey):
+			found.append(entry.journey)
+	return found
+
+# The newest save that can still be loaded, of one journey or of any, of one kind or of any (a
+# negative kind); null when there is none.
+func latest(journey: String = "", kind: int = -1) -> SaveEntry:
+	for entry: SaveEntry in entries(journey):
+		if entry.playable() and (kind < 0 or entry.kind == kind):
+			return entry
+	return null
+
+# One save as the lists show it, from its name and its file's fields alone (its backup's, when its
+# own file will not parse), loading none of the resources a run is rebuilt from; remembered until
+# the file changes.
+func describe(path: String) -> SaveEntry:
+	var on_disk: String = path if FileAccess.file_exists(path) else path + AtomicFile.BACKUP
+	var changed: int = _stamp_of(on_disk)
+	if _known.has(path) and _known_times.get(path, -1) == changed:
+		return _known[path]
+	var entry: SaveEntry = SaveEntry.new()
+	entry.path = path
+	entry.journey = _journey_of(path)
+	var parts: PackedStringArray = path.get_file().get_basename().split("-")
+	entry.kind = maxi(SaveEntry.PREFIXES.find(parts[0]), 0) as SaveEntry.Kind
+	entry.saved_at = int(parts[1]) if parts.size() > 1 and parts[1].is_valid_int() \
+			else FileAccess.get_modified_time(on_disk) * 1000
+	var raw: Dictionary = _migrate(AtomicFile.read_dictionary(path))
+	entry.readable = not raw.is_empty()
+	if entry.readable:
+		entry.play_time = float(raw.get("play_time", 0.0))
+		entry.place = str(raw.get("place", ""))
+		entry.leader = _leader_name(raw)
+		entry.level = _level_of(raw)
+		entry.difficulty = clampi(int(raw.get("difficulty", SaveData.Difficulty.TWILIGHT)), 0,
+				SaveData.MODES.size() - 1)
+		entry.ended = bool(raw.get("over", false))
+	entry.ended = entry.ended or is_ended(entry.journey)
+	_known[path] = entry
+	_known_times[path] = changed
+	return entry
 
 # Whether a save's version sits inside the range the ladder can carry.
 func readable(raw: Dictionary) -> bool:
 	var found: int = int(raw.get("version", 0))
 	return found >= OLDEST and found <= VERSION
 
-# The one-line summary a save slot shows: who leads, the day and the difficulty. It reads the
-# file's fields alone, loading none of the resources a run is rebuilt from.
-func describe(slot: int) -> String:
-	if not has_save(slot):
-		return tr("empty")
-	var raw: Dictionary = _peek(slot)
-	if raw.is_empty():
-		return tr("unreadable")
-	var day: int = int(raw.get("day", 1))
-	var led: String = _leader_name(raw)
-	if bool(raw.get("over", false)):
-		return tr("%s fell on day %d, the journey is over") % [led, day]
-	var mode: int = clampi(int(raw.get("difficulty", SaveData.Difficulty.TWILIGHT)), 0,
-			SaveData.MODES.size() - 1)
-	return tr("%s, day %d, %s") % [led, day, tr(SaveData.MODES[mode])]
+# -------------------------------------------------------------------------------------------------
+
+# Removes a save: its file, its backup, anything a write left behind and its picture; and its
+# journey's folder once no save is left in it.
+func delete(path: String) -> void:
+	AtomicFile.remove(path)
+	var picture: String = path.get_basename() + ".jpg"
+	if FileAccess.file_exists(picture):
+		DirAccess.remove_absolute(picture)
+	_known.erase(path)
+	_known_times.erase(path)
+	_tidy(path.get_base_dir())
+	pass
+
+# Removes a whole journey: every save of it, and its folder.
+func delete_journey(journey: String) -> void:
+	if journey.is_empty():
+		return
+	for entry: SaveEntry in entries(journey):
+		delete(entry.path)
+	_tidy(FOLDER.path_join(journey))
+	pass
+
+# Ends a journey for good, its Dreamer fallen on Dusk: every save of it stays listed, and none of
+# them loads again.
+func end_journey(journey: String) -> void:
+	if journey.is_empty():
+		return
+	var folder: String = FOLDER.path_join(journey)
+	DirAccess.make_dir_recursive_absolute(folder)
+	AtomicFile.write_text(folder.path_join(ENDED_FILE), JSON.stringify({"ended": true}))
+	_known.clear()
+	_known_times.clear()
+	pass
+
+# Whether a journey has ended.
+func is_ended(journey: String) -> bool:
+	return not journey.is_empty() \
+			and FileAccess.file_exists(FOLDER.path_join(journey).path_join(ENDED_FILE))
+
+# -------------------------------------------------------------------------------------------------
+
+# A picture of what the viewport last drew, shrunk for a list row; null where nothing is drawn
+# (a headless run). Taken before a menu shows, it is the world without it.
+func capture(view: Viewport) -> Image:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var shot: Image = view.get_texture().get_image()
+	if shot == null or shot.is_empty():
+		return null
+	shot.resize(PICTURE_WIDTH, roundi(float(PICTURE_WIDTH) * shot.get_height()
+			/ float(shot.get_width())), Image.INTERPOLATE_BILINEAR)
+	return shot
+
+# The picture a save was made with, or null when it has none.
+func picture_of(entry: SaveEntry) -> Texture2D:
+	var at: String = entry.picture_path()
+	if not FileAccess.file_exists(at):
+		return null
+	var image: Image = Image.load_from_file(at)
+	return ImageTexture.create_from_image(image) if image != null and not image.is_empty() \
+			else null
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Carries any save from the days of three slots into a journey of its own as the game starts.
+func _ready() -> void:
+	_adopt_slots()
+	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# The file path of a slot.
-func _path(slot: int) -> String:
-	return "%s/slot%d.json" % [FOLDER, slot]
+# What tells one version of a file from the next: when it last changed, to the second, and its
+# length, since a file written twice inside a second keeps the same time; 0 for none.
+func _stamp_of(path: String) -> int:
+	if not FileAccess.file_exists(path):
+		return 0
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	var length: int = file.get_length() if file != null else 0
+	return FileAccess.get_modified_time(path) * 1000003 + length
 
-# A slot's fields carried to the current version, from its backup when its own file will not
-# parse; empty when neither reads or the version is out of the ladder's reach.
-func _peek(slot: int) -> Dictionary:
-	return _migrate(AtomicFile.read_dictionary(_path(slot)))
+# The file a save of a kind made at a moment takes in a journey's folder.
+func _save_path(folder: String, kind: SaveEntry.Kind, stamp: int) -> String:
+	return folder.path_join("%s-%d.json" % [SaveEntry.PREFIXES[kind], stamp])
+
+# Whether a file name is a save's: a kind, a moment, and JSON.
+func _is_save_name(file: String) -> bool:
+	if file.get_extension() != "json":
+		return false
+	var parts: PackedStringArray = file.get_basename().split("-")
+	return parts.size() == 2 and SaveEntry.PREFIXES.has(parts[0]) and parts[1].is_valid_int()
+
+# The journey a save belongs to: its folder's name.
+func _journey_of(path: String) -> String:
+	return path.get_base_dir().get_file()
+
+# Lets go of a journey's oldest saves of a kind past the few kept; every save made by hand stays.
+func _prune(journey: String, kind: SaveEntry.Kind) -> void:
+	var kept: int = QUICK_KEPT if kind == SaveEntry.Kind.QUICK \
+			else (AUTO_KEPT if kind == SaveEntry.Kind.AUTO else -1)
+	if kept < 0:
+		return
+	var same: Array[SaveEntry] = entries(journey).filter(func(entry: SaveEntry) -> bool:
+			return entry.kind == kind)
+	for index: int in range(kept, same.size()):
+		delete(same[index].path)
+	pass
+
+# Removes a journey's folder once no save is left in it, with whatever else it held.
+func _tidy(folder: String) -> void:
+	if not DirAccess.dir_exists_absolute(folder):
+		return
+	for file: String in DirAccess.get_files_at(folder):
+		if _is_save_name(file.trim_suffix(AtomicFile.BACKUP)):
+			return
+	for file: String in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	DirAccess.remove_absolute(folder)
+	pass
+
+# Carries the saves of the three old slots (`user://saves/slotN.json`) into a journey each, as
+# saves made by hand at the moment they were last written.
+func _adopt_slots() -> void:
+	for slot: int in range(1, OLD_SLOTS + 1):
+		var old: String = FOLDER.path_join("slot%d.json" % slot)
+		if not AtomicFile.exists(old):
+			continue
+		var on_disk: String = old if FileAccess.file_exists(old) else old + AtomicFile.BACKUP
+		var folder: String = FOLDER.path_join(new_journey())
+		DirAccess.make_dir_recursive_absolute(folder)
+		var moved: String = _save_path(folder, SaveEntry.Kind.MANUAL,
+				FileAccess.get_modified_time(on_disk) * 1000)
+		for tail: String in ["", AtomicFile.BACKUP]:
+			if FileAccess.file_exists(old + tail):
+				DirAccess.rename_absolute(old + tail, moved + tail)
+		AtomicFile.remove(old)
+	pass
 
 # The name of whoever leads a stored run: the Dreamer's own, or a companion template's.
 func _leader_name(raw: Dictionary) -> String:
@@ -153,6 +347,12 @@ func _leader_name(raw: Dictionary) -> String:
 	var template: Character = Character.template(StringName(str(first.get("id", ""))))
 	return template.display_name if template != null else tr("nobody")
 
+# The party level a stored run's experience buys.
+func _level_of(raw: Dictionary) -> int:
+	var probe: SaveData = SaveData.new()
+	probe.experience = int(raw.get("experience", 0))
+	return probe.party_level()
+
 # -------------------------------------------------------------------------------------------------
 
 # The whole run as a plain dictionary ready for JSON.
@@ -162,7 +362,7 @@ func _pack(save_data: SaveData) -> Dictionary:
 		roll.append(_pack_record(one))
 	return {
 		"version": VERSION,
-		"day": save_data.day,
+		"play_time": snappedf(save_data.play_time, 0.01),
 		"experience": save_data.experience,
 		"sora": save_data.inventory.currency,
 		"tower": save_data.tower_level,
@@ -266,6 +466,8 @@ func _migrate(raw: Dictionary) -> Dictionary:
 				_from_seven(kept)
 			8:
 				_from_eight(kept)
+			9:
+				_from_nine(kept)
 			_:
 				return {}
 		kept["version"] = step + 1
@@ -372,6 +574,13 @@ func _from_eight(kept: Dictionary) -> void:
 		one.erase("ring")
 	pass
 
+# Version 9 to 10, the journeys: how long the journey has been played, and where the party stood,
+# unknown for a save from before, which counts from nothing and names nowhere.
+func _from_nine(kept: Dictionary) -> void:
+	kept["play_time"] = float(kept.get("play_time", 0.0))
+	kept["place"] = str(kept.get("place", ""))
+	pass
+
 # Rewrites the stored article paths of a bag of items.
 func _moved_items(raw: Variant) -> Array:
 	var roll: Array = []
@@ -400,8 +609,8 @@ func _unpack(given: Dictionary) -> SaveData:
 	if raw.is_empty():
 		return null
 	var made: SaveData = SaveData.new()
-	made.day = int(raw.get("day", 1))
 	made.experience = int(raw.get("experience", 0))
+	made.play_time = maxf(float(raw.get("play_time", 0.0)), 0.0)
 	made.inventory = Inventory.new()
 	made.inventory.currency = int(raw.get("sora", 0))
 	made.inventory.items = _unpack_items(raw.get("inventory", []))

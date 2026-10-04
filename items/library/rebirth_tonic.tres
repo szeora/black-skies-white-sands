@@ -6,6 +6,7 @@
 script = ExtResource("1")
 display_name = "Tonic of Rebirth"
 blurb = "Respec a Character: their class, archetypes, traits and every level's benefits."
+lore = "Placeholder lore. A tonic that lets a body forget what it has learned and choose again. Those who drink it describe waking from a long dream into a different one."
 value = 64
 brew = 2
 rebirth = true

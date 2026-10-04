@@ -2,27 +2,26 @@ class_name FlipCard
 extends Button
 
 # One of a Character's cards on the Party page, after the old class cards (documents/references):
-# a race, a class or an archetype. Its front is that thing's own picture under its name, with
-# what kind of card it is along the foot; its back is everything it gives, written out (the
+# a race, a class or an archetype. Its front is a night plate with that thing's name over a
+# stripe of its colour, its own picture, and what kind of card it is along the foot; its back is
+# the sand, as the class cards' body is white, with everything it gives written out in ink (the
 # attributes, the passive, the Actions with their Power). It shows its front, and turns over to
-# its back while the focus or the pointer is on it, and back again when they leave. A card with
-# no picture yet stands on a placeholder in its colour, marked as one.
+# its back while the focus or the pointer is on it, which is how the focus shows, and back again
+# when they leave; only while it can take the focus, so the pointer never turns a card the keys
+# cannot reach, and a turn cut short by another always finishes. Its back writes everything at
+# the largest size that fits. A card with no picture yet stands on a placeholder in its colour,
+# marked as one.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const WIDE: float = 248.0
-const HIGH: float = 344.0
+const WIDE: float = 288.0
+const HIGH: float = 408.0
+const BACK_SIZES: Array[int] = [16, 15, 14, 13, 12]
 const FLIP_TIME: float = 0.12
-const TITLE_TEXT: int = 20
-const KIND_TEXT: int = 12
-const BACK_TEXT: int = 14
-const INITIAL_TEXT: int = 96
-const FACE_TINT: Color = Color(0.1, 0.08, 0.15, 0.97)
-const TEXT_TINT: Color = Color(0.9, 0.9, 0.94)
-const FAINT_TINT: Color = Color(0.64, 0.62, 0.72)
-const FOCUS_EDGE: Color = Palette.GOLD
+const STRIPE_HIGH: float = 4.0
+const INITIAL_ALPHA: float = 0.35
 
 # -------------------------------------------------------------------------------------------------
 
@@ -33,6 +32,7 @@ var back_text: String = ""
 var _front: PanelContainer = null
 var _back: PanelContainer = null
 var _art: TextureRect = null
+var _stripe: ColorRect = null
 var _stand_in: ColorRect = null
 var _initial: Label = null
 var _called: Label = null
@@ -52,16 +52,14 @@ func fill(what: String, called: String, art: Texture2D, tint: Color, back: Strin
 	title = called
 	back_text = back
 	_called.text = called
-	_called.add_theme_color_override(&"font_color", tint.lightened(0.3))
+	_stripe.color = tint
 	_kind_line.text = what.to_upper()
 	_art.texture = art
 	_art.visible = art != null
 	_stand_in.visible = art == null
 	_stand_in.color = tint.darkened(0.45)
 	_initial.text = called.substr(0, 1).to_upper() if art == null else ""
-	_words.text = "[b]%s[/b]\n\n%s" % [called, back]
-	for face: PanelContainer in [_front, _back]:
-		(face.get_theme_stylebox(&"panel") as StyleBoxFlat).border_color = tint
+	_fit_words.call_deferred()
 	pass
 
 # Whether the card shows its back.
@@ -75,11 +73,12 @@ func turn_to(back: bool) -> void:
 	_turned = back
 	if _turn != null:
 		_turn.kill()
-	if not is_inside_tree():
+	if not is_visible_in_tree():
+		scale.x = 1.0
 		_show_face()
 		return
 	_turn = create_tween()
-	_turn.tween_property(self, "scale:x", 0.0, FLIP_TIME).set_trans(Tween.TRANS_SINE)
+	_turn.tween_property(self, "scale:x", 0.0, FLIP_TIME * scale.x).set_trans(Tween.TRANS_SINE)
 	_turn.tween_callback(_show_face)
 	_turn.tween_property(self, "scale:x", 1.0, FLIP_TIME).set_trans(Tween.TRANS_SINE)
 	pass
@@ -90,16 +89,21 @@ func turn_to(back: bool) -> void:
 
 # Builds both faces and turns over with the focus and the pointer.
 func _init() -> void:
-	flat = true
+	theme_type_variation = &"Bare"
 	focus_mode = Control.FOCUS_ALL
 	custom_minimum_size = Vector2(WIDE, HIGH)
 	_front = _face()
 	_back = _face()
+	Widgets.set_sand(_back, true)
 	add_child(_front)
 	add_child(_back)
 	var front_rows: VBoxContainer = _rows(_front)
-	_called = _label(TITLE_TEXT, TEXT_TINT)
+	_called = _label(&"Strong")
 	front_rows.add_child(_called)
+	_stripe = ColorRect.new()
+	_stripe.custom_minimum_size = Vector2(0.0, STRIPE_HIGH)
+	_stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	front_rows.add_child(_stripe)
 	var picture: Control = Control.new()
 	picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -109,14 +113,16 @@ func _init() -> void:
 	_stand_in.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_stand_in.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.add_child(_stand_in)
-	_initial = _label(INITIAL_TEXT, Color(1.0, 1.0, 1.0, 0.35))
+	_initial = _label(&"Display")
+	_initial.modulate.a = INITIAL_ALPHA
 	_initial.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_stand_in.add_child(_initial)
-	var note: Label = _label(KIND_TEXT, Color(1.0, 1.0, 1.0, 0.45))
+	var note: Label = _label(&"Caption")
 	note.text = tr("placeholder art")
-	note.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	note.position.y -= 24.0
+	note.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	note.offset_top = -40.0
+	note.offset_bottom = -16.0
 	_stand_in.add_child(note)
 	_art = TextureRect.new()
 	_art.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -124,24 +130,21 @@ func _init() -> void:
 	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.add_child(_art)
-	_kind_line = _label(KIND_TEXT, FAINT_TINT)
+	_kind_line = _label(&"Caption")
 	front_rows.add_child(_kind_line)
 	var back_rows: VBoxContainer = _rows(_back)
 	_words = RichTextLabel.new()
+	_words.theme_type_variation = &"RichDetail"
 	_words.bbcode_enabled = true
 	_words.fit_content = false
 	_words.scroll_active = false
 	_words.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_words.add_theme_font_size_override(&"normal_font_size", BACK_TEXT)
-	_words.add_theme_font_size_override(&"bold_font_size", BACK_TEXT + 2)
 	back_rows.add_child(_words)
-	var focused: StyleBoxFlat = StyleBoxFlat.new()
-	focused.draw_center = false
-	focused.set_border_width_all(3)
-	focused.border_color = FOCUS_EDGE
-	focused.set_corner_radius_all(6)
-	add_theme_stylebox_override(&"focus", focused)
+	_words.resized.connect(_fit_words)
+	visibility_changed.connect(func() -> void:
+			if not is_visible_in_tree():
+				turn_to(false))
 	focus_entered.connect(_follow)
 	focus_exited.connect(_follow)
 	mouse_entered.connect(_follow)
@@ -154,9 +157,20 @@ func _init() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Shows the back while the focus or the pointer is on the card, the front otherwise.
+# Shows the back while the focus or the pointer is on the card, the front otherwise; never while
+# the card cannot take the focus.
 func _follow() -> void:
-	turn_to.call_deferred(has_focus() or is_hovered())
+	turn_to.call_deferred(focus_mode != Control.FOCUS_NONE and (has_focus() or is_hovered()))
+	pass
+
+# Writes the back at the largest size whose words fit the card.
+func _fit_words() -> void:
+	if _words.size.y <= 0.0:
+		return
+	for points: int in BACK_SIZES:
+		_words.text = "[font_size=%d][b]%s[/b]\n\n%s[/font_size]" % [points, title, back_text]
+		if _words.get_content_height() <= _words.size.y:
+			return
 	pass
 
 # Shows whichever face the card is turned to.
@@ -165,17 +179,12 @@ func _show_face() -> void:
 	_back.visible = _turned
 	pass
 
-# One face of the card: a panel filling it, edged in the card's colour.
+# One face of the card: a plate filling it.
 func _face() -> PanelContainer:
 	var face: PanelContainer = PanelContainer.new()
+	face.theme_type_variation = &"Plate"
 	face.set_anchors_preset(Control.PRESET_FULL_RECT)
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var skin: StyleBoxFlat = StyleBoxFlat.new()
-	skin.bg_color = FACE_TINT
-	skin.set_border_width_all(2)
-	skin.set_corner_radius_all(6)
-	skin.set_content_margin_all(12.0)
-	face.add_theme_stylebox_override(&"panel", skin)
 	return face
 
 # The column a face lays its parts out in.
@@ -186,11 +195,8 @@ func _rows(face: PanelContainer) -> VBoxContainer:
 	face.add_child(rows)
 	return rows
 
-# A centred line of text at a size and colour.
-func _label(text_size: int, tint: Color) -> Label:
-	var line: Label = Label.new()
+# A centred line of text in one of the theme's styles.
+func _label(style: StringName) -> Label:
+	var line: Label = Widgets.text_in("", style)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_theme_font_size_override(&"font_size", text_size)
-	line.add_theme_color_override(&"font_color", tint)
 	return line

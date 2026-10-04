@@ -7,5 +7,6 @@
 script = ExtResource("1")
 display_name = "Hourglass Ring"
 blurb = "Placeholder ring: keeps 1 unspent Power into the next turn for each tier."
+lore = "Placeholder lore. Its sand never quite runs out. Those who wear it long enough claim that time spent holding back is never wasted, only kept for later."
 value = 24
 passive = ExtResource("2")

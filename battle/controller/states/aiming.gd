@@ -1,17 +1,16 @@
 class_name ControlAiming
 extends State
 
-# An action is held and the player is choosing whom it lands on: the target keys and left and right
-# walk the aim, down lets the action go (a right click too, PlayerController._input()), and taking
-# it up again commits it (the battle menu hears that key, BattleHud). A click commits only through
-# a plate or a card.
+# An action is held and the player is choosing whom it lands on: left and right walk the aim, down
+# lets the action go (as Cancel does), and Confirm or taking it up again commits it (the battle
+# menu hears those keys, BattleHud). A click commits only through a plate or a card.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const BACK: Array[StringName] = [&"target_left", &"move_left"]
-const ON: Array[StringName] = [&"target_right", &"move_right"]
+const BACK: Array[StringName] = [&"move_left"]
+const ON: Array[StringName] = [&"move_right"]
 
 # -------------------------------------------------------------------------------------------------
 

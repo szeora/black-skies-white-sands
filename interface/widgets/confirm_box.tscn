@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/widgets/confirm_box.gd" id="1_box"]
+
+[node name="Confirm" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_box")
+
+[node name="Veil" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_type_variation = &"Veil"
+
+[node name="Box" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Sheet"
+
+[node name="Stack" type="VBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Question" type="Label" parent="Box/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Detail" type="Label" parent="Box/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Detail"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Answers" type="HBoxContainer" parent="Box/Stack"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Agree" type="Button" parent="Box/Stack/Answers"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 52)
+layout_mode = 2
+
+[node name="Refuse" type="Button" parent="Box/Stack/Answers"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 52)
+layout_mode = 2
+text = "Cancel"

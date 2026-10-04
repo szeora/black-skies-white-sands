@@ -44,7 +44,7 @@ document (kept as `documents/RPG (Obsolete).md`):
   Guard, armaments, armors, amulets and throwing are gone; a **ring** is the one thing worn, its
   tier raised by a smith.
 - **The roster GAME.md names**: 24 companions over six races (Drakes and Colossi new), the Dreamer
-  starting alone, recruits met in the sands, the stranger omen bringing the rest.
+  starting alone, recruits met in the sands (the stranger omen was taken out in October 2026).
 - **Packs that roam**: they wander or patrol, see in a cone, chase, and touching them starts the
   fight where it happens (the ambush that once opened it was dropped, September 2026).
 - **Levelling as GAME.md asks**: a point into an attribute each level, any second archetype at the
@@ -686,7 +686,10 @@ stands.
   done; real sound design and a mix are open, and the three ambience beds are synthesized stand-ins.
 - **A proper theme and tooltips** — S: the `Theme` resource exists (`interface/skin.tres`); hover
   help everywhere does not.
-- **Accessibility** — S: text size, a colour-blind-safe palette, faster battle beats.
+- **Accessibility** — S: a page of its own is built (architecture §17: colour vision corrected
+  over the whole screen, screen shake, hit stop, running kept up after a dash, the camera
+  inverted, the language). Left: text size (the layouts are fixed to 1080p and would need
+  checking at every size), shapes or patterns beside the pool colours, faster battle beats.
 
 ## 7a. Graphics — Roberto's, and wanted generally
 
@@ -782,7 +785,7 @@ light update saved nothing; the forest was not measured again. In
   else, so tilted low in the forest it can sit inside a tree's crown; a sphere cast against the
   trunks' shapes, or crowns dithered near the lens, would keep it clear.
 - **Sitting down** — S, Roberto's: a lingering party stands, squats or kneels in poses per
-  vocation (`Character.RESTING_BY_VOCATION`, or a Character's own `rest_poses`); the free
+  vocation (`Character.RESTING_BY_VOCATION`, or a Character's own `linger_pose`), one held on a loop; the free
   libraries' only sit is on a chair. A sit-on-the-ground clip added to `Avatar.CLIPS` and
   `Avatar.RESTING` as `sit` would seat them.
 - **The wildlife's looks** — Roberto's: Quaternius's fish and frog, and flyers that are code-built
@@ -884,10 +887,12 @@ Small, specific, and easy to lose track of otherwise:
 
 ## 8. Technical foundations
 
-- **Autosave discipline** — S: after each battle and on entering the world.
+- **Autosave discipline** — built for crossing into another area (a door, or another region of
+  the world), a night's rest and New Game, with quick saves on F5 and F9 (architecture §4,
+  SaveManager). Left: after a won battle, which would need saving once the fade back has finished.
 - **String table** — built (architecture §17b): text goes through `tr()`, `locale/messages.pot`
-  is written by `tests/strings.py`, rules text is built as whole sentences, and the settings
-  have a Language page. Left: the first translation, whenever there is one.
+  is written by `tests/strings.py`, rules text is built as whole sentences, and the language is
+  picked on the Accessibility page. Left: the first translation, whenever there is one.
 - **Controller support** — built: every menu walks on the D-pad, the camera on the right stick,
   and the battle menu takes the same buttons a keyboard does. Left: rebinding a controller's
   buttons (only keys and mouse buttons rebind today), and button icons.

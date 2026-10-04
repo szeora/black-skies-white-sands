@@ -15,8 +15,6 @@ const FACES: Array[String] = ["res://assets/textures/portraits/player_male_portr
 
 const FACE_SIZE: float = 168.0
 const PIP_SIZE: Vector2 = Vector2(148.0, 56.0)
-const PICKED_TINT: Color = Palette.GOLD
-const IDLE_TINT: Color = Color(0.68, 0.66, 0.74)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -79,6 +77,7 @@ func _build() -> void:
 	_face = load(FACES[0]) as Texture2D
 	for path: String in FACES:
 		var pip: Button = Button.new()
+		pip.theme_type_variation = &"Portrait"
 		pip.focus_mode = Control.FOCUS_ALL
 		pip.custom_minimum_size = Vector2.ONE * FACE_SIZE
 		pip.icon = load(path) as Texture2D
@@ -146,7 +145,7 @@ func _preview() -> String:
 	var skilled: PackedStringArray = []
 	for skill: Action in made.skills():
 		skilled.append(tr(skill.display_name))
-	return tr("%s\n%s     Life %d  Guard %d%%  Power %d  Essence %d") % [", ".join(skilled),
+	return tr("%s\n%s     Life %d  Guard %d  Power %d  Essence %d") % [", ".join(skilled),
 			made.attributes().line(), whole.life, whole.guard, whole.power, whole.essence]
 
 # Builds the Dreamer and hands them out to start the run.
@@ -163,16 +162,18 @@ func _on_begin() -> void:
 func _pip(nest: HBoxContainer, text: String) -> Button:
 	var pip: Button = Button.new()
 	pip.text = text
+	pip.theme_type_variation = &"Square"
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.custom_minimum_size = PIP_SIZE
 	nest.add_child(pip)
 	return pip
 
-# Tints the picked button in a row gold and the rest grey.
+# Holds the picked button in a row down, on the sand, and lets the rest up.
 func _light(nest: HBoxContainer, picked: String) -> void:
 	for pip: Node in nest.get_children():
-		var mine: bool = (pip as Button).text == picked
-		(pip as Button).add_theme_color_override(&"font_color", PICKED_TINT if mine else IDLE_TINT)
+		var button: Button = pip as Button
+		button.toggle_mode = true
+		button.set_pressed_no_signal(button.text == picked)
 	pass
 
 # Empties a picker row.

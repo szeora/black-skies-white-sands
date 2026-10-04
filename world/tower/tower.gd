@@ -34,6 +34,14 @@ var _open: Control = null
 var _talking: bool = false
 
 # =================================================================================================
+# METHODS
+# =================================================================================================
+
+# Where the party stands, the way a save names it.
+func place() -> String:
+	return tr(GameState.TOWER_PLACE)
+
+# =================================================================================================
 # HOOKS
 # =================================================================================================
 
@@ -126,12 +134,13 @@ func _on_party_changed() -> void:
 	_settle_folk()
 	pass
 
-# Rebuilds the residents: everyone off the party, seated on free grid posts, seeded by day.
+# Rebuilds the residents: everyone off the party, seated on free grid posts, seeded by who is on
+# the roster, so the same tower stands the same way.
 func _settle_folk() -> void:
 	_guest = null
 	Widgets.clear(folk)
 	var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
-	rolls.seed = save_data.day
+	rolls.seed = save_data.roster.size()
 	var posts: Array[Vector3] = TowerGrid.posts(_plinths())
 	var index: int = 0
 	for one: Character in save_data.roster:
@@ -154,7 +163,7 @@ func _cue() -> void:
 	elif npcs != null and npcs.guest != null and is_instance_valid(npcs.guest):
 		hud.prompt(npcs.guest.cue())
 	elif _guest != null:
-		hud.prompt(tr("E    Talk to %s") % _guest.record.display_name)
+		hud.prompt(tr("Talk to %s") % _guest.record.display_name)
 	else:
 		hud.prompt("")
 	pass
@@ -213,13 +222,13 @@ func _on_interacted() -> void:
 			_show(rest_panel)
 			rest_panel.open(save_data)
 		TowerStation.Kind.GATE:
-			SceneManager.go_to(SceneManager.WORLD)
+			GameState.cross_to(SceneManager.WORLD)
 		TowerStation.Kind.STAIR:
 			if _upstairs_open():
 				GameState.doorway = &"stair"
-				SceneManager.go_to(SceneManager.LOFT)
+				GameState.cross_to(SceneManager.LOFT)
 			else:
-				hud.prompt(tr("The stair is dark.  Raise the tower first."))
+				hud.prompt(tr("The stair is dark.  Raise the tower first."), false)
 	pass
 
 # Re-seats the folk and repaints the HUD after a night's rest.

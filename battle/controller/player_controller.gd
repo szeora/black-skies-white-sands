@@ -181,18 +181,6 @@ func refresh_targets() -> void:
 # HOOKS
 # =================================================================================================
 
-# Lets a held action go on a right click wherever the pointer is, a plate or a card included,
-# before anything under the pointer takes the click.
-func _input(event: InputEvent) -> void:
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_RIGHT \
-			or not awake or not minded() or not current_state is ControlAiming:
-		return
-	get_viewport().set_input_as_handled()
-	AudioManager.play_press(&"back")
-	change_state(find(&"Chosen"), true)
-	pass
-
 # Passes input to the current state, taking End Turn for itself whenever no action is playing, once
 # a press, a trigger's too (Settings.fresh_press()).
 func _unhandled_input(event: InputEvent) -> void:

@@ -12,9 +12,7 @@ const RESPITE: float = 2.0
 const WADE_LIMIT: float = 0.2
 const PACK_STEEP: float = 40.0
 const HOME_TINT: Color = Color(0.72, 0.66, 0.9)
-const PARTY_TINT: Color = Palette.PARTY
-const FOE_TINT: Color = Palette.FOE
-const RELIC_TINT: Color = Palette.GOLD
+const PARTY_TINT: Color = Palette.MOON
 const PARTY_WIDE: float = 5.0
 const MARK_WIDE: float = 4.0
 const SEA_FLOOR: Vector3 = Vector3(96.0, 1.0, 96.0)
@@ -22,6 +20,7 @@ const ASHORE_STEP: float = 1.0
 const ASHORE_DEPTH: float = 0.3
 const BED_CHECK: float = 0.5
 const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
+const PLACES: Array[String] = ["The Forest", "The Mountains", "The White Desert"]
 const TALK_REACH: float = 2.5
 const SIGHT_BODY: Vector4 = Vector4(4.0, 1.0, 0.25, 0.5)
 const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
@@ -62,6 +61,7 @@ var _bearing: float = 0.0
 var _hidden: Array[Node3D] = []
 var _groups: Array[EnemyGroup] = []
 var _shards: Array[Pickup] = []
+var _relic: Pickup = null
 var _npcs: NpcHost = null
 var _sea_floor: StaticBody3D = null
 var _bed: StringName = &""
@@ -70,10 +70,17 @@ var _company: Follower = null
 var _bantering: bool = false
 var _banters_told: int = 0
 var _site_ms: float = 0.0
+var _beacons: Node3D = null
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
+
+# Where the party stands, the way a save names it: the region whose ambience plays (PLACES holds
+# placeholder names, one per region, in BEDS' order).
+func place() -> String:
+	var region: int = BEDS.find(_bed)
+	return tr(PLACES[region]) if region >= 0 else tr(PLACES[BEDS.size() - 1])
 
 # Every water in the world: the sea, then each pool and the river.
 func waters() -> Array[WaterBody]:
@@ -127,6 +134,11 @@ func _ready() -> void:
 	for child: Node in actors.get_children():
 		_adopt(child)
 	hud.setup(save_data)
+	_beacons = Node3D.new()
+	_beacons.name = "Beacons"
+	add_child(_beacons)
+	_raise_beacons()
+	PauseMenu.shown.connect(_on_menu_shown)
 	AudioManager.play_music(&"world")
 	_play_region_bed(true)
 	_reveal(true)
@@ -155,11 +167,13 @@ func _physics_process(_delta: float) -> void:
 		save_data.world_position = Vector2(player.global_position.x, player.global_position.z)
 	pass
 
-# Takes the world's monitors back as it leaves.
+# Takes the world's monitors back as it leaves, and lets go of the pause menu.
 func _exit_tree() -> void:
 	for called: String in ["walkers", "grass_tiles", "scatter_instances", "scatter_waiting",
 			"site_search_ms"]:
 		DevMonitors.unwatch(called)
+	if PauseMenu.shown.is_connected(_on_menu_shown):
+		PauseMenu.shown.disconnect(_on_menu_shown)
 	pass
 
 # =================================================================================================
@@ -188,9 +202,9 @@ func _grass_tiles() -> int:
 	return total
 
 # Offers a talk with a companion who lingers within reach of the leader, when nothing else (the
-# tower's door, an NPC) has the prompt.
+# tower's door, an NPC, something to take) has the prompt.
 func _offer_banter() -> void:
-	if player.is_frozen() or _at_gate or _npcs.guest != null:
+	if player.is_frozen() or _at_gate or _npcs.guest != null or _relic != null:
 		return
 	var near: Follower = null
 	var nearest: float = TALK_REACH
@@ -231,7 +245,8 @@ func _on_banter_closed() -> void:
 
 # Plays the ambience of the region the leader stands in (the sands, the mountains or the forest),
 # changing only once they are well inside another, so walking along a border never flips it back
-# and forth; at once, whatever was playing, when `now`.
+# and forth; at once, whatever was playing, when `now`. Walking into another region saves on its
+# own (GameState.autosave(), which keeps a gap between two).
 func _play_region_bed(now: bool) -> void:
 	var region: float = terrain.region_at(player.global_position.x, player.global_position.z)
 	var wanted: StringName = _bed
@@ -244,8 +259,11 @@ func _play_region_bed(now: bool) -> void:
 	elif _bed.is_empty():
 		wanted = BEDS[2] if region >= 0.5 else BEDS[0]
 	if wanted != _bed or now:
+		var crossed: bool = not now and not _bed.is_empty()
 		_bed = wanted
 		AudioManager.play_ambience(_bed)
+		if crossed and not _engaged:
+			GameState.autosave()
 	pass
 
 # Tells every piece of dressing and the ground where the camera looks at the leader from (where it
@@ -274,18 +292,10 @@ func _mark_stage(standing: bool) -> void:
 			Vector2(Battle.FOOTPRINT.x, Battle.FOOTPRINT.z) * 0.5)
 	pass
 
-# The corner map's marks: the tower, the packs (but not those lying in wait as rocks), the relics
-# and the party.
+# The corner map's marks, which are there to find one's way and nothing else: the tower and the
+# party, never a pack or a relic (Roberto, October 2026).
 func _map_marks() -> Array[MapMark]:
 	var roll: Array[MapMark] = [MapMark.of(Vector2.ZERO, tr("Tower"), HOME_TINT, MARK_WIDE)]
-	for group: EnemyGroup in _groups:
-		if is_instance_valid(group) and not group.lurking():
-			roll.append(MapMark.of(Vector2(group.global_position.x, group.global_position.z),
-					"", FOE_TINT, MARK_WIDE))
-	for shard: Pickup in _shards:
-		if is_instance_valid(shard) and not shard.is_queued_for_deletion():
-			roll.append(MapMark.of(Vector2(shard.global_position.x, shard.global_position.z),
-					"", RELIC_TINT, MARK_WIDE))
 	var ahead: Vector3 = Walker.flat(-player.global_basis.z)
 	roll.append(MapMark.of(Vector2(player.global_position.x, player.global_position.z),
 			"", PARTY_TINT, PARTY_WIDE).facing(Vector2(ahead.x, ahead.z)))
@@ -314,7 +324,8 @@ func _adopt(child: Node) -> void:
 			actors.remove_child(shard)
 			shard.queue_free()
 			return
-		shard.gathered.connect(_on_gathered)
+		shard.neared.connect(_on_relic_neared)
+		shard.left.connect(_on_relic_left)
 		_shards.append(shard)
 	pass
 
@@ -387,9 +398,13 @@ func _on_left(body: Node3D) -> void:
 		hud.prompt("")
 	pass
 
-# Enters the tower at its door, or talks to whoever the party is standing by.
+# Takes what lies within reach, enters the tower at its door, or talks to whoever the party is
+# standing by.
 func _on_interacted() -> void:
 	if _engaged or player.is_frozen():
+		return
+	if _relic != null and is_instance_valid(_relic) and _relic.takeable():
+		_take(_relic)
 		return
 	if not _at_gate:
 		if not _npcs.interact():
@@ -398,16 +413,52 @@ func _on_interacted() -> void:
 	_engaged = true
 	player.freeze(PlayerBody.Hold.DOOR)
 	save_data.in_world = false
-	SceneManager.go_to(SceneManager.TOWER)
+	GameState.cross_to(SceneManager.TOWER)
 	pass
 
-# Takes a relic into the bag, once, and plays it away.
-func _on_gathered(shard: Pickup) -> void:
-	if not save_data.stow(shard.key, shard.article):
+# Stands a beam of light on every pin the player set on the map (Beacon), on the ground there.
+func _raise_beacons() -> void:
+	Widgets.clear(_beacons)
+	for pin: Vector2 in save_data.map_pins:
+		var beam: Beacon = Beacon.new()
+		_beacons.add_child(beam)
+		beam.global_position = terrain.ground_at(Vector3(pin.x, 0.0, pin.y))
+	pass
+
+# Raises the beacons again as the pause menu closes, since its map is where pins are set.
+func _on_menu_shown(open: bool) -> void:
+	if not open:
+		_raise_beacons()
+	pass
+
+# Offers to take what lies within reach, on the interact key.
+func _on_relic_neared(shard: Pickup) -> void:
+	_relic = shard
+	_company = null
+	hud.prompt(shard.cue())
+	pass
+
+# Takes the offer back once the party walks out of reach.
+func _on_relic_left(shard: Pickup) -> void:
+	if shard != _relic:
+		return
+	_relic = null
+	hud.prompt("")
+	pass
+
+# Takes what a pickup holds into the bag, once, plays it away, and says what came in, a notice
+# an article down the left of the screen.
+func _take(shard: Pickup) -> void:
+	var held: Dictionary[Article, int] = shard.contents()
+	_relic = null
+	hud.prompt("")
+	if not save_data.stow(shard.key, held):
 		return
 	_shards.erase(shard)
 	shard.vanish()
 	hud.refresh()
+	for article: Article in held:
+		hud.notice_item(article, held[article])
 	AudioManager.play_sound(&"gather")
 	pass
 
@@ -511,7 +562,7 @@ func _host() -> void:
 func _on_dismissed() -> void:
 	var tale: BattleResult = GameState.result
 	if tale != null and tale.perished:
-		GameState.save()
+		GameState.end_journey()
 		SceneManager.go_to(SceneManager.TITLE)
 	elif tale != null and tale.banished:
 		SceneManager.go_to(SceneManager.TOWER)

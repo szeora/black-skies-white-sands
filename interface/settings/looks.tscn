@@ -19,25 +19,18 @@ anchor_bottom = 1.0
 theme_override_constants/separation = 16
 
 [node name="Row" type="HBoxContainer" parent="Frame"]
+alignment = 1
 layout_mode = 2
 theme_override_constants/separation = 24
 
 [node name="Whole" type="CheckButton" parent="Frame/Row"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Fullscreen"
-
-[node name="Shake" type="CheckButton" parent="Frame/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Screen shake"
 
 [node name="Compass" type="CheckButton" parent="Frame/Row"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Map turns with the camera"
 
 [node name="Sizes" type="OptionButton" parent="Frame/Row"]
@@ -46,12 +39,12 @@ custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 
 [node name="Grade" type="HBoxContainer" parent="Frame"]
+alignment = 1
 layout_mode = 2
 theme_override_constants/separation = 24
 
 [node name="Called" type="Label" parent="Frame/Grade"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Quality"
 
 [node name="Quality" type="OptionButton" parent="Frame/Grade"]
@@ -61,6 +54,7 @@ layout_mode = 2
 
 [node name="Scroll" type="ScrollContainer" parent="Frame"]
 layout_mode = 2
+size_flags_horizontal = 4
 size_flags_vertical = 3
 follow_focus = true
 horizontal_scroll_mode = 0
@@ -74,10 +68,11 @@ theme_override_constants/v_separation = 8
 columns = 4
 
 [node name="Note" type="Label" parent="Frame"]
+horizontal_alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.62, 0.6, 0.7, 1)
-theme_override_font_sizes/font_size = 16
 text = "A quality sets every option under it; change one by hand and it reads Custom."
+theme_type_variation = &"Note"
+

@@ -53,7 +53,9 @@ place.
   `get_children()`, still counted. To rebuild a list now, `remove_child()` first, then `queue_free()`.
 - **`await` across a scene change leaves you holding a freed node.** Read what you need into a local
   before travelling, and re-fetch `get_tree().current_scene` afterwards.
-- **`is_instance_valid()` before touching anything you kept a reference to across frames.**
+- **`is_instance_valid()` before touching anything you kept a reference to across frames.** Even
+  `kept is Button` on a freed instance is a script error ("Left operand of 'is' is a previously
+  freed instance"), not false.
 - **Exported values are not set yet in `_init()`**: it sees the declared defaults, and the scene's
   values arrive after. Read them in `_ready()` or in the property's setter.
 - **`get_tree().quit()` sends no `NOTIFICATION_WM_CLOSE_REQUEST`.** Code that saves or confirms on
@@ -127,6 +129,30 @@ place.
   Keep the focus alive per menu: note the focused control's path of child indices under the menu
   every frame, and when the focus is gone while the menu is up, grab whatever stands at that path
   now, or the first focusable control under the nearest node of it still there.
+- **Down from the last row a ScrollContainer shows can jump past the rows it hides** to whatever
+  stands below the scroll (a Restore button), since the focus goes to the nearest control on
+  screen, not to the next in the list. Chain a list's rows with `focus_neighbor_top` /
+  `focus_neighbor_bottom` (the last one pointing at what follows) and turn `follow_focus` on.
+- **`set_input_as_handled()` in `_input` keeps an event from the GUI and `_unhandled_input`, never
+  from `Input` polling**: `Input.is_physical_key_pressed()` and `get_joy_axis()` still see it. That
+  splits one set of keys between a menu and the world under it (walking under a pause overlay):
+  the menu's `_input` takes the walking keys away from the GUI, and the walker polls them binding
+  by binding, leaving out the menu's own keys, since `get_vector()` would count the arrows too.
+- **A list whose first row points `focus_neighbor_top` at itself swallows the press**: the GUI
+  "moves" the focus onto the same control and marks the event handled, so nothing outside the
+  list (a row of tabs above it) ever hears up. To step out of a page when up has nowhere to go
+  inside it, ask `focused.find_valid_focus_neighbor(SIDE_TOP)` in the page's `_input`, before the
+  GUI moves the focus, and take the step yourself when the answer is null, itself, or outside the
+  page.
+- **Hover and focus are two selections.** A button keeps its pointed-at look until the mouse
+  moves, so a key moving the focus elsewhere leaves two buttons lit. For one selection, give the
+  focus to whatever the pointer moves onto (`Viewport.gui_get_hovered_control()` after a motion
+  event), and when the focus moves off the button the pointer rests on, send that button
+  `NOTIFICATION_MOUSE_EXIT`: it drops its hover look (and emits `mouse_exited`) though the mouse
+  has not moved; send `NOTIFICATION_MOUSE_ENTER` when the pointer moves over it again.
+- **While `focus_exited` runs, `gui_get_focus_owner()` is null**: the old owner is told before the
+  new one is set. To know where the focus came from, remember the last owner in
+  `Viewport.gui_focus_changed`.
 - **`_unhandled_input` reaches a node's descendants before the node itself** (the group is walked
   in reverse tree order), so a page inside a menu can take `cancel` for itself — back out of a
   sub-mode — before the menu that owns it closes the page. Mark it handled.
@@ -266,6 +292,52 @@ place.
   `environment_set_ssil_quality()`, `environment_set_ssr_half_size()`,
   `gi_set_use_half_resolution()`), and applies to every environment at once.
 
+- **A Button never asks a script for its minimum size.** `Button` overrides
+  `get_minimum_size()` natively from its own text and icon, so a script's `_get_minimum_size()` on
+  a Button subclass is silently ignored, and controls added inside a Button never grow it: a card
+  built as a Button with its words in child labels clips them. Set `custom_minimum_size` from the
+  children instead (on their `minimum_size_changed`).
+- **A theme's nearest owner wins item by item, before any variation.** Lookup walks up from the
+  control and, in each theme found, tries the control's types in order (its variation, then its
+  class, then the base classes) before going on to the next theme. So a theme set on a subtree
+  that defines only `Label.font_color` beats the project theme's `Caption.font_color` for every
+  caption in it: a sub-theme meant to turn a part over (light plate, dark ink) must define every
+  item the project theme does, built by the same code, or half its text keeps the other ground's
+  ink. Setting the project theme itself on a node inside such a subtree turns that node back.
+- **An instanced scene keeps its root's offsets unless the instance sets them all.** A
+  SubViewportContainer scene saved with `offset_bottom = 600` and instanced with anchors to the
+  screen's foot and only `offset_top` set stays 600 pixels below where it was meant to end: the
+  instance measured 1520 tall instead of 920, and everything framed in it looked far too close.
+  Write every offset (and `offset_bottom = 0.0`) on the instance, or measure its `size`.
+- **Additive light vanishes over a bright ground.** A `blend_add` beam or glow adds to what is
+  behind it, and white plus anything is white: over snow or white sand it cannot be seen at all.
+  Mix it (`blend_mix`) in a colour darker than the ground, and keep additive light for dark
+  backgrounds.
+- **A skewed `StyleBoxFlat` shears past its own rect**, by `skew.x × height / 2` at two corners,
+  while the content inside stays upright: a tall box (a card of text, a portrait frame) loses the
+  ends of its first and last lines to the slant. Slant only single lines; keep anything holding
+  text or a picture square.
+- **A ScrollContainer gives its child the whole width**: a child's `SIZE_SHRINK_CENTER` does
+  nothing there. To centre a grid in a page, shrink the ScrollContainer itself (with horizontal
+  scrolling off, it is as wide as its child).
+- **`set_input_as_handled()` in an `_input` under a late autoload starves the ones before it.**
+  `_input` runs from the end of the tree back, so a node under the last autoload sees events
+  before an earlier autoload that tracks the device in use; handling a controller button there
+  left the game naming keyboard keys. Let a press through unless taking it is the point.
+- **A theme entry named after a built-in class is refused as a variation**
+  ("A type associated with a built-in class cannot be marked as a variation"): `Popup`, `Panel`
+  and the like. Name variations for their role (`FloatingText`).
+- **Inside a light sub-theme, "pressed" and "focus" take that theme's focus colour too**: a
+  toggle button held down and turned over at the same time shows the other ground's plate, dark
+  on light. Give a button that is turned over by state its own variation whose pressed box is its
+  rest box.
+- **A button that is on never shows its words in the focus colour.** `font_focus_color` is given to
+  the normal state alone; a toggle (a `CheckButton` above all) that is on draws as pressed, in
+  `font_pressed_color`, and the `focus` box is then laid over it, so a switch whose pressed plate is
+  its rest plate shows rest-coloured words on the focus plate: white on white. Either give pressed
+  the focus look, or swap in a variation on `focus_entered` whose `font_pressed_color` is the focus
+  ink. Hover the same: a hover state that can sit under the focus box needs words that read on it.
+
 ## Images, heightmaps and measuring
 
 - **A 16-bit PNG is read as 8-bit.** Godot's PNG loader strips every channel to 8 bits, which cuts a
@@ -369,10 +441,20 @@ place.
   killed process mid-write leaves a torn file and a lost run. Write a temporary file, keep the old
   one as a backup, then `DirAccess.rename_absolute()` into place. `store_string()` returns whether it
   wrote (4.4 on); check it before the rename.
+- **`FileAccess.get_modified_time()` counts whole seconds.** A cache of what files hold, keyed on
+  it alone, serves the old contents of a file written twice inside a second (a test does that all
+  the time); key it on the time and the length together.
 - **An enum stored as its number is append-only.** Reordering or removing a member silently turns
   every old save's number into a different member; pin the numbers in a probe.
 
 ## Tooling and headless
+
+- **A texture made in a headless `--script` run cannot be kept inside a saved resource.** An
+  `ImageTexture` holds its pixels on the renderer, which a headless run lacks, so it saves empty;
+  a `PortableCompressedTexture2D` saves, but always writes its `size_override` before its data and
+  prints `Parameter "tex" is null` from `texture_set_size_override` on every load. Write the
+  picture as a file (an SVG) and load it once the project has been imported: have the tool save
+  nothing on a pass that wrote a file anew and say to import and run it again.
 
 - **macOS `sed` has no `\b`.** A word-boundary rename with `sed -i ''` silently matches nothing;
   use `perl -pi -e 's/\bold\b/new/g'`. For a rename across a codebase, change by hand the few

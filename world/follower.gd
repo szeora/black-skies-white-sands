@@ -33,8 +33,6 @@ const JUMP_LAG: float = 0.12
 const LINGER_AFTER: float = 5.0
 const LINGER_REACH: float = 9.0
 const FACE_RATE: float = 1.5
-const POSE_LEAST: float = 9.0
-const POSE_MOST: float = 18.0
 const GAZE_SWING: float = 1.2
 const RESTING_ANYWAY: Array[StringName] = [&"wait"]
 const REIN: float = 2.5
@@ -57,9 +55,6 @@ var _stalled: float = 0.0
 var _detour: float = 0.0
 var _detour_side: float = 1.0
 var _still: float = 0.0
-var _poses: Array[StringName] = []
-var _pose: int = 0
-var _pose_left: float = 0.0
 var _gaze: float = 0.0
 var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 var _hurried: float = 0.0
@@ -203,9 +198,8 @@ func _on_leader_dashed(way: Vector3) -> void:
 		dash(way)
 	pass
 
-# Starts or stops lingering: the first of the follower's own resting poses to hold while it
-# waits (Character.resting_poses(), each companion starting on a different one), a way of its own
-# to look, and when the next pose comes; or none.
+# Starts or stops lingering: the follower's one pose of its own (Character.linger()), held on a
+# loop for as long as it waits, and a way of its own to look; or none.
 func _linger(on: bool) -> void:
 	if on == lingering:
 		return
@@ -213,26 +207,12 @@ func _linger(on: bool) -> void:
 	if not on:
 		body.rest(&"")
 		return
-	_poses = record.resting_poses() if record != null else RESTING_ANYWAY
-	_pose = place % _poses.size()
-	_next_pose()
-	pass
-
-# Takes up the next of the follower's resting poses, looking a new way of its own, until the next
-# change comes round, each follower on a clock of its own.
-func _next_pose() -> void:
-	_pose = (_pose + 1) % _poses.size()
-	body.rest(_poses[_pose])
-	_pose_left = _rolls.randf_range(POSE_LEAST, POSE_MOST)
+	body.rest(record.linger() if record != null else RESTING_ANYWAY[0])
 	_gaze = rotation.y + _rolls.randf_range(-GAZE_SWING, GAZE_SWING)
 	pass
 
-# Keeps a lingering follower to itself: changing pose when its time comes, and turning slowly
-# toward the way it has chosen to look.
+# Keeps a lingering follower to itself, turning slowly toward the way it has chosen to look.
 func _keep_to_itself(delta: float) -> void:
-	_pose_left -= delta
-	if _pose_left <= 0.0:
-		_next_pose()
 	rotation.y = lerp_angle(rotation.y, _gaze, minf(FACE_RATE * delta, 1.0))
 	heading = Walker.flat(-global_basis.z).normalized()
 	pass

@@ -5,12 +5,12 @@ extends SettingsPage
 # ELEMENTS
 # =================================================================================================
 
-const CLASH_TINT: Color = Color(0.94, 0.34, 0.32)
-const CALM_TINT: Color = Color(0.92, 0.90, 0.96)
-const LISTEN_TINT: Color = Color(1.0, 0.84, 0.24)
 const LISTEN_NOTE: String = "Press a key or mouse button for %s"
 const CALM_NOTE: String = "Pick a line, then press what you want on it."
-const CLASH_NOTE: String = "Red lines answer to the same input."
+const CLASH_NOTE: String = "Red lines answer to the same input in the same place: one press "\
+		+ "would do both."
+const SHARED_NOTE: String = "Yellow lines share a key with something used elsewhere (the "\
+		+ "world, the menus, a fight), so they never meet."
 
 # -------------------------------------------------------------------------------------------------
 
@@ -51,32 +51,43 @@ func _input(event: InputEvent) -> void:
 	repaint()
 	pass
 
-# Repaints the camera sensitivity and every row's label, tinting the clashing ones red.
+# Repaints the camera sensitivity and every row's label: yellow for one that shares its key with
+# an action used elsewhere, which is fine, red for one in conflict with an action used in the
+# same place (Settings.overlap_of()), and a note saying which there are.
 func repaint() -> void:
 	sensitivity.set_value_no_signal(Settings.camera_sensitivity)
 	share.text = "%d%%" % roundi(Settings.camera_sensitivity * 100.0)
-	var tangled: bool = false
+	var worst: Settings.Overlap = Settings.Overlap.NONE
 	for action: StringName in _pips:
 		var pip: Button = _pips[action]
-		var clash: bool = Settings.clashes(action)
-		tangled = tangled or clash
+		var overlap: Settings.Overlap = Settings.overlap_of(action)
+		worst = maxi(worst, overlap) as Settings.Overlap
 		pip.text = "…" if action == _listening else Settings.label_for(action)
-		pip.add_theme_color_override(&"font_color", LISTEN_TINT if action == _listening
-				else (CLASH_TINT if clash else CALM_TINT))
+		if action == _listening:
+			pip.theme_type_variation = &"Listening"
+		elif overlap == Settings.Overlap.CONFLICT:
+			pip.theme_type_variation = &"Warned"
+		else:
+			pip.theme_type_variation = &"Shared" if overlap == Settings.Overlap.SHARED else &""
 	if _listening != &"":
 		note.text = tr(LISTEN_NOTE) % tr(Settings.NAMES.get(_listening, String(_listening)))
+	elif worst == Settings.Overlap.CONFLICT:
+		note.text = tr(CLASH_NOTE)
 	else:
-		note.text = tr(CLASH_NOTE) if tangled else tr(CALM_NOTE)
+		note.text = tr(SHARED_NOTE) if worst == Settings.Overlap.SHARED else tr(CALM_NOTE)
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# Builds one row per bindable action.
+# Builds one row per bindable action, chained up and down from the camera slider through every
+# row to the restore button, so stepping down walks the whole list (its scroll following) before
+# it reaches the button, whatever the list's scroll hides.
 func _build_rows() -> void:
 	Widgets.clear(rows)
 	_pips.clear()
+	var chain: Array[Control] = [sensitivity]
 	for action: StringName in Settings.BINDABLE:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override(&"separation", 16)
@@ -91,6 +102,13 @@ func _build_rows() -> void:
 		row.add_child(pip)
 		rows.add_child(row)
 		_pips[action] = pip
+		chain.append(pip)
+	chain.append(reset)
+	for index: int in range(chain.size()):
+		var above: Control = chain[index - 1] if index > 0 else chain[index]
+		var below: Control = chain[index + 1] if index < chain.size() - 1 else chain[index]
+		chain[index].focus_neighbor_top = chain[index].get_path_to(above)
+		chain[index].focus_neighbor_bottom = chain[index].get_path_to(below)
 	pass
 
 # Sets the camera sensitivity as its slider moves.

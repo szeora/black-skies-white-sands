@@ -7,5 +7,6 @@
 script = ExtResource("1")
 display_name = "Moon Shard"
 blurb = "Placeholder mystic item: a sliver of the sky that remembers light."
+lore = "Placeholder lore. A sliver of the sky, cool to the touch even at noon, that glows faintly whenever the moon is up. The scholars at the tower argue over whether it fell or was taken."
 value = 48
 effect = ExtResource("2")

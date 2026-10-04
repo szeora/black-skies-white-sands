@@ -16,8 +16,8 @@ func _ready() -> void:
 	var world: Overworld = get_tree().current_scene as Overworld
 	world.player.global_position = world.gate.global_position
 	await _frames(6)
-	_expect(world.hud.cue.visible and world.hud.cue.text.contains("Enter the tower"),
-			"the tower door prompts: '%s'" % world.hud.cue.text)
+	_expect(world.hud.cue.visible and world.hud.prompt_text().contains("Enter the tower"),
+			"the tower door prompts: '%s'" % world.hud.prompt_text())
 	world.player.interacted.emit()
 	await _frames(60)
 	var tower: Tower = get_tree().current_scene as Tower
@@ -39,7 +39,7 @@ func _ready() -> void:
 	var muster: TowerStation = tower.actors.get_node("Muster") as TowerStation
 	tower.player.global_position = muster.global_position
 	await _frames(6)
-	_expect(tower.hud.cue.text.contains("Choose who marches"), "station prompts")
+	_expect(tower.hud.prompt_text().contains("Choose who marches"), "station prompts")
 	tower.player.interacted.emit()
 	await _frames(2)
 	_expect(tower.party_panel.visible and tower.player.is_frozen(),
@@ -119,8 +119,8 @@ func _ready() -> void:
 			"hovering a resident brings up their card")
 	tower.player.global_position = waiting.global_position + Vector3(1.2, 0.0, 0.0)
 	await _frames(6)
-	_expect(tower.hud.cue.text.contains("Talk to %s" % guard.display_name),
-			"walking up to a resident offers a talk: '%s'" % tower.hud.cue.text)
+	_expect(tower.hud.prompt_text().contains("Talk to %s" % guard.display_name),
+			"walking up to a resident offers a talk: '%s'" % tower.hud.prompt_text())
 	_press(&"interact")
 	await _frames(2)
 	var talk: Conversation = tower.conversation
@@ -208,30 +208,15 @@ func _ready() -> void:
 	var roster_before: int = save_data.roster.size()
 	tower.rest_panel.sleep.pressed.emit()
 	await _frames(2)
-	_expect(save_data.day == 2, "resting advances the day")
 	var savers: int = 0
 	for child: Node in tower.rest_panel.get_node("Frame").get_children():
 		var pip: Button = child as Button
 		savers += 1 if pip != null and pip.text.to_lower().contains("save") else 0
 	_expect(savers == 0, "the rest offers no save of its own — that lives on the System page")
 	_expect(save_data.roster[1].hurt == 0, "rest heals fully")
-	_expect(not tower.rest_panel.tidings.text.is_empty(), "the day brings tidings: '%s'" %
-			tower.rest_panel.tidings.text)
-	var arrivals: int = save_data.roster.size() - roster_before
-	print("roster grew by ", arrivals, " sora ", save_data.inventory.currency)
-	for id: StringName in [&"wyn", &"dorn"]:
-		save_data.roster.erase(save_data.member(id))
-	var days: int = 0
-	var joined: int = 0
-	var shards: int = 0
-	while days < 40:
-		var line: String = GameState.advance_day()
-		if line.contains("joins the tower"):
-			joined += 1
-		days += 1
-	shards = save_data.inventory.currency
-	_expect(joined == 2, "strangers fill the two missing places over 40 days: %d" % joined)
-	_expect(shards > 8, "windfalls add Sora over 40 days: %d" % shards)
+	_expect(save_data.roster.size() == roster_before
+			and tower.rest_panel.tidings.text.contains("rests"),
+			"and brings nobody new, and no day turns: '%s'" % tower.rest_panel.tidings.text)
 	tower.rest_panel.closed.emit()
 	var gate: TowerStation = tower.actors.get_node("Gate") as TowerStation
 	tower.player.global_position = gate.global_position
@@ -244,9 +229,16 @@ func _ready() -> void:
 			and world.player.global_position.distance_to(world.home.global_position) < 1.0,
 			"leaving the tower puts the commander at the door")
 	_expect(not get_viewport().physics_object_picking, "and picking is off again outside")
-	_expect(SaveManager.has_save(GameState.slot),
-			"resting saved the journey to slot %d" % GameState.slot)
-	SaveManager.delete(GameState.slot)
+	var journey: String = GameState.save_data.journey
+	var autos: Array[SaveEntry] = SaveManager.entries(journey).filter(
+			func(entry: SaveEntry) -> bool: return entry.kind == SaveEntry.Kind.AUTO)
+	_expect(not journey.is_empty() and autos.size() >= 2,
+			"resting saved the journey, and walking out of the tower saved it again: %d autosaves"
+			% autos.size())
+	_expect(not autos.is_empty() and autos[0].place == world.place(),
+			"the newest named for where the party arrived: %s"
+			% (autos[0].place if not autos.is_empty() else "nothing"))
+	SaveManager.delete_journey(journey)
 	print("TOWER done fails=%d" % _fails)
 	get_tree().quit()
 	pass
@@ -260,7 +252,7 @@ func _check_loft_folk(loft: TowerLoft, save_data: SaveData) -> void:
 	save_data.inventory.currency = 100
 	loft.player.global_position = merchant.global_position + Vector3(1.2, 0.0, 0.0)
 	await _frames(8)
-	_expect(loft.hud.cue.text.contains("Talk to"), "walking up to the Merchant offers a talk")
+	_expect(loft.hud.prompt_text().contains("Talk to"), "walking up to the Merchant offers a talk")
 	loft.player.interacted.emit()
 	await _frames(2)
 	_expect(loft.conversation.active(), "and talking opens the conversation")
@@ -298,8 +290,8 @@ func _check_healer(tower: Tower) -> void:
 	save_data.leader().take_scar(Scar.taken("Probe", Attributes.Kind.STRENGTH))
 	tower.player.global_position = healer.global_position + Vector3(1.0, 0.0, 0.0)
 	await _frames(8)
-	_expect(tower.hud.cue.text.contains("Healer") or tower.hud.cue.text.contains("Talk"),
-			"walking up to her offers a talk: '%s'" % tower.hud.cue.text)
+	_expect(tower.hud.prompt_text().contains("Healer") or tower.hud.prompt_text().contains("Talk"),
+			"walking up to her offers a talk: '%s'" % tower.hud.prompt_text())
 	tower.player.interacted.emit()
 	await _frames(2)
 	_expect(tower.conversation.active(), "talking to her opens the conversation")

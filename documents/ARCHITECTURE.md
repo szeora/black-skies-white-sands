@@ -43,8 +43,10 @@ A fantasy RPG on a white-sand desert under a black sky.
   fourth **bursts** them all into a blow and a Condition at a level; a Nightmare's **poise** worn
   away, above all by bursting what it is weak to, **Breaks** it; a fall **scars**. Nothing is
   rolled but criticals, and there is no escape.
-- **Tower.** A 3D hall behind a fade, and a loft above it. Resting there advances the day, refills
-  every pool and rolls an omen that may bring a stranger. The party is chosen here.
+- **Tower.** A 3D hall behind a fade, and a loft above it. Resting there refills
+  every pool and mends every wound; there are no days and no omens (Roberto, October 2026:
+  companions are found in the world, their quests done and then recruited). The party is chosen
+  here.
 
 Everything drawn is a placeholder — Mixamo mannequins and capsules (`Avatar`, §18), boxes,
 cylinders, a generated continent (§15a), and free (CC0) trees, plants and rock scans standing in
@@ -64,7 +66,7 @@ not in GAME.md.
       |
   world       Terrain · Outcrops · Scatter · PlayerBody · FollowerGroup/Follower
               EnemyGroup · Npc · NpcHost · Pickup
-  world/tower TowerStation · Resident · TowerGrid · DailyEvent, in a 3D hall
+  world/tower TowerStation · Resident · TowerGrid, in a 3D hall
       |
   battle      Battle: Formation (two lineups) · TurnCycle · PlayerController · ActionRunner
               BattleCamera · Tactics · Intent · Encounter · BattleRequest/Result
@@ -103,9 +105,9 @@ World. The pause menu sits over all of it.
 | Design source | `documents/GAME.md`. Anything the obsolete RPG document had that GAME.md does not is gone: areas, reach, positioning, hazards and field reactions, Move, armaments, armors, amulets, throwing, Guard, escape, battlefield events, the old kits |
 | Exploration view | An angled follow camera low enough to show almost to the horizon, which the player turns and tilts round the party with the mouse (its pointer hidden while exploring) or the right stick; movement is always screen-relative |
 | Battlefield | Two lines 12 m apart, each bowed back up to 2 m in its middle (the enemies' 1 m), 4 m between neighbouring enemies and 6 m between allies (more for a bigger body), on a 20 × 24 m footprint |
-| Battle view | The camera is always tied to a character and moves with what the player is doing (Roberto, September 2026, after Clair Obscur and Persona): close over the acting ally's shoulder, in the closest shot that keeps every enemy and their plate clear of the command screen beside them, and swinging round behind them to keep a single aimed enemy straight ahead; back over the shoulder, leaning at the target, as an action plays; in front of an acting enemy from the party's side. The menus never cover an enemy or their plate. The look stays the project's own Godot theme, portraits and sliding cards |
+| Battle view | The camera is always tied to a character and moves with what the player is doing (Roberto, September 2026, after Clair Obscur and Persona): close over the acting ally's shoulder, in the closest shot that keeps every enemy and their plate clear of the command screen beside them, and swinging round behind them to keep a single aimed enemy straight ahead; back over the shoulder, leaning at the target, as an action plays; in front of an acting enemy from the party's side. The menus never cover an enemy or their plate. The look is the interface's own language, sky and sand (§17), portraits and sliding cards |
 | Commands | A menu on a screen standing in the scene just right of the acting character, after Expedition 33: three pages, **Actions**, **Skills** and **Items**, of four entries each, one a wide card. There is no Attack. Nothing on it takes the keyboard focus, and a keyboard and a controller can do exactly the same things (Roberto, October 2026): **1 2 3 4, or Square Triangle Circle Cross, take up the entry in that slot**, and the same key again commits it; left and right (A D, the D-pad, the stick) turn the page; up and down look from one entry to the next, the keywords of the one looked at explained beside the page, and scroll the bag past four; **Empower** (Shift, L2) turns every card into its empowered form, priced in Essence too, and back; **End Turn** is Space or R2. Every key is named beside what it does, in the words of whichever device was last touched. Once a card is taken, the whole screen steps aside: **only the aim is left**, with the camera drawn in close behind the actor, and nothing of what the action would do is shown. The button names stand in for icons until those are drawn |
-| Targets | Once an action is taken up, **Q and E (L1 and R1) walk the aim** from one target to the next, as do left and right; a red mark on the chest of whatever it lands on (blue on a friend); **the action's own slot key again commits it**, another slot's takes that one up instead, and down lets it go. With nothing held, Q and E watch another ally. The acting ally readies the action in a looping pose and turns to face the target. The mouse points through the enemies' plates and the party's cards, never the 3D bodies |
+| Targets | **Q and E (Circle and Cross) are the battle's Cancel and Confirm** (Roberto, October 2026, so they work the way a player expects): Confirm takes up the card looked at and, once one is held, commits it; Cancel lets it go. Once an action is taken up, **left and right walk the aim** from one target to the next; a red mark on the chest of whatever it lands on (moonlight on a friend); **the action's own slot key again commits it** too, another slot's takes that one up instead, and down lets it go. **The camera stays on whoever's turn it is**: there is no watching another ally. The acting ally readies the action in a looping pose and turns to face the target. The mouse points through the enemies' plates and the party's cards, never the 3D bodies |
 | Ending a turn | Only End Turn ends a player's turn (or a fall): a unit with nothing left to spend waits for it |
 | Turn order | Rounds sorted by Dexterity; everyone acts once a round, shown across the top |
 | Fundamentals | Power `4 + Int/2` refilled every turn and paying every action; Essence `4 + Psy/2` refilled only by rest and paying for empowered forms; Guard `Dex × level` percent, at most 60 (Roberto's rework, September 2026: no Energy, Spells, Defiances or Skills) |
@@ -132,27 +134,52 @@ The live run and the bridge between scenes.
 | `save_data: SaveData` | The run in progress (also the save payload) |
 | `battle_request: BattleRequest` | The fight about to be fought, or `null` |
 | `result: BattleResult` | What the last battle returned |
-| `slot: int` | Which save slot this run owns |
-| `rolls: RandomNumberGenerator` | Day-to-day randomness, seeded `SEED + day` |
 
-It starts and ends runs (`start_run`, `new_run`, `advance_day`), holds the battle in flight
-(`start_battle`, `finish_battle`), saves and loads by slot, and loads the authored libraries the New
-Game page and the tower ask for. Each call says what it does above itself in
+It starts and ends runs (`start_run`, `new_run`, `begin_journey()` from New Game, which saves at
+once so the journey is listed from the start, and `end_journey()` for a Dreamer fallen on Dusk),
+rests everyone (`rest()`), holds the battle in flight (`start_battle`, `finish_battle`), and loads
+the authored libraries the New Game page and the tower ask for. **Saving**: `save_game(kind,
+picture)`, `quick_save()`, `autosave(forced)` and `load_save(path)`; `can_save()` says whether the
+run may be saved now (a run going, no fight staged, no scene loading, and somewhere to name), and
+`place_name()` names where the party stands, from the scene's own `place()` (the overworld's
+region, `Overworld.PLACES`; the tower; the tower's upper floor — placeholder names). It counts
+the run's **play time** while a scene with a `place()` is up, under the pause menu too.
+**Crossing into another area saves on its own**: a door calls `cross_to(path)` instead of
+`SceneManager.go_to()`, and once `SceneManager.arrived` fires the run is autosaved; walking from one
+region of the world into another autosaves too, no sooner than `AUTOSAVE_GAP` (30 s) after the last,
+and so does a night's rest at the tower. Each call says what it does above itself in
 `core/game_state.gd`.
 
-Signals: `run_started(save_data)`, `day_advanced(day)`.
+Signals: `run_started(save_data)`, `saved(entry)`.
 
 ### SaveManager — `core/save_manager.gd`
 
-JSON over `user://saves/slot<N>.json`, three slots, `VERSION = 9`. `save(slot, save_data)`,
-`load_slot(slot) -> SaveData`, `delete(slot)`, `has_save(slot)`, and for the slot lists
-`describe(slot)` and `is_playable(slot)`, which read the file's fields alone (`_peek()`) without
-rebuilding a run or loading a resource. Every write goes through **`AtomicFile`**
-(`core/atomic_file.gd`): the text goes to `slotN.json.tmp`, the file it replaces becomes
-`slotN.json.bak`, and only then does the new file take the name, so a crash or a full disk mid-save
-leaves the slot as it was. A slot whose file will not parse is read from its `.bak`, with a warning;
-one refused for its version is not, since its backup would be an older run. Settings are written
-the same way. Shape in §14.
+**Saves after Baldur's Gate 3** (Roberto, October 2026): any number of them, kept in **journeys**,
+one for each journey begun from New Game and named on the lists by its Dreamer. A journey is a
+folder, `user://saves/<journey>/`, the journey's name the moment it began in hexadecimal and a
+random tail (`new_journey()`); a save is `<kind>-<unix ms>.json` in it, so how and when it was made
+are both in its name, with a picture of the moment beside it (`<same>.jpg`, 384 px wide, taken by
+`capture()`; the pause menu takes it as it opens, so it shows the world without the menu). The
+kinds are `SaveEntry.Kind`: **MANUAL** (made on the Saves page, all kept), **QUICK** (the quick save
+key, the last `QUICK_KEPT` 3 kept) and **AUTO** (crossings, rests and New Game, the last
+`AUTO_KEPT` 3 kept), the oldest let go as a new one lands (`_prune()`). `VERSION = 10`.
+
+`save(save_data, kind, place, picture) -> SaveEntry` (a run with no journey is given one),
+`load_save(path) -> SaveData` (the run knows its journey by the folder), `delete(path)` (its
+backup and picture too, and the folder once it is empty), `delete_journey(journey)`, and for the
+lists `entries(journey)` (every save of one journey or of all, newest first), `journeys()` (the
+one played last first), `latest(journey, kind)` and `describe(path) -> SaveEntry` (`core/save_entry.gd`:
+journey, kind, when, play time, place, leader, level, difficulty), read from the file's fields
+alone without rebuilding a run, and remembered until the file changes (`_stamp_of()`: its time and
+length). **A journey ends** when its Dreamer falls on Dusk: `end_journey()` writes `ended.json` in
+its folder, and its saves stay listed but none of them loads (`SaveEntry.playable()`). The three
+slots of before are carried into a journey each as the game starts (`_adopt_slots()`).
+
+Every write goes through **`AtomicFile`** (`core/atomic_file.gd`): the text goes to a `.tmp` file,
+the file it replaces (if any) becomes the `.bak`, and only then does the new file take the name, so
+a crash or a full disk mid-save leaves nothing half-written. A save whose file will not parse is
+read from its `.bak`, with a warning; one refused for its version is not, since its backup would be
+an older run. Settings are written the same way. Shape in §14.
 
 ### SceneManager — `core/scene_manager.tscn`
 
@@ -248,15 +275,20 @@ places never restarts a track, and the world puts its own back when a fight is s
 
 ### Fonts
 
-**Cinzel Black is the title lettering and nothing else.** Everything else — the title's own menu, the
-prompt and notice lines, and every label in the game — comes from the project theme
-(`interface/skin.tres`, registered as `gui/theme/custom`), whose default face is **Spectral**
-(SIL Open Font License 1.1, in `assets/fonts/` with its licence text). Swapping the game's face is one
-line in that theme.
+Three voices, all under the SIL Open Font License 1.1 with their licence texts in `assets/fonts/`,
+and every one of them reaches a control through the theme (§17, the interface's look), never a
+node: **Cinzel** (the variable face at weight 600, spaced) for the few words a whole screen turns
+on — a page's name, the round, Victory — and **Cinzel Black** for the title lettering alone;
+**Zilla Slab**, bold and medium, for names, numbers, keys and every button, after the class cards;
+and **Spectral**, regular, semibold and italic, for everything read. Swapping a face is one line in
+`SkinMaker`.
 
 ### Settings — `core/settings.gd`
 
-`user://settings.json`: three bus volumes, the language (§17b), fullscreen, window size, screen shake, whether the corner
+`user://settings.json`: three bus volumes, the language (§17b), fullscreen, window size, the
+Accessibility page's (`colour_vision` and `vision_strength`, laid on by `apply_vision()`;
+`screen_shake`, `hit_stop`, `keep_running`, `invert_turn`, `invert_tilt`, the plain switches set by
+`set_switch()`), whether the corner
 map turns with the camera (`map_turns`, on by default; off, it holds still with north up), how fast the mouse
 and the right stick turn the camera (`camera_sensitivity`, a share of the usual speed from a quarter to double,
 set on the Controls page and read by `WorldCamera`), the **graphics options** (`graphics`, an
@@ -362,7 +394,9 @@ add; the paint is laid on the surfaces instead (the brushwork, §18).
 ### PauseMenu — `interface/pause/pause.tscn`
 
 Layer 64, `PROCESS_MODE_ALWAYS`, so it runs while `get_tree().paused` is true. It says when it
-opens and closes (`shown`), which every `PlayerBody` holds still on (`Hold.MENU`). Details in §17.
+opens and closes (`shown`), which every `PlayerBody` holds still on (`Hold.MENU`). The quick
+save and quick load keys answer here, the menu open or not, with a passing line at the top
+(`say()`). Details in §17.
 
 ---
 
@@ -794,7 +828,7 @@ loss.
 | --- | --- |
 | `Idle` | Not the player's turn; lets go of everything |
 | `Chosen` | The battle menu is up and nothing is held; the menu's keys are the HUD's (§17) |
-| `Aiming` | An action is held: `target_left` and `target_right` (Q and E, L1 and R1) and left and right walk `aimed` along `candidates()`; `move_down` or a right click lets the action go; on its way out the state says `picked(null)`, once. Whatever it takes it marks handled |
+| `Aiming` | An action is held: left and right walk `aimed` along `candidates()`; `move_down` lets the action go (Cancel and Confirm are the HUD's, `battle_cancel` and `battle_confirm`); on its way out the state says `picked(null)`, once. Whatever it takes it marks handled |
 | `Busy` | Waits on the runner, then back to `Chosen` for as long as the unit stands: only End Turn leaves the turn |
 
 `aim_with(action, option, empower)` takes an action up (the HUD calls it; the Item's option names the
@@ -806,15 +840,16 @@ is already held (`holds()`) changes nothing, and neither does an action with not
 outcome to `Battle.commit()`: **the HUD calls it when the held action's own slot key is pressed
 again**, and the Battle when a plate or a card is clicked. `refresh_targets()` lights every unit
 the action can reach (`LIT`) and everyone it would land on as it is aimed now (`HOVER`,
-`Outcome.touched()`) — ring under the body, gold edge on the plate or card. `hover()` moves the
+`Outcome.touched()`) — the ring under the body in the aim's gold, and the plate or the card banded
+in gold (faintly gold while it is only lit) and turned over onto the sand where it lands. `hover()` moves the
 aim and says `glanced`, which the Battle answers by repainting the cards and leaning the camera;
 nothing is worked out while the player merely waits. End Turn (`end_turn`) is the controller's
 own, taken in any state but `Busy`.
 
 **The mouse points through 2D only**: an enemy's plate and a party card emit `pointed` and
 `picked`, which the Battle turns into `hover()` and `press()`; hovering a 3D body picks nothing.
-**With nothing held, the target keys watch another ally** (`Battle.shift_focus()`); while the
-camera is on one who is not acting, `minded()` refuses every order and the menu steps aside.
+**The camera stays on whoever's turn it is**; a click on an ally's card with nothing held does
+nothing (watching another ally was taken out, October 2026, to free Q and E).
 
 **Readying and facing.** While an action is aimed the actor holds it in a looping ready pose
 (`EntityView.ready_for()`, `READY_POSES` by the action's `pose`: crouched to spring for a blow, a
@@ -1184,8 +1219,8 @@ three of the Humans, the only ones with kits of their own: **Aeron**, **Elinor**
 Gwendolyn is the fourth Human and the list's next, waiting at the tower with the other 20 because
 a party is four (`SaveData.PARTY_SIZE`); all of them are swapped in through the PartyPanel. Reordering that
 list is how the starting party changes. The recruiting itself stays built: an `Npc` recruit set
-down in the world (§15) still joins when spoken to, and the stranger omen still brings one the run
-does not have (today none is missing, so it brings nobody). A recruit joins the party while it has
+down in the world (§15) still joins when spoken to; recruits come from the world and its quests
+alone, the omens that brought strangers to the tower having been taken out. A recruit joins the party while it has
 room and waits at the tower otherwise. `NewGamePanel` asks for a name, a class, one of that class's six
 archetypes, a portrait and a difficulty; `Character.dreamer()` makes the player — race Dreamer
 (immortal), cognomen **"Vanquisher of the Night"**. **The leader is locked into the party**.
@@ -1198,9 +1233,11 @@ archetypes, a portrait and a difficulty; `Character.dreamer()` makes the player 
 
 | Field | Holds |
 | --- | --- |
-| `day`, `experience`, `tower_level` | The run's counters; experience is the party's |
+| `experience`, `tower_level` | The run's counters; experience is the party's |
+| `play_time: float` | Seconds the journey has been played (GameState counts it) |
 | `difficulty: Difficulty` | `DAWN`, `TWILIGHT` or `DUSK`, chosen at New Game |
-| `over: bool` | The Dreamer died on Dusk: the run is finished and its slot cannot be loaded |
+| `over: bool` | The Dreamer died on Dusk: the run is finished and its journey ended |
+| `journey: String` | The journey the run belongs to; not stored, since the save's folder says it |
 | `roster: Array[Character]` | Everyone met; `roster[0]` is the leader |
 | `inventory: Inventory` | The party's shared purse and bag: `sora` and `items` |
 | `found`, `cleared: Array[StringName]` | Relic and pack keys already dealt with |
@@ -1221,8 +1258,9 @@ the difference.
 
 **Difficulty never touches a stat.** The three modes change **only what a fall costs** (the table
 below). What makes a fight harder is **which foes are in it** — every encounter is authored by
-hand. `BattleRequest.against()` carries the encounter, its key, a seed from that key and the day
-(so the same pack on the same day replays alike) and where everyone stood.
+hand. `BattleRequest.against()` carries the encounter, its key, a seed from that key and how many
+encounters the run has cleared (so the same pack at the same point of a run replays alike) and
+where everyone stood.
 
 **Death and difficulty.** `SaveData.apply_result()` sends every fall through `_wound()`, which
 scars **the attribute the felling blow was driven by** (`BattleResult.fell`) and follows the
@@ -1238,8 +1276,8 @@ GAME.md asks for difficulties that make deaths not permanent; these three are Ro
 call (September 2026) and stand. The lost are removed from the roster and listed in
 `BattleResult.lost_forever`; each scar taken is written in `BattleResult.scars` for the result
 screen. On Dusk the battle lets a fallen companion sink like a Nightmare (`Battle.permadeath`).
-**Game Over**: the ResultScreen reads "Game Over", its button returns to the title, and the run is
-saved with `is_over` set, so its slot can no longer be loaded.
+**Game Over**: the ResultScreen reads "Game Over", its button returns to the title, and the journey
+is ended (`GameState.end_journey()`), so none of its saves loads again.
 
 `apply_result()` is the battle's only write-back: everyone keeps the Life, Power and Essence they
 ended on (Power and Essence only come back by rest); the fallen take their scar and come out at 1
@@ -1258,11 +1296,14 @@ Entering the tower, resting and a defeat clear `abroad`, which brings the party 
 
 ### The save file
 
-`user://saves/slot<N>.json`, `VERSION = 9` (version 8 to 9 makes the one ring each wore the first of
-their `rings`), storing only what cannot be derived:
+`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 10` (version 9 to 10 adds the time
+played and the place, unknown for an older save), storing only what cannot be derived — the
+`place` is the one exception, kept so a list can name where a save was made without loading the
+world:
 
 ```json
-{ "version": 7, "day": 5, "experience": 120, "sora": 72, "tower": 3,
+{ "version": 10, "play_time": 4312.5, "place": "The White Desert",
+  "experience": 120, "sora": 72, "tower": 3,
   "difficulty": 1, "over": false,
   "found": ["shard_dune"], "cleared": ["wisp_east"],
   "abroad": true, "spot": [26.0, -12.5], "pins": [[-30.0, 20.0]],
@@ -1347,7 +1388,7 @@ World (Node3D)
 │   ├── Golems1..5 (EnemyGroup, dormant)    lying in wait as boulders in the mountains' basins
 │   └── Relic1..4
 ├── Battle                           only while a fight is staged
-├── Hud (WorldHud)                   day, Sora, the interact prompt, news, the corner map
+├── Hud (WorldHud)                   Sora, the interact prompt, news, the corner map
 ├── Conversation                     the Hades-style talk (§17a)
 └── Overlay/Service (ServicePanel)   what an NPC does after the talk
 ```
@@ -1471,13 +1512,14 @@ World (Node3D)
 - **They linger.** Once the leader has stood still `LINGER_AFTER` (5 s) and a follower has come to
   rest, it **lingers**: it stays where it is whatever the leader does, each on its own, never
   talking and never turned to the others, until the leader walks off further than `LINGER_REACH`
-  (9 m), when it runs after them. It works through **poses of its own**
-  (`Character.resting_poses()`: the Character's own `rest_poses` when Roberto gives any, otherwise
-  its vocation's placeholder set in `Character.RESTING_BY_VOCATION`: the warrior's guard, folded
-  arms and raised shield, the rogue's squat, crouch ready to spring and folded arms, the wizard's
-  spell held in the hands, torch and squat, the cleric's kneel, lantern and folded arms), each
-  companion starting on a different one and changing every 9–18 s (`POSE_LEAST`, `POSE_MOST`) on
-  a seeded clock of its own, turning slowly to look a way of its own (`GAZE_SWING` either side). **A lingering
+  (9 m), when it runs after them. It holds **one pose of its own on a loop, and never changes it**
+  (Roberto, October 2026: one animation for their personality; `Character.linger()`: the
+  Character's own `linger_pose` once Roberto sets it, otherwise a placeholder picked from its
+  vocation's set in `Character.RESTING_BY_VOCATION`: the warrior's guard, folded arms and raised
+  shield, the rogue's squat, crouch ready to spring and folded arms, the wizard's spell held in
+  the hands, torch and squat, the cleric's kneel, lantern and folded arms), turning slowly to look
+  a way of its own (`GAZE_SWING` either side). The same pose is the one it stands in on the title
+  and in the Party page's profile. **A lingering
   companion can be talked to**: within `Overworld.TALK_REACH` (2.5 m) the prompt offers "Talk with
   …", and the talk opens the Hades-style conversation between the leader and them, the two turned
   to each other, with the next of the placeholder banters (`Overworld.BANTERS`,
@@ -1491,12 +1533,24 @@ World (Node3D)
   with the camera** (`turn` = the camera's bearing, handed in by `WorldHud.draw_map()`), so up on
   the map is always the way the camera looks — or, with the Graphics page's *Map turns with the
   camera* off (`Settings.map_turns`), held still with north up (`turn` 0). It sits flush in the
-  screen's top-right corner, an **N** on its rim shows where north lies either way, and the party
-  is drawn as an arrow pointing the way the leader faces (`MapMark.facing()`). The pause menu's Map page shows the whole sheet and
+  screen's top-right corner inside a **compass bezel** (`_draw_bezel()`: a night band edged in
+  moonlight, ticks round it and the four cardinal points on it, north the brightest, turning with
+  the map), and **it shows only the way**: the Tower and the party, drawn as an arrow pointing the
+  way the leader faces (`MapMark.facing()`), never a pack or a relic (Roberto, October 2026:
+  "just an orientation visual"; `Overworld._map_marks()`), and the player's **pins**, in the
+  beacons' pale blue (`Palette.BEACON`): one in view on the sheet, **one out of view on the
+  compass ring at its bearing**, as Elden Ring's compass shows a marker (`_on_ring()`,
+  `_draw_ring_pin()`). **Every pin also stands a beam of light in the world** (`Beacon`,
+  `world/beacon.gd`, after Elden Ring's beacons): an upright quad on the ground at the pin, turned
+  to the camera about its own axis, brightest down its middle and at its foot, never fogged and
+  widened with distance so it reads from across the map (`world/beacon.gdshader`; colour, width
+  and fade in `world/beacon.tres`, a placeholder look). The overworld raises them as it loads and
+  again whenever the pause menu closes, since its Map is where pins are set
+  (`Overworld._raise_beacons()`). The pause menu's Map page shows the whole sheet and
   **zooms and drags** like an image program's hand tool: the wheel and a pinch zoom round the
   pointer (`zoom_at()`, up to `ZOOM_MOST` 12×), a drag or a two-finger swipe slides it
-  (`pan_by()`), held on the sheet, and a click that did not drag sets or lifts a pin; buttons zoom
-  and show the whole map again for a controller. The sheet is drawn as one textured polygon (the
+  (`pan_by()`), held on the sheet, and in marker mode (`marking`) a click that did not drag sets
+  or lifts a pin; the page's own keys zoom and show the whole map again (§17). The sheet is drawn as one textured polygon (the
   circle, or the page's rectangle) whose corners carry the sheet's coordinates, so turning,
   zooming and panning are all one mapping.
   **The sheet is turned to the camera**, because the Eye looks along a 45° bearing and a north-up map
@@ -1561,8 +1615,12 @@ World (Node3D)
   a walker comes close; and **fireflies**, 160 glowing motes drifting and blinking over the green,
   bright enough for the bloom. Each creature shares `Critter`: its model fitted to a length and
   turned to face −z, a clip looped, and the nearest walker. Placeholders, for Roberto's own.
-- **`Pickup`** bobs and turns over the sand with a small light, and is gathered once by key, putting
-  its `Article` in the inventory.
+- **`Pickup`** bobs and turns over the sand with a small light. It holds an `Article` (`count` of
+  it) and any others found with it (`extras`; `contents()`), and **is never taken by walking into
+  it** (Roberto, October 2026): coming within reach offers it on the interact key ("Take Ring of
+  Might and 1 more", `cue()`; `neared` / `left`, ahead of a companion's banter), and the key takes
+  it all, once by key (`SaveData.stow()`), a notice an article sliding in down the left of the
+  screen (`WorldHud.notice_item()`).
 - **`TowerStation`** (`world/tower/tower_station.tscn`) is an `Area3D` reach box with a tinted plinth and a floating
   name; the world's tower door hides both.
 - **Sight.** Packs and relics fade in within the PlayerBody's `sight` (24 m) over an 8 m band, and
@@ -2191,13 +2249,11 @@ lets both go.
 | --- | --- | --- |
 | **PartyPanel** | `PartyPanel` panel | Choose who marches: leader + 3, the leader locked in |
 | **TowerPanel** | `TowerPanel` panel | Spend Sora to raise the tower; lists the floors it has opened |
-| **RestPanel** | `RestPanel` panel | Rest until morning — advances the day, mends, rolls an omen, and saves the run by itself (there is no Save button here; saving lives on the System page) |
+| **RestPanel** | `RestPanel` panel | Rest and mend — everyone's pools refilled and wounds mended (`GameState.rest()`), and the run saved by itself (there is no Save button here; saving lives on the System page) |
 | **Gate** | — | Back to the desert |
 
-**Days move only here.** `SaveData.advance_day()` rests everyone and draws a weighted `DailyEvent`;
-`GameState.advance_day()` applies it and returns the line the RestPanel prints. Authored omens: *A quiet
-night* (weight 2), *A stranger arrives* (weight 1, brings one of the 24 companions the run does not have yet), *Wind-bared
-shard* (weight 1, +8 Sora).
+**There are no days and no omens** (taken out October 2026): resting only mends
+(`SaveData.rest_everyone()`), and a companion joins from the world, after their quest.
 
 **The floor above is a scene, not a climb.** Walking the party up a ramp inside one room fought the
 camera, the walls and the mouse picking at every turn, so the **stair is a door**: a fifth `TowerStation`
@@ -2222,9 +2278,8 @@ it — it is a placing rule, not decoration. This is the bed for the decorating 
 will land on the same cells.
 
 **Residents keep a post and a habit.** Each one is handed a grid post of its own (`Resident.setup`),
-and the day decides whether it **stays** there or **walks about** near it (`ROAM_ODDS 0.4`, seeded
-from `save_data.day`, so the tower looks different from one morning to the next and the same on a
-reload). A resident that stays faces the middle of the hall; one that roams wanders within
+and a seed decides whether it **stays** there or **walks about** near it (`ROAM_ODDS 0.4`, seeded
+from the roster's size, so the tower stands the same way on a reload). A resident that stays faces the middle of the hall; one that roams wanders within
 `ROAM_REACH` and never leaves the grid.
 
 **Facilities** (`TowerFloor`) are floors the tower opens at a level: Second (2), Third (3), Fourth (4) —
@@ -2236,15 +2291,15 @@ placeholders waiting for what goes in them.
 
 | Piece | Where | Shows |
 | --- | --- | --- |
-| `BattleHud` | Battle (`interface/battle/hud.gd`) | In the project's own Godot theme: the turn order and the round across the top (`TurnStrip`), the battle menu on the command screen beside the acting character — its row of pages, four cards, the keyword boxes of the card looked at, Empower and End Turn — the keys for the aim along the foot while an action is held, the log at the top right, the party's cards along the bottom right. **It takes the menu's keys itself** (`_unhandled_input()`: the four slots, the pages, looking up and down, Empower) and names each beside what it does in the words of the device last touched (`Settings.prompt_for()`, repainted on `Settings.device_changed`). Nothing it shows while the player chooses covers an enemy or its plate: it tells the camera how much of the screen is in use (`board_used()`, `BattleCamera.make_room()`) and the room shot keeps that clear (the menus probe checks it as the camera really sees it); while an action the player gave plays out, the menu steps aside and comes back on the page it was on (`committed`) |
+| `BattleHud` | Battle (`interface/battle/hud.gd`) | The turn order and the round across the top (`TurnStrip`), the battle menu on the command screen beside the acting character — its row of pages, four cards, the keyword boxes of the card looked at, Empower and End Turn — the keys for the aim along the foot while an action is held, the log at the top right, the party's cards along the bottom right. **It takes the menu's keys itself** (`_unhandled_input()`: the four slots, the pages, looking up and down, Empower) and names each beside what it does in the words of the device last touched (`Settings.prompt_for()`, repainted on `Settings.device_changed`). Nothing it shows while the player chooses covers an enemy or its plate: it tells the camera how much of the screen is in use (`board_used()`, `BattleCamera.make_room()`) and the room shot keeps that clear (the menus probe checks it as the camera really sees it); while an action the player gave plays out, the menu steps aside and comes back on the page it was on (`committed`) |
 | `CommandScreen` | Battle (`interface/battle/command_screen.gd`, `%Screen` over the `%Board` SubViewport) | The menu and the keyword boxes are laid out on `Board`, a SubViewport 896 × 820 drawn off screen (rendered at the window's own sharpness through `size_2d_override`), and `Screen` draws it as **a flat panel standing in the scene** where the camera's room shot puts it (`BattleCamera.board_frame()`), turned so its far side runs away (`board_turn` 16°): each frame it is seen through the camera as an 8 × 8 grid of cells (`canvas_item_add_triangle_array`), eased after where it should stand rather than riding the lens, so it holds its place in the world while the camera moves, shakes or pushes in. It is drawn in the interface rather than the 3D pass so its text keeps the full resolution (the 3D is drawn at 0.6 of it on Low) and no fog, tone mapping or bloom touches it; `Blend_premultiplied` draws the transparent board's colours right. **Input**: only the pointer is carried onto the board, through the panel's plane (`to_board()`, `push_input`), and not under the pause menu; keys and buttons never are, since nothing on the board takes the keyboard focus. `to_screen()` says where a board point is seen |
-| Turn order | Battle (`TurnStrip`, `interface/battle/turn_strip.gd`) | One boxed portrait per unit in turn order with its Life bar under it, and below it a small tinted square for every element stack (grouped, in the order they burst) and every Condition; the acting one first, larger and edged in gold, allies edged blue and foes red; under it "Round N". `TurnStrip.skin()` is the small rounded fill the party cards and the keyword boxes use too |
-| The menu | Battle (`BattleHud`, `MenuEntry`) | **Three pages, Actions, Skills and Items** (`PAGES`, `Entity.GROUPS`), named along the head with the keys that turn them at either end, the open one in gold; under them **four wide cards**, one an entry (`ActionCard`, `interface/battle/action_card.gd`), the way Expedition 33 lays out its skills — the key of its slot, its name, whom it is aimed at (`Action.aim_text()`) and its price in Power along the top, and **what it does in plain words** read off its data under that (`Action.summary()`: whole sentences, or the action's own `rules`, which the kits probe checks), its keywords coloured; a slot the page does not fill is a faint empty frame, so the four keys always stand where they do. The Items page lists the bag one article an entry (`MenuEntry.of_item()`) and scrolls past four (`_first`), saying how; it has no Empower. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2"). **The card looked at is lit and explained** in boxes beside the page, level with it (`Glossary`, `interface/battle/glossary.gd`): its flavour first (under its name alone), then its **empowered form** and its Essence, then every element and Condition it names, by its own resource's name and blurb, and the fundamentals, attributes and rules (the burst, poise) it leans on — as many as the page's height (or `GLOSSARY_LEAST`) holds, the last (the pools) dropped first, since that room is what the camera keeps clear. Along the foot, **Empower** (`toggle_empower()`), which rewrites every card that has an empowered form into it — "…, empowered", what the form does, "n Power · m Essence" — and takes the action up empowered; and **End Turn**. Nothing on the board takes the keyboard focus (`ActionCard` is `FOCUS_NONE`); the mouse can click a card or either button |
-| Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name, its Life bar reading "n / m" and under it an icon for every element stack, in the order they burst (placeholder squares with the element's initial, `EntityView.stack_icon()`), and a chip for every Condition with its level; its intent above, a line an action of its next turn ("Bleeding Crunch > Wanderer  ×2"), warm when it means harm. The name turns gold under the aim, and a **target mark** (`TargetMark`, `interface/battle/target_mark.gd`) breathes on the chest of whoever the action would land on — red when hostile, blue on a friend, on every unit an action on a whole side reaches. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off, and are not even painted (`EntityView.dress()`) |
-| `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: name, Life bar, "n / m pw  n / m es  g% gd" (Power, Essence and Guard) and the same stack icons and Condition chips. The watched ally's card leads at the right edge at full size, edged in gold; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). A red tab over a card names every foe whose declared intent falls on that ally ("! Targeted by Husk, Wraith"). A card is how the mouse aims at an ally: edged blue when it can be aimed at, gold under the pointer |
-| The aim | Battle (`BattleHud._on_picked`) | Once an action is taken up the command screen steps aside whole: only the aim is left — the lit targets, the mark on the chest of whoever it lands on, and along the foot its keys, named for the device in hand ("Q and E choose the target    1 again to confirm    S to go back"). Nothing previews what the action will do. Down brings the page back, as it was |
+| Turn order | Battle (`TurnStrip`, `interface/battle/turn_strip.gd`) | One framed portrait per unit in turn order with its Life bar under it (no mark for its side: Roberto found the stripes odd, October 2026) and below it a small badge for every element stack (grouped, in the order they burst) and every Condition (`Badge`); the acting one first, larger and on the sand; under it "Round N" in Cinzel capitals |
+| The menu | Battle (`BattleHud`, `MenuEntry`) | **Three pages, Actions, Skills and Items** (`PAGES`, `Entity.GROUPS`), named along the head with the keys that turn them on their pills at either end, the open one underlined; under them **four wide cards**, one an entry (`ActionCard`, `interface/battle/action_card.gd`), the way Expedition 33 lays out its skills and the class cards lay out an ability — down its left a **ledger** on the sky, with the key of its slot on a pill and its price under it (a disc for every Power, a star for every Essence, `Pips`), and beside it its name, whom it is aimed at (`Action.aim_text()`) and **what it does in plain words** read off its data (`Action.summary()`: whole sentences, or the action's own `rules`, which the kits probe checks), every keyword bold behind a dot of its colour; a slot the page does not fill is a quiet empty plate, so the four keys always stand where they do. The Items page lists the bag one article an entry (`MenuEntry.of_item()`) and scrolls past four (`_first`), saying how; it has no Empower. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2"). **The card looked at turns over onto the sand and is explained** in plates beside the page, level with it (`Glossary`, `interface/battle/glossary.gd`): its flavour first (under its name alone), then its **empowered form** and its Essence, then every element and Condition it names, by its own resource's name and blurb, and the fundamentals, attributes and rules (the burst, poise) it leans on — as many as the page's height (or `GLOSSARY_LEAST`) holds, the last (the pools) dropped first, since that room is what the camera keeps clear. Along the foot, **Empower** (`toggle_empower()`), which rewrites every card that has an empowered form into it — "…, empowered", what the form does, its Essence in stars — turns over onto the sand while it is on, and takes the action up empowered; and **End Turn**; both name their key on a pill (`PromptButton`). Nothing on the board takes the keyboard focus (`ActionCard` is `FOCUS_NONE`); the mouse can click a card or either button |
+| Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name on a night band, its red Life bar reading "n / m" and under it a badge for every element stack, in the order they burst (a disc in the element's colour with its initial until `Element.icon` is drawn, `EntityView.stack_icon()`), and a chip for every Condition with its level (a dot of its colour and its name); its intent above, on bands of its own, a line an action of its next turn ("Bleeding Crunch > Wanderer  ×2"), red when it means harm. The name's band is edged in the aim's gold while it can be aimed at and turns over onto the sand under the aim, and a **target mark** (`TargetMark`, `interface/battle/target_mark.gd`) breathes on the chest of whoever the action would land on — red when hostile, blue on a friend, on every unit an action on a whole side reaches. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off, and are not even painted (`EntityView.dress()`) |
+| `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: name and Life, the Life bar, Power in discs and Essence in stars (the spent ones hollow; darker on the white card of the ally whose turn it is, `Pips` darkening a tint on a light ground; those the card looked at, or the one held, would spend flashing quickly (`FLASH_PERIOD` 0.75 s) toward a dark red on that white card, toward moonlight on a dark one, `PartyCards.preview_cost()`, `Pips.show_spending()`), the Guard, and the same badges and chips. The watched ally's card leads at the right edge at full size, on the sand; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). A red band over a card names every foe whose declared intent falls on that ally ("Targeted by Husk, Wraith"). A card is how the mouse aims at an ally: banded faintly in the aim's gold when it can be aimed at, fully under the pointer |
+| The aim | Battle (`BattleHud._on_picked`) | Once an action is taken up the command screen steps aside whole: only the aim is left — the lit targets, the mark on the chest of whoever it lands on, and along the foot its keys, named for the device in hand ("A and D choose the target    E or 1 again to confirm    Q to go back"). Nothing previews what the action will do. Down brings the page back, as it was |
 | Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Aeron defies!") |
-| `WorldHud` | World, tower, loft | Day, Sora, the interact prompt, a news line ("Gwendolyn joins you"), the corner map |
+| `WorldHud` | World, tower, loft | The Sora at the bottom right (a gold coin and the figure), the prompt box (`prompt()`: **the interact key on its pill** beside what it does, the words for the device in hand; a prompt that is no interaction, the dark stair's, has no pill), a news line ("Gwendolyn joins you"), the corner map, and **the notices of what was just taken** at the bottom left (`notice_item()`: every one `NOTICE_WIDE` 440 px wide, the article's picture, or its stand-in, `Widgets.item_picture()`, then its name and how many on one line; one under the other, each fading after `NOTICE_HOLD` 3 s). **No day and no count of what is carried** (Roberto, October 2026). While the pause menu is open the map and the Sora stand over its overlay (`PauseMenu.shown`, the HUD's `layer` raised over it), and step aside whenever a page or a panel covers the screen (`PauseMenu.covered`) |
 | `Tooltip` | Tower | Hover card for a resident |
 | `ResultScreen` | Battle | Victory, Defeat or Game Over; rounds, foes down, Sora won, fallen, who returns, goals, and every scar taken |
 | `PartyPanel` / `TowerPanel` / `RestPanel` | Tower | Party, upgrades, rest |
@@ -2252,32 +2307,140 @@ placeholders waiting for what goes in them.
 | `NewGamePanel` | Title | Name, class, one of its six archetypes, portrait, difficulty (Dawn, Twilight, Dusk with its line), and the resulting sheet |
 | `Conversation` | Tower, world, loft | The Hades-style dialogue (§17a) |
 | `WorldMap` | World HUD, Map page (`interface/world/map.gd`) | The aerial sheet with marks and pins |
-| `PauseMenu` | Everywhere | Five pages over a paused game |
-| `SettingsWindow` | Title only | The same settings pages in one panel, for a game that has not begun |
+| `PauseMenu` | Everywhere | The overlay over the running world; three pages docked on its left, two whole pages |
+| `SettingsWindow` | Title only | The same settings pages for a game that has not begun, **as a whole page laid out the way System is** (Roberto, October 2026): its name at the top left, its tab row centred between its keys, the pages in the settings' shared column, the focus on the tab as it opens, and Back along the foot on a button the pointer can press (back closes it) |
 | `TabStrip` | System, Inventory, the settings window (`interface/pause/tab_strip.gd`) | The strip of pocket buttons over a stack of pages: `gather()` reads the `MenuTab` children of its `pages` node, `turn_to()` / `cycle()` shows one and emits `turned` |
 
-**The pause menu is Elden Ring's** (Roberto, September 2026). Escape (Start) opens an **overlay**
-over the world, which **goes on running** beneath it — the sky, the water, the packs — while the
-party is held still (`PlayerBody.Hold.MENU`, which also keeps any pack from starting a fight) and a
-battle ignores its keys (`PlayerController.minded()`, the HUD, `Battle._unhandled_input()`). Both
-sides darken in a soft vignette: down the left, the pages as one large choice each (Party,
-Inventory, Journal, Map, System, `%Choices`); down the right, the day, the Sora and every marcher
-with their Life (`%Summary`). **Choosing one opens that page whole** over a shade, and only then is
-the game paused and the music muffled (`open_page()`, `paging()`); Q goes back to the overlay,
-on the page it came from (`back()`), and Escape closes it all from anywhere. A controller coming
-loose opens the System page, paused. It refuses to open on the title or mid-fade. **The overlay is
-the one place pages are chosen**: an open page carries only its name at the top (`%Heading`),
-with no row of pages to turn, so a page keeps every key for itself — Page Up and Page Down
-(`tab_left` / `tab_right`) now turn the Inventory's pockets, and Z and C (`focus_left` /
-`focus_right`) its reel of Characters and the System page's own pockets.
+### The interface's look — `interface/skin_maker.gd`, `interface/palette.gd`, `interface/widgets/`
+
+**Sky and sand** (Roberto, October 2026, after his brief on Deadlock's visual authorship and the
+class cards in `documents/references/`): every surface is the sky or the sand, as the game's name
+draws its own title — a black band over a white one, split at a straight horizon, with one round
+moon. Containers are the sky (`Palette.SKY`, `NIGHT` for a plate resting on it); **the one thing
+in focus turns over onto the sand** (`SAND`, in ink); text is moonlight on the sky and ink on the
+sand; and **the frame carries no colour of its own**, so the colours the data authors (the
+attributes, the elements, the Conditions, the classes) are the only colour a player reads, shown
+as a dot or a badge beside a word rather than in its ink, so they read on either ground. **The
+four pools wear the colours of the attributes that feed them** (Roberto, October 2026): Life red
+(`LIFE`, every bar in the game, a Nightmare's on a night band), Power blue (`POWER`, its discs),
+Essence yellow (`ESSENCE`, its stars) and Guard green (`GUARD`, a dot before the figure, shown as
+a plain number, never a percentage), in the cards, the sheet and the glossary alike. **No colour
+marks a side.** Red is also harm and danger (`NIGHTMARE`: an intent that
+hurts, a reason a card is barred, the alert over a targeted ally, the aim mark on a foe), gold for the Sora and the aim (`SORA`), and the
+Tower's blue (`TOWER`) for the Tower alone. **Surfaces are flat colours** (Roberto, October 2026:
+gradients are uglier, and cut corners were weird): **anything holding text or a picture is a
+square plate** (cards, the battle's options, plates, rows, portraits, every window and whole
+page), since a slant clips it; **single lines are slanted forward** (`SLANT`, `_slanted()`):
+buttons, the choice in focus on the pause overlay, the tags under a name, and the bands words
+stand on over the world. Pills stay round for keys and prices, discs for counts and the cursor.
+Type is three voices (§4, Fonts) on five sizes: 48 for a screen's one word, 32 and 24 for names
+and numbers, 20 to read, 16 to label; and a Character's name on their profile in a face of its
+own (`Signature`, Uncial Antiqua, a placeholder for Roberto's lettering).
+
+**Every look is made in one place.** `SkinMaker` builds two themes from `Palette` and the fonts:
+`skin.tres`, the sky, which is the project's theme (`gui/theme/custom`) and dresses every control,
+and `sand.tres`, the same controls on sand. A part of the interface goes over onto the sand by
+wearing that theme on its own node (`Widgets.set_sand()`), and everything inside it follows: an
+action card looked at, the turn order's actor, the party's lead card, Empower while it is on, a
+flip card's back, the roster portrait whose sheet is shown. A screen picks a look by its **type
+variation** — `Display`, `Heading`, `Name`, `Strong`, `Figure`, `Tally`, `Caption`, `Flavour`,
+`Detail`, `Note`, `KeyCap`, `TabOn`/`TabOff`, the bands over the world (`Hint`, `Banner`, `Round`,
+`Alert`, `PlateName…`, `Intent…`, `FloatingText`), the plates (`Plate`, `Frame`, `Ledger`,
+`Chip`, `Log`, `PlateAimable`, `PlateAimed`), the buttons (`Card`, `Command`, `Pill`, `Choice`,
+`PocketOn`/`PocketOff`, `Cell`, `SlotEmpty`/`SlotWorn`, `Warned`, `Listening`, `Bare`) and
+`GaugeFoe` — and **never overrides a colour, a font, a size or a style box**; what a script may
+still set is what is data (an element's colour on a badge, a class's dot on a button) and the
+title lettering, which is sized to the window. The maker is run by hand
+(`Godot --headless --path . --script res://interface/skin_maker.gd`) after a change to it or to
+`Palette`; the coloured pictures it needs (the slider's grabber, the toggles) it writes as SVG
+under `interface/marks/` beside the white shapes (the disc, the chevron, the map's marker ring),
+and when it draws one anew it saves nothing and asks for an import first (a headless run cannot
+save a texture it made itself, and an embedded one errors on load).
+
+**The shared parts** (`interface/widgets/`): `Pips` counts in shapes, filled and hollow, in the ink
+of its ground (Power, Essence); `Badge` is a disc in a colour with a letter, or the thing's own
+picture once `Element.icon` or `Condition.icon` is drawn; `PromptButton` draws its key on a pill
+before its words. `Widgets` holds the helpers every screen uses: `text_in()`, `key_cap()`,
+`prompt_row()` (keys and what they do, the pause menu's hints), `keyword_code()` (a keyword as
+BBCode: bold behind a dot, used by `Glossary.marked()` and the sheet), `dot_icon()` and
+`set_sand()`, `sand_on_focus()` (a button whose words are its children turns over with its
+focus). A Button sizes itself by its own text and never asks a script, so `PromptButton` sets its
+own `custom_minimum_size` from what it holds.
+
+**The command board keeps one size and fits the room the camera has.** Every action card is the
+same size (`ActionCard.HIGH`), plain or empowered, on any page, and sets what it does at the
+largest size that fits it (`TEXT_SIZES`, 18 points down), so the menu never grows or shrinks
+under the player (Roberto: "the menus should have fixed sizes"), and the camera's shot never
+jumps with it. The room shot (§11) keeps the board, the actor and every enemy's plate and intent
+apart; past about 600 board pixels no shot fits, which is what sets the card's height and the
+enemies' 16-point plates; the menus probe checks the framing.
+
+**The pause menu is Elden Ring's** (Roberto, September 2026; docked pages October 2026). Escape
+(Start) opens an **overlay** over the world, which **goes on running** beneath it — the sky, the
+water, the packs — while the party is held still (`PlayerBody.Hold.MENU`, which also keeps any pack
+from starting a fight; walking under it was tried and taken out, October 2026, so W A S D work the
+menu as everywhere) and a battle ignores its keys (`PlayerController.minded()`, the HUD). Both
+sides darken in a soft vignette: down the left, the
+pages as one large choice each (Party, Inventory, Journal, Map, System, `%Choices`), then **Quit to
+Title** and **Quit to Desktop**, each asking first (`ConfirmBox`, `interface/widgets/confirm_box.gd`:
+a question over a veil, the focus on staying, back answering no) and saying how long ago the
+journey was last saved; down the right, every marcher with their Life (`%Summary`), the world HUD's
+corner map and Sora standing over it. It moves through layers (`Layer`): the overlay; **a docked
+page** — Party, Inventory, Journal (`MenuTab.docked`) — which takes the overlay's left side in
+place of the list, under its name (`%DockHeading`), **the world still running**; Party and
+Inventory **keep their right panel up all the while** (`MenuTab.keeps_panel`, Roberto, October
+2026), showing whatever the left side has in focus, on a pane the world shows through a little
+(the `Pane` variation, `PANE_ALPHA` 0.82), so they cover the right side (`covered`) from the start,
+the party list and the corner map stepping aside; **stepping into that panel** (pressing on the
+left, or the focus landing in it; `MenuTab.panel_wanted`, through `open_panel()` /
+`close_panel()`) alone pauses the game and muffles the music; and **a whole page** — Map, System —
+over a shade, paused. Back (`cancel`) steps out one layer at a time (`back()`), Escape closes it all from
+anywhere; **the map key** (`map`: M, Share or the touchpad) opens the Map from anywhere and closes
+it again; `paging()` says the game is paused under a page or a panel, `docking()` that a docked
+page is up. A controller coming loose opens the System page, paused. It refuses to open on the
+title or mid-fade. It takes a picture of the world as it opens (`snapshot`, before the menu is
+drawn), which a save made from the System page is listed with. **The overlay is the one place pages
+are chosen**: a page carries only its name, with no row of pages to turn, so it keeps every key for
+itself. **A row of tabs inside a page is a row like any other** (`TabStrip`, the System page and the
+settings window), centred on its page between the keys that turn it on their pills (A and D on a
+keyboard, L1 and R1 on a controller), as the Inventory's pockets stand between theirs: up from
+wherever a page has nothing above inside it (the top of a list, a list
+that stops at its first row; `Control.find_valid_focus_neighbor()`) lands on the open tab, left
+and right along the row turn the pages as they go, and down goes back into the page
+(`TabStrip.steer()`, which the page calls from `_input` before the focus moves); the
+shoulder buttons (`focus_left` / `focus_right`, L1 R1) turn it from anywhere, and the page says
+which way works on the device in hand (`SystemTab.tab_hint()`). **On a controller the
+right stick is a mouse** whenever the pointer is shown (`PadPointer`, under the pause menu): it
+moves the pointer, faster the further it is pushed, and pressing it in clicks, marked as an
+emulated click so the prompts stay the controller's. **One selection at a time, everywhere**
+(`HoverFocus`, `interface/hover_focus.gd`, beside the pointer under the pause menu; Roberto,
+October 2026): the pointer coming over a button that takes the focus gives it the focus, and
+the focus moving off a button the pointer rests on (by a key or a stick) drops that button's
+pointed-at look (`NOTIFICATION_MOUSE_EXIT` sent to it) until the pointer moves again, so the
+pointer's highlight and the keys' focus are never on two things; a tab is left to its press.
+The System page always opens on its Saves pocket, the focus on the Saves tab itself; down goes
+into the list.
 
 | Page | Shows |
 | --- | --- |
-| **Party** | **The keys walk the portraits only**, and the sheet on the right follows the one in focus (`show_member()`); pressing a portrait crosses into its sheet (`look_into_sheet()`: its cards and level-up take the keys, `FOCUS_NONE` otherwise, `_reach_sheet()`), and Q comes back to the portraits (`leave_sheet()`) rather than closing the page. **The sheet opens on the Character's cards**, after the old class cards (`documents/references/`): a race card, a class card and one for every archetype (`FlipCard`, `interface/pause/tabs/flip_card.gd`), each showing its front — the thing's own picture (`card_art` on `Race`, `Vocation` and `Archetype`; a placeholder in its colour, marked as one, until there is art) under its name — and turning over, while the focus or the pointer is on it, to its back: the attributes it adds, its passive and its Action with its Power. The roster as portraits — the Dreamer above, then **a row to each race**, four across in CHARACTERS.md's order (Humans, Faeries, Daemons, Leshy, Drakes, Colossi; `GameState.RACES`), each row by class, **whether they march or not**; the marchers in colour and those left at the tower in greys (`assets/shaders/grayscale.gdshader`, lifted toward a mid grey so a dark face never sinks to black) — with the party's level beneath it. Beside it, the chosen Character: portrait, name, cognomen, calling, level, colour-coded attributes, fundamentals (Life, Guard, Power, Essence), archetypes, passives, Actions with their costs, traits, scars, their outfit and rings, and **the level-up** when one is owed (GAME.md: after Baldur's Gate 3): what it gives, a button for each attribute to put the point into, every other archetype at the fifth level, the tree's traits when it has any, and Take level |
-| **Inventory** (`stores`) | GAME.md's pockets across the top — All, Rings, Consumables, General, Mystic, Key — turned with `tab_left` / `tab_right` (Page Up, Page Down) or clicked. Each row: the item, its category, what it does, who wears it; a ring **Put on** whoever is shown, a potion **Use**d on them, the Tonic of Rebirth **Drink**, which turns the rows into the respec: pick a class, then one of its archetypes, and the Character is reborn at level one. On the right stands whoever is shown, rendered live in a `DialogueBust`, with their outfit, and **five ring slots in a row under them** (`Slots`): a worn ring's slot takes it off, an empty one opens the Rings pocket, and a ring is put on into the next free slot, refused when all five are taken. **Who is shown is picked on a reel**, the way Breath of the Wild turns its tabs (`Who`/`Reel`, `turn_bearer()`): them large in the middle with their name, the one either side smaller beside the key that brings them in (`focus_left` / `focus_right`, Z and C, their bound labels) and pressed to bring them in, sliding along as it turns; it runs through the party as it marches and then everyone at the tower by race (`bearers()`, `GameState.by_race()`), the Dreamer first, those at the tower in greys as on the Party page (`Widgets.greyscale()`) |
-| **Journal** | The quest log — empty until quests exist (GAME.md's NPCs hand them out; roadmap §2), with the day, the difficulty and what has been beaten and found beneath it |
-| **Map** (`atlas`) | The whole aerial sheet, the Tower and the party marked on it, and the player's own **pins**: click the sands to set one, click a pin to lift it, one button lifts them all. They are kept on the run and saved |
-| **System** | **Five pockets of its own** (`TabStrip`, turned with Z and C like the inventory): **Saves** — the three save slots, each reading who leads, the day and the difficulty, with Save and Load (both refused while a battle is underway, `GameState.battle_request`); **Sound** — the three bus volumes; **Graphics** — fullscreen, window size, screen shake, the quality (Low, Medium, High, Ultra), the antialiasing and the eight look toggles; **Controls** — the key mapping, every bindable action, clashes in red, and a restore; **Leave** — back to the title, or out of the game. The Sound, Graphics and Controls pages are the shared `SettingsPage` scenes under `interface/settings/`, the same three the title's `SettingsWindow` panel holds |
+| **Party** (docked) | **The keys walk the portraits on the left**, the world running on, and the right panel shows all the while the **profile** of whoever's portrait holds the focus, the way Deadlock shows a hero (Roberto's reference, October 2026): their own model, large and close, **standing out of the panel's frame** in their lingering pose (`Figure`, a `DialogueBust` that is the page's own child, not the panel's, anchored to the screen's right side, `distance` 2.7; `Character.linger()`), their name large in its own face (`Signature`), their race, class and archetypes as slanted tags, and their base facts (`describe()`: attributes, fundamentals, traits and scars — what they can do is in the deck). **Pressing a portrait, or the card key** (`feature`: F, Square), steps into the panel, pausing the game, the model stepping away: it turns to their **deck** — **every passive, Action and Skill written out** under its heading (`_build_abilities()`, as a card writes it), then the cards, then their story, outfit and rings, and level-up — which then takes the keys (`open_panel()` → `look_into_sheet()`, `FOCUS_NONE` otherwise, `_reach_sheet()`); back, or the card key again, steps out to the profile and the portraits (`close_panel()` → `leave_sheet()`). A flip card turns only while it can take the focus, and a turn cut short always finishes; its back is set at the largest size that fits (`_fit_words()`). **The sheet opens on the Character's cards**, after the old class cards (`documents/references/`): a race card, a class card and one for every archetype (`FlipCard`, `interface/pause/tabs/flip_card.gd`), each showing its front — the thing's own picture (`card_art` on `Race`, `Vocation` and `Archetype`; a placeholder in its colour, marked as one, until there is art) under its name — and turning over, while the focus or the pointer is on it, to its back: the attributes it adds, its passive and its Action with its Power. The roster as portraits — the Dreamer above, then **a row to each race**, four across in CHARACTERS.md's order (Humans, Faeries, Daemons, Leshy, Drakes, Colossi; `GameState.RACES`), each row by class, **whether they march or not**; the marchers in colour and those left at the tower in greys (`assets/shaders/grayscale.gdshader`, lifted toward a mid grey so a dark face never sinks to black) — with the party's level beneath it. Beside it, the chosen Character: portrait, name, cognomen, calling, level, colour-coded attributes, fundamentals (Life, Guard, Power, Essence), archetypes, passives, Actions with their costs, traits, scars, their outfit and rings, and **the level-up** when one is owed (GAME.md: after Baldur's Gate 3): what it gives, a button for each attribute to put the point into, every other archetype at the fifth level, the tree's traits when it has any, and Take level |
+| **Inventory** (`stores`, docked) | GAME.md's pockets across the top of the left side — All, Rings, Consumables, General, Mystic, Key — centred between the keys that turn them on their pills, turned, while the keys are on the rows or nothing holds the focus (an empty pocket, which says so), with left and right (A D, the D-pad, the stick; taken in `_input` before the focus could slide across into the panel), or `tab_left` / `tab_right` (L2, R2) at any time, or clicked, the world running on. Each row is a button: the item, its category, who wears it, and what it does under that, the rows chained up and down. **The right panel shows all the while the item whose row holds the focus** (`preview()`), in three fixed parts: **its picture** (`Article.picture`; until it has one, a labelled stand-in with its initial), then, in a space that scrolls when they run past it (`About`), its name and kind, what it does (its `blurb`, a ring's tier, whether it serves in a fight, its worth) and **its lore** (`Article.lore`, a longer piece of its story the list leaves out; placeholder text today); and along the foot, fixed, what can be done with it beside the reel of whoever it is for (`Deeds`); **pressing a row steps into the panel on it** (`choose()`), pausing the game. No model stands there (Roberto, October 2026: the space went to the item). **Over a ring's button stand the five ring slots of whoever is shown**, each ring as its picture, to look at only; **Put on turns them into the choice** (`_set_placing()`): they alone take the keys and the pointer, with the button, now Cancel, the rows, pockets and reel let be, and the slot chosen takes the ring — into the next free slot when it is empty, or in the place of the ring worn there, which goes back to the bag (`SaveData.wear_ring_at()`, `Character.swap_ring()`); back gives the choosing up — a ring **Put on** them or **Taken off**, a potion **Use**d on them, the Tonic of Rebirth **Drunk**, which opens the respec in the panel: pick a class, then one of its archetypes, and the Character is reborn at level one, the panel closing as the tonic is spent. A ring is put on into the next of five free slots, refused when all five are taken. **Who is shown is picked on a reel**, the way Breath of the Wild turns its tabs (`Who`/`Reel`, `turn_bearer()`): them large in the middle with their name, the one either side smaller beside the key that brings them in (`focus_left` / `focus_right`, Z and C, their bound labels) and pressed to bring them in, sliding along as it turns; it runs through the party as it marches and then everyone at the tower by race (`bearers()`, `GameState.by_race()`), the Dreamer first, those at the tower in greys as on the Party page (`Widgets.greyscale()`) |
+| **Journal** (docked) | The quest log on the left — empty until quests exist (GAME.md's NPCs hand them out; roadmap §2), with the difficulty and what has been beaten and found beneath it |
+| **Map** (`atlas`, whole) | **The sheet fills the screen**, the Tower and the party marked on it, and the player's own **pins**, kept on the run and saved. Its keys are named along the foot, never buttons (Roberto, October 2026, after Elden Ring): the wheel, or the page keys (`tab_left` / `tab_right`: Page Up and Page Down, L2 and R2) zoom, the foot naming the Scroll Wheel on a keyboard and mouse and L2 R2 on a controller; a drag moves the sheet; `map_whole` (R, Triangle) shows it all again; `map_clear` (X, L3) lifts every pin; the map key
+closes it. **Pins are set in marker mode** (`feature`: F, Square; `MapTab.set_marking()`): the pointer becomes a ring (`interface/marks/ring.svg`), the right stick moves it on a controller, and Confirm (E, Cross) or a click that does not drag sets a pin where it stands or lifts the one under it (`WorldMap.mark_at()`); back leaves marker mode before it leaves the page |
+| **System** | **Five pockets of its own** along a tab row (`TabStrip`): **Saves** — the save browser (`SaveBrowser`, below), a **New Save** heading the live journey's list (refused while a battle is underway, as loading is); **Sound** — the three bus volumes; **Graphics** — fullscreen, window size, whether the corner map turns, the quality (Low, Medium, High, Ultra), the antialiasing and the look options, the head of the page chained by hand (`_chain_head()`) so right walks along its first row and reaches Quality only after the last, and down goes to Quality; **Controls** — the camera's sensitivity and the key mapping, every bindable action, and a restore; **a key two actions share is yellow when they are used in different places** (Space jumps in the world and ends a turn in a fight, and the two never meet) **and red when they are used in the same place**, where one press would do both, with a note saying which there are (`Settings.overlap_of()` against `USED_IN`, which names the world, the menus or a fight for every action), the list chained from the slider through every row to the restore button so stepping down walks it all, its scroll following; **Accessibility** (`AccessPage`) — the language; **colour vision** (Typical, protanopia, deuteranopia, tritanopia; `Settings.Vision`), which lays a daltonising correction over the whole screen at a strength (`interface/colour_vision.gdshader`, on a canvas layer of its own above every menu, held by Settings); screen shake; hit stop; keeping up a run after a dash without holding the button (`keep_running`); and the camera turned or tilted the other way (`invert_turn`, `invert_tilt`), each with a line on what it does. The Sound, Graphics, Controls and Accessibility pages are the shared `SettingsPage` scenes under `interface/settings/`, the same four the title's `SettingsWindow` panel holds, **every one standing in the same centred column** (`SettingsPage.CONTENT_WIDE` 904 px, as wide as the Graphics page's grid), so turning from one to the next the page keeps its place. **A switch that is on keeps its resting plate**, so while it holds the focus it wears `SwitchLit` (`Widgets.light_switch()`, every page's switches lit as it is first shown), its words inked for the sand Godot lays over it, which never gives a pressed button the focus colour |
+
+**The save browser** (`interface/saves/save_browser.tscn`, after Baldur's Gate 3's load screen)
+lists the journeys down the left, one row each — who leads, their level, the difficulty, how many
+saves, when it was last played or that it is over — the one played last first; and down the right
+the saves of the journey in focus (focusing a journey opens its saves), newest first, each with
+its picture, how it was made and where, the level and the time played, and when (in the
+player's own time). Pressing a save loads it, asking first over a run in play (`ConfirmBox`); the
+delete key (`feature`: F, Square), or its clickable key along the foot, deletes the save or the
+whole journey in focus, asking first. Both lists are chained up and down and lead left and right
+to each other; the pointer coming over a row takes the focus, so the keys along the foot act on
+what it is on. The title shows it for Load Game, with a Back; the System page's Saves pocket
+(`SavesPage`) shows it with `saving` on.
 
 **The title is the world itself** (`interface/screens/title.tscn`, after Sea of Stars' main menu):
 the night (`world/night.tscn`), the terrain, the rock formations, the sea, the pools and rivers
@@ -2286,8 +2449,8 @@ against `overworld.tscn`, so the view can never be of a world that has since cha
 sits behind a crag of the mountains' spur at `Title.overlook` (−212, 256), the ledge a scan of the
 desert's rim picked for dropping a good 15 m toward the open sand, 32 m back, 18 m to the right and
 13 m up, looking out over the desert toward its middle; **the party of the run last played**
-(`SaveManager.last_played()`, the playable slot written most recently; with no save, the party a
-new run starts with) stands small on the crag in the bottom left, **all looking out over the desert,
+(`SaveManager.latest()`, the newest save that still loads; with no save, the party a new run
+starts with) stands small on the crag in the bottom left, **all looking out over the desert,
 away from the camera**. **The Dreamer stands at the very tip of the ledge** (`_ledge()`): of every
 spot within `TIP_REACH` of the overlook that is a brink the way the party looks (`_is_brink()`:
 ground level with the step behind it, falling away steeper than can be stood on the next step out
@@ -2307,7 +2470,8 @@ white on the sky and "White Sands" in black on the sand, Cinzel Black at `0.105`
 by its ink, not its label box**: `_cap_height()` reads the real capital height of "H" from the
 `TextServer`, and the upper baseline and lower cap-top sit the same small gap either side of it.
 The menu runs **one choice under the other** down the middle of the sand, Elden Ring's way:
-Continue (the run last played), New Game, Load Game, Settings, Exit, the first in focus. Starting
+Continue (the newest save of any journey), New Game (`GameState.begin_journey()`), Load Game (the
+save browser over the view, the lettering hidden), Settings, Exit, the first in focus. Starting
 sweeps the camera out over the party toward the desert, rising to clear the crag, fades the
 lettering and crosses into the world.
 
@@ -2328,9 +2492,10 @@ designer can edit; choices, flags and quests are the next step (roadmap §2).
   none. A talk is opened by a tower `Resident` or, in the world and the loft, by an `Npc` through
   `NpcHost` (§15).
 
-**The look is Hades'.** `Conversation` (a `CanvasLayer`) draws the words in a box along the bottom,
-the speaker's name and epithet (with the portrait) on a plate just above it — on the left for the
-Dreamer, on the right for the guest — and two **`DialogueBust`s**: `SubViewport`s with their own 3D world,
+**The look is Hades'.** `Conversation` (a `CanvasLayer`) draws the words in a box in the middle
+of the foot of the screen, narrower than it, so the two figures stand in full view at either side,
+the speaker's name and epithet (with the portrait) on a plate of sand just above it — on the left for the
+Dreamer, on the right for the guest — and two **`DialogueBust`s**, framed close from the waist up (`distance`, `height`): `SubViewport`s with their own 3D world,
 a camera, a light and a `Avatar`, the Dreamer on the left turned toward the guest on the right. The
 one speaking is lit, the other dimmed, and each line makes the speaker's figure react to its mood
 (`Avatar.react()`: a hop, a shudder or a nod — placeholders for the models' reaction animations).
@@ -2365,9 +2530,10 @@ the code and the data is the source language, and no translation ships yet. The 
   lists it. **Checked with pseudolocalization**
   (`internationalization/pseudolocalization/use_pseudolocalization`): every translated string
   shows accented and bracketed, so a plain one on a screenshot is one that bypasses the table. The
-  sheet probe lays in a two-line Portuguese translation and reads a slot's line in it.
-- **The language** is a setting (`Settings.language`, the Language page of the settings and the
-  pause menu's System page): English, the default whatever the machine's own, and every language
+  sheet probe lays in a two-line Portuguese translation and reads a journey's line on the save list
+  in it.
+- **The language** is a setting (`Settings.language`, on the Accessibility page of the settings
+  and the pause menu's System page): English, the default whatever the machine's own, and every language
   a translation has been added for (`TranslationServer.get_loaded_locales()`), each listed by its
   own name; none is added yet.
 - **Left as it is, on purpose**: the glossary finds its keywords by their English names (the code
@@ -2506,7 +2672,7 @@ the code and the data is the source language, and no translation ships yet. The 
 - **Atmosphere.** The vignette is the environment's (§4); the dust motes that drifted round the
   leader were taken out with the blown sand. Glow is now crossed on purpose by relics (emission 2.5), every body's hit
   flash (`Avatar.flash()` lights the emission too) and the tower's plinths (0.4).
-- **Palette.** Deep sky `(0.02, 0.01, 0.04)`, near-white sand `(0.92, 0.91, 0.92)` shading to
+- **Palette.** The interface's own colours are `Palette` (§17); the world's are these. Deep sky `(0.02, 0.01, 0.04)`, near-white sand `(0.92, 0.91, 0.92)` shading to
   `(0.84, 0.83, 0.85)`, a cool moon `(0.94, 0.95, 1.0)` and a violet fill `(0.62, 0.56, 0.86)` over a
   pale violet ambient `(0.72, 0.72, 0.86)`, a light violet-grey rock `(0.64, 0.60, 0.68)`, purple
   water, the tower hall a warm
@@ -2591,17 +2757,21 @@ the code and the data is the source language, and no translation ships yet. The 
 | `interact` | E | Y (Triangle) | Doors, stations, residents, NPCs, lingering companions, dialogue — moved to Triangle for the jump, as Elden Ring has it |
 | `feature` | F | X (Square) | What the leader's archetype gives them in the world: a Knight gets down from their mount or back up, a Druid changes shape or back (`PlayerBody.change_way()`); nothing for anyone else |
 | `jump` | Space | A (Cross) | Jump; the party jumps a beat after |
-| `dash` | Shift | B (Circle) | A tap dashes (in mid-air too; down a slope it drops into a slide); held, it runs half again as fast, and keeps a slide going. The party follows. Bindings saved as `slide` are read as `dash` |
+| `dash` | Shift | B (Circle) | A tap dashes (in mid-air too; down a slope it drops into a slide); held, it runs half again as fast, and keeps a slide going — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button outside a fight |
 | `cancel` | Right mouse, Backspace, Q | B (Circle) | Back out of a list or a panel outside a fight |
 | `slot_1` … `slot_4` | 1 2 3 4 | X Y B A (Square, Triangle, Circle, Cross) | Battle: take up the entry in that slot of the open page; the held action's own slot again commits it |
-| `target_left` / `target_right` | Q / E | L1 / R1 | Battle: walk the aim to the previous or next target; with nothing held, watch the previous or next ally |
+| `battle_cancel` / `battle_confirm` | Q / E | Circle / Cross | Battle: Cancel lets a held action go; Confirm takes up the card looked at, or commits the held one. While an action is held they answer before the slot keys, so on a controller an action taken up with Circle is confirmed with Cross and let go with Circle |
+| `feature` | F | Square | The Party panel's cards and story; the Map's marker mode |
+| `map_whole` / `map_clear` | R / X | Triangle / L3 | The Map: the whole sheet again; every pin lifted |
+| `map` | M | Share, touchpad | Opens the Map from anywhere, and closes it |
+| `quick_save` / `quick_load` | F5 / F9 | — | A quick save of the journey, or loading its newest; a controller saves on the Saves page instead |
 | `empower` | Shift | L2 | Battle: Empower on or off, on the Actions' and the Skills' pages |
 | `end_turn` | Space, Enter, KP Enter | R2 | Battle: end the turn, in any state but while an action plays |
 | `pause` | Escape | Start | The pause menu: the overlay, and closing it all from a page |
-| `tab_left` / `tab_right` | Page Up / Page Down | L2 / R2 | Turn the Inventory's pockets. The pause pages no longer turn: they are chosen on the overlay |
-| `focus_left` / `focus_right` | Z / C | L1 / R1 | Turn the Inventory's reel of Characters, and the pockets of the System page and the settings panel |
-| `turn_left` / `turn_right`, `tilt_up` / `tilt_down` | — (the mouse turns and tilts the camera) | Right stick | Turn and tilt the exploration camera, both scaled by `Settings.camera_sensitivity` (the Controls page's slider) |
+| `tab_left` / `tab_right` | Page Up / Page Down | L2 / R2 | Turn the Inventory's pockets (left and right do too, while no item is picked); zoom the Map. The pause pages no longer turn: they are chosen on the overlay |
+| `focus_left` / `focus_right` | Z / C | L1 / R1 | Turn the Inventory's reel of Characters, and the tabs of the System page and the settings panel from anywhere on them; on a keyboard the hints name the tab row instead, reached by stepping up |
+| `turn_left` / `turn_right`, `tilt_up` / `tilt_down` | — (the mouse turns and tilts the camera) | Right stick | Turn and tilt the exploration camera, both scaled by `Settings.camera_sensitivity` (the Controls page's slider) and flipped by Accessibility's `invert_turn` / `invert_tilt` (`Settings.look_sign()`) |
 | `ui_accept` / `ui_cancel` | **E** and Enter / Space · **Q** and Escape | A / B | Godot's own focus actions, extended so E takes and Q backs out in every menu; the battle menu holds no focus, so they do nothing in a fight |
 | `ui_left` / `ui_right` / `ui_up` / `ui_down` | **A D W S** and the arrows | Left stick, D-pad | Godot's own focus actions, extended with WASD so every menu walks on them (Roberto, September 2026) |
 
@@ -2750,7 +2920,7 @@ valuation are automatic.
 and its Passive, then its key in `GameState.ARCHETYPES` so the New Game panel and the fifth level offer it.
 
 **A companion.** A `.tres` in `characters/roster/` whose `id` matches the file name, with race,
-class, archetype and trait tree; add it to the stranger omen's `arrivals`, and stand an `Npc` with it
+class, archetype and trait tree, and stand an `Npc` with it
 as `record` and the RECRUIT role wherever it should be met. Saves relink it by `id`.
 
 **An NPC.** Its sheet in `characters/npcs/`, then an `Npc` (`world/npc.tscn`) with it as `record`
@@ -2765,8 +2935,7 @@ probe checks), with `Marker3D` children named `Waypoint1…` for a patrol.
 **A relic.** An article `.tres` in `items/library/`, then a `Pickup` node in `overworld.tscn` with a
 unique `key` pointing at it.
 
-**An omen or a floor.** A `.tres` in `world/tower/omens/` or `world/tower/library/`, then its key in
-`GameState.OMENS` or `GameState.ROOMS`.
+**A floor.** A `.tres` in `world/tower/library/`, then its key in `GameState.ROOMS`.
 
 **A tower station.** An instance of `world/tower/tower_station.tscn` under `Actors`, a new `TowerStation.Kind`, and a branch
 in `Tower._on_interacted()`; a panel is a `PanelContainer` scene with `open(save_data)` and a `closed`
@@ -2916,7 +3085,7 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   again; a version-6 save carried forward (Evan as Danteros, gear dropped, levels owed again), a
   version-7 one naming Adam Aeron with his Eagle Talisman put on, and the ladder's ends refused; a save keeping its backup and leaving no temporary file, a torn slot read
   from that backup by the loader and the slot list alike, and a delete taking both; the stored
-  enums keeping their numbers; the stranger omen bringing all 24 once each.
+  enums keeping their numbers; a new journey starting with all 24 companions.
 - **menus** — pause opening the overlay, the pages listed down the left with Party in focus, the
   day, the Sora and the party down the right, the world running on beneath it (the tide moving)
   with the party held and out of any pack's reach; a page opening whole and only then pausing,
@@ -2942,8 +3111,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   on a screen standing just right of them, framed clear of every enemy's body, plate and intent as
   the camera really sees it, close over their shoulder with no other ally in the shot, a click
   carried through the screen's plane taking a card up while nothing holds the keyboard focus and
-  down letting it go, the turn order led by the actor's portrait edged in gold, the round, four
-  portrait cards with the acting ally's leading at the right edge and their pools, the target keys
+  down letting it go, the turn order led by the actor's portrait larger and on the sand, the round,
+  four portrait cards with the acting ally's leading at the right edge on the sand and their pools
+  in discs and stars, the target keys
   watching another ally and back, every enemy's plate and intent, right turning to the Skills with
   the empty slots as frames and the page still clear of the enemies, round the Items (no Empower)
   and back, the cards' costs and words, the keywords of the card looked at explained as far as
@@ -3056,8 +3226,8 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   in the hall offering her talk and then her service and taking a scar, the Eye held
   inside the hall, raising the tower for Sora and opening the stair, the party walking up and down
   it; up there the Merchant's talk opening the shop and a purchase paid for, a ring put on and
-  raised a tier by the Smith; resting healing and advancing the day, strangers filling exactly the
-  two places left over 40 days and windfalls adding Sora, the autosave, and leaving by the gate.
+  raised a tier by the Smith; resting healing and bringing nobody, the autosave, and leaving by
+  the gate.
 
 Traps this project has already hit are listed in the `godot-developer` skill's
 `.claude/skills/godot-developer/references/godot-traps.md`; the ones that bit here were nested enums shadowed by global classes
@@ -3160,10 +3330,10 @@ world/       overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
              library/     wisps  husks  wraiths  warband  golems  leviathan (.tres, the
                           encounters)
              tower/       tower.gd/.tscn  loft.gd/.tscn  tower_station.gd/.tscn
-                          resident.gd/.tscn  tower_floor.gd  tower_grid.gd  daily_event.gd
-                          omens/    quiet.tres  stranger.tres  windfall.tres
+                          resident.gd/.tscn  tower_floor.gd  tower_grid.gd
                           library/  second.tres  third.tres  fourth.tres
-interface/   skin.tres  palette.gd  widgets.gd  focus_keeper.gd
+interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_keeper.gd
+             widgets/ (Pips, Badge, PromptButton)  marks/ (the theme's SVG shapes)
              battle/      hud.gd/.tscn  turn_strip.gd  command_screen.gd  menu_entry.gd
                           action_card.gd  party_cards.gd  glossary.gd  target_mark.gd
                           tooltip.gd/.tscn
@@ -3179,7 +3349,8 @@ interface/   skin.tres  palette.gd  widgets.gd  focus_keeper.gd
 dialogue/    line.gd  dialogue.gd
              library/     greeting.tres  banter_road.tres  banter_rest.tres (placeholders)
 addons/      ground_painter/  plugin.cfg  ground_painter.gd (the editor's ground painter)
-assets/      fonts/       Spectral-Regular.ttf  Cinzel-Black.otf
+assets/      fonts/       Spectral (Regular, SemiBold, Italic)  Zilla Slab (Bold, Medium)
+                          Cinzel (variable)  Cinzel-Black.otf
              audio/       the CC0 placeholder stings, tracks and beds, and the moves'
                           sounds made here + SOURCE.md
              shaders/     spark  lurking_shadow  night  night_sky  sand  water  water_stars
