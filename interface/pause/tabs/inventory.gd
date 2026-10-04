@@ -197,13 +197,9 @@ func close_panel() -> void:
 func panel_shown() -> bool:
 	return _entered
 
-# Keeps the reel centred as the page is laid out, and names the pockets' keys again when the
-# device in hand changes.
+# Keeps the reel centred as the page is laid out.
 func _ready() -> void:
 	who.resized.connect(_centre_reel)
-	Settings.device_changed.connect(func(_pad: bool) -> void:
-			if is_visible_in_tree():
-				_build_tabs())
 	pass
 
 # While the keys are on the rows, left and right (A and D, the D-pad, the stick) turn the
@@ -256,8 +252,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # pills: left and right on a keyboard, the triggers on a controller.
 func _build_tabs() -> void:
 	Widgets.clear(tabs)
-	tabs.add_child(Widgets.key_cap(Settings.hint_for(&"tab_left" if Settings.pad_active
-			else &"ui_left")))
+	tabs.add_child(Widgets.action_cap(&"ui_left", &"tab_left"))
 	for index: int in range(FILTER_NAMES.size()):
 		var mark: Button = Button.new()
 		mark.text = tr(FILTER_NAMES[index])
@@ -267,8 +262,7 @@ func _build_tabs() -> void:
 				filter = index as Filter
 				refresh(_save_data))
 		tabs.add_child(mark)
-	tabs.add_child(Widgets.key_cap(Settings.hint_for(&"tab_right" if Settings.pad_active
-			else &"ui_right")))
+	tabs.add_child(Widgets.action_cap(&"ui_right", &"tab_right"))
 	pass
 
 # The item rows the pocket lets through: the bag, then every ring someone wears, chained up and
@@ -567,12 +561,12 @@ func _build_reel() -> void:
 	var at: int = order.find(_shown)
 	var turns: bool = order.size() > 1
 	if turns:
-		reel.add_child(_key_cap(&"focus_left"))
+		reel.add_child(Widgets.action_cap(&"focus_left"))
 		reel.add_child(_near_face(order[posmod(at - 1, order.size())], -1))
 	reel.add_child(_now_face(_shown))
 	if turns:
 		reel.add_child(_near_face(order[posmod(at + 1, order.size())], 1))
-		reel.add_child(_key_cap(&"focus_right"))
+		reel.add_child(Widgets.action_cap(&"focus_right"))
 	_centre_reel.call_deferred()
 	pass
 
@@ -611,10 +605,6 @@ func _face(one: Character, wide: float) -> TextureRect:
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face.material = null if one.in_party else Widgets.greyscale()
 	return face
-
-# The key an action is bound to, on its pill.
-func _key_cap(action: StringName) -> Label:
-	return Widgets.key_cap(Settings.label_for(action))
 
 # Puts the reel in the middle of its strip, where a slide eases it back to.
 func _centre_reel() -> void:

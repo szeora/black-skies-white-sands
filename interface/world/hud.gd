@@ -70,7 +70,7 @@ func prompt(text: String, interacts: bool = true) -> void:
 	_cue_text = text
 	Widgets.clear(cue_row)
 	if interacts and not text.is_empty():
-		cue_row.add_child(Widgets.key_cap(Settings.hint_for(&"interact")))
+		cue_row.add_child(Widgets.action_cap(&"interact"))
 	var words: Label = Widgets.text_in(text, &"PromptText")
 	words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	cue_row.add_child(words)

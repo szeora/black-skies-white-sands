@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: interface/panels/service.gd:93 interface/pause/tabs/inventory.gd:313
+#: interface/panels/service.gd:93 interface/pause/tabs/inventory.gd:307
 msgid "    worn by %s"
 msgstr ""
 
@@ -33,11 +33,11 @@ msgstr ""
 msgid "%d %s burst on %s"
 msgstr ""
 
-#: interface/battle/hud.gd:469
+#: interface/battle/hud.gd:468
 msgid "%d Essence"
 msgstr ""
 
-#: interface/battle/hud.gd:391
+#: interface/battle/hud.gd:390
 msgid "%d Essence left"
 msgstr ""
 
@@ -53,7 +53,7 @@ msgstr ""
 msgid "%d Sora"
 msgstr ""
 
-#: interface/saves/save_browser.gd:427
+#: interface/saves/save_browser.gd:426
 msgid "%d h %02d min played"
 msgstr ""
 
@@ -61,15 +61,15 @@ msgstr ""
 msgid "%d in the bag"
 msgstr ""
 
-#: interface/saves/save_browser.gd:426
+#: interface/saves/save_browser.gd:425
 msgid "%d min played"
 msgstr ""
 
-#: interface/screens/result.gd:121
+#: interface/screens/result.gd:119
 msgid "%d of the party fell"
 msgstr ""
 
-#: interface/saves/save_browser.gd:151
+#: interface/saves/save_browser.gd:150
 msgid "%d saves"
 msgstr ""
 
@@ -105,11 +105,11 @@ msgstr ""
 msgid "%s acts at once"
 msgstr ""
 
-#: interface/battle/hud.gd:592
+#: interface/battle/hud.gd:591
 msgid "%s and %s choose the target"
 msgstr ""
 
-#: interface/battle/hud.gd:420
+#: interface/battle/hud.gd:419
 msgid "%s and %s for more: %d to %d of %d"
 msgstr ""
 
@@ -121,7 +121,7 @@ msgstr ""
 msgid "%s changes shape"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:518
+#: interface/pause/tabs/inventory.gd:512
 msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
 msgstr ""
 
@@ -133,7 +133,7 @@ msgstr ""
 msgid "%s is Broken"
 msgstr ""
 
-#: interface/screens/result.gd:139
+#: interface/screens/result.gd:137
 msgid "%s is gone for good"
 msgstr ""
 
@@ -149,10 +149,6 @@ msgstr ""
 msgid "%s returns at %d Life"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:323
-msgid "%s returns to the profile"
-msgstr ""
-
 #: actions/records/state_change.gd:82
 msgid "%s sets their companion on %s"
 msgstr ""
@@ -165,11 +161,11 @@ msgstr ""
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
-#: interface/battle/hud.gd:594
+#: interface/battle/hud.gd:593
 msgid "%s to confirm"
 msgstr ""
 
-#: interface/battle/hud.gd:595
+#: interface/battle/hud.gd:594
 msgid "%s to go back"
 msgstr ""
 
@@ -185,15 +181,15 @@ msgstr ""
 msgid "%s%s  %d damage%s%s%s"
 msgstr ""
 
-#: interface/battle/hud.gd:623
+#: interface/battle/hud.gd:622
 msgid "%s's Turn"
 msgstr ""
 
-#: interface/battle/hud.gd:622
+#: interface/battle/hud.gd:621
 msgid "%s's turn"
 msgstr ""
 
-#: battle/intent.gd:81 interface/battle/hud.gd:412
+#: battle/intent.gd:81 interface/battle/hud.gd:411
 msgid "%s, empowered"
 msgstr ""
 
@@ -205,11 +201,11 @@ msgstr ""
 msgid "%s\n%s  level %d   %d / %d life%s"
 msgstr ""
 
-#: interface/screens/result.gd:128
+#: interface/screens/result.gd:126
 msgid "+%d Sora"
 msgstr ""
 
-#: interface/screens/result.gd:164
+#: interface/screens/result.gd:162
 msgid "+%d experience"
 msgstr ""
 
@@ -217,7 +213,7 @@ msgstr ""
 msgid ", and a second Archetype"
 msgstr ""
 
-#: interface/saves/save_browser.gd:150
+#: interface/saves/save_browser.gd:149
 msgid "1 save"
 msgstr ""
 
@@ -421,7 +417,7 @@ msgstr ""
 msgid "An animal fights at their side and walks beside the party. It takes no turns and is never a target; after every Action or Skill they land on one enemy, it bites that enemy."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:474
+#: interface/pause/tabs/inventory.gd:468
 msgid "An empty ring slot"
 msgstr ""
 
@@ -457,7 +453,7 @@ msgstr ""
 msgid "Antialiasing"
 msgstr ""
 
-#: interface/saves/save_browser.gd:334
+#: interface/saves/save_browser.gd:333
 msgid "Anything since your last save is lost."
 msgstr ""
 
@@ -513,7 +509,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:82 interface/panels/new_game.tscn:73 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:546 interface/saves/save_browser.gd:306
+#: core/settings.gd:82 interface/panels/new_game.tscn:73 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:540 interface/saves/save_browser.gd:305
 msgid "Back"
 msgstr ""
 
@@ -745,11 +741,11 @@ msgstr ""
 msgid "Campwaith"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:371
+#: interface/pause/tabs/inventory.gd:365
 msgid "Can be used in a fight"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:437 interface/widgets/confirm_box.tscn:64
+#: interface/pause/tabs/inventory.gd:431 interface/widgets/confirm_box.tscn:64
 msgid "Cancel"
 msgstr ""
 
@@ -781,7 +777,7 @@ msgstr ""
 msgid "Choose"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:354
+#: interface/pause/tabs/inventory.gd:348
 msgid "Choose an item on the left"
 msgstr ""
 
@@ -813,7 +809,7 @@ msgstr ""
 msgid "Cleric Action III"
 msgstr ""
 
-#: world/tower/tower.gd:96
+#: world/tower/tower.gd:75
 msgid "Climb to the second floor"
 msgstr ""
 
@@ -841,7 +837,7 @@ msgstr ""
 msgid "Consumables"
 msgstr ""
 
-#: interface/screens/result.gd:151 interface/screens/title.gd:370
+#: interface/screens/result.gd:149 interface/screens/title.gd:370
 msgid "Continue"
 msgstr ""
 
@@ -1033,15 +1029,15 @@ msgstr ""
 msgid "Defeat"
 msgstr ""
 
-#: interface/saves/save_browser.gd:305 interface/saves/save_browser.gd:363 interface/saves/save_browser.gd:367
+#: interface/saves/save_browser.gd:304 interface/saves/save_browser.gd:362 interface/saves/save_browser.gd:366
 msgid "Delete"
 msgstr ""
 
-#: interface/saves/save_browser.gd:363
+#: interface/saves/save_browser.gd:362
 msgid "Delete this save?"
 msgstr ""
 
-#: interface/saves/save_browser.gd:366
+#: interface/saves/save_browser.gd:365
 msgid "Delete this whole journey?"
 msgstr ""
 
@@ -1081,7 +1077,7 @@ msgstr ""
 msgid "Dreamer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:409
+#: interface/pause/tabs/inventory.gd:403
 msgid "Drink"
 msgstr ""
 
@@ -1145,15 +1141,15 @@ msgstr ""
 msgid "Elk Signet"
 msgstr ""
 
-#: interface/battle/hud.gd:389
+#: interface/battle/hud.gd:388
 msgid "Empower"
 msgstr ""
 
-#: interface/battle/glossary.gd:23 interface/battle/hud.gd:388 interface/battle/hud.gd:469
+#: interface/battle/glossary.gd:23 interface/battle/hud.gd:388 interface/battle/hud.gd:468
 msgid "Empowered"
 msgstr ""
 
-#: interface/battle/hud.gd:407
+#: interface/battle/hud.gd:406
 msgid "Empty"
 msgstr ""
 
@@ -1165,7 +1161,7 @@ msgstr ""
 msgid "Enchanter"
 msgstr ""
 
-#: interface/battle/hud.gd:392
+#: interface/battle/hud.gd:391
 msgid "End Turn"
 msgstr ""
 
@@ -1237,7 +1233,7 @@ msgstr ""
 msgid "Every enemy is caught in the blast and set alight."
 msgstr ""
 
-#: interface/saves/save_browser.gd:366
+#: interface/saves/save_browser.gd:365
 msgid "Every one of its saves is lost."
 msgstr ""
 
@@ -1565,7 +1561,7 @@ msgstr ""
 msgid "Invert camera up and down"
 msgstr ""
 
-#: interface/saves/save_browser.gd:363
+#: interface/saves/save_browser.gd:362
 msgid "It cannot be brought back."
 msgstr ""
 
@@ -1673,7 +1669,7 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: interface/saves/save_browser.gd:155
+#: interface/saves/save_browser.gd:154
 msgid "Last played %s"
 msgstr ""
 
@@ -1689,15 +1685,15 @@ msgstr ""
 msgid "Leshy"
 msgstr ""
 
-#: interface/saves/save_browser.gd:146 interface/saves/save_browser.gd:226
+#: interface/saves/save_browser.gd:145 interface/saves/save_browser.gd:225
 msgid "Level %d    %s"
 msgstr ""
 
-#: interface/saves/save_browser.gd:152
+#: interface/saves/save_browser.gd:151
 msgid "Level %d    %s    %s"
 msgstr ""
 
-#: interface/screens/result.gd:167
+#: interface/screens/result.gd:165
 msgid "Level %d reached: take it on the Party page"
 msgstr ""
 
@@ -1737,7 +1733,7 @@ msgstr ""
 msgid "Llewyrch"
 msgstr ""
 
-#: interface/saves/save_browser.gd:304 interface/saves/save_browser.gd:335
+#: interface/saves/save_browser.gd:303 interface/saves/save_browser.gd:334
 msgid "Load"
 msgstr ""
 
@@ -1745,7 +1741,7 @@ msgstr ""
 msgid "Load Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:334
+#: interface/saves/save_browser.gd:333
 msgid "Load this save?"
 msgstr ""
 
@@ -1957,7 +1953,7 @@ msgstr ""
 msgid "New Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:193
+#: interface/saves/save_browser.gd:192
 msgid "New Save"
 msgstr ""
 
@@ -1977,15 +1973,15 @@ msgstr ""
 msgid "No attributes"
 msgstr ""
 
-#: interface/battle/hud.gd:560
+#: interface/battle/hud.gd:559
 msgid "Not enough Essence — %d of %d"
 msgstr ""
 
-#: interface/battle/hud.gd:558
+#: interface/battle/hud.gd:557
 msgid "Not enough Power — %d of %d"
 msgstr ""
 
-#: interface/saves/save_browser.gd:147
+#: interface/saves/save_browser.gd:146
 msgid "Not saved yet"
 msgstr ""
 
@@ -1997,15 +1993,15 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: interface/battle/hud.gd:425
+#: interface/battle/hud.gd:424
 msgid "Nothing here yet"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:287
+#: interface/pause/tabs/inventory.gd:281
 msgid "Nothing in this pocket"
 msgstr ""
 
-#: interface/battle/hud.gd:563
+#: interface/battle/hud.gd:562
 msgid "Nothing to aim it at"
 msgstr ""
 
@@ -2013,7 +2009,7 @@ msgstr ""
 msgid "Nothing to be done here now."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:406
+#: interface/pause/tabs/inventory.gd:400
 msgid "Nothing to do with it here"
 msgstr ""
 
@@ -2137,7 +2133,7 @@ msgstr ""
 msgid "Party  %d / %d"
 msgstr ""
 
-#: interface/screens/result.gd:163
+#: interface/screens/result.gd:161
 msgid "Party level %d"
 msgstr ""
 
@@ -2489,7 +2485,7 @@ msgstr ""
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:445
+#: interface/pause/tabs/inventory.gd:439
 msgid "Put on %s"
 msgstr ""
 
@@ -2553,7 +2549,7 @@ msgstr ""
 msgid "Raise the tower"
 msgstr ""
 
-#: world/tower/tower.gd:97
+#: world/tower/tower.gd:76
 msgid "Raise the tower to open the floor above"
 msgstr ""
 
@@ -2633,7 +2629,7 @@ msgstr ""
 msgid "Restores {mend} {pool}."
 msgstr ""
 
-#: interface/screens/result.gd:150
+#: interface/screens/result.gd:148
 msgid "Return to the title"
 msgstr ""
 
@@ -2697,7 +2693,7 @@ msgstr ""
 msgid "Rosemary"
 msgstr ""
 
-#: interface/battle/hud.gd:602
+#: interface/battle/hud.gd:601
 msgid "Round %d"
 msgstr ""
 
@@ -2721,11 +2717,11 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: interface/saves/save_browser.gd:316
+#: interface/saves/save_browser.gd:315
 msgid "Save failed."
 msgstr ""
 
-#: interface/saves/save_browser.gd:322
+#: interface/saves/save_browser.gd:321
 msgid "Saved."
 msgstr ""
 
@@ -2745,7 +2741,7 @@ msgstr ""
 msgid "Screen shake"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:140
+#: interface/pause/tabs/map.gd:139
 msgid "Scroll Wheel"
 msgstr ""
 
@@ -2869,7 +2865,7 @@ msgstr ""
 msgid "Someone"
 msgstr ""
 
-#: interface/saves/save_browser.gd:225
+#: interface/saves/save_browser.gd:224
 msgid "Somewhere"
 msgstr ""
 
@@ -2989,7 +2985,7 @@ msgstr ""
 msgid "Take level %d"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:440
+#: interface/pause/tabs/inventory.gd:434
 msgid "Take off %s"
 msgstr ""
 
@@ -3013,11 +3009,11 @@ msgstr ""
 msgid "Takes the last stack off every ally, and restores 3 Life to each of them for every stack taken."
 msgstr ""
 
-#: world/npc.gd:41 world/tower/tower.gd:158
+#: world/npc.gd:41 world/tower/tower.gd:137
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:218
+#: world/overworld.gd:204
 msgid "Talk with %s"
 msgstr ""
 
@@ -3029,7 +3025,7 @@ msgstr ""
 msgid "Texture filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:343 interface/screens/title.gd:387
+#: interface/saves/save_browser.gd:342 interface/screens/title.gd:387
 msgid "That save could not be read."
 msgstr ""
 
@@ -3037,11 +3033,11 @@ msgstr ""
 msgid "The Deep"
 msgstr ""
 
-#: interface/screens/result.gd:143
+#: interface/screens/result.gd:141
 msgid "The Dreamer is dead. This journey is over."
 msgstr ""
 
-#: interface/screens/result.gd:141
+#: interface/screens/result.gd:139
 msgid "The Dreamer wakes at the tower"
 msgstr ""
 
@@ -3065,7 +3061,7 @@ msgstr ""
 msgid "The allies standing beside them take a quarter less from an Action aimed at the whole party."
 msgstr ""
 
-#: interface/battle/hud.gd:424
+#: interface/battle/hud.gd:423
 msgid "The bag holds nothing to use in a fight"
 msgstr ""
 
@@ -3093,7 +3089,7 @@ msgstr ""
 msgid "The journey cannot be saved here."
 msgstr ""
 
-#: interface/saves/save_browser.gd:154
+#: interface/saves/save_browser.gd:153
 msgid "The journey is over"
 msgstr ""
 
@@ -3117,7 +3113,7 @@ msgstr ""
 msgid "The other form of an Action or a Skill, which spending Essence on it turns it into."
 msgstr ""
 
-#: interface/pause/tabs/map.gd:121
+#: interface/pause/tabs/map.gd:120
 msgid "The party"
 msgstr ""
 
@@ -3141,7 +3137,7 @@ msgstr ""
 msgid "The share of every blow the bearer ignores."
 msgstr ""
 
-#: world/tower/tower.gd:223
+#: world/tower/tower.gd:202
 msgid "The stair is dark.  Raise the tower first."
 msgstr ""
 
@@ -3197,7 +3193,7 @@ msgstr ""
 msgid "This journey has not been saved yet."
 msgstr ""
 
-#: interface/saves/save_browser.gd:227
+#: interface/saves/save_browser.gd:226
 msgid "This save could not be read"
 msgstr ""
 
@@ -3205,7 +3201,7 @@ msgstr ""
 msgid "Thornhide"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:369
+#: interface/pause/tabs/inventory.gd:363
 msgid "Tier %d"
 msgstr ""
 
@@ -3225,7 +3221,7 @@ msgstr ""
 msgid "Touchpad"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:120 world/overworld.gd:292
+#: interface/pause/tabs/map.gd:119 world/overworld.gd:278
 msgid "Tower"
 msgstr ""
 
@@ -3341,7 +3337,7 @@ msgstr ""
 msgid "Use an Item"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:413
+#: interface/pause/tabs/inventory.gd:407
 msgid "Use on %s"
 msgstr ""
 
@@ -3521,11 +3517,11 @@ msgstr ""
 msgid "Woods grass"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:428
+#: interface/pause/tabs/inventory.gd:422
 msgid "Worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:373
+#: interface/pause/tabs/inventory.gd:367
 msgid "Worth %d Sora"
 msgstr ""
 
@@ -3581,7 +3577,7 @@ msgstr ""
 msgid "closes"
 msgstr ""
 
-#: interface/dialogue/conversation.gd:112
+#: interface/dialogue/conversation.gd:109
 msgid "continues"
 msgstr ""
 
@@ -3597,11 +3593,11 @@ msgstr ""
 msgid "half {attribute}"
 msgstr ""
 
-#: interface/dialogue/conversation.gd:113
+#: interface/dialogue/conversation.gd:110
 msgid "leaves"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:143
+#: interface/pause/tabs/map.gd:141
 msgid "lifts every pin"
 msgstr ""
 
@@ -3609,11 +3605,11 @@ msgstr ""
 msgid "loses"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:125
+#: interface/pause/tabs/map.gd:124
 msgid "no pins yet"
 msgstr ""
 
-#: core/save_manager.gd:276 core/save_manager.gd:281 interface/saves/save_browser.gd:145
+#: core/save_manager.gd:276 core/save_manager.gd:281 interface/saves/save_browser.gd:144
 msgid "nobody"
 msgstr ""
 
@@ -3641,6 +3637,10 @@ msgstr ""
 msgid "poise"
 msgstr ""
 
+#: interface/pause/tabs/sheet.gd:323
+msgid "returns to the profile"
+msgstr ""
+
 #: interface/pause/tabs/map.gd:135
 msgid "sets or lifts a pin"
 msgstr ""
@@ -3653,7 +3653,7 @@ msgstr ""
 msgid "stops marking"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:142
+#: interface/pause/tabs/map.gd:140
 msgid "the whole map"
 msgstr ""
 
@@ -3669,7 +3669,7 @@ msgstr ""
 msgid "unbound"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:141
+#: interface/pause/tabs/map.gd:139
 msgid "zoom"
 msgstr ""
 
@@ -3689,19 +3689,19 @@ msgstr ""
 msgid "{name}, {calling}, still standing. Mostly."
 msgstr ""
 
-#: interface/screens/result.gd:119
+#: interface/screens/result.gd:117
 msgid "%d foe down"
 msgid_plural "%d foes down"
 msgstr[0] ""
 msgstr[1] ""
 
-#: interface/pause/tabs/map.gd:126
+#: interface/pause/tabs/map.gd:125
 msgid "%d pin set"
 msgid_plural "%d pins set"
 msgstr[0] ""
 msgstr[1] ""
 
-#: interface/screens/result.gd:118
+#: interface/screens/result.gd:116
 msgid "%d round"
 msgid_plural "%d rounds"
 msgstr[0] ""

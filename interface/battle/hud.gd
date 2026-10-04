@@ -364,14 +364,14 @@ func _list() -> void:
 # turn the page on their pills at either end.
 func _dress_tabs() -> void:
 	Widgets.clear(tabs)
-	tabs.add_child(Widgets.key_cap(Settings.prompt_for(&"move_left")))
+	tabs.add_child(Widgets.action_cap(&"move_left"))
 	for group: int in PAGES:
 		var tab: Label = Widgets.text_in(tr(Entity.GROUPS[group]),
 				&"TabOn" if group == _page else &"TabOff")
 		tabs.add_child(tab)
 		if group == _page:
 			heading = tab
-	tabs.add_child(Widgets.key_cap(Settings.prompt_for(&"move_right")))
+	tabs.add_child(Widgets.action_cap(&"move_right"))
 	pass
 
 # The foot of the page: Empower, turned over onto the sand while it is on and barred where
@@ -385,11 +385,10 @@ func _dress_foot() -> void:
 	if not any:
 		_empowering = false
 	empower.set_pressed_no_signal(_empowering)
-	empower.say(Settings.prompt_for(&"empower"), tr("Empowered") if _empowering
-			else tr("Empower"))
+	empower.name_key(&"empower", tr("Empowered") if _empowering else tr("Empower"))
 	Widgets.set_sand(empower, _empowering)
 	empower.tooltip_text = tr("%d Essence left") % _unit.essence
-	done.say(Settings.prompt_for(&"end_turn"), tr("End Turn"))
+	done.name_key(&"end_turn", tr("End Turn"))
 	pass
 
 # The four cards in view: the entries from the first one shown, each with the key of its slot,

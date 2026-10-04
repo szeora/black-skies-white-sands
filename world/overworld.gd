@@ -1,5 +1,5 @@
 class_name Overworld
-extends Node3D
+extends ExplorationArea
 
 # =================================================================================================
 # ELEMENTS
@@ -28,13 +28,8 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 
 # -------------------------------------------------------------------------------------------------
 
-@onready var actors: Node3D = %Actors
-@onready var player: PlayerBody = %Player
-@onready var followers: FollowerGroup = %Followers
 @onready var home: Marker3D = %Home
 @onready var gate: TowerStation = %Gate
-@onready var hud: WorldHud = %Hud
-@onready var camera: WorldCamera = %Camera
 @onready var terrain: Terrain = %Terrain
 @onready var sea: WaterBody = %Sea
 @onready var inland: Node3D = %Inland
@@ -45,10 +40,7 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 @onready var scatter: Scatter = %Scatter
 @onready var night_calls: NightCalls = %NightCalls
 @onready var wildlife: Wildlife = %Wildlife
-@onready var conversation: Conversation = %Conversation
-@onready var service: ServicePanel = %Service
 
-var save_data: SaveData = null
 var battle: Battle = null
 var site: BattleSite = null
 var sight_eye: Vector3 = Vector3.ZERO
@@ -62,7 +54,6 @@ var _hidden: Array[Node3D] = []
 var _groups: Array[EnemyGroup] = []
 var _shards: Array[Pickup] = []
 var _relic: Pickup = null
-var _npcs: NpcHost = null
 var _sea_floor: StaticBody3D = null
 var _bed: StringName = &""
 var _bed_clock: float = 0.0
@@ -97,9 +88,7 @@ func waters() -> Array[WaterBody]:
 # Sets everything down on the ground, stands the party where they left off, adopts the packs
 # and relics, and starts the bed.
 func _ready() -> void:
-	if GameState.save_data == null:
-		GameState.start_run(GameState.new_run())
-	save_data = GameState.save_data
+	_take_run()
 	site = BattleSite.over(terrain, waters(), get_world_3d())
 	for child: Node in actors.get_children():
 		_stand(child)
@@ -111,7 +100,7 @@ func _ready() -> void:
 		player.rotation.y = home.rotation.y
 	player.reset_physics_interpolation()
 	save_data.in_world = true
-	_rally()
+	_muster(true)
 	camera.follow(player)
 	ripples.watch(waters(), player)
 	deep_guard.watch(player, ripples)
@@ -123,11 +112,8 @@ func _ready() -> void:
 	_mark_stage(false)
 	deep_guard.struck.connect(_on_struck_at_sea)
 	player.interacted.connect(_on_interacted)
-	_npcs = NpcHost.new()
-	_npcs.name = "Npcs"
-	add_child(_npcs)
-	_npcs.setup(save_data, player, hud, conversation, service)
-	_npcs.recruited.connect(func(_one: Character) -> void: _rally())
+	_host_npcs(false)
+	npcs.recruited.connect(func(_one: Character) -> void: _muster(true))
 	conversation.closed.connect(_on_banter_closed)
 	gate.body_entered.connect(_on_neared)
 	gate.body_exited.connect(_on_left)
@@ -203,7 +189,7 @@ func _grass_tiles() -> int:
 # Offers a talk with a companion who lingers within reach of the leader, when nothing else (the
 # tower's door, an NPC, something to take) has the prompt.
 func _offer_banter() -> void:
-	if player.is_frozen() or _at_gate or _npcs.guest != null or _relic != null:
+	if player.is_frozen() or _at_gate or npcs.guest != null or _relic != null:
 		return
 	var near: Follower = null
 	var nearest: float = TALK_REACH
@@ -310,7 +296,7 @@ func _adopt(child: Node) -> void:
 		return
 	var npc: Npc = child as Npc
 	if npc != null:
-		_npcs.adopt(npc)
+		npcs.adopt(npc)
 		return
 	var shard: Pickup = child as Pickup
 	if shard != null:
@@ -321,16 +307,6 @@ func _adopt(child: Node) -> void:
 		shard.neared.connect(_on_relic_neared)
 		shard.left.connect(_on_relic_left)
 		_shards.append(shard)
-	pass
-
-# Re-forms the trail behind the leader, everyone with what their archetypes bring to the world
-# (a mount, a shape, an animal, a summoned creature).
-func _rally() -> void:
-	var party: Array[Character] = save_data.party()
-	if not party.is_empty():
-		player.dress(party[0])
-		player.ways(party[0].ridden(), party[0].worn_shape())
-	followers.form(player, party, true)
 	pass
 
 # Sets a prop, a pack, a relic or a marker down on the ground under where it was placed, and
@@ -401,7 +377,7 @@ func _on_interacted() -> void:
 		_take(_relic)
 		return
 	if not _at_gate:
-		if not _npcs.interact():
+		if not npcs.interact():
 			_banter_with(_company)
 		return
 	_engaged = true
@@ -593,7 +569,7 @@ func _disband() -> void:
 	followers.show()
 	sand_marks.follow(player)
 	grass_bend.follow(player)
-	_rally()
+	_muster(true)
 	camera.make_current()
 	hud.show()
 	hud.refresh()

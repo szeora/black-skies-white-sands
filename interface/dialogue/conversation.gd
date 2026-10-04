@@ -80,11 +80,9 @@ func close() -> void:
 # HOOKS
 # =================================================================================================
 
-# Starts hidden, names its keys again whenever the device in hand changes, and keeps its focus
-# alive (FocusKeeper).
+# Starts hidden and keeps its focus alive (FocusKeeper).
 func _ready() -> void:
 	FocusKeeper.watch(root)
-	Settings.device_changed.connect(func(_pad: bool) -> void: _name_keys())
 	root.hide()
 	pass
 
@@ -106,9 +104,8 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Names along the foot the key that brings the next line and the one that leaves, as the device
-# in hand calls them.
+# Names along the foot the key that brings the next line and the one that leaves.
 func _name_keys() -> void:
-	Widgets.prompt_row(keys, [PackedStringArray([Settings.hint_for(&"interact"), tr("continues")]),
-			PackedStringArray([Settings.hint_for(&"cancel"), tr("leaves")])])
+	Widgets.prompt_row(keys, [PackedStringArray(["interact", tr("continues")]),
+			PackedStringArray(["cancel", tr("leaves")])])
 	pass

@@ -91,12 +91,10 @@ func finish_fill() -> void:
 # HOOKS
 # =================================================================================================
 
-# Starts hidden, moves on when its key or its button is pressed, and names that key again
-# whenever the device in hand changes.
+# Starts hidden, and moves on when its key or its button is pressed.
 func _ready() -> void:
 	hide()
 	onward.pressed.connect(_on_onward)
-	Settings.device_changed.connect(func(_pad: bool) -> void: _name_key())
 	pass
 
 # Interact, accept or the battle's confirm press the button; ignored on the frame it opened.
@@ -147,7 +145,7 @@ func _fill_tolls(tale: BattleResult) -> void:
 
 # Names the key that moves on, and where it leads.
 func _name_key() -> void:
-	onward.say(Settings.hint_for(&"interact"), tr("Return to the title")
+	onward.name_key(&"interact", tr("Return to the title")
 			if result != null and result.perished else tr("Continue"))
 	pass
 

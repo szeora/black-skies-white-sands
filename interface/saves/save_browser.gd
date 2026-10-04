@@ -92,7 +92,6 @@ func _ready() -> void:
 	back_key.pressed.connect(func() -> void: backed.emit())
 	back_key.visible = offers_back
 	AudioManager.give_sound(back_key, &"back")
-	Settings.device_changed.connect(func(_pad: bool) -> void: _name_keys())
 	pass
 
 # The delete key asks to delete the save or the journey in focus.
@@ -299,11 +298,11 @@ func _first_entry() -> Button:
 			return pip
 	return null
 
-# Names the keys along the foot for the device in hand.
+# Names the keys along the foot, which keep themselves named for the device in hand.
 func _name_keys() -> void:
-	load_key.say(Settings.hint_for(&"ui_accept"), tr("Load"))
-	delete_key.say(Settings.hint_for(&"feature"), tr("Delete"))
-	back_key.say(Settings.hint_for(&"cancel"), tr("Back"))
+	load_key.name_key(&"ui_accept", tr("Load"))
+	delete_key.name_key(&"feature", tr("Delete"))
+	back_key.name_key(&"cancel", tr("Back"))
 	pass
 
 # -------------------------------------------------------------------------------------------------

@@ -41,8 +41,8 @@ static func text_in(words: String, style: StringName) -> Label:
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return made
 
-# A key's name on its pill, the way the interface names every key it asks for. The name comes
-# translated already (Settings.prompt_for()).
+# A pill with words of its own on it, for a key a screen names itself (a battle card's slot).
+# Every key that stands for an action is a KeyCap instead (action_cap()), which names itself.
 static func key_cap(prompt: String) -> Label:
 	var made: Label = Widgets.text_in(prompt, &"KeyCap")
 	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -50,11 +50,21 @@ static func key_cap(prompt: String) -> Label:
 	made.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	return made
 
-# Fills a row with keys and what they do: each key on its pill, then its words.
+# A pill naming what presses an action on the device in hand, renamed by itself whenever the
+# other device is picked up (KeyCap): `on_pad` names another action on a controller, and
+# `keys_words` stands on a keyboard for what is no action (the scroll wheel).
+static func action_cap(action: StringName, on_pad: StringName = &"",
+		keys_words: String = "") -> KeyCap:
+	return KeyCap.naming(String(action), String(on_pad), keys_words)
+
+# Fills a row with keys and what they do: each key on its pill, then its words. A pair is an
+# action's name and the words; a third names the action on a controller instead, a fourth what
+# stands on a keyboard instead of a key. The keys rename themselves when the device changes.
 static func prompt_row(row: HBoxContainer, pairs: Array[PackedStringArray]) -> void:
 	Widgets.clear(row)
 	for pair: PackedStringArray in pairs:
-		row.add_child(Widgets.key_cap(pair[0]))
+		row.add_child(KeyCap.naming(pair[0], pair[2] if pair.size() > 2 else "",
+				pair[3] if pair.size() > 3 else ""))
 		var words: Label = Widgets.text_in(pair[1], &"Note")
 		words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		row.add_child(words)

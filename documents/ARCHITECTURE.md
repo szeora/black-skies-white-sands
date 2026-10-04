@@ -1158,7 +1158,7 @@ it. When it falls it sinks like a Nightmare, and `Entity.revive()` with `EntityV
 brings it back.
 
 **In the world** a `Walker` is told what its Character's archetypes give it (`ways(mount,
-shape)`, from `Overworld._rally()` for the leader and `FollowerGroup.form(leader, party,
+shape)`, from `ExplorationArea._muster(true)` for the leader and `FollowerGroup.form(leader, party,
 afield)` for the others; the tower and the loft form the trail without `afield`, so indoors the
 party is only its people, on foot). Told the same again it stays as it is, so a leader who got
 down, or took their shape, is not put back when the trail re-forms after a fight. `saddle()` puts it on a mount: `gait()` a quarter
@@ -1354,6 +1354,15 @@ different member without a word. The sheet probe pins the numbers of `SaveData.D
 
 `overworld.tscn` is one 3D scene on a heightmap terrain (§15a); Roberto's terrain replaces the
 placeholder continent by replacing its files.
+
+**Every place the party walks is an `ExplorationArea`** (`world/exploration_area.gd`): the world
+(`Overworld`), the tower's hall (`Tower`) and its upper floor (`TowerLoft`) extend it. It holds
+what they all have — the `%Actors`, `%Player`, `%Followers`, `%Camera`, `%Hud`, `%Conversation`
+and `%Service` of the scene, the run (`_take_run()`, which starts a fresh one when the area is
+opened on its own from the editor), the party formed behind its leader (`_muster(afield)`, out in
+the world with their mounts, shapes and animals) and the NPCs' host (`_host_npcs()`) — and
+`place()`, the area's name in a save, which `GameState.place_name()` asks of whichever area is
+running. Each area calls these steps in the order its own setting up needs.
 
 ```
 World (Node3D)
@@ -2346,8 +2355,18 @@ save a texture it made itself, and an embedded one errors on load).
 **The shared parts** (`interface/widgets/`): `Pips` counts in shapes, filled and hollow, in the ink
 of its ground (Power, Essence); `Badge` is a disc in a colour with a letter, or the thing's own
 picture once `Element.icon` or `Condition.icon` is drawn; `PromptButton` draws its key on a pill
-before its words. `Widgets` holds the helpers every screen uses: `text_in()`, `key_cap()`,
-`prompt_row()` (keys and what they do, the pause menu's hints), `keyword_code()` (a keyword as
+before its words. **Every key names itself** (October 2026): a `KeyCap` (`interface/widgets/
+key_cap.gd`) is a pill that names what presses an action on the device in hand — one action on a
+keyboard, another on a controller, or words for what is no action (the scroll wheel) — and names
+it again by itself the moment the other device is picked up, hiding when it has nothing to name;
+a `PromptButton` given its action (`name_key()`) does the same. No screen wires itself to
+`Settings.device_changed` to rename its keys any more (nine did, and two that did not — the pause
+overlay's foot and the Party sheet's hint — kept the old device's keys); only words that change
+with the device (the System page's tab hint) and the battle menu, which rebuilds its page, still
+listen. The menus probe walks the whole tree after a device change for any key left stale.
+`Widgets` holds the helpers every screen uses: `text_in()`, `action_cap()` (a KeyCap),
+`key_cap()` (a pill with words a screen sets itself: a battle card's slot), `prompt_row()` (keys
+by action and what they do, the pause menu's hints), `keyword_code()` (a keyword as
 BBCode: bold behind a dot, used by `Glossary.marked()` and the sheet), `dot_icon()` and
 `set_sand()`, `sand_on_focus()` (a button whose words are its children turns over with its
 focus). A Button sizes itself by its own text and never asks a script, so `PromptButton` sets its
@@ -3290,7 +3309,7 @@ items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring
              library/     life/power/essence _potion, strength_elixir, rebirth_tonic, grenade,
                           moon_shard, sealed_letter, ring_of_might, ring_of_vigor,
                           hourglass_ring (.tres)
-world/       overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
+world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
              camera_framing.gd  framing.tres (every exploration camera's framing)
              world_camera.gd  walker.gd
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd
@@ -3321,7 +3340,7 @@ world/       overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
                           resident.gd/.tscn  tower_floor.gd  tower_grid.gd
                           library/  second.tres  third.tres  fourth.tres
 interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_keeper.gd
-             widgets/ (Pips, Badge, PromptButton)  marks/ (the theme's SVG shapes)
+             widgets/ (Pips, Badge, PromptButton, KeyCap)  marks/ (the theme's SVG shapes)
              battle/      hud.gd/.tscn  turn_strip.gd  command_screen.gd  menu_entry.gd
                           action_card.gd  party_cards.gd  glossary.gd  target_mark.gd
              world/       hud.gd/.tscn  map.gd  map_mark.gd

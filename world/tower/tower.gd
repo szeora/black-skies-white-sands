@@ -1,5 +1,5 @@
 class_name Tower
-extends Node3D
+extends ExplorationArea
 
 # =================================================================================================
 # ELEMENTS
@@ -11,21 +11,11 @@ const UPPER_LEVEL: int = 2
 
 # -------------------------------------------------------------------------------------------------
 
-@onready var actors: Node3D = %Actors
-@onready var player: PlayerBody = %Player
-@onready var followers: FollowerGroup = %Followers
 @onready var folk: Node3D = %Folk
-@onready var camera: WorldCamera = %Camera
-@onready var hud: WorldHud = %Hud
 @onready var party_panel: PartyPanel = %Muster
 @onready var tower_panel: TowerPanel = %Forge
 @onready var rest_panel: RestPanel = %Berth
-@onready var conversation: Conversation = %Conversation
 @onready var stair: TowerStation = %Stair
-@onready var service: ServicePanel = %Service
-
-var save_data: SaveData = null
-var npcs: NpcHost = null
 
 var _station: TowerStation = null
 var _guest: Resident = null
@@ -46,15 +36,10 @@ func place() -> String:
 
 # Stands the party in the hall, wires the stations and the residents, and starts the hub bed.
 func _ready() -> void:
-	if GameState.save_data == null:
-		GameState.start_run(GameState.new_run())
-	save_data = GameState.save_data
+	_take_run()
 	save_data.in_world = false
 	player.interacted.connect(_on_interacted)
-	var party: Array[Character] = save_data.party()
-	if not party.is_empty():
-		player.dress(party[0])
-	followers.form(player, party)
+	_muster()
 	camera.follow(player)
 	for station: TowerStation in _stations():
 		station.body_entered.connect(_on_neared.bind(station))
@@ -72,13 +57,7 @@ func _ready() -> void:
 	stair.kind = TowerStation.Kind.STAIR
 	rest_panel.rested.connect(_on_rested)
 	conversation.closed.connect(_on_talked)
-	npcs = NpcHost.new()
-	npcs.name = "Npcs"
-	add_child(npcs)
-	npcs.setup(save_data, player, hud, conversation, service)
-	for child: Node in actors.get_children():
-		if child is Npc:
-			npcs.adopt(child as Npc)
+	_host_npcs()
 	_settle_folk()
 	_open_floors()
 	hud.map.hide()
@@ -123,7 +102,7 @@ func _stations() -> Array[TowerStation]:
 
 # Re-forms the trail and re-seats the folk after the marching party changed.
 func _on_party_changed() -> void:
-	followers.form(player, save_data.party())
+	_muster()
 	_settle_folk()
 	pass
 

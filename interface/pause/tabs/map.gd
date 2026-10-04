@@ -59,11 +59,10 @@ func lift_pins() -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the map's pin signals, and names the keys again when the other device is picked up.
+# Wires the map's pin signals.
 func _ready() -> void:
 	map.marked.connect(_on_marked)
 	map.cleared.connect(_on_cleared)
-	Settings.device_changed.connect(func(_pad: bool) -> void: _name_keys())
 	visibility_changed.connect(func() -> void:
 			if not is_visible_in_tree() and map.marking:
 				set_marking(false))
@@ -127,20 +126,19 @@ func _paint() -> void:
 	_name_keys()
 	pass
 
-# Names the map's keys along the foot, in the words of the device last touched: on a keyboard
-# and mouse the wheel zooms, on a controller the triggers.
+# Names the map's keys along the foot, for what the map is doing (marking or not); the keys
+# name themselves for the device in hand: on a keyboard and mouse the wheel zooms, on a
+# controller the triggers.
 func _name_keys() -> void:
 	var pairs: Array[PackedStringArray] = []
 	if map.marking:
-		pairs.append(PackedStringArray([Settings.hint_for(&"ui_accept"), tr("sets or lifts a pin")]))
-		pairs.append(PackedStringArray([Settings.hint_for(&"feature"), tr("stops marking")]))
+		pairs.append(PackedStringArray(["ui_accept", tr("sets or lifts a pin")]))
+		pairs.append(PackedStringArray(["feature", tr("stops marking")]))
 	else:
-		pairs.append(PackedStringArray([Settings.hint_for(&"feature"), tr("places pins")]))
-	var zoom_keys: String = "%s %s" % [Settings.hint_for(&"tab_left"),
-			Settings.hint_for(&"tab_right")] if Settings.pad_active else tr("Scroll Wheel")
-	pairs.append(PackedStringArray([zoom_keys, tr("zoom")]))
-	pairs.append(PackedStringArray([Settings.hint_for(&"map_whole"), tr("the whole map")]))
-	pairs.append(PackedStringArray([Settings.hint_for(&"map_clear"), tr("lifts every pin")]))
+		pairs.append(PackedStringArray(["feature", tr("places pins")]))
+	pairs.append(PackedStringArray(["", tr("zoom"), "tab_left tab_right", tr("Scroll Wheel")]))
+	pairs.append(PackedStringArray(["map_whole", tr("the whole map")]))
+	pairs.append(PackedStringArray(["map_clear", tr("lifts every pin")]))
 	Widgets.prompt_row(keys, pairs)
 	pass
 

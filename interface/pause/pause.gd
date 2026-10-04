@@ -323,8 +323,8 @@ func _hold(paused: bool) -> void:
 
 # Names the keys along the foot: the one given and what it does, then pause closing it all.
 func _name_keys(row: HBoxContainer, action: StringName, does: String) -> void:
-	Widgets.prompt_row(row, [PackedStringArray([Settings.hint_for(action), does]),
-			PackedStringArray([Settings.hint_for(&"pause"), tr("closes")])])
+	Widgets.prompt_row(row, [PackedStringArray([String(action), does]),
+			PackedStringArray(["pause", tr("closes")])])
 	pass
 
 # The page with that key, or null.

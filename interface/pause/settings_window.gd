@@ -93,5 +93,5 @@ func _on_turned(page: MenuTab) -> void:
 # Names the keys for the device in hand: what turns the tabs, and what goes back.
 func _name_keys() -> void:
 	hint.text = SystemTab.tab_hint()
-	shut.say(Settings.hint_for(&"cancel"), tr("Back"))
+	shut.name_key(&"cancel", tr("Back"))
 	pass

@@ -26,7 +26,7 @@ var pocket: int = 0
 
 var _tabs: Array[MenuTab] = []
 var _pips: Array[Button] = []
-var _caps: Array[Label] = []
+var _caps: Array[KeyCap] = []
 var _came_from: Control = null
 
 # =================================================================================================
@@ -43,7 +43,7 @@ func gather() -> void:
 	_caps.clear()
 	if pages == null:
 		return
-	_caps.append(Widgets.key_cap(""))
+	_caps.append(Widgets.action_cap(&"ui_left", &"focus_left"))
 	add_child(_caps[0])
 	for child: Node in pages.get_children():
 		var tab: MenuTab = child as MenuTab
@@ -60,9 +60,8 @@ func gather() -> void:
 		AudioManager.give_sound(pip, AudioManager.PAGE_SOUND)
 		add_child(pip)
 		_pips.append(pip)
-	_caps.append(Widgets.key_cap(""))
+	_caps.append(Widgets.action_cap(&"ui_right", &"focus_right"))
 	add_child(_caps[1])
-	_name_caps()
 	for spot: int in range(_pips.size()):
 		var pip: Button = _pips[spot]
 		pip.focus_neighbor_left = pip.get_path_to(_pips[maxi(spot - 1, 0)])
@@ -137,12 +136,10 @@ func steer(event: InputEvent) -> bool:
 # HOOKS
 # =================================================================================================
 
-# Centres the row, follows the focus to turn the pages as it moves along the row, and names its
-# keys again when the device in hand changes.
+# Centres the row and follows the focus to turn the pages as it moves along the row.
 func _ready() -> void:
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
-	Settings.device_changed.connect(func(_pad: bool) -> void: _name_caps())
 	pass
 
 # =================================================================================================
@@ -163,15 +160,6 @@ func _on_focus_changed(now: Control) -> void:
 		AudioManager.play_press(AudioManager.PAGE_SOUND)
 	else:
 		_pips[pocket].grab_focus.call_deferred()
-	pass
-
-# Names the keys on the pills at either end: left and right along the row on a keyboard, the
-# shoulder buttons on a controller.
-func _name_caps() -> void:
-	if _caps.size() < 2:
-		return
-	_caps[0].text = Settings.hint_for(&"focus_left" if Settings.pad_active else &"ui_left")
-	_caps[1].text = Settings.hint_for(&"focus_right" if Settings.pad_active else &"ui_right")
 	pass
 
 # Whether a control stands in a question put over the page (ConfirmBox), whose answers keep the

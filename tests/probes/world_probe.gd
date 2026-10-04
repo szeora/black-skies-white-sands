@@ -714,7 +714,7 @@ func _check_moves(world: Overworld) -> void:
 	hero.shelter(9999.0)
 	hero.global_position = world.terrain.ground_at(Vector3(24.0, 0.0, -24.0))
 	hero.reset_physics_interpolation()
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(40)
 	var trail: Array[Follower] = world.followers.walkers()
 	var ground: float = hero.global_position.y
@@ -775,7 +775,7 @@ func _check_moves(world: Overworld) -> void:
 	_expect(not hero.sliding, "and letting go of the button stands them up again")
 	hero.global_position = world.terrain.ground_at(Vector3(24.0, 0.0, -24.0))
 	hero.reset_physics_interpolation()
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(roundi((Follower.LINGER_AFTER + 1.5) * 60.0))
 	var lingering: int = 0
 	for one: Follower in world.followers.walkers():
@@ -942,7 +942,7 @@ func _check_ways(world: Overworld) -> void:
 	hero.shelter(9999.0)
 	hero.global_position = world.terrain.ground_at(Vector3(24.0, 0.0, -24.0))
 	hero.reset_physics_interpolation()
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(40)
 	var trail: Array[Follower] = world.followers.walkers()
 	var animals: Array[Companion] = world.followers.companions()
@@ -975,7 +975,7 @@ func _check_ways(world: Overworld) -> void:
 	var walking: float = hero.pace()
 	run.leader().archetypes.assign([load("res://characters/archetypes/knight.tres")
 			as Archetype])
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(30)
 	_expect(hero.riding() and hero.body.riding() and is_equal_approx(hero.pace(),
 			walking * Walker.MOUNT_PACE),
@@ -1030,7 +1030,7 @@ func _check_ways(world: Overworld) -> void:
 	await _frames(3)
 	_expect(not hero.riding() and not hero.body.riding() and is_equal_approx(hero.pace(),
 			walking), "the feature key gets them down from the saddle")
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(10)
 	_expect(not hero.riding(), "where they stay when the trail forms again, as after a fight")
 	_expect(hero.change_way() and hero.riding(), "and back up")
@@ -1041,7 +1041,7 @@ func _check_ways(world: Overworld) -> void:
 			"a rider in deep water swims at a swimmer's pace, the mount no help")
 	run.leader().archetypes.assign([load("res://characters/archetypes/druid.tres")
 			as Archetype, load("res://characters/archetypes/summoner.tres") as Archetype])
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(30)
 	var called: Array[Follower] = world.followers.summoned()
 	_expect(not hero.riding() and not hero.shaped() and called.size() == 1
@@ -1053,7 +1053,7 @@ func _check_ways(world: Overworld) -> void:
 	_expect(hero.change_way() and not hero.shaped() and not hero.body.shifted(),
 			"and their own again")
 	run.leader().archetypes.assign(paths)
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(30)
 	_expect(not hero.riding() and world.followers.summoned().is_empty(),
 			"and back in their own kit, the leader walks and nothing is summoned")
@@ -1192,7 +1192,7 @@ func _check_recruits(world: Overworld) -> void:
 	world.actors.add_child(gwen)
 	gwen.global_position = world.terrain.ground_at(world.home.global_position
 			+ Vector3(6.0, 0.0, 0.0))
-	world._npcs.adopt(gwen)
+	world.npcs.adopt(gwen)
 	await _frames(2)
 	_expect(gwen.role == Npc.Role.RECRUIT, "a recruit set down in the sands waits there")
 	world.player.global_position = gwen.global_position + Vector3(1.0, 0.0, 0.0)

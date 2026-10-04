@@ -139,9 +139,10 @@ func cross_to(path: String) -> void:
 # Where the party stands, the way a save names it: the scene's own word for it (`place()`), or the
 # tower for a run not yet out in the world; empty where a save cannot be made.
 func place_name() -> String:
-	var scene: Node = get_tree().current_scene if is_inside_tree() else null
-	if scene != null and scene.has_method(&"place"):
-		return str(scene.call(&"place"))
+	var area: ExplorationArea = get_tree().current_scene as ExplorationArea \
+			if is_inside_tree() else null
+	if area != null:
+		return area.place()
 	return tr(TOWER_PLACE) if save_data != null and not save_data.in_world else ""
 
 # Every authored tower floor.

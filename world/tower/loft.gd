@@ -1,5 +1,5 @@
 class_name TowerLoft
-extends Node3D
+extends ExplorationArea
 
 # =================================================================================================
 # ELEMENTS
@@ -10,17 +10,7 @@ const UPPER_PLACE: String = "The Tower's Upper Floor"
 
 # -------------------------------------------------------------------------------------------------
 
-@onready var player: PlayerBody = %Player
-@onready var followers: FollowerGroup = %Followers
-@onready var camera: WorldCamera = %Camera
-@onready var hud: WorldHud = %Hud
 @onready var stair: TowerStation = %Stair
-@onready var actors: Node3D = %Actors
-@onready var conversation: Conversation = %Conversation
-@onready var service: ServicePanel = %Service
-
-var save_data: SaveData = null
-var npcs: NpcHost = null
 
 var _at_stair: bool = false
 
@@ -38,30 +28,19 @@ func place() -> String:
 
 # Stands the party on the loft, wires the stair and the NPCs, and starts the hub music and bed.
 func _ready() -> void:
-	if GameState.save_data == null:
-		GameState.start_run(GameState.new_run())
-	save_data = GameState.save_data
+	_take_run()
 	save_data.in_world = false
 	player.global_position = START
 	player.rotation.y = PI * 0.5
 	player.reset_physics_interpolation()
-	var party: Array[Character] = save_data.party()
-	if not party.is_empty():
-		player.dress(party[0])
-	followers.form(player, party)
+	_muster()
 	camera.follow(player)
 	player.interacted.connect(_on_interacted)
 	stair.body_entered.connect(_on_neared)
 	stair.body_exited.connect(_on_left)
 	hud.map.hide()
 	hud.setup(save_data)
-	npcs = NpcHost.new()
-	npcs.name = "Npcs"
-	add_child(npcs)
-	npcs.setup(save_data, player, hud, conversation, service)
-	for child: Node in actors.get_children():
-		if child is Npc:
-			npcs.adopt(child as Npc)
+	_host_npcs()
 	AudioManager.play_music(&"hub")
 	AudioManager.play_ambience(&"tower")
 	pass
