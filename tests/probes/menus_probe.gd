@@ -391,12 +391,40 @@ func _check_stores(run: SaveData) -> void:
 	stores.show_bearer(aeron)
 	await _frames(1)
 	var wear: Button = _deed_named(stores, "Put on Aeron")
-	_expect(wear != null, "the panel offers the ring to whoever is shown")
+	var shown_slots: Node = stores.deeds.get_node_or_null(^"Slots")
+	_expect(wear != null and shown_slots != null
+			and shown_slots.get_child_count() == Character.RING_SLOTS
+			and shown_slots.get_index() < wear.get_index()
+			and (shown_slots.get_child(0) as Button).focus_mode == Control.FOCUS_NONE
+			and not (shown_slots.get_child(0) as Button).find_children("*", "PanelContainer",
+			true, false).is_empty(),
+			"the panel offers the ring to whoever is shown, their five ring slots over the "
+			+ "button to look at, the ring they wear as its picture")
 	var had: int = aeron.rings.size()
 	wear.pressed.emit()
-	await _frames(1)
-	_expect(aeron.rings.size() == had + 1 and aeron.rings.back().article == RING,
-			"and puts it on Aeron beside the ring he wore")
+	await _frames(2)
+	var slots: Node = stores.deeds.get_node_or_null(^"Slots")
+	var cancel: Button = _deed_named(stores, "Cancel")
+	var free_slot: Button = slots.get_child(had) as Button if slots != null else null
+	_expect(stores._placing and cancel != null and free_slot != null and free_slot.has_focus()
+			and free_slot.focus_mode == Control.FOCUS_ALL
+			and _row_named(stores, "Ring of Might").focus_mode == Control.FOCUS_NONE
+			and free_slot.get_node(free_slot.focus_neighbor_bottom) == cancel
+			and aeron.rings.size() == had,
+			"Put on asks which of the five slots: only they and the button, now Cancel, take "
+			+ "the keys, the focus on the first free one")
+	_press(&"cancel")
+	await _frames(2)
+	_expect(not stores._placing and stores.panel_shown() and aeron.rings.size() == had
+			and _deed_named(stores, "Put on Aeron") != null,
+			"back gives the choosing up without leaving the panel")
+	_deed_named(stores, "Put on Aeron").pressed.emit()
+	await _frames(2)
+	(stores.deeds.get_node(^"Slots").get_child(had) as Button).pressed.emit()
+	await _frames(2)
+	_expect(aeron.rings.size() == had + 1 and aeron.rings.back().article == RING
+			and not stores._placing,
+			"and choosing an empty slot puts it on Aeron beside the ring he wore")
 	var worn: Button = _row_named(stores, "Ring of Might")
 	_expect(worn != null and (worn.find_child("Called", true, false) as Label).text.contains(
 			"worn by Aeron") and _deed_named(stores, "Take off Aeron") != null,
@@ -407,6 +435,18 @@ func _check_stores(run: SaveData) -> void:
 	_expect(not aeron.rings.has(might) and run.inventory.holds(RING) > 0
 			and stores.find_children("*", "DialogueBust", true, false).is_empty(),
 			"and taking it off puts it back in the bag; no model stands in the panel")
+	var first_worn: Item = aeron.rings[0] if not aeron.rings.is_empty() else null
+	_deed_named(stores, "Put on Aeron").pressed.emit()
+	await _frames(2)
+	(stores.deeds.get_node(^"Slots").get_child(0) as Button).pressed.emit()
+	await _frames(2)
+	_expect(first_worn != null and aeron.rings.size() == had and aeron.rings[0].article == RING
+			and run.inventory.items.has(first_worn) and run.inventory.holds(RING) == 0,
+			"choosing a slot a ring is in swaps them: the new one worn there, the old one back "
+			+ "in the bag")
+	run.wear_ring_at(aeron, first_worn, 0)
+	stores.refresh(run)
+	await _frames(1)
 	PauseMenu.back()
 	await _frames(1)
 	_expect(not stores.panel_shown() and not get_tree().paused and PauseMenu.docking(),
@@ -614,6 +654,16 @@ func _check_system() -> void:
 			"a switch that is on inks its words for the sand while it holds the focus, and lets "
 			+ "go after: never white on white")
 	looks.whole.set_pressed_no_signal(Settings.fullscreen)
+	var third: Control = looks.sizes
+	if looks.sizes.disabled:
+		third = looks.compass
+	_expect(looks.whole.get_node(looks.whole.focus_neighbor_right) == looks.compass
+			and (looks.sizes.disabled
+			or looks.compass.get_node(looks.compass.focus_neighbor_right) == looks.sizes)
+			and third.get_node(third.focus_neighbor_right) == looks.quality
+			and looks.compass.get_node(looks.compass.focus_neighbor_bottom) == looks.quality,
+			"right walks along the head of the Graphics page and reaches Quality only after its "
+			+ "last control; down from any of them goes to Quality")
 	looks.quality.item_selected.emit(Graphics.Tier.LOW)
 	await _frames(2)
 	_expect(looks.quality.item_count == Graphics.TIERS.size()
@@ -699,6 +749,26 @@ func _check_system() -> void:
 			and binds.reset.get_node(binds.reset.focus_neighbor_top) == last,
 			"the next pocket holds the key mapping, whose list down walks every row, its scroll "
 			+ "following, before it reaches the restore button")
+	_expect(Settings.overlap_of(&"jump") == Settings.Overlap.SHARED
+			and Settings.overlap_of(&"end_turn") == Settings.Overlap.SHARED
+			and Settings.overlap_of(&"move_up") == Settings.Overlap.NONE
+			and binds._pips[&"jump"].theme_type_variation == &"Shared"
+			and binds.note.text == KeysPage.SHARED_NOTE,
+			"a default key two actions share in different places (Space jumps in the world and "
+			+ "ends a turn in a fight) is marked yellow, and the note says it is no fault")
+	var space: InputEventKey = InputEventKey.new()
+	space.physical_keycode = KEY_SPACE
+	Settings.rebind(&"move_up", space)
+	binds.repaint()
+	_expect(Settings.overlap_of(&"move_up") == Settings.Overlap.CONFLICT
+			and Settings.overlap_of(&"jump") == Settings.Overlap.CONFLICT
+			and binds._pips[&"move_up"].theme_type_variation == &"Warned"
+			and binds._pips[&"jump"].theme_type_variation == &"Warned"
+			and binds.note.text == KeysPage.CLASH_NOTE,
+			"walking up put on Space, where jumping is, turns both red: the same key in the "
+			+ "same place")
+	Settings.reset_bindings()
+	binds.repaint()
 	system.cycle(1)
 	await _frames(1)
 	await _check_access(system.strip.current() as AccessPage)
@@ -707,14 +777,19 @@ func _check_system() -> void:
 	PauseMenu.open_settings()
 	await _frames(2)
 	var panel: SettingsWindow = PauseMenu.settings_window
-	_expect(panel.visible and panel.strip.count() == 4,
-			"the title's settings panel holds the same four pages")
+	_expect(panel.visible and panel.strip.count() == 4
+			and panel.get_global_rect().size.is_equal_approx(get_viewport().get_visible_rect().size)
+			and panel.strip.alignment == BoxContainer.ALIGNMENT_CENTER
+			and panel.strip.current_pip().has_focus()
+			and (panel.get_node(^"Heading") as Label).theme_type_variation == &"Display",
+			"the title's settings are a whole page laid out as System is, holding the same four "
+			+ "pages, the focus on its tab")
 	panel.cycle(1)
 	await _frames(1)
 	_expect(panel.strip.current() is LooksPage, "and turns them the same way")
-	PauseMenu._on_settings_closed()
-	await _frames(1)
-	_expect(not panel.visible, "and closes again")
+	_press(&"cancel")
+	await _frames(2)
+	_expect(not panel.visible, "and back closes it again")
 	pass
 
 # That the Saves pocket opens on the live journey with a new save heading its list, saves the

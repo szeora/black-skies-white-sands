@@ -30,8 +30,9 @@ const STONE: Color = Color(0.37, 0.35, 0.44)
 # The signals. The four pools wear the colours of the attributes that feed them: Life red
 # (Strength), Power blue (Intellect), Essence yellow (Psyche), Guard green (Dexterity). No colour
 # marks a side. Red is also harm and danger, gold money and the aim, the Tower's blue the Tower
-# itself, and a pale sky blue the player's own pins and the beams of light they raise (a
-# placeholder).
+# itself, a pale sky blue the player's own pins and the beams of light they raise (a
+# placeholder), and a yellow for a caution that is no fault (a key two actions share without ever
+# meeting).
 
 const LIFE: Color = Color(0.86, 0.3, 0.28)
 const POWER: Color = Color(0.34, 0.52, 0.9)
@@ -41,3 +42,4 @@ const TOWER: Color = Color(0.25, 0.42, 1.0)
 const NIGHTMARE: Color = Color(0.9, 0.28, 0.3)
 const SORA: Color = Color(1.0, 0.84, 0.4)
 const BEACON: Color = Color(0.5, 0.78, 1.0)
+const CAUTION: Color = Color(0.96, 0.8, 0.3)

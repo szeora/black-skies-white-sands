@@ -51,11 +51,30 @@ func repaint() -> void:
 	quality.selected = Settings.quality()
 	for option: StringName in pickers:
 		pickers[option].selected = Settings.option(option)
+	_chain_head()
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Chains the head of the page by hand, since the nearest control on screen is not always the next
+# one: right walks along the first row (fullscreen, the corner map, the window size, which is
+# passed over while fullscreen greys it) and only then reaches Quality; down from any of them
+# goes to Quality, and up and left from Quality go back to the row.
+func _chain_head() -> void:
+	var row: Array[Control] = [whole, compass]
+	if not sizes.disabled:
+		row.append(sizes)
+	for index: int in range(row.size()):
+		var here: Control = row[index]
+		var after: Control = row[index + 1] if index < row.size() - 1 else quality
+		here.focus_neighbor_left = here.get_path_to(row[maxi(index - 1, 0)])
+		here.focus_neighbor_right = here.get_path_to(after)
+		here.focus_neighbor_bottom = here.get_path_to(quality)
+	quality.focus_neighbor_left = quality.get_path_to(row.back())
+	quality.focus_neighbor_top = quality.get_path_to(whole)
+	pass
 
 # Builds one named picker per graphics option, holding the choices it offers on this machine;
 # the one under the cursor or the focus has what it does written in the note below.

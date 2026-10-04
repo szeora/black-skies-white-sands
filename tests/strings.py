@@ -39,7 +39,7 @@ DISPLAY_CONSTANTS = {
     'interface/pause/tabs/journal.gd': ['EMPTY'],
     'interface/saves/save_browser.gd': ['FIGHT_NOTE', 'ENDED_NOTE', 'MONTHS'],
     'interface/settings/access.gd': ['NOTES'],
-    'interface/settings/keys.gd': ['LISTEN_NOTE', 'CALM_NOTE', 'CLASH_NOTE'],
+    'interface/settings/keys.gd': ['LISTEN_NOTE', 'CALM_NOTE', 'CLASH_NOTE', 'SHARED_NOTE'],
     'interface/battle/glossary.gd': ['RULES', 'POOLS', 'ATTRIBUTES'],
 }
 DATA_FIELDS = ('display_name', 'blurb', 'lore', 'text', 'story', 'outfit', 'cognomen', 'title',

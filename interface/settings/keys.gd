@@ -7,7 +7,10 @@ extends SettingsPage
 
 const LISTEN_NOTE: String = "Press a key or mouse button for %s"
 const CALM_NOTE: String = "Pick a line, then press what you want on it."
-const CLASH_NOTE: String = "Red lines answer to the same input."
+const CLASH_NOTE: String = "Red lines answer to the same input in the same place: one press "\
+		+ "would do both."
+const SHARED_NOTE: String = "Yellow lines share a key with something used elsewhere (the "\
+		+ "world, the menus, a fight), so they never meet."
 
 # -------------------------------------------------------------------------------------------------
 
@@ -48,22 +51,30 @@ func _input(event: InputEvent) -> void:
 	repaint()
 	pass
 
-# Repaints the camera sensitivity and every row's label, tinting the clashing ones red.
+# Repaints the camera sensitivity and every row's label: yellow for one that shares its key with
+# an action used elsewhere, which is fine, red for one in conflict with an action used in the
+# same place (Settings.overlap_of()), and a note saying which there are.
 func repaint() -> void:
 	sensitivity.set_value_no_signal(Settings.camera_sensitivity)
 	share.text = "%d%%" % roundi(Settings.camera_sensitivity * 100.0)
-	var tangled: bool = false
+	var worst: Settings.Overlap = Settings.Overlap.NONE
 	for action: StringName in _pips:
 		var pip: Button = _pips[action]
-		var clash: bool = Settings.clashes(action)
-		tangled = tangled or clash
+		var overlap: Settings.Overlap = Settings.overlap_of(action)
+		worst = maxi(worst, overlap) as Settings.Overlap
 		pip.text = "…" if action == _listening else Settings.label_for(action)
-		pip.theme_type_variation = &"Listening" if action == _listening \
-				else (&"Warned" if clash else &"")
+		if action == _listening:
+			pip.theme_type_variation = &"Listening"
+		elif overlap == Settings.Overlap.CONFLICT:
+			pip.theme_type_variation = &"Warned"
+		else:
+			pip.theme_type_variation = &"Shared" if overlap == Settings.Overlap.SHARED else &""
 	if _listening != &"":
 		note.text = tr(LISTEN_NOTE) % tr(Settings.NAMES.get(_listening, String(_listening)))
+	elif worst == Settings.Overlap.CONFLICT:
+		note.text = tr(CLASH_NOTE)
 	else:
-		note.text = tr(CLASH_NOTE) if tangled else tr(CALM_NOTE)
+		note.text = tr(SHARED_NOTE) if worst == Settings.Overlap.SHARED else tr(CALM_NOTE)
 	pass
 
 # =================================================================================================

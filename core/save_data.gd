@@ -176,6 +176,23 @@ func wear_ring(one: Character, item: Item) -> bool:
 		return false
 	return one.wear(item)
 
+# Puts a ring into one of a Character's five ring slots, from the bag or off whoever wears it:
+# into the next free slot when the one chosen is empty, or in the place of the ring worn there,
+# which goes back to the bag. Refuses a ring they wear already, and a slot there is not.
+func wear_ring_at(one: Character, item: Item, slot: int) -> bool:
+	if item == null or item.slot() != Article.Slot.RING or one.rings.has(item) or slot < 0 \
+			or slot >= Character.RING_SLOTS:
+		return false
+	if slot >= one.rings.size():
+		return wear_ring(one, item)
+	var bearer: Character = bearer_of(item)
+	if bearer != null:
+		bearer.strip(item)
+	elif inventory.remove(item) == null:
+		return false
+	inventory.stow(one.swap_ring(slot, item))
+	return true
+
 # Takes one of a Character's rings off and back into the bag.
 func take_ring(one: Character, item: Item) -> bool:
 	if not one.strip(item):

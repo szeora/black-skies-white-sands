@@ -657,7 +657,7 @@ content_margin_top = 6.0
 content_margin_right = 6.0
 content_margin_bottom = 6.0
 bg_color = Color(0.92, 0.91, 0.92, 1)
-skew = Vector2(0.18, 0)
+anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wdm02"]
 content_margin_left = 6.0
@@ -665,7 +665,7 @@ content_margin_top = 6.0
 content_margin_right = 6.0
 content_margin_bottom = 6.0
 bg_color = Color(0.92, 0.91, 0.92, 1)
-skew = Vector2(0.18, 0)
+anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_acbep"]
 content_margin_left = 6.0
@@ -1289,6 +1289,8 @@ Row/styles/hover = SubResource("StyleBoxFlat_gi5y7")
 Row/styles/hover_pressed = SubResource("StyleBoxFlat_ib08m")
 Row/styles/normal = SubResource("StyleBoxFlat_ib08m")
 Row/styles/pressed = SubResource("StyleBoxFlat_ib08m")
+Shared/base_type = &"Button"
+Shared/colors/font_color = Color(0.96, 0.8, 0.3, 1)
 Sheet/base_type = &"PanelContainer"
 Sheet/styles/panel = SubResource("StyleBoxFlat_fte43")
 Signature/base_type = &"Label"

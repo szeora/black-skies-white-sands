@@ -7,9 +7,12 @@ extends MenuTab
 # listed too. The panel on the right shows all the while (MenuTab.keeps_panel) the item whose row
 # holds the focus: its picture (a labelled stand-in until it has one), its name and kind, what it
 # does, and its lore, which the list leaves out; then what can be done with it for whoever is
-# shown beside — a ring put on into the next of their five ring slots or taken off, a potion
-# drunk, a Tonic of Rebirth opening their respec (class, then archetype). Pressing a row steps
-# into the panel, which pauses the game (MenuTab.panel_wanted). Whoever is shown is picked on a
+# shown beside — a ring put on or taken off, a potion drunk, a Tonic of Rebirth opening their
+# respec (class, then archetype). Over a ring's button stand the five ring slots of whoever is
+# shown, to look at only, until "Put on" is pressed: then they alone take the keys, with the
+# button, now Cancel, and the one chosen takes the ring, into the next free slot when it is empty
+# or in the place of the ring worn there, which goes back to the bag. Pressing a row steps into
+# the panel, which pauses the game (MenuTab.panel_wanted). Whoever is shown is picked on a
 # reel the way Breath of the Wild turns its tabs: them in the middle, the one either side smaller
 # with the key that brings them in beside it, the party first and then everyone at the tower by
 # race, sliding along as it turns. Those left at the tower are in greys, as on the Party page.
@@ -28,6 +31,9 @@ const NEAR_FACE: float = 56.0
 const SLIDE_STEP: float = 68.0
 const SLIDE_TIME: float = 0.25
 const ROW_HIGH: float = 72.0
+const SLOT_SIDE: float = 72.0
+const SLOT_PICTURE: float = 56.0
+const PLACE_NOTE: String = "Choose a slot: an empty one, or a ring to swap it with."
 
 # -------------------------------------------------------------------------------------------------
 
@@ -56,6 +62,7 @@ var _reborn: Item = null
 var _kind: Vocation = null
 var _slide: Tween = null
 var _entered: bool = false
+var _placing: bool = false
 
 # =================================================================================================
 # METHODS
@@ -76,6 +83,7 @@ func turn_bearer(step: int) -> void:
 	_shown = order[posmod(order.find(_shown) + step, order.size())]
 	_reborn = null
 	_kind = null
+	_placing = false
 	refresh(_save_data)
 	AudioManager.play_press(AudioManager.PAGE_SOUND)
 	_slide_reel(step)
@@ -104,6 +112,7 @@ func shown() -> Character:
 # Shows someone on the reel.
 func show_bearer(one: Character) -> void:
 	_shown = one
+	_placing = false
 	refresh(_save_data)
 	pass
 
@@ -113,6 +122,7 @@ func choose(item: Item, bearer: Character = null) -> void:
 	_chosen = item
 	_reborn = null
 	_kind = null
+	_placing = false
 	if bearer != null:
 		_shown = bearer
 	if _entered:
@@ -176,6 +186,7 @@ func open_panel() -> void:
 # Steps back out to the item rows, the panel still showing the item.
 func close_panel() -> void:
 	_entered = false
+	_placing = false
 	_reborn = null
 	_kind = null
 	_paint_panel()
@@ -213,9 +224,16 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	pass
 
-# The focus keys turn the reel, and the pocket keys the pockets, at any time.
+# The focus keys turn the reel, and the pocket keys the pockets, at any time but while a ring's
+# slot is being chosen, when back only gives the choosing up.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
+		return
+	if _placing:
+		if event.is_action_pressed(&"cancel"):
+			get_viewport().set_input_as_handled()
+			AudioManager.play_press(&"back")
+			_set_placing(false)
 		return
 	if event.is_action_pressed(&"focus_right"):
 		turn_bearer(1)
@@ -381,24 +399,7 @@ func _build_deeds() -> void:
 		_build_rebirth()
 		return
 	if _chosen.slot() == Article.Slot.RING:
-		deeds.add_child(Widgets.text_in(tr("%s wears %d of %d rings") % [_shown.display_name,
-				_shown.rings.size(), Character.RING_SLOTS], &"Note"))
-		var wearer: Character = _wearer(_chosen)
-		if wearer == _shown:
-			deeds.add_child(_deed(tr("Take off %s") % _shown.display_name, func() -> void:
-					if _save_data.take_ring(_shown, _chosen):
-						AudioManager.play_press(&"unequip")
-					refresh(_save_data)))
-			return
-		if wearer != null:
-			deeds.add_child(Widgets.text_in(tr("Worn by %s") % wearer.display_name, &"Note"))
-		var wear: Button = _deed(tr("Put on %s") % _shown.display_name, func() -> void:
-				AudioManager.play_press(&"equip" if _save_data.wear_ring(_shown, _chosen)
-						else &"refuse")
-				refresh(_save_data))
-		wear.disabled = _shown.ring_room() <= 0
-		wear.tooltip_text = tr("Every ring slot is taken") if wear.disabled else ""
-		deeds.add_child(wear)
+		_build_ring_deeds()
 		return
 	var brew: Consumable = _chosen.article as Consumable
 	if brew == null or not brew.calm_use():
@@ -414,6 +415,102 @@ func _build_deeds() -> void:
 			_shown.recover(brew.restores, brew.amount * _chosen.tier)
 			_save_data.inventory.remove(_chosen)
 			refresh(_save_data)))
+	pass
+
+# What can be done with a ring for whoever is shown: their five ring slots over the button, to
+# look at, and Take off for one they wear or Put on for one they do not; once Put on is pressed,
+# the slots take the keys and the button reads Cancel.
+func _build_ring_deeds() -> void:
+	var wearer: Character = _wearer(_chosen)
+	if _placing:
+		deeds.add_child(Widgets.text_in(tr(PLACE_NOTE), &"Note"))
+	elif wearer != null and wearer != _shown:
+		deeds.add_child(Widgets.text_in(tr("Worn by %s") % wearer.display_name, &"Note"))
+	var slots: HBoxContainer = HBoxContainer.new()
+	slots.name = "Slots"
+	slots.add_theme_constant_override(&"separation", 8)
+	for index: int in range(Character.RING_SLOTS):
+		slots.add_child(_slot(index))
+	deeds.add_child(slots)
+	var pip: Button = null
+	if _placing:
+		pip = _deed(tr("Cancel"), _set_placing.bind(false))
+		AudioManager.give_sound(pip, &"back")
+	elif wearer == _shown:
+		pip = _deed(tr("Take off %s") % _shown.display_name, func() -> void:
+				if _save_data.take_ring(_shown, _chosen):
+					AudioManager.play_press(&"unequip")
+				refresh(_save_data))
+	else:
+		pip = _deed(tr("Put on %s") % _shown.display_name, _set_placing.bind(true))
+	deeds.add_child(pip)
+	if not _placing:
+		return
+	for index: int in range(slots.get_child_count()):
+		var slot: Button = slots.get_child(index) as Button
+		slot.focus_neighbor_left = slot.get_path_to(slots.get_child(maxi(index - 1, 0)))
+		slot.focus_neighbor_right = slot.get_path_to(slots.get_child(mini(index + 1,
+				slots.get_child_count() - 1)))
+		slot.focus_neighbor_top = NodePath(".")
+		slot.focus_neighbor_bottom = slot.get_path_to(pip)
+	for side: StringName in [&"focus_neighbor_left", &"focus_neighbor_right",
+			&"focus_neighbor_bottom"]:
+		pip.set(side, NodePath("."))
+	pip.focus_neighbor_top = pip.get_path_to(slots.get_child(0))
+	pass
+
+# One of the shown Character's five ring slots: the ring worn there as its picture, or a dash for
+# an empty one. It is only looked at until a slot is being chosen for a ring, when it takes the
+# keys and the pointer and pressing it puts the ring there.
+func _slot(index: int) -> Button:
+	var ring: Item = _shown.rings[index] if index < _shown.rings.size() else null
+	var pip: Button = Button.new()
+	pip.custom_minimum_size = Vector2.ONE * SLOT_SIDE
+	pip.theme_type_variation = &"SlotWorn" if ring != null else &"SlotEmpty"
+	pip.focus_mode = Control.FOCUS_ALL if _placing else Control.FOCUS_NONE
+	pip.mouse_filter = Control.MOUSE_FILTER_STOP if _placing else Control.MOUSE_FILTER_IGNORE
+	if ring == null:
+		pip.text = "—"
+		pip.tooltip_text = tr("An empty ring slot")
+	else:
+		var worn: PanelContainer = Widgets.item_picture(ring.article, SLOT_PICTURE)
+		pip.add_child(worn)
+		worn.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		pip.tooltip_text = "%s\n%s" % [ring.title(), tr(ring.article.blurb)]
+	AudioManager.give_sound(pip, AudioManager.SILENT)
+	pip.pressed.connect(_place.bind(index))
+	return pip
+
+# Starts choosing which of the five slots the chosen ring goes into, or gives it up: while it
+# lasts only the slots and Cancel can be reached, the rows, the pockets and the reel let be.
+func _set_placing(on: bool) -> void:
+	_placing = on
+	for nest: Node in [rows, tabs, reel]:
+		for part: Node in nest.find_children("*", "BaseButton", true, false):
+			(part as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE if on \
+					else Control.MOUSE_FILTER_STOP
+	for row: Node in rows.get_children():
+		if row is Button:
+			(row as Button).focus_mode = Control.FOCUS_NONE if on else Control.FOCUS_ALL
+	_build_deeds()
+	var slots: Node = deeds.get_node_or_null(^"Slots")
+	if on and slots != null:
+		(slots.get_child(mini(_shown.rings.size(), Character.RING_SLOTS - 1)) as Button) \
+				.grab_focus()
+	else:
+		Widgets.grab_first_focus(deeds)
+	pass
+
+# Puts the chosen ring into a slot of whoever is shown (SaveData.wear_ring_at()) and ends the
+# choosing.
+func _place(slot: int) -> void:
+	if not _placing:
+		return
+	AudioManager.play_press(&"equip" if _save_data.wear_ring_at(_shown, _chosen, slot)
+			else &"refuse")
+	_placing = false
+	refresh(_save_data)
+	Widgets.grab_first_focus.call_deferred(deeds)
 	pass
 
 # The respec a Tonic of Rebirth opens: pick a class, then one of its archetypes, then drink.

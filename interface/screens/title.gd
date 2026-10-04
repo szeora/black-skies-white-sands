@@ -121,6 +121,7 @@ func _ready() -> void:
 	FocusKeeper.watch(menu)
 	FocusKeeper.watch(saves)
 	browser.loaded.connect(_on_loaded)
+	PauseMenu.settings_window.visibility_changed.connect(_on_settings_shown)
 	browser.backed.connect(open_menu)
 	new_game.begun.connect(_on_begun)
 	new_game.dropped.connect(open_menu)
@@ -419,9 +420,22 @@ func _on_begun(record: Character, mode: SaveData.Difficulty) -> void:
 	_start()
 	pass
 
-# Opens the settings window.
+# Opens the settings page over the view.
 func _on_settings() -> void:
 	PauseMenu.open_settings()
+	pass
+
+# The settings page opening or closing over the menu: the menu and the title's words step aside
+# while it is up, so they do not show through it, and come back once it closes.
+func _on_settings_shown() -> void:
+	if _moment != Moment.MENU:
+		return
+	if PauseMenu.settings_window.visible:
+		menu.hide()
+		upper.hide()
+		lower.hide()
+	else:
+		open_menu()
 	pass
 
 # Quits the game.

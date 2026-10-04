@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: interface/panels/service.gd:93 interface/pause/tabs/inventory.gd:295
+#: interface/panels/service.gd:93 interface/pause/tabs/inventory.gd:313
 msgid "    worn by %s"
 msgstr ""
 
@@ -49,7 +49,7 @@ msgstr ""
 msgid "%d Power"
 msgstr ""
 
-#: interface/panels/service.gd:61 interface/world/hud.gd:49
+#: interface/panels/service.gd:61 interface/world/hud.gd:50
 msgid "%d Sora"
 msgstr ""
 
@@ -57,7 +57,7 @@ msgstr ""
 msgid "%d h %02d min played"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:154
+#: interface/pause/tabs/inventory.gd:164
 msgid "%d in the bag"
 msgstr ""
 
@@ -117,7 +117,7 @@ msgstr ""
 msgid "%s changes shape"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:421
+#: interface/pause/tabs/inventory.gd:518
 msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
 msgstr ""
 
@@ -157,7 +157,7 @@ msgstr ""
 msgid "%s spent"
 msgstr ""
 
-#: core/save_data.gd:267
+#: core/save_data.gd:284
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
@@ -175,10 +175,6 @@ msgstr ""
 
 #: battle/battle.gd:264
 msgid "%s uses %s, empowered,%s"
-msgstr ""
-
-#: interface/pause/tabs/inventory.gd:384
-msgid "%s wears %d of %d rings"
 msgstr ""
 
 #: actions/outcome.gd:134
@@ -393,7 +389,7 @@ msgstr ""
 msgid "Alchemist"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:23
+#: interface/pause/tabs/inventory.gd:26
 msgid "All"
 msgstr ""
 
@@ -411,6 +407,10 @@ msgstr ""
 
 #: characters/passives/companion.tres:10
 msgid "An animal fights at their side and walks beside the party. It takes no turns and is never a target; after every Action or Skill they land on one enemy, it bites that enemy."
+msgstr ""
+
+#: interface/pause/tabs/inventory.gd:474
+msgid "An empty ring slot"
 msgstr ""
 
 #: characters/passives/thornhide.tres:9
@@ -501,7 +501,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:64 interface/panels/new_game.tscn:73 interface/pause/tabs/inventory.gd:449 interface/saves/save_browser.gd:306
+#: core/settings.gd:82 interface/panels/new_game.tscn:73 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:546 interface/saves/save_browser.gd:306
 msgid "Back"
 msgstr ""
 
@@ -521,35 +521,35 @@ msgstr ""
 msgid "Bare stone, waiting to be furnished."
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Battle: Cancel"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Battle: Confirm"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Battle: Empower"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Battle: End Turn"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Battle: first entry"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Battle: fourth entry"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Battle: second entry"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Battle: third entry"
 msgstr ""
 
@@ -733,11 +733,11 @@ msgstr ""
 msgid "Campwaith"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:353
+#: interface/pause/tabs/inventory.gd:371
 msgid "Can be used in a fight"
 msgstr ""
 
-#: interface/widgets/confirm_box.tscn:64
+#: interface/pause/tabs/inventory.gd:437 interface/widgets/confirm_box.tscn:64
 msgid "Cancel"
 msgstr ""
 
@@ -765,15 +765,15 @@ msgstr ""
 msgid "Chill"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Choose"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:336
+#: interface/pause/tabs/inventory.gd:354
 msgid "Choose an item on the left"
 msgstr ""
 
-#: core/settings.gd:48
+#: core/settings.gd:49
 msgid "Circle"
 msgstr ""
 
@@ -805,7 +805,7 @@ msgstr ""
 msgid "Climb to the second floor"
 msgstr ""
 
-#: interface/panels/party.tscn:38 interface/panels/rest.tscn:41 interface/panels/service.tscn:46 interface/panels/tower.tscn:41 interface/pause/settings_window.tscn:62
+#: interface/panels/party.tscn:38 interface/panels/rest.tscn:41 interface/panels/service.tscn:46 interface/panels/tower.tscn:41
 msgid "Close"
 msgstr ""
 
@@ -813,7 +813,7 @@ msgstr ""
 msgid "Colossus"
 msgstr ""
 
-#: interface/settings/access.tscn:46
+#: interface/settings/access.tscn:45
 msgid "Colour vision"
 msgstr ""
 
@@ -825,7 +825,7 @@ msgstr ""
 msgid "Confluence"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:23
+#: interface/pause/tabs/inventory.gd:26
 msgid "Consumables"
 msgstr ""
 
@@ -837,7 +837,7 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
-#: interface/settings/access.tscn:62
+#: interface/settings/access.tscn:61
 msgid "Correction strength"
 msgstr ""
 
@@ -845,7 +845,7 @@ msgstr ""
 msgid "Corrects the whole screen, so colours a kind of colour blindness runs together stay apart."
 msgstr ""
 
-#: core/settings.gd:48
+#: core/settings.gd:49
 msgid "Cross"
 msgstr ""
 
@@ -893,7 +893,7 @@ msgstr ""
 msgid "Darkens creases and the places where things meet."
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Dash, hold to run"
 msgstr ""
 
@@ -1037,7 +1037,7 @@ msgstr ""
 msgid "Detonate"
 msgstr ""
 
-#: core/settings.gd:31
+#: core/settings.gd:32
 msgid "Deuteranopia (green-weak)"
 msgstr ""
 
@@ -1069,7 +1069,7 @@ msgstr ""
 msgid "Dreamer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:408
+#: interface/pause/tabs/inventory.gd:409
 msgid "Drink"
 msgstr ""
 
@@ -1237,10 +1237,6 @@ msgstr ""
 msgid "Every one of its saves is lost."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:400
-msgid "Every ring slot is taken"
-msgstr ""
-
 #: battle/intent.gd:86
 msgid "Everyone"
 msgstr ""
@@ -1341,7 +1337,7 @@ msgstr ""
 msgid "Game Over"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:23
+#: interface/pause/tabs/inventory.gd:26
 msgid "General"
 msgstr ""
 
@@ -1445,7 +1441,7 @@ msgstr ""
 msgid "High"
 msgstr ""
 
-#: interface/settings/access.tscn:93
+#: interface/settings/access.tscn:92
 msgid "Hit stop"
 msgstr ""
 
@@ -1553,7 +1549,7 @@ msgstr ""
 msgid "Intellect"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Interact"
 msgstr ""
 
@@ -1565,11 +1561,11 @@ msgstr ""
 msgid "Inventory"
 msgstr ""
 
-#: interface/settings/access.tscn:103
+#: interface/settings/access.tscn:102
 msgid "Invert camera left and right"
 msgstr ""
 
-#: interface/settings/access.tscn:108
+#: interface/settings/access.tscn:107
 msgid "Invert camera up and down"
 msgstr ""
 
@@ -1649,7 +1645,7 @@ msgstr ""
 msgid "Jul"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Jump"
 msgstr ""
 
@@ -1657,7 +1653,7 @@ msgstr ""
 msgid "Jun"
 msgstr ""
 
-#: interface/settings/access.tscn:98
+#: interface/settings/access.tscn:97
 msgid "Keep running after a dash"
 msgstr ""
 
@@ -1669,7 +1665,7 @@ msgstr ""
 msgid "Keeps them standing."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:23
+#: interface/pause/tabs/inventory.gd:26
 msgid "Key"
 msgstr ""
 
@@ -1677,7 +1673,7 @@ msgstr ""
 msgid "Knight"
 msgstr ""
 
-#: interface/settings/access.tscn:36
+#: interface/settings/access.tscn:35
 msgid "Language"
 msgstr ""
 
@@ -1801,7 +1797,7 @@ msgstr ""
 msgid "Malice"
 msgstr ""
 
-#: core/settings.gd:64 interface/pause/tabs/map.tscn:27
+#: core/settings.gd:82 interface/pause/tabs/map.tscn:27
 msgid "Map"
 msgstr ""
 
@@ -1901,7 +1897,7 @@ msgstr ""
 msgid "Mora"
 msgstr ""
 
-#: interface/settings/access.tscn:83
+#: interface/settings/access.tscn:82
 msgid "Motion and control"
 msgstr ""
 
@@ -1909,7 +1905,7 @@ msgstr ""
 msgid "Mount %d / %d"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Mount or change shape"
 msgstr ""
 
@@ -1925,7 +1921,7 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:416
+#: core/settings.gd:434
 msgid "Mouse %d"
 msgstr ""
 
@@ -1937,7 +1933,7 @@ msgstr ""
 msgid "Music"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:23
+#: interface/pause/tabs/inventory.gd:26
 msgid "Mystic"
 msgstr ""
 
@@ -1965,11 +1961,11 @@ msgstr ""
 msgid "New Save"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Next ally or tab"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Next pocket"
 msgstr ""
 
@@ -2005,7 +2001,7 @@ msgstr ""
 msgid "Nothing here yet"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:269
+#: interface/pause/tabs/inventory.gd:287
 msgid "Nothing in this pocket"
 msgstr ""
 
@@ -2017,7 +2013,7 @@ msgstr ""
 msgid "Nothing to be done here now."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:405
+#: interface/pause/tabs/inventory.gd:406
 msgid "Nothing to do with it here"
 msgstr ""
 
@@ -2077,7 +2073,7 @@ msgstr ""
 msgid "Open Palm"
 msgstr ""
 
-#: core/settings.gd:48
+#: core/settings.gd:49
 msgid "Options"
 msgstr ""
 
@@ -2105,19 +2101,19 @@ msgstr ""
 msgid "Pact"
 msgstr ""
 
-#: core/settings.gd:48
+#: core/settings.gd:49
 msgid "Pad down"
 msgstr ""
 
-#: core/settings.gd:48
+#: core/settings.gd:49
 msgid "Pad left"
 msgstr ""
 
-#: core/settings.gd:48
+#: core/settings.gd:49
 msgid "Pad right"
 msgstr ""
 
-#: core/settings.gd:48
+#: core/settings.gd:49
 msgid "Pad up"
 msgstr ""
 
@@ -2153,7 +2149,7 @@ msgstr ""
 msgid "Passives"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Pause"
 msgstr ""
 
@@ -2457,11 +2453,11 @@ msgstr ""
 msgid "Press any button to start"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Previous ally or tab"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Previous pocket"
 msgstr ""
 
@@ -2469,7 +2465,7 @@ msgstr ""
 msgid "Prism"
 msgstr ""
 
-#: core/settings.gd:31
+#: core/settings.gd:32
 msgid "Protanopia (red-weak)"
 msgstr ""
 
@@ -2489,7 +2485,7 @@ msgstr ""
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:395
+#: interface/pause/tabs/inventory.gd:445
 msgid "Put on %s"
 msgstr ""
 
@@ -2497,7 +2493,7 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Quick load"
 msgstr ""
 
@@ -2505,7 +2501,7 @@ msgstr ""
 msgid "Quick loaded."
 msgstr ""
 
-#: core/save_entry.gd:16 core/settings.gd:64
+#: core/save_entry.gd:16 core/settings.gd:82
 msgid "Quick save"
 msgstr ""
 
@@ -2613,7 +2609,7 @@ msgstr ""
 msgid "Rest and mend"
 msgstr ""
 
-#: interface/settings/keys.tscn:70
+#: interface/settings/keys.tscn:71
 msgid "Restore default keys"
 msgstr ""
 
@@ -2653,7 +2649,7 @@ msgstr ""
 msgid "Ring of Vigor"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:23
+#: interface/pause/tabs/inventory.gd:26
 msgid "Rings"
 msgstr ""
 
@@ -2749,7 +2745,7 @@ msgstr ""
 msgid "Scars: %s"
 msgstr ""
 
-#: interface/settings/access.tscn:88
+#: interface/settings/access.tscn:87
 msgid "Screen shake"
 msgstr ""
 
@@ -2773,7 +2769,7 @@ msgstr ""
 msgid "Second floor — bare stone, waiting to be furnished"
 msgstr ""
 
-#: interface/settings/access.tscn:27
+#: interface/settings/access.tscn:26
 msgid "Seeing"
 msgstr ""
 
@@ -2797,7 +2793,7 @@ msgstr ""
 msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, laying 1 Blood with every bite, and the target deals a quarter less to anyone but you."
 msgstr ""
 
-#: interface/pause/settings_window.tscn:26 interface/screens/title.gd:373
+#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:373
 msgid "Settings"
 msgstr ""
 
@@ -2809,7 +2805,7 @@ msgstr ""
 msgid "Shadows"
 msgstr ""
 
-#: core/settings.gd:48
+#: core/settings.gd:49
 msgid "Share"
 msgstr ""
 
@@ -2897,7 +2893,7 @@ msgstr ""
 msgid "Spent to empower an Action or a Skill. Comes back only on a Rest or with an item."
 msgstr ""
 
-#: core/settings.gd:48
+#: core/settings.gd:49
 msgid "Square"
 msgstr ""
 
@@ -3001,7 +2997,7 @@ msgstr ""
 msgid "Take level %d"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:388
+#: interface/pause/tabs/inventory.gd:440
 msgid "Take off %s"
 msgstr ""
 
@@ -3217,7 +3213,7 @@ msgstr ""
 msgid "Thornhide"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:351
+#: interface/pause/tabs/inventory.gd:369
 msgid "Tier %d"
 msgstr ""
 
@@ -3233,7 +3229,7 @@ msgstr ""
 msgid "Toriad"
 msgstr ""
 
-#: core/settings.gd:48
+#: core/settings.gd:49
 msgid "Touchpad"
 msgstr ""
 
@@ -3265,7 +3261,7 @@ msgstr ""
 msgid "Tremor"
 msgstr ""
 
-#: core/settings.gd:48
+#: core/settings.gd:49
 msgid "Triangle"
 msgstr ""
 
@@ -3277,7 +3273,7 @@ msgstr ""
 msgid "Trilinear"
 msgstr ""
 
-#: core/settings.gd:31
+#: core/settings.gd:32
 msgid "Tritanopia (blue-weak)"
 msgstr ""
 
@@ -3293,7 +3289,7 @@ msgstr ""
 msgid "Twilight"
 msgstr ""
 
-#: core/settings.gd:31
+#: core/settings.gd:32
 msgid "Typical"
 msgstr ""
 
@@ -3353,7 +3349,7 @@ msgstr ""
 msgid "Use an Item"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:412
+#: interface/pause/tabs/inventory.gd:413
 msgid "Use on %s"
 msgstr ""
 
@@ -3409,19 +3405,19 @@ msgstr ""
 msgid "Waits for the screen before showing a frame, so none is torn."
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Walk down"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Walk left"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Walk right"
 msgstr ""
 
-#: core/settings.gd:64
+#: core/settings.gd:82
 msgid "Walk up"
 msgstr ""
 
@@ -3533,11 +3529,11 @@ msgstr ""
 msgid "Woods grass"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:394
+#: interface/pause/tabs/inventory.gd:428
 msgid "Worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:355
+#: interface/pause/tabs/inventory.gd:373
 msgid "Worth %d Sora"
 msgstr ""
 
@@ -3669,7 +3665,7 @@ msgstr ""
 msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:412
+#: core/settings.gd:430
 msgid "unbound"
 msgstr ""
 

@@ -298,6 +298,15 @@ func strip(item: Item) -> bool:
 	rings.erase(item)
 	return true
 
+# Puts a ring in the place of the one worn in a slot and hands that one back; null when the slot
+# holds none or the ring is worn already.
+func swap_ring(slot: int, item: Item) -> Item:
+	if item == null or rings.has(item) or slot < 0 or slot >= rings.size():
+		return null
+	var old: Item = rings[slot]
+	rings[slot] = item
+	return old
+
 # How many more rings there is room for.
 func ring_room() -> int:
 	return RING_SLOTS - rings.size()

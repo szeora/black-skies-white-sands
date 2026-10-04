@@ -259,10 +259,11 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 			&"icon_hover_pressed_color", &"icon_focus_color", &"icon_disabled_color"]:
 		made.set_color(state, &"Portrait", Color.WHITE)
 	made.set_constant(&"icon_max_width", &"Portrait", 0)
-	for kind: StringName in [&"Warned", &"Listening"]:
+	var marks: Dictionary[StringName, Color] = {&"Warned": Palette.NIGHTMARE.lightened(0.2),
+			&"Shared": Palette.CAUTION, &"Listening": Palette.SORA}
+	for kind: StringName in marks:
 		made.set_type_variation(kind, &"Button")
-		made.set_color(&"font_color", kind, Palette.NIGHTMARE.lightened(0.2) if kind == &"Warned"
-				else Palette.SORA)
+		made.set_color(&"font_color", kind, marks[kind])
 	_button_kind(made, &"Card", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 0.0, 0.0, false),
 			_plate(kit, "lifted", 0.0, 0.0, false), StyleBoxEmpty.new())
 	_button_kind(made, &"Command", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 12.0, 8.0,
@@ -270,7 +271,7 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 	var hollow: StyleBoxFlat = _plate(kit, "plate", 6.0, 6.0, false)
 	hollow.bg_color = Color(hollow.bg_color, 0.55)
 	_button_kind(made, &"SlotEmpty", kit.slab, LABEL_SIZE, kit, hollow,
-			_plate(kit, "focus", 6.0, 6.0), _plate(kit, "focus", 6.0, 6.0))
+			_plate(kit, "focus", 6.0, 6.0, false), _plate(kit, "focus", 6.0, 6.0, false))
 	made.set_color(&"font_color", &"SlotEmpty", kit.second)
 	_button_kind(made, &"SlotWorn", kit.slab, LABEL_SIZE, kit, _plate(kit, "plate", 6.0, 6.0,
 			false), _plate(kit, "focus", 6.0, 6.0, false), _plate(kit, "focus", 6.0, 6.0, false))

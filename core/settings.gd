@@ -10,6 +10,7 @@ signal device_changed(pad: bool)
 # -------------------------------------------------------------------------------------------------
 
 enum Vision { TYPICAL, PROTANOPIA, DEUTERANOPIA, TRITANOPIA }
+enum Overlap { NONE, SHARED, CONFLICT }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -60,6 +61,23 @@ const STICK_PUSH: float = 0.5
 const STICK_LET_GO: float = 0.3
 
 const RENAMED_ACTIONS: Dictionary[StringName, StringName] = {&"slide": &"dash"}
+
+const IN_WORLD: int = 1
+const IN_MENUS: int = 2
+const IN_BATTLE: int = 4
+const EVERYWHERE: int = 7
+const USED_IN: Dictionary[StringName, int] = {
+	&"move_up": IN_WORLD | IN_BATTLE, &"move_down": IN_WORLD | IN_BATTLE,
+	&"move_left": IN_WORLD | IN_BATTLE, &"move_right": IN_WORLD | IN_BATTLE,
+	&"jump": IN_WORLD, &"dash": IN_WORLD, &"interact": IN_WORLD,
+	&"feature": IN_WORLD | IN_MENUS, &"select": IN_MENUS, &"cancel": IN_MENUS,
+	&"slot_1": IN_BATTLE, &"slot_2": IN_BATTLE, &"slot_3": IN_BATTLE, &"slot_4": IN_BATTLE,
+	&"battle_cancel": IN_BATTLE, &"battle_confirm": IN_BATTLE, &"empower": IN_BATTLE,
+	&"end_turn": IN_BATTLE, &"pause": EVERYWHERE, &"map": IN_WORLD | IN_MENUS,
+	&"quick_save": EVERYWHERE, &"quick_load": EVERYWHERE,
+	&"tab_left": IN_MENUS, &"tab_right": IN_MENUS,
+	&"focus_left": IN_MENUS | IN_BATTLE, &"focus_right": IN_MENUS | IN_BATTLE,
+}
 
 const NAMES: Dictionary[StringName, String] = {
 	&"move_up": "Walk up", &"move_down": "Walk down", &"move_left": "Walk left",
@@ -433,18 +451,25 @@ func _key_name(key: InputEventKey) -> String:
 		code = DisplayServer.keyboard_get_keycode_from_physical(code)
 	return OS.get_keycode_string(code)
 
-# Whether another bindable action already answers to the same event.
-func clashes(action: StringName) -> bool:
+# How an action's binding stands beside the others': alone on its key; sharing it with an action
+# used somewhere else (jumping in the world and ending a turn in a fight are both Space, and
+# never meet); or in conflict with one used in the same place (USED_IN), where one press would
+# mean two things.
+func overlap_of(action: StringName) -> Overlap:
 	var mine: InputEvent = bound_event(action)
 	if mine == null:
-		return false
+		return Overlap.NONE
+	var found: Overlap = Overlap.NONE
 	for other: StringName in BINDABLE:
 		if other == action:
 			continue
 		var theirs: InputEvent = bound_event(other)
-		if theirs != null and mine.is_match(theirs, false):
-			return true
-	return false
+		if theirs == null or not mine.is_match(theirs, false):
+			continue
+		if USED_IN.get(action, EVERYWHERE) & USED_IN.get(other, EVERYWHERE) != 0:
+			return Overlap.CONFLICT
+		found = Overlap.SHARED
+	return found
 
 # Drops every custom binding back to what the project defines.
 func reset_bindings() -> void:
