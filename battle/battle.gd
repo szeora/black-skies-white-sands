@@ -748,8 +748,7 @@ func _on_moved_on() -> void:
 		GameState.end_journey()
 		SceneManager.go_to(SceneManager.TITLE)
 		return
-	var home: bool = tale != null and tale.banished
-	SceneManager.go_to(SceneManager.TOWER if home else SceneManager.WORLD)
+	SceneManager.go_to(SceneManager.WORLD)
 	pass
 
 # Ends the acting ally's turn, from the End Turn button or the key.

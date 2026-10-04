@@ -125,7 +125,7 @@ func _check_rebirth(run: SaveData) -> void:
 
 # That the Party page offers an owed level as a choice of attribute and takes it.
 func _check_page(run: SaveData) -> void:
-	get_tree().change_scene_to_file("res://world/tower/tower.tscn")
+	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(10)
 	PauseMenu.open_page(&"party")
 	await _frames(2)

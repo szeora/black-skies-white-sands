@@ -137,7 +137,7 @@ msgstr ""
 msgid "%s is gone for good"
 msgstr ""
 
-#: world/npc_host.gd:100
+#: world/npc_host.gd:104
 msgid "%s joins you"
 msgstr ""
 
@@ -721,6 +721,10 @@ msgstr ""
 msgid "Call"
 msgstr ""
 
+#: world/tower/tower.gd:165
+msgid "Call the lift"
+msgstr ""
+
 #: characters/passives/summon.tres:9
 msgid "Calls a creature to stand as a fifth in the line and to follow the party. It takes its own turns with Actions of its own; its Life and attributes are half its Summoner's, and more with every level; it wears nothing the party gives it. If it falls it is gone until called again."
 msgstr ""
@@ -809,11 +813,7 @@ msgstr ""
 msgid "Cleric Action III"
 msgstr ""
 
-#: world/tower/tower.gd:75
-msgid "Climb to the second floor"
-msgstr ""
-
-#: interface/panels/party.tscn:38 interface/panels/rest.tscn:41 interface/panels/service.tscn:46 interface/panels/tower.tscn:41
+#: interface/panels/lift.tscn:36 interface/panels/party.tscn:38 interface/panels/rest.tscn:41 interface/panels/service.tscn:46 interface/panels/tower.tscn:41
 msgid "Close"
 msgstr ""
 
@@ -1297,6 +1297,10 @@ msgstr ""
 msgid "Flicker"
 msgstr ""
 
+#: interface/panels/lift.gd:34
+msgid "Floor %d"
+msgstr ""
+
 #: core/graphics.gd:28
 msgid "Fog"
 msgstr ""
@@ -1367,6 +1371,10 @@ msgstr ""
 
 #: actions/library/items/grenade_blast.tres:16 items/library/grenade.tres:8
 msgid "Grenade"
+msgstr ""
+
+#: interface/panels/lift.gd:31
+msgid "Ground Floor"
 msgstr ""
 
 #: interface/battle/glossary.gd:32
@@ -2549,10 +2557,6 @@ msgstr ""
 msgid "Raise the tower"
 msgstr ""
 
-#: world/tower/tower.gd:76
-msgid "Raise the tower to open the floor above"
-msgstr ""
-
 #: actions/library/archetypes/barbarian_rampage.tres:20 actions/library/archetypes/barbarian_rampage.tres:8 characters/archetypes/barbarian.tres:15
 msgid "Rampage"
 msgstr ""
@@ -2631,6 +2635,10 @@ msgstr ""
 
 #: interface/screens/result.gd:148
 msgid "Return to the title"
+msgstr ""
+
+#: world/tower/tower.gd:163
+msgid "Ride the lift"
 msgstr ""
 
 #: characters/passives/mounted.tres:9
@@ -2755,10 +2763,6 @@ msgstr ""
 
 #: world/tower/library/second.tres:7
 msgid "Second Floor"
-msgstr ""
-
-#: world/tower/loft.tscn:151
-msgid "Second floor — bare stone, waiting to be furnished"
 msgstr ""
 
 #: interface/settings/access.tscn:26
@@ -3009,11 +3013,11 @@ msgstr ""
 msgid "Takes the last stack off every ally, and restores 3 Life to each of them for every stack taken."
 msgstr ""
 
-#: world/npc.gd:41 world/tower/tower.gd:137
+#: world/npc.gd:41 world/tower/tower.gd:167
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:204
+#: world/overworld.gd:236
 msgid "Talk with %s"
 msgstr ""
 
@@ -3049,8 +3053,16 @@ msgstr ""
 msgid "The Forest"
 msgstr ""
 
+#: interface/panels/lift.tscn:24
+msgid "The Lift"
+msgstr ""
+
 #: world/overworld.gd:23
 msgid "The Mountains"
+msgstr ""
+
+#: interface/panels/lift.gd:33
+msgid "The Roof"
 msgstr ""
 
 #: world/overworld.gd:23
@@ -3137,10 +3149,6 @@ msgstr ""
 msgid "The share of every blow the bearer ignores."
 msgstr ""
 
-#: world/tower/tower.gd:202
-msgid "The stair is dark.  Raise the tower first."
-msgstr ""
-
 #: actions/library/archetypes/oracle_avert.tres:38
 msgid "The target gains Miasma 3: it deals 15% less damage."
 msgstr ""
@@ -3221,7 +3229,7 @@ msgstr ""
 msgid "Touchpad"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:119 world/overworld.gd:278
+#: interface/pause/tabs/map.gd:119 world/overworld.gd:308
 msgid "Tower"
 msgstr ""
 
@@ -3609,7 +3617,7 @@ msgstr ""
 msgid "no pins yet"
 msgstr ""
 
-#: core/save_manager.gd:276 core/save_manager.gd:281 interface/saves/save_browser.gd:144
+#: core/save_manager.gd:284 core/save_manager.gd:289 interface/saves/save_browser.gd:144
 msgid "nobody"
 msgstr ""
 

@@ -1,9 +1,10 @@
 class_name NpcHost
 extends Node
 
-# The talk with an NPC, wherever NPCs stand (the world, the tower's floors): the prompt when the
-# party walks up, the conversation, and then what the NPC does — a recruit joins, a healer, a
-# smith or a merchant opens its service — before the party is let go again.
+# The talk with an NPC, wherever NPCs stand (the world, the Tower's floors): what the prompt
+# offers when the party walks up (`cue()`, which the area shows), the conversation, and then
+# what the NPC does — a recruit joins, a healer, a smith or a merchant opens its service —
+# before the party is let go again.
 
 # =================================================================================================
 # ELEMENTS
@@ -56,7 +57,6 @@ func interact() -> bool:
 		return false
 	_talking = true
 	_player.freeze(PlayerBody.Hold.NPC)
-	_hud.prompt("")
 	guest.face(_player.global_position)
 	_conversation.open(_save_data.leader(), guest.record, guest.record.talk())
 	return true
@@ -65,14 +65,19 @@ func interact() -> bool:
 func busy() -> bool:
 	return _talking
 
+# What the prompt offers for the NPC the party stands by, or empty for none or while talking.
+func cue() -> String:
+	if _talking or guest == null or not is_instance_valid(guest):
+		return ""
+	return guest.cue()
+
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# Remembers the NPC the party walked up to and offers a talk.
+# Remembers the NPC the party walked up to.
 func _on_approached(npc: Npc) -> void:
 	guest = npc
-	_hud.prompt(npc.cue())
 	pass
 
 # Forgets the NPC the party walked away from.
@@ -80,7 +85,6 @@ func _on_departed(npc: Npc) -> void:
 	if guest != npc:
 		return
 	guest = null
-	_hud.prompt("")
 	pass
 
 # The talk is over: a recruit joins the roster (and the party when there is room), a healer,
@@ -115,9 +119,8 @@ func _on_served() -> void:
 	_release()
 	pass
 
-# Lets the party walk again and offers the talk again if they are still standing by.
+# Lets the party walk again.
 func _release() -> void:
 	_talking = false
 	_player.thaw(PlayerBody.Hold.NPC)
-	_hud.prompt(guest.cue() if guest != null and is_instance_valid(guest) else "")
 	pass

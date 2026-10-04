@@ -43,7 +43,8 @@ A fantasy RPG on a white-sand desert under a black sky.
   fourth **bursts** them all into a blow and a Condition at a level; a Nightmare's **poise** worn
   away, above all by bursting what it is weak to, **Breaks** it; a fall **scars**. Nothing is
   rolled but criticals, and there is no escape.
-- **Tower.** A 3D hall behind a fade, and a loft above it. Resting there refills
+- **Tower.** A building of ten floors standing in the world, walked into and up by its stairs
+  and a lift with no scene changing, after Elden Ring's (§16). Resting there refills
   every pool and mends every wound; there are no days and no omens (Roberto, October 2026:
   companions are found in the world, their quests done and then recruited). The party is chosen
   here.
@@ -62,11 +63,11 @@ not in GAME.md.
   core        GameState · SaveManager · SceneManager · AudioManager · Settings · PauseMenu
               SaveData (the save) · State/StateMachine
       |
-  interface   Title ──▶ Overworld (a Battle is staged inside it, then struck) ⇄ Tower ⇄ Loft
+  interface   Title ──▶ Overworld (a Battle is staged inside it, then struck; the Tower stands in it)
       |
   world       Terrain · Outcrops · Scatter · PlayerBody · FollowerGroup/Follower
               EnemyGroup · Npc · NpcHost · Pickup
-  world/tower TowerStation · Resident · TowerGrid, in a 3D hall
+  world/tower Tower · TowerBuilding · TowerLift · TowerStation · Resident, a building in the world
       |
   battle      Battle: Formation (two lineups) · TurnCycle · PlayerController · ActionRunner
               BattleCamera · Tactics · Intent · Encounter · BattleRequest/Result
@@ -86,15 +87,15 @@ autoloads; the world hosts a battle through three public pieces — `hosted`, `F
 `dismissed` signal — and never touches its internals.
 
 **Every scene runs standalone.** `battle.tscn` fights its exported `allies` against its exported
-`foes`; `overworld.tscn`, `tower.tscn` and `loft.tscn` call
-`GameState.start_run(GameState.new_run())` when no run exists. A battle run alone adds
+`foes`; `overworld.tscn` calls `GameState.start_run(GameState.new_run())` when no run exists,
+and a fresh run starts inside the Tower, so running the world is how the Tower is run. A battle run alone adds
 `world/night.tscn` (sky and moon) and a flat `Terrain` (`world/terrain/terrain.tscn` with no
 heightmap) itself; a hosted one borrows the world's. This is how everything is tested, and it is
 worth keeping.
 
 **The loop.** Title → who you are → World → walk up to recruits and packs → the fight, where it was
-met → ResultScreen → back to walking (or home, after a defeat) → tower door → Tower (party, rest) →
-World. The pause menu sits over all of it.
+met → ResultScreen → back to walking (or home, after a defeat) → through the Tower's door (party,
+rest, up its floors) → out again. The pause menu sits over all of it.
 
 ---
 
@@ -142,12 +143,11 @@ the authored libraries the New Game page and the tower ask for. **Saving**: `sav
 picture)`, `quick_save()`, `autosave(forced)` and `load_save(path)`; `can_save()` says whether the
 run may be saved now (a run going, no fight staged, no scene loading, and somewhere to name), and
 `place_name()` names where the party stands, from the scene's own `place()` (the overworld's
-region, `Overworld.PLACES`; the tower; the tower's upper floor — placeholder names). It counts
-the run's **play time** while a scene with a `place()` is up, under the pause menu too.
-**Crossing into another area saves on its own**: a door calls `cross_to(path)` instead of
-`SceneManager.go_to()`, and once `SceneManager.arrived` fires the run is autosaved; walking from one
-region of the world into another autosaves too, no sooner than `AUTOSAVE_GAP` (30 s) after the last,
-and so does a night's rest at the tower. Each call says what it does above itself in
+region, `Overworld.PLACES`, or "The Tower" while the party is inside it — placeholder names). It
+counts the run's **play time** while a scene with a `place()` is up, under the pause menu too.
+**Crossing into another area saves on its own**: walking over the Tower's threshold either way
+(`Overworld._cross_threshold()`) or from one region of the world into another autosaves, no sooner
+than `AUTOSAVE_GAP` (30 s) after the last, and so does a night's rest at the tower. Each call says what it does above itself in
 `core/game_state.gd`.
 
 ### SaveManager — `core/save_manager.gd`
@@ -191,9 +191,9 @@ and answering while they do: the world takes about 3.6 s to arrive, of which 0.6
 its first frame (shaders compiling); only the last three still hold the main thread; **a scene that cannot be loaded says so** on the black
 ("Could not load …", `FAILED_HOLD` 3 s) and pushes the error to the Output, rather than leaving
 the screen black. Routes:
-`TITLE`, `WORLD`, `TOWER`. `swap(rearrange)` fades out, calls `rearrange`, and fades back without changing scene
-— the world stages and strikes its fights with it — and waits its turn instead of dropping when a
-fade is already running. Signal: `arrived(path)`.
+`TITLE` and `WORLD` (the Tower is in the world, §16). `swap(rearrange)` fades out, calls
+`rearrange`, and fades back without changing scene — the world stages and strikes its fights with
+it — and waits its turn instead of dropping when a fade is already running.
 
 ### AudioManager — `core/audio_manager.gd`
 
@@ -376,7 +376,7 @@ window on a Retina Mac drew the 3D at 3414 × 1920, 19.9 ms a frame, which misse
 refresh.
 
 **`GameEnvironment` (`world/game_environment.gd`) is the one place a graphics option reaches the world.** It is the script on
-every `WorldEnvironment` (the shared night, the tower hall), holds an exported `lamp` and `hazy`, and
+every `WorldEnvironment` (the shared night), holds an exported `lamp` and `hazy`, and
 on `_ready` and on every `Settings.changed` pushes the options at the environment, the moon and
 the renderer (`apply_settings()`, the table above). The shadows' reach is a share of what the
 scene was authored with, and the haze is switched only where the scene had it (kept in the
@@ -1160,8 +1160,8 @@ brings it back.
 
 **In the world** a `Walker` is told what its Character's archetypes give it (`ways(mount,
 shape)`, from `ExplorationArea._muster(true)` for the leader and `FollowerGroup.form(leader, party,
-afield)` for the others; the tower and the loft form the trail without `afield`, so indoors the
-party is only its people, on foot). Told the same again it stays as it is, so a leader who got
+afield)` for the others; inside the Tower the trail is formed without `afield`, so indoors the
+party is only its people, on foot, §16). Told the same again it stays as it is, so a leader who got
 down, or took their shape, is not put back when the trail re-forms after a fight. `saddle()` puts it on a mount: `gait()` a quarter
 faster (not while swimming, when the mount swims under its rider no faster than a person), the jump a quarter higher, no dash and no slide, and `_reined()` in place of the grip —
 its way comes round toward where it is asked to go at `MOUNT_STEER` and its pace gathers and is
@@ -1356,9 +1356,9 @@ different member without a word. The sheet probe pins the numbers of `SaveData.D
 `overworld.tscn` is one 3D scene on a heightmap terrain (§15a); Roberto's terrain replaces the
 placeholder continent by replacing its files.
 
-**Every place the party walks is an `ExplorationArea`** (`world/exploration_area.gd`): the world
-(`Overworld`), the tower's hall (`Tower`) and its upper floor (`TowerLoft`) extend it. It holds
-what they all have — the `%Actors`, `%Player`, `%Followers`, `%Camera`, `%Hud`, `%Conversation`
+**Every place the party walks is an `ExplorationArea`** (`world/exploration_area.gd`): today only
+the world (`Overworld`) extends it, the Tower standing inside it (§16); a dungeon or another land
+would be another. It holds what each has — the `%Actors`, `%Player`, `%Followers`, `%Camera`, `%Hud`, `%Conversation`
 and `%Service` of the scene, the run (`_take_run()`, which starts a fresh one when the area is
 opened on its own from the editor), the party formed behind its leader (`_muster(afield)`, out in
 the world with their mounts, shapes and animals) and the NPCs' host (`_host_npcs()`) — and
@@ -1387,7 +1387,7 @@ World (Node3D)
 ├── DeepSeaGuard (world)             what rises against a swimmer out over the deep sea (§15a)
 ├── Camera (Camera3D, WorldCamera)   the low, turnable follow camera
 ├── Actors (Node3D)
-│   ├── Tower (StaticBody3D) + Gate (Station) + Home (Marker3D)
+│   ├── Tower (tower.tscn, §16) + Home (Marker3D, inside its door)
 │   ├── PlayerBody (CharacterBody3D)
 │   ├── FollowerGroup (Node3D)              spawns the followers
 │   ├── Pack1..5 (EnemyGroup)               Pack4 walks a route of Waypoint markers
@@ -1396,15 +1396,16 @@ World (Node3D)
 ├── Battle                           only while a fight is staged
 ├── Hud (WorldHud)                   Sora, the interact prompt, news, the corner map
 ├── Conversation                     the Hades-style talk (§17a)
-└── Overlay/Service (ServicePanel)   what an NPC does after the talk
+└── Overlay                          what an NPC does after the talk (Service), and the Tower's
+                                     panels: Muster, Forge, Berth and Lift (§16)
 ```
 
 - **`WorldCamera`** (`world/world_camera.gd`) frames the party **the way Elden Ring frames its
   rider**: behind and a little over the leader, looking past their head (`lift` 2.4 m over their
   feet) so they stand low on the screen with the world ahead of them, at a tilt of 14° over the
   horizon, a bearing of 45° to start, an arm of 13 m and a 55° lens. **One framing serves every
-  place** — the sands, the tower hall, the loft — read from `world/framing.tres` (`CameraFraming`),
-  so tuning it tunes them all; an optional `bounds` rectangle keeps its focus inside a room.
+  place** — the sands and the Tower's halls — read from `world/framing.tres` (`CameraFraming`), so
+  tuning it tunes them all; indoors its arm stops at the walls like at any other stone.
   **The player turns and tilts it** with **the mouse** (`MOUSE_TURN` 0.15° a pixel, `MOUSE_TILT`
   0.1°) or **the right stick** (`turn_left`/`turn_right`, `tilt_up`/`tilt_down`) at `TURN_RATE`
   (120° a second) and `TILT_RATE` (45°), easing there (`TURN_EASE`), the tilt held between
@@ -1620,11 +1621,12 @@ World (Node3D)
   sheet (GAME.md gives everyone one), a `role` and, for a merchant, its `stock`. A **recruit** joins
   the roster once spoken to, and is not placed again once the run has them; a **healer** takes scars
   away, a **smith** raises a ring's tier and a **merchant** sells, each through the `ServicePanel`
-  after the talk. **`NpcHost`** (`world/npc_host.gd`) is the one flow, shared by the world, the
-  hall and the loft: the prompt as the party walks up, the `Conversation`, then the recruit or the
-  service. It acts only on talks it started, so the hall's residents can share its `Conversation`.
-  **For this developmental phase no NPC stands in the world**: the Healer is in the tower hall,
-  the Smith and the Merchant in the loft, and every companion already on the roster (§13, §16).
+  after the talk. **`NpcHost`** (`world/npc_host.gd`) is the one flow for every NPC, the world's
+  and the Tower's: what the prompt offers as the party walks up (`cue()`, which the world shows,
+  §16), the `Conversation`, then the recruit or the service. It acts only on talks it started, so
+  the Tower's residents can share its `Conversation`. **For this developmental phase no NPC
+  stands in the open world**: the Healer is on the Tower's ground floor, the Smith and the
+  Merchant on the floor above, and every companion already on the roster (§13, §16).
 - **`Wildlife`** (`world/wildlife/`) keeps the small life of the world round the leader, stocked
   every `STOCK_EVERY` (0.5 s) a little way off where a spot suits it and let go once left well
   behind or fled, from a seeded generator: **flocks** (`Flock`) of bats over the green and gulls
@@ -2247,63 +2249,80 @@ horizon over a `WorldBoundaryShape3D`; that is what `battle.tscn` stands on when
 
 ## 16. The tower — `world/tower/`
 
-A 40 × 20 m hall on two floors, with four `TowerStation`s, the Healer (an `Npc` hosted by an
-`NpcHost`, as in the loft) and everyone on the roster who is not marching milling about as `Resident`s. The far walls (north and west) stand 6 m tall; the near two are low
-curbs so the camera sees in, the Hades way, while all four still keep the party in: the curbs
-collide at their own height, and the 6 m over them stands on the Barriers layer (`Rails`), which
-walkers bump into and the camera's arm passes, so the arm is never stopped short by a wall that is
-not drawn (the loft is built the same way). A dark interior
-`Environment` and one warm directional light replace the night. The same `PlayerBody`, `FollowerGroup` and
-`WorldCamera` walk it — the Eye closer (33 m) and held inside the hall by `bounds`. Residents are `Avatar`s
-tinted by class. **Nothing in the 3D scene answers the mouse** (`physics/common/enable_object_picking`
-is off in `project.godot`): the pointer is hidden while the party walks and belongs to the
-interface, so the card that once came up over a resident under it is gone (October 2026; it
-stuck on screen when the pause overlay was closed with the pointer over someone).
+**The Tower is a building standing in the world, after Elden Ring's** (Roberto, October 2026):
+walked into through its doorway, up by its staircases or its lift, and out again, **with no scene
+ever changing**. `Tower` (`world/tower/tower.tscn`) is one of the world's `Actors`, set down on
+the ground like any other prop; a new journey starts inside it, by its door
+(`Overworld._ready()`, `Home`).
 
-**Talking.** Each `Resident` has a 2 m `Near` sphere; walking into it offers "E    Talk to *name*"
-(a station, when both are in reach, wins). Interact freezes the PlayerBody, holds the resident facing
-him, and opens the `Conversation` with the leader and that Character's `talk()` (§17a); closing it
-lets both go.
+**The building** (`TowerBuilding`, `world/tower/tower_building.gd`) is a placeholder for Roberto's
+own meshes, assembled from **KayKit's Dungeon Remastered kit** (CC0, Kay Lousberg;
+`assets/models/buildings/kaykit/`, its licence beside it) on the kit's 4 m module: a square
+`SIDE` modules across (20 m), `FLOORS` (10) storeys of `STOREY` (8 m) each, so every hall has a high
+ceiling, and a roof deck behind a parapet over the last. The ground floor's south wall has the
+doorway; the walls have windows; every storey has **a staircase** up along one wall, the east and
+the west by turns (`stair_side()`, `stair_ends()`), the kit's stairs stretched to a 34° slope a
+walker climbs, each landing across the hall from where the next starts; and **a shaft** runs down
+the middle for the lift, railed on three sides. It builds itself as it enters the tree, in the
+editor too (`@tool`): one `MultiMeshInstance3D` for every piece of the kit, two lights to a hall,
+and **one `StaticBody3D` of boxes** (`body`, "Stone", on the World layer and in the group `stone`)
+that everything drawn hangs under, so a fight staged over it hides the whole building
+(`BattleSite.blockers()`). None of it is saved into the scene. Its static numbers are the plan the
+rest asks: `floor_height()`, `floor_at()`, `holds()` (inside the walls) and `walkable()` (solid
+floor: off the shaft, the stairs and the hole the flight from below comes up through).
+
+**The lift** (`TowerLift`, `world/tower/tower_lift.gd`) is an `AnimatableBody3D` riding the shaft,
+as Elden Ring's lifts do: a tile of the kit's stone with a ring of light round it, brightening while
+it moves. It stands at a floor (`stop`) until sent (`send()`), eases in and out of every ride, and
+says when it has `arrived`. It moves on the physics step (`sync_to_physics`), so whoever stands
+on it rides it, and it counts its own height, since such a body reads back its old position until
+the step has moved it. **From its deck** interact opens the `LiftPanel`
+(`interface/panels/lift.tscn`), one button a floor from the roof down, the one it stands at barred;
+**from the edge of its shaft** on another floor, interact calls it there.
+
+**Who stands where.** The ground floor holds the three stations (below) and **the Healer**; the
+floor above, **the Smith and the Merchant**, placeholder `Npc`s (their sheets in
+`characters/npcs/`) under `%Keepers`, adopted by the world's `NpcHost` (§15): the Smith raises a
+ring's tier, the Merchant sells potions, a grenade and the Tonic of Rebirth. They were to join
+through quests (roadmap §2); until quests exist they simply stand there. **Every floor is open in
+this phase**: raising the tower (`TowerPanel`) still counts its level and lists the floors it
+opens (`TowerFloor`, `world/tower/library/`), but no floor is barred by it yet.
+
+**Residents.** Everyone on the roster who is not marching stands about the tower as a `Resident`
+(`settle_folk()`, again whenever the party changes or after a rest), each on a post of its own: a
+2 m grid of solid floor clear of the stations and the keepers (`_posts()`), seeded from the
+roster's size so the tower stands the same way on a reload. A seed decides whether each **stays**
+or **walks about** near its post (`ROAM_ODDS` 0.4), never off solid floor of its own storey (the
+`fits` callable it is handed). Residents are `Avatar`s tinted by class. Each has a 2 m `Near`
+sphere; walking into it offers "Talk to *name*". Interact freezes the PlayerBody, holds the
+resident facing them, and opens the `Conversation` with the leader and that Character's `talk()`
+(§17a); closing it lets both go.
+
+**Indoors.** The world knows the party is inside while the leader stands within the walls
+(`Tower.holds()`), checked every physics step. Crossing the threshold either way
+(`Overworld._cross_threshold()`) re-forms the party — **on foot indoors**, only its people; with
+their mounts, shapes, animals and summons outside — plays the Tower's music and bed indoors and
+the region's outside, names the place "The Tower" in a save (`place()`) and **autosaves**, as
+crossing into another area does. The lift carries only the leader, so the party is formed round
+them again where it lets them off. The `WorldCamera`'s arm stops at the walls like at any other
+stone, so it never looks through them; prints and puffs are never left on built floors
+(`SandMarks`, which casts for stone under a foot).
+
+**One writer of the prompt.** The Tower says what interact would do where the leader stands
+(`cue()`: a station, "Ride the lift", "Call the lift", or a resident's talk) and does it
+(`interact()`), asking the world through signals for whatever needs a panel or a talk
+(`station_used`, `lift_wanted`, `talk_asked`, `lift_arrived`). The world shows the one prompt
+(`Overworld._show_prompt()`), in the order its interact does things: a relic, the Tower, an NPC
+(`NpcHost.cue()`), a companion's banter — so nothing that offers one clears another's.
 
 | Station | Opens | Does |
 | --- | --- | --- |
-| **PartyPanel** | `PartyPanel` panel | Choose who marches: leader + 3, the leader locked in |
-| **TowerPanel** | `TowerPanel` panel | Spend Sora to raise the tower; lists the floors it has opened |
-| **RestPanel** | `RestPanel` panel | Rest and mend — everyone's pools refilled and wounds mended (`GameState.rest()`), and the run saved by itself (there is no Save button here; saving lives on the System page) |
-| **Gate** | — | Back to the desert |
+| **Muster** | `PartyPanel` panel | Choose who marches: leader + 3, the leader locked in |
+| **Forge** | `TowerPanel` panel | Spend Sora to raise the tower; lists the floors it has opened |
+| **Berth** | `RestPanel` panel | Rest and mend — everyone's pools refilled and wounds mended (`GameState.rest()`), and the run saved by itself (there is no Save button here; saving lives on the System page) |
 
 **There are no days and no omens** (taken out October 2026): resting only mends
 (`SaveData.rest_everyone()`), and a companion joins from the world, after their quest.
-
-**The floor above is a scene, not a climb.** Walking the party up a ramp inside one room fought the
-camera, the walls and the mouse picking at every turn, so the **stair is a door**: a fifth `TowerStation`
-(`Sort.STAIR`) on the hall's grid that travels to `world/tower/loft.tscn` (`SceneManager.LOFT`), and an
-identical plinth up there that brings you back. `GameState.doorway` remembers which door you came
-through, so arriving in the hall puts the party beside the stair rather than at the entrance. The
-plinth's own words are the gate: below `Tower.UPPER_LEVEL` (2) it reads "Raise the tower to open the
-floor above" and refuses, and `_open_floors()` re-letters it the moment the TowerPanel lifts a level.
-`TowerLoft` (`world/tower/loft.gd`) is a small scene of its own — the same `PlayerBody`, `FollowerGroup`, `WorldCamera` and
-`WorldHud`, one station, bare stone and a sign — so furnishing it later is scene work, not geometry
-surgery. **The Smith and the Merchant stand up there** as placeholder `Npc`s (their sheets in
-`characters/npcs/`), talked to through the same `NpcHost` as the world's (§15): the Smith raises a
-ring's tier, the Merchant sells potions, a grenade and the Tonic of Rebirth. They were to join
-through quests (roadmap §2); until quests exist they simply stand there.
-
-**The hall is on a grid, and the grid is invisible.** `TowerGrid` (`world/tower/tower_grid.gd`) is the one place the
-tower's `CELL` (2 m) lives: `snap()`, `cell_of()`, `within()` and `posts()`. A cell is
-**centred** on a multiple of the cell size, so every station, the stair, the gate and the commander's
-start land exactly on one (the tower probe asserts it), and `TowerGrid.posts()` lays out the residents'
-places two cells in from the walls, skipping anything within `KEEP_CLEAR` of a plinth. Nothing draws
-it — it is a placing rule, not decoration. This is the bed for the decorating feature later: objects
-will land on the same cells.
-
-**Residents keep a post and a habit.** Each one is handed a grid post of its own (`Resident.setup`),
-and a seed decides whether it **stays** there or **walks about** near it (`ROAM_ODDS 0.4`, seeded
-from the roster's size, so the tower stands the same way on a reload). A resident that stays faces the middle of the hall; one that roams wanders within
-`ROAM_REACH` and never leaves the grid.
-
-**Facilities** (`TowerFloor`) are floors the tower opens at a level: Second (2), Third (3), Fourth (4) —
-placeholders waiting for what goes in them.
 
 ---
 
@@ -2319,12 +2338,13 @@ placeholders waiting for what goes in them.
 | `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: name and Life, the Life bar, Power in discs and Essence in stars (the spent ones hollow; darker on the white card of the ally whose turn it is, `Pips` darkening a tint on a light ground; those the card looked at, or the one held, would spend flashing quickly (`FLASH_PERIOD` 0.75 s) toward a dark red on that white card, toward moonlight on a dark one, `PartyCards.preview_cost()`, `Pips.show_spending()`), the Guard, and the same badges and chips. The watched ally's card leads at the right edge at full size, on the sand; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). A red band over a card names every foe whose declared intent falls on that ally ("Targeted by Husk, Wraith"). A card is how the mouse aims at an ally: banded faintly in the aim's gold when it can be aimed at, fully under the pointer |
 | The aim | Battle (`BattleHud._on_picked`) | Once an action is taken up the command screen steps aside whole: only the aim is left — the lit targets, the mark on the chest of whoever it lands on, and along the foot its keys, named for the device in hand ("A and D choose the target    E or 1 again to confirm    Q to go back"). Nothing previews what the action will do. Down brings the page back, as it was |
 | Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Aeron defies!") |
-| `WorldHud` | World, tower, loft | The Sora at the bottom right (a gold coin and the figure), the prompt box (`prompt()`: **the interact key on its pill** beside what it does, the words for the device in hand; a prompt that is no interaction, the dark stair's, has no pill), a news line ("Gwendolyn joins you"), the corner map, and **the notices of what was just taken** at the bottom left (`notice_item()`: every one `NOTICE_WIDE` 440 px wide, the article's picture, or its stand-in, `Widgets.item_picture()`, then its name and how many on one line; one under the other, each fading after `NOTICE_HOLD` 3 s). **No day and no count of what is carried** (Roberto, October 2026). While the pause menu is open the map and the Sora stand over its overlay (`PauseMenu.shown`, the HUD's `layer` raised over it), and step aside whenever a page or a panel covers the screen (`PauseMenu.covered`) |
+| `WorldHud` | World, Tower | The Sora at the bottom right (a gold coin and the figure), the prompt box (`prompt()`: **the interact key on its pill** beside what it does, the words for the device in hand; the world is its one writer, §16), a news line ("Gwendolyn joins you"), the corner map, and **the notices of what was just taken** at the bottom left (`notice_item()`: every one `NOTICE_WIDE` 440 px wide, the article's picture, or its stand-in, `Widgets.item_picture()`, then its name and how many on one line; one under the other, each fading after `NOTICE_HOLD` 3 s). **No day and no count of what is carried** (Roberto, October 2026). While the pause menu is open the map and the Sora stand over its overlay (`PauseMenu.shown`, the HUD's `layer` raised over it), and step aside whenever a page or a panel covers the screen (`PauseMenu.covered`) |
 | `ResultScreen` | Battle (`interface/screens/result.gd`) | Laid over the closing shot: the verdict (Victory, Defeat or Game Over) large across the top in the `Signature` face, written out letter by letter, the rounds, foes down and fallen under it; at the foot a `Pane` board — the party level and its experience bar (`GaugeExperience`), filling from what the party held to what the win gave and rolling over every level reached, which it announces; the Sora and the spoils; every scar, loss and what became of the Dreamer — and the key that moves on in a row of its own beneath it all, so nothing can run under it. A press while the bar fills finishes it; the next moves on |
 | `PartyPanel` / `TowerPanel` / `RestPanel` | Tower | Party, upgrades, rest |
-| `ServicePanel` | World, loft (`interface/panels/service.gd`) | What an NPC does after the talk: the Healer lists the scarred and heals them, the Smith lists every ring with what raising it costs, the Merchant lists its stock with prices |
+| `LiftPanel` | Tower (`interface/panels/lift.gd`) | The floors the lift can be sent to, from the roof down, the one it stands at barred (§16) |
+| `ServicePanel` | World, Tower (`interface/panels/service.gd`) | What an NPC does after the talk: the Healer lists the scarred and heals them, the Smith lists every ring with what raising it costs, the Merchant lists its stock with prices |
 | `NewGamePanel` | Title | Name, class, one of its six archetypes, portrait, difficulty (Dawn, Twilight, Dusk with its line), and the resulting sheet |
-| `Conversation` | Tower, world, loft | The Hades-style dialogue (§17a) |
+| `Conversation` | World, Tower | The Hades-style dialogue (§17a) |
 | `WorldMap` | World HUD, Map page (`interface/world/map.gd`) | The aerial sheet with marks and pins |
 | `PauseMenu` | Everywhere | The overlay over the running world; three pages docked on its left, two whole pages |
 | `SettingsWindow` | Title only | The same settings pages for a game that has not begun, **as a whole page laid out the way System is** (Roberto, October 2026): its name at the top left, its tab row centred between its keys, the pages in the settings' shared column, the focus on the tab as it opens, and Back along the foot on a button the pointer can press (back closes it) |
@@ -2518,8 +2538,7 @@ designer can edit; choices, flags and quests are the next step (roadmap §2).
 - **`Character.greeting`** is a Character's own dialogue; `talk()` falls back to
   `dialogue/library/greeting.tres`, a **placeholder** three-line greeting every companion and NPC
   shares until Roberto writes theirs. `epithet()` is the cognomen, or the calling when there is
-  none. A talk is opened by a tower `Resident` or, in the world and the loft, by an `Npc` through
-  `NpcHost` (§15).
+  none. A talk is opened by a tower `Resident` or by an `Npc` through `NpcHost` (§15).
 
 **The look is Hades'.** `Conversation` (a `CanvasLayer`) draws the words in a box in the middle
 of the foot of the screen, narrower than it, so the two figures stand in full view at either side,
@@ -2719,8 +2738,7 @@ the code and the data is the source language, and no translation ships yet. The 
 - **Palette.** The interface's own colours are `Palette` (§17); the world's are these. Deep sky `(0.02, 0.01, 0.04)`, near-white sand `(0.92, 0.91, 0.92)` shading to
   `(0.84, 0.83, 0.85)`, a cool moon `(0.94, 0.95, 1.0)` and a violet fill `(0.62, 0.56, 0.86)` over a
   pale violet ambient `(0.72, 0.72, 0.86)`, a light violet-grey rock `(0.64, 0.60, 0.68)`, purple
-  water, the tower hall a warm
-  interior, target glow `(1.0, 0.84, 0.40)`. The mountains' earth is a light grey
+  water, target glow `(1.0, 0.84, 0.40)`. The mountains' earth is a light grey
   (`earth_tint`), the forest's leaves and floor bright greens, its rock and cliffs a pale, faintly
   warm limestone; the white desert stays the whitest thing on the map.
 - **Models.** Every body — battle units, the PlayerBody, followers, a pack's figures, residents, the
@@ -2886,7 +2904,7 @@ Every number here exists to be overwritten.
 | The deep sea's guard | Hunts over sea deeper than 17 m; strikes after 4 s; circles from 10 m in to 5 m; sinks away twice as fast |
 | A pack | Sees 12 m in a 120° cone; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; touches at 1.6 m; figures in a wedge 2 m apart |
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
-| The continent / tower hall | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / 40 × 20 m |
+| The continent / the Tower | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / 20 m square, ten storeys of 8 m, stairs at 34°, the lift at 6 m/s easing over its last 2 m |
 | Exploration camera | 14° over the horizon, 45° around to start, 13 m back (5 m at the lowest tilt, a quarter longer looking down), FOV 55°, looking 2.4 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.2 m ball swept from the leader's head (1.6 m over their feet), drawn in against anything solid at once and let out at 2 a second, looking 2.4 m over their feet at full reach and at their head as it comes in, the leader faded only under 0.2 m, never under water by 0.25 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
@@ -2968,8 +2986,8 @@ class, archetype and trait tree, and stand an `Npc` with it
 as `record` and the RECRUIT role wherever it should be met. Saves relink it by `id`.
 
 **An NPC.** Its sheet in `characters/npcs/`, then an `Npc` (`world/npc.tscn`) with it as `record`
-and a role — a merchant with its `stock` — in the world or the loft. The world and the loft already
-host whatever `Npc` stands in their `Actors`.
+and a role — a merchant with its `stock` — in the world's `Actors` or the Tower's `Keepers`. The
+world hosts whatever `Npc` stands in either.
 
 **A foe.** A `Nightmare` in `characters/nightmares/` with a `Tactics` brain, an `Encounter` in
 `world/library/` listing it, then an `EnemyGroup` (`world/enemy_group.tscn`) in `overworld.tscn` with
@@ -2981,9 +2999,10 @@ unique `key` pointing at it.
 
 **A floor.** A `.tres` in `world/tower/library/`, then its key in `GameState.ROOMS`.
 
-**A tower station.** An instance of `world/tower/tower_station.tscn` under `Actors`, a new `TowerStation.Kind`, and a branch
-in `Tower._on_interacted()`; a panel is a `PanelContainer` scene with `open(save_data)` and a `closed`
-signal.
+**A tower station.** An instance of `world/tower/tower_station.tscn` under the Tower's `Stations`,
+a new `TowerStation.Kind`, and a branch in `Overworld._on_station()` that opens its panel, a
+`PanelContainer` scene under the world's `Overlay` with `open(save_data)` and a `closed` signal
+(wired to `_shut()` in `Overworld._wire_tower()`).
 
 **A pause page.** A scene whose root extends `MenuTab` with a `key`, a `title` and a
 `refresh(save_data)` override, instanced under `Root/Frame/Pages` in `pause.tscn`. The strip and cycling
@@ -3262,17 +3281,17 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   people in its own colour, a Druid taking their shape at the feature key and outrunning their
   own pace, and none of it without the archetype;
   and the deep sea's guard striking a swimmer and the party coming round in the shallows.
-- **tower** — a new run marching four and every other companion waiting in the hall, door and station
-  prompts, the party mustering on the floor, only its people and on foot (no mount, no animal
-  indoors), the whole roster in the PartyPanel, the party cap and
-  the locked leader, a stood-down marcher waiting at the tower in their colours, residents on the
-  grid, nothing answering the mouse, a talk with the Dreamer on the left and the guest on the right
-  (no portrait on its plate, the name and the cognomen centred, its keys named), the Healer
-  in the hall offering her talk and then her service and taking a scar, the Eye held
-  inside the hall, raising the tower for Sora and opening the stair, the party walking up and down
-  it; up there the Merchant's talk opening the shop and a purchase paid for, a ring put on and
-  raised a tier by the Smith; resting healing and bringing nobody, the autosave, and leaving by
-  the gate.
+- **tower** — the Tower standing in the world with no scene ever changing: a new run starting
+  inside it by its door on its stone floor, the party only its people and on foot, every other
+  companion standing about it on solid floor; the muster station's prompt and the whole roster in
+  the PartyPanel, the party cap and the locked leader, a stood-down marcher waiting in the tower in
+  their colours; a talk with the Dreamer on the left and the guest on the right; the Healer on the
+  ground floor offering her talk, then her service, taking a scar; raising the tower for Sora;
+  resting healing and offering no save of its own; the lift ridden from its deck to the floor picked
+  on its panel, the party re-formed up there, and called from the edge of its shaft; the Merchant's
+  shop and the Smith's raise on the floor above; the ground floor's staircase walked up, the camera
+  kept inside the walls; and out through the doorway, the party as it is outside and the journey
+  saved on its own.
 
 Traps this project has already hit are listed in the `godot-developer` skill's
 `.claude/skills/godot-developer/references/godot-traps.md`; the ones that bit here were nested enums shadowed by global classes
@@ -3374,8 +3393,8 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
                           placeholder_world.gd (the script that writes it)
              library/     wisps  husks  wraiths  warband  golems  leviathan (.tres, the
                           encounters)
-             tower/       tower.gd/.tscn  loft.gd/.tscn  tower_station.gd/.tscn
-                          resident.gd/.tscn  tower_floor.gd  tower_grid.gd
+             tower/       tower.gd/.tscn  tower_building.gd  tower_lift.gd
+                          tower_station.gd/.tscn  resident.gd/.tscn  tower_floor.gd
                           library/  second.tres  third.tres  fourth.tres
 interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_keeper.gd
              widgets/ (Pips, Badge, PromptButton, KeyCap)  marks/ (the theme's SVG shapes)

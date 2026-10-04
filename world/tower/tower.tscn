@@ -1,232 +1,70 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://world/tower/tower.gd" id="1_tower"]
-[ext_resource type="PackedScene" path="res://world/tower/tower_station.tscn" id="2_station"]
-[ext_resource type="PackedScene" path="res://world/player_body.tscn" id="3_commander"]
-[ext_resource type="PackedScene" path="res://interface/world/hud.tscn" id="4_trail"]
-[ext_resource type="PackedScene" path="res://interface/panels/party.tscn" id="6_muster"]
-[ext_resource type="PackedScene" path="res://interface/panels/tower.tscn" id="7_forge"]
-[ext_resource type="PackedScene" path="res://interface/panels/rest.tscn" id="8_berth"]
-[ext_resource type="Script" path="res://world/follower_group.gd" id="9_parade"]
-[ext_resource type="Script" path="res://world/world_camera.gd" id="10_eye"]
-[ext_resource type="PackedScene" path="res://interface/dialogue/conversation.tscn" id="11_conversation"]
-[ext_resource type="Script" path="res://world/game_environment.gd" id="12_vista"]
-[ext_resource type="PackedScene" path="res://world/npc.tscn" id="13_npc"]
-[ext_resource type="Resource" path="res://characters/npcs/healer.tres" id="14_healer"]
-[ext_resource type="PackedScene" path="res://interface/panels/service.tscn" id="15_service"]
-
-[sub_resource type="Environment" id="Environment_hall"]
-background_mode = 1
-background_color = Color(0.05, 0.04, 0.07, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.96, 0.9, 0.86, 1)
-ambient_light_energy = 0.5
-ssao_enabled = true
-ssao_radius = 1.5
-ssao_intensity = 2.0
-ssao_power = 1.5
-glow_enabled = true
-glow_intensity = 0.4
-glow_bloom = 0.1
-glow_blend_mode = 1
-glow_hdr_threshold = 0.95
-tonemap_mode = 3
-tonemap_white = 1.2
-adjustment_enabled = true
-adjustment_contrast = 1.05
-adjustment_saturation = 1.08
-
-[sub_resource type="BoxShape3D" id="Shape_floor"]
-size = Vector3(40, 1, 20)
-
-[sub_resource type="PlaneMesh" id="Mesh_floor"]
-size = Vector2(40, 20)
-
-[sub_resource type="StandardMaterial3D" id="Paint_floor"]
-albedo_color = Color(0.4, 0.34, 0.46, 1)
-roughness = 1.0
-
-[sub_resource type="BoxShape3D" id="Shape_long"]
-size = Vector3(42, 6, 1)
-
-[sub_resource type="BoxShape3D" id="Shape_short"]
-size = Vector3(1, 6, 20)
-
-[sub_resource type="BoxShape3D" id="Shape_curb_long"]
-size = Vector3(42, 0.5, 1)
-
-[sub_resource type="BoxShape3D" id="Shape_curb_short"]
-size = Vector3(1, 0.5, 20)
-
-[sub_resource type="BoxMesh" id="Mesh_long"]
-size = Vector3(42, 6, 1)
-
-[sub_resource type="BoxMesh" id="Mesh_short"]
-size = Vector3(1, 6, 20)
-
-[sub_resource type="BoxMesh" id="Mesh_curb_long"]
-size = Vector3(42, 0.5, 1)
-
-[sub_resource type="BoxMesh" id="Mesh_curb_short"]
-size = Vector3(1, 0.5, 20)
-
-[sub_resource type="StandardMaterial3D" id="Paint_wall"]
-albedo_color = Color(0.22, 0.18, 0.28, 1)
-roughness = 1.0
+[ext_resource type="Script" path="res://world/tower/tower_building.gd" id="2_building"]
+[ext_resource type="Script" path="res://world/tower/tower_lift.gd" id="3_lift"]
+[ext_resource type="PackedScene" path="res://world/tower/tower_station.tscn" id="4_station"]
+[ext_resource type="PackedScene" path="res://world/npc.tscn" id="5_npc"]
+[ext_resource type="Resource" path="res://characters/npcs/healer.tres" id="6_healer"]
+[ext_resource type="Resource" path="res://characters/npcs/smith.tres" id="7_smith"]
+[ext_resource type="Resource" path="res://characters/npcs/merchant.tres" id="8_merchant"]
+[ext_resource type="Resource" path="res://items/library/life_potion.tres" id="9_potion"]
+[ext_resource type="Resource" path="res://items/library/power_potion.tres" id="10_power"]
+[ext_resource type="Resource" path="res://items/library/essence_potion.tres" id="11_essence"]
+[ext_resource type="Resource" path="res://items/library/grenade.tres" id="12_grenade"]
+[ext_resource type="Resource" path="res://items/library/rebirth_tonic.tres" id="13_tonic"]
+[ext_resource type="Script" path="res://items/article.gd" id="14_article"]
 
 [node name="Tower" type="Node3D"]
 script = ExtResource("1_tower")
 
-[node name="Air" type="WorldEnvironment" parent="." node_paths=PackedStringArray("lamp")]
-environment = SubResource("Environment_hall")
-script = ExtResource("12_vista")
-lamp = NodePath("../Light")
-hazy = false
-
-[node name="Light" type="DirectionalLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 0)
-rotation_degrees = Vector3(-60, 20, 0)
-light_color = Color(1, 0.88, 0.74, 1)
-light_energy = 0.8
-shadow_enabled = true
-
-[node name="Camera" type="Camera3D" parent="."]
+[node name="Building" type="Node3D" parent="."]
 unique_name_in_owner = true
-current = true
-script = ExtResource("10_eye")
-bounds = Rect2(-16, -9, 46, 18)
+script = ExtResource("2_building")
 
-[node name="Hall" type="Node3D" parent="."]
+[node name="Lift" type="AnimatableBody3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_lift")
 
-[node name="Floor" type="StaticBody3D" parent="Hall" groups=["stone"]]
-
-[node name="Base" type="CollisionShape3D" parent="Hall/Floor"]
-position = Vector3(0, -0.5, 0)
-shape = SubResource("Shape_floor")
-
-[node name="Tiles" type="MeshInstance3D" parent="Hall/Floor"]
-mesh = SubResource("Mesh_floor")
-surface_material_override/0 = SubResource("Paint_floor")
-
-[node name="Walls" type="StaticBody3D" parent="Hall"]
-
-[node name="Side1" type="CollisionShape3D" parent="Hall/Walls"]
-position = Vector3(0, 3, -10.5)
-shape = SubResource("Shape_long")
-
-[node name="Side2" type="CollisionShape3D" parent="Hall/Walls"]
-position = Vector3(20.5, 0.25, 0)
-shape = SubResource("Shape_curb_short")
-
-[node name="Side3" type="CollisionShape3D" parent="Hall/Walls"]
-position = Vector3(0, 0.25, 10.5)
-shape = SubResource("Shape_curb_long")
-
-[node name="Side4" type="CollisionShape3D" parent="Hall/Walls"]
-position = Vector3(-20.5, 3, 0)
-shape = SubResource("Shape_short")
-
-[node name="Rails" type="StaticBody3D" parent="Hall"]
-collision_layer = 16
-collision_mask = 0
-
-[node name="Rail1" type="CollisionShape3D" parent="Hall/Rails"]
-position = Vector3(20.5, 3, 0)
-shape = SubResource("Shape_short")
-
-[node name="Rail2" type="CollisionShape3D" parent="Hall/Rails"]
-position = Vector3(0, 3, 10.5)
-shape = SubResource("Shape_long")
-
-[node name="North" type="MeshInstance3D" parent="Hall/Walls"]
-position = Vector3(0, 3, -10.5)
-mesh = SubResource("Mesh_long")
-surface_material_override/0 = SubResource("Paint_wall")
-
-[node name="East" type="MeshInstance3D" parent="Hall/Walls"]
-position = Vector3(20.5, 0.25, 0)
-mesh = SubResource("Mesh_curb_short")
-surface_material_override/0 = SubResource("Paint_wall")
-
-[node name="South" type="MeshInstance3D" parent="Hall/Walls"]
-position = Vector3(0, 0.25, 10.5)
-mesh = SubResource("Mesh_curb_long")
-surface_material_override/0 = SubResource("Paint_wall")
-
-[node name="West" type="MeshInstance3D" parent="Hall/Walls"]
-position = Vector3(-20.5, 3, 0)
-mesh = SubResource("Mesh_short")
-surface_material_override/0 = SubResource("Paint_wall")
-
-[node name="Actors" type="Node3D" parent="."]
+[node name="Stations" type="Node3D" parent="."]
 unique_name_in_owner = true
 
-[node name="Folk" type="Node3D" parent="Actors"]
-unique_name_in_owner = true
-
-[node name="Followers" type="Node3D" parent="Actors"]
-unique_name_in_owner = true
-script = ExtResource("9_parade")
-
-[node name="Player" parent="Actors" instance=ExtResource("3_commander")]
-unique_name_in_owner = true
-position = Vector3(0, 0, 4)
-
-[node name="Muster" parent="Actors" instance=ExtResource("2_station")]
-position = Vector3(-12, 0, -4)
+[node name="Muster" parent="Stations" instance=ExtResource("4_station")]
+position = Vector3(-6, 0.05, -7)
 kind = 0
 display_name = "Choose who marches"
 tint = Color(0.4, 0.52, 0.64, 1)
 
-[node name="Forge" parent="Actors" instance=ExtResource("2_station")]
-position = Vector3(0, 0, -8)
+[node name="Forge" parent="Stations" instance=ExtResource("4_station")]
+position = Vector3(2, 0.05, -7)
 kind = 1
 display_name = "Raise the tower"
 tint = Color(0.64, 0.46, 0.34, 1)
 
-[node name="Berth" parent="Actors" instance=ExtResource("2_station")]
-position = Vector3(12, 0, -4)
+[node name="Berth" parent="Stations" instance=ExtResource("4_station")]
+position = Vector3(-7, 0.05, 2)
 kind = 2
 display_name = "Rest until morning"
 tint = Color(0.44, 0.56, 0.46, 1)
 
-[node name="Stair" parent="Actors" instance=ExtResource("2_station")]
+[node name="Keepers" type="Node3D" parent="."]
 unique_name_in_owner = true
-position = Vector3(16, 0, 0)
-kind = 4
-display_name = "Climb to the second floor"
-tint = Color(0.56, 0.5, 0.68, 1)
 
-[node name="Gate" parent="Actors" instance=ExtResource("2_station")]
-position = Vector3(0, 0, 8)
-kind = 3
-display_name = "Leave the tower"
-tint = Color(0.3, 0.26, 0.36, 1)
-
-[node name="Healer" parent="Actors" instance=ExtResource("13_npc")]
-position = Vector3(-16, 0, 6)
-record = ExtResource("14_healer")
+[node name="Healer" parent="Keepers" instance=ExtResource("5_npc")]
+position = Vector3(-6, 0.05, 7)
+record = ExtResource("6_healer")
 role = 2
 
-[node name="Shell" type="CanvasLayer" parent="."]
+[node name="Smith" parent="Keepers" instance=ExtResource("5_npc")]
+position = Vector3(2, 8.05, -7)
+record = ExtResource("7_smith")
+role = 3
 
-[node name="Hud" parent="Shell" instance=ExtResource("4_trail")]
-unique_name_in_owner = true
+[node name="Merchant" parent="Keepers" instance=ExtResource("5_npc")]
+position = Vector3(2, 8.05, 7)
+record = ExtResource("8_merchant")
+role = 4
+stock = Array[ExtResource("14_article")]([ExtResource("9_potion"), ExtResource("10_power"), ExtResource("11_essence"), ExtResource("12_grenade"), ExtResource("13_tonic")])
 
-[node name="Muster" parent="Shell" instance=ExtResource("6_muster")]
-unique_name_in_owner = true
-
-[node name="Forge" parent="Shell" instance=ExtResource("7_forge")]
-unique_name_in_owner = true
-
-[node name="Berth" parent="Shell" instance=ExtResource("8_berth")]
-unique_name_in_owner = true
-
-[node name="Conversation" parent="." instance=ExtResource("11_conversation")]
-unique_name_in_owner = true
-
-[node name="Overlay" type="CanvasLayer" parent="."]
-layer = 20
-
-[node name="Service" parent="Overlay" instance=ExtResource("15_service")]
+[node name="Folk" type="Node3D" parent="."]
 unique_name_in_owner = true

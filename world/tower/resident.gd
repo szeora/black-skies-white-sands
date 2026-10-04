@@ -33,14 +33,18 @@ var _goal: Vector3 = Vector3.ZERO
 var _clock: float = 0.0
 var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 var _held: bool = false
+var _fits: Callable = Callable()
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Seats a Character in the hall at a spot, with its own seeded strolling.
-func setup(one: Character, at: Vector3, luck: int, roams: bool = true) -> void:
+# Seats a Character at a spot of the tower, with its own seeded strolling, kept to wherever
+# `fits` says it may stand (a spot in its floor's plan; anywhere without one).
+func setup(one: Character, at: Vector3, luck: int, roams: bool = true,
+		fits: Callable = Callable()) -> void:
 	record = one
+	_fits = fits
 	home = at
 	roaming = roams
 	position = at
@@ -99,7 +103,7 @@ func _wander() -> void:
 	var turn: float = _rolls.randf_range(0.0, TAU)
 	var away: float = _rolls.randf_range(0.25, 1.0) * ROAM_REACH
 	var wanted: Vector3 = home + Vector3(cos(turn), 0.0, sin(turn)) * away
-	_goal = wanted if TowerGrid.within(wanted) else home
+	_goal = wanted if not _fits.is_valid() or _fits.call(wanted) else home
 	_mood = Mood.ROAM
 	pass
 

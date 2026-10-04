@@ -22,6 +22,7 @@ const BED_CHECK: float = 0.5
 const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
 const PLACES: Array[String] = ["The Forest", "The Mountains", "The White Desert"]
 const TALK_REACH: float = 2.5
+const HOME_LIFT: float = 0.1
 const SIGHT_BODY: Vector4 = Vector4(4.0, 1.0, 0.25, 0.5)
 const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 		"res://dialogue/library/banter_rest.tres"]
@@ -29,7 +30,11 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 # -------------------------------------------------------------------------------------------------
 
 @onready var home: Marker3D = %Home
-@onready var gate: TowerStation = %Gate
+@onready var tower: Tower = %Tower
+@onready var party_panel: PartyPanel = %Muster
+@onready var tower_panel: TowerPanel = %Forge
+@onready var rest_panel: RestPanel = %Berth
+@onready var lift_panel: LiftPanel = %Lift
 @onready var terrain: Terrain = %Terrain
 @onready var sea: WaterBody = %Sea
 @onready var inland: Node3D = %Inland
@@ -46,7 +51,9 @@ var site: BattleSite = null
 var sight_eye: Vector3 = Vector3.ZERO
 
 var _engaged: bool = false
-var _at_gate: bool = false
+var _indoors: bool = false
+var _open: Control = null
+var _resident: Resident = null
 var _foe: EnemyGroup = null
 var _arena: Vector3 = Vector3.ZERO
 var _bearing: float = 0.0
@@ -67,9 +74,12 @@ var _beacons: Node3D = null
 # METHODS
 # =================================================================================================
 
-# Where the party stands, the way a save names it: the region whose ambience plays (PLACES holds
-# placeholder names, one per region, in BEDS' order).
+# Where the party stands, the way a save names it: the Tower while they are inside it, otherwise
+# the region whose ambience plays (PLACES holds placeholder names, one per region, in BEDS'
+# order).
 func place() -> String:
+	if _indoors:
+		return tr(GameState.TOWER_PLACE)
 	var region: int = BEDS.find(_bed)
 	return tr(PLACES[region]) if region >= 0 else tr(PLACES[BEDS.size() - 1])
 
@@ -85,8 +95,9 @@ func waters() -> Array[WaterBody]:
 # HOOKS
 # =================================================================================================
 
-# Sets everything down on the ground, stands the party where they left off, adopts the packs
-# and relics, and starts the bed.
+# Sets everything down on the ground, stands the party where they left off (inside the Tower by
+# its door for a run not yet out, or come home), adopts the packs, the relics and the Tower's
+# NPCs, wires the Tower's stations, lift and residents, and starts the music and the bed.
 func _ready() -> void:
 	_take_run()
 	site = BattleSite.over(terrain, waters(), get_world_3d())
@@ -96,11 +107,12 @@ func _ready() -> void:
 		player.global_position = terrain.ground_at(Vector3(save_data.world_position.x, 0.0,
 				save_data.world_position.y))
 	else:
-		player.global_position = home.global_position
+		player.global_position = home.global_position + Vector3.UP * HOME_LIFT
 		player.rotation.y = home.rotation.y
 	player.reset_physics_interpolation()
-	save_data.in_world = true
-	_muster(true)
+	_indoors = tower.holds(player.global_position)
+	save_data.in_world = not _indoors
+	_muster(not _indoors)
 	camera.follow(player)
 	ripples.watch(waters(), player)
 	deep_guard.watch(player, ripples)
@@ -113,20 +125,19 @@ func _ready() -> void:
 	deep_guard.struck.connect(_on_struck_at_sea)
 	player.interacted.connect(_on_interacted)
 	_host_npcs(false)
-	npcs.recruited.connect(func(_one: Character) -> void: _muster(true))
+	npcs.recruited.connect(func(_one: Character) -> void: _muster(not _indoors))
 	conversation.closed.connect(_on_banter_closed)
-	gate.body_entered.connect(_on_neared)
-	gate.body_exited.connect(_on_left)
+	conversation.closed.connect(_on_resident_talked)
 	for child: Node in actors.get_children():
 		_adopt(child)
+	_wire_tower()
 	hud.setup(save_data)
 	_beacons = Node3D.new()
 	_beacons.name = "Beacons"
 	add_child(_beacons)
 	_raise_beacons()
 	PauseMenu.shown.connect(_on_menu_shown)
-	AudioManager.play_music(&"world")
-	_play_region_bed(true)
+	_play_place(true)
 	_reveal(true)
 	_watch()
 	pass
@@ -138,8 +149,9 @@ func _process(delta: float) -> void:
 	_open_sight(not _engaged)
 	if not _engaged:
 		_offer_banter()
+		_show_prompt()
 		_bed_clock += delta
-		if _bed_clock >= BED_CHECK:
+		if _bed_clock >= BED_CHECK and not _indoors:
 			_bed_clock = 0.0
 			_play_region_bed(false)
 	hud.draw_map(_map_marks(), Vector2(player.global_position.x, player.global_position.z),
@@ -150,6 +162,9 @@ func _process(delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if not _engaged:
 		save_data.world_position = Vector2(player.global_position.x, player.global_position.z)
+		var inside: bool = tower.holds(player.global_position)
+		if inside != _indoors:
+			_cross_threshold(inside)
 	pass
 
 # Takes the world's monitors back as it leaves, and lets go of the pause menu.
@@ -186,23 +201,40 @@ func _grass_tiles() -> int:
 			total += field.drawn.x + field.drawn.y + field.drawn.z
 	return total
 
-# Offers a talk with a companion who lingers within reach of the leader, when nothing else (the
-# tower's door, an NPC, something to take) has the prompt.
+# Finds the companion lingering nearest within reach of the leader, whom a banter is offered with
+# when nothing else (something to take, the Tower, an NPC) has the prompt.
 func _offer_banter() -> void:
-	if player.is_frozen() or _at_gate or npcs.guest != null or _relic != null:
+	if player.is_frozen():
 		return
-	var near: Follower = null
+	_company = null
 	var nearest: float = TALK_REACH
 	for one: Follower in followers.walkers():
 		var span: float = Walker.flat(one.global_position - player.global_position).length()
 		if one.lingering and span < nearest:
 			nearest = span
-			near = one
-	if near == _company:
-		return
-	_company = near
-	hud.prompt(tr("Talk with %s") % near.record.display_name if near != null else "")
+			_company = one
 	pass
+
+# Shows what pressing interact would do where the leader stands, nothing while the party is held:
+# the one writer of the prompt, so nothing it offers ever clears another's offer.
+func _show_prompt() -> void:
+	var said: String = "" if player.is_frozen() else _offered()
+	if said != hud.prompt_text():
+		hud.prompt(said)
+	pass
+
+# What pressing interact would do where the leader stands, in the order `_on_interacted()` does
+# it: take a relic, use the Tower, talk to an NPC, banter with a companion; empty for nothing.
+func _offered() -> String:
+	if _relic != null and is_instance_valid(_relic) and _relic.takeable():
+		return _relic.cue()
+	if not tower.cue().is_empty():
+		return tower.cue()
+	if not npcs.cue().is_empty():
+		return npcs.cue()
+	if _company != null and is_instance_valid(_company):
+		return tr("Talk with %s") % _company.record.display_name
+	return ""
 
 # Talks with a lingering companion, the two turning to each other: the next of the placeholder
 # banters, in turn.
@@ -211,7 +243,6 @@ func _banter_with(one: Follower) -> void:
 		return
 	_bantering = true
 	player.freeze(PlayerBody.Hold.BANTER)
-	hud.prompt("")
 	player.face(one.global_position - player.global_position)
 	one.face(player.global_position - one.global_position)
 	var told: Dialogue = load(BANTERS[_banters_told % BANTERS.size()]) as Dialogue
@@ -225,7 +256,6 @@ func _on_banter_closed() -> void:
 		return
 	_bantering = false
 	player.thaw(PlayerBody.Hold.BANTER)
-	_company = null
 	pass
 
 # Plays the ambience of the region the leader stands in (the sands, the mountains or the forest),
@@ -354,36 +384,18 @@ func _seen(at: Vector3, was: float, snap: bool) -> float:
 
 # -------------------------------------------------------------------------------------------------
 
-# Shows the tower door's prompt.
-func _on_neared(body: Node3D) -> void:
-	if body is PlayerBody:
-		_at_gate = true
-		hud.prompt(gate.cue())
-	pass
-
-# Clears the prompt.
-func _on_left(body: Node3D) -> void:
-	if body is PlayerBody:
-		_at_gate = false
-		hud.prompt("")
-	pass
-
-# Takes what lies within reach, enters the tower at its door, or talks to whoever the party is
-# standing by.
+# Takes what lies within reach, uses whatever of the Tower the party stands by (a station, the
+# lift, a resident), or talks to whoever they are standing by.
 func _on_interacted() -> void:
 	if _engaged or player.is_frozen():
 		return
 	if _relic != null and is_instance_valid(_relic) and _relic.takeable():
 		_take(_relic)
 		return
-	if not _at_gate:
-		if not npcs.interact():
-			_banter_with(_company)
+	if tower.interact():
 		return
-	_engaged = true
-	player.freeze(PlayerBody.Hold.DOOR)
-	save_data.in_world = false
-	GameState.cross_to(SceneManager.TOWER)
+	if not npcs.interact():
+		_banter_with(_company)
 	pass
 
 # Stands a beam of light on every pin the player set on the map (Beacon), on the ground there.
@@ -401,11 +413,9 @@ func _on_menu_shown(open: bool) -> void:
 		_raise_beacons()
 	pass
 
-# Offers to take what lies within reach, on the interact key.
+# Remembers what lies within reach, to take on the interact key.
 func _on_relic_neared(shard: Pickup) -> void:
 	_relic = shard
-	_company = null
-	hud.prompt(shard.cue())
 	pass
 
 # Takes the offer back once the party walks out of reach.
@@ -413,7 +423,6 @@ func _on_relic_left(shard: Pickup) -> void:
 	if shard != _relic:
 		return
 	_relic = null
-	hud.prompt("")
 	pass
 
 # Takes what a pickup holds into the bag, once, plays it away, and says what came in, a notice
@@ -421,7 +430,6 @@ func _on_relic_left(shard: Pickup) -> void:
 func _take(shard: Pickup) -> void:
 	var held: Dictionary[Article, int] = shard.contents()
 	_relic = null
-	hud.prompt("")
 	if not save_data.stow(shard.key, held):
 		return
 	_shards.erase(shard)
@@ -532,9 +540,7 @@ func _on_dismissed() -> void:
 	if tale != null and tale.perished:
 		GameState.end_journey()
 		SceneManager.go_to(SceneManager.TITLE)
-	elif tale != null and tale.banished:
-		SceneManager.go_to(SceneManager.TOWER)
-	elif not save_data.in_world:
+	elif tale != null and tale.banished or not save_data.in_world:
 		SceneManager.go_to(SceneManager.WORLD)
 	else:
 		SceneManager.swap(_disband)
@@ -578,4 +584,123 @@ func _disband() -> void:
 	AudioManager.play_music(&"world")
 	_play_region_bed(true)
 	_engaged = false
+	pass
+
+# -------------------------------------------------------------------------------------------------
+
+# Hands the Tower the run and the leader, adopts the NPCs who keep it, and answers what it asks
+# for: its prompt, its stations' panels, the lift's floors, a talk with a resident, and the
+# party carried up or down by the lift.
+func _wire_tower() -> void:
+	tower.setup(save_data, player)
+	for keeper: Npc in tower.npcs():
+		npcs.adopt(keeper)
+	tower.station_used.connect(_on_station)
+	tower.lift_wanted.connect(_on_lift_wanted)
+	tower.talk_asked.connect(_converse)
+	tower.lift_arrived.connect(_on_lift_arrived)
+	for panel: Control in [party_panel, tower_panel, rest_panel, lift_panel]:
+		panel.connect(&"closed", _shut)
+	party_panel.changed.connect(_on_party_changed)
+	tower_panel.raised.connect(hud.refresh)
+	rest_panel.rested.connect(func() -> void:
+			tower.settle_folk()
+			hud.refresh())
+	lift_panel.chosen.connect(_on_floor_chosen)
+	pass
+
+# Walks the party over the Tower's threshold, in or out: on foot indoors and with their mounts,
+# shapes and animals outside; the Tower's music and bed inside and the region's outside; and
+# saved on its own, as crossing into another area is.
+func _cross_threshold(inside: bool) -> void:
+	_indoors = inside
+	save_data.in_world = not inside
+	_muster(not inside)
+	_play_place(false)
+	GameState.autosave()
+	pass
+
+# Plays the music and the bed of where the party stands: the Tower's, or the world's and its
+# region's.
+func _play_place(now: bool) -> void:
+	if _indoors:
+		AudioManager.play_music(&"hub")
+		AudioManager.play_ambience(&"tower")
+		_bed = &""
+		return
+	AudioManager.play_music(&"world")
+	_play_region_bed(now or _bed.is_empty())
+	pass
+
+# Opens the panel a station of the Tower stands for.
+func _on_station(kind: TowerStation.Kind) -> void:
+	match kind:
+		TowerStation.Kind.MUSTER:
+			_show(party_panel)
+			party_panel.open(save_data)
+		TowerStation.Kind.FORGE:
+			_show(tower_panel)
+			tower_panel.open(save_data)
+		TowerStation.Kind.BERTH:
+			_show(rest_panel)
+			rest_panel.open(save_data)
+	pass
+
+# Opens the lift's floors from its deck.
+func _on_lift_wanted(at: int) -> void:
+	_show(lift_panel)
+	lift_panel.open(at)
+	pass
+
+# Sends the lift to the floor picked, the party on it.
+func _on_floor_chosen(index: int) -> void:
+	_shut()
+	tower.lift.send(index)
+	AudioManager.play_press(AudioManager.PRESS_SOUND)
+	pass
+
+# The lift has stopped: if it carried the leader, the party is formed round them again on the
+# floor it brought them to, since nobody else could ride with them.
+func _on_lift_arrived(_index: int) -> void:
+	if tower.lift.carries(player):
+		_muster(false)
+	pass
+
+# Opens a panel and holds the party still behind it.
+func _show(panel: Control) -> void:
+	_open = panel
+	player.freeze(PlayerBody.Hold.PANEL)
+	pass
+
+# Closes the open panel and hands the party back their feet.
+func _shut() -> void:
+	if _open != null:
+		_open.hide()
+	_open = null
+	player.thaw(PlayerBody.Hold.PANEL)
+	hud.refresh()
+	pass
+
+# Re-forms the trail and re-seats the residents after the marching party changed.
+func _on_party_changed() -> void:
+	_muster(not _indoors)
+	tower.settle_folk()
+	pass
+
+# Talks with a resident of the Tower: holds both still and turns them to face the leader.
+func _converse(one: Resident) -> void:
+	player.freeze(PlayerBody.Hold.RESIDENT)
+	one.hold(true, player.global_position)
+	_resident = one
+	conversation.open(save_data.leader(), one.record, one.record.talk())
+	pass
+
+# Ends a talk with a resident and frees everyone; an NPC's or a companion's talk is another's.
+func _on_resident_talked() -> void:
+	if _resident == null:
+		return
+	if is_instance_valid(_resident):
+		_resident.hold(false)
+	_resident = null
+	player.thaw(PlayerBody.Hold.RESIDENT)
 	pass

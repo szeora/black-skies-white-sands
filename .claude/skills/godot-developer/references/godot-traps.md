@@ -172,6 +172,11 @@ place.
   treat one axis as gravity.
 - **Y-sorting only applies inside a node with `y_sort_enabled`**, and a nested container breaks it
   unless it is sorted too.
+- **An `AnimatableBody3D` with `sync_to_physics` reads back its old position.** Setting its
+  `position` hands the move to the physics server and puts the node's transform back until the
+  step has moved it, so `position.y = x` followed by a test of `position.y` sees the old value, and
+  a lift that checks "have I arrived?" that way never says so. Keep the height being driven in a
+  variable of its own, set `position` from it, and test the variable.
 
 ## Physics interpolation and cameras
 

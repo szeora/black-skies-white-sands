@@ -990,10 +990,6 @@ func _check_quit_and_map() -> void:
 			and PauseMenu.toast_words.text == "Quick saved." and not quick.place.is_empty(),
 			"the quick save key saves from the world, saying so, with where the party stands: %s"
 			% (quick.place if quick != null else "nothing"))
-	GameState._crossing = true
-	GameState._on_arrived(SceneManager.WORLD)
-	_expect(SaveManager.latest(journey, SaveEntry.Kind.AUTO) != null,
-			"and arriving across an area saves on its own")
 	SaveManager.delete_journey(journey)
 	pass
 

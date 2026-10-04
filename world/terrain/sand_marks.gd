@@ -21,6 +21,7 @@ const FOOT_LIFT: float = 0.16
 const HOOF_PLANT: float = 0.1
 const HOOF_LIFT: float = 0.2
 const TOE_SHORT: float = 0.08
+const STONE_PROBE: float = 0.4
 const DRY_BELOW: float = 0.05
 const PUFF_RISE: float = 0.12
 const PUFF_KICK: float = 0.35
@@ -212,7 +213,7 @@ func _way_of(heel: Vector3, toe: Vector3, body: Basis) -> Vector2:
 func _press(heel: Vector3, toe: Vector3, way: Vector2, wet: float, size: Vector2,
 		depth: float) -> void:
 	var middle: Vector3 = (heel + toe) * 0.5
-	if WaterBody.deepest_at(get_tree(), middle.x, middle.z).y > DRY_BELOW:
+	if WaterBody.deepest_at(get_tree(), middle.x, middle.z).y > DRY_BELOW or _on_stone(middle):
 		return
 	_stamp(PackedFloat32Array([middle.x, middle.z, way.x, way.y, size.x, size.y, depth,
 			PRINT_RIM, wet]))
@@ -222,6 +223,15 @@ func _press(heel: Vector3, toe: Vector3, way: Vector2, wet: float, size: Vector2
 		_kick(Vector3(middle.x, minf(floor_height, heel.y), middle.z), way)
 	_slide(Vector3(middle.x, heel.y, middle.z))
 	pass
+
+# Whether a foot came down on something built rather than the sand: a floor of the Tower, which
+# stands only a hand over the sand under it.
+func _on_stone(at: Vector3) -> bool:
+	if not is_inside_tree():
+		return false
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			at + Vector3.UP * STONE_PROBE, at + Vector3.DOWN * STONE_PROBE, PhysicsLayers.WORLD)
+	return not get_viewport().find_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 # Where a foot comes down on the white desert's sand steeper than `SLIDE_FROM`, the sand gives way
 # under it, as it does in Uncharted 3's dunes: a shallow streak is dragged down the slope from the

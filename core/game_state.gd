@@ -21,9 +21,7 @@ const AUTOSAVE_GAP: float = 30.0
 var save_data: SaveData = null
 var battle_request: BattleRequest = null
 var result: BattleResult = null
-var doorway: StringName = &""
 
-var _crossing: bool = false
 var _last_autosave: int = -1
 
 # =================================================================================================
@@ -129,13 +127,6 @@ func end_journey() -> void:
 	SaveManager.end_journey(save_data.journey)
 	pass
 
-# Walks the party into another area (the tower, the world, a floor), saving on its own once they
-# arrive there.
-func cross_to(path: String) -> void:
-	_crossing = true
-	SceneManager.go_to(path)
-	pass
-
 # Where the party stands, the way a save names it: the scene's own word for it (`place()`), or the
 # tower for a run not yet out in the world; empty where a save cannot be made.
 func place_name() -> String:
@@ -219,10 +210,9 @@ func rest() -> void:
 # HOOKS
 # =================================================================================================
 
-# Keeps counting play time under the pause menu too, and saves on arriving across an area.
+# Keeps counting play time under the pause menu too.
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	SceneManager.arrived.connect(_on_arrived)
 	pass
 
 # Counts the time played while the party stands somewhere a save can name (paused or not).
@@ -237,11 +227,4 @@ func _process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Saves on its own once a walk across into another area has arrived (cross_to()).
-func _on_arrived(_path: String) -> void:
-	if not _crossing:
-		return
-	_crossing = false
-	autosave(true)
-	pass
 

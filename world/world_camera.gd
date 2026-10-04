@@ -42,7 +42,6 @@ const PLACED_FIRST: int = -8
 
 # -------------------------------------------------------------------------------------------------
 
-@export var bounds: Rect2 = Rect2()
 @export var turnable: bool = true
 
 var angle: float = FRAMING.angle
@@ -182,15 +181,11 @@ func _exit_tree() -> void:
 # =================================================================================================
 
 # The point the arm turns about: the subject's head where they are drawn this frame (higher on
-# a mount), held inside the bounds. Walkers move on physics steps and are drawn between them, so
-# following their physics position would judder at any frame rate that is not the physics rate.
+# a mount). Walkers move on physics steps and are drawn between them, so following their
+# physics position would judder at any frame rate that is not the physics rate.
 func _aim() -> Vector3:
-	var at: Vector3 = target.get_global_transform_interpolated().origin \
+	return target.get_global_transform_interpolated().origin \
 			+ Vector3.UP * (pivot + _seat_height())
-	if bounds.has_area():
-		at.x = clampf(at.x, bounds.position.x, bounds.end.x)
-		at.z = clampf(at.z, bounds.position.y, bounds.end.y)
-	return at
 
 # Hides and holds the mouse pointer while the camera is turned by it, and shows it again the moment
 # anything else wants it (a talk, a panel, a fight, the pause menu).

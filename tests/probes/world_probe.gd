@@ -92,14 +92,15 @@ func _ready() -> void:
 	var bearing: float = rad_to_deg(atan2(-camera.global_basis.z.x, -camera.global_basis.z.z))
 	_expect(absf(angle_difference(deg_to_rad(bearing), deg_to_rad(camera.bearing + 180.0))) < 0.01,
 			"the eye looks along its bearing: %.1f" % bearing)
-	var tower: Node3D = world.actors.get_node("Tower") as Node3D
-	hero.global_position = world.terrain.ground_at(tower.global_position - right * 9.0)
+	var tower: Tower = world.tower
+	hero.global_position = world.terrain.ground_at(tower.global_position - right * 18.0)
 	await _frames(2)
 	Input.action_press(&"move_right")
 	await _frames(90)
 	Input.action_release(&"move_right")
 	var short: float = (hero.global_position - tower.global_position).dot(right)
-	_expect(short < -4.0, "the tower blocks the commander: %.2f" % short)
+	_expect(short < -TowerBuilding.HALF and not tower.holds(hero.global_position),
+			"the Tower's walls stop the commander: %.2f" % short)
 	var shore: Vector3 = _waterline(world, right)
 	hero.global_position = world.terrain.ground_at(shore - right * 8.0)
 	await _frames(2)
@@ -150,7 +151,10 @@ func _ready() -> void:
 	_expect(Walker.flat(kept - at_sea).length() < 0.01,
 			"a spot with no dry ground in reach keeps its own spot: %s" % kept)
 	var named: Array[Node3D] = world.site.blockers(tower.global_position, camera.yaw())
-	_expect(named.has(tower), "and names what stands on the field, to hide it: %s" % [named])
+	_expect(named.has(tower.building.body) and tower.building.body.is_ancestor_of(
+			tower.building.body.find_children("*", "MultiMeshInstance3D", false, false)[0]),
+			"and names what stands on the field, to hide it, the Tower's stone with all that is "
+			+ "drawn of it: %s" % [named])
 	await _frames(2)
 	_expect(GameState.save_data.in_world and GameState.save_data.world_position.distance_to(
 			Vector2(hero.global_position.x, hero.global_position.z)) < 0.01,
@@ -226,11 +230,13 @@ func _ready() -> void:
 			and grass > 0.0, "the world graphs what it carries in the debugger: %d walkers, %d grass "
 			% [walkers, grass] + "tiles")
 	await _check_turning(world, hero)
-	var tower_prop: StaticBody3D = world.actors.get_node("Tower") as StaticBody3D
-	var hull: GeometryInstance3D = tower_prop.get_node("Walls") as GeometryInstance3D
-	hero.global_position = tower_prop.global_position \
-			- Walker.flat(camera.global_position - tower_prop.global_position).normalized() * 6.0
+	var faded: float = 0.0
+	for drawn: Node in tower.building.body.find_children("*", "GeometryInstance3D", false, false):
+		faded = maxf(faded, (drawn as GeometryInstance3D).transparency)
+	hero.global_position = world.terrain.ground_at(tower.to_global(Vector3(
+			TowerBuilding.HALF + 2.5, 0.0, 0.0)))
 	hero.reset_physics_interpolation()
+	camera.face(-90.0)
 	camera.jump_to_target()
 	await _frames(2)
 	var held: float = camera.arm_length()
@@ -239,17 +245,16 @@ func _ready() -> void:
 	sight.collision_mask = WorldCamera.ARM_MASK
 	var blocked: bool = not world.get_world_3d().direct_space_state.intersect_ray(sight).is_empty()
 	print("arm %.1f of %.1f" % [held, camera.full_reach()])
-	_expect(held < camera.full_reach() - 2.0 and not blocked and hull.transparency == 0.0,
+	_expect(held < camera.full_reach() - 2.0 and not blocked and faded == 0.0,
 			"with the tower behind the leader the camera comes in on its arm, in front of the "
 			+ "wall, which is never faded: %.1f of %.1f m" % [held, camera.full_reach()])
 	_expect(hero.body.faded() < 1.0 if held < WorldCamera.NEAR_FADE else true,
 			"and the leader is faded only once the camera is all but inside their head: %.2f"
 			% hero.body.faded())
-	var against: Vector3 = Walker.flat(hero.global_position - tower_prop.global_position) \
-			.normalized()
-	hero.global_position = world.terrain.ground_at(tower_prop.global_position + against * 5.45)
+	hero.global_position = world.terrain.ground_at(tower.to_global(Vector3(
+			TowerBuilding.HALF + TowerBuilding.WALL_THICK * 0.5 + 0.45, 0.0, 0.0)))
 	hero.reset_physics_interpolation()
-	camera.face(rad_to_deg(atan2(-against.x, -against.z)))
+	camera.face(-90.0)
 	camera.jump_to_target()
 	await _frames(2)
 	var head: Vector3 = hero.global_position + Vector3.UP * WorldCamera.FRAMING.pivot

@@ -5,7 +5,7 @@ extends Area3D
 # ELEMENTS
 # =================================================================================================
 
-enum Kind { MUSTER, FORGE, BERTH, GATE, STAIR }
+enum Kind { MUSTER, FORGE, BERTH }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -30,12 +30,6 @@ const PLINTH_GLOW: float = 0.4
 # The interact prompt this station shows when the player stands at it.
 func cue() -> String:
 	return tr(display_name)
-
-# Repaints the banner after its name changes.
-func refresh() -> void:
-	if banner != null:
-		banner.text = display_name
-	pass
 
 # =================================================================================================
 # HOOKS

@@ -64,12 +64,11 @@ func draw_map(roll: Array[MapMark], centre: Vector2, bearing: float) -> void:
 	map.show_marks(roll, _save_data.map_pins, centre)
 	pass
 
-# Shows the prompt, beside the interact key on its pill when pressing it does what it says, or
-# hides it on an empty string.
-func prompt(text: String, interacts: bool = true) -> void:
+# Shows the prompt beside the interact key on its pill, or hides it on an empty string.
+func prompt(text: String) -> void:
 	_cue_text = text
 	Widgets.clear(cue_row)
-	if interacts and not text.is_empty():
+	if not text.is_empty():
 		cue_row.add_child(Widgets.action_cap(&"interact"))
 	var words: Label = Widgets.text_in(text, &"PromptText")
 	words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED

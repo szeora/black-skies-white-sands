@@ -50,7 +50,7 @@ document (kept as `documents/RPG (Obsolete).md`):
 - **Levelling as GAME.md asks**: a point into an attribute each level, any second archetype at the
   fifth, and a Tonic of Rebirth that re-picks the class and archetype.
 - **NPCs with a trade**: a Healer in the sands, a Smith and a Merchant on the tower's upper floor,
-  through one talk flow shared by the world and the loft; the Inventory in GAME.md's pockets.
+  through one talk flow shared by every place; the Inventory in GAME.md's pockets.
 - **The save carried forward** (v7): a pre-rework save keeps its run, its companions under their new
   names, their scars and wounds, and takes its levels again.
 - **A new probe suite** — eleven probes, 721 checks, every one of the 93 actions exercised.
@@ -575,12 +575,14 @@ Smith join through quests), and sprite animation (the game is 3D now).
    the heightmap is split into cells loaded around the party, with packs, relics and buildings as
    spawn markers per cell and their state kept in the save by key, as today; the trees and plants
    already stream (the Scatter).
-3. **Furnishing the tower's floors** — M, Roberto's: the second floor is now its own scene
-   (`world/tower/loft.tscn`), reached by a plinth that acts as a door, and it is bare stone with a sign.
-   The Merchant and the Smith are the first things meant to stand on it. Both floors run on `TowerGrid`
-   (2 m cells, everything snapped, residents posted to cells, nothing drawn), so the **decorating
-   feature** — placing objects on the grid, floor by floor — has its bed: it needs a placement mode,
-   a catalogue of props and a list of cells on the save.
+3. **The Tower's own meshes, and furnishing its floors** — M, Roberto's: the Tower now stands in
+   the world as a building of ten floors walked up by staircases and a lift with no scene changing
+   (architecture §16), assembled from a CC0 kit as a placeholder (`TowerBuilding`), its halls bare
+   stone. Roberto's own building replaces it, keeping its plan's numbers (`floor_height()`,
+   `walkable()`) or giving new ones. The same kit holds furniture for the floors
+   (`assets/models/buildings/SOURCE.md`); a **decorating feature** — placing objects floor by
+   floor — would need a placement mode, a catalogue of props and their places on the save, and the
+   residents' posts would then step round them (`Tower._posts()`).
 4. **Sound** — the `AudioManager` boots with CC0 placeholders for every key it calls, crossfades its
    music, runs an ambience bed per place and plays per-material footfalls
    (`assets/audio/SOURCE.md`); what is left is **real audio and a mix**, which is Roberto's.
@@ -599,7 +601,7 @@ The presentation, linear lines, NPCs with a trade and recruiting by a talk exist
 `vanquish-all-evil` are choices, flags that gate them, quests with steps (the Journal page is waiting
 for them), key items that open things, and a first line per Character written by Roberto. The
 **Merchant** and the **Smith** were to arrive through their questlines; until quests exist they
-stand on the loft. Recruiting is a talk today; with choices it can ask first.
+stand on the Tower's second floor. Recruiting is a talk today; with choices it can ask first.
 
 ## 3. Balance review — M, requested, **waiting on Roberto**
 
