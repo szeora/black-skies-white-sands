@@ -53,6 +53,7 @@ func _ready() -> void:
 	await _check_leaving(world, tower)
 	await _check_stable(world, tower)
 	_expect(get_tree().current_scene == world, "and the whole visit never changed the scene")
+	await _check_unstuck()
 	await _check_continue()
 	SaveManager.delete_journey(GameState.save_data.journey)
 	print("TOWER done fails=%d" % _fails)
@@ -265,9 +266,9 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	var upstairs: int = 0
 	for one: Follower in world.followers.walkers():
 		upstairs += 1 if tower.floor_of(one.global_position) == 1 else 0
-	_expect(upstairs == world.followers.walkers().size(),
-			"and the party is with them up there: %d of %d" % [upstairs,
-			world.followers.walkers().size()])
+	_expect(upstairs == world.followers.walkers().size() and _stuck(world).is_empty(),
+			"and the party is with them up there, nobody set down in the shaft's wall: %d of %d %s"
+			% [upstairs, world.followers.walkers().size(), _stuck(world)])
 	await _frames(10)
 	var animals: int = 0
 	for one: Companion in world.followers.companions():
@@ -557,6 +558,50 @@ func _until(test: Callable, most: int) -> int:
 		await _frames(1)
 		waited += 1
 	return waited
+
+# That followers left far behind, catching up with a leader who stands with the Tower's wall at
+# their back, come to stand inside the hall beside them rather than in the wall where their
+# places behind the leader fall.
+func _check_unstuck() -> void:
+	var world: Overworld = get_tree().current_scene as Overworld
+	var tower: Tower = world.tower
+	var hero: PlayerBody = world.player
+	await _stand(hero, world.terrain.ground_at(tower.to_global(Vector3(0.0, 0.0, 70.0))))
+	await _frames(30)
+	var turn: float = PI * 0.25
+	var plan: Vector2 = TowerBuilding.plan_at(turn, TowerBuilding.INNER - 1.0)
+	hero.global_position = tower.spot_on(0, plan) + Vector3.UP * 0.1
+	hero.rotation.y = turn
+	hero.reset_physics_interpolation()
+	await _frames(30)
+	var inside: int = 0
+	for one: Follower in world.followers.walkers():
+		inside += 1 if tower.holds(one.global_position) else 0
+	_expect(_stuck(world).is_empty() and inside == world.followers.walkers().size(),
+			"followers catching up with a leader backed against the Tower's wall stand in the "
+			+ "hall, not in the wall: %d inside, %s stuck" % [inside, _stuck(world)])
+	pass
+
+# The followers whose bodies stand in the Tower's stone: touching a wall, or inside one (the
+# Tower's tower wall or the lift shaft's, read off its plan, since a body wholly inside a wall's
+# shell touches nothing).
+func _stuck(world: Overworld) -> PackedStringArray:
+	var found: PackedStringArray = []
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	for one: Follower in world.followers.walkers():
+		var feet: CollisionShape3D = one.get_node(^"Feet") as CollisionShape3D
+		var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+		query.shape = feet.shape
+		query.collision_mask = PhysicsLayers.WORLD
+		query.exclude = [one.get_rid()]
+		query.transform = Transform3D(Basis.IDENTITY, one.global_position + feet.position
+				+ Vector3.UP * 0.1)
+		var reach: float = _plan(world.tower, one.global_position).length()
+		var in_wall: bool = reach > TowerBuilding.INNER and reach < TowerBuilding.RADIUS \
+				or reach > TowerBuilding.SHAFT_RADIUS and reach < TowerBuilding.SHAFT_OUTER
+		if not space.intersect_shape(query, 1).is_empty() or in_wall:
+			found.append(String(one.record.id))
+	return found
 
 # That a journey continued from a spot on the Tower's base, in its doorway, under its colonnade,
 # inside its walls, or even in its wall (as a save from the first, smaller tower may hold) stands

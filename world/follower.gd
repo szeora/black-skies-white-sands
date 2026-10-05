@@ -15,6 +15,9 @@ const YIELD_STIR: float = 0.15
 const GROUND_LIFT: float = 1.5
 const GROUND_DROP: float = 2.5
 const GROUND_FLAT: float = 0.7
+const FIT_STEPS: int = 8
+const FIT_LIFT: float = 0.05
+const FIT_SIGHT: float = 1.0
 const WAYS: int = 12
 const PROBE: float = 1.6
 const PROBE_LIFT: float = 0.6
@@ -76,7 +79,7 @@ func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
 	if not leader.dashed.is_connected(_on_leader_dashed):
 		leader.dashed.connect(_on_leader_dashed)
 	rotation.y = ahead.rotation.y
-	global_position = _grounded(ahead.slot_for(spot), ahead.global_position)
+	global_position = _fitting(ahead.slot_for(spot))
 	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	body.dress(one)
@@ -84,7 +87,7 @@ func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
 
 # Stands the follower at its place behind the leader at once, on the ground there.
 func rejoin() -> void:
-	global_position = _grounded(leader.slot_for(place), leader.global_position)
+	global_position = _fitting(leader.slot_for(place))
 	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	_linger(false)
@@ -149,7 +152,7 @@ func _physics_process(delta: float) -> void:
 	var slot: Vector3 = leader.slot_for(place)
 	var gap: float = Walker.flat(leader.global_position - global_position).length()
 	if gap > LOST:
-		global_position = _grounded(slot, leader.global_position)
+		global_position = _fitting(slot)
 		reset_physics_interpolation()
 		velocity = Vector3.ZERO
 		_linger(false)
@@ -310,6 +313,33 @@ func _neighbours() -> Array[Node3D]:
 		if other != null and other != self:
 			found.append(other)
 	return found
+
+# Where the follower is set down for a place it is put at outright (its place behind the leader
+# when the trail forms, after the lift, or when it was left hopelessly behind): on the floor there
+# if its body fits there and the leader can see it from where they stand, else at the first spot
+# that does on the way from there to the leader, else beside the leader. The Tower's walls are
+# shells, so a body set down inside one touches nothing, could never get out, and only the
+# leader's line of sight tells it is there.
+func _fitting(spot: Vector3) -> Vector3:
+	var feet: CollisionShape3D = get_node(^"Feet") as CollisionShape3D
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = feet.shape
+	query.collision_mask = PhysicsLayers.WORLD
+	query.exclude = [get_rid()]
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var eye: Vector3 = leader.global_position + Vector3.UP * FIT_SIGHT
+	for step: int in range(FIT_STEPS + 1):
+		var toward: Vector3 = spot.lerp(leader.global_position, float(step) / float(FIT_STEPS))
+		var floor_there: Vector3 = _grounded(toward, leader.global_position)
+		query.transform = Transform3D(Basis.IDENTITY, floor_there + feet.position
+				+ Vector3.UP * FIT_LIFT)
+		var sight: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye,
+				floor_there + Vector3.UP * FIT_SIGHT)
+		sight.collision_mask = PhysicsLayers.WORLD
+		sight.exclude = [get_rid(), leader.get_rid()]
+		if space.intersect_shape(query, 1).is_empty() and space.intersect_ray(sight).is_empty():
+			return floor_there
+	return leader.global_position
 
 # The spot on the floor under a place, falling back to the leader's ground.
 func _grounded(at: Vector3, fallback: Vector3) -> Vector3:

@@ -1535,7 +1535,10 @@ World (Node3D)
   its way — a prop or wall within `PROBE 1.6` m, ground that rises more than a walker climbs or is
   too steep to stand on at 0.6 and 1.2 m ahead, or someone of the party standing that way — and
   walks the best. One that still stalls against something follows along it to the clearer side
-  for a second, and one left more than `LOST 28` m behind catches up at its slot. Circling a rock
+  for a second, and one left more than `LOST 28` m behind catches up at its slot. A follower put
+  down outright (catching up, the trail forming, after the lift) is set where its body fits and
+  the leader can see it (`Follower._fitting()`), on the way from its slot toward the leader: the
+  Tower's walls are shells, so a body set down inside one touches nothing and could never get out. Circling a rock
   formation's cliff, the old seek-and-push left a follower 48 m behind for most of the walk; now
   none strays past 3.2 m (the world probe checks it).
 - **They are not twitchy.** Following has hysteresis: a follower starts walking only when its slot is
