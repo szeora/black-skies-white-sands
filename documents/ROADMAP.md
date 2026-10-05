@@ -576,13 +576,14 @@ Smith join through quests), and sprite animation (the game is 3D now).
    spawn markers per cell and their state kept in the save by key, as today; the trees and plants
    already stream (the Scatter).
 3. **The Tower's own meshes, and furnishing its floors** — M, Roberto's: the Tower now stands in
-   the world as a building of ten floors walked up by staircases and a lift with no scene changing
-   (architecture §16), assembled from a CC0 kit as a placeholder (`TowerBuilding`), its halls bare
-   stone. Roberto's own building replaces it, keeping its plan's numbers (`floor_height()`,
-   `walkable()`) or giving new ones. The same kit holds furniture for the floors
-   (`assets/models/buildings/SOURCE.md`); a **decorating feature** — placing objects floor by
-   floor — would need a placement mode, a catalogue of props and their places on the save, and the
-   residents' posts would then step round them (`Tower._posts()`).
+   the world as a round building of eleven floors, a Greek ground floor of columns and four
+   doorways and ten storeys over it, walked up by stairs winding round its wall and a lift, with no
+   scene changing (architecture §16). It is generated in code as a placeholder (`TowerBuilding`),
+   its halls bare stone. Roberto's own building replaces it, keeping its plan's numbers
+   (`floor_height()`, `stair_span()`, `walkable()`) or giving new ones. KayKit's dungeon kit holds
+   furniture for the floors (`assets/models/buildings/SOURCE.md`); a **decorating feature** —
+   placing objects floor by floor — would need a placement mode, a catalogue of props and their
+   places on the save, and the residents' posts would then step round them (`Tower._posts()`).
 4. **Sound** — the `AudioManager` boots with CC0 placeholders for every key it calls, crossfades its
    music, runs an ambience bed per place and plays per-material footfalls
    (`assets/audio/SOURCE.md`); what is left is **real audio and a mix**, which is Roberto's.

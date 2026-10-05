@@ -26,8 +26,8 @@ const RESIDENT: PackedScene = preload("res://world/tower/resident.tscn")
 const ROAM_ODDS: float = 0.4
 const POST_GAP: float = 2.0
 const POST_CLEAR: float = 3.0
-const CALL_REACH: float = 2.5
 const CALL_DEPTH: float = 2.0
+const ARRIVAL: float = TowerBuilding.INNER - 2.5
 
 # -------------------------------------------------------------------------------------------------
 
@@ -76,8 +76,12 @@ func floor_of(point: Vector3) -> int:
 
 # Where on a floor a spot of the building's plan stands, in the world.
 func spot_on(index: int, plan: Vector2) -> Vector3:
-	return to_global(Vector3(plan.x, TowerBuilding.floor_height(index) + TowerBuilding.TILE_TOP,
-			plan.y))
+	return to_global(Vector3(plan.x, TowerBuilding.floor_height(index), plan.y))
+
+# Where a journey not yet out starts: on the ground floor just inside the south doorway, facing
+# into the hall.
+func arrival() -> Transform3D:
+	return Transform3D(global_basis, spot_on(0, Vector2(0.0, ARRIVAL)))
 
 # What pressing interact would do where the leader stands: a station's prompt, the lift's (to
 # ride it from its deck, or to call it from the edge of its shaft), or a talk with a resident;
@@ -182,16 +186,19 @@ func _recue() -> void:
 func _on_lift() -> bool:
 	return leader != null and not lift.moving() and lift.carries(leader)
 
-# Whether the leader stands at the edge of the lift's shaft on a floor the lift is not at, where
-# it can be called.
+# Whether the leader stands at the edge of the lift's shaft, in the gap of its rail, on a floor
+# the lift is not at, where it can be called.
 func _at_shaft() -> bool:
 	if leader == null or lift.moving() or not holds(leader.global_position):
 		return false
-	var local: Vector3 = to_local(leader.global_position)
 	if floor_of(leader.global_position) == lift.stop:
 		return false
-	return absf(local.x) < CALL_REACH and local.z > TowerBuilding.SHAFT_HALF \
-			and local.z < TowerBuilding.SHAFT_HALF + CALL_DEPTH
+	var local: Vector3 = to_local(leader.global_position)
+	var plan: Vector2 = Vector2(local.x, local.z)
+	return plan.length() > TowerBuilding.SHAFT_RADIUS \
+			and plan.length() < TowerBuilding.SHAFT_RADIUS + CALL_DEPTH \
+			and absf(angle_difference(TowerBuilding.angle_of(plan), 0.0)) \
+			< TowerBuilding.SHAFT_OPENING * 0.5
 
 # Where a Character's circle gathers, in the tower's own frame: its marker, or a spot on the
 # ground floor toward the doorway for anyone in none.
@@ -199,13 +206,13 @@ func _gathering_of(one: Character) -> Vector3:
 	var circle: TowerGathering = gathering_of(one)
 	if circle != null:
 		return circle.position
-	return Vector3(0.0, TowerBuilding.floor_height(0), TowerBuilding.HALF * 0.5)
+	return Vector3(0.0, TowerBuilding.floor_height(0), ARRIVAL * 0.6)
 
 # The free post of the floor a spot stands on nearest that spot, none given to anyone yet; the
 # spot itself when every post is taken.
 func _post_near(around: Vector3, given: Array[Vector3]) -> Vector3:
 	var index: int = TowerBuilding.floor_at(around.y)
-	var height: float = TowerBuilding.floor_height(index) + TowerBuilding.TILE_TOP
+	var height: float = TowerBuilding.floor_height(index)
 	var best: Vector3 = Vector3(around.x, height, around.z)
 	var nearest: float = INF
 	for post: Vector2 in _posts(index):
@@ -225,7 +232,7 @@ func _posts(index: int) -> Array[Vector2]:
 		if thing != null and TowerBuilding.floor_at(thing.position.y) == index:
 			taken.append(Vector2(thing.position.x, thing.position.z))
 	var found: Array[Vector2] = []
-	var reach: float = TowerBuilding.HALF - POST_GAP
+	var reach: float = TowerBuilding.INNER - POST_GAP
 	var along: float = -reach
 	while along <= reach:
 		var across: float = -reach

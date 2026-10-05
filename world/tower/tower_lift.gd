@@ -1,12 +1,13 @@
 class_name TowerLift
 extends AnimatableBody3D
 
-# The Tower's lift, as Elden Ring's are: a platform of stone riding the shaft down the middle of
-# the building (TowerBuilding) from the ground floor to the roof, a ring of light round its rim
-# while it moves, carrying whoever stands on it. It stands at one floor (`stop`) until it is
-# sent to another (`send()`): from its own deck, where the leader picks the floor, or called from
-# the edge of the shaft on the floor they stand on. It eases in and out of every ride, and says
-# when it has arrived. Its body moves on the physics step, so a walker standing on it rides it.
+# The Tower's lift, as Elden Ring's are: a round platform of stone riding the shaft down the
+# middle of the building (TowerBuilding) from the ground floor to the roof, a ring of light round
+# its rim while it moves, carrying whoever stands on it. It stands at one floor (`stop`) until it
+# is sent to another (`send()`): from its own deck, where the leader picks the floor, or called
+# from the edge of the shaft on the floor they stand on. It eases in and out of every ride, and
+# says when it has arrived. Its body moves on the physics step, so a walker standing on it rides
+# it.
 
 # =================================================================================================
 # ELEMENTS
@@ -16,15 +17,15 @@ signal arrived(index: int)
 
 # -------------------------------------------------------------------------------------------------
 
-const SPEED: float = 6.0
-const EASE_REACH: float = 2.0
-const SIDE: float = 3.8
-const THICK: float = 0.3
+const SPEED: float = 10.0
+const EASE_REACH: float = 3.0
+const DECK: float = TowerBuilding.SHAFT_RADIUS - 0.3
+const THICK: float = 0.4
 const DECK_HIGH: float = 2.0
 const RING_TINT: Color = Color(0.5, 0.78, 1.0)
 const RING_GLOW: float = 3.0
 const RING_REST: float = 0.4
-const TILE: String = "res://assets/models/buildings/kaykit/floor_tile_large.gltf.glb"
+const PAVING: Color = Color(0.72, 0.7, 0.66)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -65,20 +66,30 @@ func place_at(index: int) -> void:
 # HOOKS
 # =================================================================================================
 
-# Builds its platform: a tile of the kit's stone, a ring of light round it, a body to stand on
-# and a deck that knows who stands there; it rides on the physics step.
+# Builds its platform: a disc of the building's paving, a ring of light round it, a body to
+# stand on and a deck that knows who stands there; it rides on the physics step.
 func _ready() -> void:
 	sync_to_physics = true
 	collision_layer = PhysicsLayers.WORLD
 	collision_mask = 0
 	add_to_group(TowerBuilding.STONE)
-	var stone: Node3D = (load(TILE) as PackedScene).instantiate() as Node3D
-	stone.scale = Vector3(SIDE / TowerBuilding.MODULE, 1.0, SIDE / TowerBuilding.MODULE)
+	var stone: MeshInstance3D = MeshInstance3D.new()
+	var disc: CylinderMesh = CylinderMesh.new()
+	disc.top_radius = DECK
+	disc.bottom_radius = DECK
+	disc.height = THICK
+	disc.radial_segments = 48
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	paint.albedo_color = PAVING
+	paint.roughness = 0.7
+	disc.material = paint
+	stone.mesh = disc
+	stone.position.y = -THICK * 0.5
 	add_child(stone)
 	var ring: MeshInstance3D = MeshInstance3D.new()
 	var torus: TorusMesh = TorusMesh.new()
-	torus.inner_radius = SIDE * 0.5 - 0.15
-	torus.outer_radius = SIDE * 0.5
+	torus.inner_radius = DECK - 0.15
+	torus.outer_radius = DECK
 	ring.mesh = torus
 	_ring = StandardMaterial3D.new()
 	_ring.albedo_color = RING_TINT
@@ -89,17 +100,19 @@ func _ready() -> void:
 	ring.position.y = 0.08
 	add_child(ring)
 	var hull: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(SIDE, THICK, SIDE)
-	hull.shape = box
-	hull.position.y = TowerBuilding.TILE_TOP - THICK * 0.5
+	var slab: CylinderShape3D = CylinderShape3D.new()
+	slab.radius = DECK
+	slab.height = THICK
+	hull.shape = slab
+	hull.position.y = -THICK * 0.5
 	add_child(hull)
 	deck = Area3D.new()
 	deck.collision_layer = 0
 	deck.collision_mask = PhysicsLayers.COMMANDER
 	var room: CollisionShape3D = CollisionShape3D.new()
-	var space: BoxShape3D = BoxShape3D.new()
-	space.size = Vector3(SIDE - 0.4, DECK_HIGH, SIDE - 0.4)
+	var space: CylinderShape3D = CylinderShape3D.new()
+	space.radius = DECK - 0.2
+	space.height = DECK_HIGH
 	room.shape = space
 	room.position.y = DECK_HIGH * 0.5
 	deck.add_child(room)

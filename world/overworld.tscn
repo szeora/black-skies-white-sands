@@ -100,8 +100,8 @@ script = ExtResource("36_growth")
 terrain = NodePath("../Terrain")
 source = NodePath("../Actors/Tower")
 field = NodePath("../GrassField")
-start_gap = 11.0
-kept_bare = 11.0
+start_gap = 28.0
+kept_bare = 28.0
 
 [node name="GrassField" type="Node3D" parent="." unique_id=715293423 node_paths=PackedStringArray("terrain", "sea")]
 unique_name_in_owner = true
@@ -250,10 +250,6 @@ unique_name_in_owner = true
 [node name="Tower" parent="Actors" instance=ExtResource("11_tower")]
 unique_name_in_owner = true
 
-[node name="Home" type="Marker3D" parent="Actors" unique_id=1700330209]
-unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
-
 [node name="Followers" type="Node3D" parent="Actors" unique_id=499893247]
 unique_name_in_owner = true
 script = ExtResource("12_parade")
@@ -263,12 +259,12 @@ unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
 
 [node name="Pack1" parent="Actors" unique_id=2789560 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 18)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0, 32)
 key = &"wisp_east"
 encounter = ExtResource("40_wisps")
 
 [node name="Pack2" parent="Actors" unique_id=879957772 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 0, 36)
 key = &"wisp_west"
 encounter = ExtResource("40_wisps")
 
@@ -331,7 +327,7 @@ dormant = true
 guise = ExtResource("65_guise")
 
 [node name="Relic1" parent="Actors" unique_id=1912632023 instance=ExtResource("6_relic")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 20)
 key = &"shard_dune"
 article = ExtResource("13_charm")
 

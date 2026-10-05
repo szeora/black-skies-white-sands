@@ -172,6 +172,14 @@ place.
   treat one axis as gravity.
 - **Y-sorting only applies inside a node with `y_sort_enabled`**, and a nested container breaks it
   unless it is sorted too.
+- **With Jolt, a body moved during a frame answers queries at its old place until the next physics
+  step**, while one just added answers at once where it was added. Anything that casts rays in the
+  same `_ready()` that moved a static body (a party set on the floor of a building that was just
+  stood on the terrain) meets the old collision. Cast after a physics frame, or set the body where
+  it belongs before it enters the tree.
+- **A ray straight down a seam between two triangles of a trimesh can slip through it** (Jolt).
+  Generated rings and discs whose seams fall on the axes put that seam exactly where things are
+  set down (x = 0); turn the pieces half a piece off the axes.
 - **An `AnimatableBody3D` with `sync_to_physics` reads back its old position.** Setting its
   `position` hands the move to the physics server and puts the node's transform back until the
   step has moved it, so `position.y = x` followed by a test of `position.y` sees the old value, and

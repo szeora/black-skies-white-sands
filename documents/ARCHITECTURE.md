@@ -1387,7 +1387,7 @@ World (Node3D)
 ├── DeepSeaGuard (world)             what rises against a swimmer out over the deep sea (§15a)
 ├── Camera (Camera3D, WorldCamera)   the low, turnable follow camera
 ├── Actors (Node3D)
-│   ├── Tower (tower.tscn, §16) + Home (Marker3D, inside its door)
+│   ├── Tower (tower.tscn, §16)
 │   ├── PlayerBody (CharacterBody3D)
 │   ├── FollowerGroup (Node3D)              spawns the followers
 │   ├── Pack1..5 (EnemyGroup)               Pack4 walks a route of Waypoint markers
@@ -2252,41 +2252,50 @@ horizon over a `WorldBoundaryShape3D`; that is what `battle.tscn` stands on when
 ## 16. The tower — `world/tower/`
 
 **The Tower is a building standing in the world, after Elden Ring's** (Roberto, October 2026):
-walked into through its doorway, up by its staircases or its lift, and out again, **with no scene
-ever changing**. `Tower` (`world/tower/tower.tscn`) is one of the world's `Actors`, set down on
-the ground like any other prop; a new journey starts inside it, by its door
-(`Overworld._ready()`, `Home`).
+walked into through any of its doorways, up by its staircases or its lift, and out again, **with
+no scene ever changing**. `Tower` (`world/tower/tower.tscn`) is one of the world's `Actors`, set
+down on the ground like any other prop; a new journey starts inside it, by its south door
+(`Tower.arrival()`).
 
 **The building** (`TowerBuilding`, `world/tower/tower_building.gd`) is a placeholder for Roberto's
-own meshes, assembled from **KayKit's Dungeon Remastered kit** (CC0, Kay Lousberg;
-`assets/models/buildings/kaykit/`, its licence beside it) on the kit's 4 m module: a square
-`SIDE` modules across (20 m), `FLOORS` (11) storeys of `STOREY` (8 m) each — the ground floor,
-which is floor 0, and Floors 1 to 10 over it (Roberto, October 2026) — so every hall has a high
-ceiling, and a roof deck behind a parapet over the last. The ground floor's south wall has the
-doorway; the walls have windows; every storey has **a staircase** up along one wall, the east and
-the west by turns (`stair_side()`, `stair_ends()`), the kit's stairs stretched to a 34° slope a
-walker climbs, each landing across the hall from where the next starts; and **a shaft** runs down
-the middle for the lift, railed on three sides. It builds itself as it enters the tree, in the
-editor too (`@tool`): one `MultiMeshInstance3D` for every piece of the kit, two lights to a hall,
-and **one `StaticBody3D` of boxes** (`body`, "Stone", on the World layer and in the group `stone`)
-that everything drawn hangs under, so a fight staged over it hides the whole building
+own meshes, **generated in code** in white stone, CC0 by construction (no CC0 Greek kit was to be
+found; `assets/models/buildings/SOURCE.md`). It is **round** (Roberto, October 2026: twice the
+old width, each floor with twice the room and higher ceilings): a wall `RADIUS` 20 m out,
+`FLOORS` (11) storeys — the ground floor, which is floor 0, and Floors 1 to 10 over it — the
+ground floor `GROUND_STOREY` (16 m) high and every other `STOREY` (12 m), and a roof deck behind a
+parapet over the last. **The ground floor is Greek**: it stands on a stepped base all round (the
+crepidoma, three steps, walked as one slope and sunk a metre into the sand so it never floats), a
+ring of 24 fluted Doric columns on it (`_column_mesh()`, one MultiMesh) carries an architrave, a
+frieze with its triglyphs and a cornice over a covered walk, and the wall has **four doorways**,
+south, east, north and west (`door_angles()`). The floors above have windows. **Every floor has an
+underside**: looking up shows the ceiling, never the floor above through it. Inside, **a flight
+of stairs climbs along the wall from every floor to the next**, at 34°, each a landing on from
+where the last came up, so the stairs wind round the whole tower (`stair_span()`, the angles a
+flight runs between; `stair_point()`); the floor above is open over each flight, railed, and the
+flight has a parapet on its open side. **A shaft** runs down the middle for the lift, railed on
+every floor but for a gap facing south. It builds itself as it enters the tree, in the editor too
+(`@tool`): its stone as two meshes (the walls and the paving), the columns as one MultiMesh, the
+kit's torches by its lamps and its banners in the hall (the only pieces of KayKit's dungeon kit
+still used), warm lamps in every hall, and **one `StaticBody3D`** (`body`, "Stone", on the World
+layer and in the group `stone`) holding a trimesh of everything solid and a cylinder for each
+column, everything drawn hanging under it so a fight staged over it hides the whole building
 (`BattleSite.blockers()`). None of it is saved into the scene. Its static numbers are the plan the
 rest asks: `floor_height()`, `floor_at()`, `holds()` (inside the walls) and `walkable()` (solid
-floor: off the shaft, the stairs and the hole the flight from below comes up through).
+floor: off the shaft, the flights and the holes over them).
 
 **The lift** (`TowerLift`, `world/tower/tower_lift.gd`) is an `AnimatableBody3D` riding the shaft,
-as Elden Ring's lifts do: a tile of the kit's stone with a ring of light round it, brightening while
-it moves. It stands at a floor (`stop`) until sent (`send()`), eases in and out of every ride, and
+as Elden Ring's lifts do: a round deck of the building's paving with a ring of light round it,
+brightening while it moves, riding at `SPEED` (10 m/s) and easing over its last 3 m. It stands at a floor (`stop`) until sent (`send()`), eases in and out of every ride, and
 says when it has `arrived`. It moves on the physics step (`sync_to_physics`), so whoever stands
 on it rides it, and it counts its own height, since such a body reads back its old position until
 the step has moved it. **From its deck** interact opens the `LiftPanel`
 (`interface/panels/lift.tscn`), one button a floor from the roof down, the one it stands at barred;
 **from the edge of its shaft** on another floor, interact calls it there.
 
-**Who stands where.** The ground floor holds the three stations (below) and **the Healer**; the
-floor above, **the Smith and the Merchant**, placeholder `Npc`s (their sheets in
-`characters/npcs/`) under `%Keepers`, adopted by the world's `NpcHost` (§15): the Smith raises a
-ring's tier, the Merchant sells potions, a grenade and the Tonic of Rebirth. They were to join
+**Who stands where.** The ground floor holds the three stations (below) and **the Healer**;
+Floor 1, **the Smith and the Merchant**, placeholder `Npc`s (their sheets in `characters/npcs/`)
+under `%Keepers`, adopted by the world's `NpcHost` (§15): the Smith raises a ring's tier, the
+Merchant sells potions, a grenade and the Tonic of Rebirth. They were to join
 through quests (roadmap §2); until quests exist they simply stand there. **Every floor is open in
 this phase**: raising the tower (`TowerPanel`) still counts its level and lists the floors it
 opens (`TowerFloor`, `world/tower/library/`), but no floor is barred by it yet.
@@ -2299,9 +2308,9 @@ circle is a `TowerGathering` (`world/tower/tower_gathering.gd`), a marker under 
 dragging its marker in the editor. Each member stands on the free post nearest it — a 2 m grid of
 solid floor clear of that floor's stations and keepers (`_posts()`) — turned toward it, seeded
 from the roster's size so the tower stands the same way on a reload; anyone in no circle waits on
-the ground floor. Today: the Humans by the Merchant and the Smith (Floor 1), the twins at the south
-windows and the other Faeries across the hall (Floor 2), a council of the first of each race
-(Floor 3), three circles higher up (Floors 4, 5 and 7), and Lunarica alone on the roof. A seed
+the ground floor. Today: the Humans by the Merchant and the Smith (Floor 1), the twins at a window
+and the other Faeries across the hall (Floor 3), a council of the first of each race (Floor 4),
+three circles higher up (Floors 5, 6 and 8), and Lunarica alone on the roof. A seed
 decides whether each **stays** or **walks about** near its post (`ROAM_ODDS` 0.4), never off solid
 floor of its own storey (the `fits` callable it is handed). Residents are `Avatar`s tinted by class. Each has a 2 m `Near`
 sphere; walking into it offers "Talk to *name*". Interact freezes the PlayerBody, holds the
@@ -2915,7 +2924,7 @@ Every number here exists to be overwritten.
 | The deep sea's guard | Hunts over sea deeper than 17 m; strikes after 4 s; circles from 10 m in to 5 m; sinks away twice as fast |
 | A pack | Sees 12 m in a 120° cone; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; touches at 1.6 m; figures in a wedge 2 m apart |
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
-| The continent / the Tower | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / 20 m square, ten storeys of 8 m, stairs at 34°, the lift at 6 m/s easing over its last 2 m |
+| The continent / the Tower | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / round, its wall 20 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick, four doorways 4.8 m wide and 7 m high, stairs at 34° a landing of 15° apart, the lift at 10 m/s easing over its last 3 m |
 | Exploration camera | 14° over the horizon, 45° around to start, 4.5 m back (2 m at the lowest tilt, a quarter longer looking down, half as long again mounted), FOV 55°, looking 1.8 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.2 m ball swept from the leader's head (1.6 m over their feet), drawn in against anything solid at once and let out at 2 a second, looking 1.8 m over their feet at full reach and at their head as it comes in, the leader faded only under 0.2 m, never under water by 0.25 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
@@ -3303,9 +3312,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   ground floor offering her talk, then her service, taking a scar; raising the tower for Sora;
   resting healing and offering no save of its own; the lift ridden from its deck to the floor picked
   on its panel, the party re-formed up there, and called from the edge of its shaft; the Merchant's
-  shop and the Smith's raise on the floor above; the ground floor's staircase walked up, the camera
-  kept inside the walls; and out through the doorway, the party as it is outside and the journey
-  saved on its own.
+  shop and the Smith's raise on Floor 1; the ground floor's flight
+  walked up round the wall to Floor 1, the camera never leaving the walls; and out through the
+  south doorway, the party as it is outside and the journey saved on its own.
 
 Traps this project has already hit are listed in the `godot-developer` skill's
 `.claude/skills/godot-developer/references/godot-traps.md`; the ones that bit here were nested enums shadowed by global classes

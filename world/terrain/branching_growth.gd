@@ -126,11 +126,11 @@ func _painted_mask(noise_seed: int) -> Image:
 	area = Rect2(origin - Vector2.ONE * pixel * 0.5, Vector2(size) * pixel)
 	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RF, values.to_byte_array())
 
-# Whether a spot of the map lies under the source itself, `kept_bare` round its foot on every
-# side: the floor of a building the growth spreads from, which no blade may come up through.
+# Whether a spot of the map lies under the source itself, within `kept_bare` of its middle: the
+# round foot of a building the growth spreads from, which no blade may come up through.
 func _under_source(spot: Vector2) -> bool:
 	var off: Vector2 = spot - Vector2(source.global_position.x, source.global_position.z)
-	return kept_bare > 0.0 and absf(off.x) < kept_bare and absf(off.y) < kept_bare
+	return kept_bare > 0.0 and off.length() < kept_bare
 
 # A seeded simplex noise at a frequency.
 func _noise(noise_seed: int, frequency: float) -> FastNoiseLite:

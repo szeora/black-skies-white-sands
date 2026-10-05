@@ -246,7 +246,7 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	_expect(upstairs == world.followers.walkers().size(),
 			"and the party is with them up there: %d of %d" % [upstairs,
 			world.followers.walkers().size()])
-	await _stand(hero, tower.spot_on(1, Vector2(0.0, TowerBuilding.SHAFT_HALF + 1.2)))
+	await _stand(hero, tower.spot_on(1, Vector2(0.0, TowerBuilding.SHAFT_RADIUS + 1.2)))
 	tower.lift.send(0)
 	await _await_lift(tower)
 	await _frames(6)
@@ -259,8 +259,8 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 			tower.lift.stop))
 	pass
 
-# That the Smith and the Merchant keep the floor above, the Merchant trading after a talk and the
-# Smith raising a ring.
+# That the Smith and the Merchant keep Floor 1, the Merchant trading after a talk and the Smith
+# raising a ring.
 func _check_upstairs(world: Overworld, tower: Tower) -> void:
 	var save_data: SaveData = GameState.save_data
 	var hero: PlayerBody = world.player
@@ -269,7 +269,7 @@ func _check_upstairs(world: Overworld, tower: Tower) -> void:
 	_expect(merchant.role == Npc.Role.MERCHANT and smith.role == Npc.Role.SMITH
 			and tower.floor_of(merchant.global_position) == 1
 			and tower.floor_of(smith.global_position) == 1,
-			"the Merchant and the Smith keep the floor above")
+			"the Merchant and the Smith keep Floor 1")
 	save_data.inventory.currency = 100
 	await _stand(hero, merchant.global_position + Vector3(1.2, 0.0, 0.0))
 	_expect(world.hud.prompt_text().contains("Talk to"),
@@ -290,26 +290,40 @@ func _check_upstairs(world: Overworld, tower: Tower) -> void:
 			and ring.tier == 2, "and the Smith raises a ring a tier")
 	pass
 
-# That the ground floor's staircase is walked up to the floor above, and that the camera stays
-# inside the walls while the leader stands against one.
+# That the ground floor's flight is walked up round the wall to Floor 1, the walker turning with
+# it as a player would, and that the camera stays inside the walls on the way.
 func _check_stairs(world: Overworld, tower: Tower) -> void:
 	var hero: PlayerBody = world.player
-	var foot: Vector2 = TowerBuilding.stair_ends(0)[0]
-	await _stand(hero, tower.spot_on(0, foot + Vector2(0.0, 2.0)))
-	world.camera.face(0.0)
-	world.camera.jump_to_target()
-	await _frames(4)
-	_expect(tower.holds(world.camera.global_position),
-			"with the wall at their back the camera stays inside it: %s"
-			% tower.to_local(world.camera.global_position))
+	var span: Vector2 = TowerBuilding.stair_span(0)
+	var middle: float = (TowerBuilding.STAIR_INNER + TowerBuilding.INNER) * 0.5
+	await _stand(hero, tower.spot_on(0, TowerBuilding.plan_at(span.x - 0.15, middle)))
+	var outside: int = 0
+	var walked: int = 0
 	Input.action_press(&"move_up")
-	await _frames(300)
+	while walked < 1200:
+		var plan: Vector2 = _plan(tower, hero.global_position)
+		var turn: float = TowerBuilding.angle_of(plan)
+		var drift: float = clampf((plan.length() - middle) * 0.1, -0.3, 0.3)
+		world.camera.face(rad_to_deg(turn + drift) - 90.0)
+		await _frames(1)
+		walked += 1
+		outside += 0 if tower.holds(world.camera.global_position) else 1
+		if tower.floor_of(hero.global_position) == 1 \
+				and not TowerBuilding.within_span(turn, span):
+			break
 	Input.action_release(&"move_up")
 	await _frames(10)
 	_expect(tower.floor_of(hero.global_position) == 1,
-			"walking up the ground floor's staircase brings the leader to the floor above: %s"
-			% tower.to_local(hero.global_position))
+			"walking up the ground floor's flight round the wall reaches Floor 1 in %.1f s: %s"
+			% [float(walked) / 60.0, tower.to_local(hero.global_position)])
+	_expect(outside == 0, "and the camera never left the walls on the way: %d frames out"
+			% outside)
 	pass
+
+# A point of the world on the building's own plan.
+func _plan(tower: Tower, point: Vector3) -> Vector2:
+	var local: Vector3 = tower.to_local(point)
+	return Vector2(local.x, local.z)
 
 # That walking out of the doorway puts the party outside, as it is outside, the place named for
 # the region and the journey saved on its own.
@@ -317,7 +331,7 @@ func _check_leaving(world: Overworld, tower: Tower) -> void:
 	var hero: PlayerBody = world.player
 	var journey: String = GameState.save_data.journey
 	var autos: int = _autosaves(journey)
-	await _stand(hero, tower.spot_on(0, Vector2(0.0, TowerBuilding.HALF - 2.0)))
+	await _stand(hero, tower.spot_on(0, Vector2(0.0, TowerBuilding.INNER - 2.0)))
 	world.camera.face(180.0)
 	world.camera.jump_to_target()
 	GameState._last_autosave = -1

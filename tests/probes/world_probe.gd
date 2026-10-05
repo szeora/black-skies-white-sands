@@ -14,8 +14,8 @@ func _ready() -> void:
 	var world: Overworld = get_tree().current_scene as Overworld
 	var hero: PlayerBody = world.player
 	var camera: WorldCamera = world.camera
-	_expect(hero.global_position.distance_to(world.home.global_position) < 1.0,
-			"commander starts at home")
+	_expect(hero.global_position.distance_to(world.tower.arrival().origin) < 1.0,
+			"commander starts at home, inside the Tower's south door")
 	_expect(camera.current and camera.target == hero, "the fixed eye follows the commander")
 	var framing: CameraFraming = WorldCamera.FRAMING
 	_expect(camera.angle == framing.angle and camera.distance == framing.distance
@@ -27,7 +27,7 @@ func _ready() -> void:
 	var apart: float = 0.0
 	var tight: float = 99.0
 	for one: Follower in mustered:
-		high = maxf(high, absf(one.global_position.y))
+		high = maxf(high, absf(one.global_position.y - hero.global_position.y))
 		apart = maxf(apart, one.global_position.distance_to(hero.global_position))
 		tight = minf(tight, one.global_position.distance_to(hero.global_position))
 		for other: Follower in mustered:
@@ -61,11 +61,11 @@ func _ready() -> void:
 	await _frames(30)
 	var drifted: float = 0.0
 	for one: Follower in mustered:
-		drifted = maxf(drifted, absf(one.global_position.y))
+		drifted = maxf(drifted, absf(one.global_position.y - hero.global_position.y))
 	_expect(drifted < 0.2, "and they stay grounded while nobody walks: %.2f m" % drifted)
 	var right: Vector3 = Walker.flat(camera.global_basis.x).normalized()
 	var back: Vector3 = Walker.flat(camera.global_basis.z).normalized()
-	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 30.0))
+	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 45.0))
 	await _frames(20)
 	var start: Vector3 = hero.global_position
 	Input.action_press(&"move_right")
@@ -93,14 +93,16 @@ func _ready() -> void:
 	_expect(absf(angle_difference(deg_to_rad(bearing), deg_to_rad(camera.bearing + 180.0))) < 0.01,
 			"the eye looks along its bearing: %.1f" % bearing)
 	var tower: Tower = world.tower
-	hero.global_position = world.terrain.ground_at(tower.global_position - right * 18.0)
+	hero.global_position = world.terrain.ground_at(tower.global_position - right * 30.0)
 	await _frames(2)
 	Input.action_press(&"move_right")
-	await _frames(90)
+	await _frames(240)
 	Input.action_release(&"move_right")
 	var short: float = (hero.global_position - tower.global_position).dot(right)
-	_expect(short < -TowerBuilding.HALF and not tower.holds(hero.global_position),
-			"the Tower's walls stop the commander: %.2f" % short)
+	_expect(short < -TowerBuilding.RADIUS and short > -TowerBuilding.COLONNADE
+			and not tower.holds(hero.global_position),
+			"up the Tower's steps and between its columns, its wall stops the commander: %.2f"
+			% short)
 	var shore: Vector3 = _waterline(world, right)
 	hero.global_position = world.terrain.ground_at(shore - right * 8.0)
 	await _frames(2)
@@ -159,7 +161,7 @@ func _ready() -> void:
 	_expect(GameState.save_data.in_world and GameState.save_data.world_position.distance_to(
 			Vector2(hero.global_position.x, hero.global_position.z)) < 0.01,
 			"the journey tracks where the leader stands")
-	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 30.0))
+	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 45.0))
 	await _frames(40)
 	var line: Array[Follower] = world.followers.walkers()
 	var closest: float = 99.0
@@ -233,10 +235,10 @@ func _ready() -> void:
 	var faded: float = 0.0
 	for drawn: Node in tower.building.body.find_children("*", "GeometryInstance3D", false, false):
 		faded = maxf(faded, (drawn as GeometryInstance3D).transparency)
-	hero.global_position = world.terrain.ground_at(tower.to_global(Vector3(
-			TowerBuilding.HALF + 2.5, 0.0, 0.0)))
+	var aside: Vector2 = TowerBuilding.plan_at(PI * 0.25, TowerBuilding.RADIUS + 1.5)
+	hero.global_position = tower.spot_on(0, aside) + Vector3.UP * 0.1
 	hero.reset_physics_interpolation()
-	camera.face(-90.0)
+	camera.face(225.0)
 	camera.jump_to_target()
 	await _frames(2)
 	var held: float = camera.arm_length()
@@ -251,10 +253,10 @@ func _ready() -> void:
 	_expect(hero.body.faded() < 1.0 if held < WorldCamera.NEAR_FADE else true,
 			"and the leader is faded only once the camera is all but inside their head: %.2f"
 			% hero.body.faded())
-	hero.global_position = world.terrain.ground_at(tower.to_global(Vector3(
-			TowerBuilding.HALF + TowerBuilding.WALL_THICK * 0.5 + 0.45, 0.0, 0.0)))
+	var against: Vector2 = TowerBuilding.plan_at(PI * 0.25, TowerBuilding.RADIUS + 0.45)
+	hero.global_position = tower.spot_on(0, against) + Vector3.UP * 0.1
 	hero.reset_physics_interpolation()
-	camera.face(-90.0)
+	camera.face(225.0)
 	camera.jump_to_target()
 	await _frames(2)
 	var head: Vector3 = hero.global_position + Vector3.UP * WorldCamera.FRAMING.pivot
@@ -268,7 +270,7 @@ func _ready() -> void:
 	_expect(WorldCamera.ARM_MASK & PhysicsLayers.BARRIERS == 0
 			and WorldCamera.ARM_MASK & PhysicsLayers.GROUND != 0,
 			"the arm stops at the ground and at anything solid, and passes the trees")
-	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 30.0))
+	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 45.0))
 	await _frames(4)
 	var early: float = camera.arm_length()
 	await _frames(150)
@@ -282,6 +284,8 @@ func _ready() -> void:
 	var charm: Article = load("res://items/library/ring_of_might.tres") as Article
 	var potions: int = GameState.save_data.inventory.holds(potion)
 	hero.global_position = shard.global_position
+	for one: Follower in world.followers.walkers():
+		one._still = 0.0
 	await _frames(6)
 	_expect(GameState.save_data.inventory.holds(charm) == 0
 			and not GameState.save_data.relics_found.has(&"shard_dune")
@@ -514,7 +518,7 @@ func _ready() -> void:
 	await _frames(60)
 	world = get_tree().current_scene as Overworld
 	_expect(world != null and world.battle == null
-			and world.player.global_position.distance_to(world.home.global_position) < 1.0,
+			and world.player.global_position.distance_to(world.tower.arrival().origin) < 1.0,
 			"commander wakes at home")
 	_expect(world.actors.has_node("Pack2"), "the unbeaten pack remains")
 	var scarred: int = 0
@@ -1241,8 +1245,8 @@ func _check_recruits(world: Overworld) -> void:
 	gwen.record = Character.template(&"gwendolyn")
 	gwen.role = Npc.Role.RECRUIT
 	world.actors.add_child(gwen)
-	gwen.global_position = world.terrain.ground_at(world.home.global_position
-			+ Vector3(6.0, 0.0, 0.0))
+	gwen.global_position = world.terrain.ground_at(world.tower.global_position
+			+ Vector3(6.0, 0.0, 40.0))
 	world.npcs.adopt(gwen)
 	await _frames(2)
 	_expect(gwen.role == Npc.Role.RECRUIT, "a recruit set down in the sands waits there")
@@ -1258,7 +1262,7 @@ func _check_recruits(world: Overworld) -> void:
 	var joined: Character = save_data.member(&"gwendolyn")
 	_expect(joined != null and not joined.in_party and not world.actors.has_node("Gwendolyn"),
 			"then she joins the roster, waiting at the tower with the party full")
-	world.player.global_position = world.home.global_position
+	world.player.global_position = world.tower.arrival().origin
 	await _frames(4)
 	pass
 

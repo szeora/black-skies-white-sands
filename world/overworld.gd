@@ -22,14 +22,13 @@ const BED_CHECK: float = 0.5
 const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
 const PLACES: Array[String] = ["The Forest", "The Mountains", "The White Desert"]
 const TALK_REACH: float = 2.5
-const HOME_LIFT: float = 0.1
+const ARRIVAL_LIFT: float = 0.1
 const SIGHT_BODY: Vector4 = Vector4(4.0, 1.0, 0.25, 0.5)
 const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 		"res://dialogue/library/banter_rest.tres"]
 
 # -------------------------------------------------------------------------------------------------
 
-@onready var home: Marker3D = %Home
 @onready var tower: Tower = %Tower
 @onready var party_panel: PartyPanel = %Muster
 @onready var tower_panel: TowerPanel = %Forge
@@ -96,7 +95,7 @@ func waters() -> Array[WaterBody]:
 # =================================================================================================
 
 # Sets everything down on the ground, stands the party where they left off (inside the Tower by
-# its door for a run not yet out, or come home), adopts the packs, the relics and the Tower's
+# its south door for a run not yet out, or come home), adopts the packs, the relics and the Tower's
 # NPCs, wires the Tower's stations, lift and residents, and starts the music and the bed.
 func _ready() -> void:
 	_take_run()
@@ -107,8 +106,9 @@ func _ready() -> void:
 		player.global_position = terrain.ground_at(Vector3(save_data.world_position.x, 0.0,
 				save_data.world_position.y))
 	else:
-		player.global_position = home.global_position + Vector3.UP * HOME_LIFT
-		player.rotation.y = home.rotation.y
+		var arrival: Transform3D = tower.arrival()
+		player.global_position = arrival.origin + Vector3.UP * ARRIVAL_LIFT
+		player.rotation.y = arrival.basis.get_euler().y
 	player.reset_physics_interpolation()
 	_indoors = tower.holds(player.global_position)
 	save_data.in_world = not _indoors
@@ -305,7 +305,8 @@ func _mark_stage(standing: bool) -> void:
 # The corner map's marks, which are there to find one's way and nothing else: the tower and the
 # party, never a pack or a relic (Roberto, October 2026).
 func _map_marks() -> Array[MapMark]:
-	var roll: Array[MapMark] = [MapMark.of(Vector2.ZERO, tr("Tower"), HOME_TINT, MARK_WIDE)]
+	var roll: Array[MapMark] = [MapMark.of(Vector2(tower.global_position.x,
+			tower.global_position.z), tr("Tower"), HOME_TINT, MARK_WIDE)]
 	var ahead: Vector3 = Walker.flat(-player.global_basis.z)
 	roll.append(MapMark.of(Vector2(player.global_position.x, player.global_position.z),
 			"", PARTY_TINT, PARTY_WIDE).facing(Vector2(ahead.x, ahead.z)))

@@ -31,19 +31,19 @@ script = ExtResource("3_lift")
 unique_name_in_owner = true
 
 [node name="Muster" parent="Stations" instance=ExtResource("4_station")]
-position = Vector3(-6, 0.05, -7)
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 7.07, 1.2, -7.07)
 kind = 0
 display_name = "Choose who marches"
 tint = Color(0.4, 0.52, 0.64, 1)
 
 [node name="Forge" parent="Stations" instance=ExtResource("4_station")]
-position = Vector3(2, 0.05, -7)
+transform = Transform3D(-0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, -0.7071, -7.07, 1.2, -7.07)
 kind = 1
 display_name = "Raise the tower"
 tint = Color(0.64, 0.46, 0.34, 1)
 
 [node name="Berth" parent="Stations" instance=ExtResource("4_station")]
-position = Vector3(-7, 0.05, 2)
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -7.07, 1.2, 7.07)
 kind = 2
 display_name = "Rest until morning"
 tint = Color(0.44, 0.56, 0.46, 1)
@@ -52,17 +52,17 @@ tint = Color(0.44, 0.56, 0.46, 1)
 unique_name_in_owner = true
 
 [node name="Healer" parent="Keepers" instance=ExtResource("5_npc")]
-position = Vector3(-6, 0.05, 7)
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 7.07, 1.2, 7.07)
 record = ExtResource("6_healer")
 role = 2
 
 [node name="Smith" parent="Keepers" instance=ExtResource("5_npc")]
-position = Vector3(2, 8.05, -7)
+transform = Transform3D(-0.894, 0, 0.4481, 0, 1, 0, -0.4481, 0, -0.894, -5.83, 17.2, -11.62)
 record = ExtResource("7_smith")
 role = 3
 
 [node name="Merchant" parent="Keepers" instance=ExtResource("5_npc")]
-position = Vector3(2, 8.05, 7)
+transform = Transform3D(-0.0074, 0, 1.0, 0, 1, 0, -1.0, 0, -0.0074, -13.0, 17.2, -0.1)
 record = ExtResource("8_merchant")
 role = 4
 stock = Array[ExtResource("14_article")]([ExtResource("9_potion"), ExtResource("10_power"), ExtResource("11_essence"), ExtResource("12_grenade"), ExtResource("13_tonic")])
@@ -74,41 +74,41 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="Humans" type="Marker3D" parent="Gatherings"]
-position = Vector3(-3, 8.05, 1)
+position = Vector3(-7.79, 17.2, 4.5)
 script = ExtResource("15_gathering")
 members = Array[StringName]([&"aeron", &"elinor", &"gwendolyn", &"idris"])
 
 [node name="Twins" type="Marker3D" parent="Gatherings"]
-position = Vector3(-5, 16.05, 8)
+position = Vector3(12.99, 41.2, 7.5)
 script = ExtResource("15_gathering")
 members = Array[StringName]([&"illyas", &"illyana"])
 
 [node name="Faeries" type="Marker3D" parent="Gatherings"]
-position = Vector3(5, 16.05, -8)
+position = Vector3(4.5, 41.2, -7.79)
 script = ExtResource("15_gathering")
 members = Array[StringName]([&"sharona", &"belanor"])
 
 [node name="Council" type="Marker3D" parent="Gatherings"]
-position = Vector3(-3, 24.05, -5)
+position = Vector3(4.0, 53.2, 6.93)
 script = ExtResource("15_gathering")
 members = Array[StringName]([&"danteros", &"velyar", &"ur", &"veyrath"])
 
 [node name="Circle" type="Marker3D" parent="Gatherings"]
-position = Vector3(3, 32.05, 5)
+position = Vector3(-3.08, 65.2, -8.46)
 script = ExtResource("15_gathering")
 members = Array[StringName]([&"wyn", &"nyrun", &"jareva"])
 
 [node name="Company" type="Marker3D" parent="Gatherings"]
-position = Vector3(-3, 40.05, 5)
+position = Vector3(8.86, 77.2, -1.56)
 script = ExtResource("15_gathering")
 members = Array[StringName]([&"vedomar", &"eldryn", &"dorn", &"pandemonica"])
 
 [node name="Band" type="Marker3D" parent="Gatherings"]
-position = Vector3(3, 56.05, -5)
+position = Vector3(-8.46, 101.2, -3.08)
 script = ExtResource("15_gathering")
 members = Array[StringName]([&"mora", &"naeve", &"astraros", &"bren"])
 
 [node name="Moonwatch" type="Marker3D" parent="Gatherings"]
-position = Vector3(-5, 88.05, -8)
+position = Vector3(0.0, 137.2, -16.0)
 script = ExtResource("15_gathering")
 members = Array[StringName]([&"lunarica"])
