@@ -177,6 +177,11 @@ place.
   treat one axis as gravity.
 - **Y-sorting only applies inside a node with `y_sort_enabled`**, and a nested container breaks it
   unless it is sorted too.
+- **A body wholly inside a trimesh's shell touches nothing.** A `ConcavePolygonShape3D` is only
+  surfaces, so a thick wall built from one is hollow: a body set down inside it (a teleport to a
+  spot behind a wall) collides with no face, an overlap test says the spot is clear, and the body
+  can never get out. Before setting a body down outright, also require a clear line from someone
+  known to be outside the wall (the leader) to the spot.
 - **With Jolt, a body moved during a frame answers queries at its old place until the next physics
   step**, while one just added answers at once where it was added. Anything that casts rays in the
   same `_ready()` that moved a static body (a party set on the floor of a building that was just
