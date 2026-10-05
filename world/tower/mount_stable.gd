@@ -36,10 +36,10 @@ const GROUND_PROBE: float = 3.0
 var leader: PlayerBody = null
 var trail: FollowerGroup = null
 
-var _hitched: Dictionary[Walker, Creature] = {}
+var _hitched: Dictionary[int, Creature] = {}
 var _spots: Dictionary[Creature, Vector3] = {}
-var _waiting: Dictionary[Walker, bool] = {}
-var _called: Dictionary[Walker, float] = {}
+var _waiting: Dictionary[int, bool] = {}
+var _called: Dictionary[int, float] = {}
 var _settling: Dictionary[Creature, float] = {}
 
 # =================================================================================================
@@ -54,7 +54,7 @@ func setup(body: PlayerBody, followers: FollowerGroup) -> void:
 
 # The mount a rider left with the stable, waiting or coming to them; null for none.
 func mount_of(rider: Walker) -> Creature:
-	return _hitched.get(rider) as Creature
+	return _hitched.get(rider.get_instance_id()) as Creature
 
 # Where a mount left with the stable waits, in the world; the stable's middle for none.
 func spot_of(horse: Creature) -> Vector3:
@@ -67,31 +67,32 @@ func spot_of(horse: Creature) -> Vector3:
 # Watches every rider: one riding into a doorway, or found riding inside, gets down and leaves
 # the mount; one inside with a mount to come back to is noted as waiting for it; one out again,
 # clear of the doorway, and waiting has it brought (and sent back to its spot should they go in
-# again first). Mounts left meanwhile walk to their spots; any whose rider has left
-# the party go.
+# again first). Mounts left meanwhile walk to their spots; any whose rider has left the party
+# (and whose body is gone, so riders are known by their instance's id) go.
 func _physics_process(delta: float) -> void:
 	if leader == null:
 		return
-	for key: Variant in _hitched.keys():
-		if not is_instance_valid(key):
+	for key: int in _waiting.keys() + _hitched.keys():
+		if not is_instance_id_valid(key):
 			_let_go(key)
 	for rider: Walker in _riders():
+		var key: int = rider.get_instance_id()
 		var plan: Vector2 = _plan(rider.global_position)
 		var inside: bool = plan.length() < TowerBuilding.INNER
 		if rider.riding():
 			if rider.mount_kept != null and (inside or _at_doorway(plan)):
 				_take(rider, plan)
-			elif _waiting.has(rider):
-				_let_go(rider)
+			elif _waiting.has(key):
+				_let_go(key)
 			continue
 		if rider.mount_kept == null:
 			continue
 		if inside:
-			_waiting[rider] = true
-			_called.erase(rider)
-		elif _waiting.has(rider) and plan.length() > CLEAR_OF_DOOR:
+			_waiting[key] = true
+			_called.erase(key)
+		elif _waiting.has(key) and plan.length() > CLEAR_OF_DOOR:
 			_bring(rider, delta)
-	for key: Variant in _hitched.keys():
+	for key: int in _hitched.keys():
 		var horse: Creature = _hitched[key]
 		if _called.has(key):
 			continue
@@ -123,31 +124,32 @@ func _take(rider: Walker, plan: Vector2) -> void:
 	horse.reparent(self)
 	_settling[horse] = ALIGHT_TIME
 	_hold(rider, ALIGHT_TIME)
-	_hitched[rider] = horse
+	_hitched[rider.get_instance_id()] = horse
 	_spots[horse] = _free_spot(_nearest_door(TowerBuilding.angle_of(plan)))
-	_waiting[rider] = true
+	_waiting[rider.get_instance_id()] = true
 	pass
 
 # Brings a waiting rider their mount, from its spot or from beside the door nearest them, at a
 # trot round the tower; once it stands beside them, or has tried too long, they climb on.
 func _bring(rider: Walker, delta: float) -> void:
-	var horse: Creature = _hitched.get(rider) as Creature
+	var key: int = rider.get_instance_id()
+	var horse: Creature = _hitched.get(key) as Creature
 	if horse == null:
 		horse = _new_mount(rider)
-	_called[rider] = _called.get(rider, 0.0) + delta
+	_called[key] = _called.get(key, 0.0) + delta
 	var aside: Vector3 = rider.global_basis.x.normalized() * Avatar.SADDLE_ASIDE
 	var beside: Vector3 = to_local(rider.global_position + aside)
 	_walk(horse, beside, TROT, delta)
 	var gap: float = Walker.flat(horse.position - beside).length()
-	if gap > REACHED and _called[rider] < GIVE_UP:
+	if gap > REACHED and _called[key] < GIVE_UP:
 		return
 	horse.position = beside
 	horse.global_basis = rider.global_basis.orthonormalized()
-	_hitched.erase(rider)
+	_hitched.erase(key)
 	_spots.erase(horse)
 	_settling.erase(horse)
-	_waiting.erase(rider)
-	_called.erase(rider)
+	_waiting.erase(key)
+	_called.erase(key)
 	rider.board(horse, BOARD_TIME)
 	_hold(rider, BOARD_TIME)
 	pass
@@ -162,21 +164,21 @@ func _new_mount(rider: Walker) -> Creature:
 	var spot: Vector3 = _free_spot(_nearest_door(TowerBuilding.angle_of(_plan(
 			rider.global_position))))
 	horse.position = spot
-	_hitched[rider] = horse
+	_hitched[rider.get_instance_id()] = horse
 	_spots[horse] = spot
 	return horse
 
-# Lets a rider's mount go: it was ridden off by choice, or its rider left the party (and may be
-# gone, which is why the rider comes as a bare key).
-func _let_go(rider: Variant) -> void:
-	var horse: Creature = _hitched.get(rider) as Creature
+# Lets the mount of a rider (known by their instance's id) go: it was ridden off by choice, or its
+# rider left the party.
+func _let_go(key: int) -> void:
+	var horse: Creature = _hitched.get(key) as Creature
 	if horse != null and is_instance_valid(horse):
 		_spots.erase(horse)
 		_settling.erase(horse)
 		horse.queue_free()
-	_hitched.erase(rider)
-	_waiting.erase(rider)
-	_called.erase(rider)
+	_hitched.erase(key)
+	_waiting.erase(key)
+	_called.erase(key)
 	pass
 
 # Holds a rider still while they climb down or on: the leader by a hold of its own, a follower by

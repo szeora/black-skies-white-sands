@@ -414,6 +414,18 @@ func _check_stable(world: Overworld, tower: Tower) -> void:
 	_expect(aeron.riding() and nearest > TowerBuilding.RADIUS + 2.0,
 			"out of the east door, it comes round the outside of the tower to him (never nearer "
 			+ "than %.1f m) and he climbs on: in %.1f s" % [nearest, float(waited) / 60.0])
+	await _walk_to(world, tower, Vector2(8.0, 0.0))
+	var walked_in: Callable = func() -> bool:
+		return not aeron.riding() and tower.holds(aeron.global_position)
+	await _until(walked_in, 600)
+	horse = tower.stable.mount_of(aeron)
+	var hitched_there: bool = horse != null
+	var save_data: SaveData = GameState.save_data
+	save_data.enlist(aeron.record, false)
+	world.party_panel.changed.emit()
+	await _frames(30)
+	_expect(hitched_there and not is_instance_valid(horse) and not is_instance_valid(aeron),
+			"standing a rider down while his mount waits outside lets the mount go")
 	pass
 
 # Walks the leader to a spot of the Tower's plan as a player would, steering toward it.

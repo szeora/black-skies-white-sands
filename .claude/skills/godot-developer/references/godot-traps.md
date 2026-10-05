@@ -44,6 +44,11 @@ place.
 
 ## Lifecycle
 
+- **A typed `Dictionary[Node, …]` cannot even be asked about a freed key**: `get()`, `has()` and
+  `erase()` all fail on it, and indexing it stops the script. Anything that keys by a body that can
+  be freed under it (a party member stood down) keys by `get_instance_id()` instead and checks
+  `is_instance_id_valid()`. (A freed object also compares equal to `null`, so a check that it
+  "was there and is gone" must note that it was there before.)
 - **`@onready` and `%Name` resolve when the node becomes ready.** A node that is added and *then*
   handed its data runs `_ready()` before the data arrives — do the work in the setter method, not in
   `_ready()`.

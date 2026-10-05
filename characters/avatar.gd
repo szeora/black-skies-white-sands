@@ -324,11 +324,11 @@ func alight(time: float) -> Creature:
 	horse.global_transform = where
 	_climb = 1.0
 	var aside: Vector3 = global_basis.x.normalized() * SADDLE_ASIDE
-	var climb: Tween = create_tween().set_parallel()
+	var climb: Tween = create_tween()
 	climb.tween_property(self, "_climb", 0.0, time).set_trans(Tween.TRANS_SINE)
-	climb.tween_property(horse, "global_position", where.origin + aside, time) \
+	climb.tween_callback(_on_alighted)
+	horse.create_tween().tween_property(horse, "global_position", where.origin + aside, time) \
 			.set_trans(Tween.TRANS_SINE)
-	climb.chain().tween_callback(_on_alighted.bind(horse))
 	return horse
 
 # Climbs the body up onto a mount standing beside it over a time: the mount comes in under it and
@@ -345,11 +345,11 @@ func board(horse: Creature, time: float) -> void:
 	horse.set_alpha(_faded)
 	_climb = 0.0
 	_saddle()
-	var climb: Tween = create_tween().set_parallel()
-	climb.tween_property(horse, "position", Vector3.ZERO, time * 0.6) \
+	var under: Tween = horse.create_tween().set_parallel()
+	under.tween_property(horse, "position", Vector3.ZERO, time * 0.6) \
 			.set_trans(Tween.TRANS_SINE)
-	climb.tween_property(horse, "quaternion", Quaternion.IDENTITY, time * 0.6)
-	climb.tween_property(self, "_climb", 1.0, time).set_trans(Tween.TRANS_SINE) \
+	under.tween_property(horse, "quaternion", Quaternion.IDENTITY, time * 0.6)
+	create_tween().tween_property(self, "_climb", 1.0, time).set_trans(Tween.TRANS_SINE) \
 			.set_ease(Tween.EASE_IN)
 	pass
 
@@ -702,7 +702,7 @@ func _process(delta: float) -> void:
 		_stride()
 	if steed != null:
 		_sit(steed)
-	elif _alighting != null:
+	elif _alighting != null and is_instance_valid(_alighting):
 		_sit(_alighting)
 	if form != null:
 		form.airborne = motion == Motion.AIR
@@ -739,9 +739,8 @@ func _sit(under: Creature) -> void:
 	pass
 
 # The body is down from its mount: it stands on its own feet and lets the mount be.
-func _on_alighted(horse: Creature) -> void:
-	if _alighting == horse:
-		_alighting = null
+func _on_alighted() -> void:
+	_alighting = null
 	if _astride != null and steed == null:
 		_astride.queue_free()
 		_astride = null
