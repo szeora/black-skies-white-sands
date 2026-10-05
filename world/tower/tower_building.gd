@@ -43,7 +43,7 @@ const STAIR_INNER: float = 14.5
 const STAIR_SLOPE: float = deg_to_rad(34.0)
 const STAIR_RISE: float = 0.3
 const STAIR_THICK: float = 0.5
-const FIRST_STAIR: float = deg_to_rad(10.0)
+const FIRST_STAIR: float = deg_to_rad(50.0)
 const LANDING: float = deg_to_rad(15.0)
 const DOORS: int = 4
 const DOOR_HIGH: float = 7.0
@@ -112,7 +112,8 @@ static func floor_at(height: float) -> int:
 	return clampi(1 + floori((height - floor_height(1) + 0.5) / STOREY), 1, FLOORS)
 
 # The angles a storey's flight runs between round the tower, its foot first, in radians from the
-# south (+z) toward the east (+x): the ground floor's starts just past the south door, and each
+# south (+z) toward the east (+x): the ground floor's starts midway between the south and the
+# east doors (well over the east one by the time it passes), and each
 # next one a landing past where the last came up, so the stairs wind round the whole tower.
 static func stair_span(index: int) -> Vector2:
 	var start: float = FIRST_STAIR
@@ -261,18 +262,20 @@ func _build() -> void:
 
 # Lays the stepped base all round the tower, its top the ground floor, each step reaching down
 # into the sand so it never stands on air; and the pit the lift rests in. The steps are walked as
-# one slope.
+# one slope through their edges, running on under the sand so no lip is left where the sand lies
+# lower than the foot of it.
 func _lay_base() -> void:
 	for step: int in range(STEPS - 1):
 		var near: float = PLATFORM + STEP_DEPTH * float(step)
 		var top: float = STEP_RISE * float(STEPS - 1 - step)
 		_ring(near, near + STEP_DEPTH, Vector2(FOUNDATION, FOUNDATION), Vector2(top, top),
 				_stone, false)
-	var foot: float = PLATFORM + STEP_DEPTH * (float(STEPS - 1) + 0.5)
+	var foot: float = PLATFORM + STEP_DEPTH * float(STEPS + 1)
+	var buried: float = PLINTH - (foot - PLATFORM) * STEP_RISE / STEP_DEPTH
 	for piece: int in range(SEGMENTS):
-		var from: float = TAU * float(piece) / float(SEGMENTS)
-		var to: float = TAU * float(piece + 1) / float(SEGMENTS)
-		var low: Vector3 = Vector3(0.0, 0.0, foot)
+		var from: float = TAU * (float(piece) + 0.5) / float(SEGMENTS)
+		var to: float = TAU * (float(piece) + 1.5) / float(SEGMENTS)
+		var low: Vector3 = Vector3(0.0, buried, foot)
 		var high: Vector3 = Vector3(0.0, PLINTH, PLATFORM)
 		_collide_quad(_spun(low, from), _spun(low, to), _spun(high, to), _spun(high, from))
 	_sector(0.0, SHAFT_RADIUS, 0.0, TAU, Vector2(FOUNDATION, FOUNDATION),

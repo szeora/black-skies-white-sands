@@ -59,6 +59,7 @@ var _gaze: float = 0.0
 var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 var _hurried: float = 0.0
 var _eased: float = 0.0
+var _paused: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -79,6 +80,19 @@ func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
 	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	body.dress(one)
+	pass
+
+# Stands the follower at its place behind the leader at once, on the ground there.
+func rejoin() -> void:
+	global_position = _grounded(leader.slot_for(place), leader.global_position)
+	reset_physics_interpolation()
+	velocity = Vector3.ZERO
+	_linger(false)
+	pass
+
+# Holds the follower still for a time, wherever the leader goes, as it gets off or on its mount.
+func pause(time: float) -> void:
+	_paused = maxf(_paused, time)
 	pass
 
 # Makes this follower a Summoner's creature instead of a companion: nobody to talk with, wearing
@@ -128,6 +142,10 @@ func rein() -> float:
 func _physics_process(delta: float) -> void:
 	if leader == null:
 		return
+	if _paused > 0.0:
+		_paused -= delta
+		move(Vector3.ZERO, GRIP, delta)
+		return
 	var slot: Vector3 = leader.slot_for(place)
 	var gap: float = Walker.flat(leader.global_position - global_position).length()
 	if gap > LOST:
@@ -173,7 +191,7 @@ func _physics_process(delta: float) -> void:
 # A follower with a beast's shape takes it to keep up once the leader has run a moment, and its
 # own again a while after they stop (Wild Shape: the beast outruns the party's pace).
 func _keep_pace(delta: float) -> void:
-	if shape_kept == null or riding():
+	if shape_kept == null or riding() or indoors:
 		return
 	_hurried = _hurried + delta if leader.running else 0.0
 	_eased = _eased + delta if not leader.running else 0.0

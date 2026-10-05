@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://items/library/rebirth_tonic.tres" id="13_tonic"]
 [ext_resource type="Script" path="res://items/article.gd" id="14_article"]
 [ext_resource type="Script" path="res://world/tower/tower_gathering.gd" id="15_gathering"]
+[ext_resource type="Script" path="res://world/tower/mount_stable.gd" id="16_stable"]
 
 [sub_resource type="BoxMesh" id="Mesh_frame"]
 size = Vector3(2.2, 3.4, 0.2)
@@ -42,6 +43,10 @@ script = ExtResource("2_building")
 unique_name_in_owner = true
 script = ExtResource("3_lift")
 
+[node name="Stable" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("16_stable")
+
 [node name="Stations" type="Node3D" parent="."]
 unique_name_in_owner = true
 
@@ -64,7 +69,7 @@ display_name = "Rest until morning"
 tint = Color(0.44, 0.56, 0.46, 1)
 
 [node name="Mirror" parent="Stations" instance=ExtResource("4_station")]
-transform = Transform3D(0.8872, 0, 0.4614, 0, 1, 0, -0.4614, 0, 0.8872, -7.2, 17.2, 13.84)
+transform = Transform3D(0.9762, 0, -0.2169, 0, 1, 0, 0.2169, 0, 0.9762, 3.38, 17.2, 15.23)
 kind = 3
 display_name = "Look in the mirror"
 plate = false
@@ -88,12 +93,12 @@ record = ExtResource("6_healer")
 role = 2
 
 [node name="Smith" parent="Keepers" instance=ExtResource("5_npc")]
-transform = Transform3D(-0.894, 0, 0.4481, 0, 1, 0, -0.4481, 0, -0.894, -5.83, 17.2, -11.62)
+transform = Transform3D(-0.3968, 0, 0.9179, 0, 1, 0, -0.9179, 0, -0.3968, -11.93, 17.2, -5.16)
 record = ExtResource("7_smith")
 role = 3
 
 [node name="Merchant" parent="Keepers" instance=ExtResource("5_npc")]
-transform = Transform3D(-0.0074, 0, 1.0, 0, 1, 0, -1.0, 0, -0.0074, -13.0, 17.2, -0.1)
+transform = Transform3D(0.6371, 0, 0.7708, 0, 1, 0, -0.7708, 0, 0.6371, -10.02, 17.2, 8.28)
 record = ExtResource("8_merchant")
 role = 4
 stock = Array[ExtResource("14_article")]([ExtResource("9_potion"), ExtResource("10_power"), ExtResource("11_essence"), ExtResource("12_grenade"), ExtResource("13_tonic")])
@@ -140,6 +145,6 @@ script = ExtResource("15_gathering")
 members = Array[StringName]([&"mora", &"naeve", &"astraros", &"bren"])
 
 [node name="Moonwatch" type="Marker3D" parent="Gatherings"]
-position = Vector3(0.0, 137.2, -16.0)
+position = Vector3(-15.04, 137.2, -5.47)
 script = ExtResource("15_gathering")
 members = Array[StringName]([&"lunarica"])

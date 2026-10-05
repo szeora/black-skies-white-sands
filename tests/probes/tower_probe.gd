@@ -42,6 +42,7 @@ func _ready() -> void:
 	await _check_upstairs(world, tower)
 	await _check_stairs(world, tower)
 	await _check_leaving(world, tower)
+	await _check_stable(world, tower)
 	_expect(get_tree().current_scene == world, "and the whole visit never changed the scene")
 	SaveManager.delete_journey(GameState.save_data.journey)
 	print("TOWER done fails=%d" % _fails)
@@ -366,10 +367,75 @@ func _check_leaving(world: Overworld, tower: Tower) -> void:
 	var given: bool = false
 	for one: Character in GameState.save_data.party():
 		given = given or one.ridden() != null or one.kept() != null or one.summoned() != null
+	var waited: int = 0
+	while _shows_ways(world) != given and waited < 900:
+		await _frames(1)
+		waited += 1
 	_expect(_shows_ways(world) == given,
-			"and has its mounts, animals and summons back: %s" % given)
+			"and has its mounts, animals and summons back: %s, in %.1f s" % [given,
+			float(waited) / 60.0])
 	_expect(_autosaves(journey) > autos, "and walking out saved the journey on its own")
 	pass
+
+# That a rider's mount waits outside the Tower for them: brought to them as they come out and
+# climbed onto; left at a hitching spot to one side of the door as they go back in, getting down
+# at the doorway, and walking in on foot; and brought round the outside of the tower to them when
+# they come out of another door, never through the building.
+func _check_stable(world: Overworld, tower: Tower) -> void:
+	var aeron: Follower = null
+	for one: Follower in world.followers.walkers():
+		aeron = one if one.record.id == &"aeron" else aeron
+	if aeron == null or aeron.mount_kept == null:
+		_expect(false, "Aeron marches, and keeps a mount")
+		return
+	var waited: int = await _until(func() -> bool: return aeron.riding(), 900)
+	_expect(aeron.riding(), "coming out, Aeron has his mount brought and climbs on: in %.1f s"
+			% (float(waited) / 60.0))
+	await _walk_to(world, tower, Vector2(0.0, TowerBuilding.INNER - 4.0))
+	waited = await _until(func() -> bool: return tower.holds(aeron.global_position), 600)
+	var horse: Creature = tower.stable.mount_of(aeron)
+	_expect(not aeron.riding() and tower.holds(aeron.global_position) and horse != null,
+			"going back in, he gets down at the doorway and walks in on foot")
+	await _frames(600)
+	var hitched: Vector2 = _plan(tower, horse.global_position) if horse != null else Vector2.ZERO
+	var aside: float = rad_to_deg(absf(angle_difference(TowerBuilding.angle_of(hitched), 0.0)))
+	_expect(hitched.length() > MountStable.HITCH_REACH - 1.0 and aside > 10.0,
+			"and his mount waits outside, %.1f m out and %.0f° to one side of the door, clear of "
+			% [hitched.length(), aside] + "the way in")
+	var nearest: float = INF
+	await _walk_to(world, tower, Vector2(8.0, 0.0))
+	await _walk_to(world, tower, Vector2(TowerBuilding.PLATFORM + 3.0, 0.0))
+	waited = 0
+	while not aeron.riding() and waited < 900:
+		if is_instance_valid(horse):
+			nearest = minf(nearest, _plan(tower, horse.global_position).length())
+		await _frames(1)
+		waited += 1
+	_expect(aeron.riding() and nearest > TowerBuilding.RADIUS + 2.0,
+			"out of the east door, it comes round the outside of the tower to him (never nearer "
+			+ "than %.1f m) and he climbs on: in %.1f s" % [nearest, float(waited) / 60.0])
+	pass
+
+# Walks the leader to a spot of the Tower's plan as a player would, steering toward it.
+func _walk_to(world: Overworld, tower: Tower, goal: Vector2) -> void:
+	Input.action_press(&"move_up")
+	for step: int in range(1200):
+		var toward: Vector2 = goal - _plan(tower, world.player.global_position)
+		if toward.length() < 1.0:
+			break
+		world.camera.face(rad_to_deg(atan2(-toward.x, -toward.y)))
+		await _frames(1)
+	Input.action_release(&"move_up")
+	await _frames(10)
+	pass
+
+# Waits until a test holds, for at most a number of frames, and says how many it waited.
+func _until(test: Callable, most: int) -> int:
+	var waited: int = 0
+	while not test.call() and waited < most:
+		await _frames(1)
+		waited += 1
+	return waited
 
 # Whether the party shows anything but its people on foot: a mount, an animal or a summon.
 func _shows_ways(world: Overworld) -> bool:

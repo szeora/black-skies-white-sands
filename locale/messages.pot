@@ -721,7 +721,7 @@ msgstr ""
 msgid "Call"
 msgstr ""
 
-#: world/tower/tower.gd:180
+#: world/tower/tower.gd:181
 msgid "Call the lift"
 msgstr ""
 
@@ -2001,7 +2001,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:650
+#: world/overworld.gd:652
 msgid "Nothing happens."
 msgstr ""
 
@@ -2641,7 +2641,7 @@ msgstr ""
 msgid "Return to the title"
 msgstr ""
 
-#: world/tower/tower.gd:178
+#: world/tower/tower.gd:179
 msgid "Ride the lift"
 msgstr ""
 
@@ -3017,7 +3017,7 @@ msgstr ""
 msgid "Takes the last stack off every ally, and restores 3 Life to each of them for every stack taken."
 msgstr ""
 
-#: world/npc.gd:41 world/tower/tower.gd:182
+#: world/npc.gd:41 world/tower/tower.gd:183
 msgid "Talk to %s"
 msgstr ""
 

@@ -589,11 +589,12 @@ func _disband() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Hands the Tower the run and the leader, adopts the NPCs who keep it, and answers what it asks
-# for: its prompt, its stations' panels, the lift's floors, a talk with a resident, and the
-# party carried up or down by the lift.
+# Hands the Tower the run and the leader, and its stable the party whose mounts it keeps; adopts
+# the NPCs who keep it, and answers what it asks for: its prompt, its stations' panels, the
+# lift's floors, a talk with a resident, and the party carried up or down by the lift.
 func _wire_tower() -> void:
 	tower.setup(save_data, player)
+	tower.stable.setup(player, followers)
 	for keeper: Npc in tower.npcs():
 		npcs.adopt(keeper)
 	tower.station_used.connect(_on_station)
@@ -610,9 +611,10 @@ func _wire_tower() -> void:
 	lift_panel.chosen.connect(_on_floor_chosen)
 	pass
 
-# Walks the party over the Tower's threshold, in or out: on foot indoors and with their mounts,
-# shapes and animals outside; the Tower's music and bed inside and the region's outside; and
-# saved on its own, as crossing into another area is.
+# Walks the party over the Tower's threshold, in or out: on foot indoors, their mounts left at the
+# door (MountStable), and with their shapes and animals outside, their mounts brought to them;
+# the Tower's music and bed inside and the region's outside; and saved on its own, as crossing
+# into another area is.
 func _cross_threshold(inside: bool) -> void:
 	_indoors = inside
 	save_data.in_world = not inside
@@ -664,11 +666,11 @@ func _on_floor_chosen(index: int) -> void:
 	AudioManager.play_press(AudioManager.PRESS_SOUND)
 	pass
 
-# The lift has stopped: if it carried the leader, the party is formed round them again on the
-# floor it brought them to, since nobody else could ride with them.
+# The lift has stopped: if it carried the leader, the party stands round them again on the floor
+# it brought them to, since nobody else could ride with them.
 func _on_lift_arrived(_index: int) -> void:
 	if tower.lift.carries(player):
-		_muster(false)
+		followers.regroup()
 	pass
 
 # Opens a panel and holds the party still behind it.

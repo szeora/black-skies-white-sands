@@ -75,6 +75,7 @@ var steed: Beast = null
 var guise: Shape = null
 var mount_kept: Beast = null
 var shape_kept: Shape = null
+var indoors: bool = false
 
 var _tread: float = 0.0
 var _treads: int = 0
@@ -96,16 +97,17 @@ var _glance_clock: float = 0.0
 # =================================================================================================
 
 # Says what this walker's archetypes give it to cross the world with (GAME.md, Archetypes): the
-# mount a Knight rides, which it starts on, and the shape a Druid may take, which it starts out
-# of. With neither it walks. Told the same again, it stays as it is: whoever got down from
-# their mount, or took their shape, is not put back by the trail re-forming after a fight.
+# mount a Knight rides, which it starts on (but indoors, where it is kept for later), and the
+# shape a Druid may take, which it starts out of. With neither it walks. Told the same again, it
+# stays as it is: whoever got down from their mount, or took their shape, is not put back by the
+# trail re-forming after a fight.
 func ways(mount: Beast, shape: Shape) -> void:
 	if mount == mount_kept and shape == shape_kept:
 		return
 	mount_kept = mount
 	shape_kept = shape
 	take_shape(null)
-	saddle(mount)
+	saddle(null if indoors else mount)
 	pass
 
 # Puts the walker on a mount, or back on its feet with none. Mounted it goes faster and jumps
@@ -118,6 +120,27 @@ func saddle(kind: Beast) -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
 	if shown != null:
 		shown.ride(kind)
+	pass
+
+# Climbs down from the mount over a time (Avatar.alight()), keeping it as theirs to get back on
+# later, and hands the mount over to whoever keeps it meanwhile; null when not riding.
+func alight(time: float) -> Creature:
+	if steed == null:
+		return null
+	steed = null
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	return shown.alight(time) if shown != null else null
+
+# Climbs onto a mount standing beside them over a time (Avatar.board()).
+func board(horse: Creature, time: float) -> void:
+	if horse == null:
+		return
+	steed = horse.beast
+	sliding = false
+	_dash_left = 0.0
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.board(horse, time)
 	pass
 
 # Whether the walker is on a mount.

@@ -80,9 +80,10 @@ func pace() -> float:
 
 # Uses what the leader's archetypes give them to cross the world with, on the feature key: a
 # Knight gets down from their mount or back on it, a Druid changes shape or back, and one who is
-# both goes round the three. Says whether anything changed.
+# both goes round the three; nothing indoors, where the party is only its people on foot. Says
+# whether anything changed.
 func change_way() -> bool:
-	if mount_kept == null and shape_kept == null:
+	if mount_kept == null and shape_kept == null or indoors:
 		return false
 	if airborne or swimming or sliding:
 		return false

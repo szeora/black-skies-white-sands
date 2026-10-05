@@ -30,6 +30,7 @@ const STEP_TIME: float = 0.25
 const LUNGE: float = 0.6
 const RISE: float = 0.5
 const FLASH_GLOW: float = 2.0
+const SADDLE_ASIDE: float = 1.4
 const RIM: ShaderMaterial = preload("res://characters/rim.tres")
 const WET: ShaderMaterial = preload("res://characters/wet.tres")
 
@@ -138,6 +139,8 @@ var _bob: float = 0.0
 var _lean: LeanModifier = null
 var _gaze: GazeModifier = null
 var _astride: RideModifier = null
+var _alighting: Creature = null
+var _climb: float = 1.0
 var _hips: int = -1
 var _gazing_at: Vector3 = Vector3.INF
 var _sunk: float = 0.0
@@ -304,6 +307,50 @@ func unhorse(time: float) -> void:
 	fade.tween_interval(time)
 	fade.tween_method(fallen.set_alpha, _faded, 0.0, time)
 	fade.tween_callback(fallen.queue_free)
+	pass
+
+# Climbs the body down from its mount over a time, the mount stepping out from under it to its
+# side, and lets the mount go into the world, standing where it stopped, for whoever keeps it
+# (MountStable); the body ends on its own feet where it was. Returns the mount, or null when the
+# body was not on one.
+func alight(time: float) -> Creature:
+	if steed == null:
+		return null
+	var horse: Creature = steed
+	steed = null
+	_alighting = horse
+	var where: Transform3D = horse.global_transform
+	horse.top_level = true
+	horse.global_transform = where
+	_climb = 1.0
+	var aside: Vector3 = global_basis.x.normalized() * SADDLE_ASIDE
+	var climb: Tween = create_tween().set_parallel()
+	climb.tween_property(self, "_climb", 0.0, time).set_trans(Tween.TRANS_SINE)
+	climb.tween_property(horse, "global_position", where.origin + aside, time) \
+			.set_trans(Tween.TRANS_SINE)
+	climb.chain().tween_callback(_on_alighted.bind(horse))
+	return horse
+
+# Climbs the body up onto a mount standing beside it over a time: the mount comes in under it and
+# the body rises into the saddle and sits astride.
+func board(horse: Creature, time: float) -> void:
+	if horse == null:
+		return
+	if steed != null:
+		dismount()
+	_alighting = null
+	steed = horse
+	horse.top_level = false
+	horse.reparent(self)
+	horse.set_alpha(_faded)
+	_climb = 0.0
+	_saddle()
+	var climb: Tween = create_tween().set_parallel()
+	climb.tween_property(horse, "position", Vector3.ZERO, time * 0.6) \
+			.set_trans(Tween.TRANS_SINE)
+	climb.tween_property(horse, "quaternion", Quaternion.IDENTITY, time * 0.6)
+	climb.tween_property(self, "_climb", 1.0, time).set_trans(Tween.TRANS_SINE) \
+			.set_ease(Tween.EASE_IN)
 	pass
 
 # Whether the body is on a mount.
@@ -654,7 +701,9 @@ func _process(delta: float) -> void:
 	if not _busy:
 		_stride()
 	if steed != null:
-		_sit()
+		_sit(steed)
+	elif _alighting != null:
+		_sit(_alighting)
 	if form != null:
 		form.airborne = motion == Motion.AIR
 	pass
@@ -674,17 +723,31 @@ func _float(creature: Creature, delta: float) -> void:
 	pass
 
 # Keeps a mounted body in its saddle: its hips over the bone of the mount that carries the seat,
-# as the gait moves it, the mount in the air while the body is.
-func _sit() -> void:
-	steed.airborne = motion == Motion.AIR
+# as the gait moves it, the mount in the air while the body is; part of the way down to its own
+# feet while it climbs on or off (`_climb`).
+func _sit(under: Creature) -> void:
+	under.airborne = motion == Motion.AIR and under == steed
 	if model == null:
 		return
-	var seat: Vector3 = steed.seat_point()
-	if _skeleton == null or _hips < 0:
-		model.global_position = seat
-		return
-	var hips: Vector3 = _skeleton.global_transform * _skeleton.get_bone_global_pose(_hips).origin
-	model.global_position += seat - hips
+	var seat: Vector3 = under.seat_point()
+	var seated: Vector3 = seat
+	if _skeleton != null and _hips >= 0:
+		var hips: Vector3 = _skeleton.global_transform \
+				* _skeleton.get_bone_global_pose(_hips).origin
+		seated = model.global_position + seat - hips
+	model.global_position = global_position.lerp(seated, _climb)
+	pass
+
+# The body is down from its mount: it stands on its own feet and lets the mount be.
+func _on_alighted(horse: Creature) -> void:
+	if _alighting == horse:
+		_alighting = null
+	if _astride != null and steed == null:
+		_astride.queue_free()
+		_astride = null
+	if model != null and steed == null:
+		model.position = Vector3.ZERO
+	_climb = 1.0
 	pass
 
 # Sits the model astride: the modifier that turns its legs round the mount.

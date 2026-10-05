@@ -1159,10 +1159,14 @@ it. When it falls it sinks like a Nightmare, and `Entity.revive()` with `EntityV
 brings it back.
 
 **In the world** a `Walker` is told what its Character's archetypes give it (`ways(mount,
-shape)`, from `ExplorationArea._muster(true)` for the leader and `FollowerGroup.form(leader, party,
-afield)` for the others; inside the Tower the trail is formed without `afield`, so indoors the
-party is only its people, on foot, §16). Told the same again it stays as it is, so a leader who got
-down, or took their shape, is not put back when the trail re-forms after a fight. `saddle()` puts it on a mount: `gait()` a quarter
+shape)`, from `ExplorationArea._muster()` for the leader and `FollowerGroup.form(leader, party,
+afield)` for the others). Inside the Tower it is `indoors`: it keeps its mount for later rather
+than sitting on it, takes no shape, and the feature key changes nothing, so indoors the party is
+only its people, on foot (§16, where the `MountStable` takes and brings the mounts at the doors).
+Told the same again it stays as it is, so a leader who got down, or took their shape, is not put
+back when the trail re-forms after a fight; and `form()` keeps the body of whoever already
+follows where they stand, making only newcomers at their places (`FollowerGroup.regroup()` stands
+everyone at their places at once, as after the lift). `saddle()` puts it on a mount: `gait()` a quarter
 faster (not while swimming, when the mount swims under its rider no faster than a person), the jump a quarter higher, no dash and no slide, and `_reined()` in place of the grip —
 its way comes round toward where it is asked to go at `MOUNT_STEER` and its pace gathers and is
 given up over a moment, so it turns in an arc as a horse does (a follower's mount answers the
@@ -2269,8 +2273,9 @@ ring of 24 fluted Doric columns on it (`_column_mesh()`, one MultiMesh) carries 
 frieze with its triglyphs and a cornice over a covered walk, and the wall has **four doorways**,
 south, east, north and west (`door_angles()`). The floors above have windows. **Every floor has an
 underside**: looking up shows the ceiling, never the floor above through it. Inside, **a flight
-of stairs climbs along the wall from every floor to the next**, at 34°, each a landing on from
-where the last came up, so the stairs wind round the whole tower (`stair_span()`, the angles a
+of stairs climbs along the wall from every floor to the next**, at 34°, the ground floor's
+starting midway between the south and east doors, each next a landing on from where the last came
+up, so the stairs wind round the whole tower (`stair_span()`, the angles a
 flight runs between; `stair_point()`); the floor above is open over each flight, railed, and the
 flight has a parapet on its open side. **A shaft** runs down the middle for the lift, railed on
 every floor but for a gap facing south. It builds itself as it enters the tree, in the editor too
@@ -2324,11 +2329,26 @@ resident facing them, and opens the `Conversation` with the leader and that Char
 
 **Indoors.** The world knows the party is inside while the leader stands within the walls
 (`Tower.holds()`), checked every physics step. Crossing the threshold either way
-(`Overworld._cross_threshold()`) re-forms the party — **on foot indoors**, only its people; with
-their mounts, shapes, animals and summons outside — plays the Tower's music and bed indoors and
-the region's outside, names the place "The Tower" in a save (`place()`) and **autosaves**, as
-crossing into another area does. The lift carries only the leader, so the party is formed round
-them again where it lets them off. The `WorldCamera`'s arm stops at the walls like at any other
+(`Overworld._cross_threshold()`) re-forms the party in place — **on foot indoors**, only its
+people; with their shapes, animals and summons outside — plays the Tower's music and bed indoors
+and the region's outside, names the place "The Tower" in a save (`place()`) and **autosaves**, as
+crossing into another area does. The lift carries only the leader, so the party is stood round
+them again where it lets them off (`FollowerGroup.regroup()`).
+
+**The mounts wait at the door** (`MountStable`, `world/tower/mount_stable.gd`, the Tower's
+`%Stable`; Roberto, October 2026). A rider coming up to a doorway (within `DOOR_APPROACH` of it,
+just outside the wall), or found riding inside, **climbs down** (`Walker.alight()`,
+`Avatar.alight()`: over `ALIGHT_TIME`, the body lowered from the saddle as the mount steps out
+from under it to its side, the rider held still meanwhile), and the mount walks off to **a
+hitching spot** of its own on a ring `HITCH_REACH` (29.5 m) out, to either side of that door by
+turns, 12° off it and 6° apart, so the way in stays clear. A rider who comes out again, once clear
+of the doorway, has **their mount brought**: it trots round the outside of the tower along that
+ring (never through the building) and up beside them, and they **climb on** (`Walker.board()`,
+`Avatar.board()`: the mount comes in under them as they rise into the saddle). A rider the stable
+holds no mount for — the party starting inside, or a journey loaded there — has it come from a
+hitching spot by the door they come out of. Only those who left a mount at a door or never had it
+out are brought one: whoever got down outside by choice walks on. The probe walks it: out, back in
+and out of the east door. The `WorldCamera`'s arm stops at the walls like at any other
 stone, so it never looks through them; prints and puffs are never left on built floors
 (`SandMarks`, which casts for stone under a foot).
 
