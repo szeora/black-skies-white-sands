@@ -172,13 +172,13 @@ static func flat(way: Vector3) -> Vector3:
 	return Vector3(way.x, 0.0, way.z)
 
 # Steers toward a wanted velocity with a grip (or, mounted, as a horse is reined), turns and
-# lays footfalls. On land and in the
-# shallows gravity holds it to the ground, the deeper the water the slower it wades, and a steep
-# climb or descent slows it; past chest deep it swims, floating at the surface at a swimmer's
-# pace, until the bottom rises under it again. In the air it keeps its way, steering only a
-# little; dashing, it bursts along its way, hanging in the air while it lasts; sliding, it runs on
-# down its way, pulled faster down a slope and slowed by the ground on the level. It never walks
-# into water deeper than its `wade_limit`.
+# lays footfalls. On land and in the shallows gravity holds it to the ground, the deeper the
+# water the slower it wades, and a steep climb or descent slows it (but never stairs, walked at
+# full pace and never slid down); past chest deep it swims, floating at the surface at a
+# swimmer's pace, until the bottom rises under it again. In the air it keeps its way, steering
+# only a little; dashing, it bursts along its way, hanging in the air while it lasts; sliding, it
+# runs on down its way, pulled faster down a slope and slowed by the ground on the level. It
+# never walks into water deeper than its `wade_limit`.
 func move(want: Vector3, grip: float, delta: float) -> void:
 	water = WaterBody.deepest_at(get_tree(), global_position.x, global_position.z)
 	_set_swimming(water.y > (SWIM_UNTIL if swimming else SWIM_FROM))
@@ -193,9 +193,11 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 		pace *= 1.0 if shaped() else SWIM_PACE
 	elif water.y > 0.0:
 		pace *= lerpf(1.0, WADE_SLOW, clampf(water.y / SWIM_FROM, 0.0, 1.0))
-	elif not sliding:
+	elif not sliding and not on_stairs():
 		pace *= lerpf(1.0, CLIMB_SLOW, smoothstep(CLIMB_FROM, 0.7, grade)) \
 				* lerpf(1.0, DESCENT_SLOW, smoothstep(CLIMB_FROM, 0.7, -grade))
+	if sliding and on_stairs():
+		stop_sliding()
 	var glide: Vector3 = Walker.flat(velocity).lerp(pace, minf(grip * delta
 			* (AIR_GRIP if airborne else 1.0), 1.0))
 	if riding() and not swimming and not airborne:
@@ -240,14 +242,16 @@ func jump() -> bool:
 
 # Bursts along a way (the way it faces, given none), on the ground or once in the air; on ground
 # that falls away along that way it drops into a slide instead, which carries it on down the
-# slope. Never while swimming, sliding, or too soon after the last one; whether it did.
+# slope (but on stairs it dashes: stairs are run and dashed, slopes slid). Never while swimming,
+# sliding, or too soon after the last one; whether it did.
 func dash(way: Vector3) -> bool:
 	if swimming or sliding or riding() or _dash_rest > 0.0 or (airborne and _air_dashed):
 		return false
 	var level: Vector3 = Walker.flat(way)
 	level = level.normalized() if level.length() > 0.01 else heading
 	_dash_rest = DASH_REST
-	if not airborne and is_on_floor() and _grade_along(level) < DASH_SLIDE_FROM:
+	if not airborne and is_on_floor() and _grade_along(level) < DASH_SLIDE_FROM \
+			and not on_stairs():
 		_begin_slide(level, maxf(Walker.flat(velocity).length(), DASH_SPEED * 0.5))
 		return true
 	_dash_way = level
@@ -264,10 +268,10 @@ func dashing() -> bool:
 	return _dash_left > 0.0
 
 # Starts a slide along the way it is going, a little faster than it was going, from the ground
-# only and never from a standstill; whether it did.
+# only, never on stairs and never from a standstill; whether it did.
 func slide() -> bool:
 	var moving: Vector3 = Walker.flat(velocity)
-	if sliding or airborne or swimming or riding() or not is_on_floor() \
+	if sliding or airborne or swimming or riding() or not is_on_floor() or on_stairs() \
 			or moving.length() < SLIDE_LEAST:
 		return false
 	_begin_slide(moving.normalized(), moving.length() * SLIDE_BOOST)
@@ -277,6 +281,19 @@ func slide() -> bool:
 # before letting go of the button ends it.
 func slide_age() -> float:
 	return _slide_age if sliding else 0.0
+
+# Whether it stands on built stone (the Tower's stairs, its stepped base, its floors) rather than
+# on the ground: what it touches underfoot in the group `stone`.
+func on_stairs() -> bool:
+	if not is_on_floor():
+		return false
+	for index: int in range(get_slide_collision_count()):
+		var touch: KinematicCollision3D = get_slide_collision(index)
+		var thing: Node = touch.get_collider() as Node
+		if touch.get_normal().dot(up_direction) > 0.5 and thing != null \
+				and thing.is_in_group(TowerBuilding.STONE):
+			return true
+	return false
 
 # Ends a slide, getting up again.
 func stop_sliding() -> void:

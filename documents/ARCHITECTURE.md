@@ -1499,7 +1499,10 @@ World (Node3D)
   go). It emits `dashed`. **Held, `dash` runs**: `PlayerBody.pace()` is half again the walk
   (`RUN_SCALE`), and the body sprints. **Slopes change the walk**: `grade` is the rise over run
   along the way it goes, and a climb steeper than `CLIMB_FROM` (0.2) slows it toward `CLIMB_SLOW`,
-  a descent toward `DESCENT_SLOW`. Every walker tells its body how it moves each step
+  a descent toward `DESCENT_SLOW`. **Stairs do not** (Roberto, October 2026): on built stone
+  (`on_stairs()`, whatever underfoot is in the group `stone`: the Tower's stairs, its base, its
+  floors) a walker keeps its full pace, a dash is a dash, and no slide starts or goes on — stairs
+  are walked, run and dashed, slopes slid. Every walker tells its body how it moves each step
   (`Avatar.set_motion()` with an `Avatar.Motion`: `GROUND`, `SPRINT`, `DASH`, `AIR`, `SLIDE`, `SWIM`), so the body plays the take-off,
   the jump's loop and the landing, the dash, the sprint, the slide, and leans into a climb or back
   against a descent (§18). **Moves are heard as moves**: a slide or a dash lays no footfalls, the
@@ -2879,7 +2882,7 @@ the code and the data is the source language, and no translation ships yet. The 
 | `interact` | E | Y (Triangle) | Doors, stations, residents, NPCs, lingering companions, dialogue — moved to Triangle for the jump, as Elden Ring has it |
 | `feature` | F | X (Square) | What the leader's archetype gives them in the world: a Knight gets down from their mount or back up, a Druid changes shape or back (`PlayerBody.change_way()`); nothing for anyone else |
 | `jump` | Space | A (Cross) | Jump; the party jumps a beat after |
-| `dash` | Shift | B (Circle) | A tap dashes (in mid-air too; down a slope it drops into a slide); held, it runs half again as fast, and keeps a slide going — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
+| `dash` | Shift | B (Circle) | A tap dashes (in mid-air too; down a slope, but not down stairs, it drops into a slide); held, it runs half again as fast, and keeps a slide going — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button outside a fight |
 | `cancel` | Right mouse, Backspace, Q | B (Circle) | Back out of a list or a panel outside a fight |
 | `slot_1` … `slot_4` | 1 2 3 4 | X Y B A (Square, Triangle, Circle, Cross) | Battle: take up the entry in that slot of the open page; the held action's own slot again commits it |

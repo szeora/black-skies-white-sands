@@ -366,11 +366,21 @@ func _check_stairs(world: Overworld, tower: Tower) -> void:
 			break
 	Input.action_release(&"move_up")
 	await _frames(10)
-	_expect(tower.floor_of(hero.global_position) == 1,
-			"walking up the ground floor's flight round the wall reaches Floor 1 in %.1f s: %s"
-			% [float(walked) / 60.0, tower.to_local(hero.global_position)])
+	_expect(tower.floor_of(hero.global_position) == 1 and walked < 360,
+			"walking up the ground floor's flight round the wall reaches Floor 1 in %.1f s, at "
+			% (float(walked) / 60.0) + "a walk's full pace: %s" % tower.to_local(
+			hero.global_position))
 	_expect(outside == 0, "and the camera never left the walls on the way: %d frames out"
 			% outside)
+	await _stand(hero, tower.to_global(TowerBuilding.stair_point(0, 0.6)))
+	await _frames(10)
+	var on_flight: float = lerpf(span.x, span.y, 0.6)
+	var stood: bool = hero.on_stairs()
+	var dashed: bool = hero.dash(-Vector3(cos(on_flight), 0.0, -sin(on_flight)))
+	await _frames(2)
+	_expect(stood and dashed and not hero.sliding and hero.dashing(),
+			"dashing down the stairs dashes, and never slides: stairs are run and dashed")
+	await _frames(30)
 	pass
 
 # A point of the world on the building's own plan.
