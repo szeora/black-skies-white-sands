@@ -8,6 +8,8 @@ extends CharacterBody3D
 const TURN_RATE: float = 12.0
 const STIR: float = 0.25
 const FALL: float = 24.0
+const STAIRS_LIFT: float = 0.3
+const STAIRS_DROP: float = 0.6
 const SNAP: float = 0.5
 const STRIDE: float = 2.0
 const FOOT_REACH: float = 24.0
@@ -283,17 +285,19 @@ func slide_age() -> float:
 	return _slide_age if sliding else 0.0
 
 # Whether it stands on built stone (the Tower's stairs, its stepped base, its floors) rather than
-# on the ground: what it touches underfoot in the group `stone`.
+# on the ground: what lies just under its feet is in the group `stone`. Rayed for, not read off
+# what it touched last step, since a walker standing still touches nothing.
 func on_stairs() -> bool:
 	if not is_on_floor():
 		return false
-	for index: int in range(get_slide_collision_count()):
-		var touch: KinematicCollision3D = get_slide_collision(index)
-		var thing: Node = touch.get_collider() as Node
-		if touch.get_normal().dot(up_direction) > 0.5 and thing != null \
-				and thing.is_in_group(TowerBuilding.STONE):
-			return true
-	return false
+	var from: Vector3 = global_position + Vector3.UP * STAIRS_LIFT
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
+			from + Vector3.DOWN * (STAIRS_LIFT + STAIRS_DROP))
+	query.collision_mask = FLOOR_MASK
+	query.exclude = [get_rid()]
+	var found: Node = get_world_3d().direct_space_state.intersect_ray(query).get("collider",
+			null) as Node
+	return found != null and found.is_in_group(TowerBuilding.STONE)
 
 # Ends a slide, getting up again.
 func stop_sliding() -> void:
