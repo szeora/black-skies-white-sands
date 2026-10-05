@@ -26,7 +26,7 @@ const RESIDENT: PackedScene = preload("res://world/tower/resident.tscn")
 const ROAM_ODDS: float = 0.4
 const POST_GAP: float = 2.0
 const POST_CLEAR: float = 3.0
-const CALL_DEPTH: float = 2.0
+const LEVER_NEAR: float = 1.6
 const ARRIVAL: float = TowerBuilding.INNER - 2.5
 
 # -------------------------------------------------------------------------------------------------
@@ -34,6 +34,7 @@ const ARRIVAL: float = TowerBuilding.INNER - 2.5
 @onready var building: TowerBuilding = %Building
 @onready var lift: TowerLift = %Lift
 @onready var stable: MountStable = %Stable
+@onready var shaft: TowerShaft = %Shaft
 @onready var stations: Node3D = %Stations
 @onready var keepers: Node3D = %Keepers
 @onready var folk: Node3D = %Folk
@@ -56,6 +57,7 @@ func setup(run: SaveData, body: PlayerBody) -> void:
 	save_data = run
 	leader = body
 	lift.place_at(0)
+	shaft.open_at(0)
 	settle_folk()
 	pass
 
@@ -100,8 +102,8 @@ func arrival() -> Transform3D:
 	return Transform3D(global_basis, spot_on(0, Vector2(0.0, ARRIVAL)))
 
 # What pressing interact would do where the leader stands: a station's prompt, the lift's (to
-# ride it from its deck, or to call it from the edge of its shaft), or a talk with a resident;
-# empty for nothing.
+# ride it from its deck, or to call it with the lever beside its doorway), or a talk with a
+# resident; empty for nothing.
 func cue() -> String:
 	return _cue
 
@@ -115,14 +117,25 @@ func interact() -> bool:
 	if _on_lift():
 		lift_wanted.emit(lift.stop)
 		return true
-	if _at_shaft():
-		lift.send(floor_of(leader.global_position))
+	var lever: int = _at_lever()
+	if lever >= 0:
+		shaft.pull(lever)
+		send_lift(lever)
 		AudioManager.play_press(AudioManager.PRESS_SOUND)
 		return true
 	if _guest != null and is_instance_valid(_guest):
 		talk_asked.emit(_guest)
 		return true
 	return false
+
+# Sends the lift to a floor, the roof at most, shutting every gate of its shaft as it sets off;
+# nothing while it already stands there.
+func send_lift(index: int) -> void:
+	if index == lift.stop and not lift.moving():
+		return
+	shaft.close_all()
+	lift.send(index)
+	pass
 
 # Seats the residents again: everyone on the roster who is not marching, each on the free post
 # nearest the circle they gather in (TowerGathering), on its floor, and turned toward it; seeded
@@ -162,7 +175,7 @@ func gathering_of(one: Character) -> TowerGathering:
 # HOOKS
 # =================================================================================================
 
-# Wires the stations and the lift.
+# Wires the stations, and the lift to open its gate wherever it stops.
 func _ready() -> void:
 	for child: Node in stations.get_children():
 		var station: TowerStation = child as TowerStation
@@ -171,6 +184,7 @@ func _ready() -> void:
 		station.body_entered.connect(_on_neared.bind(station))
 		station.body_exited.connect(_on_left.bind(station))
 	lift.arrived.connect(func(index: int) -> void:
+			shaft.open_at(index)
 			lift_arrived.emit(index)
 			_recue())
 	pass
@@ -192,7 +206,7 @@ func _recue() -> void:
 		_cue = _station.cue()
 	elif _on_lift():
 		_cue = tr("Ride the lift")
-	elif _at_shaft():
+	elif _at_lever() >= 0:
 		_cue = tr("Call the lift")
 	elif _guest != null and is_instance_valid(_guest):
 		_cue = tr("Talk to %s") % _guest.record.display_name
@@ -202,19 +216,17 @@ func _recue() -> void:
 func _on_lift() -> bool:
 	return leader != null and not lift.moving() and lift.carries(leader)
 
-# Whether the leader stands at the edge of the lift's shaft, in the gap of its rail, on a floor
-# the lift is not at, where it can be called.
-func _at_shaft() -> bool:
+# The floor whose lever the leader stands by, with the lift standing at another floor (a lever
+# calls it); -1 for none.
+func _at_lever() -> int:
 	if leader == null or lift.moving() or not holds(leader.global_position):
-		return false
-	if floor_of(leader.global_position) == lift.stop:
-		return false
+		return -1
+	var index: int = floor_of(leader.global_position)
+	if index == lift.stop:
+		return -1
 	var local: Vector3 = to_local(leader.global_position)
-	var plan: Vector2 = Vector2(local.x, local.z)
-	return plan.length() > TowerBuilding.SHAFT_RADIUS \
-			and plan.length() < TowerBuilding.SHAFT_RADIUS + CALL_DEPTH \
-			and absf(angle_difference(TowerBuilding.angle_of(plan), 0.0)) \
-			< TowerBuilding.SHAFT_OPENING * 0.5
+	var gap: float = Vector2(local.x, local.z).distance_to(TowerShaft.lever_spot())
+	return index if gap < LEVER_NEAR else -1
 
 # Where a Character's circle gathers, in the tower's own frame: its marker, or a spot on the
 # ground floor toward the doorway for anyone in none.

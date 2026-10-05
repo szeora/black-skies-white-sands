@@ -721,7 +721,7 @@ msgstr ""
 msgid "Call"
 msgstr ""
 
-#: world/tower/tower.gd:196
+#: world/tower/tower.gd:210
 msgid "Call the lift"
 msgstr ""
 
@@ -2641,7 +2641,7 @@ msgstr ""
 msgid "Return to the title"
 msgstr ""
 
-#: world/tower/tower.gd:194
+#: world/tower/tower.gd:208
 msgid "Ride the lift"
 msgstr ""
 
@@ -3017,7 +3017,7 @@ msgstr ""
 msgid "Takes the last stack off every ally, and restores 3 Life to each of them for every stack taken."
 msgstr ""
 
-#: world/npc.gd:41 world/tower/tower.gd:198
+#: world/npc.gd:41 world/tower/tower.gd:212
 msgid "Talk to %s"
 msgstr ""
 

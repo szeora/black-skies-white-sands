@@ -675,7 +675,7 @@ func _on_lift_wanted(at: int) -> void:
 # Sends the lift to the floor picked, the party on it.
 func _on_floor_chosen(index: int) -> void:
 	_shut()
-	tower.lift.send(index)
+	tower.send_lift(index)
 	AudioManager.play_press(AudioManager.PRESS_SOUND)
 	pass
 

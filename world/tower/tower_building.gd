@@ -38,7 +38,10 @@ const PLINTH: float = STEP_RISE * STEPS
 const PLATFORM: float = 25.5
 const FOUNDATION: float = -1.0
 const SHAFT_RADIUS: float = 3.2
-const SHAFT_OPENING: float = PI / 3.0
+const SHAFT_OUTER: float = SHAFT_RADIUS + 0.4
+const SHAFT_DOOR: float = deg_to_rad(20.0)
+const SHAFT_DOOR_HIGH: float = 3.0
+const SHAFT_CAP: float = 6.5
 const STAIR_INNER: float = 14.5
 const STAIR_SLOPE: float = deg_to_rad(34.0)
 const STAIR_RISE: float = 0.3
@@ -190,7 +193,7 @@ static func holds(local: Vector3) -> bool:
 # each.
 static func walkable(index: int, spot: Vector2, margin: float = 0.5) -> bool:
 	var reach: float = spot.length()
-	if reach > INNER - margin or reach < SHAFT_RADIUS + margin:
+	if reach > INNER - margin or reach < SHAFT_OUTER + margin:
 		return false
 	var turn: float = angle_of(spot)
 	if reach > STAIR_INNER - margin:
@@ -242,6 +245,7 @@ func _build() -> void:
 	_lay_colonnade()
 	for index: int in range(FLOORS + 1):
 		_lay_floor(index)
+		_lay_shaft(index)
 		if index < FLOORS:
 			_lay_walls(index)
 			_lay_stairs(index)
@@ -325,7 +329,7 @@ func _lay_colonnade() -> void:
 
 # Lays one floor's paving and its slab, open over the lift's shaft and over the flight that comes
 # up from below; the ground floor's reaching out across the base to the columns; and the rails
-# round the shaft and the hole.
+# round the hole.
 func _lay_floor(index: int) -> void:
 	var top: float = floor_height(index)
 	var under: float = FOUNDATION if index == 0 else top - SLAB
@@ -342,9 +346,6 @@ func _lay_floor(index: int) -> void:
 			Vector2(top + RAIL_HIGH, top + RAIL_HIGH), _stone)
 	_slab_between(plan_at(hole.x, STAIR_INNER), plan_at(hole.x, INNER), RAIL_THICK,
 			Vector2(top, top + RAIL_HIGH), _stone)
-	var opening: float = SHAFT_OPENING * 0.5
-	_sector(SHAFT_RADIUS, SHAFT_RADIUS + RAIL_THICK, opening, TAU - opening, Vector2(top, top),
-			Vector2(top + RAIL_HIGH, top + RAIL_HIGH), _stone)
 	pass
 
 # Lays one storey's round wall from its floor to the floor over it, one piece a segment of the
@@ -382,6 +383,22 @@ func _lay_walls(index: int) -> void:
 			var spot: Vector2 = plan_at(between, INNER - 0.1)
 			_place(BANNER, Transform3D(Basis(Vector3.UP, between + PI), Vector3(spot.x,
 					low + GROUND_STOREY * 0.55, spot.y)))
+	pass
+
+# Walls the lift's shaft in round one storey, from its floor to the slab of the floor over it,
+# open only in its doorway facing south (where TowerShaft hangs a gate and stands a lever) under a
+# lintel; on the roof, a small round house over the shaft with the same doorway and a cap on it.
+func _lay_shaft(index: int) -> void:
+	var low: float = floor_height(index)
+	var high: float = floor_height(index + 1) - SLAB if index < FLOORS else low + SHAFT_CAP
+	var door: float = low + SHAFT_DOOR_HIGH
+	_sector(SHAFT_RADIUS, SHAFT_OUTER, SHAFT_DOOR, TAU - SHAFT_DOOR, Vector2(low, low),
+			Vector2(high, high), _stone)
+	_sector(SHAFT_RADIUS, SHAFT_OUTER, -SHAFT_DOOR, SHAFT_DOOR, Vector2(door, door),
+			Vector2(high, high), _stone)
+	if index == FLOORS:
+		_sector(0.0, SHAFT_OUTER + 0.3, 0.0, TAU, Vector2(high, high), Vector2(high + 0.4,
+				high + 0.4), _stone)
 	pass
 
 # Lays one storey's flight along the wall: a slab of stone climbing from its floor to the floor

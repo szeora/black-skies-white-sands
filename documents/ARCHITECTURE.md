@@ -2284,8 +2284,10 @@ of stairs climbs along the wall from every floor to the next**, at 34°, the gro
 starting midway between the south and east doors, each next a landing on from where the last came
 up, so the stairs wind round the whole tower (`stair_span()`, the angles a
 flight runs between; `stair_point()`); the floor above is open over each flight, railed, and the
-flight has a parapet on its open side. **A shaft** runs down the middle for the lift, railed on
-every floor but for a gap facing south. It builds itself as it enters the tree, in the editor too
+flight has a parapet on its open side. **A shaft** runs down the middle for the lift, **walled
+in** from the ground floor to a small round house on the roof, with a doorway facing south on
+every floor (`_lay_shaft()`; Roberto, October 2026: the open shaft let the camera's arm reach in
+and out at every floor it passed). It builds itself as it enters the tree, in the editor too
 (`@tool`): its stone as two meshes (the walls and the paving), the columns as one MultiMesh, the
 kit's torches by its lamps and its banners in the hall (the only pieces of KayKit's dungeon kit
 still used), warm lamps in every hall, and **one `StaticBody3D`** (`body`, "Stone", on the World
@@ -2303,7 +2305,11 @@ says when it has `arrived`. It moves on the physics step (`sync_to_physics`), so
 on it rides it, and it counts its own height, since such a body reads back its old position until
 the step has moved it. **From its deck** interact opens the `LiftPanel`
 (`interface/panels/lift.tscn`), one button a floor from the roof down, the one it stands at barred;
-**from the edge of its shaft** on another floor, interact calls it there.
+on another floor, **the lever beside the shaft's doorway** calls it there (`Tower.send_lift()`).
+`TowerShaft` (`world/tower/tower_shaft.gd`, the Tower's `%Shaft`) hangs **a gate** in every
+doorway, a bronze slab that slides up into the lintel: every gate shuts as the lift sets off and
+the one where it stops opens, so a ride is walled in all the way and the camera's arm, held by the
+shaft's wall, keeps still; and it stands the levers (placeholders, as the gates are).
 
 **Who stands where.** The ground floor holds the three stations (below) and **the Healer**.
 **Floor 1 is the keepers' and nobody else's** (Roberto, October 2026): the arc of it the stairs
@@ -3345,8 +3351,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   their colours; a talk with the Dreamer on the left and the guest on the right; the Healer on the
   ground floor offering her talk, then her service, taking a scar; raising the tower for Sora;
   resting healing and offering no save of its own; the lift ridden from its deck to the floor picked
-  on its panel, the party (the Hunter's animal too) stood round the leader up there, and called
-  from the edge of its shaft; Floor 1 the
+  on its panel, every gate shutting and the one there opening, the camera's arm steady through
+  the ride, the party (the Hunter's animal too) stood round the leader up there, and called by the
+  lever beside the shaft's doorway; Floor 1 the
   keepers' alone, the Smith, the Merchant and the mirror each in a room of their own, the mirror
   saying nothing happens, the Merchant's shop and the Smith's raise; the ground floor's flight
   walked up round the wall to Floor 1, the camera never leaving the walls; and out through the

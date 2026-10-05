@@ -229,7 +229,8 @@ func _check_rest(world: Overworld, tower: Tower) -> void:
 
 # That the lift is ridden from its deck to a floor picked from its panel, carrying the leader up
 # and the party with them, the Hunter (stood down at the muster, and back) and her animal too;
-# and that from the edge of its shaft on another floor it is called.
+# that its shaft walls the ride in so the camera holds steady; and that by the lever beside the
+# shaft's doorway on another floor it is called.
 func _check_lift(world: Overworld, tower: Tower) -> void:
 	var hero: PlayerBody = world.player
 	GameState.save_data.enlist(GameState.save_data.roster[2], true)
@@ -246,13 +247,25 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	for child: Node in world.lift_panel.floors.get_children():
 		if (child as Button).text == LiftPanel.floor_name(1):
 			(child as Button).pressed.emit()
-	_expect(not world.lift_panel.visible and not hero.is_frozen() and tower.lift.moving(),
-			"picking a floor shuts the panel and sends the lift")
-	await _await_lift(tower)
+	_expect(not world.lift_panel.visible and not hero.is_frozen() and tower.lift.moving()
+			and tower.shaft.open_floor() == -1,
+			"picking a floor shuts the panel and the shaft's gates and sends the lift")
+	var arms: PackedFloat32Array = []
+	while tower.lift.moving():
+		var height: float = tower.lift.position.y - TowerBuilding.floor_height(0)
+		var rise: float = TowerBuilding.floor_height(1) - TowerBuilding.floor_height(0)
+		if height > rise * 0.2 and height < rise * 0.8:
+			arms.append(world.camera.arm_length())
+		await _frames(1)
+	var steady: float = (Array(arms).max() - Array(arms).min()) if not arms.is_empty() else INF
+	_expect(steady < 0.5, "riding, walled in by the shaft, the camera's arm holds steady: "
+			+ "%.2f m of play over %d frames" % [steady, arms.size()])
 	await _frames(10)
 	var risen: float = hero.global_position.y - tower.spot_on(1, Vector2.ZERO).y
-	_expect(tower.floor_of(hero.global_position) == 1 and absf(risen) < 0.5,
-			"the lift carries the leader up to the floor picked: %.2f m off it" % risen)
+	_expect(tower.floor_of(hero.global_position) == 1 and absf(risen) < 0.5
+			and tower.shaft.open_floor() == 1,
+			"the lift carries the leader up to the floor picked, its gate there opening: %.2f m "
+			% risen + "off it")
 	var upstairs: int = 0
 	for one: Follower in world.followers.walkers():
 		upstairs += 1 if tower.floor_of(one.global_position) == 1 else 0
@@ -265,13 +278,14 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 		animals += 1 if tower.floor_of(one.global_position) == 1 else 0
 	_expect(animals == world.followers.companions().size() and animals > 0,
 			"and the Hunter's animal with them, on that floor: %d" % animals)
-	await _stand(hero, tower.spot_on(1, Vector2(0.0, TowerBuilding.SHAFT_RADIUS + 1.2)))
-	tower.lift.send(0)
+	var lever: Vector2 = TowerShaft.lever_spot()
+	await _stand(hero, tower.spot_on(1, lever + lever.normalized() * 0.8))
+	tower.send_lift(0)
 	await _await_lift(tower)
 	await _frames(6)
 	_expect(world.hud.prompt_text().contains("Call the lift"),
-			"from the edge of its shaft on another floor, the lift can be called: '%s'"
-			% world.hud.prompt_text())
+			"by the lever beside the shaft's doorway on another floor, the lift can be called: "
+			+ "'%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
 	await _await_lift(tower)
 	_expect(tower.lift.stop == 1, "and it comes: it stands at %s" % LiftPanel.floor_name(
@@ -335,6 +349,7 @@ func _check_stairs(world: Overworld, tower: Tower) -> void:
 	var span: Vector2 = TowerBuilding.stair_span(0)
 	var middle: float = (TowerBuilding.STAIR_INNER + TowerBuilding.INNER) * 0.5
 	await _stand(hero, tower.spot_on(0, TowerBuilding.plan_at(span.x - 0.15, middle)))
+	world.followers.regroup()
 	var outside: int = 0
 	var walked: int = 0
 	Input.action_press(&"move_up")
@@ -370,6 +385,7 @@ func _check_leaving(world: Overworld, tower: Tower) -> void:
 	var journey: String = GameState.save_data.journey
 	var autos: int = _autosaves(journey)
 	await _stand(hero, tower.spot_on(0, Vector2(0.0, TowerBuilding.INNER - 2.0)))
+	world.followers.regroup()
 	world.camera.face(180.0)
 	world.camera.jump_to_target()
 	GameState._last_autosave = -1
