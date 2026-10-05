@@ -995,7 +995,7 @@ func _check_ways(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	var run: SaveData = GameState.save_data
 	hero.shelter(9999.0)
-	hero.global_position = world.terrain.ground_at(Vector3(24.0, 0.0, -24.0))
+	hero.global_position = world.terrain.ground_at(Vector3(48.0, 0.0, -48.0))
 	hero.reset_physics_interpolation()
 	world.call(&"_muster", true)
 	await _frames(40)

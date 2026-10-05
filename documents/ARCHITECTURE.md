@@ -2357,18 +2357,19 @@ crossing into another area does. The lift carries only the leader, so the party 
 them again where it lets them off (`FollowerGroup.regroup()`).
 
 **The mounts wait at the door** (`MountStable`, `world/tower/mount_stable.gd`, the Tower's
-`%Stable`; Roberto, October 2026). A rider coming up to a doorway (within `DOOR_APPROACH` of it,
-just outside the wall), or found riding inside, **climbs down** (`Walker.alight()`,
+`%Stable`; Roberto, October 2026). A rider coming up to the Tower **climbs down at the foot of
+its stepped base** (within `ALIGHT_REACH`, 28.5 m of its middle, wherever they reach it; at first it
+was the doorway, which he found too close), or found riding on it or inside (`Walker.alight()`,
 `Avatar.alight()`: over `ALIGHT_TIME`, the body lowered from the saddle as the mount steps out
 from under it to its side, the rider held still meanwhile), and the mount walks off to **a
-hitching spot** of its own on a ring `HITCH_REACH` (29.5 m) out, to either side of that door by
-turns, 12° off it and 6° apart, so the way in stays clear. A rider who comes out again, once clear
-of the doorway, has **their mount brought**: it trots round the outside of the tower along that
+hitching spot** of its own on a ring `HITCH_REACH` (31.5 m) out on the sand, to either side of
+the nearest door by turns, 12° off it and 6° apart, so the way in stays clear. A rider who comes
+out again, once clear of the base (`CLEAR_OF_BASE`), has **their mount brought**: it trots round the outside of the tower along that
 ring (never through the building) and up beside them, and they **climb on** (`Walker.board()`,
 `Avatar.board()`: the mount comes in under them as they rise into the saddle). A rider the stable
 holds no mount for — the party starting inside, or a journey loaded there — has it come from a
-hitching spot by the door they come out of. Only those who left a mount at a door or never had it
-out are brought one: whoever got down outside by choice walks on. The probe walks it: out, back in
+hitching spot by the door they come out of. Only those who left a mount at the Tower or never had
+it out are brought one: whoever got down outside by choice walks on. The probe walks it: out, back in
 and out of the east door. The `WorldCamera`'s arm stops at the walls like at any other
 stone, so it never looks through them; prints and puffs are never left on built floors
 (`SandMarks`, which casts for stone under a foot).

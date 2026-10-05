@@ -2,8 +2,9 @@ class_name MountStable
 extends Node3D
 
 # Keeps the party's mounts while their riders are inside the Tower, as a stable would. A rider
-# coming up to one of its doorways climbs down there (Walker.alight()), and the mount walks off
-# to a hitching spot of its own to one side of that door, out of the way in, and waits. A rider
+# coming up to the Tower climbs down at the foot of its stepped base, wherever they reach it
+# (Walker.alight()), and the mount walks off to a hitching spot of its own out on the sand, to one
+# side of the nearest door, out of the way in, and waits. A rider
 # coming out has their mount come round the tower to them at a trot, and climbs back on
 # (Walker.board()); a mount the stable does not hold yet (a journey begun inside, or loaded
 # there) comes from beside the door they came out of. Only a rider who left their mount at a door
@@ -17,10 +18,10 @@ extends Node3D
 
 const ALIGHT_TIME: float = 0.75
 const BOARD_TIME: float = 0.75
-const DOOR_APPROACH: float = TowerBuilding.RADIUS + 1.5
-const CLEAR_OF_DOOR: float = DOOR_APPROACH + 1.5
-const DOOR_WIDTH: float = deg_to_rad(7.5)
-const HITCH_REACH: float = TowerBuilding.PLATFORM + 4.0
+const ALIGHT_REACH: float = TowerBuilding.PLATFORM \
+		+ TowerBuilding.STEP_DEPTH * float(TowerBuilding.STEPS - 1) + 1.0
+const CLEAR_OF_BASE: float = ALIGHT_REACH + 1.5
+const HITCH_REACH: float = ALIGHT_REACH + 3.0
 const HITCH_FIRST: float = deg_to_rad(12.0)
 const HITCH_STEP: float = deg_to_rad(6.0)
 const HITCH_SPOTS: int = 16
@@ -64,11 +65,12 @@ func spot_of(horse: Creature) -> Vector3:
 # HOOKS
 # =================================================================================================
 
-# Watches every rider: one riding into a doorway, or found riding inside, gets down and leaves
-# the mount; one inside with a mount to come back to is noted as waiting for it; one out again,
-# clear of the doorway, and waiting has it brought (and sent back to its spot should they go in
-# again first). Mounts left meanwhile walk to their spots; any whose rider has left the party
-# (and whose body is gone, so riders are known by their instance's id) go.
+# Watches every rider: one riding up to the foot of the Tower's base, or found riding on it or
+# inside, gets down and leaves the mount; one inside with a mount to come back to is noted as
+# waiting for it; one out again, clear of the base, and waiting has it brought (and sent back to
+# its spot should they go in again first). Mounts left meanwhile walk to their spots; any whose
+# rider has left the party (and whose body is gone, so riders are known by their instance's id)
+# go.
 func _physics_process(delta: float) -> void:
 	if leader == null:
 		return
@@ -80,7 +82,7 @@ func _physics_process(delta: float) -> void:
 		var plan: Vector2 = _plan(rider.global_position)
 		var inside: bool = plan.length() < TowerBuilding.INNER
 		if rider.riding():
-			if rider.mount_kept != null and (inside or _at_doorway(plan)):
+			if rider.mount_kept != null and plan.length() < ALIGHT_REACH:
 				_take(rider, plan)
 			elif _waiting.has(key):
 				_let_go(key)
@@ -90,7 +92,7 @@ func _physics_process(delta: float) -> void:
 		if inside:
 			_waiting[key] = true
 			_called.erase(key)
-		elif _waiting.has(key) and plan.length() > CLEAR_OF_DOOR:
+		elif _waiting.has(key) and plan.length() > CLEAR_OF_BASE:
 			_bring(rider, delta)
 	for key: int in _hitched.keys():
 		var horse: Creature = _hitched[key]
@@ -256,13 +258,6 @@ func _nearest_door(turn: float) -> float:
 			least = gap
 			best = door
 	return best
-
-# Whether a spot of the plan lies in a doorway's approach, just outside its wall.
-func _at_doorway(plan: Vector2) -> bool:
-	if plan.length() < TowerBuilding.INNER or plan.length() > DOOR_APPROACH:
-		return false
-	var turn: float = TowerBuilding.angle_of(plan)
-	return absf(angle_difference(turn, _nearest_door(turn))) < DOOR_WIDTH
 
 # A point of the world on the stable's (the Tower's) own plan.
 func _plan(point: Vector3) -> Vector2:
