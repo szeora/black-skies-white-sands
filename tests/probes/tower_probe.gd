@@ -44,6 +44,7 @@ func _ready() -> void:
 	await _check_leaving(world, tower)
 	await _check_stable(world, tower)
 	_expect(get_tree().current_scene == world, "and the whole visit never changed the scene")
+	await _check_continue()
 	SaveManager.delete_journey(GameState.save_data.journey)
 	print("TOWER done fails=%d" % _fails)
 	get_tree().quit()
@@ -448,6 +449,32 @@ func _until(test: Callable, most: int) -> int:
 		await _frames(1)
 		waited += 1
 	return waited
+
+# That a journey continued from a spot on the Tower's base, in its doorway, under its colonnade,
+# inside its walls, or even in its wall (as a save from the first, smaller tower may hold) stands
+# the party on the stone there, not in it, and lets them walk.
+func _check_continue() -> void:
+	var stood: PackedStringArray = []
+	for spot: Vector2 in [Vector2(0.0, TowerBuilding.INNER + 0.5), Vector2(0.0, 6.0),
+			Vector2(15.2, 15.2), Vector2(14.0, 14.0)]:
+		GameState.save_data.in_world = true
+		GameState.save_data.world_position = spot
+		get_tree().change_scene_to_file("res://world/overworld.tscn")
+		await _frames(10)
+		var world: Overworld = get_tree().current_scene as Overworld
+		var hero: PlayerBody = world.player
+		hero.shelter(9999.0)
+		var height: float = world.tower.to_local(hero.global_position).y
+		var start: Vector3 = hero.global_position
+		Input.action_press(&"move_up")
+		await _frames(40)
+		Input.action_release(&"move_up")
+		var moved: float = Walker.flat(hero.global_position - start).length()
+		if absf(height - TowerBuilding.PLINTH) > 0.2 or moved < 1.0:
+			stood.append("%s at %.2f m, moved %.1f m" % [spot, height, moved])
+	_expect(stood.is_empty(), "a journey continued on the Tower's base, in its doorway or "
+			+ "inside it stands on the stone and walks on: %s" % [stood])
+	pass
 
 # Whether the party shows anything but its people on foot: a mount, an animal or a summon.
 func _shows_ways(world: Overworld) -> bool:

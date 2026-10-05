@@ -79,6 +79,21 @@ func floor_of(point: Vector3) -> int:
 func spot_on(index: int, plan: Vector2) -> Vector3:
 	return to_global(Vector3(plan.x, TowerBuilding.floor_height(index), plan.y))
 
+# A spot of the map moved out of the Tower's stone if it lies in it (its wall or a column, as a
+# save from the first, smaller tower may), onto the covered walk outside; any other spot as it is.
+func clear_of_stone(spot: Vector2) -> Vector2:
+	var local: Vector3 = to_local(Vector3(spot.x, global_position.y, spot.y))
+	var plan: Vector2 = Vector2(local.x, local.z)
+	var reach: float = plan.length()
+	var in_wall: bool = reach > TowerBuilding.INNER - 0.5 and reach < TowerBuilding.RADIUS + 0.5
+	var in_column: bool = absf(reach - TowerBuilding.COLONNADE) < TowerBuilding.COLUMN_FOOT + 0.5
+	if not in_wall and not in_column:
+		return spot
+	var out: Vector2 = TowerBuilding.plan_at(TowerBuilding.angle_of(plan),
+			(TowerBuilding.RADIUS + TowerBuilding.COLONNADE) * 0.5)
+	var moved: Vector3 = to_global(Vector3(out.x, 0.0, out.y))
+	return Vector2(moved.x, moved.z)
+
 # Where a journey not yet out starts: on the ground floor just inside the south doorway, facing
 # into the hall.
 func arrival() -> Transform3D:

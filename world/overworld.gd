@@ -23,6 +23,7 @@ const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
 const PLACES: Array[String] = ["The Forest", "The Mountains", "The White Desert"]
 const TALK_REACH: float = 2.5
 const ARRIVAL_LIFT: float = 0.1
+const STAND_PROBE: float = 3.0
 const SIGHT_BODY: Vector4 = Vector4(4.0, 1.0, 0.25, 0.5)
 const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 		"res://dialogue/library/banter_rest.tres"]
@@ -103,8 +104,7 @@ func _ready() -> void:
 	for child: Node in actors.get_children():
 		_stand(child)
 	if save_data.in_world:
-		player.global_position = terrain.ground_at(Vector3(save_data.world_position.x, 0.0,
-				save_data.world_position.y))
+		player.global_position = _standing_at(save_data.world_position)
 	else:
 		var arrival: Transform3D = tower.arrival()
 		player.global_position = arrival.origin + Vector3.UP * ARRIVAL_LIFT
@@ -352,6 +352,19 @@ func _stand(child: Node) -> void:
 	if prop is EnemyGroup:
 		(prop as EnemyGroup).settle(terrain)
 	pass
+
+# Where the party stands at a spot of the map coming back to it: on whatever is built there (the
+# Tower's steps, its base, its floor) or else on the ground, never inside either, and moved out of
+# the Tower's wall or columns should the spot lie in them. A save keeps only the spot, and the
+# Tower's floors stand over the sand.
+func _standing_at(spot: Vector2) -> Vector3:
+	var clear: Vector2 = tower.clear_of_stone(spot)
+	var ground: Vector3 = terrain.ground_at(Vector3(clear.x, 0.0, clear.y))
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(ground
+			+ Vector3.UP * STAND_PROBE, ground + Vector3.DOWN * 0.5)
+	query.collision_mask = PhysicsLayers.WORLD
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.get("position", ground) as Vector3
 
 # Whether a pack may walk onto a point: dry enough to stand on, and not a cliff.
 func _walkable(point: Vector3) -> bool:

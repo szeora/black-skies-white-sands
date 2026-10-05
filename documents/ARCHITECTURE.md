@@ -2228,7 +2228,9 @@ World and Ground; the stage search World, Barriers and Roamers.
 **Props are markers.** The world sets every child of `Actors` — packs (and each of their figures),
 relics, the tower,
 its gate, the home marker — down on the ground under its authored x and z (`Overworld._stand()`),
-and a saved `world_position` comes back at the ground's height, so the save format did not change.
+and a saved `world_position` comes back on whatever stands there — the Tower's steps, base or
+floor, or else the ground (`Overworld._standing_at()`, moved out of the Tower's wall or columns by
+`Tower.clear_of_stone()` should an old save lie in them) — so the save format did not change.
 Nothing in `overworld.tscn` has to know a height.
 
 **It runs in the editor.** `Terrain` and `WaterBody` are `@tool`s, so the relief and the water show under
