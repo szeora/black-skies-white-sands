@@ -1234,8 +1234,9 @@ a party is four (`SaveData.PARTY_SIZE`); all of them are swapped in through the 
 list is how the starting party changes. The recruiting itself stays built: an `Npc` recruit set
 down in the world (§15) still joins when spoken to; recruits come from the world and its quests
 alone, the omens that brought strangers to the tower having been taken out. A recruit joins the party while it has
-room and waits at the tower otherwise. `NewGamePanel` asks for a name, a class, one of that class's six
-archetypes, a portrait and a difficulty; `Character.dreamer()` makes the player — race Dreamer
+room and waits at the tower otherwise. `NewGamePanel` asks for a name, a class, any of the 24
+archetypes whatever the class (Roberto, October 2026; laid out a row under each class's name), a
+portrait and a difficulty; `Character.dreamer()` makes the player — race Dreamer
 (immortal), cognomen **"Vanquisher of the Night"**. **The leader is locked into the party**.
 
 ---
@@ -2394,7 +2395,7 @@ stone, so it never looks through them; prints and puffs are never left on built 
 | `PartyPanel` / `TowerPanel` / `RestPanel` | Tower | Party, upgrades, rest |
 | `LiftPanel` | Tower (`interface/panels/lift.gd`) | The floors the lift can be sent to, from the roof down, the one it stands at barred (§16) |
 | `ServicePanel` | World, Tower (`interface/panels/service.gd`) | What an NPC does after the talk: the Healer lists the scarred and heals them, the Smith lists every ring with what raising it costs, the Merchant lists its stock with prices |
-| `NewGamePanel` | Title | Name, class, one of its six archetypes, portrait, difficulty (Dawn, Twilight, Dusk with its line), and the resulting sheet |
+| `NewGamePanel` | Title | Name, class, any archetype (a row of six under each class's name, picked apart from the class), portrait, difficulty (Dawn, Twilight, Dusk with its line), and the resulting sheet |
 | `Conversation` | World, Tower | The Hades-style dialogue (§17a) |
 | `WorldMap` | World HUD, Map page (`interface/world/map.gd`) | The aerial sheet with marks and pins |
 | `PauseMenu` | Everywhere | The overlay over the running world; three pages docked on its left, two whole pages |
@@ -3252,8 +3253,8 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   out away from the camera with the Dreamer at the very tip of the ledge (the ground falling away
   just ahead and nothing near standing higher), the rest behind in the marching diamond or stepped
   in from it, all on the ledge, none covering the Dreamer and the land hiding nobody, and the menu
-  one choice under the other; its new game offering four classes, six archetypes and three
-  difficulties,
+  one choice under the other; its new game offering four classes, every archetype with any of
+  them (a Wizard Knight begun) and three difficulties,
   the Dreamer starting with every companion on the roster and Aeron, Elinor and Idris marching,
   two potions, the roster, the party, name and portrait round-tripping, and every sound key
   loaded and crossfading.

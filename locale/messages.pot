@@ -193,7 +193,7 @@ msgstr ""
 msgid "%s, empowered"
 msgstr ""
 
-#: interface/panels/new_game.gd:148
+#: interface/panels/new_game.gd:152
 msgid "%s\n%s     Life %d  Guard %d  Power %d  Essence %d"
 msgstr ""
 
@@ -509,7 +509,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:82 interface/panels/new_game.tscn:72 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:540 interface/saves/save_browser.gd:304
+#: core/settings.gd:82 interface/panels/new_game.tscn:74 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:540 interface/saves/save_browser.gd:304
 msgid "Back"
 msgstr ""
 
@@ -721,7 +721,7 @@ msgstr ""
 msgid "Call"
 msgstr ""
 
-#: world/tower/tower.gd:181
+#: world/tower/tower.gd:196
 msgid "Call the lift"
 msgstr ""
 
@@ -1553,7 +1553,7 @@ msgstr ""
 msgid "Interact"
 msgstr ""
 
-#: interface/panels/new_game.tscn:78
+#: interface/panels/new_game.tscn:80
 msgid "Into the desert"
 msgstr ""
 
@@ -2001,7 +2001,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:652
+#: world/overworld.gd:665
 msgid "Nothing happens."
 msgstr ""
 
@@ -2641,7 +2641,7 @@ msgstr ""
 msgid "Return to the title"
 msgstr ""
 
-#: world/tower/tower.gd:179
+#: world/tower/tower.gd:194
 msgid "Ride the lift"
 msgstr ""
 
@@ -3017,7 +3017,7 @@ msgstr ""
 msgid "Takes the last stack off every ally, and restores 3 Life to each of them for every stack taken."
 msgstr ""
 
-#: world/npc.gd:41 world/tower/tower.gd:183
+#: world/npc.gd:41 world/tower/tower.gd:198
 msgid "Talk to %s"
 msgstr ""
 
