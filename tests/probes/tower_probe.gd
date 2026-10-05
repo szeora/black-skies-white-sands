@@ -151,12 +151,12 @@ func _check_talk(world: Overworld, tower: Tower) -> void:
 	await _frames(2)
 	pass
 
-# That the Healer keeps the ground floor, talks, then takes a scar away and lets the party on.
+# That the Healer keeps a room of Floor 1, talks, then takes a scar away and lets the party on.
 func _check_healer(world: Overworld, tower: Tower) -> void:
 	var save_data: SaveData = GameState.save_data
 	var healer: Npc = tower.keepers.get_node_or_null("Healer") as Npc
 	_expect(healer != null and healer.role == Npc.Role.HEALER
-			and tower.floor_of(healer.global_position) == 0, "the Healer keeps the ground floor")
+			and tower.floor_of(healer.global_position) == 1, "the Healer keeps Floor 1")
 	if healer == null:
 		return
 	save_data.leader().take_scar(Scar.taken("Probe", Attributes.Kind.STRENGTH))
@@ -295,8 +295,8 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 			tower.lift.stop))
 	pass
 
-# That Floor 1 is the keepers' alone, the Smith and the Merchant each in a room of their own and
-# a mirror in a third, nobody else standing there; that the mirror only says nothing happens; and
+# That Floor 1 is the keepers' alone, the Smith, the Merchant and the Healer each in a room of
+# their own, the mirror in the Healer's, nobody else standing there; that the mirror only says nothing happens; and
 # that the Merchant trades after a talk and the Smith raises a ring.
 func _check_upstairs(world: Overworld, tower: Tower) -> void:
 	var save_data: SaveData = GameState.save_data
@@ -309,11 +309,12 @@ func _check_upstairs(world: Overworld, tower: Tower) -> void:
 			and tower.floor_of(smith.global_position) == 1,
 			"the Merchant and the Smith keep Floor 1")
 	var rooms: PackedStringArray = []
-	for thing: Node3D in [smith, merchant, mirror]:
+	var healer: Npc = tower.keepers.get_node("Healer") as Npc
+	for thing: Node3D in [smith, merchant, healer, mirror]:
 		rooms.append(String(TowerBuilding.room_of(tower.floor_of(thing.global_position),
 				_plan(tower, thing.global_position))))
-	_expect(rooms == PackedStringArray(["smith", "merchant", "mirror"]),
-			"each in a room of their own, and the mirror in a third: %s" % [rooms])
+	_expect(rooms == PackedStringArray(["smith", "merchant", "healer", "healer"]),
+			"each in a room of their own, the mirror in the Healer's: %s" % [rooms])
 	var crowd: int = 0
 	for child: Node in tower.folk.get_children():
 		crowd += 1 if TowerBuilding.floor_at((child as Resident).home.y) == 1 else 0

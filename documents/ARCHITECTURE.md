@@ -1643,8 +1643,8 @@ World (Node3D)
   and the Tower's: what the prompt offers as the party walks up (`cue()`, which the world shows,
   §16), the `Conversation`, then the recruit or the service. It acts only on talks it started, so
   the Tower's residents can share its `Conversation`. **For this developmental phase no NPC
-  stands in the open world**: the Healer is on the Tower's ground floor, the Smith and the
-  Merchant on the floor above, and every companion already on the roster (§13, §16).
+  stands in the open world**: the Healer, the Smith and the Merchant keep Floor 1 of the Tower,
+  and every companion already on the roster waits there too (§13, §16).
 - **`Wildlife`** (`world/wildlife/`) keeps the small life of the world round the leader, stocked
   every `STOCK_EVERY` (0.5 s) a little way off where a spot suits it and let go once left well
   behind or fled, from a seeded generator: **flocks** (`Flock`) of bats over the green and gulls
@@ -2318,14 +2318,14 @@ doorway, a bronze slab that slides up into the lintel: every gate shuts as the l
 the one where it stops opens, so a ride is walled in all the way and the camera's arm, held by the
 shaft's wall, keeps still; and it stands the levers (placeholders, as the gates are).
 
-**Who stands where.** The ground floor holds the three stations (below) and **the Healer**.
-**Floor 1 is the keepers' and nobody else's** (Roberto, October 2026): the arc of it the stairs
-leave free is parted into three rooms (`room_spans()`, walls out to the tower's wall and a front
-with a doorway), one for **the Smith**, one for **the Merchant** — placeholder `Npc`s (their
-sheets in `characters/npcs/`) under `%Keepers`, adopted by the world's `NpcHost` (§15) — and one
-with **a mirror**, a placeholder for changing how the Dreamer looks: a `TowerStation` of kind
-`MIRROR` that only says "Nothing happens." The Smith raises a ring's tier, the Merchant sells
-potions, a grenade and the Tonic of Rebirth. They were to join
+**Who stands where.** The ground floor holds the three stations (below). **Floor 1 is the
+keepers' and nobody else's** (Roberto, October 2026): the arc of it the stairs leave free is
+parted into three rooms (`room_spans()`, walls out to the tower's wall and a front with a
+doorway), one each for **the Smith**, **the Merchant** and **the Healer** — placeholder `Npc`s
+(their sheets in `characters/npcs/`) under `%Keepers`, adopted by the world's `NpcHost` (§15) —
+the Healer's with **a mirror** in it, a placeholder for changing how the Dreamer looks: a
+`TowerStation` of kind `MIRROR` that only says "Nothing happens." The Healer takes scars away,
+the Smith raises a ring's tier, the Merchant sells potions, a grenade and the Tonic of Rebirth. They were to join
 through quests (roadmap §2); until quests exist they simply stand there. **Every floor is open in
 this phase**: raising the tower (`TowerPanel`) still counts its level and lists the floors it
 opens (`TowerFloor`, `world/tower/library/`), but no floor is barred by it yet.
@@ -3355,13 +3355,14 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   companion standing about it on solid floor, in circles on seven floors, each on its own
   circle's floor and nobody on another's post, the twins side by side; the muster station's prompt and the whole roster in
   the PartyPanel, the party cap and the locked leader, a stood-down marcher waiting in the tower in
-  their colours; a talk with the Dreamer on the left and the guest on the right; the Healer on the
-  ground floor offering her talk, then her service, taking a scar; raising the tower for Sora;
+  their colours; a talk with the Dreamer on the left and the guest on the right; the Healer on
+  Floor 1 offering her talk, then her service, taking a scar; raising the tower for Sora;
   resting healing and offering no save of its own; the lift ridden from its deck to the floor picked
   on its panel, every gate shutting and the one there opening, the camera's arm steady through
   the ride, the party (the Hunter's animal too) stood round the leader up there, and called by the
   lever beside the shaft's doorway; Floor 1 the
-  keepers' alone, the Smith, the Merchant and the mirror each in a room of their own, the mirror
+  keepers' alone, the Smith, the Merchant and the Healer each in a room of their own, the
+  mirror in the Healer's,
   saying nothing happens, the Merchant's shop and the Smith's raise; the ground floor's flight
   walked up round the wall to Floor 1, the camera never leaving the walls; and out through the
   south doorway, the party as it is outside and the journey saved on its own.

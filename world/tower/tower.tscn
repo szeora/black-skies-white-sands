@@ -93,7 +93,7 @@ surface_material_override/0 = SubResource("Paint_glass")
 unique_name_in_owner = true
 
 [node name="Healer" parent="Keepers" instance=ExtResource("5_npc")]
-transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 7.07, 1.2, 7.07)
+transform = Transform3D(0.999, 0, 0.0436, 0, 1, 0, -0.0436, 0, 0.999, -0.52, 17.2, 11.99)
 record = ExtResource("6_healer")
 role = 2
 
