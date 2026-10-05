@@ -673,6 +673,13 @@ stands.
 
 ## 6. Characters and gear
 
+- **Classes and archetypes apart** — Roberto, October 2026: a companion's first archetype need not
+  be their class's. The Humans have theirs: Idris a Rogue Bard, Aeron a Wizard Knight, Elinor a
+  Warrior Hunter and Gwendolyn a Cleric Arcanist (CHARACTERS.md); the rest of the roster takes its
+  pairings in Roberto's full pass of the kits. The engine never tied the two together, so a
+  pairing is only the sheet's `vocation` and `archetypes`; the probes that sum the rules pin the
+  classes they were worked out on. Open: whether the New Game page should offer every archetype
+  with any class, rather than the class's own six.
 - **Roberto's review of the kit draft** — KITS.md drafts every race's Passives, every class's
   Skills and every archetype's Passive and Skill; what is in the game is marked there. Every action is
   one `.tres` on `Ability`.

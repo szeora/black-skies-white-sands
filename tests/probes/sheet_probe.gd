@@ -66,8 +66,15 @@ func _check_sheets() -> void:
 		var score: Attributes = one.attributes()
 		lowest = mini(lowest, mini(mini(score.strength, score.dexterity),
 				mini(score.intellect, score.psyche)))
-		_expect(one.archetype().vocation == one.vocation, "%s's archetype is of their class"
-				% one.display_name)
+		_expect(one.archetype() != null, "%s has an archetype" % one.display_name)
+	var crossed: Dictionary[StringName, String] = {&"idris": "Rogue Bard",
+			&"aeron": "Wizard Knight", &"elinor": "Warrior Hunter", &"gwendolyn": "Cleric Arcanist"}
+	var callings: PackedStringArray = []
+	for key: StringName in crossed:
+		var one: Character = Character.template(key)
+		callings.append("%s %s" % [one.vocation.display_name, one.archetype().display_name])
+	_expect(callings == PackedStringArray(crossed.values()),
+			"an archetype need not be of the class: %s" % ", ".join(callings))
 	_expect(races.size() == 6 and races.values().max() == 4 and races.values().min() == 4,
 			"six races, four companions each: %s" % races)
 	_expect(calls.size() == 24, "every race has one of each class")

@@ -1228,8 +1228,10 @@ func _check_hud() -> void:
 	for box: Node in hud.glossary.get_children():
 		boxes.append((box.find_children("*", "Label", true, false)[0] as Label).text)
 	var room: float = maxf(hud.column.get_combined_minimum_size().y, BattleHud.GLOSSARY_LEAST)
-	_expect(hud.glossary.visible and ", ".join(boxes).contains("Empowered")
-			and ", ".join(boxes).contains("Dexterity")
+	var leans: bool = false
+	for score: String in ["Strength", "Dexterity", "Intellect", "Psyche"]:
+		leans = leans or boxes.has(score)
+	_expect(hud.glossary.visible and ", ".join(boxes).contains("Empowered") and leans
 			and hud.glossary.get_combined_minimum_size().y <= room + 1.0,
 			"the keywords of the card looked at explained beside the page, as many as its room "
 			+ "holds, the pools last: %s" % ", ".join(boxes))

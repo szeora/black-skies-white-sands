@@ -3069,7 +3069,8 @@ checks and any script errors. It passes 986 checks today. **Do not run it while 
 played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
-- **rules** — the standalone party deriving by GAME.md's formulas (Life, Power, Essence, Guard) and
+- **rules** — the standalone party, held to the classes its sums were worked out on (Aeron a
+  Warrior, Elinor a Rogue, Idris a Cleric; the combat probe holds them too), deriving by GAME.md's formulas (Life, Power, Essence, Guard) and
   turning in Dexterity order; Guard taking its share and stopping at its cap; stacks sitting in the
   order first laid and a resisted element laying half; a fourth stack bursting four into a blow of
   10 and Blaze 4, three laid on three bursting all six for 21, Water's Confluence going to the
@@ -3152,7 +3153,8 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   a trait taken when a tree offers one; the cap; the Tonic of Rebirth changing class and archetype
   and owing every level again; and the Party page taking a level through its buttons.
 - **sheet** — every resource and scene loading; the 24 companions four to a race, one to a class,
-  each of their archetype's class, two derived by hand, genders; Life by level, a scar lowering it,
+  each with an archetype, the Humans' crossed with another class's (Idris a Rogue Bard, Aeron a
+  Wizard Knight, Elinor a Warrior Hunter, Gwendolyn a Cleric Arcanist), two derived by hand, genders; Life by level, a scar lowering it,
   the template untouched, their Actions, Skills and the Item and the race's two Passives; a Dreamer from the new-game page and a
   ring's vigour; a journey round-tripping with levelled points, a ring's tier and a class chosen
   again; a save from before or after the game's own version refused and listed as unreadable; a

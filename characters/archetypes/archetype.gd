@@ -2,7 +2,8 @@ class_name Archetype
 extends Resource
 
 # One of a Class's six callings (GAME.md, Archetypes): an attribute bonus, one Passive and one
-# Skill. A Character starts with one of their Class's and takes any second one at level 5.
+# Skill. A Character starts with one, of their Class's or of another's (Idris is a Rogue and a
+# Bard, a Cleric's calling), and takes any second one at level 5.
 
 # =================================================================================================
 # ELEMENTS

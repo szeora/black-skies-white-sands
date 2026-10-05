@@ -38,6 +38,9 @@ const BOONS: Dictionary[StringName, bool] = {&"earth": false, &"water": true, &"
 		&"dark": false, &"light": true}
 const RACE: String = "res://characters/races/%s.tres"
 const ARCHETYPE: String = "res://characters/archetypes/%s.tres"
+const WORKED_OUT: Dictionary[StringName, String] = {&"aeron": "warrior", &"elinor": "rogue",
+		&"idris": "cleric"}
+const VOCATION: String = "res://characters/vocations/%s.tres"
 
 var _fails: int = 0
 var _battle: Battle = null
@@ -49,6 +52,7 @@ func _ready() -> void:
 	GameState.save_data = null
 	GameState.battle_request = null
 	_battle = BATTLE.instantiate() as Battle
+	_battle.allies = _as_worked_out(_battle.allies)
 	get_tree().root.add_child(_battle)
 	await _frames(2)
 	_battle.set_process(false)
@@ -1256,6 +1260,18 @@ func _standing(called: String) -> Entity:
 		if unit.alive() and unit.title().begins_with(called):
 			return unit
 	return null
+
+# The battle scene's own party with the classes the sums here were worked out on (Aeron a
+# Warrior, Elinor a Rogue, Idris a Cleric), so the rules are what is checked and not the roster,
+# whose classes Roberto is changing (Idris is a Rogue and a Bard now).
+func _as_worked_out(party: Array[Character]) -> Array[Character]:
+	var found: Array[Character] = []
+	for one: Character in party:
+		var copy: Character = one.copied()
+		if WORKED_OUT.has(copy.id):
+			copy.vocation = load(VOCATION % WORKED_OUT[copy.id]) as Vocation
+		found.append(copy)
+	return found
 
 # One unit's action by display name.
 func _action(unit: Entity, called: String) -> Action:
