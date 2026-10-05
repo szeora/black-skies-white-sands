@@ -504,14 +504,24 @@ func _check_stable(world: Overworld, tower: Tower) -> void:
 	await _walk_to(world, tower, Vector2(8.0, 0.0))
 	await _walk_to(world, tower, Vector2(MountStable.HITCH_REACH + 4.0, 0.0))
 	waited = 0
+	var flicks: int = 0
+	var last: float = horse.global_rotation.y if is_instance_valid(horse) else 0.0
+	var turned: float = 0.0
 	while not aeron.riding() and waited < 900:
 		if is_instance_valid(horse):
 			nearest = minf(nearest, _plan(tower, horse.global_position).length())
+			var change: float = rad_to_deg(angle_difference(last, horse.global_rotation.y))
+			if absf(change) > 1.0 and absf(turned) > 1.0 and signf(change) != signf(turned):
+				flicks += 1
+			turned = change
+			last = horse.global_rotation.y
 		await _frames(1)
 		waited += 1
 	_expect(aeron.riding() and nearest > TowerBuilding.RADIUS + 2.0,
 			"out of the east door, it comes round the outside of the tower to him (never nearer "
 			+ "than %.1f m) and he climbs on: in %.1f s" % [nearest, float(waited) / 60.0])
+	_expect(flicks <= 1, "turning smoothly the whole way, never twitching back and forth: %d"
+			% flicks)
 	await _walk_to(world, tower, Vector2(8.0, 0.0))
 	var walked_in: Callable = func() -> bool:
 		return not aeron.riding() and tower.holds(aeron.global_position)

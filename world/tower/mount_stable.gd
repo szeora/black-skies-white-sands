@@ -25,10 +25,12 @@ const HITCH_REACH: float = ALIGHT_REACH + 3.0
 const HITCH_FIRST: float = deg_to_rad(12.0)
 const HITCH_STEP: float = deg_to_rad(6.0)
 const HITCH_SPOTS: int = 16
-const ROUND_LEAD: float = 0.25
+const RING_PULL: float = 0.5
 const WALK: float = 2.0
 const TROT: float = 8.0
 const REACHED: float = 0.6
+const TURN_RATE: float = 6.0
+const TURN_STEP: float = 0.02
 const GIVE_UP: float = 12.0
 const GROUND_PROBE: float = 3.0
 
@@ -196,27 +198,30 @@ func _hold(rider: Walker, time: float) -> void:
 		(rider as Follower).pause(time)
 	pass
 
-# Walks a mount a step toward a spot of the stable's own frame at a speed: out to the ring of
-# hitching spots and round the tower along it while the spot lies round the far side, so it never
-# cuts through the building, then straight there; on the ground under it, facing its way.
+# Walks a mount a step toward a spot of the stable's own frame at a speed: round the tower along
+# the ring of hitching spots while the spot lies round the far side (out onto the ring and along
+# it at once, pulled back onto it the further it strays, with no edge to flick across), so it
+# never cuts through the building, then straight there; on the ground under it, turning smoothly to
+# face its way, and only on a real step (a step of a hair's width points any way).
 func _walk(horse: Creature, goal: Vector3, speed: float, delta: float) -> void:
 	var from: Vector2 = Vector2(horse.position.x, horse.position.z)
 	var to: Vector2 = Vector2(goal.x, goal.z)
 	var turn: float = angle_difference(TowerBuilding.angle_of(from), TowerBuilding.angle_of(to))
-	var next: Vector2 = to
+	var way: Vector2 = to - from
 	if absf(turn) * HITCH_REACH > TowerBuilding.RADIUS * 0.5 and to.length() > 1.0:
-		if from.length() < HITCH_REACH - 0.5:
-			next = TowerBuilding.plan_at(TowerBuilding.angle_of(from), HITCH_REACH)
-		else:
-			next = TowerBuilding.plan_at(TowerBuilding.angle_of(from)
-					+ signf(turn) * minf(absf(turn), ROUND_LEAD), HITCH_REACH)
-	var way: Vector2 = next - from
+		var outward: Vector2 = from.normalized()
+		var along: Vector2 = Vector2(outward.y, -outward.x) * signf(turn)
+		var back_on: float = clampf((HITCH_REACH - from.length()) * RING_PULL, -1.0, 1.0)
+		way = (along + outward * back_on).normalized() * speed
 	if way.length() < 0.05:
 		return
-	var step: Vector2 = from + way.normalized() * minf(speed * delta, way.length())
+	var stride: float = minf(speed * delta, way.length())
+	var step: Vector2 = from + way.normalized() * stride
 	var ground: float = _ground_at(step)
 	horse.position = Vector3(step.x, ground, step.y)
-	horse.global_basis = Basis.looking_at(Vector3(way.x, 0.0, way.y).normalized(), Vector3.UP)
+	if stride > TURN_STEP:
+		var facing: float = atan2(-way.x, -way.y)
+		horse.rotation.y = lerp_angle(horse.rotation.y, facing, minf(TURN_RATE * delta, 1.0))
 	pass
 
 # The height of whatever a mount stands on at a spot of the stable's frame: the Tower's steps

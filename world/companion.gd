@@ -16,6 +16,7 @@ const BACK: float = 0.5
 const GRIP: float = 5.0
 const PACE_MOST: float = 16.0
 const REST: float = 0.3
+const SET_OFF: float = 0.8
 const TURN_RATE: float = 8.0
 const LOST: float = 28.0
 const GROUND_LIFT: float = 1.5
@@ -29,6 +30,7 @@ var flank: float = 1.0
 var creature: Creature = null
 
 var _heading: float = 0.0
+var _walking: bool = false
 
 # =================================================================================================
 # METHODS
@@ -60,16 +62,22 @@ func setup(keeper: Walker, kind: Beast, side: float) -> void:
 
 # Keeps beside its keeper: toward its place at a pace that closes the gap, at once when it has
 # been left hopelessly far behind or far above or below (its keeper carried up by the lift),
-# turning the way it goes and, at rest, the way its keeper faces.
+# turning the way it goes and, at rest, the way its keeper faces. It sets off only once its place
+# is `SET_OFF` away and stops once within `REST`, so it never flicks between walking and resting
+# (and between their two ways) when its place hovers at the edge.
 func _physics_process(delta: float) -> void:
 	if master == null or not is_instance_valid(master):
 		return
 	var slot: Vector3 = _slot()
 	var away: Vector3 = Walker.flat(slot - global_position)
 	var facing: float = master.rotation.y
+	if away.length() > SET_OFF:
+		_walking = true
+	elif away.length() < REST:
+		_walking = false
 	if away.length() > LOST or absf(master.global_position.y - global_position.y) > HEIGHT_GAP:
 		rejoin()
-	elif away.length() > REST:
+	elif _walking:
 		var step: float = minf(minf(away.length() * GRIP, PACE_MOST) * delta, away.length())
 		global_position = _grounded(global_position + away.normalized() * step)
 		facing = atan2(-away.x, -away.z)

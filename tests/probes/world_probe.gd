@@ -529,6 +529,7 @@ func _ready() -> void:
 	await _check_formation(world)
 	await _check_moves(world)
 	await _check_ways(world)
+	await _check_steady_turns(world)
 	await _check_wildlife(world)
 	await _check_golems(world)
 	await _check_deep_sea(world)
@@ -1133,7 +1134,52 @@ func _turn_about(hero: PlayerBody) -> int:
 	await _frames(40)
 	return frames
 
-# Holds the movement keys for a direction on the screen.
+# That nobody in the party twitches round as it walks, stops and turns: the leader, the
+# followers on foot and on their mounts, and a Hunter's animal each turn the way they go and
+# settle, never flicking back and forth between two ways (counted as a turn one frame undone the
+# next by more than a degree each way).
+func _check_steady_turns(world: Overworld) -> void:
+	var hero: PlayerBody = world.player
+	hero.global_position = world.terrain.ground_at(Vector3(60.0, 0.0, -60.0))
+	hero.reset_physics_interpolation()
+	world.call(&"_muster", true)
+	await _frames(60)
+	var bodies: Array[Node3D] = [hero]
+	for one: Follower in world.followers.walkers():
+		bodies.append(one)
+	for one: Companion in world.followers.companions():
+		bodies.append(one)
+	var last: PackedFloat32Array = []
+	var turned: PackedFloat32Array = []
+	var flicks: PackedInt32Array = []
+	for body: Node3D in bodies:
+		last.append(body.global_rotation.y)
+		turned.append(0.0)
+		flicks.append(0)
+	var walk: Array[Vector2] = [Vector2.RIGHT, Vector2.ZERO, Vector2.UP, Vector2.ZERO,
+			Vector2(-0.7, 0.7), Vector2.ZERO, Vector2.LEFT, Vector2.ZERO]
+	for way: Vector2 in walk:
+		_hold(way)
+		for frame: int in range(75):
+			await get_tree().physics_frame
+			for index: int in range(bodies.size()):
+				var now: float = bodies[index].global_rotation.y
+				var change: float = rad_to_deg(angle_difference(last[index], now))
+				if absf(change) > 1.0 and absf(turned[index]) > 1.0 \
+						and signf(change) != signf(turned[index]):
+					flicks[index] += 1
+				turned[index] = change
+				last[index] = now
+	_hold(Vector2.ZERO)
+	var names: PackedStringArray = []
+	for index: int in range(bodies.size()):
+		names.append("%s %d" % [bodies[index].name, flicks[index]])
+	print("turning flicks: %s" % ", ".join(names))
+	_expect(Array(flicks).max() <= 1, "walking, stopping and turning, nobody in the party "
+			+ "twitches back and forth: %s" % ", ".join(names))
+	pass
+
+# Holds the movement keys toward a way on the screen, nothing for none.
 func _hold(way: Vector2) -> void:
 	for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down"]:
 		Input.action_release(action)

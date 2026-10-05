@@ -7,6 +7,7 @@ extends CharacterBody3D
 
 const TURN_RATE: float = 12.0
 const STIR: float = 0.25
+const TURN_FROM: float = 0.75
 const FALL: float = 24.0
 const STAIRS_LIFT: float = 0.3
 const STAIRS_DROP: float = 0.6
@@ -551,10 +552,12 @@ func _held_back(want: Vector3) -> Vector3:
 		return Vector3.ZERO
 	return want
 
-# Eases the walker around to face the way it is actually moving.
+# Eases the walker around to face the way it is actually moving, once it moves at something like a
+# walk (`TURN_FROM`): never round to a shove from the crowd or a shuffle into place, which turn
+# every way in a moment and would set it twitching.
 func _turn(delta: float) -> void:
 	var motion: Vector3 = Walker.flat(velocity)
-	if motion.length() < STIR:
+	if motion.length() < TURN_FROM:
 		return
 	heading = motion.normalized()
 	var goal: float = atan2(-heading.x, -heading.z)

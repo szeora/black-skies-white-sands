@@ -1181,6 +1181,14 @@ after the people, a `Follower` for every creature summoned (`call_as()`: nobody 
 a second row of the diamond) and a `Companion` (`world/companion.gd`) beside every Hunter: a
 Creature that keeps a step to one side of its keeper, on the ground or at the surface of deep
 water. `walkers()` is still the party's people; `summoned()` and `companions()` the rest.
+**Nobody twitches round** (Roberto, October 2026: mounts, animals and sometimes people flicked
+back and forth): a walker turns to the way it moves only at something like a walk
+(`Walker.TURN_FROM`, 0.75 m/s), never to a shove from the crowd or a shuffle into place; a
+`Companion` sets off only once its place is `SET_OFF` away and stops within `REST`, so it never
+flicks between walking and resting; and the stable's mounts turn smoothly, only on a real step,
+and steer round the Tower along their ring with a pull back onto it rather than across an edge.
+The world probe counts the flicks of everyone as the party walks, stops and turns; the tower
+probe those of a mount brought round.
 
 **Scars** (`characters/scar.gd`) are −1 to one attribute: **the attribute that drove the blow
 that felled them** (`Hit.attribute`, `PoolChange.attribute`, noted as `Entity.fell_to`). They stay
