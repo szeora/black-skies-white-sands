@@ -31,6 +31,7 @@ const TURN_EASE: float = 12.0
 const TILT_LEAST: float = -25.0
 const TILT_MOST: float = 60.0
 const HIGH_REACH: float = 1.25
+const MOUNTED_REACH: float = 1.5
 const ARM_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.GROUND
 const ARM_RADIUS: float = 0.2
 const ARM_LEAST: float = 0.05
@@ -58,6 +59,7 @@ var _tilt_to: float = FRAMING.angle
 var _arm: float = FRAMING.distance
 var _ball: SphereShape3D = SphereShape3D.new()
 var _subject_alpha: float = 1.0
+var _riding: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -153,6 +155,8 @@ func _process(delta: float) -> void:
 	_hold_mouse(turning)
 	bearing = _turn_to + (bearing - _turn_to) * exp(-TURN_EASE * delta)
 	angle = _tilt_to + (angle - _tilt_to) * exp(-TURN_EASE * delta)
+	var seated: float = 1.0 if _seat_height() > 0.0 else 0.0
+	_riding = seated + (_riding - seated) * exp(-EASE * delta)
 	var arm: Vector3 = _arm_vector()
 	var free: float = _free_arm(arm.normalized(), arm.length())
 	_arm = free if free < _arm else free + (_arm - free) * exp(-ARM_EASE * delta)
@@ -263,12 +267,16 @@ func _arm_way() -> Vector3:
 	return Vector3(sin(yaw()) * cos(down), sin(down), cos(yaw()) * cos(down))
 
 # How long the arm is at the current tilt: `distance` at the framing's own, drawing in to the
-# framing's `near_distance` as it tilts down to look up, and a little longer looking down.
+# framing's `near_distance` as it tilts down to look up, and a little longer looking down; and
+# longer again while the leader rides, easing out as they mount and in as they get down, so the
+# horse is seen whole as Elden Ring shows Torrent.
 func _reach() -> float:
+	var mounted: float = lerpf(1.0, MOUNTED_REACH, _riding)
 	if angle < FRAMING.angle:
 		return lerpf(FRAMING.near_distance, distance, smoothstep(TILT_LEAST, FRAMING.angle,
-				angle))
-	return distance * lerpf(1.0, HIGH_REACH, smoothstep(FRAMING.angle, TILT_MOST, angle))
+				angle)) * mounted
+	return distance * lerpf(1.0, HIGH_REACH, smoothstep(FRAMING.angle, TILT_MOST, angle)) \
+			* mounted
 
 # How far out along a way the arm may reach, up to a length, before something solid stops it: a
 # ball as wide as the camera needs clear round it, swept out from the leader's head, so the

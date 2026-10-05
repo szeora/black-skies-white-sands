@@ -84,7 +84,7 @@ func _ready() -> void:
 	moved = hero.global_position - start
 	_expect(moved.dot(back) < -1.5 and absf(moved.dot(right)) < 0.25, "up moves up the screen")
 	await _check_models(world, hero)
-	var seen: Vector2 = camera.unproject_position(hero.global_position)
+	var seen: Vector2 = camera.unproject_position(hero.global_position + Vector3.UP)
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	_expect(absf(seen.x - screen.x * 0.5) < 160.0 and seen.y > screen.y * 0.55
 			and seen.y < screen.y * 0.85,
@@ -583,9 +583,10 @@ func _check_prints(world: Overworld) -> void:
 	hero.global_position = world.terrain.ground_at(Vector3(20.0, 0.0, 40.0))
 	await _frames(20)
 	marks.pending().clear()
-	var counted: Vector2i = Vector2i(marks.footprints, marks.hoofprints)
 	Input.action_press(&"dash")
 	Input.action_press(&"move_right")
+	await _frames(30)
+	var counted: Vector2i = Vector2i(marks.footprints, marks.hoofprints)
 	await _frames(90)
 	Input.action_release(&"move_right")
 	Input.action_release(&"dash")
