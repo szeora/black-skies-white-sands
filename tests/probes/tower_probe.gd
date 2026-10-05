@@ -255,7 +255,8 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 			% world.hud.prompt_text())
 	hero.interacted.emit()
 	await _await_lift(tower)
-	_expect(tower.lift.stop == 1, "and it comes: it stands at floor %d" % (tower.lift.stop + 1))
+	_expect(tower.lift.stop == 1, "and it comes: it stands at %s" % LiftPanel.floor_name(
+			tower.lift.stop))
 	pass
 
 # That the Smith and the Merchant keep the floor above, the Merchant trading after a talk and the

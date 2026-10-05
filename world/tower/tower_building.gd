@@ -21,7 +21,7 @@ extends Node3D
 
 const MODULE: float = 4.0
 const SIDE: int = 5
-const FLOORS: int = 10
+const FLOORS: int = 11
 const STOREY: float = 8.0
 const HALF: float = MODULE * SIDE * 0.5
 const SLAB: float = 0.3

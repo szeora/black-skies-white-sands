@@ -109,6 +109,6 @@ script = ExtResource("15_gathering")
 members = Array[StringName]([&"mora", &"naeve", &"astraros", &"bren"])
 
 [node name="Moonwatch" type="Marker3D" parent="Gatherings"]
-position = Vector3(-5, 80.05, -8)
+position = Vector3(-5, 88.05, -8)
 script = ExtResource("15_gathering")
 members = Array[StringName]([&"lunarica"])

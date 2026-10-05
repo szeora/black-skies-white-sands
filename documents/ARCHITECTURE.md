@@ -2260,7 +2260,8 @@ the ground like any other prop; a new journey starts inside it, by its door
 **The building** (`TowerBuilding`, `world/tower/tower_building.gd`) is a placeholder for Roberto's
 own meshes, assembled from **KayKit's Dungeon Remastered kit** (CC0, Kay Lousberg;
 `assets/models/buildings/kaykit/`, its licence beside it) on the kit's 4 m module: a square
-`SIDE` modules across (20 m), `FLOORS` (10) storeys of `STOREY` (8 m) each, so every hall has a high
+`SIDE` modules across (20 m), `FLOORS` (11) storeys of `STOREY` (8 m) each — the ground floor,
+which is floor 0, and Floors 1 to 10 over it (Roberto, October 2026) — so every hall has a high
 ceiling, and a roof deck behind a parapet over the last. The ground floor's south wall has the
 doorway; the walls have windows; every storey has **a staircase** up along one wall, the east and
 the west by turns (`stair_side()`, `stair_ends()`), the kit's stairs stretched to a 34° slope a
@@ -2298,9 +2299,9 @@ circle is a `TowerGathering` (`world/tower/tower_gathering.gd`), a marker under 
 dragging its marker in the editor. Each member stands on the free post nearest it — a 2 m grid of
 solid floor clear of that floor's stations and keepers (`_posts()`) — turned toward it, seeded
 from the roster's size so the tower stands the same way on a reload; anyone in no circle waits on
-the ground floor. Today: the Humans by the Merchant and the Smith (Floor 2), the twins at the south
-windows and the other Faeries across the hall (Floor 3), a council of the first of each race
-(Floor 4), three circles higher up (Floors 5, 6 and 8), and Lunarica alone on the roof. A seed
+the ground floor. Today: the Humans by the Merchant and the Smith (Floor 1), the twins at the south
+windows and the other Faeries across the hall (Floor 2), a council of the first of each race
+(Floor 3), three circles higher up (Floors 4, 5 and 7), and Lunarica alone on the roof. A seed
 decides whether each **stays** or **walks about** near its post (`ROAM_ODDS` 0.4), never off solid
 floor of its own storey (the `fits` callable it is handed). Residents are `Avatar`s tinted by class. Each has a 2 m `Near`
 sphere; walking into it offers "Talk to *name*". Interact freezes the PlayerBody, holds the

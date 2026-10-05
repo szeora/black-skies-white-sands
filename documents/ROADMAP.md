@@ -601,7 +601,7 @@ The presentation, linear lines, NPCs with a trade and recruiting by a talk exist
 `vanquish-all-evil` are choices, flags that gate them, quests with steps (the Journal page is waiting
 for them), key items that open things, and a first line per Character written by Roberto. The
 **Merchant** and the **Smith** were to arrive through their questlines; until quests exist they
-stand on the Tower's second floor. Recruiting is a talk today; with choices it can ask first.
+stand on the Tower's Floor 1, over the ground floor. Recruiting is a talk today; with choices it can ask first.
 
 ## 3. Balance review — M, requested, **waiting on Roberto**
 

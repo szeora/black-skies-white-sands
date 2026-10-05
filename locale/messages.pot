@@ -53,7 +53,7 @@ msgstr ""
 msgid "%d Sora"
 msgstr ""
 
-#: interface/saves/save_browser.gd:426
+#: interface/saves/save_browser.gd:425
 msgid "%d h %02d min played"
 msgstr ""
 
@@ -61,7 +61,7 @@ msgstr ""
 msgid "%d in the bag"
 msgstr ""
 
-#: interface/saves/save_browser.gd:425
+#: interface/saves/save_browser.gd:424
 msgid "%d min played"
 msgstr ""
 
@@ -453,7 +453,7 @@ msgstr ""
 msgid "Antialiasing"
 msgstr ""
 
-#: interface/saves/save_browser.gd:333
+#: interface/saves/save_browser.gd:332
 msgid "Anything since your last save is lost."
 msgstr ""
 
@@ -509,7 +509,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:82 interface/panels/new_game.tscn:73 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:540 interface/saves/save_browser.gd:305
+#: core/settings.gd:82 interface/panels/new_game.tscn:72 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:540 interface/saves/save_browser.gd:304
 msgid "Back"
 msgstr ""
 
@@ -1029,15 +1029,15 @@ msgstr ""
 msgid "Defeat"
 msgstr ""
 
-#: interface/saves/save_browser.gd:304 interface/saves/save_browser.gd:362 interface/saves/save_browser.gd:366
+#: interface/saves/save_browser.gd:303 interface/saves/save_browser.gd:361 interface/saves/save_browser.gd:365
 msgid "Delete"
 msgstr ""
 
-#: interface/saves/save_browser.gd:362
+#: interface/saves/save_browser.gd:361
 msgid "Delete this save?"
 msgstr ""
 
-#: interface/saves/save_browser.gd:365
+#: interface/saves/save_browser.gd:364
 msgid "Delete this whole journey?"
 msgstr ""
 
@@ -1233,7 +1233,7 @@ msgstr ""
 msgid "Every enemy is caught in the blast and set alight."
 msgstr ""
 
-#: interface/saves/save_browser.gd:365
+#: interface/saves/save_browser.gd:364
 msgid "Every one of its saves is lost."
 msgstr ""
 
@@ -1297,7 +1297,7 @@ msgstr ""
 msgid "Flicker"
 msgstr ""
 
-#: interface/panels/lift.gd:34
+#: interface/panels/lift.gd:35
 msgid "Floor %d"
 msgstr ""
 
@@ -1373,7 +1373,7 @@ msgstr ""
 msgid "Grenade"
 msgstr ""
 
-#: interface/panels/lift.gd:31
+#: interface/panels/lift.gd:32
 msgid "Ground Floor"
 msgstr ""
 
@@ -1553,7 +1553,7 @@ msgstr ""
 msgid "Interact"
 msgstr ""
 
-#: interface/panels/new_game.tscn:80
+#: interface/panels/new_game.tscn:78
 msgid "Into the desert"
 msgstr ""
 
@@ -1569,7 +1569,7 @@ msgstr ""
 msgid "Invert camera up and down"
 msgstr ""
 
-#: interface/saves/save_browser.gd:362
+#: interface/saves/save_browser.gd:361
 msgid "It cannot be brought back."
 msgstr ""
 
@@ -1693,7 +1693,7 @@ msgstr ""
 msgid "Leshy"
 msgstr ""
 
-#: interface/saves/save_browser.gd:145 interface/saves/save_browser.gd:225
+#: interface/saves/save_browser.gd:145 interface/saves/save_browser.gd:224
 msgid "Level %d    %s"
 msgstr ""
 
@@ -1741,7 +1741,7 @@ msgstr ""
 msgid "Llewyrch"
 msgstr ""
 
-#: interface/saves/save_browser.gd:303 interface/saves/save_browser.gd:334
+#: interface/saves/save_browser.gd:302 interface/saves/save_browser.gd:333
 msgid "Load"
 msgstr ""
 
@@ -1749,7 +1749,7 @@ msgstr ""
 msgid "Load Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:333
+#: interface/saves/save_browser.gd:332
 msgid "Load this save?"
 msgstr ""
 
@@ -1961,7 +1961,7 @@ msgstr ""
 msgid "New Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:192
+#: interface/saves/save_browser.gd:191
 msgid "New Save"
 msgstr ""
 
@@ -2725,11 +2725,11 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: interface/saves/save_browser.gd:315
+#: interface/saves/save_browser.gd:314
 msgid "Save failed."
 msgstr ""
 
-#: interface/saves/save_browser.gd:321
+#: interface/saves/save_browser.gd:320
 msgid "Saved."
 msgstr ""
 
@@ -2869,7 +2869,7 @@ msgstr ""
 msgid "Someone"
 msgstr ""
 
-#: interface/saves/save_browser.gd:224
+#: interface/saves/save_browser.gd:223
 msgid "Somewhere"
 msgstr ""
 
@@ -3029,7 +3029,7 @@ msgstr ""
 msgid "Texture filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:342 interface/screens/title.gd:387
+#: interface/saves/save_browser.gd:341 interface/screens/title.gd:387
 msgid "That save could not be read."
 msgstr ""
 
@@ -3061,7 +3061,7 @@ msgstr ""
 msgid "The Mountains"
 msgstr ""
 
-#: interface/panels/lift.gd:33
+#: interface/panels/lift.gd:34
 msgid "The Roof"
 msgstr ""
 
@@ -3201,7 +3201,7 @@ msgstr ""
 msgid "This journey has not been saved yet."
 msgstr ""
 
-#: interface/saves/save_browser.gd:226
+#: interface/saves/save_browser.gd:225
 msgid "This save could not be read"
 msgstr ""
 

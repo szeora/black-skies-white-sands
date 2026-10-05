@@ -25,13 +25,14 @@ const ROW_HIGH: float = 44.0
 # METHODS
 # =================================================================================================
 
-# The name a floor of the Tower goes by: the ground floor, a numbered floor, or the roof.
+# The name a floor of the Tower goes by: the ground floor (floor 0), a numbered floor counted up
+# from it (Floor 1 to Floor 10), or the roof over the last.
 static func floor_name(index: int) -> String:
 	if index <= 0:
 		return TranslationServer.translate("Ground Floor")
 	if index >= TowerBuilding.FLOORS:
 		return TranslationServer.translate("The Roof")
-	return TranslationServer.translate("Floor %d") % (index + 1)
+	return TranslationServer.translate("Floor %d") % index
 
 # Opens the panel on the floors there are, the lift's own floor barred, the focus on the next
 # floor up (or down, from the roof).
