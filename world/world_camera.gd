@@ -40,6 +40,7 @@ const NEAR_FADE: float = 0.2
 const NEAR_LEAST: float = 0.25
 const WATER_CLEARANCE: float = 0.25
 const PLACED_FIRST: int = -8
+const CARRIED: float = 0.5
 
 # -------------------------------------------------------------------------------------------------
 
@@ -138,11 +139,14 @@ func _ready() -> void:
 # Eases toward the subject and round to the bearing asked for, and places the camera at the end
 # of its arm: drawn in at once to whatever solid thing stands in the arm's way, and let back out
 # slowly once it is clear. The easing is an exponential decay, so the camera trails the subject by
-# the same distance at any frame rate.
+# the same distance at any frame rate; but not in height while something carries the subject
+# (the Tower's lift), which it follows exactly.
 func _process(delta: float) -> void:
 	if target != null and is_instance_valid(target):
 		var aim: Vector3 = _aim()
 		focus = aim + (focus - aim) * exp(-EASE * delta)
+		if _carried():
+			focus.y = aim.y
 		if _buried(focus):
 			focus = aim
 	var turning: bool = _may_turn()
@@ -218,6 +222,14 @@ func _buried(point: Vector3) -> bool:
 	probe.position = point
 	probe.collision_mask = ARM_MASK
 	return not get_world_3d().direct_space_state.intersect_point(probe, 1).is_empty()
+
+# Whether the subject stands on something moving it, such as the Tower's lift: trailing its height
+# by the easing then would sink the focus into the deck going up (and snap it back, over and over)
+# and leave it hanging over the head going down.
+func _carried() -> bool:
+	var body: CharacterBody3D = target as CharacterBody3D
+	return body != null and body.is_on_floor() \
+			and body.get_platform_velocity().length() > CARRIED
 
 # How much higher than on foot the leader's head is carried: a rider's seat on their mount.
 func _seat_height() -> float:

@@ -1431,7 +1431,11 @@ World (Node3D)
   wall: `ARM_MASK`, the World and Ground layers — and the camera sits there, in front of it, drawn
   in at once and let back out slowly (`ARM_EASE`) once the way is clear (`arm_length()`,
   `full_reach()`); a ray along the same line catches what the ball already touches where it starts,
-  and the arm never comes in past what stopped it. **What it looks at comes down with it**
+  and the arm never comes in past what stopped it. Its focus trails the leader by an easing, but
+  **not in height while something carries them** (`_carried()`: the platform under them moving,
+  the Tower's lift), where it follows exactly: trailing the lift would sink the focus into the deck
+  going up, snapping it back over and over, and leave it over their head going down. **What it
+  looks at comes down with it**
   (`_place()`): 2.2 m over the leader's feet at full reach, their head as the arm comes in, so the
   camera always looks the same way and, hemmed in by a wall, ends close in front of their face
   looking at it (Roberto, October 2026: it used to collapse onto a point over their head, which hid

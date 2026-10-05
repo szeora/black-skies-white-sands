@@ -236,6 +236,7 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	GameState.save_data.enlist(GameState.save_data.roster[2], true)
 	world.party_panel.changed.emit()
 	await _stand(hero, tower.spot_on(0, Vector2.ZERO))
+	await _frames(240)
 	_expect(world.hud.prompt_text().contains("Ride the lift"),
 			"standing on the lift offers a ride: '%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
@@ -250,16 +251,10 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	_expect(not world.lift_panel.visible and not hero.is_frozen() and tower.lift.moving()
 			and tower.shaft.open_floor() == -1,
 			"picking a floor shuts the panel and the shaft's gates and sends the lift")
-	var arms: PackedFloat32Array = []
-	while tower.lift.moving():
-		var height: float = tower.lift.position.y - TowerBuilding.floor_height(0)
-		var rise: float = TowerBuilding.floor_height(1) - TowerBuilding.floor_height(0)
-		if height > rise * 0.2 and height < rise * 0.8:
-			arms.append(world.camera.arm_length())
-		await _frames(1)
-	var steady: float = (Array(arms).max() - Array(arms).min()) if not arms.is_empty() else INF
-	_expect(steady < 0.5, "riding, walled in by the shaft, the camera's arm holds steady: "
-			+ "%.2f m of play over %d frames" % [steady, arms.size()])
+	var up: Vector2 = await _ride_play(world, tower, 0, 1)
+	_expect(up.x < 0.5 and up.y < 0.3, "riding up, walled in by the shaft, the camera holds "
+			+ "steady at the leader's head: %.2f m of play in its arm, %.2f in its height" % [up.x,
+			up.y])
 	await _frames(10)
 	var risen: float = hero.global_position.y - tower.spot_on(1, Vector2.ZERO).y
 	_expect(tower.floor_of(hero.global_position) == 1 and absf(risen) < 0.5
@@ -278,6 +273,14 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 		animals += 1 if tower.floor_of(one.global_position) == 1 else 0
 	_expect(animals == world.followers.companions().size() and animals > 0,
 			"and the Hunter's animal with them, on that floor: %d" % animals)
+	await _stand(hero, tower.spot_on(1, Vector2.ZERO))
+	await _frames(240)
+	tower.send_lift(0)
+	var down: Vector2 = await _ride_play(world, tower, 1, 0)
+	await _await_lift(tower)
+	_expect(down.x < 0.5 and down.y < 0.3, "and riding down it stays at their head, never "
+			+ "hanging over it: %.2f m of play in its arm, %.2f in its height" % [down.x, down.y])
+	world.followers.regroup()
 	var lever: Vector2 = TowerShaft.lever_spot()
 	await _stand(hero, tower.spot_on(1, lever + lever.normalized() * 0.8))
 	tower.send_lift(0)
@@ -382,6 +385,25 @@ func _check_stairs(world: Overworld, tower: Tower) -> void:
 			"dashing down the stairs dashes, and never slides: stairs are run and dashed")
 	await _frames(30)
 	pass
+
+# How much the camera plays while the lift carries the leader from one floor to another: how far
+# its arm's length and its focus's height over their head stray, over the middle of the ride.
+func _ride_play(world: Overworld, tower: Tower, from: int, to: int) -> Vector2:
+	var arms: PackedFloat32Array = []
+	var heights: PackedFloat32Array = []
+	var low: float = TowerBuilding.floor_height(mini(from, to))
+	var rise: float = absf(TowerBuilding.floor_height(to) - TowerBuilding.floor_height(from))
+	await _frames(2)
+	while tower.lift.moving():
+		var height: float = tower.lift.position.y - low
+		if height > rise * 0.2 and height < rise * 0.8:
+			arms.append(world.camera.arm_length())
+			heights.append(world.camera.focus.y - world.player.global_position.y)
+		await _frames(1)
+	if arms.is_empty():
+		return Vector2(INF, INF)
+	return Vector2(Array(arms).max() - Array(arms).min(),
+			Array(heights).max() - Array(heights).min())
 
 # A point of the world on the building's own plan.
 func _plan(tower: Tower, point: Vector3) -> Vector2:
