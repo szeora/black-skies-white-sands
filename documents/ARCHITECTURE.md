@@ -1486,8 +1486,8 @@ World (Node3D)
   one per system that can stop them, and `is_frozen()` is true while any is held — so a talk
   ending under a panel, or a panel closing during a fight, never hands the player back early, and a
   mistyped reason fails to compile rather than leaving them frozen. `shelter(time)` makes it
-  untouchable for a moment, and `touchable()` is what the packs ask. **It jumps** on `jump` (Space, Cross; `Walker.jump()`: `JUMP_SPEED` 8 m/s,
-  about 1.3 m, steering only `AIR_GRIP` in the air; walking off an edge falls the same way) and
+  untouchable for a moment, and `touchable()` is what the packs ask. **It jumps** on `jump` (Space, Cross; `Walker.jump()`: `JUMP_SPEED` 9 m/s,
+  about 1.7 m (Roberto, October 2026: a bit higher than the 1.3 m it was), steering only `AIR_GRIP` in the air; walking off an edge falls the same way) and
   emits `jumped`. **It dashes** on a tap of `dash` (Shift, Circle; `Walker.dash()`): a burst of
   `DASH_SPEED` 16 m/s for `DASH_TIME` (0.25 s, about 4 m) the way the stick points, or the way it
   faces, no oftener than every `DASH_REST`; **once in the air** too, hanging there while it lasts,

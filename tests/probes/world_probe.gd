@@ -789,8 +789,8 @@ func _check_moves(world: Overworld) -> void:
 		for index: int in range(trail.size()):
 			rises[index] = maxf(rises[index], trail[index].global_position.y - grounds[index])
 	print("jump: the leader rose %.2f m, the others %s" % [peak, rises])
-	_expect(peak > 1.1 and peak < 1.8 and not hero.airborne,
-			"the leader jumps a little over a metre and lands again: %.2f m" % peak)
+	_expect(peak > 1.5 and peak < 2.0 and not hero.airborne,
+			"the leader jumps about 1.7 m and lands again: %.2f m" % peak)
 	_expect(rises.min() > 0.7, "and the others jump after them: %s" % [rises])
 	var voice: AudioStreamPlayer3D = hero.get_node_or_null(^"Moves") as AudioStreamPlayer3D
 	_expect(voice != null and voice.stream == AudioManager.get_sound(&"land"),
