@@ -188,7 +188,6 @@ func _build_saves() -> void:
 	heading.text = leader
 	if live:
 		var fresh: Button = Button.new()
-		fresh.theme_type_variation = &"Square"
 		fresh.text = tr("New Save")
 		fresh.custom_minimum_size = Vector2(0.0, JOURNEY_HIGH * 0.5)
 		fresh.focus_mode = Control.FOCUS_ALL

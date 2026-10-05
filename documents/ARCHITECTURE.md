@@ -2376,9 +2376,10 @@ hurts, a reason a card is barred, the alert over a targeted ally, the aim mark o
 Tower's blue (`TOWER`) for the Tower alone. **Surfaces are flat colours** (Roberto, October 2026:
 gradients are uglier, and cut corners were weird): **anything holding text or a picture is a
 square plate** (cards, the battle's options, plates, rows, portraits, every window and whole
-page), since a slant clips it; **single lines are slanted forward** (`SLANT`, `_slanted()`):
-buttons, the choice in focus on the pause overlay, the tags under a name, and the bands words
-stand on over the world. Pills stay round for keys and prices, discs for counts and the cursor.
+page), since a slant clips it, and **so is every button that does something** (Roberto, October
+2026); **what chooses a page is slanted forward** (`SLANT`, `_slanted()`) — the tabs along a page's
+head and the choice in focus on the pause overlay — and so are single lines of words: the tags
+under a name and the bands words stand on over the world. Pills stay round for keys and prices, discs for counts and the cursor.
 Type is three voices (§4, Fonts) on five sizes: 48 for a screen's one word, 32 and 24 for names
 and numbers, 20 to read, 16 to label; and a Character's name on their profile in a face of its
 own (`Signature`, Uncial Antiqua, a placeholder for Roberto's lettering).

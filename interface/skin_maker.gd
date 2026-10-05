@@ -240,18 +240,17 @@ static func _bands(made: Theme, kit: Kit) -> void:
 	made.set_color(&"font_outline_color", &"FloatingText", Palette.INK)
 	pass
 
-# The plain button, a slanted plate that turns over to the other ground when it is pointed at or
-# holds the focus; and, square because their words would be clipped, the card a battle menu lays
+# The plain button, a square plate that turns over to the other ground when it is pointed at or
+# holds the focus (Roberto, October 2026: a button that does something is square, and only the
+# tabs and the pause overlay's list, which choose a page, are slanted); the card a battle menu lays
 # an action on, the command along the menu's foot, a list row and a portrait whose words are their
 # own children (they turn over by their theme, Widgets), and a ring slot. A switch that is on
 # keeps its resting plate, so it wears SwitchLit while it holds the focus (Widgets.light_switch()),
 # its words inked for the focus plate Godot lays over it.
 static func _buttons(made: Theme, kit: Kit) -> void:
-	_button_kind(made, &"Button", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 16.0, 8.0),
-			_plate(kit, "focus", 16.0, 8.0), _plate(kit, "focus", 16.0, 8.0))
+	_button_kind(made, &"Button", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 16.0, 8.0,
+			false), _plate(kit, "focus", 16.0, 8.0, false), _plate(kit, "focus", 16.0, 8.0, false))
 	made.set_constant(&"h_separation", &"Button", 10)
-	_button_kind(made, &"Square", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 16.0, 8.0, false),
-			_plate(kit, "focus", 16.0, 8.0, false), _plate(kit, "focus", 16.0, 8.0, false))
 	_button_kind(made, &"Portrait", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 4.0, 4.0,
 			false), _plate(kit, "focus", 4.0, 4.0, false), _plate(kit, "focus", 4.0, 4.0, false))
 	for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color",

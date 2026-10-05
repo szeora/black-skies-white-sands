@@ -162,7 +162,6 @@ func _on_begin() -> void:
 func _pip(nest: HBoxContainer, text: String) -> Button:
 	var pip: Button = Button.new()
 	pip.text = text
-	pip.theme_type_variation = &"Square"
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.custom_minimum_size = PIP_SIZE
 	nest.add_child(pip)
