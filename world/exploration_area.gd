@@ -42,17 +42,15 @@ func _take_run() -> void:
 	save_data = GameState.save_data
 	pass
 
-# Dresses the player as the party's leader and forms everyone else behind them. Out in the world
-# (`afield`) the leader takes their mount or shape and the party what its archetypes bring;
-# indoors everyone is on foot and out of any shape, their mounts kept for when they come out.
+# Dresses the player as the party's leader and forms everyone else behind them, with what their
+# archetypes bring: their shapes, animals and summons everywhere, and their mounts out in the
+# world (`afield`) only, kept outside while they are indoors.
 func _muster(afield: bool = false) -> void:
 	var party: Array[Character] = save_data.party()
 	if not party.is_empty():
 		player.dress(party[0])
 		player.indoors = not afield
 		player.ways(party[0].ridden(), party[0].worn_shape())
-		if not afield:
-			player.take_shape(null)
 	followers.form(player, party, afield)
 	pass
 

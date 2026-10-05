@@ -191,7 +191,7 @@ func _physics_process(delta: float) -> void:
 # A follower with a beast's shape takes it to keep up once the leader has run a moment, and its
 # own again a while after they stop (Wild Shape: the beast outruns the party's pace).
 func _keep_pace(delta: float) -> void:
-	if shape_kept == null or riding() or indoors:
+	if shape_kept == null or riding():
 		return
 	_hurried = _hurried + delta if leader.running else 0.0
 	_eased = _eased + delta if not leader.running else 0.0

@@ -97,10 +97,10 @@ var _glance_clock: float = 0.0
 # =================================================================================================
 
 # Says what this walker's archetypes give it to cross the world with (GAME.md, Archetypes): the
-# mount a Knight rides, which it starts on (but indoors, where it is kept for later), and the
-# shape a Druid may take, which it starts out of. With neither it walks. Told the same again, it
-# stays as it is: whoever got down from their mount, or took their shape, is not put back by the
-# trail re-forming after a fight.
+# mount a Knight rides, which it starts on (but indoors, where it is kept outside for later), and
+# the shape a Druid may take, which it starts out of. With neither it walks. Told the same again,
+# it stays as it is: whoever got down from their mount, or took their shape, is not put back by
+# the trail re-forming after a fight.
 func ways(mount: Beast, shape: Shape) -> void:
 	if mount == mount_kept and shape == shape_kept:
 		return

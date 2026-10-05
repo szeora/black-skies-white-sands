@@ -27,7 +27,15 @@ func _ready() -> void:
 			and world.place() == GameState.TOWER_PLACE and not GameState.save_data.in_world,
 			"a new journey starts inside the Tower by its door, on its stone floor: %s"
 			% hero.footing())
-	_expect(not _shows_ways(world), "and indoors the party is only its people, on foot")
+	var riders: int = 1 if hero.riding() else 0
+	var keepers: int = 0
+	for one: Follower in world.followers.walkers():
+		riders += 1 if one.riding() else 0
+	for one: Character in GameState.save_data.party():
+		keepers += 1 if one.kept() != null else 0
+	_expect(riders == 0 and keepers > 0 and world.followers.companions().size() == keepers,
+			"and indoors nobody rides, but a Hunter's animal is with them: %d riding, %d animals"
+			% [riders, world.followers.companions().size()])
 	_expect(tower.folk.get_child_count() == 21,
 			"everyone who does not march waits in the tower: %d" % tower.folk.get_child_count())
 	_expect(_astray(tower) == 0, "and every resident stands on solid floor: %d astray"
@@ -220,9 +228,12 @@ func _check_rest(world: Overworld, tower: Tower) -> void:
 	pass
 
 # That the lift is ridden from its deck to a floor picked from its panel, carrying the leader up
-# and the party with them; and that from the edge of its shaft on another floor it is called.
+# and the party with them, the Hunter (stood down at the muster, and back) and her animal too;
+# and that from the edge of its shaft on another floor it is called.
 func _check_lift(world: Overworld, tower: Tower) -> void:
 	var hero: PlayerBody = world.player
+	GameState.save_data.enlist(GameState.save_data.roster[2], true)
+	world.party_panel.changed.emit()
 	await _stand(hero, tower.spot_on(0, Vector2.ZERO))
 	_expect(world.hud.prompt_text().contains("Ride the lift"),
 			"standing on the lift offers a ride: '%s'" % world.hud.prompt_text())
@@ -248,6 +259,12 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	_expect(upstairs == world.followers.walkers().size(),
 			"and the party is with them up there: %d of %d" % [upstairs,
 			world.followers.walkers().size()])
+	await _frames(10)
+	var animals: int = 0
+	for one: Companion in world.followers.companions():
+		animals += 1 if tower.floor_of(one.global_position) == 1 else 0
+	_expect(animals == world.followers.companions().size() and animals > 0,
+			"and the Hunter's animal with them, on that floor: %d" % animals)
 	await _stand(hero, tower.spot_on(1, Vector2(0.0, TowerBuilding.SHAFT_RADIUS + 1.2)))
 	tower.lift.send(0)
 	await _await_lift(tower)

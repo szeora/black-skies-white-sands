@@ -1161,8 +1161,11 @@ brings it back.
 **In the world** a `Walker` is told what its Character's archetypes give it (`ways(mount,
 shape)`, from `ExplorationArea._muster()` for the leader and `FollowerGroup.form(leader, party,
 afield)` for the others). Inside the Tower it is `indoors`: it keeps its mount for later rather
-than sitting on it, takes no shape, and the feature key changes nothing, so indoors the party is
-only its people, on foot (§16, where the `MountStable` takes and brings the mounts at the doors).
+than sitting on it, and the feature key changes only its shape, so indoors nobody rides (§16,
+where the `MountStable` takes and brings the mounts at the doors); a Druid's shape, a Hunter's
+animal and a Summoner's creature come in with the party (Roberto, October 2026: only mounts wait
+outside). A Hunter's animal stands on whatever floor is under it near its keeper's height
+(`Companion._floor_under()`), so it climbs the Tower and rides the lift beside them.
 Told the same again it stays as it is, so a leader who got down, or took their shape, is not put
 back when the trail re-forms after a fight; and `form()` keeps the body of whoever already
 follows where they stand, making only newcomers at their places (`FollowerGroup.regroup()` stands
@@ -2331,8 +2334,9 @@ resident facing them, and opens the `Conversation` with the leader and that Char
 
 **Indoors.** The world knows the party is inside while the leader stands within the walls
 (`Tower.holds()`), checked every physics step. Crossing the threshold either way
-(`Overworld._cross_threshold()`) re-forms the party in place — **on foot indoors**, only its
-people; with their shapes, animals and summons outside — plays the Tower's music and bed indoors
+(`Overworld._cross_threshold()`) re-forms the party in place — **nobody riding indoors**, the
+mounts left outside, and everything else the party's archetypes bring (shapes, animals, summons)
+with them in and out alike — plays the Tower's music and bed indoors
 and the region's outside, names the place "The Tower" in a save (`place()`) and **autosaves**, as
 crossing into another area does. The lift carries only the leader, so the party is stood round
 them again where it lets them off (`FollowerGroup.regroup()`).
@@ -3332,14 +3336,15 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   own pace, and none of it without the archetype;
   and the deep sea's guard striking a swimmer and the party coming round in the shallows.
 - **tower** — the Tower standing in the world with no scene ever changing: a new run starting
-  inside it by its door on its stone floor, the party only its people and on foot, every other
+  inside it by its door on its stone floor, nobody riding but the Hunter's animal with them, every other
   companion standing about it on solid floor, in circles on seven floors, each on its own
   circle's floor and nobody on another's post, the twins side by side; the muster station's prompt and the whole roster in
   the PartyPanel, the party cap and the locked leader, a stood-down marcher waiting in the tower in
   their colours; a talk with the Dreamer on the left and the guest on the right; the Healer on the
   ground floor offering her talk, then her service, taking a scar; raising the tower for Sora;
   resting healing and offering no save of its own; the lift ridden from its deck to the floor picked
-  on its panel, the party re-formed up there, and called from the edge of its shaft; Floor 1 the
+  on its panel, the party (the Hunter's animal too) stood round the leader up there, and called
+  from the edge of its shaft; Floor 1 the
   keepers' alone, the Smith, the Merchant and the mirror each in a room of their own, the mirror
   saying nothing happens, the Merchant's shop and the Smith's raise; the ground floor's flight
   walked up round the wall to Floor 1, the camera never leaving the walls; and out through the
