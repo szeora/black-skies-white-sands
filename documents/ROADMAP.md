@@ -583,7 +583,8 @@ Smith join through quests), and sprite animation (the game is 3D now).
    (`floor_height()`, `stair_span()`, `walkable()`) or giving new ones. KayKit's dungeon kit holds
    furniture for the floors (`assets/models/buildings/SOURCE.md`); a **decorating feature** —
    placing objects floor by floor — would need a placement mode, a catalogue of props and their
-   places on the save, and the residents' posts would then step round them (`Tower._posts()`).
+   places on the save, and the residents' posts would then step round them (`Tower._posts()`). The
+   **mirror** on Floor 1 waits on changing how the Dreamer looks.
 4. **Sound** — the `AudioManager` boots with CC0 placeholders for every key it calls, crossfades its
    music, runs an ambience bed per place and plays per-material footfalls
    (`assets/audio/SOURCE.md`); what is left is **real audio and a mix**, which is Roberto's.

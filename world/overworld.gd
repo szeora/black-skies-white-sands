@@ -633,7 +633,8 @@ func _play_place(now: bool) -> void:
 	_play_region_bed(now or _bed.is_empty())
 	pass
 
-# Opens the panel a station of the Tower stands for.
+# Opens the panel a station of the Tower stands for; the mirror, a placeholder for changing how
+# the Dreamer looks, only says that nothing happens.
 func _on_station(kind: TowerStation.Kind) -> void:
 	match kind:
 		TowerStation.Kind.MUSTER:
@@ -645,6 +646,9 @@ func _on_station(kind: TowerStation.Kind) -> void:
 		TowerStation.Kind.BERTH:
 			_show(rest_panel)
 			rest_panel.open(save_data)
+		TowerStation.Kind.MIRROR:
+			hud.announce(tr("Nothing happens."))
+			AudioManager.play_press(AudioManager.PRESS_SOUND)
 	pass
 
 # Opens the lift's floors from its deck.

@@ -259,17 +259,36 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 			tower.lift.stop))
 	pass
 
-# That the Smith and the Merchant keep Floor 1, the Merchant trading after a talk and the Smith
-# raising a ring.
+# That Floor 1 is the keepers' alone, the Smith and the Merchant each in a room of their own and
+# a mirror in a third, nobody else standing there; that the mirror only says nothing happens; and
+# that the Merchant trades after a talk and the Smith raises a ring.
 func _check_upstairs(world: Overworld, tower: Tower) -> void:
 	var save_data: SaveData = GameState.save_data
 	var hero: PlayerBody = world.player
 	var merchant: Npc = tower.keepers.get_node("Merchant") as Npc
 	var smith: Npc = tower.keepers.get_node("Smith") as Npc
+	var mirror: TowerStation = tower.stations.get_node("Mirror") as TowerStation
 	_expect(merchant.role == Npc.Role.MERCHANT and smith.role == Npc.Role.SMITH
 			and tower.floor_of(merchant.global_position) == 1
 			and tower.floor_of(smith.global_position) == 1,
 			"the Merchant and the Smith keep Floor 1")
+	var rooms: PackedStringArray = []
+	for thing: Node3D in [smith, merchant, mirror]:
+		rooms.append(String(TowerBuilding.room_of(tower.floor_of(thing.global_position),
+				_plan(tower, thing.global_position))))
+	_expect(rooms == PackedStringArray(["smith", "merchant", "mirror"]),
+			"each in a room of their own, and the mirror in a third: %s" % [rooms])
+	var crowd: int = 0
+	for child: Node in tower.folk.get_children():
+		crowd += 1 if TowerBuilding.floor_at((child as Resident).home.y) == 1 else 0
+	_expect(crowd == 0, "and nobody else waits on Floor 1: %d" % crowd)
+	await _stand(hero, mirror.global_position)
+	_expect(world.hud.prompt_text().contains("Look in the mirror"),
+			"the mirror offers a look: '%s'" % world.hud.prompt_text())
+	hero.interacted.emit()
+	await _frames(2)
+	_expect(world.hud._news.text == "Nothing happens." and not hero.is_frozen(),
+			"and looking in it, nothing happens yet: '%s'" % world.hud._news.text)
 	save_data.inventory.currency = 100
 	await _stand(hero, merchant.global_position + Vector3(1.2, 0.0, 0.0))
 	_expect(world.hud.prompt_text().contains("Talk to"),

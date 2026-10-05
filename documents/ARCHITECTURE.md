@@ -2280,8 +2280,9 @@ still used), warm lamps in every hall, and **one `StaticBody3D`** (`body`, "Ston
 layer and in the group `stone`) holding a trimesh of everything solid and a cylinder for each
 column, everything drawn hanging under it so a fight staged over it hides the whole building
 (`BattleSite.blockers()`). None of it is saved into the scene. Its static numbers are the plan the
-rest asks: `floor_height()`, `floor_at()`, `holds()` (inside the walls) and `walkable()` (solid
-floor: off the shaft, the flights and the holes over them).
+rest asks: `floor_height()`, `floor_at()`, `holds()` (inside the walls), `walkable()` (solid floor:
+off the shaft, the flights and the holes over them, clear of Floor 1's partitions),
+`room_spans()` and `room_of()`.
 
 **The lift** (`TowerLift`, `world/tower/tower_lift.gd`) is an `AnimatableBody3D` riding the shaft,
 as Elden Ring's lifts do: a round deck of the building's paving with a ring of light round it,
@@ -2292,10 +2293,14 @@ the step has moved it. **From its deck** interact opens the `LiftPanel`
 (`interface/panels/lift.tscn`), one button a floor from the roof down, the one it stands at barred;
 **from the edge of its shaft** on another floor, interact calls it there.
 
-**Who stands where.** The ground floor holds the three stations (below) and **the Healer**;
-Floor 1, **the Smith and the Merchant**, placeholder `Npc`s (their sheets in `characters/npcs/`)
-under `%Keepers`, adopted by the world's `NpcHost` (§15): the Smith raises a ring's tier, the
-Merchant sells potions, a grenade and the Tonic of Rebirth. They were to join
+**Who stands where.** The ground floor holds the three stations (below) and **the Healer**.
+**Floor 1 is the keepers' and nobody else's** (Roberto, October 2026): the arc of it the stairs
+leave free is parted into three rooms (`room_spans()`, walls out to the tower's wall and a front
+with a doorway), one for **the Smith**, one for **the Merchant** — placeholder `Npc`s (their
+sheets in `characters/npcs/`) under `%Keepers`, adopted by the world's `NpcHost` (§15) — and one
+with **a mirror**, a placeholder for changing how the Dreamer looks: a `TowerStation` of kind
+`MIRROR` that only says "Nothing happens." The Smith raises a ring's tier, the Merchant sells
+potions, a grenade and the Tonic of Rebirth. They were to join
 through quests (roadmap §2); until quests exist they simply stand there. **Every floor is open in
 this phase**: raising the tower (`TowerPanel`) still counts its level and lists the floors it
 opens (`TowerFloor`, `world/tower/library/`), but no floor is barred by it yet.
@@ -2308,9 +2313,9 @@ circle is a `TowerGathering` (`world/tower/tower_gathering.gd`), a marker under 
 dragging its marker in the editor. Each member stands on the free post nearest it — a 2 m grid of
 solid floor clear of that floor's stations and keepers (`_posts()`) — turned toward it, seeded
 from the roster's size so the tower stands the same way on a reload; anyone in no circle waits on
-the ground floor. Today: the Humans by the Merchant and the Smith (Floor 1), the twins at a window
-and the other Faeries across the hall (Floor 3), a council of the first of each race (Floor 4),
-three circles higher up (Floors 5, 6 and 8), and Lunarica alone on the roof. A seed
+the ground floor. Today: the Humans (Floor 2), the twins at a window and the other Faeries across
+the hall (Floor 3), a council of the first of each race (Floor 4), three circles higher up (Floors
+5, 6 and 8), and Lunarica alone on the roof; no circle stands on Floor 1. A seed
 decides whether each **stays** or **walks about** near its post (`ROAM_ODDS` 0.4), never off solid
 floor of its own storey (the `fits` callable it is handed). Residents are `Avatar`s tinted by class. Each has a 2 m `Near`
 sphere; walking into it offers "Talk to *name*". Interact freezes the PlayerBody, holds the
@@ -2339,6 +2344,7 @@ stone, so it never looks through them; prints and puffs are never left on built 
 | **Muster** | `PartyPanel` panel | Choose who marches: leader + 3, the leader locked in |
 | **Forge** | `TowerPanel` panel | Spend Sora to raise the tower; lists the floors it has opened |
 | **Berth** | `RestPanel` panel | Rest and mend — everyone's pools refilled and wounds mended (`GameState.rest()`), and the run saved by itself (there is no Save button here; saving lives on the System page) |
+| **Mirror** (Floor 1) | — | Says "Nothing happens.": a placeholder for changing how the Dreamer looks |
 
 **There are no days and no omens** (taken out October 2026): resting only mends
 (`SaveData.rest_everyone()`), and a companion joins from the world, after their quest.
@@ -3311,8 +3317,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   their colours; a talk with the Dreamer on the left and the guest on the right; the Healer on the
   ground floor offering her talk, then her service, taking a scar; raising the tower for Sora;
   resting healing and offering no save of its own; the lift ridden from its deck to the floor picked
-  on its panel, the party re-formed up there, and called from the edge of its shaft; the Merchant's
-  shop and the Smith's raise on Floor 1; the ground floor's flight
+  on its panel, the party re-formed up there, and called from the edge of its shaft; Floor 1 the
+  keepers' alone, the Smith, the Merchant and the mirror each in a room of their own, the mirror
+  saying nothing happens, the Merchant's shop and the Smith's raise; the ground floor's flight
   walked up round the wall to Floor 1, the camera never leaving the walls; and out through the
   south doorway, the party as it is outside and the journey saved on its own.
 

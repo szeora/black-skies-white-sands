@@ -2001,6 +2001,10 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
+#: world/overworld.gd:650
+msgid "Nothing happens."
+msgstr ""
+
 #: interface/battle/hud.gd:424
 msgid "Nothing here yet"
 msgstr ""

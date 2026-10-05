@@ -10,14 +10,15 @@ extends Node3D
 # (the crepidoma), a ring of fluted Doric columns on it carrying an entablature over a covered
 # walk, and a doorway on each of the four sides. Inside, a staircase climbs along the wall from
 # every floor to the next, the flights winding round the tower one after another (`stair_span()`),
-# and a shaft runs down the middle for the lift (TowerLift). Every floor has an underside, so looking up shows the ceiling rather
+# and a shaft runs down the middle for the lift (TowerLift). Floor 1 is parted into rooms for its
+# keepers (`room_spans()`). Every floor has an underside, so looking up shows the ceiling rather
 # than the floor above. It is a placeholder for Roberto's own meshes, generated here, CC0 by
 # construction. It builds itself as it enters the tree, in the editor too: a few meshes of stone,
 # the columns as one MultiMesh, lights for every hall, and one body on the World layer to walk on,
 # in the group `stone`, everything drawn hanging under it so hiding it (as a fight staged over it
 # does) hides the building; none of it is saved into the scene. Its static numbers are the plan
 # the rest asks: where a floor stands (`floor_height()`), whether a point is inside (`holds()`),
-# and which ground of a floor is solid (`walkable()`).
+# which ground of a floor is solid (`walkable()`), and which room a spot is in (`room_of()`).
 
 # =================================================================================================
 # ELEMENTS
@@ -62,6 +63,12 @@ const COLUMN_NECK: float = 0.82
 const FLUTES: int = 20
 const FLUTE_DEPTH: float = 0.07
 const ENTABLATURE: float = 2.4
+const ROOMS_FLOOR: int = 1
+const ROOM_NAMES: Array[StringName] = [&"smith", &"merchant", &"mirror"]
+const ROOM_INNER: float = 8.0
+const ROOM_DOOR: Vector2 = Vector2(3.0, 4.0)
+const ROOM_MARGIN: float = deg_to_rad(6.0)
+const PARTITION: float = 0.5
 const ARC_STEP: float = deg_to_rad(7.5)
 const LAMP_REACH: float = 20.0
 const LAMP_ENERGY: float = 1.1
@@ -143,6 +150,33 @@ static func door_angles() -> PackedFloat32Array:
 		found.append(TAU * float(index) / float(DOORS))
 	return found
 
+# The spans of Floor 1's rooms, one for each of `ROOM_NAMES`: the arc round the tower that the
+# stairs leave free on that floor, shared out evenly.
+static func room_spans() -> Array[Vector2]:
+	var start: float = stair_span(ROOMS_FLOOR).y + ROOM_MARGIN
+	var end: float = stair_span(ROOMS_FLOOR - 1).x + TAU - ROOM_MARGIN
+	var share: float = (end - start) / float(ROOM_NAMES.size())
+	var found: Array[Vector2] = []
+	for index: int in range(ROOM_NAMES.size()):
+		found.append(Vector2(start + share * float(index), start + share * float(index + 1)))
+	return found
+
+# The room a spot of a floor's plan is in, as one of `ROOM_NAMES`, or empty for none.
+static func room_of(index: int, spot: Vector2) -> StringName:
+	if index != ROOMS_FLOOR or spot.length() < ROOM_INNER or spot.length() > INNER:
+		return &""
+	var spans: Array[Vector2] = room_spans()
+	for room: int in range(spans.size()):
+		if within_span(angle_of(spot), spans[room]):
+			return ROOM_NAMES[room]
+	return &""
+
+# The middle of a room of Floor 1 on the plan, a distance out from the shaft.
+static func room_middle(room: StringName, reach: float) -> Vector2:
+	var spans: Array[Vector2] = room_spans()
+	var span: Vector2 = spans[maxi(ROOM_NAMES.find(room), 0)]
+	return plan_at((span.x + span.y) * 0.5, reach)
+
 # Whether a point (in the building's own frame) stands inside its walls, from its foot to its
 # roof.
 static func holds(local: Vector3) -> bool:
@@ -151,7 +185,8 @@ static func holds(local: Vector3) -> bool:
 
 # Whether a spot of a floor's plan has solid floor under it: inside the walls, off the lift's
 # shaft (on the ground floor too, where the lift rests), off the hole the flight from below comes
-# up through and off this floor's own flight, with a margin round each.
+# up through, off this floor's own flight and clear of Floor 1's partitions, with a margin round
+# each.
 static func walkable(index: int, spot: Vector2, margin: float = 0.5) -> bool:
 	var reach: float = spot.length()
 	if reach > INNER - margin or reach < SHAFT_RADIUS + margin:
@@ -162,6 +197,15 @@ static func walkable(index: int, spot: Vector2, margin: float = 0.5) -> bool:
 			if storey >= 0 and storey < FLOORS \
 					and within_span(turn, stair_span(storey), margin / STAIR_INNER):
 				return false
+	if index == ROOMS_FLOOR and reach > ROOM_INNER - PARTITION - margin:
+		for span: Vector2 in room_spans():
+			if not within_span(turn, span, (PARTITION + margin) / reach):
+				continue
+			if reach < ROOM_INNER + PARTITION + margin:
+				return false
+			for edge: float in [span.x, span.y]:
+				if absf(angle_difference(turn, edge)) * reach < PARTITION + margin:
+					return false
 	return true
 
 # =================================================================================================
@@ -201,6 +245,7 @@ func _build() -> void:
 			_lay_walls(index)
 			_lay_stairs(index)
 			_light_hall(index)
+	_lay_rooms()
 	_lay_parapet()
 	_draw(_stone, MARBLE, "Walls")
 	_draw(_paving, PAVING, "Paving")
@@ -358,6 +403,30 @@ func _lay_stairs(index: int) -> void:
 		var tread: float = low + rise * (float(step) + 0.5) / float(count)
 		_sector(STAIR_INNER + RAIL_THICK, INNER, from, to, Vector2(tread - STAIR_RISE,
 				tread - STAIR_RISE), Vector2(tread, tread), _paving, false)
+	pass
+
+# Parts Floor 1 into its rooms: a wall out from the hall to the tower's wall at either side of
+# each, and a wall across its front with a doorway in its middle.
+func _lay_rooms() -> void:
+	var low: float = floor_height(ROOMS_FLOOR)
+	var high: float = floor_height(ROOMS_FLOOR + 1) - SLAB
+	var heights: Vector2 = Vector2(low, high)
+	var spans: Array[Vector2] = room_spans()
+	var edges: PackedFloat32Array = [spans[0].x]
+	for span: Vector2 in spans:
+		edges.append(span.y)
+	for edge: float in edges:
+		_slab_between(plan_at(edge, ROOM_INNER), plan_at(edge, INNER), PARTITION, heights,
+				_stone)
+	for span: Vector2 in spans:
+		var middle: float = (span.x + span.y) * 0.5
+		var gap: float = ROOM_DOOR.x * 0.5 / ROOM_INNER
+		var near: float = ROOM_INNER - PARTITION * 0.5
+		var far: float = ROOM_INNER + PARTITION * 0.5
+		_sector(near, far, span.x, middle - gap, Vector2(low, low), Vector2(high, high), _stone)
+		_sector(near, far, middle + gap, span.y, Vector2(low, low), Vector2(high, high), _stone)
+		_sector(near, far, middle - gap, middle + gap, Vector2(low + ROOM_DOOR.y,
+				low + ROOM_DOOR.y), Vector2(high, high), _stone)
 	pass
 
 # Stands the parapet round the roof, with a cap over it.

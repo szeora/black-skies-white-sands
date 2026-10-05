@@ -16,6 +16,21 @@
 [ext_resource type="Script" path="res://items/article.gd" id="14_article"]
 [ext_resource type="Script" path="res://world/tower/tower_gathering.gd" id="15_gathering"]
 
+[sub_resource type="BoxMesh" id="Mesh_frame"]
+size = Vector3(2.2, 3.4, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="Paint_frame"]
+albedo_color = Color(0.36, 0.26, 0.18, 1)
+roughness = 0.6
+
+[sub_resource type="QuadMesh" id="Mesh_glass"]
+size = Vector2(1.8, 3.0)
+
+[sub_resource type="StandardMaterial3D" id="Paint_glass"]
+albedo_color = Color(0.86, 0.9, 0.96, 1)
+metallic = 1.0
+roughness = 0.04
+
 [node name="Tower" type="Node3D"]
 script = ExtResource("1_tower")
 
@@ -48,6 +63,22 @@ kind = 2
 display_name = "Rest until morning"
 tint = Color(0.44, 0.56, 0.46, 1)
 
+[node name="Mirror" parent="Stations" instance=ExtResource("4_station")]
+transform = Transform3D(0.8872, 0, 0.4614, 0, 1, 0, -0.4614, 0, 0.8872, -7.2, 17.2, 13.84)
+kind = 3
+display_name = "Look in the mirror"
+plate = false
+
+[node name="Frame" type="MeshInstance3D" parent="Stations/Mirror"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 2.0)
+mesh = SubResource("Mesh_frame")
+surface_material_override/0 = SubResource("Paint_frame")
+
+[node name="Glass" type="MeshInstance3D" parent="Stations/Mirror"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 1.8, 1.88)
+mesh = SubResource("Mesh_glass")
+surface_material_override/0 = SubResource("Paint_glass")
+
 [node name="Keepers" type="Node3D" parent="."]
 unique_name_in_owner = true
 
@@ -74,7 +105,7 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="Humans" type="Marker3D" parent="Gatherings"]
-position = Vector3(-7.79, 17.2, 4.5)
+position = Vector3(-7.79, 29.2, 4.5)
 script = ExtResource("15_gathering")
 members = Array[StringName]([&"aeron", &"elinor", &"gwendolyn", &"idris"])
 
