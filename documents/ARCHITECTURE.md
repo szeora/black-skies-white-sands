@@ -82,9 +82,11 @@ not in GAME.md.
 ```
 
 **The dependency rule**: each layer knows only the layers below it. `battle/` never reaches into a
-save; a `BattleRequest` goes in and a `BattleResult` comes out. `world/` knows `core/` and the
-autoloads; the world hosts a battle through three public pieces — `hosted`, `FOOTPRINT` and the
-`dismissed` signal — and never touches its internals.
+save, nor into `GameState`: a `BattleRequest` goes in (the host sets `Battle.request`, carrying the
+party, their bag and what a loss costs) and a `BattleResult` comes out (`ended`, which the host
+folds into the run with `GameState.finish_battle()`). `world/` knows `core/` and the autoloads; the
+world hosts a battle through its public pieces — `hosted`, `request`, `FOOTPRINT` and the `ended`
+and `dismissed` signals — and never touches its internals.
 
 **Every scene runs standalone.** `battle.tscn` fights its exported `allies` against its exported
 `foes`; `overworld.tscn` calls `GameState.start_run(GameState.new_run())` when no run exists,
@@ -133,7 +135,7 @@ The live run and the bridge between scenes.
 | Member | Meaning |
 | --- | --- |
 | `save_data: SaveData` | The run in progress (also the save payload) |
-| `battle_request: BattleRequest` | The fight about to be fought, or `null` |
+| `battle_request: BattleRequest` | The fight about to be fought, or `null`; `in_battle()` asks whether one is staged |
 | `result: BattleResult` | What the last battle returned |
 
 It starts and ends runs (`start_run`, `new_run`, `begin_journey()` from New Game, which saves at
@@ -879,12 +881,13 @@ Battle (Node3D)
 ```
 
 **Alone or hosted.** With `hosted` false, `_ready()` adds `world/night.tscn` and a flat terrain,
-fights the exported `allies` and `foes`, and Continue travels as it always did. The world
+fights the exported `allies` and `foes`, and Continue goes back to the title. The world
 sets `hosted`, places the node where the pack was touched, at the mean height of the ground under
 its footprint and turned so the party's side faces the way it came (§15); the battle then borrows
-the world's sky and ground, and Continue only emits `dismissed`. `_ready()` reads
-`GameState.battle_request` when there is one — the encounter, the seed, where everyone stood and who
-was caught unaware — and enlists the party from `GameState.save_data.party()`.
+the world's sky and ground, and Continue only emits `dismissed`. The host hands it the fight's
+`request` before it enters the tree — the encounter, the seed, where everyone stood, the party it
+enlists, the bag its items come out of and whether a loss is for good (`permadeath`) — and with
+none it fights its exported allies as practice, and Continue goes back to the title.
 
 **The camera** (`battle/battle_camera.gd`) works in the stage's frame and eases between its shots,
 **moving with what the player is doing**. While an acting ally's command screen is up it is
@@ -955,9 +958,9 @@ to the closing shot, and walks each winner to where its side gathers to pose
 (`Formation.gather_seats()`: in the order they stand, 2.25 m apart, more for anyone bigger,
 centred on their line's middle), where they turn to the camera and a won party strikes its
 victory pose (`Avatar.celebrate()`). `finish()` then builds a `BattleResult` (who fell and to
-what attribute, what each Character has left, the spoils), hands it to
-`GameState.finish_battle()`, which records the experience the win gave and what the party held
-before it (`experience`, `experience_before`), shows the `ResultScreen` and emits `ended`.
+what attribute, what each Character has left, the spoils) and emits `ended` with it, which the
+host has wired to `GameState.finish_battle()` (recording the experience the win gave and what the
+party held before it, `experience` and `experience_before`), and shows the `ResultScreen`.
 
 ---
 

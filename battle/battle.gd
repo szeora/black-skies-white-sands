@@ -2,9 +2,12 @@ class_name Battle
 extends Node3D
 
 # One fight (GAME.md, Combat): the party and its enemies in two lineups, turns in order of
-# Dexterity, and no way out once it has begun. It takes a BattleRequest and gives back a
-# BattleResult; the runner is the only thing that changes the field, and commit() is the one way
-# a chosen action reaches it.
+# Dexterity, and no way out once it has begun. Its host hands it a BattleRequest (`request`: the
+# encounter, the party, their bag and what a loss costs) and takes back the BattleResult it ends
+# with (`ended`), folding it into the run; it never reaches into the run itself, and with no
+# request it is a practice fight of its own allies and villains, as when run alone from the
+# editor. The runner is the only thing that changes the field, and commit() is the one way a
+# chosen action reaches it.
 
 # =================================================================================================
 # ELEMENTS
@@ -37,6 +40,10 @@ const FOOTPRINT: Vector3 = Vector3(20.0, 2.0, 24.0)
 @export var villains: Array[Character] = []
 @export var luck: int = 1
 @export var hosted: bool = false
+
+# -------------------------------------------------------------------------------------------------
+
+var request: BattleRequest = null
 
 # -------------------------------------------------------------------------------------------------
 
@@ -335,13 +342,13 @@ func _strike_pose(unit: Entity, seat: Vector3, won: bool) -> void:
 		unit.view.cheer()
 	pass
 
-# Reads the battle into a result, folds it into the run and shows the result screen.
+# Reads the battle into a result, hands it to the host to fold into the run, and shows the result
+# screen.
 func finish() -> void:
 	var tale: BattleResult = BattleResult.of(self, verdict() == 1)
 	tale.banished = banished
-	GameState.finish_battle(tale)
-	result_screen.show_result(tale)
 	ended.emit(tale)
+	result_screen.show_result(tale)
 	pass
 
 # Turns everyone to face the middle of their enemies.
@@ -368,17 +375,15 @@ func _ready() -> void:
 	if not hosted:
 		add_child(NIGHT.instantiate())
 		add_child(GROUND.instantiate())
-	var battle_request: BattleRequest = GameState.battle_request
-	if battle_request != null:
-		foes = battle_request.encounter.foes
-		villains = battle_request.encounter.villains
-		luck = battle_request.luck
-		_starts = [battle_request.ally_spots, battle_request.foe_spots]
+	if request != null:
+		foes = request.encounter.foes
+		villains = request.encounter.villains
+		luck = request.luck
+		_starts = [request.ally_spots, request.foe_spots]
 	rolls.seed = luck
-	inventory = GameState.save_data.inventory if battle_request != null \
-			and GameState.save_data != null else Inventory.new()
-	permadeath = battle_request != null and GameState.save_data != null \
-			and GameState.save_data.difficulty == SaveData.Difficulty.DUSK
+	inventory = request.inventory if request != null and request.inventory != null \
+			else Inventory.new()
+	permadeath = request != null and request.permadeath
 	formation.setup(self)
 	runner.setup(self)
 	runner.felled.connect(_on_felled)
@@ -410,8 +415,8 @@ func _ready() -> void:
 	hud.cards.pointed.connect(_on_pointed)
 	hud.cards.picked.connect(_on_pressed)
 	result_screen.moved_on.connect(_on_moved_on)
-	if battle_request != null and GameState.save_data != null:
-		_enlist(GameState.save_data.party())
+	if request != null and not request.party.is_empty():
+		_enlist(request.party)
 	else:
 		_enlist(_copies(allies))
 	_haunt(foes)
@@ -735,20 +740,13 @@ func _on_glanced(_unit: Entity) -> void:
 	_lean()
 	pass
 
-# Leaving the result screen: back to the world, the tower, the title, or the host scene.
+# Leaving the result screen: the host takes it from there, and a practice fight run alone goes
+# back to the title.
 func _on_moved_on() -> void:
 	if hosted:
 		dismissed.emit()
 		return
-	if GameState.save_data == null:
-		SceneManager.go_to(SceneManager.TITLE)
-		return
-	var tale: BattleResult = GameState.result
-	if tale != null and tale.perished:
-		GameState.end_journey()
-		SceneManager.go_to(SceneManager.TITLE)
-		return
-	SceneManager.go_to(SceneManager.WORLD)
+	SceneManager.go_to(SceneManager.TITLE)
 	pass
 
 # Ends the acting ally's turn, from the End Turn button or the key.

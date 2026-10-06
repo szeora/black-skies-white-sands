@@ -35,16 +35,24 @@ func start_run(run: SaveData) -> void:
 	result = null
 	pass
 
-# Records the encounter to fight, where on the map the party met it, and where everyone stood.
+# Records the encounter to fight, where on the map the party met it and where everyone stood,
+# with the run's party, bag and difficulty, as the request the host hands its Battle.
 func start_battle(encounter: Encounter, key: StringName, at: Vector2,
 		ally_spots: PackedVector3Array = PackedVector3Array(),
 		foe_spots: PackedVector3Array = PackedVector3Array()) -> void:
 	battle_request = BattleRequest.against(encounter, key, save_data.encounters_cleared.size())
 	battle_request.ally_spots = ally_spots
 	battle_request.foe_spots = foe_spots
+	battle_request.party = save_data.party()
+	battle_request.inventory = save_data.inventory
+	battle_request.permadeath = save_data.difficulty == SaveData.Difficulty.DUSK
 	save_data.world_position = at
 	save_data.in_world = true
 	pass
+
+# Whether a fight is staged now, from the moment it is met until its result is folded in.
+func in_battle() -> bool:
+	return battle_request != null
 
 # Folds a finished battle's result into the run and clears the request.
 func finish_battle(tale: BattleResult) -> void:
@@ -75,7 +83,7 @@ func new_run() -> SaveData:
 # Whether the run may be saved now: one is live and still going, no fight is staged, no scene
 # is loading, and the party stands somewhere a save can name.
 func can_save() -> bool:
-	return save_data != null and not save_data.is_over and battle_request == null \
+	return save_data != null and not save_data.is_over and not in_battle() \
 			and not SceneManager.busy() and not place_name().is_empty()
 
 # Writes the live run as a new save of its journey, of a kind, with a picture of the moment;

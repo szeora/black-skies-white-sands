@@ -570,11 +570,14 @@ func _bring_ashore() -> void:
 	save_data.world_position = Vector2(spot.x, spot.z)
 	pass
 
-# Builds the battle in place, turned to its bearing, and hides the world behind it.
+# Builds the battle in place, turned to its bearing, hands it the fight's request, folds its
+# result into the run when it ends, and hides the world behind it.
 func _host() -> void:
 	battle = BATTLE.instantiate() as Battle
 	battle.name = "Battle"
 	battle.hosted = true
+	battle.request = GameState.battle_request
+	battle.ended.connect(GameState.finish_battle)
 	battle.position = _arena
 	battle.rotation.y = _bearing
 	add_child(battle)

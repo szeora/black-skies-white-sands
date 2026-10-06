@@ -207,7 +207,7 @@ func _build_saves() -> void:
 	for journey: String in _journey_pips:
 		var pip: Button = _journey_pips[journey]
 		pip.focus_neighbor_right = pip.get_path_to(first) if first != null else NodePath(".")
-	if GameState.battle_request != null and saving:
+	if GameState.in_battle() and saving:
 		note.text = tr(FIGHT_NOTE)
 	elif not listed.is_empty() and listed[0].ended:
 		note.text = tr(ENDED_NOTE)
@@ -325,7 +325,7 @@ func _on_new_save() -> void:
 
 # Loads a save on its press, asking first over a run in play.
 func _on_entry(entry: SaveEntry) -> void:
-	if not entry.playable() or (saving and GameState.battle_request != null):
+	if not entry.playable() or (saving and GameState.in_battle()):
 		AudioManager.play_press(&"refuse")
 		return
 	if saving and GameState.save_data != null:
