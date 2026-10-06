@@ -163,7 +163,7 @@ made in the same millisecond list in no fixed order), with a picture of the mome
 `capture()`; the pause menu takes it as it opens, so it shows the world without the menu). The
 kinds are `SaveEntry.Kind`: **MANUAL** (made on the Saves page, all kept), **QUICK** (the quick save
 key, the last `QUICK_KEPT` 3 kept) and **AUTO** (crossings, rests and New Game, the last
-`AUTO_KEPT` 3 kept), the oldest let go as a new one lands (`_prune()`). `VERSION = 10`.
+`AUTO_KEPT` 3 kept), the oldest let go as a new one lands (`_prune()`). `VERSION = 11`.
 
 `save(save_data, kind, place, picture) -> SaveEntry` (a run with no journey is given one),
 `load_save(path) -> SaveData` (the run knows its journey by the folder), `delete(path)` (its
@@ -1340,46 +1340,52 @@ Entering the tower, resting and a defeat clear `abroad`, which brings the party 
 
 ### The save file
 
-`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 10` (version 9 to 10 adds the time
-played and the place, unknown for an older save), storing only what cannot be derived — the
+`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 11` (10 to 11 names resources by their
+keys rather than their paths, and adds the story's flags and quests), storing only what cannot be
+derived — the
 `place` is the one exception, kept so a list can name where a save was made without loading the
 world:
 
 ```json
-{ "version": 10, "play_time": 4312.5, "place": "The White Desert",
+{ "version": 11, "play_time": 4312.5, "place": "The White Desert",
   "experience": 120, "sora": 72, "tower": 3,
   "difficulty": 1, "over": false,
   "found": ["shard_dune"], "cleared": ["wisp_east"],
   "abroad": true, "spot": [26.0, -12.5], "pins": [[-30.0, 20.0]],
-  "inventory": [ { "path": "res://items/library/life_potion.tres", "tier": 1, "count": 2 } ],
+  "inventory": [ { "article": "life_potion", "tier": 1, "count": 2 } ],
+  "flags": { "met_smith": 1 }, "quests": { "smith_forge": 2 },
   "roster": [
-    { "id": "dreamer", "name": "Roberto",
-      "face": "res://assets/textures/portraits/player_male_portrait.png", "gender": 1,
-      "race": "res://characters/races/dreamer.tres",
-      "vocation": "res://characters/vocations/cleric.tres",
-      "party": true, "level": 2, "hurt": 0, "spent": 0, "strain": 0,
-      "archetypes": ["res://characters/archetypes/oracle.tres"], "traits": [],
-      "points": [0, 0, 0, 1], "rings": [],
+    { "id": "dreamer", "name": "Roberto", "face": "player_male_portrait", "gender": 1,
+      "race": "dreamer", "vocation": "cleric",
+      "party": true, "level": 2, "hurt": 0, "strain": 0,
+      "archetypes": ["oracle"], "traits": [], "points": [0, 0, 0, 1], "rings": [],
       "scars": [ { "name": "Strength scar", "attribute": 0 } ] },
-    { "id": "sharona", "party": true, "level": 2, "hurt": 5, "spent": 0, "strain": 2,
-      "vocation": "res://characters/vocations/warrior.tres",
-      "archetypes": ["res://characters/archetypes/paladin.tres"], "traits": [],
-      "points": [1, 0, 0, 0],
-      "rings": [{ "path": "res://items/library/ring_of_vigor.tres", "tier": 3, "count": 1 }],
+    { "id": "sharona", "party": true, "level": 2, "hurt": 5, "strain": 2,
+      "vocation": "warrior", "archetypes": ["paladin"], "traits": [], "points": [1, 0, 0, 0],
+      "rings": [{ "article": "ring_of_vigor", "tier": 3, "count": 1 }],
       "scars": [] } ] }
 ```
 
-**The Dreamer is stored in full** (name, face, gender, race) because the player made it. **Everyone
-else is relinked by `id`** from `characters/roster/<id>.tres`, and only their mutable state is laid
-over the copy — including the class, which a Tonic of Rebirth may have changed. Archetypes, the
-class and articles are saved by path, traits by key within the Character's tree.
+**A Character is saved as their progress** (`CharacterProgress`, `characters/character_progress.gd`,
+the one list of what a run changes on a Character: `pack()`, `unpack()`): **the Dreamer in full**
+(name, face, gender, race) because the player made it; **everyone else relinked by `id`** from
+`characters/roster/<id>.tres`, only what the run changed laid over the copy — including the class,
+which a Tonic of Rebirth may have changed — so an edit to a template reaches every journey. The
+Character keeps its progress fields at runtime (moving them into a resource of their own would
+touch every reader of a level or a wound for no gain the save does not already have). **The game's
+resources are saved by key** (`SaveKeys`, `core/save_keys.gd`): a file's name without its
+extension, found again in its kind's folder (archetypes, classes, races, articles, faces), so a
+save never holds where a file lies and moving a kind's folder is one line (`FOLDERS`); renaming a
+file renames its key; an item says how it is kept
+(`Item.packed()`, `Item.unpacked()`); traits by key within the Character's tree.
 
 **A save of another version is refused, never half-read.** `readable()` takes a version from
-`OLDEST` to `VERSION`, both 10 today: the steps that once carried saves up from version 2 (the
-renames, the regroup's moved paths, the gear the rework dropped, the three slots of before the
-journeys) were taken out in October 2026, when no save older than 10 was left to carry.
-`_migrate()` is still where a step goes: the next change of format lowers nothing, raises
-`VERSION`, and adds the function that carries a version-10 save across.
+`OLDEST` (10) to `VERSION` (11): the steps that once carried saves up from version 2 (the renames,
+the regroup's moved paths, the gear the rework dropped, the three slots of before the journeys)
+were taken out in October 2026, when no save older than 10 was left to carry. `_migrate()` raises
+a copy a version at a time: 10 to 11 turns every path into its key
+(`CharacterProgress.carried_forward()`, `carried_items()`); the sheet probe loads a version-10 save
+through it.
 
 **Enums are stored as their numbers** (`difficulty`, `gender`, a scar's `attribute`), so their
 members only ever go on the end: moving or removing one would turn every old save's number into a
@@ -1422,6 +1428,7 @@ World (Node3D)
 │                                    along the nearby shore (§15a)
 ├── SandMarks (world/terrain)        the prints feet leave in the sand, their puffs, grains, slides
 ├── DeepSeaGuard (world)             what rises against a swimmer out over the deep sea (§15a)
+├── LavaField (world/terrain)        the volcano's lava: its map, lights, embers, steam, burn (§15a)
 ├── Camera (Camera3D, WorldCamera)   the low, turnable follow camera
 ├── Actors (Node3D)
 │   ├── Tower (tower.tscn, §16)
@@ -1442,7 +1449,6 @@ World (Node3D)
   their feet) so they stand low on the screen with the world ahead of them, at a tilt of 14° over
   the horizon, a bearing of 45° to start, an arm of 10 m (Roberto, October 2026: 13 m felt too
   distant and 4.5 m too close, with the party beside the leader to keep in view) and a 55° lens; **a
-├── LavaField (world/terrain)        the volcano's lava: its map, lights, embers, steam, burn (§15a)
   fifth longer on a mount** (`MOUNTED_REACH`), easing out as the leader mounts and in as they get
   down, so the horse is seen whole. **One framing serves every
   place** — the sands and the Tower's halls — read from `world/framing.tres` (`CameraFraming`), so
@@ -1755,7 +1761,7 @@ terrain tool — is `documents/TERRAIN.md`, written for Roberto. The placeholder
 written into that same file by `world/terrain/placeholder_world.gd`, so replacing it is replacing
 files.
 
-**The placeholder continent** is laid out north up (`u` east, `v` north; world x = u, z = −v), three
+**The placeholder continent** is laid out north up (`u` east, `v` north; world x = u, z = −v), four
 regions melted into one coast (a smooth union, `UNION` 140 m, cut by coves): **the white desert**
 round the tower (`DESERT_RADII` 780 × 640 m, twice the width it had, Roberto, October 2026) with
 dunes 80 m apart rising from about a metre near the tower to ±4 m, taller toward the east, fields
@@ -1804,26 +1810,6 @@ envelope** (`_trail_beds()`: averaged along it but never above the land, a cove'
 included, then lowered wherever it would climb or fall steeper than its grade), so it runs in a
 cutting through a rise and never along an embankment over a dip, which the cap would leave a
 narrow ridge.
-**No slope on land is steeper than `CAP_SLOPE` (0.8, 39°)** (Roberto, October 2026: no abrupt
-falls a walker cannot climb back up). Once the bands are built, the master caps the whole map
-(`_cap_slopes()`): the land beside a trail's bed is raised wherever it lies lower than that slope
-allows (so no bed runs along a drop), then whatever stands steeper over the ground round it is
-lowered — each a cone of that slope found by two sweeps over the map (`_sweep_cone()`, as a
-distance field is; about 8 s). Under the sea it reads the ground no lower than `CAP_UNDER` (2 m)
-under the surface, so the coast comes down to the water no steeper either. The water is then
-settled into what the cap left (`_settle_water()`): every river's water stands under the lowest
-ground within `RIVER_DRAWN` (11.5 m, where the River node draws it) that is not its own channel,
-less its lip, never rising downstream and smoothed; every pool's under its lowest rim; their beds
-and bowls are dug again under the new water, their **banks laid back** no steeper than
-`BANK_GRADE` (0.3: a pool's beyond a flat apron, a river's for `RIVER_RAMP`, 18 m, but never into
-a pool's apron, `POOL_KEEP`, so no river pulls a pool's water down), and the map is capped once
-more; then, since capping round what was dug can lower a bank under its water again, the water is
-settled a second time (`SETTLE_ROUNDS`), its beds and bowls alone dug under it and the map capped
-round them, which only brings a bank down toward its own water's level. Without the laid-back
-banks a pool settled metres down sat in a crater of the cap's slope and a river in a trench. The terrain probe
-holds the result to it: from the Tower's door, on a 2 m grid (`tests/walk_reach.gd`, `WalkReach`),
-walking up to 45° or a jump's height, falling and swimming short of the deep, **no reachable cell
-drops to a neighbour it could not climb back up to, onto land or into the sea, and none is a pit**
 **The lava** (`LavaField`, `world/terrain/lava_field.tscn`; `assets/shaders/lava.gdshaderinc`)
 was drawn after research, as the water was (80.lv, "Making Lava for Games"; Clark, "Volcanoes and
 the Color of Lava"; the USGS on pāhoehoe): lava at 1000–1200 °C glows red to red-orange, the
@@ -1849,6 +1835,26 @@ the top (`Overworld._on_burned()`) — the limit shown in the world rather than 
 damage until the rules say what lava does. The scatter is kept off it
 (`ScatterPlacer.keep_off_lava()`), and the place reads as "The Volcano" (a placeholder) while the
 leader stands on its ground; it has no ambience of its own yet.
+**No slope on land is steeper than `CAP_SLOPE` (0.8, 39°)** (Roberto, October 2026: no abrupt
+falls a walker cannot climb back up). Once the bands are built, the master caps the whole map
+(`_cap_slopes()`): the land beside a trail's bed is raised wherever it lies lower than that slope
+allows (so no bed runs along a drop), then whatever stands steeper over the ground round it is
+lowered — each a cone of that slope found by two sweeps over the map (`_sweep_cone()`, as a
+distance field is; about 8 s). Under the sea it reads the ground no lower than `CAP_UNDER` (2 m)
+under the surface, so the coast comes down to the water no steeper either. The water is then
+settled into what the cap left (`_settle_water()`): every river's water stands under the lowest
+ground within `RIVER_DRAWN` (11.5 m, where the River node draws it) that is not its own channel,
+less its lip, never rising downstream and smoothed; every pool's under its lowest rim; their beds
+and bowls are dug again under the new water, their **banks laid back** no steeper than
+`BANK_GRADE` (0.3: a pool's beyond a flat apron, a river's for `RIVER_RAMP`, 18 m, but never into
+a pool's apron, `POOL_KEEP`, so no river pulls a pool's water down), and the map is capped once
+more; then, since capping round what was dug can lower a bank under its water again, the water is
+settled a second time (`SETTLE_ROUNDS`), its beds and bowls alone dug under it and the map capped
+round them, which only brings a bank down toward its own water's level. Without the laid-back
+banks a pool settled metres down sat in a crater of the cap's slope and a river in a trench. The terrain probe
+holds the result to it: from the Tower's door, on a 2 m grid (`tests/walk_reach.gd`, `WalkReach`),
+walking up to 45° or a jump's height, falling and swimming short of the deep, **no reachable cell
+drops to a neighbour it could not climb back up to, onto land or into the sea, and none is a pit**
 (the map before had about 15 km of such ledges). Only the rock meshes stand sheer. The crags and
 sea cliffs, which once stood on faces steeper than 1, now stand on the cap's faces
 (`CRAG_STEEP` 0.6 every `CRAG_STEP` 40 m, `COAST_STEEP` 0.55 every `SEA_CLIFF_STEP` 28 m), about

@@ -22,6 +22,7 @@ func _ready() -> void:
 	_check_sheets()
 	_check_origin()
 	_check_save()
+	_check_save_keys()
 	_check_save_signals()
 	_check_versions()
 	_check_backup()
@@ -184,6 +185,48 @@ func _check_save() -> void:
 	_expect(SaveManager.entries(made.journey).is_empty()
 			and not DirAccess.dir_exists_absolute(SaveManager.FOLDER.path_join(made.journey)),
 			"deleting a journey takes every save and the folder")
+	pass
+
+# That a save names the game's resources by their keys and finds every one again: every
+# archetype, class, race, article and face the game offers is found under its key; and a save of
+# version 10, which named them by their paths, is carried forward and loads whole.
+func _check_save_keys() -> void:
+	var lost: PackedStringArray = []
+	var offered: Array[Resource] = []
+	for kind: Vocation in GameState.vocations():
+		offered.append(kind)
+		offered.append_array(GameState.archetypes(kind))
+	for path: String in ["res://characters/races/human.tres", "res://items/library/moon_shard.tres",
+			"res://assets/textures/portraits/player_female_portrait.png"]:
+		offered.append(load(path))
+	for one: Resource in offered:
+		var kind: SaveKeys.Kind = SaveKeys.Kind.ARCHETYPE if one is Archetype \
+				else SaveKeys.Kind.VOCATION if one is Vocation else SaveKeys.Kind.RACE \
+				if one is Race else SaveKeys.Kind.ARTICLE if one is Article \
+				else SaveKeys.Kind.PORTRAIT
+		if SaveKeys.find(kind, SaveKeys.key_of(one)) != one:
+			lost.append(one.resource_path)
+	_expect(lost.is_empty(),
+			"every resource a save names is found again by its key: %s lost" % [lost])
+	var old: Dictionary = {"version": 10, "experience": 100, "sora": 7,
+			"inventory": [{"path": "res://items/library/moon_shard.tres", "tier": 1,
+			"count": 2}],
+			"roster": [{"id": "dreamer", "party": true, "level": 2, "archetypes":
+			["res://characters/archetypes/oracle.tres"], "vocation":
+			"res://characters/vocations/cleric.tres", "name": "Aster", "face":
+			"res://assets/textures/portraits/player_male_portrait.png", "gender": 0, "race":
+			"res://characters/races/dreamer.tres", "rings": [{"path":
+			"res://items/library/ring_of_vigor.tres", "tier": 2, "count": 1}]}]}
+	var path: String = _write_save(old)
+	var back: SaveData = SaveManager.load_save(path)
+	var leader: Character = back.leader() if back != null else null
+	print("version 10 carried forward: %s" % (_line(leader) if leader != null else "nothing"))
+	_expect(leader != null and leader.archetype() != null
+			and leader.archetype().display_name == "Oracle" and leader.portrait != null
+			and leader.race != null and leader.rings.size() == 1 and leader.rings[0].tier == 2
+			and back.inventory.items.size() == 1 and back.inventory.items[0].count == 2,
+			"a save of version 10, naming resources by path, is carried forward whole")
+	SaveManager.delete_journey(PROBE_JOURNEY)
 	pass
 
 # That a run says what changed as it changes: its party, its bag, its Tower, a flag and a quest,

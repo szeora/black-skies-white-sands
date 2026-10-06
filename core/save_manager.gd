@@ -2,9 +2,11 @@ extends Node
 
 # Saves on disk, after Baldur's Gate 3: any number of them, kept in journeys, one folder for each
 # journey begun from New Game (`user://saves/<journey>/`), each save a run written out as
-# versioned JSON with a picture of the moment beside it. A save is made by hand, on the quick
-# save key, or by the game itself (crossing into another area, resting); only the last few quick
-# and automatic saves of a journey are kept, every one made by hand. A save of another version is
+# versioned JSON with a picture of the moment beside it, naming the game's resources by their keys
+# (SaveKeys) and each Character by what the run changed on them (CharacterProgress). A save is
+# made by hand, on the quick save key, or by the game itself (crossing into another area,
+# resting); only the last few quick and automatic saves of a journey are kept, every one made by
+# hand. A save of another version is
 # refused until a step carries it (`_migrate()`). Every write goes through AtomicFile, so a crash
 # mid-save leaves the save as it was, and a file that will not parse is read from the backup its
 # last write kept. A journey whose Dreamer fell for good (Dusk) is ended: its saves stay listed,
@@ -15,7 +17,7 @@ extends Node
 # =================================================================================================
 
 const FOLDER: String = "user://saves"
-const VERSION: int = 10
+const VERSION: int = 11
 const OLDEST: int = 10
 const ENDED_FILE: String = "ended.json"
 const QUICK_KEPT: int = 3
@@ -300,7 +302,7 @@ func _level_of(raw: Dictionary) -> int:
 func _pack(save_data: SaveData) -> Dictionary:
 	var roll: Array = []
 	for one: Character in save_data.roster:
-		roll.append(_pack_record(one))
+		roll.append(CharacterProgress.pack(one))
 	return {
 		"version": VERSION,
 		"play_time": snappedf(save_data.play_time, 0.01),
@@ -338,69 +340,30 @@ func _pack_pins(stuck: Array[Vector2]) -> Array:
 func _pack_items(roll: Array[Item]) -> Array:
 	var packed: Array = []
 	for one: Item in roll:
-		packed.append(_pack_item(one))
+		if one != null:
+			packed.append(one.packed())
+		else:
+			packed.append(null)
 	return packed
-
-# One item as its article path, tier and count.
-func _pack_item(one: Item) -> Variant:
-	if one == null:
-		return null
-	return {"path": one.article.resource_path, "tier": one.tier, "count": one.count}
-
-# One Character as a dictionary; the Dreamer also stores what no template can supply.
-func _pack_record(one: Character) -> Dictionary:
-	var marks: Array = []
-	for scar: Scar in one.scars:
-		marks.append({"name": scar.display_name, "attribute": int(scar.attribute)})
-	var packed: Dictionary = {
-		"id": String(one.id),
-		"party": one.in_party,
-		"level": one.level,
-		"hurt": one.hurt,
-		"strain": one.strain,
-		"scars": marks,
-		"archetypes": _paths(one.archetypes),
-		"traits": _keys(one.traits),
-		"points": _pack_points(one.points),
-		"rings": _pack_items(one.rings),
-		"vocation": one.vocation.resource_path if one.vocation != null else "",
-	}
-	if one.immortal():
-		packed["name"] = one.display_name
-		packed["face"] = one.portrait.resource_path if one.portrait != null else ""
-		packed["gender"] = one.gender
-		packed["race"] = one.race.resource_path
-	return packed
-
-# The attribute points a Character has put in as they levelled, as four numbers.
-func _pack_points(points: Attributes) -> Array:
-	if points == null:
-		return [0, 0, 0, 0]
-	return [points.strength, points.dexterity, points.intellect, points.psyche]
-
-# Trait keys as strings.
-func _keys(roll: Array[Trait]) -> Array:
-	var found: Array = []
-	for one: Trait in roll:
-		found.append(String(one.key))
-	return found
-
-# Resource paths as strings.
-func _paths(roll: Array) -> Array:
-	var found: Array = []
-	for one: Resource in roll:
-		found.append(one.resource_path)
-	return found
 
 # -------------------------------------------------------------------------------------------------
 
 # A stored run brought to the game's own format, or nothing when its version is not one the game
-# reads. No older format is carried today: when the format next changes, the step that carries
-# version 10 forward goes here, raising a copy one version at a time until it reaches `VERSION`.
+# reads: a copy raised one version at a time until it reaches `VERSION`. Version 10 named the
+# game's resources by their paths; 11 names them by their keys.
 func _migrate(raw: Dictionary) -> Dictionary:
 	if not readable(raw):
 		return {}
-	return raw.duplicate(true)
+	var carried: Dictionary = raw.duplicate(true)
+	if int(carried.get("version", 0)) == 10:
+		var roll: Array = []
+		for entry: Variant in carried.get("roster", []):
+			roll.append(CharacterProgress.carried_forward(entry as Dictionary)
+					if entry is Dictionary else entry)
+		carried["roster"] = roll
+		carried["inventory"] = CharacterProgress.carried_items(carried.get("inventory", []))
+		carried["version"] = 11
+	return carried
 
 # -------------------------------------------------------------------------------------------------
 
@@ -440,7 +403,7 @@ func _unpack(given: Dictionary) -> SaveData:
 	made.quests = _unpack_counts(raw.get("quests", {}))
 	var roll: Array[Character] = []
 	for entry: Variant in raw.get("roster", []):
-		var one: Character = _unpack_record(entry as Dictionary)
+		var one: Character = CharacterProgress.unpack(entry as Dictionary)
 		if one != null:
 			roll.append(one)
 	made.roster = roll
@@ -454,82 +417,11 @@ func _unpack_counts(raw: Variant) -> Dictionary[StringName, int]:
 			kept[StringName(str(key))] = int((raw as Dictionary)[key])
 	return kept
 
-# Rebuilds one Character, from its template unless it is the Dreamer.
-func _unpack_record(raw: Dictionary) -> Character:
-	var id: StringName = StringName(str(raw.get("id", "")))
-	var made: Character = null
-	if raw.has("race"):
-		made = Character.new()
-		made.id = id
-		made.display_name = str(raw.get("name", ""))
-		made.cognomen = Character.DREAMER_COGNOMEN
-		made.portrait = _relink(raw.get("face", "")) as Texture2D
-		made.gender = clampi(int(raw.get("gender", Character.Gender.FEMALE)), 0,
-				Character.Gender.size() - 1) as Character.Gender
-		made.race = _relink(raw.get("race", "")) as Race
-		made.tree = load(Character.DREAMER_TREE) as TraitTree
-	else:
-		var template: Character = Character.template(id)
-		if template == null:
-			return null
-		made = template.copied()
-	made.in_party = bool(raw.get("party", false))
-	made.level = int(raw.get("level", 1))
-	made.hurt = int(raw.get("hurt", 0))
-	made.strain = int(raw.get("strain", 0))
-	var paths: Array[Archetype] = []
-	for path: Variant in raw.get("archetypes", []):
-		var one: Archetype = _relink(path) as Archetype
-		if one != null:
-			paths.append(one)
-	made.archetypes = paths
-	var picks: Array[Trait] = []
-	for key: Variant in raw.get("traits", []):
-		var one: Trait = made.tree.find(StringName(str(key))) if made.tree != null else null
-		if one != null:
-			picks.append(one)
-	made.traits = picks
-	var kind: Vocation = _relink(raw.get("vocation", "")) as Vocation
-	if kind != null:
-		made.vocation = kind
-	var worn: Array[Item] = []
-	for entry: Variant in raw.get("rings", []) as Array:
-		var item: Item = _unpack_item(entry)
-		if item != null and worn.size() < Character.RING_SLOTS:
-			worn.append(item)
-	made.rings = worn
-	var spent: Array = raw.get("points", [0, 0, 0, 0]) as Array
-	if spent != null and spent.size() == 4:
-		made.points = Attributes.rolled(int(spent[0]), int(spent[1]), int(spent[2]),
-				int(spent[3]))
-	var marks: Array[Scar] = []
-	for entry: Variant in raw.get("scars", []):
-		var mark: Dictionary = entry as Dictionary
-		marks.append(Scar.taken(str(mark.get("name", "Wound")),
-				int(mark.get("attribute", 0)) as Attributes.Kind))
-	made.scars = marks
-	return made
-
 # Rebuilds a bag of items, dropping any whose article no longer exists.
 func _unpack_items(raw: Variant) -> Array[Item]:
 	var roll: Array[Item] = []
 	for entry: Variant in raw as Array:
-		var one: Item = _unpack_item(entry)
+		var one: Item = Item.unpacked(entry)
 		if one != null:
 			roll.append(one)
 	return roll
-
-# Rebuilds one item from its stored article path, tier and count.
-func _unpack_item(raw: Variant) -> Item:
-	if not raw is Dictionary:
-		return null
-	var entry: Dictionary = raw as Dictionary
-	var what: Article = _relink(entry.get("path", "")) as Article
-	if what == null:
-		return null
-	return Item.of(what, int(entry.get("tier", 1)), int(entry.get("count", 1)))
-
-# Loads a resource by stored path, or null if nothing is there any more.
-func _relink(path: Variant) -> Resource:
-	var found: String = str(path)
-	return load(found) if not found.is_empty() and ResourceLoader.exists(found) else null
