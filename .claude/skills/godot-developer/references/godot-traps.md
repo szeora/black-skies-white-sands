@@ -13,6 +13,11 @@ place.
   `var x: Array[T] = [a] if cond else []` — the `else` branch decides the literal's type. Returns are
   coerced, so `return []` is fine. Declare a typed local and append.
 - **`Dictionary.keys()` returns an untyped `Array`.** Build a typed array by iterating.
+- **A typed constant of nested array literals iterates as empty.** `const FOLDERS:
+  Array[PackedStringArray] = [["a", "b"]]` prints its inner arrays whole, yet a loop
+  `for one: PackedStringArray in FOLDERS` sees each with size 0, silently: a registry built that
+  way found nothing. Keep such a table one level deep, or write each inner one as
+  `PackedStringArray([...])`.
 - **Static functions in a script an autoload loads can pin the whole class graph at exit.** A pause
   page with `static func describe(one: Character, journey: Journey)` made the engine report dozens of
   "resources still in use" on every quit; the same functions as instance methods did not. Keep
@@ -255,6 +260,9 @@ place.
   preloading one before the project has been imported fails with "no resource loaders". A headless
   run has no rendering device (`RenderingServer.get_rendering_device()` is null), so a
   `CompositorEffect` checks for it and skips.
+- **A shader function must be defined above its first use**, `fragment()` included: one written
+  after the stage that calls it fails with "No matching function found for ...", which reads as a
+  wrong signature.
 - **A shader function's parameter or local may not share a uniform's name** ("Redefinition of
   ..."), even in an include: name an include's parameters for what they are in the include, not after the
   uniforms callers will pass in. And **`light()` may not `return`** early; fold the test into a
@@ -385,6 +393,12 @@ place.
 
 ## Images, heightmaps and measuring
 
+- **A data map saved as an RGBA PNG is rewritten on import wherever its alpha is 0.** The texture
+  importer's `process/fix_alpha_border`, on for a new file, fills the colour of transparent pixels
+  from their neighbours, so data channels under a zero alpha (a lava map's volcanic share, where its
+  heat is nothing) are lost. Set it false in the `.import`, and `detect_3d/compress_to` to 0 as
+  well: otherwise the engine, seeing the texture used in 3D, switches it to VRAM compression on a
+  later import, and `get_image()` then hands back compressed data a probe reads as zeros.
 - **A 16-bit PNG is read as 8-bit.** Godot's PNG loader strips every channel to 8 bits, which cuts a
   heightmap into 256 terraces. Store heights as a float EXR.
 - **Do not decode EXR at runtime.** The EXR codec is an editor module, and the Image importer keeps
