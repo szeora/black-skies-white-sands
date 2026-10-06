@@ -731,13 +731,19 @@ what they keep is state on the Entity, and the runner asks for a companion's bit
 ### The runner — `battle/action_runner.gd`, `battle/action_job.gd`
 
 `ActionRunner` holds a stack of `ActionJob`s, one outcome each; reactions push on top, run, and the
-job underneath resumes. `_apply()` lands a job's outcome, in order: blows (critical rolled, Life
-taken, poise worn, the attribute noted if it fells, the target's rules answering it), flows,
-doses (poise worn by a weak element: a point a stack laid, as many as a burst takes), Conditions
-(`ConditionChange.land()`, which the planner's play-out uses too: a burst's at its level, whoever
-laid it remembered, a drawing one turning the bearer's intents), spent items, and what an archetype
-keeps (`StateChange.land()`, shared with the planner too; a creature hurried on is handed to the
-turn order here). Anyone at 0 Life
+job underneath resumes. **The field changes in one place, shared with the planner**:
+`OutcomeApplier.apply()` (`battle/outcome_applier.gd`) lands an outcome on its units, in order —
+blows (critical rolled when the battle's dice are handed in, Life taken, the attribute noted if it
+fells, poise worn and a Break's refund given), flows, doses (poise worn by a weak element: a point
+a stack laid, as many as a burst takes), Conditions (`ConditionChange.land()`: a burst's at its
+level, whoever laid it remembered) and what an archetype keeps (`StateChange.land()`) — touching
+no view and emitting nothing, and says what it did (`AppliedOutcome`). The runner's `_apply()`
+calls it with the dice and then shows and answers that record: the poise and Break popups and
+`broke`, `struck` and the target's rules answering each blow, `flowed`, `dosed`, a drawing
+Condition turning the bearer's intents, spent items out of the bag, a creature hurried on handed to
+the turn order. The planner's play-out (`Tactics.suppose()`) calls the same applier without dice,
+so a plan can no longer drift from what happens: it now sees a Break coming and the Power it
+refunds. Anyone at 0 Life
 falls (`felled`), with a beat of its own; a blow that fells asks its action what follows
 (`Action.on_felled()`); and once an order aimed at one enemy has landed, the actor's companion
 bites that enemy (`_follow()`, §13). `push()` pays the action's Power and Essence (`Entity.spend()`, which also
@@ -984,9 +990,8 @@ worth = expected damage × harm_weight          capped at what the target can st
 Conditions and who laid them — **a new thing an action can change is added there, once, or the
 planner leaks it**) and made `quiet` (no `changed`, no popups), the unit's Power refilled as its
 turn would (`renew()`), and then, up to `STEPS_MOST` (4) times, the best action worth over
-`DECLARE_EDGE` is taken and played out on the field (`Tactics.suppose()`: its blows at their plain
-amount, pools, stacks and Conditions, landed through the same `ConditionChange.land()` the runner
-uses), so the next step is worked out on the field the last one leaves — stacks laid by one step
+`DECLARE_EDGE` is taken and played out on the field (`Tactics.suppose()`: the actor pays, and
+the outcome lands through the runner's own `OutcomeApplier`, its blows at their plain amount), so the next step is worked out on the field the last one leaves — stacks laid by one step
 can burst in the next. Then everything is put back (`restore()`, and `quiet` as it was). Nothing on
 the field is ever seen changing. **What the actor's allies have declared is worked out once for
 all the outcomes weighed in a sitting** (`_best()` hands `score()` the claims and the harm owed).

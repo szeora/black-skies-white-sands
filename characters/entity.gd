@@ -826,6 +826,7 @@ func state() -> EntityState:
 	saved.fresh = _fresh.duplicate()
 	saved.layers = layers.duplicate()
 	saved.down = down
+	saved.fell_to = fell_to
 	saved.mounted = mounted
 	saved.mount_life = mount_life
 	saved.charged = charged
@@ -848,6 +849,7 @@ func restore(saved: EntityState) -> void:
 	_fresh.assign(saved.fresh)
 	layers.assign(saved.layers)
 	down = saved.down
+	fell_to = saved.fell_to
 	mounted = saved.mounted
 	mount_life = saved.mount_life
 	charged = saved.charged
