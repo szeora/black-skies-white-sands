@@ -83,7 +83,7 @@ script = ExtResource("1_world")
 
 [node name="Terrain" parent="." unique_id=1072173285 instance=ExtResource("17_terrain")]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -384, 0, 384)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512, 0, 0)
 heightmap = ExtResource("18_height")
 pixel_size = 0.5
 ground_map = ExtResource("21_ground")
@@ -149,58 +149,58 @@ terrain = NodePath("../Terrain")
 unique_name_in_owner = true
 
 [node name="Pool1" parent="Inland" unique_id=1080146332 node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.4, 0.28, 148.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -260, -1.27, 160)
 terrain = NodePath("../../Terrain")
-level = 0.28
-size = Vector2(29, 49.6)
+level = -1.27
+size = Vector2(39.7, 65.1)
 
 [node name="Pool2" parent="Inland" unique_id=1169812705 node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -148.5, -0.4, -63.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, -2.33, -300)
 terrain = NodePath("../../Terrain")
-level = -0.4
-size = Vector2(24.1, 23)
+level = -2.33
+size = Vector2(28.8, 26.7)
 
 [node name="Pool3" parent="Inland" unique_id=1092865351 node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -137.9, -0.63, 194.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -470, -2.02, 80)
 terrain = NodePath("../../Terrain")
-level = -0.63
-size = Vector2(26.9, 33.4)
+level = -2.02
+size = Vector2(30.1, 38.4)
 
 [node name="Pool4" parent="Inland" unique_id=1545913561 node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, -0.87, -145)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 190, -2.43, -220)
 terrain = NodePath("../../Terrain")
-level = -0.87
-size = Vector2(24.1, 27.4)
+level = -2.43
+size = Vector2(30.1, 34.6)
 
 [node name="Pool5" parent="Inland" unique_id=1423789328 node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 258.1, -1.38, -60.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 450, -2.56, 280)
 terrain = NodePath("../../Terrain")
-level = -1.38
-size = Vector2(22.8, 22.8)
+level = -2.56
+size = Vector2(27.8, 26.6)
 
 [node name="Pool6" parent="Inland" unique_id=930043790 node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 194.5, -1.88, -279.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 670, -2.78, -120)
 terrain = NodePath("../../Terrain")
-level = -1.88
-size = Vector2(25.3, 24)
+level = -2.78
+size = Vector2(30.2, 26.8)
 
 [node name="Pool7" parent="Inland" unique_id=2080930344 node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -152, -1.53, -208.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, -0.9, -510)
 terrain = NodePath("../../Terrain")
-level = -1.53
-size = Vector2(24, 26)
+level = -0.9
+size = Vector2(29.4, 31.4)
 
 [node name="Pool8" parent="Inland" unique_id=1425091441 node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -389.8, 14.93, 432.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -911.3, 22.75, 30)
 terrain = NodePath("../../Terrain")
-level = 14.93
-size = Vector2(30.6, 29.5)
+level = 22.75
+size = Vector2(30.6, 28.4)
 
 [node name="Pool9" parent="Inland" unique_id=1601918905 node_paths=PackedStringArray("terrain") instance=ExtResource("22_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -585.1, 12.93, 323.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -972.4, 2.32, -185)
 terrain = NodePath("../../Terrain")
-level = 12.93
-size = Vector2(21.3, 28.8)
+level = 2.32
+size = Vector2(21.9, 29.3)
 
 [node name="River" parent="Inland" unique_id=2023964888 node_paths=PackedStringArray("terrain") instance=ExtResource("23_river")]
 terrain = NodePath("../../Terrain")
@@ -293,35 +293,35 @@ key = &"warband_far"
 encounter = ExtResource("10_warband")
 
 [node name="Golems1" parent="Actors" unique_id=1477024366 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -275.8, 0, 289.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -732, 0, 4)
 key = &"golems_1"
 encounter = ExtResource("64_golems")
 dormant = true
 guise = ExtResource("65_guise")
 
 [node name="Golems2" parent="Actors" unique_id=1836401738 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -562.1, 0, 512.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1090, 0, -35)
 key = &"golems_2"
 encounter = ExtResource("64_golems")
 dormant = true
 guise = ExtResource("65_guise")
 
 [node name="Golems3" parent="Actors" unique_id=765151779 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -417.2, 0, 190.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -760, 0, -160)
 key = &"golems_3"
 encounter = ExtResource("64_golems")
 dormant = true
 guise = ExtResource("65_guise")
 
 [node name="Golems4" parent="Actors" unique_id=1752897527 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -219.2, 0, 473.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -820, 0, 180)
 key = &"golems_4"
 encounter = ExtResource("64_golems")
 dormant = true
 guise = ExtResource("65_guise")
 
 [node name="Golems5" parent="Actors" unique_id=1834296872 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -364.2, 0, 654.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -998, 0, 177)
 key = &"golems_5"
 encounter = ExtResource("64_golems")
 dormant = true

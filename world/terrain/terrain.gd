@@ -16,6 +16,7 @@ const RESELECT: float = 0.5
 const RETURN: float = 0.02
 const VIEW_MARGIN: float = 24.0
 const FLAT_REACH: float = 40000.0
+const COLLISION_TILE: int = 1024
 const SAMPLE_STEP: float = 4.0
 const CONTOUR_STEP: float = 1.0
 const RANGE_STRIDE: int = 3
@@ -723,10 +724,13 @@ func _build_flat() -> void:
 	_attach(piece)
 	pass
 
-# The solid ground walkers stand on: the heightmap as a heightfield, or an endless floor. A
-# heightfield's samples lie a unit apart, so it is fed the heights over the pixel size and scaled
-# back up; update_map_data_from_image maps 0 to 1 onto the range it is given, and any other height
-# along the same line, which does that division in one call.
+# The solid ground walkers stand on: the heightmap as heightfields, or an endless floor. The
+# heightmap is cut into square tiles (`COLLISION_TILE` samples between edges, each sharing its edge
+# samples with the next), since Jolt builds a square heightfield in a fraction of the time it
+# takes over any other shape (which it falls back to building as a mesh); the tiles past the map's
+# edge stand at its lowest. A heightfield's samples lie a unit apart, so it is fed the heights over
+# the pixel size and scaled back up; update_map_data_from_image maps 0 to 1 onto the range it is
+# given, and any other height along the same line, which does that division in one call.
 func _build_body() -> void:
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "Ground"
@@ -734,17 +738,34 @@ func _build_body() -> void:
 	body.collision_mask = 0
 	if not ground.is_empty():
 		body.add_to_group(ground)
-	var hull: CollisionShape3D = CollisionShape3D.new()
-	hull.name = "Hull"
 	if columns >= 2 and rows >= 2:
-		var field: HeightMapShape3D = HeightMapShape3D.new()
 		var heights: Image = Image.create_from_data(columns, rows, false, Image.FORMAT_RF,
 				_heights.to_byte_array())
-		field.update_map_data_from_image(heights, 0.0, 1.0 / pixel_size)
-		hull.shape = field
-		hull.scale = Vector3.ONE * pixel_size
+		for top: int in range(0, rows - 1, COLLISION_TILE):
+			for left: int in range(0, columns - 1, COLLISION_TILE):
+				body.add_child(_tile_hull(heights, Vector2i(left, top)))
 	else:
+		var hull: CollisionShape3D = CollisionShape3D.new()
+		hull.name = "Hull"
 		hull.shape = WorldBoundaryShape3D.new()
-	body.add_child(hull)
+		body.add_child(hull)
 	_attach(body)
 	pass
+
+# One square tile of the ground's heightfield, from a sample of the heightmap, laid where it lies.
+func _tile_hull(heights: Image, first: Vector2i) -> CollisionShape3D:
+	var side: int = COLLISION_TILE + 1
+	var tile: Image = Image.create(side, side, false, Image.FORMAT_RF)
+	tile.fill(Color(_lowest, 0.0, 0.0))
+	var inside: Vector2i = Vector2i(mini(side, columns - first.x), mini(side, rows - first.y))
+	tile.blit_rect(heights, Rect2i(first, inside), Vector2i.ZERO)
+	var field: HeightMapShape3D = HeightMapShape3D.new()
+	field.update_map_data_from_image(tile, 0.0, 1.0 / pixel_size)
+	var hull: CollisionShape3D = CollisionShape3D.new()
+	hull.name = "Hull_%d_%d" % [first.x, first.y]
+	hull.shape = field
+	hull.scale = Vector3.ONE * pixel_size
+	var middle: Vector2 = _corner + (Vector2(first) + Vector2.ONE * float(COLLISION_TILE) * 0.5) \
+			* pixel_size
+	hull.position = Vector3(middle.x, 0.0, middle.y)
+	return hull

@@ -17,6 +17,7 @@ const GRIP: float = 5.0
 const PACE_MOST: float = 16.0
 const REST: float = 0.3
 const SET_OFF: float = 0.8
+const FACE_FROM: float = 0.5
 const TURN_RATE: float = 8.0
 const LOST: float = 28.0
 const GROUND_LIFT: float = 1.5
@@ -64,7 +65,8 @@ func setup(keeper: Walker, kind: Beast, side: float) -> void:
 # been left hopelessly far behind or far above or below (its keeper carried up by the lift),
 # turning the way it goes and, at rest, the way its keeper faces. It sets off only once its place
 # is `SET_OFF` away and stops once within `REST`, so it never flicks between walking and resting
-# (and between their two ways) when its place hovers at the edge.
+# (and between their two ways) when its place hovers at the edge, and turns toward its place only
+# while it is `FACE_FROM` or further, so its place passing close by never swings it round.
 func _physics_process(delta: float) -> void:
 	if master == null or not is_instance_valid(master):
 		return
@@ -80,7 +82,7 @@ func _physics_process(delta: float) -> void:
 	elif _walking:
 		var step: float = minf(minf(away.length() * GRIP, PACE_MOST) * delta, away.length())
 		global_position = _grounded(global_position + away.normalized() * step)
-		facing = atan2(-away.x, -away.z)
+		facing = atan2(-away.x, -away.z) if away.length() > FACE_FROM else _heading
 	_heading = lerp_angle(_heading, facing, minf(TURN_RATE * delta, 1.0))
 	rotation.y = _heading
 	pass

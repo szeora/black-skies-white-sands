@@ -93,12 +93,17 @@ func _ready() -> void:
 	_expect(absf(angle_difference(deg_to_rad(bearing), deg_to_rad(camera.bearing + 180.0))) < 0.01,
 			"the eye looks along its bearing: %.1f" % bearing)
 	var tower: Tower = world.tower
+	var looked: float = camera.bearing
+	camera.face(45.0)
+	right = Walker.flat(camera.global_basis.x).normalized()
 	hero.global_position = world.terrain.ground_at(tower.global_position - right * 30.0)
 	await _frames(2)
 	Input.action_press(&"move_right")
 	await _frames(240)
 	Input.action_release(&"move_right")
 	var short: float = (hero.global_position - tower.global_position).dot(right)
+	camera.face(looked)
+	right = Walker.flat(camera.global_basis.x).normalized()
 	_expect(short < -TowerBuilding.RADIUS and short > -TowerBuilding.COLONNADE
 			and not tower.holds(hero.global_position),
 			"up the Tower's steps and between its columns, its wall stops the commander: %.2f"
@@ -885,7 +890,13 @@ func _check_moves(world: Overworld) -> void:
 # the water and is gone.
 func _check_wildlife(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
-	hero.global_position = world.terrain.ground_at(Vector3(-920.0, 0.0, 1070.0))
+	var stream: River = world.get_node("Inland/River3") as River
+	var middle: Vector3 = stream.to_global(stream.course.sample_baked(
+			stream.course.get_baked_length() * 0.5, true))
+	var along: Vector3 = stream.to_global(stream.course.sample_baked(
+			stream.course.get_baked_length() * 0.5 + 1.0, true)) - middle
+	hero.global_position = world.terrain.ground_at(middle
+			+ Walker.flat(along).normalized().cross(Vector3.UP) * (stream.width * 0.5 + 4.0))
 	hero.reset_physics_interpolation()
 	world.wildlife.rolls.seed = Wildlife.SEED
 	await _frames(600)

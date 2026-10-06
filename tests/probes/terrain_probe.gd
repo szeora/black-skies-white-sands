@@ -1,10 +1,12 @@
 extends Node
 
-const ERG: Vector3 = Vector3(14.1, 0.0, -254.6)
-const OASIS: Vector3 = Vector3(-35.4, 0.0, 148.5)
-const BASIN: Vector3 = Vector3(-275.8, 0.0, 289.9)
-const FOREST: Vector3 = Vector3(-834.4, 0.0, 792.0)
-const SAMPLES: int = 4097
+const ERG: Vector3 = Vector3(380.0, 0.0, -340.0)
+const OASIS: Vector3 = Vector3(-260.0, 0.0, 160.0)
+const BASIN: Vector3 = Vector3(-730.0, 0.0, 10.0)
+const FOREST: Vector3 = Vector3(-1480.0, 0.0, -30.0)
+const COLUMNS: int = 6657
+const ROWS: int = 3713
+const BUILD_RATE: float = 64.0
 const WAYS: int = 16
 const CLIFF_RISE: float = 0.8
 const KNEE_DEEP: float = 0.5
@@ -29,6 +31,7 @@ func _ready() -> void:
 	await _check_heightmap(world, ground)
 	_check_regions(ground)
 	_check_paths(world, ground)
+	_check_no_ledges(world, ground)
 	_check_shore(world, ground)
 	_check_shore_field(world, ground)
 	await _check_pools(world, ground, hero)
@@ -74,14 +77,16 @@ func _check_heightmap(world: Overworld, ground: Terrain) -> void:
 	var spread: Vector2 = ground.height_range()
 	print("terrain %d x %d, heights %.2f to %.2f m, built in %.1f ms" % [ground.columns,
 			ground.rows, spread.x, spread.y, took])
-	_expect(ground.columns == SAMPLES and ground.rows == SAMPLES
+	_expect(ground.columns == COLUMNS and ground.rows == ROWS
 			and is_equal_approx(ground.pixel_size, 0.5),
-			"the heightmap reads %d samples a side, half a metre apart: %d x %d at %.2f m" % [
-			SAMPLES, ground.columns, ground.rows, ground.pixel_size])
+			"the heightmap reads %d by %d samples, half a metre apart: %d x %d at %.2f m" % [
+			COLUMNS, ROWS, ground.columns, ground.rows, ground.pixel_size])
 	_expect(spread.x < world.sea.level - 8.0 and spread.y > 5.0,
 			"with a seabed well under the sea and rock well above the tower's floor: %.2f to %.2f"
 			% [spread.x, spread.y])
-	_expect(took < 900.0, "and builds a continent's worth in under a second: %.1f ms" % took)
+	var rate: float = took / (float(ground.columns * ground.rows) / 1000000.0)
+	_expect(rate < BUILD_RATE, "and builds in under %.0f ms a million samples: %.1f ms in all, %.1f"
+			% [BUILD_RATE, took, rate] + " a million")
 	var worst: float = 0.0
 	var missed: int = 0
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
@@ -902,15 +907,16 @@ func _check_ground_map(ground: Terrain) -> void:
 	var paint: ShaderMaterial = ground._paint
 	_expect(ground.ground_map != null and paint.get_shader_parameter(&"ground_on") == true
 			and paint.get_shader_parameter(&"ground_map") == ground.ground_map
-			and ground.ground_map.get_width() == SAMPLES,
+			and ground.ground_map.get_width() == COLUMNS
+			and ground.ground_map.get_height() == ROWS,
 			"the ground map, one pixel to every height, tells the sand where the rock lies")
 	pass
 
 # That a foot coming down on a dune's slip face sets the sand sliding, and on the flat does not.
 func _check_sand_slides(world: Overworld, ground: Terrain) -> void:
 	var flat: Vector2 = Vector2.INF
-	for z: int in range(-240, -120, 3):
-		for x: int in range(-60, 100, 3):
+	for z: int in range(roundi(ERG.z) - 120, roundi(ERG.z) + 120, 3):
+		for x: int in range(roundi(ERG.x) - 120, roundi(ERG.x) + 120, 3):
 			var laid: Color = ground.laid_at(float(x), float(z))
 			if laid.a > 0.95 and laid.r < 0.1 and laid.g < 0.05 and not flat.is_finite() \
 					and ground.slope_at(float(x), float(z)) < 3.0:
@@ -918,8 +924,8 @@ func _check_sand_slides(world: Overworld, ground: Terrain) -> void:
 	var marks: SandMarks = world.sand_marks
 	var slid: int = marks.slides
 	var face: Vector3 = Vector3.INF
-	for z: int in range(-240, -120, 2):
-		for x: int in range(-60, 100, 2):
+	for z: int in range(roundi(ERG.z) - 120, roundi(ERG.z) + 120, 2):
+		for x: int in range(roundi(ERG.x) - 120, roundi(ERG.x) + 120, 2):
 			if ground.slope_at(float(x), float(z)) > 30.0 \
 					and ground.laid_at(float(x), float(z)).r < 0.1 and not face.is_finite():
 				face = ground.ground_at(Vector3(float(x), 0.0, float(z)))
@@ -976,7 +982,7 @@ func _check_regions(ground: Terrain) -> void:
 func _check_patches(ground: Terrain) -> void:
 	var drawn: Vector2i = ground.drawn_patches()
 	print("patches drawn %d, over %d levels of detail" % [drawn.x, drawn.y])
-	_expect(drawn.x > 8 and drawn.x < 160 and drawn.y >= 4,
+	_expect(drawn.x > 8 and drawn.x < 200 and drawn.y >= 4,
 			"the ground is drawn in a few dozen patches of shrinking detail: %d over %d levels"
 			% [drawn.x, drawn.y])
 	pass
@@ -1006,6 +1012,22 @@ func _check_high_camera(world: Overworld, ground: Terrain) -> void:
 	world.camera.make_current()
 	eye.queue_free()
 	await _frames(2)
+	pass
+
+# That nowhere the party can walk, fall, wade or swim to is a fall they cannot climb back up: on a
+# grid every 2 m from the Tower's door (WalkReach), no cell they reach drops to a neighbour too far
+# down to walk or jump back up, onto land or into the sea, and none is a pit they cannot leave.
+func _check_no_ledges(world: Overworld, ground: Terrain) -> void:
+	var reach: WalkReach = WalkReach.survey(ground.samples(), ground.columns, ground.rows,
+			ground.extent().position, ground.pixel_size, 4,
+			world.sea.level - ground.global_position.y, DeepSeaGuard.DEPTH, Vector2(0.0, 32.0))
+	print("walked: %d cells reached, %d ledges onto land, %d into the sea, %.0f m2 trapped %s"
+			% [reach.reached, reach.ledges, reach.sea_ledges, reach.trapped_area(),
+			reach.worst_ledges + reach.worst])
+	_expect(reach.reached > 500000 and reach.ledges == 0 and reach.sea_ledges == 0
+			and reach.traps == 0, "nowhere on the map is a fall the party cannot climb back up, "
+			+ "nor a pit they cannot leave: %d ledges, %d over the sea, %.0f m2 trapped"
+			% [reach.ledges, reach.sea_ledges, reach.trapped_area()])
 	pass
 
 # That from the Tower the whole world can be seen: the camera draws past the far shore and the sea
@@ -1248,7 +1270,7 @@ func _check_pack_spots(world: Overworld) -> void:
 # Where the land meets the sea, walking out from the tower along a direction.
 func _waterline(world: Overworld, way: Vector3) -> Vector3:
 	var spot: Vector3 = Vector3.ZERO
-	while world.sea.depth_at(spot.x, spot.z) < 0.0 and spot.length() < 800.0:
+	while world.sea.depth_at(spot.x, spot.z) < 0.0 and spot.length() < 2000.0:
 		spot += way * 0.5
 	return world.terrain.ground_at(spot)
 

@@ -50,9 +50,9 @@ const CARDINAL_TINT: Color = Palette.DUSK
 
 # -------------------------------------------------------------------------------------------------
 
-@export var sheet_turn: float = 45.0
-@export var span: float = 2200.0
-@export var sheet_middle: Vector2 = Vector2(-428.0, 392.0)
+@export var sheet_turn: float = 0.0
+@export var span: float = 3456.0
+@export var sheet_middle: Vector2 = Vector2(-512.0, 0.0)
 @export var follow: bool = false
 @export var view_span: float = 400.0
 @export var circular: bool = false

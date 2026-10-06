@@ -235,6 +235,12 @@ place.
   `physics/3d/physics_engine` to "Jolt Physics" took 40% off the physics time of a heightmap
   world, with character movement unchanged. Projects made before 4.6 still say `DEFAULT`, which
   is Godot's own engine.
+- **Jolt builds only a square `HeightMapShape3D` quickly.** Any other shape falls back to being
+  built as a triangle mesh: a 1025 × 700 heightfield took 518 ms against 31 ms for 1025², and a
+  6657 × 3713 map took 138 s against under a second. Cut a rectangular heightmap into square tiles
+  (a power of two plus one samples a side, each sharing its edge samples with the next, padded
+  past the map's edge), each its own `CollisionShape3D` placed at its middle; `Image.blit_rect()`
+  cuts them without a loop.
 
 ## Rendering and drawing
 

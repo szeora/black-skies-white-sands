@@ -1185,7 +1185,8 @@ water. `walkers()` is still the party's people; `summoned()` and `companions()` 
 back and forth): a walker turns to the way it moves only at something like a walk
 (`Walker.TURN_FROM`, 0.75 m/s), never to a shove from the crowd or a shuffle into place; a
 `Companion` sets off only once its place is `SET_OFF` away and stops within `REST`, so it never
-flicks between walking and resting; and the stable's mounts turn smoothly, only on a real step,
+flicks between walking and resting, and turns toward its place only from `FACE_FROM` (0.5 m) out,
+so its place passing close by never swings it round; and the stable's mounts turn smoothly, only on a real step,
 and steer round the Tower along their ring with a pull back onto it rather than across an edge.
 The world probe counts the flicks of everyone as the party walks, stops and turns; the tower
 probe those of a mount brought round.
@@ -1604,22 +1605,14 @@ World (Node3D)
   or lifts a pin; the page's own keys zoom and show the whole map again (§17). The sheet is drawn as one textured polygon (the
   circle, or the page's rectangle) whose corners carry the sheet's coordinates, so turning,
   zooming and panning are all one mapping.
-  **The sheet is turned to the camera**, because the Eye looks along a 45° bearing and a north-up map
-  would send the player diagonally: it is rendered by an orthographic camera pitched −90° and yawed
-  to `WorldCamera.bearing`, with the moon's shadows off so the sheet carries no sun, `size` 2200 m
-  (the continent and a band of sea round it) at 2048², centred on `WorldMap.sheet_middle`
-  (−428, 392) — the continent's middle, not the tower. `WorldMap.sheet_turn` (45°),
-  `WorldMap.span` (2200 m) and `sheet_middle` repeat that same transform, so `to_pixels()` and `place_of()` convert
-  both ways and **right on the screen is right on the map**. Re-render it with a throwaway probe
-  whenever the ground or the night changes: **one shot** through a `SubViewport` holding only an
-  orthographic camera sharing the world (tiling it from several shots leaves seams, since the
-  shading moves with the camera), hiding whatever stands or is gathered (packs, relics, the party,
-  the dust), the HUD and the vignette, with the fog, SSAO, glow
-  and shadows off, every water's glitter, gloss, sheen, sky, stars, wind and swell at 0 (from straight above,
-  the moon's reflection covers a quarter of the sea, and ripples would freeze into the picture),
-  and every Scatter cell within reach filled first: the sheet shows the relief, the tower, the rock
-  and the canopy, and the marks carry the rest. Today's placeholder sheet also has thick life
-  tinted a little greener in the picture afterwards, so the forest and the mountains' valleys read
+  **The sheet is painted by the placeholder's generator**, north up (`WorldMap.sheet_turn` 0°):
+  a shaded picture of the finished ground from above (`_write_sheet()`, `_seen_from_above()`), the
+  sea darkening with depth, rivers and pools as water, white sand, grey rock, grass and soil lit
+  from the north-west, 2048² over `WorldMap.span` (3456 m) round `WorldMap.sheet_middle`
+  (−512, 0), the map's middle. It is written with the heights, so it never falls behind the
+  ground, and needs no window; the old sheet was rendered from above in the game itself, which
+  only a windowed run can do, so a real map from World Creator wants either that again or the
+  generator's painting pointed at its files.
   at a glance. The world feeds it every frame
   (`Overworld._map_marks()`): the Tower, every pack, every relic still out there, and the party.
   The same control fills the **Map page** of the pause menu, where `pinning` is on: clicking the
@@ -1733,30 +1726,60 @@ whatever the Ground layer holds.
 ## 15a. The terrain — `world/terrain/`
 
 **The ground is one heightmap.** `Terrain` (`world/terrain/terrain.gd`, `terrain.tscn`) builds
-everything from its `heightmap`: a float EXR in metres, `world/terrain/height.exr`, **4097 × 4097
-samples at `pixel_size` 0.5 m** today (2048 m a side), centred on the `Terrain` node, which stands at
-(−384, 0, 384) so the file covers the continent rather than a square round the tower. What makes a
+everything from its `heightmap`: a float EXR in metres, `world/terrain/height.exr`, **6657 × 3713
+samples at `pixel_size` 0.5 m** today (3328 × 1856 m), centred on the `Terrain` node, which stands at
+(−512, 0, 0) so the file covers the continent rather than a square round the tower. What makes a
 good one — format, orientation, the rules the game relies on, and how to export from Blender or a
 terrain tool — is `documents/TERRAIN.md`, written for Roberto. The placeholder continent is
 written into that same file by `world/terrain/placeholder_world.gd`, so replacing it is replacing
 files.
 
-**The placeholder continent** is laid out in the camera's frame (`u` right on the screen, `v` up
-it; world x = (u − v)/√2, z = (−u − v)/√2), three regions melted into one coast (a smooth union,
-`UNION` 140 m, cut by coves): **the white desert** round the tower (`DESERT_RADII` 390 × 320 m,
-twice the old island's width) with dune fields and crescent dunes mostly toward the right, four
-dry lakes crusted with salt, seven pools and six clusters of rock formations; **the mountains**
-off to its left (`RANGE_MIDDLE`), foothills rising to peaks of about 62 m, cut by **valleys**
-along three trails and their connectors — a flat floor 22 m wide (`VALLEY_HALF`), graded at most
-0.08, with a packed-dirt path 3.6 m wide down its middle (`PATH_HALF`) and grassy verges either
-side — that open every hundred metres or so into seven round basins 60 to 68 m across, two of
-them holding tarns; and **the forest** (`WOODS_MIDDLE`, 430 × 560 m) wrapping round the
-mountains' far end, low hills of lush soil (`WOODS_LIFE` 0.78), and two rivers (trails there are narrow, `TRAIL_HALF`, the floor a valley's only in the
-mountains). **The valleys' walls are gentle and capped**: from the floor they ramp up over
-`RANGE_WALL` (26 m) to at most `WALL_CAP` (7 m) above it, then rise no steeper than `WALL_SLOPE`
-(0.55, about 29°) toward the peaks, and crags stand at least `CRAG_CLEAR` (36 m) off a path, so
-walking a valley is never walking a slot between cliffs. The first cut (5 m trails between walls
-capped at 10 m and 40°) read, in Roberto's words, as a mess with hardly a path worth taking.
+**The placeholder continent** is laid out north up (`u` east, `v` north; world x = u, z = −v), three
+regions melted into one coast (a smooth union, `UNION` 140 m, cut by coves): **the white desert**
+round the tower (`DESERT_RADII` 780 × 640 m, twice the width it had, Roberto, October 2026) with
+dunes 80 m apart rising from about a metre near the tower to ±4 m, taller toward the east, fields
+of big dunes to about 30 m and flats of crescent dunes to 9 m, every dune easing out over the last
+`SHORE_DUNES` before the sea so the sand runs down as a beach about 120 m wide; four dry lakes
+crusted with salt, seven pools and six clusters of rock formations; **the mountains** to its west
+(`RANGE_MIDDLE`), foothills of 24 m rising to massifs (`PEAK` 200, which the slope cap and the
+trails' walls hold to about 75 m: ground between two trails 150 m apart can rise no more than
+about 60 m over them at a walkable slope), cut by **valleys** along three trails and their connectors — a flat
+floor 22 m wide (`VALLEY_HALF`), graded at most 0.08, with a packed-dirt path 3.6 m wide down its
+middle (`PATH_HALF`) and grassy verges either side — that open every hundred metres or so into
+seven round basins 60 to 68 m across (their floors weighing `BASIN_HOLD` times a trail's, so no
+trail crossing one tilts it), two of them holding tarns; and **the forest** (`WOODS_MIDDLE`,
+430 × 560 m) wrapping round the mountains' far end, hills of 16 m on a 10 m base, lush soil
+(`WOODS_LIFE` 0.78), and two rivers (trails there are narrow, `TRAIL_HALF`, the floor a valley's
+only in the mountains). The layout was first drawn in the fixed camera's 45° frame, which wasted
+half the square heightmap; north up, the map is a rectangle 1.4 times the old one's samples for a
+desert four times the area. **The valleys' walls are gentle and capped**: from the floor they ramp
+up over `RANGE_WALL` (26 m) to at most `WALL_CAP` (7 m) above it, then rise no steeper than
+`WALL_SLOPE` (0.55, about 29°) toward the peaks, and crags stand at least `CRAG_CLEAR` (36 m) off
+a path, so walking a valley is never walking a slot between cliffs. The first cut (5 m trails
+between walls capped at 10 m and 40°) read, in Roberto's words, as a mess with hardly a path worth
+taking. **A trail's bed follows the land's lower
+envelope** (`_trail_beds()`: averaged along it but never above the land, a cove's beach
+included, then lowered wherever it would climb or fall steeper than its grade), so it runs in a
+cutting through a rise and never along an embankment over a dip, which the cap would leave a
+narrow ridge.
+**No slope on land is steeper than `CAP_SLOPE` (0.8, 39°)** (Roberto, October 2026: no abrupt
+falls a walker cannot climb back up). Once the bands are built, the master caps the whole map
+(`_cap_slopes()`): the land beside a trail's bed is raised wherever it lies lower than that slope
+allows (so no bed runs along a drop), then whatever stands steeper over the ground round it is
+lowered — each a cone of that slope found by two sweeps over the map (`_sweep_cone()`, as a
+distance field is; about 8 s). Under the sea it reads the ground no lower than `CAP_UNDER` (2 m)
+under the surface, so the coast comes down to the water no steeper either. The water is then
+settled into what the cap left (`_settle_water()`): every river's water stands under the lowest
+ground within `RIVER_DRAWN` (11.5 m, where the River node draws it) that is not its own channel,
+less its lip, never rising downstream and smoothed; every pool's under its lowest rim; their beds
+and bowls are dug again under the new water, and the map is capped once more. The terrain probe
+holds the result to it: from the Tower's door, on a 2 m grid (`tests/walk_reach.gd`, `WalkReach`),
+walking up to 45° or a jump's height, falling and swimming short of the deep, **no reachable cell
+drops to a neighbour it could not climb back up to, onto land or into the sea, and none is a pit**
+(the map before had about 15 km of such ledges). Only the rock meshes stand sheer. The crags and
+sea cliffs, which once stood on faces steeper than 1, now stand on the cap's faces
+(`CRAG_STEEP` 0.6 every `CRAG_STEP` 40 m, `COAST_STEEP` 0.55 every `SEA_CLIFF_STEP` 28 m), about
+350 meshes in all.
 **The continent stands high over the sea on rocky sides** (Roberto's call, after the Amalfi
 Coast): the sea lies at `SEA_LEVEL` −11 m, well under the land, and everywhere but the desert the
 coast is a rocky side (`_coast()`, `_cliffy()`): the land rounds over a shoulder `SHOULDER` 12 m
@@ -1765,7 +1788,8 @@ slope gradually outside the mountains, `_finish_row()`), into a face whose run i
 its height (at least `CLIFF_LEAST` 6 m tall) down to deep water at its foot, with limestone faces
 stood along it as meshes (`_stand_sea_cliffs()`). **The land comes down to the sea only where
 sand meets it**: all along the desert, and in the coves the coast cuts in and wherever a river
-reaches the sea, as a beach rising no steeper than `BEACH_GRADE` (0.2) from a 7 m low beach, of
+reaches the sea, as a beach rising no steeper than `BEACH_GRADE` (0.1) from a 14 m low beach, and
+running at most `BEACH_MOST` (240 m) inland, twice the width it had (Roberto, October 2026), of
 pale pebbles outside the desert. **Beds never step**: a trail meeting another takes that one's bed at the joint (`_joined_beds()`,
 within `JOIN_REACH`), and wherever two beds lie near each other they are blended by nearness
 (`BED_SOFT`, 7 m) rather than cut over at the halfway line — the cut-over raised a sheer wall
@@ -1778,8 +1802,9 @@ try, levelled from its spring, put the forest's water 14 m over ground 3 m high.
 pools it dug and the middle of every basin, for `overworld.tscn` to place the pools and the
 golems. **It runs as ten processes**: GDScript threads contend so badly that ten threads ran no
 faster than two, so the master hands each copy of itself a band of rows (`BANDS`, parts under
-`user://world_parts`) and puts the parts together, about 45 s on this machine (165 s in one
-process).
+`user://world_parts`) and puts the parts together, then, once the slopes are capped, writes the
+whole map back (`whole.bin`) and hands the bands out again to work the rock out from the capped
+slopes (`--finish=`), about two minutes on this machine in all.
 
 **The ground map.** Beside the heightmap lies `world/terrain/ground.png` (`Terrain.ground_map`), an
 image of the same size saying what covers the ground: **red is rock** whatever the slope, **green
@@ -1873,10 +1898,14 @@ come, free scans and kit models stand in (`Outcrops` and `Scatter`, below).
   is why a far patch drawn in 4 m cells still shades its dunes and cliffs sharply. Patches out of
   the camera's view (with a 24 m margin for shadows cast into it) are not drawn: about 60 in the
   exploration view, measured.
-- **The collision** is one `StaticBody3D` holding a `HeightMapShape3D`, in the group `sand` (for
-  footfalls) on physics layer **6, Ground**. A heightfield's samples are one unit apart, so its
-  heights are divided by the pixel size and the shape scaled back up — in one call,
-  `update_map_data_from_image()`, rather than a loop over 1.4 million heights.
+- **The collision** is one `StaticBody3D` holding **square `HeightMapShape3D` tiles** of
+  `COLLISION_TILE` (1024) samples between edges, each sharing its edge samples with the next and
+  those past the map's edge standing at its lowest (`_tile_hull()`), in the group `sand` (for
+  footfalls) on physics layer **6, Ground**. Jolt builds a square heightfield in a fraction of the
+  time it takes over any other shape, which it falls back to building as a mesh: the 6657 × 3713
+  map as one shape took 138 s, as 28 tiles under a second (1025² alone: 31 ms; 1025 × 700:
+  518 ms). A heightfield's samples are one unit apart, so its heights are divided by the pixel size
+  and the shape scaled back up — in one call, `update_map_data_from_image()`.
 - **The queries** — `height_at()`, `ground_at()`, `mean_height()`, `unevenness()`, `steepest_under()`,
   `lowest_under()`, `contour()` — read the same heights bilinearly on the CPU.
 
@@ -2591,15 +2620,16 @@ what it is on. The title shows it for Load Game, with a Back; the System page's 
 the night (`world/night.tscn`), the terrain, the rock formations, the sea, the pools and rivers
 and the tower, the same pieces the overworld stands on — the folk probe checks every one of them
 against `overworld.tscn`, so the view can never be of a world that has since changed. The camera
-sits behind a crag of the mountains' spur at `Title.overlook` (−212, 256), the ledge a scan of the
-desert's rim picked for dropping a good 15 m toward the open sand, 32 m back, 18 m to the right and
+sits behind a spur of the mountains' desert side at `Title.overlook` (−761, 222), the crest a scan
+picked for falling 14 m over the next 20 toward the open sand, 32 m back, 18 m to the right and
 13 m up, looking out over the desert toward its middle; **the party of the run last played**
 (`SaveManager.latest()`, the newest save that still loads; with no save, the party a new run
 starts with) stands small on the crag in the bottom left, **all looking out over the desert,
 away from the camera**. **The Dreamer stands at the very tip of the ledge** (`_ledge()`): of every
 spot within `TIP_REACH` of the overlook that is a brink the way the party looks (`_is_brink()`:
-ground level with the step behind it, falling away steeper than can be stood on the next step out
-and still falling a look beyond), the highest, stood `TIP_MARGIN` back from. **The rest stand
+ground level with the step behind it, falling away steeper than `TIP_FALL` (0.6) the next step out
+— no slope on the land is sheer, so the edge is the crest of the steepest there is — and still
+falling a look beyond), the highest, stood `TIP_MARGIN` back from. **The rest stand
 behind in the diamond they march in out in the world** (`PlayerBody.slot_behind()`, the one
 formation, which `slot_for()` reads too), each in its resting pose — as far as the ledge and the
 view allow (`_follower_spot()`): a follower whose place is off the ledge (more than `TIP_LEVEL`
@@ -3005,12 +3035,12 @@ Every number here exists to be overwritten.
 | The deep sea's guard | Hunts over sea deeper than 17 m; strikes after 4 s; circles from 10 m in to 5 m; sinks away twice as fast |
 | A pack | Sees 12 m in a 120° cone; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; touches at 1.6 m; figures in a wedge 2 m apart |
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
-| The continent / the Tower | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / round, its wall 20 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick, four doorways 4.8 m wide and 7 m high, stairs at 34° a landing of 15° apart, the lift at 10 m/s easing over its last 3 m |
+| The continent / the Tower | About 2.9 km across, in a 3328 × 1856 m heightmap offset (−512, 0) / round, its wall 20 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick, four doorways 4.8 m wide and 7 m high, stairs at 34° a landing of 15° apart, the lift at 10 m/s easing over its last 3 m |
 | Exploration camera | 14° over the horizon, 45° around to start, 10 m back (4 m at the lowest tilt, a quarter longer looking down, a fifth longer mounted), FOV 55°, looking 2.2 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.2 m ball swept from the leader's head (1.6 m over their feet), drawn in against anything solid at once and let out at 2 a second, looking 2.2 m over their feet at full reach and at their head as it comes in, the leader faded only under 0.2 m, never under water by 0.25 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; depth fog from 60 m to 4 km, 0.6 at most, the cameras drawing 16 km and the sea 20 km out; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
 | The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |
-| The placeholder continent | 4097 × 4097 samples at 0.5 m, down to −30 m, in the camera's frame. **Coast**: one smooth union (140 m) of three regions, wandering ±22 m with ±12 m bays and 34 m coves, the sea at −11 m; outside the desert a rocky side save in the coves (where the cove noise is under about −0.2) and within 60–130 m of a river's mouth: a 12 m shoulder dropping 0.3 of the height, a face running 0.45 of its height (at least 6 m tall), limestone faces every 16 m along it; a beach of a 7 m low beach rising 0.6 m and a high beach no steeper than 0.2; a shelf 3 to 30 m wide easing down to 0.9 m deep, a 12 to 40 m drop-off to 8 m, the seabed 19 m under the sea 45 m further. **Desert**: an ellipse 390 × 320 m round (60, 0); a flat plaza 16 m round the tower easing into the dunes over 20 m; sharp-crested dunes 28 m apart (a 17 m cross-set at 0.35), ±0.35 m near the tower rising to ±1.1 m; five fields of big dunes to 8 m and three flats of crescent dunes to 4.5 m, most toward the right; four dry lakes at −0.5 m crusted with salt; seven pools; a river 12 m wide from a spring to the south coast; six clusters of rock meshes, mains 12–22 m in radius and 10–18 m tall, each on a mound of fallen rock. **Mountains**: an ellipse 380 × 330 m round (−620, 0); foothills 14 m rising to peaks of 62 m; valleys along three trails and their connectors, floors 22 m wide graded at most 0.08, a 3.6 m path down the middle and grass on the floor (life 0.66, earth 0.46, path 0.3), opening into seven basins 60–68 m across (two holding tarns); the walls ramping over 26 m to at most 7 m above the floor, then no steeper than 0.55; crags every 18 m on faces steeper than 1, kept 36 m off the paths. **Forest**: an ellipse 430 × 560 m round (−1090, 0); hills to 9 m on a 6 m base, life 0.78; two rivers 10–12 m wide. **Rivers**: water 1.2 m under the lowest land near the course (0.5 m in the desert), never rising downstream, smoothed 8 times; 1.25 m deep, 0.5 m at the mouth, banks 0.45 m over the water; an outfall easing over 60 m into the sea; a course point every step where the water falls 0.25 m. **Regions** warped 80 m, blended over 35 m |
+| The placeholder continent | 6657 × 3713 samples at 0.5 m, down to −30 m, north up; every slope on land at most 0.8 (39°), the land beside a trail's bed raised to it first and the water settled after. **Coast**: one smooth union (140 m) of three regions, wandering ±22 m with ±12 m bays and 34 m coves, the sea at −11 m; outside the desert a rocky side save in the coves (where the cove noise is under about −0.2) and within 60–130 m of a river's mouth, capped to the slope, limestone faces every 28 m along it where it falls steeper than 0.55; a beach of a 14 m low beach rising 0.6 m and a high beach no steeper than 0.1, at most 240 m inland; a shelf 3 to 38 m wide easing down to 0.9 m deep, a 12 to 40 m drop-off to 8 m, the seabed 19 m under the sea 45 m further. **Desert**: an ellipse 780 × 640 m round (120, 0); a flat plaza 40 m round the tower easing into the dunes over 60 m; sharp-crested dunes 80 m apart (a 48 m cross-set at 0.35), ±1 m near the tower rising to ±4 m, half again toward the east; five fields of big dunes to 32 m, 200 m apart, and three flats of crescent dunes to 9 m, every dune easing out between 80 and 280 m from the shore; four dry lakes at −0.5 m crusted with salt; seven pools; a river 12 m wide from a spring to the south coast; six clusters of rock meshes, mains 18–33 m in radius and 15–27 m tall, each on a mound of fallen rock. **Mountains**: an ellipse 380 × 330 m round (−950, 0); foothills 24 m rising to massifs of up to 200 m held to about 75; valleys along three trails and their connectors, floors 22 m wide graded at most 0.08 and never above the land, a 3.6 m path down the middle and grass on the floor (life 0.66, earth 0.46, path 0.3), opening into seven basins 60–68 m across (two holding tarns); the walls ramping over 26 m to at most 7 m above the floor, then no steeper than 0.55; crags every 40 m on faces steeper than 0.6, kept 36 m off the paths. **Forest**: an ellipse 430 × 560 m round (−1420, 0); hills to 16 m on a 10 m base, life 0.78; two rivers 10–12 m wide. **Rivers**: water 1.2 m under the lowest land near the course (0.5 m in the desert), never rising downstream, smoothed 8 times, then settled under every bank within 11.5 m; 1.25 m deep, 0.5 m at the mouth, banks 0.45 m over the water; an outfall easing over 60 m into the sea; a course point every step where the water falls 0.25 m, each at the lowest water up to the next. **Regions** warped 80 m, blended over 35 m |
 | The sea | Level −11 m; waves 0.4 m tall offshore every 7 s, breaking past 0.78 of the depth, their timing wandering along the shore over about 50 m; run-up 0.12 m |
 | The water's look | Clear, dimming 0.3 / 0.14 / 0.09 a metre (red, green, blue) along the moonlight's path down (0.6 of the depth) and the eye's back up; reflects at least 60% of what the trace finds; the sky at 0.6, its stars at 1.2 out to 90 m and fading by 320 m; caustics at 0.12 down to 1.5 m; foam blotches from 30 cm across down to a few centimetres, bubbles 12 cm; foam dragged 1.6 m up and back; a cross-train of waves at 0.45 rad, 1.31 × as often and half as high; the sand glistens for 1.5 s after a wave drains, stays soaked over about 9 s and keeps a line of foam over about 3.5 s |
 | The surf | A crash on anyone 5 cm to 1.6 m deep as a crest arrives: up to 64 drops at up to 3.2 m/s, a 0.7 m ring; heard from a quarter force; on rock rising steeper than 0.6, 1.4 times higher; along the shore a spot every 8 m within 36 m of the camera, three voices, at 0.7 of the force |
@@ -3045,7 +3075,7 @@ Every number here exists to be overwritten.
 | Experience per level | `100 × level`, capped at level 10; the second archetype at level 5 |
 | Gear value | 24 each |
 | Party / save slots / ring tiers | 4 / 3 / 5 |
-| Title ledge | The tip searched within 8 m of the overlook on a 0.5 m grid: a spot level with a 0.25 m step behind it, falling more than 45° the next step out and 2 m within 2 m; the Dreamer 0.5 m back from it; a follower within 1.5 m of the Dreamer's height and 0.75 m clear of the camera's line to them |
+| Title ledge | The tip searched within 8 m of the overlook on a 0.5 m grid: a spot level with a 0.25 m step behind it, falling more than 0.6 the next step out and 1.2 m within 2 m; the Dreamer 0.5 m back from it; a follower within 1.5 m of the Dreamer's height and 0.75 m clear of the camera's line to them |
 | Title lettering | Cinzel Black at 0.115 of screen height, 0.014 gap each side of the horizon |
 
 ---
@@ -3543,8 +3573,8 @@ assets/      fonts/       Spectral (Regular, SemiBold, Italic)  Zilla Slab (Bold
                           portraits/    the sixteen companions who have art, player_male
                                         player_female (_portrait.png)
                           placeholder/  face_ally.png  face_husk.png  face_wraith.png
-                                        world_map.png (the aerial sheet, re-rendered from
-                                        overworld.tscn)
+                                        world_map.png (the aerial sheet, painted by
+                                        placeholder_world.gd)
 documents/   GAME.md (the design)  RPG (Obsolete).md (the design before it, for reference)
              CHARACTERS.md (the companions)  KITS.md (today's kits and the draft of the rest)
              ARCHITECTURE.md  ROADMAP.md
