@@ -1778,7 +1778,13 @@ under the surface, so the coast comes down to the water no steeper either. The w
 settled into what the cap left (`_settle_water()`): every river's water stands under the lowest
 ground within `RIVER_DRAWN` (11.5 m, where the River node draws it) that is not its own channel,
 less its lip, never rising downstream and smoothed; every pool's under its lowest rim; their beds
-and bowls are dug again under the new water, and the map is capped once more. The terrain probe
+and bowls are dug again under the new water, their **banks laid back** no steeper than
+`BANK_GRADE` (0.3: a pool's beyond a flat apron, a river's for `RIVER_RAMP`, 18 m, but never into
+a pool's apron, `POOL_KEEP`, so no river pulls a pool's water down), and the map is capped once
+more; then, since capping round what was dug can lower a bank under its water again, the water is
+settled a second time (`SETTLE_ROUNDS`), its beds and bowls alone dug under it and the map capped
+round them, which only brings a bank down toward its own water's level. Without the laid-back
+banks a pool settled metres down sat in a crater of the cap's slope and a river in a trench. The terrain probe
 holds the result to it: from the Tower's door, on a 2 m grid (`tests/walk_reach.gd`, `WalkReach`),
 walking up to 45° or a jump's height, falling and swimming short of the deep, **no reachable cell
 drops to a neighbour it could not climb back up to, onto land or into the sea, and none is a pit**

@@ -190,6 +190,11 @@ const LOBES_LEAST: int = 2
 const LOBES_MOST: int = 4
 const POOL_ABOVE_SEA: float = 0.2
 const POOL_MARGIN: float = 1.0
+const BANK_GRADE: float = 0.3
+const RIVER_RAMP: float = 18.0
+const SETTLE_ROUNDS: int = 2
+const POOL_KEEP: float = 16.0
+const BANK_REACH: float = 48.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -1126,14 +1131,18 @@ func _cap_slopes(spare_beds: bool) -> void:
 # pool's rim under it: every river's water stands no higher than its lower bank allows (less its
 # lip), never rising on the way down, and every pool's no higher than its lowest rim; their beds
 # and bowls are dug again under the new water; and the slopes are capped once more round what was
-# dug, the trails' beds with them now that the land beside them has been raised.
+# dug, the trails' beds with them now that the land beside them has been raised. Capping round what
+# was dug, and one water's banks laid back into another's, can lower a bank under its water again,
+# so the water is settled again (`SETTLE_ROUNDS` in all), its beds and bowls alone dug under it
+# and the slopes capped round them, which only brings a bank down toward its water's own level.
 func _settle_water() -> void:
-	for index: int in range(_courses.size()):
-		_settle_river(index)
-	for index: int in range(_pools.size()):
-		_settle_pool(index)
-	_dig_again()
-	_cap_slopes(false)
+	for round_index: int in range(SETTLE_ROUNDS):
+		for index: int in range(_courses.size()):
+			_settle_river(index)
+		for index: int in range(_pools.size()):
+			_settle_pool(index)
+		_dig_again(round_index == 0)
+		_cap_slopes(false)
 	pass
 
 # Lowers one river's water to its banks, point by point down its course: at each, under the
@@ -1190,13 +1199,14 @@ func _settle_pool(index: int) -> void:
 	_pool_levels[index] = minf(_pool_levels[index], lowest - POOL_LIP)
 	pass
 
-# Digs every river's bed and every pool's bowl again under its settled water, only ever lowering
-# the ground: the rivers wherever the nearest cell of their field says one runs close, each pool
-# over the patch round it.
-func _dig_again() -> void:
+# Digs every river's bed and every pool's bowl again under its settled water and, with `banks`,
+# lays its banks back from it no steeper than `BANK_GRADE`, only ever lowering the ground, so no
+# water lies in a pit or a trench of the cap's slope: the rivers wherever the nearest cell of
+# their field says one runs within reach, each pool over the patch round it.
+func _dig_again(banks: bool) -> void:
 	var corner: Vector2 = _corner()
 	var cell_share: float = PIXEL / FIELD_CELL
-	var near: float = RIVER_HALVES.max() + 1.0
+	var near: float = RIVER_HALVES.max() + RIVER_BANK + (RIVER_RAMP if banks else 0.0)
 	for row: int in range(ROWS):
 		var field_row: int = mini(roundi(float(row) * cell_share), _field_rows - 1) * _field_columns
 		for column: int in range(COLUMNS):
@@ -1204,10 +1214,11 @@ func _dig_again() -> void:
 			if _river_gap[cell] < near:
 				var spot: Vector2 = corner + Vector2(float(column), float(row)) * PIXEL
 				var index: int = row * COLUMNS + column
-				_heights[index] = minf(_heights[index], _river_bed(spot))
+				_heights[index] = minf(_heights[index], _river_bed(spot,
+						banks and not _by_a_pool(spot)))
 	for pool: int in range(_pools.size()):
 		var middle: Vector2 = Vector2(_pools[pool].x, _pools[pool].y)
-		var reach: Vector2 = Vector2.ONE * _pool_reach[pool]
+		var reach: Vector2 = Vector2.ONE * (_pool_reach[pool] + APRON_FLAT + BANK_REACH)
 		var first: Vector2i = Vector2i(((middle - reach - corner) / PIXEL).floor()).clamp(
 				Vector2i.ZERO, Vector2i(COLUMNS - 1, ROWS - 1))
 		var last: Vector2i = Vector2i(((middle + reach - corner) / PIXEL).ceil()).clamp(
@@ -1216,28 +1227,46 @@ func _dig_again() -> void:
 			for column: int in range(first.x, last.x + 1):
 				var spot: Vector2 = corner + Vector2(float(column), float(row)) * PIXEL
 				var index: int = row * COLUMNS + column
-				_heights[index] = minf(_heights[index], _pool_bowl(spot, pool))
+				_heights[index] = minf(_heights[index], _pool_bowl(spot, pool, banks))
 	pass
 
-# The deepest the ground may stand at a spot under a river's settled water: its bed, rounded
-# across; nothing away from its water.
-func _river_bed(spot: Vector2) -> float:
+# The highest the ground may stand at a spot by a river's settled water: its bed under the water,
+# rounded across, and with `banks`, past its bank, a slope rising from a lip over the water no
+# steeper than `BANK_GRADE` for `RIVER_RAMP`; nothing past its mouth or beyond.
+func _river_bed(spot: Vector2, banks: bool) -> float:
 	var gap: float = _read_field(_river_gap, spot)
 	var index: int = roundi(_river_id[_field_index(spot)])
 	var travelled: float = _read_field(_river_along, spot)
 	var half: float = lerpf(1.5, RIVER_HALVES[index], smoothstep(0.0, RIVER_SPRING, travelled))
-	if gap >= half or travelled >= _mouths[index] + RIVER_PAST_COAST:
+	if travelled >= _mouths[index] + RIVER_PAST_COAST:
 		return INF
+	var water: float = _river_surface(index, travelled)
+	if gap >= half:
+		if not banks or gap > half + RIVER_BANK + RIVER_RAMP:
+			return INF
+		return water + RIVER_LIP + maxf(gap - half - RIVER_BANK, 0.0) * BANK_GRADE
 	var across: float = gap / half
-	return _river_surface(index, travelled) - _river_depth(index, travelled) \
-			* (1.0 - across * across)
+	return water - _river_depth(index, travelled) * (1.0 - across * across)
 
-# The deepest the ground may stand at a spot under a pool's settled water: its bowl; nothing
-# outside its shore.
-func _pool_bowl(spot: Vector2, index: int) -> float:
+# Whether a spot lies within a pool's apron and the slope round it, which a river's banks are not
+# laid back into, so no river lowers a pool's rim and pulls its water down.
+func _by_a_pool(spot: Vector2) -> bool:
+	for index: int in range(_pools.size()):
+		var pool: Vector4 = _pools[index]
+		var reach: float = _pool_reach[index] + APRON_FLAT + POOL_KEEP
+		if spot.distance_squared_to(Vector2(pool.x, pool.y)) < reach * reach:
+			return true
+	return false
+
+# The highest the ground may stand at a spot by a pool's settled water: its bowl under the water,
+# and with `banks`, outside it, a flat apron at its lip (`APRON_FLAT`), then a slope no steeper
+# than `BANK_GRADE`.
+func _pool_bowl(spot: Vector2, index: int, banks: bool) -> float:
 	var inside: float = _pool_inside(spot, index)
 	if inside <= 0.0:
-		return INF
+		if not banks:
+			return INF
+		return _pool_levels[index] + POOL_LIP + maxf(-inside - APRON_FLAT, 0.0) * BANK_GRADE
 	var pool: Vector4 = _pools[index]
 	var share: float = clampf(inside / (pool.z * POOL_BOWL), 0.0, 1.0)
 	var level: float = _pool_levels[index]
