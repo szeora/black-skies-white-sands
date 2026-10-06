@@ -1280,6 +1280,12 @@ portrait and a difficulty; `Character.dreamer()` makes the player — race Dream
 | `found`, `cleared: Array[StringName]` | Relic and pack keys already dealt with |
 | `abroad: bool`, `spot: Vector2` | Whether the PlayerBody is out in the desert, and where (x and z on the sand, in metres) |
 | `pins: Array[Vector2]` | The marks the player has set on the Map page, in the same world metres |
+| `flags`, `quests: Dictionary[StringName, int]` | The story's own record: a number a key (`flag()`, `set_flag()`), and the stage each quest has reached, only ever forward (`quest_stage()`, `advance_quest()`); nothing sets them yet — the quest-gated keepers and the dialogue will |
+
+**It says what changed as it changes**: its mutators emit typed signals — `party_changed`,
+`bag_changed`, `tower_raised(level)`, `relic_found(key)`, `encounter_cleared(key)`,
+`flag_set(key, value)`, `quest_advanced(key, stage)` — so a screen or a system listens rather
+than being told by whoever made the change (the world HUD repaints the Sora on `bag_changed`).
 
 **Levelling is the party's and synchronised** (GAME.md, Progression). `party_level()` (and
 `level_for()` for any sum, which the result screen's bar reads as it fills) turns the

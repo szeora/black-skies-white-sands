@@ -37,9 +37,12 @@ var _cue_text: String = ""
 # METHODS
 # =================================================================================================
 
-# Binds the HUD to the run and paints it.
+# Binds the HUD to the run, repainting the Sora whenever the bag changes, and paints it.
 func setup(save_data: SaveData) -> void:
+	if _save_data != null and _save_data.bag_changed.is_connected(refresh):
+		_save_data.bag_changed.disconnect(refresh)
 	_save_data = save_data
+	_save_data.bag_changed.connect(refresh)
 	refresh()
 	pass
 

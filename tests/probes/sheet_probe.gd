@@ -22,6 +22,7 @@ func _ready() -> void:
 	_check_sheets()
 	_check_origin()
 	_check_save()
+	_check_save_signals()
 	_check_versions()
 	_check_backup()
 	_check_journeys()
@@ -154,6 +155,8 @@ func _check_save() -> void:
 	naeve.reborn(kinds[2], GameState.archetypes(kinds[2])[5])
 	run.enlist(run.member(&"ur"), false)
 	run.play_time = 125.5
+	run.set_flag(&"probe_door", 3)
+	run.advance_quest(&"probe_quest", 2)
 	var before: String = _sketch(run)
 	var made: SaveEntry = GameState.save_game()
 	_expect(made != null and made.kind == SaveEntry.Kind.MANUAL and not run.journey.is_empty()
@@ -181,6 +184,29 @@ func _check_save() -> void:
 	_expect(SaveManager.entries(made.journey).is_empty()
 			and not DirAccess.dir_exists_absolute(SaveManager.FOLDER.path_join(made.journey)),
 			"deleting a journey takes every save and the folder")
+	pass
+
+# That a run says what changed as it changes: its party, its bag, its Tower, a flag and a quest,
+# each once, and a quest never back.
+func _check_save_signals() -> void:
+	var run: SaveData = GameState.new_run()
+	var heard: Dictionary[String, int] = {}
+	for called: String in ["party_changed", "bag_changed", "tower_raised", "flag_set",
+			"quest_advanced"]:
+		run.connect(called, func(_first: Variant = null, _second: Variant = null) -> void:
+				heard[called] = heard.get(called, 0) + 1)
+	run.inventory.currency = 1000
+	run.raise_tower()
+	run.enlist(run.roster[1], false)
+	run.set_flag(&"probe_door", 1)
+	run.set_flag(&"probe_door", 1)
+	run.advance_quest(&"probe_quest", 2)
+	var back: bool = run.advance_quest(&"probe_quest", 1)
+	print("heard: %s" % heard)
+	_expect(heard.get("party_changed", 0) == 1 and heard.get("bag_changed", 0) == 1
+			and heard.get("tower_raised", 0) == 1 and heard.get("flag_set", 0) == 1
+			and heard.get("quest_advanced", 0) == 1 and not back and run.quest_stage(
+			&"probe_quest") == 2, "a run says what changed as it changes, once a change")
 	pass
 
 # That only a save of the game's own version loads: one from before it and one from after it are
@@ -348,7 +374,7 @@ func _check_new_roster() -> void:
 
 # A run flattened to one string, so two runs can be compared for equality.
 func _sketch(run: SaveData) -> String:
-	var bits: PackedStringArray = ["x%d" % run.experience]
+	var bits: PackedStringArray = ["x%d" % run.experience, str(run.flags), str(run.quests)]
 	for one: Character in run.roster:
 		var marks: PackedStringArray = []
 		for scar: Scar in one.scars:

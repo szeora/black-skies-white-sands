@@ -316,7 +316,16 @@ func _pack(save_data: SaveData) -> Dictionary:
 		"pins": _pack_pins(save_data.map_pins),
 		"inventory": _pack_items(save_data.inventory.items),
 		"roster": roll,
+		"flags": _pack_counts(save_data.flags),
+		"quests": _pack_counts(save_data.quests),
 	}
+
+# Numbers kept under keys as a plain dictionary of strings to numbers.
+func _pack_counts(kept: Dictionary[StringName, int]) -> Dictionary:
+	var packed: Dictionary = {}
+	for key: StringName in kept:
+		packed[String(key)] = kept[key]
+	return packed
 
 # Map pins as pairs of floats, since JSON has no Vector2.
 func _pack_pins(stuck: Array[Vector2]) -> Array:
@@ -427,6 +436,8 @@ func _unpack(given: Dictionary) -> SaveData:
 	for key: Variant in raw.get("cleared", []):
 		kept_clear.append(StringName(str(key)))
 	made.encounters_cleared = kept_clear
+	made.flags = _unpack_counts(raw.get("flags", {}))
+	made.quests = _unpack_counts(raw.get("quests", {}))
 	var roll: Array[Character] = []
 	for entry: Variant in raw.get("roster", []):
 		var one: Character = _unpack_record(entry as Dictionary)
@@ -434,6 +445,14 @@ func _unpack(given: Dictionary) -> SaveData:
 			roll.append(one)
 	made.roster = roll
 	return made
+
+# Numbers kept under keys, from a stored dictionary; anything else reads as none.
+func _unpack_counts(raw: Variant) -> Dictionary[StringName, int]:
+	var kept: Dictionary[StringName, int] = {}
+	if raw is Dictionary:
+		for key: Variant in raw as Dictionary:
+			kept[StringName(str(key))] = int((raw as Dictionary)[key])
+	return kept
 
 # Rebuilds one Character, from its template unless it is the Dreamer.
 func _unpack_record(raw: Dictionary) -> Character:
