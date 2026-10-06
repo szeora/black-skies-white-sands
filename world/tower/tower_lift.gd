@@ -27,8 +27,12 @@ const RING_TINT: Color = Color(0.5, 0.78, 1.0)
 const RING_GLOW: float = 3.0
 const RING_REST: float = 0.4
 const PAVING: Color = Color(0.72, 0.7, 0.66)
-const SEAT_REACH: float = DECK - 1.2
+const SEAT_REACH: float = DECK - 2.1
 const SEAT_FROM: float = deg_to_rad(60.0)
+const DOOR_OUT: float = TowerBuilding.SHAFT_OUTER + 1.2
+const DOOR_IN: float = TowerBuilding.SHAFT_RADIUS - 1.5
+const ROUND_REACH: float = TowerBuilding.SHAFT_OUTER + 1.6
+const ROUND_STEP: float = deg_to_rad(50.0)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -60,8 +64,27 @@ func carries(body: Node3D) -> bool:
 func rising() -> bool:
 	return _height_of(_goal) > _height
 
-# Where a number of riders stand round the deck's rim, in the lift's own frame, spread evenly over
-# all of it but the side its doorway opens on (+z), so nobody stands in the way out.
+# The way aboard from a spot to a seat, in the lift's own frame: from anywhere off the deck, round
+# the outside of the shaft as far as its doorway (+z), out in front of it, through it, then to
+# the seat; from on the deck, straight to the seat.
+func way_aboard(from: Vector3, seat: Vector3) -> PackedVector3Array:
+	var local: Vector3 = to_local(from)
+	var plan: Vector2 = Vector2(local.x, local.z)
+	var way: PackedVector3Array = PackedVector3Array()
+	if plan.length() > DECK - 0.5:
+		var turn: float = atan2(plan.x, plan.y)
+		while absf(turn) > ROUND_STEP:
+			turn -= signf(turn) * ROUND_STEP
+			way.append(Vector3(sin(turn), 0.0, cos(turn)) * ROUND_REACH)
+		if absf(atan2(plan.x, plan.y)) > TowerBuilding.SHAFT_DOOR or plan.length() > DOOR_OUT:
+			way.append(Vector3(0.0, 0.0, DOOR_OUT))
+		way.append(Vector3(0.0, 0.0, DOOR_IN))
+	way.append(seat)
+	return way
+
+# Where a number of riders stand round the deck, in the lift's own frame, well in from its wall,
+# spread evenly over all of it but the side its doorway opens on (+z), so nobody stands in the way
+# out.
 func seats(count: int) -> PackedVector3Array:
 	var found: PackedVector3Array = PackedVector3Array()
 	for index: int in range(count):

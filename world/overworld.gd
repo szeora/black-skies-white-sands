@@ -25,7 +25,7 @@ const TALK_REACH: float = 2.5
 const ARRIVAL_LIFT: float = 0.1
 const STAND_PROBE: float = 3.0
 const SIGHT_BODY: Vector4 = Vector4(4.0, 1.0, 0.25, 0.5)
-const BOARD_WAIT: float = 3.0
+const BOARD_WAIT: float = 6.0
 const LIFT_TALKS: Array[String] = ["res://dialogue/library/lift_small_talk.tres",
 		"res://dialogue/library/lift_silence.tres"]
 const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",

@@ -96,9 +96,9 @@ func regroup() -> void:
 			(child as Companion).rejoin()
 	pass
 
-# Seats every follower on foot and every summoned creature on something that carries the party,
-# each at the next of its seats (`TowerLift.seats()`).
-func board(ride: Node3D, seats: PackedVector3Array) -> void:
+# Seats every follower on foot and every summoned creature on the Tower's lift, each at the next
+# of its seats (`TowerLift.seats()`).
+func board(ride: TowerLift, seats: PackedVector3Array) -> void:
 	var riders: Array[Follower] = walkers() + summoned()
 	for index: int in range(riders.size()):
 		riders[index].take_seat(ride, seats[index % maxi(seats.size(), 1)])

@@ -4,6 +4,7 @@ const RING: Article = preload("res://items/library/ring_of_might.tres")
 
 var _fails: int = 0
 var _got_down_at: float = -1.0
+var _walled_animals: int = 0
 
 # Walks the Tower standing in the world, with no scene ever changing: a new journey starting
 # inside it by its door, on foot; its residents on solid floor; its stations and their panels; a
@@ -253,13 +254,27 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 			(child as Button).pressed.emit()
 	_expect(not world.lift_panel.visible and hero.is_frozen() and not tower.lift.moving(),
 			"picking a floor shuts the panel and holds the leader while the party boards")
-	var boarded: int = await _until(func() -> bool: return tower.lift.moving(), 600)
+	var walkers: Array[Follower] = world.followers.walkers()
+	var last: PackedVector3Array = PackedVector3Array()
+	for one: Follower in walkers:
+		last.append(one.global_position)
+	var boarded: int = 0
+	var jumped: float = 0.0
+	while not tower.lift.moving() and boarded < 600:
+		await _frames(1)
+		boarded += 1
+		for index: int in range(walkers.size()):
+			jumped = maxf(jumped, Walker.flat(walkers[index].global_position - last[index])
+					.length())
+			last[index] = walkers[index].global_position
+		_note_walled_animals(world, tower)
 	var aboard: int = _aboard(world, tower)
-	_expect(boarded < 600 and not hero.is_frozen() and tower.shaft.open_floor() == -1
-			and aboard == world.followers.walkers().size(),
-			"the party walks onto the deck, each to a seat round its rim, and the lift sets off "
-			+ "with them, its gates shut: %d of %d aboard after %.1f s" % [aboard,
-			world.followers.walkers().size(), float(boarded) / 60.0])
+	_expect(boarded < roundi(Overworld.BOARD_WAIT * 60.0) and not hero.is_frozen()
+			and tower.shaft.open_floor() == -1 and aboard == walkers.size() and jumped < 0.5,
+			"the party walks onto the deck in through its doorway, nobody set there, each to a "
+			+ "seat well in from its wall, and the lift sets off with them, its gates shut: %d of "
+			% aboard + "%d aboard after %.1f s, the longest step %.2f m" % [walkers.size(),
+			float(boarded) / 60.0, jumped])
 	var up: Vector2 = await _ride_play(world, tower, 0, 1)
 	_expect(up.x < 0.5 and up.y < 0.3, "riding up, walled in by the shaft, the camera holds "
 			+ "steady at the leader's head: %.2f m of play in its arm, %.2f in its height" % [up.x,
@@ -284,8 +299,9 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	var animals: int = 0
 	for one: Companion in world.followers.companions():
 		animals += 1 if tower.floor_of(one.global_position) == 1 else 0
-	_expect(animals == world.followers.companions().size() and animals > 0,
-			"and the Hunter's animal with them, on that floor: %d" % animals)
+	_expect(animals == world.followers.companions().size() and animals > 0
+			and _walled_animals == 0, "and the Hunter's animal with them, on that floor, never in "
+			+ "the shaft's wall on the way: %d, %d frames walled" % [animals, _walled_animals])
 	await _stand(hero, tower.spot_on(1, Vector2.ZERO))
 	await _frames(240)
 	tower.send_lift(0)
@@ -358,14 +374,28 @@ func _check_lift_talk(world: Overworld, tower: Tower) -> void:
 	world.followers.regroup()
 	pass
 
-# How many of the party stand on the lift's deck at its seats, riding it.
+# How many of the party stand on the lift's deck at its seats, at least 2 m in from its wall,
+# riding it.
 func _aboard(world: Overworld, tower: Tower) -> int:
 	var found: int = 0
 	for one: Follower in world.followers.walkers():
 		var local: Vector3 = tower.lift.to_local(one.global_position)
-		found += 1 if one.at_seat() and Vector2(local.x, local.z).length() < TowerLift.DECK \
+		found += 1 if one.at_seat() and Vector2(local.x, local.z).length() \
+				< TowerBuilding.SHAFT_RADIUS - 2.0 + 0.3 \
 				and absf(local.y) < 0.5 else 0
 	return found
+
+# Counts every frame a Hunter's animal stands in the lift shaft's wall (anywhere round it but its
+# doorway).
+func _note_walled_animals(world: Overworld, tower: Tower) -> void:
+	for one: Companion in world.followers.companions():
+		var local: Vector3 = tower.lift.to_local(one.global_position)
+		var plan: Vector2 = Vector2(local.x, local.z)
+		if plan.length() > TowerBuilding.SHAFT_RADIUS - 0.3 \
+				and plan.length() < TowerBuilding.SHAFT_OUTER + 0.3 \
+				and absf(atan2(plan.x, plan.y)) > TowerBuilding.SHAFT_DOOR:
+			_walled_animals += 1
+	pass
 
 # That Floor 1 is the keepers' alone, the Smith, the Merchant and the Healer each in a room of
 # their own, the mirror in the Healer's, nobody else standing there; that the mirror only says
@@ -496,6 +526,7 @@ func _ride_play(world: Overworld, tower: Tower, from: int, to: int) -> Vector2:
 		if height > rise * 0.2 and height < rise * 0.8:
 			arms.append(world.camera.arm_length())
 			heights.append(world.camera.focus.y - world.player.global_position.y)
+		_note_walled_animals(world, tower)
 		await _frames(1)
 	if arms.is_empty():
 		return Vector2(INF, INF)

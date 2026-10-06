@@ -43,6 +43,7 @@ const MOUNT_ROOM: float = 1.75
 const SHIFT_AFTER: float = 0.5
 const SHIFT_BACK: float = 2.0
 const SEAT_NEAR: float = 0.6
+const LEG_NEAR: float = 0.7
 
 # -------------------------------------------------------------------------------------------------
 
@@ -64,8 +65,10 @@ var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 var _hurried: float = 0.0
 var _eased: float = 0.0
 var _paused: float = 0.0
-var _ride: Node3D = null
+var _ride: TowerLift = null
 var _seat: Vector3 = Vector3.ZERO
+var _way: PackedVector3Array = PackedVector3Array()
+var _leg: int = 0
 
 # =================================================================================================
 # METHODS
@@ -96,11 +99,14 @@ func rejoin() -> void:
 	_linger(false)
 	pass
 
-# Takes a seat on something that carries the party (the Tower's lift), a spot in its own frame:
-# the follower walks there and waits, lingering and facing its middle, until let go.
-func take_seat(ride: Node3D, seat: Vector3) -> void:
+# Takes a seat on the Tower's lift, a spot in its own frame: the follower walks there the way the
+# lift gives it (in through its doorway), and waits, lingering and facing its middle, until let
+# go.
+func take_seat(ride: TowerLift, seat: Vector3) -> void:
 	_ride = ride
 	_seat = seat
+	_way = ride.way_aboard(global_position, seat)
+	_leg = 0
 	_linger(false)
 	pass
 
@@ -265,11 +271,14 @@ func _linger(on: bool) -> void:
 	_gaze = rotation.y + _rolls.randf_range(-GAZE_SWING, GAZE_SWING)
 	pass
 
-# Walks to its seat on whatever carries the party and, once there, lingers at it facing its
-# middle, riding along until let go.
+# Walks to its seat on the lift leg by leg of the way aboard and, once there, lingers at it facing
+# its middle, riding along until let go.
 func _keep_seat(delta: float) -> void:
-	var away: Vector3 = Walker.flat(_ride.to_global(_seat) - global_position)
-	if not lingering and away.length() <= REST:
+	var away: Vector3 = Walker.flat(_ride.to_global(_way[_leg]) - global_position)
+	while _leg < _way.size() - 1 and away.length() < LEG_NEAR:
+		_leg += 1
+		away = Walker.flat(_ride.to_global(_way[_leg]) - global_position)
+	if not lingering and _leg == _way.size() - 1 and away.length() <= REST:
 		_walking = false
 		_linger(true)
 		var inward: Vector3 = Walker.flat(_ride.global_position - global_position)

@@ -1184,6 +1184,12 @@ water. `walkers()` is still the party's people; `summoned()` and `companions()` 
 **Nobody twitches round** (Roberto, October 2026: mounts, animals and sometimes people flicked
 back and forth): a walker turns to the way it moves only at something like a walk
 (`Walker.TURN_FROM`, 0.75 m/s), never to a shove from the crowd or a shuffle into place; a
+`Companion` **walks through no wall**: it keeps its keeper's last steps (`_trail`, one every
+`TRAIL_STEP`), and wherever a wall stands between it and its place — tested across a strip as wide
+as its body (`_clear()`, three rays `BODY_HALF` apart on the World layer) — it heads for the newest
+of them it can reach instead, its place falling back to its keeper's heels where the place itself
+lies past a wall (`_place()`); stuck for `STUCK_TIME` it is stood beside them (Roberto, October
+2026: it clipped through the lift's wall). A
 `Companion` sets off only once its place is `SET_OFF` away and stops within `REST`, so it never
 flicks between walking and resting, and turns toward its place only from `FACE_FROM` (0.5 m) out,
 so its place passing close by never swings it round; and the stable's mounts turn smoothly, only on a real step,
@@ -2380,12 +2386,15 @@ the one where it stops opens, so a ride is walled in all the way and the camera'
 shaft's wall, keeps still; and it stands the levers (placeholders, as the gates are).
 **The party rides with the leader.** A floor picked from the deck holds the leader (`Hold.LIFT`)
 while the party boards (`Overworld._on_floor_chosen()`): every follower on foot and every
-summoned creature takes a seat round the deck's rim (`TowerLift.seats()`, spread over all of it
-but the side its doorway opens on; `FollowerGroup.board()`, `Follower.take_seat()`) and walks
-there, and once all stand at their seats, or `BOARD_WAIT` (3 s) has passed and the rest are set
-there, the lift sets off and the leader may walk its deck (`_board()`). A seated follower lingers
-at its seat facing the middle, riding along; a Hunter's animal keeps beside its keeper on the
-ground under it, so it rides too. Where the lift stops, everyone it carried lets go and follows
+summoned creature takes a seat on the deck (`TowerLift.seats()`, `SEAT_REACH` 2.6 m out, 2.4 m in
+from the wall, spread over all of it but the side its doorway opens on; `FollowerGroup.board()`,
+`Follower.take_seat()`) and walks there **in through the doorway**, leg by leg of the way the lift
+gives it (`TowerLift.way_aboard()`: round the outside of the shaft in 50° steps, out in front of
+the doorway, through it, to the seat; Roberto, October 2026: they walked into the shaft's wall
+and were set aboard), and once all stand at their seats, or `BOARD_WAIT` (6 s) has passed and the
+rest are set there, the lift sets off and the leader may walk its deck (`_board()`). A seated
+follower lingers at its seat facing the middle, riding along; a Hunter's animal keeps beside its
+keeper on the ground under it, so it rides too. Where the lift stops, everyone it carried lets go and follows
 again (`FollowerGroup.alight()`), and anyone left on another floor is stood with the leader.
 **Elevator talk** (Roberto, October 2026, "just a funny concept"): riding, a member walked up to
 offers small talk ("Make small talk with …") rather than a talk, and it opens the next of the
@@ -3052,7 +3061,7 @@ Every number here exists to be overwritten.
 | The deep sea's guard | Hunts over sea deeper than 17 m; strikes after 4 s; circles from 10 m in to 5 m; sinks away twice as fast |
 | A pack | Sees 12 m in a 120° cone; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; touches at 1.6 m; figures in a wedge 2 m apart |
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
-| The continent / the Tower | About 2.9 km across, in a 3328 × 1856 m heightmap offset (−512, 0) / round, its wall 22 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick 25 m out, four doorways 4.8 m wide and 7 m high, stairs 4 m wide at 34° a landing of 15° apart, Floor 1's rooms from 9 m out, the lift's shaft 5 m round and the lift at 6 m/s easing over its last 3 m, its riders 3.5 m out round its rim over all but the 60° either side of its doorway, boarding for at most 3 s |
+| The continent / the Tower | About 2.9 km across, in a 3328 × 1856 m heightmap offset (−512, 0) / round, its wall 22 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick 25 m out, four doorways 4.8 m wide and 7 m high, stairs 4 m wide at 34° a landing of 15° apart, Floor 1's rooms from 9 m out, the lift's shaft 5 m round and the lift at 6 m/s easing over its last 3 m, its riders round its deck over all but the 60° either side of its doorway 2.6 m out, boarding in through the doorway for at most 6 s |
 | Exploration camera | 14° over the horizon, 45° around to start, 10 m back (4 m at the lowest tilt, a quarter longer looking down, a fifth longer mounted), FOV 55°, looking 2.2 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.2 m ball swept from the leader's head (1.6 m over their feet), drawn in against anything solid at once and let out at 2 a second, looking 2.2 m over their feet at full reach and at their head as it comes in, the leader faded only under 0.2 m, never under water by 0.25 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; depth fog from 60 m to 4 km, 0.6 at most, the cameras drawing 16 km and the sea 20 km out; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
