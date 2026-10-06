@@ -4,8 +4,9 @@ const ERG: Vector3 = Vector3(380.0, 0.0, -340.0)
 const OASIS: Vector3 = Vector3(-260.0, 0.0, 160.0)
 const BASIN: Vector3 = Vector3(-730.0, 0.0, 10.0)
 const FOREST: Vector3 = Vector3(-1480.0, 0.0, -30.0)
+const SUMMIT: Vector3 = Vector3(-880.0, 0.0, -620.0)
 const COLUMNS: int = 6657
-const ROWS: int = 3713
+const ROWS: int = 4289
 const BUILD_RATE: float = 64.0
 const WAYS: int = 16
 const CLIFF_RISE: float = 0.8
@@ -16,8 +17,9 @@ var _fails: int = 0
 # Walks the terrain: the heightmap against the collision, the plaza, the three regions, the
 # continent and the sea around it, the shore field the waves come in along, the pools, the rivers,
 # the walkers the water ripples round, the ground map, the rock outcrops and the scattered trees,
-# plants and boulders, the patches drawn, grounded props, a dune walked over, a rock formation
-# refused, the stage search, the ground never seen through and the flat sand.
+# plants and boulders, the patches drawn, the moon's baked shadows, the volcano and its lava,
+# grounded props, a dune walked over, a rock formation refused, the stage search, the ground never
+# seen through and the flat sand.
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await get_tree().process_frame
@@ -56,6 +58,7 @@ func _ready() -> void:
 	await _check_high_camera(world, ground)
 	_check_view_distance(world, ground)
 	_check_moon_shade(world, ground)
+	await _check_lava(world, ground, hero)
 	await _check_props(world, ground)
 	await _check_walking(world, ground, hero)
 	_check_stage_search(world)
@@ -1052,6 +1055,89 @@ func _check_moon_shade(world: Overworld, ground: Terrain) -> void:
 	_expect(ground.casting_patches() > 0 and ground.casting_patches() < ground.drawn_patches().x,
 			"and only the near ground is drawn into the moon's shadow maps: %d of %d"
 			% [ground.casting_patches(), ground.drawn_patches().x])
+	pass
+
+# That the volcano stands with its lava: black ground over its cone and none off it (nor at the
+# lava map's edge, where it would show as a seam), nothing growing on it, every lake flat at its
+# level under the bank just past its shore all round, every flow lava down its glows, a light over
+# each, nothing scattered on the lava, the place named for it, and the leader set back off the lava
+# the moment they step on.
+func _check_lava(world: Overworld, ground: Terrain, hero: PlayerBody) -> void:
+	var lava: LavaField = world.lava
+	var was: Vector3 = hero.global_position
+	var image: Image = lava.image()
+	var layout: LavaLayout = lava.layout
+	_expect(image != null and layout != null and layout.lakes.size() == 3
+			and layout.vents.size() == 3 and layout.glows.size() > 12,
+			"the lava field has its map and layout: %d lakes, %d vents, %d glows, %d mouths"
+			% [layout.lakes.size(), layout.vents.size(), layout.glows.size(),
+			layout.mouths.size()] if layout != null else "the lava field has no layout")
+	if image == null or layout == null:
+		return
+	var edge: float = 0.0
+	for step: int in range(image.get_width()):
+		for texel: Vector2i in [Vector2i(step, 0), Vector2i(step, image.get_height() - 1),
+				Vector2i(0, step), Vector2i(image.get_width() - 1, step)]:
+			edge = maxf(edge, image.get_pixelv(texel).b)
+	var summit: float = lava.volcanic_at(SUMMIT.x, SUMMIT.z)
+	var growing: float = ground.laid_at(SUMMIT.x + 90.0, SUMMIT.z).b
+	print("volcano: %.2f volcanic at its top, %.2f at the plaza, %.2f at the lava map's edge, "
+			% [summit, lava.volcanic_at(0.0, 0.0), edge] + "life %.2f on its flank, top %.1f m"
+			% [growing, ground.height_at(SUMMIT.x + 75.0, SUMMIT.z)])
+	_expect(summit > 0.95 and lava.volcanic_at(0.0, 0.0) == 0.0 and edge < 0.02
+			and growing < 0.05,
+			"the volcano's ground is black over its cone, nowhere else, and nothing grows on it")
+	for lake: Vector4 in layout.lakes:
+		var middle: float = ground.height_at(lake.x, lake.y)
+		var rim: float = INF
+		for step: int in range(72):
+			var way: Vector2 = Vector2.from_angle(TAU * float(step) / 72.0)
+			var shore: float = 0.0
+			while shore < lake.z * 2.0 and lava.lava_at(lake.x + way.x * shore,
+					lake.y + way.y * shore) > 0.05:
+				shore += 0.5
+			var bank: Vector2 = Vector2(lake.x, lake.y) + way * (shore + 2.0)
+			rim = minf(rim, ground.height_at(bank.x, bank.y))
+		print("lava lake at (%.0f, %.0f), %.0f m across: surface %.2f, middle %.2f, rim %.2f"
+				% [lake.x, lake.y, lake.z * 2.0, lake.w, middle, rim])
+		_expect(lava.lava_at(lake.x, lake.y) > 0.9 and absf(middle - lake.w) < 0.3
+				and rim > lake.w + 0.3,
+				"the lake at (%.0f, %.0f) is lava, flat at its level, under its banks"
+				% [lake.x, lake.y])
+	var dry: int = 0
+	for glow: Vector4 in layout.glows:
+		if lava.lava_at(glow.x, glow.z) < 0.5:
+			dry += 1
+	var lights: int = 0
+	for child: Node in lava.get_children():
+		if child is OmniLight3D:
+			lights += 1
+	_expect(dry == 0 and lights > layout.glows.size(),
+			"every flow is lava down its glows (%d dry) and lit (%d lights)" % [dry, lights])
+	var placed: int = 0
+	var middle_lake: Vector4 = layout.lakes[1]
+	for kind: ScatterKind in world.scatter.kinds:
+		if world.scatter.placer().suits(kind, Vector2(middle_lake.x, middle_lake.y), false) > 0.0:
+			placed += 1
+	_expect(placed == 0, "nothing is scattered on the lava: %d kinds would stand there" % placed)
+	var clear: Vector3 = Vector3(middle_lake.x + middle_lake.z * 1.25 + 6.0, 0.0, middle_lake.y)
+	hero.global_position = ground.ground_at(clear) + Vector3.UP * 0.1
+	hero.reset_physics_interpolation()
+	await _frames(20)
+	var named: String = world.place()
+	hero.global_position = ground.ground_at(Vector3(middle_lake.x, 0.0, middle_lake.y)) \
+			+ Vector3.UP * 0.1
+	hero.reset_physics_interpolation()
+	await _frames(20)
+	var landed: Vector3 = hero.global_position
+	print("burned: set back to %s, %.1f m from the clear spot, in %s" % [landed,
+			Vector2(landed.x, landed.z).distance_to(Vector2(clear.x, clear.z)), named])
+	_expect(lava.lava_at(landed.x, landed.z) < 0.05 and Vector2(landed.x, landed.z).distance_to(
+			Vector2(clear.x, clear.z)) < 3.0 and named == "The Volcano",
+			"a leader stepping onto the lava is set back where they stood clear of it")
+	hero.global_position = was
+	hero.reset_physics_interpolation()
+	await _frames(20)
 	pass
 
 # How much moonlight the baked shade lets through at a spot off another.

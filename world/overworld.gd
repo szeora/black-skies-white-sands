@@ -21,6 +21,9 @@ const ASHORE_DEPTH: float = 0.3
 const BED_CHECK: float = 0.5
 const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
 const PLACES: Array[String] = ["The Forest", "The Mountains", "The White Desert"]
+const VOLCANO_PLACE: String = "The Volcano"
+const VOLCANIC: float = 0.5
+const BURNED: String = "The lava burns."
 const TALK_REACH: float = 2.5
 const ARRIVAL_LIFT: float = 0.1
 const STAND_PROBE: float = 3.0
@@ -43,6 +46,7 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 @onready var inland: Node3D = %Inland
 @onready var ripples: WaterRipples = %Ripples
 @onready var deep_guard: DeepSeaGuard = %DeepSeaGuard
+@onready var lava: LavaField = %LavaField
 @onready var sand_marks: SandMarks = %SandMarks
 @onready var grass_bend: GrassBend = %GrassBend
 @onready var scatter: Scatter = %Scatter
@@ -80,12 +84,14 @@ var _beacons: Node3D = null
 # METHODS
 # =================================================================================================
 
-# Where the party stands, the way a save names it: the Tower while they are inside it, otherwise
-# the region whose ambience plays (PLACES holds placeholder names, one per region, in BEDS'
-# order).
+# Where the party stands, the way a save names it: the Tower while they are inside it, the volcano
+# on its ground, otherwise the region whose ambience plays (PLACES holds placeholder names, one per
+# region, in BEDS' order; VOLCANO_PLACE is a placeholder too).
 func place() -> String:
 	if _indoors:
 		return tr(GameState.TOWER_PLACE)
+	if lava.volcanic_at(player.global_position.x, player.global_position.z) > VOLCANIC:
+		return tr(VOLCANO_PLACE)
 	var region: int = BEDS.find(_bed)
 	return tr(PLACES[region]) if region >= 0 else tr(PLACES[BEDS.size() - 1])
 
@@ -122,6 +128,7 @@ func _ready() -> void:
 	camera.follow(player)
 	ripples.watch(waters(), player)
 	deep_guard.watch(player, ripples)
+	lava.watch(player)
 	sand_marks.follow(player)
 	grass_bend.follow(player)
 	scatter.follow(player)
@@ -129,6 +136,7 @@ func _ready() -> void:
 	wildlife.follow(player)
 	_mark_stage(false)
 	deep_guard.struck.connect(_on_struck_at_sea)
+	lava.burned.connect(_on_burned)
 	player.interacted.connect(_on_interacted)
 	_host_npcs(false)
 	npcs.recruited.connect(func(_one: Character) -> void: _muster(not _indoors))
@@ -536,6 +544,18 @@ func _on_struck_at_sea() -> void:
 	GameState.start_battle(deep_guard.encounter, DeepSeaGuard.KEY,
 			Vector2(_arena.x, _arena.z))
 	SceneManager.swap(_host)
+	pass
+
+# The leader stepped onto the lava: they are set back where they last stood clear of it, the party
+# with them, and told why.
+func _on_burned(back_to: Vector3) -> void:
+	if _engaged or SceneManager.busy():
+		return
+	player.global_position = back_to
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	followers.regroup()
+	hud.announce(tr(BURNED))
 	pass
 
 # Carries the party back from the deep sea to the nearest shallows toward the middle of the

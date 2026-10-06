@@ -39,7 +39,7 @@ script = ExtResource("1_title")
 
 [node name="Terrain" parent="." instance=ExtResource("5_terrain")]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512, 0, -144)
 heightmap = ExtResource("6_height")
 pixel_size = 0.5
 ground_map = ExtResource("7_ground")

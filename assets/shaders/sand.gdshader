@@ -191,6 +191,7 @@ global uniform sampler2D marks_map;
 global uniform vec4 marks_area;
 #include "res://assets/shaders/swash.gdshaderinc"
 #include "res://assets/shaders/moon_shade.gdshaderinc"
+#include "res://assets/shaders/lava.gdshaderinc"
 
 // Two octaves only: enough for the fields that change over tens of metres.
 float fbm_soft(vec2 at) {
@@ -345,6 +346,47 @@ vec2 ripple_slope(vec2 at, vec2 way, float span, float bend, float crawl, out fl
 	return rate * phase_rate * span;
 }
 
+// Lays the volcano over the ground worked out so far: its black ground, the glow of the lava on
+// it, and the lava itself where the lava map says, carried down the slope of the ground under it;
+// `covered` says how much of the sand's own glints and brushwork it has covered.
+void lay_volcano(vec2 at, float footprint, float rocky, inout vec3 normal, inout vec3 albedo,
+		inout float roughness, inout vec3 emission, out float covered, mat4 view) {
+	covered = 0.0;
+	vec4 lava = lava_laid(at, 0.0);
+	if (lava.b > 0.0) {
+		albedo = mix(albedo, volcanic_ground(at, rocky), lava.b);
+		roughness = mix(roughness, mix(0.95, 0.7, rocky), lava.b);
+		covered = lava.b;
+	}
+	if (lava.g > 0.0) {
+		emission = albedo * lava_colour(0.45) * lava.g * lava.g * LAVA_GLOW;
+	}
+	float edge = lava.r + (noise_slope(at * 1.3 + 2.2).x - 0.5) * 0.12;
+	if (edge < 0.4) {
+		return;
+	}
+	float molten_here = smoothstep(0.45, 0.55, edge);
+	float banked = smoothstep(0.4, 0.95, lava_laid(at, 2.0).r);
+	float heat = lava.a * mix(0.55, 1.0, banked);
+	vec3 slope_facing = facing_at(at, 3.0);
+	vec2 downhill = slope_facing.xz / max(slope_facing.y, 0.2);
+	float speed = clamp(length(downhill) * 3.0, 0.0, 1.4) * banked;
+	vec2 churn = (noise_slope(at * 0.03 + 5.5).yz) * 0.1;
+	vec2 flow = downhill / max(length(downhill), 0.0001) * speed + churn;
+	vec4 surface = lava_surface(at, flow, heat, footprint);
+	float molten = surface.x;
+	float shimmer = 0.9 + 0.1 * sin(TIME * 1.7 + at.x * 0.3 + at.y * 0.2);
+	vec3 crust = mix(vec3(0.028, 0.025, 0.027), vec3(0.06, 0.045, 0.04), surface.w);
+	vec3 glow = lava_colour(surface.w * mix(0.55, 0.85, molten)) * shimmer
+			* (molten * mix(LAVA_CRACKS, LAVA_HOT, heat) + (1.0 - molten) * 0.06 * heat);
+	vec3 plated = normalize(facing_at(at, footprint) - vec3(surface.y, 0.0, surface.z) * 0.5);
+	albedo = mix(albedo, mix(crust, vec3(0.2, 0.05, 0.02), molten), molten_here);
+	emission = mix(emission, glow, molten_here);
+	roughness = mix(roughness, mix(0.38, 0.85, molten), molten_here);
+	normal = normalize(mix(normal, normalize((view * vec4(plated, 0.0)).xyz), molten_here));
+	covered = max(covered, molten_here);
+}
+
 void vertex() {
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	if (relief) {
@@ -385,6 +427,7 @@ void fragment() {
 	float desert = smoothstep(0.56, 0.94, region);
 	float woods = 1.0 - smoothstep(0.06, 0.44, region);
 	bool rock_far = footprint > rock_far_from;
+	float rock_share = 1.0;
 	if (relief && (laid.r > 0.97 || steep > rock_full + 0.15)) {
 		float rock_noise = 0.5;
 		vec4 bare_fractures = vec4(0.0);
@@ -622,6 +665,14 @@ void fragment() {
 			vec3 facet = normalize(detailed + vec3(luck.x - 0.5, 0.0, luck.y - 0.5) * 0.9);
 			glint_facet = normalize((VIEW_MATRIX * vec4(facet, 0.0)).xyz);
 		}
+		rock_share = rocky;
+	}
+	if (relief) {
+		float covered = 0.0;
+		lay_volcano(at, footprint, rock_share, NORMAL, ALBEDO, ROUGHNESS, EMISSION, covered,
+				VIEW_MATRIX);
+		glint_power *= 1.0 - covered;
+		paint_broken *= 1.0 - covered;
 	}
 }
 

@@ -1428,6 +1428,7 @@ World (Node3D)
   their feet) so they stand low on the screen with the world ahead of them, at a tilt of 14° over
   the horizon, a bearing of 45° to start, an arm of 10 m (Roberto, October 2026: 13 m felt too
   distant and 4.5 m too close, with the party beside the leader to keep in view) and a 55° lens; **a
+├── LavaField (world/terrain)        the volcano's lava: its map, lights, embers, steam, burn (§15a)
   fifth longer on a mount** (`MOUNTED_REACH`), easing out as the leader mounts and in as they get
   down, so the horse is seen whole. **One framing serves every
   place** — the sands and the Tower's halls — read from `world/framing.tres` (`CameraFraming`), so
@@ -1732,9 +1733,9 @@ whatever the Ground layer holds.
 ## 15a. The terrain — `world/terrain/`
 
 **The ground is one heightmap.** `Terrain` (`world/terrain/terrain.gd`, `terrain.tscn`) builds
-everything from its `heightmap`: a float EXR in metres, `world/terrain/height.exr`, **6657 × 3713
-samples at `pixel_size` 0.5 m** today (3328 × 1856 m), centred on the `Terrain` node, which stands at
-(−512, 0, 0) so the file covers the continent rather than a square round the tower. What makes a
+everything from its `heightmap`: a float EXR in metres, `world/terrain/height.exr`, **6657 × 4289
+samples at `pixel_size` 0.5 m** today (3328 × 2144 m), centred on the `Terrain` node, which stands at
+(−512, 0, −144) so the file covers the continent rather than a square round the tower. What makes a
 good one — format, orientation, the rules the game relies on, and how to export from Blender or a
 terrain tool — is `documents/TERRAIN.md`, written for Roberto. The placeholder continent is
 written into that same file by `world/terrain/placeholder_world.gd`, so replacing it is replacing
@@ -1756,7 +1757,28 @@ seven round basins 60 to 68 m across (their floors weighing `BASIN_HOLD` times a
 trail crossing one tilts it), two of them holding tarns; and **the forest** (`WOODS_MIDDLE`,
 430 × 560 m) wrapping round the mountains' far end, hills of 16 m on a 10 m base, lush soil
 (`WOODS_LIFE` 0.78), and two rivers (trails there are narrow, `TRAIL_HALF`, the floor a valley's
-only in the mountains). The layout was first drawn in the fixed camera's 45° frame, which wasted
+only in the mountains); and **the volcano** (Roberto, October 2026: "a volcano biome with lava
+lakes and rivers just like Mt. Gelmir") north of the mountains, joined to them and to the forest
+by land: a cone (`VOLCANO_MIDDLE` (−880, 620), `VOLCANO_RADII` 360 × 300 m, `VOLCANO_PEAK` 170 m,
+which the slope cap holds to about 115) scored by gullies, a crater 70 m round and 28 m deep in
+its top holding a lake of lava, three flows (`LAVAS`) from vents just outside its rim down its
+flanks, two into lakes on level benches at its foot (`_volcano_land()`) and one to the sea, black
+ash and basalt for ground with nothing growing on it, and rock all round its coast, never a beach.
+It counts among the mountains in the ground map's region (0.5) and plays their ambience; the lava
+map says it is volcanic (`_volcanic()` folds it into the regions as mountains, `_land()` gives it
+its own ground). Where it stands is a placeholder of mine, north for room; the map grew north to
+hold it. **The lava is laid after the water is settled** (`_lay_lava()`): a lake's surface stands
+`LAVA_LAKE_SINK` (1 m) under the lowest ground just past its shore, a flow's `LAVA_SINK` (1.5 m)
+under the land down its course (eased, never rising, no lower than a lake it runs into or the
+sea); the ground under them is flattened to their surface and their banks raised into a levee
+1.5 m over it across `LAVA_EDGE` (2 m), falling back to the land over `LAVA_LEVEE` (3 m), the
+lowest of them where two meet; then the map is capped once more. It writes **the lava map**
+(`world/terrain/lava.png`, 1024 × 1024, a texel a metre round the volcano, its square in
+`lava.tres`): red how much of a texel is lava, green how much of its glow reaches the ground
+(falling off over `LAVA_GLOW`, 30 m), blue how volcanic the ground is, alpha how hot the lava runs
+(cooling down a flow to `LAVA_COOLEST` 0.45 by 600 m, the lakes 0.9); and its layout
+(`LavaLayout`): the lakes and their levels, a glow every 24 m down each flow, the vents and the
+mouths. The layout was first drawn in the fixed camera's 45° frame, which wasted
 half the square heightmap; north up, the map is a rectangle 1.4 times the old one's samples for a
 desert four times the area. **The valleys' walls are gentle and capped**: from the floor they ramp
 up over `RANGE_WALL` (26 m) to at most `WALL_CAP` (7 m) above it, then rise no steeper than
@@ -1788,6 +1810,31 @@ banks a pool settled metres down sat in a crater of the cap's slope and a river 
 holds the result to it: from the Tower's door, on a 2 m grid (`tests/walk_reach.gd`, `WalkReach`),
 walking up to 45° or a jump's height, falling and swimming short of the deep, **no reachable cell
 drops to a neighbour it could not climb back up to, onto land or into the sea, and none is a pit**
+**The lava** (`LavaField`, `world/terrain/lava_field.tscn`; `assets/shaders/lava.gdshaderinc`)
+was drawn after research, as the water was (80.lv, "Making Lava for Games"; Clark, "Volcanoes and
+the Color of Lava"; the USGS on pāhoehoe): lava at 1000–1200 °C glows red to red-orange, the
+yellow-white of photographs being only a camera's saturation; it wears a skin of dark, glassy
+basalt broken into plates, the red showing through the cracks between them, wider where it runs
+hotter; the plates ride the flow, faster where it is steeper and in a flow's middle; a lake crusts
+over and barely stirs. The ground's shader lays it where the map's red says (`lay_volcano()`):
+plates 1.6 m across (`lava_plates()`, a Voronoi pattern, the crack where the two nearest cells
+meet), carried down the slope of the ground under them by the flow-map method (two copies swapped
+every 7 s, each phase offset by a slow noise so the swaps never pulse together), torn open over
+molten patches where it runs hot (`lava_surface()`), coloured on a blackbody ramp from a dull red
+to a yellowish orange (`lava_colour()`) and given off as emission well over 1, so the bloom takes
+it; the crust is near black and glassy, its plates' edges rounding down into the cracks, and
+thicker toward the banks (the map read at a coarse mip). Round it the ground gives off its glow in
+the lava's colour (the map's green), and on the volcano the ground is ash and the rock basalt
+(`volcanic_ground()`), the rock's shader blackening the outcrops and boulders there and taking the
+glow too. `LavaField` hands the map to the shaders (`lava_map`, `lava_area`), stands a warm light
+(no shadow, faded out past 160 m) over every glow and round every lake, sends embers up from the
+vents and lakes and steam up where a flow meets the sea (its `Ember` and `Steam` children are the
+looks, copied to every spot), and **burns**: the leader stepping onto lava is set back where they
+last stood clear of it (1.5 m all round), the party regrouped and "The lava burns." told across
+the top (`Overworld._on_burned()`) — the limit shown in the world rather than a wall, and no
+damage until the rules say what lava does. The scatter is kept off it
+(`ScatterPlacer.keep_off_lava()`), and the place reads as "The Volcano" (a placeholder) while the
+leader stands on its ground; it has no ambience of its own yet.
 (the map before had about 15 km of such ledges). Only the rock meshes stand sheer. The crags and
 sea cliffs, which once stood on faces steeper than 1, now stand on the cap's faces
 (`CRAG_STEEP` 0.6 every `CRAG_STEP` 40 m, `COAST_STEEP` 0.55 every `SEA_CLIFF_STEP` 28 m), about
@@ -1914,7 +1961,7 @@ come, free scans and kit models stand in (`Outcrops` and `Scatter`, below).
   `COLLISION_TILE` (1024) samples between edges, each sharing its edge samples with the next and
   those past the map's edge standing at its lowest (`_tile_hull()`), in the group `sand` (for
   footfalls) on physics layer **6, Ground**. Jolt builds a square heightfield in a fraction of the
-  time it takes over any other shape, which it falls back to building as a mesh: the 6657 × 3713
+  time it takes over any other shape, which it falls back to building as a mesh: a 6657 × 3713
   map as one shape took 138 s, as 28 tiles under a second (1025² alone: 31 ms; 1025 × 700:
   518 ms). A heightfield's samples are one unit apart, so its heights are divided by the pixel size
   and the shape scaled back up — in one call, `update_map_data_from_image()`.
@@ -2875,7 +2922,7 @@ the code and the data is the source language, and no translation ships yet. The 
   cells at a time, carrying the height of the shadow's top surface (each cell takes the higher of
   what stands on it and the surface coming from the cell toward the moon, lowered by the moon's
   rise over the distance), and writes how much moonlight reaches the ground, a cell a metre,
-  softened over `PENUMBRA` (1.5 m), into `world/terrain/moon_shade.png` (3329 × 1857, 5 s). What
+  softened over `PENUMBRA` (1.5 m), into `world/terrain/moon_shade.png` (3329 × 2145, 6 s). What
   stands on the ground is the terrain itself, every rock formation of the Outcrops' layout (a
   cylinder of most of its radius up to its top) and the Tower (its wall up to its parapet);
   `world/terrain/bake_moon_shade.tscn` runs it, a scene rather than a bare script so the world's
@@ -3108,7 +3155,7 @@ Every number here exists to be overwritten.
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; depth fog from 60 m to 4 km, 0.6 at most, the cameras drawing 16 km and the sea 20 km out; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; twin crescent moons 0.03 rad round, 0.085 rad apart, each less a disc shifted 0.6 of its size, lit at 6 with 0.04 on their dark parts, a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
 | The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |
-| The placeholder continent | 6657 × 3713 samples at 0.5 m, down to −30 m, north up; every slope on land at most 0.8 (39°), the land beside a trail's bed raised to it first and the water settled after. **Coast**: one smooth union (140 m) of three regions, wandering ±22 m with ±12 m bays and 34 m coves, the sea at −11 m; outside the desert a rocky side save in the coves (where the cove noise is under about −0.2) and within 60–130 m of a river's mouth, capped to the slope, limestone faces every 28 m along it where it falls steeper than 0.55; a beach of a 14 m low beach rising 0.6 m and a high beach no steeper than 0.1, at most 240 m inland; a shelf 3 to 38 m wide easing down to 0.9 m deep, a 12 to 40 m drop-off to 8 m, the seabed 19 m under the sea 45 m further. **Desert**: an ellipse 780 × 640 m round (120, 0); a flat plaza 40 m round the tower easing into the dunes over 60 m; sharp-crested dunes 80 m apart (a 48 m cross-set at 0.35), ±1 m near the tower rising to ±4 m, half again toward the east; five fields of big dunes to 32 m, 200 m apart, and three flats of crescent dunes to 9 m, every dune easing out between 80 and 280 m from the shore; four dry lakes at −0.5 m crusted with salt; seven pools; a river 12 m wide from a spring to the south coast; six clusters of rock meshes, mains 18–33 m in radius and 15–27 m tall, each on a mound of fallen rock. **Mountains**: an ellipse 380 × 330 m round (−950, 0); foothills 24 m rising to massifs of up to 200 m held to about 75; valleys along three trails and their connectors, floors 22 m wide graded at most 0.08 and never above the land, a 3.6 m path down the middle and grass on the floor (life 0.66, earth 0.46, path 0.3), opening into seven basins 60–68 m across (two holding tarns); the walls ramping over 26 m to at most 7 m above the floor, then no steeper than 0.55; crags every 40 m on faces steeper than 0.6, kept 36 m off the paths. **Forest**: an ellipse 430 × 560 m round (−1420, 0); hills to 16 m on a 10 m base, life 0.78; two rivers 10–12 m wide. **Rivers**: water 1.2 m under the lowest land near the course (0.5 m in the desert), never rising downstream, smoothed 8 times, then settled under every bank within 11.5 m; 1.25 m deep, 0.5 m at the mouth, banks 0.45 m over the water; an outfall easing over 60 m into the sea; a course point every step where the water falls 0.25 m, each at the lowest water up to the next. **Regions** warped 80 m, blended over 35 m |
+| The placeholder continent | 6657 × 4289 samples at 0.5 m, down to −30 m, north up; every slope on land at most 0.8 (39°), the land beside a trail's bed raised to it first and the water settled after. **Coast**: one smooth union (140 m) of three regions, wandering ±22 m with ±12 m bays and 34 m coves, the sea at −11 m; outside the desert a rocky side save in the coves (where the cove noise is under about −0.2) and within 60–130 m of a river's mouth, capped to the slope, limestone faces every 28 m along it where it falls steeper than 0.55; a beach of a 14 m low beach rising 0.6 m and a high beach no steeper than 0.1, at most 240 m inland; a shelf 3 to 38 m wide easing down to 0.9 m deep, a 12 to 40 m drop-off to 8 m, the seabed 19 m under the sea 45 m further. **Desert**: an ellipse 780 × 640 m round (120, 0); a flat plaza 40 m round the tower easing into the dunes over 60 m; sharp-crested dunes 80 m apart (a 48 m cross-set at 0.35), ±1 m near the tower rising to ±4 m, half again toward the east; five fields of big dunes to 32 m, 200 m apart, and three flats of crescent dunes to 9 m, every dune easing out between 80 and 280 m from the shore; four dry lakes at −0.5 m crusted with salt; seven pools; a river 12 m wide from a spring to the south coast; six clusters of rock meshes, mains 18–33 m in radius and 15–27 m tall, each on a mound of fallen rock. **Mountains**: an ellipse 380 × 330 m round (−950, 0); foothills 24 m rising to massifs of up to 200 m held to about 75; valleys along three trails and their connectors, floors 22 m wide graded at most 0.08 and never above the land, a 3.6 m path down the middle and grass on the floor (life 0.66, earth 0.46, path 0.3), opening into seven basins 60–68 m across (two holding tarns); the walls ramping over 26 m to at most 7 m above the floor, then no steeper than 0.55; crags every 40 m on faces steeper than 0.6, kept 36 m off the paths. **Forest**: an ellipse 430 × 560 m round (−1420, 0); hills to 16 m on a 10 m base, life 0.78; two rivers 10–12 m wide. **Volcano**: an ellipse 360 × 300 m round (−880, 620) blended over 80 m, a cone to 170 m (shape 1.3, held to about 115), gullies ±4.5 m, a crater 70 m round and 28 m deep; lakes 48 m round in the crater and 26 and 22 m on benches at its foot, 1 m under their rims; three flows 8 m wide (3 m at a vent, over 20 m), 1.5 m under the land, eased over 6 steps, levees 1.5 m over 2 m falling back over 3 m; a rocky coast all round; the lava map 1024 m square at 1 m, glow over 30 m, a light every 24 m. **Rivers**: water 1.2 m under the lowest land near the course (0.5 m in the desert), never rising downstream, smoothed 8 times, then settled under every bank within 11.5 m; 1.25 m deep, 0.5 m at the mouth, banks 0.45 m over the water; an outfall easing over 60 m into the sea; a course point every step where the water falls 0.25 m, each at the lowest water up to the next. **Regions** warped 80 m, blended over 35 m |
 | The sea | Level −11 m; waves 0.4 m tall offshore every 7 s, breaking past 0.78 of the depth, their timing wandering along the shore over about 50 m; run-up 0.12 m |
 | The water's look | Clear, dimming 0.3 / 0.14 / 0.09 a metre (red, green, blue) along the moonlight's path down (0.6 of the depth) and the eye's back up; reflects at least 60% of what the trace finds; the sky at 0.6, its stars at 1.2 out to 90 m and fading by 320 m; caustics at 0.12 down to 1.5 m; foam blotches from 30 cm across down to a few centimetres, bubbles 12 cm; foam dragged 1.6 m up and back; a cross-train of waves at 0.45 rad, 1.31 × as often and half as high; the sand glistens for 1.5 s after a wave drains, stays soaked over about 9 s and keeps a line of foam over about 3.5 s |
 | The surf | A crash on anyone 5 cm to 1.6 m deep as a crest arrives: up to 64 drops at up to 3.2 m/s, a 0.7 m ring; heard from a quarter force; on rock rising steeper than 0.6, 1.4 times higher; along the shore a spot every 8 m within 36 m of the camera, three voices, at 0.7 of the force |

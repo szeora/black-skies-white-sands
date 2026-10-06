@@ -340,6 +340,14 @@ moon_shade_from={
 "type": "vec2",
 "value": Vector2(48, 60)
 }
+lava_map={
+"type": "sampler2D",
+"value": ""
+}
+lava_area={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 wind_heading={
 "type": "vec2",
 "value": Vector2(0.94, 0.34)

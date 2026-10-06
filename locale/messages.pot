@@ -21,15 +21,15 @@ msgstr ""
 msgid "  KO"
 msgstr ""
 
-#: battle/battle.gd:260
+#: battle/battle.gd:267
 msgid " on %s"
 msgstr ""
 
-#: battle/battle.gd:262
+#: battle/battle.gd:269
 msgid " on every enemy"
 msgstr ""
 
-#: battle/battle.gd:561
+#: battle/battle.gd:566
 msgid "%d %s burst on %s"
 msgstr ""
 
@@ -49,7 +49,7 @@ msgstr ""
 msgid "%d Power"
 msgstr ""
 
-#: interface/panels/service.gd:61 interface/world/hud.gd:50
+#: interface/panels/service.gd:61 interface/world/hud.gd:53
 msgid "%d Sora"
 msgstr ""
 
@@ -93,11 +93,11 @@ msgstr ""
 msgid "%s  %d %s burst"
 msgstr ""
 
-#: battle/battle.gd:566
+#: battle/battle.gd:571
 msgid "%s %s on %s"
 msgstr ""
 
-#: battle/battle.gd:559
+#: battle/battle.gd:564
 msgid "%s BURST %d"
 msgstr ""
 
@@ -125,11 +125,11 @@ msgstr ""
 msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
 msgstr ""
 
-#: battle/battle.gd:502
+#: battle/battle.gd:507
 msgid "%s falls"
 msgstr ""
 
-#: battle/battle.gd:392
+#: battle/battle.gd:397
 msgid "%s is Broken"
 msgstr ""
 
@@ -157,7 +157,7 @@ msgstr ""
 msgid "%s spent"
 msgstr ""
 
-#: core/save_data.gd:296
+#: core/save_data.gd:362
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
@@ -169,11 +169,11 @@ msgstr ""
 msgid "%s to go back"
 msgstr ""
 
-#: battle/battle.gd:266
+#: battle/battle.gd:273
 msgid "%s uses %s%s"
 msgstr ""
 
-#: battle/battle.gd:264
+#: battle/battle.gd:271
 msgid "%s uses %s, empowered,%s"
 msgstr ""
 
@@ -269,7 +269,7 @@ msgstr ""
 msgid "A cold touch from afar that slows: a stack of Earth."
 msgstr ""
 
-#: core/save_data.gd:18
+#: core/save_data.gd:34
 msgid "A companion who falls is dead. The Dreamer scars, and dies on the fourth fall: the journey ends and its save is lost."
 msgstr ""
 
@@ -281,11 +281,11 @@ msgstr ""
 msgid "A curse that saps the soul: two stacks of Dark."
 msgstr ""
 
-#: core/save_data.gd:18
+#: core/save_data.gd:34
 msgid "A fall leaves a scar, and a companion dies on the fourth. The Dreamer wakes at the tower."
 msgstr ""
 
-#: core/save_data.gd:18
+#: core/save_data.gd:34
 msgid "A fall leaves a scar. Nobody dies."
 msgstr ""
 
@@ -505,7 +505,7 @@ msgstr ""
 msgid "Avert"
 msgstr ""
 
-#: battle/action_runner.gd:493
+#: battle/action_runner.gd:395
 msgid "BROKEN"
 msgstr ""
 
@@ -905,7 +905,7 @@ msgstr ""
 msgid "Dash, hold to run"
 msgstr ""
 
-#: characters/conditions/dawn.tres:7 core/save_data.gd:17
+#: characters/conditions/dawn.tres:7 core/save_data.gd:33
 msgid "Dawn"
 msgstr ""
 
@@ -1109,7 +1109,7 @@ msgstr ""
 msgid "Duelist"
 msgstr ""
 
-#: core/save_data.gd:17
+#: core/save_data.gd:33
 msgid "Dusk"
 msgstr ""
 
@@ -1357,11 +1357,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:277
+#: world/overworld.gd:285
 msgid "Going down: %s"
 msgstr ""
 
-#: world/overworld.gd:277
+#: world/overworld.gd:285
 msgid "Going up: %s"
 msgstr ""
 
@@ -1809,7 +1809,7 @@ msgstr ""
 msgid "Mage"
 msgstr ""
 
-#: world/overworld.gd:244
+#: world/overworld.gd:252
 msgid "Make small talk with %s"
 msgstr ""
 
@@ -2009,7 +2009,7 @@ msgstr ""
 msgid "Not saved yet"
 msgstr ""
 
-#: items/item.gd:32
+#: items/item.gd:47
 msgid "Nothing"
 msgstr ""
 
@@ -2017,7 +2017,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:689
+#: world/overworld.gd:712
 msgid "Nothing happens."
 msgstr ""
 
@@ -2109,11 +2109,11 @@ msgstr ""
 msgid "Outfit"
 msgstr ""
 
-#: battle/action_runner.gd:490
+#: battle/action_runner.gd:393
 msgid "POISE -%d"
 msgstr ""
 
-#: battle/action_runner.gd:454
+#: battle/action_runner.gd:400
 msgid "POWER +%d"
 msgstr ""
 
@@ -2485,7 +2485,7 @@ msgstr ""
 msgid "Precision"
 msgstr ""
 
-#: interface/screens/title.tscn:143
+#: interface/screens/title.tscn:145
 msgid "Press any button to start"
 msgstr ""
 
@@ -3049,7 +3049,7 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:245
+#: world/overworld.gd:253
 msgid "Talk with %s"
 msgstr ""
 
@@ -3265,7 +3265,7 @@ msgstr ""
 msgid "Touchpad"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:119 world/overworld.gd:335
+#: interface/pause/tabs/map.gd:119 world/overworld.gd:343
 msgid "Tower"
 msgstr ""
 
@@ -3317,7 +3317,7 @@ msgstr ""
 msgid "Turncoat"
 msgstr ""
 
-#: core/save_data.gd:17
+#: core/save_data.gd:33
 msgid "Twilight"
 msgstr ""
 
@@ -3657,7 +3657,7 @@ msgstr ""
 msgid "no pins yet"
 msgstr ""
 
-#: core/save_manager.gd:284 core/save_manager.gd:289 interface/saves/save_browser.gd:144
+#: core/save_manager.gd:286 core/save_manager.gd:291 interface/saves/save_browser.gd:144
 msgid "nobody"
 msgstr ""
 

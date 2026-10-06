@@ -38,9 +38,11 @@ const RIVER_PATHS: Array[String] = ["res://world/terrain/river.tres",
 		"res://world/terrain/river_north.tres", "res://world/terrain/river_west.tres"]
 const SHEET_PATH: String = "res://assets/textures/placeholder/world_map.png"
 const COLUMNS: int = 6657
-const ROWS: int = 3713
+const ROWS: int = 4289
 const PIXEL: float = 0.5
-const MIDDLE: Vector2 = Vector2(-512.0, 0.0)
+const MIDDLE: Vector2 = Vector2(-512.0, -144.0)
+const LAVA_PATH: String = "res://world/terrain/lava.png"
+const LAVA_LAYOUT_PATH: String = "res://world/terrain/lava.tres"
 const SEED: int = 29
 const FIELD_CELL: float = 1.0
 const BANDS: int = 10
@@ -55,6 +57,8 @@ const RIVER_DRAWN: float = 11.5
 const SHEET_SIDE: int = 2048
 const SHEET_SPAN: float = 3456.0
 const SHEET_WATER: Color = Color(0.16, 0.34, 0.5)
+const SHEET_LAVA: Color = Color(0.95, 0.32, 0.06)
+const SHEET_ASH: Color = Color(0.16, 0.15, 0.16)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -95,6 +99,30 @@ const RANGE_RADII: Vector2 = Vector2(380.0, 330.0)
 const RANGE_CORE: Vector2 = Vector2(345.0, 290.0)
 const RANGE_POWER: float = 3.0
 const WOODS_MIDDLE: Vector2 = Vector2(-1420.0, 0.0)
+const VOLCANO_MIDDLE: Vector2 = Vector2(-880.0, 620.0)
+const VOLCANO_RADII: Vector2 = Vector2(360.0, 300.0)
+const VOLCANO_PEAK: float = 170.0
+const VOLCANO_SHAPE: float = 1.3
+const VOLCANO_BLEND: float = 80.0
+const VOLCANO_GULLIES: float = 9.0
+const CRATER_RADIUS: float = 70.0
+const CRATER_DEPTH: float = 28.0
+const LAVA_HALF: float = 4.0
+const LAVA_SPRING: float = 20.0
+const LAVA_EDGE: float = 2.0
+const LAVA_LEVEE: float = 3.0
+const LAVA_SINK: float = 1.5
+const LAVA_SMOOTH: int = 6
+const LAVA_REACH: float = 40.0
+const LAVA_GLOW: float = 30.0
+const LAVA_COOLING: float = 600.0
+const LAVA_COOLEST: float = 0.45
+const LAVA_LAKE_SINK: float = 1.0
+const LAVA_LAKE_HEAT: float = 0.9
+const LAKE_LOBES: float = 0.2
+const LAVA_MAP_MIDDLE: Vector2 = Vector2(-880.0, -620.0)
+const LAVA_MAP_SIDE: int = 1024
+const LAVA_LIGHT_STEP: float = 24.0
 const WOODS_RADII: Vector2 = Vector2(430.0, 560.0)
 const REGION_WARP: float = 80.0
 const REGION_BLEND: float = 70.0
@@ -297,6 +325,25 @@ const TRAILS: Array = [
 			Vector3(-1560.0, -380.0, 0.0)],
 ]
 
+# The volcano's lava lakes as u, v and radius, in the layout's frame: the crater's, then two at its
+# foot where its flows run out.
+const LAVA_LAKES: Array[Vector3] = [
+	Vector3(-880.0, 620.0, 48.0),
+	Vector3(-1050.0, 510.0, 26.0),
+	Vector3(-710.0, 750.0, 22.0),
+]
+
+# The volcano's lava flows as their vents and bends down its flanks, in the layout's frame, each
+# running out in a lake at its foot or into the sea.
+const LAVAS: Array = [
+	[Vector3(-810.0, 675.0, 0.0), Vector3(-780.0, 705.0, 0.0), Vector3(-750.0, 725.0, 0.0),
+			Vector3(-710.0, 750.0, 0.0)],
+	[Vector3(-960.0, 575.0, 0.0), Vector3(-990.0, 555.0, 0.0), Vector3(-1020.0, 530.0, 0.0),
+			Vector3(-1050.0, 510.0, 0.0)],
+	[Vector3(-885.0, 710.0, 0.0), Vector3(-890.0, 780.0, 0.0), Vector3(-900.0, 860.0, 0.0),
+			Vector3(-910.0, 1000.0, 0.0)],
+]
+
 # The outcrops' kinds, which the Outcrops node lists in the same order: the big faces and cliffs a
 # formation or a crag is made of, then the coast's rocks.
 enum Crop { MOUNTAIN, CLIFF_LONG, CLIFF_SHORT, FACE_TALL, FACE_WIDE, COAST_ROCKS, SEA_CLIFF }
@@ -330,6 +377,14 @@ var _mouths: PackedFloat32Array = PackedFloat32Array()
 var _course_marks: Array[PackedFloat32Array] = []
 var _mouth_spots: PackedVector2Array = PackedVector2Array()
 var _basins: PackedVector3Array = PackedVector3Array()
+var _lava_gap: PackedFloat32Array = PackedFloat32Array()
+var _lava_along: PackedFloat32Array = PackedFloat32Array()
+var _lava_id: PackedFloat32Array = PackedFloat32Array()
+var _lava_courses: Array[PackedVector3Array] = []
+var _lava_marks: Array[PackedFloat32Array] = []
+var _lava_mouths: PackedVector2Array = PackedVector2Array()
+var _lake_levels: PackedFloat32Array = PackedFloat32Array()
+var _lava_map: PackedByteArray = PackedByteArray()
 
 var _forms: Array[Vector4] = []
 var _form_shapes: Array[Vector4] = []
@@ -357,9 +412,9 @@ var _row_count: int = 0
 # As a copy handed a band of rows to finish, works that band's rock out from the whole map's
 # capped heights and quits. Otherwise lays out the rivers, trails, pools and formations; then, as
 # a copy handed a band of rows to build, builds that band's heights and ground map and quits; or,
-# as the first, hands every band to a copy of itself, puts their parts together, caps the slopes,
-# hands the bands out again to work the rock out, stands the crags and the coast's rocks, writes
-# everything, and quits.
+# as the first, lays out the lava, hands every band to a copy of itself, puts their parts
+# together, caps the slopes, settles the water, lays the lava in, hands the bands out again to
+# work the rock out, stands the crags and the coast's rocks, writes everything, and quits.
 func _init() -> void:
 	var started: int = Time.get_ticks_msec()
 	_make_noises()
@@ -378,19 +433,22 @@ func _init() -> void:
 		_build_band(band)
 		quit()
 		return
-	print("rivers and trails laid in %.1f s" % _since(started))
+	_splat_lava()
+	print("rivers, trails and lava laid in %.1f s" % _since(started))
 	_run_bands(BUILD_FLAG)
 	_gather_built()
 	print("heights built in %.1f s" % _since(started))
 	_cap_slopes(true)
 	_settle_water()
-	print("slopes capped and water settled in %.1f s" % _since(started))
+	_lay_lava()
+	print("slopes capped, water settled and lava laid in %.1f s" % _since(started))
 	_store_whole()
 	_run_bands(FINISH_FLAG)
 	_gather_finished()
 	print("rock worked out in %.1f s" % _since(started))
 	var crops: Array = _stand_crags()
 	_write(crops)
+	_write_lava()
 	_write_sheet()
 	_print_layout()
 	_bake_moon_shade()
@@ -474,13 +532,15 @@ func _smooth_max(first: float, second: float, blend: float) -> float:
 	return maxf(first, second) + near * near * blend * 0.25
 
 # How far inside the continent's coast a spot lies, in metres, below zero out at sea: the union of
-# the desert, the mountains and the forest, the coast wandering and cut into bays, and into deeper
-# coves along the forest.
+# the desert, the mountains, the forest and the volcano, the coast wandering and cut into bays, and
+# into deeper coves along the forest.
 func _inland(at: Vector2) -> float:
 	var desert: float = _ellipse_inland(at, DESERT_MIDDLE, DESERT_RADII)
 	var ridge: float = _blob_inland(at, RANGE_MIDDLE, RANGE_RADII, RANGE_POWER)
 	var woods: float = _ellipse_inland(at, WOODS_MIDDLE, WOODS_RADII)
-	var land: float = _smooth_max(_smooth_max(desert, ridge, UNION), woods, UNION)
+	var volcano: float = _ellipse_inland(at, VOLCANO_MIDDLE, VOLCANO_RADII)
+	var land: float = _smooth_max(_smooth_max(_smooth_max(desert, ridge, UNION), woods, UNION),
+			volcano, UNION)
 	land += COAST_WANDER * _shore.get_noise_2dv(at * 0.6) \
 			+ BAYS * _shore.get_noise_2dv(at * 0.2 + Vector2(300.0, 0.0)) \
 			+ COAST_SWING * _warp.get_noise_2dv(at * 0.5 + Vector2(-90.0, 410.0))
@@ -489,7 +549,7 @@ func _inland(at: Vector2) -> float:
 
 # How much of the desert, the mountains and the forest a spot belongs to (x, y, z, summing to
 # one): the mountains' core box, the forest's ellipse wrapping round its far end, and the desert
-# everywhere else, their edges warped by a slow noise.
+# everywhere else, their edges warped by a slow noise; the volcano counts among the mountains.
 func _regions(at: Vector2) -> Vector3:
 	var warped: Vector2 = at + Vector2(_warp.get_noise_2dv(at),
 			_warp.get_noise_2dv(at + Vector2(517.0, 91.0))) * REGION_WARP
@@ -497,7 +557,18 @@ func _regions(at: Vector2) -> Vector3:
 			_blob_inland(warped, RANGE_MIDDLE, RANGE_CORE, RANGE_POWER))
 	var woods: float = smoothstep(-REGION_BLEND, REGION_BLEND,
 			_ellipse_inland(warped, WOODS_MIDDLE, WOODS_RADII * 0.98)) * (1.0 - ridge)
-	return Vector3(maxf(1.0 - ridge - woods, 0.0), ridge, woods)
+	var volcanic: float = _volcanic(at)
+	return Vector3(maxf(1.0 - ridge - woods, 0.0), ridge, woods) * (1.0 - volcanic) \
+			+ Vector3(0.0, volcanic, 0.0)
+
+# How much of the volcano a spot belongs to, 0 to 1: its ellipse, its edge blended and warped.
+# The volcano counts among the mountains in the ground map's region (0.5); the lava map says it is
+# volcanic.
+func _volcanic(at: Vector2) -> float:
+	var warped: Vector2 = at + Vector2(_warp.get_noise_2dv(at + Vector2(91.0, 7.0)),
+			_warp.get_noise_2dv(at + Vector2(3.0, 211.0))) * REGION_WARP
+	return smoothstep(-VOLCANO_BLEND, VOLCANO_BLEND,
+			_ellipse_inland(warped, VOLCANO_MIDDLE, VOLCANO_RADII))
 
 # How far a spot lies inside the mountains' core, in metres.
 func _range_depth(at: Vector2) -> float:
@@ -506,9 +577,11 @@ func _range_depth(at: Vector2) -> float:
 # How much of the coast by a spot stands on rocky sides rather than coming down to the sea as a
 # beach, 0 to 1: the desert's sands run down to the sea all along it, and everywhere else the
 # land stands over the sea on rock, but in the coves the coast cuts in (where the cove noise
-# that shapes it is low) and wherever a river comes down to the sea.
+# that shapes it is low, though never on the volcano, whose coast is rock all round) and wherever
+# a river comes down to the sea.
 func _cliffy(at: Vector2, share: Vector3) -> float:
-	var cove: float = 1.0 - smoothstep(-0.3, -0.12, _coves.get_noise_2dv(at))
+	var cove: float = (1.0 - smoothstep(-0.3, -0.12, _coves.get_noise_2dv(at))) \
+			* (1.0 - _volcanic(at))
 	var cliff: float = (1.0 - share.x) * (1.0 - cove)
 	for mouth: Vector2 in _mouth_spots:
 		cliff *= smoothstep(60.0, 130.0, at.distance_to(mouth))
@@ -820,6 +893,171 @@ func _read_field(field: PackedFloat32Array, spot: Vector2) -> float:
 	var lower: float = lerpf(field[first + _field_columns], field[first + _field_columns + 1],
 			part.x)
 	return lerpf(upper, lower, part.y)
+
+# -------------------------------------------------------------------------------------------------
+
+# Traces every lava flow's course from its points, bending gently between them, ends it where it
+# reaches the sea, and lays it into the fields a metre apart as the rivers are: how far each cell
+# lies from the nearest flow's middle, how far along it, and which flow.
+func _splat_lava() -> void:
+	var count: int = _field_columns * _field_rows
+	_lava_gap.resize(count)
+	_lava_gap.fill(LAVA_REACH + 1.0)
+	_lava_along.resize(count)
+	_lava_id.resize(count)
+	for index: int in range(LAVAS.size()):
+		var course: PackedVector3Array = _spline(LAVAS[index], TRAIL_STEP, 3.0, 211 + index * 17)
+		var marks: PackedFloat32Array = PackedFloat32Array([0.0])
+		var end: int = course.size() - 1
+		for step: int in range(1, course.size()):
+			var at: Vector2 = Vector2(course[step].x, course[step].y)
+			marks.append(marks[step - 1] + at.distance_to(Vector2(course[step - 1].x,
+					course[step - 1].y)))
+			if end == course.size() - 1 and _inland(at) < 0.0:
+				end = step
+				_lava_mouths.append(_world(at))
+		course = course.slice(0, end + 1)
+		marks = marks.slice(0, end + 1)
+		_lava_courses.append(course)
+		_lava_marks.append(marks)
+		for step: int in range(course.size() - 1):
+			_splat_segment(_world(Vector2(course[step].x, course[step].y)),
+					_world(Vector2(course[step + 1].x, course[step + 1].y)), marks[step],
+					marks[step + 1], float(index), LAVA_REACH, _lava_gap, _lava_along, _lava_id,
+					false)
+	pass
+
+# The square of the map the lava map covers, round the volcano, x and z.
+func _lava_area() -> Rect2:
+	var side: float = float(LAVA_MAP_SIDE)
+	return Rect2(LAVA_MAP_MIDDLE - Vector2.ONE * side * 0.5, Vector2.ONE * side)
+
+# How far out from a lava lake's shore a spot on the map lies, in metres, below zero inside it: a
+# round lake, its shore wandering in lobes.
+func _lake_outside(spot: Vector2, index: int) -> float:
+	var lake: Vector3 = LAVA_LAKES[index]
+	var middle: Vector2 = _world(Vector2(lake.x, lake.y))
+	var gap: float = spot.distance_to(middle)
+	if gap > lake.z * (1.0 + LAKE_LOBES) + LAVA_REACH:
+		return gap - lake.z
+	var way: Vector2 = (spot - middle) / maxf(gap, 0.001)
+	return gap - lake.z * (1.0 + _outline.get_noise_2dv(way * 12.0
+			+ Vector2(float(index) * 300.0, 0.0)) * LAKE_LOBES)
+
+# The level a lava lake's surface stands at: `LAVA_LAKE_SINK` under the lowest ground just past
+# its shore all round, and never under the sea.
+func _lake_level(index: int) -> float:
+	var lake: Vector3 = LAVA_LAKES[index]
+	var middle: Vector2 = _world(Vector2(lake.x, lake.y))
+	var lowest: float = INF
+	for step: int in range(RIM_SAMPLES):
+		var way: Vector2 = Vector2.from_angle(TAU * float(step) / float(RIM_SAMPLES))
+		var shore: float = lake.z * 0.5
+		while _lake_outside(middle + way * shore, index) < 0.0:
+			shore += 0.5
+		for past: float in [1.0, 3.0, 6.0]:
+			lowest = minf(lowest, _height_at(middle + way * (shore + past)))
+	return maxf(lowest - LAVA_LAKE_SINK, SEA_LEVEL + POOL_ABOVE_SEA)
+
+# Sets the height of a lava flow's surface at every point of its course (its z) from the capped
+# land along it: `LAVA_SINK` under the ground there, eased along its length, never rising on the
+# way down, and no lower than a lake it runs into or the sea.
+func _level_lava(index: int) -> void:
+	var course: PackedVector3Array = _lava_courses[index]
+	var raw: PackedFloat32Array = PackedFloat32Array()
+	for point: Vector3 in course:
+		raw.append(_height_at(_world(Vector2(point.x, point.y))) - LAVA_SINK)
+	var last: float = INF
+	for step: int in range(course.size()):
+		var total: float = 0.0
+		var weight: float = 0.0
+		for off: int in range(-LAVA_SMOOTH, LAVA_SMOOTH + 1):
+			total += raw[clampi(step + off, 0, raw.size() - 1)]
+			weight += 1.0
+		last = minf(last, minf(total / weight, raw[step]))
+		var spot: Vector2 = _world(Vector2(course[step].x, course[step].y))
+		var least: float = SEA_LEVEL + POOL_ABOVE_SEA
+		for lake: int in range(LAVA_LAKES.size()):
+			if _lake_outside(spot, lake) < 0.0:
+				least = maxf(least, _lake_levels[lake])
+		course[step].z = maxf(last, least)
+	_lava_courses[index] = course
+	pass
+
+# A lava flow's surface at a distance along its course.
+func _lava_surface(index: int, travelled: float) -> float:
+	var course: PackedVector3Array = _lava_courses[index]
+	var marks: PackedFloat32Array = _lava_marks[index]
+	var step: int = clampi(marks.bsearch(travelled) - 1, 0, marks.size() - 2)
+	var length: float = maxf(marks[step + 1] - marks[step], 0.001)
+	return lerpf(course[step].z, course[step + 1].z, clampf((travelled - marks[step]) / length,
+			0.0, 1.0))
+
+# How wide a lava flow runs either side of its middle at a distance along its course: narrow
+# where it wells up, then its full half width.
+func _lava_half(travelled: float) -> float:
+	return lerpf(1.5, LAVA_HALF, smoothstep(0.0, LAVA_SPRING, travelled))
+
+# The lava within `reach` of a spot on the map, each body of it as how far out from its edge the
+# spot lies (below zero inside it), the level of its surface there, and how hot it runs (cooling
+# down a flow's course): the nearest flow, and every lake.
+func _lava_near(spot: Vector2, reach: float) -> Array[Vector3]:
+	var near: Array[Vector3] = []
+	if _lava_gap[_field_index(spot)] < reach + LAVA_HALF + 2.0:
+		var gap: float = _read_field(_lava_gap, spot)
+		var index: int = roundi(_lava_id[_field_index(spot)])
+		var travelled: float = _read_field(_lava_along, spot)
+		var outside: float = gap - _lava_half(travelled)
+		if outside < reach:
+			near.append(Vector3(outside, _lava_surface(index, travelled), lerpf(1.0,
+					LAVA_COOLEST, clampf(travelled / LAVA_COOLING, 0.0, 1.0))))
+	for lake: int in range(LAVA_LAKES.size()):
+		var outside: float = _lake_outside(spot, lake)
+		if outside < reach:
+			near.append(Vector3(outside, _lake_levels[lake], LAVA_LAKE_HEAT))
+	return near
+
+# The ground at a spot `outside` metres out from the edge of lava whose surface stands at
+# `surface` (below zero inside it): the surface itself inside, a bank rising from it to a levee
+# `LAVA_SINK` over it across `LAVA_EDGE`, and the levee falling back to the ground there
+# (`height`) across `LAVA_LEVEE`.
+func _lava_ground(height: float, surface: float, outside: float) -> float:
+	if outside <= 0.0:
+		return surface
+	var levee: float = maxf(height, surface + LAVA_SINK)
+	if outside < LAVA_EDGE:
+		return lerpf(surface, levee, outside / LAVA_EDGE)
+	return lerpf(levee, height, smoothstep(LAVA_EDGE, LAVA_EDGE + LAVA_LEVEE, outside))
+
+# Lays the volcano's lava into the capped land: every lake's surface a little under the lowest of
+# its rim, every flow's surface following the land down its course a little under it; the ground
+# under them is flattened to their surface and their banks raised into levees over it
+# (`_lava_ground()`), the lowest of them where two meet, and the slopes are capped once more.
+func _lay_lava() -> void:
+	for lake: int in range(LAVA_LAKES.size()):
+		_lake_levels.append(_lake_level(lake))
+	for index: int in range(_lava_courses.size()):
+		_level_lava(index)
+	var corner: Vector2 = _corner()
+	var area: Rect2 = _lava_area()
+	var reach: float = LAVA_EDGE + LAVA_LEVEE
+	var first: Vector2i = Vector2i(((area.position - corner) / PIXEL).floor()).clamp(
+			Vector2i.ZERO, Vector2i(COLUMNS - 1, ROWS - 1))
+	var last: Vector2i = Vector2i(((area.end - corner) / PIXEL).ceil()).clamp(Vector2i.ZERO,
+			Vector2i(COLUMNS - 1, ROWS - 1))
+	for row: int in range(first.y, last.y + 1):
+		for column: int in range(first.x, last.x + 1):
+			var spot: Vector2 = corner + Vector2(float(column), float(row)) * PIXEL
+			var near: Array[Vector3] = _lava_near(spot, reach)
+			if near.is_empty():
+				continue
+			var index: int = row * COLUMNS + column
+			var laid: float = INF
+			for body: Vector3 in near:
+				laid = minf(laid, _lava_ground(_heights[index], body.y, body.x))
+			_heights[index] = laid
+	_cap_slopes(false)
+	pass
 
 # -------------------------------------------------------------------------------------------------
 
@@ -1407,16 +1645,45 @@ func _sample(spot: Vector2, at: Vector2, share: Vector3) -> Vector4:
 		life *= 1.0 - coasted.y
 	return Vector4(maxf(coasted.x, _river_floor(spot, inland)), rock, damp, life)
 
+# The volcano before its lava is laid: a cone rising to `VOLCANO_PEAK` over its ellipse, scored by
+# gullies, a crater `CRATER_DEPTH` deep sunk in its top, and a level bench on its flank under each
+# lake at its foot, as wide again as the lake, so the lake lies on it rather than cut into a slope.
+func _volcano_land(at: Vector2) -> float:
+	var cone: float = _cone(at)
+	var gullies: float = (clampf(_massif.get_noise_2dv(at * 1.6 + Vector2(40.0, 0.0)) * 0.5
+			+ 0.5, 0.0, 1.0) - 0.5) * VOLCANO_GULLIES * smoothstep(1.0, 0.5,
+			((at - VOLCANO_MIDDLE) / VOLCANO_RADII).length())
+	var from_top: float = at.distance_to(VOLCANO_MIDDLE)
+	var rim: float = VOLCANO_PEAK * pow(clampf(1.0 - CRATER_RADIUS / VOLCANO_RADII.y, 0.0, 1.0),
+			VOLCANO_SHAPE)
+	var crater: float = lerpf(rim - CRATER_DEPTH, rim, smoothstep(CRATER_RADIUS * 0.6,
+			CRATER_RADIUS, from_top))
+	var height: float = (minf(cone, crater) if from_top < CRATER_RADIUS * 1.2 else cone) + gullies
+	for lake: int in range(1, LAVA_LAKES.size()):
+		var middle: Vector2 = Vector2(LAVA_LAKES[lake].x, LAVA_LAKES[lake].y)
+		var radius: float = LAVA_LAKES[lake].z
+		height = lerpf(height, _cone(middle), 1.0 - smoothstep(radius * 1.3, radius * 2.2,
+				at.distance_to(middle)))
+	return height
+
+# The volcano's cone alone at a spot, rising to `VOLCANO_PEAK` over its ellipse.
+func _cone(at: Vector2) -> float:
+	var reach: float = ((at - VOLCANO_MIDDLE) / VOLCANO_RADII).length()
+	return VOLCANO_PEAK * pow(clampf(1.0 - reach, 0.0, 1.0), VOLCANO_SHAPE)
+
 # The land before rivers, pools and the coast: each region's own ground, blended where they meet,
 # and the plaza round the tower levelled.
 func _land(spot: Vector2, at: Vector2, share: Vector3) -> float:
 	var height: float = 0.0
+	var volcanic: float = _volcanic(at)
 	if share.x > 0.0:
 		height += share.x * _desert_land(spot, at)
-	if share.y > 0.0:
-		height += share.y * _range_land(at)
+	if share.y - volcanic > 0.0:
+		height += (share.y - volcanic) * _range_land(at)
 	if share.z > 0.0:
 		height += share.z * _woods_land(at)
+	if volcanic > 0.0:
+		height += volcanic * _volcano_land(at)
 	var distance: float = spot.length()
 	if distance < PLAZA + PLAZA_EASE:
 		height *= smoothstep(PLAZA, PLAZA + PLAZA_EASE, distance)
@@ -1541,7 +1808,8 @@ func _life_of(at: Vector2, share: Vector3) -> float:
 	var toward_woods: float = smoothstep(-150.0, 20.0, _ellipse_inland(at, WOODS_MIDDLE,
 			WOODS_RADII) + _lush.get_noise_2dv(at * 0.5) * 40.0)
 	var meadow: float = MEADOW_LIFE * toward_woods * share.y
-	return lush * share.z + maxf(meadow, SCRUB_LIFE * smoothstep(0.3, 0.6, share.y))
+	return (lush * share.z + maxf(meadow, SCRUB_LIFE * smoothstep(0.3, 0.6, share.y))) \
+			* (1.0 - smoothstep(0.2, 0.6, _volcanic(at)))
 
 # The nearest trail or basin at a spot: how far outside its flat bed (x) and the bed's height (y).
 # The bed is a valley floor `VALLEY_HALF` each side in the mountains and a narrow trail
@@ -1758,8 +2026,8 @@ func _region_at(spot: Vector2) -> float:
 
 # Stands the outcrops: every desert formation as it was laid out, crags on the mountains' steep
 # faces away from the trails, white rock on the forest's steepest ground, and rocks at the foot of
-# the cliffs along the coast; every one of them white limestone outside the desert. Each is (x, z,
-# yaw, kind) and (radius, height, pale, sunk).
+# the cliffs along the coast, none in the lava; every one of them white limestone outside the
+# desert and the volcano. Each is (x, z, yaw, kind) and (radius, height, pale, sunk).
 func _stand_crags() -> Array:
 	var spots: PackedVector4Array = PackedVector4Array()
 	var shapes: PackedVector4Array = PackedVector4Array()
@@ -1794,8 +2062,10 @@ func _stand_crags() -> Array:
 			var kind: int = kinds[mini(floori(kind_roll * float(kinds.size())), kinds.size() - 1)]
 			var radius: float = lerpf(4.0, 9.0, size_roll)
 			var tall: float = radius * lerpf(0.9, 1.6, turn_roll)
+			if not _lava_near(spot, radius + 3.0).is_empty():
+				continue
 			spots.append(Vector4(spot.x, spot.y, yaw, float(kind)))
-			shapes.append(Vector4(radius, tall, 1.0, tall * 0.35))
+			shapes.append(Vector4(radius, tall, _pale_at(spot), tall * 0.35))
 	_stand_coast_rocks(spots, shapes, rolls)
 	_stand_sea_cliffs(spots, shapes, rolls)
 	return [spots, shapes]
@@ -1820,8 +2090,10 @@ func _stand_coast_rocks(spots: PackedVector4Array, shapes: PackedVector4Array,
 			var region: float = _region_at(spot)
 			var kind: int = Crop.SEA_CLIFF if roll < 0.4 else Crop.COAST_ROCKS
 			var radius: float = lerpf(4.0, 8.0, roll)
+			if not _lava_near(spot, radius + 3.0).is_empty():
+				continue
 			spots.append(Vector4(spot.x, spot.y, atan2(fall.x, fall.y), float(kind)))
-			shapes.append(Vector4(radius, radius * 1.2, 1.0 if region < 0.8 else 0.0,
+			shapes.append(Vector4(radius, radius * 1.2, _pale_at(spot) if region < 0.8 else 0.0,
 					radius * 0.3))
 	pass
 
@@ -1849,10 +2121,17 @@ func _stand_sea_cliffs(spots: PackedVector4Array, shapes: PackedVector4Array,
 			var kind: int = kinds[mini(floori(roll * float(kinds.size())), kinds.size() - 1)]
 			var radius: float = lerpf(5.0, 9.0, roll)
 			var tall: float = maxf(drop * 0.9, radius)
+			if not _lava_near(spot, radius + 3.0).is_empty():
+				continue
 			spots.append(Vector4(spot.x, spot.y, atan2(fall.x, fall.y) + (roll - 0.5) * 0.6,
 					float(kind)))
-			shapes.append(Vector4(radius, tall, 1.0, tall * 0.2))
+			shapes.append(Vector4(radius, tall, _pale_at(spot), tall * 0.2))
 	pass
+
+# Whether the rock standing at a spot outside the desert is the pale limestone (1), or the dark
+# stone of the volcano (0), which the rock's shader blackens into basalt.
+func _pale_at(spot: Vector2) -> float:
+	return 0.0 if _volcanic(_screen(spot)) > 0.5 else 1.0
 
 # Whether a spot lies inside a pool's shore.
 func _in_a_pool(spot: Vector2) -> bool:
@@ -1937,6 +2216,71 @@ func _write_river(index: int) -> void:
 			RIVER_PATHS[index], points.size(), _mouths[index], error_string(error)])
 	pass
 
+# Writes the lava map over the volcano (`_lava_area()`, a texel a metre): how much of a texel is
+# lava (red), how much of its glow reaches it (green), how volcanic the ground is (blue) and how
+# hot the lava runs there (alpha); and the layout the LavaField lights and stirs it by: the lakes,
+# a glow every `LAVA_LIGHT_STEP` down each flow, the vents and the mouths.
+func _write_lava() -> void:
+	var area: Rect2 = _lava_area()
+	_lava_map.resize(LAVA_MAP_SIDE * LAVA_MAP_SIDE * 4)
+	for row: int in range(LAVA_MAP_SIDE):
+		for column: int in range(LAVA_MAP_SIDE):
+			var spot: Vector2 = area.position + Vector2(float(column), float(row)) \
+					+ Vector2.ONE * 0.5
+			var lava: float = 0.0
+			var glow: float = 0.0
+			var heat: float = 0.0
+			for body: Vector3 in _lava_near(spot, LAVA_GLOW):
+				var inside: float = 1.0 - smoothstep(-0.5, 0.25, body.x)
+				lava = maxf(lava, inside)
+				glow = maxf(glow, body.z * pow(1.0 - smoothstep(0.0, LAVA_GLOW, body.x), 2.0))
+				if inside > 0.0:
+					heat = maxf(heat, body.z)
+			var index: int = (row * LAVA_MAP_SIDE + column) * 4
+			_lava_map[index] = roundi(lava * 255.0)
+			_lava_map[index + 1] = roundi(glow * 255.0)
+			_lava_map[index + 2] = roundi(_volcanic(_screen(spot)) * 255.0)
+			_lava_map[index + 3] = roundi(heat * 255.0)
+	var map: Image = Image.create_from_data(LAVA_MAP_SIDE, LAVA_MAP_SIDE, false,
+			Image.FORMAT_RGBA8, _lava_map)
+	var error: Error = map.save_png(ProjectSettings.globalize_path(LAVA_PATH))
+	print("lava map written to %s: %s" % [LAVA_PATH, error_string(error)])
+	var layout: LavaLayout = LavaLayout.new()
+	layout.area = area
+	for lake: int in range(LAVA_LAKES.size()):
+		var middle: Vector2 = _world(Vector2(LAVA_LAKES[lake].x, LAVA_LAKES[lake].y))
+		layout.lakes.append(Vector4(middle.x, middle.y, LAVA_LAKES[lake].z, _lake_levels[lake]))
+	for index: int in range(_lava_courses.size()):
+		var course: PackedVector3Array = _lava_courses[index]
+		var marks: PackedFloat32Array = _lava_marks[index]
+		var vent: Vector2 = _world(Vector2(course[0].x, course[0].y))
+		layout.vents.append(Vector3(vent.x, course[0].z, vent.y))
+		var next: float = LAVA_LIGHT_STEP * 0.5
+		for step: int in range(course.size()):
+			if marks[step] < next:
+				continue
+			var spot: Vector2 = _world(Vector2(course[step].x, course[step].y))
+			layout.glows.append(Vector4(spot.x, course[step].z, spot.y, lerpf(1.0, LAVA_COOLEST,
+					clampf(marks[step] / LAVA_COOLING, 0.0, 1.0))))
+			next += LAVA_LIGHT_STEP
+	for mouth: Vector2 in _lava_mouths:
+		layout.mouths.append(Vector3(mouth.x, SEA_LEVEL, mouth.y))
+	error = ResourceSaver.save(layout, LAVA_LAYOUT_PATH)
+	print("lava layout written to %s, %d lakes and %d glows, its lakes at %s: %s" % [
+			LAVA_LAYOUT_PATH, layout.lakes.size(), layout.glows.size(), _lake_levels,
+			error_string(error)])
+	pass
+
+# The lava map at a spot on the map, read at the nearest texel; nothing off it.
+func _lava_at(spot: Vector2) -> Color:
+	var texel: Vector2i = Vector2i((spot - _lava_area().position).floor())
+	if _lava_map.is_empty() or texel.x < 0 or texel.y < 0 or texel.x >= LAVA_MAP_SIDE \
+			or texel.y >= LAVA_MAP_SIDE:
+		return Color(0.0, 0.0, 0.0, 0.0)
+	var index: int = (texel.y * LAVA_MAP_SIDE + texel.x) * 4
+	return Color8(_lava_map[index], _lava_map[index + 1], _lava_map[index + 2],
+			_lava_map[index + 3])
+
 # Imports the ground just written, bakes the moon's shadows over it (bake_moon_shade.tscn, which
 # reads the ground the world itself loads) and imports those, each as a copy of the engine.
 func _bake_moon_shade() -> void:
@@ -1981,8 +2325,8 @@ func _write_sheet() -> void:
 	pass
 
 # How a spot of the finished world looks from above on the map: the sea darkening with depth, a
-# river or a pool, or the ground's colour (white sand, grey rock, grass and soil) lit from the
-# north-west.
+# river or a pool, lava, or the ground's colour (white sand, grey rock, grass and soil, black ash
+# reddened round the lava) lit from the north-west.
 func _seen_from_above(spot: Vector2) -> Color:
 	var height: float = _height_at(spot)
 	if height < SEA_LEVEL:
@@ -1990,6 +2334,9 @@ func _seen_from_above(spot: Vector2) -> Color:
 				clampf((SEA_LEVEL - height) / 10.0, 0.0, 1.0))
 	if _read_field(_river_gap, spot) < RIVER_HALVES.min() or _in_a_pool(spot):
 		return SHEET_WATER
+	var lava: Color = _lava_at(spot)
+	if lava.r > 0.5:
+		return SHEET_LAVA
 	var light: Vector3 = Vector3(-0.5, 0.7, -0.5).normalized()
 	var fall: Vector2 = _downhill(spot)
 	var facing: Vector3 = Vector3(fall.x, 1.0, fall.y).normalized()
@@ -2008,4 +2355,5 @@ func _seen_from_above(spot: Vector2) -> Color:
 	tint = tint.lerp(Color(0.55, 0.45, 0.38), smoothstep(0.2, 0.35, life)
 			* (1.0 - smoothstep(0.5, 0.7, life)))
 	tint = tint.lerp(Color(0.35, 0.3, 0.38) if region > 0.25 else Color(0.85, 0.85, 0.82), rock)
+	tint = tint.lerp(SHEET_ASH.lerp(SHEET_LAVA, lava.g * 0.5), lava.b)
 	return tint * shade

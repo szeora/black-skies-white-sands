@@ -76,6 +76,7 @@
 [ext_resource type="Resource" path="res://world/terrain/scatter/boulders.tres" id="85_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/boulders_pale.tres" id="86_kind"]
 [ext_resource type="Texture2D" path="res://world/terrain/moon_shade.png" id="99_moon_shade"]
+[ext_resource type="PackedScene" path="res://world/terrain/lava_field.tscn" id="100_lava"]
 
 [node name="World" type="Node3D" unique_id=292607419]
 script = ExtResource("1_world")
@@ -84,7 +85,7 @@ script = ExtResource("1_world")
 
 [node name="Terrain" parent="." unique_id=1072173285 instance=ExtResource("17_terrain")]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512, 0, -144)
 heightmap = ExtResource("18_height")
 pixel_size = 0.5
 ground_map = ExtResource("21_ground")
@@ -126,11 +127,12 @@ regions = Vector2(-1, 0.8)
 reach = 0.8
 blend = 0.85
 
-[node name="Scatter" type="Node3D" parent="." unique_id=1013622160 node_paths=PackedStringArray("terrain", "sea")]
+[node name="Scatter" type="Node3D" parent="." unique_id=1013622160 node_paths=PackedStringArray("terrain", "sea", "lava")]
 unique_name_in_owner = true
 script = ExtResource("61_scatter")
 terrain = NodePath("../Terrain")
 sea = NodePath("../Sea")
+lava = NodePath("../LavaField")
 kinds = Array[ExtResource("63_kind_script")]([ExtResource("70_kind"), ExtResource("90_cypresses"), ExtResource("71_kind"), ExtResource("72_kind"), ExtResource("73_kind"), ExtResource("75_kind"), ExtResource("76_kind"), ExtResource("77_kind"), ExtResource("78_kind"), ExtResource("79_kind"), ExtResource("80_kind"), ExtResource("81_kind"), ExtResource("82_kind"), ExtResource("83_kind"), ExtResource("85_kind"), ExtResource("86_kind")])
 
 [node name="Vegetation" type="Node3D" parent="." unique_id=1823443897 node_paths=PackedStringArray("terrain", "sea")]
@@ -240,6 +242,9 @@ terrain = NodePath("../Terrain")
 [node name="DeepSeaGuard" parent="." unique_id=259340130 node_paths=PackedStringArray("sea") instance=ExtResource("25_guard")]
 unique_name_in_owner = true
 sea = NodePath("../Sea")
+
+[node name="LavaField" parent="." unique_id=1730214565 instance=ExtResource("100_lava")]
+unique_name_in_owner = true
 
 [node name="Camera" type="Camera3D" parent="." unique_id=1058277514]
 unique_name_in_owner = true

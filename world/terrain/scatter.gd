@@ -60,6 +60,7 @@ const SOLIDS_MOST: int = 320
 
 @export var terrain: Terrain = null
 @export var sea: WaterBody = null
+@export var lava: LavaField = null
 @export var kinds: Array[ScatterKind] = []
 @export var density: float = 1.0
 
@@ -170,6 +171,8 @@ func _setup() -> void:
 		_prepare(kinds[index], index)
 	_placer = ScatterPlacer.over(kinds, _tall, terrain.snapshot(), terrain.ground_image(),
 			sea.level if sea != null else -INF, density)
+	if lava != null:
+		_placer.keep_off_lava(lava.image(), lava.area())
 	_laid = true
 	_refresh(true)
 	_plant_distant()

@@ -2,18 +2,21 @@
 
 How to make the overworld's ground and bring it into the game. The ground is **one heightmap
 file**, `world/terrain/height.exr`, and beside it **one ground map**, `world/terrain/ground.png`,
-saying what covers the ground. Everything else — the drawn sand and rock, the sea, its shore and its
+saying what covers the ground, and round the volcano **one lava map**, `world/terrain/lava.png`,
+saying where the lava runs. Everything else — the drawn sand and rock, the sea, its shore and its
 waves, what the party walks on, the map sheet, where fights can be staged — is built from those two
 files when the world loads. The continent in the game today is a placeholder written by a script
 (`world/terrain/placeholder_world.gd`) into exactly these files, the three rivers' courses
 (`world/terrain/river.tres`, `river_north.tres`, `river_west.tres`) and the list of rock meshes
-standing on it (`world/terrain/outcrops.tres`), so replacing it with a real one is replacing files
-and placing the pools and the rivers.
+standing on it (`world/terrain/outcrops.tres`) and where its lava lies (`world/terrain/lava.tres`),
+so replacing it with a real one is replacing files and placing the pools and the rivers.
 
-The placeholder is three regions laid out north up: **the white desert** round the tower, about
+The placeholder is four regions laid out north up: **the white desert** round the tower, about
 1.6 by 1.3 km, its dunes rising from a metre or so by the tower to fields of big dunes 30 m high;
-**the mountains** to its west, rock cut by trails that open into round basins; and **the forest**
-wrapping round the mountains' far end. The whole continent stands well over the sea (at −11 m) on
+**the mountains** to its west, rock cut by trails that open into round basins; **the forest**
+wrapping round the mountains' far end; and **the volcano** north of the mountains, a black cone
+about 115 m high with a lake of lava in its crater, flows down its flanks into two more lakes and
+the sea, and nothing growing on it. The whole continent stands well over the sea (at −11 m) on
 rocky sides, after the Amalfi Coast, and comes down to it only where sand meets it: all along the
 desert, on beaches about 120 m wide, and in coves and at the rivers' mouths elsewhere. **Nowhere is
 a fall the party cannot climb back up**: every slope on land is 39° or gentler, so every height is
@@ -32,9 +35,9 @@ walked up, never only fallen from. Which region a spot belongs to is the ground 
 | **Centre** | The middle pixel stands wherever the `Terrain` node stands; the tower stays at the world's origin |
 | **Orientation** | The top of the image is north (−Z in Godot); its right edge is east (+X) |
 
-Today's file is 6657 × 3713 pixels at **0.5 m a pixel**: 3328 m east to west and 1856 m north to
+Today's file is 6657 × 4289 pixels at **0.5 m a pixel**: 3328 m east to west and 2144 m north to
 south, a continent about 2.9 km from the forest's far coast to the desert's with deep water all
-round it. The file's middle is not the tower: the `Terrain` node stands at (−512, 0, 0), so the
+round it. The file's middle is not the tower: the `Terrain` node stands at (−512, 0, −144), so the
 file covers the continent rather than a square round the tower. A bigger world is a bigger file; set **Pixel Size** on the
 `Terrain` node in `world/overworld.tscn` to the metres one pixel covers. Finer pixels make sharper
 cliffs and crisper dunes, and they cost memory and loading time rather than frame time: the game
@@ -213,7 +216,7 @@ same rock shading laid on in the world, or bring its own textures.
 | Red | **Rock**, whatever the slope. Paint the whole formation, crest to foot; a soft edge becomes scree, and stones lie strewn for about 11 m round it | Every formation, fading out over 4 m |
 | Green | **Damp sand**, darker and a little glossy; where it is strongest, a silty bed | The river's bed and every pool, fading up their banks over 3 m |
 | Blue | **How alive the ground is**. In the desert: under 0.1, sand; round 0.3, dry dirt and gravel; from about 0.75, dark, lush soil. **Outside the desert it is bands**: under 0.1 beach sand, about 0.46 bare earth, **0.5 to 0.88 a green floor** with grass growing on it, **from 0.9 a path** (packed dirt; nothing grows on it) | In the desert, the river's bed and 2.5 m up its banks at 0.5, soil but no grass; in the mountains earth at 0.46, valley floors at 0.66, paths at 1.0; the forest about 0.78 with its paths at 1.0 |
-| Alpha | **The region**: 1 the white desert, 0.5 the mountains, 0 the forest. Its edges blend over a few tens of metres and are broken up by noise when drawn | The desert round the tower, the mountains to its left, the forest beyond; the sea counts as desert |
+| Alpha | **The region**: 1 the white desert, 0.5 the mountains, 0 the forest. Its edges blend over a few tens of metres and are broken up by noise when drawn | The desert round the tower, the mountains to its left, the forest beyond; the sea counts as desert, the volcano as mountains (the lava map says it is volcanic) |
 
 Steep ground turns to rock on its own; red is for rock that is not steep — the tops and feet of
 formations, flat rock shelves. **The region changes what everything else means**: in the desert
@@ -230,6 +233,26 @@ mask into red, a wetness mask into green, a narrow blur of it into blue); in Ble
 as vertex colours or a texture and render it straight down like the heightmap. When your map
 brings other kinds of ground, alpha takes them, blended in the ground's shader; send the draft
 and it gets built around what the map needs.
+
+---
+
+## The lava map
+
+`lava.png` covers only the square round the volcano, a pixel a metre, 8 bits a channel; where it
+lies is `area` in `lava.tres` (its corner on the map, x and z, and its size in metres), beside the
+lakes, the points along the flows a light stands over, the vents and the mouths, which the game
+lights and steams from.
+
+| Channel | Means | Today |
+| --- | --- | --- |
+| Red | **Lava**. Where it is over a half the ground is drawn as lava and the party is set back off it. Lay it on ground that is flat across and gently sloping along, a little under the banks: the lava's crust drifts down the slope of the heightmap under it | Three flows 8 m wide and three lakes |
+| Green | **Its glow on the ground round it**, which gives off light in the lava's colour | 1 at the lava, falling away over 30 m |
+| Blue | **How volcanic the ground is**: black ash, and dark basalt where it is rock; nothing grows on it | The volcano's cone, blended over 80 m |
+| Alpha | **How hot the lava runs**: the cracks in its crust wider and its colour hotter | 1 at a vent, cooling down a flow to 0.45; the lakes 0.9 |
+
+Keep its edges blue-free (zero) so no seam shows where it ends. A volcano made in a terrain tool
+brings its flows as a mask (a flow or erosion mask into red, blurred into green, the volcano's own
+mask into blue); send it and the lights and steam get laid along it.
 
 ---
 
