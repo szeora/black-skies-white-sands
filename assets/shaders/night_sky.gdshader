@@ -31,20 +31,6 @@ uniform float band_strength = 0.55;
 
 #include "res://assets/shaders/night_sky.gdshaderinc"
 
-// How much of a moon's disc, centred on a direction, covers a direction of the sky, soft at its
-// rim.
-float moon_disc(vec3 dir, vec3 middle) {
-	float gap = acos(clamp(dot(dir, middle), -1.0, 1.0));
-	return 1.0 - smoothstep(moon_size * 0.92, moon_size, gap);
-}
-
-// How much of a crescent moon is lit at a direction: its disc, less the same disc shifted
-// `crescent` of its size toward `away`, so its lit limb faces the other way.
-float crescent_lit(vec3 dir, vec3 middle, vec3 away) {
-	vec3 shade = normalize(middle + away * crescent * moon_size);
-	return moon_disc(dir, middle) * (1.0 - moon_disc(dir, shade));
-}
-
 void sky() {
 	vec3 dir = normalize(EYEDIR);
 	float up = clamp(dir.y, 0.0, 1.0);
@@ -55,17 +41,11 @@ void sky() {
 	vec3 night = sky_glow(dir, deep_tint, rim_tint, rim_fall, band_normal, band_tint, band_width,
 			band_strength, 4) + star_tint * glow * star_glow * smoothstep(0.0, 0.12, up);
 	if (moon_on && LIGHT0_ENABLED) {
-		vec3 toward = LIGHT0_DIRECTION;
-		vec3 side = cross(toward, vec3(0.0, 1.0, 0.0));
-		vec3 across = length(side) > 0.001 ? normalize(side) : vec3(1.0, 0.0, 0.0);
-		vec3 left_moon = normalize(toward - across * moon_apart * 0.5);
-		vec3 right_moon = normalize(toward + across * moon_apart * 0.5);
-		float body = max(moon_disc(dir, left_moon), moon_disc(dir, right_moon));
-		float lit = crescent_lit(dir, left_moon, -across) + crescent_lit(dir, right_moon, across);
-		float mottle = body > 0.0 ? 0.8 + 0.2 * sky_fbm13(dir * 60.0, 3) : 0.0;
-		float gap = acos(clamp(dot(dir, toward), -1.0, 1.0));
-		night = night * (1.0 - body) + moon_tint * (lit * moon_glow * mottle + body * moonshade
-				+ exp(-gap / halo_size) * halo_strength);
+		vec2 moons = sky_moons(dir, LIGHT0_DIRECTION, moon_size, moon_apart, crescent);
+		float mottle = moons.x > 0.0 ? 0.8 + 0.2 * sky_fbm13(dir * 60.0, 3) : 0.0;
+		float gap = acos(clamp(dot(dir, LIGHT0_DIRECTION), -1.0, 1.0));
+		night = night * (1.0 - moons.x) + moon_tint * (moons.y * moon_glow * mottle
+				+ moons.x * moonshade + exp(-gap / halo_size) * halo_strength);
 	}
 	COLOR = dir.y >= 0.0 ? night : mix(rim_tint, ground_tint, clamp(-dir.y * 4.0, 0.0, 1.0));
 }

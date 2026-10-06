@@ -1,11 +1,13 @@
 extends Node
 
 # Takes screenshots of the world for tests/look.sh, which runs it windowed. It starts a fresh run,
-# sets the graphics tier (`SHOT_TIER`, 0 Low to 3 Ultra; Low by default), and for every shot of
-# `SHOT_LIST` ("name@x,y,z@x,y,z" entries split by ";", an eye and the point it looks at, or
-# "moon" for the moon) stands the leader on the ground under the point looked at, lets the world
-# settle (`SHOT_WAIT` frames) and saves the picture as SHOTS/name.png; with `SHOT_HUD` 0 the
-# interface is hidden. Each shot prints a "SHOT" line, and the run quits after the last.
+# sets the graphics tier (`SHOT_TIER`, 0 Low to 3 Ultra, "keep" for the player's own; Low by
+# default), and for every shot of `SHOT_LIST` ("name@x,y,z@x,y,z" entries split by ";", an eye
+# and the point it looks at, each y in metres over the ground under it, or over nothing when
+# written "=y"; or "moon" for the point, toward the moon) stands the leader on the ground under the
+# point looked at, lets the world settle (`SHOT_WAIT` frames) and saves the picture as
+# SHOTS/name.png; with `SHOT_HUD` 0 the interface is hidden. Each shot prints a "SHOT" line, and
+# the run quits after the last.
 
 # =================================================================================================
 # HOOKS
@@ -13,8 +15,9 @@ extends Node
 
 # Takes every shot asked for, one after another, then quits.
 func _ready() -> void:
-	Settings.set_quality(int(OS.get_environment("SHOT_TIER")) if OS.has_environment("SHOT_TIER")
-			else Graphics.Tier.LOW)
+	if OS.get_environment("SHOT_TIER") != "keep":
+		Settings.set_quality(int(OS.get_environment("SHOT_TIER"))
+				if OS.has_environment("SHOT_TIER") else Graphics.Tier.LOW)
 	GameState.start_run(GameState.new_run())
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	var world: Overworld = null
@@ -32,9 +35,9 @@ func _ready() -> void:
 			else 90
 	for entry: String in OS.get_environment("SHOT_LIST").split(";", false):
 		var parts: PackedStringArray = entry.split("@")
-		var from: Vector3 = _vector(parts[1])
+		var from: Vector3 = _over_ground(world, parts[1])
 		var at: Vector3 = from + _toward_moon(world) * 100.0 if parts[2] == "moon" \
-				else _vector(parts[2])
+				else _over_ground(world, parts[2])
 		world.player.global_position = world.terrain.ground_at(at)
 		world.player.reset_physics_interpolation()
 		world.followers.regroup()
@@ -58,10 +61,14 @@ func _ready() -> void:
 func _toward_moon(world: Overworld) -> Vector3:
 	return (world.get_node("Night/Moon") as DirectionalLight3D).global_basis.z
 
-# A point from "x,y,z".
-func _vector(text: String) -> Vector3:
+# A point from "x,y,z", its y over the ground under it, or over nothing when written "=y".
+func _over_ground(world: Overworld, text: String) -> Vector3:
 	var parts: PackedStringArray = text.split(",")
-	return Vector3(float(parts[0]), float(parts[1]), float(parts[2]))
+	var point: Vector3 = Vector3(float(parts[0]), float(parts[1].trim_prefix("=")),
+			float(parts[2]))
+	if parts[1].begins_with("="):
+		return point
+	return point + Vector3.UP * world.terrain.height_at(point.x, point.z)
 
 # Waits a number of frames.
 func _frames(count: int) -> void:

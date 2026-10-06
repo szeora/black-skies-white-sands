@@ -24,6 +24,7 @@ shader_parameter/band_strength = 0.55
 
 [sub_resource type="Sky" id="Sky_night"]
 sky_material = SubResource("Paint_sky")
+radiance_size = 5
 
 [sub_resource type="Environment" id="Environment_night"]
 background_mode = 2

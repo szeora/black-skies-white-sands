@@ -1957,11 +1957,18 @@ how deep the water is over a spot.
   and fades toward the middle. The terrain's heights still say where the water has depth at all,
   which draws the waterline.
 - **It gives back what stands over it.** Each reflected ray is traced through the image already
-  drawn (`traced()`, 12 growing steps and 3 to narrow the crossing), so whoever wades in it, the
+  drawn (`traced()`, 24 steps growing by 1.22 from 0.25 m, about 130 m in all, and 7 halvings to
+  narrow the crossing to about 0.2 m; Roberto, October 2026, after The Witcher's water: 12 steps
+  of 1.3 reached only 19 m and found edges to half a metre, soft and smeared), so whoever wades in it, the
   banks and the rocks show in it, wobbling with its waves — **only what stands above the surface**:
   the trace passes by anything the image shows under the water (a wader's legs, the bed, seen
   through it), which it once gave back as a mirrored figure; where the trace finds nothing, the sky
-  is given back (`night_sky.gdshaderinc`), and its stars are a second pass (`water_stars.gdshader`).
+  is given back (`night_sky.gdshaderinc`) with **the twin moons in it**, drawn from their shape
+  (`sky_moons()`, toward the `moon_way` global the night sets from its Moon) rather than read off
+  the screen, so they stay sharp at any resolution and break on the ripples into a glittering
+  path (`moon_mirror`), and its stars are a second pass (`water_stars.gdshader`). The sky's own
+  radiance map is drawn at 1024 (`radiance_size`), which costs nothing since the sky never
+  changes, for whatever glossy reflects it.
   How much it reflects is the Fresnel term with a floor (`mirror`,
   0.6), held well up even in a gust, which blurs a reflection rather than erasing it; the trace
   follows a facing a third of the way to the rippled one (`mirror_bend` 0.35), so a reflection
@@ -2750,7 +2757,7 @@ the code and the data is the source language, and no translation ships yet. The 
   (`LIGHT0_DIRECTION`; the Fill is kept out of the sky, `sky_mode` light only): **twin crescent
   moons facing each other, `)(`** (Roberto, October 2026), side by side `moon_apart` apart across
   the light's way, each a mottled disc less the same disc shifted `crescent` of its size away
-  from the other (`crescent_lit()`), so their lit limbs face, their dark parts hiding the stars
+  from the other (`sky_moons()` in `night_sky.gdshaderinc`), so their lit limbs face, their dark parts hiding the stars
   behind them with a faint glow (`moonshade`), bright enough to bloom with one soft halo round
   them both (`moon_on`, `moon_size`, `halo_size`); the one Moon light shines from between them. Below the horizon it fades to a sand tint. `world/night.tscn`
   holds the one `WorldEnvironment` that uses it, shared by the world and a battle run alone; fog

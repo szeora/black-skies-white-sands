@@ -324,6 +324,10 @@ environment/defaults/default_clear_color=Color(0.02, 0.01, 0.04, 1)
 
 [shader_globals]
 
+moon_way={
+"type": "vec3",
+"value": Vector3(-0.7767814, 0.5735765, 0.2589271)
+}
 wind_heading={
 "type": "vec2",
 "value": Vector2(0.94, 0.34)

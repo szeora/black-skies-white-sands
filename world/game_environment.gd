@@ -81,7 +81,8 @@ func apply_settings() -> void:
 # =================================================================================================
 
 # Remembers the authored haze and shadow reach, takes the graphics toggles on every settings
-# change and once now, then lays the vignette. The haze is remembered on the environment itself:
+# change and once now, lays the vignette, and tells every shader the way the moonlight comes
+# from (`moon_way`). The haze is remembered on the environment itself:
 # every scene that wears the night shares the one resource, and a scene loaded after a lower
 # tier had switched its haze off would otherwise take that for what was authored.
 func _ready() -> void:
@@ -92,6 +93,8 @@ func _ready() -> void:
 	Settings.changed.connect(apply_settings)
 	apply_settings()
 	_lay_vignette()
+	if lamp != null:
+		RenderingServer.global_shader_parameter_set(&"moon_way", lamp.global_basis.z)
 	pass
 
 # =================================================================================================

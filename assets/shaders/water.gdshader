@@ -9,7 +9,9 @@ render_mode cull_back, depth_draw_always, shadows_disabled;
 // colour, rather than into black, with the moon's caustics playing faintly over the shallow bed.
 // It gives back what stands over it by tracing each reflected ray through the image already drawn
 // (whoever wades in it, the banks, the rocks), only ever what stands above the surface, and the
-// sky where the ray finds nothing. The wind ripples it lightly in gusts, leaving lulls that lie
+// sky where the ray finds nothing, the twin moons in it (`moon_way`, the way the moonlight comes
+// from), drawn from their shape rather than read off the screen so they stay sharp and break on
+// the ripples into a glittering path. The wind ripples it lightly in gusts, leaving lulls that lie
 // like mirrors; a river's current carries its ripples downstream; whoever moves in it leaves
 // rings and foam (WaterRipples).
 //
@@ -92,12 +94,18 @@ uniform vec3 band_normal = vec3(0.35, 0.3, 0.88);
 uniform vec3 band_tint : source_color = vec3(0.52, 0.36, 0.70);
 uniform float band_width = 0.22;
 uniform float band_strength = 0.55;
+uniform float moon_size = 0.03;
+uniform float moon_apart = 0.085;
+uniform float moon_crescent = 0.6;
+uniform vec3 moon_tint : source_color = vec3(0.92, 0.94, 1.0);
 group_uniforms;
+uniform float moon_mirror = 4.0;
+global uniform vec3 moon_way;
 
 uniform sampler2D scene_colour : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
 
-const int TRACE_REFINE = 3;
+const int TRACE_REFINE = 7;
 const float WAVE_SPEED_SHALLOW = 2.0;
 const float WAVE_SPEEDING = 20.0;
 const float WAVE_REACH = 160.0;
@@ -407,6 +415,8 @@ void fragment() {
 	bounce.y = abs(bounce.y);
 	vec3 reflected = sky_glow(bounce, sky_deep, sky_rim, rim_fall, band_normal, band_tint,
 			band_width, band_strength, 2) * sky_share;
+	vec2 moons = sky_moons(bounce, normalize(moon_way), moon_size, moon_apart, moon_crescent);
+	reflected = reflected * (1.0 - moons.x) + moon_tint * moons.y * moon_mirror;
 	if (foam < 0.9 && trace_steps > 0) {
 		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 		vec3 calm = normalize(mix(up, NORMAL, mirror_bend));
