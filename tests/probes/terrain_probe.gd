@@ -33,6 +33,7 @@ func _ready() -> void:
 	_check_shore_field(world, ground)
 	await _check_pools(world, ground, hero)
 	_check_river(world, ground)
+	_check_river_mouths(world)
 	await _check_ripples(world, hero)
 	await _check_surf(world, hero)
 	_check_ground_map(ground)
@@ -1242,6 +1243,32 @@ func _foot_of(ground: Terrain, centre: Vector3, toward: Vector3) -> Vector3:
 			return ground.ground_at(spot)
 		spot = next
 	return ground.ground_at(centre)
+
+# That the sea lies calm where every river runs into it, so the two merge with no line of foam
+# across the mouth: over the river's last stretch, at its mouth and a little out to sea past it,
+# the sea breaks no wave there (calm_at() near 1), while the open beach beside it does.
+func _check_river_mouths(world: Overworld) -> void:
+	var rough: PackedStringArray = []
+	var beach: float = 0.0
+	for child: Node in world.inland.get_children():
+		var river: River = child as River
+		if river == null or river.course == null:
+			continue
+		var length: float = river.course.get_baked_length()
+		var mouth: Vector3 = river.to_global(river.course.sample_baked(length, true))
+		var before: Vector3 = river.to_global(river.course.sample_baked(length - 20.0, true))
+		var onward: Vector3 = Walker.flat(mouth - before).normalized()
+		var aside: Vector3 = onward.cross(Vector3.UP).normalized()
+		for spot: Vector3 in [before, mouth, mouth + onward * 10.0,
+				mouth + aside * river.width * 0.3]:
+			if world.sea.calm_at(spot.x, spot.z) < 0.9:
+				rough.append("%s %.2f" % [river.name, world.sea.calm_at(spot.x, spot.z)])
+		var far: Vector3 = mouth + aside * (river.width + 60.0)
+		beach = maxf(beach, world.sea.calm_at(far.x, far.z))
+	_expect(rough.is_empty() and beach < 0.05, "the sea lies calm where each river runs into it, "
+			+ "over its last stretch and out past its mouth, and nowhere along the open beach: "
+			+ "%s, %.2f on the beach" % [rough, beach])
+	pass
 
 # The wall a water stands along its wading line, if it has one.
 func _shore_of(body: WaterBody) -> StaticBody3D:

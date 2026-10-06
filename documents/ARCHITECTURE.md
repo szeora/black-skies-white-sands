@@ -1902,7 +1902,11 @@ past it. **The river** (`River`, `world/terrain/river.gd`) is a `WaterBody` whos
 laid along a `course` (a `Curve3D` whose points sit on the surface of its water, so it runs
 downhill to the sea), carrying its current in the ribbon's second UV; it overrides where it covers,
 how high its water stands at a spot and its extent, and shares the rest. Where it comes down to
-`mouth_level` it gives way to the sea, whose sheet is drawn a hair over its own. Every sheet stands
+`mouth_level` it gives way to the sea, whose sheet is drawn a hair over its own; and **the sea lies
+calm there** (Roberto, October 2026: they should merge, not meet in a line of foam): every river
+joins the group `rivers` as it enters the tree, and the sea stamps each one's bed, and a stretch
+out past its mouth, into a `river_calm` field on its shore field's grid (`WaterBody.calm_at()`),
+where its shader breaks no waves, runs up no swash and foams at no edge. Every sheet stands
 a few centimetres over its water, so the ground's triangles never pierce it and the shader's smooth
 waterline shows. Every water joins the `waters` group, and `WaterBody.deepest_at()` tells anyone
 how deep the water is over a spot.

@@ -27,7 +27,8 @@ render_mode cull_back, depth_draw_always, shadows_disabled;
 // length rather than as one white line: a roller riding just on the crest, torn ragged, and a
 // wash of foam fading behind it. The big waves of a set break out at the drop-off, the small ones
 // only near the beach, and each runs up the beach and drains back the moment it arrives
-// (swash.gdshaderinc). The sky's stars
+// (swash.gdshaderinc). Where a river runs into the sea, the sea lies calm (`river_calm`): no
+// waves, swash or edge foam over the river's bed or just out past its mouth, so the two merge. The sky's stars
 // are the next pass (water_stars.gdshader). The heights of the terrain still say where the water
 // has depth at all, which draws its waterline. The look is authored in world/terrain/water.tres;
 // `WaterBody` sets the tide group and the shore field, and copies the sky group from the sky.
@@ -45,6 +46,7 @@ uniform float swash_spread = 0.02;
 uniform float surf = 0.0;
 uniform sampler2D shore_field : filter_linear, repeat_disable;
 uniform vec3 shore_grid = vec3(0.0);
+uniform sampler2D river_calm : hint_default_black, filter_linear, repeat_disable;
 
 group_uniforms look;
 uniform vec4 deep_tint : source_color = vec4(0.024, 0.036, 0.07, 1.0);
@@ -125,6 +127,17 @@ vec3 shore_reach(vec2 at) {
 			- textureLod(shore_field, uv - vec2(0.0, step.y), 0.0).r);
 	float steep = length(rise);
 	return vec3(here, steep > 0.0001 ? rise / steep : vec2(0.0, 1.0));
+}
+
+// How calm the sea lies at a spot because a river runs into it there, 0 to 1 (WaterBody.calm_at()):
+// over a river's bed and out past its mouth it breaks no waves, runs up no swash and foams at no
+// edge, so the river's water merges into it.
+float river_calm_at(vec2 at) {
+	if (shore_grid.z <= 0.0) {
+		return 0.0;
+	}
+	vec2 uv = ((at - shore_grid.xy) / shore_grid.z + 0.5) / vec2(textureSize(river_calm, 0));
+	return textureLod(river_calm, uv, 0.0).r;
 }
 
 // How tall a wave of a set stands over a depth once the shallows have slowed it, its height
@@ -275,8 +288,9 @@ void fragment() {
 		discard;
 	}
 	float ground = bed(at);
+	float calm = swash > 0.0 ? river_calm_at(at) : 0.0;
 	float phase = swash_phase(at, tide_clock, swash_period, swash_spread);
-	float surface = swash > 0.0 ? swash_surface(at, rest, swash, phase) : rest;
+	float surface = swash > 0.0 ? mix(swash_surface(at, rest, swash, phase), rest, calm) : rest;
 	float depth = surface - ground;
 	if (depth <= 0.0) {
 		discard;
@@ -333,6 +347,10 @@ void fragment() {
 			churn = broken(main.z + cross.z, depth) * plunge * 0.4;
 		}
 	}
+	wave_tilt *= 1.0 - calm;
+	roller *= 1.0 - calm;
+	fresh *= 1.0 - calm;
+	churn *= 1.0 - calm;
 	vec3 facing = surface_facing(at, flow, gust, footprint, wave_tilt);
 	NORMAL = normalize((VIEW_MATRIX * vec4(facing, 0.0)).xyz);
 
@@ -365,11 +383,12 @@ void fragment() {
 	vec2 uphill = -seaward;
 	float run = swash > 0.0 ? swash_run(phase) : 0.0;
 	vec2 carried = at - uphill * run * drag - flow * TIME;
-	float edge = 1.0 - smoothstep(foam_reach * 0.3, foam_reach, depth);
+	float edge = (1.0 - smoothstep(foam_reach * 0.3, foam_reach, depth)) * (1.0 - calm);
 	float amount = edge * (swash > 0.0 ? 0.55 + 0.35 * run : still_foam);
 	if (swash > 0.0) {
 		float wash = smoothstep(rest - swash * 1.5, rest, ground);
-		amount = max(amount, wash * 0.3 * (1.0 - run) * step(SWASH_RISE, fract(phase)));
+		amount = max(amount, wash * 0.3 * (1.0 - run) * step(SWASH_RISE, fract(phase))
+				* (1.0 - calm));
 	}
 	amount = max(amount, roller * whitewater);
 	amount = max(amount, fresh * whitewater * 0.4);

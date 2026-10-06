@@ -87,6 +87,16 @@ func set_course(value: Curve3D) -> void:
 	pass
 
 # =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Joins the rivers the sea looks for as it lays out where it lies calm (WaterBody.calm_at()), as
+# soon as it enters the tree, before any water readies.
+func _enter_tree() -> void:
+	add_to_group(RIVERS)
+	pass
+
+# =================================================================================================
 # OPERATIONS
 # =================================================================================================
 

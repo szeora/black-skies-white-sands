@@ -13,6 +13,9 @@ const SWASH_TOP: float = 0.75
 const SHEET_LIFT: float = 0.1
 const FIELD_CELL: float = 4.0
 const FIELD_REACH: float = 200.0
+const RIVERS: StringName = &"rivers"
+const CALM_EDGE: float = 6.0
+const MOUTH_CALM: float = 32.0
 const TIDE_CYCLES: float = 512.0
 const WAVE_SPEED_SHALLOW: float = 2.0
 const WAVE_SPEEDING: float = 20.0
@@ -50,6 +53,7 @@ var _surface: MeshInstance3D = null
 var _shore: Image = null
 var _shore_values: PackedFloat32Array = PackedFloat32Array()
 var _shore_grid: Vector3 = Vector3.ZERO
+var _calm: PackedFloat32Array = PackedFloat32Array()
 var _parts: Array[Node] = []
 
 # =================================================================================================
@@ -90,7 +94,7 @@ func surface_at(_x: float, _z: float) -> float:
 # (1, 0) where no wave comes.
 func wave_at(x: float, z: float) -> Vector2:
 	var ahead: float = maxf(_shore_reach(x, z), 0.0)
-	if surf <= 0.0 or _shore == null or ahead >= WAVE_REACH:
+	if surf <= 0.0 or _shore == null or ahead >= WAVE_REACH or calm_at(x, z) > 0.5:
 		return Vector2(1.0, 0.0)
 	var at: Vector2 = Vector2(x, z)
 	var phase: float = tide / wave_period + ShaderNoise.value(at * wave_spread) * 2.0
@@ -102,6 +106,19 @@ func wave_at(x: float, z: float) -> Vector2:
 	var height: float = surf * strength * clampf(pow(SHOAL_DEPTH / maxf(depth, 0.05), 0.25),
 			1.0, SHOAL_MOST)
 	return Vector2(wave - floorf(wave), smoothstep(0.85, 1.1, height / (BREAK_RATIO * depth)))
+
+# How calm this water lies at a spot of the map because a river runs into it there, 0 to 1: over a
+# river's bed and on out past its mouth, where the sea breaks no waves, runs up no swash and
+# foams at no edge, so the river's water merges into it; 0 anywhere else, and for a water with no
+# waves.
+func calm_at(x: float, z: float) -> float:
+	if _calm.is_empty() or _shore == null:
+		return 0.0
+	var cell: Vector2i = Vector2i(((Vector2(x, z) - Vector2(_shore_grid.x, _shore_grid.y))
+			/ _shore_grid.z).round())
+	if cell.x < 0 or cell.y < 0 or cell.x >= _shore.get_width() or cell.y >= _shore.get_height():
+		return 0.0
+	return _calm[cell.y * _shore.get_width() + cell.x]
 
 # Which way is out to sea from a spot, as a unit on the map, read off the shore field; toward +z
 # where there is none.
@@ -307,6 +324,56 @@ func _share_shore_field() -> void:
 			maxf(roundf(FIELD_CELL / terrain.pixel_size), 1.0) * terrain.pixel_size)
 	_set_everywhere(&"shore_field", ImageTexture.create_from_image(field))
 	_set_everywhere(&"shore_grid", _shore_grid)
+	_calm = _calm_field(field.get_width(), field.get_height())
+	_set_everywhere(&"river_calm", ImageTexture.create_from_image(Image.create_from_data(
+			field.get_width(), field.get_height(), false, Image.FORMAT_RF, _calm.to_byte_array())))
+	pass
+
+# Where the rivers run into this water, on the shore field's grid (calm_at()): each river's bed
+# stamped along its course and on out past its mouth the way it was flowing, fading out over
+# `MOUTH_CALM` there and over `CALM_EDGE` beyond its banks. Rivers are found by their group, which
+# they join on entering the tree, so the sea finds them however its siblings are ordered.
+func _calm_field(across: int, down: int) -> PackedFloat32Array:
+	var calm: PackedFloat32Array = PackedFloat32Array()
+	calm.resize(across * down)
+	var spacing: float = _shore_grid.z
+	for node: Node in get_tree().get_nodes_in_group(RIVERS):
+		var river: River = node as River
+		if river == null or river == self or river.course == null \
+				or river.course.point_count < 2:
+			continue
+		var length: float = river.course.get_baked_length()
+		var mouth: Vector3 = river.to_global(river.course.sample_baked(length, true))
+		var before: Vector3 = river.to_global(river.course.sample_baked(maxf(length - spacing,
+				0.0), true))
+		var onward: Vector3 = Vector3(mouth.x - before.x, 0.0, mouth.z - before.z).normalized()
+		var steps: int = ceili((length + MOUTH_CALM) / (spacing * 0.5))
+		for step: int in range(steps + 1):
+			var along: float = float(step) * spacing * 0.5
+			var spot: Vector3 = mouth + onward * (along - length)
+			var strength: float = 1.0 - (along - length) / MOUTH_CALM
+			if along <= length:
+				spot = river.to_global(river.course.sample_baked(along, true))
+				strength = 1.0
+			_stamp_calm(calm, across, down, Vector2(spot.x, spot.z), river.width * 0.5,
+					strength)
+	return calm
+
+# Stamps one disc of calm into the field: full across a half-width, fading out over `CALM_EDGE`.
+func _stamp_calm(calm: PackedFloat32Array, across: int, down: int, middle: Vector2,
+		half: float, strength: float) -> void:
+	var spacing: float = _shore_grid.z
+	var reach: float = half + CALM_EDGE
+	var centre: Vector2 = (middle - Vector2(_shore_grid.x, _shore_grid.y)) / spacing
+	var span: int = ceili(reach / spacing)
+	for row: int in range(maxi(floori(centre.y) - span, 0), mini(ceili(centre.y) + span + 1,
+			down)):
+		for column: int in range(maxi(floori(centre.x) - span, 0), mini(ceili(centre.x) + span
+				+ 1, across)):
+			var gap: float = Vector2(float(column), float(row)).distance_to(centre) * spacing
+			var value: float = strength * (1.0 - smoothstep(half, reach, gap))
+			var index: int = row * across + column
+			calm[index] = maxf(calm[index], value)
 	pass
 
 # How far a spot lies seaward of the shore, in metres, read off the shore field between its
