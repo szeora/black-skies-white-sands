@@ -41,6 +41,10 @@ const PROXY: Shader = preload("res://assets/shaders/shadow_proxy.gdshader")
 const CROWN_SHARE: float = 0.36
 const TREE_DETAIL: float = 0.45
 const TRUNK_SHARE: float = 0.035
+const DISTANT_CROWN_SHARE: float = 0.45
+const DISTANT_SEGMENTS: int = 8
+const DISTANT_RINGS: int = 4
+const DISTANT_POST_SIDES: int = 4
 const BUDGET_MSEC: float = 2.0
 const RESELECT: float = 4.0
 const LEAD: float = 16.0
@@ -62,6 +66,7 @@ const SOLIDS_MOST: int = 320
 # -------------------------------------------------------------------------------------------------
 
 var solids: Array[StaticBody3D] = []
+var distant: DistantTrees = null
 
 var _leader: Node3D = null
 var _placer: ScatterPlacer = null
@@ -167,6 +172,26 @@ func _setup() -> void:
 			sea.level if sea != null else -INF, density)
 	_laid = true
 	_refresh(true)
+	_plant_distant()
+	pass
+
+# Plants every tree of the map as it is seen from afar (DistantTrees), each kind's past where its
+# near self is drawn.
+func _plant_distant() -> void:
+	var stand_ins: Array[Array] = []
+	var reaches: Array[Vector2] = []
+	for kind: ScatterKind in kinds:
+		var meshes: Array[Mesh] = []
+		if _is_tree(kind):
+			for scene: PackedScene in kind.models:
+				var mesh: Mesh = PropMesh.mesh_in(scene)
+				meshes.append(_distant_of(kind, mesh) if mesh != null else null)
+		stand_ins.append(meshes)
+		reaches.append(_shown_reach(kind))
+	distant = DistantTrees.new()
+	distant.name = "Distant"
+	add_child(distant)
+	distant.plant(_placer, kinds, stand_ins, reaches, terrain.extent())
 	pass
 
 # Opens a kind's models once, each dressed in the kind's own materials, and notes how tall each
@@ -182,7 +207,7 @@ func _prepare(kind: ScatterKind, index: int) -> void:
 			proxies.append(null)
 			tall.append(1.0)
 			continue
-		proxies.append(_proxy_of(kind, mesh) if kind.shadows and _crowned(kind) else null)
+		proxies.append(_proxy_of(kind, mesh) if _is_tree(kind) else null)
 		var dressed: Mesh = mesh.duplicate() as Mesh
 		var height: float = maxf(mesh.get_aabb().end.y, 0.1)
 		for surface: int in range(dressed.get_surface_count()):
@@ -194,15 +219,18 @@ func _prepare(kind: ScatterKind, index: int) -> void:
 	_tall.append(tall)
 	pass
 
-# Whether a kind is a tree that casts its shadow with a stand-in: anything foliage that is tall.
+# Whether a kind grows a crown: anything foliage that is tall.
 func _crowned(kind: ScatterKind) -> bool:
 	return kind.look != ScatterKind.Look.ROCK and kind.cell > 32.0
 
-# The stand-in a tree casts its shadow with: an ellipsoid a little inside the box of its leaves,
-# on a thin post from the ground up into it; a bare tree gets the post alone, to half its height.
-func _proxy_of(kind: ScatterKind, mesh: Mesh) -> Mesh:
+# Whether a kind is a tree: crowned and casting its shadow with a stand-in, and drawn from afar
+# with another (DistantTrees).
+func _is_tree(kind: ScatterKind) -> bool:
+	return kind.shadows and _crowned(kind)
+
+# The box the leaves of a model fill, by its surfaces drawn as leaves; empty for a bare tree.
+func _crown_box(kind: ScatterKind, mesh: Mesh) -> AABB:
 	var crown: AABB = AABB()
-	var whole: AABB = mesh.get_aabb()
 	for surface: int in range(mesh.get_surface_count()):
 		var original: Material = mesh.surface_get_material(surface)
 		var title: String = original.resource_name if original != null else ""
@@ -213,6 +241,13 @@ func _proxy_of(kind: ScatterKind, mesh: Mesh) -> Mesh:
 		for point: Vector3 in points:
 			box = box.expand(point)
 		crown = box if crown.size == Vector3.ZERO else crown.merge(box)
+	return crown
+
+# The stand-in a tree casts its shadow with: an ellipsoid a little inside the box of its leaves,
+# on a thin post from the ground up into it; a bare tree gets the post alone, to half its height.
+func _proxy_of(kind: ScatterKind, mesh: Mesh) -> Mesh:
+	var crown: AABB = _crown_box(kind, mesh)
+	var whole: AABB = mesh.get_aabb()
 	var build: SurfaceTool = SurfaceTool.new()
 	build.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var top: float = whole.end.y * 0.5
@@ -226,17 +261,62 @@ func _proxy_of(kind: ScatterKind, mesh: Mesh) -> Mesh:
 				crown.get_center())
 		build.append_from(ball, 0, shape)
 		top = crown.get_center().y
+	build.append_from(_post_of(whole, top, 6), 0, Transform3D(Basis(), Vector3(0.0, top * 0.5,
+			0.0)))
+	var proxy: ArrayMesh = build.commit()
+	proxy.surface_set_material(0, _proxy_paint)
+	return proxy
+
+# The stand-in a tree is drawn with from afar (DistantTrees): an ellipsoid filling most of the box
+# of its leaves (`DISTANT_CROWN_SHARE`) on a post of its trunk, as plain as a silhouette needs,
+# its crown's vertices white and its post's black so the shader tells leaves from bark; a bare
+# tree gets the post alone, to half its height.
+func _distant_of(kind: ScatterKind, mesh: Mesh) -> ArrayMesh:
+	var crown: AABB = _crown_box(kind, mesh)
+	var whole: AABB = mesh.get_aabb()
+	var build: SurfaceTool = SurfaceTool.new()
+	build.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top: float = whole.end.y * 0.5
+	if crown.size != Vector3.ZERO:
+		var ball: SphereMesh = SphereMesh.new()
+		ball.radial_segments = DISTANT_SEGMENTS
+		ball.rings = DISTANT_RINGS
+		ball.radius = 1.0
+		ball.height = 2.0
+		_add_part(build, ball, Transform3D(Basis.from_scale(crown.size * DISTANT_CROWN_SHARE),
+				crown.get_center()), Color.WHITE)
+		top = crown.get_center().y
+	var post: CylinderMesh = _post_of(whole, top, DISTANT_POST_SIDES)
+	post.cap_top = false
+	post.cap_bottom = false
+	_add_part(build, post, Transform3D(Basis(), Vector3(0.0, top * 0.5, 0.0)), Color.BLACK)
+	build.index()
+	return build.commit()
+
+# A post standing for a tree's trunk, as tall as asked and as thick as the tree is wide.
+func _post_of(whole: AABB, top: float, sides: int) -> CylinderMesh:
 	var post: CylinderMesh = CylinderMesh.new()
-	post.radial_segments = 6
+	post.radial_segments = sides
 	post.rings = 1
 	post.height = top
 	var thick: float = maxf(maxf(whole.size.x, whole.size.z) * TRUNK_SHARE, 0.08)
 	post.top_radius = thick
 	post.bottom_radius = thick
-	build.append_from(post, 0, Transform3D(Basis(), Vector3(0.0, top * 0.5, 0.0)))
-	var proxy: ArrayMesh = build.commit()
-	proxy.surface_set_material(0, _proxy_paint)
-	return proxy
+	return post
+
+# Adds a primitive mesh's triangles to a mesh being built, placed and all in one vertex colour.
+func _add_part(build: SurfaceTool, part: PrimitiveMesh, shape: Transform3D,
+		colour: Color) -> void:
+	var arrays: Array = part.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var turn: Basis = shape.basis.inverse().transposed()
+	for index: int in order:
+		build.set_color(colour)
+		build.set_normal((turn * normals[index]).normalized())
+		build.add_vertex(shape * points[index])
+	pass
 
 # The material one surface of a kind's model is drawn with: the rock's stone for a rock kind, or
 # the foliage shader as a leaf, a petal or bark (by its material's name), given the kind's tint,

@@ -380,11 +380,9 @@ func _party_spots() -> PackedVector3Array:
 		found.append(one.global_position)
 	return found
 
-# Fades packs and relics by how close they are, snapping on the first frame.
+# Fades relics by how close they are, snapping on the first frame. Packs are never faded: they
+# are seen from as far as anything is (Roberto, October 2026).
 func _reveal(snap: bool) -> void:
-	for group: EnemyGroup in _groups:
-		if is_instance_valid(group):
-			group.set_alpha(_seen(group.global_position, group.faded(), snap))
 	for shard: Pickup in _shards:
 		if is_instance_valid(shard) and not shard.is_queued_for_deletion():
 			shard.set_alpha(_seen(shard.global_position, shard.faded(), snap))

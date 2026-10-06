@@ -242,6 +242,7 @@ sea = NodePath("../Sea")
 [node name="Camera" type="Camera3D" parent="." unique_id=1058277514]
 unique_name_in_owner = true
 current = true
+far = 16000.0
 script = ExtResource("16_eye")
 
 [node name="Actors" type="Node3D" parent="." unique_id=1529891012]

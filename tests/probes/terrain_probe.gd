@@ -51,6 +51,7 @@ func _ready() -> void:
 	await _check_region_sounds(world, ground, hero)
 	_check_patches(ground)
 	await _check_high_camera(world, ground)
+	_check_view_distance(world, ground)
 	await _check_props(world, ground)
 	await _check_walking(world, ground, hero)
 	_check_stage_search(world)
@@ -64,6 +65,8 @@ func _ready() -> void:
 
 # That the heightmap loaded, agrees with the collision the walkers stand on, and is shaped right.
 func _check_heightmap(world: Overworld, ground: Terrain) -> void:
+	if world.scatter.distant != null:
+		world.scatter.distant.finish()
 	var built: int = Time.get_ticks_usec()
 	ground.rebuild()
 	var took: float = float(Time.get_ticks_usec() - built) / 1000.0
@@ -688,6 +691,13 @@ func _check_outcrops(world: Overworld, ground: Terrain) -> void:
 			and solid == outcrops.standing.size() and floating == 0 and pale_wrong == 0,
 			"the rock formations stand as meshes where the layout says, solid, sunk into the "
 			+ "ground, pale in the forest and violet elsewhere")
+	var cut_short: int = 0
+	for body: StaticBody3D in outcrops.standing:
+		for child: Node in body.get_children():
+			var drawn: GeometryInstance3D = child as GeometryInstance3D
+			cut_short += 1 if drawn != null and drawn.visibility_range_end > 0.0 else 0
+	_expect(cut_short == 0, "and every rock is drawn however far, its LODs thinning it: %d cut"
+			% cut_short)
 	var tuned: Color = Color(0.3, 0.2, 0.1)
 	var kept: Variant = ground.paint.get_shader_parameter(&"rock_tint")
 	ground.paint.set_shader_parameter(&"rock_tint", tuned)
@@ -740,6 +750,7 @@ func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void
 	_expect(took < 900.0, "and everything round the leader is laid at once in under a second: "
 			+ "%.0f ms" % took)
 	_check_cell_threads(scatter, ground)
+	_check_distant_trees(scatter, hero)
 	await _check_streaming(scatter, ground, hero)
 	hero.global_position = ground.ground_at(BASIN)
 	scatter.follow(hero)
@@ -775,6 +786,60 @@ func _check_cell_threads(scatter: Scatter, ground: Terrain) -> void:
 			and ground.snapshot() != null,
 			"a cell of rosemary laid on a worker thread stands as it does on the main thread: "
 			+ "%d and %d numbers" % [here.records.size(), there.records.size()])
+	pass
+
+# That the trees of the whole map are planted from afar on the worker threads: the four kinds of
+# tree and nothing else, each standing just where its near self does, out to the far end of the
+# map, drawn as plain stand-ins (leaves and bark told apart by their colour) that cast no shadow,
+# fading in over the band the near ones fade out over.
+func _check_distant_trees(scatter: Scatter, hero: PlayerBody) -> void:
+	var distant: DistantTrees = scatter.distant
+	distant.finish()
+	var trees: PackedStringArray = ["Stone pine", "Cypress", "Holm oak", "Olive"]
+	var wrong: PackedStringArray = []
+	var furthest: float = 0.0
+	var at: Vector2 = Vector2(hero.global_position.x, hero.global_position.z)
+	for kind: ScatterKind in scatter.kinds:
+		var spots: PackedVector2Array = distant.spots_of(kind.display_name)
+		if spots.is_empty() == trees.has(kind.display_name):
+			wrong.append(kind.display_name)
+		for spot: Vector2 in spots:
+			furthest = maxf(furthest, spot.distance_to(at))
+	var standing: Dictionary[Vector2i, bool] = {}
+	for spot: Vector2 in distant.spots_of("Holm oak"):
+		standing[Vector2i((spot * 10.0).round())] = true
+	var near: PackedVector3Array = scatter.spots_of("Holm oak")
+	var missing: int = 0
+	for spot: Vector3 in near:
+		missing += 0 if standing.has(Vector2i((Vector2(spot.x, spot.z) * 10.0).round())) else 1
+	var bands: int = 0
+	var shadowless: bool = true
+	var painted: bool = true
+	for index: int in range(scatter.kinds.size()):
+		var paint: ShaderMaterial = distant.paint_of(index)
+		if paint == null:
+			continue
+		var reach: float = scatter.kinds[index].reach * Settings.draw_reach()
+		var band: Vector2 = paint.get_shader_parameter(&"shown_reach")
+		bands += 1 if band.is_equal_approx(Vector2(reach * (1.0 - Scatter.FADE_SHARE), reach)) \
+				else 0
+	for child: Node in distant.get_children():
+		var shown: MultiMeshInstance3D = child as MultiMeshInstance3D
+		shadowless = shadowless and shown.cast_shadow \
+				== GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var colours: PackedColorArray = shown.multimesh.mesh.surface_get_arrays(0)[
+				Mesh.ARRAY_COLOR]
+		painted = painted and colours.has(Color.WHITE) and colours.has(Color.BLACK)
+	print("distant trees: %d planted in %d draws, the furthest %.0f m off" % [distant.planted(),
+			distant.get_child_count(), furthest])
+	_expect(not distant.pending() and distant.planted() > 3000 and wrong.is_empty()
+			and furthest > 600.0, "the trees of the whole map are planted to be seen from afar, "
+			+ "the trees alone: %s" % [wrong])
+	_expect(near.size() > 20 and missing == 0, "every tree near the leader has its far self "
+			+ "standing just where it does: %d of %d missing" % [missing, near.size()])
+	_expect(bands == trees.size() and distant.get_child_count() > 0 and shadowless and painted,
+			"each fades in where its near self fades out, as a plain stand-in casting no shadow, "
+			+ "its leaves and bark told apart: %d bands" % bands)
 	pass
 
 # That walking on streams the cells ahead on the worker threads until nothing is left waiting,
@@ -941,6 +1006,31 @@ func _check_high_camera(world: Overworld, ground: Terrain) -> void:
 	world.camera.make_current()
 	eye.queue_free()
 	await _frames(2)
+	pass
+
+# That from the Tower the whole world can be seen: the camera draws past the far shore and the sea
+# reaches past what it draws, and the haze of distance thickens over the map but never covers it.
+func _check_view_distance(world: Overworld, ground: Terrain) -> void:
+	var sky: WorldEnvironment = world.get_node("Night/Sky") as WorldEnvironment
+	var haze: Environment = sky.environment
+	var from: Vector2 = Vector2(world.tower.global_position.x, world.tower.global_position.z)
+	var area: Rect2 = ground.extent()
+	var furthest: float = 0.0
+	for corner: Vector2 in [area.position, area.end, Vector2(area.position.x, area.end.y),
+			Vector2(area.end.x, area.position.y)]:
+		furthest = maxf(furthest, corner.distance_to(from))
+	var thickest: float = pow(smoothstep(haze.fog_depth_begin, haze.fog_depth_end, furthest),
+			haze.fog_depth_curve) * haze.fog_density
+	var sea_at: Vector2 = Vector2(world.sea.global_position.x, world.sea.global_position.z)
+	var sea_short: float = WaterBody.REACH - sea_at.distance_to(from) - world.camera.far
+	print("view: %.0f m drawn, the far corner %.0f m off and %.0f%% hazed" % [world.camera.far,
+			furthest, thickest * 100.0])
+	_expect(world.camera.far > furthest * 4.0 and sea_short > 0.0,
+			"the camera draws far past the map's furthest corner, and the sea past that: %.0f m"
+			% sea_short)
+	_expect(haze.fog_mode == Environment.FOG_MODE_DEPTH and thickest < 0.5
+			and haze.fog_density < 1.0, "and the haze never covers what lies on the map: %.2f"
+			% thickest)
 	pass
 
 # That everything the scene places stands on the sand under it.

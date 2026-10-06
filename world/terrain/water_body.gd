@@ -7,7 +7,7 @@ extends Node3D
 # =================================================================================================
 
 const GROUP: StringName = &"waters"
-const REACH: float = 4096.0
+const REACH: float = 20000.0
 const SAMPLE_STEP: float = 4.0
 const SWASH_TOP: float = 0.75
 const SHEET_LIFT: float = 0.1

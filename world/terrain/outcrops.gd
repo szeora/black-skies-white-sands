@@ -13,14 +13,14 @@ extends Node3D
 # same stone, and it is drawn from both sides, so from no angle does it read as a hollow sheet. It
 # stands as a body of its own on the World layer, its collision the closed convex hull of its
 # mesh, so no walker gets in: walkers go round it, the camera's see-through opens through it when
-# it hides most of the party, and a fight staged over it hides it like any prop. Far ones are not
-# drawn. It runs in the editor too, its pieces never saved.
+# it hides most of the party, and a fight staged over it hides it like any prop. Every one is drawn
+# however far, so the land's silhouettes read to the horizon, the scan's own LODs thinning it with
+# distance. It runs in the editor too, its pieces never saved.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const SHOWN_TO: float = 360.0
 const SHADER: Shader = preload("res://assets/shaders/rock.gdshader")
 const LIMESTONE_MAP: Texture2D = preload(
 		"res://assets/textures/limestone/marble_cliff_04_diff.jpg")
@@ -187,7 +187,6 @@ func _stand(index: int) -> void:
 	seen.mesh = _meshes[kind]
 	seen.material_override = _paint_for(kind, shape.z > 0.5)
 	seen.transform = centred
-	seen.visibility_range_end = SHOWN_TO + shape.x
 	body.add_child(seen)
 	var caps: ArrayMesh = PropMesh.caps_of(_meshes[kind])
 	if caps != null:
@@ -196,7 +195,6 @@ func _stand(index: int) -> void:
 		sealed.mesh = caps
 		sealed.material_override = _cap_paint_for(kind, shape.z > 0.5)
 		sealed.transform = centred
-		sealed.visibility_range_end = seen.visibility_range_end
 		body.add_child(sealed)
 	body.position = Vector3(spot.x, low - shape.w - box.position.y * tall, spot.y) \
 			- global_position

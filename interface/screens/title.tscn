@@ -133,7 +133,7 @@ unique_name_in_owner = true
 physics_interpolation_mode = 2
 current = true
 fov = 50.0
-far = 4000.0
+far = 16000.0
 
 [node name="Shell" type="CanvasLayer" parent="."]
 layer = 2

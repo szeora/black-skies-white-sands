@@ -253,6 +253,11 @@ place.
   ..."), even in an include: name an include's parameters for what they are in the include, not after the
   uniforms callers will pass in. And **`light()` may not `return`** early; fold the test into a
   factor instead.
+- **Switching `fog_mode` to Depth sets `fog_density` to 1.0**, and a scene saved so stores no
+  density, since it matches what the mode sets: the fog then covers everything wholly from
+  `fog_depth_end`, a wall of its colour, while the scene file and the property's listed default
+  (0.01) both suggest a faint haze. Print `fog_density` as loaded before reasoning about a haze,
+  and write the density into the scene.
 - **Front faces wind clockwise.** An `ArrayMesh` built counter-clockwise as seen from where it is
   meant to be looked at is culled whole and draws nothing, with no error.
 - **A texture a compute shader writes reaches materials through a `Texture2DRD`**, stepped on the

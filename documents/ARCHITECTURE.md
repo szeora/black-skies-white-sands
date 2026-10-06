@@ -1676,8 +1676,9 @@ World (Node3D)
   taken is in the bag it opens on.
 - **`TowerStation`** (`world/tower/tower_station.tscn`) is an `Area3D` reach box with a tinted plinth and a floating
   name; the world's tower door hides both.
-- **Sight.** Packs and relics fade in within the PlayerBody's `sight` (24 m) over an 8 m band, and
-  out beyond it.
+- **Sight.** Relics fade in within the PlayerBody's `sight` (24 m) over an 8 m band, and out
+  beyond it. Packs are never faded: they are seen from as far as anything is (Roberto, October
+  2026), and the probe checks one is whole from 60 m off.
 - **Bounds.** There are no walls anywhere, visible or not. The continent is ringed by the sea; the
   party can wade out and swim, and what stops them going far is shown, not blocked: out over the
   deep sea something vast circles closer and strikes (§15a).
@@ -2067,8 +2068,9 @@ how deep the water is over a spot.
   collision of the closed convex hull of its mesh on the World layer, in the group `stone` (a
   scan is an open shell, and its own surface as collision let walkers in through the open side;
   the probe checks every rock is solid inside), so walkers go round it, the
-  camera's arm comes in front of it rather than look through it, and a fight staged over one hides it like any prop; it is not drawn past
-  `SHOWN_TO` (360 m, past the fog) plus its radius. **It is sealed**: a scan is one face of a rock
+  camera's arm comes in front of it rather than look through it, and a fight staged over one hides it like any prop; it is drawn
+  however far, so the land's silhouettes read to the horizon, the scan's own LODs (four to eight
+  levels each, from the import) thinning it with distance. **It is sealed**: a scan is one face of a rock
   with no back or bottom, which showed as a half-drawn sheet a walker could seem to step into, so
   every hole in it (every loop of edges only one triangle uses) is closed by a cap
   (`PropMesh.caps_of()`, worked out once a mesh, drawn in the kind's stone without the scan's
@@ -2138,6 +2140,17 @@ how deep the water is over a spot.
   near the leader (`shadow_reach`). Trees draw at `TREE_DETAIL` (0.45) of the usual mesh detail,
   their kit LODs doing the rest. Headless runs keep no MultiMesh data, so every cell keeps its own
   record for the probes (`spots_of()`, `placed()`).
+  **Every tree of the map is seen from afar** (`DistantTrees`, `world/terrain/distant_trees.gd`,
+  the Scatter's `distant`), the way Elden Ring keeps its far forests: the kinds that are trees
+  (`_is_tree()`: crowned and casting with a stand-in — pine, cypress, holm oak, olive, 6,177 trees
+  today) are laid over the whole map by the same placer and seeds, so each stands just where its
+  near self does, on the worker threads once the Scatter is ready (one group task, never holding
+  the frame; `finish()` for a probe), and drawn as a plain stand-in (`_distant_of()`: an
+  ellipsoid of `DISTANT_CROWN_SHARE` of its crown's box on a post, 72 triangles, crown and post told
+  apart by the vertex colour, `assets/shaders/distant_tree.gdshader`) in one MultiMesh a 256 m
+  chunk and a model, about 140 draws for the map. Each dithers in over the band its near self
+  dithers out over round the leader, on the other half of the same pattern, and folds to nothing
+  inside it; it casts no shadow and stays out of the bounced light.
 - **Foliage and dressing shaders.** Everything the Scatter strews that grows is drawn by
   `assets/shaders/foliage.gdshader` — a leaf cut out and tinted with its kind's colour (the kit's
   autumn texture colours are ignored), bark half washed out, petals as they are, the whole plant
@@ -2278,7 +2291,7 @@ it (a shoulder shot on a dune can put its seat inside the rise behind, or out ov
 camera's arm in front of it (§15); the sand shader cuts nothing round them.
 
 **Flat, for a battle alone.** With no heightmap the terrain is one sheet of the same sand to the
-horizon over a `WorldBoundaryShape3D`; that is what `battle.tscn` stands on when it runs alone.
+horizon (`FLAT_REACH`, 40 km across, past what the camera draws) over a `WorldBoundaryShape3D`; that is what `battle.tscn` stands on when it runs alone.
 
 ---
 
@@ -2764,8 +2777,13 @@ the code and the data is the source language, and no translation ships yet. The 
 - **The light.** The moon (`light_energy` 1.4, a cool silver-blue) stands 35° up, so shadows fall
   away from it, dune slip faces go dark and the windward backs bright. A faint violet **Fill**
   (0.4, no shadows, kept out of the sky) comes from the opposite side, and the fog is **depth fog**
-  from 60 to 320 m with a touch of aerial perspective and moon scatter, a cool blue, so it hazes
-  the far land toward the horizon the low camera shows. **A night with colour in it, not a dark
+  from 60 m to 4 km with a touch of aerial perspective and moon scatter, a cool blue, thickening
+  to 0.6 at most, so it hazes the far shore and the sea toward the horizon but **never covers
+  anything**: from the Tower's roof the whole world is seen, the way Elden Ring keeps its distant
+  land, every rock and tree of it standing out (Roberto, October 2026; before, the fog stood whole
+  at 320 m, a dark wall nothing showed past). The cameras draw 16 km out (`far`), and the sea's
+  sheet runs past that (`WaterBody.REACH`, 20 km), so no edge shows under the horizon; the probe
+  checks the far corner of the map is never hazed past half. **A night with colour in it, not a dark
   one** (Roberto: permanent night, colours showing, less contrast; then, a little less light,
   after the Amalfi Coast at night — a cool blue-grey world, muted but not grey): the ambient is a
   cool blue at 0.9, the exposure 0.4, the contrast 1.0 and the saturation 1.15, and ambient
@@ -2977,7 +2995,7 @@ Every number here exists to be overwritten.
 | Staging an action | Melee: a sprint at 24 m/s taking 0.3 to 0.6 s (longer when that would pass 30 m/s), stopping 1.5 m short (times the target's stature), a run of under 1 m not taken; the blow half-way through the swing; the jump back 0.5 s after it lands, at 28 m/s taking 0.3 to 0.45 s, its arc 15% of the way high (0.5 to 1.5 m). Ranged: loosed half-way through the cast, flying at 24 m/s for 0.25 to 0.75 s, 0.25 s to settle. The bolt a 0.16 m sphere twice as bright as its colour, on an arc 8% of its flight high, 24 sparks trailing and 20 bursting |
 | Action animations | Lunge 0.75 s, cast 1.0 s, other actions 0.5 s, a step 0.25 s — the placeholder `Avatar.play_mood()` clips |
 | Turn pacing | An enemy thinks 0.75 s, 0.75 s between two actions in a turn, 2.0 s after the last one before the turn passes |
-| PlayerBody speed / sight | 6 m/s / 24 m, fading over 8 m |
+| PlayerBody speed / sight | 6 m/s / 24 m, relics fading over 8 m past it |
 | Jumping, dashing and sliding | Jumps at 8 m/s (about 1.3 m), steering 0.35 in the air, the others 0.12 s a place behind; dashes at 16 m/s for 0.25 s (about 4 m), once more in the air, no oftener than every 0.5 s, sliding instead on ground falling away steeper than 0.15; runs at 1.5 times the pace (9 m/s); a landing heard from 3 m/s; a slide hisses from −18 dB up to full at 16 m/s and lasts at least 0.5 s once a dash starts it; slides from 1.5 m/s at 1.25 times the pace, turning 1.5 a second, pulled 30 m/s² a unit of grade and slowed 2.5 m/s², up to 16 m/s; climbs past a grade of 0.2 slowing to 0.6, descents to 0.8 |
 | Lingering | After the leader has stood 5 s; until they are 9 m off; talked to within 2.5 m; a new pose every 9–18 s, looking up to 1.2 rad either side |
 | Wildlife | Kept round the leader every 0.5 s: two flocks 25–50 m off wheeling 6–14 m round 9 m up (bats in the green, gulls over the sands, 1.4 times higher), let go past 120 m; three schools of 4–8 fish 0.4 m long, 8–40 m off where the water is 0.9 m deep, 0.25 m under, scattering within 3.5 m; five frogs 0.22 m long on banks 8–32 m off, croaking every 3–11 s and hopping in within 3.5 m; 160 fireflies in a 52 × 5 × 52 m field over the green |
@@ -2989,7 +3007,7 @@ Every number here exists to be overwritten.
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
 | The continent / the Tower | About 2.1 km across, in a 2048 m heightmap offset (−384, 384) / round, its wall 20 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick, four doorways 4.8 m wide and 7 m high, stairs at 34° a landing of 15° apart, the lift at 10 m/s easing over its last 3 m |
 | Exploration camera | 14° over the horizon, 45° around to start, 10 m back (4 m at the lowest tilt, a quarter longer looking down, a fifth longer mounted), FOV 55°, looking 2.2 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.2 m ball swept from the leader's head (1.6 m over their feet), drawn in against anything solid at once and let out at 2 a second, looking 2.2 m over their feet at full reach and at their head as it comes in, the leader faded only under 0.2 m, never under water by 0.25 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
-| The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
+| The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; depth fog from 60 m to 4 km, 0.6 at most, the cameras drawing 16 km and the sea 20 km out; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
 | The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |
 | The placeholder continent | 4097 × 4097 samples at 0.5 m, down to −30 m, in the camera's frame. **Coast**: one smooth union (140 m) of three regions, wandering ±22 m with ±12 m bays and 34 m coves, the sea at −11 m; outside the desert a rocky side save in the coves (where the cove noise is under about −0.2) and within 60–130 m of a river's mouth: a 12 m shoulder dropping 0.3 of the height, a face running 0.45 of its height (at least 6 m tall), limestone faces every 16 m along it; a beach of a 7 m low beach rising 0.6 m and a high beach no steeper than 0.2; a shelf 3 to 30 m wide easing down to 0.9 m deep, a 12 to 40 m drop-off to 8 m, the seabed 19 m under the sea 45 m further. **Desert**: an ellipse 390 × 320 m round (60, 0); a flat plaza 16 m round the tower easing into the dunes over 20 m; sharp-crested dunes 28 m apart (a 17 m cross-set at 0.35), ±0.35 m near the tower rising to ±1.1 m; five fields of big dunes to 8 m and three flats of crescent dunes to 4.5 m, most toward the right; four dry lakes at −0.5 m crusted with salt; seven pools; a river 12 m wide from a spring to the south coast; six clusters of rock meshes, mains 12–22 m in radius and 10–18 m tall, each on a mound of fallen rock. **Mountains**: an ellipse 380 × 330 m round (−620, 0); foothills 14 m rising to peaks of 62 m; valleys along three trails and their connectors, floors 22 m wide graded at most 0.08, a 3.6 m path down the middle and grass on the floor (life 0.66, earth 0.46, path 0.3), opening into seven basins 60–68 m across (two holding tarns); the walls ramping over 26 m to at most 7 m above the floor, then no steeper than 0.55; crags every 18 m on faces steeper than 1, kept 36 m off the paths. **Forest**: an ellipse 430 × 560 m round (−1090, 0); hills to 9 m on a 6 m base, life 0.78; two rivers 10–12 m wide. **Rivers**: water 1.2 m under the lowest land near the course (0.5 m in the desert), never rising downstream, smoothed 8 times; 1.25 m deep, 0.5 m at the mouth, banks 0.45 m over the water; an outfall easing over 60 m into the sea; a course point every step where the water falls 0.25 m. **Regions** warped 80 m, blended over 35 m |

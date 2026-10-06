@@ -350,6 +350,11 @@ func _ready() -> void:
 			and pack.mood == EnemyGroup.Mood.CALM,
 			"a pack wanders round its home while it has not seen anyone: %.1f m, never past %.1f"
 			% [roamed, strayed])
+	var faint: int = 0
+	for figure: Avatar in pack.figures:
+		faint += 1 if figure.faded() < 1.0 else 0
+	_expect(faint == 0, "and is seen whole from %.0f m off, as from anywhere: %d faded"
+			% [Walker.flat(pack.global_position - hero.global_position).length(), faint])
 	var ahead: Vector3 = Vector3(-sin(pack.rotation.y), 0.0, -cos(pack.rotation.y))
 	hero.global_position = world.terrain.ground_at(pack.global_position - ahead * 6.0)
 	await _frames(10)

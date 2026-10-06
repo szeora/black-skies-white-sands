@@ -131,16 +131,6 @@ func calm() -> void:
 	_unseen = 0.0
 	pass
 
-# Fades every figure together.
-func set_alpha(alpha: float) -> void:
-	for figure: Avatar in figures:
-		figure.set_alpha(alpha)
-	pass
-
-# How faded the pack is, 1.0 being solid.
-func faded() -> float:
-	return figures[0].faded() if not figures.is_empty() else 1.0
-
 # =================================================================================================
 # HOOKS
 # =================================================================================================
