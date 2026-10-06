@@ -63,7 +63,8 @@ func setup(keeper: Walker, kind: Beast, side: float) -> void:
 
 # Keeps beside its keeper: toward its place at a pace that closes the gap, at once when it has
 # been left hopelessly far behind or far above or below (its keeper carried up by the lift),
-# turning the way it goes and, at rest, the way its keeper faces. It sets off only once its place
+# turning the way it goes and, at rest, the way its keeper faces, kept to the ground under it even
+# then, so it rides whatever its keeper rides (the Tower's lift). It sets off only once its place
 # is `SET_OFF` away and stops once within `REST`, so it never flicks between walking and resting
 # (and between their two ways) when its place hovers at the edge, and turns toward its place only
 # while it is `FACE_FROM` or further, so its place passing close by never swings it round.
@@ -83,6 +84,8 @@ func _physics_process(delta: float) -> void:
 		var step: float = minf(minf(away.length() * GRIP, PACE_MOST) * delta, away.length())
 		global_position = _grounded(global_position + away.normalized() * step)
 		facing = atan2(-away.x, -away.z) if away.length() > FACE_FROM else _heading
+	else:
+		global_position = _grounded(global_position)
 	_heading = lerp_angle(_heading, facing, minf(TURN_RATE * delta, 1.0))
 	rotation.y = _heading
 	pass

@@ -11,7 +11,7 @@ signal dashed(way: Vector3)
 
 # -------------------------------------------------------------------------------------------------
 
-enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR, MENU }
+enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR, MENU, LIFT }
 
 # -------------------------------------------------------------------------------------------------
 

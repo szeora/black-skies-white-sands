@@ -42,6 +42,7 @@ const REIN: float = 2.5
 const MOUNT_ROOM: float = 1.75
 const SHIFT_AFTER: float = 0.5
 const SHIFT_BACK: float = 2.0
+const SEAT_NEAR: float = 0.6
 
 # -------------------------------------------------------------------------------------------------
 
@@ -63,6 +64,8 @@ var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 var _hurried: float = 0.0
 var _eased: float = 0.0
 var _paused: float = 0.0
+var _ride: Node3D = null
+var _seat: Vector3 = Vector3.ZERO
 
 # =================================================================================================
 # METHODS
@@ -91,6 +94,33 @@ func rejoin() -> void:
 	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	_linger(false)
+	pass
+
+# Takes a seat on something that carries the party (the Tower's lift), a spot in its own frame:
+# the follower walks there and waits, lingering and facing its middle, until let go.
+func take_seat(ride: Node3D, seat: Vector3) -> void:
+	_ride = ride
+	_seat = seat
+	_linger(false)
+	pass
+
+# Lets go of its seat, to follow the leader again from where it stands.
+func leave_seat() -> void:
+	_ride = null
+	pass
+
+# Whether the follower has a seat and stands at it.
+func at_seat() -> bool:
+	return _ride != null and Walker.flat(_ride.to_global(_seat) - global_position).length() \
+			< SEAT_NEAR
+
+# Puts the follower at its seat at once, for one that could not walk there in time.
+func sit_at_once() -> void:
+	if _ride == null:
+		return
+	global_position = _ride.to_global(_seat)
+	reset_physics_interpolation()
+	velocity = Vector3.ZERO
 	pass
 
 # Holds the follower still for a time, wherever the leader goes, as it gets off or on its mount.
@@ -148,6 +178,9 @@ func _physics_process(delta: float) -> void:
 	if _paused > 0.0:
 		_paused -= delta
 		move(Vector3.ZERO, GRIP, delta)
+		return
+	if _ride != null:
+		_keep_seat(delta)
 		return
 	var slot: Vector3 = leader.slot_for(place)
 	var gap: float = Walker.flat(leader.global_position - global_position).length()
@@ -230,6 +263,25 @@ func _linger(on: bool) -> void:
 		return
 	body.rest(record.linger() if record != null else RESTING_ANYWAY[0])
 	_gaze = rotation.y + _rolls.randf_range(-GAZE_SWING, GAZE_SWING)
+	pass
+
+# Walks to its seat on whatever carries the party and, once there, lingers at it facing its
+# middle, riding along until let go.
+func _keep_seat(delta: float) -> void:
+	var away: Vector3 = Walker.flat(_ride.to_global(_seat) - global_position)
+	if not lingering and away.length() <= REST:
+		_walking = false
+		_linger(true)
+		var inward: Vector3 = Walker.flat(_ride.global_position - global_position)
+		_gaze = atan2(-inward.x, -inward.z)
+	if lingering:
+		move(Vector3.ZERO, GRIP, delta)
+		_keep_to_itself(delta)
+		return
+	_walking = true
+	running = false
+	move(_steer(_around(away.normalized(), delta)) * minf(away.length() * GRIP,
+			leader.speed * SPEED_EDGE), GRIP, delta)
 	pass
 
 # Keeps a lingering follower to itself, turning slowly toward the way it has chosen to look.

@@ -25,6 +25,9 @@ const TALK_REACH: float = 2.5
 const ARRIVAL_LIFT: float = 0.1
 const STAND_PROBE: float = 3.0
 const SIGHT_BODY: Vector4 = Vector4(4.0, 1.0, 0.25, 0.5)
+const BOARD_WAIT: float = 3.0
+const LIFT_TALKS: Array[String] = ["res://dialogue/library/lift_small_talk.tres",
+		"res://dialogue/library/lift_silence.tres"]
 const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 		"res://dialogue/library/banter_rest.tres"]
 
@@ -67,6 +70,9 @@ var _bed_clock: float = 0.0
 var _company: Follower = null
 var _bantering: bool = false
 var _banters_told: int = 0
+var _lift_talks_told: int = 0
+var _bound_for: int = -1
+var _boarding: float = 0.0
 var _site_ms: float = 0.0
 var _beacons: Node3D = null
 
@@ -142,11 +148,12 @@ func _ready() -> void:
 	_watch()
 	pass
 
-# Fades what is out of sight in or out, keeps the leader in view through the trees, and redraws
-# the corner map round the leader.
+# Fades what is out of sight in or out, keeps the leader in view through the trees, sends the lift
+# off once the party has boarded it, and redraws the corner map round the leader.
 func _process(delta: float) -> void:
 	_reveal(false)
 	_open_sight(not _engaged)
+	_board(delta)
 	if not _engaged:
 		_offer_banter()
 		_show_prompt()
@@ -233,11 +240,14 @@ func _offered() -> String:
 	if not npcs.cue().is_empty():
 		return npcs.cue()
 	if _company != null and is_instance_valid(_company):
+		if _riding_lift():
+			return tr("Make small talk with %s") % _company.record.display_name
 		return tr("Talk with %s") % _company.record.display_name
 	return ""
 
 # Talks with a lingering companion, the two turning to each other: the next of the placeholder
-# banters, in turn.
+# banters, in turn; or, riding the Tower's lift, elevator talk (Roberto, October 2026): the next of
+# the placeholder lift talks, the lift riding on through it and the floor it passes shown over it.
 func _banter_with(one: Follower) -> void:
 	if one == null or not is_instance_valid(one) or not one.lingering:
 		return
@@ -245,10 +255,26 @@ func _banter_with(one: Follower) -> void:
 	player.freeze(PlayerBody.Hold.BANTER)
 	player.face(one.global_position - player.global_position)
 	one.face(player.global_position - one.global_position)
+	if _riding_lift():
+		var small: Dialogue = load(LIFT_TALKS[_lift_talks_told % LIFT_TALKS.size()]) as Dialogue
+		_lift_talks_told += 1
+		conversation.open(save_data.leader(), one.record, small, _lift_floor)
+		return
 	var told: Dialogue = load(BANTERS[_banters_told % BANTERS.size()]) as Dialogue
 	_banters_told += 1
 	conversation.open(save_data.leader(), one.record, told)
 	pass
+
+# Whether the leader rides the Tower's lift between floors.
+func _riding_lift() -> bool:
+	return tower.lift.moving() and tower.lift.carries(player)
+
+# The floor the lift passes as it carries the leader, and which way it rides, for elevator talk.
+func _lift_floor() -> String:
+	var at: String = LiftPanel.floor_name(tower.floor_of(player.global_position))
+	if not tower.lift.moving():
+		return at
+	return (tr("Going up: %s") if tower.lift.rising() else tr("Going down: %s")) % at
 
 # A banter is over: the party walks on, and the talk is offered again if they still stand by.
 func _on_banter_closed() -> void:
@@ -670,18 +696,37 @@ func _on_lift_wanted(at: int) -> void:
 	lift_panel.open(at)
 	pass
 
-# Sends the lift to the floor picked, the party on it.
+# Seats the party on the lift for the floor picked, holding the leader on it while they board; it
+# sets off once they have (`_board()`).
 func _on_floor_chosen(index: int) -> void:
 	_shut()
-	tower.send_lift(index)
+	_bound_for = index
+	_boarding = 0.0
+	player.freeze(PlayerBody.Hold.LIFT)
+	followers.board(tower.lift, tower.lift.seats(followers.walkers().size()
+			+ followers.summoned().size()))
 	AudioManager.play_press(AudioManager.PRESS_SOUND)
 	pass
 
-# The lift has stopped: if it carried the leader, the party stands round them again on the floor
-# it brought them to, since nobody else could ride with them.
+# While the party boards the lift: once everyone stands at their seat, or `BOARD_WAIT` has passed
+# (anyone still off it set there), it sets off with them all, and the leader may walk its deck.
+func _board(delta: float) -> void:
+	if _bound_for < 0:
+		return
+	_boarding += delta
+	if not followers.seated() and _boarding < BOARD_WAIT:
+		return
+	followers.seat_stragglers()
+	tower.send_lift(_bound_for)
+	_bound_for = -1
+	player.thaw(PlayerBody.Hold.LIFT)
+	pass
+
+# The lift has stopped: if it carried the leader, the party it carried with them gets off and
+# follows them again.
 func _on_lift_arrived(_index: int) -> void:
 	if tower.lift.carries(player):
-		followers.regroup()
+		followers.alight(player)
 	pass
 
 # Opens a panel and holds the party still behind it.

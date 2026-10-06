@@ -17,6 +17,8 @@ signal closed()
 @onready var epithet: Label = %Epithet
 @onready var words: Label = %Words
 @onready var keys: HBoxContainer = %Keys
+@onready var ride: PanelContainer = %Ride
+@onready var passing: Label = %Passing
 
 var dreamer: Character = null
 var guest: Character = null
@@ -24,18 +26,24 @@ var talk: Dialogue = null
 var index: int = -1
 
 var _opened: int = -1
+var _where: Callable = Callable()
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Starts a conversation between two Characters and shows its first line.
-func open(one: Character, other: Character, spoken: Dialogue) -> void:
+# Starts a conversation between two Characters and shows its first line; with `where`, a caption
+# over it says, every frame, where the talk is happening (the floor a lift passes).
+func open(one: Character, other: Character, spoken: Dialogue,
+		where: Callable = Callable()) -> void:
 	dreamer = one
 	guest = other
 	talk = spoken
 	index = -1
 	_opened = Engine.get_process_frames()
+	_where = where
+	ride.visible = where.is_valid()
+	_tell_where()
 	left.seat(one)
 	right.seat(other)
 	_name_keys()
@@ -86,6 +94,12 @@ func _ready() -> void:
 	root.hide()
 	pass
 
+# Keeps the caption true to where the talk is happening.
+func _process(_delta: float) -> void:
+	if root.visible:
+		_tell_where()
+	pass
+
 # Interact advances, cancel closes; both ignored on the frame it opened.
 func _unhandled_input(event: InputEvent) -> void:
 	if not root.visible or Engine.get_process_frames() == _opened:
@@ -103,6 +117,12 @@ func _unhandled_input(event: InputEvent) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Writes where the talk is happening into its caption, when it has one.
+func _tell_where() -> void:
+	if _where.is_valid():
+		passing.text = _where.call()
+	pass
 
 # Names along the foot the key that brings the next line and the one that leaves.
 func _name_keys() -> void:

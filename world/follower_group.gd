@@ -7,6 +7,7 @@ extends Node3D
 
 const FOLLOWER: PackedScene = preload("res://world/follower.tscn")
 const FLANKS: Array[float] = [1.0, -1.0]
+const ALIGHT_GAP: float = 2.0
 
 # =================================================================================================
 # METHODS
@@ -93,6 +94,40 @@ func regroup() -> void:
 	for child: Node in get_children():
 		if child is Companion:
 			(child as Companion).rejoin()
+	pass
+
+# Seats every follower on foot and every summoned creature on something that carries the party,
+# each at the next of its seats (`TowerLift.seats()`).
+func board(ride: Node3D, seats: PackedVector3Array) -> void:
+	var riders: Array[Follower] = walkers() + summoned()
+	for index: int in range(riders.size()):
+		riders[index].take_seat(ride, seats[index % maxi(seats.size(), 1)])
+	pass
+
+# Whether everyone given a seat stands at it.
+func seated() -> bool:
+	for one: Follower in walkers() + summoned():
+		if not one.at_seat():
+			return false
+	return true
+
+# Puts everyone not yet at their seat there at once.
+func seat_stragglers() -> void:
+	for one: Follower in walkers() + summoned():
+		if not one.at_seat():
+			one.sit_at_once()
+	pass
+
+# Lets everyone go of their seats, to follow the leader again; anyone not carried along with them
+# (on another floor) rejoins them at once.
+func alight(leader: Node3D) -> void:
+	for one: Follower in walkers() + summoned():
+		one.leave_seat()
+		if absf(one.global_position.y - leader.global_position.y) > ALIGHT_GAP:
+			one.rejoin()
+	for one: Companion in companions():
+		if absf(one.global_position.y - leader.global_position.y) > ALIGHT_GAP:
+			one.rejoin()
 	pass
 
 # The party's own follower bodies in the trail: its people, and nothing they summoned.

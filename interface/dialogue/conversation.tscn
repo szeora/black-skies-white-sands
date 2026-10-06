@@ -111,6 +111,28 @@ size_flags_vertical = 1
 autowrap_mode = 3
 theme_type_variation = &"Speech"
 
+[node name="Ride" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_top = 40.0
+offset_right = 200.0
+offset_bottom = 96.0
+grow_horizontal = 2
+mouse_filter = 2
+theme = ExtResource("3_sand")
+theme_type_variation = &"Plate"
+
+[node name="Passing" type="Label" parent="Root/Ride"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Name"
+horizontal_alignment = 1
+
 [node name="Keys" type="HBoxContainer" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1

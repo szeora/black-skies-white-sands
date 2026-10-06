@@ -1357,6 +1357,14 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
+#: world/overworld.gd:277
+msgid "Going down: %s"
+msgstr ""
+
+#: world/overworld.gd:277
+msgid "Going up: %s"
+msgstr ""
+
 #: characters/nightmares/golem.tres:22
 msgid "Golem"
 msgstr ""
@@ -1653,6 +1661,10 @@ msgstr ""
 msgid "Jun"
 msgstr ""
 
+#: dialogue/library/lift_small_talk.tres:21
+msgid "Just making conversation."
+msgstr ""
+
 #: interface/settings/access.tscn:97
 msgid "Keep running after a dash"
 msgstr ""
@@ -1795,6 +1807,10 @@ msgstr ""
 
 #: characters/archetypes/mage.tres:14
 msgid "Mage"
+msgstr ""
+
+#: world/overworld.gd:244
+msgid "Make small talk with %s"
 msgstr ""
 
 #: characters/passives/malice.tres:7
@@ -2001,7 +2017,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:663
+#: world/overworld.gd:689
 msgid "Nothing happens."
 msgstr ""
 
@@ -2299,6 +2315,14 @@ msgstr ""
 
 #: items/library/sealed_letter.tres:8
 msgid "Placeholder key item: addressed to someone at the tower."
+msgstr ""
+
+#: dialogue/library/lift_small_talk.tres:26
+msgid "Placeholder lift talk: small talk"
+msgstr ""
+
+#: dialogue/library/lift_silence.tres:26
+msgid "Placeholder lift talk: the long ride"
 msgstr ""
 
 #: items/library/grenade.tres:10
@@ -2857,6 +2881,10 @@ msgstr ""
 msgid "Snap"
 msgstr ""
 
+#: dialogue/library/lift_small_talk.tres:9
+msgid "So, {dreamer}. Going up?"
+msgstr ""
+
 #: core/graphics.gd:46
 msgid "Soft"
 msgstr ""
@@ -3021,7 +3049,7 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:236
+#: world/overworld.gd:245
 msgid "Talk with %s"
 msgstr ""
 
@@ -3205,6 +3233,10 @@ msgstr ""
 msgid "This journey has not been saved yet."
 msgstr ""
 
+#: dialogue/library/lift_silence.tres:21
+msgid "This ride gets longer every time, I swear."
+msgstr ""
+
 #: interface/saves/save_browser.gd:225
 msgid "This save could not be read"
 msgstr ""
@@ -3233,7 +3265,7 @@ msgstr ""
 msgid "Touchpad"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:119 world/overworld.gd:309
+#: interface/pause/tabs/map.gd:119 world/overworld.gd:335
 msgid "Tower"
 msgstr ""
 
@@ -3457,6 +3489,10 @@ msgstr ""
 msgid "Water"
 msgstr ""
 
+#: dialogue/library/lift_small_talk.tres:15
+msgid "We are in a lift, {name}."
+msgstr ""
+
 #: dialogue/library/banter_road.tres:9
 msgid "We could rest a moment, {dreamer}. The night is not going anywhere."
 msgstr ""
@@ -3589,7 +3625,7 @@ msgstr ""
 msgid "closes"
 msgstr ""
 
-#: interface/dialogue/conversation.gd:109
+#: interface/dialogue/conversation.gd:129
 msgid "continues"
 msgstr ""
 
@@ -3605,7 +3641,7 @@ msgstr ""
 msgid "half {attribute}"
 msgstr ""
 
-#: interface/dialogue/conversation.gd:110
+#: interface/dialogue/conversation.gd:130
 msgid "leaves"
 msgstr ""
 

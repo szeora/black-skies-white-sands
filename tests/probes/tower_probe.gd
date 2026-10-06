@@ -229,10 +229,11 @@ func _check_rest(world: Overworld, tower: Tower) -> void:
 	await _frames(2)
 	pass
 
-# That the lift is ridden from its deck to a floor picked from its panel, carrying the leader up
-# and the party with them, the Hunter (stood down at the muster, and back) and her animal too;
-# that its shaft walls the ride in so the camera holds steady; and that by the lever beside the
-# shaft's doorway on another floor it is called.
+# That the lift is ridden from its deck to a floor picked from its panel, the party walking onto
+# it to a seat each round its rim and riding up with the leader, the Hunter (stood down at the
+# muster, and back) and her animal too; that its shaft walls the ride in so the camera holds
+# steady; that by the lever beside the shaft's doorway on another floor it is called; and that
+# riding it, the party lingers at its seats to be talked to, in elevator talk.
 func _check_lift(world: Overworld, tower: Tower) -> void:
 	var hero: PlayerBody = world.player
 	GameState.save_data.enlist(GameState.save_data.roster[2], true)
@@ -250,9 +251,15 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	for child: Node in world.lift_panel.floors.get_children():
 		if (child as Button).text == LiftPanel.floor_name(1):
 			(child as Button).pressed.emit()
-	_expect(not world.lift_panel.visible and not hero.is_frozen() and tower.lift.moving()
-			and tower.shaft.open_floor() == -1,
-			"picking a floor shuts the panel and the shaft's gates and sends the lift")
+	_expect(not world.lift_panel.visible and hero.is_frozen() and not tower.lift.moving(),
+			"picking a floor shuts the panel and holds the leader while the party boards")
+	var boarded: int = await _until(func() -> bool: return tower.lift.moving(), 600)
+	var aboard: int = _aboard(world, tower)
+	_expect(boarded < 600 and not hero.is_frozen() and tower.shaft.open_floor() == -1
+			and aboard == world.followers.walkers().size(),
+			"the party walks onto the deck, each to a seat round its rim, and the lift sets off "
+			+ "with them, its gates shut: %d of %d aboard after %.1f s" % [aboard,
+			world.followers.walkers().size(), float(boarded) / 60.0])
 	var up: Vector2 = await _ride_play(world, tower, 0, 1)
 	_expect(up.x < 0.5 and up.y < 0.3, "riding up, walled in by the shaft, the camera holds "
 			+ "steady at the leader's head: %.2f m of play in its arm, %.2f in its height" % [up.x,
@@ -266,9 +273,13 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	var upstairs: int = 0
 	for one: Follower in world.followers.walkers():
 		upstairs += 1 if tower.floor_of(one.global_position) == 1 else 0
-	_expect(upstairs == world.followers.walkers().size() and _stuck(world).is_empty(),
-			"and the party is with them up there, nobody set down in the shaft's wall: %d of %d %s"
-			% [upstairs, world.followers.walkers().size(), _stuck(world)])
+	var let_go: int = 0
+	for one: Follower in world.followers.walkers():
+		let_go += 0 if one.at_seat() else 1
+	_expect(upstairs == world.followers.walkers().size() and _stuck(world).is_empty()
+			and let_go == upstairs,
+			"and the party rode up with them and gets off, nobody set down in the shaft's wall: "
+			+ "%d of %d %s" % [upstairs, world.followers.walkers().size(), _stuck(world)])
 	await _frames(10)
 	var animals: int = 0
 	for one: Companion in world.followers.companions():
@@ -295,7 +306,66 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	await _await_lift(tower)
 	_expect(tower.lift.stop == 1, "and it comes: it stands at %s" % LiftPanel.floor_name(
 			tower.lift.stop))
+	await _check_lift_talk(world, tower)
 	pass
+
+# That riding the lift, the party lingers at its seats round the rim, facing in, and a member
+# walked up to offers small talk rather than a talk: elevator talk, its own lines, with the floor
+# the lift passes shown over it while it rides on; and that at the floor picked everyone gets
+# off with the leader.
+func _check_lift_talk(world: Overworld, tower: Tower) -> void:
+	var hero: PlayerBody = world.player
+	await _stand(hero, tower.spot_on(1, Vector2.ZERO))
+	hero.interacted.emit()
+	await _frames(2)
+	for child: Node in world.lift_panel.floors.get_children():
+		if (child as Button).text == LiftPanel.floor_name(5):
+			(child as Button).pressed.emit()
+	await _until(func() -> bool: return tower.lift.moving(), 600)
+	await _frames(90)
+	var facing_in: int = 0
+	for one: Follower in world.followers.walkers():
+		var inward: Vector3 = Walker.flat(tower.lift.global_position - one.global_position)
+		facing_in += 1 if one.lingering and Walker.flat(-one.global_basis.z).normalized() \
+				.dot(inward.normalized()) > 0.5 else 0
+	var chosen: Follower = world.followers.walkers()[0]
+	var toward: Vector3 = Walker.flat(tower.lift.global_position - chosen.global_position)
+	hero.global_position = chosen.global_position + toward.normalized() * 1.5
+	hero.reset_physics_interpolation()
+	await _frames(6)
+	var offer: String = world.hud.prompt_text()
+	hero.interacted.emit()
+	await _frames(2)
+	var talk: Conversation = world.conversation
+	var caption: String = talk.passing.text
+	var lift_lines: bool = talk.talk != null and talk.talk.display_name.contains("lift talk")
+	_expect(facing_in == world.followers.walkers().size() and offer.contains("small talk"),
+			"riding the lift, the party lingers at its seats facing in, and offers small talk: "
+			+ "%d facing in, '%s'" % [facing_in, offer])
+	_expect(talk.active() and lift_lines and talk.ride.visible and caption.contains(
+			LiftPanel.floor_name(tower.floor_of(hero.global_position))) and tower.lift.moving(),
+			"elevator talk opens with its own lines, the floor passed shown over it, the lift "
+			+ "riding on: '%s'" % caption)
+	talk.close()
+	await _await_lift(tower)
+	await _frames(30)
+	var off: int = 0
+	for one: Follower in world.followers.walkers():
+		off += 1 if tower.floor_of(one.global_position) == 5 and not one.at_seat() else 0
+	_expect(tower.lift.stop == 5 and off == world.followers.walkers().size(),
+			"and at the floor picked they all get off with the leader: %d of %d" % [off,
+			world.followers.walkers().size()])
+	world.followers.regroup()
+	pass
+
+# How many of the party stand on the lift's deck at its seats, riding it.
+func _aboard(world: Overworld, tower: Tower) -> int:
+	var found: int = 0
+	for one: Follower in world.followers.walkers():
+		var local: Vector3 = tower.lift.to_local(one.global_position)
+		found += 1 if one.at_seat() and Vector2(local.x, local.z).length() < TowerLift.DECK \
+				and absf(local.y) < 0.5 else 0
+	return found
 
 # That Floor 1 is the keepers' alone, the Smith, the Merchant and the Healer each in a room of
 # their own, the mirror in the Healer's, nobody else standing there; that the mirror only says

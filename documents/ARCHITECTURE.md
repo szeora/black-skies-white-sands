@@ -1165,11 +1165,11 @@ than sitting on it, and the feature key changes only its shape, so indoors nobod
 where the `MountStable` takes and brings the mounts at the doors); a Druid's shape, a Hunter's
 animal and a Summoner's creature come in with the party (Roberto, October 2026: only mounts wait
 outside). A Hunter's animal stands on whatever floor is under it near its keeper's height
-(`Companion._floor_under()`), so it climbs the Tower and rides the lift beside them.
+(`Companion._floor_under()`), even at rest, so it climbs the Tower and rides the lift beside them.
 Told the same again it stays as it is, so a leader who got down, or took their shape, is not put
 back when the trail re-forms after a fight; and `form()` keeps the body of whoever already
 follows where they stand, making only newcomers at their places (`FollowerGroup.regroup()` stands
-everyone at their places at once, as after the lift). `saddle()` puts it on a mount: `gait()` a quarter
+everyone at their places at once). `saddle()` puts it on a mount: `gait()` a quarter
 faster (not while swimming, when the mount swims under its rider no faster than a person), the jump a quarter higher, no dash and no slide, and `_reined()` in place of the grip —
 its way comes round toward where it is asked to go at `MOUNT_STEER` and its pace gathers and is
 given up over a moment, so it turns in an arc as a horse does (a follower's mount answers the
@@ -2335,7 +2335,8 @@ down on the ground like any other prop; a new journey starts inside it, by its s
 **The building** (`TowerBuilding`, `world/tower/tower_building.gd`) is a placeholder for Roberto's
 own meshes, **generated in code** in white stone, CC0 by construction (no CC0 Greek kit was to be
 found; `assets/models/buildings/SOURCE.md`). It is **round** (Roberto, October 2026: twice the
-old width, each floor with twice the room and higher ceilings): a wall `RADIUS` 20 m out,
+old width, each floor with twice the room and higher ceilings; then 10% wider again for a lift
+the whole party rides): a wall `RADIUS` 22 m out,
 `FLOORS` (11) storeys — the ground floor, which is floor 0, and Floors 1 to 10 over it — the
 ground floor `GROUND_STOREY` (16 m) high and every other `STOREY` (12 m), and a roof deck behind a
 parapet over the last. **The ground floor is Greek**: it stands on a stepped base all round (the
@@ -2364,7 +2365,10 @@ off the shaft, the flights and the holes over them, clear of Floor 1's partition
 
 **The lift** (`TowerLift`, `world/tower/tower_lift.gd`) is an `AnimatableBody3D` riding the shaft,
 as Elden Ring's lifts do: a round deck of the building's paving with a ring of light round it,
-brightening while it moves, riding at `SPEED` (10 m/s) and easing over its last 3 m. It stands at a floor (`stop`) until sent (`send()`), eases in and out of every ride, and
+brightening while it moves, riding at `SPEED` (6 m/s, slow enough to talk on the way) and easing
+over its last 3 m; **wide enough for the whole party** (`SHAFT_RADIUS` 5 m, the deck 4.7 m round;
+Roberto, October 2026: the party rides with the leader rather than being stood round them after),
+the tower grown to keep the floors' room. It stands at a floor (`stop`) until sent (`send()`), eases in and out of every ride, and
 says when it has `arrived`. It moves on the physics step (`sync_to_physics`), so whoever stands
 on it rides it, and it counts its own height, since such a body reads back its old position until
 the step has moved it. **From its deck** interact opens the `LiftPanel`
@@ -2374,6 +2378,20 @@ on another floor, **the lever beside the shaft's doorway** calls it there (`Towe
 doorway, a bronze slab that slides up into the lintel: every gate shuts as the lift sets off and
 the one where it stops opens, so a ride is walled in all the way and the camera's arm, held by the
 shaft's wall, keeps still; and it stands the levers (placeholders, as the gates are).
+**The party rides with the leader.** A floor picked from the deck holds the leader (`Hold.LIFT`)
+while the party boards (`Overworld._on_floor_chosen()`): every follower on foot and every
+summoned creature takes a seat round the deck's rim (`TowerLift.seats()`, spread over all of it
+but the side its doorway opens on; `FollowerGroup.board()`, `Follower.take_seat()`) and walks
+there, and once all stand at their seats, or `BOARD_WAIT` (3 s) has passed and the rest are set
+there, the lift sets off and the leader may walk its deck (`_board()`). A seated follower lingers
+at its seat facing the middle, riding along; a Hunter's animal keeps beside its keeper on the
+ground under it, so it rides too. Where the lift stops, everyone it carried lets go and follows
+again (`FollowerGroup.alight()`), and anyone left on another floor is stood with the leader.
+**Elevator talk** (Roberto, October 2026, "just a funny concept"): riding, a member walked up to
+offers small talk ("Make small talk with …") rather than a talk, and it opens the next of the
+placeholder lift talks (`Overworld.LIFT_TALKS`, `dialogue/library/lift_*.tres`) with the floor
+the lift passes and which way it rides shown over it (`Conversation.open()`'s `where`, the
+`%Ride` caption), the lift riding on through it.
 
 **Who stands where.** The ground floor holds the three stations (below). **Floor 1 is the
 keepers' and nobody else's** (Roberto, October 2026): the arc of it the stairs leave free is
@@ -2410,16 +2428,15 @@ resident facing them, and opens the `Conversation` with the leader and that Char
 mounts left outside, and everything else the party's archetypes bring (shapes, animals, summons)
 with them in and out alike — plays the Tower's music and bed indoors
 and the region's outside, names the place "The Tower" in a save (`place()`) and **autosaves**, as
-crossing into another area does. The lift carries only the leader, so the party is stood round
-them again where it lets them off (`FollowerGroup.regroup()`).
+crossing into another area does. The party rides the lift with the leader (above).
 
 **The mounts wait at the door** (`MountStable`, `world/tower/mount_stable.gd`, the Tower's
 `%Stable`; Roberto, October 2026). A rider coming up to the Tower **climbs down at the foot of
-its stepped base** (within `ALIGHT_REACH`, 28.5 m of its middle, wherever they reach it; at first it
+its stepped base** (within `ALIGHT_REACH`, 30.5 m of its middle, wherever they reach it; at first it
 was the doorway, which he found too close), or found riding on it or inside (`Walker.alight()`,
 `Avatar.alight()`: over `ALIGHT_TIME`, the body lowered from the saddle as the mount steps out
 from under it to its side, the rider held still meanwhile), and the mount walks off to **a
-hitching spot** of its own on a ring `HITCH_REACH` (31.5 m) out on the sand, to either side of
+hitching spot** of its own on a ring `HITCH_REACH` (33.5 m) out on the sand, to either side of
 the nearest door by turns, 12° off it and 6° apart, so the way in stays clear. A rider who comes
 out again, once clear of the base (`CLEAR_OF_BASE`), has **their mount brought**: it trots round the outside of the tower along that
 ring (never through the building) and up beside them, and they **climb on** (`Walker.board()`,
@@ -3035,7 +3052,7 @@ Every number here exists to be overwritten.
 | The deep sea's guard | Hunts over sea deeper than 17 m; strikes after 4 s; circles from 10 m in to 5 m; sinks away twice as fast |
 | A pack | Sees 12 m in a 120° cone; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; touches at 1.6 m; figures in a wedge 2 m apart |
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
-| The continent / the Tower | About 2.9 km across, in a 3328 × 1856 m heightmap offset (−512, 0) / round, its wall 20 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick, four doorways 4.8 m wide and 7 m high, stairs at 34° a landing of 15° apart, the lift at 10 m/s easing over its last 3 m |
+| The continent / the Tower | About 2.9 km across, in a 3328 × 1856 m heightmap offset (−512, 0) / round, its wall 22 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick 25 m out, four doorways 4.8 m wide and 7 m high, stairs 4 m wide at 34° a landing of 15° apart, Floor 1's rooms from 9 m out, the lift's shaft 5 m round and the lift at 6 m/s easing over its last 3 m, its riders 3.5 m out round its rim over all but the 60° either side of its doorway, boarding for at most 3 s |
 | Exploration camera | 14° over the horizon, 45° around to start, 10 m back (4 m at the lowest tilt, a quarter longer looking down, a fifth longer mounted), FOV 55°, looking 2.2 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.2 m ball swept from the leader's head (1.6 m over their feet), drawn in against anything solid at once and let out at 2 a second, looking 2.2 m over their feet at full reach and at their head as it comes in, the leader faded only under 0.2 m, never under water by 0.25 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; depth fog from 60 m to 4 km, 0.6 at most, the cameras drawing 16 km and the sea 20 km out; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; the moon a 0.03 rad disc at 6 with a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |

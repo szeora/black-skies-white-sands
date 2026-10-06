@@ -12,7 +12,7 @@ extends Node3D
 # ELEMENTS
 # =================================================================================================
 
-const GATE_SIZE: Vector3 = Vector3(2.3, TowerBuilding.SHAFT_DOOR_HIGH, 0.2)
+const GATE_SIZE: Vector3 = Vector3(3.6, TowerBuilding.SHAFT_DOOR_HIGH, 0.2)
 const GATE_REACH: float = TowerBuilding.SHAFT_RADIUS + 0.1
 const GATE_TIME: float = 0.5
 const LEVER_TURN: float = TowerBuilding.SHAFT_DOOR + deg_to_rad(14.0)

@@ -3,11 +3,12 @@ extends AnimatableBody3D
 
 # The Tower's lift, as Elden Ring's are: a round platform of stone riding the shaft down the
 # middle of the building (TowerBuilding) from the ground floor to the roof, a ring of light round
-# its rim while it moves, carrying whoever stands on it. It stands at one floor (`stop`) until it
-# is sent to another (`send()`): from its own deck, where the leader picks the floor, or called
-# from the edge of the shaft on the floor they stand on. It eases in and out of every ride, and
-# says when it has arrived. Its body moves on the physics step, so a walker standing on it rides
-# it.
+# its rim while it moves, carrying whoever stands on it — wide enough for the whole party, who
+# ride it with the leader, each at a seat round its rim (`seats()`), and slow enough to talk on
+# the way (Roberto, October 2026: elevator talk). It stands at one floor (`stop`) until it is
+# sent to another (`send()`): from its own deck, where the leader picks the floor, or called from
+# the edge of the shaft on the floor they stand on. It eases in and out of every ride, and says
+# when it has arrived. Its body moves on the physics step, so a walker standing on it rides it.
 
 # =================================================================================================
 # ELEMENTS
@@ -17,7 +18,7 @@ signal arrived(index: int)
 
 # -------------------------------------------------------------------------------------------------
 
-const SPEED: float = 10.0
+const SPEED: float = 6.0
 const EASE_REACH: float = 3.0
 const DECK: float = TowerBuilding.SHAFT_RADIUS - 0.3
 const THICK: float = 0.4
@@ -26,6 +27,8 @@ const RING_TINT: Color = Color(0.5, 0.78, 1.0)
 const RING_GLOW: float = 3.0
 const RING_REST: float = 0.4
 const PAVING: Color = Color(0.72, 0.7, 0.66)
+const SEAT_REACH: float = DECK - 1.2
+const SEAT_FROM: float = deg_to_rad(60.0)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -52,6 +55,20 @@ func moving() -> bool:
 # Whether a body stands on the lift's deck.
 func carries(body: Node3D) -> bool:
 	return deck != null and deck.overlaps_body(body)
+
+# Whether the lift is riding up.
+func rising() -> bool:
+	return _height_of(_goal) > _height
+
+# Where a number of riders stand round the deck's rim, in the lift's own frame, spread evenly over
+# all of it but the side its doorway opens on (+z), so nobody stands in the way out.
+func seats(count: int) -> PackedVector3Array:
+	var found: PackedVector3Array = PackedVector3Array()
+	for index: int in range(count):
+		var turn: float = lerpf(SEAT_FROM, TAU - SEAT_FROM,
+				(float(index) + 0.5) / float(maxi(count, 1)))
+		found.append(Vector3(sin(turn), 0.0, cos(turn)) * SEAT_REACH)
+	return found
 
 # Puts the lift at a floor at once, standing.
 func place_at(index: int) -> void:

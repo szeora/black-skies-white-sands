@@ -41,7 +41,7 @@ func _ready() -> void:
 	await _check_surf(world, hero)
 	_check_ground_map(ground)
 	_check_grass(world, ground)
-	hero.global_position = ground.ground_at(Vector3(0.0, 0.0, 30.0))
+	hero.global_position = ground.ground_at(Vector3(0.0, 0.0, 45.0))
 	await _frames(20)
 	_check_grass_field(world, ground)
 	_check_growth(world)
@@ -719,7 +719,7 @@ func _check_outcrops(world: Overworld, ground: Terrain) -> void:
 func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void:
 	var scatter: Scatter = world.scatter
 	var stood: Vector3 = hero.global_position
-	hero.global_position = ground.ground_at(Vector3.ZERO + Vector3(0.0, 0.0, 30.0))
+	hero.global_position = ground.ground_at(Vector3.ZERO + Vector3(0.0, 0.0, 45.0))
 	scatter.follow(hero)
 	var desert: int = scatter.placed() - scatter.spots_of("Boulder").size()
 	hero.global_position = ground.ground_at(FOREST)
@@ -944,7 +944,7 @@ func _check_region_sounds(world: Overworld, ground: Terrain, hero: PlayerBody) -
 	var stood: Vector3 = hero.global_position
 	var heard: Array[StringName] = []
 	var beds: Array[StringName] = []
-	for spot: Vector3 in [Vector3(0.0, 0.0, 30.0), BASIN, FOREST]:
+	for spot: Vector3 in [Vector3(0.0, 0.0, 45.0), BASIN, FOREST]:
 		hero.global_position = ground.ground_at(spot)
 		await _frames(3)
 		heard.append(hero.footing())
