@@ -9,6 +9,7 @@ extends Node3D
 const LAYER: int = PhysicsLayers.GROUND
 const PATCH: int = 32
 const PATCH_ROOM: int = 512
+const CAST_LEVEL: int = 1
 const FINE_REACH: float = 4.0
 const MORPH_SHARE: float = 0.3
 const HORIZON: float = 256.0
@@ -34,6 +35,7 @@ const RANGE_MARGIN: float = 2.0
 	set = set_height_offset
 @export var ground_map: Texture2D = null:
 	set = set_ground_map
+@export var moon_shade: Texture2D = null
 @export var paint: ShaderMaterial = null:
 	set = set_paint
 @export var ground: StringName = &"sand"
@@ -51,6 +53,8 @@ var _paint: ShaderMaterial = null
 var _relief: ImageTexture = null
 var _parts: Array[Node] = []
 var _patches: MultiMesh = null
+var _far_patches: MultiMesh = null
+var _far_drawn: int = 0
 var _levels: int = 0
 var _root: float = 0.0
 var _ranges: PackedFloat32Array = PackedFloat32Array()
@@ -331,7 +335,21 @@ func viewing_camera() -> Camera3D:
 
 # How many patches of ground are drawn this frame, and at how many levels of detail.
 func drawn_patches() -> Vector2i:
-	return Vector2i(_drawn, _levels)
+	return Vector2i(_drawn + _far_drawn, _levels)
+
+# Where the moon's baked shadows lie on the map (`moon_shade`, MoonShade): the corner of their
+# first cell and their size in metres; nothing without any baked or any heights.
+func moon_shade_area() -> Vector4:
+	if moon_shade == null or columns < 2:
+		return Vector4.ZERO
+	var start: Vector2 = _corner + Vector2(global_position.x, global_position.z) \
+			- Vector2.ONE * MoonShade.CELL * 0.5
+	return Vector4(start.x, start.y, float(moon_shade.get_width()) * MoonShade.CELL,
+			float(moon_shade.get_height()) * MoonShade.CELL)
+
+# How many of the patches drawn this frame cast the moon's shadows: the near ones alone.
+func casting_patches() -> int:
+	return _drawn
 
 # Reads the heightmap and builds the ground again: the patches, their heights and the collision.
 func rebuild() -> void:
@@ -341,6 +359,7 @@ func rebuild() -> void:
 			part.queue_free()
 	_parts.clear()
 	_patches = null
+	_far_patches = null
 	_eye = Vector3.INF
 	_read_heights()
 	_paint = paint.duplicate() as ShaderMaterial if paint != null else ShaderMaterial.new()
@@ -446,7 +465,9 @@ func _process(_delta: float) -> void:
 # =================================================================================================
 
 # Hands every shader the heights and a ground map as global uniforms (`land_heights`, `land_map`,
-# `land_area`), so dressing standing on the land (the rock meshes) can read the ground under it.
+# `land_area`), so dressing standing on the land (the rock meshes) can read the ground under it,
+# and the moon's baked shadows over it (`moon_shade`, `moon_shade_area`; MoonShade), none for a
+# ground with none baked.
 func _publish_land(map: Texture2D) -> void:
 	var corner: Vector2 = _corner + Vector2(global_position.x, global_position.z) \
 			- Vector2.ONE * pixel_size * 0.5
@@ -454,6 +475,8 @@ func _publish_land(map: Texture2D) -> void:
 	RenderingServer.global_shader_parameter_set(&"land_map", map)
 	RenderingServer.global_shader_parameter_set(&"land_area", Vector4(corner.x, corner.y,
 			float(columns) * pixel_size, float(rows) * pixel_size))
+	RenderingServer.global_shader_parameter_set(&"moon_shade", moon_shade)
+	RenderingServer.global_shader_parameter_set(&"moon_shade_area", moon_shade_area())
 	pass
 
 # Rebuilds after an export changes, but only once the terrain is in the tree.
@@ -618,21 +641,30 @@ func _build_relief() -> void:
 	sheet.size = Vector2.ONE
 	sheet.subdivide_width = PATCH - 1
 	sheet.subdivide_depth = PATCH - 1
-	_patches = MultiMesh.new()
-	_patches.transform_format = MultiMesh.TRANSFORM_3D
-	_patches.use_custom_data = true
-	_patches.mesh = sheet
-	_patches.instance_count = PATCH_ROOM
-	_patches.visible_instance_count = 0
-	var drawn: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	drawn.name = "Patches"
-	drawn.multimesh = _patches
-	drawn.material_override = _paint
-	var middle: Vector2 = _middle()
-	drawn.custom_aabb = AABB(Vector3(middle.x - _root, _lowest - 1.0, middle.y - _root),
-			Vector3(_root * 2.0, _highest - _lowest + 2.0, _root * 2.0))
-	_attach(drawn)
+	_patches = _patch_sheet(sheet)
+	_far_patches = _patch_sheet(sheet)
+	for far: bool in [false, true]:
+		var drawn: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		drawn.name = "FarPatches" if far else "Patches"
+		drawn.multimesh = _far_patches if far else _patches
+		drawn.material_override = _paint
+		if far:
+			drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var middle: Vector2 = _middle()
+		drawn.custom_aabb = AABB(Vector3(middle.x - _root, _lowest - 1.0, middle.y - _root),
+				Vector3(_root * 2.0, _highest - _lowest + 2.0, _root * 2.0))
+		_attach(drawn)
 	pass
+
+# A MultiMesh of patches of the ground, as many as `PATCH_ROOM`, none shown yet.
+func _patch_sheet(sheet: PlaneMesh) -> MultiMesh:
+	var patches: MultiMesh = MultiMesh.new()
+	patches.transform_format = MultiMesh.TRANSFORM_3D
+	patches.use_custom_data = true
+	patches.mesh = sheet
+	patches.instance_count = PATCH_ROOM
+	patches.visible_instance_count = 0
+	return patches
 
 # The middle of the heightmap in the terrain's own frame.
 func _middle() -> Vector2:
@@ -641,10 +673,12 @@ func _middle() -> Vector2:
 # Chooses the patches for an eye: fine near it, twice as coarse at every doubling of distance.
 func _select(eye: Vector3) -> void:
 	_drawn = 0
+	_far_drawn = 0
 	var local: Vector3 = eye - global_position
 	if not _select_node(_middle(), _root, _levels - 1, local):
 		_emit(_middle(), _root, _levels - 1)
 	_patches.visible_instance_count = _drawn
+	_far_patches.visible_instance_count = _far_drawn
 	pass
 
 # One node of the level-of-detail quadtree: drawn whole, or split into four finer children. A
@@ -695,17 +729,25 @@ func _within(middle: Vector2, size: float, eye: Vector3, reach: float) -> bool:
 
 # Queues one patch to draw: where it stands, how big it is, the spacing of its level's grid, and
 # when its vertices start folding into the next coarser grid. A quarter of a node drawn at its
-# parent's level carries the parent's spacing, and the shader snaps its vertices onto it.
+# parent's level carries the parent's spacing, and the shader snaps its vertices onto it. The
+# finest levels (to `CAST_LEVEL`, everything within reach of the moon's shadow maps) go among the
+# patches that cast its shadows; the rest are shaded by its baked shadows alone (MoonShade) and
+# never drawn into its shadow maps.
 func _emit(middle: Vector2, size: float, level: int) -> void:
-	if _drawn >= PATCH_ROOM:
+	var far: bool = level > CAST_LEVEL
+	var index: int = _far_drawn if far else _drawn
+	if index >= PATCH_ROOM:
 		return
-	var place: Transform3D = Transform3D(Basis.from_scale(Vector3(size, 1.0, size)),
-			Vector3(middle.x, 0.0, middle.y))
-	_patches.set_instance_transform(_drawn, place)
+	var patches: MultiMesh = _far_patches if far else _patches
+	patches.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3(size, 1.0, size)),
+			Vector3(middle.x, 0.0, middle.y)))
 	var reach: float = _ranges[level]
-	_patches.set_instance_custom_data(_drawn, Color(pixel_size * pow(2.0, float(level)),
+	patches.set_instance_custom_data(index, Color(pixel_size * pow(2.0, float(level)),
 			reach * (1.0 - MORPH_SHARE), reach, float(level)))
-	_drawn += 1
+	if far:
+		_far_drawn += 1
+	else:
+		_drawn += 1
 	pass
 
 # Lays one plain sheet of sand to the horizon, for a battle standing on nothing else. It casts

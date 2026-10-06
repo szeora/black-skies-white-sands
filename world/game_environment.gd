@@ -31,6 +31,8 @@ const FADE_TO: float = 300.0
 const BOUNCE: float = 1.0
 const BOUNCE_CASCADES: int = 4
 const BOUNCE_REACH: float = 200.0
+const SHADE_FROM: float = 0.75
+const SHADE_FULL: float = 0.95
 
 # -------------------------------------------------------------------------------------------------
 
@@ -121,7 +123,9 @@ func _apply_screen_light() -> void:
 	pass
 
 # Sets the moon's shadows as their option asks: how many cascades, over how much of the reach
-# the scene was authored with, on how large a map, and how soft their edge is filtered.
+# the scene was authored with, on how large a map, and how soft their edge is filtered; and where
+# the baked shadows take over from them (`moon_shade_from`, moon_shade.gdshaderinc), from the
+# start with them off.
 func _apply_shadows() -> void:
 	var soft: int = Settings.option(&"shadow_filter")
 	RenderingServer.directional_soft_shadow_filter_set_quality(
@@ -133,6 +137,9 @@ func _apply_shadows() -> void:
 	lamp.directional_shadow_mode = SHADOW_SPLITS[cast] as DirectionalLight3D.ShadowMode
 	lamp.directional_shadow_max_distance = maxf(_shadow_reach * SHADOW_REACH[cast], 1.0)
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW_ATLAS[cast], true)
+	var drawn: float = lamp.directional_shadow_max_distance if cast > 0 else 0.0
+	RenderingServer.global_shader_parameter_set(&"moon_shade_from",
+			Vector2(drawn * SHADE_FROM, maxf(drawn * SHADE_FULL, 0.01)))
 	pass
 
 # Darkens the screen's corners on a layer above the 3D and below every interface.

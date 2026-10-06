@@ -22,6 +22,7 @@
 [ext_resource type="PackedScene" path="res://world/terrain/river.tscn" id="19_river"]
 [ext_resource type="Curve3D" path="res://world/terrain/river_north.tres" id="20_river_north"]
 [ext_resource type="Curve3D" path="res://world/terrain/river_west.tres" id="21_river_west"]
+[ext_resource type="Texture2D" path="res://world/terrain/moon_shade.png" id="99_moon_shade"]
 
 [sub_resource type="CylinderMesh" id="Mesh_tower"]
 top_radius = 4.0
@@ -42,6 +43,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512, 0, 0)
 heightmap = ExtResource("6_height")
 pixel_size = 0.5
 ground_map = ExtResource("7_ground")
+moon_shade = ExtResource("99_moon_shade")
 
 [node name="Outcrops" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
 script = ExtResource("8_outcrops")

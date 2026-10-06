@@ -55,6 +55,7 @@ func _ready() -> void:
 	_check_patches(ground)
 	await _check_high_camera(world, ground)
 	_check_view_distance(world, ground)
+	_check_moon_shade(world, ground)
 	await _check_props(world, ground)
 	await _check_walking(world, ground, hero)
 	_check_stage_search(world)
@@ -1029,6 +1030,38 @@ func _check_no_ledges(world: Overworld, ground: Terrain) -> void:
 			+ "nor a pit they cannot leave: %d ledges, %d over the sea, %.0f m2 trapped"
 			% [reach.ledges, reach.sea_ledges, reach.trapped_area()])
 	pass
+
+# That the moon's shadows are baked over the whole map: the Tower's long shadow lies away from the
+# moon and its far side is lit, the shaders are handed the image over the map's area, and only the
+# near ground is drawn into the moon's shadow maps.
+func _check_moon_shade(world: Overworld, ground: Terrain) -> void:
+	var image: Image = ground.moon_shade.get_image() if ground.moon_shade != null else null
+	var area: Vector4 = ground.moon_shade_area()
+	var toward: Vector3 = (world.get_node("Night/Moon") as DirectionalLight3D).global_basis.z
+	var away: Vector2 = -Vector2(toward.x, toward.z).normalized()
+	var shadowed: float = _shade_at(image, area, world.tower.global_position, away * 100.0)
+	var lit: float = _shade_at(image, area, world.tower.global_position, -away * 100.0)
+	var extent: Rect2 = ground.extent()
+	print("moon shade: %s over %s, %.2f behind the Tower, %.2f before it, %d of %d patches casting"
+			% [image.get_size() if image != null else Vector2i.ZERO, area, shadowed, lit,
+			ground.casting_patches(), ground.drawn_patches().x])
+	_expect(image != null and shadowed < 0.2 and lit > 0.9
+			and Rect2(area.x, area.y, area.z, area.w).grow(1.0).encloses(extent),
+			"the moon's shadows are baked over the whole map, the Tower's lying away from the "
+			+ "moon: %.2f behind it, %.2f before it" % [shadowed, lit])
+	_expect(ground.casting_patches() > 0 and ground.casting_patches() < ground.drawn_patches().x,
+			"and only the near ground is drawn into the moon's shadow maps: %d of %d"
+			% [ground.casting_patches(), ground.drawn_patches().x])
+	pass
+
+# How much moonlight the baked shade lets through at a spot off another.
+func _shade_at(image: Image, area: Vector4, from: Vector3, off: Vector2) -> float:
+	if image == null:
+		return -1.0
+	var spot: Vector2 = Vector2(from.x, from.z) + off
+	var texel: Vector2i = Vector2i(((spot - Vector2(area.x, area.y)) / Vector2(area.z, area.w)
+			* Vector2(image.get_size())).floor())
+	return image.get_pixelv(texel).r
 
 # That from the Tower the whole world can be seen: the camera draws past the far shore and the sea
 # reaches past what it draws, and the haze of distance thickens over the map but never covers it.

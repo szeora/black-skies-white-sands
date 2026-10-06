@@ -75,6 +75,7 @@
 [ext_resource type="Resource" path="res://world/terrain/scatter/forest_stones.tres" id="83_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/boulders.tres" id="85_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/boulders_pale.tres" id="86_kind"]
+[ext_resource type="Texture2D" path="res://world/terrain/moon_shade.png" id="99_moon_shade"]
 
 [node name="World" type="Node3D" unique_id=292607419]
 script = ExtResource("1_world")
@@ -87,6 +88,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512, 0, 0)
 heightmap = ExtResource("18_height")
 pixel_size = 0.5
 ground_map = ExtResource("21_ground")
+moon_shade = ExtResource("99_moon_shade")
 
 [node name="Outcrops" type="Node3D" parent="." unique_id=1939232566 node_paths=PackedStringArray("terrain")]
 unique_name_in_owner = true

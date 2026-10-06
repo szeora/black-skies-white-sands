@@ -193,7 +193,10 @@ same rock shading laid on in the world, or bring its own textures.
    ground. A few of its checks name places on today's map
    (a basin, a dune field, the oasis, a spot in the forest); those move to the new map's
    equivalents — ask for it.
-5. The corner map is a picture of the ground from above, north up
+5. The moon's shadows are baked over the ground (`world/terrain/moon_shade.png`): run
+   `Godot --headless --path . res://world/terrain/bake_moon_shade.tscn` after the ground or the
+   rocks change, then import.
+6. The corner map is a picture of the ground from above, north up
    (`assets/textures/placeholder/world_map.png`, 3456 m across round the map's middle,
    `WorldMap.span` and `WorldMap.sheet_middle`). Today the placeholder's script paints it with the
    heights; a new ground needs one taken from above in the game, or that painting pointed at the

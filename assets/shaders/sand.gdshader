@@ -190,6 +190,7 @@ varying float paint_broken;
 global uniform sampler2D marks_map;
 global uniform vec4 marks_area;
 #include "res://assets/shaders/swash.gdshaderinc"
+#include "res://assets/shaders/moon_shade.gdshaderinc"
 
 // Two octaves only: enough for the fields that change over tens of metres.
 float fbm_soft(vec2 at) {
@@ -627,7 +628,9 @@ void fragment() {
 void light() {
 	float facing = dot(NORMAL, LIGHT);
 	float wrapped = clamp((facing + soft_wrap) / (1.0 + soft_wrap), 0.0, 1.0);
-	float shade = brush_shadow(ATTENUATION, paint_broken);
+	float shade = brush_shadow(with_moon_shade(ATTENUATION, LIGHT,
+			normalize((VIEW_MATRIX * vec4(moon_way, 0.0)).xyz), LIGHT_IS_DIRECTIONAL, world_spot,
+			INV_VIEW_MATRIX[3].xyz), paint_broken);
 	DIFFUSE_LIGHT += brush_light(wrapped * shade, paint_broken, paint_bands) * LIGHT_COLOR / PI;
 	vec3 halfway = normalize(LIGHT + VIEW);
 	float lit = clamp(facing, 0.0, 1.0);

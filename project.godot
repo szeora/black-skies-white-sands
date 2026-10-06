@@ -328,6 +328,18 @@ moon_way={
 "type": "vec3",
 "value": Vector3(-0.7767814, 0.5735765, 0.2589271)
 }
+moon_shade={
+"type": "sampler2D",
+"value": ""
+}
+moon_shade_area={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+moon_shade_from={
+"type": "vec2",
+"value": Vector2(48, 60)
+}
 wind_heading={
 "type": "vec2",
 "value": Vector2(0.94, 0.34)

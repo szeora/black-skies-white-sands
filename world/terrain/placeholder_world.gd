@@ -21,7 +21,8 @@ extends SceneTree
 #
 # Run it with
 #   Godot --headless --path . --script res://world/terrain/placeholder_world.gd
-# then import (open the editor, or Godot --headless --path . --import). It takes a minute or two:
+# and it imports what it wrote and bakes the moon's shadows over it (MoonShade) itself. It takes
+# two minutes or so:
 # GDScript barely gains from threads (they contend), so the script hands bands of rows to copies
 # of itself, one process a core, puts their parts together, and hands them out again to work the
 # rock out once the slopes are capped.
@@ -387,6 +388,7 @@ func _init() -> void:
 	_write(crops)
 	_write_sheet()
 	_print_layout()
+	_bake_moon_shade()
 	print("done in %.1f s" % _since(started))
 	quit()
 	pass
@@ -1904,6 +1906,21 @@ func _write_river(index: int) -> void:
 	var error: Error = ResourceSaver.save(curve, RIVER_PATHS[index])
 	print("river %d written to %s, %d points, its mouth %.0f m along: %s" % [index,
 			RIVER_PATHS[index], points.size(), _mouths[index], error_string(error)])
+	pass
+
+# Imports the ground just written, bakes the moon's shadows over it (bake_moon_shade.tscn, which
+# reads the ground the world itself loads) and imports those, each as a copy of the engine.
+func _bake_moon_shade() -> void:
+	var project: String = ProjectSettings.globalize_path("res://")
+	var output: Array = []
+	OS.execute(OS.get_executable_path(), ["--headless", "--path", project, "--import"], output)
+	OS.execute(OS.get_executable_path(), ["--headless", "--path", project,
+			"res://world/terrain/bake_moon_shade.tscn"], output)
+	OS.execute(OS.get_executable_path(), ["--headless", "--path", project, "--import"], output)
+	for said: Variant in output:
+		for line: String in str(said).split("\n"):
+			if line.begins_with("moon shade"):
+				print(line)
 	pass
 
 # Prints where each pool lies and how high its water stands, and the middle of every basin.

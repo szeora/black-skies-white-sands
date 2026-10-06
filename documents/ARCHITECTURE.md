@@ -2862,7 +2862,32 @@ the code and the data is the source language, and no translation ships yet. The 
   kept steady**: they reach 60 m, their cascades blend into one another, they are blurred (1.5) and
   filtered at the medium soft quality (project setting), with a normal bias of 3; at 100 m and the
   low camera, the dunes shadowing themselves at a grazing moon drew stripes and saw-toothed crests
-  that crawled as the camera moved.
+  that crawled as the camera moved. **Past them the shadows are baked** (Roberto, October 2026:
+  "bake the lighting and shadows… only rendering when the characters move"): the night is
+  permanent and the moon never moves, so what stands still casts the same shadow forever.
+  `MoonShade` (`world/terrain/moon_shade.gd`) sweeps across the map away from the moon a line of
+  cells at a time, carrying the height of the shadow's top surface (each cell takes the higher of
+  what stands on it and the surface coming from the cell toward the moon, lowered by the moon's
+  rise over the distance), and writes how much moonlight reaches the ground, a cell a metre,
+  softened over `PENUMBRA` (1.5 m), into `world/terrain/moon_shade.png` (3329 × 1857, 5 s). What
+  stands on the ground is the terrain itself, every rock formation of the Outcrops' layout (a
+  cylinder of most of its radius up to its top) and the Tower (its wall up to its parapet);
+  `world/terrain/bake_moon_shade.tscn` runs it, a scene rather than a bare script so the world's
+  own scripts compile against the game's autoloads, and the placeholder world's script runs it
+  after writing the ground. The Terrain hands it to every shader (`moon_shade`,
+  `moon_shade_area`; `Terrain.moon_shade_area()`), and the ground's and the rock's light() fold it
+  into the moon's light alone (`moon_shade.gdshaderinc`, `with_moon_shade()`: the directional
+  light coming from `moon_way`) past the reach of the shadows drawn every frame
+  (`moon_shade_from`, from three quarters to all of the moon's shadow distance, which
+  GameEnvironment sets with the shadow option, from the start with shadows off), so near the eye a
+  rock casts its own true shadow rather than the bake's rounded one. Only the ground's finest
+  patches (to `Terrain.CAST_LEVEL`, everything within the shadows' reach) are drawn into the
+  moon's shadow maps; the rest are the far patches (a MultiMesh of their own that casts no
+  shadow), shaded by the bake alone. The Tower's shadow now
+  lies 200 m across the desert and every formation's falls far off; at High on the M4 the frame
+  time measured the same either way (about 26 ms), since the shadow maps reach only 60 m. Plants
+  keep their engine lighting and so take no baked shade: a tree in a far valley's shadow stays
+  moonlit.
 - **The brushwork** (`assets/shaders/paint.gdshaderinc`) — **shelved, off by default**: Roberto
   found the plain, grainy sand looked better, and the painterly sand is to be come back to later.
   It is switched by the `brushwork` shader global (0 in `project.godot`), which the Brushwork look
