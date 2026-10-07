@@ -103,23 +103,15 @@ func hold_to(actor: Entity, battle: Battle) -> Outcome:
 		actor.declared.pop_front()
 	return null
 
-# Plays an outcome out on the field without anyone seeing: the units it touches must be quiet.
-# The blows land at their plain amount, and the actor pays for it.
+# Plays an outcome out on the field without anyone seeing (the units it touches must be quiet)
+# through the same applier the runner lands it with (OutcomeApplier), its blows at their plain
+# amount, Breaks and all; the actor pays for it as the runner has it pay.
 static func suppose(made: Outcome) -> void:
 	var actor: Entity = made.order.actor if made.order != null else null
 	if actor != null:
 		actor.spend(made.cost, made.essence)
 		actor.acted(made.order)
-	for blow: Hit in made.blows:
-		blow.target.wound(blow.amount)
-	for flow: PoolChange in made.flows:
-		flow.unit.flow(flow.pool, flow.amount)
-	for dose: ElementChange in made.doses:
-		dose.unit.add_stacks(dose.key, dose.amount)
-	for charm: ConditionChange in made.effects:
-		charm.land()
-	for change: StateChange in made.changes:
-		change.land()
+	OutcomeApplier.apply(made, null)
 	pass
 
 # One outcome's total worth: what it does, the kills, and the Power and Essence it costs. What

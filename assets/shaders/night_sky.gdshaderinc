@@ -109,3 +109,27 @@ vec3 sky_glow(vec3 dir, vec3 deep, vec3 rim, float fall, vec3 belt_normal, vec3 
 			* belt_strength;
 	return base + belt_tint * milk * smoothstep(0.0, 0.12, up);
 }
+
+// How much of a moon's disc of a size, centred on a direction, covers a direction, soft at its
+// rim.
+float sky_moon_disc(vec3 dir, vec3 middle, float size) {
+	float gap = acos(clamp(dot(dir, middle), -1.0, 1.0));
+	return 1.0 - smoothstep(size * 0.92, size, gap);
+}
+
+// The twin crescent moons, `)(`, round the way the moonlight comes from (`toward`) seen in a
+// direction: x how much of their discs covers it (their dark parts hiding what is behind), y how
+// much of their lit crescents. They stand side by side `apart` across that way, each its disc less
+// the same disc shifted `shade` of its size away from the other, so their lit limbs face.
+vec2 sky_moons(vec3 dir, vec3 toward, float size, float apart, float shade) {
+	vec3 side = cross(toward, vec3(0.0, 1.0, 0.0));
+	vec3 across = length(side) > 0.001 ? normalize(side) : vec3(1.0, 0.0, 0.0);
+	vec3 left_moon = normalize(toward - across * apart * 0.5);
+	vec3 right_moon = normalize(toward + across * apart * 0.5);
+	float body = max(sky_moon_disc(dir, left_moon, size), sky_moon_disc(dir, right_moon, size));
+	float lit = sky_moon_disc(dir, left_moon, size)
+			* (1.0 - sky_moon_disc(dir, normalize(left_moon - across * shade * size), size))
+			+ sky_moon_disc(dir, right_moon, size)
+			* (1.0 - sky_moon_disc(dir, normalize(right_moon + across * shade * size), size));
+	return vec2(body, lit);
+}

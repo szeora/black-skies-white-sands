@@ -117,6 +117,11 @@ Details in `references/scene-and-resource.md`. The short form:
   and the distances, and count them on the job's own clock in the one place that steps it. What is
   shown then never decides what happens or when, a job pushed on top simply stops the clock under
   it, and one `instant` flag skips the whole show for tests and fast-forward.
+- **Frame a shot on where its subjects are going to stand, not where they stand now.** A closing
+  or establishing shot worked out from current positions goes wrong the moment anyone is still
+  walking home (from a blow, a march-in): they walk out of it and leave the camera facing the
+  wrong way. Decide the spots first, send everyone to them, and cut the camera to the frame of
+  the spots; they walk into the shot.
 - **Seeded randomness.** Randomness lives in a `RandomNumberGenerator` owned by the system that uses
   it and seeded from saved data, so a run replays identically and tests are deterministic.
 - **Signals up, calls down.** A child emits; the parent wires. Don't reach across the tree. A scene

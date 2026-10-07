@@ -9,10 +9,6 @@ extends Resource
 # ELEMENTS
 # =================================================================================================
 
-const SKILLS: int = 2
-
-# -------------------------------------------------------------------------------------------------
-
 @export var display_name: String = ""
 @export_multiline var blurb: String = ""
 @export var tint: Color = Color(0.6, 0.6, 0.6)

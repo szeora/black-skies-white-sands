@@ -8,6 +8,9 @@ extends Node
 const BATTLE: PackedScene = preload("res://battle/battle.tscn")
 const FIRE: Element = preload("res://battle/elements/fire.tres")
 const BRUTE: Tactics = preload("res://battle/tactics/brute.tres")
+const WORKED_OUT: Dictionary[StringName, String] = {&"aeron": "warrior", &"elinor": "rogue",
+		&"idris": "cleric"}
+const VOCATION: String = "res://characters/vocations/%s.tres"
 const PLAN_BUDGET: float = 12.0
 const TURN_FRAMES: int = 30
 
@@ -331,10 +334,23 @@ func _field(battle: Battle) -> String:
 				unit.poise, unit.stacks, unit.worn().size()])
 	return "|".join(bits)
 
+# The battle scene's own party with the classes the sums here were worked out on (Aeron a
+# Warrior, Elinor a Rogue, Idris a Cleric), so the rules are what is checked and not the roster,
+# whose classes Roberto is changing (Idris is a Rogue and a Bard now).
+func _as_worked_out(party: Array[Character]) -> Array[Character]:
+	var found: Array[Character] = []
+	for one: Character in party:
+		var copy: Character = one.copied()
+		if WORKED_OUT.has(copy.id):
+			copy.vocation = load(VOCATION % WORKED_OUT[copy.id]) as Vocation
+		found.append(copy)
+	return found
+
 # A standalone battle, staged and held still for checks that drive it by hand, its riders on
 # foot unless told otherwise, so the checks of the rules themselves read plain numbers.
 func _stage(afoot: bool = true) -> Battle:
 	var battle: Battle = BATTLE.instantiate() as Battle
+	battle.allies = _as_worked_out(battle.allies)
 	get_tree().root.add_child(battle)
 	await _frames(2)
 	battle.set_process(false)

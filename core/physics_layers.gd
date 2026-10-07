@@ -12,5 +12,5 @@ const WORLD: int = 1
 const COMMANDER: int = 2
 const ROAMERS: int = 4
 const FOLLOWERS: int = 8
-const PICKABLE: int = 16
+const BARRIERS: int = 16
 const GROUND: int = 32

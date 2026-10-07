@@ -307,13 +307,14 @@ joypads/ignore_joypad_on_unfocused_application=true
 3d_physics/layer_2="Commander"
 3d_physics/layer_3="Roamers"
 3d_physics/layer_4="Followers"
-3d_physics/layer_5="Pickable"
+3d_physics/layer_5="Barriers"
 3d_physics/layer_6="Ground"
 
 [physics]
 
 3d/physics_engine="Jolt Physics"
 common/physics_interpolation=true
+common/enable_object_picking=false
 
 [rendering]
 
@@ -323,6 +324,30 @@ environment/defaults/default_clear_color=Color(0.02, 0.01, 0.04, 1)
 
 [shader_globals]
 
+moon_way={
+"type": "vec3",
+"value": Vector3(-0.7767814, 0.5735765, 0.2589271)
+}
+moon_shade={
+"type": "sampler2D",
+"value": ""
+}
+moon_shade_area={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+moon_shade_from={
+"type": "vec2",
+"value": Vector2(48, 60)
+}
+lava_map={
+"type": "sampler2D",
+"value": ""
+}
+lava_area={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 wind_heading={
 "type": "vec2",
 "value": Vector2(0.94, 0.34)
@@ -394,14 +419,6 @@ shown_centre={
 sight_body={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
-}
-sight_subject={
-"type": "vec3",
-"value": Vector3(0, 0, 0)
-}
-sight_open={
-"type": "float",
-"value": 0.0
 }
 stage_area={
 "type": "vec4",

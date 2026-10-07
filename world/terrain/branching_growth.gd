@@ -32,6 +32,7 @@ const THIN_SIZE: float = 1.6
 @export var width: float = 1.7
 @export var life: Vector2 = Vector2(1.0, 0.5)
 @export var start_gap: float = 5.5
+@export var kept_bare: float = 0.0
 @export var curl: float = 0.028
 @export var seed_value: int = 4242
 
@@ -109,6 +110,9 @@ func _painted_mask(noise_seed: int) -> Image:
 			if values[at] <= 0.0:
 				continue
 			var spot: Vector2 = origin + Vector2(float(column), float(row)) * pixel
+			if _under_source(spot):
+				values[at] = 0.0
+				continue
 			var bare: float = smoothstep(DRIFT_COVER - 0.08, DRIFT_COVER + 0.08,
 					drift.get_noise_2dv(spot) * 0.5 + 0.5)
 			var sparse: float = lerpf(0.55, 1.0, thin.get_noise_2dv(spot) * 0.5 + 0.5)
@@ -121,6 +125,12 @@ func _painted_mask(noise_seed: int) -> Image:
 					values[at] = 0.0
 	area = Rect2(origin - Vector2.ONE * pixel * 0.5, Vector2(size) * pixel)
 	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RF, values.to_byte_array())
+
+# Whether a spot of the map lies under the source itself, within `kept_bare` of its middle: the
+# round foot of a building the growth spreads from, which no blade may come up through.
+func _under_source(spot: Vector2) -> bool:
+	var off: Vector2 = spot - Vector2(source.global_position.x, source.global_position.z)
+	return kept_bare > 0.0 and off.length() < kept_bare
 
 # A seeded simplex noise at a frequency.
 func _noise(noise_seed: int, frequency: float) -> FastNoiseLite:

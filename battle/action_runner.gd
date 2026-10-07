@@ -382,50 +382,40 @@ func _follow(outcome: Outcome) -> void:
 	react(order.actor.bite(order.target))
 	pass
 
-# The one place the world actually changes: blows, pools, stacks, conditions, items and what an
-# archetype keeps. A stack
-# of an element a Nightmare is weak to wears a point of its poise, and a burst of one as many
-# points as the stacks it burst (GAME.md, Break).
+# Applies an outcome (OutcomeApplier, the one place the field changes, shared with the planner),
+# then shows and answers what it did: the poise worn and who was Broken, each blow struck and the
+# Power a Break gave back, the pools moved and the stacks laid, the intents a Condition draws; it
+# spends an item from the bag, cuts a hastened unit into the turn order, and puts down whoever
+# fell. Says whether anyone fell.
 func _apply(outcome: Outcome) -> bool:
-	var touched: Array[Entity] = []
-	for blow: Hit in outcome.blows:
-		if not blow.target.alive():
-			continue
-		blow.roll(_rolls)
-		blow.target.wound(blow.amount)
-		if not blow.target.alive():
-			blow.target.fell_to = blow.attribute
-		if _wear_poise(blow.target, _blow_wear(blow)):
-			_refund(blow, outcome.cost)
-		touched.append(blow.target)
+	var applied: AppliedOutcome = OutcomeApplier.apply(outcome, _rolls)
+	for index: int in range(applied.worn.size()):
+		applied.worn[index].view.show_popup(tr("POISE -%d") % applied.wear[index], BREAK_TINT)
+	for mark: Entity in applied.broken:
+		mark.view.show_popup(tr("BROKEN"), BREAK_TINT)
+		broke.emit(mark)
+	for index: int in range(applied.blows.size()):
+		var blow: Hit = applied.blows[index]
+		if applied.refunds[index] > 0:
+			blow.source.view.show_popup(tr("POWER +%d") % applied.refunds[index], BREAK_TINT)
 		struck.emit(blow)
 		_answer(blow)
-	for flow: PoolChange in outcome.flows:
-		if flow.unit.alive():
-			_pour(flow)
-			touched.append(flow.unit)
-	for dose: ElementChange in outcome.doses:
-		if dose.unit.alive():
-			dose.unit.add_stacks(dose.key, dose.amount)
-			if dose.amount > 0 or dose.burst > 0:
-				last_laid = dose.key
-			dosed.emit(dose)
-			if dose.unit.weak_to(dose.key):
-				_wear_poise(dose.unit, dose.burst if dose.burst > 0 else maxi(dose.amount, 0))
-	for charm: ConditionChange in outcome.effects:
-		if not charm.unit.alive():
-			continue
-		charm.land()
+	for flow: PoolChange in applied.flows:
+		flowed.emit(flow)
+	for dose: ElementChange in applied.doses:
+		if dose.amount > 0 or dose.burst > 0:
+			last_laid = dose.key
+		dosed.emit(dose)
+	for charm: ConditionChange in applied.charms:
 		if not charm.lifted and charm.condition.draws:
 			_battle.draw_intents(charm.unit)
 	for gain: Reward in outcome.gains:
 		_take(gain)
-	for change: StateChange in outcome.changes:
-		change.land()
+	for change: StateChange in applied.changes:
 		if change.kind == StateChange.Kind.HASTEN:
 			_battle.cycle.cut_in(change.target, change.amount)
 	var mourned: bool = false
-	for unit: Entity in touched:
+	for unit: Entity in applied.touched:
 		if unit.alive() or unit.down:
 			continue
 		_fell(unit)
@@ -443,56 +433,11 @@ func _answer(blow: Hit) -> void:
 		react(blow.action.on_felled(blow.source, blow, _battle))
 	pass
 
-# Gives a blow's striker back the Power its action was paid with, when the action says a Break does
-# (Sunder): what was paid, after any discount, and nothing for an action given free.
-func _refund(blow: Hit, paid: int) -> void:
-	var action: Ability = blow.action as Ability
-	if action == null or not action.break_refund or blow.source == null or not blow.source.alive() \
-			or paid <= 0:
-		return
-	blow.source.refund(paid)
-	blow.source.view.show_popup(tr("POWER +%d") % paid, BREAK_TINT)
-	pass
-
 # Takes a spent item out of the party's bag.
 func _take(gain: Reward) -> void:
 	if gain.lost and gain.item != null:
 		_battle.inventory.remove(gain.item)
 	pass
-
-# Moves a pool, remembering the attribute behind a drain that takes the last of a unit's Life.
-func _pour(flow: PoolChange) -> void:
-	flow.unit.flow(flow.pool, flow.amount)
-	if not flow.unit.alive():
-		flow.unit.fell_to = flow.attribute
-	flowed.emit(flow)
-	pass
-
-# How much poise one landed blow costs: what its action wears outright, one for a critical, and one
-# for a blow heavy enough on its own.
-func _blow_wear(blow: Hit) -> int:
-	if blow.amount <= 0:
-		return 0
-	var wear: int = blow.wear + (1 if blow.critical else 0)
-	if blow.target.heavy() > 0 and blow.amount >= blow.target.heavy():
-		wear += 1
-	return wear
-
-# Wears a Nightmare's poise (GAME.md, Break), and says whether that Broke it. With none left it
-# is Broken: it loses its next turn and takes half again the damage until then, and the cycle
-# makes its poise whole after.
-func _wear_poise(mark: Entity, wear: int) -> bool:
-	var broken: Condition = Entity.broken_mark()
-	if wear <= 0 or mark.poise <= 0 or not mark.alive() or mark.wears(broken):
-		return false
-	mark.poise = maxi(mark.poise - wear, 0)
-	if mark.poise > 0:
-		mark.view.show_popup(tr("POISE -%d") % wear, BREAK_TINT)
-		return false
-	mark.adorn(broken, broken.turns)
-	mark.view.show_popup(tr("BROKEN"), BREAK_TINT)
-	broke.emit(mark)
-	return true
 
 # Puts a unit down, once.
 func _fell(unit: Entity) -> void:

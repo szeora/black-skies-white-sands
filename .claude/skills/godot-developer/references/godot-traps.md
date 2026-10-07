@@ -13,6 +13,11 @@ place.
   `var x: Array[T] = [a] if cond else []` — the `else` branch decides the literal's type. Returns are
   coerced, so `return []` is fine. Declare a typed local and append.
 - **`Dictionary.keys()` returns an untyped `Array`.** Build a typed array by iterating.
+- **A typed constant of nested array literals iterates as empty.** `const FOLDERS:
+  Array[PackedStringArray] = [["a", "b"]]` prints its inner arrays whole, yet a loop
+  `for one: PackedStringArray in FOLDERS` sees each with size 0, silently: a registry built that
+  way found nothing. Keep such a table one level deep, or write each inner one as
+  `PackedStringArray([...])`.
 - **Static functions in a script an autoload loads can pin the whole class graph at exit.** A pause
   page with `static func describe(one: Character, journey: Journey)` made the engine report dozens of
   "resources still in use" on every quit; the same functions as instance methods did not. Keep
@@ -44,6 +49,11 @@ place.
 
 ## Lifecycle
 
+- **A typed `Dictionary[Node, …]` cannot even be asked about a freed key**: `get()`, `has()` and
+  `erase()` all fail on it, and indexing it stops the script. Anything that keys by a body that can
+  be freed under it (a party member stood down) keys by `get_instance_id()` instead and checks
+  `is_instance_id_valid()`. (A freed object also compares equal to `null`, so a check that it
+  "was there and is gone" must note that it was there before.)
 - **`@onready` and `%Name` resolve when the node becomes ready.** A node that is added and *then*
   handed its data runs `_ready()` before the data arrives — do the work in the setter method, not in
   `_ready()`.
@@ -172,6 +182,24 @@ place.
   treat one axis as gravity.
 - **Y-sorting only applies inside a node with `y_sort_enabled`**, and a nested container breaks it
   unless it is sorted too.
+- **A body wholly inside a trimesh's shell touches nothing.** A `ConcavePolygonShape3D` is only
+  surfaces, so a thick wall built from one is hollow: a body set down inside it (a teleport to a
+  spot behind a wall) collides with no face, an overlap test says the spot is clear, and the body
+  can never get out. Before setting a body down outright, also require a clear line from someone
+  known to be outside the wall (the leader) to the spot.
+- **With Jolt, a body moved during a frame answers queries at its old place until the next physics
+  step**, while one just added answers at once where it was added. Anything that casts rays in the
+  same `_ready()` that moved a static body (a party set on the floor of a building that was just
+  stood on the terrain) meets the old collision. Cast after a physics frame, or set the body where
+  it belongs before it enters the tree.
+- **A ray straight down a seam between two triangles of a trimesh can slip through it** (Jolt).
+  Generated rings and discs whose seams fall on the axes put that seam exactly where things are
+  set down (x = 0); turn the pieces half a piece off the axes.
+- **An `AnimatableBody3D` with `sync_to_physics` reads back its old position.** Setting its
+  `position` hands the move to the physics server and puts the node's transform back until the
+  step has moved it, so `position.y = x` followed by a test of `position.y` sees the old value, and
+  a lift that checks "have I arrived?" that way never says so. Keep the height being driven in a
+  variable of its own, set `position` from it, and test the variable.
 
 ## Physics interpolation and cameras
 
@@ -203,10 +231,21 @@ place.
   overlaps everything, so every body pairs with it: a shore wall round an island cost Godot's own
   physics 1.8 ms a tick. Cut such colliders into pieces a few dozen metres across, each its own
   `CollisionShape3D`, so the broadphase only pairs the pieces near a body.
+- **Jolt's `cast_motion()` passes through what the shape already touches where it starts.**
+  Godot's own engine answers `[0, 0]` for a sweep that begins overlapping; Jolt answers `[1, 1]`,
+  as if the way were clear. A camera arm swept as a ball from a leader standing with their back
+  to a wall went straight through the wall. Sweep a ray along the same line as well and take the
+  shorter, or test the start with `intersect_shape()` first.
 - **Jolt is the faster engine for heightfields and triangle meshes**: switching
   `physics/3d/physics_engine` to "Jolt Physics" took 40% off the physics time of a heightmap
   world, with character movement unchanged. Projects made before 4.6 still say `DEFAULT`, which
   is Godot's own engine.
+- **Jolt builds only a square `HeightMapShape3D` quickly.** Any other shape falls back to being
+  built as a triangle mesh: a 1025 × 700 heightfield took 518 ms against 31 ms for 1025², and a
+  6657 × 3713 map took 138 s against under a second. Cut a rectangular heightmap into square tiles
+  (a power of two plus one samples a side, each sharing its edge samples with the next, padded
+  past the map's edge), each its own `CollisionShape3D` placed at its middle; `Image.blit_rect()`
+  cuts them without a loop.
 
 ## Rendering and drawing
 
@@ -221,10 +260,18 @@ place.
   preloading one before the project has been imported fails with "no resource loaders". A headless
   run has no rendering device (`RenderingServer.get_rendering_device()` is null), so a
   `CompositorEffect` checks for it and skips.
+- **A shader function must be defined above its first use**, `fragment()` included: one written
+  after the stage that calls it fails with "No matching function found for ...", which reads as a
+  wrong signature.
 - **A shader function's parameter or local may not share a uniform's name** ("Redefinition of
   ..."), even in an include: name an include's parameters for what they are in the include, not after the
   uniforms callers will pass in. And **`light()` may not `return`** early; fold the test into a
   factor instead.
+- **Switching `fog_mode` to Depth sets `fog_density` to 1.0**, and a scene saved so stores no
+  density, since it matches what the mode sets: the fog then covers everything wholly from
+  `fog_depth_end`, a wall of its colour, while the scene file and the property's listed default
+  (0.01) both suggest a faint haze. Print `fog_density` as loaded before reasoning about a haze,
+  and write the density into the scene.
 - **Front faces wind clockwise.** An `ArrayMesh` built counter-clockwise as seen from where it is
   meant to be looked at is culled whole and draws nothing, with no error.
 - **A texture a compute shader writes reaches materials through a `Texture2DRD`**, stepped on the
@@ -248,6 +295,12 @@ place.
   MultiMesh square appears at once. Lay cells a lead beyond what is drawn (on a worker thread),
   keep them hidden until they come within reach, and dither every kind away over the last part of
   its reach round the player, so instances fade in as the player nears them.
+- **A per-pixel dither shows as a grid once the 3D is drawn below the screen's resolution** (FSR,
+  a render scale): each threshold cell is scaled up into a visible screen of squares, and an
+  ordered 4 x 4 Bayer pattern shows its sixteen cells even at full size. For geometry that thins
+  away (foliage opening round the player), cut against a noise laid in the world instead, a few
+  clumps to the metre: it dissolves leaf by leaf and never shows the pixel grid. Keep a per-pixel
+  threshold (interleaved gradient noise beats Bayer) for far fades nobody looks at closely.
 - **A see-through cut worked out over the map misses what stands overhead**: a canopy over the
   player is level with them on the map, so a test of "nearer the camera than the player" there
   never cuts it. Measure along the 3D line from the camera to the player (a cone round it), which
@@ -340,6 +393,12 @@ place.
 
 ## Images, heightmaps and measuring
 
+- **A data map saved as an RGBA PNG is rewritten on import wherever its alpha is 0.** The texture
+  importer's `process/fix_alpha_border`, on for a new file, fills the colour of transparent pixels
+  from their neighbours, so data channels under a zero alpha (a lava map's volcanic share, where its
+  heat is nothing) are lost. Set it false in the `.import`, and `detect_3d/compress_to` to 0 as
+  well: otherwise the engine, seeing the texture used in 3D, switches it to VRAM compression on a
+  later import, and `get_image()` then hands back compressed data a probe reads as zeros.
 - **A 16-bit PNG is read as 8-bit.** Godot's PNG loader strips every channel to 8 bits, which cuts a
   heightmap into 256 terraces. Store heights as a float EXR.
 - **Do not decode EXR at runtime.** The EXR codec is an editor module, and the Image importer keeps

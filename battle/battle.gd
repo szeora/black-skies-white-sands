@@ -2,9 +2,12 @@ class_name Battle
 extends Node3D
 
 # One fight (GAME.md, Combat): the party and its enemies in two lineups, turns in order of
-# Dexterity, and no way out once it has begun. It takes a BattleRequest and gives back a
-# BattleResult; the runner is the only thing that changes the field, and commit() is the one way
-# a chosen action reaches it.
+# Dexterity, and no way out once it has begun. Its host hands it a BattleRequest (`request`: the
+# encounter, the party, their bag and what a loss costs) and takes back the BattleResult it ends
+# with (`ended`), folding it into the run; it never reaches into the run itself, and with no
+# request it is a practice fight of its own allies and villains, as when run alone from the
+# editor. The runner is the only thing that changes the field, and commit() is the one way a
+# chosen action reaches it.
 
 # =================================================================================================
 # ELEMENTS
@@ -27,8 +30,8 @@ const HIT_JOLT: float = 0.02
 const CRIT_JOLT: float = 0.05
 const FELL_JOLT: float = 0.08
 const SUMMON_RANK: int = 100
+const HOME_EASE: float = 0.1
 const FOOTPRINT: Vector3 = Vector3(20.0, 2.0, 24.0)
-const STAGE: Vector3 = FOOTPRINT + Vector3(Formation.MARCH_BACK * 2.0, 0.0, 0.0)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -37,6 +40,10 @@ const STAGE: Vector3 = FOOTPRINT + Vector3(Formation.MARCH_BACK * 2.0, 0.0, 0.0)
 @export var villains: Array[Character] = []
 @export var luck: int = 1
 @export var hosted: bool = false
+
+# -------------------------------------------------------------------------------------------------
+
+var request: BattleRequest = null
 
 # -------------------------------------------------------------------------------------------------
 
@@ -266,10 +273,6 @@ static func action_line(order: Order) -> String:
 	return TranslationServer.translate("%s uses %s%s") % [order.actor.title(),
 			TranslationServer.translate(order.action.display_name), aim]
 
-# The objectives this battle is fought under, gathered once when it is built.
-func goals() -> Array[Objective]:
-	return _goals
-
 # How many of one team have gone down.
 func fallen(team: Entity.Team) -> int:
 	return _fallen.get(team, 0)
@@ -304,31 +307,48 @@ func open_stage() -> float:
 	camera.frame_field()
 	return walk
 
-# The victory beat: camera wide on the winners, music fading, survivors turned to face it.
+# The closing beat: the battle's own interface and every plate put away, and a cut to the
+# camera in front of where the winners gather (Formation.gather_seats()); the music fades, and
+# each winner walks there from wherever the fight left them, then turns to the camera, a won
+# party striking its poses.
 func hail() -> void:
 	var won: bool = verdict() == 1
+	var winners: Array[Entity] = side(Entity.Team.ALLY if won else Entity.Team.FOE)
 	watched = null
+	hud.hide()
+	for unit: Entity in everyone():
+		unit.view.quiet = true
 	camera.mark(Vector3.INF)
-	camera.frame_field(to_local(_rally(won)))
+	var homes: PackedVector3Array = []
+	for spot: Vector3 in formation.gather_seats(winners):
+		homes.append(GroundRay.point_below(get_world_3d(), formation.to_global(spot)))
+	var facing: Vector3 = formation.global_basis.x * (1.0 if won else -1.0)
+	var seat: Vector3 = camera.frame_victory(homes, facing)
 	AudioManager.fade_music()
-	for unit: Entity in side(Entity.Team.ALLY if won else Entity.Team.FOE):
-		unit.view.turn_to(camera.global_position)
-		if won:
-			unit.view.cheer()
+	for index: int in range(winners.size()):
+		var unit: Entity = winners[index]
+		var walk: float = unit.global_position.distance_to(homes[index]) / Formation.MARCH_PACE
+		unit.view.stand_at(homes[index], walk if walk > HOME_EASE else 0.0,
+				_strike_pose.bind(unit, seat, won))
 	pass
 
-# The mean position of the winning side, which the closing shot frames.
-func _rally(won: bool) -> Vector3:
-	var middle: Vector3 = Battle.middle_of(side(Entity.Team.ALLY if won else Entity.Team.FOE))
-	return middle if middle.is_finite() else global_position
+# A winner arrived where the side gathers: turned to the closing shot's camera, and posing if
+# the fight was the party's.
+func _strike_pose(unit: Entity, seat: Vector3, won: bool) -> void:
+	if not is_instance_valid(unit):
+		return
+	unit.view.turn_to(seat)
+	if won:
+		unit.view.cheer()
+	pass
 
-# Reads the battle into a result, folds it into the run and shows the result screen.
+# Reads the battle into a result, hands it to the host to fold into the run, and shows the result
+# screen.
 func finish() -> void:
 	var tale: BattleResult = BattleResult.of(self, verdict() == 1)
 	tale.banished = banished
-	GameState.finish_battle(tale)
-	result_screen.show_result(tale)
 	ended.emit(tale)
+	result_screen.show_result(tale)
 	pass
 
 # Turns everyone to face the middle of their enemies.
@@ -355,17 +375,15 @@ func _ready() -> void:
 	if not hosted:
 		add_child(NIGHT.instantiate())
 		add_child(GROUND.instantiate())
-	var battle_request: BattleRequest = GameState.battle_request
-	if battle_request != null:
-		foes = battle_request.encounter.foes
-		villains = battle_request.encounter.villains
-		luck = battle_request.luck
-		_starts = [battle_request.ally_spots, battle_request.foe_spots]
+	if request != null:
+		foes = request.encounter.foes
+		villains = request.encounter.villains
+		luck = request.luck
+		_starts = [request.ally_spots, request.foe_spots]
 	rolls.seed = luck
-	inventory = GameState.save_data.inventory if battle_request != null \
-			and GameState.save_data != null else Inventory.new()
-	permadeath = battle_request != null and GameState.save_data != null \
-			and GameState.save_data.difficulty == SaveData.Difficulty.DUSK
+	inventory = request.inventory if request != null and request.inventory != null \
+			else Inventory.new()
+	permadeath = request != null and request.permadeath
 	formation.setup(self)
 	runner.setup(self)
 	runner.felled.connect(_on_felled)
@@ -397,8 +415,8 @@ func _ready() -> void:
 	hud.cards.pointed.connect(_on_pointed)
 	hud.cards.picked.connect(_on_pressed)
 	result_screen.moved_on.connect(_on_moved_on)
-	if battle_request != null and GameState.save_data != null:
-		_enlist(GameState.save_data.party())
+	if request != null and not request.party.is_empty():
+		_enlist(request.party)
 	else:
 		_enlist(_copies(allies))
 	_haunt(foes)
@@ -722,21 +740,13 @@ func _on_glanced(_unit: Entity) -> void:
 	_lean()
 	pass
 
-# Leaving the result screen: back to the world, the tower, the title, or the host scene.
+# Leaving the result screen: the host takes it from there, and a practice fight run alone goes
+# back to the title.
 func _on_moved_on() -> void:
 	if hosted:
 		dismissed.emit()
 		return
-	if GameState.save_data == null:
-		SceneManager.go_to(SceneManager.TITLE)
-		return
-	var tale: BattleResult = GameState.result
-	if tale != null and tale.perished:
-		GameState.end_journey()
-		SceneManager.go_to(SceneManager.TITLE)
-		return
-	var home: bool = tale != null and tale.banished
-	SceneManager.go_to(SceneManager.TOWER if home else SceneManager.WORLD)
+	SceneManager.go_to(SceneManager.TITLE)
 	pass
 
 # Ends the acting ally's turn, from the End Turn button or the key.

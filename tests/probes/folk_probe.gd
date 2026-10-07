@@ -22,7 +22,14 @@ func _ready() -> void:
 	title.new_game.called.text = "Roberto"
 	title.new_game._pick_kind(GameState.vocations()[2])
 	await _frames(2)
-	_expect(title.new_game.paths.get_child_count() == 6, "the Wizard offers six archetypes")
+	var offered: int = 0
+	for child: Node in title.new_game.paths.get_children():
+		offered += 1 if child is Button else 0
+	_expect(offered == GameState.archetypes(null).size() and offered == 24,
+			"every archetype is offered whatever the class: %d" % offered)
+	var knight: Archetype = load("res://characters/archetypes/knight.tres") as Archetype
+	title.new_game._pick_path(knight)
+	await _frames(1)
 	title.new_game._pick_face(load(
 			"res://assets/textures/portraits/player_female_portrait.png") as Texture2D)
 	await _frames(2)
@@ -49,9 +56,12 @@ func _ready() -> void:
 		marching.append(String(one.id))
 	_expect(run.roster.size() == 25 and run.leader().display_name == "Roberto",
 			"the Dreamer starts with every companion on the roster: %d" % run.roster.size())
-	_expect(run.roster[0].vocation.display_name == "Wizard", "the chosen class stuck")
+	_expect(run.roster[0].vocation.display_name == "Wizard"
+			and run.roster[0].archetype().display_name == "Knight",
+			"the chosen class stuck, and an archetype of another class with it: %s"
+			% run.roster[0].calling())
 	_expect(marching.size() == 4 and marching.slice(1) == PackedStringArray(["aeron", "elinor",
-			"idris"]), "marching beside three Humans, a warrior, a rogue and a cleric: %s"
+			"idris"]), "marching beside three Humans, a wizard, a warrior and a rogue: %s"
 			% [marching])
 	_expect(run.difficulty == SaveData.Difficulty.DUSK, "the chosen difficulty stuck")
 	var journey: String = run.journey

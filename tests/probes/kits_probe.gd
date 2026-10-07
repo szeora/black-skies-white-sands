@@ -194,8 +194,8 @@ func _check_aeron() -> void:
 			and berlewyg.doses[1].element.key == &"bolt"
 			and is_equal_approx(berlewyg.intent_bonus, 0.5), "Berlewyg strikes every enemy, "
 			+ "lays an Air and a Bolt and grows by half for every intent naming him")
-	_expect(aeron.attributes().line() == "STR 6  DEX 3  INT 2  PSY 1",
-			"a Warrior Knight from a base of 1: %s" % aeron.attributes().line())
+	_expect(aeron.attributes().line() == "STR 4  DEX 1  INT 4  PSY 3",
+			"a Wizard Knight from a base of 1: %s" % aeron.attributes().line())
 	pass
 
 # That every action's rules text, and its empowered form's, reads as whole sentences with its

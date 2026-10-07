@@ -16,8 +16,12 @@ const PRINT_LENGTH: float = 0.19
 const PRINT_WIDTH: float = 0.1
 const PRINT_DEPTH: float = 1.0
 const PRINT_RIM: float = 0.28
-const PLANT_HEIGHT: float = 0.12
-const LIFT_HEIGHT: float = 0.18
+const FOOT_PLANT: float = 0.08
+const FOOT_LIFT: float = 0.16
+const HOOF_PLANT: float = 0.1
+const HOOF_LIFT: float = 0.2
+const TOE_SHORT: float = 0.08
+const STONE_PROBE: float = 0.4
 const DRY_BELOW: float = 0.05
 const PUFF_RISE: float = 0.12
 const PUFF_KICK: float = 0.35
@@ -49,6 +53,8 @@ const DRIP_SIZE: Vector2 = Vector2(0.03, 0.07)
 
 var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 var slides: int = 0
+var footprints: int = 0
+var hoofprints: int = 0
 
 var drips: int = 0
 
@@ -128,9 +134,12 @@ func _gather_stamps(cell: float) -> PackedFloat32Array:
 	_prints.clear()
 	return found
 
-# Watches every figure's feet: a foot that lifts and comes down again on dry sand presses a print
-# where it lands, pointing the way the foot does, wet as the figure still is, and kicks up a
-# little sand; a figure still wet drips round itself as it goes.
+# Watches every foot on the sand, a person's, a mount's, a companion's or a shape's: one that
+# lifts off it and comes down again presses a print where it lands (`_came_down()`), a person's
+# shaped and pointed as their foot, wet as they still are, and only while they walk or run (a
+# dash or a slide drags its own streak, and the air presses nothing), a beast's the shape of its
+# hoof or paw and pointed the way it faces; and kicks up a little sand. A figure still wet drips
+# round itself as it goes.
 func _find_prints(delta: float) -> void:
 	for node: Node in get_tree().get_nodes_in_group(Avatar.GROUP):
 		var figure: Avatar = node as Avatar
@@ -142,35 +151,87 @@ func _find_prints(delta: float) -> void:
 		var feet: PackedVector3Array = figure.feet()
 		if feet.is_empty():
 			continue
+		var stepping: bool = figure.motion == Avatar.Motion.GROUND \
+				or figure.motion == Avatar.Motion.SPRINT
 		for side: int in range(2):
 			var heel: Vector3 = feet[side * 2]
 			var toe: Vector3 = feet[side * 2 + 1]
-			var key: int = figure.get_instance_id() * 2 + side
-			var height: float = heel.y - figure.global_position.y
-			var was: bool = _planted.get(key, true)
-			if was and height > LIFT_HEIGHT:
-				_planted[key] = false
-			elif not was and height < PLANT_HEIGHT:
-				_planted[key] = true
-				_press(heel, toe, figure.wetness)
+			var low: Vector3 = heel if heel.y < toe.y else toe
+			if _came_down(figure.get_instance_id() * 4 + side, low, figure.global_position.y,
+					FOOT_PLANT, FOOT_LIFT) and stepping:
+				_press(heel, toe, _way_of(heel, toe, figure.global_basis), figure.wetness,
+						Vector2(PRINT_LENGTH, PRINT_WIDTH), PRINT_DEPTH)
+				footprints += 1
+	for node: Node in get_tree().get_nodes_in_group(Creature.GROUP):
+		var creature: Creature = node as Creature
+		if creature == null or creature.beast == null or not creature.is_visible_in_tree():
+			continue
+		var paws: PackedVector3Array = creature.feet()
+		for index: int in range(paws.size()):
+			var paw: Vector3 = paws[index]
+			if _came_down(creature.get_instance_id() * 4 + index, paw, creature.global_position.y,
+					HOOF_PLANT, HOOF_LIFT):
+				var facing: Vector3 = creature.facing()
+				_press(paw, paw, Vector2(facing.x, facing.z), 0.0, creature.beast.print_size,
+						creature.beast.print_depth)
+				hoofprints += 1
 	pass
 
-# Presses one print between a heel and a toe, as wet as the foot is, unless it lands in water,
-# and kicks up sand; on a dune's slip face the sand gives way under it and slides.
-func _press(heel: Vector3, toe: Vector3, wet: float) -> void:
-	var middle: Vector3 = (heel + toe) * 0.5
-	if WaterBody.deepest_at(get_tree(), middle.x, middle.z).y > DRY_BELOW:
-		return
+# Whether a foot has just come down on the ground: it had lifted off it (higher over the ground
+# under it than `lift`) and now stands within `plant` of it. Measured against the ground itself,
+# not the body, which bobs as it runs, and by the lowest point of the foot, since a runner lands
+# on the ball of it; and by height alone, since a foot slides a little even in its stride when a
+# clip is stretched to how fast its body is carried (a sprint, a mount catching up). On a floor
+# over the ground, nothing comes down on the sand at all.
+func _came_down(key: int, foot: Vector3, body_height: float, plant: float,
+		lift: float) -> bool:
+	var ground: float = terrain.height_at(foot.x, foot.z) if terrain != null else body_height
+	var over: float = foot.y - ground
+	if _planted.get(key, true):
+		if over > lift:
+			_planted[key] = false
+		return false
+	if over < plant:
+		_planted[key] = true
+		return true
+	return false
+
+# The way a person's foot points on the ground, heel to toe, or the way they face when the foot
+# stands too steep to say (a runner up on their toes).
+func _way_of(heel: Vector3, toe: Vector3, body: Basis) -> Vector2:
 	var way: Vector2 = Vector2(toe.x - heel.x, toe.z - heel.z)
-	way = way.normalized() if way.length_squared() > 0.0001 else Vector2(0.0, 1.0)
-	_stamp(PackedFloat32Array([middle.x, middle.z, way.x, way.y, PRINT_LENGTH, PRINT_WIDTH,
-			PRINT_DEPTH, PRINT_RIM, wet]))
+	if way.length() >= TOE_SHORT:
+		return way.normalized()
+	var ahead: Vector3 = -body.z
+	var flat: Vector2 = Vector2(ahead.x, ahead.z)
+	return flat.normalized() if flat.length_squared() > 0.0001 else Vector2(0.0, 1.0)
+
+# Presses one print between a heel and a toe (the same point for a hoof or a paw), pointing a
+# way, its half length and half width `size` and as deep as asked, as wet as the foot is, unless
+# it lands in water; and kicks up sand. On a dune's slip face the sand gives way under it and
+# slides.
+func _press(heel: Vector3, toe: Vector3, way: Vector2, wet: float, size: Vector2,
+		depth: float) -> void:
+	var middle: Vector3 = (heel + toe) * 0.5
+	if WaterBody.deepest_at(get_tree(), middle.x, middle.z).y > DRY_BELOW or _on_stone(middle):
+		return
+	_stamp(PackedFloat32Array([middle.x, middle.z, way.x, way.y, size.x, size.y, depth,
+			PRINT_RIM, wet]))
 	if puffs != null:
 		var floor_height: float = terrain.height_at(middle.x, middle.z) if terrain != null \
 				else heel.y
 		_kick(Vector3(middle.x, minf(floor_height, heel.y), middle.z), way)
 	_slide(Vector3(middle.x, heel.y, middle.z))
 	pass
+
+# Whether a foot came down on something built rather than the sand: a floor of the Tower, which
+# stands only a hand over the sand under it.
+func _on_stone(at: Vector3) -> bool:
+	if not is_inside_tree():
+		return false
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			at + Vector3.UP * STONE_PROBE, at + Vector3.DOWN * STONE_PROBE, PhysicsLayers.WORLD)
+	return not get_viewport().find_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 # Where a foot comes down on the white desert's sand steeper than `SLIDE_FROM`, the sand gives way
 # under it, as it does in Uncharted 3's dunes: a shallow streak is dragged down the slope from the

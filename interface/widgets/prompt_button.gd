@@ -2,8 +2,10 @@ class_name PromptButton
 extends Button
 
 # A button that names the key which presses it, on a pill, before its words: End Turn and
-# Empower on the battle menu. Both are drawn from the theme of the ground it stands on, so it
-# turns over with it. Its own `text` stays empty; what it says is `words`.
+# Empower on the battle menu, Back, Load and Delete on the menus, Continue after a fight. Both are
+# drawn from the theme of the ground it stands on, so it turns over with it. Its own `text` stays
+# empty; what it says is `words`. Given the action it answers to (name_key()), it names that key
+# again by itself whenever the player picks up the other device, as a KeyCap does.
 
 # =================================================================================================
 # ELEMENTS
@@ -16,6 +18,7 @@ const FADED: float = 0.5
 
 var prompt: String = ""
 var words: String = ""
+var action: StringName = &""
 
 # =================================================================================================
 # METHODS
@@ -30,9 +33,21 @@ func say(key_name: String, said: String) -> void:
 	queue_redraw()
 	pass
 
+# Says the words beside the key of the action the button answers to, for the device in hand,
+# and keeps that key named as the device changes.
+func name_key(answers_to: StringName, said: String) -> void:
+	action = answers_to
+	say(Settings.hint_for(action), said)
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
+
+# Listens for the device changing, to name its key again.
+func _ready() -> void:
+	Settings.device_changed.connect(_on_device_changed)
+	pass
 
 # Redraws in the new ink when the ground under it turns over.
 func _notification(what: int) -> void:
@@ -88,3 +103,9 @@ func _cap_size() -> Vector2:
 func _words_size() -> Vector2:
 	return get_theme_font(&"font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
 			get_theme_font_size(&"font_size"))
+
+# The player picked up the other device: the key it answers to is named again.
+func _on_device_changed(_pad: bool) -> void:
+	if not action.is_empty():
+		say(Settings.hint_for(action), words)
+	pass

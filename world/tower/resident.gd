@@ -5,7 +5,6 @@ extends Node3D
 # ELEMENTS
 # =================================================================================================
 
-signal glanced(record: Character)
 signal approached(resident: Resident)
 signal departed(resident: Resident)
 
@@ -23,7 +22,6 @@ const ARRIVE: float = 0.25
 # -------------------------------------------------------------------------------------------------
 
 @onready var body: Avatar = %Body
-@onready var touch: Area3D = %Touch
 @onready var near: Area3D = %Near
 
 var record: Character = null
@@ -35,21 +33,27 @@ var _goal: Vector3 = Vector3.ZERO
 var _clock: float = 0.0
 var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 var _held: bool = false
+var _fits: Callable = Callable()
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Seats a Character in the hall at a spot, with its own seeded strolling.
-func setup(one: Character, at: Vector3, luck: int, roams: bool = true) -> void:
+# Seats a Character at a spot of the tower turned toward another (the middle of its circle),
+# with its own seeded strolling, kept to wherever `fits` says it may stand (a spot in its floor's
+# plan; anywhere without one).
+func setup(one: Character, at: Vector3, faces: Vector3, luck: int, roams: bool = true,
+		fits: Callable = Callable()) -> void:
 	record = one
+	_fits = fits
 	home = at
 	roaming = roams
 	position = at
 	_goal = at
 	_rolls.seed = luck
 	_clock = _rolls.randf_range(REST_LEAST, REST_MOST)
-	rotation.y = _rolls.randf_range(0.0, TAU) if roams else atan2(-at.x, -at.z)
+	var toward: Vector3 = Walker.flat(faces - at)
+	rotation.y = atan2(-toward.x, -toward.z) if toward.length() > 0.01 else 0.0
 	body.dress(one)
 	pass
 
@@ -67,10 +71,8 @@ func hold(on: bool, toward: Vector3 = Vector3.ZERO) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the hover card and the two proximity areas that open and close a talk.
+# Wires the area round them that opens and closes a talk as the party comes and goes.
 func _ready() -> void:
-	touch.mouse_entered.connect(func() -> void: glanced.emit(record))
-	touch.mouse_exited.connect(func() -> void: glanced.emit(null))
 	near.body_entered.connect(func(other: Node3D) -> void:
 			if other is PlayerBody:
 				approached.emit(self))
@@ -98,12 +100,12 @@ func _process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Picks somewhere inside the hall to stroll to, or home if the pick fell outside.
+# Picks somewhere near home to stroll to, or home if the pick is not solid floor (`fits`).
 func _wander() -> void:
 	var turn: float = _rolls.randf_range(0.0, TAU)
 	var away: float = _rolls.randf_range(0.25, 1.0) * ROAM_REACH
 	var wanted: Vector3 = home + Vector3(cos(turn), 0.0, sin(turn)) * away
-	_goal = wanted if TowerGrid.within(wanted) else home
+	_goal = wanted if not _fits.is_valid() or _fits.call(wanted) else home
 	_mood = Mood.ROAM
 	pass
 

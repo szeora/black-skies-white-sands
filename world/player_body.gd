@@ -8,11 +8,10 @@ extends Walker
 signal interacted()
 signal jumped()
 signal dashed(way: Vector3)
-signal changed_way()
 
 # -------------------------------------------------------------------------------------------------
 
-enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR, MENU }
+enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR, MENU, LIFT }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -81,12 +80,18 @@ func pace() -> float:
 
 # Uses what the leader's archetypes give them to cross the world with, on the feature key: a
 # Knight gets down from their mount or back on it, a Druid changes shape or back, and one who is
-# both goes round the three. Says whether anything changed.
+# both goes round the three; indoors, where mounts wait outside, only the shape. Says whether
+# anything changed.
 func change_way() -> bool:
 	if mount_kept == null and shape_kept == null:
 		return false
 	if airborne or swimming or sliding:
 		return false
+	if indoors:
+		if shape_kept == null:
+			return false
+		take_shape(null if shaped() else shape_kept)
+		return _told_way()
 	if riding():
 		saddle(null)
 		take_shape(shape_kept)
@@ -181,7 +186,6 @@ func _run_held(steer: Vector2) -> bool:
 # Announces that the leader changed how they cross the world, with its sound.
 func _told_way() -> bool:
 	AudioManager.play_press(&"equip" if riding() or shaped() else &"unequip")
-	changed_way.emit()
 	return true
 
 # Turns stick or key input into a world direction, read off the camera's facing.

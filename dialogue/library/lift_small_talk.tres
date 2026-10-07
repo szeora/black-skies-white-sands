@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Dialogue" format=3]
+
+[ext_resource type="Script" path="res://dialogue/dialogue.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://dialogue/line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+voice = 1
+text = "So, {dreamer}. Going up?"
+mood = &"calm"
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+voice = 0
+text = "We are in a lift, {name}."
+mood = &"calm"
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+voice = 1
+text = "Just making conversation."
+mood = &"glad"
+
+[resource]
+script = ExtResource("1_dialogue")
+display_name = "Placeholder lift talk: small talk"
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])

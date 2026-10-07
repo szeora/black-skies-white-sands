@@ -41,6 +41,10 @@ const PROXY: Shader = preload("res://assets/shaders/shadow_proxy.gdshader")
 const CROWN_SHARE: float = 0.36
 const TREE_DETAIL: float = 0.45
 const TRUNK_SHARE: float = 0.035
+const DISTANT_CROWN_SHARE: float = 0.45
+const DISTANT_SEGMENTS: int = 8
+const DISTANT_RINGS: int = 4
+const DISTANT_POST_SIDES: int = 4
 const BUDGET_MSEC: float = 2.0
 const RESELECT: float = 4.0
 const LEAD: float = 16.0
@@ -56,12 +60,14 @@ const SOLIDS_MOST: int = 320
 
 @export var terrain: Terrain = null
 @export var sea: WaterBody = null
+@export var lava: LavaField = null
 @export var kinds: Array[ScatterKind] = []
 @export var density: float = 1.0
 
 # -------------------------------------------------------------------------------------------------
 
 var solids: Array[StaticBody3D] = []
+var distant: DistantTrees = null
 
 var _leader: Node3D = null
 var _placer: ScatterPlacer = null
@@ -165,8 +171,30 @@ func _setup() -> void:
 		_prepare(kinds[index], index)
 	_placer = ScatterPlacer.over(kinds, _tall, terrain.snapshot(), terrain.ground_image(),
 			sea.level if sea != null else -INF, density)
+	if lava != null:
+		_placer.keep_off_lava(lava.image(), lava.area())
 	_laid = true
 	_refresh(true)
+	_plant_distant()
+	pass
+
+# Plants every tree of the map as it is seen from afar (DistantTrees), each kind's past where its
+# near self is drawn.
+func _plant_distant() -> void:
+	var stand_ins: Array[Array] = []
+	var reaches: Array[Vector2] = []
+	for kind: ScatterKind in kinds:
+		var meshes: Array[Mesh] = []
+		if _is_tree(kind):
+			for scene: PackedScene in kind.models:
+				var mesh: Mesh = PropMesh.mesh_in(scene)
+				meshes.append(_distant_of(kind, mesh) if mesh != null else null)
+		stand_ins.append(meshes)
+		reaches.append(_shown_reach(kind))
+	distant = DistantTrees.new()
+	distant.name = "Distant"
+	add_child(distant)
+	distant.plant(_placer, kinds, stand_ins, reaches, terrain.extent())
 	pass
 
 # Opens a kind's models once, each dressed in the kind's own materials, and notes how tall each
@@ -182,7 +210,7 @@ func _prepare(kind: ScatterKind, index: int) -> void:
 			proxies.append(null)
 			tall.append(1.0)
 			continue
-		proxies.append(_proxy_of(kind, mesh) if kind.shadows and _crowned(kind) else null)
+		proxies.append(_proxy_of(kind, mesh) if _is_tree(kind) else null)
 		var dressed: Mesh = mesh.duplicate() as Mesh
 		var height: float = maxf(mesh.get_aabb().end.y, 0.1)
 		for surface: int in range(dressed.get_surface_count()):
@@ -194,15 +222,18 @@ func _prepare(kind: ScatterKind, index: int) -> void:
 	_tall.append(tall)
 	pass
 
-# Whether a kind is a tree that casts its shadow with a stand-in: anything foliage that is tall.
+# Whether a kind grows a crown: anything foliage that is tall.
 func _crowned(kind: ScatterKind) -> bool:
 	return kind.look != ScatterKind.Look.ROCK and kind.cell > 32.0
 
-# The stand-in a tree casts its shadow with: an ellipsoid a little inside the box of its leaves,
-# on a thin post from the ground up into it; a bare tree gets the post alone, to half its height.
-func _proxy_of(kind: ScatterKind, mesh: Mesh) -> Mesh:
+# Whether a kind is a tree: crowned and casting its shadow with a stand-in, and drawn from afar
+# with another (DistantTrees).
+func _is_tree(kind: ScatterKind) -> bool:
+	return kind.shadows and _crowned(kind)
+
+# The box the leaves of a model fill, by its surfaces drawn as leaves; empty for a bare tree.
+func _crown_box(kind: ScatterKind, mesh: Mesh) -> AABB:
 	var crown: AABB = AABB()
-	var whole: AABB = mesh.get_aabb()
 	for surface: int in range(mesh.get_surface_count()):
 		var original: Material = mesh.surface_get_material(surface)
 		var title: String = original.resource_name if original != null else ""
@@ -213,6 +244,13 @@ func _proxy_of(kind: ScatterKind, mesh: Mesh) -> Mesh:
 		for point: Vector3 in points:
 			box = box.expand(point)
 		crown = box if crown.size == Vector3.ZERO else crown.merge(box)
+	return crown
+
+# The stand-in a tree casts its shadow with: an ellipsoid a little inside the box of its leaves,
+# on a thin post from the ground up into it; a bare tree gets the post alone, to half its height.
+func _proxy_of(kind: ScatterKind, mesh: Mesh) -> Mesh:
+	var crown: AABB = _crown_box(kind, mesh)
+	var whole: AABB = mesh.get_aabb()
 	var build: SurfaceTool = SurfaceTool.new()
 	build.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var top: float = whole.end.y * 0.5
@@ -226,17 +264,62 @@ func _proxy_of(kind: ScatterKind, mesh: Mesh) -> Mesh:
 				crown.get_center())
 		build.append_from(ball, 0, shape)
 		top = crown.get_center().y
+	build.append_from(_post_of(whole, top, 6), 0, Transform3D(Basis(), Vector3(0.0, top * 0.5,
+			0.0)))
+	var proxy: ArrayMesh = build.commit()
+	proxy.surface_set_material(0, _proxy_paint)
+	return proxy
+
+# The stand-in a tree is drawn with from afar (DistantTrees): an ellipsoid filling most of the box
+# of its leaves (`DISTANT_CROWN_SHARE`) on a post of its trunk, as plain as a silhouette needs,
+# its crown's vertices white and its post's black so the shader tells leaves from bark; a bare
+# tree gets the post alone, to half its height.
+func _distant_of(kind: ScatterKind, mesh: Mesh) -> ArrayMesh:
+	var crown: AABB = _crown_box(kind, mesh)
+	var whole: AABB = mesh.get_aabb()
+	var build: SurfaceTool = SurfaceTool.new()
+	build.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top: float = whole.end.y * 0.5
+	if crown.size != Vector3.ZERO:
+		var ball: SphereMesh = SphereMesh.new()
+		ball.radial_segments = DISTANT_SEGMENTS
+		ball.rings = DISTANT_RINGS
+		ball.radius = 1.0
+		ball.height = 2.0
+		_add_part(build, ball, Transform3D(Basis.from_scale(crown.size * DISTANT_CROWN_SHARE),
+				crown.get_center()), Color.WHITE)
+		top = crown.get_center().y
+	var post: CylinderMesh = _post_of(whole, top, DISTANT_POST_SIDES)
+	post.cap_top = false
+	post.cap_bottom = false
+	_add_part(build, post, Transform3D(Basis(), Vector3(0.0, top * 0.5, 0.0)), Color.BLACK)
+	build.index()
+	return build.commit()
+
+# A post standing for a tree's trunk, as tall as asked and as thick as the tree is wide.
+func _post_of(whole: AABB, top: float, sides: int) -> CylinderMesh:
 	var post: CylinderMesh = CylinderMesh.new()
-	post.radial_segments = 6
+	post.radial_segments = sides
 	post.rings = 1
 	post.height = top
 	var thick: float = maxf(maxf(whole.size.x, whole.size.z) * TRUNK_SHARE, 0.08)
 	post.top_radius = thick
 	post.bottom_radius = thick
-	build.append_from(post, 0, Transform3D(Basis(), Vector3(0.0, top * 0.5, 0.0)))
-	var proxy: ArrayMesh = build.commit()
-	proxy.surface_set_material(0, _proxy_paint)
-	return proxy
+	return post
+
+# Adds a primitive mesh's triangles to a mesh being built, placed and all in one vertex colour.
+func _add_part(build: SurfaceTool, part: PrimitiveMesh, shape: Transform3D,
+		colour: Color) -> void:
+	var arrays: Array = part.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var turn: Basis = shape.basis.inverse().transposed()
+	for index: int in order:
+		build.set_color(colour)
+		build.set_normal((turn * normals[index]).normalized())
+		build.add_vertex(shape * points[index])
+	pass
 
 # The material one surface of a kind's model is drawn with: the rock's stone for a rock kind, or
 # the foliage shader as a leaf, a petal or bark (by its material's name), given the kind's tint,
@@ -522,24 +605,34 @@ func _draw(kind: ScatterKind, mesh: Mesh, buffer: PackedFloat32Array) -> MultiMe
 
 # -------------------------------------------------------------------------------------------------
 
-# Stands the nearest trunks and boulders round the leader as bodies on the World layer, reusing
-# the bodies it already has, and lets the rest lie idle off every layer.
+# Stands the nearest trunks and boulders round the leader as bodies, reusing the bodies it
+# already has, and lets the rest lie idle off every layer. A boulder stands on the World layer
+# like any rock; a tree's trunk on the Barriers layer, which walkers bump into and the camera's arm
+# passes, since a tree is opened round the party instead (sight.gdshaderinc).
 func _stand_solids() -> void:
 	_solid_at = _leader.global_position
 	var here: Vector2 = Vector2(_solid_at.x, _solid_at.z)
 	var near: Array[Vector4] = []
+	var layers: PackedInt32Array = []
 	for key: Vector3i in _solid_spots:
-		var size: float = ScatterPlacer.cell_of(kinds[key.z])
+		var kind: ScatterKind = kinds[key.z]
+		var size: float = ScatterPlacer.cell_of(kind)
 		var low: Vector2 = Vector2(float(key.x), float(key.y)) * size
 		if here.distance_to(here.clamp(low, low + Vector2.ONE * size)) > SOLID_REACH:
 			continue
+		var layer: int = PhysicsLayers.WORLD if kind.look == ScatterKind.Look.ROCK \
+				else PhysicsLayers.BARRIERS
 		for spot: Vector4 in _solid_spots[key]:
 			if here.distance_to(Vector2(spot.x, spot.y)) <= SOLID_REACH:
 				near.append(spot)
-	near.sort_custom(func(first: Vector4, second: Vector4) -> bool:
-			return here.distance_squared_to(Vector2(first.x, first.y)) \
-					< here.distance_squared_to(Vector2(second.x, second.y)))
-	var count: int = mini(near.size(), SOLIDS_MOST)
+				layers.append(layer)
+	var order: Array[int] = []
+	for index: int in range(near.size()):
+		order.append(index)
+	order.sort_custom(func(first: int, second: int) -> bool:
+			return here.distance_squared_to(Vector2(near[first].x, near[first].y)) \
+					< here.distance_squared_to(Vector2(near[second].x, near[second].y)))
+	var count: int = mini(order.size(), SOLIDS_MOST)
 	while solids.size() < count:
 		solids.append(_solid_body())
 	for index: int in range(solids.size()):
@@ -547,14 +640,14 @@ func _stand_solids() -> void:
 		if index >= count:
 			body.collision_layer = 0
 			continue
-		var spot: Vector4 = near[index]
+		var spot: Vector4 = near[order[index]]
 		var trunk: CylinderShape3D = (body.get_child(0) as CollisionShape3D).shape \
 				as CylinderShape3D
 		trunk.radius = spot.z
 		trunk.height = spot.w
 		body.global_position = Vector3(spot.x, terrain.height_at(spot.x, spot.y) + spot.w * 0.5,
 				spot.y)
-		body.collision_layer = PhysicsLayers.WORLD
+		body.collision_layer = layers[order[index]]
 	pass
 
 # One body a trunk or a boulder stands as, a cylinder of its own, on no layer until it is placed.

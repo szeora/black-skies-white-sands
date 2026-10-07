@@ -4,12 +4,12 @@ extends Node3D
 # The title, over the world itself: the night sky with the moon in a corner and the white desert
 # under it, seen from a spur of the mountains that drops away into the sands, after Sea of Stars'
 # main menu — the party of the run last played standing small on its edge in the bottom left
-# (on a crag at `overlook`, the ledge a scan of the desert's rim picked for dropping a good 15 m
-# toward the open sand), looking out toward the horizon (with no save, the party a new run would
-# start with). The sky
-# takes the top of the screen and the desert the rest, the horizon where the camera's tilt puts
-# it (`horizon_share`): "Black Skies" in white on the sky, "White Sands" in black on the sand,
-# and the menu down the middle, one choice under the other, as Elden Ring lays its own out.
+# (on a spur at `overlook`, the crest a scan of the mountains' desert side picked for falling
+# 14 m over the next 20 toward the open sand), looking out toward the horizon (with no save, the
+# party a new run would start with). The sky takes the top of the screen and the desert the rest,
+# the horizon where the camera's tilt puts it (`horizon_share`): "Black Skies" in white on the
+# sky, "White Sands" in black on the sand, and the menu down the middle, one choice under the
+# other, as Elden Ring lays its own out.
 
 # =================================================================================================
 # ELEMENTS
@@ -35,7 +35,8 @@ const CLEARANCE: float = 3.0
 const TIP_STEP: float = 0.25
 const TIP_GRID: float = 0.5
 const TIP_LOOK: float = 2.0
-const TIP_DROP: float = 2.0
+const TIP_DROP: float = 1.2
+const TIP_FALL: float = 0.6
 const TIP_LEVEL: float = 1.5
 const TIP_MARGIN: float = 0.5
 const TIP_REACH: float = 8.0
@@ -49,8 +50,8 @@ const PILL_HIGH: float = 0.046
 
 # -------------------------------------------------------------------------------------------------
 
-@export var overlook: Vector2 = Vector2(-212.0, 256.0)
-@export var toward: Vector2 = Vector2(60.0, 0.0)
+@export var overlook: Vector2 = Vector2(-761.0, 222.0)
+@export var toward: Vector2 = Vector2(120.0, 0.0)
 @export var camera_back: float = 32.0
 @export var camera_aside: float = 18.0
 @export var camera_high: float = 13.0
@@ -169,15 +170,16 @@ func _ledge() -> Vector3:
 	return terrain.ground_at(Vector3(stand.x, 0.0, stand.y))
 
 # Whether a spot is the edge of a drop the way the party looks: ground about level with what
-# lies a step behind it, falling away steeper than can be stood on the next step out and still
-# falling a look beyond.
+# lies a step behind it, falling away steeper than `TIP_FALL` the next step out (no slope on the
+# land is sheer, so the edge is the crest of the steepest there is) and still falling a look
+# beyond.
 func _is_brink(here: Vector2, out: Vector2) -> bool:
 	var level: float = terrain.height_at(here.x, here.y)
 	var behind: Vector2 = here - out * TIP_STEP
 	var next: Vector2 = here + out * TIP_STEP
 	var beyond: Vector2 = here + out * TIP_LOOK
 	return absf(terrain.height_at(behind.x, behind.y) - level) < TIP_STEP \
-			and level - terrain.height_at(next.x, next.y) > TIP_STEP \
+			and level - terrain.height_at(next.x, next.y) > TIP_STEP * TIP_FALL \
 			and level - terrain.height_at(beyond.x, beyond.y) > TIP_DROP
 
 # Where the camera sits for a party whose Dreamer stands at a point: behind it, to its right and

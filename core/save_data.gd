@@ -1,9 +1,25 @@
 class_name SaveData
 extends Resource
 
+# One run: the roster, the bag and the purse, the Tower's height, what has been found and cleared,
+# where the party stands, and the story's own record (`flags`, any number a key, and `quests`, the
+# stage each quest has reached; the dialogue and the quest-gated keepers read and set them). It
+# says what changed as it changes (its signals, one a kind, emitted by the mutators below), so a
+# screen or a system listens rather than being told by whoever made the change.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
+
+signal party_changed()
+signal bag_changed()
+signal tower_raised(level: int)
+signal relic_found(key: StringName)
+signal encounter_cleared(key: StringName)
+signal flag_set(key: StringName, value: int)
+signal quest_advanced(key: StringName, stage: int)
+
+# -------------------------------------------------------------------------------------------------
 
 enum Difficulty { DAWN, TWILIGHT, DUSK }
 
@@ -39,6 +55,8 @@ const MODE_LINES: Array[String] = [
 @export var world_position: Vector2 = Vector2.ZERO
 @export var map_pins: Array[Vector2] = []
 @export var play_time: float = 0.0
+@export var flags: Dictionary[StringName, int] = {}
+@export var quests: Dictionary[StringName, int] = {}
 
 # -------------------------------------------------------------------------------------------------
 
@@ -70,24 +88,34 @@ func member(key: StringName) -> Character:
 
 # The level the party's experience has bought, capped by Character.LEVEL_CAP.
 func party_level() -> int:
+	return SaveData.level_for(experience)
+
+# Experience earned since the current party level, counting toward the next.
+func toward() -> int:
+	return SaveData.toward_for(experience)
+
+# The level a sum of experience buys, capped by Character.LEVEL_CAP.
+static func level_for(points: int) -> int:
 	var rank: int = 1
 	var spent: int = 0
 	while rank < Character.LEVEL_CAP:
-		var need: int = LEVEL_STEP * rank
-		if experience - spent < need:
+		var need: int = SaveData.step_after(rank)
+		if points - spent < need:
 			break
 		spent += need
 		rank += 1
 	return rank
 
-# Experience earned since the current party level, counting toward the next.
-func toward() -> int:
-	var rank: int = 1
+# The experience a sum holds past the level it buys, counting toward the next.
+static func toward_for(points: int) -> int:
 	var spent: int = 0
-	while rank < party_level():
-		spent += LEVEL_STEP * rank
-		rank += 1
-	return experience - spent
+	for rank: int in range(1, SaveData.level_for(points)):
+		spent += SaveData.step_after(rank)
+	return points - spent
+
+# The experience it takes to go from one level to the next.
+static func step_after(level: int) -> int:
+	return LEVEL_STEP * level
 
 # How many level-ups this Character still owes against the party level.
 func pending(one: Character) -> int:
@@ -114,6 +142,8 @@ func raise_tower() -> bool:
 	if not inventory.pay(raise_cost()):
 		return false
 	tower_level += 1
+	bag_changed.emit()
+	tower_raised.emit(tower_level)
 	return true
 
 # The tower floors unlocked at the current tower level.
@@ -131,6 +161,7 @@ func enlist(one: Character, wanted: bool) -> bool:
 	if one == leader() or (wanted and party().size() >= PARTY_SIZE):
 		return false
 	one.in_party = wanted
+	party_changed.emit()
 	return true
 
 # Brings a Character met out in the world into the roster, and into the party when there is
@@ -142,6 +173,7 @@ func recruit(one: Character) -> bool:
 	joined.in_party = party().size() < PARTY_SIZE
 	joined.level = 1
 	roster.append(joined)
+	party_changed.emit()
 	return true
 
 # -------------------------------------------------------------------------------------------------
@@ -151,6 +183,7 @@ func rest_everyone() -> void:
 	in_world = false
 	for one: Character in roster:
 		one.rest()
+	party_changed.emit()
 	pass
 
 # Takes what a pickup holds into the bag, each article with how many of it, once, keyed so the
@@ -161,6 +194,8 @@ func stow(key: StringName, found: Dictionary[Article, int]) -> bool:
 	relics_found.append(key)
 	for article: Article in found:
 		inventory.add(article, 1, found[article])
+	relic_found.emit(key)
+	bag_changed.emit()
 	return true
 
 # Moves a ring from the bag, or off whoever wears it, into a Character's next free ring slot;
@@ -174,7 +209,9 @@ func wear_ring(one: Character, item: Item) -> bool:
 		bearer.strip(item)
 	elif inventory.remove(item) == null:
 		return false
-	return one.wear(item)
+	var worn: bool = one.wear(item)
+	_changed_kit()
+	return worn
 
 # Puts a ring into one of a Character's five ring slots, from the bag or off whoever wears it:
 # into the next free slot when the one chosen is empty, or in the place of the ring worn there,
@@ -191,6 +228,7 @@ func wear_ring_at(one: Character, item: Item, slot: int) -> bool:
 	elif inventory.remove(item) == null:
 		return false
 	inventory.stow(one.swap_ring(slot, item))
+	_changed_kit()
 	return true
 
 # Takes one of a Character's rings off and back into the bag.
@@ -198,6 +236,7 @@ func take_ring(one: Character, item: Item) -> bool:
 	if not one.strip(item):
 		return false
 	inventory.stow(item)
+	_changed_kit()
 	return true
 
 # Whoever is wearing that ring, or null.
@@ -226,6 +265,7 @@ func raise_ring(item: Item) -> bool:
 	if cost < 0 or not inventory.pay(cost):
 		return false
 	item.tier += 1
+	_changed_kit()
 	return true
 
 # Pays for one of an article and puts it in the bag, or refuses when the purse is short.
@@ -233,6 +273,7 @@ func buy(article: Article) -> bool:
 	if article == null or not inventory.pay(article.value):
 		return false
 	inventory.add(article)
+	bag_changed.emit()
 	return true
 
 # Takes every scar off a Character, which is what a healer does.
@@ -240,6 +281,32 @@ func heal(one: Character) -> bool:
 	if one == null or one.scars.is_empty():
 		return false
 	one.heal_scars()
+	party_changed.emit()
+	return true
+
+# A number the story keeps under a key (a choice made, a door opened, a keeper met), 0 when it was
+# never set.
+func flag(key: StringName) -> int:
+	return flags.get(key, 0)
+
+# Sets a number the story keeps under a key, saying so when it changes.
+func set_flag(key: StringName, value: int) -> void:
+	if flag(key) == value:
+		return
+	flags[key] = value
+	flag_set.emit(key, value)
+	pass
+
+# The stage a quest has reached, 0 when it was never begun.
+func quest_stage(key: StringName) -> int:
+	return quests.get(key, 0)
+
+# Moves a quest on to a stage, never back, saying so; refuses a stage it has reached already.
+func advance_quest(key: StringName, stage: int) -> bool:
+	if stage <= quest_stage(key):
+		return false
+	quests[key] = stage
+	quest_advanced.emit(key, stage)
 	return true
 
 # Folds a battle into the run: the Life and Essence everyone has left, a scar for every fall on
@@ -258,19 +325,30 @@ func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 	if result.banished or result.perished:
 		in_world = false
 	if result.won:
-		experience += battle_request.encounter.experience + result.experience
+		result.experience += battle_request.encounter.experience
+		result.experience_before = experience
+		experience += result.experience
 		encounters_cleared.append(battle_request.key)
 		result.currency += battle_request.encounter.currency
 		inventory.earn(result.currency)
 		for spoil: Item in result.loot:
 			inventory.stow(spoil)
+		encounter_cleared.emit(battle_request.key)
 	else:
 		in_world = false
+	party_changed.emit()
+	bag_changed.emit()
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Says a Character's rings or the bag changed together.
+func _changed_kit() -> void:
+	party_changed.emit()
+	bag_changed.emit()
+	pass
 
 # Applies one fall, which scars, and on the harder modes may cost the Character or the run.
 func _wound(one: Character, scar: Scar, result: BattleResult) -> void:

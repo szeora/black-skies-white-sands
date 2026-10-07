@@ -50,7 +50,7 @@ document (kept as `documents/RPG (Obsolete).md`):
 - **Levelling as GAME.md asks**: a point into an attribute each level, any second archetype at the
   fifth, and a Tonic of Rebirth that re-picks the class and archetype.
 - **NPCs with a trade**: a Healer in the sands, a Smith and a Merchant on the tower's upper floor,
-  through one talk flow shared by the world and the loft; the Inventory in GAME.md's pockets.
+  through one talk flow shared by every place; the Inventory in GAME.md's pockets.
 - **The save carried forward** (v7): a pre-rework save keeps its run, its companions under their new
   names, their scars and wounds, and takes its levels again.
 - **A new probe suite** — eleven probes, 721 checks, every one of the 93 actions exercised.
@@ -575,12 +575,16 @@ Smith join through quests), and sprite animation (the game is 3D now).
    the heightmap is split into cells loaded around the party, with packs, relics and buildings as
    spawn markers per cell and their state kept in the save by key, as today; the trees and plants
    already stream (the Scatter).
-3. **Furnishing the tower's floors** — M, Roberto's: the second floor is now its own scene
-   (`world/tower/loft.tscn`), reached by a plinth that acts as a door, and it is bare stone with a sign.
-   The Merchant and the Smith are the first things meant to stand on it. Both floors run on `TowerGrid`
-   (2 m cells, everything snapped, residents posted to cells, nothing drawn), so the **decorating
-   feature** — placing objects on the grid, floor by floor — has its bed: it needs a placement mode,
-   a catalogue of props and a list of cells on the save.
+3. **The Tower's own meshes, and furnishing its floors** — M, Roberto's: the Tower now stands in
+   the world as a round building of eleven floors, a Greek ground floor of columns and four
+   doorways and ten storeys over it, walked up by stairs winding round its wall and a lift, with no
+   scene changing (architecture §16). It is generated in code as a placeholder (`TowerBuilding`),
+   its halls bare stone. Roberto's own building replaces it, keeping its plan's numbers
+   (`floor_height()`, `stair_span()`, `walkable()`) or giving new ones. KayKit's dungeon kit holds
+   furniture for the floors (`assets/models/buildings/SOURCE.md`); a **decorating feature** —
+   placing objects floor by floor — would need a placement mode, a catalogue of props and their
+   places on the save, and the residents' posts would then step round them (`Tower._posts()`). The
+   **mirror** on Floor 1 waits on changing how the Dreamer looks.
 4. **Sound** — the `AudioManager` boots with CC0 placeholders for every key it calls, crossfades its
    music, runs an ambience bed per place and plays per-material footfalls
    (`assets/audio/SOURCE.md`); what is left is **real audio and a mix**, which is Roberto's.
@@ -599,7 +603,7 @@ The presentation, linear lines, NPCs with a trade and recruiting by a talk exist
 `vanquish-all-evil` are choices, flags that gate them, quests with steps (the Journal page is waiting
 for them), key items that open things, and a first line per Character written by Roberto. The
 **Merchant** and the **Smith** were to arrive through their questlines; until quests exist they
-stand on the loft. Recruiting is a talk today; with choices it can ask first.
+stand on the Tower's Floor 1, over the ground floor. Recruiting is a talk today; with choices it can ask first.
 
 ## 3. Balance review — M, requested, **waiting on Roberto**
 
@@ -671,6 +675,13 @@ stands.
 
 ## 6. Characters and gear
 
+- **Classes and archetypes apart** — Roberto, October 2026: a companion's first archetype need not
+  be their class's. The Humans have theirs: Idris a Rogue Bard, Aeron a Wizard Knight, Elinor a
+  Warrior Hunter and Gwendolyn a Cleric Arcanist (CHARACTERS.md); the rest of the roster takes its
+  pairings in Roberto's full pass of the kits. The engine never tied the two together, so a
+  pairing is only the sheet's `vocation` and `archetypes`; the probes that sum the rules pin the
+  classes they were worked out on. The New Game page offers every archetype with any class
+  (Roberto, October 2026).
 - **Roberto's review of the kit draft** — KITS.md drafts every race's Passives, every class's
   Skills and every archetype's Passive and Skill; what is in the game is marked there. Every action is
   one `.tres` on `Ability`.
@@ -860,9 +871,10 @@ Small, specific, and easy to lose track of otherwise:
   `battle/tactics/{caster,mender,skirmisher}.tres`. They are content waiting for the encounters
   that will use them, not dead code; they stay until Roberto says otherwise.
 - **Pushing happens from GitHub Desktop**; the command line cannot reach the remote.
-- **The battle's ready poses, the dash and the sprint are library placeholders** (Quaternius's
-  clips: a sword block, a pistol aim, a raised shield, a shield dash, a sprint); a clip dropped in
-  `assets/models/mixamo/moves/` under `poise`, `aim`, `shield`, `dash` or `sprint` replaces each.
+- **The battle's ready poses, the dash, the sprint and the victory pose are library
+  placeholders** (Quaternius's clips: a sword block, a pistol aim, a raised shield, a shield dash,
+  a sprint, a dance); a clip dropped in `assets/models/mixamo/moves/` under `poise`, `aim`,
+  `shield`, `dash`, `sprint` or `victory` replaces each (Mixamo's "Victory" clips fit the last).
   The body turns to face its target; bending a Spell's outstretched arm up or down toward a tall
   or a low one (a look-at modifier on the arm) is a small step if the models want it.
 - **Y Bot is not in the repository.** Only X Bot could be had without an Adobe login (the three.js

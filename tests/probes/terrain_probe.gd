@@ -1,10 +1,13 @@
 extends Node
 
-const ERG: Vector3 = Vector3(14.1, 0.0, -254.6)
-const OASIS: Vector3 = Vector3(-35.4, 0.0, 148.5)
-const BASIN: Vector3 = Vector3(-275.8, 0.0, 289.9)
-const FOREST: Vector3 = Vector3(-834.4, 0.0, 792.0)
-const SAMPLES: int = 4097
+const ERG: Vector3 = Vector3(380.0, 0.0, -340.0)
+const OASIS: Vector3 = Vector3(-260.0, 0.0, 160.0)
+const BASIN: Vector3 = Vector3(-730.0, 0.0, 10.0)
+const FOREST: Vector3 = Vector3(-1480.0, 0.0, -30.0)
+const SUMMIT: Vector3 = Vector3(-880.0, 0.0, -620.0)
+const COLUMNS: int = 6657
+const ROWS: int = 4289
+const BUILD_RATE: float = 64.0
 const WAYS: int = 16
 const CLIFF_RISE: float = 0.8
 const KNEE_DEEP: float = 0.5
@@ -14,8 +17,9 @@ var _fails: int = 0
 # Walks the terrain: the heightmap against the collision, the plaza, the three regions, the
 # continent and the sea around it, the shore field the waves come in along, the pools, the rivers,
 # the walkers the water ripples round, the ground map, the rock outcrops and the scattered trees,
-# plants and boulders, the patches drawn, grounded props, a dune walked over, a rock formation
-# refused, the stage search, the see-through hole and the flat sand.
+# plants and boulders, the patches drawn, the moon's baked shadows, the volcano and its lava,
+# grounded props, a dune walked over, a rock formation refused, the stage search, the ground never
+# seen through and the flat sand.
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await get_tree().process_frame
@@ -29,15 +33,17 @@ func _ready() -> void:
 	await _check_heightmap(world, ground)
 	_check_regions(ground)
 	_check_paths(world, ground)
+	_check_no_ledges(world, ground)
 	_check_shore(world, ground)
 	_check_shore_field(world, ground)
 	await _check_pools(world, ground, hero)
 	_check_river(world, ground)
+	_check_river_mouths(world)
 	await _check_ripples(world, hero)
 	await _check_surf(world, hero)
 	_check_ground_map(ground)
 	_check_grass(world, ground)
-	hero.global_position = ground.ground_at(Vector3(0.0, 0.0, 30.0))
+	hero.global_position = ground.ground_at(Vector3(0.0, 0.0, 45.0))
 	await _frames(20)
 	_check_grass_field(world, ground)
 	_check_growth(world)
@@ -50,10 +56,14 @@ func _ready() -> void:
 	await _check_region_sounds(world, ground, hero)
 	_check_patches(ground)
 	await _check_high_camera(world, ground)
+	_check_view_distance(world, ground)
+	_check_moon_shade(world, ground)
+	await _check_lava(world, ground, hero)
 	await _check_props(world, ground)
 	await _check_walking(world, ground, hero)
 	_check_stage_search(world)
 	_check_sightline(ground)
+	_check_camera_clear(world, ground, hero)
 	world.scatter.follow(hero)
 	await _check_flat()
 	print("TERRAIN done fails=%d" % _fails)
@@ -62,6 +72,8 @@ func _ready() -> void:
 
 # That the heightmap loaded, agrees with the collision the walkers stand on, and is shaped right.
 func _check_heightmap(world: Overworld, ground: Terrain) -> void:
+	if world.scatter.distant != null:
+		world.scatter.distant.finish()
 	var built: int = Time.get_ticks_usec()
 	ground.rebuild()
 	var took: float = float(Time.get_ticks_usec() - built) / 1000.0
@@ -69,14 +81,16 @@ func _check_heightmap(world: Overworld, ground: Terrain) -> void:
 	var spread: Vector2 = ground.height_range()
 	print("terrain %d x %d, heights %.2f to %.2f m, built in %.1f ms" % [ground.columns,
 			ground.rows, spread.x, spread.y, took])
-	_expect(ground.columns == SAMPLES and ground.rows == SAMPLES
+	_expect(ground.columns == COLUMNS and ground.rows == ROWS
 			and is_equal_approx(ground.pixel_size, 0.5),
-			"the heightmap reads %d samples a side, half a metre apart: %d x %d at %.2f m" % [
-			SAMPLES, ground.columns, ground.rows, ground.pixel_size])
+			"the heightmap reads %d by %d samples, half a metre apart: %d x %d at %.2f m" % [
+			COLUMNS, ROWS, ground.columns, ground.rows, ground.pixel_size])
 	_expect(spread.x < world.sea.level - 8.0 and spread.y > 5.0,
 			"with a seabed well under the sea and rock well above the tower's floor: %.2f to %.2f"
 			% [spread.x, spread.y])
-	_expect(took < 900.0, "and builds a continent's worth in under a second: %.1f ms" % took)
+	var rate: float = took / (float(ground.columns * ground.rows) / 1000000.0)
+	_expect(rate < BUILD_RATE, "and builds in under %.0f ms a million samples: %.1f ms in all, %.1f"
+			% [BUILD_RATE, took, rate] + " a million")
 	var worst: float = 0.0
 	var missed: int = 0
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
@@ -686,6 +700,13 @@ func _check_outcrops(world: Overworld, ground: Terrain) -> void:
 			and solid == outcrops.standing.size() and floating == 0 and pale_wrong == 0,
 			"the rock formations stand as meshes where the layout says, solid, sunk into the "
 			+ "ground, pale in the forest and violet elsewhere")
+	var cut_short: int = 0
+	for body: StaticBody3D in outcrops.standing:
+		for child: Node in body.get_children():
+			var drawn: GeometryInstance3D = child as GeometryInstance3D
+			cut_short += 1 if drawn != null and drawn.visibility_range_end > 0.0 else 0
+	_expect(cut_short == 0, "and every rock is drawn however far, its LODs thinning it: %d cut"
+			% cut_short)
 	var tuned: Color = Color(0.3, 0.2, 0.1)
 	var kept: Variant = ground.paint.get_shader_parameter(&"rock_tint")
 	ground.paint.set_shader_parameter(&"rock_tint", tuned)
@@ -702,7 +723,7 @@ func _check_outcrops(world: Overworld, ground: Terrain) -> void:
 func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void:
 	var scatter: Scatter = world.scatter
 	var stood: Vector3 = hero.global_position
-	hero.global_position = ground.ground_at(Vector3.ZERO + Vector3(0.0, 0.0, 30.0))
+	hero.global_position = ground.ground_at(Vector3.ZERO + Vector3(0.0, 0.0, 45.0))
 	scatter.follow(hero)
 	var desert: int = scatter.placed() - scatter.spots_of("Boulder").size()
 	hero.global_position = ground.ground_at(FOREST)
@@ -725,7 +746,7 @@ func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void
 						region, wet])
 	var solid: int = 0
 	for body: StaticBody3D in scatter.solids:
-		solid += 1 if body.collision_layer == PhysicsLayers.WORLD else 0
+		solid += 1 if body.collision_layer == PhysicsLayers.BARRIERS else 0
 	print("scatter round the forest in %.0f ms: %s, %d solid, %d in the desert" % [took, counts,
 			solid, desert])
 	_expect(desert == 0, "nothing but boulders is strewn over the white desert: %d" % desert)
@@ -734,10 +755,11 @@ func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void
 			and counts.get("Pine roots", 0) + counts.get("Oak roots", 0) > 10
 			and astray.is_empty(), "the forest grows its trees, maquis, rosemary and roots, each "
 			+ "in its own region and out of the water: %s" % [astray.slice(0, 3)])
-	_expect(solid > 10, "the trunks round the leader are solid on the World layer: %d" % solid)
+	_expect(solid > 10, "the trunks round the leader are solid, on their own layer: %d" % solid)
 	_expect(took < 900.0, "and everything round the leader is laid at once in under a second: "
 			+ "%.0f ms" % took)
 	_check_cell_threads(scatter, ground)
+	_check_distant_trees(scatter, hero)
 	await _check_streaming(scatter, ground, hero)
 	hero.global_position = ground.ground_at(BASIN)
 	scatter.follow(hero)
@@ -773,6 +795,60 @@ func _check_cell_threads(scatter: Scatter, ground: Terrain) -> void:
 			and ground.snapshot() != null,
 			"a cell of rosemary laid on a worker thread stands as it does on the main thread: "
 			+ "%d and %d numbers" % [here.records.size(), there.records.size()])
+	pass
+
+# That the trees of the whole map are planted from afar on the worker threads: the four kinds of
+# tree and nothing else, each standing just where its near self does, out to the far end of the
+# map, drawn as plain stand-ins (leaves and bark told apart by their colour) that cast no shadow,
+# fading in over the band the near ones fade out over.
+func _check_distant_trees(scatter: Scatter, hero: PlayerBody) -> void:
+	var distant: DistantTrees = scatter.distant
+	distant.finish()
+	var trees: PackedStringArray = ["Stone pine", "Cypress", "Holm oak", "Olive"]
+	var wrong: PackedStringArray = []
+	var furthest: float = 0.0
+	var at: Vector2 = Vector2(hero.global_position.x, hero.global_position.z)
+	for kind: ScatterKind in scatter.kinds:
+		var spots: PackedVector2Array = distant.spots_of(kind.display_name)
+		if spots.is_empty() == trees.has(kind.display_name):
+			wrong.append(kind.display_name)
+		for spot: Vector2 in spots:
+			furthest = maxf(furthest, spot.distance_to(at))
+	var standing: Dictionary[Vector2i, bool] = {}
+	for spot: Vector2 in distant.spots_of("Holm oak"):
+		standing[Vector2i((spot * 10.0).round())] = true
+	var near: PackedVector3Array = scatter.spots_of("Holm oak")
+	var missing: int = 0
+	for spot: Vector3 in near:
+		missing += 0 if standing.has(Vector2i((Vector2(spot.x, spot.z) * 10.0).round())) else 1
+	var bands: int = 0
+	var shadowless: bool = true
+	var painted: bool = true
+	for index: int in range(scatter.kinds.size()):
+		var paint: ShaderMaterial = distant.paint_of(index)
+		if paint == null:
+			continue
+		var reach: float = scatter.kinds[index].reach * Settings.draw_reach()
+		var band: Vector2 = paint.get_shader_parameter(&"shown_reach")
+		bands += 1 if band.is_equal_approx(Vector2(reach * (1.0 - Scatter.FADE_SHARE), reach)) \
+				else 0
+	for child: Node in distant.get_children():
+		var shown: MultiMeshInstance3D = child as MultiMeshInstance3D
+		shadowless = shadowless and shown.cast_shadow \
+				== GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var colours: PackedColorArray = shown.multimesh.mesh.surface_get_arrays(0)[
+				Mesh.ARRAY_COLOR]
+		painted = painted and colours.has(Color.WHITE) and colours.has(Color.BLACK)
+	print("distant trees: %d planted in %d draws, the furthest %.0f m off" % [distant.planted(),
+			distant.get_child_count(), furthest])
+	_expect(not distant.pending() and distant.planted() > 3000 and wrong.is_empty()
+			and furthest > 600.0, "the trees of the whole map are planted to be seen from afar, "
+			+ "the trees alone: %s" % [wrong])
+	_expect(near.size() > 20 and missing == 0, "every tree near the leader has its far self "
+			+ "standing just where it does: %d of %d missing" % [missing, near.size()])
+	_expect(bands == trees.size() and distant.get_child_count() > 0 and shadowless and painted,
+			"each fades in where its near self fades out, as a plain stand-in casting no shadow, "
+			+ "its leaves and bark told apart: %d bands" % bands)
 	pass
 
 # That walking on streams the cells ahead on the worker threads until nothing is left waiting,
@@ -835,15 +911,16 @@ func _check_ground_map(ground: Terrain) -> void:
 	var paint: ShaderMaterial = ground._paint
 	_expect(ground.ground_map != null and paint.get_shader_parameter(&"ground_on") == true
 			and paint.get_shader_parameter(&"ground_map") == ground.ground_map
-			and ground.ground_map.get_width() == SAMPLES,
+			and ground.ground_map.get_width() == COLUMNS
+			and ground.ground_map.get_height() == ROWS,
 			"the ground map, one pixel to every height, tells the sand where the rock lies")
 	pass
 
 # That a foot coming down on a dune's slip face sets the sand sliding, and on the flat does not.
 func _check_sand_slides(world: Overworld, ground: Terrain) -> void:
 	var flat: Vector2 = Vector2.INF
-	for z: int in range(-240, -120, 3):
-		for x: int in range(-60, 100, 3):
+	for z: int in range(roundi(ERG.z) - 120, roundi(ERG.z) + 120, 3):
+		for x: int in range(roundi(ERG.x) - 120, roundi(ERG.x) + 120, 3):
 			var laid: Color = ground.laid_at(float(x), float(z))
 			if laid.a > 0.95 and laid.r < 0.1 and laid.g < 0.05 and not flat.is_finite() \
 					and ground.slope_at(float(x), float(z)) < 3.0:
@@ -851,8 +928,8 @@ func _check_sand_slides(world: Overworld, ground: Terrain) -> void:
 	var marks: SandMarks = world.sand_marks
 	var slid: int = marks.slides
 	var face: Vector3 = Vector3.INF
-	for z: int in range(-240, -120, 2):
-		for x: int in range(-60, 100, 2):
+	for z: int in range(roundi(ERG.z) - 120, roundi(ERG.z) + 120, 2):
+		for x: int in range(roundi(ERG.x) - 120, roundi(ERG.x) + 120, 2):
 			if ground.slope_at(float(x), float(z)) > 30.0 \
 					and ground.laid_at(float(x), float(z)).r < 0.1 and not face.is_finite():
 				face = ground.ground_at(Vector3(float(x), 0.0, float(z)))
@@ -871,7 +948,7 @@ func _check_region_sounds(world: Overworld, ground: Terrain, hero: PlayerBody) -
 	var stood: Vector3 = hero.global_position
 	var heard: Array[StringName] = []
 	var beds: Array[StringName] = []
-	for spot: Vector3 in [Vector3(0.0, 0.0, 30.0), BASIN, FOREST]:
+	for spot: Vector3 in [Vector3(0.0, 0.0, 45.0), BASIN, FOREST]:
 		hero.global_position = ground.ground_at(spot)
 		await _frames(3)
 		heard.append(hero.footing())
@@ -909,7 +986,7 @@ func _check_regions(ground: Terrain) -> void:
 func _check_patches(ground: Terrain) -> void:
 	var drawn: Vector2i = ground.drawn_patches()
 	print("patches drawn %d, over %d levels of detail" % [drawn.x, drawn.y])
-	_expect(drawn.x > 8 and drawn.x < 160 and drawn.y >= 4,
+	_expect(drawn.x > 8 and drawn.x < 200 and drawn.y >= 4,
 			"the ground is drawn in a few dozen patches of shrinking detail: %d over %d levels"
 			% [drawn.x, drawn.y])
 	pass
@@ -939,6 +1016,162 @@ func _check_high_camera(world: Overworld, ground: Terrain) -> void:
 	world.camera.make_current()
 	eye.queue_free()
 	await _frames(2)
+	pass
+
+# That nowhere the party can walk, fall, wade or swim to is a fall they cannot climb back up: on a
+# grid every 2 m from the Tower's door (WalkReach), no cell they reach drops to a neighbour too far
+# down to walk or jump back up, onto land or into the sea, and none is a pit they cannot leave.
+func _check_no_ledges(world: Overworld, ground: Terrain) -> void:
+	var reach: WalkReach = WalkReach.survey(ground.samples(), ground.columns, ground.rows,
+			ground.extent().position, ground.pixel_size, 4,
+			world.sea.level - ground.global_position.y, DeepSeaGuard.DEPTH, Vector2(0.0, 32.0))
+	print("walked: %d cells reached, %d ledges onto land, %d into the sea, %.0f m2 trapped %s"
+			% [reach.reached, reach.ledges, reach.sea_ledges, reach.trapped_area(),
+			reach.worst_ledges + reach.worst])
+	_expect(reach.reached > 500000 and reach.ledges == 0 and reach.sea_ledges == 0
+			and reach.traps == 0, "nowhere on the map is a fall the party cannot climb back up, "
+			+ "nor a pit they cannot leave: %d ledges, %d over the sea, %.0f m2 trapped"
+			% [reach.ledges, reach.sea_ledges, reach.trapped_area()])
+	pass
+
+# That the moon's shadows are baked over the whole map: the Tower's long shadow lies away from the
+# moon and its far side is lit, the shaders are handed the image over the map's area, and only the
+# near ground is drawn into the moon's shadow maps.
+func _check_moon_shade(world: Overworld, ground: Terrain) -> void:
+	var image: Image = ground.moon_shade.get_image() if ground.moon_shade != null else null
+	var area: Vector4 = ground.moon_shade_area()
+	var toward: Vector3 = (world.get_node("Night/Moon") as DirectionalLight3D).global_basis.z
+	var away: Vector2 = -Vector2(toward.x, toward.z).normalized()
+	var shadowed: float = _shade_at(image, area, world.tower.global_position, away * 100.0)
+	var lit: float = _shade_at(image, area, world.tower.global_position, -away * 100.0)
+	var extent: Rect2 = ground.extent()
+	print("moon shade: %s over %s, %.2f behind the Tower, %.2f before it, %d of %d patches casting"
+			% [image.get_size() if image != null else Vector2i.ZERO, area, shadowed, lit,
+			ground.casting_patches(), ground.drawn_patches().x])
+	_expect(image != null and shadowed < 0.2 and lit > 0.9
+			and Rect2(area.x, area.y, area.z, area.w).grow(1.0).encloses(extent),
+			"the moon's shadows are baked over the whole map, the Tower's lying away from the "
+			+ "moon: %.2f behind it, %.2f before it" % [shadowed, lit])
+	_expect(ground.casting_patches() > 0 and ground.casting_patches() < ground.drawn_patches().x,
+			"and only the near ground is drawn into the moon's shadow maps: %d of %d"
+			% [ground.casting_patches(), ground.drawn_patches().x])
+	pass
+
+# That the volcano stands with its lava: black ground over its cone and none off it (nor at the
+# lava map's edge, where it would show as a seam), nothing growing on it, every lake flat at its
+# level under the bank just past its shore all round, every flow lava down its glows, a light over
+# each, nothing scattered on the lava, the place named for it, and the leader set back off the lava
+# the moment they step on.
+func _check_lava(world: Overworld, ground: Terrain, hero: PlayerBody) -> void:
+	var lava: LavaField = world.lava
+	var was: Vector3 = hero.global_position
+	var image: Image = lava.image()
+	var layout: LavaLayout = lava.layout
+	_expect(image != null and layout != null and layout.lakes.size() == 3
+			and layout.vents.size() == 3 and layout.glows.size() > 12,
+			"the lava field has its map and layout: %d lakes, %d vents, %d glows, %d mouths"
+			% [layout.lakes.size(), layout.vents.size(), layout.glows.size(),
+			layout.mouths.size()] if layout != null else "the lava field has no layout")
+	if image == null or layout == null:
+		return
+	var edge: float = 0.0
+	for step: int in range(image.get_width()):
+		for texel: Vector2i in [Vector2i(step, 0), Vector2i(step, image.get_height() - 1),
+				Vector2i(0, step), Vector2i(image.get_width() - 1, step)]:
+			edge = maxf(edge, image.get_pixelv(texel).b)
+	var summit: float = lava.volcanic_at(SUMMIT.x, SUMMIT.z)
+	var growing: float = ground.laid_at(SUMMIT.x + 90.0, SUMMIT.z).b
+	print("volcano: %.2f volcanic at its top, %.2f at the plaza, %.2f at the lava map's edge, "
+			% [summit, lava.volcanic_at(0.0, 0.0), edge] + "life %.2f on its flank, top %.1f m"
+			% [growing, ground.height_at(SUMMIT.x + 75.0, SUMMIT.z)])
+	_expect(summit > 0.95 and lava.volcanic_at(0.0, 0.0) == 0.0 and edge < 0.02
+			and growing < 0.05,
+			"the volcano's ground is black over its cone, nowhere else, and nothing grows on it")
+	for lake: Vector4 in layout.lakes:
+		var middle: float = ground.height_at(lake.x, lake.y)
+		var rim: float = INF
+		for step: int in range(72):
+			var way: Vector2 = Vector2.from_angle(TAU * float(step) / 72.0)
+			var shore: float = 0.0
+			while shore < lake.z * 2.0 and lava.lava_at(lake.x + way.x * shore,
+					lake.y + way.y * shore) > 0.05:
+				shore += 0.5
+			var bank: Vector2 = Vector2(lake.x, lake.y) + way * (shore + 2.0)
+			rim = minf(rim, ground.height_at(bank.x, bank.y))
+		print("lava lake at (%.0f, %.0f), %.0f m across: surface %.2f, middle %.2f, rim %.2f"
+				% [lake.x, lake.y, lake.z * 2.0, lake.w, middle, rim])
+		_expect(lava.lava_at(lake.x, lake.y) > 0.9 and absf(middle - lake.w) < 0.3
+				and rim > lake.w + 0.3,
+				"the lake at (%.0f, %.0f) is lava, flat at its level, under its banks"
+				% [lake.x, lake.y])
+	var dry: int = 0
+	for glow: Vector4 in layout.glows:
+		if lava.lava_at(glow.x, glow.z) < 0.5:
+			dry += 1
+	var lights: int = 0
+	for child: Node in lava.get_children():
+		if child is OmniLight3D:
+			lights += 1
+	_expect(dry == 0 and lights > layout.glows.size(),
+			"every flow is lava down its glows (%d dry) and lit (%d lights)" % [dry, lights])
+	var placed: int = 0
+	var middle_lake: Vector4 = layout.lakes[1]
+	for kind: ScatterKind in world.scatter.kinds:
+		if world.scatter.placer().suits(kind, Vector2(middle_lake.x, middle_lake.y), false) > 0.0:
+			placed += 1
+	_expect(placed == 0, "nothing is scattered on the lava: %d kinds would stand there" % placed)
+	var clear: Vector3 = Vector3(middle_lake.x + middle_lake.z * 1.25 + 6.0, 0.0, middle_lake.y)
+	hero.global_position = ground.ground_at(clear) + Vector3.UP * 0.1
+	hero.reset_physics_interpolation()
+	await _frames(20)
+	var named: String = world.place()
+	hero.global_position = ground.ground_at(Vector3(middle_lake.x, 0.0, middle_lake.y)) \
+			+ Vector3.UP * 0.1
+	hero.reset_physics_interpolation()
+	await _frames(20)
+	var landed: Vector3 = hero.global_position
+	print("burned: set back to %s, %.1f m from the clear spot, in %s" % [landed,
+			Vector2(landed.x, landed.z).distance_to(Vector2(clear.x, clear.z)), named])
+	_expect(lava.lava_at(landed.x, landed.z) < 0.05 and Vector2(landed.x, landed.z).distance_to(
+			Vector2(clear.x, clear.z)) < 3.0 and named == "The Volcano",
+			"a leader stepping onto the lava is set back where they stood clear of it")
+	hero.global_position = was
+	hero.reset_physics_interpolation()
+	await _frames(20)
+	pass
+
+# How much moonlight the baked shade lets through at a spot off another.
+func _shade_at(image: Image, area: Vector4, from: Vector3, off: Vector2) -> float:
+	if image == null:
+		return -1.0
+	var spot: Vector2 = Vector2(from.x, from.z) + off
+	var texel: Vector2i = Vector2i(((spot - Vector2(area.x, area.y)) / Vector2(area.z, area.w)
+			* Vector2(image.get_size())).floor())
+	return image.get_pixelv(texel).r
+
+# That from the Tower the whole world can be seen: the camera draws past the far shore and the sea
+# reaches past what it draws, and the haze of distance thickens over the map but never covers it.
+func _check_view_distance(world: Overworld, ground: Terrain) -> void:
+	var sky: WorldEnvironment = world.get_node("Night/Sky") as WorldEnvironment
+	var haze: Environment = sky.environment
+	var from: Vector2 = Vector2(world.tower.global_position.x, world.tower.global_position.z)
+	var area: Rect2 = ground.extent()
+	var furthest: float = 0.0
+	for corner: Vector2 in [area.position, area.end, Vector2(area.position.x, area.end.y),
+			Vector2(area.end.x, area.position.y)]:
+		furthest = maxf(furthest, corner.distance_to(from))
+	var thickest: float = pow(smoothstep(haze.fog_depth_begin, haze.fog_depth_end, furthest),
+			haze.fog_depth_curve) * haze.fog_density
+	var sea_at: Vector2 = Vector2(world.sea.global_position.x, world.sea.global_position.z)
+	var sea_short: float = WaterBody.REACH - sea_at.distance_to(from) - world.camera.far
+	print("view: %.0f m drawn, the far corner %.0f m off and %.0f%% hazed" % [world.camera.far,
+			furthest, thickest * 100.0])
+	_expect(world.camera.far > furthest * 4.0 and sea_short > 0.0,
+			"the camera draws far past the map's furthest corner, and the sea past that: %.0f m"
+			% sea_short)
+	_expect(haze.fog_mode == Environment.FOG_MODE_DEPTH and thickest < 0.5
+			and haze.fog_density < 1.0, "and the haze never covers what lies on the map: %.2f"
+			% thickest)
 	pass
 
 # That everything the scene places stands on the sand under it.
@@ -1156,38 +1389,80 @@ func _check_pack_spots(world: Overworld) -> void:
 # Where the land meets the sea, walking out from the tower along a direction.
 func _waterline(world: Overworld, way: Vector3) -> Vector3:
 	var spot: Vector3 = Vector3.ZERO
-	while world.sea.depth_at(spot.x, spot.z) < 0.0 and spot.length() < 800.0:
+	while world.sea.depth_at(spot.x, spot.z) < 0.0 and spot.length() < 2000.0:
 		spot += way * 0.5
 	return world.terrain.ground_at(spot)
 
-# That the see-through hole opens when the mountains stand between the eye and the party, and
-# shuts.
+# That the walking camera never shows what lies under the ground: stood at spots round the
+# mountains' walls, in the dunes, against the tower, in the forest and by a pool, turned every way
+# and tilted from its lowest to its highest, it is never under the ground there, never inside rock
+# or a wall, never under the water, and nothing solid stands between it and the leader's head.
+func _check_camera_clear(world: Overworld, ground: Terrain, hero: PlayerBody) -> void:
+	var camera: WorldCamera = world.camera
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	var stood: Vector3 = hero.global_position
+	var bearing: float = camera.bearing
+	var tilted: float = camera.angle
+	var placed: int = 0
+	var wrong: PackedStringArray = []
+	for centre: Vector3 in [BASIN, ERG, Vector3.ZERO, FOREST, OASIS]:
+		for ring: float in [5.5, 12.0, 40.0]:
+			for step: int in range(8):
+				var spot: Vector3 = centre + Vector3.FORWARD.rotated(Vector3.UP,
+						TAU * float(step) / 8.0) * ring
+				if WaterBody.deepest_at(get_tree(), spot.x, spot.z).y > 0.0:
+					continue
+				hero.global_position = ground.ground_at(spot)
+				hero.reset_physics_interpolation()
+				for turn: float in [0.0, 90.0, 180.0, 270.0]:
+					for tilt: float in [WorldCamera.TILT_LEAST, WorldCamera.FRAMING.angle,
+							WorldCamera.TILT_MOST]:
+						camera.face(turn)
+						camera.pitch_to(tilt)
+						camera.jump_to_target()
+						placed += 1
+						var eye: Vector3 = camera.global_position
+						var why: String = _camera_fault(space, ground, eye, camera.focus)
+						if not why.is_empty():
+							wrong.append("%s at (%.0f, %.0f) turned %.0f tilted %.0f" % [why,
+									spot.x, spot.z, turn, tilt])
+	hero.global_position = stood
+	hero.reset_physics_interpolation()
+	camera.face(bearing)
+	camera.pitch_to(tilted)
+	camera.jump_to_target()
+	_expect(placed > 500 and wrong.is_empty(), "the camera never shows what lies under the ground, "
+			+ "inside rock or under the water, at %d places, turns and tilts: %d wrong %s"
+			% [placed, wrong.size(), wrong.slice(0, 3)])
+	pass
+
+# What is wrong with a camera at an eye looking at a leader's head, or nothing: under the ground,
+# inside something solid, under the water, or with something solid in between.
+func _camera_fault(space: PhysicsDirectSpaceState3D, ground: Terrain, eye: Vector3,
+		head: Vector3) -> String:
+	if eye.y < ground.height_at(eye.x, eye.z) + 0.1:
+		return "under the ground"
+	var inside: PhysicsPointQueryParameters3D = PhysicsPointQueryParameters3D.new()
+	inside.position = eye
+	inside.collision_mask = WorldCamera.ARM_MASK
+	if not space.intersect_point(inside, 1).is_empty():
+		return "inside something solid"
+	var water: Vector2 = WaterBody.deepest_at(get_tree(), eye.x, eye.z)
+	if water.y > 0.0 and eye.y < water.x:
+		return "under the water"
+	var between: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, head,
+			WorldCamera.ARM_MASK)
+	if not space.intersect_ray(between).is_empty():
+		return "behind something solid"
+	return ""
+
+# That the ground is never seen through: the sand's shader cuts no hole and no circle round the
+# party, which the camera's arm keeps clear of the ground instead (WorldCamera).
 func _check_sightline(ground: Terrain) -> void:
-	var away: Vector3 = Vector3.RIGHT
-	var tallest: float = -INF
-	for turn: int in range(16):
-		var way: Vector3 = Vector3(cos(TAU * float(turn) / 16.0), 0.0,
-				sin(TAU * float(turn) / 16.0))
-		var wall: Vector3 = BASIN + way * 60.0
-		if ground.height_at(wall.x, wall.z) > tallest:
-			tallest = ground.height_at(wall.x, wall.z)
-			away = -way
-	var feet: Vector3 = ground.ground_at(BASIN - away * 12.0)
-	var hidden_eye: Vector3 = BASIN - away * 90.0
-	hidden_eye.y = feet.y + 3.0
-	for step: int in range(30):
-		ground.see_through(hidden_eye, feet, 1.0 / 60.0)
-	_expect(ground.view_opening() > 0.9,
-			"rock between the eye and the party opens a hole to see them through: %.2f" %
-			ground.view_opening())
-	var clear_eye: Vector3 = feet + away * 30.0 + Vector3.UP * 40.0
-	for step: int in range(30):
-		ground.see_through(clear_eye, feet, 1.0 / 60.0)
-	_expect(ground.view_opening() < 0.01, "and it shuts once the view is clear: %.2f" %
-			ground.view_opening())
-	ground.see_through(hidden_eye, feet, 0.5)
-	ground.close_view()
-	_expect(ground.view_opening() == 0.0, "a fight shuts it at once")
+	var code: String = (ground.paint.shader as Shader).code
+	_expect(not code.contains("in_sight_cone") and not code.contains("hole_open")
+			and not ground.has_method("see_through"),
+			"the ground opens no hole and no circle: it is never seen through")
 	pass
 
 # Where rock first rises steeply, coming in toward a spot along a direction from far off.
@@ -1199,6 +1474,32 @@ func _foot_of(ground: Terrain, centre: Vector3, toward: Vector3) -> Vector3:
 			return ground.ground_at(spot)
 		spot = next
 	return ground.ground_at(centre)
+
+# That the sea lies calm where every river runs into it, so the two merge with no line of foam
+# across the mouth: over the river's last stretch, at its mouth and a little out to sea past it,
+# the sea breaks no wave there (calm_at() near 1), while the open beach beside it does.
+func _check_river_mouths(world: Overworld) -> void:
+	var rough: PackedStringArray = []
+	var beach: float = 0.0
+	for child: Node in world.inland.get_children():
+		var river: River = child as River
+		if river == null or river.course == null:
+			continue
+		var length: float = river.course.get_baked_length()
+		var mouth: Vector3 = river.to_global(river.course.sample_baked(length, true))
+		var before: Vector3 = river.to_global(river.course.sample_baked(length - 20.0, true))
+		var onward: Vector3 = Walker.flat(mouth - before).normalized()
+		var aside: Vector3 = onward.cross(Vector3.UP).normalized()
+		for spot: Vector3 in [before, mouth, mouth + onward * 10.0,
+				mouth + aside * river.width * 0.3]:
+			if world.sea.calm_at(spot.x, spot.z) < 0.9:
+				rough.append("%s %.2f" % [river.name, world.sea.calm_at(spot.x, spot.z)])
+		var far: Vector3 = mouth + aside * (river.width + 60.0)
+		beach = maxf(beach, world.sea.calm_at(far.x, far.z))
+	_expect(rough.is_empty() and beach < 0.05, "the sea lies calm where each river runs into it, "
+			+ "over its last stretch and out past its mouth, and nowhere along the open beach: "
+			+ "%s, %.2f on the beach" % [rough, beach])
+	pass
 
 # The wall a water stands along its wading line, if it has one.
 func _shore_of(body: WaterBody) -> StaticBody3D:
@@ -1224,8 +1525,7 @@ func _check_flat() -> void:
 			and body.collision_layer == Terrain.LAYER,
 			"on an endless floor that walkers stand on and hear as sand")
 	var battle: Battle = (load("res://battle/battle.tscn") as PackedScene).instantiate() as Battle
-	_expect(battle.hosted == false and Battle.STAGE.x > Battle.FOOTPRINT.x,
-			"the stage a fight walks on runs past its court, to where the sides march in from")
+	_expect(battle.hosted == false, "a battle opened on its own brings its own ground")
 	battle.free()
 	flat.queue_free()
 	pass

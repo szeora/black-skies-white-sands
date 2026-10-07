@@ -14,11 +14,11 @@ var slain: int = 0
 var lost: int = 0
 var currency: int = 0
 var survivors: PackedStringArray = []
-var goals: PackedStringArray = []
 
 # -------------------------------------------------------------------------------------------------
 
 var experience: int = 0
+var experience_before: int = -1
 var loot: Array[Item] = []
 var banished: bool = false
 var perished: bool = false
@@ -42,8 +42,6 @@ static func of(battle: Battle, victory: bool) -> BattleResult:
 	for unit: Entity in battle.side(Entity.Team.ALLY):
 		if unit.summon == null:
 			made.survivors.append(unit.title())
-	for goal: Objective in battle.goals():
-		made.goals.append(goal.progress())
 	for child: Node in battle.entities.get_children():
 		var unit: Entity = child as Entity
 		if unit == null or unit.summon != null:

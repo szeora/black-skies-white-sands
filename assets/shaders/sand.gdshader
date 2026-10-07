@@ -2,8 +2,8 @@ shader_type spatial;
 render_mode cull_back, world_vertex_coords;
 
 // Every ground in the game: the heightmap terrain of the world, and the flat sand a battle stands
-// on when it runs alone. `Terrain` owns a copy of this material and sets the relief, detail and
-// sightline groups itself; the sea sets the shore; the tone, ripple, wind, marks, rock and glint
+// on when it runs alone. `Terrain` owns a copy of this material and sets the relief and detail
+// groups itself; the sea sets the shore; the tone, ripple, wind, marks, rock and glint
 // groups are the look, authored in world/terrain/sand.tres. The wind that laid the ripples keeps
 // creeping them downwind (wind.gdshaderinc); the prints feet press come from the map of them that
 // follows the party (SandMarks), through two global uniforms: the sand caves into a print, its
@@ -49,13 +49,6 @@ uniform bool ground_on = false;
 
 group_uniforms detail;
 uniform vec3 lod_eye = vec3(0.0);
-
-group_uniforms sightline;
-uniform vec3 hole_eye = vec3(0.0);
-uniform vec3 hole_subject = vec3(0.0);
-uniform float hole_floor = 0.0;
-uniform float hole_open = 0.0;
-uniform float hole_radius = 3.5;
 
 group_uniforms shore;
 uniform bool shore_on = false;
@@ -129,7 +122,6 @@ uniform float lush_from : hint_range(0.0, 1.0) = 0.4;
 uniform float lush_full : hint_range(0.0, 1.0) = 0.75;
 uniform float gravel_most : hint_range(0.0, 1.0) = 0.15;
 uniform float clod_size = 0.18;
-uniform float tuft_share : hint_range(0.0, 1.0) = 0.25;
 
 group_uniforms stones;
 uniform vec4 stone_tint : source_color = vec4(0.46, 0.42, 0.5, 1.0);
@@ -191,7 +183,6 @@ varying float glint_power;
 varying float paint_broken;
 
 #include "res://assets/shaders/noise.gdshaderinc"
-#include "res://assets/shaders/sight.gdshaderinc"
 #include "res://assets/shaders/wind.gdshaderinc"
 #include "res://assets/shaders/rock.gdshaderinc"
 #include "res://assets/shaders/paint.gdshaderinc"
@@ -199,6 +190,8 @@ varying float paint_broken;
 global uniform sampler2D marks_map;
 global uniform vec4 marks_area;
 #include "res://assets/shaders/swash.gdshaderinc"
+#include "res://assets/shaders/moon_shade.gdshaderinc"
+#include "res://assets/shaders/lava.gdshaderinc"
 
 // Two octaves only: enough for the fields that change over tens of metres.
 float fbm_soft(vec2 at) {
@@ -353,6 +346,47 @@ vec2 ripple_slope(vec2 at, vec2 way, float span, float bend, float crawl, out fl
 	return rate * phase_rate * span;
 }
 
+// Lays the volcano over the ground worked out so far: its black ground, the glow of the lava on
+// it, and the lava itself where the lava map says, carried down the slope of the ground under it;
+// `covered` says how much of the sand's own glints and brushwork it has covered.
+void lay_volcano(vec2 at, float footprint, float rocky, inout vec3 normal, inout vec3 albedo,
+		inout float roughness, inout vec3 emission, out float covered, mat4 view) {
+	covered = 0.0;
+	vec4 lava = lava_laid(at, 0.0);
+	if (lava.b > 0.0) {
+		albedo = mix(albedo, volcanic_ground(at, rocky), lava.b);
+		roughness = mix(roughness, mix(0.95, 0.7, rocky), lava.b);
+		covered = lava.b;
+	}
+	if (lava.g > 0.0) {
+		emission = albedo * lava_colour(0.45) * lava.g * lava.g * LAVA_GLOW;
+	}
+	float edge = lava.r + (noise_slope(at * 1.3 + 2.2).x - 0.5) * 0.12;
+	if (edge < 0.4) {
+		return;
+	}
+	float molten_here = smoothstep(0.45, 0.55, edge);
+	float banked = smoothstep(0.4, 0.95, lava_laid(at, 2.0).r);
+	float heat = lava.a * mix(0.55, 1.0, banked);
+	vec3 slope_facing = facing_at(at, 3.0);
+	vec2 downhill = slope_facing.xz / max(slope_facing.y, 0.2);
+	float speed = clamp(length(downhill) * 3.0, 0.0, 1.4) * banked;
+	vec2 churn = (noise_slope(at * 0.03 + 5.5).yz) * 0.1;
+	vec2 flow = downhill / max(length(downhill), 0.0001) * speed + churn;
+	vec4 surface = lava_surface(at, flow, heat, footprint);
+	float molten = surface.x;
+	float shimmer = 0.9 + 0.1 * sin(TIME * 1.7 + at.x * 0.3 + at.y * 0.2);
+	vec3 crust = mix(vec3(0.028, 0.025, 0.027), vec3(0.06, 0.045, 0.04), surface.w);
+	vec3 glow = lava_colour(surface.w * mix(0.55, 0.85, molten)) * shimmer
+			* (molten * mix(LAVA_CRACKS, LAVA_HOT, heat) + (1.0 - molten) * 0.06 * heat);
+	vec3 plated = normalize(facing_at(at, footprint) - vec3(surface.y, 0.0, surface.z) * 0.5);
+	albedo = mix(albedo, mix(crust, vec3(0.2, 0.05, 0.02), molten), molten_here);
+	emission = mix(emission, glow, molten_here);
+	roughness = mix(roughness, mix(0.38, 0.85, molten), molten_here);
+	normal = normalize(mix(normal, normalize((view * vec4(plated, 0.0)).xyz), molten_here));
+	covered = max(covered, molten_here);
+}
+
 void vertex() {
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	if (relief) {
@@ -377,21 +411,6 @@ void fragment() {
 	vec3 base = relief ? facing_at(at, footprint) : vec3(0.0, 1.0, 0.0);
 	float steep = 1.0 - base.y;
 
-	if (in_sight_cone(world_spot, FRAGCOORD.xy)) {
-		discard;
-	}
-	if (hole_open > 0.0) {
-		vec3 line = hole_subject - hole_eye;
-		float along = clamp(dot(world_spot - hole_eye, line) / max(dot(line, line), 0.001),
-				0.0, 1.0);
-		float off = length(world_spot - (hole_eye + line * along));
-		float hole = 1.0 - smoothstep(hole_radius * 0.55, hole_radius, off);
-		hole *= step(along, 0.97) * step(hole_floor, world_spot.y);
-		if (hole * hole_open > bayer4(FRAGCOORD.xy)) {
-			discard;
-		}
-	}
-
 	vec3 field = relief ? broad_field : broad(at);
 	vec3 sand = mix(sand_tint.rgb, shade_tint.rgb, clamp((0.55 - field.x) * 2.0, 0.0, 1.0)
 			* tone_swing);
@@ -408,6 +427,7 @@ void fragment() {
 	float desert = smoothstep(0.56, 0.94, region);
 	float woods = 1.0 - smoothstep(0.06, 0.44, region);
 	bool rock_far = footprint > rock_far_from;
+	float rock_share = 1.0;
 	if (relief && (laid.r > 0.97 || steep > rock_full + 0.15)) {
 		float rock_noise = 0.5;
 		vec4 bare_fractures = vec4(0.0);
@@ -645,13 +665,23 @@ void fragment() {
 			vec3 facet = normalize(detailed + vec3(luck.x - 0.5, 0.0, luck.y - 0.5) * 0.9);
 			glint_facet = normalize((VIEW_MATRIX * vec4(facet, 0.0)).xyz);
 		}
+		rock_share = rocky;
+	}
+	if (relief) {
+		float covered = 0.0;
+		lay_volcano(at, footprint, rock_share, NORMAL, ALBEDO, ROUGHNESS, EMISSION, covered,
+				VIEW_MATRIX);
+		glint_power *= 1.0 - covered;
+		paint_broken *= 1.0 - covered;
 	}
 }
 
 void light() {
 	float facing = dot(NORMAL, LIGHT);
 	float wrapped = clamp((facing + soft_wrap) / (1.0 + soft_wrap), 0.0, 1.0);
-	float shade = brush_shadow(ATTENUATION, paint_broken);
+	float shade = brush_shadow(with_moon_shade(ATTENUATION, LIGHT,
+			normalize((VIEW_MATRIX * vec4(moon_way, 0.0)).xyz), LIGHT_IS_DIRECTIONAL, world_spot,
+			INV_VIEW_MATRIX[3].xyz), paint_broken);
 	DIFFUSE_LIGHT += brush_light(wrapped * shade, paint_broken, paint_bands) * LIGHT_COLOR / PI;
 	vec3 halfway = normalize(LIGHT + VIEW);
 	float lit = clamp(facing, 0.0, 1.0);

@@ -2,20 +2,26 @@
 
 How to make the overworld's ground and bring it into the game. The ground is **one heightmap
 file**, `world/terrain/height.exr`, and beside it **one ground map**, `world/terrain/ground.png`,
-saying what covers the ground. Everything else — the drawn sand and rock, the sea, its shore and its
+saying what covers the ground, and round the volcano **one lava map**, `world/terrain/lava.png`,
+saying where the lava runs. Everything else — the drawn sand and rock, the sea, its shore and its
 waves, what the party walks on, the map sheet, where fights can be staged — is built from those two
 files when the world loads. The continent in the game today is a placeholder written by a script
 (`world/terrain/placeholder_world.gd`) into exactly these files, the three rivers' courses
 (`world/terrain/river.tres`, `river_north.tres`, `river_west.tres`) and the list of rock meshes
-standing on it (`world/terrain/outcrops.tres`), so replacing it with a real one is replacing files
-and placing the pools and the rivers.
+standing on it (`world/terrain/outcrops.tres`) and where its lava lies (`world/terrain/lava.tres`),
+so replacing it with a real one is replacing files and placing the pools and the rivers.
 
-The placeholder is three regions laid out as the camera sees them: **the white desert** round the
-tower, twice as wide as the old island; **the mountains** running off to its left, rock cut by
-trails that open into round basins; and **the forest** wrapping round the mountains' far end. The
-whole continent stands well over the sea (at −11 m) on rocky sides, after the Amalfi Coast, and
-comes down to it only where sand meets it: all along the desert, and in coves and at the rivers'
-mouths elsewhere. Which region a spot belongs to is the ground map's alpha (below).
+The placeholder is four regions laid out north up: **the white desert** round the tower, about
+1.6 by 1.3 km, its dunes rising from a metre or so by the tower to fields of big dunes 30 m high;
+**the mountains** to its west, rock cut by trails that open into round basins; **the forest**
+wrapping round the mountains' far end; and **the volcano** north of the mountains, a black cone
+about 115 m high with a lake of lava in its crater, flows down its flanks into two more lakes and
+the sea, and nothing growing on it. The whole continent stands well over the sea (at −11 m) on
+rocky sides, after the Amalfi Coast, and comes down to it only where sand meets it: all along the
+desert, on beaches about 120 m wide, and in coves and at the rivers' mouths elsewhere. **Nowhere is
+a fall the party cannot climb back up**: every slope on land is 39° or gentler, so every height is
+walked up, never only fallen from. Which region a spot belongs to is the ground map's alpha
+(below).
 
 ---
 
@@ -24,20 +30,21 @@ mouths elsewhere. Which region a spot belongs to is the ground map's alpha (belo
 | | |
 | --- | --- |
 | **Format** | OpenEXR, float (32-bit best, 16-bit fine), one grey channel |
-| **Values** | Height in **metres**. `0` is the tower's floor; the sea stands at −3 |
-| **Size** | Any; square is simplest. N × N pixels cover (N − 1) × Pixel Size metres |
+| **Values** | Height in **metres**. `0` is the tower's floor; the sea stands at −11 |
+| **Size** | Any, square or not. W × H pixels cover (W − 1) × (H − 1) × Pixel Size metres |
 | **Centre** | The middle pixel stands wherever the `Terrain` node stands; the tower stays at the world's origin |
 | **Orientation** | The top of the image is north (−Z in Godot); its right edge is east (+X) |
 
-Today's file is 4097 × 4097 pixels at **0.5 m a pixel**: 2048 m across, a continent about 2.1 km
-from the forest's far coast to the desert's with deep water all round it. The file's middle is
-not the tower: the `Terrain` node stands at (−384, 0, 384), so the file covers the continent
-rather than a square round the tower. A bigger world is a bigger file; set **Pixel Size** on the
+Today's file is 6657 × 4289 pixels at **0.5 m a pixel**: 3328 m east to west and 2144 m north to
+south, a continent about 2.9 km from the forest's far coast to the desert's with deep water all
+round it. The file's middle is not the tower: the `Terrain` node stands at (−512, 0, −144), so the
+file covers the continent rather than a square round the tower. A bigger world is a bigger file; set **Pixel Size** on the
 `Terrain` node in `world/overworld.tscn` to the metres one pixel covers. Finer pixels make sharper
 cliffs and crisper dunes, and they cost memory and loading time rather than frame time: the game
-draws far ground coarser by itself, however fine the file is. At this size the world loads in
-about two and a half seconds; past about four kilometres a side it wants cutting into cells
-loaded round the party (the roadmap's streaming).
+draws far ground coarser by itself, however fine the file is. At this size the ground builds in
+about a second (the game cuts what the party stands on into square tiles, which the physics
+builds many times faster than one long rectangle); past about four kilometres a side it wants
+cutting into cells loaded round the party (the roadmap's streaming).
 
 Heights stored as 0–1 instead of metres (what many tools do by default) also work: set **Height
 Scale** to the tool's height range and **Height Offset** so the tower's plaza lands on 0.
@@ -49,13 +56,21 @@ terraces. EXR keeps the exact value.
 
 ## What the game relies on
 
-1. **A flat plaza at 0 around the tower.** The tower, its door and the spot the party walks out to
-   all stand there. Today it is flat for 16 m around the middle.
-2. **Up to 45° is walkable; steeper is a wall.** The party walks along a steep face, never up it.
-   A cliff meant to stop them should be over 55° for at least 2 m of its height, and should **rise
-   across at least four pixels** (2 m at half a metre) — squeezed into one or two, wherever its
-   edge runs diagonally to the pixels it saws into a staircase of teeth.
-3. **The sea is the edge of the world, and it is open.** The water stands at −3 m everywhere. The
+1. **A flat plaza at 0 around the tower.** The tower, its door, the steps its mounts wait beside
+   and the spot the party walks out to all stand there. Today it is flat for 40 m around the
+   middle, easing into the dunes over 60 m more.
+2. **Up to 45° is walkable; steeper is a wall — and no wall may be reached from above.** The
+   party walks along a steep face, never up it, and the game never lets them fall where they
+   could not climb or jump back up (Roberto, October 2026): the terrain probe walks the map from
+   the tower's door on a 2 m grid, up anything to 45° or a jump's height (about 1.2 m), down
+   anything, swimming short of the deep, and fails on any spot they reach that drops to a
+   neighbour too far down to climb back, or any pit they cannot leave. So a cliff meant to stop
+   them must be unreachable from above too (or carry a way back down beside it). The placeholder
+   simply brings every slope on land down to 39° or less. A cliff should be over 55° for at least
+   2 m of its height, and should **rise across at least four pixels** (2 m at half a metre) —
+   squeezed into one or two, wherever its edge runs diagonally to the pixels it saws into a
+   staircase of teeth.
+3. **The sea is the edge of the world, and it is open.** The water stands at −11 m everywhere. The
    party wades in, slower the deeper it gets, and swims once it is past chest deep; out over sea
    deeper than 17 m something vast rises against them, so no one swims off the map, and there are
    no walls to place anywhere. The coast reads best as a gentle low beach where the waves run up
@@ -68,7 +83,7 @@ terraces. EXR keeps the exact value.
    read the shape you give it by themselves: they break where the water grows too shallow for them,
    on a reef edge where the drop is sharp and gradually over a long slope. Take the ground well
    under the sea toward the edges of the file — today −22 m — so the water is deep all round; the
-   sea carries on to the horizon past the file's edge. Any hollow that dips below −3 m fills with
+   sea carries on to the horizon past the file's edge. Any hollow that dips below −11 m fills with
    the same water, so keep inland hollows, river beds included, above it.
 4. **Pools are placed, not painted.** A pool is a `Pool` node (`world/terrain/pool.tscn`) in
    `world/overworld.tscn` under `Inland`: set its **level** (the height its water stands at, in
@@ -79,7 +94,7 @@ terraces. EXR keeps the exact value.
    they do in the sea: a pool deeper than 1.45 m in the middle is swum.
 5. **A river is a course along its water.** The `River` node (`world/terrain/river.tscn`) under
    `Inland` lays its water along a **course**, a `Curve3D` whose points sit on the surface of the
-   water, from its spring down to the sea (`mouth_level`, −3 m, where it gives way to the sea);
+   water, from its spring down to the sea (`mouth_level`, −11 m, where it gives way to the sea);
    the placeholder's is `world/terrain/river.tres`, which a `Path3D` can share to edit it in the
    editor. Its **width** is the strip it may fill, wider than the water. Dig the channel in the
    heightmap under that course, with banks above the water all along the strip. It flows at
@@ -175,14 +190,20 @@ same rock shading laid on in the world, or bring its own textures.
    course are their own.
 4. Run `tests/run.sh terrain world`. The terrain probe checks the heights against the ground the
    party stands on, the flat plaza, the regions, the rim under the sea, that the shore closes all
-   the way round the continent, that every pool's water stays inside its oval, that every river
-   runs downhill inside its banks, that every prop stands on the sand, that rock turns the party
-   away and that fights find dry, gentle ground. A few of its checks name places on today's map
+   the way round the continent, that nowhere is a fall the party cannot climb back up, that every
+   pool's water stays inside its oval, that every river runs downhill inside its banks, that every
+   prop stands on the sand, that rock turns the party away and that fights find dry, gentle
+   ground. A few of its checks name places on today's map
    (a basin, a dune field, the oasis, a spot in the forest); those move to the new map's
    equivalents — ask for it.
-5. The corner map is a picture taken from above, so it needs taking again after the ground
-   changes (`assets/textures/placeholder/world_map.png`, 2200 m across round the continent's
-   middle, `WorldMap.sheet_middle`); ask for it.
+5. The moon's shadows are baked over the ground (`world/terrain/moon_shade.png`): run
+   `Godot --headless --path . res://world/terrain/bake_moon_shade.tscn` after the ground or the
+   rocks change, then import.
+6. The corner map is a picture of the ground from above, north up
+   (`assets/textures/placeholder/world_map.png`, 3456 m across round the map's middle,
+   `WorldMap.span` and `WorldMap.sheet_middle`). Today the placeholder's script paints it with the
+   heights; a new ground needs one taken from above in the game, or that painting pointed at the
+   new files — ask for it.
 
 ---
 
@@ -195,7 +216,7 @@ same rock shading laid on in the world, or bring its own textures.
 | Red | **Rock**, whatever the slope. Paint the whole formation, crest to foot; a soft edge becomes scree, and stones lie strewn for about 11 m round it | Every formation, fading out over 4 m |
 | Green | **Damp sand**, darker and a little glossy; where it is strongest, a silty bed | The river's bed and every pool, fading up their banks over 3 m |
 | Blue | **How alive the ground is**. In the desert: under 0.1, sand; round 0.3, dry dirt and gravel; from about 0.75, dark, lush soil. **Outside the desert it is bands**: under 0.1 beach sand, about 0.46 bare earth, **0.5 to 0.88 a green floor** with grass growing on it, **from 0.9 a path** (packed dirt; nothing grows on it) | In the desert, the river's bed and 2.5 m up its banks at 0.5, soil but no grass; in the mountains earth at 0.46, valley floors at 0.66, paths at 1.0; the forest about 0.78 with its paths at 1.0 |
-| Alpha | **The region**: 1 the white desert, 0.5 the mountains, 0 the forest. Its edges blend over a few tens of metres and are broken up by noise when drawn | The desert round the tower, the mountains to its left, the forest beyond; the sea counts as desert |
+| Alpha | **The region**: 1 the white desert, 0.5 the mountains, 0 the forest. Its edges blend over a few tens of metres and are broken up by noise when drawn | The desert round the tower, the mountains to its left, the forest beyond; the sea counts as desert, the volcano as mountains (the lava map says it is volcanic) |
 
 Steep ground turns to rock on its own; red is for rock that is not steep — the tops and feet of
 formations, flat rock shelves. **The region changes what everything else means**: in the desert
@@ -212,6 +233,26 @@ mask into red, a wetness mask into green, a narrow blur of it into blue); in Ble
 as vertex colours or a texture and render it straight down like the heightmap. When your map
 brings other kinds of ground, alpha takes them, blended in the ground's shader; send the draft
 and it gets built around what the map needs.
+
+---
+
+## The lava map
+
+`lava.png` covers only the square round the volcano, a pixel a metre, 8 bits a channel; where it
+lies is `area` in `lava.tres` (its corner on the map, x and z, and its size in metres), beside the
+lakes, the points along the flows a light stands over, the vents and the mouths, which the game
+lights and steams from.
+
+| Channel | Means | Today |
+| --- | --- | --- |
+| Red | **Lava**. Where it is over a half the ground is drawn as lava and the party is set back off it. Lay it on ground that is flat across and gently sloping along, a little under the banks: the lava's crust drifts down the slope of the heightmap under it | Three flows 8 m wide and three lakes |
+| Green | **Its glow on the ground round it**, which gives off light in the lava's colour | 1 at the lava, falling away over 30 m |
+| Blue | **How volcanic the ground is**: black ash, and dark basalt where it is rock; nothing grows on it | The volcano's cone, blended over 80 m |
+| Alpha | **How hot the lava runs**: the cracks in its crust wider and its colour hotter | 1 at a vent, cooling down a flow to 0.45; the lakes 0.9 |
+
+Keep its edges blue-free (zero) so no seam shows where it ends. A volcano made in a terrain tool
+brings its flows as a mask (a flow or erosion mask into red, blurred into green, the volcano's own
+mask into blue); send it and the lights and steam get laid along it.
 
 ---
 

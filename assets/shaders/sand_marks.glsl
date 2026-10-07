@@ -6,8 +6,10 @@
 // (above), and how wet the prints and drips of wet bodies left it. A step reads the square where
 // it stood before, shifted by as many cells as it has moved since, lets every mark fill back in
 // and dry a little, and presses each new print: an oval dent the shape of a foot, with the sand it
-// pushed aside heaped in a low rim round it, wet inside as the foot was. Beyond the square's edges
-// the sand lies smooth and dry.
+// pushed aside heaped in a low rim round it, wet inside as the foot was. Prints that overlap merge
+// into one hollow: where they meet the deeper dent wins, and a rim is heaped only where the sand
+// is not already pressed, never inside another print. Beyond the square's edges the sand lies
+// smooth and dry.
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 
@@ -54,7 +56,7 @@ void main() {
 		if (reach < 1.0) {
 			height = min(height, -shape.z * (1.0 - reach * reach));
 			wet = max(wet, soak.x * (1.0 - reach * reach * reach));
-		} else if (reach < RIM_REACH) {
+		} else if (reach < RIM_REACH && height >= 0.0) {
 			height = max(height, shape.w * sin((reach - 1.0) / (RIM_REACH - 1.0) * 3.14159));
 		}
 	}

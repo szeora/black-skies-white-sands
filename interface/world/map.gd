@@ -29,6 +29,9 @@ const RING_PIN: float = 6.0
 const PIN_GRAB: float = 14.0
 const NAME_SIZE: int = 13
 const NAME_LIFT: float = 6.0
+const NAME_OUTLINE: int = 4
+const NAME_INK: Color = Palette.INK
+const SEA_STEP: int = 16
 const ROUND_POINTS: int = 72
 const ZOOM_MOST: float = 12.0
 const ZOOM_STEP: float = 1.25
@@ -47,14 +50,16 @@ const CARDINAL_TINT: Color = Palette.DUSK
 
 # -------------------------------------------------------------------------------------------------
 
-@export var sheet_turn: float = 45.0
-@export var span: float = 2200.0
-@export var sheet_middle: Vector2 = Vector2(-428.0, 392.0)
+@export var sheet_turn: float = 0.0
+@export var span: float = 3456.0
+@export var sheet_middle: Vector2 = Vector2(-512.0, -144.0)
 @export var follow: bool = false
 @export var view_span: float = 400.0
 @export var circular: bool = false
 @export var pinning: bool = false
 @export var naming: bool = true
+
+static var _sea_tint: Color = Color.TRANSPARENT
 
 var marking: bool = false
 
@@ -144,16 +149,17 @@ func _ready() -> void:
 # Paints the sheet inside the map's outline, every mark as a dot with its name, and every pin.
 func _draw() -> void:
 	var outline: PackedVector2Array = _outline()
-	var sheet: PackedVector2Array = PackedVector2Array()
-	var tints: PackedColorArray = PackedColorArray()
-	for point: Vector2 in outline:
-		sheet.append(_sheet_share(place_of(point)))
-		tints.append(Color.WHITE)
-	draw_colored_polygon(outline, BACK_TINT)
-	draw_polygon(outline, tints, sheet, SHEET)
+	draw_colored_polygon(outline, _sea())
+	for piece: PackedVector2Array in Geometry2D.intersect_polygons(outline, _sheet_outline()):
+		var sheet: PackedVector2Array = PackedVector2Array()
+		var tints: PackedColorArray = PackedColorArray()
+		for point: Vector2 in piece:
+			sheet.append(_sheet_share(place_of(point)))
+			tints.append(Color.WHITE)
+		draw_polygon(piece, tints, sheet, SHEET)
 	if not circular:
 		draw_rect(Rect2(Vector2.ZERO, size), EDGE_TINT, false, 2.0)
-	var letters: Font = ThemeDB.fallback_font
+	var letters: Font = get_theme_font(&"font", &"Tag")
 	for pin: Vector2 in pins:
 		var spot: Vector2 = to_pixels(pin)
 		if not _inside(spot, PIN_WIDE) or (circular and _on_ring(spot)):
@@ -172,8 +178,11 @@ func _draw() -> void:
 			draw_circle(spot, one.wide, one.tint)
 			draw_arc(spot, one.wide + 1.0, 0.0, TAU, 16, BACK_TINT, 1.0)
 		if naming and not one.called.is_empty():
-			draw_string(letters, spot + Vector2(one.wide + 4.0, NAME_LIFT), one.called,
-					HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, one.tint)
+			var at: Vector2 = spot + Vector2(one.wide + 4.0, NAME_LIFT)
+			draw_string_outline(letters, at, one.called, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+					NAME_SIZE, NAME_OUTLINE, NAME_INK)
+			draw_string(letters, at, one.called, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE,
+					one.tint)
 	if circular:
 		_draw_bezel()
 	pass
@@ -319,6 +328,40 @@ func _radius() -> float:
 # Where a world position falls on the sheet, 0 to 1 each way.
 func _sheet_share(at: Vector2) -> Vector2:
 	return (at - sheet_middle).rotated(deg_to_rad(sheet_turn)) / span + Vector2(0.5, 0.5)
+
+# The sheet's own deep sea, read once as the mean of its edges, which the map is filled with past
+# them so the two meet without a seam.
+func _sea() -> Color:
+	if _sea_tint.a > 0.0:
+		return _sea_tint
+	var image: Image = SHEET.get_image()
+	if image == null or image.is_empty():
+		return BACK_TINT
+	if image.is_compressed():
+		image.decompress()
+	var last: Vector2i = image.get_size() - Vector2i.ONE
+	var sum: Color = Color(0.0, 0.0, 0.0, 0.0)
+	var count: int = 0
+	for step: int in range(0, last.x, SEA_STEP):
+		sum += image.get_pixel(step, 0) + image.get_pixel(step, last.y)
+		count += 2
+	for step: int in range(0, last.y, SEA_STEP):
+		sum += image.get_pixel(0, step) + image.get_pixel(last.x, step)
+		count += 2
+	_sea_tint = sum / float(maxi(count, 1))
+	_sea_tint.a = 1.0
+	return _sea_tint
+
+# Where the sheet itself lies on the map, its four corners in the map's pixels: the picture is
+# drawn only inside them, so zoomed out past its edges it never smears its edge pixels across
+# the dark round it.
+func _sheet_outline() -> PackedVector2Array:
+	var corners: PackedVector2Array = PackedVector2Array()
+	for share: Vector2 in [Vector2.ZERO, Vector2(1.0, 0.0), Vector2.ONE, Vector2(0.0, 1.0)]:
+		var at: Vector2 = ((share - Vector2(0.5, 0.5)) * span).rotated(-deg_to_rad(sheet_turn)) \
+				+ sheet_middle
+		corners.append(to_pixels(at))
+	return corners
 
 # Holds the pause map's middle on the sheet, so a drag never loses it.
 func _keep_on_sheet() -> void:

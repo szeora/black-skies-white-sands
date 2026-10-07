@@ -15,6 +15,9 @@ const YIELD_STIR: float = 0.15
 const GROUND_LIFT: float = 1.5
 const GROUND_DROP: float = 2.5
 const GROUND_FLAT: float = 0.7
+const FIT_STEPS: int = 8
+const FIT_LIFT: float = 0.05
+const FIT_SIGHT: float = 1.0
 const WAYS: int = 12
 const PROBE: float = 1.6
 const PROBE_LIFT: float = 0.6
@@ -39,6 +42,8 @@ const REIN: float = 2.5
 const MOUNT_ROOM: float = 1.75
 const SHIFT_AFTER: float = 0.5
 const SHIFT_BACK: float = 2.0
+const SEAT_NEAR: float = 0.6
+const LEG_NEAR: float = 0.7
 
 # -------------------------------------------------------------------------------------------------
 
@@ -59,6 +64,11 @@ var _gaze: float = 0.0
 var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 var _hurried: float = 0.0
 var _eased: float = 0.0
+var _paused: float = 0.0
+var _ride: TowerLift = null
+var _seat: Vector3 = Vector3.ZERO
+var _way: PackedVector3Array = PackedVector3Array()
+var _leg: int = 0
 
 # =================================================================================================
 # METHODS
@@ -75,10 +85,53 @@ func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
 	if not leader.dashed.is_connected(_on_leader_dashed):
 		leader.dashed.connect(_on_leader_dashed)
 	rotation.y = ahead.rotation.y
-	global_position = _grounded(ahead.slot_for(spot), ahead.global_position)
+	global_position = _fitting(ahead.slot_for(spot))
 	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	body.dress(one)
+	pass
+
+# Stands the follower at its place behind the leader at once, on the ground there.
+func rejoin() -> void:
+	global_position = _fitting(leader.slot_for(place))
+	reset_physics_interpolation()
+	velocity = Vector3.ZERO
+	_linger(false)
+	pass
+
+# Takes a seat on the Tower's lift, a spot in its own frame: the follower walks there the way the
+# lift gives it (in through its doorway), and waits, lingering and facing its middle, until let
+# go.
+func take_seat(ride: TowerLift, seat: Vector3) -> void:
+	_ride = ride
+	_seat = seat
+	_way = ride.way_aboard(global_position, seat)
+	_leg = 0
+	_linger(false)
+	pass
+
+# Lets go of its seat, to follow the leader again from where it stands.
+func leave_seat() -> void:
+	_ride = null
+	pass
+
+# Whether the follower has a seat and stands at it.
+func at_seat() -> bool:
+	return _ride != null and Walker.flat(_ride.to_global(_seat) - global_position).length() \
+			< SEAT_NEAR
+
+# Puts the follower at its seat at once, for one that could not walk there in time.
+func sit_at_once() -> void:
+	if _ride == null:
+		return
+	global_position = _ride.to_global(_seat)
+	reset_physics_interpolation()
+	velocity = Vector3.ZERO
+	pass
+
+# Holds the follower still for a time, wherever the leader goes, as it gets off or on its mount.
+func pause(time: float) -> void:
+	_paused = maxf(_paused, time)
 	pass
 
 # Makes this follower a Summoner's creature instead of a companion: nobody to talk with, wearing
@@ -128,10 +181,17 @@ func rein() -> float:
 func _physics_process(delta: float) -> void:
 	if leader == null:
 		return
+	if _paused > 0.0:
+		_paused -= delta
+		move(Vector3.ZERO, GRIP, delta)
+		return
+	if _ride != null:
+		_keep_seat(delta)
+		return
 	var slot: Vector3 = leader.slot_for(place)
 	var gap: float = Walker.flat(leader.global_position - global_position).length()
 	if gap > LOST:
-		global_position = _grounded(slot, leader.global_position)
+		global_position = _fitting(slot)
 		reset_physics_interpolation()
 		velocity = Vector3.ZERO
 		_linger(false)
@@ -211,6 +271,28 @@ func _linger(on: bool) -> void:
 	_gaze = rotation.y + _rolls.randf_range(-GAZE_SWING, GAZE_SWING)
 	pass
 
+# Walks to its seat on the lift leg by leg of the way aboard and, once there, lingers at it facing
+# its middle, riding along until let go.
+func _keep_seat(delta: float) -> void:
+	var away: Vector3 = Walker.flat(_ride.to_global(_way[_leg]) - global_position)
+	while _leg < _way.size() - 1 and away.length() < LEG_NEAR:
+		_leg += 1
+		away = Walker.flat(_ride.to_global(_way[_leg]) - global_position)
+	if not lingering and _leg == _way.size() - 1 and away.length() <= REST:
+		_walking = false
+		_linger(true)
+		var inward: Vector3 = Walker.flat(_ride.global_position - global_position)
+		_gaze = atan2(-inward.x, -inward.z)
+	if lingering:
+		move(Vector3.ZERO, GRIP, delta)
+		_keep_to_itself(delta)
+		return
+	_walking = true
+	running = false
+	move(_steer(_around(away.normalized(), delta)) * minf(away.length() * GRIP,
+			leader.speed * SPEED_EDGE), GRIP, delta)
+	pass
+
 # Keeps a lingering follower to itself, turning slowly toward the way it has chosen to look.
 func _keep_to_itself(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, _gaze, minf(FACE_RATE * delta, 1.0))
@@ -258,7 +340,7 @@ func _danger(way: Vector3) -> float:
 	var from: Vector3 = global_position + Vector3.UP * PROBE_LIFT
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
 			from + way * PROBE)
-	query.collision_mask = PhysicsLayers.WORLD
+	query.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.BARRIERS
 	query.exclude = [get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
@@ -292,6 +374,33 @@ func _neighbours() -> Array[Node3D]:
 		if other != null and other != self:
 			found.append(other)
 	return found
+
+# Where the follower is set down for a place it is put at outright (its place behind the leader
+# when the trail forms, after the lift, or when it was left hopelessly behind): on the floor there
+# if its body fits there and the leader can see it from where they stand, else at the first spot
+# that does on the way from there to the leader, else beside the leader. The Tower's walls are
+# shells, so a body set down inside one touches nothing, could never get out, and only the
+# leader's line of sight tells it is there.
+func _fitting(spot: Vector3) -> Vector3:
+	var feet: CollisionShape3D = get_node(^"Feet") as CollisionShape3D
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = feet.shape
+	query.collision_mask = PhysicsLayers.WORLD
+	query.exclude = [get_rid()]
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var eye: Vector3 = leader.global_position + Vector3.UP * FIT_SIGHT
+	for step: int in range(FIT_STEPS + 1):
+		var toward: Vector3 = spot.lerp(leader.global_position, float(step) / float(FIT_STEPS))
+		var floor_there: Vector3 = _grounded(toward, leader.global_position)
+		query.transform = Transform3D(Basis.IDENTITY, floor_there + feet.position
+				+ Vector3.UP * FIT_LIFT)
+		var sight: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye,
+				floor_there + Vector3.UP * FIT_SIGHT)
+		sight.collision_mask = PhysicsLayers.WORLD
+		sight.exclude = [get_rid(), leader.get_rid()]
+		if space.intersect_shape(query, 1).is_empty() and space.intersect_ray(sight).is_empty():
+			return floor_there
+	return leader.global_position
 
 # The spot on the floor under a place, falling back to the leader's ground.
 func _grounded(at: Vector3, fallback: Vector3) -> Vector3:

@@ -14,8 +14,8 @@ func _ready() -> void:
 	var world: Overworld = get_tree().current_scene as Overworld
 	var hero: PlayerBody = world.player
 	var camera: WorldCamera = world.camera
-	_expect(hero.global_position.distance_to(world.home.global_position) < 1.0,
-			"commander starts at home")
+	_expect(hero.global_position.distance_to(world.tower.arrival().origin) < 1.0,
+			"commander starts at home, inside the Tower's south door")
 	_expect(camera.current and camera.target == hero, "the fixed eye follows the commander")
 	var framing: CameraFraming = WorldCamera.FRAMING
 	_expect(camera.angle == framing.angle and camera.distance == framing.distance
@@ -27,7 +27,7 @@ func _ready() -> void:
 	var apart: float = 0.0
 	var tight: float = 99.0
 	for one: Follower in mustered:
-		high = maxf(high, absf(one.global_position.y))
+		high = maxf(high, absf(one.global_position.y - hero.global_position.y))
 		apart = maxf(apart, one.global_position.distance_to(hero.global_position))
 		tight = minf(tight, one.global_position.distance_to(hero.global_position))
 		for other: Follower in mustered:
@@ -61,11 +61,11 @@ func _ready() -> void:
 	await _frames(30)
 	var drifted: float = 0.0
 	for one: Follower in mustered:
-		drifted = maxf(drifted, absf(one.global_position.y))
+		drifted = maxf(drifted, absf(one.global_position.y - hero.global_position.y))
 	_expect(drifted < 0.2, "and they stay grounded while nobody walks: %.2f m" % drifted)
 	var right: Vector3 = Walker.flat(camera.global_basis.x).normalized()
 	var back: Vector3 = Walker.flat(camera.global_basis.z).normalized()
-	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 30.0))
+	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 45.0))
 	await _frames(20)
 	var start: Vector3 = hero.global_position
 	Input.action_press(&"move_right")
@@ -84,7 +84,7 @@ func _ready() -> void:
 	moved = hero.global_position - start
 	_expect(moved.dot(back) < -1.5 and absf(moved.dot(right)) < 0.25, "up moves up the screen")
 	await _check_models(world, hero)
-	var seen: Vector2 = camera.unproject_position(hero.global_position)
+	var seen: Vector2 = camera.unproject_position(hero.global_position + Vector3.UP)
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	_expect(absf(seen.x - screen.x * 0.5) < 160.0 and seen.y > screen.y * 0.55
 			and seen.y < screen.y * 0.85,
@@ -92,14 +92,22 @@ func _ready() -> void:
 	var bearing: float = rad_to_deg(atan2(-camera.global_basis.z.x, -camera.global_basis.z.z))
 	_expect(absf(angle_difference(deg_to_rad(bearing), deg_to_rad(camera.bearing + 180.0))) < 0.01,
 			"the eye looks along its bearing: %.1f" % bearing)
-	var tower: Node3D = world.actors.get_node("Tower") as Node3D
-	hero.global_position = world.terrain.ground_at(tower.global_position - right * 9.0)
+	var tower: Tower = world.tower
+	var looked: float = camera.bearing
+	camera.face(45.0)
+	right = Walker.flat(camera.global_basis.x).normalized()
+	hero.global_position = world.terrain.ground_at(tower.global_position - right * 30.0)
 	await _frames(2)
 	Input.action_press(&"move_right")
-	await _frames(90)
+	await _frames(240)
 	Input.action_release(&"move_right")
 	var short: float = (hero.global_position - tower.global_position).dot(right)
-	_expect(short < -4.0, "the tower blocks the commander: %.2f" % short)
+	camera.face(looked)
+	right = Walker.flat(camera.global_basis.x).normalized()
+	_expect(short < -TowerBuilding.RADIUS and short > -TowerBuilding.COLONNADE
+			and not tower.holds(hero.global_position),
+			"up the Tower's steps and between its columns, its wall stops the commander: %.2f"
+			% short)
 	var shore: Vector3 = _waterline(world, right)
 	hero.global_position = world.terrain.ground_at(shore - right * 8.0)
 	await _frames(2)
@@ -150,12 +158,15 @@ func _ready() -> void:
 	_expect(Walker.flat(kept - at_sea).length() < 0.01,
 			"a spot with no dry ground in reach keeps its own spot: %s" % kept)
 	var named: Array[Node3D] = world.site.blockers(tower.global_position, camera.yaw())
-	_expect(named.has(tower), "and names what stands on the field, to hide it: %s" % [named])
+	_expect(named.has(tower.building.body) and tower.building.body.is_ancestor_of(
+			tower.building.body.find_children("*", "MultiMeshInstance3D", false, false)[0]),
+			"and names what stands on the field, to hide it, the Tower's stone with all that is "
+			+ "drawn of it: %s" % [named])
 	await _frames(2)
 	_expect(GameState.save_data.in_world and GameState.save_data.world_position.distance_to(
 			Vector2(hero.global_position.x, hero.global_position.z)) < 0.01,
 			"the journey tracks where the leader stands")
-	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 30.0))
+	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 45.0))
 	await _frames(40)
 	var line: Array[Follower] = world.followers.walkers()
 	var closest: float = 99.0
@@ -226,27 +237,60 @@ func _ready() -> void:
 			and grass > 0.0, "the world graphs what it carries in the debugger: %d walkers, %d grass "
 			% [walkers, grass] + "tiles")
 	await _check_turning(world, hero)
-	var tower_prop: StaticBody3D = world.actors.get_node("Tower") as StaticBody3D
-	var hull: GeometryInstance3D = tower_prop.get_node("Walls") as GeometryInstance3D
-	hero.global_position = tower_prop.global_position \
-			- Walker.flat(camera.global_position - tower_prop.global_position).normalized() * 6.0
-	await _frames(40)
-	print("veil %.2f" % hull.transparency)
-	_expect(hull.transparency > 0.3,
-			"whatever stands between the eye and the leader fades out: %.2f" % hull.transparency)
-	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 30.0))
-	await _frames(20)
-	_expect(hull.transparency > 0.3, "and stays faded for a moment after the way clears, so an "
-			+ "edge walked along never flickers: %.2f" % hull.transparency)
-	await _frames(roundi(WorldCamera.VEIL_LINGER * 60.0) + 40)
-	_expect(hull.transparency < 0.05, "and comes back once the way is clear: %.2f" %
-			hull.transparency)
+	var faded: float = 0.0
+	for drawn: Node in tower.building.body.find_children("*", "GeometryInstance3D", false, false):
+		faded = maxf(faded, (drawn as GeometryInstance3D).transparency)
+	var aside: Vector2 = TowerBuilding.plan_at(PI * 0.25, TowerBuilding.RADIUS + 1.5)
+	hero.global_position = tower.spot_on(0, aside) + Vector3.UP * 0.1
+	hero.reset_physics_interpolation()
+	camera.face(225.0)
+	camera.jump_to_target()
+	await _frames(2)
+	var held: float = camera.arm_length()
+	var sight: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			camera.global_position, camera.focus)
+	sight.collision_mask = WorldCamera.ARM_MASK
+	var blocked: bool = not world.get_world_3d().direct_space_state.intersect_ray(sight).is_empty()
+	print("arm %.1f of %.1f" % [held, camera.full_reach()])
+	_expect(held < camera.full_reach() - 2.0 and not blocked and faded == 0.0,
+			"with the tower behind the leader the camera comes in on its arm, in front of the "
+			+ "wall, which is never faded: %.1f of %.1f m" % [held, camera.full_reach()])
+	_expect(hero.body.faded() < 1.0 if held < WorldCamera.NEAR_FADE else true,
+			"and the leader is faded only once the camera is all but inside their head: %.2f"
+			% hero.body.faded())
+	var against: Vector2 = TowerBuilding.plan_at(PI * 0.25, TowerBuilding.RADIUS + 0.45)
+	hero.global_position = tower.spot_on(0, against) + Vector3.UP * 0.1
+	hero.reset_physics_interpolation()
+	camera.face(225.0)
+	camera.jump_to_target()
+	await _frames(2)
+	var head: Vector3 = hero.global_position + Vector3.UP * WorldCamera.FRAMING.pivot
+	var on_screen: Vector2 = camera.unproject_position(head)
+	_expect(not camera.is_position_behind(head)
+			and get_viewport().get_visible_rect().has_point(on_screen)
+			and camera.global_position.y < head.y + 0.3 and hero.body.faded() == 1.0,
+			"pressed against the tower with the camera on its side, the camera comes in to the "
+			+ "leader's face and looks at it, never over their head: %.2f m out, %.2f over it"
+			% [camera.arm_length(), camera.global_position.y - head.y])
+	_expect(WorldCamera.ARM_MASK & PhysicsLayers.BARRIERS == 0
+			and WorldCamera.ARM_MASK & PhysicsLayers.GROUND != 0,
+			"the arm stops at the ground and at anything solid, and passes the trees")
+	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 45.0))
+	await _frames(4)
+	var early: float = camera.arm_length()
+	await _frames(150)
+	_expect(early < camera.full_reach() - 1.0 and camera.arm_length() > early + 1.0,
+			"and once the way is clear it lets the arm back out slowly, not at once: %.1f, then "
+			% early + "%.1f of %.1f m" % [camera.arm_length(), camera.full_reach()])
+	_expect(hero.body.faded() == 1.0, "and the leader is whole again: %.2f" % hero.body.faded())
 	var shard: Pickup = world.actors.get_node("Relic1") as Pickup
 	var potion: Article = load("res://items/library/life_potion.tres") as Article
 	shard.extras.assign([potion, potion])
 	var charm: Article = load("res://items/library/ring_of_might.tres") as Article
 	var potions: int = GameState.save_data.inventory.holds(potion)
 	hero.global_position = shard.global_position
+	for one: Follower in world.followers.walkers():
+		one._still = 0.0
 	await _frames(6)
 	_expect(GameState.save_data.inventory.holds(charm) == 0
 			and not GameState.save_data.relics_found.has(&"shard_dune")
@@ -284,6 +328,13 @@ func _ready() -> void:
 	hero.interacted.emit()
 	await _frames(6)
 	_expect(GameState.save_data.inventory.holds(charm) == 1, "no double count")
+	world.hud.notice_item(charm, 1)
+	PauseMenu.open()
+	await _frames(4)
+	_expect(world.hud.notices.get_child_count() == 0,
+			"opening the pause menu puts the notices of what was taken away")
+	PauseMenu.close()
+	await _frames(4)
 	await _frames(roundi((WorldHud.NOTICE_IN + WorldHud.NOTICE_HOLD + WorldHud.NOTICE_FADE)
 			* 60.0) + 20)
 	_expect(world.hud.notices.get_child_count() == 0, "and the notices fade away after a while")
@@ -304,6 +355,11 @@ func _ready() -> void:
 			and pack.mood == EnemyGroup.Mood.CALM,
 			"a pack wanders round its home while it has not seen anyone: %.1f m, never past %.1f"
 			% [roamed, strayed])
+	var faint: int = 0
+	for figure: Avatar in pack.figures:
+		faint += 1 if figure.faded() < 1.0 else 0
+	_expect(faint == 0, "and is seen whole from %.0f m off, as from anywhere: %d faded"
+			% [Walker.flat(pack.global_position - hero.global_position).length(), faint])
 	var ahead: Vector3 = Vector3(-sin(pack.rotation.y), 0.0, -cos(pack.rotation.y))
 	hero.global_position = world.terrain.ground_at(pack.global_position - ahead * 6.0)
 	await _frames(10)
@@ -431,6 +487,7 @@ func _ready() -> void:
 	var xp_before: int = GameState.save_data.experience
 	await _autoplay(battle, true)
 	_expect(battle.result_screen.visible and GameState.result.won, "battle won")
+	await _check_result(battle, true)
 	battle.result_screen.moved_on.emit()
 	await _frames(60)
 	_expect(get_tree().current_scene == world and world.battle == null,
@@ -466,11 +523,12 @@ func _ready() -> void:
 	await _autoplay(battle, false)
 	_expect(not GameState.result.won and not GameState.save_data.in_world,
 			"defeat sends the party home")
+	await _check_result(battle, false)
 	battle.result_screen.moved_on.emit()
 	await _frames(60)
 	world = get_tree().current_scene as Overworld
 	_expect(world != null and world.battle == null
-			and world.player.global_position.distance_to(world.home.global_position) < 1.0,
+			and world.player.global_position.distance_to(world.tower.arrival().origin) < 1.0,
 			"commander wakes at home")
 	_expect(world.actors.has_node("Pack2"), "the unbeaten pack remains")
 	var scarred: int = 0
@@ -481,6 +539,7 @@ func _ready() -> void:
 	await _check_formation(world)
 	await _check_moves(world)
 	await _check_ways(world)
+	await _check_steady_turns(world)
 	await _check_wildlife(world)
 	await _check_golems(world)
 	await _check_deep_sea(world)
@@ -528,11 +587,33 @@ func _check_prints(world: Overworld) -> void:
 	await _frames(20)
 	var marks: SandMarks = world.sand_marks
 	marks.pending().clear()
+	marks.footprints = 0
+	marks.hoofprints = 0
 	Input.action_press(&"move_right")
 	await _frames(90)
 	Input.action_release(&"move_right")
 	var on_sand: int = floori(float(marks.pending().size()) / float(SandMarks.PRINT_FLOATS))
+	var walked: Vector2i = Vector2i(marks.footprints, marks.hoofprints)
 	marks.pending().clear()
+	hero.global_position = world.terrain.ground_at(Vector3(20.0, 0.0, 40.0))
+	await _frames(20)
+	marks.pending().clear()
+	Input.action_press(&"dash")
+	Input.action_press(&"move_right")
+	await _frames(30)
+	var counted: Vector2i = Vector2i(marks.footprints, marks.hoofprints)
+	await _frames(90)
+	Input.action_release(&"move_right")
+	Input.action_release(&"dash")
+	var ran: Vector2i = Vector2i(marks.footprints, marks.hoofprints) - counted
+	marks.pending().clear()
+	print("prints walking %s, running %s (people, beasts)" % [walked, ran])
+	_expect(float(ran.x) >= float(walked.x) * 0.75 and ran.x >= 8,
+			"running leaves a print at every footfall as walking does: %d running, "
+			% ran.x + "%d walking" % walked.x)
+	_expect(walked.y >= 4 and ran.y >= 4,
+			"and the mounts and the animals beside the party press hoof and paw prints too: %d, %d"
+			% [walked.y, ran.y])
 	var pool: WaterBody = world.inland.get_node("Pool1") as WaterBody
 	var shallow: Vector3 = pool.global_position
 	while pool.depth_at(shallow.x, shallow.z) > 0.4:
@@ -699,7 +780,7 @@ func _check_moves(world: Overworld) -> void:
 	hero.shelter(9999.0)
 	hero.global_position = world.terrain.ground_at(Vector3(24.0, 0.0, -24.0))
 	hero.reset_physics_interpolation()
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(40)
 	var trail: Array[Follower] = world.followers.walkers()
 	var ground: float = hero.global_position.y
@@ -719,8 +800,8 @@ func _check_moves(world: Overworld) -> void:
 		for index: int in range(trail.size()):
 			rises[index] = maxf(rises[index], trail[index].global_position.y - grounds[index])
 	print("jump: the leader rose %.2f m, the others %s" % [peak, rises])
-	_expect(peak > 1.1 and peak < 1.8 and not hero.airborne,
-			"the leader jumps a little over a metre and lands again: %.2f m" % peak)
+	_expect(peak > 1.5 and peak < 2.0 and not hero.airborne,
+			"the leader jumps about 1.7 m and lands again: %.2f m" % peak)
 	_expect(rises.min() > 0.7, "and the others jump after them: %s" % [rises])
 	var voice: AudioStreamPlayer3D = hero.get_node_or_null(^"Moves") as AudioStreamPlayer3D
 	_expect(voice != null and voice.stream == AudioManager.get_sound(&"land"),
@@ -760,7 +841,7 @@ func _check_moves(world: Overworld) -> void:
 	_expect(not hero.sliding, "and letting go of the button stands them up again")
 	hero.global_position = world.terrain.ground_at(Vector3(24.0, 0.0, -24.0))
 	hero.reset_physics_interpolation()
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(roundi((Follower.LINGER_AFTER + 1.5) * 60.0))
 	var lingering: int = 0
 	for one: Follower in world.followers.walkers():
@@ -809,7 +890,13 @@ func _check_moves(world: Overworld) -> void:
 # the water and is gone.
 func _check_wildlife(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
-	hero.global_position = world.terrain.ground_at(Vector3(-920.0, 0.0, 1070.0))
+	var stream: River = world.get_node("Inland/River3") as River
+	var middle: Vector3 = stream.to_global(stream.course.sample_baked(
+			stream.course.get_baked_length() * 0.5, true))
+	var along: Vector3 = stream.to_global(stream.course.sample_baked(
+			stream.course.get_baked_length() * 0.5 + 1.0, true)) - middle
+	hero.global_position = world.terrain.ground_at(middle
+			+ Walker.flat(along).normalized().cross(Vector3.UP) * (stream.width * 0.5 + 4.0))
 	hero.reset_physics_interpolation()
 	world.wildlife.rolls.seed = Wildlife.SEED
 	await _frames(600)
@@ -925,9 +1012,9 @@ func _check_ways(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	var run: SaveData = GameState.save_data
 	hero.shelter(9999.0)
-	hero.global_position = world.terrain.ground_at(Vector3(24.0, 0.0, -24.0))
+	hero.global_position = world.terrain.ground_at(Vector3(48.0, 0.0, -48.0))
 	hero.reset_physics_interpolation()
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(40)
 	var trail: Array[Follower] = world.followers.walkers()
 	var animals: Array[Companion] = world.followers.companions()
@@ -960,7 +1047,7 @@ func _check_ways(world: Overworld) -> void:
 	var walking: float = hero.pace()
 	run.leader().archetypes.assign([load("res://characters/archetypes/knight.tres")
 			as Archetype])
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(30)
 	_expect(hero.riding() and hero.body.riding() and is_equal_approx(hero.pace(),
 			walking * Walker.MOUNT_PACE),
@@ -1015,7 +1102,7 @@ func _check_ways(world: Overworld) -> void:
 	await _frames(3)
 	_expect(not hero.riding() and not hero.body.riding() and is_equal_approx(hero.pace(),
 			walking), "the feature key gets them down from the saddle")
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(10)
 	_expect(not hero.riding(), "where they stay when the trail forms again, as after a fight")
 	_expect(hero.change_way() and hero.riding(), "and back up")
@@ -1026,7 +1113,7 @@ func _check_ways(world: Overworld) -> void:
 			"a rider in deep water swims at a swimmer's pace, the mount no help")
 	run.leader().archetypes.assign([load("res://characters/archetypes/druid.tres")
 			as Archetype, load("res://characters/archetypes/summoner.tres") as Archetype])
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(30)
 	var called: Array[Follower] = world.followers.summoned()
 	_expect(not hero.riding() and not hero.shaped() and called.size() == 1
@@ -1038,7 +1125,7 @@ func _check_ways(world: Overworld) -> void:
 	_expect(hero.change_way() and not hero.shaped() and not hero.body.shifted(),
 			"and their own again")
 	run.leader().archetypes.assign(paths)
-	world.call(&"_rally")
+	world.call(&"_muster", true)
 	await _frames(30)
 	_expect(not hero.riding() and world.followers.summoned().is_empty(),
 			"and back in their own kit, the leader walks and nothing is summoned")
@@ -1063,7 +1150,52 @@ func _turn_about(hero: PlayerBody) -> int:
 	await _frames(40)
 	return frames
 
-# Holds the movement keys for a direction on the screen.
+# That nobody in the party twitches round as it walks, stops and turns: the leader, the
+# followers on foot and on their mounts, and a Hunter's animal each turn the way they go and
+# settle, never flicking back and forth between two ways (counted as a turn one frame undone the
+# next by more than a degree each way).
+func _check_steady_turns(world: Overworld) -> void:
+	var hero: PlayerBody = world.player
+	hero.global_position = world.terrain.ground_at(Vector3(60.0, 0.0, -60.0))
+	hero.reset_physics_interpolation()
+	world.call(&"_muster", true)
+	await _frames(60)
+	var bodies: Array[Node3D] = [hero]
+	for one: Follower in world.followers.walkers():
+		bodies.append(one)
+	for one: Companion in world.followers.companions():
+		bodies.append(one)
+	var last: PackedFloat32Array = []
+	var turned: PackedFloat32Array = []
+	var flicks: PackedInt32Array = []
+	for body: Node3D in bodies:
+		last.append(body.global_rotation.y)
+		turned.append(0.0)
+		flicks.append(0)
+	var walk: Array[Vector2] = [Vector2.RIGHT, Vector2.ZERO, Vector2.UP, Vector2.ZERO,
+			Vector2(-0.7, 0.7), Vector2.ZERO, Vector2.LEFT, Vector2.ZERO]
+	for way: Vector2 in walk:
+		_hold(way)
+		for frame: int in range(75):
+			await get_tree().physics_frame
+			for index: int in range(bodies.size()):
+				var now: float = bodies[index].global_rotation.y
+				var change: float = rad_to_deg(angle_difference(last[index], now))
+				if absf(change) > 1.0 and absf(turned[index]) > 1.0 \
+						and signf(change) != signf(turned[index]):
+					flicks[index] += 1
+				turned[index] = change
+				last[index] = now
+	_hold(Vector2.ZERO)
+	var names: PackedStringArray = []
+	for index: int in range(bodies.size()):
+		names.append("%s %d" % [bodies[index].name, flicks[index]])
+	print("turning flicks: %s" % ", ".join(names))
+	_expect(Array(flicks).max() <= 1, "walking, stopping and turning, nobody in the party "
+			+ "twitches back and forth: %s" % ", ".join(names))
+	pass
+
+# Holds the movement keys toward a way on the screen, nothing for none.
 func _hold(way: Vector2) -> void:
 	for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down"]:
 		Input.action_release(action)
@@ -1175,9 +1307,9 @@ func _check_recruits(world: Overworld) -> void:
 	gwen.record = Character.template(&"gwendolyn")
 	gwen.role = Npc.Role.RECRUIT
 	world.actors.add_child(gwen)
-	gwen.global_position = world.terrain.ground_at(world.home.global_position
-			+ Vector3(6.0, 0.0, 0.0))
-	world._npcs.adopt(gwen)
+	gwen.global_position = world.terrain.ground_at(world.tower.global_position
+			+ Vector3(6.0, 0.0, 40.0))
+	world.npcs.adopt(gwen)
 	await _frames(2)
 	_expect(gwen.role == Npc.Role.RECRUIT, "a recruit set down in the sands waits there")
 	world.player.global_position = gwen.global_position + Vector3(1.0, 0.0, 0.0)
@@ -1192,7 +1324,7 @@ func _check_recruits(world: Overworld) -> void:
 	var joined: Character = save_data.member(&"gwendolyn")
 	_expect(joined != null and not joined.in_party and not world.actors.has_node("Gwendolyn"),
 			"then she joins the roster, waiting at the tower with the party full")
-	world.player.global_position = world.home.global_position
+	world.player.global_position = world.tower.arrival().origin
 	await _frames(4)
 	pass
 
@@ -1217,6 +1349,44 @@ func _autoplay(battle: Battle, allies_act: bool) -> void:
 			battle.controller.passed.emit()
 		else:
 			battle.commit(plan)
+	pass
+
+# That a fight closes on its winners and the result screen in the interface's own look: the
+# battle's interface put away, the camera in front of the winners, the verdict across the top,
+# the experience a win gave on its bar, and the key that moves on in a row of its own, under
+# everything the board says, so a long defeat never runs under it.
+func _check_result(battle: Battle, won: bool) -> void:
+	await _frames(4)
+	var screen: ResultScreen = battle.result_screen
+	screen.finish_fill()
+	await _frames(4)
+	var tale: BattleResult = GameState.result
+	_expect(not battle.hud.visible and battle.camera.shot == BattleCamera.Shot.VICTORY,
+			"the fight closes on its winners, with its own interface put away")
+	_expect(screen.verdict.text == ("Victory" if won else "Defeat")
+			and screen.verdict.theme_type_variation == &"Signature"
+			and screen.board.theme_type_variation == &"Pane",
+			"the verdict stands across the top, the board in the interface's look: %s"
+			% screen.verdict.text)
+	if won:
+		var after: int = tale.experience_before + tale.experience
+		_expect(screen.bar.visible and tale.experience > 0
+				and screen.gained.text.contains("+%d" % tale.experience)
+				and is_equal_approx(screen.bar.value, float(SaveData.toward_for(after)))
+				and screen.rank.text.contains(str(SaveData.level_for(after))),
+				"a win fills the party's experience bar with what it gave: %s, %.0f of %.0f"
+				% [screen.gained.text, screen.bar.value, screen.bar.max_value])
+	else:
+		_expect(not screen.bar.visible and screen.tolls.visible,
+				"a defeat shows no experience, and what it cost: %s" % screen.tolls.text)
+	var key: Rect2 = screen.onward.get_global_rect()
+	var clear: bool = not key.intersects(screen.head.get_global_rect())
+	for words: Label in [screen.spoils, screen.tolls, screen.rank, screen.rise]:
+		if words.is_visible_in_tree():
+			clear = clear and words.get_global_rect().end.y <= key.position.y + 0.5
+	_expect(clear and screen.board.get_global_rect().intersection(
+			screen.head.get_global_rect()).get_area() == 0.0,
+			"and the key to move on stands below everything the board says, never over it")
 	pass
 
 # Waits a number of frames.

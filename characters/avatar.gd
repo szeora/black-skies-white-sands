@@ -30,6 +30,7 @@ const STEP_TIME: float = 0.25
 const LUNGE: float = 0.6
 const RISE: float = 0.5
 const FLASH_GLOW: float = 2.0
+const SADDLE_ASIDE: float = 1.4
 const RIM: ShaderMaterial = preload("res://characters/rim.tres")
 const WET: ShaderMaterial = preload("res://characters/wet.tres")
 
@@ -51,6 +52,7 @@ const CLIPS: Dictionary[StringName, StringName] = {
 	&"kneel": &"Fixing_Kneeling", &"torch": &"Idle_Torch", &"strike": &"Sword_Attack",
 	&"cast": &"Spell_Simple_Shoot", &"fall": &"Death01", &"aim": &"Pistol_Aim_Neutral",
 	&"dash": &"Shield_Dash_RM", &"sprint": &"Sprint", &"ride": &"Driving",
+	&"victory": &"Dance",
 }
 const BLEND_TIME: float = 0.2
 const WALK_FROM: float = 0.3
@@ -137,6 +139,8 @@ var _bob: float = 0.0
 var _lean: LeanModifier = null
 var _gaze: GazeModifier = null
 var _astride: RideModifier = null
+var _alighting: Creature = null
+var _climb: float = 1.0
 var _hips: int = -1
 var _gazing_at: Vector3 = Vector3.INF
 var _sunk: float = 0.0
@@ -168,10 +172,6 @@ func look_toward(point: Vector3) -> void:
 	if _gaze != null:
 		_gaze.target = point
 	pass
-
-# Where the head is turned toward, INF for nowhere in particular.
-func looking_toward() -> Vector3:
-	return _gazing_at
 
 # Where others look when they glance at this body: about its eyes, by its size.
 func gaze_point() -> Vector3:
@@ -307,6 +307,50 @@ func unhorse(time: float) -> void:
 	fade.tween_interval(time)
 	fade.tween_method(fallen.set_alpha, _faded, 0.0, time)
 	fade.tween_callback(fallen.queue_free)
+	pass
+
+# Climbs the body down from its mount over a time, the mount stepping out from under it to its
+# side, and lets the mount go into the world, standing where it stopped, for whoever keeps it
+# (MountStable); the body ends on its own feet where it was. Returns the mount, or null when the
+# body was not on one.
+func alight(time: float) -> Creature:
+	if steed == null:
+		return null
+	var horse: Creature = steed
+	steed = null
+	_alighting = horse
+	var where: Transform3D = horse.global_transform
+	horse.top_level = true
+	horse.global_transform = where
+	_climb = 1.0
+	var aside: Vector3 = global_basis.x.normalized() * SADDLE_ASIDE
+	var climb: Tween = create_tween()
+	climb.tween_property(self, "_climb", 0.0, time).set_trans(Tween.TRANS_SINE)
+	climb.tween_callback(_on_alighted)
+	horse.create_tween().tween_property(horse, "global_position", where.origin + aside, time) \
+			.set_trans(Tween.TRANS_SINE)
+	return horse
+
+# Climbs the body up onto a mount standing beside it over a time: the mount comes in under it and
+# the body rises into the saddle and sits astride.
+func board(horse: Creature, time: float) -> void:
+	if horse == null:
+		return
+	if steed != null:
+		dismount()
+	_alighting = null
+	steed = horse
+	horse.top_level = false
+	horse.reparent(self)
+	horse.set_alpha(_faded)
+	_climb = 0.0
+	_saddle()
+	var under: Tween = horse.create_tween().set_parallel()
+	under.tween_property(horse, "position", Vector3.ZERO, time * 0.6) \
+			.set_trans(Tween.TRANS_SINE)
+	under.tween_property(horse, "quaternion", Quaternion.IDENTITY, time * 0.6)
+	create_tween().tween_property(self, "_climb", 1.0, time).set_trans(Tween.TRANS_SINE) \
+			.set_ease(Tween.EASE_IN)
 	pass
 
 # Whether the body is on a mount.
@@ -524,6 +568,16 @@ func react(mood: StringName) -> void:
 			beat.tween_property(puppet, "rotation:x", 0.0, REACT_TIME * 0.5)
 	pass
 
+# Strikes the pose a fight won is ended in, and holds it: the model's own `victory` clip, or the
+# library's placeholder (a dance), or a hop where there is neither. A creature or a shape does
+# nothing.
+func celebrate() -> void:
+	if form != null:
+		return
+	if _gesture(&"victory", true) <= 0.0:
+		react(&"glad")
+	pass
+
 # How long the animation for an action lasts, playing nothing: the model's own clip where it has
 # one, the placeholder motion's time otherwise.
 func mood_time(mood: StringName) -> float:
@@ -647,7 +701,9 @@ func _process(delta: float) -> void:
 	if not _busy:
 		_stride()
 	if steed != null:
-		_sit()
+		_sit(steed)
+	elif _alighting != null and is_instance_valid(_alighting):
+		_sit(_alighting)
 	if form != null:
 		form.airborne = motion == Motion.AIR
 	pass
@@ -667,17 +723,30 @@ func _float(creature: Creature, delta: float) -> void:
 	pass
 
 # Keeps a mounted body in its saddle: its hips over the bone of the mount that carries the seat,
-# as the gait moves it, the mount in the air while the body is.
-func _sit() -> void:
-	steed.airborne = motion == Motion.AIR
+# as the gait moves it, the mount in the air while the body is; part of the way down to its own
+# feet while it climbs on or off (`_climb`).
+func _sit(under: Creature) -> void:
+	under.airborne = motion == Motion.AIR and under == steed
 	if model == null:
 		return
-	var seat: Vector3 = steed.seat_point()
-	if _skeleton == null or _hips < 0:
-		model.global_position = seat
-		return
-	var hips: Vector3 = _skeleton.global_transform * _skeleton.get_bone_global_pose(_hips).origin
-	model.global_position += seat - hips
+	var seat: Vector3 = under.seat_point()
+	var seated: Vector3 = seat
+	if _skeleton != null and _hips >= 0:
+		var hips: Vector3 = _skeleton.global_transform \
+				* _skeleton.get_bone_global_pose(_hips).origin
+		seated = model.global_position + seat - hips
+	model.global_position = global_position.lerp(seated, _climb)
+	pass
+
+# The body is down from its mount: it stands on its own feet and lets the mount be.
+func _on_alighted() -> void:
+	_alighting = null
+	if _astride != null and steed == null:
+		_astride.queue_free()
+		_astride = null
+	if model != null and steed == null:
+		model.position = Vector3.ZERO
+	_climb = 1.0
 	pass
 
 # Sits the model astride: the modifier that turns its legs round the mount.

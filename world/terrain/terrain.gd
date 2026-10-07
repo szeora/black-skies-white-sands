@@ -9,21 +9,17 @@ extends Node3D
 const LAYER: int = PhysicsLayers.GROUND
 const PATCH: int = 32
 const PATCH_ROOM: int = 512
+const CAST_LEVEL: int = 1
 const FINE_REACH: float = 4.0
 const MORPH_SHARE: float = 0.3
 const HORIZON: float = 256.0
 const RESELECT: float = 0.5
 const RETURN: float = 0.02
 const VIEW_MARGIN: float = 24.0
-const FLAT_REACH: float = 2048.0
+const FLAT_REACH: float = 40000.0
+const COLLISION_TILE: int = 1024
 const SAMPLE_STEP: float = 4.0
 const CONTOUR_STEP: float = 1.0
-const SIGHT_STEPS: int = 32
-const SIGHT_RATE: float = 4.0
-const SIGHT_MARGIN: float = 0.25
-const SIGHT_CHEST: float = 1.2
-const SIGHT_HEAD: float = 1.8
-const SIGHT_FLOOR: float = 0.5
 const RANGE_STRIDE: int = 3
 const RANGE_MARGIN: float = 2.0
 
@@ -39,6 +35,7 @@ const RANGE_MARGIN: float = 2.0
 	set = set_height_offset
 @export var ground_map: Texture2D = null:
 	set = set_ground_map
+@export var moon_shade: Texture2D = null
 @export var paint: ShaderMaterial = null:
 	set = set_paint
 @export var ground: StringName = &"sand"
@@ -56,6 +53,8 @@ var _paint: ShaderMaterial = null
 var _relief: ImageTexture = null
 var _parts: Array[Node] = []
 var _patches: MultiMesh = null
+var _far_patches: MultiMesh = null
+var _far_drawn: int = 0
 var _levels: int = 0
 var _root: float = 0.0
 var _ranges: PackedFloat32Array = PackedFloat32Array()
@@ -63,7 +62,6 @@ var _drawn: int = 0
 var _eye: Vector3 = Vector3.INF
 var _gaze: Vector3 = Vector3.ZERO
 var _view: Array[Plane] = []
-var _sight: float = 0.0
 var _ground_image: Image = null
 var _ground_bytes: PackedByteArray = PackedByteArray()
 var _snapshot: TerrainSnapshot = TerrainSnapshot.new()
@@ -299,32 +297,6 @@ func set_shoreline(level: float, swash: float = 0.0, period: float = 7.0,
 		_paint.set_shader_parameter(&"swash_spread", spread)
 	pass
 
-# Opens a see-through hole in any ground that hides someone standing at the feet from the eye,
-# chest and head both, and eases it shut again once the view is clear: a crest that only hides
-# their legs is left alone. The ground at their own feet is never cut.
-func see_through(eye: Vector3, feet: Vector3, delta: float) -> void:
-	var chest: Vector3 = feet + Vector3.UP * SIGHT_CHEST
-	var blocked: bool = _hides(eye, chest) and _hides(eye, feet + Vector3.UP * SIGHT_HEAD)
-	if not blocked and _sight <= 0.0:
-		return
-	_sight = move_toward(_sight, 1.0 if blocked else 0.0, SIGHT_RATE * delta)
-	_paint.set_shader_parameter(&"hole_eye", eye)
-	_paint.set_shader_parameter(&"hole_subject", chest)
-	_paint.set_shader_parameter(&"hole_floor", feet.y + SIGHT_FLOOR)
-	_paint.set_shader_parameter(&"hole_open", _sight)
-	pass
-
-# Shuts the see-through hole at once, for when nobody is being watched.
-func close_view() -> void:
-	_sight = 0.0
-	if _paint != null:
-		_paint.set_shader_parameter(&"hole_open", 0.0)
-	pass
-
-# How open the see-through hole is, from shut at 0 to fully open at 1.
-func view_opening() -> float:
-	return _sight
-
 # Where a ray first meets the ground, marching along it a metre at a time and narrowing in on the
 # crossing; INF where it never does within `reach` metres.
 func ground_hit(from: Vector3, way: Vector3, reach: float) -> Vector3:
@@ -363,7 +335,21 @@ func viewing_camera() -> Camera3D:
 
 # How many patches of ground are drawn this frame, and at how many levels of detail.
 func drawn_patches() -> Vector2i:
-	return Vector2i(_drawn, _levels)
+	return Vector2i(_drawn + _far_drawn, _levels)
+
+# Where the moon's baked shadows lie on the map (`moon_shade`, MoonShade): the corner of their
+# first cell and their size in metres; nothing without any baked or any heights.
+func moon_shade_area() -> Vector4:
+	if moon_shade == null or columns < 2:
+		return Vector4.ZERO
+	var start: Vector2 = _corner + Vector2(global_position.x, global_position.z) \
+			- Vector2.ONE * MoonShade.CELL * 0.5
+	return Vector4(start.x, start.y, float(moon_shade.get_width()) * MoonShade.CELL,
+			float(moon_shade.get_height()) * MoonShade.CELL)
+
+# How many of the patches drawn this frame cast the moon's shadows: the near ones alone.
+func casting_patches() -> int:
+	return _drawn
 
 # Reads the heightmap and builds the ground again: the patches, their heights and the collision.
 func rebuild() -> void:
@@ -373,12 +359,12 @@ func rebuild() -> void:
 			part.queue_free()
 	_parts.clear()
 	_patches = null
+	_far_patches = null
 	_eye = Vector3.INF
 	_read_heights()
 	_paint = paint.duplicate() as ShaderMaterial if paint != null else ShaderMaterial.new()
 	if _paint.shader != null:
 		Outcrops.lay_limestone(_paint)
-	_sight = 0.0
 	if columns >= 2 and rows >= 2:
 		_build_relief()
 	else:
@@ -479,7 +465,9 @@ func _process(_delta: float) -> void:
 # =================================================================================================
 
 # Hands every shader the heights and a ground map as global uniforms (`land_heights`, `land_map`,
-# `land_area`), so dressing standing on the land (the rock meshes) can read the ground under it.
+# `land_area`), so dressing standing on the land (the rock meshes) can read the ground under it,
+# and the moon's baked shadows over it (`moon_shade`, `moon_shade_area`; MoonShade), none for a
+# ground with none baked.
 func _publish_land(map: Texture2D) -> void:
 	var corner: Vector2 = _corner + Vector2(global_position.x, global_position.z) \
 			- Vector2.ONE * pixel_size * 0.5
@@ -487,6 +475,8 @@ func _publish_land(map: Texture2D) -> void:
 	RenderingServer.global_shader_parameter_set(&"land_map", map)
 	RenderingServer.global_shader_parameter_set(&"land_area", Vector4(corner.x, corner.y,
 			float(columns) * pixel_size, float(rows) * pixel_size))
+	RenderingServer.global_shader_parameter_set(&"moon_shade", moon_shade)
+	RenderingServer.global_shader_parameter_set(&"moon_shade_area", moon_shade_area())
 	pass
 
 # Rebuilds after an export changes, but only once the terrain is in the tree.
@@ -623,16 +613,6 @@ func _seed_crossing(sampled: PackedFloat32Array, field: PackedFloat32Array, inde
 	field[next] = minf(field[next], (1.0 - share) * spacing)
 	pass
 
-# Whether the natural ground rises above the straight line from the eye to the subject.
-func _hides(eye: Vector3, subject: Vector3) -> bool:
-	if columns < 2:
-		return false
-	for step: int in range(1, SIGHT_STEPS):
-		var point: Vector3 = eye.lerp(subject, float(step) / float(SIGHT_STEPS))
-		if height_at(point.x, point.z) > point.y + SIGHT_MARGIN:
-			return true
-	return false
-
 # Adds a built piece as an internal child, so the editor never saves it into the scene.
 func _attach(part: Node) -> void:
 	add_child(part, false, Node.INTERNAL_MODE_BACK)
@@ -661,21 +641,30 @@ func _build_relief() -> void:
 	sheet.size = Vector2.ONE
 	sheet.subdivide_width = PATCH - 1
 	sheet.subdivide_depth = PATCH - 1
-	_patches = MultiMesh.new()
-	_patches.transform_format = MultiMesh.TRANSFORM_3D
-	_patches.use_custom_data = true
-	_patches.mesh = sheet
-	_patches.instance_count = PATCH_ROOM
-	_patches.visible_instance_count = 0
-	var drawn: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	drawn.name = "Patches"
-	drawn.multimesh = _patches
-	drawn.material_override = _paint
-	var middle: Vector2 = _middle()
-	drawn.custom_aabb = AABB(Vector3(middle.x - _root, _lowest - 1.0, middle.y - _root),
-			Vector3(_root * 2.0, _highest - _lowest + 2.0, _root * 2.0))
-	_attach(drawn)
+	_patches = _patch_sheet(sheet)
+	_far_patches = _patch_sheet(sheet)
+	for far: bool in [false, true]:
+		var drawn: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		drawn.name = "FarPatches" if far else "Patches"
+		drawn.multimesh = _far_patches if far else _patches
+		drawn.material_override = _paint
+		if far:
+			drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var middle: Vector2 = _middle()
+		drawn.custom_aabb = AABB(Vector3(middle.x - _root, _lowest - 1.0, middle.y - _root),
+				Vector3(_root * 2.0, _highest - _lowest + 2.0, _root * 2.0))
+		_attach(drawn)
 	pass
+
+# A MultiMesh of patches of the ground, as many as `PATCH_ROOM`, none shown yet.
+func _patch_sheet(sheet: PlaneMesh) -> MultiMesh:
+	var patches: MultiMesh = MultiMesh.new()
+	patches.transform_format = MultiMesh.TRANSFORM_3D
+	patches.use_custom_data = true
+	patches.mesh = sheet
+	patches.instance_count = PATCH_ROOM
+	patches.visible_instance_count = 0
+	return patches
 
 # The middle of the heightmap in the terrain's own frame.
 func _middle() -> Vector2:
@@ -684,10 +673,12 @@ func _middle() -> Vector2:
 # Chooses the patches for an eye: fine near it, twice as coarse at every doubling of distance.
 func _select(eye: Vector3) -> void:
 	_drawn = 0
+	_far_drawn = 0
 	var local: Vector3 = eye - global_position
 	if not _select_node(_middle(), _root, _levels - 1, local):
 		_emit(_middle(), _root, _levels - 1)
 	_patches.visible_instance_count = _drawn
+	_far_patches.visible_instance_count = _far_drawn
 	pass
 
 # One node of the level-of-detail quadtree: drawn whole, or split into four finer children. A
@@ -738,17 +729,25 @@ func _within(middle: Vector2, size: float, eye: Vector3, reach: float) -> bool:
 
 # Queues one patch to draw: where it stands, how big it is, the spacing of its level's grid, and
 # when its vertices start folding into the next coarser grid. A quarter of a node drawn at its
-# parent's level carries the parent's spacing, and the shader snaps its vertices onto it.
+# parent's level carries the parent's spacing, and the shader snaps its vertices onto it. The
+# finest levels (to `CAST_LEVEL`, everything within reach of the moon's shadow maps) go among the
+# patches that cast its shadows; the rest are shaded by its baked shadows alone (MoonShade) and
+# never drawn into its shadow maps.
 func _emit(middle: Vector2, size: float, level: int) -> void:
-	if _drawn >= PATCH_ROOM:
+	var far: bool = level > CAST_LEVEL
+	var index: int = _far_drawn if far else _drawn
+	if index >= PATCH_ROOM:
 		return
-	var place: Transform3D = Transform3D(Basis.from_scale(Vector3(size, 1.0, size)),
-			Vector3(middle.x, 0.0, middle.y))
-	_patches.set_instance_transform(_drawn, place)
+	var patches: MultiMesh = _far_patches if far else _patches
+	patches.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3(size, 1.0, size)),
+			Vector3(middle.x, 0.0, middle.y)))
 	var reach: float = _ranges[level]
-	_patches.set_instance_custom_data(_drawn, Color(pixel_size * pow(2.0, float(level)),
+	patches.set_instance_custom_data(index, Color(pixel_size * pow(2.0, float(level)),
 			reach * (1.0 - MORPH_SHARE), reach, float(level)))
-	_drawn += 1
+	if far:
+		_far_drawn += 1
+	else:
+		_drawn += 1
 	pass
 
 # Lays one plain sheet of sand to the horizon, for a battle standing on nothing else. It casts
@@ -767,10 +766,13 @@ func _build_flat() -> void:
 	_attach(piece)
 	pass
 
-# The solid ground walkers stand on: the heightmap as a heightfield, or an endless floor. A
-# heightfield's samples lie a unit apart, so it is fed the heights over the pixel size and scaled
-# back up; update_map_data_from_image maps 0 to 1 onto the range it is given, and any other height
-# along the same line, which does that division in one call.
+# The solid ground walkers stand on: the heightmap as heightfields, or an endless floor. The
+# heightmap is cut into square tiles (`COLLISION_TILE` samples between edges, each sharing its edge
+# samples with the next), since Jolt builds a square heightfield in a fraction of the time it
+# takes over any other shape (which it falls back to building as a mesh); the tiles past the map's
+# edge stand at its lowest. A heightfield's samples lie a unit apart, so it is fed the heights over
+# the pixel size and scaled back up; update_map_data_from_image maps 0 to 1 onto the range it is
+# given, and any other height along the same line, which does that division in one call.
 func _build_body() -> void:
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "Ground"
@@ -778,17 +780,34 @@ func _build_body() -> void:
 	body.collision_mask = 0
 	if not ground.is_empty():
 		body.add_to_group(ground)
-	var hull: CollisionShape3D = CollisionShape3D.new()
-	hull.name = "Hull"
 	if columns >= 2 and rows >= 2:
-		var field: HeightMapShape3D = HeightMapShape3D.new()
 		var heights: Image = Image.create_from_data(columns, rows, false, Image.FORMAT_RF,
 				_heights.to_byte_array())
-		field.update_map_data_from_image(heights, 0.0, 1.0 / pixel_size)
-		hull.shape = field
-		hull.scale = Vector3.ONE * pixel_size
+		for top: int in range(0, rows - 1, COLLISION_TILE):
+			for left: int in range(0, columns - 1, COLLISION_TILE):
+				body.add_child(_tile_hull(heights, Vector2i(left, top)))
 	else:
+		var hull: CollisionShape3D = CollisionShape3D.new()
+		hull.name = "Hull"
 		hull.shape = WorldBoundaryShape3D.new()
-	body.add_child(hull)
+		body.add_child(hull)
 	_attach(body)
 	pass
+
+# One square tile of the ground's heightfield, from a sample of the heightmap, laid where it lies.
+func _tile_hull(heights: Image, first: Vector2i) -> CollisionShape3D:
+	var side: int = COLLISION_TILE + 1
+	var tile: Image = Image.create(side, side, false, Image.FORMAT_RF)
+	tile.fill(Color(_lowest, 0.0, 0.0))
+	var inside: Vector2i = Vector2i(mini(side, columns - first.x), mini(side, rows - first.y))
+	tile.blit_rect(heights, Rect2i(first, inside), Vector2i.ZERO)
+	var field: HeightMapShape3D = HeightMapShape3D.new()
+	field.update_map_data_from_image(tile, 0.0, 1.0 / pixel_size)
+	var hull: CollisionShape3D = CollisionShape3D.new()
+	hull.name = "Hull_%d_%d" % [first.x, first.y]
+	hull.shape = field
+	hull.scale = Vector3.ONE * pixel_size
+	var middle: Vector2 = _corner + (Vector2(first) + Vector2.ONE * float(COLLISION_TILE) * 0.5) \
+			* pixel_size
+	hull.position = Vector3(middle.x, 0.0, middle.y)
+	return hull

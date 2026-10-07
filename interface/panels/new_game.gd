@@ -20,7 +20,7 @@ const PIP_SIZE: Vector2 = Vector2(148.0, 56.0)
 
 @onready var called: LineEdit = %Called
 @onready var kinds: HBoxContainer = %Kinds
-@onready var paths: HBoxContainer = %Paths
+@onready var paths: GridContainer = %Paths
 @onready var faces: HBoxContainer = %Faces
 @onready var blurb: Label = %Blurb
 @onready var begin: Button = %Begin
@@ -63,17 +63,24 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Builds the vocation, archetype, portrait and difficulty pickers.
+# Builds the vocation, archetype, portrait and difficulty pickers: every archetype is offered
+# whatever the class (Roberto, October 2026), a row of them under each class's name.
 func _build() -> void:
 	_clear(kinds)
+	_clear(paths)
 	_clear(faces)
 	_clear(modes)
+	_path = null
 	for index: int in range(SaveData.MODES.size()):
 		_pip(modes, SaveData.MODES[index]).pressed.connect(_pick_mode.bind(index))
 	_mode = SaveData.Difficulty.TWILIGHT
 	var roll: Array[Vocation] = GameState.vocations()
 	for one: Vocation in roll:
 		_pip(kinds, one.display_name).pressed.connect(func() -> void: _pick_kind(one))
+		var heading: Label = Widgets.text_in(one.display_name, &"Label")
+		paths.add_child(heading)
+		for path: Archetype in GameState.archetypes(one):
+			_pip(paths, path.display_name).pressed.connect(func() -> void: _pick_path(path))
 	_face = load(FACES[0]) as Texture2D
 	for path: String in FACES:
 		var pip: Button = Button.new()
@@ -87,16 +94,13 @@ func _build() -> void:
 	_pick_kind(roll.front() if not roll.is_empty() else null)
 	pass
 
-# Takes a vocation and rebuilds the archetypes it opens.
+# Takes a vocation, keeping the archetype picked; with none picked yet, the first of the class's
+# own.
 func _pick_kind(one: Vocation) -> void:
 	_kind = one
-	_clear(paths)
-	var roll: Array[Archetype] = []
-	if one != null:
-		roll = GameState.archetypes(one)
-	for path: Archetype in roll:
-		_pip(paths, path.display_name).pressed.connect(func() -> void: _pick_path(path))
-	_path = roll.front() if not roll.is_empty() else null
+	if _path == null and one != null:
+		var own: Array[Archetype] = GameState.archetypes(one)
+		_path = own.front() if not own.is_empty() else null
 	_refresh()
 	pass
 
@@ -159,24 +163,25 @@ func _on_begin() -> void:
 # -------------------------------------------------------------------------------------------------
 
 # One picker button in a row.
-func _pip(nest: HBoxContainer, text: String) -> Button:
+func _pip(nest: Container, text: String) -> Button:
 	var pip: Button = Button.new()
 	pip.text = text
-	pip.theme_type_variation = &"Square"
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.custom_minimum_size = PIP_SIZE
 	nest.add_child(pip)
 	return pip
 
 # Holds the picked button in a row down, on the sand, and lets the rest up.
-func _light(nest: HBoxContainer, picked: String) -> void:
+func _light(nest: Container, picked: String) -> void:
 	for pip: Node in nest.get_children():
 		var button: Button = pip as Button
+		if button == null:
+			continue
 		button.toggle_mode = true
 		button.set_pressed_no_signal(button.text == picked)
 	pass
 
 # Empties a picker row.
-func _clear(nest: HBoxContainer) -> void:
+func _clear(nest: Container) -> void:
 	Widgets.clear(nest)
 	pass

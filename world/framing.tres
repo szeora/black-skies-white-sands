@@ -5,7 +5,9 @@
 [resource]
 script = ExtResource("1_framing")
 angle = 14.0
-distance = 13.0
-near_distance = 5.0
+bearing = 0.0
+distance = 10.0
+near_distance = 4.0
 fov = 55.0
-lift = 2.4
+lift = 2.2
+pivot = 1.6

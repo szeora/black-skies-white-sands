@@ -62,6 +62,11 @@ fiction as display text.
 
 ## Project conventions worth repeating
 
+- **`documents/SOURCE.md` is Roberto's, and read-only.** It is becoming the single source of truth
+  for the game's systems, superseding RPG.md, KITS.md and GAME.md, and the code follows it; he
+  alone changes it. Read it, never write to it, and implement nothing from it until he says so.
+  Balancing findings and recommendations go in a file of our own beside it, quoting it.
+
 - **Git identity is split on purpose.** This notebook's **global** git config is Roberto's work
   account (`roberto.azevedo@taak.com.br`), because he uses it mostly for work. This repository
   carries a **local override** to the personal account the Godot projects belong to
@@ -80,8 +85,9 @@ fiction as display text.
 - **Saves live in journeys, after Baldur's Gate 3**: any number of them, one folder a journey
   (`user://saves/<journey>/<kind>-<unix ms>.json`, a picture beside each), versioned; settings
   live in `user://settings.json`. The probes make journeys of their own and delete them.
-- **The battle, the world and the tower each run standalone** from the editor, starting a fresh
-  journey when none exists. Keep it that way — it is how everything gets tested.
+- **The battle and the world each run standalone** from the editor, starting a fresh journey when
+  none exists; the Tower stands in the world and a fresh journey starts inside it, so running the
+  world runs the Tower. Keep it that way — it is how everything gets tested.
 - **`documents/ARCHITECTURE.md` is checked, not trusted.** `python3 tests/doccheck.py` reads every
   code span in the design documents and reports the paths, classes, members and calls the codebase
   no longer backs. Run it after any rename and before saying the document is current. It

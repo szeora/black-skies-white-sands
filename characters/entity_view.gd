@@ -60,6 +60,7 @@ const UNHORSE_TIME: float = 1.0
 @onready var chips: HBoxContainer = %Chips
 
 var entity: Entity = null
+var quiet: bool = false
 
 var _stride: Tween = null
 var _turning: Tween = null
@@ -298,9 +299,9 @@ func intend(text: String, harmful: bool = false) -> void:
 	intent.theme_type_variation = &"IntentHarm" if harmful else &"IntentAid"
 	pass
 
-# A small glad gesture, for a victory.
+# Strikes and holds the victory pose, for a fight won.
 func cheer() -> void:
-	body.react(&"glad")
+	body.celebrate()
 	pass
 
 # Repaints the plate: the name, the Life line, one icon for every element stack, and a chip per
@@ -375,7 +376,7 @@ func _process(_delta: float) -> void:
 	var camera: Camera3D = entity.get_viewport().get_camera_3d()
 	var shown: bool = camera != null and entity.visible \
 			and not camera.is_position_behind(entity.global_position)
-	var mine: bool = entity.team == Entity.Team.FOE and entity.alive()
+	var mine: bool = entity.team == Entity.Team.FOE and entity.alive() and not quiet
 	plate.visible = shown and mine
 	chips.visible = chips.get_child_count() > 0
 	intent.visible = shown and mine and not intent.text.is_empty()

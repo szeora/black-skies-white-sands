@@ -182,7 +182,6 @@ static func _labels(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"Strong", kit.slab, READ_SIZE, kit.text)
 	_label_kind(made, &"StrongQuiet", kit.slab_quiet, READ_SIZE, kit.second)
 	_label_kind(made, &"Tag", kit.slab, LABEL_SIZE, kit.text)
-	_label_kind(made, &"NameQuiet", kit.slab_quiet, NAME_SIZE, kit.second)
 	_label_kind(made, &"Figure", kit.figures, NAME_SIZE, kit.text)
 	_label_kind(made, &"Tally", kit.figures, LABEL_SIZE, kit.text)
 	_label_kind(made, &"Caption", kit.spaced, LABEL_SIZE, kit.second)
@@ -241,18 +240,17 @@ static func _bands(made: Theme, kit: Kit) -> void:
 	made.set_color(&"font_outline_color", &"FloatingText", Palette.INK)
 	pass
 
-# The plain button, a slanted plate that turns over to the other ground when it is pointed at or
-# holds the focus; and, square because their words would be clipped, the card a battle menu lays
+# The plain button, a square plate that turns over to the other ground when it is pointed at or
+# holds the focus (Roberto, October 2026: a button that does something is square, and only the
+# tabs and the pause overlay's list, which choose a page, are slanted); the card a battle menu lays
 # an action on, the command along the menu's foot, a list row and a portrait whose words are their
 # own children (they turn over by their theme, Widgets), and a ring slot. A switch that is on
 # keeps its resting plate, so it wears SwitchLit while it holds the focus (Widgets.light_switch()),
 # its words inked for the focus plate Godot lays over it.
 static func _buttons(made: Theme, kit: Kit) -> void:
-	_button_kind(made, &"Button", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 16.0, 8.0),
-			_plate(kit, "focus", 16.0, 8.0), _plate(kit, "focus", 16.0, 8.0))
+	_button_kind(made, &"Button", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 16.0, 8.0,
+			false), _plate(kit, "focus", 16.0, 8.0, false), _plate(kit, "focus", 16.0, 8.0, false))
 	made.set_constant(&"h_separation", &"Button", 10)
-	_button_kind(made, &"Square", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 16.0, 8.0, false),
-			_plate(kit, "focus", 16.0, 8.0, false), _plate(kit, "focus", 16.0, 8.0, false))
 	_button_kind(made, &"Portrait", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 4.0, 4.0,
 			false), _plate(kit, "focus", 4.0, 4.0, false), _plate(kit, "focus", 4.0, 4.0, false))
 	for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color",
@@ -370,7 +368,6 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	_panel_kind(made, &"Ledger", _box(Palette.SKY, 8.0, 12.0))
 	_panel_kind(made, &"Chip", _box(Color(kit.chip, BAND_ALPHA), 6.0, 1.0))
 	_panel_kind(made, &"Log", _plate(kit, "ground", 16.0, 12.0, false))
-	_panel_kind(made, &"Clear", StyleBoxEmpty.new())
 	_panel_kind(made, &"Veil", _box(Color(Palette.NIGHT, VEIL_ALPHA), 0.0, 0.0))
 	made.set_stylebox(&"panel", &"TooltipPanel", _plate(kit, "plate", 12.0, 8.0, false))
 	made.set_font(&"font", &"TooltipLabel", kit.read)
@@ -383,8 +380,8 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	made.set_constant(&"separation", &"HSeparator", 16)
 	pass
 
-# The bars, every one of them Life: red on the ground's own well, and a Nightmare's on a night
-# band where it stands over the world.
+# The bars: Life red on the ground's own well, a Nightmare's on a night band where it stands over
+# the world, and the party's experience in the ground's own ink, since it is no pool.
 static func _gauges(made: Theme, kit: Kit) -> void:
 	made.set_stylebox(&"background", &"ProgressBar", _box(kit.well, 0.0, 0.0))
 	made.set_stylebox(&"fill", &"ProgressBar", _box(Palette.LIFE, 0.0, 0.0))
@@ -398,6 +395,8 @@ static func _gauges(made: Theme, kit: Kit) -> void:
 	made.set_color(&"font_color", &"GaugeFoe", Palette.MOON)
 	made.set_constant(&"outline_size", &"GaugeFoe", 4)
 	made.set_color(&"font_outline_color", &"GaugeFoe", Palette.INK)
+	made.set_type_variation(&"GaugeExperience", &"ProgressBar")
+	made.set_stylebox(&"fill", &"GaugeExperience", _box(kit.text, 0.0, 0.0))
 	pass
 
 # The slider and the toggle, drawn from the palette in the ground's own ink.
@@ -560,15 +559,6 @@ static func _plate(kit: Kit, pair: String, across: float, down: float, slanted: 
 		made.border_color = band
 		made.border_width_top = band_width
 		made.content_margin_top = down + float(band_width)
-	return made
-
-# A plate with a band of colour along its top edge, inside its room.
-static func _banded(tint: Color, edge: Color, width: int, across: float,
-		down: float) -> StyleBoxFlat:
-	var made: StyleBoxFlat = _box(tint, across, down)
-	made.border_color = edge
-	made.border_width_top = width
-	made.content_margin_top = down + float(width)
 	return made
 
 # A mark drawn from SVG under `interface/marks/`: written there when it differs from what is

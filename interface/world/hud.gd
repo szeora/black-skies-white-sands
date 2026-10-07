@@ -37,9 +37,12 @@ var _cue_text: String = ""
 # METHODS
 # =================================================================================================
 
-# Binds the HUD to the run and paints it.
+# Binds the HUD to the run, repainting the Sora whenever the bag changes, and paints it.
 func setup(save_data: SaveData) -> void:
+	if _save_data != null and _save_data.bag_changed.is_connected(refresh):
+		_save_data.bag_changed.disconnect(refresh)
 	_save_data = save_data
+	_save_data.bag_changed.connect(refresh)
 	refresh()
 	pass
 
@@ -64,13 +67,12 @@ func draw_map(roll: Array[MapMark], centre: Vector2, bearing: float) -> void:
 	map.show_marks(roll, _save_data.map_pins, centre)
 	pass
 
-# Shows the prompt, beside the interact key on its pill when pressing it does what it says, or
-# hides it on an empty string.
-func prompt(text: String, interacts: bool = true) -> void:
+# Shows the prompt beside the interact key on its pill, or hides it on an empty string.
+func prompt(text: String) -> void:
 	_cue_text = text
 	Widgets.clear(cue_row)
-	if interacts and not text.is_empty():
-		cue_row.add_child(Widgets.key_cap(Settings.hint_for(&"interact")))
+	if not text.is_empty():
+		cue_row.add_child(Widgets.action_cap(&"interact"))
 	var words: Label = Widgets.text_in(text, &"PromptText")
 	words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	cue_row.add_child(words)
@@ -154,11 +156,14 @@ func _ready() -> void:
 # =================================================================================================
 
 # The pause menu opening or closing: while it is open the corner map and the Sora stand over it,
-# fitted into its overlay, and the prompt and the news step aside.
+# fitted into its overlay, the prompt and the news step aside, and the notices of what was just
+# taken are put away for good: what was taken is in the bag the menu opens on.
 func _on_pause_shown(open: bool) -> void:
 	layer = OVER_PAUSE if open else _rest_layer
 	cue.visible = not open and not _cue_text.is_empty()
 	_news.visible = not open
+	if open:
+		Widgets.clear(notices)
 	_on_pause_covered(false)
 	pass
 

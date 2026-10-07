@@ -2,10 +2,9 @@ extends Node
 
 # The Sheet (GAME.md): every authored file loads, the 24 companions derive their attributes and
 # fundamentals by the rules, a Dreamer made on the new-game page is whole, the save round-trips
-# the rework's fields (points, ring, class) and carries a version-6 save forward, a torn save file
-# is read from its backup, journeys list their saves newest first and keep only the last few quick
-# ones, an ended journey loads no more, the old slots are carried into journeys, and the enums a
-# save stores keep their numbers.
+# the rework's fields (points, ring, class), a save of another version is refused, a torn save
+# file is read from its backup, journeys list their saves newest first and keep only the last few
+# quick ones, an ended journey loads no more, and the enums a save stores keep their numbers.
 
 const IDS: Array[String] = ["aeron", "elinor", "gwendolyn", "idris", "sharona", "illyas",
 		"illyana", "belanor", "danteros", "astraros", "pandemonica", "lunarica", "velyar", "mora",
@@ -23,10 +22,11 @@ func _ready() -> void:
 	_check_sheets()
 	_check_origin()
 	_check_save()
-	_check_migration()
+	_check_save_keys()
+	_check_save_signals()
+	_check_versions()
 	_check_backup()
 	_check_journeys()
-	_check_adoption()
 	_check_stored_enums()
 	_check_translation()
 	_check_new_roster()
@@ -68,8 +68,15 @@ func _check_sheets() -> void:
 		var score: Attributes = one.attributes()
 		lowest = mini(lowest, mini(mini(score.strength, score.dexterity),
 				mini(score.intellect, score.psyche)))
-		_expect(one.archetype().vocation == one.vocation, "%s's archetype is of their class"
-				% one.display_name)
+		_expect(one.archetype() != null, "%s has an archetype" % one.display_name)
+	var crossed: Dictionary[StringName, String] = {&"idris": "Rogue Bard",
+			&"aeron": "Wizard Knight", &"elinor": "Warrior Hunter", &"gwendolyn": "Cleric Arcanist"}
+	var callings: PackedStringArray = []
+	for key: StringName in crossed:
+		var one: Character = Character.template(key)
+		callings.append("%s %s" % [one.vocation.display_name, one.archetype().display_name])
+	_expect(callings == PackedStringArray(crossed.values()),
+			"an archetype need not be of the class: %s" % ", ".join(callings))
 	_expect(races.size() == 6 and races.values().max() == 4 and races.values().min() == 4,
 			"six races, four companions each: %s" % races)
 	_expect(calls.size() == 24, "every race has one of each class")
@@ -149,6 +156,8 @@ func _check_save() -> void:
 	naeve.reborn(kinds[2], GameState.archetypes(kinds[2])[5])
 	run.enlist(run.member(&"ur"), false)
 	run.play_time = 125.5
+	run.set_flag(&"probe_door", 3)
+	run.advance_quest(&"probe_quest", 2)
 	var before: String = _sketch(run)
 	var made: SaveEntry = GameState.save_game()
 	_expect(made != null and made.kind == SaveEntry.Kind.MANUAL and not run.journey.is_empty()
@@ -178,55 +187,83 @@ func _check_save() -> void:
 			"deleting a journey takes every save and the folder")
 	pass
 
-# That a version-6 save, from before the rework, is carried forward: companions renamed, the old
-# gear dropped, and every level to be taken again; and that the ladder's ends still refuse.
-func _check_migration() -> void:
-	var path: String = _write_save({"version": 6, "day": 5, "tower": 2, "sora": 30, "experience": 300,
-			"inventory": [{"path": "res://items/library/life_potion.tres", "tier": 1,
-			"count": 3}, {"path": "res://items/library/light_blade.tres", "tier": 1,
-			"count": 1}],
-			"roster": [{"id": "dreamer", "party": true, "level": 3, "name": "Aster",
-			"face": "res://assets/textures/portraits/player_female_portrait.png",
-			"gender": 0, "race": "res://characters/races/dreamer.tres",
-			"vocation": "res://characters/vocations/wizard.tres",
-			"archetypes": ["res://characters/archetypes/mage.tres"], "traits": ["knack_2_0"],
-			"armaments": [{"path": "res://items/library/light_focus.tres", "tier": 1}],
-			"armor": null, "amulet": null, "scars": []},
-			{"id": "evan", "party": true, "level": 3, "hurt": 4,
-			"archetypes": ["res://characters/archetypes/barbarian.tres"], "traits": [],
-			"armaments": [], "armor": null, "amulet": null,
-			"scars": [{"name": "Battle wound", "attribute": 0}]}]})
-	var carried: SaveData = SaveManager.load_save(path)
-	_expect(carried != null and carried.experience == 300 and carried.inventory.currency == 30,
-			"a version-6 save is carried forward, not refused")
-	if carried == null:
-		return
-	_expect(carried.inventory.items.size() == 1, "gear that no longer exists is dropped: %d left"
-			% carried.inventory.items.size())
-	_expect(carried.roster.size() == 2 and carried.roster[1].id == &"danteros"
-			and carried.roster[1].display_name == "Danteros", "Evan comes across as Danteros")
-	_expect(carried.roster[1].scars.size() == 1 and carried.roster[1].hurt == 4,
-			"with his scar and his wounds")
-	_expect(carried.roster[0].level == 1 and carried.roster[1].level == 1
-			and carried.pending(carried.roster[0]) > 0,
-			"and every level to be taken again, as the party's experience allows")
-	_write_save({"version": 7, "day": 2, "roster": [{"id": "adam", "party": true,
-			"level": 2, "ring": null, "archetypes": ["res://characters/archetypes/knight.tres"],
-			"traits": [], "scars": []}, {"id": "trevelyan", "party": false, "level": 2,
-			"ring": {"path": "res://items/library/ring_of_might.tres", "tier": 2, "count": 1},
-			"archetypes": [], "traits": [], "scars": []}]})
-	var named: SaveData = SaveManager.load_save(path)
-	_expect(named != null and named.roster.size() == 2 and named.roster[0].id == &"aeron"
-			and named.roster[0].rings.size() == 1
-			and named.roster[0].rings[0].article.display_name == "Eagle Talisman"
-			and named.roster[1].id == &"idris" and named.roster[1].rings[0].tier == 2,
-			"a version-7 save names Adam Aeron, who puts on his Eagle Talisman, and Trevelyan "
-			+ "Idris, who keeps the ring he wore")
-	_write_save({"version": 1, "day": 1, "roster": []})
+# That a save names the game's resources by their keys and finds every one again: every
+# archetype, class, race, article and face the game offers is found under its key; and a save of
+# version 10, which named them by their paths, is carried forward and loads whole.
+func _check_save_keys() -> void:
+	var lost: PackedStringArray = []
+	var offered: Array[Resource] = []
+	for kind: Vocation in GameState.vocations():
+		offered.append(kind)
+		offered.append_array(GameState.archetypes(kind))
+	for path: String in ["res://characters/races/human.tres", "res://items/library/moon_shard.tres",
+			"res://assets/textures/portraits/player_female_portrait.png"]:
+		offered.append(load(path))
+	for one: Resource in offered:
+		var kind: SaveKeys.Kind = SaveKeys.Kind.ARCHETYPE if one is Archetype \
+				else SaveKeys.Kind.VOCATION if one is Vocation else SaveKeys.Kind.RACE \
+				if one is Race else SaveKeys.Kind.ARTICLE if one is Article \
+				else SaveKeys.Kind.PORTRAIT
+		if SaveKeys.find(kind, SaveKeys.key_of(one)) != one:
+			lost.append(one.resource_path)
+	_expect(lost.is_empty(),
+			"every resource a save names is found again by its key: %s lost" % [lost])
+	var old: Dictionary = {"version": 10, "experience": 100, "sora": 7,
+			"inventory": [{"path": "res://items/library/moon_shard.tres", "tier": 1,
+			"count": 2}],
+			"roster": [{"id": "dreamer", "party": true, "level": 2, "archetypes":
+			["res://characters/archetypes/oracle.tres"], "vocation":
+			"res://characters/vocations/cleric.tres", "name": "Aster", "face":
+			"res://assets/textures/portraits/player_male_portrait.png", "gender": 0, "race":
+			"res://characters/races/dreamer.tres", "rings": [{"path":
+			"res://items/library/ring_of_vigor.tres", "tier": 2, "count": 1}]}]}
+	var path: String = _write_save(old)
+	var back: SaveData = SaveManager.load_save(path)
+	var leader: Character = back.leader() if back != null else null
+	print("version 10 carried forward: %s" % (_line(leader) if leader != null else "nothing"))
+	_expect(leader != null and leader.archetype() != null
+			and leader.archetype().display_name == "Oracle" and leader.portrait != null
+			and leader.race != null and leader.rings.size() == 1 and leader.rings[0].tier == 2
+			and back.inventory.items.size() == 1 and back.inventory.items[0].count == 2,
+			"a save of version 10, naming resources by path, is carried forward whole")
+	SaveManager.delete_journey(PROBE_JOURNEY)
+	pass
+
+# That a run says what changed as it changes: its party, its bag, its Tower, a flag and a quest,
+# each once, and a quest never back.
+func _check_save_signals() -> void:
+	var run: SaveData = GameState.new_run()
+	var heard: Dictionary[String, int] = {}
+	for called: String in ["party_changed", "bag_changed", "tower_raised", "flag_set",
+			"quest_advanced"]:
+		run.connect(called, func(_first: Variant = null, _second: Variant = null) -> void:
+				heard[called] = heard.get(called, 0) + 1)
+	run.inventory.currency = 1000
+	run.raise_tower()
+	run.enlist(run.roster[1], false)
+	run.set_flag(&"probe_door", 1)
+	run.set_flag(&"probe_door", 1)
+	run.advance_quest(&"probe_quest", 2)
+	var back: bool = run.advance_quest(&"probe_quest", 1)
+	print("heard: %s" % heard)
+	_expect(heard.get("party_changed", 0) == 1 and heard.get("bag_changed", 0) == 1
+			and heard.get("tower_raised", 0) == 1 and heard.get("flag_set", 0) == 1
+			and heard.get("quest_advanced", 0) == 1 and not back and run.quest_stage(
+			&"probe_quest") == 2, "a run says what changed as it changes, once a change")
+	pass
+
+# That only a save of the game's own version loads: one from before it and one from after it are
+# both refused rather than half-read, and are listed as unreadable.
+func _check_versions() -> void:
+	var path: String = _write_save({"version": SaveManager.VERSION, "experience": 300,
+			"roster": []})
+	_expect(SaveManager.describe(path).readable, "a save of the game's own version is readable")
+	_write_save({"version": SaveManager.OLDEST - 1, "roster": []})
 	_expect(SaveManager.load_save(path) == null and not SaveManager.describe(path).readable,
-			"a v1 save is older than the ladder reaches")
-	_write_save({"version": SaveManager.VERSION + 1, "day": 1, "roster": []})
-	_expect(SaveManager.load_save(path) == null, "a save from a later version is refused")
+			"a save older than the game reads is refused")
+	_write_save({"version": SaveManager.VERSION + 1, "roster": []})
+	_expect(SaveManager.load_save(path) == null and not SaveManager.describe(path).readable,
+			"a save from a later version is refused")
 	SaveManager.delete_journey(PROBE_JOURNEY)
 	pass
 
@@ -289,6 +326,12 @@ func _check_journeys() -> void:
 	for index: int in range(1, listed.size()):
 		ordered = ordered and listed[index - 1].saved_at > listed[index].saved_at
 	_expect(ordered, "a journey's saves are listed newest first")
+	var together: SaveEntry = SaveManager.save(run, SaveEntry.Kind.AUTO, "Probe")
+	var stamps: Dictionary[int, bool] = {}
+	for entry: SaveEntry in SaveManager.entries(PROBE_JOURNEY):
+		stamps[entry.saved_at] = true
+	_expect(together != null and stamps.size() == SaveManager.entries(PROBE_JOURNEY).size(),
+			"and no two of them, of whatever kind, share the moment that orders them")
 	SaveManager.save(other, SaveEntry.Kind.AUTO, "Probe")
 	var named: PackedStringArray = SaveManager.journeys()
 	_expect(named.find(OTHER_JOURNEY) >= 0 and named.find(OTHER_JOURNEY) < named.find(PROBE_JOURNEY),
@@ -302,29 +345,6 @@ func _check_journeys() -> void:
 	SaveManager.delete_journey(OTHER_JOURNEY)
 	_expect(not SaveManager.journeys().has(PROBE_JOURNEY)
 			and not SaveManager.journeys().has(OTHER_JOURNEY), "and both go when deleted")
-	pass
-
-# That a save left in one of the old three slots is carried into a journey of its own as the game
-# starts, readable and loadable, the slot file gone.
-func _check_adoption() -> void:
-	var before: PackedStringArray = SaveManager.journeys()
-	var run: SaveData = GameState.new_run()
-	run.experience = 42
-	DirAccess.make_dir_recursive_absolute(SaveManager.FOLDER)
-	var old: String = SaveManager.FOLDER.path_join("slot2.json")
-	AtomicFile.write_text(old, JSON.stringify(SaveManager._pack(run)))
-	SaveManager._adopt_slots()
-	var found: String = ""
-	for journey: String in SaveManager.journeys():
-		if not before.has(journey):
-			found = journey
-	var carried: SaveEntry = SaveManager.latest(found) if not found.is_empty() else null
-	_expect(not AtomicFile.exists(old) and carried != null
-			and carried.kind == SaveEntry.Kind.MANUAL
-			and SaveManager.load_save(carried.path).experience == 42,
-			"an old slot's save is carried into a journey of its own")
-	if not found.is_empty():
-		SaveManager.delete_journey(found)
 	pass
 
 # That the text a player reads goes through the string table: a translation laid in for a locale
@@ -397,7 +417,7 @@ func _check_new_roster() -> void:
 
 # A run flattened to one string, so two runs can be compared for equality.
 func _sketch(run: SaveData) -> String:
-	var bits: PackedStringArray = ["x%d" % run.experience]
+	var bits: PackedStringArray = ["x%d" % run.experience, str(run.flags), str(run.quests)]
 	for one: Character in run.roster:
 		var marks: PackedStringArray = []
 		for scar: Scar in one.scars:

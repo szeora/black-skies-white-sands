@@ -43,7 +43,7 @@ const RACE_TINT: Color = Color(0.62, 0.56, 0.78)
 @onready var slots: VBoxContainer = %Slots
 @onready var body: VBoxContainer = %Body
 @onready var cards: HBoxContainer = %Cards
-@onready var hint: Label = %Hint
+@onready var hint: HBoxContainer = %Hint
 @onready var panel: PanelContainer = %Panel
 @onready var abilities: VBoxContainer = %Abilities
 
@@ -298,7 +298,7 @@ func _paint() -> void:
 	figure.avatar.rest(_shown.linger())
 	story.text = tr(_shown.story)
 	story.visible = not _shown.story.is_empty()
-	Widgets.prompt_row(switch, [PackedStringArray([Settings.hint_for(&"feature"),
+	Widgets.prompt_row(switch, [PackedStringArray(["feature",
 			tr("abilities, cards and story")])])
 	_build_abilities()
 	_build_cards()
@@ -320,7 +320,7 @@ func _paint() -> void:
 func _reach_sheet(open: bool) -> void:
 	for part: Node in body.find_children("*", "BaseButton", true, false):
 		(part as BaseButton).focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
-	hint.text = tr("%s returns to the profile") % Settings.hint_for(&"cancel")
+	Widgets.prompt_row(hint, [PackedStringArray(["cancel", tr("returns to the profile")])])
 	pass
 
 # The tags under the name: the shown Character's race, class and every archetype they follow.

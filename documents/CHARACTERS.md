@@ -9,7 +9,7 @@ ___
 **Story:** Aeron is a knight of the Griffiths nobles, dispatched by the Light Lords of the Bastion to seek the star that fell down on the desert. He has a lot of promise, being a young man of honor and valor, though he struggles with a subtle self-doubt at the outset of his journey. He is the first ally that the Dreamer encounters, saving him from the grasp of the Silver Wyrm in the white sands of the east. (Aeron appears as companion in the middle of the player's first boss fight)
 
 **Race:** Human
-**Class:** Warrior (Base)
+**Class:** Wizard (Base)
 **Archetype:** Knight (Base)
 
 **Ring:** Eagle Talisman (Start)
@@ -36,7 +36,7 @@ ___
 **Story:** Elinor is a bounty huntress with a pet lioness who grew together with her. She knows not much of the outgoings of the world, hunting nightmares, outlaws and calamities under the night ever since she found silver to be gained out of doing so. She comes in the Dreamer path first as someone who could get them information on the forest beast, and then as someone who aids the party in subjugating it.
 
 **Race:** Human
-**Class:** Rogue (Base)
+**Class:** Warrior (Base)
 **Archetype:** Hunter (Base)
 
 **Ring:** (Start)
@@ -63,7 +63,7 @@ ___
 **Story:** Gwendolyn is one of the maidens of the Mirror Tower, a circle of wizards located in the depths of the night to fend off the evils of darkness. She was sent to the wastes by the Mirror Witch, the head of the circle, to search for the Dreamer. She has a mission to enact under the witch's command, but soon comes to find she has a will of her own, as well.
 
 **Race:** Human
-**Class:** Wizard (Base)
+**Class:** Cleric (Base)
 **Archetype:** Arcanist (Base)
 
 **Ring:** Beloved Nightsbane (Start)
@@ -90,7 +90,7 @@ ___
 **Story:** Idris is an exiled noble whose House fell into ruin after a territory dispute. Now, drinking his days off and traveling from town to town, he takes his mind away of the matters of nobility by crafting songs and inciting in the common folk the emotions of a broken man. He meets the Dreamer after performing a melancholic song, and helps them by claiming he knows what they need.
 
 **Race:** Human
-**Class:** Cleric (Base)
+**Class:** Rogue (Base)
 **Archetype:** Bard (Base)
 
 **Ring:** Elk Signet (Start)

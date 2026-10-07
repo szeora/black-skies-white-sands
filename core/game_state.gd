@@ -4,11 +4,6 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-signal run_started(save_data: SaveData)
-signal saved(entry: SaveEntry)
-
-# -------------------------------------------------------------------------------------------------
-
 const START: String = "res://core/library/start.tres"
 const VOCATIONS: Array[String] = ["warrior", "rogue", "wizard", "cleric"]
 const ARCHETYPES: Array[String] = ["barbarian", "gladiator", "knight", "paladin", "duelist",
@@ -26,9 +21,7 @@ const AUTOSAVE_GAP: float = 30.0
 var save_data: SaveData = null
 var battle_request: BattleRequest = null
 var result: BattleResult = null
-var doorway: StringName = &""
 
-var _crossing: bool = false
 var _last_autosave: int = -1
 
 # =================================================================================================
@@ -40,19 +33,26 @@ func start_run(run: SaveData) -> void:
 	save_data = run
 	battle_request = null
 	result = null
-	run_started.emit(save_data)
 	pass
 
-# Records the encounter to fight, where on the map the party met it, and where everyone stood.
+# Records the encounter to fight, where on the map the party met it and where everyone stood,
+# with the run's party, bag and difficulty, as the request the host hands its Battle.
 func start_battle(encounter: Encounter, key: StringName, at: Vector2,
 		ally_spots: PackedVector3Array = PackedVector3Array(),
 		foe_spots: PackedVector3Array = PackedVector3Array()) -> void:
 	battle_request = BattleRequest.against(encounter, key, save_data.encounters_cleared.size())
 	battle_request.ally_spots = ally_spots
 	battle_request.foe_spots = foe_spots
+	battle_request.party = save_data.party()
+	battle_request.inventory = save_data.inventory
+	battle_request.permadeath = save_data.difficulty == SaveData.Difficulty.DUSK
 	save_data.world_position = at
 	save_data.in_world = true
 	pass
+
+# Whether a fight is staged now, from the moment it is met until its result is folded in.
+func in_battle() -> bool:
+	return battle_request != null
 
 # Folds a finished battle's result into the run and clears the request.
 func finish_battle(tale: BattleResult) -> void:
@@ -83,7 +83,7 @@ func new_run() -> SaveData:
 # Whether the run may be saved now: one is live and still going, no fight is staged, no scene
 # is loading, and the party stands somewhere a save can name.
 func can_save() -> bool:
-	return save_data != null and not save_data.is_over and battle_request == null \
+	return save_data != null and not save_data.is_over and not in_battle() \
 			and not SceneManager.busy() and not place_name().is_empty()
 
 # Writes the live run as a new save of its journey, of a kind, with a picture of the moment;
@@ -92,10 +92,7 @@ func save_game(kind: SaveEntry.Kind = SaveEntry.Kind.MANUAL,
 		picture: Image = null) -> SaveEntry:
 	if save_data == null:
 		return null
-	var entry: SaveEntry = SaveManager.save(save_data, kind, place_name(), picture)
-	if entry != null:
-		saved.emit(entry)
-	return entry
+	return SaveManager.save(save_data, kind, place_name(), picture)
 
 # A quick save of the live run, with a picture of the screen, when it may be saved at all.
 func quick_save() -> SaveEntry:
@@ -138,19 +135,13 @@ func end_journey() -> void:
 	SaveManager.end_journey(save_data.journey)
 	pass
 
-# Walks the party into another area (the tower, the world, a floor), saving on its own once they
-# arrive there.
-func cross_to(path: String) -> void:
-	_crossing = true
-	SceneManager.go_to(path)
-	pass
-
 # Where the party stands, the way a save names it: the scene's own word for it (`place()`), or the
 # tower for a run not yet out in the world; empty where a save cannot be made.
 func place_name() -> String:
-	var scene: Node = get_tree().current_scene if is_inside_tree() else null
-	if scene != null and scene.has_method(&"place"):
-		return str(scene.call(&"place"))
+	var area: ExplorationArea = get_tree().current_scene as ExplorationArea \
+			if is_inside_tree() else null
+	if area != null:
+		return area.place()
 	return tr(TOWER_PLACE) if save_data != null and not save_data.in_world else ""
 
 # Every authored tower floor.
@@ -227,10 +218,9 @@ func rest() -> void:
 # HOOKS
 # =================================================================================================
 
-# Keeps counting play time under the pause menu too, and saves on arriving across an area.
+# Keeps counting play time under the pause menu too.
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	SceneManager.arrived.connect(_on_arrived)
 	pass
 
 # Counts the time played while the party stands somewhere a save can name (paused or not).
@@ -245,11 +235,4 @@ func _process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Saves on its own once a walk across into another area has arrived (cross_to()).
-func _on_arrived(_path: String) -> void:
-	if not _crossing:
-		return
-	_crossing = false
-	autosave(true)
-	pass
 

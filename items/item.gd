@@ -21,6 +21,21 @@ static func of(what: Article, at: int = 1, many: int = 1) -> Item:
 	made.count = many
 	return made
 
+# The stack as a save keeps it: its article's key (SaveKeys), its tier and its count.
+func packed() -> Dictionary:
+	return {"article": SaveKeys.key_of(article), "tier": tier, "count": count}
+
+# A stack from what a save kept of it, or null when it is not one or its article is gone.
+static func unpacked(raw: Variant) -> Item:
+	if not raw is Dictionary:
+		return null
+	var entry: Dictionary = raw as Dictionary
+	var what: Article = SaveKeys.find(SaveKeys.Kind.ARTICLE, str(entry.get("article", ""))) \
+			as Article
+	if what == null:
+		return null
+	return Item.of(what, int(entry.get("tier", 1)), int(entry.get("count", 1)))
+
 # -------------------------------------------------------------------------------------------------
 
 # Which equipment slot this fills, from the article under it.

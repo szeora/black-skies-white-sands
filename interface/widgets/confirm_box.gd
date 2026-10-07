@@ -10,10 +10,6 @@ extends Control
 # ELEMENTS
 # =================================================================================================
 
-signal answered(yes: bool)
-
-# -------------------------------------------------------------------------------------------------
-
 @onready var question: Label = %Question
 @onready var detail: Label = %Detail
 @onready var agree: Button = %Agree
@@ -93,7 +89,6 @@ func _answer(yes: bool) -> void:
 	_on_yes = Callable()
 	if is_instance_valid(_came_from) and _came_from.is_visible_in_tree():
 		_came_from.grab_focus()
-	answered.emit(yes)
 	if yes and then.is_valid():
 		then.call()
 	pass

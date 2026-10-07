@@ -73,30 +73,21 @@ mouse_filter = 2
 theme = ExtResource("3_sand")
 theme_type_variation = &"Plate"
 
-[node name="Row" type="HBoxContainer" parent="Root/Plates/Plate"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Face" type="TextureRect" parent="Root/Plates/Plate/Row"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 72)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Names" type="VBoxContainer" parent="Root/Plates/Plate/Row"]
+[node name="Names" type="VBoxContainer" parent="Root/Plates/Plate"]
 layout_mode = 2
 alignment = 1
 
-[node name="Called" type="Label" parent="Root/Plates/Plate/Row/Names"]
+[node name="Called" type="Label" parent="Root/Plates/Plate/Names"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Name"
+horizontal_alignment = 1
 
-[node name="Epithet" type="Label" parent="Root/Plates/Plate/Row/Names"]
+[node name="Epithet" type="Label" parent="Root/Plates/Plate/Names"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Caption"
+horizontal_alignment = 1
 
 [node name="Box" type="PanelContainer" parent="Root"]
 layout_mode = 1
@@ -120,7 +111,30 @@ size_flags_vertical = 1
 autowrap_mode = 3
 theme_type_variation = &"Speech"
 
-[node name="Hint" type="Label" parent="Root"]
+[node name="Ride" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_top = 40.0
+offset_right = 200.0
+offset_bottom = 96.0
+grow_horizontal = 2
+mouse_filter = 2
+theme = ExtResource("3_sand")
+theme_type_variation = &"Plate"
+
+[node name="Passing" type="Label" parent="Root/Ride"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Name"
+horizontal_alignment = 1
+
+[node name="Keys" type="HBoxContainer" parent="Root"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
@@ -132,7 +146,6 @@ offset_top = -48.0
 offset_right = 480.0
 offset_bottom = -20.0
 grow_horizontal = 2
-horizontal_alignment = 2
-text = "E or click to continue    Backspace to leave"
-theme_type_variation = &"Note"
+mouse_filter = 2
+alignment = 2
 

@@ -139,6 +139,11 @@ game on the web returns words, not pictures: image galleries come back empty and
 blog hosts often refuse the fetch, so what is said about its look rests on memory and should be
 reported as such.
 
+**Paint a shader term flat to see whether it reaches the screen.** A volcano's ash looked
+unapplied in every shot; setting its albedo to pure red times its share for one shot showed it
+was there all along, a 0.05 albedo under a bright moon tone-mapping to mid-grey. One flat-colour
+shot settles "is this term on" faster than any reading of the code.
+
 **A layout check that passes is not a picture.** "The leader stands at the edge and nobody covers
 them" passed while the screenshot showed the whole party down a slope behind a rock. Take the
 screenshot before trusting a check about what the player sees, then write what it showed to be
@@ -169,6 +174,9 @@ ground level under every body).
   own pause (a lost controller, a key reaching the window while the user works on the machine)
   stops the world, so nothing moved and nothing streamed. Look at a screenshot from the run, and
   have the measuring probe close the pause menu every frame.
+- **A timing check failing may be the user's open editor**: with the editor showing the world
+  scene, one probe's shore field took 0.5 s in one run and 2 s in the next. `pgrep -fl Godot`
+  shows an editor (`-e`) before a timing failure is called a regression; say which it was.
 - **A windowed A/B on a shared machine drifts by a few percent between runs** (26.7 to 28.5 ms for
   the same build). Take two samples of each side and interleave them before calling a difference.
 - **Time graphics options against each other in one run, interleaved over rounds**: each trial

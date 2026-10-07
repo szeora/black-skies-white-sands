@@ -105,10 +105,6 @@ func sees(point: Vector3) -> bool:
 	var facing: Vector3 = Vector3(-sin(_heading), 0.0, -cos(_heading))
 	return facing.angle_to(way.normalized()) <= deg_to_rad(sight_angle) * 0.5
 
-# Whether the pack is lying in wait as rocks, and so shows nowhere on the map.
-func lurking() -> bool:
-	return mood == Mood.DORMANT or mood == Mood.ROUSING
-
 # Where each foe stands, in the encounter's order (its Nightmares, then its villains), which is
 # where each walks on to the battlefield from.
 func spots() -> PackedVector3Array:
@@ -134,16 +130,6 @@ func calm() -> void:
 	mood = Mood.RETURN
 	_unseen = 0.0
 	pass
-
-# Fades every figure together.
-func set_alpha(alpha: float) -> void:
-	for figure: Avatar in figures:
-		figure.set_alpha(alpha)
-	pass
-
-# How faded the pack is, 1.0 being solid.
-func faded() -> float:
-	return figures[0].faded() if not figures.is_empty() else 1.0
 
 # =================================================================================================
 # HOOKS

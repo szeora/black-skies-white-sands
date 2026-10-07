@@ -8,14 +8,15 @@ extends Camera3D
 # them sight it, the aimed one straight ahead; right behind an ally running in to strike, and
 # behind what a ranged action looses as it flies (`chase()`); over the shoulder of whoever acts
 # while an action plays; in front of an acting foe with the party still in view; out wide for the
-# walk-on and the victory. It leans toward whatever is aimed at, pushes in on a fall and shakes
-# on a critical.
+# walk-on; and, once the fight is over, in front of the winners, low and drifting slowly round
+# them while they strike their poses. It leans toward whatever is aimed at, pushes in on a fall
+# and shakes on a critical.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-enum Shot { FIELD, SHOULDER }
+enum Shot { FIELD, SHOULDER, VICTORY }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -34,6 +35,14 @@ const PUNCH_TIME: float = 0.5
 const PUNCH_SHARE: float = 0.35
 const GROUND_CLEARANCE: float = 1.0
 const BODY_HALF: float = 0.5
+const VICTORY_MARGIN: float = 1.5
+const VICTORY_NEAREST: float = 4.0
+const VICTORY_FARTHEST: float = 14.0
+const VICTORY_HIGH: float = 1.5
+const VICTORY_AIM: float = 1.0
+const VICTORY_ASIDE: float = 0.3
+const VICTORY_DRIFT: float = 0.25
+const VICTORY_SETTLE: float = 4.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -102,6 +111,10 @@ var _room_key: int = 0
 var _chased: Node3D = null
 var _chase_at: Vector3 = Vector3.INF
 var _chase_way: Vector3 = Vector3.FORWARD
+var _rally: Vector3 = Vector3.ZERO
+var _rally_way: Vector3 = Vector3.FORWARD
+var _rally_reach: float = VICTORY_NEAREST
+var _rally_clock: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -194,6 +207,41 @@ func frame_field(at: Vector3 = Vector3.ZERO) -> void:
 	focus = Vector3(at.x, 0.0, at.z)
 	pass
 
+# Cuts to the closing shot of a fight: in front of where the winners gather (`spots`, their feet
+# in the world, facing `facing`, the way their line faces), as far out as frames them all with
+# room either side, a little aside and a little above them, looking at their middles; it then
+# drifts slowly round them. Framed on where they gather, not on where the last blow left them, so
+# a winner still walking there walks into the shot rather than out of it. Returns where the
+# camera sits, in the world, for them to turn and face.
+func frame_victory(spots: PackedVector3Array, facing: Vector3) -> Vector3:
+	var stage: Node3D = _stage()
+	if spots.is_empty() or stage == null:
+		frame_field()
+		return global_position
+	var middle: Vector3 = Vector3.ZERO
+	for at: Vector3 in spots:
+		middle += _local(at)
+	middle /= float(spots.size())
+	var way: Vector3 = _flat(stage.global_basis.inverse() * facing)
+	_rally_way = way.normalized() if way.length() > 0.01 else Vector3.RIGHT
+	var across: Vector3 = _rally_way.cross(Vector3.UP)
+	var half: float = 0.0
+	for at: Vector3 in spots:
+		half = maxf(half, absf((_local(at) - middle).dot(across)))
+	var view: Vector2 = get_viewport().get_visible_rect().size if is_inside_tree() \
+			else Vector2(16.0, 9.0)
+	var wide: float = atan(tan(deg_to_rad(fov) * 0.5) * view.x / maxf(view.y, 1.0))
+	_rally = middle
+	_rally_reach = clampf((half + VICTORY_MARGIN) / tan(wide), VICTORY_NEAREST,
+			VICTORY_FARTHEST)
+	_rally_clock = 0.0
+	shot = Shot.VICTORY
+	subject = null
+	toward = Vector3.INF
+	chase(null)
+	snap()
+	return stage.to_global(_victory_shot()[0])
+
 # Pushes the shot in toward a point for a moment, which is what a kill gets.
 func punch(point: Vector3, time: float = PUNCH_TIME) -> void:
 	if not point.is_finite():
@@ -226,6 +274,7 @@ func _process(delta: float) -> void:
 	_aim = _aim.lerp(goal[1], glide)
 	_power = maxf(_power - SHAKE_FALL * delta, 0.0)
 	_punch = maxf(_punch - delta, 0.0)
+	_rally_clock += delta
 	_clock += delta * SHAKE_RATE
 	_place()
 	pass
@@ -239,6 +288,8 @@ func _process(delta: float) -> void:
 func _goal() -> PackedVector3Array:
 	if chasing():
 		return _chase_shot()
+	if shot == Shot.VICTORY:
+		return _victory_shot()
 	if aiming and _over_ally():
 		return _aim_shot()
 	if _making_room():
@@ -271,6 +322,18 @@ func _chase_shot() -> PackedVector3Array:
 	if body:
 		seat += _chase_way.cross(Vector3.UP) * chase_side
 	return PackedVector3Array([seat, Vector3(at.x, at.y + (aim_chest if body else 0.0), at.z)])
+
+# The closing shot: `_rally_reach` out in front of the winners and `VICTORY_ASIDE` of it to one
+# side, `VICTORY_HIGH` over their feet, looking `VICTORY_AIM` over them; it swings round them by
+# up to `VICTORY_DRIFT` of a radian, easing to a stop over `VICTORY_SETTLE` seconds, so the shot is
+# never quite still.
+func _victory_shot() -> PackedVector3Array:
+	var swing: float = VICTORY_DRIFT * (1.0 - exp(-_rally_clock / VICTORY_SETTLE)) \
+			- VICTORY_DRIFT * 0.5
+	var way: Vector3 = (_rally_way + _rally_way.cross(Vector3.UP) * VICTORY_ASIDE) \
+			.normalized().rotated(Vector3.UP, swing)
+	var seat: Vector3 = _rally + way * _rally_reach + Vector3.UP * VICTORY_HIGH
+	return PackedVector3Array([seat, _rally + Vector3.UP * VICTORY_AIM])
 
 # The shot while an ally aims: `aim_back` behind them, `aim_side` to their right and `aim_high`
 # up, looking straight at the chest of whatever they aim at, so it stands in the middle of the
@@ -442,13 +505,18 @@ func _local(point: Vector3) -> Vector3:
 	var stage: Node3D = _stage()
 	return stage.to_local(point) if stage != null else point
 
-# Puts the camera at its eased seat with the shake applied, never under the ground, looking at
-# its eased aim. A fight on the dunes can put a seat inside a rise behind the party.
+# Puts the camera at its eased seat with the shake applied, never under the ground nor under
+# any water there, looking at its eased aim. A fight on the dunes can put a seat inside a rise
+# behind the party, or out over a pool beside it.
 func _place() -> void:
 	var shake: Vector3 = Vector3(sin(_clock * 1.7), cos(_clock * 2.3), sin(_clock * 1.3)) * _power
 	position = _eye + shake
 	if is_inside_tree():
 		var floor_height: float = GroundRay.point_below(get_world_3d(), global_position).y
+		var water: Vector2 = WaterBody.deepest_at(get_tree(), global_position.x,
+				global_position.z)
+		if water.y > 0.0:
+			floor_height = maxf(floor_height, water.x)
 		if global_position.y < floor_height + GROUND_CLEARANCE:
 			global_position.y = floor_height + GROUND_CLEARANCE
 	var stage: Node3D = _stage()

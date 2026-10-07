@@ -48,10 +48,6 @@ static func rolled(strong: int, deft: int, sharp: int, deep: int) -> Attributes:
 	made.psyche = deep
 	return made
 
-# Whether an attribute is one of the body's two rather than the mind's.
-static func physical(kind: Kind) -> bool:
-	return kind == Kind.STRENGTH or kind == Kind.DEXTERITY
-
 # -------------------------------------------------------------------------------------------------
 
 # One score by its kind.

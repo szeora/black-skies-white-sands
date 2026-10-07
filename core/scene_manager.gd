@@ -4,14 +4,8 @@ extends CanvasLayer
 # ELEMENTS
 # =================================================================================================
 
-signal arrived(path: String)
-
-# -------------------------------------------------------------------------------------------------
-
 const TITLE: String = "res://interface/screens/title.tscn"
 const WORLD: String = "res://world/overworld.tscn"
-const TOWER: String = "res://world/tower/tower.tscn"
-const LOFT: String = "res://world/tower/loft.tscn"
 
 const FADE_TIME: float = 0.25
 const LOADING: String = "Loading…"
@@ -56,8 +50,6 @@ func go_to(path: String) -> void:
 	loading.hide()
 	await _dim(0.0)
 	_busy = false
-	if error == OK:
-		arrived.emit(path)
 	pass
 
 # Fades out, runs a callable that rearranges the current scene, and fades back in.

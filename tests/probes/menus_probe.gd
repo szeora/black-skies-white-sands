@@ -990,10 +990,6 @@ func _check_quit_and_map() -> void:
 			and PauseMenu.toast_words.text == "Quick saved." and not quick.place.is_empty(),
 			"the quick save key saves from the world, saying so, with where the party stands: %s"
 			% (quick.place if quick != null else "nothing"))
-	GameState._crossing = true
-	GameState._on_arrived(SceneManager.WORLD)
-	_expect(SaveManager.latest(journey, SaveEntry.Kind.AUTO) != null,
-			"and arriving across an area saves on its own")
 	SaveManager.delete_journey(journey)
 	pass
 
@@ -1232,8 +1228,10 @@ func _check_hud() -> void:
 	for box: Node in hud.glossary.get_children():
 		boxes.append((box.find_children("*", "Label", true, false)[0] as Label).text)
 	var room: float = maxf(hud.column.get_combined_minimum_size().y, BattleHud.GLOSSARY_LEAST)
-	_expect(hud.glossary.visible and ", ".join(boxes).contains("Empowered")
-			and ", ".join(boxes).contains("Dexterity")
+	var leans: bool = false
+	for score: String in ["Strength", "Dexterity", "Intellect", "Psyche"]:
+		leans = leans or boxes.has(score)
+	_expect(hud.glossary.visible and ", ".join(boxes).contains("Empowered") and leans
 			and hud.glossary.get_combined_minimum_size().y <= room + 1.0,
 			"the keywords of the card looked at explained beside the page, as many as its room "
 			+ "holds, the pools last: %s" % ", ".join(boxes))
@@ -1380,6 +1378,9 @@ func _check_hud() -> void:
 	await _frames(2)
 	var on_pad: String = ((hud.entries.get_child(0) as ActionCard).find_children("*", "Label",
 			true, false)[0] as Label).text
+	_expect(_stale_keys().is_empty() and hud.done.prompt == Settings.hint_for(&"end_turn"),
+			"every key on a pill and every key on a button names itself again for the controller, "
+			+ "with no screen asking it to: %s" % [_stale_keys()])
 	Input.parse_input_event(key)
 	await _frames(2)
 	var on_keys: String = ((hud.entries.get_child(0) as ActionCard).find_children("*", "Label",
@@ -1526,6 +1527,25 @@ func _press(action: StringName) -> void:
 	lift.action = action
 	Input.parse_input_event(lift)
 	pass
+
+# Every key in the tree, on a pill or on a button, that does not name what presses its action on
+# the device in hand.
+func _stale_keys() -> PackedStringArray:
+	var stale: PackedStringArray = []
+	for node: Node in get_tree().root.find_children("*", "Label", true, false):
+		var cap: KeyCap = node as KeyCap
+		if cap == null:
+			continue
+		var fresh: KeyCap = KeyCap.naming(cap.action, cap.pad_action, cap.keys_text)
+		if cap.text != fresh.text:
+			stale.append("%s '%s'" % [cap.action, cap.text])
+		fresh.free()
+	for node: Node in get_tree().root.find_children("*", "Button", true, false):
+		var button: PromptButton = node as PromptButton
+		if button != null and not button.action.is_empty() \
+				and button.prompt != Settings.hint_for(button.action):
+			stale.append("%s '%s'" % [button.action, button.prompt])
+	return stale
 
 # Waits a number of frames.
 func _frames(count: int) -> void:

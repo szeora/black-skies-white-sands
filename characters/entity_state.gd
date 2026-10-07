@@ -20,6 +20,7 @@ var worn: Dictionary[Condition, int] = {}
 var fresh: Array[Condition] = []
 var layers: Dictionary[Condition, Entity] = {}
 var down: bool = false
+var fell_to: Attributes.Kind = Attributes.Kind.STRENGTH
 var mounted: bool = false
 var mount_life: int = 0
 var charged: bool = false

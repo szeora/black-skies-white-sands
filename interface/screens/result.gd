@@ -1,6 +1,14 @@
 class_name ResultScreen
 extends CanvasLayer
 
+# The close of a fight, laid over its closing shot (Battle.hail(): the camera in front of the
+# winners as they strike their poses). The verdict stands large across the top with how the
+# fight went under it, written out letter by letter; at the foot a board says what it gave and
+# what it took — the party's experience filling its bar, rolling over into each level it
+# reaches, the Sora and the spoils, the scars and the losses — with the key that moves on in a
+# row of its own, so nothing the board says can ever run under it. A press while the bar fills
+# finishes it; the next moves on.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -9,48 +17,179 @@ signal moved_on()
 
 # -------------------------------------------------------------------------------------------------
 
+const REVEAL_TIME: float = 0.5
+const BOARD_DELAY: float = 0.25
+const FILL_DELAY: float = 0.75
+const FILL_TIME: float = 1.5
+const SEPARATOR: String = "   ·   "
+
+# -------------------------------------------------------------------------------------------------
+
+@onready var root: Control = %Root
+@onready var head: VBoxContainer = %Head
 @onready var verdict: Label = %Verdict
-@onready var lines: Label = %Lines
-@onready var onward: Button = %Onward
+@onready var summary: Label = %Summary
+@onready var board: PanelContainer = %Board
+@onready var level_row: HBoxContainer = %Level
+@onready var rank: Label = %Rank
+@onready var gained: Label = %Gained
+@onready var bar: ProgressBar = %Bar
+@onready var rise: Label = %Rise
+@onready var rule: HSeparator = %Rule
+@onready var spoils: Label = %Spoils
+@onready var tolls: Label = %Tolls
+@onready var onward: PromptButton = %Onward
+
+var result: BattleResult = null
+
+var _shown_level: int = 0
+var _fill: Tween = null
+var _opened: int = -1
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Fills the result screen from a finished battle and shows it.
-func show_result(result: BattleResult) -> void:
-	AudioManager.play_sound(&"won" if result.won else &"fell")
-	verdict.text = tr("Game Over") if result.perished \
-			else tr("Victory") if result.won else tr("Defeat")
-	var rows: PackedStringArray = [
-		tr("Rounds  %d") % result.rounds,
-		tr("Sora  +%d") % result.currency,
-		tr("Enemies down  %d") % result.slain,
-		tr("Fallen  %d") % result.lost,
-		tr("Returning  %s") % (", ".join(result.survivors) if result.survivors.size() > 0
-				else tr("none")),
-		"",
-	]
-	rows.append_array(result.goals)
-	rows.append_array(result.scars)
-	for one: Character in result.lost_forever:
-		rows.append(tr("%s is gone for good") % one.display_name)
-	if result.banished:
-		rows.append(tr("The Dreamer wakes at the tower"))
-	if result.perished:
-		rows.append(tr("The Dreamer is dead. This journey is over."))
-	lines.text = "\n".join(rows)
-	onward.text = tr("Return to the title") if result.perished else tr("Continue")
+# Fills the screen from a finished battle and brings it in: the verdict, then the board, then
+# the experience filling its bar.
+func show_result(tale: BattleResult) -> void:
+	result = tale
+	AudioManager.play_sound(&"won" if tale.won else &"fell")
+	verdict.text = tr("Game Over") if tale.perished \
+			else tr("Victory") if tale.won else tr("Defeat")
+	summary.text = _summary(tale)
+	var growing: bool = tale.experience_before >= 0
+	level_row.visible = growing
+	bar.visible = growing
+	rise.hide()
+	_shown_level = 0
+	if growing:
+		_show_experience(float(tale.experience_before))
+	_fill_spoils(tale)
+	_fill_tolls(tale)
+	rule.visible = growing and (spoils.visible or tolls.visible)
+	_name_key()
+	_opened = Engine.get_process_frames()
 	show()
+	_reveal(growing)
+	pass
+
+# Whether the experience is still filling its bar.
+func filling() -> bool:
+	return _fill != null and _fill.is_valid() and _fill.is_running()
+
+# Finishes the fill at once, every level it reaches announced.
+func finish_fill() -> void:
+	if _fill != null and _fill.is_valid():
+		_fill.kill()
+	_fill = null
+	if result != null and result.experience_before >= 0:
+		_show_experience(float(result.experience_before + result.experience))
 	pass
 
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Starts hidden and wires its button. Keeps its focus alive (FocusKeeper).
+# Starts hidden, and moves on when its key or its button is pressed.
 func _ready() -> void:
-	FocusKeeper.watch(%Shade)
 	hide()
-	onward.pressed.connect(func() -> void: moved_on.emit())
+	onward.pressed.connect(_on_onward)
+	pass
+
+# Interact, accept or the battle's confirm press the button; ignored on the frame it opened.
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or Engine.get_process_frames() == _opened:
+		return
+	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept") \
+			or event.is_action_pressed(&"battle_confirm"):
+		get_viewport().set_input_as_handled()
+		onward.pressed.emit()
+	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# How the fight went, in one line: its rounds, the foes put down, and how many of the party fell.
+func _summary(tale: BattleResult) -> String:
+	var parts: PackedStringArray = [tr_n("%d round", "%d rounds", tale.rounds) % tale.rounds,
+			tr_n("%d foe down", "%d foes down", tale.slain) % tale.slain]
+	if tale.lost > 0:
+		parts.append(tr("%d of the party fell") % tale.lost)
+	return SEPARATOR.join(parts)
+
+# What a win brought home: the Sora, then every spoil by name; nothing for a loss.
+func _fill_spoils(tale: BattleResult) -> void:
+	var parts: PackedStringArray = []
+	if tale.won:
+		parts.append(tr("+%d Sora") % tale.currency)
+		for spoil: Item in tale.loot:
+			parts.append(spoil.title())
+	spoils.text = SEPARATOR.join(parts)
+	spoils.visible = not parts.is_empty()
+	pass
+
+# What the fight cost: every scar, everyone lost for good, and what became of the Dreamer.
+func _fill_tolls(tale: BattleResult) -> void:
+	var lines: PackedStringArray = tale.scars.duplicate()
+	for one: Character in tale.lost_forever:
+		lines.append(tr("%s is gone for good") % one.display_name)
+	if tale.banished:
+		lines.append(tr("The Dreamer wakes at the tower"))
+	if tale.perished:
+		lines.append(tr("The Dreamer is dead. This journey is over."))
+	tolls.text = "\n".join(lines)
+	tolls.visible = not lines.is_empty()
+	pass
+
+# Names the key that moves on, and where it leads.
+func _name_key() -> void:
+	onward.name_key(&"interact", tr("Return to the title")
+			if result != null and result.perished else tr("Continue"))
+	pass
+
+# Shows the party's experience at a sum on its way up: the level it buys, how far into the next
+# its bar stands (full at the last level), and what the fight has added so far; a level reached
+# on the way is heard and announced.
+func _show_experience(points: float) -> void:
+	var whole: int = floori(points)
+	var level: int = SaveData.level_for(whole)
+	bar.max_value = float(SaveData.step_after(level))
+	bar.value = bar.max_value if level >= Character.LEVEL_CAP \
+			else float(SaveData.toward_for(whole))
+	rank.text = tr("Party level %d") % level
+	gained.text = tr("+%d experience") % (whole - result.experience_before)
+	if _shown_level > 0 and level > _shown_level:
+		AudioManager.play_press(&"raise")
+		rise.text = tr("Level %d reached: take it on the Party page") % level
+		rise.show()
+	_shown_level = level
+	pass
+
+# Brings the screen in: the verdict written out as the heading fades in, the board after it,
+# and the experience filling its bar once both are up.
+func _reveal(growing: bool) -> void:
+	head.modulate.a = 0.0
+	board.modulate.a = 0.0
+	verdict.visible_ratio = 0.0
+	var show_in: Tween = create_tween()
+	show_in.tween_property(head, "modulate:a", 1.0, REVEAL_TIME)
+	show_in.parallel().tween_property(verdict, "visible_ratio", 1.0, REVEAL_TIME)
+	show_in.tween_property(board, "modulate:a", 1.0, REVEAL_TIME).set_delay(BOARD_DELAY)
+	if not growing:
+		return
+	_fill = create_tween()
+	_fill.tween_interval(REVEAL_TIME + BOARD_DELAY + FILL_DELAY)
+	_fill.tween_method(_show_experience, float(result.experience_before),
+			float(result.experience_before + result.experience), FILL_TIME) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	pass
+
+# The button pressed: a fill still running is finished first; otherwise the screen moves on.
+func _on_onward() -> void:
+	if filling():
+		finish_fill()
+		return
+	moved_on.emit()
 	pass

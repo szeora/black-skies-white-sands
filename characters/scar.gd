@@ -21,10 +21,6 @@ static func taken(called: String, on: Attributes.Kind) -> Scar:
 
 # -------------------------------------------------------------------------------------------------
 
-# Whether this scar is on the mind rather than the body.
-func metaphysical() -> bool:
-	return not Attributes.physical(attribute)
-
 # What this scar costs, as one point off its attribute.
 func toll() -> Attributes:
 	return Attributes.new().shifted(attribute, -1)

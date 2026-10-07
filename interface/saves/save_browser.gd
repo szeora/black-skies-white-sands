@@ -92,7 +92,6 @@ func _ready() -> void:
 	back_key.pressed.connect(func() -> void: backed.emit())
 	back_key.visible = offers_back
 	AudioManager.give_sound(back_key, &"back")
-	Settings.device_changed.connect(func(_pad: bool) -> void: _name_keys())
 	pass
 
 # The delete key asks to delete the save or the journey in focus.
@@ -189,7 +188,6 @@ func _build_saves() -> void:
 	heading.text = leader
 	if live:
 		var fresh: Button = Button.new()
-		fresh.theme_type_variation = &"Square"
 		fresh.text = tr("New Save")
 		fresh.custom_minimum_size = Vector2(0.0, JOURNEY_HIGH * 0.5)
 		fresh.focus_mode = Control.FOCUS_ALL
@@ -209,7 +207,7 @@ func _build_saves() -> void:
 	for journey: String in _journey_pips:
 		var pip: Button = _journey_pips[journey]
 		pip.focus_neighbor_right = pip.get_path_to(first) if first != null else NodePath(".")
-	if GameState.battle_request != null and saving:
+	if GameState.in_battle() and saving:
 		note.text = tr(FIGHT_NOTE)
 	elif not listed.is_empty() and listed[0].ended:
 		note.text = tr(ENDED_NOTE)
@@ -299,11 +297,11 @@ func _first_entry() -> Button:
 			return pip
 	return null
 
-# Names the keys along the foot for the device in hand.
+# Names the keys along the foot, which keep themselves named for the device in hand.
 func _name_keys() -> void:
-	load_key.say(Settings.hint_for(&"ui_accept"), tr("Load"))
-	delete_key.say(Settings.hint_for(&"feature"), tr("Delete"))
-	back_key.say(Settings.hint_for(&"cancel"), tr("Back"))
+	load_key.name_key(&"ui_accept", tr("Load"))
+	delete_key.name_key(&"feature", tr("Delete"))
+	back_key.name_key(&"cancel", tr("Back"))
 	pass
 
 # -------------------------------------------------------------------------------------------------
@@ -327,7 +325,7 @@ func _on_new_save() -> void:
 
 # Loads a save on its press, asking first over a run in play.
 func _on_entry(entry: SaveEntry) -> void:
-	if not entry.playable() or (saving and GameState.battle_request != null):
+	if not entry.playable() or (saving and GameState.in_battle()):
 		AudioManager.play_press(&"refuse")
 		return
 	if saving and GameState.save_data != null:

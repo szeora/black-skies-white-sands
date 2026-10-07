@@ -7,7 +7,10 @@ extends CharacterBody3D
 
 const TURN_RATE: float = 12.0
 const STIR: float = 0.25
+const TURN_FROM: float = 0.75
 const FALL: float = 24.0
+const STAIRS_LIFT: float = 0.3
+const STAIRS_DROP: float = 0.6
 const SNAP: float = 0.5
 const STRIDE: float = 2.0
 const FOOT_REACH: float = 24.0
@@ -29,7 +32,7 @@ const FLOAT_DEPTH: float = 0.4
 const FLOAT_GRIP: float = 4.0
 const FLOAT_RATE: float = 4.0
 const LOOK_AHEAD: float = 0.75
-const JUMP_SPEED: float = 8.0
+const JUMP_SPEED: float = 9.0
 const AIR_GRIP: float = 0.35
 const DASH_SPEED: float = 16.0
 const DASH_TIME: float = 0.25
@@ -75,6 +78,7 @@ var steed: Beast = null
 var guise: Shape = null
 var mount_kept: Beast = null
 var shape_kept: Shape = null
+var indoors: bool = false
 
 var _tread: float = 0.0
 var _treads: int = 0
@@ -96,16 +100,17 @@ var _glance_clock: float = 0.0
 # =================================================================================================
 
 # Says what this walker's archetypes give it to cross the world with (GAME.md, Archetypes): the
-# mount a Knight rides, which it starts on, and the shape a Druid may take, which it starts out
-# of. With neither it walks. Told the same again, it stays as it is: whoever got down from
-# their mount, or took their shape, is not put back by the trail re-forming after a fight.
+# mount a Knight rides, which it starts on (but indoors, where it is kept outside for later), and
+# the shape a Druid may take, which it starts out of. With neither it walks. Told the same again,
+# it stays as it is: whoever got down from their mount, or took their shape, is not put back by
+# the trail re-forming after a fight.
 func ways(mount: Beast, shape: Shape) -> void:
 	if mount == mount_kept and shape == shape_kept:
 		return
 	mount_kept = mount
 	shape_kept = shape
 	take_shape(null)
-	saddle(mount)
+	saddle(null if indoors else mount)
 	pass
 
 # Puts the walker on a mount, or back on its feet with none. Mounted it goes faster and jumps
@@ -118,6 +123,27 @@ func saddle(kind: Beast) -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
 	if shown != null:
 		shown.ride(kind)
+	pass
+
+# Climbs down from the mount over a time (Avatar.alight()), keeping it as theirs to get back on
+# later, and hands the mount over to whoever keeps it meanwhile; null when not riding.
+func alight(time: float) -> Creature:
+	if steed == null:
+		return null
+	steed = null
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	return shown.alight(time) if shown != null else null
+
+# Climbs onto a mount standing beside them over a time (Avatar.board()).
+func board(horse: Creature, time: float) -> void:
+	if horse == null:
+		return
+	steed = horse.beast
+	sliding = false
+	_dash_left = 0.0
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.board(horse, time)
 	pass
 
 # Whether the walker is on a mount.
@@ -149,13 +175,13 @@ static func flat(way: Vector3) -> Vector3:
 	return Vector3(way.x, 0.0, way.z)
 
 # Steers toward a wanted velocity with a grip (or, mounted, as a horse is reined), turns and
-# lays footfalls. On land and in the
-# shallows gravity holds it to the ground, the deeper the water the slower it wades, and a steep
-# climb or descent slows it; past chest deep it swims, floating at the surface at a swimmer's
-# pace, until the bottom rises under it again. In the air it keeps its way, steering only a
-# little; dashing, it bursts along its way, hanging in the air while it lasts; sliding, it runs on
-# down its way, pulled faster down a slope and slowed by the ground on the level. It never walks
-# into water deeper than its `wade_limit`.
+# lays footfalls. On land and in the shallows gravity holds it to the ground, the deeper the
+# water the slower it wades, and a steep climb or descent slows it (but never stairs, walked at
+# full pace and never slid down); past chest deep it swims, floating at the surface at a
+# swimmer's pace, until the bottom rises under it again. In the air it keeps its way, steering
+# only a little; dashing, it bursts along its way, hanging in the air while it lasts; sliding, it
+# runs on down its way, pulled faster down a slope and slowed by the ground on the level. It
+# never walks into water deeper than its `wade_limit`.
 func move(want: Vector3, grip: float, delta: float) -> void:
 	water = WaterBody.deepest_at(get_tree(), global_position.x, global_position.z)
 	_set_swimming(water.y > (SWIM_UNTIL if swimming else SWIM_FROM))
@@ -170,9 +196,11 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 		pace *= 1.0 if shaped() else SWIM_PACE
 	elif water.y > 0.0:
 		pace *= lerpf(1.0, WADE_SLOW, clampf(water.y / SWIM_FROM, 0.0, 1.0))
-	elif not sliding:
+	elif not sliding and not on_stairs():
 		pace *= lerpf(1.0, CLIMB_SLOW, smoothstep(CLIMB_FROM, 0.7, grade)) \
 				* lerpf(1.0, DESCENT_SLOW, smoothstep(CLIMB_FROM, 0.7, -grade))
+	if sliding and on_stairs():
+		stop_sliding()
 	var glide: Vector3 = Walker.flat(velocity).lerp(pace, minf(grip * delta
 			* (AIR_GRIP if airborne else 1.0), 1.0))
 	if riding() and not swimming and not airborne:
@@ -217,14 +245,16 @@ func jump() -> bool:
 
 # Bursts along a way (the way it faces, given none), on the ground or once in the air; on ground
 # that falls away along that way it drops into a slide instead, which carries it on down the
-# slope. Never while swimming, sliding, or too soon after the last one; whether it did.
+# slope (but on stairs it dashes: stairs are run and dashed, slopes slid). Never while swimming,
+# sliding, or too soon after the last one; whether it did.
 func dash(way: Vector3) -> bool:
 	if swimming or sliding or riding() or _dash_rest > 0.0 or (airborne and _air_dashed):
 		return false
 	var level: Vector3 = Walker.flat(way)
 	level = level.normalized() if level.length() > 0.01 else heading
 	_dash_rest = DASH_REST
-	if not airborne and is_on_floor() and _grade_along(level) < DASH_SLIDE_FROM:
+	if not airborne and is_on_floor() and _grade_along(level) < DASH_SLIDE_FROM \
+			and not on_stairs():
 		_begin_slide(level, maxf(Walker.flat(velocity).length(), DASH_SPEED * 0.5))
 		return true
 	_dash_way = level
@@ -241,10 +271,10 @@ func dashing() -> bool:
 	return _dash_left > 0.0
 
 # Starts a slide along the way it is going, a little faster than it was going, from the ground
-# only and never from a standstill; whether it did.
+# only, never on stairs and never from a standstill; whether it did.
 func slide() -> bool:
 	var moving: Vector3 = Walker.flat(velocity)
-	if sliding or airborne or swimming or riding() or not is_on_floor() \
+	if sliding or airborne or swimming or riding() or not is_on_floor() or on_stairs() \
 			or moving.length() < SLIDE_LEAST:
 		return false
 	_begin_slide(moving.normalized(), moving.length() * SLIDE_BOOST)
@@ -254,6 +284,21 @@ func slide() -> bool:
 # before letting go of the button ends it.
 func slide_age() -> float:
 	return _slide_age if sliding else 0.0
+
+# Whether it stands on built stone (the Tower's stairs, its stepped base, its floors) rather than
+# on the ground: what lies just under its feet is in the group `stone`. Rayed for, not read off
+# what it touched last step, since a walker standing still touches nothing.
+func on_stairs() -> bool:
+	if not is_on_floor():
+		return false
+	var from: Vector3 = global_position + Vector3.UP * STAIRS_LIFT
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
+			from + Vector3.DOWN * (STAIRS_LIFT + STAIRS_DROP))
+	query.collision_mask = FLOOR_MASK
+	query.exclude = [get_rid()]
+	var found: Node = get_world_3d().direct_space_state.intersect_ray(query).get("collider",
+			null) as Node
+	return found != null and found.is_in_group(TowerBuilding.STONE)
 
 # Ends a slide, getting up again.
 func stop_sliding() -> void:
@@ -507,10 +552,12 @@ func _held_back(want: Vector3) -> Vector3:
 		return Vector3.ZERO
 	return want
 
-# Eases the walker around to face the way it is actually moving.
+# Eases the walker around to face the way it is actually moving, once it moves at something like a
+# walk (`TURN_FROM`): never round to a shove from the crowd or a shuffle into place, which turn
+# every way in a moment and would set it twitching.
 func _turn(delta: float) -> void:
 	var motion: Vector3 = Walker.flat(velocity)
-	if motion.length() < STIR:
+	if motion.length() < TURN_FROM:
 		return
 	heading = motion.normalized()
 	var goal: float = atan2(-heading.x, -heading.z)
