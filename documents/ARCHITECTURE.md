@@ -2616,8 +2616,8 @@ and `sand.tres`, the same controls on sand. A part of the interface goes over on
 wearing that theme on its own node (`Widgets.set_sand()`), and everything inside it follows: an
 action card looked at, the turn order's actor, the party's lead card, Empower while it is on, a
 flip card's back, the roster portrait whose sheet is shown. A screen picks a look by its **type
-variation** — `Display`, `Heading`, `Name`, `Strong`, `Figure`, `Tally`, `Caption`, `Flavour`,
-`Detail`, `Note`, `KeyCap`, `TabOn`/`TabOff`, the bands over the world (`Hint`, `Banner`, `Round`,
+variation** — `Display`, `Heading`, `Name`, `Strong`, `Numeral`, `Count`, `Figure`, `Tally`,
+`Caption`, `Kicker`, `Flavour`, `Detail`, `Note`, `KeyCap`, `TabOn`/`TabOff`, the bands over the world (`Hint`, `Banner`, `Round`,
 `Alert`, `PlateName…`, `Intent…`, `FloatingText`), the plates (`Plate`, `Frame`, `Ledger`,
 `Chip`, `Log`, `PlateAimable`, `PlateAimed`), the buttons (`Card`, `Command`, `Pill`, `Choice`,
 `PocketOn`/`PocketOff`, `Cell`, `SlotEmpty`/`SlotWorn`, `Warned`, `Listening`, `Bare`) and
@@ -2629,6 +2629,67 @@ title lettering, which is sized to the window. The maker is run by hand
 under `interface/marks/` beside the white shapes (the disc, the chevron, the map's marker ring),
 and when it draws one anew it saves nothing and asks for an import first (a headless run cannot
 save a texture it made itself, and an embedded one errors on load).
+
+**The drawn layer** (the `[Visual]` pass, October 2026: Roberto found sky and sand clean but
+"too simple", a design system rather than an authored game, and asked for Deadlock's graphic
+confidence, Elden Ring's mythic weight and Clair Obscur's artistry without copying any of them
+or covering the interface in ornament). Sky and sand stay underneath, unchanged; over them the
+interface now draws, in line and flat tone only, **with the things the world already has: the
+twin crescent moons, the horizon, the Tower's axis, the four-pointed star**. Six parts, all
+reusable, none of them a picture anyone painted:
+
+- **The night's chart** (`SkyChart`, `interface/widgets/sky_chart.gd`) is what the black is
+  drawn on, so a large dark surface is never empty: the twin moons as the sky shows them (the
+  same two crescents, lit limbs facing, as `night_sky.gdshader` draws), large enough for a figure
+  to stand between; the one orbit that passes through all four of their tips, broken in two
+  places, ticked every 15°, turning once in ten minutes; the meridian through its middle; and
+  **one constellation, which belongs to whoever the chart is shown for** (`show_sign()`): five to
+  eight stars cast from a key (a Character's `id`), the same every time, the first and largest in
+  the Character's class colour, joined star to star by lines that draw themselves in half a
+  second whenever the sign changes. **The constellations are placeholders** (a hash decides
+  them) for Roberto to draw. It is one drawing for the whole game; a page gives it only where
+  its middle stands and how large the moons are, and where words stand in its middle (the pause
+  overlay's list) shows the orbit alone. Its inks are the theme's (`SkyChart.line`, `faint`,
+  `star`: moonlight at 16, 6 and 50 per cent), which keeps it under what is read.
+- **The hairline** (`Hairline`, `interface/widgets/hairline.gd`) is the open frame: a rule with
+  marked ends that stands where a box would (a four-pointed star where it sets out, a tick where
+  it stops, a ring where something joins it, nothing where it runs off an edge). It draws itself
+  from its start (`draw_in()`), and can carry a larger star that rides to wherever the focus is
+  (`ride_to()`), which is how a list's cursor travels instead of jumping: the spine beside the
+  pause overlay's list and beside the Party roster. `Widgets.section_head()` is a heading with
+  one running on from it. **A page stands on one**: the Party profile's horizon, which the
+  Character's name rests on, the model stands across and the tags sit under, as the title's
+  lettering is split at the world's own horizon.
+- **The slab** (`SkinMaker._slab()`): whatever is turned over as the one thing in focus stands a
+  little off its ground on a hard copy of itself, 6 px down and to the right in one flat colour
+  (`StyleBoxFlat`'s shadow at size 1, which follows a slant) — every focus plate, the pause
+  overlay's choice, and a portrait cell or a list row once it is on the sand. Depth with no
+  gradient and no glow. **The model has one too**: a flat copy of its own shape behind it
+  (`interface/silhouette.gdshader` over the bust's own picture, `DialogueBust.picture()`).
+- **The twin moons as the mark of the one thing chosen** (`interface/marks/moons.svg`, drawn by
+  the maker from the sky's own proportions): the cursor inside the pause overlay's choice, where
+  a plain disc stood when the sky had one moon.
+- **Type that does more**: `Numeral` (the slab's figures at 72, for a page's one large number: a
+  Character's level), `Count` (figures at 32) and `Kicker` (the slab in capitals, letterspaced 3,
+  in the second ink: the small word that names what stands beside or under it). A Character's
+  facts are set as figures rather than a paragraph: **every attribute stands over the pool it
+  feeds, the two joined by a stroke of the colour they share**, so the page shows the rule
+  (Strength over Life, Dexterity over Guard, Intellect over Power, Psyche over Essence) instead
+  of stating it. `SideLabel` (`interface/widgets/side_label.gd`) turns a word on its side for a
+  margin: each race's name beside its row of the roster.
+- **Motion that draws** (`Widgets.arrive()`, `Hairline.draw_in()`, `SkyChart.show_sign()`): a
+  page comes in in the order it is read, its rows fading in 30 ms apart, its lines drawing
+  themselves, the horizon last; nothing waits on it (every part takes the keys from the first
+  frame) and nothing loops but the chart's slow turn. **Reduce motion**, on the Accessibility
+  page (`Settings.reduce_motion`, which sets `Widgets.still`), brings everything in at once and
+  holds the chart still; the menus probe checks it.
+
+What this pass deliberately left out, each for a stated reason: gradient-filled surfaces and cut
+corners (Roberto refused both in-engine on 2 October); corner brackets, tick rulers round
+everything and rotated squares (the stock shapes of science-fiction and fantasy interfaces);
+gold; glows; texture laid over surfaces; an invented script (it would decide something about the
+world, which is his). The colour rule is unchanged: the frame carries none, and the only colour
+this layer adds is a Character's class colour on the first star of their constellation.
 
 **The shared parts** (`interface/widgets/`): `Pips` counts in shapes, filled and hollow, in the ink
 of its ground (Power, Essence); `MarkLine` is one line of what a unit carries; `Badge` is a disc in a colour with a letter, or the thing's own
@@ -2686,7 +2747,13 @@ pages as one large choice each (Party, Inventory, Journal, Map, System, `%Choice
 Title** and **Quit to Desktop**, each asking first (`ConfirmBox`, `interface/widgets/confirm_box.gd`:
 a question over a veil, the focus on staying, back answering no) and saying how long ago the
 journey was last saved; down the right, every marcher with their Life (`%Summary`), the world HUD's
-corner map and Sora standing over it. It moves through layers (`Layer`): the overlay; **a docked
+corner map and Sora standing over it. **Over the list the journey is named** (`%Journey`,
+`_name_journey()`): where the party stands, the Dreamer's name in the face a Character's name
+takes (the overlay's one large word), and its level, difficulty and time played; **behind the
+list the chart's orbit turns** (`%Chart`), and **a star rides the spine beside it to the choice
+in focus** (`%Spine`, `_ride_spine()`); the choice itself carries the twin moons. The overlay
+arrives choice by choice (`_arrive()`), and a page's name stands on a hairline that draws itself
+(`%DockRule`, `%PageRule`). It moves through layers (`Layer`): the overlay; **a docked
 page** — Party, Inventory, Journal (`MenuTab.docked`) — which takes the overlay's left side in
 place of the list, under its name (`%DockHeading`), **the world still running**; Party and
 Inventory **keep their right panel up all the while** (`MenuTab.keeps_panel`, Roberto, October
@@ -2724,7 +2791,7 @@ into the list.
 
 | Page | Shows |
 | --- | --- |
-| **Party** (docked) | **The keys walk the portraits on the left**, the world running on, and the right panel shows all the while the **profile** of whoever's portrait holds the focus, the way Deadlock shows a hero (Roberto's reference, October 2026): their own model, large and close, **standing out of the panel's frame** in their lingering pose (`Figure`, a `DialogueBust` that is the page's own child, not the panel's, anchored to the screen's right side, `distance` 2.7; `Character.linger()`), their name large in its own face (`Signature`), their race, class and archetypes as slanted tags, and their base facts (`describe()`: attributes, fundamentals, traits and scars — what they can do is in the deck). **Pressing a portrait, or the card key** (`feature`: F, Square), steps into the panel, pausing the game, the model stepping away: it turns to their **deck** — **every passive, Action and Skill written out** under its heading (`_build_abilities()`, as a card writes it), then the cards, then their story, outfit and rings, and level-up — which then takes the keys (`open_panel()` → `look_into_sheet()`, `FOCUS_NONE` otherwise, `_reach_sheet()`); back, or the card key again, steps out to the profile and the portraits (`close_panel()` → `leave_sheet()`). A flip card turns only while it can take the focus, and a turn cut short always finishes; its back is set at the largest size that fits (`_fit_words()`). **The sheet opens on the Character's cards**, after the old class cards (`documents/references/`): a race card, a class card and one for every archetype (`FlipCard`, `interface/pause/tabs/flip_card.gd`), each showing its front — the thing's own picture (`card_art` on `Race`, `Vocation` and `Archetype`; a placeholder in its colour, marked as one, until there is art) under its name — and turning over, while the focus or the pointer is on it, to its back: the attributes it adds, its passive and its Action with its Power. The roster as portraits — the Dreamer above, then **a row to each race**, four across in CHARACTERS.md's order (Humans, Faeries, Daemons, Leshy, Drakes, Colossi; `GameState.RACES`), each row by class, **whether they march or not**; the marchers in colour and those left at the tower in greys (`assets/shaders/grayscale.gdshader`, lifted toward a mid grey so a dark face never sinks to black) — with the party's level beneath it. Beside it, the chosen Character: portrait, name, cognomen, calling, level, colour-coded attributes, fundamentals (Life, Guard, Power, Essence), archetypes, passives, Actions with their costs, traits, scars, their outfit and rings, and **the level-up** when one is owed (GAME.md: after Baldur's Gate 3): what it gives, a button for each attribute to put the point into, every other archetype at the fifth level, the tree's traits when it has any, and Take level |
+| **Party** (docked) | **The keys walk the portraits on the left**, the world running on, and the right panel shows all the while the **profile** of whoever's portrait holds the focus, the way Deadlock shows a hero (Roberto's reference, October 2026): their own model, large and close, **standing out of the panel's frame** in their lingering pose (`Figure`, a `DialogueBust` that is the page's own child, not the panel's, anchored to the screen's right side, `distance` 2.7; `Character.linger()`), in front of a flat copy of its own shape (`Silhouette`) and of **the night's chart, between the twin moons, under a constellation of their own** (`%Chart`, `SkyChart.show_sign()` with their `id` and class colour; the drawn layer, above); their name large in its own face (`Signature`) **standing on the page's horizon** (`%Horizon`), their race, class and archetypes as slanted tags under it; and their base facts as figures (`_write_facts()`): the cognomen, **the level as the page's one large numeral** with a tag for levels waiting to be taken, **each attribute over the pool it feeds** (`%Scores`, `_score_column()`), then traits and scars — what they can do is in the deck. **In the margin beside the roster each race's name stands turned beside its row** (`SideLabel`), along a spine whose star rides to the row of whoever is shown (`_lay_margin()`, `_ride_spine()`). **Pressing a portrait, or the card key** (`feature`: F, Square), steps into the panel, pausing the game, the model stepping away: it turns to their **deck** — **every passive, Action and Skill written out** under its heading (`_build_abilities()`, as a card writes it), then the cards, then their story, outfit and rings, and level-up — which then takes the keys (`open_panel()` → `look_into_sheet()`, `FOCUS_NONE` otherwise, `_reach_sheet()`); back, or the card key again, steps out to the profile and the portraits (`close_panel()` → `leave_sheet()`). A flip card turns only while it can take the focus, and a turn cut short always finishes; its back is set at the largest size that fits (`_fit_words()`). **The sheet opens on the Character's cards**, after the old class cards (`documents/references/`): a race card, a class card and one for every archetype (`FlipCard`, `interface/pause/tabs/flip_card.gd`), each showing its front — the thing's own picture (`card_art` on `Race`, `Vocation` and `Archetype`; a placeholder in its colour, marked as one, until there is art) under its name — and turning over, while the focus or the pointer is on it, to its back: the attributes it adds, its passive and its Action with its Power. The roster as portraits — the Dreamer above, then **a row to each race**, four across in CHARACTERS.md's order (Humans, Faeries, Daemons, Leshy, Drakes, Colossi; `GameState.RACES`), each row by class, **whether they march or not**; the marchers in colour and those left at the tower in greys (`assets/shaders/grayscale.gdshader`, lifted toward a mid grey so a dark face never sinks to black) — with the party's level beneath it. Beside it, the chosen Character: portrait, name, cognomen, calling, level, colour-coded attributes, fundamentals (Life, Guard, Power, Essence), archetypes, passives, Actions with their costs, traits, scars, their outfit and rings, and **the level-up** when one is owed (GAME.md: after Baldur's Gate 3): what it gives, a button for each attribute to put the point into, every other archetype at the fifth level, the tree's traits when it has any, and Take level |
 | **Inventory** (`stores`, docked) | GAME.md's pockets across the top of the left side — All, Rings, Consumables, General, Mystic, Key — centred between the keys that turn them on their pills, turned, while the keys are on the rows or nothing holds the focus (an empty pocket, which says so), with left and right (A D, the D-pad, the stick; taken in `_input` before the focus could slide across into the panel), or `tab_left` / `tab_right` (L2, R2) at any time, or clicked, the world running on. Each row is a button: the item, its category, who wears it, and what it does under that, the rows chained up and down. **The right panel shows all the while the item whose row holds the focus** (`preview()`), in three fixed parts: **its picture** (`Article.picture`; until it has one, a labelled stand-in with its initial), then, in a space that scrolls when they run past it (`About`), its name and kind, what it does (its `blurb`, a ring's tier, whether it serves in a fight, its worth) and **its lore** (`Article.lore`, a longer piece of its story the list leaves out; placeholder text today); and along the foot, fixed, what can be done with it beside the reel of whoever it is for (`Deeds`); **pressing a row steps into the panel on it** (`choose()`), pausing the game. No model stands there (Roberto, October 2026: the space went to the item). **Over a ring's button stand the five ring slots of whoever is shown**, each ring as its picture, to look at only; **Put on turns them into the choice** (`_set_placing()`): they alone take the keys and the pointer, with the button, now Cancel, the rows, pockets and reel let be, and the slot chosen takes the ring — into the next free slot when it is empty, or in the place of the ring worn there, which goes back to the bag (`SaveData.wear_ring_at()`, `Character.swap_ring()`); back gives the choosing up — a ring **Put on** them or **Taken off**, a potion **Use**d on them, the Tonic of Rebirth **Drunk**, which opens the respec in the panel: pick a class, then one of its archetypes, and the Character is reborn at level one, the panel closing as the tonic is spent. A ring is put on into the next of five free slots, refused when all five are taken. **Who is shown is picked on a reel**, the way Breath of the Wild turns its tabs (`Who`/`Reel`, `turn_bearer()`): them large in the middle with their name, the one either side smaller beside the key that brings them in (`focus_left` / `focus_right`, Z and C, their bound labels) and pressed to bring them in, sliding along as it turns; it runs through the party as it marches and then everyone at the tower by race (`bearers()`, `GameState.by_race()`), the Dreamer first, those at the tower in greys as on the Party page (`Widgets.greyscale()`) |
 | **Journal** (docked) | The quest log on the left — empty until quests exist (GAME.md's NPCs hand them out; roadmap §2), with the difficulty and what has been beaten and found beneath it |
 | **Map** (`atlas`, whole) | **The sheet fills the screen**, the Tower and the party marked on it, and the player's own **pins**, kept on the run and saved. Its keys are named along the foot, never buttons (Roberto, October 2026, after Elden Ring): the wheel, or the page keys (`tab_left` / `tab_right`: Page Up and Page Down, L2 and R2) zoom, the foot naming the Scroll Wheel on a keyboard and mouse and L2 R2 on a controller; a drag moves the sheet; `map_whole` (R, Triangle) shows it all again; `map_clear` (X, L3) lifts every pin; the map key
@@ -3692,7 +3759,9 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
                           tower_floor.gd
                           library/  second.tres  third.tres  fourth.tres
 interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_keeper.gd
-             widgets/ (Pips, Badge, MarkLine, PromptButton, KeyCap)  marks/ (the theme's SVG shapes)
+             silhouette.gdshader
+             widgets/ (Pips, Badge, MarkLine, PromptButton, KeyCap, Hairline, SkyChart,
+                      SideLabel)  marks/ (the theme's SVG shapes)
              battle/      hud.gd/.tscn  turn_strip.gd  command_screen.gd  menu_entry.gd
                           action_card.gd  party_cards.gd  glossary.gd  target_mark.gd
              world/       hud.gd/.tscn  map.gd  map_mark.gd

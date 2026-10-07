@@ -9,10 +9,6 @@ msgstr ""
 msgid "    worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:81
-msgid "   (%d to take)"
-msgstr ""
-
 #: actions/outcome.gd:131
 msgid "  (%d crit, %d%%)"
 msgstr ""
@@ -45,7 +41,7 @@ msgstr ""
 msgid "%d Guard"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:404
+#: interface/pause/tabs/sheet.gd:414
 msgid "%d Power"
 msgstr ""
 
@@ -53,7 +49,7 @@ msgstr ""
 msgid "%d Sora"
 msgstr ""
 
-#: interface/saves/save_browser.gd:425
+#: interface/widgets.gd:172
 msgid "%d h %02d min played"
 msgstr ""
 
@@ -61,7 +57,7 @@ msgstr ""
 msgid "%d in the bag"
 msgstr ""
 
-#: interface/saves/save_browser.gd:424
+#: interface/widgets.gd:171
 msgid "%d min played"
 msgstr ""
 
@@ -71,6 +67,10 @@ msgstr ""
 
 #: interface/saves/save_browser.gd:150
 msgid "%d saves"
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:555
+msgid "%d to take"
 msgstr ""
 
 #: interface/panels/rest.gd:57
@@ -83,10 +83,6 @@ msgstr ""
 
 #: interface/panels/service.gd:96
 msgid "%s    at its highest tier"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:80
-msgid "%s   level %d%s"
 msgstr ""
 
 #: actions/records/element_change.gd:35
@@ -141,7 +137,7 @@ msgstr ""
 msgid "%s joins you"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:438
+#: interface/pause/tabs/sheet.gd:448
 msgid "%s reaches level %d: %d more Life, and a point into one attribute%s"
 msgstr ""
 
@@ -209,7 +205,7 @@ msgstr ""
 msgid "+%d experience"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:440
+#: interface/pause/tabs/sheet.gd:450
 msgid ", and a second Archetype"
 msgstr ""
 
@@ -245,7 +241,7 @@ msgstr ""
 msgid "864 lines"
 msgstr ""
 
-#: interface/pause/pause.gd:396
+#: interface/pause/pause.gd:464
 msgid "A battle cannot be saved."
 msgstr ""
 
@@ -369,7 +365,7 @@ msgstr ""
 msgid "Accessibility"
 msgstr ""
 
-#: characters/entity.gd:39 interface/pause/tabs/sheet.gd:21
+#: characters/entity.gd:39 interface/pause/tabs/sheet.gd:26
 msgid "Actions"
 msgstr ""
 
@@ -385,7 +381,7 @@ msgstr ""
 msgid "Aeron is a knight of the Griffiths nobles, dispatched by the Light Lords of the Bastion to seek the star that fell down on the desert. He has a lot of promise, being a young man of honor and valor, though he struggles with a subtle self-doubt at the outset of his journey. He is the first ally that the Dreamer encounters, saving him from the grasp of the Silver Wyrm in the white sands of the east."
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "After a dash, keep running until you stop walking, without holding the button."
 msgstr ""
 
@@ -465,7 +461,7 @@ msgstr ""
 msgid "Arcanist"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:378
+#: interface/pause/tabs/sheet.gd:388
 msgid "Archetype card"
 msgstr ""
 
@@ -789,7 +785,7 @@ msgstr ""
 msgid "Circle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:367
+#: interface/pause/tabs/sheet.gd:377
 msgid "Class card"
 msgstr ""
 
@@ -849,7 +845,7 @@ msgstr ""
 msgid "Correction strength"
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "Corrects the whole screen, so colours a kind of colour blindness runs together stay apart."
 msgstr ""
 
@@ -1169,12 +1165,8 @@ msgstr ""
 msgid "Entanglement"
 msgstr ""
 
-#: characters/vitals.gd:15 interface/battle/glossary.gd:32
+#: characters/vitals.gd:15 interface/battle/glossary.gd:32 interface/pause/tabs/sheet.gd:37
 msgid "Essence"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:91
-msgid "Essence %d / %d"
 msgstr ""
 
 #: items/library/essence_potion.tres:7
@@ -1385,12 +1377,8 @@ msgstr ""
 msgid "Ground Floor"
 msgstr ""
 
-#: interface/battle/glossary.gd:32
+#: interface/battle/glossary.gd:32 interface/pause/tabs/sheet.gd:37
 msgid "Guard"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:89
-msgid "Guard %d"
 msgstr ""
 
 #: characters/roster/gwendolyn.tres:25
@@ -1489,7 +1477,7 @@ msgstr ""
 msgid "How soft the edge of a shadow is."
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "How strongly the screen is corrected."
 msgstr ""
 
@@ -1569,11 +1557,11 @@ msgstr ""
 msgid "Inventory"
 msgstr ""
 
-#: interface/settings/access.tscn:102
+#: interface/settings/access.tscn:107
 msgid "Invert camera left and right"
 msgstr ""
 
-#: interface/settings/access.tscn:107
+#: interface/settings/access.tscn:112
 msgid "Invert camera up and down"
 msgstr ""
 
@@ -1589,15 +1577,15 @@ msgstr ""
 msgid "It snaps at whoever moves against its pack."
 msgstr ""
 
-#: interface/pause/pause.gd:387
+#: interface/pause/pause.gd:455
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:386
+#: interface/pause/pause.gd:454
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:385
+#: interface/pause/pause.gd:453
 msgid "It was saved moments ago."
 msgstr ""
 
@@ -1665,7 +1653,7 @@ msgstr ""
 msgid "Just making conversation."
 msgstr ""
 
-#: interface/settings/access.tscn:97
+#: interface/settings/access.tscn:102
 msgid "Keep running after a dash"
 msgstr ""
 
@@ -1705,11 +1693,15 @@ msgstr ""
 msgid "Leshy"
 msgstr ""
 
+#: interface/pause/tabs/sheet.tscn:139
+msgid "Level"
+msgstr ""
+
 #: interface/saves/save_browser.gd:145 interface/saves/save_browser.gd:224
 msgid "Level %d    %s"
 msgstr ""
 
-#: interface/saves/save_browser.gd:151
+#: interface/pause/pause.gd:423 interface/saves/save_browser.gd:151
 msgid "Level %d    %s    %s"
 msgstr ""
 
@@ -1721,12 +1713,8 @@ msgstr ""
 msgid "Leviathan"
 msgstr ""
 
-#: characters/vitals.gd:15 interface/battle/glossary.gd:32
+#: characters/vitals.gd:15 interface/battle/glossary.gd:32 interface/pause/tabs/sheet.gd:37
 msgid "Life"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:88
-msgid "Life %d / %d"
 msgstr ""
 
 #: items/library/life_potion.tres:7
@@ -1865,6 +1853,10 @@ msgstr ""
 msgid "Mender"
 msgstr ""
 
+#: interface/settings/access.gd:14
+msgid "Menus arrive at once, and the sky behind them stands still."
+msgstr ""
+
 #: world/npc.gd:20
 msgid "Merchant"
 msgstr ""
@@ -1941,7 +1933,7 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:427
+#: core/settings.gd:429
 msgid "Mouse %d"
 msgstr ""
 
@@ -1993,7 +1985,7 @@ msgstr ""
 msgid "Night"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:395
+#: interface/pause/tabs/sheet.gd:405
 msgid "No attributes"
 msgstr ""
 
@@ -2105,7 +2097,7 @@ msgstr ""
 msgid "Oracle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:306
+#: interface/pause/tabs/sheet.gd:316
 msgid "Outfit"
 msgstr ""
 
@@ -2153,7 +2145,7 @@ msgstr ""
 msgid "Pandemonica"
 msgstr ""
 
-#: interface/pause/tabs/sheet.tscn:14
+#: interface/pause/pause.gd:496 interface/pause/tabs/sheet.tscn:20
 msgid "Party"
 msgstr ""
 
@@ -2165,15 +2157,15 @@ msgstr ""
 msgid "Party level %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:136
+#: interface/pause/tabs/sheet.gd:143
 msgid "Party level %d    %d experience toward the next"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:399
+#: interface/pause/tabs/sheet.gd:409
 msgid "Passive"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:21
+#: interface/pause/tabs/sheet.gd:26
 msgid "Passives"
 msgstr ""
 
@@ -2469,12 +2461,8 @@ msgstr ""
 msgid "Poison"
 msgstr ""
 
-#: characters/vitals.gd:15 interface/battle/glossary.gd:32
+#: characters/vitals.gd:15 interface/battle/glossary.gd:32 interface/pause/tabs/sheet.gd:37
 msgid "Power"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:90
-msgid "Power %d"
 msgstr ""
 
 #: items/library/power_potion.tres:7
@@ -2513,11 +2501,11 @@ msgstr ""
 msgid "Pugilist"
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "Pushing right turns the camera left."
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
@@ -2533,7 +2521,7 @@ msgstr ""
 msgid "Quick load"
 msgstr ""
 
-#: interface/pause/pause.gd:416
+#: interface/pause/pause.gd:484
 msgid "Quick loaded."
 msgstr ""
 
@@ -2541,7 +2529,7 @@ msgstr ""
 msgid "Quick save"
 msgstr ""
 
-#: interface/pause/pause.gd:400
+#: interface/pause/pause.gd:468
 msgid "Quick saved."
 msgstr ""
 
@@ -2549,23 +2537,23 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:372
+#: interface/pause/pause.gd:440
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:353
+#: interface/pause/pause.gd:378
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:352 interface/pause/pause.gd:372
+#: interface/pause/pause.gd:377 interface/pause/pause.gd:440
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:371
+#: interface/pause/pause.gd:439
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:371
+#: interface/pause/pause.gd:439
 msgid "Quit to the title?"
 msgstr ""
 
@@ -2573,7 +2561,7 @@ msgstr ""
 msgid "RETURNS"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:359
+#: interface/pause/tabs/sheet.gd:369
 msgid "Race card"
 msgstr ""
 
@@ -2595,6 +2583,10 @@ msgstr ""
 
 #: characters/archetypes/reaver.tres:15
 msgid "Reaver"
+msgstr ""
+
+#: interface/settings/access.tscn:97
+msgid "Reduce motion"
 msgstr ""
 
 #: core/graphics.gd:28
@@ -2685,11 +2677,11 @@ msgstr ""
 msgid "Rings"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:311
+#: interface/pause/tabs/sheet.gd:321
 msgid "Rings %d of %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:313
+#: interface/pause/tabs/sheet.gd:323
 msgid "Rings are changed on the Inventory page."
 msgstr ""
 
@@ -2769,8 +2761,8 @@ msgstr ""
 msgid "Scales"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:100
-msgid "Scars: %s"
+#: interface/pause/tabs/sheet.gd:574
+msgid "Scars"
 msgstr ""
 
 #: interface/settings/access.tscn:87
@@ -2861,7 +2853,7 @@ msgstr ""
 msgid "Sister Ada"
 msgstr ""
 
-#: characters/entity.gd:39 interface/pause/tabs/sheet.gd:21
+#: characters/entity.gd:39 interface/pause/tabs/sheet.gd:26
 msgid "Skills"
 msgstr ""
 
@@ -3017,7 +3009,7 @@ msgstr ""
 msgid "Take %s and %d more"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:481
+#: interface/pause/tabs/sheet.gd:491
 msgid "Take level %d"
 msgstr ""
 
@@ -3109,7 +3101,7 @@ msgstr ""
 msgid "The bag holds nothing to use in a fight"
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "The camera shakes as heavy blows land."
 msgstr ""
 
@@ -3129,7 +3121,7 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:397
+#: interface/pause/pause.gd:465
 msgid "The journey cannot be saved here."
 msgstr ""
 
@@ -3141,7 +3133,7 @@ msgstr ""
 msgid "The journey is saved."
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "The language the game speaks."
 msgstr ""
 
@@ -3213,7 +3205,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:413
+#: interface/pause/pause.gd:481
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -3229,7 +3221,7 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:381
+#: interface/pause/pause.gd:449
 msgid "This journey has not been saved yet."
 msgstr ""
 
@@ -3249,7 +3241,7 @@ msgstr ""
 msgid "Tier %d"
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "Time all but stops for a moment as a blow lands."
 msgstr ""
 
@@ -3277,8 +3269,8 @@ msgstr ""
 msgid "Tower level %d\n%d Sora held\n%d Sora to raise it"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:96
-msgid "Traits: %s"
+#: interface/pause/tabs/sheet.gd:573
+msgid "Traits"
 msgstr ""
 
 #: actions/library/archetypes/alchemist_transmute.tres:30 actions/library/archetypes/alchemist_transmute.tres:42 characters/archetypes/alchemist.tres:16
@@ -3601,7 +3593,7 @@ msgstr ""
 msgid "a quarter of {attribute}"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:302
+#: interface/pause/tabs/sheet.gd:312
 msgid "abilities, cards and story"
 msgstr ""
 
@@ -3621,7 +3613,7 @@ msgstr ""
 msgid "cleansed"
 msgstr ""
 
-#: interface/pause/pause.gd:327
+#: interface/pause/pause.gd:351
 msgid "closes"
 msgstr ""
 
@@ -3633,7 +3625,7 @@ msgstr ""
 msgid "gains"
 msgstr ""
 
-#: interface/pause/pause.gd:282 interface/pause/pause.gd:474
+#: interface/pause/pause.gd:306 interface/pause/pause.gd:553
 msgid "goes back"
 msgstr ""
 
@@ -3661,15 +3653,15 @@ msgstr ""
 msgid "nobody"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:100
+#: interface/pause/tabs/sheet.gd:574
 msgid "none"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:96
+#: interface/pause/tabs/sheet.gd:573
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:257
+#: interface/pause/pause.gd:275
 msgid "opens"
 msgstr ""
 
@@ -3685,7 +3677,7 @@ msgstr ""
 msgid "poise"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:323
+#: interface/pause/tabs/sheet.gd:333
 msgid "returns to the profile"
 msgstr ""
 
@@ -3713,7 +3705,7 @@ msgstr ""
 msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:423
+#: core/settings.gd:425
 msgid "unbound"
 msgstr ""
 
