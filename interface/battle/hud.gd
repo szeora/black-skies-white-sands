@@ -1,7 +1,7 @@
 class_name BattleHud
 extends CanvasLayer
 
-# The battle's interface: the turn order across the top with the round under it (TurnStrip); the
+# The battle's interface: the turn order across the top with the round at its head (TurnStrip); the
 # battle menu on a screen standing in the scene to the right of the acting ally (CommandScreen),
 # as Expedition 33 stands its menus; the party's cards along the bottom right; and a short log in
 # the corner.

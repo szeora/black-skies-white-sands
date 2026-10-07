@@ -41,7 +41,7 @@ msgstr ""
 msgid "%d Essence left"
 msgstr ""
 
-#: interface/battle/party_cards.gd:203
+#: interface/battle/party_cards.gd:224
 msgid "%d Guard"
 msgstr ""
 
@@ -881,7 +881,7 @@ msgstr ""
 msgid "DEX"
 msgstr ""
 
-#: characters/entity_view.gd:268
+#: characters/entity_view.gd:281
 msgid "DOWN"
 msgstr ""
 
@@ -2569,7 +2569,7 @@ msgstr ""
 msgid "Quit to the title?"
 msgstr ""
 
-#: characters/entity_view.gd:281
+#: characters/entity_view.gd:294
 msgid "RETURNS"
 msgstr ""
 
@@ -3053,7 +3053,7 @@ msgstr ""
 msgid "Talk with %s"
 msgstr ""
 
-#: interface/battle/party_cards.gd:220
+#: interface/battle/party_cards.gd:259
 msgid "Targeted by %s"
 msgstr ""
 
@@ -3325,7 +3325,7 @@ msgstr ""
 msgid "Typical"
 msgstr ""
 
-#: characters/entity_view.gd:287
+#: characters/entity_view.gd:300
 msgid "UNCONSCIOUS"
 msgstr ""
 
@@ -3337,7 +3337,7 @@ msgstr ""
 msgid "Ultra"
 msgstr ""
 
-#: interface/battle/party_cards.gd:203
+#: interface/battle/party_cards.gd:382
 msgid "Unconscious"
 msgstr ""
 

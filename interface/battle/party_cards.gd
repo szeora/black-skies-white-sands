@@ -3,12 +3,19 @@ extends Control
 
 # The party along the bottom right: one portrait card per marcher, the watched ally's card leading
 # at the right edge at full size and turned over onto the sand, the rest smaller and dimmed to its
-# left, sliding round when the watch moves on. Each reads its Life, its Power as discs and its
-# Essence as stars (spent ones hollow), its Guard and its marks; the discs and stars the action
-# looked at would spend flash on the acting ally's card (preview_cost()). A red alert over a card
-# names every foe whose declared intent falls on that ally. A card is also a target: banded
-# faintly in the aim's gold when the action held can be aimed at it and fully under the pointer;
-# hovering it aims at that ally and clicking commits, which is how the mouse reaches the party.
+# left, sliding round when the watch moves on. Each reads, beside its portrait, its name with its
+# Guard and its Life; the Life bar; its Power as discs and its Essence as stars (spent ones
+# hollow); a line of its element stacks; and under it a line of its Conditions. The discs and
+# stars the action looked at would spend flash on the acting ally's card (preview_cost()). A red
+# alert over a card names every foe whose declared intent falls on that ally. A card is also a
+# target: banded faintly in the aim's gold when the action held can be aimed at it and fully under
+# the pointer; hovering it aims at that ally and clicking commits, which is how the mouse reaches
+# the party.
+#
+# A card never changes size (Roberto, October 2026: the menus keep fixed sizes): what it holds
+# stands in a frame of its own that asks the card for nothing, every line keeps to `LINES_ROOM`,
+# the two pools share one line between them (`_share_pools()`, Pips.fit_wide) and the two lines
+# of marks shrink, shorten and at last count what they cannot show (MarkLine).
 
 # =================================================================================================
 # ELEMENTS
@@ -22,7 +29,12 @@ signal picked(unit: Entity)
 const CARD_SIZE: Vector2 = Vector2(320.0, 120.0)
 const GAP: float = 8.0
 const FACE_SIZE: float = 72.0
+const FACE_GAP: int = 12
+const LINES_ROOM: float = 212.0
+const LINE_GAP: int = 3
+const POOL_GAP: int = 12
 const LIFE_HIGH: float = 8.0
+const GUARD_DOT: float = 10.0
 const SLIDE_TIME: float = 0.25
 const WRAP_GAP: float = 1.5
 const SMALL: float = 0.75
@@ -38,8 +50,11 @@ var _tallies: Array[Label] = []
 var _powers: Array[Pips] = []
 var _essences: Array[Pips] = []
 var _guards: Array[Label] = []
+var _shields: Array[Badge] = []
+var _fallen: Array[Label] = []
 var _names: Array[Label] = []
-var _marks: Array[HBoxContainer] = []
+var _stacks: Array[MarkLine] = []
+var _chips: Array[MarkLine] = []
 var _alerts: Array[Label] = []
 var _line: Array[Entity] = []
 var _slide: Tween = null
@@ -66,8 +81,11 @@ func rebuild() -> void:
 	_powers.clear()
 	_essences.clear()
 	_guards.clear()
+	_shields.clear()
+	_fallen.clear()
 	_names.clear()
-	_marks.clear()
+	_stacks.clear()
+	_chips.clear()
 	_alerts.clear()
 	_line.clear()
 	if _battle == null:
@@ -121,7 +139,7 @@ func refresh() -> void:
 		_tallies[index].text = "%d / %d" % [unit.life, unit.vitals().life]
 		_pools(index, unit)
 		_names[index].text = unit.title()
-		_mark(_marks[index], unit)
+		_mark(index, unit)
 		_warn(_alerts[index], unit)
 	pass
 
@@ -193,22 +211,43 @@ func _dress(card: PanelContainer, unit: Entity, lead: bool) -> void:
 	Widgets.set_sand(card, lead)
 	pass
 
-# Repaints a card's pools: Power as discs and Essence as stars, the spent ones hollow, and its
-# Guard; a fallen ally reads Unconscious instead.
+# Repaints a card's pools: Power as discs and Essence as stars, the spent ones hollow, sharing
+# their line, and its Guard as a plain number behind its dot; a fallen ally reads Unconscious
+# in their place.
 func _pools(index: int, unit: Entity) -> void:
 	var whole: Vitals = unit.vitals()
 	var up: bool = unit.alive()
+	_share_pools(index, whole.power if up else 0, whole.essence if up else 0)
 	_powers[index].show_count(whole.power if up else 0, unit.power)
 	_essences[index].show_count(whole.essence if up else 0, unit.essence)
-	_guards[index].text = tr("%d Guard") % unit.guard() if up else tr("Unconscious")
+	_guards[index].text = str(unit.guard())
+	_guards[index].tooltip_text = tr("%d Guard") % unit.guard()
+	_guards[index].visible = up
+	_shields[index].visible = up
+	_fallen[index].visible = not up
 	pass
 
-# Refills a card's marks: an icon for every element stack and a chip for every Condition.
-func _mark(row: HBoxContainer, unit: Entity) -> void:
-	Widgets.clear(row)
+# Splits a card's one line between its two pools: each has half of it, and whichever needs less
+# than its half leaves the rest to the other, so a long pool is drawn as large as the line allows
+# before it shrinks or turns into a figure.
+func _share_pools(index: int, power: int, essence: int) -> void:
+	var whole: float = LINES_ROOM - float(POOL_GAP)
+	var half: float = whole * 0.5
+	_powers[index].fit_wide = maxf(half, whole - minf(Pips.wide_of(essence), half))
+	_essences[index].fit_wide = maxf(half, whole - minf(Pips.wide_of(power), half))
+	pass
+
+# Refills a card's two lines of marks: an icon for every element stack, and under it a chip for
+# every Condition; none on a fallen ally.
+func _mark(index: int, unit: Entity) -> void:
+	Widgets.clear(_stacks[index])
+	Widgets.clear(_chips[index])
+	_stacks[index].hide()
+	_chips[index].hide()
 	if not unit.alive():
 		return
-	EntityView.mark_all(row, unit)
+	EntityView.mark_stacks(_stacks[index], unit)
+	EntityView.mark_conditions(_chips[index], unit)
 	pass
 
 # Shows over a card which foes mean to strike that ally next, or hides the alert.
@@ -235,8 +274,9 @@ func _alert_tab(card: PanelContainer) -> Label:
 	layer.add_child(tab)
 	return tab
 
-# Builds one card: portrait, name and Life, the Life bar, the pools and the marks, and wires it as
-# a target.
+# Builds one card: the portrait, and beside it the name with the Guard and the Life, the Life
+# bar, the pools and the two lines of marks, all in a frame that asks the card for no room, so the
+# card keeps its size whatever they hold; and wires it as a target.
 func _card(unit: Entity) -> PanelContainer:
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "Card%d" % (_cards.size() + 1)
@@ -251,10 +291,16 @@ func _card(unit: Entity) -> PanelContainer:
 			var press: InputEventMouseButton = event as InputEventMouseButton
 			if press != null and press.pressed and press.button_index == MOUSE_BUTTON_LEFT:
 				picked.emit(unit))
+	var hold: Control = Control.new()
+	hold.name = "Hold"
+	hold.clip_contents = true
+	hold.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.add_child(hold)
 	var row: HBoxContainer = HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	row.add_theme_constant_override(&"separation", 12)
-	card.add_child(row)
+	row.add_theme_constant_override(&"separation", FACE_GAP)
+	hold.add_child(row)
 	var face: TextureRect = TextureRect.new()
 	face.name = "Face"
 	face.texture = unit.portrait_image()
@@ -266,32 +312,62 @@ func _card(unit: Entity) -> PanelContainer:
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(face)
 	var lines: VBoxContainer = VBoxContainer.new()
+	lines.name = "Lines"
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lines.mouse_filter = Control.MOUSE_FILTER_PASS
-	lines.add_theme_constant_override(&"separation", 6)
+	lines.add_theme_constant_override(&"separation", LINE_GAP)
 	row.add_child(lines)
-	var top: HBoxContainer = HBoxContainer.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lines.add_child(top)
-	var called: Label = Widgets.text_in("", &"Strong")
-	called.name = "Called"
-	called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	top.add_child(called)
-	var tally: Label = Widgets.text_in("", &"Tally")
-	tally.name = "Tally"
-	tally.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(tally)
+	lines.add_child(_head_line())
 	var bar: ProgressBar = ProgressBar.new()
 	bar.name = "Vigour"
 	bar.custom_minimum_size = Vector2(0.0, LIFE_HIGH)
 	bar.show_percentage = false
 	bar.mouse_filter = Control.MOUSE_FILTER_PASS
 	lines.add_child(bar)
+	lines.add_child(_pool_line())
+	_stacks.append(_mark_line("Stacks"))
+	lines.add_child(_stacks.back())
+	_chips.append(_mark_line("Chips"))
+	lines.add_child(_chips.back())
+	_bars.append(bar)
+	_alerts.append(_alert_tab(card))
+	return card
+
+# The head of a card's lines: the name, which gives way first, then the Guard as a plain number
+# behind a dot of its colour, then the Life left of the whole.
+func _head_line() -> HBoxContainer:
+	var top: HBoxContainer = HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_PASS
+	top.add_theme_constant_override(&"separation", 8)
+	var called: Label = Widgets.text_in("", &"Strong")
+	called.name = "Called"
+	called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	top.add_child(called)
+	var shield: Badge = Badge.of(Palette.GUARD, GUARD_DOT)
+	shield.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(shield)
+	var guard: Label = Widgets.text_in("", &"Tally")
+	guard.name = "Guard"
+	guard.mouse_filter = Control.MOUSE_FILTER_PASS
+	guard.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(guard)
+	var tally: Label = Widgets.text_in("", &"Tally")
+	tally.name = "Tally"
+	tally.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(tally)
+	_names.append(called)
+	_shields.append(shield)
+	_guards.append(guard)
+	_tallies.append(tally)
+	return top
+
+# A card's line of pools: Power in discs, Essence in stars, and the word a fallen ally reads in
+# their place.
+func _pool_line() -> HBoxContainer:
 	var pools: HBoxContainer = HBoxContainer.new()
 	pools.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pools.add_theme_constant_override(&"separation", 12)
-	lines.add_child(pools)
+	pools.add_theme_constant_override(&"separation", POOL_GAP)
 	var power: Pips = Pips.new()
 	power.name = "Power"
 	power.tint = Palette.POWER
@@ -303,28 +379,21 @@ func _card(unit: Entity) -> PanelContainer:
 	essence.look = Pips.Look.STAR
 	essence.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pools.add_child(essence)
-	var foot: HBoxContainer = HBoxContainer.new()
-	foot.mouse_filter = Control.MOUSE_FILTER_PASS
-	foot.add_theme_constant_override(&"separation", 8)
-	lines.add_child(foot)
-	var shield: Badge = Badge.of(Palette.GUARD, 10.0)
-	shield.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(shield)
-	var guard: Label = Widgets.text_in("", &"Caption")
-	guard.name = "Guard"
-	guard.uppercase = true
-	foot.add_child(guard)
-	var marks: HBoxContainer = HBoxContainer.new()
-	marks.name = "Marks"
-	marks.mouse_filter = Control.MOUSE_FILTER_PASS
-	marks.add_theme_constant_override(&"separation", 2)
-	foot.add_child(marks)
-	_bars.append(bar)
-	_tallies.append(tally)
+	var fallen: Label = Widgets.text_in(tr("Unconscious"), &"Caption")
+	fallen.name = "Fallen"
+	fallen.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	fallen.uppercase = true
+	fallen.visible = false
+	pools.add_child(fallen)
 	_powers.append(power)
 	_essences.append(essence)
-	_guards.append(guard)
-	_names.append(called)
-	_marks.append(marks)
-	_alerts.append(_alert_tab(card))
-	return card
+	_fallen.append(fallen)
+	return pools
+
+# One of a card's two lines of marks: kept to the lines' room, and hidden until it holds something.
+func _mark_line(called: String) -> MarkLine:
+	var line: MarkLine = MarkLine.new()
+	line.name = called
+	line.room = LINES_ROOM
+	line.visible = false
+	return line

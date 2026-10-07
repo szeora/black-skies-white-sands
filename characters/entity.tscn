@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://characters/entity.gd" id="1_unit"]
 [ext_resource type="PackedScene" path="res://characters/avatar.tscn" id="2_figure"]
 [ext_resource type="Script" path="res://characters/entity_view.gd" id="3_view"]
+[ext_resource type="Script" path="res://interface/widgets/mark_line.gd" id="4_line"]
 
 [sub_resource type="TorusMesh" id="Mesh_ring"]
 inner_radius = 0.55
@@ -30,16 +31,22 @@ unique_name_in_owner = true
 offset_right = 120.0
 offset_bottom = 48.0
 mouse_filter = 0
-theme_override_constants/separation = 2
+theme_override_constants/separation = 4
 alignment = 2
 
-[node name="Called" type="Label" parent="Plate"]
+[node name="Head" type="VBoxContainer" parent="Plate"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 2
+
+[node name="Called" type="Label" parent="Plate/Head"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"PlateName"
 horizontal_alignment = 1
 
-[node name="Health" type="ProgressBar" parent="Plate"]
+[node name="Health" type="ProgressBar" parent="Plate/Head"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 16)
 layout_mode = 2
@@ -47,7 +54,7 @@ mouse_filter = 1
 theme_type_variation = &"GaugeFoe"
 show_percentage = false
 
-[node name="Tally" type="Label" parent="Plate/Health"]
+[node name="Tally" type="Label" parent="Plate/Head/Health"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -57,12 +64,19 @@ theme_type_variation = &"Tally"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Chips" type="HBoxContainer" parent="Plate"]
+[node name="Stacks" type="Container" parent="Plate"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
-mouse_filter = 1
-theme_override_constants/separation = 2
-alignment = 1
+script = ExtResource("4_line")
+centred = true
+
+[node name="Chips" type="Container" parent="Plate"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("4_line")
+centred = true
 
 [node name="Intent" type="Label" parent="."]
 unique_name_in_owner = true

@@ -3,8 +3,9 @@ extends HBoxContainer
 
 # The turn order across the top of a battle: whoever is acting first, larger and turned over onto
 # the sand, then everyone still to act this round. Each is a framed portrait with its Life under
-# it, and what it carries in small badges below: one a stack, grouped by element in the order
-# they burst (GAME.md, Elements), then one a Condition.
+# it, and what it carries in small badges below, on two lines no wider than the portrait
+# (MarkLine): one a stack, grouped by element in the order they burst (GAME.md, Elements), and
+# under them one a Condition.
 
 # =================================================================================================
 # ELEMENTS
@@ -13,6 +14,7 @@ extends HBoxContainer
 const FACE_SIZE: float = 56.0
 const NOW_SIZE: float = 80.0
 const CHIP_GAP: int = 4
+const MARK_GAP: int = 2
 const LIFE_HIGH: float = 6.0
 const MARK_SIDE: float = 10.0
 
@@ -37,7 +39,7 @@ func show_order(acting: Entity, upcoming: Array[Entity]) -> void:
 # sand and larger for whoever is acting, and what it carries in small badges below.
 func _chip(unit: Entity, acting: bool) -> VBoxContainer:
 	var entry: VBoxContainer = VBoxContainer.new()
-	entry.add_theme_constant_override(&"separation", CHIP_GAP)
+	entry.add_theme_constant_override(&"separation", MARK_GAP)
 	entry.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	entry.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var chip: PanelContainer = PanelContainer.new()
@@ -52,7 +54,12 @@ func _chip(unit: Entity, acting: bool) -> VBoxContainer:
 	stack.add_child(_face(unit, wide))
 	stack.add_child(_life(unit, wide))
 	entry.add_child(chip)
-	entry.add_child(_marks(unit, wide))
+	var stacks: MarkLine = _mark_line("Stacks", wide)
+	entry.add_child(stacks)
+	EntityView.mark_stacks(stacks, unit, MARK_SIDE)
+	var worn: MarkLine = _mark_line("Chips", wide)
+	entry.add_child(worn)
+	EntityView.dot_conditions(worn, unit, MARK_SIDE)
 	return entry
 
 # The square portrait at the head of a chip, cropped to fill rather than letterboxed into the box.
@@ -77,24 +84,14 @@ func _life(unit: Entity, wide: float) -> ProgressBar:
 	bar.theme_type_variation = &"GaugeFoe" if unit.team == Entity.Team.FOE else &""
 	return bar
 
-# The marks under a chip: one small badge for every stack of every element, then one for every
-# Condition. No minimum height, so a unit carrying nothing adds no row at all.
-func _marks(unit: Entity, wide: float) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.name = "Marks"
-	row.custom_minimum_size = Vector2(wide, 0.0)
-	row.add_theme_constant_override(&"separation", 2)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for key: StringName in unit.stacks:
-		var kind: Element = Element.of(key)
-		for index: int in range(unit.stacks[key]):
-			row.add_child(Badge.of(kind.tint, MARK_SIDE, "", kind.icon, "%s %d: %s" % [
-					tr(kind.display_name), unit.stacks[key], tr(kind.blurb)]))
-	for one: Condition in unit.worn():
-		var level: int = unit.level_of(one)
-		var named: String = tr(one.display_name) if level <= 0 \
-				else "%s %d" % [tr(one.display_name), level]
-		row.add_child(Badge.of(one.tint, MARK_SIDE, "", one.icon, "%s: %s" % [named,
-				tr(one.blurb)]))
-	return row
+# One of the two lines of marks under a chip, as wide as the portrait and no wider, about its
+# middle. It has no height of its own, so a unit carrying nothing adds no row at all.
+func _mark_line(called: String, wide: float) -> MarkLine:
+	var line: MarkLine = MarkLine.new()
+	line.name = called
+	line.room = wide
+	line.centred = true
+	line.custom_minimum_size = Vector2(wide, 0.0)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.visible = false
+	return line

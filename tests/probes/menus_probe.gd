@@ -1149,7 +1149,12 @@ func _check_hud() -> void:
 			and first.get_theme_stylebox(&"panel") == Widgets.SAND.get_stylebox(&"panel",
 			&"Frame"),
 			"the turn order leads with the actor's portrait, larger and on the sand")
-	_expect(hud.tally.text == "Round 1", "the round under it: %s" % hud.tally.text)
+	var round_box: Rect2 = hud.tally.get_global_rect()
+	_expect(hud.tally.text == "Round 1" and round_box.end.x <= hud.queue.get_global_rect()
+			.position.x and round_box.position.y >= first.get_global_rect().position.y
+			and round_box.end.y <= first.get_global_rect().end.y,
+			"the round at its head, beside the actor's portrait: %s at %s" % [hud.tally.text,
+			round_box])
 	await _frames(24)
 	var cards: Array[Node] = hud.cards.get_children()
 	var lead: PanelContainer = hud.cards.card_of(unit)
@@ -1162,11 +1167,13 @@ func _check_hud() -> void:
 	var guard: Label = lead.find_child("Guard", true, false) as Label
 	_expect(discs.total == unit.vitals().power and discs.filled == unit.power
 			and stars.total == unit.vitals().essence and stars.filled == unit.essence
-			and stars.look == Pips.Look.STAR and guard.text.contains("%d Guard" % unit.guard())
+			and stars.look == Pips.Look.STAR and guard.text == str(unit.guard())
+			and guard.tooltip_text.contains("%d Guard" % unit.guard())
 			and lead.theme == Widgets.SAND,
-			"each card reads its pools, Power in discs and Essence in stars, and the lead is "
-			+ "on the sand: %d of %d, %d of %d, %s" % [discs.filled, discs.total, stars.filled,
-			stars.total, guard.text])
+			"each card reads its pools, Power in discs and Essence in stars, its Guard a plain "
+			+ "number, and the lead is on the sand: %d of %d, %d of %d, %s" % [discs.filled,
+			discs.total, stars.filled, stars.total, guard.text])
+	await _check_sizes(battle, unit)
 	_press(&"battle_cancel")
 	await _frames(30)
 	_expect(battle.watched == unit and hud.cards.leading() == unit and hud.screen.visible
@@ -1424,6 +1431,112 @@ func _check_hud() -> void:
 	_expect(battle.cycle.current != unit and passes[0] == 1, "a pull of R2 ends the turn, once, "
 			+ "however many values the trigger reports: on to %s"
 			% (battle.cycle.current.title() if battle.cycle.current != null else "nobody"))
+	pass
+
+# That nothing a unit carries changes the size of what shows it (Roberto, October 2026): a few
+# stacks and a Condition stand whole, the stacks on a line of their own over the Conditions'; and
+# with every element at its cap, six Conditions and pools too long to draw, an ally's card, an
+# enemy's plate and the turn order all keep the size they had. Everything laid is taken off again.
+func _check_sizes(battle: Battle, unit: Entity) -> void:
+	var hud: BattleHud = battle.hud
+	var foe: Entity = battle.side(Entity.Team.FOE)[0]
+	var card: PanelContainer = hud.cards.card_of(unit)
+	var hold: Control = card.find_child("Hold", true, false) as Control
+	var lines: Control = card.find_child("Lines", true, false) as Control
+	var stacks: MarkLine = card.find_child("Stacks", true, false) as MarkLine
+	var chips: MarkLine = card.find_child("Chips", true, false) as MarkLine
+	var discs: Pips = card.find_child("Power", true, false) as Pips
+	var stars: Pips = card.find_child("Essence", true, false) as Pips
+	var bar_wide: float = foe.view.health.size.x
+	var plate_wide: float = foe.view.plate.size.x
+	var framed: Vector2 = foe.view.label_extent()
+	var whole: Vitals = unit.vitals()
+	var kept: Array[int] = [whole.power, whole.essence, unit.power, unit.essence]
+	var worn: Array[Condition] = []
+	for file: String in ["blaze", "spark", "miasma", "night", "entanglement", "fracture"]:
+		worn.append(load("res://characters/conditions/%s.tres" % file) as Condition)
+	for one: Entity in [unit, foe]:
+		one.add_stacks(&"fire", 3)
+		one.add_stacks(&"bolt", 2)
+		one.adorn(worn[0], 2, 2)
+	hud.cards.refresh()
+	hud.queue.show_order(unit, battle.cycle.queue())
+	await _frames(3)
+	var first: Badge = stacks.get_child(0) as Badge
+	_expect(stacks.visible and chips.visible and stacks.get_child_count() == 5
+			and stacks.spilled == 0 and first.diameter == EntityView.ICON_SIZE
+			and not first.letter.is_empty() and chips.get_child(0) is PanelContainer
+			and chips.position.y >= stacks.position.y + stacks.size.y
+			and foe.view.stacks.get_child_count() == 5
+			and foe.view.chips.position.y >= foe.view.stacks.position.y
+			+ foe.view.stacks.size.y and card.size == PartyCards.CARD_SIZE,
+			"a few stacks stand one icon each at full size on a line of their own, over the "
+			+ "Conditions by name, on a card and on a plate: %d icons at %.0f, lines at %.0f and "
+			% [stacks.get_child_count(), first.diameter, stacks.position.y]
+			+ "%.0f" % chips.position.y)
+	for one: Entity in [unit, foe]:
+		for key: StringName in Element.KEYS:
+			one.add_stacks(key, Element.STACK_CAP)
+		for each: Condition in worn:
+			one.adorn(each, 2, 3)
+	whole.power = 14
+	whole.essence = 12
+	unit.power = 14
+	unit.essence = 12
+	hud.cards.refresh()
+	hud.queue.show_order(unit, battle.cycle.queue())
+	await _frames(3)
+	var row: Control = lines.get_parent() as Control
+	var fits: Vector2 = row.get_combined_minimum_size()
+	_expect(card.size == PartyCards.CARD_SIZE and fits.x <= hold.size.x + 0.5
+			and fits.y <= hold.size.y + 0.5
+			and stacks.get_child_count() == Element.KEYS.size() * Element.STACK_CAP
+			and stacks.spilled == 0 and chips.spilled == 0
+			and not chips.get_child(0) is PanelContainer,
+			"a card holding every element at its cap and %d Conditions keeps its size, every "
+			% unit.worn().size() + "stack still an icon of its own and the Conditions in "
+			+ "little: card %s, its lines need %s of %s" % [card.size, fits, hold.size])
+	_expect(discs.figured() and stars.figured() and discs.total == 14 and stars.filled == 12
+			and discs.get_combined_minimum_size().x + stars.get_combined_minimum_size().x
+			+ PartyCards.POOL_GAP <= PartyCards.LINES_ROOM + 0.5,
+			"pools too long to draw are written as figures inside the same line: %.0f and %.0f "
+			% [discs.get_combined_minimum_size().x, stars.get_combined_minimum_size().x]
+			+ "of %.0f" % PartyCards.LINES_ROOM)
+	_expect(is_equal_approx(foe.view.health.size.x, bar_wide)
+			and foe.view.plate.size.x <= maxf(plate_wide, EntityView.PLATE_ROOM) + 0.5
+			and foe.view.stacks.size.x <= EntityView.PLATE_ROOM + 0.5
+			and foe.view.chips.size.x <= EntityView.PLATE_ROOM + 0.5
+			and foe.view.chips.size.y <= EntityView.CHIP_HIGH + 0.5,
+			"an enemy's plate keeps its Life bar and stays within its room: the bar %.0f, the "
+			% foe.view.health.size.x + "plate %.0f of %.0f, %d stacks counted past the line"
+			% [foe.view.plate.size.x, EntityView.PLATE_ROOM, foe.view.stacks.spilled])
+	_expect(foe.view.label_extent() == framed and battle.camera.room_fits(),
+			"and the camera, which frames a plate with its lines of marks whether it shows them "
+			+ "or not, holds its shot: %s against %s" % [foe.view.label_extent(), framed])
+	var step: Control = hud.queue.get_child(0) as Control
+	var portrait: Control = step.get_child(0) as Control
+	var under: MarkLine = step.find_child("Stacks", true, false) as MarkLine
+	var below: MarkLine = step.find_child("Chips", true, false) as MarkLine
+	var roof: float = RoomShot.FOE_ROOF * get_viewport().get_visible_rect().size.y
+	_expect(is_equal_approx(step.size.x, portrait.size.x) and under.visible and below.visible
+			and below.position.y >= under.position.y + under.size.y
+			and step.get_global_rect().end.y <= roof,
+			"and a step of the turn order stays as wide as its portrait, its stacks over its "
+			+ "Conditions, clear of where the camera keeps the enemies: %.0f against %.0f, down "
+			% [step.size.x, portrait.size.x] + "to %.0f of %.0f" % [step.get_global_rect().end.y,
+			roof])
+	for one: Entity in [unit, foe]:
+		for key: StringName in Element.KEYS:
+			one.add_stacks(key, -Element.STACK_CAP)
+		for each: Condition in worn:
+			one.lift(each)
+	whole.power = kept[0]
+	whole.essence = kept[1]
+	unit.power = kept[2]
+	unit.essence = kept[3]
+	hud.cards.refresh()
+	hud.queue.show_order(unit, battle.cycle.queue())
+	await _frames(2)
 	pass
 
 # What of the command screen, as the camera sees it now, overlaps an enemy's body, plate or
