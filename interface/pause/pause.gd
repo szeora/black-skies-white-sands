@@ -3,7 +3,10 @@ extends CanvasLayer
 # The pause menu, after Elden Ring's: pause opens an overlay over the world, which goes on
 # running (the party held still, `shown`), dark at both sides: the pages listed down the left,
 # then quitting to the title or the desktop, and the marching party down the right, with the
-# corner map and the Sora standing over it (WorldHud). A docked page (Party, Inventory, Journal)
+# corner map and the Sora standing over it (WorldHud). The dark is drawn on: the night's chart
+# stands behind the list (SkyChart), whose journey is named above it (where the party stands,
+# who leads it, how far it has come), and a star rides the spine beside the list to the choice
+# in focus (Hairline). A docked page (Party, Inventory, Journal)
 # takes the overlay's left side in place of the list, the world running on; only its right
 # panel, opened from it, pauses the game and covers the right side (`covered`), where the map and
 # the Sora step aside. The Map and System pages cover the screen whole and pause it; the map key
@@ -46,6 +49,14 @@ const MEMBER_BAR: Vector2 = Vector2(180.0, 6.0)
 @onready var confirm: ConfirmBox = %Confirm
 @onready var toast: PanelContainer = %Toast
 @onready var toast_words: Label = %ToastWords
+@onready var masthead: VBoxContainer = %Journey
+@onready var place: Label = %Place
+@onready var dreamer: Label = %Dreamer
+@onready var standing: Label = %Standing
+@onready var spine: Hairline = %Spine
+@onready var chart: SkyChart = %Chart
+@onready var dock_rule: Hairline = %DockRule
+@onready var page_rule: Hairline = %PageRule
 
 var active: bool = false
 var layer_shown: Layer = Layer.CLOSED
@@ -101,6 +112,7 @@ func open_page(key: StringName) -> void:
 	_hold(true)
 	covered.emit(true)
 	_show_tab(wanted.key)
+	page_rule.draw_in()
 	pass
 
 # Steps back one layer: from a panel to its page, from a page to the overlay.
@@ -182,6 +194,7 @@ func _ready() -> void:
 	var system: SystemTab = _find(&"system") as SystemTab
 	if system != null:
 		system.asked_world.connect(_on_world_asked)
+	choices.sort_children.connect(_lay_spine)
 	_build_choices()
 	pass
 
@@ -249,9 +262,14 @@ func _show_overlay() -> void:
 	choices.show()
 	summary.show()
 	dock_heading.hide()
+	dock_rule.hide()
+	masthead.show()
+	spine.show()
+	chart.show()
 	_hold(false)
 	covered.emit(false)
 	_build_summary()
+	_name_journey()
 	if _quit_title != null:
 		_quit_title.disabled = GameState.in_battle()
 	_name_keys(overlay_hint, &"ui_accept", tr("opens"))
@@ -260,6 +278,7 @@ func _show_overlay() -> void:
 		focused = _picks.get(_tabs.front().key, null)
 	if focused != null:
 		focused.grab_focus()
+	_arrive()
 	pass
 
 # Opens a docked page on the overlay's left, the world running on beside it; one that keeps its
@@ -271,6 +290,9 @@ func _open_dock(tab: MenuTab) -> void:
 	page.hide()
 	overlay.show()
 	choices.hide()
+	masthead.hide()
+	spine.hide()
+	chart.hide()
 	summary.visible = not tab.keeps_panel
 	_hold(false)
 	covered.emit(tab.keeps_panel)
@@ -279,6 +301,8 @@ func _open_dock(tab: MenuTab) -> void:
 	_current = tab
 	dock_heading.text = tab.title
 	dock_heading.show()
+	dock_rule.show()
+	dock_rule.draw_in()
 	_name_keys(overlay_hint, &"cancel", tr("goes back"))
 	tab.refresh(GameState.save_data)
 	tab.take_focus()
@@ -347,6 +371,7 @@ func _build_choices() -> void:
 		pick.focus_mode = Control.FOCUS_ALL
 		pick.custom_minimum_size = CHOICE_SIZE
 		pick.pressed.connect(open_page.bind(tab.key))
+		pick.focus_entered.connect(_ride_spine.bind(pick))
 		choices.add_child(pick)
 		_picks[tab.key] = pick
 	_quit_title = _choice(tr("Quit to Title"), _ask_quit.bind(true))
@@ -362,8 +387,51 @@ func _choice(words: String, hit: Callable) -> Button:
 	pick.focus_mode = Control.FOCUS_ALL
 	pick.custom_minimum_size = CHOICE_SIZE
 	pick.pressed.connect(hit)
+	pick.focus_entered.connect(_ride_spine.bind(pick))
 	choices.add_child(pick)
 	return pick
+
+# Stands the spine beside the list, from its first choice down to its last, and its star at the
+# choice in focus, whenever the list is laid out.
+func _lay_spine() -> void:
+	if choices.get_child_count() == 0:
+		return
+	var first: Control = choices.get_child(0) as Control
+	var last: Control = choices.get_child(choices.get_child_count() - 1) as Control
+	spine.position.y = choices.position.y + first.position.y
+	spine.size.y = last.position.y + last.size.y - first.position.y
+	var held: Control = get_viewport().gui_get_focus_owner()
+	if held != null and held.get_parent() == choices:
+		_ride_spine(held)
+	pass
+
+# Sends the spine's star to a choice of the list.
+func _ride_spine(pick: Control) -> void:
+	spine.ride_to(choices.position.y + pick.position.y + pick.size.y * 0.5 - spine.position.y)
+	pass
+
+# Names the journey over the list: where the party stands, who leads it, and how far it has come
+# (its level, its difficulty and the time played).
+func _name_journey() -> void:
+	var run: SaveData = GameState.save_data
+	if run == null or run.leader() == null:
+		masthead.hide()
+		return
+	place.text = GameState.place_name()
+	place.visible = not place.text.is_empty()
+	dreamer.text = tr(run.leader().display_name)
+	standing.text = tr("Level %d    %s    %s") % [run.party_level(),
+			tr(SaveData.MODES[run.difficulty]), Widgets.time_played(run.play_time)]
+	pass
+
+# Brings the overlay in: the list's choices one after another, its spine drawing itself.
+func _arrive() -> void:
+	var parts: Array[Control] = [masthead]
+	for pick: Node in choices.get_children():
+		parts.append(pick as Control)
+	Widgets.arrive(parts)
+	spine.draw_in()
+	pass
 
 # Asks before quitting to the title or the desktop, saying how long ago the journey was last
 # saved, since quitting does not save it.
@@ -418,13 +486,24 @@ func _quick_load() -> void:
 	pass
 
 
-# Builds the overlay's right side: every marcher with their Life. The Sora and the map are the
-# world HUD's, standing over the menu.
+# Builds the overlay's right side: under its name and a rule, every marcher with their Life. The
+# Sora and the map are the world HUD's, standing over the menu.
 func _build_summary() -> void:
 	Widgets.clear(summary)
 	var run: SaveData = GameState.save_data
 	if run == null:
 		return
+	var head: Label = _summary_line(tr("Party"), &"Kicker")
+	head.uppercase = true
+	head.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	summary.add_child(head)
+	var rule: Hairline = Hairline.new()
+	rule.start = Hairline.End.TICK
+	rule.finish = Hairline.End.STAR
+	rule.custom_minimum_size = Vector2(MEMBER_BAR.x + MEMBER_FACE, 0.0)
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_END
+	summary.add_child(rule)
+	rule.draw_in()
 	for one: Character in run.party():
 		summary.add_child(_member(one))
 	pass

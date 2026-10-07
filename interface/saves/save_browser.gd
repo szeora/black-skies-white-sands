@@ -221,7 +221,7 @@ func _save_row(entry: SaveEntry) -> Button:
 	var lines: PackedStringArray = [
 		"%s    %s" % [tr(SaveEntry.NAMES[entry.kind]), entry.place if not entry.place.is_empty()
 				else tr("Somewhere")],
-		tr("Level %d    %s") % [entry.level, _played(entry.play_time)],
+		tr("Level %d    %s") % [entry.level, Widgets.time_played(entry.play_time)],
 		_when(entry) if entry.readable else tr("This save could not be read"),
 	]
 	var row: Button = _row(lines, ROW_HIGH, SaveManager.picture_of(entry))
@@ -416,10 +416,3 @@ func _when(entry: SaveEntry) -> String:
 			floori(float(entry.saved_at) / 1000.0) + bias * 60)
 	return tr("%d %s %d, %02d:%02d") % [int(at["day"]), tr(MONTHS[int(at["month"]) - 1]),
 			int(at["year"]), int(at["hour"]), int(at["minute"])]
-
-# How long a journey had been played, in hours and minutes.
-func _played(seconds: float) -> String:
-	var minutes: int = floori(seconds / 60.0)
-	if minutes < 60:
-		return tr("%d min played") % minutes
-	return tr("%d h %02d min played") % [floori(minutes / 60.0), minutes % 60]

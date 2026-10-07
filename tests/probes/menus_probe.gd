@@ -243,17 +243,34 @@ func _check_pages() -> void:
 			"the card key steps into the deck and back out of it too")
 	sheet.show_member(chief)
 	await _frames(1)
-	var sheet_text: String = sheet.lines.text
-	_expect(sheet_text.contains("Vanquisher of the Night") and sheet_text.contains("[img")
-			and sheet_text.contains("color=#")
-			and sheet_text.contains("Guard") and not sheet_text.contains("Ferocity"),
-			"the Dreamer's sheet shows the cognomen, the attributes behind dots of their "
-			+ "colours, and the fundamentals")
+	var figures: PackedStringArray = []
+	var strokes: Array[Color] = []
+	for column: Node in sheet.scores.get_children():
+		for part: Node in column.get_children():
+			if part is Label:
+				figures.append((part as Label).text)
+			elif part is ColorRect:
+				strokes.append((part as ColorRect).color)
+	var whole: Vitals = chief.vitals()
+	_expect(sheet.epithet.text == "Vanquisher of the Night"
+			and sheet.grade.text == str(chief.level)
+			and sheet.grade.theme_type_variation == &"Numeral",
+			"the Dreamer's profile shows the cognomen, and the level as its one large figure: "
+			+ "%s, level %s" % [sheet.epithet.text, sheet.grade.text])
+	_expect(figures.size() == 16 and figures[0] == "Strength" and figures[3] == "Life"
+			and figures[7] == "Guard" and figures[11] == "Power" and figures[15] == "Essence"
+			and figures[1] == str(chief.attributes().strength)
+			and figures[2] == "%d / %d" % [chief.life(), whole.life]
+			and figures[10] == str(whole.power) and strokes.size() == 4
+			and strokes[0] == Attributes.TINTS[Attributes.Kind.STRENGTH]
+			and strokes[3] == Attributes.TINTS[Attributes.Kind.PSYCHE],
+			"each column an attribute's name and score, a stroke of its colour, and the pool it "
+			+ "feeds: %s" % ", ".join(figures))
 	var heads: PackedStringArray = []
 	for part: Node in sheet.abilities.get_children():
-		if part is Label:
-			heads.append((part as Label).text)
-	_expect(not sheet_text.contains("Actions:") and not sheet_text.contains("Passives:")
+		if part is HBoxContainer:
+			heads.append((part.get_child(0) as Label).text)
+	_expect(not figures.has("Actions") and not figures.has("Passives")
 			and heads == PackedStringArray(["Passives", "Actions", "Skills"])
 			and sheet.abilities.get_child_count() > 6 and sheet.abilities.get_index() == 0
 			and sheet.story.get_index() > sheet.cards.get_index(),

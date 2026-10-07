@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://interface/pad_pointer.gd" id="7_pointer"]
 [ext_resource type="PackedScene" path="res://interface/widgets/confirm_box.tscn" id="10_confirm"]
 [ext_resource type="Script" path="res://interface/hover_focus.gd" id="11_hover"]
+[ext_resource type="Script" path="res://interface/widgets/sky_chart.gd" id="12_chart"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="13_line"]
 
 [sub_resource type="Gradient" id="Fade_left"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -61,6 +63,58 @@ mouse_filter = 2
 texture = SubResource("Shade_right")
 expand_mode = 1
 
+[node name="Chart" type="Control" parent="Root/Overlay"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 0.4
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("12_chart")
+anchor = Vector2(0.36, 0.53)
+moon_round = 168.0
+moons = false
+meridian = false
+
+[node name="Journey" type="VBoxContainer" parent="Root/Overlay"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 96.0
+offset_top = 48.0
+offset_right = 960.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_constants/separation = -8
+
+[node name="Place" type="Label" parent="Root/Overlay/Journey"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Kicker"
+uppercase = true
+
+[node name="Dreamer" type="Label" parent="Root/Overlay/Journey"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Signature"
+
+[node name="Standing" type="Label" parent="Root/Overlay/Journey"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Kicker"
+uppercase = true
+
+[node name="Spine" type="Control" parent="Root/Overlay"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 60.0
+offset_right = 80.0
+mouse_filter = 2
+script = ExtResource("13_line")
+upright = true
+start = 2
+
 [node name="Choices" type="VBoxContainer" parent="Root/Overlay"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -97,6 +151,17 @@ offset_top = 56.0
 offset_right = 700.0
 offset_bottom = 128.0
 theme_type_variation = &"Display"
+
+[node name="DockRule" type="Control" parent="Root/Overlay"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 96.0
+offset_top = 120.0
+offset_right = 600.0
+offset_bottom = 140.0
+mouse_filter = 2
+script = ExtResource("13_line")
 
 [node name="Dock" type="Control" parent="Root/Overlay"]
 unique_name_in_owner = true
@@ -168,6 +233,16 @@ offset_right = 900.0
 offset_bottom = 128.0
 mouse_filter = 2
 theme_type_variation = &"Display"
+
+[node name="PageRule" type="Control" parent="Root/Page"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 96.0
+offset_top = 120.0
+offset_right = 600.0
+offset_bottom = 140.0
+mouse_filter = 2
+script = ExtResource("13_line")
 
 [node name="PageHint" type="HBoxContainer" parent="Root/Page"]
 unique_name_in_owner = true

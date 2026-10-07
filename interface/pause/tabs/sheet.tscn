@@ -2,6 +2,12 @@
 
 [ext_resource type="Script" path="res://interface/pause/tabs/sheet.gd" id="1_tab"]
 [ext_resource type="PackedScene" path="res://interface/dialogue/bust.tscn" id="2_sitter"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
+[ext_resource type="Script" path="res://interface/widgets/sky_chart.gd" id="4_chart"]
+[ext_resource type="Shader" path="res://interface/silhouette.gdshader" id="5_flat"]
+
+[sub_resource type="ShaderMaterial" id="Flat_shade"]
+shader = ExtResource("5_flat")
 
 [node name="Sheet" type="Control"]
 layout_mode = 3
@@ -40,7 +46,28 @@ theme_override_constants/separation = 6
 [node name="Note" type="Label" parent="Roster"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Strong"
+theme_type_variation = &"Kicker"
+uppercase = true
+
+[node name="Margin" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = 144.0
+offset_right = 88.0
+offset_bottom = -104.0
+mouse_filter = 2
+
+[node name="Spine" type="Control" parent="Margin"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 36.0
+offset_right = 56.0
+mouse_filter = 2
+script = ExtResource("3_line")
+upright = true
+start = 2
 
 [node name="Panel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -59,33 +86,116 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Facts" type="VBoxContainer" parent="Panel/Profile"]
+[node name="Sky" type="Control" parent="Panel/Profile"]
+clip_contents = true
 layout_mode = 1
-anchor_right = 0.58
+anchors_preset = 15
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_bottom = -232.0
+offset_left = -32.0
+offset_top = -28.0
+offset_right = 32.0
+offset_bottom = 28.0
 mouse_filter = 2
-theme_override_constants/separation = 12
 
-[node name="Lines" type="RichTextLabel" parent="Panel/Profile/Facts"]
+[node name="Chart" type="Control" parent="Panel/Profile/Sky"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("4_chart")
+anchor = Vector2(0.73, 0.41)
+moon_round = 168.0
+
+[node name="Facts" type="VBoxContainer" parent="Panel/Profile"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 0.46
+anchor_bottom = 1.0
+offset_bottom = -320.0
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Epithet" type="Label" parent="Panel/Profile/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Flavour"
+
+[node name="Standing" type="HBoxContainer" parent="Panel/Profile/Facts"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Level" type="VBoxContainer" parent="Panel/Profile/Facts/Standing"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -8
+
+[node name="Caption" type="Label" parent="Panel/Profile/Facts/Standing/Level"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Level"
+uppercase = true
+
+[node name="Grade" type="Label" parent="Panel/Profile/Facts/Standing/Level"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
-size_flags_vertical = 3
+theme_type_variation = &"Numeral"
+
+[node name="Owed" type="Label" parent="Panel/Profile/Facts/Standing"]
+unique_name_in_owner = true
+visible = false
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"Tagline"
+uppercase = true
+
+[node name="Divide" type="Control" parent="Panel/Profile/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
 mouse_filter = 2
-bbcode_enabled = true
-fit_content = false
-scroll_active = false
-theme_type_variation = &"CardText"
+script = ExtResource("3_line")
+
+[node name="Scores" type="HBoxContainer" parent="Panel/Profile/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Record" type="GridContainer" parent="Panel/Profile/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="Horizon" type="Control" parent="Panel/Profile"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -206.0
+offset_right = 32.0
+offset_bottom = -186.0
+mouse_filter = 2
+script = ExtResource("3_line")
+finish = 0
 
 [node name="Signature" type="VBoxContainer" parent="Panel/Profile"]
 layout_mode = 1
 anchor_top = 1.0
 anchor_right = 0.7
 anchor_bottom = 1.0
-offset_top = -216.0
+offset_top = -320.0
+offset_bottom = -188.0
 mouse_filter = 2
-theme_override_constants/separation = 10
 alignment = 2
 
 [node name="Called" type="Label" parent="Panel/Profile/Signature"]
@@ -94,13 +204,22 @@ layout_mode = 2
 theme_type_variation = &"Signature"
 auto_translate_mode = 2
 
-[node name="Tags" type="HBoxContainer" parent="Panel/Profile/Signature"]
+[node name="Foot" type="VBoxContainer" parent="Panel/Profile"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 0.7
+anchor_bottom = 1.0
+offset_top = -168.0
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Tags" type="HBoxContainer" parent="Panel/Profile/Foot"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Switch" type="HBoxContainer" parent="Panel/Profile/Signature"]
+[node name="Switch" type="HBoxContainer" parent="Panel/Profile/Foot"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
@@ -149,6 +268,21 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
+
+[node name="Silhouette" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+material = SubResource("Flat_shade")
+layout_mode = 1
+anchor_left = 0.62
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = 12.0
+offset_right = -24.0
+offset_bottom = 12.0
+mouse_filter = 2
+expand_mode = 1
 
 [node name="Figure" parent="." instance=ExtResource("2_sitter")]
 unique_name_in_owner = true

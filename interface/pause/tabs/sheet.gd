@@ -2,11 +2,16 @@ class_name SheetTab
 extends MenuTab
 
 # The Party page, docked on the pause overlay's left with the world running on: the roster as
-# portraits, the Dreamer above and a row to each race below, and on the right, all the while,
-# the profile of whoever's portrait holds the focus (MenuTab.keeps_panel), the way Deadlock shows
-# a hero: their own model large and close, standing out of the panel's frame in their lingering
-# pose, their name large in a face of its own (a placeholder for Roberto's lettering), their
-# race, class and archetypes as tags, and their base facts. Pressing a portrait, or the card key
+# portraits, the Dreamer above and a row to each race below, each row named in the margin beside
+# a spine whose star rides to the row in focus; and on the right, all the while, the profile of
+# whoever's portrait holds the focus (MenuTab.keeps_panel), the way Deadlock shows a hero: their
+# own model large and close, standing out of the panel's frame in their lingering pose, in front
+# of a flat copy of its own shape and of the night's chart, between the twin moons, with a
+# constellation of their own (SkyChart; a placeholder, cast from their id); their name large in
+# a face of its own (a placeholder for Roberto's lettering) standing on the page's horizon, their
+# race, class and archetypes as tags under it; and their base facts, set as figures: their level
+# as the page's one large numeral, and every attribute over the pool it feeds, the two joined by
+# a stroke of the colour they share. Pressing a portrait, or the card key
 # (F, Square), steps into the panel, which turns to their deck and pauses the game
 # (MenuTab.panel_wanted), the model stepping away: every passive, Action and Skill they have,
 # then their cards — race, class and archetypes (FlipCard), each turning over to what it gives
@@ -25,6 +30,14 @@ const CELL_GAP: int = 6
 const PORTRAIT: float = 64.0
 const GREY_TINT: Color = Palette.DUSK
 const RACE_TINT: Color = Color(0.62, 0.56, 0.78)
+const SCORE_WIDE: float = 128.0
+const SCORE_GAP: int = 6
+const STROKE: Vector2 = Vector2(32.0, 3.0)
+const SILHOUETTE_TINT: Color = Color(Palette.STONE, 0.5)
+const FEEDS: Dictionary[Attributes.Kind, String] = {
+	Attributes.Kind.STRENGTH: "Life", Attributes.Kind.DEXTERITY: "Guard",
+	Attributes.Kind.INTELLECT: "Power", Attributes.Kind.PSYCHE: "Essence",
+}
 
 # -------------------------------------------------------------------------------------------------
 
@@ -39,13 +52,23 @@ const RACE_TINT: Color = Color(0.62, 0.56, 0.78)
 @onready var profile: Control = %Profile
 @onready var deck: ScrollContainer = %Deck
 @onready var story: Label = %Story
-@onready var lines: RichTextLabel = %Lines
 @onready var slots: VBoxContainer = %Slots
 @onready var body: VBoxContainer = %Body
 @onready var cards: HBoxContainer = %Cards
 @onready var hint: HBoxContainer = %Hint
 @onready var panel: PanelContainer = %Panel
 @onready var abilities: VBoxContainer = %Abilities
+@onready var margin: Control = %Margin
+@onready var spine: Hairline = %Spine
+@onready var chart: SkyChart = %Chart
+@onready var silhouette: TextureRect = %Silhouette
+@onready var horizon: Hairline = %Horizon
+@onready var divide: Hairline = %Divide
+@onready var epithet: Label = %Epithet
+@onready var grade: Label = %Grade
+@onready var owed: Label = %Owed
+@onready var scores: HBoxContainer = %Scores
+@onready var record: GridContainer = %Record
 
 var _save_data: SaveData = null
 var _shown: Character = null
@@ -54,6 +77,7 @@ var _pips: Dictionary[Character, Button] = {}
 var _raise: int = -1
 var _path: Archetype = null
 var _pick: Trait = null
+var _captions: Array[SideLabel] = []
 
 # =================================================================================================
 # METHODS
@@ -68,57 +92,37 @@ func tinted(text: String, shade: Color) -> String:
 func kind_mark(word: String) -> String:
 	return "[font_size=%d]%s[/font_size]" % [SkinMaker.LABEL_SIZE, word.to_upper()]
 
-# A Character's base facts as BBCode: cognomen, calling, attributes, fundamentals, traits and
-# scars, each part in the player's language, since the label does not translate markup of its
-# own. Their name stands large above it; what they can do and their story are in the deck.
-func describe(one: Character, save_data: SaveData) -> String:
-	var score: Attributes = one.attributes()
-	var whole: Vitals = one.vitals()
-	var out: PackedStringArray = []
-	if not one.cognomen.is_empty():
-		out.append("[i]%s[/i]" % tr(one.cognomen))
-	out.append(tr("%s   level %d%s") % [one.calling(), one.level,
-			tr("   (%d to take)") % save_data.pending(one) if save_data.pending(one) > 0 else ""])
-	out.append("")
-	var marks: PackedStringArray = []
-	for kind: Attributes.Kind in Attributes.NAMES:
-		marks.append(tinted("%s %d" % [tr(Attributes.NAMES[kind]), score.value(kind)],
-				Attributes.TINTS[kind]))
-	out.append("   ".join(marks))
-	out.append("   ".join([tinted(tr("Life %d / %d") % [one.life(), whole.life], Palette.LIFE),
-			tinted(tr("Guard %d") % mini(whole.guard, Entity.GUARD_MOST), Palette.GUARD),
-			tinted(tr("Power %d") % whole.power, Palette.POWER),
-			tinted(tr("Essence %d / %d") % [one.essence(), whole.essence], Palette.ESSENCE)]))
-	out.append("")
-	var picks: PackedStringArray = []
-	for pick: Trait in one.traits:
-		picks.append(tr(pick.display_name))
-	out.append(tr("Traits: %s") % (", ".join(picks) if not picks.is_empty() else tr("none yet")))
-	var hurts: PackedStringArray = []
-	for scar: Scar in one.scars:
-		hurts.append(tr(scar.line()))
-	out.append(tr("Scars: %s") % (", ".join(hurts) if not hurts.is_empty() else tr("none")))
-	return "\n".join(out)
-
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
+# Hands the model's flat copy the picture it is cut from and its colour, and keeps the margin's
+# captions beside their rows whenever the roster is laid out again.
+func _ready() -> void:
+	silhouette.texture = figure.picture()
+	(silhouette.material as ShaderMaterial).set_shader_parameter(&"tint", SILHOUETTE_TINT)
+	rows.sort_children.connect(_lay_margin)
+	pass
+
 # Repaints the page, back on the portraits with the profile up: the Dreamer above the roster, the
 # roster a row to each race, four across (GAME.md's four a race, one of each class), and the
-# profile of whoever is chosen in the panel.
+# profile of whoever is chosen in the panel; then brings it in, the rows one after another and
+# the page's lines drawing themselves.
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
 	_inspecting = false
 	panel.show()
 	deck.hide()
 	profile.show()
-	figure.show()
+	_show_figure(true)
 	_reach_sheet(false)
 	if _shown == null or not save_data.roster.has(_shown):
 		_shown = save_data.leader()
 	Widgets.clear(rows)
 	_pips.clear()
+	for old: SideLabel in _captions:
+		old.queue_free()
+	_captions.clear()
 	var chief: Character = save_data.leader()
 	lead.custom_minimum_size = CELL_SIZE
 	_dress_pip(lead, chief)
@@ -126,6 +130,9 @@ func refresh(save_data: SaveData) -> void:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override(&"separation", CELL_GAP)
 		rows.add_child(row)
+		var race: Race = kin[0].race if not kin.is_empty() else null
+		_captions.append(SideLabel.saying(race.display_name if race != null else ""))
+		margin.add_child(_captions.back())
 		for one: Character in kin:
 			if one == chief:
 				continue
@@ -136,6 +143,7 @@ func refresh(save_data: SaveData) -> void:
 	note.text = tr("Party level %d    %d experience toward the next") % [save_data.party_level(),
 			save_data.toward()]
 	_paint()
+	_arrive()
 	pass
 
 # Puts the focus on the portrait of whoever is shown.
@@ -180,6 +188,7 @@ func show_member(one: Character) -> void:
 	for other: Character in _pips:
 		_mark_shown(_pips[other], other == one)
 	_paint()
+	_ride_spine()
 	pass
 
 # Turns the panel to the shown Character's deck: what they can do, their cards, their story, their
@@ -187,7 +196,7 @@ func show_member(one: Character) -> void:
 func look_into_sheet() -> void:
 	_inspecting = true
 	profile.hide()
-	figure.hide()
+	_show_figure(false)
 	deck.show()
 	_reach_sheet(true)
 	Widgets.grab_first_focus(body)
@@ -199,7 +208,7 @@ func leave_sheet() -> void:
 	_inspecting = false
 	deck.hide()
 	profile.show()
-	figure.show()
+	_show_figure(true)
 	_reach_sheet(false)
 	take_focus()
 	pass
@@ -291,11 +300,12 @@ func _by_race(save_data: SaveData) -> Array[Array]:
 func _paint() -> void:
 	if _shown == null:
 		return
-	lines.text = describe(_shown, _save_data)
+	_write_facts()
 	signature.text = _shown.display_name
 	_build_tags()
 	figure.seat(_shown)
 	figure.avatar.rest(_shown.linger())
+	chart.show_sign(_shown.id, _shown.tint())
 	story.text = tr(_shown.story)
 	story.visible = not _shown.story.is_empty()
 	Widgets.prompt_row(switch, [PackedStringArray(["feature",
@@ -412,7 +422,7 @@ func _build_abilities() -> void:
 	for index: int in range(parts.size()):
 		if parts[index].is_empty():
 			continue
-		abilities.add_child(Widgets.text_in(tr(ABILITY_HEADS[index]), &"Heading"))
+		abilities.add_child(Widgets.section_head(tr(ABILITY_HEADS[index])))
 		for one: Variant in parts[index]:
 			var text: RichTextLabel = RichTextLabel.new()
 			text.bbcode_enabled = true
@@ -523,3 +533,125 @@ func _worn(label: String, what: String) -> HBoxContainer:
 # A small dim line, for the notes under a section.
 func _aside(text: String) -> Label:
 	return Widgets.text_in(text, &"Note")
+
+# -------------------------------------------------------------------------------------------------
+
+# Shows or hides the model and the flat copy of its shape it stands in front of.
+func _show_figure(on: bool) -> void:
+	figure.visible = on
+	silhouette.visible = on
+	pass
+
+# Writes the shown Character's base facts on the profile: their cognomen, on a line that keeps
+# its place for those who have none; their level as the page's one large figure, with how many
+# levels wait to be taken; every attribute over the pool it feeds; and their traits and scars.
+# What they can do and their story are in the deck.
+func _write_facts() -> void:
+	var whole: Vitals = _shown.vitals()
+	var score: Attributes = _shown.attributes()
+	var waiting: int = _save_data.pending(_shown)
+	epithet.text = _shown.cognomen
+	grade.text = str(_shown.level)
+	owed.text = tr("%d to take") % waiting
+	owed.visible = waiting > 0
+	var held: Dictionary[Attributes.Kind, String] = {
+		Attributes.Kind.STRENGTH: "%d / %d" % [_shown.life(), whole.life],
+		Attributes.Kind.DEXTERITY: str(mini(whole.guard, Entity.GUARD_MOST)),
+		Attributes.Kind.INTELLECT: str(whole.power),
+		Attributes.Kind.PSYCHE: "%d / %d" % [_shown.essence(), whole.essence],
+	}
+	Widgets.clear(scores)
+	for kind: Attributes.Kind in Attributes.NAMES:
+		scores.add_child(_score_column(kind, score.value(kind), held[kind]))
+	var picks: PackedStringArray = []
+	for pick: Trait in _shown.traits:
+		picks.append(tr(pick.display_name))
+	var hurts: PackedStringArray = []
+	for scar: Scar in _shown.scars:
+		hurts.append(tr(scar.line()))
+	Widgets.clear(record)
+	_record(tr("Traits"), ", ".join(picks) if not picks.is_empty() else tr("none yet"))
+	_record(tr("Scars"), ", ".join(hurts) if not hurts.is_empty() else tr("none"))
+	pass
+
+# One line of what a Character has earned or borne: what it is, and under that name what they
+# have of it, wrapped to the facts' width.
+func _record(named: String, held: String) -> void:
+	record.add_child(_kicker(named))
+	var words: Label = _plain(held, &"Detail")
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	record.add_child(words)
+	pass
+
+# One column of the profile's figures: an attribute's name over its score, a stroke of the colour
+# it shares with the pool it feeds, and that pool's figure over its name.
+func _score_column(kind: Attributes.Kind, score: int, pool: String) -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.name = Attributes.NAMES[kind]
+	column.custom_minimum_size = Vector2(SCORE_WIDE, 0.0)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override(&"separation", SCORE_GAP)
+	column.add_child(_kicker(tr(Attributes.NAMES[kind])))
+	column.add_child(_plain(str(score), &"Count"))
+	var stroke: ColorRect = ColorRect.new()
+	stroke.color = Attributes.TINTS[kind]
+	stroke.custom_minimum_size = STROKE
+	stroke.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	stroke.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(stroke)
+	column.add_child(_plain(pool, &"Count"))
+	column.add_child(_kicker(tr(FEEDS[kind])))
+	return column
+
+# A small spaced word in capitals naming what stands beside or under it, already in the player's
+# language.
+func _kicker(words: String) -> Label:
+	var made: Label = _plain(words, &"Kicker")
+	made.uppercase = true
+	return made
+
+# A line of text in a style that is written as it is given: a figure, or words already in the
+# player's language.
+func _plain(words: String, style: StringName) -> Label:
+	var made: Label = Widgets.text_in(words, style)
+	made.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return made
+
+# Sets the margin beside the roster out again: the spine from the Dreamer's cell down to the last
+# row, each race's name turned beside its row, and the spine's star at the row of whoever is
+# shown.
+func _lay_margin() -> void:
+	var foot: float = lead.position.y + lead.size.y
+	for index: int in range(mini(rows.get_child_count(), _captions.size())):
+		var row: Control = rows.get_child(index) as Control
+		var top: float = rows.position.y + row.position.y
+		_captions[index].position = Vector2(0.0, top)
+		_captions[index].size = Vector2(spine.position.x - 8.0, row.size.y)
+		foot = top + row.size.y
+	spine.position.y = lead.position.y
+	spine.size.y = foot - lead.position.y
+	_ride_spine()
+	pass
+
+# Sends the spine's star to the row of whoever is shown: the Dreamer's cell, or their race's row.
+func _ride_spine() -> void:
+	var pip: Button = _pips.get(_shown, null)
+	if pip == null:
+		return
+	var row: Control = pip if pip == lead else pip.get_parent() as Control
+	var top: float = 0.0 if pip == lead else rows.position.y + row.position.y - lead.position.y
+	spine.ride_to(top + row.size.y * 0.5)
+	pass
+
+# Brings the page in: the roster's rows one after another, and the page's lines drawing
+# themselves, the horizon last and longest.
+func _arrive() -> void:
+	var parts: Array[Control] = [lead]
+	for row: Node in rows.get_children():
+		parts.append(row as Control)
+	Widgets.arrive(parts)
+	spine.draw_in()
+	divide.draw_in()
+	horizon.draw_in(Hairline.DRAW_TIME * 2.0)
+	pass
