@@ -130,14 +130,31 @@ Check anything anchored or font-measured at **two different window sizes**.
 step that restores `project.godot` on exit (a shell `trap`), run windowed with `--resolution`,
 have the probe drive the scene (change it, open a page, inject an `InputEventKey` to pass a
 "press any button"), save PNGs to a scratch folder named by an environment variable, then quit.
+An autoload that changes the scene straight from its `_ready()` logs "Parent node is busy
+adding/removing children": await one `process_frame` first. Shoot every view of an interface
+before changing its look, with one script kept in the repository, so "before" exists and
+"after" is the same frame.
 macOS has no `timeout`; `perl -e 'alarm shift; exec @ARGV' 240 "$GODOT" ...` is the watchdog.
 
 On macOS, `sips -Z 1600 shot.png --out small.png` shrinks a screenshot of several megabytes
 before it is read, and `qlmanage -t -s 1600 -o <dir> file.pdf` renders a PDF's first page to a
-PNG when no PDF tool is installed (a designer's reference sheet, say). Looking up a reference
-game on the web returns words, not pictures: image galleries come back empty and portfolio and
-blog hosts often refuse the fetch, so what is said about its look rests on memory and should be
-reported as such.
+PNG when no PDF tool is installed (a designer's reference sheet, say); it rasterises a generated
+SVG mark the same way, with no window, which is the quick check on a shape a tool has drawn.
+
+**Reference games can be looked at, not only read about.** A search returns words, but stills
+can be fetched: `curl` with a browser's User-Agent from interface libraries (Interface In Game),
+a game's own update pages and wikis, then opened with the image reader and measured (where
+things sit as shares of the screen, how large the largest word is beside the smallest). Keep the
+files in a scratch folder so a second pass need not fetch again, cap the collecting (a pass that
+only gathers returns nothing), and say of every claim whether it was seen in a still, read in
+an article or remembered. Motion cannot be seen in a still: say so.
+
+**Motion is judged from a strip of frames.** Have a look script save a frame every few frames
+through a transition (a page arriving, a line drawing itself), then tile the strip into one
+picture and read that: a page of `<img>` tags rendered off screen by a headless browser shell
+(`chrome-headless-shell --screenshot=sheet.png --window-size=1920,720 file://…/sheet.html`,
+installed into a scratch folder with `npx @puppeteer/browsers install chrome-headless-shell`)
+shows a dozen frames in one read, with no window opened.
 
 **Paint a shader term flat to see whether it reaches the screen.** A volcano's ash looked
 unapplied in every shot; setting its albedo to pure red times its share for one shot showed it

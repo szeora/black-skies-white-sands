@@ -377,6 +377,11 @@ place.
   `_input` runs from the end of the tree back, so a node under the last autoload sees events
   before an earlier autoload that tracks the device in use; handling a controller button there
   left the game naming keyboard keys. Let a press through unless taking it is the point.
+- **A theme item that is not there comes back as a default, without a word**: a colour asked for
+  under a type the theme does not define is opaque black, a font the fallback. A widget's lines
+  drew black after its type was renamed in the generator and the saved theme was not built
+  again. Rebuild the theme after renaming a type, and let a probe that compares the saved theme
+  with what the generator builds catch the rest.
 - **A theme entry named after a built-in class is refused as a variation**
   ("A type associated with a built-in class cannot be marked as a variation"): `Popup`, `Panel`
   and the like. Name variations for their role (`FloatingText`).

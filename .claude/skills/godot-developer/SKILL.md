@@ -135,7 +135,9 @@ Details in `references/scene-and-resource.md`. The short form:
   over an enemy, a subject never behind a wall), list candidate framings in order of preference,
   test each against the rule with plain projection math, and take the first that passes, with a
   fallback when none does. Solve only when an input changes (hash them), not every frame. Hand-tuned
-  offsets hold for the layout they were tuned on and break on the next one.
+  offsets hold for the layout they were tuned on and break on the next one. Feed it sizes that do
+  not change as the interface fills (count a label with the lines it may come to show, not the
+  ones it shows now), or the shot is solved again, and jumps, every time something lands.
 - **Save only what cannot be derived**, and version the format. What a list of saves sorts and
   groups by (its kind, its moment, its campaign) can live in the file's name and folder, so the
   list reads no file to order them. Refuse a version you don't know
@@ -178,7 +180,8 @@ put to the designer costs them a context switch. So:
 
 - **Look, then decide.** A screenshot settles a layout, a probe number settles a performance
   question, a frame of a clip settles which animation reads. Reach for them before a paragraph of
-  analysis, and before asking.
+  analysis, and before asking. For a look, build the first version, shoot it, and judge the
+  picture: three rounds of build-and-shoot settled a page that no amount of planning had.
 - **Reversible and cheap: pick and build.** A placeholder number, a clip, a layout, a colour, a
   default: take the conventional choice, build it, look at it, adjust. Say in the report which
   one was taken so it can be overruled in a line.

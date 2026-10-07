@@ -102,6 +102,19 @@ fiction as display text.
   `"$GODOT" --headless --path . --script res://interface/skin_maker.gd` after changing either
   (twice, with an import between, when it says it drew a mark anew). A screen picks a type
   variation and never overrides a colour, font, size or style box; the menus probe checks both.
+- **Over sky and sand the interface draws with what the world has, and nothing else** (the
+  `[Visual]` pass, October 2026; architecture §17, "The drawn layer"): the twin crescent moons, the
+  horizon, the Tower's axis and the four-pointed star, in line and flat tone — `SkyChart` behind a
+  page, `Hairline` where a box would stand, a hard slab under the one thing in focus. A mark that
+  draws itself reads its ink from the theme (`get_theme_color(&"line", &"Hairline")`, declared in
+  `SkinMaker._drawings()`), never from a constant of its own. Not in the vocabulary: gradients on
+  surfaces and cut corners (Roberto refused both in-engine), corner brackets, rotated squares,
+  gold, glows, texture over surfaces. One large word or figure a page; everything that names
+  something else is a `Kicker`.
+- **`tests/look.sh menus` shoots the interface** (`SHOT_SIZE=1920x1080`, `SHOT_LIST` to choose the
+  views: every pause page, a second Character's profile, and the battle plain, loaded and aiming).
+  Shoot before and after any change to a look and judge the pictures; a layout check that passes
+  is not one.
 - **Player text goes through `tr()`** (the template, before it is filled) and the string table is
   regenerated with `python3 tests/strings.py` when text changes; architecture §17b has the rules.
 - **The probe suite lives in `tests/probes/`** and runs with `tests/run.sh` (every probe, or the
