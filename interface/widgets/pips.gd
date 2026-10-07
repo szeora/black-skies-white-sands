@@ -27,7 +27,6 @@ const SIDES: Array[float] = [12.0, 10.0, 8.0]
 const GAPS: Array[float] = [4.0, 3.0, 2.0]
 const RING: float = 2.0
 const HOLLOW_ALPHA: float = 0.6
-const STAR_WAIST: float = 0.36
 const FLASH_PERIOD: float = 0.75
 const FLASH_REACH: float = 0.75
 const LIGHT_DARKEN: float = 0.35
@@ -184,10 +183,7 @@ func _shape(centre: Vector2, side: float, ink: Color, full: bool) -> void:
 
 # One four-pointed star, filled or drawn as an outline.
 func _star(centre: Vector2, side: float, ink: Color, full: bool) -> void:
-	var points: PackedVector2Array = []
-	for step: int in range(8):
-		var reach: float = side * 0.5 * (1.0 if step % 2 == 0 else STAR_WAIST)
-		points.append(centre + Vector2.UP.rotated(TAU * step / 8.0) * reach)
+	var points: PackedVector2Array = Widgets.star_points(centre, side)
 	var outline: PackedVector2Array = points.duplicate()
 	outline.append(points[0])
 	if full:

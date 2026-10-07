@@ -6,10 +6,12 @@ extends SceneTree
 # on sand, which a part of the interface wears as its own `theme` while it is the one in focus
 # (Widgets.SAND), so everything inside it turns over at once. Every look the interface has is
 # made here: a screen picks one by its type variation (`Name`, `Caption`, `Plate`, `Pill` and
-# the rest) and never overrides it. The coloured pictures a theme needs (the slider's grabber,
-# the toggles) are drawn here from the palette too and written as SVG files under
-# `interface/marks/`, beside the white shapes a control tints itself. Run it after changing
-# anything here or in Palette:
+# the rest) and never overrides it; what the interface draws itself rather than lays out (the
+# night's chart, a hairline with marked ends) reads its inks from here too (`_drawings()`). The
+# coloured pictures a theme needs (the slider's grabber, the toggles) are drawn here from the
+# palette too and written as SVG files under `interface/marks/`, beside the white shapes a
+# control tints itself (the disc, the chevron, the twin moons). Run it after changing anything
+# here or in Palette:
 #
 #   Godot --headless --path . --script res://interface/skin_maker.gd
 #
@@ -37,8 +39,10 @@ const SIGNATURE_FACE: String = "res://assets/fonts/UncialAntiqua-Regular.ttf"
 const MARKS: String = "res://interface/marks/%s.svg"
 const DISC_MARK: String = "res://interface/marks/disc.svg"
 const CHEVRON_MARK: String = "res://interface/marks/chevron.svg"
+const MOONS_MARK: String = "moons"
 
 const SIGNATURE_SIZE: int = 88
+const NUMERAL_SIZE: int = 72
 const DISPLAY_SIZE: int = 48
 const HEADING_SIZE: int = 32
 const NAME_SIZE: int = 24
@@ -47,6 +51,7 @@ const CARD_SIZE: int = 18
 const LABEL_SIZE: int = 16
 const PILL_ROUND: int = 64
 const CAPTION_SPACING: int = 2
+const KICKER_SPACING: int = 3
 const DISPLAY_SPACING: int = 3
 const DISPLAY_WEIGHT: int = 600
 const GRABBER_SIZE: float = 20.0
@@ -55,6 +60,15 @@ const BAND_ALPHA: float = 0.92
 const VEIL_ALPHA: float = 0.75
 const PANE_ALPHA: float = 0.82
 const SLANT: Vector2 = Vector2(0.18, 0.0)
+const SLAB_OFFSET: Vector2 = Vector2(6.0, 6.0)
+const CHART_LINE: float = 0.16
+const CHART_FAINT: float = 0.06
+const CHART_STAR: float = 0.5
+const HAIRLINE: float = 0.4
+const MOONS_SIZE: Vector2 = Vector2(48.0, 32.0)
+const MOON_ROUND: float = 10.0
+const MOONS_APART: float = 28.0
+const MOON_BITE: float = 0.6
 
 # -------------------------------------------------------------------------------------------------
 
@@ -75,6 +89,7 @@ class Kit:
 	var focus_text: Color = Palette.INK
 	var chip: Color = Palette.NIGHT
 	var rule: Color = Palette.STONE
+	var ledge: Color = Palette.STONE
 	var called: String = "sky"
 	var read: Font = null
 	var read_strong: Font = null
@@ -82,10 +97,12 @@ class Kit:
 	var slab: Font = null
 	var slab_quiet: Font = null
 	var spaced: Font = null
+	var kicker: Font = null
 	var figures: Font = null
 	var display: Font = null
 	var disc: Texture2D = null
 	var chevron: Texture2D = null
+	var moons: Texture2D = null
 
 # =================================================================================================
 # METHODS
@@ -106,6 +123,7 @@ static func build(ground: Ground) -> Theme:
 	_toggles(made, kit, ground)
 	_fields(made, kit)
 	_lists(made, kit)
+	_drawings(made, kit)
 	return made
 
 # =================================================================================================
@@ -147,6 +165,7 @@ static func _kit(ground: Ground) -> Kit:
 		kit.focus_text = Palette.MOON
 		kit.chip = Palette.DUNE
 		kit.rule = Palette.DUNE
+		kit.ledge = Palette.DUSK
 		kit.called = "sand"
 	kit.read = load(READ_FACE) as Font
 	kit.read_strong = load(READ_STRONG_FACE) as Font
@@ -154,10 +173,12 @@ static func _kit(ground: Ground) -> Kit:
 	kit.slab = load(SLAB_FACE) as Font
 	kit.slab_quiet = load(SLAB_QUIET_FACE) as Font
 	kit.spaced = _varied(SLAB_FACE, CAPTION_SPACING, {}, {})
+	kit.kicker = _varied(SLAB_FACE, KICKER_SPACING, {}, {})
 	kit.figures = _varied(SLAB_FACE, 0, {"tnum": 1}, {})
 	kit.display = _varied(DISPLAY_FACE, DISPLAY_SPACING, {}, {"wght": DISPLAY_WEIGHT})
 	kit.disc = load(DISC_MARK) as Texture2D
 	kit.chevron = load(CHEVRON_MARK) as Texture2D
+	kit.moons = _mark(MOONS_MARK, _moons_svg())
 	return kit
 
 # A face with its letters spaced, its features turned on or its axes set.
@@ -182,9 +203,12 @@ static func _labels(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"Strong", kit.slab, READ_SIZE, kit.text)
 	_label_kind(made, &"StrongQuiet", kit.slab_quiet, READ_SIZE, kit.second)
 	_label_kind(made, &"Tag", kit.slab, LABEL_SIZE, kit.text)
+	_label_kind(made, &"Numeral", kit.figures, NUMERAL_SIZE, kit.text)
+	_label_kind(made, &"Count", kit.figures, HEADING_SIZE, kit.text)
 	_label_kind(made, &"Figure", kit.figures, NAME_SIZE, kit.text)
 	_label_kind(made, &"Tally", kit.figures, LABEL_SIZE, kit.text)
 	_label_kind(made, &"Caption", kit.spaced, LABEL_SIZE, kit.second)
+	_label_kind(made, &"Kicker", kit.kicker, LABEL_SIZE, kit.second)
 	_label_kind(made, &"Flavour", kit.read_italic, READ_SIZE, kit.second)
 	_label_kind(made, &"Speech", kit.read, NAME_SIZE, kit.text)
 	_label_kind(made, &"Detail", kit.read, LABEL_SIZE, kit.text)
@@ -246,7 +270,9 @@ static func _bands(made: Theme, kit: Kit) -> void:
 # an action on, the command along the menu's foot, a list row and a portrait whose words are their
 # own children (they turn over by their theme, Widgets), and a ring slot. A switch that is on
 # keeps its resting plate, so it wears SwitchLit while it holds the focus (Widgets.light_switch()),
-# its words inked for the focus plate Godot lays over it.
+# its words inked for the focus plate Godot lays over it. Whatever is turned over as the one thing
+# in focus stands a little off its ground, on a slab (`_slab()`): every focus plate, and a
+# portrait cell or a list row once it is on the sand.
 static func _buttons(made: Theme, kit: Kit) -> void:
 	_button_kind(made, &"Button", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 16.0, 8.0,
 			false), _plate(kit, "focus", 16.0, 8.0, false), _plate(kit, "focus", 16.0, 8.0, false))
@@ -280,6 +306,10 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 	made.set_constant(&"icon_max_width", &"Button", 16)
 	_button_kind(made, &"Bare", kit.slab, READ_SIZE, kit, StyleBoxEmpty.new(),
 			StyleBoxEmpty.new(), StyleBoxEmpty.new())
+	if kit.called == "sand":
+		for kind: StringName in [&"Cell", &"Row"]:
+			for state: StringName in [&"normal", &"hover"]:
+				_slab(made.get_stylebox(state, kind) as StyleBoxFlat, Palette.STONE)
 	for kind: StringName in [&"Card", &"Command", &"Cell", &"Row"]:
 		made.set_stylebox(&"pressed", kind, made.get_stylebox(&"normal", kind))
 		made.set_stylebox(&"hover_pressed", kind, made.get_stylebox(&"normal", kind))
@@ -298,10 +328,10 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 	made.set_constant(&"arrow_margin", &"OptionButton", 12)
 	pass
 
-# The choices of a menu: the title's pills, the pause overlay's list with the moon at the one in
-# focus, and the tabs along the head of a page, the open one underlined, any pointed at or in
-# focus turned over like a button (the underline slanted as the plate is, so the plate laid over
-# it in focus covers it exactly).
+# The choices of a menu: the title's pills, the pause overlay's list with the twin moons at the
+# one in focus, and the tabs along the head of a page, the open one underlined, any pointed at or
+# in focus turned over like a button (the underline slanted as the plate is, so the plate laid
+# over it in focus covers it exactly).
 static func _choices(made: Theme, kit: Kit) -> void:
 	_button_kind(made, &"Pill", kit.slab, NAME_SIZE, kit,
 			_box(Color(Palette.MOON, 0.9), 40.0, 6.0, PILL_ROUND),
@@ -318,11 +348,12 @@ static func _choices(made: Theme, kit: Kit) -> void:
 	rest.content_margin_bottom = 6.0
 	var lit: StyleBoxFlat = _slanted(Palette.SAND, 14.0, 6.0)
 	lit.content_margin_right = 24.0
+	_slab(lit, Palette.STONE)
 	_button_kind(made, &"Choice", kit.slab, HEADING_SIZE, kit, rest, lit, lit)
 	made.set_color(&"font_color", &"Choice", Palette.MOON)
-	made.set_icon(&"icon", &"Choice", kit.disc)
-	made.set_constant(&"icon_max_width", &"Choice", 14)
-	made.set_constant(&"h_separation", &"Choice", 14)
+	made.set_icon(&"icon", &"Choice", kit.moons)
+	made.set_constant(&"icon_max_width", &"Choice", 36)
+	made.set_constant(&"h_separation", &"Choice", 12)
 	made.set_color(&"icon_normal_color", &"Choice", Color.TRANSPARENT)
 	made.set_color(&"icon_disabled_color", &"Choice", Color.TRANSPARENT)
 	for state: StringName in [&"font_hover_color", &"font_focus_color", &"font_pressed_color",
@@ -476,6 +507,18 @@ static func _lists(made: Theme, kit: Kit) -> void:
 		made.set_stylebox(&"grabber_pressed", kind, _box(kit.text, across, down))
 	pass
 
+# The inks of what the interface draws itself rather than lays out, each in the ink of its
+# ground, so they turn over with it: the night's chart behind a page (SkyChart: its lines, its
+# faintest shapes and its stars) and the hairline with marked ends that stands where a box would
+# (Hairline: the line, and the marks on it).
+static func _drawings(made: Theme, kit: Kit) -> void:
+	made.set_color(&"line", &"SkyChart", Color(kit.text, CHART_LINE))
+	made.set_color(&"faint", &"SkyChart", Color(kit.text, CHART_FAINT))
+	made.set_color(&"star", &"SkyChart", Color(kit.text, CHART_STAR))
+	made.set_color(&"line", &"Hairline", Color(kit.text, HAIRLINE))
+	made.set_color(&"mark", &"Hairline", kit.text)
+	pass
+
 # -------------------------------------------------------------------------------------------------
 
 # Declares one text style: its face, size and ink, and the band it stands on when it has one.
@@ -559,7 +602,17 @@ static func _plate(kit: Kit, pair: String, across: float, down: float, slanted: 
 		made.border_color = band
 		made.border_width_top = band_width
 		made.content_margin_top = down + float(band_width)
+	if pair == "focus":
+		_slab(made, kit.ledge)
 	return made
+
+# Stands a plate a little off its ground: a hard copy of it in one flat colour, down and to the
+# right, as a cut sheet lies on another. Depth without a gradient or a glow.
+static func _slab(plate: StyleBoxFlat, tint: Color) -> void:
+	plate.shadow_color = tint
+	plate.shadow_size = 1
+	plate.shadow_offset = SLAB_OFFSET
+	pass
 
 # A mark drawn from SVG under `interface/marks/`: written there when it differs from what is
 # there, and loaded once the engine has imported it.
@@ -597,3 +650,20 @@ static func _toggle_svg(track: Color, knob: Color, on: bool) -> String:
 			int(wide), int(high), wide - 2.0, high - 2.0, high * 0.5 - 1.0, track.to_html(false),
 			Palette.STONE.to_html(false), spot, high * 0.5, high * 0.5 - 5.0,
 			knob.to_html(false)]
+
+# The twin moons as the night's sky shows them: two crescents with their lit limbs facing, each a
+# disc less the same disc moved `MOON_BITE` of its size away from the other. A white shape, which
+# a control tints: the mark of the one thing chosen.
+static func _moons_svg() -> String:
+	var reach: float = sqrt(MOON_ROUND * MOON_ROUND - pow(MOON_ROUND * MOON_BITE * 0.5, 2.0))
+	var top: float = MOONS_SIZE.y * 0.5 - reach
+	var foot: float = MOONS_SIZE.y * 0.5 + reach
+	var paths: String = ""
+	for way: float in [-1.0, 1.0]:
+		var meet: float = MOONS_SIZE.x * 0.5 + way * (MOONS_APART + MOON_ROUND * MOON_BITE) * 0.5
+		var turn: int = 1 if way < 0.0 else 0
+		paths += ("<path d='M%.2f %.2f A%.2f %.2f 0 1 %d %.2f %.2f A%.2f %.2f 0 0 %d %.2f %.2f Z' "
+				+ "fill='#ffffff'/>") % [meet, top, MOON_ROUND, MOON_ROUND, turn, meet, foot,
+				MOON_ROUND, MOON_ROUND, 1 - turn, meet, top]
+	return "<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d'>%s</svg>" % [
+			int(MOONS_SIZE.x), int(MOONS_SIZE.y), paths]

@@ -9,6 +9,13 @@ const GREYSCALE: ShaderMaterial = preload("res://assets/shaders/grayscale.tres")
 const SKY: Theme = preload("res://interface/skin.tres")
 const SAND: Theme = preload("res://interface/sand.tres")
 const DISC_MARK: String = "res://interface/marks/disc.svg"
+const STAR_WAIST: float = 0.36
+const EASE_TIME: float = 0.25
+const STAGGER: float = 0.03
+
+# -------------------------------------------------------------------------------------------------
+
+static var still: bool = false
 
 # =================================================================================================
 # METHODS
@@ -140,3 +147,52 @@ static func keyword_code(word: String, shade: Color) -> String:
 # The one greyscale material every portrait of someone left at the tower shares.
 static func greyscale() -> ShaderMaterial:
 	return GREYSCALE
+
+# The head of a section of a page: its name, already in the player's language, and a hairline
+# running on from it to the section's far side, in place of a box round what follows.
+static func section_head(named: String) -> HBoxContainer:
+	var head: HBoxContainer = HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override(&"separation", 16)
+	var title: Label = Widgets.text_in(named, &"Heading")
+	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	head.add_child(title)
+	var rule: Hairline = Hairline.new()
+	rule.start = Hairline.End.RING
+	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(rule)
+	return head
+
+# How long a journey has been played, in hours and minutes, in the player's language.
+static func time_played(seconds: float) -> String:
+	var minutes: int = floori(seconds / 60.0)
+	if minutes < 60:
+		return TranslationServer.translate("%d min played") % minutes
+	return TranslationServer.translate("%d h %02d min played") % [floori(minutes / 60.0),
+			minutes % 60]
+
+# The eight corners of a four-pointed star of a side about a point, its points on the axes: the
+# shape of an Essence, of a star on the night's chart and of a mark on a rule.
+static func star_points(centre: Vector2, side: float) -> PackedVector2Array:
+	var points: PackedVector2Array = []
+	for step: int in range(8):
+		var reach: float = side * 0.5 * (1.0 if step % 2 == 0 else STAR_WAIST)
+		points.append(centre + Vector2.UP.rotated(TAU * step / 8.0) * reach)
+	return points
+
+# Brings a list of parts in one after another, each fading in a moment behind the one before, so
+# a page arrives in the order it is read; at once while the interface is held still (`still`).
+# Nothing waits on it: every part takes the keys and the pointer from the first frame.
+static func arrive(parts: Array[Control], after: float = 0.0) -> void:
+	for index: int in range(parts.size()):
+		var part: Control = parts[index]
+		if Widgets.still or not part.is_inside_tree():
+			part.modulate.a = 1.0
+			continue
+		part.modulate.a = 0.0
+		var fade: Tween = part.create_tween()
+		fade.tween_interval(after + STAGGER * float(index))
+		fade.tween_property(part, "modulate:a", 1.0, EASE_TIME).set_trans(Tween.TRANS_SINE) \
+				.set_ease(Tween.EASE_OUT)
+	pass
