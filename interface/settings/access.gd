@@ -3,7 +3,8 @@ extends SettingsPage
 
 # Accessibility: the language the game speaks; the whole screen corrected for a colour vision
 # deficiency (Settings.Vision) at a strength; and the switches for motion and moving: screen
-# shake, hit stop, running kept up after a dash, and the camera turning or tilting the other way.
+# shake, hit stop, the menus arriving at once with the sky behind them held still, running kept
+# up after a dash, and the camera turning or tilting the other way.
 # The control under the pointer or the focus has what it does written under the page.
 
 # =================================================================================================
@@ -17,6 +18,7 @@ const NOTES: Dictionary[StringName, String] = {
 	&"strength": "How strongly the screen is corrected.",
 	&"screen_shake": "The camera shakes as heavy blows land.",
 	&"hit_stop": "Time all but stops for a moment as a blow lands.",
+	&"reduce_motion": "Menus arrive at once, and the sky behind them stands still.",
 	&"keep_running": "After a dash, keep running until you stop walking, without holding the"
 			+ " button.",
 	&"invert_turn": "Pushing right turns the camera left.",
@@ -31,8 +33,8 @@ const NOTES: Dictionary[StringName, String] = {
 @onready var share: Label = %Share
 @onready var note: Label = %Note
 @onready var switches: Dictionary[StringName, CheckButton] = {
-	&"screen_shake": %Shake, &"hit_stop": %Stop, &"keep_running": %Running,
-	&"invert_turn": %Turn, &"invert_tilt": %Tilt,
+	&"screen_shake": %Shake, &"hit_stop": %Stop, &"reduce_motion": %Motion,
+	&"keep_running": %Running, &"invert_turn": %Turn, &"invert_tilt": %Tilt,
 }
 
 # =================================================================================================

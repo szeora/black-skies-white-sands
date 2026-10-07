@@ -99,6 +99,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Hit stop"
 
+[node name="Motion" type="CheckButton" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Reduce motion"
+
 [node name="Running" type="CheckButton" parent="Frame"]
 unique_name_in_owner = true
 layout_mode = 2

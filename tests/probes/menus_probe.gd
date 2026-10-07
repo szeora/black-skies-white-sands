@@ -912,6 +912,17 @@ func _check_access(access: AccessPage) -> void:
 			+ "without stopping time")
 	access.switches[&"invert_tilt"].toggled.emit(false)
 	access.switches[&"hit_stop"].toggled.emit(true)
+	access.switches[&"reduce_motion"].toggled.emit(true)
+	var line: Hairline = Hairline.new()
+	add_child(line)
+	line.draw_in()
+	var held_still: bool = Settings.reduce_motion and Widgets.still and line.drawn() == 1.0
+	access.switches[&"reduce_motion"].toggled.emit(false)
+	line.draw_in()
+	_expect(held_still and not Widgets.still and line.drawn() < 1.0,
+			"Reduce motion holds the interface still: a line that draws itself is whole at once "
+			+ "while it is on, and draws from nothing again once it is off")
+	line.queue_free()
 	access.language.grab_focus()
 	await _frames(1)
 	_press(&"ui_up")

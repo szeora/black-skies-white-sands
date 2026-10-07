@@ -34,7 +34,7 @@ const VISIONS: Array[String] = ["Typical", "Protanopia (red-weak)", "Deuteranopi
 const VISION_SHADER: String = "res://interface/colour_vision.gdshader"
 const VISION_LAYER: int = 128
 const SWITCHES: Array[StringName] = [&"screen_shake", &"map_turns", &"hit_stop", &"keep_running",
-		&"invert_turn", &"invert_tilt"]
+		&"invert_turn", &"invert_tilt", &"reduce_motion"]
 
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080),
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
@@ -109,6 +109,7 @@ var hit_stop: bool = true
 var keep_running: bool = false
 var invert_turn: bool = false
 var invert_tilt: bool = false
+var reduce_motion: bool = false
 
 var graphics: Dictionary[StringName, int] = Graphics.defaults(Graphics.Tier.LOW)
 var language: String = LANGUAGE_DEFAULT
@@ -167,6 +168,7 @@ func set_switch(key: StringName, on: bool) -> void:
 	if not SWITCHES.has(key):
 		return
 	set(key, on)
+	Widgets.still = reduce_motion
 	save()
 	changed.emit()
 	pass
@@ -544,6 +546,7 @@ func save() -> void:
 		"keep_running": keep_running,
 		"invert_turn": invert_turn,
 		"invert_tilt": invert_tilt,
+		"reduce_motion": reduce_motion,
 		"graphics": graphics,
 		"language": language,
 		"bindings": bindings,
@@ -569,8 +572,10 @@ func _read() -> void:
 	colour_vision = clampi(int(kept.get("colour_vision", colour_vision)), 0,
 			Vision.size() - 1) as Vision
 	vision_strength = clampf(float(kept.get("vision_strength", vision_strength)), 0.0, 1.0)
-	for key: StringName in [&"hit_stop", &"keep_running", &"invert_turn", &"invert_tilt"]:
+	for key: StringName in [&"hit_stop", &"keep_running", &"invert_turn", &"invert_tilt",
+			&"reduce_motion"]:
 		set(key, bool(kept.get(String(key), get(key))))
+	Widgets.still = reduce_motion
 	_read_graphics(kept)
 	language = str(kept.get("language", LANGUAGE_DEFAULT))
 	if not languages().has(language):
