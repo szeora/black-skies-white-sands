@@ -101,6 +101,19 @@ func stars() -> PackedVector2Array:
 func lead_tint() -> Color:
 	return _lead
 
+# The room the constellation takes as it is drawn, from the chart's middle: every star at its
+# size, and the rays of one that shines. A page that sets a sign by eye (the title, across the
+# screen) sets it by this; with no sign it is empty.
+func sign_extent() -> Rect2:
+	if _stars.is_empty():
+		return Rect2()
+	var extent: Rect2 = Rect2(_stars[0], Vector2.ZERO)
+	for index: int in range(_stars.size()):
+		var shining: bool = index == 0 and _lead.a > 0.0 and _shines
+		var half: Vector2 = Vector2.ONE * _sides[index] * (SHINE_REACH if shining else 0.5)
+		extent = extent.merge(Rect2(_stars[index] - half, half * 2.0))
+	return extent
+
 # The radius of each of the twin moons' discs: the size at which the chart's circle runs through
 # the four tips of the two.
 func moon_round() -> float:
@@ -178,8 +191,9 @@ func _draw_orbit(middle: Vector2, line: Color) -> void:
 
 # Casts the constellation of the chart's key, always the same for one key: so many stars, each
 # set at random in the page's field until it stands inside the circle, clear of its line, out
-# from behind what covers the field and apart from the others; then strung along the field's
-# longer side, from either end, the first the largest.
+# from behind what covers the field and apart from the others; then widened until it reaches as
+# far to one side of the chart's middle as to the other (`_balance()`), and strung along the
+# field's longer side, from either end, the first the largest.
 func _cast() -> void:
 	_stars.clear()
 	_sides.clear()
@@ -201,12 +215,47 @@ func _cast() -> void:
 				break
 	var upright: bool = open.size.y >= open.size.x
 	var backwards: bool = dice.randf() < 0.5
+	_balance(found, upright)
 	found.sort_custom(func(one: Vector2, other: Vector2) -> bool:
 			var before: bool = one.y < other.y if upright else one.x < other.x
 			return before != backwards)
 	for index: int in range(found.size()):
 		_stars.append(found[index])
 		_sides.append(STAR_SIDES[mini(index, STAR_SIDES.size() - 1)])
+	pass
+
+# Widens a sign that reaches further to one side of the chart's middle than to the other, along
+# the field's longer side: the stars on its short side move out together until it reaches as far
+# that way as the other, or as far as the circle and the field let them, so a sign stands evenly
+# about whoever it crowns. A sign all on one side stays as it was cast, and so does one whose
+# stars would be moved behind what covers the field.
+func _balance(found: Array[Vector2], upright: bool) -> void:
+	var axis: int = Vector2.AXIS_Y if upright else Vector2.AXIS_X
+	var near: float = 0.0
+	var far: float = 0.0
+	for spot: Vector2 in found:
+		near = maxf(near, -spot[axis])
+		far = maxf(far, spot[axis])
+	if near <= 0.0 or far <= 0.0:
+		return
+	var way: float = 1.0 if far < near else -1.0
+	var open: Rect2 = field()
+	var edge: float = open.end[axis] if way > 0.0 else -open.position[axis]
+	var reach: float = orbit_round - STAR_CLEAR
+	var push: float = absf(near - far)
+	for spot: Vector2 in found:
+		if spot[axis] * way > 0.0:
+			var room: float = sqrt(maxf(reach * reach - spot[1 - axis] * spot[1 - axis], 0.0))
+			push = minf(push, minf(room, edge) - absf(spot[axis]))
+	var veiled: Rect2 = cover()
+	var step: Vector2 = Vector2.ZERO
+	step[axis] = way * maxf(push, 0.0)
+	for spot: Vector2 in found:
+		if spot[axis] * way > 0.0 and veiled.has_point(spot + step):
+			return
+	for index: int in range(found.size()):
+		if found[index][axis] * way > 0.0:
+			found[index] += step
 	pass
 
 # Whether a spot stands too near a star already set.

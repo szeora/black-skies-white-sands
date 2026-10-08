@@ -2681,8 +2681,14 @@ reusable, none of them a picture anyone painted:
   its one line passing behind the head — the only sky every lingering pose leaves open (a strip
   beside the figure does not hold: the poses reach from 60 to 304 px left of the chart's middle;
   `tests/look.sh menus` with `SHOT_LIST=stars` prints the map of it and counts any star a model
-  hides, and both are to be set again from it when the models or their poses change). **The
-  constellations are placeholders** (a hash decides them) for Roberto to draw. It is one drawing
+  hides, and both are to be set again from it when the models or their poses change). **A sign
+  stands evenly about whoever it crowns**: once cast it is widened (`_balance()`), the stars on
+  its short side moving out together until it reaches as far to that side of the chart's middle
+  as to the other, or as far as the circle and the field let them; its bearer's star, always at
+  one end, stays where it fell unless its own side is the short one. `sign_extent()` is the
+  room a sign takes as drawn (its stars at their sizes, the rays of one that shines), for a
+  page that sets one by eye. **The constellations are placeholders** (a hash decides them) for
+  Roberto to draw. It is one drawing
   for the whole game; a page gives it only where its middle stands and how far its circle runs
   (`orbit_round`; the moons take their size from the circle, `moon_round()`, so the
   constellations, cast in the circle's measure, keep their shapes when the moons' proportions
@@ -2914,7 +2920,9 @@ save browser over the view, the lettering hidden), Settings, Exit, the first in 
 menu is up, the constellation of the Dreamer Continue would bring back draws itself in the sky
 over "Black Skies"** (`%Sign`, a `SkyChart` of the Party page's size and field with no circle,
 moons or meridian, the sky having its own; their star white and shining), the very shape their
-Party page shows; it steps aside with the lettering, and there is none with no save. Starting
+Party page shows, **set by eye rather than by its chart** (`_seat_sign()`): what is drawn of it
+centred across the screen whichever way its stars fell, its lowest point `SIGN_CLEAR` over the
+capitals of the upper word; it steps aside with the lettering, and there is none with no save. Starting
 sweeps the camera out over the party toward the desert, rising to clear the crag, fades the
 lettering and the constellation and crosses into the world.
 
@@ -3641,8 +3649,8 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   just ahead and nothing near standing higher), the rest behind in the marching diamond or stepped
   in from it, all on the ledge, none covering the Dreamer and the land hiding nobody, and the menu
   one choice under the other, the constellation of the Dreamer Continue would bring back in the sky
-  over the words, clear of them and of the moons, in the shape their Party page casts (none with no
-  save); its new game offering four classes, every archetype with any of
+  over the words, clear of them and of the moons, in the shape their Party page casts and centred
+  across the screen (none with no save); its new game offering four classes, every archetype with any of
   them (a Wizard Knight begun) and three difficulties,
   the Dreamer starting with every companion on the roster and Aeron, Elinor and Idris marching,
   two potions, the roster, the party, name and portrait round-tripping, and every sound key

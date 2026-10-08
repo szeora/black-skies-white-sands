@@ -106,6 +106,12 @@ func _check_title_sign(title: Title, moon: Vector2) -> void:
 			"the constellation of %s, whom Continue would bring back, stands in the sky over the "
 			% newest.leader + "title, clear of its words and its moons, as their Party page "
 			+ "casts it: %d stars" % chart.stars().size())
+	var drawn: Rect2 = chart.sign_extent()
+	var aside: float = chart.global_position.x + middle.x + drawn.get_center().x \
+			- chart.get_viewport_rect().size.x * 0.5
+	_expect(absf(aside) < 1.0 and drawn.size.x > 0.0, "and what is drawn of it is centred "
+			+ "across the screen, whichever way its stars fell: %.1f px aside, %d wide"
+			% [aside, roundi(drawn.size.x)])
 	pass
 
 # That every sound, music and ambience key the game asks for actually loads.

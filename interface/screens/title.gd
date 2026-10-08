@@ -11,7 +11,8 @@ extends Node3D
 # sky, "White Sands" in black on the sand, and the menu down the middle, one choice under the
 # other, as Elden Ring lays its own out. Once the menu is up, the constellation of the Dreamer of
 # the journey Continue would load draws itself in the sky over the title (`%Sign`, the shape their
-# Party page shows, their star white and shining), the sky's own moons beside it.
+# Party page shows, their star white and shining), the sky's own moons beside it: set by eye, what
+# is drawn of it centred across the screen and resting just over the title's upper word.
 
 # =================================================================================================
 # ELEMENTS
@@ -49,7 +50,7 @@ const SAND_INK: Color = Palette.INK
 const SOFT_INK: Color = Palette.INK
 const PILL_WIDE: float = 0.26
 const PILL_HIGH: float = 0.046
-const SIGN_CLEAR: float = 40.0
+const SIGN_CLEAR: float = 24.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -80,6 +81,7 @@ const SIGN_CLEAR: float = 40.0
 var _moment: Moment = Moment.WAITING
 var _gaze: Vector3 = Vector3.FORWARD
 var _tip: Vector3 = Vector3.ZERO
+var _sign_foot: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -302,8 +304,19 @@ func _lay_out() -> void:
 	var after: float = below + tall * MENU_ROW * float(maxi(menu.get_child_count(), 1))
 	_line(notice, small, SOFT_INK)
 	_band(notice, after + tall * 0.01, after + tall * 0.01 + float(small) * 1.6)
-	var lowest: float = sky_sign.field().end.y
-	sky_sign.anchor = Vector2(0.5, (line_y - gap - cap - SIGN_CLEAR - lowest) / tall)
+	_sign_foot = line_y - gap - cap - SIGN_CLEAR
+	_seat_sign()
+	pass
+
+# Stands the constellation in the sky by what is drawn of it (`SkyChart.sign_extent()`): centred
+# across the screen whichever way its stars fell, its lowest point `SIGN_CLEAR` over the capitals
+# of the title's upper word.
+func _seat_sign() -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var drawn: Rect2 = sky_sign.sign_extent()
+	sky_sign.anchor = Vector2(0.5 - drawn.get_center().x / screen.x,
+			(_sign_foot - drawn.end.y) / screen.y)
+	sky_sign.queue_redraw()
 	pass
 
 # The cap height of the title face at a size, measured off the font rather than guessed.
@@ -379,6 +392,7 @@ func _show_sign() -> void:
 	if newest != null:
 		var born: Race = GameState.dreamer()
 		sky_sign.show_sign(Character.dreamer_sign(newest.leader), born.tint, born.shines)
+		_seat_sign()
 	pass
 
 # Builds the main menu, one choice under the other: Continue (the newest save of any journey),

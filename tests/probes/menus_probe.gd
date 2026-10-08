@@ -362,13 +362,15 @@ func _check_pages() -> void:
 
 # That every Character's constellation stands where it is seen (Roberto, October 2026): each
 # star inside the chart's circle and clear of its line, within the sky the page leaves open
-# over the figure's shoulders and out from behind its head, apart from the others; and that the
-# first star is the Character's own, in their race's colour tinted by the class they began as,
-# the Dreamer's shining.
+# over the figure's shoulders and out from behind its head, apart from the others; that it
+# reaches as far to one side of the figure as to the other, unless the circle or the field stops
+# the stars on its short side; and that the first star is the Character's own, in their race's
+# colour tinted by the class they began as, the Dreamer's shining.
 func _check_signs(sheet: SheetTab, run: SaveData) -> void:
 	var chart: SkyChart = sheet.chart
 	var reach: float = chart.orbit_round - SkyChart.STAR_CLEAR
 	var astray: PackedStringArray = []
+	var lopsided: PackedStringArray = []
 	var miscoloured: PackedStringArray = []
 	var fewest: int = SkyChart.STARS_MOST
 	var everyone: Array[Character] = [run.leader()]
@@ -385,12 +387,17 @@ func _check_signs(sheet: SheetTab, run: SaveData) -> void:
 				seen = seen and stars[other].distance_to(stars[index]) >= SkyChart.STAR_APART
 			if not seen and not astray.has(one.display_name):
 				astray.append(one.display_name)
+		if not _stands_evenly(chart, reach):
+			lopsided.append(one.display_name)
 		if chart.sign_key() != one.sign_key() or chart.lead_tint() != one.star_tint():
 			miscoloured.append(one.display_name)
 	_expect(everyone.size() == 25 and astray.is_empty() and fewest >= SkyChart.STARS_FEWEST,
 			"every constellation stands where it is seen, inside the circle, clear of its line, "
 			+ "of the figure's head and of its other stars: %d Characters, astray %s, fewest "
 			% everyone.size() + "%s stars" % [", ".join(astray), fewest])
+	_expect(lopsided.is_empty(), "and reaches as far to one side of the figure as to the other, "
+			+ "unless the circle stops the stars on its short side: lopsided %s"
+			% ", ".join(lopsided))
 	var chief: Character = run.leader()
 	var human: Character = run.member(&"elinor")
 	_expect(miscoloured.is_empty() and chief.star_shines() and not human.star_shines()
@@ -401,6 +408,23 @@ func _check_signs(sheet: SheetTab, run: SaveData) -> void:
 			% ", ".join(miscoloured))
 	sheet.show_member(chief)
 	pass
+
+# Whether the chart's sign reaches as far to the right of its middle as to the left, or has a
+# star on its short side that the circle's clear line or the field's edge stops from moving out.
+func _stands_evenly(chart: SkyChart, reach: float) -> bool:
+	var left: float = 0.0
+	var right: float = 0.0
+	for star: Vector2 in chart.stars():
+		left = maxf(left, -star.x)
+		right = maxf(right, star.x)
+	if left <= 0.0 or right <= 0.0 or absf(left - right) <= 1.0:
+		return true
+	var way: float = 1.0 if right < left else -1.0
+	var edge: float = chart.field().end.x if way > 0.0 else -chart.field().position.x
+	for star: Vector2 in chart.stars():
+		if star.x * way > 0.0 and (star.length() >= reach - 1.0 or absf(star.x) >= edge - 1.0):
+			return true
+	return false
 
 # That the Journal, waiting on quests, says so in a line and a quieter one, and sets the
 # journey's standing at its foot as figures under small words, under a rule as wide as its column.
