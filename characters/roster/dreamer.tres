@@ -11,7 +11,7 @@
 [resource]
 script = ExtResource("1")
 id = &"dreamer"
-display_name = "Wanderer"
+display_name = "Hero"
 cognomen = "Vanquisher of the Night"
 portrait = ExtResource("2")
 outfit = "Placeholder Outfit"

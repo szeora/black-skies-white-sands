@@ -1469,6 +1469,10 @@ msgstr ""
 msgid "Helfa"
 msgstr ""
 
+#: characters/roster/dreamer.tres:14
+msgid "Hero"
+msgstr ""
+
 #: actions/library/nightmares/wraith_hex.tres:18
 msgid "Hex"
 msgstr ""
@@ -3519,10 +3523,6 @@ msgstr ""
 
 #: core/settings.gd:82
 msgid "Walk Up"
-msgstr ""
-
-#: characters/roster/dreamer.tres:14
-msgid "Wanderer"
 msgstr ""
 
 #: world/library/warband.tres:11

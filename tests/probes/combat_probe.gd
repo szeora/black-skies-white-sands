@@ -447,7 +447,7 @@ func _check_staging(battle: Battle) -> void:
 			arrived = flying.progress()
 		early = early or (shots.is_empty() and wraith.life < life)
 	_expect(bolt.delivered() == Action.Delivery.RANGED and shots.size() == 1 and strayed < 0.05
-			and not early and arrived > 0.9, "a ranged Skill keeps the Wanderer where they stand "
+			and not early and arrived > 0.9, "a ranged Skill keeps the Hero where they stand "
 			+ "and looses a bolt, the blow landing as it arrives: %.2f of the way" % arrived)
 	_expect(chased, "the camera following the bolt once it is loosed")
 	var elinor: Entity = _find(battle, &"elinor")

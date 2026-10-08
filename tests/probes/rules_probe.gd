@@ -104,7 +104,7 @@ func _check_sheets() -> void:
 	var names: PackedStringArray = []
 	for one: Entity in order:
 		names.append(one.title())
-	_expect(order[0].title() == "Elinor" and order.back().title() == "Wanderer",
+	_expect(order[0].title() == "Elinor" and order.back().title() == "Hero",
 			"initiative by Dexterity: %s" % ", ".join(names))
 	pass
 
