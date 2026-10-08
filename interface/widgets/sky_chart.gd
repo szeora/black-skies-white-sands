@@ -4,11 +4,12 @@ extends Control
 # The night's chart, drawn behind a page so that the interface's black is never empty: the twin
 # moons as the sky shows them, two crescents with their lit limbs facing and nothing between a
 # moon's horns, large enough for a figure to stand between; one plain circle round them, through
-# all four of their tips; the meridian down through its middle, which is the Tower's axis; and
-# one constellation, which belongs to whoever or whatever the chart is shown for (`show_sign()`):
-# stars set by its key, the same every time, joined star to star by lines that draw themselves
-# when the sign changes. The first of them is its bearer's own star, in their colour, and shines
-# when it is said to (two hairline rays drawn through it).
+# all four of their tips, broken at its top and at its foot with a small ring standing in each
+# break; the meridian down through its middle, which is the Tower's axis; and one constellation,
+# which belongs to whoever or whatever the chart is shown for (`show_sign()`): stars set by its
+# key, the same every time, joined star to star by lines that draw themselves when the sign
+# changes. The first of them is its bearer's own star, in their colour, and shines when it is
+# said to (two hairline rays drawn through it).
 #
 # Every star stands where it is seen: inside the circle and clear of its line (`STAR_CLEAR`),
 # apart from the others (`STAR_APART`), and within the part of the sky the page leaves open: its
@@ -34,6 +35,8 @@ extends Control
 
 const MOON_APART: float = 2.8
 const ARC_STEPS: int = 48
+const BREAK: float = 40.0
+const RING_ROUND: float = 4.0
 const LINE: float = 1.5
 const STARS_FEWEST: int = 5
 const STARS_MOST: int = 8
@@ -144,7 +147,7 @@ func _draw() -> void:
 		limb.append(limb[0])
 		draw_polyline(limb, line, LINE, true)
 	if orbit:
-		draw_arc(middle, orbit_round, 0.0, TAU, ARC_STEPS * 2, line, LINE, true)
+		_draw_orbit(middle, line)
 	_draw_sign(middle, line)
 	pass
 
@@ -161,6 +164,17 @@ func _crescent(middle: Vector2, way: float) -> PackedVector2Array:
 	var around: float = moon_round()
 	return Widgets.crescent_points(middle + Vector2(way * around * MOON_APART * 0.5, 0.0),
 			around, way, ARC_STEPS)
+
+# Draws the chart's circle as two arcs, one either side, broken at its top and at its foot
+# (`BREAK` degrees each), with a small ring standing in each break where the meridian crosses.
+func _draw_orbit(middle: Vector2, line: Color) -> void:
+	var open: float = deg_to_rad(BREAK) * 0.5
+	for side: float in [0.0, PI]:
+		draw_arc(middle, orbit_round, side - PI * 0.5 + open, side + PI * 0.5 - open, ARC_STEPS,
+				line, LINE, true)
+		draw_arc(middle + Vector2.from_angle(side + PI * 0.5) * orbit_round, RING_ROUND, 0.0,
+				TAU, 16, line, LINE, true)
+	pass
 
 # Casts the constellation of the chart's key, always the same for one key: so many stars, each
 # set at random in the page's field until it stands inside the circle, clear of its line, out

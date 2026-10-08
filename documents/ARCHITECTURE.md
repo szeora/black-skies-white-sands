@@ -2663,8 +2663,10 @@ reusable, none of them a picture anyone painted:
 - **The night's chart** (`SkyChart`, `interface/widgets/sky_chart.gd`) is what the black is
   drawn on, so a large dark surface is never empty: the twin moons as the sky shows them (the
   same two crescents, lit limbs facing, as `night_sky.gdshader` draws), large enough for a figure
-  to stand between; **one plain circle round them**, through all four of their tips (its ticks
-  and its turning went in October 2026: they read as the minimap's compass); the
+  to stand between; **one plain circle round them**, through all four of their tips, broken at
+  its top and at its foot with a small ring standing in each break, where the meridian crosses
+  (`BREAK`, `RING_ROUND`; its scale of ticks and its turning went in October 2026, reading as the
+  minimap's compass, and the breaks went with them until Roberto asked for those back); the
   meridian through its middle; and **one constellation, which belongs to whoever the chart is
   shown for** (`show_sign()`): five to eight stars cast from a key (`Character.sign_key()`: a
   companion's `id`, the name the player gave for the Dreamer, so every Dreamer has their own),

@@ -361,7 +361,7 @@ func _check_pages() -> void:
 	pass
 
 # That every Character's constellation stands where it is seen (Roberto, October 2026): each
-# star inside the chart's plain circle and clear of its line, within the sky the page leaves open
+# star inside the chart's circle and clear of its line, within the sky the page leaves open
 # over the figure's shoulders and out from behind its head, apart from the others; and that the
 # first star is the Character's own, in their race's colour tinted by the class they began as,
 # the Dreamer's shining.
