@@ -130,6 +130,10 @@ after_order = NodePath("../Busy")
 - **Godot's template generator reads `tr()` calls and scene text only**, not constants of display
   text or a custom resource's string fields; a project with either needs its own extractor, or its
   text never reaches the translator.
+- **Check a wording rule where all the text already is.** The tool that writes the string table
+  holds every line a player reads, so it can also print the short ones that break a house rule
+  on case (names in title case, sentences not), with a list of the lines that are sentences
+  after all. A rule on wording kept only in a guide drifts with the next heading written.
 - **Check with pseudolocalization**
   (`internationalization/pseudolocalization/use_pseudolocalization`): every string that passes
   through a translation shows accented and bracketed, so a screenshot shows at a glance what

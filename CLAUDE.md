@@ -117,9 +117,11 @@ fiction as display text.
   `Kicker`. A rule is exactly as wide as what stands under it, and a star of a constellation
   never stands behind a model or on the chart's line.
 - **`tests/look.sh menus` shoots the interface** (`SHOT_SIZE=1920x1080`, `SHOT_LIST` to choose the
-  views: every pause page, other Characters' profiles, and the battle plain, loaded and aiming);
-  **`tests/look.sh screens`** shoots what stands outside the pause menu (the title, its menu, the
-  new-game page and the saves; the System page's settings pockets; a fight's result).
+  views, split by `;`: every pause page, other Characters' profiles, and the battle plain, loaded
+  and aiming); **`tests/look.sh screens`** shoots what stands outside the pause menu (the title,
+  its menu, the new-game page as it opens and with every answer changed, and the saves; the
+  System page's settings pockets; a fight's result); and plain **`tests/look.sh`** shoots the
+  world from an eye to a point, or toward the moons (`SHOT_FOV` narrows the lens for them).
   Shoot before and after any change to a look and judge the pictures; a layout check that passes
   is not one. `SHOT_LIST=stars` walks every portrait and says which stars a model hides, with a
   map of the sky the models leave open: run it when a model or a lingering pose changes, and set

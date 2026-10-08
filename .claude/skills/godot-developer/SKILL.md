@@ -124,6 +124,20 @@ Details in `references/scene-and-resource.md`. The short form:
   the spots; they walk into the shot.
 - **Seeded randomness.** Randomness lives in a `RandomNumberGenerator` owned by the system that uses
   it and seeded from saved data, so a run replays identically and tests are deterministic.
+  **Cast seeded content in a measure that is authored, never one worked out from something
+  still being tuned**: shapes cast inside a circle whose radius came from another drawing's
+  proportions all changed when that drawing was restyled (a rejected sample shifts every draw
+  after it). Author the circle and let the drawing take its size from it; and before moving
+  such a measure at all, cast every key at the old value and the new and count the shapes that
+  differ, which a headless script does in seconds.
+- **In a form of option rows, the focus chooses and the neighbours are whatever is chosen.**
+  Left and right along a row answer it (`focus_entered` picks, as a press does, so what is lit
+  is never two things); up and down go to the *chosen* option of the next row
+  (`focus_neighbor_top` / `_bottom` set again on every repaint), so walking the page never
+  changes an answer, and a grid of options is one row to the keys. Options kept back for later
+  turn in on the shoulder keys, read in `_unhandled_input` so a text field on the same page
+  still takes those keys as letters; a probe proves both by parsing a real `InputEventKey`
+  with its `unicode` set, not only actions.
 - **Signals up, calls down.** A child emits; the parent wires. Don't reach across the tree. A scene
   gets the context it needs handed to it (a signal connected, a method called, a `Callable` or a
   node reference set), and a node that spawns things emits the scene for its ancestor to add —

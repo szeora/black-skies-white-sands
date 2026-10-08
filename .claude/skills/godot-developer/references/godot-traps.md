@@ -355,6 +355,13 @@ place.
   a Button subclass is silently ignored, and controls added inside a Button never grow it: a card
   built as a Button with its words in child labels clips them. Set `custom_minimum_size` from the
   children instead (on their `minimum_size_changed`).
+- **A control fitted to its container's width must not read that container's size.** A
+  container is never narrower than its children's minimum, so a line that sets its text to
+  `box.size.x` and reports the width it drew as its minimum never shrinks: the box has already
+  grown to the text unfitted. Take the room from what the box is anchored to
+  (`parent.size.x * box.anchor_right - box.offset_left`), fit again on the parent's `resized`,
+  and treat a width of 0 (not laid out yet) as "all the room there is", or the first paint is
+  set at the smallest size.
 - **A theme's nearest owner wins item by item, before any variation.** Lookup walks up from the
   control and, in each theme found, tries the control's types in order (its variation, then its
   class, then the base classes) before going on to the next theme. So a theme set on a subtree

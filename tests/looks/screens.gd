@@ -40,6 +40,9 @@ func _ready() -> void:
 	_wanted = OS.get_environment("SHOT_LIST").split(";", false)
 	if _wanted.is_empty():
 		_wanted = PackedStringArray(VIEWS)
+	for view: String in _wanted:
+		if not VIEWS.has(view):
+			print("SHOT no view is called '%s' (views are split by ;)" % view)
 	if OS.get_environment("SHOT_TIER") != "keep":
 		Settings.set_quality(int(OS.get_environment("SHOT_TIER"))
 				if OS.has_environment("SHOT_TIER") else Graphics.Tier.LOW)
