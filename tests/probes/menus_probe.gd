@@ -329,6 +329,7 @@ func _check_pages() -> void:
 	_expect(sheet.slots.get_child_count() == 3, "the outfit, the ring, and where to change it")
 	_check_signs(sheet, run)
 	await _check_stores(run)
+	await _check_journal(run)
 	await _check_system()
 	await _check_quit_and_map()
 	await _check_beacons(world, run)
@@ -399,6 +400,24 @@ func _check_signs(sheet: SheetTab, run: SaveData) -> void:
 			+ "class they began as, and the Dreamer's shines: miscoloured %s"
 			% ", ".join(miscoloured))
 	sheet.show_member(chief)
+	pass
+
+# That the Journal, waiting on quests, says so in a line and a quieter one, and sets the
+# journey's standing at its foot as figures under small words, under a rule as wide as its column.
+func _check_journal(run: SaveData) -> void:
+	PauseMenu.open_page(&"journal")
+	await _frames(2)
+	var journal: JournalTab = PauseMenu.current() as JournalTab
+	var read: PackedStringArray = []
+	for column: Node in journal.standing.get_children():
+		read.append("%s %s" % [column.name, (column.get_node(^"Figure") as Label).text])
+	var first: Label = journal.rows.get_child(0) as Label
+	_expect(read == PackedStringArray(["Difficulty %s" % SaveData.MODES[run.difficulty],
+			"Beaten %d" % run.encounters_cleared.size(), "Found %d" % run.relics_found.size()])
+			and first.text == "No quests yet." and first.theme_type_variation == &"Name"
+			and is_equal_approx(PauseMenu.dock_rule.size.x, journal.frame.size.x),
+			"the Journal says it has no quests yet, and sets the journey's standing as figures "
+			+ "at its foot: %s" % ", ".join(read))
 	pass
 
 # That the Inventory keeps GAME.md's pockets on the overlay's left, opens an item in the panel

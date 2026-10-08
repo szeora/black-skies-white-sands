@@ -36,7 +36,7 @@ DISPLAY_CONSTANTS = {
     'world/npc.gd': ['ROLE_NAMES'],
     'interface/pause/tabs/sheet.gd': ['EMPTY', 'ABILITY_HEADS', 'FEEDS'],
     'interface/pause/tabs/inventory.gd': ['FILTER_NAMES', 'PLACE_NOTE'],
-    'interface/pause/tabs/journal.gd': ['EMPTY'],
+    'interface/pause/tabs/journal.gd': ['EMPTY', 'EMPTY_NOTE'],
     'interface/saves/save_browser.gd': ['FIGHT_NOTE', 'ENDED_NOTE', 'MONTHS'],
     'interface/settings/access.gd': ['NOTES'],
     'interface/settings/keys.gd': ['LISTEN_NOTE', 'CALM_NOTE', 'CLASH_NOTE', 'SHARED_NOTE'],

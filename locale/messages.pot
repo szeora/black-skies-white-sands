@@ -73,10 +73,6 @@ msgstr ""
 msgid "%d wounds to mend, %d scars"
 msgstr ""
 
-#: interface/pause/tabs/journal.gd:28
-msgid "%s    %d beaten    %d found"
-msgstr ""
-
 #: interface/panels/service.gd:96
 msgid "%s    at its highest tier"
 msgstr ""
@@ -569,6 +565,10 @@ msgstr ""
 msgid "Beast Skill II"
 msgstr ""
 
+#: interface/pause/tabs/journal.gd:36
+msgid "Beaten"
+msgstr ""
+
 #: characters/nightmares/behemoth.tres:22
 msgid "Behemoth"
 msgstr ""
@@ -1057,6 +1057,10 @@ msgstr ""
 msgid "Dexterity"
 msgstr ""
 
+#: interface/pause/tabs/journal.gd:35
+msgid "Difficulty"
+msgstr ""
+
 #: core/graphics.gd:46
 msgid "Distance"
 msgstr ""
@@ -1311,6 +1315,10 @@ msgstr ""
 
 #: characters/passives/foresight.tres:7
 msgid "Foresight"
+msgstr ""
+
+#: interface/pause/tabs/journal.gd:37
+msgid "Found"
 msgstr ""
 
 #: world/tower/library/fourth.tres:7
@@ -2009,8 +2017,8 @@ msgstr ""
 msgid "No attributes"
 msgstr ""
 
-#: interface/pause/tabs/journal.gd:8
-msgid "No quests yet.\n\nWhat the tower asks of you, and what the sands ask back,\nwill be written here."
+#: interface/pause/tabs/journal.gd:13
+msgid "No quests yet."
 msgstr ""
 
 #: interface/battle/hud.gd:574
@@ -3547,6 +3555,10 @@ msgstr ""
 
 #: interface/battle/glossary.gd:23
 msgid "What a Nightmare's weaknesses wear down. At none it is Broken: it loses its next turn and takes half again the damage until then."
+msgstr ""
+
+#: interface/pause/tabs/journal.gd:14
+msgid "What the tower asks of you, and what the sands ask back, will be written here."
 msgstr ""
 
 #: world/terrain/scatter/boulders_pale.tres:9
