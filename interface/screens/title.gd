@@ -123,6 +123,8 @@ func open_saves() -> void:
 func _ready() -> void:
 	menu.hide()
 	saves.hide()
+	for part: Control in [prompt, menu]:
+		Widgets.set_sand(part, true)
 	notice.text = ""
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	AudioManager.play_music(&"title")
@@ -294,7 +296,7 @@ func _lay_out() -> void:
 	_band(lower, line_y + gap + cap - rise, line_y + gap + cap - rise + line)
 	var below: float = line_y + gap + cap + tall * MENU_DROP * 0.4
 	var small: int = roundi(tall * PROMPT_RATIO)
-	prompt.theme_type_variation = &"PromptPill"
+	prompt.theme_type_variation = &"Kicker"
 	_pill_at(prompt, below + tall * 0.08)
 	var rows: int = maxi(menu.get_child_count(), 1)
 	_band(menu, below, below + tall * MENU_ROW * float(rows))
@@ -501,12 +503,13 @@ func _wipe(nest: Control) -> void:
 	Widgets.clear(nest)
 	pass
 
-# One menu pill in a column, wired to what it does: moonlight at rest, the sky in focus.
+# One choice of the menu, wired to what it does: the overlay's choice in the sand's inks, its
+# words in the very middle.
 func _pip(nest: Control, text: String, hit: Callable) -> Button:
 	var pip: Button = Button.new()
 	pip.text = text
 	pip.focus_mode = Control.FOCUS_ALL
-	pip.theme_type_variation = &"Pill"
+	pip.theme_type_variation = &"ChoiceCentred"
 	pip.pressed.connect(hit)
 	nest.add_child(pip)
 	return pip

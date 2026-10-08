@@ -2640,7 +2640,7 @@ flip card's back, the roster portrait whose sheet is shown. A screen picks a loo
 variation** — `Display`, `Heading`, `Name`, `Strong`, `Numeral`, `Count`, `Figure`, `Tally`,
 `Caption`, `Kicker`, `Flavour`, `Detail`, `Note`, `KeyCap`, `TabOn`/`TabOff`, `Threat`, the words over the world (`Hint`, `Banner`, `WorldNumeral`,
 `WorldKicker`, `PlateName…`, `Intent…`, `FloatingText`), the plates (`Plate`, `Frame`, `Bust`, `Ledger`,
-`Chip`, `Log`, `PlateAimable`, `PlateAimed`), the buttons (`Card`, `Command`, `Pill`, `Choice`,
+`Chip`, `Log`, `PlateAimable`, `PlateAimed`), the buttons (`Card`, `Command`, `Choice`, `ChoiceCentred`,
 `PocketOn`/`PocketOff`, `Cell`, `SlotEmpty`/`SlotWorn`, `Warned`, `Listening`, `Bare`) and
 `GaugeFoe` — and **never overrides a colour, a font, a size or a style box**; what a script may
 still set is what is data (an element's colour on a badge, a class's dot on a button) and the

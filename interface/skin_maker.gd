@@ -68,6 +68,8 @@ const HAIRLINE: float = 0.4
 const SECTION_OVER: int = 24
 const PICKED_LINE: int = 3
 const WORLD_OUTLINE: float = 0.7
+const CHOICE_MARK: float = 36.0
+const CHOICE_GAP: float = 12.0
 const SECTION_UNDER: int = 8
 const MOONS_SIZE: Vector2 = Vector2(48.0, 32.0)
 const MOON_ROUND: float = 12.0
@@ -221,8 +223,6 @@ static func _labels(made: Theme, kit: Kit) -> void:
 			if kit.called == "sky" else Palette.NIGHTMARE.darkened(0.2))
 	_label_kind(made, &"KeyCap", kit.slab, LABEL_SIZE, kit.focus_text,
 			_box(kit.text, 10.0, 1.0, PILL_ROUND))
-	_label_kind(made, &"PromptPill", kit.slab, NAME_SIZE, Palette.INK,
-			_box(Color(Palette.MOON, 0.9), 40.0, 8.0, PILL_ROUND))
 	var underline: StyleBoxFlat = _box(Color.TRANSPARENT, 0.0, 0.0)
 	underline.border_color = kit.text
 	underline.border_width_bottom = 3
@@ -352,38 +352,42 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 	made.set_constant(&"arrow_margin", &"OptionButton", 12)
 	pass
 
-# The choices of a menu: the title's pills, the pause overlay's list with the twin moons at the
-# one in focus, and the tabs along the head of a page, the open one underlined, any pointed at or
-# in focus turned over like a button (the underline slanted as the plate is, so the plate laid
-# over it in focus covers it exactly).
+# The choices of a menu: the pause overlay's list, words alone at rest and the one in focus
+# turned over onto a slanted plate with the twin moons at its head, the same on the sand as on
+# the sky in that ground's own inks (the title's menu stands on the sand: ink words, the one in
+# focus on a plate of the sky; Roberto, October 2026: no box under a choice unless it is the one
+# chosen); and the tabs along the head of a page, the open one underlined, any pointed at or in
+# focus turned over like a button (the underline slanted as the plate is, so the plate laid over
+# it in focus covers it exactly). A column of choices centred down a screen (the title's) holds
+# its words in the very middle of each, the twin moons' room matched on the far side
+# (ChoiceCentred).
 static func _choices(made: Theme, kit: Kit) -> void:
-	_button_kind(made, &"Pill", kit.slab, NAME_SIZE, kit,
-			_box(Color(Palette.MOON, 0.9), 40.0, 6.0, PILL_ROUND),
-			_box(Palette.SKY, 40.0, 6.0, PILL_ROUND), _box(Palette.SKY, 40.0, 6.0, PILL_ROUND))
-	for state: StringName in [&"font_color", &"font_disabled_color"]:
-		made.set_color(state, &"Pill", Palette.INK)
-	for state: StringName in [&"font_hover_color", &"font_focus_color", &"font_pressed_color",
-			&"font_hover_pressed_color"]:
-		made.set_color(state, &"Pill", Palette.MOON)
 	var rest: StyleBoxEmpty = StyleBoxEmpty.new()
 	rest.content_margin_left = 14.0
 	rest.content_margin_right = 24.0
 	rest.content_margin_top = 6.0
 	rest.content_margin_bottom = 6.0
-	var lit: StyleBoxFlat = _slanted(Palette.SAND, 14.0, 6.0)
+	var lit: StyleBoxFlat = _slanted(kit.focus, 14.0, 6.0)
 	lit.content_margin_right = 24.0
-	_slab(lit, Palette.STONE)
+	_slab(lit, kit.ledge)
+	var balanced_rest: StyleBoxEmpty = rest.duplicate() as StyleBoxEmpty
+	balanced_rest.content_margin_right = rest.content_margin_left + CHOICE_MARK + CHOICE_GAP
+	var balanced_lit: StyleBoxFlat = lit.duplicate() as StyleBoxFlat
+	balanced_lit.content_margin_right = lit.content_margin_left + CHOICE_MARK + CHOICE_GAP
 	_button_kind(made, &"Choice", kit.slab, HEADING_SIZE, kit, rest, lit, lit)
-	made.set_color(&"font_color", &"Choice", Palette.MOON)
-	made.set_icon(&"icon", &"Choice", kit.moons)
-	made.set_constant(&"icon_max_width", &"Choice", 36)
-	made.set_constant(&"h_separation", &"Choice", 12)
-	made.set_color(&"icon_normal_color", &"Choice", Color.TRANSPARENT)
-	made.set_color(&"icon_disabled_color", &"Choice", Color.TRANSPARENT)
-	for state: StringName in [&"font_hover_color", &"font_focus_color", &"font_pressed_color",
-			&"font_hover_pressed_color", &"icon_hover_color", &"icon_focus_color",
-			&"icon_pressed_color", &"icon_hover_pressed_color"]:
-		made.set_color(state, &"Choice", Palette.INK)
+	_button_kind(made, &"ChoiceCentred", kit.slab, HEADING_SIZE, kit, balanced_rest,
+			balanced_lit, balanced_lit)
+	for kind: StringName in [&"Choice", &"ChoiceCentred"]:
+		made.set_color(&"font_color", kind, kit.text)
+		made.set_icon(&"icon", kind, kit.moons)
+		made.set_constant(&"icon_max_width", kind, int(CHOICE_MARK))
+		made.set_constant(&"h_separation", kind, int(CHOICE_GAP))
+		made.set_color(&"icon_normal_color", kind, Color.TRANSPARENT)
+		made.set_color(&"icon_disabled_color", kind, Color.TRANSPARENT)
+		for state: StringName in [&"font_hover_color", &"font_focus_color",
+				&"font_pressed_color", &"font_hover_pressed_color", &"icon_hover_color",
+				&"icon_focus_color", &"icon_pressed_color", &"icon_hover_pressed_color"]:
+			made.set_color(state, kind, kit.focus_text)
 	var under: StyleBoxFlat = _box(Color.TRANSPARENT, 4.0, 0.0)
 	under.border_color = kit.text
 	under.border_width_bottom = 3
