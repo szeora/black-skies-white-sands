@@ -701,6 +701,13 @@ stands.
   over the whole screen, screen shake, hit stop, running kept up after a dash, the camera
   inverted, the language). Left: text size (the layouts are fixed to 1080p and would need
   checking at every size), shapes or patterns beside the pool colours, faster battle beats.
+- **A conlang and an alphabet of glyphs** — L, **optional, and near the end** (Roberto, October
+  2026: a heavy to-do that gives the game more flair, and will not come round for some time). A
+  language of the world's own and a script to write it in, for inscriptions, the Tower's
+  carvings, ornament in the drawn layer and perhaps names. The language and the glyphs are
+  Roberto's to make; the engineering is small once they exist: the alphabet built into a font,
+  so any label or carving takes it as a face of its own, and the places that would show it.
+  Nothing waits on it, and nothing built meanwhile needs to leave room for it.
 
 ## 7a. Graphics — Roberto's, and wanted generally
 
