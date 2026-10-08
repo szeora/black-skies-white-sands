@@ -39,7 +39,8 @@ A fantasy RPG on a white-sand desert under a black sky.
   camera close over the acting character's shoulder with the commands on a screen standing beside them. Turns go by
   Dexterity; every action costs **Power**, which refills every turn, so a turn is two or three of
   them until End Turn, and **Essence** (refilled only by rest) turns an action into its **empowered
-  form**. **Guard** takes a share off every blow. Elements leave **stacks**, three at most, and a
+  form**. **Guard** is a few barriers, each taking three quarters off one blow and spent by it.
+  Elements leave **stacks**, three at most, and a
   fourth **bursts** them all into a blow and a Condition at a level; a Nightmare's **poise** worn
   away, above all by bursting what it is weak to, **Breaks** it; a fall **scars**. Nothing is
   rolled but criticals, and there is no escape.
@@ -113,7 +114,7 @@ rest, up its floors) → out again. The pause menu sits over all of it.
 | Targets | **Q and E (Circle and Cross) are the battle's Cancel and Confirm** (Roberto, October 2026, so they work the way a player expects): Confirm takes up the card looked at and, once one is held, commits it; Cancel lets it go. Once an action is taken up, **left and right walk the aim** from one target to the next; a red mark on the chest of whatever it lands on (moonlight on a friend); **the action's own slot key again commits it** too, another slot's takes that one up instead, and down lets it go. **The camera stays on whoever's turn it is**: there is no watching another ally. The acting ally readies the action in a looping pose and turns to face the target. The mouse points through the enemies' plates and the party's cards, never the 3D bodies |
 | Ending a turn | Only End Turn ends a player's turn (or a fall): a unit with nothing left to spend waits for it |
 | Turn order | Rounds sorted by Dexterity; everyone acts once a round, shown across the top |
-| Fundamentals | Power `4 + Int/2` refilled every turn and paying every action; Essence `4 + Psy/2` refilled only by rest and paying for empowered forms; Guard `Dex × level` percent, at most 60 (Roberto's rework, September 2026: no Energy, Spells, Defiances or Skills) |
+| Fundamentals | Power `4 + Int/2` refilled every turn and paying every action; Essence `4 + Psy/2` refilled only by rest and paying for empowered forms; Guard a barrier for every two Dexterity, each taking three quarters off one blow and spent by it, whole again every fight (Roberto's rework, September 2026: no Energy, Spells, Defiances or Skills; Guard as barriers, October 2026) |
 | Elements | Laid on enemies only. Three stacks at most, doing nothing until a fourth bursts them all: a triangular blow and the element's Condition at a level that wears down a turn — **on the burster when it is a boon, on the target when it is a harm** (Roberto, October 2026); bursts go left to right and chain; some actions spend stacks instead. The ten Conditions the elements leave are the only ones there are, save a character's own |
 | Falls | A fall scars the attribute of the blow that caused it; scars stay until a healer takes them; a fourth fall costs a companion (by difficulty) and sends the Dreamer home |
 | Encounters | Packs wander or patrol, see in a cone and chase; touching starts the fight where it happens. No ambush (dropped, September 2026), no escape |
@@ -458,9 +459,27 @@ data alone:
 | `rules` | Its rules text, when written by hand (below) |
 
 A blow on a target is `(harm + attribute × might + the actor's bonus) × (1 + spend_bonus × the
-stacks spent) × the verbs below × its Miasma × the target's frailty × (1 − the target's Guard)`
-(`damage_on()`, `Entity.guarded()`). **Anything genuinely new** is still a new `Action` subclass
-overriding `targets()` and `resolve()`, as `Use` and `Echo` are.
+stacks spent) × the verbs below × its Miasma × the target's frailty` (`damage_on()`,
+`Entity.weathered()`), **and then it meets the target's Guard**. **Anything genuinely new** is
+still a new `Action` subclass overriding `targets()` and `resolve()`, as `Use` and `Echo` are.
+
+**Guard is barriers** (Roberto, October 2026; it was a share of every blow): a unit has so many
+(`Entity.guard` of `guard_whole()`), whole when the fight starts, and **a blow that meets one
+loses three quarters of itself to it and spends it** (`Entity.BARRIER_SHARE`). A strike, a
+splash, a burst, a companion's bite and a Condition's answer are all blows; what burns or drains
+at the top of a turn is not; a blow that `pierces` meets no barrier and spends none. **A blow
+meets Guard at one place, where it is written into an outcome** (`Outcome.strike(blow)`, which
+every maker of a blow calls in place of appending to `blows`): the blows of an outcome are
+written in the order they land, so the third of an action knows the two before it claimed a
+barrier each (`Hit.barred`, `Hit.bar()`), and the preview, the planner and the runner read the
+same numbers. `OutcomeApplier` spends the barrier as the blow lands (`Entity.spend_guard()`),
+`EntityState` carries the barriers through the planner's play-out, and the planner counts a
+barrier spent as worth `Tactics.GUARD_WORTH` beside the blow — less than a blow is worth, so it
+still strikes one target rather than chipping at four. What multiplied the old percentage
+multiplies what one barrier takes instead, never past the whole blow (`Entity.barrier_share()`:
+Weightless against a sweep, a beast's shape). **The numbers are placeholders, Roberto's to set**:
+the three quarters are his; a barrier for every two Dexterity (`Stats.barriers()`), a barrier a
+level for Ether and Entanglement, and Guard whole again every fight and never saved, are mine.
 
 **The verbs kits are written in** are more exports on the same class, each plain data and each off
 unless set, so an Action or a Skill is authored in the inspector and never in code. `EVERY` (9)
@@ -480,7 +499,7 @@ stands for "all of them" wherever a verb counts:
 | `hunts` | A Condition its target must wear: it is offered against nobody else, and against nobody at all while no enemy wears it (its card says "One enemy wearing …") |
 | `strikes` | A fixed number of blows on each target (Rampage, One-Two) |
 | `splash` | A share of the blow for the enemies standing beside the target in their line (`Formation.beside()`), Cleave's half |
-| `pierces` | The blow ignores Guard |
+| `pierces` | The blow goes past Guard: it meets no barrier and spends none |
 | `poise_wear`, `break_refund` | Poise the blow wears outright (`Hit.wear`), and its Power given back when that Breaks the target (Sunder) |
 | `ambush` | A critical hit on a target none of whose standing intents names the user (Backstab) |
 | `spends_all`, `spend_keeps` | Every stack of every element spent for `spend_bonus` each, and whether they stay standing all the same (Exploit) |
@@ -595,7 +614,8 @@ takes, what a burst puts on its target, and what a Human takes a level lighter),
 bearer its turn (Broken). What a levelled one does is its numbers times its level (`Entity.level_of()`):
 `power_drain` (Power off the next turn's start), `cost_cut` (Power off the next Action),
 `burn_share` and `glow_share` (a share of Life lost or healed at the turn's start), `guard_step`
-(Guard points), `harm_step` (a share of the damage the bearer deals), `leech_share` (a share of the
+(barriers the bearer's Guard holds whole: those a level adds arrive standing and go as it fades,
+those a level takes do not come back), `harm_step` (a share of the damage the bearer deals), `leech_share` (a share of the
 damage it deals, healed), `spark` (Life lost whenever it acts) and `sap` (Essence lost at the
 turn's start).
 
@@ -636,7 +656,7 @@ keeps each once loaded. **Elements are laid on enemies, and stacks do nothing un
 - **The burst.** A dose that would take an element past three bursts every stack of it, those there
   and those laid, however many: a blow of the **triangular number** of the stacks (4 → 10,
   5 → 15, 6 → 21) times the burster's **unit** (their score in the element's `attribute`, halved:
-  `BURST_SHARE` 0.5, at least 1), through the target's Guard; and the element's Condition at a
+  `BURST_SHARE` 0.5, at least 1), which meets the target's Guard as any blow does; and the element's Condition at a
   level of that many.
 - **Who wears it follows its nature, and nothing else.** A boon (a Condition whose `bane` is off:
   Confluence, Ether, Vampirism, Dawn) goes to **whoever set the burst off**; a harm (Fracture,
@@ -662,10 +682,10 @@ keeps each once loaded. **Elements are laid on enemies, and stacks do nothing un
 | Earth | Fracture, target | A Power less at the start of its next turn; clears when that turn ends |
 | Water | Confluence, burster | A Power off its next Action; clears once it acts |
 | Fire | Blaze, target | 2% of its Life burned at the start of each turn |
-| Air | Ether, burster | 5 points of Guard |
+| Air | Ether, burster | A barrier of Guard, standing |
 | Bolt | Spark, target | 1 Life lost whenever it acts |
 | Poison | Miasma, target | 5% less damage dealt |
-| Bramble | Entanglement, target | 5 points of Guard lost |
+| Bramble | Entanglement, target | A barrier of Guard lost |
 | Blood | Vampirism, burster | 5% of the damage it deals, healed |
 | Dark | Night, target | An Essence sapped at the start of each turn |
 | Light | Dawn, burster (its burst heals the burster) | 5% of their Life healed at the start of each turn |
@@ -705,14 +725,14 @@ authored in the inspector:
 | `harm_ease` | Levels a harmful Condition lands lower by, not at all with none left | Adaptable (Human) |
 | `item_cut` | Power an Item costs the bearer less | Resourceful (Human) |
 | `burst_essence` | Essence regained for every burst the bearer sets off | Starborn (Faerie) |
-| `sweep_guard` | What the bearer's Guard is multiplied by against an action aimed at their whole side | Weightless (Faerie) |
+| `sweep_guard` | What one of the bearer's barriers takes off a blow is multiplied by, against an action aimed at their whole side (at 2, the whole blow) | Weightless (Faerie) |
 | `life_price` | The share of whole Life an Essence costs when the bearer has none to pay with (`Entity.essence_reach()`, `spend()`) | Pact (Daemon) |
 | `prey_scale` | Damage multiplied against a target wearing anything harmful | Malice (Daemon) |
 | `regrowth` | A share of Life healed at the top of each of the bearer's turns | Rooted (Leshy) |
 | `thorn`, `thorn_stacks` | An element laid on an enemy that strikes the bearer in melee | Thornhide (Leshy) |
 | `burst_extra` | Stacks a burst the bearer sets off counts beyond those burst | Cataclysm (Drake) |
 | `burst_taken` | The share of a burst's damage the bearer takes | Scales (Drake) |
-| `steadfast` | The bearer's Guard cannot be lowered | Mountain (Colossus) |
+| `steadfast` | Nothing the bearer wears lowers their Guard | Mountain (Colossus) |
 | `shelter` | The share less a sweep deals to the allies standing beside the bearer | Shelter (Colossus) |
 | `mount`, `mount_share`, `charge_scale`, `charge_wear` | A mount ridden into the fight and across the world, its Life as a share of the rider's, and the charge of their first melee blow each turn (§13, Ways of playing) | Mounted (Knight) |
 | `companion`, `bite`, `sic_ease` | An animal beside the bearer, the blow it bites with, and how much less an enemy it is set on deals to anyone else | Companion (Hunter) |
@@ -723,7 +743,8 @@ A `Passive` with `per_tier` grows with the tier of the ring that carries it: `at
 back a copy with its numbers multiplied, so the authored file is never written to. **An `Entity`
 never walks its passives**: `Passive.merged()` sums them into one when it is built (`_gift`), and
 every time what it wears changes `_tally()` works out again the totals of its Conditions (frailty,
-the boosts, the Guard they add or take, Miasma, Confluence, Vampirism, Spark, Fracture, the turn
+the boosts, the barriers of Guard they add or take (moving the standing ones with them, there and
+then), Miasma, Confluence, Vampirism, Spark, Fracture, the turn
 lost, the mirror) and the list `rules()` hands out — so `damage_on()` reads fields, not lists. The
 hooks the first `Rule` had for passives that act (`on_turn_start`, `on_hit_landed`, `on_critical`,
 `on_ally_fell`, `apply_rider`) were never overridden and are gone; the archetypes' Passives
@@ -1041,7 +1062,7 @@ every archetype's bonus, the levelled `points`, every trait's boon, and −1 for
 life       = 20 + (10 + Strength) × level  + every passive's vigour
 power      = 4 + floor(Intellect / 2)        refilled every turn, pays every Action
 essence    = 4 + floor(Psyche / 2)           refilled by rest, pays for empowered forms
-guard      = Dexterity × level               in percent, capped at Entity.GUARD_MOST (60)
+guard      = ceil(Dexterity / 2)             barriers, whole every fight (Stats.barriers())
 initiative = Dexterity                       Nightmares' too, from their attributes
 ```
 
@@ -1050,7 +1071,7 @@ initiative = Dexterity                       Nightmares' too, from their attribu
 
 | Gives | What | Where |
 | --- | --- | --- |
-| A race | 2 Passives (`Race.passives`), and `immortal` for the Dreamer | `characters/passives/` |
+| A race | 2 Passives (`Race.passives`), `immortal` for the Dreamer, and the colour of its people's stars (`tint`, `shines`; placeholders in the hues Roberto named) | `characters/passives/` |
 | A class (`Vocation`) | Its modifiers (+2 and +2), 2 Skills (`skills`, at 1 and 2 Power), and 3 `stand_ins`: labelled placeholder Actions at 1, 2 and 3 Power for the Characters whose own are not written | `actions/library/classes/`, `actions/library/stand_ins/` |
 | An archetype | Its class, its bonus (+4 in all), 1 Passive and 1 Skill | `actions/library/archetypes/` |
 | The Character | Up to 4 Actions of their own (`signature`) | `actions/library/characters/` |
@@ -1092,7 +1113,7 @@ Character is to replace with their own:
 | **Mounted** (Knight) | Rides in; the mount has Life of its own (`mount_share`, half the rider's) and takes every blow first, the rest of a blow that fells it going on to the rider, who is then thrown and fights on foot; the first melee blow of each turn is a charge (`charge_scale` half again, `charge_wear` a point of poise) | Every Knight in the party rides: faster, jumping higher, steered like a horse, never dashing or sliding; the leader gets down and up at the feature key | A horse |
 | **Companion** (Hunter) | An animal beside its Hunter that is no combatant; it bites whoever the Hunter has just struck with an Action or Skill on one enemy; **Sic** sets it on an enemy, which it bites at the top of each of the Hunter's turns and which deals a quarter less (`sic_ease`) to anyone but the Hunter | It keeps beside its Hunter | A lion (a wolf's model, tinted) |
 | **Summon** (Summoner) | A fifth combatant in the line, with its own turns, which the player takes, and Actions of its own; a share of its Summoner's Life, Guard and attributes; fills no place in the party, takes nothing the party gives; **Call** hurries it on while it stands and brings it back when it has fallen | It follows behind the party's people | The characters' model in magenta |
-| **Wild Shape** (Druid) | **Shift** changes them into a beast and back: the beast's two Skills in their class's place, no Item, Strength for Psyche, Guard half again | A Druid who leads shifts at the feature key; one who follows shifts when the party runs | A stag |
+| **Wild Shape** (Druid) | **Shift** changes them into a beast and back: the beast's two Skills in their class's place, no Item, Strength for Psyche, each barrier taking half again as much off a blow | A Druid who leads shifts at the feature key; one who follows shifts when the party runs | A stag |
 
 **The data.** A `Beast` (`characters/beasts/beast.gd`) is a creature that is not a person: its
 model, its length in metres, which of its clips is which, how fast its walk and its run carry
@@ -1134,7 +1155,7 @@ gets down to shift and finds the mount waiting, as it was. `wound()` feeds the m
 the unit's own Life, which `Hit.lethal()`, `Outcome.kills()` and the planner's `_blow_worth()`
 count. `charging(action)` says whether an action would be the charge, and `Ability.resolve()`
 makes the first blow it lands one (`_charge()`); `acted(order)`, called by the runner's `push()`
-and the planner's `suppose()` alike, spends it. `score()`, `guard()`, `menu()` and
+and the planner's `suppose()` alike, spends it. `score()`, `barrier_share()`, `menu()` and
 `all_actions()` answer for the shape while `shifted`. `states()` names them for the card, and
 `EntityView.mark_conditions()` shows each as a chip before the Conditions.
 
@@ -1371,7 +1392,8 @@ world:
 
 **A Character is saved as their progress** (`CharacterProgress`, `characters/character_progress.gd`,
 the one list of what a run changes on a Character: `pack()`, `unpack()`): **the Dreamer in full**
-(name, face, gender, race) because the player made it; **everyone else relinked by `id`** from
+(name, face, gender, race, and `origin`, the class they began as, which their star keeps the tint
+of; read with a fallback to the class a save has, so the version stays 11) because the player made it; **everyone else relinked by `id`** from
 `characters/roster/<id>.tres`, only what the run changed laid over the copy — including the class,
 which a Tonic of Rebirth may have changed — so an edit to a template reaches every journey. The
 Character keeps its progress fields at runtime (moving them into a resource of their own would
@@ -2567,8 +2589,8 @@ stone, so it never looks through them; prints and puffs are never left on built 
 | `CommandScreen` | Battle (`interface/battle/command_screen.gd`, `%Screen` over the `%Board` SubViewport) | The menu and the keyword boxes are laid out on `Board`, a SubViewport 896 × 820 drawn off screen (rendered at the window's own sharpness through `size_2d_override`), and `Screen` draws it as **a flat panel standing in the scene** where the camera's room shot puts it (`BattleCamera.board_frame()`), turned so its far side runs away (`board_turn` 16°): each frame it is seen through the camera as an 8 × 8 grid of cells (`canvas_item_add_triangle_array`), eased after where it should stand rather than riding the lens, so it holds its place in the world while the camera moves, shakes or pushes in. It is drawn in the interface rather than the 3D pass so its text keeps the full resolution (the 3D is drawn at 0.6 of it on Low) and no fog, tone mapping or bloom touches it; `Blend_premultiplied` draws the transparent board's colours right. **Input**: only the pointer is carried onto the board, through the panel's plane (`to_board()`, `push_input`), and not under the pause menu; keys and buttons never are, since nothing on the board takes the keyboard focus. `to_screen()` says where a board point is seen |
 | Turn order | Battle (`TurnStrip`, `interface/battle/turn_strip.gd`) | One framed portrait per unit in turn order with its Life bar under it (no mark for its side: Roberto found the stripes odd, October 2026) and below it, **on two lines no wider than the portrait** (`MarkLine`), a small badge for every element stack (grouped, in the order they burst) and under them one for every Condition (`Badge`); the acting one first, larger and on the sand; **at its head, beside the actor's portrait, "Round N"** in Cinzel capitals (it stood under the turn order until October 2026, where two lines of marks pushed it down onto the enemies' intents) |
 | The menu | Battle (`BattleHud`, `MenuEntry`) | **Three pages, Actions, Skills and Items** (`PAGES`, `Entity.GROUPS`), named along the head with the keys that turn them on their pills at either end, the open one underlined; under them **four wide cards**, one an entry (`ActionCard`, `interface/battle/action_card.gd`), the way Expedition 33 lays out its skills and the class cards lay out an ability — down its left a **ledger** on the sky, with the key of its slot on a pill and its price under it (a disc for every Power, a star for every Essence, `Pips`), and beside it its name, whom it is aimed at (`Action.aim_text()`) and **what it does in plain words** read off its data (`Action.summary()`: whole sentences, or the action's own `rules`, which the kits probe checks), every keyword bold behind a dot of its colour; a slot the page does not fill is a quiet empty plate, so the four keys always stand where they do. The Items page lists the bag one article an entry (`MenuEntry.of_item()`) and scrolls past four (`_first`), saying how; it has no Empower. A barred card is dimmed with the reason across its foot ("Not enough Power — 1 of 2"). **The card looked at turns over onto the sand and is explained** in plates beside the page, level with it (`Glossary`, `interface/battle/glossary.gd`): its flavour first (under its name alone), then its **empowered form** and its Essence, then every element and Condition it names, by its own resource's name and blurb, and the fundamentals, attributes and rules (the burst, poise) it leans on — as many as the page's height (or `GLOSSARY_LEAST`) holds, the last (the pools) dropped first, since that room is what the camera keeps clear. Along the foot, **Empower** (`toggle_empower()`), which rewrites every card that has an empowered form into it — "…, empowered", what the form does, its Essence in stars — turns over onto the sand while it is on, and takes the action up empowered; and **End Turn**; both name their key on a pill (`PromptButton`). Nothing on the board takes the keyboard focus (`ActionCard` is `FOCUS_NONE`); the mouse can click a card or either button |
-| Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name on a night band, its red Life bar reading "n / m" and under it **a line of one badge for every element stack**, never grouped (GAME.md), in the order they burst (a disc in the element's colour with its initial until `Element.icon` is drawn, `EntityView.stack_icon()`), **and under that a line of a chip for every Condition** with its level (a dot of its colour and its name); the two lines keep to `EntityView.PLATE_ROOM` about the plate's middle, and the name and the Life bar keep their own width whatever stands under them (`Head`); its intent above, on bands of its own, a line an action of its next turn ("Bleeding Crunch > Wanderer  ×2"), red when it means harm. The name's band is edged in the aim's gold while it can be aimed at and turns over onto the sand under the aim, and a **target mark** (`TargetMark`, `interface/battle/target_mark.gd`) breathes on the chest of whoever the action would land on — red when hostile, blue on a friend, on every unit an action on a whole side reaches. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off, and are not even painted (`EntityView.dress()`) |
-| `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: name and Life, the Life bar, Power in discs and Essence in stars (the spent ones hollow; darker on the white card of the ally whose turn it is, `Pips` darkening a tint on a light ground; those the card looked at, or the one held, would spend flashing quickly (`FLASH_PERIOD` 0.75 s) toward a dark red on that white card, toward moonlight on a dark one, `PartyCards.preview_cost()`, `Pips.show_spending()`), the Guard as a plain number behind its dot beside the Life, and the same two lines of badges and chips. **A card never changes size**: what it holds stands in a frame that asks the card for nothing (`Hold`), and every line keeps to `LINES_ROOM` (below). The watched ally's card leads at the right edge at full size, on the sand; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). A red band over a card names every foe whose declared intent falls on that ally ("Targeted by Husk, Wraith"). A card is how the mouse aims at an ally: banded faintly in the aim's gold when it can be aimed at, fully under the pointer |
+| Plates | Battle (`characters/entity.tscn`) | Over every enemy: its name on a square night plate as wide as its Life bar and flush on it (Roberto, October 2026: square, as the bar is), its red Life bar reading "n / m" and under it **a line of one badge for every element stack**, never grouped (GAME.md), in the order they burst (a disc in the element's colour with its initial until `Element.icon` is drawn, `EntityView.stack_icon()`), **and under that a line of a chip for every Condition** with its level (a dot of its colour and its name); the two lines keep to `EntityView.PLATE_ROOM` about the plate's middle, and the name and the Life bar keep their own width whatever stands under them (`Head`); its intent above, on square plates of its own, a line an action of its next turn ("Bleeding Crunch > Wanderer  ×2"), red when it means harm. The name's plate is edged in the aim's gold while it can be aimed at and turns over onto the sand under the aim, and a **target mark** (`TargetMark`, `interface/battle/target_mark.gd`) breathes on the chest of whoever the action would land on — red when hostile, blue on a friend, on every unit an action on a whole side reaches. A plate is how the mouse aims at an enemy: hovering aims, clicking commits. The party's plates stay off, and are not even painted (`EntityView.dress()`) |
+| `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: its name, and then **its four pools a line each, from the top** (Roberto, October 2026; `PoolLine`): Life as a bar, Guard in shields, Power in discs and Essence in stars (the spent ones hollow; darker on the white card of the ally whose turn it is, `Pips` darkening a tint on a light ground; those the card looked at, or the one held, would spend flashing quickly (`FLASH_PERIOD` 0.75 s) toward a dark red on that white card, toward moonlight on a dark one, `PartyCards.preview_cost()`, `Pips.show_spending()`), **each with what is left of its whole as a figure at its right**. **What the ally carries stands over the card, not in it** (`_shelf()`): a line of its element stacks on the card's top edge and a line of its Conditions over that. **A card never changes size**: what it holds stands in a frame that asks the card for nothing (`Hold`), every line keeps to `LINES_ROOM` and is as high as a shape whatever it holds (below). The watched ally's card leads at the right edge at full size, on the sand; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). **Beside the name, in the red of an enemy's intent, stand the names of every foe whose declared intent falls on that ally** (`Threat`; "Targeted by Husk, Wraith" is its tooltip), giving way before the name does; the tab that stood on the card's top edge went when the marks took that place. A card is how the mouse aims at an ally: banded faintly in the aim's gold when it can be aimed at, fully under the pointer |
 | The aim | Battle (`BattleHud._on_picked`) | Once an action is taken up the command screen steps aside whole: only the aim is left — the lit targets, the mark on the chest of whoever it lands on, and along the foot its keys, named for the device in hand ("A and D choose the target    E or 1 again to confirm    Q to go back"). Nothing previews what the action will do. Down brings the page back, as it was |
 | Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Aeron defies!") |
 | `WorldHud` | World, Tower | The Sora at the bottom right (a gold coin and the figure), the prompt box (`prompt()`: **the interact key on its pill** beside what it does, the words for the device in hand; the world is its one writer, §16), a news line ("Gwendolyn joins you"), the corner map, and **the notices of what was just taken** at the bottom left (`notice_item()`: every one `NOTICE_WIDE` 440 px wide, the article's picture, or its stand-in, `Widgets.item_picture()`, then its name and how many on one line; one under the other, each fading after `NOTICE_HOLD` 3 s). **No day and no count of what is carried** (Roberto, October 2026). While the pause menu is open the map and the Sora stand over its overlay (`PauseMenu.shown`, the HUD's `layer` raised over it), and step aside whenever a page or a panel covers the screen (`PauseMenu.covered`) |
@@ -2595,10 +2617,10 @@ attributes, the elements, the Conditions, the classes) are the only colour a pla
 as a dot or a badge beside a word rather than in its ink, so they read on either ground. **The
 four pools wear the colours of the attributes that feed them** (Roberto, October 2026): Life red
 (`LIFE`, every bar in the game, a Nightmare's on a night band), Power blue (`POWER`, its discs),
-Essence yellow (`ESSENCE`, its stars) and Guard green (`GUARD`, a dot before the figure, shown as
-a plain number, never a percentage), in the cards, the sheet and the glossary alike. **No colour
+Essence yellow (`ESSENCE`, its stars) and Guard green (`GUARD`, its shields), in the cards, the
+sheet and the glossary alike. **No colour
 marks a side.** Red is also harm and danger (`NIGHTMARE`: an intent that
-hurts, a reason a card is barred, the alert over a targeted ally, the aim mark on a foe), gold for the Sora and the aim (`SORA`), and the
+hurts, a reason a card is barred, the names beside a targeted ally's, the aim mark on a foe), gold for the Sora and the aim (`SORA`), and the
 Tower's blue (`TOWER`) for the Tower alone. **Surfaces are flat colours** (Roberto, October 2026:
 gradients are uglier, and cut corners were weird): **anything holding text or a picture is a
 square plate** (cards, the battle's options, plates, rows, portraits, every window and whole
@@ -2641,16 +2663,27 @@ reusable, none of them a picture anyone painted:
 - **The night's chart** (`SkyChart`, `interface/widgets/sky_chart.gd`) is what the black is
   drawn on, so a large dark surface is never empty: the twin moons as the sky shows them (the
   same two crescents, lit limbs facing, as `night_sky.gdshader` draws), large enough for a figure
-  to stand between; the one orbit that passes through all four of their tips, broken in two
-  places, ticked every 15°, turning once in ten minutes; the meridian through its middle; and
-  **one constellation, which belongs to whoever the chart is shown for** (`show_sign()`): five to
-  eight stars cast from a key (a Character's `id`), the same every time, the first and largest in
-  the Character's class colour, joined star to star by lines that draw themselves in half a
-  second whenever the sign changes. **The constellations are placeholders** (a hash decides
-  them) for Roberto to draw. It is one drawing for the whole game; a page gives it only where
-  its middle stands and how large the moons are, and where words stand in its middle (the pause
-  overlay's list) shows the orbit alone. Its inks are the theme's (`SkyChart.line`, `faint`,
-  `star`: moonlight at 16, 6 and 50 per cent), which keeps it under what is read.
+  to stand between; **one plain circle round them**, through all four of their tips (its ticks,
+  its breaks and its turning went in October 2026: they read as the minimap's compass); the
+  meridian through its middle; and **one constellation, which belongs to whoever the chart is
+  shown for** (`show_sign()`): five to eight stars cast from a key (a Character's `id`), the same
+  every time, joined star to star by lines that draw themselves in half a second whenever the
+  sign changes. **The first star is its bearer's own, in their colour** (`Character.star_tint()`:
+  their race's, `Race.tint`, with a quarter of the tint of the class they began as, which no
+  rebirth changes; the Dreamer's is white and `shines`, drawn with two hairline rays). **Every
+  star stands where it is seen**: inside the circle and clear of its line (`STAR_CLEAR`), apart
+  from the others (`STAR_APART`), within the sky the page leaves open (`sign_field`) and out
+  from behind what stands in front of the chart (`sign_cover`). On the Party page that is the sky
+  over the figure's shoulders, either side of its head, so the sign crowns whoever is shown,
+  its one line passing behind the head — the only sky every lingering pose leaves open (a strip
+  beside the figure does not hold: the poses reach from 60 to 304 px left of the chart's middle;
+  `tests/look.sh menus` with `SHOT_LIST=stars` prints the map of it and counts any star a model
+  hides, and both are to be set again from it when the models or their poses change). **The
+  constellations are placeholders** (a hash decides them) for Roberto to draw. It is one drawing
+  for the whole game; a page gives it only where its middle stands and how large the moons are,
+  and where words stand in its middle (the pause overlay's list) shows the circle alone. Its inks
+  are the theme's (`SkyChart.line`, `faint`, `star`: moonlight at 16, 6 and 50 per cent), which
+  keeps it under what is read.
 - **The hairline** (`Hairline`, `interface/widgets/hairline.gd`) is the open frame: a rule with
   marked ends that stands where a box would (a four-pointed star where it sets out, a tick where
   it stops, a ring where something joins it, nothing where it runs off an edge). It draws itself
@@ -2658,8 +2691,11 @@ reusable, none of them a picture anyone painted:
   (`ride_to()`), which is how a list's cursor travels instead of jumping: the spine beside the
   pause overlay's list and beside the Party roster. `Widgets.section_head()` is a heading with
   one running on from it. **A page stands on one**: the Party profile's horizon, which the
-  Character's name rests on, the model stands across and the tags sit under, as the title's
-  lettering is split at the world's own horizon.
+  Character's name and cognomen rest on, the model stands across and the tags sit under, as the
+  title's lettering is split at the world's own horizon. **A rule is exactly as wide as what
+  stands under it** (Roberto, October 2026): a docked page says how wide its column is
+  (`MenuTab.column_wide()`), a whole page's rule runs from margin to margin with the page, and
+  the rule over the overlay's party list spans a marcher's block.
 - **The slab** (`SkinMaker._slab()`): whatever is turned over as the one thing in focus stands a
   little off its ground on a hard copy of itself, 6 px down and to the right in one flat colour
   (`StyleBoxFlat`'s shadow at size 1, which follows a slant) — every focus plate, the pause
@@ -2676,23 +2712,28 @@ reusable, none of them a picture anyone painted:
   feeds, the two joined by a stroke of the colour they share**, so the page shows the rule
   (Strength over Life, Dexterity over Guard, Intellect over Power, Psyche over Essence) instead
   of stating it. `SideLabel` (`interface/widgets/side_label.gd`) turns a word on its side for a
-  margin: each race's name beside its row of the roster.
+  margin: each race's name beside its row of the roster. `FitLine`
+  (`interface/widgets/fit_line.gd`) sets a line of words to a width, at whatever size between its
+  two makes it so wide: a Character's cognomen right under their name and as wide as it, so the
+  two read as one block however many words the cognomen runs to.
 - **Motion that draws** (`Widgets.arrive()`, `Hairline.draw_in()`, `SkyChart.show_sign()`): a
   page comes in in the order it is read, its rows fading in 30 ms apart, its lines drawing
   themselves, the horizon last; nothing waits on it (every part takes the keys from the first
-  frame) and nothing loops but the chart's slow turn. **Reduce motion**, on the Accessibility
-  page (`Settings.reduce_motion`, which sets `Widgets.still`), brings everything in at once and
-  holds the chart still; the menus probe checks it.
+  frame) and nothing loops. **Reduce motion**, on the Accessibility page
+  (`Settings.reduce_motion`, which sets `Widgets.still`), brings everything in at once; the menus
+  probe checks it.
 
 What this pass deliberately left out, each for a stated reason: gradient-filled surfaces and cut
 corners (Roberto refused both in-engine on 2 October); corner brackets, tick rulers round
 everything and rotated squares (the stock shapes of science-fiction and fantasy interfaces);
 gold; glows; texture laid over surfaces; an invented script (it would decide something about the
 world, which is his). The colour rule is unchanged: the frame carries none, and the only colour
-this layer adds is a Character's class colour on the first star of their constellation.
+this layer adds is a Character's own on the first star of their constellation.
 
 **The shared parts** (`interface/widgets/`): `Pips` counts in shapes, filled and hollow, in the ink
-of its ground (Power, Essence); `MarkLine` is one line of what a unit carries; `Badge` is a disc in a colour with a letter, or the thing's own
+of its ground (Power in discs, Essence in stars, Guard in shields); `PoolLine` is one pool on a
+line of its own, a bar or its shapes with what is left of the whole as a figure at its right, as
+high as a shape whatever the figure's face asks for; `MarkLine` is one line of what a unit carries; `Badge` is a disc in a colour with a letter, or the thing's own
 picture once `Element.icon` or `Condition.icon` is drawn; `PromptButton` draws its key on a pill
 before its words. **Every key names itself** (October 2026): a `KeyCap` (`interface/widgets/
 key_cap.gd`) is a pill that names what presses an action on the device in hand — one action on a
@@ -2713,8 +2754,11 @@ own `custom_minimum_size` from what it holds.
 
 **What shows a unit keeps its size whatever the unit carries** (Roberto, October 2026: a card,
 a plate or a step of the turn order grew with its marks and its pools, and was deformed by them).
-Element stacks and Conditions stand on **two lines of their own**, the stacks over the
-Conditions, each a `MarkLine` (`interface/widgets/mark_line.gd`): a row that never asks for
+Element stacks and Conditions stand on **two lines of their own**, each a `MarkLine`
+(`interface/widgets/mark_line.gd`) — under an enemy's Life bar, the stacks first; over an ally's
+card, the stacks on its top edge and the Conditions over them, in the room the row keeps over
+itself, which ends under the line the command screen keeps to (`RoomShot.FLOOR`; a probe pins
+it): a row that never asks for
 more width than its `room`, and hides what still does not fit behind a "+N" whose hover lists
 it. Whoever fills a line fits its marks to that room first (`EntityView`): **a stack is always
 an icon of its own, never grouped** (GAME.md), so a long row of them is drawn smaller
@@ -2723,11 +2767,12 @@ takes more than twenty-six on one enemy; **Conditions are chips by name while th
 otherwise each in little** (`token()`: a badge of its colour with its initial and its level
 beside it). A pool keeps to its room the same way (`Pips.fit_wide`): its shapes are drawn at 12,
 then 10, then 8 px, and a pool too long for that becomes one shape and a figure, "9 / 12", with
-what the card looked at would spend after it; a party card's two pools share one line, each
-with half of it and whichever needs less leaving the rest to the other
-(`PartyCards._share_pools()`). The menus probe loads a card, a plate and the turn order with
-every element at its cap, six Conditions and pools of fourteen, and checks that none of them
-changed size.
+what the card looked at would spend after it. **On a pool's own line** (`PoolLine`, a party
+card's four and a marcher's on the overlay) the figure always stands at the right, so a pool too
+long at any size is left to it alone, and the line is 16 px high whatever it holds: the figure
+is drawn, not a label, since a label is never lower than its face's line. The menus probe loads
+a card, a plate and the turn order with every element at its cap, six Conditions and pools of
+twenty and twelve, and checks that none of them changed size.
 
 **The command board keeps one size and fits the room the camera has.** Every action card is the
 same size (`ActionCard.HIGH`), plain or empowered, on any page, and sets what it does at the
@@ -2746,14 +2791,16 @@ sides darken in a soft vignette: down the left, the
 pages as one large choice each (Party, Inventory, Journal, Map, System, `%Choices`), then **Quit to
 Title** and **Quit to Desktop**, each asking first (`ConfirmBox`, `interface/widgets/confirm_box.gd`:
 a question over a veil, the focus on staying, back answering no) and saying how long ago the
-journey was last saved; down the right, every marcher with their Life (`%Summary`), the world HUD's
+journey was last saved; down the right, every marcher as their card reads in a fight, their name
+and their four pools a line each with what is left of the whole (`%Summary`, `PoolLine`: Guard
+and Power whole, as every fight finds them), the world HUD's
 corner map and Sora standing over it. **Over the list the journey is named** (`%Journey`,
 `_name_journey()`): where the party stands, the Dreamer's name in the face a Character's name
 takes (the overlay's one large word), and its level, difficulty and time played; **behind the
-list the chart's orbit turns** (`%Chart`), and **a star rides the spine beside it to the choice
+list stands the chart's circle** (`%Chart`), and **a star rides the spine beside it to the choice
 in focus** (`%Spine`, `_ride_spine()`); the choice itself carries the twin moons. The overlay
 arrives choice by choice (`_arrive()`), and a page's name stands on a hairline that draws itself
-(`%DockRule`, `%PageRule`). It moves through layers (`Layer`): the overlay; **a docked
+(`%DockRule`, `%PageRule`), as wide as what stands under it. It moves through layers (`Layer`): the overlay; **a docked
 page** — Party, Inventory, Journal (`MenuTab.docked`) — which takes the overlay's left side in
 place of the list, under its name (`%DockHeading`), **the world still running**; Party and
 Inventory **keep their right panel up all the while** (`MenuTab.keeps_panel`, Roberto, October
@@ -2791,7 +2838,7 @@ into the list.
 
 | Page | Shows |
 | --- | --- |
-| **Party** (docked) | **The keys walk the portraits on the left**, the world running on, and the right panel shows all the while the **profile** of whoever's portrait holds the focus, the way Deadlock shows a hero (Roberto's reference, October 2026): their own model, large and close, **standing out of the panel's frame** in their lingering pose (`Figure`, a `DialogueBust` that is the page's own child, not the panel's, anchored to the screen's right side, `distance` 2.7; `Character.linger()`), in front of a flat copy of its own shape (`Silhouette`) and of **the night's chart, between the twin moons, under a constellation of their own** (`%Chart`, `SkyChart.show_sign()` with their `id` and class colour; the drawn layer, above); their name large in its own face (`Signature`) **standing on the page's horizon** (`%Horizon`), their race, class and archetypes as slanted tags under it; and their base facts as figures (`_write_facts()`): the cognomen, **the level as the page's one large numeral** with a tag for levels waiting to be taken, **each attribute over the pool it feeds** (`%Scores`, `_score_column()`), then traits and scars — what they can do is in the deck. **In the margin beside the roster each race's name stands turned beside its row** (`SideLabel`), along a spine whose star rides to the row of whoever is shown (`_lay_margin()`, `_ride_spine()`). **Pressing a portrait, or the card key** (`feature`: F, Square), steps into the panel, pausing the game, the model stepping away: it turns to their **deck** — **every passive, Action and Skill written out** under its heading (`_build_abilities()`, as a card writes it), then the cards, then their story, outfit and rings, and level-up — which then takes the keys (`open_panel()` → `look_into_sheet()`, `FOCUS_NONE` otherwise, `_reach_sheet()`); back, or the card key again, steps out to the profile and the portraits (`close_panel()` → `leave_sheet()`). A flip card turns only while it can take the focus, and a turn cut short always finishes; its back is set at the largest size that fits (`_fit_words()`). **The sheet opens on the Character's cards**, after the old class cards (`documents/references/`): a race card, a class card and one for every archetype (`FlipCard`, `interface/pause/tabs/flip_card.gd`), each showing its front — the thing's own picture (`card_art` on `Race`, `Vocation` and `Archetype`; a placeholder in its colour, marked as one, until there is art) under its name — and turning over, while the focus or the pointer is on it, to its back: the attributes it adds, its passive and its Action with its Power. The roster as portraits — the Dreamer above, then **a row to each race**, four across in CHARACTERS.md's order (Humans, Faeries, Daemons, Leshy, Drakes, Colossi; `GameState.RACES`), each row by class, **whether they march or not**; the marchers in colour and those left at the tower in greys (`assets/shaders/grayscale.gdshader`, lifted toward a mid grey so a dark face never sinks to black) — with the party's level beneath it. Beside it, the chosen Character: portrait, name, cognomen, calling, level, colour-coded attributes, fundamentals (Life, Guard, Power, Essence), archetypes, passives, Actions with their costs, traits, scars, their outfit and rings, and **the level-up** when one is owed (GAME.md: after Baldur's Gate 3): what it gives, a button for each attribute to put the point into, every other archetype at the fifth level, the tree's traits when it has any, and Take level |
+| **Party** (docked) | **The keys walk the portraits on the left**, the world running on, and the right panel shows all the while the **profile** of whoever's portrait holds the focus, the way Deadlock shows a hero (Roberto's reference, October 2026): their own model, large and close, **standing out of the panel's frame** in their lingering pose (`Figure`, a `DialogueBust` that is the page's own child, not the panel's, anchored to the screen's right side, `distance` 2.7; `Character.linger()`), in front of a flat copy of its own shape (`Silhouette`) and of **the night's chart, between the twin moons, crowned by a constellation of their own** (`%Chart`, `SkyChart.show_sign()` with their `id` and their star's colour; the drawn layer, above); their name large in its own face (`Signature`) with **their cognomen right under it, set as wide as the name** (`%Epithet`, `FitLine`; the line keeps its height for those who have none, so the name never moves), the two **standing on the page's horizon** (`%Horizon`), their race, class and archetypes as slanted tags under it, and **the key that opens their deck named at the foot of the panel**; and their base facts as figures (`_write_facts()`): **the level as the page's one large numeral** with a tag for levels waiting to be taken, **each attribute over the pool it feeds, the pool at its whole** (`%Scores`, `_score_column()`; what is left of a pool is the overlay's and the battle's to say), then traits and scars — what they can do is in the deck. **In the margin beside the roster each race's name stands turned beside its row** (`SideLabel`), along a spine whose star rides to the row of whoever is shown (`_lay_margin()`, `_ride_spine()`). **Pressing a portrait, or the card key** (`feature`: F, Square), steps into the panel, pausing the game, the model stepping away: it turns to their **deck** — **every passive, Action and Skill written out** under its heading (`_build_abilities()`, as a card writes it), then the cards, then their story, outfit and rings, and level-up — which then takes the keys (`open_panel()` → `look_into_sheet()`, `FOCUS_NONE` otherwise, `_reach_sheet()`); back, or the card key again, steps out to the profile and the portraits (`close_panel()` → `leave_sheet()`). A flip card turns only while it can take the focus, and a turn cut short always finishes; its back is set at the largest size that fits (`_fit_words()`). **The sheet opens on the Character's cards**, after the old class cards (`documents/references/`): a race card, a class card and one for every archetype (`FlipCard`, `interface/pause/tabs/flip_card.gd`), each showing its front — the thing's own picture (`card_art` on `Race`, `Vocation` and `Archetype`; a placeholder in its colour, marked as one, until there is art) under its name — and turning over, while the focus or the pointer is on it, to its back: the attributes it adds, its passive and its Action with its Power. The roster as portraits — the Dreamer above, then **a row to each race**, four across in CHARACTERS.md's order (Humans, Faeries, Daemons, Leshy, Drakes, Colossi; `GameState.RACES`), each row by class, **whether they march or not**; the marchers in colour and those left at the tower in greys (`assets/shaders/grayscale.gdshader`, lifted toward a mid grey so a dark face never sinks to black) — with the party's level beneath it. Beside it, the chosen Character: portrait, name, cognomen, calling, level, colour-coded attributes, fundamentals (Life, Guard, Power, Essence), archetypes, passives, Actions with their costs, traits, scars, their outfit and rings, and **the level-up** when one is owed (GAME.md: after Baldur's Gate 3): what it gives, a button for each attribute to put the point into, every other archetype at the fifth level, the tree's traits when it has any, and Take level |
 | **Inventory** (`stores`, docked) | GAME.md's pockets across the top of the left side — All, Rings, Consumables, General, Mystic, Key — centred between the keys that turn them on their pills, turned, while the keys are on the rows or nothing holds the focus (an empty pocket, which says so), with left and right (A D, the D-pad, the stick; taken in `_input` before the focus could slide across into the panel), or `tab_left` / `tab_right` (L2, R2) at any time, or clicked, the world running on. Each row is a button: the item, its category, who wears it, and what it does under that, the rows chained up and down. **The right panel shows all the while the item whose row holds the focus** (`preview()`), in three fixed parts: **its picture** (`Article.picture`; until it has one, a labelled stand-in with its initial), then, in a space that scrolls when they run past it (`About`), its name and kind, what it does (its `blurb`, a ring's tier, whether it serves in a fight, its worth) and **its lore** (`Article.lore`, a longer piece of its story the list leaves out; placeholder text today); and along the foot, fixed, what can be done with it beside the reel of whoever it is for (`Deeds`); **pressing a row steps into the panel on it** (`choose()`), pausing the game. No model stands there (Roberto, October 2026: the space went to the item). **Over a ring's button stand the five ring slots of whoever is shown**, each ring as its picture, to look at only; **Put on turns them into the choice** (`_set_placing()`): they alone take the keys and the pointer, with the button, now Cancel, the rows, pockets and reel let be, and the slot chosen takes the ring — into the next free slot when it is empty, or in the place of the ring worn there, which goes back to the bag (`SaveData.wear_ring_at()`, `Character.swap_ring()`); back gives the choosing up — a ring **Put on** them or **Taken off**, a potion **Use**d on them, the Tonic of Rebirth **Drunk**, which opens the respec in the panel: pick a class, then one of its archetypes, and the Character is reborn at level one, the panel closing as the tonic is spent. A ring is put on into the next of five free slots, refused when all five are taken. **Who is shown is picked on a reel**, the way Breath of the Wild turns its tabs (`Who`/`Reel`, `turn_bearer()`): them large in the middle with their name, the one either side smaller beside the key that brings them in (`focus_left` / `focus_right`, Z and C, their bound labels) and pressed to bring them in, sliding along as it turns; it runs through the party as it marches and then everyone at the tower by race (`bearers()`, `GameState.by_race()`), the Dreamer first, those at the tower in greys as on the Party page (`Widgets.greyscale()`) |
 | **Journal** (docked) | The quest log on the left — empty until quests exist (GAME.md's NPCs hand them out; roadmap §2), with the difficulty and what has been beaten and found beneath it |
 | **Map** (`atlas`, whole) | **The sheet fills the screen**, the Tower and the party marked on it, and the player's own **pins**, kept on the run and saved. Its keys are named along the foot, never buttons (Roberto, October 2026, after Elden Ring): the wheel, or the page keys (`tab_left` / `tab_right`: Page Up and Page Down, L2 and R2) zoom, the foot naming the Scroll Wheel on a keyboard and mouse and L2 R2 on a controller; a drag moves the sheet; `map_whole` (R, Triangle) shows it all again; `map_clear` (X, L3) lifts every pin; the map key
@@ -3232,9 +3279,10 @@ Every number here exists to be overwritten.
 | Costs | Class Skills 1 and 2 Power; archetype Skills 2 (One-Two and Shift 1, Showstopper and Miracle 3); a character's own and the stand-ins 1, 2 and 3; an item 2 Power (1 for a Human); empowered forms 1 or 2 Essence |
 | Damage | Class Skills: Cleave 5 + half Strength (half of it on the neighbours, all of it empowered), Sunder 6 + half past Guard, Backstab 4 + half, Exploit 6 + half and half again a stack, Amplify 2 + half; archetype Skills 2–6 + half the attribute (KITS.md has every one); the class stand-ins 5–8 + half; the Humans' own: Toriad and Berlewyg 6 + half Strength (Berlewyg half again an intent naming Aeron); Neidio 3 + a quarter a strike, Elinor's answer to a blow on the enemy she marked 2 + a quarter, Helfa 10 + Dexterity (double under half Life, empowered); Llewyrch 3 + half; Campwaith 6 + half and a mend of 4 + half, half again a Stanza; Mirrored a half, Mirrored Whole all; Marked 2 (4) levels, Momentum one Action free, Burdened one Power dearer |
 | Criticals | `5%` unless an action says more, `× 1.5`; Precision +10%; Backstab certain on a target not looking |
-| Race passives | Lone Light +1 Power an empty place; Lucid once a fight; Adaptable a level off a harm; Resourceful an Item 1 Power less; Starborn 1 Essence a burst; Weightless Guard × 2 against a sweep; Pact a tenth of Life an Essence; Malice × 1.25 on the afflicted; Rooted 5% of Life a turn; Thornhide 1 Bramble; Cataclysm a stack more a burst; Scales half a burst; Mountain; Shelter a quarter off a sweep for the neighbours |
+| Race passives | Lone Light +1 Power an empty place; Lucid once a fight; Adaptable a level off a harm; Resourceful an Item 1 Power less; Starborn 1 Essence a burst; Weightless a barrier taking twice as much of a sweep's blow, which is all of it; Pact a tenth of Life an Essence; Malice × 1.25 on the afflicted; Rooted 5% of Life a turn; Thornhide 1 Bramble; Cataclysm a stack more a burst; Scales half a burst; Mountain; Shelter a quarter off a sweep for the neighbours |
 | Class Skills | Mend 4 + half Psyche, double under half Life; Absolve 3 Life a stack taken; Sunder 1 poise (2 empowered); Amplify 1 stack (2) |
-| Elements | At most 3 stacks; a burst deals the triangular number of its stacks times half the burster's attribute (at least 1), each chained burst half again; burst Conditions 5% a level (Blaze 2% of Life, Fracture and Confluence a Power, Spark 1 Life, Night 1 Essence); Guard at most 60% |
+| Elements | At most 3 stacks; a burst deals the triangular number of its stacks times half the burster's attribute (at least 1), each chained burst half again; burst Conditions 5% a level (Blaze 2% of Life, Fracture and Confluence a Power, Spark 1 Life, Night 1 Essence, Ether and Entanglement a barrier of Guard) |
+| Guard | A barrier for every two Dexterity, the odd point counting; a barrier takes 75% off one blow and is spent by it; whole every fight; a barrier spent is worth 2 to a planner |
 | Nightmares | Wisp 24 Life, Husk 48, Wraith 36, Behemoth 120, Leviathan 480, Golem 56; poise 1, 2, 3, 5, 8, 4; a heavy blow a quarter of Life |
 | Rings | Might +1 damage a blow a tier, Vigor +8 Life a tier, Hourglass +1 Power kept a tier; the Eagle Talisman, Beloved Nightsbane and Elk Signet wear Precision, Might and Vigor as placeholders; 24 Sora; a tier costs value × tier to raise, up to 5 |
 | Values | Potions 16 Sora; elixir 32; tonic 64; grenade 16; the Moon Shard 48 |
@@ -3415,7 +3463,7 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
 
 - **rules** — the standalone party, held to the classes its sums were worked out on (Aeron a
   Warrior, Elinor a Rogue, Idris a Cleric; the combat probe holds them too), deriving by GAME.md's formulas (Life, Power, Essence, Guard) and
-  turning in Dexterity order; Guard taking its share and stopping at its cap; stacks sitting in the
+  turning in Dexterity order; Guard as barriers — a barrier taking three quarters off a blow, the blows of one action in order so the third meets none, a piercing blow meeting none and spending none, each spent as its blow lands, a planner counting it, Ether adding a standing barrier a level and taking it back, Entanglement taking one and giving none back, and the play-out putting them back; stacks sitting in the
   order first laid and a resisted element laying half; a fourth stack bursting four into a blow of
   10 and Blaze 4, three laid on three bursting all six for 21, Water's Confluence going to the
   burster; two bursts from one action going in the target's order, the second chained for half
@@ -3460,11 +3508,11 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   fallen so one called back in a plan is put back down, nothing of it kept afterwards, and gone
   with the kit; a Druid's Shift worked out without changing anything, changing them into their
   beast and back with a tenth of their Life, the beast's two Skills in their class's place and
-  no Item, Strength for Psyche and Guard half again, the planner putting the shape back, the
+  no Item, Strength for Psyche and each barrier taking half again as much, the planner putting the shape back, the
   empowered form cleansing, a Druid who is a Knight too getting down to shift with the mount
   waiting and taking no blow, and no shape without the archetype. The checks of the rules
   themselves run with the riders on foot, so their numbers read plain.
-- **combat** — every foe declaring, the words over it and an alert naming it on the card of its
+- **combat** — every foe declaring, the words over it and its name beside the name on the card of its
   mark, holding to it, and the numbers shown only with Foresight; planning inside a frame; Power
   whole at the top of a turn, Cleave at 1 Power so a turn holds that many, nothing offered once it
   is gone, and the next turn refilling Power but never Essence; Toriad's empowered form costing its
@@ -3501,7 +3549,7 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   Wizard Knight, Elinor a Warrior Hunter, Gwendolyn a Cleric Arcanist), two derived by hand, genders; Life by level, a scar lowering it,
   the template untouched, their Actions, Skills and the Item and the race's two Passives; a Dreamer from the new-game page and a
   ring's vigour; a journey round-tripping with levelled points, a ring's tier and a class chosen
-  again; a save from before or after the game's own version refused and listed as unreadable; a
+  again, the class each began as kept through it so their star keeps its tint; a save from before or after the game's own version refused and listed as unreadable; a
   save keeping its backup and leaving no temporary file, a torn slot read
   from that backup by the loader and the slot list alike, and a delete taking both; the stored
   enums keeping their numbers; a new journey starting with all 24 companions.
@@ -3518,7 +3566,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   its sheet opening on its race, class and archetype cards face up with the keys left on the
   portraits, a move to another portrait showing their sheet, a press crossing into it on its first
   card, which turns over to the Passives it gives, Q back to the portraits with the page still
-  open, and the sheet listing Actions, Skills and Passives;
+  open, the sheet listing Actions, Skills and Passives, the cognomen right under the name and as
+  wide, the deck's key at the foot of the panel, every one of the 25 constellations standing where
+  it is seen in its bearer's colour, and every rule as wide as what stands under it;
   an open page carrying its name and no row of pages; the Inventory's six pockets, its reel
   starting on the Dreamer with the party first, the one either side beside its key, Z and C
   turning it and Page Down the pockets, a ring put on beside the one worn and listed as worn, five
@@ -3531,8 +3581,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   the camera really sees it, close over their shoulder with no other ally in the shot, a click
   carried through the screen's plane taking a card up while nothing holds the keyboard focus and
   down letting it go, the turn order led by the actor's portrait larger and on the sand, the round,
-  four portrait cards with the acting ally's leading at the right edge on the sand and their pools
-  in discs and stars, the target keys
+  four portrait cards with the acting ally's leading at the right edge on the sand and their four
+  pools a line each with what is left of the whole, the marks over the cards and under where the
+  command screen may reach, the target keys
   watching another ally and back, every enemy's plate and intent, right turning to the Skills with
   the empty slots as frames and the page still clear of the enemies, round the Items (no Empower)
   and back, the cards' costs and words, the keywords of the card looked at explained as far as
@@ -3760,8 +3811,8 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
                           library/  second.tres  third.tres  fourth.tres
 interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_keeper.gd
              silhouette.gdshader
-             widgets/ (Pips, Badge, MarkLine, PromptButton, KeyCap, Hairline, SkyChart,
-                      SideLabel)  marks/ (the theme's SVG shapes)
+             widgets/ (Pips, PoolLine, Badge, MarkLine, PromptButton, KeyCap, Hairline,
+                      SkyChart, SideLabel, FitLine)  marks/ (the theme's SVG shapes)
              battle/      hud.gd/.tscn  turn_strip.gd  command_screen.gd  menu_entry.gd
                           action_card.gd  party_cards.gd  glossary.gd  target_mark.gd
              world/       hud.gd/.tscn  map.gd  map_mark.gd

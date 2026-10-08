@@ -109,12 +109,20 @@ fiction as display text.
   draws itself reads its ink from the theme (`get_theme_color(&"line", &"Hairline")`, declared in
   `SkinMaker._drawings()`), never from a constant of its own. Not in the vocabulary: gradients on
   surfaces and cut corners (Roberto refused both in-engine), corner brackets, rotated squares,
-  gold, glows, texture over surfaces. One large word or figure a page; everything that names
-  something else is a `Kicker`.
+  gold, glows, texture over surfaces, and scales of ticks round a circle (they read as the
+  minimap's compass). One large word or figure a page; everything that names something else is a
+  `Kicker`. A rule is exactly as wide as what stands under it, and a star of a constellation
+  never stands behind a model or on the chart's line.
 - **`tests/look.sh menus` shoots the interface** (`SHOT_SIZE=1920x1080`, `SHOT_LIST` to choose the
-  views: every pause page, a second Character's profile, and the battle plain, loaded and aiming).
+  views: every pause page, other Characters' profiles, and the battle plain, loaded and aiming).
   Shoot before and after any change to a look and judge the pictures; a layout check that passes
-  is not one.
+  is not one. `SHOT_LIST=stars` walks every portrait and says which stars a model hides, with a
+  map of the sky the models leave open: run it when a model or a lingering pose changes, and set
+  the Party chart's `sign_field` and `sign_cover` from it.
+- **A blow is written into an outcome with `Outcome.strike()`, never appended to `blows`**: that
+  is where it meets its target's Guard (barriers, each taking three quarters off one blow and
+  spent by it), in the order the blows land. A probe may append a raw `Hit` to count a blow no
+  barrier touches.
 - **Player text goes through `tr()`** (the template, before it is filled) and the string table is
   regenerated with `python3 tests/strings.py` when text changes; architecture §17b has the rules.
 - **The probe suite lives in `tests/probes/`** and runs with `tests/run.sh` (every probe, or the
