@@ -161,7 +161,7 @@ func _shoot_battle() -> void:
 # from that map, and are set again from it when the models or their poses change.
 func _check_stars(sheet: SheetTab, run: SaveData) -> void:
 	var hidden: int = 0
-	var reach: int = ceili(sheet.chart.orbit_round / float(MAP_STEP))
+	var reach: int = ceili(sheet.profile.chart.orbit_round / float(MAP_STEP))
 	var covered: Dictionary[Vector2i, int] = {}
 	var everyone: Array[Character] = [run.leader()]
 	everyone.append_array(sheet.cells(run))
@@ -169,15 +169,16 @@ func _check_stars(sheet: SheetTab, run: SaveData) -> void:
 		sheet.show_member(one)
 		await _frames(SETTLE)
 		await RenderingServer.frame_post_draw
-		var seen: Image = sheet.figure.picture().get_image()
-		var middle: Vector2 = sheet.chart.global_position + sheet.chart.size * sheet.chart.anchor
+		var seen: Image = sheet.profile.figure.picture().get_image()
+		var chart: SkyChart = sheet.profile.chart
+		var middle: Vector2 = chart.global_position + chart.size * chart.anchor
 		var behind: int = 0
-		for star: Vector2 in sheet.chart.stars():
+		for star: Vector2 in sheet.profile.chart.stars():
 			if _covers(seen, sheet, middle + star, SkyChart.STAR_SIDES[0] * 0.5):
 				behind += 1
 		hidden += behind
 		print("STARS %s (%s): %d stars, %d hidden" % [one.display_name, one.linger(),
-				sheet.chart.stars().size(), behind])
+				sheet.profile.chart.stars().size(), behind])
 		for row: int in range(-reach, reach + 1):
 			for column: int in range(-reach, reach + 1):
 				var cell: Vector2i = Vector2i(column, row)
@@ -189,7 +190,7 @@ func _check_stars(sheet: SheetTab, run: SaveData) -> void:
 		for column: int in range(-reach, reach + 1):
 			var count: int = covered.get(Vector2i(column, row), 0)
 			var inside: bool = Vector2(column, row).length() * float(MAP_STEP) \
-					<= sheet.chart.orbit_round - SkyChart.STAR_CLEAR
+					<= sheet.profile.chart.orbit_round - SkyChart.STAR_CLEAR
 			line += " " if not inside else ("." if count == 0 else ("#" if count > 9
 					else str(count)))
 		print("SKY %5d %s" % [row * MAP_STEP, line])
@@ -199,7 +200,7 @@ func _check_stars(sheet: SheetTab, run: SaveData) -> void:
 # Whether the Party page's model or its flat copy covers a point of the screen, or any point so
 # far round it.
 func _covers(seen: Image, sheet: SheetTab, point: Vector2, reach: float) -> bool:
-	for over: Control in [sheet.figure, sheet.silhouette]:
+	for over: Control in [sheet.profile.figure, sheet.profile.silhouette]:
 		for step: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP,
 				Vector2.DOWN]:
 			var spot: Vector2 = (point + step * reach - over.global_position) / over.size

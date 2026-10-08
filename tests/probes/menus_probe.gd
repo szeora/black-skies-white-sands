@@ -191,9 +191,9 @@ func _check_pages() -> void:
 			first_row.get_combined_minimum_size().x])
 	_expect(PauseMenu.docking() and not PauseMenu.paging() and not get_tree().paused
 			and not PauseMenu.choices.visible and PauseMenu.dock_heading.text == "Party"
-			and not sheet.panel_shown() and sheet.panel.visible and sheet.profile.visible
+			and not sheet.panel_shown() and sheet.profile.visible and not sheet.panel.visible
 			and not world.hud.map.visible and not PauseMenu.summary.visible
-			and sheet.panel.theme_type_variation == &"Pane",
+			and sheet.profile.pane.theme_type_variation == &"Pane",
 			"Party opens on the overlay's left in place of the list, the world running on, the "
 			+ "profile on the right all the while, on a pane the world shows through, the corner "
 			+ "map stepping aside")
@@ -234,9 +234,10 @@ func _check_pages() -> void:
 			% (sheet.shown().display_name if sheet.shown() != null else "nobody"))
 	var opened: Character = sheet.shown()
 	_expect(not sheet.panel_shown() and not get_tree().paused and sheet.profile.visible
-			and sheet.signature.text == opened.display_name and sheet.figure.sitting == opened
-			and sheet.figure.avatar.resting() == opened.linger()
-			and sheet.tags.get_child_count() >= 3,
+			and sheet.profile.signature.text == opened.display_name
+			and sheet.profile.figure.sitting == opened
+			and sheet.profile.figure.avatar.resting() == opened.linger()
+			and sheet.profile.tags.get_child_count() >= 3,
 			"and the profile follows the focus, the world running: their figure in its own pose, "
 			+ "their name and their tags")
 	_press(&"ui_accept")
@@ -254,7 +255,7 @@ func _check_pages() -> void:
 	await _frames(2)
 	on = get_viewport().gui_get_focus_owner()
 	_expect(not sheet.inspecting() and not sheet.panel_shown() and sheet.profile.visible
-			and sheet.panel.visible and PauseMenu.docking() and not get_tree().paused
+			and not sheet.panel.visible and PauseMenu.docking() and not get_tree().paused
 			and card_on != null and not card_on.turned() and is_equal_approx(card_on.scale.x, 1.0)
 			and on != null and sheet.rows.is_ancestor_of(on),
 			"back steps out to the profile and the portraits, the world running again, the card "
@@ -270,39 +271,39 @@ func _check_pages() -> void:
 	await _frames(1)
 	var figures: PackedStringArray = []
 	var strokes: Array[Color] = []
-	for column: Node in sheet.scores.get_children():
+	for column: Node in sheet.profile.scores.get_children():
 		for part: Node in column.get_children():
 			if part is Label:
 				figures.append((part as Label).text)
 			elif part is ColorRect:
 				strokes.append((part as ColorRect).color)
 	var whole: Vitals = chief.vitals()
-	_expect(sheet.grade.text == str(chief.level)
-			and sheet.grade.theme_type_variation == &"Numeral",
+	_expect(sheet.profile.grade.text == str(chief.level)
+			and sheet.profile.grade.theme_type_variation == &"Numeral",
 			"the Dreamer's profile shows the level as its one large figure: level %s"
-			% sheet.grade.text)
-	var named: Rect2 = sheet.signature.get_global_rect()
-	var named_wide: float = sheet.signature.get_theme_font(&"font").get_string_size(
-			sheet.signature.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-			sheet.signature.get_theme_font_size(&"font_size")).x
-	var titled: Rect2 = sheet.epithet.get_global_rect()
-	_expect(sheet.epithet.words == "Vanquisher of the Night" and titled.position.y
+			% sheet.profile.grade.text)
+	var named: Rect2 = sheet.profile.signature.get_global_rect()
+	var named_wide: float = sheet.profile.signature.get_theme_font(&"font").get_string_size(
+			sheet.profile.signature.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			sheet.profile.signature.get_theme_font_size(&"font_size")).x
+	var under: FitLine = sheet.profile.epithet
+	var titled: Rect2 = under.get_global_rect()
+	_expect(under.words == "Vanquisher of the Night" and titled.position.y
 			>= named.position.y + named.size.y * 0.5 and titled.position.y <= named.end.y
 			and is_equal_approx(titled.position.x, named.position.x)
-			and sheet.epithet.points() > 20 and sheet.epithet.points() <= sheet.epithet.most
-			and absf(sheet.epithet.drawn_wide() - named_wide) <= named_wide * 0.125
-			and titled.end.y <= sheet.horizon.get_global_rect().get_center().y,
+			and under.points() > 20 and under.points() <= under.most
+			and absf(under.drawn_wide() - named_wide) <= named_wide * 0.125
+			and titled.end.y <= sheet.profile.horizon.get_global_rect().get_center().y,
 			"their cognomen stands right under their name, set larger, about as wide as the "
 			+ "name, the two on the horizon: %s at %d points, %.0f wide under %.0f"
-			% [sheet.epithet.words, sheet.epithet.points(), sheet.epithet.drawn_wide(),
-			named_wide])
-	var foot: Rect2 = sheet.profile.get_global_rect()
-	_expect(sheet.switch.get_child_count() > 0
-			and absf(sheet.switch.get_global_rect().end.y - foot.end.y) <= 1.0
-			and sheet.switch.get_global_rect().position.y
-			> sheet.tags.get_global_rect().end.y + 64.0,
+			% [under.words, under.points(), under.drawn_wide(), named_wide])
+	var foot: Rect2 = sheet.profile.content.get_global_rect()
+	_expect(sheet.profile.foot.get_child_count() > 0
+			and absf(sheet.profile.foot.get_global_rect().end.y - foot.end.y) <= 1.0
+			and sheet.profile.foot.get_global_rect().position.y
+			> sheet.profile.tags.get_global_rect().end.y + 64.0,
 			"and the key that opens their deck is named at the foot of the panel, not under "
-			+ "the tags: %.0f of %.0f" % [sheet.switch.get_global_rect().end.y, foot.end.y])
+			+ "the tags: %.0f of %.0f" % [sheet.profile.foot.get_global_rect().end.y, foot.end.y])
 	_expect(figures.size() == 16 and figures[0] == "Strength" and figures[3] == "Life"
 			and figures[7] == "Guard" and figures[11] == "Power" and figures[15] == "Essence"
 			and figures[1] == str(chief.attributes().strength)
@@ -323,8 +324,9 @@ func _check_pages() -> void:
 			and sheet.story.get_index() > sheet.cards.get_index(),
 			"what they can do is in the deck, not the profile: their passives, Actions and "
 			+ "Skills written out ahead of the cards, the story after them")
-	_expect(sheet.figure.get_parent() == sheet and not sheet.panel.is_ancestor_of(sheet.figure)
-			and sheet.figure.visible and sheet.figure.distance < 3.0,
+	_expect(sheet.profile.figure.get_parent() == sheet.profile
+			and not sheet.profile.pane.is_ancestor_of(sheet.profile.figure)
+			and sheet.profile.figure.visible and sheet.profile.figure.distance < 3.0,
 			"the model stands out of the panel's frame, closer, beside the profile")
 	_expect(sheet.slots.get_child_count() == 3, "the outfit, the ring, and where to change it")
 	_check_signs(sheet, run)
@@ -367,7 +369,7 @@ func _check_pages() -> void:
 # the stars on its short side; and that the first star is the Character's own, in their race's
 # colour tinted by the class they began as, the Dreamer's shining.
 func _check_signs(sheet: SheetTab, run: SaveData) -> void:
-	var chart: SkyChart = sheet.chart
+	var chart: SkyChart = sheet.profile.chart
 	var reach: float = chart.orbit_round - SkyChart.STAR_CLEAR
 	var astray: PackedStringArray = []
 	var lopsided: PackedStringArray = []

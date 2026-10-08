@@ -1,0 +1,215 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/widgets/character_profile.gd" id="1_profile"]
+[ext_resource type="PackedScene" path="res://interface/dialogue/bust.tscn" id="2_sitter"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
+[ext_resource type="Script" path="res://interface/widgets/sky_chart.gd" id="4_chart"]
+[ext_resource type="Shader" path="res://interface/silhouette.gdshader" id="5_flat"]
+[ext_resource type="Script" path="res://interface/widgets/fit_line.gd" id="6_fit"]
+
+[sub_resource type="ShaderMaterial" id="Flat_shade"]
+shader = ExtResource("5_flat")
+
+[node name="Profile" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_profile")
+
+[node name="Pane" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.36
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 48.0
+offset_right = -48.0
+offset_bottom = -104.0
+mouse_filter = 2
+theme_type_variation = &"Pane"
+
+[node name="Content" type="Control" parent="Pane"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Sky" type="Control" parent="Pane/Content"]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -32.0
+offset_top = -28.0
+offset_right = 32.0
+offset_bottom = 28.0
+mouse_filter = 2
+
+[node name="Chart" type="Control" parent="Pane/Content/Sky"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("4_chart")
+anchor = Vector2(0.73, 0.41)
+orbit_round = 328.0
+sign_field = Rect2(-0.86, -0.86, 1.72, 0.55)
+sign_cover = Rect2(-0.31, -1, 0.68, 1)
+
+[node name="Facts" type="VBoxContainer" parent="Pane/Content"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 0.46
+anchor_bottom = 1.0
+offset_bottom = -320.0
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Standing" type="HBoxContainer" parent="Pane/Content/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Level" type="VBoxContainer" parent="Pane/Content/Facts/Standing"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -8
+
+[node name="Caption" type="Label" parent="Pane/Content/Facts/Standing/Level"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Level"
+uppercase = true
+
+[node name="Grade" type="Label" parent="Pane/Content/Facts/Standing/Level"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Numeral"
+
+[node name="Owed" type="Label" parent="Pane/Content/Facts/Standing"]
+unique_name_in_owner = true
+visible = false
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"Tagline"
+uppercase = true
+
+[node name="Divide" type="Control" parent="Pane/Content/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_line")
+
+[node name="Scores" type="HBoxContainer" parent="Pane/Content/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Record" type="GridContainer" parent="Pane/Content/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="Aside" type="VBoxContainer" parent="Pane/Content/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Horizon" type="Control" parent="Pane/Content"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -206.0
+offset_right = 32.0
+offset_bottom = -186.0
+mouse_filter = 2
+script = ExtResource("3_line")
+finish = 0
+
+[node name="Signature" type="VBoxContainer" parent="Pane/Content"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 0.7
+anchor_bottom = 1.0
+offset_top = -412.0
+offset_bottom = -204.0
+mouse_filter = 2
+theme_override_constants/separation = -12
+alignment = 2
+
+[node name="Called" type="Label" parent="Pane/Content/Signature"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Signature"
+
+[node name="Epithet" type="Control" parent="Pane/Content/Signature"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+script = ExtResource("6_fit")
+
+[node name="Tags" type="HBoxContainer" parent="Pane/Content"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 0.7
+anchor_bottom = 1.0
+offset_top = -168.0
+offset_bottom = -140.0
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Foot" type="HBoxContainer" parent="Pane/Content"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 0.7
+anchor_bottom = 1.0
+offset_top = -32.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Silhouette" type="TextureRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("Flat_shade")
+layout_mode = 1
+anchor_left = 0.62
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = 12.0
+offset_right = -24.0
+offset_bottom = 12.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Figure" parent="." instance=ExtResource("2_sitter")]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.62
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+turn = -20.0
+distance = 2.7
+height = 1.15

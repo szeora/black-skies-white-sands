@@ -37,7 +37,7 @@ msgstr ""
 msgid "%d Essence left"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:425
+#: interface/pause/tabs/sheet.gd:364
 msgid "%d Power"
 msgstr ""
 
@@ -65,7 +65,7 @@ msgstr ""
 msgid "%d saves"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:565
+#: interface/widgets/character_profile.gd:144
 msgid "%d to take"
 msgstr ""
 
@@ -129,7 +129,7 @@ msgstr ""
 msgid "%s joins you"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:459
+#: interface/pause/tabs/sheet.gd:398
 msgid "%s reaches level %d: %d more Life, and a point into one attribute%s"
 msgstr ""
 
@@ -193,11 +193,11 @@ msgstr ""
 msgid "%s\n%s  level %d   %d / %d life%s"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:28
+#: interface/pause/tabs/sheet.gd:21
 msgid "(empty)"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:461
+#: interface/pause/tabs/sheet.gd:400
 msgid ", and a second Archetype"
 msgstr ""
 
@@ -361,7 +361,7 @@ msgstr ""
 msgid "Accessibility"
 msgstr ""
 
-#: characters/entity.gd:45 interface/pause/tabs/sheet.gd:29
+#: characters/entity.gd:45 interface/pause/tabs/sheet.gd:22
 msgid "Actions"
 msgstr ""
 
@@ -457,7 +457,7 @@ msgstr ""
 msgid "Arcanist"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:399
+#: interface/pause/tabs/sheet.gd:338
 msgid "Archetype Card"
 msgstr ""
 
@@ -789,7 +789,7 @@ msgstr ""
 msgid "Circle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:388
+#: interface/pause/tabs/sheet.gd:327
 msgid "Class Card"
 msgstr ""
 
@@ -1177,7 +1177,7 @@ msgstr ""
 msgid "Entanglement"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/pause/tabs/sheet.gd:40
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:30
 msgid "Essence"
 msgstr ""
 
@@ -1401,7 +1401,7 @@ msgstr ""
 msgid "Ground Floor"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/pause/tabs/sheet.gd:40
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:30
 msgid "Guard"
 msgstr ""
 
@@ -1721,7 +1721,7 @@ msgstr ""
 msgid "Leshy"
 msgstr ""
 
-#: interface/pause/tabs/sheet.tscn:139
+#: interface/widgets/character_profile.tscn:86
 msgid "Level"
 msgstr ""
 
@@ -1741,7 +1741,7 @@ msgstr ""
 msgid "Leviathan"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/pause/tabs/sheet.gd:40
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:30
 msgid "Life"
 msgstr ""
 
@@ -2013,7 +2013,7 @@ msgstr ""
 msgid "Night"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:416
+#: interface/pause/tabs/sheet.gd:355
 msgid "No attributes"
 msgstr ""
 
@@ -2133,7 +2133,7 @@ msgstr ""
 msgid "Oracle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:327
+#: interface/pause/tabs/sheet.gd:283
 msgid "Outfit"
 msgstr ""
 
@@ -2181,7 +2181,7 @@ msgstr ""
 msgid "Pandemonica"
 msgstr ""
 
-#: interface/pause/pause.gd:515 interface/pause/tabs/sheet.tscn:21
+#: interface/pause/pause.gd:515 interface/pause/tabs/sheet.tscn:15
 msgid "Party"
 msgstr ""
 
@@ -2193,15 +2193,15 @@ msgstr ""
 msgid "Party Level"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:147
+#: interface/pause/tabs/sheet.gd:114
 msgid "Party level %d    %d experience toward the next"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:420
+#: interface/pause/tabs/sheet.gd:359
 msgid "Passive"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:29
+#: interface/pause/tabs/sheet.gd:22
 msgid "Passives"
 msgstr ""
 
@@ -2501,7 +2501,7 @@ msgstr ""
 msgid "Poison"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/pause/tabs/sheet.gd:40
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:30
 msgid "Power"
 msgstr ""
 
@@ -2605,7 +2605,7 @@ msgstr ""
 msgid "RETURNS"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:380
+#: interface/pause/tabs/sheet.gd:319
 msgid "Race Card"
 msgstr ""
 
@@ -2725,11 +2725,11 @@ msgstr ""
 msgid "Rings"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:332
+#: interface/pause/tabs/sheet.gd:288
 msgid "Rings %d of %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:334
+#: interface/pause/tabs/sheet.gd:290
 msgid "Rings are changed on the Inventory page."
 msgstr ""
 
@@ -2809,7 +2809,7 @@ msgstr ""
 msgid "Scales"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:582
+#: interface/widgets/character_profile.gd:163
 msgid "Scars"
 msgstr ""
 
@@ -2901,7 +2901,7 @@ msgstr ""
 msgid "Sister Ada"
 msgstr ""
 
-#: characters/entity.gd:45 interface/pause/tabs/sheet.gd:29
+#: characters/entity.gd:45 interface/pause/tabs/sheet.gd:22
 msgid "Skills"
 msgstr ""
 
@@ -3065,7 +3065,7 @@ msgstr ""
 msgid "Take %s and %d More"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:502
+#: interface/pause/tabs/sheet.gd:441
 msgid "Take Level %d"
 msgstr ""
 
@@ -3321,7 +3321,7 @@ msgstr ""
 msgid "Tower level %d\n%d Sora held\n%d Sora to raise it"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:581
+#: interface/widgets/character_profile.gd:162
 msgid "Traits"
 msgstr ""
 
@@ -3657,7 +3657,7 @@ msgstr ""
 msgid "a quarter of {attribute}"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:323
+#: interface/pause/tabs/sheet.gd:277
 msgid "abilities, cards and story"
 msgstr ""
 
@@ -3717,11 +3717,11 @@ msgstr ""
 msgid "nobody"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:582
+#: interface/widgets/character_profile.gd:163
 msgid "none"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:581
+#: interface/widgets/character_profile.gd:162
 msgid "none yet"
 msgstr ""
 
@@ -3741,7 +3741,7 @@ msgstr ""
 msgid "poise"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:344
+#: interface/pause/tabs/sheet.gd:300
 msgid "returns to the profile"
 msgstr ""
 
