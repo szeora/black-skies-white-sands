@@ -229,8 +229,9 @@ static func _labels(made: Theme, kit: Kit) -> void:
 	pass
 
 # The words that stand straight on the world, each on a band of its own rather than an outline,
-# slanted forward, the same on either ground. A Nightmare's name stands on a night band, edged in
-# the aim's gold while it can be aimed at and turned over onto the sand under the aim.
+# slanted forward, the same on either ground. What stands on a Nightmare's Life bar is square as
+# the bar is (Roberto, October 2026): its name on a night plate, edged in the aim's gold while it
+# can be aimed at and turned over onto the sand under the aim, and over it what it means to do.
 static func _bands(made: Theme, kit: Kit) -> void:
 	var night: Color = Color(Palette.NIGHT, BAND_ALPHA)
 	_label_kind(made, &"Alert", kit.slab, LABEL_SIZE, Palette.MOON,
@@ -247,18 +248,17 @@ static func _bands(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"Round", kit.display, NAME_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"Round", 8)
 	made.set_color(&"font_outline_color", &"Round", Color(Palette.SKY, 0.7))
-	_label_kind(made, &"PlateName", kit.slab, LABEL_SIZE, Palette.MOON,
-			_slanted(night, 10.0, 1.0))
-	var lit: StyleBoxFlat = _slanted(night, 10.0, 1.0)
+	_label_kind(made, &"PlateName", kit.slab, LABEL_SIZE, Palette.MOON, _box(night, 10.0, 1.0))
+	var lit: StyleBoxFlat = _box(night, 10.0, 1.0)
 	lit.border_color = Palette.SORA
 	lit.border_width_top = 3
 	lit.content_margin_top = 4.0
 	_label_kind(made, &"PlateNameLit", kit.slab, LABEL_SIZE, Palette.MOON, lit)
 	_label_kind(made, &"PlateNameAimed", kit.slab, LABEL_SIZE, Palette.INK,
-			_slanted(Palette.SAND, 10.0, 1.0))
+			_box(Palette.SAND, 10.0, 1.0))
 	_label_kind(made, &"IntentHarm", kit.slab, LABEL_SIZE, Palette.NIGHTMARE.lightened(0.2),
-			_slanted(night, 10.0, 1.0))
-	_label_kind(made, &"IntentAid", kit.slab, LABEL_SIZE, Palette.MOON, _slanted(night, 10.0, 1.0))
+			_box(night, 10.0, 1.0))
+	_label_kind(made, &"IntentAid", kit.slab, LABEL_SIZE, Palette.MOON, _box(night, 10.0, 1.0))
 	_label_kind(made, &"FloatingText", kit.figures, HEADING_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"FloatingText", 8)
 	made.set_color(&"font_outline_color", &"FloatingText", Palette.INK)
