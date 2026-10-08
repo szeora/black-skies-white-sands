@@ -35,7 +35,7 @@ DISPLAY_CONSTANTS = {
     'characters/entity.gd': ['GROUPS'],
     'world/npc.gd': ['ROLE_NAMES'],
     'interface/pause/tabs/sheet.gd': ['EMPTY', 'ABILITY_HEADS', 'FEEDS'],
-    'interface/pause/tabs/inventory.gd': ['FILTER_NAMES'],
+    'interface/pause/tabs/inventory.gd': ['FILTER_NAMES', 'PLACE_NOTE'],
     'interface/pause/tabs/journal.gd': ['EMPTY'],
     'interface/saves/save_browser.gd': ['FIGHT_NOTE', 'ENDED_NOTE', 'MONTHS'],
     'interface/settings/access.gd': ['NOTES'],
@@ -48,7 +48,7 @@ SCENE_FIELDS = ('text', 'tooltip_text', 'placeholder_text', 'title')
 
 LITERAL = r'"((?:[^"\\]|\\.)*)"'
 BARE = r'"(?:[^"\\]|\\.)*"'
-JOINED = r'%s(?:\s*\+\s*%s)*' % (BARE, BARE)
+JOINED = r'%s(?:\s*\\?\s*\+\s*%s)*' % (BARE, BARE)
 CALL = re.compile(r'\b(tr|TranslationServer\.translate)\(\s*(%s)' % JOINED, re.S)
 PLURAL = re.compile(r'\btr_n\(\s*(%s)\s*,\s*(%s)' % (JOINED, JOINED), re.S)
 
@@ -70,6 +70,7 @@ def gather():
     plurals = {}
 
     def add(message, where):
+        message = message.replace('\n', '\\n')
         if worded(message):
             found.setdefault(message, []).append(where)
 
@@ -87,7 +88,7 @@ def gather():
                     plurals.setdefault(key, []).append('%s:%d' % (local, line_of(source,
                                                                                  m.start())))
                 for const in DISPLAY_CONSTANTS.get(local, []):
-                    m = re.search(r'^const %s\b[^=]*=(.*?)(?=\n(?:const |var |@|#|\n))' % const,
+                    m = re.search(r'^const %s\b[^=]*(=.*?)(?=\n(?:const |var |@|#|\n))' % const,
                                   source, re.S | re.M)
                     if not m:
                         sys.exit('%s has no constant %s (DISPLAY_CONSTANTS)' % (local, const))

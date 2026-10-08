@@ -141,6 +141,10 @@ msgstr ""
 msgid "%s returns at %d Life"
 msgstr ""
 
+#: core/save_data.gd:29
+msgid "%s scar"
+msgstr ""
+
 #: actions/records/state_change.gd:82
 msgid "%s sets their companion on %s"
 msgstr ""
@@ -193,6 +197,10 @@ msgstr ""
 msgid "%s\n%s  level %d   %d / %d life%s"
 msgstr ""
 
+#: interface/pause/tabs/sheet.gd:28
+msgid "(empty)"
+msgstr ""
+
 #: interface/pause/tabs/sheet.gd:461
 msgid ", and a second Archetype"
 msgstr ""
@@ -227,6 +235,10 @@ msgstr ""
 
 #: core/graphics.gd:46
 msgid "864 lines"
+msgstr ""
+
+#: interface/saves/save_browser.gd:27
+msgid "A battle cannot be saved or left. Finish it first."
 msgstr ""
 
 #: interface/pause/pause.gd:478
@@ -765,6 +777,10 @@ msgstr ""
 msgid "Choose"
 msgstr ""
 
+#: interface/pause/tabs/inventory.gd:40
+msgid "Choose a slot: an empty one, or a ring to swap it with."
+msgstr ""
+
 #: interface/pause/tabs/inventory.gd:377
 msgid "Choose an item on the left"
 msgstr ""
@@ -835,6 +851,10 @@ msgstr ""
 
 #: interface/settings/access.gd:14
 msgid "Corrects the whole screen, so colours a kind of colour blindness runs together stay apart."
+msgstr ""
+
+#: core/scene_manager.gd:12
+msgid "Could not load %s (%s). The Output panel says why."
 msgstr ""
 
 #: core/settings.gd:49
@@ -1753,7 +1773,7 @@ msgstr ""
 msgid "Load this save?"
 msgstr ""
 
-#: core/scene_manager.tscn:34
+#: core/scene_manager.gd:11 core/scene_manager.tscn:34
 msgid "Loading…"
 msgstr ""
 
@@ -1989,6 +2009,10 @@ msgstr ""
 msgid "No attributes"
 msgstr ""
 
+#: interface/pause/tabs/journal.gd:8
+msgid "No quests yet.\n\nWhat the tower asks of you, and what the sands ask back,\nwill be written here."
+msgstr ""
+
 #: interface/battle/hud.gd:574
 msgid "Not enough Essence — %d of %d"
 msgstr ""
@@ -2179,6 +2203,10 @@ msgstr ""
 
 #: actions/library/characters/idris_penillion.tres:26 actions/library/characters/idris_penillion.tres:36
 msgid "Penillion"
+msgstr ""
+
+#: interface/settings/keys.gd:9
+msgid "Pick a line, then press what you want on it."
 msgstr ""
 
 #: actions/library/archetypes/thief_pilfer.tres:12 actions/library/archetypes/thief_pilfer.tres:22 characters/archetypes/thief.tres:15
@@ -2477,6 +2505,10 @@ msgstr ""
 msgid "Precision"
 msgstr ""
 
+#: interface/settings/keys.gd:8
+msgid "Press a key or mouse button for %s"
+msgstr ""
+
 #: interface/screens/title.tscn:144
 msgid "Press any button to start"
 msgstr ""
@@ -2587,6 +2619,10 @@ msgstr ""
 
 #: characters/archetypes/reaver.tres:15
 msgid "Reaver"
+msgstr ""
+
+#: interface/settings/keys.gd:10
+msgid "Red lines answer to the same input in the same place: one press would do both."
 msgstr ""
 
 #: interface/settings/access.tscn:97
@@ -3101,6 +3137,10 @@ msgstr ""
 msgid "The Roof"
 msgstr ""
 
+#: core/game_state.gd:16
+msgid "The Tower"
+msgstr ""
+
 #: world/overworld.gd:23
 msgid "The White Desert"
 msgstr ""
@@ -3227,6 +3267,10 @@ msgstr ""
 
 #: interface/pause/pause.gd:463
 msgid "This journey has not been saved yet."
+msgstr ""
+
+#: interface/saves/save_browser.gd:28
+msgid "This journey is over. Its saves no longer load."
 msgstr ""
 
 #: dialogue/library/lift_silence.tres:21
@@ -3397,7 +3441,7 @@ msgstr ""
 msgid "Vampirism"
 msgstr ""
 
-#: characters/roster/dreamer.tres:15
+#: characters/character.gd:31 characters/roster/dreamer.tres:15
 msgid "Vanquisher of the Night"
 msgstr ""
 
@@ -3583,6 +3627,10 @@ msgstr ""
 
 #: characters/roster/wyn.tres:13
 msgid "Wyn"
+msgstr ""
+
+#: interface/settings/keys.gd:12
+msgid "Yellow lines share a key with something used elsewhere (the world, the menus, a fight), so they never meet."
 msgstr ""
 
 #: characters/roster/aeron.tres:27
