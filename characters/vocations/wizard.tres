@@ -2,13 +2,12 @@
 
 [ext_resource type="Script" uid="uid://b5e834k08iexa" path="res://characters/vocations/vocation.gd" id="1"]
 [ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="2"]
-[ext_resource type="Resource" path="res://actions/library/classes/wizard_amplify.tres" id="skill_1"]
-[ext_resource type="Resource" path="res://actions/library/classes/wizard_detonate.tres" id="skill_2"]
-
-[ext_resource type="Resource" path="res://actions/library/stand_ins/wizard_1.tres" id="stand_1"]
-[ext_resource type="Resource" path="res://actions/library/stand_ins/wizard_2.tres" id="stand_2"]
-[ext_resource type="Resource" path="res://actions/library/stand_ins/wizard_3.tres" id="stand_3"]
-[ext_resource type="Script" path="res://actions/action.gd" id="action_script"]
+[ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="action_script"]
+[ext_resource type="Resource" uid="uid://cpnvidraxg5d4" path="res://actions/library/classes/wizard_amplify.tres" id="skill_1"]
+[ext_resource type="Resource" uid="uid://dbrvn2srqrupa" path="res://actions/library/classes/wizard_detonate.tres" id="skill_2"]
+[ext_resource type="Resource" uid="uid://c3x7ept8mjbt3" path="res://actions/library/stand_ins/wizard_1.tres" id="stand_1"]
+[ext_resource type="Resource" uid="uid://cpkaswc66jua2" path="res://actions/library/stand_ins/wizard_2.tres" id="stand_2"]
+[ext_resource type="Resource" uid="uid://b4vcci6n7i8ll" path="res://actions/library/stand_ins/wizard_3.tres" id="stand_3"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("2")

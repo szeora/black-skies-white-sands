@@ -1,27 +1,26 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://cpiuy3y25eomq"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="1_4nlq0"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="2_na4np"]
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
+might = 0.5
+mend = 8
 display_name = "Cleric Action I"
 blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
 target = 2
-cost = 1
 attribute = 3
 pose = 2
-might = 0.5
-mend = 8
 
 [resource]
 script = ExtResource("1")
+might = 0.5
+mend = 4
 display_name = "Cleric Action I"
 blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
 target = 2
-cost = 1
 attribute = 3
 pose = 2
-might = 0.5
-mend = 4
 empowered = SubResource("Empowered")
-empower_cost = 1

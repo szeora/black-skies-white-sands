@@ -1,23 +1,21 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://0ixfjbtq8fe"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
 [ext_resource type="Resource" path="res://battle/elements/earth.tres" id="2"]
-
-[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="dose_script"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="3_oagru"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="dose_script"]
 
 [sub_resource type="Resource" id="Dose_1"]
 script = ExtResource("dose_script")
 element = ExtResource("2")
-stacks = 1
 
 [resource]
 script = ExtResource("1")
-delivery = 3
+harm = 8
+might = 0.5
+doses = Array[ExtResource("dose_script")]([SubResource("Dose_1")])
 display_name = "Undertow"
 blurb = "The sea drags at the whole party."
 target = 1
 cost = 3
-attribute = 0
-harm = 8
-might = 0.5
-doses = Array[ExtResource("dose_script")]([SubResource("Dose_1")])
+delivery = 3

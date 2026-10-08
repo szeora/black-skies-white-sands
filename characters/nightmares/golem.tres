@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://c2lu0rrq1l2k7" path="res://characters/nightmare.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://bsdoy81iqefeq" path="res://assets/textures/placeholder/face_husk.png" id="2"]
 [ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3"]
-[ext_resource type="Resource" path="res://actions/library/nightmares/golem_stone_fist.tres" id="4"]
+[ext_resource type="Resource" uid="uid://clwcm12kvmn1d" path="res://actions/library/nightmares/golem_stone_fist.tres" id="4"]
 [ext_resource type="Script" uid="uid://36irjebtxhvw" path="res://characters/conditions/condition.gd" id="4_40kmu"]
 [ext_resource type="Resource" path="res://actions/library/nightmares/golem_rockslide.tres" id="5"]
 [ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="5_150rc"]
@@ -25,7 +25,6 @@ tint = Color(0.46, 0.42, 0.5, 1)
 portrait = ExtResource("2")
 stature = 1.4
 life = 56
-power = 4
 scores = SubResource("Sub_1")
 poise = 4
 resists = Array[StringName]([&"earth"])

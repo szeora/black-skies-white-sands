@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://fu6vdtn3h7ia"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Script" path="res://characters/conditions/condition_dose.gd" id="3"]
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="1_pavgf"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="3"]
 [ext_resource type="Resource" path="res://characters/conditions/ether.tres" id="co_ether"]
 
 [sub_resource type="Resource" id="Grant_1"]
@@ -11,10 +12,10 @@ level = 3
 
 [resource]
 script = ExtResource("1")
+rules = "Gains Ether 3."
+grants = Array[ExtResource("3")]([SubResource("Grant_1")])
 display_name = "Veil"
 blurb = "It fades behind a veil of the night."
 target = 4
 cost = 2
 attribute = 1
-rules = "Gains Ether 3."
-grants = Array[ExtResource("3")]([SubResource("Grant_1")])

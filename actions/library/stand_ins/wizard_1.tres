@@ -1,13 +1,13 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://c3x7ept8mjbt3"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="2"]
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="2"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="3_mhglf"]
 [ext_resource type="Resource" path="res://battle/elements/fire.tres" id="el_fire"]
 
 [sub_resource type="Resource" id="Dose_1"]
 script = ExtResource("2")
 element = ExtResource("el_fire")
-stacks = 1
 
 [sub_resource type="Resource" id="Dose_e1"]
 script = ExtResource("2")
@@ -16,26 +16,21 @@ stacks = 2
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
-display_name = "Wizard Action I"
-blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
-target = 0
-cost = 1
-attribute = 2
-pose = 2
 harm = 9
 might = 0.5
 doses = Array[ExtResource("2")]([SubResource("Dose_e1")])
+display_name = "Wizard Action I"
+blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
+attribute = 2
+pose = 2
 
 [resource]
 script = ExtResource("1")
-display_name = "Wizard Action I"
-blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
-target = 0
-cost = 1
-attribute = 2
-pose = 2
 harm = 5
 might = 0.5
 doses = Array[ExtResource("2")]([SubResource("Dose_1")])
+display_name = "Wizard Action I"
+blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
+attribute = 2
+pose = 2
 empowered = SubResource("Empowered")
-empower_cost = 1

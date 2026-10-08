@@ -1,30 +1,29 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://dbrvn2srqrupa"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="1_6nwsy"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="2_jstv0"]
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
+rules = "Bursts every element the target carries, one after another."
+detonates = 9
 display_name = "Detonate"
 blurb = "A class Skill. Placeholder numbers."
-target = 0
 cost = 2
 attribute = 2
 pose = 2
 delivery = 2
-rules = "Bursts every element the target carries, one after another."
-detonates = 9
 
 [resource]
 script = ExtResource("1")
+rules = "Bursts the element the target carries most of, now, whatever its count."
+detonates = 1
 display_name = "Detonate"
 blurb = "A class Skill. Placeholder numbers."
-target = 0
 cost = 2
 attribute = 2
 pose = 2
 delivery = 2
-rules = "Bursts the element the target carries most of, now, whatever its count."
-detonates = 1
 empowered = SubResource("Empowered")
 empower_cost = 2

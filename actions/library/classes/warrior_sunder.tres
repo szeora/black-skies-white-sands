@@ -1,34 +1,31 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://cbbjwfjy7othk"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="1_kc1yn"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="2_7mtoa"]
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
-display_name = "Sunder"
-blurb = "A class Skill. Placeholder numbers."
-target = 0
-cost = 2
-attribute = 0
 rules = "Deals {damage} damage plus {driver}, ignoring Guard, and wears 2 poise. If that Breaks the target, the Power this cost comes back."
 harm = 6
 might = 0.5
 pierces = true
 poise_wear = 2
 break_refund = true
+display_name = "Sunder"
+blurb = "A class Skill. Placeholder numbers."
+cost = 2
 
 [resource]
 script = ExtResource("1")
-display_name = "Sunder"
-blurb = "A class Skill. Placeholder numbers."
-target = 0
-cost = 2
-attribute = 0
 rules = "Deals {damage} damage plus {driver}, ignoring Guard, and wears 1 poise. If that Breaks the target, the Power this cost comes back."
 harm = 6
 might = 0.5
 pierces = true
 poise_wear = 1
 break_refund = true
+display_name = "Sunder"
+blurb = "A class Skill. Placeholder numbers."
+cost = 2
 empowered = SubResource("Empowered")
 empower_cost = 2

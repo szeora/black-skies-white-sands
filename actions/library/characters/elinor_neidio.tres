@@ -1,40 +1,38 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://tmmbx1nut8db"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="2"]
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="2"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="3_ksae7"]
+[ext_resource type="Resource" uid="uid://br8bl18i8qbrk" path="res://characters/conditions/marked.tres" id="co_marked"]
 [ext_resource type="Resource" path="res://battle/elements/blood.tres" id="el_blood"]
-[ext_resource type="Resource" path="res://characters/conditions/marked.tres" id="co_marked"]
 
 [sub_resource type="Resource" id="Dose_e1"]
 script = ExtResource("2")
 element = ExtResource("el_blood")
-stacks = 1
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
-display_name = "Neidio"
-blurb = "Placeholder numbers."
-target = 0
-cost = 3
-attribute = 1
 rules = "Strikes the Marked enemy once for every stack it carries, at least once, for {damage} damage plus {driver} each. Every strike lays 1 Blood."
 harm = 3
 might = 0.25
 doses = Array[ExtResource("2")]([SubResource("Dose_e1")])
 flurry = true
 hunts = ExtResource("co_marked")
+display_name = "Neidio"
+blurb = "Placeholder numbers."
+cost = 3
+attribute = 1
 
 [resource]
 script = ExtResource("1")
-display_name = "Neidio"
-blurb = "Placeholder numbers."
-target = 0
-cost = 3
-attribute = 1
 rules = "Strikes the Marked enemy once for every stack it carries, at least once, for {damage} damage plus {driver} each."
 harm = 3
 might = 0.25
 flurry = true
 hunts = ExtResource("co_marked")
+display_name = "Neidio"
+blurb = "Placeholder numbers."
+cost = 3
+attribute = 1
 empowered = SubResource("Empowered")
 empower_cost = 2

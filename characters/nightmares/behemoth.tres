@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3"]
 [ext_resource type="Resource" path="res://actions/library/nightmares/behemoth_crush.tres" id="4"]
 [ext_resource type="Script" uid="uid://36irjebtxhvw" path="res://characters/conditions/condition.gd" id="4_0k27h"]
-[ext_resource type="Resource" path="res://actions/library/nightmares/behemoth_tremor.tres" id="5"]
+[ext_resource type="Resource" uid="uid://clipnfyq4lo4f" path="res://actions/library/nightmares/behemoth_tremor.tres" id="5"]
 [ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="5_r5qp6"]
 [ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="6"]
 [ext_resource type="Resource" path="res://battle/tactics/brute.tres" id="7"]
@@ -25,7 +25,6 @@ tint = Color(0.5, 0.42, 0.36, 1)
 portrait = ExtResource("2")
 stature = 2.0
 life = 120
-power = 4
 scores = SubResource("Sub_1")
 poise = 5
 weak_to = Array[StringName]([&"bolt"])

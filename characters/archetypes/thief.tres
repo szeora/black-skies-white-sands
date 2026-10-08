@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="Archetype" format=3]
+[gd_resource type="Resource" script_class="Archetype" format=3 uid="uid://dlal4uibq4nyj"]
 
-[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="1"]
-[ext_resource type="Resource" path="res://characters/vocations/rogue.tres" id="2"]
-[ext_resource type="Script" path="res://characters/attributes.gd" id="3"]
-[ext_resource type="Resource" path="res://actions/library/archetypes/thief_pilfer.tres" id="4"]
+[ext_resource type="Script" uid="uid://b1yrka8wl7hge" path="res://characters/archetypes/archetype.gd" id="1"]
+[ext_resource type="Resource" uid="uid://bw2rntnwbjw2" path="res://characters/vocations/rogue.tres" id="2"]
+[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3"]
+[ext_resource type="Resource" uid="uid://bodosvo54dcx6" path="res://actions/library/archetypes/thief_pilfer.tres" id="4"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("3")

@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://bu7xrg6rnvsp6"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="2"]
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="2"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="3_x8f0i"]
 [ext_resource type="Resource" path="res://battle/elements/poison.tres" id="el_poison"]
 
 [sub_resource type="Resource" id="Dose_e1"]
@@ -11,27 +12,22 @@ stacks = 2
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
-display_name = "Backstab"
-blurb = "A class Skill. Placeholder numbers."
-target = 0
-cost = 1
-attribute = 1
 rules = "Deals {damage} damage plus {driver} and lays {laid}: a critical hit when none of the target's intents names you."
 harm = 4
 might = 0.5
 doses = Array[ExtResource("2")]([SubResource("Dose_e1")])
 ambush = true
+display_name = "Backstab"
+blurb = "A class Skill. Placeholder numbers."
+attribute = 1
 
 [resource]
 script = ExtResource("1")
-display_name = "Backstab"
-blurb = "A class Skill. Placeholder numbers."
-target = 0
-cost = 1
-attribute = 1
 rules = "Deals {damage} damage plus {driver}: a critical hit when none of the target's intents names you."
 harm = 4
 might = 0.5
 ambush = true
+display_name = "Backstab"
+blurb = "A class Skill. Placeholder numbers."
+attribute = 1
 empowered = SubResource("Empowered")
-empower_cost = 1

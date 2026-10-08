@@ -1,16 +1,12 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://mlovubdmwqgv"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="1_ig8tv"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="2_td2uu"]
 [ext_resource type="Resource" path="res://characters/conditions/stanza.tres" id="co_stanza"]
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
-display_name = "Campwaith"
-blurb = "Placeholder numbers."
-target = 1
-cost = 3
-attribute = 3
-pose = 2
 rules = "Deals {damage} damage plus {driver} to every enemy and restores 4 Life plus {driver} to every ally, half again more for every Stanza you hold, which you keep."
 harm = 6
 might = 0.5
@@ -18,20 +14,26 @@ tends = 4
 scales_with = ExtResource("co_stanza")
 scale_step = 0.5
 scale_spent = false
-
-[resource]
-script = ExtResource("1")
 display_name = "Campwaith"
 blurb = "Placeholder numbers."
 target = 1
 cost = 3
 attribute = 3
 pose = 2
+
+[resource]
+script = ExtResource("1")
 rules = "Deals {damage} damage plus {driver} to every enemy and restores 4 Life plus {driver} to every ally, half again more for every Stanza you hold, which are all spent."
 harm = 6
 might = 0.5
 tends = 4
 scales_with = ExtResource("co_stanza")
 scale_step = 0.5
+display_name = "Campwaith"
+blurb = "Placeholder numbers."
+target = 1
+cost = 3
+attribute = 3
+pose = 2
 empowered = SubResource("Empowered")
 empower_cost = 2
