@@ -140,8 +140,8 @@ func refresh(save_data: SaveData) -> void:
 			pip.custom_minimum_size = CELL_SIZE
 			row.add_child(pip)
 			_dress_pip(pip, one)
-	note.text = tr("Party level %d    %d experience toward the next") % [save_data.party_level(),
-			save_data.toward()]
+	note.text = (tr("Party level %d    %d experience toward the next") % [
+			save_data.party_level(), save_data.toward()]).replace("    ", "\n")
 	_paint()
 	_arrive()
 	pass

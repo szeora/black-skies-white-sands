@@ -47,6 +47,7 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Kicker"
+autowrap_mode = 3
 uppercase = true
 
 [node name="Margin" type="Control" parent="."]
