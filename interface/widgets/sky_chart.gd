@@ -2,13 +2,13 @@ class_name SkyChart
 extends Control
 
 # The night's chart, drawn behind a page so that the interface's black is never empty: the twin
-# moons as the sky shows them, two crescents with their lit limbs facing, large enough for a
-# figure to stand between; one plain circle round them, through all four of their tips; the
-# meridian down through its middle, which is the Tower's axis; and one constellation, which
-# belongs to whoever or whatever the chart is shown for (`show_sign()`): stars set by its key,
-# the same every time, joined star to star by lines that draw themselves when the sign changes.
-# The first of them is its bearer's own star, in their colour, and shines when it is said to (two
-# hairline rays drawn through it).
+# moons as the sky shows them, two crescents with their lit limbs facing and nothing between a
+# moon's horns, large enough for a figure to stand between; one plain circle round them, through
+# all four of their tips; the meridian down through its middle, which is the Tower's axis; and
+# one constellation, which belongs to whoever or whatever the chart is shown for (`show_sign()`):
+# stars set by its key, the same every time, joined star to star by lines that draw themselves
+# when the sign changes. The first of them is its bearer's own star, in their colour, and shines
+# when it is said to (two hairline rays drawn through it).
 #
 # Every star stands where it is seen: inside the circle and clear of its line (`STAR_CLEAR`),
 # apart from the others (`STAR_APART`), and within the part of the sky the page leaves open: its
@@ -18,14 +18,15 @@ extends Control
 # line behind the head. Nothing on it moves once drawn.
 #
 # It is one drawing for the whole game: a page gives it only where its middle stands (`anchor`)
-# and how large the moons are (`moon_round`), and its edges crop the rest. Where words stand in
-# its middle (the pause overlay's list), a page shows the circle alone, without the moons and the
-# meridian that would cross them; where the real sky stands behind it (the title), only the
-# constellation, the sky having its own moons (`orbit` off too). A constellation is cast in the
-# chart's own measure, so one key gives the same shape on every chart of the same size and
-# field. Everything is line and flat tone in the theme's inks (`SkyChart.line`, `faint`, `star`,
-# SkinMaker), faint enough to sit behind a page and never behind what is read. The
-# constellations are placeholders, cast from a key until Roberto draws his own.
+# and how far its circle runs (`orbit_round`), and its edges crop the rest. The moons take their
+# size from the circle (`moon_round()`), so a constellation, cast in the circle's measure, keeps
+# its shape whatever the moons' proportions come to be. Where words stand in its middle (the
+# pause overlay's list), a page shows the circle alone, without the moons and the meridian that
+# would cross them; where the real sky stands behind it (the title), only the constellation, the
+# sky having its own moons (`orbit` off too). One key gives the same shape on every chart of the
+# same size and field. Everything is line and flat tone in the theme's inks (`SkyChart.line`,
+# `faint`, `star`, SkinMaker), faint enough to sit behind a page and never behind what is read.
+# The constellations are placeholders, cast from a key until Roberto draws his own.
 
 # =================================================================================================
 # ELEMENTS
@@ -46,7 +47,7 @@ const DRAW_TIME: float = 0.5
 # -------------------------------------------------------------------------------------------------
 
 @export var anchor: Vector2 = Vector2(0.5, 0.5)
-@export var moon_round: float = 200.0
+@export var orbit_round: float = 384.0
 @export var moons: bool = true
 @export var meridian: bool = true
 @export var orbit: bool = true
@@ -97,21 +98,19 @@ func stars() -> PackedVector2Array:
 func lead_tint() -> Color:
 	return _lead
 
-# How far from the chart's middle its circle runs: through the four tips of the twin moons.
-func orbit_round() -> float:
-	var bite: float = Widgets.MOON_BITE
-	var across: float = MOON_APART * 0.5 + bite * 0.5
-	return moon_round * sqrt(across * across + 1.0 - bite * bite * 0.25)
+# The radius of each of the twin moons' discs: the size at which the chart's circle runs through
+# the four tips of the two.
+func moon_round() -> float:
+	var tip: Vector2 = Widgets.crescent_tip()
+	return orbit_round / Vector2(MOON_APART * 0.5 + tip.x, tip.y).length()
 
 # The part of the sky a constellation is cast in, from the chart's middle, in pixels.
 func field() -> Rect2:
-	var reach: float = orbit_round()
-	return Rect2(sign_field.position * reach, sign_field.size * reach)
+	return Rect2(sign_field.position * orbit_round, sign_field.size * orbit_round)
 
 # The part of that field whatever stands in front of the chart covers, from its middle, in pixels.
 func cover() -> Rect2:
-	var reach: float = orbit_round()
-	return Rect2(sign_cover.position * reach, sign_cover.size * reach)
+	return Rect2(sign_cover.position * orbit_round, sign_cover.size * orbit_round)
 
 # =================================================================================================
 # HOOKS
@@ -145,7 +144,7 @@ func _draw() -> void:
 		limb.append(limb[0])
 		draw_polyline(limb, line, LINE, true)
 	if orbit:
-		draw_arc(middle, orbit_round(), 0.0, TAU, ARC_STEPS * 2, line, LINE, true)
+		draw_arc(middle, orbit_round, 0.0, TAU, ARC_STEPS * 2, line, LINE, true)
 	_draw_sign(middle, line)
 	pass
 
@@ -159,8 +158,9 @@ func _middle() -> Vector2:
 
 # The outline of one of the twin moons, left (-1) or right (1) of the middle.
 func _crescent(middle: Vector2, way: float) -> PackedVector2Array:
-	return Widgets.crescent_points(middle + Vector2(way * moon_round * MOON_APART * 0.5, 0.0),
-			moon_round, way, ARC_STEPS)
+	var around: float = moon_round()
+	return Widgets.crescent_points(middle + Vector2(way * around * MOON_APART * 0.5, 0.0),
+			around, way, ARC_STEPS)
 
 # Casts the constellation of the chart's key, always the same for one key: so many stars, each
 # set at random in the page's field until it stands inside the circle, clear of its line, out
@@ -176,7 +176,7 @@ func _cast() -> void:
 	var count: int = dice.randi_range(STARS_FEWEST, STARS_MOST)
 	var open: Rect2 = field()
 	var veiled: Rect2 = cover()
-	var reach: float = orbit_round() - STAR_CLEAR
+	var reach: float = orbit_round - STAR_CLEAR
 	var found: Array[Vector2] = []
 	for index: int in range(count):
 		for attempt: int in range(CAST_TRIES):

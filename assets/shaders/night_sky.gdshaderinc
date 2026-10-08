@@ -118,18 +118,20 @@ float sky_moon_disc(vec3 dir, vec3 middle, float size) {
 }
 
 // The twin crescent moons, `)(`, round the way the moonlight comes from (`toward`) seen in a
-// direction: x how much of their discs covers it (their dark parts hiding what is behind), y how
-// much of their lit crescents. They stand side by side `apart` across that way, each its disc less
-// the same disc shifted `shade` of its size away from the other, so their lit limbs face.
-vec2 sky_moons(vec3 dir, vec3 toward, float size, float apart, float shade) {
+// direction: how much of their light covers it. They are crescents and nothing more: no dark
+// part of a disc stands behind either, so the sky and its stars show between a moon's horns.
+// They stand side by side `apart` across that way, each its disc less a smaller one (`bite` of
+// its size) set `shade` of its size away from the other moon, so their lit limbs face and their
+// horns reach further round than half the disc, as a C's do.
+float sky_moons(vec3 dir, vec3 toward, float size, float apart, float shade, float bite) {
 	vec3 side = cross(toward, vec3(0.0, 1.0, 0.0));
 	vec3 across = length(side) > 0.001 ? normalize(side) : vec3(1.0, 0.0, 0.0);
 	vec3 left_moon = normalize(toward - across * apart * 0.5);
 	vec3 right_moon = normalize(toward + across * apart * 0.5);
-	float body = max(sky_moon_disc(dir, left_moon, size), sky_moon_disc(dir, right_moon, size));
-	float lit = sky_moon_disc(dir, left_moon, size)
-			* (1.0 - sky_moon_disc(dir, normalize(left_moon - across * shade * size), size))
+	vec3 left_bite = normalize(left_moon - across * shade * size);
+	vec3 right_bite = normalize(right_moon + across * shade * size);
+	return sky_moon_disc(dir, left_moon, size)
+			* (1.0 - sky_moon_disc(dir, left_bite, size * bite))
 			+ sky_moon_disc(dir, right_moon, size)
-			* (1.0 - sky_moon_disc(dir, normalize(right_moon + across * shade * size), size));
-	return vec2(body, lit);
+			* (1.0 - sky_moon_disc(dir, right_bite, size * bite));
 }

@@ -367,7 +367,7 @@ func _check_pages() -> void:
 # the Dreamer's shining.
 func _check_signs(sheet: SheetTab, run: SaveData) -> void:
 	var chart: SkyChart = sheet.chart
-	var reach: float = chart.orbit_round() - SkyChart.STAR_CLEAR
+	var reach: float = chart.orbit_round - SkyChart.STAR_CLEAR
 	var astray: PackedStringArray = []
 	var miscoloured: PackedStringArray = []
 	var fewest: int = SkyChart.STARS_MOST

@@ -161,7 +161,7 @@ func _shoot_battle() -> void:
 # from that map, and are set again from it when the models or their poses change.
 func _check_stars(sheet: SheetTab, run: SaveData) -> void:
 	var hidden: int = 0
-	var reach: int = ceili(sheet.chart.orbit_round() / float(MAP_STEP))
+	var reach: int = ceili(sheet.chart.orbit_round / float(MAP_STEP))
 	var covered: Dictionary[Vector2i, int] = {}
 	var everyone: Array[Character] = [run.leader()]
 	everyone.append_array(sheet.cells(run))
@@ -189,7 +189,7 @@ func _check_stars(sheet: SheetTab, run: SaveData) -> void:
 		for column: int in range(-reach, reach + 1):
 			var count: int = covered.get(Vector2i(column, row), 0)
 			var inside: bool = Vector2(column, row).length() * float(MAP_STEP) \
-					<= sheet.chart.orbit_round() - SkyChart.STAR_CLEAR
+					<= sheet.chart.orbit_round - SkyChart.STAR_CLEAR
 			line += " " if not inside else ("." if count == 0 else ("#" if count > 9
 					else str(count)))
 		print("SKY %5d %s" % [row * MAP_STEP, line])

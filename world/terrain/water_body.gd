@@ -30,7 +30,7 @@ const SKY_NAMES: Dictionary[StringName, StringName] = {
 	&"star_sigma": &"star_sigma", &"star_glow": &"star_glow", &"star_spread": &"star_spread",
 	&"far_scale": &"far_scale", &"far_cut": &"far_cut", &"star_tint": &"star_tint",
 	&"moon_size": &"moon_size", &"moon_apart": &"moon_apart", &"crescent": &"moon_crescent",
-	&"moon_tint": &"moon_tint",
+	&"hollow": &"moon_hollow", &"moon_tint": &"moon_tint",
 }
 
 # -------------------------------------------------------------------------------------------------

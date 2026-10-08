@@ -10,7 +10,8 @@ const SKY: Theme = preload("res://interface/skin.tres")
 const SAND: Theme = preload("res://interface/sand.tres")
 const DISC_MARK: String = "res://interface/marks/disc.svg"
 const STAR_WAIST: float = 0.36
-const MOON_BITE: float = 0.6
+const MOON_BITE: float = 0.3
+const MOON_HOLLOW: float = 0.9
 const FIGURE_STROKE: Vector2 = Vector2(32.0, 3.0)
 const EASE_TIME: float = 0.25
 const STAGGER: float = 0.03
@@ -210,21 +211,31 @@ static func star_points(centre: Vector2, side: float) -> PackedVector2Array:
 		points.append(centre + Vector2.UP.rotated(TAU * step / 8.0) * reach)
 	return points
 
-# The outline of one of the twin moons as the sky shows them (`night_sky.gdshaderinc`: a disc
-# less the same disc moved `MOON_BITE` of its radius away from the other moon): the moon to the
-# left of its twin (`way` -1) or to the right (1), the limb that faces the twin first, then back
-# along the disc that bites it.
+# Where the upper tip of one of the twin moons stands from the middle of its disc, in radii of
+# it: x how far out on the side away from its twin, y how far up. A moon is its disc less a
+# smaller one (`MOON_HOLLOW` of its radius) set `MOON_BITE` of a radius away from its twin, as the
+# sky draws them (`night_sky.gdshaderinc`), so its horns reach further round than half the disc,
+# as a C's do; every measure of a crescent comes from where they end.
+static func crescent_tip() -> Vector2:
+	var out: float = (1.0 - MOON_HOLLOW * MOON_HOLLOW + MOON_BITE * MOON_BITE) / (2.0 * MOON_BITE)
+	return Vector2(out, sqrt(1.0 - out * out))
+
+# The outline of one of the twin moons as the sky shows them: the moon to the left of its twin
+# (`way` -1) or to the right (1), the limb that faces the twin first, from tip to tip, then back
+# along the smaller disc that hollows it.
 static func crescent_points(centre: Vector2, around: float, way: float,
 		steps: int) -> PackedVector2Array:
+	var tip: Vector2 = Widgets.crescent_tip()
 	var bite: Vector2 = centre + Vector2(way * around * MOON_BITE, 0.0)
-	var outer: float = acos(MOON_BITE * 0.5)
+	var outer: float = acos(tip.x)
+	var inner: float = acos((MOON_BITE - tip.x) / MOON_HOLLOW)
 	var points: PackedVector2Array = []
 	for step: int in range(steps + 1):
 		var angle: float = lerpf(-PI + outer, PI - outer, float(step) / float(steps))
 		points.append(centre + Vector2(-way * cos(angle), sin(angle)) * around)
 	for step: int in range(1, steps):
-		var angle: float = lerpf(outer, -outer, float(step) / float(steps))
-		points.append(bite + Vector2(-way * cos(angle), sin(angle)) * around)
+		var angle: float = lerpf(inner, -inner, float(step) / float(steps))
+		points.append(bite + Vector2(-way * cos(angle), sin(angle)) * around * MOON_HOLLOW)
 	return points
 
 # Brings a list of parts in one after another, each fading in a moment behind the one before, so

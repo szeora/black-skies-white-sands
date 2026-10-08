@@ -22,13 +22,14 @@ const ARC_STEPS: int = 24
 # METHODS
 # =================================================================================================
 
-# The radius of the disc a crescent so high from tip to tip is cut from.
+# The radius of the disc a crescent so high is cut from: its limb runs over the top of the disc
+# and under its foot before the horns turn in.
 static func round_of(high: float) -> float:
-	return high * 0.5 / sqrt(1.0 - Widgets.MOON_BITE * Widgets.MOON_BITE * 0.25)
+	return high * 0.5
 
 # How wide a crescent so high is, from its lit limb out to its tips.
 static func wide_of(high: float) -> float:
-	return round_of(high) * (1.0 + Widgets.MOON_BITE * 0.5)
+	return round_of(high) * (1.0 + Widgets.crescent_tip().x)
 
 # =================================================================================================
 # HOOKS

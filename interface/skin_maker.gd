@@ -66,9 +66,8 @@ const CHART_FAINT: float = 0.06
 const CHART_STAR: float = 0.5
 const HAIRLINE: float = 0.4
 const MOONS_SIZE: Vector2 = Vector2(48.0, 32.0)
-const MOON_ROUND: float = 10.0
-const MOONS_APART: float = 28.0
-const MOON_BITE: float = Widgets.MOON_BITE
+const MOON_ROUND: float = 12.0
+const MOONS_APART: float = 34.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -660,18 +659,21 @@ static func _toggle_svg(track: Color, knob: Color, on: bool) -> String:
 			knob.to_html(false)]
 
 # The twin moons as the night's sky shows them: two crescents with their lit limbs facing, each a
-# disc less the same disc moved `MOON_BITE` of its size away from the other. A white shape, which
-# a control tints: the mark of the one thing chosen.
+# disc less the smaller one that hollows it (`Widgets.crescent_tip()` says where they meet: the
+# limb round from tip to tip, then back along the hollow). A white shape, which a control tints:
+# the mark of the one thing chosen.
 static func _moons_svg() -> String:
-	var reach: float = sqrt(MOON_ROUND * MOON_ROUND - pow(MOON_ROUND * MOON_BITE * 0.5, 2.0))
-	var top: float = MOONS_SIZE.y * 0.5 - reach
-	var foot: float = MOONS_SIZE.y * 0.5 + reach
+	var tip: Vector2 = Widgets.crescent_tip() * MOON_ROUND
+	var hollow: float = MOON_ROUND * Widgets.MOON_HOLLOW
+	var top: float = MOONS_SIZE.y * 0.5 - tip.y
+	var foot: float = MOONS_SIZE.y * 0.5 + tip.y
+	var deep: int = 1 if tip.x > MOON_ROUND * Widgets.MOON_BITE else 0
 	var paths: String = ""
 	for way: float in [-1.0, 1.0]:
-		var meet: float = MOONS_SIZE.x * 0.5 + way * (MOONS_APART + MOON_ROUND * MOON_BITE) * 0.5
+		var meet: float = MOONS_SIZE.x * 0.5 + way * (MOONS_APART * 0.5 + tip.x)
 		var turn: int = 1 if way < 0.0 else 0
-		paths += ("<path d='M%.2f %.2f A%.2f %.2f 0 1 %d %.2f %.2f A%.2f %.2f 0 0 %d %.2f %.2f Z' "
+		paths += ("<path d='M%.2f %.2f A%.2f %.2f 0 1 %d %.2f %.2f A%.2f %.2f 0 %d %d %.2f %.2f Z' "
 				+ "fill='#ffffff'/>") % [meet, top, MOON_ROUND, MOON_ROUND, turn, meet, foot,
-				MOON_ROUND, MOON_ROUND, 1 - turn, meet, top]
+				hollow, hollow, deep, 1 - turn, meet, top]
 	return "<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d'>%s</svg>" % [
 			int(MOONS_SIZE.x), int(MOONS_SIZE.y), paths]

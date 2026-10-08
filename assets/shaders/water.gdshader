@@ -96,7 +96,8 @@ uniform float band_width = 0.22;
 uniform float band_strength = 0.55;
 uniform float moon_size = 0.03;
 uniform float moon_apart = 0.085;
-uniform float moon_crescent = 0.6;
+uniform float moon_crescent = 0.3;
+uniform float moon_hollow = 0.9;
 uniform vec3 moon_tint : source_color = vec3(0.92, 0.94, 1.0);
 group_uniforms;
 uniform float moon_mirror = 4.0;
@@ -415,8 +416,9 @@ void fragment() {
 	bounce.y = abs(bounce.y);
 	vec3 reflected = sky_glow(bounce, sky_deep, sky_rim, rim_fall, band_normal, band_tint,
 			band_width, band_strength, 2) * sky_share;
-	vec2 moons = sky_moons(bounce, normalize(moon_way), moon_size, moon_apart, moon_crescent);
-	reflected = reflected * (1.0 - moons.x) + moon_tint * moons.y * moon_mirror;
+	float moons = sky_moons(bounce, normalize(moon_way), moon_size, moon_apart, moon_crescent,
+			moon_hollow);
+	reflected = reflected * (1.0 - moons) + moon_tint * moons * moon_mirror;
 	if (foam < 0.9 && trace_steps > 0) {
 		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 		vec3 calm = normalize(mix(up, NORMAL, mirror_bend));

@@ -110,7 +110,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("4_chart")
 anchor = Vector2(0.73, 0.41)
-moon_round = 168.0
+orbit_round = 328.0
 sign_field = Rect2(-0.86, -0.86, 1.72, 0.55)
 sign_cover = Rect2(-0.31, -1, 0.68, 1)
 

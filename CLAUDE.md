@@ -107,7 +107,10 @@ fiction as display text.
   horizon, the Tower's axis and the four-pointed star, in line and flat tone — `SkyChart` behind a
   page, `Hairline` where a box would stand, a hard slab under the one thing in focus. A mark that
   draws itself reads its ink from the theme (`get_theme_color(&"line", &"Hairline")`, declared in
-  `SkinMaker._drawings()`), never from a constant of its own. Not in the vocabulary: gradients on
+  `SkinMaker._drawings()`), never from a constant of its own. **A moon is its crescent and
+  nothing else**, in the sky and in the interface: no dark part of a disc behind it (the moons
+  are the story's Gods), its shape two numbers shared by both (`crescent` and `hollow` in the sky
+  and the water, `Widgets.MOON_BITE` and `MOON_HOLLOW`). Not in the vocabulary: gradients on
   surfaces and cut corners (Roberto refused both in-engine), corner brackets, rotated squares,
   gold, glows, texture over surfaces, and scales of ticks round a circle (they read as the
   minimap's compass). One large word or figure a page; everything that names something else is a

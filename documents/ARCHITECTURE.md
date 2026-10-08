@@ -2663,8 +2663,8 @@ reusable, none of them a picture anyone painted:
 - **The night's chart** (`SkyChart`, `interface/widgets/sky_chart.gd`) is what the black is
   drawn on, so a large dark surface is never empty: the twin moons as the sky shows them (the
   same two crescents, lit limbs facing, as `night_sky.gdshader` draws), large enough for a figure
-  to stand between; **one plain circle round them**, through all four of their tips (its ticks,
-  its breaks and its turning went in October 2026: they read as the minimap's compass); the
+  to stand between; **one plain circle round them**, through all four of their tips (its ticks
+  and its turning went in October 2026: they read as the minimap's compass); the
   meridian through its middle; and **one constellation, which belongs to whoever the chart is
   shown for** (`show_sign()`): five to eight stars cast from a key (`Character.sign_key()`: a
   companion's `id`, the name the player gave for the Dreamer, so every Dreamer has their own),
@@ -2681,8 +2681,10 @@ reusable, none of them a picture anyone painted:
   `tests/look.sh menus` with `SHOT_LIST=stars` prints the map of it and counts any star a model
   hides, and both are to be set again from it when the models or their poses change). **The
   constellations are placeholders** (a hash decides them) for Roberto to draw. It is one drawing
-  for the whole game; a page gives it only where its middle stands and how large the moons are,
-  and where words stand in its middle (the pause overlay's list) shows the circle alone. Its inks
+  for the whole game; a page gives it only where its middle stands and how far its circle runs
+  (`orbit_round`; the moons take their size from the circle, `moon_round()`, so the
+  constellations, cast in the circle's measure, keep their shapes when the moons' proportions
+  change), and where words stand in its middle (the pause overlay's list) shows the circle alone. Its inks
   are the theme's (`SkyChart.line`, `faint`, `star`: moonlight at 16, 6 and 50 per cent), which
   keeps it under what is read.
 - **The hairline** (`Hairline`, `interface/widgets/hairline.gd`) is the open frame: a rule with
@@ -2708,8 +2710,14 @@ reusable, none of them a picture anyone painted:
   a plain disc stood when the sky had one moon; and **either side of whoever acts** at the head
   of a fight's turn order (`TwinMoons`, `interface/widgets/twin_moons.gd`, its ink the theme's
   `TwinMoons.fill`). Every crescent the interface draws is one routine
-  (`Widgets.crescent_points()`), the sky shader's: a disc less the same disc moved
-  `Widgets.MOON_BITE` of its radius away from its twin.
+  (`Widgets.crescent_points()`), the sky shader's: a disc less a smaller one
+  (`Widgets.MOON_HOLLOW` of its radius) set `Widgets.MOON_BITE` of a radius away from its twin,
+  so the horns reach further round than half the disc, as a C's do (`Widgets.crescent_tip()`
+  says where they end, and every measure of a crescent comes from it: the chart's circle, the
+  room `TwinMoons` leaves, the cursor's mark). **A moon is its crescent and nothing else**
+  (Roberto, October 2026: no dark part of a disc behind it, and thinner than the first ones;
+  the moons are the story's Gods, and a crescent with stars between its horns is not a thing
+  this world's sky could hold).
 - **Type that does more**: `Numeral` (the slab's figures at 72, for a page's one large number: a
   Character's level), `Count` (figures at 32) and `Kicker` (the slab in capitals, letterspaced 3,
   in the second ink: the small word that names what stands beside or under it). A Character's
@@ -2982,9 +2990,12 @@ the code and the data is the source language, and no translation ships yet. The 
   milky band along a great circle, and **the moon** where the Moon light shines from
   (`LIGHT0_DIRECTION`; the Fill is kept out of the sky, `sky_mode` light only): **twin crescent
   moons facing each other, `)(`** (Roberto, October 2026), side by side `moon_apart` apart across
-  the light's way, each a mottled disc less the same disc shifted `crescent` of its size away
-  from the other (`sky_moons()` in `night_sky.gdshaderinc`), so their lit limbs face, their dark parts hiding the stars
-  behind them with a faint glow (`moonshade`), bright enough to bloom with one soft halo round
+  the light's way, each a mottled disc less a smaller one (`hollow` of its size) shifted
+  `crescent` of its size away from the other (`sky_moons()` in `night_sky.gdshaderinc`), so their
+  lit limbs face and their horns reach round like a C's. **They are crescents and nothing
+  more**: no dark part of a disc stands behind either, so the sky and its stars show between a
+  moon's horns (they are the story's Gods, not bodies the sun lights; the first ones drew the
+  disc's dark part and were thicker). They are bright enough to bloom, with one soft halo round
   them both (`moon_on`, `moon_size`, `halo_size`); the one Moon light shines from between them. Below the horizon it fades to a sand tint. `world/night.tscn`
   holds the one `WorldEnvironment` that uses it, shared by the world and a battle run alone; fog
   does not touch the sky, so the stars stay sharp.
@@ -3326,7 +3337,7 @@ Every number here exists to be overwritten.
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
 | The continent / the Tower | About 2.9 km across, in a 3328 × 1856 m heightmap offset (−512, 0) / round, its wall 22 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick 25 m out, four doorways 4.8 m wide and 7 m high, stairs 4 m wide at 34° a landing of 15° apart, Floor 1's rooms from 9 m out, the lift's shaft 5 m round and the lift at 6 m/s easing over its last 3 m, its riders round its deck over all but the 60° either side of its doorway 2.6 m out, boarding in through the doorway for at most 6 s |
 | Exploration camera | 14° over the horizon, 45° around to start, 10 m back (4 m at the lowest tilt, a quarter longer looking down, a fifth longer mounted), FOV 55°, looking 2.2 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.2 m ball swept from the leader's head (1.6 m over their feet), drawn in against anything solid at once and let out at 2 a second, looking 2.2 m over their feet at full reach and at their head as it comes in, the leader faded only under 0.2 m, never under water by 0.25 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
-| The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; depth fog from 60 m to 4 km, 0.6 at most, the cameras drawing 16 km and the sea 20 km out; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; twin crescent moons 0.03 rad round, 0.085 rad apart, each less a disc shifted 0.6 of its size, lit at 6 with 0.04 on their dark parts, a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
+| The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; depth fog from 60 m to 4 km, 0.6 at most, the cameras drawing 16 km and the sea 20 km out; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; twin crescent moons 0.03 rad round, 0.085 rad apart, each less a disc 0.9 of its size shifted 0.3 of it, lit at 6 with nothing behind them, a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
 | The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |
 | The placeholder continent | 6657 × 4289 samples at 0.5 m, down to −30 m, north up; every slope on land at most 0.8 (39°), the land beside a trail's bed raised to it first and the water settled after. **Coast**: one smooth union (140 m) of three regions, wandering ±22 m with ±12 m bays and 34 m coves, the sea at −11 m; outside the desert a rocky side save in the coves (where the cove noise is under about −0.2) and within 60–130 m of a river's mouth, capped to the slope, limestone faces every 28 m along it where it falls steeper than 0.55; a beach of a 14 m low beach rising 0.6 m and a high beach no steeper than 0.1, at most 240 m inland; a shelf 3 to 38 m wide easing down to 0.9 m deep, a 12 to 40 m drop-off to 8 m, the seabed 19 m under the sea 45 m further. **Desert**: an ellipse 780 × 640 m round (120, 0); a flat plaza 40 m round the tower easing into the dunes over 60 m; sharp-crested dunes 80 m apart (a 48 m cross-set at 0.35), ±1 m near the tower rising to ±4 m, half again toward the east; five fields of big dunes to 32 m, 200 m apart, and three flats of crescent dunes to 9 m, every dune easing out between 80 and 280 m from the shore; four dry lakes at −0.5 m crusted with salt; seven pools; a river 12 m wide from a spring to the south coast; six clusters of rock meshes, mains 18–33 m in radius and 15–27 m tall, each on a mound of fallen rock. **Mountains**: an ellipse 380 × 330 m round (−950, 0); foothills 24 m rising to massifs of up to 200 m held to about 75; valleys along three trails and their connectors, floors 22 m wide graded at most 0.08 and never above the land, a 3.6 m path down the middle and grass on the floor (life 0.66, earth 0.46, path 0.3), opening into seven basins 60–68 m across (two holding tarns); the walls ramping over 26 m to at most 7 m above the floor, then no steeper than 0.55; crags every 40 m on faces steeper than 0.6, kept 36 m off the paths. **Forest**: an ellipse 430 × 560 m round (−1420, 0); hills to 16 m on a 10 m base, life 0.78; two rivers 10–12 m wide. **Volcano**: an ellipse 360 × 300 m round (−880, 620) blended over 80 m, a cone to 170 m (shape 1.3, held to about 115), gullies ±4.5 m, a crater 70 m round and 28 m deep; lakes 48 m round in the crater and 26 and 22 m on benches at its foot, 1 m under their rims; three flows 8 m wide (3 m at a vent, over 20 m), 1.5 m under the land, eased over 6 steps, levees 1.5 m over 2 m falling back over 3 m; a rocky coast all round; the lava map 1024 m square at 1 m, glow over 30 m, a light every 24 m. **Rivers**: water 1.2 m under the lowest land near the course (0.5 m in the desert), never rising downstream, smoothed 8 times, then settled under every bank within 11.5 m; 1.25 m deep, 0.5 m at the mouth, banks 0.45 m over the water; an outfall easing over 60 m into the sea; a course point every step where the water falls 0.25 m, each at the lowest water up to the next. **Regions** warped 80 m, blended over 35 m |
