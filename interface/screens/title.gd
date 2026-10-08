@@ -1,18 +1,23 @@
 class_name Title
 extends Node3D
 
-# The title, over the world itself: the night sky with the moon in a corner and the white desert
-# under it, seen from a spur of the mountains that drops away into the sands, after Sea of Stars'
-# main menu — the party of the run last played standing small on its edge in the bottom left
-# (on a spur at `overlook`, the crest a scan of the mountains' desert side picked for falling
-# 14 m over the next 20 toward the open sand), looking out toward the horizon (with no save, the
-# party a new run would start with). The sky takes the top of the screen and the desert the rest,
-# the horizon where the camera's tilt puts it (`horizon_share`): "Black Skies" in white on the
-# sky, "White Sands" in black on the sand, and the menu down the middle, one choice under the
-# other, as Elden Ring lays its own out. Once the menu is up, the constellation of the Dreamer of
-# the journey Continue would load draws itself in the sky over the title (`%Sign`, the shape their
-# Party page shows, their star white and shining), the sky's own moons beside it: set by eye, what
-# is drawn of it centred across the screen and resting just over the title's upper word.
+# The title, before a set of its own (TitleStage, after Deadlock's main menu; Roberto, October
+# 2026), always drawn at full quality whatever the player's graphics, since it costs little
+# (Settings.hold_full_quality()): a black sky with a breath of purple over white sand, nothing
+# standing in it, the dunes running evenly away, the twin moons in the sky and a clean,
+# straight horizon between, where sky and sand flow into each other at either end (`%Flair`,
+# horizon_flair.gdshader). "Black Skies" stands in white on the sky and "White Sands" in black on
+# the sand, each as far from the horizon to the eye as the other (`_lay_out()`); the menu runs
+# down the middle under them, one choice under the other as Elden Ring lays its own out, each as
+# the pause overlay's are but in the sand's inks and centred (words alone, and the one in focus
+# on a plate of the sky with the twin moons at its head).
+#
+# Over the set the interface draws with what the world has (the drawn layer), sparingly: a circle
+# round the moons through their tips with its two rings, and now and then a star falling across
+# the sky (ShootingStars). Once the menu is up, the constellation of the Dreamer of the journey
+# Continue would load draws itself over the title (`%Sign`), cast and coloured as their Party
+# page shows it: set by eye, what is drawn of it centred across the screen and resting just over
+# the upper word.
 
 # =================================================================================================
 # ELEMENTS
@@ -21,53 +26,25 @@ extends Node3D
 enum Moment { WAITING, MENU, SAVES, ORIGIN, LEAVING }
 
 const FACE: FontFile = preload("res://assets/fonts/Cinzel-Black.otf")
-const BODY: PackedScene = preload("res://characters/avatar.tscn")
 
 const TITLE_RATIO: float = 0.105
 const GAP_RATIO: float = 0.014
 const CAP_GLYPH: String = "H"
-const PROMPT_RATIO: float = 0.028
-const MENU_DROP: float = 0.2
-const MENU_ROW: float = 0.055
+const SMALL_GLYPH: String = "x"
+const MENU_GAP: float = 0.06
+const MENU_WIDE: float = 0.22
+const CHOICE_HIGH: float = 52.0
+const PROMPT_DROP: float = 0.1
 const PAN_TIME: float = 1.75
-const PAN_REACH: float = 48.0
-const PAN_RISE: float = 6.0
 const FADE_TIME: float = 0.75
-const FAR: float = 5000.0
-const CLEARANCE: float = 3.0
-const TIP_STEP: float = 0.25
-const TIP_GRID: float = 0.5
-const TIP_LOOK: float = 2.0
-const TIP_DROP: float = 1.2
-const TIP_FALL: float = 0.6
-const TIP_LEVEL: float = 1.5
-const TIP_MARGIN: float = 0.5
-const TIP_REACH: float = 8.0
-const TIP_CLEAR: float = 0.75
-
 const SKY_INK: Color = Color(1.0, 1.0, 1.0)
 const SAND_INK: Color = Palette.INK
-const SOFT_INK: Color = Palette.INK
-const PILL_WIDE: float = 0.26
-const PILL_HIGH: float = 0.046
 const SIGN_CLEAR: float = 24.0
+const FLAIR_REACH: float = 0.4
 
 # -------------------------------------------------------------------------------------------------
 
-@export var overlook: Vector2 = Vector2(-761.0, 222.0)
-@export var toward: Vector2 = Vector2(120.0, 0.0)
-@export var camera_back: float = 32.0
-@export var camera_aside: float = 18.0
-@export var camera_high: float = 13.0
-@export var horizon_share: float = 0.38
-@export var moon_at: Vector2 = Vector2(0.76, 0.16)
-
-# -------------------------------------------------------------------------------------------------
-
-@onready var terrain: Terrain = %Terrain
-@onready var party: Node3D = %Party
-@onready var camera: Camera3D = %Camera
-@onready var moon: DirectionalLight3D = $Night/Moon
+@onready var stage: TitleStage = %Stage
 @onready var upper: Label = %Upper
 @onready var lower: Label = %Lower
 @onready var prompt: Label = %Prompt
@@ -77,10 +54,12 @@ const SIGN_CLEAR: float = 24.0
 @onready var browser: SaveBrowser = %Browser
 @onready var new_game: NewGamePanel = %NewGame
 @onready var sky_sign: SkyChart = %Sign
+@onready var drawn: Control = %Drawn
+@onready var stars: ShootingStars = %Stars
+@onready var orbit: SkyChart = %Orbit
+@onready var flair: ColorRect = %Flair
 
 var _moment: Moment = Moment.WAITING
-var _gaze: Vector3 = Vector3.FORWARD
-var _tip: Vector3 = Vector3.ZERO
 var _sign_foot: float = 0.0
 
 # =================================================================================================
@@ -95,6 +74,7 @@ func open_menu() -> void:
 	new_game.hide()
 	upper.show()
 	lower.show()
+	drawn.show()
 	menu.show()
 	_build_menu()
 	_show_sign()
@@ -104,10 +84,7 @@ func open_menu() -> void:
 # title's words.
 func open_saves() -> void:
 	_moment = Moment.SAVES
-	menu.hide()
-	upper.hide()
-	lower.hide()
-	sky_sign.hide()
+	_step_aside()
 	notice.text = ""
 	saves.show()
 	browser.open()
@@ -118,14 +95,14 @@ func open_saves() -> void:
 # HOOKS
 # =================================================================================================
 
-# Stands the party on the overlook, frames the view with the moon in its corner, lays the title
-# out and starts the music.
+# Frames the set at full quality, lays the title out and starts the music.
 func _ready() -> void:
+	Settings.hold_full_quality(true)
 	menu.hide()
 	saves.hide()
-	for part: Control in [prompt, menu]:
-		Widgets.set_sand(part, true)
 	notice.text = ""
+	for part: Control in [notice, prompt, menu]:
+		Widgets.set_sand(part, true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	AudioManager.play_music(&"title")
 	AudioManager.play_ambience(&"")
@@ -137,9 +114,12 @@ func _ready() -> void:
 	new_game.begun.connect(_on_begun)
 	new_game.dropped.connect(open_menu)
 	get_viewport().size_changed.connect(_frame)
-	_tip = _ledge()
-	_stand_party()
 	_frame()
+	pass
+
+# Gives the drawing back to the player's own graphics as the title goes.
+func _exit_tree() -> void:
+	Settings.hold_full_quality(false)
 	pass
 
 # Any key past the prompt opens the menu; cancel backs out of the saves and the new game page.
@@ -159,174 +139,94 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Where the Dreamer stands: the very tip of the ledge. Of every spot round the overlook that is a
-# brink (_is_brink()), the highest, stood a margin back from; with none within reach, the
-# overlook itself.
-func _ledge() -> Vector3:
-	var out: Vector2 = (toward - overlook).normalized()
-	var aside: Vector2 = Vector2(-out.y, out.x)
-	var cells: int = roundi(TIP_REACH / TIP_GRID)
-	var best: Vector2 = overlook + out * TIP_MARGIN
-	var highest: float = -INF
-	for along: int in range(-cells, cells + 1):
-		for across: int in range(-cells, cells + 1):
-			var here: Vector2 = overlook + (out * float(along) + aside * float(across)) * TIP_GRID
-			var level: float = terrain.height_at(here.x, here.y)
-			if level > highest and here.distance_to(overlook) <= TIP_REACH \
-					and _is_brink(here, out):
-				highest = level
-				best = here
-	var stand: Vector2 = best - out * TIP_MARGIN
-	return terrain.ground_at(Vector3(stand.x, 0.0, stand.y))
-
-# Whether a spot is the edge of a drop the way the party looks: ground about level with what
-# lies a step behind it, falling away steeper than `TIP_FALL` the next step out (no slope on the
-# land is sheer, so the edge is the crest of the steepest there is) and still falling a look
-# beyond.
-func _is_brink(here: Vector2, out: Vector2) -> bool:
-	var level: float = terrain.height_at(here.x, here.y)
-	var behind: Vector2 = here - out * TIP_STEP
-	var next: Vector2 = here + out * TIP_STEP
-	var beyond: Vector2 = here + out * TIP_LOOK
-	return absf(terrain.height_at(behind.x, behind.y) - level) < TIP_STEP \
-			and level - terrain.height_at(next.x, next.y) > TIP_STEP * TIP_FALL \
-			and level - terrain.height_at(beyond.x, beyond.y) > TIP_DROP
-
-# Where the camera sits for a party whose Dreamer stands at a point: behind it, to its right and
-# above it, clear of the ground under itself.
-func _camera_seat(tip: Vector3) -> Vector3:
-	var out: Vector2 = (toward - overlook).normalized()
-	var ahead: Vector3 = Vector3(out.x, 0.0, out.y)
-	var right: Vector3 = ahead.cross(Vector3.UP).normalized()
-	var seat: Vector3 = tip - ahead * camera_back + right * camera_aside
-	seat.y = maxf(tip.y + camera_high, terrain.height_at(seat.x, seat.z) + CLEARANCE)
-	return seat
-
-# Stands the party of the last played run on the ledge, all looking out over the desert, away
-# from the camera: the Dreamer at its very tip, the rest behind them in the diamond they march
-# in out in the world, as far as the ledge and the view allow (_follower_spot()).
-func _stand_party() -> void:
-	Widgets.clear(party)
-	var out: Vector2 = (toward - overlook).normalized()
-	var ahead: Vector3 = Vector3(out.x, 0.0, out.y)
-	var turn: float = atan2(-ahead.x, -ahead.z)
-	var roll: Array[Character] = _marchers()
-	for index: int in range(roll.size()):
-		var one: Character = roll[index]
-		var body: Avatar = BODY.instantiate() as Avatar
-		party.add_child(body)
-		body.dress(one)
-		body.rest(one.linger() if index > 0 else &"")
-		body.global_position = _tip if index == 0 else _follower_spot(_tip, turn, index)
-		body.rotation.y = turn
-	pass
-
-# Where the follower at a place stands behind the Dreamer: its place in the marching diamond
-# (PlayerBody.slot_behind()) or, where the ledge does not reach that far or standing there would
-# hide the Dreamer from the camera, the nearest spot to it on the way in to the Dreamer's own
-# line that is on the ledge and in nobody's way.
-func _follower_spot(tip: Vector3, turn: float, place: int) -> Vector3:
-	var slot: Vector3 = PlayerBody.slot_behind(tip, turn, place)
-	var back: Vector3 = Vector3(sin(turn), 0.0, cos(turn))
-	var line: Vector3 = tip + back * (slot - tip).dot(back)
-	var steps: int = ceili(Walker.flat(line - slot).length() / TIP_GRID)
-	for step: int in range(steps):
-		var spot: Vector3 = slot.lerp(line, float(step) / float(steps))
-		if absf(terrain.height_at(spot.x, spot.z) - tip.y) <= TIP_LEVEL \
-				and not _hides_tip(spot, tip):
-			return terrain.ground_at(spot)
-	return terrain.ground_at(line)
-
-# Whether someone standing at a spot would be between the camera and the Dreamer at the tip:
-# nearer the camera, and within a body's width of the line between them.
-func _hides_tip(spot: Vector3, tip: Vector3) -> bool:
-	var sight: Vector3 = Walker.flat(_camera_seat(tip) - tip).normalized()
-	var off: Vector3 = Walker.flat(spot - tip)
-	var toward_camera: float = off.dot(sight)
-	return toward_camera > 0.0 and (off - sight * toward_camera).length() < TIP_CLEAR
-
-# The party of the run last played, or the one a new run starts with when there is none.
-func _marchers() -> Array[Character]:
-	var newest: SaveEntry = SaveManager.latest()
-	var run: SaveData = SaveManager.load_save(newest.path) if newest != null else null
-	if run == null:
-		run = GameState.new_run()
-	return run.party()
-
-# Seats the camera behind the party and above them, to their right, so they stand small in the
-# bottom left, tilted so the horizon falls at `horizon_share` of the screen's height; hangs the
-# moon where `moon_at` says on the screen; and lays the words and the menu out round the horizon.
+# Frames the set for the screen and lays the title out against it.
 func _frame() -> void:
-	var out: Vector2 = (toward - overlook).normalized()
-	var ahead: Vector3 = Vector3(out.x, 0.0, out.y)
-	var seat: Vector3 = _camera_seat(_tip)
-	var tilt: float = atan((1.0 - 2.0 * horizon_share) * tan(deg_to_rad(camera.fov) * 0.5))
-	_gaze = (ahead * cos(tilt) - Vector3.UP * sin(tilt)).normalized()
-	camera.global_position = seat
-	camera.look_at(seat + _gaze, Vector3.UP)
-	camera.reset_physics_interpolation()
-	var screen: Vector2 = get_viewport().get_visible_rect().size
-	var up_there: Vector3 = camera.project_ray_normal(screen * moon_at)
-	moon.global_basis = Basis.looking_at(-up_there, Vector3.UP)
+	stage.frame(get_viewport().get_visible_rect().size)
 	_lay_out()
 	pass
 
 # Where the horizon falls on the screen, in pixels from the top.
 func _horizon_y() -> float:
-	var far: Vector3 = camera.global_position + Walker.flat(_gaze).normalized() * FAR
-	return camera.unproject_position(far).y
+	return stage.horizon_y()
 
-# Sizes and places every part of the title against the window height and the horizon.
+# Sizes and places every part of the title against the window and the set: the words split at the
+# horizon, "White Sands" hanging with its capitals `gap` under it and "Black Skies" standing as far
+# over it as the small capitals of "White Sands" hang under it, since those are most of its
+# letters and the eye measures a word by them (Roberto found an even measure left "Black Skies"
+# the nearer, October 2026); the lines drawn over the set, the menu, the prompt, the notice and
+# the constellation.
 func _lay_out() -> void:
-	var tall: float = get_viewport().get_visible_rect().size.y
+	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var line_y: float = _horizon_y()
-	var huge: int = roundi(tall * TITLE_RATIO)
-	var gap: float = tall * GAP_RATIO
+	var huge: int = roundi(screen.y * TITLE_RATIO)
+	var gap: float = screen.y * GAP_RATIO
 	var rise: float = FACE.get_ascent(huge)
-	var sink: float = FACE.get_descent(huge)
 	var line: float = FACE.get_height(huge)
-	var cap: float = _cap_height(huge)
+	var cap: float = _glyph_height(huge, CAP_GLYPH)
+	var lift: float = gap + cap - _glyph_height(huge, SMALL_GLYPH)
 	upper.add_theme_constant_override(&"line_spacing", 0)
 	lower.add_theme_constant_override(&"line_spacing", 0)
 	_ink(upper, huge, SKY_INK)
-	upper.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_band(upper, line_y - gap + sink - line, line_y - gap + sink)
+	upper.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_band(upper, line_y - lift - rise, line_y - lift - rise + line)
 	_ink(lower, huge, SAND_INK)
 	lower.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_band(lower, line_y + gap + cap - rise, line_y + gap + cap - rise + line)
-	var below: float = line_y + gap + cap + tall * MENU_DROP * 0.4
-	var small: int = roundi(tall * PROMPT_RATIO)
-	prompt.theme_type_variation = &"Kicker"
-	_pill_at(prompt, below + tall * 0.08)
-	var rows: int = maxi(menu.get_child_count(), 1)
-	_band(menu, below, below + tall * MENU_ROW * float(rows))
-	menu.add_theme_constant_override(&"separation", roundi(tall * (MENU_ROW - PILL_HIGH)))
-	for pip: Node in menu.get_children():
-		_dress(pip as Button, tall)
-	var after: float = below + tall * MENU_ROW * float(maxi(menu.get_child_count(), 1))
-	_line(notice, small, SOFT_INK)
-	_band(notice, after + tall * 0.01, after + tall * 0.01 + float(small) * 1.6)
-	_sign_foot = line_y - gap - cap - SIGN_CLEAR
+	_lay_lines(screen, line_y)
+	var below: float = line_y + gap + cap + screen.y * MENU_GAP
+	_lay_menu(screen, below)
+	_centre_at(prompt, below + screen.y * PROMPT_DROP)
+	_band(notice, below + _menu_high() + 12.0, below + _menu_high() + 12.0)
+	_sign_foot = line_y - lift - cap - SIGN_CLEAR
 	_seat_sign()
 	pass
+
+# Lays what is drawn over the set where its parts fall on the screen: the circle round the moons,
+# the sky the falling stars cross, and the horizon whose ends flow.
+func _lay_lines(screen: Vector2, line_y: float) -> void:
+	var paint: ShaderMaterial = flair.material as ShaderMaterial
+	var middle: Vector2 = stage.moons_middle()
+	orbit.anchor = middle / screen
+	orbit.orbit_round = stage.orbit_round()
+	orbit.queue_redraw()
+	stars.field = Rect2(0.0, 0.0, screen.x, maxf(line_y - screen.y * GAP_RATIO * 4.0, 0.0))
+	paint.set_shader_parameter(&"horizon", line_y / screen.y)
+	paint.set_shader_parameter(&"reach", FLAIR_REACH)
+	paint.set_shader_parameter(&"still", Widgets.still)
+	pass
+
+# Lays the menu down the middle under the words, every choice as wide as the others.
+func _lay_menu(screen: Vector2, below: float) -> void:
+	var wide: float = screen.x * MENU_WIDE
+	_place(menu, Rect2((screen.x - wide) * 0.5, below, wide, _menu_high()))
+	for pip: Node in menu.get_children():
+		(pip as Control).custom_minimum_size = Vector2(wide, CHOICE_HIGH)
+	pass
+
+# How tall the menu stands, every choice and the gaps between them.
+func _menu_high() -> float:
+	var rows: int = maxi(menu.get_child_count(), 1)
+	return CHOICE_HIGH * float(rows) + float(menu.get_theme_constant(&"separation")) \
+			* float(rows - 1)
 
 # Stands the constellation in the sky by what is drawn of it (`SkyChart.sign_extent()`): centred
 # across the screen whichever way its stars fell, its lowest point `SIGN_CLEAR` over the capitals
 # of the title's upper word.
 func _seat_sign() -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
-	var drawn: Rect2 = sky_sign.sign_extent()
-	sky_sign.anchor = Vector2(0.5 - drawn.get_center().x / screen.x,
-			(_sign_foot - drawn.end.y) / screen.y)
+	var drawn_part: Rect2 = sky_sign.sign_extent()
+	sky_sign.anchor = Vector2(0.5 - drawn_part.get_center().x / screen.x,
+			(_sign_foot - drawn_part.end.y) / screen.y)
 	sky_sign.queue_redraw()
 	pass
 
-# The cap height of the title face at a size, measured off the font rather than guessed.
-func _cap_height(size: int) -> float:
+# How high a letter of the title face stands over its baseline at a size (a capital's height, or a
+# small capital's), measured off the font rather than guessed.
+func _glyph_height(size: int, letter: String) -> float:
 	var server: TextServer = TextServerManager.get_primary_interface()
 	var rid: RID = FACE.get_rids()[0]
 	var at: Vector2i = Vector2i(size, 0)
-	var glyph: int = server.font_get_glyph_index(rid, size, CAP_GLYPH.unicode_at(0), 0)
+	var glyph: int = server.font_get_glyph_index(rid, size, letter.unicode_at(0), 0)
 	server.font_render_glyph(rid, at, glyph)
 	return -server.font_get_glyph_offset(rid, at, glyph).y
 
@@ -342,8 +242,9 @@ func _band(part: Control, top: float, bottom: float) -> void:
 	part.offset_bottom = bottom
 	pass
 
-# Stands a pill centred across the screen with its top at a height, as wide as its words.
-func _pill_at(part: Control, top: float) -> void:
+# Stands a control centred across the screen with its top at a height, as wide as it asks to be
+# (a band as wide as its words).
+func _centre_at(part: Control, top: float) -> void:
 	part.anchor_left = 0.5
 	part.anchor_right = 0.5
 	part.anchor_top = 0.0
@@ -355,25 +256,24 @@ func _pill_at(part: Control, top: float) -> void:
 	part.offset_bottom = top
 	pass
 
-# Paints a title word at a size and colour.
-func _ink(part: Label, size: int, tint: Color) -> void:
-	part.add_theme_font_override(&"font", FACE)
-	_line(part, size, tint)
+# Stands a control on a rect of the screen, in pixels from its top left.
+func _place(part: Control, rect: Rect2) -> void:
+	part.anchor_left = 0.0
+	part.anchor_right = 0.0
+	part.anchor_top = 0.0
+	part.anchor_bottom = 0.0
+	part.offset_left = rect.position.x
+	part.offset_top = rect.position.y
+	part.offset_right = rect.end.x
+	part.offset_bottom = rect.end.y
 	pass
 
-# Paints a small line of text at a size and colour.
-func _line(part: Label, size: int, tint: Color) -> void:
+# Paints a title word in its face at a size and colour (Roberto's lettering, set by hand).
+func _ink(part: Label, size: int, tint: Color) -> void:
+	part.add_theme_font_override(&"font", FACE)
 	part.add_theme_font_size_override(&"font_size", size)
 	part.add_theme_color_override(&"font_color", tint)
 	part.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pass
-
-# Sizes one menu pill against the window height, centred in its column.
-func _dress(pip: Button, tall: float) -> void:
-	if pip == null:
-		return
-	pip.custom_minimum_size = Vector2(tall * PILL_WIDE, tall * PILL_HIGH)
-	pip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pass
 
 # -------------------------------------------------------------------------------------------------
@@ -386,14 +286,16 @@ func _pressed(event: InputEvent) -> bool:
 		return event.pressed
 	return event is InputEventJoypadButton and event.pressed
 
-# Draws the constellation of the Dreamer of the newest save in the sky over the title, their
-# star white and shining; nothing with no save.
+# Draws the constellation of the Dreamer of the newest save in the sky over the title, cast and
+# coloured from the Dreamer that save holds just as their Party page does it (CharacterProfile);
+# nothing with no save that reads.
 func _show_sign() -> void:
 	var newest: SaveEntry = SaveManager.latest()
-	sky_sign.visible = newest != null
-	if newest != null:
-		var born: Race = GameState.dreamer()
-		sky_sign.show_sign(Character.dreamer_sign(newest.leader), born.tint, born.shines)
+	var run: SaveData = SaveManager.load_save(newest.path) if newest != null else null
+	var dreamer: Character = run.leader() if run != null else null
+	sky_sign.visible = dreamer != null
+	if dreamer != null:
+		sky_sign.show_sign(dreamer.sign_key(), dreamer.star_tint(), dreamer.star_shines())
 		_seat_sign()
 	pass
 
@@ -415,9 +317,19 @@ func _build_menu() -> void:
 		first.grab_focus()
 	pass
 
+# The menu, the title's words, its lines and the constellation step aside for a page laid over
+# the view.
+func _step_aside() -> void:
+	menu.hide()
+	upper.hide()
+	lower.hide()
+	drawn.hide()
+	sky_sign.hide()
+	pass
+
 # -------------------------------------------------------------------------------------------------
 
-# Loads the newest save and flies into the world.
+# Loads the newest save and goes into the world.
 func _on_continue(path: String) -> void:
 	if not GameState.load_save(path):
 		notice.text = tr("That save could not be read.")
@@ -427,7 +339,7 @@ func _on_continue(path: String) -> void:
 	_start()
 	pass
 
-# Flies into the world once the browser has loaded a save.
+# Goes into the world once the browser has loaded a save.
 func _on_loaded() -> void:
 	saves.hide()
 	_start()
@@ -436,17 +348,14 @@ func _on_loaded() -> void:
 # Opens the new-game page over the view.
 func _on_new() -> void:
 	_moment = Moment.ORIGIN
-	menu.hide()
+	_step_aside()
 	saves.hide()
-	upper.hide()
-	lower.hide()
-	sky_sign.hide()
 	notice.text = ""
 	new_game.open()
 	pass
 
 # Begins a new journey from the new-game page (saved at once, so it is listed from the start)
-# and flies into the world.
+# and goes into the world.
 func _on_begun(record: Character, mode: SaveData.Difficulty) -> void:
 	var run: SaveData = GameState.new_run()
 	run.difficulty = mode
@@ -468,10 +377,7 @@ func _on_settings_shown() -> void:
 	if _moment != Moment.MENU:
 		return
 	if PauseMenu.settings_window.visible:
-		menu.hide()
-		upper.hide()
-		lower.hide()
-		sky_sign.hide()
+		_step_aside()
 	else:
 		open_menu()
 	pass
@@ -481,19 +387,17 @@ func _on_exit() -> void:
 	get_tree().quit()
 	pass
 
-# The fly-in: the camera sweeps out over the party toward the desert, rising a little to clear
-# the spur, the title fades, and the world loads.
+# Leaves for the world: the eye carried out over the dunes, the title and every line over the
+# set fading, then the world loading.
 func _start() -> void:
 	_moment = Moment.LEAVING
-	var fly: Tween = create_tween()
-	fly.set_parallel(true)
-	var goal: Vector3 = camera.global_position + Walker.flat(_gaze).normalized() * PAN_REACH \
-			+ Vector3.UP * PAN_RISE
-	fly.tween_property(camera, "global_position", goal, PAN_TIME) \
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	for part: CanvasItem in [upper, lower, prompt, notice, menu, saves, sky_sign]:
-		fly.tween_property(part, "modulate:a", 0.0, FADE_TIME)
-	fly.chain().tween_callback(func() -> void: SceneManager.go_to(SceneManager.WORLD))
+	var leave: Tween = create_tween()
+	leave.set_parallel(true)
+	stage.push(PAN_TIME)
+	for part: CanvasItem in [upper, lower, prompt, notice, menu, saves, sky_sign, drawn]:
+		leave.tween_property(part, "modulate:a", 0.0, FADE_TIME)
+	leave.chain().tween_interval(maxf(PAN_TIME - FADE_TIME, 0.0))
+	leave.chain().tween_callback(func() -> void: SceneManager.go_to(SceneManager.WORLD))
 	pass
 
 # -------------------------------------------------------------------------------------------------
@@ -503,8 +407,7 @@ func _wipe(nest: Control) -> void:
 	Widgets.clear(nest)
 	pass
 
-# One choice of the menu, wired to what it does: the overlay's choice in the sand's inks, its
-# words in the very middle.
+# One choice of the menu, wired to what it does.
 func _pip(nest: Control, text: String, hit: Callable) -> Button:
 	var pip: Button = Button.new()
 	pip.text = text

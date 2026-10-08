@@ -8,7 +8,7 @@ func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await _frames(4)
 	var title: Title = get_tree().current_scene as Title
-	_check_title_land(title)
+	_check_title_set(title)
 	title.open_menu()
 	await _frames(2)
 	_check_title_view(title)
@@ -271,18 +271,22 @@ func _press(action: StringName) -> void:
 	pass
 
 # That once the menu is up the constellation of the Dreamer Continue would load stands in the
-# sky over the title, clear of its words and of the moons, in the very shape their Party page
-# casts for them; and that with no save there is none.
+# sky over the title, clear of its words and of the moons, cast and coloured just as their Party
+# page shows it (the same key, the same stars, the same colour of star); and that with no save
+# there is none.
 func _check_title_sign(title: Title, moon: Vector2) -> void:
 	var newest: SaveEntry = SaveManager.latest()
 	var chart: SkyChart = title.sky_sign
 	if newest == null:
 		_expect(not chart.visible, "with no save, no constellation over the title")
 		return
-	var page: Node = (load("res://interface/pause/tabs/sheet.tscn") as PackedScene).instantiate()
-	var party_chart: SkyChart = page.find_child("Chart", true, false) as SkyChart
-	party_chart.show_sign(Character.dreamer_sign(newest.leader))
-	var same: bool = party_chart.stars() == chart.stars()
+	var dreamer: Character = SaveManager.load_save(newest.path).leader()
+	var page: CharacterProfile = (load("res://interface/widgets/character_profile.tscn")
+			as PackedScene).instantiate() as CharacterProfile
+	add_child(page)
+	page.show_character(dreamer)
+	var same: bool = page.chart.sign_key() == chart.sign_key() \
+			and page.chart.stars() == chart.stars() and page.chart.lead_tint() == chart.lead_tint()
 	page.free()
 	var middle: Vector2 = chart.size * chart.anchor
 	var words: float = title.upper.get_global_rect().end.y - title.upper.size.y * 0.5
@@ -290,11 +294,11 @@ func _check_title_sign(title: Title, moon: Vector2) -> void:
 	for star: Vector2 in chart.stars():
 		var spot: Vector2 = chart.global_position + middle + star
 		clear = clear and spot.y < words and spot.y > 0.0 and spot.distance_to(moon) > 160.0
-	_expect(chart.visible and chart.sign_key() == Character.dreamer_sign(newest.leader)
+	_expect(chart.visible and chart.sign_key() == dreamer.sign_key()
 			and not chart.orbit and not chart.moons and same and clear,
 			"the constellation of %s, whom Continue would bring back, stands in the sky over the "
-			% newest.leader + "title, clear of its words and its moons, as their Party page "
-			+ "casts it: %d stars" % chart.stars().size())
+			% dreamer.display_name + "title, clear of its words and its moons, cast and coloured "
+			+ "as their Party page shows it: %d stars" % chart.stars().size())
 	var drawn: Rect2 = chart.sign_extent()
 	var aside: float = chart.global_position.x + middle.x + drawn.get_center().x \
 			- chart.get_viewport_rect().size.x * 0.5
@@ -366,123 +370,79 @@ func _settle_scene() -> void:
 		await get_tree().process_frame
 	pass
 
-# That the title's land and water are the world's own: the same heightmap, ground map and place
-# for the terrain, the same rock layout, and every pool and river where the world has it, so the
-# view from the overlook is never of a world that has since changed.
-func _check_title_land(title: Title) -> void:
-	var world: Node = (load("res://world/overworld.tscn") as PackedScene).instantiate()
-	var theirs: Terrain = world.get_node(^"Terrain") as Terrain
-	var ours: Terrain = title.get_node(^"Terrain") as Terrain
-	var same: bool = theirs.heightmap == ours.heightmap and theirs.ground_map == ours.ground_map \
-			and is_equal_approx(theirs.pixel_size, ours.pixel_size) \
-			and theirs.transform.is_equal_approx(ours.transform)
-	same = same and (world.get_node(^"Outcrops") as Outcrops).layout \
-			== (title.get_node(^"Outcrops") as Outcrops).layout
-	var waters: PackedStringArray = []
-	for water: Node in world.get_node(^"Inland").get_children():
-		var copy: Node = title.get_node(^"Inland").get_node_or_null(NodePath(water.name))
-		var node: Node3D = water as Node3D
-		var held: bool = copy != null and node.transform.is_equal_approx((copy as Node3D).transform)
-		for field: StringName in [&"level", &"size", &"course"]:
-			if field in water:
-				held = held and copy.get(field) == water.get(field)
-		if not held:
-			waters.append(water.name)
-	world.free()
-	_expect(same and waters.is_empty() and title.get_node(^"Inland").get_child_count() > 0,
-			"the title stands on the world's own land and water: %s" % ", ".join(waters))
+# That the title stands before a set of its own and nothing else (the sky, the moons' light, the
+# key light, the sand and the eye; no Character, no Tower), the dunes near the eye and the sand
+# flat from where they end out to the horizon, whose line falls at its share of the screen; the
+# moons' light kept to the sky and the key light to the scene, neither casting a shadow; and the
+# drawing held at Ultra whatever the player chose, which itself stays as they chose it.
+func _check_title_set(title: Title) -> void:
+	var stage: TitleStage = title.stage
+	var kept: PackedStringArray = []
+	for part: Node in stage.get_children():
+		kept.append(part.name)
+	kept.sort()
+	_expect(kept == PackedStringArray(["Camera", "Ground", "Key", "Moon", "Sky"]),
+			"the title stands before a set of its own, nothing standing in it: %s" % [kept])
+	var flat: bool = true
+	for reach: float in [TitleStage.DUNES_GONE, 2000.0, TitleStage.FAR_REACH * 0.5]:
+		for turn: float in [-0.9, 0.0, 0.9]:
+			flat = flat and is_zero_approx(stage.ground_at(sin(turn) * reach, -cos(turn) * reach))
+	var risen: float = 0.0
+	for step: int in range(64):
+		risen = maxf(risen, stage.ground_at(float(step) * 3.0 - 96.0, -60.0 - float(step) * 2.0))
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var line_y: float = stage.horizon_y()
+	_expect(flat and risen > TitleStage.DUNE_HIGH * 0.3 and risen <= TitleStage.DUNE_HIGH
+			and absf(line_y / screen.y - stage.horizon_share) < 0.005,
+			"dunes near the eye (up to %.1f m), the sand flat from where they end out to a " % risen
+			+ "horizon at %.3f of the screen" % (line_y / screen.y))
+	_expect(stage.moon.sky_mode == DirectionalLight3D.SKY_MODE_SKY_ONLY
+			and stage.key.sky_mode == DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+			and not stage.key.shadow_enabled and not stage.moon.shadow_enabled,
+			"the moons' light kept to the sky, the key light to the scene, and no shadow cast")
+	var ultra: Dictionary = Graphics.preset(Graphics.Tier.ULTRA)
+	var held: bool = true
+	for key: StringName in [&"resolution", &"upscaling", &"filtering", &"smoothing"]:
+		held = held and Settings._option_now(key) == int(ultra.get(key, Settings.option(key)))
+	_expect(held, "the title drawn at Ultra whatever the player chose: render resolution %d, "
+			% Settings._option_now(&"resolution") + "theirs left at %d"
+			% Settings.option(&"resolution"))
 	pass
 
-# That the title is laid out as Roberto asked: the horizon at its share of the screen with
-# "Black Skies" above it and "White Sands" below, the moon in the upper right, the party of the
-# run last played small in the bottom left, and the menu one choice under the other.
+# That the title is laid out as Roberto asked: "Black Skies" over the horizon and "White Sands"
+# under it, the upper word as far over the line as the small capitals of the lower hang under it;
+# the moons in the upper right; the constellation over the words; the menu one centred choice
+# under the other, down the middle; and the horizon flowing at its ends, the flair set to its line.
 func _check_title_view(title: Title) -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var line_y: float = title._horizon_y()
-	_expect(absf(line_y / screen.y - title.horizon_share) < 0.02
-			and title.upper.get_global_rect().get_center().y < line_y
-			and title.lower.get_global_rect().get_center().y > line_y,
-			"the horizon at %.2f of the screen, Black Skies over it and White Sands under it"
-			% (line_y / screen.y))
-	var moon: Vector2 = title.camera.unproject_position(title.camera.global_position
-			+ title.moon.global_basis.z * 1000.0)
+	var size: int = title.upper.get_theme_font_size(&"font_size")
+	var rise: float = Title.FACE.get_ascent(size)
+	var cap: float = title._glyph_height(size, Title.CAP_GLYPH)
+	var small: float = title._glyph_height(size, Title.SMALL_GLYPH)
+	var over: float = line_y - title.upper.get_global_rect().position.y - rise
+	var under: float = title.lower.get_global_rect().position.y + rise - cap - line_y
+	_expect(under > 0.0 and absf(over - under - (cap - small)) < 1.0,
+			"Black Skies %.1f px over the horizon, the capitals of White Sands %.1f px under it "
+			% [over, under] + "and its small capitals %.1f px, the two even to the eye"
+			% (under + cap - small))
+	var moon: Vector2 = title.stage.moons_middle()
 	_expect(moon.x > screen.x * 0.6 and moon.y < screen.y * 0.3,
-			"the moon in the upper right: %s" % (moon / screen))
+			"the moons in the upper right: %s" % (moon / screen))
 	_check_title_sign(title, moon)
-	var small: bool = title.party.get_child_count() > 0
-	for body: Node in title.party.get_children():
-		var foot: Vector2 = title.camera.unproject_position((body as Node3D).global_position)
-		small = small and foot.x < screen.x * 0.4 and foot.y > screen.y * 0.6
-	_expect(small, "the party, %d of them, small in the bottom left"
-			% title.party.get_child_count())
-	var gaze: Vector3 = Walker.flat(-title.camera.global_basis.z).normalized()
-	var away: bool = true
-	var bodies: Array[Node] = title.party.get_children()
-	var lead_ahead: float = -INF
-	var most_ahead: float = -INF
-	for index: int in range(bodies.size()):
-		var body: Node3D = bodies[index] as Node3D
-		away = away and Walker.flat(-body.global_basis.z).normalized().dot(gaze) > 0.7
-		var reach: float = body.global_position.dot(gaze)
-		if index == 0:
-			lead_ahead = reach
-		else:
-			most_ahead = maxf(most_ahead, reach)
-	_expect(away and (bodies.size() < 2 or lead_ahead > most_ahead),
-			"all of them looking out, away from the camera, the Dreamer at the edge ahead of "
-			+ "the rest")
-	var lead: Node3D = bodies[0] as Node3D
-	var brink: Vector3 = lead.global_position + gaze * Title.TIP_LOOK
-	var fall: float = lead.global_position.y - title.terrain.height_at(brink.x, brink.z)
-	var highest: float = -INF
-	for along: int in range(-16, 17):
-		for across: int in range(-16, 17):
-			var near: Vector3 = lead.global_position + Vector3(along, 0.0, across) * 0.5
-			highest = maxf(highest, title.terrain.height_at(near.x, near.z))
-	_expect(fall > Title.TIP_DROP * 0.75 and highest - lead.global_position.y < 1.0,
-			"the Dreamer at the very tip of the ledge: the ground falling %.1f m just ahead, " % fall
-			+ "and nothing within 8 m standing more than %.1f m higher"
-			% (highest - lead.global_position.y))
-	var back: Vector3 = Vector3(sin(lead.rotation.y), 0.0, cos(lead.rotation.y))
-	var diamond: bool = true
-	var level: bool = true
-	var clear: bool = true
-	var seen: bool = _seen_from(title, lead)
-	var kept: int = 0
-	var chest: Vector2 = title.camera.unproject_position(lead.global_position + Vector3.UP * 1.2)
-	for index: int in range(1, bodies.size()):
-		var body: Node3D = bodies[index] as Node3D
-		var slot: Vector3 = PlayerBody.slot_behind(lead.global_position, lead.rotation.y, index)
-		var off: Vector3 = Walker.flat(body.global_position - lead.global_position)
-		var due: Vector3 = Walker.flat(slot - lead.global_position)
-		var aside: Vector3 = off - back * off.dot(back)
-		var due_aside: Vector3 = due - back * due.dot(back)
-		diamond = diamond and absf(off.dot(back) - due.dot(back)) < 0.05 \
-				and aside.length() < due_aside.length() + 0.05 and aside.dot(due_aside) > -0.01
-		kept += 1 if (off - due).length() < 0.05 else 0
-		level = level and absf(body.global_position.y - lead.global_position.y) <= Title.TIP_LEVEL
-		seen = seen and _seen_from(title, body)
-		var across: Vector3 = title.camera.global_basis.x * 0.3
-		var shape: Rect2 = Rect2(title.camera.unproject_position(body.global_position),
-				Vector2.ZERO)
-		for point: Vector3 in [body.global_position - across, body.global_position + across,
-				body.global_position + Vector3.UP * 1.8 - across,
-				body.global_position + Vector3.UP * 1.8 + across]:
-			shape = shape.expand(title.camera.unproject_position(point))
-		clear = clear and not shape.has_point(chest)
-	_expect(diamond and level and kept >= maxi(bodies.size() - 2, 0),
-			"the rest behind in the diamond they march in, %d of %d in their own place and the "
-			% [kept, bodies.size() - 1] + "others stepped in from it, all on the ledge")
-	_expect(clear and seen, "none of them covering the Dreamer, and the land hiding nobody "
-			+ "from the camera")
 	var stacked: bool = title.menu.get_child_count() >= 3
-	for index: int in range(1, title.menu.get_child_count()):
-		var above: Control = title.menu.get_child(index - 1) as Control
-		var below: Control = title.menu.get_child(index) as Control
-		stacked = stacked and below.global_position.y > above.global_position.y \
-				and is_equal_approx(below.get_global_rect().get_center().x,
-				above.get_global_rect().get_center().x)
-	_expect(stacked, "the menu one choice under the other, down the middle")
+	for index: int in range(title.menu.get_child_count()):
+		var pip: Control = title.menu.get_child(index) as Control
+		stacked = stacked and pip.theme_type_variation == &"ChoiceCentred" \
+				and absf(pip.get_global_rect().get_center().x - screen.x * 0.5) < 1.0
+		if index > 0:
+			stacked = stacked and pip.global_position.y \
+					> (title.menu.get_child(index - 1) as Control).global_position.y
+	_expect(stacked, "the menu one centred choice under the other, down the middle")
+	var paint: ShaderMaterial = title.flair.material as ShaderMaterial
+	_expect(title.flair.visible and absf(float(paint.get_shader_parameter(&"horizon"))
+			- line_y / screen.y) < 0.001 and float(paint.get_shader_parameter(&"reach")) > 0.0,
+			"the horizon flowing at its ends, the flair set to its line")
 	pass
 
 # Waits a number of frames.
@@ -490,17 +450,6 @@ func _frames(count: int) -> void:
 	for index: int in range(count):
 		await get_tree().physics_frame
 	pass
-
-# Whether the land leaves a body in the title camera's sight: no ground along the line from the
-# camera to its chest standing higher than the line.
-func _seen_from(title: Title, body: Node3D) -> bool:
-	var eye: Vector3 = title.camera.global_position
-	var chest: Vector3 = body.global_position + Vector3.UP * 1.2
-	for step: int in range(1, 128):
-		var point: Vector3 = eye.lerp(chest, float(step) / 128.0)
-		if title.terrain.height_at(point.x, point.z) > point.y:
-			return false
-	return true
 
 # Records one check: prints PASS or FAIL and counts the failures.
 func _expect(ok: bool, what: String) -> void:

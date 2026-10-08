@@ -14,8 +14,9 @@ extends Node
 # Ultra, "keep" for the player's own; Low by default). Asked for `stars` (never by default), it
 # walks every portrait of the Party page and prints, for each, whether any star of their
 # constellation stands behind their model or its flat copy, and a map of the sky the models
-# leave open, which only a window can tell (a model is not drawn headless). The run deletes its
-# journey and quits.
+# leave open, which only a window can tell (a model is not drawn headless). `SHOT_DREAMER` names
+# the journey's Dreamer (one of the player's saves, to set their page beside the title's sky). The
+# run deletes its journey and quits.
 
 # =================================================================================================
 # ELEMENTS
@@ -74,6 +75,8 @@ func _shoot_pages() -> void:
 	GameState.start_run(GameState.new_run())
 	var run: SaveData = GameState.save_data
 	_journey = run.journey
+	if OS.has_environment("SHOT_DREAMER"):
+		run.leader().display_name = OS.get_environment("SHOT_DREAMER")
 	for id: StringName in RECRUITS:
 		run.recruit(Character.template(id))
 	for article: String in ARTICLES:

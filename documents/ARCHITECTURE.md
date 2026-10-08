@@ -309,7 +309,9 @@ leaves out what the renderer cannot do (MetalFX anywhere but on Apple's Metal dr
 `fitted()` holds a tier's or a saved file's index to what is offered. The Graphics page
 (`interface/settings/looks.gd`) builds one named picker an option from it, with the note of the
 one in hand written underneath; adding an option is a row in each table and the lines that apply
-it.
+it. **A screen that costs little may hold full quality** (`Settings.hold_full_quality()`, the
+title while it stands): the render resolution, the upscaling, the smoothing and the filtering are
+then drawn as Ultra has them, the player's own choices untouched and back in force as it goes.
 
 | Option | Choices | Applied by |
 |---|---|---|
@@ -1617,8 +1619,8 @@ World (Node3D)
   vocation's set in `Character.RESTING_BY_VOCATION`: the warrior's guard, folded arms and raised
   shield, the rogue's squat, crouch ready to spring and folded arms, the wizard's spell held in
   the hands, torch and squat, the cleric's kneel, lantern and folded arms), turning slowly to look
-  a way of its own (`GAZE_SWING` either side). The same pose is the one it stands in on the title
-  and in the Party page's profile. **A lingering
+  a way of its own (`GAZE_SWING` either side). The same pose is the one it stands in on the Party
+  page's profile. **A lingering
   companion can be talked to**: within `Overworld.TALK_REACH` (2.5 m) the prompt offers "Talk with
   …", and the talk opens the Hades-style conversation between the leader and them, the two turned
   to each other, with the next of the placeholder banters (`Overworld.BANTERS`,
@@ -2608,8 +2610,8 @@ stone, so it never looks through them; prints and puffs are never left on built 
 
 **Sky and sand** (Roberto, October 2026, after his brief on Deadlock's visual authorship and the
 class cards in `documents/references/`): every surface is the sky or the sand, as the game's name
-draws its own title — a black band over a white one, split at a straight horizon, with one round
-moon. Containers are the sky (`Palette.SKY`, `NIGHT` for a plate resting on it); **the one thing
+draws its own title — a black band over a white one, split at a straight horizon, with the twin
+moons in the sky. Containers are the sky (`Palette.SKY`, `NIGHT` for a plate resting on it); **the one thing
 in focus turns over onto the sand** (`SAND`, in ink); text is moonlight on the sky and ink on the
 sand; and **the frame carries no colour of its own**, so the colours the data authors (the
 attributes, the elements, the Conditions, the classes) are the only colour a player reads, shown
@@ -2713,7 +2715,7 @@ reusable, none of them a picture anyone painted:
   names it (`title`); a page that builds its own asks for `SectionHead.of()`. **A page stands
   on one**: the Party profile's horizon, which the
   Character's name and cognomen rest on, the model stands across and the tags sit under, as the
-  title's lettering is split at the world's own horizon. **A rule is exactly as wide as what
+  title's lettering is split at its set's horizon. **A rule is exactly as wide as what
   stands under it** (Roberto, October 2026): a docked page says how wide its column is
   (`MenuTab.column_wide()`), a whole page's rule runs from margin to margin with the page, and
   the rule over the overlay's party list spans a marcher's block.
@@ -2898,45 +2900,46 @@ to each other; the pointer coming over a row takes the focus, so the keys along 
 what it is on. The title shows it for Load Game, with a Back; the System page's Saves pocket
 (`SavesPage`) shows it with `saving` on.
 
-**The title is the world itself** (`interface/screens/title.tscn`, after Sea of Stars' main menu):
-the night (`world/night.tscn`), the terrain, the rock formations, the sea, the pools and rivers
-and the tower, the same pieces the overworld stands on — the folk probe checks every one of them
-against `overworld.tscn`, so the view can never be of a world that has since changed. The camera
-sits behind a spur of the mountains' desert side at `Title.overlook` (−761, 222), the crest a scan
-picked for falling 14 m over the next 20 toward the open sand, 32 m back, 18 m to the right and
-13 m up, looking out over the desert toward its middle; **the party of the run last played**
-(`SaveManager.latest()`, the newest save that still loads; with no save, the party a new run
-starts with) stands small on the crag in the bottom left, **all looking out over the desert,
-away from the camera**. **The Dreamer stands at the very tip of the ledge** (`_ledge()`): of every
-spot within `TIP_REACH` of the overlook that is a brink the way the party looks (`_is_brink()`:
-ground level with the step behind it, falling away steeper than `TIP_FALL` (0.6) the next step out
-— no slope on the land is sheer, so the edge is the crest of the steepest there is — and still
-falling a look beyond), the highest, stood `TIP_MARGIN` back from. **The rest stand
-behind in the diamond they march in out in the world** (`PlayerBody.slot_behind()`, the one
-formation, which `slot_for()` reads too), each in its resting pose — as far as the ledge and the
-view allow (`_follower_spot()`): a follower whose place is off the ledge (more than `TIP_LEVEL`
-above or below the Dreamer) or between the camera and the Dreamer (`_hides_tip()`) steps in toward
-the Dreamer's own line until it is neither. On today's crag the tip is a corner a metre from a
-sheer face, so the follower behind the Dreamer's cliff-side shoulder stands straight behind them
-instead and the other two keep their places. The camera is tilted so the horizon falls at `horizon_share` (0.38) of
-the screen, the sky above smaller than the sand below, and **the moon is hung where the screen
-wants it** (`moon_at`, 0.76 across and 0.16 down): the Moon light is turned to shine from that
-direction, so the sky draws the disc there and the party stands against it. "Black Skies" sits in
-white on the sky and "White Sands" in black on the sand, Cinzel Black at `0.105` of screen height,
-**laid out from the horizon** — where the camera projects a point far along its gaze — **and placed
-by its ink, not its label box**: `_cap_height()` reads the real capital height of "H" from the
-`TextServer`, and the upper baseline and lower cap-top sit the same small gap either side of it.
-The menu runs **one choice under the other** down the middle of the sand, Elden Ring's way:
-Continue (the newest save of any journey), New Game (`GameState.begin_journey()`), Load Game (the
+**The title stands before a set of its own** (`interface/screens/title.tscn` over
+`title_stage.tscn`, after Deadlock's main menu, which shows its title before a backdrop built for
+it and never walked; Roberto, October 2026: the world itself showed the title badly, its horizon
+broken, its sky not black and its sand not white). `TitleStage` holds the night's sky shader (black
+with a breath of purple, the twin moons glowing moderately, their light kept to the sky), a key
+light low behind the eye that lights the sand alone and casts no shadow, one fan of ground spaced
+evenly in the angle it is seen at and flat out to `FAR_REACH`, so its horizon is the true one, and
+placeholder dunes after a gypsum field (crests that wander, dunes a little taller or lower than
+their neighbours, a sharp brink between a lit slip face and a shaded back) sinking into the flat
+long before the horizon. **Nothing stands in it**: no Character, no Tower. It is framed by where
+things fall on the screen (`frame()`: the horizon at `horizon_share` 0.42 of the height, the moons
+at `moon_at`), and the title lays everything over it against what it reports (`horizon_y()`,
+`moons_middle()`, `orbit_round()`). **The title always draws at Ultra** whatever the player chose
+(`Settings.hold_full_quality()`), the set costing little.
+
+"Black Skies" sits in white on the sky and "White Sands" in black on the sand, Cinzel Black at
+`0.105` of screen height, **placed by its ink, not its label box** (`_glyph_height()` reads a
+capital's and a small capital's height off the `TextServer`): "White Sands" hangs its capitals
+`GAP_RATIO` under the horizon, and "Black Skies" stands **as far over it as the small capitals of
+"White Sands" hang under it**, since those are most of its letters and the eye measures a word by
+them (Roberto found an even measure left the upper word looking the nearer). **At either end the
+horizon flows** (`%Flair`, `interface/screens/horizon_flair.gdshader`, after League of Legends'
+interface flair; Roberto refused a smoky melt that read as low resolution): toward the sides the
+line rolls in slow waves and unravels into crisp ribbons tapering as they stream outward, every
+shape a flat tone of the ground it came from, cut at the screen's own resolution, the middle left
+exactly as the set draws it. The drawn layer over the set is sparing: the circle round the moons
+through their tips (`%Orbit`), and now and then a star falling across the sky (`ShootingStars`,
+`interface/widgets/shooting_stars.gd`). The menu runs **one choice under the other** down the
+middle of the sand, Elden Ring's way, each a `ChoiceCentred` (the overlay's choice in the sand's
+inks: words alone, the one in focus on a slanted plate of the sky with the twin moons at its head,
+its words in the very middle): Continue (the newest save of any journey), New Game, Load Game (the
 save browser over the view, the lettering hidden), Settings, Exit, the first in focus. **Once the
-menu is up, the constellation of the Dreamer Continue would bring back draws itself in the sky
-over "Black Skies"** (`%Sign`, a `SkyChart` of the Party page's size and field with no circle,
-moons or meridian, the sky having its own; their star white and shining), the very shape their
-Party page shows, **set by eye rather than by its chart** (`_seat_sign()`): what is drawn of it
-centred across the screen whichever way its stars fell, its lowest point `SIGN_CLEAR` over the
-capitals of the upper word; it steps aside with the lettering, and there is none with no save. Starting
-sweeps the camera out over the party toward the desert, rising to clear the crag, fades the
-lettering and the constellation and crosses into the world.
+menu is up, the constellation of the Dreamer Continue would bring back draws itself over "Black
+Skies"** (`%Sign`, a `SkyChart` with the Party page's size and field and no circle, moons or
+meridian), **cast and coloured from the Dreamer that save holds just as their Party page does
+it** (`_show_sign()`), and **set by eye rather than by its chart** (`_seat_sign()`): what is drawn
+of it centred across the screen whichever way its stars fell, its lowest point `SIGN_CLEAR` over
+the capitals of the upper word; it steps aside with the lettering, and there is none with no save.
+Starting carries the eye out over the dunes toward the horizon (`TitleStage.push()`), fades the
+title and crosses into the world.
 
 ---
 
@@ -3406,8 +3409,9 @@ Every number here exists to be overwritten.
 | Experience per level | `100 × level`, capped at level 10; the second archetype at level 5 |
 | Gear value | 24 each |
 | Party / save slots / ring tiers | 4 / 3 / 5 |
-| Title ledge | The tip searched within 8 m of the overlook on a 0.5 m grid: a spot level with a 0.25 m step behind it, falling more than 0.6 the next step out and 1.2 m within 2 m; the Dreamer 0.5 m back from it; a follower within 1.5 m of the Dreamer's height and 0.75 m clear of the camera's line to them |
-| Title lettering | Cinzel Black at 0.115 of screen height, 0.014 gap each side of the horizon |
+| Title set | The eye 30 m up, the horizon at 0.42 of the screen, the moons at (0.76, 0.17); dunes 3 m high and 26 m apart, crests wandering 9 m over 70 m, sinking into the flat from 360 m to 720 m |
+| Title lettering | Cinzel Black at 0.105 of screen height; the capitals of White Sands 0.014 of it under the horizon, Black Skies as far over it as White Sands' small capitals hang under it |
+| Title flair | Toward the outer 0.4 of the width; the line rolling up to 0.16 of the height; ribbons 4.5 px at the horizon, tapering over 0.16 of the height into the sky and 0.12 into the sand |
 
 ---
 
@@ -3663,15 +3667,15 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   however many values they report, a turn with nothing left to spend waiting with its cards
   barred, the Items page listing the bag four at a time and scrolling to the rest, and a pull of R2
   ending the turn once.
-- **folk** — the title standing on the world's own land and water (the terrain, the rocks, every
-  pool and river checked against `overworld.tscn`), its horizon at its share of the screen with the
-  words either side, the moon in the upper right, the party small in the bottom left, all looking
-  out away from the camera with the Dreamer at the very tip of the ledge (the ground falling away
-  just ahead and nothing near standing higher), the rest behind in the marching diamond or stepped
-  in from it, all on the ledge, none covering the Dreamer and the land hiding nobody, and the menu
-  one choice under the other, the constellation of the Dreamer Continue would bring back in the sky
-  over the words, clear of them and of the moons, in the shape their Party page casts and centred
-  across the screen (none with no save); its new game opening on the name Hero and ready to begin, asking two
+- **folk** — the title before a set of its own with nothing standing in it, dunes near the eye
+  and the sand flat from their end to a horizon at its share of the screen, the moons' light kept
+  to the sky and the key light to the scene with no shadow cast, drawn at Ultra while the
+  player's own options stay as they chose; "Black Skies" over the horizon as far as the small
+  capitals of "White Sands" hang under it, the moons in the upper right, the menu one centred
+  choice under the other, the flair set to the line; the constellation of the Dreamer Continue
+  would bring back in the sky over the words, clear of them and of the moons, cast and coloured
+  as their Party page shows it and centred
+across the screen (none with no save); its new game opening on the name Hero and ready to begin, asking two
   bodies, four classes, six archetypes at a time under a tab to each class and a line saying
   any class can follow any of them, and three difficulties, the Dreamer they make shown beside
   them with a constellation of the name's own; only a press choosing, the keys walking and
@@ -3883,12 +3887,14 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
 interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_keeper.gd
              silhouette.gdshader
              widgets/ (Pips, PoolLine, Badge, MarkLine, PromptButton, KeyCap, Hairline,
-                      SkyChart, SideLabel, FitLine, TwinMoons, SectionHead,
-                      CharacterProfile, RulesText)  marks/ (the theme's SVG shapes)
+                      ProgressLine, SkyChart, SideLabel, FitLine, TwinMoons, SectionHead,
+                      ShootingStars, CharacterProfile, RulesText)  marks/ (the theme's SVG
+                      shapes)
              battle/      hud.gd/.tscn  turn_strip.gd  command_screen.gd  menu_entry.gd
                           action_card.gd  party_cards.gd  glossary.gd  target_mark.gd
              world/       hud.gd/.tscn  map.gd  map_mark.gd
-             screens/     title.gd/.tscn (the title, over the world)  result.gd/.tscn
+             screens/     title.gd/.tscn  title_stage.gd/.tscn (the set the title stands
+                          before)  horizon_flair.gdshader  result.gd/.tscn
              panels/      party  tower  rest  new_game (the new-game page)  service
                           (.gd/.tscn)
              pause/       pause.gd/.tscn  menu_tab.gd  tab_strip.gd  settings_window.gd/.tscn

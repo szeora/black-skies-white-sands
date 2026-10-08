@@ -118,6 +118,7 @@ var bindings: Dictionary[StringName, Dictionary] = {}
 var pad_active: bool = false
 
 var _vision: ColorRect = null
+var _full_quality: bool = false
 var _latched: Dictionary[StringName, bool] = {}
 var _asked: int = 0
 var _answers: Dictionary[StringName, bool] = {}
@@ -308,28 +309,39 @@ func apply_pacing() -> void:
 	Engine.max_fps = Graphics.CAPS[clampi(option(&"frame_cap"), 0, Graphics.CAPS.size() - 1)]
 	pass
 
+# Draws the 3D at the screen's own resolution, smoothed and filtered as Ultra draws it, whatever
+# the player chose, for as long as a screen that costs little and is looked at closely holds it
+# so (the title; Roberto, October 2026), and at the player's own choice again once it lets go.
+# The choice itself is never changed.
+func hold_full_quality(on: bool) -> void:
+	_full_quality = on
+	fit_render_scale()
+	pass
+
 # Draws the 3D at the chosen number of lines whatever the screen (Render Resolution, never more
 # than the screen has), scaled up to it the chosen way (Upscaling), so a Retina or 4K display
 # costs what a 1080p one does; the interface keeps the screen's full resolution. A picture drawn
 # at the screen's own lines, or nearly, is not scaled at all. Edges are smoothed the way the
-# player chose (`Graphics.Smoothing`), and textures filtered as sharply as they asked. Nothing
-# here works over time: temporal antialiasing and the temporal upscalers treat every star as
-# noise while the camera turns, so the sky empties and slowly fills again when it stops.
+# player chose (`Graphics.Smoothing`), and textures filtered as sharply as they asked; all of it
+# as Ultra has it while a screen holds full quality (`hold_full_quality()`). Nothing here works
+# over time: temporal antialiasing and the temporal upscalers treat every star as noise while
+# the camera turns, so the sky empties and slowly fills again when it stops.
 func fit_render_scale() -> void:
 	var view: Viewport = get_viewport()
 	var tall: float = maxf(float(view.get_texture().get_size().y), 1.0)
-	var lines: float = float(Graphics.LINES[clampi(option(&"resolution"), 0,
+	var lines: float = float(Graphics.LINES[clampi(_option_now(&"resolution"), 0,
 			Graphics.LINES.size() - 1)])
 	var scale: float = clampf(lines / tall, RENDER_LEAST, 1.0) if lines > 0.0 else 1.0
 	view.scaling_3d_scale = scale
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	if scale < NATIVE:
-		match option(&"upscaling"):
+		match _option_now(&"upscaling"):
 			Graphics.Upscaling.FSR:
 				view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 			Graphics.Upscaling.METALFX:
 				view.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL
-	view.anisotropic_filtering_level = option(&"filtering") as Viewport.AnisotropicFiltering
+	view.anisotropic_filtering_level = _option_now(&"filtering") \
+			as Viewport.AnisotropicFiltering
 	smooth(view)
 	pass
 
@@ -338,7 +350,7 @@ func smooth(view: Viewport) -> void:
 	view.use_taa = false
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	view.msaa_3d = Viewport.MSAA_DISABLED
-	match option(&"smoothing"):
+	match _option_now(&"smoothing"):
 		Graphics.Smoothing.FXAA:
 			view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 		Graphics.Smoothing.SMAA:
@@ -351,6 +363,12 @@ func smooth(view: Viewport) -> void:
 			view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
 			view.msaa_3d = Viewport.MSAA_2X
 	pass
+
+# What one graphics option stands at for drawing now: the player's choice, or Ultra's while a
+# screen holds full quality.
+func _option_now(key: StringName) -> int:
+	return Graphics.preset(Graphics.Tier.ULTRA).get(key, option(key)) if _full_quality \
+			else option(key)
 
 # =================================================================================================
 # BINDINGS
