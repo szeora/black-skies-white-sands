@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "Weightless"
-blurb = "Their Guard counts double against an Action aimed at their whole side."
+blurb = "Their Guard counts double against an Action aimed at their whole side: a barrier takes the whole blow."
 sweep_guard = 2.0

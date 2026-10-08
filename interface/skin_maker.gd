@@ -214,6 +214,8 @@ static func _labels(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"Detail", kit.read, LABEL_SIZE, kit.text)
 	_label_kind(made, &"Note", kit.read, LABEL_SIZE, kit.second)
 	_label_kind(made, &"Barred", kit.slab, LABEL_SIZE, Palette.NIGHTMARE)
+	_label_kind(made, &"Threat", kit.slab, LABEL_SIZE, Palette.NIGHTMARE.lightened(0.2)
+			if kit.called == "sky" else Palette.NIGHTMARE.darkened(0.2))
 	_label_kind(made, &"KeyCap", kit.slab, LABEL_SIZE, kit.focus_text,
 			_box(kit.text, 10.0, 1.0, PILL_ROUND))
 	_label_kind(made, &"PromptPill", kit.slab, NAME_SIZE, Palette.INK,
@@ -234,8 +236,6 @@ static func _labels(made: Theme, kit: Kit) -> void:
 # can be aimed at and turned over onto the sand under the aim, and over it what it means to do.
 static func _bands(made: Theme, kit: Kit) -> void:
 	var night: Color = Color(Palette.NIGHT, BAND_ALPHA)
-	_label_kind(made, &"Alert", kit.slab, LABEL_SIZE, Palette.MOON,
-			_slanted(Palette.NIGHTMARE, 12.0, 2.0))
 	_label_kind(made, &"Banner", kit.display, HEADING_SIZE, Palette.MOON,
 			_slanted(Color(Palette.SKY, 0.82), 48.0, 10.0))
 	_label_kind(made, &"Hint", kit.slab_quiet, READ_SIZE, Palette.MOON,

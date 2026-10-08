@@ -29,8 +29,10 @@ const HOME_PAGE: StringName = &"system"
 const MAP_PAGE: StringName = &"map"
 const TOAST_TIME: float = 2.0
 const CHOICE_SIZE: Vector2 = Vector2(320.0, 56.0)
-const MEMBER_FACE: float = 48.0
-const MEMBER_BAR: Vector2 = Vector2(180.0, 6.0)
+const MEMBER_FACE: float = 72.0
+const MEMBER_LINES: float = 212.0
+const MEMBER_GAP: int = 12
+const LINE_GAP: int = 3
 
 # -------------------------------------------------------------------------------------------------
 
@@ -486,8 +488,9 @@ func _quick_load() -> void:
 	pass
 
 
-# Builds the overlay's right side: under its name and a rule, every marcher with their Life. The
-# Sora and the map are the world HUD's, standing over the menu.
+# Builds the overlay's right side: under its name and a rule as wide as what stands under it,
+# every marcher with their four pools. The Sora and the map are the world HUD's, standing over
+# the menu.
 func _build_summary() -> void:
 	Widgets.clear(summary)
 	var run: SaveData = GameState.save_data
@@ -500,7 +503,7 @@ func _build_summary() -> void:
 	var rule: Hairline = Hairline.new()
 	rule.start = Hairline.End.TICK
 	rule.finish = Hairline.End.STAR
-	rule.custom_minimum_size = Vector2(MEMBER_BAR.x + MEMBER_FACE, 0.0)
+	rule.custom_minimum_size = Vector2(MEMBER_LINES + float(MEMBER_GAP) + MEMBER_FACE, 0.0)
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_END
 	summary.add_child(rule)
 	rule.draw_in()
@@ -514,30 +517,40 @@ func _summary_line(text: String, style: StringName) -> Label:
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return line
 
-# One marcher on the overlay: their name and Life over a bar, beside their portrait.
+# One marcher on the overlay, as their card reads in a fight: their name, then their four pools
+# a line each (PoolLine) — Life as it was left, Guard and Power whole, as every fight finds them,
+# and Essence as it was left — beside their portrait.
 func _member(one: Character) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
-	row.add_theme_constant_override(&"separation", 10)
+	row.add_theme_constant_override(&"separation", MEMBER_GAP)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var words: VBoxContainer = VBoxContainer.new()
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	var whole: int = one.vitals().life
-	words.add_child(_summary_line("%s   %d / %d" % [tr(one.display_name), one.life(), whole],
-			&"Strong"))
-	var bar: ProgressBar = ProgressBar.new()
-	bar.custom_minimum_size = MEMBER_BAR
-	bar.size_flags_horizontal = Control.SIZE_SHRINK_END
-	bar.show_percentage = false
-	bar.max_value = maxi(whole, 1)
-	bar.value = one.life()
-	words.add_child(bar)
-	row.add_child(words)
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.custom_minimum_size = Vector2(MEMBER_LINES, 0.0)
+	lines.add_theme_constant_override(&"separation", LINE_GAP)
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var called: Label = Widgets.text_in(tr(one.display_name), &"Strong")
+	called.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lines.add_child(called)
+	var whole: Vitals = one.vitals()
+	var held: Dictionary[Vitals.Pool, Vector2i] = {
+		Vitals.Pool.LIFE: Vector2i(whole.life, one.life()),
+		Vitals.Pool.GUARD: Vector2i(whole.guard, whole.guard),
+		Vitals.Pool.POWER: Vector2i(whole.power, whole.power),
+		Vitals.Pool.ESSENCE: Vector2i(whole.essence, one.essence()),
+	}
+	for pool: Vitals.Pool in PartyCards.POOLS:
+		var line: PoolLine = PoolLine.of(pool)
+		lines.add_child(line)
+		line.show_count(held[pool].x, held[pool].y)
+	row.add_child(lines)
 	var face: TextureRect = TextureRect.new()
 	face.texture = one.portrait_image()
 	face.custom_minimum_size = Vector2.ONE * MEMBER_FACE
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(face)
 	return row
 

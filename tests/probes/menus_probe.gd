@@ -121,9 +121,28 @@ func _check_pages() -> void:
 	var right: PackedStringArray = []
 	for line: Node in PauseMenu.summary.find_children("*", "Label", true, false):
 		right.append((line as Label).text)
+	var pools: PackedStringArray = []
+	var rule_wide: float = 0.0
+	var under_rule: float = 0.0
+	for part: Node in PauseMenu.summary.get_children():
+		if part is Hairline:
+			rule_wide = (part as Control).size.x
+		elif part is HBoxContainer:
+			under_rule = maxf(under_rule, (part as Control).get_combined_minimum_size().x)
+	for line: Node in PauseMenu.summary.get_child(2).find_children("*", "PoolLine", true, false):
+		pools.append("%s %s" % [line.name, (line as PoolLine).figure()])
+	var chief_whole: Vitals = run.leader().vitals()
 	_expect(not " | ".join(right).contains("Day")
-			and " | ".join(right).contains(run.leader().display_name),
-			"the party down the right, and no day anywhere: %s" % " | ".join(right))
+			and " | ".join(right).contains(run.leader().display_name)
+			and pools == PackedStringArray(["Life %d / %d" % [run.leader().life(),
+			chief_whole.life], "Guard %d / %d" % [chief_whole.guard, chief_whole.guard],
+			"Power %d / %d" % [chief_whole.power, chief_whole.power], "Essence %d / %d"
+			% [run.leader().essence(), chief_whole.essence]])
+			and rule_wide >= under_rule - 0.5 and under_rule > 0.0,
+			"the party down the right, each marcher's four pools a line each with what is left "
+			+ "of the whole, under a rule as wide as they are, and no day anywhere: %s; %s; "
+			% [" | ".join(right), ", ".join(pools)] + "rule %.0f over %.0f" % [rule_wide,
+			under_rule])
 	_expect(world.hud.layer > PauseMenu.layer and world.hud.map.visible
 			and world.hud.purse.visible and world.hud.sora_text().ends_with("Sora")
 			and world.hud.purse.get_global_rect().position.x > 1400.0
@@ -260,12 +279,13 @@ func _check_pages() -> void:
 	_expect(figures.size() == 16 and figures[0] == "Strength" and figures[3] == "Life"
 			and figures[7] == "Guard" and figures[11] == "Power" and figures[15] == "Essence"
 			and figures[1] == str(chief.attributes().strength)
-			and figures[2] == "%d / %d" % [chief.life(), whole.life]
-			and figures[10] == str(whole.power) and strokes.size() == 4
+			and figures[2] == str(whole.life) and figures[6] == str(whole.guard)
+			and figures[10] == str(whole.power) and figures[14] == str(whole.essence)
+			and strokes.size() == 4
 			and strokes[0] == Attributes.TINTS[Attributes.Kind.STRENGTH]
 			and strokes[3] == Attributes.TINTS[Attributes.Kind.PSYCHE],
 			"each column an attribute's name and score, a stroke of its colour, and the pool it "
-			+ "feeds: %s" % ", ".join(figures))
+			+ "feeds at its whole: %s" % ", ".join(figures))
 	var heads: PackedStringArray = []
 	for part: Node in sheet.abilities.get_children():
 		if part is HBoxContainer:
@@ -1130,7 +1150,7 @@ func _check_hud() -> void:
 			% [unit.title() if unit != null else "nobody", ", ".join(pages)])
 	var first_card: ActionCard = hud.entries.get_child(hud._looked - hud._first) as ActionCard
 	var at: int = hud.cards._line.find(unit)
-	var flashing: Pips = hud.cards._powers[at] if at >= 0 else null
+	var flashing: Pips = hud.cards.pool_line(at, Vitals.Pool.POWER).pips if at >= 0 else null
 	_expect(flashing != null and first_card != null and first_card.cost > 0
 			and flashing.spending == first_card.cost and flashing.is_processing(),
 			"the Power the card looked at would spend flashes on the acting ally's card: %d"
@@ -1233,17 +1253,25 @@ func _check_hud() -> void:
 			and is_equal_approx(lead.position.x + lead.size.x, hud.cards.size.x),
 			"four portrait cards, the acting ally's leading at the right edge: %s leads, %s at %s"
 			% [hud.cards.leading().title(), lead.size, lead.position])
-	var discs: Pips = lead.find_child("Power", true, false) as Pips
-	var stars: Pips = lead.find_child("Essence", true, false) as Pips
-	var guard: Label = lead.find_child("Guard", true, false) as Label
-	_expect(discs.total == unit.vitals().power and discs.filled == unit.power
-			and stars.total == unit.vitals().essence and stars.filled == unit.essence
-			and stars.look == Pips.Look.STAR and guard.text == str(unit.guard())
-			and guard.tooltip_text.contains("%d Guard" % unit.guard())
-			and lead.theme == Widgets.SAND,
-			"each card reads its pools, Power in discs and Essence in stars, its Guard a plain "
-			+ "number, and the lead is on the sand: %d of %d, %d of %d, %s" % [discs.filled,
-			discs.total, stars.filled, stars.total, guard.text])
+	var read: PackedStringArray = []
+	var held: Dictionary[StringName, PoolLine] = {}
+	for line: Node in lead.find_children("*", "PoolLine", true, false):
+		held[line.name] = line as PoolLine
+		read.append("%s %s" % [line.name, (line as PoolLine).figure()])
+	var pooled: Vitals = unit.vitals()
+	_expect(read == PackedStringArray(["Life %d / %d" % [unit.life, pooled.life],
+			"Guard %d / %d" % [unit.guard, unit.guard_whole()], "Power %d / %d" % [unit.power,
+			pooled.power], "Essence %d / %d" % [unit.essence, pooled.essence]])
+			and held[&"Life"].bar != null and held[&"Guard"].pips.look == Pips.Look.SHIELD
+			and held[&"Power"].pips.look == Pips.Look.DISC
+			and held[&"Essence"].pips.look == Pips.Look.STAR
+			and held[&"Power"].pips.total == pooled.power
+			and held[&"Power"].pips.filled == unit.power
+			and held[&"Guard"].pips.filled == unit.guard and unit.guard > 0
+			and held[&"Essence"].size.y == PoolLine.HIGH and lead.theme == Widgets.SAND,
+			"each card reads its four pools a line each, from the top: Life as a bar, Guard in "
+			+ "shields, Power in discs, Essence in stars, each with what is left of its whole "
+			+ "at its right, and the lead is on the sand: %s" % ", ".join(read))
 	await _check_sizes(battle, unit)
 	_press(&"battle_cancel")
 	await _frames(30)
@@ -1505,9 +1533,10 @@ func _check_hud() -> void:
 	pass
 
 # That nothing a unit carries changes the size of what shows it (Roberto, October 2026): a few
-# stacks and a Condition stand whole, the stacks on a line of their own over the Conditions'; and
-# with every element at its cap, six Conditions and pools too long to draw, an ally's card, an
-# enemy's plate and the turn order all keep the size they had. Everything laid is taken off again.
+# stacks and a Condition stand whole, each kind on a line of its own, over an ally's card and
+# under an enemy's Life bar; and with every element at its cap, six Conditions and pools too long
+# to draw, an ally's card, an enemy's plate and the turn order all keep the size they had.
+# Everything laid is taken off again.
 func _check_sizes(battle: Battle, unit: Entity) -> void:
 	var hud: BattleHud = battle.hud
 	var foe: Entity = battle.side(Entity.Team.FOE)[0]
@@ -1516,8 +1545,12 @@ func _check_sizes(battle: Battle, unit: Entity) -> void:
 	var lines: Control = card.find_child("Lines", true, false) as Control
 	var stacks: MarkLine = card.find_child("Stacks", true, false) as MarkLine
 	var chips: MarkLine = card.find_child("Chips", true, false) as MarkLine
-	var discs: Pips = card.find_child("Power", true, false) as Pips
-	var stars: Pips = card.find_child("Essence", true, false) as Pips
+	var discs: PoolLine = card.find_child("Power", true, false) as PoolLine
+	var stars: PoolLine = card.find_child("Essence", true, false) as PoolLine
+	var mate: Entity = null
+	for other: Entity in battle.side(Entity.Team.ALLY):
+		if other != unit and other.alive():
+			mate = other
 	var bar_wide: float = foe.view.health.size.x
 	var plate_wide: float = foe.view.plate.size.x
 	var framed: Vector2 = foe.view.label_extent()
@@ -1526,7 +1559,7 @@ func _check_sizes(battle: Battle, unit: Entity) -> void:
 	var worn: Array[Condition] = []
 	for file: String in ["blaze", "spark", "miasma", "night", "entanglement", "fracture"]:
 		worn.append(load("res://characters/conditions/%s.tres" % file) as Condition)
-	for one: Entity in [unit, foe]:
+	for one: Entity in [unit, foe, mate]:
 		one.add_stacks(&"fire", 3)
 		one.add_stacks(&"bolt", 2)
 		one.adorn(worn[0], 2, 2)
@@ -1534,25 +1567,31 @@ func _check_sizes(battle: Battle, unit: Entity) -> void:
 	hud.queue.show_order(unit, battle.cycle.queue())
 	await _frames(3)
 	var first: Badge = stacks.get_child(0) as Badge
+	var edge: float = card.get_global_rect().position.y
 	_expect(stacks.visible and chips.visible and stacks.get_child_count() == 5
 			and stacks.spilled == 0 and first.diameter == EntityView.ICON_SIZE
 			and not first.letter.is_empty() and chips.get_child(0) is PanelContainer
-			and chips.position.y >= stacks.position.y + stacks.size.y
+			and not lines.is_ancestor_of(stacks) and not hold.is_ancestor_of(chips)
+			and stacks.get_global_rect().end.y <= edge + 0.5
+			and edge - stacks.get_global_rect().end.y <= PartyCards.SHELF_GAP + 0.5
+			and chips.get_global_rect().end.y <= stacks.get_global_rect().position.y + 0.5
 			and foe.view.stacks.get_child_count() == 5
 			and foe.view.chips.position.y >= foe.view.stacks.position.y
 			+ foe.view.stacks.size.y and card.size == PartyCards.CARD_SIZE,
-			"a few stacks stand one icon each at full size on a line of their own, over the "
-			+ "Conditions by name, on a card and on a plate: %d icons at %.0f, lines at %.0f and "
-			% [stacks.get_child_count(), first.diameter, stacks.position.y]
-			+ "%.0f" % chips.position.y)
-	for one: Entity in [unit, foe]:
+			"a few stacks stand one icon each at full size on a line of their own and the "
+			+ "Conditions by name on another: over an ally's card, the stacks on its top edge "
+			+ "and the Conditions over them; under an enemy's Life bar, the stacks first: "
+			+ "%d icons at %.0f, the card's edge at %.0f, its lines ending at %.0f and %.0f"
+			% [stacks.get_child_count(), first.diameter, edge, stacks.get_global_rect().end.y,
+			chips.get_global_rect().end.y])
+	for one: Entity in [unit, foe, mate]:
 		for key: StringName in Element.KEYS:
 			one.add_stacks(key, Element.STACK_CAP)
 		for each: Condition in worn:
 			one.adorn(each, 2, 3)
-	whole.power = 14
+	whole.power = 20
 	whole.essence = 12
-	unit.power = 14
+	unit.power = 20
 	unit.essence = 12
 	hud.cards.refresh()
 	hud.queue.show_order(unit, battle.cycle.queue())
@@ -1567,12 +1606,21 @@ func _check_sizes(battle: Battle, unit: Entity) -> void:
 			"a card holding every element at its cap and %d Conditions keeps its size, every "
 			% unit.worn().size() + "stack still an icon of its own and the Conditions in "
 			+ "little: card %s, its lines need %s of %s" % [card.size, fits, hold.size])
-	_expect(discs.figured() and stars.figured() and discs.total == 14 and stars.filled == 12
-			and discs.get_combined_minimum_size().x + stars.get_combined_minimum_size().x
-			+ PartyCards.POOL_GAP <= PartyCards.LINES_ROOM + 0.5,
-			"pools too long to draw are written as figures inside the same line: %.0f and %.0f "
-			% [discs.get_combined_minimum_size().x, stars.get_combined_minimum_size().x]
-			+ "of %.0f" % PartyCards.LINES_ROOM)
+	_expect(not discs.pips.visible and discs.figure() == "20 / 20" and stars.pips.visible
+			and stars.pips.filled == 12 and stars.pips.size.x <= stars.gauge_wide() + 0.5
+			and stars.pips.size.y < Pips.SIDES[0] and discs.size.y == PoolLine.HIGH
+			and discs.size.x <= PartyCards.LINES_ROOM + 0.5,
+			"a pool too long for its line is drawn smaller, and one too long at any size is "
+			+ "left to its figure, the line as high as ever: Power %s, Essence %s in %.0f of "
+			% [discs.figure(), stars.figure(), stars.pips.size.x] + "%.0f"
+			% stars.gauge_wide())
+	var floor_line: float = RoomShot.FLOOR * get_viewport().get_visible_rect().size.y
+	var shelf: Control = hud.cards.card_of(mate).find_child("Shelf", true, false) as Control
+	var shelf_top: float = (shelf.get_global_transform() * Rect2(Vector2.ZERO,
+			shelf.size)).position.y
+	_expect(shelf.size.y > 0.0 and shelf_top >= floor_line - 0.5,
+			"and the marks over a card that does not lead, both lines full, stay under where "
+			+ "the command screen may reach: %.0f against %.0f" % [shelf_top, floor_line])
 	_expect(is_equal_approx(foe.view.health.size.x, bar_wide)
 			and foe.view.plate.size.x <= maxf(plate_wide, EntityView.PLATE_ROOM) + 0.5
 			and foe.view.stacks.size.x <= EntityView.PLATE_ROOM + 0.5
@@ -1596,7 +1644,7 @@ func _check_sizes(battle: Battle, unit: Entity) -> void:
 			+ "Conditions, clear of where the camera keeps the enemies: %.0f against %.0f, down "
 			% [step.size.x, portrait.size.x] + "to %.0f of %.0f" % [step.get_global_rect().end.y,
 			roof])
-	for one: Entity in [unit, foe]:
+	for one: Entity in [unit, foe, mate]:
 		for key: StringName in Element.KEYS:
 			one.add_stacks(key, -Element.STACK_CAP)
 		for each: Condition in worn:

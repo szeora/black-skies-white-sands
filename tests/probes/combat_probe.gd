@@ -84,10 +84,12 @@ func _check_intents(battle: Battle) -> void:
 	var aim: Intent = husk.declared[0]
 	var card: PanelContainer = battle.hud.cards.card_of(aim.target) if aim.target != null \
 			else null
-	var alert: Label = card.get_node(^"Over/Alert") as Label if card != null else null
+	var alert: Label = card.find_child("Alert", true, false) as Label if card != null else null
 	_expect(aim.target != null and aim.target.threats.has(husk) and alert != null
-			and alert.visible and alert.text.contains(husk.title()),
-			"the card of whoever it names carries an alert naming it")
+			and alert.visible and alert.text.contains(husk.title())
+			and alert.tooltip_text.contains("Targeted by") and alert.get_parent().get_child(0)
+			== card.find_child("Called", true, false),
+			"the card of whoever it names carries a band beside their name, naming it")
 	var held: Outcome = husk.tactics().plan(husk, battle)
 	_expect(held != null and held.order.listed() == aim.order().listed()
 			and held.order.target == aim.target,

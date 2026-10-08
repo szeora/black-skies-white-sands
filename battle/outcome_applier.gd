@@ -4,7 +4,8 @@ extends RefCounted
 # The one place an outcome changes the field (compute, preview, apply): its blows land (rolled
 # with the battle's dice when they are handed in, at their plain amount for a play-out), its pools
 # move, its element stacks are laid, its Conditions and its changes to what an archetype keeps
-# land; a stack of an element a Nightmare is weak to wears a point of its poise, and a burst of
+# land; a blow a barrier took its share of spends that barrier (Outcome.strike());
+# a stack of an element a Nightmare is weak to wears a point of its poise, and a burst of
 # one as many points as the stacks it burst (GAME.md, Break), a blow wears what its action says,
 # and the last point Breaks it, which, when the action says so, gives the striker back what it
 # paid. The runner applies an outcome with it and then shows and answers what it says happened
@@ -26,6 +27,8 @@ static func apply(outcome: Outcome, rolls: RandomNumberGenerator) -> AppliedOutc
 			continue
 		if rolls != null:
 			blow.roll(rolls)
+		if blow.barred:
+			blow.target.spend_guard()
 		blow.target.wound(blow.amount)
 		if not blow.target.alive():
 			blow.target.fell_to = blow.attribute

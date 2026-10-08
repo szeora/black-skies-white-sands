@@ -15,6 +15,12 @@ extends Node3D
 # totals of what it wears (`_tally()`), so nothing the planner asks a thousand times a turn
 # walks a list.
 #
+# Its Guard is so many barriers (`guard` of `guard_whole()`), whole when the fight starts: a
+# blow that meets one loses three quarters of itself to it (`BARRIER_SHARE`) and spends it
+# (Outcome.strike(), OutcomeApplier). What it wears moves the whole by a barrier a level (Ether
+# up, Entanglement down): the barriers a level adds arrive standing, and what stands over the
+# whole goes with the level that held it.
+#
 # It also keeps what its archetype's way of playing keeps, which is no Condition (KITS.md): a
 # mount under it with Life of its own, taking its blows until it falls, and the charge of its
 # first melee blow each turn (Mounted); a companion that bites whoever it strikes, and the enemy
@@ -40,7 +46,7 @@ const GROUPS: Array[String] = ["Actions", "Skills", "Items"]
 const ACTION_GROUP: int = 0
 const SKILL_GROUP: int = 1
 const ITEM_GROUP: int = 2
-const GUARD_MOST: int = 60
+const BARRIER_SHARE: float = 0.75
 const FALLBACK_TACTICS: Tactics = preload("res://battle/tactics/brute.tres")
 const BROKEN_PATH: String = "res://characters/conditions/broken.tres"
 
@@ -62,6 +68,7 @@ var rank: int = 0
 var life: int = 0
 var power: int = 0
 var essence: int = 0
+var guard: int = 0
 var initiative: int = 0
 var poise: int = 0
 var declared: Array[Intent] = []
@@ -98,7 +105,8 @@ var _rules: Array[Rule] = []
 
 var _frailty: float = 1.0
 var _boost: Attributes = null
-var _guard_shift: int = 0
+var _guard_gift: int = 0
+var _guard_toll: int = 0
 var _harm_factor: float = 1.0
 var _discount: int = 0
 var _leech: float = 0.0
@@ -152,6 +160,7 @@ func rebuild() -> void:
 	life = maxi(character.life(), 1) if character != null else whole.life
 	power = whole.power
 	essence = character.essence() if character != null else whole.essence
+	guard = guard_whole()
 	initiative = whole.initiative
 	poise = poise_most()
 	mounted = mount() != null
@@ -334,7 +343,7 @@ func bite(target: Entity) -> Outcome:
 	blow.reflex = true
 	blow.fanged = true
 	blow.remarks.append(tr(fang.display_name))
-	made.blows.append(blow)
+	made.strike(blow)
 	if prey == target and prey_bleeds:
 		var laid: Array[ElementDose] = [ElementDose.of(Element.of(&"blood"), 1)]
 		ElementBrew.of(target, target.stacks, laid, self).record(made)
@@ -449,26 +458,33 @@ func poise_most() -> int:
 func heavy() -> int:
 	return nightmare.heavy() if nightmare != null else 0
 
-# The share of every blow this unit ignores, in whole percent: its Guard with what the levels of
-# what it wears add or take (Ether, Entanglement), doubled or so against a sweep by a passive
-# that says so (Weightless), half again or so in a beast's shape, never under nothing or over
-# GUARD_MOST.
-func guard(sweeping: bool = false) -> int:
-	var total: float = float(vitals().guard + _guard_shift)
-	if sweeping:
-		total *= _gift.sweep_guard
-	if shifted and shape() != null:
-		total *= shape().guard_scale
-	return clampi(roundi(total), 0, GUARD_MOST)
+# How many barriers this unit's Guard holds whole: its own, with what the levels of what it
+# wears add or take (Ether, Entanglement), never under none.
+func guard_whole() -> int:
+	return maxi(vitals().guard + _guard_gift - _guard_toll, 0)
 
-# A blow's damage once this unit's frailty (Broken) has taken its toll and its Guard its share:
-# a blow that pierces is not guarded against, one of a sweep is by what stands against a sweep,
-# and less of one lands when a neighbour in the line shelters it.
-func guarded(raw: float, sweeping: bool = false, pierced: bool = false) -> int:
-	var kept: float = 1.0 if pierced else 1.0 - float(guard(sweeping)) / 100.0
+# The share of a blow one of this unit's barriers takes off it: three quarters, doubled or so
+# against a sweep by a passive that says so (Weightless) and half again or so in a beast's shape,
+# never more than all of it.
+func barrier_share(sweeping: bool = false) -> float:
+	var share: float = BARRIER_SHARE
 	if sweeping:
-		kept *= 1.0 - _sheltered()
+		share *= _gift.sweep_guard
+	if shifted and shape() != null:
+		share *= shape().guard_scale
+	return clampf(share, 0.0, 1.0)
+
+# A blow's damage as it reaches this unit, before any barrier: its frailty (Broken) has taken its
+# toll, and less of a sweep's blow lands when a neighbour in the line shelters it.
+func weathered(raw: float, sweeping: bool = false) -> int:
+	var kept: float = 1.0 - _sheltered() if sweeping else 1.0
 	return roundi(maxf(raw, 0.0) * _frailty * kept)
+
+# Spends one barrier of this unit's Guard, which a blow that met it does as it lands.
+func spend_guard() -> void:
+	guard = maxi(guard - 1, 0)
+	_tell()
+	pass
 
 # How much of their damage this unit's blows keep: less for every level of Miasma.
 func harm_factor() -> float:
@@ -714,6 +730,8 @@ func flow(which: Vitals.Pool, amount: int) -> void:
 			power = _moved(power, amount, whole.power)
 		Vitals.Pool.ESSENCE:
 			essence = _moved(essence, amount, whole.essence)
+		Vitals.Pool.GUARD:
+			guard = _moved(guard, amount, guard_whole())
 	_tell()
 	pass
 
@@ -818,6 +836,7 @@ func state() -> EntityState:
 	saved.life = life
 	saved.power = power
 	saved.essence = essence
+	saved.guard = guard
 	saved.poise = poise
 	saved.kept_power = kept_power
 	saved.endured = endured
@@ -858,6 +877,7 @@ func restore(saved: EntityState) -> void:
 	prey_bleeds = saved.prey_bleeds
 	hounds.assign(saved.hounds)
 	_tally()
+	guard = saved.guard
 	pass
 
 # =================================================================================================
@@ -909,13 +929,18 @@ func _tell() -> void:
 
 # Works out again everything that follows from what this unit wears, whenever that changes:
 # the list of its live rules, and every total the planner and the runner ask for, so none of
-# them walks the Conditions again.
+# them walks the Conditions again. Its Guard follows what it wears there and then: the barriers
+# a level adds arrive standing, and it never keeps more than its whole (a level of Ether gone,
+# or of Entanglement come), which a unit that stands fast against lowering never loses to
+# (Mountain).
 func _tally() -> void:
 	var live: Array[Rule] = []
 	live.assign(_passives)
+	var gift_before: int = _guard_gift
 	_frailty = _gift.hurt_scale
 	_boost = _gift.boost
-	_guard_shift = 0
+	_guard_gift = 0
+	_guard_toll = 0
 	_harm_factor = 1.0
 	_discount = 0
 	_leech = 0.0
@@ -930,8 +955,10 @@ func _tally() -> void:
 		if one.boost != null:
 			_boost = one.boost.plus(_boost)
 		var step: int = one.guard_step * level
-		if step > 0 or not _gift.steadfast:
-			_guard_shift += step
+		if step > 0:
+			_guard_gift += step
+		elif not _gift.steadfast:
+			_guard_toll -= step
 		_harm_factor += one.harm_step * float(level)
 		_discount += one.cost_cut * level
 		_leech += one.leech_share * float(level)
@@ -941,6 +968,7 @@ func _tally() -> void:
 		_mirror = maxf(_mirror, one.reflect)
 	_harm_factor = maxf(_harm_factor, 0.0)
 	_rules = live
+	guard = clampi(guard + maxi(_guard_gift - gift_before, 0), 0, guard_whole())
 	pass
 
 # The share of a sweep's blow the neighbours in this unit's line take off it: the best shelter of

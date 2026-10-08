@@ -82,7 +82,7 @@ func _check_sheets() -> void:
 	_expect(calls.size() == 24, "every race has one of each class")
 	_expect(lowest >= 1, "every attribute on the roster is at least 1 (lowest %d)" % lowest)
 	var veyrath: Character = Character.template(&"veyrath").copied()
-	_expect(_line(veyrath).ends_with("STR 7  DEX 3  INT 1  PSY 1  L37 G3 P4 S4 I3"),
+	_expect(_line(veyrath).ends_with("STR 7  DEX 3  INT 1  PSY 1  L37 G2 P4 S4 I3"),
 			"Veyrath the Drake Warrior Barbarian derives by hand: %s" % _line(veyrath))
 	var wyn: Character = Character.template(&"wyn").copied()
 	_expect(_line(wyn).ends_with("STR 3  DEX 1  INT 1  PSY 7  L33 G1 P4 S7 I1"),
@@ -123,8 +123,8 @@ func _check_origin() -> void:
 	print(_line(made))
 	_expect(made.immortal() and made.cognomen == "Vanquisher of the Night",
 			"the Dreamer is immortal and titled")
-	_expect(made.attributes().dexterity == 7 and made.vitals().guard == 7
-			and made.vitals().power == 5, "a Rogue Thief Dreamer has Dexterity 7, Guard 7% and "
+	_expect(made.attributes().dexterity == 7 and made.vitals().guard == 4
+			and made.vitals().power == 5, "a Rogue Thief Dreamer has Dexterity 7, 4 Guard and "
 			+ "5 Power")
 	var life: int = made.vitals().life
 	made.wear(Item.of(RING, 2))

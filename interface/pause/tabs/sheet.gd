@@ -545,8 +545,9 @@ func _show_figure(on: bool) -> void:
 
 # Writes the shown Character's base facts on the profile: their cognomen, on a line that keeps
 # its place for those who have none; their level as the page's one large figure, with how many
-# levels wait to be taken; every attribute over the pool it feeds; and their traits and scars.
-# What they can do and their story are in the deck.
+# levels wait to be taken; every attribute over the pool it feeds, each pool at its whole (what
+# is left of one is the overlay's and the battle's to say); and their traits and scars. What they
+# can do and their story are in the deck.
 func _write_facts() -> void:
 	var whole: Vitals = _shown.vitals()
 	var score: Attributes = _shown.attributes()
@@ -556,10 +557,8 @@ func _write_facts() -> void:
 	owed.text = tr("%d to take") % waiting
 	owed.visible = waiting > 0
 	var held: Dictionary[Attributes.Kind, String] = {
-		Attributes.Kind.STRENGTH: "%d / %d" % [_shown.life(), whole.life],
-		Attributes.Kind.DEXTERITY: str(mini(whole.guard, Entity.GUARD_MOST)),
-		Attributes.Kind.INTELLECT: str(whole.power),
-		Attributes.Kind.PSYCHE: "%d / %d" % [_shown.essence(), whole.essence],
+		Attributes.Kind.STRENGTH: str(whole.life), Attributes.Kind.DEXTERITY: str(whole.guard),
+		Attributes.Kind.INTELLECT: str(whole.power), Attributes.Kind.PSYCHE: str(whole.essence),
 	}
 	Widgets.clear(scores)
 	for kind: Attributes.Kind in Attributes.NAMES:

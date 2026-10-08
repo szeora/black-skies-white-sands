@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "Ether"
-blurb = "Its Guard is 5% higher for each level; loses a level at the end of each of its turns."
+blurb = "Its Guard is 1 higher for each level; loses a level at the end of each of its turns."
 tint = Color(0.78, 0.92, 0.96, 1)
 bane = false
 wear = 1
-guard_step = 5
+guard_step = 1

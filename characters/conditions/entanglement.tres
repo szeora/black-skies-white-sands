@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "Entanglement"
-blurb = "Its Guard is 5% lower for each level; loses a level at the end of each of its turns."
+blurb = "Its Guard is 1 lower for each level; loses a level at the end of each of its turns."
 tint = Color(0.3, 0.56, 0.25, 1)
 bane = true
 wear = 1
-guard_step = -5
+guard_step = -1

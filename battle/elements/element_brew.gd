@@ -86,13 +86,13 @@ func record(made: Outcome) -> void:
 		if kind.heals:
 			made.flows.append(PoolChange.restore(burster, Vitals.Pool.LIFE, burst.amount, named))
 		else:
-			var blow: Hit = Hit.upon(target, burster, target.guarded(
+			var blow: Hit = Hit.upon(target, burster, target.weathered(
 					float(burst.amount) * target.burst_taken()), kind.attribute)
 			blow.reflex = true
 			blow.remarks.append(named)
 			if burst.chained > 0:
 				blow.remarks.append(tr("chain %d") % (burst.chained + 1))
-			made.blows.append(blow)
+			made.strike(blow)
 		if kind.condition != null:
 			made.effects.append(ConditionChange.at_level(burster if kind.boon() else target,
 					kind.condition, burst.stacks))

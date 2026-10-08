@@ -86,8 +86,8 @@ static func triangular(stacks: int) -> int:
 func boon() -> bool:
 	return condition != null and not condition.bane
 
-# What one burst of this element deals (or, for Light, heals its burster) before Guard: the
-# triangular number of the stacks burst times the burster's unit (their attribute for this
+# What one burst of this element deals (or, for Light, heals its burster) before Guard meets
+# it: the triangular number of the stacks burst times the burster's unit (their attribute for this
 # element, halved), half again more for each burst before it that the same Action set off on
 # the same target.
 func burst_amount(burster: Entity, stacks: int, chained: int) -> int:

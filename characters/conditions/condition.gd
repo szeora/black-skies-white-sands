@@ -7,7 +7,8 @@ extends Rule
 # ends (Fracture), gone the next time they act (Confluence), gone the next time they act or when
 # this turn of theirs ends, whichever comes first, or kept at its level for the whole fight (a
 # counter, such as a singer's Stanzas). What it does is its rule's (a passive's numbers) and, for
-# one worn at a level, each of the numbers below times that level. Three things answer to whoever
+# one worn at a level, each of the numbers below times that level (`guard_step` in barriers: what
+# the bearer's Guard holds whole rises or falls by so many a level). Three things answer to whoever
 # laid it, whom the bearer remembers (`laid_by()`): it may draw the bearer's intents onto them
 # (`draws`), turn an enemy's Action aimed at the bearer's side back on its user (`reflect`, the
 # share that lands), and have them follow every blow an enemy deals the bearer with a strike of
@@ -79,5 +80,5 @@ func on_struck(bearer: Entity, blow: Hit, _battle: Battle) -> Outcome:
 	var follow: Hit = answer.damage_on(layer, bearer)
 	follow.reflex = true
 	follow.remarks.append(tr(answer.display_name))
-	made.blows.append(follow)
+	made.strike(follow)
 	return made

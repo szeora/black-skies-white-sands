@@ -2,7 +2,8 @@ class_name Pips
 extends Control
 
 # A small count shown as shapes rather than a number, the way the class cards price an ability:
-# Power as discs and Essence as stars, so the two pools differ by shape and not by colour alone.
+# Power as discs, Essence as stars and Guard as shields, so the pools differ by shape and not by
+# colour alone.
 # The ones still there are filled and the ones spent hollow. Its ink is the text colour of the
 # ground it stands on (the sky's moonlight, the sand's ink), so it turns over with a card, unless
 # it is given a tint of its own, which it darkens on a light ground (a card turned over onto the
@@ -19,7 +20,7 @@ extends Control
 # ELEMENTS
 # =================================================================================================
 
-enum Look { DISC, STAR }
+enum Look { DISC, STAR, SHIELD }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -33,6 +34,7 @@ const LIGHT_DARKEN: float = 0.35
 const LIGHT_FLASH: Color = Color(0.55, 0.1, 0.12)
 const FIGURE_STYLE: StringName = &"Tally"
 const FIGURE_GAP: float = 6.0
+const SHIELD_SHOULDER: float = 0.15
 
 # -------------------------------------------------------------------------------------------------
 
@@ -169,11 +171,13 @@ func _step() -> int:
 			return index
 	return -1
 
-# One shape of a side at a point: a disc or a four-pointed star, filled or hollow.
+# One shape of a side at a point: a disc, a four-pointed star or a shield, filled or hollow.
 func _shape(centre: Vector2, side: float, ink: Color, full: bool) -> void:
 	var ring: float = RING * side / SIDES[0]
 	if look == Look.STAR:
 		_star(centre, side, ink, full)
+	elif look == Look.SHIELD:
+		_shield(centre, side, ink, full)
 	elif full:
 		draw_circle(centre, side * 0.5, ink, true, -1.0, true)
 	else:
@@ -192,6 +196,23 @@ func _star(centre: Vector2, side: float, ink: Color, full: bool) -> void:
 	else:
 		draw_polyline(outline, Color(ink, ink.a * HOLLOW_ALPHA),
 				RING * 0.75 * side / SIDES[0], true)
+	pass
+
+# One shield, flat across the top and drawn to a point below, filled or drawn as an outline.
+func _shield(centre: Vector2, side: float, ink: Color, full: bool) -> void:
+	var half: float = side * 0.5
+	var points: PackedVector2Array = [centre + Vector2(-half, -half),
+			centre + Vector2(half, -half), centre + Vector2(half, half * SHIELD_SHOULDER),
+			centre + Vector2(0.0, half), centre + Vector2(-half, half * SHIELD_SHOULDER)]
+	if full:
+		draw_colored_polygon(points, ink)
+		return
+	var inset: float = RING * 0.5 * side / SIDES[0]
+	var outline: PackedVector2Array = []
+	for point: Vector2 in points:
+		outline.append(centre + (point - centre) * (1.0 - inset / half))
+	outline.append(outline[0])
+	draw_polyline(outline, Color(ink, ink.a * HOLLOW_ALPHA), RING * side / SIDES[0], true)
 	pass
 
 # The count as one shape and a figure, for a pool too large to draw: what is left of the whole in
