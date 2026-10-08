@@ -385,7 +385,7 @@ func _check_signs(sheet: SheetTab, run: SaveData) -> void:
 				seen = seen and stars[other].distance_to(stars[index]) >= SkyChart.STAR_APART
 			if not seen and not astray.has(one.display_name):
 				astray.append(one.display_name)
-		if chart.sign_key() != one.id or chart.lead_tint() != one.star_tint():
+		if chart.sign_key() != one.sign_key() or chart.lead_tint() != one.star_tint():
 			miscoloured.append(one.display_name)
 	_expect(everyone.size() == 25 and astray.is_empty() and fewest >= SkyChart.STARS_FEWEST,
 			"every constellation stands where it is seen, inside the circle, clear of its line, "

@@ -81,6 +81,33 @@ func _ready() -> void:
 	get_tree().quit()
 	pass
 
+# That once the menu is up the constellation of the Dreamer Continue would load stands in the
+# sky over the title, clear of its words and of the moons, in the very shape their Party page
+# casts for them; and that with no save there is none.
+func _check_title_sign(title: Title, moon: Vector2) -> void:
+	var newest: SaveEntry = SaveManager.latest()
+	var chart: SkyChart = title.sky_sign
+	if newest == null:
+		_expect(not chart.visible, "with no save, no constellation over the title")
+		return
+	var page: Node = (load("res://interface/pause/tabs/sheet.tscn") as PackedScene).instantiate()
+	var party_chart: SkyChart = page.find_child("Chart", true, false) as SkyChart
+	party_chart.show_sign(Character.dreamer_sign(newest.leader))
+	var same: bool = party_chart.stars() == chart.stars()
+	page.free()
+	var middle: Vector2 = chart.size * chart.anchor
+	var words: float = title.upper.get_global_rect().end.y - title.upper.size.y * 0.5
+	var clear: bool = not chart.stars().is_empty()
+	for star: Vector2 in chart.stars():
+		var spot: Vector2 = chart.global_position + middle + star
+		clear = clear and spot.y < words and spot.y > 0.0 and spot.distance_to(moon) > 160.0
+	_expect(chart.visible and chart.sign_key() == Character.dreamer_sign(newest.leader)
+			and not chart.orbit and not chart.moons and same and clear,
+			"the constellation of %s, whom Continue would bring back, stands in the sky over the "
+			% newest.leader + "title, clear of its words and its moons, as their Party page "
+			+ "casts it: %d stars" % chart.stars().size())
+	pass
+
 # That every sound, music and ambience key the game asks for actually loads.
 func _check_sound() -> void:
 	var missing: PackedStringArray = []
@@ -186,6 +213,7 @@ func _check_title_view(title: Title) -> void:
 			+ title.moon.global_basis.z * 1000.0)
 	_expect(moon.x > screen.x * 0.6 and moon.y < screen.y * 0.3,
 			"the moon in the upper right: %s" % (moon / screen))
+	_check_title_sign(title, moon)
 	var small: bool = title.party.get_child_count() > 0
 	for body: Node in title.party.get_children():
 		var foot: Vector2 = title.camera.unproject_position((body as Node3D).global_position)

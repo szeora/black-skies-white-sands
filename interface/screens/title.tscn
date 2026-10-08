@@ -21,6 +21,7 @@
 [ext_resource type="Curve3D" path="res://world/terrain/river_north.tres" id="20_river_north"]
 [ext_resource type="Curve3D" path="res://world/terrain/river_west.tres" id="21_river_west"]
 [ext_resource type="PackedScene" path="res://interface/saves/save_browser.tscn" id="22_browser"]
+[ext_resource type="Script" path="res://interface/widgets/sky_chart.gd" id="23_chart"]
 [ext_resource type="Texture2D" uid="uid://b7t1m3eh6tuey" path="res://world/terrain/moon_shade.png" id="99_moon_shade"]
 
 [sub_resource type="CylinderMesh" id="Mesh_tower"]
@@ -138,6 +139,21 @@ far = 16000.0
 
 [node name="Shell" type="CanvasLayer" parent="." unique_id=194516149]
 layer = 2
+
+[node name="Sign" type="Control" parent="Shell"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("23_chart")
+moon_round = 168.0
+moons = false
+meridian = false
+orbit = false
+sign_field = Rect2(-0.86, -0.86, 1.72, 0.55)
+sign_cover = Rect2(-0.31, -1, 0.68, 1)
 
 [node name="Upper" type="Label" parent="Shell" unique_id=802566228]
 unique_name_in_owner = true

@@ -837,7 +837,7 @@ msgstr ""
 msgid "Consumables"
 msgstr ""
 
-#: interface/screens/result.gd:168 interface/screens/title.gd:372
+#: interface/screens/result.gd:168 interface/screens/title.gd:390
 msgid "Continue"
 msgstr ""
 
@@ -1253,7 +1253,7 @@ msgstr ""
 msgid "Eviscerate"
 msgstr ""
 
-#: interface/screens/title.gd:377
+#: interface/screens/title.gd:395
 msgid "Exit"
 msgstr ""
 
@@ -1773,7 +1773,7 @@ msgstr ""
 msgid "Load"
 msgstr ""
 
-#: interface/screens/title.gd:375
+#: interface/screens/title.gd:393
 msgid "Load Game"
 msgstr ""
 
@@ -1993,7 +1993,7 @@ msgstr ""
 msgid "Neither are the Nightmares."
 msgstr ""
 
-#: interface/screens/title.gd:373
+#: interface/screens/title.gd:391
 msgid "New Game"
 msgstr ""
 
@@ -2517,7 +2517,7 @@ msgstr ""
 msgid "Press a key or mouse button for %s"
 msgstr ""
 
-#: interface/screens/title.tscn:144
+#: interface/screens/title.tscn:160
 msgid "Press any button to start"
 msgstr ""
 
@@ -2857,7 +2857,7 @@ msgstr ""
 msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, laying 1 Blood with every bite, and the target deals a quarter less to anyone but you."
 msgstr ""
 
-#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:376
+#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:394
 msgid "Settings"
 msgstr ""
 
@@ -3109,7 +3109,7 @@ msgstr ""
 msgid "Texture filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:364 interface/screens/title.gd:389
+#: interface/saves/save_browser.gd:364 interface/screens/title.gd:407
 msgid "That save could not be read."
 msgstr ""
 
@@ -3449,7 +3449,7 @@ msgstr ""
 msgid "Vampirism"
 msgstr ""
 
-#: characters/character.gd:31 characters/roster/dreamer.tres:15
+#: characters/character.gd:34 characters/roster/dreamer.tres:15
 msgid "Vanquisher of the Night"
 msgstr ""
 

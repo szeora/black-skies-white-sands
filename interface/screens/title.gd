@@ -9,7 +9,9 @@ extends Node3D
 # party a new run would start with). The sky takes the top of the screen and the desert the rest,
 # the horizon where the camera's tilt puts it (`horizon_share`): "Black Skies" in white on the
 # sky, "White Sands" in black on the sand, and the menu down the middle, one choice under the
-# other, as Elden Ring lays its own out.
+# other, as Elden Ring lays its own out. Once the menu is up, the constellation of the Dreamer of
+# the journey Continue would load draws itself in the sky over the title (`%Sign`, the shape their
+# Party page shows, their star white and shining), the sky's own moons beside it.
 
 # =================================================================================================
 # ELEMENTS
@@ -47,6 +49,7 @@ const SAND_INK: Color = Palette.INK
 const SOFT_INK: Color = Palette.INK
 const PILL_WIDE: float = 0.26
 const PILL_HIGH: float = 0.046
+const SIGN_CLEAR: float = 40.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -72,6 +75,7 @@ const PILL_HIGH: float = 0.046
 @onready var saves: Control = %Saves
 @onready var browser: SaveBrowser = %Browser
 @onready var new_game: NewGamePanel = %NewGame
+@onready var sky_sign: SkyChart = %Sign
 
 var _moment: Moment = Moment.WAITING
 var _gaze: Vector3 = Vector3.FORWARD
@@ -91,6 +95,7 @@ func open_menu() -> void:
 	lower.show()
 	menu.show()
 	_build_menu()
+	_show_sign()
 	pass
 
 # Shows every journey's saves (SaveBrowser) over the view in place of the main menu and the
@@ -100,6 +105,7 @@ func open_saves() -> void:
 	menu.hide()
 	upper.hide()
 	lower.hide()
+	sky_sign.hide()
 	notice.text = ""
 	saves.show()
 	browser.open()
@@ -296,6 +302,8 @@ func _lay_out() -> void:
 	var after: float = below + tall * MENU_ROW * float(maxi(menu.get_child_count(), 1))
 	_line(notice, small, SOFT_INK)
 	_band(notice, after + tall * 0.01, after + tall * 0.01 + float(small) * 1.6)
+	var lowest: float = sky_sign.field().end.y
+	sky_sign.anchor = Vector2(0.5, (line_y - gap - cap - SIGN_CLEAR - lowest) / tall)
 	pass
 
 # The cap height of the title face at a size, measured off the font rather than guessed.
@@ -363,6 +371,16 @@ func _pressed(event: InputEvent) -> bool:
 		return event.pressed
 	return event is InputEventJoypadButton and event.pressed
 
+# Draws the constellation of the Dreamer of the newest save in the sky over the title, their
+# star white and shining; nothing with no save.
+func _show_sign() -> void:
+	var newest: SaveEntry = SaveManager.latest()
+	sky_sign.visible = newest != null
+	if newest != null:
+		var born: Race = GameState.dreamer()
+		sky_sign.show_sign(Character.dreamer_sign(newest.leader), born.tint, born.shines)
+	pass
+
 # Builds the main menu, one choice under the other: Continue (the newest save of any journey),
 # New Game, Load Game, Settings and Exit.
 func _build_menu() -> void:
@@ -406,6 +424,7 @@ func _on_new() -> void:
 	saves.hide()
 	upper.hide()
 	lower.hide()
+	sky_sign.hide()
 	notice.text = ""
 	new_game.open()
 	pass
@@ -436,6 +455,7 @@ func _on_settings_shown() -> void:
 		menu.hide()
 		upper.hide()
 		lower.hide()
+		sky_sign.hide()
 	else:
 		open_menu()
 	pass
@@ -455,7 +475,7 @@ func _start() -> void:
 			+ Vector3.UP * PAN_RISE
 	fly.tween_property(camera, "global_position", goal, PAN_TIME) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	for part: CanvasItem in [upper, lower, prompt, notice, menu, saves]:
+	for part: CanvasItem in [upper, lower, prompt, notice, menu, saves, sky_sign]:
 		fly.tween_property(part, "modulate:a", 0.0, FADE_TIME)
 	fly.chain().tween_callback(func() -> void: SceneManager.go_to(SceneManager.WORLD))
 	pass

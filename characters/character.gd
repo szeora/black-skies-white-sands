@@ -13,7 +13,9 @@ extends Resource
 # with the Character as their outfit, which is only a name today.
 #
 # Each has a star of their own in the sky's chart (SkyChart): the colour of their race's stars
-# with a tint of the class they began as (`starting_vocation`), which a rebirth never changes.
+# with a tint of the class they began as (`starting_vocation`), which a rebirth never changes;
+# and a constellation of their own, cast from their key (`sign_key()`: the id of anyone with a
+# template, the name the player gave for the Dreamer, so every Dreamer has their own).
 
 # =================================================================================================
 # ELEMENTS
@@ -28,6 +30,7 @@ const BASE_SCORE: int = 1
 const SCAR_LIMIT: int = 3
 const SECOND_PATH: int = 5
 const STAR_CLASS_SHARE: float = 0.25
+const DREAMER_SIGN: String = "dreamer:%s"
 const DREAMER_COGNOMEN: String = "Vanquisher of the Night"
 const BLANK_FACE: Texture2D = preload("res://assets/textures/placeholder/face_ally.png")
 const DREAMER_TREE: String = "res://characters/traits/dreamer.tres"
@@ -147,6 +150,15 @@ func star_tint() -> Color:
 	var born: Color = race.tint if race != null else Color.WHITE
 	var began: Vocation = starting_class()
 	return born.lerp(began.tint, STAR_CLASS_SHARE) if began != null else born
+
+# The key this Character's constellation is cast from: their id, or for the Dreamer the name the
+# player gave them (dreamer_sign()).
+func sign_key() -> StringName:
+	return Character.dreamer_sign(display_name) if immortal() else id
+
+# The key of the constellation of a Dreamer of a name, which the title reads off a save's leader.
+static func dreamer_sign(called: String) -> StringName:
+	return StringName(DREAMER_SIGN % called)
 
 # Whether this Character's star shines, which their race decides (the Dreamer's does).
 func star_shines() -> bool:

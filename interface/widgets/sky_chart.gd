@@ -20,10 +20,12 @@ extends Control
 # It is one drawing for the whole game: a page gives it only where its middle stands (`anchor`)
 # and how large the moons are (`moon_round`), and its edges crop the rest. Where words stand in
 # its middle (the pause overlay's list), a page shows the circle alone, without the moons and the
-# meridian that would cross them. Everything is line and flat tone in the theme's inks
-# (`SkyChart.line`, `faint`, `star`, SkinMaker), faint enough to sit behind a page and never
-# behind what is read. The constellations are placeholders, cast from a key until Roberto draws
-# his own.
+# meridian that would cross them; where the real sky stands behind it (the title), only the
+# constellation, the sky having its own moons (`orbit` off too). A constellation is cast in the
+# chart's own measure, so one key gives the same shape on every chart of the same size and
+# field. Everything is line and flat tone in the theme's inks (`SkyChart.line`, `faint`, `star`,
+# SkinMaker), faint enough to sit behind a page and never behind what is read. The
+# constellations are placeholders, cast from a key until Roberto draws his own.
 
 # =================================================================================================
 # ELEMENTS
@@ -47,6 +49,7 @@ const DRAW_TIME: float = 0.5
 @export var moon_round: float = 200.0
 @export var moons: bool = true
 @export var meridian: bool = true
+@export var orbit: bool = true
 @export var sign_field: Rect2 = Rect2(-1.0, -1.0, 2.0, 2.0)
 @export var sign_cover: Rect2 = Rect2()
 
@@ -102,13 +105,13 @@ func orbit_round() -> float:
 
 # The part of the sky a constellation is cast in, from the chart's middle, in pixels.
 func field() -> Rect2:
-	var orbit: float = orbit_round()
-	return Rect2(sign_field.position * orbit, sign_field.size * orbit)
+	var reach: float = orbit_round()
+	return Rect2(sign_field.position * reach, sign_field.size * reach)
 
 # The part of that field whatever stands in front of the chart covers, from its middle, in pixels.
 func cover() -> Rect2:
-	var orbit: float = orbit_round()
-	return Rect2(sign_cover.position * orbit, sign_cover.size * orbit)
+	var reach: float = orbit_round()
+	return Rect2(sign_cover.position * reach, sign_cover.size * reach)
 
 # =================================================================================================
 # HOOKS
@@ -141,7 +144,8 @@ func _draw() -> void:
 		draw_colored_polygon(limb, faint)
 		limb.append(limb[0])
 		draw_polyline(limb, line, LINE, true)
-	draw_arc(middle, orbit_round(), 0.0, TAU, ARC_STEPS * 2, line, LINE, true)
+	if orbit:
+		draw_arc(middle, orbit_round(), 0.0, TAU, ARC_STEPS * 2, line, LINE, true)
 	_draw_sign(middle, line)
 	pass
 

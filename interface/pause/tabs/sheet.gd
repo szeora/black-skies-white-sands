@@ -7,19 +7,19 @@ extends MenuTab
 # whoever's portrait holds the focus (MenuTab.keeps_panel), the way Deadlock shows a hero: their
 # own model large and close, standing out of the panel's frame in their lingering pose, in front
 # of a flat copy of its own shape and of the night's chart, between the twin moons, with a
-# constellation of their own over their shoulders (SkyChart; a placeholder, cast from their
-# id), its first star theirs, in their race's colour tinted by the class they began as; their
-# name large in a face of its own (a placeholder for Roberto's lettering) with their cognomen
-# right under it, set as wide as the name (FitLine), the two standing on the page's horizon,
-# their race, class and archetypes as tags under it; and their base facts, set as figures: their
-# level as the page's one large numeral, and every attribute over the pool it feeds, the two
-# joined by a stroke of the colour they share. The key that opens their deck is named at the
-# foot of the panel. Pressing a portrait, or the card key
-# (F, Square), steps into the panel, which turns to their deck and pauses the game
-# (MenuTab.panel_wanted), the model stepping away: every passive, Action and Skill they have,
-# then their cards — race, class and archetypes (FlipCard), each turning over to what it gives
-# while the focus or the pointer is on it — their story, their outfit and rings and their
-# level-up, which then take the keys; back, or the card key again, returns to the profile.
+# constellation of their own over their shoulders (SkyChart; a placeholder, cast from their key,
+# Character.sign_key()), its first star theirs, in their race's colour tinted by the class they
+# began as; their name large in a face of its own (a placeholder for Roberto's lettering) with
+# their cognomen right under it, set as wide as the name (FitLine), the two standing on the
+# page's horizon, their race, class and archetypes as tags under it; and their base facts, set
+# as figures: their level as the page's one large numeral, and every attribute over the pool it
+# feeds, the two joined by a stroke of the colour they share. The key that opens their deck is
+# named at the foot of the panel. Pressing a portrait, or the card key (F, Square), steps into
+# the panel, which turns to their deck and pauses the game (MenuTab.panel_wanted), the model
+# stepping away: every passive, Action and Skill they have, then their cards — race, class and
+# archetypes (FlipCard), each turning over to what it gives while the focus or the pointer is on
+# it — their story, their outfit and rings and their level-up, which then take the keys; back,
+# or the card key again, returns to the profile.
 
 # =================================================================================================
 # ELEMENTS
@@ -316,7 +316,7 @@ func _paint() -> void:
 	_build_tags()
 	figure.seat(_shown)
 	figure.avatar.rest(_shown.linger())
-	chart.show_sign(_shown.id, _shown.star_tint(), _shown.star_shines())
+	chart.show_sign(_shown.sign_key(), _shown.star_tint(), _shown.star_shines())
 	story.text = tr(_shown.story)
 	story.visible = not _shown.story.is_empty()
 	Widgets.prompt_row(switch, [PackedStringArray(["feature",
