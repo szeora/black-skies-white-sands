@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: interface/panels/service.gd:93 interface/pause/tabs/inventory.gd:312
+#: interface/panels/service.gd:93 interface/pause/tabs/inventory.gd:328
 msgid "    worn by %s"
 msgstr ""
 
@@ -45,15 +45,15 @@ msgstr ""
 msgid "%d Sora"
 msgstr ""
 
-#: interface/widgets.gd:173
+#: interface/widgets.gd:201
 msgid "%d h %02d min played"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:165
+#: interface/pause/tabs/inventory.gd:175
 msgid "%d in the bag"
 msgstr ""
 
-#: interface/widgets.gd:172
+#: interface/widgets.gd:200
 msgid "%d min played"
 msgstr ""
 
@@ -113,7 +113,7 @@ msgstr ""
 msgid "%s changes shape"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:517
+#: interface/pause/tabs/inventory.gd:571
 msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
 msgstr ""
 
@@ -381,7 +381,7 @@ msgstr ""
 msgid "Alchemist"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:26
+#: interface/pause/tabs/inventory.gd:30
 msgid "All"
 msgstr ""
 
@@ -401,7 +401,7 @@ msgstr ""
 msgid "An animal fights at their side and walks beside the party. It takes no turns and is never a target; after every Action or Skill they land on one enemy, it bites that enemy."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:473
+#: interface/pause/tabs/inventory.gd:527
 msgid "An empty ring slot"
 msgstr ""
 
@@ -493,7 +493,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:82 interface/panels/new_game.tscn:74 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:545 interface/saves/save_browser.gd:304
+#: core/settings.gd:82 interface/panels/new_game.tscn:74 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:304
 msgid "Back"
 msgstr ""
 
@@ -733,11 +733,7 @@ msgstr ""
 msgid "Campwaith"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:370
-msgid "Can be used in a fight"
-msgstr ""
-
-#: interface/pause/tabs/inventory.gd:436 interface/widgets/confirm_box.tscn:64
+#: interface/pause/tabs/inventory.gd:490 interface/widgets/confirm_box.tscn:64
 msgid "Cancel"
 msgstr ""
 
@@ -769,7 +765,7 @@ msgstr ""
 msgid "Choose"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:353
+#: interface/pause/tabs/inventory.gd:377
 msgid "Choose an item on the left"
 msgstr ""
 
@@ -821,7 +817,7 @@ msgstr ""
 msgid "Confluence"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:26
+#: interface/pause/tabs/inventory.gd:30
 msgid "Consumables"
 msgstr ""
 
@@ -1065,7 +1061,7 @@ msgstr ""
 msgid "Dreamer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:408
+#: interface/pause/tabs/inventory.gd:462
 msgid "Drink"
 msgstr ""
 
@@ -1329,7 +1325,7 @@ msgstr ""
 msgid "Game Over"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:26
+#: interface/pause/tabs/inventory.gd:30
 msgid "General"
 msgstr ""
 
@@ -1423,6 +1419,10 @@ msgstr ""
 
 #: characters/passives/rooted.tres:8
 msgid "Heals 5% of their Life at the start of each of their turns."
+msgstr ""
+
+#: interface/pause/tabs/inventory.gd:398
+msgid "Held"
 msgstr ""
 
 #: actions/library/characters/elinor_helfa.tres:21 actions/library/characters/elinor_helfa.tres:32
@@ -1553,7 +1553,7 @@ msgstr ""
 msgid "Into the desert"
 msgstr ""
 
-#: interface/pause/tabs/inventory.tscn:13
+#: interface/pause/tabs/inventory.tscn:15
 msgid "Inventory"
 msgstr ""
 
@@ -1665,7 +1665,7 @@ msgstr ""
 msgid "Keeps them standing."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:26
+#: interface/pause/tabs/inventory.gd:30
 msgid "Key"
 msgstr ""
 
@@ -1945,7 +1945,7 @@ msgstr ""
 msgid "Music"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:26
+#: interface/pause/tabs/inventory.gd:30
 msgid "Mystic"
 msgstr ""
 
@@ -2017,7 +2017,7 @@ msgstr ""
 msgid "Nothing here yet"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:286
+#: interface/pause/tabs/inventory.gd:302
 msgid "Nothing in this pocket"
 msgstr ""
 
@@ -2033,7 +2033,7 @@ msgstr ""
 msgid "Nothing to be done here now."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:405
+#: interface/pause/tabs/inventory.gd:459
 msgid "Nothing to do with it here"
 msgstr ""
 
@@ -2389,7 +2389,7 @@ msgstr ""
 msgid "Placeholder outfit"
 msgstr ""
 
-#: interface/pause/tabs/inventory.tscn:85
+#: interface/pause/tabs/inventory.tscn:147
 msgid "Placeholder picture"
 msgstr ""
 
@@ -2513,7 +2513,7 @@ msgstr ""
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:444
+#: interface/pause/tabs/inventory.gd:498
 msgid "Put on %s"
 msgstr ""
 
@@ -2677,7 +2677,7 @@ msgstr ""
 msgid "Ring of Vigor"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:26
+#: interface/pause/tabs/inventory.gd:30
 msgid "Rings"
 msgstr ""
 
@@ -3025,7 +3025,7 @@ msgstr ""
 msgid "Take level %d"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:439
+#: interface/pause/tabs/inventory.gd:493
 msgid "Take off %s"
 msgstr ""
 
@@ -3241,8 +3241,8 @@ msgstr ""
 msgid "Thornhide"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:368
-msgid "Tier %d"
+#: interface/pause/tabs/inventory.gd:396
+msgid "Tier"
 msgstr ""
 
 #: interface/settings/access.gd:14
@@ -3373,11 +3373,15 @@ msgstr ""
 msgid "Ur"
 msgstr ""
 
+#: interface/pause/tabs/inventory.gd:418
+msgid "Usable in a fight"
+msgstr ""
+
 #: actions/library/use.tres:7
 msgid "Use an Item"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:412
+#: interface/pause/tabs/inventory.gd:466
 msgid "Use on %s"
 msgstr ""
 
@@ -3561,12 +3565,12 @@ msgstr ""
 msgid "Woods grass"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:427
+#: interface/pause/tabs/inventory.gd:421 interface/pause/tabs/inventory.gd:481
 msgid "Worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:372
-msgid "Worth %d Sora"
+#: interface/pause/tabs/inventory.gd:400
+msgid "Worth"
 msgstr ""
 
 #: characters/nightmares/wraith.tres:28

@@ -467,13 +467,27 @@ func _check_stores(run: SaveData) -> void:
 			and not get_tree().paused and _deed_named(stores, "Put on %s"
 			% stores.shown().display_name) != null,
 			"the focus on its row shows it in the panel without stepping in or pausing")
-	_expect(stores.called_line.text == "Ring of Might" and stores.stand_in.visible
+	var tier: Node = stores.facts.get_node_or_null(^"Tier")
+	var worth: Node = stores.facts.get_node_or_null(^"Worth")
+	var tagged: PackedStringArray = []
+	for tag: Node in stores.item_tags.get_children():
+		tagged.append((tag as Label).text)
+	var named: Rect2 = stores.called_line.get_global_rect()
+	_expect(stores.called_line.words == "Ring of Might" and stores.stand_in.visible
 			and stores.art.texture == null and stores.lore_line.visible
 			and stores.lore_line.text.begins_with("Placeholder lore")
-			and stores.effects_line.text.contains("Tier 1")
+			and tier != null and (tier.get_node(^"Figure") as Label).text == "1"
+			and worth != null and worth.get_node_or_null(^"Stroke") != null
+			and tagged.has("Ring")
+			and named.end.y <= stores.horizon.get_global_rect().get_center().y
+			and named.end.x <= stores.picture.get_global_rect().position.x
+			and absf(stores.picture.get_global_rect().end.y
+			- stores.horizon.get_global_rect().get_center().y) <= 12.0
 			and not (ring_row.find_child("Called", true, false) as Label).text.contains("lore"),
-			"the panel shows its picture, a stand-in until there is one, what it does and its "
-			+ "lore, which the list leaves out")
+			"the panel shows the item the way a Character is shown: its name on a horizon, "
+			+ "clear of its picture resting on the line, its kind as tags under it, its tier and "
+			+ "worth as figures, then what it does and its lore, which the list leaves out: %s"
+			% ", ".join(tagged))
 	ring_row.pressed.emit()
 	await _frames(2)
 	_expect(stores.panel_shown() and stores.chosen() != null and PauseMenu.paging()

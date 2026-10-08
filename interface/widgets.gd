@@ -11,6 +11,7 @@ const SAND: Theme = preload("res://interface/sand.tres")
 const DISC_MARK: String = "res://interface/marks/disc.svg"
 const STAR_WAIST: float = 0.36
 const MOON_BITE: float = 0.6
+const FIGURE_STROKE: Vector2 = Vector2(32.0, 3.0)
 const EASE_TIME: float = 0.25
 const STAGGER: float = 0.03
 
@@ -164,6 +165,33 @@ static func section_head(named: String) -> HBoxContainer:
 	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(rule)
 	return head
+
+# One fact set as a figure: a small spaced word in capitals, already in the player's language,
+# over the figure it names, and under the figure a stroke of a colour when the fact has one that
+# means something (a pool's, the Sora's).
+static func figure_column(named: String, figure: String,
+		stroke: Color = Color.TRANSPARENT) -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override(&"separation", 0)
+	var word: Label = Widgets.text_in(named, &"Kicker")
+	word.name = "Word"
+	word.uppercase = true
+	word.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	column.add_child(word)
+	var number: Label = Widgets.text_in(figure, &"Count")
+	number.name = "Figure"
+	number.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	column.add_child(number)
+	if stroke.a > 0.0:
+		var mark: ColorRect = ColorRect.new()
+		mark.name = "Stroke"
+		mark.color = stroke
+		mark.custom_minimum_size = FIGURE_STROKE
+		mark.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_child(mark)
+	return column
 
 # How long a journey has been played, in hours and minutes, in the player's language.
 static func time_played(seconds: float) -> String:

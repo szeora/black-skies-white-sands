@@ -4,9 +4,11 @@ extends Control
 # A line of words set to a width: drawn in one of the theme's styles (its face and its ink) at
 # whatever size makes it as wide as it is asked to be (`fit()`), never smaller than `least` nor
 # larger than `most`. A second line set this way under a name makes the two a block of one
-# width, however many words the second runs to. It keeps the height of its largest size whatever
-# size it draws at, the words hanging from its top, so what stands above and under it never
-# moves from one bearer to the next.
+# width, however many words the second runs to. Given the most room it may take instead, it is
+# set as large as fits in it (an item's name on the Inventory's horizon). It keeps the height of
+# its largest size whatever size it draws at, the words hanging from its top (or standing on its
+# foot, `stands`, where a name rests on a line under it), so what stands above and under it
+# never moves from one thing shown to the next.
 
 # =================================================================================================
 # ELEMENTS
@@ -15,6 +17,7 @@ extends Control
 @export var style: StringName = &"Flavour"
 @export var least: int = 28
 @export var most: int = 56
+@export var stands: bool = false
 
 var words: String = ""
 
@@ -60,13 +63,15 @@ func _notification(what: int) -> void:
 		queue_redraw()
 	pass
 
-# Draws the words from the line's top left, at their size.
+# Draws the words from the line's left, at their size: hanging from its top, or standing where
+# words of its largest size would stand.
 func _draw() -> void:
 	if words.is_empty() or _points <= 0:
 		return
 	var face: Font = get_theme_font(&"font", style)
-	draw_string(face, Vector2(0.0, face.get_ascent(_points)), words, HORIZONTAL_ALIGNMENT_LEFT,
-			-1.0, _points, get_theme_color(&"font_color", style))
+	var baseline: float = face.get_ascent(most) if stands else face.get_ascent(_points)
+	draw_string(face, Vector2(0.0, baseline), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, _points,
+			get_theme_color(&"font_color", style))
 	pass
 
 # =================================================================================================

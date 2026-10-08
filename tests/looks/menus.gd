@@ -5,22 +5,22 @@ extends Node
 # recruits and things in the bag, walks into the world, and shoots in turn every view named in
 # `SHOT_LIST` (split by ";", all of them by default): the pause `overlay`; the `party` page on the
 # Dreamer's profile, on that of a companion with a cognomen (`named`), on another `member`'s, and
-# its `deck`; the `inventory`; the `journal`; the `map`; the `system` page; then a `battle` on an
-# ally's turn, the same `loaded` (every unit carrying stacks and Conditions, the acting ally's
-# pools grown long) and with an action held (`aim`). Each is saved as SHOTS/name.png and prints
-# a "SHOT" line; `SHOT_TIER` sets the
-# graphics tier (0 Low to 3 Ultra, "keep" for the player's own; Low by default). Asked for `stars`
-# (never by default), it walks every portrait of the Party page and prints, for each, whether any
-# star of their constellation stands behind their model or its flat copy, and a map of the sky
-# the models leave open, which only a window can tell (a model is not drawn headless). The run
-# deletes its journey and quits.
+# its `deck`; the `inventory` and a `ring` someone wears; the `journal`; the `map`; the `system`
+# page; then a `battle` on an ally's turn, the same `loaded` (every unit carrying stacks and
+# Conditions, the acting ally's pools grown long) and with an action held (`aim`). Each is saved
+# as SHOTS/name.png and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to 3
+# Ultra, "keep" for the player's own; Low by default). Asked for `stars` (never by default), it
+# walks every portrait of the Party page and prints, for each, whether any star of their
+# constellation stands behind their model or its flat copy, and a map of the sky the models
+# leave open, which only a window can tell (a model is not drawn headless). The run deletes its
+# journey and quits.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 const VIEWS: Array[String] = ["overlay", "party", "named", "member", "deck", "inventory",
-		"journal", "map", "system", "battle", "loaded", "aim"]
+		"ring", "journal", "map", "system", "battle", "loaded", "aim"]
 const MEMBER: int = 9
 const NAMED: int = 0
 const RECRUITS: Array[StringName] = [&"veyrath", &"wyn"]
@@ -99,6 +99,13 @@ func _shoot_pages() -> void:
 		PauseMenu.back()
 	PauseMenu.open_page(&"stores")
 	await _shot("inventory")
+	var stores: InventoryTab = PauseMenu.current() as InventoryTab
+	if stores != null and _wanted.has("ring"):
+		for row: Node in stores.rows.get_children():
+			var held: Item = row.get_meta(&"item", null) as Item
+			if held != null and held.slot() == Article.Slot.RING and stores._wearer(held) != null:
+				(row as Button).grab_focus()
+		await _shot("ring")
 	PauseMenu.open_page(&"journal")
 	await _shot("journal")
 	PauseMenu.open_page(&"map")
