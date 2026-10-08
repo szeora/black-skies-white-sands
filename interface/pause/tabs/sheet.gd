@@ -7,7 +7,8 @@ extends MenuTab
 # whoever's portrait holds the focus (MenuTab.keeps_panel), the way Deadlock shows a hero: their
 # own model large and close, standing out of the panel's frame in their lingering pose, in front
 # of a flat copy of its own shape and of the night's chart, between the twin moons, with a
-# constellation of their own (SkyChart; a placeholder, cast from their id); their name large in
+# constellation of their own beside them (SkyChart; a placeholder, cast from their id), its
+# first star theirs, in their race's colour tinted by the class they began as; their name large in
 # a face of its own (a placeholder for Roberto's lettering) standing on the page's horizon, their
 # race, class and archetypes as tags under it; and their base facts, set as figures: their level
 # as the page's one large numeral, and every attribute over the pool it feeds, the two joined by
@@ -305,7 +306,7 @@ func _paint() -> void:
 	_build_tags()
 	figure.seat(_shown)
 	figure.avatar.rest(_shown.linger())
-	chart.show_sign(_shown.id, _shown.tint())
+	chart.show_sign(_shown.id, _shown.star_tint(), _shown.star_shines())
 	story.text = tr(_shown.story)
 	story.visible = not _shown.story.is_empty()
 	Widgets.prompt_row(switch, [PackedStringArray(["feature",

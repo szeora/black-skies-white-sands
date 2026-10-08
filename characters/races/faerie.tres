@@ -9,4 +9,5 @@
 script = ExtResource("1")
 display_name = "Faerie"
 blurb = "A mystical being of the cosmos born out of the shine of the stars."
+tint = Color(0.4, 0.9, 0.94, 1)
 passives = Array[ExtResource("2")]([ExtResource("p1"), ExtResource("p2")])

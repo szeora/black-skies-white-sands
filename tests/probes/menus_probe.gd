@@ -280,6 +280,7 @@ func _check_pages() -> void:
 			and sheet.figure.visible and sheet.figure.distance < 3.0,
 			"the model stands out of the panel's frame, closer, beside the profile")
 	_expect(sheet.slots.get_child_count() == 3, "the outfit, the ring, and where to change it")
+	_check_signs(sheet, run)
 	await _check_stores(run)
 	await _check_system()
 	await _check_quit_and_map()
@@ -309,6 +310,48 @@ func _check_pages() -> void:
 	Input.joy_connection_changed.emit(0, true)
 	await _frames(1)
 	_expect(not PauseMenu.active, "and one plugged in again leaves it be")
+	pass
+
+# That every Character's constellation stands where it is seen (Roberto, October 2026): each
+# star inside the chart's plain circle and clear of its line, within the sky the page leaves open
+# over the figure's shoulders and out from behind its head, apart from the others; and that the
+# first star is the Character's own, in their race's colour tinted by the class they began as,
+# the Dreamer's shining.
+func _check_signs(sheet: SheetTab, run: SaveData) -> void:
+	var chart: SkyChart = sheet.chart
+	var reach: float = chart.orbit_round() - SkyChart.STAR_CLEAR
+	var astray: PackedStringArray = []
+	var miscoloured: PackedStringArray = []
+	var fewest: int = SkyChart.STARS_MOST
+	var everyone: Array[Character] = [run.leader()]
+	everyone.append_array(sheet.cells(run))
+	for one: Character in everyone:
+		sheet.show_member(one)
+		var stars: PackedVector2Array = chart.stars()
+		fewest = mini(fewest, stars.size())
+		for index: int in range(stars.size()):
+			var seen: bool = stars[index].length() <= reach \
+					and chart.field().has_point(stars[index]) \
+					and not chart.cover().has_point(stars[index])
+			for other: int in range(index):
+				seen = seen and stars[other].distance_to(stars[index]) >= SkyChart.STAR_APART
+			if not seen and not astray.has(one.display_name):
+				astray.append(one.display_name)
+		if chart.sign_key() != one.id or chart.lead_tint() != one.star_tint():
+			miscoloured.append(one.display_name)
+	_expect(everyone.size() == 25 and astray.is_empty() and fewest >= SkyChart.STARS_FEWEST,
+			"every constellation stands where it is seen, inside the circle, clear of its line, "
+			+ "of the figure's head and of its other stars: %d Characters, astray %s, fewest "
+			% everyone.size() + "%s stars" % [", ".join(astray), fewest])
+	var chief: Character = run.leader()
+	var human: Character = run.member(&"elinor")
+	_expect(miscoloured.is_empty() and chief.star_shines() and not human.star_shines()
+			and human.star_tint() == human.race.tint.lerp(Character.template(&"elinor")
+			.vocation.tint, Character.STAR_CLASS_SHARE) and human.star_tint() != human.race.tint,
+			"its first star is the Character's own: their race's colour with a tint of the "
+			+ "class they began as, and the Dreamer's shines: miscoloured %s"
+			% ", ".join(miscoloured))
+	sheet.show_member(chief)
 	pass
 
 # That the Inventory keeps GAME.md's pockets on the overlay's left, opens an item in the panel
