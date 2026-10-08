@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
 [ext_resource type="Script" path="res://interface/widgets/sky_chart.gd" id="4_chart"]
 [ext_resource type="Shader" path="res://interface/silhouette.gdshader" id="5_flat"]
+[ext_resource type="Script" path="res://interface/widgets/fit_line.gd" id="6_fit"]
 
 [sub_resource type="ShaderMaterial" id="Flat_shade"]
 shader = ExtResource("5_flat")
@@ -122,11 +123,6 @@ offset_bottom = -320.0
 mouse_filter = 2
 theme_override_constants/separation = 16
 
-[node name="Epithet" type="Label" parent="Panel/Profile/Facts"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Flavour"
-
 [node name="Standing" type="HBoxContainer" parent="Panel/Profile/Facts"]
 layout_mode = 2
 mouse_filter = 2
@@ -197,9 +193,10 @@ layout_mode = 1
 anchor_top = 1.0
 anchor_right = 0.7
 anchor_bottom = 1.0
-offset_top = -320.0
-offset_bottom = -188.0
+offset_top = -412.0
+offset_bottom = -204.0
 mouse_filter = 2
+theme_override_constants/separation = -12
 alignment = 2
 
 [node name="Called" type="Label" parent="Panel/Profile/Signature"]
@@ -208,24 +205,30 @@ layout_mode = 2
 theme_type_variation = &"Signature"
 auto_translate_mode = 2
 
-[node name="Foot" type="VBoxContainer" parent="Panel/Profile"]
+[node name="Epithet" type="Control" parent="Panel/Profile/Signature"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+script = ExtResource("6_fit")
+
+[node name="Tags" type="HBoxContainer" parent="Panel/Profile"]
+unique_name_in_owner = true
 layout_mode = 1
 anchor_top = 1.0
 anchor_right = 0.7
 anchor_bottom = 1.0
 offset_top = -168.0
-mouse_filter = 2
-theme_override_constants/separation = 20
-
-[node name="Tags" type="HBoxContainer" parent="Panel/Profile/Foot"]
-unique_name_in_owner = true
-layout_mode = 2
+offset_bottom = -140.0
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Switch" type="HBoxContainer" parent="Panel/Profile/Foot"]
+[node name="Switch" type="HBoxContainer" parent="Panel/Profile"]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 0.7
+anchor_bottom = 1.0
+offset_top = -32.0
 mouse_filter = 2
 theme_override_constants/separation = 10
 

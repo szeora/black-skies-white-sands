@@ -277,11 +277,32 @@ func _check_pages() -> void:
 			elif part is ColorRect:
 				strokes.append((part as ColorRect).color)
 	var whole: Vitals = chief.vitals()
-	_expect(sheet.epithet.text == "Vanquisher of the Night"
-			and sheet.grade.text == str(chief.level)
+	_expect(sheet.grade.text == str(chief.level)
 			and sheet.grade.theme_type_variation == &"Numeral",
-			"the Dreamer's profile shows the cognomen, and the level as its one large figure: "
-			+ "%s, level %s" % [sheet.epithet.text, sheet.grade.text])
+			"the Dreamer's profile shows the level as its one large figure: level %s"
+			% sheet.grade.text)
+	var named: Rect2 = sheet.signature.get_global_rect()
+	var named_wide: float = sheet.signature.get_theme_font(&"font").get_string_size(
+			sheet.signature.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			sheet.signature.get_theme_font_size(&"font_size")).x
+	var titled: Rect2 = sheet.epithet.get_global_rect()
+	_expect(sheet.epithet.words == "Vanquisher of the Night" and titled.position.y
+			>= named.position.y + named.size.y * 0.5 and titled.position.y <= named.end.y
+			and is_equal_approx(titled.position.x, named.position.x)
+			and sheet.epithet.points() > 20 and sheet.epithet.points() <= sheet.epithet.most
+			and absf(sheet.epithet.drawn_wide() - named_wide) <= named_wide * 0.125
+			and titled.end.y <= sheet.horizon.get_global_rect().get_center().y,
+			"their cognomen stands right under their name, set larger, about as wide as the "
+			+ "name, the two on the horizon: %s at %d points, %.0f wide under %.0f"
+			% [sheet.epithet.words, sheet.epithet.points(), sheet.epithet.drawn_wide(),
+			named_wide])
+	var foot: Rect2 = sheet.profile.get_global_rect()
+	_expect(sheet.switch.get_child_count() > 0
+			and absf(sheet.switch.get_global_rect().end.y - foot.end.y) <= 1.0
+			and sheet.switch.get_global_rect().position.y
+			> sheet.tags.get_global_rect().end.y + 64.0,
+			"and the key that opens their deck is named at the foot of the panel, not under "
+			+ "the tags: %.0f of %.0f" % [sheet.switch.get_global_rect().end.y, foot.end.y])
 	_expect(figures.size() == 16 and figures[0] == "Strength" and figures[3] == "Life"
 			and figures[7] == "Guard" and figures[11] == "Power" and figures[15] == "Essence"
 			and figures[1] == str(chief.attributes().strength)

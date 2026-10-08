@@ -4,10 +4,11 @@ extends Node
 # 1920x1080 shows it at the size it is laid out for). It starts a fresh journey with a few
 # recruits and things in the bag, walks into the world, and shoots in turn every view named in
 # `SHOT_LIST` (split by ";", all of them by default): the pause `overlay`; the `party` page on the
-# Dreamer's profile, on another `member`'s, and its `deck`; the `inventory`; the `journal`; the
-# `map`; the `system` page; then a `battle` on an ally's turn, the same `loaded` (every unit
-# carrying stacks and Conditions, the acting ally's pools grown long) and with an action held
-# (`aim`). Each is saved as SHOTS/name.png and prints a "SHOT" line; `SHOT_TIER` sets the
+# Dreamer's profile, on that of a companion with a cognomen (`named`), on another `member`'s, and
+# its `deck`; the `inventory`; the `journal`; the `map`; the `system` page; then a `battle` on an
+# ally's turn, the same `loaded` (every unit carrying stacks and Conditions, the acting ally's
+# pools grown long) and with an action held (`aim`). Each is saved as SHOTS/name.png and prints
+# a "SHOT" line; `SHOT_TIER` sets the
 # graphics tier (0 Low to 3 Ultra, "keep" for the player's own; Low by default). Asked for `stars`
 # (never by default), it walks every portrait of the Party page and prints, for each, whether any
 # star of their constellation stands behind their model or its flat copy, and a map of the sky
@@ -18,9 +19,10 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-const VIEWS: Array[String] = ["overlay", "party", "member", "deck", "inventory", "journal",
-		"map", "system", "battle", "loaded", "aim"]
+const VIEWS: Array[String] = ["overlay", "party", "named", "member", "deck", "inventory",
+		"journal", "map", "system", "battle", "loaded", "aim"]
 const MEMBER: int = 9
+const NAMED: int = 0
 const RECRUITS: Array[StringName] = [&"veyrath", &"wyn"]
 const ARTICLES: Array[String] = ["ring_of_might", "life_potion", "power_potion", "essence_potion",
 		"rebirth_tonic", "grenade", "moon_shard"]
@@ -81,6 +83,10 @@ func _shoot_pages() -> void:
 	PauseMenu.open_page(&"party")
 	await _shot("party")
 	var sheet: SheetTab = PauseMenu.current() as SheetTab
+	if sheet != null and _wanted.has("named"):
+		sheet.show_member(sheet.cells(run)[NAMED])
+		sheet.take_focus()
+		await _shot("named")
 	if sheet != null and _wanted.has("member"):
 		sheet.show_member(sheet.cells(run)[mini(MEMBER, sheet.cells(run).size() - 1)])
 		sheet.take_focus()

@@ -7,12 +7,14 @@ extends MenuTab
 # whoever's portrait holds the focus (MenuTab.keeps_panel), the way Deadlock shows a hero: their
 # own model large and close, standing out of the panel's frame in their lingering pose, in front
 # of a flat copy of its own shape and of the night's chart, between the twin moons, with a
-# constellation of their own beside them (SkyChart; a placeholder, cast from their id), its
-# first star theirs, in their race's colour tinted by the class they began as; their name large in
-# a face of its own (a placeholder for Roberto's lettering) standing on the page's horizon, their
-# race, class and archetypes as tags under it; and their base facts, set as figures: their level
-# as the page's one large numeral, and every attribute over the pool it feeds, the two joined by
-# a stroke of the colour they share. Pressing a portrait, or the card key
+# constellation of their own over their shoulders (SkyChart; a placeholder, cast from their
+# id), its first star theirs, in their race's colour tinted by the class they began as; their
+# name large in a face of its own (a placeholder for Roberto's lettering) with their cognomen
+# right under it, set as wide as the name (FitLine), the two standing on the page's horizon,
+# their race, class and archetypes as tags under it; and their base facts, set as figures: their
+# level as the page's one large numeral, and every attribute over the pool it feeds, the two
+# joined by a stroke of the colour they share. The key that opens their deck is named at the
+# foot of the panel. Pressing a portrait, or the card key
 # (F, Square), steps into the panel, which turns to their deck and pauses the game
 # (MenuTab.panel_wanted), the model stepping away: every passive, Action and Skill they have,
 # then their cards — race, class and archetypes (FlipCard), each turning over to what it gives
@@ -66,7 +68,7 @@ const FEEDS: Dictionary[Attributes.Kind, String] = {
 @onready var silhouette: TextureRect = %Silhouette
 @onready var horizon: Hairline = %Horizon
 @onready var divide: Hairline = %Divide
-@onready var epithet: Label = %Epithet
+@onready var epithet: FitLine = %Epithet
 @onready var grade: Label = %Grade
 @onready var owed: Label = %Owed
 @onready var scores: HBoxContainer = %Scores
@@ -308,6 +310,9 @@ func _paint() -> void:
 		return
 	_write_facts()
 	signature.text = _shown.display_name
+	epithet.fit(tr(_shown.cognomen), signature.get_theme_font(&"font").get_string_size(
+			signature.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			signature.get_theme_font_size(&"font_size")).x)
 	_build_tags()
 	figure.seat(_shown)
 	figure.avatar.rest(_shown.linger())
@@ -548,16 +553,14 @@ func _show_figure(on: bool) -> void:
 	silhouette.visible = on
 	pass
 
-# Writes the shown Character's base facts on the profile: their cognomen, on a line that keeps
-# its place for those who have none; their level as the page's one large figure, with how many
-# levels wait to be taken; every attribute over the pool it feeds, each pool at its whole (what
-# is left of one is the overlay's and the battle's to say); and their traits and scars. What they
-# can do and their story are in the deck.
+# Writes the shown Character's base facts on the profile: their level as the page's one large
+# figure, with how many levels wait to be taken; every attribute over the pool it feeds, each
+# pool at its whole (what is left of one is the overlay's and the battle's to say); and their
+# traits and scars. What they can do and their story are in the deck.
 func _write_facts() -> void:
 	var whole: Vitals = _shown.vitals()
 	var score: Attributes = _shown.attributes()
 	var waiting: int = _save_data.pending(_shown)
-	epithet.text = _shown.cognomen
 	grade.text = str(_shown.level)
 	owed.text = tr("%d to take") % waiting
 	owed.visible = waiting > 0
