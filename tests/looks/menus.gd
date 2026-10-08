@@ -8,8 +8,11 @@ extends Node
 # `map`; the `system` page; then a `battle` on an ally's turn, the same `loaded` (every unit
 # carrying stacks and Conditions, the acting ally's pools grown long) and with an action held
 # (`aim`). Each is saved as SHOTS/name.png and prints a "SHOT" line; `SHOT_TIER` sets the
-# graphics tier (0 Low to 3 Ultra, "keep" for the player's own; Low by default). The run deletes
-# its journey and quits.
+# graphics tier (0 Low to 3 Ultra, "keep" for the player's own; Low by default). Asked for `stars`
+# (never by default), it walks every portrait of the Party page and prints, for each, whether any
+# star of their constellation stands behind their model or its flat copy, and a map of the sky
+# the models leave open, which only a window can tell (a model is not drawn headless). The run
+# deletes its journey and quits.
 
 # =================================================================================================
 # ELEMENTS
@@ -23,8 +26,12 @@ const ARTICLES: Array[String] = ["ring_of_might", "life_potion", "power_potion",
 		"rebirth_tonic", "grenade", "moon_shard"]
 const WORN: Array[String] = ["blaze", "spark", "marked", "night"]
 const SETTLE: int = 45
+const SETTLE_TIME: float = 0.75
 const WORLD_SETTLE: int = 150
 const LONG_POOL: int = 12
+const STARS_VIEW: String = "stars"
+const COVERED: float = 0.05
+const MAP_STEP: int = 12
 
 # -------------------------------------------------------------------------------------------------
 
@@ -78,6 +85,8 @@ func _shoot_pages() -> void:
 		sheet.show_member(sheet.cells(run)[mini(MEMBER, sheet.cells(run).size() - 1)])
 		sheet.take_focus()
 		await _shot("member")
+	if sheet != null and _wanted.has(STARS_VIEW):
+		await _check_stars(sheet, run)
 	if sheet != null and _wanted.has("deck"):
 		sheet.panel_wanted.emit(true)
 		await _shot("deck")
@@ -132,11 +141,70 @@ func _shoot_battle() -> void:
 		await _shot("aim")
 	pass
 
-# Lets a view settle and saves the screen under its name, when that view was asked for.
+# Walks every portrait of the Party page and prints which stars of each constellation the model
+# or its flat copy hides (none should be), and then the sky they all leave open: a map of the
+# chart's circle, a cell every `MAP_STEP` pixels, saying how many of the models cover it (a dot
+# for none, a digit, a hash for ten or more). The chart's field and cover on that page are set
+# from that map, and are set again from it when the models or their poses change.
+func _check_stars(sheet: SheetTab, run: SaveData) -> void:
+	var hidden: int = 0
+	var reach: int = ceili(sheet.chart.orbit_round() / float(MAP_STEP))
+	var covered: Dictionary[Vector2i, int] = {}
+	var everyone: Array[Character] = [run.leader()]
+	everyone.append_array(sheet.cells(run))
+	for one: Character in everyone:
+		sheet.show_member(one)
+		await _frames(SETTLE)
+		await RenderingServer.frame_post_draw
+		var seen: Image = sheet.figure.picture().get_image()
+		var middle: Vector2 = sheet.chart.global_position + sheet.chart.size * sheet.chart.anchor
+		var behind: int = 0
+		for star: Vector2 in sheet.chart.stars():
+			if _covers(seen, sheet, middle + star, SkyChart.STAR_SIDES[0] * 0.5):
+				behind += 1
+		hidden += behind
+		print("STARS %s (%s): %d stars, %d hidden" % [one.display_name, one.linger(),
+				sheet.chart.stars().size(), behind])
+		for row: int in range(-reach, reach + 1):
+			for column: int in range(-reach, reach + 1):
+				var cell: Vector2i = Vector2i(column, row)
+				if _covers(seen, sheet, middle + Vector2(cell * MAP_STEP), 0.0):
+					covered[cell] = covered.get(cell, 0) + 1
+	print("STARS hidden in all: %d" % hidden)
+	for row: int in range(-reach, reach + 1):
+		var line: String = ""
+		for column: int in range(-reach, reach + 1):
+			var count: int = covered.get(Vector2i(column, row), 0)
+			var inside: bool = Vector2(column, row).length() * float(MAP_STEP) \
+					<= sheet.chart.orbit_round() - SkyChart.STAR_CLEAR
+			line += " " if not inside else ("." if count == 0 else ("#" if count > 9
+					else str(count)))
+		print("SKY %5d %s" % [row * MAP_STEP, line])
+	sheet.show_member(run.leader())
+	pass
+
+# Whether the Party page's model or its flat copy covers a point of the screen, or any point so
+# far round it.
+func _covers(seen: Image, sheet: SheetTab, point: Vector2, reach: float) -> bool:
+	for over: Control in [sheet.figure, sheet.silhouette]:
+		for step: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP,
+				Vector2.DOWN]:
+			var spot: Vector2 = (point + step * reach - over.global_position) / over.size
+			if spot.x < 0.0 or spot.y < 0.0 or spot.x >= 1.0 or spot.y >= 1.0:
+				continue
+			if seen.get_pixel(int(spot.x * float(seen.get_width())),
+					int(spot.y * float(seen.get_height()))).a > COVERED:
+				return true
+	return false
+
+# Lets a view settle, for so many frames and for as long as its lines take to draw themselves
+# (a fast display runs the frames out before a tween is through), and saves the screen under its
+# name, when that view was asked for.
 func _shot(view: String) -> void:
 	if not _wanted.has(view):
 		return
 	await _frames(SETTLE)
+	await get_tree().create_timer(SETTLE_TIME).timeout
 	await RenderingServer.frame_post_draw
 	var path: String = OS.get_environment("SHOTS").path_join(view + ".png")
 	get_viewport().get_texture().get_image().save_png(path)
