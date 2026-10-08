@@ -13,7 +13,7 @@ extends MenuTab
 # what can be done with it for whoever is
 # shown beside — a ring put on or taken off, a potion drunk, a Tonic of Rebirth opening their
 # respec (class, then archetype). Over a ring's button stand the five ring slots of whoever is
-# shown, to look at only, until "Put on" is pressed: then they alone take the keys, with the
+# shown, to look at only, until "Put On" is pressed: then they alone take the keys, with the
 # button, now Cancel, and the one chosen takes the ring, into the next free slot when it is empty
 # or in the place of the ring worn there, which goes back to the bag. Pressing a row steps into
 # the panel, which pauses the game (MenuTab.panel_wanted). Whoever is shown is picked on a
@@ -415,7 +415,7 @@ func _build_item_tags() -> void:
 		return
 	var named: PackedStringArray = [tr(_chosen.article.category())]
 	if _chosen.article.fights():
-		named.append(tr("Usable in a fight"))
+		named.append(tr("Usable in a Fight"))
 	var wearer: Character = _wearer(_chosen)
 	if wearer != null:
 		named.append(tr("Worn by %s") % wearer.display_name)
@@ -471,7 +471,7 @@ func _build_deeds() -> void:
 	pass
 
 # What can be done with a ring for whoever is shown: their five ring slots over the button, to
-# look at, and Take off for one they wear or Put on for one they do not; once Put on is pressed,
+# look at, and Take Off for one they wear or Put On for one they do not; once Put On is pressed,
 # the slots take the keys and the button reads Cancel.
 func _build_ring_deeds() -> void:
 	var wearer: Character = _wearer(_chosen)
@@ -490,12 +490,12 @@ func _build_ring_deeds() -> void:
 		pip = _deed(tr("Cancel"), _set_placing.bind(false))
 		AudioManager.give_sound(pip, &"back")
 	elif wearer == _shown:
-		pip = _deed(tr("Take off %s") % _shown.display_name, func() -> void:
+		pip = _deed(tr("Take Off %s") % _shown.display_name, func() -> void:
 				if _save_data.take_ring(_shown, _chosen):
 					AudioManager.play_press(&"unequip")
 				refresh(_save_data))
 	else:
-		pip = _deed(tr("Put on %s") % _shown.display_name, _set_placing.bind(true))
+		pip = _deed(tr("Put On %s") % _shown.display_name, _set_placing.bind(true))
 	deeds.add_child(pip)
 	if not _placing:
 		return

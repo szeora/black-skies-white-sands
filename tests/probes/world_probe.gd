@@ -294,7 +294,7 @@ func _ready() -> void:
 	await _frames(6)
 	_expect(GameState.save_data.inventory.holds(charm) == 0
 			and not GameState.save_data.relics_found.has(&"shard_dune")
-			and world.hud.cue.visible and world.hud.prompt_text() == "Take Ring of Might and 1 more"
+			and world.hud.cue.visible and world.hud.prompt_text() == "Take Ring of Might and 1 More"
 			and world.hud.cue_row.get_child(0).theme_type_variation == &"KeyCap",
 			"walking onto a relic takes nothing: it offers itself on the interact key, the key "
 			+ "on its pill in the box: '%s'" % world.hud.prompt_text())

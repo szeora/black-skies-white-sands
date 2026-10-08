@@ -78,7 +78,7 @@ func aims_at(unit: Entity) -> bool:
 func label(numbers: bool) -> String:
 	var named: String = TranslationServer.translate((base if base != null else action).display_name)
 	if base != null:
-		named = TranslationServer.translate("%s, empowered") % named
+		named = TranslationServer.translate("%s, Empowered") % named
 	var aim: String = ""
 	if target != null and target != actor:
 		aim = target.title()

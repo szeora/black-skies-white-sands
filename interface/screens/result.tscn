@@ -85,7 +85,7 @@ theme_override_constants/separation = 0
 [node name="Word" type="Label" parent="Root/Board/Rows/Figures/Level"]
 layout_mode = 2
 theme_type_variation = &"Kicker"
-text = "Party level"
+text = "Party Level"
 uppercase = true
 
 [node name="Rank" type="Label" parent="Root/Board/Rows/Figures/Level"]

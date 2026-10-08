@@ -164,7 +164,7 @@ func _fill_tolls(tale: BattleResult) -> void:
 
 # Names the key that moves on, and where it leads.
 func _name_key() -> void:
-	onward.name_key(&"interact", tr("Return to the title")
+	onward.name_key(&"interact", tr("Return to the Title")
 			if result != null and result.perished else tr("Continue"))
 	pass
 

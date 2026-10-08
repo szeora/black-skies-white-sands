@@ -18,7 +18,7 @@ script = ExtResource("1_panel")
 theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="Frame"]
-text = "Who marches"
+text = "Who Marches"
 theme_type_variation = &"Display"
 
 [node name="Note" type="Label" parent="Frame"]

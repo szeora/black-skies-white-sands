@@ -6,7 +6,7 @@
 
 [resource]
 script = ExtResource("1_kind")
-display_name = "Holm oak"
+display_name = "Holm Oak"
 models = Array[PackedScene]([ExtResource("2_model"), ExtResource("4_model")])
 look = 0
 regions = Vector2(-1, 0.62)

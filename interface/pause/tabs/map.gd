@@ -117,7 +117,7 @@ func _paint() -> void:
 	if _save_data == null:
 		return
 	var roll: Array[MapMark] = [MapMark.of(Vector2.ZERO, tr("Tower"), HOME_TINT, MARK_WIDE)]
-	roll.append(MapMark.of(_save_data.world_position, tr("The party"), PARTY_TINT,
+	roll.append(MapMark.of(_save_data.world_position, tr("The Party"), PARTY_TINT,
 			MARK_WIDE))
 	map.show_marks(roll, _save_data.map_pins)
 	var pins: Array[Vector2] = _save_data.map_pins

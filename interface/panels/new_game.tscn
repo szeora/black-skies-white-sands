@@ -24,7 +24,7 @@ theme_type_variation = &"Display"
 [node name="Called" type="LineEdit" parent="Frame"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
-placeholder_text = "Your name"
+placeholder_text = "Your Name"
 max_length = 24
 theme_type_variation = &"Name"
 
@@ -77,4 +77,4 @@ text = "Back"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
 size_flags_horizontal = 3
-text = "Into the desert"
+text = "Into the Desert"

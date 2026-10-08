@@ -249,7 +249,7 @@ func _offered() -> String:
 		return npcs.cue()
 	if _company != null and is_instance_valid(_company):
 		if _riding_lift():
-			return tr("Make small talk with %s") % _company.record.display_name
+			return tr("Make Small Talk with %s") % _company.record.display_name
 		return tr("Talk with %s") % _company.record.display_name
 	return ""
 
@@ -282,7 +282,7 @@ func _lift_floor() -> String:
 	var at: String = LiftPanel.floor_name(tower.floor_of(player.global_position))
 	if not tower.lift.moving():
 		return at
-	return (tr("Going up: %s") if tower.lift.rising() else tr("Going down: %s")) % at
+	return (tr("Going Up: %s") if tower.lift.rising() else tr("Going Down: %s")) % at
 
 # A banter is over: the party walks on, and the talk is offered again if they still stand by.
 func _on_banter_closed() -> void:

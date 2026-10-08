@@ -50,8 +50,8 @@ const PAD_BUTTONS: Dictionary[int, String] = {
 	JOY_BUTTON_A: "Cross", JOY_BUTTON_B: "Circle", JOY_BUTTON_X: "Square", JOY_BUTTON_Y: "Triangle",
 	JOY_BUTTON_BACK: "Share", JOY_BUTTON_START: "Options", JOY_BUTTON_LEFT_STICK: "L3",
 	JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1",
-	JOY_BUTTON_DPAD_UP: "Pad up", JOY_BUTTON_DPAD_DOWN: "Pad down",
-	JOY_BUTTON_DPAD_LEFT: "Pad left", JOY_BUTTON_DPAD_RIGHT: "Pad right",
+	JOY_BUTTON_DPAD_UP: "Pad Up", JOY_BUTTON_DPAD_DOWN: "Pad Down",
+	JOY_BUTTON_DPAD_LEFT: "Pad Left", JOY_BUTTON_DPAD_RIGHT: "Pad Right",
 	JOY_BUTTON_TOUCHPAD: "Touchpad",
 }
 const PAD_AXES: Dictionary[int, String] = {
@@ -80,16 +80,16 @@ const USED_IN: Dictionary[StringName, int] = {
 }
 
 const NAMES: Dictionary[StringName, String] = {
-	&"move_up": "Walk up", &"move_down": "Walk down", &"move_left": "Walk left",
-	&"move_right": "Walk right", &"jump": "Jump", &"dash": "Dash, hold to run",
-	&"interact": "Interact", &"feature": "Mount or change shape", &"select": "Choose",
-	&"cancel": "Back", &"slot_1": "Battle: first entry", &"slot_2": "Battle: second entry",
-	&"slot_3": "Battle: third entry", &"slot_4": "Battle: fourth entry",
+	&"move_up": "Walk Up", &"move_down": "Walk Down", &"move_left": "Walk Left",
+	&"move_right": "Walk Right", &"jump": "Jump", &"dash": "Dash, Hold to Run",
+	&"interact": "Interact", &"feature": "Mount or Change Shape", &"select": "Choose",
+	&"cancel": "Back", &"slot_1": "Battle: First Entry", &"slot_2": "Battle: Second Entry",
+	&"slot_3": "Battle: Third Entry", &"slot_4": "Battle: Fourth Entry",
 	&"battle_cancel": "Battle: Cancel", &"battle_confirm": "Battle: Confirm",
 	&"empower": "Battle: Empower", &"end_turn": "Battle: End Turn", &"pause": "Pause",
-	&"map": "Map", &"quick_save": "Quick save", &"quick_load": "Quick load",
-	&"tab_left": "Previous pocket", &"tab_right": "Next pocket",
-	&"focus_left": "Previous ally or tab", &"focus_right": "Next ally or tab",
+	&"map": "Map", &"quick_save": "Quick Save", &"quick_load": "Quick Load",
+	&"tab_left": "Previous Pocket", &"tab_right": "Next Pocket",
+	&"focus_left": "Previous Ally or Tab", &"focus_right": "Next Ally or Tab",
 }
 
 # -------------------------------------------------------------------------------------------------
@@ -273,7 +273,7 @@ func quality() -> int:
 	return Graphics.tier_of(graphics)
 
 # How far the dressing, the grass and the like are drawn, as a share of how far they are drawn
-# with Draw distance at High.
+# with Draw Distance at High.
 func draw_reach() -> float:
 	return Graphics.REACH[clampi(option(&"detail"), 0, Graphics.REACH.size() - 1)]
 
@@ -308,7 +308,7 @@ func apply_pacing() -> void:
 	Engine.max_fps = Graphics.CAPS[clampi(option(&"frame_cap"), 0, Graphics.CAPS.size() - 1)]
 	pass
 
-# Draws the 3D at the chosen number of lines whatever the screen (Render resolution, never more
+# Draws the 3D at the chosen number of lines whatever the screen (Render Resolution, never more
 # than the screen has), scaled up to it the chosen way (Upscaling), so a Retina or 4K display
 # costs what a 1080p one does; the interface keeps the screen's full resolution. A picture drawn
 # at the screen's own lines, or nearly, is not scaled at all. Edges are smoothed the way the

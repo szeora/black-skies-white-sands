@@ -423,7 +423,7 @@ func _show_entries() -> void:
 		var entry: MenuEntry = _listed[index]
 		if _strong(entry):
 			var form: Action = entry.action.empowered
-			card.fill(tr("%s, empowered") % tr(entry.title), form.price(_unit),
+			card.fill(tr("%s, Empowered") % tr(entry.title), form.price(_unit),
 					entry.action.empower_cost, form.aim_text(), form.summary(), entry.flavour)
 		else:
 			card.fill(entry.title, entry.action.price(_unit), 0, entry.aim, entry.does,

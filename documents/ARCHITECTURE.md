@@ -2700,8 +2700,13 @@ reusable, none of them a picture anyone painted:
   it stops, a ring where something joins it, nothing where it runs off an edge). It draws itself
   from its start (`draw_in()`), and can carry a larger star that rides to wherever the focus is
   (`ride_to()`), which is how a list's cursor travels instead of jumping: the spine beside the
-  pause overlay's list and beside the Party roster. `Widgets.section_head()` is a heading with
-  one running on from it. **A page stands on one**: the Party profile's horizon, which the
+  pause overlay's list and beside the Party roster. **A section's heading is a `SectionHead`**
+  (`interface/widgets/section_head.gd`): its name with a hairline running on from it, and room
+  of its own round it that the theme sets once for every page (`SectionHead`: 8 px under its
+  name and 24 over it, so a section reads as begun and not as one more line of the one before;
+  one that opens its column, `SectionHeadFirst`, takes none over it). A scene places one and
+  names it (`title`); a page that builds its own asks for `SectionHead.of()`. **A page stands
+  on one**: the Party profile's horizon, which the
   Character's name and cognomen rest on, the model stands across and the tags sit under, as the
   title's lettering is split at the world's own horizon. **A rule is exactly as wide as what
   stands under it** (Roberto, October 2026): a docked page says how wide its column is
@@ -2972,6 +2977,15 @@ the code and the data is the source language, and no translation ships yet. The 
 - **A control whose text is built from translated parts turns its own translation off**
   (`auto_translate_mode` Disabled): the sheet's rich text and an action card's, whose markup would
   otherwise be read as words, and the game's name on the title, which is a name.
+- **What names something is in title case; what says something is a sentence** (Roberto,
+  October 2026: "Motion and Control", as a commit's title reads). A heading, a setting, a button,
+  an action in the Controls list, a prompt's command ("Ride the Lift") and the name of a thing
+  capitalise every word but the connectors (articles, conjunctions, prepositions); a particle
+  that belongs to its verb is no connector ("Put On", "Take Off", "Walk Up"). A note, a status,
+  a line of the log and a description stay sentences, and so do the few words that say whom an
+  Action is aimed at ("One enemy"). `tests/strings.py` prints every short line that looks like
+  a name and is not in title case; one that is a sentence after all is listed in its
+  `STATEMENTS`.
 - **The string table** is `locale/messages.pot`, written by `python3 tests/strings.py` from the
   `tr()` calls, the constants of display text it lists (`DISPLAY_CONSTANTS`: the difficulties,
   the settings' names, the attributes, the glossary, and a constant that is one string, read whole

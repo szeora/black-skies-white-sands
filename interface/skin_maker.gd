@@ -65,6 +65,8 @@ const CHART_LINE: float = 0.16
 const CHART_FAINT: float = 0.06
 const CHART_STAR: float = 0.5
 const HAIRLINE: float = 0.4
+const SECTION_OVER: int = 24
+const SECTION_UNDER: int = 8
 const MOONS_SIZE: Vector2 = Vector2(48.0, 32.0)
 const MOON_ROUND: float = 12.0
 const MOONS_APART: float = 34.0
@@ -385,7 +387,8 @@ static func _choices(made: Theme, kit: Kit) -> void:
 # docked page's panel stands on beside the overlay), the plate a card is and the ledger down its
 # side, a frame round a picture, a chip, the log, a plate banded gold to say it can be aimed at or
 # is, and the veil dimming whatever a question stands over. The slant is kept for single lines:
-# buttons, bands, tags.
+# buttons, bands, tags. And the room a section's heading keeps round it (SectionHead): some under
+# its name and more over it, none over one that opens its column.
 static func _panels(made: Theme, kit: Kit) -> void:
 	for kind: StringName in [&"PanelContainer", &"Panel"]:
 		made.set_stylebox(&"panel", kind, _plate(kit, "ground", 16.0, 16.0, false))
@@ -414,6 +417,12 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	rule.thickness = 1
 	made.set_stylebox(&"separator", &"HSeparator", rule)
 	made.set_constant(&"separation", &"HSeparator", 16)
+	for kind: StringName in [&"SectionHead", &"SectionHeadFirst"]:
+		made.set_type_variation(kind, &"MarginContainer")
+		for side: StringName in [&"margin_left", &"margin_right"]:
+			made.set_constant(side, kind, 0)
+		made.set_constant(&"margin_top", kind, SECTION_OVER if kind == &"SectionHead" else 0)
+		made.set_constant(&"margin_bottom", kind, SECTION_UNDER)
 	pass
 
 # The bars: Life red on the ground's own well, a Nightmare's on a night band where it stands over

@@ -130,6 +130,11 @@ fiction as display text.
   barrier touches.
 - **Player text goes through `tr()`** (the template, before it is filled) and the string table is
   regenerated with `python3 tests/strings.py` when text changes; architecture §17b has the rules.
+- **What names something is in title case, as a commit's title is** ("Motion and Control",
+  "Keep Running after a Dash", "Put On"): headings, settings, buttons, actions, prompts'
+  commands, names of things. What says something (a note, a status, a description) is a
+  sentence. `tests/strings.py` lists the short lines that break it. A section's heading is a
+  `SectionHead`, which keeps its own room over and under it.
 - **The probe suite lives in `tests/probes/`** and runs with `tests/run.sh` (every probe, or the
   ones named); it registers each probe as the last autoload, runs it headless and restores
   `project.godot` even on failure. Run it after every change that matters, and add or extend a probe

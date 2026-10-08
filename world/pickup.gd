@@ -84,7 +84,7 @@ func cue() -> String:
 	if held[first] > 1:
 		called = "%s ×%d" % [called, held[first]]
 	if held.size() > 1:
-		return tr("Take %s and %d more") % [called, held.size() - 1]
+		return tr("Take %s and %d More") % [called, held.size() - 1]
 	return tr("Take %s") % called
 
 # Whether it can still be taken.

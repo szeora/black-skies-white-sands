@@ -222,7 +222,7 @@ func _check_pages() -> void:
 	await _frames(2)
 	var first_card: FlipCard = sheet.cards.get_child(0) as FlipCard
 	_expect(sheet.cards.get_child_count() >= 3 and first_card != null
-			and first_card.kind == "Race card" and not sheet.inspecting()
+			and first_card.kind == "Race Card" and not sheet.inspecting()
 			and first_card.focus_mode == Control.FOCUS_NONE and not first_card.turned(),
 			"the sheet opens on its cards, race, class and archetype, face up, the keys left on "
 			+ "the portraits: %d cards" % sheet.cards.get_child_count())
@@ -315,8 +315,8 @@ func _check_pages() -> void:
 			+ "feeds at its whole: %s" % ", ".join(figures))
 	var heads: PackedStringArray = []
 	for part: Node in sheet.abilities.get_children():
-		if part is HBoxContainer:
-			heads.append((part.get_child(0) as Label).text)
+		if part is SectionHead:
+			heads.append((part as SectionHead).shown())
 	_expect(not figures.has("Actions") and not figures.has("Passives")
 			and heads == PackedStringArray(["Passives", "Actions", "Skills"])
 			and sheet.abilities.get_child_count() > 6 and sheet.abilities.get_index() == 0
@@ -507,7 +507,7 @@ func _check_stores(run: SaveData) -> void:
 	ring_row.grab_focus()
 	await _frames(1)
 	_expect(stores.chosen() == ring_row.get_meta(&"item") and not stores.panel_shown()
-			and not get_tree().paused and _deed_named(stores, "Put on %s"
+			and not get_tree().paused and _deed_named(stores, "Put On %s"
 			% stores.shown().display_name) != null,
 			"the focus on its row shows it in the panel without stepping in or pausing")
 	var tier: Node = stores.facts.get_node_or_null(^"Tier")
@@ -561,7 +561,7 @@ func _check_stores(run: SaveData) -> void:
 	var aeron: Character = run.member(&"aeron")
 	stores.show_bearer(aeron)
 	await _frames(1)
-	var wear: Button = _deed_named(stores, "Put on Aeron")
+	var wear: Button = _deed_named(stores, "Put On Aeron")
 	var shown_slots: Node = stores.deeds.get_node_or_null(^"Slots")
 	_expect(wear != null and shown_slots != null
 			and shown_slots.get_child_count() == Character.RING_SLOTS
@@ -582,14 +582,14 @@ func _check_stores(run: SaveData) -> void:
 			and _row_named(stores, "Ring of Might").focus_mode == Control.FOCUS_NONE
 			and free_slot.get_node(free_slot.focus_neighbor_bottom) == cancel
 			and aeron.rings.size() == had,
-			"Put on asks which of the five slots: only they and the button, now Cancel, take "
+			"Put On asks which of the five slots: only they and the button, now Cancel, take "
 			+ "the keys, the focus on the first free one")
 	_press(&"cancel")
 	await _frames(2)
 	_expect(not stores._placing and stores.panel_shown() and aeron.rings.size() == had
-			and _deed_named(stores, "Put on Aeron") != null,
+			and _deed_named(stores, "Put On Aeron") != null,
 			"back gives the choosing up without leaving the panel")
-	_deed_named(stores, "Put on Aeron").pressed.emit()
+	_deed_named(stores, "Put On Aeron").pressed.emit()
 	await _frames(2)
 	(stores.deeds.get_node(^"Slots").get_child(had) as Button).pressed.emit()
 	await _frames(2)
@@ -598,16 +598,16 @@ func _check_stores(run: SaveData) -> void:
 			"and choosing an empty slot puts it on Aeron beside the ring he wore")
 	var worn: Button = _row_named(stores, "Ring of Might")
 	_expect(worn != null and (worn.find_child("Called", true, false) as Label).text.contains(
-			"worn by Aeron") and _deed_named(stores, "Take off Aeron") != null,
+			"worn by Aeron") and _deed_named(stores, "Take Off Aeron") != null,
 			"it stays listed, saying who wears it, and the panel offers to take it off")
 	var might: Item = aeron.rings.back()
-	_deed_named(stores, "Take off Aeron").pressed.emit()
+	_deed_named(stores, "Take Off Aeron").pressed.emit()
 	await _frames(1)
 	_expect(not aeron.rings.has(might) and run.inventory.holds(RING) > 0
 			and stores.find_children("*", "DialogueBust", true, false).is_empty(),
 			"and taking it off puts it back in the bag; no model stands in the panel")
 	var first_worn: Item = aeron.rings[0] if not aeron.rings.is_empty() else null
-	_deed_named(stores, "Put on Aeron").pressed.emit()
+	_deed_named(stores, "Put On Aeron").pressed.emit()
 	await _frames(2)
 	(stores.deeds.get_node(^"Slots").get_child(0) as Button).pressed.emit()
 	await _frames(2)
@@ -1070,12 +1070,25 @@ func _check_access(access: AccessPage) -> void:
 		if names.has(part.name):
 			names.append("twice: %s" % part.name)
 		names.append(part.name)
-		if part is HBoxContainer and part.get_child_count() == 2 and part.get_child(1) is Hairline:
-			heads.append((part.get_child(0) as Label).text)
-	_expect(heads == PackedStringArray(["Seeing", "Motion and control"])
+		if part is SectionHead:
+			heads.append((part as SectionHead).shown())
+	_expect(heads == PackedStringArray(["Seeing", "Motion and Control"])
 			and not " ".join(names).contains("twice"),
 			"its two sections each stand under a heading with a hairline running on from it, "
-			+ "and no two of its parts share a name: %s" % ", ".join(heads))
+			+ "in title case, and no two of its parts share a name: %s" % ", ".join(heads))
+	var column: Node = access.get_node(^"Frame")
+	var second: SectionHead = column.get_node(^"Moving") as SectionHead
+	var word: Rect2 = (second.find_child("Heading", true, false) as Control).get_global_rect()
+	var over: float = word.position.y \
+			- (column.get_child(second.get_index() - 1) as Control).get_global_rect().end.y
+	var under: float = (column.get_child(second.get_index() + 1) as Control) \
+			.get_global_rect().position.y - word.end.y
+	var first: SectionHead = column.get_node(^"Seeing") as SectionHead
+	_expect(over >= 32.0 and under >= 16.0 and over > under
+			and first.theme_type_variation == SectionHead.KIND_FIRST
+			and second.theme_type_variation == SectionHead.KIND,
+			"a heading stands off the line before it and, by less, off the one after, and one "
+			+ "that opens its column takes no room over it: %.0f over, %.0f under" % [over, under])
 	access.vision.item_selected.emit(Settings.Vision.DEUTERANOPIA)
 	await _frames(1)
 	var lens: ColorRect = Settings._vision
@@ -1103,7 +1116,7 @@ func _check_access(access: AccessPage) -> void:
 	access.switches[&"reduce_motion"].toggled.emit(false)
 	line.draw_in()
 	_expect(held_still and not Widgets.still and line.drawn() < 1.0,
-			"Reduce motion holds the interface still: a line that draws itself is whole at once "
+			"Reduce Motion holds the interface still: a line that draws itself is whole at once "
 			+ "while it is on, and draws from nothing again once it is off")
 	line.queue_free()
 	access.language.grab_focus()
@@ -1493,7 +1506,7 @@ func _check_hud() -> void:
 	var strong: ActionCard = hud.entries.get_child(pick) as ActionCard
 	var priced: String = " / ".join(strong.find_children("*", "Label", true, false).map(
 			func(line: Label) -> String: return line.text))
-	_expect(hud.empowering() and hud.empower.button_pressed and strong.title.contains("empowered")
+	_expect(hud.empowering() and hud.empower.button_pressed and strong.title.contains("Empowered")
 			and strong.essence_cost > 0 and strong.summary != plain
 			and (strong.find_child("Essence", true, false) as Pips).total == strong.essence_cost
 			and hud.empower.theme == Widgets.SAND,

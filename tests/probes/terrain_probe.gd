@@ -750,9 +750,9 @@ func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void
 	print("scatter round the forest in %.0f ms: %s, %d solid, %d in the desert" % [took, counts,
 			solid, desert])
 	_expect(desert == 0, "nothing but boulders is strewn over the white desert: %d" % desert)
-	_expect(counts.get("Stone pine", 0) + counts.get("Holm oak", 0) + counts.get("Olive", 0) > 50
+	_expect(counts.get("Stone Pine", 0) + counts.get("Holm Oak", 0) + counts.get("Olive", 0) > 50
 			and counts.get("Rosemary", 0) > 200 and counts.get("Maquis", 0) > 20
-			and counts.get("Pine roots", 0) + counts.get("Oak roots", 0) > 10
+			and counts.get("Pine Roots", 0) + counts.get("Oak Roots", 0) > 10
 			and astray.is_empty(), "the forest grows its trees, maquis, rosemary and roots, each "
 			+ "in its own region and out of the water: %s" % [astray.slice(0, 3)])
 	_expect(solid > 10, "the trunks round the leader are solid, on their own layer: %d" % solid)
@@ -764,7 +764,7 @@ func _check_scatter(world: Overworld, ground: Terrain, hero: PlayerBody) -> void
 	hero.global_position = ground.ground_at(BASIN)
 	scatter.follow(hero)
 	await _frames(2)
-	var boulders: PackedVector3Array = scatter.spots_of("White boulder")
+	var boulders: PackedVector3Array = scatter.spots_of("White Boulder")
 	var far: int = 0
 	for spot: Vector3 in scatter.spots_of("Boulder"):
 		if ground.region_at(spot.x, spot.z) < 0.8:
@@ -804,7 +804,7 @@ func _check_cell_threads(scatter: Scatter, ground: Terrain) -> void:
 func _check_distant_trees(scatter: Scatter, hero: PlayerBody) -> void:
 	var distant: DistantTrees = scatter.distant
 	distant.finish()
-	var trees: PackedStringArray = ["Stone pine", "Cypress", "Holm oak", "Olive"]
+	var trees: PackedStringArray = ["Stone Pine", "Cypress", "Holm Oak", "Olive"]
 	var wrong: PackedStringArray = []
 	var furthest: float = 0.0
 	var at: Vector2 = Vector2(hero.global_position.x, hero.global_position.z)
@@ -815,9 +815,9 @@ func _check_distant_trees(scatter: Scatter, hero: PlayerBody) -> void:
 		for spot: Vector2 in spots:
 			furthest = maxf(furthest, spot.distance_to(at))
 	var standing: Dictionary[Vector2i, bool] = {}
-	for spot: Vector2 in distant.spots_of("Holm oak"):
+	for spot: Vector2 in distant.spots_of("Holm Oak"):
 		standing[Vector2i((spot * 10.0).round())] = true
-	var near: PackedVector3Array = scatter.spots_of("Holm oak")
+	var near: PackedVector3Array = scatter.spots_of("Holm Oak")
 	var missing: int = 0
 	for spot: Vector3 in near:
 		missing += 0 if standing.has(Vector2i((Vector2(spot.x, spot.z) * 10.0).round())) else 1

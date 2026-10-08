@@ -64,7 +64,7 @@ tint = Color(0.4, 0.52, 0.64, 1)
 [node name="Forge" parent="Stations" instance=ExtResource("4_station")]
 transform = Transform3D(-0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, -0.7071, -7.78, 1.2, -7.78)
 kind = 1
-display_name = "Raise the tower"
+display_name = "Raise the Tower"
 tint = Color(0.64, 0.46, 0.34, 1)
 
 [node name="Berth" parent="Stations" instance=ExtResource("4_station")]

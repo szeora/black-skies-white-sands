@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://interface/saves/save_browser.gd" id="1_browser"]
 [ext_resource type="Script" path="res://interface/widgets/prompt_button.gd" id="2_prompt"]
 [ext_resource type="PackedScene" path="res://interface/widgets/confirm_box.tscn" id="3_confirm"]
-[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="4_line"]
+[ext_resource type="Script" path="res://interface/widgets/section_head.gd" id="9_head"]
 [ext_resource type="Script" path="res://interface/widgets/fit_line.gd" id="5_fit"]
 
 [node name="Saves" type="Control"]
@@ -28,23 +28,11 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Called" type="HBoxContainer" parent="Split/Left"]
+[node name="Called" type="MarginContainer" parent="Split/Left"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 16
-
-[node name="Heading" type="Label" parent="Split/Left/Called"]
-layout_mode = 2
-theme_type_variation = &"Heading"
-text = "Journeys"
-
-[node name="Rule" type="Control" parent="Split/Left/Called"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-script = ExtResource("4_line")
-start = 3
+script = ExtResource("9_head")
+title = "Journeys"
 
 [node name="JourneyScroll" type="ScrollContainer" parent="Split/Left"]
 layout_mode = 2

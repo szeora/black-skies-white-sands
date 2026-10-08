@@ -377,7 +377,7 @@ func _race_card(race: Race) -> FlipCard:
 	var back: PackedStringArray = []
 	for rule: Passive in race.passives:
 		back.append(_passive_text(rule))
-	return _card(tr("Race card"), tr(race.display_name), race.card_art, RACE_TINT,
+	return _card(tr("Race Card"), tr(race.display_name), race.card_art, RACE_TINT,
 			"\n\n".join(back))
 
 # A class's card: the attributes it adds and its two Skills.
@@ -385,7 +385,7 @@ func _class_card(kind: Vocation) -> FlipCard:
 	var back: PackedStringArray = [_gains(kind.modifiers)]
 	for skill: Action in kind.skills:
 		back.append(_action_text(skill))
-	return _card(tr("Class card"), tr(kind.display_name), kind.card_art, kind.tint,
+	return _card(tr("Class Card"), tr(kind.display_name), kind.card_art, kind.tint,
 			"\n\n".join(back))
 
 # An archetype's card: the attributes it adds, its Passive when it has one, and its Skill.
@@ -396,7 +396,7 @@ func _path_card(path: Archetype) -> FlipCard:
 	if path.skill != null:
 		back.append(_action_text(path.skill))
 	var tint: Color = path.vocation.tint if path.vocation != null else RACE_TINT
-	return _card(tr("Archetype card"), tr(path.display_name), path.card_art, tint,
+	return _card(tr("Archetype Card"), tr(path.display_name), path.card_art, tint,
 			"\n\n".join(back))
 
 # One card, filled.
@@ -433,7 +433,7 @@ func _build_abilities() -> void:
 	for index: int in range(parts.size()):
 		if parts[index].is_empty():
 			continue
-		abilities.add_child(Widgets.section_head(tr(ABILITY_HEADS[index])))
+		abilities.add_child(SectionHead.of(tr(ABILITY_HEADS[index])))
 		for one: Variant in parts[index]:
 			var text: RichTextLabel = RichTextLabel.new()
 			text.bbcode_enabled = true
@@ -499,7 +499,7 @@ func _build_levels() -> void:
 	var take: Button = Button.new()
 	take.custom_minimum_size = PICK_SIZE
 	take.focus_mode = Control.FOCUS_ALL
-	take.text = tr("Take level %d") % next
+	take.text = tr("Take Level %d") % next
 	take.disabled = _raise < 0 or (_shown.second_path_due() and _path == null) \
 			or (not picks.is_empty() and _pick == null)
 	take.pressed.connect(_on_taken)

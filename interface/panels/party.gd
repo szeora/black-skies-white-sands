@@ -74,7 +74,7 @@ func _row(one: Character) -> HBoxContainer:
 	var pip: Button = Button.new()
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.custom_minimum_size = Vector2(160.0, 48.0)
-	pip.text = tr("With you") if one.in_party else tr("At the tower")
+	pip.text = tr("With You") if one.in_party else tr("At the Tower")
 	pip.toggle_mode = true
 	pip.set_pressed_no_signal(one.in_party)
 	pip.disabled = one == _save_data.leader()

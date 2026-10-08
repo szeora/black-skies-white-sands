@@ -25,7 +25,7 @@ theme_override_constants/separation = 16
 [node name="Name" type="Label" parent="Frame/MasterRow"]
 custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
-text = "Master volume"
+text = "Master Volume"
 vertical_alignment = 1
 
 [node name="Master" type="HSlider" parent="Frame/MasterRow"]

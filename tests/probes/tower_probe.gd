@@ -187,7 +187,7 @@ func _check_forge(world: Overworld, tower: Tower) -> void:
 	var hero: PlayerBody = world.player
 	var forge: TowerStation = tower.stations.get_node("Forge") as TowerStation
 	await _stand(hero, forge.global_position)
-	_expect(world.hud.prompt_text().contains("Raise the tower"),
+	_expect(world.hud.prompt_text().contains("Raise the Tower"),
 			"the forge prompts: '%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
 	await _frames(2)
@@ -241,7 +241,7 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	world.party_panel.changed.emit()
 	await _stand(hero, tower.spot_on(0, Vector2.ZERO))
 	await _frames(240)
-	_expect(world.hud.prompt_text().contains("Ride the lift"),
+	_expect(world.hud.prompt_text().contains("Ride the Lift"),
 			"standing on the lift offers a ride: '%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
 	await _frames(2)
@@ -315,7 +315,7 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	tower.send_lift(0)
 	await _await_lift(tower)
 	await _frames(6)
-	_expect(world.hud.prompt_text().contains("Call the lift"),
+	_expect(world.hud.prompt_text().contains("Call the Lift"),
 			"by the lever beside the shaft's doorway on another floor, the lift can be called: "
 			+ "'%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
@@ -354,8 +354,8 @@ func _check_lift_talk(world: Overworld, tower: Tower) -> void:
 	await _frames(2)
 	var talk: Conversation = world.conversation
 	var caption: String = talk.passing.text
-	var lift_lines: bool = talk.talk != null and talk.talk.display_name.contains("lift talk")
-	_expect(facing_in == world.followers.walkers().size() and offer.contains("small talk"),
+	var lift_lines: bool = talk.talk != null and talk.talk.display_name.contains("Lift Talk")
+	_expect(facing_in == world.followers.walkers().size() and offer.contains("Small Talk"),
 			"riding the lift, the party lingers at its seats facing in, and offers small talk: "
 			+ "%d facing in, '%s'" % [facing_in, offer])
 	_expect(talk.active() and lift_lines and talk.ride.visible and caption.contains(

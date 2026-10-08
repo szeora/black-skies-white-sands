@@ -95,7 +95,7 @@ func _smith_rows() -> void:
 		if cost < 0:
 			rows.add_child(_line(tr("%s    at its highest tier") % label))
 			continue
-		var pip: HBoxContainer = _row(label, tr("Raise a tier: %d Sora") % cost, func() -> void:
+		var pip: HBoxContainer = _row(label, tr("Raise a Tier: %d Sora") % cost, func() -> void:
 				AudioManager.play_press(&"equip" if _save_data.raise_ring(item) else &"refuse")
 				_refresh())
 		(pip.get_child(1) as Button).disabled = _save_data.inventory.currency < cost

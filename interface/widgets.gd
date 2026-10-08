@@ -151,22 +151,6 @@ static func keyword_code(word: String, shade: Color) -> String:
 static func greyscale() -> ShaderMaterial:
 	return GREYSCALE
 
-# The head of a section of a page: its name, already in the player's language, and a hairline
-# running on from it to the section's far side, in place of a box round what follows.
-static func section_head(named: String) -> HBoxContainer:
-	var head: HBoxContainer = HBoxContainer.new()
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_theme_constant_override(&"separation", 16)
-	var title: Label = Widgets.text_in(named, &"Heading")
-	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	head.add_child(title)
-	var rule: Hairline = Hairline.new()
-	rule.start = Hairline.End.RING
-	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(rule)
-	return head
-
 # One fact set as a figure: a small spaced word in capitals, already in the player's language,
 # over the figure it names, and under the figure a stroke of a colour when the fact has one that
 # means something (a pool's, the Sora's).
