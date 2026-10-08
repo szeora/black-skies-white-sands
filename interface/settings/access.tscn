@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://interface/settings/access.gd" id="1_access"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="2_line"]
 
 [node name="Access" type="Control"]
 layout_mode = 3
@@ -20,10 +21,23 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 theme_override_constants/separation = 12
 
-[node name="Seeing" type="Label" parent="Frame"]
+[node name="Seeing" type="HBoxContainer" parent="Frame"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Heading" type="Label" parent="Frame/Seeing"]
 layout_mode = 2
 theme_type_variation = &"Heading"
 text = "Seeing"
+
+[node name="Rule" type="Control" parent="Frame/Seeing"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("2_line")
+start = 3
 
 [node name="LanguageRow" type="HBoxContainer" parent="Frame"]
 layout_mode = 2
@@ -84,10 +98,23 @@ layout_mode = 2
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Motion" type="Label" parent="Frame"]
+[node name="Moving" type="HBoxContainer" parent="Frame"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Heading" type="Label" parent="Frame/Moving"]
 layout_mode = 2
 theme_type_variation = &"Heading"
 text = "Motion and control"
+
+[node name="Rule" type="Control" parent="Frame/Moving"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("2_line")
+start = 3
 
 [node name="Shake" type="CheckButton" parent="Frame"]
 unique_name_in_owner = true
@@ -99,7 +126,7 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Hit stop"
 
-[node name="Motion" type="CheckButton" parent="Frame"]
+[node name="Calm" type="CheckButton" parent="Frame"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Reduce motion"

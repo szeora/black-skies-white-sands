@@ -33,7 +33,7 @@ const NOTES: Dictionary[StringName, String] = {
 @onready var share: Label = %Share
 @onready var note: Label = %Note
 @onready var switches: Dictionary[StringName, CheckButton] = {
-	&"screen_shake": %Shake, &"hit_stop": %Stop, &"reduce_motion": %Motion,
+	&"screen_shake": %Shake, &"hit_stop": %Stop, &"reduce_motion": %Calm,
 	&"keep_running": %Running, &"invert_turn": %Turn, &"invert_tilt": %Tilt,
 }
 

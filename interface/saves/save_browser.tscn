@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://interface/saves/save_browser.gd" id="1_browser"]
 [ext_resource type="Script" path="res://interface/widgets/prompt_button.gd" id="2_prompt"]
 [ext_resource type="PackedScene" path="res://interface/widgets/confirm_box.tscn" id="3_confirm"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="4_line"]
+[ext_resource type="Script" path="res://interface/widgets/fit_line.gd" id="5_fit"]
 
 [node name="Saves" type="Control"]
 layout_mode = 3
@@ -26,10 +28,23 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Called" type="Label" parent="Split/Left"]
+[node name="Called" type="HBoxContainer" parent="Split/Left"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Heading" type="Label" parent="Split/Left/Called"]
 layout_mode = 2
 theme_type_variation = &"Heading"
 text = "Journeys"
+
+[node name="Rule" type="Control" parent="Split/Left/Called"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_line")
+start = 3
 
 [node name="JourneyScroll" type="ScrollContainer" parent="Split/Left"]
 layout_mode = 2
@@ -49,11 +64,36 @@ size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Heading" type="Label" parent="Split/Right"]
+[node name="Masthead" type="VBoxContainer" parent="Split/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -4
+
+[node name="Place" type="Label" parent="Split/Right/Masthead"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
-theme_type_variation = &"Heading"
+theme_type_variation = &"Kicker"
+uppercase = true
+
+[node name="Leader" type="Control" parent="Split/Right/Masthead"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+script = ExtResource("5_fit")
+style = &"Signature"
+least = 32
+most = 56
+stands = true
+
+[node name="Standing" type="Label" parent="Split/Right/Masthead"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Kicker"
+uppercase = true
 
 [node name="SaveScroll" type="ScrollContainer" parent="Split/Right"]
 layout_mode = 2

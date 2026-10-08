@@ -973,6 +973,17 @@ func _check_saves(system: SystemTab) -> void:
 	_expect(row.has_focus() and called.text.begins_with("Save")
 			and not listed[0].place.is_empty() and called.text.contains(listed[0].place),
 			"the new save takes the focus, named with where the party stands: %s" % called.text)
+	var run: SaveData = GameState.save_data
+	_expect(browser.masthead.visible and browser.place.text == listed[0].place
+			and browser.leader_line.words == run.leader().display_name
+			and browser.leader_line.style == &"Signature"
+			and browser.standing.text == "Level %d    %s    %s" % [run.party_level(),
+			SaveData.MODES[run.difficulty], Widgets.time_played(listed[0].play_time)]
+			and system.get_viewport().get_visible_rect().has_point(
+			PauseMenu.page_chart.global_position) and PauseMenu.page_chart.visible,
+			"the journey is named over its saves the way the overlay names it, where it stands, "
+			+ "its Dreamer and how far it has come, the night's chart in the page's corner: %s, "
+			% browser.place.text + "%s, %s" % [browser.leader_line.words, browser.standing.text])
 	browser._delete_focused()
 	await _frames(1)
 	_expect(browser.confirm.visible and browser.confirm.refuse.has_focus(),
@@ -1029,6 +1040,18 @@ func _check_access(access: AccessPage) -> void:
 			+ "language without one refused")
 	if access == null:
 		return
+	var heads: PackedStringArray = []
+	var names: PackedStringArray = []
+	for part: Node in access.get_node(^"Frame").get_children():
+		if names.has(part.name):
+			names.append("twice: %s" % part.name)
+		names.append(part.name)
+		if part is HBoxContainer and part.get_child_count() == 2 and part.get_child(1) is Hairline:
+			heads.append((part.get_child(0) as Label).text)
+	_expect(heads == PackedStringArray(["Seeing", "Motion and control"])
+			and not " ".join(names).contains("twice"),
+			"its two sections each stand under a heading with a hairline running on from it, "
+			+ "and no two of its parts share a name: %s" % ", ".join(heads))
 	access.vision.item_selected.emit(Settings.Vision.DEUTERANOPIA)
 	await _frames(1)
 	var lens: ColorRect = Settings._vision
@@ -1142,7 +1165,8 @@ func _check_quit_and_map() -> void:
 	_press(&"map")
 	await _frames(2)
 	_expect(PauseMenu.current() != null and PauseMenu.current().key == &"map"
-			and get_tree().paused, "the map key opens the Map straight from the world")
+			and get_tree().paused and not PauseMenu.page_chart.visible,
+			"the map key opens the Map straight from the world, with no chart over the map")
 	_press(&"map")
 	await _frames(2)
 	_expect(not PauseMenu.active and not get_tree().paused, "and closes it again")

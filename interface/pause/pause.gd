@@ -6,15 +6,17 @@ extends CanvasLayer
 # corner map and the Sora standing over it (WorldHud). The dark is drawn on: the night's chart
 # stands behind the list (SkyChart), whose journey is named above it (where the party stands,
 # who leads it, how far it has come), and a star rides the spine beside the list to the choice
-# in focus (Hairline). A docked page (Party, Inventory, Journal)
-# takes the overlay's left side in place of the list, the world running on; only its right
-# panel, opened from it, pauses the game and covers the right side (`covered`), where the map and
-# the Sora step aside. The Map and System pages cover the screen whole and pause it; the map key
-# opens the Map from anywhere and closes it again. The rule under a page's name is as wide as what
-# stands under it: a docked page's column (MenuTab.column_wide()), a whole page's width between
-# its margins. Back steps out one layer at a time; pause closes
-# it all from anywhere. The settings window opens over any of it. The quick save and quick load
-# keys answer here too, the menu open or not, and a line at the top says what they did.
+# in focus (Hairline). A docked page (Party, Inventory, Journal) takes the overlay's left side in
+# place of the list, the world running on; only its right panel, opened from it, pauses the game
+# and covers the right side (`covered`), where the map and the Sora step aside. The Map and
+# System pages cover the screen whole and pause it; the map key opens the Map from anywhere and
+# closes it again. Behind the System page the night's chart stands cropped into the corner below
+# and right of everything on it (`%PageChart`), so the page's black is never empty; the Map has
+# the world's own picture. The rule under a page's name is as wide as what stands under it: a
+# docked page's column (MenuTab.column_wide()), a whole page's width between its margins. Back
+# steps out one layer at a time; pause closes it all from anywhere. The settings window opens
+# over any of it. The quick save and quick load keys answer here too, the menu open or not, and a
+# line at the top says what they did.
 
 # =================================================================================================
 # ELEMENTS
@@ -61,6 +63,7 @@ const LINE_GAP: int = 3
 @onready var chart: SkyChart = %Chart
 @onready var dock_rule: Hairline = %DockRule
 @onready var page_rule: Hairline = %PageRule
+@onready var page_chart: SkyChart = %PageChart
 
 var active: bool = false
 var layer_shown: Layer = Layer.CLOSED
@@ -116,6 +119,7 @@ func open_page(key: StringName) -> void:
 	_hold(true)
 	covered.emit(true)
 	_show_tab(wanted.key)
+	page_chart.visible = wanted.key == HOME_PAGE
 	page_rule.size.x = root.size.x - page_rule.position.x * 2.0
 	page_rule.draw_in()
 	pass

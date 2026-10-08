@@ -61,7 +61,7 @@ msgstr ""
 msgid "%d of the party fell"
 msgstr ""
 
-#: interface/saves/save_browser.gd:150
+#: interface/saves/save_browser.gd:157
 msgid "%d saves"
 msgstr ""
 
@@ -201,7 +201,7 @@ msgstr ""
 msgid ", and a second Archetype"
 msgstr ""
 
-#: interface/saves/save_browser.gd:149
+#: interface/saves/save_browser.gd:156
 msgid "1 save"
 msgstr ""
 
@@ -233,11 +233,11 @@ msgstr ""
 msgid "864 lines"
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "A battle cannot be saved or left. Finish it first."
 msgstr ""
 
-#: interface/pause/pause.gd:478
+#: interface/pause/pause.gd:482
 msgid "A battle cannot be saved."
 msgstr ""
 
@@ -357,7 +357,7 @@ msgstr ""
 msgid "Absolve"
 msgstr ""
 
-#: interface/settings/access.tscn:12
+#: interface/settings/access.tscn:13
 msgid "Accessibility"
 msgstr ""
 
@@ -445,11 +445,11 @@ msgstr ""
 msgid "Antialiasing"
 msgstr ""
 
-#: interface/saves/save_browser.gd:332
+#: interface/saves/save_browser.gd:355
 msgid "Anything since your last save is lost."
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Apr"
 msgstr ""
 
@@ -485,7 +485,7 @@ msgstr ""
 msgid "At the tower"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Aug"
 msgstr ""
 
@@ -501,7 +501,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:82 interface/panels/new_game.tscn:74 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:304
+#: core/settings.gd:82 interface/panels/new_game.tscn:74 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:327
 msgid "Back"
 msgstr ""
 
@@ -821,7 +821,7 @@ msgstr ""
 msgid "Colossus"
 msgstr ""
 
-#: interface/settings/access.tscn:45
+#: interface/settings/access.tscn:59
 msgid "Colour vision"
 msgstr ""
 
@@ -845,7 +845,7 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
-#: interface/settings/access.tscn:61
+#: interface/settings/access.tscn:75
 msgid "Correction strength"
 msgstr ""
 
@@ -1025,7 +1025,7 @@ msgstr ""
 msgid "Deals {damage} damage."
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Dec"
 msgstr ""
 
@@ -1033,15 +1033,15 @@ msgstr ""
 msgid "Defeat"
 msgstr ""
 
-#: interface/saves/save_browser.gd:303 interface/saves/save_browser.gd:361 interface/saves/save_browser.gd:365
+#: interface/saves/save_browser.gd:326 interface/saves/save_browser.gd:384 interface/saves/save_browser.gd:388
 msgid "Delete"
 msgstr ""
 
-#: interface/saves/save_browser.gd:361
+#: interface/saves/save_browser.gd:384
 msgid "Delete this save?"
 msgstr ""
 
-#: interface/saves/save_browser.gd:364
+#: interface/saves/save_browser.gd:387
 msgid "Delete this whole journey?"
 msgstr ""
 
@@ -1237,7 +1237,7 @@ msgstr ""
 msgid "Every enemy is caught in the blast and set alight."
 msgstr ""
 
-#: interface/saves/save_browser.gd:364
+#: interface/saves/save_browser.gd:387
 msgid "Every one of its saves is lost."
 msgstr ""
 
@@ -1293,7 +1293,7 @@ msgstr ""
 msgid "Familiar"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Feb"
 msgstr ""
 
@@ -1465,7 +1465,7 @@ msgstr ""
 msgid "High"
 msgstr ""
 
-#: interface/settings/access.tscn:92
+#: interface/settings/access.tscn:119
 msgid "Hit stop"
 msgstr ""
 
@@ -1585,15 +1585,15 @@ msgstr ""
 msgid "Inventory"
 msgstr ""
 
-#: interface/settings/access.tscn:107
+#: interface/settings/access.tscn:134
 msgid "Invert camera left and right"
 msgstr ""
 
-#: interface/settings/access.tscn:112
+#: interface/settings/access.tscn:139
 msgid "Invert camera up and down"
 msgstr ""
 
-#: interface/saves/save_browser.gd:361
+#: interface/saves/save_browser.gd:384
 msgid "It cannot be brought back."
 msgstr ""
 
@@ -1605,15 +1605,15 @@ msgstr ""
 msgid "It snaps at whoever moves against its pack."
 msgstr ""
 
-#: interface/pause/pause.gd:469
+#: interface/pause/pause.gd:473
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:468
+#: interface/pause/pause.gd:472
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:467
+#: interface/pause/pause.gd:471
 msgid "It was saved moments ago."
 msgstr ""
 
@@ -1645,7 +1645,7 @@ msgstr ""
 msgid "Its next Action this turn costs a Power less for each level."
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Jan"
 msgstr ""
 
@@ -1661,11 +1661,11 @@ msgstr ""
 msgid "Journal"
 msgstr ""
 
-#: interface/saves/save_browser.tscn:32
+#: interface/saves/save_browser.tscn:39
 msgid "Journeys"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Jul"
 msgstr ""
 
@@ -1673,7 +1673,7 @@ msgstr ""
 msgid "Jump"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Jun"
 msgstr ""
 
@@ -1681,7 +1681,7 @@ msgstr ""
 msgid "Just making conversation."
 msgstr ""
 
-#: interface/settings/access.tscn:102
+#: interface/settings/access.tscn:129
 msgid "Keep running after a dash"
 msgstr ""
 
@@ -1701,11 +1701,11 @@ msgstr ""
 msgid "Knight"
 msgstr ""
 
-#: interface/settings/access.tscn:35
+#: interface/settings/access.tscn:49
 msgid "Language"
 msgstr ""
 
-#: interface/saves/save_browser.gd:154
+#: interface/saves/save_browser.gd:161
 msgid "Last played %s"
 msgstr ""
 
@@ -1725,11 +1725,11 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: interface/saves/save_browser.gd:145 interface/saves/save_browser.gd:224
+#: interface/saves/save_browser.gd:152 interface/saves/save_browser.gd:247
 msgid "Level %d    %s"
 msgstr ""
 
-#: interface/pause/pause.gd:437 interface/saves/save_browser.gd:151
+#: interface/pause/pause.gd:441 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
 msgid "Level %d    %s    %s"
 msgstr ""
 
@@ -1769,7 +1769,7 @@ msgstr ""
 msgid "Llewyrch"
 msgstr ""
 
-#: interface/saves/save_browser.gd:302 interface/saves/save_browser.gd:333
+#: interface/saves/save_browser.gd:325 interface/saves/save_browser.gd:356
 msgid "Load"
 msgstr ""
 
@@ -1777,7 +1777,7 @@ msgstr ""
 msgid "Load Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:332
+#: interface/saves/save_browser.gd:355
 msgid "Load this save?"
 msgstr ""
 
@@ -1845,7 +1845,7 @@ msgstr ""
 msgid "Maquis"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Mar"
 msgstr ""
 
@@ -1865,7 +1865,7 @@ msgstr ""
 msgid "Master volume"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "May"
 msgstr ""
 
@@ -1937,7 +1937,7 @@ msgstr ""
 msgid "Mora"
 msgstr ""
 
-#: interface/settings/access.tscn:82
+#: interface/settings/access.tscn:101
 msgid "Motion and control"
 msgstr ""
 
@@ -1997,7 +1997,7 @@ msgstr ""
 msgid "New Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:191
+#: interface/saves/save_browser.gd:196
 msgid "New Save"
 msgstr ""
 
@@ -2029,7 +2029,7 @@ msgstr ""
 msgid "Not enough Power — %d of %d"
 msgstr ""
 
-#: interface/saves/save_browser.gd:146
+#: interface/saves/save_browser.gd:153
 msgid "Not saved yet"
 msgstr ""
 
@@ -2069,7 +2069,7 @@ msgstr ""
 msgid "Nothing to do with it here"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Nov"
 msgstr ""
 
@@ -2081,7 +2081,7 @@ msgstr ""
 msgid "Oak roots"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Oct"
 msgstr ""
 
@@ -2181,7 +2181,7 @@ msgstr ""
 msgid "Pandemonica"
 msgstr ""
 
-#: interface/pause/pause.gd:511 interface/pause/tabs/sheet.tscn:21
+#: interface/pause/pause.gd:515 interface/pause/tabs/sheet.tscn:21
 msgid "Party"
 msgstr ""
 
@@ -2565,7 +2565,7 @@ msgstr ""
 msgid "Quick load"
 msgstr ""
 
-#: interface/pause/pause.gd:498
+#: interface/pause/pause.gd:502
 msgid "Quick loaded."
 msgstr ""
 
@@ -2573,7 +2573,7 @@ msgstr ""
 msgid "Quick save"
 msgstr ""
 
-#: interface/pause/pause.gd:482
+#: interface/pause/pause.gd:486
 msgid "Quick saved."
 msgstr ""
 
@@ -2581,23 +2581,23 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:454
+#: interface/pause/pause.gd:458
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:392
+#: interface/pause/pause.gd:396
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:391 interface/pause/pause.gd:454
+#: interface/pause/pause.gd:395 interface/pause/pause.gd:458
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:453
+#: interface/pause/pause.gd:457
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:453
+#: interface/pause/pause.gd:457
 msgid "Quit to the title?"
 msgstr ""
 
@@ -2633,7 +2633,7 @@ msgstr ""
 msgid "Red lines answer to the same input in the same place: one press would do both."
 msgstr ""
 
-#: interface/settings/access.tscn:97
+#: interface/settings/access.tscn:124
 msgid "Reduce motion"
 msgstr ""
 
@@ -2793,11 +2793,11 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: interface/saves/save_browser.gd:314
+#: interface/saves/save_browser.gd:337
 msgid "Save failed."
 msgstr ""
 
-#: interface/saves/save_browser.gd:320
+#: interface/saves/save_browser.gd:343
 msgid "Saved."
 msgstr ""
 
@@ -2813,7 +2813,7 @@ msgstr ""
 msgid "Scars"
 msgstr ""
 
-#: interface/settings/access.tscn:87
+#: interface/settings/access.tscn:113
 msgid "Screen shake"
 msgstr ""
 
@@ -2833,7 +2833,7 @@ msgstr ""
 msgid "Second Floor"
 msgstr ""
 
-#: interface/settings/access.tscn:26
+#: interface/settings/access.tscn:32
 msgid "Seeing"
 msgstr ""
 
@@ -2841,7 +2841,7 @@ msgstr ""
 msgid "Sentinel"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Sep"
 msgstr ""
 
@@ -2941,7 +2941,7 @@ msgstr ""
 msgid "Someone"
 msgstr ""
 
-#: interface/saves/save_browser.gd:223
+#: interface/saves/save_browser.gd:246
 msgid "Somewhere"
 msgstr ""
 
@@ -3109,7 +3109,7 @@ msgstr ""
 msgid "Texture filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:341 interface/screens/title.gd:389
+#: interface/saves/save_browser.gd:364 interface/screens/title.gd:389
 msgid "That save could not be read."
 msgstr ""
 
@@ -3181,11 +3181,11 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:479
+#: interface/pause/pause.gd:483
 msgid "The journey cannot be saved here."
 msgstr ""
 
-#: interface/saves/save_browser.gd:153
+#: interface/saves/save_browser.gd:160
 msgid "The journey is over"
 msgstr ""
 
@@ -3257,7 +3257,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:495
+#: interface/pause/pause.gd:499
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -3273,11 +3273,11 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:463
+#: interface/pause/pause.gd:467
 msgid "This journey has not been saved yet."
 msgstr ""
 
-#: interface/saves/save_browser.gd:28
+#: interface/saves/save_browser.gd:30
 msgid "This journey is over. Its saves no longer load."
 msgstr ""
 
@@ -3285,7 +3285,7 @@ msgstr ""
 msgid "This ride gets longer every time, I swear."
 msgstr ""
 
-#: interface/saves/save_browser.gd:225
+#: interface/saves/save_browser.gd:248
 msgid "This save could not be read"
 msgstr ""
 
@@ -3681,7 +3681,7 @@ msgstr ""
 msgid "cleansed"
 msgstr ""
 
-#: interface/pause/pause.gd:365
+#: interface/pause/pause.gd:369
 msgid "closes"
 msgstr ""
 
@@ -3693,7 +3693,7 @@ msgstr ""
 msgid "gains"
 msgstr ""
 
-#: interface/pause/pause.gd:311 interface/pause/pause.gd:578
+#: interface/pause/pause.gd:315 interface/pause/pause.gd:582
 msgid "goes back"
 msgstr ""
 
@@ -3717,7 +3717,7 @@ msgstr ""
 msgid "no pins yet"
 msgstr ""
 
-#: core/save_manager.gd:286 core/save_manager.gd:291 interface/saves/save_browser.gd:144
+#: core/save_manager.gd:286 core/save_manager.gd:291 interface/saves/save_browser.gd:151
 msgid "nobody"
 msgstr ""
 
@@ -3729,7 +3729,7 @@ msgstr ""
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:280
+#: interface/pause/pause.gd:284
 msgid "opens"
 msgstr ""
 
