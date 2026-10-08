@@ -43,6 +43,11 @@ place.
   where every placeholder ends up in the last literal, or put the whole string in brackets before
   the `%`. `scripts/audit.sh` reports the ones it can see.
 
+- **Two sibling nodes with the same name in a hand-written `.tscn` both load, without a word.**
+  A switch added as `[node name="Motion" parent="Frame"]` beside a heading of the same name: the
+  scene instanced both, `%Motion` found the switch, and the heading quietly stopped showing in
+  the game. Name every node for its own role, and keep `scripts/audit.sh`, which reports a second
+  node at a path already declared.
 - **A helper named `_set`, `_get` or `_notification` is taken for `Object`'s own virtual** and
   fails to parse over its signature ("the function signature doesn't match the parent"). Name a
   private helper for what it does (`_wear`, `_try`), never after a verb the engine owns.

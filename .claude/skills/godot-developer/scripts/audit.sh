@@ -83,7 +83,7 @@ print('\n'.join(bad) if bad else 'clean')
 raise SystemExit(1 if bad else 0)
 PY3
 
-note "scene parent paths that name no declared node"
+note "scene parent paths that name no declared node, and siblings that share a name"
 python3 - <<'PY2' || status=1
 import io, os, re
 
@@ -102,7 +102,11 @@ for root_dir, dirs, files in os.walk('.'):
             if not found:
                 continue
             leaf, parent = found.group(1), found.group(2)
-            declared.add(leaf if parent in (None, '.') else '%s/%s' % (parent, leaf))
+            whole = leaf if parent in (None, '.') else '%s/%s' % (parent, leaf)
+            if whole in declared and parent is not None:
+                bad.append('%s:%d a second node at "%s": two siblings share the name %s'
+                        % (path, index, whole, leaf))
+            declared.add(whole)
             rows.append((index, leaf, parent))
         for index, leaf, parent in rows:
             if parent not in (None, '.') and parent not in declared:

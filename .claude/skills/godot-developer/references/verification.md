@@ -126,6 +126,16 @@ shaders settle, then save. On macOS the file lands in
 
 Check anything anchored or font-measured at **two different window sizes**.
 
+**Wait out time as well as frames before a shot.** On a fast display forty-five frames pass
+before a half-second tween ends, and a line that draws itself was shot half drawn; await a timer
+as long as the longest reveal after the frames.
+
+**Where a 3D figure leaves room on a page can be measured.** A SubViewport's texture
+(`get_image()`) carries the figure's alpha: sample it on a grid in the window's coordinates,
+through every pose and model the page can show, and print the union as text (a digit a cell for
+how many cover it). A constellation's sky was set from that map in one go, after a strip beside
+the figure, chosen from one pose, failed: the other poses reached 60 to 304 px further in.
+
 **Shooting a scene through a temporary look probe**: register it as the last autoload in a copy
 step that restores `project.godot` on exit (a shell `trap`), run windowed with `--resolution`,
 have the probe drive the scene (change it, open a page, inject an `InputEventKey` to pass a

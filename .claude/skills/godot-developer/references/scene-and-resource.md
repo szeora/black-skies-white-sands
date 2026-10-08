@@ -181,6 +181,15 @@ after_order = NodePath("../Busy")
   inside the sort is stable so long as the fit is worked out from every child, shown or hidden.
   Fit in steps before hiding anything: smaller icons, then a shorter form, then the count. Pin
   it with a probe that loads the worst case and checks the size did not change.
+- **A `Label` is never lower than its face's line**, so a row that must stay a few pixels high
+  (a pool's line of pips with its figure, sixteen pixels, four of them in a fixed card) cannot
+  hold one. Draw the figure with `draw_string()` from `_draw()` and report the row's own height
+  from `_get_minimum_size()`; the font and its size still come from the theme.
+- **Set a name to a width, not a size.** A second line under a name (a cognomen, the name of an
+  item beside its picture) reads as one block with it when it is drawn at whatever size makes it
+  as wide as asked, between a least and a most size: work the size out from the string's width
+  at the largest size, draw it, and keep the height of the largest size so nothing around it
+  moves. Refit it when its room is laid out, since the first paint comes before any size.
 - **A widget that draws itself takes its inks from the Theme too.** `Theme.set_color()` (and
   the other setters) accept any type name, so the theme generator can declare
   `Hairline.line` or `SkyChart.star` beside the built-in types, and the widget asks for them
