@@ -15,6 +15,7 @@ docked = true
 keeps_panel = true
 
 [node name="Kept" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchor_bottom = 1.0
 offset_left = 96.0

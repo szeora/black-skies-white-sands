@@ -182,7 +182,13 @@ func _check_pages() -> void:
 			and PauseMenu.choices.get_child(0).has_focus(),
 			"going back from the Party page returns to the overlay, on Party, and unpauses")
 	PauseMenu.open_page(&"party")
-	await _frames(1)
+	await _frames(2)
+	var first_row: Control = sheet.rows.get_child(0) as Control
+	_expect(is_equal_approx(PauseMenu.dock_rule.size.x, sheet.roster.size.x)
+			and is_equal_approx(sheet.roster.size.x, first_row.get_combined_minimum_size().x),
+			"the rule under the Party page's name is as wide as the four portraits under it: "
+			+ "%.0f over %.0f" % [PauseMenu.dock_rule.size.x,
+			first_row.get_combined_minimum_size().x])
 	_expect(PauseMenu.docking() and not PauseMenu.paging() and not get_tree().paused
 			and not PauseMenu.choices.visible and PauseMenu.dock_heading.text == "Party"
 			and not sheet.panel_shown() and sheet.panel.visible and sheet.profile.visible
@@ -392,6 +398,13 @@ func _check_stores(run: SaveData) -> void:
 	_expect(PauseMenu.dock_heading.text == "Inventory" and PauseMenu.docking()
 			and not get_tree().paused and not stores.panel_shown() and stores.panel.visible,
 			"the Inventory opens on the overlay's left, the world running on, its panel up")
+	await _frames(2)
+	var rule: Hairline = PauseMenu.dock_rule
+	_expect(rule.visible and is_equal_approx(rule.size.x, stores.kept.size.x)
+			and rule.size.x >= stores.tabs.size.x - 0.5
+			and is_equal_approx(rule.global_position.x, stores.kept.global_position.x),
+			"the rule under its name is as wide as the pockets and the list under it: %.0f over "
+			% rule.size.x + "%.0f, the pockets %.0f" % [stores.kept.size.x, stores.tabs.size.x])
 	var pocket: InventoryTab.Filter = stores.filter
 	_press(&"tab_right")
 	await _frames(2)
@@ -696,6 +709,12 @@ func _check_system() -> void:
 	_expect(system.strip.count() == 5 and named[0] == "Saves" and named[-1] == "Accessibility"
 			and not named.has("Leave"),
 			"System keeps a pocket for each thing, quitting no longer among them: %s" % named)
+	var page_rule: Hairline = PauseMenu.page_rule
+	_expect(is_equal_approx(page_rule.size.x, system.size.x)
+			and is_equal_approx(page_rule.global_position.x, system.global_position.x),
+			"the rule under a whole page's name runs as wide as the page under it: %.0f from "
+			% page_rule.size.x + "%.0f, the page %.0f from %.0f" % [page_rule.global_position.x,
+			system.size.x, system.global_position.x])
 	await _check_saves(system)
 	await _check_tab_row(system)
 	system.cycle(2)

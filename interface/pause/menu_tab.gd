@@ -46,3 +46,8 @@ func close_panel() -> void:
 # Whether the keys are in the right panel.
 func panel_shown() -> bool:
 	return false
+
+# How wide what a docked page stands under its name is, on the overlay's left, in pixels: the
+# rule under the name is drawn exactly as wide (a rule is never narrower than what it heads).
+func column_wide() -> float:
+	return 0.0

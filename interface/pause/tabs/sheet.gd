@@ -42,6 +42,7 @@ const FEEDS: Dictionary[Attributes.Kind, String] = {
 
 # -------------------------------------------------------------------------------------------------
 
+@onready var roster: VBoxContainer = %Roster
 @onready var lead: Button = %Lead
 @onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
@@ -167,6 +168,10 @@ func close_panel() -> void:
 # Whether the keys are in the panel, on the deck.
 func panel_shown() -> bool:
 	return _inspecting
+
+# The roster's width, four portraits across.
+func column_wide() -> float:
+	return roster.size.x
 
 # The card key steps into the deck or back out of it (back does too, through the pause menu).
 func _unhandled_input(event: InputEvent) -> void:

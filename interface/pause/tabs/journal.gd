@@ -10,6 +10,7 @@ will be written here."
 
 # -------------------------------------------------------------------------------------------------
 
+@onready var frame: VBoxContainer = %Frame
 @onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
 
@@ -27,3 +28,7 @@ func refresh(save_data: SaveData) -> void:
 	note.text = tr("%s    %d beaten    %d found") % [tr(SaveData.MODES[save_data.difficulty]),
 			save_data.encounters_cleared.size(), save_data.relics_found.size()]
 	pass
+
+# The width of the journal's one column.
+func column_wide() -> float:
+	return frame.size.x

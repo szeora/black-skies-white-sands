@@ -10,7 +10,9 @@ extends CanvasLayer
 # takes the overlay's left side in place of the list, the world running on; only its right
 # panel, opened from it, pauses the game and covers the right side (`covered`), where the map and
 # the Sora step aside. The Map and System pages cover the screen whole and pause it; the map key
-# opens the Map from anywhere and closes it again. Back steps out one layer at a time; pause closes
+# opens the Map from anywhere and closes it again. The rule under a page's name is as wide as what
+# stands under it: a docked page's column (MenuTab.column_wide()), a whole page's width between
+# its margins. Back steps out one layer at a time; pause closes
 # it all from anywhere. The settings window opens over any of it. The quick save and quick load
 # keys answer here too, the menu open or not, and a line at the top says what they did.
 
@@ -114,6 +116,7 @@ func open_page(key: StringName) -> void:
 	_hold(true)
 	covered.emit(true)
 	_show_tab(wanted.key)
+	page_rule.size.x = root.size.x - page_rule.position.x * 2.0
 	page_rule.draw_in()
 	pass
 
@@ -308,6 +311,15 @@ func _open_dock(tab: MenuTab) -> void:
 	_name_keys(overlay_hint, &"cancel", tr("goes back"))
 	tab.refresh(GameState.save_data)
 	tab.take_focus()
+	_span_dock_rule()
+	_span_dock_rule.call_deferred()
+	pass
+
+# Draws the rule under a docked page's name exactly as wide as the page's column, now and again
+# once the page it was just filled has been laid out.
+func _span_dock_rule() -> void:
+	if _current != null and docking() and _current.column_wide() > 0.0:
+		dock_rule.size.x = _current.column_wide()
 	pass
 
 # A docked page asking for its right panel, or to close it.

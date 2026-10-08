@@ -37,6 +37,7 @@ const PLACE_NOTE: String = "Choose a slot: an empty one, or a ring to swap it wi
 
 # -------------------------------------------------------------------------------------------------
 
+@onready var kept: VBoxContainer = %Kept
 @onready var tabs: HBoxContainer = %Tabs
 @onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
@@ -196,6 +197,10 @@ func close_panel() -> void:
 # Whether the keys are in the panel.
 func panel_shown() -> bool:
 	return _entered
+
+# The width of the pockets and the list under them, which the pockets' names decide.
+func column_wide() -> float:
+	return kept.size.x
 
 # Keeps the reel centred as the page is laid out.
 func _ready() -> void:
