@@ -23,8 +23,10 @@ extends Control
 # size from the circle (`moon_round()`), so a constellation, cast in the circle's measure, keeps
 # its shape whatever the moons' proportions come to be. Where words stand in its middle (the
 # pause overlay's list), a page shows the circle alone, without the moons and the meridian that
-# would cross them; where the real sky stands behind it (the title), only the constellation, the
-# sky having its own moons (`orbit` off too). One key gives the same shape on every chart of the
+# would cross them; where a page's corner crops it (the System page), the circle whole, its
+# breaks and their rings left out (`breaks` off), since a ring would stand alone at the page's
+# edge; where the real sky stands behind it (the title), only the constellation, the sky having
+# its own moons (`orbit` off too). One key gives the same shape on every chart of the
 # same size and field. Everything is line and flat tone in the theme's inks (`SkyChart.line`,
 # `faint`, `star`, SkinMaker), faint enough to sit behind a page and never behind what is read.
 # The constellations are placeholders, cast from a key until Roberto draws his own.
@@ -54,6 +56,7 @@ const DRAW_TIME: float = 0.5
 @export var moons: bool = true
 @export var meridian: bool = true
 @export var orbit: bool = true
+@export var breaks: bool = true
 @export var sign_field: Rect2 = Rect2(-1.0, -1.0, 2.0, 2.0)
 @export var sign_cover: Rect2 = Rect2()
 
@@ -179,8 +182,12 @@ func _crescent(middle: Vector2, way: float) -> PackedVector2Array:
 			around, way, ARC_STEPS)
 
 # Draws the chart's circle as two arcs, one either side, broken at its top and at its foot
-# (`BREAK` degrees each), with a small ring standing in each break where the meridian crosses.
+# (`BREAK` degrees each), with a small ring standing in each break where the meridian crosses;
+# or whole, where the page asks for no breaks.
 func _draw_orbit(middle: Vector2, line: Color) -> void:
+	if not breaks:
+		draw_arc(middle, orbit_round, 0.0, TAU, ARC_STEPS * 2, line, LINE, true)
+		return
 	var open: float = deg_to_rad(BREAK) * 0.5
 	for side: float in [0.0, PI]:
 		draw_arc(middle, orbit_round, side - PI * 0.5 + open, side + PI * 0.5 - open, ARC_STEPS,

@@ -218,6 +218,7 @@ script = ExtResource("12_chart")
 anchor = Vector2(0.99, 0.98)
 orbit_round = 352.0
 meridian = false
+breaks = false
 
 [node name="Pages" type="Control" parent="Root/Page"]
 unique_name_in_owner = true
