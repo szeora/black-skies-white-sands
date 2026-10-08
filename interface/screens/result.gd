@@ -2,12 +2,14 @@ class_name ResultScreen
 extends CanvasLayer
 
 # The close of a fight, laid over its closing shot (Battle.hail(): the camera in front of the
-# winners as they strike their poses). The verdict stands large across the top with how the
-# fight went under it, written out letter by letter; at the foot a board says what it gave and
-# what it took — the party's experience filling its bar, rolling over into each level it
-# reaches, the Sora and the spoils, the scars and the losses — with the key that moves on in a
-# row of its own, so nothing the board says can ever run under it. A press while the bar fills
-# finishes it; the next moves on.
+# winners as they strike their poses). The verdict stands large across the top, the screen's one
+# large word, written out letter by letter over a hairline as wide as it is, with how the fight
+# went under that in small capitals; at the foot a board says what it gave and what it took, in
+# figures under small words, as a Character's facts are set — the party's level, its experience
+# filling the bar between the level and what the fight added, rolling over into each level it
+# reaches, the Sora, then under a rule the spoils by name, the scars and the losses — with the
+# key that moves on in a row of its own, so nothing the board says can ever run under it. A
+# press while the bar fills finishes it; the next moves on.
 
 # =================================================================================================
 # ELEMENTS
@@ -30,12 +32,17 @@ const SEPARATOR: String = "   ·   "
 @onready var verdict: Label = %Verdict
 @onready var summary: Label = %Summary
 @onready var board: PanelContainer = %Board
-@onready var level_row: HBoxContainer = %Level
+@onready var under: Hairline = %Under
+@onready var level_row: VBoxContainer = %Level
 @onready var rank: Label = %Rank
+@onready var earned: VBoxContainer = %Earned
 @onready var gained: Label = %Gained
+@onready var purse: VBoxContainer = %Purse
+@onready var coin: Label = %Coin
 @onready var bar: ProgressBar = %Bar
 @onready var rise: Label = %Rise
-@onready var rule: HSeparator = %Rule
+@onready var rule: Hairline = %Rule
+@onready var haul: HBoxContainer = %Haul
 @onready var spoils: Label = %Spoils
 @onready var tolls: Label = %Tolls
 @onready var onward: PromptButton = %Onward
@@ -60,6 +67,7 @@ func show_result(tale: BattleResult) -> void:
 	summary.text = _summary(tale)
 	var growing: bool = tale.experience_before >= 0
 	level_row.visible = growing
+	earned.visible = growing
 	bar.visible = growing
 	rise.hide()
 	_shown_level = 0
@@ -67,7 +75,8 @@ func show_result(tale: BattleResult) -> void:
 		_show_experience(float(tale.experience_before))
 	_fill_spoils(tale)
 	_fill_tolls(tale)
-	rule.visible = growing and (spoils.visible or tolls.visible)
+	rule.visible = (growing or purse.visible) and (haul.visible or tolls.visible)
+	_span_under()
 	_name_key()
 	_opened = Engine.get_process_frames()
 	show()
@@ -119,15 +128,25 @@ func _summary(tale: BattleResult) -> String:
 		parts.append(tr("%d of the party fell") % tale.lost)
 	return SEPARATOR.join(parts)
 
-# What a win brought home: the Sora, then every spoil by name; nothing for a loss.
+# What a win brought home: the Sora as a figure, then every spoil by name; nothing for a loss.
 func _fill_spoils(tale: BattleResult) -> void:
 	var parts: PackedStringArray = []
 	if tale.won:
-		parts.append(tr("+%d Sora") % tale.currency)
 		for spoil: Item in tale.loot:
 			parts.append(spoil.title())
+	coin.text = "+%d" % tale.currency
+	purse.visible = tale.won
 	spoils.text = SEPARATOR.join(parts)
-	spoils.visible = not parts.is_empty()
+	haul.visible = not parts.is_empty()
+	pass
+
+# Sets the hairline under the verdict as wide as the verdict is written, a star at its middle.
+func _span_under() -> void:
+	var wide: float = verdict.get_theme_font(&"font").get_string_size(verdict.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, verdict.get_theme_font_size(&"font_size")).x
+	under.custom_minimum_size.x = wide
+	under.dismount()
+	under.ride_to(wide * 0.5)
 	pass
 
 # What the fight cost: every scar, everyone lost for good, and what became of the Dreamer.
@@ -158,8 +177,8 @@ func _show_experience(points: float) -> void:
 	bar.max_value = float(SaveData.step_after(level))
 	bar.value = bar.max_value if level >= Character.LEVEL_CAP \
 			else float(SaveData.toward_for(whole))
-	rank.text = tr("Party level %d") % level
-	gained.text = tr("+%d experience") % (whole - result.experience_before)
+	rank.text = str(level)
+	gained.text = "+%d" % (whole - result.experience_before)
 	if _shown_level > 0 and level > _shown_level:
 		AudioManager.play_press(&"raise")
 		rise.text = tr("Level %d reached: take it on the Party page") % level
@@ -173,6 +192,8 @@ func _reveal(growing: bool) -> void:
 	head.modulate.a = 0.0
 	board.modulate.a = 0.0
 	verdict.visible_ratio = 0.0
+	under.draw_in(REVEAL_TIME)
+	rule.draw_in(REVEAL_TIME, REVEAL_TIME + BOARD_DELAY)
 	var show_in: Tween = create_tween()
 	show_in.tween_property(head, "modulate:a", 1.0, REVEAL_TIME)
 	show_in.parallel().tween_property(verdict, "visible_ratio", 1.0, REVEAL_TIME)

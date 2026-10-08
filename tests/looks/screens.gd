@@ -5,9 +5,10 @@ extends Node
 # out for). It shoots in turn every view named in `SHOT_LIST` (split by ";", all of them by
 # default): the `title` as it opens, its `menu`, the `newgame` page and the saves it lists
 # (`load`); then, on a fresh journey in the world, the System page's `sound`, `graphics`,
-# `controls` and `access` pockets; then a fight won, as the `victory` screen fills. Each is saved
-# as SHOTS/name.png and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to 3
-# Ultra, "keep" for the player's own; Low by default). The run deletes its journey and quits.
+# `controls` and `access` pockets; then a fight of that journey won, as the `victory` screen
+# fills. Each is saved as SHOTS/name.png and prints a "SHOT" line; `SHOT_TIER` sets the graphics
+# tier (0 Low to 3 Ultra, "keep" for the player's own; Low by default). The run deletes its
+# journey and quits.
 
 # =================================================================================================
 # ELEMENTS
@@ -21,6 +22,7 @@ const SETTLE_TIME: float = 0.75
 const WORLD_SETTLE: int = 150
 const FILL_WAIT: float = 3.0
 const FELLING: int = 9999
+const PACK: String = "res://world/library/husks.tres"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -99,13 +101,15 @@ func _shoot_pockets() -> void:
 	PauseMenu.close()
 	pass
 
-# Starts the battle scene on its own, fells every enemy on the first ally's turn, and shoots the
-# result once its bar has filled.
+# Meets a pack on a journey, fells every enemy on the first ally's turn, and shoots the result
+# once its bar has filled (a fight with no journey behind it has no experience to show).
 func _shoot_victory() -> void:
 	if not _wanted.has("victory"):
 		return
-	GameState.save_data = null
-	GameState.battle_request = null
+	if _journey.is_empty():
+		GameState.start_run(GameState.new_run())
+		_journey = GameState.save_data.journey
+	GameState.start_battle(load(PACK) as Encounter, &"look", Vector2.ZERO)
 	await get_tree().process_frame
 	get_tree().change_scene_to_file("res://battle/battle.tscn")
 	while not get_tree().current_scene is Battle:
@@ -115,6 +119,7 @@ func _shoot_victory() -> void:
 	battle.cycle.rush()
 	while not battle.cycle.current_state is PhasePlayer:
 		await get_tree().process_frame
+	battle.ended.connect(GameState.finish_battle)
 	var felling: Outcome = Outcome.natural()
 	for foe: Entity in battle.side(Entity.Team.FOE):
 		felling.blows.append(Hit.upon(foe, battle.cycle.current, FELLING))

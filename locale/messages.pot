@@ -57,7 +57,7 @@ msgstr ""
 msgid "%d min played"
 msgstr ""
 
-#: interface/screens/result.gd:119
+#: interface/screens/result.gd:128
 msgid "%d of the party fell"
 msgstr ""
 
@@ -125,7 +125,7 @@ msgstr ""
 msgid "%s is Broken"
 msgstr ""
 
-#: interface/screens/result.gd:137
+#: interface/screens/result.gd:156
 msgid "%s is gone for good"
 msgstr ""
 
@@ -191,14 +191,6 @@ msgstr ""
 
 #: interface/panels/party.gd:71
 msgid "%s\n%s  level %d   %d / %d life%s"
-msgstr ""
-
-#: interface/screens/result.gd:126
-msgid "+%d Sora"
-msgstr ""
-
-#: interface/screens/result.gd:162
-msgid "+%d experience"
 msgstr ""
 
 #: interface/pause/tabs/sheet.gd:461
@@ -833,7 +825,7 @@ msgstr ""
 msgid "Consumables"
 msgstr ""
 
-#: interface/screens/result.gd:149 interface/screens/title.gd:372
+#: interface/screens/result.gd:168 interface/screens/title.gd:372
 msgid "Continue"
 msgstr ""
 
@@ -1021,7 +1013,7 @@ msgstr ""
 msgid "Dec"
 msgstr ""
 
-#: interface/screens/result.gd:59
+#: interface/screens/result.gd:66
 msgid "Defeat"
 msgstr ""
 
@@ -1253,6 +1245,10 @@ msgstr ""
 msgid "Exorcist"
 msgstr ""
 
+#: interface/screens/result.tscn:110
+msgid "Experience"
+msgstr ""
+
 #: actions/library/classes/rogue_exploit.tres:14 actions/library/classes/rogue_exploit.tres:25
 msgid "Exploit"
 msgstr ""
@@ -1329,7 +1325,7 @@ msgstr ""
 msgid "Galar"
 msgstr ""
 
-#: interface/screens/result.gd:58
+#: interface/screens/result.gd:65
 msgid "Game Over"
 msgstr ""
 
@@ -1709,7 +1705,7 @@ msgstr ""
 msgid "Level %d    %s    %s"
 msgstr ""
 
-#: interface/screens/result.gd:165
+#: interface/screens/result.gd:184
 msgid "Level %d reached: take it on the Party page"
 msgstr ""
 
@@ -2161,8 +2157,8 @@ msgstr ""
 msgid "Party  %d / %d"
 msgstr ""
 
-#: interface/screens/result.gd:161
-msgid "Party level %d"
+#: interface/screens/result.tscn:88
+msgid "Party level"
 msgstr ""
 
 #: interface/pause/tabs/sheet.gd:147
@@ -2661,7 +2657,7 @@ msgstr ""
 msgid "Restores {mend} {pool}."
 msgstr ""
 
-#: interface/screens/result.gd:148
+#: interface/screens/result.gd:167
 msgid "Return to the title"
 msgstr ""
 
@@ -2905,6 +2901,10 @@ msgstr ""
 msgid "Somewhere"
 msgstr ""
 
+#: interface/screens/result.tscn:122
+msgid "Sora"
+msgstr ""
+
 #: interface/settings/sound.tscn:12 interface/settings/sound.tscn:68
 msgid "Sound"
 msgstr ""
@@ -2915,6 +2915,10 @@ msgstr ""
 
 #: interface/battle/glossary.gd:32
 msgid "Spent to empower an Action or a Skill. Comes back only on a Rest or with an item."
+msgstr ""
+
+#: interface/screens/result.tscn:146
+msgid "Spoils"
 msgstr ""
 
 #: core/settings.gd:49
@@ -3069,11 +3073,11 @@ msgstr ""
 msgid "The Deep"
 msgstr ""
 
-#: interface/screens/result.gd:141
+#: interface/screens/result.gd:160
 msgid "The Dreamer is dead. This journey is over."
 msgstr ""
 
-#: interface/screens/result.gd:139
+#: interface/screens/result.gd:158
 msgid "The Dreamer wakes at the tower"
 msgstr ""
 
@@ -3413,7 +3417,7 @@ msgstr ""
 msgid "Veyrath"
 msgstr ""
 
-#: interface/screens/result.gd:59
+#: interface/screens/result.gd:66
 msgid "Victory"
 msgstr ""
 
@@ -3729,7 +3733,7 @@ msgstr ""
 msgid "{name}, {calling}, still standing. Mostly."
 msgstr ""
 
-#: interface/screens/result.gd:117
+#: interface/screens/result.gd:126
 msgid "%d foe down"
 msgid_plural "%d foes down"
 msgstr[0] ""
@@ -3741,7 +3745,7 @@ msgid_plural "%d pins set"
 msgstr[0] ""
 msgstr[1] ""
 
-#: interface/screens/result.gd:116
+#: interface/screens/result.gd:125
 msgid "%d round"
 msgid_plural "%d rounds"
 msgstr[0] ""
