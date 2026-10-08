@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://interface/screens/result.gd" id="1_result"]
 [ext_resource type="Script" path="res://interface/widgets/prompt_button.gd" id="2_prompt"]
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
+[ext_resource type="Script" path="res://interface/widgets/progress_line.gd" id="4_progress"]
 
 [node name="Result" type="CanvasLayer"]
 layer = 2
@@ -94,15 +95,13 @@ auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Count"
 
-[node name="Bar" type="ProgressBar" parent="Root/Board/Rows/Figures"]
+[node name="Bar" type="Control" parent="Root/Board/Rows/Figures"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 8
 mouse_filter = 2
-theme_type_variation = &"GaugeExperience"
-show_percentage = false
+script = ExtResource("4_progress")
 
 [node name="Earned" type="VBoxContainer" parent="Root/Board/Rows/Figures"]
 unique_name_in_owner = true

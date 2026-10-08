@@ -8,7 +8,8 @@ extends Control
 # It can draw itself from its start (`draw_in()`), and carry a star that rides along it to
 # wherever the focus is (`ride_to()`), so a list's cursor travels instead of jumping. Its inks
 # are the theme's (`Hairline.line`, `Hairline.mark`, SkinMaker), so it turns over with its
-# ground.
+# ground. One that stands over the world itself, where the sand is as pale as its ink, is drawn
+# on a dark edge of its own (`shadowed`, `Hairline.halo`), as the words there are outlined.
 
 # =================================================================================================
 # ELEMENTS
@@ -23,6 +24,7 @@ const STAR_SIDE: float = 14.0
 const RIDER_SIDE: float = 20.0
 const TICK_REACH: float = 6.0
 const RING_ROUND: float = 4.0
+const HALO: float = 4.0
 const DRAW_TIME: float = 0.25
 const RIDE_TIME: float = 0.125
 
@@ -31,6 +33,7 @@ const RIDE_TIME: float = 0.125
 @export var upright: bool = false
 @export var start: End = End.STAR
 @export var finish: End = End.TICK
+@export var shadowed: bool = false
 
 var _shown: float = 1.0
 var _rider: float = -1.0
@@ -106,37 +109,45 @@ func _notification(what: int) -> void:
 # Draws as much of the line as is shown, the mark at its start, the mark at its end once it has
 # got there, and the star riding it.
 func _draw() -> void:
-	var line: Color = get_theme_color(&"line", &"Hairline")
-	var mark: Color = get_theme_color(&"mark", &"Hairline")
-	var from: Vector2 = _point(0.0)
-	var whole: float = size.y if upright else size.x
-	if _shown > 0.0:
-		draw_line(from, _point(whole * _shown), line, THICK, true)
-		_draw_end(start, from, mark)
-	if _shown >= 1.0:
-		_draw_end(finish, _point(whole), mark)
-	if _rider >= 0.0:
-		draw_colored_polygon(Widgets.star_points(_point(_rider), RIDER_SIDE), mark)
+	if shadowed:
+		var halo: Color = get_theme_color(&"halo", &"Hairline")
+		_draw_marks(halo, halo, HALO)
+	_draw_marks(get_theme_color(&"line", &"Hairline"), get_theme_color(&"mark", &"Hairline"), 0.0)
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
+# Draws the line as far as it is shown, its end marks and its riding star in two inks, every
+# stroke and mark grown by `grown` (its dark edge, drawn first).
+func _draw_marks(line: Color, mark: Color, grown: float) -> void:
+	var from: Vector2 = _point(0.0)
+	var whole: float = size.y if upright else size.x
+	if _shown > 0.0:
+		draw_line(from, _point(whole * _shown), line, THICK + grown, true)
+		_draw_end(start, from, mark, grown)
+	if _shown >= 1.0:
+		_draw_end(finish, _point(whole), mark, grown)
+	if _rider >= 0.0:
+		draw_colored_polygon(Widgets.star_points(_point(_rider), RIDER_SIDE + grown * 2.0), mark)
+	pass
+
 # The point a distance along the line from its start.
 func _point(along: float) -> Vector2:
 	return Vector2(size.x * 0.5, along) if upright else Vector2(along, size.y * 0.5)
 
-# Draws one end's mark at a point: a star, a tick across the line, or a ring.
-func _draw_end(kind: End, at: Vector2, ink: Color) -> void:
+# Draws one end's mark at a point, grown by so much: a star, a tick across the line, or a ring.
+func _draw_end(kind: End, at: Vector2, ink: Color, grown: float) -> void:
 	match kind:
 		End.STAR:
-			draw_colored_polygon(Widgets.star_points(at, STAR_SIDE), ink)
+			draw_colored_polygon(Widgets.star_points(at, STAR_SIDE + grown * 2.0), ink)
 		End.TICK:
-			var across: Vector2 = Vector2(TICK_REACH, 0.0) if upright else Vector2(0.0, TICK_REACH)
-			draw_line(at - across, at + across, ink, THICK, true)
+			var reach: float = TICK_REACH + grown * 0.5
+			var across: Vector2 = Vector2(reach, 0.0) if upright else Vector2(0.0, reach)
+			draw_line(at - across, at + across, ink, THICK + grown, true)
 		End.RING:
-			draw_arc(at, RING_ROUND, 0.0, TAU, 24, ink, THICK, true)
+			draw_arc(at, RING_ROUND, 0.0, TAU, 24, ink, THICK + grown, true)
 	pass
 
 # Shows a share of the line, from its start.

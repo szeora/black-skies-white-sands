@@ -67,6 +67,7 @@ const CHART_STAR: float = 0.5
 const HAIRLINE: float = 0.4
 const SECTION_OVER: int = 24
 const PICKED_LINE: int = 3
+const WORLD_OUTLINE: float = 0.7
 const SECTION_UNDER: int = 8
 const MOONS_SIZE: Vector2 = Vector2(48.0, 32.0)
 const MOON_ROUND: float = 12.0
@@ -242,17 +243,15 @@ static func _bands(made: Theme, kit: Kit) -> void:
 			_slanted(Color(Palette.SKY, 0.82), 48.0, 10.0))
 	_label_kind(made, &"Hint", kit.slab_quiet, READ_SIZE, Palette.MOON,
 			_slanted(Color(Palette.SKY, 0.86), 24.0, 8.0))
-	_panel_kind(made, &"Prompt", _slanted(Color(Palette.SKY, 0.86), 24.0, 8.0))
-	_label_kind(made, &"PromptText", kit.slab_quiet, READ_SIZE, Palette.MOON)
 	_label_kind(made, &"WorldLine", kit.slab, READ_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"WorldLine", 6)
-	made.set_color(&"font_outline_color", &"WorldLine", Color(Palette.SKY, 0.7))
+	made.set_color(&"font_outline_color", &"WorldLine", Color(Palette.SKY, WORLD_OUTLINE))
 	_label_kind(made, &"WorldNumeral", kit.figures, NUMERAL_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"WorldNumeral", 8)
-	made.set_color(&"font_outline_color", &"WorldNumeral", Color(Palette.SKY, 0.7))
+	made.set_color(&"font_outline_color", &"WorldNumeral", Color(Palette.SKY, WORLD_OUTLINE))
 	_label_kind(made, &"WorldKicker", kit.kicker, LABEL_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"WorldKicker", 6)
-	made.set_color(&"font_outline_color", &"WorldKicker", Color(Palette.SKY, 0.7))
+	made.set_color(&"font_outline_color", &"WorldKicker", Color(Palette.SKY, WORLD_OUTLINE))
 	_label_kind(made, &"PlateName", kit.slab, LABEL_SIZE, Palette.MOON, _box(night, 10.0, 1.0))
 	var lit: StyleBoxFlat = _box(night, 10.0, 1.0)
 	lit.border_color = Palette.SORA
@@ -407,7 +406,8 @@ static func _choices(made: Theme, kit: Kit) -> void:
 # the ground every window stands on (and, letting the world show through a little, the pane a
 # docked page's panel stands on beside the overlay), the plate a card is and the ledger down its
 # side, a frame round a picture, a chip, the log, a plate banded gold to say it can be aimed at or
-# is, and the veil dimming whatever a question stands over. The slant is kept for single lines:
+# is, the veil dimming whatever a question stands over, and no plate at all for what stands
+# straight on the world (Clear). The slant is kept for single lines:
 # buttons, bands, tags. And the room a section's heading keeps round it (SectionHead): some under
 # its name and more over it, none over one that opens its column.
 static func _panels(made: Theme, kit: Kit) -> void:
@@ -429,6 +429,7 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	_panel_kind(made, &"Chip", _box(Color(kit.chip, BAND_ALPHA), 6.0, 1.0))
 	_panel_kind(made, &"Log", _plate(kit, "ground", 16.0, 12.0, false))
 	_panel_kind(made, &"Veil", _box(Color(Palette.NIGHT, VEIL_ALPHA), 0.0, 0.0))
+	_panel_kind(made, &"Clear", _box(Color.TRANSPARENT, 0.0, 2.0))
 	made.set_stylebox(&"panel", &"TooltipPanel", _plate(kit, "plate", 12.0, 8.0, false))
 	made.set_font(&"font", &"TooltipLabel", kit.read)
 	made.set_font_size(&"font_size", &"TooltipLabel", LABEL_SIZE)
@@ -446,8 +447,8 @@ static func _panels(made: Theme, kit: Kit) -> void:
 		made.set_constant(&"margin_bottom", kind, SECTION_UNDER)
 	pass
 
-# The bars: Life red on the ground's own well, a Nightmare's on a night band where it stands over
-# the world, and the party's experience in the ground's own ink, since it is no pool.
+# The bars: Life red on the ground's own well, and a Nightmare's on a night band where it stands
+# over the world. The party's experience is no pool, and is drawn as a line (ProgressLine).
 static func _gauges(made: Theme, kit: Kit) -> void:
 	made.set_stylebox(&"background", &"ProgressBar", _box(kit.well, 0.0, 0.0))
 	made.set_stylebox(&"fill", &"ProgressBar", _box(Palette.LIFE, 0.0, 0.0))
@@ -461,8 +462,6 @@ static func _gauges(made: Theme, kit: Kit) -> void:
 	made.set_color(&"font_color", &"GaugeFoe", Palette.MOON)
 	made.set_constant(&"outline_size", &"GaugeFoe", 4)
 	made.set_color(&"font_outline_color", &"GaugeFoe", Palette.INK)
-	made.set_type_variation(&"GaugeExperience", &"ProgressBar")
-	made.set_stylebox(&"fill", &"GaugeExperience", _box(kit.text, 0.0, 0.0))
 	pass
 
 # The slider and the toggle, drawn from the palette in the ground's own ink.
@@ -545,14 +544,15 @@ static func _lists(made: Theme, kit: Kit) -> void:
 # The inks of what the interface draws itself rather than lays out, each in the ink of its
 # ground, so they turn over with it: the night's chart behind a page (SkyChart: its lines, its
 # faintest shapes and its stars), the hairline with marked ends that stands where a box would
-# (Hairline: the line, and the marks on it), and the twin moons either side of whoever is chosen
-# (TwinMoons).
+# (Hairline: the line, the marks on it, and the dark edge it is drawn on over the world), and the
+# twin moons either side of whoever is chosen (TwinMoons).
 static func _drawings(made: Theme, kit: Kit) -> void:
 	made.set_color(&"line", &"SkyChart", Color(kit.text, CHART_LINE))
 	made.set_color(&"faint", &"SkyChart", Color(kit.text, CHART_FAINT))
 	made.set_color(&"star", &"SkyChart", Color(kit.text, CHART_STAR))
 	made.set_color(&"line", &"Hairline", Color(kit.text, HAIRLINE))
 	made.set_color(&"mark", &"Hairline", kit.text)
+	made.set_color(&"halo", &"Hairline", Color(kit.ground, WORLD_OUTLINE))
 	made.set_color(&"fill", &"TwinMoons", kit.text)
 	pass
 

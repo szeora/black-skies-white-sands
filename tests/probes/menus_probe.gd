@@ -1189,10 +1189,20 @@ func _check_quit_and_map() -> void:
 	quit_title.grab_focus()
 	quit_title.pressed.emit()
 	await _frames(1)
-	_expect(PauseMenu.confirm.visible and PauseMenu.confirm.question.text == "Quit to the title?"
-			and PauseMenu.confirm.refuse.has_focus() and not PauseMenu.confirm.detail.text.is_empty(),
-			"Quit to Title asks first, saying when the journey was last saved: %s"
-			% PauseMenu.confirm.detail.text)
+	var asked: ConfirmBox = PauseMenu.confirm
+	var spoken: float = asked.question.get_theme_font(&"font").get_string_size(
+			asked.question.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			asked.question.get_theme_font_size(&"font_size")).x
+	_expect(asked.visible and asked.question.text == "Quit to the title?"
+			and asked.refuse.has_focus() and not asked.detail.text.is_empty()
+			and asked.agree.theme_type_variation == &"Choice"
+			and asked.refuse.theme_type_variation == &"Choice"
+			and asked.question.theme_type_variation == &"Display"
+			and is_equal_approx(asked.under.custom_minimum_size.x, spoken)
+			and is_equal_approx(asked.under.rider_at(), spoken * 0.5),
+			"Quit to Title asks first, saying when the journey was last saved: the question "
+			+ "large over a hairline as wide as it with a star at its middle, the answers as "
+			+ "the overlay's choices, no box round them: %s" % asked.detail.text)
 	_press(&"cancel")
 	await _frames(1)
 	_expect(not PauseMenu.confirm.visible and PauseMenu.active and quit_title.has_focus(),

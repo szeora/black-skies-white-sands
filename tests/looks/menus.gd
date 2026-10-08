@@ -3,7 +3,9 @@ extends Node
 # Takes screenshots of the interface for tests/look.sh, which runs it windowed (`SHOT_SIZE`
 # 1920x1080 shows it at the size it is laid out for). It starts a fresh journey with a few
 # recruits and things in the bag, walks into the world, and shoots in turn every view named in
-# `SHOT_LIST` (split by ";", all of them by default): the pause `overlay`; the `party` page on the
+# `SHOT_LIST` (split by ";", all of them by default): the world's `hud` with a prompt up and two
+# notices of things taken; the pause `overlay`, and over it the question put before quitting
+# (`confirm`); the `party` page on the
 # Dreamer's profile, on that of a companion with a cognomen (`named`), on another `member`'s, and
 # its `deck`; the `inventory` and a `ring` someone wears; the `journal`; the `map`; the `system`
 # page; then a `battle` on an ally's turn, the same `loaded` (every unit carrying stacks and
@@ -19,8 +21,8 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-const VIEWS: Array[String] = ["overlay", "party", "named", "member", "deck", "inventory",
-		"ring", "journal", "map", "system", "battle", "loaded", "aim"]
+const VIEWS: Array[String] = ["hud", "overlay", "confirm", "party", "named", "member", "deck",
+		"inventory", "ring", "journal", "map", "system", "battle", "loaded", "aim"]
 const MEMBER: int = 9
 const NAMED: int = 0
 const RECRUITS: Array[StringName] = [&"veyrath", &"wyn"]
@@ -81,8 +83,21 @@ func _shoot_pages() -> void:
 	while not get_tree().current_scene is Overworld:
 		await get_tree().process_frame
 	await _frames(WORLD_SETTLE)
+	if _wanted.has("hud"):
+		var world: Overworld = get_tree().current_scene as Overworld
+		world.set_process(false)
+		world.hud.prompt(tr("Take %s and %d More") % [tr("Ring of Might"), 1])
+		world.hud.notice_item(load("res://items/library/ring_of_might.tres") as Article, 1)
+		world.hud.notice_item(load("res://items/library/life_potion.tres") as Article, 2)
+		await _shot("hud")
+		world.hud.prompt("")
+		world.set_process(true)
 	PauseMenu.open()
 	await _shot("overlay")
+	if _wanted.has("confirm"):
+		PauseMenu._ask_quit(true)
+		await _shot("confirm")
+		PauseMenu.confirm.dismiss()
 	PauseMenu.open_page(&"party")
 	await _shot("party")
 	var sheet: SheetTab = PauseMenu.current() as SheetTab

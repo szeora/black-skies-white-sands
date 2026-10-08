@@ -1,9 +1,12 @@
 class_name WorldHud
 extends CanvasLayer
 
-# What stands over the world while the party walks it: the Sora, the corner map, the prompt box
-# (the interact key on its pill beside what it does), a line of news across the top, and the
-# notices of what was just taken, one an article, down the left.
+# What stands over the world while the party walks it: the Sora, the corner map, the prompt (the
+# interact key on its pill beside what it does, over a hairline that draws itself whenever the
+# offer changes), a line of news across the top, and the notices of what was just taken, one an
+# article, down the left under a small word and a rule of their own. Nothing of it stands in a
+# box: its words are outlined and its lines drawn on a dark edge (`Hairline.shadowed`), as
+# everything over the world is, so they read on the white sand.
 
 # =================================================================================================
 # ELEMENTS
@@ -14,16 +17,18 @@ const NEWS_FADE: float = 0.5
 const NOTICE_HOLD: float = 3.0
 const NOTICE_FADE: float = 0.5
 const NOTICE_IN: float = 0.25
-const NOTICE_PICTURE: float = 48.0
-const NOTICE_WIDE: float = 440.0
+const NOTICE_PICTURE: float = 40.0
 const OVER_PAUSE: int = 65
 const COIN_SIDE: float = 18.0
 
 # -------------------------------------------------------------------------------------------------
 
 @onready var purse: HBoxContainer = %Purse
-@onready var cue: PanelContainer = %Cue
+@onready var cue: VBoxContainer = %Cue
 @onready var cue_row: HBoxContainer = %CueRow
+@onready var cue_rule: Hairline = %CueRule
+@onready var taken_head: HBoxContainer = %TakenHead
+@onready var taken_rule: Hairline = %Rule
 @onready var notices: VBoxContainer = %Notices
 @onready var map: WorldMap = %Map
 
@@ -67,52 +72,56 @@ func draw_map(roll: Array[MapMark], centre: Vector2, bearing: float) -> void:
 	map.show_marks(roll, _save_data.map_pins, centre)
 	pass
 
-# Shows the prompt beside the interact key on its pill, or hides it on an empty string.
+# Shows the prompt beside the interact key on its pill, its hairline drawing itself under it
+# when the offer is a new one, or hides it on an empty string.
 func prompt(text: String) -> void:
+	var fresh: bool = text != _cue_text
 	_cue_text = text
 	Widgets.clear(cue_row)
 	if not text.is_empty():
 		cue_row.add_child(Widgets.action_cap(&"interact"))
-	var words: Label = Widgets.text_in(text, &"PromptText")
+	var words: Label = Widgets.text_in(text, &"WorldLine")
 	words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	cue_row.add_child(words)
 	cue.visible = not text.is_empty() and not PauseMenu.active
+	if fresh and cue.visible:
+		cue_rule.draw_in()
 	pass
 
 # What the prompt says, or empty when it is hidden.
 func prompt_text() -> String:
 	return _cue_text
 
-# Says an article was just taken, and how many: a notice, as wide as every other, with its
-# picture, then its name and the count on one line, under any notice still showing at the bottom
-# left, fading after a little while.
+# Says an article was just taken, and how many: its picture, then its name with the count right
+# after it, under any notice still showing at the bottom left and under the small word that
+# heads them, whose rule runs exactly as far as the widest of them (the column is as wide as
+# what it holds), fading after a little while.
 func notice_item(article: Article, many: int) -> void:
 	var notice: PanelContainer = PanelContainer.new()
-	notice.theme_type_variation = &"Plate"
-	notice.custom_minimum_size = Vector2(NOTICE_WIDE, 0.0)
-	notice.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	notice.theme_type_variation = &"Clear"
 	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notice.add_child(row)
 	row.add_child(Widgets.item_picture(article, NOTICE_PICTURE))
-	var called: Label = Widgets.text_in(tr(article.display_name), &"Strong")
+	var called: Label = Widgets.text_in(tr(article.display_name), &"WorldLine")
 	called.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	called.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(called)
-	var count: Label = Widgets.text_in("×%d" % many, &"Strong")
+	var count: Label = Widgets.text_in("×%d" % many, &"WorldLine")
 	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(count)
+	if not taken_head.visible:
+		taken_head.show()
+		taken_rule.draw_in()
 	notices.add_child(notice)
 	notice.modulate.a = 0.0
 	var life: Tween = notice.create_tween()
 	life.tween_property(notice, "modulate:a", 1.0, NOTICE_IN)
 	life.tween_interval(NOTICE_HOLD)
 	life.tween_property(notice, "modulate:a", 0.0, NOTICE_FADE)
-	life.tween_callback(notice.queue_free)
+	life.tween_callback(_drop_notice.bind(notice))
 	pass
 
 # Shows a line of news across the top for a moment, such as someone joining the party.
@@ -164,7 +173,15 @@ func _on_pause_shown(open: bool) -> void:
 	_news.visible = not open
 	if open:
 		Widgets.clear(notices)
+		taken_head.hide()
 	_on_pause_covered(false)
+	pass
+
+# Takes a notice that has faded away down, and the small word over the notices with the last.
+func _drop_notice(notice: Control) -> void:
+	notices.remove_child(notice)
+	notice.queue_free()
+	taken_head.visible = notices.get_child_count() > 0
 	pass
 
 # A page or a panel of the pause menu covering the screen: the map and the Sora get out of its way.

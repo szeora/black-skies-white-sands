@@ -295,9 +295,12 @@ func _ready() -> void:
 	_expect(GameState.save_data.inventory.holds(charm) == 0
 			and not GameState.save_data.relics_found.has(&"shard_dune")
 			and world.hud.cue.visible and world.hud.prompt_text() == "Take Ring of Might and 1 More"
-			and world.hud.cue_row.get_child(0).theme_type_variation == &"KeyCap",
+			and world.hud.cue_row.get_child(0).theme_type_variation == &"KeyCap"
+			and world.hud.cue_rule.shadowed
+			and is_equal_approx(world.hud.cue_rule.size.x, world.hud.cue_row.size.x),
 			"walking onto a relic takes nothing: it offers itself on the interact key, the key "
-			+ "on its pill in the box: '%s'" % world.hud.prompt_text())
+			+ "on its pill and the words outlined over a hairline as wide as they are, with no "
+			+ "box: '%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
 	await _frames(6)
 	var notes: Array[Node] = world.hud.notices.get_children()
@@ -311,19 +314,27 @@ func _ready() -> void:
 			"the interact key takes everything it holds, once")
 	_expect(notes.size() == 2 and noted.has("Ring of Might") and noted.has("Life Potion")
 			and noted.has("×2") and (notes[1] as Control).position.y
-			> (notes[0] as Control).position.y,
-			"and a notice for each thing taken, one under the other: %s" % ", ".join(noted))
+			> (notes[0] as Control).position.y and world.hud.taken_head.visible
+			and (notes[0] as Control).theme_type_variation == &"Clear",
+			"and a notice for each thing taken, one under the other, under the small word that "
+			+ "heads them, in no box: %s" % ", ".join(noted))
 	var first_note: Control = notes[0] as Control if notes.size() > 0 else null
 	var second_note: Control = notes[1] as Control if notes.size() > 1 else null
+	var widest: float = 0.0
+	for note: Node in notes:
+		widest = maxf(widest, (note as Control).get_combined_minimum_size().x)
 	_expect(first_note != null and second_note != null
 			and is_equal_approx(first_note.size.x, second_note.size.x)
-			and first_note.size.x >= WorldHud.NOTICE_WIDE
+			and is_equal_approx(first_note.size.x, widest)
+			and is_equal_approx(world.hud.taken_rule.get_global_rect().end.x,
+			first_note.get_global_rect().end.x)
 			and first_note.get_child(0).get_child_count() == 3
 			and first_note.get_global_rect().position.x < 100.0
 			and first_note.get_global_rect().end.y > world.hud.notices.get_global_rect().end.y
 			- first_note.size.y * 2.5,
-			"the notices stand at the bottom left, every one as wide, the count on the name's "
-			+ "line: %.0f px" % (first_note.size.x if first_note != null else 0.0))
+			"the notices stand at the bottom left, every one as wide as the widest, the count "
+			+ "on the name's line, the rule over them running exactly as far: %.0f px"
+			% (first_note.size.x if first_note != null else 0.0))
 	hero.global_position += Vector3(0.5, 0.0, 0.0)
 	hero.interacted.emit()
 	await _frames(6)
@@ -337,7 +348,8 @@ func _ready() -> void:
 	await _frames(4)
 	await _frames(roundi((WorldHud.NOTICE_IN + WorldHud.NOTICE_HOLD + WorldHud.NOTICE_FADE)
 			* 60.0) + 20)
-	_expect(world.hud.notices.get_child_count() == 0, "and the notices fade away after a while")
+	_expect(world.hud.notices.get_child_count() == 0 and not world.hud.taken_head.visible,
+			"and the notices fade away after a while, the word over them with the last")
 	await _check_recruits(world)
 	var pack: EnemyGroup = world.actors.get_node("Pack1") as EnemyGroup
 	_expect(pack.figures.size() == pack.encounter.foes.size(),
@@ -1370,11 +1382,11 @@ func _check_result(battle: Battle, won: bool) -> void:
 			% screen.verdict.text)
 	if won:
 		var after: int = tale.experience_before + tale.experience
-		_expect(screen.bar.visible and tale.experience > 0
+		_expect(screen.bar.visible and tale.experience > 0 and screen.bar is ProgressLine
 				and screen.gained.text.contains("+%d" % tale.experience)
 				and is_equal_approx(screen.bar.value, float(SaveData.toward_for(after)))
 				and screen.rank.text.contains(str(SaveData.level_for(after))),
-				"a win fills the party's experience bar with what it gave: %s, %.0f of %.0f"
+				"a win draws the party's experience along its line: %s, %.0f of %.0f"
 				% [screen.gained.text, screen.bar.value, screen.bar.max_value])
 	else:
 		_expect(not screen.bar.visible and screen.tolls.visible,

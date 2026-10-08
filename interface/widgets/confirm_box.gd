@@ -2,15 +2,20 @@ class_name ConfirmBox
 extends Control
 
 # A question put before something that cannot be taken back (quitting with the run unsaved,
-# deleting a save, loading over the run): the question, a line on what it costs, a yes and a no,
-# over a veil that dims and blocks everything behind it. The focus starts on the no and cannot
-# leave the two; back answers no. It covers the whole screen wherever it is put (`top_level`).
+# deleting a save, loading over the run): the question large, as a page's name is, over a
+# hairline as wide as it with a star at its middle, a line on what it costs, and a yes and a no
+# as the pause overlay's choices are (the twin moons at the one in focus), all straight on a
+# veil that dims and blocks everything behind it, with no box round them. The focus starts on
+# the no and cannot leave the two; back answers no. It covers the whole screen wherever it is
+# put (`top_level`).
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
+@onready var box: VBoxContainer = %Box
 @onready var question: Label = %Question
+@onready var under: Hairline = %Under
 @onready var detail: Label = %Detail
 @onready var agree: Button = %Agree
 @onready var refuse: Button = %Refuse
@@ -32,6 +37,7 @@ func ask(asked: String, costs: String, yes_words: String, on_yes: Callable) -> v
 	_on_yes = on_yes
 	_came_from = get_viewport().gui_get_focus_owner()
 	show()
+	_span_under()
 	refuse.grab_focus()
 	AudioManager.play_press(&"open")
 	pass
@@ -70,6 +76,20 @@ func _unhandled_input(event: InputEvent) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Sets the hairline under the question as wide as the question is written, at most as wide as
+# the column it wraps in (read off the column's own measure: the label has not been laid out
+# yet when the question is put), its star at its middle, and draws it in.
+func _span_under() -> void:
+	var face: Font = question.get_theme_font(&"font")
+	var points: int = question.get_theme_font_size(&"font_size")
+	var wide: float = minf(face.get_string_size(question.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			points).x, box.custom_minimum_size.x)
+	under.custom_minimum_size.x = wide
+	under.dismount()
+	under.ride_to(wide * 0.5)
+	under.draw_in()
+	pass
 
 # Points one answer's focus at the other every way but up and down, which stay put.
 func _pair(own: Button, other: Button) -> void:

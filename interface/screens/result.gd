@@ -6,10 +6,10 @@ extends CanvasLayer
 # large word, written out letter by letter over a hairline as wide as it is, with how the fight
 # went under that in small capitals; at the foot a board says what it gave and what it took, in
 # figures under small words, as a Character's facts are set — the party's level, its experience
-# filling the bar between the level and what the fight added, rolling over into each level it
-# reaches, the Sora, then under a rule the spoils by name, the scars and the losses — with the
-# key that moves on in a row of its own, so nothing the board says can ever run under it. A
-# press while the bar fills finishes it; the next moves on.
+# drawing itself along a line between the level and what the fight added (ProgressLine),
+# rolling over into each level it reaches, the Sora, then under a rule the spoils by name, the
+# scars and the losses — with the key that moves on in a row of its own, so nothing the board
+# says can ever run under it. A press while the line draws finishes it; the next moves on.
 
 # =================================================================================================
 # ELEMENTS
@@ -39,7 +39,7 @@ const SEPARATOR: String = "   ·   "
 @onready var gained: Label = %Gained
 @onready var purse: VBoxContainer = %Purse
 @onready var coin: Label = %Coin
-@onready var bar: ProgressBar = %Bar
+@onready var bar: ProgressLine = %Bar
 @onready var rise: Label = %Rise
 @onready var rule: Hairline = %Rule
 @onready var haul: HBoxContainer = %Haul

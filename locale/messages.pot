@@ -41,7 +41,7 @@ msgstr ""
 msgid "%d Power"
 msgstr ""
 
-#: interface/panels/service.gd:61 interface/world/hud.gd:53
+#: interface/panels/service.gd:61 interface/world/hud.gd:58
 msgid "%d Sora"
 msgstr ""
 
@@ -753,7 +753,7 @@ msgstr ""
 msgid "Campwaith"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:490 interface/widgets/confirm_box.tscn:64
+#: interface/pause/tabs/inventory.gd:490 interface/widgets/confirm_box.tscn:75
 msgid "Cancel"
 msgstr ""
 
@@ -1277,7 +1277,7 @@ msgstr ""
 msgid "Exorcist"
 msgstr ""
 
-#: interface/screens/result.tscn:110
+#: interface/screens/result.tscn:109
 msgid "Experience"
 msgstr ""
 
@@ -2209,7 +2209,7 @@ msgstr ""
 msgid "Party  %d / %d"
 msgstr ""
 
-#: interface/screens/result.tscn:88
+#: interface/screens/result.tscn:89
 msgid "Party Level"
 msgstr ""
 
@@ -2969,7 +2969,7 @@ msgstr ""
 msgid "Somewhere"
 msgstr ""
 
-#: interface/screens/result.tscn:122
+#: interface/screens/result.tscn:121
 msgid "Sora"
 msgstr ""
 
@@ -2985,7 +2985,7 @@ msgstr ""
 msgid "Spent to empower an Action or a Skill. Comes back only on a Rest or with an item."
 msgstr ""
 
-#: interface/screens/result.tscn:146
+#: interface/screens/result.tscn:145
 msgid "Spoils"
 msgstr ""
 
@@ -3095,6 +3095,10 @@ msgstr ""
 
 #: interface/pause/tabs/inventory.gd:493
 msgid "Take Off %s"
+msgstr ""
+
+#: interface/world/hud.tscn:105
+msgid "Taken"
 msgstr ""
 
 #: characters/conditions/spark.tres:8
