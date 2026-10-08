@@ -1,10 +1,10 @@
 class_name BattleHud
 extends CanvasLayer
 
-# The battle's interface: the turn order across the top with the round at its head (TurnStrip); the
-# battle menu on a screen standing in the scene to the right of the acting ally (CommandScreen),
-# as Expedition 33 stands its menus; the party's cards along the bottom right; and a short log in
-# the corner.
+# The battle's interface: the turn order across the top (TurnStrip) with the round at its head,
+# a small word over the fight's one large figure; the battle menu on a screen standing in the
+# scene to the right of the acting ally (CommandScreen), as Expedition 33 stands its menus; the
+# party's cards along the bottom right; and a short log in the corner.
 #
 # The menu is three pages — Actions, Skills, Items — of four entries each, one action a wide
 # card (ActionCard). Nothing on it takes the keyboard focus; every key says what it does
@@ -16,9 +16,10 @@ extends CanvasLayer
 #   entry looked at and commits a held one, Cancel (Q, Circle) lets a held one go. While one is
 #   held, Cross and Circle are Confirm and Cancel before they are slot keys, so on a controller
 #   an action taken up with Circle is confirmed with Cross and let go with Circle;
-# - left and right turn the page, up and down look from one entry to the next (the keywords of
-#   the one looked at are explained in boxes beside the page, Glossary) and scroll the bag when
-#   it holds more than four;
+# - left and right turn the page (the pages' names stand on a hairline whose star rides to the
+#   open one, `%TabRule`), up and down look from one entry to the next (the keywords of the one
+#   looked at are explained in boxes beside the page, Glossary) and scroll the bag when it holds
+#   more than four;
 # - Empower turns every card into its empowered form, paid in Essence too; End Turn ends the
 #   turn.
 #
@@ -50,11 +51,12 @@ const GLOSSARY_LEAST: float = 360.0
 # -------------------------------------------------------------------------------------------------
 
 @onready var queue: TurnStrip = %Queue
-@onready var tally: Label = %Round
+@onready var tally: Label = %Number
 @onready var screen: CommandScreen = %Screen
 @onready var board: SubViewport = %Board
 @onready var column: VBoxContainer = %Column
 @onready var tabs: HBoxContainer = %Tabs
+@onready var tab_rule: Hairline = %TabRule
 @onready var entries: VBoxContainer = %Entries
 @onready var more: Label = %More
 @onready var empower: PromptButton = %Empower
@@ -259,6 +261,8 @@ func board_used() -> Vector2:
 # Wires the menu's two buttons and starts with nothing up.
 func _ready() -> void:
 	column.hide()
+	column.visibility_changed.connect(_lay_tab_rule)
+	tabs.sort_children.connect(_lay_tab_rule)
 	empower.pressed.connect(toggle_empower)
 	done.pressed.connect(func() -> void:
 			stand_down()
@@ -372,6 +376,17 @@ func _dress_tabs() -> void:
 		if group == _page:
 			heading = tab
 	tabs.add_child(Widgets.action_cap(&"move_right"))
+	pass
+
+# Stands the hairline under the row of pages, as wide as the row, its star under the open one,
+# whenever the row is laid out; it shows and hides with the menu.
+func _lay_tab_rule() -> void:
+	tab_rule.visible = column.visible
+	var row: Rect2 = tabs.get_global_rect()
+	tab_rule.position = Vector2(row.position.x, row.end.y - Hairline.RIDER_SIDE * 0.5)
+	tab_rule.size = Vector2(row.size.x, Hairline.RIDER_SIDE)
+	if heading != null and is_instance_valid(heading):
+		tab_rule.ride_to(heading.get_global_rect().get_center().x - row.position.x)
 	pass
 
 # The foot of the page: Empower, turned over onto the sand while it is on and barred where
@@ -598,7 +613,7 @@ func _aim_words() -> String:
 
 # Shows the round number.
 func _on_round(number: int) -> void:
-	tally.text = tr("Round %d") % number
+	tally.text = str(number)
 	pass
 
 # Rebuilds the turn order: whoever is acting, then everyone still to act this round.

@@ -13,8 +13,13 @@ extends Control
 # pointer; hovering it aims at that ally and clicking commits, which is how the mouse reaches the
 # party.
 #
+# **The portrait breaks the plate** (the drawn layer's "figure breaks the plate"): it stands at
+# the card's left on a hard slab of its own and rises out of the card's top edge (`FACE_RISE`),
+# as the model stands out of the Party page's panel, so a card is a figure and a plate, not a box
+# with a picture in it.
+#
 # What the ally carries stands over the card, not in it: a line of its element stacks on the
-# card's top edge and a line of its Conditions on that (`_shelf()`).
+# card's top edge and a line of its Conditions on that (`_shelf()`), beside the portrait.
 #
 # A card never changes size (Roberto, October 2026: the menus keep fixed sizes): what it holds
 # stands in a frame of its own that asks the card for nothing, every line keeps to `LINES_ROOM`
@@ -34,6 +39,7 @@ signal picked(unit: Entity)
 const CARD_SIZE: Vector2 = Vector2(320.0, 120.0)
 const GAP: float = 8.0
 const FACE_SIZE: float = 72.0
+const FACE_RISE: float = 16.0
 const FACE_GAP: int = 12
 const LINES_ROOM: float = 212.0
 const LINE_GAP: int = 2
@@ -54,6 +60,7 @@ var _pools: Array[Dictionary] = []
 var _fallen: Array[Label] = []
 var _names: Array[Label] = []
 var _shelves: Array[VBoxContainer] = []
+var _faces: Array[PanelContainer] = []
 var _stacks: Array[MarkLine] = []
 var _chips: Array[MarkLine] = []
 var _alerts: Array[Label] = []
@@ -81,6 +88,7 @@ func rebuild() -> void:
 	_fallen.clear()
 	_names.clear()
 	_shelves.clear()
+	_faces.clear()
 	_stacks.clear()
 	_chips.clear()
 	_alerts.clear()
@@ -202,7 +210,8 @@ func _wrap(card: PanelContainer, place: Vector2, wide: float, shade: Color) -> v
 
 # Dresses a card for where it stands and what it can be: on the sand while it leads the row,
 # banded gold under the pointer and faintly gold when the action held can be aimed at it; and
-# keeps the marks over it on its top edge, whatever room that plate keeps inside itself.
+# keeps the portrait rising out of its top edge and the marks standing on it, whatever room that
+# plate keeps inside itself.
 func _dress(index: int, unit: Entity, lead: bool) -> void:
 	var card: PanelContainer = _cards[index]
 	var glow: EntityView.Glow = unit.view.glow()
@@ -210,10 +219,14 @@ func _dress(index: int, unit: Entity, lead: bool) -> void:
 			else (&"PlateAimable" if glow == EntityView.Glow.LIT else &"Plate")
 	Widgets.set_sand(card, lead)
 	var plate: StyleBox = card.get_theme_stylebox(&"panel")
+	var above: float = plate.get_margin(SIDE_TOP)
 	var shelf: VBoxContainer = _shelves[index]
-	shelf.offset_left = -plate.get_margin(SIDE_LEFT)
+	shelf.offset_left = FACE_SIZE + float(FACE_GAP)
 	shelf.offset_right = plate.get_margin(SIDE_RIGHT)
-	shelf.offset_bottom = -plate.get_margin(SIDE_TOP) - SHELF_GAP
+	shelf.offset_bottom = -above - SHELF_GAP
+	var face: PanelContainer = _faces[index]
+	face.position = Vector2(0.0, -above - FACE_RISE)
+	face.size = Vector2(FACE_SIZE, FACE_SIZE + above + FACE_RISE)
 	pass
 
 # Repaints a card's four pools, each on its line with what is left of its whole; a fallen ally
@@ -267,14 +280,29 @@ func _warn(index: int, unit: Entity) -> void:
 			0.0)))
 	pass
 
-# The two lines of marks that stand over a card, on a plain layer that fills the card so the
-# card's own layout never moves them: the element stacks on the card's top edge, the Conditions
-# over them, growing upward from it.
-func _shelf(card: PanelContainer) -> void:
+# What stands over a card, on a plain layer that fills the card so the card's own layout never
+# moves it: the portrait, on a slab of its own, rising out of the card's top edge; and beside
+# it the two lines of marks, the element stacks on the card's top edge and the Conditions over
+# them, growing upward from it.
+func _shelf(card: PanelContainer, unit: Entity) -> void:
 	var layer: Control = Control.new()
 	layer.name = "Over"
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(layer)
+	var bust: PanelContainer = PanelContainer.new()
+	bust.name = "Bust"
+	bust.theme_type_variation = &"Bust"
+	bust.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(bust)
+	var face: TextureRect = TextureRect.new()
+	face.name = "Face"
+	face.texture = unit.portrait_image()
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	face.clip_contents = true
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bust.add_child(face)
+	_faces.append(bust)
 	var shelf: VBoxContainer = VBoxContainer.new()
 	shelf.name = "Shelf"
 	shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -290,9 +318,9 @@ func _shelf(card: PanelContainer) -> void:
 	shelf.add_child(_stacks.back())
 	pass
 
-# Builds one card: the portrait, and beside it the name and the four pools, a line each, all in
-# a frame that asks the card for no room, so the card keeps its size whatever they hold; over it
-# the two lines of marks; and wires it as a target.
+# Builds one card: room for the portrait, and beside it the name and the four pools, a line
+# each, all in a frame that asks the card for no room, so the card keeps its size whatever they
+# hold; over it the portrait and the two lines of marks; and wires it as a target.
 func _card(unit: Entity) -> PanelContainer:
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "Card%d" % (_cards.size() + 1)
@@ -317,16 +345,11 @@ func _card(unit: Entity) -> PanelContainer:
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_theme_constant_override(&"separation", FACE_GAP)
 	hold.add_child(row)
-	var face: TextureRect = TextureRect.new()
-	face.name = "Face"
-	face.texture = unit.portrait_image()
-	face.custom_minimum_size = Vector2.ONE * FACE_SIZE
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	face.clip_contents = true
-	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(face)
+	var seat: Control = Control.new()
+	seat.name = "Seat"
+	seat.custom_minimum_size = Vector2.ONE * FACE_SIZE
+	seat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(seat)
 	var lines: VBoxContainer = VBoxContainer.new()
 	lines.name = "Lines"
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -346,7 +369,7 @@ func _card(unit: Entity) -> PanelContainer:
 	fallen.visible = false
 	lines.add_child(fallen)
 	_fallen.append(fallen)
-	_shelf(card)
+	_shelf(card, unit)
 	return card
 
 # The head of a card's lines: the name, and beside it, in red, the names of whoever means to
@@ -374,11 +397,11 @@ func _head_line() -> HBoxContainer:
 	_alerts.append(alert)
 	return top
 
-# One of the two lines of marks over a card: kept to the card's width, and hidden until it holds
-# something.
+# One of the two lines of marks over a card: kept to the card's width beside the portrait, and
+# hidden until it holds something.
 func _mark_line(called: String) -> MarkLine:
 	var line: MarkLine = MarkLine.new()
 	line.name = called
-	line.room = CARD_SIZE.x
+	line.room = LINES_ROOM + float(FACE_GAP)
 	line.visible = false
 	return line

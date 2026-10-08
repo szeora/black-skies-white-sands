@@ -30,7 +30,6 @@ extends Control
 # =================================================================================================
 
 const MOON_APART: float = 2.8
-const MOON_BITE: float = 0.6
 const ARC_STEPS: int = 48
 const LINE: float = 1.5
 const STARS_FEWEST: int = 5
@@ -97,8 +96,9 @@ func lead_tint() -> Color:
 
 # How far from the chart's middle its circle runs: through the four tips of the twin moons.
 func orbit_round() -> float:
-	var across: float = MOON_APART * 0.5 + MOON_BITE * 0.5
-	return moon_round * sqrt(across * across + 1.0 - MOON_BITE * MOON_BITE * 0.25)
+	var bite: float = Widgets.MOON_BITE
+	var across: float = MOON_APART * 0.5 + bite * 0.5
+	return moon_round * sqrt(across * across + 1.0 - bite * bite * 0.25)
 
 # The part of the sky a constellation is cast in, from the chart's middle, in pixels.
 func field() -> Rect2:
@@ -153,20 +153,10 @@ func _draw() -> void:
 func _middle() -> Vector2:
 	return size * anchor
 
-# The outline of one of the twin moons, left (-1) or right (1) of the middle: the limb of its
-# disc that faces the other moon, then back along the disc that bites it.
+# The outline of one of the twin moons, left (-1) or right (1) of the middle.
 func _crescent(middle: Vector2, way: float) -> PackedVector2Array:
-	var centre: Vector2 = middle + Vector2(way * moon_round * MOON_APART * 0.5, 0.0)
-	var bite: Vector2 = centre + Vector2(way * moon_round * MOON_BITE, 0.0)
-	var outer: float = acos(MOON_BITE * 0.5)
-	var points: PackedVector2Array = []
-	for step: int in range(ARC_STEPS + 1):
-		var angle: float = lerpf(-PI + outer, PI - outer, float(step) / float(ARC_STEPS))
-		points.append(centre + Vector2(-way * cos(angle), sin(angle)) * moon_round)
-	for step: int in range(1, ARC_STEPS):
-		var angle: float = lerpf(outer, -outer, float(step) / float(ARC_STEPS))
-		points.append(bite + Vector2(-way * cos(angle), sin(angle)) * moon_round)
-	return points
+	return Widgets.crescent_points(middle + Vector2(way * moon_round * MOON_APART * 0.5, 0.0),
+			moon_round, way, ARC_STEPS)
 
 # Casts the constellation of the chart's key, always the same for one key: so many stars, each
 # set at random in the page's field until it stands inside the circle, clear of its line, out

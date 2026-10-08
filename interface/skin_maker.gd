@@ -68,7 +68,7 @@ const HAIRLINE: float = 0.4
 const MOONS_SIZE: Vector2 = Vector2(48.0, 32.0)
 const MOON_ROUND: float = 10.0
 const MOONS_APART: float = 28.0
-const MOON_BITE: float = 0.6
+const MOON_BITE: float = Widgets.MOON_BITE
 
 # -------------------------------------------------------------------------------------------------
 
@@ -245,9 +245,12 @@ static func _bands(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"WorldLine", kit.slab, READ_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"WorldLine", 6)
 	made.set_color(&"font_outline_color", &"WorldLine", Color(Palette.SKY, 0.7))
-	_label_kind(made, &"Round", kit.display, NAME_SIZE, Palette.MOON)
-	made.set_constant(&"outline_size", &"Round", 8)
-	made.set_color(&"font_outline_color", &"Round", Color(Palette.SKY, 0.7))
+	_label_kind(made, &"WorldNumeral", kit.figures, NUMERAL_SIZE, Palette.MOON)
+	made.set_constant(&"outline_size", &"WorldNumeral", 8)
+	made.set_color(&"font_outline_color", &"WorldNumeral", Color(Palette.SKY, 0.7))
+	_label_kind(made, &"WorldKicker", kit.kicker, LABEL_SIZE, Palette.MOON)
+	made.set_constant(&"outline_size", &"WorldKicker", 6)
+	made.set_color(&"font_outline_color", &"WorldKicker", Color(Palette.SKY, 0.7))
 	_label_kind(made, &"PlateName", kit.slab, LABEL_SIZE, Palette.MOON, _box(night, 10.0, 1.0))
 	var lit: StyleBoxFlat = _box(night, 10.0, 1.0)
 	lit.border_color = Palette.SORA
@@ -393,6 +396,9 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	_panel_kind(made, &"Pane", pane)
 	_panel_kind(made, &"Plate", _plate(kit, "plate", 12.0, 10.0, false))
 	_panel_kind(made, &"Frame", _plate(kit, "plate", 4.0, 4.0, false))
+	var bust: StyleBoxFlat = _plate(kit, "plate", 0.0, 0.0, false)
+	_slab(bust, kit.ledge)
+	_panel_kind(made, &"Bust", bust)
 	_panel_kind(made, &"PlateAimable", _plate(kit, "plate", 12.0, 10.0, false,
 			Color(Palette.SORA, 0.55), 3))
 	_panel_kind(made, &"PlateAimed", _plate(kit, "plate", 12.0, 10.0, false, Palette.SORA, 4))
@@ -509,14 +515,16 @@ static func _lists(made: Theme, kit: Kit) -> void:
 
 # The inks of what the interface draws itself rather than lays out, each in the ink of its
 # ground, so they turn over with it: the night's chart behind a page (SkyChart: its lines, its
-# faintest shapes and its stars) and the hairline with marked ends that stands where a box would
-# (Hairline: the line, and the marks on it).
+# faintest shapes and its stars), the hairline with marked ends that stands where a box would
+# (Hairline: the line, and the marks on it), and the twin moons either side of whoever is chosen
+# (TwinMoons).
 static func _drawings(made: Theme, kit: Kit) -> void:
 	made.set_color(&"line", &"SkyChart", Color(kit.text, CHART_LINE))
 	made.set_color(&"faint", &"SkyChart", Color(kit.text, CHART_FAINT))
 	made.set_color(&"star", &"SkyChart", Color(kit.text, CHART_STAR))
 	made.set_color(&"line", &"Hairline", Color(kit.text, HAIRLINE))
 	made.set_color(&"mark", &"Hairline", kit.text)
+	made.set_color(&"fill", &"TwinMoons", kit.text)
 	pass
 
 # -------------------------------------------------------------------------------------------------

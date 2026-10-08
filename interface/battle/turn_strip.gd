@@ -1,11 +1,12 @@
 class_name TurnStrip
 extends HBoxContainer
 
-# The turn order across the top of a battle: whoever is acting first, larger and turned over onto
-# the sand, then everyone still to act this round. Each is a framed portrait with its Life under
-# it, and what it carries in small badges below, on two lines no wider than the portrait
-# (MarkLine): one a stack, grouped by element in the order they burst (GAME.md, Elements), and
-# under them one a Condition.
+# The turn order across the top of a battle: whoever is acting first, larger, turned over onto
+# the sand and standing between the twin moons (TwinMoons, as a figure stands between the two of
+# the night's chart), then everyone still to act this round. Each is a framed portrait with its
+# Life under it, and what it carries in small badges below, on two lines no wider than the
+# portrait (MarkLine): one a stack, grouped by element in the order they burst (GAME.md,
+# Elements), and under them one a Condition.
 
 # =================================================================================================
 # ELEMENTS
@@ -36,13 +37,15 @@ func show_order(acting: Entity, upcoming: Array[Entity]) -> void:
 # =================================================================================================
 
 # One entry of the turn order: a framed square portrait with that unit's Life under it, on the
-# sand and larger for whoever is acting, and what it carries in small badges below.
+# sand, larger and between the twin moons for whoever is acting, and what it carries in small
+# badges below.
 func _chip(unit: Entity, acting: bool) -> VBoxContainer:
 	var entry: VBoxContainer = VBoxContainer.new()
 	entry.add_theme_constant_override(&"separation", MARK_GAP)
 	entry.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	entry.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var chip: PanelContainer = PanelContainer.new()
+	chip.name = "Chip"
 	chip.theme_type_variation = &"Frame"
 	Widgets.set_sand(chip, acting)
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -53,7 +56,13 @@ func _chip(unit: Entity, acting: bool) -> VBoxContainer:
 	var wide: float = NOW_SIZE if acting else FACE_SIZE
 	stack.add_child(_face(unit, wide))
 	stack.add_child(_life(unit, wide))
-	entry.add_child(chip)
+	if acting:
+		var moons: TwinMoons = TwinMoons.new()
+		moons.name = "Moons"
+		moons.add_child(chip)
+		entry.add_child(moons)
+	else:
+		entry.add_child(chip)
 	var stacks: MarkLine = _mark_line("Stacks", wide)
 	entry.add_child(stacks)
 	EntityView.mark_stacks(stacks, unit, MARK_SIDE)
@@ -92,6 +101,7 @@ func _mark_line(called: String, wide: float) -> MarkLine:
 	line.room = wide
 	line.centred = true
 	line.custom_minimum_size = Vector2(wide, 0.0)
+	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.visible = false
 	return line

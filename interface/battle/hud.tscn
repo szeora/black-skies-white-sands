@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://interface/battle/command_screen.gd" id="3_screen"]
 [ext_resource type="Script" path="res://interface/battle/turn_strip.gd" id="4_strip"]
 [ext_resource type="Script" path="res://interface/widgets/prompt_button.gd" id="5_prompt"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="6_line"]
 
 [sub_resource type="CanvasItemMaterial" id="Blend_premultiplied"]
 blend_mode = 4
@@ -32,15 +33,25 @@ mouse_filter = 2
 theme_override_constants/separation = 24
 alignment = 1
 
-[node name="Round" type="Label" parent="Root/Top"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
+[node name="Round" type="VBoxContainer" parent="Root/Top"]
 layout_mode = 2
 size_flags_vertical = 0
-theme_type_variation = &"Round"
+mouse_filter = 2
+theme_override_constants/separation = -12
+
+[node name="Caption" type="Label" parent="Root/Top/Round"]
+layout_mode = 2
+theme_type_variation = &"WorldKicker"
+text = "Round"
 horizontal_alignment = 2
-vertical_alignment = 1
 uppercase = true
+
+[node name="Number" type="Label" parent="Root/Top/Round"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"WorldNumeral"
+horizontal_alignment = 2
 
 [node name="Queue" type="HBoxContainer" parent="Root/Top"]
 unique_name_in_owner = true
@@ -204,6 +215,14 @@ layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"Command"
 script = ExtResource("5_prompt")
+
+[node name="TabRule" type="Control" parent="Board/Sheet"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("6_line")
+start = 2
 
 [node name="Glossary" type="VBoxContainer" parent="Board/Sheet"]
 unique_name_in_owner = true

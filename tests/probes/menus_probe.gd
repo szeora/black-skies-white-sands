@@ -1271,7 +1271,8 @@ func _check_hud() -> void:
 	await _frames(4)
 	_expect(battle.controller.action == null and hud.column.visible,
 			"and down lets it go, back on the page")
-	var first: PanelContainer = hud.queue.get_child(0).get_child(0) as PanelContainer
+	var moons: TwinMoons = hud.queue.get_child(0).get_child(0) as TwinMoons
+	var first: PanelContainer = moons.get_child(0) as PanelContainer if moons != null else null
 	var face: TextureRect = first.find_child("Face", true, false) as TextureRect
 	var after: PanelContainer = hud.queue.get_child(1).get_child(0) as PanelContainer
 	_expect(face != null and face.texture == unit.portrait_image()
@@ -1280,12 +1281,28 @@ func _check_hud() -> void:
 			and first.get_theme_stylebox(&"panel") == Widgets.SAND.get_stylebox(&"panel",
 			&"Frame"),
 			"the turn order leads with the actor's portrait, larger and on the sand")
-	var round_box: Rect2 = hud.tally.get_global_rect()
-	_expect(hud.tally.text == "Round 1" and round_box.end.x <= hud.queue.get_global_rect()
-			.position.x and round_box.position.y >= first.get_global_rect().position.y
-			and round_box.end.y <= first.get_global_rect().end.y,
-			"the round at its head, beside the actor's portrait: %s at %s" % [hud.tally.text,
+	var beside: float = TwinMoons.wide_of(moons.size.y * moons.share) + moons.gap
+	_expect(is_equal_approx(first.position.x, beside)
+			and is_equal_approx(moons.size.x, first.size.x + beside * 2.0)
+			and after.get_global_rect().position.x >= moons.get_global_rect().end.x,
+			"standing between the twin moons, a crescent either side of it and neither over "
+			+ "the next portrait: %.0f wide round %.0f" % [moons.size.x, first.size.x])
+	var round_box: Rect2 = (hud.tally.get_parent() as Control).get_global_rect()
+	var word: Label = hud.tally.get_parent().get_child(0) as Label
+	_expect(hud.tally.text == "1" and word.text == "Round"
+			and hud.tally.theme_type_variation == &"WorldNumeral"
+			and round_box.end.x <= hud.queue.get_global_rect().position.x
+			and round_box.end.y <= RoomShot.FOE_ROOF * get_viewport().get_visible_rect().size.y,
+			"the round at its head, a small word over the fight's one large figure, clear of "
+			+ "where the camera keeps the enemies: %s %s at %s" % [word.text, hud.tally.text,
 			round_box])
+	var open_tab: Label = hud.heading
+	var rule: Hairline = hud.tab_rule
+	_expect(rule.visible and is_equal_approx(rule.size.x, hud.tabs.size.x)
+			and absf(rule.rider_at() + rule.global_position.x
+			- open_tab.get_global_rect().get_center().x) <= 1.0,
+			"and the pages' names stand on a hairline as wide as their row, its star under "
+			+ "the open one: %.0f wide, the star at %.0f" % [rule.size.x, rule.rider_at()])
 	await _frames(24)
 	var cards: Array[Node] = hud.cards.get_children()
 	var lead: PanelContainer = hud.cards.card_of(unit)
