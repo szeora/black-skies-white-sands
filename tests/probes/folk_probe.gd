@@ -14,33 +14,8 @@ func _ready() -> void:
 	_check_title_view(title)
 	title._on_new()
 	await _frames(2)
-	_expect(title.new_game.visible, "new game opens the origin panel")
-	_expect(title.new_game.kinds.get_child_count() == 4
-			and title.new_game.faces.get_child_count() == 2,
-			"four vocations and two portraits offered")
-	_expect(title.new_game.begin.disabled, "no name, no start")
-	title.new_game.called.text = "Roberto"
-	title.new_game._pick_kind(GameState.vocations()[2])
-	await _frames(2)
-	var offered: int = 0
-	for child: Node in title.new_game.paths.get_children():
-		offered += 1 if child is Button else 0
-	_expect(offered == GameState.archetypes(null).size() and offered == 24,
-			"every archetype is offered whatever the class: %d" % offered)
-	var knight: Archetype = load("res://characters/archetypes/knight.tres") as Archetype
-	title.new_game._pick_path(knight)
-	await _frames(1)
-	title.new_game._pick_face(load(
-			"res://assets/textures/portraits/player_female_portrait.png") as Texture2D)
-	await _frames(2)
-	_expect(not title.new_game.begin.disabled, "named, classed and faced: ready")
-	_expect(title.new_game.modes.get_child_count() == 3
-			and title.new_game.mode.text == SaveData.MODE_LINES[SaveData.Difficulty.TWILIGHT],
-			"three difficulties offered, Twilight first")
-	title.new_game._pick_mode(SaveData.Difficulty.DUSK)
-	await _frames(1)
-	_expect(title.new_game.mode.text.contains("save is lost"), "Dusk explains what it costs")
-	title.new_game._on_begin()
+	await _check_new_game(title.new_game)
+	title.new_game.begin.pressed.emit()
 	await _frames(240)
 	await _settle_scene()
 	var world: Overworld = get_tree().current_scene as Overworld
@@ -79,6 +54,198 @@ func _ready() -> void:
 	await _check_sound()
 	print("FOLK done fails=%d" % _fails)
 	get_tree().quit()
+	pass
+
+# That the new-game page asks little at a time and shows what the answers make: a name already
+# suggested, two bodies, four classes, the six archetypes of the class chosen and three
+# difficulties, with the Dreamer they make beside them as the Party page shows a Character; that
+# whatever holds the focus is the answer, the keys walking from question to question without
+# changing one; that every archetype is still offered whatever the class, a key away; and that a
+# long name and a long account both keep to their room. It leaves a Wizard Knight named Roberto
+# on Dusk, in the second body, ready to begin.
+func _check_new_game(page: NewGamePanel) -> void:
+	var suggested: String = Character.template(NewGamePanel.SUGGESTED).display_name
+	var classes: Array[Vocation] = GameState.vocations()
+	_expect(page.visible and page.called.text == suggested and not suggested.is_empty()
+			and page.called.has_focus() and page.called.get_selected_text() == suggested
+			and not page.begin.disabled,
+			"new game opens on a name already suggested, chosen whole so typing replaces it, "
+			+ "and could begin at once: %s" % page.called.text)
+	var own: bool = page.paths.get_child_count() == 6
+	for pip: Node in page.paths.get_children():
+		own = own and GameState.archetypes(classes[0]).any(func(path: Archetype) -> bool:
+				return path.display_name == (pip as Button).text)
+	_expect(page.faces.get_child_count() == 2 and page.kinds.get_child_count() == 4
+			and page.modes.get_child_count() == 3 and own
+			and page.mode.text == SaveData.MODE_LINES[SaveData.Difficulty.TWILIGHT],
+			"it asks little: two bodies, four classes, the six archetypes of the class chosen "
+			+ "and not all 24, and three difficulties, Twilight first with what it costs")
+	await _check_new_game_keys(page, suggested, classes)
+	var shown: CharacterProfile = page.profile
+	await get_tree().create_timer(shown.sign_delay + 0.25).timeout
+	_expect(shown.shown() != null and shown.signature.words == suggested
+			and shown.figure.sitting == shown.shown() and shown.tags.get_child_count() == 3
+			and shown.scores.get_child_count() == 4 and not shown.level.visible
+			and not shown.record.visible
+			and shown.chart.sign_key() == Character.dreamer_sign(suggested)
+			and shown.chart.stars().size() >= SkyChart.STARS_FEWEST,
+			"the Dreamer the answers make stands beside them as the Party page shows a "
+			+ "Character: model, name, tags, every attribute over its pool, and a "
+			+ "constellation of the name's own: %s" % shown.chart.sign_key())
+	_expect(page.told_name.text == GameState.dreamer().display_name
+			and page.told_words.text.contains("Lone Light"),
+			"under the figures the pane writes out what the Dreamer is: %s"
+			% page.told_name.text)
+	page.called.text = ""
+	page.called.text_changed.emit("")
+	await get_tree().create_timer(shown.sign_delay + 0.25).timeout
+	_expect(page.begin.disabled and page.begin.focus_mode == Control.FOCUS_NONE
+			and shown.chart.stars().is_empty(),
+			"no name, no start, and no constellation in the sky")
+	page.called.text = "Roberto"
+	page.called.text_changed.emit("Roberto")
+	(page.kinds.get_child(2) as Button).grab_focus()
+	await _frames(2)
+	var wizard: Character = page.made()
+	var wizards: bool = page.paths.get_child_count() == 6
+	for pip: Node in page.paths.get_children():
+		wizards = wizards and GameState.archetypes(classes[2]).any(func(path: Archetype) -> bool:
+				return path.display_name == (pip as Button).text)
+	_expect(wizard.vocation == classes[2] and wizards
+			and wizard.archetype() == GameState.archetypes(classes[2])[0]
+			and shown.signature.words == "Roberto" and page.told_name.text == "Wizard"
+			and page.told_words.text.contains(classes[2].skills[0].display_name),
+			"whatever holds the focus is the answer: the third class taken by walking onto "
+			+ "it, its own archetypes laid out and the first of them taken, and what the "
+			+ "class gives written out: %s" % wizard.calling())
+	var class_on: Button = page.kinds.get_child(2) as Button
+	var under: Button = class_on.get_node(class_on.focus_neighbor_bottom) as Button
+	var over: Button = class_on.get_node(class_on.focus_neighbor_top) as Button
+	_expect(under != null and under.button_pressed and under.get_parent() == page.paths
+			and over != null and over.button_pressed and over.get_parent() == page.faces,
+			"up and down from a row land on what is already chosen in the next, so walking "
+			+ "the page changes nothing")
+	var offered: Dictionary[String, bool] = {}
+	var families: PackedStringArray = []
+	for turn: int in range(classes.size()):
+		page.turn_family(1)
+		families.append(page.family_shown().display_name)
+		for pip: Node in page.paths.get_children():
+			offered[(pip as Button).text] = true
+	_expect(offered.size() == GameState.archetypes(null).size() and offered.size() == 24
+			and page.family_shown() == classes[2],
+			"every archetype is still offered whatever the class, a key away: %d over %s"
+			% [offered.size(), ", ".join(families)])
+	var knight: Archetype = load("res://characters/archetypes/knight.tres") as Archetype
+	while page.family_shown() != knight.vocation:
+		page.turn_family(1)
+	for pip: Node in page.paths.get_children():
+		if (pip as Button).text == knight.display_name:
+			(pip as Button).grab_focus()
+	await _frames(2)
+	_expect(page.made().vocation == classes[2] and page.made().archetype() == knight
+			and page.path_head.text == "Archetype of the Warrior"
+			and page.told_name.text == "Knight" and page.told_words.text.contains("Charge"),
+			"an archetype of another class taken with the class kept, the heading saying "
+			+ "whose it is: %s under '%s'" % [page.made().calling(), page.path_head.text])
+	(page.faces.get_child(1) as Button).grab_focus()
+	await _frames(1)
+	_expect(page.made().gender == Character.Gender.FEMALE
+			and page.made().portrait.resource_path.contains("player_female")
+			and shown.figure.sitting.gender == Character.Gender.FEMALE,
+			"the other body taken, and the model on the right is of it")
+	page.pick_mode(SaveData.Difficulty.DUSK)
+	await _frames(1)
+	_expect(page.mode.text.contains("save is lost"), "Dusk explains what it costs")
+	page.called.text = "Roberto of the Longest Name"
+	page.called.text_changed.emit(page.called.text)
+	(page.paths.get_child(2) as Button).grab_focus()
+	await _frames(2)
+	var name_top: float = shown.signature.get_global_rect().position.y
+	var name_room: float = shown.content.size.x * shown.naming.anchor_right
+	var told_foot: float = page.told_words.get_global_rect().position.y \
+			+ page.told_words.get_content_height()
+	_expect(shown.signature.points() < shown.signature.most
+			and shown.signature.drawn_wide() <= name_room + 1.0 and told_foot <= name_top,
+			"a long name is set smaller to keep to its room, and a long account ends before "
+			+ "it: the name at %d points, %.0f wide in %.0f, the account down to %.0f over %.0f"
+			% [shown.signature.points(), shown.signature.drawn_wide(), name_room, told_foot,
+			name_top])
+	page.called.text = "Roberto"
+	page.called.text_changed.emit("Roberto")
+	await _frames(1)
+	_expect(not page.begin.disabled and page.begin.focus_mode == Control.FOCUS_ALL,
+			"named, classed and bodied: ready to begin")
+	pass
+
+# That the keys work the new-game page as it says: in the name field the key that turns the
+# archetypes is a letter like any other; down from the name lands on the body chosen, and right
+# takes the other; down again lands on the class chosen; and from there the turning keys lay
+# out another class's archetypes and bring the first back. It leaves the page as it opened.
+func _check_new_game_keys(page: NewGamePanel, suggested: String,
+		classes: Array[Vocation]) -> void:
+	var letter: InputEventKey = _key_of(&"focus_right")
+	if letter != null:
+		Input.parse_input_event(letter)
+		await _frames(2)
+		_expect(page.called.text.length() == 1 and page.family_shown() == classes[0],
+				"in the name field the key that turns the archetypes is a letter like any "
+				+ "other, and replaces the name suggested: '%s'" % page.called.text)
+		page.called.text = suggested
+		page.called.text_changed.emit(suggested)
+	_press(&"ui_down")
+	await _frames(2)
+	var on: Control = get_viewport().gui_get_focus_owner()
+	var first_body: bool = on == page.faces.get_child(0)
+	_press(&"ui_right")
+	await _frames(2)
+	on = get_viewport().gui_get_focus_owner()
+	_expect(first_body and on == page.faces.get_child(1)
+			and page.made().gender == Character.Gender.FEMALE,
+			"down from the name lands on the body chosen, and right takes the other")
+	_press(&"ui_left")
+	await _frames(2)
+	_press(&"ui_down")
+	await _frames(2)
+	on = get_viewport().gui_get_focus_owner()
+	var on_class: bool = on == page.kinds.get_child(0)
+	_press(&"focus_right")
+	await _frames(2)
+	var turned: bool = page.family_shown() == classes[1] and page.made().vocation == classes[0]
+	_press(&"focus_left")
+	await _frames(2)
+	_expect(on_class and turned and page.family_shown() == classes[0]
+			and page.made().gender == Character.Gender.MALE,
+			"down again lands on the class chosen, and the turning keys lay out another "
+			+ "class's archetypes and bring the first back, the class kept")
+	page.called.grab_focus()
+	pass
+
+# A press of the key an action is bound to on the keyboard, as a keyboard sends it, with the
+# letter it types; null when the action has no key.
+func _key_of(action: StringName) -> InputEventKey:
+	for bound: InputEvent in InputMap.action_get_events(action):
+		var key: InputEventKey = bound as InputEventKey
+		if key == null:
+			continue
+		var code: Key = key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+		var made: InputEventKey = InputEventKey.new()
+		made.physical_keycode = code
+		made.keycode = code
+		made.unicode = OS.get_keycode_string(code).to_lower().unicode_at(0)
+		made.pressed = true
+		return made
+	return null
+
+# Presses and lets go of an action.
+func _press(action: StringName) -> void:
+	var push: InputEventAction = InputEventAction.new()
+	push.action = action
+	push.pressed = true
+	Input.parse_input_event(push)
+	var lift: InputEventAction = InputEventAction.new()
+	lift.action = action
+	Input.parse_input_event(lift)
 	pass
 
 # That once the menu is up the constellation of the Dreamer Continue would load stands in the

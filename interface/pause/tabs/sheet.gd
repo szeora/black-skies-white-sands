@@ -56,19 +56,6 @@ var _pick: Trait = null
 var _captions: Array[SideLabel] = []
 
 # =================================================================================================
-# METHODS
-# =================================================================================================
-
-# One piece of text marked as a keyword is: in bold, behind a dot of its colour, so it reads on
-# the sky of the sheet and on the sand of a card's back alike.
-func tinted(text: String, shade: Color) -> String:
-	return Widgets.keyword_code(text, shade)
-
-# A small word in capitals saying what kind of thing follows, as a card's ledger does.
-func kind_mark(word: String) -> String:
-	return "[font_size=%d]%s[/font_size]" % [SkinMaker.LABEL_SIZE, word.to_upper()]
-
-# =================================================================================================
 # HOOKS
 # =================================================================================================
 
@@ -313,56 +300,25 @@ func _build_cards() -> void:
 
 # A race's card: its two Passives.
 func _race_card(race: Race) -> FlipCard:
-	var back: PackedStringArray = []
-	for rule: Passive in race.passives:
-		back.append(_passive_text(rule))
 	return _card(tr("Race Card"), tr(race.display_name), race.card_art, RACE_TINT,
-			"\n\n".join(back))
+			RulesText.of_race(race))
 
 # A class's card: the attributes it adds and its two Skills.
 func _class_card(kind: Vocation) -> FlipCard:
-	var back: PackedStringArray = [_gains(kind.modifiers)]
-	for skill: Action in kind.skills:
-		back.append(_action_text(skill))
 	return _card(tr("Class Card"), tr(kind.display_name), kind.card_art, kind.tint,
-			"\n\n".join(back))
+			RulesText.of_class(kind))
 
 # An archetype's card: the attributes it adds, its Passive when it has one, and its Skill.
 func _path_card(path: Archetype) -> FlipCard:
-	var back: PackedStringArray = [_gains(path.bonus)]
-	if path.passive != null:
-		back.append(_passive_text(path.passive))
-	if path.skill != null:
-		back.append(_action_text(path.skill))
 	var tint: Color = path.vocation.tint if path.vocation != null else RACE_TINT
 	return _card(tr("Archetype Card"), tr(path.display_name), path.card_art, tint,
-			"\n\n".join(back))
+			RulesText.of_archetype(path))
 
 # One card, filled.
 func _card(kind: String, called: String, art: Texture2D, tint: Color, back: String) -> FlipCard:
 	var card: FlipCard = FlipCard.new()
 	card.fill(kind, called, art, tint, back)
 	return card
-
-# The attributes something adds, each in its colour, or nothing when it adds none.
-func _gains(score: Attributes) -> String:
-	var marks: PackedStringArray = []
-	if score != null:
-		for kind: Attributes.Kind in Attributes.NAMES:
-			if score.value(kind) != 0:
-				marks.append(tinted("%+d %s" % [score.value(kind), tr(Attributes.TAGS[kind])],
-						Attributes.TINTS[kind]))
-	return "  ".join(marks) if not marks.is_empty() else "[i]%s[/i]" % tr("No attributes")
-
-# A passive as a card writes it: marked as one, its name, and what it does.
-func _passive_text(rule: Passive) -> String:
-	return "%s  [b]%s[/b]\n%s" % [kind_mark(tr("Passive")), tr(rule.display_name),
-			Glossary.marked(tr(rule.blurb))]
-
-# A Skill as a card writes it: its Power, its name, and what it does.
-func _action_text(action: Action) -> String:
-	return "%s  [b]%s[/b]\n%s" % [kind_mark(tr("%d Power") % action.cost),
-			tr(action.display_name), Glossary.marked(action.summary())]
 
 # Builds the head of the deck: every passive the shown Character has, then their Actions, then
 # their Skills, each under its heading and written out the way a card writes it.
@@ -382,8 +338,8 @@ func _build_abilities() -> void:
 			text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			text.theme_type_variation = &"CardText"
-			text.text = _passive_text(one as Passive) if one is Passive \
-					else _action_text(one as Action)
+			text.text = RulesText.passive(one as Passive) if one is Passive \
+					else RulesText.action(one as Action)
 			abilities.add_child(text)
 	pass
 

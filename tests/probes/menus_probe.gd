@@ -234,7 +234,7 @@ func _check_pages() -> void:
 			% (sheet.shown().display_name if sheet.shown() != null else "nobody"))
 	var opened: Character = sheet.shown()
 	_expect(not sheet.panel_shown() and not get_tree().paused and sheet.profile.visible
-			and sheet.profile.signature.text == opened.display_name
+			and sheet.profile.signature.words == opened.display_name
 			and sheet.profile.figure.sitting == opened
 			and sheet.profile.figure.avatar.resting() == opened.linger()
 			and sheet.profile.tags.get_child_count() >= 3,
@@ -283,9 +283,7 @@ func _check_pages() -> void:
 			"the Dreamer's profile shows the level as its one large figure: level %s"
 			% sheet.profile.grade.text)
 	var named: Rect2 = sheet.profile.signature.get_global_rect()
-	var named_wide: float = sheet.profile.signature.get_theme_font(&"font").get_string_size(
-			sheet.profile.signature.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-			sheet.profile.signature.get_theme_font_size(&"font_size")).x
+	var named_wide: float = sheet.profile.signature.drawn_wide()
 	var under: FitLine = sheet.profile.epithet
 	var titled: Rect2 = under.get_global_rect()
 	_expect(under.words == "Vanquisher of the Night" and titled.position.y

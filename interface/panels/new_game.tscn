@@ -1,80 +1,179 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://interface/panels/new_game.gd" id="1_origin"]
+[ext_resource type="PackedScene" path="res://interface/widgets/character_profile.tscn" id="2_profile"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
+[ext_resource type="Script" path="res://interface/widgets/prompt_button.gd" id="4_prompt"]
 
-[node name="Origin" type="PanelContainer"]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -540.0
-offset_top = -460.0
-offset_right = 540.0
-offset_bottom = 460.0
+[node name="Origin" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 script = ExtResource("1_origin")
 
-[node name="Frame" type="VBoxContainer" parent="."]
-theme_override_constants/separation = 16
+[node name="Shade" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 
-[node name="Title" type="Label" parent="Frame"]
-text = "Who walks the sands?"
+[node name="Profile" parent="." instance=ExtResource("2_profile")]
+unique_name_in_owner = true
+layout_mode = 1
+standing = false
+history = false
+sign_delay = 0.5
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 0
+offset_left = 96.0
+offset_top = 56.0
+offset_right = 594.0
+offset_bottom = 128.0
 theme_type_variation = &"Display"
+text = "New Game"
 
-[node name="Called" type="LineEdit" parent="Frame"]
+[node name="Rule" type="Control" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
-placeholder_text = "Your Name"
-max_length = 24
-theme_type_variation = &"Name"
+layout_mode = 0
+offset_left = 96.0
+offset_top = 114.0
+offset_right = 594.0
+offset_bottom = 134.0
+mouse_filter = 2
+script = ExtResource("3_line")
 
-[node name="Faces" type="HBoxContainer" parent="Frame"]
-size_flags_vertical = 3
+[node name="Form" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
-alignment = 1
+layout_mode = 1
+anchor_bottom = 1.0
+offset_left = 96.0
+offset_top = 160.0
+offset_right = 594.0
+offset_bottom = -104.0
 theme_override_constants/separation = 24
 
-[node name="Kinds" type="HBoxContainer" parent="Frame"]
-unique_name_in_owner = true
-alignment = 1
-theme_override_constants/separation = 12
+[node name="Naming" type="VBoxContainer" parent="Form"]
+layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="Paths" type="GridContainer" parent="Frame"]
-unique_name_in_owner = true
-size_flags_horizontal = 4
-columns = 7
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 8
+[node name="Head" type="Label" parent="Form/Naming"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Name"
+uppercase = true
 
-[node name="Blurb" type="Label" parent="Frame"]
+[node name="Called" type="LineEdit" parent="Form/Naming"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
-horizontal_alignment = 1
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_type_variation = &"Name"
+placeholder_text = "Your Name"
+max_length = 24
 
-[node name="Modes" type="HBoxContainer" parent="Frame"]
+[node name="Body" type="VBoxContainer" parent="Form"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Head" type="Label" parent="Form/Body"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Body"
+uppercase = true
+
+[node name="Faces" type="HBoxContainer" parent="Form/Body"]
 unique_name_in_owner = true
 layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
-[node name="Mode" type="Label" parent="Frame"]
+[node name="Calling" type="VBoxContainer" parent="Form"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Head" type="Label" parent="Form/Calling"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Class"
+uppercase = true
+
+[node name="Kinds" type="HBoxContainer" parent="Form/Calling"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 32)
-horizontal_alignment = 1
-autowrap_mode = 3
+theme_override_constants/separation = 8
 
-[node name="Row" type="HBoxContainer" parent="Frame"]
+[node name="Following" type="VBoxContainer" parent="Form"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Line" type="HBoxContainer" parent="Form/Following"]
+layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Back" type="Button" parent="Frame/Row"]
+[node name="PathHead" type="Label" parent="Form/Following/Line"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+auto_translate_mode = 2
+layout_mode = 2
 size_flags_horizontal = 3
-text = "Back"
+size_flags_vertical = 8
+theme_type_variation = &"Kicker"
+uppercase = true
 
-[node name="Begin" type="Button" parent="Frame/Row"]
+[node name="Family" type="Button" parent="Form/Following/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"Aside"
+script = ExtResource("4_prompt")
+
+[node name="Paths" type="GridContainer" parent="Form/Following"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 3
+
+[node name="Stakes" type="VBoxContainer" parent="Form"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Head" type="Label" parent="Form/Stakes"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Difficulty"
+uppercase = true
+
+[node name="Modes" type="HBoxContainer" parent="Form/Stakes"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Mode" type="Label" parent="Form/Stakes"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_type_variation = &"Note"
+autowrap_mode = 3
+
+[node name="Gap" type="Control" parent="Form"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="Form"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Begin" type="Button" parent="Form/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
 size_flags_horizontal = 3
 text = "Into the Desert"
+
+[node name="Back" type="Button" parent="Form/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 56)
+layout_mode = 2
+script = ExtResource("4_prompt")

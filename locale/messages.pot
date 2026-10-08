@@ -37,7 +37,7 @@ msgstr ""
 msgid "%d Essence left"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:364
+#: interface/widgets/rules_text.gd:39
 msgid "%d Power"
 msgstr ""
 
@@ -65,7 +65,7 @@ msgstr ""
 msgid "%d saves"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:144
+#: interface/widgets/character_profile.gd:163
 msgid "%d to take"
 msgstr ""
 
@@ -129,7 +129,7 @@ msgstr ""
 msgid "%s joins you"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:398
+#: interface/pause/tabs/sheet.gd:354
 msgid "%s reaches level %d: %d more Life, and a point into one attribute%s"
 msgstr ""
 
@@ -185,10 +185,6 @@ msgstr ""
 msgid "%s, Empowered"
 msgstr ""
 
-#: interface/panels/new_game.gd:152
-msgid "%s\n%s     Life %d  Guard %d  Power %d  Essence %d"
-msgstr ""
-
 #: interface/panels/party.gd:71
 msgid "%s\n%s  level %d   %d / %d life%s"
 msgstr ""
@@ -197,7 +193,7 @@ msgstr ""
 msgid "(empty)"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:400
+#: interface/pause/tabs/sheet.gd:356
 msgid ", and a second Archetype"
 msgstr ""
 
@@ -457,8 +453,16 @@ msgstr ""
 msgid "Arcanist"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:338
+#: interface/panels/new_game.gd:247 interface/panels/new_game.gd:273
+msgid "Archetype"
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:314
 msgid "Archetype Card"
+msgstr ""
+
+#: interface/panels/new_game.gd:248
+msgid "Archetype of the %s"
 msgstr ""
 
 #: actions/library/characters/elinor_arogl.tres:17 actions/library/characters/elinor_arogl.tres:32 characters/conditions/marked.tres:12
@@ -501,7 +505,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:82 interface/panels/new_game.tscn:74 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:327
+#: core/settings.gd:82 interface/panels/new_game.gd:163 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:327
 msgid "Back"
 msgstr ""
 
@@ -615,6 +619,10 @@ msgstr ""
 
 #: actions/library/characters/aeron_gwynt.tres:19
 msgid "Blows the last harmful stack off every ally and lays them all on the target."
+msgstr ""
+
+#: interface/panels/new_game.tscn:82
+msgid "Body"
 msgstr ""
 
 #: battle/elements/bolt.tres:9
@@ -789,7 +797,11 @@ msgstr ""
 msgid "Circle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:327
+#: interface/panels/new_game.gd:271 interface/panels/new_game.tscn:97
+msgid "Class"
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:308
 msgid "Class Card"
 msgstr ""
 
@@ -1057,7 +1069,7 @@ msgstr ""
 msgid "Dexterity"
 msgstr ""
 
-#: interface/pause/tabs/journal.gd:35
+#: interface/panels/new_game.tscn:134 interface/pause/tabs/journal.gd:35
 msgid "Difficulty"
 msgstr ""
 
@@ -1177,7 +1189,7 @@ msgstr ""
 msgid "Entanglement"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:30
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
 msgid "Essence"
 msgstr ""
 
@@ -1401,7 +1413,7 @@ msgstr ""
 msgid "Ground Floor"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:30
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
 msgid "Guard"
 msgstr ""
 
@@ -1577,7 +1589,7 @@ msgstr ""
 msgid "Interact"
 msgstr ""
 
-#: interface/panels/new_game.tscn:80
+#: interface/panels/new_game.tscn:155
 msgid "Into the Desert"
 msgstr ""
 
@@ -1741,7 +1753,7 @@ msgstr ""
 msgid "Leviathan"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:30
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
 msgid "Life"
 msgstr ""
 
@@ -1981,6 +1993,10 @@ msgstr ""
 msgid "Naeve"
 msgstr ""
 
+#: interface/panels/new_game.tscn:64
+msgid "Name"
+msgstr ""
+
 #: core/graphics.gd:46
 msgid "Native"
 msgstr ""
@@ -1993,7 +2009,7 @@ msgstr ""
 msgid "Neither are the Nightmares."
 msgstr ""
 
-#: interface/screens/title.gd:405
+#: interface/panels/new_game.tscn:35 interface/screens/title.gd:405
 msgid "New Game"
 msgstr ""
 
@@ -2013,7 +2029,7 @@ msgstr ""
 msgid "Night"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:355
+#: interface/widgets/rules_text.gd:28
 msgid "No attributes"
 msgstr ""
 
@@ -2133,7 +2149,7 @@ msgstr ""
 msgid "Oracle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:283
+#: interface/pause/tabs/sheet.gd:270
 msgid "Outfit"
 msgstr ""
 
@@ -2193,11 +2209,11 @@ msgstr ""
 msgid "Party Level"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:114
+#: interface/pause/tabs/sheet.gd:101
 msgid "Party level %d    %d experience toward the next"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:359
+#: interface/widgets/rules_text.gd:32
 msgid "Passive"
 msgstr ""
 
@@ -2501,7 +2517,7 @@ msgstr ""
 msgid "Poison"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:30
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
 msgid "Power"
 msgstr ""
 
@@ -2605,7 +2621,11 @@ msgstr ""
 msgid "RETURNS"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:319
+#: interface/panels/new_game.gd:275
+msgid "Race"
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:303
 msgid "Race Card"
 msgstr ""
 
@@ -2725,11 +2745,11 @@ msgstr ""
 msgid "Rings"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:288
+#: interface/pause/tabs/sheet.gd:275
 msgid "Rings %d of %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:290
+#: interface/pause/tabs/sheet.gd:277
 msgid "Rings are changed on the Inventory page."
 msgstr ""
 
@@ -2809,7 +2829,7 @@ msgstr ""
 msgid "Scales"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:163
+#: interface/widgets/character_profile.gd:182
 msgid "Scars"
 msgstr ""
 
@@ -3065,7 +3085,7 @@ msgstr ""
 msgid "Take %s and %d More"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:441
+#: interface/pause/tabs/sheet.gd:397
 msgid "Take Level %d"
 msgstr ""
 
@@ -3321,7 +3341,7 @@ msgstr ""
 msgid "Tower level %d\n%d Sora held\n%d Sora to raise it"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:162
+#: interface/widgets/character_profile.gd:181
 msgid "Traits"
 msgstr ""
 
@@ -3569,10 +3589,6 @@ msgstr ""
 msgid "Who Marches"
 msgstr ""
 
-#: interface/panels/new_game.tscn:21
-msgid "Who walks the sands?"
-msgstr ""
-
 #: characters/conditions/marked.tres:24
 msgid "Whoever marked it follows every blow an enemy deals it with a light hit of their own; loses a level at the end of each of its turns."
 msgstr ""
@@ -3645,7 +3661,7 @@ msgstr ""
 msgid "Young Gryffin"
 msgstr ""
 
-#: interface/panels/new_game.tscn:27
+#: interface/panels/new_game.tscn:72
 msgid "Your Name"
 msgstr ""
 
@@ -3657,7 +3673,7 @@ msgstr ""
 msgid "a quarter of {attribute}"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:277
+#: interface/pause/tabs/sheet.gd:264
 msgid "abilities, cards and story"
 msgstr ""
 
@@ -3717,16 +3733,20 @@ msgstr ""
 msgid "nobody"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:163
+#: interface/widgets/character_profile.gd:182
 msgid "none"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:162
+#: interface/widgets/character_profile.gd:181
 msgid "none yet"
 msgstr ""
 
 #: interface/pause/pause.gd:284
 msgid "opens"
+msgstr ""
+
+#: interface/panels/new_game.gd:165
+msgid "other classes"
 msgstr ""
 
 #: interface/pause/tabs/flip_card.gd:122
@@ -3741,7 +3761,7 @@ msgstr ""
 msgid "poise"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:300
+#: interface/pause/tabs/sheet.gd:287
 msgid "returns to the profile"
 msgstr ""
 

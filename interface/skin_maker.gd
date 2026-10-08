@@ -272,7 +272,8 @@ static func _bands(made: Theme, kit: Kit) -> void:
 # holds the focus (Roberto, October 2026: a button that does something is square, and only the
 # tabs and the pause overlay's list, which choose a page, are slanted); the card a battle menu lays
 # an action on, the command along the menu's foot, a list row and a portrait whose words are their
-# own children (they turn over by their theme, Widgets), and a ring slot. A switch that is on
+# own children (they turn over by their theme, Widgets), a ring slot, and a quiet one with no
+# plate, written like a note, for a key named beside what it does (Aside). A switch that is on
 # keeps its resting plate, so it wears SwitchLit while it holds the focus (Widgets.light_switch()),
 # its words inked for the focus plate Godot lays over it. Whatever is turned over as the one thing
 # in focus stands a little off its ground, on a slab (`_slab()`): every focus plate, and a
@@ -310,6 +311,12 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 	made.set_constant(&"icon_max_width", &"Button", 16)
 	_button_kind(made, &"Bare", kit.slab, READ_SIZE, kit, StyleBoxEmpty.new(),
 			StyleBoxEmpty.new(), StyleBoxEmpty.new())
+	_button_kind(made, &"Aside", kit.read, LABEL_SIZE, kit, StyleBoxEmpty.new(),
+			StyleBoxEmpty.new(), StyleBoxEmpty.new())
+	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color",
+			&"font_hover_pressed_color", &"font_focus_color"]:
+		made.set_color(state, &"Aside", kit.text if state == &"font_hover_color"
+				else kit.second)
 	if kit.called == "sand":
 		for kind: StringName in [&"Cell", &"Row"]:
 			for state: StringName in [&"normal", &"hover"]:

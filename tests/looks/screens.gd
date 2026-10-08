@@ -3,19 +3,20 @@ extends Node
 # Takes screenshots of the screens that stand outside the pause menu, for tests/look.sh (run as
 # `tests/look.sh screens`, windowed; `SHOT_SIZE` 1920x1080 shows them at the size they are laid
 # out for). It shoots in turn every view named in `SHOT_LIST` (split by ";", all of them by
-# default): the `title` as it opens, its `menu`, the `newgame` page and the saves it lists
-# (`load`); then, on a fresh journey in the world, the System page's `sound`, `graphics`,
-# `controls` and `access` pockets; then a fight of that journey won, as the `victory` screen
-# fills. Each is saved as SHOTS/name.png and prints a "SHOT" line; `SHOT_TIER` sets the graphics
-# tier (0 Low to 3 Ultra, "keep" for the player's own; Low by default). The run deletes its
-# journey and quits.
+# default): the `title` as it opens, its `menu`, the `newgame` page as it opens and with every
+# question answered another way (`newpick`: a name typed, the other body, the third class, an
+# archetype of another class and the hardest difficulty), and the saves it lists (`load`); then,
+# on a fresh journey in the world, the System page's `sound`, `graphics`, `controls` and
+# `access` pockets; then a fight of that journey won, as the `victory` screen fills. Each is
+# saved as SHOTS/name.png and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to
+# 3 Ultra, "keep" for the player's own; Low by default). The run deletes its journey and quits.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const VIEWS: Array[String] = ["title", "menu", "newgame", "load", "sound", "graphics",
-		"controls", "access", "victory"]
+const VIEWS: Array[String] = ["title", "menu", "newgame", "newpick", "load", "sound",
+		"graphics", "controls", "access", "victory"]
 const POCKETS: Array[String] = ["sound", "graphics", "controls", "access"]
 const SETTLE: int = 45
 const SETTLE_TIME: float = 0.75
@@ -57,7 +58,7 @@ func _ready() -> void:
 # Shoots the title as it opens, its menu, the new-game page and the list of saves.
 func _shoot_title() -> void:
 	if not (_wanted.has("title") or _wanted.has("menu") or _wanted.has("newgame")
-			or _wanted.has("load")):
+			or _wanted.has("newpick") or _wanted.has("load")):
 		return
 	await get_tree().process_frame
 	if not get_tree().current_scene is Title:
@@ -69,9 +70,19 @@ func _shoot_title() -> void:
 	await _shot("title")
 	title.open_menu()
 	await _shot("menu")
-	if _wanted.has("newgame"):
+	if _wanted.has("newgame") or _wanted.has("newpick"):
 		title._on_new()
 		await _shot("newgame")
+		var page: NewGamePanel = title.new_game
+		page.called.text = "Roberto"
+		page.called.text_changed.emit(page.called.text)
+		(page.faces.get_child(1) as Button).grab_focus()
+		(page.kinds.get_child(2) as Button).grab_focus()
+		page.turn_family(1)
+		page.turn_family(1)
+		(page.paths.get_child(2) as Button).grab_focus()
+		page.pick_mode(SaveData.Difficulty.DUSK)
+		await _shot("newpick")
 		title.open_menu()
 	if _wanted.has("load"):
 		title.open_saves()

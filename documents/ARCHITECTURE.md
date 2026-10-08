@@ -1281,9 +1281,9 @@ a party is four (`SaveData.PARTY_SIZE`); all of them are swapped in through the 
 list is how the starting party changes. The recruiting itself stays built: an `Npc` recruit set
 down in the world (§15) still joins when spoken to; recruits come from the world and its quests
 alone, the omens that brought strangers to the tower having been taken out. A recruit joins the party while it has
-room and waits at the tower otherwise. `NewGamePanel` asks for a name, a class, any of the 24
-archetypes whatever the class (Roberto, October 2026; laid out a row under each class's name), a
-portrait and a difficulty; `Character.dreamer()` makes the player — race Dreamer
+room and waits at the tower otherwise. `NewGamePanel` asks for a name, a body, a class, an
+archetype (the six of the class chosen, any of the 24 a key away: Roberto, October 2026) and a
+difficulty; `Character.dreamer()` makes the player — race Dreamer
 (immortal), cognomen **"Vanquisher of the Night"**. **The leader is locked into the party**.
 
 ---
@@ -2598,7 +2598,7 @@ stone, so it never looks through them; prints and puffs are never left on built 
 | `PartyPanel` / `TowerPanel` / `RestPanel` | Tower | Party, upgrades, rest |
 | `LiftPanel` | Tower (`interface/panels/lift.gd`) | The floors the lift can be sent to, from the roof down, the one it stands at barred (§16) |
 | `ServicePanel` | World, Tower (`interface/panels/service.gd`) | What an NPC does after the talk: the Healer lists the scarred and heals them, the Smith lists every ring with what raising it costs, the Merchant lists its stock with prices |
-| `NewGamePanel` | Title | Name, class, any archetype (a row of six under each class's name, picked apart from the class), portrait, difficulty (Dawn, Twilight, Dusk with its line), and the resulting sheet |
+| `NewGamePanel` | Title | **A whole page, a few questions on the left and the Dreamer they make on the right** (Roberto, October 2026: the wall of 24 archetypes threatened someone who had just opened the game, and the model was to stand as on the Party page). Left, under small words: a **name** (the authored Dreamer's is suggested and chosen whole, so typing replaces it and the journey could begin at once), a **body** (two portraits; the place a customisation of the Dreamer's look will take, which does not exist yet), a **class** of four, an **archetype** of the six that class has, and a **difficulty** of three with what it costs written under it. **Every archetype is still offered whatever the class**, behind a key: `focus_left` / `focus_right` (and a quiet button beside the heading, for the pointer) turn the six on show to another class's (`turn_family()`), the heading then saying whose they are; taking a class brings its own six back (`pick_kind()`). **Whatever holds the focus is the answer** (`focus_entered` chooses, as a press does), and **up and down walk the questions without changing one**: every control's neighbours over and under it are whatever is chosen in the next row (`_wire()`), and the six archetypes are one row to the keys though they stand in two. Right: a `CharacterProfile` (no level, no traits or scars) of the Dreamer the answers make so far (`made()`), their model in the body and the class chosen, their name as it is typed, set smaller when it is long, their tags, every attribute over its pool, and **a constellation of the name's own**, cast once the name has stood half a second (`sign_delay`) and none with no name; under the figures the pane writes out what the choice last looked at gives, as its card would (`RulesText`: the Dreamer's Passives, a class's Skills, an archetype's Passive and Skill), at the largest size that ends before the name (`_fit_told()`, `CharacterProfile.aside_room()`). Enter in the name goes to the button that begins, Back (`cancel`) to the title |
 | `Conversation` | World, Tower | The Hades-style dialogue (§17a) |
 | `WorldMap` | World HUD, Map page (`interface/world/map.gd`) | The aerial sheet with marks and pins |
 | `PauseMenu` | Everywhere | The overlay over the running world; three pages docked on its left, two whole pages |
@@ -3666,8 +3666,12 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   in from it, all on the ledge, none covering the Dreamer and the land hiding nobody, and the menu
   one choice under the other, the constellation of the Dreamer Continue would bring back in the sky
   over the words, clear of them and of the moons, in the shape their Party page casts and centred
-  across the screen (none with no save); its new game offering four classes, every archetype with any of
-  them (a Wizard Knight begun) and three difficulties,
+  across the screen (none with no save); its new game opening on a name suggested and ready to begin, asking two
+  bodies, four classes, the six archetypes of the class chosen and three difficulties, the
+  Dreamer they make shown beside them with a constellation of the name's own, the focus
+  choosing and the keys walking the questions without changing one (real key presses: the
+  turning key a letter in the name field), every archetype with any class a key away (a Wizard
+  Knight begun), a long name and a long account keeping to their room,
   the Dreamer starting with every companion on the roster and Aeron, Elinor and Idris marching,
   two potions, the roster, the party, name and portrait round-tripping, and every sound key
   loaded and crossfading.
@@ -3874,12 +3878,13 @@ interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_
              silhouette.gdshader
              widgets/ (Pips, PoolLine, Badge, MarkLine, PromptButton, KeyCap, Hairline,
                       SkyChart, SideLabel, FitLine, TwinMoons, SectionHead,
-                      CharacterProfile)  marks/ (the theme's SVG shapes)
+                      CharacterProfile, RulesText)  marks/ (the theme's SVG shapes)
              battle/      hud.gd/.tscn  turn_strip.gd  command_screen.gd  menu_entry.gd
                           action_card.gd  party_cards.gd  glossary.gd  target_mark.gd
              world/       hud.gd/.tscn  map.gd  map_mark.gd
              screens/     title.gd/.tscn (the title, over the world)  result.gd/.tscn
-             panels/      party  tower  rest  new_game  service (.gd/.tscn)
+             panels/      party  tower  rest  new_game (the new-game page)  service
+                          (.gd/.tscn)
              pause/       pause.gd/.tscn  menu_tab.gd  tab_strip.gd  settings_window.gd/.tscn
                           tabs/  sheet (the Party page)  inventory  journal  map  system (.gd/.tscn)
                                  flip_card.gd (the Party page's cards)
