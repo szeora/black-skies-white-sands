@@ -4,8 +4,9 @@ extends Node
 # `tests/look.sh screens`, windowed; `SHOT_SIZE` 1920x1080 shows them at the size they are laid
 # out for). It shoots in turn every view named in `SHOT_LIST` (split by ";", all of them by
 # default): the `title` as it opens, its `menu`, the `newgame` page as it opens and with every
-# question answered another way (`newpick`: a name typed, the other body, the third class, an
-# archetype of another class and the hardest difficulty), and the saves it lists (`load`); then,
+# question answered another way (`newpick`: a name typed, the other body, the third class, the
+# third archetype and the hardest difficulty chosen, then another class's archetypes turned to
+# and one of them looked at), and the saves it lists (`load`); then,
 # on a fresh journey in the world, the System page's `sound`, `graphics`, `controls` and
 # `access` pockets; then a fight of that journey won, as the `victory` screen fills. Each is
 # saved as SHOTS/name.png and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to
@@ -79,12 +80,12 @@ func _shoot_title() -> void:
 		var page: NewGamePanel = title.new_game
 		page.called.text = "Roberto"
 		page.called.text_changed.emit(page.called.text)
-		(page.faces.get_child(1) as Button).grab_focus()
-		(page.kinds.get_child(2) as Button).grab_focus()
+		(page.faces.get_child(1) as Button).pressed.emit()
+		(page.kinds.get_child(2) as Button).pressed.emit()
+		(page.paths.get_child(2) as Button).pressed.emit()
+		(page.modes.get_child(2) as Button).pressed.emit()
 		page.turn_family(1)
-		page.turn_family(1)
-		(page.paths.get_child(2) as Button).grab_focus()
-		page.pick_mode(SaveData.Difficulty.DUSK)
+		(page.paths.get_child(1) as Button).grab_focus()
 		await _shot("newpick")
 		title.open_menu()
 	if _wanted.has("load"):

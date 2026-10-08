@@ -441,6 +441,10 @@ msgstr ""
 msgid "Antialiasing"
 msgstr ""
 
+#: interface/panels/new_game.tscn:126
+msgid "Any class can follow any archetype."
+msgstr ""
+
 #: interface/saves/save_browser.gd:355
 msgid "Anything since your last save is lost."
 msgstr ""
@@ -453,16 +457,12 @@ msgstr ""
 msgid "Arcanist"
 msgstr ""
 
-#: interface/panels/new_game.gd:247 interface/panels/new_game.gd:273
+#: interface/panels/new_game.gd:306 interface/panels/new_game.tscn:117
 msgid "Archetype"
 msgstr ""
 
 #: interface/pause/tabs/sheet.gd:314
 msgid "Archetype Card"
-msgstr ""
-
-#: interface/panels/new_game.gd:248
-msgid "Archetype of the %s"
 msgstr ""
 
 #: actions/library/characters/elinor_arogl.tres:17 actions/library/characters/elinor_arogl.tres:32 characters/conditions/marked.tres:12
@@ -505,7 +505,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:82 interface/panels/new_game.gd:163 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:327
+#: core/settings.gd:82 interface/panels/new_game.gd:171 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:327
 msgid "Back"
 msgstr ""
 
@@ -797,7 +797,7 @@ msgstr ""
 msgid "Circle"
 msgstr ""
 
-#: interface/panels/new_game.gd:271 interface/panels/new_game.tscn:97
+#: interface/panels/new_game.gd:302 interface/panels/new_game.tscn:97
 msgid "Class"
 msgstr ""
 
@@ -1069,7 +1069,7 @@ msgstr ""
 msgid "Dexterity"
 msgstr ""
 
-#: interface/panels/new_game.tscn:134 interface/pause/tabs/journal.gd:35
+#: interface/panels/new_game.tscn:148 interface/pause/tabs/journal.gd:35
 msgid "Difficulty"
 msgstr ""
 
@@ -1593,7 +1593,7 @@ msgstr ""
 msgid "Interact"
 msgstr ""
 
-#: interface/panels/new_game.tscn:155
+#: interface/panels/new_game.tscn:171
 msgid "Into the Desert"
 msgstr ""
 
@@ -2625,7 +2625,7 @@ msgstr ""
 msgid "RETURNS"
 msgstr ""
 
-#: interface/panels/new_game.gd:275
+#: interface/panels/new_game.gd:309
 msgid "Race"
 msgstr ""
 
@@ -3689,6 +3689,10 @@ msgstr ""
 msgid "chain %d"
 msgstr ""
 
+#: interface/panels/new_game.gd:183
+msgid "chooses"
+msgstr ""
+
 #: actions/types/ability.gd:588 actions/types/ability.gd:596
 msgid "cleansed"
 msgstr ""
@@ -3743,10 +3747,6 @@ msgstr ""
 
 #: interface/pause/pause.gd:284
 msgid "opens"
-msgstr ""
-
-#: interface/panels/new_game.gd:165
-msgid "other classes"
 msgstr ""
 
 #: interface/pause/tabs/flip_card.gd:122

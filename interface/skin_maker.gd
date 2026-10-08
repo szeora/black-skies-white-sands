@@ -66,6 +66,7 @@ const CHART_FAINT: float = 0.06
 const CHART_STAR: float = 0.5
 const HAIRLINE: float = 0.4
 const SECTION_OVER: int = 24
+const PICKED_LINE: int = 3
 const SECTION_UNDER: int = 8
 const MOONS_SIZE: Vector2 = Vector2(48.0, 32.0)
 const MOON_ROUND: float = 12.0
@@ -273,7 +274,10 @@ static func _bands(made: Theme, kit: Kit) -> void:
 # tabs and the pause overlay's list, which choose a page, are slanted); the card a battle menu lays
 # an action on, the command along the menu's foot, a list row and a portrait whose words are their
 # own children (they turn over by their theme, Widgets), a ring slot, and a quiet one with no
-# plate, written like a note, for a key named beside what it does (Aside). A switch that is on
+# plate, written like a note, for a key named beside what it does (Aside). A choice that is held
+# (Picked, and PortraitPicked for a portrait) is underlined in its ground's own ink, as the open
+# tab is, and keeps the line under the plate it turns over to in focus, so what is chosen and
+# what holds the focus never read as one. A switch that is on
 # keeps its resting plate, so it wears SwitchLit while it holds the focus (Widgets.light_switch()),
 # its words inked for the focus plate Godot lays over it. Whatever is turned over as the one thing
 # in focus stands a little off its ground, on a slab (`_slab()`): every focus plate, and a
@@ -284,10 +288,20 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 	made.set_constant(&"h_separation", &"Button", 10)
 	_button_kind(made, &"Portrait", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 4.0, 4.0,
 			false), _plate(kit, "focus", 4.0, 4.0, false), _plate(kit, "focus", 4.0, 4.0, false))
-	for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color",
-			&"icon_hover_pressed_color", &"icon_focus_color", &"icon_disabled_color"]:
-		made.set_color(state, &"Portrait", Color.WHITE)
-	made.set_constant(&"icon_max_width", &"Portrait", 0)
+	_button_kind(made, &"Picked", kit.slab, READ_SIZE, kit,
+			_underlined(_plate(kit, "plate", 16.0, 8.0, false), kit.text),
+			_underlined(_plate(kit, "focus", 16.0, 8.0, false), kit.focus_text),
+			_underlined(_plate(kit, "focus", 16.0, 8.0, false), kit.focus_text))
+	_button_kind(made, &"PortraitPicked", kit.slab, READ_SIZE, kit,
+			_underlined(_plate(kit, "plate", 4.0, 4.0, false), kit.text),
+			_underlined(_plate(kit, "focus", 4.0, 4.0, false), kit.focus_text),
+			_underlined(_plate(kit, "focus", 4.0, 4.0, false), kit.focus_text))
+	for kind: StringName in [&"Portrait", &"PortraitPicked"]:
+		for state: StringName in [&"icon_normal_color", &"icon_hover_color",
+				&"icon_pressed_color", &"icon_hover_pressed_color", &"icon_focus_color",
+				&"icon_disabled_color"]:
+			made.set_color(state, kind, Color.WHITE)
+		made.set_constant(&"icon_max_width", kind, 0)
 	var marks: Dictionary[StringName, Color] = {&"Warned": Palette.NIGHTMARE.lightened(0.2),
 			&"Shared": Palette.CAUTION, &"Listening": Palette.SORA}
 	for kind: StringName in marks:
@@ -601,6 +615,12 @@ static func _box(tint: Color, across: float, down: float, rounded: int = 0) -> S
 	made.set_corner_radius_all(rounded)
 	made.anti_aliasing = rounded > 0
 	return made
+
+# A plate with a line of an ink along its foot, the mark of a choice that is held.
+static func _underlined(plate: StyleBoxFlat, ink: Color) -> StyleBoxFlat:
+	plate.border_color = ink
+	plate.border_width_bottom = PICKED_LINE
+	return plate
 
 # A flat band slanted forward, for words that stand on the world.
 static func _slanted(tint: Color, across: float, down: float) -> StyleBoxFlat:
