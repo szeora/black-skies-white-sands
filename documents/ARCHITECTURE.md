@@ -2970,7 +2970,18 @@ so a fold made by leaning the ground's normal showed as nothing and then as a ha
 greyed the whole sand until `diffuse_burley` was named). **The dunes' shade is kept light**
 (the set's ambient light at 0.75: Roberto, October 2026, had the dunes "a little more faded
 out, even at close distance"; it lifts every back alike, the lit sand being white already, and
-the painted folds go `depth` 0.4 of the way to that lighter shade). **Nothing stands in it**: no Character, no Tower. It is framed by where
+the painted folds go `depth` 0.4 of the way to that lighter shade). **It is never quite still, and never busy** (Roberto, October 2026: subtle, slow, continuous
+motion that reinforces the atmosphere): its stars turn slowly about a pole off to the upper left
+(the sky's `spin_rate`, 0.0012 a second, about a pixel and a half a second at the window's
+size), wheeling past the Dreamer's constellation, which stands still with the stars the sky holds
+under it and the moons; its washes drift where they lie; and **wind blows spindrift across the
+near dunes** (`title_sand.gdshader`: faint wisps streaming downwind on the sky's clock, thickest
+just past each brink and in passing gusts, fading with distance, paler over a shaded back and a
+breath darker over a lit face, a few levels on the screen). **The sky's colour keeps to the
+left** (Roberto, October 2026: the centre and right hold the constellation, the title and the
+moons): the washes gather round a direction through the view's upper left (`nebula_at`, handed
+to the sky as `wash_focus` by `frame()`) and lie thin elsewhere, over a quieter night. **Nothing
+stands in it**: no Character, no Tower. It is framed by where
 things fall on the screen (`frame()`: the horizon at `horizon_share` 0.42 of the height, the moons
 at `moon_at`), and the title lays everything over it against what it reports (`horizon_y()`,
 `moons_middle()`). **The night's chart stands in the set itself, round the moons** (`%Orbit`, a
@@ -3188,9 +3199,11 @@ the code and the data is the source language, and no translation ships yet. The 
   way, on the global `sky_clock` (advanced once a frame by `GameEnvironment.turn_sky_clock()`,
   from the world's environment or the title's set, and held while the interface is held still),
   never on `TIME`, which wraps every hour and would have the engine bake the sky's radiance map
-  anew every frame; that map is drawn with three octaves and no stars or grain. Everything but
-  the moons and the named stars can turn about a pole (`spin_pole`, `spin_rate`: the title's sky
-  turns, slowly, so its stars wheel past the constellation that stays; the world's stands).
+  anew every frame; that map is drawn with three octaves and no stars or grain. The stars, all
+  but the named ones, can turn about a pole (`spin_pole`, `spin_rate`: the title's turn, slowly,
+  wheeling past the constellation that stays; the world's stand); the washes stay where they are
+  drawn, drifting in place, and a page can gather them round a direction (`wash_focus`,
+  `wash_focus_weight`: the title draws its own to the left).
   Below the horizon it fades to a sand tint. `world/night.tscn` holds the one `WorldEnvironment`
   that uses it, shared by the world and a battle run alone; neither fog touches the sky
   (`fog_sky_affect` 0, `volumetric_fog_sky_affect` 0.2: at Ultra the moonlit haze turned the

@@ -32,6 +32,11 @@ shader_parameter/band_normal = Vector3(0.35, 0.3, 0.88)
 shader_parameter/band_tint = Color(0.52, 0.36, 0.7, 1)
 shader_parameter/band_width = 0.22
 shader_parameter/band_strength = 0.0
+shader_parameter/wash_cover = 0.1
+shader_parameter/wash_focus_weight = 1.5
+shader_parameter/wash_veil = 0.08
+shader_parameter/spin_pole = Vector3(-0.35, 0.8, 0.5)
+shader_parameter/spin_rate = 0.0012
 
 [sub_resource type="Sky" id="Sky_title"]
 sky_material = SubResource("Paint_sky")

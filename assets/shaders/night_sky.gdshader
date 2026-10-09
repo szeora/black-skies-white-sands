@@ -1,8 +1,10 @@
 // The night sky (night_sky.gdshaderinc says how it is painted): the gradient, the washes of
 // pigment over it, the field of stars in two depths, the bright rayed stars, any stars named one
 // by one (a page that draws a constellation over the sky asks for them), and the twin moons where
-// the moonlight comes from. Everything but the moons and the named stars can turn about a pole
-// (`spin_rate`, radians a second; the title's sky turns, the world's stands). The radiance map
+// the moonlight comes from. The stars can turn about a pole, all but the named ones (`spin_rate`,
+// radians a second; the title's turn, the world's stand); the washes stay where they are drawn
+// (`wash_focus`, a direction a page gathers them round, the title's to its left), drifting in
+// place, so a composition holds. The radiance map
 // the engine bakes for reflections is drawn with fewer octaves, no stars and no grain, and none
 // of it reads TIME, so that map is not made anew every frame: the drift runs on `sky_clock`. (The
 // engine's half-resolution pass was tried for the washes and gave back a white sky: on 4.7 its
@@ -63,6 +65,8 @@ uniform float wash_dust : hint_range(0.0, 1.0) = 0.6;
 uniform float wash_grain : hint_range(0.0, 1.0) = 0.15;
 uniform float wash_veil : hint_range(0.0, 1.0) = 0.2;
 uniform float wash_drift = 1.0;
+uniform vec3 wash_focus = vec3(0.0, 1.0, 0.0);
+uniform float wash_focus_weight = 0.0;
 
 uniform vec3 spin_pole = vec3(0.0, 1.0, 0.0);
 uniform float spin_rate = 0.0;
@@ -72,11 +76,12 @@ uniform float spin_rate = 0.0;
 // The whole sky without stars or grain and with fewer octaves, for the radiance map.
 vec3 sky_cheap(vec3 dir, vec3 turned, float clock, float pixel_angle, vec3 moon_way_here,
 		bool moon_here) {
-	vec3 washes = sky_washes(turned, clock, 3, pixel_angle, wash_scale, wash_cover, band_normal,
-			band_width, band_strength, wash_deep, wash_violet, wash_rose, wash_pale, band_tint,
-			wash_rim, wash_dust);
-	vec3 night = sky_ground(turned, deep_tint, rim_tint, rim_fall, clock, 0.0, wash_deep,
-			wash_violet, wash_veil) + sky_laid(washes, turned, 0.0, wash_strength);
+	vec4 focus = vec4(wash_focus, wash_focus_weight);
+	vec3 washes = sky_washes(dir, clock, 3, pixel_angle, wash_scale, wash_cover, focus,
+			band_normal, band_width, band_strength, wash_deep, wash_violet, wash_rose, wash_pale,
+			band_tint, wash_rim, wash_dust);
+	vec3 night = sky_ground(dir, deep_tint, rim_tint, rim_fall, clock, 0.0, wash_deep,
+			wash_violet, wash_veil) + sky_laid(washes, dir, 0.0, wash_strength);
 	if (moon_on && moon_here) {
 		float shine = sky_moons(dir, moon_way_here, moon_size, moon_apart, crescent, hollow);
 		night = night * (1.0 - shine) + moon_tint * shine * moon_glow;
@@ -93,13 +98,13 @@ void sky() {
 	if (AT_CUBEMAP_PASS) {
 		COLOR = sky_cheap(dir, turned, clock, pixel_angle, LIGHT0_DIRECTION, LIGHT0_ENABLED);
 	} else {
-		float paper = sky_paper(turned, pixel_angle) * wash_grain;
-		vec3 washes = sky_washes(turned, clock, 5, pixel_angle, wash_scale, wash_cover,
-				band_normal, band_width, band_strength, wash_deep, wash_violet, wash_rose,
-				wash_pale, band_tint, wash_rim, wash_dust);
-		vec3 night = sky_ground(turned, deep_tint, rim_tint, rim_fall, clock, paper, wash_deep,
-				wash_violet, wash_veil) + sky_laid(washes, turned, paper, wash_strength);
-		float belt = sky_belt(turned, band_normal, band_width);
+		float paper = sky_paper(dir, pixel_angle) * wash_grain;
+		vec3 washes = sky_washes(dir, clock, 5, pixel_angle, wash_scale, wash_cover,
+				vec4(wash_focus, wash_focus_weight), band_normal, band_width, band_strength,
+				wash_deep, wash_violet, wash_rose, wash_pale, band_tint, wash_rim, wash_dust);
+		vec3 night = sky_ground(dir, deep_tint, rim_tint, rim_fall, clock, paper, wash_deep,
+				wash_violet, wash_veil) + sky_laid(washes, dir, paper, wash_strength);
+		float belt = sky_belt(dir, band_normal, band_width);
 		vec3 stars = sky_stars_painted(turned, star_scale, star_cut, star_sigma, star_spread,
 				pixel_angle, star_hue, star_flecks)
 				+ sky_stars_painted(turned, far_scale, far_cut, star_sigma, star_spread,

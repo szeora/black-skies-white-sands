@@ -76,6 +76,7 @@ const STAR_SHARE: float = 0.07
 @export var eye_high: float = 30.0
 @export var horizon_share: float = 0.42
 @export var moon_at: Vector2 = Vector2(0.76, 0.17)
+@export var nebula_at: Vector2 = Vector2(0.06, 0.1)
 @export var key_turn: float = -20.0
 @export var key_rise: float = 10.0
 
@@ -113,6 +114,8 @@ func frame(screen: Vector2) -> void:
 	camera.look_at(camera.global_position + _gaze, Vector3.UP)
 	camera.reset_physics_interpolation()
 	var up_there: Vector3 = camera.project_ray_normal(screen * moon_at)
+	var night: ShaderMaterial = sky.environment.sky.sky_material as ShaderMaterial
+	night.set_shader_parameter(&"wash_focus", camera.project_ray_normal(screen * nebula_at))
 	moon.global_basis = Basis.looking_at(-up_there, Vector3.UP)
 	key.global_basis = Basis.from_euler(Vector3(-deg_to_rad(key_rise), deg_to_rad(key_turn),
 			0.0))

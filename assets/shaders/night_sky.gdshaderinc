@@ -268,25 +268,29 @@ float sky_belt(vec3 dir, vec3 belt_normal, float belt_width) {
 }
 
 // The pigment laid over the night in a direction, as light to add to it. Where the washes may
-// gather (`room`: a broad field, along the band most, `band` its share in the belt, and thinner
-// over the rest of the sky, `cover`) smoke of simplex noise warped twice through itself, drifting
-// on the clock, says how dense the pigment lies; nothing else is worked out where there is no
-// room. A wash's edge is mostly soft, as wet-in-wet, and crisp in places, with a darker rim there
-// where pigment pooled as it dried (`rim`, its width in pixels held across distances); its colour
-// bleeds a little out into the night round it. Inside, the colour wanders by cloud and within it
-// from `deep` through `violet` to `rose`, with blooms of `pale`, a warm core along the band
-// (`core`), a lane of dark dust through it (`dust`) and a little granulation. The paper's tooth
-// over all of it is the caller's to lay (sky_paper()). Three octaves serve the radiance map; one,
-// for a reflection the waves blur, leaves the smoke unwarped at a tenth of the cost.
+// gather (`room`: a broad field, along the band most, `band` its share in the belt, round a
+// direction a page draws them to, `focus`, its weight in w, and thinner over the rest of the sky,
+// `cover`) smoke of simplex noise warped twice through itself, drifting on the clock, says how
+// dense the pigment lies; nothing else is worked out where there is no room. A wash's edge is
+// mostly soft, as wet-in-wet, and crisp in places, with a darker rim there where pigment pooled as
+// it dried (`rim`, its width in pixels held across distances); its colour bleeds a little out into
+// the night round it. Inside, the colour wanders by cloud and within it from `deep` through
+// `violet` to `rose`, with blooms of `pale`, a warm core along the band (`core`), a lane of dark
+// dust through it (`dust`) and a little granulation. The paper's tooth over all of it is the
+// caller's to lay (sky_paper()). Three octaves serve the radiance map; one, for a reflection the
+// waves blur, leaves the smoke unwarped at a tenth of the cost.
 vec3 sky_washes(vec3 dir, float clock, int octaves, float pixel_angle, float scale,
-		float cover, vec3 belt_normal, float belt_width, float band, vec3 deep, vec3 violet,
-		vec3 rose, vec3 pale, vec3 core, float rim, float dust) {
+		float cover, vec4 focus, vec3 belt_normal, float belt_width, float band, vec3 deep,
+		vec3 violet, vec3 rose, vec3 pale, vec3 core, float rim, float dust) {
 	vec3 p = dir * scale;
 	vec3 slow = clock * vec3(0.0021, 0.0007, -0.0013);
 	vec3 slower = clock * vec3(-0.0011, 0.0016, 0.0009);
 	float belt = sky_belt(dir, belt_normal, belt_width);
 	float gather = sky_gfbm13(dir * scale * 0.42 + vec3(7.0, 3.0, 1.0) + slower * 0.3, 3);
-	float room = smoothstep(-0.2, 0.3, gather * 1.2 + belt * band + (cover - 0.5) * 0.8);
+	float drawn = focus.w > 0.0 ? focus.w * (smoothstep(0.74, 0.98,
+			dot(dir, normalize(focus.xyz))) - 0.45) : 0.0;
+	float room = smoothstep(-0.2, 0.3, gather * 1.2 + belt * band + (cover - 0.5) * 0.8
+			+ drawn);
 	vec3 painted = vec3(0.0);
 	if (room > 0.002) {
 		vec3 first = vec3(0.0);
@@ -362,8 +366,8 @@ vec3 sky_glow(vec3 dir, vec3 deep_night, vec3 rim_night, float fall, float clock
 		float pixel_angle, float scale, float cover, vec3 belt_normal, float belt_width,
 		float band, vec3 deep, vec3 violet, vec3 rose, vec3 pale, vec3 core, float rim,
 		float dust, float strength) {
-	vec3 washes = sky_washes(dir, clock, octaves, pixel_angle, scale, cover, belt_normal,
-			belt_width, band, deep, violet, rose, pale, core, rim, dust);
+	vec3 washes = sky_washes(dir, clock, octaves, pixel_angle, scale, cover, vec4(0.0),
+			belt_normal, belt_width, band, deep, violet, rose, pale, core, rim, dust);
 	return sky_ground(dir, deep_night, rim_night, fall, clock, 0.0, deep, violet, 0.0)
 			+ sky_laid(washes, dir, 0.0, strength);
 }
