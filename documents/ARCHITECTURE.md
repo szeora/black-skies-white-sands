@@ -2817,10 +2817,13 @@ apart; past about 600 board pixels no shot fits, which is what sets the card's h
 enemies' 16-point plates; the menus probe checks the framing.
 
 **The pause menu is Elden Ring's** (Roberto, September 2026; docked pages October 2026). Escape
-(Start) opens an **overlay** over the world, which **goes on running** beneath it — the sky, the
-water, the packs — while the party is held still (`PlayerBody.Hold.MENU`, which also keeps any pack
-from starting a fight; walking under it was tried and taken out, October 2026, so W A S D work the
-menu as everywhere) and a battle ignores its keys (`PlayerController.minded()`, the HUD). Both
+(Start) opens an **overlay** over the world, **whose air goes on moving** beneath it — the sky,
+the water, the wind, everyone's idling — while the party is held still (`PlayerBody.Hold.MENU`,
+which also keeps any pack from starting a fight; walking under it was tried and taken out,
+October 2026, so W A S D work the menu as everywhere), **every pack and the sea's guard hold
+where they stand** (`EnemyGroup.hold()`, `DeepSeaGuard.hold()`, which the overworld calls on
+`PauseMenu.shown`; Roberto, October 2026: opening it should feel a pause) and a battle ignores
+its keys (`PlayerController.minded()`, the HUD). Both
 sides darken in a soft vignette: down the left, the
 pages as one large choice each (Party, Inventory, Journal, Map, System, `%Choices`), then **Quit to
 Title** and **Quit to Desktop**, each asking first (`ConfirmBox`, `interface/widgets/confirm_box.gd`:
@@ -3633,7 +3636,8 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   from that backup by the loader and the slot list alike, and a delete taking both; the stored
   enums keeping their numbers; a new journey starting with all 24 companions.
 - **menus** — pause opening the overlay, the pages listed down the left with Party in focus, the
-  day, the Sora and the party down the right, the world running on beneath it (the tide moving)
+  party in the middle of the right under its name and level with its Sora at its foot, the
+  world's air moving on beneath it (the tide moving)
   with the party held and out of any pack's reach; a page opening whole and only then pausing,
   back returning to the overlay on its page and unpausing, and closing letting the party walk
   again; the music playing on behind a page muffled and clearing when it closes; a button

@@ -436,8 +436,14 @@ func _raise_beacons() -> void:
 		beam.global_position = terrain.ground_at(Vector3(pin.x, 0.0, pin.y))
 	pass
 
-# Raises the beacons again as the pause menu closes, since its map is where pins are set.
+# The pause menu opening or closing: every pack and the sea's guard hold still while it is up,
+# so opening it is a pause though the air of the world goes on moving, and the beacons are raised
+# again as it closes, since its map is where pins are set.
 func _on_menu_shown(open: bool) -> void:
+	for group: EnemyGroup in _groups:
+		if is_instance_valid(group):
+			group.hold(open)
+	deep_guard.hold(open)
 	if not open:
 		_raise_beacons()
 	pass

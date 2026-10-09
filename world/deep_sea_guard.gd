@@ -34,6 +34,7 @@ var ripples: WaterRipples = null
 
 var _lurk: float = 0.0
 var _angle: float = 0.0
+var _held: bool = false
 
 # =================================================================================================
 # METHODS
@@ -48,6 +49,12 @@ func watch(swimmer: Walker, water_rings: WaterRipples) -> void:
 # How near the shape has come, from 0 (not there) to 1 (it strikes).
 func menace() -> float:
 	return _lurk / PATIENCE
+
+# Holds the shape where it is, neither nearer nor further, or lets it go on: the pause overlay
+# holds it as it holds every pack.
+func hold(on: bool) -> void:
+	_held = on
+	pass
 
 # Lets it sink away at once, after a fight or when the swimmer is carried off.
 func calm() -> void:
@@ -67,7 +74,7 @@ func _ready() -> void:
 # Closes in on a swimmer out over the deep sea, circling nearer and plainer to see, and strikes
 # when they stay out too long; turning back lets it sink away, faster than it came.
 func _physics_process(delta: float) -> void:
-	if watched == null or sea == null:
+	if watched == null or sea == null or _held:
 		return
 	var spot: Vector3 = watched.global_position
 	var hunting: bool = watched.swimming and sea.depth_at(spot.x, spot.z) > DEPTH

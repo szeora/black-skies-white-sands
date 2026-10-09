@@ -525,6 +525,7 @@ func _ready() -> void:
 	await _check_steady_turns(world)
 	await _check_wildlife(world)
 	await _check_golems(world)
+	await _check_overlay_hold(world)
 	await _check_deep_sea(world)
 	print("WORLD done fails=%d" % _fails)
 	get_tree().quit()
@@ -1361,6 +1362,41 @@ func _check_result(battle: Battle, won: bool) -> void:
 	_expect(clear and screen.board.get_global_rect().intersection(
 			screen.head.get_global_rect()).get_area() == 0.0,
 			"and the key to move on stands below everything the board says, never over it")
+	pass
+
+# That the pause overlay holds every pack where it stands, one walking home not taking a step
+# while it is up, and lets them go as it closes.
+func _check_overlay_hold(world: Overworld) -> void:
+	var pack: EnemyGroup = null
+	for group: EnemyGroup in world._groups:
+		if is_instance_valid(group) and not group.dormant and pack == null:
+			pack = group
+	_expect(pack != null, "a pack walks the sands for the overlay to hold")
+	if pack == null:
+		return
+	world.player.shelter(60.0)
+	pack.global_position = world.terrain.ground_at(pack.home + Vector3(6.0, 0.0, 0.0))
+	pack.calm()
+	await _frames(4)
+	var from: Vector3 = pack.global_position
+	await _frames(20)
+	var walked: float = pack.global_position.distance_to(from)
+	PauseMenu.open()
+	await _frames(2)
+	var stood: Vector3 = pack.global_position
+	await _frames(40)
+	var all_held: bool = true
+	for group: EnemyGroup in world._groups:
+		all_held = all_held and (not is_instance_valid(group) or group.held())
+	var still: bool = pack.global_position.is_equal_approx(stood)
+	PauseMenu.close()
+	await _frames(20)
+	_expect(walked > 0.1 and all_held and still and not pack.held()
+			and pack.global_position.distance_to(stood) > 0.1,
+			"the pause overlay holds every pack where it stands (one walking home moved %.2f m "
+			% walked + "before it, none under it and %.2f m after) and lets them go as it closes"
+			% pack.global_position.distance_to(stood))
+	world.player.shelter(0.0)
 	pass
 
 # Waits a number of frames.

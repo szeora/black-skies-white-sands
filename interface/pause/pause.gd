@@ -1,7 +1,8 @@
 extends CanvasLayer
 
-# The pause menu, after Elden Ring's: pause opens an overlay over the world, which goes on
-# running (the party held still, `shown`), dark at both sides: the pages listed down the left,
+# The pause menu, after Elden Ring's: pause opens an overlay over the world, whose air goes on
+# moving (its tide, its wind, everyone's idling) while the party and every pack are held still
+# (`shown`, which the overworld answers), dark at both sides: the pages listed down the left,
 # then quitting to the title or the desktop, and the marching party in the middle of the right,
 # under its name and level, the Sora it carries at its foot (the one place the Sora is shown
 # outside a shop; Roberto, October 2026). The dark is drawn on: the night's chart
