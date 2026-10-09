@@ -25,10 +25,10 @@ const BACK_TINT: Color = Palette.NIGHT
 const PIN_TINT: Color = Palette.BEACON
 const PIN_WIDE: float = 6.0
 const PIN_GRAB: float = 14.0
-const NAME_SIZE: int = 13
-const NAME_LIFT: float = 6.0
-const NAME_OUTLINE: int = 4
-const NAME_INK: Color = Palette.INK
+const ARROW_LENGTH: float = 2.2
+const ARROW_NOTCH: float = 0.35
+const STAR_REACH: float = 3.4
+const OUTLINE: float = 2.0
 const SEA_STEP: int = 16
 const ZOOM_MOST: float = 12.0
 const ZOOM_STEP: float = 1.25
@@ -115,6 +115,20 @@ func reset_view() -> void:
 	queue_redraw()
 	pass
 
+# The outline a mark is drawn in at a point of the map, or nothing for a plain dot: an arrow
+# whose tip points the way the mark faces across the world, turned as the sheet is, with a notch
+# in its tail; or a four-pointed star.
+func mark_outline(one: MapMark, spot: Vector2) -> PackedVector2Array:
+	match one.shape:
+		MapMark.Mark.ARROW:
+			var ahead: Vector2 = one.way().rotated(deg_to_rad(turn)) * one.wide
+			var aside: Vector2 = Vector2(-ahead.y, ahead.x)
+			return PackedVector2Array([spot + ahead * ARROW_LENGTH, spot - ahead + aside * 1.2,
+					spot - ahead * ARROW_NOTCH, spot - ahead - aside * 1.2])
+		MapMark.Mark.STAR:
+			return Widgets.star_points(spot, one.wide * STAR_REACH)
+	return PackedVector2Array()
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -126,7 +140,7 @@ func _ready() -> void:
 	reset_view()
 	pass
 
-# Paints the sheet inside the map's outline, every mark as a dot with its name, and every pin.
+# Paints the sheet inside the map's outline, every mark in its shape, and every pin.
 func _draw() -> void:
 	var outline: PackedVector2Array = _outline()
 	draw_colored_polygon(outline, _sea())
@@ -138,7 +152,6 @@ func _draw() -> void:
 			tints.append(Color.WHITE)
 		draw_polygon(piece, tints, sheet, SHEET)
 	draw_rect(Rect2(Vector2.ZERO, size), EDGE_TINT, false, 2.0)
-	var letters: Font = get_theme_font(&"font", &"Tag")
 	for pin: Vector2 in pins:
 		var spot: Vector2 = to_pixels(pin)
 		if not _inside(spot, PIN_WIDE):
@@ -149,16 +162,16 @@ func _draw() -> void:
 				PIN_TINT, 2.0)
 	for one: MapMark in marks:
 		var spot: Vector2 = to_pixels(one.at)
-		if not _inside(spot, one.wide):
+		if not _inside(spot, one.wide * STAR_REACH):
 			continue
-		draw_circle(spot, one.wide, one.tint)
-		draw_arc(spot, one.wide + 1.0, 0.0, TAU, 16, BACK_TINT, 1.0)
-		if not one.called.is_empty():
-			var at: Vector2 = spot + Vector2(one.wide + 4.0, NAME_LIFT)
-			draw_string_outline(letters, at, one.called, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-					NAME_SIZE, NAME_OUTLINE, NAME_INK)
-			draw_string(letters, at, one.called, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE,
-					one.tint)
+		var shape: PackedVector2Array = mark_outline(one, spot)
+		if shape.is_empty():
+			draw_circle(spot, one.wide, one.tint)
+			draw_arc(spot, one.wide + 1.0, 0.0, TAU, 16, BACK_TINT, 1.0)
+			continue
+		draw_colored_polygon(shape, one.tint)
+		shape.append(shape[0])
+		draw_polyline(shape, BACK_TINT, OUTLINE, true)
 	pass
 
 # The pause map's hand: the wheel and a pinch zoom round the pointer, a drag (or a two-finger

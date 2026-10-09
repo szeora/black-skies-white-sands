@@ -315,6 +315,7 @@ func _pack(save_data: SaveData) -> Dictionary:
 		"cleared": Array(save_data.encounters_cleared),
 		"abroad": save_data.in_world,
 		"spot": [save_data.world_position.x, save_data.world_position.y],
+		"heading": save_data.world_heading,
 		"pins": _pack_pins(save_data.map_pins),
 		"inventory": _pack_items(save_data.inventory.items),
 		"roster": roll,
@@ -385,6 +386,7 @@ func _unpack(given: Dictionary) -> SaveData:
 	made.in_world = bool(raw.get("abroad", false))
 	var at: Array = raw.get("spot", [0.0, 0.0]) as Array
 	made.world_position = Vector2(float(at[0]), float(at[1])) if at.size() == 2 else Vector2.ZERO
+	made.world_heading = float(raw.get("heading", 0.0))
 	var stuck: Array[Vector2] = []
 	for pin: Variant in raw.get("pins", []):
 		var pair: Array = pin as Array

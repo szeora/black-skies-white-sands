@@ -680,8 +680,19 @@ func _check_map(run: SaveData) -> void:
 	PauseMenu.open_page(&"map")
 	await _frames(2)
 	var atlas: MapTab = PauseMenu._find(&"map") as MapTab
-	_expect(atlas != null and atlas.map.marks.size() == 2,
-			"the Map page marks the tower and the party")
+	var shapes: Array[MapMark.Mark] = []
+	for one: MapMark in atlas.map.marks if atlas != null else []:
+		shapes.append(one.shape)
+	var party: MapMark = atlas.map.marks[1] if atlas != null else null
+	var tip: Vector2 = atlas.map.mark_outline(party, Vector2.ZERO)[0] if party != null \
+			else Vector2.ZERO
+	var facing: Vector2 = party.way().rotated(deg_to_rad(atlas.map.turn)) if party != null \
+			else Vector2.ZERO
+	_expect(atlas != null and shapes == [MapMark.Mark.STAR, MapMark.Mark.ARROW]
+			and is_equal_approx(party.heading, run.world_heading) and tip.normalized()
+			.is_equal_approx(facing.normalized()),
+			"the Map page marks the tower with a star and the party with an arrow pointing the "
+			+ "way the leader faces, with no names: heading %.2f" % run.world_heading)
 	var hints: PackedStringArray = []
 	for part: Node in atlas.keys.get_children():
 		hints.append((part as Label).text)

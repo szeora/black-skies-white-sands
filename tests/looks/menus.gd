@@ -11,7 +11,8 @@ extends Node
 # `merchant` at their service); the pause `overlay`, and over it the question put before quitting
 # (`confirm`); the `party` page on the Dreamer's profile, on that of a companion with a cognomen
 # (`named`), on another `member`'s, and its `deck`; the `inventory` and a `ring` someone wears; the
-# `journal`; the `map`; the `system` page; then a `battle` on an ally's turn, the same `loaded`
+# `journal`; the `map` (the party stood off the Tower and turned, so its arrow shows apart from
+# the Tower's star); the `system` page; then a `battle` on an ally's turn, the same `loaded`
 # (every unit carrying stacks and Conditions, the acting ally's pools grown long), the same with
 # the turn's banner up (`banner`) and with an action held (`aim`). Each is saved as SHOTS/name.png
 # and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to 3 Ultra, "keep" for the
@@ -28,6 +29,8 @@ extends Node
 const VIEWS: Array[String] = ["hud", "talk", "reply", "ride", "muster", "forge", "berth", "lift",
 		"healer", "smith", "merchant", "overlay", "confirm", "party", "named", "member", "deck",
 		"inventory", "ring", "journal", "map", "system", "battle", "loaded", "banner", "aim"]
+const MAP_SPOT: Vector2 = Vector2(160.0, -120.0)
+const MAP_FACING: float = PI * 0.75
 const KEEPERS: Dictionary[String, Npc.Role] = {"healer": Npc.Role.HEALER,
 		"smith": Npc.Role.SMITH, "merchant": Npc.Role.MERCHANT}
 const TALKER: int = 1
@@ -138,8 +141,14 @@ func _shoot_pages() -> void:
 		await _shot("ring")
 	PauseMenu.open_page(&"journal")
 	await _shot("journal")
+	var stood: Vector2 = run.world_position
+	var faced: float = run.world_heading
+	run.world_position = MAP_SPOT
+	run.world_heading = MAP_FACING
 	PauseMenu.open_page(&"map")
 	await _shot("map")
+	run.world_position = stood
+	run.world_heading = faced
 	PauseMenu.open_page(&"system")
 	await _shot("system")
 	PauseMenu.close()

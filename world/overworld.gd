@@ -113,6 +113,7 @@ func _ready() -> void:
 		_stand(child)
 	if save_data.in_world:
 		player.global_position = _standing_at(save_data.world_position)
+		player.rotation.y = save_data.world_heading
 	else:
 		var arrival: Transform3D = tower.arrival()
 		player.global_position = arrival.origin + Vector3.UP * ARRIVAL_LIFT
@@ -166,10 +167,11 @@ func _process(delta: float) -> void:
 			_play_region_bed(false)
 	pass
 
-# Remembers where the party stands, except while a fight is staged.
+# Remembers where the party stands and which way its leader faces, except while a fight is staged.
 func _physics_process(_delta: float) -> void:
 	if not _engaged:
 		save_data.world_position = Vector2(player.global_position.x, player.global_position.z)
+		save_data.world_heading = player.rotation.y
 		var inside: bool = tower.holds(player.global_position)
 		if inside != _indoors:
 			_cross_threshold(inside)
