@@ -151,6 +151,8 @@ fiction as display text.
   `project.godot` is never edited, so he can press Play in the editor while a run goes. Each run
   keeps its saves and settings in a scratch folder of its own (`BSWS_USER_ROOT`, read by
   `core/user_data.gd`), empty as a first launch finds it, so a probe or look that needs a save
-  writes one first; `SHOT_PLAYER=1` begins a look from a copy of his. If the `TestHook` line is
+  writes one first; `SHOT_PLAYER=1` begins a look from a copy of his, and `SHOT_SIZE` (as
+  1600x900) is the run's window, which the hook sets (a size this screen cannot hold comes out
+  as large as it can: his 2550 by 1438 cannot be shot here). If the `TestHook` line is
   ever missing from `project.godot` (the editor can drop it when it saves settings it loaded
   before the line was there), the runners refuse to run: put the line back as the last autoload.

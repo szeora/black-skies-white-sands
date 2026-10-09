@@ -4,7 +4,9 @@
 // October 2026). What it must not be was learnt from what he refused: a smear of the screen
 // read as low resolution, and so does any shape with a wide soft edge; ribbons with a traced
 // edge read as strange lines, and so does anything that thins to a thread; flat calm layers
-// read as hills on the horizon. So it is smoke, with grain, and nothing in it is a line.
+// read as hills on the horizon. So it is smoke, with grain, and nothing in it is a line. It is
+// kept loose, too: wound tight through itself (`curl`) it drew rings as agate has, and left
+// dark blots in the sand like stains.
 //
 // One field says how much of a point is sand: how far it stands under the horizon, measured in
 // the meld's own depth there (`depth`, growing from nothing where the meld begins, `reach` in
@@ -36,7 +38,7 @@ uniform float depth = 0.15;
 uniform float phase = 0.0;
 uniform float grain = 3.2;
 uniform float stretch = 0.55;
-uniform float curl = 3.2;
+uniform float curl = 2.6;
 uniform float swell = 3.4;
 uniform float lift = 0.1;
 uniform float softness = 0.42;
@@ -68,7 +70,7 @@ float flair_smoke(vec2 at, int octaves) {
 	for (int octave = 0; octave < octaves; octave++) {
 		sum += flair_noise(at) * gain;
 		at = turn * at * 2.03 + vec2(3.7, 1.9);
-		gain *= 0.52;
+		gain *= 0.5;
 	}
 	return sum;
 }
@@ -105,10 +107,10 @@ void fragment() {
 		float smoke = flair_smoke(spot + curl * 0.8 * second - flow, 6);
 		float fine = flair_smoke(spot * 5.0 + 2.0 * second - flow * 5.0, 3);
 		float below = smoothstep(0.0, 0.8, under);
-		float breadth = softness * mix(mix(0.45, 1.0, smoothstep(-0.25, 0.25, fine)), 1.6,
+		float breadth = softness * mix(mix(0.6, 1.0, smoothstep(-0.25, 0.25, fine)), 2.0,
 				below);
 		float sand = smoothstep(-breadth, breadth,
-				under + lift + smoke * swell * mix(1.0, 0.7, below));
+				under + lift + smoke * swell * mix(1.0, 0.5, below));
 		float sheet = flair_smoke(spot * vec2(0.6, 1.3) + curl * 0.5 * first - flow * 1.3
 				+ vec2(2.3, 6.1), 4);
 		float far = abs(under + lift) / (swell * 0.5 + veil_rise);

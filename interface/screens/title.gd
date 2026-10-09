@@ -212,15 +212,24 @@ func _lay_lines(screen: Vector2, line_y: float) -> void:
 func _lay_menu(screen: Vector2, below: float) -> void:
 	var wide: float = screen.x * MENU_WIDE
 	_place(menu, Rect2((screen.x - wide) * 0.5, below, wide, _menu_high()))
-	for pip: Node in menu.get_children():
-		(pip as Control).custom_minimum_size = Vector2(wide, CHOICE_HIGH)
+	for pip: Button in _choices():
+		pip.custom_minimum_size = Vector2(wide, CHOICE_HIGH)
 	pass
 
 # How tall the menu stands, every choice and the gaps between them.
 func _menu_high() -> float:
-	var rows: int = maxi(menu.get_child_count(), 1)
+	var rows: int = maxi(_choices().size(), 1)
 	return CHOICE_HIGH * float(rows) + float(menu.get_theme_constant(&"separation")) \
 			* float(rows - 1)
+
+# The menu's choices from the top down: its buttons, and not the keeper of its focus, which
+# stands among its children (FocusKeeper.watch()) and is alone there until the menu is built.
+func _choices() -> Array[Button]:
+	var found: Array[Button] = []
+	for child: Node in menu.get_children():
+		if child is Button:
+			found.append(child as Button)
+	return found
 
 # Stands the constellation in the sky by what is drawn of it (`SkyChart.sign_extent()`): centred
 # across the screen whichever way its stars fell, its lowest point `SIGN_CLEAR` over the capitals
@@ -348,9 +357,9 @@ func _build_menu() -> void:
 	_pip(menu, tr("Settings"), _on_settings)
 	_pip(menu, tr("Exit"), _on_exit)
 	_lay_out()
-	var first: Button = menu.get_child(0) as Button if menu.get_child_count() > 0 else null
-	if first != null:
-		first.grab_focus()
+	var choices: Array[Button] = _choices()
+	if not choices.is_empty():
+		choices[0].grab_focus()
 	pass
 
 # The menu, the title's words, its lines and the constellation step aside for a page laid over
@@ -433,9 +442,14 @@ func _start() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Empties a column of buttons.
+# Empties a column of its buttons, leaving what else stands in it: the keeper of its focus,
+# which a plain clearing would free with them, so that a focus lost over the menu was never
+# given back.
 func _wipe(nest: Control) -> void:
-	Widgets.clear(nest)
+	for old: Node in nest.get_children():
+		if old is Control:
+			nest.remove_child(old)
+			old.queue_free()
 	pass
 
 # One choice of the menu, wired to what it does.

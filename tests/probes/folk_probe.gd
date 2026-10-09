@@ -12,12 +12,14 @@ func _ready() -> void:
 	await _frames(4)
 	var title: Title = get_tree().current_scene as Title
 	_check_title_set(title)
+	await _check_title_rows(title)
 	await _check_title_fall(title)
 	if SaveManager.latest() == null:
 		SaveManager.save(GameState.new_run(), SaveEntry.Kind.AUTO, "The Tower")
 	title.open_menu()
 	await _frames(2)
 	_check_title_view(title)
+	await _check_title_focus(title)
 	await _check_title_flow(title)
 	title._on_new()
 	await _frames(2)
@@ -472,6 +474,28 @@ func _check_title_set(title: Title) -> void:
 			+ "whatever the player chose (theirs left at choice %d of Render Resolution)" % theirs)
 	pass
 
+# That the sand's far edge, which is the horizon, falls exactly between two rows of the window's
+# pixels whatever the window's size, at the row nearest its share of the height, and that the
+# flair is given that very row: an edge inside a row shows as a hairline through the meld.
+func _check_title_rows(title: Title) -> void:
+	var said: PackedStringArray = []
+	var whole: bool = true
+	for size: Vector2i in [Vector2i(1600, 900), Vector2i(2550, 1438), Vector2i(1366, 768),
+			Vector2i(1920, 1080)]:
+		get_window().size = size
+		await _frames(3)
+		var rows: float = float(get_window().size.y)
+		var screen: Vector2 = get_viewport().get_visible_rect().size
+		var edge: float = title.stage.horizon_y() / screen.y * rows
+		var given: float = float((title.flair.material as ShaderMaterial).get_shader_parameter(
+				&"horizon")) * rows
+		whole = whole and absf(edge - roundf(edge)) < 0.02 and absf(given - roundf(edge)) < 0.02 \
+				and absf(roundf(edge) - title.stage.horizon_share * rows) <= 0.5
+		said.append("%d of %d" % [roundi(edge), roundi(rows)])
+	_expect(whole, "the horizon falls between two rows of pixels at every window size, and the "
+			+ "flair is given that row: %s" % ", ".join(said))
+	pass
+
 # That the title is laid out as Roberto asked: "BLACK SKIES" over the horizon and "WHITE SANDS"
 # under it, both in capitals, each as far from the line as the other and both one width;
 # the moons in the upper right; the constellation over the words; the menu one centred choice
@@ -498,19 +522,38 @@ func _check_title_view(title: Title) -> void:
 	_expect(moon.x > screen.x * 0.6 and moon.y < screen.y * 0.3,
 			"the moons in the upper right: %s" % (moon / screen))
 	_check_title_sign(title, moon)
-	var stacked: bool = title.menu.get_child_count() >= 3
-	for index: int in range(title.menu.get_child_count()):
-		var pip: Control = title.menu.get_child(index) as Control
+	var choices: Array[Button] = title._choices()
+	var stacked: bool = choices.size() >= 3
+	for index: int in range(choices.size()):
+		var pip: Button = choices[index]
 		stacked = stacked and pip.theme_type_variation == &"ChoiceCentred" \
 				and absf(pip.get_global_rect().get_center().x - screen.x * 0.5) < 1.0
 		if index > 0:
-			stacked = stacked and pip.global_position.y \
-					> (title.menu.get_child(index - 1) as Control).global_position.y
+			stacked = stacked and pip.global_position.y > choices[index - 1].global_position.y
 	_expect(stacked, "the menu one centred choice under the other, down the middle")
 	var paint: ShaderMaterial = title.flair.material as ShaderMaterial
 	_expect(title.flair.visible and absf(float(paint.get_shader_parameter(&"horizon"))
 			- line_y / screen.y) < 0.001 and float(paint.get_shader_parameter(&"reach")) > 0.0,
 			"the horizon melding at its ends, the flair set to the very row the sand is drawn to")
+	pass
+
+# That the title's menu keeps the keeper of its focus when it is built anew (a plain clearing
+# freed it with the buttons), and that a focus lost over the menu is given back to the choice
+# that had it.
+func _check_title_focus(title: Title) -> void:
+	var keepers: int = 0
+	for child: Node in title.menu.get_children():
+		keepers += 1 if child is FocusKeeper else 0
+	var choices: Array[Button] = title._choices()
+	choices[1].grab_focus()
+	await _frames(2)
+	title.get_viewport().gui_release_focus()
+	var lost: bool = title.get_viewport().gui_get_focus_owner() == null
+	await _frames(3)
+	_expect(keepers == 1 and lost and choices[1].has_focus(),
+			"the menu built anew keeps the keeper of its focus, which gives a lost focus back "
+			+ "to the choice that had it: %s" % choices[1].text)
+	choices[0].grab_focus()
 	pass
 
 # That the smoke at the horizon's ends runs on the title's own clock: carried along while the

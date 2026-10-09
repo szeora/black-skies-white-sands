@@ -66,9 +66,16 @@ var _noise: FastNoiseLite = null
 
 # Places the set for a screen of a size: the eye, tilted so the horizon falls at its share of
 # the height; the moons where they hang on the screen; the key light; and, once, the ground.
-# Runs again whenever the window changes size.
+# The horizon is the sand's far edge, and the eye is tilted so that edge falls exactly between
+# two rows of the window's pixels (the nearest to its share): an edge inside a row leaves that
+# row half sand and half sky, a hairline of its own tone that shows wherever the title's flair
+# has made both sides of it alike (Roberto saw it white at 2550 by 1438). Runs again whenever
+# the window changes size.
 func frame(screen: Vector2) -> void:
-	var tilt: float = atan((1.0 - 2.0 * horizon_share) * tan(deg_to_rad(camera.fov) * 0.5))
+	var rows: float = maxf(float(get_window().size.y) * get_viewport().scaling_3d_scale, 1.0)
+	var share: float = roundf(horizon_share * rows) / rows
+	var tilt: float = atan(eye_high / FAR_REACH) \
+			+ atan((1.0 - 2.0 * share) * tan(deg_to_rad(camera.fov) * 0.5))
 	_gaze = Vector3(0.0, -sin(tilt), -cos(tilt))
 	camera.global_position = Vector3(0.0, eye_high, 0.0)
 	camera.look_at(camera.global_position + _gaze, Vector3.UP)

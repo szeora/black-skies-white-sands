@@ -2940,17 +2940,29 @@ read as low resolution, and then ribbons with a traced edge, which read as stran
 toward the sides the sand lifts into the sky as mist and the sky sinks into the sand as shade,
 one field of smoke (noise warped twice through itself, carried outward) deciding how much of each
 point is sand, soft where it passes from one to the other and full of fine grain, with no line
-and no edge anywhere in it; the middle is left exactly as the set draws it. It runs on **the
+and no edge anywhere in it, and kept loose (wound tighter through itself it drew rings as agate
+has and left dark blots in the sand, calmer under the horizon than over it, since a dark curl
+on white weighs more than a white one on the dark); the middle is left exactly as the set draws
+it. It runs on **the
 title's own clock** (`_flair_clock`, handed to the shader as `phase` every frame), which stands
 still while the interface does, the smoke holding as it is; and it is given **the very row the
 sand is drawn up to** (`TitleStage.horizon_y()`, the ground's far edge, made one level line
-across the view), since a horizon given a pixel off shows through the meld as a hairline. The
+across the view), since a horizon given a pixel off shows through the meld as a hairline. For
+the same reason **the eye is tilted so that edge falls exactly between two rows of the window's
+pixels** (`frame()`, the row nearest `horizon_share`, worked out again whenever the window
+changes size): an edge inside a row leaves that row half sand and half sky, a tone of its own
+that shows as a line wherever the meld has made both sides of it alike (Roberto saw it white at
+2550 by 1438, where it fell 0.73 of the way down a row; at 1920 by 1080 it fell 0.18 down one
+and never showed). The
 drawn layer over the set is sparing: the circle round the moons
 through their tips (`%Orbit`), and the one star that falls (below). The menu runs **one choice under the other** down the
 middle of the sand, Elden Ring's way, each a `ChoiceCentred` (the overlay's choice in the sand's
 inks: words alone, the one in focus on a slanted plate of the sky with the twin moons at its head,
 its words in the very middle): Continue (the newest save of any journey), New Game, Load Game (the
-save browser over the view, the lettering hidden), Settings, Exit, the first in focus. **One
+save browser over the view, the lettering hidden), Settings, Exit, the first in focus; the menu
+is built anew each time it is shown and **keeps the keeper of its focus through that**
+(`_wipe()` frees its buttons alone, `_choices()` are those buttons: the keeper stands among the
+menu's children, and a plain clearing freed it with them). **One
 star falls on the title, once, and becomes the Dreamer's** (Roberto, October 2026: one falling
 star, not many now and then, and it turns into the shining one): nothing stands in the sky
 over the words until a button is pressed; the press that opens the menu sends a star down
@@ -3562,7 +3574,10 @@ of `user://`), empty as a first launch finds it, so no run reads, writes or puts
 player's saves, runs may overlap, and one cut short leaves nothing behind. The hook refuses to
 run a script with no such folder named. A probe or a look that needs a save writes one first
 (the folk probe, the screens look); `tests/look.sh` can begin from a copy of the player's own
-(`SHOT_PLAYER=1`) to see the game as they have it. The rework replaced the battle's probes (core,
+(`SHOT_PLAYER=1`) to see the game as they have it. **A run's window is the size it names**
+(`SHOT_SIZE`, as 1600x900): the hook sets it, since the settings have just set the project's
+own and the engine's `--resolution` is lost to that; a size the screen cannot hold comes out
+as large as it can. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
 - **rules** — the standalone party, held to the classes its sums were worked out on (Aeron a
@@ -3715,7 +3730,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   "WHITE SANDS" in capitals, as far from the horizon as each other and one width, the moons in
   the upper right, the menu one centred choice under the other, the flair given the very row the sand is
   drawn to, its smoke flowing on the title's own clock and holding while the interface is held
-  still; nothing in the sky over the words until a button is pressed, then one star falling to
+  still; the horizon falling between two rows of pixels at four window sizes and the flair
+  given that very row; the menu built anew keeping the keeper of its focus, which gives a lost
+  focus back; nothing in the sky over the words until a button is pressed, then one star falling to
   where the Dreamer's own star stands (the authored Dreamer's with no save), the constellation
   held back until it lands and unravelling from it, whole and with nothing falling when the menu
   is opened again or the interface is held still; that constellation clear of the words and of
