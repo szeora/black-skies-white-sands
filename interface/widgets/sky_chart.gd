@@ -74,13 +74,18 @@ var _arriving: Tween = null
 
 # Shows the chart for someone or something: casts the constellation of its key, its first star
 # in a colour of its own when it has one (a Character's), shining when it is said to, and draws
-# it star to star; no key leaves the sky without one.
+# it star to star; no key leaves the sky without one. The same sign asked for again in another
+# colour only takes the colour, without drawing itself anew.
 func show_sign(key: StringName, lead: Color = Color.TRANSPARENT, shines: bool = false) -> void:
 	if key == _key and lead == _lead and shines == _shines:
 		return
+	var same_sign: bool = key == _key
 	_key = key
 	_lead = lead
 	_shines = shines
+	if same_sign:
+		queue_redraw()
+		return
 	_cast()
 	if _arriving != null:
 		_arriving.kill()

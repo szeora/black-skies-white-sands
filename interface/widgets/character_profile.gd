@@ -17,9 +17,7 @@ extends Control
 # A page takes what it needs of it: one that has no level to show leaves out the standing
 # (`standing`), one with no past leaves out the traits and scars (`history`), and what a page
 # has to say of its own goes under the figures (`aside`, with `aside_room()` saying how much
-# of it there is before the name) and at the pane's foot (`foot`, the keys it names). A page
-# that changes whom it shows at every letter typed has the sign wait until the name has stood a
-# moment (`sign_delay`), so the sky is not cast anew at each one.
+# of it there is before the name) and at the pane's foot (`foot`, the keys it names).
 
 # =================================================================================================
 # ELEMENTS
@@ -40,7 +38,6 @@ const FEEDS: Dictionary[Attributes.Kind, String] = {
 
 @export var standing: bool = true
 @export var history: bool = true
-@export var sign_delay: float = 0.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -64,7 +61,6 @@ const FEEDS: Dictionary[Attributes.Kind, String] = {
 @onready var figure: DialogueBust = %Figure
 
 var _shown: Character = null
-var _waiting: Timer = null
 
 # =================================================================================================
 # METHODS
@@ -130,27 +126,11 @@ func _fit_name() -> void:
 	epithet.fit(tr(_shown.cognomen), signature.drawn_wide())
 	pass
 
-# Casts the shown Character's constellation: at once, or once whom the profile shows has stood
-# `sign_delay` without changing, the sky keeping the last one until then.
+# Shows the constellation of whoever is shown now, its first star in their own colour.
 func _show_sign() -> void:
-	if sign_delay <= 0.0 or not is_inside_tree():
-		_cast_sign()
-		return
-	if _waiting == null:
-		_waiting = Timer.new()
-		_waiting.one_shot = true
-		_waiting.timeout.connect(_cast_sign)
-		add_child(_waiting)
-	_waiting.start(sign_delay)
-	pass
-
-# Shows the constellation of whoever is shown now; none for a Dreamer with no name yet.
-func _cast_sign() -> void:
 	if _shown == null:
 		return
-	var nameless: bool = _shown.immortal() and _shown.display_name.is_empty()
-	chart.show_sign(&"" if nameless else _shown.sign_key(), _shown.star_tint(),
-			_shown.star_shines())
+	chart.show_sign(_shown.sign_key(), _shown.star_tint(), _shown.star_shines())
 	pass
 
 # Writes the shown Character's base facts: their level as the page's one large figure, with how

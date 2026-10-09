@@ -2601,7 +2601,7 @@ stone, so it never looks through them; prints and puffs are never left on built 
 | `PartyPanel` / `TowerPanel` / `RestPanel` | Tower | Party, upgrades, rest |
 | `LiftPanel` | Tower (`interface/panels/lift.gd`) | The floors the lift can be sent to, from the roof down, the one it stands at barred (§16) |
 | `ServicePanel` | World, Tower (`interface/panels/service.gd`) | What an NPC does after the talk: the Healer lists the scarred and heals them, the Smith lists every ring with what raising it costs, the Merchant lists its stock with prices |
-| `NewGamePanel` | Title | **A whole page, a few questions on the left and the Dreamer they make on the right** (Roberto, October 2026: the wall of 24 archetypes threatened someone who had just opened the game, and the model was to stand as on the Party page). Left, under small words: a **name** (the authored Dreamer's, "Hero", is suggested and chosen whole, so typing replaces it and the journey could begin at once), a **body** (two portraits; the place a customisation of the Dreamer's look will take, which does not exist yet), a **class** of four, an **archetype** and a **difficulty** of three with what it costs written under it. **An answer is chosen only by pressing it** (the accept key, a click; Roberto: hovering changed his choices): the keys and the pointer walk the options freely (`HoverFocus` gives a hovered button the focus), the focus only having the pane describe what it rests on, and **what is chosen is underlined** (`Picked`, `PortraitPicked`: the plate's foot in the ground's ink, kept under the focus plate, as an open tab is underlined), so the chosen and the focused never read as one. **Up and down walk the questions** onto whatever is chosen in the next row (`_wire()`), the six archetypes one row to the keys though they stand in two. **Any class can follow any archetype**, which a line beside the heading says (`%Free`): the archetypes are shown six at a time under **a tab to each class they come from** (`%Families`, the tab row's look with its keys at either end: `focus_left` / `focus_right` or a click turn them, `show_family()`, choosing nothing), and **choosing a class keeps the archetype chosen** (`pick_kind()`). Right: a `CharacterProfile` (no level, no traits or scars) of the Dreamer the answers make (`made()`), their model in the body and the class chosen, their name as it is typed, set smaller when it is long, their tags, every attribute over its pool, and **a constellation of the name's own**, cast once the name has stood half a second (`sign_delay`) and none with no name; under the figures the pane writes out what **the option in focus** gives, as its card would (`RulesText`: the Dreamer's Passives for the name or a body, a class's Skills, an archetype's Passive and Skill), **with the key that chooses it beside its name while it is not the one chosen** (`told_hint`), at the largest size that ends before the name (`_fit_told()`, `CharacterProfile.aside_room()`). Enter in the name goes to the button that begins, Back (`cancel`) to the title |
+| `NewGamePanel` | Title | **A whole page, a few questions on the left and the Dreamer they make on the right** (Roberto, October 2026: the wall of 24 archetypes threatened someone who had just opened the game, and the model was to stand as on the Party page). Left, under small words: a **name** (the authored Dreamer's, "Hero", is suggested and chosen whole, so typing replaces it and the journey could begin at once), a **body** (two portraits; the place a customisation of the Dreamer's look will take, which does not exist yet), a **class** of four, an **archetype** and a **difficulty** of three with what it costs written under it. **An answer is chosen only by pressing it** (the accept key, a click; Roberto: hovering changed his choices): the keys and the pointer walk the options freely (`HoverFocus` gives a hovered button the focus), the focus only having the pane describe what it rests on, and **what is chosen is underlined** (`Picked`, `PortraitPicked`: the plate's foot in the ground's ink, kept under the focus plate, as an open tab is underlined), so the chosen and the focused never read as one. **Up and down walk the questions** onto whatever is chosen in the next row (`_wire()`), the six archetypes one row to the keys though they stand in two. **Any class can follow any archetype**, which a line beside the heading says (`%Free`): the archetypes are shown six at a time under **a tab to each class they come from** (`%Families`, the tab row's look with its keys at either end: `focus_left` / `focus_right` or a click turn them, `show_family()`, choosing nothing), and **choosing a class keeps the archetype chosen** (`pick_kind()`). Right: a `CharacterProfile` (no level, no traits or scars) of the Dreamer the answers make (`made()`), their model in the body and the class chosen, their name as it is typed, set smaller when it is long, their tags, every attribute over its pool, and **the Dreamer's constellation**, the one sign whatever the name, its first star taking the tint of the class chosen; under the figures the pane writes out what **the option in focus** gives, as its card would (`RulesText`: the Dreamer's Passives for the name or a body, a class's Skills, an archetype's Passive and Skill), **with the key that chooses it beside its name while it is not the one chosen** (`told_hint`), at the largest size that ends before the name (`_fit_told()`, `CharacterProfile.aside_room()`). Enter in the name goes to the button that begins, Back (`cancel`) to the title |
 | `Conversation` | World, Tower | The Hades-style dialogue (§17a) |
 | `WorldMap` | World HUD, Map page (`interface/world/map.gd`) | The aerial sheet with marks and pins |
 | `PauseMenu` | Everywhere | The overlay over the running world; three pages docked on its left, two whole pages |
@@ -2673,8 +2673,10 @@ reusable, none of them a picture anyone painted:
   a page's corner crops, the System page's, draws the circle whole, `breaks` off, since its one
   ring in sight would stand alone at the page's edge); the
   meridian through its middle; and **one constellation, which belongs to whoever the chart is
-  shown for** (`show_sign()`): five to eight stars cast from a key (`Character.sign_key()`: a
-  companion's `id`, the name the player gave for the Dreamer, so every Dreamer has their own),
+  shown for** (`show_sign()`): five to eight stars cast from a key (`Character.sign_key()`:
+  their `id`, the Dreamer's too whatever the player names them, so **the Dreamer has one
+  constellation** and the title, the new-game page and the Party page all show it; Roberto,
+  October 2026, after signs cast from the name read as one another flipped),
   the same every time and the same shape on every chart of one size and field, joined star to star by lines that draw themselves in half a second whenever the
   sign changes. **The first star is its bearer's own, in their colour** (`Character.star_tint()`:
   their race's, `Race.tint`, with a quarter of the tint of the class they began as, which no
@@ -2934,10 +2936,11 @@ middle of the sand, Elden Ring's way, each a `ChoiceCentred` (the overlay's choi
 inks: words alone, the one in focus on a slanted plate of the sky with the twin moons at its head,
 its words in the very middle): Continue (the newest save of any journey), New Game, Load Game (the
 save browser over the view, the lettering hidden), Settings, Exit, the first in focus. **Once the
-menu is up, the constellation of the Dreamer Continue would bring back draws itself over "Black
-Skies"** (`%Sign`, a `SkyChart` with the Party page's size and field and no circle, moons or
-meridian), **cast and coloured from the Dreamer that save holds just as their Party page does
-it** (`_show_sign()`), and **set by eye rather than by its chart** (`_seat_sign()`): what is drawn
+menu is up and a journey can be gone back to, the Dreamer's constellation draws itself over
+"Black Skies"** (`%Sign`, a `SkyChart` with the Party page's size and field and no circle, moons
+or meridian): the one sign the Dreamer has, its first star **coloured from the Dreamer the
+newest save holds just as their Party page does it** (`_show_sign()`), and **set by eye rather
+than by its chart** (`_seat_sign()`): what is drawn
 of it centred across the screen whichever way its stars fell, its lowest point `SIGN_CLEAR` over
 the capitals of the upper word; it steps aside with the lettering, and there is none with no save.
 Starting carries the eye out over the dunes toward the horizon (`TitleStage.push()`), fades the
@@ -3680,16 +3683,19 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   ending the turn once.
 - **folk** — the title before a set of its own with nothing standing in it, dunes near the eye
   and the sand flat from their end to a horizon at its share of the screen, the moons' light kept
-  to the sky and the key light to the scene with no shadow cast, drawn at Ultra while the
-  player's own options stay as they chose; "Black Skies" over the horizon as far as the small
-  capitals of "White Sands" hang under it, the moons in the upper right, the menu one centred
-  choice under the other, the flair set to the line; the constellation of the Dreamer Continue
-  would bring back in the sky over the words, clear of them and of the moons, cast and coloured
-  as their Party page shows it and centred
+  to the sky and the key light to the scene with no shadow cast, drawn at the screen's own lines
+  and the finest smoothing while the player's own options stay as they chose; "Black Skies" over
+  the horizon as far as the small capitals of "White Sands" hang under it, the moons in the upper
+  right, the menu one centred choice under the other, the flair given the very row the sand is
+  drawn to, its smoke flowing on the title's own clock and holding while the interface is held
+  still; the Dreamer's constellation in the sky over the words, clear of them and of the moons,
+  cast and coloured as the Party page shows it for the Dreamer Continue would bring back, and
+  centred
 across the screen (none with no save); its new game opening on the name Hero and ready to begin, asking two
   bodies, four classes, six archetypes at a time under a tab to each class and a line saying
   any class can follow any of them, and three difficulties, the Dreamer they make shown beside
-  them with a constellation of the name's own; only a press choosing, the keys walking and
+  them with the Dreamer's constellation, the one sign whatever they are named; only a press
+  choosing, the keys walking and
   describing without changing anything (real key presses: the turning key a letter in the name
   field), a class chosen keeping the archetype, every archetype a key away (a Wizard Knight
   begun), a long name and a long account keeping to their room,

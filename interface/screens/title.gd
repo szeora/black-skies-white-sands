@@ -14,10 +14,11 @@ extends Node3D
 #
 # Over the set the interface draws with what the world has (the drawn layer), sparingly: a circle
 # round the moons through their tips with its two rings, and now and then a star falling across
-# the sky (ShootingStars). Once the menu is up, the constellation of the Dreamer of the journey
-# Continue would load draws itself over the title (`%Sign`), cast and coloured as their Party
-# page shows it: set by eye, what is drawn of it centred across the screen and resting just over
-# the upper word.
+# the sky (ShootingStars). Once the menu is up and a journey can be gone back to, the Dreamer's
+# constellation draws itself over the title (`%Sign`): the one sign the Dreamer has whatever
+# they are named, its first star in the colours of the Dreamer Continue would bring back, as
+# their Party page shows it; set by eye, what is drawn of it centred across the screen and
+# resting just over the upper word.
 
 # =================================================================================================
 # ELEMENTS
@@ -286,9 +287,9 @@ func _pressed(event: InputEvent) -> bool:
 		return event.pressed
 	return event is InputEventJoypadButton and event.pressed
 
-# Draws the constellation of the Dreamer of the newest save in the sky over the title, cast and
-# coloured from the Dreamer that save holds just as their Party page does it (CharacterProfile);
-# nothing with no save that reads.
+# Draws the Dreamer's constellation in the sky over the title, its first star coloured from the
+# Dreamer the newest save holds just as their Party page does it (CharacterProfile); nothing
+# with no save that reads.
 func _show_sign() -> void:
 	var newest: SaveEntry = SaveManager.latest()
 	var run: SaveData = SaveManager.load_save(newest.path) if newest != null else null

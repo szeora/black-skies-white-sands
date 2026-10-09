@@ -30,7 +30,6 @@ const BASE_SCORE: int = 1
 const SCAR_LIMIT: int = 3
 const SECOND_PATH: int = 5
 const STAR_CLASS_SHARE: float = 0.25
-const DREAMER_SIGN: String = "dreamer:%s"
 const DREAMER_COGNOMEN: String = "Vanquisher of the Night"
 const BLANK_FACE: Texture2D = preload("res://assets/textures/placeholder/face_ally.png")
 const DREAMER_TREE: String = "res://characters/traits/dreamer.tres"
@@ -151,14 +150,10 @@ func star_tint() -> Color:
 	var began: Vocation = starting_class()
 	return born.lerp(began.tint, STAR_CLASS_SHARE) if began != null else born
 
-# The key this Character's constellation is cast from: their id, or for the Dreamer the name the
-# player gave them (dreamer_sign()).
+# The key this Character's constellation is cast from: their id, the Dreamer's too whatever the
+# player names them, so the title, the new-game page and the Party page all show the one sign.
 func sign_key() -> StringName:
-	return Character.dreamer_sign(display_name) if immortal() else id
-
-# The key of the constellation of a Dreamer of a name, which the title reads off a save's leader.
-static func dreamer_sign(called: String) -> StringName:
-	return StringName(DREAMER_SIGN % called)
+	return id
 
 # Whether this Character's star shines, which their race decides (the Dreamer's does).
 func star_shines() -> bool:

@@ -99,16 +99,17 @@ func _check_new_game(page: NewGamePanel) -> void:
 			% ", ".join(tabs))
 	await _check_new_game_keys(page, suggested, classes)
 	var shown: CharacterProfile = page.profile
-	await get_tree().create_timer(shown.sign_delay + 0.25).timeout
+	await _frames(2)
 	_expect(shown.shown() != null and shown.signature.words == suggested
 			and shown.figure.sitting == shown.shown() and shown.tags.get_child_count() == 3
 			and shown.scores.get_child_count() == 4 and not shown.level.visible
 			and not shown.record.visible
-			and shown.chart.sign_key() == Character.dreamer_sign(suggested)
+			and shown.chart.sign_key() == shown.shown().id
 			and shown.chart.stars().size() >= SkyChart.STARS_FEWEST,
 			"the Dreamer the answers make stands beside them as the Party page shows a "
-			+ "Character: model, name, tags, every attribute over its pool, and a "
-			+ "constellation of the name's own: %s" % shown.chart.sign_key())
+			+ "Character: model, name, tags, every attribute over its pool, and the "
+			+ "Dreamer's constellation: %s" % shown.chart.sign_key())
+	var cast: PackedVector2Array = shown.chart.stars().duplicate()
 	page.called.grab_focus()
 	await _frames(1)
 	_expect(page.told_name.text == GameState.dreamer().display_name
@@ -117,12 +118,15 @@ func _check_new_game(page: NewGamePanel) -> void:
 			% page.told_name.text)
 	page.called.text = ""
 	page.called.text_changed.emit("")
-	await get_tree().create_timer(shown.sign_delay + 0.25).timeout
-	_expect(page.begin.disabled and page.begin.focus_mode == Control.FOCUS_NONE
-			and shown.chart.stars().is_empty(),
-			"no name, no start, and no constellation in the sky")
+	await _frames(2)
+	_expect(page.begin.disabled and page.begin.focus_mode == Control.FOCUS_NONE,
+			"no name, no start")
 	page.called.text = "Roberto"
 	page.called.text_changed.emit("Roberto")
+	await _frames(2)
+	_expect(shown.chart.stars() == cast and not cast.is_empty(),
+			"and the Dreamer's constellation is the one sign whatever they are named: %d stars"
+			% cast.size())
 	var knight: Archetype = load("res://characters/archetypes/knight.tres") as Archetype
 	page.show_family(knight.vocation)
 	for pip: Node in page.paths.get_children():
