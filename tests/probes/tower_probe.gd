@@ -164,10 +164,10 @@ func _check_talk(world: Overworld, tower: Tower) -> void:
 	await _frames(2)
 	_expect(not talk.horizon.backwards and talk.called.words == save_data.leader().display_name
 			and talk.called.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN
-			and talk.epithet.words == save_data.leader().epithet()
+			and talk.epithet.text == save_data.leader().epithet()
 			and talk.called.points() <= talk.called.most and talk.words.text.length() > 0,
 			"the Dreamer answers, name and horizon turned to the left, the cognomen under the "
-			+ "name: %s, %s" % [talk.called.words, talk.epithet.words])
+			+ "name: %s, %s" % [talk.called.words, talk.epithet.text])
 	for line: int in range(2):
 		_press(&"interact")
 		await _frames(2)

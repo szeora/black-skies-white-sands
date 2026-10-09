@@ -1,16 +1,18 @@
 class_name CharacterProfile
 extends Control
 
-# A Character shown the way Deadlock shows a hero, for any page that stands one beside its
-# choices (the Party page beside its roster, the new-game page beside what makes the Dreamer):
-# their own model large and close, standing out of the pane's frame in their lingering pose, in
-# front of a flat copy of its own shape and of the night's chart, between the twin moons, with
-# a constellation of their own over their shoulders (SkyChart; a placeholder, cast from their
-# key, Character.sign_key()), its first star theirs, in their race's colour tinted by the class
-# they began as; their name large in a face of its own (a placeholder for Roberto's lettering),
-# set smaller only when it is too long for its room (a name the player typed), with their
-# cognomen right under it, set as wide as the name (FitLine), the two standing on the page's
-# horizon, their race, class and archetypes as tags under it; and their base facts, set
+# A Character shown the way Deadlock shows a hero, for any page that stands one beside its choices
+# (the Party page beside its roster, the new-game page beside what makes the Dreamer): their own
+# model large and close, standing out of the pane's frame in their lingering pose, in front of a
+# flat copy of its own shape and of the night's chart, between the twin moons, with a constellation
+# of their own over their shoulders (SkyChart; a placeholder, cast from their key,
+# Character.sign_key()), its first star theirs, in their race's colour tinted by the class they
+# began as; their name in a face of its own (a placeholder for Roberto's lettering), every name one
+# size, the longest on the roster fitting with room to spare, and set smaller only when it is too
+# long for its room (a name the player typed); their cognomen right under it, smaller, every
+# cognomen one size at its own width (Roberto, October 2026: the names were too large, and a
+# cognomen set as wide as its name came out a different size with every name); the two standing on
+# the page's horizon, their race, class and archetypes as tags under it; and their base facts, set
 # as figures: their level as the page's one large numeral, and every attribute over the pool it
 # feeds, the two joined by a stroke of the colour they share.
 #
@@ -54,7 +56,7 @@ const FEEDS: Dictionary[Attributes.Kind, String] = {
 @onready var horizon: Hairline = %Horizon
 @onready var naming: VBoxContainer = %Signature
 @onready var signature: FitLine = %Called
-@onready var epithet: FitLine = %Epithet
+@onready var epithet: Label = %Epithet
 @onready var tags: HBoxContainer = %Tags
 @onready var foot: HBoxContainer = %Foot
 @onready var silhouette: TextureRect = %Silhouette
@@ -115,15 +117,16 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Sets the shown Character's name as large as its face goes, or as large as fits the room the
-# page gives the name (the part of the pane's width its block is anchored to, before the pane
-# has been laid out any width at all), and their cognomen under it as wide as the name.
+# Sets the shown Character's name at the size every name takes, or smaller when it is too long
+# for the room the page gives the name (the part of the pane's width its block is anchored to,
+# before the pane has been laid out any width at all), and their cognomen under it at its own
+# size and width; a line of nothing when they have none, so the name never moves.
 func _fit_name() -> void:
 	if _shown == null:
 		return
 	var room: float = content.size.x * naming.anchor_right - naming.offset_left
 	signature.fit(_shown.display_name, room if room > 0.0 else NAME_ROOM_UNKNOWN)
-	epithet.fit(tr(_shown.cognomen), signature.drawn_wide())
+	epithet.text = tr(_shown.cognomen) if not _shown.cognomen.is_empty() else " "
 	pass
 
 # Shows the constellation of whoever is shown now, its first star in their own colour.

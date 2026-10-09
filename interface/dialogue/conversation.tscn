@@ -90,13 +90,12 @@ least = 32
 most = 64
 stands = true
 
-[node name="Epithet" type="Control" parent="Root/Pane/Stack/Naming"]
+[node name="Epithet" type="Label" parent="Root/Pane/Stack/Naming"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
-script = ExtResource("4_fit")
-least = 20
-most = 28
+theme_type_variation = &"Cognomen"
+auto_translate_mode = 2
 
 [node name="Horizon" type="Control" parent="Root/Pane/Stack"]
 unique_name_in_owner = true

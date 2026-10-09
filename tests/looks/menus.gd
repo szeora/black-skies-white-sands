@@ -18,7 +18,8 @@ extends Node
 # player's own; Low by default). Asked for `stars` (never by default), it walks every portrait of
 # the Party page and prints, for each, whether any star of their constellation stands behind their
 # model or its flat copy, and a map of the sky the models leave open, which only a window can tell
-# (a model is not drawn headless). The run deletes its journey and quits.
+# (a model is not drawn headless), and how large each name and cognomen is drawn against the room
+# it has (a "NAME" line each). The run deletes its journey and quits.
 
 # =================================================================================================
 # ELEMENTS
@@ -270,6 +271,11 @@ func _check_stars(sheet: SheetTab, run: SaveData) -> void:
 			if _covers(seen, sheet, middle + star, SkyChart.STAR_SIDES[0] * 0.5):
 				behind += 1
 		hidden += behind
+		var profile: CharacterProfile = sheet.profile
+		print("NAME %s at %d points, %.0f wide in %.0f; cognomen %d points, %.0f wide" % [
+				one.display_name, profile.signature.points(), profile.signature.drawn_wide(),
+				profile.content.size.x * profile.naming.anchor_right,
+				profile.epithet.get_theme_font_size(&"font_size"), profile.epithet.size.x])
 		print("STARS %s (%s): %d stars, %d hidden" % [one.display_name, one.linger(),
 				sheet.profile.chart.stars().size(), behind])
 		for row: int in range(-reach, reach + 1):

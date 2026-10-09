@@ -2,15 +2,14 @@ class_name Conversation
 extends CanvasLayer
 
 # A conversation between the Dreamer and someone else, over the world: their two models either
-# side, whoever speaks in the light and the other dimmed, and between them what is said. It is
-# set as a Character's profile is (CharacterProfile; Roberto, October 2026: the dialogue was to
-# follow the interface's new look): the speaker's name in its own face with their cognomen
-# under it, as wide as the name, the two standing on a horizon that sets out, with its star,
-# from the speaker's side and draws itself whenever the speaker changes; under the horizon the
-# words; all of it on the pane a page's panel is, so nothing read stands on the world, and the
-# keys named along the foot under it. Where the talk happens
-# while something goes on (the lift riding), a small word over a rule of its own width says
-# what, straight on the world.
+# side, whoever speaks in the light and the other dimmed, and between them what is said. It is set
+# as a Character's profile is (CharacterProfile; Roberto, October 2026: the dialogue was to follow
+# the interface's new look): the speaker's name in its own face, every name one size, with their
+# cognomen under it at the size every cognomen takes, the two standing on a horizon that sets out,
+# with its star, from the speaker's side and draws itself whenever the speaker changes; under the
+# horizon the words; all of it on the pane a page's panel is, so nothing read stands on the world,
+# and the keys named along the foot under it. Where the talk happens while something goes on (the
+# lift riding), a small word over a rule of its own width says what, straight on the world.
 
 # =================================================================================================
 # ELEMENTS
@@ -30,7 +29,7 @@ const NAME_ROOM_UNKNOWN: float = 576.0
 @onready var right: DialogueBust = %Right
 @onready var naming: VBoxContainer = %Naming
 @onready var called: FitLine = %Called
-@onready var epithet: FitLine = %Epithet
+@onready var epithet: Label = %Epithet
 @onready var horizon: Hairline = %Horizon
 @onready var words: Label = %Words
 @onready var keys: HBoxContainer = %Keys
@@ -137,16 +136,16 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Sets the name of whoever speaks the line shown as large as its face goes within its share of
-# the pane (a width the pane has not been laid out yet stands in for it the first time), and
-# their cognomen under it as wide as the name.
+# Sets the name of whoever speaks the line shown at the size every name takes, or smaller when it
+# is too long for its share of the pane (a width the pane has not been laid out yet stands in for
+# it the first time), and their cognomen under it at the size every cognomen takes.
 func _fit_names() -> void:
 	if talk == null or index < 0 or index >= talk.lines.size():
 		return
 	var speaker: Character = dreamer if talk.lines[index].voice == Line.Voice.DREAMER else guest
 	var room: float = naming.size.x * NAME_SHARE
 	called.fit(speaker.display_name, room if room > 0.0 else NAME_ROOM_UNKNOWN)
-	epithet.fit(speaker.epithet(), called.drawn_wide())
+	epithet.text = speaker.epithet()
 	pass
 
 # Turns the name and the horizon to the side of whoever speaks now: the Dreamer's on the left,
@@ -154,7 +153,7 @@ func _fit_names() -> void:
 # speaker has changed.
 func _turn_to(voice: Line.Voice) -> void:
 	var ours: bool = voice == Line.Voice.DREAMER
-	for line: FitLine in [called, epithet]:
+	for line: Control in [called, epithet]:
 		line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if ours \
 				else Control.SIZE_SHRINK_END
 	horizon.backwards = not ours

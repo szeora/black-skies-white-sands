@@ -42,6 +42,7 @@ const CHEVRON_MARK: String = "res://interface/marks/chevron.svg"
 const MOONS_MARK: String = "moons"
 
 const SIGNATURE_SIZE: int = 88
+const COGNOMEN_SIZE: int = 28
 const NUMERAL_SIZE: int = 72
 const DISPLAY_SIZE: int = 48
 const HEADING_SIZE: int = 32
@@ -223,6 +224,7 @@ static func _labels(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"Caption", kit.spaced, LABEL_SIZE, kit.second)
 	_label_kind(made, &"Kicker", kit.kicker, LABEL_SIZE, kit.second)
 	_label_kind(made, &"Flavour", kit.read_italic, READ_SIZE, kit.second)
+	_label_kind(made, &"Cognomen", kit.read_italic, COGNOMEN_SIZE, kit.second)
 	_label_kind(made, &"Speech", kit.read, NAME_SIZE, kit.text)
 	_label_kind(made, &"Detail", kit.read, LABEL_SIZE, kit.text)
 	_label_kind(made, &"Note", kit.read, LABEL_SIZE, kit.second)

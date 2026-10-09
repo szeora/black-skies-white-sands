@@ -290,17 +290,17 @@ func _check_pages() -> void:
 			% sheet.profile.grade.text)
 	var named: Rect2 = sheet.profile.signature.get_global_rect()
 	var named_wide: float = sheet.profile.signature.drawn_wide()
-	var under: FitLine = sheet.profile.epithet
+	var under: Label = sheet.profile.epithet
 	var titled: Rect2 = under.get_global_rect()
-	_expect(under.words == "Vanquisher of the Night" and titled.position.y
-			>= named.position.y + named.size.y * 0.5 and titled.position.y <= named.end.y
+	var cognomen_size: int = under.get_theme_font_size(&"font_size")
+	_expect(under.text == "Vanquisher of the Night" and titled.position.y
+			>= named.position.y + named.size.y * 0.5 and titled.position.y <= named.end.y + 8.0
 			and is_equal_approx(titled.position.x, named.position.x)
-			and under.points() > 20 and under.points() <= under.most
-			and absf(under.drawn_wide() - named_wide) <= named_wide * 0.125
+			and cognomen_size < sheet.profile.signature.points()
 			and titled.end.y <= sheet.profile.horizon.get_global_rect().get_center().y,
-			"their cognomen stands right under their name, set larger, about as wide as the "
-			+ "name, the two on the horizon: %s at %d points, %.0f wide under %.0f"
-			% [under.words, under.points(), under.drawn_wide(), named_wide])
+			"their cognomen stands right under their name, smaller and at its own width, the "
+			+ "two on the horizon: %s at %d points under a name at %d, %.0f wide"
+			% [under.text, cognomen_size, sheet.profile.signature.points(), named_wide])
 	var foot: Rect2 = sheet.profile.content.get_global_rect()
 	_expect(sheet.profile.foot.get_child_count() > 0
 			and absf(sheet.profile.foot.get_global_rect().end.y - foot.end.y) <= 1.0
