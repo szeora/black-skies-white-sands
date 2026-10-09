@@ -3148,24 +3148,57 @@ the code and the data is the source language, and no translation ships yet. The 
 
 ## 18. Art, sound and feel
 
-- **`assets/shaders/night_sky.gdshader`** is the 3D sky: a `sky` shader over the whole dome, a gradient
-  from a purple rim at the horizon to near-black at the zenith, two fields of stars built on 3D cells
-  of the view direction (so they are even in every direction, with no pole pinching), an fbm
-  milky band along a great circle, any stars named one by one (`named_stars`, `named_count`:
-  a direction and a brightness each, lit as the field's are by `sky_star_at()`; the title names
-  the stars of the Dreamer's constellation, and the world none), and **the moon** where the
-  Moon light shines from
-  (`LIGHT0_DIRECTION`; the Fill is kept out of the sky, `sky_mode` light only): **twin crescent
-  moons facing each other, `)(`** (Roberto, October 2026), side by side `moon_apart` apart across
-  the light's way, each a mottled disc less a smaller one (`hollow` of its size) shifted
-  `crescent` of its size away from the other (`sky_moons()` in `night_sky.gdshaderinc`), so their
-  lit limbs face and their horns reach round like a C's. **They are crescents and nothing
-  more**: no dark part of a disc stands behind either, so the sky and its stars show between a
-  moon's horns (they are the story's Gods, not bodies the sun lights; the first ones drew the
-  disc's dark part and were thicker). They are bright enough to bloom, with one soft halo round
-  them both (`moon_on`, `moon_size`, `halo_size`); the one Moon light shines from between them. Below the horizon it fades to a sand tint. `world/night.tscn`
-  holds the one `WorldEnvironment` that uses it, shared by the world and a battle run alone; fog
-  does not touch the sky, so the stars stay sharp.
+- **`assets/shaders/night_sky.gdshader`** is the 3D sky, **painted as a living watercolour of a
+  fantastical night** (Roberto, October 2026: "a living watercolor painting", predominantly deep
+  purplish-black, after astronomical photographs, blue and violet nebulae and an illustrated
+  watercolour sky; then, on the first pass, "too granular" and "the black and the colourful
+  nebulae contrast too much"). Its functions live in `night_sky.gdshaderinc`, shared with the
+  water that reflects it. Layer by layer:
+  - **the night** (`sky_ground()`): the gradient from a purple rim to the zenith, laid as a first
+    wash of its own, broad and faint, wandering between the washes' deep blue and violet
+    (`wash_veil`), so the dark between nebulae is a tinted night and never a bare black;
+  - **the washes** (`sky_washes()`): smoke of simplex noise warped twice through itself, as the
+    title's horizon meld is, gathered along the milky band (`band_*`) and scattered more thinly
+    over the rest (`wash_cover`); mostly soft-edged (wet-in-wet) and crisp in places, with a dark
+    rim where pigment pooled as it dried; each wash's colour bleeding out into the night round it;
+    the colour wandering by cloud and within it from `wash_deep` through `wash_violet` to
+    `wash_rose`, with pale blooms (`wash_pale`), a warm core along the band (`band_tint`) and a
+    lane of dark dust through it (`wash_dust`); a little granulation, and the paper's tooth over
+    everything (`wash_grain`, `sky_paper()`, fading where it would be finer than a pixel). Where
+    no wash can be (a cheap three-octave field says so) the costly warps are skipped;
+  - **the stars** (`sky_stars_painted()`): two fields on 3D cells of the view direction, each
+    star its own size and colour (blue-white, white, warm, rose, cyan; `star_hue`), a few large
+    and soft as flecks of paint (`star_flecks`); **a few bright stars with four delicate rays**
+    as long as they are bright, the brightest bursting with eight (`sky_bright_stars()`,
+    `bright_*`), glinting slowly and slightly (`bright_glint`), never blinking; and any stars
+    named one by one (`named_stars`, `named_count`: a direction and a brightness each, lit as the
+    field's are by `sky_star_at()`; the title names the stars of the Dreamer's constellation, and
+    the world none);
+  - **the moons** where the Moon light shines from (`LIGHT0_DIRECTION`; the Fill is kept out of
+    the sky, `sky_mode` light only): **twin crescent moons facing each other, `)(`** (Roberto,
+    October 2026), side by side `moon_apart` apart across the light's way, each a mottled disc
+    less a smaller one (`hollow` of its size) shifted `crescent` of its size away from the other
+    (`sky_moons()`), so their lit limbs face and their horns reach round like a C's. **They are
+    crescents and nothing more**: no dark part of a disc stands behind either, so the sky and its
+    stars show between a moon's horns (they are the story's Gods, not bodies the sun lights).
+    They are bright enough to bloom, with one soft halo round them both (`halo_size`), and the one
+    Moon light shines from between them.
+
+  **It moves as a painting would, slowly**: the washes drift and turn over, each layer its own
+  way, on the global `sky_clock` (advanced once a frame by `GameEnvironment.turn_sky_clock()`,
+  from the world's environment or the title's set, and held while the interface is held still),
+  never on `TIME`, which wraps every hour and would have the engine bake the sky's radiance map
+  anew every frame; that map is drawn with three octaves and no stars or grain. Everything but
+  the moons and the named stars can turn about a pole (`spin_pole`, `spin_rate`: the title's sky
+  turns, slowly, so its stars wheel past the constellation that stays; the world's stands).
+  Below the horizon it fades to a sand tint. `world/night.tscn` holds the one `WorldEnvironment`
+  that uses it, shared by the world and a battle run alone; neither fog touches the sky
+  (`fog_sky_affect` 0, `volumetric_fog_sky_affect` 0.2: at Ultra the moonlit haze turned the
+  night blue, while Low, with none, showed it purple), so the stars stay sharp and every tier
+  shows one sky. `tests/look.sh sky` shoots it alone (`SHOT_LIST` of `name@yaw,pitch` or
+  `@moon`, `SHOT_DRIFT` for frames apart in time). Inside a wash it costs about three times the
+  old sky's noise, and about as much outside one. The engine's half-resolution pass was tried
+  for the washes and gave back a white sky on 4.7.
 - **`assets/shaders/sand.gdshader`** is every ground in the game (§15a), with its look authored in
   `world/terrain/sand.tres`, every value a placeholder: a near-white tone swinging slightly over
   40 m; **wind ripples** (0.36 m, skewed like real ones, their heading wandering, gathered in patches
@@ -3504,7 +3537,7 @@ Every number here exists to be overwritten.
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
 | The continent / the Tower | About 2.9 km across, in a 3328 × 1856 m heightmap offset (−512, 0) / round, its wall 22 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick 25 m out, four doorways 4.8 m wide and 7 m high, stairs 4 m wide at 34° a landing of 15° apart, Floor 1's rooms from 9 m out, the lift's shaft 5 m round and the lift at 6 m/s easing over its last 3 m, its riders round its deck over all but the 60° either side of its doorway 2.6 m out, boarding in through the doorway for at most 6 s |
 | Exploration camera | 14° over the horizon, 45° around to start, 10 m back (4 m at the lowest tilt, a quarter longer looking down, a fifth longer mounted), FOV 55°, looking 2.2 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.2 m ball swept from the leader's head (1.6 m over their feet), drawn in against anything solid at once and let out at 2 a second, looking 2.2 m over their feet at full reach and at their head as it comes in, the leader faded only under 0.2 m, never under water by 0.25 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
-| The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; depth fog from 60 m to 4 km, 0.6 at most, the cameras drawing 16 km and the sea 20 km out; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; twin crescent moons 0.03 rad round, 0.085 rad apart, each less a disc 0.9 of its size shifted 0.3 of it, lit at 6 with nothing behind them, a 0.14 rad halo at 0.12; SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
+| The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; depth fog from 60 m to 4 km, 0.6 at most, the cameras drawing 16 km and the sea 20 km out; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; twin crescent moons 0.03 rad round, 0.085 rad apart, each less a disc 0.9 of its size shifted 0.3 of it, lit at 6 with nothing behind them, a 0.11 rad halo at 0.1; the night deep (0.075, 0.035, 0.115) to a rim of (0.12, 0.06, 0.17) under a first wash at 0.2, watercolour washes of deep blue, violet and rose with pale blooms over it (the band 0.4 wide at 0.5, a warm core); SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
 | The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |
 | The placeholder continent | 6657 × 4289 samples at 0.5 m, down to −30 m, north up; every slope on land at most 0.8 (39°), the land beside a trail's bed raised to it first and the water settled after. **Coast**: one smooth union (140 m) of three regions, wandering ±22 m with ±12 m bays and 34 m coves, the sea at −11 m; outside the desert a rocky side save in the coves (where the cove noise is under about −0.2) and within 60–130 m of a river's mouth, capped to the slope, limestone faces every 28 m along it where it falls steeper than 0.55; a beach of a 14 m low beach rising 0.6 m and a high beach no steeper than 0.1, at most 240 m inland; a shelf 3 to 38 m wide easing down to 0.9 m deep, a 12 to 40 m drop-off to 8 m, the seabed 19 m under the sea 45 m further. **Desert**: an ellipse 780 × 640 m round (120, 0); a flat plaza 40 m round the tower easing into the dunes over 60 m; sharp-crested dunes 80 m apart (a 48 m cross-set at 0.35), ±1 m near the tower rising to ±4 m, half again toward the east; five fields of big dunes to 32 m, 200 m apart, and three flats of crescent dunes to 9 m, every dune easing out between 80 and 280 m from the shore; four dry lakes at −0.5 m crusted with salt; seven pools; a river 12 m wide from a spring to the south coast; six clusters of rock meshes, mains 18–33 m in radius and 15–27 m tall, each on a mound of fallen rock. **Mountains**: an ellipse 380 × 330 m round (−950, 0); foothills 24 m rising to massifs of up to 200 m held to about 75; valleys along three trails and their connectors, floors 22 m wide graded at most 0.08 and never above the land, a 3.6 m path down the middle and grass on the floor (life 0.66, earth 0.46, path 0.3), opening into seven basins 60–68 m across (two holding tarns); the walls ramping over 26 m to at most 7 m above the floor, then no steeper than 0.55; crags every 40 m on faces steeper than 0.6, kept 36 m off the paths. **Forest**: an ellipse 430 × 560 m round (−1420, 0); hills to 16 m on a 10 m base, life 0.78; two rivers 10–12 m wide. **Volcano**: an ellipse 360 × 300 m round (−880, 620) blended over 80 m, a cone to 170 m (shape 1.3, held to about 115), gullies ±4.5 m, a crater 70 m round and 28 m deep; lakes 48 m round in the crater and 26 and 22 m on benches at its foot, 1 m under their rims; three flows 8 m wide (3 m at a vent, over 20 m), 1.5 m under the land, eased over 6 steps, levees 1.5 m over 2 m falling back over 3 m; a rocky coast all round; the lava map 1024 m square at 1 m, glow over 30 m, a light every 24 m. **Rivers**: water 1.2 m under the lowest land near the course (0.5 m in the desert), never rising downstream, smoothed 8 times, then settled under every bank within 11.5 m; 1.25 m deep, 0.5 m at the mouth, banks 0.45 m over the water; an outfall easing over 60 m into the sea; a course point every step where the water falls 0.25 m, each at the lowest water up to the next. **Regions** warped 80 m, blended over 35 m |

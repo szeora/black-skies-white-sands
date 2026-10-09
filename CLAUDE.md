@@ -125,7 +125,9 @@ fiction as display text.
   its menu, the new-game page as it opens and with every answer changed, and the saves; the
   System page's settings pockets; a fight's result; and, asked for `flow`, six frames of the
   title half a second apart, or for `fall`, nine a quarter second apart from the press that
-  opens its menu, to judge what moves); and plain **`tests/look.sh`** shoots the
+  opens its menu, to judge what moves); **`tests/look.sh sky`** shoots the night sky alone,
+  views by yaw and pitch or toward the moons (`SHOT_DRIFT` for frames apart in time; judge it at
+  Low, `SHOT_TIER=0`, his default, as well as Ultra); and plain **`tests/look.sh`** shoots the
   world from an eye to a point, or toward the moons (`SHOT_FOV` narrows the lens for them).
   Shoot before and after any change to a look and judge the pictures; a layout check that passes
   is not one. `SHOT_LIST=stars` walks every portrait and says which stars a model hides, with a

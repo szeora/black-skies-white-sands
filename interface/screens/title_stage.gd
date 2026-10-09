@@ -199,6 +199,15 @@ static func linear_share(ink: Color, on: Color) -> float:
 			else clampf((shown - bare) / (whole - bare), 0.0, 1.0)
 
 # =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Carries the sky's clock on, so its washes drift and its stars turn (GameEnvironment).
+func _process(delta: float) -> void:
+	GameEnvironment.turn_sky_clock(delta)
+	pass
+
+# =================================================================================================
 # OPERATIONS
 # =================================================================================================
 

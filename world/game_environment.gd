@@ -45,6 +45,9 @@ const SHADE_FULL: float = 0.95
 
 var shade: CanvasLayer = null
 
+static var _sky_time: float = 0.0
+static var _sky_frame: int = -1
+
 var _vapour: bool = false
 var _shadow_reach: float = 0.0
 
@@ -78,6 +81,20 @@ func apply_settings() -> void:
 			float(Settings.option(&"brushwork")))
 	pass
 
+# Carries the sky's clock (the global `sky_clock`, night_sky.gdshader) on by a frame's time, once a
+# frame however many skies ask, and holds it while the interface is held still (Widgets.still).
+# The sky drifts on it rather than on its shader's TIME, which wraps every hour and would have the
+# engine bake the sky's radiance anew every frame.
+static func turn_sky_clock(delta: float) -> void:
+	var frame: int = Engine.get_process_frames()
+	if frame == _sky_frame:
+		return
+	_sky_frame = frame
+	if not Widgets.still:
+		_sky_time += delta
+	RenderingServer.global_shader_parameter_set(&"sky_clock", _sky_time)
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -97,6 +114,11 @@ func _ready() -> void:
 	_lay_vignette()
 	if lamp != null:
 		RenderingServer.global_shader_parameter_set(&"moon_way", lamp.global_basis.z)
+	pass
+
+# Carries the sky's clock on.
+func _process(delta: float) -> void:
+	GameEnvironment.turn_sky_clock(delta)
 	pass
 
 # =================================================================================================

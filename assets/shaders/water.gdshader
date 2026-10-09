@@ -94,6 +94,15 @@ uniform vec3 band_normal = vec3(0.35, 0.3, 0.88);
 uniform vec3 band_tint : source_color = vec3(0.52, 0.36, 0.70);
 uniform float band_width = 0.22;
 uniform float band_strength = 0.55;
+uniform float wash_strength = 1.0;
+uniform float wash_scale = 1.4;
+uniform float wash_cover = 0.4;
+uniform vec3 wash_deep : source_color = vec3(0.10, 0.10, 0.34);
+uniform vec3 wash_violet : source_color = vec3(0.30, 0.16, 0.52);
+uniform vec3 wash_rose : source_color = vec3(0.50, 0.17, 0.42);
+uniform vec3 wash_pale : source_color = vec3(0.42, 0.72, 0.86);
+uniform float wash_dust = 0.6;
+uniform float wash_drift = 1.0;
 uniform float moon_size = 0.03;
 uniform float moon_apart = 0.085;
 uniform float moon_crescent = 0.3;
@@ -102,6 +111,7 @@ uniform vec3 moon_tint : source_color = vec3(0.92, 0.94, 1.0);
 group_uniforms;
 uniform float moon_mirror = 4.0;
 global uniform vec3 moon_way;
+global uniform float sky_clock;
 
 uniform sampler2D scene_colour : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
@@ -414,8 +424,10 @@ void fragment() {
 			* mix(0.55, 1.0, mirror_share(gust, flow));
 	vec3 bounce = reflect(-view, facing);
 	bounce.y = abs(bounce.y);
-	vec3 reflected = sky_glow(bounce, sky_deep, sky_rim, rim_fall, band_normal, band_tint,
-			band_width, band_strength, 2) * sky_share;
+	vec3 reflected = sky_glow(bounce, sky_deep, sky_rim, rim_fall, sky_clock * wash_drift, 1,
+			0.01, wash_scale, wash_cover, band_normal, band_width, band_strength, wash_deep,
+			wash_violet, wash_rose, wash_pale, band_tint, 2.0, wash_dust, wash_strength)
+			* sky_share;
 	float moons = sky_moons(bounce, normalize(moon_way), moon_size, moon_apart, moon_crescent,
 			moon_hollow);
 	reflected = reflected * (1.0 - moons) + moon_tint * moons * moon_mirror;

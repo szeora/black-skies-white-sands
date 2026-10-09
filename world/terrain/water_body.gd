@@ -29,6 +29,10 @@ const SKY_NAMES: Dictionary[StringName, StringName] = {
 	&"band_strength": &"band_strength", &"star_scale": &"star_scale", &"star_cut": &"star_cut",
 	&"star_sigma": &"star_sigma", &"star_glow": &"star_glow", &"star_spread": &"star_spread",
 	&"far_scale": &"far_scale", &"far_cut": &"far_cut", &"star_tint": &"star_tint",
+	&"wash_strength": &"wash_strength", &"wash_scale": &"wash_scale",
+	&"wash_cover": &"wash_cover", &"wash_deep": &"wash_deep", &"wash_violet": &"wash_violet",
+	&"wash_rose": &"wash_rose", &"wash_pale": &"wash_pale", &"wash_dust": &"wash_dust",
+	&"wash_drift": &"wash_drift",
 	&"moon_size": &"moon_size", &"moon_apart": &"moon_apart", &"crescent": &"moon_crescent",
 	&"hollow": &"moon_hollow", &"moon_tint": &"moon_tint",
 }
