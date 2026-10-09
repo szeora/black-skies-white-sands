@@ -177,6 +177,27 @@ unapplied in every shot; setting its albedo to pure red times its share for one 
 was there all along, a 0.05 albedo under a bright moon tone-mapping to mid-grey. One flat-colour
 shot settles "is this term on" faster than any reading of the code.
 
+**Make sure two pictures show the same data before calling one of them wrong, and when a
+designer reports the same mismatch twice, remove its cause.** A designer's "this constellation
+is flipped from the one on the Party page" came from two different characters: shapes cast by
+one procedure from different keys share a structure, and so read as mirror images of each
+other. Shooting both views for the same character showed the code agreed with itself, and the
+report came back all the same, because the shots and the saves they looked at kept showing
+different characters. The cure was to make the thing one (a sign that no longer depends on the
+name), not to explain why two pictures differed.
+
+**A line too faint to be sure of is settled by numbers.** Print a column of pixels across the
+suspect row, then for each row the mean, along the row, of a pixel less the average of the two
+rows above and below it: a row that stands out alone is a line, a run of small values is the
+picture's own curve. That found a hairline's cause in one pass (a fade over three rows that
+brightened them) after several shots had only shown that something was there.
+
+**A layout that measures even can still look uneven.** The eye weighs a word by the bulk of its
+letters (its small capitals, its x-height), not by its tallest: two words set the same distance
+from a line, one standing on it and one hanging from it by its capitals, read with the standing
+one nearer. When a designer says so, balance the bulk, and measure gaps from the shot with every
+known mark on the line (a star, a rule) left out of the scan, or the mark is what gets measured.
+
 **A layout check that passes is not a picture.** "The leader stands at the edge and nobody covers
 them" passed while the screenshot showed the whole party down a slope behind a rock. Take the
 screenshot before trusting a check about what the player sees, then write what it showed to be

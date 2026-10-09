@@ -279,6 +279,43 @@ place.
   and write the density into the scene.
 - **Front faces wind clockwise.** An `ArrayMesh` built counter-clockwise as seen from where it is
   meant to be looked at is culled whole and draws nothing, with no error.
+- **A `source_color` uniform is the colour as picked, in sRGB**, and the shader receives it in
+  linear, as a material's albedo does. A tint written as if it were already linear is converted
+  again and lands near black: a sky's deep purple, given its linear numbers, rendered as plain
+  black until it was written as picked.
+- **`ShaderMaterial.get_shader_parameter()` returns null for a parameter the material never
+  set**, not the shader's default, and `float(null)` is 0: a script that reads a parameter to lay
+  something out works from zero without a word. Set every parameter a script reads, or ask
+  `RenderingServer.shader_get_parameter_default()`.
+- **Screen-texture reads with mipmaps inside a branch draw seams.** Derivatives break where the
+  branch changes, the sampler picks a coarse mip there, and a curve of blur follows every
+  boundary. Read `hint_screen_texture` with `textureLod(..., 0.0)` and blend the sides with
+  `smoothstep` instead of choosing one with `if` or `step`.
+- **A canvas overlay that meets a line the 3D draws must be given the row the mesh really
+  draws.** A ground mesh's far edge stands just under the mathematical horizon (ground 60 km
+  off, seen from 30 m up, sits 0.6 px low), and an edge at a constant distance bows lower still
+  toward the screen's sides, so an overlay that lays one tone over the sky and another over the
+  sand shows the difference as a hairline along the line. Make the far edge one level line (the
+  last row at a constant depth, not a constant distance), report its projected row and compare
+  against that. Patching the rows by the line instead only moved the hairline: reading the
+  screen's brightness there painted over every bright thing when read too widely, and a fill
+  faded in by mixing colour and alpha separately brightened the rows where it faded (blend such
+  things premultiplied).
+- **A smoky meld between two grounds is one continuous field, soft where it turns and full of
+  fine grain: not a blur, and not strokes.** Three tries were refused before one stood. A melt
+  made by mirroring and feathering the screen texture read as low resolution at any render
+  resolution. Shapes cut hard out of noise of four octaves read as a torn coastline of islands.
+  Strokes drawn as a noise's zero line, thickened, tapered and traced, read as strange lines: a
+  tapering stroke ends in a hairline hundreds of pixels long. What stood: one field (how far a
+  point lies past the line, in the meld's own depth there, plus noise warped twice through
+  itself), passed through a `smoothstep` whose breadth follows a finer noise, seven octaves in
+  the last layer for filaments, two flat tones picked off the screen, and nothing worked out
+  where the field cannot reach.
+- **A shader's `TIME` wraps** at `rendering/limits/time/time_rollover_secs` (3600 by default) and
+  counts from the engine's start, so motion that is not periodic over that length jumps once an
+  hour, mid-session. Drive slow, wandering motion from a uniform the script advances every
+  frame: it never wraps, and it can stand still for a reduce-motion setting with the picture
+  held as it was, where zeroing `TIME` would snap it back to the start.
 - **A texture a compute shader writes reaches materials through a `Texture2DRD`**, stepped on the
   render thread (`RenderingServer.call_on_render_thread`), and a global shader uniform can carry it
   to every material at once. Before freeing the device texture, point the global at an ordinary
