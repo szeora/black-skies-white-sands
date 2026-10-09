@@ -290,6 +290,10 @@ place.
   `diffuse_lambert` gave the same pixels; `diffuse_burley` gave others). A shader written to
   replace a `StandardMaterial3D` (Burley by default) greys a matte surface lit at a low angle
   until it names `diffuse_burley`; a `light()` of its own replaces the mode altogether.
+- **A line that must read on any ground can pick its ink from the screen behind it**: a canvas
+  shader reading `hint_screen_texture` a little blurred (`textureLod` at a coarse level) and
+  choosing white over the dark and black over the light, turning over a short span of
+  brightness. It is one rule for every such line, where a shadow under a pale line was a grey.
 - **A `FontVariation`'s axes are keyed by OpenType tag.** `variation_opentype = {"wght": 600}` is
   taken silently as nothing, the face drawing at its default weight; key it by
   `TextServerManager.get_primary_interface().name_to_tag("wght")` (or the long name, "weight").
@@ -331,6 +335,26 @@ place.
   itself), passed through a `smoothstep` whose breadth follows a finer noise, seven octaves in
   the last layer for filaments, two flat tones picked off the screen, and nothing worked out
   where the field cannot reach.
+- **A sky shader's half-resolution pass is not a cheap layer to read back** on 4.7: a main pass
+  reading `HALF_RES_COLOR` got a near-white sky, whatever the `AT_HALF_RES_PASS` branch painted
+  (the buffer it reads is not that pass's own output there). Paint everything at full resolution
+  and make it cheaper instead: skip the costly noise where a cheap field says nothing will show,
+  and use simplex noise (four corners, not eight). And **a sky shader may not `return`** from
+  `sky()`; branch with `if`/`else`.
+- **Simplex noise swings almost twice as wide as gradient noise** (a standard deviation of 0.34
+  against 0.19, both measured): swapping one for the other under tuned thresholds turned soft
+  washes into hard marbling. Scale it to the spread the thresholds were set for.
+- **A sky that moves on `TIME` is baked into its radiance map anew every frame.** Drive a sky's
+  drift from a global shader uniform the game advances once a frame (and holds for reduced
+  motion), never `TIME`, which also wraps every hour.
+- **The volumetric fog lies over the sky too** (`volumetric_fog_sky_affect` 1.0 by default): a
+  moonlit pale haze at the high tiers turned a purple night blue while the low tiers, with no
+  fog, showed it purple. Lower it so every tier shows one sky, and judge a sky at the tier the
+  player is likeliest to run as well as the highest.
+- **Brightness above white swallows any change.** On a ground lit past white (a bright sand), a
+  wisp that darkens its light by a tenth shows nothing; hold the light to what shows as white
+  first (which looks the same), then lay the change, and expect the ambient light alone to fill
+  most of white, so a change must be large in the light to be a few levels on the screen.
 - **A shader's `TIME` wraps** at `rendering/limits/time/time_rollover_secs` (3600 by default) and
   counts from the engine's start, so motion that is not periodic over that length jumps once an
   hour, mid-session. Drive slow, wandering motion from a uniform the script advances every

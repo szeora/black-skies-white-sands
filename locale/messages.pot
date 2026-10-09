@@ -65,7 +65,7 @@ msgstr ""
 msgid "%d saves"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:144
+#: interface/widgets/character_profile.gd:147
 msgid "%d to take"
 msgstr ""
 
@@ -141,7 +141,7 @@ msgstr ""
 msgid "%s spent"
 msgstr ""
 
-#: core/save_data.gd:362
+#: core/save_data.gd:363
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
@@ -1169,7 +1169,7 @@ msgstr ""
 msgid "Entanglement"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:32
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
 msgid "Essence"
 msgstr ""
 
@@ -1365,11 +1365,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:278
+#: world/overworld.gd:280
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:278
+#: world/overworld.gd:280
 msgid "Going Up: %s"
 msgstr ""
 
@@ -1393,7 +1393,7 @@ msgstr ""
 msgid "Ground Floor"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:32
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
 msgid "Guard"
 msgstr ""
 
@@ -1745,7 +1745,7 @@ msgstr ""
 msgid "Leviathan"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:32
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
 msgid "Life"
 msgstr ""
 
@@ -1825,7 +1825,7 @@ msgstr ""
 msgid "Mage"
 msgstr ""
 
-#: world/overworld.gd:245
+#: world/overworld.gd:247
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -2045,7 +2045,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:696
+#: world/overworld.gd:698
 msgid "Nothing happens."
 msgstr ""
 
@@ -2505,7 +2505,7 @@ msgstr ""
 msgid "Poison"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:32
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
 msgid "Power"
 msgstr ""
 
@@ -2821,7 +2821,7 @@ msgstr ""
 msgid "Scales"
 msgstr ""
 
-#: interface/panels/rest.gd:60 interface/widgets/character_profile.gd:163
+#: interface/panels/rest.gd:60 interface/widgets/character_profile.gd:166
 msgid "Scars"
 msgstr ""
 
@@ -2833,7 +2833,7 @@ msgstr ""
 msgid "Screen Shake"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:139
+#: interface/pause/tabs/map.gd:141
 msgid "Scroll Wheel"
 msgstr ""
 
@@ -3125,7 +3125,7 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:246
+#: world/overworld.gd:248
 msgid "Talk with %s"
 msgstr ""
 
@@ -3171,10 +3171,6 @@ msgstr ""
 
 #: world/overworld.gd:19
 msgid "The Mountains"
-msgstr ""
-
-#: interface/pause/tabs/map.gd:120
-msgid "The Party"
 msgstr ""
 
 #: interface/panels/lift.gd:34
@@ -3349,10 +3345,6 @@ msgstr ""
 msgid "Touchpad"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:119
-msgid "Tower"
-msgstr ""
-
 #: world/terrain/flora/tower_grass.tres:7
 msgid "Tower Grass"
 msgstr ""
@@ -3361,7 +3353,7 @@ msgstr ""
 msgid "Tower Level"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:162
+#: interface/widgets/character_profile.gd:165
 msgid "Traits"
 msgstr ""
 
@@ -3733,7 +3725,7 @@ msgstr ""
 msgid "confirms"
 msgstr ""
 
-#: interface/dialogue/conversation.gd:175
+#: interface/dialogue/conversation.gd:174
 msgid "continues"
 msgstr ""
 
@@ -3749,11 +3741,11 @@ msgstr ""
 msgid "half {attribute}"
 msgstr ""
 
-#: interface/dialogue/conversation.gd:176
+#: interface/dialogue/conversation.gd:175
 msgid "leaves"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:141
+#: interface/pause/tabs/map.gd:143
 msgid "lifts every pin"
 msgstr ""
 
@@ -3761,7 +3753,7 @@ msgstr ""
 msgid "loses"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:124
+#: interface/pause/tabs/map.gd:126
 msgid "no pins yet"
 msgstr ""
 
@@ -3769,11 +3761,11 @@ msgstr ""
 msgid "nobody"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:163
+#: interface/widgets/character_profile.gd:166
 msgid "none"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:162
+#: interface/widgets/character_profile.gd:165
 msgid "none yet"
 msgstr ""
 
@@ -3785,7 +3777,7 @@ msgstr ""
 msgid "placeholder art"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:138
+#: interface/pause/tabs/map.gd:140
 msgid "places pins"
 msgstr ""
 
@@ -3797,7 +3789,7 @@ msgstr ""
 msgid "returns to the profile"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:135
+#: interface/pause/tabs/map.gd:137
 msgid "sets or lifts a pin"
 msgstr ""
 
@@ -3805,11 +3797,11 @@ msgstr ""
 msgid "spent"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:136
+#: interface/pause/tabs/map.gd:138
 msgid "stops marking"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:140
+#: interface/pause/tabs/map.gd:142
 msgid "the whole map"
 msgstr ""
 
@@ -3829,7 +3821,7 @@ msgstr ""
 msgid "worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:139
+#: interface/pause/tabs/map.gd:141
 msgid "zoom"
 msgstr ""
 
@@ -3855,7 +3847,7 @@ msgid_plural "%d foes down"
 msgstr[0] ""
 msgstr[1] ""
 
-#: interface/pause/tabs/map.gd:125
+#: interface/pause/tabs/map.gd:127
 msgid "%d pin set"
 msgid_plural "%d pins set"
 msgstr[0] ""

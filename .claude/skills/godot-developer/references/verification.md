@@ -247,6 +247,16 @@ ground level under every body).
 - **The pipeline-compilation monitors** show shaders compiled mid-game; a rise outside a loading
   screen is a first-play stutter the developer's warm driver cache hides.
 
+## Timing a shader
+
+A windowed frame time on a laptop is not a measure of one shader: the same sky timed twice
+swung by a factor of two (the compositor, the machine's other work, its heat), a vsync or frame
+cap left on pins every reading at 16.4 ms, and `viewport_get_measured_render_time_gpu()` read 0
+on Metal. Turn vsync and the cap off through the game's own settings (a tier set afterwards puts
+them back), measure a few hundred frames per view, compare old and new in the same run more than
+once, and when the numbers still wander, reason from counted work instead (noise samples per
+pixel inside and outside the costly region) and say which it was.
+
 ## The style audit
 
 Run before reporting. `scripts/audit.sh` in this skill does all of it:
@@ -259,6 +269,9 @@ Run before reporting. `scripts/audit.sh` in this skill does all of it:
 - functions with no brief comment line directly above them
 - scene `parent=` paths that name no declared node, following a scene's inherited base and the
   scenes it instances (a panel inheriting a page frame places its nodes under the frame's)
+
+**Commit only on its exit status 0.** Twice in one session a commit went in while it reported a
+long comment line, because the report was read after the commit and not before.
 
 **Read its exit status, or the whole report, never the tail.** The sections run top to bottom and
 the last ones are usually clean, so `audit.sh | tail` showed "clean" while a line of 113 columns
