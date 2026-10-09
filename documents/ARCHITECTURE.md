@@ -3212,6 +3212,23 @@ the code and the data is the source language, and no translation ships yet. The 
   `@moon`, `SHOT_DRIFT` for frames apart in time). Inside a wash it costs about three times the
   old sky's noise, and about as much outside one. The engine's half-resolution pass was tried
   for the washes and gave back a white sky on 4.7.
+- **`assets/shaders/smoke.gdshaderinc`** is the game's painted smoke, the one visual language for
+  its supernatural and its melds (Roberto, October 2026: he liked the title's smoke and asked
+  where else it belongs, applied only where it meaningfully improves the game). What makes it
+  read as painted: noise warped twice through itself, so it curls and folds; one field through a
+  `smoothstep` whose breadth follows a finer noise, so its edges are soft in places and crisp in
+  others; grain down to a few pixels and no finer; motion on a clock of the caller's, never
+  `TIME`. It stands in three places: **the title's horizon meld** (`horizon_flair.gdshader`),
+  **the sky's washes** (`night_sky.gdshaderinc`, the same recipe in three dimensions), and
+  **the smoke that rises off every Nightmare** (`nightmare_smoke.gdshader` on
+  `characters/nightmare_smoke.tres`, stood by `Avatar.dress_nightmare()` as the body's `smoke`:
+  a plane from the feet up past the head that turns about the upright to face the eye, dark
+  night violet curling up off the body and thinning out below the plates over it, on the sky's
+  clock, each its own way, fading with the body; in the world and in a fight alike, so the black
+  figures read as made of the night they come out of). Weighed and left out: the screen's fades
+  (he asked for a plain fade to black), surfaces of the interface (soft gradients over surfaces
+  were refused), and the spells' placeholders (their looks are his to draw; the include is
+  there when he wants smoke in them).
 - **`assets/shaders/sand.gdshader`** is every ground in the game (§15a), with its look authored in
   `world/terrain/sand.tres`, every value a placeholder: a near-white tone swinging slightly over
   40 m; **wind ripples** (0.36 m, skewed like real ones, their heading wandering, gathered in patches

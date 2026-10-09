@@ -47,39 +47,13 @@ uniform float veil_rise = 0.7;
 uniform float motes = 0.8;
 uniform float thin = 5.0;
 
-vec2 flair_slope(vec2 cell) {
-	vec2 turned = vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)));
-	return -1.0 + 2.0 * fract(sin(turned) * 43758.5453);
-}
-
-float flair_noise(vec2 at) {
-	vec2 cell = floor(at);
-	vec2 part = fract(at);
-	vec2 ease = part * part * part * (part * (part * 6.0 - 15.0) + 10.0);
-	float low = mix(dot(flair_slope(cell), part),
-			dot(flair_slope(cell + vec2(1.0, 0.0)), part - vec2(1.0, 0.0)), ease.x);
-	float high = mix(dot(flair_slope(cell + vec2(0.0, 1.0)), part - vec2(0.0, 1.0)),
-			dot(flair_slope(cell + vec2(1.0, 1.0)), part - vec2(1.0, 1.0)), ease.x);
-	return mix(low, high, ease.y);
-}
-
-float flair_smoke(vec2 at, int octaves) {
-	float sum = 0.0;
-	float gain = 0.5;
-	mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
-	for (int octave = 0; octave < octaves; octave++) {
-		sum += flair_noise(at) * gain;
-		at = turn * at * 2.03 + vec2(3.7, 1.9);
-		gain *= 0.5;
-	}
-	return sum;
-}
+#include "res://assets/shaders/smoke.gdshaderinc"
 
 float flair_motes(vec2 uv, vec2 pixel, float outward, float cover) {
 	vec2 drift = vec2(outward * phase * 0.9, -phase * 0.5);
 	vec2 at = (uv - drift * vec2(pixel.x / pixel.y, 1.0) * 0.35) / (pixel * 46.0);
 	vec2 cell = floor(at);
-	vec2 seed = flair_slope(cell + vec2(17.0, 43.0)) * 0.5 + 0.5;
+	vec2 seed = smoke_slope(cell + vec2(17.0, 43.0)) * 0.5 + 0.5;
 	vec2 spot = (fract(at) - (0.2 + 0.6 * seed)) * 46.0;
 	float size = mix(0.7, 1.5, fract(seed.x * 7.31));
 	float glint = 0.5 + 0.5 * sin(phase * 40.0 * (0.4 + seed.y) + seed.x * 6.283);
@@ -100,18 +74,18 @@ void fragment() {
 		vec2 spot = vec2(uv.x * pixel.y / pixel.x * stretch, uv.y) * grain;
 		vec2 flow = vec2(outward * phase, 0.0);
 		vec2 rise = vec2(0.0, phase * 0.35);
-		vec2 first = vec2(flair_smoke(spot - flow * 0.4 + rise, 4),
-				flair_smoke(spot + vec2(5.2, 1.3) - flow * 0.4 + rise, 4));
-		vec2 second = vec2(flair_smoke(spot + curl * first + vec2(1.7, 9.2) - flow * 0.7, 4),
-				flair_smoke(spot + curl * first + vec2(8.3, 2.8) - flow * 0.7, 4));
-		float smoke = flair_smoke(spot + curl * 0.8 * second - flow, 6);
-		float fine = flair_smoke(spot * 5.0 + 2.0 * second - flow * 5.0, 3);
+		vec2 first = vec2(smoke_fbm(spot - flow * 0.4 + rise, 4),
+				smoke_fbm(spot + vec2(5.2, 1.3) - flow * 0.4 + rise, 4));
+		vec2 second = vec2(smoke_fbm(spot + curl * first + vec2(1.7, 9.2) - flow * 0.7, 4),
+				smoke_fbm(spot + curl * first + vec2(8.3, 2.8) - flow * 0.7, 4));
+		float smoke = smoke_fbm(spot + curl * 0.8 * second - flow, 6);
+		float fine = smoke_fbm(spot * 5.0 + 2.0 * second - flow * 5.0, 3);
 		float below = smoothstep(0.0, 0.8, under);
 		float breadth = softness * mix(mix(0.6, 1.0, smoothstep(-0.25, 0.25, fine)), 2.0,
 				below);
 		float sand = smoothstep(-breadth, breadth,
 				under + lift + smoke * swell * mix(1.0, 0.5, below));
-		float sheet = flair_smoke(spot * vec2(0.6, 1.3) + curl * 0.5 * first - flow * 1.3
+		float sheet = smoke_fbm(spot * vec2(0.6, 1.3) + curl * 0.5 * first - flow * 1.3
 				+ vec2(2.3, 6.1), 4);
 		float far = abs(under + lift) / (swell * 0.5 + veil_rise);
 		float hung = veil * smoothstep(0.0, 0.6, abs(under)) * (1.0 - smoothstep(0.0, 1.0, far))
