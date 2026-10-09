@@ -115,7 +115,6 @@ func _on_talked() -> void:
 # The service panel closed: the party walks on.
 func _on_served() -> void:
 	_service.hide()
-	_hud.refresh()
 	_release()
 	pass
 

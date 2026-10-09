@@ -148,13 +148,14 @@ func _check_pages() -> void:
 			+ "line each and what is left of the whole, and no day anywhere: %s; %s; "
 			% [" | ".join(right), ", ".join(pools)] + "head %.0f over %.0f" % [head_wide,
 			under_rule])
-	_expect(world.hud.layer > PauseMenu.layer and world.hud.find_child("Map", true, false) == null
-			and world.hud.purse.visible and world.hud.sora_text().ends_with("Sora")
-			and world.hud.purse.get_global_rect().position.x > 1400.0
-			and world.hud.purse.get_global_rect().position.y > 900.0,
-			"the Sora, at the bottom right, stands over the overlay, and there is no corner map: "
-			+ "%s at %s" % [world.hud.sora_text(),
-			world.hud.purse.get_global_rect().position.round()])
+	var purse: Label = PauseMenu.summary.get_node(^"Purse").get_child(1) as Label
+	_expect(world.hud.find_child("Map", true, false) == null
+			and world.hud.find_child("Purse", true, false) == null
+			and purse.text == "%d Sora" % run.inventory.currency and purse.is_visible_in_tree()
+			and PauseMenu.summary.get_child(PauseMenu.summary.get_child_count() - 1)
+			== purse.get_parent(),
+			"the Sora stands on the overlay alone, at the foot of the party, and the world's own "
+			+ "interface carries neither it nor a corner map: %s" % purse.text)
 	var ticks: int = world.get_tree().get_frame()
 	var clock: float = world.sea.tide
 	await _frames(12)
@@ -168,8 +169,9 @@ func _check_pages() -> void:
 	await _frames(2)
 	_expect(PauseMenu.paging() and PauseMenu.page.visible and get_tree().paused
 			and PauseMenu._current != null and PauseMenu._current.key == &"system"
-			and not world.hud.purse.visible,
-			"choosing System opens its page whole, pausing the game, the Sora out of its way")
+			and not PauseMenu.summary.is_visible_in_tree(),
+			"choosing System opens its page whole, pausing the game, the party and its Sora out "
+			+ "of its way")
 	await get_tree().create_timer(0.5, true).timeout
 	var low: AudioEffectLowPassFilter = AudioServer.get_bus_effect(AudioServer.get_bus_index(
 			AudioManager.MUSIC_BUS), AudioServer.get_bus_effect_count(AudioServer.get_bus_index(

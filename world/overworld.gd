@@ -141,7 +141,6 @@ func _ready() -> void:
 	for child: Node in actors.get_children():
 		_adopt(child)
 	_wire_tower()
-	hud.setup(save_data)
 	_beacons = Node3D.new()
 	_beacons.name = "Beacons"
 	add_child(_beacons)
@@ -464,7 +463,6 @@ func _take(shard: Pickup) -> void:
 		return
 	_shards.erase(shard)
 	shard.vanish()
-	hud.refresh()
 	for article: Article in held:
 		hud.notice_item(article, held[article])
 	AudioManager.play_sound(&"gather")
@@ -623,7 +621,6 @@ func _disband() -> void:
 	_muster(true)
 	camera.make_current()
 	hud.show()
-	hud.refresh()
 	player.thaw(PlayerBody.Hold.BATTLE)
 	player.shelter(RESPITE)
 	AudioManager.play_music(&"world")
@@ -648,10 +645,7 @@ func _wire_tower() -> void:
 	for panel: Control in [party_panel, tower_panel, rest_panel, lift_panel]:
 		panel.connect(&"closed", _shut)
 	party_panel.changed.connect(_on_party_changed)
-	tower_panel.raised.connect(hud.refresh)
-	rest_panel.rested.connect(func() -> void:
-			tower.settle_folk()
-			hud.refresh())
+	rest_panel.rested.connect(tower.settle_folk)
 	lift_panel.chosen.connect(_on_floor_chosen)
 	pass
 
@@ -748,7 +742,6 @@ func _shut() -> void:
 		_open.hide()
 	_open = null
 	player.thaw(PlayerBody.Hold.PANEL)
-	hud.refresh()
 	pass
 
 # Re-forms the trail and re-seats the residents after the marching party changed.

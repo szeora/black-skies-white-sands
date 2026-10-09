@@ -41,7 +41,7 @@ msgstr ""
 msgid "%d Power"
 msgstr ""
 
-#: interface/panels/service.gd:61 interface/world/hud.gd:57
+#: interface/panels/service.gd:61 interface/pause/pause.gd:533
 msgid "%d Sora"
 msgstr ""
 
@@ -237,7 +237,7 @@ msgstr ""
 msgid "A battle cannot be saved or left. Finish it first."
 msgstr ""
 
-#: interface/pause/pause.gd:483
+#: interface/pause/pause.gd:477
 msgid "A battle cannot be saved."
 msgstr ""
 
@@ -1385,11 +1385,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:279
+#: world/overworld.gd:278
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:279
+#: world/overworld.gd:278
 msgid "Going Up: %s"
 msgstr ""
 
@@ -1621,15 +1621,15 @@ msgstr ""
 msgid "It snaps at whoever moves against its pack."
 msgstr ""
 
-#: interface/pause/pause.gd:474
+#: interface/pause/pause.gd:468
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:473
+#: interface/pause/pause.gd:467
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:472
+#: interface/pause/pause.gd:466
 msgid "It was saved moments ago."
 msgstr ""
 
@@ -1741,7 +1741,7 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: interface/pause/pause.gd:529
+#: interface/pause/pause.gd:522
 msgid "Level %d"
 msgstr ""
 
@@ -1749,7 +1749,7 @@ msgstr ""
 msgid "Level %d    %s"
 msgstr ""
 
-#: interface/pause/pause.gd:442 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
+#: interface/pause/pause.gd:436 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
 msgid "Level %d    %s    %s"
 msgstr ""
 
@@ -1845,7 +1845,7 @@ msgstr ""
 msgid "Mage"
 msgstr ""
 
-#: world/overworld.gd:246
+#: world/overworld.gd:245
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -2061,7 +2061,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:696
+#: world/overworld.gd:690
 msgid "Nothing happens."
 msgstr ""
 
@@ -2201,7 +2201,7 @@ msgstr ""
 msgid "Pandemonica"
 msgstr ""
 
-#: interface/pause/pause.gd:522 interface/pause/tabs/sheet.tscn:15
+#: interface/pause/pause.gd:515 interface/pause/tabs/sheet.tscn:15
 msgid "Party"
 msgstr ""
 
@@ -2589,11 +2589,11 @@ msgstr ""
 msgid "Quick Save"
 msgstr ""
 
-#: interface/pause/pause.gd:503
+#: interface/pause/pause.gd:497
 msgid "Quick loaded."
 msgstr ""
 
-#: interface/pause/pause.gd:487
+#: interface/pause/pause.gd:481
 msgid "Quick saved."
 msgstr ""
 
@@ -2601,23 +2601,23 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:459
+#: interface/pause/pause.gd:453
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:397
+#: interface/pause/pause.gd:391
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:396 interface/pause/pause.gd:459
+#: interface/pause/pause.gd:390 interface/pause/pause.gd:453
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:458
+#: interface/pause/pause.gd:452
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:458
+#: interface/pause/pause.gd:452
 msgid "Quit to the title?"
 msgstr ""
 
@@ -3097,7 +3097,7 @@ msgstr ""
 msgid "Take Off %s"
 msgstr ""
 
-#: interface/world/hud.tscn:88
+#: interface/world/hud.tscn:70
 msgid "Taken"
 msgstr ""
 
@@ -3125,7 +3125,7 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:247
+#: world/overworld.gd:246
 msgid "Talk with %s"
 msgstr ""
 
@@ -3213,7 +3213,7 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:484
+#: interface/pause/pause.gd:478
 msgid "The journey cannot be saved here."
 msgstr ""
 
@@ -3281,7 +3281,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:500
+#: interface/pause/pause.gd:494
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -3297,7 +3297,7 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:468
+#: interface/pause/pause.gd:462
 msgid "This journey has not been saved yet."
 msgstr ""
 
@@ -3701,7 +3701,7 @@ msgstr ""
 msgid "cleansed"
 msgstr ""
 
-#: interface/pause/pause.gd:370
+#: interface/pause/pause.gd:364
 msgid "closes"
 msgstr ""
 
@@ -3713,7 +3713,7 @@ msgstr ""
 msgid "gains"
 msgstr ""
 
-#: interface/pause/pause.gd:316 interface/pause/pause.gd:589
+#: interface/pause/pause.gd:312 interface/pause/pause.gd:592
 msgid "goes back"
 msgstr ""
 
@@ -3749,7 +3749,7 @@ msgstr ""
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:285
+#: interface/pause/pause.gd:282
 msgid "opens"
 msgstr ""
 

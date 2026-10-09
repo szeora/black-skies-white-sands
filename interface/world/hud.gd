@@ -1,9 +1,10 @@
 class_name WorldHud
 extends CanvasLayer
 
-# What stands over the world while the party walks it: the Sora, the prompt (the
-# interact key on its pill beside what it does, over a hairline that draws itself whenever the
-# offer changes), a line of news across the top, and the notices of what was just taken, one an
+# What stands over the world while the party walks it, and nothing that can wait for the pause
+# overlay (the Sora and the party are there, Roberto, October 2026): the prompt (the interact key
+# on its pill beside what it does, over a hairline that draws itself whenever the offer
+# changes), a line of news across the top, and the notices of what was just taken, one an
 # article, down the left under a small word and a rule of their own. Nothing of it stands in a
 # box: its words are outlined and its lines drawn on a dark edge (`Hairline.shadowed`), as
 # everything over the world is, so they read on the white sand.
@@ -18,12 +19,9 @@ const NOTICE_HOLD: float = 3.0
 const NOTICE_FADE: float = 0.5
 const NOTICE_IN: float = 0.25
 const NOTICE_PICTURE: float = 40.0
-const OVER_PAUSE: int = 65
-const COIN_SIDE: float = 18.0
 
 # -------------------------------------------------------------------------------------------------
 
-@onready var purse: HBoxContainer = %Purse
 @onready var cue: VBoxContainer = %Cue
 @onready var cue_row: HBoxContainer = %CueRow
 @onready var cue_rule: Hairline = %CueRule
@@ -31,35 +29,12 @@ const COIN_SIDE: float = 18.0
 @onready var taken_rule: Hairline = %Rule
 @onready var notices: VBoxContainer = %Notices
 
-var _save_data: SaveData = null
 var _news: Label = null
-var _sora: Label = null
-var _rest_layer: int = 1
 var _cue_text: String = ""
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
-
-# Binds the HUD to the run, repainting the Sora whenever the bag changes, and paints it.
-func setup(save_data: SaveData) -> void:
-	if _save_data != null and _save_data.bag_changed.is_connected(refresh):
-		_save_data.bag_changed.disconnect(refresh)
-	_save_data = save_data
-	_save_data.bag_changed.connect(refresh)
-	refresh()
-	pass
-
-# Repaints the Sora in the purse.
-func refresh() -> void:
-	if _save_data == null:
-		return
-	_sora.text = tr("%d Sora") % _save_data.inventory.currency
-	pass
-
-# The Sora as the purse reads it, for whoever asks.
-func sora_text() -> String:
-	return _sora.text
 
 # Shows the prompt beside the interact key on its pill, its hairline drawing itself under it
 # when the offer is a new one, or hides it on an empty string.
@@ -126,16 +101,11 @@ func announce(text: String) -> void:
 # HOOKS
 # =================================================================================================
 
-# Starts with no prompt showing, lays the news line across the top and the Sora at the bottom
-# right, and stands the Sora over the pause menu while it is open.
+# Starts with no prompt showing, lays the news line across the top, and steps aside for the
+# pause menu while it is open.
 func _ready() -> void:
 	cue.hide()
-	_rest_layer = layer
-	purse.add_child(Badge.of(Palette.SORA, COIN_SIDE))
-	_sora = Widgets.text_in("", &"WorldLine")
-	purse.add_child(_sora)
 	PauseMenu.shown.connect(_on_pause_shown)
-	PauseMenu.covered.connect(_on_pause_covered)
 	_news = Label.new()
 	_news.name = "News"
 	_news.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -153,17 +123,15 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The pause menu opening or closing: while it is open the Sora stands over it, fitted into its
-# overlay, the prompt and the news step aside, and the notices of what was just
-# taken are put away for good: what was taken is in the bag the menu opens on.
+# The pause menu opening or closing: while it is open the prompt and the news step aside, and
+# the notices of what was just taken are put away for good: what was taken is in the bag the
+# menu opens on.
 func _on_pause_shown(open: bool) -> void:
-	layer = OVER_PAUSE if open else _rest_layer
 	cue.visible = not open and not _cue_text.is_empty()
 	_news.visible = not open
 	if open:
 		Widgets.clear(notices)
 		taken_head.hide()
-	_on_pause_covered(false)
 	pass
 
 # Takes a notice that has faded away down, and the small word over the notices with the last.
@@ -171,9 +139,4 @@ func _drop_notice(notice: Control) -> void:
 	notices.remove_child(notice)
 	notice.queue_free()
 	taken_head.visible = notices.get_child_count() > 0
-	pass
-
-# A page or a panel of the pause menu covering the screen: the Sora gets out of its way.
-func _on_pause_covered(on: bool) -> void:
-	purse.visible = not on
 	pass

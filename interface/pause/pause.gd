@@ -3,13 +3,13 @@ extends CanvasLayer
 # The pause menu, after Elden Ring's: pause opens an overlay over the world, which goes on
 # running (the party held still, `shown`), dark at both sides: the pages listed down the left,
 # then quitting to the title or the desktop, and the marching party in the middle of the right,
-# under its name and level, with the Sora standing over it (WorldHud). The dark is drawn on: the
-# night's chart
+# under its name and level, the Sora it carries at its foot (the one place the Sora is shown
+# outside a shop; Roberto, October 2026). The dark is drawn on: the night's chart
 # stands behind the list (SkyChart), whose journey is named above it (where the party stands,
 # who leads it, how far it has come), and a star rides the spine beside the list to the choice
 # in focus (Hairline). A docked page (Party, Inventory, Journal) takes the overlay's left side in
 # place of the list, the world running on; only its right panel, opened from it, pauses the game
-# and covers the right side (`covered`), where the Sora steps aside. The Map and
+# and covers the right side. The Map and
 # System pages cover the screen whole and pause it; the map key opens the Map from anywhere and
 # closes it again. Behind the System page the night's chart stands cropped into the corner below
 # and right of everything on it (`%PageChart`), so the page's black is never empty; the Map has
@@ -24,7 +24,6 @@ extends CanvasLayer
 # =================================================================================================
 
 signal shown(open: bool)
-signal covered(on: bool)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -38,6 +37,7 @@ const MEMBER_FACE: float = 72.0
 const MEMBER_LINES: float = 212.0
 const MEMBER_GAP: int = 12
 const LINE_GAP: int = 3
+const COIN_SIDE: float = 18.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -118,7 +118,6 @@ func open_page(key: StringName) -> void:
 	overlay.hide()
 	page.show()
 	_hold(true)
-	covered.emit(true)
 	_show_tab(wanted.key)
 	page_chart.visible = wanted.key == HOME_PAGE
 	page_rule.size.x = root.size.x - page_rule.position.x * 2.0
@@ -148,7 +147,6 @@ func close() -> void:
 	settings_window.hide()
 	confirm.dismiss()
 	_hold(false)
-	covered.emit(false)
 	AudioManager.play_press(&"close")
 	shown.emit(false)
 	pass
@@ -277,7 +275,6 @@ func _show_overlay() -> void:
 	spine.show()
 	chart.show()
 	_hold(false)
-	covered.emit(false)
 	_build_summary()
 	_name_journey()
 	if _quit_title != null:
@@ -305,7 +302,6 @@ func _open_dock(tab: MenuTab) -> void:
 	chart.hide()
 	summary.visible = not tab.keeps_panel
 	_hold(false)
-	covered.emit(tab.keeps_panel)
 	for other: MenuTab in _tabs:
 		other.visible = other == tab
 	_current = tab
@@ -340,7 +336,6 @@ func _on_panel_wanted(wanted: bool, tab: MenuTab) -> void:
 	layer_shown = Layer.PANEL
 	summary.hide()
 	_hold(true)
-	covered.emit(true)
 	AudioManager.play_press(&"open")
 	tab.open_panel()
 	pass
@@ -351,7 +346,6 @@ func _close_panel() -> void:
 	var keeps: bool = _current != null and _current.keeps_panel
 	summary.visible = not keeps
 	_hold(false)
-	covered.emit(keeps)
 	_build_summary()
 	if _current != null:
 		_current.close_panel()
@@ -507,8 +501,7 @@ func _quick_load() -> void:
 
 # Builds the overlay's right side, which stands in the middle of its height: "Party" where a
 # hairline sets out and the party's level where it ends, the row as wide as what stands under
-# it, then every marcher with their four pools. The Sora is the world HUD's, standing over the
-# menu.
+# it, then every marcher with their four pools, and the Sora the party carries.
 func _build_summary() -> void:
 	Widgets.clear(summary)
 	var run: SaveData = GameState.save_data
@@ -531,6 +524,16 @@ func _build_summary() -> void:
 	rule.draw_in()
 	for one: Character in run.party():
 		summary.add_child(_member(one))
+	var purse: HBoxContainer = HBoxContainer.new()
+	purse.name = "Purse"
+	purse.alignment = BoxContainer.ALIGNMENT_END
+	purse.add_theme_constant_override(&"separation", MEMBER_GAP)
+	purse.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	purse.add_child(Badge.of(Palette.SORA, COIN_SIDE))
+	var held: Label = Widgets.text_in(tr("%d Sora") % run.inventory.currency, &"Strong")
+	held.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	purse.add_child(held)
+	summary.add_child(purse)
 	pass
 
 # One small word of the overlay's summary, in capitals, already in the player's language.
