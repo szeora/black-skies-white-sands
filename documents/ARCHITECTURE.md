@@ -291,8 +291,7 @@ and **Spectral**, regular, semibold and italic, for everything read. Swapping a 
 `user://settings.json`: three bus volumes, the language (§17b), fullscreen, window size, the
 Accessibility page's (`colour_vision` and `vision_strength`, laid on by `apply_vision()`;
 `screen_shake`, `hit_stop`, `keep_running`, `invert_turn`, `invert_tilt`, the plain switches set by
-`set_switch()`), whether the corner
-map turns with the camera (`map_turns`, on by default; off, it holds still with north up), how fast the mouse
+`set_switch()`), how fast the mouse
 and the right stick turn the camera (`camera_sensitivity`, a share of the usual speed from a quarter to double,
 set on the Controls page and read by `WorldCamera`), the **graphics options** (`graphics`, an
 index for each of `Graphics.OPTIONS`; below) and the key bindings.
@@ -1468,7 +1467,7 @@ World (Node3D)
 │   ├── Golems1..5 (EnemyGroup, dormant)    lying in wait as boulders in the mountains' basins
 │   └── Relic1..4
 ├── Battle                           only while a fight is staged
-├── Hud (WorldHud)                   Sora, the interact prompt, news, the corner map
+├── Hud (WorldHud)                   Sora, the interact prompt, news, what was just taken
 ├── Conversation                     the Hades-style talk (§17a)
 └── Overlay                          what an NPC does after the talk (Service), and the Tower's
                                      panels: Muster, Forge, Berth and Lift (§16)
@@ -1637,19 +1636,12 @@ World (Node3D)
   drawn only inside its own four corners (`_sheet_outline()`), and the map past them is filled with
   the mean colour of the picture's edges (`_sea()`): drawn over the whole map, zoomed out it
   smeared its edge pixels across the dark in streaks.
-  **The corner map follows the party** (`follow`): the leader stays at its middle and the sheet
-  slides under them, showing `view_span` (400 m) of the continent in a circle (`circular`), **turned
-  with the camera** (`turn` = the camera's bearing, handed in by `WorldHud.draw_map()`), so up on
-  the map is always the way the camera looks — or, with the Graphics page's *Map turns with the
-  camera* off (`Settings.map_turns`), held still with north up (`turn` 0). It sits flush in the
-  screen's top-right corner inside a **compass bezel** (`_draw_bezel()`: a night band edged in
-  moonlight, ticks round it and the four cardinal points on it, north the brightest, turning with
-  the map), and **it shows only the way**: the Tower and the party, drawn as an arrow pointing the
-  way the leader faces (`MapMark.facing()`), never a pack or a relic (Roberto, October 2026:
-  "just an orientation visual"; `Overworld._map_marks()`), and the player's **pins**, in the
-  beacons' pale blue (`Palette.BEACON`): one in view on the sheet, **one out of view on the
-  compass ring at its bearing**, as Elden Ring's compass shows a marker (`_on_ring()`,
-  `_draw_ring_pin()`). **Every pin also stands a beam of light in the world** (`Beacon`,
+  **It is the pause menu's map and the only one**: the corner map over the world, which followed
+  the party inside a compass ring, was let go (Roberto, October 2026: the continent is too large
+  for it to say much, and the map is a key away), and with it the setting that held it still.
+  **It shows only the way**: the Tower and the party, never a pack or a relic (Roberto, October
+  2026: "just an orientation visual"), and the player's **pins**, in the beacons' pale blue
+  (`Palette.BEACON`). **Every pin also stands a beam of light in the world** (`Beacon`,
   `world/beacon.gd`, after Elden Ring's beacons): an upright quad on the ground at the pin, turned
   to the camera about its own axis, brightest down its middle and at its foot, never fogged and
   widened with distance so it reads from across the map (`world/beacon.gdshader`; colour, width
@@ -1670,9 +1662,7 @@ World (Node3D)
   ground, and needs no window; the old sheet was rendered from above in the game itself, which
   only a windowed run can do, so a real map from World Creator wants either that again or the
   generator's painting pointed at its files.
-  at a glance. The world feeds it every frame
-  (`Overworld._map_marks()`): the Tower, every pack, every relic still out there, and the party.
-  The same control fills the **Map page** of the pause menu, where `pinning` is on: clicking the
+  It fills the **Map page** of the pause menu, where `pinning` is on: clicking the
   sands drops a pin, clicking a pin lifts it, and the pins live on the run (`SaveData.map_pins`,
   saved). Elden Ring's "find the map fragments" comes later; today the whole sheet is shown.
 - **`EnemyGroup`** (`world/enemy_group.gd`, the overworld's `Pack1..5`) is a pack that **travels
@@ -2598,7 +2588,7 @@ stone, so it never looks through them; prints and puffs are never left on built 
 | `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: **its portrait rising out of the card's top edge on a hard slab of its own** (`Bust`, the drawn layer's figure breaking its plate), its name, and then **its four pools a line each, from the top** (Roberto, October 2026; `PoolLine`): Life as a bar, Guard in shields, Power in discs and Essence in stars (the spent ones hollow; darker on the white card of the ally whose turn it is, `Pips` darkening a tint on a light ground; those the card looked at, or the one held, would spend flashing quickly (`FLASH_PERIOD` 0.75 s) toward a dark red on that white card, toward moonlight on a dark one, `PartyCards.preview_cost()`, `Pips.show_spending()`), **each with what is left of its whole as a figure at its right**. **What the ally carries stands over the card, not in it** (`_shelf()`): a line of its element stacks on the card's top edge beside the portrait and a line of its Conditions over that. **A card never changes size**: what it holds stands in a frame that asks the card for nothing (`Hold`), every line keeps to `LINES_ROOM` and is as high as a shape whatever it holds (below). The watched ally's card leads at the right edge at full size, on the sand; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). **Beside the name, in the red of an enemy's intent, stand the names of every foe whose declared intent falls on that ally** (`Threat`; "Targeted by Husk, Wraith" is its tooltip), giving way before the name does; the tab that stood on the card's top edge went when the marks took that place. A card is how the mouse aims at an ally: banded faintly in the aim's gold when it can be aimed at, fully under the pointer |
 | The aim | Battle (`BattleHud._on_picked`) | Once an action is taken up the command screen steps aside whole: only the aim is left — the lit targets, the mark on the chest of whoever it lands on, and along the foot its keys, named for the device in hand ("A and D choose the target    E or 1 again to confirm    Q to go back"). Nothing previews what the action will do. Down brings the page back, as it was |
 | Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each, scrollable back through the last sixty; the centred banner keeps the turn and the moments that want to be transient ("Aeron defies!") |
-| `WorldHud` | World, Tower | **Nothing of it stands in a box** (Roberto, October 2026: the boxes looked out of place beside the drawn pages): its words are outlined (`WorldLine`, `WorldKicker`) and its lines drawn on a dark edge of their own (`Hairline.shadowed`, `Hairline.halo`), so both read on the white sand. The Sora at the bottom right (a gold coin and the figure), the prompt (`prompt()`: **the interact key on its pill** beside what it does, the words for the device in hand, over a hairline as wide as they are that draws itself whenever the offer changes, `%CueRule`; the world is its one writer, §16), a news line ("Gwendolyn joins you"), the corner map, and **the notices of what was just taken** at the bottom left (`notice_item()`: the article's picture, or its stand-in, `Widgets.item_picture()`, then its name with how many right after it; one under the other under the small word **Taken** and a rule of its own, `%TakenHead`, the column as wide as its widest notice so the rule runs exactly that far; each fading after `NOTICE_HOLD` 3 s, the word with the last). **No day and no count of what is carried** (Roberto, October 2026). While the pause menu is open the map and the Sora stand over its overlay (`PauseMenu.shown`, the HUD's `layer` raised over it), and step aside whenever a page or a panel covers the screen (`PauseMenu.covered`) |
+| `WorldHud` | World, Tower | **Nothing of it stands in a box** (Roberto, October 2026: the boxes looked out of place beside the drawn pages): its words are outlined (`WorldLine`, `WorldKicker`) and its lines drawn on a dark edge of their own (`Hairline.shadowed`, `Hairline.halo`), so both read on the white sand. The Sora at the bottom right (a gold coin and the figure), the prompt (`prompt()`: **the interact key on its pill** beside what it does, the words for the device in hand, over a hairline as wide as they are that draws itself whenever the offer changes, `%CueRule`; the world is its one writer, §16), a news line ("Gwendolyn joins you"), and **the notices of what was just taken** at the bottom left (`notice_item()`: the article's picture, or its stand-in, `Widgets.item_picture()`, then its name with how many right after it; one under the other under the small word **Taken** and a rule of its own, `%TakenHead`, the column as wide as its widest notice so the rule runs exactly that far; each fading after `NOTICE_HOLD` 3 s, the word with the last). **No day and no count of what is carried** (Roberto, October 2026). While the pause menu is open the map and the Sora stand over its overlay (`PauseMenu.shown`, the HUD's `layer` raised over it), and step aside whenever a page or a panel covers the screen (`PauseMenu.covered`) |
 | `ResultScreen` | Battle (`interface/screens/result.gd`) | Laid over the closing shot: the verdict (Victory, Defeat or Game Over) large across the top in the `Signature` face, the screen's one large word, written out letter by letter over a hairline as wide as it is (`%Under`, a star at its middle), the rounds, foes down and fallen under that in small capitals; at the foot a `Pane` board **set as figures under small words, as a Character's facts are**: the party's level, its experience between it and the experience the fight added **drawn as a line** (`ProgressLine`, `interface/widgets/progress_line.gd`: a hairline's track with a tick where it ends, the part reached drawn heavier and a four-pointed star where it has got to; the old filled bar looked out of place), drawing itself from what the party held to what the win gave and rolling over every level reached, which it announces, and the Sora; then, under a rule that draws itself, the spoils by name and every scar, loss and what became of the Dreamer — and the key that moves on in a row of its own beneath it all, so nothing can run under it. A press while the bar fills finishes it; the next moves on |
 | `PartyPanel` / `TowerPanel` / `RestPanel` | Tower | Party, upgrades, rest |
 | `LiftPanel` | Tower (`interface/panels/lift.gd`) | The floors the lift can be sent to, from the roof down, the one it stands at barred (§16) |
@@ -2670,8 +2660,8 @@ reusable, none of them a picture anyone painted:
   same two crescents, lit limbs facing, as `night_sky.gdshader` draws), large enough for a figure
   to stand between; **one plain circle round them**, through all four of their tips, broken at
   its top and at its foot with a small ring standing in each break, where the meridian crosses
-  (`BREAK`, `RING_ROUND`; its scale of ticks and its turning went in October 2026, reading as the
-  minimap's compass, and the breaks went with them until Roberto asked for those back; a chart
+  (`BREAK`, `RING_ROUND`; its scale of ticks and its turning went in October 2026, reading as a
+  compass's, and the breaks went with them until Roberto asked for those back; a chart
   a page's corner crops, the System page's, draws the circle whole, `breaks` off, since its one
   ring in sight would stand alone at the page's edge); the
   meridian through its middle; and **one constellation, which belongs to whoever the chart is
@@ -2837,10 +2827,10 @@ Title** and **Quit to Desktop**, each asking first (`ConfirmBox`, `interface/wid
 **no box**, the question large in a page's heading face over a hairline as wide as it with a
 star at its middle, a line on what it costs, and the yes and the no as this list's choices,
 all straight on a veil; the focus on staying, back answering no) and saying how long ago the
-journey was last saved; down the right, every marcher as their card reads in a fight, their name
-and their four pools a line each with what is left of the whole (`%Summary`, `PoolLine`: Guard
-and Power whole, as every fight finds them), the world HUD's
-corner map and Sora standing over it. **Over the list the journey is named** (`%Journey`,
+journey was last saved; in the middle of the right, under "Party" where a hairline sets out and
+the party's level where it ends, every marcher as their card reads in a fight, their name and
+their four pools a line each with what is left of the whole (`%Summary`, `PoolLine`: Guard and
+Power whole, as every fight finds them), the world HUD's Sora standing over it. **Over the list the journey is named** (`%Journey`,
 `_name_journey()`): where the party stands, the Dreamer's name in the face a Character's name
 takes (the overlay's one large word), and its level, difficulty and time played; **behind the
 list stands the chart's circle** (`%Chart`), and **a star rides the spine beside it to the choice
@@ -2852,7 +2842,7 @@ place of the list, under its name (`%DockHeading`), **the world still running**;
 Inventory **keep their right panel up all the while** (`MenuTab.keeps_panel`, Roberto, October
 2026), showing whatever the left side has in focus, on a pane the world shows through a little
 (the `Pane` variation, `PANE_ALPHA` 0.82), so they cover the right side (`covered`) from the start,
-the party list and the corner map stepping aside; **stepping into that panel** (pressing on the
+the party list stepping aside; **stepping into that panel** (pressing on the
 left, or the focus landing in it; `MenuTab.panel_wanted`, through `open_panel()` /
 `close_panel()`) alone pauses the game and muffles the music; and **a whole page** — Map, System —
 over a shade, paused. Back (`cancel`) steps out one layer at a time (`back()`), Escape closes it all from
@@ -2889,7 +2879,7 @@ into the list.
 | **Journal** (docked) | The quest log on the left — empty until quests exist (GAME.md's NPCs hand them out; roadmap §2): it says so in a line (`Name`) and a quieter one under it (`Flavour`), and at its foot sets **the journey's standing as figures under small words** (`%Standing`: its difficulty, the packs beaten, the relics found) |
 | **Map** (`atlas`, whole) | **The sheet fills the screen**, the Tower and the party marked on it, and the player's own **pins**, kept on the run and saved. Its keys are named along the foot, never buttons (Roberto, October 2026, after Elden Ring): the wheel, or the page keys (`tab_left` / `tab_right`: Page Up and Page Down, L2 and R2) zoom, the foot naming the Scroll Wheel on a keyboard and mouse and L2 R2 on a controller; a drag moves the sheet; `map_whole` (R, Triangle) shows it all again; `map_clear` (X, L3) lifts every pin; the map key
 closes it. **Pins are set in marker mode** (`feature`: F, Square; `MapTab.set_marking()`): the pointer becomes a ring (`interface/marks/ring.svg`), the right stick moves it on a controller, and Confirm (E, Cross) or a click that does not drag sets a pin where it stands or lifts the one under it (`WorldMap.mark_at()`); back leaves marker mode before it leaves the page |
-| **System** | **The night's chart stands cropped into the page's lower right corner** (`%PageChart` on the pause menu's page layer, one moon and the circle's arc, below and right of everything any pocket shows; the Map has none). **Five pockets of its own** along a tab row (`TabStrip`): **Saves** — the save browser (`SaveBrowser`, below), a **New Save** heading the live journey's list (refused while a battle is underway, as loading is); **Sound** — the three bus volumes; **Graphics** — fullscreen, window size, whether the corner map turns, the quality (Low, Medium, High, Ultra), the antialiasing and the look options, the head of the page chained by hand (`_chain_head()`) so right walks along its first row and reaches Quality only after the last, and down goes to Quality; **Controls** — the camera's sensitivity and the key mapping, every bindable action, and a restore; **a key two actions share is yellow when they are used in different places** (Space jumps in the world and ends a turn in a fight, and the two never meet) **and red when they are used in the same place**, where one press would do both, with a note saying which there are (`Settings.overlap_of()` against `USED_IN`, which names the world, the menus or a fight for every action), the list chained from the slider through every row to the restore button so stepping down walks it all, its scroll following; **Accessibility** (`AccessPage`) — two sections, each under a heading that runs on into a hairline ("Seeing", "Motion and control"): the language; **colour vision** (Typical, protanopia, deuteranopia, tritanopia; `Settings.Vision`), which lays a daltonising correction over the whole screen at a strength (`interface/colour_vision.gdshader`, on a canvas layer of its own above every menu, held by Settings); screen shake; hit stop; reduced motion (`%Calm`); keeping up a run after a dash without holding the button (`keep_running`); and the camera turned or tilted the other way (`invert_turn`, `invert_tilt`), each with a line on what it does. The Sound, Graphics, Controls and Accessibility pages are the shared `SettingsPage` scenes under `interface/settings/`, the same four the title's `SettingsWindow` panel holds, **every one standing in the same centred column** (`SettingsPage.CONTENT_WIDE` 904 px, as wide as the Graphics page's grid), so turning from one to the next the page keeps its place. **A switch that is on keeps its resting plate**, so while it holds the focus it wears `SwitchLit` (`Widgets.light_switch()`, every page's switches lit as it is first shown), its words inked for the sand Godot lays over it, which never gives a pressed button the focus colour |
+| **System** | **The night's chart stands cropped into the page's lower right corner** (`%PageChart` on the pause menu's page layer, one moon and the circle's arc, below and right of everything any pocket shows; the Map has none). **Five pockets of its own** along a tab row (`TabStrip`): **Saves** — the save browser (`SaveBrowser`, below), a **New Save** heading the live journey's list (refused while a battle is underway, as loading is); **Sound** — the three bus volumes; **Graphics** — fullscreen, window size, the quality (Low, Medium, High, Ultra), the antialiasing and the look options, the head of the page chained by hand (`_chain_head()`) so right walks along its first row and reaches Quality only after the last, and down goes to Quality; **Controls** — the camera's sensitivity and the key mapping, every bindable action, and a restore; **a key two actions share is yellow when they are used in different places** (Space jumps in the world and ends a turn in a fight, and the two never meet) **and red when they are used in the same place**, where one press would do both, with a note saying which there are (`Settings.overlap_of()` against `USED_IN`, which names the world, the menus or a fight for every action), the list chained from the slider through every row to the restore button so stepping down walks it all, its scroll following; **Accessibility** (`AccessPage`) — two sections, each under a heading that runs on into a hairline ("Seeing", "Motion and control"): the language; **colour vision** (Typical, protanopia, deuteranopia, tritanopia; `Settings.Vision`), which lays a daltonising correction over the whole screen at a strength (`interface/colour_vision.gdshader`, on a canvas layer of its own above every menu, held by Settings); screen shake; hit stop; reduced motion (`%Calm`); keeping up a run after a dash without holding the button (`keep_running`); and the camera turned or tilted the other way (`invert_turn`, `invert_tilt`), each with a line on what it does. The Sound, Graphics, Controls and Accessibility pages are the shared `SettingsPage` scenes under `interface/settings/`, the same four the title's `SettingsWindow` panel holds, **every one standing in the same centred column** (`SettingsPage.CONTENT_WIDE` 904 px, as wide as the Graphics page's grid), so turning from one to the next the page keeps its place. **A switch that is on keeps its resting plate**, so while it holds the focus it wears `SwitchLit` (`Widgets.light_switch()`, every page's switches lit as it is first shown), its words inked for the sand Godot lays over it, which never gives a pressed button the focus colour |
 
 **The save browser** (`interface/saves/save_browser.tscn`, after Baldur's Gate 3's load screen)
 lists the journeys down the left under a heading that runs on into a hairline, one row each — who
@@ -3415,7 +3405,7 @@ Every number here exists to be overwritten.
 | Battlefield | Two lines 12 m apart, 4 m between neighbouring enemies and 6 m between allies (more for a bigger body); the footprint 20 × 24 m |
 | Party spacing | Yield inside 1.6 m, stepping aside at 0.75 × the leader's speed |
 | Tower stair | Emerges at z 6, climbs 8 m over 16 (26.6°), the deck 28 × 20 m, the bar lifts at tower level 2 |
-| The map sheet | 2048² pixels over a 2200 m square round (−428, 392), turned 45° to the camera; the corner map a circle showing 400 m round the party, turned with the camera; the pause map zooming 1.25× a wheel step up to 12×, a drag starting past 4 px; marks 4–6 px, pins grabbed within 14 px |
+| The map sheet | 2048² pixels over a 2200 m square round (−428, 392), turned 45° to the camera; the pause map zooming 1.25× a wheel step up to 12×, a drag starting past 4 px; marks 4–6 px, pins grabbed within 14 px |
 | The rim | A band 0.18 of the way in from the silhouette, 0.02 soft, 1.4 times the key light's colour, near-white, from a 0.3 facing toward it; only from directional lights over 2.5 |
 | Mannequins | Walk from 0.3 m/s, run from 3.2, the walk carrying 1.4 m/s and the run 4.2 at normal speed, clips blended over 0.2 s; plates steel (0.8, 0.82, 0.86) 45% toward the class colour, metallic 0.85, roughness 0.28; joints the colour at 0.3, roughness 0.75; a landing and a jump's take-off at 1.8 times; leaning 0.35 rad into a climb and 0.2 back against a descent from a grade of 0.15 to 0.5; swimming sunk 0.7 m under way, 1.2 treading water, never past the shoulders; the sprint carrying 5.25 m/s (so a run at 9 m/s steps quicker than a walk at 6, which plays the run clip) at normal speed, the dash played at 1.5 times |
 | Render scale | The 3D at 1080 lines at High (0.8 of them at Medium, 0.6 at Low), never under 0.3 of the window, FSR 1 below 0.95 |
@@ -3760,8 +3750,8 @@ across the screen (none with no save); its new game opening on the name Hero and
   the leader's way, everyone facing the way they walk, the shared framing, the mannequins walking
   and idling while the Nightmares wear the same mannequin drawn in black, a pack that has noticed
   the party running at them on its legs rather than gliding in the pose it noticed them with,
-  everyone in a fight facing their enemies from the moment it starts, the corner map round, marking and following, the
-  camera turning on the right stick with walking and the corner map turning with it, and tilting
+  everyone in a fight facing their enemies from the moment it starts, the
+  camera turning on the right stick with walking turning with it, and tilting
   within its limits, the camera sensitivity doubling the turn at 2 and held to its most, the
   trees' circle fed this frame's camera on every frame of a turn and 4 m round, the camera
   coming in on its arm in front of the tower that would hide the leader (never fading it) and

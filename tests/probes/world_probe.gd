@@ -6,7 +6,6 @@ var _fails: int = 0
 # wandering, seeing in a cone, running the party down — and the fights met where they touch.
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
-	Settings.map_turns = true
 	await get_tree().process_frame
 	GameState.start_run(GameState.new_run())
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
@@ -203,34 +202,6 @@ func _ready() -> void:
 	_expect(mate.heading.distance_to(faced) > 0.1 and mate.heading.dot(
 			Walker.flat(mate.velocity).normalized()) > 0.5,
 			"and everyone faces the way they walk")
-	var leader: Vector2 = Vector2(hero.global_position.x, hero.global_position.z)
-	world.hud.draw_map(world._map_marks(), leader, camera.bearing)
-	await _frames(2)
-	var map: WorldMap = world.hud.map
-	_expect(map.visible and map.marks.size() == 2,
-			"the corner map marks only the tower and the party, to find one's way by: %d"
-			% map.marks.size())
-	_expect(map.follow and map.to_pixels(leader).distance_to(map.size * 0.5) < 1.0,
-			"the leader stands at the middle of the corner map: %s" % map.to_pixels(leader))
-	var home_spot: Vector2 = map.to_pixels(Vector2.ZERO)
-	world.hud.draw_map(world._map_marks(), leader + Vector2(right.x, right.z) * 10.0,
-			camera.bearing)
-	_expect(map.to_pixels(Vector2.ZERO).x < home_spot.x - 4.0,
-			"and the map slides under them as they walk: the tower moved %.1f px" %
-			(home_spot.x - map.to_pixels(Vector2.ZERO).x))
-	world.hud.draw_map(world._map_marks(), leader, camera.bearing)
-	var ahead_spot: Vector2 = map.to_pixels(Vector2(right.x, right.z) * 40.0)
-	_expect(ahead_spot.x - home_spot.x > 8.0 and absf(ahead_spot.y - home_spot.y) < 2.0,
-			"and the sheet is turned with the camera: right on screen is right on the map: %s" %
-			[ahead_spot - home_spot])
-	var back_spot: Vector2 = map.to_pixels(Vector2(camera.global_basis.z.x,
-			camera.global_basis.z.z).normalized() * 40.0)
-	_expect(back_spot.y - home_spot.y > 8.0 and absf(back_spot.x - home_spot.x) < 2.0,
-			"and down the screen is down the map: %s" % [back_spot - home_spot])
-	_expect(map.place_of(map.to_pixels(Vector2(24.0, -12.0))).distance_to(
-			Vector2(24.0, -12.0)) < 0.5, "a spot on the sheet reads back as the same sands")
-	_expect(map.circular and map.view_span >= 400.0, "the corner map is round, and shows %.0f m"
-			% map.view_span)
 	var walkers: float = float(Performance.get_custom_monitor(&"game/walkers"))
 	var grass: float = float(Performance.get_custom_monitor(&"game/grass_tiles"))
 	_expect(Performance.has_custom_monitor(&"game/scatter_instances") and walkers > 0.0
@@ -737,9 +708,6 @@ func _check_golems(world: Overworld) -> void:
 			+ Vector3(golems.rouse_range + 8.0, 0.0, 0.0))
 	await _frames(20)
 	var rocks: Array[Node] = golems.find_children("Guise*", "MeshInstance3D", false, false)
-	var marked: bool = false
-	for mark: MapMark in world._map_marks():
-		marked = marked or mark.at.distance_to(Vector2(golems.home.x, golems.home.z)) < 4.0
 	var hidden: int = 0
 	for figure: Avatar in golems.figures:
 		hidden += 0 if figure.visible else 1
@@ -752,8 +720,8 @@ func _check_golems(world: Overworld) -> void:
 		breathed = breathed or absf((rocks[index] as Node3D).transform.basis.get_scale().y
 				- shapes[index]) > 0.001
 	_expect(golems.mood == EnemyGroup.Mood.DORMANT and rocks.size() == golems.figures.size()
-			and hidden == golems.figures.size() and not marked,
-			"they lie as %d rocks, their bodies hidden, and show nowhere on the map" % rocks.size())
+			and hidden == golems.figures.size(),
+			"they lie as %d rocks, their bodies hidden" % rocks.size())
 	_expect(breathed, "the rocks breathe, slowly: the one tell they give")
 	hero.global_position = world.terrain.ground_at(golems.home
 			+ Vector3(golems.rouse_range - 2.0, 0.0, 0.0))
@@ -1256,12 +1224,6 @@ func _check_turning(world: Overworld, hero: PlayerBody) -> void:
 	_expect(moved.normalized().dot(turned_right) > 0.9,
 			"and walking right follows the turned camera: %.2f" % moved.normalized().dot(
 			turned_right))
-	var leader: Vector2 = Vector2(hero.global_position.x, hero.global_position.z)
-	world.hud.draw_map(world._map_marks(), leader, camera.bearing)
-	var across: Vector2 = world.hud.map.to_pixels(leader + Vector2(turned_right.x,
-			turned_right.z) * 40.0) - world.hud.map.to_pixels(leader)
-	_expect(across.x > 8.0 and absf(across.y) < 2.0,
-			"and the corner map turns with it, right still right: %s" % across)
 	camera.tilt(90.0)
 	await _frames(60)
 	var steepest: float = camera.angle

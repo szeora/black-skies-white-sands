@@ -194,7 +194,8 @@ The third graphics pass (September 2026) delivered, from Roberto's notes on the 
 - **Cheaper than it looked.** The lag near the water was the reflected stars (1.3 ms, now 0.16) and
   one shore wall round the whole island that every body checked every tick (now cut into pieces);
   the physics moved to Jolt, 40% cheaper again.
-- **A corner map that follows the party**, the leader always at its middle.
+- **A corner map that follows the party**, the leader always at its middle (let go on
+  2026-10-08: the continent is too large for it to say much, and the map is a key away).
 - **Mixamo mannequins** — X Bot for women, Y Bot for men once it is downloaded — on a shared
   humanoid skeleton, walking, running and idling by how fast they move, with a folder where Mixamo
   clips drop in by name. Characters gained a gender (guessed for the roster), and saves keep the

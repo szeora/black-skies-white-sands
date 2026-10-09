@@ -1,7 +1,7 @@
 class_name WorldHud
 extends CanvasLayer
 
-# What stands over the world while the party walks it: the Sora, the corner map, the prompt (the
+# What stands over the world while the party walks it: the Sora, the prompt (the
 # interact key on its pill beside what it does, over a hairline that draws itself whenever the
 # offer changes), a line of news across the top, and the notices of what was just taken, one an
 # article, down the left under a small word and a rule of their own. Nothing of it stands in a
@@ -30,7 +30,6 @@ const COIN_SIDE: float = 18.0
 @onready var taken_head: HBoxContainer = %TakenHead
 @onready var taken_rule: Hairline = %Rule
 @onready var notices: VBoxContainer = %Notices
-@onready var map: WorldMap = %Map
 
 var _save_data: SaveData = null
 var _news: Label = null
@@ -61,16 +60,6 @@ func refresh() -> void:
 # The Sora as the purse reads it, for whoever asks.
 func sora_text() -> String:
 	return _sora.text
-
-# Hands the corner map a fresh set of marks, the spot it keeps in its middle and the bearing the
-# camera looks along (degrees), which it turns to, or holds it still with north up when the
-# player has chosen so (Settings.map_turns).
-func draw_map(roll: Array[MapMark], centre: Vector2, bearing: float) -> void:
-	if _save_data == null:
-		return
-	map.turn = bearing if Settings.map_turns else 0.0
-	map.show_marks(roll, _save_data.map_pins, centre)
-	pass
 
 # Shows the prompt beside the interact key on its pill, its hairline drawing itself under it
 # when the offer is a new one, or hides it on an empty string.
@@ -138,7 +127,7 @@ func announce(text: String) -> void:
 # =================================================================================================
 
 # Starts with no prompt showing, lays the news line across the top and the Sora at the bottom
-# right, and stands the corner map and the Sora over the pause menu while it is open.
+# right, and stands the Sora over the pause menu while it is open.
 func _ready() -> void:
 	cue.hide()
 	_rest_layer = layer
@@ -164,8 +153,8 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The pause menu opening or closing: while it is open the corner map and the Sora stand over it,
-# fitted into its overlay, the prompt and the news step aside, and the notices of what was just
+# The pause menu opening or closing: while it is open the Sora stands over it, fitted into its
+# overlay, the prompt and the news step aside, and the notices of what was just
 # taken are put away for good: what was taken is in the bag the menu opens on.
 func _on_pause_shown(open: bool) -> void:
 	layer = OVER_PAUSE if open else _rest_layer
@@ -184,8 +173,7 @@ func _drop_notice(notice: Control) -> void:
 	taken_head.visible = notices.get_child_count() > 0
 	pass
 
-# A page or a panel of the pause menu covering the screen: the map and the Sora get out of its way.
+# A page or a panel of the pause menu covering the screen: the Sora gets out of its way.
 func _on_pause_covered(on: bool) -> void:
-	map.visible = not on
 	purse.visible = not on
 	pass

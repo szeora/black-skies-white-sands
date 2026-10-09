@@ -2,14 +2,13 @@ class_name WorldMap
 extends Control
 
 # One pre-rendered aerial sheet of the continent (world_map.png) with marks painted over it from
-# world coordinates. The sheet was taken looking along `sheet_turn`; the map shows it turned to
-# `turn`, so the corner map (`follow`, `circular`) can turn with the camera and keep up on the map
-# the way the camera looks. The pause menu's map (`pinning`) shows the whole sheet, zooms in and
-# out round the pointer, and is dragged about like an image program's hand tool; in marker mode
-# (`marking`), a click that does not drag sets or lifts a pin. The sheet is drawn as a polygon
-# (a circle or the control's rectangle) whose corners carry the sheet's coordinates, so turning,
-# zooming and panning are one mapping. On the corner map a pin out of view stands on the compass
-# ring at its bearing, as Elden Ring's compass shows a marker.
+# world coordinates: the pause menu's map, the only one there is (the corner map over the world
+# was let go, Roberto, October 2026: the continent is too large for it to say much, and the map
+# is a key away). The sheet was taken looking along `sheet_turn` and is shown turned to `turn`.
+# With `pinning` it zooms in and out round the pointer and is dragged about like an image
+# program's hand tool; in marker mode (`marking`), a click that does not drag sets or lifts a
+# pin. The sheet is drawn as a polygon (the control's rectangle) whose corners carry the sheet's
+# coordinates, so turning, zooming and panning are one mapping.
 
 # =================================================================================================
 # ELEMENTS
@@ -25,39 +24,23 @@ const EDGE_TINT: Color = Palette.DUSK
 const BACK_TINT: Color = Palette.NIGHT
 const PIN_TINT: Color = Palette.BEACON
 const PIN_WIDE: float = 6.0
-const RING_PIN: float = 6.0
 const PIN_GRAB: float = 14.0
 const NAME_SIZE: int = 13
 const NAME_LIFT: float = 6.0
 const NAME_OUTLINE: int = 4
 const NAME_INK: Color = Palette.INK
 const SEA_STEP: int = 16
-const ROUND_POINTS: int = 72
 const ZOOM_MOST: float = 12.0
 const ZOOM_STEP: float = 1.25
 const DRAG_FROM: float = 4.0
 const PAN_GESTURE: float = 12.0
-const BEZEL_WIDE: float = 22.0
-const BEZEL_TINT: Color = Palette.NIGHT
-const RIM_TINT: Color = Palette.MOON
-const TICK_TINT: Color = Palette.STONE
-const TICKS: int = 24
-const TICKS_A_POINT: int = 6
-const CARDINALS: Array[String] = ["N", "E", "S", "W"]
-const CARDINAL_SIZE: int = 15
-const NORTH_TINT: Color = Palette.MOON
-const CARDINAL_TINT: Color = Palette.DUSK
 
 # -------------------------------------------------------------------------------------------------
 
 @export var sheet_turn: float = 0.0
 @export var span: float = 3456.0
 @export var sheet_middle: Vector2 = Vector2(-512.0, -144.0)
-@export var follow: bool = false
-@export var view_span: float = 400.0
-@export var circular: bool = false
 @export var pinning: bool = false
-@export var naming: bool = true
 
 static var _sea_tint: Color = Color.TRANSPARENT
 
@@ -65,7 +48,6 @@ var marking: bool = false
 
 var marks: Array[MapMark] = []
 var pins: Array[Vector2] = []
-var middle: Vector2 = Vector2.ZERO
 var turn: float = 45.0
 var zoom: float = 1.0
 var centre: Vector2 = Vector2.ZERO
@@ -77,12 +59,10 @@ var _panned: bool = false
 # METHODS
 # =================================================================================================
 
-# Takes a fresh set of marks and pins, and the spot the map follows, and redraws.
-func show_marks(roll: Array[MapMark], stuck: Array[Vector2], centre_at: Vector2 = Vector2.ZERO) \
-		-> void:
+# Takes a fresh set of marks and pins, and redraws.
+func show_marks(roll: Array[MapMark], stuck: Array[Vector2]) -> void:
 	marks = roll
 	pins = stuck
-	middle = centre_at
 	queue_redraw()
 	pass
 
@@ -157,12 +137,11 @@ func _draw() -> void:
 			sheet.append(_sheet_share(place_of(point)))
 			tints.append(Color.WHITE)
 		draw_polygon(piece, tints, sheet, SHEET)
-	if not circular:
-		draw_rect(Rect2(Vector2.ZERO, size), EDGE_TINT, false, 2.0)
+	draw_rect(Rect2(Vector2.ZERO, size), EDGE_TINT, false, 2.0)
 	var letters: Font = get_theme_font(&"font", &"Tag")
 	for pin: Vector2 in pins:
 		var spot: Vector2 = to_pixels(pin)
-		if not _inside(spot, PIN_WIDE) or (circular and _on_ring(spot)):
+		if not _inside(spot, PIN_WIDE):
 			continue
 		draw_line(spot - Vector2(PIN_WIDE, PIN_WIDE), spot + Vector2(PIN_WIDE, PIN_WIDE),
 				PIN_TINT, 2.0)
@@ -172,79 +151,14 @@ func _draw() -> void:
 		var spot: Vector2 = to_pixels(one.at)
 		if not _inside(spot, one.wide):
 			continue
-		if one.heading != Vector2.ZERO:
-			_draw_arrow(spot, one.heading.rotated(deg_to_rad(turn)), one.wide, one.tint)
-		else:
-			draw_circle(spot, one.wide, one.tint)
-			draw_arc(spot, one.wide + 1.0, 0.0, TAU, 16, BACK_TINT, 1.0)
-		if naming and not one.called.is_empty():
+		draw_circle(spot, one.wide, one.tint)
+		draw_arc(spot, one.wide + 1.0, 0.0, TAU, 16, BACK_TINT, 1.0)
+		if not one.called.is_empty():
 			var at: Vector2 = spot + Vector2(one.wide + 4.0, NAME_LIFT)
 			draw_string_outline(letters, at, one.called, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
 					NAME_SIZE, NAME_OUTLINE, NAME_INK)
 			draw_string(letters, at, one.called, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE,
 					one.tint)
-	if circular:
-		_draw_bezel()
-	pass
-
-# The corner map's bezel, a compass ring round the sheet: a dark band edged in moonlight inside,
-# ticks round it, the four cardinal points on it, north the brightest, turning as the map does,
-# and every pin out of view on it at its bearing.
-func _draw_bezel() -> void:
-	var middle_at: Vector2 = size * 0.5
-	var outer: float = _radius()
-	var band: float = outer - BEZEL_WIDE * 0.5
-	draw_arc(middle_at, band, 0.0, TAU, ROUND_POINTS, BEZEL_TINT, BEZEL_WIDE, true)
-	draw_arc(middle_at, outer - BEZEL_WIDE, 0.0, TAU, ROUND_POINTS, RIM_TINT, 2.0, true)
-	draw_arc(middle_at, outer - 0.5, 0.0, TAU, ROUND_POINTS, TICK_TINT, 1.0, true)
-	for step: int in range(TICKS):
-		if step % TICKS_A_POINT == 0:
-			continue
-		var way: Vector2 = Vector2.UP.rotated(TAU * float(step) / TICKS + deg_to_rad(turn))
-		draw_line(middle_at + way * (band - 3.0), middle_at + way * (band + 3.0), TICK_TINT, 1.0,
-				true)
-	var face: Font = get_theme_font(&"font", &"Tag")
-	for index: int in range(CARDINALS.size()):
-		var way: Vector2 = Vector2.UP.rotated(TAU * 0.25 * float(index) + deg_to_rad(turn))
-		var word: String = CARDINALS[index]
-		var wide: Vector2 = face.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-				CARDINAL_SIZE)
-		var spot: Vector2 = middle_at + way * band + Vector2(-wide.x * 0.5,
-				(face.get_ascent(CARDINAL_SIZE) - face.get_descent(CARDINAL_SIZE)) * 0.5)
-		draw_string(face, spot, word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, CARDINAL_SIZE,
-				NORTH_TINT if index == 0 else CARDINAL_TINT)
-	for pin: Vector2 in pins:
-		var off: Vector2 = to_pixels(pin) - middle_at
-		if _on_ring(middle_at + off):
-			_draw_ring_pin(middle_at + off.normalized() * band)
-	pass
-
-# Whether a point of the corner map lies under its compass ring or beyond, where a pin is shown on
-# the ring instead.
-func _on_ring(spot: Vector2) -> bool:
-	return spot.distance_to(size * 0.5) > _radius() - BEZEL_WIDE - PIN_WIDE
-
-# A pin on the compass ring: a diamond in the pins' colour, edged so it reads on the dark band.
-func _draw_ring_pin(spot: Vector2) -> void:
-	var points: PackedVector2Array = PackedVector2Array([spot + Vector2.UP * RING_PIN,
-			spot + Vector2.RIGHT * RING_PIN, spot + Vector2.DOWN * RING_PIN,
-			spot + Vector2.LEFT * RING_PIN])
-	draw_colored_polygon(points, PIN_TINT)
-	var edge: PackedVector2Array = points.duplicate()
-	edge.append(points[0])
-	draw_polyline(edge, BACK_TINT, 1.0, true)
-	pass
-
-# A mark drawn as an arrow pointing along a way on the map, edged so it reads on any ground.
-func _draw_arrow(spot: Vector2, way: Vector2, wide: float, tint: Color) -> void:
-	var side: Vector2 = way.orthogonal()
-	var points: PackedVector2Array = PackedVector2Array([spot + way * (wide + 4.0),
-			spot - way * wide + side * wide, spot - way * wide * 0.4,
-			spot - way * wide - side * wide])
-	draw_colored_polygon(points, tint)
-	var edge: PackedVector2Array = points.duplicate()
-	edge.append(points[0])
-	draw_polyline(edge, BACK_TINT, 1.0, true)
 	pass
 
 # The pause map's hand: the wheel and a pinch zoom round the pointer, a drag (or a two-finger
@@ -305,25 +219,13 @@ func _on_click(click: InputEventMouseButton) -> void:
 	mark_at(click.position)
 	pass
 
-# The map's outline in its own pixels: a circle when circular, else the whole rectangle.
+# The map's outline in its own pixels: the whole rectangle.
 func _outline() -> PackedVector2Array:
-	var points: PackedVector2Array = PackedVector2Array()
-	if not circular:
-		points.append_array([Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)])
-		return points
-	for index: int in range(ROUND_POINTS):
-		points.append(size * 0.5 + Vector2.from_angle(TAU * index / ROUND_POINTS) * _radius())
-	return points
+	return PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)])
 
 # Whether a point of the map, and a margin round it, lies inside the outline.
 func _inside(spot: Vector2, margin: float) -> bool:
-	if circular:
-		return spot.distance_to(size * 0.5) <= _radius() - margin
 	return Rect2(Vector2.ZERO, size).grow(-margin).has_point(spot)
-
-# The radius of a circular map.
-func _radius() -> float:
-	return minf(size.x, size.y) * 0.5
 
 # Where a world position falls on the sheet, 0 to 1 each way.
 func _sheet_share(at: Vector2) -> Vector2:
@@ -369,13 +271,13 @@ func _keep_on_sheet() -> void:
 	centre = ((share - Vector2(0.5, 0.5)) * span).rotated(-deg_to_rad(sheet_turn)) + sheet_middle
 	pass
 
-# The world spot at the map's middle: the one it follows, or the pause map's own middle.
+# The world spot at the map's middle.
 func _origin() -> Vector2:
-	return middle if follow else centre
+	return centre
 
 # How many metres across the map shows.
 func _shown() -> float:
-	return view_span if follow else span / zoom
+	return span / zoom
 
 # Pixels a metre, alike both ways.
 func _scale() -> float:

@@ -34,8 +34,8 @@ const VISIONS: Array[String] = ["Typical", "Protanopia (red-weak)", "Deuteranopi
 		"Tritanopia (blue-weak)"]
 const VISION_SHADER: String = "res://interface/colour_vision.gdshader"
 const VISION_LAYER: int = 128
-const SWITCHES: Array[StringName] = [&"screen_shake", &"map_turns", &"hit_stop", &"keep_running",
-		&"invert_turn", &"invert_tilt", &"reduce_motion"]
+const SWITCHES: Array[StringName] = [&"screen_shake", &"hit_stop", &"keep_running", &"invert_turn",
+		&"invert_tilt", &"reduce_motion"]
 
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080),
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
@@ -102,7 +102,6 @@ var sound_volume: float = 1.0
 var fullscreen: bool = false
 var window_size: Vector2i = Vector2i(1280, 720)
 var screen_shake: bool = true
-var map_turns: bool = true
 var camera_sensitivity: float = 1.0
 var colour_vision: Vision = Vision.TYPICAL
 var vision_strength: float = 1.0
@@ -207,13 +206,6 @@ func set_fullscreen(on: bool) -> void:
 func set_window_size(size: Vector2i) -> void:
 	window_size = size
 	apply_display()
-	save()
-	changed.emit()
-	pass
-
-# Turns the corner map with the camera, or holds it still with north up, saves and announces it.
-func set_map_turns(on: bool) -> void:
-	map_turns = on
 	save()
 	changed.emit()
 	pass
@@ -560,7 +552,6 @@ func save() -> void:
 		"window_width": window_size.x,
 		"window_height": window_size.y,
 		"screen_shake": screen_shake,
-		"map_turns": map_turns,
 		"camera_sensitivity": camera_sensitivity,
 		"colour_vision": colour_vision,
 		"vision_strength": vision_strength,
@@ -588,7 +579,6 @@ func _read() -> void:
 	window_size = Vector2i(int(kept.get("window_width", window_size.x)),
 			int(kept.get("window_height", window_size.y)))
 	screen_shake = bool(kept.get("screen_shake", screen_shake))
-	map_turns = bool(kept.get("map_turns", map_turns))
 	camera_sensitivity = clampf(float(kept.get("camera_sensitivity", camera_sensitivity)),
 			SENSITIVITY_LEAST, SENSITIVITY_MOST)
 	colour_vision = clampi(int(kept.get("colour_vision", colour_vision)), 0,

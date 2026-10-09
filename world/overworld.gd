@@ -11,10 +11,6 @@ const FADE_STEP: float = 0.05
 const RESPITE: float = 2.0
 const WADE_LIMIT: float = 0.2
 const PACK_STEEP: float = 40.0
-const HOME_TINT: Color = Color(0.72, 0.66, 0.9)
-const PARTY_TINT: Color = Palette.MOON
-const PARTY_WIDE: float = 5.0
-const MARK_WIDE: float = 4.0
 const SEA_FLOOR: Vector3 = Vector3(96.0, 1.0, 96.0)
 const ASHORE_STEP: float = 1.0
 const ASHORE_DEPTH: float = 0.3
@@ -156,8 +152,8 @@ func _ready() -> void:
 	_watch()
 	pass
 
-# Fades what is out of sight in or out, keeps the leader in view through the trees, sends the lift
-# off once the party has boarded it, and redraws the corner map round the leader.
+# Fades what is out of sight in or out, keeps the leader in view through the trees, and sends the
+# lift off once the party has boarded it.
 func _process(delta: float) -> void:
 	_reveal(false)
 	_open_sight(not _engaged)
@@ -169,8 +165,6 @@ func _process(delta: float) -> void:
 		if _bed_clock >= BED_CHECK and not _indoors:
 			_bed_clock = 0.0
 			_play_region_bed(false)
-	hud.draw_map(_map_marks(), Vector2(player.global_position.x, player.global_position.z),
-			camera.bearing)
 	pass
 
 # Remembers where the party stands, except while a fight is staged.
@@ -335,16 +329,6 @@ func _mark_stage(standing: bool) -> void:
 	RenderingServer.global_shader_parameter_set(&"stage_half",
 			Vector2(Battle.FOOTPRINT.x, Battle.FOOTPRINT.z) * 0.5)
 	pass
-
-# The corner map's marks, which are there to find one's way and nothing else: the tower and the
-# party, never a pack or a relic (Roberto, October 2026).
-func _map_marks() -> Array[MapMark]:
-	var roll: Array[MapMark] = [MapMark.of(Vector2(tower.global_position.x,
-			tower.global_position.z), tr("Tower"), HOME_TINT, MARK_WIDE)]
-	var ahead: Vector3 = Walker.flat(-player.global_basis.z)
-	roll.append(MapMark.of(Vector2(player.global_position.x, player.global_position.z),
-			"", PARTY_TINT, PARTY_WIDE).facing(Vector2(ahead.x, ahead.z)))
-	return roll
 
 # Wires one pack, relic or NPC, or deletes it outright if this run already cleared, gathered
 # or recruited it.

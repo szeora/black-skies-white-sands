@@ -41,7 +41,7 @@ msgstr ""
 msgid "%d Power"
 msgstr ""
 
-#: interface/panels/service.gd:61 interface/world/hud.gd:58
+#: interface/panels/service.gd:61 interface/world/hud.gd:57
 msgid "%d Sora"
 msgstr ""
 
@@ -237,7 +237,7 @@ msgstr ""
 msgid "A battle cannot be saved or left. Finish it first."
 msgstr ""
 
-#: interface/pause/pause.gd:482
+#: interface/pause/pause.gd:483
 msgid "A battle cannot be saved."
 msgstr ""
 
@@ -333,7 +333,7 @@ msgstr ""
 msgid "A primordial being of the land born out of the benevolence of the world."
 msgstr ""
 
-#: interface/settings/looks.tscn:76
+#: interface/settings/looks.tscn:71
 msgid "A quality sets every option under it; change one by hand and it reads Custom."
 msgstr ""
 
@@ -1385,11 +1385,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:285
+#: world/overworld.gd:279
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:285
+#: world/overworld.gd:279
 msgid "Going Up: %s"
 msgstr ""
 
@@ -1621,15 +1621,15 @@ msgstr ""
 msgid "It snaps at whoever moves against its pack."
 msgstr ""
 
-#: interface/pause/pause.gd:473
+#: interface/pause/pause.gd:474
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:472
+#: interface/pause/pause.gd:473
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:471
+#: interface/pause/pause.gd:472
 msgid "It was saved moments ago."
 msgstr ""
 
@@ -1741,11 +1741,15 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
+#: interface/pause/pause.gd:529
+msgid "Level %d"
+msgstr ""
+
 #: interface/saves/save_browser.gd:152 interface/saves/save_browser.gd:247
 msgid "Level %d    %s"
 msgstr ""
 
-#: interface/pause/pause.gd:441 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
+#: interface/pause/pause.gd:442 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
 msgid "Level %d    %s    %s"
 msgstr ""
 
@@ -1841,7 +1845,7 @@ msgstr ""
 msgid "Mage"
 msgstr ""
 
-#: world/overworld.gd:252
+#: world/overworld.gd:246
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -1851,10 +1855,6 @@ msgstr ""
 
 #: core/settings.gd:83 interface/pause/tabs/map.tscn:27
 msgid "Map"
-msgstr ""
-
-#: interface/settings/looks.tscn:34
-msgid "Map Turns with the Camera"
 msgstr ""
 
 #: world/terrain/scatter/maquis.tres:9
@@ -1977,7 +1977,7 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:451
+#: core/settings.gd:443
 msgid "Mouse %d"
 msgstr ""
 
@@ -2061,7 +2061,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:712
+#: world/overworld.gd:696
 msgid "Nothing happens."
 msgstr ""
 
@@ -2201,7 +2201,7 @@ msgstr ""
 msgid "Pandemonica"
 msgstr ""
 
-#: interface/pause/pause.gd:515 interface/pause/tabs/sheet.tscn:15
+#: interface/pause/pause.gd:522 interface/pause/tabs/sheet.tscn:15
 msgid "Party"
 msgstr ""
 
@@ -2577,7 +2577,7 @@ msgstr ""
 msgid "Put On %s"
 msgstr ""
 
-#: interface/settings/looks.tscn:48
+#: interface/settings/looks.tscn:43
 msgid "Quality"
 msgstr ""
 
@@ -2589,11 +2589,11 @@ msgstr ""
 msgid "Quick Save"
 msgstr ""
 
-#: interface/pause/pause.gd:502
+#: interface/pause/pause.gd:503
 msgid "Quick loaded."
 msgstr ""
 
-#: interface/pause/pause.gd:486
+#: interface/pause/pause.gd:487
 msgid "Quick saved."
 msgstr ""
 
@@ -2601,23 +2601,23 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:458
+#: interface/pause/pause.gd:459
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:396
+#: interface/pause/pause.gd:397
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:395 interface/pause/pause.gd:458
+#: interface/pause/pause.gd:396 interface/pause/pause.gd:459
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:457
+#: interface/pause/pause.gd:458
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:457
+#: interface/pause/pause.gd:458
 msgid "Quit to the title?"
 msgstr ""
 
@@ -3097,7 +3097,7 @@ msgstr ""
 msgid "Take Off %s"
 msgstr ""
 
-#: interface/world/hud.tscn:105
+#: interface/world/hud.tscn:88
 msgid "Taken"
 msgstr ""
 
@@ -3125,7 +3125,7 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:253
+#: world/overworld.gd:247
 msgid "Talk with %s"
 msgstr ""
 
@@ -3157,7 +3157,7 @@ msgstr ""
 msgid "The Dreamer's Traits"
 msgstr ""
 
-#: world/overworld.gd:23
+#: world/overworld.gd:19
 msgid "The Forest"
 msgstr ""
 
@@ -3165,7 +3165,7 @@ msgstr ""
 msgid "The Lift"
 msgstr ""
 
-#: world/overworld.gd:23
+#: world/overworld.gd:19
 msgid "The Mountains"
 msgstr ""
 
@@ -3181,7 +3181,7 @@ msgstr ""
 msgid "The Tower"
 msgstr ""
 
-#: world/overworld.gd:23
+#: world/overworld.gd:19
 msgid "The White Desert"
 msgstr ""
 
@@ -3213,7 +3213,7 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:483
+#: interface/pause/pause.gd:484
 msgid "The journey cannot be saved here."
 msgstr ""
 
@@ -3281,7 +3281,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:499
+#: interface/pause/pause.gd:500
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -3297,7 +3297,7 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:467
+#: interface/pause/pause.gd:468
 msgid "This journey has not been saved yet."
 msgstr ""
 
@@ -3337,7 +3337,7 @@ msgstr ""
 msgid "Touchpad"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:119 world/overworld.gd:343
+#: interface/pause/tabs/map.gd:119
 msgid "Tower"
 msgstr ""
 
@@ -3701,7 +3701,7 @@ msgstr ""
 msgid "cleansed"
 msgstr ""
 
-#: interface/pause/pause.gd:369
+#: interface/pause/pause.gd:370
 msgid "closes"
 msgstr ""
 
@@ -3713,7 +3713,7 @@ msgstr ""
 msgid "gains"
 msgstr ""
 
-#: interface/pause/pause.gd:315 interface/pause/pause.gd:582
+#: interface/pause/pause.gd:316 interface/pause/pause.gd:589
 msgid "goes back"
 msgstr ""
 
@@ -3749,7 +3749,7 @@ msgstr ""
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:284
+#: interface/pause/pause.gd:285
 msgid "opens"
 msgstr ""
 
@@ -3793,7 +3793,7 @@ msgstr ""
 msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:447
+#: core/settings.gd:439
 msgid "unbound"
 msgstr ""
 

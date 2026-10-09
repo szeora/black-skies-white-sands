@@ -2,13 +2,14 @@ extends CanvasLayer
 
 # The pause menu, after Elden Ring's: pause opens an overlay over the world, which goes on
 # running (the party held still, `shown`), dark at both sides: the pages listed down the left,
-# then quitting to the title or the desktop, and the marching party down the right, with the
-# corner map and the Sora standing over it (WorldHud). The dark is drawn on: the night's chart
+# then quitting to the title or the desktop, and the marching party in the middle of the right,
+# under its name and level, with the Sora standing over it (WorldHud). The dark is drawn on: the
+# night's chart
 # stands behind the list (SkyChart), whose journey is named above it (where the party stands,
 # who leads it, how far it has come), and a star rides the spine beside the list to the choice
 # in focus (Hairline). A docked page (Party, Inventory, Journal) takes the overlay's left side in
 # place of the list, the world running on; only its right panel, opened from it, pauses the game
-# and covers the right side (`covered`), where the map and the Sora step aside. The Map and
+# and covers the right side (`covered`), where the Sora steps aside. The Map and
 # System pages cover the screen whole and pause it; the map key opens the Map from anywhere and
 # closes it again. Behind the System page the night's chart stands cropped into the corner below
 # and right of everything on it (`%PageChart`), so the page's black is never empty; the Map has
@@ -291,7 +292,7 @@ func _show_overlay() -> void:
 	pass
 
 # Opens a docked page on the overlay's left, the world running on beside it; one that keeps its
-# panel up covers the right side from the start, the party list and the corner map stepping aside.
+# panel up covers the right side from the start, the party list stepping aside.
 func _open_dock(tab: MenuTab) -> void:
 	if layer_shown == Layer.PANEL and _current != null:
 		_current.close_panel()
@@ -504,34 +505,40 @@ func _quick_load() -> void:
 	pass
 
 
-# Builds the overlay's right side: under its name and a rule as wide as what stands under it,
-# every marcher with their four pools. The Sora and the map are the world HUD's, standing over
-# the menu.
+# Builds the overlay's right side, which stands in the middle of its height: "Party" where a
+# hairline sets out and the party's level where it ends, the row as wide as what stands under
+# it, then every marcher with their four pools. The Sora is the world HUD's, standing over the
+# menu.
 func _build_summary() -> void:
 	Widgets.clear(summary)
 	var run: SaveData = GameState.save_data
 	if run == null:
 		return
-	var head: Label = _summary_line(tr("Party"), &"Kicker")
-	head.uppercase = true
-	head.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	summary.add_child(head)
+	var head: HBoxContainer = HBoxContainer.new()
+	head.custom_minimum_size = Vector2(MEMBER_LINES + float(MEMBER_GAP) + MEMBER_FACE, 0.0)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_END
+	head.add_theme_constant_override(&"separation", MEMBER_GAP)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(_summary_word(tr("Party")))
 	var rule: Hairline = Hairline.new()
-	rule.start = Hairline.End.TICK
-	rule.finish = Hairline.End.STAR
-	rule.custom_minimum_size = Vector2(MEMBER_LINES + float(MEMBER_GAP) + MEMBER_FACE, 0.0)
-	rule.size_flags_horizontal = Control.SIZE_SHRINK_END
-	summary.add_child(rule)
+	rule.start = Hairline.End.STAR
+	rule.finish = Hairline.End.TICK
+	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(rule)
+	head.add_child(_summary_word(tr("Level %d") % run.party_level()))
+	summary.add_child(head)
 	rule.draw_in()
 	for one: Character in run.party():
 		summary.add_child(_member(one))
 	pass
 
-# One right-aligned line of the overlay's summary, in one of the theme's styles.
-func _summary_line(text: String, style: StringName) -> Label:
-	var line: Label = Widgets.text_in(text, style)
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	return line
+# One small word of the overlay's summary, in capitals, already in the player's language.
+func _summary_word(text: String) -> Label:
+	var word: Label = Widgets.text_in(text, &"Kicker")
+	word.uppercase = true
+	word.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return word
 
 # One marcher on the overlay, as their card reads in a fight: their name, then their four pools
 # a line each (PoolLine) — Life as it was left, Guard and Power whole, as every fight finds them,

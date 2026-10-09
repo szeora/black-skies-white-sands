@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://interface/world/hud.gd" id="1_trail"]
-[ext_resource type="Script" path="res://interface/world/map.gd" id="2_chart"]
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
 
 [node name="Hud" type="CanvasLayer"]
@@ -31,22 +30,6 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 10
 alignment = 2
-
-[node name="Map" type="Control" parent="Root"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -284.0
-offset_top = 24.0
-offset_right = -24.0
-offset_bottom = 284.0
-mouse_filter = 2
-script = ExtResource("2_chart")
-follow = true
-circular = true
-naming = false
 
 [node name="Cue" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true

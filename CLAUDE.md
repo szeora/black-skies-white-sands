@@ -114,8 +114,8 @@ fiction as display text.
   are the story's Gods), its shape two numbers shared by both (`crescent` and `hollow` in the sky
   and the water, `Widgets.MOON_BITE` and `MOON_HOLLOW`). Not in the vocabulary: gradients on
   surfaces and cut corners (Roberto refused both in-engine), corner brackets, rotated squares,
-  gold, glows, texture over surfaces, and scales of ticks round a circle (they read as the
-  minimap's compass). One large word or figure a page; everything that names something else is a
+  gold, glows, texture over surfaces, and scales of ticks round a circle (they read as a
+  compass). One large word or figure a page; everything that names something else is a
   `Kicker`. A rule is exactly as wide as what stands under it, and a star of a constellation
   never stands behind a model or on the chart's line.
 - **`tests/look.sh menus` shoots the interface** (`SHOT_SIZE=1920x1080`, `SHOT_LIST` to choose the

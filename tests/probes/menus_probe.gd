@@ -122,14 +122,17 @@ func _check_pages() -> void:
 	for line: Node in PauseMenu.summary.find_children("*", "Label", true, false):
 		right.append((line as Label).text)
 	var pools: PackedStringArray = []
-	var rule_wide: float = 0.0
+	var head: HBoxContainer = PauseMenu.summary.get_child(0) as HBoxContainer
+	var head_wide: float = head.get_combined_minimum_size().x
 	var under_rule: float = 0.0
-	for part: Node in PauseMenu.summary.get_children():
-		if part is Hairline:
-			rule_wide = (part as Control).size.x
-		elif part is HBoxContainer:
-			under_rule = maxf(under_rule, (part as Control).get_combined_minimum_size().x)
-	for line: Node in PauseMenu.summary.get_child(2).find_children("*", "PoolLine", true, false):
+	for index: int in range(1, PauseMenu.summary.get_child_count()):
+		under_rule = maxf(under_rule, (PauseMenu.summary.get_child(index) as Control)
+				.get_combined_minimum_size().x)
+	var headed: bool = (head.get_child(0) as Label).text == "Party" \
+			and head.get_child(1) is Hairline \
+			and (head.get_child(2) as Label).text == "Level %d" % run.party_level()
+	var block: Rect2 = PauseMenu.summary.get_global_rect()
+	for line: Node in PauseMenu.summary.get_child(1).find_children("*", "PoolLine", true, false):
 		pools.append("%s %s" % [line.name, (line as PoolLine).figure()])
 	var chief_whole: Vitals = run.leader().vitals()
 	_expect(not " | ".join(right).contains("Day")
@@ -138,17 +141,20 @@ func _check_pages() -> void:
 			chief_whole.life], "Guard %d / %d" % [chief_whole.guard, chief_whole.guard],
 			"Power %d / %d" % [chief_whole.power, chief_whole.power], "Essence %d / %d"
 			% [run.leader().essence(), chief_whole.essence]])
-			and rule_wide >= under_rule - 0.5 and under_rule > 0.0,
-			"the party down the right, each marcher's four pools a line each with what is left "
-			+ "of the whole, under a rule as wide as they are, and no day anywhere: %s; %s; "
-			% [" | ".join(right), ", ".join(pools)] + "rule %.0f over %.0f" % [rule_wide,
+			and headed and is_equal_approx(head_wide, under_rule) and under_rule > 0.0
+			and absf(block.get_center().y - get_viewport().get_visible_rect().size.y * 0.5) < 1.0,
+			"the party in the middle of the right, under its name where a hairline sets out and "
+			+ "its level where it ends, the row as wide as the marchers, each with four pools a "
+			+ "line each and what is left of the whole, and no day anywhere: %s; %s; "
+			% [" | ".join(right), ", ".join(pools)] + "head %.0f over %.0f" % [head_wide,
 			under_rule])
-	_expect(world.hud.layer > PauseMenu.layer and world.hud.map.visible
+	_expect(world.hud.layer > PauseMenu.layer and world.hud.find_child("Map", true, false) == null
 			and world.hud.purse.visible and world.hud.sora_text().ends_with("Sora")
 			and world.hud.purse.get_global_rect().position.x > 1400.0
 			and world.hud.purse.get_global_rect().position.y > 900.0,
-			"the corner map and the Sora, at the bottom right, stand over the overlay: %s at %s"
-			% [world.hud.sora_text(), world.hud.purse.get_global_rect().position.round()])
+			"the Sora, at the bottom right, stands over the overlay, and there is no corner map: "
+			+ "%s at %s" % [world.hud.sora_text(),
+			world.hud.purse.get_global_rect().position.round()])
 	var ticks: int = world.get_tree().get_frame()
 	var clock: float = world.sea.tide
 	await _frames(12)
@@ -162,9 +168,8 @@ func _check_pages() -> void:
 	await _frames(2)
 	_expect(PauseMenu.paging() and PauseMenu.page.visible and get_tree().paused
 			and PauseMenu._current != null and PauseMenu._current.key == &"system"
-			and not world.hud.map.visible and not world.hud.purse.visible,
-			"choosing System opens its page whole, pausing the game, the map and the Sora out "
-			+ "of its way")
+			and not world.hud.purse.visible,
+			"choosing System opens its page whole, pausing the game, the Sora out of its way")
 	await get_tree().create_timer(0.5, true).timeout
 	var low: AudioEffectLowPassFilter = AudioServer.get_bus_effect(AudioServer.get_bus_index(
 			AudioManager.MUSIC_BUS), AudioServer.get_bus_effect_count(AudioServer.get_bus_index(
@@ -192,11 +197,10 @@ func _check_pages() -> void:
 	_expect(PauseMenu.docking() and not PauseMenu.paging() and not get_tree().paused
 			and not PauseMenu.choices.visible and PauseMenu.dock_heading.text == "Party"
 			and not sheet.panel_shown() and sheet.profile.visible and not sheet.panel.visible
-			and not world.hud.map.visible and not PauseMenu.summary.visible
+			and not PauseMenu.summary.visible
 			and sheet.profile.pane.theme_type_variation == &"Pane",
 			"Party opens on the overlay's left in place of the list, the world running on, the "
-			+ "profile on the right all the while, on a pane the world shows through, the corner "
-			+ "map stepping aside")
+			+ "profile on the right all the while, on a pane the world shows through")
 	var widest: int = 0
 	var cells: int = 0
 	var kin_rows: bool = true
@@ -825,20 +829,19 @@ func _check_system() -> void:
 	await _frames(1)
 	var lit: bool = looks.whole.theme_type_variation == &"SwitchLit" \
 			and looks.whole.get_theme_color(&"font_pressed_color") == Palette.INK
-	looks.compass.grab_focus()
+	looks.quality.grab_focus()
 	await _frames(1)
 	_expect(lit and looks.whole.theme_type_variation == &"",
 			"a switch that is on inks its words for the sand while it holds the focus, and lets "
 			+ "go after: never white on white")
 	looks.whole.set_pressed_no_signal(Settings.fullscreen)
-	var third: Control = looks.sizes
+	var row_end: Control = looks.sizes
 	if looks.sizes.disabled:
-		third = looks.compass
-	_expect(looks.whole.get_node(looks.whole.focus_neighbor_right) == looks.compass
-			and (looks.sizes.disabled
-			or looks.compass.get_node(looks.compass.focus_neighbor_right) == looks.sizes)
-			and third.get_node(third.focus_neighbor_right) == looks.quality
-			and looks.compass.get_node(looks.compass.focus_neighbor_bottom) == looks.quality,
+		row_end = looks.whole
+	_expect((looks.sizes.disabled
+			or looks.whole.get_node(looks.whole.focus_neighbor_right) == looks.sizes)
+			and row_end.get_node(row_end.focus_neighbor_right) == looks.quality
+			and looks.whole.get_node(looks.whole.focus_neighbor_bottom) == looks.quality,
 			"right walks along the head of the Graphics page and reaches Quality only after its "
 			+ "last control; down from any of them goes to Quality")
 	looks.quality.item_selected.emit(Graphics.Tier.LOW)
@@ -1228,8 +1231,7 @@ func _check_quit_and_map() -> void:
 	SaveManager.delete_journey(journey)
 	pass
 
-# That every pin stands a beam of light in the world once the menu closes, and that the corner
-# map shows a pin out of view on its compass ring and one in view on the sheet.
+# That every pin stands a beam of light in the world once the menu closes.
 func _check_beacons(world: Overworld, run: SaveData) -> void:
 	var here: Vector2 = Vector2(world.player.global_position.x, world.player.global_position.z)
 	var near: Vector2 = here + Vector2(24.0, 0.0)
@@ -1244,9 +1246,6 @@ func _check_beacons(world: Overworld, run: SaveData) -> void:
 			world.terrain.ground_at(Vector3(near.x, 0.0, near.y))) < 0.1
 	_expect(grounded and beams[0] is Beacon,
 			"closing the menu stands a beam of light on the ground at every pin: %d" % beams.size())
-	var map: WorldMap = world.hud.map
-	_expect(map._on_ring(map.to_pixels(far)) and not map._on_ring(map.to_pixels(near)),
-			"the corner map shows a pin out of view on its compass ring, one in view on the sheet")
 	run.map_pins.clear()
 	world._raise_beacons()
 	pass

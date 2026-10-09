@@ -10,7 +10,6 @@ const PICKER_SIZE: Vector2 = Vector2(240.0, 40.0)
 # -------------------------------------------------------------------------------------------------
 
 @onready var whole: CheckButton = %Whole
-@onready var compass: CheckButton = %Compass
 @onready var sizes: OptionButton = %Sizes
 @onready var quality: OptionButton = %Quality
 @onready var options: GridContainer = %Options
@@ -22,12 +21,11 @@ var pickers: Dictionary[StringName, OptionButton] = {}
 # HOOKS
 # =================================================================================================
 
-# Wires the fullscreen, size, corner map and quality controls, builds a picker for every
+# Wires the fullscreen, size and quality controls, builds a picker for every
 # graphics option, and repaints whenever a setting changes, since a tier moves the options and
 # an option moved by hand turns the tier to Custom.
 func _ready() -> void:
 	whole.toggled.connect(func(on: bool) -> void: Settings.set_fullscreen(on))
-	compass.toggled.connect(func(on: bool) -> void: Settings.set_map_turns(on))
 	sizes.item_selected.connect(_on_size)
 	for index: int in range(Graphics.TIERS.size()):
 		quality.add_item(Graphics.TIERS[index], index)
@@ -40,7 +38,6 @@ func _ready() -> void:
 # Puts every graphics control where the stored settings are.
 func repaint() -> void:
 	whole.set_pressed_no_signal(Settings.fullscreen)
-	compass.set_pressed_no_signal(Settings.map_turns)
 	sizes.clear()
 	var offered: Array[Vector2i] = Settings.offered_sizes()
 	for index: int in range(offered.size()):
@@ -59,11 +56,11 @@ func repaint() -> void:
 # =================================================================================================
 
 # Chains the head of the page by hand, since the nearest control on screen is not always the next
-# one: right walks along the first row (fullscreen, the corner map, the window size, which is
-# passed over while fullscreen greys it) and only then reaches Quality; down from any of them
+# one: right walks along the first row (fullscreen, then the window size, which is passed over
+# while fullscreen greys it) and only then reaches Quality; down from any of them
 # goes to Quality, and up and left from Quality go back to the row.
 func _chain_head() -> void:
-	var row: Array[Control] = [whole, compass]
+	var row: Array[Control] = [whole]
 	if not sizes.disabled:
 		row.append(sizes)
 	for index: int in range(row.size()):
