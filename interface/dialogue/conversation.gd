@@ -1,6 +1,17 @@
 class_name Conversation
 extends CanvasLayer
 
+# A conversation between the Dreamer and someone else, over the world: their two models either
+# side, whoever speaks in the light and the other dimmed, and between them what is said. It is
+# set as a Character's profile is (CharacterProfile; Roberto, October 2026: the dialogue was to
+# follow the interface's new look): the speaker's name in its own face with their cognomen
+# under it, as wide as the name, the two standing on a horizon that sets out, with its star,
+# from the speaker's side and draws itself whenever the speaker changes; under the horizon the
+# words; all of it on the pane a page's panel is, so nothing read stands on the world, and the
+# keys named along the foot under it. Where the talk happens
+# while something goes on (the lift riding), a small word over a rule of its own width says
+# what, straight on the world.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -9,15 +20,21 @@ signal closed()
 
 # -------------------------------------------------------------------------------------------------
 
+const NAME_SHARE: float = 0.6
+const NAME_ROOM_UNKNOWN: float = 576.0
+
+# -------------------------------------------------------------------------------------------------
+
 @onready var root: Control = %Root
 @onready var left: DialogueBust = %Left
 @onready var right: DialogueBust = %Right
-@onready var plates: HBoxContainer = %Plates
-@onready var called: Label = %Called
-@onready var epithet: Label = %Epithet
+@onready var naming: VBoxContainer = %Naming
+@onready var called: FitLine = %Called
+@onready var epithet: FitLine = %Epithet
+@onready var horizon: Hairline = %Horizon
 @onready var words: Label = %Words
 @onready var keys: HBoxContainer = %Keys
-@onready var ride: PanelContainer = %Ride
+@onready var ride: VBoxContainer = %Ride
 @onready var passing: Label = %Passing
 
 var dreamer: Character = null
@@ -27,6 +44,7 @@ var index: int = -1
 
 var _opened: int = -1
 var _where: Callable = Callable()
+var _voice: int = -1
 
 # =================================================================================================
 # METHODS
@@ -40,6 +58,7 @@ func open(one: Character, other: Character, spoken: Dialogue,
 	guest = other
 	talk = spoken
 	index = -1
+	_voice = -1
 	_opened = Engine.get_process_frames()
 	_where = where
 	ride.visible = where.is_valid()
@@ -55,7 +74,7 @@ func open(one: Character, other: Character, spoken: Dialogue,
 func active() -> bool:
 	return root.visible
 
-# Advances to the next line, switching speaker, plate and bust, and closing at the end.
+# Advances to the next line, switching speaker, name and bust, and closing at the end.
 func next_line() -> void:
 	index += 1
 	if talk == null or index >= talk.lines.size():
@@ -65,11 +84,9 @@ func next_line() -> void:
 		AudioManager.play_press(AudioManager.PRESS_SOUND)
 	var line: Line = talk.lines[index]
 	var ours: bool = line.voice == Line.Voice.DREAMER
-	var speaker: Character = dreamer if ours else guest
-	called.text = speaker.display_name
-	epithet.text = speaker.epithet()
+	_fit_names()
 	words.text = talk.spoken(line, dreamer, guest)
-	plates.alignment = BoxContainer.ALIGNMENT_BEGIN if ours else BoxContainer.ALIGNMENT_END
+	_turn_to(line.voice)
 	left.speak(ours)
 	right.speak(not ours)
 	(left if ours else right).react(line.mood)
@@ -88,9 +105,11 @@ func close() -> void:
 # HOOKS
 # =================================================================================================
 
-# Starts hidden and keeps its focus alive (FocusKeeper).
+# Starts hidden, keeps its focus alive (FocusKeeper), and sets the speaker's name again whenever
+# the room it has changes.
 func _ready() -> void:
 	FocusKeeper.watch(root)
+	naming.resized.connect(_fit_names)
 	root.hide()
 	pass
 
@@ -117,6 +136,33 @@ func _unhandled_input(event: InputEvent) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Sets the name of whoever speaks the line shown as large as its face goes within its share of
+# the pane (a width the pane has not been laid out yet stands in for it the first time), and
+# their cognomen under it as wide as the name.
+func _fit_names() -> void:
+	if talk == null or index < 0 or index >= talk.lines.size():
+		return
+	var speaker: Character = dreamer if talk.lines[index].voice == Line.Voice.DREAMER else guest
+	var room: float = naming.size.x * NAME_SHARE
+	called.fit(speaker.display_name, room if room > 0.0 else NAME_ROOM_UNKNOWN)
+	epithet.fit(speaker.epithet(), called.drawn_wide())
+	pass
+
+# Turns the name and the horizon to the side of whoever speaks now: the Dreamer's on the left,
+# the other's on the right, the horizon setting out from there and drawing itself when the
+# speaker has changed.
+func _turn_to(voice: Line.Voice) -> void:
+	var ours: bool = voice == Line.Voice.DREAMER
+	for line: FitLine in [called, epithet]:
+		line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if ours \
+				else Control.SIZE_SHRINK_END
+	horizon.backwards = not ours
+	if _voice != voice:
+		horizon.draw_in()
+	_voice = voice
+	horizon.queue_redraw()
+	pass
 
 # Writes where the talk is happening into its caption, when it has one.
 func _tell_where() -> void:

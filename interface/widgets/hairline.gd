@@ -6,7 +6,9 @@ extends Control
 # Each end takes a mark of its own (`End`): a four-pointed star where the line sets out from, a
 # tick where it stops, a ring where something joins it, and nothing where it runs off an edge.
 # It can draw itself from its start (`draw_in()`), and carry a star that rides along it to
-# wherever the focus is (`ride_to()`), so a list's cursor travels instead of jumping. Its inks
+# wherever the focus is (`ride_to()`), so a list's cursor travels instead of jumping. Its start
+# is its left end or its top, or the other when it is told to set out `backwards` (the line
+# under whoever speaks in a conversation sets out from their side). Its inks
 # are the theme's (`Hairline.line`, `Hairline.mark`, SkinMaker), so it turns over with its
 # ground. One that stands over the world itself, where the sand is as pale as its ink, lies on
 # a soft shadow of its own (`shadowed`, `Hairline.shadow`): the dark grows fainter out from the
@@ -36,6 +38,7 @@ const RIDE_TIME: float = 0.125
 @export var start: End = End.STAR
 @export var finish: End = End.TICK
 @export var shadowed: bool = false
+@export var backwards: bool = false
 
 var _shown: float = 1.0
 var _rider: float = -1.0
@@ -140,7 +143,8 @@ func _draw_marks(line: Color, mark: Color, grown: float) -> void:
 
 # The point a distance along the line from its start.
 func _point(along: float) -> Vector2:
-	return Vector2(size.x * 0.5, along) if upright else Vector2(along, size.y * 0.5)
+	var at: float = (size.y if upright else size.x) - along if backwards else along
+	return Vector2(size.x * 0.5, at) if upright else Vector2(at, size.y * 0.5)
 
 # Draws one end's mark at a point, grown by so much: a star, a tick across the line, or a ring.
 func _draw_end(kind: End, at: Vector2, ink: Color, grown: float) -> void:

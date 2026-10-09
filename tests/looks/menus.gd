@@ -4,7 +4,11 @@ extends Node
 # 1920x1080 shows it at the size it is laid out for). It starts a fresh journey with a few
 # recruits and things in the bag, walks into the world, and shoots in turn every view named in
 # `SHOT_LIST` (split by ";", all of them by default): the world's `hud` with a prompt up and two
-# notices of things taken; the pause `overlay`, and over it the question put before quitting
+# notices of things taken; a conversation with a companion, on its first line (`talk`), on the
+# Dreamer's answer (`reply`) and as the lift's small talk with the floor it passes named over it
+# (`ride`); the Tower's panels, each opened as the game opens it (`muster`, the party; `forge`,
+# the Tower's own; `berth`, the rest; `lift`, its floors; and the `healer`, the `smith` and the
+# `merchant` at their service); the pause `overlay`, and over it the question put before quitting
 # (`confirm`); the `party` page on the
 # Dreamer's profile, on that of a companion with a cognomen (`named`), on another `member`'s, and
 # its `deck`; the `inventory` and a `ring` someone wears; the `journal`; the `map`; the `system`
@@ -21,8 +25,13 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-const VIEWS: Array[String] = ["hud", "overlay", "confirm", "party", "named", "member", "deck",
+const VIEWS: Array[String] = ["hud", "talk", "reply", "ride", "muster", "forge", "berth", "lift",
+		"healer", "smith", "merchant", "overlay", "confirm", "party", "named", "member", "deck",
 		"inventory", "ring", "journal", "map", "system", "battle", "loaded", "aim"]
+const KEEPERS: Dictionary[String, Npc.Role] = {"healer": Npc.Role.HEALER,
+		"smith": Npc.Role.SMITH, "merchant": Npc.Role.MERCHANT}
+const TALKER: int = 1
+const LIFT_TALK: String = "res://dialogue/library/lift_small_talk.tres"
 const MEMBER: int = 9
 const NAMED: int = 0
 const RECRUITS: Array[StringName] = [&"veyrath", &"wyn"]
@@ -92,6 +101,8 @@ func _shoot_pages() -> void:
 		await _shot("hud")
 		world.hud.prompt("")
 		world.set_process(true)
+	await _shoot_talk(run)
+	await _shoot_panels(run)
 	PauseMenu.open()
 	await _shot("overlay")
 	if _wanted.has("confirm"):
@@ -131,6 +142,66 @@ func _shoot_pages() -> void:
 	PauseMenu.open_page(&"system")
 	await _shot("system")
 	PauseMenu.close()
+	pass
+
+# Shoots a conversation with a companion: its first line, the Dreamer's answer, and the lift's
+# small talk with a floor named over it.
+func _shoot_talk(run: SaveData) -> void:
+	if not (_wanted.has("talk") or _wanted.has("reply") or _wanted.has("ride")):
+		return
+	var world: Overworld = get_tree().current_scene as Overworld
+	var guest: Character = run.roster[TALKER]
+	world.set_process(false)
+	world.hud.prompt("")
+	world.conversation.open(run.leader(), guest, guest.talk())
+	await _shot("talk")
+	world.conversation.next_line()
+	await _shot("reply")
+	world.conversation.close()
+	world.conversation.open(run.leader(), guest, load(LIFT_TALK) as Dialogue,
+			func() -> String: return tr("Going Up: %s") % LiftPanel.floor_name(3))
+	await _shot("ride")
+	world.conversation.close()
+	world.set_process(true)
+	pass
+
+# Shoots the Tower's panels over the world, each opened as the game opens it and closed again.
+func _shoot_panels(run: SaveData) -> void:
+	var world: Overworld = get_tree().current_scene as Overworld
+	var asked: bool = false
+	for view: String in ["muster", "forge", "berth", "lift", "healer", "smith", "merchant"]:
+		asked = asked or _wanted.has(view)
+	if not asked:
+		return
+	world.set_process(false)
+	world.hud.prompt("")
+	if _wanted.has("muster"):
+		world.party_panel.open(run)
+		await _shot("muster")
+		world.party_panel.hide()
+	if _wanted.has("forge"):
+		world.tower_panel.open(run)
+		await _shot("forge")
+		world.tower_panel.hide()
+	if _wanted.has("berth"):
+		world.rest_panel.open(run)
+		await _shot("berth")
+		world.rest_panel.hide()
+	if _wanted.has("lift"):
+		world.lift_panel.open(0)
+		await _shot("lift")
+		world.lift_panel.hide()
+	var service: ServicePanel = world.get_node("Overlay/Service") as ServicePanel
+	for view: String in KEEPERS:
+		if not _wanted.has(view):
+			continue
+		for keeper: Node in world.tower.keepers.get_children():
+			if keeper is Npc and (keeper as Npc).role == KEEPERS[view]:
+				service.open(run, keeper as Npc)
+				await _shot(view)
+				service.hide()
+				break
+	world.set_process(true)
 	pass
 
 # Starts the battle scene on its own, waits for an ally's turn, and shoots it plain, loaded with

@@ -3072,15 +3072,26 @@ designer can edit; choices, flags and quests are the next step (roadmap §2).
   shares until Roberto writes theirs. `epithet()` is the cognomen, or the calling when there is
   none. A talk is opened by a tower `Resident` or by an `Npc` through `NpcHost` (§15).
 
-**The look is Hades'.** `Conversation` (a `CanvasLayer`) draws the words in a box in the middle
-of the foot of the screen, narrower than it, so the two figures stand in full view at either side,
-the speaker's name and epithet, each centred on a plate of sand just above it — on the left for the
-Dreamer, on the right for the guest, and with no portrait, since the figures stand beside it — and two **`DialogueBust`s**, framed close from the waist up (`distance`, `height`): `SubViewport`s with their own 3D world,
-a camera, a light and a `Avatar`, the Dreamer on the left turned toward the guest on the right. The
-one speaking is lit, the other dimmed, and each line makes the speaker's figure react to its mood
-(`Avatar.react()`: a hop, a shudder or a nod — placeholders for the models' reaction animations).
-Interact, the left mouse button or Enter advance; `cancel` leaves; the last line closes it, and
-the keys for both are named under the box as the device in hand calls them (`_name_keys()`).
+**The staging is Hades', the hand the interface's own.** `Conversation` (a `CanvasLayer`) stands
+two **`DialogueBust`s** either side of the screen, framed close from the waist up (`distance`,
+`height`): `SubViewport`s with their own 3D world, a camera, a light and an `Avatar`, the Dreamer
+on the left turned toward the guest on the right. The one speaking is lit, the other dimmed, and
+each line makes the speaker's figure react to its mood (`Avatar.react()`: a hop, a shudder or a
+nod — placeholders for the models' reaction animations). Between them, in the middle of the foot
+of the screen and narrower than it, what is said is **set as a Character's profile is**
+(`CharacterProfile`, §17; Roberto, October 2026: the dialogue had seen none of the interface's
+new look): the speaker's name in its own face (`Signature`, a `FitLine`, as large as fits its
+share of the pane) with their cognomen under it as wide as the name, the two standing on a
+**horizon** (`Hairline`) that sets out, with its star, from the speaker's side (`backwards` for
+the guest, on the right) and draws itself whenever the speaker changes (`_turn_to()`); under
+it the words (`Speech`). All of it stands on the pane a page's panel is, so nothing read stands
+on the world; there is no plate and no portrait, the figures standing beside it. Where a talk
+happens while something goes on (the lift riding through it), a small word over a rule of its
+own width says what, straight on the world (`%Ride`: a `WorldKicker` over a shadowed
+`Hairline`), as the world's own notices are headed. Interact, the left mouse button or Enter
+advance; `cancel` leaves; the last line closes it, and the keys for both are named under the
+pane as the device in hand calls them (`_name_keys()`). `tests/look.sh menus` shoots it (`talk`,
+`reply`, `ride`).
 
 ---
 
