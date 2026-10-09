@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/panels/page_frame.gd" id="1_frame"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="2_line"]
+[ext_resource type="Script" path="res://interface/widgets/prompt_button.gd" id="3_prompt"]
+
+[node name="Frame" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_frame")
+
+[node name="Veil" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_type_variation = &"Veil"
+
+[node name="Heading" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 96.0
+offset_top = 56.0
+offset_right = 1824.0
+offset_bottom = 128.0
+theme_type_variation = &"Display"
+
+[node name="Rule" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 96.0
+offset_top = 114.0
+offset_right = -96.0
+offset_bottom = 134.0
+mouse_filter = 2
+script = ExtResource("2_line")
+
+[node name="Body" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -456.0
+offset_top = 168.0
+offset_right = 456.0
+offset_bottom = -128.0
+grow_horizontal = 2
+theme_override_constants/separation = 16
+
+[node name="Foot" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -104.0
+offset_bottom = -48.0
+alignment = 1
+
+[node name="Back" type="Button" parent="Foot"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 56)
+layout_mode = 2
+script = ExtResource("3_prompt")

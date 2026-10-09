@@ -1,42 +1,26 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://interface/panels/rest.gd" id="1_panel"]
+[ext_resource type="PackedScene" path="res://interface/panels/page_frame.tscn" id="1_frame"]
+[ext_resource type="Script" path="res://interface/panels/rest.gd" id="2_panel"]
 
-[node name="Berth" type="PanelContainer"]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -450.0
-offset_top = -280.0
-offset_right = 450.0
-offset_bottom = 280.0
-script = ExtResource("1_panel")
+[node name="Berth" instance=ExtResource("1_frame")]
+script = ExtResource("2_panel")
+title = "Rest"
 
-[node name="Frame" type="VBoxContainer" parent="."]
-theme_override_constants/separation = 16
-
-[node name="Title" type="Label" parent="Frame"]
-text = "Rest"
-theme_type_variation = &"Display"
-
-[node name="Standing" type="Label" parent="Frame"]
+[node name="Facts" type="HBoxContainer" parent="Body"]
 unique_name_in_owner = true
-theme_type_variation = &"Strong"
+layout_mode = 2
+theme_override_constants/separation = 48
 
-[node name="Tidings" type="Label" parent="Frame"]
-unique_name_in_owner = true
-size_flags_vertical = 3
-autowrap_mode = 3
-
-[node name="Sleep" type="Button" parent="Frame"]
+[node name="Sleep" type="Button" parent="Body"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
 text = "Rest and Mend"
 
-[node name="Shut" type="Button" parent="Frame"]
+[node name="Tidings" type="Label" parent="Body"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
-text = "Close"
-
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"Detail"
+autowrap_mode = 3

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: interface/panels/service.gd:93 interface/pause/tabs/inventory.gd:328
+#: interface/pause/tabs/inventory.gd:328
 msgid "    worn by %s"
 msgstr ""
 
@@ -29,11 +29,11 @@ msgstr ""
 msgid "%d %s burst on %s"
 msgstr ""
 
-#: interface/battle/hud.gd:483
+#: interface/battle/hud.gd:485
 msgid "%d Essence"
 msgstr ""
 
-#: interface/battle/hud.gd:405
+#: interface/battle/hud.gd:407
 msgid "%d Essence left"
 msgstr ""
 
@@ -41,7 +41,7 @@ msgstr ""
 msgid "%d Power"
 msgstr ""
 
-#: interface/panels/service.gd:61 interface/pause/pause.gd:534
+#: interface/pause/pause.gd:534
 msgid "%d Sora"
 msgstr ""
 
@@ -69,16 +69,12 @@ msgstr ""
 msgid "%d to take"
 msgstr ""
 
-#: interface/panels/rest.gd:57
-msgid "%d wounds to mend, %d scars"
-msgstr ""
-
-#: interface/panels/service.gd:96
-msgid "%s    at its highest tier"
-msgstr ""
-
 #: actions/records/element_change.gd:35
 msgid "%s  %d %s burst"
+msgstr ""
+
+#: interface/panels/party.gd:80
+msgid "%s  level %d   %d / %d life%s"
 msgstr ""
 
 #: battle/battle.gd:574
@@ -93,11 +89,7 @@ msgstr ""
 msgid "%s acts at once"
 msgstr ""
 
-#: interface/battle/hud.gd:606
-msgid "%s and %s choose the target"
-msgstr ""
-
-#: interface/battle/hud.gd:434
+#: interface/battle/hud.gd:436
 msgid "%s and %s for more: %d to %d of %d"
 msgstr ""
 
@@ -153,14 +145,6 @@ msgstr ""
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
-#: interface/battle/hud.gd:608
-msgid "%s to confirm"
-msgstr ""
-
-#: interface/battle/hud.gd:609
-msgid "%s to go back"
-msgstr ""
-
 #: battle/battle.gd:273
 msgid "%s uses %s%s"
 msgstr ""
@@ -173,20 +157,16 @@ msgstr ""
 msgid "%s%s  %d damage%s%s%s"
 msgstr ""
 
-#: interface/battle/hud.gd:637
+#: interface/battle/hud.gd:657
 msgid "%s's Turn"
 msgstr ""
 
-#: interface/battle/hud.gd:636
+#: interface/battle/hud.gd:656
 msgid "%s's turn"
 msgstr ""
 
-#: battle/intent.gd:81 interface/battle/hud.gd:426
+#: battle/intent.gd:81 interface/battle/hud.gd:428
 msgid "%s, Empowered"
-msgstr ""
-
-#: interface/panels/party.gd:71
-msgid "%s\n%s  level %d   %d / %d life%s"
 msgstr ""
 
 #: interface/pause/tabs/sheet.gd:21
@@ -481,11 +461,15 @@ msgstr ""
 msgid "Astraros"
 msgstr ""
 
+#: interface/panels/service.gd:96
+msgid "At Its Highest Tier"
+msgstr ""
+
 #: interface/battle/glossary.gd:32
 msgid "At none, the bearer falls, out of the fight, and is scarred by the blow's attribute."
 msgstr ""
 
-#: interface/panels/party.gd:77
+#: interface/panels/party.gd:89
 msgid "At the Tower"
 msgstr ""
 
@@ -505,7 +489,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:83 interface/panels/new_game.gd:171 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:327
+#: core/settings.gd:83 interface/panels/new_game.gd:171 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:327
 msgid "Back"
 msgstr ""
 
@@ -721,7 +705,7 @@ msgstr ""
 msgid "Bursts the element the target carries most of, now, whatever its count."
 msgstr ""
 
-#: interface/panels/service.gd:109
+#: interface/panels/service.gd:110
 msgid "Buy: %d Sora"
 msgstr ""
 
@@ -825,10 +809,6 @@ msgstr ""
 msgid "Cleric Action III"
 msgstr ""
 
-#: interface/panels/lift.tscn:36 interface/panels/party.tscn:38 interface/panels/rest.tscn:41 interface/panels/service.tscn:46 interface/panels/tower.tscn:41
-msgid "Close"
-msgstr ""
-
 #: characters/races/colossus.tres:10
 msgid "Colossus"
 msgstr ""
@@ -849,7 +829,7 @@ msgstr ""
 msgid "Consumables"
 msgstr ""
 
-#: interface/screens/result.gd:168 interface/screens/title.gd:379
+#: interface/screens/result.gd:168 interface/screens/title.gd:381
 msgid "Continue"
 msgstr ""
 
@@ -1161,15 +1141,15 @@ msgstr ""
 msgid "Elk Signet"
 msgstr ""
 
-#: interface/battle/hud.gd:403
+#: interface/battle/hud.gd:405
 msgid "Empower"
 msgstr ""
 
-#: interface/battle/glossary.gd:23 interface/battle/hud.gd:403 interface/battle/hud.gd:483
+#: interface/battle/glossary.gd:23 interface/battle/hud.gd:405 interface/battle/hud.gd:485
 msgid "Empowered"
 msgstr ""
 
-#: interface/battle/hud.gd:421
+#: interface/battle/hud.gd:423
 msgid "Empty"
 msgstr ""
 
@@ -1181,7 +1161,7 @@ msgstr ""
 msgid "Enchanter"
 msgstr ""
 
-#: interface/battle/hud.gd:406
+#: interface/battle/hud.gd:408
 msgid "End Turn"
 msgstr ""
 
@@ -1257,7 +1237,7 @@ msgstr ""
 msgid "Everyone"
 msgstr ""
 
-#: interface/panels/rest.gd:64
+#: interface/panels/rest.gd:67
 msgid "Everyone rests and mends."
 msgstr ""
 
@@ -1265,7 +1245,7 @@ msgstr ""
 msgid "Eviscerate"
 msgstr ""
 
-#: interface/screens/title.gd:384
+#: interface/screens/title.gd:386
 msgid "Exit"
 msgstr ""
 
@@ -1441,7 +1421,7 @@ msgstr ""
 msgid "Has a beast's shape to change into, in a fight and in the world. Shifted, their class's Skills give way to the beast's two, Strength stands in for Psyche, their barriers take half again as much off a blow, and they cannot use Items."
 msgstr ""
 
-#: interface/panels/service.gd:82
+#: interface/panels/service.gd:83
 msgid "Heal"
 msgstr ""
 
@@ -1637,6 +1617,10 @@ msgstr ""
 msgid "Items"
 msgstr ""
 
+#: interface/panels/tower.tscn:20
+msgid "Its Floors"
+msgstr ""
+
 #: characters/conditions/ether.tres:8
 msgid "Its Guard is 1 higher for each level; loses a level at the end of each of its turns."
 msgstr ""
@@ -1793,7 +1777,7 @@ msgstr ""
 msgid "Load"
 msgstr ""
 
-#: interface/screens/title.gd:382
+#: interface/screens/title.gd:384 interface/screens/title.tscn:98
 msgid "Load Game"
 msgstr ""
 
@@ -1859,6 +1843,10 @@ msgstr ""
 
 #: interface/saves/save_browser.gd:27
 msgid "Mar"
+msgstr ""
+
+#: interface/panels/party.gd:59
+msgid "Marching"
 msgstr ""
 
 #: characters/conditions/marked.tres:23
@@ -2009,7 +1997,7 @@ msgstr ""
 msgid "Neither are the Nightmares."
 msgstr ""
 
-#: interface/panels/new_game.tscn:34 interface/screens/title.gd:380
+#: interface/panels/new_game.tscn:34 interface/screens/title.gd:382
 msgid "New Game"
 msgstr ""
 
@@ -2037,11 +2025,11 @@ msgstr ""
 msgid "No quests yet."
 msgstr ""
 
-#: interface/battle/hud.gd:574
+#: interface/battle/hud.gd:576
 msgid "Not enough Essence — %d of %d"
 msgstr ""
 
-#: interface/battle/hud.gd:572
+#: interface/battle/hud.gd:574
 msgid "Not enough Power — %d of %d"
 msgstr ""
 
@@ -2053,7 +2041,7 @@ msgstr ""
 msgid "Nothing"
 msgstr ""
 
-#: interface/panels/tower.gd:57
+#: interface/panels/tower.gd:60
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
@@ -2061,7 +2049,7 @@ msgstr ""
 msgid "Nothing happens."
 msgstr ""
 
-#: interface/battle/hud.gd:439
+#: interface/battle/hud.gd:441
 msgid "Nothing here yet"
 msgstr ""
 
@@ -2073,11 +2061,11 @@ msgstr ""
 msgid "Nothing they wear lowers their Guard."
 msgstr ""
 
-#: interface/battle/hud.gd:577
+#: interface/battle/hud.gd:579
 msgid "Nothing to aim it at"
 msgstr ""
 
-#: interface/panels/service.gd:71
+#: interface/panels/service.gd:72
 msgid "Nothing to be done here now."
 msgstr ""
 
@@ -2111,6 +2099,10 @@ msgstr ""
 
 #: core/graphics.gd:46
 msgid "On"
+msgstr ""
+
+#: interface/panels/party.gd:60
+msgid "On the Roster"
 msgstr ""
 
 #: characters/passives/lucid.tres:8
@@ -2199,10 +2191,6 @@ msgstr ""
 
 #: interface/pause/pause.gd:516 interface/pause/tabs/sheet.tscn:15
 msgid "Party"
-msgstr ""
-
-#: interface/panels/party.gd:56
-msgid "Party  %d / %d"
 msgstr ""
 
 #: interface/screens/result.tscn:89
@@ -2533,7 +2521,7 @@ msgstr ""
 msgid "Press a key or mouse button for %s"
 msgstr ""
 
-#: interface/screens/title.tscn:67
+#: interface/screens/title.tscn:68
 msgid "Press any button to start"
 msgstr ""
 
@@ -2629,11 +2617,11 @@ msgstr ""
 msgid "Race Card"
 msgstr ""
 
-#: interface/panels/service.gd:98
+#: interface/panels/service.gd:99
 msgid "Raise a Tier: %d Sora"
 msgstr ""
 
-#: interface/panels/tower.tscn:36
+#: interface/panels/tower.tscn:33
 msgid "Raise the Tower"
 msgstr ""
 
@@ -2693,11 +2681,11 @@ msgstr ""
 msgid "Respec a Character: their class, archetypes, traits and every level's benefits."
 msgstr ""
 
-#: interface/panels/rest.tscn:21
+#: interface/panels/rest.tscn:8
 msgid "Rest"
 msgstr ""
 
-#: interface/panels/rest.tscn:36
+#: interface/panels/rest.tscn:19
 msgid "Rest and Mend"
 msgstr ""
 
@@ -2751,6 +2739,10 @@ msgstr ""
 
 #: interface/pause/tabs/sheet.gd:277
 msgid "Rings are changed on the Inventory page."
+msgstr ""
+
+#: interface/panels/service.gd:16
+msgid "Rings to Raise"
 msgstr ""
 
 #: world/terrain/flora/river_weed.tres:7
@@ -2829,8 +2821,12 @@ msgstr ""
 msgid "Scales"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:163
+#: interface/panels/rest.gd:60 interface/widgets/character_profile.gd:163
 msgid "Scars"
+msgstr ""
+
+#: interface/panels/service.gd:16
+msgid "Scars to Mend"
 msgstr ""
 
 #: interface/settings/access.tscn:89
@@ -2857,6 +2853,10 @@ msgstr ""
 msgid "Seeing"
 msgstr ""
 
+#: interface/panels/lift.tscn:20
+msgid "Send It To"
+msgstr ""
+
 #: characters/archetypes/sentinel.tres:15
 msgid "Sentinel"
 msgstr ""
@@ -2877,7 +2877,7 @@ msgstr ""
 msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, laying 1 Blood with every bite, and the target deals a quarter less to anyone but you."
 msgstr ""
 
-#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:383
+#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:385
 msgid "Settings"
 msgstr ""
 
@@ -2967,6 +2967,10 @@ msgstr ""
 
 #: interface/screens/result.tscn:121
 msgid "Sora"
+msgstr ""
+
+#: interface/panels/service.gd:61 interface/panels/tower.gd:54
+msgid "Sora Held"
 msgstr ""
 
 #: interface/settings/sound.tscn:12 interface/settings/sound.tscn:68
@@ -3133,7 +3137,7 @@ msgstr ""
 msgid "Texture Filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:364 interface/screens/title.gd:406
+#: interface/saves/save_browser.gd:364 interface/screens/title.gd:408
 msgid "That save could not be read."
 msgstr ""
 
@@ -3157,8 +3161,12 @@ msgstr ""
 msgid "The Forest"
 msgstr ""
 
-#: interface/panels/lift.tscn:24
+#: interface/panels/lift.tscn:9
 msgid "The Lift"
+msgstr ""
+
+#: interface/panels/lift.gd:41
+msgid "The Lift Stands At"
 msgstr ""
 
 #: world/overworld.gd:19
@@ -3173,7 +3181,11 @@ msgstr ""
 msgid "The Roof"
 msgstr ""
 
-#: core/game_state.gd:16 interface/panels/tower.tscn:21
+#: interface/panels/party.tscn:20
+msgid "The Roster"
+msgstr ""
+
+#: core/game_state.gd:16 interface/panels/tower.tscn:9
 msgid "The Tower"
 msgstr ""
 
@@ -3185,7 +3197,7 @@ msgstr ""
 msgid "The allies standing beside them take a quarter less from an Action aimed at the whole party."
 msgstr ""
 
-#: interface/battle/hud.gd:438
+#: interface/battle/hud.gd:440
 msgid "The bag holds nothing to use in a fight"
 msgstr ""
 
@@ -3217,7 +3229,7 @@ msgstr ""
 msgid "The journey is over"
 msgstr ""
 
-#: interface/panels/rest.gd:71
+#: interface/panels/rest.gd:74
 msgid "The journey is saved."
 msgstr ""
 
@@ -3229,7 +3241,7 @@ msgstr ""
 msgid "The most frames drawn a second."
 msgstr ""
 
-#: interface/panels/rest.gd:72
+#: interface/panels/rest.gd:75
 msgid "The night went unkept."
 msgstr ""
 
@@ -3321,6 +3333,10 @@ msgstr ""
 msgid "Time all but stops for a moment as a blow lands."
 msgstr ""
 
+#: interface/panels/tower.gd:55
+msgid "To Raise It"
+msgstr ""
+
 #: items/library/rebirth_tonic.tres:7
 msgid "Tonic of Rebirth"
 msgstr ""
@@ -3341,8 +3357,8 @@ msgstr ""
 msgid "Tower Grass"
 msgstr ""
 
-#: interface/panels/tower.gd:51
-msgid "Tower level %d\n%d Sora held\n%d Sora to raise it"
+#: interface/panels/tower.gd:53
+msgid "Tower Level"
 msgstr ""
 
 #: interface/widgets/character_profile.gd:162
@@ -3533,6 +3549,10 @@ msgstr ""
 msgid "Warden"
 msgstr ""
 
+#: interface/panels/service.gd:16
+msgid "Wares"
+msgstr ""
+
 #: characters/archetypes/warlock.tres:15
 msgid "Warlock"
 msgstr ""
@@ -3585,7 +3605,7 @@ msgstr ""
 msgid "White Stone"
 msgstr ""
 
-#: interface/panels/party.tscn:21
+#: interface/panels/party.tscn:9
 msgid "Who Marches"
 msgstr ""
 
@@ -3605,7 +3625,7 @@ msgstr ""
 msgid "Wisp"
 msgstr ""
 
-#: interface/panels/party.gd:77
+#: interface/panels/party.gd:89
 msgid "With You"
 msgstr ""
 
@@ -3639,6 +3659,10 @@ msgstr ""
 
 #: interface/pause/tabs/inventory.gd:400
 msgid "Worth"
+msgstr ""
+
+#: interface/panels/rest.gd:59
+msgid "Wounds to Mend"
 msgstr ""
 
 #: characters/nightmares/wraith.tres:28
@@ -3689,6 +3713,10 @@ msgstr ""
 msgid "chain %d"
 msgstr ""
 
+#: interface/battle/hud.gd:611
+msgid "choose the target"
+msgstr ""
+
 #: interface/panels/new_game.gd:183
 msgid "chooses"
 msgstr ""
@@ -3701,6 +3729,10 @@ msgstr ""
 msgid "closes"
 msgstr ""
 
+#: interface/battle/hud.gd:613
+msgid "confirms"
+msgstr ""
+
 #: interface/dialogue/conversation.gd:175
 msgid "continues"
 msgstr ""
@@ -3709,7 +3741,7 @@ msgstr ""
 msgid "gains"
 msgstr ""
 
-#: interface/pause/pause.gd:313 interface/pause/pause.gd:593
+#: interface/battle/hud.gd:615 interface/pause/pause.gd:313 interface/pause/pause.gd:593
 msgid "goes back"
 msgstr ""
 
@@ -3791,6 +3823,10 @@ msgstr ""
 
 #: core/settings.gd:439
 msgid "unbound"
+msgstr ""
+
+#: interface/panels/service.gd:94
+msgid "worn by %s"
 msgstr ""
 
 #: interface/pause/tabs/map.gd:139

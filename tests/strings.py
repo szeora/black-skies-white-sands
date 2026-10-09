@@ -49,6 +49,7 @@ DISPLAY_CONSTANTS = {
     'interface/settings/access.gd': ['NOTES'],
     'interface/settings/keys.gd': ['LISTEN_NOTE', 'CALM_NOTE', 'CLASH_NOTE', 'SHARED_NOTE'],
     'interface/battle/glossary.gd': ['RULES', 'POOLS', 'ATTRIBUTES'],
+    'interface/panels/service.gd': ['HEADS'],
 }
 DATA_FIELDS = ('display_name', 'blurb', 'lore', 'text', 'story', 'outfit', 'cognomen', 'title',
                'rules')

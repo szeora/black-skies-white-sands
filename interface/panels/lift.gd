@@ -1,16 +1,16 @@
 class_name LiftPanel
-extends PanelContainer
+extends PageFrame
 
 # The floors the Tower's lift can be sent to, picked from its deck: one button a floor, the
-# ground floor first and the roof last, the one it stands at barred; and Close. Picking a floor
-# sends the lift there and closes the panel.
+# roof first and the ground floor last, as they stand over one another, the one the lift stands
+# at barred. Picking a floor sends the lift there and closes the page. A page as every panel of
+# the Tower is (PageFrame).
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 signal chosen(index: int)
-signal closed()
 
 # -------------------------------------------------------------------------------------------------
 
@@ -18,8 +18,8 @@ const ROW_HIGH: float = 44.0
 
 # -------------------------------------------------------------------------------------------------
 
+@onready var facts: HBoxContainer = %Facts
 @onready var floors: VBoxContainer = %Floors
-@onready var shut: Button = %Shut
 
 # =================================================================================================
 # METHODS
@@ -34,10 +34,11 @@ static func floor_name(index: int) -> String:
 		return TranslationServer.translate("The Roof")
 	return TranslationServer.translate("Floor %d") % index
 
-# Opens the panel on the floors there are, the lift's own floor barred, the focus on the next
-# floor up (or down, from the roof).
+# Opens the page on the floors there are, the lift's own floor barred and named over them, the
+# focus on the next floor up (or down, from the roof).
 func open(at: int) -> void:
 	Widgets.clear(floors)
+	set_facts(facts, [[tr("The Lift Stands At"), LiftPanel.floor_name(at)]])
 	var first: Button = null
 	for index: int in range(TowerBuilding.FLOORS, -1, -1):
 		var pick: Button = Button.new()
@@ -50,6 +51,7 @@ func open(at: int) -> void:
 				or at == TowerBuilding.FLOORS and index == at - 1:
 			first = pick
 	show()
+	arrive()
 	if first != null:
 		first.grab_focus()
 	pass
@@ -58,10 +60,9 @@ func open(at: int) -> void:
 # HOOKS
 # =================================================================================================
 
-# Starts hidden, wires Close, and keeps its focus alive (FocusKeeper).
+# Starts hidden, and keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	super()
 	FocusKeeper.watch(self)
-	shut.pressed.connect(func() -> void: closed.emit())
-	AudioManager.give_sound(shut, &"back")
 	hide()
 	pass

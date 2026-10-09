@@ -1,19 +1,21 @@
 class_name TowerPanel
-extends PanelContainer
+extends PageFrame
+
+# The Tower's own page: how high it stands, what Sora the party holds and what the next floor
+# costs, as figures; the floors raised so far and what each opens; and the button that raises
+# it. A page as every panel of the Tower is (PageFrame).
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-signal closed()
 signal raised()
 
 # -------------------------------------------------------------------------------------------------
 
-@onready var standing: Label = %Standing
+@onready var facts: HBoxContainer = %Facts
 @onready var rooms: Label = %Rooms
 @onready var lift: Button = %Lift
-@onready var shut: Button = %Shut
 
 var _save_data: SaveData = null
 
@@ -26,6 +28,7 @@ func open(save_data: SaveData) -> void:
 	_save_data = save_data
 	_refresh()
 	show()
+	arrive()
 	_take_focus()
 	pass
 
@@ -33,12 +36,11 @@ func open(save_data: SaveData) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the raise and close buttons. Keeps its focus alive (FocusKeeper).
+# Wires the raise button and starts hidden. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	super()
 	FocusKeeper.watch(self)
 	lift.pressed.connect(_on_lift)
-	shut.pressed.connect(func() -> void: closed.emit())
-	AudioManager.give_sound(shut, &"back")
 	hide()
 	pass
 
@@ -48,8 +50,9 @@ func _ready() -> void:
 
 # Repaints the tower level, the cost of the next floor and what it opens.
 func _refresh() -> void:
-	standing.text = tr("Tower level %d\n%d Sora held\n%d Sora to raise it") % [
-			_save_data.tower_level, _save_data.inventory.currency, _save_data.raise_cost()]
+	set_facts(facts, [[tr("Tower Level"), str(_save_data.tower_level)],
+			[tr("Sora Held"), str(_save_data.inventory.currency), Palette.SORA],
+			[tr("To Raise It"), str(_save_data.raise_cost())]])
 	var lines: PackedStringArray = []
 	for one: TowerFloor in _save_data.rooms(GameState.facilities()):
 		lines.append("%s — %s" % [one.display_name, one.blurb])
@@ -68,11 +71,8 @@ func _on_lift() -> void:
 	_refresh()
 	pass
 
-# =================================================================================================
-# OPERATIONS
-# =================================================================================================
-
 # Puts keyboard focus on the first usable control.
 func _take_focus() -> void:
-	Widgets.grab_first_focus(self)
+	if not Widgets.grab_first_focus(body):
+		back.grab_focus()
 	pass

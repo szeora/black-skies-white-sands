@@ -1,22 +1,25 @@
 class_name PartyPanel
-extends PanelContainer
+extends PageFrame
+
+# Who marches: the whole roster, one row to each, with a switch that sets them marching with
+# the Dreamer or leaves them at the Tower; how many march is counted over the rows. A page as
+# every panel of the Tower is (PageFrame).
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-signal closed()
 signal changed()
 
 # -------------------------------------------------------------------------------------------------
 
 const FACE_SIZE: float = 56.0
+const SWITCH_SIZE: Vector2 = Vector2(176.0, 48.0)
 
 # -------------------------------------------------------------------------------------------------
 
+@onready var facts: HBoxContainer = %Facts
 @onready var rows: VBoxContainer = %Rows
-@onready var note: Label = %Note
-@onready var shut: Button = %Shut
 
 var _save_data: SaveData = null
 
@@ -29,6 +32,7 @@ func open(save_data: SaveData) -> void:
 	_save_data = save_data
 	_build()
 	show()
+	arrive()
 	_take_focus()
 	pass
 
@@ -36,11 +40,10 @@ func open(save_data: SaveData) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the close button. Keeps its focus alive (FocusKeeper).
+# Starts hidden. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	super()
 	FocusKeeper.watch(self)
-	shut.pressed.connect(func() -> void: closed.emit())
-	AudioManager.give_sound(shut, &"back")
 	hide()
 	pass
 
@@ -48,32 +51,41 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Builds one row per roster member.
+# Builds one row per roster member, and counts who marches.
 func _build() -> void:
 	Widgets.clear(rows)
 	for one: Character in _save_data.roster:
 		rows.add_child(_row(one))
-	note.text = tr("Party  %d / %d") % [_save_data.party().size(), SaveData.PARTY_SIZE]
+	set_facts(facts, [[tr("Marching"), "%d / %d" % [_save_data.party().size(),
+			SaveData.PARTY_SIZE]], [tr("On the Roster"), str(_save_data.roster.size())]])
 	pass
 
-# One roster row: portrait, name, calling, scars and the march toggle.
+# One roster row: portrait, name over calling, level, life and scars, and the march switch.
 func _row(one: Character) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 12)
+	row.add_theme_constant_override(&"separation", 16)
 	var portrait: TextureRect = TextureRect.new()
 	portrait.texture = one.portrait_image()
 	portrait.custom_minimum_size = Vector2.ONE * FACE_SIZE
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(portrait)
-	var line: Label = Label.new()
-	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.text = tr("%s\n%s  level %d   %d / %d life%s") % [one.display_name, one.calling(),
-			one.level, one.life(), one.vitals().life, _scars(one)]
-	row.add_child(line)
+	var told: VBoxContainer = VBoxContainer.new()
+	told.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	told.alignment = BoxContainer.ALIGNMENT_CENTER
+	told.add_theme_constant_override(&"separation", 0)
+	var called: Label = Widgets.text_in(one.display_name, &"Strong")
+	called.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	told.add_child(called)
+	var line: Label = Widgets.text_in(tr("%s  level %d   %d / %d life%s") % [one.calling(),
+			one.level, one.life(), one.vitals().life, _scars(one)], &"Note")
+	line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	told.add_child(line)
+	row.add_child(told)
 	var pip: Button = Button.new()
 	pip.focus_mode = Control.FOCUS_ALL
-	pip.custom_minimum_size = Vector2(160.0, 48.0)
+	pip.custom_minimum_size = SWITCH_SIZE
+	pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pip.text = tr("With You") if one.in_party else tr("At the Tower")
 	pip.toggle_mode = true
 	pip.set_pressed_no_signal(one.in_party)
@@ -98,11 +110,7 @@ func _on_toggled(one: Character) -> void:
 	_build()
 	pass
 
-# =================================================================================================
-# OPERATIONS
-# =================================================================================================
-
 # Puts keyboard focus on the first usable control.
 func _take_focus() -> void:
-	Widgets.grab_first_focus(self)
+	Widgets.grab_first_focus(body)
 	pass
