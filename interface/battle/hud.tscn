@@ -90,7 +90,7 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("6_line")
-shadowed = true
+over_world = true
 
 [node name="Log" type="PanelContainer" parent="Root"]
 layout_mode = 1

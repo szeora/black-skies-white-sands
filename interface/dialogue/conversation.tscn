@@ -154,4 +154,4 @@ uppercase = true
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("3_line")
-shadowed = true
+over_world = true

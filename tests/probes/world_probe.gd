@@ -267,7 +267,8 @@ func _ready() -> void:
 			and not GameState.save_data.relics_found.has(&"shard_dune")
 			and world.hud.cue.visible and world.hud.prompt_text() == "Take Ring of Might and 1 More"
 			and world.hud.cue_row.get_child(0).theme_type_variation == &"KeyCap"
-			and world.hud.cue_rule.shadowed
+			and world.hud.cue_rule.over_world
+			and (world.hud.cue_rule.material as ShaderMaterial).shader == Hairline.WORLD_INK
 			and is_equal_approx(world.hud.cue_rule.size.x, world.hud.cue_row.size.x),
 			"walking onto a relic takes nothing: it offers itself on the interact key, the key "
 			+ "on its pill and the words outlined over a hairline as wide as they are, with no "

@@ -10,9 +10,12 @@ extends Control
 # is its left end or its top, or the other when it is told to set out `backwards` (the line
 # under whoever speaks in a conversation sets out from their side). Its inks
 # are the theme's (`Hairline.line`, `Hairline.mark`, SkinMaker), so it turns over with its
-# ground. One that stands over the world itself, where the sand is as pale as its ink, lies on
-# a soft shadow of its own (`shadowed`, `Hairline.shadow`): the dark grows fainter out from the
-# line and has no edge (Roberto, October 2026: a dark edge round the line read as a border).
+# ground. One that stands over the world itself, where the ground under it may be the white sand
+# or the night (`over_world`), is drawn white where what lies behind it is dark and black where it
+# is light, read off the screen as it is drawn (world_ink.gdshader, the theme's
+# `Hairline.on_dark` and `on_light`), and never grey, with no shadow under it (Roberto, October
+# 2026: world hairlines were grey and lay on a soft shadow; white over the dark, black over the
+# light).
 
 # =================================================================================================
 # ELEMENTS
@@ -27,8 +30,7 @@ const STAR_SIDE: float = 14.0
 const RIDER_SIDE: float = 20.0
 const TICK_REACH: float = 6.0
 const RING_ROUND: float = 4.0
-const SHADOW_REACH: float = 7.0
-const SHADOW_STEPS: int = 6
+const WORLD_INK: Shader = preload("res://interface/widgets/world_ink.gdshader")
 const DRAW_TIME: float = 0.25
 const RIDE_TIME: float = 0.125
 
@@ -37,7 +39,8 @@ const RIDE_TIME: float = 0.125
 @export var upright: bool = false
 @export var start: End = End.STAR
 @export var finish: End = End.TICK
-@export var shadowed: bool = false
+@export var over_world: bool = false:
+	set = set_over_world
 @export var backwards: bool = false
 
 var _shown: float = 1.0
@@ -92,6 +95,18 @@ func rider_at() -> float:
 func drawn() -> float:
 	return _shown
 
+# Stands the line over the world, its ink read off what lies behind it, or back on the page.
+func set_over_world(on: bool) -> void:
+	over_world = on
+	if on:
+		var paint: ShaderMaterial = ShaderMaterial.new()
+		paint.shader = WORLD_INK
+		material = paint
+	elif material != null and (material as ShaderMaterial).shader == WORLD_INK:
+		material = null
+	queue_redraw()
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -112,14 +127,15 @@ func _notification(what: int) -> void:
 	pass
 
 # Draws as much of the line as is shown, the mark at its start, the mark at its end once it has
-# got there, and the star riding it; under them, when shadowed, the same drawn wider and wider
-# in a thin dark, which adds up to the theme's shade at the line and fades out to nothing.
+# got there, and the star riding it: in the theme's inks, or over the world in white, the shader
+# turning it black wherever what lies behind is light.
 func _draw() -> void:
-	if shadowed:
-		var shade: Color = get_theme_color(&"shadow", &"Hairline")
-		shade.a = 1.0 - pow(1.0 - shade.a, 1.0 / float(SHADOW_STEPS))
-		for step: int in range(SHADOW_STEPS, 0, -1):
-			_draw_marks(shade, shade, SHADOW_REACH * 2.0 * float(step) / float(SHADOW_STEPS))
+	if over_world:
+		var paint: ShaderMaterial = material as ShaderMaterial
+		paint.set_shader_parameter(&"on_dark", get_theme_color(&"on_dark", &"Hairline"))
+		paint.set_shader_parameter(&"on_light", get_theme_color(&"on_light", &"Hairline"))
+		_draw_marks(Color.WHITE, Color.WHITE, 0.0)
+		return
 	_draw_marks(get_theme_color(&"line", &"Hairline"), get_theme_color(&"mark", &"Hairline"), 0.0)
 	pass
 
@@ -128,7 +144,7 @@ func _draw() -> void:
 # =================================================================================================
 
 # Draws the line as far as it is shown, its end marks and its riding star in two inks, every
-# stroke and mark grown by `grown` (a layer of its shadow, drawn first).
+# stroke and mark grown by `grown`.
 func _draw_marks(line: Color, mark: Color, grown: float) -> void:
 	var from: Vector2 = _point(0.0)
 	var whole: float = size.y if upright else size.x

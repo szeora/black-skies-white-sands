@@ -1,13 +1,13 @@
 class_name Headline
 extends VBoxContainer
 
-# A line of words that stands on the world for a moment, over a hairline exactly as wide as
-# they are: the world's news ("Gwendolyn joins you") and the fight's banner ("Elinor's Turn").
-# Nothing of it stands in a box (Roberto, October 2026: boxes over the world looked out of place
-# beside the drawn pages; these stood on a slanted dark band): its words are outlined in the
-# theme (`Banner`) and its rule lies on a soft shadow (`Hairline.shadowed`), so both read on the
-# white sand and on the dark sky. Its rule draws itself whenever it is given new words; whoever
-# holds it fades it in and out.
+# A line of words that stands on the world for a moment, over a hairline exactly as wide as they
+# are: the world's news ("Gwendolyn joins you") and the fight's banner ("Elinor's Turn"). Nothing
+# of it stands in a box (Roberto, October 2026: boxes over the world looked out of place beside the
+# drawn pages; these stood on a slanted dark band): its words are outlined in the theme (`Banner`),
+# and its rule is white over the dark and black over the light (`Hairline.over_world`), so both
+# read on the white sand and on the dark sky. Its rule draws itself whenever it is given new words;
+# whoever holds it fades it in and out.
 
 # =================================================================================================
 # ELEMENTS
@@ -51,7 +51,7 @@ func _init() -> void:
 	add_child(_words)
 	_rule = Hairline.new()
 	_rule.name = "Rule"
-	_rule.shadowed = true
+	_rule.over_world = true
 	_rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	add_child(_rule)
 	pass

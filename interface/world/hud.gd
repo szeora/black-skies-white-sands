@@ -6,8 +6,8 @@ extends CanvasLayer
 # on its pill beside what it does, over a hairline that draws itself whenever the offer
 # changes), a line of news across the top over a rule as wide as it (Headline), and the notices
 # of what was just taken, one an article, down the left under a small word and a rule of their
-# own. Nothing of it stands in a box: its words are outlined and its lines lie on a soft shadow
-# (`Hairline.shadowed`), so they read on the white sand.
+# own. Nothing of it stands in a box: its words are outlined, and its lines are white over the
+# dark and black over the light (`Hairline.over_world`), so they read on the white sand.
 
 # =================================================================================================
 # ELEMENTS

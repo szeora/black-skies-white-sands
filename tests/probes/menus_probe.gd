@@ -1549,7 +1549,7 @@ func _check_hud() -> void:
 		caps += 1 if part is KeyCap else 0
 	_expect(not hud.column.visible and not hud.screen.visible and hud.hint.visible
 			and hud.aim_words().contains("confirms") and hud.aim_words().contains("goes back")
-			and caps >= 2 and hud.hint_rule.shadowed,
+			and caps >= 2 and hud.hint_rule.over_world,
 			"and the whole menu steps aside, leaving only the aim and its keys, each on its pill "
 			+ "over a hairline: %s" % hud.aim_words())
 	var circle: InputEventJoypadButton = InputEventJoypadButton.new()

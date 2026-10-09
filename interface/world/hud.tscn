@@ -41,7 +41,7 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("3_line")
-shadowed = true
+over_world = true
 
 [node name="Taken" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
@@ -78,7 +78,7 @@ size_flags_vertical = 4
 mouse_filter = 2
 script = ExtResource("3_line")
 start = 3
-shadowed = true
+over_world = true
 
 [node name="Notices" type="VBoxContainer" parent="Root/Taken"]
 unique_name_in_owner = true
