@@ -128,6 +128,8 @@ rest, up its floors) → out again. The pause menu sits over all of it.
 ## 4. Autoloads
 
 Registered in this order in `project.godot`; order matters because later ones use earlier ones.
+The last, `TestHook` (`tests/hook.gd`), is not the game's: it adds the script a test run names
+and does nothing otherwise (§22).
 
 ### GameState — `core/game_state.gd`
 
@@ -3513,16 +3515,25 @@ left three state nodes under a parent that no longer existed — Godot rebuilt t
 silence, and only a probe caught it.
 
 **The suite is committed**: eleven probes in `tests/probes/`, run with `tests/run.sh` (all of
-them, or the ones named). The runner registers each probe as the last autoload, runs it headless with
-`--fixed-fps 60` under a watchdog that stops one still running after `PROBE_SECONDS` (300) of wall
-time — never a frame count, since headless frames spin at about 5 µs each while a scene loads on
-its thread, and a probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time
-cap for the same reason — restores `project.godot` even when a run fails — and the player's own settings
-file and save slots, which the probes write to as they test the menus (kept beside the player's data
-in `.probe_backup`, not under `/tmp`, so a run cut short by a restart is put back by the next one
-before it does anything else) — and reports each probe's
-checks and any script errors. It passes 986 checks today. **Do not run it while the game is being
-played from the editor**: for the minute it runs, `project.godot` names a probe as an autoload. The rework replaced the battle's probes (core,
+them, or the ones named). The runner runs each probe headless with `--fixed-fps 60` under a
+watchdog that stops one still running after `PROBE_SECONDS` (300) of wall time — never a frame
+count, since headless frames spin at about 5 µs each while a scene loads on its thread, and a
+probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time cap for the same
+reason — and reports each probe's checks and any script errors. It passes 1,121 checks today.
+
+**A test run touches nothing of the player's and nothing of the project** (October 2026, after a
+probe's journey turned up on Roberto's title as the newest save: two runs had overlapped, and
+one put back a copy of the saves taken while the other's journey was live). The script to run is
+named in the run's environment, and **`TestHook`** (`tests/hook.gd`, the last autoload) adds it
+beside the game: `project.godot` is never edited, so the game started from the editor while a
+run is under way is the plain game. The run's saves and settings live in **a scratch folder of
+its own** (`UserData`, `core/user_data.gd`: `SaveManager` and `Settings` ask it where the
+player's files are, and a debug build takes the folder a run names in `BSWS_USER_ROOT` in place
+of `user://`), empty as a first launch finds it, so no run reads, writes or puts back the
+player's saves, runs may overlap, and one cut short leaves nothing behind. The hook refuses to
+run a script with no such folder named. A probe or a look that needs a save writes one first
+(the folk probe, the screens look); `tests/look.sh` can begin from a copy of the player's own
+(`SHOT_PLAYER=1`) to see the game as they have it. The rework replaced the battle's probes (core,
 field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with the ones below.
 
 - **rules** — the standalone party, held to the classes its sums were worked out on (Aeron a
@@ -3795,7 +3806,7 @@ The tree is grouped **by layer**, and a folder's general script sits at its root
 ```
 core/        game_state.gd  save_manager.gd  save_data.gd  scene_manager.gd/.tscn
              settings.gd  graphics.gd  audio_manager.gd  state.gd  state_machine.gd
-             physics_layers.gd  ground_ray.gd  atomic_file.gd  dev_monitors.gd
+             physics_layers.gd  ground_ray.gd  atomic_file.gd  user_data.gd  dev_monitors.gd
              library/     start.tres (the starting run: the Dreamer and all 24, the Humans first)
 actions/     action.gd  order.gd  outcome.gd
              records/     hit  pool_change  element_change  condition_change  reward
@@ -3935,7 +3946,8 @@ documents/   GAME.md (the design)  RPG (Obsolete).md (the design before it, for 
              ARCHITECTURE.md  ROADMAP.md
              TERRAIN.md (the heightmap guide)  .gdignore (kept out of the game's resources)
              references/  Class Cards (PT BR).pdf  Combat Interface.png (the battle mockup)
-tests/       run.sh  probes/  (the committed probe suite, §22)  doccheck.py  strings.py
+tests/       run.sh  probes/  (the committed probe suite, §22)  look.sh  looks/  hook.gd (the
+             TestHook autoload, which adds a run's script)  doccheck.py  strings.py
 locale/      messages.pot (the string table, §17b)
 ```
 

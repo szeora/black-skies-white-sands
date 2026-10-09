@@ -192,7 +192,7 @@ func _check_save() -> void:
 			"with the time played and its journey, which the list reads without loading it")
 	SaveManager.delete_journey(made.journey)
 	_expect(SaveManager.entries(made.journey).is_empty()
-			and not DirAccess.dir_exists_absolute(SaveManager.FOLDER.path_join(made.journey)),
+			and not DirAccess.dir_exists_absolute(SaveManager.saves_root.path_join(made.journey)),
 			"deleting a journey takes every save and the folder")
 	pass
 
@@ -304,7 +304,7 @@ func _check_backup() -> void:
 			"and the list reads the backup too: %s" % listed.place)
 	SaveManager.delete(path)
 	_expect(not AtomicFile.exists(path)
-			and not DirAccess.dir_exists_absolute(SaveManager.FOLDER.path_join(PROBE_JOURNEY)),
+			and not DirAccess.dir_exists_absolute(SaveManager.saves_root.path_join(PROBE_JOURNEY)),
 			"deleting the last save takes its backup and its journey's folder with it")
 	pass
 
@@ -408,7 +408,7 @@ func _check_stored_enums() -> void:
 # Writes a raw dictionary straight to the probe journey's one save, to plant an old-format save;
 # the save's path.
 func _write_save(raw: Dictionary) -> String:
-	var folder: String = SaveManager.FOLDER.path_join(PROBE_JOURNEY)
+	var folder: String = SaveManager.saves_root.path_join(PROBE_JOURNEY)
 	DirAccess.make_dir_recursive_absolute(folder)
 	var path: String = folder.path_join("save-1000.json")
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)

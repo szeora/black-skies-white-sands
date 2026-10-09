@@ -23,6 +23,7 @@ SceneManager="*res://core/scene_manager.tscn"
 AudioManager="*res://core/audio_manager.gd"
 Settings="*res://core/settings.gd"
 PauseMenu="*res://interface/pause/pause.tscn"
+TestHook="*res://tests/hook.gd"
 
 [debug]
 

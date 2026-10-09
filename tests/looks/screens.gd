@@ -10,7 +10,9 @@ extends Node
 # on a fresh journey in the world, the System page's `sound`, `graphics`, `controls` and
 # `access` pockets; then a fight of that journey won, as the `victory` screen fills. Each is
 # saved as SHOTS/name.png and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to
-# 3 Ultra, "keep" for the player's own; Low by default). The run deletes its journey and quits.
+# 3 Ultra, "keep" for the player's own; Low by default). Asked for `flow` (never by default), it
+# saves six frames of the title half a second apart (`flow_0` to `flow_5`), to judge what moves
+# on it, which no single picture shows. The run deletes its journey and quits.
 
 # =================================================================================================
 # ELEMENTS
@@ -19,6 +21,9 @@ extends Node
 const VIEWS: Array[String] = ["title", "menu", "newgame", "newpick", "load", "sound",
 		"graphics", "controls", "access", "victory"]
 const POCKETS: Array[String] = ["sound", "graphics", "controls", "access"]
+const FLOW_VIEW: String = "flow"
+const FLOW_FRAMES: int = 6
+const FLOW_GAP: float = 0.5
 const SETTLE: int = 45
 const SETTLE_TIME: float = 0.75
 const WORLD_SETTLE: int = 150
@@ -42,7 +47,7 @@ func _ready() -> void:
 	if _wanted.is_empty():
 		_wanted = PackedStringArray(VIEWS)
 	for view: String in _wanted:
-		if not VIEWS.has(view):
+		if not VIEWS.has(view) and view != FLOW_VIEW:
 			print("SHOT no view is called '%s' (views are split by ;)" % view)
 	if OS.get_environment("SHOT_TIER") != "keep":
 		Settings.set_quality(int(OS.get_environment("SHOT_TIER"))
@@ -62,7 +67,7 @@ func _ready() -> void:
 # Shoots the title as it opens, its menu, the new-game page and the list of saves.
 func _shoot_title() -> void:
 	if not (_wanted.has("title") or _wanted.has("menu") or _wanted.has("newgame")
-			or _wanted.has("newpick") or _wanted.has("load")):
+			or _wanted.has("newpick") or _wanted.has("load") or _wanted.has(FLOW_VIEW)):
 		return
 	await get_tree().process_frame
 	if not get_tree().current_scene is Title:
@@ -72,6 +77,10 @@ func _shoot_title() -> void:
 	var title: Title = get_tree().current_scene as Title
 	await _frames(WORLD_SETTLE)
 	await _shot("title")
+	if _wanted.has(FLOW_VIEW):
+		await _shoot_flow()
+	if SaveManager.latest() == null:
+		SaveManager.save(GameState.new_run(), SaveEntry.Kind.AUTO, tr("The Tower"))
 	title.open_menu()
 	await _shot("menu")
 	if _wanted.has("newgame") or _wanted.has("newpick"):
@@ -92,6 +101,16 @@ func _shoot_title() -> void:
 		title.open_saves()
 		await _shot("load")
 		title.open_menu()
+	pass
+
+# Saves frames of whatever is on the screen a little apart, one after another.
+func _shoot_flow() -> void:
+	for index: int in range(FLOW_FRAMES):
+		await get_tree().create_timer(FLOW_GAP).timeout
+		await RenderingServer.frame_post_draw
+		var path: String = OS.get_environment("SHOTS").path_join("flow_%d.png" % index)
+		get_viewport().get_texture().get_image().save_png(path)
+		print("SHOT flow_%d: %s" % [index, path])
 	pass
 
 # Walks into the world on a fresh journey and shoots the System page's settings pockets.

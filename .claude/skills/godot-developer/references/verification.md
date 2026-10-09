@@ -44,12 +44,18 @@ passes for months can fail the day the designer changes a toggle, and when it do
 a real bug it has uncovered (state kept between scenes), then pin the setting in the probe.
 **The headless audio driver never finishes a sound**: `AudioStreamPlayer.playing` stays true, so
 assert what was asked to play (a last-played field), never that something stopped.
-**A harness that sets the player's files aside keeps them where a restart cannot empty them**
-(beside the files, never under `/tmp`), and on starting puts a leftover copy back before it
-takes a new one: a run cut short by a crash otherwise loses the player's settings, and the next
-run backs up the probe's leftovers as if they were theirs. Better still, **a probe that only
-measures or shoots sets state without saving it** (assign the fields and call what applies
-them, not the setters that write the file), so there is nothing to put back.
+**A test run shares neither the player's files nor the project file.** A harness that set the
+player's saves aside and put them back failed twice over: two runs that overlapped put back each
+other's leftovers (a probe's journey turned up as the newest save on the designer's title), and
+anything the player saved while a run went was undone by the restore. And a probe registered by
+editing `project.godot` runs inside the game the designer starts from the open editor meanwhile.
+Give the game one place that says where the player's files are (a static `path()` every save and
+settings path goes through), have it take a scratch folder from an environment variable in
+debug builds, and add test scripts through a small permanent autoload that reads their path
+from another variable, does nothing without it and refuses to run one with no scratch folder
+named. The runner then only makes a `mktemp` folder and sets two variables: nothing to put
+back, runs may overlap, and a run cut short leaves nothing behind. Never clean a designer's
+user data folder yourself, a test's leftovers included: say what is there and let them.
 
 ```gdscript
 extends Node

@@ -14,7 +14,7 @@ enum Overlap { NONE, SHARED, CONFLICT }
 
 # -------------------------------------------------------------------------------------------------
 
-const PATH: String = "user://settings.json"
+const FILE: String = "settings.json"
 
 const BUSES: Dictionary[StringName, StringName] = {
 	&"Master": &"master_volume",
@@ -548,7 +548,7 @@ func _lay_vision() -> void:
 # Writes every setting to user://settings.json, by way of AtomicFile so a crash mid-write never
 # loses them.
 func save() -> void:
-	AtomicFile.write_text(PATH, JSON.stringify({
+	AtomicFile.write_text(UserData.path(FILE), JSON.stringify({
 		"master_volume": master_volume,
 		"music_volume": music_volume,
 		"sound_volume": sound_volume,
@@ -574,7 +574,7 @@ func save() -> void:
 # Reads the settings file over the defaults, clamping what it finds; the backup its last write
 # kept stands in when the file will not parse.
 func _read() -> void:
-	var kept: Dictionary = AtomicFile.read_dictionary(PATH)
+	var kept: Dictionary = AtomicFile.read_dictionary(UserData.path(FILE))
 	if kept.is_empty():
 		return
 	master_volume = clampf(float(kept.get("master_volume", master_volume)), 0.0, 1.0)

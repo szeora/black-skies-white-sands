@@ -3,10 +3,14 @@ extends Node
 var _fails: int = 0
 
 # Runs the title, new-game and sound checks: the new game makes a Dreamer who starts, for this
-# developmental phase, with every companion on the roster and three of them marching.
+# developmental phase, with every companion on the roster and three of them marching. A run
+# begins with no save (its files are its own, UserData), so one is written for Continue and the
+# title's constellation to stand on.
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await _frames(4)
+	if SaveManager.latest() == null:
+		SaveManager.save(GameState.new_run(), SaveEntry.Kind.AUTO, "The Tower")
 	var title: Title = get_tree().current_scene as Title
 	_check_title_set(title)
 	title.open_menu()
