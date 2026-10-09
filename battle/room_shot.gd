@@ -2,19 +2,19 @@ class_name RoomShot
 extends RefCounted
 
 # The shot over an acting ally's shoulder while their command screen is up, framed the way
-# Expedition 33 frames its menus: close behind the ally and to their right, the ally standing large
-# at the bottom left of the frame, the screen just right of them, and every enemy in view. It is
-# found by trying shots from the closest out — nearer seats first, at each seat one with no other
-# ally in it before one that shows them (out to `ALONE_BACK`), then steeper looks down, then turns
-# to either side, then the screen higher and higher beside the ally (`RISES`: up to three quarters
-# of a metre, which is what lets a near, level seat keep the screen over the party's cards), then a
-# smaller screen — and taking the first in which the ally's head is in the frame's lower left (left
-# of `SITTER_RIGHT`, under `SITTER_ROOF`: Roberto, October 2026, after a search that put being
-# alone in the shot first turned the camera and slid the ally toward the middle), the screen stands
-# whole between the turn order and the party's cards (`ROOF`, `FLOOR`) and clear of the ally, every
-# enemy stands whole in frame under the turn order, plate and intent included, and none of them
-# falls under the screen or within `GAP` of it. Everything is in the battle stage's own space; the
-# camera carries it into the world.
+# Expedition 33 frames its menus: close behind the ally and to their right, the ally standing
+# large at the bottom left of the frame, the screen just right of them, and every enemy in view.
+# It is found by trying shots from the closest out — nearer seats first, at each seat one with no
+# other ally in it before one that shows them (out to `ALONE_BACK`), then steeper looks down,
+# then turns to either side, then the screen higher and higher beside the ally (`RISES`: up to
+# three quarters of a metre, which is what lets a near, level seat keep the screen over the
+# party's cards), then a smaller screen — and taking the first in which the ally's head is in the
+# frame's lower left (left of `SITTER_RIGHT`, under `SITTER_ROOF`: Roberto, October 2026, after a
+# search that put being alone in the shot first turned the camera and slid the ally toward the
+# middle), the screen stands whole between the turn order and the party's cards (`ROOF`, `FLOOR`)
+# and clear of the ally, every enemy stands whole in frame under the turn order, plate and intent
+# included, and none of them falls under the screen or within `GAP` of it. Everything is in the
+# battle stage's own space; the camera carries it into the world.
 
 # =================================================================================================
 # ELEMENTS
