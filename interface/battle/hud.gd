@@ -66,7 +66,7 @@ const GLOSSARY_LEAST: float = 360.0
 @onready var hint_row: HBoxContainer = %HintRow
 @onready var hint_rule: Hairline = %HintRule
 @onready var cards: PartyCards = %Cards
-@onready var banner: Label = %Banner
+@onready var banner: Headline = %Banner
 @onready var log_scroll: ScrollContainer = %Scroll
 @onready var log_lines: VBoxContainer = %Lines
 
@@ -130,8 +130,9 @@ func follow(unit: Entity) -> void:
 func tell(text: String) -> void:
 	if text.is_empty():
 		return
-	var line: Label = Widgets.text_in(text, &"Detail")
+	var line: Label = Widgets.text_in(text, &"WorldNote")
 	line.mouse_filter = Control.MOUSE_FILTER_PASS
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	line.autowrap_mode = TextServer.AUTOWRAP_OFF
 	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	line.clip_text = true
@@ -590,7 +591,7 @@ func _speak() -> void:
 		_telling = false
 		return
 	_telling = true
-	banner.text = _lines[0]
+	banner.say(_lines[0])
 	_lines.remove_at(0)
 	banner.modulate.a = 0.0
 	var beat: Tween = create_tween()

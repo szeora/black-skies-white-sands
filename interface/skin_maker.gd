@@ -242,16 +242,21 @@ static func _labels(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"TabOff", kit.slab_quiet, NAME_SIZE, kit.second, level)
 	pass
 
-# The words that stand straight on the world, each on a band of its own rather than an outline,
-# slanted forward, the same on either ground. What stands on a Nightmare's Life bar is square as
-# the bar is (Roberto, October 2026): its name on a night plate, edged in the aim's gold while it
-# can be aimed at and turned over onto the sand under the aim, and over it what it means to do.
+# The words that stand straight on the world, the same on either ground: outlined in the sky's
+# dark, with no band under them, so they read on the white sand and on the night alike (the
+# news and the fight's banner, the fight's log, the world's prompt and notices; Roberto, October
+# 2026: boxes over the world looked out of place beside the drawn pages). What stands on a
+# Nightmare's Life bar is square as the bar is (Roberto, October 2026): its name on a night
+# plate, edged in the aim's gold while it can be aimed at and turned over onto the sand under
+# the aim, and over it what it means to do.
 static func _bands(made: Theme, kit: Kit) -> void:
 	var night: Color = Color(Palette.NIGHT, BAND_ALPHA)
-	_label_kind(made, &"Banner", kit.display, HEADING_SIZE, Palette.MOON,
-			_slanted(Color(Palette.SKY, 0.82), 48.0, 10.0))
-	_label_kind(made, &"Hint", kit.slab_quiet, READ_SIZE, Palette.MOON,
-			_slanted(Color(Palette.SKY, 0.86), 24.0, 8.0))
+	_label_kind(made, &"Banner", kit.display, HEADING_SIZE, Palette.MOON)
+	made.set_constant(&"outline_size", &"Banner", 8)
+	made.set_color(&"font_outline_color", &"Banner", Color(Palette.SKY, WORLD_OUTLINE))
+	_label_kind(made, &"WorldNote", kit.read, LABEL_SIZE, Palette.MOON)
+	made.set_constant(&"outline_size", &"WorldNote", 5)
+	made.set_color(&"font_outline_color", &"WorldNote", Color(Palette.SKY, WORLD_OUTLINE))
 	_label_kind(made, &"WorldLine", kit.slab, READ_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"WorldLine", 6)
 	made.set_color(&"font_outline_color", &"WorldLine", Color(Palette.SKY, WORLD_OUTLINE))
@@ -418,9 +423,9 @@ static func _choices(made: Theme, kit: Kit) -> void:
 # The surfaces, flat and square, since anything holding text or a picture is clipped by a slant:
 # the ground every window stands on (and, letting the world show through a little, the pane a
 # docked page's panel stands on beside the overlay), the plate a card is and the ledger down its
-# side, a frame round a picture, a chip, the log, a plate banded gold to say it can be aimed at or
-# is, the veil dimming whatever a question stands over, and no plate at all for what stands
-# straight on the world (Clear). The slant is kept for single lines:
+# side, a frame round a picture, a chip, a plate banded gold to say it can be aimed at or is, the
+# veil dimming whatever a question stands over, and no plate at all for what stands straight on
+# the world (Clear, and the fight's log, Log). The slant is kept for single lines:
 # buttons, bands, tags. And the room a section's heading keeps round it (SectionHead): some under
 # its name and more over it, none over one that opens its column.
 static func _panels(made: Theme, kit: Kit) -> void:
@@ -440,7 +445,7 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	_panel_kind(made, &"PlateAimed", _plate(kit, "plate", 12.0, 10.0, false, Palette.SORA, 4))
 	_panel_kind(made, &"Ledger", _box(Palette.SKY, 8.0, 12.0))
 	_panel_kind(made, &"Chip", _box(Color(kit.chip, BAND_ALPHA), 6.0, 1.0))
-	_panel_kind(made, &"Log", _plate(kit, "ground", 16.0, 12.0, false))
+	_panel_kind(made, &"Log", _box(Color.TRANSPARENT, 0.0, 0.0))
 	_panel_kind(made, &"Veil", _box(Color(Palette.NIGHT, VEIL_ALPHA), 0.0, 0.0))
 	_panel_kind(made, &"Clear", _box(Color.TRANSPARENT, 0.0, 2.0))
 	made.set_stylebox(&"panel", &"TooltipPanel", _plate(kit, "plate", 12.0, 8.0, false))

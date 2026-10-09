@@ -29,11 +29,11 @@ msgstr ""
 msgid "%d %s burst on %s"
 msgstr ""
 
-#: interface/battle/hud.gd:485
+#: interface/battle/hud.gd:486
 msgid "%d Essence"
 msgstr ""
 
-#: interface/battle/hud.gd:407
+#: interface/battle/hud.gd:408
 msgid "%d Essence left"
 msgstr ""
 
@@ -89,7 +89,7 @@ msgstr ""
 msgid "%s acts at once"
 msgstr ""
 
-#: interface/battle/hud.gd:436
+#: interface/battle/hud.gd:437
 msgid "%s and %s for more: %d to %d of %d"
 msgstr ""
 
@@ -157,15 +157,15 @@ msgstr ""
 msgid "%s%s  %d damage%s%s%s"
 msgstr ""
 
-#: interface/battle/hud.gd:657
+#: interface/battle/hud.gd:658
 msgid "%s's Turn"
 msgstr ""
 
-#: interface/battle/hud.gd:656
+#: interface/battle/hud.gd:657
 msgid "%s's turn"
 msgstr ""
 
-#: battle/intent.gd:81 interface/battle/hud.gd:428
+#: battle/intent.gd:81 interface/battle/hud.gd:429
 msgid "%s, Empowered"
 msgstr ""
 
@@ -1141,15 +1141,15 @@ msgstr ""
 msgid "Elk Signet"
 msgstr ""
 
-#: interface/battle/hud.gd:405
+#: interface/battle/hud.gd:406
 msgid "Empower"
 msgstr ""
 
-#: interface/battle/glossary.gd:23 interface/battle/hud.gd:405 interface/battle/hud.gd:485
+#: interface/battle/glossary.gd:23 interface/battle/hud.gd:406 interface/battle/hud.gd:486
 msgid "Empowered"
 msgstr ""
 
-#: interface/battle/hud.gd:423
+#: interface/battle/hud.gd:424
 msgid "Empty"
 msgstr ""
 
@@ -1161,7 +1161,7 @@ msgstr ""
 msgid "Enchanter"
 msgstr ""
 
-#: interface/battle/hud.gd:408
+#: interface/battle/hud.gd:409
 msgid "End Turn"
 msgstr ""
 
@@ -2025,11 +2025,11 @@ msgstr ""
 msgid "No quests yet."
 msgstr ""
 
-#: interface/battle/hud.gd:576
+#: interface/battle/hud.gd:577
 msgid "Not enough Essence — %d of %d"
 msgstr ""
 
-#: interface/battle/hud.gd:574
+#: interface/battle/hud.gd:575
 msgid "Not enough Power — %d of %d"
 msgstr ""
 
@@ -2049,7 +2049,7 @@ msgstr ""
 msgid "Nothing happens."
 msgstr ""
 
-#: interface/battle/hud.gd:441
+#: interface/battle/hud.gd:442
 msgid "Nothing here yet"
 msgstr ""
 
@@ -2061,7 +2061,7 @@ msgstr ""
 msgid "Nothing they wear lowers their Guard."
 msgstr ""
 
-#: interface/battle/hud.gd:579
+#: interface/battle/hud.gd:580
 msgid "Nothing to aim it at"
 msgstr ""
 
@@ -2781,7 +2781,7 @@ msgstr ""
 msgid "Rosemary"
 msgstr ""
 
-#: interface/battle/hud.tscn:45
+#: interface/battle/hud.tscn:46
 msgid "Round"
 msgstr ""
 
@@ -3197,7 +3197,7 @@ msgstr ""
 msgid "The allies standing beside them take a quarter less from an Action aimed at the whole party."
 msgstr ""
 
-#: interface/battle/hud.gd:440
+#: interface/battle/hud.gd:441
 msgid "The bag holds nothing to use in a fight"
 msgstr ""
 
@@ -3713,7 +3713,7 @@ msgstr ""
 msgid "chain %d"
 msgstr ""
 
-#: interface/battle/hud.gd:611
+#: interface/battle/hud.gd:612
 msgid "choose the target"
 msgstr ""
 
@@ -3729,7 +3729,7 @@ msgstr ""
 msgid "closes"
 msgstr ""
 
-#: interface/battle/hud.gd:613
+#: interface/battle/hud.gd:614
 msgid "confirms"
 msgstr ""
 
@@ -3741,7 +3741,7 @@ msgstr ""
 msgid "gains"
 msgstr ""
 
-#: interface/battle/hud.gd:615 interface/pause/pause.gd:313 interface/pause/pause.gd:593
+#: interface/battle/hud.gd:616 interface/pause/pause.gd:313 interface/pause/pause.gd:593
 msgid "goes back"
 msgstr ""
 

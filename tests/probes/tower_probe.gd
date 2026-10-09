@@ -478,8 +478,8 @@ func _check_upstairs(world: Overworld, tower: Tower) -> void:
 			"the mirror offers a look: '%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
 	await _frames(2)
-	_expect(world.hud._news.text == "Nothing happens." and not hero.is_frozen(),
-			"and looking in it, nothing happens yet: '%s'" % world.hud._news.text)
+	_expect(world.hud._news.words() == "Nothing happens." and not hero.is_frozen(),
+			"and looking in it, nothing happens yet: '%s'" % world.hud._news.words())
 	save_data.inventory.currency = 100
 	await _stand(hero, merchant.global_position + Vector3(1.2, 0.0, 0.0))
 	_expect(world.hud.prompt_text().contains("Talk to"),

@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://interface/battle/turn_strip.gd" id="4_strip"]
 [ext_resource type="Script" path="res://interface/widgets/prompt_button.gd" id="5_prompt"]
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="6_line"]
+[ext_resource type="Script" path="res://interface/widgets/headline.gd" id="7_headline"]
 
 [sub_resource type="CanvasItemMaterial" id="Blend_premultiplied"]
 blend_mode = 4
@@ -107,6 +108,7 @@ theme_type_variation = &"Log"
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
 
 [node name="Lines" type="VBoxContainer" parent="Root/Log/Scroll"]
 unique_name_in_owner = true
@@ -143,7 +145,7 @@ mouse_filter = 2
 script = ExtResource("3_screen")
 board = NodePath("../../Board")
 
-[node name="Banner" type="Label" parent="Root"]
+[node name="Banner" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
 layout_mode = 1
@@ -151,12 +153,12 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -400.0
-offset_top = 184.0
+offset_top = 140.0
 offset_right = 400.0
-offset_bottom = 236.0
+offset_bottom = 200.0
+grow_horizontal = 2
 mouse_filter = 2
-theme_type_variation = &"Banner"
-horizontal_alignment = 1
+script = ExtResource("7_headline")
 
 [node name="Board" type="SubViewport" parent="."]
 unique_name_in_owner = true

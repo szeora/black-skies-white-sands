@@ -1,25 +1,24 @@
 extends Node
 
 # Takes screenshots of the interface for tests/look.sh, which runs it windowed (`SHOT_SIZE`
-# 1920x1080 shows it at the size it is laid out for). It starts a fresh journey with a few
-# recruits and things in the bag, walks into the world, and shoots in turn every view named in
-# `SHOT_LIST` (split by ";", all of them by default): the world's `hud` with a prompt up and two
-# notices of things taken; a conversation with a companion, on its first line (`talk`), on the
+# 1920x1080 shows it at the size it is laid out for). It starts a fresh journey with a few recruits
+# and things in the bag, walks into the world, and shoots in turn every view named in `SHOT_LIST`
+# (split by ";", all of them by default): the world's `hud` with a prompt up, two notices of things
+# taken and a line of news; a conversation with a companion, on its first line (`talk`), on the
 # Dreamer's answer (`reply`) and as the lift's small talk with the floor it passes named over it
-# (`ride`); the Tower's panels, each opened as the game opens it (`muster`, the party; `forge`,
-# the Tower's own; `berth`, the rest; `lift`, its floors; and the `healer`, the `smith` and the
+# (`ride`); the Tower's panels, each opened as the game opens it (`muster`, the party; `forge`, the
+# Tower's own; `berth`, the rest; `lift`, its floors; and the `healer`, the `smith` and the
 # `merchant` at their service); the pause `overlay`, and over it the question put before quitting
-# (`confirm`); the `party` page on the
-# Dreamer's profile, on that of a companion with a cognomen (`named`), on another `member`'s, and
-# its `deck`; the `inventory` and a `ring` someone wears; the `journal`; the `map`; the `system`
-# page; then a `battle` on an ally's turn, the same `loaded` (every unit carrying stacks and
-# Conditions, the acting ally's pools grown long) and with an action held (`aim`). Each is saved
-# as SHOTS/name.png and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to 3
-# Ultra, "keep" for the player's own; Low by default). Asked for `stars` (never by default), it
-# walks every portrait of the Party page and prints, for each, whether any star of their
-# constellation stands behind their model or its flat copy, and a map of the sky the models
-# leave open, which only a window can tell (a model is not drawn headless). The run deletes its
-# journey and quits.
+# (`confirm`); the `party` page on the Dreamer's profile, on that of a companion with a cognomen
+# (`named`), on another `member`'s, and its `deck`; the `inventory` and a `ring` someone wears; the
+# `journal`; the `map`; the `system` page; then a `battle` on an ally's turn, the same `loaded`
+# (every unit carrying stacks and Conditions, the acting ally's pools grown long), the same with
+# the turn's banner up (`banner`) and with an action held (`aim`). Each is saved as SHOTS/name.png
+# and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to 3 Ultra, "keep" for the
+# player's own; Low by default). Asked for `stars` (never by default), it walks every portrait of
+# the Party page and prints, for each, whether any star of their constellation stands behind their
+# model or its flat copy, and a map of the sky the models leave open, which only a window can tell
+# (a model is not drawn headless). The run deletes its journey and quits.
 
 # =================================================================================================
 # ELEMENTS
@@ -27,7 +26,7 @@ extends Node
 
 const VIEWS: Array[String] = ["hud", "talk", "reply", "ride", "muster", "forge", "berth", "lift",
 		"healer", "smith", "merchant", "overlay", "confirm", "party", "named", "member", "deck",
-		"inventory", "ring", "journal", "map", "system", "battle", "loaded", "aim"]
+		"inventory", "ring", "journal", "map", "system", "battle", "loaded", "banner", "aim"]
 const KEEPERS: Dictionary[String, Npc.Role] = {"healer": Npc.Role.HEALER,
 		"smith": Npc.Role.SMITH, "merchant": Npc.Role.MERCHANT}
 const TALKER: int = 1
@@ -98,7 +97,8 @@ func _shoot_pages() -> void:
 		world.hud.prompt(tr("Take %s and %d More") % [tr("Ring of Might"), 1])
 		world.hud.notice_item(load("res://items/library/ring_of_might.tres") as Article, 1)
 		world.hud.notice_item(load("res://items/library/life_potion.tres") as Article, 2)
-		await _shot("hud")
+		world.hud.announce(tr("%s joins you") % "Wyn")
+		await _shot_at_once("hud")
 		world.hud.prompt("")
 		world.set_process(true)
 	await _shoot_talk(run)
@@ -207,7 +207,8 @@ func _shoot_panels(run: SaveData) -> void:
 # Starts the battle scene on its own, waits for an ally's turn, and shoots it plain, loaded with
 # marks and long pools, and with an action held.
 func _shoot_battle() -> void:
-	if not (_wanted.has("battle") or _wanted.has("loaded") or _wanted.has("aim")):
+	if not (_wanted.has("battle") or _wanted.has("loaded") or _wanted.has("banner")
+			or _wanted.has("aim")):
 		return
 	GameState.save_data = null
 	GameState.battle_request = null
@@ -234,6 +235,9 @@ func _shoot_battle() -> void:
 	battle.hud.cards.refresh()
 	battle.hud.queue.show_order(unit, battle.cycle.queue())
 	await _shot("loaded")
+	if _wanted.has("banner"):
+		battle.hud.announce(tr("%s's Turn") % unit.title())
+		await _shot_at_once("banner")
 	if _wanted.has("aim"):
 		var press: InputEventAction = InputEventAction.new()
 		press.action = &"slot_1"
@@ -308,6 +312,18 @@ func _shot(view: String) -> void:
 		return
 	await _frames(SETTLE)
 	await get_tree().create_timer(SETTLE_TIME).timeout
+	await RenderingServer.frame_post_draw
+	var path: String = OS.get_environment("SHOTS").path_join(view + ".png")
+	get_viewport().get_texture().get_image().save_png(path)
+	print("SHOT %s: %s" % [view, path])
+	pass
+
+# Saves the screen under a view's name once what was just put up has faded in, without waiting
+# for the view to settle, for what stays up only a moment (the news, the turn's banner).
+func _shot_at_once(view: String) -> void:
+	if not _wanted.has(view):
+		return
+	await get_tree().create_timer(BattleHud.BANNER_FADE + 0.25).timeout
 	await RenderingServer.frame_post_draw
 	var path: String = OS.get_environment("SHOTS").path_join(view + ".png")
 	get_viewport().get_texture().get_image().save_png(path)

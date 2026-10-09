@@ -4,10 +4,10 @@ extends CanvasLayer
 # What stands over the world while the party walks it, and nothing that can wait for the pause
 # overlay (the Sora and the party are there, Roberto, October 2026): the prompt (the interact key
 # on its pill beside what it does, over a hairline that draws itself whenever the offer
-# changes), a line of news across the top, and the notices of what was just taken, one an
-# article, down the left under a small word and a rule of their own. Nothing of it stands in a
-# box: its words are outlined and its lines lie on a soft shadow (`Hairline.shadowed`), so they
-# read on the white sand.
+# changes), a line of news across the top over a rule as wide as it (Headline), and the notices
+# of what was just taken, one an article, down the left under a small word and a rule of their
+# own. Nothing of it stands in a box: its words are outlined and its lines lie on a soft shadow
+# (`Hairline.shadowed`), so they read on the white sand.
 
 # =================================================================================================
 # ELEMENTS
@@ -29,7 +29,7 @@ const NOTICE_PICTURE: float = 40.0
 @onready var taken_rule: Hairline = %Rule
 @onready var notices: VBoxContainer = %Notices
 
-var _news: Label = null
+var _news: Headline = null
 var _cue_text: String = ""
 
 # =================================================================================================
@@ -90,7 +90,7 @@ func notice_item(article: Article, many: int) -> void:
 
 # Shows a line of news across the top for a moment, such as someone joining the party.
 func announce(text: String) -> void:
-	_news.text = text
+	_news.say(text)
 	_news.modulate.a = 1.0
 	var fade: Tween = create_tween()
 	fade.tween_interval(NEWS_HOLD)
@@ -106,15 +106,12 @@ func announce(text: String) -> void:
 func _ready() -> void:
 	cue.hide()
 	PauseMenu.shown.connect(_on_pause_shown)
-	_news = Label.new()
+	_news = Headline.new()
 	_news.name = "News"
 	_news.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_news.offset_left = -480.0
 	_news.offset_right = 480.0
 	_news.offset_top = 96.0
-	_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_news.theme_type_variation = &"Banner"
 	_news.modulate.a = 0.0
 	cue.get_parent().add_child(_news)
 	pass
