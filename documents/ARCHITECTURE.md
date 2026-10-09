@@ -312,8 +312,10 @@ leaves out what the renderer cannot do (MetalFX anywhere but on Apple's Metal dr
 (`interface/settings/looks.gd`) builds one named picker an option from it, with the note of the
 one in hand written underneath; adding an option is a row in each table and the lines that apply
 it. **A screen that costs little may hold full quality** (`Settings.hold_full_quality()`, the
-title while it stands): the render resolution, the upscaling, the smoothing and the filtering are
-then drawn as Ultra has them, the player's own choices untouched and back in force as it goes.
+title while it stands): the picture is then drawn at the screen's own lines, with both smoothings
+together and the sharpest filtering (`Settings.FINEST`, each option's last choice), the player's
+own choices untouched and back in force as it goes. Ultra's own column is not it: Ultra draws
+1296 lines and scales them up, which any taller screen shows.
 
 | Option | Choices | Applied by |
 |---|---|---|
@@ -2916,8 +2918,9 @@ their neighbours, a sharp brink between a lit slip face and a shaded back) sinki
 long before the horizon. **Nothing stands in it**: no Character, no Tower. It is framed by where
 things fall on the screen (`frame()`: the horizon at `horizon_share` 0.42 of the height, the moons
 at `moon_at`), and the title lays everything over it against what it reports (`horizon_y()`,
-`moons_middle()`, `orbit_round()`). **The title always draws at Ultra** whatever the player chose
-(`Settings.hold_full_quality()`), the set costing little.
+`moons_middle()`, `orbit_round()`). **The title always draws at full quality** whatever the
+player chose (`Settings.hold_full_quality()`: the screen's own lines, the finest smoothing and
+filtering), the set costing little.
 
 "Black Skies" sits in white on the sky and "White Sands" in black on the sand, Cinzel Black at
 `0.105` of screen height, **placed by its ink, not its label box** (`_glyph_height()` reads a
@@ -2925,11 +2928,18 @@ capital's and a small capital's height off the `TextServer`): "White Sands" hang
 `GAP_RATIO` under the horizon, and "Black Skies" stands **as far over it as the small capitals of
 "White Sands" hang under it**, since those are most of its letters and the eye measures a word by
 them (Roberto found an even measure left the upper word looking the nearer). **At either end the
-horizon flows** (`%Flair`, `interface/screens/horizon_flair.gdshader`, after League of Legends'
-interface flair; Roberto refused a smoky melt that read as low resolution): toward the sides the
-line rolls in slow waves and unravels into crisp ribbons tapering as they stream outward, every
-shape a flat tone of the ground it came from, cut at the screen's own resolution, the middle left
-exactly as the set draws it. The drawn layer over the set is sparing: the circle round the moons
+horizon melds** (`%Flair`, `interface/screens/horizon_flair.gdshader`, after the painted smoke of
+Pyre's title card and League of Legends' interface; Roberto refused a smear of the screen, which
+read as low resolution, and then ribbons with a traced edge, which read as strange lines):
+toward the sides the sand lifts into the sky as mist and the sky sinks into the sand as shade,
+one field of smoke (noise warped twice through itself, carried outward) deciding how much of each
+point is sand, soft where it passes from one to the other and full of fine grain, with no line
+and no edge anywhere in it; the middle is left exactly as the set draws it. It runs on **the
+title's own clock** (`_flair_clock`, handed to the shader as `phase` every frame), which stands
+still while the interface does, the smoke holding as it is; and it is given **the very row the
+sand is drawn up to** (`TitleStage.horizon_y()`, the ground's far edge, made one level line
+across the view), since a horizon given a pixel off shows through the meld as a hairline. The
+drawn layer over the set is sparing: the circle round the moons
 through their tips (`%Orbit`), and now and then a star falling across the sky (`ShootingStars`,
 `interface/widgets/shooting_stars.gd`). The menu runs **one choice under the other** down the
 middle of the sand, Elden Ring's way, each a `ChoiceCentred` (the overlay's choice in the sand's
@@ -3414,9 +3424,9 @@ Every number here exists to be overwritten.
 | Experience per level | `100 × level`, capped at level 10; the second archetype at level 5 |
 | Gear value | 24 each |
 | Party / save slots / ring tiers | 4 / 3 / 5 |
-| Title set | The eye 30 m up, the horizon at 0.42 of the screen, the moons at (0.76, 0.17); dunes 3 m high and 26 m apart, crests wandering 9 m over 70 m, sinking into the flat from 360 m to 720 m |
+| Title set | The eye 30 m up, the horizon at 0.42 of the screen, the moons at (0.76, 0.17); dunes 3 m high and 26 m apart, crests wandering 9 m over 70 m, sinking into the flat from 200 m to 440 m (further out their crests fall closer than a few pixels and read as stripes) |
 | Title lettering | Cinzel Black at 0.105 of screen height; the capitals of White Sands 0.014 of it under the horizon, Black Skies as far over it as White Sands' small capitals hang under it |
-| Title flair | Toward the outer 0.4 of the width; the line rolling up to 0.16 of the height; ribbons 4.5 px at the horizon, tapering over 0.16 of the height into the sky and 0.12 into the sand |
+| Title flair | Toward the outer 0.4 of the width; the meld 0.15 of the height deep at the very edge, growing from nothing; the smoke carried outward about 25 px a second at 1080 lines; a meld under 5 px deep left out |
 
 ---
 

@@ -16,6 +16,7 @@ func _ready() -> void:
 	title.open_menu()
 	await _frames(2)
 	_check_title_view(title)
+	await _check_title_flow(title)
 	title._on_new()
 	await _frames(2)
 	await _check_new_game(title.new_game)
@@ -382,7 +383,7 @@ func _settle_scene() -> void:
 # key light, the sand and the eye; no Character, no Tower), the dunes near the eye and the sand
 # flat from where they end out to the horizon, whose line falls at its share of the screen; the
 # moons' light kept to the sky and the key light to the scene, neither casting a shadow; and the
-# drawing held at Ultra whatever the player chose, which itself stays as they chose it.
+# drawing held at its finest whatever the player chose, which itself stays as they chose it.
 func _check_title_set(title: Title) -> void:
 	var stage: TitleStage = title.stage
 	var kept: PackedStringArray = []
@@ -408,19 +409,22 @@ func _check_title_set(title: Title) -> void:
 			and stage.key.sky_mode == DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 			and not stage.key.shadow_enabled and not stage.moon.shadow_enabled,
 			"the moons' light kept to the sky, the key light to the scene, and no shadow cast")
-	var ultra: Dictionary = Graphics.preset(Graphics.Tier.ULTRA)
-	var held: bool = true
-	for key: StringName in [&"resolution", &"upscaling", &"filtering", &"smoothing"]:
-		held = held and Settings._option_now(key) == int(ultra.get(key, Settings.option(key)))
-	_expect(held, "the title drawn at Ultra whatever the player chose: render resolution %d, "
-			% Settings._option_now(&"resolution") + "theirs left at %d"
-			% Settings.option(&"resolution"))
+	var theirs: int = Settings.option(&"resolution")
+	var held: bool = Graphics.LINES[Settings._option_now(&"resolution")] == 0
+	for key: StringName in Settings.FINEST:
+		held = held and Settings._option_now(key) == Graphics.offered(key).size() - 1
+	Settings.fit_render_scale()
+	_expect(held and is_equal_approx(get_viewport().scaling_3d_scale, 1.0)
+			and Settings.option(&"resolution") == theirs,
+			"the title drawn at the screen's own lines, smoothed and filtered the finest, "
+			+ "whatever the player chose (theirs left at choice %d of Render Resolution)" % theirs)
 	pass
 
 # That the title is laid out as Roberto asked: "Black Skies" over the horizon and "White Sands"
 # under it, the upper word as far over the line as the small capitals of the lower hang under it;
 # the moons in the upper right; the constellation over the words; the menu one centred choice
-# under the other, down the middle; and the horizon flowing at its ends, the flair set to its line.
+# under the other, down the middle; and the horizon melding at its ends, the flair set to its
+# line.
 func _check_title_view(title: Title) -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var line_y: float = title._horizon_y()
@@ -450,7 +454,28 @@ func _check_title_view(title: Title) -> void:
 	var paint: ShaderMaterial = title.flair.material as ShaderMaterial
 	_expect(title.flair.visible and absf(float(paint.get_shader_parameter(&"horizon"))
 			- line_y / screen.y) < 0.001 and float(paint.get_shader_parameter(&"reach")) > 0.0,
-			"the horizon flowing at its ends, the flair set to its line")
+			"the horizon melding at its ends, the flair set to the very row the sand is drawn to")
+	pass
+
+# That the smoke at the horizon's ends runs on the title's own clock: carried along while the
+# title stands, held as it is while the interface is held still, and handed on to the shader.
+func _check_title_flow(title: Title) -> void:
+	var paint: ShaderMaterial = title.flair.material as ShaderMaterial
+	var was_still: bool = Widgets.still
+	Widgets.still = false
+	var before: float = title._flair_clock
+	await _frames(6)
+	var flowed: bool = title._flair_clock > before
+	Widgets.still = true
+	await _frames(2)
+	var held: float = title._flair_clock
+	await _frames(6)
+	var stood: bool = is_equal_approx(title._flair_clock, held)
+	Widgets.still = was_still
+	_expect(flowed and stood
+			and is_equal_approx(float(paint.get_shader_parameter(&"phase")), title._flair_clock),
+			"the horizon's smoke flows on the title's own clock, and holds as it is while the "
+			+ "interface is held still")
 	pass
 
 # Waits a number of frames.

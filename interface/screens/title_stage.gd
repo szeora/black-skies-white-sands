@@ -36,8 +36,8 @@ const DUNE_TURN: float = deg_to_rad(10.0)
 const CREST_WANDER: float = 9.0
 const WANDER_SPAN: float = 70.0
 const STATURE_SPAN: float = 110.0
-const DUNES_FADE: float = 360.0
-const DUNES_GONE: float = 720.0
+const DUNES_FADE: float = 150.0
+const DUNES_GONE: float = 360.0
 const PUSH_REACH: float = 48.0
 const PUSH_RISE: float = 4.0
 const NOISE_SEED: int = 11
@@ -99,10 +99,10 @@ func ground_at(x: float, z: float) -> float:
 			z / STATURE_SPAN)
 	return DUNE_HIGH * rise * stature * _profile((toward + bend) / DUNE_APART)
 
-# Where the horizon falls on the screen, in pixels from the top.
+# Where the horizon falls on the screen, in pixels from the top: the line the sand is drawn up
+# to, its far edge, which stands a little under where a sand without end would meet the sky.
 func horizon_y() -> float:
-	return camera.unproject_position(camera.global_position
-			+ Walker.flat(_gaze).normalized() * FAR_REACH).y
+	return camera.unproject_position(Walker.flat(_gaze).normalized() * FAR_REACH).y
 
 # Where the middle between the twin moons falls on the screen.
 func moons_middle() -> Vector2:
@@ -162,7 +162,8 @@ func _profile(wave: float) -> float:
 # Lays the ground as one fan of rows out from the eye, the rows spaced evenly in the angle they
 # are seen at (so as close on the screen near the horizon as at the foot of it), the far ones
 # flat to the horizon, each point at the sand's height there and turned as the points round it
-# run.
+# run. The last row runs straight across the view and not round the eye, so the sand's far edge
+# is one level line from side to side of the screen, which `horizon_y()` reports exactly.
 func _raise_ground() -> void:
 	_laid = true
 	var points: PackedVector3Array = PackedVector3Array()
@@ -175,6 +176,9 @@ func _raise_ground() -> void:
 			var turn: float = lerpf(-SPREAD, SPREAD, float(column) / float(COLUMNS - 1))
 			var x: float = sin(turn) * reach
 			var z: float = -cos(turn) * reach
+			if row == ROWS - 1:
+				x = tan(turn) * reach
+				z = -reach
 			points[row * COLUMNS + column] = Vector3(x, ground_at(x, z), z)
 	var normals: PackedVector3Array = PackedVector3Array()
 	normals.resize(ROWS * COLUMNS)

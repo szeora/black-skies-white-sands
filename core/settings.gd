@@ -24,6 +24,7 @@ const BUSES: Dictionary[StringName, StringName] = {
 
 const LANGUAGE_DEFAULT: String = "en"
 const RENDER_LEAST: float = 0.2
+const FINEST: Array[StringName] = [&"resolution", &"smoothing", &"filtering"]
 const NATIVE: float = 0.95
 const OLD_TOGGLES: Array[StringName] = [&"ambient_occlusion", &"bloom", &"haze", &"shadows",
 		&"brushwork", &"global_light", &"indirect_light", &"reflections"]
@@ -309,10 +310,11 @@ func apply_pacing() -> void:
 	Engine.max_fps = Graphics.CAPS[clampi(option(&"frame_cap"), 0, Graphics.CAPS.size() - 1)]
 	pass
 
-# Draws the 3D at the screen's own resolution, smoothed and filtered as Ultra draws it, whatever
-# the player chose, for as long as a screen that costs little and is looked at closely holds it
-# so (the title; Roberto, October 2026), and at the player's own choice again once it lets go.
-# The choice itself is never changed.
+# Draws the 3D at the screen's own resolution, smoothed and filtered the finest the options go
+# (`FINEST`), whatever the player chose, for as long as a screen that costs little and is looked
+# at closely holds it so (the title; Roberto, October 2026), and at the player's own choice
+# again once it lets go. The choice itself is never changed. Ultra's own column is not it:
+# Ultra draws 1296 lines and scales them up, which any taller screen shows.
 func hold_full_quality(on: bool) -> void:
 	_full_quality = on
 	fit_render_scale()
@@ -323,7 +325,7 @@ func hold_full_quality(on: bool) -> void:
 # costs what a 1080p one does; the interface keeps the screen's full resolution. A picture drawn
 # at the screen's own lines, or nearly, is not scaled at all. Edges are smoothed the way the
 # player chose (`Graphics.Smoothing`), and textures filtered as sharply as they asked; all of it
-# as Ultra has it while a screen holds full quality (`hold_full_quality()`). Nothing here works
+# at its finest while a screen holds full quality (`hold_full_quality()`). Nothing here works
 # over time: temporal antialiasing and the temporal upscalers treat every star as noise while
 # the camera turns, so the sky empties and slowly fills again when it stops.
 func fit_render_scale() -> void:
@@ -364,11 +366,13 @@ func smooth(view: Viewport) -> void:
 			view.msaa_3d = Viewport.MSAA_2X
 	pass
 
-# What one graphics option stands at for drawing now: the player's choice, or Ultra's while a
-# screen holds full quality.
+# What one graphics option stands at for drawing now: the player's choice, or the last and
+# finest it offers while a screen holds full quality (the screen's own lines, both smoothings
+# together, the sharpest filtering).
 func _option_now(key: StringName) -> int:
-	return Graphics.preset(Graphics.Tier.ULTRA).get(key, option(key)) if _full_quality \
-			else option(key)
+	if _full_quality and FINEST.has(key):
+		return Graphics.offered(key).size() - 1
+	return option(key)
 
 # =================================================================================================
 # BINDINGS

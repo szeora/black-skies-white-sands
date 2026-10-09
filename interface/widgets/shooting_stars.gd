@@ -55,8 +55,12 @@ func _ready() -> void:
 	_wait = _dice.randf_range(GAP_LEAST * 0.5, GAP_MOST * 0.5)
 	pass
 
-# Counts down to the next star, then runs it.
+# Counts down to the next star, then runs it; one caught falling as the interface is held still
+# is put out, so none hangs in the sky.
 func _process(delta: float) -> void:
+	if Widgets.still and _age >= 0.0:
+		_age = -1.0
+		queue_redraw()
 	if Widgets.still or field.size.x <= 0.0 or not is_visible_in_tree():
 		return
 	if _age < 0.0:

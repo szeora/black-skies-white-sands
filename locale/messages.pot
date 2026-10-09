@@ -65,7 +65,7 @@ msgstr ""
 msgid "%d saves"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:163
+#: interface/widgets/character_profile.gd:143
 msgid "%d to take"
 msgstr ""
 
@@ -441,7 +441,7 @@ msgstr ""
 msgid "Antialiasing"
 msgstr ""
 
-#: interface/panels/new_game.tscn:126
+#: interface/panels/new_game.tscn:125
 msgid "Any class can follow any archetype."
 msgstr ""
 
@@ -457,7 +457,7 @@ msgstr ""
 msgid "Arcanist"
 msgstr ""
 
-#: interface/panels/new_game.gd:306 interface/panels/new_game.tscn:117
+#: interface/panels/new_game.gd:306 interface/panels/new_game.tscn:116
 msgid "Archetype"
 msgstr ""
 
@@ -505,7 +505,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:82 interface/panels/new_game.gd:171 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:327
+#: core/settings.gd:83 interface/panels/new_game.gd:171 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:327
 msgid "Back"
 msgstr ""
 
@@ -529,35 +529,35 @@ msgstr ""
 msgid "Barriers against blows: each takes three quarters off one blow and is spent by it. Whole again every fight."
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Battle: Cancel"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Battle: Confirm"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Battle: Empower"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Battle: End Turn"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Battle: First Entry"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Battle: Fourth Entry"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Battle: Second Entry"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Battle: Third Entry"
 msgstr ""
 
@@ -621,7 +621,7 @@ msgstr ""
 msgid "Blows the last harmful stack off every ally and lays them all on the target."
 msgstr ""
 
-#: interface/panels/new_game.tscn:82
+#: interface/panels/new_game.tscn:81
 msgid "Body"
 msgstr ""
 
@@ -781,7 +781,7 @@ msgstr ""
 msgid "Chill"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Choose"
 msgstr ""
 
@@ -793,11 +793,11 @@ msgstr ""
 msgid "Choose an item on the left"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Circle"
 msgstr ""
 
-#: interface/panels/new_game.gd:302 interface/panels/new_game.tscn:97
+#: interface/panels/new_game.gd:302 interface/panels/new_game.tscn:96
 msgid "Class"
 msgstr ""
 
@@ -849,7 +849,7 @@ msgstr ""
 msgid "Consumables"
 msgstr ""
 
-#: interface/screens/result.gd:168 interface/screens/title.gd:308
+#: interface/screens/result.gd:168 interface/screens/title.gd:319
 msgid "Continue"
 msgstr ""
 
@@ -869,7 +869,7 @@ msgstr ""
 msgid "Could not load %s (%s). The Output panel says why."
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Cross"
 msgstr ""
 
@@ -917,7 +917,7 @@ msgstr ""
 msgid "Darkens creases and the places where things meet."
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Dash, Hold to Run"
 msgstr ""
 
@@ -1061,7 +1061,7 @@ msgstr ""
 msgid "Detonate"
 msgstr ""
 
-#: core/settings.gd:32
+#: core/settings.gd:33
 msgid "Deuteranopia (green-weak)"
 msgstr ""
 
@@ -1069,7 +1069,7 @@ msgstr ""
 msgid "Dexterity"
 msgstr ""
 
-#: interface/panels/new_game.tscn:148 interface/pause/tabs/journal.gd:35
+#: interface/panels/new_game.tscn:147 interface/pause/tabs/journal.gd:35
 msgid "Difficulty"
 msgstr ""
 
@@ -1189,7 +1189,7 @@ msgstr ""
 msgid "Entanglement"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:32
 msgid "Essence"
 msgstr ""
 
@@ -1265,7 +1265,7 @@ msgstr ""
 msgid "Eviscerate"
 msgstr ""
 
-#: interface/screens/title.gd:313
+#: interface/screens/title.gd:324
 msgid "Exit"
 msgstr ""
 
@@ -1413,7 +1413,7 @@ msgstr ""
 msgid "Ground Floor"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:32
 msgid "Guard"
 msgstr ""
 
@@ -1589,11 +1589,11 @@ msgstr ""
 msgid "Intellect"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Interact"
 msgstr ""
 
-#: interface/panels/new_game.tscn:171
+#: interface/panels/new_game.tscn:170
 msgid "Into the Desert"
 msgstr ""
 
@@ -1685,7 +1685,7 @@ msgstr ""
 msgid "Jul"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Jump"
 msgstr ""
 
@@ -1757,7 +1757,7 @@ msgstr ""
 msgid "Leviathan"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:32
 msgid "Life"
 msgstr ""
 
@@ -1789,7 +1789,7 @@ msgstr ""
 msgid "Load"
 msgstr ""
 
-#: interface/screens/title.gd:311
+#: interface/screens/title.gd:322
 msgid "Load Game"
 msgstr ""
 
@@ -1849,7 +1849,7 @@ msgstr ""
 msgid "Malice"
 msgstr ""
 
-#: core/settings.gd:82 interface/pause/tabs/map.tscn:27
+#: core/settings.gd:83 interface/pause/tabs/map.tscn:27
 msgid "Map"
 msgstr ""
 
@@ -1961,7 +1961,7 @@ msgstr ""
 msgid "Mount %d / %d"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Mount or Change Shape"
 msgstr ""
 
@@ -1977,7 +1977,7 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:447
+#: core/settings.gd:451
 msgid "Mouse %d"
 msgstr ""
 
@@ -1997,7 +1997,7 @@ msgstr ""
 msgid "Naeve"
 msgstr ""
 
-#: interface/panels/new_game.tscn:64
+#: interface/panels/new_game.tscn:63
 msgid "Name"
 msgstr ""
 
@@ -2013,7 +2013,7 @@ msgstr ""
 msgid "Neither are the Nightmares."
 msgstr ""
 
-#: interface/panels/new_game.tscn:35 interface/screens/title.gd:309
+#: interface/panels/new_game.tscn:34 interface/screens/title.gd:320
 msgid "New Game"
 msgstr ""
 
@@ -2021,11 +2021,11 @@ msgstr ""
 msgid "New Save"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Next Ally or Tab"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Next Pocket"
 msgstr ""
 
@@ -2145,7 +2145,7 @@ msgstr ""
 msgid "Open Palm"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Options"
 msgstr ""
 
@@ -2173,19 +2173,19 @@ msgstr ""
 msgid "Pact"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Pad Down"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Pad Left"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Pad Right"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Pad Up"
 msgstr ""
 
@@ -2225,7 +2225,7 @@ msgstr ""
 msgid "Passives"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Pause"
 msgstr ""
 
@@ -2521,7 +2521,7 @@ msgstr ""
 msgid "Poison"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:32
 msgid "Power"
 msgstr ""
 
@@ -2541,11 +2541,11 @@ msgstr ""
 msgid "Press any button to start"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Previous Ally or Tab"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Previous Pocket"
 msgstr ""
 
@@ -2553,7 +2553,7 @@ msgstr ""
 msgid "Prism"
 msgstr ""
 
-#: core/settings.gd:32
+#: core/settings.gd:33
 msgid "Protanopia (red-weak)"
 msgstr ""
 
@@ -2581,11 +2581,11 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Quick Load"
 msgstr ""
 
-#: core/save_entry.gd:16 core/settings.gd:82
+#: core/save_entry.gd:16 core/settings.gd:83
 msgid "Quick Save"
 msgstr ""
 
@@ -2833,7 +2833,7 @@ msgstr ""
 msgid "Scales"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:182
+#: interface/widgets/character_profile.gd:162
 msgid "Scars"
 msgstr ""
 
@@ -2881,7 +2881,7 @@ msgstr ""
 msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, laying 1 Blood with every bite, and the target deals a quarter less to anyone but you."
 msgstr ""
 
-#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:312
+#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:323
 msgid "Settings"
 msgstr ""
 
@@ -2893,7 +2893,7 @@ msgstr ""
 msgid "Shadows"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Share"
 msgstr ""
 
@@ -2989,7 +2989,7 @@ msgstr ""
 msgid "Spoils"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Square"
 msgstr ""
 
@@ -3137,7 +3137,7 @@ msgstr ""
 msgid "Texture Filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:364 interface/screens/title.gd:335
+#: interface/saves/save_browser.gd:364 interface/screens/title.gd:346
 msgid "That save could not be read."
 msgstr ""
 
@@ -3333,7 +3333,7 @@ msgstr ""
 msgid "Toriad"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Touchpad"
 msgstr ""
 
@@ -3349,7 +3349,7 @@ msgstr ""
 msgid "Tower level %d\n%d Sora held\n%d Sora to raise it"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:181
+#: interface/widgets/character_profile.gd:161
 msgid "Traits"
 msgstr ""
 
@@ -3365,7 +3365,7 @@ msgstr ""
 msgid "Tremor"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Triangle"
 msgstr ""
 
@@ -3377,7 +3377,7 @@ msgstr ""
 msgid "Trilinear"
 msgstr ""
 
-#: core/settings.gd:32
+#: core/settings.gd:33
 msgid "Tritanopia (blue-weak)"
 msgstr ""
 
@@ -3393,7 +3393,7 @@ msgstr ""
 msgid "Twilight"
 msgstr ""
 
-#: core/settings.gd:32
+#: core/settings.gd:33
 msgid "Typical"
 msgstr ""
 
@@ -3473,7 +3473,7 @@ msgstr ""
 msgid "Vampirism"
 msgstr ""
 
-#: characters/character.gd:34 characters/roster/dreamer.tres:15
+#: characters/character.gd:33 characters/roster/dreamer.tres:15
 msgid "Vanquisher of the Night"
 msgstr ""
 
@@ -3513,19 +3513,19 @@ msgstr ""
 msgid "Waits for the screen before showing a frame, so none is torn."
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Walk Down"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Walk Left"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Walk Right"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Walk Up"
 msgstr ""
 
@@ -3665,7 +3665,7 @@ msgstr ""
 msgid "Young Gryffin"
 msgstr ""
 
-#: interface/panels/new_game.tscn:72
+#: interface/panels/new_game.tscn:71
 msgid "Your Name"
 msgstr ""
 
@@ -3741,11 +3741,11 @@ msgstr ""
 msgid "nobody"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:182
+#: interface/widgets/character_profile.gd:162
 msgid "none"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:181
+#: interface/widgets/character_profile.gd:161
 msgid "none yet"
 msgstr ""
 
@@ -3793,7 +3793,7 @@ msgstr ""
 msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:443
+#: core/settings.gd:447
 msgid "unbound"
 msgstr ""
 

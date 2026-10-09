@@ -5,7 +5,7 @@ extends Node3D
 # 2026), always drawn at full quality whatever the player's graphics, since it costs little
 # (Settings.hold_full_quality()): a black sky with a breath of purple over white sand, nothing
 # standing in it, the dunes running evenly away, the twin moons in the sky and a clean,
-# straight horizon between, where sky and sand flow into each other at either end (`%Flair`,
+# straight horizon between, where sky and sand meld into each other at either end (`%Flair`,
 # horizon_flair.gdshader). "Black Skies" stands in white on the sky and "White Sands" in black on
 # the sand, each as far from the horizon to the eye as the other (`_lay_out()`); the menu runs
 # down the middle under them, one choice under the other as Elden Ring lays its own out, each as
@@ -42,6 +42,7 @@ const SKY_INK: Color = Color(1.0, 1.0, 1.0)
 const SAND_INK: Color = Palette.INK
 const SIGN_CLEAR: float = 24.0
 const FLAIR_REACH: float = 0.4
+const FLAIR_SPEED: float = 0.04
 
 # -------------------------------------------------------------------------------------------------
 
@@ -62,6 +63,7 @@ const FLAIR_REACH: float = 0.4
 
 var _moment: Moment = Moment.WAITING
 var _sign_foot: float = 0.0
+var _flair_clock: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -121,6 +123,14 @@ func _ready() -> void:
 # Gives the drawing back to the player's own graphics as the title goes.
 func _exit_tree() -> void:
 	Settings.hold_full_quality(false)
+	pass
+
+# Carries the horizon's flair along on a clock of the title's own, which stands still while the
+# interface does (Widgets.still), the smoke holding as it was.
+func _process(delta: float) -> void:
+	if not Widgets.still:
+		_flair_clock += delta * FLAIR_SPEED
+	(flair.material as ShaderMaterial).set_shader_parameter(&"phase", _flair_clock)
 	pass
 
 # Any key past the prompt opens the menu; cancel backs out of the saves and the new game page.
@@ -183,7 +193,8 @@ func _lay_out() -> void:
 	pass
 
 # Lays what is drawn over the set where its parts fall on the screen: the circle round the moons,
-# the sky the falling stars cross, and the horizon whose ends flow.
+# the sky the falling stars cross, and the horizon whose ends meld (the very row the sand is
+# drawn up to, which the flair must be given exactly).
 func _lay_lines(screen: Vector2, line_y: float) -> void:
 	var paint: ShaderMaterial = flair.material as ShaderMaterial
 	var middle: Vector2 = stage.moons_middle()
@@ -193,7 +204,6 @@ func _lay_lines(screen: Vector2, line_y: float) -> void:
 	stars.field = Rect2(0.0, 0.0, screen.x, maxf(line_y - screen.y * GAP_RATIO * 4.0, 0.0))
 	paint.set_shader_parameter(&"horizon", line_y / screen.y)
 	paint.set_shader_parameter(&"reach", FLAIR_REACH)
-	paint.set_shader_parameter(&"still", Widgets.still)
 	pass
 
 # Lays the menu down the middle under the words, every choice as wide as the others.
