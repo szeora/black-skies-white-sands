@@ -9,13 +9,16 @@ extends RefCounted
 # text on them is moonlight or ink, and colour itself is kept for what means something. The
 # frame carries none, so the colours authored on the data (the attributes, the elements, the
 # Conditions, the classes) are the only colours a player reads. SkinMaker builds both themes
-# from these; change one here and run it again (documents/ARCHITECTURE.md, §17).
+# from these; change one here and run it again (documents/ARCHITECTURE.md, §17). `GLARE` is the
+# sand at its whitest, as the title's set shows it under the moons: the light behind words that
+# stand on that sand itself (WordGlow), where the interface's own sand would show as a stain.
 
 const SKY: Color = Color(0.03, 0.02, 0.05)
 const HORIZON: Color = Color(0.1, 0.07, 0.17)
 const NIGHT: Color = Color(0.08, 0.07, 0.12)
 const NIGHT_LIFTED: Color = Color(0.13, 0.11, 0.19)
 const SAND: Color = Color(0.92, 0.91, 0.92)
+const GLARE: Color = Color(1.0, 1.0, 1.0)
 const DUNE: Color = Color(0.84, 0.83, 0.85)
 const MOON: Color = Color(0.94, 0.95, 1.0)
 const INK: Color = Color(0.04, 0.04, 0.06)

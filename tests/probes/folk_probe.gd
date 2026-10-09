@@ -606,6 +606,18 @@ func _check_title_focus(title: Title) -> void:
 			"the menu built anew keeps the keeper of its focus, which gives a lost focus back "
 			+ "to the choice that had it: %s" % choices[1].text)
 	choices[0].grab_focus()
+	await _frames(2)
+	var lit: int = 0
+	var behind: bool = true
+	for pip: Button in choices:
+		var glow: WordGlow = pip.get_node_or_null(^"Glow") as WordGlow
+		behind = behind and glow != null and glow.show_behind_parent \
+				and glow.size.is_equal_approx(pip.size) and glow.glowing() != pip.has_focus()
+		lit += 1 if glow != null and glow.glowing() else 0
+	var ink: Color = choices[1].get_node(^"Glow").get_theme_color(&"glow", &"WordGlow")
+	_expect(behind and lit == choices.size() - 1 and ink.a > 0.5 and ink.r > 0.99,
+			"every choice at rest has a soft light behind its words, in the sand's own light, "
+			+ "and the one in focus has none: %d of %d" % [lit, choices.size()])
 	pass
 
 # That the smoke at the horizon's ends runs on the title's own clock: carried along while the

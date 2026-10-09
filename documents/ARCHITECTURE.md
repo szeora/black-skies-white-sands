@@ -2746,6 +2746,16 @@ reusable, none of them a picture anyone painted:
   (Roberto, October 2026: no dark part of a disc behind it, and thinner than the first ones;
   the moons are the story's Gods, and a crescent with stars between its horns is not a thing
   this world's sky could hold).
+- **A soft light behind words that stand on the world itself** (`WordGlow`,
+  `interface/widgets/word_glow.gd`, `WordGlow.behind()` a button; its ink the theme's
+  `WordGlow.glow`): the title's choices, ink on sand that the dunes' shade runs across
+  (Roberto, October 2026: words alone on the sand were not marked out enough; a glow or a
+  blurred shadow). It is the words' own shape grown outward and fading with no edge, so the
+  shade thins out as it nears each letter and the word stands in a clearing of its ground's own
+  light; no box, no band, and nothing while the button is in focus, which stands on its plate.
+  The light is the ground's own at its brightest (`Kit.light`: on the sand `Palette.GLARE`, the
+  white the title's set shows, since the interface's own sand is greyer and would stain it; on
+  the sky its dark). A soft shadow under the words was tried beside it and muddied the letters.
 - **Type that does more**: `Numeral` (the slab's figures at 72, for a page's one large number: a
   Character's level), `Count` (figures at 32) and `Kicker` (the slab in capitals, letterspaced 3,
   in the second ink: the small word that names what stands beside or under it). A Character's
@@ -2772,8 +2782,9 @@ reusable, none of them a picture anyone painted:
 What this pass deliberately left out, each for a stated reason: gradient-filled surfaces and cut
 corners (Roberto refused both in-engine on 2 October); corner brackets, tick rulers round
 everything and rotated squares (the stock shapes of science-fiction and fantasy interfaces);
-gold; glows; texture laid over surfaces; an invented script (it would decide something about the
-world, which is his). The colour rule is unchanged: the frame carries none, and the only colour
+gold; glows (Roberto has since asked for two, and those stand: the moons' while the game loads
+and the light behind the title's choices); texture laid over surfaces; an invented script (it
+would decide something about the world, which is his). The colour rule is unchanged: the frame carries none, and the only colour
 this layer adds is a Character's own on the first star of their constellation.
 
 **The shared parts** (`interface/widgets/`): `Pips` counts in shapes, filled and hollow, in the ink
@@ -2975,7 +2986,8 @@ middle of the sand, Elden Ring's way, each a `ChoiceCentred` (the overlay's choi
 inks: words alone, the one in focus on a slanted plate of the sky with the twin moons at its head,
 its words in the very middle): Continue (the newest save of any journey), New Game, Load Game (the
 save browser over the view, the lettering hidden), Settings, Exit, the first in focus; the menu
-is built anew each time it is shown and **keeps the keeper of its focus through that**
+is built anew each time it is shown, **every resting choice with a soft light behind its
+words** (`WordGlow`, the drawn layer above), and **keeps the keeper of its focus through that**
 (`_wipe()` frees its buttons alone, `_choices()` are those buttons: the keeper stands among the
 menu's children, and a plain clearing freed it with them). **One
 star falls on the title, once, and becomes the Dreamer's** (Roberto, October 2026: one falling
@@ -3748,8 +3760,10 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   still; the dunes counted evenly near the eye and wider and wider beyond, never folding back,
   each still seen over its share of the eye's height, painted only where the raised have sunk
   and not at the horizon, the ground handing the sand's shader what it needs; the horizon
-  falling between two rows of pixels at four window sizes and the flair given that very row; the menu built anew keeping the keeper of its focus, which gives a lost
-  focus back; nothing in the sky over the words until a button is pressed, then one star falling to
+  falling between two rows of pixels at four window sizes and the flair given that very row;
+  the menu built anew keeping the keeper of its focus, which gives a lost focus back, and every
+  choice at rest with a glow behind its words in the sand's own light, the one in focus without;
+  nothing in the sky over the words until a button is pressed, then one star falling to
   where the Dreamer's own star stands (the authored Dreamer's with no save), the constellation
   held back until it lands and unravelling from it, whole and with nothing falling when the menu
   is opened again or the interface is held still; that constellation clear of the words and of
@@ -3969,7 +3983,7 @@ interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_
              silhouette.gdshader
              widgets/ (Pips, PoolLine, Badge, MarkLine, PromptButton, KeyCap, Hairline,
                       ProgressLine, SkyChart, SideLabel, FitLine, TwinMoons, SectionHead,
-                      FallingStar, CharacterProfile, RulesText)  marks/ (the theme's SVG
+                      FallingStar, WordGlow, CharacterProfile, RulesText)  marks/ (the theme's SVG
                       shapes)
              battle/      hud.gd/.tscn  turn_strip.gd  command_screen.gd  menu_entry.gd
                           action_card.gd  party_cards.gd  glossary.gd  target_mark.gd

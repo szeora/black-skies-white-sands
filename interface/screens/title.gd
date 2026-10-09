@@ -452,7 +452,8 @@ func _wipe(nest: Control) -> void:
 			old.queue_free()
 	pass
 
-# One choice of the menu, wired to what it does.
+# One choice of the menu, wired to what it does, a soft light behind its words while it rests
+# (WordGlow), since it stands on the sand with nothing under it.
 func _pip(nest: Control, text: String, hit: Callable) -> Button:
 	var pip: Button = Button.new()
 	pip.text = text
@@ -460,4 +461,5 @@ func _pip(nest: Control, text: String, hit: Callable) -> Button:
 	pip.theme_type_variation = &"ChoiceCentred"
 	pip.pressed.connect(hit)
 	nest.add_child(pip)
+	WordGlow.behind(pip)
 	return pip
