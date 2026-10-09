@@ -6,8 +6,9 @@ extends Node3D
 # (Settings.hold_full_quality()): a black sky with a breath of purple over white sand, nothing
 # standing in it, the dunes running evenly away, the twin moons in the sky and a clean,
 # straight horizon between, where sky and sand meld into each other at either end (`%Flair`,
-# horizon_flair.gdshader). "Black Skies" stands in white on the sky and "White Sands" in black on
-# the sand, each as far from the horizon to the eye as the other (`_lay_out()`); the menu runs
+# horizon_flair.gdshader). "BLACK SKIES" stands in white on the sky and "WHITE SANDS" in black on
+# the sand, all in capitals, each as far from the horizon as the other and both one width
+# (`_lay_out()`); the menu runs
 # down the middle under them, one choice under the other as Elden Ring lays its own out, each as
 # the pause overlay's are but in the sand's inks and centred (words alone, and the one in focus
 # on a plate of the sky with the twin moons at its head).
@@ -31,7 +32,6 @@ const FACE: FontFile = preload("res://assets/fonts/Cinzel-Black.otf")
 const TITLE_RATIO: float = 0.105
 const GAP_RATIO: float = 0.014
 const CAP_GLYPH: String = "H"
-const SMALL_GLYPH: String = "x"
 const MENU_GAP: float = 0.06
 const MENU_WIDE: float = 0.22
 const CHOICE_HIGH: float = 52.0
@@ -160,11 +160,10 @@ func _horizon_y() -> float:
 	return stage.horizon_y()
 
 # Sizes and places every part of the title against the window and the set: the words split at the
-# horizon, "White Sands" hanging with its capitals `gap` under it and "Black Skies" standing as far
-# over it as the small capitals of "White Sands" hang under it, since those are most of its
-# letters and the eye measures a word by them (Roberto found an even measure left "Black Skies"
-# the nearer, October 2026); the lines drawn over the set, the menu, the prompt, the notice and
-# the constellation.
+# horizon, both in capitals so every letter is one height (Roberto, October 2026), "BLACK SKIES"
+# standing on a baseline `gap` over it and "WHITE SANDS" hanging with its capitals `gap` under
+# it, and the narrower of the two set a little wider apart so both are one width; the lines
+# drawn over the set, the menu, the prompt, the notice and the constellation.
 func _lay_out() -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var line_y: float = _horizon_y()
@@ -173,21 +172,21 @@ func _lay_out() -> void:
 	var rise: float = FACE.get_ascent(huge)
 	var line: float = FACE.get_height(huge)
 	var cap: float = _glyph_height(huge, CAP_GLYPH)
-	var lift: float = gap + cap - _glyph_height(huge, SMALL_GLYPH)
+	var wide: float = maxf(_word_wide(upper, huge), _word_wide(lower, huge))
 	upper.add_theme_constant_override(&"line_spacing", 0)
 	lower.add_theme_constant_override(&"line_spacing", 0)
-	_ink(upper, huge, SKY_INK)
 	upper.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_band(upper, line_y - lift - rise, line_y - lift - rise + line)
-	_ink(lower, huge, SAND_INK)
+	_band(upper, line_y - gap - rise, line_y - gap - rise + line)
+	upper.offset_left = float(_ink(upper, huge, SKY_INK, wide))
 	lower.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_band(lower, line_y + gap + cap - rise, line_y + gap + cap - rise + line)
+	lower.offset_left = float(_ink(lower, huge, SAND_INK, wide))
 	_lay_lines(screen, line_y)
 	var below: float = line_y + gap + cap + screen.y * MENU_GAP
 	_lay_menu(screen, below)
 	_centre_at(prompt, below + screen.y * PROMPT_DROP)
 	_band(notice, below + _menu_high() + 12.0, below + _menu_high() + 12.0)
-	_sign_foot = line_y - lift - cap - SIGN_CLEAR
+	_sign_foot = line_y - gap - cap - SIGN_CLEAR
 	_seat_sign()
 	pass
 
@@ -230,8 +229,8 @@ func _seat_sign() -> void:
 	sky_sign.queue_redraw()
 	pass
 
-# How high a letter of the title face stands over its baseline at a size (a capital's height, or a
-# small capital's), measured off the font rather than guessed.
+# How high a letter of the title face stands over its baseline at a size (a capital's height),
+# measured off the font rather than guessed.
 func _glyph_height(size: int, letter: String) -> float:
 	var server: TextServer = TextServerManager.get_primary_interface()
 	var rid: RID = FACE.get_rids()[0]
@@ -278,13 +277,26 @@ func _place(part: Control, rect: Rect2) -> void:
 	part.offset_bottom = rect.end.y
 	pass
 
-# Paints a title word in its face at a size and colour (Roberto's lettering, set by hand).
-func _ink(part: Label, size: int, tint: Color) -> void:
-	part.add_theme_font_override(&"font", FACE)
+# How wide a title word runs in capitals in its face at a size, its letters as the face sets them.
+func _word_wide(part: Label, size: int) -> float:
+	return FACE.get_string_size(part.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
+
+# Paints a title word in capitals in its face at a size and colour (Roberto's lettering, set by
+# hand), its letters set so much further apart that it runs as wide as `wide`, and says how far
+# apart that is: the face adds it after the last letter too, so the word's band is begun that
+# much later to keep the letters in the middle.
+func _ink(part: Label, size: int, tint: Color, wide: float) -> int:
+	var words: String = part.text.to_upper()
+	var spread: FontVariation = FontVariation.new()
+	spread.base_font = FACE
+	spread.spacing_glyph = roundi((wide - _word_wide(part, size))
+			/ float(maxi(words.length() - 1, 1)))
+	part.uppercase = true
+	part.add_theme_font_override(&"font", spread)
 	part.add_theme_font_size_override(&"font_size", size)
 	part.add_theme_color_override(&"font_color", tint)
 	part.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pass
+	return spread.spacing_glyph
 
 # -------------------------------------------------------------------------------------------------
 

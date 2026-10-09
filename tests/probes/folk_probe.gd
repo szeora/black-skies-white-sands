@@ -420,8 +420,8 @@ func _check_title_set(title: Title) -> void:
 			+ "whatever the player chose (theirs left at choice %d of Render Resolution)" % theirs)
 	pass
 
-# That the title is laid out as Roberto asked: "Black Skies" over the horizon and "White Sands"
-# under it, the upper word as far over the line as the small capitals of the lower hang under it;
+# That the title is laid out as Roberto asked: "BLACK SKIES" over the horizon and "WHITE SANDS"
+# under it, both in capitals, each as far from the line as the other and both one width;
 # the moons in the upper right; the constellation over the words; the menu one centred choice
 # under the other, down the middle; and the horizon melding at its ends, the flair set to its
 # line.
@@ -431,13 +431,17 @@ func _check_title_view(title: Title) -> void:
 	var size: int = title.upper.get_theme_font_size(&"font_size")
 	var rise: float = Title.FACE.get_ascent(size)
 	var cap: float = title._glyph_height(size, Title.CAP_GLYPH)
-	var small: float = title._glyph_height(size, Title.SMALL_GLYPH)
 	var over: float = line_y - title.upper.get_global_rect().position.y - rise
 	var under: float = title.lower.get_global_rect().position.y + rise - cap - line_y
-	_expect(under > 0.0 and absf(over - under - (cap - small)) < 1.0,
-			"Black Skies %.1f px over the horizon, the capitals of White Sands %.1f px under it "
-			% [over, under] + "and its small capitals %.1f px, the two even to the eye"
-			% (under + cap - small))
+	var wides: Array[float] = []
+	for word: Label in [title.upper, title.lower]:
+		wides.append(word.get_theme_font(&"font").get_string_size(word.text.to_upper(),
+				HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x)
+	_expect(title.upper.uppercase and title.lower.uppercase and under > 0.0
+			and absf(over - under) < 1.0 and absf(wides[0] - wides[1]) <= 12.0,
+			"BLACK SKIES and WHITE SANDS in capitals, %.1f px over the horizon and %.1f px "
+			% [over, under] + "under it, and one width: %d and %d px"
+			% [roundi(wides[0]), roundi(wides[1])])
 	var moon: Vector2 = title.stage.moons_middle()
 	_expect(moon.x > screen.x * 0.6 and moon.y < screen.y * 0.3,
 			"the moons in the upper right: %s" % (moon / screen))

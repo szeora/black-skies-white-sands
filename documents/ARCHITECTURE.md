@@ -2922,12 +2922,12 @@ at `moon_at`), and the title lays everything over it against what it reports (`h
 player chose (`Settings.hold_full_quality()`: the screen's own lines, the finest smoothing and
 filtering), the set costing little.
 
-"Black Skies" sits in white on the sky and "White Sands" in black on the sand, Cinzel Black at
-`0.105` of screen height, **placed by its ink, not its label box** (`_glyph_height()` reads a
-capital's and a small capital's height off the `TextServer`): "White Sands" hangs its capitals
-`GAP_RATIO` under the horizon, and "Black Skies" stands **as far over it as the small capitals of
-"White Sands" hang under it**, since those are most of its letters and the eye measures a word by
-them (Roberto found an even measure left the upper word looking the nearer). **At either end the
+"BLACK SKIES" sits in white on the sky and "WHITE SANDS" in black on the sand, **all in
+capitals** so every letter is one height (Roberto, October 2026), Cinzel Black at `0.105` of
+screen height, **placed by its ink, not its label box** (`_glyph_height()` reads a capital's
+height off the `TextServer`): the upper word stands on a baseline `GAP_RATIO` over the horizon and
+the lower hangs its capitals the same way under it, and **the narrower of the two is set a little
+wider apart so both run one width** (`_ink()`, a `FontVariation`'s `spacing_glyph`). **At either end the
 horizon melds** (`%Flair`, `interface/screens/horizon_flair.gdshader`, after the painted smoke of
 Pyre's title card and League of Legends' interface; Roberto refused a smear of the screen, which
 read as low resolution, and then ribbons with a traced edge, which read as strange lines):
@@ -3426,7 +3426,7 @@ Every number here exists to be overwritten.
 | Gear value | 24 each |
 | Party / save slots / ring tiers | 4 / 3 / 5 |
 | Title set | The eye 30 m up, the horizon at 0.42 of the screen, the moons at (0.76, 0.17); dunes 3 m high and 26 m apart, crests wandering 9 m over 70 m, sinking into the flat from 200 m to 440 m (further out their crests fall closer than a few pixels and read as stripes) |
-| Title lettering | Cinzel Black at 0.105 of screen height; the capitals of White Sands 0.014 of it under the horizon, Black Skies as far over it as White Sands' small capitals hang under it |
+| Title lettering | Cinzel Black capitals at 0.105 of screen height, 0.014 of it either side of the horizon, the narrower word spaced out to the width of the wider |
 | Title flair | Toward the outer 0.4 of the width; the meld 0.15 of the height deep at the very edge, growing from nothing; the smoke carried outward about 25 px a second at 1080 lines; a meld under 5 px deep left out |
 
 ---
@@ -3696,9 +3696,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
 - **folk** — the title before a set of its own with nothing standing in it, dunes near the eye
   and the sand flat from their end to a horizon at its share of the screen, the moons' light kept
   to the sky and the key light to the scene with no shadow cast, drawn at the screen's own lines
-  and the finest smoothing while the player's own options stay as they chose; "Black Skies" over
-  the horizon as far as the small capitals of "White Sands" hang under it, the moons in the upper
-  right, the menu one centred choice under the other, the flair given the very row the sand is
+  and the finest smoothing while the player's own options stay as they chose; "BLACK SKIES" and
+  "WHITE SANDS" in capitals, as far from the horizon as each other and one width, the moons in
+  the upper right, the menu one centred choice under the other, the flair given the very row the sand is
   drawn to, its smoke flowing on the title's own clock and holding while the interface is held
   still; the Dreamer's constellation in the sky over the words, clear of them and of the moons,
   cast and coloured as the Party page shows it for the Dreamer Continue would bring back, and
