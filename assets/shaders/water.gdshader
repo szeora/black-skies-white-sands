@@ -21,19 +21,19 @@ render_mode cull_back, depth_draw_always, shadows_disabled;
 // every run up the beach, where the water meets anything standing in it (a leg, a rock), surging
 // as each wave reaches it, and wherever the ripple simulation has been churned.
 //
-// At the sea's edge the waves come in from the deep, their crests parallel to the shore (the
-// shore field, `Terrain.distance_field()`). They slow and bunch up as the water shallows and grow
-// taller as they slow, until each one grows too tall for the depth under it and breaks. A second,
-// weaker train comes in at an angle to the first and a little faster (`CROSS_WAY`), so crests
-// cross, heap up where they meet and break there first, and a crest breaks in pieces along its
-// length rather than as one white line: a roller riding just on the crest, torn ragged, and a
-// wash of foam fading behind it. The big waves of a set break out at the drop-off, the small ones
-// only near the beach, and each runs up the beach and drains back the moment it arrives
-// (swash.gdshaderinc). Where a river runs into the sea, the sea lies calm (`river_calm`): no
-// waves, swash or edge foam over the river's bed or just out past its mouth, so the two merge. The sky's stars
-// are the next pass (water_stars.gdshader). The heights of the terrain still say where the water
-// has depth at all, which draws its waterline. The look is authored in world/terrain/water.tres;
-// `WaterBody` sets the tide group and the shore field, and copies the sky group from the sky.
+// At the sea's edge the waves come in from the deep, their crests parallel to the shore (the shore
+// field, `Terrain.distance_field()`). They slow and bunch up as the water shallows and grow taller
+// as they slow, until each one grows too tall for the depth under it and breaks. A second, weaker
+// train comes in at an angle to the first and a little faster (`CROSS_WAY`), so crests cross, heap
+// up where they meet and break there first, and a crest breaks in pieces along its length rather
+// than as one white line: a roller riding just on the crest, torn ragged, and a wash of foam
+// fading behind it. The big waves of a set break out at the drop-off, the small ones only near the
+// beach, and each runs up the beach and drains back the moment it arrives (swash.gdshaderinc).
+// Where a river runs into the sea, the sea lies calm (`river_calm`): no waves, swash or edge foam
+// over the river's bed or just out past its mouth, so the two merge. The sky's stars are the next
+// pass (water_stars.gdshader). The heights of the terrain still say where the water has depth at
+// all, which draws its waterline. The look is authored in world/terrain/water.tres; `WaterBody`
+// sets the tide group and the shore field, and copies the sky group from the sky.
 
 #include "res://assets/shaders/noise.gdshaderinc"
 #include "res://assets/shaders/wind.gdshaderinc"
@@ -138,9 +138,9 @@ vec3 shore_reach(vec2 at) {
 	return vec3(here, steep > 0.0001 ? rise / steep : vec2(0.0, 1.0));
 }
 
-// How calm the sea lies at a spot because a river runs into it there, 0 to 1 (WaterBody.calm_at()):
-// over a river's bed and out past its mouth it breaks no waves, runs up no swash and foams at no
-// edge, so the river's water merges into it.
+// How calm the sea lies at a spot because a river runs into it there, 0 to 1
+// (WaterBody.calm_at()): over a river's bed and out past its mouth it breaks no waves, runs up no
+// swash and foams at no edge, so the river's water merges into it.
 float river_calm_at(vec2 at) {
 	if (shore_grid.z <= 0.0) {
 		return 0.0;

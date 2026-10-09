@@ -2,8 +2,8 @@
 // (foliage.gdshader, the kinds with a crown) dithers away whatever of it falls inside the cone
 // from the eye (`sight_eye`) to the leader's middle, `sight_body.y` over their feet
 // (`sight_feet`), as wide there as `sight_body.x` all round — so it reads on screen as a circle
-// round them, clear in its inner half and dissolving out to a soft rim — and nearer the eye along it
-// than they are by more than `sight_body.w`. It is measured along the line to the eye, not over
+// round them, clear in its inner half and dissolving out to a soft rim — and nearer the eye along
+// it than they are by more than `sight_body.w`. It is measured along the line to the eye, not over
 // the map, so a crown overhead and layer on layer of leaves are cut through wherever they cover
 // them. Nothing lower over their feet than `sight_body.z` is cut. It is for trees alone: the
 // ground, rock and anything built are never seen through, and the camera comes in on its arm
