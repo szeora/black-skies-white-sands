@@ -257,7 +257,12 @@ Run before reporting. `scripts/audit.sh` in this skill does all of it:
 - `-> void` functions that do not end on `pass`
 - names longer than five underscore-separated words
 - functions with no brief comment line directly above them
-- scene `parent=` paths that name no declared node
+- scene `parent=` paths that name no declared node, following a scene's inherited base and the
+  scenes it instances (a panel inheriting a page frame places its nodes under the frame's)
+
+**Read its exit status, or the whole report, never the tail.** The sections run top to bottom and
+the last ones are usually clean, so `audit.sh | tail` showed "clean" while a line of 113 columns
+and sixteen scene paths were being reported above it.
 
 ## What "done" means
 

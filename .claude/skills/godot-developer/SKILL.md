@@ -204,6 +204,11 @@ put to the designer costs them a context switch. So:
 - **Two plausible readings of a request**: build the one that changes less or matches the stated
   reference (the game they named), and say which reading it was.
 - **A trade-off gets one line** — what it costs, what it gives, which way we went — not a survey.
+- **A typeface is judged in place.** Fetch the open-licence candidates, set the real words in the
+  real layout in the engine (the same size rules, the same ground, the same neighbours) and lay the
+  results side by side on one sheet: a specimen page never shows how a face sits beside the rest of
+  the screen (the guides' stock pairing, an inscriptional serif over a geometric sans, read on a
+  two-line title as two names rather than one).
 
 ## Keeping this skill current
 

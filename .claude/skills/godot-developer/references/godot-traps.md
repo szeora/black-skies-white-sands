@@ -255,7 +255,13 @@ place.
 ## Rendering and drawing
 
 - **`_draw()` paints below the node's children.** A child `Control` covers whatever the parent drew;
-  `show_behind_parent` flips it.
+  `show_behind_parent` flips it, for that parent only: the child still draws over every sibling
+  drawn before its parent. A glow that reaches past its button onto the button above showed over
+  that button's plate; `z_index = -1` puts it under every node of its layer at the default level.
+- **`draw_set_transform()` holds for the rest of `_draw()`.** A helper that turns and scales one
+  mark leaves every later line and polygon in that mark's space unless it sets the transform back
+  (`draw_set_transform(Vector2.ZERO)`) before it returns: a constellation's lines were drawn
+  shrunk round its first star once that star began to turn in.
 - **`draw_colored_polygon()` rejects a duplicated closing vertex.** Build the polygon without it and
   append the first point only for `draw_polyline`.
 - **Procedural detail smaller than a pixel shimmers.** Anti-alias with `fwidth`, and check at more
@@ -279,6 +285,20 @@ place.
   and write the density into the scene.
 - **Front faces wind clockwise.** An `ArrayMesh` built counter-clockwise as seen from where it is
   meant to be looked at is culled whole and draws nothing, with no error.
+- **A spatial shader that names no diffuse mode lights as Lambert**, whatever the manual says of
+  Burley being the default (measured on 4.7: a bare shader with no `render_mode` and one naming
+  `diffuse_lambert` gave the same pixels; `diffuse_burley` gave others). A shader written to
+  replace a `StandardMaterial3D` (Burley by default) greys a matte surface lit at a low angle
+  until it names `diffuse_burley`; a `light()` of its own replaces the mode altogether.
+- **A `FontVariation`'s axes are keyed by OpenType tag.** `variation_opentype = {"wght": 600}` is
+  taken silently as nothing, the face drawing at its default weight; key it by
+  `TextServerManager.get_primary_interface().name_to_tag("wght")` (or the long name, "weight").
+  Measure a word at two weights to see that it took: a theme asked for 600 for months and drew 400.
+- **An OpenType feature applies only to text of a script the face files it under.** Zilla Slab
+  files `tnum` under Latin alone (its default script carries only `zero`), and a run of digits by
+  itself is script Common, which the shaper looks up under the default: `"1111"` kept its
+  proportional figures while `"1011 ab"` took tabular ones. Read the face's GSUB script list (its
+  table header is small enough to parse in a few lines) or shape both before trusting a feature.
 - **A `source_color` uniform is the colour as picked, in sRGB**, and the shader receives it in
   linear, as a material's albedo does. A tint written as if it were already linear is converted
   again and lands near black: a sky's deep purple, given its linear numbers, rendered as plain

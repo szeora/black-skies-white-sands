@@ -294,7 +294,8 @@ now hands axes over by tag, and `DISPLAY_WEIGHT` says the 400 every page has bee
 in, 600 being one number away should Roberto want it. And the slab's tabular figures (`tnum` on
 `Kit.figures`) reach only text that holds a letter: the face registers them under the Latin script
 alone, and a line of digits by themselves is not Latin to the shaper, so a number standing alone
-keeps its proportional figures.
+keeps its proportional figures (its GSUB table, read directly: `tnum` under `latn`, only `zero`
+under the default script).
 
 ### Settings — `core/settings.gd`
 
@@ -3649,7 +3650,7 @@ them, or the ones named). The runner runs each probe headless with `--fixed-fps 
 watchdog that stops one still running after `PROBE_SECONDS` (300) of wall time — never a frame
 count, since headless frames spin at about 5 µs each while a scene loads on its thread, and a
 probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time cap for the same
-reason — and reports each probe's checks and any script errors. It passes 1,121 checks today.
+reason — and reports each probe's checks and any script errors. It passes 1,135 checks today.
 
 **A test run touches nothing of the player's and nothing of the project** (October 2026, after a
 probe's journey turned up on Roberto's title as the newest save: two runs had overlapped, and
