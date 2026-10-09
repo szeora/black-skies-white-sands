@@ -3,12 +3,29 @@ extends Control
 
 # The party along the bottom right: one portrait card per marcher, the watched ally's card leading
 # at the right edge at full size and turned over onto the sand, the rest smaller and dimmed to its
-# left, sliding round when the watch moves on. Each reads its Life, its Power as discs and its
-# Essence as stars (spent ones hollow), its Guard and its marks; the discs and stars the action
-# looked at would spend flash on the acting ally's card (preview_cost()). A red alert over a card
-# names every foe whose declared intent falls on that ally. A card is also a target: banded
-# faintly in the aim's gold when the action held can be aimed at it and fully under the pointer;
-# hovering it aims at that ally and clicking commits, which is how the mouse reaches the party.
+# left, sliding round when the watch moves on. Each reads, beside its portrait, its name and then
+# its four pools, a line each from the top (Roberto, October 2026; PoolLine): Life as a bar, Guard
+# in shields, Power in discs and Essence in stars (spent ones hollow), each with what is left of
+# its whole as a figure at its right. The discs and stars the action looked at would spend flash
+# on the acting ally's card (preview_cost()). Beside the name, in the red of an enemy's intent,
+# stand the names of every foe whose declared intent falls on that ally. A card is also a target:
+# banded faintly in the aim's gold when the action held can be aimed at it and fully under the
+# pointer; hovering it aims at that ally and clicking commits, which is how the mouse reaches the
+# party.
+#
+# **The portrait breaks the plate** (the drawn layer's "figure breaks the plate"): it stands at
+# the card's left on a hard slab of its own and rises out of the card's top edge (`FACE_RISE`),
+# as the model stands out of the Party page's panel, so a card is a figure and a plate, not a box
+# with a picture in it.
+#
+# What the ally carries stands over the card, not in it: a line of its element stacks on the
+# card's top edge and a line of its Conditions on that (`_shelf()`), beside the portrait.
+#
+# A card never changes size (Roberto, October 2026: the menus keep fixed sizes): what it holds
+# stands in a frame of its own that asks the card for nothing, every line keeps to `LINES_ROOM`
+# and is as high as a shape whatever it holds, the names beside the name give way before the
+# name does, and the two lines of marks shrink, shorten and at last count what they cannot show
+# (MarkLine).
 
 # =================================================================================================
 # ELEMENTS
@@ -22,24 +39,30 @@ signal picked(unit: Entity)
 const CARD_SIZE: Vector2 = Vector2(320.0, 120.0)
 const GAP: float = 8.0
 const FACE_SIZE: float = 72.0
-const LIFE_HIGH: float = 8.0
+const FACE_RISE: float = 16.0
+const FACE_GAP: int = 12
+const LINES_ROOM: float = 212.0
+const LINE_GAP: int = 2
+const HEAD_GAP: int = 8
+const SHELF_GAP: float = 4.0
+const POOLS: Array[Vitals.Pool] = [Vitals.Pool.LIFE, Vitals.Pool.GUARD, Vitals.Pool.POWER,
+		Vitals.Pool.ESSENCE]
 const SLIDE_TIME: float = 0.25
 const WRAP_GAP: float = 1.5
 const SMALL: float = 0.75
 const IDLE_TINT: Color = Color(0.84, 0.84, 0.88, 0.8)
-const ALERT_HIGH: float = 28.0
 
 # -------------------------------------------------------------------------------------------------
 
 var _battle: Battle = null
 var _cards: Array[PanelContainer] = []
-var _bars: Array[ProgressBar] = []
-var _tallies: Array[Label] = []
-var _powers: Array[Pips] = []
-var _essences: Array[Pips] = []
-var _guards: Array[Label] = []
+var _pools: Array[Dictionary] = []
+var _fallen: Array[Label] = []
 var _names: Array[Label] = []
-var _marks: Array[HBoxContainer] = []
+var _shelves: Array[VBoxContainer] = []
+var _faces: Array[PanelContainer] = []
+var _stacks: Array[MarkLine] = []
+var _chips: Array[MarkLine] = []
 var _alerts: Array[Label] = []
 var _line: Array[Entity] = []
 var _slide: Tween = null
@@ -61,13 +84,13 @@ func rebuild() -> void:
 		remove_child(old)
 		old.queue_free()
 	_cards.clear()
-	_bars.clear()
-	_tallies.clear()
-	_powers.clear()
-	_essences.clear()
-	_guards.clear()
+	_pools.clear()
+	_fallen.clear()
 	_names.clear()
-	_marks.clear()
+	_shelves.clear()
+	_faces.clear()
+	_stacks.clear()
+	_chips.clear()
 	_alerts.clear()
 	_line.clear()
 	if _battle == null:
@@ -98,9 +121,13 @@ func follow(unit: Entity) -> void:
 func preview_cost(unit: Entity, power: int, essence: int) -> void:
 	for index: int in range(_line.size()):
 		var mine: bool = _line[index] == unit
-		_powers[index].show_spending(power if mine else 0)
-		_essences[index].show_spending(essence if mine else 0)
+		pool_line(index, Vitals.Pool.POWER).show_spending(power if mine else 0)
+		pool_line(index, Vitals.Pool.ESSENCE).show_spending(essence if mine else 0)
 	pass
+
+# One pool's line on the card of the ally standing so far along the row.
+func pool_line(index: int, pool: Vitals.Pool) -> PoolLine:
+	return _pools[index][pool]
 
 # The ally whose card currently leads the row.
 func leading() -> Entity:
@@ -115,14 +142,11 @@ func card_of(unit: Entity) -> PanelContainer:
 func refresh() -> void:
 	for index: int in range(_cards.size()):
 		var unit: Entity = _line[index]
-		_dress(_cards[index], unit, index == _first)
-		_bars[index].max_value = maxi(unit.vitals().life, 1)
-		_bars[index].value = unit.life
-		_tallies[index].text = "%d / %d" % [unit.life, unit.vitals().life]
-		_pools(index, unit)
+		_dress(index, unit, index == _first)
+		_fill_pools(index, unit)
 		_names[index].text = unit.title()
-		_mark(_marks[index], unit)
-		_warn(_alerts[index], unit)
+		_mark(index, unit)
+		_warn(index, unit)
 	pass
 
 # =================================================================================================
@@ -185,58 +209,118 @@ func _wrap(card: PanelContainer, place: Vector2, wide: float, shade: Color) -> v
 	pass
 
 # Dresses a card for where it stands and what it can be: on the sand while it leads the row,
-# banded gold under the pointer and faintly gold when the action held can be aimed at it.
-func _dress(card: PanelContainer, unit: Entity, lead: bool) -> void:
+# banded gold under the pointer and faintly gold when the action held can be aimed at it; and
+# keeps the portrait rising out of its top edge and the marks standing on it, whatever room that
+# plate keeps inside itself.
+func _dress(index: int, unit: Entity, lead: bool) -> void:
+	var card: PanelContainer = _cards[index]
 	var glow: EntityView.Glow = unit.view.glow()
 	card.theme_type_variation = &"PlateAimed" if glow == EntityView.Glow.HOVER \
 			else (&"PlateAimable" if glow == EntityView.Glow.LIT else &"Plate")
 	Widgets.set_sand(card, lead)
+	var plate: StyleBox = card.get_theme_stylebox(&"panel")
+	var above: float = plate.get_margin(SIDE_TOP)
+	var shelf: VBoxContainer = _shelves[index]
+	shelf.offset_left = FACE_SIZE + float(FACE_GAP)
+	shelf.offset_right = plate.get_margin(SIDE_RIGHT)
+	shelf.offset_bottom = -above - SHELF_GAP
+	var face: PanelContainer = _faces[index]
+	face.position = Vector2(0.0, -above - FACE_RISE)
+	face.size = Vector2(FACE_SIZE, FACE_SIZE + above + FACE_RISE)
 	pass
 
-# Repaints a card's pools: Power as discs and Essence as stars, the spent ones hollow, and its
-# Guard; a fallen ally reads Unconscious instead.
-func _pools(index: int, unit: Entity) -> void:
+# Repaints a card's four pools, each on its line with what is left of its whole; a fallen ally
+# reads Unconscious in the place of all but their Life.
+func _fill_pools(index: int, unit: Entity) -> void:
 	var whole: Vitals = unit.vitals()
 	var up: bool = unit.alive()
-	_powers[index].show_count(whole.power if up else 0, unit.power)
-	_essences[index].show_count(whole.essence if up else 0, unit.essence)
-	_guards[index].text = tr("%d Guard") % unit.guard() if up else tr("Unconscious")
+	var held: Dictionary[Vitals.Pool, Vector2i] = {
+		Vitals.Pool.LIFE: Vector2i(whole.life, unit.life),
+		Vitals.Pool.GUARD: Vector2i(unit.guard_whole(), unit.guard),
+		Vitals.Pool.POWER: Vector2i(whole.power, unit.power),
+		Vitals.Pool.ESSENCE: Vector2i(whole.essence, unit.essence),
+	}
+	for pool: Vitals.Pool in POOLS:
+		var line: PoolLine = pool_line(index, pool)
+		line.show_count(held[pool].x, held[pool].y)
+		line.visible = up or pool == Vitals.Pool.LIFE
+	_fallen[index].visible = not up
 	pass
 
-# Refills a card's marks: an icon for every element stack and a chip for every Condition.
-func _mark(row: HBoxContainer, unit: Entity) -> void:
-	Widgets.clear(row)
+# Refills the two lines of marks over a card: an icon for every element stack on its top edge,
+# and over that a chip for every Condition; none over a fallen ally.
+func _mark(index: int, unit: Entity) -> void:
+	Widgets.clear(_stacks[index])
+	Widgets.clear(_chips[index])
+	_stacks[index].hide()
+	_chips[index].hide()
 	if not unit.alive():
 		return
-	EntityView.mark_all(row, unit)
+	EntityView.mark_stacks(_stacks[index], unit)
+	EntityView.mark_conditions(_chips[index], unit)
 	pass
 
-# Shows over a card which foes mean to strike that ally next, or hides the alert.
-func _warn(alert: Label, unit: Entity) -> void:
+# Names beside an ally's name the foes that mean to strike them next, in no more room than the
+# name leaves them (the whole list is their tooltip), or hides them.
+func _warn(index: int, unit: Entity) -> void:
+	var alert: Label = _alerts[index]
 	var names: PackedStringArray = []
 	for foe: Entity in unit.threats:
 		if is_instance_valid(foe) and foe.alive() and not names.has(foe.title()):
 			names.append(foe.title())
-	alert.text = tr("Targeted by %s") % ", ".join(names)
+	alert.text = ", ".join(names)
+	alert.tooltip_text = tr("Targeted by %s") % alert.text
 	alert.visible = unit.alive() and not names.is_empty()
+	var called: Label = _names[index]
+	var named: float = called.get_theme_font(&"font").get_string_size(called.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, called.get_theme_font_size(&"font_size")).x
+	var wanted: float = alert.get_theme_font(&"font").get_string_size(alert.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, alert.get_theme_font_size(&"font_size")).x
+	alert.custom_minimum_size.x = ceilf(minf(wanted, maxf(LINES_ROOM - named - float(HEAD_GAP),
+			0.0)))
 	pass
 
-# The alert standing on a card's top edge: a red band over a plain layer that fills the card, so
-# the card's own layout never moves it.
-func _alert_tab(card: PanelContainer) -> Label:
+# What stands over a card, on a plain layer that fills the card so the card's own layout never
+# moves it: the portrait, on a slab of its own, rising out of the card's top edge; and beside
+# it the two lines of marks, the element stacks on the card's top edge and the Conditions over
+# them, growing upward from it.
+func _shelf(card: PanelContainer, unit: Entity) -> void:
 	var layer: Control = Control.new()
 	layer.name = "Over"
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(layer)
-	var tab: Label = Widgets.text_in("", &"Alert")
-	tab.name = "Alert"
-	tab.visible = false
-	tab.position = Vector2(-12.0, -ALERT_HIGH - 10.0)
-	layer.add_child(tab)
-	return tab
+	var bust: PanelContainer = PanelContainer.new()
+	bust.name = "Bust"
+	bust.theme_type_variation = &"Bust"
+	bust.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(bust)
+	var face: TextureRect = TextureRect.new()
+	face.name = "Face"
+	face.texture = unit.portrait_image()
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	face.clip_contents = true
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bust.add_child(face)
+	_faces.append(bust)
+	var shelf: VBoxContainer = VBoxContainer.new()
+	shelf.name = "Shelf"
+	shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shelf.alignment = BoxContainer.ALIGNMENT_END
+	shelf.add_theme_constant_override(&"separation", LINE_GAP)
+	shelf.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	shelf.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	layer.add_child(shelf)
+	_shelves.append(shelf)
+	_chips.append(_mark_line("Chips"))
+	shelf.add_child(_chips.back())
+	_stacks.append(_mark_line("Stacks"))
+	shelf.add_child(_stacks.back())
+	pass
 
-# Builds one card: portrait, name and Life, the Life bar, the pools and the marks, and wires it as
-# a target.
+# Builds one card: room for the portrait, and beside it the name and the four pools, a line
+# each, all in a frame that asks the card for no room, so the card keeps its size whatever they
+# hold; over it the portrait and the two lines of marks; and wires it as a target.
 func _card(unit: Entity) -> PanelContainer:
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "Card%d" % (_cards.size() + 1)
@@ -251,80 +335,73 @@ func _card(unit: Entity) -> PanelContainer:
 			var press: InputEventMouseButton = event as InputEventMouseButton
 			if press != null and press.pressed and press.button_index == MOUSE_BUTTON_LEFT:
 				picked.emit(unit))
+	var hold: Control = Control.new()
+	hold.name = "Hold"
+	hold.clip_contents = true
+	hold.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.add_child(hold)
 	var row: HBoxContainer = HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	row.add_theme_constant_override(&"separation", 12)
-	card.add_child(row)
-	var face: TextureRect = TextureRect.new()
-	face.name = "Face"
-	face.texture = unit.portrait_image()
-	face.custom_minimum_size = Vector2.ONE * FACE_SIZE
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	face.clip_contents = true
-	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(face)
+	row.add_theme_constant_override(&"separation", FACE_GAP)
+	hold.add_child(row)
+	var seat: Control = Control.new()
+	seat.name = "Seat"
+	seat.custom_minimum_size = Vector2.ONE * FACE_SIZE
+	seat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(seat)
 	var lines: VBoxContainer = VBoxContainer.new()
+	lines.name = "Lines"
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lines.mouse_filter = Control.MOUSE_FILTER_PASS
-	lines.add_theme_constant_override(&"separation", 6)
+	lines.add_theme_constant_override(&"separation", LINE_GAP)
 	row.add_child(lines)
+	lines.add_child(_head_line())
+	var held: Dictionary[Vitals.Pool, PoolLine] = {}
+	for pool: Vitals.Pool in POOLS:
+		held[pool] = PoolLine.of(pool)
+		lines.add_child(held[pool])
+	_pools.append(held)
+	var fallen: Label = Widgets.text_in(tr("Unconscious"), &"Caption")
+	fallen.name = "Fallen"
+	fallen.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	fallen.uppercase = true
+	fallen.visible = false
+	lines.add_child(fallen)
+	_fallen.append(fallen)
+	_shelf(card, unit)
+	return card
+
+# The head of a card's lines: the name, and beside it, in red, the names of whoever means to
+# strike its bearer, which give way before the name does.
+func _head_line() -> HBoxContainer:
 	var top: HBoxContainer = HBoxContainer.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lines.add_child(top)
+	top.mouse_filter = Control.MOUSE_FILTER_PASS
+	top.add_theme_constant_override(&"separation", HEAD_GAP)
 	var called: Label = Widgets.text_in("", &"Strong")
 	called.name = "Called"
 	called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top.add_child(called)
-	var tally: Label = Widgets.text_in("", &"Tally")
-	tally.name = "Tally"
-	tally.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(tally)
-	var bar: ProgressBar = ProgressBar.new()
-	bar.name = "Vigour"
-	bar.custom_minimum_size = Vector2(0.0, LIFE_HIGH)
-	bar.show_percentage = false
-	bar.mouse_filter = Control.MOUSE_FILTER_PASS
-	lines.add_child(bar)
-	var pools: HBoxContainer = HBoxContainer.new()
-	pools.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pools.add_theme_constant_override(&"separation", 12)
-	lines.add_child(pools)
-	var power: Pips = Pips.new()
-	power.name = "Power"
-	power.tint = Palette.POWER
-	power.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pools.add_child(power)
-	var essence: Pips = Pips.new()
-	essence.name = "Essence"
-	essence.tint = Palette.ESSENCE
-	essence.look = Pips.Look.STAR
-	essence.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pools.add_child(essence)
-	var foot: HBoxContainer = HBoxContainer.new()
-	foot.mouse_filter = Control.MOUSE_FILTER_PASS
-	foot.add_theme_constant_override(&"separation", 8)
-	lines.add_child(foot)
-	var shield: Badge = Badge.of(Palette.GUARD, 10.0)
-	shield.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(shield)
-	var guard: Label = Widgets.text_in("", &"Caption")
-	guard.name = "Guard"
-	guard.uppercase = true
-	foot.add_child(guard)
-	var marks: HBoxContainer = HBoxContainer.new()
-	marks.name = "Marks"
-	marks.mouse_filter = Control.MOUSE_FILTER_PASS
-	marks.add_theme_constant_override(&"separation", 2)
-	foot.add_child(marks)
-	_bars.append(bar)
-	_tallies.append(tally)
-	_powers.append(power)
-	_essences.append(essence)
-	_guards.append(guard)
+	var alert: Label = Widgets.text_in("", &"Threat")
+	alert.name = "Alert"
+	alert.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	alert.mouse_filter = Control.MOUSE_FILTER_PASS
+	alert.clip_text = true
+	alert.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	alert.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	alert.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	alert.visible = false
+	top.add_child(alert)
 	_names.append(called)
-	_marks.append(marks)
-	_alerts.append(_alert_tab(card))
-	return card
+	_alerts.append(alert)
+	return top
+
+# One of the two lines of marks over a card: kept to the card's width beside the portrait, and
+# hidden until it holds something.
+func _mark_line(called: String) -> MarkLine:
+	var line: MarkLine = MarkLine.new()
+	line.name = called
+	line.room = LINES_ROOM + float(FACE_GAP)
+	line.visible = false
+	return line

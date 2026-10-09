@@ -6,8 +6,9 @@ extends Node
 # and the point it looks at, each y in metres over the ground under it, or over nothing when
 # written "=y"; or "moon" for the point, toward the moon) stands the leader on the ground under the
 # point looked at, lets the world settle (`SHOT_WAIT` frames) and saves the picture as
-# SHOTS/name.png; with `SHOT_HUD` 0 the interface is hidden. Each shot prints a "SHOT" line, and
-# the run quits after the last.
+# SHOTS/name.png; with `SHOT_HUD` 0 the interface is hidden, and `SHOT_FOV` narrows the lens to so
+# many degrees, for a close look at something far (the moons). Each shot prints a "SHOT" line,
+# and the run quits after the last.
 
 # =================================================================================================
 # HOOKS
@@ -29,7 +30,8 @@ func _ready() -> void:
 		world.hud.hide()
 	var eye: Camera3D = Camera3D.new()
 	eye.far = world.camera.far
-	eye.fov = world.camera.fov
+	eye.fov = float(OS.get_environment("SHOT_FOV")) if OS.has_environment("SHOT_FOV") \
+			else world.camera.fov
 	world.add_child(eye)
 	var wait: int = int(OS.get_environment("SHOT_WAIT")) if OS.has_environment("SHOT_WAIT") \
 			else 90

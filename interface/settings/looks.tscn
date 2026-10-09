@@ -28,11 +28,6 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Fullscreen"
 
-[node name="Compass" type="CheckButton" parent="Frame/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Map turns with the camera"
-
 [node name="Sizes" type="OptionButton" parent="Frame/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 40)

@@ -6,5 +6,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "Wild Shape"
-blurb = "Has a beast's shape to change into, in a fight and in the world. Shifted, their class's Skills give way to the beast's two, Strength stands in for Psyche, their Guard is half again, and they cannot use Items."
+blurb = "Has a beast's shape to change into, in a fight and in the world. Shifted, their class's Skills give way to the beast's two, Strength stands in for Psyche, their barriers take half again as much off a blow, and they cannot use Items."
 shape = ExtResource("2")

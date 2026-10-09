@@ -205,9 +205,9 @@ func _recue() -> void:
 	if _station != null:
 		_cue = _station.cue()
 	elif _on_lift():
-		_cue = tr("Ride the lift")
+		_cue = tr("Ride the Lift")
 	elif _at_lever() >= 0:
-		_cue = tr("Call the lift")
+		_cue = tr("Call the Lift")
 	elif _guest != null and is_instance_valid(_guest):
 		_cue = tr("Talk to %s") % _guest.record.display_name
 	pass

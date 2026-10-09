@@ -13,7 +13,7 @@ extends RefCounted
 enum Kind { MANUAL, QUICK, AUTO }
 
 const PREFIXES: Array[String] = ["save", "quick", "auto"]
-const NAMES: Array[String] = ["Save", "Quick save", "Autosave"]
+const NAMES: Array[String] = ["Save", "Quick Save", "Autosave"]
 
 # -------------------------------------------------------------------------------------------------
 

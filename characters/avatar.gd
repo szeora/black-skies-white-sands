@@ -32,6 +32,8 @@ const RISE: float = 0.5
 const FLASH_GLOW: float = 2.0
 const SADDLE_ASIDE: float = 1.4
 const RIM: ShaderMaterial = preload("res://characters/rim.tres")
+const SMOKE: ShaderMaterial = preload("res://characters/nightmare_smoke.tres")
+const SMOKE_SIZE: Vector2 = Vector2(2.2, 2.6)
 const WET: ShaderMaterial = preload("res://characters/wet.tres")
 
 # -------------------------------------------------------------------------------------------------
@@ -107,6 +109,7 @@ const REACT_CLIPS: Dictionary[StringName, StringName] = {
 @onready var nose: MeshInstance3D = %Nose
 
 var model: Node3D = null
+var smoke: MeshInstance3D = null
 var steed: Creature = null
 var form: Creature = null
 var wetness: float = 0.0
@@ -187,11 +190,12 @@ static func model_for_nightmare(beast: Nightmare) -> PackedScene:
 	return load(MALE_MODEL if ResourceLoader.exists(MALE_MODEL) else FEMALE_MODEL) as PackedScene
 
 # Dresses the body as a Nightmare: its model, a mannequin drawn in black with only a breath of
-# its own colour.
+# its own colour, and the night's smoke rising off it (nightmare_smoke.gdshader).
 func dress_nightmare(beast: Nightmare) -> void:
 	shadowed = true
 	wear(Avatar.model_for_nightmare(beast))
 	set_tint(beast.tint if beast != null else tint)
+	_raise_smoke()
 	pass
 
 # Dresses the body as a Character: their model, painted their colour.
@@ -496,6 +500,8 @@ func set_tint(color: Color) -> void:
 # Fades the body, switching its materials to alpha only while it is needed, and its rim with it.
 func set_alpha(alpha: float) -> void:
 	_faded = alpha
+	if smoke != null:
+		smoke.set_instance_shader_parameter(&"shown", alpha)
 	if steed != null:
 		steed.set_alpha(alpha)
 	if form != null:
@@ -846,6 +852,26 @@ func _apply_colours() -> void:
 			shown = STEEL.lerp(tint, STEEL_TINT) if own.get_luminance() >= JOINTS_UNDER \
 					else tint * LEATHER_SHADE
 		_paints[index].albedo_color = Color(shown, _faded)
+	pass
+
+# Stands the night's smoke round a Nightmare's body, once: a plane from its feet up past its head
+# that turns to face the eye, each its own way, fading as the body fades.
+func _raise_smoke() -> void:
+	if smoke != null:
+		return
+	smoke = MeshInstance3D.new()
+	smoke.name = "Smoke"
+	var plane: QuadMesh = QuadMesh.new()
+	plane.size = SMOKE_SIZE
+	plane.center_offset = Vector3(0.0, SMOKE_SIZE.y * 0.5, 0.0)
+	smoke.mesh = plane
+	smoke.material_override = SMOKE
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.custom_aabb = AABB(Vector3(-SMOKE_SIZE.x, 0.0, -SMOKE_SIZE.x),
+			Vector3(SMOKE_SIZE.x * 2.0, SMOKE_SIZE.y, SMOKE_SIZE.x * 2.0))
+	add_child(smoke)
+	smoke.set_instance_shader_parameter(&"seed", randf())
+	smoke.set_instance_shader_parameter(&"shown", _faded)
 	pass
 
 # Lights every material of the body with the flash colour, by a share from 0 to 1.

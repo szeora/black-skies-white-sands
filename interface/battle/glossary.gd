@@ -33,7 +33,8 @@ const POOLS: Dictionary[String, String] = {
 	"Power": "Paid for every Action and Skill. Refills at the start of every turn.",
 	"Essence": "Spent to empower an Action or a Skill. Comes back only on a Rest or with an "
 			+ "item.",
-	"Guard": "The share of every blow the bearer ignores.",
+	"Guard": "Barriers against blows: each takes three quarters off one blow and is spent by it. "
+			+ "Whole again every fight.",
 	"Life": "At none, the bearer falls, out of the fight, and is scarred by the blow's "
 			+ "attribute.",
 }

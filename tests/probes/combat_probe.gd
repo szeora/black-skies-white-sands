@@ -23,6 +23,7 @@ func _ready() -> void:
 	GameState.save_data = null
 	GameState.battle_request = null
 	var battle: Battle = await _stage()
+	_check_smoke(battle)
 	_check_intents(battle)
 	_check_planning(battle)
 	await _drop(battle)
@@ -46,6 +47,23 @@ func _ready() -> void:
 	pass
 
 # -------------------------------------------------------------------------------------------------
+
+# That every Nightmare has the night's smoke rising off it, in the shared material, fading with
+# its body and standing from its feet; and that no Character or summoned creature has any.
+func _check_smoke(battle: Battle) -> void:
+	var smoked: int = 0
+	var clear: bool = true
+	for one: Entity in battle.units():
+		var body: Avatar = one.view.body
+		var has: bool = body.smoke != null and body.smoke.material_override == Avatar.SMOKE \
+				and body.smoke.get_parent() == body
+		if one.nightmare != null:
+			smoked += 1 if has and (body.smoke.mesh as QuadMesh).center_offset.y > 0.0 else 0
+		else:
+			clear = clear and body.smoke == null
+	_expect(smoked == battle.side(Entity.Team.FOE).size() and smoked > 0 and clear,
+			"every Nightmare has the night's smoke rising off it and no ally has any: %d" % smoked)
+	pass
 
 # That every foe says what its whole next turn will be when a round opens, a line over it for every
 # action within its Power, and as an alert on the card of whoever any of them names; that declaring
@@ -84,10 +102,12 @@ func _check_intents(battle: Battle) -> void:
 	var aim: Intent = husk.declared[0]
 	var card: PanelContainer = battle.hud.cards.card_of(aim.target) if aim.target != null \
 			else null
-	var alert: Label = card.get_node(^"Over/Alert") as Label if card != null else null
+	var alert: Label = card.find_child("Alert", true, false) as Label if card != null else null
 	_expect(aim.target != null and aim.target.threats.has(husk) and alert != null
-			and alert.visible and alert.text.contains(husk.title()),
-			"the card of whoever it names carries an alert naming it")
+			and alert.visible and alert.text.contains(husk.title())
+			and alert.tooltip_text.contains("Targeted by") and alert.get_parent().get_child(0)
+			== card.find_child("Called", true, false),
+			"the card of whoever it names carries a band beside their name, naming it")
 	var held: Outcome = husk.tactics().plan(husk, battle)
 	_expect(held != null and held.order.listed() == aim.order().listed()
 			and held.order.target == aim.target,
@@ -445,7 +465,7 @@ func _check_staging(battle: Battle) -> void:
 			arrived = flying.progress()
 		early = early or (shots.is_empty() and wraith.life < life)
 	_expect(bolt.delivered() == Action.Delivery.RANGED and shots.size() == 1 and strayed < 0.05
-			and not early and arrived > 0.9, "a ranged Skill keeps the Wanderer where they stand "
+			and not early and arrived > 0.9, "a ranged Skill keeps the Hero where they stand "
 			+ "and looses a bolt, the blow landing as it arrives: %.2f of the way" % arrived)
 	_expect(chased, "the camera following the bolt once it is loosed")
 	var elinor: Entity = _find(battle, &"elinor")

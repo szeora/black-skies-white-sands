@@ -78,6 +78,7 @@ var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 var _guises: Array[MeshInstance3D] = []
 var _rests: Array[Transform3D] = []
 var _rousing: float = 0.0
+var _held: bool = false
 
 # =================================================================================================
 # METHODS
@@ -125,6 +126,18 @@ func settle(floor_under: Terrain) -> void:
 		_disguise()
 	pass
 
+# Holds the pack where it stands, or lets it go on: held, it neither wanders, notices, chases
+# nor touches the party, and its figures fall to their idling; only a pack lying in wait goes on
+# breathing. The pause overlay holds every pack (Roberto, October 2026: opening it should feel a
+# pause, though the world's air goes on moving).
+func hold(on: bool) -> void:
+	_held = on
+	pass
+
+# Whether the pack is held where it stands.
+func held() -> bool:
+	return _held
+
 # Sends the pack back to calm at home, as after a fight elsewhere.
 func calm() -> void:
 	mood = Mood.RETURN
@@ -169,9 +182,14 @@ func _ready() -> void:
 		_disguise()
 	pass
 
-# Wanders, patrols, notices, chases or heads home, and starts the fight on touching the party.
+# Wanders, patrols, notices, chases or heads home, and starts the fight on touching the party;
+# held, it only breathes where it lies in wait.
 func _physics_process(delta: float) -> void:
 	if quarry == null:
+		return
+	if _held:
+		if mood == Mood.DORMANT:
+			_breathe()
 		return
 	var target: Vector3 = quarry.global_position
 	var seen: bool = quarry.touchable() and sees(target)

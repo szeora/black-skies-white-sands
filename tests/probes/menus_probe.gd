@@ -121,15 +121,41 @@ func _check_pages() -> void:
 	var right: PackedStringArray = []
 	for line: Node in PauseMenu.summary.find_children("*", "Label", true, false):
 		right.append((line as Label).text)
+	var pools: PackedStringArray = []
+	var head: HBoxContainer = PauseMenu.summary.get_child(0) as HBoxContainer
+	var head_wide: float = head.get_combined_minimum_size().x
+	var under_rule: float = 0.0
+	for index: int in range(1, PauseMenu.summary.get_child_count()):
+		under_rule = maxf(under_rule, (PauseMenu.summary.get_child(index) as Control)
+				.get_combined_minimum_size().x)
+	var headed: bool = (head.get_child(0) as Label).text == "Party" \
+			and head.get_child(1) is Hairline \
+			and (head.get_child(2) as Label).text == "Level %d" % run.party_level()
+	var block: Rect2 = PauseMenu.summary.get_global_rect()
+	for line: Node in PauseMenu.summary.get_child(1).find_children("*", "PoolLine", true, false):
+		pools.append("%s %s" % [line.name, (line as PoolLine).figure()])
+	var chief_whole: Vitals = run.leader().vitals()
 	_expect(not " | ".join(right).contains("Day")
-			and " | ".join(right).contains(run.leader().display_name),
-			"the party down the right, and no day anywhere: %s" % " | ".join(right))
-	_expect(world.hud.layer > PauseMenu.layer and world.hud.map.visible
-			and world.hud.purse.visible and world.hud.sora_text().ends_with("Sora")
-			and world.hud.purse.get_global_rect().position.x > 1400.0
-			and world.hud.purse.get_global_rect().position.y > 900.0,
-			"the corner map and the Sora, at the bottom right, stand over the overlay: %s at %s"
-			% [world.hud.sora_text(), world.hud.purse.get_global_rect().position.round()])
+			and " | ".join(right).contains(run.leader().display_name)
+			and pools == PackedStringArray(["Life %d / %d" % [run.leader().life(),
+			chief_whole.life], "Guard %d / %d" % [chief_whole.guard, chief_whole.guard],
+			"Power %d / %d" % [chief_whole.power, chief_whole.power], "Essence %d / %d"
+			% [run.leader().essence(), chief_whole.essence]])
+			and headed and is_equal_approx(head_wide, under_rule) and under_rule > 0.0
+			and absf(block.get_center().y - get_viewport().get_visible_rect().size.y * 0.5) < 1.0,
+			"the party in the middle of the right, under its name where a hairline sets out and "
+			+ "its level where it ends, the row as wide as the marchers, each with four pools a "
+			+ "line each and what is left of the whole, and no day anywhere: %s; %s; "
+			% [" | ".join(right), ", ".join(pools)] + "head %.0f over %.0f" % [head_wide,
+			under_rule])
+	var purse: Label = PauseMenu.summary.get_node(^"Purse").get_child(1) as Label
+	_expect(world.hud.find_child("Map", true, false) == null
+			and world.hud.find_child("Purse", true, false) == null
+			and purse.text == "%d Sora" % run.inventory.currency and purse.is_visible_in_tree()
+			and PauseMenu.summary.get_child(PauseMenu.summary.get_child_count() - 1)
+			== purse.get_parent(),
+			"the Sora stands on the overlay alone, at the foot of the party, and the world's own "
+			+ "interface carries neither it nor a corner map: %s" % purse.text)
 	var ticks: int = world.get_tree().get_frame()
 	var clock: float = world.sea.tide
 	await _frames(12)
@@ -143,8 +169,8 @@ func _check_pages() -> void:
 	await _frames(2)
 	_expect(PauseMenu.paging() and PauseMenu.page.visible and get_tree().paused
 			and PauseMenu._current != null and PauseMenu._current.key == &"system"
-			and not world.hud.map.visible and not world.hud.purse.visible,
-			"choosing System opens its page whole, pausing the game, the map and the Sora out "
+			and not PauseMenu.summary.is_visible_in_tree(),
+			"choosing System opens its page whole, pausing the game, the party and its Sora out "
 			+ "of its way")
 	await get_tree().create_timer(0.5, true).timeout
 	var low: AudioEffectLowPassFilter = AudioServer.get_bus_effect(AudioServer.get_bus_index(
@@ -163,15 +189,20 @@ func _check_pages() -> void:
 			and PauseMenu.choices.get_child(0).has_focus(),
 			"going back from the Party page returns to the overlay, on Party, and unpauses")
 	PauseMenu.open_page(&"party")
-	await _frames(1)
+	await _frames(2)
+	var first_row: Control = sheet.rows.get_child(0) as Control
+	_expect(is_equal_approx(PauseMenu.dock_rule.size.x, sheet.roster.size.x)
+			and is_equal_approx(sheet.roster.size.x, first_row.get_combined_minimum_size().x),
+			"the rule under the Party page's name is as wide as the four portraits under it: "
+			+ "%.0f over %.0f" % [PauseMenu.dock_rule.size.x,
+			first_row.get_combined_minimum_size().x])
 	_expect(PauseMenu.docking() and not PauseMenu.paging() and not get_tree().paused
 			and not PauseMenu.choices.visible and PauseMenu.dock_heading.text == "Party"
-			and not sheet.panel_shown() and sheet.panel.visible and sheet.profile.visible
-			and not world.hud.map.visible and not PauseMenu.summary.visible
-			and sheet.panel.theme_type_variation == &"Pane",
+			and not sheet.panel_shown() and sheet.profile.visible and not sheet.panel.visible
+			and not PauseMenu.summary.visible
+			and sheet.profile.pane.theme_type_variation == &"Pane",
 			"Party opens on the overlay's left in place of the list, the world running on, the "
-			+ "profile on the right all the while, on a pane the world shows through, the corner "
-			+ "map stepping aside")
+			+ "profile on the right all the while, on a pane the world shows through")
 	var widest: int = 0
 	var cells: int = 0
 	var kin_rows: bool = true
@@ -197,7 +228,7 @@ func _check_pages() -> void:
 	await _frames(2)
 	var first_card: FlipCard = sheet.cards.get_child(0) as FlipCard
 	_expect(sheet.cards.get_child_count() >= 3 and first_card != null
-			and first_card.kind == "Race card" and not sheet.inspecting()
+			and first_card.kind == "Race Card" and not sheet.inspecting()
 			and first_card.focus_mode == Control.FOCUS_NONE and not first_card.turned(),
 			"the sheet opens on its cards, race, class and archetype, face up, the keys left on "
 			+ "the portraits: %d cards" % sheet.cards.get_child_count())
@@ -209,9 +240,10 @@ func _check_pages() -> void:
 			% (sheet.shown().display_name if sheet.shown() != null else "nobody"))
 	var opened: Character = sheet.shown()
 	_expect(not sheet.panel_shown() and not get_tree().paused and sheet.profile.visible
-			and sheet.signature.text == opened.display_name and sheet.figure.sitting == opened
-			and sheet.figure.avatar.resting() == opened.linger()
-			and sheet.tags.get_child_count() >= 3,
+			and sheet.profile.signature.words == opened.display_name
+			and sheet.profile.figure.sitting == opened
+			and sheet.profile.figure.avatar.resting() == opened.linger()
+			and sheet.profile.tags.get_child_count() >= 3,
 			"and the profile follows the focus, the world running: their figure in its own pose, "
 			+ "their name and their tags")
 	_press(&"ui_accept")
@@ -229,7 +261,7 @@ func _check_pages() -> void:
 	await _frames(2)
 	on = get_viewport().gui_get_focus_owner()
 	_expect(not sheet.inspecting() and not sheet.panel_shown() and sheet.profile.visible
-			and sheet.panel.visible and PauseMenu.docking() and not get_tree().paused
+			and not sheet.panel.visible and PauseMenu.docking() and not get_tree().paused
 			and card_on != null and not card_on.turned() and is_equal_approx(card_on.scale.x, 1.0)
 			and on != null and sheet.rows.is_ancestor_of(on),
 			"back steps out to the profile and the portraits, the world running again, the card "
@@ -243,27 +275,67 @@ func _check_pages() -> void:
 			"the card key steps into the deck and back out of it too")
 	sheet.show_member(chief)
 	await _frames(1)
-	var sheet_text: String = sheet.lines.text
-	_expect(sheet_text.contains("Vanquisher of the Night") and sheet_text.contains("[img")
-			and sheet_text.contains("color=#")
-			and sheet_text.contains("Guard") and not sheet_text.contains("Ferocity"),
-			"the Dreamer's sheet shows the cognomen, the attributes behind dots of their "
-			+ "colours, and the fundamentals")
+	var figures: PackedStringArray = []
+	var strokes: Array[Color] = []
+	for column: Node in sheet.profile.scores.get_children():
+		for part: Node in column.get_children():
+			if part is Label:
+				figures.append((part as Label).text)
+			elif part is ColorRect:
+				strokes.append((part as ColorRect).color)
+	var whole: Vitals = chief.vitals()
+	_expect(sheet.profile.grade.text == str(chief.level)
+			and sheet.profile.grade.theme_type_variation == &"Numeral",
+			"the Dreamer's profile shows the level as its one large figure: level %s"
+			% sheet.profile.grade.text)
+	var named: Rect2 = sheet.profile.signature.get_global_rect()
+	var named_wide: float = sheet.profile.signature.drawn_wide()
+	var under: Label = sheet.profile.epithet
+	var titled: Rect2 = under.get_global_rect()
+	var cognomen_size: int = under.get_theme_font_size(&"font_size")
+	_expect(under.text == "Vanquisher of the Night" and titled.position.y
+			>= named.position.y + named.size.y * 0.5 and titled.position.y <= named.end.y + 8.0
+			and is_equal_approx(titled.position.x, named.position.x)
+			and cognomen_size < sheet.profile.signature.points()
+			and titled.end.y <= sheet.profile.horizon.get_global_rect().get_center().y,
+			"their cognomen stands right under their name, smaller and at its own width, the "
+			+ "two on the horizon: %s at %d points under a name at %d, %.0f wide"
+			% [under.text, cognomen_size, sheet.profile.signature.points(), named_wide])
+	var foot: Rect2 = sheet.profile.content.get_global_rect()
+	_expect(sheet.profile.foot.get_child_count() > 0
+			and absf(sheet.profile.foot.get_global_rect().end.y - foot.end.y) <= 1.0
+			and sheet.profile.foot.get_global_rect().position.y
+			> sheet.profile.tags.get_global_rect().end.y + 64.0,
+			"and the key that opens their deck is named at the foot of the panel, not under "
+			+ "the tags: %.0f of %.0f" % [sheet.profile.foot.get_global_rect().end.y, foot.end.y])
+	_expect(figures.size() == 16 and figures[0] == "Strength" and figures[3] == "Life"
+			and figures[7] == "Guard" and figures[11] == "Power" and figures[15] == "Essence"
+			and figures[1] == str(chief.attributes().strength)
+			and figures[2] == str(whole.life) and figures[6] == str(whole.guard)
+			and figures[10] == str(whole.power) and figures[14] == str(whole.essence)
+			and strokes.size() == 4
+			and strokes[0] == Attributes.TINTS[Attributes.Kind.STRENGTH]
+			and strokes[3] == Attributes.TINTS[Attributes.Kind.PSYCHE],
+			"each column an attribute's name and score, a stroke of its colour, and the pool it "
+			+ "feeds at its whole: %s" % ", ".join(figures))
 	var heads: PackedStringArray = []
 	for part: Node in sheet.abilities.get_children():
-		if part is Label:
-			heads.append((part as Label).text)
-	_expect(not sheet_text.contains("Actions:") and not sheet_text.contains("Passives:")
+		if part is SectionHead:
+			heads.append((part as SectionHead).shown())
+	_expect(not figures.has("Actions") and not figures.has("Passives")
 			and heads == PackedStringArray(["Passives", "Actions", "Skills"])
 			and sheet.abilities.get_child_count() > 6 and sheet.abilities.get_index() == 0
 			and sheet.story.get_index() > sheet.cards.get_index(),
 			"what they can do is in the deck, not the profile: their passives, Actions and "
 			+ "Skills written out ahead of the cards, the story after them")
-	_expect(sheet.figure.get_parent() == sheet and not sheet.panel.is_ancestor_of(sheet.figure)
-			and sheet.figure.visible and sheet.figure.distance < 3.0,
+	_expect(sheet.profile.figure.get_parent() == sheet.profile
+			and not sheet.profile.pane.is_ancestor_of(sheet.profile.figure)
+			and sheet.profile.figure.visible and sheet.profile.figure.distance < 3.0,
 			"the model stands out of the panel's frame, closer, beside the profile")
 	_expect(sheet.slots.get_child_count() == 3, "the outfit, the ring, and where to change it")
+	_check_signs(sheet, run)
 	await _check_stores(run)
+	await _check_journal(run)
 	await _check_system()
 	await _check_quit_and_map()
 	await _check_beacons(world, run)
@@ -294,6 +366,90 @@ func _check_pages() -> void:
 	_expect(not PauseMenu.active, "and one plugged in again leaves it be")
 	pass
 
+# That every Character's constellation stands where it is seen (Roberto, October 2026): each
+# star inside the chart's circle and clear of its line, within the sky the page leaves open
+# over the figure's shoulders and out from behind its head, apart from the others; that it
+# reaches as far to one side of the figure as to the other, unless the circle or the field stops
+# the stars on its short side; and that the first star is the Character's own, in their race's
+# colour tinted by the class they began as, the Dreamer's shining.
+func _check_signs(sheet: SheetTab, run: SaveData) -> void:
+	var chart: SkyChart = sheet.profile.chart
+	var reach: float = chart.orbit_round - SkyChart.STAR_CLEAR
+	var astray: PackedStringArray = []
+	var lopsided: PackedStringArray = []
+	var miscoloured: PackedStringArray = []
+	var fewest: int = SkyChart.STARS_MOST
+	var everyone: Array[Character] = [run.leader()]
+	everyone.append_array(sheet.cells(run))
+	for one: Character in everyone:
+		sheet.show_member(one)
+		var stars: PackedVector2Array = chart.stars()
+		fewest = mini(fewest, stars.size())
+		for index: int in range(stars.size()):
+			var seen: bool = stars[index].length() <= reach \
+					and chart.field().has_point(stars[index]) \
+					and not chart.cover().has_point(stars[index])
+			for other: int in range(index):
+				seen = seen and stars[other].distance_to(stars[index]) >= SkyChart.STAR_APART
+			if not seen and not astray.has(one.display_name):
+				astray.append(one.display_name)
+		if not _stands_evenly(chart, reach):
+			lopsided.append(one.display_name)
+		if chart.sign_key() != one.sign_key() or chart.lead_tint() != one.star_tint():
+			miscoloured.append(one.display_name)
+	_expect(everyone.size() == 25 and astray.is_empty() and fewest >= SkyChart.STARS_FEWEST,
+			"every constellation stands where it is seen, inside the circle, clear of its line, "
+			+ "of the figure's head and of its other stars: %d Characters, astray %s, fewest "
+			% everyone.size() + "%s stars" % [", ".join(astray), fewest])
+	_expect(lopsided.is_empty(), "and reaches as far to one side of the figure as to the other, "
+			+ "unless the circle stops the stars on its short side: lopsided %s"
+			% ", ".join(lopsided))
+	var chief: Character = run.leader()
+	var human: Character = run.member(&"elinor")
+	_expect(miscoloured.is_empty() and chief.star_shines() and not human.star_shines()
+			and human.star_tint() == human.race.tint.lerp(Character.template(&"elinor")
+			.vocation.tint, Character.STAR_CLASS_SHARE) and human.star_tint() != human.race.tint,
+			"its first star is the Character's own: their race's colour with a tint of the "
+			+ "class they began as, and the Dreamer's shines: miscoloured %s"
+			% ", ".join(miscoloured))
+	sheet.show_member(chief)
+	pass
+
+# Whether the chart's sign reaches as far to the right of its middle as to the left, or has a
+# star on its short side that the circle's clear line or the field's edge stops from moving out.
+func _stands_evenly(chart: SkyChart, reach: float) -> bool:
+	var left: float = 0.0
+	var right: float = 0.0
+	for star: Vector2 in chart.stars():
+		left = maxf(left, -star.x)
+		right = maxf(right, star.x)
+	if left <= 0.0 or right <= 0.0 or absf(left - right) <= 1.0:
+		return true
+	var way: float = 1.0 if right < left else -1.0
+	var edge: float = chart.field().end.x if way > 0.0 else -chart.field().position.x
+	for star: Vector2 in chart.stars():
+		if star.x * way > 0.0 and (star.length() >= reach - 1.0 or absf(star.x) >= edge - 1.0):
+			return true
+	return false
+
+# That the Journal, waiting on quests, says so in a line and a quieter one, and sets the
+# journey's standing at its foot as figures under small words, under a rule as wide as its column.
+func _check_journal(run: SaveData) -> void:
+	PauseMenu.open_page(&"journal")
+	await _frames(2)
+	var journal: JournalTab = PauseMenu.current() as JournalTab
+	var read: PackedStringArray = []
+	for column: Node in journal.standing.get_children():
+		read.append("%s %s" % [column.name, (column.get_node(^"Figure") as Label).text])
+	var first: Label = journal.rows.get_child(0) as Label
+	_expect(read == PackedStringArray(["Difficulty %s" % SaveData.MODES[run.difficulty],
+			"Beaten %d" % run.encounters_cleared.size(), "Found %d" % run.relics_found.size()])
+			and first.text == "No quests yet." and first.theme_type_variation == &"Name"
+			and is_equal_approx(PauseMenu.dock_rule.size.x, journal.frame.size.x),
+			"the Journal says it has no quests yet, and sets the journey's standing as figures "
+			+ "at its foot: %s" % ", ".join(read))
+	pass
+
 # That the Inventory keeps GAME.md's pockets on the overlay's left, opens an item in the panel
 # on the right, puts a ring on whoever is shown there, heals with a potion, and opens the respec
 # when a Tonic of Rebirth is drunk.
@@ -312,6 +468,13 @@ func _check_stores(run: SaveData) -> void:
 	_expect(PauseMenu.dock_heading.text == "Inventory" and PauseMenu.docking()
 			and not get_tree().paused and not stores.panel_shown() and stores.panel.visible,
 			"the Inventory opens on the overlay's left, the world running on, its panel up")
+	await _frames(2)
+	var rule: Hairline = PauseMenu.dock_rule
+	_expect(rule.visible and is_equal_approx(rule.size.x, stores.kept.size.x)
+			and rule.size.x >= stores.tabs.size.x - 0.5
+			and is_equal_approx(rule.global_position.x, stores.kept.global_position.x),
+			"the rule under its name is as wide as the pockets and the list under it: %.0f over "
+			% rule.size.x + "%.0f, the pockets %.0f" % [stores.kept.size.x, stores.tabs.size.x])
 	var pocket: InventoryTab.Filter = stores.filter
 	_press(&"tab_right")
 	await _frames(2)
@@ -350,16 +513,30 @@ func _check_stores(run: SaveData) -> void:
 	ring_row.grab_focus()
 	await _frames(1)
 	_expect(stores.chosen() == ring_row.get_meta(&"item") and not stores.panel_shown()
-			and not get_tree().paused and _deed_named(stores, "Put on %s"
+			and not get_tree().paused and _deed_named(stores, "Put On %s"
 			% stores.shown().display_name) != null,
 			"the focus on its row shows it in the panel without stepping in or pausing")
-	_expect(stores.called_line.text == "Ring of Might" and stores.stand_in.visible
+	var tier: Node = stores.facts.get_node_or_null(^"Tier")
+	var worth: Node = stores.facts.get_node_or_null(^"Worth")
+	var tagged: PackedStringArray = []
+	for tag: Node in stores.item_tags.get_children():
+		tagged.append((tag as Label).text)
+	var named: Rect2 = stores.called_line.get_global_rect()
+	_expect(stores.called_line.words == "Ring of Might" and stores.stand_in.visible
 			and stores.art.texture == null and stores.lore_line.visible
 			and stores.lore_line.text.begins_with("Placeholder lore")
-			and stores.effects_line.text.contains("Tier 1")
+			and tier != null and (tier.get_node(^"Figure") as Label).text == "1"
+			and worth != null and worth.get_node_or_null(^"Stroke") != null
+			and tagged.has("Ring")
+			and named.end.y <= stores.horizon.get_global_rect().get_center().y
+			and named.end.x <= stores.picture.get_global_rect().position.x
+			and absf(stores.picture.get_global_rect().end.y
+			- stores.horizon.get_global_rect().get_center().y) <= 12.0
 			and not (ring_row.find_child("Called", true, false) as Label).text.contains("lore"),
-			"the panel shows its picture, a stand-in until there is one, what it does and its "
-			+ "lore, which the list leaves out")
+			"the panel shows the item the way a Character is shown: its name on a horizon, "
+			+ "clear of its picture resting on the line, its kind as tags under it, its tier and "
+			+ "worth as figures, then what it does and its lore, which the list leaves out: %s"
+			% ", ".join(tagged))
 	ring_row.pressed.emit()
 	await _frames(2)
 	_expect(stores.panel_shown() and stores.chosen() != null and PauseMenu.paging()
@@ -390,7 +567,7 @@ func _check_stores(run: SaveData) -> void:
 	var aeron: Character = run.member(&"aeron")
 	stores.show_bearer(aeron)
 	await _frames(1)
-	var wear: Button = _deed_named(stores, "Put on Aeron")
+	var wear: Button = _deed_named(stores, "Put On Aeron")
 	var shown_slots: Node = stores.deeds.get_node_or_null(^"Slots")
 	_expect(wear != null and shown_slots != null
 			and shown_slots.get_child_count() == Character.RING_SLOTS
@@ -411,14 +588,14 @@ func _check_stores(run: SaveData) -> void:
 			and _row_named(stores, "Ring of Might").focus_mode == Control.FOCUS_NONE
 			and free_slot.get_node(free_slot.focus_neighbor_bottom) == cancel
 			and aeron.rings.size() == had,
-			"Put on asks which of the five slots: only they and the button, now Cancel, take "
+			"Put On asks which of the five slots: only they and the button, now Cancel, take "
 			+ "the keys, the focus on the first free one")
 	_press(&"cancel")
 	await _frames(2)
 	_expect(not stores._placing and stores.panel_shown() and aeron.rings.size() == had
-			and _deed_named(stores, "Put on Aeron") != null,
+			and _deed_named(stores, "Put On Aeron") != null,
 			"back gives the choosing up without leaving the panel")
-	_deed_named(stores, "Put on Aeron").pressed.emit()
+	_deed_named(stores, "Put On Aeron").pressed.emit()
 	await _frames(2)
 	(stores.deeds.get_node(^"Slots").get_child(had) as Button).pressed.emit()
 	await _frames(2)
@@ -427,16 +604,16 @@ func _check_stores(run: SaveData) -> void:
 			"and choosing an empty slot puts it on Aeron beside the ring he wore")
 	var worn: Button = _row_named(stores, "Ring of Might")
 	_expect(worn != null and (worn.find_child("Called", true, false) as Label).text.contains(
-			"worn by Aeron") and _deed_named(stores, "Take off Aeron") != null,
+			"worn by Aeron") and _deed_named(stores, "Take Off Aeron") != null,
 			"it stays listed, saying who wears it, and the panel offers to take it off")
 	var might: Item = aeron.rings.back()
-	_deed_named(stores, "Take off Aeron").pressed.emit()
+	_deed_named(stores, "Take Off Aeron").pressed.emit()
 	await _frames(1)
 	_expect(not aeron.rings.has(might) and run.inventory.holds(RING) > 0
 			and stores.find_children("*", "DialogueBust", true, false).is_empty(),
 			"and taking it off puts it back in the bag; no model stands in the panel")
 	var first_worn: Item = aeron.rings[0] if not aeron.rings.is_empty() else null
-	_deed_named(stores, "Put on Aeron").pressed.emit()
+	_deed_named(stores, "Put On Aeron").pressed.emit()
 	await _frames(2)
 	(stores.deeds.get_node(^"Slots").get_child(0) as Button).pressed.emit()
 	await _frames(2)
@@ -503,8 +680,19 @@ func _check_map(run: SaveData) -> void:
 	PauseMenu.open_page(&"map")
 	await _frames(2)
 	var atlas: MapTab = PauseMenu._find(&"map") as MapTab
-	_expect(atlas != null and atlas.map.marks.size() == 2,
-			"the Map page marks the tower and the party")
+	var shapes: Array[MapMark.Mark] = []
+	for one: MapMark in atlas.map.marks if atlas != null else []:
+		shapes.append(one.shape)
+	var party: MapMark = atlas.map.marks[1] if atlas != null else null
+	var tip: Vector2 = atlas.map.mark_outline(party, Vector2.ZERO)[0] if party != null \
+			else Vector2.ZERO
+	var facing: Vector2 = party.way().rotated(deg_to_rad(atlas.map.turn)) if party != null \
+			else Vector2.ZERO
+	_expect(atlas != null and shapes == [MapMark.Mark.STAR, MapMark.Mark.ARROW]
+			and is_equal_approx(party.heading, run.world_heading) and tip.normalized()
+			.is_equal_approx(facing.normalized()),
+			"the Map page marks the tower with a star and the party with an arrow pointing the "
+			+ "way the leader faces, with no names: heading %.2f" % run.world_heading)
 	var hints: PackedStringArray = []
 	for part: Node in atlas.keys.get_children():
 		hints.append((part as Label).text)
@@ -616,6 +804,12 @@ func _check_system() -> void:
 	_expect(system.strip.count() == 5 and named[0] == "Saves" and named[-1] == "Accessibility"
 			and not named.has("Leave"),
 			"System keeps a pocket for each thing, quitting no longer among them: %s" % named)
+	var page_rule: Hairline = PauseMenu.page_rule
+	_expect(is_equal_approx(page_rule.size.x, system.size.x)
+			and is_equal_approx(page_rule.global_position.x, system.global_position.x),
+			"the rule under a whole page's name runs as wide as the page under it: %.0f from "
+			% page_rule.size.x + "%.0f, the page %.0f from %.0f" % [page_rule.global_position.x,
+			system.size.x, system.global_position.x])
 	await _check_saves(system)
 	await _check_tab_row(system)
 	system.cycle(2)
@@ -648,20 +842,19 @@ func _check_system() -> void:
 	await _frames(1)
 	var lit: bool = looks.whole.theme_type_variation == &"SwitchLit" \
 			and looks.whole.get_theme_color(&"font_pressed_color") == Palette.INK
-	looks.compass.grab_focus()
+	looks.quality.grab_focus()
 	await _frames(1)
 	_expect(lit and looks.whole.theme_type_variation == &"",
 			"a switch that is on inks its words for the sand while it holds the focus, and lets "
 			+ "go after: never white on white")
 	looks.whole.set_pressed_no_signal(Settings.fullscreen)
-	var third: Control = looks.sizes
+	var row_end: Control = looks.sizes
 	if looks.sizes.disabled:
-		third = looks.compass
-	_expect(looks.whole.get_node(looks.whole.focus_neighbor_right) == looks.compass
-			and (looks.sizes.disabled
-			or looks.compass.get_node(looks.compass.focus_neighbor_right) == looks.sizes)
-			and third.get_node(third.focus_neighbor_right) == looks.quality
-			and looks.compass.get_node(looks.compass.focus_neighbor_bottom) == looks.quality,
+		row_end = looks.whole
+	_expect((looks.sizes.disabled
+			or looks.whole.get_node(looks.whole.focus_neighbor_right) == looks.sizes)
+			and row_end.get_node(row_end.focus_neighbor_right) == looks.quality
+			and looks.whole.get_node(looks.whole.focus_neighbor_bottom) == looks.quality,
 			"right walks along the head of the Graphics page and reaches Quality only after its "
 			+ "last control; down from any of them goes to Quality")
 	looks.quality.item_selected.emit(Graphics.Tier.LOW)
@@ -820,6 +1013,17 @@ func _check_saves(system: SystemTab) -> void:
 	_expect(row.has_focus() and called.text.begins_with("Save")
 			and not listed[0].place.is_empty() and called.text.contains(listed[0].place),
 			"the new save takes the focus, named with where the party stands: %s" % called.text)
+	var run: SaveData = GameState.save_data
+	_expect(browser.masthead.visible and browser.place.text == listed[0].place
+			and browser.leader_line.words == run.leader().display_name
+			and browser.leader_line.style == &"Signature"
+			and browser.standing.text == "Level %d    %s    %s" % [run.party_level(),
+			SaveData.MODES[run.difficulty], Widgets.time_played(listed[0].play_time)]
+			and system.get_viewport().get_visible_rect().has_point(
+			PauseMenu.page_chart.global_position) and PauseMenu.page_chart.visible,
+			"the journey is named over its saves the way the overlay names it, where it stands, "
+			+ "its Dreamer and how far it has come, the night's chart in the page's corner: %s, "
+			% browser.place.text + "%s, %s" % [browser.leader_line.words, browser.standing.text])
 	browser._delete_focused()
 	await _frames(1)
 	_expect(browser.confirm.visible and browser.confirm.refuse.has_focus(),
@@ -876,6 +1080,31 @@ func _check_access(access: AccessPage) -> void:
 			+ "language without one refused")
 	if access == null:
 		return
+	var heads: PackedStringArray = []
+	var names: PackedStringArray = []
+	for part: Node in access.get_node(^"Frame").get_children():
+		if names.has(part.name):
+			names.append("twice: %s" % part.name)
+		names.append(part.name)
+		if part is SectionHead:
+			heads.append((part as SectionHead).shown())
+	_expect(heads == PackedStringArray(["Seeing", "Motion and Control"])
+			and not " ".join(names).contains("twice"),
+			"its two sections each stand under a heading with a hairline running on from it, "
+			+ "in title case, and no two of its parts share a name: %s" % ", ".join(heads))
+	var column: Node = access.get_node(^"Frame")
+	var second: SectionHead = column.get_node(^"Moving") as SectionHead
+	var word: Rect2 = (second.find_child("Heading", true, false) as Control).get_global_rect()
+	var over: float = word.position.y \
+			- (column.get_child(second.get_index() - 1) as Control).get_global_rect().end.y
+	var under: float = (column.get_child(second.get_index() + 1) as Control) \
+			.get_global_rect().position.y - word.end.y
+	var first: SectionHead = column.get_node(^"Seeing") as SectionHead
+	_expect(over >= 32.0 and under >= 16.0 and over > under
+			and first.theme_type_variation == SectionHead.KIND_FIRST
+			and second.theme_type_variation == SectionHead.KIND,
+			"a heading stands off the line before it and, by less, off the one after, and one "
+			+ "that opens its column takes no room over it: %.0f over, %.0f under" % [over, under])
 	access.vision.item_selected.emit(Settings.Vision.DEUTERANOPIA)
 	await _frames(1)
 	var lens: ColorRect = Settings._vision
@@ -895,6 +1124,17 @@ func _check_access(access: AccessPage) -> void:
 			+ "without stopping time")
 	access.switches[&"invert_tilt"].toggled.emit(false)
 	access.switches[&"hit_stop"].toggled.emit(true)
+	access.switches[&"reduce_motion"].toggled.emit(true)
+	var line: Hairline = Hairline.new()
+	add_child(line)
+	line.draw_in()
+	var held_still: bool = Settings.reduce_motion and Widgets.still and line.drawn() == 1.0
+	access.switches[&"reduce_motion"].toggled.emit(false)
+	line.draw_in()
+	_expect(held_still and not Widgets.still and line.drawn() < 1.0,
+			"Reduce Motion holds the interface still: a line that draws itself is whole at once "
+			+ "while it is on, and draws from nothing again once it is off")
+	line.queue_free()
 	access.language.grab_focus()
 	await _frames(1)
 	_press(&"ui_up")
@@ -965,10 +1205,20 @@ func _check_quit_and_map() -> void:
 	quit_title.grab_focus()
 	quit_title.pressed.emit()
 	await _frames(1)
-	_expect(PauseMenu.confirm.visible and PauseMenu.confirm.question.text == "Quit to the title?"
-			and PauseMenu.confirm.refuse.has_focus() and not PauseMenu.confirm.detail.text.is_empty(),
-			"Quit to Title asks first, saying when the journey was last saved: %s"
-			% PauseMenu.confirm.detail.text)
+	var asked: ConfirmBox = PauseMenu.confirm
+	var spoken: float = asked.question.get_theme_font(&"font").get_string_size(
+			asked.question.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			asked.question.get_theme_font_size(&"font_size")).x
+	_expect(asked.visible and asked.question.text == "Quit to the title?"
+			and asked.refuse.has_focus() and not asked.detail.text.is_empty()
+			and asked.agree.theme_type_variation == &"Choice"
+			and asked.refuse.theme_type_variation == &"Choice"
+			and asked.question.theme_type_variation == &"Display"
+			and is_equal_approx(asked.under.custom_minimum_size.x, spoken)
+			and is_equal_approx(asked.under.rider_at(), spoken * 0.5),
+			"Quit to Title asks first, saying when the journey was last saved: the question "
+			+ "large over a hairline as wide as it with a star at its middle, the answers as "
+			+ "the overlay's choices, no box round them: %s" % asked.detail.text)
 	_press(&"cancel")
 	await _frames(1)
 	_expect(not PauseMenu.confirm.visible and PauseMenu.active and quit_title.has_focus(),
@@ -978,7 +1228,8 @@ func _check_quit_and_map() -> void:
 	_press(&"map")
 	await _frames(2)
 	_expect(PauseMenu.current() != null and PauseMenu.current().key == &"map"
-			and get_tree().paused, "the map key opens the Map straight from the world")
+			and get_tree().paused and not PauseMenu.page_chart.visible,
+			"the map key opens the Map straight from the world, with no chart over the map")
 	_press(&"map")
 	await _frames(2)
 	_expect(not PauseMenu.active and not get_tree().paused, "and closes it again")
@@ -993,8 +1244,7 @@ func _check_quit_and_map() -> void:
 	SaveManager.delete_journey(journey)
 	pass
 
-# That every pin stands a beam of light in the world once the menu closes, and that the corner
-# map shows a pin out of view on its compass ring and one in view on the sheet.
+# That every pin stands a beam of light in the world once the menu closes.
 func _check_beacons(world: Overworld, run: SaveData) -> void:
 	var here: Vector2 = Vector2(world.player.global_position.x, world.player.global_position.z)
 	var near: Vector2 = here + Vector2(24.0, 0.0)
@@ -1009,9 +1259,6 @@ func _check_beacons(world: Overworld, run: SaveData) -> void:
 			world.terrain.ground_at(Vector3(near.x, 0.0, near.y))) < 0.1
 	_expect(grounded and beams[0] is Beacon,
 			"closing the menu stands a beam of light on the ground at every pin: %d" % beams.size())
-	var map: WorldMap = world.hud.map
-	_expect(map._on_ring(map.to_pixels(far)) and not map._on_ring(map.to_pixels(near)),
-			"the corner map shows a pin out of view on its compass ring, one in view on the sheet")
 	run.map_pins.clear()
 	world._raise_beacons()
 	pass
@@ -1059,7 +1306,7 @@ func _check_hud() -> void:
 			% [unit.title() if unit != null else "nobody", ", ".join(pages)])
 	var first_card: ActionCard = hud.entries.get_child(hud._looked - hud._first) as ActionCard
 	var at: int = hud.cards._line.find(unit)
-	var flashing: Pips = hud.cards._powers[at] if at >= 0 else null
+	var flashing: Pips = hud.cards.pool_line(at, Vitals.Pool.POWER).pips if at >= 0 else null
 	_expect(flashing != null and first_card != null and first_card.cost > 0
 			and flashing.spending == first_card.cost and flashing.is_processing(),
 			"the Power the card looked at would spend flashes on the acting ally's card: %d"
@@ -1103,15 +1350,11 @@ func _check_hud() -> void:
 	_expect(battle.camera.room_fits() and _board_clear(battle).is_empty(),
 			"and the camera frames it clear of every enemy and their plate: %s"
 			% _board_clear(battle))
-	_expect(chest.x < frame.x * 0.36 and chest.y > frame.y * 0.5,
-			"with the actor at the bottom left of the frame: %s" % chest.round())
-	var alone: bool = true
-	for one: Entity in battle.side(Entity.Team.ALLY):
-		var mate: Vector3 = one.global_position + Vector3.UP * one.height() * 0.6
-		if one != unit and not lens.is_position_behind(mate):
-			alone = alone and not Rect2(Vector2.ZERO, frame).has_point(
-					lens.unproject_position(mate))
-	_expect(alone, "close over their shoulder, with no other ally in the shot")
+	var tall: float = lens.unproject_position(unit.global_position).y \
+			- lens.unproject_position(unit.global_position + Vector3.UP * unit.height()).y
+	_expect(chest.x < frame.x * 0.27 and chest.y > frame.y * 0.55 and tall > frame.y * 0.3,
+			"with the actor standing large at the bottom left of the frame, never pushed toward "
+			+ "its middle: chest at %s, %d px tall" % [chest.round(), roundi(tall)])
 	var owner_before: Control = hud.board.gui_get_focus_owner()
 	var main_before: Control = get_viewport().gui_get_focus_owner()
 	var pointer: Vector2 = get_tree().root.get_final_transform() * first_at
@@ -1140,7 +1383,8 @@ func _check_hud() -> void:
 	await _frames(4)
 	_expect(battle.controller.action == null and hud.column.visible,
 			"and down lets it go, back on the page")
-	var first: PanelContainer = hud.queue.get_child(0).get_child(0) as PanelContainer
+	var moons: TwinMoons = hud.queue.get_child(0).get_child(0) as TwinMoons
+	var first: PanelContainer = moons.get_child(0) as PanelContainer if moons != null else null
 	var face: TextureRect = first.find_child("Face", true, false) as TextureRect
 	var after: PanelContainer = hud.queue.get_child(1).get_child(0) as PanelContainer
 	_expect(face != null and face.texture == unit.portrait_image()
@@ -1149,7 +1393,28 @@ func _check_hud() -> void:
 			and first.get_theme_stylebox(&"panel") == Widgets.SAND.get_stylebox(&"panel",
 			&"Frame"),
 			"the turn order leads with the actor's portrait, larger and on the sand")
-	_expect(hud.tally.text == "Round 1", "the round under it: %s" % hud.tally.text)
+	var beside: float = TwinMoons.wide_of(moons.size.y * moons.share) + moons.gap
+	_expect(is_equal_approx(first.position.x, beside)
+			and is_equal_approx(moons.size.x, first.size.x + beside * 2.0)
+			and after.get_global_rect().position.x >= moons.get_global_rect().end.x,
+			"standing between the twin moons, a crescent either side of it and neither over "
+			+ "the next portrait: %.0f wide round %.0f" % [moons.size.x, first.size.x])
+	var round_box: Rect2 = (hud.tally.get_parent() as Control).get_global_rect()
+	var word: Label = hud.tally.get_parent().get_child(0) as Label
+	_expect(hud.tally.text == "1" and word.text == "Round"
+			and hud.tally.theme_type_variation == &"WorldNumeral"
+			and round_box.end.x <= hud.queue.get_global_rect().position.x
+			and round_box.end.y <= RoomShot.FOE_ROOF * get_viewport().get_visible_rect().size.y,
+			"the round at its head, a small word over the fight's one large figure, clear of "
+			+ "where the camera keeps the enemies: %s %s at %s" % [word.text, hud.tally.text,
+			round_box])
+	var open_tab: Label = hud.heading
+	var rule: Hairline = hud.tab_rule
+	_expect(rule.visible and is_equal_approx(rule.size.x, hud.tabs.size.x)
+			and absf(rule.rider_at() + rule.global_position.x
+			- open_tab.get_global_rect().get_center().x) <= 1.0,
+			"and the pages' names stand on a hairline as wide as their row, its star under "
+			+ "the open one: %.0f wide, the star at %.0f" % [rule.size.x, rule.rider_at()])
 	await _frames(24)
 	var cards: Array[Node] = hud.cards.get_children()
 	var lead: PanelContainer = hud.cards.card_of(unit)
@@ -1157,16 +1422,26 @@ func _check_hud() -> void:
 			and is_equal_approx(lead.position.x + lead.size.x, hud.cards.size.x),
 			"four portrait cards, the acting ally's leading at the right edge: %s leads, %s at %s"
 			% [hud.cards.leading().title(), lead.size, lead.position])
-	var discs: Pips = lead.find_child("Power", true, false) as Pips
-	var stars: Pips = lead.find_child("Essence", true, false) as Pips
-	var guard: Label = lead.find_child("Guard", true, false) as Label
-	_expect(discs.total == unit.vitals().power and discs.filled == unit.power
-			and stars.total == unit.vitals().essence and stars.filled == unit.essence
-			and stars.look == Pips.Look.STAR and guard.text.contains("%d Guard" % unit.guard())
-			and lead.theme == Widgets.SAND,
-			"each card reads its pools, Power in discs and Essence in stars, and the lead is "
-			+ "on the sand: %d of %d, %d of %d, %s" % [discs.filled, discs.total, stars.filled,
-			stars.total, guard.text])
+	var read: PackedStringArray = []
+	var held: Dictionary[StringName, PoolLine] = {}
+	for line: Node in lead.find_children("*", "PoolLine", true, false):
+		held[line.name] = line as PoolLine
+		read.append("%s %s" % [line.name, (line as PoolLine).figure()])
+	var pooled: Vitals = unit.vitals()
+	_expect(read == PackedStringArray(["Life %d / %d" % [unit.life, pooled.life],
+			"Guard %d / %d" % [unit.guard, unit.guard_whole()], "Power %d / %d" % [unit.power,
+			pooled.power], "Essence %d / %d" % [unit.essence, pooled.essence]])
+			and held[&"Life"].bar != null and held[&"Guard"].pips.look == Pips.Look.SHIELD
+			and held[&"Power"].pips.look == Pips.Look.DISC
+			and held[&"Essence"].pips.look == Pips.Look.STAR
+			and held[&"Power"].pips.total == pooled.power
+			and held[&"Power"].pips.filled == unit.power
+			and held[&"Guard"].pips.filled == unit.guard and unit.guard > 0
+			and held[&"Essence"].size.y == PoolLine.HIGH and lead.theme == Widgets.SAND,
+			"each card reads its four pools a line each, from the top: Life as a bar, Guard in "
+			+ "shields, Power in discs, Essence in stars, each with what is left of its whole "
+			+ "at its right, and the lead is on the sand: %s" % ", ".join(read))
+	await _check_sizes(battle, unit)
 	_press(&"battle_cancel")
 	await _frames(30)
 	_expect(battle.watched == unit and hud.cards.leading() == unit and hud.screen.visible
@@ -1249,7 +1524,7 @@ func _check_hud() -> void:
 	var strong: ActionCard = hud.entries.get_child(pick) as ActionCard
 	var priced: String = " / ".join(strong.find_children("*", "Label", true, false).map(
 			func(line: Label) -> String: return line.text))
-	_expect(hud.empowering() and hud.empower.button_pressed and strong.title.contains("empowered")
+	_expect(hud.empowering() and hud.empower.button_pressed and strong.title.contains("Empowered")
 			and strong.essence_cost > 0 and strong.summary != plain
 			and (strong.find_child("Essence", true, false) as Pips).total == strong.essence_cost
 			and hud.empower.theme == Widgets.SAND,
@@ -1280,9 +1555,14 @@ func _check_hud() -> void:
 	_expect(battle.controller.action == skills[pick] and battle.controller.aimed != null
 			and battle.controller.aimed.team == Entity.Team.FOE and not battle.controller.empowering,
 			"the key of a card's slot takes it up, aimed at an enemy")
+	var caps: int = 0
+	for part: Node in hud.hint_row.get_children():
+		caps += 1 if part is KeyCap else 0
 	_expect(not hud.column.visible and not hud.screen.visible and hud.hint.visible
-			and hud.hint.text.contains("to confirm") and hud.hint.text.contains("go back"),
-			"and the whole menu steps aside, leaving only the aim and its keys: %s" % hud.hint.text)
+			and hud.aim_words().contains("confirms") and hud.aim_words().contains("goes back")
+			and caps >= 2 and hud.hint_rule.over_world,
+			"and the whole menu steps aside, leaving only the aim and its keys, each on its pill "
+			+ "over a hairline: %s" % hud.aim_words())
 	var circle: InputEventJoypadButton = InputEventJoypadButton.new()
 	circle.button_index = JOY_BUTTON_B
 	circle.pressed = true
@@ -1424,6 +1704,132 @@ func _check_hud() -> void:
 	_expect(battle.cycle.current != unit and passes[0] == 1, "a pull of R2 ends the turn, once, "
 			+ "however many values the trigger reports: on to %s"
 			% (battle.cycle.current.title() if battle.cycle.current != null else "nobody"))
+	pass
+
+# That nothing a unit carries changes the size of what shows it (Roberto, October 2026): a few
+# stacks and a Condition stand whole, each kind on a line of its own, over an ally's card and
+# under an enemy's Life bar; and with every element at its cap, six Conditions and pools too long
+# to draw, an ally's card, an enemy's plate and the turn order all keep the size they had.
+# Everything laid is taken off again.
+func _check_sizes(battle: Battle, unit: Entity) -> void:
+	var hud: BattleHud = battle.hud
+	var foe: Entity = battle.side(Entity.Team.FOE)[0]
+	var card: PanelContainer = hud.cards.card_of(unit)
+	var hold: Control = card.find_child("Hold", true, false) as Control
+	var lines: Control = card.find_child("Lines", true, false) as Control
+	var stacks: MarkLine = card.find_child("Stacks", true, false) as MarkLine
+	var chips: MarkLine = card.find_child("Chips", true, false) as MarkLine
+	var discs: PoolLine = card.find_child("Power", true, false) as PoolLine
+	var stars: PoolLine = card.find_child("Essence", true, false) as PoolLine
+	var mate: Entity = null
+	for other: Entity in battle.side(Entity.Team.ALLY):
+		if other != unit and other.alive():
+			mate = other
+	var bar_wide: float = foe.view.health.size.x
+	var plate_wide: float = foe.view.plate.size.x
+	var framed: Vector2 = foe.view.label_extent()
+	var whole: Vitals = unit.vitals()
+	var kept: Array[int] = [whole.power, whole.essence, unit.power, unit.essence]
+	var worn: Array[Condition] = []
+	for file: String in ["blaze", "spark", "miasma", "night", "entanglement", "fracture"]:
+		worn.append(load("res://characters/conditions/%s.tres" % file) as Condition)
+	for one: Entity in [unit, foe, mate]:
+		one.add_stacks(&"fire", 3)
+		one.add_stacks(&"bolt", 2)
+		one.adorn(worn[0], 2, 2)
+	hud.cards.refresh()
+	hud.queue.show_order(unit, battle.cycle.queue())
+	await _frames(3)
+	var first: Badge = stacks.get_child(0) as Badge
+	var edge: float = card.get_global_rect().position.y
+	_expect(stacks.visible and chips.visible and stacks.get_child_count() == 5
+			and stacks.spilled == 0 and first.diameter == EntityView.ICON_SIZE
+			and not first.letter.is_empty() and chips.get_child(0) is PanelContainer
+			and not lines.is_ancestor_of(stacks) and not hold.is_ancestor_of(chips)
+			and stacks.get_global_rect().end.y <= edge + 0.5
+			and edge - stacks.get_global_rect().end.y <= PartyCards.SHELF_GAP + 0.5
+			and chips.get_global_rect().end.y <= stacks.get_global_rect().position.y + 0.5
+			and foe.view.stacks.get_child_count() == 5
+			and foe.view.chips.position.y >= foe.view.stacks.position.y
+			+ foe.view.stacks.size.y and card.size == PartyCards.CARD_SIZE,
+			"a few stacks stand one icon each at full size on a line of their own and the "
+			+ "Conditions by name on another: over an ally's card, the stacks on its top edge "
+			+ "and the Conditions over them; under an enemy's Life bar, the stacks first: "
+			+ "%d icons at %.0f, the card's edge at %.0f, its lines ending at %.0f and %.0f"
+			% [stacks.get_child_count(), first.diameter, edge, stacks.get_global_rect().end.y,
+			chips.get_global_rect().end.y])
+	for one: Entity in [unit, foe, mate]:
+		for key: StringName in Element.KEYS:
+			one.add_stacks(key, Element.STACK_CAP)
+		for each: Condition in worn:
+			one.adorn(each, 2, 3)
+	whole.power = 20
+	whole.essence = 12
+	unit.power = 20
+	unit.essence = 12
+	hud.cards.refresh()
+	hud.queue.show_order(unit, battle.cycle.queue())
+	await _frames(3)
+	var row: Control = lines.get_parent() as Control
+	var fits: Vector2 = row.get_combined_minimum_size()
+	_expect(card.size == PartyCards.CARD_SIZE and fits.x <= hold.size.x + 0.5
+			and fits.y <= hold.size.y + 0.5
+			and stacks.get_child_count() == Element.KEYS.size() * Element.STACK_CAP
+			and stacks.spilled == 0 and chips.spilled == 0
+			and not chips.get_child(0) is PanelContainer,
+			"a card holding every element at its cap and %d Conditions keeps its size, every "
+			% unit.worn().size() + "stack still an icon of its own and the Conditions in "
+			+ "little: card %s, its lines need %s of %s" % [card.size, fits, hold.size])
+	_expect(not discs.pips.visible and discs.figure() == "20 / 20" and stars.pips.visible
+			and stars.pips.filled == 12 and stars.pips.size.x <= stars.gauge_wide() + 0.5
+			and stars.pips.size.y < Pips.SIDES[0] and discs.size.y == PoolLine.HIGH
+			and discs.size.x <= PartyCards.LINES_ROOM + 0.5,
+			"a pool too long for its line is drawn smaller, and one too long at any size is "
+			+ "left to its figure, the line as high as ever: Power %s, Essence %s in %.0f of "
+			% [discs.figure(), stars.figure(), stars.pips.size.x] + "%.0f"
+			% stars.gauge_wide())
+	var floor_line: float = RoomShot.FLOOR * get_viewport().get_visible_rect().size.y
+	var shelf: Control = hud.cards.card_of(mate).find_child("Shelf", true, false) as Control
+	var shelf_top: float = (shelf.get_global_transform() * Rect2(Vector2.ZERO,
+			shelf.size)).position.y
+	_expect(shelf.size.y > 0.0 and shelf_top >= floor_line - 0.5,
+			"and the marks over a card that does not lead, both lines full, stay under where "
+			+ "the command screen may reach: %.0f against %.0f" % [shelf_top, floor_line])
+	_expect(is_equal_approx(foe.view.health.size.x, bar_wide)
+			and foe.view.plate.size.x <= maxf(plate_wide, EntityView.PLATE_ROOM) + 0.5
+			and foe.view.stacks.size.x <= EntityView.PLATE_ROOM + 0.5
+			and foe.view.chips.size.x <= EntityView.PLATE_ROOM + 0.5
+			and foe.view.chips.size.y <= EntityView.CHIP_HIGH + 0.5,
+			"an enemy's plate keeps its Life bar and stays within its room: the bar %.0f, the "
+			% foe.view.health.size.x + "plate %.0f of %.0f, %d stacks counted past the line"
+			% [foe.view.plate.size.x, EntityView.PLATE_ROOM, foe.view.stacks.spilled])
+	_expect(foe.view.label_extent() == framed and battle.camera.room_fits(),
+			"and the camera, which frames a plate with its lines of marks whether it shows them "
+			+ "or not, holds its shot: %s against %s" % [foe.view.label_extent(), framed])
+	var step: Control = hud.queue.get_child(0) as Control
+	var portrait: Control = step.get_child(0) as Control
+	var under: MarkLine = step.find_child("Stacks", true, false) as MarkLine
+	var below: MarkLine = step.find_child("Chips", true, false) as MarkLine
+	var roof: float = RoomShot.FOE_ROOF * get_viewport().get_visible_rect().size.y
+	_expect(is_equal_approx(step.size.x, portrait.size.x) and under.visible and below.visible
+			and below.position.y >= under.position.y + under.size.y
+			and step.get_global_rect().end.y <= roof,
+			"and a step of the turn order stays as wide as its portrait, its stacks over its "
+			+ "Conditions, clear of where the camera keeps the enemies: %.0f against %.0f, down "
+			% [step.size.x, portrait.size.x] + "to %.0f of %.0f" % [step.get_global_rect().end.y,
+			roof])
+	for one: Entity in [unit, foe, mate]:
+		for key: StringName in Element.KEYS:
+			one.add_stacks(key, -Element.STACK_CAP)
+		for each: Condition in worn:
+			one.lift(each)
+	whole.power = kept[0]
+	whole.essence = kept[1]
+	unit.power = kept[2]
+	unit.essence = kept[3]
+	hud.cards.refresh()
+	hud.queue.show_order(unit, battle.cycle.queue())
+	await _frames(2)
 	pass
 
 # What of the command screen, as the camera sees it now, overlaps an enemy's body, plate or

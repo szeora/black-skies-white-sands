@@ -2,7 +2,8 @@
 
 [ext_resource type="Script" path="res://interface/dialogue/conversation.gd" id="1_conversation"]
 [ext_resource type="PackedScene" path="res://interface/dialogue/bust.tscn" id="2_sitter"]
-[ext_resource type="Theme" path="res://interface/sand.tres" id="3_sand"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
+[ext_resource type="Script" path="res://interface/widgets/fit_line.gd" id="4_fit"]
 
 [node name="Conversation" type="CanvasLayer"]
 layer = 20
@@ -52,86 +53,64 @@ turn = -28.0
 distance = 1.9
 height = 1.45
 
-[node name="Plates" type="HBoxContainer" parent="Root"]
-unique_name_in_owner = true
+[node name="Pane" type="PanelContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -480.0
-offset_top = -360.0
-offset_right = 480.0
-offset_bottom = -268.0
+offset_left = -520.0
+offset_top = -64.0
+offset_right = 520.0
+offset_bottom = -64.0
 grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
+theme_type_variation = &"Pane"
 
-[node name="Plate" type="PanelContainer" parent="Root/Plates"]
+[node name="Stack" type="VBoxContainer" parent="Root/Pane"]
 layout_mode = 2
 mouse_filter = 2
-theme = ExtResource("3_sand")
-theme_type_variation = &"Plate"
+theme_override_constants/separation = 8
 
-[node name="Names" type="VBoxContainer" parent="Root/Plates/Plate"]
-layout_mode = 2
-alignment = 1
-
-[node name="Called" type="Label" parent="Root/Plates/Plate/Names"]
+[node name="Naming" type="VBoxContainer" parent="Root/Pane/Stack"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Name"
-horizontal_alignment = 1
-
-[node name="Epithet" type="Label" parent="Root/Plates/Plate/Names"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Caption"
-horizontal_alignment = 1
-
-[node name="Box" type="PanelContainer" parent="Root"]
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -480.0
-offset_top = -264.0
-offset_right = 480.0
-offset_bottom = -56.0
-grow_horizontal = 2
-theme_type_variation = &"Sheet"
 mouse_filter = 2
+theme_override_constants/separation = -8
 
-[node name="Words" type="Label" parent="Root/Box"]
+[node name="Called" type="Control" parent="Root/Pane/Stack/Naming"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 1
-autowrap_mode = 3
+size_flags_horizontal = 0
+script = ExtResource("4_fit")
+style = &"Signature"
+least = 32
+most = 64
+stands = true
+
+[node name="Epithet" type="Label" parent="Root/Pane/Stack/Naming"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"Cognomen"
+auto_translate_mode = 2
+
+[node name="Horizon" type="Control" parent="Root/Pane/Stack"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_line")
+
+[node name="Words" type="Label" parent="Root/Pane/Stack"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 112)
+layout_mode = 2
+size_flags_vertical = 3
 theme_type_variation = &"Speech"
-
-[node name="Ride" type="PanelContainer" parent="Root"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -200.0
-offset_top = 40.0
-offset_right = 200.0
-offset_bottom = 96.0
-grow_horizontal = 2
-mouse_filter = 2
-theme = ExtResource("3_sand")
-theme_type_variation = &"Plate"
-
-[node name="Passing" type="Label" parent="Root/Ride"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Name"
-horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Keys" type="HBoxContainer" parent="Root"]
 unique_name_in_owner = true
@@ -141,11 +120,37 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -480.0
-offset_top = -48.0
-offset_right = 480.0
-offset_bottom = -20.0
+offset_left = -520.0
+offset_top = -52.0
+offset_right = 520.0
+offset_bottom = -24.0
 grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
 alignment = 2
 
+[node name="Ride" type="VBoxContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 64.0
+offset_bottom = 112.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Passing" type="Label" parent="Root/Ride"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WorldKicker"
+horizontal_alignment = 1
+uppercase = true
+
+[node name="Rule" type="Control" parent="Root/Ride"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_line")
+over_world = true

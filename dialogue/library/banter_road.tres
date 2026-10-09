@@ -23,5 +23,5 @@ mood = &"glad"
 
 [resource]
 script = ExtResource("1_dialogue")
-display_name = "Placeholder banter: on the road"
+display_name = "Placeholder Banter: On the Road"
 lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])

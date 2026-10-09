@@ -1,22 +1,20 @@
 extends Node
 
 # Saves on disk, after Baldur's Gate 3: any number of them, kept in journeys, one folder for each
-# journey begun from New Game (`user://saves/<journey>/`), each save a run written out as
-# versioned JSON with a picture of the moment beside it, naming the game's resources by their keys
-# (SaveKeys) and each Character by what the run changed on them (CharacterProgress). A save is
-# made by hand, on the quick save key, or by the game itself (crossing into another area,
-# resting); only the last few quick and automatic saves of a journey are kept, every one made by
-# hand. A save of another version is
-# refused until a step carries it (`_migrate()`). Every write goes through AtomicFile, so a crash
-# mid-save leaves the save as it was, and a file that will not parse is read from the backup its
-# last write kept. A journey whose Dreamer fell for good (Dusk) is ended: its saves stay listed,
-# but none of them loads.
+# journey begun from New Game (`user://saves/<journey>/`; a test run keeps its own elsewhere,
+# UserData), each save a run written out as versioned JSON with a picture of the moment beside it,
+# naming the game's resources by their keys (SaveKeys) and each Character by what the run changed
+# on them (CharacterProgress). A save is made by hand, on the quick save key, or by the game itself
+# (crossing into another area, resting); only the last few quick and automatic saves of a journey
+# are kept, every one made by hand. A save of another version is refused until a step carries it
+# (`_migrate()`). Every write goes through AtomicFile, so a crash mid-save leaves the save as it
+# was, and a file that will not parse is read from the backup its last write kept. A journey whose
+# Dreamer fell for good (Dusk) is ended: its saves stay listed, but none of them loads.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const FOLDER: String = "user://saves"
 const VERSION: int = 11
 const OLDEST: int = 10
 const ENDED_FILE: String = "ended.json"
@@ -26,6 +24,8 @@ const PICTURE_WIDTH: int = 384
 const PICTURE_QUALITY: float = 0.8
 
 # -------------------------------------------------------------------------------------------------
+
+var saves_root: String = UserData.path("saves")
 
 var _known: Dictionary[String, SaveEntry] = {}
 var _known_times: Dictionary[String, int] = {}
@@ -45,7 +45,7 @@ func save(save_data: SaveData, kind: SaveEntry.Kind, place: String,
 		picture: Image = null) -> SaveEntry:
 	if save_data.journey.is_empty():
 		save_data.journey = new_journey()
-	var folder: String = FOLDER.path_join(save_data.journey)
+	var folder: String = saves_root.path_join(save_data.journey)
 	DirAccess.make_dir_recursive_absolute(folder)
 	var stamp: int = int(Time.get_unix_time_from_system() * 1000.0)
 	while _stamp_taken(folder, stamp):
@@ -83,12 +83,12 @@ func load_save(path: String) -> SaveData:
 # file is gone but whose backup is not (a write cut off at the rename) is listed by its backup.
 func entries(journey: String = "") -> Array[SaveEntry]:
 	var found: Array[SaveEntry] = []
-	if not DirAccess.dir_exists_absolute(FOLDER):
+	if not DirAccess.dir_exists_absolute(saves_root):
 		return found
 	var names: PackedStringArray = PackedStringArray([journey]) if not journey.is_empty() \
-			else DirAccess.get_directories_at(FOLDER)
+			else DirAccess.get_directories_at(saves_root)
 	for one: String in names:
-		var folder: String = FOLDER.path_join(one)
+		var folder: String = saves_root.path_join(one)
 		if not DirAccess.dir_exists_absolute(folder):
 			continue
 		var ended: bool = FileAccess.file_exists(folder.path_join(ENDED_FILE))
@@ -175,7 +175,7 @@ func delete_journey(journey: String) -> void:
 		return
 	for entry: SaveEntry in entries(journey):
 		delete(entry.path)
-	_tidy(FOLDER.path_join(journey))
+	_tidy(saves_root.path_join(journey))
 	pass
 
 # Ends a journey for good, its Dreamer fallen on Dusk: every save of it stays listed, and none of
@@ -183,7 +183,7 @@ func delete_journey(journey: String) -> void:
 func end_journey(journey: String) -> void:
 	if journey.is_empty():
 		return
-	var folder: String = FOLDER.path_join(journey)
+	var folder: String = saves_root.path_join(journey)
 	DirAccess.make_dir_recursive_absolute(folder)
 	AtomicFile.write_text(folder.path_join(ENDED_FILE), JSON.stringify({"ended": true}))
 	_known.clear()
@@ -193,7 +193,7 @@ func end_journey(journey: String) -> void:
 # Whether a journey has ended.
 func is_ended(journey: String) -> bool:
 	return not journey.is_empty() \
-			and FileAccess.file_exists(FOLDER.path_join(journey).path_join(ENDED_FILE))
+			and FileAccess.file_exists(saves_root.path_join(journey).path_join(ENDED_FILE))
 
 # -------------------------------------------------------------------------------------------------
 
@@ -315,6 +315,7 @@ func _pack(save_data: SaveData) -> Dictionary:
 		"cleared": Array(save_data.encounters_cleared),
 		"abroad": save_data.in_world,
 		"spot": [save_data.world_position.x, save_data.world_position.y],
+		"heading": save_data.world_heading,
 		"pins": _pack_pins(save_data.map_pins),
 		"inventory": _pack_items(save_data.inventory.items),
 		"roster": roll,
@@ -385,6 +386,7 @@ func _unpack(given: Dictionary) -> SaveData:
 	made.in_world = bool(raw.get("abroad", false))
 	var at: Array = raw.get("spot", [0.0, 0.0]) as Array
 	made.world_position = Vector2(float(at[0]), float(at[1])) if at.size() == 2 else Vector2.ZERO
+	made.world_heading = float(raw.get("heading", 0.0))
 	var stuck: Array[Vector2] = []
 	for pin: Variant in raw.get("pins", []):
 		var pair: Array = pin as Array

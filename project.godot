@@ -23,6 +23,7 @@ SceneManager="*res://core/scene_manager.tscn"
 AudioManager="*res://core/audio_manager.gd"
 Settings="*res://core/settings.gd"
 PauseMenu="*res://interface/pause/pause.tscn"
+TestHook="*res://tests/hook.gd"
 
 [debug]
 
@@ -324,6 +325,10 @@ environment/defaults/default_clear_color=Color(0.02, 0.01, 0.04, 1)
 
 [shader_globals]
 
+sky_clock={
+"type": "float",
+"value": 0.0
+}
 moon_way={
 "type": "vec3",
 "value": Vector3(-0.7767814, 0.5735765, 0.2589271)

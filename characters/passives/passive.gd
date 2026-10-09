@@ -5,10 +5,11 @@ extends Rule
 # traits' and one from every ring worn. Each is plain numbers, off unless set, so a Passive is
 # authored in the inspector: what it adds to the bearer's blows, criticals, stacks, healing, Life
 # and kept Power, and the races' own — Power for every empty place in the party, a fall survived,
-# harmful Conditions landing lighter, Items costing less, Essence for every burst set off, Guard
-# against a sweep, empowered forms paid in Life, more damage against the afflicted, Life regrown
-# every turn, an element laid on whoever strikes them in melee, bursts that count a stack more or
-# hurt them less, Guard that cannot be lowered, and shelter for the allies standing beside them.
+# harmful Conditions landing lighter, Items costing less, Essence for every burst set off, barriers
+# that take more of a sweep's blow, empowered forms paid in Life, more damage against the
+# afflicted, Life regrown every turn, an element laid on whoever strikes them in melee, bursts
+# that count a stack more or hurt them less, Guard that nothing worn lowers, and shelter for the
+# allies standing beside them.
 # An Entity reads them all summed into one (`merged()`), worked out once when it is built.
 #
 # An archetype's Passive may also be a way of playing (GAME.md, Archetypes), which is a creature

@@ -21,19 +21,19 @@ render_mode cull_back, depth_draw_always, shadows_disabled;
 // every run up the beach, where the water meets anything standing in it (a leg, a rock), surging
 // as each wave reaches it, and wherever the ripple simulation has been churned.
 //
-// At the sea's edge the waves come in from the deep, their crests parallel to the shore (the
-// shore field, `Terrain.distance_field()`). They slow and bunch up as the water shallows and grow
-// taller as they slow, until each one grows too tall for the depth under it and breaks. A second,
-// weaker train comes in at an angle to the first and a little faster (`CROSS_WAY`), so crests
-// cross, heap up where they meet and break there first, and a crest breaks in pieces along its
-// length rather than as one white line: a roller riding just on the crest, torn ragged, and a
-// wash of foam fading behind it. The big waves of a set break out at the drop-off, the small ones
-// only near the beach, and each runs up the beach and drains back the moment it arrives
-// (swash.gdshaderinc). Where a river runs into the sea, the sea lies calm (`river_calm`): no
-// waves, swash or edge foam over the river's bed or just out past its mouth, so the two merge. The sky's stars
-// are the next pass (water_stars.gdshader). The heights of the terrain still say where the water
-// has depth at all, which draws its waterline. The look is authored in world/terrain/water.tres;
-// `WaterBody` sets the tide group and the shore field, and copies the sky group from the sky.
+// At the sea's edge the waves come in from the deep, their crests parallel to the shore (the shore
+// field, `Terrain.distance_field()`). They slow and bunch up as the water shallows and grow taller
+// as they slow, until each one grows too tall for the depth under it and breaks. A second, weaker
+// train comes in at an angle to the first and a little faster (`CROSS_WAY`), so crests cross, heap
+// up where they meet and break there first, and a crest breaks in pieces along its length rather
+// than as one white line: a roller riding just on the crest, torn ragged, and a wash of foam
+// fading behind it. The big waves of a set break out at the drop-off, the small ones only near the
+// beach, and each runs up the beach and drains back the moment it arrives (swash.gdshaderinc).
+// Where a river runs into the sea, the sea lies calm (`river_calm`): no waves, swash or edge foam
+// over the river's bed or just out past its mouth, so the two merge. The sky's stars are the next
+// pass (water_stars.gdshader). The heights of the terrain still say where the water has depth at
+// all, which draws its waterline. The look is authored in world/terrain/water.tres; `WaterBody`
+// sets the tide group and the shore field, and copies the sky group from the sky.
 
 #include "res://assets/shaders/noise.gdshaderinc"
 #include "res://assets/shaders/wind.gdshaderinc"
@@ -94,13 +94,24 @@ uniform vec3 band_normal = vec3(0.35, 0.3, 0.88);
 uniform vec3 band_tint : source_color = vec3(0.52, 0.36, 0.70);
 uniform float band_width = 0.22;
 uniform float band_strength = 0.55;
+uniform float wash_strength = 1.0;
+uniform float wash_scale = 1.4;
+uniform float wash_cover = 0.4;
+uniform vec3 wash_deep : source_color = vec3(0.10, 0.10, 0.34);
+uniform vec3 wash_violet : source_color = vec3(0.30, 0.16, 0.52);
+uniform vec3 wash_rose : source_color = vec3(0.50, 0.17, 0.42);
+uniform vec3 wash_pale : source_color = vec3(0.42, 0.72, 0.86);
+uniform float wash_dust = 0.6;
+uniform float wash_drift = 1.0;
 uniform float moon_size = 0.03;
 uniform float moon_apart = 0.085;
-uniform float moon_crescent = 0.6;
+uniform float moon_crescent = 0.3;
+uniform float moon_hollow = 0.9;
 uniform vec3 moon_tint : source_color = vec3(0.92, 0.94, 1.0);
 group_uniforms;
 uniform float moon_mirror = 4.0;
 global uniform vec3 moon_way;
+global uniform float sky_clock;
 
 uniform sampler2D scene_colour : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
@@ -137,9 +148,9 @@ vec3 shore_reach(vec2 at) {
 	return vec3(here, steep > 0.0001 ? rise / steep : vec2(0.0, 1.0));
 }
 
-// How calm the sea lies at a spot because a river runs into it there, 0 to 1 (WaterBody.calm_at()):
-// over a river's bed and out past its mouth it breaks no waves, runs up no swash and foams at no
-// edge, so the river's water merges into it.
+// How calm the sea lies at a spot because a river runs into it there, 0 to 1
+// (WaterBody.calm_at()): over a river's bed and out past its mouth it breaks no waves, runs up no
+// swash and foams at no edge, so the river's water merges into it.
 float river_calm_at(vec2 at) {
 	if (shore_grid.z <= 0.0) {
 		return 0.0;
@@ -413,10 +424,13 @@ void fragment() {
 			* mix(0.55, 1.0, mirror_share(gust, flow));
 	vec3 bounce = reflect(-view, facing);
 	bounce.y = abs(bounce.y);
-	vec3 reflected = sky_glow(bounce, sky_deep, sky_rim, rim_fall, band_normal, band_tint,
-			band_width, band_strength, 2) * sky_share;
-	vec2 moons = sky_moons(bounce, normalize(moon_way), moon_size, moon_apart, moon_crescent);
-	reflected = reflected * (1.0 - moons.x) + moon_tint * moons.y * moon_mirror;
+	vec3 reflected = sky_glow(bounce, sky_deep, sky_rim, rim_fall, sky_clock * wash_drift, 1,
+			0.01, wash_scale, wash_cover, band_normal, band_width, band_strength, wash_deep,
+			wash_violet, wash_rose, wash_pale, band_tint, 2.0, wash_dust, wash_strength)
+			* sky_share;
+	float moons = sky_moons(bounce, normalize(moon_way), moon_size, moon_apart, moon_crescent,
+			moon_hollow);
+	reflected = reflected * (1.0 - moons) + moon_tint * moons * moon_mirror;
 	if (foam < 0.9 && trace_steps > 0) {
 		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 		vec3 calm = normalize(mix(up, NORMAL, mirror_bend));

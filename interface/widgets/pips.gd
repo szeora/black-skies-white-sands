@@ -2,37 +2,46 @@ class_name Pips
 extends Control
 
 # A small count shown as shapes rather than a number, the way the class cards price an ability:
-# Power as discs and Essence as stars, so the two pools differ by shape and not by colour alone.
+# Power as discs, Essence as stars and Guard as shields, so the pools differ by shape and not by
+# colour alone.
 # The ones still there are filled and the ones spent hollow. Its ink is the text colour of the
 # ground it stands on (the sky's moonlight, the sand's ink), so it turns over with a card, unless
 # it is given a tint of its own, which it darkens on a light ground (a card turned over onto the
 # sand) so it still stands out there. The last few still there can be marked as about to be
 # spent (show_spending()): they ease toward a flash colour and back, quickly — a dark red on the
 # sand, the sky's moonlight on the sky — for as long as they are marked.
+#
+# Given a room to keep to (`fit_wide`), it never asks for more: a count too long for it is drawn
+# at the next smaller size (`SIDES`), and one too long at the smallest becomes a single shape and
+# a figure, "9 / 12", with what is about to be spent after it. Whatever holds it then keeps its
+# size however large the pool grows.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-enum Look { DISC, STAR }
+enum Look { DISC, STAR, SHIELD }
 
 # -------------------------------------------------------------------------------------------------
 
-const SIDE: float = 12.0
-const GAP: float = 4.0
+const SIDES: Array[float] = [12.0, 10.0, 8.0]
+const GAPS: Array[float] = [4.0, 3.0, 2.0]
 const RING: float = 2.0
 const HOLLOW_ALPHA: float = 0.6
-const STAR_WAIST: float = 0.36
 const FLASH_PERIOD: float = 0.75
 const FLASH_REACH: float = 0.75
 const LIGHT_DARKEN: float = 0.35
 const LIGHT_FLASH: Color = Color(0.55, 0.1, 0.12)
+const FIGURE_STYLE: StringName = &"Tally"
+const FIGURE_GAP: float = 6.0
+const SHIELD_SHOULDER: float = 0.15
 
 # -------------------------------------------------------------------------------------------------
 
 @export var look: Look = Look.DISC
 @export var tint: Color = Color.TRANSPARENT
 @export var per_row: int = 0
+@export var fit_wide: float = 0.0
 
 var total: int = 0
 var filled: int = 0
@@ -65,6 +74,15 @@ func show_spending(count: int) -> void:
 	queue_redraw()
 	pass
 
+# Whether the count is too long for its room at any size, and so is written as a figure.
+func figured() -> bool:
+	return _step() < 0
+
+# How wide a count of shapes is in one row at the largest size, which is what it asks for when
+# it has the room.
+static func wide_of(count: int) -> float:
+	return count * SIDES[0] + maxi(count - 1, 0) * GAPS[0]
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -82,11 +100,18 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	pass
 
-# As wide as its shapes in a row, or in rows of `per_row`.
+# As wide as its shapes in a row, or in rows of `per_row`, at the size that fits its room; the
+# whole of its room once it is written as a figure, so what stands beside it never shifts.
 func _get_minimum_size() -> Vector2:
-	var across: int = total if per_row <= 0 else mini(total, per_row)
+	var step: int = _step()
+	if step < 0:
+		var face: Font = get_theme_font(&"font", FIGURE_STYLE)
+		var points: int = get_theme_font_size(&"font_size", FIGURE_STYLE)
+		return Vector2(fit_wide, maxf(SIDES[0], face.get_height(points)))
+	var across: int = _across()
 	var rows: int = _rows()
-	return Vector2(across * SIDE + maxi(across - 1, 0) * GAP, rows * SIDE + maxi(rows - 1, 0) * GAP)
+	return Vector2(across * SIDES[step] + maxi(across - 1, 0) * GAPS[step],
+			rows * SIDES[step] + maxi(rows - 1, 0) * GAPS[step])
 
 # Redraws in the new ink when the ground under it turns over.
 func _notification(what: int) -> void:
@@ -95,7 +120,8 @@ func _notification(what: int) -> void:
 	pass
 
 # Draws every shape, filled or hollow, centred in whatever room it was given, its tint darkened on
-# a light ground, those about to be spent eased toward the flash colour on the flash's clock.
+# a light ground, those about to be spent eased toward the flash colour on the flash's clock; or
+# the figure, when the count is too long for shapes.
 func _draw() -> void:
 	var ground_ink: Color = get_theme_color(&"font_color", &"Label")
 	var light_ground: bool = ground_ink.get_luminance() < 0.5
@@ -105,25 +131,28 @@ func _draw() -> void:
 	var glow: float = (0.5 - 0.5 * cos(TAU * _clock / FLASH_PERIOD)) * FLASH_REACH
 	var flash: Color = LIGHT_FLASH if light_ground else ground_ink
 	var flashed: Color = base.lerp(Color(flash, base.a), glow)
+	var step: int = _step()
+	if step < 0:
+		_draw_figure(ground_ink, base, flashed)
+		return
+	var side: float = SIDES[step]
 	var start: Vector2 = ((size - get_combined_minimum_size()) * 0.5).floor()
 	for index: int in range(total):
 		var column: int = index if per_row <= 0 else index % per_row
 		var row: int = 0 if per_row <= 0 else floori(float(index) / per_row)
-		var centre: Vector2 = start + Vector2(column, row) * (SIDE + GAP) + Vector2.ONE * SIDE * 0.5
+		var centre: Vector2 = start + Vector2(column, row) * (side + GAPS[step]) \
+				+ Vector2.ONE * side * 0.5
 		var full: bool = index < filled
-		var ink: Color = flashed if full and index >= filled - spending else base
-		if look == Look.STAR:
-			_star(centre, ink, full)
-		elif full:
-			draw_circle(centre, SIDE * 0.5, ink, true, -1.0, true)
-		else:
-			draw_circle(centre, SIDE * 0.5 - RING * 0.5, Color(ink, ink.a * HOLLOW_ALPHA), false,
-					RING, true)
+		_shape(centre, side, flashed if full and index >= filled - spending else base, full)
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# How many shapes stand in a row.
+func _across() -> int:
+	return total if per_row <= 0 else mini(total, per_row)
 
 # How many rows the shapes take.
 func _rows() -> int:
@@ -131,17 +160,77 @@ func _rows() -> int:
 		return 0
 	return 1 if per_row <= 0 else ceili(float(total) / per_row)
 
+# Which of `SIDES` the shapes are drawn at: the largest whose row fits the room the count keeps
+# to, the first when it keeps to none, and none of them (-1) when even the smallest is too long.
+func _step() -> int:
+	if fit_wide <= 0.0:
+		return 0
+	var across: int = _across()
+	for index: int in range(SIDES.size()):
+		if across * SIDES[index] + maxi(across - 1, 0) * GAPS[index] <= fit_wide:
+			return index
+	return -1
+
+# One shape of a side at a point: a disc, a four-pointed star or a shield, filled or hollow.
+func _shape(centre: Vector2, side: float, ink: Color, full: bool) -> void:
+	var ring: float = RING * side / SIDES[0]
+	if look == Look.STAR:
+		_star(centre, side, ink, full)
+	elif look == Look.SHIELD:
+		_shield(centre, side, ink, full)
+	elif full:
+		draw_circle(centre, side * 0.5, ink, true, -1.0, true)
+	else:
+		draw_circle(centre, side * 0.5 - ring * 0.5, Color(ink, ink.a * HOLLOW_ALPHA), false,
+				ring, true)
+	pass
+
 # One four-pointed star, filled or drawn as an outline.
-func _star(centre: Vector2, ink: Color, full: bool) -> void:
-	var points: PackedVector2Array = []
-	for step: int in range(8):
-		var reach: float = SIDE * 0.5 * (1.0 if step % 2 == 0 else STAR_WAIST)
-		points.append(centre + Vector2.UP.rotated(TAU * step / 8.0) * reach)
-	var ring: PackedVector2Array = points.duplicate()
-	ring.append(points[0])
+func _star(centre: Vector2, side: float, ink: Color, full: bool) -> void:
+	var points: PackedVector2Array = Widgets.star_points(centre, side)
+	var outline: PackedVector2Array = points.duplicate()
+	outline.append(points[0])
 	if full:
 		draw_colored_polygon(points, ink)
-		draw_polyline(ring, ink, 1.0, true)
+		draw_polyline(outline, ink, 1.0, true)
 	else:
-		draw_polyline(ring, Color(ink, ink.a * HOLLOW_ALPHA), RING * 0.75, true)
+		draw_polyline(outline, Color(ink, ink.a * HOLLOW_ALPHA),
+				RING * 0.75 * side / SIDES[0], true)
+	pass
+
+# One shield, flat across the top and drawn to a point below, filled or drawn as an outline.
+func _shield(centre: Vector2, side: float, ink: Color, full: bool) -> void:
+	var half: float = side * 0.5
+	var points: PackedVector2Array = [centre + Vector2(-half, -half),
+			centre + Vector2(half, -half), centre + Vector2(half, half * SHIELD_SHOULDER),
+			centre + Vector2(0.0, half), centre + Vector2(-half, half * SHIELD_SHOULDER)]
+	if full:
+		draw_colored_polygon(points, ink)
+		return
+	var inset: float = RING * 0.5 * side / SIDES[0]
+	var outline: PackedVector2Array = []
+	for point: Vector2 in points:
+		outline.append(centre + (point - centre) * (1.0 - inset / half))
+	outline.append(outline[0])
+	draw_polyline(outline, Color(ink, ink.a * HOLLOW_ALPHA), RING * side / SIDES[0], true)
+	pass
+
+# The count as one shape and a figure, for a pool too large to draw: what is left of the whole in
+# the ground's ink, and after it what is about to be spent, flashing as the shapes would.
+func _draw_figure(ground_ink: Color, base: Color, flashed: Color) -> void:
+	var face: Font = get_theme_font(&"font", FIGURE_STYLE)
+	var points: int = get_theme_font_size(&"font_size", FIGURE_STYLE)
+	var side: float = SIDES[0]
+	var middle: float = size.y * 0.5
+	_shape(Vector2(side * 0.5, middle), side, flashed if spending > 0 else base, filled > 0)
+	var baseline: float = middle + (face.get_ascent(points) - face.get_descent(points)) * 0.5
+	var words: String = "%d / %d" % [filled, total]
+	var from: float = side + FIGURE_GAP
+	draw_string(face, Vector2(from, baseline), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, points,
+			ground_ink)
+	if spending <= 0:
+		return
+	from += face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, points).x + FIGURE_GAP
+	draw_string(face, Vector2(from, baseline), "-%d" % mini(spending, filled),
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, points, flashed)
 	pass

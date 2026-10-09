@@ -1,19 +1,21 @@
 class_name RestPanel
-extends PanelContainer
+extends PageFrame
+
+# A night's rest at the Tower: what there is to mend, as figures; the button that sleeps, which
+# mends everyone and saves the journey; and what came of it. A page as every panel of the Tower
+# is (PageFrame).
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-signal closed()
 signal rested()
 
 # -------------------------------------------------------------------------------------------------
 
-@onready var standing: Label = %Standing
+@onready var facts: HBoxContainer = %Facts
 @onready var tidings: Label = %Tidings
 @onready var sleep: Button = %Sleep
-@onready var shut: Button = %Shut
 
 var _save_data: SaveData = null
 
@@ -27,6 +29,7 @@ func open(save_data: SaveData) -> void:
 	tidings.text = ""
 	_refresh()
 	show()
+	arrive()
 	_take_focus()
 	pass
 
@@ -34,12 +37,11 @@ func open(save_data: SaveData) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the sleep and close buttons. Keeps its focus alive (FocusKeeper).
+# Wires the sleep button and starts hidden. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
+	super()
 	FocusKeeper.watch(self)
 	sleep.pressed.connect(_on_sleep)
-	shut.pressed.connect(func() -> void: closed.emit())
-	AudioManager.give_sound(shut, &"back")
 	hide()
 	pass
 
@@ -47,14 +49,15 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Repaints the party's state and what a night would restore.
+# Repaints the party's state: what a night would mend.
 func _refresh() -> void:
 	var hurt: int = 0
 	var scars: int = 0
 	for one: Character in _save_data.roster:
 		hurt += one.hurt
 		scars += one.scars.size()
-	standing.text = tr("%d wounds to mend, %d scars") % [hurt, scars]
+	set_facts(facts, [[tr("Wounds to Mend"), str(hurt), Palette.LIFE],
+			[tr("Scars"), str(scars)]])
 	pass
 
 # Sleeps: everyone rests and mends, the run is saved, and the panel repaints.
@@ -71,11 +74,7 @@ func _stow() -> String:
 	return tr("The journey is saved.") if GameState.autosave(true) != null \
 			else tr("The night went unkept.")
 
-# =================================================================================================
-# OPERATIONS
-# =================================================================================================
-
 # Puts keyboard focus on the first usable control.
 func _take_focus() -> void:
-	Widgets.grab_first_focus(self)
+	Widgets.grab_first_focus(body)
 	pass

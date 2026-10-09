@@ -11,10 +11,10 @@
 [resource]
 script = ExtResource("1")
 id = &"dreamer"
-display_name = "Wanderer"
+display_name = "Hero"
 cognomen = "Vanquisher of the Night"
 portrait = ExtResource("2")
-outfit = "Placeholder outfit"
+outfit = "Placeholder Outfit"
 race = ExtResource("3")
 vocation = ExtResource("4")
 archetypes = Array[ExtResource("6")]([ExtResource("5")])

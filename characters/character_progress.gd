@@ -7,7 +7,9 @@ extends RefCounted
 # else (who they are, their kit, their base attributes) comes back from their authored template
 # (Character.template()) when the save is loaded, so an edit to a template reaches every journey.
 # The Dreamer has no template, and keeps beside it what New Game chose: the name, the face, the
-# gender and the race. The authored resources are named by their keys (SaveKeys), never by their
+# gender, the race and the class they began as (`origin`, which their star keeps the tint of; a
+# save from before it was kept takes the class it has). Anyone else began as their template says.
+# The authored resources are named by their keys (SaveKeys), never by their
 # paths. This is the one list of what progress is: a new thing a run changes on a Character is
 # added here, once, or a save loses it.
 
@@ -49,6 +51,7 @@ static func pack(one: Character) -> Dictionary:
 		packed["face"] = SaveKeys.key_of(one.portrait)
 		packed["gender"] = one.gender
 		packed["race"] = SaveKeys.key_of(one.race)
+		packed["origin"] = SaveKeys.key_of(one.starting_class())
 	return packed
 
 # A Character rebuilt from a save's progress: from their template, or, for the Dreamer, from what
@@ -72,6 +75,7 @@ static func unpack(raw: Dictionary) -> Character:
 		if template == null:
 			return null
 		made = template.copied()
+		made.starting_vocation = template.vocation
 	made.in_party = bool(raw.get("party", false))
 	made.level = int(raw.get("level", 1))
 	made.hurt = int(raw.get("hurt", 0))
@@ -92,6 +96,10 @@ static func unpack(raw: Dictionary) -> Character:
 			as Vocation
 	if kind != null:
 		made.vocation = kind
+	if raw.has("race"):
+		var began: Vocation = SaveKeys.find(SaveKeys.Kind.VOCATION,
+				str(raw.get("origin", ""))) as Vocation
+		made.starting_vocation = began if began != null else made.vocation
 	var worn: Array[Item] = []
 	for entry: Variant in raw.get("rings", []) as Array:
 		var item: Item = Item.unpacked(entry)

@@ -19,7 +19,7 @@ const DECLARE_EDGE: float = 0.0
 const FRAIL_WORTH: float = 16.0
 const BOOST_WORTH: float = 4.0
 const STEPS_MOST: int = 4
-const GUARD_WORTH: float = 0.5
+const GUARD_WORTH: float = 2.0
 const POWER_WORTH: float = 6.0
 const HASTEN_WORTH: float = 8.0
 const SIC_WORTH: float = 6.0
@@ -222,23 +222,33 @@ func _change_worth(actor: Entity, change: StateChange) -> float:
 			return SIC_WORTH if actor.prey != change.target else 0.0
 	return 0.0 if actor.shifted else SHIFT_WORTH
 
-# A blow's worth, discounting the damage past what the target can take, and negative on allies.
+# A blow's worth, discounting the damage past what the target can take, and negative on allies;
+# one that spends a barrier of its target's Guard is worth that barrier too, so a blow a barrier
+# takes most of is never wasted.
 func _blow_worth(actor: Entity, blow: Hit, tally: Dictionary[Entity, float]) -> float:
 	if blow.target == null:
 		return 0.0
 	var much: float = blow.expected()
-	if much <= 0.0:
-		return 0.0
-	var spent: float = tally.get(blow.target, 0.0)
-	var room: float = maxf(float(blow.target.life + blow.target.buffer()) - spent, 0.0)
-	tally[blow.target] = spent + much
-	var told: float = (minf(much, room) + maxf(much - room, 0.0) * spill_weight) * harm_weight
+	var told: float = GUARD_WORTH if blow.barred else 0.0
+	if much > 0.0:
+		var spent: float = tally.get(blow.target, 0.0)
+		var room: float = maxf(float(blow.target.life + blow.target.buffer()) - spent, 0.0)
+		tally[blow.target] = spent + much
+		told += (minf(much, room) + maxf(much - room, 0.0) * spill_weight) * harm_weight
 	return told if actor.hostile(blow.target) else -told * FRIENDLY_SCALE
 
-# A pool change's worth, capping healing at what is missing and negating it on a foe.
+# A pool change's worth, capping healing and barriers given back at what is missing and
+# negating it on a foe.
 func _flow_worth(actor: Entity, flow: PoolChange) -> float:
-	var gain: float = ESSENCE_WORTH if flow.pool == Vitals.Pool.ESSENCE else 1.0
+	var gain: float = 1.0
 	var much: float = float(flow.amount)
+	match flow.pool:
+		Vitals.Pool.ESSENCE:
+			gain = ESSENCE_WORTH
+		Vitals.Pool.GUARD:
+			gain = GUARD_WORTH
+			much = float(clampi(flow.amount, -flow.unit.guard,
+					flow.unit.guard_whole() - flow.unit.guard))
 	if flow.amount > 0 and flow.pool == Vitals.Pool.LIFE:
 		much = float(mini(flow.amount, flow.unit.vitals().life - flow.unit.life))
 	var mark: float = much * gain * (mend_weight if flow.amount > 0 else harm_weight)

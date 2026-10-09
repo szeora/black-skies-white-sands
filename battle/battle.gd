@@ -532,10 +532,13 @@ func _on_felled(unit: Entity) -> void:
 	AudioManager.play_sound(&"fell")
 	pass
 
-# A blow landing: the flash, the number, the shake and the hit-stop, each heavier on a critical.
+# A blow landing: the flash, the number, the shake and the hit-stop, each heavier on a critical;
+# a blow a barrier took its share of says so first, in Guard's colour.
 func _on_struck(blow: Hit) -> void:
 	camera.mark(blow.target.global_position)
 	blow.target.view.flash(EntityView.HURT_TINT)
+	if blow.barred:
+		blow.target.view.show_popup(tr("GUARD"), Palette.GUARD)
 	if blow.critical:
 		blow.target.view.show_popup("%d!" % blow.amount, EntityView.CRIT_TINT)
 		camera.jolt(CRIT_JOLT)

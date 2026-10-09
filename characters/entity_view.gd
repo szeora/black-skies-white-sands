@@ -2,9 +2,10 @@ class_name EntityView
 extends Node
 
 # How one combatant looks on the field, apart from what it is: the body and its poses, the ring
-# under it, the plate over it (the name, the Life line, under it one icon for every element stack
-# in the order they burst, and a chip per Condition), the words it means to act on, the numbers
-# that float off it, its flash, its fall, and turning and walking it. The
+# under it, the plate over it (the name, the Life line, under it a line with one icon for every
+# element stack in the order they burst, and under that a line with a chip per Condition, each
+# line kept to `PLATE_ROOM` however much is carried, MarkLine), the words it means to act on, the
+# numbers that float off it, its flash, its fall, and turning and walking it. The
 # Entity it belongs to holds the rules and the pools, hands itself over in setup(), and says when
 # anything changed, which repaints the plate; nothing here changes the fight.
 
@@ -32,6 +33,13 @@ const HEAD_SHARE: float = 0.9
 const LAID_ALPHA: float = 0.45
 const ICON_SIZE: float = 16.0
 const DOT_SIZE: float = 10.0
+const STACK_SIDES: Array[float] = [16.0, 12.0, 10.0, 8.0, 6.0]
+const LETTER_LEAST: float = 12.0
+const WIDE_GAP: int = 2
+const TIGHT_GAP: int = 1
+const TIGHT_UNDER: float = 10.0
+const PLATE_ROOM: float = 184.0
+const CHIP_HIGH: float = 22.0
 const READY_POSES: Dictionary[Action.Pose, StringName] = {
 	Action.Pose.AUTO: &"poise", Action.Pose.STRIKE: &"poise", Action.Pose.CAST: &"aim",
 }
@@ -53,11 +61,13 @@ const UNHORSE_TIME: float = 1.0
 @onready var body: Avatar = %Body
 @onready var ring: MeshInstance3D = %Ring
 @onready var plate: VBoxContainer = %Plate
+@onready var head: VBoxContainer = %Head
 @onready var called: Label = %Called
 @onready var health: ProgressBar = %Health
 @onready var tally: Label = %Tally
 @onready var intent: Label = %Intent
-@onready var chips: HBoxContainer = %Chips
+@onready var stacks: MarkLine = %Stacks
+@onready var chips: MarkLine = %Chips
 
 var entity: Entity = null
 var quiet: bool = false
@@ -75,7 +85,8 @@ var _mark: TargetMark = null
 
 # Takes the Entity this view draws: puts a Character's model on the body (a Nightmare's, in
 # black), builds the ring's
-# material and the target mark, wires the plate as a target picker, and repaints on every change.
+# material and the target mark, gives the plate's two lines of marks the room they keep to,
+# wires the plate as a target picker, and repaints on every change.
 func setup(owner_entity: Entity) -> void:
 	entity = owner_entity
 	_wear()
@@ -86,6 +97,8 @@ func setup(owner_entity: Entity) -> void:
 	_mark = TargetMark.new()
 	_mark.name = "Mark"
 	add_child(_mark)
+	stacks.room = PLATE_ROOM
+	chips.room = PLATE_ROOM
 	plate.mouse_entered.connect(func() -> void: entity.pointed.emit(entity))
 	plate.gui_input.connect(_on_plate_input)
 	entity.changed.connect(dress)
@@ -304,8 +317,8 @@ func cheer() -> void:
 	body.celebrate()
 	pass
 
-# Repaints the plate: the name, the Life line, one icon for every element stack, and a chip per
-# Condition, with its level when it is worn at one.
+# Repaints the plate: the name, the Life line, a line of one icon for every element stack, and
+# under it a line of a chip per Condition, with its level when it is worn at one.
 func dress() -> void:
 	if body == null or entity == null:
 		return
@@ -317,35 +330,97 @@ func dress() -> void:
 	health.max_value = maxi(entity.vitals().life, 1)
 	health.value = entity.life
 	tally.text = "%d / %d" % [entity.life, entity.vitals().life]
+	Widgets.clear(stacks)
 	Widgets.clear(chips)
+	stacks.hide()
+	chips.hide()
 	if not entity.alive():
 		return
-	EntityView.mark_all(chips, entity)
+	EntityView.mark_stacks(stacks, entity)
+	EntityView.mark_conditions(chips, entity)
 	pass
 
-# Fills a row with a unit's marks: a chip for each state its archetype keeps (its mount's Life,
-# its shape, whom its companion is set on), one icon for every stack of every element, grouped by
-# element in the order they burst (GAME.md, Elements), then a chip for every Condition.
-static func mark_all(row: Container, unit: Entity) -> void:
-	for state: String in unit.states():
-		row.add_child(EntityView.chip(state, STATE_TINT, ""))
+# Fills a line with a unit's element stacks: one icon a stack, never grouped, the stacks of one
+# element together and the elements in the order they burst (GAME.md, Elements), all at the
+# largest size, from `largest` down, at which they fit the line's room.
+static func mark_stacks(line: MarkLine, unit: Entity, largest: float = ICON_SIZE) -> void:
+	Widgets.clear(line)
+	var count: int = 0
+	for key: StringName in unit.stacks:
+		count += unit.stacks[key]
+	var side: float = largest
+	for tried: float in STACK_SIDES:
+		if tried > largest:
+			continue
+		side = tried
+		line.gap = WIDE_GAP if tried >= TIGHT_UNDER else TIGHT_GAP
+		if line.room <= 0.0 or count * tried + maxi(count - 1, 0) * line.gap <= line.room:
+			break
 	for key: StringName in unit.stacks:
 		var kind: Element = Element.of(key)
 		for index: int in range(unit.stacks[key]):
-			row.add_child(EntityView.stack_icon(kind, unit.stacks[key]))
+			line.add_child(EntityView.stack_icon(kind, unit.stacks[key], side))
+	line.visible = count > 0
+	pass
+
+# Fills a line with what a unit wears: a chip for each state its archetype keeps (its mount's
+# Life, its shape, whom its companion is set on), then one for every Condition, by name with its
+# level; or, when those would not fit the line's room, every Condition in little (token()).
+static func mark_conditions(line: MarkLine, unit: Entity) -> void:
+	line.gap = WIDE_GAP
+	for small: bool in [false, true]:
+		Widgets.clear(line)
+		for state: String in unit.states():
+			line.add_child(EntityView.chip(state, STATE_TINT, ""))
+		for one: Condition in unit.worn():
+			var level: int = unit.level_of(one)
+			var named: String = TranslationServer.translate(one.display_name)
+			var worded: String = named if level <= 0 else "%s %d" % [named, level]
+			var meaning: String = TranslationServer.translate(one.blurb)
+			if small:
+				line.add_child(EntityView.token(one, level, "%s: %s" % [worded, meaning]))
+			else:
+				line.add_child(EntityView.chip(worded, one.tint, meaning))
+		if line.fits():
+			break
+	line.visible = line.get_child_count() > 0
+	pass
+
+# Fills a line with a unit's Conditions as bare discs of a side, each one's name and meaning on
+# hover: the turn order's glance at them.
+static func dot_conditions(line: MarkLine, unit: Entity, side: float) -> void:
+	Widgets.clear(line)
+	line.gap = WIDE_GAP
 	for one: Condition in unit.worn():
 		var level: int = unit.level_of(one)
 		var named: String = TranslationServer.translate(one.display_name)
-		row.add_child(EntityView.chip(named if level <= 0 else "%s %d" % [named, level],
-				one.tint, TranslationServer.translate(one.blurb)))
+		line.add_child(Badge.of(one.tint, side, "", one.icon, "%s: %s" % [named if level <= 0
+				else "%s %d" % [named, level], TranslationServer.translate(one.blurb)]))
+	line.visible = line.get_child_count() > 0
 	pass
 
-# One stack's icon: a disc in the element's colour with its initial, a placeholder until the
-# element's own icon is drawn (`Element.icon`), the element and its stacks on hover.
-static func stack_icon(kind: Element, count: int) -> Badge:
+# One stack's icon at a side: a disc in the element's colour, with its initial while there is
+# room for one, a placeholder until the element's own icon is drawn (`Element.icon`), the
+# element and its stacks on hover.
+static func stack_icon(kind: Element, count: int, side: float = ICON_SIZE) -> Badge:
 	var named: String = TranslationServer.translate(kind.display_name)
-	return Badge.of(kind.tint, ICON_SIZE, named.left(1), kind.icon, "%s %d: %s" % [named, count,
-			TranslationServer.translate(kind.blurb)])
+	return Badge.of(kind.tint, side, named.left(1) if side >= LETTER_LEAST else "", kind.icon,
+			"%s %d: %s" % [named, count, TranslationServer.translate(kind.blurb)])
+
+# One Condition in little, for a line too short for its chip: a badge of its colour with its
+# initial (its own picture once `Condition.icon` is drawn), its level beside it, and its name and
+# meaning on hover.
+static func token(condition: Condition, level: int, meaning: String) -> HBoxContainer:
+	var made: HBoxContainer = HBoxContainer.new()
+	made.tooltip_text = meaning
+	made.add_theme_constant_override(&"separation", TIGHT_GAP)
+	var badge: Badge = Badge.of(condition.tint, ICON_SIZE,
+			TranslationServer.translate(condition.display_name).left(1), condition.icon)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	made.add_child(badge)
+	if level > 0:
+		made.add_child(Widgets.text_in(str(level), &"Tally"))
+	return made
 
 # One small chip: a dot in a colour and a word, with its meaning on hover: a Condition, or a
 # state an archetype keeps.
@@ -378,7 +453,6 @@ func _process(_delta: float) -> void:
 			and not camera.is_position_behind(entity.global_position)
 	var mine: bool = entity.team == Entity.Team.FOE and entity.alive() and not quiet
 	plate.visible = shown and mine
-	chips.visible = chips.get_child_count() > 0
 	intent.visible = shown and mine and not intent.text.is_empty()
 	_mark.visible = shown and entity.alive() and _glow == Glow.HOVER
 	if not shown:
@@ -438,14 +512,17 @@ func _head(camera: Camera3D = null) -> Vector2:
 	return seat.unproject_position(entity.global_position + Vector3.UP * entity.height())
 
 # How far above the head the plate and the intent stand on screen, and how wide the wider of them
-# is, in the interface's pixels; nothing for an ally, whose plate is not shown.
+# is, in the interface's pixels; nothing for an ally, whose plate is not shown. The plate is
+# counted with both its lines of marks, at their full room, whether it shows them or not: the
+# camera frames by this, and so holds its shot as stacks and Conditions come and go.
 func label_extent() -> Vector2:
 	if entity == null or entity.team != Entity.Team.FOE:
 		return Vector2.ZERO
-	var high: float = plate.size.y + PLATE_GAP
+	var between: float = float(plate.get_theme_constant(&"separation"))
+	var high: float = head.size.y + ICON_SIZE + CHIP_HIGH + between * 2.0 + PLATE_GAP
 	if not intent.text.is_empty():
 		high += intent.size.y
-	return Vector2(maxf(plate.size.x, intent.size.x), high)
+	return Vector2(maxf(maxf(head.size.x, PLATE_ROOM), intent.size.x), high)
 
 # One step of a walk: along the straight line between two points, and up or down with the ground
 # under it.

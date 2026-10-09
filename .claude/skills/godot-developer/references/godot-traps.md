@@ -43,6 +43,11 @@ place.
   where every placeholder ends up in the last literal, or put the whole string in brackets before
   the `%`. `scripts/audit.sh` reports the ones it can see.
 
+- **Two sibling nodes with the same name in a hand-written `.tscn` both load, without a word.**
+  A switch added as `[node name="Motion" parent="Frame"]` beside a heading of the same name: the
+  scene instanced both, `%Motion` found the switch, and the heading quietly stopped showing in
+  the game. Name every node for its own role, and keep `scripts/audit.sh`, which reports a second
+  node at a path already declared.
 - **A helper named `_set`, `_get` or `_notification` is taken for `Object`'s own virtual** and
   fails to parse over its signature ("the function signature doesn't match the parent"). Name a
   private helper for what it does (`_wear`, `_try`), never after a verb the engine owns.
@@ -250,7 +255,13 @@ place.
 ## Rendering and drawing
 
 - **`_draw()` paints below the node's children.** A child `Control` covers whatever the parent drew;
-  `show_behind_parent` flips it.
+  `show_behind_parent` flips it, for that parent only: the child still draws over every sibling
+  drawn before its parent. A glow that reaches past its button onto the button above showed over
+  that button's plate; `z_index = -1` puts it under every node of its layer at the default level.
+- **`draw_set_transform()` holds for the rest of `_draw()`.** A helper that turns and scales one
+  mark leaves every later line and polygon in that mark's space unless it sets the transform back
+  (`draw_set_transform(Vector2.ZERO)`) before it returns: a constellation's lines were drawn
+  shrunk round its first star once that star began to turn in.
 - **`draw_colored_polygon()` rejects a duplicated closing vertex.** Build the polygon without it and
   append the first point only for `draw_polyline`.
 - **Procedural detail smaller than a pixel shimmers.** Anti-alias with `fwidth`, and check at more
@@ -274,6 +285,81 @@ place.
   and write the density into the scene.
 - **Front faces wind clockwise.** An `ArrayMesh` built counter-clockwise as seen from where it is
   meant to be looked at is culled whole and draws nothing, with no error.
+- **A spatial shader that names no diffuse mode lights as Lambert**, whatever the manual says of
+  Burley being the default (measured on 4.7: a bare shader with no `render_mode` and one naming
+  `diffuse_lambert` gave the same pixels; `diffuse_burley` gave others). A shader written to
+  replace a `StandardMaterial3D` (Burley by default) greys a matte surface lit at a low angle
+  until it names `diffuse_burley`; a `light()` of its own replaces the mode altogether.
+- **A line that must read on any ground can pick its ink from the screen behind it**: a canvas
+  shader reading `hint_screen_texture` a little blurred (`textureLod` at a coarse level) and
+  choosing white over the dark and black over the light, turning over a short span of
+  brightness. It is one rule for every such line, where a shadow under a pale line was a grey.
+- **A `FontVariation`'s axes are keyed by OpenType tag.** `variation_opentype = {"wght": 600}` is
+  taken silently as nothing, the face drawing at its default weight; key it by
+  `TextServerManager.get_primary_interface().name_to_tag("wght")` (or the long name, "weight").
+  Measure a word at two weights to see that it took: a theme asked for 600 for months and drew 400.
+- **An OpenType feature applies only to text of a script the face files it under.** Zilla Slab
+  files `tnum` under Latin alone (its default script carries only `zero`), and a run of digits by
+  itself is script Common, which the shaper looks up under the default: `"1111"` kept its
+  proportional figures while `"1011 ab"` took tabular ones. Read the face's GSUB script list (its
+  table header is small enough to parse in a few lines) or shape both before trusting a feature.
+- **A `source_color` uniform is the colour as picked, in sRGB**, and the shader receives it in
+  linear, as a material's albedo does. A tint written as if it were already linear is converted
+  again and lands near black: a sky's deep purple, given its linear numbers, rendered as plain
+  black until it was written as picked.
+- **`ShaderMaterial.get_shader_parameter()` returns null for a parameter the material never
+  set**, not the shader's default, and `float(null)` is 0: a script that reads a parameter to lay
+  something out works from zero without a word. Set every parameter a script reads, or ask
+  `RenderingServer.shader_get_parameter_default()`.
+- **Screen-texture reads with mipmaps inside a branch draw seams.** Derivatives break where the
+  branch changes, the sampler picks a coarse mip there, and a curve of blur follows every
+  boundary. Read `hint_screen_texture` with `textureLod(..., 0.0)` and blend the sides with
+  `smoothstep` instead of choosing one with `if` or `step`.
+- **A canvas overlay that meets a line the 3D draws must be given the row the mesh really
+  draws.** A ground mesh's far edge stands just under the mathematical horizon (ground 60 km
+  off, seen from 30 m up, sits 0.6 px low), and an edge at a constant distance bows lower still
+  toward the screen's sides, so an overlay that lays one tone over the sky and another over the
+  sand shows the difference as a hairline along the line. Make the far edge one level line (the
+  last row at a constant depth, not a constant distance), report its projected row and compare
+  against that. Patching the rows by the line instead only moved the hairline: reading the
+  screen's brightness there painted over every bright thing when read too widely, and a fill
+  faded in by mixing colour and alpha separately brightened the rows where it faded (blend such
+  things premultiplied).
+- **A smoky meld between two grounds is one continuous field, soft where it turns and full of
+  fine grain: not a blur, and not strokes.** Three tries were refused before one stood. A melt
+  made by mirroring and feathering the screen texture read as low resolution at any render
+  resolution. Shapes cut hard out of noise of four octaves read as a torn coastline of islands.
+  Strokes drawn as a noise's zero line, thickened, tapered and traced, read as strange lines: a
+  tapering stroke ends in a hairline hundreds of pixels long. What stood: one field (how far a
+  point lies past the line, in the meld's own depth there, plus noise warped twice through
+  itself), passed through a `smoothstep` whose breadth follows a finer noise, seven octaves in
+  the last layer for filaments, two flat tones picked off the screen, and nothing worked out
+  where the field cannot reach.
+- **A sky shader's half-resolution pass is not a cheap layer to read back** on 4.7: a main pass
+  reading `HALF_RES_COLOR` got a near-white sky, whatever the `AT_HALF_RES_PASS` branch painted
+  (the buffer it reads is not that pass's own output there). Paint everything at full resolution
+  and make it cheaper instead: skip the costly noise where a cheap field says nothing will show,
+  and use simplex noise (four corners, not eight). And **a sky shader may not `return`** from
+  `sky()`; branch with `if`/`else`.
+- **Simplex noise swings almost twice as wide as gradient noise** (a standard deviation of 0.34
+  against 0.19, both measured): swapping one for the other under tuned thresholds turned soft
+  washes into hard marbling. Scale it to the spread the thresholds were set for.
+- **A sky that moves on `TIME` is baked into its radiance map anew every frame.** Drive a sky's
+  drift from a global shader uniform the game advances once a frame (and holds for reduced
+  motion), never `TIME`, which also wraps every hour.
+- **The volumetric fog lies over the sky too** (`volumetric_fog_sky_affect` 1.0 by default): a
+  moonlit pale haze at the high tiers turned a purple night blue while the low tiers, with no
+  fog, showed it purple. Lower it so every tier shows one sky, and judge a sky at the tier the
+  player is likeliest to run as well as the highest.
+- **Brightness above white swallows any change.** On a ground lit past white (a bright sand), a
+  wisp that darkens its light by a tenth shows nothing; hold the light to what shows as white
+  first (which looks the same), then lay the change, and expect the ambient light alone to fill
+  most of white, so a change must be large in the light to be a few levels on the screen.
+- **A shader's `TIME` wraps** at `rendering/limits/time/time_rollover_secs` (3600 by default) and
+  counts from the engine's start, so motion that is not periodic over that length jumps once an
+  hour, mid-session. Drive slow, wandering motion from a uniform the script advances every
+  frame: it never wraps, and it can stand still for a reduce-motion setting with the picture
+  held as it was, where zeroing `TIME` would snap it back to the start.
 - **A texture a compute shader writes reaches materials through a `Texture2DRD`**, stepped on the
   render thread (`RenderingServer.call_on_render_thread`), and a global shader uniform can carry it
   to every material at once. Before freeing the device texture, point the global at an ordinary
@@ -350,6 +436,13 @@ place.
   a Button subclass is silently ignored, and controls added inside a Button never grow it: a card
   built as a Button with its words in child labels clips them. Set `custom_minimum_size` from the
   children instead (on their `minimum_size_changed`).
+- **A control fitted to its container's width must not read that container's size.** A
+  container is never narrower than its children's minimum, so a line that sets its text to
+  `box.size.x` and reports the width it drew as its minimum never shrinks: the box has already
+  grown to the text unfitted. Take the room from what the box is anchored to
+  (`parent.size.x * box.anchor_right - box.offset_left`), fit again on the parent's `resized`,
+  and treat a width of 0 (not laid out yet) as "all the room there is", or the first paint is
+  set at the smallest size.
 - **A theme's nearest owner wins item by item, before any variation.** Lookup walks up from the
   control and, in each theme found, tries the control's types in order (its variation, then its
   class, then the base classes) before going on to the next theme. So a theme set on a subtree
@@ -377,6 +470,11 @@ place.
   `_input` runs from the end of the tree back, so a node under the last autoload sees events
   before an earlier autoload that tracks the device in use; handling a controller button there
   left the game naming keyboard keys. Let a press through unless taking it is the point.
+- **A theme item that is not there comes back as a default, without a word**: a colour asked for
+  under a type the theme does not define is opaque black, a font the fallback. A widget's lines
+  drew black after its type was renamed in the generator and the saved theme was not built
+  again. Rebuild the theme after renaming a type, and let a probe that compares the saved theme
+  with what the generator builds catch the rest.
 - **A theme entry named after a built-in class is refused as a variation**
   ("A type associated with a built-in class cannot be marked as a variation"): `Popup`, `Panel`
   and the like. Name variations for their role (`FloatingText`).

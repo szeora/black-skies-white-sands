@@ -100,6 +100,19 @@ func _check_muster(world: Overworld, tower: Tower) -> void:
 	hero.interacted.emit()
 	await _frames(2)
 	_expect(world.party_panel.visible and hero.is_frozen(), "and opens, holding the party")
+	await _check_page(world.party_panel, "Who Marches")
+	_expect(not world.party_panel.visible and not hero.is_frozen(),
+			"and the party walks again once it is left")
+	hero.interacted.emit()
+	await _frames(2)
+	_press(&"pause")
+	await _frames(2)
+	_expect(not world.party_panel.visible and not PauseMenu.active and not hero.is_frozen(),
+			"the pause key leaves a page of the Tower too, and opens no pause menu over it")
+	if PauseMenu.active:
+		PauseMenu.close()
+	hero.interacted.emit()
+	await _frames(2)
 	_expect(world.party_panel.rows.get_child_count() == GameState.save_data.roster.size(),
 			"listing the whole roster")
 	var save_data: SaveData = GameState.save_data
@@ -143,15 +156,55 @@ func _check_talk(world: Overworld, tower: Tower) -> void:
 	var talk: Conversation = world.conversation
 	_expect(talk.active() and hero.is_frozen(), "talking opens the conversation")
 	_expect(talk.left.sitting == save_data.leader() and talk.right.sitting == guard
-			and talk.plates.alignment == BoxContainer.ALIGNMENT_END,
-			"the Dreamer sits on the left and the guest on the right, who speaks first")
-	for line: int in range(3):
+			and talk.horizon.backwards and talk.called.words == guard.display_name
+			and talk.called.size_flags_horizontal == Control.SIZE_SHRINK_END,
+			"the Dreamer sits on the left and the guest on the right, who speaks first: their "
+			+ "name on their side, the horizon setting out from it")
+	_press(&"interact")
+	await _frames(2)
+	_expect(not talk.horizon.backwards and talk.called.words == save_data.leader().display_name
+			and talk.called.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN
+			and talk.epithet.text == save_data.leader().epithet()
+			and talk.called.points() <= talk.called.most and talk.words.text.length() > 0,
+			"the Dreamer answers, name and horizon turned to the left, the cognomen under the "
+			+ "name: %s, %s" % [talk.called.words, talk.epithet.text])
+	for line: int in range(2):
 		_press(&"interact")
 		await _frames(2)
 	_expect(not talk.active() and not hero.is_frozen(),
 			"the last line ends the talk and frees the party")
 	tower.settle_folk()
 	await _frames(2)
+	pass
+
+# That a panel of the Tower stands as a page does: named large over a rule drawn across the
+# page, what it holds in a column under it with its facts as figures under small words, and the
+# key that leaves it named on a button along the foot; and that Back leaves it (the caller
+# opens it again when it needs it still).
+func _check_page(page: PageFrame, named: String) -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var figures: int = 0
+	for column: Node in page.find_children("Figure", "Label", true, false):
+		figures += 1 if (column as Label).theme_type_variation == &"Count" else 0
+	_expect(page.heading.text == named and page.heading.theme_type_variation == &"Display"
+			and page.rule.get_global_rect().size.x > screen.x * 0.8
+			and page.rule.global_position.y > page.heading.global_position.y
+			and page.body.global_position.y > page.rule.global_position.y and figures > 0
+			and absf(page.body.get_global_rect().get_center().x - screen.x * 0.5) < 1.0
+			and page.back.words == "Back" and page.back.global_position.y
+			> page.body.get_global_rect().end.y - 1.0,
+			"the panel stands as a page does: %s over a rule across the page, %d facts as "
+			% [named, figures] + "figures, its column down the middle, Back along the foot")
+	var left: Array[bool] = [false]
+	var note: Callable = func() -> void: left[0] = true
+	page.closed.connect(note)
+	var press: InputEventAction = InputEventAction.new()
+	press.action = &"cancel"
+	press.pressed = true
+	Input.parse_input_event(press)
+	await _frames(2)
+	page.closed.disconnect(note)
+	_expect(left[0], "and Back leaves it")
 	pass
 
 # That the Healer keeps a room of Floor 1, talks, then takes a scar away and lets the party on.
@@ -187,7 +240,7 @@ func _check_forge(world: Overworld, tower: Tower) -> void:
 	var hero: PlayerBody = world.player
 	var forge: TowerStation = tower.stations.get_node("Forge") as TowerStation
 	await _stand(hero, forge.global_position)
-	_expect(world.hud.prompt_text().contains("Raise the tower"),
+	_expect(world.hud.prompt_text().contains("Raise the Tower"),
 			"the forge prompts: '%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
 	await _frames(2)
@@ -218,9 +271,8 @@ func _check_rest(world: Overworld, tower: Tower) -> void:
 	world.rest_panel.sleep.pressed.emit()
 	await _frames(2)
 	var savers: int = 0
-	for child: Node in world.rest_panel.get_node("Frame").get_children():
-		var pip: Button = child as Button
-		savers += 1 if pip != null and pip.text.to_lower().contains("save") else 0
+	for child: Node in world.rest_panel.find_children("*", "Button", true, false):
+		savers += 1 if (child as Button).text.to_lower().contains("save") else 0
 	_expect(savers == 0 and save_data.roster[1].hurt == 0
 			and world.rest_panel.tidings.text.contains("rests"),
 			"the rest heals fully and offers no save of its own")
@@ -241,7 +293,7 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	world.party_panel.changed.emit()
 	await _stand(hero, tower.spot_on(0, Vector2.ZERO))
 	await _frames(240)
-	_expect(world.hud.prompt_text().contains("Ride the lift"),
+	_expect(world.hud.prompt_text().contains("Ride the Lift"),
 			"standing on the lift offers a ride: '%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
 	await _frames(2)
@@ -315,7 +367,7 @@ func _check_lift(world: Overworld, tower: Tower) -> void:
 	tower.send_lift(0)
 	await _await_lift(tower)
 	await _frames(6)
-	_expect(world.hud.prompt_text().contains("Call the lift"),
+	_expect(world.hud.prompt_text().contains("Call the Lift"),
 			"by the lever beside the shaft's doorway on another floor, the lift can be called: "
 			+ "'%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
@@ -354,8 +406,8 @@ func _check_lift_talk(world: Overworld, tower: Tower) -> void:
 	await _frames(2)
 	var talk: Conversation = world.conversation
 	var caption: String = talk.passing.text
-	var lift_lines: bool = talk.talk != null and talk.talk.display_name.contains("lift talk")
-	_expect(facing_in == world.followers.walkers().size() and offer.contains("small talk"),
+	var lift_lines: bool = talk.talk != null and talk.talk.display_name.contains("Lift Talk")
+	_expect(facing_in == world.followers.walkers().size() and offer.contains("Small Talk"),
 			"riding the lift, the party lingers at its seats facing in, and offers small talk: "
 			+ "%d facing in, '%s'" % [facing_in, offer])
 	_expect(talk.active() and lift_lines and talk.ride.visible and caption.contains(
@@ -426,8 +478,8 @@ func _check_upstairs(world: Overworld, tower: Tower) -> void:
 			"the mirror offers a look: '%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
 	await _frames(2)
-	_expect(world.hud._news.text == "Nothing happens." and not hero.is_frozen(),
-			"and looking in it, nothing happens yet: '%s'" % world.hud._news.text)
+	_expect(world.hud._news.words() == "Nothing happens." and not hero.is_frozen(),
+			"and looking in it, nothing happens yet: '%s'" % world.hud._news.words())
 	save_data.inventory.currency = 100
 	await _stand(hero, merchant.global_position + Vector3(1.2, 0.0, 0.0))
 	_expect(world.hud.prompt_text().contains("Talk to"),

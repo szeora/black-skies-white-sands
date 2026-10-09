@@ -95,29 +95,74 @@ func _check_sheets() -> void:
 	var whole: Vitals = aeron.vitals()
 	_expect(aeron.character.attributes().line() == "STR 6  DEX 3  INT 2  PSY 1",
 			"Aeron the Human Warrior Knight: %s" % aeron.character.attributes().line())
-	_expect(whole.life == 36 and whole.power == 5 and whole.essence == 4 and whole.guard == 3,
+	_expect(whole.life == 36 and whole.power == 5 and whole.essence == 4 and whole.guard == 2
+			and Stats.barriers(0) == 0 and Stats.barriers(1) == 1 and Stats.barriers(7) == 4,
 			"Life 20 + (10 + Str) x level, Power and Essence 4 + half Intellect and Psyche, "
-			+ "Guard Dex x level: %d %d %d %d" % [whole.life, whole.power, whole.essence,
-			whole.guard])
+			+ "Guard a barrier for every two Dexterity, the odd point counting: %d %d %d %d"
+			% [whole.life, whole.power, whole.essence, whole.guard])
 	var order: Array[Entity] = TurnCycle.ordered(_battle.units())
 	var names: PackedStringArray = []
 	for one: Entity in order:
 		names.append(one.title())
-	_expect(order[0].title() == "Elinor" and order.back().title() == "Wanderer",
+	_expect(order[0].title() == "Elinor" and order.back().title() == "Hero",
 			"initiative by Dexterity: %s" % ", ".join(names))
 	pass
 
-# That Guard takes its share off every blow, and the levels of Ether raise it only as far as its
-# cap.
+# That Guard is barriers (Roberto, October 2026): whole when the fight starts; a blow that meets
+# one loses three quarters of itself to it and spends it as it lands, the blows of one action in
+# order, so the third of them meets none; a blow that pierces meets none and spends none; Ether
+# adds a barrier a level, standing, and takes it back as it fades, Entanglement takes one a level
+# and gives none back; the planner's play-out puts them back; and whoever plans counts a barrier
+# spent as worth something.
 func _check_guard() -> void:
 	var aeron: Entity = _find(&"aeron")
-	_expect(aeron.guard() == 3 and aeron.guarded(100.0) == 97, "Guard 3%% leaves 97 of 100: %d"
-			% aeron.guarded(100.0))
-	aeron.adorn(ETHER, 0, 20)
-	_expect(aeron.guard() == Entity.GUARD_MOST and aeron.guarded(100.0) == 40,
-			"Ether at 20 would add 100%%, but Guard stops at %d%%: %d" % [Entity.GUARD_MOST,
-			aeron.guarded(100.0)])
+	var husk: Entity = _foe("Husk")
+	var kept: EntityState = aeron.state()
+	var struck: Outcome = Outcome.natural()
+	for index: int in range(3):
+		struck.strike(Hit.upon(aeron, husk, 100))
+	var through: Hit = Hit.upon(aeron, husk, 100)
+	through.pierces = true
+	var past: Outcome = Outcome.natural()
+	past.strike(through)
+	_expect(aeron.guard == 2 and aeron.guard_whole() == 2 and aeron.barrier_share() == 0.75
+			and struck.blows[0].amount == 25 and struck.blows[0].barred
+			and struck.blows[1].amount == 25 and struck.blows[2].amount == 100
+			and not struck.blows[2].barred and through.amount == 100 and not through.barred,
+			"a barrier takes three quarters off a blow, the blows of one action in order, and a "
+			+ "piercing one meets none: %d, %d, %d; %d" % [struck.blows[0].amount,
+			struck.blows[1].amount, struck.blows[2].amount, through.amount])
+	var brain: Tactics = husk.tactics()
+	var tally: Dictionary[Entity, float] = {}
+	var barred: float = brain._blow_worth(husk, struck.blows[0], tally)
+	OutcomeApplier.apply(past, null)
+	var after_piercing: int = aeron.guard
+	aeron.life = 999
+	OutcomeApplier.apply(struck, null)
+	_expect(after_piercing == 2 and aeron.guard == 0 and aeron.life == 999 - 150
+			and is_equal_approx(barred, 25.0 * brain.harm_weight + Tactics.GUARD_WORTH),
+			"each blow that met a barrier spends it as it lands, a piercing one spends none, "
+			+ "and a planner counts the barrier with the blow: %d left, %d Life taken"
+			% [aeron.guard, 999 - aeron.life])
+	aeron.adorn(ETHER, 0, 2)
+	var raised: Vector2i = Vector2i(aeron.guard, aeron.guard_whole())
 	aeron.lift(ETHER)
+	aeron.guard = 2
+	aeron.adorn(ETHER, 0, 2)
+	aeron.lift(ETHER)
+	var faded: Vector2i = Vector2i(aeron.guard, aeron.guard_whole())
+	aeron.adorn(ENTANGLEMENT, 0, 2)
+	var lowered: Vector2i = Vector2i(aeron.guard, aeron.guard_whole())
+	aeron.lift(ENTANGLEMENT)
+	_expect(raised == Vector2i(2, 4) and faded == Vector2i(2, 2) and lowered == Vector2i(1, 1)
+			and aeron.guard == 1 and aeron.guard_whole() == 2,
+			"Ether adds a barrier a level, standing, and takes it back as it fades; "
+			+ "Entanglement (a level lower on a Human) takes one a level and gives none back: "
+			+ "%s, %s, %s, then %d of %d"
+			% [raised, faded, lowered, aeron.guard, aeron.guard_whole()])
+	aeron.restore(kept)
+	_expect(aeron.guard == 2 and aeron.life == kept.life,
+			"and the planner's play-out puts the barriers back: %d" % aeron.guard)
 	pass
 
 # That stacks sit in the order they were first laid, never more than three of one element, and
@@ -432,9 +477,9 @@ func _check_races() -> void:
 	for flow: PoolChange in burst.flows:
 		essence += flow.amount if flow.pool == Vitals.Pool.ESSENCE and flow.unit == aeron else 0
 	_expect(essence == 1, "Starborn: a Faerie regains 1 Essence for a burst they set off")
-	_expect(aeron.guard(true) == mini(aeron.guard() * 2, Entity.GUARD_MOST) and aeron.guard() > 0,
-			"Weightless: their Guard counts double against a sweep: %d to %d"
-			% [aeron.guard(), aeron.guard(true)])
+	_expect(aeron.barrier_share(true) == 1.0 and aeron.barrier_share() == Entity.BARRIER_SHARE,
+			"Weightless: their Guard counts double against a sweep, a barrier taking the whole "
+			+ "blow: %.2f to %.2f" % [aeron.barrier_share(), aeron.barrier_share(true)])
 	_become(aeron, "daemon")
 	_refill()
 	var toriad: Action = _action(aeron, "Toriad")
@@ -476,17 +521,17 @@ func _check_races() -> void:
 	_expect(larger.effects[0].level == 5 and larger.doses[0].burst == 5,
 			"Cataclysm: a burst a Drake sets off counts one stack more: Blaze %d"
 			% larger.effects[0].level)
+	aeron.guard = 0
 	var scaled: int = _lay_outcome(husk, aeron, [&"fire", 4]).blows[0].amount
-	var guarded: float = float(human_burst) / (1.0 - float(elinor.guard()) / 100.0) \
-			* (1.0 - float(aeron.guard()) / 100.0)
-	_expect(absf(float(scaled) - guarded * 0.5) <= 1.0,
-			"Scales: a Drake takes half the damage of a burst: %d" % scaled)
+	_expect(absf(float(scaled) - float(human_burst) * 0.5) <= 1.0,
+			"Scales: a Drake takes half the damage of a burst: %d of %d" % [scaled, human_burst])
 	_become(aeron, "colossus")
-	var guard: int = aeron.guard()
+	var guard: int = aeron.guard
 	aeron.adorn(ENTANGLEMENT, 0, 4)
 	aeron.adorn(ETHER, 0, 2)
-	_expect(aeron.guard() == guard + 10, "Mountain: a Colossus's Guard cannot be lowered, only "
-			+ "raised: %d to %d" % [guard, aeron.guard()])
+	_expect(guard == 2 and aeron.guard == guard + 2 and aeron.guard_whole() == guard + 2,
+			"Mountain: nothing a Colossus wears lowers their Guard, only raises it: %d to %d"
+			% [guard, aeron.guard])
 	var sweep: Ability = Ability.new()
 	sweep.target = Action.Target.FOES
 	sweep.harm = 20
@@ -495,7 +540,7 @@ func _check_races() -> void:
 	var swept: Outcome = sweep.outcome(Order.everyone(husk, sweep), _battle)
 	var taken: Dictionary[Entity, float] = {}
 	for blow: Hit in swept.blows:
-		taken[blow.target] = float(blow.amount) / (1.0 - float(blow.target.guard(true)) / 100.0)
+		taken[blow.target] = float(blow.amount)
 	_expect(absf(taken[elinor] - 15.0) <= 1.0 and absf(taken[dreamer] - 15.0) <= 1.0
 			and absf(taken[idris] - 20.0) <= 1.0,
 			"Shelter: the allies beside a Colossus take a quarter less from a sweep, the rest "
@@ -533,11 +578,15 @@ func _check_skills() -> void:
 	var sunder: Ability = _action(aeron, "Sunder") as Ability
 	husk.adorn(ETHER, 0, 4)
 	var open: Hit = sunder.damage_on(aeron, husk)
+	var met: Outcome = Outcome.natural()
+	met.strike(open)
+	met.strike((cleave as Ability).damage_on(aeron, husk))
 	var raw: int = roundi(float(sunder.harm) + float(aeron.score(sunder.attribute))
 			* sunder.might)
-	_expect(husk.guard() > 0 and open.amount == raw and open.wear == 1,
-			"Sunder ignores Guard and wears a point of poise: %d past %d%% Guard"
-			% [open.amount, husk.guard()])
+	_expect(husk.guard == 4 and open.amount == raw and not open.barred and open.wear == 1
+			and met.blows[1].barred,
+			"Sunder ignores Guard and wears a point of poise: %d past %d barriers, which a "
+			% [open.amount, husk.guard] + "Cleave would meet")
 	aeron.power = 5
 	_do(aeron, sunder, husk)
 	var after_one: int = husk.poise
@@ -955,12 +1004,14 @@ func _refill() -> void:
 		unit.essence = 99
 	pass
 
-# Puts everyone standing back to full Life with no stacks, no Conditions and nothing declared.
+# Puts everyone standing back to full Life with no stacks, no Conditions, nothing declared and
+# no barrier standing, so that a check which is not about Guard counts whole blows.
 func _reset() -> void:
 	for unit: Entity in _battle.units():
 		if not unit.alive():
 			continue
 		unit.life = unit.vitals().life
+		unit.guard = 0
 		unit.mounted = false
 		unit.mount_life = 0
 		unit.stacks.clear()
@@ -1183,8 +1234,8 @@ func _check_summon() -> void:
 
 # That a Druid changes shape (KITS.md, Wild Shape): Shift into a beast and back, a tenth of
 # their Life each time; shifted, the beast's two Skills in their class's place, no Item,
-# Strength for Psyche and Guard half again; worked out without changing anything, and put back
-# by the planner.
+# Strength for Psyche and each barrier taking half again as much off a blow; worked out without
+# changing anything, and put back by the planner.
 func _check_shape() -> void:
 	var idris: Entity = _find(&"idris")
 	_reset()
@@ -1194,8 +1245,7 @@ func _check_shape() -> void:
 	_refill()
 	var shift: Action = _action(idris, "Shift")
 	var own: Array[Action] = idris.menu(Entity.SKILL_GROUP).duplicate()
-	idris.adorn(ETHER, 0, 4)
-	var guard: int = idris.guard()
+	var share: float = idris.barrier_share()
 	idris.life -= 20
 	var hurt: int = idris.life
 	var idle: Outcome = shift.outcome(Order.on(idris, shift, idris), _battle)
@@ -1212,10 +1262,11 @@ func _check_shape() -> void:
 			and idris.menu(Entity.ITEM_GROUP).is_empty() and own.size() == 3 and own[2] == shift,
 			"shifted, the beast's two Skills take their class's place, and there is no Item")
 	_expect(idris.score(Attributes.Kind.PSYCHE) == idris.score(Attributes.Kind.STRENGTH)
-			and guard > 0 and idris.guard() == mini(roundi(float(guard) * 1.5), Entity.GUARD_MOST)
+			and share == Entity.BARRIER_SHARE
+			and idris.barrier_share() == minf(share * idris.shape().guard_scale, 1.0)
 			and idris.states() == PackedStringArray(["Shifted"]),
-			"Strength stands in for Psyche and their Guard is half again: %d%% to %d%%" % [guard,
-			idris.guard()])
+			"Strength stands in for Psyche and a barrier takes half again as much off a blow: "
+			+ "%.2f to %.2f" % [share, idris.barrier_share()])
 	var saved: EntityState = idris.state()
 	idris.set_shifted(false)
 	idris.restore(saved)

@@ -11,10 +11,6 @@ const FADE_STEP: float = 0.05
 const RESPITE: float = 2.0
 const WADE_LIMIT: float = 0.2
 const PACK_STEEP: float = 40.0
-const HOME_TINT: Color = Color(0.72, 0.66, 0.9)
-const PARTY_TINT: Color = Palette.MOON
-const PARTY_WIDE: float = 5.0
-const MARK_WIDE: float = 4.0
 const SEA_FLOOR: Vector3 = Vector3(96.0, 1.0, 96.0)
 const ASHORE_STEP: float = 1.0
 const ASHORE_DEPTH: float = 0.3
@@ -117,6 +113,7 @@ func _ready() -> void:
 		_stand(child)
 	if save_data.in_world:
 		player.global_position = _standing_at(save_data.world_position)
+		player.rotation.y = save_data.world_heading
 	else:
 		var arrival: Transform3D = tower.arrival()
 		player.global_position = arrival.origin + Vector3.UP * ARRIVAL_LIFT
@@ -145,7 +142,6 @@ func _ready() -> void:
 	for child: Node in actors.get_children():
 		_adopt(child)
 	_wire_tower()
-	hud.setup(save_data)
 	_beacons = Node3D.new()
 	_beacons.name = "Beacons"
 	add_child(_beacons)
@@ -156,8 +152,8 @@ func _ready() -> void:
 	_watch()
 	pass
 
-# Fades what is out of sight in or out, keeps the leader in view through the trees, sends the lift
-# off once the party has boarded it, and redraws the corner map round the leader.
+# Fades what is out of sight in or out, keeps the leader in view through the trees, and sends the
+# lift off once the party has boarded it.
 func _process(delta: float) -> void:
 	_reveal(false)
 	_open_sight(not _engaged)
@@ -169,14 +165,13 @@ func _process(delta: float) -> void:
 		if _bed_clock >= BED_CHECK and not _indoors:
 			_bed_clock = 0.0
 			_play_region_bed(false)
-	hud.draw_map(_map_marks(), Vector2(player.global_position.x, player.global_position.z),
-			camera.bearing)
 	pass
 
-# Remembers where the party stands, except while a fight is staged.
+# Remembers where the party stands and which way its leader faces, except while a fight is staged.
 func _physics_process(_delta: float) -> void:
 	if not _engaged:
 		save_data.world_position = Vector2(player.global_position.x, player.global_position.z)
+		save_data.world_heading = player.rotation.y
 		var inside: bool = tower.holds(player.global_position)
 		if inside != _indoors:
 			_cross_threshold(inside)
@@ -249,7 +244,7 @@ func _offered() -> String:
 		return npcs.cue()
 	if _company != null and is_instance_valid(_company):
 		if _riding_lift():
-			return tr("Make small talk with %s") % _company.record.display_name
+			return tr("Make Small Talk with %s") % _company.record.display_name
 		return tr("Talk with %s") % _company.record.display_name
 	return ""
 
@@ -282,7 +277,7 @@ func _lift_floor() -> String:
 	var at: String = LiftPanel.floor_name(tower.floor_of(player.global_position))
 	if not tower.lift.moving():
 		return at
-	return (tr("Going up: %s") if tower.lift.rising() else tr("Going down: %s")) % at
+	return (tr("Going Up: %s") if tower.lift.rising() else tr("Going Down: %s")) % at
 
 # A banter is over: the party walks on, and the talk is offered again if they still stand by.
 func _on_banter_closed() -> void:
@@ -335,16 +330,6 @@ func _mark_stage(standing: bool) -> void:
 	RenderingServer.global_shader_parameter_set(&"stage_half",
 			Vector2(Battle.FOOTPRINT.x, Battle.FOOTPRINT.z) * 0.5)
 	pass
-
-# The corner map's marks, which are there to find one's way and nothing else: the tower and the
-# party, never a pack or a relic (Roberto, October 2026).
-func _map_marks() -> Array[MapMark]:
-	var roll: Array[MapMark] = [MapMark.of(Vector2(tower.global_position.x,
-			tower.global_position.z), tr("Tower"), HOME_TINT, MARK_WIDE)]
-	var ahead: Vector3 = Walker.flat(-player.global_basis.z)
-	roll.append(MapMark.of(Vector2(player.global_position.x, player.global_position.z),
-			"", PARTY_TINT, PARTY_WIDE).facing(Vector2(ahead.x, ahead.z)))
-	return roll
 
 # Wires one pack, relic or NPC, or deletes it outright if this run already cleared, gathered
 # or recruited it.
@@ -453,8 +438,14 @@ func _raise_beacons() -> void:
 		beam.global_position = terrain.ground_at(Vector3(pin.x, 0.0, pin.y))
 	pass
 
-# Raises the beacons again as the pause menu closes, since its map is where pins are set.
+# The pause menu opening or closing: every pack and the sea's guard hold still while it is up,
+# so opening it is a pause though the air of the world goes on moving, and the beacons are raised
+# again as it closes, since its map is where pins are set.
 func _on_menu_shown(open: bool) -> void:
+	for group: EnemyGroup in _groups:
+		if is_instance_valid(group):
+			group.hold(open)
+	deep_guard.hold(open)
 	if not open:
 		_raise_beacons()
 	pass
@@ -480,7 +471,6 @@ func _take(shard: Pickup) -> void:
 		return
 	_shards.erase(shard)
 	shard.vanish()
-	hud.refresh()
 	for article: Article in held:
 		hud.notice_item(article, held[article])
 	AudioManager.play_sound(&"gather")
@@ -639,7 +629,6 @@ func _disband() -> void:
 	_muster(true)
 	camera.make_current()
 	hud.show()
-	hud.refresh()
 	player.thaw(PlayerBody.Hold.BATTLE)
 	player.shelter(RESPITE)
 	AudioManager.play_music(&"world")
@@ -664,10 +653,7 @@ func _wire_tower() -> void:
 	for panel: Control in [party_panel, tower_panel, rest_panel, lift_panel]:
 		panel.connect(&"closed", _shut)
 	party_panel.changed.connect(_on_party_changed)
-	tower_panel.raised.connect(hud.refresh)
-	rest_panel.rested.connect(func() -> void:
-			tower.settle_folk()
-			hud.refresh())
+	rest_panel.rested.connect(tower.settle_folk)
 	lift_panel.chosen.connect(_on_floor_chosen)
 	pass
 
@@ -764,7 +750,6 @@ func _shut() -> void:
 		_open.hide()
 	_open = null
 	player.thaw(PlayerBody.Hold.PANEL)
-	hud.refresh()
 	pass
 
 # Re-forms the trail and re-seats the residents after the marching party changed.

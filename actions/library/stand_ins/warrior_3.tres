@@ -1,19 +1,18 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://bfycan7i7olks"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="2"]
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="2"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="4_g7722"]
 [ext_resource type="Resource" path="res://battle/elements/earth.tres" id="el_earth"]
 [ext_resource type="Resource" path="res://battle/elements/fire.tres" id="el_fire"]
 
 [sub_resource type="Resource" id="Dose_1"]
 script = ExtResource("2")
 element = ExtResource("el_earth")
-stacks = 1
 
 [sub_resource type="Resource" id="Dose_2"]
 script = ExtResource("2")
 element = ExtResource("el_fire")
-stacks = 1
 
 [sub_resource type="Resource" id="Dose_e1"]
 script = ExtResource("2")
@@ -27,24 +26,22 @@ stacks = 2
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
-display_name = "Warrior Action III"
-blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
-target = 1
-cost = 3
-attribute = 0
 harm = 10
 might = 0.5
 doses = Array[ExtResource("2")]([SubResource("Dose_e1"), SubResource("Dose_e2")])
-
-[resource]
-script = ExtResource("1")
 display_name = "Warrior Action III"
 blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
 target = 1
 cost = 3
-attribute = 0
+
+[resource]
+script = ExtResource("1")
 harm = 6
 might = 0.5
 doses = Array[ExtResource("2")]([SubResource("Dose_1"), SubResource("Dose_2")])
+display_name = "Warrior Action III"
+blurb = "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
+target = 1
+cost = 3
 empowered = SubResource("Empowered")
 empower_cost = 2

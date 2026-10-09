@@ -124,6 +124,20 @@ Details in `references/scene-and-resource.md`. The short form:
   the spots; they walk into the shot.
 - **Seeded randomness.** Randomness lives in a `RandomNumberGenerator` owned by the system that uses
   it and seeded from saved data, so a run replays identically and tests are deterministic.
+  **Cast seeded content in a measure that is authored, never one worked out from something
+  still being tuned**: shapes cast inside a circle whose radius came from another drawing's
+  proportions all changed when that drawing was restyled (a rejected sample shifts every draw
+  after it). Author the circle and let the drawing take its size from it; and before moving
+  such a measure at all, cast every key at the old value and the new and count the shapes that
+  differ, which a headless script does in seconds.
+- **In a form of option rows, the focus chooses and the neighbours are whatever is chosen.**
+  Left and right along a row answer it (`focus_entered` picks, as a press does, so what is lit
+  is never two things); up and down go to the *chosen* option of the next row
+  (`focus_neighbor_top` / `_bottom` set again on every repaint), so walking the page never
+  changes an answer, and a grid of options is one row to the keys. Options kept back for later
+  turn in on the shoulder keys, read in `_unhandled_input` so a text field on the same page
+  still takes those keys as letters; a probe proves both by parsing a real `InputEventKey`
+  with its `unicode` set, not only actions.
 - **Signals up, calls down.** A child emits; the parent wires. Don't reach across the tree. A scene
   gets the context it needs handed to it (a signal connected, a method called, a `Callable` or a
   node reference set), and a node that spawns things emits the scene for its ancestor to add —
@@ -135,7 +149,9 @@ Details in `references/scene-and-resource.md`. The short form:
   over an enemy, a subject never behind a wall), list candidate framings in order of preference,
   test each against the rule with plain projection math, and take the first that passes, with a
   fallback when none does. Solve only when an input changes (hash them), not every frame. Hand-tuned
-  offsets hold for the layout they were tuned on and break on the next one.
+  offsets hold for the layout they were tuned on and break on the next one. Feed it sizes that do
+  not change as the interface fills (count a label with the lines it may come to show, not the
+  ones it shows now), or the shot is solved again, and jumps, every time something lands.
 - **Save only what cannot be derived**, and version the format. What a list of saves sorts and
   groups by (its kind, its moment, its campaign) can live in the file's name and folder, so the
   list reads no file to order them. Refuse a version you don't know
@@ -178,7 +194,8 @@ put to the designer costs them a context switch. So:
 
 - **Look, then decide.** A screenshot settles a layout, a probe number settles a performance
   question, a frame of a clip settles which animation reads. Reach for them before a paragraph of
-  analysis, and before asking.
+  analysis, and before asking. For a look, build the first version, shoot it, and judge the
+  picture: three rounds of build-and-shoot settled a page that no amount of planning had.
 - **Reversible and cheap: pick and build.** A placeholder number, a clip, a layout, a colour, a
   default: take the conventional choice, build it, look at it, adjust. Say in the report which
   one was taken so it can be overruled in a line.
@@ -187,6 +204,11 @@ put to the designer costs them a context switch. So:
 - **Two plausible readings of a request**: build the one that changes less or matches the stated
   reference (the game they named), and say which reading it was.
 - **A trade-off gets one line** — what it costs, what it gives, which way we went — not a survey.
+- **A typeface is judged in place.** Fetch the open-licence candidates, set the real words in the
+  real layout in the engine (the same size rules, the same ground, the same neighbours) and lay the
+  results side by side on one sheet: a specimen page never shows how a face sits beside the rest of
+  the screen (the guides' stock pairing, an inscriptional serif over a geometric sans, read on a
+  two-line title as two names rather than one).
 
 ## Keeping this skill current
 

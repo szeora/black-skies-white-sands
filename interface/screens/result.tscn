@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://interface/screens/result.gd" id="1_result"]
 [ext_resource type="Script" path="res://interface/widgets/prompt_button.gd" id="2_prompt"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
+[ext_resource type="Script" path="res://interface/widgets/progress_line.gd" id="4_progress"]
 
 [node name="Result" type="CanvasLayer"]
 layer = 2
@@ -34,11 +36,20 @@ layout_mode = 2
 theme_type_variation = &"Signature"
 horizontal_alignment = 1
 
+[node name="Under" type="Control" parent="Root/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("3_line")
+start = 2
+
 [node name="Summary" type="Label" parent="Root/Head"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Caption"
+theme_type_variation = &"WorldKicker"
 horizontal_alignment = 1
+uppercase = true
 
 [node name="Board" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
@@ -61,29 +72,72 @@ theme_type_variation = &"Pane"
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Level" type="HBoxContainer" parent="Root/Board/Rows"]
+[node name="Figures" type="HBoxContainer" parent="Root/Board/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 32
+
+[node name="Level" type="VBoxContainer" parent="Root/Board/Rows/Figures"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 0
 
-[node name="Rank" type="Label" parent="Root/Board/Rows/Level"]
+[node name="Word" type="Label" parent="Root/Board/Rows/Figures/Level"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Party Level"
+uppercase = true
+
+[node name="Rank" type="Label" parent="Root/Board/Rows/Figures/Level"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Count"
+
+[node name="Bar" type="Control" parent="Root/Board/Rows/Figures"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"Name"
+size_flags_vertical = 8
+mouse_filter = 2
+script = ExtResource("4_progress")
 
-[node name="Gained" type="Label" parent="Root/Board/Rows/Level"]
+[node name="Earned" type="VBoxContainer" parent="Root/Board/Rows/Figures"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Figure"
-
-[node name="Bar" type="ProgressBar" parent="Root/Board/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"GaugeExperience"
-show_percentage = false
+theme_override_constants/separation = 0
+
+[node name="Word" type="Label" parent="Root/Board/Rows/Figures/Earned"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Experience"
+uppercase = true
+
+[node name="Gained" type="Label" parent="Root/Board/Rows/Figures/Earned"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Count"
+
+[node name="Purse" type="VBoxContainer" parent="Root/Board/Rows/Figures"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Word" type="Label" parent="Root/Board/Rows/Figures/Purse"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Sora"
+uppercase = true
+
+[node name="Coin" type="Label" parent="Root/Board/Rows/Figures/Purse"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Count"
 
 [node name="Rise" type="Label" parent="Root/Board/Rows"]
 unique_name_in_owner = true
@@ -91,14 +145,30 @@ visible = false
 layout_mode = 2
 theme_type_variation = &"Strong"
 
-[node name="Rule" type="HSeparator" parent="Root/Board/Rows"]
+[node name="Rule" type="Control" parent="Root/Board/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
+script = ExtResource("3_line")
 
-[node name="Spoils" type="Label" parent="Root/Board/Rows"]
+[node name="Haul" type="HBoxContainer" parent="Root/Board/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Word" type="Label" parent="Root/Board/Rows/Haul"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"Kicker"
+text = "Spoils"
+uppercase = true
+
+[node name="Spoils" type="Label" parent="Root/Board/Rows/Haul"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"Detail"
 autowrap_mode = 3
 

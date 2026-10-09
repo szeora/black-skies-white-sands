@@ -5,6 +5,10 @@ extends RefCounted
 # element stacks laid or spent, the Conditions put on or taken off, the items gained or used and
 # the states an archetype keeps changed, with the Power and Essence it costs. The preview, the
 # planner and the runner all read the same one, so what is shown is what happens.
+#
+# A blow is written in with `strike()`, never appended: that is where it meets its target's
+# Guard, in the order the blows land, so the third blow of an action knows the two before it
+# spent a barrier each.
 
 # =================================================================================================
 # ELEMENTS
@@ -46,9 +50,29 @@ static func granted(what: Order, spend: int) -> Outcome:
 	made.valid = true
 	return made
 
+# -------------------------------------------------------------------------------------------------
+
+# Writes a blow into this outcome, after those already in it: a barrier its target still has
+# standing by then, the earlier blows here having spent one each, takes its share of the blow
+# (Entity.barrier_share()), unless the blow goes past Guard.
+func strike(blow: Hit) -> void:
+	var mark: Entity = blow.target
+	if mark != null and not blow.pierces and not blow.barred and mark.guard > _barred_on(mark):
+		blow.bar(mark.barrier_share(blow.sweep))
+	blows.append(blow)
+	pass
+
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# How many of the blows already written here spend a barrier of one unit's.
+func _barred_on(mark: Entity) -> int:
+	var count: int = 0
+	for blow: Hit in blows:
+		if blow.barred and blow.target == mark:
+			count += 1
+	return count
 
 # Everyone this outcome would put down, counted once each: its blows landing in order, on a
 # mount first where there is one (Mounted), the first that would put down one who endures a fall

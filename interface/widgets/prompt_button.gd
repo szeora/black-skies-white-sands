@@ -73,7 +73,7 @@ func _draw() -> void:
 	draw_string(cap_face, Vector2(pill_rect.position.x + cap.get_margin(SIDE_LEFT),
 			pill_rect.position.y + cap.get_margin(SIDE_TOP) + cap_face.get_ascent(cap_points)),
 			prompt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, cap_points, Color(cap_ink, fade))
-	var ink: Color = get_theme_color(&"font_disabled_color" if disabled else &"font_color")
+	var ink: Color = get_theme_color(_ink_name())
 	var baseline: float = (size.y + face.get_ascent(points) - face.get_descent(points)) * 0.5
 	draw_string(face, Vector2(left + pill.x + GAP, baseline), words, HORIZONTAL_ALIGNMENT_LEFT,
 			-1.0, points, ink)
@@ -82,6 +82,16 @@ func _draw() -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Which of the theme's inks the words take: the barred one, the one for the plate the button
+# turns over onto while it is in focus or pointed at, or its own (drawn in its own ink on that
+# plate, the words were as pale as the plate and could not be read).
+func _ink_name() -> StringName:
+	if disabled:
+		return &"font_disabled_color"
+	if has_focus():
+		return &"font_focus_color"
+	return &"font_hover_color" if is_hovered() else &"font_color"
 
 # Widens the button to hold its pill and its words with the plate's room round them.
 func _fit() -> void:

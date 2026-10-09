@@ -9,6 +9,16 @@ const GREYSCALE: ShaderMaterial = preload("res://assets/shaders/grayscale.tres")
 const SKY: Theme = preload("res://interface/skin.tres")
 const SAND: Theme = preload("res://interface/sand.tres")
 const DISC_MARK: String = "res://interface/marks/disc.svg"
+const STAR_WAIST: float = 0.36
+const MOON_BITE: float = 0.3
+const MOON_HOLLOW: float = 0.9
+const FIGURE_STROKE: Vector2 = Vector2(32.0, 3.0)
+const EASE_TIME: float = 0.25
+const STAGGER: float = 0.03
+
+# -------------------------------------------------------------------------------------------------
+
+static var still: bool = false
 
 # =================================================================================================
 # METHODS
@@ -140,3 +150,90 @@ static func keyword_code(word: String, shade: Color) -> String:
 # The one greyscale material every portrait of someone left at the tower shares.
 static func greyscale() -> ShaderMaterial:
 	return GREYSCALE
+
+# One fact set as a figure: a small spaced word in capitals, already in the player's language,
+# over the figure it names, and under the figure a stroke of a colour when the fact has one that
+# means something (a pool's, the Sora's).
+static func figure_column(named: String, figure: String,
+		stroke: Color = Color.TRANSPARENT) -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override(&"separation", 0)
+	var word: Label = Widgets.text_in(named, &"Kicker")
+	word.name = "Word"
+	word.uppercase = true
+	word.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	column.add_child(word)
+	var number: Label = Widgets.text_in(figure, &"Count")
+	number.name = "Figure"
+	number.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	column.add_child(number)
+	if stroke.a > 0.0:
+		var mark: ColorRect = ColorRect.new()
+		mark.name = "Stroke"
+		mark.color = stroke
+		mark.custom_minimum_size = FIGURE_STROKE
+		mark.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_child(mark)
+	return column
+
+# How long a journey has been played, in hours and minutes, in the player's language.
+static func time_played(seconds: float) -> String:
+	var minutes: int = floori(seconds / 60.0)
+	if minutes < 60:
+		return TranslationServer.translate("%d min played") % minutes
+	return TranslationServer.translate("%d h %02d min played") % [floori(minutes / 60.0),
+			minutes % 60]
+
+# The eight corners of a four-pointed star of a side about a point, its points on the axes: the
+# shape of an Essence, of a star on the night's chart and of a mark on a rule.
+static func star_points(centre: Vector2, side: float) -> PackedVector2Array:
+	var points: PackedVector2Array = []
+	for step: int in range(8):
+		var reach: float = side * 0.5 * (1.0 if step % 2 == 0 else STAR_WAIST)
+		points.append(centre + Vector2.UP.rotated(TAU * step / 8.0) * reach)
+	return points
+
+# Where the upper tip of one of the twin moons stands from the middle of its disc, in radii of
+# it: x how far out on the side away from its twin, y how far up. A moon is its disc less a
+# smaller one (`MOON_HOLLOW` of its radius) set `MOON_BITE` of a radius away from its twin, as the
+# sky draws them (`night_sky.gdshaderinc`), so its horns reach further round than half the disc,
+# as a C's do; every measure of a crescent comes from where they end.
+static func crescent_tip() -> Vector2:
+	var out: float = (1.0 - MOON_HOLLOW * MOON_HOLLOW + MOON_BITE * MOON_BITE) / (2.0 * MOON_BITE)
+	return Vector2(out, sqrt(1.0 - out * out))
+
+# The outline of one of the twin moons as the sky shows them: the moon to the left of its twin
+# (`way` -1) or to the right (1), the limb that faces the twin first, from tip to tip, then back
+# along the smaller disc that hollows it.
+static func crescent_points(centre: Vector2, around: float, way: float,
+		steps: int) -> PackedVector2Array:
+	var tip: Vector2 = Widgets.crescent_tip()
+	var bite: Vector2 = centre + Vector2(way * around * MOON_BITE, 0.0)
+	var outer: float = acos(tip.x)
+	var inner: float = acos((MOON_BITE - tip.x) / MOON_HOLLOW)
+	var points: PackedVector2Array = []
+	for step: int in range(steps + 1):
+		var angle: float = lerpf(-PI + outer, PI - outer, float(step) / float(steps))
+		points.append(centre + Vector2(-way * cos(angle), sin(angle)) * around)
+	for step: int in range(1, steps):
+		var angle: float = lerpf(inner, -inner, float(step) / float(steps))
+		points.append(bite + Vector2(-way * cos(angle), sin(angle)) * around * MOON_HOLLOW)
+	return points
+
+# Brings a list of parts in one after another, each fading in a moment behind the one before, so
+# a page arrives in the order it is read; at once while the interface is held still (`still`).
+# Nothing waits on it: every part takes the keys and the pointer from the first frame.
+static func arrive(parts: Array[Control], after: float = 0.0) -> void:
+	for index: int in range(parts.size()):
+		var part: Control = parts[index]
+		if Widgets.still or not part.is_inside_tree():
+			part.modulate.a = 1.0
+			continue
+		part.modulate.a = 0.0
+		var fade: Tween = part.create_tween()
+		fade.tween_interval(after + STAGGER * float(index))
+		fade.tween_property(part, "modulate:a", 1.0, EASE_TIME).set_trans(Tween.TRANS_SINE) \
+				.set_ease(Tween.EASE_OUT)
+	pass

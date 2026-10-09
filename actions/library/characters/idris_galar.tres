@@ -1,15 +1,11 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://dyfb3744on4oy"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Script" path="res://characters/conditions/condition_dose.gd" id="3"]
-[ext_resource type="Resource" path="res://characters/conditions/entanglement.tres" id="co_entanglement"]
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="1_0q8rp"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="3"]
 [ext_resource type="Resource" path="res://characters/conditions/burdened.tres" id="co_burdened"]
+[ext_resource type="Resource" path="res://characters/conditions/entanglement.tres" id="co_entanglement"]
 [ext_resource type="Resource" path="res://characters/conditions/stanza.tres" id="co_stanza"]
-
-[sub_resource type="Resource" id="Snare"]
-script = ExtResource("3")
-condition = ExtResource("co_entanglement")
-level = 2
 
 [sub_resource type="Resource" id="Snare_e"]
 script = ExtResource("3")
@@ -30,6 +26,8 @@ grows = true
 
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
+rules = "Every enemy gains Entanglement 4 and is Burdened: its next Action costs a Power more. You gain a Stanza."
+grants = Array[ExtResource("3")]([SubResource("Snare_e"), SubResource("Weight"), SubResource("Verse")])
 display_name = "Galar"
 blurb = "Placeholder numbers."
 target = 1
@@ -37,11 +35,16 @@ cost = 2
 attribute = 3
 pose = 2
 delivery = 3
-rules = "Every enemy gains Entanglement 4 and is Burdened: its next Action costs a Power more. You gain a Stanza."
-grants = Array[ExtResource("3")]([SubResource("Snare_e"), SubResource("Weight"), SubResource("Verse")])
+
+[sub_resource type="Resource" id="Snare"]
+script = ExtResource("3")
+condition = ExtResource("co_entanglement")
+level = 2
 
 [resource]
 script = ExtResource("1")
+rules = "Every enemy gains Entanglement 2 and is Burdened: its next Action costs a Power more. You gain a Stanza."
+grants = Array[ExtResource("3")]([SubResource("Snare"), SubResource("Weight"), SubResource("Verse")])
 display_name = "Galar"
 blurb = "Placeholder numbers."
 target = 1
@@ -49,7 +52,4 @@ cost = 2
 attribute = 3
 pose = 2
 delivery = 3
-rules = "Every enemy gains Entanglement 2 and is Burdened: its next Action costs a Power more. You gain a Stanza."
-grants = Array[ExtResource("3")]([SubResource("Snare"), SubResource("Weight"), SubResource("Verse")])
 empowered = SubResource("Empowered")
-empower_cost = 1

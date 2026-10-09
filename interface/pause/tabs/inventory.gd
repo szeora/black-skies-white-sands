@@ -5,11 +5,15 @@ extends MenuTab
 # the world running on: the bag in pockets — Rings, Consumables, General, Mystic and Key items,
 # turned with left and right or the pocket keys — one row an item, every ring worn by anyone
 # listed too. The panel on the right shows all the while (MenuTab.keeps_panel) the item whose row
-# holds the focus: its picture (a labelled stand-in until it has one), its name and kind, what it
-# does, and its lore, which the list leaves out; then what can be done with it for whoever is
+# holds the focus, the way the Party page shows a Character: its name, the panel's one large word,
+# set as large as its room allows and standing on a horizon, its kind and how it serves as tags
+# under the line, its picture (a labelled stand-in until it has one) resting on the line beside
+# it on a slab of its own, and over it all its facts as figures (its tier, what it is worth, how
+# many are held); then what it does and its lore, which the list leaves out; then, under a rule,
+# what can be done with it for whoever is
 # shown beside — a ring put on or taken off, a potion drunk, a Tonic of Rebirth opening their
 # respec (class, then archetype). Over a ring's button stand the five ring slots of whoever is
-# shown, to look at only, until "Put on" is pressed: then they alone take the keys, with the
+# shown, to look at only, until "Put On" is pressed: then they alone take the keys, with the
 # button, now Cancel, and the one chosen takes the ring, into the next free slot when it is empty
 # or in the place of the ring worn there, which goes back to the bag. Pressing a row steps into
 # the panel, which pauses the game (MenuTab.panel_wanted). Whoever is shown is picked on a
@@ -34,9 +38,11 @@ const ROW_HIGH: float = 72.0
 const SLOT_SIDE: float = 72.0
 const SLOT_PICTURE: float = 56.0
 const PLACE_NOTE: String = "Choose a slot: an empty one, or a ring to swap it with."
+const NAME_GAP: float = 32.0
 
 # -------------------------------------------------------------------------------------------------
 
+@onready var kept: VBoxContainer = %Kept
 @onready var tabs: HBoxContainer = %Tabs
 @onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
@@ -44,8 +50,13 @@ const PLACE_NOTE: String = "Choose a slot: an empty one, or a ring to swap it wi
 @onready var art: TextureRect = %Art
 @onready var stand_in: VBoxContainer = %StandIn
 @onready var initial: Label = %Initial
-@onready var called_line: Label = %Called
-@onready var kind_line: Label = %Kind
+@onready var stage: Control = %Stage
+@onready var facts: HBoxContainer = %Facts
+@onready var called_line: FitLine = %Called
+@onready var horizon: Hairline = %Horizon
+@onready var item_tags: HBoxContainer = %Tags
+@onready var picture: PanelContainer = %Picture
+@onready var rule: Hairline = %Rule
 @onready var effects_line: Label = %Effects
 @onready var lore_line: Label = %Lore
 @onready var about: ScrollContainer = %About
@@ -197,9 +208,19 @@ func close_panel() -> void:
 func panel_shown() -> bool:
 	return _entered
 
-# Keeps the reel centred as the page is laid out.
+# The width of the pockets and the list under them, which the pockets' names decide.
+func column_wide() -> float:
+	return kept.size.x
+
+# Keeps the reel centred and the item's name fitted as the page is laid out, and draws the
+# panel's lines in whenever the page comes up.
 func _ready() -> void:
 	who.resized.connect(_centre_reel)
+	stage.resized.connect(_fit_name)
+	visibility_changed.connect(func() -> void:
+			if visible:
+				horizon.draw_in(Hairline.DRAW_TIME * 2.0)
+				rule.draw_in())
 	pass
 
 # While the keys are on the rows, left and right (A and D, the D-pad, the stick) turn the
@@ -337,35 +358,73 @@ func _paint_panel() -> void:
 	_build_deeds()
 	pass
 
-# The chosen item at the head of the panel: its picture, or a stand-in with its initial until it
-# has one; then, in a fixed space that scrolls when they run past it, its name and kind, what it
-# does and its lore, back at the top for each new item.
+# The chosen item at the head of the panel: its name on the horizon, as large as the room beside
+# its picture allows, its tags under the line, its picture (or a stand-in with its initial until
+# it has one) resting on it, and its facts as figures over it all; then, in a fixed space that
+# scrolls when they run past it, what it does and its lore, back at the top for each new item.
+# With nothing chosen the stage stands empty and the words say how to choose.
 func _paint_item() -> void:
 	var article: Article = _chosen.article if _chosen != null else null
 	art.texture = article.picture if article != null else null
 	stand_in.visible = art.texture == null
+	picture.visible = article != null
 	initial.text = tr(article.display_name).left(1) if article != null else ""
-	called_line.text = _chosen.title() if _chosen != null else tr("Choose an item on the left")
-	kind_line.text = tr(article.category()) if article != null else ""
-	effects_line.text = _effects(_chosen)
+	called_line.words = tr(article.display_name) if article != null else ""
+	_fit_name()
+	_build_facts()
+	_build_item_tags()
+	effects_line.text = tr(article.blurb) if article != null \
+			else tr("Choose an item on the left")
 	lore_line.text = tr(article.lore) if article != null and not article.lore.is_empty() else ""
 	lore_line.visible = not lore_line.text.is_empty()
 	about.scroll_vertical = 0
 	pass
 
-# What an item does, a line a fact: its own words, its tier for a ring, whether it serves in a
-# fight, and what it is worth.
-func _effects(item: Item) -> String:
-	if item == null:
-		return ""
-	var lines: PackedStringArray = [tr(item.article.blurb)]
-	if item.slot() == Article.Slot.RING:
-		lines.append(tr("Tier %d") % item.tier)
-	if item.article.fights():
-		lines.append(tr("Can be used in a fight"))
-	if item.article.value > 0:
-		lines.append(tr("Worth %d Sora") % item.article.value)
-	return "\n".join(lines)
+# Sets the chosen item's name as large as the room beside its picture allows, whenever the item
+# or the stage's size changes.
+func _fit_name() -> void:
+	called_line.fit(called_line.words, picture.position.x - NAME_GAP)
+	pass
+
+# The chosen item's facts as figures, each under its small word: a ring's tier, how many are held
+# when more than one is, and what one is worth in Sora, under a stroke of the Sora's gold.
+func _build_facts() -> void:
+	Widgets.clear(facts)
+	if _chosen == null:
+		return
+	if _chosen.slot() == Article.Slot.RING:
+		_fact("Tier", tr("Tier"), str(_chosen.tier))
+	if _chosen.count > 1:
+		_fact("Held", tr("Held"), str(_chosen.count))
+	if _chosen.article.value > 0:
+		_fact("Worth", tr("Worth"), str(_chosen.article.value), Palette.SORA)
+	pass
+
+# One of the chosen item's facts, its column named so a probe can find it.
+func _fact(called: String, named: String, figure: String,
+		stroke: Color = Color.TRANSPARENT) -> void:
+	var column: VBoxContainer = Widgets.figure_column(named, figure, stroke)
+	column.name = called
+	facts.add_child(column)
+	pass
+
+# The tags under the chosen item's name: its kind, whether it serves in a fight, and who wears it.
+func _build_item_tags() -> void:
+	Widgets.clear(item_tags)
+	if _chosen == null:
+		return
+	var named: PackedStringArray = [tr(_chosen.article.category())]
+	if _chosen.article.fights():
+		named.append(tr("Usable in a Fight"))
+	var wearer: Character = _wearer(_chosen)
+	if wearer != null:
+		named.append(tr("Worn by %s") % wearer.display_name)
+	for word: String in named:
+		var tag: Label = Widgets.text_in(word, &"Tagline")
+		tag.uppercase = true
+		tag.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		item_tags.add_child(tag)
+	pass
 
 # Whether the bag holds an item still, or someone wears it.
 func _held(item: Item) -> bool:
@@ -412,7 +471,7 @@ func _build_deeds() -> void:
 	pass
 
 # What can be done with a ring for whoever is shown: their five ring slots over the button, to
-# look at, and Take off for one they wear or Put on for one they do not; once Put on is pressed,
+# look at, and Take Off for one they wear or Put On for one they do not; once Put On is pressed,
 # the slots take the keys and the button reads Cancel.
 func _build_ring_deeds() -> void:
 	var wearer: Character = _wearer(_chosen)
@@ -431,12 +490,12 @@ func _build_ring_deeds() -> void:
 		pip = _deed(tr("Cancel"), _set_placing.bind(false))
 		AudioManager.give_sound(pip, &"back")
 	elif wearer == _shown:
-		pip = _deed(tr("Take off %s") % _shown.display_name, func() -> void:
+		pip = _deed(tr("Take Off %s") % _shown.display_name, func() -> void:
 				if _save_data.take_ring(_shown, _chosen):
 					AudioManager.play_press(&"unequip")
 				refresh(_save_data))
 	else:
-		pip = _deed(tr("Put on %s") % _shown.display_name, _set_placing.bind(true))
+		pip = _deed(tr("Put On %s") % _shown.display_name, _set_placing.bind(true))
 	deeds.add_child(pip)
 	if not _placing:
 		return

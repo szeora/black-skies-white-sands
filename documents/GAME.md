@@ -58,10 +58,10 @@ Elements work both ways: enemies stack and burst elements on the party exactly a
 - **Earth:** gives the target the Fracture condition at a level that equals the amount of Earth stacks. *Fracture: reduces the amount of Power that the target will start their next turn with by the amount of Earth stacks. Gets cleared once that turn ends.*
 - **Water:** gives the burster the Confluence condition at a level that equals the amount of Water stacks. *Confluence: decreases the Power cost of the entity's next Action with a value equal to the condition's level. Gets cleared once an Action is used.*
 - **Fire:** gives the target the Blaze condition at a level that equals the amount of Fire stacks. *Blaze: deals damage per turn to an entity that is a percentage of Life equal to the condition's level.*
-- **Air:** gives the burster the Ether condition at a level that equals the amount of Air stacks. *Ether: adds a value of percentage to the entity's Guard that is equal to the condition's level.*
+- **Air:** gives the burster the Ether condition at a level that equals the amount of Air stacks. *Ether: adds barriers to the entity's Guard equal to the condition's level (placeholder).*
 - **Bolt:** gives the target the Spark condition at a level that equals the amount of Bolt stacks. *Spark: deals damage to the entity equal to the condition's level every time that they use an action.*
 - **Poison:** gives the target the Miasma condition at a level that equals the amount of Poison stacks. *Miasma: removes a percentage of the entity's damage capability that is equal to the condition's level.*
-- **Bramble:** gives the target the Entanglement condition at a level that equals the amount of Bramble stacks. *Entanglement: reduces a value of percentage to the entity's Guard that is equal to the condition's level.*
+- **Bramble:** gives the target the Entanglement condition at a level that equals the amount of Bramble stacks. *Entanglement: removes barriers from the entity's Guard equal to the condition's level (placeholder).*
 - **Blood:** gives the burster the Vampirism condition at a level that equals the amount of Blood stacks. *Vampirism: heals a value of percentage of damage dealt that is equal to the condition's level.*
 - **Dark:** gives the target the Night condition at a level that equals the amount of Dark stacks. *Night: saps Essence equal to the condition's level from the entity at the start of each of its turns.*
 - **Light:** gives the burster the Dawn condition at a level that equals the amount of Light stacks, and its burst heals the burster instead of harming the target. *Dawn: heals a percentage of the entity's Life equal to the condition's level at the start of each of its turns.*
@@ -130,7 +130,7 @@ Responsible to affect scaling of Actions and the base value of the fundamentals 
 Responsible to measure the character's resources.
 
 - **Life:** defines the health points of a character. When zeroed, the character goes down, becoming unconscious, and receives scar. If the character already has 3 Scars of any nature, the next time their Life goes down to zero, they die permanently. Refreshes only on Rest or through the usage of an item that heals. Base value: 20 + [(10 + Strength) * Level].
-- **Guard:** defines the percentage amount that is ignored from received damage of a character. Base value: Dexterity * Level, never above 60% (placeholder) once Ether and Entanglement are counted.
+- **Guard:** defines the barriers of a character. A barrier nullifies 75% of the damage of one hit taken, and that hit removes it. Refreshes on every battle start (placeholder). Base value: 1 for every 2 points of Dexterity, the odd point counting (placeholder).
 - **Power:** defines the action points of a character. When zeroed, the character cannot use any Actions in battle. Refreshes on every turn start. Base value: 4 + Intellect for every 2 points in it.
 - **Essence:** defines the willpower points of a character. It is used to empower Actions. Refreshes only on Rest or through the usage of an item that heals it. Base value: 4 + Psyche for every 2 points in it.
 

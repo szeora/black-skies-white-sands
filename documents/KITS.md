@@ -41,14 +41,14 @@ Two Passives each. *In the game as written.*
 | **Human** | **Adaptable** | A harm lands on a Human one level lower: a burst of four leaves level 3. |
 | | **Resourceful** | Using an Item costs a Human 1 Power, not 2. |
 | **Faerie** | **Starborn** | Regains 1 Essence every time they set off a burst. |
-| | **Weightless** | Their Guard counts double against an Action aimed at their whole side. |
+| | **Weightless** | Their Guard counts double against an Action aimed at their whole side: a barrier takes the whole blow. |
 | **Daemon** | **Pact** | With no Essence left, pays for an empowered form in Life instead: a tenth of their whole Life an Essence. |
 | | **Malice** | Deals a quarter more damage to an enemy wearing any harm. |
 | **Leshy** | **Rooted** | Heals 5% of their Life at the start of each of their turns. |
 | | **Thornhide** | An enemy that strikes a Leshy in melee takes 1 Bramble. |
 | **Drake** | **Cataclysm** | A burst a Drake sets off counts one stack more than were burst. |
 | | **Scales** | Takes half the damage of a burst. |
-| **Colossus** | **Mountain** | Their Guard cannot be lowered: Entanglement does nothing to them. |
+| **Colossus** | **Mountain** | Nothing they wear lowers their Guard: Entanglement does nothing to them. |
 | | **Shelter** | The allies standing beside a Colossus take a quarter less from an Action aimed at the whole party. |
 
 *In the world (ideas, none built):* a Faerie glides down from any height; a Leshy's gathering
@@ -385,8 +385,8 @@ has something on its Skills page today.
 **Druid** — PSY 3, STR 1
 
 - **Passive — Wild Shape** *(in the game, as a stag)*. Has a beast's shape of their own. Shifted,
-  their class Skills give way to the beast's two, Strength stands in for Psyche, their Guard is
-  half again, and they cannot use Items.
+  their class Skills give way to the beast's two, Strength stands in for Psyche, their barriers
+  take half again as much off a blow, and they cannot use Items.
   *In the world:* shifts at will; the beast outruns the party's pace and crosses what its kind
   crosses (water without tiring, a climb, a glide).
   *Built:* a Druid who leads shifts at the feature key (F, or Square), a quarter faster on land
@@ -539,10 +539,10 @@ a harm to whoever burst.
 | Earth | **Fracture** | the target | Starts its next turn with a Power less for each level; clears when that turn ends. |
 | Water | **Confluence** | the burster | Their next Action costs a Power less for each level; clears once they act. |
 | Fire | **Blaze** | the target | Burns 2% of its Life for each level at the start of each of its turns. |
-| Air | **Ether** | the burster | Their Guard is 5% higher for each level. |
+| Air | **Ether** | the burster | Their Guard is 1 higher for each level. |
 | Bolt | **Spark** | the target | Takes 1 damage for each level every time it uses an Action. |
 | Poison | **Miasma** | the target | Deals 5% less damage for each level. |
-| Bramble | **Entanglement** | the target | Its Guard is 5% lower for each level. |
+| Bramble | **Entanglement** | the target | Its Guard is 1 lower for each level. |
 | Blood | **Vampirism** | the burster | Heals 5% of the damage they deal for each level. |
 | Dark | **Night** | the target | Loses an Essence for each level at the start of each of its turns. |
 | Light | **Dawn** | the burster | Heals 5% of their Life for each level at the start of each of their turns. A burst of Light deals no damage: it heals the burster instead. |

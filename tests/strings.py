@@ -13,6 +13,13 @@ It gathers the text from three places:
 A new constant of display text belongs in DISPLAY_CONSTANTS; a new text field in DATA_FIELDS.
 Godot's own template generator (Project Settings > Localization) reads scripts and scenes but not
 constants or custom resources, which is why this exists.
+
+It also reads the table for the house rule on case: whatever names something or commands
+something (a heading, a setting, a button, an action, a thing) is in title case, every word
+capitalised but the connectors, as a commit's title is; whatever says something (a note, a
+status, a description) is a sentence. It prints the short lines that look like names and are
+not in title case; one that is a sentence after all belongs in STATEMENTS. It reports and never
+fails: read what it prints.
 """
 import os, re, sys
 
@@ -28,27 +35,40 @@ DISPLAY_CONSTANTS = {
     'world/overworld.gd': ['PLACES'],
     'world/tower/loft.gd': ['UPPER_PLACE'],
     'core/graphics.gd': ['TIERS', 'NAMES', 'CHOICES', 'NOTES'],
-    'core/scene_manager.gd': ['LOADING', 'FAILED'],
+    'core/scene_manager.gd': ['FAILED'],
     'characters/attributes.gd': ['NAMES', 'TAGS'],
     'characters/vitals.gd': ['POOLS'],
     'characters/character.gd': ['DREAMER_COGNOMEN'],
     'characters/entity.gd': ['GROUPS'],
     'world/npc.gd': ['ROLE_NAMES'],
     'interface/pause/tabs/sheet.gd': ['EMPTY', 'ABILITY_HEADS'],
-    'interface/pause/tabs/inventory.gd': ['FILTER_NAMES'],
-    'interface/pause/tabs/journal.gd': ['EMPTY'],
+    'interface/widgets/character_profile.gd': ['FEEDS'],
+    'interface/pause/tabs/inventory.gd': ['FILTER_NAMES', 'PLACE_NOTE'],
+    'interface/pause/tabs/journal.gd': ['EMPTY', 'EMPTY_NOTE'],
     'interface/saves/save_browser.gd': ['FIGHT_NOTE', 'ENDED_NOTE', 'MONTHS'],
     'interface/settings/access.gd': ['NOTES'],
     'interface/settings/keys.gd': ['LISTEN_NOTE', 'CALM_NOTE', 'CLASH_NOTE', 'SHARED_NOTE'],
     'interface/battle/glossary.gd': ['RULES', 'POOLS', 'ATTRIBUTES'],
+    'interface/panels/service.gd': ['HEADS'],
 }
 DATA_FIELDS = ('display_name', 'blurb', 'lore', 'text', 'story', 'outfit', 'cognomen', 'title',
                'rules')
 SCENE_FIELDS = ('text', 'tooltip_text', 'placeholder_text', 'title')
+CONNECTORS = set('a an and as at by for from in into of on or over per the to under with after '
+                 'than'.split())
+STATEMENTS = {
+    'Every enemy', 'One ally', 'Every ally', 'One enemy', 'One enemy wearing %s',
+    'As what it repeats', 'Mount waiting, %d / %d', 'Nothing here yet',
+    'Not enough Power — %d of %d', 'Not enough Essence — %d of %d', 'Nothing to aim it at',
+    'Nothing in this pocket', 'Choose an item on the left', 'Nothing to do with it here',
+    'An empty ring slot', 'No attributes', 'Not saved yet', 'The journey is over',
+    'Last played %s', 'This save could not be read', 'The Dreamer wakes at the tower',
+    'Press any button to start',
+}
 
 LITERAL = r'"((?:[^"\\]|\\.)*)"'
 BARE = r'"(?:[^"\\]|\\.)*"'
-JOINED = r'%s(?:\s*\+\s*%s)*' % (BARE, BARE)
+JOINED = r'%s(?:\s*\\?\s*\+\s*%s)*' % (BARE, BARE)
 CALL = re.compile(r'\b(tr|TranslationServer\.translate)\(\s*(%s)' % JOINED, re.S)
 PLURAL = re.compile(r'\btr_n\(\s*(%s)\s*,\s*(%s)' % (JOINED, JOINED), re.S)
 
@@ -70,6 +90,7 @@ def gather():
     plurals = {}
 
     def add(message, where):
+        message = message.replace('\n', '\\n')
         if worded(message):
             found.setdefault(message, []).append(where)
 
@@ -87,7 +108,7 @@ def gather():
                     plurals.setdefault(key, []).append('%s:%d' % (local, line_of(source,
                                                                                  m.start())))
                 for const in DISPLAY_CONSTANTS.get(local, []):
-                    m = re.search(r'^const %s\b[^=]*=(.*?)(?=\n(?:const |var |@|#|\n))' % const,
+                    m = re.search(r'^const %s\b[^=]*(=.*?)(?=\n(?:const |var |@|#|\n))' % const,
                                   source, re.S | re.M)
                     if not m:
                         sys.exit('%s has no constant %s (DISPLAY_CONSTANTS)' % (local, const))
@@ -106,6 +127,20 @@ def gather():
                     add(m.group(2).replace('\n', '\\n'), '%s:%d' % (local, line_of(source,
                                                                                   m.start())))
     return found, plurals
+
+
+def untitled(found):
+    """The short lines that look like names and hold a word in lower case that is no connector."""
+    odd = []
+    for message in sorted(found):
+        words = message.split()
+        if not 2 <= len(words) <= 7 or not message[0].isupper() or message[-1] in '.?!…':
+            continue
+        if message in STATEMENTS:
+            continue
+        if any(word[0].islower() and word.lower() not in CONNECTORS for word in words[1:]):
+            odd.append('    %-44s %s' % (message, sorted(set(found[message]))[0]))
+    return odd
 
 
 def main():
@@ -131,6 +166,11 @@ def main():
     open(OUT, 'w', encoding='utf-8').write('\n'.join(out))
     print('%d messages and %d plurals written to %s' % (len(found), len(plurals),
                                                           os.path.relpath(OUT, ROOT)))
+    odd = untitled(found)
+    if odd:
+        print('%d short lines are not in title case (a name or a command takes it; a line '
+              'that says something goes in STATEMENTS):' % len(odd))
+        print('\n'.join(odd))
 
 
 main()

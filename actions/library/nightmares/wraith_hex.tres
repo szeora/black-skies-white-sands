@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://cdif060hmxsnf"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
 [ext_resource type="Resource" path="res://battle/elements/dark.tres" id="2"]
-
-[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="dose_script"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="3_xy1eb"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="dose_script"]
 
 [sub_resource type="Resource" id="Dose_1"]
 script = ExtResource("dose_script")
@@ -12,12 +12,11 @@ stacks = 2
 
 [resource]
 script = ExtResource("1")
-display_name = "Hex"
-blurb = "A curse that saps the soul: two stacks of Dark."
-pose = 2
-target = 0
-cost = 2
-attribute = 3
 harm = 4
 might = 0.5
 doses = Array[ExtResource("dose_script")]([SubResource("Dose_1")])
+display_name = "Hex"
+blurb = "A curse that saps the soul: two stacks of Dark."
+cost = 2
+attribute = 3
+pose = 2

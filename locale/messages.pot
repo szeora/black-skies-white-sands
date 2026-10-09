@@ -5,19 +5,15 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: interface/panels/service.gd:93 interface/pause/tabs/inventory.gd:307
+#: interface/pause/tabs/inventory.gd:328
 msgid "    worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:81
-msgid "   (%d to take)"
-msgstr ""
-
-#: actions/outcome.gd:131
+#: actions/outcome.gd:155
 msgid "  (%d crit, %d%%)"
 msgstr ""
 
-#: actions/outcome.gd:135
+#: actions/outcome.gd:159
 msgid "  KO"
 msgstr ""
 
@@ -29,75 +25,63 @@ msgstr ""
 msgid " on every enemy"
 msgstr ""
 
-#: battle/battle.gd:566
+#: battle/battle.gd:569
 msgid "%d %s burst on %s"
 msgstr ""
 
-#: interface/battle/hud.gd:468
+#: interface/battle/hud.gd:486
 msgid "%d Essence"
 msgstr ""
 
-#: interface/battle/hud.gd:390
+#: interface/battle/hud.gd:408
 msgid "%d Essence left"
 msgstr ""
 
-#: interface/battle/party_cards.gd:203
-msgid "%d Guard"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:404
+#: interface/widgets/rules_text.gd:39
 msgid "%d Power"
 msgstr ""
 
-#: interface/panels/service.gd:61 interface/world/hud.gd:53
+#: interface/pause/pause.gd:534
 msgid "%d Sora"
 msgstr ""
 
-#: interface/saves/save_browser.gd:425
+#: interface/widgets.gd:186
 msgid "%d h %02d min played"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:164
+#: interface/pause/tabs/inventory.gd:175
 msgid "%d in the bag"
 msgstr ""
 
-#: interface/saves/save_browser.gd:424
+#: interface/widgets.gd:185
 msgid "%d min played"
 msgstr ""
 
-#: interface/screens/result.gd:119
+#: interface/screens/result.gd:128
 msgid "%d of the party fell"
 msgstr ""
 
-#: interface/saves/save_browser.gd:150
+#: interface/saves/save_browser.gd:157
 msgid "%d saves"
 msgstr ""
 
-#: interface/panels/rest.gd:57
-msgid "%d wounds to mend, %d scars"
-msgstr ""
-
-#: interface/pause/tabs/journal.gd:27
-msgid "%s    %d beaten    %d found"
-msgstr ""
-
-#: interface/panels/service.gd:96
-msgid "%s    at its highest tier"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:80
-msgid "%s   level %d%s"
+#: interface/widgets/character_profile.gd:147
+msgid "%d to take"
 msgstr ""
 
 #: actions/records/element_change.gd:35
 msgid "%s  %d %s burst"
 msgstr ""
 
-#: battle/battle.gd:571
+#: interface/panels/party.gd:80
+msgid "%s  level %d   %d / %d life%s"
+msgstr ""
+
+#: battle/battle.gd:574
 msgid "%s %s on %s"
 msgstr ""
 
-#: battle/battle.gd:564
+#: battle/battle.gd:567
 msgid "%s BURST %d"
 msgstr ""
 
@@ -105,11 +89,7 @@ msgstr ""
 msgid "%s acts at once"
 msgstr ""
 
-#: interface/battle/hud.gd:591
-msgid "%s and %s choose the target"
-msgstr ""
-
-#: interface/battle/hud.gd:419
+#: interface/battle/hud.gd:437
 msgid "%s and %s for more: %d to %d of %d"
 msgstr ""
 
@@ -121,7 +101,7 @@ msgstr ""
 msgid "%s changes shape"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:512
+#: interface/pause/tabs/inventory.gd:571
 msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
 msgstr ""
 
@@ -133,7 +113,7 @@ msgstr ""
 msgid "%s is Broken"
 msgstr ""
 
-#: interface/screens/result.gd:137
+#: interface/screens/result.gd:156
 msgid "%s is gone for good"
 msgstr ""
 
@@ -141,12 +121,16 @@ msgstr ""
 msgid "%s joins you"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:438
+#: interface/pause/tabs/sheet.gd:354
 msgid "%s reaches level %d: %d more Life, and a point into one attribute%s"
 msgstr ""
 
 #: actions/records/state_change.gd:84
 msgid "%s returns at %d Life"
+msgstr ""
+
+#: core/save_data.gd:29
+msgid "%s scar"
 msgstr ""
 
 #: actions/records/state_change.gd:82
@@ -157,16 +141,8 @@ msgstr ""
 msgid "%s spent"
 msgstr ""
 
-#: core/save_data.gd:362
+#: core/save_data.gd:363
 msgid "%s takes a scar: -1 %s"
-msgstr ""
-
-#: interface/battle/hud.gd:593
-msgid "%s to confirm"
-msgstr ""
-
-#: interface/battle/hud.gd:594
-msgid "%s to go back"
 msgstr ""
 
 #: battle/battle.gd:273
@@ -177,43 +153,31 @@ msgstr ""
 msgid "%s uses %s, empowered,%s"
 msgstr ""
 
-#: actions/outcome.gd:134
+#: actions/outcome.gd:158
 msgid "%s%s  %d damage%s%s%s"
 msgstr ""
 
-#: interface/battle/hud.gd:622
+#: interface/battle/hud.gd:658
 msgid "%s's Turn"
 msgstr ""
 
-#: interface/battle/hud.gd:621
+#: interface/battle/hud.gd:657
 msgid "%s's turn"
 msgstr ""
 
-#: battle/intent.gd:81 interface/battle/hud.gd:411
-msgid "%s, empowered"
+#: battle/intent.gd:81 interface/battle/hud.gd:429
+msgid "%s, Empowered"
 msgstr ""
 
-#: interface/panels/new_game.gd:152
-msgid "%s\n%s     Life %d  Guard %d  Power %d  Essence %d"
+#: interface/pause/tabs/sheet.gd:21
+msgid "(empty)"
 msgstr ""
 
-#: interface/panels/party.gd:71
-msgid "%s\n%s  level %d   %d / %d life%s"
-msgstr ""
-
-#: interface/screens/result.gd:126
-msgid "+%d Sora"
-msgstr ""
-
-#: interface/screens/result.gd:162
-msgid "+%d experience"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:440
+#: interface/pause/tabs/sheet.gd:356
 msgid ", and a second Archetype"
 msgstr ""
 
-#: interface/saves/save_browser.gd:149
+#: interface/saves/save_browser.gd:156
 msgid "1 save"
 msgstr ""
 
@@ -245,11 +209,19 @@ msgstr ""
 msgid "864 lines"
 msgstr ""
 
-#: interface/pause/pause.gd:396
+#: characters/traits/companion.tres:7
+msgid "A Companion's Traits"
+msgstr ""
+
+#: interface/saves/save_browser.gd:29
+msgid "A battle cannot be saved or left. Finish it first."
+msgstr ""
+
+#: interface/pause/pause.gd:478
 msgid "A battle cannot be saved."
 msgstr ""
 
-#: actions/library/nightmares/husk_bleeding_crunch.tres:16
+#: actions/library/nightmares/husk_bleeding_crunch.tres:18
 msgid "A bite that leaves the wound bleeding to the Husk."
 msgstr ""
 
@@ -261,11 +233,11 @@ msgstr ""
 msgid "A burst they set off counts one stack more than were burst."
 msgstr ""
 
-#: actions/library/classes/cleric_absolve.tres:22 actions/library/classes/cleric_absolve.tres:9 actions/library/classes/cleric_mend.tres:23 actions/library/classes/cleric_mend.tres:9 actions/library/classes/rogue_backstab.tres:15 actions/library/classes/rogue_backstab.tres:28
+#: actions/library/classes/cleric_absolve.tres:13 actions/library/classes/cleric_absolve.tres:25 actions/library/classes/cleric_mend.tres:15 actions/library/classes/cleric_mend.tres:27 actions/library/classes/rogue_backstab.tres:21 actions/library/classes/rogue_backstab.tres:31
 msgid "A class Skill. Placeholder numbers."
 msgstr ""
 
-#: actions/library/nightmares/wraith_chill.tres:17
+#: actions/library/nightmares/wraith_chill.tres:18
 msgid "A cold touch from afar that slows: a stack of Earth."
 msgstr ""
 
@@ -273,11 +245,7 @@ msgstr ""
 msgid "A companion who falls is dead. The Dreamer scars, and dies on the fourth fall: the journey ends and its save is lost."
 msgstr ""
 
-#: characters/traits/companion.tres:7
-msgid "A companion's traits"
-msgstr ""
-
-#: actions/library/nightmares/wraith_hex.tres:16
+#: actions/library/nightmares/wraith_hex.tres:19
 msgid "A curse that saps the soul: two stacks of Dark."
 msgstr ""
 
@@ -345,7 +313,7 @@ msgstr ""
 msgid "A primordial being of the land born out of the benevolence of the world."
 msgstr ""
 
-#: interface/settings/looks.tscn:76
+#: interface/settings/looks.tscn:71
 msgid "A quality sets every option under it; change one by hand and it reads Custom."
 msgstr ""
 
@@ -361,15 +329,15 @@ msgstr ""
 msgid "A weak lash of cold light."
 msgstr ""
 
-#: actions/library/classes/cleric_absolve.tres:21 actions/library/classes/cleric_absolve.tres:8
+#: actions/library/classes/cleric_absolve.tres:12 actions/library/classes/cleric_absolve.tres:24
 msgid "Absolve"
 msgstr ""
 
-#: interface/settings/access.tscn:12
+#: interface/settings/access.tscn:13
 msgid "Accessibility"
 msgstr ""
 
-#: characters/entity.gd:39 interface/pause/tabs/sheet.gd:21
+#: characters/entity.gd:45 interface/pause/tabs/sheet.gd:22
 msgid "Actions"
 msgstr ""
 
@@ -385,7 +353,7 @@ msgstr ""
 msgid "Aeron is a knight of the Griffiths nobles, dispatched by the Light Lords of the Bastion to seek the star that fell down on the desert. He has a lot of promise, being a young man of honor and valor, though he struggles with a subtle self-doubt at the outset of his journey. He is the first ally that the Dreamer encounters, saving him from the grasp of the Silver Wyrm in the white sands of the east."
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "After a dash, keep running until you stop walking, without holding the button."
 msgstr ""
 
@@ -397,7 +365,7 @@ msgstr ""
 msgid "Alchemist"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:26
+#: interface/pause/tabs/inventory.gd:30
 msgid "All"
 msgstr ""
 
@@ -406,10 +374,10 @@ msgid "Always, {dreamer}."
 msgstr ""
 
 #: core/graphics.gd:28
-msgid "Ambient occlusion"
+msgid "Ambient Occlusion"
 msgstr ""
 
-#: actions/library/classes/wizard_amplify.tres:19 actions/library/classes/wizard_amplify.tres:33
+#: actions/library/classes/wizard_amplify.tres:24 actions/library/classes/wizard_amplify.tres:36
 msgid "Amplify"
 msgstr ""
 
@@ -417,7 +385,7 @@ msgstr ""
 msgid "An animal fights at their side and walks beside the party. It takes no turns and is never a target; after every Action or Skill they land on one enemy, it bites that enemy."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:468
+#: interface/pause/tabs/inventory.gd:527
 msgid "An empty ring slot"
 msgstr ""
 
@@ -445,7 +413,7 @@ msgstr ""
 msgid "Anisotropic 8x"
 msgstr ""
 
-#: actions/library/archetypes/bard_anthem.tres:19 actions/library/archetypes/bard_anthem.tres:30 characters/archetypes/bard.tres:17
+#: actions/library/archetypes/bard_anthem.tres:17 actions/library/archetypes/bard_anthem.tres:33 characters/archetypes/bard.tres:17
 msgid "Anthem"
 msgstr ""
 
@@ -453,11 +421,15 @@ msgstr ""
 msgid "Antialiasing"
 msgstr ""
 
-#: interface/saves/save_browser.gd:332
+#: interface/panels/new_game.tscn:125
+msgid "Any class can follow any archetype."
+msgstr ""
+
+#: interface/saves/save_browser.gd:355
 msgid "Anything since your last save is lost."
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Apr"
 msgstr ""
 
@@ -465,11 +437,15 @@ msgstr ""
 msgid "Arcanist"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:378
-msgid "Archetype card"
+#: interface/panels/new_game.gd:306 interface/panels/new_game.tscn:116
+msgid "Archetype"
 msgstr ""
 
-#: actions/library/characters/elinor_arogl.tres:19 actions/library/characters/elinor_arogl.tres:31 characters/conditions/marked.tres:8
+#: interface/pause/tabs/sheet.gd:314
+msgid "Archetype Card"
+msgstr ""
+
+#: actions/library/characters/elinor_arogl.tres:17 actions/library/characters/elinor_arogl.tres:32 characters/conditions/marked.tres:12
 msgid "Arogl"
 msgstr ""
 
@@ -485,15 +461,19 @@ msgstr ""
 msgid "Astraros"
 msgstr ""
 
+#: interface/panels/service.gd:96
+msgid "At Its Highest Tier"
+msgstr ""
+
 #: interface/battle/glossary.gd:32
 msgid "At none, the bearer falls, out of the fight, and is scarred by the blow's attribute."
 msgstr ""
 
-#: interface/panels/party.gd:77
-msgid "At the tower"
+#: interface/panels/party.gd:89
+msgid "At the Tower"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Aug"
 msgstr ""
 
@@ -509,11 +489,11 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:82 interface/panels/new_game.tscn:74 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:540 interface/saves/save_browser.gd:304
+#: core/settings.gd:83 interface/panels/new_game.gd:171 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:327
 msgid "Back"
 msgstr ""
 
-#: actions/library/classes/rogue_backstab.tres:14 actions/library/classes/rogue_backstab.tres:27
+#: actions/library/classes/rogue_backstab.tres:20 actions/library/classes/rogue_backstab.tres:30
 msgid "Backstab"
 msgstr ""
 
@@ -529,36 +509,40 @@ msgstr ""
 msgid "Bare stone, waiting to be furnished."
 msgstr ""
 
-#: core/settings.gd:82
+#: interface/battle/glossary.gd:32
+msgid "Barriers against blows: each takes three quarters off one blow and is spent by it. Whole again every fight."
+msgstr ""
+
+#: core/settings.gd:83
 msgid "Battle: Cancel"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Battle: Confirm"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Battle: Empower"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Battle: End Turn"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Battle: first entry"
+#: core/settings.gd:83
+msgid "Battle: First Entry"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Battle: fourth entry"
+#: core/settings.gd:83
+msgid "Battle: Fourth Entry"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Battle: second entry"
+#: core/settings.gd:83
+msgid "Battle: Second Entry"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Battle: third entry"
+#: core/settings.gd:83
+msgid "Battle: Third Entry"
 msgstr ""
 
 #: actions/library/shapes/beast_1.tres:19 actions/library/shapes/beast_1.tres:8
@@ -567,6 +551,10 @@ msgstr ""
 
 #: actions/library/shapes/beast_2.tres:18 actions/library/shapes/beast_2.tres:8
 msgid "Beast Skill II"
+msgstr ""
+
+#: interface/pause/tabs/journal.gd:36
+msgid "Beaten"
 msgstr ""
 
 #: characters/nightmares/behemoth.tres:22
@@ -581,7 +569,7 @@ msgstr ""
 msgid "Beloved Nightsbane"
 msgstr ""
 
-#: actions/library/characters/aeron_berlewyg.tres:30 actions/library/characters/aeron_berlewyg.tres:45
+#: actions/library/characters/aeron_berlewyg.tres:34 actions/library/characters/aeron_berlewyg.tres:48
 msgid "Berlewyg"
 msgstr ""
 
@@ -597,7 +585,7 @@ msgstr ""
 msgid "Blaze"
 msgstr ""
 
-#: actions/library/nightmares/husk_bleeding_crunch.tres:15
+#: actions/library/nightmares/husk_bleeding_crunch.tres:17
 msgid "Bleeding Crunch"
 msgstr ""
 
@@ -609,12 +597,16 @@ msgstr ""
 msgid "Bloom"
 msgstr ""
 
-#: actions/library/characters/aeron_gwynt.tres:14
+#: actions/library/characters/aeron_gwynt.tres:9
 msgid "Blows every harmful stack off every ally and lays them all on the target."
 msgstr ""
 
-#: actions/library/characters/aeron_gwynt.tres:26
+#: actions/library/characters/aeron_gwynt.tres:19
 msgid "Blows the last harmful stack off every ally and lays them all on the target."
+msgstr ""
+
+#: interface/panels/new_game.tscn:81
+msgid "Body"
 msgstr ""
 
 #: battle/elements/bolt.tres:9
@@ -629,7 +621,7 @@ msgstr ""
 msgid "Bramble"
 msgstr ""
 
-#: characters/vocations/warrior.tres:21
+#: characters/vocations/warrior.tres:20
 msgid "Breaks the line."
 msgstr ""
 
@@ -653,7 +645,7 @@ msgstr ""
 msgid "Brute"
 msgstr ""
 
-#: characters/vocations/wizard.tres:21
+#: characters/vocations/wizard.tres:20
 msgid "Builds the burst."
 msgstr ""
 
@@ -665,7 +657,7 @@ msgstr ""
 msgid "Burns 2% of its Life for each level at the start of each of its turns; loses a level at the end of each."
 msgstr ""
 
-#: actions/library/classes/wizard_detonate.tres:15
+#: actions/library/classes/wizard_detonate.tres:9
 msgid "Bursts every element the target carries, one after another."
 msgstr ""
 
@@ -709,11 +701,11 @@ msgstr ""
 msgid "Bursts into Vampirism on the burster: they heal a share of the damage they deal."
 msgstr ""
 
-#: actions/library/classes/wizard_detonate.tres:27
+#: actions/library/classes/wizard_detonate.tres:20
 msgid "Bursts the element the target carries most of, now, whatever its count."
 msgstr ""
 
-#: interface/panels/service.gd:109
+#: interface/panels/service.gd:110
 msgid "Buy: %d Sora"
 msgstr ""
 
@@ -722,7 +714,7 @@ msgid "Call"
 msgstr ""
 
 #: world/tower/tower.gd:210
-msgid "Call the lift"
+msgid "Call the Lift"
 msgstr ""
 
 #: characters/passives/summon.tres:9
@@ -738,18 +730,14 @@ msgid "Calls your creature back at its whole Life if it is gone; if it stands, i
 msgstr ""
 
 #: interface/settings/keys.tscn:28
-msgid "Camera sensitivity"
+msgid "Camera Sensitivity"
 msgstr ""
 
-#: actions/library/characters/idris_campwaith.tres:24 actions/library/characters/idris_campwaith.tres:8
+#: actions/library/characters/idris_campwaith.tres:17 actions/library/characters/idris_campwaith.tres:32
 msgid "Campwaith"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:365
-msgid "Can be used in a fight"
-msgstr ""
-
-#: interface/pause/tabs/inventory.gd:431 interface/widgets/confirm_box.tscn:64
+#: interface/pause/tabs/inventory.gd:490 interface/widgets/confirm_box.tscn:75
 msgid "Cancel"
 msgstr ""
 
@@ -769,60 +757,64 @@ msgstr ""
 msgid "Changes your shape, either way, restoring a tenth of your Life."
 msgstr ""
 
-#: actions/library/archetypes/knight_charge.tres:20 actions/library/archetypes/knight_charge.tres:8 actions/types/ability.gd:377 characters/archetypes/knight.tres:17
+#: actions/library/archetypes/knight_charge.tres:12 actions/library/archetypes/knight_charge.tres:23 actions/types/ability.gd:380 characters/archetypes/knight.tres:17
 msgid "Charge"
 msgstr ""
 
-#: actions/library/nightmares/wraith_chill.tres:16
+#: actions/library/nightmares/wraith_chill.tres:17
 msgid "Chill"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Choose"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:348
+#: interface/pause/tabs/inventory.gd:40
+msgid "Choose a slot: an empty one, or a ring to swap it with."
+msgstr ""
+
+#: interface/pause/tabs/inventory.gd:377
 msgid "Choose an item on the left"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Circle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:367
-msgid "Class card"
+#: interface/panels/new_game.gd:302 interface/panels/new_game.tscn:96
+msgid "Class"
 msgstr ""
 
-#: actions/library/classes/warrior_cleave.tres:20 actions/library/classes/warrior_cleave.tres:8
+#: interface/pause/tabs/sheet.gd:308
+msgid "Class Card"
+msgstr ""
+
+#: actions/library/classes/warrior_cleave.tres:13 actions/library/classes/warrior_cleave.tres:22
 msgid "Cleave"
 msgstr ""
 
-#: characters/vocations/cleric.tres:20
+#: characters/vocations/cleric.tres:19
 msgid "Cleric"
 msgstr ""
 
-#: actions/library/stand_ins/cleric_1.tres:18 actions/library/stand_ins/cleric_1.tres:7
+#: actions/library/stand_ins/cleric_1.tres:11 actions/library/stand_ins/cleric_1.tres:21
 msgid "Cleric Action I"
 msgstr ""
 
-#: actions/library/stand_ins/cleric_2.tres:19 actions/library/stand_ins/cleric_2.tres:31
+#: actions/library/stand_ins/cleric_2.tres:23 actions/library/stand_ins/cleric_2.tres:34
 msgid "Cleric Action II"
 msgstr ""
 
-#: actions/library/stand_ins/cleric_3.tres:20 actions/library/stand_ins/cleric_3.tres:8
+#: actions/library/stand_ins/cleric_3.tres:12 actions/library/stand_ins/cleric_3.tres:24
 msgid "Cleric Action III"
-msgstr ""
-
-#: interface/panels/lift.tscn:36 interface/panels/party.tscn:38 interface/panels/rest.tscn:41 interface/panels/service.tscn:46 interface/panels/tower.tscn:41
-msgid "Close"
 msgstr ""
 
 #: characters/races/colossus.tres:10
 msgid "Colossus"
 msgstr ""
 
-#: interface/settings/access.tscn:45
-msgid "Colour vision"
+#: interface/settings/access.tscn:47
+msgid "Colour Vision"
 msgstr ""
 
 #: characters/passives/companion.tres:9
@@ -833,11 +825,11 @@ msgstr ""
 msgid "Confluence"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:26
+#: interface/pause/tabs/inventory.gd:30
 msgid "Consumables"
 msgstr ""
 
-#: interface/screens/result.gd:149 interface/screens/title.gd:372
+#: interface/screens/result.gd:168 interface/screens/title.gd:381
 msgid "Continue"
 msgstr ""
 
@@ -845,15 +837,19 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
-#: interface/settings/access.tscn:61
-msgid "Correction strength"
+#: interface/settings/access.tscn:63
+msgid "Correction Strength"
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "Corrects the whole screen, so colours a kind of colour blindness runs together stay apart."
 msgstr ""
 
-#: core/settings.gd:49
+#: core/scene_manager.gd:11
+msgid "Could not load %s (%s). The Output panel says why."
+msgstr ""
+
+#: core/settings.gd:50
 msgid "Cross"
 msgstr ""
 
@@ -881,7 +877,7 @@ msgstr ""
 msgid "DEX"
 msgstr ""
 
-#: characters/entity_view.gd:268
+#: characters/entity_view.gd:281
 msgid "DOWN"
 msgstr ""
 
@@ -901,8 +897,8 @@ msgstr ""
 msgid "Darkens creases and the places where things meet."
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Dash, hold to run"
+#: core/settings.gd:83
+msgid "Dash, Hold to Run"
 msgstr ""
 
 #: characters/conditions/dawn.tres:7 core/save_data.gd:33
@@ -917,15 +913,15 @@ msgstr ""
 msgid "Deals a quarter more damage to an enemy wearing any harmful Condition."
 msgstr ""
 
-#: actions/types/ability.gd:201
+#: actions/types/ability.gd:204
 msgid "Deals {bonus}% more for every {spent} stack on the target, spending them all."
 msgstr ""
 
-#: actions/library/classes/wizard_amplify.tres:39
+#: actions/library/classes/wizard_amplify.tres:31
 msgid "Deals {damage} damage plus {driver} and adds 1 stack to every element the target carries; on a target carrying none, lays {laid}."
 msgstr ""
 
-#: actions/library/classes/wizard_amplify.tres:25
+#: actions/library/classes/wizard_amplify.tres:19
 msgid "Deals {damage} damage plus {driver} and adds 2 stacks to every element the target carries; on a target carrying none, lays {laid}."
 msgstr ""
 
@@ -937,47 +933,47 @@ msgstr ""
 msgid "Deals {damage} damage plus {driver} and lays 2 stacks of whichever element was laid last this turn."
 msgstr ""
 
-#: actions/library/characters/aeron_toriad.tres:45
+#: actions/library/characters/aeron_toriad.tres:36
 msgid "Deals {damage} damage plus {driver} and lays {laid}. The target's intents that name an ally name you instead."
 msgstr ""
 
-#: actions/library/characters/aeron_toriad.tres:32
+#: actions/library/characters/aeron_toriad.tres:26
 msgid "Deals {damage} damage plus {driver} and lays {laid}. The target's intents that name an ally name you instead. You gain Ether 2."
 msgstr ""
 
-#: actions/library/classes/rogue_backstab.tres:19
+#: actions/library/classes/rogue_backstab.tres:15
 msgid "Deals {damage} damage plus {driver} and lays {laid}: a critical hit when none of the target's intents names you."
 msgstr ""
 
-#: actions/library/characters/aeron_berlewyg.tres:37 actions/library/characters/aeron_berlewyg.tres:52
+#: actions/library/characters/aeron_berlewyg.tres:29 actions/library/characters/aeron_berlewyg.tres:43
 msgid "Deals {damage} damage plus {driver} to every enemy and lays {laid}. Deals half again more for every enemy intent that names you."
 msgstr ""
 
-#: actions/library/characters/idris_campwaith.tres:30
+#: actions/library/characters/idris_campwaith.tres:26
 msgid "Deals {damage} damage plus {driver} to every enemy and restores 4 Life plus {driver} to every ally, half again more for every Stanza you hold, which are all spent."
 msgstr ""
 
-#: actions/library/characters/idris_campwaith.tres:14
+#: actions/library/characters/idris_campwaith.tres:10
 msgid "Deals {damage} damage plus {driver} to every enemy and restores 4 Life plus {driver} to every ally, half again more for every Stanza you hold, which you keep."
 msgstr ""
 
-#: actions/library/archetypes/knight_charge.tres:13
+#: actions/library/archetypes/knight_charge.tres:9
 msgid "Deals {damage} damage plus {driver} to every enemy."
 msgstr ""
 
-#: actions/library/classes/warrior_cleave.tres:13
+#: actions/library/classes/warrior_cleave.tres:9
 msgid "Deals {damage} damage plus {driver} to the target and to the enemies standing beside it."
 msgstr ""
 
-#: actions/library/archetypes/knight_charge.tres:25 actions/library/classes/warrior_cleave.tres:25
+#: actions/library/archetypes/knight_charge.tres:19 actions/library/classes/warrior_cleave.tres:18
 msgid "Deals {damage} damage plus {driver}, and half as much to the enemies standing beside the target."
 msgstr ""
 
-#: actions/library/classes/rogue_exploit.tres:27
+#: actions/library/classes/rogue_exploit.tres:21
 msgid "Deals {damage} damage plus {driver}, and {bonus}% more for every stack the target carries, spending them all."
 msgstr ""
 
-#: actions/library/classes/rogue_exploit.tres:13
+#: actions/library/classes/rogue_exploit.tres:9
 msgid "Deals {damage} damage plus {driver}, and {bonus}% more for every stack the target carries, which stay."
 msgstr ""
 
@@ -993,64 +989,68 @@ msgstr ""
 msgid "Deals {damage} damage plus {driver}, ignoring Guard, and leaves Fracture 2."
 msgstr ""
 
-#: actions/library/classes/warrior_sunder.tres:27
+#: actions/library/classes/warrior_sunder.tres:21
 msgid "Deals {damage} damage plus {driver}, ignoring Guard, and wears 1 poise. If that Breaks the target, the Power this cost comes back."
 msgstr ""
 
-#: actions/library/classes/warrior_sunder.tres:13
+#: actions/library/classes/warrior_sunder.tres:9
 msgid "Deals {damage} damage plus {driver}, ignoring Guard, and wears 2 poise. If that Breaks the target, the Power this cost comes back."
 msgstr ""
 
-#: actions/library/characters/elinor_helfa.tres:20
+#: actions/library/characters/elinor_helfa.tres:16
 msgid "Deals {damage} damage plus {driver}, twice as much to a target under half its Life. If the target falls, your next Action this turn costs no Power, and the Mark leaps to the enemy with the least Life."
 msgstr ""
 
-#: actions/types/ability.gd:198
+#: actions/types/ability.gd:201
 msgid "Deals {damage} damage plus {driver}."
 msgstr ""
 
-#: actions/library/characters/elinor_helfa.tres:33
+#: actions/library/characters/elinor_helfa.tres:28
 msgid "Deals {damage} damage plus {driver}. If the target falls, your next Action this turn costs no Power, and the Mark leaps to the enemy with the least Life."
 msgstr ""
 
-#: actions/library/classes/rogue_backstab.tres:32
+#: actions/library/classes/rogue_backstab.tres:26
 msgid "Deals {damage} damage plus {driver}: a critical hit when none of the target's intents names you."
 msgstr ""
 
-#: actions/types/ability.gd:199
+#: actions/types/ability.gd:202
 msgid "Deals {damage} damage."
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Dec"
 msgstr ""
 
-#: interface/screens/result.gd:59
+#: interface/screens/result.gd:66
 msgid "Defeat"
 msgstr ""
 
-#: interface/saves/save_browser.gd:303 interface/saves/save_browser.gd:361 interface/saves/save_browser.gd:365
+#: interface/saves/save_browser.gd:326 interface/saves/save_browser.gd:384 interface/saves/save_browser.gd:388
 msgid "Delete"
 msgstr ""
 
-#: interface/saves/save_browser.gd:361
+#: interface/saves/save_browser.gd:384
 msgid "Delete this save?"
 msgstr ""
 
-#: interface/saves/save_browser.gd:364
+#: interface/saves/save_browser.gd:387
 msgid "Delete this whole journey?"
 msgstr ""
 
-#: actions/library/classes/wizard_detonate.tres:20 actions/library/classes/wizard_detonate.tres:8
+#: actions/library/classes/wizard_detonate.tres:11 actions/library/classes/wizard_detonate.tres:22
 msgid "Detonate"
 msgstr ""
 
-#: core/settings.gd:32
+#: core/settings.gd:33
 msgid "Deuteranopia (green-weak)"
 msgstr ""
 
-#: characters/attributes.gd:10 interface/battle/glossary.gd:40
+#: characters/attributes.gd:10 interface/battle/glossary.gd:41
 msgid "Dexterity"
+msgstr ""
+
+#: interface/panels/new_game.tscn:147 interface/pause/tabs/journal.gd:35
+msgid "Difficulty"
 msgstr ""
 
 #: core/graphics.gd:46
@@ -1066,7 +1066,7 @@ msgid "Drake"
 msgstr ""
 
 #: core/graphics.gd:28
-msgid "Draw distance"
+msgid "Draw Distance"
 msgstr ""
 
 #: characters/conditions/drawn.tres:7
@@ -1077,23 +1077,23 @@ msgstr ""
 msgid "Dreamer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:403
+#: interface/pause/tabs/inventory.gd:462
 msgid "Drink"
 msgstr ""
 
-#: interface/battle/glossary.gd:40
+#: interface/battle/glossary.gd:41
 msgid "Drives the blows it is named in, adds to Guard, and decides who acts first."
 msgstr ""
 
-#: interface/battle/glossary.gd:40
+#: interface/battle/glossary.gd:41
 msgid "Drives the blows it is named in, and adds to Life."
 msgstr ""
 
-#: interface/battle/glossary.gd:40
+#: interface/battle/glossary.gd:41
 msgid "Drives what it is named in, and adds to Essence."
 msgstr ""
 
-#: interface/battle/glossary.gd:40
+#: interface/battle/glossary.gd:41
 msgid "Drives what it is named in, and adds to Power."
 msgstr ""
 
@@ -1113,7 +1113,7 @@ msgstr ""
 msgid "Dusk"
 msgstr ""
 
-#: characters/entity.gd:748
+#: characters/entity.gd:766
 msgid "ENDURES"
 msgstr ""
 
@@ -1141,15 +1141,15 @@ msgstr ""
 msgid "Elk Signet"
 msgstr ""
 
-#: interface/battle/hud.gd:388
+#: interface/battle/hud.gd:406
 msgid "Empower"
 msgstr ""
 
-#: interface/battle/glossary.gd:23 interface/battle/hud.gd:388 interface/battle/hud.gd:468
+#: interface/battle/glossary.gd:23 interface/battle/hud.gd:406 interface/battle/hud.gd:486
 msgid "Empowered"
 msgstr ""
 
-#: interface/battle/hud.gd:406
+#: interface/battle/hud.gd:424
 msgid "Empty"
 msgstr ""
 
@@ -1161,7 +1161,7 @@ msgstr ""
 msgid "Enchanter"
 msgstr ""
 
-#: interface/battle/hud.gd:391
+#: interface/battle/hud.gd:409
 msgid "End Turn"
 msgstr ""
 
@@ -1169,12 +1169,8 @@ msgstr ""
 msgid "Entanglement"
 msgstr ""
 
-#: characters/vitals.gd:15 interface/battle/glossary.gd:32
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
 msgid "Essence"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:91
-msgid "Essence %d / %d"
 msgstr ""
 
 #: items/library/essence_potion.tres:7
@@ -1189,23 +1185,23 @@ msgstr ""
 msgid "Every ally"
 msgstr ""
 
-#: actions/library/archetypes/bard_anthem.tres:36
+#: actions/library/archetypes/bard_anthem.tres:31
 msgid "Every ally gains Confluence 1: their next Action costs 1 Power less."
 msgstr ""
 
-#: actions/library/archetypes/bard_anthem.tres:25 actions/library/archetypes/enchanter_imbue.tres:25
+#: actions/library/archetypes/bard_anthem.tres:15 actions/library/archetypes/enchanter_imbue.tres:25
 msgid "Every ally gains Confluence 2: their next Action costs 2 Power less."
 msgstr ""
 
-#: actions/library/items/moon_glow.tres:19
+#: actions/library/items/moon_glow.tres:15
 msgid "Every ally gains Dawn 2."
 msgstr ""
 
-#: actions/library/characters/idris_penillion.tres:28
+#: actions/library/characters/idris_penillion.tres:23
 msgid "Every ally is Inspired through their next turn and loses one stack of the last harmful element on them. You gain a Stanza."
 msgstr ""
 
-#: actions/library/characters/idris_penillion.tres:40
+#: actions/library/characters/idris_penillion.tres:34
 msgid "Every ally is Inspired through their next turn. You gain a Stanza."
 msgstr ""
 
@@ -1221,19 +1217,19 @@ msgstr ""
 msgid "Every enemy"
 msgstr ""
 
-#: actions/library/characters/idris_galar.tres:52
+#: actions/library/characters/idris_galar.tres:46
 msgid "Every enemy gains Entanglement 2 and is Burdened: its next Action costs a Power more. You gain a Stanza."
 msgstr ""
 
-#: actions/library/characters/idris_galar.tres:40
+#: actions/library/characters/idris_galar.tres:29
 msgid "Every enemy gains Entanglement 4 and is Burdened: its next Action costs a Power more. You gain a Stanza."
 msgstr ""
 
-#: actions/library/items/grenade_blast.tres:17
+#: actions/library/items/grenade_blast.tres:18
 msgid "Every enemy is caught in the blast and set alight."
 msgstr ""
 
-#: interface/saves/save_browser.gd:364
+#: interface/saves/save_browser.gd:387
 msgid "Every one of its saves is lost."
 msgstr ""
 
@@ -1241,7 +1237,7 @@ msgstr ""
 msgid "Everyone"
 msgstr ""
 
-#: interface/panels/rest.gd:64
+#: interface/panels/rest.gd:67
 msgid "Everyone rests and mends."
 msgstr ""
 
@@ -1249,7 +1245,7 @@ msgstr ""
 msgid "Eviscerate"
 msgstr ""
 
-#: interface/screens/title.gd:377
+#: interface/screens/title.gd:386
 msgid "Exit"
 msgstr ""
 
@@ -1261,7 +1257,11 @@ msgstr ""
 msgid "Exorcist"
 msgstr ""
 
-#: actions/library/classes/rogue_exploit.tres:22 actions/library/classes/rogue_exploit.tres:8
+#: interface/screens/result.tscn:109
+msgid "Experience"
+msgstr ""
+
+#: actions/library/classes/rogue_exploit.tres:14 actions/library/classes/rogue_exploit.tres:25
 msgid "Exploit"
 msgstr ""
 
@@ -1278,14 +1278,14 @@ msgid "Faerie"
 msgstr ""
 
 #: world/terrain/scatter/fallen_wood.tres:9
-msgid "Fallen wood"
+msgid "Fallen Wood"
 msgstr ""
 
 #: characters/summons/familiar.tres:10
 msgid "Familiar"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Feb"
 msgstr ""
 
@@ -1309,6 +1309,10 @@ msgstr ""
 msgid "Foresight"
 msgstr ""
 
+#: interface/pause/tabs/journal.gd:37
+msgid "Found"
+msgstr ""
+
 #: world/tower/library/fourth.tres:7
 msgid "Fourth Floor"
 msgstr ""
@@ -1318,26 +1322,30 @@ msgid "Fracture"
 msgstr ""
 
 #: core/graphics.gd:28
-msgid "Frame rate limit"
+msgid "Frame Rate Limit"
 msgstr ""
 
 #: interface/settings/looks.tscn:29
 msgid "Fullscreen"
 msgstr ""
 
-#: actions/library/nightmares/wraith_veil.tres:19
+#: battle/battle.gd:541
+msgid "GUARD"
+msgstr ""
+
+#: actions/library/nightmares/wraith_veil.tres:15
 msgid "Gains Ether 3."
 msgstr ""
 
-#: actions/library/characters/idris_galar.tres:33 actions/library/characters/idris_galar.tres:45
+#: actions/library/characters/idris_galar.tres:31 actions/library/characters/idris_galar.tres:48
 msgid "Galar"
 msgstr ""
 
-#: interface/screens/result.gd:58
+#: interface/screens/result.gd:65
 msgid "Game Over"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:26
+#: interface/pause/tabs/inventory.gd:30
 msgid "General"
 msgstr ""
 
@@ -1346,7 +1354,7 @@ msgid "Gladiator"
 msgstr ""
 
 #: core/graphics.gd:28
-msgid "Global illumination"
+msgid "Global Illumination"
 msgstr ""
 
 #: actions/library/archetypes/arcanist_glyph.tres:19 actions/library/archetypes/arcanist_glyph.tres:31 characters/archetypes/arcanist.tres:16
@@ -1357,12 +1365,12 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:285
-msgid "Going down: %s"
+#: world/overworld.gd:280
+msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:285
-msgid "Going up: %s"
+#: world/overworld.gd:280
+msgid "Going Up: %s"
 msgstr ""
 
 #: characters/nightmares/golem.tres:22
@@ -1377,7 +1385,7 @@ msgstr ""
 msgid "Graphics"
 msgstr ""
 
-#: actions/library/items/grenade_blast.tres:16 items/library/grenade.tres:8
+#: actions/library/items/grenade_blast.tres:17 items/library/grenade.tres:8
 msgid "Grenade"
 msgstr ""
 
@@ -1385,12 +1393,8 @@ msgstr ""
 msgid "Ground Floor"
 msgstr ""
 
-#: interface/battle/glossary.gd:32
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
 msgid "Guard"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:89
-msgid "Guard %d"
 msgstr ""
 
 #: characters/roster/gwendolyn.tres:25
@@ -1401,7 +1405,7 @@ msgstr ""
 msgid "Gwendolyn is one of the maidens of the Mirror Tower, a circle of wizards located in the depths of the night to fend off the evils of darkness. She was sent to the wastes by the Mirror Witch, the head of the circle, to search for the Dreamer. She has a mission to enact under the witch's command, but soon comes to find she has a will of her own, as well."
 msgstr ""
 
-#: actions/library/characters/aeron_gwynt.tres:19 actions/library/characters/aeron_gwynt.tres:7
+#: actions/library/characters/aeron_gwynt.tres:11 actions/library/characters/aeron_gwynt.tres:21
 msgid "Gwynt"
 msgstr ""
 
@@ -1414,10 +1418,10 @@ msgid "Harrow"
 msgstr ""
 
 #: characters/passives/wild_shape.tres:9
-msgid "Has a beast's shape to change into, in a fight and in the world. Shifted, their class's Skills give way to the beast's two, Strength stands in for Psyche, their Guard is half again, and they cannot use Items."
+msgid "Has a beast's shape to change into, in a fight and in the world. Shifted, their class's Skills give way to the beast's two, Strength stands in for Psyche, their barriers take half again as much off a blow, and they cannot use Items."
 msgstr ""
 
-#: interface/panels/service.gd:82
+#: interface/panels/service.gd:83
 msgid "Heal"
 msgstr ""
 
@@ -1437,11 +1441,19 @@ msgstr ""
 msgid "Heals 5% of their Life at the start of each of their turns."
 msgstr ""
 
-#: actions/library/characters/elinor_helfa.tres:15 actions/library/characters/elinor_helfa.tres:28
+#: interface/pause/tabs/inventory.gd:398
+msgid "Held"
+msgstr ""
+
+#: actions/library/characters/elinor_helfa.tres:21 actions/library/characters/elinor_helfa.tres:32
 msgid "Helfa"
 msgstr ""
 
-#: actions/library/nightmares/wraith_hex.tres:15
+#: characters/roster/dreamer.tres:14
+msgid "Hero"
+msgstr ""
+
+#: actions/library/nightmares/wraith_hex.tres:18
 msgid "Hex"
 msgstr ""
 
@@ -1449,12 +1461,12 @@ msgstr ""
 msgid "High"
 msgstr ""
 
-#: interface/settings/access.tscn:92
-msgid "Hit stop"
+#: interface/settings/access.tscn:95
+msgid "Hit Stop"
 msgstr ""
 
 #: world/terrain/scatter/holm_oaks.tres:9
-msgid "Holm oak"
+msgid "Holm Oak"
 msgstr ""
 
 #: characters/beasts/horse.tres:8
@@ -1489,7 +1501,7 @@ msgstr ""
 msgid "How soft the edge of a shadow is."
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "How strongly the screen is corrected."
 msgstr ""
 
@@ -1517,7 +1529,7 @@ msgstr ""
 msgid "I am {name}, {calling}. The tower is quiet tonight."
 msgstr ""
 
-#: characters/entity.gd:678
+#: characters/entity.gd:694
 msgid "IMMUNE"
 msgstr ""
 
@@ -1525,11 +1537,11 @@ msgstr ""
 msgid "INT"
 msgstr ""
 
-#: characters/roster/idris.tres:25
+#: characters/roster/idris.tres:26
 msgid "Idris"
 msgstr ""
 
-#: characters/roster/idris.tres:27
+#: characters/roster/idris.tres:28
 msgid "Idris is an exiled noble whose House fell into ruin after a territory dispute. Now, drinking his days off and traveling from town to town, he takes his mind away of the matters of nobility by crafting songs and inciting in the common folk the emotions of a broken man. He meets the Dreamer after performing a melancholic song, and helps them by claiming he knows what they need."
 msgstr ""
 
@@ -1546,42 +1558,42 @@ msgid "Imbue"
 msgstr ""
 
 #: core/graphics.gd:28
-msgid "Indirect light"
+msgid "Indirect Light"
 msgstr ""
 
 #: characters/conditions/inspired.tres:18
 msgid "Inspired"
 msgstr ""
 
-#: characters/attributes.gd:10 interface/battle/glossary.gd:40
+#: characters/attributes.gd:10 interface/battle/glossary.gd:41
 msgid "Intellect"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Interact"
 msgstr ""
 
-#: interface/panels/new_game.tscn:80
-msgid "Into the desert"
+#: interface/panels/new_game.tscn:170
+msgid "Into the Desert"
 msgstr ""
 
-#: interface/pause/tabs/inventory.tscn:13
+#: interface/pause/tabs/inventory.tscn:15
 msgid "Inventory"
 msgstr ""
 
-#: interface/settings/access.tscn:102
-msgid "Invert camera left and right"
+#: interface/settings/access.tscn:110
+msgid "Invert Camera Left and Right"
 msgstr ""
 
-#: interface/settings/access.tscn:107
-msgid "Invert camera up and down"
+#: interface/settings/access.tscn:115
+msgid "Invert Camera Up and Down"
 msgstr ""
 
-#: interface/saves/save_browser.gd:361
+#: interface/saves/save_browser.gd:384
 msgid "It cannot be brought back."
 msgstr ""
 
-#: actions/library/nightmares/wraith_veil.tres:15
+#: actions/library/nightmares/wraith_veil.tres:18
 msgid "It fades behind a veil of the night."
 msgstr ""
 
@@ -1589,28 +1601,32 @@ msgstr ""
 msgid "It snaps at whoever moves against its pack."
 msgstr ""
 
-#: interface/pause/pause.gd:387
+#: interface/pause/pause.gd:469
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:386
+#: interface/pause/pause.gd:468
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:385
+#: interface/pause/pause.gd:467
 msgid "It was saved moments ago."
 msgstr ""
 
-#: characters/entity.gd:39
+#: characters/entity.gd:45
 msgid "Items"
 msgstr ""
 
+#: interface/panels/tower.tscn:20
+msgid "Its Floors"
+msgstr ""
+
 #: characters/conditions/ether.tres:8
-msgid "Its Guard is 5% higher for each level; loses a level at the end of each of its turns."
+msgid "Its Guard is 1 higher for each level; loses a level at the end of each of its turns."
 msgstr ""
 
 #: characters/conditions/entanglement.tres:8
-msgid "Its Guard is 5% lower for each level; loses a level at the end of each of its turns."
+msgid "Its Guard is 1 lower for each level; loses a level at the end of each of its turns."
 msgstr ""
 
 #: characters/conditions/drawn.tres:8
@@ -1629,7 +1645,7 @@ msgstr ""
 msgid "Its next Action this turn costs a Power less for each level."
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Jan"
 msgstr ""
 
@@ -1645,19 +1661,19 @@ msgstr ""
 msgid "Journal"
 msgstr ""
 
-#: interface/saves/save_browser.tscn:32
+#: interface/saves/save_browser.tscn:35
 msgid "Journeys"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Jul"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Jump"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Jun"
 msgstr ""
 
@@ -1665,19 +1681,19 @@ msgstr ""
 msgid "Just making conversation."
 msgstr ""
 
-#: interface/settings/access.tscn:97
-msgid "Keep running after a dash"
+#: interface/settings/access.tscn:105
+msgid "Keep Running after a Dash"
 msgstr ""
 
 #: characters/passives/hourglass_ring.tres:8
 msgid "Keeps 1 unspent Power a tier into the next turn."
 msgstr ""
 
-#: characters/vocations/cleric.tres:21
+#: characters/vocations/cleric.tres:20
 msgid "Keeps them standing."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:26
+#: interface/pause/tabs/inventory.gd:30
 msgid "Key"
 msgstr ""
 
@@ -1685,15 +1701,15 @@ msgstr ""
 msgid "Knight"
 msgstr ""
 
-#: interface/settings/access.tscn:35
+#: interface/settings/access.tscn:37
 msgid "Language"
 msgstr ""
 
-#: interface/saves/save_browser.gd:154
+#: interface/saves/save_browser.gd:161
 msgid "Last played %s"
 msgstr ""
 
-#: actions/types/ability.gd:212
+#: actions/types/ability.gd:215
 msgid "Lays {laid}."
 msgstr ""
 
@@ -1705,15 +1721,23 @@ msgstr ""
 msgid "Leshy"
 msgstr ""
 
-#: interface/saves/save_browser.gd:145 interface/saves/save_browser.gd:224
+#: interface/widgets/character_profile.tscn:86
+msgid "Level"
+msgstr ""
+
+#: interface/pause/pause.gd:523
+msgid "Level %d"
+msgstr ""
+
+#: interface/saves/save_browser.gd:152 interface/saves/save_browser.gd:247
 msgid "Level %d    %s"
 msgstr ""
 
-#: interface/saves/save_browser.gd:151
+#: interface/pause/pause.gd:437 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
 msgid "Level %d    %s    %s"
 msgstr ""
 
-#: interface/screens/result.gd:165
+#: interface/screens/result.gd:184
 msgid "Level %d reached: take it on the Party page"
 msgstr ""
 
@@ -1721,12 +1745,8 @@ msgstr ""
 msgid "Leviathan"
 msgstr ""
 
-#: characters/vitals.gd:15 interface/battle/glossary.gd:32
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
 msgid "Life"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:88
-msgid "Life %d / %d"
 msgstr ""
 
 #: items/library/life_potion.tres:7
@@ -1753,20 +1773,16 @@ msgstr ""
 msgid "Llewyrch"
 msgstr ""
 
-#: interface/saves/save_browser.gd:302 interface/saves/save_browser.gd:333
+#: interface/saves/save_browser.gd:325 interface/saves/save_browser.gd:356
 msgid "Load"
 msgstr ""
 
-#: interface/screens/title.gd:375
+#: interface/screens/title.gd:384 interface/screens/title.tscn:98
 msgid "Load Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:332
+#: interface/saves/save_browser.gd:355
 msgid "Load this save?"
-msgstr ""
-
-#: core/scene_manager.tscn:34
-msgid "Loading…"
 msgstr ""
 
 #: characters/passives/lone_light.tres:7
@@ -1809,47 +1825,47 @@ msgstr ""
 msgid "Mage"
 msgstr ""
 
-#: world/overworld.gd:252
-msgid "Make small talk with %s"
+#: world/overworld.gd:247
+msgid "Make Small Talk with %s"
 msgstr ""
 
 #: characters/passives/malice.tres:7
 msgid "Malice"
 msgstr ""
 
-#: core/settings.gd:82 interface/pause/tabs/map.tscn:27
+#: core/settings.gd:83 interface/pause/tabs/map.tscn:27
 msgid "Map"
-msgstr ""
-
-#: interface/settings/looks.tscn:34
-msgid "Map turns with the camera"
 msgstr ""
 
 #: world/terrain/scatter/maquis.tres:9
 msgid "Maquis"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Mar"
 msgstr ""
 
-#: characters/conditions/marked.tres:19
+#: interface/panels/party.gd:59
+msgid "Marching"
+msgstr ""
+
+#: characters/conditions/marked.tres:23
 msgid "Marked"
 msgstr ""
 
-#: actions/library/characters/elinor_arogl.tres:38
+#: actions/library/characters/elinor_arogl.tres:30
 msgid "Marks the target, Marked 2: you follow every blow an ally deals it with a light hit of your own."
 msgstr ""
 
-#: actions/library/characters/elinor_arogl.tres:26
+#: actions/library/characters/elinor_arogl.tres:15
 msgid "Marks the target, Marked 4: you follow every blow an ally deals it with a light hit of your own."
 msgstr ""
 
 #: interface/settings/sound.tscn:28
-msgid "Master volume"
+msgid "Master Volume"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "May"
 msgstr ""
 
@@ -1857,12 +1873,16 @@ msgstr ""
 msgid "Medium"
 msgstr ""
 
-#: actions/library/classes/cleric_mend.tres:22 actions/library/classes/cleric_mend.tres:8
+#: actions/library/classes/cleric_mend.tres:14 actions/library/classes/cleric_mend.tres:26
 msgid "Mend"
 msgstr ""
 
 #: battle/tactics/mender.tres:7
 msgid "Mender"
+msgstr ""
+
+#: interface/settings/access.gd:14
+msgid "Menus arrive at once, and the sky behind them stands still."
 msgstr ""
 
 #: world/npc.gd:20
@@ -1881,7 +1901,7 @@ msgstr ""
 msgid "Might"
 msgstr ""
 
-#: actions/library/archetypes/theurge_miracle.tres:20 actions/library/archetypes/theurge_miracle.tres:8 characters/archetypes/theurge.tres:15
+#: actions/library/archetypes/theurge_miracle.tres:11 actions/library/archetypes/theurge_miracle.tres:21 characters/archetypes/theurge.tres:15
 msgid "Miracle"
 msgstr ""
 
@@ -1905,7 +1925,7 @@ msgstr ""
 msgid "Monk"
 msgstr ""
 
-#: actions/library/items/moon_glow.tres:14
+#: actions/library/items/moon_glow.tres:17
 msgid "Moon Glow"
 msgstr ""
 
@@ -1917,19 +1937,19 @@ msgstr ""
 msgid "Mora"
 msgstr ""
 
-#: interface/settings/access.tscn:82
-msgid "Motion and control"
+#: interface/settings/access.tscn:84
+msgid "Motion and Control"
 msgstr ""
 
-#: characters/entity.gd:368
+#: characters/entity.gd:377
 msgid "Mount %d / %d"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Mount or change shape"
+#: core/settings.gd:83
+msgid "Mount or Change Shape"
 msgstr ""
 
-#: characters/entity.gd:370
+#: characters/entity.gd:379
 msgid "Mount waiting, %d / %d"
 msgstr ""
 
@@ -1941,7 +1961,7 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:427
+#: core/settings.gd:443
 msgid "Mouse %d"
 msgstr ""
 
@@ -1953,7 +1973,7 @@ msgstr ""
 msgid "Music"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:26
+#: interface/pause/tabs/inventory.gd:30
 msgid "Mystic"
 msgstr ""
 
@@ -1961,11 +1981,15 @@ msgstr ""
 msgid "Naeve"
 msgstr ""
 
+#: interface/panels/new_game.tscn:63
+msgid "Name"
+msgstr ""
+
 #: core/graphics.gd:46
 msgid "Native"
 msgstr ""
 
-#: actions/library/characters/elinor_neidio.tres:15 actions/library/characters/elinor_neidio.tres:29
+#: actions/library/characters/elinor_neidio.tres:21 actions/library/characters/elinor_neidio.tres:33
 msgid "Neidio"
 msgstr ""
 
@@ -1973,39 +1997,43 @@ msgstr ""
 msgid "Neither are the Nightmares."
 msgstr ""
 
-#: interface/screens/title.gd:373
+#: interface/panels/new_game.tscn:34 interface/screens/title.gd:382
 msgid "New Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:191
+#: interface/saves/save_browser.gd:196
 msgid "New Save"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Next ally or tab"
+#: core/settings.gd:83
+msgid "Next Ally or Tab"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Next pocket"
+#: core/settings.gd:83
+msgid "Next Pocket"
 msgstr ""
 
 #: characters/conditions/night.tres:7
 msgid "Night"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:395
+#: interface/widgets/rules_text.gd:28
 msgid "No attributes"
 msgstr ""
 
-#: interface/battle/hud.gd:559
+#: interface/pause/tabs/journal.gd:13
+msgid "No quests yet."
+msgstr ""
+
+#: interface/battle/hud.gd:577
 msgid "Not enough Essence — %d of %d"
 msgstr ""
 
-#: interface/battle/hud.gd:557
+#: interface/battle/hud.gd:575
 msgid "Not enough Power — %d of %d"
 msgstr ""
 
-#: interface/saves/save_browser.gd:146
+#: interface/saves/save_browser.gd:153
 msgid "Not saved yet"
 msgstr ""
 
@@ -2013,35 +2041,39 @@ msgstr ""
 msgid "Nothing"
 msgstr ""
 
-#: interface/panels/tower.gd:57
+#: interface/panels/tower.gd:60
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:712
+#: world/overworld.gd:698
 msgid "Nothing happens."
 msgstr ""
 
-#: interface/battle/hud.gd:424
+#: interface/battle/hud.gd:442
 msgid "Nothing here yet"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:281
+#: interface/pause/tabs/inventory.gd:302
 msgid "Nothing in this pocket"
 msgstr ""
 
-#: interface/battle/hud.gd:562
+#: characters/passives/mountain.tres:8
+msgid "Nothing they wear lowers their Guard."
+msgstr ""
+
+#: interface/battle/hud.gd:580
 msgid "Nothing to aim it at"
 msgstr ""
 
-#: interface/panels/service.gd:71
+#: interface/panels/service.gd:72
 msgid "Nothing to be done here now."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:400
+#: interface/pause/tabs/inventory.gd:459
 msgid "Nothing to do with it here"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Nov"
 msgstr ""
 
@@ -2050,10 +2082,10 @@ msgid "Nyrun"
 msgstr ""
 
 #: world/terrain/scatter/oak_roots.tres:9
-msgid "Oak roots"
+msgid "Oak Roots"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Oct"
 msgstr ""
 
@@ -2067,6 +2099,10 @@ msgstr ""
 
 #: core/graphics.gd:46
 msgid "On"
+msgstr ""
+
+#: interface/panels/party.gd:60
+msgid "On the Roster"
 msgstr ""
 
 #: characters/passives/lucid.tres:8
@@ -2085,11 +2121,11 @@ msgstr ""
 msgid "One enemy"
 msgstr ""
 
-#: actions/types/ability.gd:260
+#: actions/types/ability.gd:263
 msgid "One enemy wearing %s"
 msgstr ""
 
-#: actions/library/archetypes/pugilist_one_two.tres:20 actions/library/archetypes/pugilist_one_two.tres:8 characters/archetypes/pugilist.tres:17
+#: actions/library/archetypes/pugilist_one_two.tres:13 actions/library/archetypes/pugilist_one_two.tres:22 characters/archetypes/pugilist.tres:17
 msgid "One-Two"
 msgstr ""
 
@@ -2097,7 +2133,7 @@ msgstr ""
 msgid "Open Palm"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Options"
 msgstr ""
 
@@ -2105,7 +2141,7 @@ msgstr ""
 msgid "Oracle"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:306
+#: interface/pause/tabs/sheet.gd:270
 msgid "Outfit"
 msgstr ""
 
@@ -2125,20 +2161,20 @@ msgstr ""
 msgid "Pact"
 msgstr ""
 
-#: core/settings.gd:49
-msgid "Pad down"
+#: core/settings.gd:50
+msgid "Pad Down"
 msgstr ""
 
-#: core/settings.gd:49
-msgid "Pad left"
+#: core/settings.gd:50
+msgid "Pad Left"
 msgstr ""
 
-#: core/settings.gd:49
-msgid "Pad right"
+#: core/settings.gd:50
+msgid "Pad Right"
 msgstr ""
 
-#: core/settings.gd:49
-msgid "Pad up"
+#: core/settings.gd:50
+msgid "Pad Up"
 msgstr ""
 
 #: interface/battle/glossary.gd:32
@@ -2153,39 +2189,39 @@ msgstr ""
 msgid "Pandemonica"
 msgstr ""
 
-#: interface/pause/tabs/sheet.tscn:14
+#: interface/pause/pause.gd:516 interface/pause/tabs/sheet.tscn:15
 msgid "Party"
 msgstr ""
 
-#: interface/panels/party.gd:56
-msgid "Party  %d / %d"
+#: interface/screens/result.tscn:89
+msgid "Party Level"
 msgstr ""
 
-#: interface/screens/result.gd:161
-msgid "Party level %d"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:136
+#: interface/pause/tabs/sheet.gd:101
 msgid "Party level %d    %d experience toward the next"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:399
+#: interface/widgets/rules_text.gd:32
 msgid "Passive"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:21
+#: interface/pause/tabs/sheet.gd:22
 msgid "Passives"
 msgstr ""
 
-#: core/settings.gd:82
+#: core/settings.gd:83
 msgid "Pause"
 msgstr ""
 
-#: actions/library/characters/idris_penillion.tres:22 actions/library/characters/idris_penillion.tres:34
+#: actions/library/characters/idris_penillion.tres:26 actions/library/characters/idris_penillion.tres:36
 msgid "Penillion"
 msgstr ""
 
-#: actions/library/archetypes/thief_pilfer.tres:19 actions/library/archetypes/thief_pilfer.tres:8 characters/archetypes/thief.tres:15
+#: interface/settings/keys.gd:9
+msgid "Pick a line, then press what you want on it."
+msgstr ""
+
+#: actions/library/archetypes/thief_pilfer.tres:12 actions/library/archetypes/thief_pilfer.tres:22 characters/archetypes/thief.tres:15
 msgid "Pilfer"
 msgstr ""
 
@@ -2194,7 +2230,27 @@ msgid "Pin"
 msgstr ""
 
 #: world/terrain/scatter/pine_roots.tres:10
-msgid "Pine roots"
+msgid "Pine Roots"
+msgstr ""
+
+#: dialogue/library/banter_rest.tres:26
+msgid "Placeholder Banter: At Rest"
+msgstr ""
+
+#: dialogue/library/banter_road.tres:26
+msgid "Placeholder Banter: On the Road"
+msgstr ""
+
+#: dialogue/library/greeting.tres:26
+msgid "Placeholder Greeting"
+msgstr ""
+
+#: dialogue/library/lift_small_talk.tres:26
+msgid "Placeholder Lift Talk: Small Talk"
+msgstr ""
+
+#: dialogue/library/lift_silence.tres:26
+msgid "Placeholder Lift Talk: The Long Ride"
 msgstr ""
 
 #: characters/npcs/healer.tres:13
@@ -2209,12 +2265,12 @@ msgstr ""
 msgid "Placeholder NPC: works rings at the anvil, raising their tier for Sora."
 msgstr ""
 
-#: dialogue/library/banter_rest.tres:26
-msgid "Placeholder banter: at rest"
+#: characters/npcs/healer.tres:15 characters/npcs/merchant.tres:15 characters/npcs/smith.tres:15 characters/roster/aeron.tres:31 characters/roster/astraros.tres:17 characters/roster/belanor.tres:17
+msgid "Placeholder Outfit"
 msgstr ""
 
-#: dialogue/library/banter_road.tres:26
-msgid "Placeholder banter: on the road"
+#: interface/pause/tabs/inventory.tscn:147
+msgid "Placeholder Picture"
 msgstr ""
 
 #: items/library/strength_elixir.tres:15
@@ -2257,7 +2313,7 @@ msgstr ""
 msgid "Placeholder for the archetype's Skill: a flask of two elements; it changes no stacks yet."
 msgstr ""
 
-#: actions/library/archetypes/theurge_miracle.tres:21 actions/library/archetypes/theurge_miracle.tres:9
+#: actions/library/archetypes/theurge_miracle.tres:12 actions/library/archetypes/theurge_miracle.tres:22
 msgid "Placeholder for the archetype's Skill: a great mending; it raises no one yet."
 msgstr ""
 
@@ -2269,7 +2325,7 @@ msgstr ""
 msgid "Placeholder for the archetype's Skill: a shot that lays Bolt; it does not change the turn order yet."
 msgstr ""
 
-#: actions/library/archetypes/thief_pilfer.tres:20 actions/library/archetypes/thief_pilfer.tres:9
+#: actions/library/archetypes/thief_pilfer.tres:13 actions/library/archetypes/thief_pilfer.tres:23
 msgid "Placeholder for the archetype's Skill: a strike likely to be a critical; it takes no stacks yet."
 msgstr ""
 
@@ -2281,15 +2337,15 @@ msgstr ""
 msgid "Placeholder for the archetype's Skill: an ally's next Action made cheaper; it empowers nothing yet."
 msgstr ""
 
-#: actions/library/archetypes/bard_anthem.tres:20 actions/library/archetypes/bard_anthem.tres:31
+#: actions/library/archetypes/bard_anthem.tres:18 actions/library/archetypes/bard_anthem.tres:34
 msgid "Placeholder for the archetype's Skill: every ally's next Action made cheaper."
 msgstr ""
 
-#: actions/library/archetypes/knight_charge.tres:21 actions/library/archetypes/knight_charge.tres:9
+#: actions/library/archetypes/knight_charge.tres:13 actions/library/archetypes/knight_charge.tres:24
 msgid "Placeholder for the archetype's Skill: rides through the target into its neighbours; it does not carry on yet."
 msgstr ""
 
-#: actions/library/archetypes/mage_prism.tres:42 actions/library/archetypes/mage_prism.tres:54
+#: actions/library/archetypes/mage_prism.tres:40 actions/library/archetypes/mage_prism.tres:52
 msgid "Placeholder for the archetype's Skill: three elements at once."
 msgstr ""
 
@@ -2297,16 +2353,12 @@ msgstr ""
 msgid "Placeholder for the archetype's Skill: two blows; the Rage it spends is not in the game yet."
 msgstr ""
 
-#: actions/library/archetypes/pugilist_one_two.tres:21 actions/library/archetypes/pugilist_one_two.tres:9
+#: actions/library/archetypes/pugilist_one_two.tres:14 actions/library/archetypes/pugilist_one_two.tres:23
 msgid "Placeholder for the archetype's Skill: two quick blows."
 msgstr ""
 
 #: actions/library/archetypes/oracle_avert.tres:20 actions/library/archetypes/oracle_avert.tres:32
 msgid "Placeholder for the archetype's Skill: weakens what the target will do; it strikes no intent out yet."
-msgstr ""
-
-#: dialogue/library/greeting.tres:26
-msgid "Placeholder greeting"
 msgstr ""
 
 #: items/library/grenade.tres:9
@@ -2315,14 +2367,6 @@ msgstr ""
 
 #: items/library/sealed_letter.tres:8
 msgid "Placeholder key item: addressed to someone at the tower."
-msgstr ""
-
-#: dialogue/library/lift_small_talk.tres:26
-msgid "Placeholder lift talk: small talk"
-msgstr ""
-
-#: dialogue/library/lift_silence.tres:26
-msgid "Placeholder lift talk: the long ride"
 msgstr ""
 
 #: items/library/grenade.tres:10
@@ -2385,16 +2429,8 @@ msgstr ""
 msgid "Placeholder mystic item: a sliver of the sky that remembers light."
 msgstr ""
 
-#: actions/library/archetypes/druid_shift.tres:22 actions/library/archetypes/druid_shift.tres:9 actions/library/archetypes/hunter_sic.tres:22 actions/library/archetypes/hunter_sic.tres:9 actions/library/archetypes/summoner_call.tres:22 actions/library/archetypes/summoner_call.tres:9
+#: actions/library/archetypes/druid_shift.tres:22 actions/library/archetypes/druid_shift.tres:9 actions/library/archetypes/hunter_sic.tres:13 actions/library/archetypes/hunter_sic.tres:24 actions/library/archetypes/summoner_call.tres:22 actions/library/archetypes/summoner_call.tres:9
 msgid "Placeholder numbers."
-msgstr ""
-
-#: characters/npcs/healer.tres:15 characters/npcs/merchant.tres:15 characters/npcs/smith.tres:15 characters/roster/aeron.tres:31 characters/roster/astraros.tres:17 characters/roster/belanor.tres:17
-msgid "Placeholder outfit"
-msgstr ""
-
-#: interface/pause/tabs/inventory.tscn:84
-msgid "Placeholder picture"
 msgstr ""
 
 #: items/library/life_potion.tres:8
@@ -2433,7 +2469,7 @@ msgstr ""
 msgid "Placeholder: a cold shade that hexes from afar and fades from blows."
 msgstr ""
 
-#: actions/library/nightmares/golem_stone_fist.tres:16
+#: actions/library/nightmares/golem_stone_fist.tres:18
 msgid "Placeholder: a fist of rock, and the grit it leaves in the joints."
 msgstr ""
 
@@ -2449,11 +2485,11 @@ msgstr ""
 msgid "Placeholder: something vast, slow and crushing."
 msgstr ""
 
-#: actions/library/stand_ins/cleric_1.tres:19 actions/library/stand_ins/cleric_1.tres:8 actions/library/stand_ins/cleric_2.tres:20 actions/library/stand_ins/cleric_2.tres:32 actions/library/stand_ins/cleric_3.tres:21 actions/library/stand_ins/cleric_3.tres:9
+#: actions/library/stand_ins/cleric_1.tres:12 actions/library/stand_ins/cleric_1.tres:22 actions/library/stand_ins/cleric_2.tres:24 actions/library/stand_ins/cleric_2.tres:35 actions/library/stand_ins/cleric_3.tres:13 actions/library/stand_ins/cleric_3.tres:25
 msgid "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
 msgstr ""
 
-#: characters/conditions/marked.tres:9
+#: characters/conditions/marked.tres:13
 msgid "Placeholder: the light hit whoever marked an enemy follows a blow on it with."
 msgstr ""
 
@@ -2469,12 +2505,8 @@ msgstr ""
 msgid "Poison"
 msgstr ""
 
-#: characters/vitals.gd:15 interface/battle/glossary.gd:32
+#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
 msgid "Power"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:90
-msgid "Power %d"
 msgstr ""
 
 #: items/library/power_potion.tres:7
@@ -2485,27 +2517,31 @@ msgstr ""
 msgid "Precision"
 msgstr ""
 
-#: interface/screens/title.tscn:145
+#: interface/settings/keys.gd:8
+msgid "Press a key or mouse button for %s"
+msgstr ""
+
+#: interface/screens/title.tscn:68
 msgid "Press any button to start"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Previous ally or tab"
+#: core/settings.gd:83
+msgid "Previous Ally or Tab"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Previous pocket"
+#: core/settings.gd:83
+msgid "Previous Pocket"
 msgstr ""
 
-#: actions/library/archetypes/mage_prism.tres:41 actions/library/archetypes/mage_prism.tres:53 characters/archetypes/mage.tres:15
+#: actions/library/archetypes/mage_prism.tres:39 actions/library/archetypes/mage_prism.tres:51 characters/archetypes/mage.tres:15
 msgid "Prism"
 msgstr ""
 
-#: core/settings.gd:32
+#: core/settings.gd:33
 msgid "Protanopia (red-weak)"
 msgstr ""
 
-#: characters/attributes.gd:10 interface/battle/glossary.gd:40
+#: characters/attributes.gd:10 interface/battle/glossary.gd:41
 msgid "Psyche"
 msgstr ""
 
@@ -2513,35 +2549,35 @@ msgstr ""
 msgid "Pugilist"
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "Pushing right turns the camera left."
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:439
-msgid "Put on %s"
+#: interface/pause/tabs/inventory.gd:498
+msgid "Put On %s"
 msgstr ""
 
-#: interface/settings/looks.tscn:48
+#: interface/settings/looks.tscn:43
 msgid "Quality"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Quick load"
+#: core/settings.gd:83
+msgid "Quick Load"
 msgstr ""
 
-#: interface/pause/pause.gd:416
+#: core/save_entry.gd:16 core/settings.gd:83
+msgid "Quick Save"
+msgstr ""
+
+#: interface/pause/pause.gd:498
 msgid "Quick loaded."
 msgstr ""
 
-#: core/save_entry.gd:16 core/settings.gd:82
-msgid "Quick save"
-msgstr ""
-
-#: interface/pause/pause.gd:400
+#: interface/pause/pause.gd:482
 msgid "Quick saved."
 msgstr ""
 
@@ -2549,40 +2585,44 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:372
+#: interface/pause/pause.gd:454
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:353
+#: interface/pause/pause.gd:392
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:352 interface/pause/pause.gd:372
+#: interface/pause/pause.gd:391 interface/pause/pause.gd:454
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:371
+#: interface/pause/pause.gd:453
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:371
+#: interface/pause/pause.gd:453
 msgid "Quit to the title?"
 msgstr ""
 
-#: characters/entity_view.gd:281
+#: characters/entity_view.gd:294
 msgid "RETURNS"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:359
-msgid "Race card"
+#: interface/panels/new_game.gd:309
+msgid "Race"
 msgstr ""
 
-#: interface/panels/service.gd:98
-msgid "Raise a tier: %d Sora"
+#: interface/pause/tabs/sheet.gd:303
+msgid "Race Card"
 msgstr ""
 
-#: interface/panels/tower.tscn:36
-msgid "Raise the tower"
+#: interface/panels/service.gd:99
+msgid "Raise a Tier: %d Sora"
+msgstr ""
+
+#: interface/panels/tower.tscn:33
+msgid "Raise the Tower"
 msgstr ""
 
 #: actions/library/archetypes/barbarian_rampage.tres:20 actions/library/archetypes/barbarian_rampage.tres:8 characters/archetypes/barbarian.tres:15
@@ -2595,6 +2635,14 @@ msgstr ""
 
 #: characters/archetypes/reaver.tres:15
 msgid "Reaver"
+msgstr ""
+
+#: interface/settings/keys.gd:10
+msgid "Red lines answer to the same input in the same place: one press would do both."
+msgstr ""
+
+#: interface/settings/access.tscn:100
+msgid "Reduce Motion"
 msgstr ""
 
 #: core/graphics.gd:28
@@ -2610,7 +2658,7 @@ msgid "Rend"
 msgstr ""
 
 #: core/graphics.gd:28
-msgid "Render resolution"
+msgid "Render Resolution"
 msgstr ""
 
 #: actions/library/characters/gwendolyn_cysgodion.tres:12
@@ -2633,40 +2681,40 @@ msgstr ""
 msgid "Respec a Character: their class, archetypes, traits and every level's benefits."
 msgstr ""
 
-#: interface/panels/rest.tscn:21
+#: interface/panels/rest.tscn:8
 msgid "Rest"
 msgstr ""
 
-#: interface/panels/rest.tscn:36
-msgid "Rest and mend"
+#: interface/panels/rest.tscn:19
+msgid "Rest and Mend"
 msgstr ""
 
 #: interface/settings/keys.tscn:71
-msgid "Restore default keys"
+msgid "Restore Default Keys"
 msgstr ""
 
-#: actions/library/classes/cleric_mend.tres:14
+#: actions/library/classes/cleric_mend.tres:9
 msgid "Restores {mend} Life plus {driver}, twice as much to an ally under half their Life, and takes the last stack off them."
 msgstr ""
 
-#: actions/library/classes/cleric_mend.tres:28
+#: actions/library/classes/cleric_mend.tres:22
 msgid "Restores {mend} Life plus {driver}, twice as much to an ally under half their Life."
 msgstr ""
 
-#: actions/types/ability.gd:204
+#: actions/types/ability.gd:207
 msgid "Restores {mend} {pool} plus {driver}."
 msgstr ""
 
-#: actions/types/ability.gd:205
+#: actions/types/ability.gd:208
 msgid "Restores {mend} {pool}."
 msgstr ""
 
-#: interface/screens/result.gd:148
-msgid "Return to the title"
+#: interface/screens/result.gd:167
+msgid "Return to the Title"
 msgstr ""
 
 #: world/tower/tower.gd:208
-msgid "Ride the lift"
+msgid "Ride the Lift"
 msgstr ""
 
 #: characters/passives/mounted.tres:9
@@ -2681,16 +2729,20 @@ msgstr ""
 msgid "Ring of Vigor"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:26
+#: interface/pause/tabs/inventory.gd:30
 msgid "Rings"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:311
+#: interface/pause/tabs/sheet.gd:275
 msgid "Rings %d of %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:313
+#: interface/pause/tabs/sheet.gd:277
 msgid "Rings are changed on the Inventory page."
+msgstr ""
+
+#: interface/panels/service.gd:16
+msgid "Rings to Raise"
 msgstr ""
 
 #: world/terrain/flora/river_weed.tres:7
@@ -2701,19 +2753,19 @@ msgstr ""
 msgid "Rockslide"
 msgstr ""
 
-#: characters/vocations/rogue.tres:20
+#: characters/vocations/rogue.tres:19
 msgid "Rogue"
 msgstr ""
 
-#: actions/library/stand_ins/rogue_1.tres:19 actions/library/stand_ins/rogue_1.tres:30
+#: actions/library/stand_ins/rogue_1.tres:22 actions/library/stand_ins/rogue_1.tres:31
 msgid "Rogue Action I"
 msgstr ""
 
-#: actions/library/stand_ins/rogue_2.tres:20 actions/library/stand_ins/rogue_2.tres:9
+#: actions/library/stand_ins/rogue_2.tres:13 actions/library/stand_ins/rogue_2.tres:23
 msgid "Rogue Action II"
 msgstr ""
 
-#: actions/library/stand_ins/rogue_3.tres:30 actions/library/stand_ins/rogue_3.tres:41
+#: actions/library/stand_ins/rogue_3.tres:32 actions/library/stand_ins/rogue_3.tres:43
 msgid "Rogue Action III"
 msgstr ""
 
@@ -2729,8 +2781,8 @@ msgstr ""
 msgid "Rosemary"
 msgstr ""
 
-#: interface/battle/hud.gd:601
-msgid "Round %d"
+#: interface/battle/hud.tscn:46
+msgid "Round"
 msgstr ""
 
 #: core/graphics.gd:46
@@ -2753,11 +2805,11 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: interface/saves/save_browser.gd:314
+#: interface/saves/save_browser.gd:337
 msgid "Save failed."
 msgstr ""
 
-#: interface/saves/save_browser.gd:320
+#: interface/saves/save_browser.gd:343
 msgid "Saved."
 msgstr ""
 
@@ -2769,15 +2821,19 @@ msgstr ""
 msgid "Scales"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:100
-msgid "Scars: %s"
+#: interface/panels/rest.gd:60 interface/widgets/character_profile.gd:166
+msgid "Scars"
 msgstr ""
 
-#: interface/settings/access.tscn:87
-msgid "Screen shake"
+#: interface/panels/service.gd:16
+msgid "Scars to Mend"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:139
+#: interface/settings/access.tscn:89
+msgid "Screen Shake"
+msgstr ""
+
+#: interface/pause/tabs/map.gd:141
 msgid "Scroll Wheel"
 msgstr ""
 
@@ -2793,43 +2849,47 @@ msgstr ""
 msgid "Second Floor"
 msgstr ""
 
-#: interface/settings/access.tscn:26
+#: interface/settings/access.tscn:28
 msgid "Seeing"
+msgstr ""
+
+#: interface/panels/lift.tscn:20
+msgid "Send It To"
 msgstr ""
 
 #: characters/archetypes/sentinel.tres:15
 msgid "Sentinel"
 msgstr ""
 
-#: interface/saves/save_browser.gd:25
+#: interface/saves/save_browser.gd:27
 msgid "Sep"
 msgstr ""
 
-#: characters/entity.gd:376
+#: characters/entity.gd:385
 msgid "Set on %s"
 msgstr ""
 
-#: actions/library/archetypes/hunter_sic.tres:28
+#: actions/library/archetypes/hunter_sic.tres:21
 msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, and the target deals a quarter less to anyone but you."
 msgstr ""
 
-#: actions/library/archetypes/hunter_sic.tres:15
+#: actions/library/archetypes/hunter_sic.tres:9
 msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, laying 1 Blood with every bite, and the target deals a quarter less to anyone but you."
 msgstr ""
 
-#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:376
+#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:385
 msgid "Settings"
 msgstr ""
 
 #: core/graphics.gd:28
-msgid "Shadow filtering"
+msgid "Shadow Filtering"
 msgstr ""
 
 #: core/graphics.gd:28
 msgid "Shadows"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Share"
 msgstr ""
 
@@ -2845,7 +2905,7 @@ msgstr ""
 msgid "Shift"
 msgstr ""
 
-#: characters/entity.gd:374
+#: characters/entity.gd:383
 msgid "Shifted"
 msgstr ""
 
@@ -2853,7 +2913,7 @@ msgstr ""
 msgid "Showstopper"
 msgstr ""
 
-#: actions/library/archetypes/hunter_sic.tres:21 actions/library/archetypes/hunter_sic.tres:8 characters/archetypes/hunter.tres:17
+#: actions/library/archetypes/hunter_sic.tres:12 actions/library/archetypes/hunter_sic.tres:23 characters/archetypes/hunter.tres:17
 msgid "Sic"
 msgstr ""
 
@@ -2861,7 +2921,7 @@ msgstr ""
 msgid "Sister Ada"
 msgstr ""
 
-#: characters/entity.gd:39 interface/pause/tabs/sheet.gd:21
+#: characters/entity.gd:45 interface/pause/tabs/sheet.gd:22
 msgid "Skills"
 msgstr ""
 
@@ -2901,8 +2961,16 @@ msgstr ""
 msgid "Someone"
 msgstr ""
 
-#: interface/saves/save_browser.gd:223
+#: interface/saves/save_browser.gd:246
 msgid "Somewhere"
+msgstr ""
+
+#: interface/screens/result.tscn:121
+msgid "Sora"
+msgstr ""
+
+#: interface/panels/service.gd:61 interface/panels/tower.gd:54
+msgid "Sora Held"
 msgstr ""
 
 #: interface/settings/sound.tscn:12 interface/settings/sound.tscn:68
@@ -2917,7 +2985,11 @@ msgstr ""
 msgid "Spent to empower an Action or a Skill. Comes back only on a Rest or with an item."
 msgstr ""
 
-#: core/settings.gd:49
+#: interface/screens/result.tscn:145
+msgid "Spoils"
+msgstr ""
+
+#: core/settings.gd:50
 msgid "Square"
 msgstr ""
 
@@ -2949,15 +3021,15 @@ msgstr ""
 msgid "Stay close when we move on."
 msgstr ""
 
-#: actions/library/nightmares/golem_stone_fist.tres:15
+#: actions/library/nightmares/golem_stone_fist.tres:17
 msgid "Stone Fist"
 msgstr ""
 
 #: world/terrain/scatter/pines.tres:9
-msgid "Stone pine"
+msgid "Stone Pine"
 msgstr ""
 
-#: characters/attributes.gd:10 interface/battle/glossary.gd:40
+#: characters/attributes.gd:10 interface/battle/glossary.gd:41
 msgid "Strength"
 msgstr ""
 
@@ -2965,23 +3037,23 @@ msgstr ""
 msgid "Strength Elixir"
 msgstr ""
 
-#: actions/library/characters/elinor_neidio.tres:34
+#: actions/library/characters/elinor_neidio.tres:28
 msgid "Strikes the Marked enemy once for every stack it carries, at least once, for {damage} damage plus {driver} each."
 msgstr ""
 
-#: actions/library/characters/elinor_neidio.tres:20
+#: actions/library/characters/elinor_neidio.tres:15
 msgid "Strikes the Marked enemy once for every stack it carries, at least once, for {damage} damage plus {driver} each. Every strike lays 1 Blood."
 msgstr ""
 
-#: actions/library/archetypes/barbarian_rampage.tres:13 actions/library/archetypes/pugilist_one_two.tres:13
+#: actions/library/archetypes/barbarian_rampage.tres:13 actions/library/archetypes/pugilist_one_two.tres:9
 msgid "Strikes three times for {damage} damage plus {driver} each."
 msgstr ""
 
-#: actions/library/archetypes/barbarian_rampage.tres:25 actions/library/archetypes/pugilist_one_two.tres:25
+#: actions/library/archetypes/barbarian_rampage.tres:25 actions/library/archetypes/pugilist_one_two.tres:18
 msgid "Strikes twice for {damage} damage plus {driver} each."
 msgstr ""
 
-#: characters/vocations/rogue.tres:21
+#: characters/vocations/rogue.tres:20
 msgid "Strikes where it is not looked for."
 msgstr ""
 
@@ -3001,7 +3073,7 @@ msgstr ""
 msgid "Summoner"
 msgstr ""
 
-#: actions/library/classes/warrior_sunder.tres:22 actions/library/classes/warrior_sunder.tres:8
+#: actions/library/classes/warrior_sunder.tres:15 actions/library/classes/warrior_sunder.tres:27
 msgid "Sunder"
 msgstr ""
 
@@ -3014,26 +3086,30 @@ msgid "Take %s"
 msgstr ""
 
 #: world/pickup.gd:87
-msgid "Take %s and %d more"
+msgid "Take %s and %d More"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:481
-msgid "Take level %d"
+#: interface/pause/tabs/sheet.gd:397
+msgid "Take Level %d"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:434
-msgid "Take off %s"
+#: interface/pause/tabs/inventory.gd:493
+msgid "Take Off %s"
+msgstr ""
+
+#: interface/world/hud.tscn:70
+msgid "Taken"
 msgstr ""
 
 #: characters/conditions/spark.tres:8
 msgid "Takes 1 damage for each level every time it uses an Action; loses a level at the end of each of its turns."
 msgstr ""
 
-#: actions/library/classes/cleric_absolve.tres:14
+#: actions/library/classes/cleric_absolve.tres:9
 msgid "Takes every stack and every harmful Condition off every ally, and restores 3 Life to each of them for every stack taken."
 msgstr ""
 
-#: actions/types/ability.gd:210
+#: actions/types/ability.gd:213
 msgid "Takes every stack and every harmful Condition off."
 msgstr ""
 
@@ -3041,7 +3117,7 @@ msgstr ""
 msgid "Takes half the damage of a burst."
 msgstr ""
 
-#: actions/library/classes/cleric_absolve.tres:27
+#: actions/library/classes/cleric_absolve.tres:21
 msgid "Takes the last stack off every ally, and restores 3 Life to each of them for every stack taken."
 msgstr ""
 
@@ -3049,19 +3125,19 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:253
+#: world/overworld.gd:248
 msgid "Talk with %s"
 msgstr ""
 
-#: interface/battle/party_cards.gd:220
+#: interface/battle/party_cards.gd:272
 msgid "Targeted by %s"
 msgstr ""
 
 #: core/graphics.gd:28
-msgid "Texture filtering"
+msgid "Texture Filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:341 interface/screens/title.gd:389
+#: interface/saves/save_browser.gd:364 interface/screens/title.gd:408
 msgid "That save could not be read."
 msgstr ""
 
@@ -3069,27 +3145,31 @@ msgstr ""
 msgid "The Deep"
 msgstr ""
 
-#: interface/screens/result.gd:141
+#: interface/screens/result.gd:160
 msgid "The Dreamer is dead. This journey is over."
 msgstr ""
 
-#: interface/screens/result.gd:139
+#: interface/screens/result.gd:158
 msgid "The Dreamer wakes at the tower"
 msgstr ""
 
 #: characters/traits/dreamer.tres:7
-msgid "The Dreamer's traits"
+msgid "The Dreamer's Traits"
 msgstr ""
 
-#: world/overworld.gd:23
+#: world/overworld.gd:19
 msgid "The Forest"
 msgstr ""
 
-#: interface/panels/lift.tscn:24
+#: interface/panels/lift.tscn:9
 msgid "The Lift"
 msgstr ""
 
-#: world/overworld.gd:23
+#: interface/panels/lift.gd:41
+msgid "The Lift Stands At"
+msgstr ""
+
+#: world/overworld.gd:19
 msgid "The Mountains"
 msgstr ""
 
@@ -3097,7 +3177,15 @@ msgstr ""
 msgid "The Roof"
 msgstr ""
 
-#: world/overworld.gd:23
+#: interface/panels/party.tscn:20
+msgid "The Roster"
+msgstr ""
+
+#: core/game_state.gd:16 interface/panels/tower.tscn:9
+msgid "The Tower"
+msgstr ""
+
+#: world/overworld.gd:19
 msgid "The White Desert"
 msgstr ""
 
@@ -3105,11 +3193,11 @@ msgstr ""
 msgid "The allies standing beside them take a quarter less from an Action aimed at the whole party."
 msgstr ""
 
-#: interface/battle/hud.gd:423
+#: interface/battle/hud.gd:441
 msgid "The bag holds nothing to use in a fight"
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "The camera shakes as heavy blows land."
 msgstr ""
 
@@ -3121,7 +3209,7 @@ msgstr ""
 msgid "The glow around what is bright."
 msgstr ""
 
-#: actions/library/nightmares/behemoth_tremor.tres:17
+#: actions/library/nightmares/behemoth_tremor.tres:18
 msgid "The ground heaves under the whole party."
 msgstr ""
 
@@ -3129,19 +3217,19 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:397
+#: interface/pause/pause.gd:479
 msgid "The journey cannot be saved here."
 msgstr ""
 
-#: interface/saves/save_browser.gd:153
+#: interface/saves/save_browser.gd:160
 msgid "The journey is over"
 msgstr ""
 
-#: interface/panels/rest.gd:71
+#: interface/panels/rest.gd:74
 msgid "The journey is saved."
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "The language the game speaks."
 msgstr ""
 
@@ -3149,16 +3237,12 @@ msgstr ""
 msgid "The most frames drawn a second."
 msgstr ""
 
-#: interface/panels/rest.gd:72
+#: interface/panels/rest.gd:75
 msgid "The night went unkept."
 msgstr ""
 
 #: interface/battle/glossary.gd:23
 msgid "The other form of an Action or a Skill, which spending Essence on it turns it into."
-msgstr ""
-
-#: interface/pause/tabs/map.gd:120
-msgid "The party"
 msgstr ""
 
 #: characters/passives/foresight.tres:8
@@ -3169,16 +3253,12 @@ msgstr ""
 msgid "The sands were loud enough for both of us."
 msgstr ""
 
-#: actions/library/nightmares/leviathan_undertow.tres:17
+#: actions/library/nightmares/leviathan_undertow.tres:18
 msgid "The sea drags at the whole party."
 msgstr ""
 
-#: actions/library/items/moon_glow.tres:15
+#: actions/library/items/moon_glow.tres:18
 msgid "The shard's light settles on your side."
-msgstr ""
-
-#: interface/battle/glossary.gd:32
-msgid "The share of every blow the bearer ignores."
 msgstr ""
 
 #: actions/library/archetypes/oracle_avert.tres:38
@@ -3189,20 +3269,12 @@ msgstr ""
 msgid "The target gains Miasma 6: it deals 30% less damage."
 msgstr ""
 
-#: interface/panels/tower.tscn:21
-msgid "The tower"
-msgstr ""
-
 #: core/graphics.gd:66
 msgid "The world mirrored in what is glossy."
 msgstr ""
 
-#: characters/passives/mountain.tres:8
-msgid "Their Guard cannot be lowered."
-msgstr ""
-
 #: characters/passives/weightless.tres:8
-msgid "Their Guard counts double against an Action aimed at their whole side."
+msgid "Their Guard counts double against an Action aimed at their whole side: a barrier takes the whole blow."
 msgstr ""
 
 #: dialogue/library/greeting.tres:21
@@ -3213,7 +3285,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:413
+#: interface/pause/pause.gd:495
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -3229,15 +3301,19 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:381
+#: interface/pause/pause.gd:463
 msgid "This journey has not been saved yet."
+msgstr ""
+
+#: interface/saves/save_browser.gd:30
+msgid "This journey is over. Its saves no longer load."
 msgstr ""
 
 #: dialogue/library/lift_silence.tres:21
 msgid "This ride gets longer every time, I swear."
 msgstr ""
 
-#: interface/saves/save_browser.gd:225
+#: interface/saves/save_browser.gd:248
 msgid "This save could not be read"
 msgstr ""
 
@@ -3245,55 +3321,55 @@ msgstr ""
 msgid "Thornhide"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:363
-msgid "Tier %d"
+#: interface/pause/tabs/inventory.gd:396
+msgid "Tier"
 msgstr ""
 
-#: interface/settings/access.gd:13
+#: interface/settings/access.gd:14
 msgid "Time all but stops for a moment as a blow lands."
+msgstr ""
+
+#: interface/panels/tower.gd:55
+msgid "To Raise It"
 msgstr ""
 
 #: items/library/rebirth_tonic.tres:7
 msgid "Tonic of Rebirth"
 msgstr ""
 
-#: actions/library/characters/aeron_toriad.tres:27 actions/library/characters/aeron_toriad.tres:40
+#: actions/library/characters/aeron_toriad.tres:31 actions/library/characters/aeron_toriad.tres:41
 msgid "Toriad"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Touchpad"
-msgstr ""
-
-#: interface/pause/tabs/map.gd:119 world/overworld.gd:343
-msgid "Tower"
 msgstr ""
 
 #: world/terrain/flora/tower_grass.tres:7
 msgid "Tower Grass"
 msgstr ""
 
-#: interface/panels/tower.gd:51
-msgid "Tower level %d\n%d Sora held\n%d Sora to raise it"
+#: interface/panels/tower.gd:53
+msgid "Tower Level"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:96
-msgid "Traits: %s"
+#: interface/widgets/character_profile.gd:165
+msgid "Traits"
 msgstr ""
 
 #: actions/library/archetypes/alchemist_transmute.tres:30 actions/library/archetypes/alchemist_transmute.tres:42 characters/archetypes/alchemist.tres:16
 msgid "Transmute"
 msgstr ""
 
-#: characters/roster/idris.tres:26
+#: characters/roster/idris.tres:27
 msgid "Traveling Minstrel"
 msgstr ""
 
-#: actions/library/nightmares/behemoth_tremor.tres:16
+#: actions/library/nightmares/behemoth_tremor.tres:17
 msgid "Tremor"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:50
 msgid "Triangle"
 msgstr ""
 
@@ -3305,7 +3381,7 @@ msgstr ""
 msgid "Trilinear"
 msgstr ""
 
-#: core/settings.gd:32
+#: core/settings.gd:33
 msgid "Tritanopia (blue-weak)"
 msgstr ""
 
@@ -3321,15 +3397,15 @@ msgstr ""
 msgid "Twilight"
 msgstr ""
 
-#: core/settings.gd:32
+#: core/settings.gd:33
 msgid "Typical"
 msgstr ""
 
-#: characters/entity_view.gd:287
+#: characters/entity_view.gd:300
 msgid "UNCONSCIOUS"
 msgstr ""
 
-#: characters/entity.gd:743
+#: characters/entity.gd:761
 msgid "UNHORSED"
 msgstr ""
 
@@ -3337,15 +3413,15 @@ msgstr ""
 msgid "Ultra"
 msgstr ""
 
-#: interface/battle/party_cards.gd:203
+#: interface/battle/party_cards.gd:365
 msgid "Unconscious"
 msgstr ""
 
-#: actions/library/nightmares/leviathan_undertow.tres:16
+#: actions/library/nightmares/leviathan_undertow.tres:17
 msgid "Undertow"
 msgstr ""
 
-#: characters/entity.gd:372
+#: characters/entity.gd:381
 msgid "Unhorsed"
 msgstr ""
 
@@ -3377,11 +3453,15 @@ msgstr ""
 msgid "Ur"
 msgstr ""
 
+#: interface/pause/tabs/inventory.gd:418
+msgid "Usable in a Fight"
+msgstr ""
+
 #: actions/library/use.tres:7
 msgid "Use an Item"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:407
+#: interface/pause/tabs/inventory.gd:466
 msgid "Use on %s"
 msgstr ""
 
@@ -3397,7 +3477,7 @@ msgstr ""
 msgid "Vampirism"
 msgstr ""
 
-#: characters/roster/dreamer.tres:15
+#: characters/character.gd:33 characters/roster/dreamer.tres:15
 msgid "Vanquisher of the Night"
 msgstr ""
 
@@ -3405,7 +3485,7 @@ msgstr ""
 msgid "Vedomar"
 msgstr ""
 
-#: actions/library/nightmares/wraith_veil.tres:14
+#: actions/library/nightmares/wraith_veil.tres:17
 msgid "Veil"
 msgstr ""
 
@@ -3414,14 +3494,14 @@ msgid "Velyar"
 msgstr ""
 
 #: core/graphics.gd:28
-msgid "Vertical sync"
+msgid "Vertical Sync"
 msgstr ""
 
 #: characters/roster/veyrath.tres:13
 msgid "Veyrath"
 msgstr ""
 
-#: interface/screens/result.gd:59
+#: interface/screens/result.gd:66
 msgid "Victory"
 msgstr ""
 
@@ -3437,24 +3517,20 @@ msgstr ""
 msgid "Waits for the screen before showing a frame, so none is torn."
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Walk down"
+#: core/settings.gd:83
+msgid "Walk Down"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Walk left"
+#: core/settings.gd:83
+msgid "Walk Left"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Walk right"
+#: core/settings.gd:83
+msgid "Walk Right"
 msgstr ""
 
-#: core/settings.gd:82
-msgid "Walk up"
-msgstr ""
-
-#: characters/roster/dreamer.tres:14
-msgid "Wanderer"
+#: core/settings.gd:83
+msgid "Walk Up"
 msgstr ""
 
 #: world/library/warband.tres:11
@@ -3465,23 +3541,27 @@ msgstr ""
 msgid "Warden"
 msgstr ""
 
+#: interface/panels/service.gd:16
+msgid "Wares"
+msgstr ""
+
 #: characters/archetypes/warlock.tres:15
 msgid "Warlock"
 msgstr ""
 
-#: characters/vocations/warrior.tres:20
+#: characters/vocations/warrior.tres:19
 msgid "Warrior"
 msgstr ""
 
-#: actions/library/stand_ins/warrior_1.tres:19 actions/library/stand_ins/warrior_1.tres:30
+#: actions/library/stand_ins/warrior_1.tres:22 actions/library/stand_ins/warrior_1.tres:30
 msgid "Warrior Action I"
 msgstr ""
 
-#: actions/library/stand_ins/warrior_2.tres:19 actions/library/stand_ins/warrior_2.tres:30
+#: actions/library/stand_ins/warrior_2.tres:23 actions/library/stand_ins/warrior_2.tres:32
 msgid "Warrior Action II"
 msgstr ""
 
-#: actions/library/stand_ins/warrior_3.tres:30 actions/library/stand_ins/warrior_3.tres:41
+#: actions/library/stand_ins/warrior_3.tres:32 actions/library/stand_ins/warrior_3.tres:42
 msgid "Warrior Action III"
 msgstr ""
 
@@ -3505,23 +3585,23 @@ msgstr ""
 msgid "What a Nightmare's weaknesses wear down. At none it is Broken: it loses its next turn and takes half again the damage until then."
 msgstr ""
 
+#: interface/pause/tabs/journal.gd:14
+msgid "What the tower asks of you, and what the sands ask back, will be written here."
+msgstr ""
+
 #: world/terrain/scatter/boulders_pale.tres:9
-msgid "White boulder"
+msgid "White Boulder"
 msgstr ""
 
 #: world/terrain/scatter/forest_stones.tres:10
-msgid "White stone"
+msgid "White Stone"
 msgstr ""
 
-#: interface/panels/party.tscn:21
-msgid "Who marches"
+#: interface/panels/party.tscn:9
+msgid "Who Marches"
 msgstr ""
 
-#: interface/panels/new_game.tscn:21
-msgid "Who walks the sands?"
-msgstr ""
-
-#: characters/conditions/marked.tres:20
+#: characters/conditions/marked.tres:24
 msgid "Whoever marked it follows every blow an enemy deals it with a light hit of their own; loses a level at the end of each of its turns."
 msgstr ""
 
@@ -3537,40 +3617,44 @@ msgstr ""
 msgid "Wisp"
 msgstr ""
 
+#: interface/panels/party.gd:89
+msgid "With You"
+msgstr ""
+
 #: characters/passives/pact.tres:8
 msgid "With no Essence left, pays for an empowered form in Life instead: a tenth of their whole Life an Essence."
 msgstr ""
 
-#: interface/panels/party.gd:77
-msgid "With you"
-msgstr ""
-
-#: characters/vocations/wizard.tres:20
+#: characters/vocations/wizard.tres:19
 msgid "Wizard"
 msgstr ""
 
-#: actions/library/stand_ins/wizard_1.tres:19 actions/library/stand_ins/wizard_1.tres:31
+#: actions/library/stand_ins/wizard_1.tres:22 actions/library/stand_ins/wizard_1.tres:32
 msgid "Wizard Action I"
 msgstr ""
 
-#: actions/library/stand_ins/wizard_2.tres:19 actions/library/stand_ins/wizard_2.tres:31
+#: actions/library/stand_ins/wizard_2.tres:23 actions/library/stand_ins/wizard_2.tres:34
 msgid "Wizard Action II"
 msgstr ""
 
-#: actions/library/stand_ins/wizard_3.tres:30 actions/library/stand_ins/wizard_3.tres:42
+#: actions/library/stand_ins/wizard_3.tres:32 actions/library/stand_ins/wizard_3.tres:44
 msgid "Wizard Action III"
 msgstr ""
 
 #: world/terrain/flora/woods_grass.tres:7
-msgid "Woods grass"
+msgid "Woods Grass"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:422
+#: interface/pause/tabs/inventory.gd:421 interface/pause/tabs/inventory.gd:481
 msgid "Worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:367
-msgid "Worth %d Sora"
+#: interface/pause/tabs/inventory.gd:400
+msgid "Worth"
+msgstr ""
+
+#: interface/panels/rest.gd:59
+msgid "Wounds to Mend"
 msgstr ""
 
 #: characters/nightmares/wraith.tres:28
@@ -3585,27 +3669,31 @@ msgstr ""
 msgid "Wyn"
 msgstr ""
 
+#: interface/settings/keys.gd:12
+msgid "Yellow lines share a key with something used elsewhere (the world, the menus, a fight), so they never meet."
+msgstr ""
+
 #: characters/roster/aeron.tres:27
 msgid "Young Gryffin"
 msgstr ""
 
-#: interface/panels/new_game.tscn:27
-msgid "Your name"
+#: interface/panels/new_game.tscn:71
+msgid "Your Name"
 msgstr ""
 
 #: actions/action.gd:88
 msgid "Yourself"
 msgstr ""
 
-#: actions/types/ability.gd:397
+#: actions/types/ability.gd:400
 msgid "a quarter of {attribute}"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:302
+#: interface/pause/tabs/sheet.gd:264
 msgid "abilities, cards and story"
 msgstr ""
 
-#: actions/types/ability.gd:490
+#: actions/types/ability.gd:493
 msgid "blown away"
 msgstr ""
 
@@ -3617,15 +3705,27 @@ msgstr ""
 msgid "chain %d"
 msgstr ""
 
-#: actions/types/ability.gd:585 actions/types/ability.gd:593
+#: interface/battle/hud.gd:612
+msgid "choose the target"
+msgstr ""
+
+#: interface/panels/new_game.gd:183
+msgid "chooses"
+msgstr ""
+
+#: actions/types/ability.gd:588 actions/types/ability.gd:596
 msgid "cleansed"
 msgstr ""
 
-#: interface/pause/pause.gd:327
+#: interface/pause/pause.gd:365
 msgid "closes"
 msgstr ""
 
-#: interface/dialogue/conversation.gd:129
+#: interface/battle/hud.gd:614
+msgid "confirms"
+msgstr ""
+
+#: interface/dialogue/conversation.gd:174
 msgid "continues"
 msgstr ""
 
@@ -3633,19 +3733,19 @@ msgstr ""
 msgid "gains"
 msgstr ""
 
-#: interface/pause/pause.gd:282 interface/pause/pause.gd:474
+#: interface/battle/hud.gd:616 interface/pause/pause.gd:313 interface/pause/pause.gd:593
 msgid "goes back"
 msgstr ""
 
-#: actions/types/ability.gd:398
+#: actions/types/ability.gd:401
 msgid "half {attribute}"
 msgstr ""
 
-#: interface/dialogue/conversation.gd:130
+#: interface/dialogue/conversation.gd:175
 msgid "leaves"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:141
+#: interface/pause/tabs/map.gd:143
 msgid "lifts every pin"
 msgstr ""
 
@@ -3653,23 +3753,23 @@ msgstr ""
 msgid "loses"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:124
+#: interface/pause/tabs/map.gd:126
 msgid "no pins yet"
 msgstr ""
 
-#: core/save_manager.gd:286 core/save_manager.gd:291 interface/saves/save_browser.gd:144
+#: core/save_manager.gd:286 core/save_manager.gd:291 interface/saves/save_browser.gd:151
 msgid "nobody"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:100
+#: interface/widgets/character_profile.gd:166
 msgid "none"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:96
+#: interface/widgets/character_profile.gd:165
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:257
+#: interface/pause/pause.gd:283
 msgid "opens"
 msgstr ""
 
@@ -3677,7 +3777,7 @@ msgstr ""
 msgid "placeholder art"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:138
+#: interface/pause/tabs/map.gd:140
 msgid "places pins"
 msgstr ""
 
@@ -3685,51 +3785,55 @@ msgstr ""
 msgid "poise"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:323
+#: interface/pause/tabs/sheet.gd:287
 msgid "returns to the profile"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:135
+#: interface/pause/tabs/map.gd:137
 msgid "sets or lifts a pin"
 msgstr ""
 
-#: actions/types/ability.gd:556
+#: actions/types/ability.gd:559
 msgid "spent"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:136
+#: interface/pause/tabs/map.gd:138
 msgid "stops marking"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:140
+#: interface/pause/tabs/map.gd:142
 msgid "the whole map"
 msgstr ""
 
-#: actions/types/ability.gd:538
+#: actions/types/ability.gd:541
 msgid "turned back"
 msgstr ""
 
-#: actions/types/ability.gd:398
+#: actions/types/ability.gd:401
 msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:423
+#: core/settings.gd:439
 msgid "unbound"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:139
+#: interface/panels/service.gd:94
+msgid "worn by %s"
+msgstr ""
+
+#: interface/pause/tabs/map.gd:141
 msgid "zoom"
 msgstr ""
 
-#: actions/types/ability.gd:398
+#: actions/types/ability.gd:401
 msgid "{attribute}"
 msgstr ""
 
-#: actions/types/ability.gd:402
+#: actions/types/ability.gd:405
 msgid "{factor} times {attribute}"
 msgstr ""
 
-#: actions/types/ability.gd:413
+#: actions/types/ability.gd:416
 msgid "{most} and {last}"
 msgstr ""
 
@@ -3737,25 +3841,25 @@ msgstr ""
 msgid "{name}, {calling}, still standing. Mostly."
 msgstr ""
 
-#: interface/screens/result.gd:117
+#: interface/screens/result.gd:126
 msgid "%d foe down"
 msgid_plural "%d foes down"
 msgstr[0] ""
 msgstr[1] ""
 
-#: interface/pause/tabs/map.gd:125
+#: interface/pause/tabs/map.gd:127
 msgid "%d pin set"
 msgid_plural "%d pins set"
 msgstr[0] ""
 msgstr[1] ""
 
-#: interface/screens/result.gd:116
+#: interface/screens/result.gd:125
 msgid "%d round"
 msgid_plural "%d rounds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: actions/types/ability.gd:207
+#: actions/types/ability.gd:210
 msgid "Takes one stack of the last element off each ally."
 msgid_plural "Takes {purge} stacks of the last element off each ally."
 msgstr[0] ""

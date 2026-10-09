@@ -7,7 +7,7 @@
 
 [resource]
 script = ExtResource("1_kind")
-display_name = "Pine roots"
+display_name = "Pine Roots"
 models = Array[PackedScene]([ExtResource("2_model"), ExtResource("3_model")])
 look = 2
 regions = Vector2(-1, 0.62)

@@ -1,182 +1,138 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://n2rf477dusav"]
 
-[ext_resource type="Script" path="res://interface/screens/title.gd" id="1_title"]
+[ext_resource type="Script" uid="uid://bgy8ntd11abm7" path="res://interface/screens/title.gd" id="1_title"]
 [ext_resource type="PackedScene" path="res://interface/panels/new_game.tscn" id="3_origin"]
+[ext_resource type="PackedScene" path="res://interface/screens/title_stage.tscn" id="4_stage"]
+[ext_resource type="Script" path="res://interface/widgets/falling_star.gd" id="5_star"]
 [ext_resource type="PackedScene" path="res://interface/saves/save_browser.tscn" id="22_browser"]
-[ext_resource type="PackedScene" path="res://world/night.tscn" id="4_night"]
-[ext_resource type="PackedScene" path="res://world/terrain/terrain.tscn" id="5_terrain"]
-[ext_resource type="Texture2D" path="res://world/terrain/height.exr" id="6_height"]
-[ext_resource type="Texture2D" path="res://world/terrain/ground.png" id="7_ground"]
-[ext_resource type="Script" path="res://world/terrain/outcrops.gd" id="8_outcrops"]
-[ext_resource type="Resource" path="res://world/terrain/outcrops.tres" id="9_layout"]
-[ext_resource type="PackedScene" path="res://assets/models/nature/scans/mountainside.glb" id="10_mountain"]
-[ext_resource type="PackedScene" path="res://assets/models/nature/scans/namaqualand_cliff_02.glb" id="11_cliff_long"]
-[ext_resource type="PackedScene" path="res://assets/models/nature/scans/namaqualand_cliff_01.glb" id="12_cliff_short"]
-[ext_resource type="PackedScene" path="res://assets/models/nature/scans/rock_face_01.glb" id="13_face_tall"]
-[ext_resource type="PackedScene" path="res://assets/models/nature/scans/rock_face_02.glb" id="14_face_wide"]
-[ext_resource type="PackedScene" path="res://assets/models/nature/scans/coast_rocks_05.glb" id="15_coast_rocks"]
-[ext_resource type="PackedScene" path="res://assets/models/nature/scans/coastal_cliff_01.glb" id="16_sea_cliff"]
-[ext_resource type="PackedScene" path="res://world/terrain/sea.tscn" id="17_sea"]
+[ext_resource type="Script" path="res://interface/widgets/sky_chart.gd" id="23_chart"]
+[ext_resource type="Shader" path="res://interface/screens/horizon_flair.gdshader" id="24_flair"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="25_line"]
 
-[ext_resource type="PackedScene" path="res://world/terrain/pool.tscn" id="18_pool"]
-[ext_resource type="PackedScene" path="res://world/terrain/river.tscn" id="19_river"]
-[ext_resource type="Curve3D" path="res://world/terrain/river_north.tres" id="20_river_north"]
-[ext_resource type="Curve3D" path="res://world/terrain/river_west.tres" id="21_river_west"]
-[ext_resource type="Texture2D" path="res://world/terrain/moon_shade.png" id="99_moon_shade"]
+[sub_resource type="ShaderMaterial" id="Paint_flair"]
+shader = ExtResource("24_flair")
 
-[sub_resource type="CylinderMesh" id="Mesh_tower"]
-top_radius = 4.0
-bottom_radius = 5.0
-height = 16.0
-
-[sub_resource type="StandardMaterial3D" id="Paint_tower"]
-albedo_color = Color(0.36, 0.3, 0.42, 1)
-
-[node name="Title" type="Node3D"]
+[node name="Title" type="Node3D" unique_id=1418266005]
 script = ExtResource("1_title")
 
-[node name="Night" parent="." instance=ExtResource("4_night")]
-
-[node name="Terrain" parent="." instance=ExtResource("5_terrain")]
-unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512, 0, -144)
-heightmap = ExtResource("6_height")
-pixel_size = 0.5
-ground_map = ExtResource("7_ground")
-moon_shade = ExtResource("99_moon_shade")
-
-[node name="Outcrops" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
-script = ExtResource("8_outcrops")
-terrain = NodePath("../Terrain")
-layout = ExtResource("9_layout")
-kinds = Array[PackedScene]([ExtResource("10_mountain"), ExtResource("11_cliff_long"), ExtResource("12_cliff_short"), ExtResource("13_face_tall"), ExtResource("14_face_wide"), ExtResource("15_coast_rocks"), ExtResource("16_sea_cliff")])
-
-[node name="Sea" parent="." node_paths=PackedStringArray("terrain") instance=ExtResource("17_sea")]
-terrain = NodePath("../Terrain")
-
-[node name="Inland" type="Node3D" parent="."]
+[node name="Stage" parent="." instance=ExtResource("4_stage")]
 unique_name_in_owner = true
 
-[node name="Pool1" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("18_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -260, -1.29, 160)
-terrain = NodePath("../../Terrain")
-level = -1.29
-size = Vector2(39.7, 65.1)
+[node name="Haze" type="CanvasLayer" parent="."]
 
-[node name="Pool2" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("18_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, -2.34, -300)
-terrain = NodePath("../../Terrain")
-level = -2.34
-size = Vector2(28.8, 26.7)
-
-[node name="Pool3" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("18_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -470, -2.05, 80)
-terrain = NodePath("../../Terrain")
-level = -2.05
-size = Vector2(30.1, 38.4)
-
-[node name="Pool4" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("18_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 190, -2.45, -220)
-terrain = NodePath("../../Terrain")
-level = -2.45
-size = Vector2(30.1, 34.6)
-
-[node name="Pool5" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("18_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 450, -2.56, 280)
-terrain = NodePath("../../Terrain")
-level = -2.56
-size = Vector2(27.8, 26.6)
-
-[node name="Pool6" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("18_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 670, -2.79, -120)
-terrain = NodePath("../../Terrain")
-level = -2.79
-size = Vector2(30.2, 26.8)
-
-[node name="Pool7" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("18_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, -0.91, -510)
-terrain = NodePath("../../Terrain")
-level = -0.91
-size = Vector2(29.4, 31.4)
-
-[node name="Pool8" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("18_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -911.3, 22.71, 30)
-terrain = NodePath("../../Terrain")
-level = 22.71
-size = Vector2(30.6, 28.4)
-
-[node name="Pool9" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("18_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -972.4, 2.28, -185)
-terrain = NodePath("../../Terrain")
-level = 2.28
-size = Vector2(21.9, 29.3)
-
-[node name="River" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("19_river")]
-terrain = NodePath("../../Terrain")
-
-[node name="River2" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("19_river")]
-course = ExtResource("20_river_north")
-terrain = NodePath("../../Terrain")
-
-[node name="River3" parent="Inland" node_paths=PackedStringArray("terrain") instance=ExtResource("19_river")]
-course = ExtResource("21_river_west")
-terrain = NodePath("../../Terrain")
-
-[node name="Tower" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)
-mesh = SubResource("Mesh_tower")
-surface_material_override/0 = SubResource("Paint_tower")
-
-[node name="Party" type="Node3D" parent="."]
+[node name="Flair" type="ColorRect" parent="Haze"]
 unique_name_in_owner = true
+material = SubResource("Paint_flair")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
-[node name="Camera" type="Camera3D" parent="."]
-unique_name_in_owner = true
-physics_interpolation_mode = 2
-current = true
-fov = 50.0
-far = 16000.0
-
-[node name="Shell" type="CanvasLayer" parent="."]
+[node name="Shell" type="CanvasLayer" parent="." unique_id=194516149]
 layer = 2
 
-[node name="Upper" type="Label" parent="Shell"]
+[node name="Drawn" type="Control" parent="Shell"]
 unique_name_in_owner = true
-auto_translate_mode = 2
-text = "Black Skies"
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
-[node name="Lower" type="Label" parent="Shell"]
+[node name="Falling" type="Control" parent="Shell/Drawn"]
 unique_name_in_owner = true
-auto_translate_mode = 2
-text = "White Sands"
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("5_star")
 
-[node name="Prompt" type="Label" parent="Shell"]
-unique_name_in_owner = true
-text = "Press any button to start"
-
-[node name="Notice" type="Label" parent="Shell"]
-unique_name_in_owner = true
-
-[node name="Menu" type="VBoxContainer" parent="Shell"]
-unique_name_in_owner = true
-alignment = 1
-
-[node name="Saves" type="PanelContainer" parent="Shell"]
+[node name="Sign" type="Control" parent="Shell"]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 160.0
-offset_top = 96.0
-offset_right = -160.0
-offset_bottom = -96.0
-theme_type_variation = &"Sheet"
+mouse_filter = 2
+script = ExtResource("23_chart")
+orbit_round = 328.0
+moons = false
+meridian = false
+orbit = false
+sign_field = Rect2(-0.86, -0.86, 1.72, 0.55)
+sign_cover = Rect2(-0.31, -1, 0.68, 1)
 
-[node name="Browser" parent="Shell/Saves" instance=ExtResource("22_browser")]
+[node name="Upper" type="Label" parent="Shell" unique_id=802566228]
 unique_name_in_owner = true
-layout_mode = 2
+auto_translate_mode = 2
+text = "Black Skies"
+
+[node name="Lower" type="Label" parent="Shell" unique_id=1598565926]
+unique_name_in_owner = true
+auto_translate_mode = 2
+text = "White Sands"
+
+[node name="Prompt" type="Label" parent="Shell" unique_id=1625256861]
+unique_name_in_owner = true
+theme_type_variation = &"Kicker"
+text = "Press any button to start"
+horizontal_alignment = 1
+uppercase = true
+
+[node name="Notice" type="Label" parent="Shell" unique_id=1238975233]
+unique_name_in_owner = true
+theme_type_variation = &"Note"
+horizontal_alignment = 1
+
+[node name="Menu" type="VBoxContainer" parent="Shell" unique_id=738836724]
+unique_name_in_owner = true
+theme_override_constants/separation = 10
+
+[node name="Saves" type="Control" parent="Shell" unique_id=1609610181]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Shade" type="Panel" parent="Shell/Saves"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Heading" type="Label" parent="Shell/Saves"]
+layout_mode = 0
+offset_left = 96.0
+offset_top = 56.0
+offset_right = 1824.0
+offset_bottom = 128.0
+theme_type_variation = &"Display"
+text = "Load Game"
+
+[node name="Rule" type="Control" parent="Shell/Saves"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 96.0
+offset_top = 114.0
+offset_right = -96.0
+offset_bottom = 134.0
+mouse_filter = 2
+script = ExtResource("25_line")
+
+[node name="Browser" parent="Shell/Saves" unique_id=235238229 instance=ExtResource("22_browser")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 96.0
+offset_top = 160.0
+offset_right = -96.0
+offset_bottom = -48.0
 offers_back = true
 
-[node name="NewGame" parent="Shell" instance=ExtResource("3_origin")]
+[node name="NewGame" parent="Shell" unique_id=151706960 instance=ExtResource("3_origin")]
 unique_name_in_owner = true

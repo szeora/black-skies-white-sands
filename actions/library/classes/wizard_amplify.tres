@@ -1,45 +1,40 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://cpnvidraxg5d4"]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="2"]
+[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="2"]
+[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="3_0t2vl"]
 [ext_resource type="Resource" path="res://battle/elements/fire.tres" id="el_fire"]
+
+[sub_resource type="Resource" id="Dose_1"]
+script = ExtResource("2")
+element = ExtResource("el_fire")
 
 [sub_resource type="Resource" id="Dose_e1"]
 script = ExtResource("2")
 element = ExtResource("el_fire")
 stacks = 2
 
-[sub_resource type="Resource" id="Dose_1"]
-script = ExtResource("2")
-element = ExtResource("el_fire")
-stacks = 1
-
 [sub_resource type="Resource" id="Empowered"]
 script = ExtResource("1")
-display_name = "Amplify"
-blurb = "A class Skill. Placeholder numbers."
-target = 0
-cost = 1
-attribute = 2
-pose = 2
 rules = "Deals {damage} damage plus {driver} and adds 2 stacks to every element the target carries; on a target carrying none, lays {laid}."
 harm = 2
 might = 0.5
 doses = Array[ExtResource("2")]([SubResource("Dose_e1")])
 swells = 2
+display_name = "Amplify"
+blurb = "A class Skill. Placeholder numbers."
+attribute = 2
+pose = 2
 
 [resource]
 script = ExtResource("1")
-display_name = "Amplify"
-blurb = "A class Skill. Placeholder numbers."
-target = 0
-cost = 1
-attribute = 2
-pose = 2
 rules = "Deals {damage} damage plus {driver} and adds 1 stack to every element the target carries; on a target carrying none, lays {laid}."
 harm = 2
 might = 0.5
 doses = Array[ExtResource("2")]([SubResource("Dose_1")])
 swells = 1
+display_name = "Amplify"
+blurb = "A class Skill. Placeholder numbers."
+attribute = 2
+pose = 2
 empowered = SubResource("Empowered")
-empower_cost = 1

@@ -1,22 +1,30 @@
 extends CanvasLayer
 
-# The pause menu, after Elden Ring's: pause opens an overlay over the world, which goes on
-# running (the party held still, `shown`), dark at both sides: the pages listed down the left,
-# then quitting to the title or the desktop, and the marching party down the right, with the
-# corner map and the Sora standing over it (WorldHud). A docked page (Party, Inventory, Journal)
-# takes the overlay's left side in place of the list, the world running on; only its right
-# panel, opened from it, pauses the game and covers the right side (`covered`), where the map and
-# the Sora step aside. The Map and System pages cover the screen whole and pause it; the map key
-# opens the Map from anywhere and closes it again. Back steps out one layer at a time; pause closes
-# it all from anywhere. The settings window opens over any of it. The quick save and quick load
-# keys answer here too, the menu open or not, and a line at the top says what they did.
+# The pause menu, after Elden Ring's: pause opens an overlay over the world, whose air goes on
+# moving (its tide, its wind, everyone's idling) while the party and every pack are held still
+# (`shown`, which the overworld answers), dark at both sides: the pages listed down the left,
+# then quitting to the title or the desktop, and the marching party in the middle of the right,
+# under its name and level, the Sora it carries at its foot (the one place the Sora is shown
+# outside a shop; Roberto, October 2026). The dark is drawn on: the night's chart
+# stands behind the list (SkyChart), whose journey is named above it (where the party stands,
+# who leads it, how far it has come), and a star rides the spine beside the list to the choice
+# in focus (Hairline). A docked page (Party, Inventory, Journal) takes the overlay's left side in
+# place of the list, the world running on; only its right panel, opened from it, pauses the game
+# and covers the right side. The Map and
+# System pages cover the screen whole and pause it; the map key opens the Map from anywhere and
+# closes it again. Behind the System page the night's chart stands cropped into the corner below
+# and right of everything on it (`%PageChart`), so the page's black is never empty; the Map has
+# the world's own picture. The rule under a page's name is as wide as what stands under it: a
+# docked page's column (MenuTab.column_wide()), a whole page's width between its margins. Back
+# steps out one layer at a time; pause closes it all from anywhere. The settings window opens
+# over any of it. The quick save and quick load keys answer here too, the menu open or not, and a
+# line at the top says what they did.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 signal shown(open: bool)
-signal covered(on: bool)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -26,8 +34,11 @@ const HOME_PAGE: StringName = &"system"
 const MAP_PAGE: StringName = &"map"
 const TOAST_TIME: float = 2.0
 const CHOICE_SIZE: Vector2 = Vector2(320.0, 56.0)
-const MEMBER_FACE: float = 48.0
-const MEMBER_BAR: Vector2 = Vector2(180.0, 6.0)
+const MEMBER_FACE: float = 72.0
+const MEMBER_LINES: float = 212.0
+const MEMBER_GAP: int = 12
+const LINE_GAP: int = 3
+const COIN_SIDE: float = 18.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -46,6 +57,15 @@ const MEMBER_BAR: Vector2 = Vector2(180.0, 6.0)
 @onready var confirm: ConfirmBox = %Confirm
 @onready var toast: PanelContainer = %Toast
 @onready var toast_words: Label = %ToastWords
+@onready var masthead: VBoxContainer = %Journey
+@onready var place: Label = %Place
+@onready var dreamer: Label = %Dreamer
+@onready var standing: Label = %Standing
+@onready var spine: Hairline = %Spine
+@onready var chart: SkyChart = %Chart
+@onready var dock_rule: Hairline = %DockRule
+@onready var page_rule: Hairline = %PageRule
+@onready var page_chart: SkyChart = %PageChart
 
 var active: bool = false
 var layer_shown: Layer = Layer.CLOSED
@@ -99,8 +119,10 @@ func open_page(key: StringName) -> void:
 	overlay.hide()
 	page.show()
 	_hold(true)
-	covered.emit(true)
 	_show_tab(wanted.key)
+	page_chart.visible = wanted.key == HOME_PAGE
+	page_rule.size.x = root.size.x - page_rule.position.x * 2.0
+	page_rule.draw_in()
 	pass
 
 # Steps back one layer: from a panel to its page, from a page to the overlay.
@@ -126,7 +148,6 @@ func close() -> void:
 	settings_window.hide()
 	confirm.dismiss()
 	_hold(false)
-	covered.emit(false)
 	AudioManager.play_press(&"close")
 	shown.emit(false)
 	pass
@@ -182,6 +203,7 @@ func _ready() -> void:
 	var system: SystemTab = _find(&"system") as SystemTab
 	if system != null:
 		system.asked_world.connect(_on_world_asked)
+	choices.sort_children.connect(_lay_spine)
 	_build_choices()
 	pass
 
@@ -249,9 +271,13 @@ func _show_overlay() -> void:
 	choices.show()
 	summary.show()
 	dock_heading.hide()
+	dock_rule.hide()
+	masthead.show()
+	spine.show()
+	chart.show()
 	_hold(false)
-	covered.emit(false)
 	_build_summary()
+	_name_journey()
 	if _quit_title != null:
 		_quit_title.disabled = GameState.in_battle()
 	_name_keys(overlay_hint, &"ui_accept", tr("opens"))
@@ -260,10 +286,11 @@ func _show_overlay() -> void:
 		focused = _picks.get(_tabs.front().key, null)
 	if focused != null:
 		focused.grab_focus()
+	_arrive()
 	pass
 
 # Opens a docked page on the overlay's left, the world running on beside it; one that keeps its
-# panel up covers the right side from the start, the party list and the corner map stepping aside.
+# panel up covers the right side from the start, the party list stepping aside.
 func _open_dock(tab: MenuTab) -> void:
 	if layer_shown == Layer.PANEL and _current != null:
 		_current.close_panel()
@@ -271,17 +298,30 @@ func _open_dock(tab: MenuTab) -> void:
 	page.hide()
 	overlay.show()
 	choices.hide()
+	masthead.hide()
+	spine.hide()
+	chart.hide()
 	summary.visible = not tab.keeps_panel
 	_hold(false)
-	covered.emit(tab.keeps_panel)
 	for other: MenuTab in _tabs:
 		other.visible = other == tab
 	_current = tab
 	dock_heading.text = tab.title
 	dock_heading.show()
+	dock_rule.show()
+	dock_rule.draw_in()
 	_name_keys(overlay_hint, &"cancel", tr("goes back"))
 	tab.refresh(GameState.save_data)
 	tab.take_focus()
+	_span_dock_rule()
+	_span_dock_rule.call_deferred()
+	pass
+
+# Draws the rule under a docked page's name exactly as wide as the page's column, now and again
+# once the page it was just filled has been laid out.
+func _span_dock_rule() -> void:
+	if _current != null and docking() and _current.column_wide() > 0.0:
+		dock_rule.size.x = _current.column_wide()
 	pass
 
 # A docked page asking for its right panel, or to close it.
@@ -297,7 +337,6 @@ func _on_panel_wanted(wanted: bool, tab: MenuTab) -> void:
 	layer_shown = Layer.PANEL
 	summary.hide()
 	_hold(true)
-	covered.emit(true)
 	AudioManager.play_press(&"open")
 	tab.open_panel()
 	pass
@@ -308,7 +347,6 @@ func _close_panel() -> void:
 	var keeps: bool = _current != null and _current.keeps_panel
 	summary.visible = not keeps
 	_hold(false)
-	covered.emit(keeps)
 	_build_summary()
 	if _current != null:
 		_current.close_panel()
@@ -347,6 +385,7 @@ func _build_choices() -> void:
 		pick.focus_mode = Control.FOCUS_ALL
 		pick.custom_minimum_size = CHOICE_SIZE
 		pick.pressed.connect(open_page.bind(tab.key))
+		pick.focus_entered.connect(_ride_spine.bind(pick))
 		choices.add_child(pick)
 		_picks[tab.key] = pick
 	_quit_title = _choice(tr("Quit to Title"), _ask_quit.bind(true))
@@ -362,8 +401,51 @@ func _choice(words: String, hit: Callable) -> Button:
 	pick.focus_mode = Control.FOCUS_ALL
 	pick.custom_minimum_size = CHOICE_SIZE
 	pick.pressed.connect(hit)
+	pick.focus_entered.connect(_ride_spine.bind(pick))
 	choices.add_child(pick)
 	return pick
+
+# Stands the spine beside the list, from its first choice down to its last, and its star at the
+# choice in focus, whenever the list is laid out.
+func _lay_spine() -> void:
+	if choices.get_child_count() == 0:
+		return
+	var first: Control = choices.get_child(0) as Control
+	var last: Control = choices.get_child(choices.get_child_count() - 1) as Control
+	spine.position.y = choices.position.y + first.position.y
+	spine.size.y = last.position.y + last.size.y - first.position.y
+	var held: Control = get_viewport().gui_get_focus_owner()
+	if held != null and held.get_parent() == choices:
+		_ride_spine(held)
+	pass
+
+# Sends the spine's star to a choice of the list.
+func _ride_spine(pick: Control) -> void:
+	spine.ride_to(choices.position.y + pick.position.y + pick.size.y * 0.5 - spine.position.y)
+	pass
+
+# Names the journey over the list: where the party stands, who leads it, and how far it has come
+# (its level, its difficulty and the time played).
+func _name_journey() -> void:
+	var run: SaveData = GameState.save_data
+	if run == null or run.leader() == null:
+		masthead.hide()
+		return
+	place.text = GameState.place_name()
+	place.visible = not place.text.is_empty()
+	dreamer.text = tr(run.leader().display_name)
+	standing.text = tr("Level %d    %s    %s") % [run.party_level(),
+			tr(SaveData.MODES[run.difficulty]), Widgets.time_played(run.play_time)]
+	pass
+
+# Brings the overlay in: the list's choices one after another, its spine drawing itself.
+func _arrive() -> void:
+	var parts: Array[Control] = [masthead]
+	for pick: Node in choices.get_children():
+		parts.append(pick as Control)
+	Widgets.arrive(parts)
+	spine.draw_in()
+	pass
 
 # Asks before quitting to the title or the desktop, saying how long ago the journey was last
 # saved, since quitting does not save it.
@@ -418,47 +500,84 @@ func _quick_load() -> void:
 	pass
 
 
-# Builds the overlay's right side: every marcher with their Life. The Sora and the map are the
-# world HUD's, standing over the menu.
+# Builds the overlay's right side, which stands in the middle of its height: "Party" where a
+# hairline sets out and the party's level where it ends, the row as wide as what stands under
+# it, then every marcher with their four pools, and the Sora the party carries.
 func _build_summary() -> void:
 	Widgets.clear(summary)
 	var run: SaveData = GameState.save_data
 	if run == null:
 		return
+	var head: HBoxContainer = HBoxContainer.new()
+	head.custom_minimum_size = Vector2(MEMBER_LINES + float(MEMBER_GAP) + MEMBER_FACE, 0.0)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_END
+	head.add_theme_constant_override(&"separation", MEMBER_GAP)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(_summary_word(tr("Party")))
+	var rule: Hairline = Hairline.new()
+	rule.start = Hairline.End.STAR
+	rule.finish = Hairline.End.TICK
+	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(rule)
+	head.add_child(_summary_word(tr("Level %d") % run.party_level()))
+	summary.add_child(head)
+	rule.draw_in()
 	for one: Character in run.party():
 		summary.add_child(_member(one))
+	var purse: HBoxContainer = HBoxContainer.new()
+	purse.name = "Purse"
+	purse.alignment = BoxContainer.ALIGNMENT_END
+	purse.add_theme_constant_override(&"separation", MEMBER_GAP)
+	purse.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	purse.add_child(Badge.of(Palette.SORA, COIN_SIDE))
+	var held: Label = Widgets.text_in(tr("%d Sora") % run.inventory.currency, &"Strong")
+	held.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	purse.add_child(held)
+	summary.add_child(purse)
 	pass
 
-# One right-aligned line of the overlay's summary, in one of the theme's styles.
-func _summary_line(text: String, style: StringName) -> Label:
-	var line: Label = Widgets.text_in(text, style)
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	return line
+# One small word of the overlay's summary, in capitals, already in the player's language.
+func _summary_word(text: String) -> Label:
+	var word: Label = Widgets.text_in(text, &"Kicker")
+	word.uppercase = true
+	word.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return word
 
-# One marcher on the overlay: their name and Life over a bar, beside their portrait.
+# One marcher on the overlay, as their card reads in a fight: their name, then their four pools
+# a line each (PoolLine) — Life as it was left, Guard and Power whole, as every fight finds them,
+# and Essence as it was left — beside their portrait.
 func _member(one: Character) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
-	row.add_theme_constant_override(&"separation", 10)
+	row.add_theme_constant_override(&"separation", MEMBER_GAP)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var words: VBoxContainer = VBoxContainer.new()
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	var whole: int = one.vitals().life
-	words.add_child(_summary_line("%s   %d / %d" % [tr(one.display_name), one.life(), whole],
-			&"Strong"))
-	var bar: ProgressBar = ProgressBar.new()
-	bar.custom_minimum_size = MEMBER_BAR
-	bar.size_flags_horizontal = Control.SIZE_SHRINK_END
-	bar.show_percentage = false
-	bar.max_value = maxi(whole, 1)
-	bar.value = one.life()
-	words.add_child(bar)
-	row.add_child(words)
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.custom_minimum_size = Vector2(MEMBER_LINES, 0.0)
+	lines.add_theme_constant_override(&"separation", LINE_GAP)
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var called: Label = Widgets.text_in(tr(one.display_name), &"Strong")
+	called.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lines.add_child(called)
+	var whole: Vitals = one.vitals()
+	var held: Dictionary[Vitals.Pool, Vector2i] = {
+		Vitals.Pool.LIFE: Vector2i(whole.life, one.life()),
+		Vitals.Pool.GUARD: Vector2i(whole.guard, whole.guard),
+		Vitals.Pool.POWER: Vector2i(whole.power, whole.power),
+		Vitals.Pool.ESSENCE: Vector2i(whole.essence, one.essence()),
+	}
+	for pool: Vitals.Pool in PartyCards.POOLS:
+		var line: PoolLine = PoolLine.of(pool)
+		lines.add_child(line)
+		line.show_count(held[pool].x, held[pool].y)
+	row.add_child(lines)
 	var face: TextureRect = TextureRect.new()
 	face.texture = one.portrait_image()
 	face.custom_minimum_size = Vector2.ONE * MEMBER_FACE
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(face)
 	return row
 

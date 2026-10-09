@@ -82,7 +82,7 @@ func _check_sheets() -> void:
 	_expect(calls.size() == 24, "every race has one of each class")
 	_expect(lowest >= 1, "every attribute on the roster is at least 1 (lowest %d)" % lowest)
 	var veyrath: Character = Character.template(&"veyrath").copied()
-	_expect(_line(veyrath).ends_with("STR 7  DEX 3  INT 1  PSY 1  L37 G3 P4 S4 I3"),
+	_expect(_line(veyrath).ends_with("STR 7  DEX 3  INT 1  PSY 1  L37 G2 P4 S4 I3"),
 			"Veyrath the Drake Warrior Barbarian derives by hand: %s" % _line(veyrath))
 	var wyn: Character = Character.template(&"wyn").copied()
 	_expect(_line(wyn).ends_with("STR 3  DEX 1  INT 1  PSY 7  L33 G1 P4 S7 I1"),
@@ -123,8 +123,8 @@ func _check_origin() -> void:
 	print(_line(made))
 	_expect(made.immortal() and made.cognomen == "Vanquisher of the Night",
 			"the Dreamer is immortal and titled")
-	_expect(made.attributes().dexterity == 7 and made.vitals().guard == 7
-			and made.vitals().power == 5, "a Rogue Thief Dreamer has Dexterity 7, Guard 7% and "
+	_expect(made.attributes().dexterity == 7 and made.vitals().guard == 4
+			and made.vitals().power == 5, "a Rogue Thief Dreamer has Dexterity 7, 4 Guard and "
 			+ "5 Power")
 	var life: int = made.vitals().life
 	made.wear(Item.of(RING, 2))
@@ -153,7 +153,10 @@ func _check_save() -> void:
 	run.wear_ring(sharona, run.inventory.fitting(Article.Slot.RING)[0])
 	sharona.rings[0].tier = 3
 	var naeve: Character = run.member(&"naeve")
+	var naeve_star: Color = naeve.star_tint()
 	naeve.reborn(kinds[2], GameState.archetypes(kinds[2])[5])
+	var chief_star: Color = run.leader().star_tint()
+	run.leader().reborn(kinds[0], oracle)
 	run.enlist(run.member(&"ur"), false)
 	run.play_time = 125.5
 	run.set_flag(&"probe_door", 3)
@@ -178,12 +181,18 @@ func _check_save() -> void:
 	_expect(back.member(&"naeve").vocation.display_name == "Wizard"
 			and back.member(&"naeve").archetype().display_name == "Enchanter",
 			"a class chosen again at rebirth comes back")
+	_expect(back.member(&"naeve").starting_class() == Character.template(&"naeve").vocation
+			and back.member(&"naeve").star_tint() == naeve_star
+			and naeve_star != back.member(&"naeve").race.tint
+			and back.leader().vocation == kinds[0] and back.leader().starting_class() == kinds[3]
+			and back.leader().star_tint() == chief_star and back.leader().star_shines(),
+			"and the class each began as is kept through it, so their star keeps its tint")
 	_expect(is_equal_approx(back.play_time, 125.5) and back.journey == made.journey
 			and is_equal_approx(made.play_time, 125.5) and made.leader == "Aster",
 			"with the time played and its journey, which the list reads without loading it")
 	SaveManager.delete_journey(made.journey)
 	_expect(SaveManager.entries(made.journey).is_empty()
-			and not DirAccess.dir_exists_absolute(SaveManager.FOLDER.path_join(made.journey)),
+			and not DirAccess.dir_exists_absolute(SaveManager.saves_root.path_join(made.journey)),
 			"deleting a journey takes every save and the folder")
 	pass
 
@@ -295,7 +304,7 @@ func _check_backup() -> void:
 			"and the list reads the backup too: %s" % listed.place)
 	SaveManager.delete(path)
 	_expect(not AtomicFile.exists(path)
-			and not DirAccess.dir_exists_absolute(SaveManager.FOLDER.path_join(PROBE_JOURNEY)),
+			and not DirAccess.dir_exists_absolute(SaveManager.saves_root.path_join(PROBE_JOURNEY)),
 			"deleting the last save takes its backup and its journey's folder with it")
 	pass
 
@@ -399,7 +408,7 @@ func _check_stored_enums() -> void:
 # Writes a raw dictionary straight to the probe journey's one save, to plant an old-format save;
 # the save's path.
 func _write_save(raw: Dictionary) -> String:
-	var folder: String = SaveManager.FOLDER.path_join(PROBE_JOURNEY)
+	var folder: String = SaveManager.saves_root.path_join(PROBE_JOURNEY)
 	DirAccess.make_dir_recursive_absolute(folder)
 	var path: String = folder.path_join("save-1000.json")
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)

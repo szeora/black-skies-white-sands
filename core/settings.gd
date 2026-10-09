@@ -14,7 +14,7 @@ enum Overlap { NONE, SHARED, CONFLICT }
 
 # -------------------------------------------------------------------------------------------------
 
-const PATH: String = "user://settings.json"
+const FILE: String = "settings.json"
 
 const BUSES: Dictionary[StringName, StringName] = {
 	&"Master": &"master_volume",
@@ -24,6 +24,7 @@ const BUSES: Dictionary[StringName, StringName] = {
 
 const LANGUAGE_DEFAULT: String = "en"
 const RENDER_LEAST: float = 0.2
+const FINEST: Array[StringName] = [&"resolution", &"smoothing", &"filtering"]
 const NATIVE: float = 0.95
 const OLD_TOGGLES: Array[StringName] = [&"ambient_occlusion", &"bloom", &"haze", &"shadows",
 		&"brushwork", &"global_light", &"indirect_light", &"reflections"]
@@ -33,8 +34,8 @@ const VISIONS: Array[String] = ["Typical", "Protanopia (red-weak)", "Deuteranopi
 		"Tritanopia (blue-weak)"]
 const VISION_SHADER: String = "res://interface/colour_vision.gdshader"
 const VISION_LAYER: int = 128
-const SWITCHES: Array[StringName] = [&"screen_shake", &"map_turns", &"hit_stop", &"keep_running",
-		&"invert_turn", &"invert_tilt"]
+const SWITCHES: Array[StringName] = [&"screen_shake", &"hit_stop", &"keep_running", &"invert_turn",
+		&"invert_tilt", &"reduce_motion"]
 
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080),
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
@@ -50,8 +51,8 @@ const PAD_BUTTONS: Dictionary[int, String] = {
 	JOY_BUTTON_A: "Cross", JOY_BUTTON_B: "Circle", JOY_BUTTON_X: "Square", JOY_BUTTON_Y: "Triangle",
 	JOY_BUTTON_BACK: "Share", JOY_BUTTON_START: "Options", JOY_BUTTON_LEFT_STICK: "L3",
 	JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1",
-	JOY_BUTTON_DPAD_UP: "Pad up", JOY_BUTTON_DPAD_DOWN: "Pad down",
-	JOY_BUTTON_DPAD_LEFT: "Pad left", JOY_BUTTON_DPAD_RIGHT: "Pad right",
+	JOY_BUTTON_DPAD_UP: "Pad Up", JOY_BUTTON_DPAD_DOWN: "Pad Down",
+	JOY_BUTTON_DPAD_LEFT: "Pad Left", JOY_BUTTON_DPAD_RIGHT: "Pad Right",
 	JOY_BUTTON_TOUCHPAD: "Touchpad",
 }
 const PAD_AXES: Dictionary[int, String] = {
@@ -80,16 +81,16 @@ const USED_IN: Dictionary[StringName, int] = {
 }
 
 const NAMES: Dictionary[StringName, String] = {
-	&"move_up": "Walk up", &"move_down": "Walk down", &"move_left": "Walk left",
-	&"move_right": "Walk right", &"jump": "Jump", &"dash": "Dash, hold to run",
-	&"interact": "Interact", &"feature": "Mount or change shape", &"select": "Choose",
-	&"cancel": "Back", &"slot_1": "Battle: first entry", &"slot_2": "Battle: second entry",
-	&"slot_3": "Battle: third entry", &"slot_4": "Battle: fourth entry",
+	&"move_up": "Walk Up", &"move_down": "Walk Down", &"move_left": "Walk Left",
+	&"move_right": "Walk Right", &"jump": "Jump", &"dash": "Dash, Hold to Run",
+	&"interact": "Interact", &"feature": "Mount or Change Shape", &"select": "Choose",
+	&"cancel": "Back", &"slot_1": "Battle: First Entry", &"slot_2": "Battle: Second Entry",
+	&"slot_3": "Battle: Third Entry", &"slot_4": "Battle: Fourth Entry",
 	&"battle_cancel": "Battle: Cancel", &"battle_confirm": "Battle: Confirm",
 	&"empower": "Battle: Empower", &"end_turn": "Battle: End Turn", &"pause": "Pause",
-	&"map": "Map", &"quick_save": "Quick save", &"quick_load": "Quick load",
-	&"tab_left": "Previous pocket", &"tab_right": "Next pocket",
-	&"focus_left": "Previous ally or tab", &"focus_right": "Next ally or tab",
+	&"map": "Map", &"quick_save": "Quick Save", &"quick_load": "Quick Load",
+	&"tab_left": "Previous Pocket", &"tab_right": "Next Pocket",
+	&"focus_left": "Previous Ally or Tab", &"focus_right": "Next Ally or Tab",
 }
 
 # -------------------------------------------------------------------------------------------------
@@ -101,7 +102,6 @@ var sound_volume: float = 1.0
 var fullscreen: bool = false
 var window_size: Vector2i = Vector2i(1280, 720)
 var screen_shake: bool = true
-var map_turns: bool = true
 var camera_sensitivity: float = 1.0
 var colour_vision: Vision = Vision.TYPICAL
 var vision_strength: float = 1.0
@@ -109,6 +109,7 @@ var hit_stop: bool = true
 var keep_running: bool = false
 var invert_turn: bool = false
 var invert_tilt: bool = false
+var reduce_motion: bool = false
 
 var graphics: Dictionary[StringName, int] = Graphics.defaults(Graphics.Tier.LOW)
 var language: String = LANGUAGE_DEFAULT
@@ -117,6 +118,7 @@ var bindings: Dictionary[StringName, Dictionary] = {}
 var pad_active: bool = false
 
 var _vision: ColorRect = null
+var _full_quality: bool = false
 var _latched: Dictionary[StringName, bool] = {}
 var _asked: int = 0
 var _answers: Dictionary[StringName, bool] = {}
@@ -167,6 +169,7 @@ func set_switch(key: StringName, on: bool) -> void:
 	if not SWITCHES.has(key):
 		return
 	set(key, on)
+	Widgets.still = reduce_motion
 	save()
 	changed.emit()
 	pass
@@ -203,13 +206,6 @@ func set_fullscreen(on: bool) -> void:
 func set_window_size(size: Vector2i) -> void:
 	window_size = size
 	apply_display()
-	save()
-	changed.emit()
-	pass
-
-# Turns the corner map with the camera, or holds it still with north up, saves and announces it.
-func set_map_turns(on: bool) -> void:
-	map_turns = on
 	save()
 	changed.emit()
 	pass
@@ -271,7 +267,7 @@ func quality() -> int:
 	return Graphics.tier_of(graphics)
 
 # How far the dressing, the grass and the like are drawn, as a share of how far they are drawn
-# with Draw distance at High.
+# with Draw Distance at High.
 func draw_reach() -> float:
 	return Graphics.REACH[clampi(option(&"detail"), 0, Graphics.REACH.size() - 1)]
 
@@ -306,28 +302,40 @@ func apply_pacing() -> void:
 	Engine.max_fps = Graphics.CAPS[clampi(option(&"frame_cap"), 0, Graphics.CAPS.size() - 1)]
 	pass
 
-# Draws the 3D at the chosen number of lines whatever the screen (Render resolution, never more
+# Draws the 3D at the screen's own resolution, smoothed and filtered the finest the options go
+# (`FINEST`), whatever the player chose, for as long as a screen that costs little and is looked
+# at closely holds it so (the title; Roberto, October 2026), and at the player's own choice
+# again once it lets go. The choice itself is never changed. Ultra's own column is not it:
+# Ultra draws 1296 lines and scales them up, which any taller screen shows.
+func hold_full_quality(on: bool) -> void:
+	_full_quality = on
+	fit_render_scale()
+	pass
+
+# Draws the 3D at the chosen number of lines whatever the screen (Render Resolution, never more
 # than the screen has), scaled up to it the chosen way (Upscaling), so a Retina or 4K display
 # costs what a 1080p one does; the interface keeps the screen's full resolution. A picture drawn
 # at the screen's own lines, or nearly, is not scaled at all. Edges are smoothed the way the
-# player chose (`Graphics.Smoothing`), and textures filtered as sharply as they asked. Nothing
-# here works over time: temporal antialiasing and the temporal upscalers treat every star as
-# noise while the camera turns, so the sky empties and slowly fills again when it stops.
+# player chose (`Graphics.Smoothing`), and textures filtered as sharply as they asked; all of it
+# at its finest while a screen holds full quality (`hold_full_quality()`). Nothing here works
+# over time: temporal antialiasing and the temporal upscalers treat every star as noise while
+# the camera turns, so the sky empties and slowly fills again when it stops.
 func fit_render_scale() -> void:
 	var view: Viewport = get_viewport()
 	var tall: float = maxf(float(view.get_texture().get_size().y), 1.0)
-	var lines: float = float(Graphics.LINES[clampi(option(&"resolution"), 0,
+	var lines: float = float(Graphics.LINES[clampi(_option_now(&"resolution"), 0,
 			Graphics.LINES.size() - 1)])
 	var scale: float = clampf(lines / tall, RENDER_LEAST, 1.0) if lines > 0.0 else 1.0
 	view.scaling_3d_scale = scale
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	if scale < NATIVE:
-		match option(&"upscaling"):
+		match _option_now(&"upscaling"):
 			Graphics.Upscaling.FSR:
 				view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 			Graphics.Upscaling.METALFX:
 				view.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL
-	view.anisotropic_filtering_level = option(&"filtering") as Viewport.AnisotropicFiltering
+	view.anisotropic_filtering_level = _option_now(&"filtering") \
+			as Viewport.AnisotropicFiltering
 	smooth(view)
 	pass
 
@@ -336,7 +344,7 @@ func smooth(view: Viewport) -> void:
 	view.use_taa = false
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	view.msaa_3d = Viewport.MSAA_DISABLED
-	match option(&"smoothing"):
+	match _option_now(&"smoothing"):
 		Graphics.Smoothing.FXAA:
 			view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 		Graphics.Smoothing.SMAA:
@@ -349,6 +357,14 @@ func smooth(view: Viewport) -> void:
 			view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
 			view.msaa_3d = Viewport.MSAA_2X
 	pass
+
+# What one graphics option stands at for drawing now: the player's choice, or the last and
+# finest it offers while a screen holds full quality (the screen's own lines, both smoothings
+# together, the sharpest filtering).
+func _option_now(key: StringName) -> int:
+	if _full_quality and FINEST.has(key):
+		return Graphics.offered(key).size() - 1
+	return option(key)
 
 # =================================================================================================
 # BINDINGS
@@ -528,7 +544,7 @@ func _lay_vision() -> void:
 # Writes every setting to user://settings.json, by way of AtomicFile so a crash mid-write never
 # loses them.
 func save() -> void:
-	AtomicFile.write_text(PATH, JSON.stringify({
+	AtomicFile.write_text(UserData.path(FILE), JSON.stringify({
 		"master_volume": master_volume,
 		"music_volume": music_volume,
 		"sound_volume": sound_volume,
@@ -536,7 +552,6 @@ func save() -> void:
 		"window_width": window_size.x,
 		"window_height": window_size.y,
 		"screen_shake": screen_shake,
-		"map_turns": map_turns,
 		"camera_sensitivity": camera_sensitivity,
 		"colour_vision": colour_vision,
 		"vision_strength": vision_strength,
@@ -544,6 +559,7 @@ func save() -> void:
 		"keep_running": keep_running,
 		"invert_turn": invert_turn,
 		"invert_tilt": invert_tilt,
+		"reduce_motion": reduce_motion,
 		"graphics": graphics,
 		"language": language,
 		"bindings": bindings,
@@ -553,7 +569,7 @@ func save() -> void:
 # Reads the settings file over the defaults, clamping what it finds; the backup its last write
 # kept stands in when the file will not parse.
 func _read() -> void:
-	var kept: Dictionary = AtomicFile.read_dictionary(PATH)
+	var kept: Dictionary = AtomicFile.read_dictionary(UserData.path(FILE))
 	if kept.is_empty():
 		return
 	master_volume = clampf(float(kept.get("master_volume", master_volume)), 0.0, 1.0)
@@ -563,14 +579,15 @@ func _read() -> void:
 	window_size = Vector2i(int(kept.get("window_width", window_size.x)),
 			int(kept.get("window_height", window_size.y)))
 	screen_shake = bool(kept.get("screen_shake", screen_shake))
-	map_turns = bool(kept.get("map_turns", map_turns))
 	camera_sensitivity = clampf(float(kept.get("camera_sensitivity", camera_sensitivity)),
 			SENSITIVITY_LEAST, SENSITIVITY_MOST)
 	colour_vision = clampi(int(kept.get("colour_vision", colour_vision)), 0,
 			Vision.size() - 1) as Vision
 	vision_strength = clampf(float(kept.get("vision_strength", vision_strength)), 0.0, 1.0)
-	for key: StringName in [&"hit_stop", &"keep_running", &"invert_turn", &"invert_tilt"]:
+	for key: StringName in [&"hit_stop", &"keep_running", &"invert_turn", &"invert_tilt",
+			&"reduce_motion"]:
 		set(key, bool(kept.get(String(key), get(key))))
+	Widgets.still = reduce_motion
 	_read_graphics(kept)
 	language = str(kept.get("language", LANGUAGE_DEFAULT))
 	if not languages().has(language):

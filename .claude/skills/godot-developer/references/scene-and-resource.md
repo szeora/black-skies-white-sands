@@ -130,6 +130,10 @@ after_order = NodePath("../Busy")
 - **Godot's template generator reads `tr()` calls and scene text only**, not constants of display
   text or a custom resource's string fields; a project with either needs its own extractor, or its
   text never reaches the translator.
+- **Check a wording rule where all the text already is.** The tool that writes the string table
+  holds every line a player reads, so it can also print the short ones that break a house rule
+  on case (names in title case, sentences not), with a list of the lines that are sentences
+  after all. A rule on wording kept only in a guide drifts with the next heading written.
 - **Check with pseudolocalization**
   (`internationalization/pseudolocalization/use_pseudolocalization`): every string that passes
   through a translation shows accented and bracketed, so a screenshot shows at a glance what
@@ -171,6 +175,49 @@ after_order = NodePath("../Busy")
   text: a list whose cards grow jumps whenever its text changes (a form toggled, a page turned).
   Set the words at the largest of a few sizes whose content height fits (`[font_size=n]` in
   BBCode keeps it out of theme overrides), refitting when the width changes.
+- **A `custom_minimum_size` is a floor, never a ceiling**: a PanelContainer or a box of labels
+  still grows with what is put in it, so a card "of a fixed size" is deformed the day its content
+  is longer (more icons, a larger pool). To make the size hold, stand the content in a plain
+  `Control` child, which asks its parent for nothing, with `clip_contents` on; and give every row
+  that can run long a container of its own that reports a capped minimum width
+  (`_get_minimum_size()` returning the lesser of what it holds and its room), lays its children
+  out on `NOTIFICATION_SORT_CHILDREN`, and hides what does not fit behind a count. Hiding a child
+  inside the sort is stable so long as the fit is worked out from every child, shown or hidden.
+  Fit in steps before hiding anything: smaller icons, then a shorter form, then the count. Pin
+  it with a probe that loads the worst case and checks the size did not change.
+- **A `Label` is never lower than its face's line**, so a row that must stay a few pixels high
+  (a pool's line of pips with its figure, sixteen pixels, four of them in a fixed card) cannot
+  hold one. Draw the figure with `draw_string()` from `_draw()` and report the row's own height
+  from `_get_minimum_size()`; the font and its size still come from the theme.
+- **Set a name to a width, not a size.** A second line under a name (a cognomen, the name of an
+  item beside its picture) reads as one block with it when it is drawn at whatever size makes it
+  as wide as asked, between a least and a most size: work the size out from the string's width
+  at the largest size, draw it, and keep the height of the largest size so nothing around it
+  moves. Refit it when its room is laid out, since the first paint comes before any size.
+- **A widget that draws itself takes its inks from the Theme too.** `Theme.set_color()` (and
+  the other setters) accept any type name, so the theme generator can declare
+  `Hairline.line` or `SkyChart.star` beside the built-in types, and the widget asks for them
+  with `get_theme_color(&"line", &"Hairline")`: it then turns over with a sub-theme exactly as
+  the built-in controls do, and no colour lives in the widget.
+- **Depth without a gradient: a hard offset copy.** A `StyleBoxFlat` with `shadow_size = 1` and
+  a `shadow_offset` of a few pixels draws a second, flat plate behind the first (in
+  `shadow_color`), with a hard edge, and it follows `skew`. On the focus plate it lifts the one
+  thing selected off its ground. A model gets the same from a `TextureRect` showing its
+  SubViewport's texture a second time, a little to one side, through a `canvas_item` shader that
+  writes one flat colour wherever the picture's alpha is.
+- **One script, several drawn layers.** A plain `Control` can be drawn on through its `draw`
+  signal (`layer.draw.connect(_draw_layer)`, then `layer.draw_arc(...)` inside it), so a widget
+  can keep what turns or slides on a child it moves by `rotation` and `pivot_offset` and never
+  redraws, and redraw only the small part that changes.
+- **A turned label has to say how large it is turned.** A `Label` with `rotation` set still
+  reports its level size, so a container lays it out wrong. Draw the text in a small Control
+  with `draw_set_transform(origin, -PI / 2)` and return the string's size with x and y swapped
+  from `_get_minimum_size()`.
+- **Give anything that draws itself a share from 0 to 1 and one switch to skip it.** A rule
+  that draws from its start, a figure that draws stroke by stroke and a list that arrives row by
+  row all read one float inside `_draw()` (or one tween on `modulate`), set by a tween that a
+  single static flag turns into "whole at once". That flag is the Reduce Motion setting and the
+  probes' instant mode at the same time, and nothing ever waits on a reveal.
 - **Measure what the camera or layout can afford before raising text sizes.** Text drawn on a
   panel the camera fits into a fixed share of the screen gets no larger on screen when its font
   grows; the panel grows and is drawn smaller. Find the panel's limit (the probe that frames it)

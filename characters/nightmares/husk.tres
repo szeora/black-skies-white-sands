@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://c2lu0rrq1l2k7" path="res://characters/nightmare.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://bsdoy81iqefeq" path="res://assets/textures/placeholder/face_husk.png" id="2"]
 [ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3"]
-[ext_resource type="Resource" path="res://actions/library/nightmares/husk_bleeding_crunch.tres" id="4"]
+[ext_resource type="Resource" uid="uid://tlmj1s15r3e8" path="res://actions/library/nightmares/husk_bleeding_crunch.tres" id="4"]
 [ext_resource type="Resource" path="res://actions/library/nightmares/husk_ravage.tres" id="5"]
 [ext_resource type="Script" uid="uid://36irjebtxhvw" path="res://characters/conditions/condition.gd" id="5_tf2t3"]
 [ext_resource type="Resource" path="res://actions/library/nightmares/husk_snap.tres" id="6"]
@@ -24,8 +24,8 @@ display_name = "Husk"
 blurb = "Placeholder: a hollow thing that bites and bleeds its prey."
 tint = Color(0.72, 0.3, 0.32, 1)
 portrait = ExtResource("2")
-power = 3
 life = 48
+power = 3
 essence = 2
 scores = SubResource("Sub_1")
 poise = 2

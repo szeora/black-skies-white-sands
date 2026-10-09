@@ -17,6 +17,7 @@ const DIM: Color = Color(0.5, 0.5, 0.56)
 
 @onready var avatar: Avatar = %Avatar
 @onready var camera: Camera3D = %Camera
+@onready var view: SubViewport = %View
 
 var sitting: Character = null
 
@@ -31,6 +32,11 @@ func seat(one: Character) -> void:
 	avatar.rotation.y = PI + deg_to_rad(turn)
 	camera.position = Vector3(0.0, height, distance)
 	pass
+
+# The bust as it is drawn, for whatever shows its shape a second time (the flat copy a figure
+# stands in front of).
+func picture() -> ViewportTexture:
+	return view.get_texture()
 
 # Brightens the bust while its Character is talking and dims it while they are not.
 func speak(on: bool) -> void:

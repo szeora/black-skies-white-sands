@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://interface/world/hud.gd" id="1_trail"]
-[ext_resource type="Script" path="res://interface/world/map.gd" id="2_chart"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1_trail")
@@ -13,41 +13,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Purse" type="HBoxContainer" parent="Root"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -284.0
-offset_top = -72.0
-offset_right = -40.0
-offset_bottom = -32.0
-grow_horizontal = 0
-grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/separation = 10
-alignment = 2
-
-[node name="Map" type="Control" parent="Root"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -284.0
-offset_top = 24.0
-offset_right = -24.0
-offset_bottom = 284.0
-mouse_filter = 2
-script = ExtResource("2_chart")
-follow = true
-circular = true
-naming = false
-
-[node name="Cue" type="PanelContainer" parent="Root"]
+[node name="Cue" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 7
@@ -55,12 +21,13 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -120.0
+offset_top = -128.0
 offset_bottom = -72.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_type_variation = &"Prompt"
+theme_override_constants/separation = 2
+alignment = 2
 
 [node name="CueRow" type="HBoxContainer" parent="Root/Cue"]
 unique_name_in_owner = true
@@ -69,16 +36,52 @@ mouse_filter = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Notices" type="VBoxContainer" parent="Root"]
+[node name="CueRule" type="Control" parent="Root/Cue"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_line")
+over_world = true
+
+[node name="Taken" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 48.0
 offset_top = -520.0
-offset_right = 520.0
+offset_right = 48.0
 offset_bottom = -48.0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 alignment = 2
+
+[node name="TakenHead" type="HBoxContainer" parent="Root/Taken"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Word" type="Label" parent="Root/Taken/TakenHead"]
+layout_mode = 2
+theme_type_variation = &"WorldKicker"
+text = "Taken"
+uppercase = true
+
+[node name="Rule" type="Control" parent="Root/Taken/TakenHead"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("3_line")
+start = 3
+over_world = true
+
+[node name="Notices" type="VBoxContainer" parent="Root/Taken"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6

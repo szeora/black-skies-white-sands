@@ -11,6 +11,11 @@ extends Resource
 # creature or a shape, the Character's own takes its place once they have one (`mount`,
 # `companion`, `summon`, `shape`: Elinor's lioness, Aeron's griffin). Armament and armor come
 # with the Character as their outfit, which is only a name today.
+#
+# Each has a star of their own in the sky's chart (SkyChart): the colour of their race's stars
+# with a tint of the class they began as (`starting_vocation`), which a rebirth never changes;
+# and a constellation of their own, cast from their key (`sign_key()`: the id of anyone with a
+# template, the name the player gave for the Dreamer, so every Dreamer has their own).
 
 # =================================================================================================
 # ELEMENTS
@@ -24,6 +29,7 @@ const RING_SLOTS: int = 5
 const BASE_SCORE: int = 1
 const SCAR_LIMIT: int = 3
 const SECOND_PATH: int = 5
+const STAR_CLASS_SHARE: float = 0.25
 const DREAMER_COGNOMEN: String = "Vanquisher of the Night"
 const BLANK_FACE: Texture2D = preload("res://assets/textures/placeholder/face_ally.png")
 const DREAMER_TREE: String = "res://characters/traits/dreamer.tres"
@@ -53,6 +59,7 @@ const RESTING_ANYONE: Array[StringName] = [&"wait", &"squat"]
 
 @export var race: Race = null
 @export var vocation: Vocation = null
+@export var starting_vocation: Vocation = null
 @export var archetypes: Array[Archetype] = []
 @export var tree: TraitTree = null
 @export var traits: Array[Trait] = []
@@ -91,6 +98,7 @@ static func dreamer(called: String, kind: Vocation, path: Archetype, art: Textur
 	made.gender = chosen
 	made.race = born
 	made.vocation = kind
+	made.starting_vocation = kind
 	var paths: Array[Archetype] = []
 	paths.append(path)
 	made.archetypes = paths
@@ -130,6 +138,31 @@ func portrait_image() -> Texture2D:
 # The colour this Character is painted, from their class.
 func tint() -> Color:
 	return vocation.tint if vocation != null else Color(0.6, 0.6, 0.6)
+
+# The class they began as, whatever they have been reborn into since: the one kept on the day
+# they first changed it, and until then the one they have.
+func starting_class() -> Vocation:
+	return starting_vocation if starting_vocation != null else vocation
+
+# The colour of this Character's own star: their race's, with a tint of the class they began as.
+func star_tint() -> Color:
+	var born: Color = race.tint if race != null else Color.WHITE
+	var began: Vocation = starting_class()
+	return born.lerp(began.tint, STAR_CLASS_SHARE) if began != null else born
+
+# The key this Character's constellation is cast from: their id, the Dreamer's too whatever the
+# player names them, so the title, the new-game page and the Party page all show the one sign.
+func sign_key() -> StringName:
+	return id
+
+# Whether their constellation is turned about so that their own star stands on its left: the
+# Dreamer's (Roberto, October 2026: on the title its right is the moons' side, and busy enough).
+func sign_leads_left() -> bool:
+	return immortal()
+
+# Whether this Character's star shines, which their race decides (the Dreamer's does).
+func star_shines() -> bool:
+	return race != null and race.shines
 
 # The first archetype taken, which is the one shown on the sheet.
 func archetype() -> Archetype:
@@ -328,8 +361,10 @@ func level_up(raised: Attributes.Kind, pick: Trait = null, path: Archetype = nul
 	pass
 
 # The Tonic of Rebirth: back to level one with a class and an archetype chosen again, every
-# point, trait and second archetype given up, so the levels owed can be taken another way.
+# point, trait and second archetype given up, so the levels owed can be taken another way. The
+# class they began as is kept, for their star.
 func reborn(kind: Vocation, path: Archetype) -> void:
+	starting_vocation = starting_class()
 	if kind != null:
 		vocation = kind
 	var paths: Array[Archetype] = []

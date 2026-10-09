@@ -140,7 +140,7 @@ func _check_page(run: SaveData) -> void:
 	var intellect: Button = null
 	for child: Node in sheet.levels.find_children("*", "Button", true, false):
 		var pip: Button = child as Button
-		if pip.text.begins_with("Take level"):
+		if pip.text.begins_with("Take Level"):
 			take = pip
 		elif pip.text == "+1 Intellect":
 			intellect = pip
@@ -151,7 +151,7 @@ func _check_page(run: SaveData) -> void:
 	intellect.pressed.emit()
 	await _frames(2)
 	for child: Node in sheet.levels.find_children("*", "Button", true, false):
-		if (child as Button).text.begins_with("Take level"):
+		if (child as Button).text.begins_with("Take Level"):
 			take = child as Button
 	_expect(not take.disabled, "then it can be taken")
 	var vedomar: Character = run.member(&"vedomar")

@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://interface/battle/command_screen.gd" id="3_screen"]
 [ext_resource type="Script" path="res://interface/battle/turn_strip.gd" id="4_strip"]
 [ext_resource type="Script" path="res://interface/widgets/prompt_button.gd" id="5_prompt"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="6_line"]
+[ext_resource type="Script" path="res://interface/widgets/headline.gd" id="7_headline"]
 
 [sub_resource type="CanvasItemMaterial" id="Blend_premultiplied"]
 blend_mode = 4
@@ -19,7 +21,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Top" type="VBoxContainer" parent="Root"]
+[node name="Top" type="HBoxContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -27,37 +29,68 @@ anchor_right = 0.5
 offset_left = -700.0
 offset_top = 16.0
 offset_right = 700.0
-offset_bottom = 180.0
+offset_bottom = 160.0
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Round" type="VBoxContainer" parent="Root/Top"]
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = -12
+
+[node name="Caption" type="Label" parent="Root/Top/Round"]
+layout_mode = 2
+theme_type_variation = &"WorldKicker"
+text = "Round"
+horizontal_alignment = 2
+uppercase = true
+
+[node name="Number" type="Label" parent="Root/Top/Round"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"WorldNumeral"
+horizontal_alignment = 2
 
 [node name="Queue" type="HBoxContainer" parent="Root/Top"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 1
 script = ExtResource("4_strip")
 
-[node name="Round" type="Label" parent="Root/Top"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Round"
-horizontal_alignment = 1
-uppercase = true
-
-[node name="Hint" type="Label" parent="Root"]
+[node name="Hint" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 40.0
-offset_top = -64.0
-offset_right = 40.0
-offset_bottom = -24.0
-theme_type_variation = &"Hint"
+offset_left = 48.0
+offset_top = -96.0
+offset_right = 48.0
+offset_bottom = -40.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 2
+
+[node name="HintRow" type="HBoxContainer" parent="Root/Hint"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="HintRule" type="Control" parent="Root/Hint"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6_line")
+over_world = true
 
 [node name="Log" type="PanelContainer" parent="Root"]
 layout_mode = 1
@@ -75,6 +108,7 @@ theme_type_variation = &"Log"
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
 
 [node name="Lines" type="VBoxContainer" parent="Root/Log/Scroll"]
 unique_name_in_owner = true
@@ -111,7 +145,7 @@ mouse_filter = 2
 script = ExtResource("3_screen")
 board = NodePath("../../Board")
 
-[node name="Banner" type="Label" parent="Root"]
+[node name="Banner" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
 layout_mode = 1
@@ -119,12 +153,12 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -400.0
-offset_top = 184.0
+offset_top = 140.0
 offset_right = 400.0
-offset_bottom = 236.0
+offset_bottom = 200.0
+grow_horizontal = 2
 mouse_filter = 2
-theme_type_variation = &"Banner"
-horizontal_alignment = 1
+script = ExtResource("7_headline")
 
 [node name="Board" type="SubViewport" parent="."]
 unique_name_in_owner = true
@@ -199,6 +233,14 @@ layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"Command"
 script = ExtResource("5_prompt")
+
+[node name="TabRule" type="Control" parent="Board/Sheet"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("6_line")
+start = 2
 
 [node name="Glossary" type="VBoxContainer" parent="Board/Sheet"]
 unique_name_in_owner = true

@@ -84,7 +84,9 @@ fiction as display text.
   and omens all carry obvious placeholder names today.
 - **Saves live in journeys, after Baldur's Gate 3**: any number of them, one folder a journey
   (`user://saves/<journey>/<kind>-<unix ms>.json`, a picture beside each), versioned; settings
-  live in `user://settings.json`. The probes make journeys of their own and delete them.
+  live in `user://settings.json`. **They are Roberto's, and no test run touches them**: never
+  move, delete or rewrite anything under his user data folder, a leftover test journey
+  included; tell him and let him remove it (Load Game deletes a journey).
 - **The battle and the world each run standalone** from the editor, starting a fresh journey when
   none exists; the Tower stands in the world and a fresh journey starts inside it, so running the
   world runs the Tower. Keep it that way — it is how everything gets tested.
@@ -102,10 +104,58 @@ fiction as display text.
   `"$GODOT" --headless --path . --script res://interface/skin_maker.gd` after changing either
   (twice, with an import between, when it says it drew a mark anew). A screen picks a type
   variation and never overrides a colour, font, size or style box; the menus probe checks both.
+- **Over sky and sand the interface draws with what the world has, and nothing else** (the
+  `[Visual]` pass, October 2026; architecture §17, "The drawn layer"): the twin crescent moons, the
+  horizon, the Tower's axis and the four-pointed star, in line and flat tone — `SkyChart` behind a
+  page, `Hairline` where a box would stand, a hard slab under the one thing in focus. A mark that
+  draws itself reads its ink from the theme (`get_theme_color(&"line", &"Hairline")`, declared in
+  `SkinMaker._drawings()`), never from a constant of its own. **A moon is its crescent and
+  nothing else**, in the sky and in the interface: no dark part of a disc behind it (the moons
+  are the story's Gods), its shape two numbers shared by both (`crescent` and `hollow` in the sky
+  and the water, `Widgets.MOON_BITE` and `MOON_HOLLOW`). Not in the vocabulary: gradients on
+  surfaces and cut corners (Roberto refused both in-engine), corner brackets, rotated squares,
+  gold, glows (but for the two Roberto asked for: the moons' while the game loads, and
+  `WordGlow`, the soft light behind words that stand on the world itself), texture over
+  surfaces, and scales of ticks round a circle (they read as a compass). One large word or figure a page; everything that names something else is a
+  `Kicker`. A rule is exactly as wide as what stands under it, and a star of a constellation
+  never stands behind a model or on the chart's line.
+- **`tests/look.sh menus` shoots the interface** (`SHOT_SIZE=1920x1080`, `SHOT_LIST` to choose the
+  views, split by `;`: every pause page, other Characters' profiles, and the battle plain, loaded
+  and aiming); **`tests/look.sh screens`** shoots what stands outside the pause menu (the title,
+  its menu, the new-game page as it opens and with every answer changed, and the saves; the
+  System page's settings pockets; a fight's result; and, asked for `flow`, six frames of the
+  title half a second apart, or for `fall`, nine a quarter second apart from the press that
+  opens its menu, to judge what moves); **`tests/look.sh sky`** shoots the night sky alone,
+  views by yaw and pitch or toward the moons (`SHOT_DRIFT` for frames apart in time; judge it at
+  Low, `SHOT_TIER=0`, his default, as well as Ultra); and plain **`tests/look.sh`** shoots the
+  world from an eye to a point, or toward the moons (`SHOT_FOV` narrows the lens for them).
+  Shoot before and after any change to a look and judge the pictures; a layout check that passes
+  is not one. `SHOT_LIST=stars` walks every portrait and says which stars a model hides, with a
+  map of the sky the models leave open: run it when a model or a lingering pose changes, and set
+  the Party chart's `sign_field` and `sign_cover` from it.
+- **A blow is written into an outcome with `Outcome.strike()`, never appended to `blows`**: that
+  is where it meets its target's Guard (barriers, each taking three quarters off one blow and
+  spent by it), in the order the blows land. A probe may append a raw `Hit` to count a blow no
+  barrier touches.
 - **Player text goes through `tr()`** (the template, before it is filled) and the string table is
   regenerated with `python3 tests/strings.py` when text changes; architecture §17b has the rules.
+- **What names something is in title case, as a commit's title is** ("Motion and Control",
+  "Keep Running after a Dash", "Put On"): headings, settings, buttons, actions, prompts'
+  commands, names of things. What says something (a note, a status, a description) is a
+  sentence. `tests/strings.py` lists the short lines that break it. A section's heading is a
+  `SectionHead`, which keeps its own room over and under it.
 - **The probe suite lives in `tests/probes/`** and runs with `tests/run.sh` (every probe, or the
-  ones named); it registers each probe as the last autoload, runs it headless and restores
-  `project.godot` even on failure. Run it after every change that matters, and add or extend a probe
-  for every new system. One-off investigation probes stay temporary: write, run, then delete the
-  script, its `.uid` and the autoload line.
+  ones named), headless. Run it after every change that matters, and add or extend a probe for
+  every new system. One-off investigation probes stay temporary: write, run, then delete the
+  script and its `.uid`.
+- **A test run touches nothing of Roberto's and nothing of the project.** `tests/run.sh` and
+  `tests/look.sh` name the script to run in the environment (`BSWS_TEST_SCRIPT`), and the
+  `TestHook` autoload (`tests/hook.gd`, the last one, inert otherwise) adds it beside the game:
+  `project.godot` is never edited, so he can press Play in the editor while a run goes. Each run
+  keeps its saves and settings in a scratch folder of its own (`BSWS_USER_ROOT`, read by
+  `core/user_data.gd`), empty as a first launch finds it, so a probe or look that needs a save
+  writes one first; `SHOT_PLAYER=1` begins a look from a copy of his, and `SHOT_SIZE` (as
+  1600x900) is the run's window, which the hook sets (a size this screen cannot hold comes out
+  as large as it can: his 2550 by 1438 cannot be shot here). If the `TestHook` line is
+  ever missing from `project.godot` (the editor can drop it when it saves settings it loaded
+  before the line was there), the runners refuse to run: put the line back as the last autoload.

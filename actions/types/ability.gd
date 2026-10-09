@@ -2,7 +2,7 @@ class_name Ability
 extends Action
 
 # The one authored kind of Action: every Action and Skill in the game is one of these, told apart
-# by its data. It may strike (damage driven by an attribute, bent by the target's Guard), spend
+# by its data. It may strike (damage driven by an attribute, met by the target's Guard), spend
 # the target's stacks for more damage, mend a pool, lay stacks of one or more elements on an
 # enemy (which may burst, GAME.md, Elements), and cleanse a friend. Nothing it does is rolled
 # but its critical hits. Its rules text is whole sentences with the action's own numbers filled in
@@ -118,7 +118,8 @@ const EVERY: int = 9
 # the actor, against a target under half its Life, for the level of what it scales with and
 # against one who wears a harm when the actor preys on those, less what the actor's Miasma takes
 # and what a companion set on the actor takes off blows at anyone but its Hunter,
-# more on a Broken target, and the share of it the target's Guard ignores unless it pierces.
+# more on a Broken target. It has not met the target's Guard yet: it does when it is written into
+# an outcome (Outcome.strike()), unless it pierces.
 func damage_on(actor: Entity, mark: Entity, share: float = 1.0) -> Hit:
 	var sum: float = float(harm) + float(actor.score(attribute)) * might + float(actor.bonus())
 	var spent: int = _spendable(mark)
@@ -130,8 +131,10 @@ func damage_on(actor: Entity, mark: Entity, share: float = 1.0) -> Hit:
 		sum *= cull_scale
 	var raw: float = maxf(sum, 0.0) * _scaling(actor) * actor.prey_scale(mark) \
 			* actor.harm_factor() * actor.hounded(mark) * share
-	var made: Hit = Hit.upon(mark, actor, mark.guarded(raw, sweeping(), pierces), attribute)
+	var made: Hit = Hit.upon(mark, actor, mark.weathered(raw, sweeping()), attribute)
 	made.action = self
+	made.pierces = pierces
+	made.sweep = sweeping()
 	made.wear = poise_wear
 	made.chance = 1.0 if ambush and not _named_by(mark, actor) \
 			else clampf(crit + actor.keenness(), 0.0, 1.0)
@@ -327,7 +330,7 @@ func _land(actor: Entity, landed: Array[Entity], battle: Battle, made: Outcome) 
 		if actor.hostile(one):
 			if harm > 0:
 				for index: int in range(count):
-					made.blows.append(damage_on(actor, one))
+					made.strike(damage_on(actor, one))
 				_splash(actor, one, battle, made)
 			_lay(actor, one, made, _laid_on(one, count, gathered, battle))
 		else:
@@ -388,7 +391,7 @@ func _splash(actor: Entity, one: Entity, battle: Battle, made: Outcome) -> void:
 		return
 	for other: Entity in battle.formation.beside(one):
 		if other.alive() and actor.hostile(other):
-			made.blows.append(damage_on(actor, other, splash))
+			made.strike(damage_on(actor, other, splash))
 	pass
 
 # The attribute driving a blow or a mend, as the words after "plus": "half Intellect".
@@ -536,7 +539,7 @@ func _turn_back(actor: Entity, mirror: Entity, battle: Battle, made: Outcome) ->
 		var blow: Hit = damage_on(actor, actor, mirror.mirror())
 		blow.reflex = true
 		blow.remarks.append(tr("turned back"))
-		made.blows.append(blow)
+		made.strike(blow)
 	var none: Array[ElementDose] = []
 	var laying: Array[ElementDose] = _laid_on(actor, 1, none, battle)
 	if not laying.is_empty():

@@ -14,6 +14,7 @@ title = "Journal"
 docked = true
 
 [node name="Frame" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchor_bottom = 1.0
 offset_left = 96.0
@@ -32,8 +33,9 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="Note" type="Label" parent="Frame"]
+[node name="Standing" type="HBoxContainer" parent="Frame"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Strong"
+mouse_filter = 2
+theme_override_constants/separation = 40
 

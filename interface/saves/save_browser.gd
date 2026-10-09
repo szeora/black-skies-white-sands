@@ -2,9 +2,11 @@ class_name SaveBrowser
 extends Control
 
 # Every journey's saves, after Baldur's Gate 3's load screen: the journeys down the left, one for
-# each Dreamer begun from New Game, the one played last first; down the right the saves of the
-# journey in focus, newest first, each with the picture taken as it was made, how it was made,
-# where, at what level, after how long, and when. Pressing a save loads it, asking first over a
+# each Dreamer begun from New Game, the one played last first; down the right the journey in
+# focus named the way the pause overlay names the one in play (where it last stood, its Dreamer
+# in the name's own face, and its level, difficulty and time played), then its saves, newest
+# first, each with the picture taken as it was made, how it was made, where, at what level, after
+# how long, and when. Pressing a save loads it, asking first over a
 # run in play; the delete key deletes the save or the whole journey in focus, asking first. Where
 # the run may be saved (`saving`, the pause menu's System page), a new save heads the live
 # journey's list, made with the `picture` its host took before the menu showed.
@@ -36,7 +38,10 @@ const ENDED_NOTE: String = "This journey is over. Its saves no longer load."
 
 @onready var journey_rows: VBoxContainer = %JourneyRows
 @onready var save_rows: VBoxContainer = %SaveRows
-@onready var heading: Label = %Heading
+@onready var masthead: VBoxContainer = %Masthead
+@onready var place: Label = %Place
+@onready var leader_line: FitLine = %Leader
+@onready var standing: Label = %Standing
 @onready var note: Label = %Note
 @onready var load_key: PromptButton = %LoadKey
 @onready var delete_key: PromptButton = %DeleteKey
@@ -92,6 +97,8 @@ func _ready() -> void:
 	back_key.pressed.connect(func() -> void: backed.emit())
 	back_key.visible = offers_back
 	AudioManager.give_sound(back_key, &"back")
+	masthead.resized.connect(func() -> void:
+			leader_line.fit(leader_line.words, masthead.size.x))
 	pass
 
 # The delete key asks to delete the save or the journey in focus.
@@ -183,9 +190,7 @@ func _build_saves() -> void:
 	if not _journey.is_empty():
 		listed = SaveManager.entries(_journey)
 	var live: bool = saving and GameState.save_data != null and _journey == _live_journey()
-	var leader: String = listed[0].leader if not listed.is_empty() else (
-			GameState.save_data.leader().display_name if live else "")
-	heading.text = leader
+	_name_journey(listed[0] if not listed.is_empty() else null, live)
 	if live:
 		var fresh: Button = Button.new()
 		fresh.text = tr("New Save")
@@ -215,13 +220,31 @@ func _build_saves() -> void:
 		note.text = ""
 	pass
 
+# Names the open journey over its saves, as the pause overlay names the one in play: where its
+# newest save was made, its Dreamer as large as the column allows, and its level, difficulty and
+# time played; the live run's own when it has no save yet.
+func _name_journey(newest: SaveEntry, live: bool) -> void:
+	var run: SaveData = GameState.save_data
+	masthead.visible = newest != null or live
+	if not masthead.visible:
+		return
+	place.text = newest.place if newest != null else GameState.place_name()
+	place.visible = not place.text.is_empty()
+	leader_line.fit(newest.leader if newest != null else run.leader().display_name,
+			masthead.size.x)
+	standing.text = tr("Level %d    %s    %s") % [newest.level if newest != null
+			else run.party_level(), tr(SaveData.MODES[newest.difficulty if newest != null
+			else run.difficulty]), Widgets.time_played(newest.play_time if newest != null
+			else run.play_time)]
+	pass
+
 # One save's row: the picture taken as it was made, then how it was made and where, the level
 # and the time played, and when.
 func _save_row(entry: SaveEntry) -> Button:
 	var lines: PackedStringArray = [
 		"%s    %s" % [tr(SaveEntry.NAMES[entry.kind]), entry.place if not entry.place.is_empty()
 				else tr("Somewhere")],
-		tr("Level %d    %s") % [entry.level, _played(entry.play_time)],
+		tr("Level %d    %s") % [entry.level, Widgets.time_played(entry.play_time)],
 		_when(entry) if entry.readable else tr("This save could not be read"),
 	]
 	var row: Button = _row(lines, ROW_HIGH, SaveManager.picture_of(entry))
@@ -416,10 +439,3 @@ func _when(entry: SaveEntry) -> String:
 			floori(float(entry.saved_at) / 1000.0) + bias * 60)
 	return tr("%d %s %d, %02d:%02d") % [int(at["day"]), tr(MONTHS[int(at["month"]) - 1]),
 			int(at["year"]), int(at["hour"]), int(at["minute"])]
-
-# How long a journey had been played, in hours and minutes.
-func _played(seconds: float) -> String:
-	var minutes: int = floori(seconds / 60.0)
-	if minutes < 60:
-		return tr("%d min played") % minutes
-	return tr("%d h %02d min played") % [floori(minutes / 60.0), minutes % 60]

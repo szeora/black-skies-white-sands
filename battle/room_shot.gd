@@ -2,16 +2,19 @@ class_name RoomShot
 extends RefCounted
 
 # The shot over an acting ally's shoulder while their command screen is up, framed the way
-# Expedition 33 frames its menus: close behind the ally and to their right, the screen standing
-# just right of them, and every enemy in view. It is found by trying shots from the closest out —
-# nearer seats first, then steeper looks down, then turns to either side, then the screen a little
-# higher beside them (`RISES`), then a smaller screen — and taking the first in which the ally's
-# head is in frame on its left third (`SITTER_RIGHT`), so they stand at the bottom left, the
-# screen stands whole between the turn order and the party's cards (`ROOF`, `FLOOR`) and clear
-# of the ally, every enemy stands whole in frame under the turn order, plate
-# and intent included, and none of them falls under the screen or within `GAP` of it. A first
-# pass also asks that no other ally shows, out to `ALONE_BACK`; a second lets them. Everything is
-# in the battle stage's own space; the camera carries it into the world.
+# Expedition 33 frames its menus: close behind the ally and to their right, the ally standing
+# large at the bottom left of the frame, the screen just right of them, and every enemy in view.
+# It is found by trying shots from the closest out — nearer seats first, at each seat one with no
+# other ally in it before one that shows them (out to `ALONE_BACK`), then steeper looks down,
+# then turns to either side, then the screen higher and higher beside the ally (`RISES`: up to
+# three quarters of a metre, which is what lets a near, level seat keep the screen over the
+# party's cards), then a smaller screen — and taking the first in which the ally's head is in the
+# frame's lower left (left of `SITTER_RIGHT`, under `SITTER_ROOF`: Roberto, October 2026, after a
+# search that put being alone in the shot first turned the camera and slid the ally toward the
+# middle), the screen stands whole between the turn order and the party's cards (`ROOF`, `FLOOR`)
+# and clear of the ally, every enemy stands whole in frame under the turn order, plate and intent
+# included, and none of them falls under the screen or within `GAP` of it. Everything is in the
+# battle stage's own space; the camera carries it into the world.
 
 # =================================================================================================
 # ELEMENTS
@@ -20,16 +23,17 @@ extends RefCounted
 const BACKS: Array[float] = [4.0, 4.5, 5.0, 6.0, 8.0, 10.0, 13.0, 16.0, 20.0, 26.0]
 const LOOKS_DOWN: Array[float] = [8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0]
 const TURNS: Array[float] = [0.0, 6.0, -6.0, 12.0, 18.0, -12.0, 24.0, 30.0]
-const RISES: Array[float] = [0.0, 0.25]
+const RISES: Array[float] = [0.0, 0.25, 0.5, 0.75]
 const SCALES: Array[float] = [1.0, 0.9, 0.8]
 const ALONE_BACK: float = 8.0
 const ROOF: float = 0.17
-const FOE_ROOF: float = 0.15
+const FOE_ROOF: float = 0.125
 const FLOOR: float = 0.86
 const EDGE: float = 0.02
 const GAP: float = 12.0
 const SITTER_HALF: float = 0.35
-const SITTER_RIGHT: float = 0.33
+const SITTER_RIGHT: float = 0.25
+const SITTER_ROOF: float = 0.4
 const WAIST_SHARE: float = 0.5
 const CHEST_SHARE: float = 0.6
 const NEAREST: float = 0.25
@@ -85,12 +89,13 @@ func solve() -> bool:
 		_try(BACKS.back(), LOOKS_DOWN.back(), 0.0, false, true)
 	return fits
 
-# Tries every shot in order, closest first, and keeps the first that fits.
+# Tries every shot in order, closest first, at each seat alone before in company, and keeps the
+# first that fits.
 func _search() -> bool:
-	for alone: bool in [true, false]:
-		for back: float in BACKS:
+	for back: float in BACKS:
+		for alone: bool in [true, false]:
 			if alone and back > ALONE_BACK:
-				break
+				continue
 			for down: float in LOOKS_DOWN:
 				for turn: float in TURNS:
 					if _try(back, down, turn, alone):
@@ -114,7 +119,7 @@ func _try(back: float, down: float, turn: float, alone: bool, forced: bool = fal
 	_upward = _across.cross(_ahead)
 	var sitter: Rect2 = _upper_box(eye)
 	var top: Vector2 = _share(eye, here + Vector3.UP * stature)
-	var fine: bool = forced or (_inside(top, EDGE, ROOF, SITTER_RIGHT, 1.0 - EDGE))
+	var fine: bool = forced or (_inside(top, EDGE, SITTER_ROOF, SITTER_RIGHT, 1.0 - EDGE))
 	if fine and alone and not forced:
 		for chest: Vector3 in mates:
 			if _inside(_share(eye, chest), 0.0, 0.0, 1.0, 1.0):

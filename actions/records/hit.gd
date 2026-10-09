@@ -1,6 +1,13 @@
 class_name Hit
 extends RefCounted
 
+# One blow of an outcome: who it lands on, whose it is and which action's, what it deals (`raw`,
+# and `amount` once a critical is rolled), and what it wears off poise. A blow meets its target's
+# Guard when it is written into an outcome (Outcome.strike()), never before: a barrier still
+# standing by then takes its share of it and is spent when it lands (`barred`), unless the blow
+# is one that goes past Guard (`pierces`); a blow of an action aimed at a whole side (`sweep`)
+# is taken as such by whoever stands differently against one.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
@@ -18,6 +25,9 @@ var chance: float = 0.0
 var critical: bool = false
 var reflex: bool = false
 var fanged: bool = false
+var pierces: bool = false
+var sweep: bool = false
+var barred: bool = false
 var wear: int = 0
 var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
 var remarks: PackedStringArray = []
@@ -38,6 +48,13 @@ static func upon(whom: Entity, from: Entity, harm: int,
 	return made
 
 # -------------------------------------------------------------------------------------------------
+
+# A barrier of the target's takes its share of this blow, which will spend it when it lands.
+func bar(share: float) -> void:
+	barred = true
+	raw = roundi(float(raw) * (1.0 - clampf(share, 0.0, 1.0)))
+	amount = raw
+	pass
 
 # Whether this would put the target down, which it would not on one who endures a fall (Lucid)
 # or whose mount takes it (Mounted).

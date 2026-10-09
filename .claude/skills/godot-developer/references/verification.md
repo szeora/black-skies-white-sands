@@ -44,12 +44,18 @@ passes for months can fail the day the designer changes a toggle, and when it do
 a real bug it has uncovered (state kept between scenes), then pin the setting in the probe.
 **The headless audio driver never finishes a sound**: `AudioStreamPlayer.playing` stays true, so
 assert what was asked to play (a last-played field), never that something stopped.
-**A harness that sets the player's files aside keeps them where a restart cannot empty them**
-(beside the files, never under `/tmp`), and on starting puts a leftover copy back before it
-takes a new one: a run cut short by a crash otherwise loses the player's settings, and the next
-run backs up the probe's leftovers as if they were theirs. Better still, **a probe that only
-measures or shoots sets state without saving it** (assign the fields and call what applies
-them, not the setters that write the file), so there is nothing to put back.
+**A test run shares neither the player's files nor the project file.** A harness that set the
+player's saves aside and put them back failed twice over: two runs that overlapped put back each
+other's leftovers (a probe's journey turned up as the newest save on the designer's title), and
+anything the player saved while a run went was undone by the restore. And a probe registered by
+editing `project.godot` runs inside the game the designer starts from the open editor meanwhile.
+Give the game one place that says where the player's files are (a static `path()` every save and
+settings path goes through), have it take a scratch folder from an environment variable in
+debug builds, and add test scripts through a small permanent autoload that reads their path
+from another variable, does nothing without it and refuses to run one with no scratch folder
+named. The runner then only makes a `mktemp` folder and sets two variables: nothing to put
+back, runs may overlap, and a run cut short leaves nothing behind. Never clean a designer's
+user data folder yourself, a test's leftovers included: say what is there and let them.
 
 ```gdscript
 extends Node
@@ -126,23 +132,71 @@ shaders settle, then save. On macOS the file lands in
 
 Check anything anchored or font-measured at **two different window sizes**.
 
+**Wait out time as well as frames before a shot.** On a fast display forty-five frames pass
+before a half-second tween ends, and a line that draws itself was shot half drawn; await a timer
+as long as the longest reveal after the frames.
+
+**Where a 3D figure leaves room on a page can be measured.** A SubViewport's texture
+(`get_image()`) carries the figure's alpha: sample it on a grid in the window's coordinates,
+through every pose and model the page can show, and print the union as text (a digit a cell for
+how many cover it). A constellation's sky was set from that map in one go, after a strip beside
+the figure, chosen from one pose, failed: the other poses reached 60 to 304 px further in.
+
 **Shooting a scene through a temporary look probe**: register it as the last autoload in a copy
 step that restores `project.godot` on exit (a shell `trap`), run windowed with `--resolution`,
 have the probe drive the scene (change it, open a page, inject an `InputEventKey` to pass a
 "press any button"), save PNGs to a scratch folder named by an environment variable, then quit.
+An autoload that changes the scene straight from its `_ready()` logs "Parent node is busy
+adding/removing children": await one `process_frame` first. Shoot every view of an interface
+before changing its look, with one script kept in the repository, so "before" exists and
+"after" is the same frame.
 macOS has no `timeout`; `perl -e 'alarm shift; exec @ARGV' 240 "$GODOT" ...` is the watchdog.
 
 On macOS, `sips -Z 1600 shot.png --out small.png` shrinks a screenshot of several megabytes
 before it is read, and `qlmanage -t -s 1600 -o <dir> file.pdf` renders a PDF's first page to a
-PNG when no PDF tool is installed (a designer's reference sheet, say). Looking up a reference
-game on the web returns words, not pictures: image galleries come back empty and portfolio and
-blog hosts often refuse the fetch, so what is said about its look rests on memory and should be
-reported as such.
+PNG when no PDF tool is installed (a designer's reference sheet, say); it rasterises a generated
+SVG mark the same way, with no window, which is the quick check on a shape a tool has drawn.
+
+**Reference games can be looked at, not only read about.** A search returns words, but stills
+can be fetched: `curl` with a browser's User-Agent from interface libraries (Interface In Game),
+a game's own update pages and wikis, then opened with the image reader and measured (where
+things sit as shares of the screen, how large the largest word is beside the smallest). Keep the
+files in a scratch folder so a second pass need not fetch again, cap the collecting (a pass that
+only gathers returns nothing), and say of every claim whether it was seen in a still, read in
+an article or remembered. Motion cannot be seen in a still: say so.
+
+**Motion is judged from a strip of frames.** Have a look script save a frame every few frames
+through a transition (a page arriving, a line drawing itself), then tile the strip into one
+picture and read that: a page of `<img>` tags rendered off screen by a headless browser shell
+(`chrome-headless-shell --screenshot=sheet.png --window-size=1920,720 file://…/sheet.html`,
+installed into a scratch folder with `npx @puppeteer/browsers install chrome-headless-shell`)
+shows a dozen frames in one read, with no window opened.
 
 **Paint a shader term flat to see whether it reaches the screen.** A volcano's ash looked
 unapplied in every shot; setting its albedo to pure red times its share for one shot showed it
 was there all along, a 0.05 albedo under a bright moon tone-mapping to mid-grey. One flat-colour
 shot settles "is this term on" faster than any reading of the code.
+
+**Make sure two pictures show the same data before calling one of them wrong, and when a
+designer reports the same mismatch twice, remove its cause.** A designer's "this constellation
+is flipped from the one on the Party page" came from two different characters: shapes cast by
+one procedure from different keys share a structure, and so read as mirror images of each
+other. Shooting both views for the same character showed the code agreed with itself, and the
+report came back all the same, because the shots and the saves they looked at kept showing
+different characters. The cure was to make the thing one (a sign that no longer depends on the
+name), not to explain why two pictures differed.
+
+**A line too faint to be sure of is settled by numbers.** Print a column of pixels across the
+suspect row, then for each row the mean, along the row, of a pixel less the average of the two
+rows above and below it: a row that stands out alone is a line, a run of small values is the
+picture's own curve. That found a hairline's cause in one pass (a fade over three rows that
+brightened them) after several shots had only shown that something was there.
+
+**A layout that measures even can still look uneven.** The eye weighs a word by the bulk of its
+letters (its small capitals, its x-height), not by its tallest: two words set the same distance
+from a line, one standing on it and one hanging from it by its capitals, read with the standing
+one nearer. When a designer says so, balance the bulk, and measure gaps from the shot with every
+known mark on the line (a star, a rule) left out of the scan, or the mark is what gets measured.
 
 **A layout check that passes is not a picture.** "The leader stands at the edge and nobody covers
 them" passed while the screenshot showed the whole party down a slope behind a rock. Take the
@@ -193,6 +247,16 @@ ground level under every body).
 - **The pipeline-compilation monitors** show shaders compiled mid-game; a rise outside a loading
   screen is a first-play stutter the developer's warm driver cache hides.
 
+## Timing a shader
+
+A windowed frame time on a laptop is not a measure of one shader: the same sky timed twice
+swung by a factor of two (the compositor, the machine's other work, its heat), a vsync or frame
+cap left on pins every reading at 16.4 ms, and `viewport_get_measured_render_time_gpu()` read 0
+on Metal. Turn vsync and the cap off through the game's own settings (a tier set afterwards puts
+them back), measure a few hundred frames per view, compare old and new in the same run more than
+once, and when the numbers still wander, reason from counted work instead (noise samples per
+pixel inside and outside the costly region) and say which it was.
+
 ## The style audit
 
 Run before reporting. `scripts/audit.sh` in this skill does all of it:
@@ -203,7 +267,15 @@ Run before reporting. `scripts/audit.sh` in this skill does all of it:
 - `-> void` functions that do not end on `pass`
 - names longer than five underscore-separated words
 - functions with no brief comment line directly above them
-- scene `parent=` paths that name no declared node
+- scene `parent=` paths that name no declared node, following a scene's inherited base and the
+  scenes it instances (a panel inheriting a page frame places its nodes under the frame's)
+
+**Commit only on its exit status 0.** Twice in one session a commit went in while it reported a
+long comment line, because the report was read after the commit and not before.
+
+**Read its exit status, or the whole report, never the tail.** The sections run top to bottom and
+the last ones are usually clean, so `audit.sh | tail` showed "clean" while a line of 113 columns
+and sixteen scene paths were being reported above it.
 
 ## What "done" means
 

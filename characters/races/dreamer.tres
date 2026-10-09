@@ -10,4 +10,5 @@ script = ExtResource("1")
 display_name = "Dreamer"
 blurb = "Bringer of light, an emissary of the Goddess of Darkness sent to vanquish the eternal night and rid the world of the God of Light's nightmares while He slumbers."
 immortal = true
+shines = true
 passives = Array[ExtResource("2")]([ExtResource("p1"), ExtResource("p2")])

@@ -9,4 +9,5 @@
 script = ExtResource("1")
 display_name = "Drake"
 blurb = "A primordial being of the elements born out of the malevolence of the world."
+tint = Color(1, 0.56, 0.78, 1)
 passives = Array[ExtResource("2")]([ExtResource("p1"), ExtResource("p2")])
