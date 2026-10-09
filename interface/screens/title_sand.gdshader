@@ -31,7 +31,7 @@ uniform float exposure = 1.15;
 uniform float brink = 0.78;
 uniform float rise = 0.2;
 uniform float fall = 0.4;
-uniform float depth = 0.3;
+uniform float depth = 0.4;
 uniform float shade_lit = 0.05;
 
 varying float folded;

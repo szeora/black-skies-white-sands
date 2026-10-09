@@ -2947,7 +2947,10 @@ works the engine's diffuse out term for term (Burley's; the near dunes come out 
 stands well over white under that light, and by more to one side of the view than the other,
 so a fold made by leaning the ground's normal showed as nothing and then as a hard dark line
 (a shader that names no diffuse model is given Lambert's, whatever the manual says, which
-greyed the whole sand until `diffuse_burley` was named). **Nothing stands in it**: no Character, no Tower. It is framed by where
+greyed the whole sand until `diffuse_burley` was named). **The dunes' shade is kept light**
+(the set's ambient light at 0.75: Roberto, October 2026, had the dunes "a little more faded
+out, even at close distance"; it lifts every back alike, the lit sand being white already, and
+the painted folds go `depth` 0.4 of the way to that lighter shade). **Nothing stands in it**: no Character, no Tower. It is framed by where
 things fall on the screen (`frame()`: the horizon at `horizon_share` 0.42 of the height, the moons
 at `moon_at`), and the title lays everything over it against what it reports (`horizon_y()`,
 `moons_middle()`). **The night's chart stands in the set itself, round the moons** (`%Orbit`, a
