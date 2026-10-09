@@ -282,11 +282,19 @@ places never restarts a track, and the world puts its own back when a fight is s
 
 Three voices, all under the SIL Open Font License 1.1 with their licence texts in `assets/fonts/`,
 and every one of them reaches a control through the theme (§17, the interface's look), never a
-node: **Cinzel** (the variable face at weight 600, spaced) for the few words a whole screen turns
-on — a page's name, the round, Victory — and **Cinzel Black** for the title lettering alone;
-**Zilla Slab**, bold and medium, for names, numbers, keys and every button, after the class cards;
-and **Spectral**, regular, semibold and italic, for everything read. Swapping a face is one line in
-`SkinMaker`.
+node: **Cinzel** (the variable face at its plain weight, 400, spaced) for the few words a whole
+screen turns on — a page's name, the round, Victory — and **Cinzel Black** for the title lettering
+alone; **Zilla Slab**, bold and medium, for names, numbers, keys and every button, after the class
+cards; and **Spectral**, regular, semibold and italic, for everything read. Swapping a face is one
+line in `SkinMaker`. **Two things the engine does not do with a face as asked** (found in October
+2026, measuring candidates for the title): an axis named by its four letters as text, `"wght"`,
+is silently not taken (its tag, `TextServer.name_to_tag()`, or its long name, `"weight"`, is), so
+the display face was asked for 600 from the start and always drawn at 400; `SkinMaker._varied()`
+now hands axes over by tag, and `DISPLAY_WEIGHT` says the 400 every page has been seen and judged
+in, 600 being one number away should Roberto want it. And the slab's tabular figures (`tnum` on
+`Kit.figures`) reach only text that holds a letter: the face registers them under the Latin script
+alone, and a line of digits by themselves is not Latin to the shaper, so a number standing alone
+keeps its proportional figures.
 
 ### Settings — `core/settings.gd`
 

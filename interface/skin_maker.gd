@@ -53,7 +53,7 @@ const PILL_ROUND: int = 64
 const CAPTION_SPACING: int = 2
 const KICKER_SPACING: int = 3
 const DISPLAY_SPACING: int = 3
-const DISPLAY_WEIGHT: int = 600
+const DISPLAY_WEIGHT: int = 400
 const GRABBER_SIZE: float = 20.0
 const TOGGLE_SIZE: Vector2 = Vector2(44.0, 24.0)
 const BAND_ALPHA: float = 0.92
@@ -190,13 +190,18 @@ static func _kit(ground: Ground) -> Kit:
 	kit.moons = _mark(MOONS_MARK, _moons_svg())
 	return kit
 
-# A face with its letters spaced, its features turned on or its axes set.
+# A face with its letters spaced, its features turned on or its axes set. An axis is handed to
+# the engine by its tag: named by its four letters as text ("wght") it is silently not taken,
+# which is how the display face stood at its plain weight for as long as it was asked for 600.
 static func _varied(path: String, spacing: int, features: Dictionary, axes: Dictionary) -> Font:
 	var made: FontVariation = FontVariation.new()
 	made.base_font = load(path) as Font
 	made.spacing_glyph = spacing
 	made.opentype_features = features
-	made.variation_opentype = axes
+	var tagged: Dictionary = {}
+	for axis: String in axes:
+		tagged[TextServerManager.get_primary_interface().name_to_tag(axis)] = axes[axis]
+	made.variation_opentype = tagged
 	return made
 
 # The text styles: what reads, what names, what counts and what labels, each in the ink of its

@@ -91,7 +91,7 @@ func _shoot_title() -> void:
 	title.open_menu()
 	if _wanted.has(FALL_VIEW):
 		await _shoot_frames(FALL_VIEW, FALL_FRAMES, FALL_GAP)
-	while title.falling.falling() or title.sky_sign.drawn() < 1.0:
+	while title.falling.falling() or not title.sky_sign.settled():
 		await get_tree().process_frame
 	await _shot("menu")
 	if _wanted.has("newgame") or _wanted.has("newpick"):

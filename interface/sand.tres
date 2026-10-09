@@ -25,7 +25,7 @@
 [sub_resource type="FontVariation" id="FontVariation_ngkv5"]
 base_font = ExtResource("2_811k6")
 variation_opentype = {
-"wght": 600
+2003265652: 400
 }
 spacing_glyph = 3
 
