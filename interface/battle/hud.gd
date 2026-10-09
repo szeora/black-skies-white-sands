@@ -62,7 +62,9 @@ const GLOSSARY_LEAST: float = 360.0
 @onready var empower: PromptButton = %Empower
 @onready var done: PromptButton = %Done
 @onready var glossary: VBoxContainer = %Glossary
-@onready var hint: Label = %Hint
+@onready var hint: VBoxContainer = %Hint
+@onready var hint_row: HBoxContainer = %HintRow
+@onready var hint_rule: Hairline = %HintRule
 @onready var cards: PartyCards = %Cards
 @onready var banner: Label = %Banner
 @onready var log_scroll: ScrollContainer = %Scroll
@@ -598,16 +600,34 @@ func _speak() -> void:
 	beat.tween_callback(_speak)
 	pass
 
-# The words along the foot of the screen while an action is held: the keys that walk the aim, the
-# one that commits it and the one that lets it go.
-func _aim_words() -> String:
-	var parts: PackedStringArray = []
+# Names along the foot of the screen, while an action is held, the keys that walk the aim, the
+# one that commits it and the one that lets it go: each key on its pill before what it does,
+# straight on the world over a hairline, as the world's own prompt is (it stood on a dark band).
+func _name_aim_keys() -> void:
+	Widgets.clear(hint_row)
 	if _battle.controller.candidates().size() > 1:
-		parts.append(tr("%s and %s choose the target") % [Settings.prompt_for(&"move_left"),
-				Settings.prompt_for(&"move_right")])
-	parts.append(tr("%s to confirm") % Settings.prompt_for(&"battle_confirm"))
-	parts.append(tr("%s to go back") % Settings.prompt_for(&"battle_cancel"))
-	return "    ".join(parts)
+		hint_row.add_child(Widgets.action_cap(&"move_left"))
+		hint_row.add_child(Widgets.action_cap(&"move_right"))
+		hint_row.add_child(_aim_word(tr("choose the target")))
+	hint_row.add_child(Widgets.action_cap(&"battle_confirm"))
+	hint_row.add_child(_aim_word(tr("confirms")))
+	hint_row.add_child(Widgets.action_cap(&"battle_cancel"))
+	hint_row.add_child(_aim_word(tr("goes back")))
+	pass
+
+# What a key of the aim does, in words that read on the world.
+func _aim_word(said: String) -> Label:
+	var words: Label = Widgets.text_in(said, &"WorldLine")
+	words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return words
+
+# What the keys named along the foot do while an action is held, as they are written, in order.
+func aim_words() -> String:
+	var said: PackedStringArray = []
+	for part: Node in hint_row.get_children():
+		if part is Label and not part is KeyCap:
+			said.append((part as Label).text)
+	return "  ".join(said)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -654,8 +674,9 @@ func _on_picked(action: Action) -> void:
 		_aiming = true
 		column.hide()
 		glossary.hide()
-		hint.text = _aim_words()
+		_name_aim_keys()
 		hint.show()
+		hint_rule.draw_in()
 		return
 	var was: bool = _aiming
 	_aiming = false
@@ -688,7 +709,7 @@ func _on_ended(_outcome: Outcome) -> void:
 # The player picking up the other device: every key on the screen is named again.
 func _on_device_changed(_pad: bool) -> void:
 	if _aiming:
-		hint.text = _aim_words()
+		_name_aim_keys()
 	elif commanding():
 		_build_page()
 	pass

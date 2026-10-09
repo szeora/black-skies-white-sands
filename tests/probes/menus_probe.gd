@@ -1544,9 +1544,14 @@ func _check_hud() -> void:
 	_expect(battle.controller.action == skills[pick] and battle.controller.aimed != null
 			and battle.controller.aimed.team == Entity.Team.FOE and not battle.controller.empowering,
 			"the key of a card's slot takes it up, aimed at an enemy")
+	var caps: int = 0
+	for part: Node in hud.hint_row.get_children():
+		caps += 1 if part is KeyCap else 0
 	_expect(not hud.column.visible and not hud.screen.visible and hud.hint.visible
-			and hud.hint.text.contains("to confirm") and hud.hint.text.contains("go back"),
-			"and the whole menu steps aside, leaving only the aim and its keys: %s" % hud.hint.text)
+			and hud.aim_words().contains("confirms") and hud.aim_words().contains("goes back")
+			and caps >= 2 and hud.hint_rule.shadowed,
+			"and the whole menu steps aside, leaving only the aim and its keys, each on its pill "
+			+ "over a hairline: %s" % hud.aim_words())
 	var circle: InputEventJoypadButton = InputEventJoypadButton.new()
 	circle.button_index = JOY_BUTTON_B
 	circle.pressed = true
