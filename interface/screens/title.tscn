@@ -45,16 +45,6 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("5_star")
 
-[node name="Orbit" type="Control" parent="Shell/Drawn"]
-unique_name_in_owner = true
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("23_chart")
-moons = false
-meridian = false
-
 [node name="Sign" type="Control" parent="Shell"]
 unique_name_in_owner = true
 visible = false

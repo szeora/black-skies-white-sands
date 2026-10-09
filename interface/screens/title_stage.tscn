@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://interface/screens/title_stage.gd" id="1_stage"]
 [ext_resource type="Shader" path="res://assets/shaders/night_sky.gdshader" id="2_sky"]
 [ext_resource type="Shader" path="res://interface/screens/title_sand.gdshader" id="3_sand"]
+[ext_resource type="Shader" path="res://interface/screens/title_chart.gdshader" id="4_chart"]
 
 [sub_resource type="ShaderMaterial" id="Paint_sky"]
 shader = ExtResource("2_sky")
@@ -60,6 +61,11 @@ glow_hdr_scale = 2.0
 shader = ExtResource("3_sand")
 shader_parameter/sand = Color(0.98, 0.97, 0.945, 1)
 
+[sub_resource type="QuadMesh" id="Plate"]
+
+[sub_resource type="ShaderMaterial" id="Paint_orbit"]
+shader = ExtResource("4_chart")
+
 [node name="Stage" type="Node3D"]
 script = ExtResource("1_stage")
 
@@ -81,6 +87,12 @@ sky_mode = 1
 [node name="Ground" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
 material_override = SubResource("Paint_sand")
+
+[node name="Orbit" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+mesh = SubResource("Plate")
+material_override = SubResource("Paint_orbit")
+cast_shadow = 0
 
 [node name="Camera" type="Camera3D" parent="."]
 unique_name_in_owner = true

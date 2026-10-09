@@ -19,14 +19,22 @@ extends Node3D
 # hands the shader what it needs with every point: its place among the dunes (`_wave()`), which
 # also shapes the raised ones, and how much of a painted dune shows there (`_painted()`).
 #
+# The night's chart is drawn into the set, on a plate that stands in it (`Orbit`,
+# `title_chart.gdshader`; Roberto, October 2026: a circle laid over the picture did not really
+# encompass the moons, which stand in perspective, and there was to be more of it in the sky).
+# It faces the eye from far off the way the moons lie: the chart's circle through the four tips
+# of the two, and a wider one of another design round both. The title says in what inks it is
+# drawn (`ink_orbit()`). Nothing is drawn on the sand: a circle laid round the menu there, in the
+# same hand, he had taken away.
+#
 # Its light is its own. The moons hang in the sky (`Moon`, sky only), while a key light from
 # low behind the eye lights the scene alone (`Key`), casting no shadow (none ever runs under the
 # title's menu): every slip face turned to it stands white, every back falls into the sky's
 # cool shade, and the brink between them is a clean line. The sky is black with a breath of
 # purple in it. Everything is placed by where it falls on the screen (`frame()`): the horizon
 # at its share of the height, the moons at their place; the title lays its words, its menu and
-# the lines it draws over the set against what the set reports (`horizon_y()`,
-# `moons_middle()`, `orbit_round()`). The dunes are placeholders.
+# what it draws over the set against what the set reports (`horizon_y()`, `moons_middle()`).
+# The dunes are placeholders.
 
 # =================================================================================================
 # ELEMENTS
@@ -54,6 +62,13 @@ const FAR_GONE: float = 0.008
 const FAR_UNEVEN: float = 0.5
 const FAR_SWELL: float = 0.5
 const NOISE_SEED: int = 11
+const ORBIT_FAR: float = 40000.0
+const ORBIT_OUTER: float = 1.3
+const PLATE_ROOM: float = 1.125
+const OPEN: float = deg_to_rad(20.0)
+const OUTER_OPEN: float = deg_to_rad(8.0)
+const RING_SHARE: float = 0.04
+const STAR_SHARE: float = 0.07
 
 # -------------------------------------------------------------------------------------------------
 
@@ -70,6 +85,7 @@ const NOISE_SEED: int = 11
 @onready var key: DirectionalLight3D = %Key
 @onready var ground: MeshInstance3D = %Ground
 @onready var sky: WorldEnvironment = %Sky
+@onready var orbit: MeshInstance3D = %Orbit
 
 var _gaze: Vector3 = Vector3.FORWARD
 var _laid: bool = false
@@ -105,8 +121,23 @@ func frame(screen: Vector2) -> void:
 	paint.set_shader_parameter(&"ambient", Vector3(glow.r, glow.g, glow.b))
 	paint.set_shader_parameter(&"exposure", sky.environment.tonemap_exposure)
 	paint.set_shader_parameter(&"brink", 1.0 - SLIP_SHARE)
+	_hang_orbit()
 	if not _laid:
 		_raise_ground()
+	pass
+
+# Draws the circles round the moons in the inks of the sky's ground: their lines in one, the
+# stars in the wider one's breaks in another, each as strong as the interface would show it on
+# that sky (`linear_share()`), the lines so many pixels thick.
+func ink_orbit(line: Color, mark: Color, thick: float) -> void:
+	var night: ShaderMaterial = sky.environment.sky.sky_material as ShaderMaterial
+	var tint: Variant = night.get_shader_parameter(&"deep_tint")
+	var on: Color = tint as Color if tint is Color else Color.BLACK
+	var paint: ShaderMaterial = orbit.material_override as ShaderMaterial
+	paint.set_shader_parameter(&"ink", Color(line, 1.0))
+	paint.set_shader_parameter(&"strength", TitleStage.linear_share(line, on))
+	paint.set_shader_parameter(&"mark_strength", TitleStage.linear_share(mark, on))
+	paint.set_shader_parameter(&"thick", thick)
 	pass
 
 # How high the sand stands at a point of the set: dune after dune, a little aslant the view
@@ -130,24 +161,49 @@ func horizon_y() -> float:
 func moons_middle() -> Vector2:
 	return camera.unproject_position(camera.global_position + moon.global_basis.z * FAR_REACH)
 
-# How far from the moons' middle a circle through all four of their tips runs, in pixels: the
-# moons' own measure in the sky (`moon_size`, `moon_apart`) as the chart draws its own moons
-# (SkyChart.moon_round(), Widgets.crescent_tip()).
-func orbit_round() -> float:
+# How far from the way the moons lie the four tips of the two stand, as the tangent of the
+# angle between: the moons' own measure in the sky (`moon_size`, `moon_apart`), each tip where
+# the chart draws its own moons' (SkyChart.moon_round(), Widgets.crescent_tip()).
+func tips_reach() -> float:
 	var paint: ShaderMaterial = sky.environment.sky.sky_material as ShaderMaterial
 	var size: float = float(paint.get_shader_parameter(&"moon_size"))
 	var apart: float = float(paint.get_shader_parameter(&"moon_apart"))
 	var tip: Vector2 = Widgets.crescent_tip()
-	var reach: float = size * Vector2(apart / size * 0.5 + tip.x, tip.y).length()
-	var middle: Vector3 = moon.global_basis.z
-	var aside: Vector3 = middle.cross(Vector3.UP).normalized()
-	var edge: Vector3 = (middle * cos(reach) + aside * sin(reach)).normalized()
-	return moons_middle().distance_to(camera.unproject_position(camera.global_position
-			+ edge * FAR_REACH))
+	return Vector2(apart * 0.5 + tip.x * size, tip.y * size).length()
+
+# How much of an ink to mix in for it to show as the interface would show it on a ground, in a
+# picture mixed in linear light: the interface mixes its own in the screen's, where the same
+# share of a pale ink is far fainter on the dark and of a dark one far stronger on the white.
+static func linear_share(ink: Color, on: Color) -> float:
+	var bare: float = on.srgb_to_linear().get_luminance()
+	var whole: float = Color(ink, 1.0).srgb_to_linear().get_luminance()
+	var shown: float = on.lerp(Color(ink, 1.0), ink.a).srgb_to_linear().get_luminance()
+	return ink.a if is_equal_approx(whole, bare) \
+			else clampf((shown - bare) / (whole - bare), 0.0, 1.0)
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Hangs the circles round the moons: a plate facing the eye from `ORBIT_FAR` off the way the
+# moons lie, level with the two of them, its first circle through their four tips and its
+# second `ORBIT_OUTER` as wide, with room round that for the stars in its breaks.
+func _hang_orbit() -> void:
+	var toward: Vector3 = moon.global_basis.z
+	var across: Vector3 = toward.cross(Vector3.UP).normalized()
+	var side: float = tips_reach() * ORBIT_OUTER * PLATE_ROOM * ORBIT_FAR * 2.0
+	orbit.global_transform = Transform3D(Basis(across * side, across.cross(toward) * side,
+			-toward), camera.global_position + toward * ORBIT_FAR)
+	var paint: ShaderMaterial = orbit.material_override as ShaderMaterial
+	var inner: float = 1.0 / (ORBIT_OUTER * PLATE_ROOM)
+	paint.set_shader_parameter(&"inner", inner)
+	paint.set_shader_parameter(&"outer", 1.0 / PLATE_ROOM)
+	paint.set_shader_parameter(&"open", OPEN)
+	paint.set_shader_parameter(&"ring", inner * RING_SHARE)
+	paint.set_shader_parameter(&"outer_open", OUTER_OPEN)
+	paint.set_shader_parameter(&"star", inner * STAR_SHARE)
+	paint.set_shader_parameter(&"waist", Widgets.STAR_WAIST)
+	pass
 
 # The noise the crests wander by and the dunes grow by, always the same (`NOISE_SEED`).
 func _wander() -> FastNoiseLite:

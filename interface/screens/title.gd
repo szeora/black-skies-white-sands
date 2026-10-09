@@ -13,8 +13,9 @@ extends Node3D
 # the pause overlay's are but in the sand's inks and centred (words alone, and the one in focus
 # on a plate of the sky with the twin moons at its head).
 #
-# Over the set the interface draws with what the world has (the drawn layer), sparingly: a circle
-# round the moons through their tips with its two rings; and, once a button is pressed, one star
+# The interface draws with what the world has (the drawn layer), sparingly: the night's chart
+# round the moons, which stands in the set itself (TitleStage), and nothing on the sand; and
+# over the set, once a button is pressed, one star
 # that falls across the sky and lands where the Dreamer's own star stands, from which the
 # Dreamer's constellation unravels over the title (`%Falling`, FallingStar; `%Sign`): the one
 # sign the Dreamer has whatever they are named, turned so its first star is on the left, away
@@ -59,7 +60,6 @@ const UNRAVEL_TIME: float = 1.25
 @onready var sky_sign: SkyChart = %Sign
 @onready var drawn: Control = %Drawn
 @onready var falling: FallingStar = %Falling
-@onready var orbit: SkyChart = %Orbit
 @onready var flair: ColorRect = %Flair
 
 var _moment: Moment = Moment.WAITING
@@ -195,15 +195,15 @@ func _lay_out() -> void:
 	_seat_sign()
 	pass
 
-# Lays what is drawn over the set where its parts fall on the screen: the circle round the moons,
-# and the horizon whose ends meld (the very row the sand is drawn up to, which the flair must be
+# Gives what is drawn in the set and over it what it needs of the screen: the chart's circles
+# round the moons the sky's inks, with lines as thick as the interface draws its own; and the
+# flair the horizon whose ends meld (the very row the sand is drawn up to, which it must be
 # given exactly).
 func _lay_lines(screen: Vector2, line_y: float) -> void:
 	var paint: ShaderMaterial = flair.material as ShaderMaterial
-	var middle: Vector2 = stage.moons_middle()
-	orbit.anchor = middle / screen
-	orbit.orbit_round = stage.orbit_round()
-	orbit.queue_redraw()
+	stage.ink_orbit(sky_sign.get_theme_color(&"line", &"SkyChart"),
+			sky_sign.get_theme_color(&"star", &"SkyChart"),
+			SkyChart.LINE * float(get_window().size.y) / screen.y)
 	paint.set_shader_parameter(&"horizon", line_y / screen.y)
 	paint.set_shader_parameter(&"reach", FLAIR_REACH)
 	pass

@@ -20,6 +20,7 @@ func _ready() -> void:
 	title.open_menu()
 	await _frames(2)
 	_check_title_view(title)
+	_check_title_chart(title)
 	await _check_title_focus(title)
 	await _check_title_flow(title)
 	title._on_new()
@@ -445,8 +446,9 @@ func _check_title_set(title: Title) -> void:
 	for part: Node in stage.get_children():
 		kept.append(part.name)
 	kept.sort()
-	_expect(kept == PackedStringArray(["Camera", "Ground", "Key", "Moon", "Sky"]),
-			"the title stands before a set of its own, nothing standing in it: %s" % [kept])
+	_expect(kept == PackedStringArray(["Camera", "Ground", "Key", "Moon", "Orbit", "Sky"]),
+			"the title stands before a set of its own, nothing standing in it and nothing drawn "
+			+ "on its sand, the chart's circles round its moons: %s" % [kept])
 	var flat: bool = true
 	for reach: float in [TitleStage.DUNES_GONE, 2000.0, TitleStage.FAR_REACH * 0.5]:
 		for turn: float in [-0.9, 0.0, 0.9]:
@@ -587,6 +589,60 @@ func _check_title_view(title: Title) -> void:
 	_expect(title.flair.visible and absf(float(paint.get_shader_parameter(&"horizon"))
 			- line_y / screen.y) < 0.001 and float(paint.get_shader_parameter(&"reach")) > 0.0,
 			"the horizon melding at its ends, the flair set to the very row the sand is drawn to")
+	pass
+
+# That the night's chart stands in the set and not over the picture: a plate facing the eye from
+# far off the way the moons lie, level with them, its first circle through the four tips of the
+# two as the sky itself draws them (each tip on its moon's rim and on the rim of what is bitten
+# out of it) and its second wider and whole on the screen; in the sky's own ink, weakened for a
+# picture mixed in linear light, its lines as thick as the interface draws its own.
+func _check_title_chart(title: Title) -> void:
+	var stage: TitleStage = title.stage
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var night: ShaderMaterial = stage.sky.environment.sky.sky_material as ShaderMaterial
+	var size: float = float(night.get_shader_parameter(&"moon_size"))
+	var apart: float = float(night.get_shader_parameter(&"moon_apart"))
+	var shade: float = float(night.get_shader_parameter(&"crescent"))
+	var hollow: float = float(night.get_shader_parameter(&"hollow"))
+	var toward: Vector3 = stage.moon.global_basis.z
+	var across: Vector3 = toward.cross(Vector3.UP).normalized()
+	var upward: Vector3 = across.cross(toward)
+	var over: ShaderMaterial = stage.orbit.material_override as ShaderMaterial
+	var half: float = stage.orbit.global_basis.x.length() * 0.5 / TitleStage.ORBIT_FAR
+	var first: float = float(over.get_shader_parameter(&"inner")) * half
+	var second: float = float(over.get_shader_parameter(&"outer")) * half
+	var tip: Vector2 = Widgets.crescent_tip()
+	var worst: float = 0.0
+	for way: float in [-1.0, 1.0]:
+		var moon: Vector3 = (toward + across * apart * 0.5 * way).normalized()
+		var bitten: Vector3 = (moon + across * shade * size * way).normalized()
+		for rise: float in [-1.0, 1.0]:
+			var at: Vector2 = Vector2(way * (apart * 0.5 + tip.x * size), rise * tip.y * size)
+			var seen: Vector3 = (toward + across * at.x + upward * at.y).normalized()
+			worst = maxf(worst, absf(seen.angle_to(moon) - size) / size)
+			worst = maxf(worst, absf(seen.angle_to(bitten) - size * hollow) / size)
+			worst = maxf(worst, absf(at.length() - first) / size)
+	var facing: bool = stage.orbit.global_basis.z.normalized().is_equal_approx(-toward) \
+			and absf(stage.orbit.global_basis.x.y) < 0.001 and stage.orbit.global_position \
+			.is_equal_approx(stage.camera.global_position + toward * TitleStage.ORBIT_FAR)
+	var crown: float = stage.camera.unproject_position(stage.camera.global_position
+			+ (toward + upward * second) * TitleStage.ORBIT_FAR).y
+	_expect(facing and worst < 0.02 and is_equal_approx(second / first, TitleStage.ORBIT_OUTER)
+			and crown > 0.0, "the chart's circles stand in the set round the moons, facing the "
+			+ "eye: the first through the four tips as the sky draws them (%.3f of a moon off "
+			% worst + "at worst), the second %.2f as wide, its top %d px inside the screen"
+			% [second / first, roundi(crown)])
+	var pale: Color = title.sky_sign.get_theme_color(&"line", &"SkyChart")
+	var faint: float = float(over.get_shader_parameter(&"strength"))
+	var thick: float = SkyChart.LINE * float(get_window().size.y) / screen.y
+	var inked: Color = over.get_shader_parameter(&"ink")
+	var dark: Color = Color(Palette.INK, pale.a)
+	_expect(inked.is_equal_approx(Color(pale, 1.0)) and faint > 0.0 and faint < pale.a
+			and TitleStage.linear_share(dark, Color.WHITE) > dark.a
+			and is_equal_approx(float(over.get_shader_parameter(&"thick")), thick),
+			"in the sky's ink, as strong as the interface would show it there: %.3f of it for "
+			% faint + "the theme's %.2f (a dark ink on white would take %.3f)"
+			% [pale.a, TitleStage.linear_share(dark, Color.WHITE)])
 	pass
 
 # That the title's menu keeps the keeper of its focus when it is built anew (a plain clearing

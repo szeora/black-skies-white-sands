@@ -1,7 +1,7 @@
 class_name FallingStar
 extends Control
 
-# The one star that falls on the title: the stories begin with a star that fell on the desert.
+# The one star that falls on the title, and becomes the Dreamer's own (Title says when).
 # Sent to a point (`fall_to()`), it comes down across the sky to it from above and to the right,
 # a streak in its bearer's colour, its head a small star growing as it nears, its tail thinning
 # behind it and as long as it is fast (it slows as it comes, and has none left when it lands).

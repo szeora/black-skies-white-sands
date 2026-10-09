@@ -2950,7 +2950,24 @@ so a fold made by leaning the ground's normal showed as nothing and then as a ha
 greyed the whole sand until `diffuse_burley` was named). **Nothing stands in it**: no Character, no Tower. It is framed by where
 things fall on the screen (`frame()`: the horizon at `horizon_share` 0.42 of the height, the moons
 at `moon_at`), and the title lays everything over it against what it reports (`horizon_y()`,
-`moons_middle()`, `orbit_round()`). **The title always draws at full quality** whatever the
+`moons_middle()`). **The night's chart stands in the set itself, round the moons** (`%Orbit`, a
+plate with `interface/screens/title_chart.gdshader` on it, facing the eye from `ORBIT_FAR` off
+the way the moons lie; Roberto, October 2026: a circle laid over the picture did not really
+encompass the moons, which stand in perspective away from the middle of the view, and it was
+to be in the game as the fight's menu is, with more of it in the sky): the chart's circle
+through the four tips of the two (`tips_reach()`, the moons' own measure in the sky), broken at
+its top and foot with a small ring in each break, and **a second circle of another design round
+both** (`ORBIT_OUTER` as wide, broken at either side with a four-pointed star in each break:
+the first marks the upright, the second the level). Seen through the eye's own lens it lies on
+the moons exactly, 0.004 of a moon off at worst. Its lines are as thick on the screen as the
+interface draws its own however the plate is turned (a distance counted in pixels across the
+line, by how fast it changes from one pixel to the next), and its inks are the theme's, handed
+over by the title (`ink_orbit()`) and **weakened for a picture mixed in linear light**
+(`TitleStage.linear_share()`: the interface mixes in the screen's own, where 0.16 of a pale ink
+on the dark sky shows as 0.033 of it does in the scene; a dark ink on white would need 0.315).
+**Nothing is drawn on the sand**: a circle laid round the menu there in the same hand, which
+he had asked for as "some lines on the sand", he had taken away on seeing it. **The title
+always draws at full quality** whatever the
 player chose (`Settings.hold_full_quality()`: the screen's own lines, the finest smoothing and
 filtering), the set costing little.
 
@@ -2980,8 +2997,8 @@ changes size): an edge inside a row leaves that row half sand and half sky, a to
 that shows as a line wherever the meld has made both sides of it alike (Roberto saw it white at
 2550 by 1438, where it fell 0.73 of the way down a row; at 1920 by 1080 it fell 0.18 down one
 and never showed). The
-drawn layer over the set is sparing: the circle round the moons
-through their tips (`%Orbit`), and the one star that falls (below). The menu runs **one choice under the other** down the
+drawn layer over the set is sparing: the chart's circles round the moons, which stand in the
+set (above), and the one star that falls (below). The menu runs **one choice under the other** down the
 middle of the sand, Elden Ring's way, each a `ChoiceCentred` (the overlay's choice in the sand's
 inks: words alone, the one in focus on a slanted plate of the sky with the twin moons at its head,
 its words in the very middle): Continue (the newest save of any journey), New Game, Load Game (the
@@ -3761,7 +3778,9 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   each still seen over its share of the eye's height, painted only where the raised have sunk
   and not at the horizon, the ground handing the sand's shader what it needs; the horizon
   falling between two rows of pixels at four window sizes and the flair given that very row;
-  the menu built anew keeping the keeper of its focus, which gives a lost focus back, and every
+  the chart's circles standing in the set round the moons and facing the eye, the first
+  through the four tips as the sky draws them and the second whole on the screen, in the sky's
+  ink weakened for linear light, with nothing drawn on the sand; the menu built anew keeping the keeper of its focus, which gives a lost focus back, and every
   choice at rest with a glow behind its words in the sand's own light, the one in focus without;
   nothing in the sky over the words until a button is pressed, then one star falling to
   where the Dreamer's own star stands (the authored Dreamer's with no save), the constellation
@@ -3989,8 +4008,8 @@ interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_
                           action_card.gd  party_cards.gd  glossary.gd  target_mark.gd
              world/       hud.gd/.tscn  map.gd  map_mark.gd
              screens/     title.gd/.tscn  title_stage.gd/.tscn (the set the title stands
-                          before)  title_sand.gdshader  horizon_flair.gdshader
-                          result.gd/.tscn
+                          before)  title_sand.gdshader  title_chart.gdshader
+                          horizon_flair.gdshader  result.gd/.tscn
              panels/      party  tower  rest  new_game (the new-game page)  service
                           (.gd/.tscn)
              pause/       pause.gd/.tscn  menu_tab.gd  tab_strip.gd  settings_window.gd/.tscn
