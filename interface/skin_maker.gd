@@ -68,6 +68,7 @@ const HAIRLINE: float = 0.4
 const SECTION_OVER: int = 24
 const PICKED_LINE: int = 3
 const WORLD_OUTLINE: float = 0.7
+const WORLD_SHADOW: float = 0.5
 const CHOICE_MARK: float = 36.0
 const CHOICE_GAP: float = 12.0
 const SECTION_UNDER: int = 8
@@ -548,7 +549,7 @@ static func _lists(made: Theme, kit: Kit) -> void:
 # The inks of what the interface draws itself rather than lays out, each in the ink of its
 # ground, so they turn over with it: the night's chart behind a page (SkyChart: its lines, its
 # faintest shapes and its stars), the hairline with marked ends that stands where a box would
-# (Hairline: the line, the marks on it, and the dark edge it is drawn on over the world), and the
+# (Hairline: the line, the marks on it, and the soft shadow it lies on over the world), and the
 # twin moons either side of whoever is chosen (TwinMoons).
 static func _drawings(made: Theme, kit: Kit) -> void:
 	made.set_color(&"line", &"SkyChart", Color(kit.text, CHART_LINE))
@@ -556,7 +557,7 @@ static func _drawings(made: Theme, kit: Kit) -> void:
 	made.set_color(&"star", &"SkyChart", Color(kit.text, CHART_STAR))
 	made.set_color(&"line", &"Hairline", Color(kit.text, HAIRLINE))
 	made.set_color(&"mark", &"Hairline", kit.text)
-	made.set_color(&"halo", &"Hairline", Color(kit.ground, WORLD_OUTLINE))
+	made.set_color(&"shadow", &"Hairline", Color(kit.ground, WORLD_SHADOW))
 	made.set_color(&"fill", &"TwinMoons", kit.text)
 	pass
 

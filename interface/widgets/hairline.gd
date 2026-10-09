@@ -8,8 +8,9 @@ extends Control
 # It can draw itself from its start (`draw_in()`), and carry a star that rides along it to
 # wherever the focus is (`ride_to()`), so a list's cursor travels instead of jumping. Its inks
 # are the theme's (`Hairline.line`, `Hairline.mark`, SkinMaker), so it turns over with its
-# ground. One that stands over the world itself, where the sand is as pale as its ink, is drawn
-# on a dark edge of its own (`shadowed`, `Hairline.halo`), as the words there are outlined.
+# ground. One that stands over the world itself, where the sand is as pale as its ink, lies on
+# a soft shadow of its own (`shadowed`, `Hairline.shadow`): the dark grows fainter out from the
+# line and has no edge (Roberto, October 2026: a dark edge round the line read as a border).
 
 # =================================================================================================
 # ELEMENTS
@@ -24,7 +25,8 @@ const STAR_SIDE: float = 14.0
 const RIDER_SIDE: float = 20.0
 const TICK_REACH: float = 6.0
 const RING_ROUND: float = 4.0
-const HALO: float = 4.0
+const SHADOW_REACH: float = 7.0
+const SHADOW_STEPS: int = 6
 const DRAW_TIME: float = 0.25
 const RIDE_TIME: float = 0.125
 
@@ -107,11 +109,14 @@ func _notification(what: int) -> void:
 	pass
 
 # Draws as much of the line as is shown, the mark at its start, the mark at its end once it has
-# got there, and the star riding it.
+# got there, and the star riding it; under them, when shadowed, the same drawn wider and wider
+# in a thin dark, which adds up to the theme's shade at the line and fades out to nothing.
 func _draw() -> void:
 	if shadowed:
-		var halo: Color = get_theme_color(&"halo", &"Hairline")
-		_draw_marks(halo, halo, HALO)
+		var shade: Color = get_theme_color(&"shadow", &"Hairline")
+		shade.a = 1.0 - pow(1.0 - shade.a, 1.0 / float(SHADOW_STEPS))
+		for step: int in range(SHADOW_STEPS, 0, -1):
+			_draw_marks(shade, shade, SHADOW_REACH * 2.0 * float(step) / float(SHADOW_STEPS))
 	_draw_marks(get_theme_color(&"line", &"Hairline"), get_theme_color(&"mark", &"Hairline"), 0.0)
 	pass
 
@@ -120,7 +125,7 @@ func _draw() -> void:
 # =================================================================================================
 
 # Draws the line as far as it is shown, its end marks and its riding star in two inks, every
-# stroke and mark grown by `grown` (its dark edge, drawn first).
+# stroke and mark grown by `grown` (a layer of its shadow, drawn first).
 func _draw_marks(line: Color, mark: Color, grown: float) -> void:
 	var from: Vector2 = _point(0.0)
 	var whole: float = size.y if upright else size.x
@@ -130,7 +135,7 @@ func _draw_marks(line: Color, mark: Color, grown: float) -> void:
 	if _shown >= 1.0:
 		_draw_end(finish, _point(whole), mark, grown)
 	if _rider >= 0.0:
-		draw_colored_polygon(Widgets.star_points(_point(_rider), RIDER_SIDE + grown * 2.0), mark)
+		draw_colored_polygon(Widgets.star_points(_point(_rider), RIDER_SIDE + grown), mark)
 	pass
 
 # The point a distance along the line from its start.
@@ -141,7 +146,7 @@ func _point(along: float) -> Vector2:
 func _draw_end(kind: End, at: Vector2, ink: Color, grown: float) -> void:
 	match kind:
 		End.STAR:
-			draw_colored_polygon(Widgets.star_points(at, STAR_SIDE + grown * 2.0), ink)
+			draw_colored_polygon(Widgets.star_points(at, STAR_SIDE + grown), ink)
 		End.TICK:
 			var reach: float = TICK_REACH + grown * 0.5
 			var across: Vector2 = Vector2(reach, 0.0) if upright else Vector2(0.0, reach)
