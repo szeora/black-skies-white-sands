@@ -57,6 +57,7 @@ const STAR_LEAST: float = 0.5
 @onready var notice: Label = %Notice
 @onready var menu: VBoxContainer = %Menu
 @onready var saves: Control = %Saves
+@onready var saves_rule: Hairline = %Rule
 @onready var browser: SaveBrowser = %Browser
 @onready var new_game: NewGamePanel = %NewGame
 @onready var sky_sign: SkyChart = %Sign
@@ -88,13 +89,14 @@ func open_menu() -> void:
 	_show_sign(first)
 	pass
 
-# Shows every journey's saves (SaveBrowser) over the view in place of the main menu and the
-# title's words.
+# Shows every journey's saves (SaveBrowser) in place of the main menu and the title's words, on
+# a page of its own as the new-game page is: named over a rule that draws itself.
 func open_saves() -> void:
 	_moment = Moment.SAVES
 	_step_aside()
 	notice.text = ""
 	saves.show()
+	saves_rule.draw_in()
 	browser.open()
 	browser.take_focus()
 	pass

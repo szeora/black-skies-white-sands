@@ -3022,7 +3022,8 @@ set (above), and the one star that falls (below). The menu runs **one choice und
 middle of the sand, Elden Ring's way, each a `ChoiceCentred` (the overlay's choice in the sand's
 inks: words alone, the one in focus on a slanted plate of the sky with the twin moons at its head,
 its words in the very middle): Continue (the newest save of any journey), New Game, Load Game (the
-save browser over the view, the lettering hidden), Settings, Exit, the first in focus; the menu
+save browser on a page of its own as the new-game page is, named over a rule that draws itself,
+where it stood in a dark box over the view), Settings, Exit, the first in focus; the menu
 is built anew each time it is shown, **every resting choice with a soft light behind its
 words** (`WordGlow`, the drawn layer above), and **keeps the keeper of its focus through that**
 (`_wipe()` frees its buttons alone, `_choices()` are those buttons: the keeper stands among the
