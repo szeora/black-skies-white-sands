@@ -36,7 +36,6 @@ const MENU_GAP: float = 0.06
 const MENU_WIDE: float = 0.22
 const CHOICE_HIGH: float = 52.0
 const PROMPT_DROP: float = 0.1
-const PAN_TIME: float = 1.75
 const FADE_TIME: float = 0.75
 const SKY_INK: Color = Color(1.0, 1.0, 1.0)
 const SAND_INK: Color = Palette.INK
@@ -398,17 +397,12 @@ func _on_exit() -> void:
 	get_tree().quit()
 	pass
 
-# Leaves for the world: the eye carried out over the dunes, the title and every line over the
-# set fading, then the world loading.
+# Leaves for the world: the screen fades to black, the twin moons glowing in its corner while
+# the world loads, and fades in on it (SceneManager). Nothing of the title moves meanwhile
+# (Roberto, October 2026: no zoom into the desert).
 func _start() -> void:
 	_moment = Moment.LEAVING
-	var leave: Tween = create_tween()
-	leave.set_parallel(true)
-	stage.push(PAN_TIME)
-	for part: CanvasItem in [upper, lower, prompt, notice, menu, saves, sky_sign, drawn]:
-		leave.tween_property(part, "modulate:a", 0.0, FADE_TIME)
-	leave.chain().tween_interval(maxf(PAN_TIME - FADE_TIME, 0.0))
-	leave.chain().tween_callback(func() -> void: SceneManager.go_to(SceneManager.WORLD))
+	SceneManager.go_to(SceneManager.WORLD, FADE_TIME)
 	pass
 
 # -------------------------------------------------------------------------------------------------

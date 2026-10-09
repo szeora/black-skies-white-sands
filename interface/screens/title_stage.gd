@@ -38,8 +38,6 @@ const WANDER_SPAN: float = 70.0
 const STATURE_SPAN: float = 110.0
 const DUNES_FADE: float = 150.0
 const DUNES_GONE: float = 360.0
-const PUSH_REACH: float = 48.0
-const PUSH_RISE: float = 4.0
 const NOISE_SEED: int = 11
 
 # -------------------------------------------------------------------------------------------------
@@ -122,15 +120,6 @@ func orbit_round() -> float:
 	var edge: Vector3 = (middle * cos(reach) + aside * sin(reach)).normalized()
 	return moons_middle().distance_to(camera.unproject_position(camera.global_position
 			+ edge * FAR_REACH))
-
-# Carries the eye out over the dunes toward the horizon, rising a little, over a time.
-func push(time: float) -> Tween:
-	var carry: Tween = create_tween()
-	var goal: Vector3 = camera.global_position + Walker.flat(_gaze).normalized() * PUSH_REACH \
-			+ Vector3.UP * PUSH_RISE
-	carry.tween_property(camera, "global_position", goal, time).set_trans(Tween.TRANS_SINE) \
-			.set_ease(Tween.EASE_IN_OUT)
-	return carry
 
 # =================================================================================================
 # OPERATIONS

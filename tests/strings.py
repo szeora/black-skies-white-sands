@@ -35,7 +35,7 @@ DISPLAY_CONSTANTS = {
     'world/overworld.gd': ['PLACES'],
     'world/tower/loft.gd': ['UPPER_PLACE'],
     'core/graphics.gd': ['TIERS', 'NAMES', 'CHOICES', 'NOTES'],
-    'core/scene_manager.gd': ['LOADING', 'FAILED'],
+    'core/scene_manager.gd': ['FAILED'],
     'characters/attributes.gd': ['NAMES', 'TAGS'],
     'characters/vitals.gd': ['POOLS'],
     'characters/character.gd': ['DREAMER_COGNOMEN'],

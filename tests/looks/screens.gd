@@ -6,7 +6,8 @@ extends Node
 # default): the `title` as it opens, its `menu`, the `newgame` page as it opens and with every
 # question answered another way (`newpick`: a name typed, the other body, the third class, the
 # third archetype and the hardest difficulty chosen, then another class's archetypes turned to
-# and one of them looked at), and the saves it lists (`load`); then,
+# and one of them looked at), the saves it lists (`load`), and the black the game shows while a
+# scene loads, the twin moons glowing in its corner (`loading`); then,
 # on a fresh journey in the world, the System page's `sound`, `graphics`, `controls` and
 # `access` pockets; then a fight of that journey won, as the `victory` screen fills. Each is
 # saved as SHOTS/name.png and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to
@@ -18,7 +19,7 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-const VIEWS: Array[String] = ["title", "menu", "newgame", "newpick", "load", "sound",
+const VIEWS: Array[String] = ["title", "menu", "newgame", "newpick", "load", "loading", "sound",
 		"graphics", "controls", "access", "victory"]
 const POCKETS: Array[String] = ["sound", "graphics", "controls", "access"]
 const FLOW_VIEW: String = "flow"
@@ -67,7 +68,8 @@ func _ready() -> void:
 # Shoots the title as it opens, its menu, the new-game page and the list of saves.
 func _shoot_title() -> void:
 	if not (_wanted.has("title") or _wanted.has("menu") or _wanted.has("newgame")
-			or _wanted.has("newpick") or _wanted.has("load") or _wanted.has(FLOW_VIEW)):
+			or _wanted.has("newpick") or _wanted.has("load") or _wanted.has("loading")
+			or _wanted.has(FLOW_VIEW)):
 		return
 	await get_tree().process_frame
 	if not get_tree().current_scene is Title:
@@ -101,6 +103,12 @@ func _shoot_title() -> void:
 		title.open_saves()
 		await _shot("load")
 		title.open_menu()
+	if _wanted.has("loading"):
+		SceneManager.shade.modulate.a = 1.0
+		SceneManager.moons.show()
+		await _shot("loading")
+		SceneManager.moons.hide()
+		SceneManager.shade.modulate.a = 0.0
 	pass
 
 # Saves frames of whatever is on the screen a little apart, one after another.

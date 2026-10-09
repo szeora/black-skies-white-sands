@@ -186,10 +186,12 @@ an older run. Settings are written the same way. Shape in §14.
 
 ### SceneManager — `core/scene_manager.tscn`
 
-A `CanvasLayer` at layer 128 holding a black `ColorRect`. `go_to(path)` fades out over `FADE_TIME`
-(`0.25`), says **"Loading…"** in the corner of the black (a first load compiles what the world
-draws, three to five seconds on an M4, longer from the editor), swaps the scene, waits two frames,
-fades back, and ignores calls while `busy()`. **The scene's files load on a worker thread**
+A `CanvasLayer` at layer 128 holding a black `ColorRect`. `go_to(path, fade)` fades out over a
+time (`FADE_TIME` 0.25 s unless the caller asks for longer, as the title does), shows **the twin
+moons glowing at the bottom right of the black** while the scene loads (`%Moons`, a `TwinMoons`
+with `glow`, in place of the word "Loading…"; Roberto, October 2026; a first load compiles what
+the world draws, three to five seconds on an M4, longer from the editor), swaps the scene, waits
+two frames, fades back, and ignores calls while `busy()`. **The scene's files load on a worker thread**
 (`ResourceLoader.load_threaded_request()`, polled a frame at a time), so the window keeps drawing
 and answering while they do: the world takes about 3.6 s to arrive, of which 0.66 s is its files
 (now off the main thread), 0.07 s instancing, 1.2 s its `_ready()` (the terrain, mostly) and 1.6 s
@@ -2951,8 +2953,9 @@ newest save holds just as their Party page does it** (`_show_sign()`), and **set
 than by its chart** (`_seat_sign()`): what is drawn
 of it centred across the screen whichever way its stars fell, its lowest point `SIGN_CLEAR` over
 the capitals of the upper word; it steps aside with the lettering, and there is none with no save.
-Starting carries the eye out over the dunes toward the horizon (`TitleStage.push()`), fades the
-title and crosses into the world.
+Starting fades the screen to black and into the world once it has loaded (`SceneManager.go_to()`
+over the title's `FADE_TIME`), the moons glowing meanwhile; nothing of the title moves (Roberto,
+October 2026: no zoom into the desert).
 
 ---
 
