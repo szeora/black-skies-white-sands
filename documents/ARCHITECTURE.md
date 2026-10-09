@@ -2747,15 +2747,20 @@ reusable, none of them a picture anyone painted:
   the moons are the story's Gods, and a crescent with stars between its horns is not a thing
   this world's sky could hold).
 - **A soft light behind words that stand on the world itself** (`WordGlow`,
-  `interface/widgets/word_glow.gd`, `WordGlow.behind()` a button; its ink the theme's
-  `WordGlow.glow`): the title's choices, ink on sand that the dunes' shade runs across
-  (Roberto, October 2026: words alone on the sand were not marked out enough; a glow or a
-  blurred shadow). It is the words' own shape grown outward and fading with no edge, so the
-  shade thins out as it nears each letter and the word stands in a clearing of its ground's own
-  light; no box, no band, and nothing while the button is in focus, which stands on its plate.
-  The light is the ground's own at its brightest (`Kit.light`: on the sand `Palette.GLARE`, the
-  white the title's set shows, since the interface's own sand is greyer and would stain it; on
-  the sky its dark). A soft shadow under the words was tried beside it and muddied the letters.
+  `interface/widgets/word_glow.gd` with `word_glow.gdshader`, `WordGlow.behind()` a button; its
+  ink the theme's `WordGlow.glow`): the title's choices, ink on sand that the dunes' shade runs
+  across (Roberto, October 2026: words alone on the sand were not marked out enough; a glow or
+  a blurred shadow). It is **a haze and not a shape**: a line of light lying along the words,
+  strongest on the line and falling away as a bell does, three times as slowly past the ends
+  of the words as over and under them, so it trails off level as the dunes behind it run, has
+  no edge, and the shade simply thins toward the words. No box, no band, and nothing while the
+  button is in focus, which stands on its plate; it is drawn a layer under every button, since
+  it reaches past its own row. The light is the ground's own at its brightest (`Kit.light`: on
+  the sand `Palette.GLARE`, the white the title's set shows, since the interface's own sand is
+  greyer and would stain it; on the sky its dark). Two tries came before it: the words' own
+  outline grown outward and fading, which he found too sharp and too little a part of the
+  background ("more blurry and more aligned to the background"), and a soft shadow under the
+  words, which muddied the letters.
 - **Type that does more**: `Numeral` (the slab's figures at 72, for a page's one large number: a
   Character's level), `Count` (figures at 32) and `Kicker` (the slab in capitals, letterspaced 3,
   in the second ink: the small word that names what stands beside or under it). A Character's
