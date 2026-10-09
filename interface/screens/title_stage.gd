@@ -11,6 +11,14 @@ extends Node3D
 # every dune stands a little taller or lower than its neighbours, each with a long back rising
 # to a sharp brink and a steep slip face falling from it toward the eye.
 #
+# The dunes do not stop where the ground goes flat (Roberto, October 2026: they vanished at the
+# title's words): from `DUNES_WIDEN` on they stand further and further apart, so that each is
+# still seen over several rows of the screen however far it lies (`FAR_BAND` of the eye's
+# height at the horizon itself), and where they are too far to be raised they are painted into
+# the sand instead (`title_sand.gdshader`), fainter and fainter up to the horizon. The ground
+# hands the shader what it needs with every point: its place among the dunes (`_wave()`), which
+# also shapes the raised ones, and how much of a painted dune shows there (`_painted()`).
+#
 # Its light is its own. The moons hang in the sky (`Moon`, sky only), while a key light from
 # low behind the eye lights the scene alone (`Key`), casting no shadow (none ever runs under the
 # title's menu): every slip face turned to it stands white, every back falls into the sky's
@@ -38,6 +46,13 @@ const WANDER_SPAN: float = 70.0
 const STATURE_SPAN: float = 110.0
 const DUNES_FADE: float = 150.0
 const DUNES_GONE: float = 360.0
+const DUNES_WIDEN: float = 192.0
+const PAINTED_FROM: float = 256.0
+const FAR_BAND: float = 0.01
+const FAR_WHOLE: float = 0.08
+const FAR_GONE: float = 0.008
+const FAR_UNEVEN: float = 0.5
+const FAR_SWELL: float = 0.5
 const NOISE_SEED: int = 11
 
 # -------------------------------------------------------------------------------------------------
@@ -84,25 +99,27 @@ func frame(screen: Vector2) -> void:
 	moon.global_basis = Basis.looking_at(-up_there, Vector3.UP)
 	key.global_basis = Basis.from_euler(Vector3(-deg_to_rad(key_rise), deg_to_rad(key_turn),
 			0.0))
+	var paint: ShaderMaterial = ground.material_override as ShaderMaterial
+	var glow: Color = sky.environment.ambient_light_color.srgb_to_linear() \
+			* sky.environment.ambient_light_energy
+	paint.set_shader_parameter(&"ambient", Vector3(glow.r, glow.g, glow.b))
+	paint.set_shader_parameter(&"exposure", sky.environment.tonemap_exposure)
+	paint.set_shader_parameter(&"brink", 1.0 - SLIP_SHARE)
 	if not _laid:
 		_raise_ground()
 	pass
 
 # How high the sand stands at a point of the set: dune after dune, a little aslant the view
-# (`DUNE_TURN`), every crest wandering (`CREST_WANDER` over `WANDER_SPAN`) and every dune a
-# little taller or lower than the next (over `STATURE_SPAN`), sinking into the flat from
-# `DUNES_FADE` and gone by `DUNES_GONE`; flat everywhere beyond.
+# (`DUNE_TURN`), every crest wandering (`_wave()`) and every dune a little taller or lower than
+# the next (over `STATURE_SPAN`), sinking into the flat from `DUNES_FADE` and gone by
+# `DUNES_GONE`; flat everywhere beyond, where the dunes are painted.
 func ground_at(x: float, z: float) -> float:
 	var rise: float = 1.0 - smoothstep(DUNES_FADE, DUNES_GONE, Vector2(x, z).length())
 	if rise <= 0.0:
 		return 0.0
-	var toward: float = z * cos(DUNE_TURN) - x * sin(DUNE_TURN)
-	var along: float = x * cos(DUNE_TURN) + z * sin(DUNE_TURN)
-	var bend: float = CREST_WANDER * _wander().get_noise_2d(along / WANDER_SPAN,
-			toward / (WANDER_SPAN * 3.0))
 	var stature: float = 0.75 + 0.25 * _wander().get_noise_2d(x / STATURE_SPAN + 40.0,
 			z / STATURE_SPAN)
-	return DUNE_HIGH * rise * stature * _profile((toward + bend) / DUNE_APART)
+	return DUNE_HIGH * rise * stature * _profile(_wave(x, z))
 
 # Where the horizon falls on the screen, in pixels from the top: the line the sand is drawn up
 # to, its far edge, which stands a little under where a sand without end would meet the sky.
@@ -143,6 +160,51 @@ func _wander() -> FastNoiseLite:
 		_noise.fractal_octaves = 2
 	return _noise
 
+# A point's place among the dunes: less by one for every dune between it and the eye, its
+# fraction how far through its own dune it lies toward the eye (`_profile()`). The dunes are
+# counted across their crests, which run a little aslant the view (`DUNE_TURN`) and wander
+# (`CREST_WANDER` over `WANDER_SPAN`, both growing with the dunes so a far crest wanders as
+# much of its own width as a near one); the far ones, which are painted, are also set unevenly
+# apart (`FAR_UNEVEN` of a dune either way), since even ones read as ruled lines.
+func _wave(x: float, z: float) -> float:
+	var ahead: float = maxf(x * sin(DUNE_TURN) - z * cos(DUNE_TURN), 0.0)
+	var along: float = x * cos(DUNE_TURN) + z * sin(DUNE_TURN)
+	var count: float = _dunes_to(ahead)
+	var span: float = WANDER_SPAN * maxf(ahead / DUNES_WIDEN, 1.0)
+	var bend: float = CREST_WANDER / DUNE_APART * _wander().get_noise_2d(along / span,
+			-count * DUNE_APART / (WANDER_SPAN * 3.0))
+	var uneven: float = FAR_UNEVEN * smoothstep(DUNES_WIDEN, DUNES_WIDEN * 2.0, ahead) \
+			* _wander().get_noise_2d(count * 0.3 + 20.0, along / span * 0.5)
+	return bend + uneven - count
+
+# How many dunes lie between the eye's foot and a line so far ahead of it: `DUNE_APART` apart
+# as far as `DUNES_WIDEN`, and from there each wider than the last by what keeps it in sight,
+# a dune at a distance `far` being `far * (far * FAR_BAND / eye_high + even)` across (the first
+# part is what a dune must span to be seen over `FAR_BAND` of the eye's height, the second
+# joins the two reckonings where they meet).
+func _dunes_to(ahead: float) -> float:
+	if ahead <= DUNES_WIDEN:
+		return ahead / DUNE_APART
+	var slow: float = FAR_BAND / eye_high
+	var even: float = DUNE_APART / DUNES_WIDEN - slow * DUNES_WIDEN
+	return DUNES_WIDEN / DUNE_APART + (log(ahead / (slow * ahead + even))
+			- log(DUNES_WIDEN / (slow * DUNES_WIDEN + even))) / even
+
+# How much of a painted dune shows at a point of the flat, given its place among the dunes:
+# none where the dunes still stand (as far as `PAINTED_FROM`: a painted fold on a raised back
+# darkens it to a line), the whole of it where they have just sunk into the flat, and less and
+# less from there to the horizon (from `FAR_WHOLE` of the eye's height under it down to
+# `FAR_GONE`), where the sand is left plain for the sky to meet; and along its length a dune
+# swells and thins (`FAR_SWELL`), as the raised ones stand taller and lower.
+func _painted(x: float, z: float, wave: float) -> float:
+	var far: float = Vector2(x, z).length()
+	var under: float = eye_high / maxf(far, 1.0)
+	var along: float = x * cos(DUNE_TURN) + z * sin(DUNE_TURN)
+	var swell: float = 1.0 - FAR_SWELL * (0.5 + 0.5 * _wander().get_noise_2d(
+			along / maxf(far, 1.0) * 2.0 + 90.0, wave * 0.8))
+	return smoothstep(PAINTED_FROM, DUNES_GONE, far) * swell \
+			* clampf((under - FAR_GONE) / (FAR_WHOLE - FAR_GONE), 0.0, 1.0)
+
 # The height of a dune, from 0 in its trough to 1 at its brink, a share of the way through it
 # toward the eye: the long back rising evenly and rounding over toward the brink yet still
 # climbing at it, so the brink stays sharp, then the slip face falling steeply from it and
@@ -158,12 +220,16 @@ func _profile(wave: float) -> float:
 # Lays the ground as one fan of rows out from the eye, the rows spaced evenly in the angle they
 # are seen at (so as close on the screen near the horizon as at the foot of it), the far ones
 # flat to the horizon, each point at the sand's height there and turned as the points round it
-# run. The last row runs straight across the view and not round the eye, so the sand's far edge
-# is one level line from side to side of the screen, which `horizon_y()` reports exactly.
+# run, and carrying its place among the dunes and how much of a painted one shows there for the
+# sand's shader. The last row runs straight across the view and not round the eye, so the sand's
+# far edge is one level line from side to side of the screen, which `horizon_y()` reports
+# exactly.
 func _raise_ground() -> void:
 	_laid = true
 	var points: PackedVector3Array = PackedVector3Array()
 	points.resize(ROWS * COLUMNS)
+	var dunes: PackedVector2Array = PackedVector2Array()
+	dunes.resize(ROWS * COLUMNS)
 	var flattest: float = atan(eye_high / FAR_REACH)
 	for row: int in range(ROWS):
 		var seen: float = lerpf(STEEPEST, flattest, float(row) / float(ROWS - 1))
@@ -176,6 +242,8 @@ func _raise_ground() -> void:
 				x = tan(turn) * reach
 				z = -reach
 			points[row * COLUMNS + column] = Vector3(x, ground_at(x, z), z)
+			var wave: float = _wave(x, z)
+			dunes[row * COLUMNS + column] = Vector2(wave, _painted(x, z, wave))
 	var normals: PackedVector3Array = PackedVector3Array()
 	normals.resize(ROWS * COLUMNS)
 	var corners: PackedInt32Array = PackedInt32Array()
@@ -199,6 +267,7 @@ func _raise_ground() -> void:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = dunes
 	arrays[Mesh.ARRAY_INDEX] = corners
 	var made: ArrayMesh = ArrayMesh.new()
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

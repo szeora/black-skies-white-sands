@@ -2921,7 +2921,22 @@ light low behind the eye that lights the sand alone and casts no shadow, one fan
 evenly in the angle it is seen at and flat out to `FAR_REACH`, so its horizon is the true one, and
 placeholder dunes after a gypsum field (crests that wander, dunes a little taller or lower than
 their neighbours, a sharp brink between a lit slip face and a shaded back) sinking into the flat
-long before the horizon. **Nothing stands in it**: no Character, no Tower. It is framed by where
+long before the horizon. **The dunes do not stop where the ground goes flat** (Roberto, October
+2026: they vanished at the title's words, and were to fade instead): from `DUNES_WIDEN` on they
+are counted further and further apart (`_dunes_to()`, `_wave()`), so that each is still seen
+over several rows of the screen however far it lies, unevenly so as not to read as ruled, and
+where they are too far to raise they are **painted into the sand**
+(`interface/screens/title_sand.gdshader`): a soft fold of shade behind each brink, one behind
+the other and fainter up to the horizon, where the sand is left plain for the sky to meet. The
+ground hands the shader every point's place among the dunes and how much of a painted one
+shows there (the mesh's `UV`, from `_wave()` and `_painted()`), so the painted brinks carry on
+from the raised ones. A fold takes the key light away in the shader's own `light()`, which
+works the engine's diffuse out term for term (Burley's; the near dunes come out within 1 of
+255 of the engine's own) and goes from what shows as white toward a back's shade: the far sand
+stands well over white under that light, and by more to one side of the view than the other,
+so a fold made by leaning the ground's normal showed as nothing and then as a hard dark line
+(a shader that names no diffuse model is given Lambert's, whatever the manual says, which
+greyed the whole sand until `diffuse_burley` was named). **Nothing stands in it**: no Character, no Tower. It is framed by where
 things fall on the screen (`frame()`: the horizon at `horizon_share` 0.42 of the height, the moons
 at `moon_at`), and the title lays everything over it against what it reports (`horizon_y()`,
 `moons_middle()`, `orbit_round()`). **The title always draws at full quality** whatever the
@@ -3730,8 +3745,10 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   "WHITE SANDS" in capitals, as far from the horizon as each other and one width, the moons in
   the upper right, the menu one centred choice under the other, the flair given the very row the sand is
   drawn to, its smoke flowing on the title's own clock and holding while the interface is held
-  still; the horizon falling between two rows of pixels at four window sizes and the flair
-  given that very row; the menu built anew keeping the keeper of its focus, which gives a lost
+  still; the dunes counted evenly near the eye and wider and wider beyond, never folding back,
+  each still seen over its share of the eye's height, painted only where the raised have sunk
+  and not at the horizon, the ground handing the sand's shader what it needs; the horizon
+  falling between two rows of pixels at four window sizes and the flair given that very row; the menu built anew keeping the keeper of its focus, which gives a lost
   focus back; nothing in the sky over the words until a button is pressed, then one star falling to
   where the Dreamer's own star stands (the authored Dreamer's with no save), the constellation
   held back until it lands and unravelling from it, whole and with nothing falling when the menu
@@ -3958,7 +3975,8 @@ interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_
                           action_card.gd  party_cards.gd  glossary.gd  target_mark.gd
              world/       hud.gd/.tscn  map.gd  map_mark.gd
              screens/     title.gd/.tscn  title_stage.gd/.tscn (the set the title stands
-                          before)  horizon_flair.gdshader  result.gd/.tscn
+                          before)  title_sand.gdshader  horizon_flair.gdshader
+                          result.gd/.tscn
              panels/      party  tower  rest  new_game (the new-game page)  service
                           (.gd/.tscn)
              pause/       pause.gd/.tscn  menu_tab.gd  tab_strip.gd  settings_window.gd/.tscn

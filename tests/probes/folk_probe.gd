@@ -12,6 +12,7 @@ func _ready() -> void:
 	await _frames(4)
 	var title: Title = get_tree().current_scene as Title
 	_check_title_set(title)
+	_check_title_dunes(title)
 	await _check_title_rows(title)
 	await _check_title_fall(title)
 	if SaveManager.latest() == null:
@@ -472,6 +473,57 @@ func _check_title_set(title: Title) -> void:
 			and Settings.option(&"resolution") == theirs,
 			"the title drawn at the screen's own lines, smoothed and filtered the finest, "
 			+ "whatever the player chose (theirs left at choice %d of Render Resolution)" % theirs)
+	pass
+
+# That the dunes do not stop where the ground goes flat: counted the same as far as they keep
+# one width and wider and wider from there, never folding back, each still seen over its share
+# of the eye's height however far it lies; raised near the eye and painted beyond, the painted
+# ones beginning where the raised have nearly sunk, whole where they are gone and none at the
+# horizon; and the ground handing the sand's shader every point's place among them, with the
+# sky's own light and the exposure it needs to tell white from shade.
+func _check_title_dunes(title: Title) -> void:
+	var stage: TitleStage = title.stage
+	var near: float = stage._dunes_to(TitleStage.DUNES_WIDEN) \
+			- stage._dunes_to(TitleStage.DUNES_WIDEN - TitleStage.DUNE_APART)
+	var joined: float = stage._dunes_to(TitleStage.DUNES_WIDEN + 0.01) \
+			- stage._dunes_to(TitleStage.DUNES_WIDEN - 0.01)
+	var climbing: bool = true
+	var narrowest: float = INF
+	var last: float = stage._dunes_to(TitleStage.DUNES_WIDEN)
+	var reach: float = TitleStage.DUNES_WIDEN
+	while reach < 20000.0:
+		var next: float = reach * 1.05
+		var count: float = stage._dunes_to(next)
+		climbing = climbing and count > last
+		var across: float = (next - reach) / maxf(count - last, 0.000001)
+		narrowest = minf(narrowest, across * stage.eye_high / (next * next))
+		last = count
+		reach = next
+	_expect(is_equal_approx(near, 1.0) and absf(joined - 0.02 / TitleStage.DUNE_APART) < 0.0001
+			and climbing and narrowest > TitleStage.FAR_BAND * 0.9,
+			"the dunes are counted evenly near the eye and wider and wider from %d m on, never "
+			% roundi(TitleStage.DUNES_WIDEN) + "folding back, each seen over at least %.4f of "
+			% narrowest + "the eye's height (%.3f asked)" % TitleStage.FAR_BAND)
+	var raised: float = stage._painted(0.0, -TitleStage.PAINTED_FROM + 8.0, 0.0)
+	var sunk: float = stage._painted(0.0, -TitleStage.DUNES_GONE - 8.0, 0.0)
+	var far: float = stage._painted(0.0, -stage.eye_high / TitleStage.FAR_GONE - 64.0, 0.0)
+	_expect(is_zero_approx(raised) and sunk > 0.4 and is_zero_approx(far),
+			"painted where they are too far to raise: none where they stand, %.2f of one where "
+			% sunk + "they have sunk, none at the horizon")
+	var laid: Array = stage.ground.mesh.surface_get_arrays(0)
+	var places: PackedVector2Array = laid[Mesh.ARRAY_TEX_UV]
+	var paint: ShaderMaterial = stage.ground.material_override as ShaderMaterial
+	var glow: Color = stage.sky.environment.ambient_light_color.srgb_to_linear() \
+			* stage.sky.environment.ambient_light_energy
+	var told: Vector3 = paint.get_shader_parameter(&"ambient")
+	_expect(places.size() == TitleStage.ROWS * TitleStage.COLUMNS and paint != null
+			and told.is_equal_approx(Vector3(glow.r, glow.g, glow.b))
+			and is_equal_approx(float(paint.get_shader_parameter(&"exposure")),
+			stage.sky.environment.tonemap_exposure)
+			and is_equal_approx(float(paint.get_shader_parameter(&"brink")),
+			1.0 - TitleStage.SLIP_SHARE),
+			"the ground hands the sand's shader every point's place among the dunes, with the "
+			+ "sky's own light and the exposure of the set: %d points" % places.size())
 	pass
 
 # That the sand's far edge, which is the horizon, falls exactly between two rows of the window's
