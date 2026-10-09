@@ -285,19 +285,36 @@ func _press(action: StringName) -> void:
 	Input.parse_input_event(lift)
 	pass
 
-# That nothing falls and no constellation stands over the title until a button is pressed; that
-# the press sends one star down to where the Dreamer's own star stands, in its colour, the
-# constellation held back until it lands and then unravelling from it (the authored Dreamer's
-# with no save to read one from); that the menu opened again shows the sign whole with nothing
-# falling; and that a star sent while the interface is held still lands at once.
+# That nothing falls and no constellation is drawn over the title until a button is pressed,
+# while the sky already holds a star of its own where each star of the constellation but the
+# first will stand; that the press sends one star down to where the Dreamer's own star stands,
+# in its colour, the constellation held back until it lands and then unravelling from it (the
+# authored Dreamer's with no save to read one from), every star but that first turning in as
+# the line reaches it and all of them standing still in the end; that the menu opened again
+# shows the sign whole with nothing falling; and that a star sent while the interface is held
+# still lands at once.
 func _check_title_fall(title: Title) -> void:
 	var chart: SkyChart = title.sky_sign
 	var star: FallingStar = title.falling
 	var newest: SaveEntry = SaveManager.latest()
 	var dreamer: Character = SaveManager.load_save(newest.path).leader() if newest != null \
 			else Character.template(NewGamePanel.SUGGESTED)
-	_expect(not chart.visible and not star.falling(),
-			"before a button is pressed, no constellation over the title and nothing falling")
+	_expect(chart.withheld() and not chart.stars().is_empty() and not star.falling(),
+			"before a button is pressed, the constellation is cast and held back, and nothing "
+			+ "is falling")
+	var night: ShaderMaterial = title.stage.sky.environment.sky.sky_material as ShaderMaterial
+	var named: PackedVector4Array = night.get_shader_parameter(&"named_stars")
+	var count: int = night.get_shader_parameter(&"named_count")
+	var astray: float = 0.0
+	var lit: bool = count == chart.stars().size() - 1 and count <= TitleStage.NAMED_MOST
+	for index: int in range(count):
+		var way: Vector3 = Vector3(named[index].x, named[index].y, named[index].z)
+		astray = maxf(astray, title.stage.camera.unproject_position(title.stage.camera
+				.global_position + way * 100.0).distance_to(chart.global_position
+				+ chart.star_at(index + 1)))
+		lit = lit and named[index].w >= Title.STAR_LEAST and named[index].w <= 1.0
+	_expect(lit and astray < 0.5, "and the sky itself holds a star where each star of it but "
+			+ "the first will stand: %d of them, %.2f px astray at most" % [count, astray])
 	title.open_menu()
 	await _frames(2)
 	var aim: Vector2 = chart.global_position + chart.lead_at()
@@ -310,10 +327,18 @@ func _check_title_fall(title: Title) -> void:
 			+ "Dreamer", off])
 	await _frames(ceili(FallingStar.FALL_TIME * 60.0) + 2)
 	var landed: bool = not star.falling() and not chart.withheld() and chart.drawn() < 1.0
-	await _frames(ceili(Title.UNRAVEL_TIME * 60.0) + 4)
+	var first_stands: bool = chart._since[0] >= SkyChart.SPIN_TIME and not chart.settled()
+	await _frames(ceili(Title.UNRAVEL_TIME * 30.0))
+	var turning: int = 0
+	for since: float in chart._since:
+		turning += 1 if since >= 0.0 and since < SkyChart.SPIN_TIME else 0
+	await _frames(ceili((Title.UNRAVEL_TIME * 0.5 + SkyChart.SPIN_TIME) * 60.0) + 6)
 	_expect(landed and is_equal_approx(chart.drawn(), 1.0), "landed, it is the "
 			+ "constellation's first star, and the rest unravels from it: drawn %.2f"
 			% chart.drawn())
+	_expect(first_stands and turning > 0 and chart.settled() and not chart.is_processing(),
+			"the first star stands as it landed, the others turn in as the line reaches them "
+			+ "(%d turning halfway) and all stand still in the end" % turning)
 	title.open_menu()
 	await _frames(2)
 	_expect(not star.falling() and not chart.withheld() and is_equal_approx(chart.drawn(), 1.0),
@@ -329,6 +354,22 @@ func _check_title_fall(title: Title) -> void:
 	_expect(seen[0] and not held.falling(),
 			"while the interface is held still the star does not fall, and has landed at once")
 	held.free()
+	var page: SkyChart = SkyChart.new()
+	add_child(page)
+	page.show_sign(dreamer.sign_key(), dreamer.star_tint(), dreamer.star_shines())
+	await _frames(3)
+	var arriving: bool = not page.settled() and page._since[0] >= 0.0 \
+			and page._since[0] < SkyChart.SPIN_TIME
+	await _frames(ceili((SkyChart.DRAW_TIME + SkyChart.SPIN_TIME) * 60.0) + 6)
+	var stood: bool = page.settled() and not page.is_processing()
+	Widgets.still = true
+	page.show_sign(&"probe_sign")
+	var at_once: bool = page.settled()
+	Widgets.still = was_still
+	_expect(arriving and stood and at_once, "a sign shown on a page turns its first star in "
+			+ "too, every star standing still half a second after the line has reached it, "
+			+ "and at once while the interface is held still")
+	page.free()
 	pass
 
 # That once the menu is up the constellation of the Dreamer Continue would load stands in the

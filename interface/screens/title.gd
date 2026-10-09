@@ -14,8 +14,9 @@ extends Node3D
 # on a plate of the sky with the twin moons at its head).
 #
 # The interface draws with what the world has (the drawn layer), sparingly: the night's chart
-# round the moons, which stands in the set itself (TitleStage), and nothing on the sand; and
-# over the set, once a button is pressed, one star
+# round the moons, which stands in the set itself (TitleStage), and nothing on the sand; the
+# stars of the Dreamer's constellation, which the sky itself holds from the start; and over the
+# set, once a button is pressed, one star
 # that falls across the sky and lands where the Dreamer's own star stands, from which the
 # Dreamer's constellation unravels over the title (`%Falling`, FallingStar; `%Sign`): the one
 # sign the Dreamer has whatever they are named, turned so its first star is on the left, away
@@ -45,6 +46,7 @@ const SIGN_CLEAR: float = 24.0
 const FLAIR_REACH: float = 0.4
 const FLAIR_SPEED: float = 0.04
 const UNRAVEL_TIME: float = 1.25
+const STAR_LEAST: float = 0.5
 
 # -------------------------------------------------------------------------------------------------
 
@@ -121,6 +123,9 @@ func _ready() -> void:
 	new_game.dropped.connect(open_menu)
 	falling.landed.connect(func() -> void: sky_sign.unravel(UNRAVEL_TIME))
 	get_viewport().size_changed.connect(_frame)
+	_cast_sign()
+	sky_sign.show()
+	sky_sign.withhold()
 	_frame()
 	pass
 
@@ -240,6 +245,21 @@ func _seat_sign() -> void:
 	sky_sign.anchor = Vector2(0.5 - drawn_part.get_center().x / screen.x,
 			(_sign_foot - drawn_part.end.y) / screen.y)
 	sky_sign.queue_redraw()
+	_light_sign()
+	pass
+
+# Has the sky itself hold a star where each star of the constellation stands, but its first
+# (which is the one that falls): the lines then join stars of the sky's own, there from the
+# start, the larger of the sign's the brighter (the smallest at `STAR_LEAST` of the brightest a
+# star of the field comes).
+func _light_sign() -> void:
+	var sides: PackedFloat32Array = sky_sign.sides()
+	var points: PackedVector2Array = []
+	var lights: PackedFloat32Array = []
+	for index: int in range(1, sides.size()):
+		points.append(sky_sign.global_position + sky_sign.star_at(index))
+		lights.append(lerpf(STAR_LEAST, 1.0, sides[index] / sides[1]))
+	stage.light_stars(points, lights)
 	pass
 
 # How high a letter of the title face stands over its baseline at a size (a capital's height),
@@ -321,22 +341,28 @@ func _pressed(event: InputEvent) -> bool:
 		return event.pressed
 	return event is InputEventJoypadButton and event.pressed
 
-# Stands the Dreamer's constellation in the sky over the title, its first star coloured from the
-# Dreamer the newest save holds just as their Party page does it (CharacterProfile), or from the
-# authored Dreamer with no save that reads. Arriving, the sign is held back and the star falls to
-# where its first star stands, the sign unravelling from it as it lands; otherwise it is there
-# whole, a star caught still falling landing at once.
-func _show_sign(arriving: bool) -> void:
+# Casts the Dreamer's constellation, its first star coloured from the Dreamer the newest save
+# holds just as their Party page does it (CharacterProfile), or from the authored Dreamer with no
+# save that reads; and says who that is. The sign is the same whoever they are, so asked for
+# again it only takes the colour.
+func _cast_sign() -> Character:
 	var newest: SaveEntry = SaveManager.latest()
 	var run: SaveData = SaveManager.load_save(newest.path) if newest != null else null
 	var dreamer: Character = run.leader() if run != null \
 			else Character.template(NewGamePanel.SUGGESTED)
-	sky_sign.show()
 	sky_sign.show_sign(dreamer.sign_key(), dreamer.star_tint(), dreamer.star_shines(),
 			dreamer.sign_leads_left())
+	return dreamer
+
+# Stands the Dreamer's constellation in the sky over the title. It is cast from the start and
+# held back, the sky holding its stars meanwhile (`_light_sign()`): arriving, the star falls to
+# where its first star stands and the sign unravels from it as it lands; otherwise it is there
+# whole, a star caught still falling landing at once.
+func _show_sign(arriving: bool) -> void:
+	var dreamer: Character = _cast_sign()
+	sky_sign.show()
 	_seat_sign()
 	if arriving and not Widgets.still:
-		sky_sign.withhold()
 		falling.fall_to(sky_sign.global_position + sky_sign.lead_at(), dreamer.star_tint())
 	elif falling.falling():
 		falling.land()

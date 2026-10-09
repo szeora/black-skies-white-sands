@@ -13,6 +13,8 @@ uniform float star_spread = 2.6;
 uniform float far_scale = 220.0;
 uniform float far_cut = 0.978;
 uniform vec3 star_tint : source_color = vec3(1.0, 0.95, 0.98);
+uniform vec4 named_stars[8];
+uniform int named_count = 0;
 
 uniform bool moon_on = true;
 uniform vec3 moon_tint : source_color = vec3(0.92, 0.94, 1.0);
@@ -38,6 +40,10 @@ void sky() {
 	float pixel_angle = max(length(dFdx(dir)), length(dFdy(dir)));
 	float glow = sky_stars(dir, star_scale, star_cut, star_sigma, star_spread, pixel_angle)
 			+ sky_stars(dir, far_scale, far_cut, star_sigma, star_spread, pixel_angle) * (0.3 + belt);
+	for (int index = 0; index < named_count; index++) {
+		glow += named_stars[index].w * sky_star_at(dir, named_stars[index].xyz, star_scale,
+				star_sigma, pixel_angle);
+	}
 	vec3 night = sky_glow(dir, deep_tint, rim_tint, rim_fall, band_normal, band_tint, band_width,
 			band_strength, 4) + star_tint * glow * star_glow * smoothstep(0.0, 0.12, up);
 	if (moon_on && LIGHT0_ENABLED) {

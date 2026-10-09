@@ -65,6 +65,7 @@ const NOISE_SEED: int = 11
 const ORBIT_FAR: float = 40000.0
 const ORBIT_OUTER: float = 1.3
 const PLATE_ROOM: float = 1.125
+const NAMED_MOST: int = 8
 const OPEN: float = deg_to_rad(20.0)
 const OUTER_OPEN: float = deg_to_rad(8.0)
 const RING_SHARE: float = 0.04
@@ -138,6 +139,22 @@ func ink_orbit(line: Color, mark: Color, thick: float) -> void:
 	paint.set_shader_parameter(&"strength", TitleStage.linear_share(line, on))
 	paint.set_shader_parameter(&"mark_strength", TitleStage.linear_share(mark, on))
 	paint.set_shader_parameter(&"thick", thick)
+	pass
+
+# Stands a star of the sky's own at each point of the screen named, so bright (1 is as bright
+# as a star of the field comes): the stars a constellation drawn over the set joins are then
+# the sky's, lit and glowing as every other, and not marks on an empty sky (Roberto, October
+# 2026). At most `NAMED_MOST`, the sky's shader keeping room for no more.
+func light_stars(points: PackedVector2Array, lights: PackedFloat32Array) -> void:
+	var named: PackedVector4Array = []
+	named.resize(NAMED_MOST)
+	var count: int = mini(points.size(), NAMED_MOST)
+	for index: int in range(count):
+		var way: Vector3 = camera.project_ray_normal(points[index])
+		named[index] = Vector4(way.x, way.y, way.z, lights[index])
+	var night: ShaderMaterial = sky.environment.sky.sky_material as ShaderMaterial
+	night.set_shader_parameter(&"named_stars", named)
+	night.set_shader_parameter(&"named_count", count)
 	pass
 
 # How high the sand stands at a point of the set: dune after dune, a little aslant the view

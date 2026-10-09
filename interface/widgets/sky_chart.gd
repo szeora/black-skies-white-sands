@@ -12,14 +12,17 @@ extends Control
 # said to (two hairline rays through it, which open out of the star over the first `SHINE_SHARE`
 # of the sign's drawing). A sign can be asked for turned about so that star stands on its left
 # (the Dreamer's), and held back until a page lets it unravel from that star (the title, where a
-# falling star lands as it first: `withhold()`, `unravel()`).
+# falling star lands as it first: `withhold()`, `unravel()`). Every star turns as it comes: it
+# grows out of its place while it spins down to how it stands (`SPIN` over `SPIN_TIME`), the
+# first too unless it came by itself (Roberto, October 2026: a little rotating animation on
+# each star the line arrives at, before it takes its regular orientation).
 #
 # Every star stands where it is seen: inside the circle and clear of its line (`STAR_CLEAR`),
 # apart from the others (`STAR_APART`), and within the part of the sky the page leaves open: its
 # `sign_field`, less what stands in front of the chart there (`sign_cover`; both in shares of the
 # circle's reach from the chart's middle). A page with a figure in front of its chart sets the
 # field over the figure's shoulders and the cover on its head, so the sign crowns it, its one
-# line behind the head. Nothing on it moves once drawn.
+# line behind the head. Nothing on it moves once it is drawn and its stars have settled.
 #
 # It is one drawing for the whole game: a page gives it only where its middle stands (`anchor`)
 # and how far its circle runs (`orbit_round`), and its edges crop the rest. The moons take their
@@ -50,6 +53,8 @@ const STAR_CLEAR: float = 28.0
 const STAR_APART: float = 48.0
 const SHINE_REACH: float = 1.0
 const SHINE_SHARE: float = 0.2
+const SPIN: float = TAU * 0.375
+const SPIN_TIME: float = 0.5
 const CAST_TRIES: int = 64
 const DRAW_TIME: float = 0.5
 
@@ -71,6 +76,8 @@ var _lead_left: bool = false
 var _held_back: bool = false
 var _stars: PackedVector2Array = []
 var _sides: PackedFloat32Array = []
+var _reached: PackedFloat32Array = []
+var _since: PackedFloat32Array = []
 var _drawn: float = 1.0
 var _arriving: Tween = null
 
@@ -100,6 +107,7 @@ func show_sign(key: StringName, lead: Color = Color.TRANSPARENT, shines: bool = 
 	if _arriving != null:
 		_arriving.kill()
 	if Widgets.still or not is_inside_tree():
+		_settle()
 		_draw_share(1.0)
 		return
 	_draw_share(0.0)
@@ -120,15 +128,20 @@ func withhold() -> void:
 func withheld() -> bool:
 	return _held_back
 
-# Lets a sign held back come out: its first star at once, then its lines drawing themselves from
-# it star to star over a time; the whole of it at once while the interface is held still.
+# Lets a sign held back come out: its first star at once and as it stands (it came by itself,
+# and is not turned in), then its lines drawing themselves from it star to star over a time,
+# each star turning as the line reaches it; the whole of it at once while the interface is held
+# still.
 func unravel(time: float = DRAW_TIME) -> void:
 	_held_back = false
 	if _arriving != null:
 		_arriving.kill()
-	if Widgets.still or not is_inside_tree():
+	if Widgets.still or not is_inside_tree() or time <= 0.0:
+		_settle()
 		_draw_share(1.0)
 		return
+	for index: int in range(_since.size()):
+		_since[index] = SPIN_TIME if index == 0 else -1.0
 	_draw_share(0.0)
 	_arriving = create_tween()
 	_arriving.tween_method(_draw_share, 0.0, 1.0, time)
@@ -140,7 +153,25 @@ func drawn() -> float:
 
 # Where the sign's first star stands in the chart's own rect, or its middle with no sign.
 func lead_at() -> Vector2:
-	return _middle() + (_stars[0] if not _stars.is_empty() else Vector2.ZERO)
+	return star_at(0)
+
+# Where a star of the sign stands in the chart's own rect, or its middle when it has no such
+# star.
+func star_at(index: int) -> Vector2:
+	return _middle() + (_stars[index] if index >= 0 and index < _stars.size() else Vector2.ZERO)
+
+# How wide each star of the sign is drawn, the first the widest.
+func sides() -> PackedFloat32Array:
+	return _sides
+
+# Whether every star of the sign that is to be seen has come and stands as it stands.
+func settled() -> bool:
+	if _held_back or _drawn < 1.0:
+		return false
+	for since: float in _since:
+		if since < SPIN_TIME:
+			return false
+	return true
 
 # The key the chart's constellation was cast from.
 func sign_key() -> StringName:
@@ -189,6 +220,21 @@ func cover() -> Rect2:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(queue_redraw)
+	set_process(false)
+	pass
+
+# Counts the time since the sign's line reached each of its stars, while any of them is still
+# turning in, and rests once all of them stand.
+func _process(delta: float) -> void:
+	var turning: bool = _drawn < 1.0
+	for index: int in range(_since.size()):
+		if _held_back or _drawn < _reached[index]:
+			continue
+		_since[index] = maxf(_since[index], 0.0) + delta
+		turning = turning or _since[index] < SPIN_TIME
+	queue_redraw()
+	if not turning:
+		set_process(false)
 	pass
 
 # Redraws in the new inks when the ground under it turns over.
@@ -266,6 +312,27 @@ func _cast() -> void:
 	for index: int in range(found.size()):
 		_stars.append(found[index])
 		_sides.append(STAR_SIDES[mini(index, STAR_SIDES.size() - 1)])
+	_measure()
+	pass
+
+# Works out how far along the sign each star stands, as a share of the whole length of its
+# lines (the first at none of it, the last at all of it), and has none of them come yet.
+func _measure() -> void:
+	_reached.clear()
+	_since.clear()
+	var along: float = 0.0
+	for index: int in range(_stars.size()):
+		along += _stars[index].distance_to(_stars[index - 1]) if index > 0 else 0.0
+		_reached.append(along)
+		_since.append(-1.0)
+	for index: int in range(_reached.size()):
+		_reached[index] = _reached[index] / along if along > 0.0 else 0.0
+	pass
+
+# Has every star of the sign stand as it stands, with no turning in.
+func _settle() -> void:
+	for index: int in range(_since.size()):
+		_since[index] = SPIN_TIME
 	pass
 
 # A part of the chart turned about its upright middle.
@@ -358,19 +425,34 @@ func _draw_sign(middle: Vector2, line: Color) -> void:
 				draw_line(last, last.lerp(spot, clampf((reach - along) / maxf(step, 1.0), 0.0,
 						1.0)), line, LINE, true)
 			along += step
-		if along > reach:
-			continue
-		var own: bool = index == 0 and _lead.a > 0.0
-		draw_colored_polygon(Widgets.star_points(spot, _sides[index]), _lead if own else star)
-		if own and _shines and _drawn > 0.0:
-			var opened: float = minf(_drawn / SHINE_SHARE, 1.0)
-			for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
-				var ray: Vector2 = way * _sides[index] * SHINE_REACH * opened
-				draw_line(spot - ray, spot + ray, _lead, LINE, true)
+		if _drawn >= _reached[index]:
+			_draw_star(index, spot, star)
 	pass
 
-# Shows a share of the constellation's lines, from its first star.
+# Draws one star of the sign where it stands, turned and grown as far as it has come: out of
+# nothing and `SPIN` round as the line reaches it, fast at first, to its whole size and its own
+# way up `SPIN_TIME` later. The first is drawn in its bearer's colour when it has one, with the
+# two rays of a star that shines, which open out of it over the first of the sign's drawing.
+func _draw_star(index: int, spot: Vector2, ink: Color) -> void:
+	var left: float = 1.0 - clampf(_since[index] / SPIN_TIME, 0.0, 1.0)
+	var grown: float = 1.0 - left * left * left
+	if grown < 0.05:
+		return
+	var own: bool = index == 0 and _lead.a > 0.0
+	draw_set_transform(spot, SPIN * (1.0 - grown), Vector2.ONE * grown)
+	draw_colored_polygon(Widgets.star_points(Vector2.ZERO, _sides[index]), _lead if own else ink)
+	if own and _shines and _drawn > 0.0:
+		var opened: float = minf(_drawn / SHINE_SHARE, 1.0)
+		for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+			var ray: Vector2 = way * _sides[index] * SHINE_REACH * opened
+			draw_line(-ray, ray, _lead, LINE, true)
+	draw_set_transform(Vector2.ZERO)
+	pass
+
+# Shows a share of the constellation's lines, from its first star, and has the stars it reaches
+# turn in.
 func _draw_share(share: float) -> void:
 	_drawn = share
+	set_process(true)
 	queue_redraw()
 	pass

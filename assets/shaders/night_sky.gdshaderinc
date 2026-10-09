@@ -67,6 +67,14 @@ float sky_stars(vec3 dir, float scale, float cut, float sigma, float spread, flo
 	return lit;
 }
 
+// One star where it is said to stand, lit as the field's own are (`sky_stars()`): as wide as
+// they are for the same pixels, and dimmed by as much when it is widened.
+float sky_star_at(vec3 dir, vec3 star, float scale, float sigma, float pixel_angle) {
+	float wide = clamp(STAR_FLOOR * pixel_angle * scale, sigma, STAR_WIDEST);
+	float gap = length(star - dir) * scale;
+	return sigma * sigma / (wide * wide) * exp(-gap * gap / (2.0 * wide * wide));
+}
+
 // The same field of stars for a reflection, at a fraction of the cost: only the eight cells
 // nearest the spot are asked, which is every star that can reach it but for the odd one pushed
 // across a cell by the shell it sits on. Waves blur a reflection too much for that to show.

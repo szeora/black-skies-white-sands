@@ -2779,7 +2779,11 @@ reusable, none of them a picture anyone painted:
   level, experience and Sora.
 - **Motion that draws** (`Widgets.arrive()`, `Hairline.draw_in()`, `SkyChart.show_sign()`): a
   page comes in in the order it is read, its rows fading in 30 ms apart, its lines drawing
-  themselves, the horizon last; nothing waits on it (every part takes the keys from the first
+  themselves, the horizon last, and **each star of a constellation turning in as its line
+  reaches it** (it grows out of its place while it spins down to how it stands, `SPIN` over
+  `SPIN_TIME`, fast at first; Roberto, October 2026: a little rotating animation on each star
+  before it takes its regular orientation; a first star that came by itself, the title's, is
+  not turned in, and `settled()` says when all stand); nothing waits on it (every part takes the keys from the first
   frame) and nothing loops. **Reduce motion**, on the Accessibility page
   (`Settings.reduce_motion`, which sets `Widgets.still`), brings everything in at once; the menus
   probe checks it.
@@ -3016,18 +3020,26 @@ words** (`WordGlow`, the drawn layer above), and **keeps the keeper of its focus
 (`_wipe()` frees its buttons alone, `_choices()` are those buttons: the keeper stands among the
 menu's children, and a plain clearing freed it with them). **One
 star falls on the title, once, and becomes the Dreamer's** (Roberto, October 2026: one falling
-star, not many now and then, and it turns into the shining one): nothing stands in the sky
+star, not many now and then, and it turns into the shining one): nothing is drawn in the sky
 over the words until a button is pressed; the press that opens the menu sends a star down
 across the sky from the moons' side (`%Falling`, a `FallingStar`,
 `interface/widgets/falling_star.gd`: `fall_to()` a point in a colour, `landed` when it is
-there; a streak that slows as it comes, its tail as long as it is fast, its head the size of a
-constellation's first star as it lands), to where the Dreamer's own star stands, and **from
-there the Dreamer's constellation unravels over "BLACK SKIES"** (`%Sign`, a `SkyChart` with the
-Party page's size and field and no circle, moons or meridian, held back with `withhold()` and
-let out with `unravel()` over `UNRAVEL_TIME`). It is the one sign the Dreamer has, **turned so
+there; a streak that slows as it comes, its tail as long as it is fast, its head turning ever
+more slowly and the size of a constellation's first star as it lands its own way up), to where
+the Dreamer's own star stands, and **from there the Dreamer's constellation unravels over
+"BLACK SKIES"** (`%Sign`, a `SkyChart` with the Party page's size and field and no circle,
+moons or meridian, cast as the title opens, held back with `withhold()` and let out with
+`unravel()` over `UNRAVEL_TIME`). **The stars it joins are the sky's own** (Roberto, October
+2026: the constellation was to line up with star dots of the sky): the sky holds a star where
+each of the sign's but the first will stand, there from the start, lit and glowing as every
+other of its field (`_light_sign()` → `TitleStage.light_stars()`, which turns each place on the
+screen into a direction for the sky's shader, `named_stars`), so the lines run from dot to dot
+and each mark turns in over a star that was already there. The sign's shape is not moved to
+the field's stars, which would give the title another sign than the Party page's. It is the one
+sign the Dreamer has, **turned so
 their own star leads from the left**, away from the moons (below), that star **coloured from
 the Dreamer the newest save holds just as their Party page does it**, or from the authored
-Dreamer when no save reads (`_show_sign()`), and **set by eye rather than by its chart**
+Dreamer when no save reads (`_cast_sign()`), and **set by eye rather than by its chart**
 (`_seat_sign()`): what is drawn of it centred across the screen whichever way its stars fell,
 its lowest point `SIGN_CLEAR` over the capitals of the upper word. It steps aside with the
 lettering; the menu opened again shows it whole with nothing falling, and so does a title
@@ -3116,7 +3128,10 @@ the code and the data is the source language, and no translation ships yet. The 
 - **`assets/shaders/night_sky.gdshader`** is the 3D sky: a `sky` shader over the whole dome, a gradient
   from a purple rim at the horizon to near-black at the zenith, two fields of stars built on 3D cells
   of the view direction (so they are even in every direction, with no pole pinching), an fbm
-  milky band along a great circle, and **the moon** where the Moon light shines from
+  milky band along a great circle, any stars named one by one (`named_stars`, `named_count`:
+  a direction and a brightness each, lit as the field's are by `sky_star_at()`; the title names
+  the stars of the Dreamer's constellation, and the world none), and **the moon** where the
+  Moon light shines from
   (`LIGHT0_DIRECTION`; the Fill is kept out of the sky, `sky_mode` light only): **twin crescent
   moons facing each other, `)(`** (Roberto, October 2026), side by side `moon_apart` apart across
   the light's way, each a mottled disc less a smaller one (`hollow` of its size) shifted
@@ -3790,9 +3805,12 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   through the four tips as the sky draws them and the second whole on the screen, in the sky's
   ink weakened for linear light, with nothing drawn on the sand; the menu built anew keeping the keeper of its focus, which gives a lost focus back, and every
   choice at rest with a glow behind its words in the sand's own light, the one in focus without;
-  nothing in the sky over the words until a button is pressed, then one star falling to
+  the constellation cast and held back until a button is pressed, the sky itself holding a
+  star where each of its stars but the first will stand, then one star falling to
   where the Dreamer's own star stands (the authored Dreamer's with no save), the constellation
-  held back until it lands and unravelling from it, whole and with nothing falling when the menu
+  held back until it lands and unravelling from it, its stars turning in as the line reaches
+  them and all standing still in the end (on a page too, and at once while the interface is
+  held still), whole and with nothing falling when the menu
   is opened again or the interface is held still; that constellation clear of the words and of
   the moons, cast and coloured as the Party page shows it for the Dreamer Continue would bring
   back, centred across the screen, and turned so their own star is the one furthest left; its

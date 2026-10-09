@@ -3,8 +3,9 @@ extends Control
 
 # The one star that falls on the title, and becomes the Dreamer's own (Title says when).
 # Sent to a point (`fall_to()`), it comes down across the sky to it from above and to the right,
-# a streak in its bearer's colour, its head a small star growing as it nears, its tail thinning
-# behind it and as long as it is fast (it slows as it comes, and has none left when it lands).
+# a streak in its bearer's colour, its head a small star growing as it nears and turning ever
+# more slowly until it lands its own way up, its tail thinning behind it and as long as it is
+# fast (it slows as it comes, and has none left when it lands).
 # Where it lands it is the size of a constellation's first star, and says so (`landed`), so the
 # title can have the Dreamer's constellation unravel from it and the two are one star. While the
 # interface is held still (Widgets.still) it does not fall, and says it has landed at once.
@@ -27,6 +28,7 @@ const PIECES: int = 24
 const THICK: float = 4.0
 const HEAD: float = 28.0
 const HEAD_LEAST: float = 0.5
+const HEAD_TURNS: float = 1.5
 
 # -------------------------------------------------------------------------------------------------
 
@@ -87,7 +89,7 @@ func _process(delta: float) -> void:
 	pass
 
 # Draws the falling star: its tail in pieces, each brighter and thicker toward the head, and the
-# head a four-pointed star.
+# head a four-pointed star, turned by as much as it has yet to come.
 func _draw() -> void:
 	if _age < 0.0:
 		return
@@ -100,5 +102,8 @@ func _draw() -> void:
 		var near: float = float(piece + 1) / float(PIECES)
 		draw_line(tail.lerp(head, float(piece) / float(PIECES)), tail.lerp(head, near),
 				Color(_tint, _tint.a * near), THICK * near, true)
-	draw_colored_polygon(Widgets.star_points(head, HEAD * lerpf(HEAD_LEAST, 1.0, come)), _tint)
+	draw_set_transform(head, TAU * HEAD_TURNS * (1.0 - come))
+	draw_colored_polygon(Widgets.star_points(Vector2.ZERO, HEAD * lerpf(HEAD_LEAST, 1.0, come)),
+			_tint)
+	draw_set_transform(Vector2.ZERO)
 	pass
