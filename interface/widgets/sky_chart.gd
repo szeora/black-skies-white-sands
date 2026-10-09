@@ -9,7 +9,10 @@ extends Control
 # which belongs to whoever or whatever the chart is shown for (`show_sign()`): stars set by its
 # key, the same every time, joined star to star by lines that draw themselves when the sign
 # changes. The first of them is its bearer's own star, in their colour, and shines when it is
-# said to (two hairline rays drawn through it).
+# said to (two hairline rays through it, which open out of the star over the first `SHINE_SHARE`
+# of the sign's drawing). A sign can be asked for turned about so that star stands on its left
+# (the Dreamer's), and held back until a page lets it unravel from that star (the title, where a
+# falling star lands as it first: `withhold()`, `unravel()`).
 #
 # Every star stands where it is seen: inside the circle and clear of its line (`STAR_CLEAR`),
 # apart from the others (`STAR_APART`), and within the part of the sky the page leaves open: its
@@ -46,6 +49,7 @@ const STAR_SIDES: Array[float] = [28.0, 18.0, 14.0, 12.0]
 const STAR_CLEAR: float = 28.0
 const STAR_APART: float = 48.0
 const SHINE_REACH: float = 1.0
+const SHINE_SHARE: float = 0.2
 const CAST_TRIES: int = 64
 const DRAW_TIME: float = 0.5
 
@@ -63,6 +67,8 @@ const DRAW_TIME: float = 0.5
 var _key: StringName = &""
 var _lead: Color = Color.TRANSPARENT
 var _shines: bool = false
+var _lead_left: bool = false
+var _held_back: bool = false
 var _stars: PackedVector2Array = []
 var _sides: PackedFloat32Array = []
 var _drawn: float = 1.0
@@ -74,18 +80,22 @@ var _arriving: Tween = null
 
 # Shows the chart for someone or something: casts the constellation of its key, its first star
 # in a colour of its own when it has one (a Character's), shining when it is said to, and draws
-# it star to star; no key leaves the sky without one. The same sign asked for again in another
-# colour only takes the colour, without drawing itself anew.
-func show_sign(key: StringName, lead: Color = Color.TRANSPARENT, shines: bool = false) -> void:
-	if key == _key and lead == _lead and shines == _shines:
+# it star to star; no key leaves the sky without one. Asked for with its first star on the left
+# (`lead_left`), a sign that would lead from the right is cast turned about. The same sign asked
+# for again in another colour only takes the colour, without drawing itself anew.
+func show_sign(key: StringName, lead: Color = Color.TRANSPARENT, shines: bool = false,
+		lead_left: bool = false) -> void:
+	if key == _key and lead == _lead and shines == _shines and lead_left == _lead_left:
 		return
-	var same_sign: bool = key == _key
+	var same_sign: bool = key == _key and lead_left == _lead_left
 	_key = key
 	_lead = lead
 	_shines = shines
+	_lead_left = lead_left
 	if same_sign:
 		queue_redraw()
 		return
+	_held_back = false
 	_cast()
 	if _arriving != null:
 		_arriving.kill()
@@ -96,6 +106,41 @@ func show_sign(key: StringName, lead: Color = Color.TRANSPARENT, shines: bool = 
 	_arriving = create_tween()
 	_arriving.tween_method(_draw_share, 0.0, 1.0, DRAW_TIME)
 	pass
+
+# Holds the whole sign back, its first star too, until `unravel()` lets it out: for a page that
+# brings that star in itself.
+func withhold() -> void:
+	if _arriving != null:
+		_arriving.kill()
+	_held_back = true
+	queue_redraw()
+	pass
+
+# Whether the sign is held back.
+func withheld() -> bool:
+	return _held_back
+
+# Lets a sign held back come out: its first star at once, then its lines drawing themselves from
+# it star to star over a time; the whole of it at once while the interface is held still.
+func unravel(time: float = DRAW_TIME) -> void:
+	_held_back = false
+	if _arriving != null:
+		_arriving.kill()
+	if Widgets.still or not is_inside_tree():
+		_draw_share(1.0)
+		return
+	_draw_share(0.0)
+	_arriving = create_tween()
+	_arriving.tween_method(_draw_share, 0.0, 1.0, time)
+	pass
+
+# How much of the sign's lines is drawn, from none (its first star alone) to the whole.
+func drawn() -> float:
+	return _drawn
+
+# Where the sign's first star stands in the chart's own rect, or its middle with no sign.
+func lead_at() -> Vector2:
+	return _middle() + (_stars[0] if not _stars.is_empty() else Vector2.ZERO)
 
 # The key the chart's constellation was cast from.
 func sign_key() -> StringName:
@@ -201,21 +246,42 @@ func _draw_orbit(middle: Vector2, line: Color) -> void:
 				TAU, 16, line, LINE, true)
 	pass
 
-# Casts the constellation of the chart's key, always the same for one key: so many stars, each
-# set at random in the page's field until it stands inside the circle, clear of its line, out
-# from behind what covers the field and apart from the others; then widened until it reaches as
-# far to one side of the chart's middle as to the other (`_balance()`), and strung along the
-# field's longer side, from either end, the first the largest.
+# Casts the constellation of the chart's key, always the same for one key (`_strung()`), turned
+# about when its first star is asked for on the left and would stand on the right: cast again in
+# the mirror of the field and of what covers it, then turned back, so that no star of it lands
+# behind what the chart's cover hides; and strung from the other end if that still leads from the
+# right.
 func _cast() -> void:
 	_stars.clear()
 	_sides.clear()
 	if _key.is_empty():
 		return
+	var found: Array[Vector2] = _strung(field(), cover())
+	if _lead_left and not found.is_empty() and found[0].x > 0.0:
+		found = _strung(_turned(field()), _turned(cover()))
+		for index: int in range(found.size()):
+			found[index].x = -found[index].x
+		if found[0].x > 0.0:
+			found.reverse()
+	for index: int in range(found.size()):
+		_stars.append(found[index])
+		_sides.append(STAR_SIDES[mini(index, STAR_SIDES.size() - 1)])
+	pass
+
+# A part of the chart turned about its upright middle.
+func _turned(part: Rect2) -> Rect2:
+	return Rect2(-part.end.x, part.position.y, part.size.x, part.size.y)
+
+# The stars of the chart's key in a part of the sky, less what is covered there, in the order
+# they are strung: so many stars, each set at random in the field until it stands inside the
+# circle, clear of its line, out from behind what covers the field and apart from the others;
+# then widened until it reaches as far to one side of the chart's middle as to the other
+# (`_balance()`), and strung along the field's longer side, from either end, the first the
+# largest.
+func _strung(open: Rect2, veiled: Rect2) -> Array[Vector2]:
 	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
 	dice.seed = hash(String(_key))
 	var count: int = dice.randi_range(STARS_FEWEST, STARS_MOST)
-	var open: Rect2 = field()
-	var veiled: Rect2 = cover()
 	var reach: float = orbit_round - STAR_CLEAR
 	var found: Array[Vector2] = []
 	for index: int in range(count):
@@ -227,21 +293,18 @@ func _cast() -> void:
 				break
 	var upright: bool = open.size.y >= open.size.x
 	var backwards: bool = dice.randf() < 0.5
-	_balance(found, upright)
+	_balance(found, upright, open, veiled)
 	found.sort_custom(func(one: Vector2, other: Vector2) -> bool:
 			var before: bool = one.y < other.y if upright else one.x < other.x
 			return before != backwards)
-	for index: int in range(found.size()):
-		_stars.append(found[index])
-		_sides.append(STAR_SIDES[mini(index, STAR_SIDES.size() - 1)])
-	pass
+	return found
 
 # Widens a sign that reaches further to one side of the chart's middle than to the other, along
 # the field's longer side: the stars on its short side move out together until it reaches as far
 # that way as the other, or as far as the circle and the field let them, so a sign stands evenly
 # about whoever it crowns. A sign all on one side stays as it was cast, and so does one whose
 # stars would be moved behind what covers the field.
-func _balance(found: Array[Vector2], upright: bool) -> void:
+func _balance(found: Array[Vector2], upright: bool, open: Rect2, veiled: Rect2) -> void:
 	var axis: int = Vector2.AXIS_Y if upright else Vector2.AXIS_X
 	var near: float = 0.0
 	var far: float = 0.0
@@ -251,7 +314,6 @@ func _balance(found: Array[Vector2], upright: bool) -> void:
 	if near <= 0.0 or far <= 0.0:
 		return
 	var way: float = 1.0 if far < near else -1.0
-	var open: Rect2 = field()
 	var edge: float = open.end[axis] if way > 0.0 else -open.position[axis]
 	var reach: float = orbit_round - STAR_CLEAR
 	var push: float = absf(near - far)
@@ -259,7 +321,6 @@ func _balance(found: Array[Vector2], upright: bool) -> void:
 		if spot[axis] * way > 0.0:
 			var room: float = sqrt(maxf(reach * reach - spot[1 - axis] * spot[1 - axis], 0.0))
 			push = minf(push, minf(room, edge) - absf(spot[axis]))
-	var veiled: Rect2 = cover()
 	var step: Vector2 = Vector2.ZERO
 	step[axis] = way * maxf(push, 0.0)
 	for spot: Vector2 in found:
@@ -280,7 +341,7 @@ func _crowded(found: Array[Vector2], spot: Vector2) -> bool:
 # Draws the constellation: the lines from star to star as far as they have been drawn, and each
 # star once the line has reached it, the first in its bearer's colour.
 func _draw_sign(middle: Vector2, line: Color) -> void:
-	if _stars.is_empty():
+	if _stars.is_empty() or _held_back:
 		return
 	var star: Color = get_theme_color(&"star", &"SkyChart")
 	var whole: float = 0.0
@@ -301,9 +362,10 @@ func _draw_sign(middle: Vector2, line: Color) -> void:
 			continue
 		var own: bool = index == 0 and _lead.a > 0.0
 		draw_colored_polygon(Widgets.star_points(spot, _sides[index]), _lead if own else star)
-		if own and _shines:
+		if own and _shines and _drawn > 0.0:
+			var opened: float = minf(_drawn / SHINE_SHARE, 1.0)
 			for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
-				var ray: Vector2 = way * _sides[index] * SHINE_REACH
+				var ray: Vector2 = way * _sides[index] * SHINE_REACH * opened
 				draw_line(spot - ray, spot + ray, _lead, LINE, true)
 	pass
 

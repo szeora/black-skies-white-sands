@@ -65,7 +65,7 @@ msgstr ""
 msgid "%d saves"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:143
+#: interface/widgets/character_profile.gd:144
 msgid "%d to take"
 msgstr ""
 
@@ -849,7 +849,7 @@ msgstr ""
 msgid "Consumables"
 msgstr ""
 
-#: interface/screens/result.gd:168 interface/screens/title.gd:318
+#: interface/screens/result.gd:168 interface/screens/title.gd:344
 msgid "Continue"
 msgstr ""
 
@@ -1265,7 +1265,7 @@ msgstr ""
 msgid "Eviscerate"
 msgstr ""
 
-#: interface/screens/title.gd:323
+#: interface/screens/title.gd:349
 msgid "Exit"
 msgstr ""
 
@@ -1793,7 +1793,7 @@ msgstr ""
 msgid "Load"
 msgstr ""
 
-#: interface/screens/title.gd:321
+#: interface/screens/title.gd:347
 msgid "Load Game"
 msgstr ""
 
@@ -2009,7 +2009,7 @@ msgstr ""
 msgid "Neither are the Nightmares."
 msgstr ""
 
-#: interface/panels/new_game.tscn:34 interface/screens/title.gd:319
+#: interface/panels/new_game.tscn:34 interface/screens/title.gd:345
 msgid "New Game"
 msgstr ""
 
@@ -2829,7 +2829,7 @@ msgstr ""
 msgid "Scales"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:162
+#: interface/widgets/character_profile.gd:163
 msgid "Scars"
 msgstr ""
 
@@ -2877,7 +2877,7 @@ msgstr ""
 msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, laying 1 Blood with every bite, and the target deals a quarter less to anyone but you."
 msgstr ""
 
-#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:322
+#: interface/pause/settings_window.tscn:32 interface/screens/title.gd:348
 msgid "Settings"
 msgstr ""
 
@@ -3133,7 +3133,7 @@ msgstr ""
 msgid "Texture Filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:364 interface/screens/title.gd:345
+#: interface/saves/save_browser.gd:364 interface/screens/title.gd:371
 msgid "That save could not be read."
 msgstr ""
 
@@ -3345,7 +3345,7 @@ msgstr ""
 msgid "Tower level %d\n%d Sora held\n%d Sora to raise it"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:161
+#: interface/widgets/character_profile.gd:162
 msgid "Traits"
 msgstr ""
 
@@ -3737,11 +3737,11 @@ msgstr ""
 msgid "nobody"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:162
+#: interface/widgets/character_profile.gd:163
 msgid "none"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:161
+#: interface/widgets/character_profile.gd:162
 msgid "none yet"
 msgstr ""
 

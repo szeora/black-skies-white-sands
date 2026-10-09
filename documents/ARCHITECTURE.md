@@ -2678,7 +2678,13 @@ reusable, none of them a picture anyone painted:
   the same every time and the same shape on every chart of one size and field, joined star to star by lines that draw themselves in half a second whenever the
   sign changes. **The first star is its bearer's own, in their colour** (`Character.star_tint()`:
   their race's, `Race.tint`, with a quarter of the tint of the class they began as, which no
-  rebirth changes; the Dreamer's is white and `shines`, drawn with two hairline rays). **Every
+  rebirth changes; the Dreamer's is white and `shines`, drawn with two hairline rays that open
+  out of it as the sign begins to draw). **The Dreamer's sign leads from the left**
+  (`Character.sign_leads_left()`, `show_sign()`'s `lead_left`; Roberto, October 2026: on the
+  title the right is the moons' side and busy enough, and the Party page shows the same sign): a
+  sign asked for so whose first star would stand right of the chart's middle is cast again in
+  the mirror of the field and of what covers it and turned back (`_cast()`, `_strung()`), so
+  that it is its own mirror image and still no star of it lands behind the figure. **Every
   star stands where it is seen**: inside the circle and clear of its line (`STAR_CLEAR`), apart
   from the others (`STAR_APART`), within the sky the page leaves open (`sign_field`) and out
   from behind what stands in front of the chart (`sign_cover`). On the Party page that is the sky
@@ -2940,19 +2946,28 @@ still while the interface does, the smoke holding as it is; and it is given **th
 sand is drawn up to** (`TitleStage.horizon_y()`, the ground's far edge, made one level line
 across the view), since a horizon given a pixel off shows through the meld as a hairline. The
 drawn layer over the set is sparing: the circle round the moons
-through their tips (`%Orbit`), and now and then a star falling across the sky (`ShootingStars`,
-`interface/widgets/shooting_stars.gd`). The menu runs **one choice under the other** down the
+through their tips (`%Orbit`), and the one star that falls (below). The menu runs **one choice under the other** down the
 middle of the sand, Elden Ring's way, each a `ChoiceCentred` (the overlay's choice in the sand's
 inks: words alone, the one in focus on a slanted plate of the sky with the twin moons at its head,
 its words in the very middle): Continue (the newest save of any journey), New Game, Load Game (the
-save browser over the view, the lettering hidden), Settings, Exit, the first in focus. **Once the
-menu is up and a journey can be gone back to, the Dreamer's constellation draws itself over
-"Black Skies"** (`%Sign`, a `SkyChart` with the Party page's size and field and no circle, moons
-or meridian): the one sign the Dreamer has, its first star **coloured from the Dreamer the
-newest save holds just as their Party page does it** (`_show_sign()`), and **set by eye rather
-than by its chart** (`_seat_sign()`): what is drawn
-of it centred across the screen whichever way its stars fell, its lowest point `SIGN_CLEAR` over
-the capitals of the upper word; it steps aside with the lettering, and there is none with no save.
+save browser over the view, the lettering hidden), Settings, Exit, the first in focus. **One
+star falls on the title, once, and becomes the Dreamer's** (Roberto, October 2026: one falling
+star, not many now and then, and it turns into the shining one): nothing stands in the sky
+over the words until a button is pressed; the press that opens the menu sends a star down
+across the sky from the moons' side (`%Falling`, a `FallingStar`,
+`interface/widgets/falling_star.gd`: `fall_to()` a point in a colour, `landed` when it is
+there; a streak that slows as it comes, its tail as long as it is fast, its head the size of a
+constellation's first star as it lands), to where the Dreamer's own star stands, and **from
+there the Dreamer's constellation unravels over "BLACK SKIES"** (`%Sign`, a `SkyChart` with the
+Party page's size and field and no circle, moons or meridian, held back with `withhold()` and
+let out with `unravel()` over `UNRAVEL_TIME`). It is the one sign the Dreamer has, **turned so
+their own star leads from the left**, away from the moons (below), that star **coloured from
+the Dreamer the newest save holds just as their Party page does it**, or from the authored
+Dreamer when no save reads (`_show_sign()`), and **set by eye rather than by its chart**
+(`_seat_sign()`): what is drawn of it centred across the screen whichever way its stars fell,
+its lowest point `SIGN_CLEAR` over the capitals of the upper word. It steps aside with the
+lettering; the menu opened again shows it whole with nothing falling, and so does a title
+opened while the interface is held still (`Widgets.still`).
 Starting fades the screen to black and into the world once it has loaded (`SceneManager.go_to()`
 over the title's `FADE_TIME`), the moons glowing meanwhile; nothing of the title moves (Roberto,
 October 2026: no zoom into the desert).
@@ -3700,10 +3715,13 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   "WHITE SANDS" in capitals, as far from the horizon as each other and one width, the moons in
   the upper right, the menu one centred choice under the other, the flair given the very row the sand is
   drawn to, its smoke flowing on the title's own clock and holding while the interface is held
-  still; the Dreamer's constellation in the sky over the words, clear of them and of the moons,
-  cast and coloured as the Party page shows it for the Dreamer Continue would bring back, and
-  centred
-across the screen (none with no save); its new game opening on the name Hero and ready to begin, asking two
+  still; nothing in the sky over the words until a button is pressed, then one star falling to
+  where the Dreamer's own star stands (the authored Dreamer's with no save), the constellation
+  held back until it lands and unravelling from it, whole and with nothing falling when the menu
+  is opened again or the interface is held still; that constellation clear of the words and of
+  the moons, cast and coloured as the Party page shows it for the Dreamer Continue would bring
+  back, centred across the screen, and turned so their own star is the one furthest left; its
+  new game opening on the name Hero and ready to begin, asking two
   bodies, four classes, six archetypes at a time under a tab to each class and a line saying
   any class can follow any of them, and three difficulties, the Dreamer they make shown beside
   them with the Dreamer's constellation, the one sign whatever they are named; only a press
@@ -3917,7 +3935,7 @@ interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  widgets.gd  focus_
              silhouette.gdshader
              widgets/ (Pips, PoolLine, Badge, MarkLine, PromptButton, KeyCap, Hairline,
                       ProgressLine, SkyChart, SideLabel, FitLine, TwinMoons, SectionHead,
-                      ShootingStars, CharacterProfile, RulesText)  marks/ (the theme's SVG
+                      FallingStar, CharacterProfile, RulesText)  marks/ (the theme's SVG
                       shapes)
              battle/      hud.gd/.tscn  turn_strip.gd  command_screen.gd  menu_entry.gd
                           action_card.gd  party_cards.gd  glossary.gd  target_mark.gd

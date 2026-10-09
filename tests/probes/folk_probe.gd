@@ -4,15 +4,17 @@ var _fails: int = 0
 
 # Runs the title, new-game and sound checks: the new game makes a Dreamer who starts, for this
 # developmental phase, with every companion on the roster and three of them marching. A run
-# begins with no save (its files are its own, UserData), so one is written for Continue and the
-# title's constellation to stand on.
+# begins with no save (its files are its own, UserData), which is how the title is first opened
+# (the star falls for the authored Dreamer); one is then written for Continue and the title's
+# constellation to stand on.
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await _frames(4)
-	if SaveManager.latest() == null:
-		SaveManager.save(GameState.new_run(), SaveEntry.Kind.AUTO, "The Tower")
 	var title: Title = get_tree().current_scene as Title
 	_check_title_set(title)
+	await _check_title_fall(title)
+	if SaveManager.latest() == null:
+		SaveManager.save(GameState.new_run(), SaveEntry.Kind.AUTO, "The Tower")
 	title.open_menu()
 	await _frames(2)
 	_check_title_view(title)
@@ -279,17 +281,61 @@ func _press(action: StringName) -> void:
 	Input.parse_input_event(lift)
 	pass
 
+# That nothing falls and no constellation stands over the title until a button is pressed; that
+# the press sends one star down to where the Dreamer's own star stands, in its colour, the
+# constellation held back until it lands and then unravelling from it (the authored Dreamer's
+# with no save to read one from); that the menu opened again shows the sign whole with nothing
+# falling; and that a star sent while the interface is held still lands at once.
+func _check_title_fall(title: Title) -> void:
+	var chart: SkyChart = title.sky_sign
+	var star: FallingStar = title.falling
+	var newest: SaveEntry = SaveManager.latest()
+	var dreamer: Character = SaveManager.load_save(newest.path).leader() if newest != null \
+			else Character.template(NewGamePanel.SUGGESTED)
+	_expect(not chart.visible and not star.falling(),
+			"before a button is pressed, no constellation over the title and nothing falling")
+	title.open_menu()
+	await _frames(2)
+	var aim: Vector2 = chart.global_position + chart.lead_at()
+	var off: float = (star.global_position + star._to).distance_to(aim)
+	_expect(chart.visible and chart.withheld() and star.falling() and off < 1.0
+			and chart.sign_key() == dreamer.sign_key() and star._tint == dreamer.star_tint(),
+			"the press sends one star falling to where the Dreamer's own star stands, in its "
+			+ "colour, the constellation held back meanwhile (%s): %.1f px off"
+			% ["the Dreamer of the newest save" if newest != null else "no save, the authored "
+			+ "Dreamer", off])
+	await _frames(ceili(FallingStar.FALL_TIME * 60.0) + 2)
+	var landed: bool = not star.falling() and not chart.withheld() and chart.drawn() < 1.0
+	await _frames(ceili(Title.UNRAVEL_TIME * 60.0) + 4)
+	_expect(landed and is_equal_approx(chart.drawn(), 1.0), "landed, it is the "
+			+ "constellation's first star, and the rest unravels from it: drawn %.2f"
+			% chart.drawn())
+	title.open_menu()
+	await _frames(2)
+	_expect(not star.falling() and not chart.withheld() and is_equal_approx(chart.drawn(), 1.0),
+			"the menu opened again shows the constellation whole, and nothing falls a second time")
+	var was_still: bool = Widgets.still
+	var seen: Array[bool] = [false]
+	var held: FallingStar = FallingStar.new()
+	add_child(held)
+	held.landed.connect(func() -> void: seen[0] = true)
+	Widgets.still = true
+	held.fall_to(Vector2(96.0, 96.0), Color.WHITE)
+	Widgets.still = was_still
+	_expect(seen[0] and not held.falling(),
+			"while the interface is held still the star does not fall, and has landed at once")
+	held.free()
+	pass
+
 # That once the menu is up the constellation of the Dreamer Continue would load stands in the
 # sky over the title, clear of its words and of the moons, cast and coloured just as their Party
-# page shows it (the same key, the same stars, the same colour of star); and that with no save
-# there is none.
+# page shows it (the same key, the same stars, the same colour of star), and turned so that the
+# Dreamer's own star is the one furthest left, on the title and on that page alike.
 func _check_title_sign(title: Title, moon: Vector2) -> void:
 	var newest: SaveEntry = SaveManager.latest()
 	var chart: SkyChart = title.sky_sign
-	if newest == null:
-		_expect(not chart.visible, "with no save, no constellation over the title")
-		return
-	var dreamer: Character = SaveManager.load_save(newest.path).leader()
+	var dreamer: Character = SaveManager.load_save(newest.path).leader() if newest != null \
+			else Character.template(NewGamePanel.SUGGESTED)
 	var page: CharacterProfile = (load("res://interface/widgets/character_profile.tscn")
 			as PackedScene).instantiate() as CharacterProfile
 	add_child(page)
@@ -314,6 +360,12 @@ func _check_title_sign(title: Title, moon: Vector2) -> void:
 	_expect(absf(aside) < 1.0 and drawn.size.x > 0.0, "and what is drawn of it is centred "
 			+ "across the screen, whichever way its stars fell: %.1f px aside, %d wide"
 			% [aside, roundi(drawn.size.x)])
+	var leads: bool = dreamer.sign_leads_left() and not chart.stars().is_empty()
+	for star: Vector2 in chart.stars():
+		leads = leads and star.x >= chart.stars()[0].x
+	_expect(leads and chart.stars()[0].x < 0.0, "and it is turned so that the Dreamer's own "
+			+ "star is the one furthest left, away from the moons: %d px left of the chart's "
+			% roundi(-chart.stars()[0].x) + "middle")
 	pass
 
 # That every sound, music and ambience key the game asks for actually loads.

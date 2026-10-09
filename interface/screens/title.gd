@@ -14,12 +14,13 @@ extends Node3D
 # on a plate of the sky with the twin moons at its head).
 #
 # Over the set the interface draws with what the world has (the drawn layer), sparingly: a circle
-# round the moons through their tips with its two rings, and now and then a star falling across
-# the sky (ShootingStars). Once the menu is up and a journey can be gone back to, the Dreamer's
-# constellation draws itself over the title (`%Sign`): the one sign the Dreamer has whatever
-# they are named, its first star in the colours of the Dreamer Continue would bring back, as
-# their Party page shows it; set by eye, what is drawn of it centred across the screen and
-# resting just over the upper word.
+# round the moons through their tips with its two rings; and, once a button is pressed, one star
+# that falls across the sky and lands where the Dreamer's own star stands, from which the
+# Dreamer's constellation unravels over the title (`%Falling`, FallingStar; `%Sign`): the one
+# sign the Dreamer has whatever they are named, turned so its first star is on the left, away
+# from the moons, that star in the colours of the Dreamer Continue would bring back (the
+# authored Dreamer's with no save), as their Party page shows it; set by eye, what is drawn of
+# it centred across the screen and resting just over the upper word.
 
 # =================================================================================================
 # ELEMENTS
@@ -42,6 +43,7 @@ const SAND_INK: Color = Palette.INK
 const SIGN_CLEAR: float = 24.0
 const FLAIR_REACH: float = 0.4
 const FLAIR_SPEED: float = 0.04
+const UNRAVEL_TIME: float = 1.25
 
 # -------------------------------------------------------------------------------------------------
 
@@ -56,7 +58,7 @@ const FLAIR_SPEED: float = 0.04
 @onready var new_game: NewGamePanel = %NewGame
 @onready var sky_sign: SkyChart = %Sign
 @onready var drawn: Control = %Drawn
-@onready var stars: ShootingStars = %Stars
+@onready var falling: FallingStar = %Falling
 @onready var orbit: SkyChart = %Orbit
 @onready var flair: ColorRect = %Flair
 
@@ -68,8 +70,10 @@ var _flair_clock: float = 0.0
 # METHODS
 # =================================================================================================
 
-# Shows the main menu and hides the saves.
+# Shows the main menu and hides the saves; the first time, on the button that leaves the prompt,
+# the star falls and the Dreamer's constellation unravels from it.
 func open_menu() -> void:
+	var first: bool = _moment == Moment.WAITING
 	_moment = Moment.MENU
 	prompt.hide()
 	saves.hide()
@@ -79,7 +83,7 @@ func open_menu() -> void:
 	drawn.show()
 	menu.show()
 	_build_menu()
-	_show_sign()
+	_show_sign(first)
 	pass
 
 # Shows every journey's saves (SaveBrowser) over the view in place of the main menu and the
@@ -115,6 +119,7 @@ func _ready() -> void:
 	browser.backed.connect(open_menu)
 	new_game.begun.connect(_on_begun)
 	new_game.dropped.connect(open_menu)
+	falling.landed.connect(func() -> void: sky_sign.unravel(UNRAVEL_TIME))
 	get_viewport().size_changed.connect(_frame)
 	_frame()
 	pass
@@ -191,15 +196,14 @@ func _lay_out() -> void:
 	pass
 
 # Lays what is drawn over the set where its parts fall on the screen: the circle round the moons,
-# the sky the falling stars cross, and the horizon whose ends meld (the very row the sand is
-# drawn up to, which the flair must be given exactly).
+# and the horizon whose ends meld (the very row the sand is drawn up to, which the flair must be
+# given exactly).
 func _lay_lines(screen: Vector2, line_y: float) -> void:
 	var paint: ShaderMaterial = flair.material as ShaderMaterial
 	var middle: Vector2 = stage.moons_middle()
 	orbit.anchor = middle / screen
 	orbit.orbit_round = stage.orbit_round()
 	orbit.queue_redraw()
-	stars.field = Rect2(0.0, 0.0, screen.x, maxf(line_y - screen.y * GAP_RATIO * 4.0, 0.0))
 	paint.set_shader_parameter(&"horizon", line_y / screen.y)
 	paint.set_shader_parameter(&"reach", FLAIR_REACH)
 	pass
@@ -308,17 +312,27 @@ func _pressed(event: InputEvent) -> bool:
 		return event.pressed
 	return event is InputEventJoypadButton and event.pressed
 
-# Draws the Dreamer's constellation in the sky over the title, its first star coloured from the
-# Dreamer the newest save holds just as their Party page does it (CharacterProfile); nothing
-# with no save that reads.
-func _show_sign() -> void:
+# Stands the Dreamer's constellation in the sky over the title, its first star coloured from the
+# Dreamer the newest save holds just as their Party page does it (CharacterProfile), or from the
+# authored Dreamer with no save that reads. Arriving, the sign is held back and the star falls to
+# where its first star stands, the sign unravelling from it as it lands; otherwise it is there
+# whole, a star caught still falling landing at once.
+func _show_sign(arriving: bool) -> void:
 	var newest: SaveEntry = SaveManager.latest()
 	var run: SaveData = SaveManager.load_save(newest.path) if newest != null else null
-	var dreamer: Character = run.leader() if run != null else null
-	sky_sign.visible = dreamer != null
-	if dreamer != null:
-		sky_sign.show_sign(dreamer.sign_key(), dreamer.star_tint(), dreamer.star_shines())
-		_seat_sign()
+	var dreamer: Character = run.leader() if run != null \
+			else Character.template(NewGamePanel.SUGGESTED)
+	sky_sign.show()
+	sky_sign.show_sign(dreamer.sign_key(), dreamer.star_tint(), dreamer.star_shines(),
+			dreamer.sign_leads_left())
+	_seat_sign()
+	if arriving and not Widgets.still:
+		sky_sign.withhold()
+		falling.fall_to(sky_sign.global_position + sky_sign.lead_at(), dreamer.star_tint())
+	elif falling.falling():
+		falling.land()
+	elif sky_sign.withheld():
+		sky_sign.unravel(0.0)
 	pass
 
 # Builds the main menu, one choice under the other: Continue (the newest save of any journey),

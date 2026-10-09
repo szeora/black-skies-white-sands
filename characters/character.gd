@@ -155,6 +155,11 @@ func star_tint() -> Color:
 func sign_key() -> StringName:
 	return id
 
+# Whether their constellation is turned about so that their own star stands on its left: the
+# Dreamer's (Roberto, October 2026: on the title its right is the moons' side, and busy enough).
+func sign_leads_left() -> bool:
+	return immortal()
+
 # Whether this Character's star shines, which their race decides (the Dreamer's does).
 func star_shines() -> bool:
 	return race != null and race.shines

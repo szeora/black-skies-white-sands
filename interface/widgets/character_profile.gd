@@ -130,7 +130,8 @@ func _fit_name() -> void:
 func _show_sign() -> void:
 	if _shown == null:
 		return
-	chart.show_sign(_shown.sign_key(), _shown.star_tint(), _shown.star_shines())
+	chart.show_sign(_shown.sign_key(), _shown.star_tint(), _shown.star_shines(),
+			_shown.sign_leads_left())
 	pass
 
 # Writes the shown Character's base facts: their level as the page's one large figure, with how

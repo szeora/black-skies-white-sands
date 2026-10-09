@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://bgy8ntd11abm7" path="res://interface/screens/title.gd" id="1_title"]
 [ext_resource type="PackedScene" path="res://interface/panels/new_game.tscn" id="3_origin"]
 [ext_resource type="PackedScene" path="res://interface/screens/title_stage.tscn" id="4_stage"]
-[ext_resource type="Script" path="res://interface/widgets/shooting_stars.gd" id="5_stars"]
+[ext_resource type="Script" path="res://interface/widgets/falling_star.gd" id="5_star"]
 [ext_resource type="PackedScene" path="res://interface/saves/save_browser.tscn" id="22_browser"]
 [ext_resource type="Script" path="res://interface/widgets/sky_chart.gd" id="23_chart"]
 [ext_resource type="Shader" path="res://interface/screens/horizon_flair.gdshader" id="24_flair"]
@@ -37,13 +37,13 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Stars" type="Control" parent="Shell/Drawn"]
+[node name="Falling" type="Control" parent="Shell/Drawn"]
 unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-script = ExtResource("5_stars")
+script = ExtResource("5_star")
 
 [node name="Orbit" type="Control" parent="Shell/Drawn"]
 unique_name_in_owner = true
