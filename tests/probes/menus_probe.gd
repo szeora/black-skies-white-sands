@@ -1339,15 +1339,11 @@ func _check_hud() -> void:
 	_expect(battle.camera.room_fits() and _board_clear(battle).is_empty(),
 			"and the camera frames it clear of every enemy and their plate: %s"
 			% _board_clear(battle))
-	_expect(chest.x < frame.x * 0.36 and chest.y > frame.y * 0.5,
-			"with the actor at the bottom left of the frame: %s" % chest.round())
-	var alone: bool = true
-	for one: Entity in battle.side(Entity.Team.ALLY):
-		var mate: Vector3 = one.global_position + Vector3.UP * one.height() * 0.6
-		if one != unit and not lens.is_position_behind(mate):
-			alone = alone and not Rect2(Vector2.ZERO, frame).has_point(
-					lens.unproject_position(mate))
-	_expect(alone, "close over their shoulder, with no other ally in the shot")
+	var tall: float = lens.unproject_position(unit.global_position).y \
+			- lens.unproject_position(unit.global_position + Vector3.UP * unit.height()).y
+	_expect(chest.x < frame.x * 0.27 and chest.y > frame.y * 0.55 and tall > frame.y * 0.3,
+			"with the actor standing large at the bottom left of the frame, never pushed toward "
+			+ "its middle: chest at %s, %d px tall" % [chest.round(), roundi(tall)])
 	var owner_before: Control = hud.board.gui_get_focus_owner()
 	var main_before: Control = get_viewport().gui_get_focus_owner()
 	var pointer: Vector2 = get_tree().root.get_final_transform() * first_at

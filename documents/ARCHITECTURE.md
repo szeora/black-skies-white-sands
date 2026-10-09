@@ -921,10 +921,14 @@ none it fights its exported allies as practice, and Continue goes back to the ti
 `Battle._shot()`) and takes the **room shot** (`battle/room_shot.gd`), which is Expedition 33's
 frame found by search rather than by hand: close behind the ally and to their right, the command
 screen standing just right of them at their shoulder, the enemies ahead. `RoomShot.solve()` tries
-seats from 4 m back outward (`BACKS`), looks down from 8° to 20°, turns either side, the screen
-at the shoulder or a little higher and at three scales, and takes the first shot in which the
-ally's head is in frame on its left third (`SITTER_RIGHT`: with the seat `room_side` 1.75 m to
-their right, the ally stands at the bottom left and the frame's middle is the enemies'), the
+seats from 4 m back outward (`BACKS`), at each seat a shot with no other ally in it before one
+that shows them, looks down from 8° to 20°, turns either side, the screen at the shoulder or up
+to three quarters of a metre higher (`RISES`) and at three scales, and takes the first shot in
+which the ally's head is in the frame's lower left (left of `SITTER_RIGHT`, a quarter of the
+width, and under `SITTER_ROOF`: **the ally stands large at the bottom left**, the frame's middle
+the enemies'; Roberto, October 2026, after a search that put being alone in the shot before
+being near turned the camera and slid the ally toward the middle, and a screen held to the
+shoulder kept the near, level seats from fitting over the party's cards), the
 screen stands whole between the turn order and the party's cards
 (`ROOF`, `FLOOR`) clear of the ally's upper body, and every enemy stands whole in frame under the
 turn order (`FOE_ROOF`, an eighth of the frame down: what the turn order's portraits and their two
@@ -932,7 +936,7 @@ lines of marks reach, now that the round stands at its head and not under it) wi
 plate and intent clear of the screen** (`label_extent()` of its `EntityView`, at their own size
 on screen, **the plate counted with both its lines of marks at their full room whether it shows
 them or not**, so a stack or a Condition landing never changes what the shot is solved from and
-the camera holds still) — first asking also that no other ally shows, then not. It is solved only when what it depends on changes (the ally, what they face, how much of the
+the camera holds still). It is solved only when what it depends on changes (the ally, what they face, how much of the
 screen `BattleHud.board_used()` says is in use, the lens, the window, where everyone stands and
 how big the plates are: `_refresh_room()` hashes them), and takes about a tenth of a millisecond;
 `room_fits()` says whether any shot fitted, and when none does it keeps the farthest, steepest
