@@ -7,8 +7,11 @@
 >
 > **Part 6 (added the same day) is a separate exploration:** a combat model of four seats owned by
 > the progression fronts, one Action a turn with one earned follow-up, Power as tempo and Essence as
-> the reserve. It is proposed, not decided. Parts 1–5 stand as the earlier review, and 6.10 lists
-> exactly what Part 6 would replace in them if adopted.
+> the reserve. Parts 1–5 stand as the earlier review, and 6.10 lists exactly what Part 6 would
+> replace in them.
+>
+> **Part 7 holds his decisions of 2026-10-10** on that model. Where they differ from Part 6, they
+> win; 7.2 lists what in Part 6 no longer holds, and 7.3 and 7.4 what is still open.
 
 ## 1. What other RPGs do
 
@@ -1162,3 +1165,134 @@ fights would show it before any tree is filled.
 
 If he agrees, the next step is small: rewrite the level 0 kit and the turn rules in a short spec, try
 them on the Humans with placeholder numbers in the probes, and only then fill the trees.
+
+---
+
+## 7. Decisions of 2026-10-10
+
+> **These are his answers to 6.11 and 5.6.** Where they differ from Part 6, they win: Part 6 stays
+> as the proposal it was, and 7.2 lists what in it no longer holds. SOURCE.md is still his to edit;
+> 7.5 lists the lines these decisions touch.
+
+### 7.1 Decided
+
+**The turn**
+
+- A character does **one Action a turn**, with **one follow-up** when that Action bursts an element
+  or Breaks a Nightmare.
+- **Attack, Block and Spell are retired.** Every character's kit is the Actions their Identity, Class
+  and Archetypes give, from level 0.
+- **Using an Item costs no Power**, but it is the turn's Action.
+- **Enemies act once a turn**, and bosses twice.
+
+**The resources**
+
+- **Guard, Power and Essence work the same way.** Each is spent in a fight and never comes back by
+  itself. Only an Action or an Item restores them.
+- **When a fight ends, Life, Guard, Power and Essence each restore half, rounded up.**
+- Power no longer refills each turn, and no longer builds through the fight.
+- **Every Action has a default empowered form** (half again as strong, plus one stack of an
+  affinity on an enemy), authored only where it matters.
+
+**The characters**
+
+- **Nothing is kept in reserve.** A character has the Actions their fronts give, and those are the
+  ones they use. Trait options change those Actions; they do not add a list to choose from.
+- **Raising the fallen is exclusive to the Cleric, or to a Healer of some kind.**
+- **Clerics and cleric-adjacent Archetypes may restore Life in a fight.**
+- **Pugilist, Reaver, Exorcist and Theurge are cut.** Ur, Astraros, Pandemonica and Wyn take another
+  Archetype.
+- **Questline power-ups are further readings of each Identity's signature.**
+
+### 7.2 What no longer holds in Part 6
+
+- **Power as a meter** (6.6): starting from Intellect, gaining 1 a turn and capped at 3 + Intellect.
+  Power is now a pool like Essence. Intellect sets its size, which is SOURCE.md's own line.
+- **Versions chosen before a fight** (6.1, 6.7): there is no step of equipping. What a character
+  knows is what they have in a fight, so "knows" and "equips" are one thing, and the build lives
+  entirely in the tree. One consequence follows from that: transformations that exclude one another
+  must share a level again, as Part 3's rule 3 said, since nothing else keeps them apart.
+- **The Summoner's eight forms across four levels** (6.8): they need regrouping, with the forms that
+  exclude one another on one level. Part 4.1's layout already does this.
+- **Defend banking Power** (6.6): see 7.3.
+
+Everything else in Part 6 stands: the seats owned by the fronts, the roles the Hades verbs play,
+one free Action from the Class, the follow-up, default empowered forms, single-line intents, and no
+End Turn.
+
+### 7.3 Three points that need his word
+
+1. **Half of what?** "Restore half, rounded up" can mean half of the whole pool, or half of what was
+   lost. Take a character at 2 Power of 6: the first reading gives back 3, the second gives back 2.
+   The recommendation is **half of what was lost**. Small pools (Guard, Power) then refill almost
+   fully after a fight, while a badly hurt character stays hurt, which keeps a string of fights
+   meaningful without ever starting one empty.
+2. **Does Defend restore anything?** It is an Action, so by the rule it may. The recommendation is
+   **1 Guard and 1 Power**. With Power no longer coming back each turn, Defend becomes the one way
+   every character has to recover it in a fight, at the price of the turn. Without it, a character
+   out of Power has only their Class Action and Items.
+3. **Who counts as cleric-adjacent?** The reading used here is the Cleric class, and the Paladin,
+   the Druid and the Bard among the Archetypes. Identities do not restore Life unless their story
+   says so.
+
+### 7.4 Two Actions a front: the question he asked
+
+His idea: each Identity, Class and Archetype gives **two** Actions that are always available, both
+changing with the options taken in its tree. A character would have 6 at level 0 and 8 from
+level 10.
+
+**For it:**
+
+- **The turn needs the room.** With one Action a turn and Power no longer coming back, three
+  Actions at level 0, one of them free, is the thinnest kit among the games compared. Expedition 33
+  carries six skills and an attack; Darkest Dungeon four skills and a position to manage.
+- **A pair makes a front's mechanic readable on its own.** One Action sets it up and the other pays
+  it off: Elinor marks, then strikes the Marked; the Summoner calls, then commands; the Warrior
+  braces, then strikes.
+- **The trees need no new rule.** An option that changes the front's mechanic changes both Actions
+  at once, as he put it.
+- **The menu already fits it.** Two pages of four, on the keys the battle uses today.
+
+**Against it:**
+
+- **Twice the defining Actions to write and balance,** about 100 across the roster where there were
+  about 50.
+- **More to read at the start,** six Actions a character. The Dreamer starts alone and meets
+  companions one at a time, which softens it.
+- **The risk of fragmenting again,** if a front's second Action drifts into an unrelated ability.
+
+**The recommendation is yes, with four rules:**
+
+1. **The pair shares the front's one mechanic.** One Action sets it up or is cheap; the other pays
+   it off or is costly. A second Action that needs a mechanic of its own is not allowed.
+2. **Only one Action a character costs no Power:** the Class's first. Everything else spends the
+   pool, so Power stays worth managing.
+3. **A tree option changes the mechanic, and so both Actions, or names which of the two it
+   rewrites.** It never adds a third.
+4. **The menu is laid out by front.** Each key is always the same front (Class, Identity,
+   Archetype 1, Archetype 2), and the second page holds each front's second Action.
+
+### 7.5 What SOURCE.md's text would need, for him to edit
+
+- "Level Ups … 5 fronts": unchanged.
+- "The only Actions that a character at level 0 may have are Attack, Block, Spell": replaced by the
+  fronts' defining Actions.
+- "Power is restored every start of Turn": it is spent and restored like Essence.
+- "Life / Guard / Essence can only be restored through Rest or by the usage of an Item": plus an
+  Action that says so, and half when a fight ends.
+- "2 Actions with the same Power cost and Essence empowerment cost equal to the level value":
+  to settle with 7.4. If options rewrite the front's Actions, a cost belongs to the Action, not to
+  the level.
+- The Wizard's Overflow ("the first Action each turn costs 1 less Power"): with one Action a turn it
+  makes every Action cheaper, which is likely too strong for a level 1 Passive. For him to reword.
+- The Archetypes of Ur, Astraros, Pandemonica and Wyn. Closest in the list by the attributes the
+  cut ones gave:
+
+  | Character | Was | Closest in the list | Shares it with |
+  | --- | --- | --- | --- |
+  | Ur | Pugilist (Strength, some Dexterity) | Duelist (+2 Strength / +2 Dexterity) | Velyar |
+  | Astraros | Reaver (+3 Dexterity / +1 Strength) | Assassin (+3 Dexterity / +1 Strength) | Naeve |
+  | Pandemonica | Exorcist (Psyche, some Strength) | Warlock (+3 Psyche / +1 Strength) or Druid (+2 / +2) | Eldryn, or Jareva |
+  | Wyn | Theurge (+4 Psyche) | Oracle (+4 Psyche) | Illyana |
+
+  These are suggestions by numbers alone. Who each of them is decides it, and that is his.
