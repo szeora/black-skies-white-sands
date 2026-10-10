@@ -4,6 +4,11 @@
 > source of ideas and nothing more. Nothing here changes SOURCE.md or the game. It is in five parts,
 > in the order asked: what other RPGs do, what went wrong in the draft, the rules every tree should
 > follow, four trees redesigned to show them, and what that means for the whole roster.
+>
+> **Part 6 (added the same day) is a separate exploration:** a combat model of four seats owned by
+> the progression fronts, one Action a turn with one earned follow-up, Power as tempo and Essence as
+> the reserve. It is proposed, not decided. Parts 1–5 stand as the earlier review, and 6.10 lists
+> exactly what Part 6 would replace in them if adopted.
 
 ## 1. What other RPGs do
 
@@ -682,3 +687,478 @@ What keeps the volume bearable:
 7. **Life restored in a fight.** DRAFT.md's question 3 still stands: SOURCE.md says Life comes
    back only through Rest or an Item. This document reads that as "not on its own", so the
    Cleric, the Theurge and the Bard restore it.
+
+---
+
+## 6. Exploration: four seats, one Action a turn (proposed 2026-10-09, not decided)
+
+> **This part is a new proposal, not a revision of Parts 1–5.** Parts 1–5 stand as the review they
+> were; 6.10 lists exactly what this model would replace in them if he adopts it. Nothing here
+> changes SOURCE.md or the game.
+
+### 6.1 Three things kept apart: what a character knows, equips and does
+
+The draft and most of Part 3 blurred these together. The model below is built on keeping them
+separate:
+
+| | What it is | How it changes | How big it gets |
+| --- | --- | --- | --- |
+| **Knows** | Every Action and Passive the character has: each front's defining Action and Passive, plus every trait picked | Grows with level-ups; only a Tonic of Rebirth takes it back | Up to 4 defining Actions, 4 defining Passives and 16 traits at level 20 |
+| **Equips** | One Action in each seat, chosen outside battle from what they know; every Passive they know is always on | Changed freely between fights | 3 Actions (4 from level 10), plus two commands everyone has |
+| **Does** | On their turn: one equipped Action or command, optionally empowered, and at most one follow-up if earned | Every turn | One decision, sometimes two |
+
+### 6.2 What else was looked at
+
+Building on Part 1, five more examples bear on turn structure and loadouts:
+
+- **Hades II** gives Attack, Special and Cast an *Omega* form: hold the button, and a stronger move
+  spends Magick, a separate meter.
+- **Darkest Dungeon** gives every hero seven combat skills, of which four are equipped.
+- **Octopath Traveler** gives each character 1 Boost Point a turn, unless they boosted the turn
+  before. A character holds up to 5 and spends up to 3 on one action, for extra hits or power. Its
+  enemies have shields that weaknesses break; a broken enemy loses its next turn.
+- **Persona 5** gives a character "One More", a second full action, for hitting a weakness. The
+  advantage is lost if the downed enemy acts before the party follows it up.
+- **Expedition 33**'s basic attacks always generate AP, so the dependable action feeds the expensive
+  ones (Part 1).
+
+The lessons for this part:
+
+- A compact kit (four buttons) is enough in both turn-based and action games, when what fills it is
+  chosen.
+- Spending a scarce, separate meter on a stronger version of a move is a proven way to make big
+  moments.
+- One action a turn, with a controlled reward for exploiting a weakness, gives turn-based fights
+  their spikes without a pile of rules.
+
+Sources:
+
+- [Hades II beginners guide, Maxroll](https://maxroll.gg/hades-2/guides/hades-2-beginners-guide)
+  and [Hades II combat, Fextralife](https://hades2.wiki.fextralife.com/Combat) (Omega moves and
+  Magick)
+- [Darkest Dungeon review, GameBanshee](https://www.gamebanshee.com/kd8ru) (seven skills, four
+  equipped)
+- [Octopath Traveler battle system, Gamer Guides](https://www.gamerguides.com/octopath-traveler/guide/the-basics/game-mechanics/battle-system)
+  and [Break and Boost guide, Destructoid](https://www.destructoid.com/break-and-boost-system-guide-octopath-traveler-2/)
+- [Learn how to make turn-based battles from Persona 5, Game Developer](https://www.gamedeveloper.com/design/learn-how-to-make-turn-based-battles-from-persona-5)
+- [Expedition 33 combat mechanics guide, KeenGamer](https://www.keengamer.com/articles/guides/clair-obscur-expedition-33-ultimate-combat-mechanics-guide-parrying-ap-management-and-stamina-control)
+
+### 6.3 How the verbs, the fronts, the Actions and the Passives could relate
+
+The four Hades verbs are *what you can do*; the four progression fronts are *where your kit comes
+from*. Five ways to join them:
+
+| Arrangement | How it works | For it | Against it |
+| --- | --- | --- | --- |
+| **A. Front equals verb** | Class fills Attack, Identity Special, Archetype 1 Cast, Archetype 2 Dash | Simplest to read | Archetype 2 arrives at level 10, so a verb is empty for half the game. It forces every archetype into Cast or Dash whatever its fantasy (a Summoner's summon as a "Dash"). The second archetype's verb depends on the order they were taken. |
+| **B. Verb slots filled by role** | Every Action has a verb; the character equips one Action per verb from whichever fronts offer it | Every character has the same four roles, very Hades | Fronts collide: a Summoner and a Mage both want Cast, and one goes unequipped. Each front must offer Actions for several verbs, which multiplies content. Every character is pushed into the same four-role fantasy. |
+| **C. Universal verbs, fronts as modifiers** | Everyone has the same four generic verbs; fronts only modify them, like boons | The most consistent, closest to Hades's boons | Fails the core idea: no front owns a defining Action. A generic "Special" means nothing, and a summon is hard to express as a modified generic verb. |
+| **D. Seats by front, roles by economy** | Each front owns one *seat*: Class, Identity, Archetype 1, Archetype 2 from level 10. Each seat has a fixed role in the turn's economy, not a fixed fantasy. Two universal commands (Defend, Item) sit beside them. Traits are either *versions* of their own seat's Action or Passives that modify it. | No collisions. Archetype 2's seat opens at level 10, a milestone that matches SOURCE.md. A trait can only ever develop its own front. Know, equip and do separate cleanly. | Four seats are not four Hades verbs literally; the Hades shape shows in the roles. A level 0 character has three seats, not four. |
+| **E. Archetypes as aspects** | Archetypes have no Action; they transform the Class's or Identity's seat, like Hades's weapon Aspects | Very compact | Contradicts the core idea (every archetype has a defining Action). The Summoner's summon would have to live inside someone else's Action. |
+
+**D is the one that holds.** It keeps the core idea (every front owns a defining Action and
+Passive), makes it structurally impossible for a tree to add an unrelated ability (an Action trait
+can only be a new version of its own seat), and never collides. The Hades verbs survive as the roles
+the seats play:
+
+| Hades | Here | What it means |
+| --- | --- | --- |
+| Attack, from the weapon | **Class seat** | The dependable Action: costs no Power, always available, the class's way of fighting |
+| Special, from the weapon | **Identity seat** | The signature: costs Power, the move only this person has |
+| Cast, a universal set-up verb | **Archetype seats** | The specialty: the summon, the mount's charge, the shape, the decoy, the hex |
+| Dash, universal and defensive | **Defend**, a command everyone has | Spend the turn bracing: gain Guard and bank Power |
+| Omega moves, paid in Magick | **Empowered forms**, paid in Essence | The bigger version of any Action, from a scarce reserve |
+| Boons, which modify verbs | **Passive traits** | Always-on changes to one seat |
+| Aspects, which transform a weapon | **Action traits, as versions** | Another way to fill one seat, chosen before the fight |
+
+### 6.4 Does every character fit four verbs?
+
+Only if the verbs are read as **roles in the economy, not fantasies**:
+
+- A Cleric's dependable Class Action can be a small mend.
+- A Bard's signature can be a song.
+- A Duelist's Archetype Action can be a stance.
+- A Monk's Defend can be modified into meditation.
+
+What every character shares is the shape of a turn: a free thing, a signature that costs, a
+specialty, and a way to brace. That is what keeps the game learnable. The names, targets and
+effects of the Actions stay entirely the character's own. No character is forced into an
+"attack" fantasy, a "dash" or a "cast".
+
+### 6.5 The turn: one Action, or several?
+
+| | **1. One Action a turn; Power gates the stronger ones** | **2. Several Actions a turn from a Power budget refilled each turn** (SOURCE.md today) | **3. One Action a turn, plus one follow-up when earned** |
+| --- | --- | --- | --- |
+| Tactical depth | Across turns: when to bank, when to spend. Across the party: sequencing four characters, one move each. | Inside a turn: ordering combos. With a four-seat kit, though, most turns become "press everything affordable". | As 1, plus the moments of exploiting a weakness, which are the game's own engines (bursts and Break) |
+| Clarity | One decision a turn. Each enemy declares one Action. | Many decisions a turn. Enemy intents are lists. | One decision, occasionally two, always signposted |
+| Pacing | Quick turns, more of them | Long turns | Quick turns with spikes |
+| Balance | Each Action is weighed against the free Class Action and Defend | Every combination inside a turn must be weighed, discounts stack (Overflow), and Intellect is everyone's best attribute (Part 2) | As 1, plus one capped bonus |
+| Rules needed | Few | Several: costs, discounts, refunds, End Turn, intent lists | One rule (the follow-up) with fixed triggers |
+
+**Model 3 is recommended.** A compact kit is what makes one Action a turn work: with four equipped
+skills, as in Darkest Dungeon, each turn's choice matters. The follow-up keeps the satisfying big turn (Persona's One More, Octopath's boosted break)
+but ties it to Break and bursts, which already exist, and caps it at one.
+
+### 6.6 The proposed combat economy
+
+Numbers are placeholders for the balance pass; the shape is the proposal.
+
+- **A turn** is one equipped Action, Defend, or an Item. The turn ends when it resolves; End Turn is
+  no longer needed.
+- **The follow-up.** Once a turn, if that Action **Breaks a Nightmare or bursts an element**, the
+  character takes one more equipped Action at once, paying for it as usual. A follow-up never earns
+  another. Answers, bites and Conditions never earn one; only the Action itself does. Traits may add
+  one trigger of their own (a Rogue's critical, a Barbarian's kill) but never a second follow-up.
+- **Power is tempo, kept through the fight.** Each character starts a fight with Power equal to
+  their Intellect, gains 1 at the start of each of their turns, and holds at most 3 + Intellect
+  (SOURCE.md's "base Power (3) + Intellect", read as the most Power a character can hold).
+  - The Class seat's Action costs nothing. Identity and Archetype Actions cost 1 to 3, set by what
+    each Action does, not by its tree level.
+  - Intellect gives a bigger opening and a bigger bank, but never more Actions a turn. That removes
+    the "Intellect for everyone" problem from Part 2.
+- **Essence is the reserve, kept until a Rest** (3 + Psyche, as in SOURCE.md). It empowers: any
+  Action may be taken empowered for Essence equal to its Power cost, at least 1.
+  - The default empowered form is the same everywhere: half again as strong, and, landing on an
+    enemy, 1 stack of one of the character's affinities.
+  - An Action may author its own empowered form instead, as his existing ones do. Authoring them
+    only where they matter saves writing one for every one of the 424 Action options.
+  - Night, which saps Essence, keeps its bite.
+- **Defend** (everyone, no Power): gain 1 Guard, up to whole, and 1 Power more. It is the universal
+  brace, and Class Passives are where it gets shaped, like Hades's Dash boons.
+- **Item** (everyone, no Power): using one is the turn's Action.
+- **Elements** come from three places only:
+  - every empowered Action (1 affinity stack)
+  - Actions that lay elements by nature (the Wizard's Class Action, the Mage, some Identities)
+  - Archetype features built on an element
+
+  There is no universal Spell. Elements become rarer and a build choice, as SOURCE.md asks, but
+  stay within everyone's reach through Essence.
+- **Unchanged:**
+  - Guard as barriers (75%), whole at a Rest.
+  - Life from Strength, and Scars.
+  - Initiative by Dexterity.
+  - Bursts at four stacks, chains, and the ten Conditions. All ten still read correctly:
+    - Fracture takes Power off the coming turn.
+    - Confluence makes the next Action cheaper.
+    - Spark bites on acting.
+  - Poise and Break: Broken still loses its turn, and is now also a follow-up trigger.
+- **Enemies follow the same rule**: one Action a turn, declared as a single intent. A boss may act
+  twice a round as its own trait. The intents over each enemy become one line, and the planner plans
+  one Action, not a sequence.
+
+**A turn, concretely.** Elinor (Warrior / Hunter) and Aeron (Wizard / Knight), both at level 0,
+face two Husks. For this example the Husks are weak to Bolt, with 2 poise.
+
+Each side's kit:
+
+- **Elinor:** Strike (Class, 0), Arogl (Identity, 1), Sic (Hunter, 1). Her Identity Passive makes
+  her Strike Mark its target. Intellect 1, so she starts with 1 Power and holds up to 4.
+- **Aeron:** Bolt (Class, 0, lays 1 stack of an affinity), Toriad (Identity, 1), Charge (Knight, 1).
+  Mounted. Intellect 4, so he starts with 4 Power.
+- **The Husks:** each declares one intent, Husk A "Ravage → Elinor" and Husk B "Snap → Aeron".
+
+**Round 1:**
+
+1. **Elinor** (2 Power after her +1) Strikes Husk A. The Strike Marks it, and her lioness, her
+   Hunter companion, bites it. She banks 2.
+2. **Husk A** Ravages Elinor; one of her barriers takes three quarters of it.
+3. **Aeron** (5 Power) takes Toriad on Husk A for 1 Power, empowered for 1 Essence; its authored form
+   lays 1 Air.
+   - The blow sets off Elinor's Mark, and she answers with a light hit.
+   - Husk A's next intent now names Aeron.
+4. **Husk B** Snaps at Aeron; his mount's Life takes it.
+
+**Round 2:**
+
+1. **Elinor** (3 Power) has nothing worth spending on, so she Defends: +1 Guard and 1 Power more,
+   banking 4.
+2. **Aeron** (5 Power) Bolts Husk A, empowered for 1 Essence. The default form makes it half again
+   as strong and adds 1 affinity stack, so it lays 2 Bolt.
+   - Each stack of a weakness wears a point of poise, so Husk A is Broken. That earns a follow-up.
+   - Aeron Charges for 1 Power: through Husk A, which takes half again while Broken, and into
+     Husk B beside it for half.
+   - Each of his blows sets off Elinor's Mark.
+3. **Husk A** loses its turn. Husk B Snaps.
+
+**What each player had to track:** their Power pips, their Essence, their barriers, one Mark, and
+the stacks on the plates. No counters, no lists of intents, no End Turn.
+
+### 6.7 The progression architecture
+
+Every front gives, from the moment it is taken, **a defining Action in its seat and a defining
+Passive that is always on**. The Identity, the Class and Archetype 1 do so at level 0; Archetype 2
+does at level 10. No point is ever spent to make a front work. Each tree keeps SOURCE.md's shape,
+four levels of two Actions and two Passives, with the two kinds meaning something precise:
+
+- **An Action trait is a version of its own seat's Action.** Equipped instead of the defining one, it
+  is another way to fill that seat. It keeps the seat's job:
+  - Class versions stay dependable and cost nothing, except a level 4 version, which may cost Power
+    as its price.
+  - Identity versions build on the person's mechanic.
+  - Archetype versions keep the feature working; every Summoner version still calls the creature
+    back.
+- **A Passive trait modifies its front's seat or defining Passive,** is always on, and must work with
+  every version of that seat.
+
+Because only one version is equipped at a time, **versions exclude one another in a fight by
+themselves**. Transformations can therefore sit on different levels, and a character can learn
+several and bring the right one to each fight. Only Passives still need Part 3's rule that
+exclusive choices share a level.
+
+**What the four choices at a level weigh.** Taking a version means a new way to fill the seat and
+more answers to choose from before a fight. Taking a Passive means a permanent change to every
+version. That is a real trade at every level, so SOURCE.md's two Actions and two Passives stay
+worthwhile and need no change.
+
+**What each front contributes:**
+
+| | Seat role | Its versions | Its Passives |
+| --- | --- | --- | --- |
+| **Class** | The dependable Action (no Power) | Techniques: other dependable ways to fight, a costly one at level 4 | Rules on the class's shared noun, and the shaping of Defend |
+| **Identity** | The signature (Power) | The person's other signature moves | Variations on the person's mechanic |
+| **Archetype** | The specialty (Power) | Forms of the feature: what the summon, the mount or the shape becomes | Changes that hold for every form |
+
+**Other parts of the structure:**
+
+- **Archetype 2 at level 10** opens the fourth seat. Before then a character fights with three seats
+  and two commands, which is complete (6.6). Afterwards, four.
+- **Attributes, Tonics and the level 20 cap** are untouched.
+- **At level 20** a character knows up to 4 defining Actions, 4 defining Passives and 16 traits. They
+  equip four Actions and carry every Passive. The whole build reads as four seats, each with its
+  equipped version and its Passives, the way Hades shows a build as its verbs and their boons.
+
+### 6.8 Examples
+
+**The Summoner** (Archetype; its feature is a Body, Part 3). Every Action trait is a form of the
+creature, and every Passive holds for every form.
+
+**Summoner**
++2 Intellect / +2 Psyche
+**Summon (Defining Action, 1 Power):** Calls the creature back at half its Life if it has fallen; if it stands, it acts at once, out of turn. *Empowered (1 Essence): At its whole Life, or it acts twice.*
+**Familiar (Defining Passive):** A creature of the Summoner's own stands beside them from the start of every fight, a fifth in the line, in the form of the equipped version. It takes a turn after the Summoner's and uses the Summoner's equipped Class Action, on half their attributes and paying no Power. It has half their Life, wears nothing, and takes no Scar.
+
+The creature needs no kit of its own: it fights with its Summoner's Class Action. A Cleric's
+creature mends, a Rogue's stabs for criticals, a Wizard's lays elements. Every version below, used
+while the creature has fallen, calls it back at half its Life in its form, so the seat never stops
+working; each version's text says what it does while the creature stands.
+
+- **Level 1 — How does it fight?**
+	1. **Guardian (1 Power):** The creature is a heavy guardian that takes no turns. Instead it stands before the ally with the least Life, and blows aimed at them land on it. Used while it stands, it moves to another ally and gains 1 Guard. *Empowered (1 Essence): It gains 2.*
+	2. **Hound (1 Power):** The creature is quick and light: on its turns it acts twice, with light hits. Used while it stands, it acts at once against the enemy the Summoner last struck. *(default empowered form)*
+	3. **Echo (Passive):** Whenever the Summoner uses their Identity Action on an enemy, the creature acts against that enemy at once.
+	4. **Greater Bond (Passive):** The creature takes three quarters of the Summoner's attributes and Life. *(the plain option)*
+- **Level 2 — How many?**
+	1. **Brood (1 Power):** The creature is three small ones, each with a third of its Life, each acting with light hits. Used while any stands, it calls back every one that has fallen. *Empowered (1 Essence): At their whole Life.*
+	2. **Titan (2 Power):** The creature is one great body with double Life. It acts only every other round, and its Action lands on every enemy. Used while it stands, it acts at once. *(default empowered form)*
+	3. **Living Reserve (Passive):** The Summoner may empower with the creature's Life in place of Essence, a tenth of its whole for each Essence.
+	4. **Life Bond (Passive):** Every blow on the Summoner or the creature is split evenly between them.
+- **Level 3 — Where does it stand?**
+	1. **Exoskeleton (1 Power):** The creature folds around the Summoner, or unfolds. Folded, it stands out of the line and cannot be named. Its Life sits over the Summoner's and takes their blows first, as a mount does, and it acts as part of them, after each of their Actions, instead of taking turns. *(default empowered form)*
+	2. **Haunt (2 Power):** The creature sinks into one enemy. Out of the line, it acts against that enemy each time the enemy acts, and steps out when it falls. *Empowered (2 Essence): Its first act inside is a heavy strike.*
+	3. **Kinship (Passive):** Every boon the Summoner gains, the creature gains too, and the reverse.
+	4. **Hardened (Passive):** The creature has as much Guard as the Summoner, made whole whenever it is called back.
+- **Level 4 — Keystones**
+	1. **Eidolon (2 Power):** The creature is a spirit: it cannot be named or struck, but it acts only with light hits, and it fades if the Summoner falls. Used while it stands, it acts at once. *(default empowered form)*
+	2. **Double (3 Power):** The creature takes the Summoner's own shape. On its turns it uses the Summoner's equipped Identity Action instead of their Class Action, paying no Power. Used while it stands, it acts at once. *(default empowered form)*
+	3. **Soul Bound (Passive):** A blow that would put the Summoner down lands on the creature instead, if it stands; the Summoner still takes the Scar, as if they had fallen.
+	4. **Vessel (Passive):** The creature takes all the Summoner's attributes, not a share, but the Summoner can no longer use their own Class Action: it belongs to the creature alone.
+
+**What know, equip and do mean for the Summoner.** A Summoner who has learned Brood and Titan
+chooses before a fight. Brood suits a pack of small Nightmares, since three bodies soak three blows
+and spread the hits. Titan suits a single great one, sweeping every other round. In the fight
+itself the player still sees one button, Summon, which does what the equipped form does. Getting
+the form right is the build skill; getting its timing right is the turn skill.
+
+**Elinor** (Identity). The mechanic is his Mark. Her defining Passive puts the Mark on her Class
+Action, so every version of her Identity seat can spend her turn on what Marks enable rather than on
+laying one.
+
+**Elinor Llewellyn**
+*Leonine Bloodhound*
+Human / Warrior / Hunter
+**Arogl (Defining Action, 1 Power):** Marks one enemy (Marked 1: every ally's blow on a Marked enemy is followed by a light hit from Elinor). *Empowered (1 Essence): Marked 2: two light hits.*
+**Leonine Bloodhound (Defining Passive):** Elinor's Class Action Marks its target (Marked 1), and her own blows deal half again to a Marked enemy.
+
+- **Level 1 — Taking the quarry**
+	1. **Saeth ('arrow') (1 Power):** A light hit that Marks its target and the enemies beside it. *Empowered (1 Essence): Marked 2 on each.*
+	2. **Gwobr ('bounty') (1 Power):** Marks one enemy (Marked 1); when it falls, the party is paid double its Sora. *(default empowered form)*
+	3. **Neidiwr ('pouncer') (Passive):** Her Mark answers only blows struck in melee, but each answer is a strike, not a light hit.
+	4. **Ffroen ('scent') (Passive):** Marking an enemy already Marked raises its level by one.
+- **Level 2 — The kill**
+	1. **Helfa (2 Power):** Strikes one enemy. If that enemy falls, all other enemies get one stack of Marked. *Empowered (2 Essence): If the enemy falls, Elinor's next Action this turn costs no Power.*
+	2. **Llyffethair ('fetter') (2 Power):** Strikes a Marked enemy and takes a barrier off its Guard for every level of its Mark. *(default empowered form)*
+	3. **Trywydd ('trail') (Passive):** When a Marked enemy falls, its Mark leaps to the enemy with the least Life, at its level.
+	4. **Crafanc ('claw') (Passive):** Every light hit her Mark makes is half again as hard on an enemy under half its Life.
+- **Level 3 — The chase**
+	1. **Neidio (3 Power):** Strikes a Marked enemy once for every elemental stack it carries. Each hit can be a critical. *Empowered (3 Essence): Every strike lays 1 Blood.*
+	2. **Gwaedd ('cry') (2 Power):** Every ally strikes the Marked enemy once, out of turn, with a light hit, each setting the Mark off. *(default empowered form)*
+	3. **Amynedd ('patience') (Passive):** The Mark no longer answers at once. At the start of Elinor's turn she strikes the Marked enemy once for every blow it took since her last.
+	4. **Gwaed ar y Llwybr ('blood on the trail') (Passive):** The Mark's answers lay 1 Blood instead of dealing damage.
+- **Level 4 — The hunter she becomes**
+	1. **Gwledd ('feast', his, name proposed) (3 Power):** Lays a stack of Blood for every stack of Marked on every enemy. *Empowered (3 Essence): Also strike all enemies.*
+	2. **Lladd ('the kill') (3 Power):** A heavy strike on the Marked enemy, double for every ally's blow it took this round. *(default empowered form)*
+	3. **Heliwr Unig ('lone hunter') (Passive):** Her Mark answers only her own blows, but each answer is a heavy strike.
+	4. **Ysglyfaeth ('prey') (Passive):** The Marked enemy takes half again from everyone, but her Mark no longer answers at all.
+
+Two differences from the Summoner show what an Identity is:
+
+- **Her versions are moves, not forms.** Helfa, Neidio and Gwledd are his, now at levels 2 to 4,
+  with their costs re-set to what they do (Gwledd from 4 Power to 3).
+- **Her seat's job is spending, not building.** Building is her Class Action's job, through the
+  defining Passive.
+
+In a fight she carries one of her signature moves. She knows Helfa, Neidio and Gwledd, and chooses
+which hunt to bring.
+
+**The Warrior** (Class). The seat is the dependable Action. Its versions stay free to use, and its
+Passives shape Guard and Defend.
+
+**Warrior**
++2 Strength / +2 Dexterity
+**Strike (Defining Action, 0 Power):** A blow on one enemy. *(default empowered form)*
+**Shield Arm (Defining Passive):** Defend gains 1 more Guard.
+
+- **Level 1 — The opening blow**
+	1. **Shield Bash (0 Power):** A light hit that wears 1 poise. *(default empowered form)*
+	2. **Cover (0 Power):** A blow on one enemy; the ally with the fewest barriers gains 1 Guard. *(default empowered form)*
+	3. **Fortress (Passive):** Guard nullifies 100% of damage instead of only 75%.
+	4. **Retaliate (Passive):** Every barrier the Warrior loses to a blow makes their next blow deal half again, up to three times over.
+- **Level 2 — Weight behind it**
+	1. **Sunder (0 Power):** A light hit past the enemy's Guard that wears 1 poise. *(default empowered form)*
+	2. **Cleave (0 Power):** A light hit on one enemy and on the enemies beside it. *(default empowered form)*
+	3. **Bastion (Passive):** Guard the Warrior gains may go past their whole, up to twice it, until the fight ends.
+	4. **Heavy Hand (Passive):** The Warrior's blows lose only half to a barrier, not three quarters.
+- **Level 3 — The wall**
+	1. **Shield Wall (0 Power):** A light hit; until the Warrior's next turn, blows on the allies beside them spend the Warrior's barriers instead of theirs. *(default empowered form)*
+	2. **Reckless Swing (0 Power):** A heavy strike; the Warrior loses 1 Guard. *(default empowered form)*
+	3. **Unbroken (Passive):** The Warrior starts each turn with at least 1 Guard. *(the plain option)*
+	4. **Spoils of Ruin (Passive):** Breaking an enemy gives the Warrior 1 Guard.
+- **Level 4 — Keystones**
+	1. **Earthshaker (2 Power):** Spends all the Warrior's Guard: a strike on every enemy for each barrier spent. The Warrior's dependable Action now costs Power, which is its price. *(default empowered form)*
+	2. **Aegis (2 Power):** Every ally's Guard is made whole. *(default empowered form)*
+	3. **Juggernaut (Passive):** The Warrior can no longer Defend. Every blow of their Class Action gains them 1 Guard instead.
+	4. **Indomitable (Passive):** Once a fight, a blow that would put an ally down spends all the Warrior's Guard instead, and the ally is untouched.
+
+**How the Warrior differs from the other two.** The Class seat never asks "what kind of Warrior
+are you" the way the Summoner's forms do. It asks "which technique do you lean on", and every answer
+costs nothing until the keystone level. The Class is what every character falls back on, so it
+stays the plainest and the most dependable. Its Passives are also the natural home for shaping
+Defend, which every character shares.
+
+**All three use the same rules:** one Action a turn, Power and Essence, the default empowered form,
+the follow-up, Guard and the Mark. None introduces anything a player must learn twice.
+
+### 6.9 What it would cost to build
+
+The pipeline underneath stays: `Ability`, `Outcome`, the runner, elements, Conditions, barriers.
+What changes is above it:
+
+- **The turn flow** goes from a free budget to one Action, a follow-up and the end of the turn.
+- **The planner** declares one Action, not a sequence. That is simpler, and its whole-turn play-out
+  can shrink.
+- **Intents** become one line an enemy.
+- **The battle menu** goes from pages of Actions, Skills and Items to four seats with Defend and Item.
+- **End Turn** goes.
+- **The Party page** gains an equip step: one version for each seat.
+
+The four built archetype features keep working. Sic, Call and Shift become their seats' defining
+Actions, and the summon's two placeholder Actions are replaced by its Summoner's Class Action. It is
+a medium-to-large rework of the combat code's top layer, and it is better done before 848 options
+are written against the current one.
+
+### 6.10 What this would change, and what it keeps
+
+**In SOURCE.md (his to edit, if he adopts it):**
+
+1. The level 0 Actions Attack, Block and Spell give way to each front's defining Action, plus Defend
+   and Item for everyone.
+2. Power changes from a budget refilled each turn and spent on several Actions, to a meter kept
+   through the fight, gaining 1 a turn and starting from Intellect.
+3. "Power cost and Essence empowerment cost equal to the level value" becomes a cost set by what
+   each Action does (0 to 3), with Essence equal to that cost.
+4. Each level's "two Actions" become *versions* of the front's own Action.
+5. The Wizard's Overflow ("the first Action each turn costs 1 less") means little with one Action a
+   turn and needs rewording; for example, "the Wizard gains 1 more Power at the start of each turn".
+   Fortress is unchanged.
+6. Aeron's and Elinor's Actions become their defining Actions and versions, with re-set costs. Aeron
+   would carry one of Toriad, Berlewyg and Gwynt into a fight, not all three.
+
+**In GAME.md, KITS.md and ARCHITECTURE.md:**
+
+- the turn flow and End Turn ("End Turn is what ends a turn" was his rule, and would be retired)
+- whole-turn enemy intents
+- the Actions, Skills and Items pages and the keys that drive them
+- the class Skills (Cleave, Sunder…), which become versions in the Class seats
+- the Item's 2 Power cost
+
+**Kept from Parts 1–5:**
+
+- the four shapes of a signature
+- the ownership table
+- nothing new persisting past a fight
+- Identities built from story, never from rings or race
+- keystones with a price
+- one plain option a level
+- the defining level of an archetype (now a level of forms)
+- elements, bursts and the ten Conditions
+- Guard as barriers, Scars, poise and Break
+- the Attribute front, Archetype 2 at level 10, Tonics, the level 20 cap
+
+**Replaced in Parts 1–5:**
+
+- **3.2, base Passives inflecting Attack, Block and Spell:** each front now owns an Action outright.
+- **3.5's rule that exclusive transformations share a level:** versions now exclude one another by
+  seat, so the rule holds for Passives only.
+- **3.6, prepared Actions:** the seats are the prepared Actions.
+- **5.6's questions 2 and 3:** both answered by the seats.
+
+### 6.11 Questions only he can answer
+
+1. **One Action a turn with one follow-up**, retiring multi-Action turns and End Turn?
+2. **Retiring Attack, Block and Spell** as the level 0 kit, in favour of each front's defining
+   Action plus Defend and Item?
+3. **Power as a meter kept through the fight**, with Intellect setting where it starts and how much
+   it holds? The numbers are his either way.
+4. **A default empowered form** (half again, plus an affinity stack), authored only where it matters?
+5. **Enemies acting once a turn**, bosses twice?
+6. Still open from 5.6:
+   - whether the fallen can be raised, and by whom
+   - the four archetypes outside the list
+   - questline power-ups as further readings of each Identity
+   - whether Actions may restore Life in a fight
+
+### 6.12 Recommendation
+
+**Adopt model D with turn model 3:** four seats owned by the fronts, one Action a turn with one
+earned follow-up, Power as tempo, and Essence as the reserve that empowers.
+
+It is the only arrangement examined that does all of these at once:
+
+- **Keeps the core idea.** Every front owns a defining Action and Passive from the moment it is
+  taken, and works without a point spent.
+- **Makes accumulation impossible by structure.** An Action trait can only be a new version of its
+  own seat, so no tree can bolt on an unrelated ability.
+- **Separates know, equip and do.** It knows up to 20 Actions, equips 4, and does 1, sometimes 2.
+- **Collides nowhere,** and turns Archetype 2's arrival at level 10 into the moment the fourth seat
+  opens.
+- **Simplifies the fight without flattening it.** One decision a turn, single-line intents, no End
+  Turn. The spikes come from the game's own engines (bursts and Break) through one capped rule.
+- **Gives every resource one job.** Power is when, Essence is how big, Guard is how long you
+  stand, Life and Scars are what it costs. No new resource is added.
+- **Lightens the content.** Default empowered forms, versions measured against one seat, and
+  Passives that must hold for every version.
+
+**What it costs, plainly:**
+
+- Characters carry fewer Actions into a fight than today. Aeron brings one of his three signature
+  moves.
+- The combat code's turn layer has to be rebuilt.
+- Every Class Action costs nothing, so Classes carry the weight of making a free Action
+  interesting.
+
+**The first risk to test** is the follow-up snowballing: Break, then a follow-up that bursts, on a
+pack of weak Nightmares. The cap of one a turn and Broken's lost turn should hold it. Simulated
+fights would show it before any tree is filled.
+
+If he agrees, the next step is small: rewrite the level 0 kit and the turn rules in a short spec, try
+them on the Humans with placeholder numbers in the probes, and only then fill the trees.
