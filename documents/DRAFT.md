@@ -1,5 +1,8 @@
 # Draft — Trait Trees
 
+> **Superseded by PROGRESSION.md (2026-10-09).** Its review found these trees too fragmented: one
+> system a tree, many tied to starting rings. They stay here only as a source of ideas.
+>
 > **For Roberto's review (2026-10-09).** Recommendations only: SOURCE.md is untouched and nothing
 > here is built. Every tree is written in SOURCE.md's own format, so an entry can be copied across
 > as it stands. Every name is a placeholder except those already his.
