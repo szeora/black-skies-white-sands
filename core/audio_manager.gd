@@ -65,7 +65,7 @@ const PLACEHOLDER_STINGS: Dictionary[StringName, String] = {
 	&"open": "res://assets/audio/ui_open_placeholder.wav",
 	&"close": "res://assets/audio/ui_close_placeholder.wav",
 	&"refuse": "res://assets/audio/ui_refuse_placeholder.wav",
-	&"end_turn": "res://assets/audio/ui_end_turn_placeholder.wav",
+	&"defend": "res://assets/audio/ui_end_turn_placeholder.wav",
 	&"empower": "res://assets/audio/ui_empower_placeholder.wav",
 	&"empower_off": "res://assets/audio/ui_empower_off_placeholder.wav",
 	&"equip": "res://assets/audio/ui_equip_placeholder.wav",

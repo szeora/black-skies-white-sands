@@ -76,7 +76,6 @@ var quiet: bool = false
 var threats: Array[Entity] = []
 var down: bool = false
 var fell_to: Attributes.Kind = Attributes.Kind.STRENGTH
-var kept_power: int = 0
 var rallied: bool = false
 var endured: int = 0
 var stacks: Dictionary[StringName, int] = {}
@@ -157,10 +156,12 @@ func rebuild() -> void:
 	var whole: Vitals = vitals()
 	_whole = whole
 	_tally()
-	life = maxi(character.life(), 1) if character != null else whole.life
-	power = whole.power
-	essence = character.essence() if character != null else whole.essence
+	life = maxi(character.pool_left(Vitals.Pool.LIFE), 1) if character != null else whole.life
+	power = character.pool_left(Vitals.Pool.POWER) if character != null else whole.power
+	essence = character.pool_left(Vitals.Pool.ESSENCE) if character != null else whole.essence
 	guard = guard_whole()
+	if character != null:
+		guard = clampi(guard - character.guard_lost, 0, guard_whole())
 	initiative = whole.initiative
 	poise = poise_most()
 	mounted = mount() != null
@@ -346,7 +347,7 @@ func bite(target: Entity) -> Outcome:
 	made.strike(blow)
 	if prey == target and prey_bleeds:
 		var laid: Array[ElementDose] = [ElementDose.of(Element.of(&"blood"), 1)]
-		ElementBrew.of(target, target.stacks, laid, self).record(made)
+		ElementBrew.of(target, target.stacks, laid, self, fang.attribute).record(made)
 	return made
 
 # What the companion does at the top of this unit's turn: bites whoever it is set on, if they
@@ -403,10 +404,6 @@ func rules() -> Array[Rule]:
 func frailty() -> float:
 	return _frailty
 
-# The most unspent Power this unit keeps from one turn to the next.
-func carry() -> int:
-	return _gift.carry
-
 # The critical chance its passives add to this unit's strikes.
 func keenness() -> float:
 	return _gift.keen
@@ -445,10 +442,6 @@ func burst_essence() -> int:
 # The share of a burst's damage this unit takes (Scales).
 func burst_taken() -> float:
 	return _gift.burst_taken
-
-# The Power an Item costs this unit less (Resourceful).
-func item_cut() -> int:
-	return _gift.item_cut
 
 # The poise this unit has whole: a Nightmare's own, and none for anyone else.
 func poise_most() -> int:
@@ -583,6 +576,13 @@ func upkeep() -> Outcome:
 func all_actions() -> Array[Action]:
 	return _beast_actions if shifted else _all_actions
 
+# The Defend this unit may take instead of an Action, or null for one that has none (a Nightmare).
+func defending() -> Action:
+	for one: Action in all_actions():
+		if one is Defend:
+			return one
+	return null
+
 # The actions on one page of the battle menu: its Actions, its Skills, or the Item.
 func menu(group: int) -> Array[Action]:
 	match group:
@@ -672,18 +672,21 @@ func essence_reach() -> int:
 	@warning_ignore("integer_division")
 	return essence + maxi(life - 1, 0) / price
 
-# Fills Power back up at the top of a turn: its whole, what it kept over and what its passives
-# add for every empty place in its party (Lone Light; a summoned creature fills none), less what
-# the levels of its Fracture take; and a rider has their charge again.
-func renew() -> void:
-	var lone: int = 0
-	if _gift.lone_power > 0 and battle != null:
-		lone = _gift.lone_power * maxi(SaveData.PARTY_SIZE - battle.party_size(team), 0)
-	power = maxi(vitals().power + kept_power + lone - _power_drain, 0)
-	kept_power = 0
-	charged = false
-	_tell()
-	pass
+# Whether this unit may take an Action empowered at all.
+func may_empower() -> bool:
+	return true
+
+# The two elements this unit's default empowered forms lay, one at random (SOURCE.md,
+# Empowering).
+func affinities() -> Array[StringName]:
+	var none: Array[StringName] = []
+	if character != null:
+		return character.affinities
+	return nightmare.affinities if nightmare != null else none
+
+# How many Actions this unit takes a turn, before any follow-up: one, and a boss two.
+func actions_per_turn() -> int:
+	return maxi(nightmare.actions_per_turn, 1) if nightmare != null else 1
 
 # Puts a condition on, for so many turns or at a level (the higher of the one it wears and the
 # new one), refusing it outright if this unit is shielded from it; a harmful one lands a level
@@ -786,9 +789,14 @@ func set_threats(foes: Array[Entity]) -> void:
 	threats = foes
 	pass
 
-# Starts this unit's turn afresh: nothing it wears is new any more.
+# Starts this unit's turn (SOURCE.md, The pools): nothing refills, but the levels of its
+# Fracture take a Power each, nothing it wears is new any more, and a rider has their charge
+# again. The planner calls it too, on a quiet unit, to plan from the turn's opening.
 func begin_turn() -> void:
 	_fresh.clear()
+	power = maxi(power - _power_drain, 0)
+	charged = false
+	_tell()
 	pass
 
 # Counts every condition worn for turns down a turn and drops what ran out.
@@ -838,7 +846,6 @@ func state() -> EntityState:
 	saved.essence = essence
 	saved.guard = guard
 	saved.poise = poise
-	saved.kept_power = kept_power
 	saved.endured = endured
 	saved.stacks = stacks.duplicate()
 	saved.worn = _worn.duplicate()
@@ -861,7 +868,6 @@ func restore(saved: EntityState) -> void:
 	power = saved.power
 	essence = saved.essence
 	poise = saved.poise
-	kept_power = saved.kept_power
 	endured = saved.endured
 	stacks.assign(saved.stacks)
 	_worn.assign(saved.worn)

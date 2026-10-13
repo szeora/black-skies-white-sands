@@ -143,11 +143,11 @@ func damage_on(actor: Entity, mark: Entity, share: float = 1.0) -> Hit:
 # How much a mend restores to one friend: its base and the driving attribute, what the actor's
 # passives add to healing, and more for a friend under half their Life when it says so; a mend
 # of a pool with no scaling reads as its base alone.
-func mend_on(actor: Entity, mark: Entity = null) -> int:
-	var sum: int = _mended(actor, mend, restores)
+func mend_on(actor: Entity, mark: Entity = null, share: float = 1.0) -> int:
+	var sum: float = float(_mended(actor, mend, restores)) * share
 	if mark != null and cull_scale != 1.0 and mark.life * 2 < mark.vitals().life:
-		sum = roundi(float(sum) * cull_scale)
-	return sum
+		sum *= cull_scale
+	return roundi(sum)
 
 # How many times this strikes one target: its own count, or for a flurry once for every stack it
 # carries, of any element, and never less than once.
@@ -233,7 +233,7 @@ func rule_values() -> Dictionary:
 		"bonus": roundi(spend_bonus * 100.0),
 		"purge": purge,
 		"cost": cost,
-		"essence": empower_cost,
+		"essence": essence_cost(),
 	}
 
 # What follows when one of this action's blows puts its target down: the Conditions it grants its
@@ -324,21 +324,26 @@ func resolve(order: Order, battle: Battle) -> Outcome:
 # put on either.
 func _land(actor: Entity, landed: Array[Entity], battle: Battle, made: Outcome) -> void:
 	var gathered: Array[ElementDose] = _gather(actor, battle, made)
+	var strong: float = made.order.strength()
+	if made.order.boosted:
+		var kind: Element = Element.of(battle.affinity_for(actor))
+		if kind != null:
+			gathered.append(ElementDose.of(kind, 1))
 	var taken: int = 0
 	for one: Entity in landed:
 		var count: int = strikes_on(one)
 		if actor.hostile(one):
 			if harm > 0:
 				for index: int in range(count):
-					made.strike(damage_on(actor, one))
-				_splash(actor, one, battle, made)
+					made.strike(damage_on(actor, one, strong))
+				_splash(actor, one, battle, made, strong)
 			_lay(actor, one, made, _laid_on(one, count, gathered, battle))
 		else:
 			if mend > 0:
-				made.flows.append(PoolChange.restore(one, restores, mend_on(actor, one)))
+				made.flows.append(PoolChange.restore(one, restores, mend_on(actor, one, strong)))
 			if mend_share > 0.0:
 				made.flows.append(PoolChange.restore(one, Vitals.Pool.LIFE,
-						maxi(roundi(float(one.vitals().life) * mend_share), 1)))
+						maxi(roundi(float(one.vitals().life) * mend_share * strong), 1)))
 			taken += _cleanse(one, made)
 		_grant(actor, one, made, false)
 	if absolves > 0 and taken > 0:
@@ -386,12 +391,12 @@ func _helps(actor: Entity, one: Entity) -> bool:
 	return one.summon == null or one == actor
 
 # A share of the blow for the enemies standing beside the one it landed on.
-func _splash(actor: Entity, one: Entity, battle: Battle, made: Outcome) -> void:
+func _splash(actor: Entity, one: Entity, battle: Battle, made: Outcome, strong: float) -> void:
 	if splash <= 0.0:
 		return
 	for other: Entity in battle.formation.beside(one):
 		if other.alive() and actor.hostile(other):
-			made.strike(damage_on(actor, other, splash))
+			made.strike(damage_on(actor, other, splash * strong))
 	pass
 
 # The attribute driving a blow or a mend, as the words after "plus": "half Intellect".
@@ -543,7 +548,7 @@ func _turn_back(actor: Entity, mirror: Entity, battle: Battle, made: Outcome) ->
 	var none: Array[ElementDose] = []
 	var laying: Array[ElementDose] = _laid_on(actor, 1, none, battle)
 	if not laying.is_empty():
-		ElementBrew.of(actor, actor.stacks, laying, mirror).record(made)
+		ElementBrew.of(actor, actor.stacks, laying, mirror, attribute).record(made)
 	_grant(mirror, actor, made, false)
 	pass
 
@@ -559,9 +564,9 @@ func _lay(actor: Entity, one: Entity, made: Outcome, laying: Array[ElementDose])
 				made.doses.append(ElementChange.of(one, key, -one.stacks[key], tr("spent")))
 				standing.erase(key)
 	if not laying.is_empty():
-		ElementBrew.of(one, standing, laying, actor).record(made)
+		ElementBrew.of(one, standing, laying, actor, attribute).record(made)
 	if detonates > 0:
-		ElementBrew.bursting(one, _detonated(one), actor).record(made)
+		ElementBrew.bursting(one, _detonated(one), actor, attribute).record(made)
 	pass
 
 # The elements of a target this bursts outright: every one it carries, in order, or the one it

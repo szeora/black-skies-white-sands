@@ -35,7 +35,8 @@ const BLANK_FACE: Texture2D = preload("res://assets/textures/placeholder/face_al
 const DREAMER_TREE: String = "res://characters/traits/dreamer.tres"
 const ROSTER_PATH: String = "res://characters/roster/%s.tres"
 const GREETING: String = "res://dialogue/library/greeting.tres"
-const BASE_ACTIONS: Array[String] = ["res://actions/library/use.tres"]
+const BASE_ACTIONS: Array[String] = ["res://actions/library/defend.tres",
+		"res://actions/library/use.tres"]
 const RESTING_BY_VOCATION: Dictionary[String, Array] = {
 	"warrior": [&"guard", &"wait", &"shield"],
 	"rogue": [&"squat", &"poise", &"wait"],
@@ -58,6 +59,7 @@ const RESTING_ANYONE: Array[StringName] = [&"wait", &"squat"]
 # -------------------------------------------------------------------------------------------------
 
 @export var race: Race = null
+@export var affinities: Array[StringName] = []
 @export var vocation: Vocation = null
 @export var starting_vocation: Vocation = null
 @export var archetypes: Array[Archetype] = []
@@ -76,8 +78,10 @@ const RESTING_ANYONE: Array[StringName] = [&"wait", &"squat"]
 
 @export var level: int = 1
 @export var in_party: bool = false
-@export var hurt: int = 0
-@export var strain: int = 0
+@export var life_lost: int = 0
+@export var guard_lost: int = 0
+@export var power_lost: int = 0
+@export var essence_lost: int = 0
 @export var scars: Array[Scar] = []
 @export var rings: Array[Item] = []
 @export var greeting: Dialogue = null
@@ -222,13 +226,42 @@ func attributes() -> Attributes:
 func vitals() -> Vitals:
 	return Stats.derive(self)
 
-# Life left after what is still hurt.
-func life() -> int:
-	return maxi(vitals().life - hurt, 0)
+# What is left of one pool after what the last fights spent of it (SOURCE.md, The pools).
+func pool_left(pool: Vitals.Pool) -> int:
+	var whole: Vitals = vitals()
+	match pool:
+		Vitals.Pool.LIFE:
+			return maxi(whole.life - life_lost, 0)
+		Vitals.Pool.GUARD:
+			return maxi(whole.guard - guard_lost, 0)
+		Vitals.Pool.POWER:
+			return maxi(whole.power - power_lost, 0)
+	return maxi(whole.essence - essence_lost, 0)
 
-# Essence left after what is still strained.
-func essence() -> int:
-	return maxi(vitals().essence - strain, 0)
+# How much of one pool the last fights spent and nothing has given back yet.
+func pool_lost(pool: Vitals.Pool) -> int:
+	match pool:
+		Vitals.Pool.LIFE:
+			return life_lost
+		Vitals.Pool.GUARD:
+			return guard_lost
+		Vitals.Pool.POWER:
+			return power_lost
+	return essence_lost
+
+# Sets how much of one pool is spent, between none and the whole of it.
+func set_pool_lost(pool: Vitals.Pool, amount: int) -> void:
+	var whole: Vitals = vitals()
+	match pool:
+		Vitals.Pool.LIFE:
+			life_lost = clampi(amount, 0, whole.life)
+		Vitals.Pool.GUARD:
+			guard_lost = clampi(amount, 0, whole.guard)
+		Vitals.Pool.POWER:
+			power_lost = clampi(amount, 0, whole.power)
+		Vitals.Pool.ESSENCE:
+			essence_lost = clampi(amount, 0, whole.essence)
+	pass
 
 # -------------------------------------------------------------------------------------------------
 
@@ -375,7 +408,7 @@ func reborn(kind: Vocation, path: Archetype) -> void:
 	traits.clear()
 	points = null
 	level = 1
-	hurt = mini(hurt, maxi(vitals().life - 1, 0))
+	life_lost = mini(life_lost, maxi(vitals().life - 1, 0))
 	pass
 
 # Whether the next level brings a second archetype.
@@ -394,17 +427,24 @@ func choices() -> Array[Trait]:
 
 # Gives back part of one pool.
 func recover(pool: Vitals.Pool, amount: int) -> void:
-	match pool:
-		Vitals.Pool.LIFE:
-			hurt = maxi(hurt - amount, 0)
-		Vitals.Pool.ESSENCE:
-			strain = maxi(strain - amount, 0)
+	set_pool_lost(pool, pool_lost(pool) - amount)
 	pass
 
-# A Rest: every pool full again.
+# A Rest: all four pools whole again.
 func rest() -> void:
-	hurt = 0
-	strain = 0
+	life_lost = 0
+	guard_lost = 0
+	power_lost = 0
+	essence_lost = 0
+	pass
+
+# What the end of a fight gives back (SOURCE.md, The pools): each pool restores half of what was
+# lost, rounded up.
+func recover_after_fight() -> void:
+	for pool: Vitals.Pool in [Vitals.Pool.LIFE, Vitals.Pool.GUARD, Vitals.Pool.POWER,
+			Vitals.Pool.ESSENCE]:
+		var lost: int = pool_lost(pool)
+		set_pool_lost(pool, lost - ceili(float(lost) / 2.0))
 	pass
 
 # Adds one scar, which stays until a healer takes it away.

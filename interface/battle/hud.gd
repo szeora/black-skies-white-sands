@@ -20,8 +20,10 @@ extends CanvasLayer
 #   open one, `%TabRule`), up and down look from one entry to the next (the keywords of the one
 #   looked at are explained in boxes beside the page, Glossary) and scroll the bag when it holds
 #   more than four;
-# - Empower turns every card into its empowered form, paid in Essence too; End Turn ends the
-#   turn.
+# - Empower turns every card into its empowered form (its own, or the default one), paid in
+#   Essence too; Defend (the key End Turn once had) takes up the turn's Defend, and the same key
+#   again commits it. A turn is one Action (SOURCE.md, The turn): it ends on its own once that
+#   has played out, unless the Action earned a follow-up, which the banner calls.
 #
 # Once an action is taken up the whole screen steps aside and only the aim is left, with its keys
 # along the foot of the screen and nothing of what the action would do shown. The HUD tells the
@@ -31,7 +33,6 @@ extends CanvasLayer
 # ELEMENTS
 # =================================================================================================
 
-signal turn_asked()
 signal action_asked(action: Action, option: StringName, empowered: bool)
 signal page_opened(group: int)
 
@@ -60,7 +61,7 @@ const GLOSSARY_LEAST: float = 360.0
 @onready var entries: VBoxContainer = %Entries
 @onready var more: Label = %More
 @onready var empower: PromptButton = %Empower
-@onready var done: PromptButton = %Done
+@onready var defend: PromptButton = %Defend
 @onready var glossary: VBoxContainer = %Glossary
 @onready var hint: VBoxContainer = %Hint
 @onready var hint_row: HBoxContainer = %HintRow
@@ -220,6 +221,20 @@ func take(slot: int) -> void:
 	action_asked.emit(entry.action, entry.option, strong)
 	pass
 
+# Takes up the turn's Defend, or, when it is the one already held, commits it.
+func take_defend() -> void:
+	var guarding: Action = _unit.defending() if _unit != null else null
+	if guarding == null or _standing or _playing:
+		AudioManager.play_press(&"refuse")
+		return
+	AudioManager.play_press(&"defend")
+	if _battle.controller.holds(guarding, &"", false):
+		_battle.controller.press()
+		return
+	_held = -1
+	action_asked.emit(guarding, &"", false)
+	pass
+
 # While an action is held, Confirm commits it and Cancel lets it go; says whether the press was one
 # of those.
 func _answer_aim(event: InputEvent) -> bool:
@@ -267,9 +282,7 @@ func _ready() -> void:
 	column.visibility_changed.connect(_lay_tab_rule)
 	tabs.sort_children.connect(_lay_tab_rule)
 	empower.pressed.connect(toggle_empower)
-	done.pressed.connect(func() -> void:
-			stand_down()
-			turn_asked.emit())
+	defend.pressed.connect(take_defend)
 	pass
 
 # The menu's keys: the four slots (which also commit an action held), and, while nothing is held,
@@ -280,6 +293,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			or not _battle.acting() or _standing or _playing:
 		return
 	if _aiming and _answer_aim(event):
+		get_viewport().set_input_as_handled()
+		return
+	if _aiming and Settings.fresh_press(event, &"defend"):
+		take_defend()
 		get_viewport().set_input_as_handled()
 		return
 	for slot: int in range(SLOTS.size()):
@@ -306,6 +323,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		look(_looked + 1)
 	elif Settings.fresh_press(event, &"empower"):
 		toggle_empower()
+	elif Settings.fresh_press(event, &"defend"):
+		take_defend()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -319,6 +338,9 @@ func _process(_delta: float) -> void:
 		return
 	if _playing and _battle.controller.current_state is ControlChosen:
 		_playing = false
+		if _battle.cycle.follow_up and _battle.cycle.taken == 1:
+			announce(tr("Follow-Up"))
+			tell(tr("%s earns a follow-up") % _unit.title())
 		_build_page()
 	screen.visible = commanding() and _battle.acting()
 	_battle.camera.make_room(board_used())
@@ -393,11 +415,12 @@ func _lay_tab_rule() -> void:
 	pass
 
 # The foot of the page: Empower, turned over onto the sand while it is on and barred where
-# nothing has an empowered form, and End Turn, each with its key on a pill.
+# nothing may be empowered, and Defend, each with its key on a pill.
 func _dress_foot() -> void:
 	var any: bool = false
 	for entry: MenuEntry in _listed:
 		any = any or (entry.option.is_empty() and entry.action.empowerable())
+	any = any and _unit.may_empower()
 	empower.visible = _page != Entity.ITEM_GROUP
 	empower.disabled = not any
 	if not any:
@@ -406,7 +429,9 @@ func _dress_foot() -> void:
 	empower.name_key(&"empower", tr("Empowered") if _empowering else tr("Empower"))
 	Widgets.set_sand(empower, _empowering)
 	empower.tooltip_text = tr("%d Essence left") % _unit.essence
-	done.name_key(&"end_turn", tr("End Turn"))
+	defend.name_key(&"defend", tr("Defend"))
+	defend.tooltip_text = _unit.defending().summary() if _unit.defending() != null else ""
+	defend.visible = _unit.defending() != null
 	pass
 
 # The four cards in view: the entries from the first one shown, each with the key of its slot,
@@ -425,9 +450,10 @@ func _show_entries() -> void:
 			continue
 		var entry: MenuEntry = _listed[index]
 		if _strong(entry):
-			var form: Action = entry.action.empowered
+			var form: Action = _form_of(entry.action)
 			card.fill(tr("%s, Empowered") % tr(entry.title), form.price(_unit),
-					entry.action.empower_cost, form.aim_text(), form.summary(), entry.flavour)
+					entry.action.essence_cost(), form.aim_text(), _form_text(entry.action),
+					entry.flavour)
 		else:
 			card.fill(entry.title, entry.action.price(_unit), 0, entry.aim, entry.does,
 					entry.flavour)
@@ -468,9 +494,20 @@ func _flash_cost() -> void:
 			priced.essence_cost if shown else 0)
 	pass
 
-# Whether an entry is shown and taken up in its empowered form: Empower is on and it has one.
+# Whether an entry is shown and taken up in its empowered form: Empower is on and it may be.
 func _strong(entry: MenuEntry) -> bool:
 	return _empowering and entry.option.is_empty() and entry.action.empowerable()
+
+# The Action an entry becomes empowered: its own empowered form, or itself in the default way.
+func _form_of(action: Action) -> Action:
+	return action.empowered if action.empowered != null else action
+
+# What an Action does empowered, as its card reads: its own form's rules, or its plain rules and
+# then what the default form adds.
+func _form_text(action: Action) -> String:
+	if action.empowered != null:
+		return action.empowered.summary()
+	return "%s %s" % [action.summary(), action.empowered_summary()]
 
 # Explains a card's keywords in boxes beside the page: its flavour first, then its empowered form
 # and what it costs, then every element, Condition, pool and rule its words name (Glossary), and
@@ -484,9 +521,9 @@ func _explain(card: ActionCard, action: Action) -> void:
 	var words: PackedStringArray = Glossary.found_in(card.summary)
 	if action.empowerable():
 		glossary.add_child(_keyword_box(tr("Empowered"), {"kind": tr("%d Essence")
-				% action.empower_cost, "tint": Glossary.NO_TINT,
-				"text": action.empowered.summary()}))
-		for word: String in Glossary.found_in(action.empowered.summary()):
+				% action.essence_cost(), "tint": Glossary.NO_TINT,
+				"text": action.empowered_summary()}))
+		for word: String in Glossary.found_in(action.empowered_summary()):
 			if not words.has(word):
 				words.append(word)
 	var extra: Array[String] = ["Power"]
@@ -554,7 +591,7 @@ func _refresh() -> void:
 	if not commanding():
 		return
 	var busy: bool = _battle.runner.busy() or held
-	done.disabled = held
+	defend.disabled = held
 	for slot: int in range(entries.get_child_count()):
 		var index: int = _first + slot
 		if index >= _listed.size():
@@ -570,11 +607,11 @@ func _refresh() -> void:
 func _why(entry: MenuEntry) -> String:
 	var action: Action = entry.action
 	var strong: bool = _strong(entry)
-	var paid: Action = action.empowered if strong else action
+	var paid: Action = _form_of(action) if strong else action
 	if _unit.power < paid.price(_unit):
 		return tr("Not enough Power — %d of %d") % [_unit.power, paid.price(_unit)]
-	if strong and _unit.essence_reach() < action.empower_cost:
-		return tr("Not enough Essence — %d of %d") % [_unit.essence, action.empower_cost]
+	if strong and _unit.essence_reach() < action.essence_cost():
+		return tr("Not enough Essence — %d of %d") % [_unit.essence, action.essence_cost()]
 	var orders: Array[Order] = (action as Use).targets_for(_unit, _battle, entry.option) \
 			if action is Use else action.orders(_unit, _battle, strong)
 	return tr("Nothing to aim it at") if orders.is_empty() else ""

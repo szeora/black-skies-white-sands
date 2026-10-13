@@ -41,8 +41,8 @@ func order() -> Order:
 	return made.empowered_from(base, essence) if base != null else made
 
 # Names another unit in place of the enemy this was aimed at, and works out again what it will
-# do there, on the Power the actor's turn will open with, as it was declared (the actor is
-# renewed without a word and put back); an intent on a whole side, on the actor's own side or on
+# do there, on the Power the actor's turn will open with, as it was declared (the actor's turn
+# is opened without a word and put back); an intent on a whole side, on the actor's own side or on
 # itself is left as it is.
 func retarget(unit: Entity, battle: Battle) -> void:
 	if target == null or unit == null or target == unit or not actor.hostile(target) \
@@ -52,7 +52,7 @@ func retarget(unit: Entity, battle: Battle) -> void:
 	var saved: EntityState = actor.state()
 	var hushed: bool = actor.quiet
 	actor.quiet = true
-	actor.renew()
+	actor.begin_turn()
 	outcome = action.outcome(order(), battle)
 	actor.restore(saved)
 	actor.quiet = hushed

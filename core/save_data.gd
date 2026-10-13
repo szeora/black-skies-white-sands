@@ -310,19 +310,23 @@ func advance_quest(key: StringName, stage: int) -> bool:
 	quest_advanced.emit(key, stage)
 	return true
 
-# Folds a battle into the run: the Life and Essence everyone has left, a scar for every fall on
-# the attribute of the blow that caused it, deaths as the difficulty decides, experience, Sora and
-# loot.
+# Folds a battle into the run: what everyone has left of their four pools, a scar for every fall
+# on the attribute the fall rolled, then half of what each pool lost given back (SOURCE.md, The
+# pools); deaths as the difficulty decides, experience, Sora and loot.
 func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 	for one: Character in result.left:
 		var kept: Vitals = result.left[one]
 		var whole: Vitals = one.vitals()
-		one.hurt = whole.life - kept.life
-		one.strain = whole.essence - kept.essence
+		one.life_lost = whole.life - kept.life
+		one.guard_lost = whole.guard - kept.guard
+		one.power_lost = whole.power - kept.power
+		one.essence_lost = whole.essence - kept.essence
 	for one: Character in result.fell:
 		var kind: Attributes.Kind = result.fell[one]
 		_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
-		one.hurt = maxi(one.vitals().life - 1, 0)
+		one.life_lost = one.vitals().life
+	for one: Character in result.left:
+		one.recover_after_fight()
 	if result.banished or result.perished:
 		in_world = false
 	if result.won:

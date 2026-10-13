@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 display_name = "Reserve"
-blurb = "Keeps 1 unspent Power a tier into the next turn."
-carry = 1
+blurb = "1 more Power a tier."
+power_bonus = 1
 per_tier = true

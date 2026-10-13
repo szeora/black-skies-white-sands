@@ -1,7 +1,7 @@
 class_name ElementBrew
 extends RefCounted
 
-# What laying some doses on one target comes to (GAME.md, Elements), worked out and not applied:
+# What laying some doses on one target comes to (SOURCE.md, Elements), worked out and not applied:
 # the stacks each element gains or loses and every burst set off. The doses land in the order the
 # target already carries its elements, left to right, then any new element in the order they are
 # laid; an element the target resists lays half its stacks. `record()` writes it into an Outcome:
@@ -15,6 +15,7 @@ extends RefCounted
 
 var target: Entity = null
 var burster: Entity = null
+var driver: int = -1
 var changes: Dictionary[StringName, int] = {}
 var bursts: Array[ElementBurst] = []
 
@@ -23,12 +24,15 @@ var bursts: Array[ElementBurst] = []
 # =================================================================================================
 
 # The brew of some doses laid by a burster on a target carrying `standing` (the target's stacks,
-# less any the Action spends first), each dose the stronger by what the burster's passives add.
+# less any the Action spends first), each dose the stronger by what the burster's passives add;
+# its bursts are measured by the attribute driving the Action that lays them (`driving`, an
+# Attributes.Kind), or by each element's own for what no Action lays (-1).
 static func of(mark: Entity, standing: Dictionary[StringName, int], doses: Array[ElementDose],
-		by: Entity) -> ElementBrew:
+		by: Entity, driving: int = -1) -> ElementBrew:
 	var made: ElementBrew = ElementBrew.new()
 	made.target = mark
 	made.burster = by
+	made.driver = driving
 	var extra: int = by.potency() if by != null else 0
 	var laid: Dictionary[StringName, int] = {}
 	for dose: ElementDose in doses:
@@ -57,11 +61,13 @@ static func of(mark: Entity, standing: Dictionary[StringName, int], doses: Array
 	return made
 
 # The brew of bursting some of the elements a target carries, now, whatever their counts: each
-# takes its stacks off and bursts them, in the order given.
-static func bursting(mark: Entity, keys: Array[StringName], by: Entity) -> ElementBrew:
+# takes its stacks off and bursts them, in the order given, measured as of() measures them.
+static func bursting(mark: Entity, keys: Array[StringName], by: Entity,
+		driving: int = -1) -> ElementBrew:
 	var made: ElementBrew = ElementBrew.new()
 	made.target = mark
 	made.burster = by
+	made.driver = driving
 	for key: StringName in keys:
 		var there: int = mark.stack(key)
 		if there > 0:
@@ -111,6 +117,6 @@ func _burst(key: StringName, stacks: int) -> void:
 	burst.key = key
 	burst.stacks = stacks + (burster.burst_extra() if burster != null else 0)
 	burst.chained = bursts.size()
-	burst.amount = Element.of(key).burst_amount(burster, burst.stacks, burst.chained)
+	burst.amount = Element.of(key).burst_amount(burster, burst.stacks, burst.chained, driver)
 	bursts.append(burst)
 	pass

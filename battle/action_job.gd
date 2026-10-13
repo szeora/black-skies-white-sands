@@ -11,6 +11,7 @@ extends RefCounted
 # =================================================================================================
 
 var outcome: Outcome = null
+var given: bool = false
 var done: bool = false
 
 var clock: float = 0.0

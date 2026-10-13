@@ -18,7 +18,6 @@ const FRIENDLY_SCALE: float = 2.0
 const DECLARE_EDGE: float = 0.0
 const FRAIL_WORTH: float = 16.0
 const BOOST_WORTH: float = 4.0
-const STEPS_MOST: int = 4
 const GUARD_WORTH: float = 2.0
 const POWER_WORTH: float = 6.0
 const HASTEN_WORTH: float = 8.0
@@ -48,14 +47,14 @@ static var last_plan_ms: float = 0.0
 # =================================================================================================
 
 # The next action this unit takes: the next step of what it declared, held to (hold_to()); or, a
-# unit that declared nothing, the best action over the stir edge, or null. The enemy phase plans
-# again after each action until nothing is left.
+# unit that declared nothing (a character's follow-up), the best action over the stir edge, or
+# null. The phase plans again after each action until the turn allows no more.
 func plan(actor: Entity, battle: Battle) -> Outcome:
 	return hold_to(actor, battle) if not actor.declared.is_empty() \
 			else _best(actor, battle, stir_edge)
 
-# What this unit means to do on its whole next turn, said now (GAME.md, Intents): action after
-# action, each the best it could take with the Power and Essence the ones before leave it, each
+# What this unit means to do on its next turn, said now (SOURCE.md, Intents): its one Action (a
+# boss's two), each the best it could take with the Power and Essence the ones before leave it, each
 # worked out on the field as the ones before would leave it — played out quietly on every unit
 # (the fallen too: a play-out may call one back) and put back after, so nothing is ever shown
 # changing. Anything worth doing at all is
@@ -73,8 +72,8 @@ func declare(actor: Entity, battle: Battle) -> Array[Intent]:
 		saved[unit] = unit.state()
 		hushed[unit] = unit.quiet
 		unit.quiet = true
-	actor.renew()
-	while steps.size() < STEPS_MOST:
+	actor.begin_turn()
+	while steps.size() < actor.actions_per_turn():
 		var best: Outcome = _best(actor, battle, DECLARE_EDGE)
 		if best == null:
 			break

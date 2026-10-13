@@ -14,7 +14,6 @@ var power: int = 0
 var essence: int = 0
 var guard: int = 0
 var poise: int = 0
-var kept_power: int = 0
 var endured: int = 0
 var stacks: Dictionary[StringName, int] = {}
 var worn: Dictionary[Condition, int] = {}

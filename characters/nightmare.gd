@@ -1,9 +1,11 @@
 class_name Nightmare
 extends Resource
 
-# A monster (GAME.md, Nightmares): set fundamentals and attributes rather than a sheet, its own
-# Actions, the elements it is weak to (which wear its poise) or resists (which land at half), the
-# Conditions it is immune to, and its poise.
+# A monster (SOURCE.md, Nightmares): set fundamentals and attributes rather than a sheet, its own
+# Actions (at least one costing no Power, so it can always act), the elements it is weak to
+# (which wear its poise) or resists (which land at half), the Conditions it is immune to, its
+# poise, the elements its empowered Actions lay (`affinities`), and how many Actions it takes a
+# turn: one, and a boss two (`actions_per_turn`).
 
 # =================================================================================================
 # ELEMENTS
@@ -32,6 +34,8 @@ extends Resource
 # -------------------------------------------------------------------------------------------------
 
 @export var actions: Array[Action] = []
+@export var affinities: Array[StringName] = []
+@export var actions_per_turn: int = 1
 @export var tactics: Tactics = null
 @export var experience: int = 20
 @export var currency: int = 0

@@ -31,15 +31,16 @@ extends Rule
 @export var potency: int = 0
 @export var mending: int = 0
 @export var vigor: int = 0
-@export var carry: int = 0
+@export var life_share: float = 0.0
+@export var guard_bonus: int = 0
+@export var power_bonus: int = 0
+@export var essence_bonus: int = 0
 @export var foresight: bool = false
 
 # -------------------------------------------------------------------------------------------------
 
-@export var lone_power: int = 0
 @export var endures: int = 0
 @export var harm_ease: int = 0
-@export var item_cut: int = 0
 @export var burst_essence: int = 0
 @export var sweep_guard: float = 1.0
 @export var life_price: float = 0.0
@@ -80,7 +81,10 @@ func at_tier(tier: int) -> Passive:
 	made.potency = potency * tier
 	made.mending = mending * tier
 	made.vigor = vigor * tier
-	made.carry = carry * tier
+	made.life_share = life_share * float(tier)
+	made.guard_bonus = guard_bonus * tier
+	made.power_bonus = power_bonus * tier
+	made.essence_bonus = essence_bonus * tier
 	return made
 
 # Every number of a roll of passives as one: sums added, shares multiplied, the most Power kept,
@@ -97,12 +101,13 @@ static func merged(roll: Array[Passive]) -> Passive:
 		made.potency += one.potency
 		made.mending += one.mending
 		made.vigor += one.vigor
-		made.carry = maxi(made.carry, one.carry)
+		made.life_share += one.life_share
+		made.guard_bonus += one.guard_bonus
+		made.power_bonus += one.power_bonus
+		made.essence_bonus += one.essence_bonus
 		made.foresight = made.foresight or one.foresight
-		made.lone_power += one.lone_power
 		made.endures += one.endures
 		made.harm_ease += one.harm_ease
-		made.item_cut += one.item_cut
 		made.burst_essence += one.burst_essence
 		made.sweep_guard *= one.sweep_guard
 		if one.life_price > 0.0:

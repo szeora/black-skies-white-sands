@@ -401,7 +401,6 @@ func _ready() -> void:
 	runner.pounced.connect(func(hunter: Entity, target: Entity, time: float) -> void:
 			formation.pounce(hunter, target, time))
 	controller.glanced.connect(_on_glanced)
-	controller.passed.connect(_on_turn_asked)
 	controller.picked.connect(_on_picked)
 	cycle.turn_opened.connect(_on_turn_opened)
 	cycle.turn_closed.connect(func(unit: Entity) -> void:
@@ -409,7 +408,6 @@ func _ready() -> void:
 			declare(unit)
 			show_intents())
 	cycle.round_opened.connect(_on_round_opened)
-	hud.turn_asked.connect(_on_turn_asked)
 	hud.action_asked.connect(controller.aim_with)
 	hud.page_opened.connect(_on_page_opened)
 	hud.cards.pointed.connect(_on_pointed)
@@ -502,9 +500,12 @@ func _join(unit: Entity) -> void:
 	pass
 
 # A unit going down: companions collapse, everything else sinks, the camera pushes in, and
-# whoever meant to strike it next picks someone else.
+# whoever meant to strike it next picks someone else. A character's fall rolls the attribute its
+# Scar will take (SOURCE.md, Falling, Scars and raising).
 func _on_felled(unit: Entity) -> void:
 	hud.tell(tr("%s falls") % unit.title())
+	if unit.character != null:
+		unit.fell_to = rolls.randi_range(0, Attributes.Kind.size() - 1) as Attributes.Kind
 	unit.declared.clear()
 	unit.threats.clear()
 	for other: Entity in units():
@@ -752,15 +753,13 @@ func _on_moved_on() -> void:
 	SceneManager.go_to(SceneManager.TITLE)
 	pass
 
-# Ends the acting ally's turn, from the End Turn button or the key.
-func _on_turn_asked() -> void:
-	var phase: PhasePlayer = cycle.current_state as PhasePlayer
-	if phase == null:
-		return
-	hud.stand_down()
-	controller.sleep()
-	camera.browse(false)
-	camera.take_aim(false)
-	AudioManager.play_press(&"end_turn")
-	phase.end_turn()
-	pass
+# Which of a unit's two affinities the default empowered form lays this turn (SOURCE.md,
+# Empowering): rolled, and the same for the whole of the turn, so what the menu and the planner
+# work out is what lands; nothing for a unit without affinities.
+func affinity_for(unit: Entity) -> StringName:
+	var kinds: Array[StringName] = unit.affinities()
+	if kinds.is_empty():
+		return &""
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	dice.seed = hash([luck, cycle.round_number, int(unit.team), unit.rank])
+	return kinds[dice.randi_range(0, kinds.size() - 1)]

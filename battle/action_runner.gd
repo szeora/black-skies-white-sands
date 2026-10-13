@@ -82,7 +82,8 @@ func setup(battle: Battle) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Queues a chosen action, charging its Power and any Essence to the actor before anything plays.
+# Queues a chosen action, charging its Power and any Essence to the actor before anything plays,
+# and counting it against the acting unit's turn.
 func push(outcome: Outcome) -> void:
 	if outcome == null or not outcome.valid:
 		return
@@ -91,7 +92,11 @@ func push(outcome: Outcome) -> void:
 		order.actor.spend(outcome.cost, outcome.essence)
 		order.actor.acted(order)
 		_round_orders.append(order)
-	_stack.push_back(ActionJob.of(outcome))
+		if order.actor == _battle.cycle.current:
+			_battle.cycle.note_taken()
+	var job: ActionJob = ActionJob.of(outcome)
+	job.given = true
+	_stack.push_back(job)
 	began.emit(outcome)
 	pass
 
@@ -181,7 +186,7 @@ func _effect(job: ActionJob, delta: float) -> void:
 		if job.clock < job.land_at:
 			return
 		job.landed = true
-		if _apply(job.outcome):
+		if _apply(job):
 			job.back_at += FELL_TIME
 			job.wind += FELL_TIME
 		_follow(job.outcome)
@@ -382,13 +387,17 @@ func _follow(outcome: Outcome) -> void:
 	react(order.actor.bite(order.target))
 	pass
 
-# Applies an outcome (OutcomeApplier, the one place the field changes, shared with the planner),
-# then shows and answers what it did: the poise worn and who was Broken, each blow struck and the
-# Power a Break gave back, the pools moved and the stacks laid, the intents a Condition draws; it
-# spends an item from the bag, cuts a hastened unit into the turn order, and puts down whoever
-# fell. Says whether anyone fell.
-func _apply(outcome: Outcome) -> bool:
+# Applies a job's outcome (OutcomeApplier, the one place the field changes, shared with the
+# planner), then shows and answers what it did: the poise worn and who was Broken, each blow
+# struck and the Power a Break gave back, the pools moved and the stacks laid, the intents a
+# Condition draws; it spends an item from the bag, cuts a hastened unit into the turn order, gives
+# the acting character their follow-up when the Action they gave burst an element or Broke a
+# Nightmare, and puts down whoever fell. Says whether anyone fell.
+func _apply(job: ActionJob) -> bool:
+	var outcome: Outcome = job.outcome
 	var applied: AppliedOutcome = OutcomeApplier.apply(outcome, _rolls)
+	if job.given and _earns(outcome, applied):
+		_battle.cycle.earn_follow_up()
 	for index: int in range(applied.worn.size()):
 		applied.worn[index].view.show_popup(tr("POISE -%d") % applied.wear[index], BREAK_TINT)
 	for mark: Entity in applied.broken:
@@ -421,6 +430,19 @@ func _apply(outcome: Outcome) -> bool:
 		_fell(unit)
 		mourned = true
 	return mourned
+
+# Whether an Action given earns its user the turn's follow-up (SOURCE.md, The turn): a character's,
+# acting on their own turn, that burst an element or Broke a Nightmare.
+func _earns(outcome: Outcome, applied: AppliedOutcome) -> bool:
+	var actor: Entity = outcome.order.actor if outcome.order != null else null
+	if actor == null or actor != _battle.cycle.current or actor.character == null:
+		return false
+	if not applied.broken.is_empty():
+		return true
+	for dose: ElementChange in applied.doses:
+		if dose.burst > 0:
+			return true
+	return false
 
 # What a landed blow sets off: what the target's rules answer it with (whoever marked it, a
 # Leshy's thorns), and, when it put the target down, what its action says follows.

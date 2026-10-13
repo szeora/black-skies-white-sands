@@ -37,8 +37,7 @@ static func pack(one: Character) -> Dictionary:
 		"id": String(one.id),
 		"party": one.in_party,
 		"level": one.level,
-		"hurt": one.hurt,
-		"strain": one.strain,
+		"lost": [one.life_lost, one.guard_lost, one.power_lost, one.essence_lost],
 		"scars": marks,
 		"archetypes": paths,
 		"traits": picks,
@@ -78,8 +77,12 @@ static func unpack(raw: Dictionary) -> Character:
 		made.starting_vocation = template.vocation
 	made.in_party = bool(raw.get("party", false))
 	made.level = int(raw.get("level", 1))
-	made.hurt = int(raw.get("hurt", 0))
-	made.strain = int(raw.get("strain", 0))
+	var lost: Array = raw.get("lost", [0, 0, 0, 0]) as Array
+	if lost != null and lost.size() == 4:
+		made.life_lost = int(lost[0])
+		made.guard_lost = int(lost[1])
+		made.power_lost = int(lost[2])
+		made.essence_lost = int(lost[3])
 	var paths: Array[Archetype] = []
 	for key: Variant in raw.get("archetypes", []):
 		var one: Archetype = SaveKeys.find(SaveKeys.Kind.ARCHETYPE, str(key)) as Archetype

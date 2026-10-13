@@ -23,6 +23,8 @@ signal queue_changed(queue: Array[Entity])
 var battle: Battle = null
 var round_number: int = 0
 var current: Entity = null
+var taken: int = 0
+var follow_up: bool = false
 
 var _queue: Array[Entity] = []
 var _rest: float = 0.0
@@ -63,6 +65,25 @@ func rush() -> void:
 	victory_pause = 0.0
 	_rest = 0.0
 	pass
+
+# Notes an Action the acting unit has taken this turn, as it is given.
+func note_taken() -> void:
+	taken += 1
+	pass
+
+# Gives the acting unit the turn's one follow-up (SOURCE.md, The turn), which only its first
+# Action earns: a follow-up never earns another.
+func earn_follow_up() -> void:
+	if taken == 1:
+		follow_up = true
+	pass
+
+# How many Actions the acting unit may take this turn: its own (a boss's two), and the follow-up
+# when its first Action earned one.
+func allowed() -> int:
+	if current == null:
+		return 0
+	return current.actions_per_turn() + (1 if follow_up else 0)
 
 # Whether the cycle is waiting out a pause.
 func resting() -> bool:
@@ -111,15 +132,17 @@ func cut_in(unit: Entity, turns: int = 1) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Opens a turn: Power refills (less what Fracture takes), its passives and the levels it wears
-# act (Rooted, Blaze, Dawn, Night), its companion bites whoever it is set on, what it wears for
-# turns counts down, and a Broken unit comes back to its full poise once its lost turn has passed.
+# Opens a turn (SOURCE.md, The pools: nothing refills on its own): Fracture takes its Power, its
+# passives and the levels it wears act (Blaze, Dawn, Night), its companion bites whoever it is set
+# on, what it wears for turns counts down, and a Broken unit comes back to its full poise once its
+# lost turn has passed. The turn opens with nothing yet taken (`taken`) and no follow-up earned.
 func open_turn(unit: Entity) -> bool:
 	current = unit
 	_stirred = false
+	taken = 0
+	follow_up = false
 	unit.rallied = false
 	unit.begin_turn()
-	unit.renew()
 	var skipping: bool = unit.skips()
 	battle.runner.react(unit.upkeep())
 	battle.runner.react(unit.hunt())
@@ -132,8 +155,8 @@ func open_turn(unit: Entity) -> bool:
 	queue_changed.emit(queue())
 	return not skipping
 
-# Closes a turn, holding a beat if anything actually happened, keeping what Power the unit may
-# carry over, and wearing its levels down a step (GAME.md, Elements).
+# Closes a turn, holding a beat if anything actually happened, and wearing its levels down a step
+# (SOURCE.md, Elements).
 func close_turn() -> void:
 	var done: Entity = current
 	current = null
@@ -141,7 +164,6 @@ func close_turn() -> void:
 		return
 	if _stirred:
 		hold(turn_pause)
-	done.kept_power = mini(done.power, done.carry())
 	done.wear_down()
 	turn_closed.emit(done)
 	pass

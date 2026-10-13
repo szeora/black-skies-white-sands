@@ -1,8 +1,9 @@
 class_name Use
 extends Action
 
-# Using an item from the party's shared bag in battle, which any character may do (GAME.md,
-# Inventory). Which item rides on the order's option (the article's path), so the Item menu
+# Using an item from the party's shared bag in battle, which any character may do (SOURCE.md,
+# Inventory): it costs no Power, but it is the turn's Action, and it is never empowered. Which
+# item rides on the order's option (the article's path), so the Item menu
 # lists the bag by name. A potion or elixir is taken by one ally; a grenade or a mystic item
 # does what its own effect does, aimed as that effect aims.
 
@@ -49,10 +50,13 @@ func delivered(order: Order = null) -> Delivery:
 	var effect: Ability = Use.effect_of(item)
 	return effect.delivered() if effect != null else Delivery.IN_PLACE
 
-# The Power using an item costs the actor: its own cost, less what the actor's passives take off
-# it (Resourceful), and never nothing.
-func price(actor: Entity) -> int:
-	return maxi(cost - actor.item_cut(), 1)
+# Using an item costs no Power.
+func price(_actor: Entity) -> int:
+	return 0
+
+# An item is never used empowered.
+func empowerable() -> bool:
+	return false
 
 # Every order the item on offer can be given: a drink for any ally, an effect as it aims.
 func targets(actor: Entity, battle: Battle) -> Array[Order]:
