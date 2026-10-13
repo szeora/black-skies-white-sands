@@ -23,26 +23,30 @@ const POOL_TINTS: Dictionary[String, Color] = {
 const RULES: Dictionary[String, String] = {
 	"burst": "A fourth stack of an element bursts every stack of it at once, those there and "
 			+ "those laid: a blow that grows faster than the stacks do, and the element's "
-			+ "Condition at a level of that many.",
-	"Empowered": "The other form of an Action or a Skill, which spending Essence on it turns "
-			+ "it into.",
+			+ "Condition at a level of that many. Bursting one earns a follow-up.",
+	"Empowered": "An Action taken for as much Essence as it costs Power: its own empowered "
+			+ "form, or half again as strong, laying a stack of an affinity.",
 	"poise": "What a Nightmare's weaknesses wear down. At none it is Broken: it loses its next "
-			+ "turn and takes half again the damage until then.",
+			+ "turn and takes half again the damage until then. Breaking one earns a follow-up.",
+	"follow-up": "One more Action, once a turn, for an Action that bursts an element or Breaks "
+			+ "a Nightmare.",
 }
 const POOLS: Dictionary[String, String] = {
-	"Power": "Paid for every Action and Skill. Refills at the start of every turn.",
-	"Essence": "Spent to empower an Action or a Skill. Comes back only on a Rest or with an "
-			+ "item.",
+	"Power": "Paid for every Action. Spent in a fight, restored only by Defend, an Action or "
+			+ "an item, and half of what was lost after the fight.",
+	"Essence": "Spent to empower an Action. Restored only by an Action or an item, and half of "
+			+ "what was lost after the fight; whole again on a Rest.",
 	"Guard": "Barriers against blows: each takes three quarters off one blow and is spent by it. "
-			+ "Whole again every fight.",
-	"Life": "At none, the bearer falls, out of the fight, and is scarred by the blow's "
-			+ "attribute.",
+			+ "Restored by Defend and Wards, and half of what was lost after the fight.",
+	"Life": "At none, the bearer falls, out of the fight, and takes a Scar on a random "
+			+ "attribute. Half of what was lost comes back after the fight.",
 }
 const ATTRIBUTES: Dictionary[String, String] = {
-	"Strength": "Drives the blows it is named in, and adds to Life.",
-	"Dexterity": "Drives the blows it is named in, adds to Guard, and decides who acts first.",
-	"Intellect": "Drives what it is named in, and adds to Power.",
-	"Psyche": "Drives what it is named in, and adds to Essence.",
+	"Strength": "Raises Life, and drives ferocity: the Actions it is named in.",
+	"Dexterity": "Raises Guard, decides who acts first, and drives finesse: the Actions it is "
+			+ "named in.",
+	"Intellect": "Raises Power, and drives magic: the Actions it is named in.",
+	"Psyche": "Raises Essence, and drives divinity: the Actions it is named in.",
 }
 
 # -------------------------------------------------------------------------------------------------

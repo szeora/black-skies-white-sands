@@ -2,9 +2,9 @@ class_name SheetTab
 extends MenuTab
 
 # The Party page, docked on the pause overlay's left with the world running on: the roster as
-# portraits, the Dreamer above and a row to each race below, each row named in the margin beside
-# a spine whose star rides to the row in focus; and on the right, all the while, the profile of
-# whoever's portrait holds the focus (MenuTab.keeps_panel; CharacterProfile: their model, the
+# portraits, the Dreamer above and the races two to a row below, each race named over its two,
+# beside a spine whose star rides to the row in focus; and on the right, all the while, the
+# profile of whoever's portrait holds the focus (MenuTab.keeps_panel; CharacterProfile: their model, the
 # night's chart and their constellation, their name, their tags and their facts as figures),
 # the key that opens their deck named at its foot. Pressing a portrait, or the card key (F,
 # Square), steps into the panel, which turns to their deck and pauses the game
@@ -23,9 +23,10 @@ const EMPTY: String = "(empty)"
 const ABILITY_HEADS: Array[String] = ["Passives", "Actions", "Traits"]
 const WEB_PAGE: StringName = &"web"
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
-const CELL_SIZE: Vector2 = Vector2(120.0, 104.0)
+const CELL_SIZE: Vector2 = Vector2(120.0, 96.0)
+const RACES_A_ROW: int = 2
 const CELL_GAP: int = 6
-const PORTRAIT: float = 64.0
+const PORTRAIT: float = 56.0
 const GREY_TINT: Color = Palette.DUSK
 const RACE_TINT: Color = Color(0.62, 0.56, 0.78)
 
@@ -52,21 +53,20 @@ var _save_data: SaveData = null
 var _shown: Character = null
 var _inspecting: bool = false
 var _pips: Dictionary[Character, Button] = {}
-var _captions: Array[SideLabel] = []
 
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Keeps the margin's captions beside their rows whenever the roster is laid out again.
+# Keeps the spine beside the rows whenever the roster is laid out again.
 func _ready() -> void:
 	rows.sort_children.connect(_lay_margin)
 	pass
 
 # Repaints the page, back on the portraits with the profile up: the Dreamer above the roster, the
-# roster a row to each race, four across (GAME.md's four a race, one of each class), and the
-# profile of whoever is chosen in the panel; then brings it in, the rows one after another and
-# the page's lines drawing themselves.
+# roster two races to a row in SOURCE.md's order (two characters a race, so four across), each
+# race named over its pair, and the profile of whoever is chosen in the panel; then brings it in,
+# the rows one after another and the page's lines drawing themselves.
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
 	_inspecting = false
@@ -77,26 +77,36 @@ func refresh(save_data: SaveData) -> void:
 		_shown = save_data.leader()
 	Widgets.clear(rows)
 	_pips.clear()
-	for old: SideLabel in _captions:
-		old.queue_free()
-	_captions.clear()
 	var chief: Character = save_data.leader()
 	lead.custom_minimum_size = CELL_SIZE
 	_dress_pip(lead, chief)
-	for kin: Array[Character] in _by_race(save_data):
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override(&"separation", CELL_GAP)
+	var races: Array[Array] = _by_race(save_data)
+	for first: int in range(0, races.size(), RACES_A_ROW):
+		var row: VBoxContainer = VBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 2)
 		rows.add_child(row)
-		var race: Race = kin[0].race if not kin.is_empty() else null
-		_captions.append(SideLabel.saying(race.display_name if race != null else ""))
-		margin.add_child(_captions.back())
-		for one: Character in kin:
-			if one == chief:
-				continue
-			var pip: Button = Button.new()
-			pip.custom_minimum_size = CELL_SIZE
-			row.add_child(pip)
-			_dress_pip(pip, one)
+		var heads: HBoxContainer = HBoxContainer.new()
+		heads.add_theme_constant_override(&"separation", CELL_GAP)
+		row.add_child(heads)
+		var faces: HBoxContainer = HBoxContainer.new()
+		faces.add_theme_constant_override(&"separation", CELL_GAP)
+		row.add_child(faces)
+		for index: int in range(first, mini(first + RACES_A_ROW, races.size())):
+			var kin: Array = races[index]
+			var race: Race = (kin[0] as Character).race if not kin.is_empty() else null
+			var head: Label = Widgets.text_in(race.display_name if race != null else "",
+					&"Kicker")
+			head.uppercase = true
+			head.custom_minimum_size = Vector2(CELL_SIZE.x * float(kin.size())
+					+ float(CELL_GAP * (kin.size() - 1)), 0.0)
+			heads.add_child(head)
+			for one: Variant in kin:
+				if one == chief:
+					continue
+				var pip: Button = Button.new()
+				pip.custom_minimum_size = CELL_SIZE
+				faces.add_child(pip)
+				_dress_pip(pip, one as Character)
 	note.text = (tr("Party level %d    %d experience toward the next") % [
 			save_data.party_level(), save_data.toward()]).replace("    ", "\n")
 	_paint()
@@ -390,16 +400,12 @@ func _aside(text: String) -> Label:
 # -------------------------------------------------------------------------------------------------
 
 # Sets the margin beside the roster out again: the spine from the Dreamer's cell down to the last
-# row, each race's name turned beside its row, and the spine's star at the row of whoever is
-# shown.
+# row, and its star at the row of whoever is shown.
 func _lay_margin() -> void:
 	var foot: float = lead.position.y + lead.size.y
-	for index: int in range(mini(rows.get_child_count(), _captions.size())):
+	for index: int in range(rows.get_child_count()):
 		var row: Control = rows.get_child(index) as Control
-		var top: float = rows.position.y + row.position.y
-		_captions[index].position = Vector2(0.0, top)
-		_captions[index].size = Vector2(spine.position.x - 8.0, row.size.y)
-		foot = top + row.size.y
+		foot = rows.position.y + row.position.y + row.size.y
 	spine.position.y = lead.position.y
 	spine.size.y = foot - lead.position.y
 	_ride_spine()
@@ -410,7 +416,7 @@ func _ride_spine() -> void:
 	var pip: Button = _pips.get(_shown, null)
 	if pip == null:
 		return
-	var row: Control = pip if pip == lead else pip.get_parent() as Control
+	var row: Control = pip if pip == lead else pip.get_parent().get_parent() as Control
 	var top: float = 0.0 if pip == lead else rows.position.y + row.position.y - lead.position.y
 	spine.ride_to(top + row.size.y * 0.5)
 	pass

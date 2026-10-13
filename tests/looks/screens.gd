@@ -4,9 +4,9 @@ extends Node
 # `tests/look.sh screens`, windowed; `SHOT_SIZE` 1920x1080 shows them at the size they are laid
 # out for). It shoots in turn every view named in `SHOT_LIST` (split by ";", all of them by
 # default): the `title` as it opens, its `menu`, the `newgame` page as it opens and with every
-# question answered another way (`newpick`: a name typed, the other body, the third class, the
-# third archetype and the hardest difficulty chosen, then another class's archetypes turned to
-# and one of them looked at), the saves it lists (`load`), and the black the game shows while a
+# question answered another way (`newpick`: a name typed, the other body, the points spread
+# otherwise and the hardest difficulty chosen, the focus on an attribute's row), the saves it
+# lists (`load`), and the black the game shows while a
 # scene loads, the twin moons glowing in its corner (`loading`); then,
 # on a fresh journey in the world, the System page's `sound`, `graphics`, `controls` and
 # `access` pockets; then a fight of that journey won, as the `victory` screen fills. Each is
@@ -101,11 +101,12 @@ func _shoot_title() -> void:
 		page.called.text = "Roberto"
 		page.called.text_changed.emit(page.called.text)
 		(page.faces.get_child(1) as Button).pressed.emit()
-		(page.kinds.get_child(2) as Button).pressed.emit()
-		(page.paths.get_child(2) as Button).pressed.emit()
+		page.raise(Attributes.Kind.PSYCHE, 1)
+		page.raise(Attributes.Kind.STRENGTH, -1)
+		page.raise(Attributes.Kind.PSYCHE, 1)
+		page.raise(Attributes.Kind.DEXTERITY, -1)
 		(page.modes.get_child(2) as Button).pressed.emit()
-		page.turn_family(1)
-		(page.paths.get_child(1) as Button).grab_focus()
+		(page.scores.get_child(3).get_child(1) as Button).grab_focus()
 		await _shot("newpick")
 		title.open_menu()
 	if _wanted.has("load"):
