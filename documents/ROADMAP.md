@@ -1,8 +1,12 @@
 # Black Skies White Sands — Roadmap
 
 What I think we should build next, and why. This is an engineering proposal, not a design decision:
-Roberto picks what happens and in what order, and his design document, `documents/GAME.md`,
-overrides anything here.
+Roberto picks what happens and in what order, and his design document, `documents/SOURCE.md`,
+overrides anything here. GAME.md, KITS.md and CHARACTERS.md, cited below, were merged into SOURCE.md
+and deleted in October 2026, and SOURCE.md has since remade the fight and progression (one Action a
+turn, pools spent in a fight, no Classes or Archetypes, a web of principia). Rebuilding the combat and
+progression to it is the next large piece of work; items below that assume the older kits are
+history.
 
 **Sizes** are my estimate of build cost: **S** a sitting, **M** a slice, **L** a phase of its own.
 **Cheap** marks work that mostly reuses systems that already exist.
@@ -23,7 +27,7 @@ the first rework's Spells, Defiances, Energy and reaction table, the eight-area 
 and the command ring after it are all gone, each replaced further down. `ARCHITECTURE.md`
 describes only what stands today.
 
-The rework (September 2026) rebuilt the game on `documents/GAME.md`, which replaced the RPG
+The rework (September 2026) rebuilt the game on GAME.md (now merged into `documents/SOURCE.md`), which replaced the RPG
 document (kept as `documents/RPG (Obsolete).md`):
 
 - **A battle in two lineups, laid out where the mockup places things.** The eight-area court,
@@ -39,7 +43,7 @@ document (kept as `documents/RPG (Obsolete).md`):
   three double, three burst. **Fracture** replaces Break; **scars** now fall on the attribute of the
   blow and are healed by an NPC; checks fail on a natural 1 and never show their numbers.
 - **One authored action type, `Ability`**, and **placeholder kits** on it for 7 races and 24
-  archetypes, three actions each, and the four class passives, written out in `documents/KITS.md`.
+  archetypes, three actions each, and the four class passives, written out in KITS.md (now deleted).
   Roberto is remaking the kits; each action is one `.tres`, so his replace them file by file.
   Guard, armaments, armors, amulets and throwing are gone; a **ring** is the one thing worn, its
   tier raised by a smith.
@@ -861,7 +865,7 @@ capsules being replaced. None of it is work that gets thrown away when the first
 
 Small, specific, and easy to lose track of otherwise:
 
-- **The kits are a draft.** Every race's, class's and archetype's entry in `documents/KITS.md` is
+- **The kits are a draft.** Every race's, class's and archetype's entry in KITS.md (now deleted) is
   mine and waits on Roberto's review; the races' Passives and the classes' Skills are built as
   drafted, the archetypes' Skills are stand-ins, and five of their Passives are built (Foresight
   and the four ways of playing), the other nineteen drafted only (§4).

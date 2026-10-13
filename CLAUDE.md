@@ -62,10 +62,11 @@ fiction as display text.
 
 ## Project conventions worth repeating
 
-- **`documents/SOURCE.md` is Roberto's, and read-only.** It is becoming the single source of truth
-  for the game's systems, superseding RPG.md, KITS.md and GAME.md, and the code follows it; he
-  alone changes it. Read it, never write to it, and implement nothing from it until he says so.
-  Balancing findings and recommendations go in a file of our own beside it, quoting it.
+- **`documents/SOURCE.md` is the single source of truth for gameplay, and it is Roberto's.** In
+  October 2026 GAME.md, KITS.md, CHARACTERS.md and the other drafts were merged into it and deleted,
+  and the code is to be rebuilt to it (ARCHITECTURE.md says where the code is still behind). Change
+  it only when he asks, and implement nothing from it until he says so. Balancing findings and
+  recommendations go in a file of our own beside it, quoting it.
 
 - **Git identity is split on purpose.** This notebook's **global** git config is Roberto's work
   account (`roberto.azevedo@taak.com.br`), because he uses it mostly for work. This repository

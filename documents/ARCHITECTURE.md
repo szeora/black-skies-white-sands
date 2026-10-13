@@ -2,11 +2,15 @@
 
 The map of the game: every layer, every system, and the contracts between them. Read `CLAUDE.md` for
 how we work and the `godot-developer` skill for the house style; this document describes what exists.
-**The design is `documents/GAME.md`** (Roberto's). `documents/RPG (Obsolete).md` is the design
-before the rework, kept as his reference and followed by nothing. `documents/CHARACTERS.md` is
-his too: the 24 companions, their stories and their own Actions. `documents/KITS.md` writes out
-the kits the game plays today and the draft of the rest, which waits on his review.
-`documents/ROADMAP.md` is what is built, in order, and what is not.
+**The design is `documents/SOURCE.md`** (Roberto's), the single source of truth for gameplay since
+October 2026. `documents/ROADMAP.md` is what is built, in order, and what is not.
+
+**The code is behind the design.** What this document describes was built to GAME.md, KITS.md and
+CHARACTERS.md, which were merged into SOURCE.md and deleted (they are in git history before
+`e195335`). Their citations here and in the code's comments ("GAME.md, Elements") point at that
+older design. SOURCE.md has since changed the fight and the sheet: one Action a turn, pools spent in a
+fight, no Classes or Archetypes, a web of principia, a roster of twenty. The code is to be rebuilt to
+it.
 
 **What belongs here, and what does not.** Every function in the project carries a brief comment line
 directly above it, so what one function does is written beside it and cannot drift. This document is
@@ -106,7 +110,7 @@ rest, up its floors) → out again. The pause menu sits over all of it.
 
 | Decision | Choice |
 | --- | --- |
-| Design source | `documents/GAME.md`. Anything the obsolete RPG document had that GAME.md does not is gone: areas, reach, positioning, hazards and field reactions, Move, armaments, armors, amulets, throwing, Guard, escape, battlefield events, the old kits |
+| Design source | GAME.md (now merged into `documents/SOURCE.md`). Anything the obsolete RPG document had that GAME.md does not is gone: areas, reach, positioning, hazards and field reactions, Move, armaments, armors, amulets, throwing, Guard, escape, battlefield events, the old kits |
 | Exploration view | An angled follow camera low enough to show almost to the horizon, which the player turns and tilts round the party with the mouse (its pointer hidden while exploring) or the right stick; movement is always screen-relative |
 | Battlefield | Two lines 12 m apart, each bowed back up to 2 m in its middle (the enemies' 1 m), 4 m between neighbouring enemies and 6 m between allies (more for a bigger body), on a 20 × 24 m footprint |
 | Battle view | The camera is always tied to a character and moves with what the player is doing (Roberto, September 2026, after Clair Obscur and Persona): close over the acting ally's shoulder, in the closest shot that keeps every enemy and their plate clear of the command screen beside them, and swinging round behind them to keep a single aimed enemy straight ahead; back over the shoulder, leaning at the target, as an action plays; in front of an acting enemy from the party's side. The menus never cover an enemy or their plate. The look is the interface's own language, sky and sand (§17), portraits and sliding cards |
@@ -1063,7 +1067,7 @@ allocates nothing.
 
 ## 13. Characters, Nightmares and units
 
-The sheet follows `documents/GAME.md`. Three objects, deliberately separate:
+The sheet follows GAME.md (now merged into `documents/SOURCE.md`). Three objects, deliberately separate:
 
 | Object | Lives | Holds |
 | --- | --- | --- |
