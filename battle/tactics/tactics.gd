@@ -92,6 +92,10 @@ func declare(actor: Entity, battle: Battle) -> Array[Intent]:
 func hold_to(actor: Entity, battle: Battle) -> Outcome:
 	while not actor.declared.is_empty():
 		var aim: Intent = actor.declared.front()
+		if aim.struck_out():
+			var lost: Outcome = Outcome.granted(aim.order(), 0)
+			lost.order.struck_out = true
+			return lost
 		if aim.standing() and aim.action.affordable(actor, aim.essence):
 			var made: Outcome = aim.action.outcome(aim.order(), battle)
 			if made.valid:

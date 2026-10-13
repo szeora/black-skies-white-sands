@@ -29,16 +29,19 @@ static func apply(outcome: Outcome, rolls: RandomNumberGenerator) -> AppliedOutc
 		if blow.barred:
 			blow.target.spend_guard()
 		_note_blow(blow)
+		var before: int = blow.target.life
+		blow.overkill = maxi(blow.amount - blow.target.life - blow.target.buffer(), 0)
 		blow.target.wound(blow.amount)
+		blow.target.last_taken = maxi(before - blow.target.life, 0)
 		if not blow.target.alive():
 			blow.target.fell_to = blow.attribute
-		_wear_poise(blow.target, _blow_wear(blow), applied)
+		_wear_poise(blow.target, _blow_wear(blow), applied, blow.source)
 		applied.blows.append(blow)
 		applied.touched.append(blow.target)
 	for flow: PoolChange in outcome.flows:
 		if not flow.unit.alive():
 			continue
-		flow.unit.flow(flow.pool, flow.amount, flow.beyond)
+		flow.unit.flow(flow.pool, flow.amount, flow.beyond, flow.forced)
 		if not flow.unit.alive():
 			flow.unit.fell_to = flow.attribute
 		applied.flows.append(flow)
@@ -50,7 +53,7 @@ static func apply(outcome: Outcome, rolls: RandomNumberGenerator) -> AppliedOutc
 		applied.doses.append(dose)
 		if dose.unit.weak_to(dose.key):
 			_wear_poise(dose.unit, dose.burst if dose.burst > 0 else maxi(dose.amount, 0),
-					applied)
+					applied, dose.layer)
 	for charm: ConditionChange in outcome.effects:
 		if not charm.unit.alive():
 			continue
@@ -59,6 +62,8 @@ static func apply(outcome: Outcome, rolls: RandomNumberGenerator) -> AppliedOutc
 	for change: StateChange in outcome.changes:
 		change.land()
 		applied.changes.append(change)
+		if change.kind == StateChange.Kind.AVERT and change.amount > 0:
+			_wear_poise(change.target, change.amount, applied, change.unit)
 	return applied
 
 # =================================================================================================
@@ -80,6 +85,8 @@ static func _note_blow(blow: Hit) -> void:
 	mark.blows_taken += 1
 	if not mark.struck_by.has(blow.source):
 		mark.struck_by.append(blow.source)
+	blow.source.last_struck = mark
+	blow.source.last_dealt = blow.amount
 	pass
 
 # How much poise one landed blow costs: what its action wears outright, one for a critical, and one
@@ -95,7 +102,8 @@ static func _blow_wear(blow: Hit) -> int:
 # Wears a Nightmare's poise (SOURCE.md, Break), noting it, and says whether that Broke it. With none
 # left it is Broken: it loses its next turn and takes half again the damage until then, and the
 # cycle makes its poise whole after.
-static func _wear_poise(mark: Entity, wear: int, applied: AppliedOutcome) -> bool:
+static func _wear_poise(mark: Entity, wear: int, applied: AppliedOutcome,
+		by: Entity = null) -> bool:
 	var broken: Condition = Entity.broken_mark()
 	if wear <= 0 or mark.poise <= 0 or not mark.alive() or mark.wears(broken):
 		return false
@@ -104,6 +112,7 @@ static func _wear_poise(mark: Entity, wear: int, applied: AppliedOutcome) -> boo
 		applied.worn.append(mark)
 		applied.wear.append(wear)
 		return false
-	mark.adorn(broken, broken.turns)
+	mark.adorn(broken, broken.turns + (1 if by != null and is_instance_valid(by)
+			and by.gift().long_break else 0))
 	applied.broken.append(mark)
 	return true

@@ -659,6 +659,9 @@ func _on_began(outcome: Outcome) -> void:
 	if order == null or order.actor == null:
 		return
 	var aimed_at: bool = order.target != null and order.target != order.actor
+	if order.struck_out:
+		hud.tell(tr("%s's Action is struck out") % order.actor.title())
+		return
 	if order.empowered() and not runner.instant:
 		AudioManager.play_sound(&"empower")
 	hud.tell(Battle.action_line(order))

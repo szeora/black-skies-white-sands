@@ -3,7 +3,9 @@ extends Action
 
 # What everyone may do with their turn instead of an Action of their own (SOURCE.md, The turn):
 # it costs nothing, is never empowered, and restores a barrier of Guard and a Power, each only as
-# far as its whole, and the Essence the user's passives add to it (Still Water).
+# far as its whole, and the Essence the user's passives add to it (Still Water); one who trades
+# (Exchange) takes an Essence in place of the Power whenever their Power is whole or their
+# Essence the lower share.
 
 # =================================================================================================
 # ELEMENTS
@@ -39,8 +41,14 @@ func resolve(order: Order, _battle: Battle) -> Outcome:
 	var made: Outcome = Outcome.granted(order, 0)
 	if guard_gain > 0 and actor.guard < actor.guard_whole():
 		made.flows.append(PoolChange.restore(actor, Vitals.Pool.GUARD, guard_gain))
-	if power_gain > 0 and actor.power < actor.vitals().power:
+	var whole: Vitals = actor.vitals()
+	var trades: bool = actor.gift().exchange and actor.essence < whole.essence \
+			and (actor.power >= whole.power or float(actor.essence) / float(whole.essence)
+					< float(actor.power) / float(maxi(whole.power, 1)))
+	if trades:
+		made.flows.append(PoolChange.restore(actor, Vitals.Pool.ESSENCE, power_gain))
+	elif power_gain > 0 and actor.power < whole.power:
 		made.flows.append(PoolChange.restore(actor, Vitals.Pool.POWER, power_gain))
-	if actor.defend_essence() > 0 and actor.essence < actor.vitals().essence:
+	if actor.defend_essence() > 0 and actor.essence < whole.essence:
 		made.flows.append(PoolChange.restore(actor, Vitals.Pool.ESSENCE, actor.defend_essence()))
 	return made

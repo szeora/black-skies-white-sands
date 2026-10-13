@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WebTrait" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+display_name = "Foresight"
+foresight = true
+
+[resource]
+script = ExtResource("e1")
+key = &"foresight"
+display_name = "Foresight"
+blurb = "The party sees how hard each enemy's declared Action will land."
+passive = SubResource("s1")

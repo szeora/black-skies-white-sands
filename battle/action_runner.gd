@@ -431,6 +431,7 @@ func _apply(job: ActionJob) -> bool:
 	for charm: ConditionChange in applied.charms:
 		if not charm.lifted and charm.condition.draws:
 			_battle.draw_intents(charm.unit)
+		_share_fortune(charm)
 	for gain: Reward in outcome.gains:
 		_take(gain)
 	for change: StateChange in applied.changes:
@@ -451,8 +452,31 @@ func _apply(job: ActionJob) -> bool:
 			react(one.on_acted(actor, outcome, _battle))
 	return mourned
 
+# A boon landing on one who shares their fortune lands on the ally with the least Life too, a
+# level lower, as a reaction; a boon shared so never shares itself again (Shared Fortune).
+func _share_fortune(charm: ConditionChange) -> void:
+	var bearer: Entity = charm.unit
+	if charm.lifted or charm.shared or charm.condition.bane or not bearer.alive() \
+			or not bearer.gift().shared_fortune:
+		return
+	var weakest: Entity = null
+	for one: Entity in _battle.side(bearer.team):
+		if one != bearer and (weakest == null or one.life < weakest.life):
+			weakest = one
+	var height: int = maxi(bearer.level_of(charm.condition), 1) - 1
+	if weakest == null or (charm.condition.levelled() and height <= 0):
+		return
+	var made: Outcome = Outcome.natural()
+	var copy: ConditionChange = ConditionChange.at_level(weakest, charm.condition, height) \
+			if charm.condition.levelled() else ConditionChange.upon(weakest, charm.condition)
+	copy.shared = true
+	made.effects.append(copy.by(bearer))
+	react(made)
+	pass
+
 # Whether an Action given earns its user the turn's follow-up (SOURCE.md, The turn): a character's,
-# acting on their own turn, that burst an element or Broke a Nightmare.
+# acting on their own turn, that burst an element or Broke a Nightmare, or landed a critical hit
+# for one who branches (Branching).
 func _earns(outcome: Outcome, applied: AppliedOutcome) -> bool:
 	var actor: Entity = outcome.order.actor if outcome.order != null else null
 	if actor == null or actor != _battle.cycle.current or actor.character == null:
@@ -462,6 +486,10 @@ func _earns(outcome: Outcome, applied: AppliedOutcome) -> bool:
 	for dose: ElementChange in applied.doses:
 		if dose.burst > 0:
 			return true
+	if actor.gift().branching:
+		for blow: Hit in applied.blows:
+			if blow.critical and blow.source == actor:
+				return true
 	return false
 
 # What a landed blow sets off: what the target's rules answer it with (an answer in kind, thorns,

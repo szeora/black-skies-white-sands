@@ -79,7 +79,7 @@ const LINKS: Array[Array] = [
 	[&"n_outer_left", &"rim_1"], [&"rim_1", &"rim_2"], [&"rim_2", &"key_left"],
 	[&"out_r15", &"key_right"],
 	[&"gift", &"f_left"], [&"gift", &"f_right"], [&"f_left", &"f_top"], [&"f_right", &"f_top"],
-	[&"f_top", &"key_feature"],
+	[&"f_top", &"key_feature"], [&"f_left", &"key_feature"], [&"f_right", &"key_feature"],
 ]
 
 # -------------------------------------------------------------------------------------------------

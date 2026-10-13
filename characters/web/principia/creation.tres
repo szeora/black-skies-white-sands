@@ -1,9 +1,19 @@
 [gd_resource type="Resource" script_class="Principium" format=3]
 
-[ext_resource type="Script" path="res://characters/web/principium.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/web/principium.gd" id="e2"]
+[ext_resource type="Resource" path="res://characters/web/traits/creation/summon.tres" id="e3"]
+[ext_resource type="Resource" path="res://characters/web/traits/creation/greater_bond.tres" id="e4"]
+[ext_resource type="Resource" path="res://characters/web/traits/creation/brood.tres" id="e5"]
+[ext_resource type="Resource" path="res://characters/web/traits/creation/titan.tres" id="e6"]
+[ext_resource type="Resource" path="res://characters/web/traits/creation/verdant.tres" id="e7"]
+[ext_resource type="Resource" path="res://characters/web/traits/creation/nurture.tres" id="e8"]
+[ext_resource type="Resource" path="res://characters/web/traits/creation/thornhide.tres" id="e9"]
+[ext_resource type="Resource" path="res://characters/web/traits/creation/lifegiver.tres" id="e10"]
+[ext_resource type="Resource" path="res://characters/web/traits/creation/soul_bound.tres" id="e11"]
 
 [resource]
-script = ExtResource("e1")
+script = ExtResource("e2")
 key = &"creation"
 display_name = "Creation"
 olrun = "Mylthár"
@@ -12,3 +22,6 @@ lead = 3
 second = 0
 place = 0
 tint = Color(0.56, 0.82, 0.5, 1)
+gift = ExtResource("e3")
+notables = Array[ExtResource("e1")]([ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9")])
+keystones = Array[ExtResource("e1")]([ExtResource("e10"), ExtResource("e11")])

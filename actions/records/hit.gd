@@ -24,7 +24,9 @@ var action: Action = null
 var raw: int = 0
 var amount: int = 0
 var chance: float = 0.0
+var crit_scale: float = CRIT_SCALE
 var critical: bool = false
+var overkill: int = 0
 var reflex: bool = false
 var fanged: bool = false
 var pierces: bool = false
@@ -76,7 +78,7 @@ func lethal() -> bool:
 
 # What this would deal on a critical.
 func crit_amount() -> int:
-	return roundi(float(raw) * CRIT_SCALE)
+	return roundi(float(raw) * crit_scale)
 
 # The damage this is worth on average, weighted by the chance of a critical.
 func expected() -> float:

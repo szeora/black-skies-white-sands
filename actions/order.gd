@@ -21,6 +21,7 @@ var base: Action = null
 var essence: int = 0
 var boosted: bool = false
 var scale: float = 1.0
+var struck_out: bool = false
 
 # =================================================================================================
 # METHODS

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WebTrait" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+display_name = "Exoskeleton"
+exoskeleton = true
+
+[resource]
+script = ExtResource("e1")
+key = &"exoskeleton"
+display_name = "Exoskeleton"
+blurb = "Your creature folds around you: out of the line, its Life sits over yours and takes your blows first, and it acts as part of you after each of your Actions."
+passive = SubResource("s1")
+needs = Array[StringName]([&"creature"])
+form_of = &"creature"

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WebTrait" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+display_name = "Recoil"
+recoil = true
+
+[resource]
+script = ExtResource("e1")
+key = &"recoil"
+display_name = "Recoil"
+blurb = "Once a round, the first harmful stack laid on you goes back onto whoever laid it."
+passive = SubResource("s1")

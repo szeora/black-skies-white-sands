@@ -12,6 +12,10 @@ signal queue_changed(queue: Array[Entity])
 
 # -------------------------------------------------------------------------------------------------
 
+const ECHO_SHARE: float = 0.5
+
+# -------------------------------------------------------------------------------------------------
+
 @export var turn_pause: float = 2.0
 @export var action_pause: float = 0.75
 @export var enemy_pause: float = 0.75
@@ -108,6 +112,7 @@ func open_round() -> void:
 	for unit: Entity in battle.everyone():
 		unit.acts_last = false
 		unit.struck_by.clear()
+		unit.remember_round()
 	round_opened.emit(round_number)
 	queue_changed.emit(queue())
 	if round_number == 1:
@@ -159,6 +164,7 @@ func open_turn(unit: Entity) -> bool:
 	battle.runner.react(unit.hunt())
 	for one: Rule in unit.rules():
 		battle.runner.react(one.on_turn_opened(unit, battle))
+	_play_echoes(unit)
 	unit.tick_conditions()
 	if unit.poise <= 0 and unit.poise_most() > 0 and not unit.wears(Entity.broken_mark()):
 		unit.poise = unit.poise_most()
@@ -180,6 +186,7 @@ func close_turn() -> void:
 	if done.alive():
 		for one: Rule in done.rules():
 			battle.runner.react(one.on_turn_closed(done, battle))
+	done.end_turn()
 	done.wear_down()
 	turn_closed.emit(done)
 	pass
@@ -198,6 +205,24 @@ func process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
+# Plays every Action a unit has waiting to sound again (Long Echo, Refrain, Echoing Soul), each
+# at half, for nothing, aimed as it was, as reactions, and forgets them; one whose mark has
+# fallen, or that can no longer land, is dropped.
+func _play_echoes(unit: Entity) -> void:
+	var waiting: Array[Order] = unit.echo_orders.duplicate()
+	unit.echo_orders.clear()
+	for order: Order in waiting:
+		if order.target != null and not order.target.alive():
+			continue
+		var again: Order = order.with_option(order.option)
+		again.free = true
+		again.scale = order.scale * ECHO_SHARE
+		var made: Outcome = again.action.outcome(again, battle)
+		if made.valid:
+			made.order = null
+			battle.runner.react(made)
+	pass
+
 # Notes that something happened this turn and holds a beat after the action.
 func _on_settled() -> void:
 	_stirred = true
@@ -211,6 +236,8 @@ static func _before(a: Entity, b: Entity) -> bool:
 		return a.rallied
 	elif a.acts_last != b.acts_last:
 		return b.acts_last
+	elif a.gift().acts_last != b.gift().acts_last:
+		return b.gift().acts_last
 	elif a.initiative != b.initiative:
 		return a.initiative > b.initiative
 	elif a.team != b.team:

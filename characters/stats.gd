@@ -26,7 +26,8 @@ static func derive(character: Character) -> Vitals:
 			* (1.0 + gift.life_share)
 	made.life = maxi(roundi(life) + gift.vigor, 1)
 	made.guard = maxi(GUARD_BASE + score.dexterity + gift.guard_bonus, 0)
-	made.power = maxi(POWER_BASE + score.intellect + gift.power_bonus, 0)
+	made.power = 0 if gift.blood_magic else maxi(POWER_BASE + score.intellect
+			+ gift.power_bonus, 0)
 	made.essence = maxi(ESSENCE_BASE + score.psyche + gift.essence_bonus, 0)
 	made.initiative = score.dexterity
 	return made

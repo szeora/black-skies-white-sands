@@ -11,6 +11,7 @@ var amount: int = 0
 var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
 var note: String = ""
 var beyond: bool = false
+var forced: bool = false
 
 # =================================================================================================
 # METHODS

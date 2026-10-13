@@ -48,6 +48,13 @@ const MORE_GROUP: int = 1
 const ITEM_GROUP: int = 2
 const PAGE_SIZE: int = 4
 const BARRIER_SHARE: float = 0.75
+const HEAVY_HAND_SHARE: float = 0.5
+const EVEN_SCALE: float = 1.25
+const LIGHTER_SCALE: float = 0.75
+const DICE_SCALE: float = 0.75
+const BLOOD_SHARE: float = 0.1
+const TRANSMUTED: StringName = &"transmuted_turn"
+const UNDYING: StringName = &"undying"
 const FALLBACK_TACTICS: Tactics = preload("res://battle/tactics/brute.tres")
 const BROKEN_PATH: String = "res://characters/conditions/broken.tres"
 
@@ -89,7 +96,17 @@ var acts_last: bool = false
 var glamour_spent: bool = false
 var falls: Array[Attributes.Kind] = []
 var counters: Dictionary[StringName, int] = {}
-var echo_order: Order = null
+var echo_orders: Array[Order] = []
+var averted_by: Entity = null
+var last_taken: int = 0
+var last_struck: Entity = null
+var last_dealt: int = 0
+var returning: int = 0
+var last_form: int = -1
+var patient: bool = false
+var turn_actions: Array[Action] = []
+var previous_actions: Array[Action] = []
+var round_start: Dictionary = {}
 
 var mounted: bool = false
 var mount_life: int = 0
@@ -291,11 +308,11 @@ func astride() -> bool:
 func buffer() -> int:
 	return mount_life if astride() else 0
 
-# Whether an action of this unit's would be its charge: the first melee blow of its turn, from
-# the saddle.
+# Whether an action of this unit's would be its charge: the first Strike of its turn, from the
+# saddle (SOURCE.md, Mounted).
 func charging(action: Action) -> bool:
 	return astride() and not charged and _gift.charge_scale != 1.0 and action.hostile() \
-			and action.delivered() == Action.Delivery.MELEE
+			and action.form_of(self) == Action.Form.STRIKE
 
 # How much more a charge deals.
 func charge_scale() -> float:
@@ -313,6 +330,11 @@ func acted(order: Order) -> void:
 		return
 	if charging(order.action):
 		charged = true
+	var listed: Action = order.listed()
+	if not listed is Defend and not listed is Use:
+		last_form = int(listed.form_of(self))
+		patient = false
+	turn_actions.append(listed)
 	if order.action.form_of(self) != Action.Form.STRIKE:
 		return
 	var shed: bool = false
@@ -363,7 +385,7 @@ func bite(target: Entity) -> Outcome:
 			or not hostile(target) or not alive():
 		return null
 	var made: Outcome = Outcome.natural()
-	var blow: Hit = fang.damage_on(self, target)
+	var blow: Hit = fang.damage_on(self, target, _gift.bite_scale)
 	blow.reflex = true
 	blow.fanged = true
 	blow.remarks.append(tr(fang.display_name))
@@ -431,6 +453,15 @@ func frailty() -> float:
 func keenness() -> float:
 	return _gift.keen
 
+# How much its passives multiply this unit's critical chance by (Chance).
+func crit_factor() -> float:
+	return _gift.crit_factor
+
+# How much a critical hit of this unit's deals, against a plain blow (Dice of Ouros: the plain
+# blow lands at three quarters, the critical at triple).
+func crit_scale() -> float:
+	return 3.0 / DICE_SCALE if _gift.dice else Hit.CRIT_SCALE
+
 # The stacks its passives add to each element this unit lays.
 func potency() -> int:
 	return _gift.potency
@@ -443,16 +474,24 @@ func mending() -> int:
 func bonus() -> int:
 	return _gift.bonus
 
-# How much more this unit deals to a target, for wearing something harmful (Malice).
+# How much more this unit deals to a target, for wearing something harmful (Terror).
 func prey_scale(target: Entity) -> float:
 	return _gift.prey_scale if _gift.prey_scale != 1.0 and target.afflicted() else 1.0
 
-# Whether this unit wears a harm: one of the six harmful Conditions the elements leave.
+# Whether this unit wears any harmful Condition.
 func afflicted() -> bool:
 	for one: Condition in _worn:
-		if Element.is_harm(one):
+		if one.bane:
 			return true
 	return false
+
+# What share of its whole Life this unit has left.
+func share_of_life() -> float:
+	return float(life) / float(maxi(vitals().life, 1))
+
+# The merged numbers of everything this unit carries (Passive.merged()), to read.
+func gift() -> Passive:
+	return _gift
 
 # The stacks a burst this unit sets off counts beyond those burst (Cataclysm).
 func burst_extra() -> int:
@@ -486,8 +525,12 @@ func guard_whole() -> int:
 # The share of a blow one of this unit's barriers takes off it: three quarters, doubled or so
 # against a sweep by a passive that says so and half again or so in a beast's shape, never more
 # than all of it.
-func barrier_share(sweeping: bool = false, _striker: Entity = null) -> float:
+func barrier_share(sweeping: bool = false, striker: Entity = null) -> float:
+	if _gift.fortress:
+		return 1.0
 	var share: float = BARRIER_SHARE
+	if striker != null and striker._gift.heavy_hand:
+		share = HEAVY_HAND_SHARE
 	if sweeping:
 		share *= _gift.sweep_guard
 	if shifted and shape() != null:
@@ -544,14 +587,103 @@ func named_by() -> int:
 func level_of(condition: Condition) -> int:
 	return _worn.get(condition, 0) if condition.levelled() else 0
 
-# How much more this unit's blows of one Action land on a target for what it carries and wears:
-# against one wearing a harm when it preys on those (Terror), and its Strikes for the levels of
-# what grows them (the Dance).
+# How much more this unit's blows of one Action land on a target for what it carries and wears
+# (SOURCE.md, the principia's Traits): against one wearing a harm (Terror), every blow (Ever-
+# Changing), its Strikes (the Dance, Lifegiver, Death Wish, Bloodied under half its Life,
+# Overwhelm on one with no barriers), against one with a greater share of its Life (Scales) or a
+# lesser one (Cowing), on one an ally struck this round (Focus), on one carrying three elements
+# (Converge), for a form other than the last (Versatile), after a turn of Defending (Patience),
+# aimed at one alone (One Point), and the plain blow of Dice of Ouros; then what the target's
+# own Traits make of the striker.
 func outgoing_scale(action: Action, mark: Entity) -> float:
-	var factor: float = prey_scale(mark)
-	if action.form_of(self) == Action.Form.STRIKE:
-		factor *= 1.0 + _strike_step
+	var factor: float = prey_scale(mark) * _gift.all_scale
+	var form: Action.Form = action.form_of(self)
+	if form == Action.Form.STRIKE:
+		factor *= (1.0 + _strike_step) * _gift.strike_scale
+		if share_of_life() < 0.5:
+			factor *= _gift.bloodied_scale
+		if mark.guard <= 0:
+			factor *= _gift.overwhelm_scale
+	if _gift.scales and mark.share_of_life() > share_of_life():
+		factor *= EVEN_SCALE
+	if _gift.cowing and mark.share_of_life() < share_of_life():
+		factor *= EVEN_SCALE
+	if _gift.focus_scale != 1.0 and _struck_by_ally(mark):
+		factor *= _gift.focus_scale
+	if _gift.converge_scale != 1.0 and mark.stacks.size() >= 3:
+		factor *= _gift.converge_scale
+	if _gift.versatile_scale != 1.0 and last_form >= 0 and int(form) != last_form:
+		factor *= _gift.versatile_scale
+	if patient:
+		factor *= _gift.patience_scale
+	if _gift.one_point and not action.sweeping():
+		factor *= 2.0
+	if _gift.dice:
+		factor *= DICE_SCALE
+	return factor * mark.incoming_scale(self)
+
+# How much harder a striker's blows land on this unit for what it carries: a quarter less from
+# one with a lesser share of its Life (Scales, Cowing), half again from one with a greater
+# (Tyrant).
+func incoming_scale(striker: Entity) -> float:
+	var factor: float = 1.0
+	if (_gift.scales or _gift.cowing) and striker.share_of_life() < share_of_life():
+		factor *= LIGHTER_SCALE
+	if _gift.tyrant and striker.share_of_life() > share_of_life():
+		factor *= 1.5
 	return factor
+
+# How much more this unit's Action gives a friend for what it carries: every Action (Ever-
+# Changing), after a turn of Defending (Patience), aimed at one alone (One Point), and Life its
+# Aid restores (Verdant, Lifegiver).
+func mend_scale(action: Action, pool: Vitals.Pool) -> float:
+	var factor: float = _gift.all_scale
+	if patient:
+		factor *= _gift.patience_scale
+	if _gift.one_point and not action.sweeping():
+		factor *= 2.0
+	if pool == Vitals.Pool.LIFE and action.form_of(self) == Action.Form.AID:
+		factor *= _gift.aid_life_scale
+	return factor
+
+# Whether this unit may not take an Action now for a price its Traits pay (SOURCE.md, the
+# keystones): a Strike, an Aid, a Ward, Defend, a Shift or a Sweep forbidden, or the Action it
+# took last turn (Ever-Changing).
+func forbids(action: Action) -> bool:
+	var form: Action.Form = action.form_of(self)
+	if action is Defend:
+		return _gift.no_defend
+	if action is Use:
+		return false
+	return (_gift.no_strikes and form == Action.Form.STRIKE) \
+			or (_gift.no_aid and form == Action.Form.AID) \
+			or (_gift.no_ward and form == Action.Form.WARD) \
+			or (_gift.no_shift and form == Action.Form.SHIFT) \
+			or (_gift.no_sweeps and action.sweeping()) \
+			or (_gift.no_repeat and previous_actions.has(action))
+
+# Whether no one may empower an Action aimed at this unit: it, or an ally beside it, holds Null.
+func empower_warded() -> bool:
+	if _gift.null_ward:
+		return true
+	if battle == null:
+		return false
+	for one: Entity in battle.formation.beside(self):
+		if one.alive() and not one.hostile(self) and one._gift.null_ward:
+			return true
+	return false
+
+# Whether a striker may not aim at this unit at all: one with a lesser share of its Life than
+# this unit's, under a tyrant (Tyrant).
+func spurns(striker: Entity) -> bool:
+	return _gift.tyrant and striker.share_of_life() < share_of_life()
+
+# Whether an ally of this unit's has struck a target this round.
+func _struck_by_ally(mark: Entity) -> bool:
+	for one: Entity in mark.struck_by:
+		if one != self and is_instance_valid(one) and not one.hostile(self):
+			return true
+	return false
 
 # How much harder a striker's blows land on this unit for a mark that answers to the striker's
 # side (Harpooned): only the layer's allies, never the layer.
@@ -652,6 +784,12 @@ func strike_doses() -> Array[ElementDose]:
 	for one: Rule in _rules:
 		found.append_array(one.strike_doses(self))
 	return found
+
+# Whether stacks of an element on this unit stay put but for a burst: laid by one whose stacks
+# persist (Persistence).
+func stack_fixed(key: StringName, _by: Entity = null) -> bool:
+	var layer: Entity = stack_layers.get(key, null)
+	return layer != null and is_instance_valid(layer) and layer._gift.persistence
 
 # A counter a rule of this unit's keeps for the fight (a once-a-round answer, a turn's Strike).
 func counter(key: StringName) -> int:
@@ -792,13 +930,28 @@ func collapse() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Pays for an Action: its Power and the Essence an empowered one adds, the Essence it is short of
-# paid in Life by a unit that may (Pact); and since it acts, what it wears until it next acts
-# (Confluence, or what lasts only this turn) comes off.
+# Pays for an Action: its Power (in Life for a unit that has none, Blood Magic; a Power it is short
+# of in Essence, once a turn, Transmute) and the Essence an empowered one adds (an Essence it is
+# short of in Power, once a turn, Transmute; and the rest in Life by a unit that may, Blood
+# Price); and since it acts, what it wears until it next acts (Confluence, or what lasts only
+# this turn) comes off.
 func spend(amount: int, spirit: int = 0) -> void:
-	power = maxi(power - amount, 0)
-	var short: int = maxi(spirit - essence, 0)
-	essence = maxi(essence - spirit, 0)
+	var owed: int = amount
+	var owed_spirit: int = spirit
+	if _gift.blood_magic:
+		life = maxi(life - owed * blood_price(), 1)
+		owed = 0
+	elif _gift.transmute and counter(TRANSMUTED) == 0 and owed > power and essence > 0:
+		set_counter(TRANSMUTED, 1)
+		essence -= 1
+		owed -= 1
+	power = maxi(power - owed, 0)
+	if _gift.transmute and counter(TRANSMUTED) == 0 and owed_spirit > essence and power > 0:
+		set_counter(TRANSMUTED, 1)
+		power -= 1
+		owed_spirit -= 1
+	var short: int = maxi(owed_spirit - essence, 0)
+	essence = maxi(essence - owed_spirit, 0)
 	if short > 0:
 		life = maxi(life - short * essence_price(), 1)
 	var shed: bool = false
@@ -828,9 +981,27 @@ func essence_reach() -> int:
 	@warning_ignore("integer_division")
 	return essence + maxi(life - 1, 0) / price
 
-# Whether this unit may take an Action empowered at all.
+# Whether this unit may take an Action empowered at all: not under a keystone that forbids it
+# (Overflow, Null).
 func may_empower() -> bool:
-	return true
+	return not _gift.no_empower
+
+# The Life one Power costs this unit when it pays its Actions in Life (Blood Magic).
+func blood_price() -> int:
+	return maxi(ceili(float(vitals().life) * BLOOD_SHARE), 1)
+
+# The Power this unit can pay: what it has, a Power's worth of Essence once a turn (Transmute),
+# or, for one that pays in Life, what its Life could buy without taking the last of it.
+func power_reach() -> int:
+	if _gift.blood_magic:
+		@warning_ignore("integer_division")
+		return maxi(life - 1, 0) / blood_price()
+	var spare: int = 1 if _gift.transmute and counter(TRANSMUTED) == 0 and essence > 0 else 0
+	return power + spare
+
+# The Power this unit's Actions cost less (Overflow).
+func cost_cut() -> int:
+	return _gift.cost_cut
 
 # The two elements this unit's default empowered forms lay, one at random (SOURCE.md,
 # Empowering).
@@ -880,11 +1051,14 @@ func lift(condition: Condition) -> void:
 
 # Moves one pool by an amount: a gain up to what the pool holds whole, but never lowering one that
 # stands above it, or past the whole when it may (`beyond`: a Ward's barriers); a loss down to
-# nothing.
-func flow(which: Vitals.Pool, amount: int, beyond: bool = false) -> void:
+# nothing. Life nothing may restore (Death Wish, Return) stays as it is, but for what the rule
+# itself gives back (`forced`).
+func flow(which: Vitals.Pool, amount: int, beyond: bool = false, forced: bool = false) -> void:
 	var whole: Vitals = vitals()
 	match which:
 		Vitals.Pool.LIFE:
+			if amount > 0 and _gift.no_healing and not forced:
+				return
 			life = _moved(life, amount, whole.life)
 		Vitals.Pool.POWER:
 			power = _moved(power, amount, whole.power)
@@ -908,7 +1082,10 @@ func would_endure() -> bool:
 
 # Takes damage off Life. A rider's mount takes it first, and at none of its own throws them, to
 # fight on foot until the fight ends (Mounted); a blow that would take the last of the unit's own
-# Life leaves 1 instead on one that endures (Lucid), as many times a fight as its passives say.
+# Life leaves 1 instead on one that endures (Last Stand), as many times a fight as its passives
+# say, or on one that fights on past its fall until its next turn closes (Revenant, whose Life
+# then stays at 1 until it does). Half of what a blow takes comes back at the start of the unit's
+# next turn when it says so (Return).
 func wound(hurt: int) -> void:
 	var amount: int = hurt
 	if astride() and amount > 0:
@@ -919,13 +1096,23 @@ func wound(hurt: int) -> void:
 			mounted = false
 			if not quiet:
 				view.show_popup(tr("UNHORSED"), EntityView.FELL_TINT)
-	if amount >= life and life > 0 and endured < _gift.endures:
+	var before: int = life
+	if counter(UNDYING) == 1:
+		life = 1
+	elif amount >= life and life > 0 and endured < _gift.endures:
 		endured += 1
 		life = 1
 		if not quiet:
 			view.show_popup(tr("ENDURES"), EntityView.POP_TINT)
+	elif amount >= life and life > 0 and _gift.revenant and counter(UNDYING) == 0:
+		set_counter(UNDYING, 1)
+		life = 1
+		if not quiet:
+			view.show_popup(tr("FIGHTS ON"), EntityView.POP_TINT)
 	else:
 		life = maxi(life - amount, 0)
+	if _gift.returns_blows > 0.0 and life > 0:
+		returning += roundi(float(before - life) * _gift.returns_blows)
 	_tell()
 	pass
 
@@ -956,6 +1143,8 @@ func begin_turn() -> void:
 	_fresh.clear()
 	blows_taken = 0
 	parried = 0
+	set_counter(TRANSMUTED, 0)
+	turn_actions.clear()
 	power = maxi(power - _power_drain, 0)
 	charged = false
 	_tell()
@@ -984,6 +1173,8 @@ func wear_down() -> void:
 			_worn.erase(one)
 			continue
 		if _fresh.has(one) or (held and one.bane and one.wear == Condition.Wear.LEVEL):
+			continue
+		if one.wear == Condition.Wear.LEVEL and _slowed_now(one):
 			continue
 		match one.wear:
 			Condition.Wear.LEVEL:
@@ -1019,6 +1210,11 @@ func state() -> EntityState:
 	saved.glamour_spent = glamour_spent
 	saved.falls = falls.duplicate()
 	saved.counters = counters.duplicate()
+	saved.last_form = last_form
+	saved.patient = patient
+	saved.returning = returning
+	saved.last_taken = last_taken
+	saved.turn_actions = turn_actions.duplicate()
 	saved.worn = _worn.duplicate()
 	saved.fresh = _fresh.duplicate()
 	saved.layers = layers.duplicate()
@@ -1049,6 +1245,11 @@ func restore(saved: EntityState) -> void:
 	glamour_spent = saved.glamour_spent
 	falls.assign(saved.falls)
 	counters.assign(saved.counters)
+	last_form = saved.last_form
+	patient = saved.patient
+	returning = saved.returning
+	last_taken = saved.last_taken
+	turn_actions.assign(saved.turn_actions)
 	_worn.assign(saved.worn)
 	_fresh.assign(saved.fresh)
 	layers.assign(saved.layers)
@@ -1149,6 +1350,40 @@ func _tally() -> void:
 	_rules = live
 	guard = maxi(guard + (_guard_gift - gift_before) - (_guard_toll - toll_before), 0)
 	pass
+
+# Remembers how this unit stands as a round opens, for a rewind to bring it back to (Rewind).
+func remember_round() -> void:
+	round_start = {"life": life, "guard": guard, "stacks": stacks.duplicate()}
+	pass
+
+# Brings this unit back to how it stood when the round opened: its Life, its Guard and its stacks.
+func rewind_round() -> void:
+	if round_start.is_empty():
+		return
+	life = maxi(int(round_start["life"]), life)
+	guard = int(round_start["guard"])
+	stacks.assign(round_start["stacks"])
+	_tell()
+	pass
+
+# Closes this unit's turn on what it did: the Actions it took are the ones it may not take next
+# turn (Ever-Changing), and a turn that Defended readies the next Action (Patience).
+func end_turn() -> void:
+	previous_actions = turn_actions.duplicate()
+	for one: Action in turn_actions:
+		if one is Defend:
+			patient = true
+	pass
+
+# Whether a level of a Condition laid by one whose Conditions last (Unending) is kept this time:
+# such a level is lost only every other turn.
+func _slowed_now(one: Condition) -> bool:
+	var layer: Entity = layers.get(one, null)
+	if layer == null or not is_instance_valid(layer) or not layer._gift.unending:
+		return false
+	var key: StringName = StringName("slowed_%s" % one.resource_path.get_file())
+	set_counter(key, 1 - counter(key))
+	return counter(key) == 1
 
 # Whether what this unit wears holds its harms fast: a bond whose layer still stands.
 func _harms_held() -> bool:

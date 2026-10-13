@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Summon" format=3]
+
+[ext_resource type="Script" path="res://characters/summon.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Image"
+blurb = "A placeholder for every character's decoy: the characters' model, pale and still."
+tint = Color(0.86, 0.84, 1, 1)
+share = 0.1

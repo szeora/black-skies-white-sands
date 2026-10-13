@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="WebTrait" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="e2"]
+[ext_resource type="Resource" path="res://characters/beasts/stag_shape.tres" id="e3"]
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e4"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+display_name = "Shift"
+shape = ExtResource("e3")
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+form = 5
+cost = 1
+target = 4
+attribute = 0
+harm = 0
+might = 0.0
+shifts = true
+rules = "Changes into your beast shape, or back."
+display_name = "Shift"
+
+[resource]
+script = ExtResource("e1")
+key = &"shift"
+display_name = "Shift"
+blurb = "Changes into your beast shape, or back. Shifted, your Strikes scale with Strength, your barriers take half again off a blow, and you cannot use Items."
+passive = SubResource("s1")
+grants = SubResource("s2")
+brings = &"shape"

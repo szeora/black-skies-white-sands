@@ -41,10 +41,11 @@ const FORMS: Array[String] = ["Strike", "Hex", "Ward", "Aid", "Call", "Shift"]
 # METHODS
 # =================================================================================================
 
-# Whether the actor can pay for this: its Power, and the Essence an empowered order adds (which
-# some may pay in Life, Entity.essence_reach()).
+# Whether the actor can pay for this: its Power (which some may pay in Life or Essence,
+# Entity.power_reach()), and the Essence an empowered order adds (which some may pay in Life,
+# Entity.essence_reach()).
 func affordable(actor: Entity, essence: int = 0) -> bool:
-	return actor.power >= price(actor) and actor.essence_reach() >= essence
+	return actor.power_reach() >= price(actor) and actor.essence_reach() >= essence
 
 # What this fundamentally is (SOURCE.md, the six forms), which Traits find Actions by; what
 # stands in for another Action (a repeat) takes that one's form.
@@ -77,17 +78,22 @@ func essence_cost() -> int:
 
 # Every order this could be given now, as itself or, when `empower` is asked, as its empowered
 # form (its own, or itself in the default way): each such order names this as its base and
-# carries the Essence it costs, and none is offered that the actor cannot pay that Essence for or
-# that cannot be empowered at all.
+# carries the Essence it costs, and none is offered that the actor cannot pay that Essence for,
+# that cannot be empowered at all, or aimed at an enemy no one may empower against (Null); and
+# nothing at all for an Action the actor's Traits forbid them now (Entity.forbids()).
 func orders(actor: Entity, battle: Battle, empower: bool = false) -> Array[Order]:
+	var found: Array[Order] = []
+	if actor.forbids(self):
+		return found
 	if not empower:
 		return targets(actor, battle)
-	var found: Array[Order] = []
 	if not empowerable() or not actor.may_empower() or actor.essence_reach() < essence_cost():
 		return found
 	var strong_form: Action = empowered if empowered != null else self
 	for one: Order in strong_form.targets(actor, battle):
-		found.append(one.empowered_from(self, essence_cost()))
+		if one.target == null or not actor.hostile(one.target) \
+				or not one.target.empower_warded():
+			found.append(one.empowered_from(self, essence_cost()))
 	return found
 
 # What the empowered form does, in plain words: its own form's rules, or the default form's.

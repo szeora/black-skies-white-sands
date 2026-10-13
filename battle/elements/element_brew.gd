@@ -56,7 +56,7 @@ static func of(mark: Entity, standing: Dictionary[StringName, int], doses: Array
 	for key: StringName in order:
 		var there: int = standing.get(key, 0)
 		var total: int = there + laid[key]
-		if total <= Element.STACK_CAP:
+		if total <= Element.STACK_CAP - (by.gift().burst_cap_cut if by != null else 0):
 			made.changes[key] = laid[key]
 		else:
 			made.changes[key] = -there
@@ -131,8 +131,8 @@ func record(made: Outcome) -> void:
 		if kind.condition != null:
 			var height: int = burst.stacks + extra_levels
 			if kind.boon():
-				made.effects.append(ConditionChange.at_level(burster, kind.condition, height)
-						.by(burster))
+				made.effects.append(ConditionChange.at_level(_boon_bearer(), kind.condition,
+						height).by(burster))
 			else:
 				for mark: Entity in marks:
 					made.effects.append(ConditionChange.at_level(mark, kind.condition, height)
@@ -140,7 +140,41 @@ func record(made: Outcome) -> void:
 		if burster.burst_essence() > 0:
 			made.flows.append(PoolChange.restore(burster, Vitals.Pool.ESSENCE,
 					burster.burst_essence(), named))
+		_traits_of_burst(burst, kind, made)
 	pass
+
+# What a burst does besides for the burster's Traits: a Power back (Wellspring), half its blow on
+# the next enemy in the line (Arc), and the last harmful stack taken off every ally (Wash).
+func _traits_of_burst(burst: ElementBurst, kind: Element, made: Outcome) -> void:
+	var gift: Passive = burster.gift()
+	if gift.burst_power > 0:
+		made.flows.append(PoolChange.restore(burster, Vitals.Pool.POWER, gift.burst_power,
+				tr("Wellspring")))
+	if gift.arc and not kind.heals and burster.battle != null:
+		for next: Entity in burster.battle.formation.beside(target):
+			if next.alive() and next.hostile(burster):
+				var spark: Hit = Hit.upon(next, burster, next.weathered(float(burst.amount)
+						* 0.5), kind.attribute)
+				spark.reflex = true
+				spark.remarks.append(tr("Arc"))
+				made.strike(spark)
+				break
+	if gift.wash and burster.battle != null:
+		for one: Entity in burster.battle.side(burster.team):
+			if not one.stacks.is_empty():
+				made.doses.append(ElementChange.of(one, one.last_stacked(), -1, tr("Wash")))
+	pass
+
+# Who a burst's boon goes to: the burster, or, when it may go to any ally (Shared Boon), the
+# ally with the least share of their Life.
+func _boon_bearer() -> Entity:
+	if not burster.gift().shared_boon or burster.battle == null:
+		return burster
+	var weakest: Entity = burster
+	for one: Entity in burster.battle.side(burster.team):
+		if one.share_of_life() < weakest.share_of_life():
+			weakest = one
+	return weakest
 
 # =================================================================================================
 # OPERATIONS

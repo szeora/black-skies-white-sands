@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="WebTrait" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="e2"]
+[ext_resource type="Resource" path="res://characters/summons/decoy.tres" id="e3"]
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e4"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+display_name = "Image"
+decoy = ExtResource("e3")
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+form = 4
+cost = 1
+target = 4
+attribute = 1
+harm = 0
+might = 0.0
+decoys = true
+rules = "Sets a decoy of you beside you, two at most."
+display_name = "Image"
+
+[resource]
+script = ExtResource("e1")
+key = &"image"
+display_name = "Image"
+blurb = "Sets a decoy of you beside you, two at most. Enemies may name it as they would you; the first Action to land on it bursts it, laying 2 stacks of one of your affinities on whoever struck."
+passive = SubResource("s1")
+grants = SubResource("s2")
+brings = &"decoy"

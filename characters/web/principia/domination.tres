@@ -1,9 +1,19 @@
 [gd_resource type="Resource" script_class="Principium" format=3]
 
-[ext_resource type="Script" path="res://characters/web/principium.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/web/principium.gd" id="e2"]
+[ext_resource type="Resource" path="res://characters/web/traits/domination/beast.tres" id="e3"]
+[ext_resource type="Resource" path="res://characters/web/traits/domination/mounted.tres" id="e4"]
+[ext_resource type="Resource" path="res://characters/web/traits/domination/pack_bond.tres" id="e5"]
+[ext_resource type="Resource" path="res://characters/web/traits/domination/cowing.tres" id="e6"]
+[ext_resource type="Resource" path="res://characters/web/traits/domination/sunder.tres" id="e7"]
+[ext_resource type="Resource" path="res://characters/web/traits/domination/heavy_hand.tres" id="e8"]
+[ext_resource type="Resource" path="res://characters/web/traits/domination/overwhelm.tres" id="e9"]
+[ext_resource type="Resource" path="res://characters/web/traits/domination/tyrant.tres" id="e10"]
+[ext_resource type="Resource" path="res://characters/web/traits/domination/juggernaut.tres" id="e11"]
 
 [resource]
-script = ExtResource("e1")
+script = ExtResource("e2")
 key = &"domination"
 display_name = "Domination"
 olrun = "Lugalách"
@@ -12,3 +22,6 @@ lead = 0
 second = 2
 place = 3
 tint = Color(1.0, 0.56, 0.6, 1)
+gift = ExtResource("e3")
+notables = Array[ExtResource("e1")]([ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9")])
+keystones = Array[ExtResource("e1")]([ExtResource("e10"), ExtResource("e11")])

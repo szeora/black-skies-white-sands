@@ -1,9 +1,19 @@
 [gd_resource type="Resource" script_class="Principium" format=3]
 
-[ext_resource type="Script" path="res://characters/web/principium.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/web/principium.gd" id="e2"]
+[ext_resource type="Resource" path="res://characters/web/traits/calamity/ruin.tres" id="e3"]
+[ext_resource type="Resource" path="res://characters/web/traits/calamity/executioner.tres" id="e4"]
+[ext_resource type="Resource" path="res://characters/web/traits/calamity/bloodied.tres" id="e5"]
+[ext_resource type="Resource" path="res://characters/web/traits/calamity/reckless.tres" id="e6"]
+[ext_resource type="Resource" path="res://characters/web/traits/calamity/terror.tres" id="e7"]
+[ext_resource type="Resource" path="res://characters/web/traits/calamity/carrion.tres" id="e8"]
+[ext_resource type="Resource" path="res://characters/web/traits/calamity/despoil.tres" id="e9"]
+[ext_resource type="Resource" path="res://characters/web/traits/calamity/revenant.tres" id="e10"]
+[ext_resource type="Resource" path="res://characters/web/traits/calamity/death_wish.tres" id="e11"]
 
 [resource]
-script = ExtResource("e1")
+script = ExtResource("e2")
 key = &"calamity"
 display_name = "Calamity"
 olrun = "Panthos"
@@ -12,3 +22,6 @@ lead = 0
 second = 1
 place = 5
 tint = Color(0.66, 0.74, 0.68, 1)
+gift = ExtResource("e3")
+notables = Array[ExtResource("e1")]([ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9")])
+keystones = Array[ExtResource("e1")]([ExtResource("e10"), ExtResource("e11")])

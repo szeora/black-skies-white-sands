@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WebTrait" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+display_name = "One Point"
+one_point = true
+no_sweeps = true
+
+[resource]
+script = ExtResource("e1")
+key = &"one_point"
+display_name = "One Point"
+blurb = "You can no longer aim at a whole side; Actions aimed at one target deal and give double."
+passive = SubResource("s1")

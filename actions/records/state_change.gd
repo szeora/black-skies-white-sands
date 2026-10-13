@@ -11,7 +11,7 @@ extends RefCounted
 # ELEMENTS
 # =================================================================================================
 
-enum Kind { SHIFT, SIC, CALL, HASTEN, DELAY, GLAMOUR }
+enum Kind { SHIFT, SIC, CALL, HASTEN, DELAY, GLAMOUR, REWIND, AVERT }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -20,6 +20,8 @@ var unit: Entity = null
 var target: Entity = null
 var amount: int = 0
 var flag: bool = false
+var intent: Intent = null
+var share: float = 1.0
 
 # =================================================================================================
 # METHODS
@@ -75,6 +77,27 @@ static func spend_glamour(whom: Entity) -> StateChange:
 	made.target = whom
 	return made
 
+# Someone brought back to how they stood when the round opened (Rewind).
+static func rewind(by: Entity, whom: Entity) -> StateChange:
+	var made: StateChange = StateChange.new()
+	made.kind = Kind.REWIND
+	made.unit = by
+	made.target = whom
+	return made
+
+# An enemy's declared Action struck out or halved (Avert): the intent, the share it lands at (none
+# for one struck out), and the poise it wears from its user (Verdict).
+static func avert(by: Entity, whom: Entity, declared: Intent, left: float,
+		wear: int) -> StateChange:
+	var made: StateChange = StateChange.new()
+	made.kind = Kind.AVERT
+	made.unit = by
+	made.target = whom
+	made.intent = declared
+	made.share = left
+	made.amount = wear
+	return made
+
 # -------------------------------------------------------------------------------------------------
 
 # Lands this on the field. A creature hurried on changes nothing here: the runner hands that to
@@ -91,6 +114,10 @@ func land() -> void:
 			target.acts_last = true
 		Kind.GLAMOUR:
 			target.glamour_spent = true
+		Kind.REWIND:
+			target.rewind_round()
+		Kind.AVERT:
+			intent.avert(unit, share)
 	pass
 
 # The preview text: who does what.
@@ -106,4 +133,9 @@ func line() -> String:
 			return tr("%s acts last next round") % target.title()
 		Kind.GLAMOUR:
 			return tr("%s's glamour is spent") % target.title()
+		Kind.REWIND:
+			return tr("%s goes back to the start of the round") % target.title()
+		Kind.AVERT:
+			return tr("%s's Action is struck out") % target.title() if share <= 0.0 \
+					else tr("%s's Action is halved") % target.title()
 	return tr("%s acts at once") % target.title()
