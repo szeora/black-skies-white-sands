@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AidGrantPassive" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/kinds/aid_grant_passive.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/conditions/confluence.tres" id="e2"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Flowing"
+blurb = "Every ally you Aid gains Confluence 1."
+boon = ExtResource("e2")
+level = 1

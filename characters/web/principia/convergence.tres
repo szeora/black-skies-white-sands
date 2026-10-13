@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/web/principium.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+key = &"convergence"
+display_name = "Convergence"
+olrun = "Calathea"
+blurb = "All things flow together: stacks drawn together, bursts chained, the party striking as one."
+lead = 3
+second = 2
+place = 7
+tint = Color(0.36, 0.78, 0.74, 1)

@@ -21,6 +21,14 @@ const TAGS: Dictionary[Kind, String] = {
 	Kind.PSYCHE: "PSY",
 }
 
+const BLURBS: Dictionary[Kind, String] = {
+	Kind.STRENGTH: "Raises Life, and the effects of ferocity Actions, Traits and rings.",
+	Kind.DEXTERITY: "Raises Guard and decides turn order, and the effects of finesse Actions, "
+			+ "Traits and rings.",
+	Kind.INTELLECT: "Raises Power, and the effects of magic Actions, Traits and rings.",
+	Kind.PSYCHE: "Raises Essence, and the effects of divinity Actions, Traits and rings.",
+}
+
 const TINTS: Dictionary[Kind, Color] = {
 	Kind.STRENGTH: Color(0.86, 0.30, 0.28),
 	Kind.DEXTERITY: Color(0.36, 0.72, 0.40),

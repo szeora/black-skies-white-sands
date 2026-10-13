@@ -6,8 +6,9 @@ extends CanvasLayer
 # scene to the right of the acting ally (CommandScreen), as Expedition 33 stands its menus; the
 # party's cards along the bottom right; and a short log in the corner.
 #
-# The menu is three pages — Actions, Skills, Items — of four entries each, one action a wide
-# card (ActionCard). Nothing on it takes the keyboard focus; every key says what it does
+# The menu is pages of four entries — the acting ally's Actions, the four after them when they
+# hold more than four (SOURCE.md: eight at most), and the Items — one action a wide card
+# (ActionCard). Nothing on it takes the keyboard focus; every key says what it does
 # beside it, in the words of whichever device the player last touched
 # (Settings.prompt_for()), and a keyboard and a controller can do exactly the same things:
 #
@@ -38,7 +39,6 @@ signal page_opened(group: int)
 
 # -------------------------------------------------------------------------------------------------
 
-const PAGES: Array[int] = [Entity.ACTION_GROUP, Entity.SKILL_GROUP, Entity.ITEM_GROUP]
 const SLOTS: Array[StringName] = [&"slot_1", &"slot_2", &"slot_3", &"slot_4"]
 const BANNER_FADE: float = 0.2
 const BANNER_HOLD: float = 0.75
@@ -158,7 +158,7 @@ func announce(text: String) -> void:
 		_speak()
 	pass
 
-# Opens one page of the menu, Actions, Skills or Items, letting go of any action held.
+# Opens one page of the menu, Actions or Items, letting go of any action held.
 func open_page(group: int) -> void:
 	if _unit == null or _unit.team != Entity.Team.ALLY or _battle.runner.busy() \
 			or not _battle.acting():
@@ -173,7 +173,8 @@ func open_page(group: int) -> void:
 
 # Turns the page one step, round from the last to the first.
 func turn_page(step: int) -> void:
-	open_page(PAGES[posmod(PAGES.find(_page) + step, PAGES.size())])
+	var pages: Array[int] = pages_shown()
+	open_page(pages[posmod(pages.find(_page) + step, pages.size())])
 	AudioManager.play_press(AudioManager.PAGE_SOUND)
 	pass
 
@@ -261,7 +262,16 @@ func _confirm() -> void:
 func empowering() -> bool:
 	return _empowering
 
-# Which page is open: one of `PAGES`.
+# The pages the acting ally's menu has: their first four Actions, the four after them when they
+# have more than four, and the Items.
+func pages_shown() -> Array[int]:
+	var found: Array[int] = [Entity.ACTION_GROUP]
+	if _unit != null and not _unit.menu(Entity.MORE_GROUP).is_empty():
+		found.append(Entity.MORE_GROUP)
+	found.append(Entity.ITEM_GROUP)
+	return found
+
+# Which page is open: one of pages_shown().
 func page_shown() -> int:
 	return _page
 
@@ -394,7 +404,7 @@ func _list() -> void:
 func _dress_tabs() -> void:
 	Widgets.clear(tabs)
 	tabs.add_child(Widgets.action_cap(&"move_left"))
-	for group: int in PAGES:
+	for group: int in pages_shown():
 		var tab: Label = Widgets.text_in(tr(Entity.GROUPS[group]),
 				&"TabOn" if group == _page else &"TabOff")
 		tabs.add_child(tab)

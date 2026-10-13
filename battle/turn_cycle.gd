@@ -99,17 +99,28 @@ func queue() -> Array[Entity]:
 
 # -------------------------------------------------------------------------------------------------
 
-# Starts a round: everyone alive re-sorted into turn order.
+# Starts a round: everyone alive re-sorted into turn order (whoever was sent to the end of it
+# last), nobody yet struck by anyone this round, and, as the fight opens, what everyone's rules
+# do then.
 func open_round() -> void:
 	round_number += 1
 	_queue = TurnCycle.ordered(battle.units())
+	for unit: Entity in battle.everyone():
+		unit.acts_last = false
+		unit.struck_by.clear()
 	round_opened.emit(round_number)
 	queue_changed.emit(queue())
+	if round_number == 1:
+		for unit: Entity in battle.units():
+			for one: Rule in unit.rules():
+				battle.runner.react(one.on_fight_opened(unit, battle))
 	pass
 
-# Ends a round. Nothing ticks on the field itself; the hook is kept for what a round's end may
-# bring later.
+# Ends a round: what everyone's rules do as it closes.
 func close_round() -> void:
+	for unit: Entity in battle.units():
+		for one: Rule in unit.rules():
+			battle.runner.react(one.on_round_closed(unit, battle))
 	pass
 
 # The next living unit off the queue, or null when the round is out.
@@ -146,6 +157,8 @@ func open_turn(unit: Entity) -> bool:
 	var skipping: bool = unit.skips()
 	battle.runner.react(unit.upkeep())
 	battle.runner.react(unit.hunt())
+	for one: Rule in unit.rules():
+		battle.runner.react(one.on_turn_opened(unit, battle))
 	unit.tick_conditions()
 	if unit.poise <= 0 and unit.poise_most() > 0 and not unit.wears(Entity.broken_mark()):
 		unit.poise = unit.poise_most()
@@ -164,6 +177,9 @@ func close_turn() -> void:
 		return
 	if _stirred:
 		hold(turn_pause)
+	if done.alive():
+		for one: Rule in done.rules():
+			battle.runner.react(one.on_turn_closed(done, battle))
 	done.wear_down()
 	turn_closed.emit(done)
 	pass
@@ -188,11 +204,13 @@ func _on_settled() -> void:
 	hold(action_pause)
 	pass
 
-# Turn order: whoever has just come back from being Broken first, then initiative (Dexterity),
-# then allies over foes, then roster order.
+# Turn order: whoever has just come back from being Broken first and whoever was sent to the end
+# last, then initiative (Dexterity), then allies over foes, then roster order.
 static func _before(a: Entity, b: Entity) -> bool:
 	if a.rallied != b.rallied:
 		return a.rallied
+	elif a.acts_last != b.acts_last:
+		return b.acts_last
 	elif a.initiative != b.initiative:
 		return a.initiative > b.initiative
 	elif a.team != b.team:

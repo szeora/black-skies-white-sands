@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Haymaker"
+rules = "Deals {damage} damage plus {driver} and wears 2 poise."
+form = 0
+cost = 2
+attribute = 0
+harm = 8
+might = 1.5
+poise_wear = 2

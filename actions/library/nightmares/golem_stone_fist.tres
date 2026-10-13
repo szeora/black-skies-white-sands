@@ -11,9 +11,9 @@ element = ExtResource("2")
 
 [resource]
 script = ExtResource("1")
-harm = 6
-might = 0.5
+harm = 8
+might = 1.0
 doses = Array[ExtResource("dose_script")]([SubResource("Dose_1")])
 display_name = "Stone Fist"
 blurb = "Placeholder: a fist of rock, and the grit it leaves in the joints."
-cost = 2
+cost = 0

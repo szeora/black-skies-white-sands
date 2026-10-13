@@ -1,21 +1,20 @@
 class_name Character
 extends Resource
 
-# A full sheet (GAME.md, Sheet): who they are, their race, class and archetypes, the points they
-# have put into their attributes as they levelled, their Life and Essence as the last fight left
-# them (Power refills every turn, so it is never carried), their scars, and the rings they wear.
-# What they can do in a fight comes in two kinds, four of each at most: their own Actions
-# (`signature`, or their class's stand-ins until those are written) and their Skills (two from
-# the class, one from each archetype). Their Passives are their race's two and one from each
-# archetype, with whatever their traits and rings add. Where an archetype's Passive brings a
-# creature or a shape, the Character's own takes its place once they have one (`mount`,
-# `companion`, `summon`, `shape`: Elinor's lioness, Aeron's griffin). Armament and armor come
-# with the Character as their outfit, which is only a name today.
+# A full sheet (SOURCE.md, Characters): who they are, their race (which sets where they start on
+# the web of principia), and their Identity — their two affinities, their starting attributes,
+# their Identity Passive and their four Actions — then the Traits they take on the web as they
+# level (`taken`, the web's node keys, TraitWeb), what is left of their four pools as the last
+# fight left them, their scars and the rings they wear. What they can do in a fight is their
+# Actions (the Identity's, then what the web's gifts and their questline add, eight at most),
+# Defend and the use of an item; what they carry is their Identity Passive, their Traits' and
+# their rings'. Where a feature brings a creature or a shape (SOURCE.md, Bodies and Stances), the
+# Character's own takes its place once they have one (`mount`, `companion`, `summon`, `shape`).
+# Armament and armor come with the Character as their outfit, which is only a name today.
 #
 # Each has a star of their own in the sky's chart (SkyChart): the colour of their race's stars
-# with a tint of the class they began as (`starting_vocation`), which a rebirth never changes;
-# and a constellation of their own, cast from their key (`sign_key()`: the id of anyone with a
-# template, the name the player gave for the Dreamer, so every Dreamer has their own).
+# with a tint of the attribute their Identity leads with, which nothing ever changes; and a
+# constellation of their own, cast from their key (`sign_key()`: their id, the Dreamer's too).
 
 # =================================================================================================
 # ELEMENTS
@@ -23,27 +22,27 @@ extends Resource
 
 enum Gender { FEMALE, MALE }
 
-const LEVEL_CAP: int = 10
-const SLOTS: int = 4
+const LEVEL_CAP: int = 20
+const POINTS_A_LEVEL: int = 2
+const ACTIONS_MOST: int = 8
 const RING_SLOTS: int = 5
 const BASE_SCORE: int = 1
+const SPREAD: int = 8
 const SCAR_LIMIT: int = 3
-const SECOND_PATH: int = 5
-const STAR_CLASS_SHARE: float = 0.25
+const STAR_LEAD_SHARE: float = 0.25
 const DREAMER_COGNOMEN: String = "Vanquisher of the Night"
 const BLANK_FACE: Texture2D = preload("res://assets/textures/placeholder/face_ally.png")
-const DREAMER_TREE: String = "res://characters/traits/dreamer.tres"
 const ROSTER_PATH: String = "res://characters/roster/%s.tres"
+const DREAMER_KEY: StringName = &"dreamer"
 const GREETING: String = "res://dialogue/library/greeting.tres"
 const BASE_ACTIONS: Array[String] = ["res://actions/library/defend.tres",
 		"res://actions/library/use.tres"]
-const RESTING_BY_VOCATION: Dictionary[String, Array] = {
-	"warrior": [&"guard", &"wait", &"shield"],
-	"rogue": [&"squat", &"poise", &"wait"],
-	"wizard": [&"channel", &"torch", &"squat"],
-	"cleric": [&"kneel", &"lantern", &"wait"],
+const RESTING_BY_LEAD: Dictionary[Attributes.Kind, Array] = {
+	Attributes.Kind.STRENGTH: [&"guard", &"wait", &"shield"],
+	Attributes.Kind.DEXTERITY: [&"squat", &"poise", &"wait"],
+	Attributes.Kind.INTELLECT: [&"channel", &"torch", &"squat"],
+	Attributes.Kind.PSYCHE: [&"kneel", &"lantern", &"wait"],
 }
-const RESTING_ANYONE: Array[StringName] = [&"wait", &"squat"]
 
 # -------------------------------------------------------------------------------------------------
 
@@ -60,23 +59,20 @@ const RESTING_ANYONE: Array[StringName] = [&"wait", &"squat"]
 
 @export var race: Race = null
 @export var affinities: Array[StringName] = []
-@export var vocation: Vocation = null
-@export var starting_vocation: Vocation = null
-@export var archetypes: Array[Archetype] = []
-@export var tree: TraitTree = null
-@export var traits: Array[Trait] = []
-@export var signature: Array[Action] = []
+@export var base: Attributes = null
+@export var identity_passive: Passive = null
+@export var identity_actions: Array[Action] = []
+@export var gained_actions: Array[Action] = []
+@export var taken: Array[StringName] = []
 @export var mount: Beast = null
 @export var companion: Beast = null
 @export var summon: Summon = null
 @export var shape: Shape = null
-@export var base: Attributes = null
-@export var points: Attributes = null
 @export var tactics: Tactics = null
 
 # -------------------------------------------------------------------------------------------------
 
-@export var level: int = 1
+@export var level: int = 0
 @export var in_party: bool = false
 @export var life_lost: int = 0
 @export var guard_lost: int = 0
@@ -91,22 +87,19 @@ const RESTING_ANYONE: Array[StringName] = [&"wait", &"squat"]
 # METHODS
 # =================================================================================================
 
-# A fresh Dreamer from the new-game page: name, class, first archetype, portrait, gender and race.
-static func dreamer(called: String, kind: Vocation, path: Archetype, art: Texture2D,
-		chosen: Gender, born: Race) -> Character:
-	var made: Character = Character.new()
-	made.id = &"dreamer"
+# A fresh Dreamer from the new-game page, on the Dreamer's template (their Identity): the name,
+# the portrait, the gender, and the eight points New Game spread over the base of 1.
+static func dreamer(called: String, art: Texture2D, chosen: Gender,
+		spread: Attributes) -> Character:
+	var authored: Character = Character.template(DREAMER_KEY)
+	var made: Character = authored.copied() if authored != null else Character.new()
+	made.id = DREAMER_KEY
 	made.display_name = called
 	made.cognomen = DREAMER_COGNOMEN
 	made.portrait = art
 	made.gender = chosen
-	made.race = born
-	made.vocation = kind
-	made.starting_vocation = kind
-	var paths: Array[Archetype] = []
-	paths.append(path)
-	made.archetypes = paths
-	made.tree = load(DREAMER_TREE) as TraitTree
+	if spread != null:
+		made.base = Attributes.rolled(BASE_SCORE, BASE_SCORE, BASE_SCORE, BASE_SCORE).plus(spread)
 	made.in_party = true
 	return made
 
@@ -118,11 +111,12 @@ static func template(key: StringName) -> Character:
 # A deep copy, so a run's edits never write back into the authored resource.
 func copied() -> Character:
 	var made: Character = duplicate() as Character
-	made.archetypes = archetypes.duplicate()
-	made.traits = traits.duplicate()
+	made.taken = taken.duplicate()
 	made.scars = scars.duplicate()
-	made.signature = signature.duplicate()
-	made.points = points.plus(null) if points != null else null
+	made.affinities = affinities.duplicate()
+	made.identity_actions = identity_actions.duplicate()
+	made.gained_actions = gained_actions.duplicate()
+	made.base = base.plus(null) if base != null else null
 	var worn: Array[Item] = []
 	for one: Item in rings:
 		worn.append(one.duplicate() as Item)
@@ -139,20 +133,25 @@ func immortal() -> bool:
 func portrait_image() -> Texture2D:
 	return portrait if portrait != null else BLANK_FACE
 
-# The colour this Character is painted, from their class.
+# The attribute their Identity leads with: the highest of their starting four, the first of them
+# in the attributes' order when several tie.
+func leading() -> Attributes.Kind:
+	var start: Attributes = base if base != null else Attributes.new()
+	var best: Attributes.Kind = Attributes.Kind.STRENGTH
+	for kind: Attributes.Kind in Attributes.NAMES:
+		if start.value(kind) > start.value(best):
+			best = kind
+	return best
+
+# The colour this Character is painted: the attribute they lead with.
 func tint() -> Color:
-	return vocation.tint if vocation != null else Color(0.6, 0.6, 0.6)
+	return Attributes.TINTS[leading()]
 
-# The class they began as, whatever they have been reborn into since: the one kept on the day
-# they first changed it, and until then the one they have.
-func starting_class() -> Vocation:
-	return starting_vocation if starting_vocation != null else vocation
-
-# The colour of this Character's own star: their race's, with a tint of the class they began as.
+# The colour of this Character's own star: their race's, with a tint of the attribute they lead
+# with.
 func star_tint() -> Color:
 	var born: Color = race.tint if race != null else Color.WHITE
-	var began: Vocation = starting_class()
-	return born.lerp(began.tint, STAR_CLASS_SHARE) if began != null else born
+	return born.lerp(tint(), STAR_LEAD_SHARE)
 
 # The key this Character's constellation is cast from: their id, the Dreamer's too whatever the
 # player names them, so the title, the new-game page and the Party page all show the one sign.
@@ -168,20 +167,13 @@ func sign_leads_left() -> bool:
 func star_shines() -> bool:
 	return race != null and race.shines
 
-# The first archetype taken, which is the one shown on the sheet.
-func archetype() -> Archetype:
-	return archetypes.front() if not archetypes.is_empty() else null
-
-# The poses they fall into, one after another, while the party waits on its leader (Avatar.rest()
-# names them): their own when they have any, otherwise their vocation's placeholder set, so each
 # The one looping pose this Character lingers in, a way of standing that is their own and never
 # changes: their `linger_pose` once it is set (Roberto's to choose, for their personality),
-# otherwise a placeholder picked from their class's poses.
+# otherwise a placeholder picked from the poses of the attribute they lead with.
 func linger() -> StringName:
 	if not linger_pose.is_empty():
 		return linger_pose
-	var kind: String = vocation.resource_path.get_file().get_basename() if vocation != null else ""
-	var poses: Array = RESTING_BY_VOCATION.get(kind, RESTING_ANYONE)
+	var poses: Array = RESTING_BY_LEAD[leading()]
 	return poses[posmod(hash(String(id)), poses.size())]
 
 # This Character's own greeting, or the shared placeholder.
@@ -192,32 +184,22 @@ func talk() -> Dialogue:
 func epithet() -> String:
 	return cognomen if not cognomen.is_empty() else calling()
 
-# The race, class and archetype read as one line.
+# Who they are in a word or two: their race.
 func calling() -> String:
-	var path: Archetype = archetype()
-	var parts: PackedStringArray = []
-	if race != null:
-		parts.append(tr(race.display_name))
-	if vocation != null:
-		parts.append(tr(vocation.display_name))
-	if path != null:
-		parts.append(tr(path.display_name))
-	return " ".join(parts)
+	return tr(race.display_name) if race != null else ""
+
+# The principium their race starts them on, or null for the Dreamer, who starts at the centre.
+func principium() -> Principium:
+	return race.principium if race != null else null
 
 # -------------------------------------------------------------------------------------------------
 
-# The four scores as they end up: base, class, archetypes, levelled points, traits, less every
-# scar.
+# The four scores as they end up: the Identity's starting ones, what the Traits taken add, less
+# every scar.
 func attributes() -> Attributes:
 	var score: Attributes = base.plus(null) if base != null \
 			else Attributes.rolled(BASE_SCORE, BASE_SCORE, BASE_SCORE, BASE_SCORE)
-	if vocation != null:
-		score = score.plus(vocation.modifiers)
-	for one: Archetype in archetypes:
-		score = score.plus(one.bonus)
-	score = score.plus(points)
-	for one: Trait in traits:
-		score = score.plus(one.boon)
+	score = score.plus(TraitWeb.boost_of(self))
 	for one: Scar in scars:
 		score = score.plus(one.toll())
 	return score
@@ -265,53 +247,34 @@ func set_pool_lost(pool: Vitals.Pool, amount: int) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Their own Actions, `SLOTS` at most: the ones CHARACTERS.md gives them, or their class's
-# stand-ins until it does, and then whatever their traits grant while there is room.
+# Their Actions, `ACTIONS_MOST` at most: their Identity's four, then those their questline gave
+# them, then those the web's gifts they took give.
 func actions() -> Array[Action]:
 	var found: Array[Action] = []
-	var own: Array[Action] = signature
-	if own.is_empty() and vocation != null:
-		own = vocation.stand_ins
-	for one: Action in own:
+	for one: Action in identity_actions:
 		_offer(found, one)
-	for one: Trait in traits:
-		_offer(found, one.grants)
+	for one: Action in gained_actions:
+		_offer(found, one)
+	for one: Action in TraitWeb.gifts_of(self):
+		_offer(found, one)
 	return found
 
-# Their Skills, `SLOTS` at most: their class's two and one from each archetype.
-func skills() -> Array[Action]:
-	var found: Array[Action] = []
-	if vocation != null:
-		for one: Action in vocation.skills:
-			_offer(found, one)
-	for one: Archetype in archetypes:
-		_offer(found, one.skill)
-	return found
-
-# Everything this Character can do: their Actions, their Skills and the use of an item.
+# Everything this Character can do: their Actions, Defend and the use of an item.
 func all_actions() -> Array[Action]:
 	var found: Array[Action] = actions()
-	for one: Action in skills():
-		if not found.has(one):
-			found.append(one)
 	for path: String in BASE_ACTIONS:
 		found.append(load(path) as Action)
 	return found
 
-# Every passive they carry, each once: their race's two, one from each archetype, their traits'
-# and one from every ring worn, at its tier.
+# Every passive they carry, each once: their Identity's, their Traits' and one from every ring
+# worn, at its tier.
 func passives() -> Array[Passive]:
 	var found: Array[Passive] = []
-	if race != null:
-		for one: Passive in race.passives:
-			if one != null and not found.has(one):
-				found.append(one)
-	for one: Archetype in archetypes:
-		if one.passive != null and not found.has(one.passive):
-			found.append(one.passive)
-	for one: Trait in traits:
-		if one.passive != null and not found.has(one.passive):
-			found.append(one.passive)
+	if identity_passive != null:
+		found.append(identity_passive)
+	for one: Passive in TraitWeb.passives_of(self):
+		if one != null and not found.has(one):
+			found.append(one)
 	for ring: Item in rings:
 		if ring.article is Ring:
 			var worn: Passive = (ring.article as Ring).effect_at(ring.tier)
@@ -323,26 +286,26 @@ func passives() -> Array[Passive]:
 func gift() -> Passive:
 	return Passive.merged(passives())
 
-# What they ride while an archetype of theirs rides (the Knight): their own mount, or the
-# placeholder the archetype's Passive names; null for anyone who does not ride.
+# What they ride while a Trait of theirs has them ride their beast: their own mount, or the
+# placeholder the Trait names; null for anyone who does not ride.
 func ridden() -> Beast:
 	var given: Beast = gift().mount
 	return mount if mount != null and given != null else given
 
-# The animal at their side while an archetype of theirs keeps one (the Hunter): their own, or the
-# archetype's placeholder; null without one.
+# The beast at their side while a Trait of theirs keeps one: their own, or the placeholder; null
+# without one.
 func kept() -> Beast:
 	var given: Beast = gift().companion
 	return companion if companion != null and given != null else given
 
-# What they call to their side while an archetype of theirs summons (the Summoner): their own
-# creature, or the archetype's placeholder; null without one.
+# The creature they call to their side while a Trait of theirs calls one: their own creature, or
+# the placeholder; null without one.
 func summoned() -> Summon:
 	var given: Summon = gift().summon
 	return summon if summon != null and given != null else given
 
-# The beast they change into while an archetype of theirs does (the Druid): their own shape, or
-# the archetype's placeholder; null without one.
+# The beast they change into while a Trait of theirs gives them a shape: their own shape, or the
+# placeholder; null without one.
 func worn_shape() -> Shape:
 	var given: Shape = gift().shape
 	return shape if shape != null and given != null else given
@@ -379,51 +342,33 @@ func ring_room() -> int:
 
 # -------------------------------------------------------------------------------------------------
 
-# Takes a level: a point into one attribute, the trait chosen if any was offered, and at the
-# fifth level a second archetype.
-func level_up(raised: Attributes.Kind, pick: Trait = null, path: Archetype = null) -> void:
+# Takes a level (SOURCE.md, Progression): two more Trait points to spend on the web.
+func level_up() -> void:
 	if level >= LEVEL_CAP:
 		return
 	level += 1
-	var gained: Attributes = points if points != null else Attributes.new()
-	points = gained.shifted(raised, 1)
-	if pick != null and not traits.has(pick):
-		traits.append(pick)
-	if path != null and not archetypes.has(path):
-		archetypes.append(path)
 	pass
 
-# The Tonic of Rebirth: back to level one with a class and an archetype chosen again, every
-# point, trait and second archetype given up, so the levels owed can be taken another way. The
-# class they began as is kept, for their star.
-func reborn(kind: Vocation, path: Archetype) -> void:
-	starting_vocation = starting_class()
-	if kind != null:
-		vocation = kind
-	var paths: Array[Archetype] = []
-	var first: Archetype = path if path != null else archetype()
-	if first != null:
-		paths.append(first)
-	archetypes = paths
-	traits.clear()
-	points = null
-	level = 1
+# How many Trait points this Character has to spend: two for every level, less the nodes taken.
+func trait_points() -> int:
+	return level * POINTS_A_LEVEL - TraitWeb.spent_by(self)
+
+# Takes a node of the web, when it may be taken (TraitWeb.may_take()); says whether it was.
+func take_node(key: StringName) -> bool:
+	if not TraitWeb.may_take(self, key):
+		return false
+	taken.append(key)
+	return true
+
+# The Tonic of Rebirth (SOURCE.md, Progression): every Trait point back, to spend again; the
+# start, which is their race's, stays. What the pools hold is kept within their new wholes.
+func reborn() -> void:
+	taken.clear()
+	for pool: Vitals.Pool in [Vitals.Pool.LIFE, Vitals.Pool.GUARD, Vitals.Pool.POWER,
+			Vitals.Pool.ESSENCE]:
+		set_pool_lost(pool, pool_lost(pool))
 	life_lost = mini(life_lost, maxi(vitals().life - 1, 0))
 	pass
-
-# Whether the next level brings a second archetype.
-func second_path_due() -> bool:
-	return level + 1 == SECOND_PATH and archetypes.size() < 2
-
-# The traits offered at the next level that are not already taken.
-func choices() -> Array[Trait]:
-	var found: Array[Trait] = []
-	if tree == null:
-		return found
-	for one: Trait in tree.at(level + 1):
-		if not traits.has(one):
-			found.append(one)
-	return found
 
 # Gives back part of one pool.
 func recover(pool: Vitals.Pool, amount: int) -> void:
@@ -465,8 +410,9 @@ func doomed() -> bool:
 # OPERATIONS
 # =================================================================================================
 
-# Appends an action to a list of at most `SLOTS`, skipping nulls and anything already in it.
+# Appends an Action to a list of at most `ACTIONS_MOST`, skipping nulls and anything already in
+# it.
 func _offer(found: Array[Action], one: Action) -> void:
-	if one != null and not found.has(one) and found.size() < SLOTS:
+	if one != null and not found.has(one) and found.size() < ACTIONS_MOST:
 		found.append(one)
 	pass

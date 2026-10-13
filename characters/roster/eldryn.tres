@@ -1,19 +1,32 @@
 [gd_resource type="Resource" script_class="Character" format=3]
 
-[ext_resource type="Script" path="res://characters/character.gd" id="1"]
-[ext_resource type="Resource" path="res://characters/races/drake.tres" id="2"]
-[ext_resource type="Resource" path="res://characters/vocations/wizard.tres" id="3"]
-[ext_resource type="Resource" path="res://characters/archetypes/enchanter.tres" id="4"]
-[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="5"]
-[ext_resource type="Resource" path="res://characters/traits/companion.tres" id="6"]
+[ext_resource type="Script" path="res://characters/character.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/races/dragon.tres" id="e2"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="e3"]
+[ext_resource type="Resource" path="res://characters/passives/identity/eldryn.tres" id="e4"]
+[ext_resource type="Script" path="res://actions/action.gd" id="e5"]
+[ext_resource type="Resource" path="res://actions/library/characters/eldryn_talon.tres" id="e6"]
+[ext_resource type="Resource" path="res://actions/library/characters/eldryn_crow.tres" id="e7"]
+[ext_resource type="Resource" path="res://actions/library/characters/eldryn_scourge.tres" id="e8"]
+[ext_resource type="Resource" path="res://actions/library/characters/eldryn_bellasco_burns.tres" id="e9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+strength = 4
+dexterity = 3
+intellect = 4
+psyche = 5
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("e1")
 id = &"eldryn"
 display_name = "Eldryn"
+cognomen = "Scourge of Bellásco"
+story = "A dragon who burned a city to ash, and has been followed by crows ever since."
 gender = 1
 outfit = "Placeholder Outfit"
-race = ExtResource("2")
-vocation = ExtResource("3")
-archetypes = Array[ExtResource("5")]([ExtResource("4")])
-tree = ExtResource("6")
+race = ExtResource("e2")
+affinities = Array[StringName]([&"fire", &"dark"])
+base = SubResource("s1")
+identity_passive = ExtResource("e4")
+identity_actions = Array[ExtResource("e5")]([ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9")])

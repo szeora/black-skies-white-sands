@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "One-Two"
+rules = "Deals {damage} damage plus {driver}, twice."
+form = 0
+cost = 1
+attribute = 0
+harm = 2
+might = 0.5
+strikes = 2

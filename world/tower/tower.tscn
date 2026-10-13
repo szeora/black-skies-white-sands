@@ -117,37 +117,37 @@ unique_name_in_owner = true
 [node name="Humans" type="Marker3D" parent="Gatherings"]
 position = Vector3(-8.57, 29.2, 4.95)
 script = ExtResource("15_gathering")
-members = Array[StringName]([&"aeron", &"elinor", &"gwendolyn", &"idris"])
+members = Array[StringName]([&"aeron", &"gwendolyn"])
 
-[node name="Twins" type="Marker3D" parent="Gatherings"]
+[node name="Revenants" type="Marker3D" parent="Gatherings"]
 position = Vector3(14.29, 41.2, 8.25)
 script = ExtResource("15_gathering")
-members = Array[StringName]([&"illyas", &"illyana"])
+members = Array[StringName]([&"amphelise", &"etheldred"])
 
 [node name="Faeries" type="Marker3D" parent="Gatherings"]
 position = Vector3(4.95, 41.2, -8.57)
 script = ExtResource("15_gathering")
-members = Array[StringName]([&"sharona", &"belanor"])
+members = Array[StringName]([&"sharona", &"illyas"])
 
 [node name="Council" type="Marker3D" parent="Gatherings"]
 position = Vector3(4.4, 53.2, 7.62)
 script = ExtResource("15_gathering")
-members = Array[StringName]([&"danteros", &"velyar", &"ur", &"veyrath"])
+members = Array[StringName]([&"danteros", &"lunarica", &"velyar", &"amora"])
 
 [node name="Circle" type="Marker3D" parent="Gatherings"]
 position = Vector3(-3.39, 65.2, -9.31)
 script = ExtResource("15_gathering")
-members = Array[StringName]([&"wyn", &"nyrun", &"jareva"])
+members = Array[StringName]([&"eldryn", &"nyrun", &"ur"])
 
 [node name="Company" type="Marker3D" parent="Gatherings"]
 position = Vector3(9.75, 77.2, -1.72)
 script = ExtResource("15_gathering")
-members = Array[StringName]([&"vedomar", &"eldryn", &"dorn", &"pandemonica"])
+members = Array[StringName]([&"dorn", &"ozydias", &"neserettia"])
 
 [node name="Band" type="Marker3D" parent="Gatherings"]
 position = Vector3(-9.31, 101.2, -3.39)
 script = ExtResource("15_gathering")
-members = Array[StringName]([&"mora", &"naeve", &"astraros", &"bren"])
+members = Array[StringName]([&"mitros", &"melodia", &"astraros", &"qinoa"])
 
 [node name="Moonwatch" type="Marker3D" parent="Gatherings"]
 position = Vector3(-16.54, 137.2, -6.02)

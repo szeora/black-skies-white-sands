@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DancePassive" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/kinds/dance_passive.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/conditions/dance.tres" id="e2"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Unbroken Dance"
+blurb = "Every Strike you land adds a step to the Dance, up to 3, and each step makes your Strikes deal a quarter more. A turn without a Strike ends the Dance."
+dance = ExtResource("e2")
+steps_most = 3

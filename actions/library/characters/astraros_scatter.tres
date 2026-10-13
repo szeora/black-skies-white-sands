@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Scatter"
+rules = "Strikes every enemy: deals {damage} damage plus {driver}."
+target = 1
+form = 0
+cost = 1
+attribute = 1
+harm = 2
+might = 0.5

@@ -20,15 +20,16 @@ psyche = 1
 
 [resource]
 script = ExtResource("1")
+guard = 1
 display_name = "Husk"
 blurb = "Placeholder: a hollow thing that bites and bleeds its prey."
 tint = Color(0.72, 0.3, 0.32, 1)
 portrait = ExtResource("2")
-life = 48
-power = 3
+life = 64
+power = 4
 essence = 2
 scores = SubResource("Sub_1")
-poise = 2
+poise = 3
 resists = Array[StringName]([&"poison"])
 weak_to = Array[StringName]([&"fire"])
 actions = Array[ExtResource("7")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])

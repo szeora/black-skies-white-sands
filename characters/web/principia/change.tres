@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/web/principium.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+key = &"change"
+display_name = "Change"
+olrun = "Alma"
+blurb = "Nothing stays as it was: variety rewarded, and becoming something else."
+lead = 1
+second = 0
+place = 1
+tint = Color(0.46, 0.66, 1.0, 1)

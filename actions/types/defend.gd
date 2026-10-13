@@ -3,7 +3,7 @@ extends Action
 
 # What everyone may do with their turn instead of an Action of their own (SOURCE.md, The turn):
 # it costs nothing, is never empowered, and restores a barrier of Guard and a Power, each only as
-# far as its whole.
+# far as its whole, and the Essence the user's passives add to it (Still Water).
 
 # =================================================================================================
 # ELEMENTS
@@ -41,4 +41,6 @@ func resolve(order: Order, _battle: Battle) -> Outcome:
 		made.flows.append(PoolChange.restore(actor, Vitals.Pool.GUARD, guard_gain))
 	if power_gain > 0 and actor.power < actor.vitals().power:
 		made.flows.append(PoolChange.restore(actor, Vitals.Pool.POWER, power_gain))
+	if actor.defend_essence() > 0 and actor.essence < actor.vitals().essence:
+		made.flows.append(PoolChange.restore(actor, Vitals.Pool.ESSENCE, actor.defend_essence()))
 	return made

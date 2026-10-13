@@ -7,13 +7,15 @@ extends Control
 # the pause menu steps it in and out through `open_panel()` and `close_panel()`. A page that
 # `keeps_panel` shows its panel all the while it is up, following whatever the left side has in
 # focus, so it covers the right side even with the keys still on the left. Any other page covers
-# the screen whole and pauses it (Map, System).
+# the screen whole and pauses it (Map, System). A page may ask for another to open in its place
+# (`page_wanted`: the Party page opening the web of principia for whoever it shows).
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 signal panel_wanted(open: bool)
+signal page_wanted(key: StringName)
 
 # -------------------------------------------------------------------------------------------------
 

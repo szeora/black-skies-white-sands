@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="e2"]
+[ext_resource type="Resource" path="res://battle/elements/blood.tres" id="e3"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+element = ExtResource("e3")
+stacks = 1
+
+[resource]
+script = ExtResource("e1")
+display_name = "Reaping"
+rules = "Deals {damage} damage plus {driver} to the enemy and to those beside it, laying {laid} on each."
+form = 0
+cost = 2
+attribute = 0
+harm = 4
+might = 1.0
+splash = 1.0
+splash_lays = true
+doses = Array[ExtResource("e2")]([SubResource("s1")])

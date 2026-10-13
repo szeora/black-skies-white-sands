@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/web/principium.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+key = &"revocation"
+display_name = "Revocation"
+olrun = "Helmorá"
+blurb = "What was given can be taken back: enemy Actions struck out, boons stripped, Power denied, damage refused."
+lead = 0
+second = 3
+place = 8
+tint = Color(1.0, 0.84, 0.46, 1)

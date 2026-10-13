@@ -1,21 +1,33 @@
 [gd_resource type="Resource" script_class="Character" format=3]
 
-[ext_resource type="Script" path="res://characters/character.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/textures/portraits/illyas_portrait.png" id="2"]
-[ext_resource type="Resource" path="res://characters/races/faerie.tres" id="3"]
-[ext_resource type="Resource" path="res://characters/vocations/rogue.tres" id="4"]
-[ext_resource type="Resource" path="res://characters/archetypes/trickster.tres" id="5"]
-[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="6"]
-[ext_resource type="Resource" path="res://characters/traits/companion.tres" id="7"]
+[ext_resource type="Script" path="res://characters/character.gd" id="e1"]
+[ext_resource type="Texture2D" path="res://assets/textures/portraits/illyas_portrait.png" id="e2"]
+[ext_resource type="Resource" path="res://characters/races/faerie.tres" id="e3"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="e4"]
+[ext_resource type="Resource" path="res://characters/passives/identity/illyas.tres" id="e5"]
+[ext_resource type="Script" path="res://actions/action.gd" id="e6"]
+[ext_resource type="Resource" path="res://actions/library/characters/illyas_feint_step.tres" id="e7"]
+[ext_resource type="Resource" path="res://actions/library/characters/illyas_twin_cut.tres" id="e8"]
+[ext_resource type="Resource" path="res://actions/library/characters/illyas_ember_wheel.tres" id="e9"]
+[ext_resource type="Resource" path="res://actions/library/characters/illyas_finale.tres" id="e10"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e4")
+strength = 4
+dexterity = 6
+intellect = 3
+psyche = 3
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("e1")
 id = &"illyas"
 display_name = "Illyas"
-portrait = ExtResource("2")
+story = "A faerie blade-dancer who never stops moving, each cut quicker than the last."
+portrait = ExtResource("e2")
 gender = 1
 outfit = "Placeholder Outfit"
-race = ExtResource("3")
-vocation = ExtResource("4")
-archetypes = Array[ExtResource("6")]([ExtResource("5")])
-tree = ExtResource("7")
+race = ExtResource("e3")
+affinities = Array[StringName]([&"fire", &"air"])
+base = SubResource("s1")
+identity_passive = ExtResource("e5")
+identity_actions = Array[ExtResource("e6")]([ExtResource("e7"), ExtResource("e8"), ExtResource("e9"), ExtResource("e10")])

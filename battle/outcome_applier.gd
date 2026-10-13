@@ -6,9 +6,8 @@ extends RefCounted
 # move, its element stacks are laid, its Conditions and its changes to what an archetype keeps
 # land; a blow a barrier took its share of spends that barrier (Outcome.strike());
 # a stack of an element a Nightmare is weak to wears a point of its poise, and a burst of
-# one as many points as the stacks it burst (GAME.md, Break), a blow wears what its action says,
-# and the last point Breaks it, which, when the action says so, gives the striker back what it
-# paid. The runner applies an outcome with it and then shows and answers what it says happened
+# one as many points as the stacks it burst (SOURCE.md, Break), a blow wears what its action
+# says, and the last point Breaks it. The runner applies an outcome with it and then shows and answers what it says happened
 # (AppliedOutcome); the planner plays its declared turns out with it on a quiet field
 # (Tactics.suppose()), so a play-out never drifts from what really happens. It touches no view
 # and emits nothing. The party's bag (an item spent) and the turn order (a unit hastened) are the
@@ -29,19 +28,17 @@ static func apply(outcome: Outcome, rolls: RandomNumberGenerator) -> AppliedOutc
 			blow.roll(rolls)
 		if blow.barred:
 			blow.target.spend_guard()
+		_note_blow(blow)
 		blow.target.wound(blow.amount)
 		if not blow.target.alive():
 			blow.target.fell_to = blow.attribute
-		var paid: int = 0
-		if _wear_poise(blow.target, _blow_wear(blow), applied):
-			paid = _refund(blow, outcome.cost)
+		_wear_poise(blow.target, _blow_wear(blow), applied)
 		applied.blows.append(blow)
-		applied.refunds.append(paid)
 		applied.touched.append(blow.target)
 	for flow: PoolChange in outcome.flows:
 		if not flow.unit.alive():
 			continue
-		flow.unit.flow(flow.pool, flow.amount)
+		flow.unit.flow(flow.pool, flow.amount, flow.beyond)
 		if not flow.unit.alive():
 			flow.unit.fell_to = flow.attribute
 		applied.flows.append(flow)
@@ -49,7 +46,7 @@ static func apply(outcome: Outcome, rolls: RandomNumberGenerator) -> AppliedOutc
 	for dose: ElementChange in outcome.doses:
 		if not dose.unit.alive():
 			continue
-		dose.unit.add_stacks(dose.key, dose.amount)
+		dose.unit.add_stacks(dose.key, dose.amount, dose.layer)
 		applied.doses.append(dose)
 		if dose.unit.weak_to(dose.key):
 			_wear_poise(dose.unit, dose.burst if dose.burst > 0 else maxi(dose.amount, 0),
@@ -68,6 +65,23 @@ static func apply(outcome: Outcome, rolls: RandomNumberGenerator) -> AppliedOutc
 # OPERATIONS
 # =================================================================================================
 
+# What a blow landing leaves on whoever it lands on, beyond its damage: a guardian's guard spent
+# by the blow it took in another's place, a ready guard spent by the blow it parried, and, from
+# an enemy, the count of blows taken since the bearer's last turn and who struck them this round.
+static func _note_blow(blow: Hit) -> void:
+	var mark: Entity = blow.target
+	for worn: Condition in mark.worn():
+		if (blow.instead_of != null and worn.covers) or (blow.parried and worn.parry_share > 0.0):
+			mark.lift(worn)
+	if blow.parried:
+		mark.parried += 1
+	if blow.source == null or not blow.source.hostile(mark):
+		return
+	mark.blows_taken += 1
+	if not mark.struck_by.has(blow.source):
+		mark.struck_by.append(blow.source)
+	pass
+
 # How much poise one landed blow costs: what its action wears outright, one for a critical, and one
 # for a blow heavy enough on its own.
 static func _blow_wear(blow: Hit) -> int:
@@ -78,7 +92,7 @@ static func _blow_wear(blow: Hit) -> int:
 		wear += 1
 	return wear
 
-# Wears a Nightmare's poise (GAME.md, Break), noting it, and says whether that Broke it. With none
+# Wears a Nightmare's poise (SOURCE.md, Break), noting it, and says whether that Broke it. With none
 # left it is Broken: it loses its next turn and takes half again the damage until then, and the
 # cycle makes its poise whole after.
 static func _wear_poise(mark: Entity, wear: int, applied: AppliedOutcome) -> bool:
@@ -93,14 +107,3 @@ static func _wear_poise(mark: Entity, wear: int, applied: AppliedOutcome) -> boo
 	mark.adorn(broken, broken.turns)
 	applied.broken.append(mark)
 	return true
-
-# Gives a blow's striker back the Power its action was paid with, when the action says a Break does
-# (Sunder): what was paid, after any discount, and nothing for an action given free. Returns what
-# it gave back.
-static func _refund(blow: Hit, paid: int) -> int:
-	var action: Ability = blow.action as Ability
-	if action == null or not action.break_refund or blow.source == null or not blow.source.alive() \
-			or paid <= 0:
-		return 0
-	blow.source.refund(paid)
-	return paid

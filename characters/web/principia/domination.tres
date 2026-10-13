@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/web/principium.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+key = &"domination"
+display_name = "Domination"
+olrun = "Lugalách"
+blurb = "The strong rule the weak: heavy blows, Breaking, cowing the weaker, a tamed beast."
+lead = 0
+second = 2
+place = 3
+tint = Color(1.0, 0.56, 0.6, 1)

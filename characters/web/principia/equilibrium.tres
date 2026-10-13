@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/web/principium.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+key = &"equilibrium"
+display_name = "Equilibrium"
+olrun = "Nír"
+blurb = "Every gain is paid for: trades between one's own pools, and evening the scales with the enemy."
+lead = 2
+second = 1
+place = 6
+tint = Color(0.92, 0.42, 0.46, 1)

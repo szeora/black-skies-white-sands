@@ -1,13 +1,11 @@
 [gd_resource type="Resource" script_class="Race" format=3]
 
-[ext_resource type="Script" path="res://characters/races/race.gd" id="1"]
-[ext_resource type="Script" path="res://characters/passives/passive.gd" id="2"]
-[ext_resource type="Resource" path="res://characters/passives/adaptable.tres" id="p1"]
-[ext_resource type="Resource" path="res://characters/passives/resourceful.tres" id="p2"]
+[ext_resource type="Script" path="res://characters/races/race.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/web/principia/change.tres" id="e2"]
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("e1")
 display_name = "Human"
-blurb = "An intelligent being of the world, inhabiting it since its origin, able to adapt to any environment."
+blurb = "An intelligent being, inhabiting the world since its origin, able to adapt to any environment."
 tint = Color(0.42, 0.6, 1, 1)
-passives = Array[ExtResource("2")]([ExtResource("p1"), ExtResource("p2")])
+principium = ExtResource("e2")

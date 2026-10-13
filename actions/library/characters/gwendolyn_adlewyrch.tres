@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+display_name = "Adlewyrch"
+rules = "Every other enemy takes a copy of the stacks this enemy carries, and of its harmful Conditions."
+form = 1
+cost = 2
+attribute = 2
+harm = 0
+might = 0.0
+copies_stacks = true
+copies_harms = true
+
+[resource]
+script = ExtResource("e1")
+display_name = "Adlewyrch"
+rules = "Every other enemy takes a copy of the stacks this enemy carries."
+form = 1
+cost = 2
+attribute = 2
+harm = 0
+might = 0.0
+copies_stacks = true
+empowered = SubResource("s1")

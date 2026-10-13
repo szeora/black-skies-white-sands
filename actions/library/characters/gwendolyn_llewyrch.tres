@@ -1,29 +1,26 @@
 [gd_resource type="Resource" script_class="Ability" format=3]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
 
-[sub_resource type="Resource" id="Empowered"]
-script = ExtResource("1")
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
 display_name = "Llewyrch"
-blurb = "Placeholder numbers."
-target = 0
-cost = 1
+rules = "Deals {damage} damage plus {driver} as Light, and lays 2 of whichever element was laid last this round."
+form = 0
+cost = 0
 attribute = 2
-rules = "Deals {damage} damage plus {driver} and lays 2 stacks of whichever element was laid last this turn."
-harm = 3
-might = 0.5
+harm = 4
+might = 1.0
 echoes = 2
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("e1")
 display_name = "Llewyrch"
-blurb = "Placeholder numbers."
-target = 0
-cost = 1
+rules = "Deals {damage} damage plus {driver} as Light, and lays 1 of whichever element was laid last this round."
+form = 0
+cost = 0
 attribute = 2
-rules = "Deals {damage} damage plus {driver} and lays 1 stack of whichever element was laid last this turn."
-harm = 3
-might = 0.5
+harm = 4
+might = 1.0
 echoes = 1
-empowered = SubResource("Empowered")
-empower_cost = 1
+empowered = SubResource("s1")

@@ -10,6 +10,7 @@ var pool: Vitals.Pool = Vitals.Pool.LIFE
 var amount: int = 0
 var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
 var note: String = ""
+var beyond: bool = false
 
 # =================================================================================================
 # METHODS
@@ -31,6 +32,12 @@ static func restore(whom: Entity, which: Vitals.Pool, much: int, why: String = "
 	made.pool = which
 	made.amount = absi(much)
 	made.note = why
+	return made
+
+# Barriers of Guard gained, standing even above the whole (a Ward's).
+static func shield(whom: Entity, much: int, why: String = "") -> PoolChange:
+	var made: PoolChange = PoolChange.restore(whom, Vitals.Pool.GUARD, much, why)
+	made.beyond = true
 	return made
 
 # -------------------------------------------------------------------------------------------------

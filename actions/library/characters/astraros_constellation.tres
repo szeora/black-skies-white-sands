@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Constellation"
+rules = "Deals {damage} damage plus {driver}, once for every enemy standing."
+form = 0
+cost = 2
+attribute = 1
+harm = 2
+might = 0.5
+per_enemy = true

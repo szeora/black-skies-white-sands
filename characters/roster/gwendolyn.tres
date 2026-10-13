@@ -1,36 +1,41 @@
 [gd_resource type="Resource" script_class="Character" format=3]
 
-[ext_resource type="Script" path="res://characters/character.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/textures/portraits/gwendolyn_portrait.png" id="2"]
-[ext_resource type="Resource" path="res://characters/races/human.tres" id="3"]
-[ext_resource type="Resource" path="res://characters/vocations/cleric.tres" id="4"]
-[ext_resource type="Resource" path="res://characters/archetypes/arcanist.tres" id="5"]
-[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="6"]
-[ext_resource type="Resource" path="res://characters/traits/companion.tres" id="7"]
+[ext_resource type="Script" path="res://characters/character.gd" id="e1"]
+[ext_resource type="Texture2D" path="res://assets/textures/portraits/gwendolyn_portrait.png" id="e2"]
+[ext_resource type="Resource" path="res://characters/races/human.tres" id="e3"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="e4"]
+[ext_resource type="Resource" path="res://characters/passives/identity/gwendolyn.tres" id="e5"]
+[ext_resource type="Script" path="res://actions/action.gd" id="e6"]
+[ext_resource type="Resource" path="res://actions/library/characters/gwendolyn_llewyrch.tres" id="e7"]
+[ext_resource type="Resource" path="res://actions/library/characters/gwendolyn_adlewyrch.tres" id="e8"]
+[ext_resource type="Resource" path="res://actions/library/characters/gwendolyn_cysgodion.tres" id="e9"]
+[ext_resource type="Resource" path="res://actions/library/characters/gwendolyn_drych.tres" id="e10"]
+[ext_resource type="Script" path="res://items/item.gd" id="e11"]
+[ext_resource type="Resource" path="res://items/library/beloved_nightsbane.tres" id="e12"]
 
-[ext_resource type="Resource" path="res://items/library/beloved_nightsbane.tres" id="ring_article"]
-[ext_resource type="Script" path="res://items/item.gd" id="item_script"]
-[ext_resource type="Resource" path="res://actions/library/characters/gwendolyn_llewyrch.tres" id="own_1"]
-[ext_resource type="Resource" path="res://actions/library/characters/gwendolyn_cysgodion.tres" id="own_2"]
-[ext_resource type="Resource" path="res://actions/library/characters/gwendolyn_drych.tres" id="own_3"]
-[ext_resource type="Script" path="res://actions/action.gd" id="action_script"]
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e4")
+strength = 5
+dexterity = 2
+intellect = 5
+psyche = 4
 
-[sub_resource type="Resource" id="Sub_ring"]
-script = ExtResource("item_script")
-article = ExtResource("ring_article")
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e11")
+article = ExtResource("e12")
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("e1")
 id = &"gwendolyn"
 display_name = "Gwendolyn"
 cognomen = "Mirror Maiden"
 story = "Gwendolyn is one of the maidens of the Mirror Tower, a circle of wizards located in the depths of the night to fend off the evils of darkness. She was sent to the wastes by the Mirror Witch, the head of the circle, to search for the Dreamer. She has a mission to enact under the witch's command, but soon comes to find she has a will of her own, as well."
-portrait = ExtResource("2")
+portrait = ExtResource("e2")
 gender = 0
 outfit = "Placeholder Outfit"
-race = ExtResource("3")
-vocation = ExtResource("4")
-archetypes = Array[ExtResource("6")]([ExtResource("5")])
-tree = ExtResource("7")
-rings = Array[ExtResource("item_script")]([SubResource("Sub_ring")])
-signature = Array[ExtResource("action_script")]([ExtResource("own_1"), ExtResource("own_2"), ExtResource("own_3")])
+race = ExtResource("e3")
+affinities = Array[StringName]([&"light", &"water"])
+base = SubResource("s1")
+identity_passive = ExtResource("e5")
+identity_actions = Array[ExtResource("e6")]([ExtResource("e7"), ExtResource("e8"), ExtResource("e9"), ExtResource("e10")])
+rings = Array[ExtResource("e11")]([SubResource("s2")])

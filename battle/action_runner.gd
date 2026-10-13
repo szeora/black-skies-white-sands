@@ -66,18 +66,20 @@ var _battle: Battle = null
 var _rolls: RandomNumberGenerator = null
 var _stack: Array[ActionJob] = []
 var _round_orders: Array[Order] = []
+var _last_of: Dictionary[Entity, Action] = {}
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Binds the runner to a battle and its seeded RNG, and forgets with every turn which element was
-# laid last and with every round what was done in it.
+# Binds the runner to a battle and its seeded RNG, and forgets with every round which element was
+# laid last and what was done in it.
 func setup(battle: Battle) -> void:
 	_battle = battle
 	_rolls = battle.rolls
-	battle.cycle.turn_opened.connect(func(_unit: Entity) -> void: last_laid = &"")
-	battle.cycle.round_opened.connect(func(_number: int) -> void: _round_orders.clear())
+	battle.cycle.round_opened.connect(func(_number: int) -> void:
+			last_laid = &""
+			_round_orders.clear())
 	pass
 
 # -------------------------------------------------------------------------------------------------
@@ -92,6 +94,8 @@ func push(outcome: Outcome) -> void:
 		order.actor.spend(outcome.cost, outcome.essence)
 		order.actor.acted(order)
 		_round_orders.append(order)
+		if ActionRunner._repeatable(order.listed()):
+			_last_of[order.actor] = order.listed()
 		if order.actor == _battle.cycle.current:
 			_battle.cycle.note_taken()
 	var job: ActionJob = ActionJob.of(outcome)
@@ -101,16 +105,25 @@ func push(outcome: Outcome) -> void:
 	pass
 
 # The last Action anyone on a unit's side but the unit itself took this round, as it was listed
-# (an empowered one as the Action it came from), leaving out items and anything that itself
-# repeats another; null when nobody has acted.
+# (an empowered one as the Action it came from), leaving out items, Defend and anything that
+# itself repeats another; null when nobody has acted.
 func last_action_beside(unit: Entity) -> Action:
 	for index: int in range(_round_orders.size() - 1, -1, -1):
 		var order: Order = _round_orders[index]
 		var action: Action = order.listed()
 		if order.actor != unit and is_instance_valid(order.actor) \
-				and not order.actor.hostile(unit) and not action is Use and not action is Echo:
+				and not order.actor.hostile(unit) and ActionRunner._repeatable(action):
 			return action
 	return null
+
+# The last Action a unit itself took this fight, as listed, leaving out what last_action_beside()
+# leaves out; null when it has taken none.
+func last_action_of(unit: Entity) -> Action:
+	return _last_of.get(unit, null)
+
+# Whether an Action may be repeated: not an item, not Defend, not a repeat itself.
+static func _repeatable(action: Action) -> bool:
+	return action != null and not action is Use and not action is Defend and not action is Echo
 
 # Queues a free reaction, which costs nothing and is dropped if it would do nothing.
 func react(outcome: Outcome) -> void:
@@ -389,7 +402,7 @@ func _follow(outcome: Outcome) -> void:
 
 # Applies a job's outcome (OutcomeApplier, the one place the field changes, shared with the
 # planner), then shows and answers what it did: the poise worn and who was Broken, each blow
-# struck and the Power a Break gave back, the pools moved and the stacks laid, the intents a
+# struck, the pools moved and the stacks laid, the intents a
 # Condition draws; it spends an item from the bag, cuts a hastened unit into the turn order, gives
 # the acting character their follow-up when the Action they gave burst an element or Broke a
 # Nightmare, and puts down whoever fell. Says whether anyone fell.
@@ -403,10 +416,7 @@ func _apply(job: ActionJob) -> bool:
 	for mark: Entity in applied.broken:
 		mark.view.show_popup(tr("BROKEN"), BREAK_TINT)
 		broke.emit(mark)
-	for index: int in range(applied.blows.size()):
-		var blow: Hit = applied.blows[index]
-		if applied.refunds[index] > 0:
-			blow.source.view.show_popup(tr("POWER +%d") % applied.refunds[index], BREAK_TINT)
+	for blow: Hit in applied.blows:
 		struck.emit(blow)
 		_answer(blow)
 	for flow: PoolChange in applied.flows:
@@ -415,6 +425,9 @@ func _apply(job: ActionJob) -> bool:
 		if dose.amount > 0 or dose.burst > 0:
 			last_laid = dose.key
 		dosed.emit(dose)
+		if dose.amount > 0 and dose.unit.alive():
+			for one: Rule in dose.unit.rules():
+				react(one.on_dosed(dose.unit, dose, _battle))
 	for charm: ConditionChange in applied.charms:
 		if not charm.lifted and charm.condition.draws:
 			_battle.draw_intents(charm.unit)
@@ -429,6 +442,13 @@ func _apply(job: ActionJob) -> bool:
 			continue
 		_fell(unit)
 		mourned = true
+		for bearer: Entity in _battle.units():
+			for one: Rule in bearer.rules():
+				react(one.on_felled(bearer, unit, _battle))
+	var actor: Entity = outcome.order.actor if outcome.order != null else null
+	if job.given and actor != null and is_instance_valid(actor) and actor.alive():
+		for one: Rule in actor.rules():
+			react(one.on_acted(actor, outcome, _battle))
 	return mourned
 
 # Whether an Action given earns its user the turn's follow-up (SOURCE.md, The turn): a character's,
@@ -444,15 +464,26 @@ func _earns(outcome: Outcome, applied: AppliedOutcome) -> bool:
 			return true
 	return false
 
-# What a landed blow sets off: what the target's rules answer it with (whoever marked it, a
-# Leshy's thorns), and, when it put the target down, what its action says follows.
+# What a landed blow sets off: what the target's rules answer it with (an answer in kind, thorns,
+# a parry's riposte), what the striker's rules make of a critical hit, and, when it put an enemy
+# down, what the striker's rules and its action make of that.
 func _answer(blow: Hit) -> void:
-	if blow.amount <= 0:
+	var source: Entity = blow.source if blow.source != null and is_instance_valid(blow.source) \
+			else null
+	if blow.amount > 0:
+		for one: Rule in blow.target.rules():
+			react(one.on_struck(blow.target, blow, _battle))
+	if source == null:
 		return
-	for one: Rule in blow.target.rules():
-		react(one.on_struck(blow.target, blow, _battle))
-	if blow.source != null and not blow.reflex and not blow.target.alive() and blow.action != null:
-		react(blow.action.on_felled(blow.source, blow, _battle))
+	if blow.critical:
+		for one: Rule in source.rules():
+			react(one.on_critical(source, blow, _battle))
+	if blow.target.alive() or blow.target.down or not source.hostile(blow.target):
+		return
+	for one: Rule in source.rules():
+		react(one.on_vanquish(source, blow, _battle))
+	if not blow.reflex and blow.action != null:
+		react(blow.action.on_felled(source, blow, _battle))
 	pass
 
 # Takes a spent item out of the party's bag.

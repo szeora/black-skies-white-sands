@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="StaticPassive" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/kinds/static_passive.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/conditions/static.tres" id="e2"]
+[ext_resource type="Resource" path="res://battle/elements/bolt.tres" id="e3"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Static"
+blurb = "Each of your Actions but a Strike builds 1 Static, up to 3. A Strike spends it all, laying 1 Bolt for each."
+static_charge = ExtResource("e2")
+element = ExtResource("e3")
+most = 3

@@ -95,9 +95,9 @@ func party_level() -> int:
 func toward() -> int:
 	return SaveData.toward_for(experience)
 
-# The level a sum of experience buys, capped by Character.LEVEL_CAP.
+# The level a sum of experience buys, from 0, capped by Character.LEVEL_CAP.
 static func level_for(points: int) -> int:
-	var rank: int = 1
+	var rank: int = 0
 	var spent: int = 0
 	while rank < Character.LEVEL_CAP:
 		var need: int = SaveData.step_after(rank)
@@ -110,13 +110,13 @@ static func level_for(points: int) -> int:
 # The experience a sum holds past the level it buys, counting toward the next.
 static func toward_for(points: int) -> int:
 	var spent: int = 0
-	for rank: int in range(1, SaveData.level_for(points)):
+	for rank: int in range(0, SaveData.level_for(points)):
 		spent += SaveData.step_after(rank)
 	return points - spent
 
-# The experience it takes to go from one level to the next.
+# The experience it takes to go from one level to the next: a step more for every level.
 static func step_after(level: int) -> int:
-	return LEVEL_STEP * level
+	return LEVEL_STEP * (level + 1)
 
 # How many level-ups this Character still owes against the party level.
 func pending(one: Character) -> int:
@@ -172,7 +172,7 @@ func recruit(one: Character) -> bool:
 		return false
 	var joined: Character = one.copied()
 	joined.in_party = party().size() < PARTY_SIZE
-	joined.level = 1
+	joined.level = 0
 	roster.append(joined)
 	party_changed.emit()
 	return true

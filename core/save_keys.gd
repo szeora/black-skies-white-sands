@@ -3,7 +3,7 @@ extends RefCounted
 
 # The keys a save names the game's authored resources by, rather than their paths, so a save never
 # holds where a file lies: a resource's key is its file's name without the extension (the names
-# the rest of the game already uses for the archetypes, the classes and the races), looked up in
+# the rest of the game already uses for the races, the items and the portraits), looked up in
 # the folder its kind lives in (FOLDERS, one a Kind). Moving a kind's folder is one line here, and
 # every save still loads; renaming a file renames its key, and a save naming a key no longer found
 # drops what it named, as a missing path did.
@@ -12,13 +12,11 @@ extends RefCounted
 # ELEMENTS
 # =================================================================================================
 
-enum Kind { ARCHETYPE, VOCATION, RACE, ARTICLE, PORTRAIT }
+enum Kind { RACE, ARTICLE, PORTRAIT }
 
 # -------------------------------------------------------------------------------------------------
 
 const FOLDERS: Array[String] = [
-	"res://characters/archetypes",
-	"res://characters/vocations",
 	"res://characters/races",
 	"res://items/library",
 	"res://assets/textures/portraits",

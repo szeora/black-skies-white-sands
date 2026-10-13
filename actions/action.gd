@@ -16,18 +16,21 @@ extends Resource
 # =================================================================================================
 
 enum Target { FOE, FOES, ALLY, ALLIES, SELF }
+enum Form { STRIKE, HEX, WARD, AID, CALL, SHIFT }
 enum Pose { AUTO, STRIKE, CAST }
 enum Delivery { AUTO, MELEE, RANGED, IN_PLACE }
 
 # -------------------------------------------------------------------------------------------------
 
 const EMPOWER_SCALE: float = 1.5
+const FORMS: Array[String] = ["Strike", "Hex", "Ward", "Aid", "Call", "Shift"]
 
 # -------------------------------------------------------------------------------------------------
 
 @export var display_name: String = ""
 @export_multiline var blurb: String = ""
 @export var target: Target = Target.FOE
+@export var form: Form = Form.STRIKE
 @export var cost: int = 1
 @export var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
 @export var pose: Pose = Pose.AUTO
@@ -42,6 +45,11 @@ const EMPOWER_SCALE: float = 1.5
 # some may pay in Life, Entity.essence_reach()).
 func affordable(actor: Entity, essence: int = 0) -> bool:
 	return actor.power >= price(actor) and actor.essence_reach() >= essence
+
+# What this fundamentally is (SOURCE.md, the six forms), which Traits find Actions by; what
+# stands in for another Action (a repeat) takes that one's form.
+func form_of(_actor: Entity) -> Form:
+	return form
 
 # Whether this aims at a whole side rather than at one unit.
 func sweeping() -> bool:
@@ -77,8 +85,8 @@ func orders(actor: Entity, battle: Battle, empower: bool = false) -> Array[Order
 	var found: Array[Order] = []
 	if not empowerable() or not actor.may_empower() or actor.essence_reach() < essence_cost():
 		return found
-	var form: Action = empowered if empowered != null else self
-	for one: Order in form.targets(actor, battle):
+	var strong_form: Action = empowered if empowered != null else self
+	for one: Order in strong_form.targets(actor, battle):
 		found.append(one.empowered_from(self, essence_cost()))
 	return found
 
@@ -102,14 +110,16 @@ func aim_text() -> String:
 			return tr("Yourself")
 	return tr("One enemy")
 
-# The full result of an order: the action's own work, the Essence an empowered order spends, and
-# what the levels the actor wears take for acting: Spark burns them, Vampirism heals them a share
-# of the damage they deal.
+# The full result of an order: the action's own work, bent by what the actor carries and wears
+# (Rule.shape_outcome()), the Essence an empowered order spends, and what the levels the actor
+# wears take for acting: Spark burns them, Vampirism heals them a share of the damage they deal.
 func outcome(order: Order, battle: Battle) -> Outcome:
 	var actor: Entity = order.actor
 	var made: Outcome = resolve(order, battle)
 	if not made.valid or actor == null:
 		return made
+	for one: Rule in actor.rules():
+		one.shape_outcome(actor, made, battle)
 	made.essence = 0 if order.free else order.essence
 	if actor.spark_toll() > 0:
 		made.flows.append(PoolChange.drain(actor, Vitals.Pool.LIFE, actor.spark_toll(),

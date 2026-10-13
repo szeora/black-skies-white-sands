@@ -12,7 +12,7 @@ extends Control
 # long for its room (a name the player typed); their cognomen right under it, smaller, every
 # cognomen one size at its own width (Roberto, October 2026: the names were too large, and a
 # cognomen set as wide as its name came out a different size with every name); the two standing on
-# the page's horizon, their race, class and archetypes as tags under it; and their base facts, set
+# the page's horizon, their race and the principium they start on as tags under it; and their base facts, set
 # as figures: their level as the page's one large numeral, and every attribute over the pool it
 # feeds, the two joined by a stroke of the colour they share.
 #
@@ -157,7 +157,7 @@ func _write_facts(waiting: int) -> void:
 	if not history:
 		return
 	var picks: PackedStringArray = []
-	for pick: Trait in _shown.traits:
+	for pick: WebTrait in TraitWeb.traits_of(_shown):
 		picks.append(tr(pick.display_name))
 	var hurts: PackedStringArray = []
 	for scar: Scar in _shown.scars:
@@ -196,16 +196,15 @@ func _score_column(kind: Attributes.Kind, score: int, pool: String) -> VBoxConta
 	column.add_child(_kicker(tr(FEEDS[kind])))
 	return column
 
-# The tags under the name: the shown Character's race, class and every archetype they follow.
+# The tags under the name: the shown Character's race, and the principium they start on (the
+# Dream for the Dreamer).
 func _build_tags() -> void:
 	Widgets.clear(tags)
 	var named: PackedStringArray = []
 	if _shown.race != null:
 		named.append(tr(_shown.race.display_name))
-	if _shown.vocation != null:
-		named.append(tr(_shown.vocation.display_name))
-	for path: Archetype in _shown.archetypes:
-		named.append(tr(path.display_name))
+	var home: Principium = _shown.principium()
+	named.append(tr(home.display_name) if home != null else tr("The Dream"))
 	for word: String in named:
 		var tag: Label = Widgets.text_in(word, &"Tagline")
 		tag.uppercase = true

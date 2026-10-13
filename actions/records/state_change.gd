@@ -1,17 +1,17 @@
 class_name StateChange
 extends RefCounted
 
-# A change to what an archetype's way of playing keeps on a combatant, which is neither a pool
-# nor a Condition (KITS.md: "a state is not a Condition"): a Druid changing shape, a Hunter
-# setting their companion on an enemy, a Summoner's creature called back or hurried on. Like
-# every record it is only written down by an action's outcome, and lands through the one function
-# the runner and the planner's play-out share.
+# A change to a combatant that is neither a pool nor a Condition: a character changing shape,
+# setting their beast on an enemy, a creature called back or a fallen ally raised, someone
+# hurried on to act at once or sent to the end of the next round, a glamour spent. Like every
+# record it is only written down by an action's outcome, and lands through the one function the
+# runner and the planner's play-out share.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-enum Kind { SHIFT, SIC, CALL, HASTEN }
+enum Kind { SHIFT, SIC, CALL, HASTEN, DELAY, GLAMOUR }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -59,6 +59,22 @@ static func hasten(summoner: Entity, creature: Entity, turns: int) -> StateChang
 	made.amount = turns
 	return made
 
+# Someone sent to act last in the next round.
+static func delay(by: Entity, whom: Entity) -> StateChange:
+	var made: StateChange = StateChange.new()
+	made.kind = Kind.DELAY
+	made.unit = by
+	made.target = whom
+	return made
+
+# A unit's glamour spent, an Action aimed at it having gone astray.
+static func spend_glamour(whom: Entity) -> StateChange:
+	var made: StateChange = StateChange.new()
+	made.kind = Kind.GLAMOUR
+	made.unit = whom
+	made.target = whom
+	return made
+
 # -------------------------------------------------------------------------------------------------
 
 # Lands this on the field. A creature hurried on changes nothing here: the runner hands that to
@@ -71,6 +87,10 @@ func land() -> void:
 			unit.set_prey(target, flag)
 		Kind.CALL:
 			target.revive(amount)
+		Kind.DELAY:
+			target.acts_last = true
+		Kind.GLAMOUR:
+			target.glamour_spent = true
 	pass
 
 # The preview text: who does what.
@@ -82,4 +102,8 @@ func line() -> String:
 			return tr("%s sets their companion on %s") % [unit.title(), target.title()]
 		Kind.CALL:
 			return tr("%s returns at %d Life") % [target.title(), amount]
+		Kind.DELAY:
+			return tr("%s acts last next round") % target.title()
+		Kind.GLAMOUR:
+			return tr("%s's glamour is spent") % target.title()
 	return tr("%s acts at once") % target.title()

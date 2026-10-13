@@ -8,18 +8,20 @@ extends MenuTab
 # night's chart and their constellation, their name, their tags and their facts as figures),
 # the key that opens their deck named at its foot. Pressing a portrait, or the card key (F,
 # Square), steps into the panel, which turns to their deck and pauses the game
-# (MenuTab.panel_wanted), the profile and its model stepping away: every passive, Action and
-# Skill they have, then their cards — race, class and archetypes (FlipCard), each turning over
-# to what it gives while the focus or the pointer is on it — their story, their outfit and
-# rings and their level-up, which then take the keys; back, or the card key again, returns to
-# the profile.
+# (MenuTab.panel_wanted), the profile and its model stepping away: every Passive, Action and
+# Trait they have, then their cards — their race and their Identity (FlipCard), each turning over
+# to what it gives while the focus or the pointer is on it — their story, their outfit and rings,
+# and their levels: a level the party has reached is taken here, two Trait points with it, and
+# the web of principia, where the points are spent, opens from here (`page_wanted`); these then
+# take the keys; back, or the card key again, returns to the profile.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 const EMPTY: String = "(empty)"
-const ABILITY_HEADS: Array[String] = ["Passives", "Actions", "Skills"]
+const ABILITY_HEADS: Array[String] = ["Passives", "Actions", "Traits"]
+const WEB_PAGE: StringName = &"web"
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
 const CELL_SIZE: Vector2 = Vector2(120.0, 104.0)
 const CELL_GAP: int = 6
@@ -50,9 +52,6 @@ var _save_data: SaveData = null
 var _shown: Character = null
 var _inspecting: bool = false
 var _pips: Dictionary[Character, Button] = {}
-var _raise: int = -1
-var _path: Archetype = null
-var _pick: Trait = null
 var _captions: Array[SideLabel] = []
 
 # =================================================================================================
@@ -145,7 +144,6 @@ func show_member(one: Character) -> void:
 	if one == null or one == _shown:
 		return
 	_shown = one
-	_forget_picks()
 	for other: Character in _pips:
 		_mark_shown(_pips[other], other == one)
 	_paint()
@@ -180,8 +178,8 @@ func inspecting() -> bool:
 func shown() -> Character:
 	return _shown
 
-# Every roster Character in the cells they are shown in: a row to each race, in CHARACTERS.md's
-# order, each ordered by class, whoever marches or not; anyone of another race after them.
+# Every roster Character in the cells they are shown in: a row to each race, in SOURCE.md's
+# order, whoever marches or not; anyone of another race after them.
 func cells(save_data: SaveData) -> Array[Character]:
 	var found: Array[Character] = []
 	for kin: Array[Character] in _by_race(save_data):
@@ -241,13 +239,6 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	_pips[one] = pip
 	pass
 
-# Drops whatever was picked toward a level-up.
-func _forget_picks() -> void:
-	_raise = -1
-	_path = null
-	_pick = null
-	pass
-
 # The roster but the Dreamer in rows of one race each (GameState.by_race()).
 func _by_race(save_data: SaveData) -> Array[Array]:
 	var others: Array[Character] = save_data.roster.duplicate()
@@ -287,32 +278,23 @@ func _reach_sheet(open: bool) -> void:
 	Widgets.prompt_row(hint, [PackedStringArray(["cancel", tr("returns to the profile")])])
 	pass
 
-# Lays out the shown Character's cards: their race, their class, and each archetype they follow.
+# Lays out the shown Character's cards: their race and their Identity.
 func _build_cards() -> void:
 	Widgets.clear(cards)
 	if _shown.race != null:
 		cards.add_child(_race_card(_shown.race))
-	if _shown.vocation != null:
-		cards.add_child(_class_card(_shown.vocation))
-	for path: Archetype in _shown.archetypes:
-		cards.add_child(_path_card(path))
+	cards.add_child(_card(tr("Identity Card"), tr(_shown.epithet()), null, _shown.tint(),
+			RulesText.of_identity(_shown)))
 	pass
 
-# A race's card: its two Passives.
+# A race's card: who its people are, and where on the web they start.
 func _race_card(race: Race) -> FlipCard:
+	var home: Principium = race.principium
+	var start: String = tr("Starts on the web at %s, the law of %s.") % [
+			tr(home.display_name), home.olrun] if home != null \
+			else tr("Starts on the web at the Dream, its centre.")
 	return _card(tr("Race Card"), tr(race.display_name), race.card_art, RACE_TINT,
-			RulesText.of_race(race))
-
-# A class's card: the attributes it adds and its two Skills.
-func _class_card(kind: Vocation) -> FlipCard:
-	return _card(tr("Class Card"), tr(kind.display_name), kind.card_art, kind.tint,
-			RulesText.of_class(kind))
-
-# An archetype's card: the attributes it adds, its Passive when it has one, and its Skill.
-func _path_card(path: Archetype) -> FlipCard:
-	var tint: Color = path.vocation.tint if path.vocation != null else RACE_TINT
-	return _card(tr("Archetype Card"), tr(path.display_name), path.card_art, tint,
-			RulesText.of_archetype(path))
+			"%s\n\n%s" % [tr(race.blurb), start])
 
 # One card, filled.
 func _card(kind: String, called: String, art: Texture2D, tint: Color, back: String) -> FlipCard:
@@ -320,11 +302,14 @@ func _card(kind: String, called: String, art: Texture2D, tint: Color, back: Stri
 	card.fill(kind, called, art, tint, back)
 	return card
 
-# Builds the head of the deck: every passive the shown Character has, then their Actions, then
-# their Skills, each under its heading and written out the way a card writes it.
+# Builds the head of the deck: every Passive the shown Character carries (their Identity's and
+# their Traits' that work), their Actions, then every Trait they took on the web, each under its
+# heading and written out the way a card writes it.
 func _build_abilities() -> void:
 	Widgets.clear(abilities)
-	var parts: Array[Array] = [_shown.passives(), _shown.actions(), _shown.skills()]
+	var held: Array[WebTrait] = TraitWeb.traits_of(_shown)
+	var parts: Array[Array] = [[_shown.identity_passive] if _shown.identity_passive != null
+			else [], _shown.actions(), held]
 	for index: int in range(parts.size()):
 		if parts[index].is_empty():
 			continue
@@ -338,87 +323,49 @@ func _build_abilities() -> void:
 			text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			text.theme_type_variation = &"CardText"
-			text.text = RulesText.passive(one as Passive) if one is Passive \
-					else RulesText.action(one as Action)
+			if one is Passive:
+				text.text = RulesText.passive(one as Passive)
+			elif one is WebTrait:
+				text.text = RulesText.web_trait(one as WebTrait, tr("Trait"))
+			else:
+				text.text = RulesText.action(one as Action)
 			abilities.add_child(text)
 	pass
 
-# Builds the level-up section: a point for one attribute, the trait on offer if the tree has
-# one, and at the fifth level any second archetype, then the button that takes the level.
+# Builds the levels section: the level the party has reached waiting to be taken, with the two
+# Trait points it brings, the points there are to spend, and the way into the web of principia.
 func _build_levels() -> void:
 	Widgets.clear(levels)
-	if _save_data.pending(_shown) <= 0 or _shown.level >= Character.LEVEL_CAP:
-		return
-	var next: int = _shown.level + 1
-	var gain: Label = Label.new()
-	gain.text = tr("%s reaches level %d: %d more Life, and a point into one attribute%s") % [
-			_shown.display_name, next, 10 + _shown.attributes().strength,
-			tr(", and a second Archetype") if _shown.second_path_due() else ""]
-	gain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	levels.add_child(gain)
-	var points: HBoxContainer = HBoxContainer.new()
-	points.add_theme_constant_override(&"separation", 8)
+	var owed: int = _save_data.pending(_shown)
+	if owed > 0 and _shown.level < Character.LEVEL_CAP:
+		var gain: Label = Label.new()
+		gain.text = tr("%s may take level %d: %d more Trait points to spend on the web.") % [
+				_shown.display_name, _shown.level + 1, Character.POINTS_A_LEVEL]
+		gain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		levels.add_child(gain)
+		var take: Button = Button.new()
+		take.custom_minimum_size = PICK_SIZE
+		take.focus_mode = Control.FOCUS_ALL
+		take.text = tr("Take Level %d") % (_shown.level + 1)
+		take.pressed.connect(_on_taken)
+		levels.add_child(take)
+	var points: Label = Widgets.text_in(tr_n("%d Trait point to spend", "%d Trait points to spend",
+			_shown.trait_points()) % _shown.trait_points(), &"Detail")
+	points.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	levels.add_child(points)
-	for kind: Attributes.Kind in Attributes.NAMES:
-		var pip: Button = _choice("+1 %s" % Attributes.NAMES[kind], int(kind) == _raise)
-		Widgets.dot_icon(pip, Attributes.TINTS[kind])
-		pip.pressed.connect(func() -> void:
-				_raise = int(kind)
-				_paint())
-		points.add_child(pip)
-	if _shown.second_path_due():
-		var paths: GridContainer = GridContainer.new()
-		paths.columns = 4
-		levels.add_child(paths)
-		for path: Archetype in GameState.archetypes(null):
-			if _shown.archetypes.has(path):
-				continue
-			var pip: Button = _choice(path.display_name, path == _path)
-			pip.tooltip_text = path.blurb
-			Widgets.dot_icon(pip, path.vocation.tint)
-			pip.pressed.connect(func() -> void:
-					_path = path
-					_paint())
-			paths.add_child(pip)
-	var picks: Array[Trait] = _shown.choices()
-	if not picks.is_empty():
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override(&"separation", 8)
-		levels.add_child(row)
-		for pick: Trait in picks:
-			var pip: Button = _choice("%s\n%s" % [pick.display_name, pick.blurb], pick == _pick)
-			pip.pressed.connect(func() -> void:
-					_pick = pick
-					_paint())
-			row.add_child(pip)
-	var take: Button = Button.new()
-	take.custom_minimum_size = PICK_SIZE
-	take.focus_mode = Control.FOCUS_ALL
-	take.text = tr("Take Level %d") % next
-	take.disabled = _raise < 0 or (_shown.second_path_due() and _path == null) \
-			or (not picks.is_empty() and _pick == null)
-	take.pressed.connect(_on_taken)
-	levels.add_child(take)
+	var web: Button = Button.new()
+	web.custom_minimum_size = PICK_SIZE
+	web.focus_mode = Control.FOCUS_ALL
+	web.text = tr("Web of Principia")
+	web.pressed.connect(func() -> void: page_wanted.emit(WEB_PAGE))
+	AudioManager.give_sound(web, &"open")
+	levels.add_child(web)
 	pass
 
-# One level-up choice, lit gold when it is the one picked.
-func _choice(text: String, picked: bool) -> Button:
-	var pip: Button = Button.new()
-	pip.custom_minimum_size = Vector2(150.0, 44.0)
-	pip.focus_mode = Control.FOCUS_ALL
-	pip.toggle_mode = true
-	pip.set_pressed_no_signal(picked)
-	pip.text = text
-	return pip
-
-# Takes a level with what was picked and repaints.
+# Takes the level the party has reached and repaints.
 func _on_taken() -> void:
-	if _raise < 0:
-		return
 	AudioManager.play_press(&"raise")
-	_shown.level_up(_raise as Attributes.Kind, _pick,
-			_path if _shown.second_path_due() else null)
-	_forget_picks()
+	_shown.level_up()
 	_paint()
 	pass
 

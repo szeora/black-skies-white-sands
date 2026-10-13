@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/web/principium.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+key = &"creation"
+display_name = "Creation"
+olrun = "Mylthár"
+blurb = "What is made, grows: allies made, and Life that grows back."
+lead = 3
+second = 0
+place = 0
+tint = Color(0.56, 0.82, 0.5, 1)

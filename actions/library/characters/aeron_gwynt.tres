@@ -1,27 +1,29 @@
-[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://cqkwqm1swryw1"]
+[gd_resource type="Resource" script_class="Ability" format=3]
 
-[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="1_5wose"]
-[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="2_wngvh"]
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
 
-[sub_resource type="Resource" id="Empowered"]
-script = ExtResource("1")
-rules = "Blows every harmful stack off every ally and lays them all on the target."
-gathers = 9
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
 display_name = "Gwynt"
-blurb = "Placeholder numbers."
+rules = "Every ally loses the last harmful stack laid on them, and every stack taken is laid on one enemy."
+target = 0
+form = 3
 cost = 2
-pose = 2
-delivery = 2
+attribute = 3
+harm = 0
+might = 0.0
+gathers = 1
+purge = 0
 
 [resource]
-script = ExtResource("1")
-rules = "Blows the last harmful stack off every ally and lays them all on the target."
-gathers = 1
+script = ExtResource("e1")
 display_name = "Gwynt"
-blurb = "Placeholder numbers."
+rules = "Every ally loses the last harmful stack laid on them."
+target = 3
+form = 3
 cost = 2
-pose = 2
-delivery = 2
-empowered = SubResource("Empowered")
-empower_cost = 2
+attribute = 3
+harm = 0
+might = 0.0
+purge = 1
+empowered = SubResource("s1")

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/web/principium.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+key = &"divergence"
+display_name = "Divergence"
+olrun = "Ouros"
+blurb = "One becomes many: blows split across enemies, criticals, images of oneself."
+lead = 1
+second = 2
+place = 2
+tint = Color(0.86, 0.8, 1.0, 1)

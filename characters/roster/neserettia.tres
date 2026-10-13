@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="Character" format=3]
+
+[ext_resource type="Script" path="res://characters/character.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/races/wyrm.tres" id="e2"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="e3"]
+[ext_resource type="Resource" path="res://characters/passives/identity/neserettia.tres" id="e4"]
+[ext_resource type="Script" path="res://actions/action.gd" id="e5"]
+[ext_resource type="Resource" path="res://actions/library/characters/neserettia_shrill_note.tres" id="e6"]
+[ext_resource type="Resource" path="res://actions/library/characters/neserettia_verse_of_valour.tres" id="e7"]
+[ext_resource type="Resource" path="res://actions/library/characters/neserettia_choir_of_winds.tres" id="e8"]
+[ext_resource type="Resource" path="res://actions/library/characters/neserettia_hymn_of_the_ages.tres" id="e9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+strength = 3
+dexterity = 3
+intellect = 4
+psyche = 6
+
+[resource]
+script = ExtResource("e1")
+id = &"neserettia"
+display_name = "Neserettia"
+story = "A wyrm whose songs are older than the Tower, and keep sounding after the singing stops."
+gender = 0
+outfit = "Placeholder Outfit"
+race = ExtResource("e2")
+affinities = Array[StringName]([&"air", &"light"])
+base = SubResource("s1")
+identity_passive = ExtResource("e4")
+identity_actions = Array[ExtResource("e5")]([ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9")])

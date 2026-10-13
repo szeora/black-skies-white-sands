@@ -48,10 +48,17 @@ extends Rule
 @export var regrowth: float = 0.0
 @export var thorn: Element = null
 @export var thorn_stacks: int = 1
+@export var thorn_any_blow: bool = false
+@export var thorn_needs_guard: bool = false
+@export var strike_leaves: Condition = null
+@export var strike_leaves_level: int = 1
+@export var night_tide: int = 0
+@export var defend_essence: int = 0
 @export var burst_extra: int = 0
 @export var burst_taken: float = 1.0
 @export var steadfast: bool = false
 @export var shelter: float = 0.0
+@export var glamour: bool = false
 
 # -------------------------------------------------------------------------------------------------
 
@@ -119,6 +126,9 @@ static func merged(roll: Array[Passive]) -> Passive:
 		made.burst_taken *= one.burst_taken
 		made.steadfast = made.steadfast or one.steadfast
 		made.shelter = maxf(made.shelter, one.shelter)
+		made.glamour = made.glamour or one.glamour
+		made.night_tide += one.night_tide
+		made.defend_essence += one.defend_essence
 		if one.mount != null and made.mount == null:
 			made.mount = one.mount
 			made.mount_share = one.mount_share
@@ -138,14 +148,33 @@ static func merged(roll: Array[Passive]) -> Passive:
 # HOOKS
 # =================================================================================================
 
-# An enemy that strikes the bearer in melee takes the bearer's thorn: its stacks of that element,
-# which may burst like any other.
+# An enemy that strikes the bearer takes the bearer's thorn: its stacks of that element, which may
+# burst like any other; only for a blow struck in melee, unless any blow will do, and only while
+# the bearer holds a barrier, when it says so.
 func on_struck(bearer: Entity, blow: Hit, _battle: Battle) -> Outcome:
 	if thorn == null or thorn_stacks <= 0 or blow.reflex or blow.source == null \
-			or blow.action == null or not blow.source.alive() or not blow.source.hostile(bearer) \
-			or blow.action.delivered() != Action.Delivery.MELEE:
+			or blow.action == null or not blow.source.alive() or not blow.source.hostile(bearer):
+		return null
+	if not thorn_any_blow and blow.action.delivered() != Action.Delivery.MELEE:
+		return null
+	if thorn_needs_guard and bearer.guard <= 0:
 		return null
 	var made: Outcome = Outcome.natural()
 	var laid: Array[ElementDose] = [ElementDose.of(thorn, thorn_stacks)]
 	ElementBrew.of(blow.source, blow.source.stacks, laid, bearer).record(made)
 	return made
+
+# The bearer's Strikes leave a Condition on every enemy they land on (Ringing Blows), when it says
+# so.
+func shape_outcome(bearer: Entity, made: Outcome, _battle: Battle) -> void:
+	if strike_leaves == null or made.order == null \
+			or made.order.listed().form_of(bearer) != Action.Form.STRIKE:
+		return
+	var marked: Array[Entity] = []
+	for blow: Hit in made.blows:
+		if blow.target != null and blow.target.hostile(bearer) and blow.amount > 0 \
+				and not marked.has(blow.target):
+			marked.append(blow.target)
+			made.effects.append(ConditionChange.at_level(blow.target, strike_leaves,
+					strike_leaves_level).by(bearer))
+	pass

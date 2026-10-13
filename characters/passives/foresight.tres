@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="Passive" format=3]
-
-[ext_resource type="Script" path="res://characters/passives/passive.gd" id="1"]
-
-[resource]
-script = ExtResource("1")
-display_name = "Foresight"
-blurb = "The party sees how hard each enemy's declared move will land."
-foresight = true

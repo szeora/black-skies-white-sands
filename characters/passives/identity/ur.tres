@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Passive" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/conditions/fracture.tres" id="e2"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Ringing Blows"
+blurb = "Your Strikes leave Fracture 1 on whatever they land on."
+strike_leaves = ExtResource("e2")
+strike_leaves_level = 1

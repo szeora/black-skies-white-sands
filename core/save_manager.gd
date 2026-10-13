@@ -15,7 +15,7 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-const VERSION: int = 11
+const VERSION: int = 12
 const OLDEST: int = 10
 const ENDED_FILE: String = "ended.json"
 const QUICK_KEPT: int = 3
@@ -351,7 +351,8 @@ func _pack_items(roll: Array[Item]) -> Array:
 
 # A stored run brought to the game's own format, or nothing when its version is not one the game
 # reads: a copy raised one version at a time until it reaches `VERSION`. Version 10 named the
-# game's resources by their paths; 11 names them by their keys.
+# game's resources by their paths; 11 names them by their keys; 12 keeps Identities and the web
+# of principia instead of classes and archetypes, and all four pools.
 func _migrate(raw: Dictionary) -> Dictionary:
 	if not readable(raw):
 		return {}
@@ -364,6 +365,13 @@ func _migrate(raw: Dictionary) -> Dictionary:
 		carried["roster"] = roll
 		carried["inventory"] = CharacterProgress.carried_items(carried.get("inventory", []))
 		carried["version"] = 11
+	if int(carried.get("version", 0)) == 11:
+		var roll: Array = []
+		for entry: Variant in carried.get("roster", []):
+			roll.append(CharacterProgress.carried_to_identities(entry as Dictionary)
+					if entry is Dictionary else entry)
+		carried["roster"] = roll
+		carried["version"] = 12
 	return carried
 
 # -------------------------------------------------------------------------------------------------

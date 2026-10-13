@@ -19,6 +19,9 @@ psyche = 4
 
 [resource]
 script = ExtResource("1")
+actions_per_turn = 2
+guard = 4
+power = 8
 display_name = "Leviathan"
 blurb = "Placeholder: what circles under the deep sea."
 tint = Color(0.16, 0.22, 0.34, 1)

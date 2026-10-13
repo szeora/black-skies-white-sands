@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Race" format=3]
+
+[ext_resource type="Script" path="res://characters/races/race.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/web/principia/perpetuity.tres" id="e2"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Wyrm"
+blurb = "An eerie being born of the curiosity of the skies."
+tint = Color(0.78, 0.7, 1, 1)
+principium = ExtResource("e2")

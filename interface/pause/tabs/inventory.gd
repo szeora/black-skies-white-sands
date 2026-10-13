@@ -12,7 +12,7 @@ extends MenuTab
 # many are held); then what it does and its lore, which the list leaves out; then, under a rule,
 # what can be done with it for whoever is
 # shown beside — a ring put on or taken off, a potion drunk, a Tonic of Rebirth opening their
-# respec (class, then archetype). Over a ring's button stand the five ring slots of whoever is
+# respec (every Trait point back). Over a ring's button stand the five ring slots of whoever is
 # shown, to look at only, until "Put On" is pressed: then they alone take the keys, with the
 # button, now Cancel, and the one chosen takes the ring, into the next free slot when it is empty
 # or in the place of the ring worn there, which goes back to the bag. Pressing a row steps into
@@ -70,7 +70,6 @@ var _save_data: SaveData = null
 var _shown: Character = null
 var _chosen: Item = null
 var _reborn: Item = null
-var _kind: Vocation = null
 var _slide: Tween = null
 var _entered: bool = false
 var _placing: bool = false
@@ -93,7 +92,6 @@ func turn_bearer(step: int) -> void:
 		return
 	_shown = order[posmod(order.find(_shown) + step, order.size())]
 	_reborn = null
-	_kind = null
 	_placing = false
 	refresh(_save_data)
 	AudioManager.play_press(AudioManager.PAGE_SOUND)
@@ -132,7 +130,6 @@ func show_bearer(one: Character) -> void:
 func choose(item: Item, bearer: Character = null) -> void:
 	_chosen = item
 	_reborn = null
-	_kind = null
 	_placing = false
 	if bearer != null:
 		_shown = bearer
@@ -149,7 +146,6 @@ func preview(item: Item, bearer: Character = null) -> void:
 		return
 	_chosen = item
 	_reborn = null
-	_kind = null
 	if bearer != null:
 		_shown = bearer
 	_paint_panel()
@@ -199,7 +195,6 @@ func close_panel() -> void:
 	_entered = false
 	_placing = false
 	_reborn = null
-	_kind = null
 	_paint_panel()
 	take_focus()
 	pass
@@ -566,40 +561,23 @@ func _place(slot: int) -> void:
 	Widgets.grab_first_focus.call_deferred(deeds)
 	pass
 
-# The respec a Tonic of Rebirth opens: pick a class, then one of its archetypes, then drink.
+# What a Tonic of Rebirth offers (SOURCE.md, Progression): every Trait point back, to spend again
+# on the web; drink it, or go back.
 func _build_rebirth() -> void:
-	var head: Label = Widgets.text_in(tr("%s drinks the Tonic of Rebirth: every level is given "
-			+ "up and taken again as the party's experience allows. Choose a class and an "
-			+ "archetype.") % _shown.display_name, &"Detail")
+	var head: Label = Widgets.text_in(tr("%s drinks the Tonic of Rebirth: every Trait point comes "
+			+ "back, to be spent on the web again. Where they start stays as it is.")
+			% _shown.display_name, &"Detail")
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	deeds.add_child(head)
-	var kinds: GridContainer = GridContainer.new()
-	kinds.columns = 2
-	deeds.add_child(kinds)
-	if _kind == null:
-		_kind = _shown.vocation
-	for one: Vocation in GameState.vocations():
-		var pip: Button = _deed(one.display_name, func() -> void:
-				_kind = one
-				refresh(_save_data))
-		pip.toggle_mode = true
-		pip.set_pressed_no_signal(one == _kind)
-		kinds.add_child(pip)
-	var paths: GridContainer = GridContainer.new()
-	paths.columns = 2
-	deeds.add_child(paths)
-	for path: Archetype in GameState.archetypes(_kind):
-		paths.add_child(_deed(path.display_name, func() -> void:
-				AudioManager.play_press(&"use")
-				_shown.reborn(_kind, path)
-				_save_data.inventory.remove(_reborn)
-				_reborn = null
-				_kind = null
-				refresh(_save_data)))
+	deeds.add_child(_deed(tr("Drink the Tonic"), func() -> void:
+			AudioManager.play_press(&"use")
+			_shown.reborn()
+			_save_data.inventory.remove(_reborn)
+			_reborn = null
+			refresh(_save_data)))
 	deeds.add_child(_deed(tr("Back"), func() -> void:
 			AudioManager.play_press(&"back")
 			_reborn = null
-			_kind = null
 			refresh(_save_data)))
 	pass
 
