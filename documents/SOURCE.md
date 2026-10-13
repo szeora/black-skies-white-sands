@@ -189,7 +189,8 @@ them.
 | Light | **Dawn** | the burster | 5% of their whole Life healed at the start of each of their turns |
 
 These ten are the only Conditions, together with Broken (see Break) and those a character's own
-Actions name: Drawn for Aeron's Toriad, Mirrored for Gwendolyn's Drych.
+kit names: Drawn (Aeron), Mirrored (Gwendolyn), the Dance (Illyas), Coiled (Nyrún), the Crow
+(Eldryn), the Bond (Etheldred), Static (Ozydias), Inspired (Neserettia) and Harpooned (Mitros).
 
 ### Break
 
@@ -749,17 +750,262 @@ Story: Gwendolyn is one of the maidens of the Mirror Tower, a circle of wizards 
 Encounter: Mountains (Draft)
 Questline: Clear Reflection (good) / Daughter of the Witch (evil)
 
+The kits below for everyone but the Dreamer's two named Actions, Aeron and Gwendolyn are
+*(proposed)*, each built round a one-line **concept** standing in for the story Roberto will write.
+When a story comes, the kit is redone from it.
+
 **Sharona**
 *E*
 Faerie (Regression)
-Affinity to E and E
-Starting attributes: E
+Concept: a faerie healer who walks the battlefields mending what the night breaks.
+Affinity to Light and Water
+Starting attributes: Strength 1 / Dexterity 2 / Intellect 3 / Psyche 6
 Healing Gem (Starter Ring)
-**E (Identity Passive):** E.
-- **E (3 Power, Aid):** *(proposed)* Raises a fallen ally at a quarter of their Life; the Scar they took stays. *Empowered (3 Essence): At half their Life.* The only Action in the game that raises the fallen.
-- **E**, **E**, **E**: from her story, one of them her dependable Action.
+**Kindly Light (Identity Passive):** Whenever Sharona restores an ally's Life, that ally also loses the last harmful stack laid on them.
+- **Salve (0 Power, Aid):** Restores a little Life to one ally.
+- **Glimmer (1 Power, Strike):** A light hit on one enemy that lays 1 Light. *Empowered (1 Essence): Lays 2.*
+- **Hymn (2 Power, Aid, Sweep):** Restores Life to every ally, twice as much to those under half their Life.
+- **Rekindle (3 Power, Aid):** Raises a fallen ally at a quarter of their Life; the Scar they took stays. *Empowered (3 Essence): At half their Life.* The only Action in the game that raises the fallen.
 Story: E. The healer among the companions.
 
-Every other Identity is written from its story in the same shape, as Aeron's and Gwendolyn's were.
-The ring, the race and the Olrún are never what an Identity's Actions are built from; the race only
-sets where they start on the web.
+**Illyas**
+*E*
+Faerie (Regression)
+Concept: a faerie blade-dancer who never stops moving, each cut quicker than the last.
+Affinity to Fire and Air
+Starting attributes: Strength 3 / Dexterity 5 / Intellect 2 / Psyche 2
+Burning Hands (Starter Ring)
+**Unbroken Dance (Identity Passive):** Every Strike Illyas lands adds a step to the Dance, up to 3, and each step makes Illyas's Strikes deal a quarter more. A turn without a Strike ends the Dance.
+- **Feint Step (0 Power, Strike):** Strikes one enemy.
+- **Twin Cut (1 Power, Strike):** Two light hits on one enemy.
+- **Ember Wheel (2 Power, Strike, Sweep):** Strikes every enemy and lays 1 Fire on each.
+- **Finale (3 Power, Strike):** A heavy strike on one enemy, past its Guard; the Dance ends.
+Story: E.
+
+**Danterós Caelamir**
+*E*
+Daemon (Equilibrium)
+Concept: an exiled daemon champion who answers every wound in kind.
+Affinity to Blood and Dark
+Starting attributes: Strength 5 / Dexterity 3 / Intellect 2 / Psyche 2
+Nír Epitaph (Starter Ring)
+**Answer in Kind (Identity Passive):** The first time each round an enemy strikes Danterós, Danterós strikes it back with a light hit.
+- **Cleft (0 Power, Strike):** Strikes one enemy.
+- **Hold the Line (1 Power, Ward):** Danterós gains 2 Guard, and until the next turn every answer is a strike, not a light hit.
+- **Toll (2 Power, Strike):** Strikes one enemy, half again for every blow Danterós took since the last turn.
+- **Requital (3 Power, Strike):** A heavy strike on one enemy, past its Guard, double if it struck Danterós this round.
+Story: E.
+
+**Lunarica**
+*E*
+Daemon (Equilibrium)
+Concept: a daemon sorceress of the night, drinking the will of every foe.
+Affinity to Dark and Water
+Starting attributes: Strength 2 / Dexterity 2 / Intellect 5 / Psyche 3
+Moon Shard (Starter Ring)
+**Night Tide (Identity Passive):** Whenever an enemy loses Essence to Night, Lunarica regains 1 Essence.
+- **Moonsliver (0 Power, Strike):** A light hit from afar that lays 1 Dark.
+- **Eclipse (1 Power, Hex):** One enemy gains Night 2. *Empowered (1 Essence): Night 3.*
+- **Low Tide (2 Power, Hex, Sweep):** Lays 1 Water on every enemy.
+- **Undertow (3 Power, Hex):** Bursts the Dark on one enemy, whatever its count, and the Night it leaves gains 2 levels.
+Story: E.
+
+**Velyar Vallandir**
+*E*
+Leshy (Creation)
+Concept: a Leshy duellist of the old groves, patient as bark and quick as thorn.
+Affinity to Bramble and Earth
+Starting attributes: Strength 3 / Dexterity 5 / Intellect 1 / Psyche 3
+Heart of Mylthár (Starter Ring)
+**Thorned Guard (Identity Passive):** While Velyar has any Guard, an enemy that strikes Velyar takes 1 Bramble.
+- **Lunge (0 Power, Strike):** Strikes one enemy, double if its intent names Velyar.
+- **En Garde (1 Power, Ward):** Until the next turn, the first blow aimed at Velyar lands at half, and Velyar strikes back.
+- **Briar Cut (2 Power, Strike):** Strikes one enemy and lays 2 Bramble.
+- **Heartwood Thrust (3 Power, Strike):** Strikes one enemy past its Guard, double if Velyar parried a blow since the last turn.
+Story: E.
+
+**Amora**
+*E*
+Leshy (Creation)
+Concept: a Leshy who takes whatever glitters, from pockets and from foes alike.
+Affinity to Poison and Air
+Starting attributes: Strength 2 / Dexterity 5 / Intellect 3 / Psyche 2
+Shiny Thing (Starter Ring)
+**Sticky Fingers (Identity Passive):** Every critical hit Amora lands takes one boon the target wears onto Amora.
+- **Pinch (0 Power, Strike):** Strikes one enemy; a critical if none of its intents names Amora.
+- **Pilfer (1 Power, Hex):** Takes every stack one enemy carries and lays them on another enemy.
+- **Sour Cut (2 Power, Strike):** A light hit that lays 2 Poison.
+- **Grand Heist (3 Power, Strike):** Strikes one enemy, takes every boon it wears, and leaves it Fracture 2.
+Story: E.
+
+**Eldryn**
+*Scourge of Bellásco*
+Dragon (Domination)
+Concept: a dragon who burned a city to ash, and has been followed by crows ever since.
+Affinity to Fire and Dark
+Starting attributes: Strength 3 / Dexterity 2 / Intellect 3 / Psyche 4
+Black Crow (Starter Ring)
+**Carrion (Identity Passive):** When an enemy wearing Eldryn's Crow falls, the Crow passes to the enemy with the least Life, and Eldryn regains 1 Power.
+- **Talon (0 Power, Strike):** Strikes one enemy.
+- **Crow (1 Power, Hex):** One enemy wears Eldryn's Crow: it takes a quarter more from every blow.
+- **Scourge (2 Power, Strike, Sweep):** Strikes every enemy, double on the one wearing the Crow.
+- **Bellásco Burns (3 Power, Hex, Sweep):** Lays 2 Fire on every enemy.
+Story: E.
+
+**Nyrún**
+*E*
+Dragon (Domination)
+Concept: a dragon ascetic who fights with an open hand and binds foes in coils.
+Affinity to Water and Poison
+Starting attributes: Strength 2 / Dexterity 4 / Intellect 2 / Psyche 4
+Fang of Lugalách (Starter Ring)
+**Still Water (Identity Passive):** Nyrún's Defend also restores 1 Essence.
+- **Open Palm (0 Power, Strike):** A light hit past the target's Guard.
+- **Coil (1 Power, Hex):** One enemy is Coiled: its Actions cost 1 Power more while Nyrún stands.
+- **Fang (2 Power, Strike):** Strikes one enemy and lays 2 Poison.
+- **Crushing Tide (3 Power, Strike):** Strikes one enemy once for every stack it carries, at least once; twice as many times on a Coiled one.
+Story: E.
+
+**Úr**
+*E*
+Colossus (Revocation)
+Concept: a colossus brawler whose blows knock the plan out of anything they land on.
+Affinity to Earth and Bolt
+Starting attributes: Strength 6 / Dexterity 2 / Intellect 2 / Psyche 2
+E (Starter Ring)
+**Ringing Blows (Identity Passive):** Úr's Strikes leave Fracture 1 on whatever they land on.
+- **Knuckle (0 Power, Strike):** Strikes one enemy.
+- **One-Two (1 Power, Strike):** Two light hits on one enemy.
+- **Haymaker (2 Power, Strike):** A heavy strike on one enemy that wears 2 poise.
+- **Earthfall (3 Power, Strike, Sweep):** Strikes every enemy and lays 1 Earth on each.
+Story: E.
+
+**Dorn**
+*E*
+Colossus (Revocation)
+Concept: a colossus who stands between the party and the night, as the old stones stand.
+Affinity to Earth and Water
+Starting attributes: Strength 4 / Dexterity 2 / Intellect 2 / Psyche 4
+E (Starter Ring)
+**Shelter (Identity Passive):** The allies beside Dorn take a quarter less from Actions aimed at the whole party.
+- **Stand Before (0 Power, Ward):** Dorn gains 1 Guard, and until the next turn the first blow on the ally with the least Life lands on Dorn instead.
+- **Cairn (1 Power, Ward):** One ally gains 2 Guard.
+- **Rockslide (2 Power, Strike):** Strikes one enemy and the enemies beside it, laying 1 Earth on each.
+- **Mountain's Shelter (3 Power, Ward, Sweep):** Every ally gains 2 Guard.
+Story: E.
+
+**Amphelise**
+*E*
+Revenant (Calamity)
+Concept: a revenant knight who swore an oath that death could not break.
+Affinity to Dark and Blood
+Starting attributes: Strength 5 / Dexterity 3 / Intellect 2 / Psyche 2
+E (Starter Ring)
+**Unbroken Oath (Identity Passive):** Once a fight, a blow that would put Amphelise down leaves Amphelise at 1 Life.
+- **Grave Edge (0 Power, Strike):** Strikes one enemy, half again while Amphelise is under half Life.
+- **Pale Vow (1 Power, Ward):** Amphelise gains 2 Guard, and the next Strike lays 2 Blood.
+- **Reaping (2 Power, Strike):** Strikes one enemy and the enemies beside it, laying 1 Blood on each.
+- **Last Rites (3 Power, Strike):** A heavy strike on one enemy, double on one under a quarter of its Life.
+Story: E.
+
+**Etheldred**
+*E*
+Revenant (Calamity)
+Concept: a revenant who walked out of the grave cursing, and has not stopped.
+Affinity to Dark and Poison
+Starting attributes: Strength 2 / Dexterity 3 / Intellect 3 / Psyche 4
+E (Starter Ring)
+**Grave Bond (Identity Passive):** At the start of every fight, Etheldred binds the enemy with the most Life. Harmful Conditions on the bound enemy lose no level while Etheldred stands, and when it falls the bond passes to the enemy with the most Life.
+- **Wither (0 Power, Strike):** A light hit that lays 1 Poison.
+- **Bind (1 Power, Hex):** Moves the bond to one enemy and lays 1 Dark on it.
+- **Blight (2 Power, Hex):** The bound enemy gains Miasma 2 and Night 2.
+- **Doom (3 Power, Hex):** Every harmful Condition the bound enemy wears gains 2 levels.
+Story: E.
+
+**Ozydias**
+*E*
+Wyrm (Perpetuity)
+Concept: an old wyrm who reads the storms, and keeps one in reserve.
+Affinity to Air and Bolt
+Starting attributes: Strength 2 / Dexterity 2 / Intellect 5 / Psyche 3
+E (Starter Ring)
+**Static (Identity Passive):** Each of Ozydias's Actions builds 1 Static, up to 3. A Strike spends it all, laying 1 Bolt for each.
+- **Spark (0 Power, Strike):** Strikes one enemy from afar.
+- **Gale (1 Power, Aid):** One ally gains Ether 2.
+- **Thunderhead (2 Power, Hex, Sweep):** Lays 1 Bolt on every enemy.
+- **Skyfall (3 Power, Strike):** Bursts the Bolt on one enemy, whatever its count, half again for every Static spent.
+Story: E.
+
+**Neserettia**
+*E*
+Wyrm (Perpetuity)
+Concept: a wyrm whose songs are older than the Tower, and keep sounding after the singing stops.
+Affinity to Air and Light
+Starting attributes: Strength 2 / Dexterity 2 / Intellect 3 / Psyche 5
+E (Starter Ring)
+**Long Echo (Identity Passive):** The last Aid Neserettia used sounds again at the start of the next turn, at half, for nothing.
+- **Shrill Note (0 Power, Strike):** Strikes one enemy from afar.
+- **Verse of Valour (1 Power, Aid):** One ally is Inspired until their next turn ends: every attribute 1 higher.
+- **Choir of Winds (2 Power, Aid, Sweep):** Every ally gains Ether 1.
+- **Hymn of the Ages (3 Power, Aid, Sweep):** Restores Life to every ally.
+Story: E.
+
+**Mitros**
+*E*
+Triton (Convergence)
+Concept: a triton harpooner who hooks one prey and drags it into the party's reach.
+Affinity to Water and Bolt
+Starting attributes: Strength 3 / Dexterity 4 / Intellect 3 / Psyche 2
+E (Starter Ring)
+**Harpooned (Identity Passive):** The enemy Mitros last struck is Harpooned, and takes a quarter more from Mitros's allies.
+- **Harpoon (0 Power, Strike):** Strikes one enemy.
+- **Reel In (1 Power, Hex):** The Harpooned enemy acts last in the next round and loses 1 barrier.
+- **Riptide (2 Power, Strike):** Strikes the Harpooned enemy and lays 2 Water.
+- **Breaker (3 Power, Strike):** Bursts every element the Harpooned enemy carries, one after another, whatever their counts.
+Story: E.
+
+**Melodia**
+*E*
+Triton (Convergence)
+Concept: a triton tide-singer whose song moves the party as one current.
+Affinity to Water and Light
+Starting attributes: Strength 2 / Dexterity 2 / Intellect 3 / Psyche 5
+E (Starter Ring)
+**Flowing (Identity Passive):** Every ally Melodia Aids gains Confluence 1.
+- **Ripple (0 Power, Strike):** A light hit from afar that lays 1 Water.
+- **Current (1 Power, Aid):** One ally regains 1 Power.
+- **Spring Rain (2 Power, Aid, Sweep):** Every ally regains a little Life.
+- **High Tide (3 Power, Aid):** One ally acts at once, out of turn.
+Story: E.
+
+**Astrarós**
+*E*
+Celestial (Divergence)
+Concept: a celestial swordsman of the forgotten star, whose every stroke breaks into shards of light.
+Affinity to Light and Bolt
+Starting attributes: Strength 3 / Dexterity 5 / Intellect 2 / Psyche 2
+Bloodletter (Starter Ring)
+**Starstruck (Identity Passive):** Every critical hit Astrarós lands gives back 1 Power.
+- **Shard (0 Power, Strike):** Two light hits on one enemy.
+- **Scatter (1 Power, Strike, Sweep):** A light hit on every enemy.
+- **Constellation (2 Power, Strike):** Strikes one enemy once for every enemy standing.
+- **Supernova (3 Power, Strike):** A heavy strike on one enemy, a sure critical.
+Story: E.
+
+**Qinoa**
+*E*
+Celestial (Divergence)
+Concept: a celestial weaver of mirages, who lets enemies strike at what they think they see.
+Affinity to Air and Dark
+Starting attributes: Strength 2 / Dexterity 3 / Intellect 4 / Psyche 3
+E (Starter Ring)
+**Glamour (Identity Passive):** The first single-target Action aimed at Qinoa each fight lands on the enemy beside its user instead.
+- **Glint (0 Power, Strike):** A light hit from afar that lays 1 Air.
+- **Misdirect (1 Power, Hex):** One enemy's next single-target Action is aimed at the enemy beside it instead.
+- **Haze (2 Power, Hex, Sweep):** Every enemy gains Miasma 2.
+- **Mutiny (3 Power, Hex, Sweep):** Every enemy's next single-target Action is aimed at another enemy.
+Story: E.
+
+When a story is written, its Identity is redone from it in the same shape, as Aeron's and
+Gwendolyn's were. The ring, the race and the Olrún are never what an Identity's Actions are built
+from; the race only sets where a character starts on the web.
