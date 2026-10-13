@@ -251,7 +251,8 @@ func struck(order: Order, battle: Battle) -> Array[Entity]:
 		_:
 			if order.target != null and _suits(actor, order.target):
 				found.append(order.target)
-			if target == Target.FOE and actor.gift().myriad and not found.is_empty():
+			if target == Target.FOE and (actor.gift().myriad or actor.titanic()) \
+					and not found.is_empty():
 				for one: Entity in battle.units():
 					if not found.has(one) and _suits(actor, one):
 						found.append(one)
@@ -481,13 +482,17 @@ func _help(actor: Entity, one: Entity, made: Outcome, strong: float) -> void:
 	pass
 
 # Whether the user has what this asks of their features: a shape to change into, a beast to set
-# on someone, a creature to call.
+# on someone, a creature to call (or to fold round them), room for another decoy.
 func _able(actor: Entity, battle: Battle) -> bool:
 	if shifts and actor.shape() == null:
 		return false
 	if sics and actor.companion() == null:
 		return false
-	return not calls or battle.servant_of(actor) != null
+	if decoys and (actor.gift().decoy == null
+			or battle.decoys_of(actor).size() >= Battle.DECOYS_MOST):
+		return false
+	return not calls or battle.servant_of(actor) != null \
+			or (actor.summon_kit() != null and actor.gift().exoskeleton)
 
 # What this does to what the user's features keep: their shape changed, their beast set on
 # whoever it landed on, their creature called back if it is gone or hurried on if it stands.
@@ -497,12 +502,31 @@ func _play(actor: Entity, landed: Array[Entity], battle: Battle, made: Outcome) 
 	if sics and not landed.is_empty() and actor.hostile(landed[0]):
 		made.changes.append(StateChange.sic(actor, landed[0], sic_bleeds))
 	if calls:
-		var creature: Entity = battle.servant_of(actor)
+		_call(actor, battle, made)
+	if decoys:
+		made.changes.append(StateChange.decoy(actor))
+	pass
+
+# Calls the user's creature (SOURCE.md, Creation's Summon): folded round them at its share of
+# their Life (Exoskeleton); or every one of it that is not standing called back at its share of
+# its whole Life (a brood's fallen too); or, when all stand, hurried on to act at once.
+func _call(actor: Entity, battle: Battle, made: Outcome) -> void:
+	var kit: Summon = actor.summon_kit()
+	if actor.gift().exoskeleton and kit != null and actor.character != null:
+		var whole: int = roundi(float(actor.vitals().life) * kit.share_for(actor.character))
+		made.changes.append(StateChange.shell(actor, maxi(roundi(float(whole) * call_share), 1)))
+		return
+	var creatures: Array[Entity] = battle.servants_of(actor)
+	var fallen: bool = false
+	for creature: Entity in creatures:
 		if not creature.alive():
+			fallen = true
 			made.changes.append(StateChange.call_back(actor, creature,
 					maxi(roundi(float(creature.vitals().life) * call_share), 1)))
-		else:
-			made.changes.append(StateChange.hasten(actor, creature, maxi(call_turns, 1)))
+	if fallen:
+		return
+	for creature: Entity in creatures:
+		made.changes.append(StateChange.hasten(actor, creature, maxi(call_turns, 1)))
 	pass
 
 # Makes a blow the rider's charge: half again or so, and the poise it wears.

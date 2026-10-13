@@ -2,14 +2,13 @@
 
 [ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
 
-
 [resource]
 script = ExtResource("1")
-display_name = "Summon Action I"
-blurb = "A placeholder for the first Action of a summoned creature."
-target = 0
-cost = 1
-attribute = 2
-delivery = 1
-harm = 3
+display_name = "Brood Bite"
+blurb = "Placeholder: the light hit every one of a brood strikes."
+rules = "Deals {damage} damage plus {driver}."
+form = 0
+cost = 0
+attribute = 0
+harm = 2
 might = 0.5

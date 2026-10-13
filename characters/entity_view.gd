@@ -286,10 +286,12 @@ func sink() -> void:
 	fall.tween_callback(entity.hide)
 	pass
 
-# A fallen body back on its feet and whole to the eye again: a summoned creature called back.
+# A fallen body back on its feet and whole to the eye again: a creature called back, an ally
+# raised.
 func rise() -> void:
 	entity.show()
 	body.set_alpha(1.0)
+	body.get_up(SINK_TIME)
 	flash(HEAL_TINT)
 	show_popup(tr("RETURNS"), HEAL_TINT)
 	pass

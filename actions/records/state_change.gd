@@ -11,7 +11,7 @@ extends RefCounted
 # ELEMENTS
 # =================================================================================================
 
-enum Kind { SHIFT, SIC, CALL, HASTEN, DELAY, GLAMOUR, REWIND, AVERT }
+enum Kind { SHIFT, SIC, CALL, HASTEN, DELAY, GLAMOUR, REWIND, AVERT, SHELL, DECOY }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -77,6 +77,23 @@ static func spend_glamour(whom: Entity) -> StateChange:
 	made.target = whom
 	return made
 
+# A creature folded round its owner at so much Life, over theirs (Exoskeleton).
+static func shell(owner: Entity, life: int) -> StateChange:
+	var made: StateChange = StateChange.new()
+	made.kind = Kind.SHELL
+	made.unit = owner
+	made.target = owner
+	made.amount = life
+	return made
+
+# A decoy set beside its owner (Image); the battle sets it, a play-out cannot.
+static func decoy(owner: Entity) -> StateChange:
+	var made: StateChange = StateChange.new()
+	made.kind = Kind.DECOY
+	made.unit = owner
+	made.target = owner
+	return made
+
 # Someone brought back to how they stood when the round opened (Rewind).
 static func rewind(by: Entity, whom: Entity) -> StateChange:
 	var made: StateChange = StateChange.new()
@@ -100,8 +117,8 @@ static func avert(by: Entity, whom: Entity, declared: Intent, left: float,
 
 # -------------------------------------------------------------------------------------------------
 
-# Lands this on the field. A creature hurried on changes nothing here: the runner hands that to
-# the turn order, and the planner's play-out has no turn order to change.
+# Lands this on the field. A creature hurried on or a decoy set changes nothing here: the runner
+# hands those to the turn order and the battle, and the planner's play-out has neither.
 func land() -> void:
 	match kind:
 		Kind.SHIFT:
@@ -118,6 +135,8 @@ func land() -> void:
 			target.rewind_round()
 		Kind.AVERT:
 			intent.avert(unit, share)
+		Kind.SHELL:
+			target.shell_life = maxi(target.shell_life, amount)
 	pass
 
 # The preview text: who does what.
@@ -138,4 +157,8 @@ func line() -> String:
 		Kind.AVERT:
 			return tr("%s's Action is struck out") % target.title() if share <= 0.0 \
 					else tr("%s's Action is halved") % target.title()
+		Kind.SHELL:
+			return tr("%s's creature folds round them, %d Life") % [target.title(), amount]
+		Kind.DECOY:
+			return tr("%s sets a decoy") % target.title()
 	return tr("%s acts at once") % target.title()

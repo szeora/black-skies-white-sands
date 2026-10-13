@@ -1,8 +1,9 @@
 class_name BattleResult
 extends RefCounted
 
-# What a finished battle hands the run: who won, who fell and what their fall scars (an attribute
-# rolled when they fell), what every Character has left of their four pools, and the spoils.
+# What a finished battle hands the run: who won, every Scar each Character took (an attribute
+# rolled for every fall, and for every blow a creature took in their place, Soul Bound), what
+# every Character has left of their four pools, and the spoils.
 
 # =================================================================================================
 # ELEMENTS
@@ -24,7 +25,7 @@ var banished: bool = false
 var perished: bool = false
 var lost_forever: Array[Character] = []
 var left: Dictionary[Character, Vitals] = {}
-var fell: Dictionary[Character, Attributes.Kind] = {}
+var fell: Dictionary[Character, Array] = {}
 var scars: PackedStringArray = []
 
 # =================================================================================================
@@ -61,6 +62,9 @@ static func of(battle: Battle, victory: bool) -> BattleResult:
 		kept.power = unit.power
 		kept.essence = unit.essence
 		made.left[unit.character] = kept
-		if not unit.alive():
-			made.fell[unit.character] = unit.fell_to
+		var taken: Array = unit.falls.duplicate()
+		for index: int in range(unit.soul_scars):
+			taken.append(battle.rolls.randi_range(0, Attributes.Kind.size() - 1))
+		if not taken.is_empty():
+			made.fell[unit.character] = taken
 	return made

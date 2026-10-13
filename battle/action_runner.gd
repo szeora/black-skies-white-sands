@@ -56,6 +56,7 @@ const FLIGHT_LEAST: float = 0.25
 const FLIGHT_MOST: float = 0.75
 const SETTLE_TIME: float = 0.25
 const POUNCE_TIME: float = 0.3
+const DECOY_STACKS: int = 2
 
 # -------------------------------------------------------------------------------------------------
 
@@ -389,13 +390,17 @@ func _enact(outcome: Outcome) -> void:
 	order.actor.view.play_action(order.action, order)
 	pass
 
-# After an action has landed on one enemy, the actor's companion bites that enemy, if they keep
-# one (Companion): a reaction on top of the stack, so it lands before anything else goes on. An
-# Item sets no bite off, nor does anything aimed at a whole side or at a friend.
+# After an Action has landed, the creature folded round its actor acts as part of them
+# (Exoskeleton), and, after one landed on one enemy, the actor's beast bites that enemy, if they
+# keep one: reactions on top of the stack, so they land before anything else goes on. An Item
+# sets neither off, and a beast bites nothing aimed at a whole side or at a friend.
 func _follow(outcome: Outcome) -> void:
 	var order: Order = outcome.order
 	if order == null or order.actor == null or not is_instance_valid(order.actor) \
-			or order.target == null or order.target == order.actor or order.listed() is Use:
+			or order.listed() is Use or order.struck_out:
+		return
+	react(order.actor.shell_follow(order.target))
+	if order.target == null or order.target == order.actor:
 		return
 	react(order.actor.bite(order.target))
 	pass
@@ -434,9 +439,21 @@ func _apply(job: ActionJob) -> bool:
 		_share_fortune(charm)
 	for gain: Reward in outcome.gains:
 		_take(gain)
+	var moved: bool = false
 	for change: StateChange in applied.changes:
-		if change.kind == StateChange.Kind.HASTEN:
-			_battle.cycle.cut_in(change.target, change.amount)
+		match change.kind:
+			StateChange.Kind.HASTEN:
+				_battle.cycle.cut_in(change.target, change.amount)
+			StateChange.Kind.DECOY:
+				_battle.set_decoy(change.unit)
+			StateChange.Kind.CALL:
+				moved = true
+			StateChange.Kind.SHIFT:
+				if change.unit.shifted and change.unit.gift().shapeless:
+					_battle.set_decoy(change.unit)
+	if moved:
+		_battle.reseat()
+	_strike_decoys(outcome, applied)
 	var mourned: bool = false
 	for unit: Entity in applied.touched:
 		if unit.alive() or unit.down:
@@ -472,6 +489,29 @@ func _share_fortune(charm: ConditionChange) -> void:
 	copy.shared = true
 	made.effects.append(copy.by(bearer))
 	react(made)
+	pass
+
+# Counts an enemy's Action landing on a decoy, and bursts one that has taken all it can (Image):
+# it lays 2 stacks of one of its owner's affinities on whoever struck it, and leaves the line.
+func _strike_decoys(outcome: Outcome, applied: AppliedOutcome) -> void:
+	var striker: Entity = outcome.order.actor if outcome.order != null else null
+	if striker == null or not is_instance_valid(striker):
+		return
+	for unit: Entity in applied.touched:
+		if not unit.is_decoy() or unit.gone or not striker.hostile(unit):
+			continue
+		unit.decoy_hits -= 1
+		if unit.decoy_hits > 0:
+			continue
+		var setter: Entity = unit.master
+		var kind: Element = Element.of(_battle.affinity_for(setter)) \
+				if setter != null and is_instance_valid(setter) else null
+		if kind != null and striker.alive():
+			var burst: Outcome = Outcome.natural()
+			var laid: Array[ElementDose] = [ElementDose.of(kind, DECOY_STACKS)]
+			ElementBrew.of(striker, striker.stacks, laid, setter).record(burst)
+			react(burst)
+		_battle.vanish(unit)
 	pass
 
 # Whether an Action given earns its user the turn's follow-up (SOURCE.md, The turn): a character's,

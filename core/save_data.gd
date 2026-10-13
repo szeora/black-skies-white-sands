@@ -322,9 +322,9 @@ func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 		one.power_lost = whole.power - kept.power
 		one.essence_lost = whole.essence - kept.essence
 	for one: Character in result.fell:
-		var kind: Attributes.Kind = result.fell[one]
-		_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
-		one.life_lost = one.vitals().life
+		for rolled: Variant in result.fell[one]:
+			var kind: Attributes.Kind = int(rolled) as Attributes.Kind
+			_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
 	for one: Character in result.left:
 		one.recover_after_fight()
 	if result.banished or result.perished:

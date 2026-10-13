@@ -54,6 +54,7 @@ const LIGHTER_SCALE: float = 0.75
 const DICE_SCALE: float = 0.75
 const BLOOD_SHARE: float = 0.1
 const TRANSMUTED: StringName = &"transmuted_turn"
+const SHELL_SHARE: float = 0.5
 const UNDYING: StringName = &"undying"
 const FALLBACK_TACTICS: Tactics = preload("res://battle/tactics/brute.tres")
 const BROKEN_PATH: String = "res://characters/conditions/broken.tres"
@@ -98,6 +99,11 @@ var falls: Array[Attributes.Kind] = []
 var counters: Dictionary[StringName, int] = {}
 var echo_orders: Array[Order] = []
 var averted_by: Entity = null
+var gone: bool = false
+var decoy_hits: int = 0
+var skin_life: int = 0
+var shell_life: int = 0
+var soul_scars: int = 0
 var last_taken: int = 0
 var last_struck: Entity = null
 var last_dealt: int = 0
@@ -171,7 +177,8 @@ func rebuild() -> void:
 		_all_actions = character.all_actions()
 		_passives = character.passives()
 	elif summon != null:
-		_actions.assign(summon.actions)
+		if _called():
+			_actions.assign(summon.actions_for(master.character))
 		_all_actions = _actions
 	else:
 		_actions.assign(nightmare.actions)
@@ -304,9 +311,29 @@ func mount_whole() -> int:
 func astride() -> bool:
 	return mounted and not shifted
 
-# The damage that lands on something else before it reaches this unit's Life: its mount's Life.
+# The damage that lands on something else before it reaches this unit's Life: its creature folded
+# round it (Exoskeleton), its mount's Life, and the skin its shape gave it (Second Skin).
 func buffer() -> int:
-	return mount_life if astride() else 0
+	return shell_life + (mount_life if astride() else 0) + skin_life
+
+# Whether this is a decoy, which takes no turns and bursts by the Actions that land on it.
+func is_decoy() -> bool:
+	return summon != null and summon.decoy
+
+# Whether this unit takes turns of its own: everyone but a decoy, and nobody gone from the field.
+func takes_turns() -> bool:
+	return not is_decoy() and not gone
+
+# Whether this is a titan, whose Action lands on every enemy (Titan).
+func titanic() -> bool:
+	return _called() and summon != null and master.character.gift().titan
+
+# Where this unit stands in its side's line: by its rank, a decoy just beside whoever set it,
+# and a creature after everyone's people.
+func line_place() -> float:
+	if is_decoy() and master != null and is_instance_valid(master):
+		return float(master.rank) + 0.25 * float(maxi(rank - Battle.DECOY_RANK, 1))
+	return float(rank)
 
 # Whether an action of this unit's would be its charge: the first Strike of its turn, from the
 # saddle (SOURCE.md, Mounted).
@@ -351,6 +378,7 @@ func acted(order: Order) -> void:
 # class's and no Item while it lasts.
 func set_shifted(on: bool) -> void:
 	shifted = on and shape() != null
+	skin_life = roundi(float(vitals().life) * _gift.skin_share) if shifted else 0
 	_tell()
 	pass
 
@@ -395,6 +423,31 @@ func bite(target: Entity) -> Outcome:
 		ElementBrew.of(target, target.stacks, laid, self, fang.attribute).record(made)
 	return made
 
+# What the creature folded round this unit does after one of its Actions (Exoskeleton): the
+# unit's dependable Action at half, on the same target when it suits, as a reaction; null when
+# there is no shell, or nothing it could land on.
+func shell_follow(target: Entity) -> Outcome:
+	if shell_life <= 0 or character == null or not alive():
+		return null
+	var dependable: Action = null
+	for one: Action in character.identity_actions:
+		if one.cost == 0:
+			dependable = one
+			break
+	if dependable == null or not dependable is Ability:
+		return null
+	var aim: Entity = target if target != null and target.alive() else self
+	var order: Order = Order.on(self, dependable, aim)
+	if dependable.sweeping():
+		order = Order.everyone(self, dependable)
+	order.free = true
+	order.scale = SHELL_SHARE
+	var made: Outcome = (dependable as Ability).resolve(order, battle)
+	if not made.valid or made.barren():
+		return null
+	made.order = null
+	return made
+
 # What the companion does at the top of this unit's turn: bites whoever it is set on, if they
 # still stand.
 func hunt() -> Outcome:
@@ -406,6 +459,10 @@ func hunt() -> Outcome:
 func revive(amount: int) -> void:
 	life = clampi(amount, 1, vitals().life)
 	down = false
+	gone = false
+	set_counter(TurnCycle.CALLED, 1)
+	if is_decoy():
+		decoy_hits = maxi(master.gift().decoy_hits, 1) if _called() else 1
 	_worn.clear()
 	layers.clear()
 	stacks.clear()
@@ -415,8 +472,9 @@ func revive(amount: int) -> void:
 	_tell()
 	pass
 
-# What this unit's archetype keeps on it, for its card: its mount's Life, its shape, whom its
-# companion is set on.
+# What this unit's features keep on it, for its card: its mount's Life, its shape and the skin it
+# gave, the shell of its creature, whom its beast is set on, and how many Actions a decoy takes
+# before it bursts.
 func states() -> PackedStringArray:
 	var found: PackedStringArray = []
 	if astride():
@@ -426,9 +484,14 @@ func states() -> PackedStringArray:
 	elif mount() != null:
 		found.append(tr("Unhorsed"))
 	if shifted:
-		found.append(tr("Shifted"))
+		found.append(tr("Shifted, skin %d") % skin_life if skin_life > 0 else tr("Shifted"))
+	if shell_life > 0:
+		found.append(tr("Shell %d") % shell_life)
 	if prey != null and is_instance_valid(prey) and prey.alive():
 		found.append(tr("Set on %s") % prey.title())
+	if is_decoy():
+		found.append(tr_n("Bursts after %d Action", "Bursts after %d Actions", decoy_hits)
+				% decoy_hits)
 	return found
 
 # Whether there is any Life left.
@@ -1088,6 +1151,13 @@ func would_endure() -> bool:
 # next turn when it says so (Return).
 func wound(hurt: int) -> void:
 	var amount: int = hurt
+	if is_decoy():
+		_tell()
+		return
+	if shell_life > 0 and amount > 0:
+		var held: int = mini(amount, shell_life)
+		shell_life -= held
+		amount -= held
 	if astride() and amount > 0:
 		var borne: int = mini(amount, mount_life)
 		mount_life -= borne
@@ -1096,6 +1166,14 @@ func wound(hurt: int) -> void:
 			mounted = false
 			if not quiet:
 				view.show_popup(tr("UNHORSED"), EntityView.FELL_TINT)
+	if skin_life > 0 and amount > 0:
+		var shed: int = mini(amount, skin_life)
+		skin_life -= shed
+		amount -= shed
+		if skin_life <= 0:
+			shifted = false
+			if not quiet:
+				view.show_popup(tr("SHAPE FALLS AWAY"), EntityView.FELL_TINT)
 	var before: int = life
 	if counter(UNDYING) == 1:
 		life = 1
@@ -1214,6 +1292,11 @@ func state() -> EntityState:
 	saved.patient = patient
 	saved.returning = returning
 	saved.last_taken = last_taken
+	saved.gone = gone
+	saved.decoy_hits = decoy_hits
+	saved.skin_life = skin_life
+	saved.shell_life = shell_life
+	saved.soul_scars = soul_scars
 	saved.turn_actions = turn_actions.duplicate()
 	saved.worn = _worn.duplicate()
 	saved.fresh = _fresh.duplicate()
@@ -1249,6 +1332,11 @@ func restore(saved: EntityState) -> void:
 	patient = saved.patient
 	returning = saved.returning
 	last_taken = saved.last_taken
+	gone = saved.gone
+	decoy_hits = saved.decoy_hits
+	skin_life = saved.skin_life
+	shell_life = saved.shell_life
+	soul_scars = saved.soul_scars
 	turn_actions.assign(saved.turn_actions)
 	_worn.assign(saved.worn)
 	_fresh.assign(saved.fresh)

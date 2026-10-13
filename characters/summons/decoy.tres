@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Image"
-blurb = "A placeholder for every character's decoy: the characters' model, pale and still."
+blurb = "A placeholder for every character's decoy: the characters' model, pale."
 tint = Color(0.86, 0.84, 1, 1)
 share = 0.1
+decoy = true

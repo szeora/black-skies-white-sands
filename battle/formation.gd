@@ -46,14 +46,16 @@ func setup(battle: Battle) -> void:
 	_battle = battle
 	pass
 
-# Everyone on one side, standing or fallen, in lineup order.
+# Everyone on one side, standing or fallen, in lineup order; nobody gone from the field (a
+# creature not yet called, a decoy burst).
 func line_of(team: Entity.Team) -> Array[Entity]:
 	var found: Array[Entity] = []
 	for child: Node in _battle.entities.get_children():
 		var unit: Entity = child as Entity
-		if unit != null and unit.team == team:
+		if unit != null and unit.team == team and not unit.gone:
 			found.append(unit)
-	found.sort_custom(func(a: Entity, b: Entity) -> bool: return a.rank < b.rank)
+	found.sort_custom(func(a: Entity, b: Entity) -> bool:
+			return a.line_place() < b.line_place())
 	return found
 
 # Where one unit stands in the stage's own frame: its side's line, spaced by how big everyone in

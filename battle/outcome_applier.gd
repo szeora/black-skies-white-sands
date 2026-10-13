@@ -29,6 +29,8 @@ static func apply(outcome: Outcome, rolls: RandomNumberGenerator) -> AppliedOutc
 		if blow.barred:
 			blow.target.spend_guard()
 		_note_blow(blow)
+		if _soul_bound(blow):
+			continue
 		var before: int = blow.target.life
 		blow.overkill = maxi(blow.amount - blow.target.life - blow.target.buffer(), 0)
 		blow.target.wound(blow.amount)
@@ -69,6 +71,20 @@ static func apply(outcome: Outcome, rolls: RandomNumberGenerator) -> AppliedOutc
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# A blow that would put down one whose creature stands lands on the creature instead, and they
+# still take the Scar (Soul Bound); says whether it did.
+static func _soul_bound(blow: Hit) -> bool:
+	var mark: Entity = blow.target
+	if not mark.gift().soul_bound or mark.battle == null \
+			or blow.amount < mark.life + mark.buffer():
+		return false
+	for creature: Entity in mark.battle.servants_of(mark):
+		if creature.alive():
+			creature.wound(blow.amount)
+			mark.soul_scars += 1
+			return true
+	return false
 
 # What a blow landing leaves on whoever it lands on, beyond its damage: a guardian's guard spent
 # by the blow it took in another's place, a ready guard spent by the blow it parried, and, from

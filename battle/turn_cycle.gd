@@ -13,6 +13,8 @@ signal queue_changed(queue: Array[Entity])
 # -------------------------------------------------------------------------------------------------
 
 const ECHO_SHARE: float = 0.5
+const REGROWN: StringName = &"regrown"
+const CALLED: StringName = &"called"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -38,10 +40,20 @@ var _stirred: bool = false
 # METHODS
 # =================================================================================================
 
-# A copy of the roll sorted into turn order, fastest first.
+# A copy of the roll sorted into turn order, fastest first, every creature right after whoever
+# called it (SOURCE.md, Creation's Summon), and nobody who takes no turns (a decoy).
 static func ordered(roll: Array[Entity]) -> Array[Entity]:
-	var sorted: Array[Entity] = roll.duplicate()
+	var sorted: Array[Entity] = []
+	for one: Entity in roll:
+		if one.takes_turns() and (one.master == null or not roll.has(one.master)):
+			sorted.append(one)
 	sorted.sort_custom(TurnCycle._before)
+	for one: Entity in roll:
+		if one.takes_turns() and one.master != null and roll.has(one.master):
+			var at: int = sorted.find(one.master)
+			while at + 1 < sorted.size() and sorted[at + 1].master == one.master:
+				at += 1
+			sorted.insert(at + 1, one)
 	return sorted
 
 # -------------------------------------------------------------------------------------------------
@@ -119,6 +131,24 @@ func open_round() -> void:
 		for unit: Entity in battle.units():
 			for one: Rule in unit.rules():
 				battle.runner.react(one.on_fight_opened(unit, battle))
+	_regrow()
+	pass
+
+# Brings a fallen creature back as a round opens, at a share of its Life, once a fight, for an
+# owner whose creatures regrow (Regrowth).
+func _regrow() -> void:
+	for unit: Entity in battle.units():
+		var share: float = unit.gift().regrows
+		if share <= 0.0 or unit.counter(REGROWN) > 0:
+			continue
+		for creature: Entity in battle.servants_of(unit):
+			if not creature.alive() and creature.counter(CALLED) > 0:
+				unit.set_counter(REGROWN, 1)
+				var made: Outcome = Outcome.natural()
+				made.changes.append(StateChange.call_back(unit, creature,
+						maxi(roundi(float(creature.vitals().life) * share), 1)))
+				battle.runner.react(made)
+				break
 	pass
 
 # Ends a round: what everyone's rules do as it closes.
@@ -128,11 +158,11 @@ func close_round() -> void:
 			battle.runner.react(one.on_round_closed(unit, battle))
 	pass
 
-# The next living unit off the queue, or null when the round is out.
+# The next living unit off the queue that takes turns, or null when the round is out.
 func next_unit() -> Entity:
 	while not _queue.is_empty():
 		var unit: Entity = _queue.pop_front()
-		if unit.alive():
+		if unit.alive() and unit.takes_turns():
 			return unit
 	return null
 
@@ -159,7 +189,7 @@ func open_turn(unit: Entity) -> bool:
 	follow_up = false
 	unit.rallied = false
 	unit.begin_turn()
-	var skipping: bool = unit.skips()
+	var skipping: bool = unit.skips() or (unit.titanic() and round_number % 2 == 0)
 	battle.runner.react(unit.upkeep())
 	battle.runner.react(unit.hunt())
 	for one: Rule in unit.rules():
