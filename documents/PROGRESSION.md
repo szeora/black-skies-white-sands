@@ -1,5 +1,9 @@
 # Progression — Research, Assessment and a Revised Design
 
+> **Superseded in part by DRAFT.md (2026-10-13):** Classes and Archetypes are deprecated, and
+> progression is one shared web of ten principia. The research (Part 1) and the combat decisions
+> (Part 7) still hold; whatever here assumes Classes, Archetypes or the five fronts is history.
+
 > **For Roberto's review (2026-10-09).** This replaces the approach of DRAFT.md, which stays as a
 > source of ideas and nothing more. Nothing here changes SOURCE.md or the game. It is in five parts,
 > in the order asked: what other RPGs do, what went wrong in the draft, the rules every tree should
