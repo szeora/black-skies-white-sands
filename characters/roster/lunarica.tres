@@ -15,10 +15,10 @@
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("e4")
-strength = 3
-dexterity = 3
-intellect = 6
-psyche = 4
+strength = 2
+dexterity = 2
+intellect = 5
+psyche = 3
 
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("e11")
