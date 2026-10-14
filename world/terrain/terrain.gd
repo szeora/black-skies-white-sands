@@ -22,6 +22,8 @@ const SAMPLE_STEP: float = 4.0
 const CONTOUR_STEP: float = 1.0
 const RANGE_STRIDE: int = 3
 const RANGE_MARGIN: float = 2.0
+const DESERT_FROM: Vector2 = Vector2(0.56, 0.94)
+const WOODS_FROM: Vector2 = Vector2(0.06, 0.44)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -58,6 +60,7 @@ var _far_drawn: int = 0
 var _levels: int = 0
 var _root: float = 0.0
 var _ranges: PackedFloat32Array = PackedFloat32Array()
+var _painted: Dictionary[StringName, Variant] = {}
 var _drawn: int = 0
 var _eye: Vector3 = Vector3.INF
 var _gaze: Vector3 = Vector3.ZERO
@@ -100,6 +103,40 @@ func footing_at(x: float, z: float) -> StringName:
 	if laid.a > 0.25 and laid.a < 0.75:
 		return &"stone"
 	return ground
+
+# The colour of the ground at a spot, as a share of the white sand's, so the sand is white: what
+# a foot kicks up there takes it (SandMarks), a grain of a forest path brown and of soil dark. It
+# reads the ground map coarsely the way the ground's shader does (sand.gdshader: the region, the
+# life's bands, rock and damp, with no noise), in the colours that shader is authored with, mixed
+# in linear light as the shader mixes them, which is also how a particle multiplies the share.
+func dust_at(x: float, z: float) -> Color:
+	var laid: Color = laid_at(x, z)
+	var desert: float = smoothstep(DESERT_FROM.x, DESERT_FROM.y, laid.a)
+	var woods: float = 1.0 - smoothstep(WOODS_FROM.x, WOODS_FROM.y, laid.a)
+	var life: float = laid.b
+	var sand: Color = _painted_colour(&"sand_tint")
+	var earth: Color = _painted_colour(&"earth_tint").lerp(_painted_colour(&"woods_earth_tint"),
+			woods)
+	var scrub_from: float = _painted_number(&"scrub_from")
+	var floor_from: float = _painted_number(&"floor_from")
+	var path_from: float = _painted_number(&"path_from")
+	var land: Color = earth.lerp(_painted_colour(&"scrub_tint"),
+			smoothstep(scrub_from, scrub_from + 0.05, life))
+	land = land.lerp(_painted_colour(&"floor_tint"),
+			smoothstep(floor_from - 0.02, floor_from + 0.06, life))
+	land = land.lerp(_painted_colour(&"path_tint"), smoothstep(path_from, path_from + 0.04, life)
+			* (1.0 - smoothstep(0.02, 0.2, desert)))
+	var colour: Color = land.lerp(sand, desert)
+	var dirt_from: float = _painted_number(&"dirt_from")
+	var lush: float = smoothstep(_painted_number(&"lush_from"), _painted_number(&"lush_full"),
+			life)
+	var soil: Color = _painted_colour(&"dirt_tint").lerp(_painted_colour(&"soil_tint"), lush)
+	colour = colour.lerp(soil, smoothstep(dirt_from, dirt_from + 0.12, life)
+			* _painted_number(&"soil_share") * desert)
+	colour = colour.lerp(_painted_colour(&"wet_tint"), laid.g * _painted_number(&"damp_share"))
+	var stone: Color = _painted_colour(&"stone_pale").lerp(_painted_colour(&"stone_tint"), desert)
+	colour = colour.lerp(stone, smoothstep(0.4, 0.6, laid.r))
+	return Color(colour.r / sand.r, colour.g / sand.g, colour.b / sand.b)
 
 # The ground map as one image in RGBA8 without mipmaps, read once and shared by everything that
 # reads the map on the CPU (the grass, the plants, the growth, the scattered props). It must never
@@ -420,6 +457,7 @@ func set_ground_map(value: Texture2D) -> void:
 # Takes a new look for the sand and rebuilds.
 func set_paint(value: ShaderMaterial) -> void:
 	paint = value
+	_painted.clear()
 	_refresh()
 	pass
 
@@ -811,3 +849,46 @@ func _tile_hull(heights: Image, first: Vector2i) -> CollisionShape3D:
 			* pixel_size
 	hull.position = Vector3(middle.x, 0.0, middle.y)
 	return hull
+
+# One of the ground shader's authored values as the terrain's material holds it, or as the
+# shader's own code sets it where the material does not, remembered until the material changes.
+# The code is read rather than the rendering server asked (`shader_get_parameter_default()`),
+# which answers nothing on the headless renderer the probes run on.
+func _painted_value(called: StringName) -> Variant:
+	if _painted.has(called):
+		return _painted[called]
+	var material: ShaderMaterial = paint
+	var value: Variant = null
+	if material != null and material.shader != null:
+		value = material.get_shader_parameter(called)
+		if value == null:
+			value = Terrain._authored_default(material.shader, called)
+	_painted[called] = value
+	return value
+
+# The value a shader's code gives one of its uniforms (`uniform vec4 name ... = vec4(...);`), as
+# a colour for four numbers and a number for one; null where it gives none.
+static func _authored_default(shader: Shader, called: StringName) -> Variant:
+	var pattern: RegEx = RegEx.create_from_string(
+			"uniform\\s+\\w+\\s+%s\\b[^=;]*=\\s*([^;]+);" % called)
+	var found: RegExMatch = pattern.search(shader.code)
+	if found == null:
+		return null
+	var said: String = found.get_string(1).strip_edges()
+	var numbers: PackedFloat64Array = said.trim_prefix("vec4(").trim_suffix(")").split_floats(",")
+	if said.begins_with("vec4(") and numbers.size() == 4:
+		return Color(numbers[0], numbers[1], numbers[2], numbers[3])
+	if said.is_valid_float():
+		return float(said)
+	return null
+
+# One of the ground shader's authored colours as the shader receives it, in linear light (a
+# `source_color` is written as picked, in sRGB); white where it has none.
+func _painted_colour(called: StringName) -> Color:
+	var value: Variant = _painted_value(called)
+	return (value as Color).srgb_to_linear() if value is Color else Color.WHITE
+
+# One of the ground shader's authored numbers, nothing where it has none.
+func _painted_number(called: StringName) -> float:
+	var value: Variant = _painted_value(called)
+	return float(value) if value is float or value is int else 0.0

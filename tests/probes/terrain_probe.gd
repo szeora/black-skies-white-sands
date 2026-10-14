@@ -962,6 +962,11 @@ func _check_region_sounds(world: Overworld, ground: Terrain, hero: PlayerBody) -
 			"the sands sound like sand, the mountains' trails like stone, the forest like grass")
 	_expect(beds == [&"sands", &"mountains", &"forest"] and AudioManager.beds.has(&"forest")
 			and AudioManager.beds.has(&"mountains"), "and each region plays its own ambience")
+	var sands: Color = ground.dust_at(0.0, 45.0)
+	var woods: Color = ground.dust_at(FOREST.x, FOREST.z)
+	_expect(sands.is_equal_approx(Color.WHITE) and woods.get_luminance() < 0.6
+			and woods.g > woods.b, "a foot kicks up the ground's own colour: the sands' white, "
+			+ "the forest floor's %s" % woods.to_html(false))
 	pass
 
 # That the ground map says which region every spot belongs to: the tower in the white desert, a
