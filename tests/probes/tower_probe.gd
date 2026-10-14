@@ -14,8 +14,11 @@ var _walled_animals: int = 0
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await _frames(2)
-	GameState.start_run(GameState.new_run())
-	_expect(GameState.save_data.party().size() == 4 and GameState.save_data.roster.size() == 25,
+	var run: SaveData = GameState.new_run()
+	run.member(&"aeron").taken.assign([&"domination/gift", &"domination/f_left"])
+	run.member(&"gwendolyn").taken.assign([&"domination/gift"])
+	GameState.start_run(run)
+	_expect(GameState.save_data.party().size() == 4 and GameState.save_data.roster.size() == 21,
 			"a new run marches four, and every other companion waits at the tower")
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(10)
@@ -38,7 +41,7 @@ func _ready() -> void:
 	_expect(riders == 0 and keepers > 0 and world.followers.companions().size() == keepers,
 			"and indoors nobody rides, but a Hunter's animal is with them: %d riding, %d animals"
 			% [riders, world.followers.companions().size()])
-	_expect(tower.folk.get_child_count() == 21,
+	_expect(tower.folk.get_child_count() == 17,
 			"everyone who does not march waits in the tower: %d" % tower.folk.get_child_count())
 	_expect(_astray(tower) == 0, "and every resident stands on solid floor: %d astray"
 			% _astray(tower))
@@ -62,12 +65,12 @@ func _ready() -> void:
 	pass
 
 # That the residents stand in their circles on different floors, each on the floor of its own
-# circle, nobody on another's post, and the twins together.
+# circle, nobody on another's post, and the two of one circle together.
 func _check_circles(tower: Tower) -> void:
 	var floors: Dictionary[int, bool] = {}
 	var misplaced: PackedStringArray = []
 	var posts: Dictionary[Vector3, bool] = {}
-	var twins: Array[Resident] = []
+	var pair: Array[Resident] = []
 	for child: Node in tower.folk.get_children():
 		var one: Resident = child as Resident
 		var index: int = TowerBuilding.floor_at(one.home.y)
@@ -77,16 +80,16 @@ func _check_circles(tower: Tower) -> void:
 		if circle == null or TowerBuilding.floor_at(circle.position.y) != index \
 				or Walker.flat(circle.position - one.home).length() > 6.0:
 			misplaced.append(String(one.record.id))
-		if one.record.id in [&"illyas", &"illyana"]:
-			twins.append(one)
+		if one.record.id in [&"amphelise", &"etheldred"]:
+			pair.append(one)
 	print("residents on floors %s" % [floors.keys()])
 	_expect(floors.size() >= 6 and posts.size() == tower.folk.get_child_count(),
 			"the residents stand on %d floors, nobody on another's post" % floors.size())
 	_expect(misplaced.is_empty(), "each of them in their own circle, on its floor: %s astray"
 			% misplaced)
-	_expect(twins.size() == 2 and twins[0].home.y == twins[1].home.y
-			and twins[0].home.distance_to(twins[1].home) <= 2.9,
-			"and the twins, Illyas and Illyana, stand side by side")
+	_expect(pair.size() == 2 and pair[0].home.y == pair[1].home.y
+			and pair[0].home.distance_to(pair[1].home) <= 2.9,
+			"and the two of a circle, Amphelise and Etheldred, stand side by side")
 	pass
 
 # That the muster station offers the party panel, which lists the roster, lets a marcher stand
@@ -123,7 +126,7 @@ func _check_muster(world: Overworld, tower: Tower) -> void:
 	_expect(not save_data.enlist(save_data.roster[0], false), "the commander cannot stand down")
 	world.party_panel.changed.emit()
 	await _frames(2)
-	_expect(tower.folk.get_child_count() == 22 and world.followers.walkers().size() == 2,
+	_expect(tower.folk.get_child_count() == 18 and world.followers.walkers().size() == 2,
 			"and whoever stands down waits in the tower, no longer walking with the party")
 	world.party_panel.closed.emit()
 	await _frames(2)
@@ -267,16 +270,16 @@ func _check_rest(world: Overworld, tower: Tower) -> void:
 	hero.interacted.emit()
 	await _frames(2)
 	_expect(world.rest_panel.visible, "the berth opens the rest")
-	save_data.roster[1].hurt = 8
+	save_data.roster[1].life_lost = 8
 	world.rest_panel.sleep.pressed.emit()
 	await _frames(2)
 	var savers: int = 0
 	for child: Node in world.rest_panel.find_children("*", "Button", true, false):
 		savers += 1 if (child as Button).text.to_lower().contains("save") else 0
-	_expect(savers == 0 and save_data.roster[1].hurt == 0
+	_expect(savers == 0 and save_data.roster[1].life_lost == 0
 			and world.rest_panel.tidings.text.contains("rests"),
 			"the rest heals fully and offers no save of its own")
-	_expect(tower.folk.get_child_count() == 22 and _astray(tower) == 0,
+	_expect(tower.folk.get_child_count() == 18 and _astray(tower) == 0,
 			"and the residents are seated again on solid floor")
 	world.rest_panel.closed.emit()
 	await _frames(2)
