@@ -2,7 +2,7 @@ class_name Headline
 extends VBoxContainer
 
 # A line of words that stands on the world for a moment, over a hairline exactly as wide as they
-# are: the world's news ("Gwendolyn joins you") and the fight's banner ("Elinor's Turn"). Nothing
+# are: the world's news ("Gwendolyn joins you") and the fight's banner ("Aeron's Turn"). Nothing
 # of it stands in a box (Roberto, October 2026: boxes over the world looked out of place beside the
 # drawn pages; these stood on a slanted dark band): its words are outlined in the theme (`Banner`),
 # and its rule is white over the dark and black over the light (`Hairline.over_world`), so both

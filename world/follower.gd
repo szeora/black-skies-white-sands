@@ -134,7 +134,7 @@ func pause(time: float) -> void:
 	_paused = maxf(_paused, time)
 	pass
 
-# Makes this follower a Summoner's creature instead of a companion: nobody to talk with, wearing
+# Makes this follower a called creature instead of a companion: nobody to talk with, wearing
 # the characters' model in the creature's own colour, at its size.
 func call_as(kit: Summon) -> void:
 	called = kit

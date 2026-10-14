@@ -293,8 +293,10 @@ func ridden() -> Beast:
 	return mount if mount != null and given != null else given
 
 # The beast at their side while a Trait of theirs keeps one: their own, or the placeholder; null
-# without one.
+# without one, or when they ride it instead (Mounted).
 func kept() -> Beast:
+	if gift().mount != null:
+		return null
 	var given: Beast = gift().companion
 	return companion if companion != null and given != null else given
 

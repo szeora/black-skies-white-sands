@@ -543,6 +543,13 @@ func _answer(blow: Hit) -> void:
 			react(one.on_struck(blow.target, blow, _battle))
 	if source == null:
 		return
+	if blow.parried and blow.riposte != null and source.alive() and blow.target.alive():
+		var back: Outcome = Outcome.natural()
+		var riposte: Hit = blow.riposte.damage_on(blow.target, source)
+		riposte.reflex = true
+		riposte.remarks.append(tr("Riposte"))
+		back.strike(riposte)
+		react(back)
 	if blow.critical:
 		for one: Rule in source.rules():
 			react(one.on_critical(source, blow, _battle))

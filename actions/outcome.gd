@@ -3,7 +3,7 @@ extends RefCounted
 
 # What one order would do, computed and never applied here: the blows, the pools moved, the
 # element stacks laid or spent, the Conditions put on or taken off, the items gained or used and
-# the states an archetype keeps changed, with the Power and Essence it costs. The preview, the
+# the states a feature keeps changed, with the Power and Essence it costs. The preview, the
 # planner and the runner all read the same one, so what is shown is what happens.
 #
 # A blow is written in with `strike()`, never appended: that is where it meets its target's
@@ -68,7 +68,7 @@ func strike(blow: Hit) -> void:
 			blow.target = guardian
 			mark = guardian
 	if foe and mark.parry_share() > 0.0 and not _parried_on(mark) and not blow.parried:
-		blow.parry(mark.parry_share())
+		blow.parry(mark.parry_share(), mark.parry_answer())
 	if mark != null and not blow.pierces and not blow.barred and mark.guard > _barred_on(mark):
 		blow.bar(mark.barrier_share(blow.sweep, blow.source))
 	blows.append(blow)

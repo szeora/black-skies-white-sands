@@ -7,7 +7,7 @@ extends RefCounted
 # four attributes, and the few rules a card leans on. A keyword is marked in bold, behind a dot of
 # its own colour where it has one (an element's, a Condition's, an attribute's): the colour sits
 # beside the word rather than in it, so it reads on the sky and on the sand alike. The texts of
-# the pools, attributes and rules are placeholders written from GAME.md and KITS.md, for Roberto
+# the pools, attributes and rules are placeholders written from SOURCE.md, for Roberto
 # to replace.
 
 # =================================================================================================

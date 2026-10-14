@@ -12,9 +12,9 @@ extends Control
 # long for its room (a name the player typed); their cognomen right under it, smaller, every
 # cognomen one size at its own width (Roberto, October 2026: the names were too large, and a
 # cognomen set as wide as its name came out a different size with every name); the two standing on
-# the page's horizon, their race and the principium they start on as tags under it; and their base facts, set
-# as figures: their level as the page's one large numeral, and every attribute over the pool it
-# feeds, the two joined by a stroke of the colour they share.
+# the page's horizon, their race and the principium they start on as tags under it; and their base
+# facts, set as figures: their level as the page's one large numeral, and every attribute over the
+# pool it feeds, the two joined by a stroke of the colour they share.
 #
 # A page takes what it needs of it: one that has no level to show leaves out the standing
 # (`standing`), one with no past leaves out the traits and scars (`history`), and what a page

@@ -9,8 +9,8 @@ extends Node3D
 # change says so (`changed`). How it looks — the body, the ring, the plate, the numbers floating
 # off it — is its view's (`EntityView`, the child `View`), which repaints on that signal.
 #
-# What it can do is its Actions and its Skills (GAME.md, Actions), a page of the battle menu
-# each, and the Item. What it carries is worked out once and kept: its attribute scores, its
+# What it can do is its Actions (SOURCE.md, Actions), four to a page of the battle menu, Defend
+# and the Item. What it carries is worked out once and kept: its attribute scores, its
 # passives summed into one (`_gift`), and, every time a Condition lands, lifts or wears, the
 # totals of what it wears (`_tally()`), so nothing the planner asks a thousand times a turn
 # walks a list.
@@ -21,11 +21,11 @@ extends Node3D
 # up, Entanglement down): the barriers a level adds arrive standing, and what stands over the
 # whole goes with the level that held it.
 #
-# It also keeps what its archetype's way of playing keeps, which is no Condition (KITS.md): a
+# It also keeps what its features keep, which is no Condition (SOURCE.md, a Stance): a
 # mount under it with Life of its own, taking its blows until it falls, and the charge of its
-# first melee blow each turn (Mounted); a companion that bites whoever it strikes, and the enemy
-# that companion is set on (Companion); the beast's shape it has changed into, with that shape's
-# Skills, attribute and Guard (Wild Shape); and, for a creature summoned, whose it is (Summon).
+# first Strike each turn (Mounted); a beast that bites whoever it strikes, and the enemy that
+# beast is set on (Beast); the beast's shape it has changed into, with that shape's attribute
+# and Guard (Shift); and, for a creature or a decoy, whose it is (Summon, Image).
 
 # =================================================================================================
 # ELEMENTS
@@ -276,27 +276,28 @@ func height() -> float:
 
 # -------------------------------------------------------------------------------------------------
 
-# What this unit rides while its archetype rides (Mounted): its Character's own mount or the
-# archetype's placeholder; null for anyone who does not ride.
+# What this unit rides while a Trait of theirs has them ride (Mounted): its Character's own
+# mount or the Trait's placeholder; null for anyone who does not ride.
 func mount() -> Beast:
 	if _gift.mount == null:
 		return null
 	return character.mount if character != null and character.mount != null else _gift.mount
 
-# The animal at this unit's side while its archetype keeps one (Companion); null without one.
+# The beast at this unit's side while a Trait keeps one (Beast); null without one, or when it is
+# ridden instead (Mounted).
 func companion() -> Beast:
-	if _gift.companion == null:
+	if _gift.companion == null or _gift.mount != null:
 		return null
 	return character.companion if character != null and character.companion != null \
 			else _gift.companion
 
-# What this unit calls to its side while its archetype summons (Summon); null without one.
+# What this unit calls to its side while a Trait of theirs summons (Summon); null without one.
 func summon_kit() -> Summon:
 	if _gift.summon == null:
 		return null
 	return character.summon if character != null and character.summon != null else _gift.summon
 
-# The beast this unit may change into while its archetype does (Wild Shape); null without one.
+# The beast this unit may change into while a Trait of theirs gives one (Shift); null without.
 func shape() -> Shape:
 	if _gift.shape == null:
 		return null
@@ -374,8 +375,8 @@ func acted(order: Order) -> void:
 		_tally()
 	pass
 
-# Changes this unit into its beast's shape or back, with the shape's Skills in place of its
-# class's and no Item while it lasts.
+# Changes this unit into its beast's shape or back, its Strikes driven by Strength and no Item
+# while it lasts.
 func set_shifted(on: bool) -> void:
 	shifted = on and shape() != null
 	skin_life = roundi(float(vitals().life) * _gift.skin_share) if shifted else 0
@@ -383,7 +384,7 @@ func set_shifted(on: bool) -> void:
 	pass
 
 # Sets this unit's companion on an enemy (or on nobody), which then answers to it: the enemy's
-# blows on anyone else land lighter while the Hunter stands. More than one Hunter may be set on
+# blows on anyone else land lighter while the owner stands. More than one owner may be set on
 # the same enemy, each remembered on it.
 func set_prey(target: Entity, bleeds: bool) -> void:
 	if prey != null and is_instance_valid(prey):
@@ -395,7 +396,7 @@ func set_prey(target: Entity, bleeds: bool) -> void:
 	_tell()
 	pass
 
-# How much lighter this unit's blows land on someone: by the most that any Hunter whose
+# How much lighter this unit's blows land on someone: by the most that any owner whose
 # companion is set on it eases them, who still stands and is not the one struck.
 func hounded(mark: Entity) -> float:
 	var eased: float = 0.0
@@ -840,6 +841,13 @@ func parry_share() -> float:
 		if one.parry_share > 0.0:
 			return one.parry_share
 	return 0.0
+
+# The strike this unit answers a parried blow with (En Garde), or null.
+func parry_answer() -> Ability:
+	for one: Condition in _worn:
+		if one.parry_share > 0.0:
+			return one.parry_answer
+	return null
 
 # The stacks this unit's Strikes also lay, from what it carries and wears (Pale Vow, Static).
 func strike_doses() -> Array[ElementDose]:
@@ -1367,7 +1375,7 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Whether this is a summoned creature whose Summoner is still there to take its measure from.
+# Whether this is a summoned creature whose owner is still there to take its measure from.
 func _called() -> bool:
 	return master != null and is_instance_valid(master) and master.character != null
 

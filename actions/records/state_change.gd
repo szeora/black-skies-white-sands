@@ -34,7 +34,7 @@ static func shift(who: Entity) -> StateChange:
 	made.unit = who
 	return made
 
-# A Hunter setting their companion on an enemy, its bites laying Blood when told to.
+# An owner setting their beast on an enemy, its bites laying Blood when told to.
 static func sic(hunter: Entity, prey: Entity, bleeds: bool) -> StateChange:
 	var made: StateChange = StateChange.new()
 	made.kind = Kind.SIC
@@ -43,7 +43,7 @@ static func sic(hunter: Entity, prey: Entity, bleeds: bool) -> StateChange:
 	made.flag = bleeds
 	return made
 
-# A Summoner calling their fallen creature back, at so much Life.
+# An owner calling their creature to the line, or back from a fall, at so much Life.
 static func call_back(summoner: Entity, creature: Entity, life: int) -> StateChange:
 	var made: StateChange = StateChange.new()
 	made.kind = Kind.CALL
@@ -52,7 +52,7 @@ static func call_back(summoner: Entity, creature: Entity, life: int) -> StateCha
 	made.amount = life
 	return made
 
-# A Summoner hurrying their creature on: it takes so many turns at once, out of its own.
+# An owner hurrying their creature on: it takes so many turns at once, out of its own.
 static func hasten(summoner: Entity, creature: Entity, turns: int) -> StateChange:
 	var made: StateChange = StateChange.new()
 	made.kind = Kind.HASTEN

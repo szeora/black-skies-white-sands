@@ -33,6 +33,7 @@ var pierces: bool = false
 var sweep: bool = false
 var barred: bool = false
 var parried: bool = false
+var riposte: Ability = null
 var instead_of: Entity = null
 var wear: int = 0
 var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
@@ -62,9 +63,11 @@ func bar(share: float) -> void:
 	amount = raw
 	pass
 
-# The target's guard was ready for this blow: it lands at a share, and the target answers it.
-func parry(share: float) -> void:
+# The target's guard was ready for this blow: it lands at a share, and the target answers it with
+# the strike its guard holds.
+func parry(share: float, answer: Ability) -> void:
 	parried = true
+	riposte = answer
 	raw = roundi(float(raw) * clampf(share, 0.0, 1.0))
 	amount = raw
 	remarks.append(TranslationServer.translate("parried"))

@@ -3,10 +3,10 @@ extends MenuTab
 
 # The Party page, docked on the pause overlay's left with the world running on: the roster as
 # portraits, the Dreamer above and the races two to a row below, each race named over its two,
-# beside a spine whose star rides to the row in focus; and on the right, all the while, the
-# profile of whoever's portrait holds the focus (MenuTab.keeps_panel; CharacterProfile: their model, the
-# night's chart and their constellation, their name, their tags and their facts as figures),
-# the key that opens their deck named at its foot. Pressing a portrait, or the card key (F,
+# beside a spine whose star rides to the row in focus; and on the right, all the while, the profile
+# of whoever's portrait holds the focus (MenuTab.keeps_panel; CharacterProfile: their model, the
+# night's chart and their constellation, their name, their tags and their facts as figures), the
+# key that opens their deck named at its foot. Pressing a portrait, or the card key (F,
 # Square), steps into the panel, which turns to their deck and pauses the game
 # (MenuTab.panel_wanted), the profile and its model stepping away: every Passive, Action and
 # Trait they have, then their cards — their race and their Identity (FlipCard), each turning over

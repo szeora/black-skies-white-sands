@@ -132,7 +132,7 @@ members = Array[StringName]([&"sharona", &"illyas"])
 [node name="Council" type="Marker3D" parent="Gatherings"]
 position = Vector3(4.4, 53.2, 7.62)
 script = ExtResource("15_gathering")
-members = Array[StringName]([&"danteros", &"lunarica", &"velyar", &"amora"])
+members = Array[StringName]([&"danteros", &"velyar", &"amora"])
 
 [node name="Circle" type="Marker3D" parent="Gatherings"]
 position = Vector3(-3.39, 65.2, -9.31)

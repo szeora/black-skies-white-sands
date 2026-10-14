@@ -365,7 +365,7 @@ static func mark_stacks(line: MarkLine, unit: Entity, largest: float = ICON_SIZE
 	line.visible = count > 0
 	pass
 
-# Fills a line with what a unit wears: a chip for each state its archetype keeps (its mount's
+# Fills a line with what a unit wears: a chip for each state its features keep (its mount's
 # Life, its shape, whom its companion is set on), then one for every Condition, by name with its
 # level; or, when those would not fit the line's room, every Condition in little (token()).
 static func mark_conditions(line: MarkLine, unit: Entity) -> void:
@@ -425,7 +425,7 @@ static func token(condition: Condition, level: int, meaning: String) -> HBoxCont
 	return made
 
 # One small chip: a dot in a colour and a word, with its meaning on hover: a Condition, or a
-# state an archetype keeps.
+# state a feature keeps.
 static func chip(text: String, shade: Color, meaning: String) -> PanelContainer:
 	var made: PanelContainer = PanelContainer.new()
 	made.theme_type_variation = &"Chip"
@@ -563,7 +563,7 @@ func _wear() -> void:
 	body.set_tint(entity.tint())
 	pass
 
-# Shows on the body what the Entity's archetype keeps: on its mount while it rides (the mount
+# Shows on the body what the Entity's features keep: on its mount while it rides (the mount
 # falling away when it is thrown), and in its beast's shape while it is shifted, never both: a
 # shape gets down first.
 func _show_states() -> void:

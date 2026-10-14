@@ -2,7 +2,7 @@ class_name FlipCard
 extends Button
 
 # One of a Character's cards on the Party page, after the old class cards (documents/references):
-# a race, a class or an archetype. Its front is a night plate with that thing's name over a
+# a race or an Identity. Its front is a night plate with that thing's name over a
 # stripe of its colour, its own picture, and what kind of card it is along the foot; its back is
 # the sand, as the class cards' body is white, with everything it gives written out in ink (the
 # attributes, the passive, the Actions with their Power). It shows its front, and turns over to

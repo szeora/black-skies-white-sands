@@ -9,9 +9,10 @@ extends Node3D
 # where a unit stands changes what it can reach: anyone may be aimed at from anywhere. A line
 # longer than the stage is wide (a fifth ally summoned) stands closer together to fit it.
 #
-# It also stands the animals that fight beside their Hunters (KITS.md, Companion): a Creature
-# each, a step behind and to one side of its Hunter's seat, which takes no place in the line, is
-# nobody's target, walks on with its Hunter, and leaps at whoever it is sent to bite and back.
+# It also stands the beasts that fight beside their owners (SOURCE.md, Domination's Beast): a
+# Creature each, a step behind and to one side of its owner's seat, which takes no place in the
+# line, is nobody's target, walks on with its owner, and leaps at whoever it is sent to bite and
+# back.
 
 # =================================================================================================
 # ELEMENTS
@@ -114,7 +115,7 @@ func beside(unit: Entity) -> Array[Entity]:
 		found.append(line[at + 1])
 	return found
 
-# Puts every unit in its seat on the ground, at once, and every companion beside its Hunter.
+# Puts every unit in its seat on the ground, at once, and every beast beside its owner.
 func arrange() -> void:
 	for child: Node in _battle.entities.get_children():
 		var unit: Entity = child as Entity
@@ -149,7 +150,7 @@ func dismiss(unit: Entity) -> void:
 func escort_of(unit: Entity) -> Creature:
 	return _escorts.get(unit, null)
 
-# A companion leaps at whoever it bites, bites as it arrives, and leaps back to its Hunter's side.
+# A companion leaps at whoever it bites, bites as it arrives, and leaps back to its owner's side.
 func pounce(hunter: Entity, target: Entity, time: float) -> void:
 	var fang: Creature = escort_of(hunter)
 	if fang == null or target == null or time <= 0.0:
@@ -165,7 +166,7 @@ func pounce(hunter: Entity, target: Entity, time: float) -> void:
 	leap.tween_property(fang, ^"global_position", home, time)
 	pass
 
-# Lays a fallen Hunter's companion down beside them.
+# Lays a fallen owner's beast down beside them.
 func lay_down(unit: Entity) -> void:
 	var beside_it: Creature = escort_of(unit)
 	if beside_it != null:

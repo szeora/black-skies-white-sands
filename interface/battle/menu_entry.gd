@@ -19,7 +19,7 @@ var flavour: String = ""
 # METHODS
 # =================================================================================================
 
-# The entry for an Action or a Skill.
+# The entry for an Action.
 static func of_action(what: Action) -> MenuEntry:
 	var made: MenuEntry = MenuEntry.new()
 	made.action = what

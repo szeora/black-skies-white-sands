@@ -2,9 +2,6 @@
 
 [ext_resource type="Script" path="res://characters/character.gd" id="1"]
 [ext_resource type="Resource" path="res://characters/races/human.tres" id="2"]
-[ext_resource type="Resource" path="res://characters/vocations/cleric.tres" id="3"]
-[ext_resource type="Resource" path="res://characters/archetypes/theurge.tres" id="4"]
-[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="5"]
 
 [resource]
 script = ExtResource("1")
@@ -14,5 +11,3 @@ story = "Placeholder NPC: tends the wounds that do not close on their own, and t
 gender = 0
 outfit = "Placeholder Outfit"
 race = ExtResource("2")
-vocation = ExtResource("3")
-archetypes = Array[ExtResource("5")]([ExtResource("4")])

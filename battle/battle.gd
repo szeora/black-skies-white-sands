@@ -86,7 +86,7 @@ func units() -> Array[Entity]:
 	return found
 
 # Every combatant on the field, standing or fallen: whoever the planner's play-out might change
-# and must put back (a fallen creature its Summoner calls again).
+# and must put back (a fallen creature its owner calls again).
 func everyone() -> Array[Entity]:
 	var found: Array[Entity] = []
 	for child: Node in entities.get_children():

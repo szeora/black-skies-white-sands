@@ -1,8 +1,8 @@
 class_name Companion
 extends Node3D
 
-# The animal a Hunter keeps, out in the world and indoors alike (GAME.md, Archetypes; KITS.md,
-# Companion): it walks beside whoever keeps it, a step to one side, at their pace, on whatever
+# The beast its owner keeps, out in the world and indoors alike (SOURCE.md, Domination's
+# Beast): it walks beside whoever keeps it, a step to one side, at their pace, on whatever
 # floor or ground is under it, swimming where the water is deeper than it can stand in, turning
 # the way it goes. It walks through no wall: wherever one stands between it and its place (a
 # doorway's sides, the lift's shaft), it follows its keeper's own steps instead (`_trail`). It is

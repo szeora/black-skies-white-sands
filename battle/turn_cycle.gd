@@ -167,7 +167,7 @@ func next_unit() -> Entity:
 	return null
 
 # Puts a unit at the head of the order, so many times over: it acts next, out of its own turn,
-# which it still takes when that comes (a Summoner hurrying their creature on).
+# which it still takes when that comes (an owner hurrying their creature on).
 func cut_in(unit: Entity, turns: int = 1) -> void:
 	if unit == null or not unit.alive():
 		return

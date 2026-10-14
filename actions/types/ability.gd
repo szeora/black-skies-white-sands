@@ -31,9 +31,9 @@ extends Action
 #   user's side onto the target (`gathers`), every stack the target carries moved onto another
 #   enemy (`moves_stacks`) or copied onto every other (`copies_stacks`, and its harms with
 #   `copies_harms`), every ally's stacks drawn onto the user, whose bursts land on the enemies
-#   instead and whose own doses go on every enemy (`draws_harms`), stacks spent for damage (`spends`, `spends_all`), and elements burst
-#   on the spot whatever their count (`detonates`, or one element with `bursts_element`, its
-#   Condition the higher by `burst_levels`);
+#   instead and whose own doses go on every enemy (`draws_harms`), stacks spent for damage
+#   (`spends`, `spends_all`), and elements burst on the spot whatever their count (`detonates`, or
+#   one element with `bursts_element`, its Condition the higher by `burst_levels`);
 # - help: barriers gained, even above the whole (`shields`), a pool mended (`mend`, `restores`),
 #   stacks and harms taken off (`purge`, `cleanse`), an ally acting at once (`hastens`);
 # - Conditions: put on at a level (`grants`), a target's harms deepened (`deepens`), a target's

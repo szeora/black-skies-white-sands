@@ -54,13 +54,12 @@ func plan(actor: Entity, battle: Battle) -> Outcome:
 			else _best(actor, battle, stir_edge)
 
 # What this unit means to do on its next turn, said now (SOURCE.md, Intents): its one Action (a
-# boss's two), each the best it could take with the Power and Essence the ones before leave it, each
-# worked out on the field as the ones before would leave it — played out quietly on every unit
-# (the fallen too: a play-out may call one back) and put back after, so nothing is ever shown
-# changing. Anything worth doing at all is
-# declared, even under the stir edge, since a foe that says what it will do and then idles tells
-# the party nothing. This is the planner's heavy path, so it is the one timed for the monitor
-# (`last_plan_ms`).
+# boss's two), each the best it could take with the Power and Essence the ones before leave it,
+# each worked out on the field as the ones before would leave it — played out quietly on every
+# unit (the fallen too: a play-out may call one back) and put back after, so nothing is ever
+# shown changing. Anything worth doing at all is declared, even under the stir edge, since a foe
+# that says what it will do and then idles tells the party nothing. This is the planner's heavy
+# path, so it is the one timed for the monitor (`last_plan_ms`).
 func declare(actor: Entity, battle: Battle) -> Array[Intent]:
 	var steps: Array[Intent] = []
 	if not actor.alive():
@@ -212,7 +211,7 @@ func _promised(claims: Array[Outcome], charm: ConditionChange) -> bool:
 				return true
 	return false
 
-# What a change to an archetype's state is worth: a creature called back, its Life as healing; a
+# What a change to a feature's state is worth: a creature called back, its Life as healing; a
 # creature hurried on, a turn's worth for each turn; a companion set on someone new, a few bites;
 # a shape taken, a little, and one given up, nothing.
 func _change_worth(actor: Entity, change: StateChange) -> float:

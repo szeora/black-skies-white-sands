@@ -1,14 +1,14 @@
 class_name Beast
 extends Resource
 
-# A creature that is not a person: a Knight's mount, a Hunter's companion, a Druid's shape. It is
+# A creature that is not a person: a rider's mount, an owner's beast, a shifter's shape. It is
 # the model, how long it stands from nose to tail, which of its clips is which, how fast its walk
 # and its run carry it at their own speed (so its legs keep time with the ground), how deep its
 # feet hang under the surface while it swims, where a rider sits on it, and the prints its feet
 # leave in the sand (`print_size`, the half length and half width of one, and how deep). A
 # `Creature` wears one. Every one in the game today is a placeholder: each Character is to have
-# their own (GAME.md, Archetypes), and what an archetype's Passive names is only what stands in
-# until they do.
+# their own (SOURCE.md, Bodies and Stances), and what a gift's Passive names is only what stands
+# in until they do.
 
 # =================================================================================================
 # ELEMENTS

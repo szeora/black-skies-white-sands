@@ -3,14 +3,14 @@ extends RefCounted
 
 # The one place an outcome changes the field (compute, preview, apply): its blows land (rolled
 # with the battle's dice when they are handed in, at their plain amount for a play-out), its pools
-# move, its element stacks are laid, its Conditions and its changes to what an archetype keeps
-# land; a blow a barrier took its share of spends that barrier (Outcome.strike());
-# a stack of an element a Nightmare is weak to wears a point of its poise, and a burst of
-# one as many points as the stacks it burst (SOURCE.md, Break), a blow wears what its action
-# says, and the last point Breaks it. The runner applies an outcome with it and then shows and answers what it says happened
+# move, its element stacks are laid, its Conditions and its changes to what a feature keeps
+# land; a blow a barrier took its share of spends that barrier (Outcome.strike()); a stack of an
+# element a Nightmare is weak to wears a point of its poise, and a burst of one as many points as
+# the stacks it burst (SOURCE.md, Break), a blow wears what its action says, and the last point
+# Breaks it. The runner applies an outcome with it and then shows and answers what it says happened
 # (AppliedOutcome); the planner plays its declared turns out with it on a quiet field
-# (Tactics.suppose()), so a play-out never drifts from what really happens. It touches no view
-# and emits nothing. The party's bag (an item spent) and the turn order (a unit hastened) are the
+# (Tactics.suppose()), so a play-out never drifts from what really happens. It touches no view and
+# emits nothing. The party's bag (an item spent) and the turn order (a unit hastened) are the
 # runner's to change, being no unit's.
 
 # =================================================================================================
@@ -115,8 +115,9 @@ static func _blow_wear(blow: Hit) -> int:
 		wear += 1
 	return wear
 
-# Wears a Nightmare's poise (SOURCE.md, Break), noting it, and says whether that Broke it. With none
-# left it is Broken: it loses its next turn and takes half again the damage until then, and the
+# Wears a Nightmare's poise (SOURCE.md, Break), noting it, and says whether that Broke it. With
+# none left it is Broken: it loses its next turn and takes half again the damage until then, and
+# the
 # cycle makes its poise whole after.
 static func _wear_poise(mark: Entity, wear: int, applied: AppliedOutcome,
 		by: Entity = null) -> bool:

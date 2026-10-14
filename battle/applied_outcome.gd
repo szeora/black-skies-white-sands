@@ -2,8 +2,9 @@ class_name AppliedOutcome
 extends RefCounted
 
 # What applying one outcome did to the field (OutcomeApplier.apply()), in the order it happened,
-# for the runner to show and answer: the blows that landed, the pools moved, the stacks laid, the Conditions and changes landed, every unit touched,
-# the poise worn short of a Break, and who was Broken.
+# for the runner to show and answer: the blows that landed, the pools moved, the stacks laid, the
+# Conditions and changes landed, every unit touched, the poise worn short of a Break, and who was
+# Broken.
 
 # =================================================================================================
 # ELEMENTS

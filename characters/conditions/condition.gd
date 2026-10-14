@@ -96,21 +96,17 @@ func levelled() -> bool:
 # HOOKS
 # =================================================================================================
 
-# What a blow on the bearer sets off: a parried blow, the bearer's own strike back at whoever
-# struck (`parry_answer`); any other blow by an enemy, whoever laid this following it with their
-# `answer`, a strike of their own on the bearer. Neither answers a blow that is itself a
-# follow-up, nor one that put the bearer down.
+# What the bearer's next Strike lays besides its own (Pale Vow).
+func strike_doses(_bearer: Entity) -> Array[ElementDose]:
+	return strike_lays
+
+# What a blow by an enemy on the bearer sets off: whoever laid this following it with their
+# `answer`, a strike of their own on the bearer; never for a blow that is itself a follow-up, nor
+# one that put the bearer down. A parried blow's riposte is the runner's to answer, the guard
+# that parried it being spent by then (Hit.riposte).
 func on_struck(bearer: Entity, blow: Hit, _battle: Battle) -> Outcome:
 	if blow.reflex or blow.source == null or not bearer.alive():
 		return null
-	if blow.parried and parry_answer != null and blow.source.alive() \
-			and blow.source.hostile(bearer):
-		var back: Outcome = Outcome.natural()
-		var riposte: Hit = parry_answer.damage_on(bearer, blow.source)
-		riposte.reflex = true
-		riposte.remarks.append(tr(display_name))
-		back.strike(riposte)
-		return back
 	var layer: Entity = laid_by(bearer)
 	if answer == null or layer == null or not blow.source.hostile(bearer):
 		return null
