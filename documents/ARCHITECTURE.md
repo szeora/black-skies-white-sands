@@ -807,8 +807,12 @@ a reaction pushed on top simply stops the clock under it, and a fall adds `FELL_
 still to come. **`instant`** skips all of it — every mark stays at nothing and the outcome lands at
 once — which is what `resolve_all()` (the probes' fast-forward) and `TurnCycle.rush()` set. The
 `Projectile` (`battle/projectile.gd`) flies on its own clock along a low arc and tells nobody when
-it arrives; it is a placeholder for the real effects, a glowing sphere with a trail and a burst in
-the colour of the first element the action lays.
+it arrives; it is a placeholder for the real effects, a glowing sphere with a streak and a burst in
+the colour of the first element the action lays. The streak is a `Trail3D` (Godot 4.8: a ribbon
+laid behind a moving node, turned to the eye) in `assets/shaders/trail.gdshader`, which raises
+the trail's colour past 1 so it blooms, since a trail's own colours stop at 1; it grows only where
+frames are drawn (it steps on the renderer's `frame_pre_draw`), so a headless probe sees it at
+no length. The bolt moves every drawn frame, so it is drawn without physics interpolation.
 
 **Break** (GAME.md): a Nightmare's `poise` loses a point for every stack laid of an element it is
 `weak_to`, as many as the stacks when it bursts, 1 for a critical, 1 for a blow of at least
@@ -3604,7 +3608,7 @@ Every number here exists to be overwritten.
 | Break | Poise worn 1 by each stack of a weakness laid, a point a stack when it bursts, 1 by a critical, 1 by a blow of a quarter of Life; Broken for 1 turn at × 1.5 damage taken |
 | The command screen | A board of 896 × 820 px: the commands 260 × 54 px each, 8 px apart; a page's cards 528 px wide, three in view; the keyword boxes 300 px wide from 576 px across, in at least 360 px of room; eased after its place at 6 a second, seen through an 8 × 8 grid |
 | Battle timings | Blow 0.25 s, mourn 0.5 s, shift 0.25 s; hit-stop at 0.05 speed for 0.06 s on a blow, 0.12 on a critical, 0.16 on a fall; the jolt 0.02, 0.05 and 0.08 |
-| Staging an action | Melee: a sprint at 24 m/s taking 0.3 to 0.6 s (longer when that would pass 30 m/s), stopping 1.5 m short (times the target's stature), a run of under 1 m not taken; the blow half-way through the swing; the jump back 0.5 s after it lands, at 28 m/s taking 0.3 to 0.45 s, its arc 15% of the way high (0.5 to 1.5 m). Ranged: loosed half-way through the cast, flying at 24 m/s for 0.25 to 0.75 s, 0.25 s to settle. The bolt a 0.16 m sphere twice as bright as its colour, on an arc 8% of its flight high, 24 sparks trailing and 20 bursting |
+| Staging an action | Melee: a sprint at 24 m/s taking 0.3 to 0.6 s (longer when that would pass 30 m/s), stopping 1.5 m short (times the target's stature), a run of under 1 m not taken; the blow half-way through the swing; the jump back 0.5 s after it lands, at 28 m/s taking 0.3 to 0.45 s, its arc 15% of the way high (0.5 to 1.5 m). Ranged: loosed half-way through the cast, flying at 24 m/s for 0.25 to 0.75 s, 0.25 s to settle. The bolt a 0.16 m sphere twice as bright as its colour, on an arc 8% of its flight high, a streak 0.12 m wide tapering off over 0.125 s of its flight (3 m at 24 m/s), and 20 sparks bursting |
 | Action animations | Lunge 0.75 s, cast 1.0 s, other actions 0.5 s, a step 0.25 s — the placeholder `Avatar.play_mood()` clips |
 | Turn pacing | An enemy thinks 0.75 s, 0.75 s between two actions in a turn, 2.0 s after the last one before the turn passes |
 | PlayerBody speed / sight | 6 m/s / 24 m, relics fading over 8 m past it |

@@ -365,6 +365,8 @@ func _check_staging(battle: Battle) -> void:
 	var strayed: float = 0.0
 	var early: bool = false
 	var arrived: float = -1.0
+	var streaked: float = 0.0
+	var streaks: int = 0
 	chased = false
 	frames = 0
 	while battle.runner.busy() and frames < 900:
@@ -374,6 +376,10 @@ func _check_staging(battle: Battle) -> void:
 		var flying: Projectile = shots[0] if not shots.is_empty() and is_instance_valid(shots[0]) \
 				else null
 		chased = chased or (flying != null and battle.camera.chasing())
+		if flying != null and not flying.landed():
+			for streak: Node in flying.find_children("*", "Trail3D", false, false):
+				streaks = maxi(streaks, 1 if (streak as Trail3D).emitting else 0)
+				streaked = maxf(streaked, (streak as Trail3D).get_current_length())
 		if flying != null and wraith.life < life and arrived < 0.0:
 			arrived = flying.progress()
 		early = early or (shots.is_empty() and wraith.life < life)
@@ -381,6 +387,10 @@ func _check_staging(battle: Battle) -> void:
 			and not early and arrived > 0.9, "a ranged Action keeps Gwendolyn where she stands "
 			+ "and looses a bolt, the blow landing as it arrives: %.2f of the way" % arrived)
 	_expect(chased, "the camera following the bolt once it is loosed")
+	var drawn: bool = DisplayServer.get_name() != "headless"
+	_expect(streaks == 1 and (streaked > 0.5 or not drawn), "the bolt drawing a streak behind "
+			+ "it as it flies (a Trail3D, which grows only where frames are drawn): %.2f m at its "
+			% streaked + "longest" + ("" if drawn else ", headless"))
 	pass
 
 # Frees a battle and waits for it to go.
