@@ -246,16 +246,35 @@ ground level under every body).
   player's set aside in a temporary folder, and take the line back out before anything else.
 - **The pipeline-compilation monitors** show shaders compiled mid-game; a rise outside a loading
   screen is a first-play stutter the developer's warm driver cache hides.
+- **A setting's effect apart from motion: shoot both sides in one run, a few frames apart.**
+  Shots from separate runs differ by every animation, the wind and the poses, and a difference
+  map of them shows only that. Set the option, let it settle, hold `Engine.time_scale` at 0, shoot,
+  switch, wait three frames, shoot again, and diff the pair (shaders on `TIME` still move a
+  little). Contact shadows changed 12% of a forest's pixels that way and under 1% of open sand.
+- **Diff pictures without Python's imaging libraries** with a headless `SceneTree` script run
+  against a folder holding nothing but an empty `project.godot` (`--path` to it, `--script
+  res://diff.gd -- a.png b.png map.png`): the mean difference, the share changed, and a map.
+- **What a new engine version added, all of it**: the release posts list highlights only.
+  Sparse-clone `doc/classes` and `modules` at both versions (a dev snapshot is not tagged in the
+  main repository: fetch its commit by the full hash, which the GitHub API gives for the short one
+  `--version` prints) and diff the XML by class, method, member, constant and theme item; then read
+  a feature's pull request as a diff
+  (`https://patch-diff.githubusercontent.com/raw/godotengine/godot/pull/N.diff`) for how it really
+  behaves: whether a setting is read once or every frame, what it costs when off, what it skips.
+- **A Mac on battery with the editor open times high**: Medium read 14.5 ms that measured 8.2 on
+  the same scene before. Compare options within one run and report the differences, and say
+  under what power the run was.
 
 ## Timing a shader
 
-A windowed frame time on a laptop is not a measure of one shader: the same sky timed twice
-swung by a factor of two (the compositor, the machine's other work, its heat), a vsync or frame
-cap left on pins every reading at 16.4 ms, and `viewport_get_measured_render_time_gpu()` read 0
-on Metal. Turn vsync and the cap off through the game's own settings (a tier set afterwards puts
-them back), measure a few hundred frames per view, compare old and new in the same run more than
-once, and when the numbers still wander, reason from counted work instead (noise samples per
-pixel inside and outside the costly region) and say which it was.
+A windowed frame time on a laptop is not a measure of one shader: the same sky timed twice swung by
+a factor of two (the compositor, the machine's other work, its heat), a vsync or frame cap left on
+pins every reading at 16.4 ms, and `viewport_get_measured_render_time_gpu()` read 0 on Metal in 4.7
+(in 4.8 dev 7 it reads, and is the cleaner of the two clocks). Turn vsync and the cap off through
+the game's own settings (a tier set afterwards puts them back), measure a few hundred frames per
+view, compare old and new in the same run more than once, and when the numbers still wander, reason
+from counted work instead (noise samples per pixel inside and outside the costly region) and say
+which it was.
 
 ## The style audit
 

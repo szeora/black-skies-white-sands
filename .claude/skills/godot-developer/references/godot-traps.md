@@ -51,6 +51,9 @@ place.
 - **A helper named `_set`, `_get` or `_notification` is taken for `Object`'s own virtual** and
   fails to parse over its signature ("the function signature doesn't match the parent"). Name a
   private helper for what it does (`_wear`, `_try`), never after a verb the engine owns.
+- **`get_meta(name, null)` still errors when the meta is missing**: a null default is taken for
+  no default. A list of rows looked up by a meta some rows lack (headers) printed an error on
+  every lookup for weeks. Ask `has_meta()` first.
 
 ## Lifecycle
 
@@ -100,6 +103,14 @@ place.
 
 ## Input
 
+- **Godot 4.8 switches fullscreen on Alt+Enter by itself**, in every project
+  (`display/window/size/enable_toggle_fullscreen_shortcut`, on by default), behind any saved
+  fullscreen setting: the settings page and the next settings change then disagree with the
+  window. Turn it off and answer `ui_toggle_fullscreen` in the settings, which also have to listen
+  under a pause (`PROCESS_MODE_ALWAYS`).
+- **4.8 infers a missing focus neighbour another way** (`gui/common/auto_focus_strategy`, Balloon
+  by default, Legacy the old): a menu that never set its neighbours may walk differently after an
+  upgrade. A menu probe that walks every page is what tells.
 - **`_unhandled_input` never sees events a Control consumed.** A full-screen `Control` with the
   default `MOUSE_FILTER_STOP` silently eats every click; set `MOUSE_FILTER_IGNORE` on decorative
   layers.
@@ -232,6 +243,13 @@ place.
 
 ## Physics cost
 
+- **Godot 4.8's space queries can write into a result kept for reuse** (`intersect_ray_into()`,
+  `intersect_point_into()`, `intersect_shape_into()`, `cast_motion_into()`, with
+  `PhysicsIntersectRayResult3D` and kin) instead of building a Dictionary a call, and answer
+  typed getters. One shared query and result serve a whole game when every query runs on the main
+  thread and each result is read before the next query; `cast_motion_into()` returns false on a
+  clear sweep, so read that as all of it rather than trust a reused result's last fraction. A
+  ray cast down from over a character body meets the body itself: pass its RID to leave it out.
 - **One concave shape across the whole world costs every body a check on every tick.** Its box
   overlaps everything, so every body pairs with it: a shore wall round an island cost Godot's own
   physics 1.8 ms a tick. Cut such colliders into pieces a few dozen metres across, each its own
@@ -254,6 +272,29 @@ place.
 
 ## Rendering and drawing
 
+- **Godot 4.8's contact shadows switch at run time, though they are a project setting.** The
+  renderer reads `rendering/lights_and_shadows/contact_shadow/enabled` and `shadow_length` through
+  `GLOBAL_GET_CACHED`, which re-reads after any `ProjectSettings.set_setting()`, so a graphics
+  option can set them live. While on, they force the normal-roughness prepass whether or not a
+  light casts them (on an M4 on battery, about 2 ms over a tier where nothing else asked for it,
+  1.7 over one with SSAO or SDFGI, which paid for it already); only a light with shadows casts
+  them, and every light's `shadow_contact_shadows_allow` starts on. Their
+  `shadow_contact_shadows_blur` (1 by default) is noise stepped every frame for a temporal pass to
+  settle: with no TAA, set it to 0.
+- **Multi-bounce occlusion (4.8) is read once, when the renderer starts**
+  (`rendering/lights_and_shadows/multi_bounce_occlusion/enabled`, a shader define): it takes a
+  restart, costs a few instructions, and changes only what SSAO or an occlusion map darkens.
+- **A `Trail3D` (4.8) grows only where frames are drawn.** It steps on the rendering server's
+  `frame_pre_draw`, which a headless run never emits, so a probe sees it at no length. Its
+  `color` and `color_gradient` stop at 1, so a trail that must bloom needs
+  `MATERIAL_MODE_CUSTOM` and a shader raising `COLOR`; copy the engine's own trail shaders, not
+  the class reference's tip, which adds a `skip_vertex_transform` they do not have. Offset 0 of
+  `width_curve` and `color_gradient` is the head. An additive trail all but vanishes over a
+  near-white ground; a mixed one shows.
+- **`particle_flag_preserve_color` (4.8) multiplies the material's colour by the emitted one**,
+  and only for particles emitted with `EMIT_FLAG_COLOR`. The material's `color` is a
+  `source_color` (sRGB, made linear) while the emitted colour arrives as it is, so a share of one
+  authored colour by another handed over as an emission must be worked out in linear light.
 - **`_draw()` paints below the node's children.** A child `Control` covers whatever the parent drew;
   `show_behind_parent` flips it, for that parent only: the child still draws over every sibling
   drawn before its parent. A glow that reaches past its button onto the button above showed over
@@ -310,7 +351,8 @@ place.
 - **`ShaderMaterial.get_shader_parameter()` returns null for a parameter the material never
   set**, not the shader's default, and `float(null)` is 0: a script that reads a parameter to lay
   something out works from zero without a word. Set every parameter a script reads, or ask
-  `RenderingServer.shader_get_parameter_default()`.
+  `RenderingServer.shader_get_parameter_default()`, which answers null on the headless renderer
+  (it compiles no shader): where a probe must see the default too, read it from `Shader.code`.
 - **Screen-texture reads with mipmaps inside a branch draw seams.** Derivatives break where the
   branch changes, the sampler picks a coarse mip there, and a curve of blur follows every
   boundary. Read `hint_screen_texture` with `textureLod(..., 0.0)` and blend the sides with
@@ -491,6 +533,12 @@ place.
 
 ## Images, heightmaps and measuring
 
+- **Box-filtered mips thin an alpha-cut texture out.** Averaging a leaf's edge makes half-clear
+  texels the cut drops: a leaf sheet passed 23% of its texels at full size and 6% at its seventh
+  mip, so the crown thinned to sticks with distance. Godot 4.8's importer keeps every mip's
+  coverage to the full-size one (`mipmaps/preserve_alpha_test_coverage`, with
+  `mipmaps/alpha_test_threshold` at the material's cut). Measure it by reading the passing share
+  of each mip from the imported texture; pictures cannot show it through leaf flutter and wind.
 - **A data map saved as an RGBA PNG is rewritten on import wherever its alpha is 0.** The texture
   importer's `process/fix_alpha_border`, on for a new file, fills the colour of transparent pixels
   from their neighbours, so data channels under a zero alpha (a lava map's volcanic share, where its
