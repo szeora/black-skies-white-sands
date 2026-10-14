@@ -1832,6 +1832,17 @@ areas watch the PlayerBody only. `GroundRay` (`core/ground_ray.gd`) is the one r
 to find the ground under a point — a battle's units, borders and camera — so a fight stands on
 whatever the Ground layer holds.
 
+**Every physics query in the game goes through `SpaceQuery`** (`core/space_query.gd`): a ray
+(`ray()`, `blocked()`), a point (`inside()`), a shape set down (`overlaps()`, `overlapped()`) or
+swept (`sweep()`), each answering a typed result rather than a Dictionary. It uses Godot 4.8's
+queries that write into a result kept for reuse (`intersect_ray_into()` and its kin), and keeps
+one query and one result of each kind for the whole game, so the rays cast every frame (the
+camera's arm, a follower's way ahead, a footfall's ground) allocate nothing. That holds only
+because every query runs on the main thread and none inside another: **a result is read at
+once and never kept**, since the next query writes over it (a helper that needs an answer past
+another query copies out the number, as `Follower._floor_under()` does, a point or
+`Vector3.INF`). The probes keep their own direct queries, as an independent check.
+
 ---
 
 ## 15a. The terrain — `world/terrain/`
@@ -4042,7 +4053,8 @@ The tree is grouped **by layer**, and a folder's general script sits at its root
 ```
 core/        game_state.gd  save_manager.gd  save_data.gd  scene_manager.gd/.tscn
              settings.gd  graphics.gd  audio_manager.gd  state.gd  state_machine.gd
-             physics_layers.gd  ground_ray.gd  atomic_file.gd  user_data.gd  dev_monitors.gd
+             physics_layers.gd  ground_ray.gd  space_query.gd  atomic_file.gd  user_data.gd
+             dev_monitors.gd
              library/     start.tres (the starting run: the Dreamer and all twenty, the four
                           who march first)
 actions/     action.gd  order.gd  outcome.gd

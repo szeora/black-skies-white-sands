@@ -225,6 +225,20 @@ func _ready() -> void:
 			camera.global_position, camera.focus)
 	sight.collision_mask = WorldCamera.ARM_MASK
 	var blocked: bool = not world.get_world_3d().direct_space_state.intersect_ray(sight).is_empty()
+	var asked: World3D = world.get_world_3d()
+	var above: Vector3 = hero.global_position + Vector3.UP * 4.0
+	var below: Vector3 = above + Vector3.DOWN * 8.0
+	var first: PhysicsIntersectRayResult3D = SpaceQuery.ray(asked, above, below,
+			SpaceQuery.EVERYTHING, hero.get_rid())
+	var stood: float = first.get_position().y if first != null else INF
+	var second: PhysicsIntersectRayResult3D = SpaceQuery.ray(asked, above, below,
+			SpaceQuery.EVERYTHING, hero.get_rid())
+	_expect(first != null and first == second and absf(stood - hero.global_position.y) < 0.5
+			and SpaceQuery.blocked(asked, above, below)
+			and not SpaceQuery.blocked(asked, above, above + Vector3.UP * 8.0),
+			"the game's physics queries (SpaceQuery, Godot 4.8's into-a-result queries) find the "
+			+ "floor under the leader past their own body and write every answer into one "
+			+ "reused result")
 	print("arm %.1f of %.1f" % [held, camera.full_reach()])
 	_expect(held < camera.full_reach() - 2.0 and not blocked and faded == 0.0,
 			"with the tower behind the leader the camera comes in on its arm, in front of the "

@@ -228,13 +228,11 @@ func _walk(horse: Creature, goal: Vector3, speed: float, delta: float) -> void:
 # and floor, or the sand.
 func _ground_at(spot: Vector2) -> float:
 	var top: Vector3 = to_global(Vector3(spot.x, TowerBuilding.PLINTH + GROUND_PROBE, spot.y))
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(top,
-			top + Vector3.DOWN * GROUND_PROBE * 3.0)
-	query.collision_mask = Walker.FLOOR_MASK
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
+	var hit: PhysicsIntersectRayResult3D = SpaceQuery.ray(get_world_3d(), top,
+			top + Vector3.DOWN * GROUND_PROBE * 3.0, Walker.FLOOR_MASK)
+	if hit == null:
 		return 0.0
-	return to_local(hit.get("position") as Vector3).y
+	return to_local(hit.get_position()).y
 
 # The first hitching spot by a door no mount holds: on the ring of spots, to either side of the
 # door by turns, a step further out each pair, never in its way.

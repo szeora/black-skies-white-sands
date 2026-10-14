@@ -292,12 +292,9 @@ func on_stairs() -> bool:
 	if not is_on_floor():
 		return false
 	var from: Vector3 = global_position + Vector3.UP * STAIRS_LIFT
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
-			from + Vector3.DOWN * (STAIRS_LIFT + STAIRS_DROP))
-	query.collision_mask = FLOOR_MASK
-	query.exclude = [get_rid()]
-	var found: Node = get_world_3d().direct_space_state.intersect_ray(query).get("collider",
-			null) as Node
+	var hit: PhysicsIntersectRayResult3D = SpaceQuery.ray(get_world_3d(), from,
+			from + Vector3.DOWN * (STAIRS_LIFT + STAIRS_DROP), FLOOR_MASK, get_rid())
+	var found: Node = hit.get_collider() as Node if hit != null else null
 	return found != null and found.is_in_group(TowerBuilding.STONE)
 
 # Ends a slide, getting up again.
@@ -311,12 +308,10 @@ func stop_sliding() -> void:
 func footing() -> StringName:
 	if water.y > WADE_HEARD:
 		return &"water"
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var from: Vector3 = global_position + Vector3.UP * FOOT_LIFT
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
-			from + Vector3.DOWN * FOOT_DROP)
-	query.exclude = [get_rid()]
-	var found: Node = space.intersect_ray(query).get("collider", null) as Node
+	var hit: PhysicsIntersectRayResult3D = SpaceQuery.ray(get_world_3d(), from,
+			from + Vector3.DOWN * FOOT_DROP, SpaceQuery.EVERYTHING, get_rid())
+	var found: Node = hit.get_collider() as Node if hit != null else null
 	var land: Terrain = found.get_parent() as Terrain if found != null else null
 	if land != null:
 		return land.footing_at(global_position.x, global_position.z)

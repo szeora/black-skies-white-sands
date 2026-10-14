@@ -379,11 +379,9 @@ func _stand(child: Node) -> void:
 func _standing_at(spot: Vector2) -> Vector3:
 	var clear: Vector2 = tower.clear_of_stone(spot)
 	var ground: Vector3 = terrain.ground_at(Vector3(clear.x, 0.0, clear.y))
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(ground
-			+ Vector3.UP * STAND_PROBE, ground + Vector3.DOWN * 0.5)
-	query.collision_mask = PhysicsLayers.WORLD
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	return hit.get("position", ground) as Vector3
+	var hit: PhysicsIntersectRayResult3D = SpaceQuery.ray(get_world_3d(),
+			ground + Vector3.UP * STAND_PROBE, ground + Vector3.DOWN * 0.5, PhysicsLayers.WORLD)
+	return hit.get_position() if hit != null else ground
 
 # Whether a pack may walk onto a point: dry enough to stand on, and not a cliff.
 func _walkable(point: Vector3) -> bool:

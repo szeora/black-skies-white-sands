@@ -231,9 +231,8 @@ func _press(heel: Vector3, toe: Vector3, way: Vector2, wet: float, size: Vector2
 func _on_stone(at: Vector3) -> bool:
 	if not is_inside_tree():
 		return false
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			at + Vector3.UP * STONE_PROBE, at + Vector3.DOWN * STONE_PROBE, PhysicsLayers.WORLD)
-	return not get_viewport().find_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	return SpaceQuery.blocked(get_viewport().find_world_3d(), at + Vector3.UP * STONE_PROBE,
+			at + Vector3.DOWN * STONE_PROBE, PhysicsLayers.WORLD)
 
 # Where a foot comes down on the white desert's sand steeper than `SLIDE_FROM`, the sand gives way
 # under it, as it does in Uncharted 3's dunes: a shallow streak is dragged down the slope from the
