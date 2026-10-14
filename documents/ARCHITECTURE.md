@@ -3361,8 +3361,13 @@ the code and the data is the source language, and no translation ships yet. The 
   the grain it draws into each print — sunk along the view by the print's depth (`mark_sink`) and
   slid down its slope (`mark_slide`) — so the sand's own texture flows into the dent rather than
   a dark shape being laid over it. **A step kicks up a little sand from the ground itself**
-  (`_kick()`): a few grains skidding low the way the foot pointed, and a soft, faint puff that
-  hangs low and fades; the first cut flung it from the heel's height up to 1.6 m/s, which Roberto
+  (`_kick()`), **in the ground's own colour**: `Terrain.dust_at()` reads the ground map coarsely
+  the way the sand's shader does (region, the life's bands, rock and damp, no noise) in the
+  colours that shader is authored with (read from its code, since the headless renderer the
+  probes run on cannot be asked for a uniform's default), as a share of the white sand's, and the
+  particles keep the colour they are emitted with (`particle_flag_preserve_color`, Godot 4.8), so
+  the sands still kick up white while a forest floor kicks up its green and soil its dark: a few
+  grains skidding low the way the foot pointed, and a soft, faint puff that hangs low and fades; the first cut flung it from the heel's height up to 1.6 m/s, which Roberto
   found far too high.
 - **The light.** The moon (`light_energy` 1.4, a cool silver-blue) stands 35° up, so shadows fall
   away from it, dune slip faces go dark and the windward backs bright. A faint violet **Fill**
