@@ -32,8 +32,8 @@ GODOT="/Users/grupotaak/Downloads/Jogos/Godot.app/Contents/MacOS/Godot"
 "$GODOT" --headless --path . --fixed-fps 60 --quit-after 600
 ```
 
-Godot 4.7.2, GDScript only. Screenshots from a windowed run land in
-`~/Library/Application Support/Godot/app_userdata/Black Skies White Sands/`.
+Godot 4.8 (a dev snapshot: dev 7, which `--version` names), GDScript only. Screenshots from a
+windowed run land in `~/Library/Application Support/Godot/app_userdata/Black Skies White Sands/`.
 
 Reference project by the same developer, for house patterns:
 `/Users/grupotaak/Downloads/Jogos/vanquish-all-evil`.

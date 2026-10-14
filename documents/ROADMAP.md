@@ -571,6 +571,15 @@ shape (with Second Skin) and the decoy, each a gift's. Falls scar a random attri
 Nightmares' numbers set again for the new economy. Saves go to version 12, carrying a version 11
 Character to an Identity.
 
+**Godot 4.8** (the `update` branch, October 2026, on 4.8 dev 7): what the new engine gives a
+3D game, taken where it improves this one. Contact shadows as a graphics option (Short at High and
+Ultra), the forest's crowns and grass shading themselves; multi-bounce ambient occlusion, so the
+white sand and the limestone no longer darken like black in a crease; leaf sheets whose mips keep
+their coverage, so a crown no longer thins to sticks as it draws away; the battle's bolt drawing a
+`Trail3D` streak; footsteps kicking up the ground's own colour; every physics query through
+`SpaceQuery`, into reused results with typed answers; and the platform's fullscreen key through
+the saved setting rather than behind it.
+
 Retired by design changes: classes, archetypes, Skills, race Passives and trait trees (SOURCE.md's
 Identities and web, October 2026); End Turn (one Action a turn); Power refilled every turn; scars
 that heal into traits (scars are permanent now), fragments as a
@@ -915,6 +924,18 @@ Small, specific, and easy to lose track of otherwise:
 - **Controller support** — built: every menu walks on the D-pad, the camera on the right stick,
   and the battle menu takes the same buttons a keyboard does. Left: rebinding a controller's
   buttons (only keys and mouse buttons rebind today), and button icons.
+- **The engine** — Godot 4.8 dev 7, a snapshot at feature freeze: move to the beta and the
+  stable release as they come, running the probes and `tests/look.sh` on each. Weighed on the
+  `update` branch and left, each worth another look: **texture streaming** (experimental, a new
+  import type for every texture, and the M4's memory is shared and not short); **sounds in the
+  theme** (`BaseButton`'s `pressed_sound` and kin: they cannot yet say "a press's own sound takes
+  the common one's place", nor sound a slider or a picker, and custom controls cannot play them
+  until GH-123867 lands); **`resize_font_to_fit`** on labels (it picks any size where the cards
+  step through authored ones, and scales `[font_size]` tags against the theme's size, which would
+  move layouts already judged); **decals** under the battle's rings (a court stands on ground
+  already checked to be near level); and the **Balloon** focus strategy, 4.8's default for
+  controls with no neighbour set, which every menu probe passes under and which only a menu
+  without explicit neighbours could feel.
 
 ---
 

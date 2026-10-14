@@ -19,9 +19,9 @@ decisions and why, the flows that cross several files, the authored numbers, and
 paragraph that only restates one function belongs above that function instead. `python3
 tests/doccheck.py` reports anything here the codebase no longer backs.
 
-Godot 4.7.2, GDScript only. The world, the tower and the battle are 3D (Forward+), measured in
-metres; every interface is a 2D `CanvasLayer` over them, stretch mode `canvas_items` at a 1920×1080
-reference.
+Godot 4.8 (dev 7, since the `[Update]` branch of October 2026), GDScript only. The world, the
+tower and the battle are 3D (Forward+), measured in metres; every interface is a 2D
+`CanvasLayer` over them, stretch mode `canvas_items` at a 1920×1080 reference.
 
 ---
 
@@ -356,7 +356,7 @@ own choices untouched and back in force as it goes. Ultra's own column is not it
 **The tiers.** Low: 648 lines, FXAA, short shadows, distance fog, less drawn. Medium: 864 lines,
 SMAA. High: 1080 lines, the volumetric haze, short contact shadows, everything drawn. Ultra: 1296 lines scaled with
 MetalFX where there is Metal, anisotropic 16x, and the engine's heaviest lighting — **which is
-what "ray tracing" comes to in Godot 4.7**, whose renderer has no hardware ray tracing: `sdfgi`
+what "ray tracing" comes to in Godot 4.8**, whose renderer has no hardware ray tracing: `sdfgi`
 (light bounced off the world — the moon off the white sand into what stands on it, and into the
 haze), `ssil` (light bounced between near things on screen), `ssr` (the world mirrored in what
 is glossy: the mannequins' steel) and ambient occlusion. Low is the default (Roberto's call, so
