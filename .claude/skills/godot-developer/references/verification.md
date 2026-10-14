@@ -277,6 +277,10 @@ long comment line, because the report was read after the commit and not before.
 the last ones are usually clean, so `audit.sh | tail` showed "clean" while a line of 113 columns
 and sixteen scene paths were being reported above it.
 
+**Its columns are bytes on macOS**, whose awk is not UTF-8 aware: an em dash counts three, so a
+comment wrapped at 99 characters by an editor or `textwrap` is reported at 101. Wrap a line that
+holds one two columns shorter.
+
 ## What "done" means
 
 - Imported and booted with no script errors; `scripts/lint.py` clean.
