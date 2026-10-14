@@ -1,8 +1,8 @@
 class_name PlayerController
 extends StateMachine
 
-# Drives exactly the ally whose turn it is. An Action, a Skill or an item is taken up from the
-# battle menu, in its empowered form (GAME.md, Empowering) when the menu's Empower was on; its
+# Drives exactly the ally whose turn it is. An Action, Defend or an item is taken up from the
+# battle menu, in its empowered form (SOURCE.md, Empowering) when the menu's Empower was on; its
 # targets light up and the aim walks along them, or follows the mouse over the enemies' plates
 # and the party's cards; taking it up a second time, or a click on a target, commits it through
 # Battle.commit(). What it could be aimed at is worked out once, when it is taken up, since
@@ -14,7 +14,6 @@ extends StateMachine
 
 signal picked(action: Action)
 signal glanced(unit: Entity)
-signal passed()
 signal committed()
 
 # -------------------------------------------------------------------------------------------------
@@ -181,14 +180,9 @@ func refresh_targets() -> void:
 # HOOKS
 # =================================================================================================
 
-# Passes input to the current state, taking End Turn for itself whenever no action is playing, once
-# a press, a trigger's too (Settings.fresh_press()).
+# Passes input to the current state.
 func _unhandled_input(event: InputEvent) -> void:
 	if battle == null or not awake or not minded():
-		return
-	if current_state.interruptible() and Settings.fresh_press(event, &"end_turn"):
-		get_viewport().set_input_as_handled()
-		passed.emit()
 		return
 	handle(event)
 	pass

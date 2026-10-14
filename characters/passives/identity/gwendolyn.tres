@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="FreeEchoPassive" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/kinds/free_echo_passive.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Adlais"
+blurb = "The first Action you repeat or turn back each fight costs no Power."

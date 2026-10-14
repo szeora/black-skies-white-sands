@@ -14,7 +14,8 @@ extends State
 # HOOKS
 # =================================================================================================
 
-# Takes the next unit off the queue and sends the turn to the player or the AI.
+# Takes the next unit off the queue and sends the turn to the player, or to the AI for a foe and
+# for a creature, which acts on its own (SOURCE.md, Creation's Summon).
 func process(_delta: float) -> State:
 	var battle: Battle = actor as Battle
 	var cycle: TurnCycle = machine as TurnCycle
@@ -29,4 +30,4 @@ func process(_delta: float) -> State:
 	if not cycle.open_turn(unit):
 		cycle.close_turn()
 		return next_state
-	return after_ally if unit.team == Entity.Team.ALLY else after_foe
+	return after_ally if unit.team == Entity.Team.ALLY and unit.summon == null else after_foe

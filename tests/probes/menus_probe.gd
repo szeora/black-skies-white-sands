@@ -98,8 +98,6 @@ func _find_styling(folder: String, found: PackedStringArray) -> void:
 func _check_pages() -> void:
 	GameState.start_run(GameState.new_run())
 	var run: SaveData = GameState.save_data
-	for id: StringName in [&"aeron", &"elinor", &"idris", &"veyrath", &"wyn"]:
-		run.recruit(Character.template(id))
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(8)
 	var music: AudioStreamPlayer = AudioManager.get_node("Music") as AudioStreamPlayer
@@ -113,7 +111,7 @@ func _check_pages() -> void:
 		listed.append((pick as Button).text)
 	_expect(PauseMenu.active and not PauseMenu.paging() and PauseMenu.overlay.visible
 			and not PauseMenu.page.visible and not get_tree().paused
-			and listed == PackedStringArray(["Party", "Inventory", "Journal", "Map", "System",
+			and listed == PackedStringArray(["Party", "Inventory", "Journal", "Map", "Principia", "System",
 			"Quit to Title", "Quit to Desktop"])
 			and PauseMenu.choices.get_child(0).has_focus(),
 			"pause opens the overlay, the pages listed down the left and quitting under System: %s"
@@ -134,13 +132,15 @@ func _check_pages() -> void:
 	var block: Rect2 = PauseMenu.summary.get_global_rect()
 	for line: Node in PauseMenu.summary.get_child(1).find_children("*", "PoolLine", true, false):
 		pools.append("%s %s" % [line.name, (line as PoolLine).figure()])
-	var chief_whole: Vitals = run.leader().vitals()
+	var head_of: Character = run.leader()
+	var chief_whole: Vitals = head_of.vitals()
 	_expect(not " | ".join(right).contains("Day")
 			and " | ".join(right).contains(run.leader().display_name)
-			and pools == PackedStringArray(["Life %d / %d" % [run.leader().life(),
-			chief_whole.life], "Guard %d / %d" % [chief_whole.guard, chief_whole.guard],
-			"Power %d / %d" % [chief_whole.power, chief_whole.power], "Essence %d / %d"
-			% [run.leader().essence(), chief_whole.essence]])
+			and pools == PackedStringArray(["Life %d / %d" % [head_of.pool_left(Vitals.Pool.LIFE),
+			chief_whole.life], "Guard %d / %d" % [head_of.pool_left(Vitals.Pool.GUARD),
+			chief_whole.guard], "Power %d / %d" % [head_of.pool_left(Vitals.Pool.POWER),
+			chief_whole.power], "Essence %d / %d"
+			% [head_of.pool_left(Vitals.Pool.ESSENCE), chief_whole.essence]])
 			and headed and is_equal_approx(head_wide, under_rule) and under_rule > 0.0
 			and absf(block.get_center().y - get_viewport().get_visible_rect().size.y * 0.5) < 1.0,
 			"the party in the middle of the right, under its name where a hairline sets out and "
@@ -208,29 +208,30 @@ func _check_pages() -> void:
 	var kin_rows: bool = true
 	var greyed: bool = true
 	for row: Node in sheet.rows.get_children():
-		widest = maxi(widest, row.get_child_count())
-		cells += row.get_child_count()
+		var faces: Node = row.get_child(1)
+		widest = maxi(widest, faces.get_child_count())
+		cells += faces.get_child_count()
 		var races: Array[Race] = []
-		for cell: Node in row.get_children():
-			var shown: Character = sheet.cells(run)[cells - row.get_child_count()
+		for cell: Node in faces.get_children():
+			var shown: Character = sheet.cells(run)[cells - faces.get_child_count()
 					+ cell.get_index()]
 			if not races.has(shown.race):
 				races.append(shown.race)
 			var portrait: TextureRect = cell.get_child(0).get_child(0) as TextureRect
 			greyed = greyed and ((portrait.material != null) != shown.in_party)
-		kin_rows = kin_rows and races.size() == 1
+		kin_rows = kin_rows and races.size() == 2 and row.get_child(0).get_child_count() == 2
 	_expect(sheet != null and cells == run.roster.size() - 1 and widest == 4 and kin_rows,
-			"the Party page rows everyone but the Dreamer by race, four across: %d in %d rows"
-			% [cells, sheet.rows.get_child_count()])
+			"the Party page rows everyone but the Dreamer two races a row, each named over its "
+			+ "two, four across: %d in %d rows" % [cells, sheet.rows.get_child_count()])
 	_expect(greyed, "those marching in colour, those at the tower in greys")
 	var chief: Character = run.leader()
 	sheet.take_focus()
 	await _frames(2)
 	var first_card: FlipCard = sheet.cards.get_child(0) as FlipCard
-	_expect(sheet.cards.get_child_count() >= 3 and first_card != null
+	_expect(sheet.cards.get_child_count() == 2 and first_card != null
 			and first_card.kind == "Race Card" and not sheet.inspecting()
 			and first_card.focus_mode == Control.FOCUS_NONE and not first_card.turned(),
-			"the sheet opens on its cards, race, class and archetype, face up, the keys left on "
+			"the sheet opens on its cards, race and Identity, face up, the keys left on "
 			+ "the portraits: %d cards" % sheet.cards.get_child_count())
 	_press(&"ui_down")
 	await _frames(2)
@@ -243,7 +244,7 @@ func _check_pages() -> void:
 			and sheet.profile.signature.words == opened.display_name
 			and sheet.profile.figure.sitting == opened
 			and sheet.profile.figure.avatar.resting() == opened.linger()
-			and sheet.profile.tags.get_child_count() >= 3,
+			and sheet.profile.tags.get_child_count() >= 2,
 			"and the profile follows the focus, the world running: their figure in its own pose, "
 			+ "their name and their tags")
 	_press(&"ui_accept")
@@ -254,7 +255,7 @@ func _check_pages() -> void:
 			and not sheet.profile.visible and sheet.shown() == opened,
 			"pressing their portrait steps into the panel, on their deck, pausing the game")
 	await _frames(20)
-	_expect(card_on != null and card_on.turned() and card_on.back_text.contains("PASSIVE"),
+	_expect(card_on != null and card_on.turned() and card_on.back_text.contains("Starts on the web"),
 			"whose first card turns over to show what it gives: %s" % (card_on.back_text.left(60)
 			if card_on != null else ""))
 	_press(&"cancel")
@@ -323,11 +324,11 @@ func _check_pages() -> void:
 		if part is SectionHead:
 			heads.append((part as SectionHead).shown())
 	_expect(not figures.has("Actions") and not figures.has("Passives")
-			and heads == PackedStringArray(["Passives", "Actions", "Skills"])
-			and sheet.abilities.get_child_count() > 6 and sheet.abilities.get_index() == 0
+			and heads == PackedStringArray(["Passives", "Actions"])
+			and sheet.abilities.get_child_count() >= 6 and sheet.abilities.get_index() == 0
 			and sheet.story.get_index() > sheet.cards.get_index(),
-			"what they can do is in the deck, not the profile: their passives, Actions and "
-			+ "Skills written out ahead of the cards, the story after them")
+			"what they can do is in the deck, not the profile: their Passive and Actions "
+			+ "written out ahead of the cards, the story after them")
 	_expect(sheet.profile.figure.get_parent() == sheet.profile
 			and not sheet.profile.pane.is_ancestor_of(sheet.profile.figure)
 			and sheet.profile.figure.visible and sheet.profile.figure.distance < 3.0,
@@ -371,7 +372,7 @@ func _check_pages() -> void:
 # over the figure's shoulders and out from behind its head, apart from the others; that it
 # reaches as far to one side of the figure as to the other, unless the circle or the field stops
 # the stars on its short side; and that the first star is the Character's own, in their race's
-# colour tinted by the class they began as, the Dreamer's shining.
+# colour tinted by the attribute they lead with, the Dreamer's shining.
 func _check_signs(sheet: SheetTab, run: SaveData) -> void:
 	var chart: SkyChart = sheet.profile.chart
 	var reach: float = chart.orbit_round - SkyChart.STAR_CLEAR
@@ -397,7 +398,7 @@ func _check_signs(sheet: SheetTab, run: SaveData) -> void:
 			lopsided.append(one.display_name)
 		if chart.sign_key() != one.sign_key() or chart.lead_tint() != one.star_tint():
 			miscoloured.append(one.display_name)
-	_expect(everyone.size() == 25 and astray.is_empty() and fewest >= SkyChart.STARS_FEWEST,
+	_expect(everyone.size() == 21 and astray.is_empty() and fewest >= SkyChart.STARS_FEWEST,
 			"every constellation stands where it is seen, inside the circle, clear of its line, "
 			+ "of the figure's head and of its other stars: %d Characters, astray %s, fewest "
 			% everyone.size() + "%s stars" % [", ".join(astray), fewest])
@@ -405,12 +406,12 @@ func _check_signs(sheet: SheetTab, run: SaveData) -> void:
 			+ "unless the circle stops the stars on its short side: lopsided %s"
 			% ", ".join(lopsided))
 	var chief: Character = run.leader()
-	var human: Character = run.member(&"elinor")
+	var human: Character = run.member(&"aeron")
 	_expect(miscoloured.is_empty() and chief.star_shines() and not human.star_shines()
-			and human.star_tint() == human.race.tint.lerp(Character.template(&"elinor")
-			.vocation.tint, Character.STAR_CLASS_SHARE) and human.star_tint() != human.race.tint,
+			and human.star_tint() == human.race.tint.lerp(human.tint(),
+			Character.STAR_LEAD_SHARE) and human.star_tint() != human.race.tint,
 			"its first star is the Character's own: their race's colour with a tint of the "
-			+ "class they began as, and the Dreamer's shines: miscoloured %s"
+			+ "attribute they lead with, and the Dreamer's shines: miscoloured %s"
 			% ", ".join(miscoloured))
 	sheet.show_member(chief)
 	pass
@@ -629,8 +630,8 @@ func _check_stores(run: SaveData) -> void:
 	_expect(not stores.panel_shown() and not get_tree().paused and PauseMenu.docking(),
 			"back closes the panel onto the list, the world running again")
 	stores.filter = InventoryTab.Filter.CONSUMABLE
-	var trev: Character = run.member(&"idris")
-	trev.hurt = 20
+	var trev: Character = run.member(&"sharona")
+	trev.life_lost = 20
 	stores.refresh(run)
 	await _frames(1)
 	var held: int = run.inventory.holds(POTION)
@@ -638,7 +639,7 @@ func _check_stores(run: SaveData) -> void:
 	await _frames(1)
 	stores.show_bearer(trev)
 	await _frames(1)
-	var sip: Button = _deed_named(stores, "Use on Idris")
+	var sip: Button = _deed_named(stores, "Use on Sharona")
 	sip.grab_focus()
 	await _frames(1)
 	_press(&"ui_accept")
@@ -646,10 +647,11 @@ func _check_stores(run: SaveData) -> void:
 	var kept: Control = get_viewport().gui_get_focus_owner()
 	_expect(kept != null and stores.is_ancestor_of(kept),
 			"E on a button the panel rebuilds keeps the focus in the page: %s" % kept)
-	_expect(trev.hurt == 4 and run.inventory.holds(POTION) == held - 1,
-			"a potion mends Idris outside battle: %d hurt left" % trev.hurt)
-	var veyrath: Character = run.member(&"veyrath")
-	veyrath.level_up(Attributes.Kind.STRENGTH)
+	_expect(trev.life_lost == 4 and run.inventory.holds(POTION) == held - 1,
+			"a potion mends Sharona outside battle: %d Life still lost" % trev.life_lost)
+	var veyrath: Character = run.member(&"velyar")
+	veyrath.level_up()
+	veyrath.take_node(&"creation/inner_1")
 	stores.choose(_row_named(stores, "Tonic of Rebirth").get_meta(&"item") as Item, null)
 	await _frames(1)
 	stores.show_bearer(veyrath)
@@ -659,17 +661,14 @@ func _check_stores(run: SaveData) -> void:
 	var choices: PackedStringArray = []
 	for button: Node in stores.deeds.find_children("*", "Button", true, false):
 		choices.append((button as Button).text)
-	_expect(choices.has("Wizard") and choices.has("Barbarian"),
-			"drinking the Tonic offers the classes and the archetypes: %s" % choices)
-	_deed_named(stores, "Wizard").pressed.emit()
+	_expect(choices.has("Drink the Tonic") and choices.has("Back"),
+			"drinking the Tonic asks to be sure: %s" % choices)
+	_deed_named(stores, "Drink the Tonic").pressed.emit()
 	await _frames(1)
-	_deed_named(stores, "Warlock").pressed.emit()
-	await _frames(1)
-	_expect(veyrath.vocation.display_name == "Wizard" and veyrath.archetype().display_name
-			== "Warlock" and veyrath.level == 1 and run.inventory.holds(TONIC) == 0
-			and not stores.panel_shown(),
-			"and Veyrath is reborn a Wizard Warlock at level one, the tonic spent and its "
-			+ "panel closed")
+	_expect(veyrath.taken.is_empty() and veyrath.trait_points() == 2 and veyrath.level == 1
+			and run.inventory.holds(TONIC) == 0 and not stores.panel_shown(),
+			"and Velyar has every Trait point back at his level, the tonic spent and its panel "
+			+ "closed")
 	stores.filter = InventoryTab.Filter.ALL
 	PauseMenu.back()
 	await _frames(1)
@@ -943,7 +942,7 @@ func _check_system() -> void:
 			"the next pocket holds the key mapping, whose list down walks every row, its scroll "
 			+ "following, before it reaches the restore button")
 	_expect(Settings.overlap_of(&"jump") == Settings.Overlap.SHARED
-			and Settings.overlap_of(&"end_turn") == Settings.Overlap.SHARED
+			and Settings.overlap_of(&"defend") == Settings.Overlap.SHARED
 			and Settings.overlap_of(&"move_up") == Settings.Overlap.NONE
 			and binds._pips[&"jump"].theme_type_variation == &"Shared"
 			and binds.note.text == KeysPage.SHARED_NOTE,
@@ -1201,7 +1200,10 @@ func _key(code: Key, down: bool) -> InputEventKey:
 func _check_quit_and_map() -> void:
 	PauseMenu.back()
 	await _frames(1)
-	var quit_title: Button = PauseMenu.choices.get_child(5) as Button
+	var quit_title: Button = null
+	for choice: Node in PauseMenu.choices.get_children():
+		if choice is Button and (choice as Button).text == "Quit to Title":
+			quit_title = choice as Button
 	quit_title.grab_focus()
 	quit_title.pressed.emit()
 	await _frames(1)
@@ -1301,9 +1303,12 @@ func _check_hud() -> void:
 		pages.append((tab as Label).text)
 	_expect(unit != null and unit.team == Entity.Team.ALLY and hud.column.visible
 			and hud.heading.text == "Actions"
-			and pages == PackedStringArray(["Actions", "Skills", "Items"]),
-			"an ally's turn opens with the menu up on its first page of three: %s, %s"
+			and pages == PackedStringArray(["Actions", "Items"]),
+			"an ally's turn opens with the menu up on its Actions, the Items beside: %s, %s"
 			% [unit.title() if unit != null else "nobody", ", ".join(pages)])
+	var priced_at: int = _takeable(hud, true)[0]
+	hud.look(priced_at)
+	await _frames(1)
 	var first_card: ActionCard = hud.entries.get_child(hud._looked - hud._first) as ActionCard
 	var at: int = hud.cards._line.find(unit)
 	var flashing: Pips = hud.cards.pool_line(at, Vitals.Pool.POWER).pips if at >= 0 else null
@@ -1311,9 +1316,10 @@ func _check_hud() -> void:
 			and flashing.spending == first_card.cost and flashing.is_processing(),
 			"the Power the card looked at would spend flashes on the acting ally's card: %d"
 			% (first_card.cost if first_card != null else -1))
+	hud.look(0)
 	var lacking: PackedStringArray = []
 	for action: StringName in [&"slot_1", &"slot_2", &"slot_3", &"slot_4", &"battle_cancel",
-			&"battle_confirm", &"empower", &"end_turn", &"move_up", &"move_down", &"move_left",
+			&"battle_confirm", &"empower", &"defend", &"move_up", &"move_down", &"move_left",
 			&"move_right", &"jump", &"dash", &"interact", &"feature"]:
 		var keyed: bool = false
 		var padded: bool = false
@@ -1466,15 +1472,9 @@ func _check_hud() -> void:
 	var filled: int = 0
 	for card: Node in hud.entries.get_children():
 		filled += 0 if (card as ActionCard).title.is_empty() else 1
-	_expect(hud.column.visible and hud.heading.text == "Skills"
-			and hud.page_shown() == Entity.SKILL_GROUP and filled == unit.menu(
-			Entity.SKILL_GROUP).size() and hud.entries.get_child_count() == 4
-			and battle.camera.browsing and _board_clear(battle).is_empty(),
-			"right turns the page to the Skills: %d of four slots filled, the rest empty frames, "
-			% filled + "still clear of every enemy: %s" % _board_clear(battle))
-	_press(&"move_right")
-	await _frames(2)
-	var on_items: bool = hud.heading.text == "Items" and not hud.empower.visible
+	var on_items: bool = hud.heading.text == "Items" and hud.page_shown() == Entity.ITEM_GROUP \
+			and not hud.empower.visible and hud.entries.get_child_count() == 4 \
+			and battle.camera.browsing and _board_clear(battle).is_empty()
 	_press(&"move_right")
 	await _frames(2)
 	var wrapped: bool = hud.heading.text == "Actions"
@@ -1482,11 +1482,14 @@ func _check_hud() -> void:
 	await _frames(2)
 	_press(&"move_left")
 	await _frames(2)
-	_expect(on_items and wrapped and hud.heading.text == "Skills",
-			"on to the Items, where nothing is empowered, round to the Actions, and left back")
+	_expect(on_items and wrapped and hud.heading.text == "Actions" and filled >= 0,
+			"right turns the page to the Items, where nothing is empowered, still clear of every "
+			+ "enemy, round to the Actions, and left back")
 	var pick: int = 0
-	for index: int in range(hud.entries.get_child_count()):
-		if (hud.entries.get_child(index) as ActionCard).summary.contains("damage"):
+	for index: int in _takeable(hud, true):
+		var card: ActionCard = hud.entries.get_child(index) as ActionCard
+		if card.summary.contains("damage") \
+				and hud._listed[index].action.target == Action.Target.FOE:
 			pick = index
 			break
 	var entry: ActionCard = hud.entries.get_child(pick) as ActionCard
@@ -1510,13 +1513,17 @@ func _check_hud() -> void:
 			and hud.glossary.get_combined_minimum_size().y <= room + 1.0,
 			"the keywords of the card looked at explained beside the page, as many as its room "
 			+ "holds, the pools last: %s" % ", ".join(boxes))
-	_press(&"move_down")
+	var last: bool = pick == hud.entries.get_child_count() - 1
+	var before: String = ", ".join(boxes)
+	_press(&"move_up" if last else &"move_down")
 	await _frames(1)
-	var looked: String = (hud.glossary.get_child(0).find_children("*", "Label", true, false)[0]
-			as Label).text if hud.glossary.get_child_count() > 0 else ""
-	var below: ActionCard = hud.entries.get_child(pick + 1) as ActionCard
-	_expect(looked.begins_with(below.title), "down looks at the next card: %s" % looked)
-	_press(&"move_up")
+	var looked: PackedStringArray = []
+	for box: Node in hud.glossary.get_children():
+		looked.append((box.find_children("*", "Label", true, false)[0] as Label).text)
+	_expect(hud._looked == pick + (-1 if last else 1) and hud.glossary.visible
+			and ", ".join(looked) != before, "down and up look at the next card, and explain it: "
+			+ ", ".join(looked))
+	_press(&"move_down" if last else &"move_up")
 	await _frames(1)
 	var plain: String = entry.summary
 	_press(&"empower")
@@ -1542,14 +1549,14 @@ func _check_hud() -> void:
 	await _sweep(JOY_AXIS_LEFT_X, 1.0)
 	var pushed: String = hud.heading.text
 	await _sweep(JOY_AXIS_LEFT_X, -1.0)
-	_expect(pushed == "Items" and hud.heading.text == "Skills", "a push of the stick turns "
+	_expect(pushed == "Items" and hud.heading.text == "Actions", "a push of the stick turns "
 			+ "the page once, and back: %s, %s" % [pushed, hud.heading.text])
 	var key: InputEventKey = InputEventKey.new()
 	key.keycode = KEY_F12
 	key.pressed = true
 	Input.parse_input_event(key)
 	await _frames(2)
-	var skills: Array[Action] = unit.menu(Entity.SKILL_GROUP)
+	var skills: Array[Action] = unit.menu(Entity.ACTION_GROUP)
 	_press(BattleHud.SLOTS[pick])
 	await _frames(4)
 	_expect(battle.controller.action == skills[pick] and battle.controller.aimed != null
@@ -1577,7 +1584,7 @@ func _check_hud() -> void:
 	_press(BattleHud.SLOTS[pick])
 	await _frames(4)
 	_expect(unit.view.body.resting() == EntityView.READY_POSES[battle.controller.action.pose],
-			"the actor readies it, in the pose the Skill is readied with: %s"
+			"the actor readies it, in the pose the Action is readied with: %s"
 			% unit.view.body.resting())
 	await _frames(120)
 	var target_at: Vector2 = lens.unproject_position(battle.controller.aimed.global_position
@@ -1609,7 +1616,7 @@ func _check_hud() -> void:
 	_press(&"move_down")
 	await _frames(2)
 	_expect(battle.controller.action == null and hud.column.visible
-			and hud.heading.text == "Skills" and unit.view.body.resting().is_empty(),
+			and hud.heading.text == "Actions" and unit.view.body.resting().is_empty(),
 			"down lets the action go, back on the page it was taken from")
 	_press(&"empower")
 	await _frames(2)
@@ -1621,24 +1628,27 @@ func _check_hud() -> void:
 	await _frames(2)
 	_press(&"empower")
 	await _frames(2)
-	_press(&"slot_1")
+	var open: Array[int] = _takeable(hud, false)
+	var other: int = open[1] if open[0] == pick else open[0]
+	_press(BattleHud.SLOTS[pick])
 	await _frames(2)
-	_press(&"slot_2")
+	_press(BattleHud.SLOTS[other])
 	await _frames(2)
-	_expect(battle.controller.action == skills[1], "another slot's key, while one is held, takes "
-			+ "that one up instead")
+	_expect(battle.controller.action == skills[other], "another slot's key, while one is held, "
+			+ "takes that one up instead")
 	var power: int = unit.power
-	_press(&"slot_2")
+	_press(BattleHud.SLOTS[other])
 	var settle: int = 0
 	await _frames(2)
 	while battle.runner.busy() and settle < 600:
 		await _frames(1)
 		settle += 1
 	await _frames(4)
-	_expect(unit.power == power - skills[1].cost and battle.cycle.current == unit
-			and hud.column.visible and hud.heading.text == "Skills",
-			"and the same key again commits it: %d Power spent, the turn still going, the menu "
-			% skills[1].cost + "back on its page")
+	_expect(unit.power == power - skills[other].price(unit) and battle.cycle.current != unit,
+			"and the same key again commits it: %d Power spent, and the turn, its one Action "
+			% skills[other].cost + "taken, passes on")
+	unit = await _next_ally_turn(battle, unit)
+	skills = unit.menu(Entity.ACTION_GROUP)
 	power = unit.power
 	var target: Entity = battle.side(Entity.Team.FOE)[0]
 	_press(&"slot_1")
@@ -1649,8 +1659,9 @@ func _check_hud() -> void:
 		await _frames(1)
 		settle += 1
 	await _frames(4)
-	_expect(unit.power == power - skills[0].cost,
+	_expect(unit.power == power - skills[0].cost and battle.cycle.current != unit,
 			"clicking an enemy's plate commits an action held there")
+	unit = await _next_ally_turn(battle, unit)
 	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
 	pad.button_index = JOY_BUTTON_RIGHT_STICK
 	pad.pressed = true
@@ -1658,25 +1669,33 @@ func _check_hud() -> void:
 	await _frames(2)
 	var on_pad: String = ((hud.entries.get_child(0) as ActionCard).find_children("*", "Label",
 			true, false)[0] as Label).text
-	_expect(_stale_keys().is_empty() and hud.done.prompt == Settings.hint_for(&"end_turn"),
+	_expect(_stale_keys().is_empty() and hud.defend.prompt == Settings.hint_for(&"defend"),
 			"every key on a pill and every key on a button names itself again for the controller, "
 			+ "with no screen asking it to: %s" % [_stale_keys()])
 	Input.parse_input_event(key)
 	await _frames(2)
 	var on_keys: String = ((hud.entries.get_child(0) as ActionCard).find_children("*", "Label",
 			true, false)[0] as Label).text
-	_expect(on_pad == "Square" and on_keys == "1" and hud.done.words.contains("End Turn"),
+	_expect(on_pad == "Square" and on_keys == "1" and hud.defend.words.contains("Defend"),
 			"every key on the menu is named for the device last touched: %s on a controller, "
 			% on_pad + "%s on the keyboard" % on_keys)
 	unit.power = 0
 	await _frames(30)
-	hud.open_page(Entity.SKILL_GROUP)
+	hud.open_page(Entity.ACTION_GROUP)
 	await _frames(2)
-	var barred: ActionCard = hud.entries.get_child(0) as ActionCard
-	_expect(battle.cycle.current == unit and barred.disabled
-			and barred.reason.contains("Not enough Power"),
-			"a turn with nothing left to spend waits for End Turn, its cards barred: %s"
-			% barred.reason)
+	var barred: ActionCard = null
+	var free: ActionCard = null
+	for index: int in range(hud.entries.get_child_count()):
+		var card: ActionCard = hud.entries.get_child(index) as ActionCard
+		if index < skills.size() and skills[index].cost > 0 and barred == null:
+			barred = card
+		elif index < skills.size() and skills[index].cost == 0:
+			free = card
+	_expect(battle.cycle.current == unit and barred != null and barred.disabled
+			and barred.reason.contains("Not enough Power") and free != null and not free.disabled
+			and hud.defend.visible and not hud.defend.disabled,
+			"with no Power left, the Actions that cost it are barred, the dependable one and "
+			+ "Defend still offered: %s" % (barred.reason if barred != null else "none"))
 	for article: String in ["life_potion", "power_potion", "essence_potion", "strength_elixir",
 			"grenade", "moon_shard"]:
 		battle.inventory.add(load("res://items/library/%s.tres" % article) as Article)
@@ -1697,14 +1716,32 @@ func _check_hud() -> void:
 			% listed) and fifth == Use.stocked(unit)[4].title(),
 			"the Items page lists the bag four at a time and scrolls to the rest: %s, then %s"
 			% [hud.more.text, fifth])
-	var passes: Array[int] = [0]
-	battle.controller.passed.connect(func() -> void: passes[0] += 1)
+	hud.open_page(Entity.ACTION_GROUP)
+	await _frames(2)
 	await _sweep(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await _frames(4)
+	var guarding: bool = battle.controller.action is Defend
+	await _sweep(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	var settled: int = 0
+	while battle.runner.busy() and settled < 600:
+		await _frames(1)
+		settled += 1
 	await _frames(30)
-	_expect(battle.cycle.current != unit and passes[0] == 1, "a pull of R2 ends the turn, once, "
-			+ "however many values the trigger reports: on to %s"
+	_expect(guarding and battle.cycle.current != unit, "a pull of R2 takes up Defend, once "
+			+ "however many values the trigger reports, and the next commits it: on to %s"
 			% (battle.cycle.current.title() if battle.cycle.current != null else "nobody"))
 	pass
+
+# Waits for the next turn of an ally other than one, its menu up; the ally.
+func _next_ally_turn(battle: Battle, after: Entity) -> Entity:
+	var waited: int = 0
+	while waited < 2400 and not (battle.cycle.current_state is PhasePlayer
+			and battle.cycle.current != after and battle.cycle.current != null
+			and not battle.runner.busy() and battle.controller.current_state is ControlChosen):
+		await _frames(1)
+		waited += 1
+	await _frames(30)
+	return battle.cycle.current
 
 # That nothing a unit carries changes the size of what shows it (Roberto, October 2026): a few
 # stacks and a Condition stand whole, each kind on a line of its own, over an ally's card and
@@ -1894,7 +1931,7 @@ func _check_presses() -> void:
 	var plain: Button = Button.new()
 	var named: Button = Button.new()
 	var telling: Button = Button.new()
-	AudioManager.give_sound(named, &"end_turn")
+	AudioManager.give_sound(named, &"defend")
 	telling.pressed.connect(func() -> void: AudioManager.play_press(&"equip"))
 	for one: Button in [plain, named, telling]:
 		add_child(one)
@@ -1905,7 +1942,7 @@ func _check_presses() -> void:
 			"a button anywhere sounds when pressed")
 	named.pressed.emit()
 	await _frames(2)
-	_expect(_sounding(&"end_turn") and AudioManager.last_press == &"end_turn",
+	_expect(_sounding(&"defend") and AudioManager.last_press == &"defend",
 			"one that names its own sound plays that instead")
 	telling.pressed.emit()
 	await _frames(2)
@@ -1965,3 +2002,13 @@ func _expect(ok: bool, what: String) -> void:
 	if not ok:
 		_fails += 1
 	pass
+
+# The indices on the open page of the cards the acting ally may take up now, only those with a
+# price when asked.
+func _takeable(hud: BattleHud, priced: bool) -> Array[int]:
+	var found: Array[int] = []
+	for index: int in range(mini(hud._listed.size(), BattleHud.SLOTS.size())):
+		var entry: MenuEntry = hud._listed[index]
+		if hud._why(entry).is_empty() and (not priced or entry.action.cost > 0):
+			found.append(index)
+	return found

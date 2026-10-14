@@ -87,10 +87,15 @@ func boon() -> bool:
 	return condition != null and not condition.bane
 
 # What one burst of this element deals (or, for Light, heals its burster) before Guard meets
-# it: the triangular number of the stacks burst times the burster's unit (their attribute for this
-# element, halved), half again more for each burst before it that the same Action set off on
-# the same target.
-func burst_amount(burster: Entity, stacks: int, chained: int) -> int:
-	var unit: int = maxi(roundi(float(burster.score(attribute)) * BURST_SHARE), 1) \
+# it: the triangular number of the stacks burst times the burster's unit (half the attribute
+# driving the Action that set it off, `driver`, or this element's own for what no Action set
+# off, -1), half again more for each burst before it that the same Action set off on the same
+# target (double, for a burster whose chains run harder: Chain).
+func burst_amount(burster: Entity, stacks: int, chained: int, driver: int = -1) -> int:
+	var kind: Attributes.Kind = attribute if driver < 0 else driver as Attributes.Kind
+	var unit: int = maxi(roundi(float(burster.score(kind)) * BURST_SHARE), 1) \
 			if burster != null else 1
-	return roundi(float(Element.triangular(stacks) * unit) * pow(1.0 + CHAIN_STEP, chained))
+	var chain: float = 1.0 + CHAIN_STEP
+	if burster != null and burster.gift().chain_factor > 0.0:
+		chain = burster.gift().chain_factor
+	return roundi(float(Element.triangular(stacks) * unit) * pow(chain, chained))

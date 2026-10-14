@@ -28,7 +28,8 @@ extends Node
 
 const VIEWS: Array[String] = ["hud", "talk", "reply", "ride", "muster", "forge", "berth", "lift",
 		"healer", "smith", "merchant", "overlay", "confirm", "party", "named", "member", "deck",
-		"inventory", "ring", "journal", "map", "system", "battle", "loaded", "banner", "aim"]
+		"inventory", "ring", "journal", "map", "web", "growing", "system", "battle", "loaded",
+		"banner", "aim"]
 const MAP_SPOT: Vector2 = Vector2(160.0, -120.0)
 const MAP_FACING: float = PI * 0.75
 const KEEPERS: Dictionary[String, Npc.Role] = {"healer": Npc.Role.HEALER,
@@ -37,10 +38,16 @@ const TALKER: int = 1
 const LIFT_TALK: String = "res://dialogue/library/lift_small_talk.tres"
 const MEMBER: int = 9
 const NAMED: int = 0
-const RECRUITS: Array[StringName] = [&"veyrath", &"wyn"]
+const WEB_WALKS: Dictionary[StringName, Array] = {
+	&"dreamer": [&"dream/strength", &"creation/link_in", &"creation/link_out",
+			&"creation/entry", &"creation/inner_1", &"creation/inner_2"],
+	&"velyar": [&"creation/inner_1", &"creation/inner_2", &"creation/n_centre",
+			&"creation/column_1", &"creation/column_2", &"creation/gift", &"creation/f_left"],
+}
+const EXPERIENCE: int = 1000
 const ARTICLES: Array[String] = ["ring_of_might", "life_potion", "power_potion", "essence_potion",
 		"rebirth_tonic", "grenade", "moon_shard"]
-const WORN: Array[String] = ["blaze", "spark", "marked", "night"]
+const WORN: Array[String] = ["blaze", "spark", "crow", "night"]
 const SETTLE: int = 45
 const SETTLE_TIME: float = 0.75
 const WORLD_SETTLE: int = 150
@@ -86,8 +93,14 @@ func _shoot_pages() -> void:
 	GameState.start_run(GameState.new_run())
 	var run: SaveData = GameState.save_data
 	_journey = run.journey
-	for id: StringName in RECRUITS:
-		run.recruit(Character.template(id))
+	run.experience = EXPERIENCE
+	for id: StringName in WEB_WALKS:
+		var walker: Character = run.member(id)
+		if walker == null:
+			continue
+		walker.level = mini(run.party_level(), 4)
+		for key: StringName in WEB_WALKS[id]:
+			walker.take_node(key)
 	for article: String in ARTICLES:
 		run.inventory.add(load("res://items/library/%s.tres" % article) as Article)
 	await get_tree().process_frame
@@ -101,7 +114,7 @@ func _shoot_pages() -> void:
 		world.hud.prompt(tr("Take %s and %d More") % [tr("Ring of Might"), 1])
 		world.hud.notice_item(load("res://items/library/ring_of_might.tres") as Article, 1)
 		world.hud.notice_item(load("res://items/library/life_potion.tres") as Article, 2)
-		world.hud.announce(tr("%s joins you") % "Wyn")
+		world.hud.announce(tr("%s joins you") % "Amora")
 		await _shot_at_once("hud")
 		world.hud.prompt("")
 		world.set_process(true)
@@ -149,6 +162,14 @@ func _shoot_pages() -> void:
 	await _shot("map")
 	run.world_position = stood
 	run.world_heading = faced
+	if _wanted.has("web") or _wanted.has("growing"):
+		PauseMenu.open_page(&"web")
+		await _shot("web")
+		var web: WebTab = PauseMenu.current() as WebTab
+		if web != null and _wanted.has("growing"):
+			web.show_member(run.member(&"velyar"))
+			web.chart.focus_on(&"creation/f_left")
+			await _shot("growing")
 	PauseMenu.open_page(&"system")
 	await _shot("system")
 	PauseMenu.close()

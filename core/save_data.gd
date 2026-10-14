@@ -95,9 +95,9 @@ func party_level() -> int:
 func toward() -> int:
 	return SaveData.toward_for(experience)
 
-# The level a sum of experience buys, capped by Character.LEVEL_CAP.
+# The level a sum of experience buys, from 0, capped by Character.LEVEL_CAP.
 static func level_for(points: int) -> int:
-	var rank: int = 1
+	var rank: int = 0
 	var spent: int = 0
 	while rank < Character.LEVEL_CAP:
 		var need: int = SaveData.step_after(rank)
@@ -110,13 +110,13 @@ static func level_for(points: int) -> int:
 # The experience a sum holds past the level it buys, counting toward the next.
 static func toward_for(points: int) -> int:
 	var spent: int = 0
-	for rank: int in range(1, SaveData.level_for(points)):
+	for rank: int in range(0, SaveData.level_for(points)):
 		spent += SaveData.step_after(rank)
 	return points - spent
 
-# The experience it takes to go from one level to the next.
+# The experience it takes to go from one level to the next: a step more for every level.
 static func step_after(level: int) -> int:
-	return LEVEL_STEP * level
+	return LEVEL_STEP * (level + 1)
 
 # How many level-ups this Character still owes against the party level.
 func pending(one: Character) -> int:
@@ -172,7 +172,7 @@ func recruit(one: Character) -> bool:
 		return false
 	var joined: Character = one.copied()
 	joined.in_party = party().size() < PARTY_SIZE
-	joined.level = 1
+	joined.level = 0
 	roster.append(joined)
 	party_changed.emit()
 	return true
@@ -310,19 +310,23 @@ func advance_quest(key: StringName, stage: int) -> bool:
 	quest_advanced.emit(key, stage)
 	return true
 
-# Folds a battle into the run: the Life and Essence everyone has left, a scar for every fall on
-# the attribute of the blow that caused it, deaths as the difficulty decides, experience, Sora and
-# loot.
+# Folds a battle into the run: what everyone has left of their four pools, a scar for every fall
+# on the attribute the fall rolled, then half of what each pool lost given back (SOURCE.md, The
+# pools); deaths as the difficulty decides, experience, Sora and loot.
 func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 	for one: Character in result.left:
 		var kept: Vitals = result.left[one]
 		var whole: Vitals = one.vitals()
-		one.hurt = whole.life - kept.life
-		one.strain = whole.essence - kept.essence
+		one.life_lost = whole.life - kept.life
+		one.guard_lost = whole.guard - kept.guard
+		one.power_lost = whole.power - kept.power
+		one.essence_lost = whole.essence - kept.essence
 	for one: Character in result.fell:
-		var kind: Attributes.Kind = result.fell[one]
-		_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
-		one.hurt = maxi(one.vitals().life - 1, 0)
+		for rolled: Variant in result.fell[one]:
+			var kind: Attributes.Kind = int(rolled) as Attributes.Kind
+			_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
+	for one: Character in result.left:
+		one.recover_after_fight()
 	if result.banished or result.perished:
 		in_world = false
 	if result.won:

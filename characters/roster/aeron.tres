@@ -1,37 +1,41 @@
-[gd_resource type="Resource" script_class="Character" format=3 uid="uid://bdaeld0kvrfyn"]
+[gd_resource type="Resource" script_class="Character" format=3]
 
-[ext_resource type="Script" uid="uid://cqqn28sj0a48g" path="res://characters/character.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://dqljsikmia5mi" path="res://assets/textures/portraits/aeron_portrait.png" id="2"]
-[ext_resource type="Resource" path="res://characters/races/human.tres" id="3"]
-[ext_resource type="Resource" uid="uid://dsi4sj1h8sj5x" path="res://characters/vocations/wizard.tres" id="4"]
-[ext_resource type="Resource" uid="uid://ba3ofywq5pndf" path="res://characters/archetypes/knight.tres" id="5"]
-[ext_resource type="Script" uid="uid://b1yrka8wl7hge" path="res://characters/archetypes/archetype.gd" id="6"]
-[ext_resource type="Resource" path="res://characters/traits/companion.tres" id="7"]
-[ext_resource type="Script" uid="uid://ccprieooaoffv" path="res://characters/scar.gd" id="7_o4x7t"]
-[ext_resource type="Script" uid="uid://04nvfkj071dr" path="res://characters/traits/trait.gd" id="13_agmtc"]
-[ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="action_script"]
-[ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="item_script"]
-[ext_resource type="Resource" uid="uid://cqbjnkrtfeefl" path="res://actions/library/characters/aeron_berlewyg.tres" id="own_berlewyg"]
-[ext_resource type="Resource" uid="uid://cqkwqm1swryw1" path="res://actions/library/characters/aeron_gwynt.tres" id="own_gwynt"]
-[ext_resource type="Resource" uid="uid://pjx0e22jdxt6" path="res://actions/library/characters/aeron_toriad.tres" id="own_toriad"]
-[ext_resource type="Resource" path="res://items/library/eagle_talisman.tres" id="ring_article"]
+[ext_resource type="Script" path="res://characters/character.gd" id="e1"]
+[ext_resource type="Texture2D" path="res://assets/textures/portraits/aeron_portrait.png" id="e2"]
+[ext_resource type="Resource" path="res://characters/races/human.tres" id="e3"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="e4"]
+[ext_resource type="Resource" path="res://characters/passives/identity/aeron.tres" id="e5"]
+[ext_resource type="Script" path="res://actions/action.gd" id="e6"]
+[ext_resource type="Resource" path="res://actions/library/characters/aeron_toriad.tres" id="e7"]
+[ext_resource type="Resource" path="res://actions/library/characters/aeron_berlewyg.tres" id="e8"]
+[ext_resource type="Resource" path="res://actions/library/characters/aeron_gwynt.tres" id="e9"]
+[ext_resource type="Resource" path="res://actions/library/characters/aeron_corwynt.tres" id="e10"]
+[ext_resource type="Script" path="res://items/item.gd" id="e11"]
+[ext_resource type="Resource" path="res://items/library/eagle_talisman.tres" id="e12"]
 
-[sub_resource type="Resource" id="Sub_ring"]
-script = ExtResource("item_script")
-article = ExtResource("ring_article")
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e4")
+strength = 4
+dexterity = 1
+intellect = 4
+psyche = 3
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e11")
+article = ExtResource("e12")
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("e1")
 id = &"aeron"
 display_name = "Aeron"
 cognomen = "Young Gryffin"
 story = "Aeron is a knight of the Griffiths nobles, dispatched by the Light Lords of the Bastion to seek the star that fell down on the desert. He has a lot of promise, being a young man of honor and valor, though he struggles with a subtle self-doubt at the outset of his journey. He is the first ally that the Dreamer encounters, saving him from the grasp of the Silver Wyrm in the white sands of the east."
-portrait = ExtResource("2")
+portrait = ExtResource("e2")
 gender = 1
 outfit = "Placeholder Outfit"
-race = ExtResource("3")
-vocation = ExtResource("4")
-archetypes = Array[ExtResource("6")]([ExtResource("5")])
-tree = ExtResource("7")
-signature = Array[ExtResource("action_script")]([ExtResource("own_toriad"), ExtResource("own_gwynt"), ExtResource("own_berlewyg")])
-rings = Array[ExtResource("item_script")]([SubResource("Sub_ring")])
+race = ExtResource("e3")
+affinities = Array[StringName]([&"air", &"bolt"])
+base = SubResource("s1")
+identity_passive = ExtResource("e5")
+identity_actions = Array[ExtResource("e6")]([ExtResource("e7"), ExtResource("e8"), ExtResource("e9"), ExtResource("e10")])
+rings = Array[ExtResource("e11")]([SubResource("s2")])

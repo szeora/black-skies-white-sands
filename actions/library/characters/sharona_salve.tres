@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Salve"
+rules = "Restores {mend} Life plus {driver} to one ally."
+target = 2
+form = 3
+cost = 0
+attribute = 3
+might = 0.5
+mend = 4

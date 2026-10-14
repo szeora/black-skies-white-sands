@@ -9,5 +9,5 @@ blurb = "A mauling that tears deep."
 target = 0
 cost = 2
 attribute = 0
-harm = 6
-might = 0.5
+harm = 12
+might = 1.0

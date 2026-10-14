@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WebTrait" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+display_name = "Beast Within"
+beast_within = true
+no_shift = true
+no_aid = true
+no_ward = true
+strike_scale = 1.5
+
+[resource]
+script = ExtResource("e1")
+key = &"beast_within"
+display_name = "Beast Within"
+blurb = "You start every fight shifted and cannot leave the shape; your Strikes are heavy strikes, but you can no longer use Aid or Ward Actions."
+passive = SubResource("s1")
+needs = Array[StringName]([&"shape"])

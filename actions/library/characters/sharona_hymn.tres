@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Hymn"
+rules = "Restores {mend} Life plus {driver} to every ally, twice as much to those under half their Life."
+target = 3
+form = 3
+cost = 2
+attribute = 3
+might = 1.0
+cull_scale = 2.0
+mend = 6

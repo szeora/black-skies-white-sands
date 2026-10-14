@@ -17,6 +17,8 @@ var essence: int = 0
 var target: Entity = null
 var forecast: int = 0
 var outcome: Outcome = null
+var share: float = 1.0
+var averted_by: Entity = null
 
 # =================================================================================================
 # METHODS
@@ -34,15 +36,36 @@ static func of(made: Outcome) -> Intent:
 	said.outcome = made
 	return said
 
-# The order that carries this intent out.
+# The order that carries this intent out, at the share it was left at (Avert).
 func order() -> Order:
 	var made: Order = Order.on(actor, action, target) if target != null \
 			else Order.everyone(actor, action)
-	return made.empowered_from(base, essence) if base != null else made
+	if base != null:
+		made = made.empowered_from(base, essence)
+	made.scale = share
+	return made
+
+# Strikes this out or halves it (Avert): it lands at the lower share, never empowered, and its
+# user remembers who did it this round (Shatter Guard).
+func avert(by: Entity, at: float) -> void:
+	share = minf(share, at)
+	averted_by = by
+	if base != null:
+		action = base
+		base = null
+		essence = 0
+	actor.averted_by = by
+	if by.battle != null:
+		actor.set_counter(&"averted_round", by.battle.cycle.round_number)
+	pass
+
+# Whether this was struck out whole, and will not happen.
+func struck_out() -> bool:
+	return share <= 0.0
 
 # Names another unit in place of the enemy this was aimed at, and works out again what it will
-# do there, on the Power the actor's turn will open with, as it was declared (the actor is
-# renewed without a word and put back); an intent on a whole side, on the actor's own side or on
+# do there, on the Power the actor's turn will open with, as it was declared (the actor's turn
+# is opened without a word and put back); an intent on a whole side, on the actor's own side or on
 # itself is left as it is.
 func retarget(unit: Entity, battle: Battle) -> void:
 	if target == null or unit == null or target == unit or not actor.hostile(target) \
@@ -52,7 +75,7 @@ func retarget(unit: Entity, battle: Battle) -> void:
 	var saved: EntityState = actor.state()
 	var hushed: bool = actor.quiet
 	actor.quiet = true
-	actor.renew()
+	actor.begin_turn()
 	outcome = action.outcome(order(), battle)
 	actor.restore(saved)
 	actor.quiet = hushed

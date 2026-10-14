@@ -1,55 +1,36 @@
-[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://cqbjnkrtfeefl"]
+[gd_resource type="Resource" script_class="Ability" format=3]
 
-[ext_resource type="Script" uid="uid://dbep0uc13xbjg" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Script" uid="uid://w4h2tknm0v7o" path="res://battle/elements/element_dose.gd" id="2"]
-[ext_resource type="Script" uid="uid://nydtifj8g2f1" path="res://characters/conditions/condition_dose.gd" id="4_sgiut"]
-[ext_resource type="Resource" path="res://battle/elements/air.tres" id="el_air"]
-[ext_resource type="Resource" path="res://battle/elements/bolt.tres" id="el_bolt"]
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="e2"]
+[ext_resource type="Resource" path="res://battle/elements/air.tres" id="e3"]
 
-[sub_resource type="Resource" id="Dose_1"]
-script = ExtResource("2")
-element = ExtResource("el_air")
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+element = ExtResource("e3")
+stacks = 1
 
-[sub_resource type="Resource" id="Dose_2"]
-script = ExtResource("2")
-element = ExtResource("el_bolt")
-
-[sub_resource type="Resource" id="Dose_e1"]
-script = ExtResource("2")
-element = ExtResource("el_air")
-stacks = 2
-
-[sub_resource type="Resource" id="Dose_e2"]
-script = ExtResource("2")
-element = ExtResource("el_bolt")
-stacks = 2
-
-[sub_resource type="Resource" id="Empowered"]
-script = ExtResource("1")
-rules = "Deals {damage} damage plus {driver} to every enemy and lays {laid}. Deals half again more for every enemy intent that names you."
-harm = 6
-might = 0.5
-doses = Array[ExtResource("2")]([SubResource("Dose_e1"), SubResource("Dose_e2")])
-intent_bonus = 0.5
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e1")
 display_name = "Berlewyg"
-blurb = "Placeholder numbers."
+rules = "Strikes every enemy: deals {damage} damage plus {driver}, half again for every enemy intent that names you, and lays {laid} on each."
 target = 1
-cost = 3
-pose = 2
-delivery = 2
+form = 0
+cost = 2
+attribute = 0
+harm = 4
+might = 1.0
+intent_bonus = 0.5
+doses = Array[ExtResource("e2")]([SubResource("s1")])
 
 [resource]
-script = ExtResource("1")
-rules = "Deals {damage} damage plus {driver} to every enemy and lays {laid}. Deals half again more for every enemy intent that names you."
-harm = 6
-might = 0.5
-doses = Array[ExtResource("2")]([SubResource("Dose_1"), SubResource("Dose_2")])
-intent_bonus = 0.5
+script = ExtResource("e1")
 display_name = "Berlewyg"
-blurb = "Placeholder numbers."
+rules = "Strikes every enemy: deals {damage} damage plus {driver}, half again for every enemy intent that names you."
 target = 1
-cost = 3
-pose = 2
-delivery = 2
-empowered = SubResource("Empowered")
-empower_cost = 2
+form = 0
+cost = 2
+attribute = 0
+harm = 4
+might = 1.0
+intent_bonus = 0.5
+empowered = SubResource("s2")

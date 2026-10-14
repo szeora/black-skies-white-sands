@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="Passive" format=3]
-
-[ext_resource type="Script" path="res://characters/passives/passive.gd" id="1"]
-
-[resource]
-script = ExtResource("1")
-display_name = "Resourceful"
-blurb = "Using an Item costs them 1 Power less."
-item_cut = 1

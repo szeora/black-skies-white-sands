@@ -12,8 +12,8 @@ stacks = 2
 
 [resource]
 script = ExtResource("1")
-harm = 4
-might = 0.5
+harm = 6
+might = 1.0
 doses = Array[ExtResource("dose_script")]([SubResource("Dose_1")])
 display_name = "Hex"
 blurb = "A curse that saps the soul: two stacks of Dark."

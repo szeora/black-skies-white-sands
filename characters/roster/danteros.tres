@@ -1,21 +1,33 @@
 [gd_resource type="Resource" script_class="Character" format=3]
 
-[ext_resource type="Script" path="res://characters/character.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/textures/portraits/danteros_portrait.png" id="2"]
-[ext_resource type="Resource" path="res://characters/races/daemon.tres" id="3"]
-[ext_resource type="Resource" path="res://characters/vocations/warrior.tres" id="4"]
-[ext_resource type="Resource" path="res://characters/archetypes/gladiator.tres" id="5"]
-[ext_resource type="Script" path="res://characters/archetypes/archetype.gd" id="6"]
-[ext_resource type="Resource" path="res://characters/traits/companion.tres" id="7"]
+[ext_resource type="Script" path="res://characters/character.gd" id="e1"]
+[ext_resource type="Texture2D" path="res://assets/textures/portraits/danteros_portrait.png" id="e2"]
+[ext_resource type="Resource" path="res://characters/races/daemon.tres" id="e3"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="e4"]
+[ext_resource type="Resource" path="res://characters/passives/identity/danteros.tres" id="e5"]
+[ext_resource type="Script" path="res://actions/action.gd" id="e6"]
+[ext_resource type="Resource" path="res://actions/library/characters/danteros_cleft.tres" id="e7"]
+[ext_resource type="Resource" path="res://actions/library/characters/danteros_hold_the_line.tres" id="e8"]
+[ext_resource type="Resource" path="res://actions/library/characters/danteros_toll.tres" id="e9"]
+[ext_resource type="Resource" path="res://actions/library/characters/danteros_requital.tres" id="e10"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e4")
+strength = 5
+dexterity = 3
+intellect = 2
+psyche = 2
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("e1")
 id = &"danteros"
-display_name = "Danteros"
-portrait = ExtResource("2")
+display_name = "Danterós"
+story = "An exiled daemon champion who answers every wound in kind."
+portrait = ExtResource("e2")
 gender = 1
 outfit = "Placeholder Outfit"
-race = ExtResource("3")
-vocation = ExtResource("4")
-archetypes = Array[ExtResource("6")]([ExtResource("5")])
-tree = ExtResource("7")
+race = ExtResource("e3")
+affinities = Array[StringName]([&"blood", &"dark"])
+base = SubResource("s1")
+identity_passive = ExtResource("e5")
+identity_actions = Array[ExtResource("e6")]([ExtResource("e7"), ExtResource("e8"), ExtResource("e9"), ExtResource("e10")])

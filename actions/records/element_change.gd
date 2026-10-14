@@ -1,8 +1,9 @@
 class_name ElementChange
 extends RefCounted
 
-# Stacks of one element gained or lost by one unit: laid by a dose, spent by an Action, cleansed,
-# or taken by a burst (`burst` then holds how many stacks burst, those there and those laid).
+# Stacks of one element gained or lost by one unit: laid by a dose (by `layer`), spent by an
+# Action, cleansed, or taken by a burst (`burst` then holds how many stacks burst, those there and
+# those laid).
 
 # =================================================================================================
 # ELEMENTS
@@ -13,6 +14,7 @@ var key: StringName = &""
 var amount: int = 0
 var note: String = ""
 var burst: int = 0
+var layer: Entity = null
 
 # =================================================================================================
 # METHODS

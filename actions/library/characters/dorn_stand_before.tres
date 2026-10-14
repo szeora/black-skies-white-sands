@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/conditions/condition_dose.gd" id="e2"]
+[ext_resource type="Resource" path="res://characters/conditions/stand_before.tres" id="e3"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+condition = ExtResource("e3")
+
+[resource]
+script = ExtResource("e1")
+display_name = "Stand Before"
+rules = "You gain 1 Guard, and until your next turn the first blow on the ally with the least Life lands on you instead."
+target = 4
+form = 2
+cost = 0
+attribute = 0
+harm = 0
+might = 0.0
+shields = 1
+grants = Array[ExtResource("e2")]([SubResource("s1")])

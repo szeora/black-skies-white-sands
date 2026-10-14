@@ -5,12 +5,8 @@ extends Node
 # =================================================================================================
 
 const START: String = "res://core/library/start.tres"
-const VOCATIONS: Array[String] = ["warrior", "rogue", "wizard", "cleric"]
-const ARCHETYPES: Array[String] = ["barbarian", "gladiator", "knight", "paladin", "duelist",
-		"pugilist", "thief", "reaver", "sentinel", "hunter", "assassin", "trickster", "mage",
-		"arcanist", "alchemist", "warlock", "summoner", "enchanter", "theurge", "druid", "monk",
-		"oracle", "bard", "exorcist"]
-const RACES: Array[String] = ["human", "faerie", "daemon", "leshy", "drake", "colossus"]
+const RACES: Array[String] = ["human", "faerie", "daemon", "leshy", "dragon", "colossus",
+		"revenant", "wyrm", "triton", "celestial"]
 const DREAMER: String = "res://characters/races/dreamer.tres"
 const ROOMS: Array[String] = ["second", "third", "fourth"]
 const TOWER_PLACE: String = "The Tower"
@@ -63,8 +59,8 @@ func finish_battle(tale: BattleResult) -> void:
 	pass
 
 # A fresh run from the starting template, with the roster copied so edits stay local; the first
-# four of its roster march (the Dreamer and three Humans: Aeron, Elinor, Idris), the rest wait
-# at the tower.
+# four of its roster march (the Dreamer, Aeron, Gwendolyn and Sharona, for now), the rest wait at
+# the tower.
 func new_run() -> SaveData:
 	var run: SaveData = load(START) as SaveData
 	if run == null:
@@ -153,25 +149,7 @@ func facilities() -> Array[TowerFloor]:
 			found.append(one)
 	return found
 
-# Every authored vocation.
-func vocations() -> Array[Vocation]:
-	var found: Array[Vocation] = []
-	for key: String in VOCATIONS:
-		var one: Vocation = load("res://characters/vocations/%s.tres" % key) as Vocation
-		if one != null:
-			found.append(one)
-	return found
-
-# Every authored archetype, narrowed to one vocation when given.
-func archetypes(of: Vocation) -> Array[Archetype]:
-	var found: Array[Archetype] = []
-	for key: String in ARCHETYPES:
-		var one: Archetype = load("res://characters/archetypes/%s.tres" % key) as Archetype
-		if one != null and (of == null or one.vocation == of):
-			found.append(one)
-	return found
-
-# The races the companions come from, in CHARACTERS.md's order.
+# The races the companions come from, in SOURCE.md's order.
 func races() -> Array[Race]:
 	var found: Array[Race] = []
 	for key: String in RACES:
@@ -180,11 +158,11 @@ func races() -> Array[Race]:
 			found.append(one)
 	return found
 
-# A roll of Characters in rows of one race each, in CHARACTERS.md's order and each by class; a
-# race the list does not name gets a row after them, and anyone without a race is left out.
+# A roll of Characters in rows of one race each, in SOURCE.md's order, each in the roll's own
+# order; a race the list does not name gets a row after them, and anyone without a race is left
+# out.
 func by_race(roll: Array[Character]) -> Array[Array]:
 	var order: Array[Race] = races()
-	var classes: Array[Vocation] = vocations()
 	var grouped: Dictionary[Race, Array] = {}
 	for one: Character in roll:
 		if one.race == null:
@@ -198,8 +176,6 @@ func by_race(roll: Array[Character]) -> Array[Array]:
 			continue
 		var kin: Array[Character] = []
 		kin.assign(grouped[race])
-		kin.sort_custom(func(a: Character, b: Character) -> bool:
-				return classes.find(a.vocation) < classes.find(b.vocation))
 		found.append(kin)
 	return found
 

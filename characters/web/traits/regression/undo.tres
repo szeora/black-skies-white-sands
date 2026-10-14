@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WebTrait" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+form = 3
+cost = 1
+target = 2
+attribute = 3
+harm = 0
+might = 0.0
+undoes = true
+rules = "One ally regains the Life the last blow on them took, and loses the last harmful stack laid on them."
+display_name = "Undo"
+
+[resource]
+script = ExtResource("e1")
+key = &"undo"
+display_name = "Undo"
+blurb = "One ally regains the Life the last blow on them took, and loses the last harmful stack laid on them."
+grants = SubResource("s1")

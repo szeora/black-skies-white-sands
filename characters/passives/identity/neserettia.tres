@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="EchoPassive" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/kinds/echo_passive.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Long Echo"
+blurb = "The last Aid you used sounds again at the start of your next turn, at half, for nothing."
+form = 3

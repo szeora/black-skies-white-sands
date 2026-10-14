@@ -1,1355 +1,916 @@
 extends Node
 
-# The rules under every fight: the sheets and Guard, the element engine (stacks capped at three,
-# the burst on a fourth with its triangular blow and its Condition at a level, the left-to-right
-# order, chains, resistances, spending and cleansing), a burst's Condition going where its
-# nature says — a boon to the burster, a harm to the target — and Light healing whoever bursts
-# it, what every burst Condition does at its level and how it wears off, the Conditions being
-# those ten
-# and the characters' own and no others, what every race's Passives and every class's Skills
-# do, the four Humans' own Actions, and every outcome staying a prediction until the runner
-# applies it.
+# The rules under every fight (SOURCE.md, Combat) and the twenty-one kits on top of them: the
+# element engine (stacks capped at three, the burst on a fourth measured by the driving
+# attribute, its Condition to the burster or the target by its nature, Light healing); the turn
+# (one Action, a follow-up for a burst or a Break and never for a reaction, Defend, an Item
+# costing no Power); pools that nothing refills and Fracture taking a Power as a turn opens; the
+# default empowered form; enemies declaring one Action and a boss two; a fall rolling its Scar;
+# and every Identity's Passive and Actions doing what their words say.
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
 
 const BATTLE: PackedScene = preload("res://battle/battle.tscn")
-const FRACTURE: Condition = preload("res://characters/conditions/fracture.tres")
-const CONFLUENCE: Condition = preload("res://characters/conditions/confluence.tres")
-const BLAZE: Condition = preload("res://characters/conditions/blaze.tres")
-const ETHER: Condition = preload("res://characters/conditions/ether.tres")
-const SPARK: Condition = preload("res://characters/conditions/spark.tres")
-const MIASMA: Condition = preload("res://characters/conditions/miasma.tres")
-const VAMPIRISM: Condition = preload("res://characters/conditions/vampirism.tres")
-const NIGHT: Condition = preload("res://characters/conditions/night.tres")
-const DAWN: Condition = preload("res://characters/conditions/dawn.tres")
-const DRAWN: Condition = preload("res://characters/conditions/drawn.tres")
-const MARKED: Condition = preload("res://characters/conditions/marked.tres")
-const MOMENTUM: Condition = preload("res://characters/conditions/momentum.tres")
-const MIRRORED: Condition = preload("res://characters/conditions/mirrored.tres")
-const STANZA: Condition = preload("res://characters/conditions/stanza.tres")
-const BURDENED: Condition = preload("res://characters/conditions/burdened.tres")
-const INSPIRED: Condition = preload("res://characters/conditions/inspired.tres")
-const ENTANGLEMENT: Condition = preload("res://characters/conditions/entanglement.tres")
-const SPENDER: Ability = preload("res://actions/library/stand_ins/rogue_2.tres")
-const CONDITIONS: String = "res://characters/conditions"
+const CONDITIONS: String = "res://characters/conditions/%s.tres"
 const ALLOWED: Array[String] = ["fracture", "confluence", "blaze", "ether", "spark", "miasma",
-		"entanglement", "vampirism", "night", "dawn", "broken", "drawn", "marked", "momentum",
-		"mirrored", "mirrored_whole", "inspired", "stanza", "burdened"]
-const BOONS: Dictionary[StringName, bool] = {&"earth": false, &"water": true, &"fire": false,
-		&"air": true, &"bolt": false, &"poison": false, &"bramble": false, &"blood": true,
-		&"dark": false, &"light": true}
-const RACE: String = "res://characters/races/%s.tres"
-const ARCHETYPE: String = "res://characters/archetypes/%s.tres"
-const WORKED_OUT: Dictionary[StringName, String] = {&"aeron": "warrior", &"elinor": "rogue",
-		&"idris": "cleric"}
-const VOCATION: String = "res://characters/vocations/%s.tres"
+		"entanglement", "vampirism", "night", "dawn", "broken", "drawn", "mirrored",
+		"mirrored_whole", "dance", "coiled", "crow", "bond", "static", "harpooned", "inspired",
+		"en_garde", "hold_the_line", "stand_before", "pale_vow", "misdirected"]
+const GROUPS: Array[Array] = [
+	[&"dreamer", &"aeron", &"gwendolyn", &"sharona"], [&"illyas", &"danteros", &"lunarica",
+	&"velyar"], [&"amora", &"eldryn", &"nyrun", &"ur"], [&"dorn", &"amphelise", &"etheldred",
+	&"ozydias"], [&"neserettia", &"mitros", &"melodia", &"astraros"], [&"qinoa", &"dreamer",
+	&"ur", &"melodia"]]
+
+# -------------------------------------------------------------------------------------------------
 
 var _fails: int = 0
 var _battle: Battle = null
 
-# Stages a standalone battle, holds its turns still, and runs every rules check.
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Stages a battle for each group of Identities in turn and runs every check on it.
 func _ready() -> void:
-	get_window().size = Vector2i(1920, 1080)
 	await _frames(2)
 	GameState.save_data = null
 	GameState.battle_request = null
-	_battle = BATTLE.instantiate() as Battle
-	_battle.allies = _as_worked_out(_battle.allies)
-	get_tree().root.add_child(_battle)
-	await _frames(2)
-	_battle.set_process(false)
-	_battle.cycle.rush()
-	for rider: Entity in _battle.units():
-		rider.mounted = false
-		rider.mount_life = 0
-	_check_sheets()
-	_check_guard()
-	_check_stacks()
-	_check_bursts()
-	_check_chains()
-	_check_nature()
-	_check_spend_and_cleanse()
-	_check_levels()
 	_check_conditions()
-	_check_pure()
-	_check_races()
-	_check_skills()
-	_check_mounted()
-	_check_companion()
-	_check_summon()
-	_check_shape()
-	for rider: Entity in _battle.units():
-		rider.mounted = false
-		rider.mount_life = 0
+	await _stage(GROUPS[0])
+	_check_elements()
+	_check_turn()
+	_check_pools()
+	_check_empowered()
+	_check_intents()
+	_check_scars()
+	_check_dreamer()
 	_check_aeron()
-	_check_elinor()
 	_check_gwendolyn()
-	_check_idris()
+	_check_sharona()
+	await _stage(GROUPS[1])
+	_check_illyas()
+	_check_danteros()
+	_check_lunarica()
+	_check_velyar()
+	await _stage(GROUPS[2])
+	_check_amora()
+	_check_eldryn()
+	_check_nyrun()
+	_check_ur()
+	await _stage(GROUPS[3])
+	_check_dorn()
+	_check_amphelise()
+	_check_etheldred()
+	_check_ozydias()
+	await _stage(GROUPS[4])
+	_check_neserettia()
+	_check_mitros()
+	_check_melodia()
+	_check_astraros()
+	await _stage(GROUPS[5])
+	_check_qinoa()
 	print("RULES done fails=%d" % _fails)
 	get_tree().quit()
 	pass
 
-# -------------------------------------------------------------------------------------------------
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
 
-# That the standalone party derives by GAME.md's formulas and turns come in Dexterity order.
-func _check_sheets() -> void:
-	var aeron: Entity = _find(&"aeron")
-	var whole: Vitals = aeron.vitals()
-	_expect(aeron.character.attributes().line() == "STR 6  DEX 3  INT 2  PSY 1",
-			"Aeron the Human Warrior Knight: %s" % aeron.character.attributes().line())
-	_expect(whole.life == 36 and whole.power == 5 and whole.essence == 4 and whole.guard == 2
-			and Stats.barriers(0) == 0 and Stats.barriers(1) == 1 and Stats.barriers(7) == 4,
-			"Life 20 + (10 + Str) x level, Power and Essence 4 + half Intellect and Psyche, "
-			+ "Guard a barrier for every two Dexterity, the odd point counting: %d %d %d %d"
-			% [whole.life, whole.power, whole.essence, whole.guard])
-	var order: Array[Entity] = TurnCycle.ordered(_battle.units())
-	var names: PackedStringArray = []
-	for one: Entity in order:
-		names.append(one.title())
-	_expect(order[0].title() == "Elinor" and order.back().title() == "Hero",
-			"initiative by Dexterity: %s" % ", ".join(names))
-	pass
-
-# That Guard is barriers (Roberto, October 2026): whole when the fight starts; a blow that meets
-# one loses three quarters of itself to it and spends it as it lands, the blows of one action in
-# order, so the third of them meets none; a blow that pierces meets none and spends none; Ether
-# adds a barrier a level, standing, and takes it back as it fades, Entanglement takes one a level
-# and gives none back; the planner's play-out puts them back; and whoever plans counts a barrier
-# spent as worth something.
-func _check_guard() -> void:
-	var aeron: Entity = _find(&"aeron")
-	var husk: Entity = _foe("Husk")
-	var kept: EntityState = aeron.state()
-	var struck: Outcome = Outcome.natural()
-	for index: int in range(3):
-		struck.strike(Hit.upon(aeron, husk, 100))
-	var through: Hit = Hit.upon(aeron, husk, 100)
-	through.pierces = true
-	var past: Outcome = Outcome.natural()
-	past.strike(through)
-	_expect(aeron.guard == 2 and aeron.guard_whole() == 2 and aeron.barrier_share() == 0.75
-			and struck.blows[0].amount == 25 and struck.blows[0].barred
-			and struck.blows[1].amount == 25 and struck.blows[2].amount == 100
-			and not struck.blows[2].barred and through.amount == 100 and not through.barred,
-			"a barrier takes three quarters off a blow, the blows of one action in order, and a "
-			+ "piercing one meets none: %d, %d, %d; %d" % [struck.blows[0].amount,
-			struck.blows[1].amount, struck.blows[2].amount, through.amount])
-	var brain: Tactics = husk.tactics()
-	var tally: Dictionary[Entity, float] = {}
-	var barred: float = brain._blow_worth(husk, struck.blows[0], tally)
-	OutcomeApplier.apply(past, null)
-	var after_piercing: int = aeron.guard
-	aeron.life = 999
-	OutcomeApplier.apply(struck, null)
-	_expect(after_piercing == 2 and aeron.guard == 0 and aeron.life == 999 - 150
-			and is_equal_approx(barred, 25.0 * brain.harm_weight + Tactics.GUARD_WORTH),
-			"each blow that met a barrier spends it as it lands, a piercing one spends none, "
-			+ "and a planner counts the barrier with the blow: %d left, %d Life taken"
-			% [aeron.guard, 999 - aeron.life])
-	aeron.adorn(ETHER, 0, 2)
-	var raised: Vector2i = Vector2i(aeron.guard, aeron.guard_whole())
-	aeron.lift(ETHER)
-	aeron.guard = 2
-	aeron.adorn(ETHER, 0, 2)
-	aeron.lift(ETHER)
-	var faded: Vector2i = Vector2i(aeron.guard, aeron.guard_whole())
-	aeron.adorn(ENTANGLEMENT, 0, 2)
-	var lowered: Vector2i = Vector2i(aeron.guard, aeron.guard_whole())
-	aeron.lift(ENTANGLEMENT)
-	_expect(raised == Vector2i(2, 4) and faded == Vector2i(2, 2) and lowered == Vector2i(1, 1)
-			and aeron.guard == 1 and aeron.guard_whole() == 2,
-			"Ether adds a barrier a level, standing, and takes it back as it fades; "
-			+ "Entanglement (a level lower on a Human) takes one a level and gives none back: "
-			+ "%s, %s, %s, then %d of %d"
-			% [raised, faded, lowered, aeron.guard, aeron.guard_whole()])
-	aeron.restore(kept)
-	_expect(aeron.guard == 2 and aeron.life == kept.life,
-			"and the planner's play-out puts the barriers back: %d" % aeron.guard)
-	pass
-
-# That stacks sit in the order they were first laid, never more than three of one element, and
-# an element a Nightmare resists lays half.
-func _check_stacks() -> void:
-	var aeron: Entity = _find(&"aeron")
-	var wraith: Entity = _foe("Wraith")
-	var husk: Entity = _foe("Husk")
-	_lay(aeron, wraith, [&"fire", 2])
-	_lay(aeron, wraith, [&"bolt", 1])
-	_lay(aeron, wraith, [&"fire", 1])
-	_expect(wraith.stacks.keys() == [&"fire", &"bolt"] and wraith.stack(&"fire") == 3,
-			"stacks sit in the order first laid, an element's together: %s" % wraith.stacks)
-	_lay(aeron, husk, [&"poison", 2])
-	_expect(husk.stack(&"poison") == 1, "a resisted element lays half: %d" % husk.stack(&"poison"))
-	wraith.stacks.clear()
-	husk.stacks.clear()
-	pass
-
-# That a fourth stack bursts every stack of the element, those there and those laid: a blow of
-# the triangular number of them times the burster's unit, and the Condition at a level of that
-# many, on the target or on the burster as the element says.
-func _check_bursts() -> void:
-	var aeron: Entity = _find(&"aeron")
-	var wraith: Entity = _foe("Wraith")
-	wraith.stacks[&"fire"] = 3
-	var made: Outcome = _lay_outcome(aeron, wraith, [&"fire", 1])
-	_expect(made.blows.size() == 1 and made.blows[0].amount == 10
-			and made.effects.size() == 1 and made.effects[0].condition == BLAZE
-			and made.effects[0].level == 4 and made.effects[0].unit == wraith,
-			"a fourth Fire bursts four: 10 damage (4 x 5 / 2, Intellect 2 halved) and Blaze 4 "
-			+ "on the Wraith: %s" % "; ".join(made.lines()))
-	_battle.runner.push(made)
-	_battle.runner.resolve_all()
-	_expect(wraith.stack(&"fire") == 0 and wraith.level_of(BLAZE) == 4,
-			"the stacks are spent and the Blaze worn at 4")
-	wraith.lift(BLAZE)
-	wraith.life = wraith.vitals().life
-	wraith.stacks[&"fire"] = 3
-	var over: Outcome = _lay_outcome(aeron, wraith, [&"fire", 3])
-	_expect(over.blows.size() == 1 and over.blows[0].amount == 21
-			and over.effects[0].level == 6, "three laid on three burst all six: 21 damage and "
-			+ "Blaze 6: %s" % "; ".join(over.lines()))
-	wraith.stacks[&"water"] = 3
-	var flood: Outcome = _lay_outcome(aeron, wraith, [&"water", 1])
-	var confluence: ConditionChange = null
-	for one: ConditionChange in flood.effects:
-		if one.condition == CONFLUENCE:
-			confluence = one
-	_expect(confluence != null and confluence.unit == aeron and confluence.level == 4,
-			"Water's burst leaves Confluence on the burster, not the target")
-	wraith.stacks.clear()
-	pass
-
-# That the bursts one Action sets off on one target go in the target's order, left to right, not
-# the Action's, each after the first dealing half again the one before.
-func _check_chains() -> void:
-	var aeron: Entity = _find(&"aeron")
-	var wraith: Entity = _foe("Wraith")
-	wraith.stacks[&"bolt"] = 3
-	wraith.stacks[&"fire"] = 3
-	var made: Outcome = _lay_outcome(aeron, wraith, [&"fire", 1, &"bolt", 1])
-	var first: String = made.blows[0].remarks[0] if made.blows.size() == 2 else ""
-	_expect(made.blows.size() == 2 and first.begins_with("Bolt")
-			and made.blows[0].amount == 10 and made.blows[1].amount == 15,
-			"Bolt, laid first on the Wraith, bursts first; Fire's chained burst deals half again: "
-			+ "%s" % "; ".join(made.lines()))
-	wraith.stacks.clear()
-	pass
-
-# That a burst's Condition goes where its nature says, for every one of the ten elements: a boon
-# to whoever set the burst off, a harm to whoever burst; that Light's burst heals its burster and
-# strikes nobody; and that no action lays an element on its user's own side.
-func _check_nature() -> void:
-	var idris: Entity = _find(&"idris")
-	var aeron: Entity = _find(&"aeron")
-	var husk: Entity = _foe("Husk")
-	var wraith: Entity = _foe("Wraith")
-	var wrong: PackedStringArray = []
-	for key: StringName in BOONS:
-		var kind: Element = Element.of(key)
-		var mark: Entity = wraith if husk.resists(key) else husk
-		var made: Outcome = _lay_outcome(aeron, mark, [key, 4])
-		var bearer: Entity = made.effects[0].unit if made.effects.size() == 1 else null
-		if kind.boon() != BOONS[key] or bearer != (aeron if BOONS[key] else mark) \
-				or made.effects[0].condition != kind.condition:
-			wrong.append(String(key))
-	_expect(wrong.is_empty(), "a burst's Condition goes to the burster when it is a boon and to "
-			+ "the target when it is a harm, for all ten elements: %s" % ", ".join(wrong))
-	idris.wound(30)
-	husk.stacks[&"light"] = 3
-	var lit: Outcome = _lay_outcome(idris, husk, [&"light", 1])
-	var heal: int = 0
-	for flow: PoolChange in lit.flows:
-		heal += flow.amount if flow.unit == idris else 0
-	_expect(lit.blows.is_empty() and heal == 30 and lit.effects.size() == 1
-			and lit.effects[0].condition == DAWN and lit.effects[0].unit == idris
-			and lit.effects[0].level == 4,
-			"Light bursts into a mend of 30 for its burster (Psyche 5 halved, times 10) and "
-			+ "Dawn 4 on them, and no blow: %s" % "; ".join(lit.lines()))
-	husk.stacks.clear()
-	idris.flow(Vitals.Pool.LIFE, 99)
-	var kindly: Outcome = _lay_outcome(idris, aeron, [&"light", 1], Action.Target.ALLY)
-	_expect(not kindly.valid, "an action aimed at an ally lays no element on them")
-	pass
-
-# That spending an element's stacks adds half again the damage for each and takes them all, and
-# that Gwynt blows the last harmful stack off every ally onto its target while its empowered form
-# blows every harmful stack off them.
-func _check_spend_and_cleanse() -> void:
-	var elinor: Entity = _find(&"elinor")
-	var wraith: Entity = _foe("Wraith")
-	var spender: Action = SPENDER
-	var plain: int = _damage(elinor, spender, wraith)
-	wraith.stacks[&"poison"] = 2
-	var spent: Outcome = spender.outcome(Order.on(elinor, spender, wraith), _battle)
-	var gone: int = 0
-	for dose: ElementChange in spent.doses:
-		gone += dose.amount if dose.key == &"poison" else 0
-	_expect(spent.blows[0].amount == plain * 2 and gone == -2, "spending two Poison doubles the "
-			+ "blow, %d to %d, and takes both" % [plain, spent.blows[0].amount])
-	wraith.stacks.clear()
-	var aeron: Entity = _find(&"aeron")
-	var gwynt: Action = _action(aeron, "Gwynt")
-	elinor.stacks[&"fire"] = 2
-	elinor.stacks[&"bolt"] = 1
-	aeron.stacks[&"poison"] = 1
-	aeron.power = 9
-	aeron.essence = 9
-	_do(aeron, gwynt, wraith)
-	_expect(elinor.stacks == {&"fire": 2} and aeron.stacks.is_empty()
-			and wraith.stack(&"bolt") == 1 and wraith.stack(&"poison") == 1,
-			"Gwynt blows the last stack off every ally onto its target: "
-			+ "Elinor %s, the Wraith %s" % [elinor.stacks, wraith.stacks])
-	wraith.stacks.clear()
-	_find(&"idris").stacks[&"bramble"] = 2
-	_do(aeron, gwynt, wraith, true)
-	_expect(elinor.stacks.is_empty() and _find(&"idris").stacks.is_empty()
-			and wraith.stack(&"fire") == 2 and wraith.stack(&"bramble") == 2,
-			"empowered, it blows every stack off them all: the Wraith %s" % wraith.stacks)
-	wraith.stacks.clear()
-	for worn: Condition in wraith.worn():
-		wraith.lift(worn)
-	wraith.life = wraith.vitals().life
-	_expect(gwynt.orders(aeron, _battle).is_empty() or not gwynt.outcome(Order.on(aeron, gwynt,
-			wraith), _battle).valid, "and with no harm on anyone it has nothing to do")
-	pass
-
-# That every burst Condition does what its level says and wears off as written: Fracture takes
-# Power from the next turn and clears when it ends, Confluence takes Power off the next Action and
-# clears once it acts, Blaze burns and loses a level a turn, Spark bites every Action, Miasma
-# softens blows, Vampirism heals a share of them, Night saps Essence and Dawn heals. Aeron
-# stands in as a Faerie for it, since a Human takes every harm a level lower.
-func _check_levels() -> void:
-	var aeron: Entity = _find(&"aeron")
-	var husk: Entity = _foe("Husk")
-	var born: Race = _become(aeron, "faerie")
-	aeron.adorn(FRACTURE, 0, 2)
-	_battle.cycle.open_turn(aeron)
-	_battle.runner.resolve_all()
-	_expect(aeron.power == 3, "Fracture 2 starts the turn two Power short: %d" % aeron.power)
-	_battle.cycle.close_turn()
-	_expect(not aeron.wears(FRACTURE), "and clears when that turn ends")
-	var toriad: Action = _action(aeron, "Toriad")
-	var berlewyg: Action = _action(aeron, "Berlewyg")
-	aeron.adorn(CONFLUENCE, 0, 2)
-	_expect(toriad.price(aeron) == 0 and berlewyg.price(aeron) == 1,
-			"Confluence 2 takes two Power off the next Action: %d, %d" % [toriad.price(aeron),
-			berlewyg.price(aeron)])
-	aeron.power = 9
-	_battle.runner.push(toriad.outcome(Order.on(aeron, toriad, husk), _battle))
-	_battle.runner.resolve_all()
-	_expect(not aeron.wears(CONFLUENCE), "and clears once he acts")
-	husk.life = husk.vitals().life
-	husk.stacks.clear()
-	husk.adorn(BLAZE, 0, 3)
-	var life: int = husk.life
-	_open(husk)
-	_expect(husk.life == life - 3 and husk.level_of(BLAZE) == 2,
-			"Blaze 3 burns 6%% of 48 at the top of the turn, then drops to 2: %d, %d"
-			% [life - husk.life, husk.level_of(BLAZE)])
-	husk.lift(BLAZE)
-	husk.life = husk.vitals().life
-	aeron.adorn(SPARK, 0, 2)
-	var sparked: Outcome = toriad.outcome(Order.on(aeron, toriad, husk), _battle)
-	var bite: int = 0
-	for flow: PoolChange in sparked.flows:
-		bite += flow.amount if flow.unit == aeron else 0
-	_expect(bite == -2, "Spark 2 bites 2 Life whenever he acts: %d" % bite)
-	aeron.lift(SPARK)
-	var plain: int = _damage(aeron, toriad, husk)
-	aeron.adorn(MIASMA, 0, 4)
-	var soft: int = _damage(aeron, toriad, husk)
-	_expect(soft == roundi(float(plain) * 0.8), "Miasma 4 takes a fifth off his blows: %d to %d"
-			% [plain, soft])
-	aeron.lift(MIASMA)
-	aeron.adorn(VAMPIRISM, 0, 4)
-	var drank: Outcome = toriad.outcome(Order.on(aeron, toriad, husk), _battle)
-	var healed: int = 0
-	for flow: PoolChange in drank.flows:
-		healed += flow.amount if flow.unit == aeron else 0
-	_expect(healed == maxi(roundi(float(drank.blows[0].amount) * 0.2), 1),
-			"Vampirism 4 heals a fifth of what he deals: %d of %d" % [healed,
-			drank.blows[0].amount])
-	aeron.lift(VAMPIRISM)
-	aeron.character.race = born
-	aeron.rebuild()
-	var mage: Entity = _find(&"dreamer")
-	mage.adorn(NIGHT, 0, 2)
-	var essence: int = mage.essence
-	_open(mage)
-	_expect(mage.essence == essence - 2, "Night 2 saps two Essence at the top of the turn")
-	mage.lift(NIGHT)
-	var idris: Entity = _find(&"idris")
-	idris.wound(20)
-	idris.adorn(DAWN, 0, 2)
-	var before: int = idris.life
-	_open(idris)
-	_expect(idris.life - before == roundi(float(idris.vitals().life) * 0.1),
-			"Dawn 2 heals a tenth of Life at the top of the turn: %d" % (idris.life - before))
-	idris.lift(DAWN)
-	idris.flow(Vitals.Pool.LIFE, 99)
-	pass
-
-# That the Conditions are the ten the elements leave, Broken and the characters' own, and no
-# others; and that one worn for turns ages on time.
+# That the Conditions are the ten the bursts leave, Broken, and those the kits name, no others.
 func _check_conditions() -> void:
 	var found: PackedStringArray = []
-	for file: String in DirAccess.get_files_at(CONDITIONS):
-		if file.ends_with(".tres") and not ALLOWED.has(file.get_basename()):
-			found.append(file)
-	_expect(found.is_empty(), "the only Conditions are the ten the elements leave, Broken and "
-			+ "the characters' own: %s" % ", ".join(found))
-	var aeron: Entity = _find(&"aeron")
-	var strength: int = aeron.score(Attributes.Kind.STRENGTH)
-	aeron.adorn(INSPIRED, 2)
-	_expect(aeron.score(Attributes.Kind.STRENGTH) == strength + 1,
-			"Inspired raises every attribute by 1")
-	_open(aeron)
-	_expect(aeron.wears(INSPIRED), "still there after one turn of two")
-	_open(aeron)
-	_expect(not aeron.wears(INSPIRED) and aeron.score(Attributes.Kind.STRENGTH) == strength,
-			"and gone after two")
+	for file: String in ResourceLoader.list_directory("res://characters/conditions"):
+		if file.ends_with(".tres"):
+			found.append(file.get_basename())
+	var stray: PackedStringArray = []
+	for key: String in found:
+		if not ALLOWED.has(key):
+			stray.append(key)
+	_expect(stray.is_empty() and found.size() == ALLOWED.size(),
+			"the Conditions are the bursts', Broken and the kits' own: %s" % ", ".join(stray))
 	pass
 
-# That asking what any action would do, of any unit at any target, plain or empowered, changes
-# nothing.
-func _check_pure() -> void:
-	var asked: int = 0
-	for unit: Entity in _battle.units():
-		unit.power = 99
-		unit.essence = 99
-	var before: String = _snapshot()
-	for unit: Entity in _battle.units():
-		for action: Action in unit.all_actions():
-			for empower: bool in [false, true]:
-				for order: Order in action.orders(unit, _battle, empower):
-					order.action.outcome(order, _battle)
-					asked += 1
-	_expect(_snapshot() == before, "%d outcomes asked for, nothing changed" % asked)
-	_expect(asked > 60, "every unit had orders to ask about")
+# That stacks cap at three, a fourth bursts them all for a triangular blow of half the driving
+# attribute, a harm going on the target and a boon on the burster, and Light's burst healing.
+func _check_elements() -> void:
+	_reset()
+	var sharona: Entity = _ally(&"sharona")
+	var husk: Entity = _foe(0)
+	husk.add_stacks(&"light", 3, sharona)
+	var unit: int = maxi(roundi(float(sharona.score(Attributes.Kind.PSYCHE)) * 0.5), 1)
+	sharona.life = 10
+	var made: Outcome = _do(sharona, "Glimmer", husk)
+	var healed: int = 0
+	for flow: PoolChange in made.flows:
+		if flow.unit == sharona and flow.pool == Vitals.Pool.LIFE and flow.amount > 0:
+			healed += flow.amount
+	_expect(husk.stack(&"light") == 0 and healed == Element.triangular(4) * unit
+			and sharona.wears(Element.of(&"light").condition),
+			"a fourth Light bursts all four: %d Life healed (10 times half Psyche %d), Dawn on "
+			% [healed, unit] + "the burster")
+	_reset()
+	var aeron: Entity = _ally(&"aeron")
+	husk.add_stacks(&"air", 3, aeron)
+	_do(aeron, "Toriad", husk, true)
+	_expect(aeron.wears(Element.of(&"air").condition) and husk.stack(&"air") == 0,
+			"an Air burst leaves its boon, Ether, on the burster")
+	_reset()
+	husk.add_stacks(&"fire", 3, aeron)
+	var brew: ElementBrew = ElementBrew.of(husk, husk.stacks,
+			[ElementDose.of(Element.of(&"fire"), 1)] as Array[ElementDose], aeron,
+			Attributes.Kind.STRENGTH)
+	var record: Outcome = Outcome.natural()
+	brew.record(record)
+	var harm_on_target: bool = false
+	for charm: ConditionChange in record.effects:
+		harm_on_target = harm_on_target or (charm.unit == husk and charm.level == 4)
+	_expect(harm_on_target, "a Fire burst leaves Blaze 4 on the target")
 	pass
 
-# That every race's two Passives do what they say (KITS.md): the Dreamer's Power for an empty
-# place and the fall survived; a Human's harms landing lighter and Items costing less; a Faerie's
-# Essence for a burst and Guard against a sweep; a Daemon's empowered form paid in Life and more
-# damage against the afflicted; a Leshy's Life regrown and thorns; a Drake's larger bursts and
-# half taken from them; a Colossus's Guard that cannot be lowered and shelter for its neighbours.
-func _check_races() -> void:
-	var dreamer: Entity = _find(&"dreamer")
-	var aeron: Entity = _find(&"aeron")
-	var elinor: Entity = _find(&"elinor")
-	var idris: Entity = _find(&"idris")
-	var husk: Entity = _foe("Husk")
-	var wraith: Entity = _foe("Wraith")
+# That a turn is one Action, a follow-up comes of a burst or a Break and never of a reaction,
+# Defend restores a barrier and a Power, and an Item costs no Power.
+func _check_turn() -> void:
 	_reset()
-	dreamer.renew()
-	var full: int = dreamer.power
-	idris.team = Entity.Team.FOE
-	dreamer.renew()
-	_expect(full == dreamer.vitals().power and dreamer.power == full + 1,
-			"Lone Light: the Dreamer starts a turn with 1 more Power for an empty place: %d to %d"
-			% [full, dreamer.power])
-	idris.team = Entity.Team.ALLY
-	var kept: EntityState = dreamer.state()
-	var husk_blow: Outcome = Outcome.natural()
-	husk_blow.blows.append(Hit.upon(dreamer, husk, 999))
-	var foretold: bool = husk_blow.kills().is_empty() and not husk_blow.blows[0].lethal()
-	husk_blow.blows.append(Hit.upon(dreamer, husk, 999))
-	var twice: bool = husk_blow.kills() == [dreamer]
-	dreamer.wound(999)
-	var first: int = dreamer.life
-	dreamer.life = 10
-	dreamer.wound(999)
-	_expect(first == 1 and dreamer.life == 0, "Lucid: a blow that would put the Dreamer down "
-			+ "leaves them at 1 Life, once a fight")
-	_expect(foretold and twice, "and what an action would do knows it: one such blow is no kill, a "
-			+ "second is")
-	dreamer.restore(kept)
-	aeron.adorn(BLAZE, 0, 4)
-	aeron.adorn(SPARK, 0, 1)
-	aeron.adorn(ETHER, 0, 2)
-	_expect(aeron.level_of(BLAZE) == 3 and not aeron.wears(SPARK) and aeron.level_of(ETHER) == 2,
-			"Adaptable: a harm lands on a Human a level lower, a boon as it is")
-	var use: Action = _action(aeron, "Use an Item")
-	_expect(use.price(aeron) == 1 and use.price(dreamer) == 2,
-			"Resourceful: an Item costs a Human 1 Power, anyone else 2")
+	var aeron: Entity = _ally(&"aeron")
+	var husk: Entity = _foe(0)
+	_battle.cycle.open_turn(aeron)
+	_battle.runner.resolve_all()
+	_do(aeron, "Toriad", husk)
+	_expect(_battle.cycle.taken == 1 and _battle.cycle.allowed() == 1,
+			"one Action takes the turn: %d of %d" % [_battle.cycle.taken,
+			_battle.cycle.allowed()])
+	_battle.cycle.close_turn()
 	_reset()
-	var was: Race = _become(aeron, "faerie")
-	var burst: Outcome = _lay_outcome(aeron, husk, [&"fire", 4])
-	var essence: int = 0
-	for flow: PoolChange in burst.flows:
-		essence += flow.amount if flow.pool == Vitals.Pool.ESSENCE and flow.unit == aeron else 0
-	_expect(essence == 1, "Starborn: a Faerie regains 1 Essence for a burst they set off")
-	_expect(aeron.barrier_share(true) == 1.0 and aeron.barrier_share() == Entity.BARRIER_SHARE,
-			"Weightless: their Guard counts double against a sweep, a barrier taking the whole "
-			+ "blow: %.2f to %.2f" % [aeron.barrier_share(), aeron.barrier_share(true)])
-	_become(aeron, "daemon")
-	_refill()
-	var toriad: Action = _action(aeron, "Toriad")
-	aeron.essence = 0
-	var price: int = aeron.essence_price()
-	var life: int = aeron.life
-	var paid: Outcome = _do(aeron, toriad, wraith, true)
-	_expect(price == ceili(float(aeron.vitals().life) * 0.1) and paid != null
-			and aeron.life == life - price * toriad.empower_cost,
-			"Pact: with no Essence a Daemon pays for an empowered form in Life: %d" % price)
+	husk.add_stacks(&"air", 3, aeron)
+	_battle.cycle.open_turn(aeron)
+	_battle.runner.resolve_all()
+	_do(aeron, "Toriad", husk, true)
+	_expect(_battle.cycle.follow_up and _battle.cycle.allowed() == 2,
+			"an Action that bursts an element earns a follow-up")
+	_do(aeron, "Toriad", husk)
+	_expect(_battle.cycle.taken == 2 and _battle.cycle.allowed() == 2,
+			"and the follow-up earns no other")
+	_battle.cycle.close_turn()
 	_reset()
-	_refill()
-	var cleave: Action = _action(aeron, "Cleave")
-	var plain: int = _damage(aeron, cleave, husk)
-	husk.adorn(BLAZE, 0, 1)
-	_expect(_damage(aeron, cleave, husk) == roundi(float(plain) * 1.25),
-			"Malice: a quarter more damage to an enemy wearing a harm: %d to %d"
-			% [plain, _damage(aeron, cleave, husk)])
-	husk.lift(BLAZE)
-	husk.adorn(DRAWN, 1)
-	_expect(_damage(aeron, cleave, husk) == plain,
-			"and none against one wearing only something else harmful, such as Drawn")
+	_battle.cycle.open_turn(aeron)
+	_battle.runner.resolve_all()
+	husk.add_stacks(&"bolt", 3, aeron)
+	var blast: Outcome = Outcome.natural()
+	ElementBrew.of(husk, husk.stacks, [ElementDose.of(Element.of(&"bolt"), 1)]
+			as Array[ElementDose], aeron).record(blast)
+	_battle.runner.react(blast)
+	_battle.runner.resolve_all()
+	_expect(not _battle.cycle.follow_up, "a burst a reaction sets off earns nothing")
+	_battle.cycle.close_turn()
 	_reset()
-	_become(aeron, "leshy")
-	aeron.wound(20)
-	var grown: Outcome = aeron.upkeep()
-	_expect(grown.flows.size() == 1 and grown.flows[0].amount
-			== roundi(float(aeron.vitals().life) * 0.05),
-			"Rooted: a Leshy heals 5%% of their Life at the top of their turn: %d"
-			% (grown.flows[0].amount if not grown.flows.is_empty() else 0))
-	_refill()
-	_do(husk, husk.all_actions()[0], aeron)
-	_expect(husk.stack(&"bramble") == 1,
-			"Thornhide: an enemy that strikes them in melee takes 1 Bramble")
-	_reset()
-	var human_burst: int = _lay_outcome(husk, elinor, [&"fire", 4]).blows[0].amount
-	_become(aeron, "drake")
-	var larger: Outcome = _lay_outcome(aeron, husk, [&"fire", 4])
-	_expect(larger.effects[0].level == 5 and larger.doses[0].burst == 5,
-			"Cataclysm: a burst a Drake sets off counts one stack more: Blaze %d"
-			% larger.effects[0].level)
 	aeron.guard = 0
-	var scaled: int = _lay_outcome(husk, aeron, [&"fire", 4]).blows[0].amount
-	_expect(absf(float(scaled) - float(human_burst) * 0.5) <= 1.0,
-			"Scales: a Drake takes half the damage of a burst: %d of %d" % [scaled, human_burst])
-	_become(aeron, "colossus")
-	var guard: int = aeron.guard
-	aeron.adorn(ENTANGLEMENT, 0, 4)
-	aeron.adorn(ETHER, 0, 2)
-	_expect(guard == 2 and aeron.guard == guard + 2 and aeron.guard_whole() == guard + 2,
-			"Mountain: nothing a Colossus wears lowers their Guard, only raises it: %d to %d"
-			% [guard, aeron.guard])
-	var sweep: Ability = Ability.new()
-	sweep.target = Action.Target.FOES
-	sweep.harm = 20
-	sweep.might = 0.0
-	sweep.cost = 0
-	var swept: Outcome = sweep.outcome(Order.everyone(husk, sweep), _battle)
-	var taken: Dictionary[Entity, float] = {}
-	for blow: Hit in swept.blows:
-		taken[blow.target] = float(blow.amount)
-	_expect(absf(taken[elinor] - 15.0) <= 1.0 and absf(taken[dreamer] - 15.0) <= 1.0
-			and absf(taken[idris] - 20.0) <= 1.0,
-			"Shelter: the allies beside a Colossus take a quarter less from a sweep, the rest "
-			+ "all of it: %d, %d, %d" % [roundi(taken[dreamer]), roundi(taken[elinor]),
-			roundi(taken[idris])])
-	aeron.character.race = was
-	aeron.rebuild()
-	_reset()
+	aeron.power = 0
+	_do(aeron, "Defend", aeron)
+	_expect(aeron.guard == 1 and aeron.power == 1, "Defend restores 1 Guard and 1 Power")
+	var use: Action = load("res://actions/library/use.tres") as Action
+	_expect(use.price(aeron) == 0 and not use.empowerable(), "an Item costs no Power")
 	pass
 
-# That every class's two Skills do what they say (KITS.md): the Warrior's Cleave reaching the
-# enemies beside its target and Sunder past Guard, wearing poise, its Power back on a Break; the
-# Rogue's Backstab a critical on whoever is not looking and Exploit spending every stack; the
-# Wizard's Amplify adding to what is there and Detonate bursting it on the spot; the Cleric's
-# Mend doubled for the badly hurt and Absolve paying Life for every stack it takes.
-func _check_skills() -> void:
-	var dreamer: Entity = _find(&"dreamer")
-	var aeron: Entity = _find(&"aeron")
-	var elinor: Entity = _find(&"elinor")
-	var idris: Entity = _find(&"idris")
-	var wraith: Entity = _foe("Wraith")
-	var husk: Entity = _foe("Husk")
+# That nothing refills a pool on its own, and Fracture takes a Power as the turn opens.
+func _check_pools() -> void:
 	_reset()
-	_refill()
-	var cleave: Action = _action(aeron, "Cleave")
-	var cut: Outcome = cleave.outcome(Order.on(aeron, cleave, wraith), _battle)
-	var wide: Array[Order] = cleave.orders(aeron, _battle, true).filter(
-			func(one: Order) -> bool: return one.target == wraith)
-	var whole: Outcome = wide[0].action.outcome(wide[0], _battle)
-	_expect(cut.blows.size() == 3 and cut.blows[0].target == wraith
-			and cut.blows[1].target != wraith and cut.blows[1].amount < cut.blows[0].amount
-			and whole.blows.size() == 3,
-			"Cleave strikes its target and, for half, the enemies standing beside it: %d, %d, %d"
-			% [cut.blows[0].amount, cut.blows[1].amount, cut.blows[2].amount])
-	var sunder: Ability = _action(aeron, "Sunder") as Ability
-	husk.adorn(ETHER, 0, 4)
-	var open: Hit = sunder.damage_on(aeron, husk)
-	var met: Outcome = Outcome.natural()
-	met.strike(open)
-	met.strike((cleave as Ability).damage_on(aeron, husk))
-	var raw: int = roundi(float(sunder.harm) + float(aeron.score(sunder.attribute))
-			* sunder.might)
-	_expect(husk.guard == 4 and open.amount == raw and not open.barred and open.wear == 1
-			and met.blows[1].barred,
-			"Sunder ignores Guard and wears a point of poise: %d past %d barriers, which a "
-			% [open.amount, husk.guard] + "Cleave would meet")
-	aeron.power = 5
-	_do(aeron, sunder, husk)
-	var after_one: int = husk.poise
-	_do(aeron, sunder, husk)
-	_expect(after_one == 1 and husk.wears(Entity.broken_mark()) and aeron.power == 3,
-			"a second Breaks the Husk, and the Power it cost comes back: %d left" % aeron.power)
+	var gwen: Entity = _ally(&"gwendolyn")
+	gwen.power = 2
+	_battle.cycle.open_turn(gwen)
+	_battle.runner.resolve_all()
+	var kept: int = gwen.power
+	_battle.cycle.close_turn()
+	gwen.adorn(Element.of(&"earth").condition, 0, 1)
+	_battle.cycle.open_turn(gwen)
+	_battle.runner.resolve_all()
+	_expect(kept == 2 and gwen.power == 1, "Power never refills on its own (%d), and Fracture "
+			% kept + "takes one as the turn opens (%d)" % gwen.power)
+	_battle.cycle.close_turn()
+	pass
+
+# That the default empowered form costs as much Essence as Power (at least 1), lands half again
+# as hard and lays one of the user's affinities.
+func _check_empowered() -> void:
 	_reset()
-	husk.poise = 1
-	aeron.adorn(CONFLUENCE, 0, 1)
-	aeron.power = aeron.vitals().power + 2
-	var above: int = aeron.power
-	_do(aeron, sunder, husk)
-	_expect(aeron.power == above, "what comes back is what it was paid with, a Power less for "
-			+ "Confluence, and Power above the whole stays: %d of %d" % [aeron.power, above])
-	aeron.power = aeron.vitals().power + 2
-	aeron.flow(Vitals.Pool.POWER, 1)
-	_expect(aeron.power == aeron.vitals().power + 2,
-			"a gain never lowers a pool that stands above its whole")
+	var dreamer: Entity = _ally(&"dreamer")
+	var husk: Entity = _foe(0)
+	husk.guard = 0
+	var caehor: Action = _action(dreamer, "Caehór")
+	var plain: Outcome = _preview(dreamer, "Caehór", husk)
+	var strong: Outcome = _preview(dreamer, "Caehór", husk, true)
+	var affinity: int = 0
+	for dose: ElementChange in strong.doses:
+		if dose.unit == husk and dose.amount > 0 and dreamer.affinities().has(dose.key):
+			affinity += dose.amount
+	_expect(caehor.essence_cost() == 1 and strong.essence == 1 and strong.order.boosted
+			and strong.blows[0].amount == roundi(float(plain.blows[0].amount) * 1.5)
+			and affinity == 1, "Caehór empowered: 1 Essence, %d against %d, and 1 stack of an "
+			% [strong.blows[0].amount, plain.blows[0].amount] + "affinity")
+	pass
+
+# That a Nightmare declares one Action a turn, and a boss two.
+func _check_intents() -> void:
 	_reset()
-	husk.poise = husk.poise_most()
-	_refill()
-	var backstab: Ability = _action(elinor, "Backstab") as Ability
-	var unseen: float = backstab.damage_on(elinor, husk).chance
+	var husk: Entity = _foe(0)
 	_battle.declare(husk)
-	for aim: Intent in husk.declared:
-		aim.retarget(elinor, _battle)
-	_expect(is_equal_approx(unseen, 1.0) and backstab.damage_on(elinor, husk).chance < 1.0
-			and not husk.declared.is_empty(),
-			"Backstab is a critical hit on an enemy none of whose intents names the Rogue")
-	husk.declared.clear()
-	var exploit: Ability = _action(elinor, "Exploit") as Ability
-	var bare: int = _damage(elinor, exploit, wraith)
-	wraith.stacks[&"fire"] = 2
-	wraith.stacks[&"bramble"] = 1
-	var spent: Outcome = exploit.outcome(Order.on(elinor, exploit, wraith), _battle)
-	var gone: int = 0
-	for dose: ElementChange in spent.doses:
-		gone -= dose.amount
-	var kept: Array[Order] = exploit.orders(elinor, _battle, true).filter(
-			func(one: Order) -> bool: return one.target == wraith)
-	var stay: Outcome = kept[0].action.outcome(kept[0], _battle)
-	_expect(absi(spent.blows[0].amount - roundi(float(bare) * 2.5)) <= 1 and gone == 3
-			and stay.doses.is_empty() and stay.blows[0].amount == spent.blows[0].amount,
-			"Exploit spends every stack for half again the damage each, %d to %d; empowered, "
-			% [bare, spent.blows[0].amount] + "the stacks stay")
-	var amplify: Action = _action(dreamer, "Amplify")
-	var swollen: Outcome = amplify.outcome(Order.on(dreamer, amplify, wraith), _battle)
-	wraith.stacks.clear()
-	var kindled: Outcome = amplify.outcome(Order.on(dreamer, amplify, wraith), _battle)
-	_expect(swollen.doses.size() == 2 and swollen.doses[0].amount == 1
-			and swollen.doses[1].key == &"bramble" and kindled.doses.size() == 1
-			and kindled.doses[0].key == &"fire",
-			"Amplify adds a stack to every element the target carries, and lays Fire on one "
-			+ "carrying none")
-	wraith.stacks[&"fire"] = 2
-	wraith.stacks[&"bolt"] = 1
-	var detonate: Action = _action(dreamer, "Detonate")
-	var blast: Outcome = detonate.outcome(Order.on(dreamer, detonate, wraith), _battle)
-	var chain: Array[Order] = detonate.orders(dreamer, _battle, true).filter(
-			func(one: Order) -> bool: return one.target == wraith)
-	var both: Outcome = chain[0].action.outcome(chain[0], _battle)
-	_expect(blast.effects.size() == 1 and blast.effects[0].condition == BLAZE
-			and blast.effects[0].level == 2 and blast.doses[0].burst == 2
-			and both.effects.size() == 2 and both.blows.size() == 2,
-			"Detonate bursts the element the target carries most of, whatever its count: Blaze "
-			+ "%d; empowered, every element it carries" % blast.effects[0].level)
-	wraith.stacks.clear()
-	var none: Outcome = detonate.outcome(Order.on(dreamer, detonate, wraith), _battle)
-	_expect(not none.valid, "and with nothing on the target it has nothing to do")
-	var mend: Ability = _action(idris, "Mend") as Ability
-	var light: int = mend.mend_on(idris, aeron)
-	aeron.wound(aeron.life - 5)
-	_expect(mend.mend_on(idris, aeron) == light * 2,
-			"Mend restores twice as much to an ally under half their Life: %d to %d"
-			% [light, mend.mend_on(idris, aeron)])
-	_reset()
-	var absolve: Action = _action(idris, "Absolve")
-	aeron.stacks[&"poison"] = 1
-	elinor.stacks[&"fire"] = 2
-	aeron.wound(10)
-	var cleared: Outcome = absolve.outcome(Order.everyone(idris, absolve), _battle)
-	var mended: int = 0
-	for flow: PoolChange in cleared.flows:
-		mended += flow.amount if flow.unit == aeron else 0
-	_expect(cleared.doses.size() == 2 and mended == 6
-			and cleared.flows.size() == _battle.side(Entity.Team.ALLY).size(),
-			"Absolve takes the last stack off every ally and restores 3 Life to each for every "
-			+ "stack taken: %d" % mended)
-	_reset()
-	husk.poise = husk.poise_most()
+	var one: int = husk.declared.size()
+	husk.nightmare.actions_per_turn = 2
+	husk.power = husk.vitals().power
+	_battle.declare(husk)
+	var two: int = husk.declared.size()
+	husk.nightmare.actions_per_turn = 1
+	_expect(one == 1 and two == 2, "a Nightmare declares one Action, a boss two: %d, %d"
+			% [one, two])
 	pass
 
-# Makes a unit's Character one of another race, and returns the race it was.
-func _become(unit: Entity, key: String) -> Race:
-	var was: Race = unit.character.race
-	for worn: Condition in unit.worn():
-		unit.lift(worn)
-	unit.character.race = load(RACE % key) as Race
-	unit.rebuild()
-	return was
+# That a character's fall rolls the attribute their Scar takes, and the result carries it.
+func _check_scars() -> void:
+	_reset()
+	var sharona: Entity = _ally(&"sharona")
+	sharona.guard = 0
+	var blow: Outcome = Outcome.natural()
+	blow.strike(Hit.upon(sharona, _foe(0), 999))
+	_battle.runner.react(blow)
+	_battle.runner.resolve_all()
+	var result: BattleResult = BattleResult.of(_battle, false)
+	_expect(not sharona.alive() and sharona.falls.size() == 1
+			and result.fell.get(sharona.character, []).size() == 1,
+			"a fall rolls one Scar: %s" % str(sharona.falls))
+	pass
 
 # -------------------------------------------------------------------------------------------------
 
-# A free Action that lays the given elements, as pairs of key and stacks, on a unit.
-func _layer(pairs: Array, aim: Action.Target) -> Ability:
-	var made: Ability = Ability.new()
-	made.display_name = "Probe"
-	made.target = aim
-	made.cost = 0
-	var doses: Array[ElementDose] = []
-	for index: int in range(0, pairs.size(), 2):
-		var dose: ElementDose = ElementDose.new()
-		dose.element = Element.of(pairs[index] as StringName)
-		dose.stacks = int(pairs[index + 1])
-		doses.append(dose)
-	made.doses = doses
-	return made
-
-# What laying the given elements on a unit would do.
-func _lay_outcome(actor: Entity, mark: Entity, pairs: Array,
-		aim: Action.Target = Action.Target.FOE) -> Outcome:
-	var action: Ability = _layer(pairs, aim)
-	return action.outcome(Order.on(actor, action, mark), _battle)
-
-# Lays the given elements on a unit, through the runner.
-func _lay(actor: Entity, mark: Entity, pairs: Array) -> void:
-	_battle.runner.push(_lay_outcome(actor, mark, pairs))
-	_battle.runner.resolve_all()
+# The Dreamer: Vanquish pays Guard and Essence for a kill, twice for Caehór; Thorim strikes only
+# the enemies under half their Life; Gloam lays Night 2, 3 empowered.
+func _check_dreamer() -> void:
+	_reset()
+	var dreamer: Entity = _ally(&"dreamer")
+	var husk: Entity = _foe(0)
+	husk.life = 1
+	husk.guard = 0
+	dreamer.essence = 0
+	var guard: int = dreamer.guard
+	_do(dreamer, "Caehór", husk)
+	_expect(not husk.alive() and dreamer.essence == 2 and dreamer.guard == guard + 2,
+			"Caehór's kill pays Vanquish twice: %d Essence, %d Guard more" % [dreamer.essence,
+			dreamer.guard - guard])
+	_reset()
+	var wraith: Entity = _foe(1)
+	wraith.life = 1
+	var thorim: Array[Order] = _action(dreamer, "Thorim").orders(dreamer, _battle)
+	var struck: Array[Entity] = []
+	for blow: Hit in _preview_order(thorim[0]).blows:
+		struck.append(blow.target)
+	_expect(thorim.size() == 1 and struck.size() == 1 and struck[0] == wraith,
+			"Thorim strikes only the enemies under half their Life")
+	_reset()
+	_do(dreamer, "Gloam", wraith)
+	var night: Condition = Element.of(&"dark").condition
+	var plain: int = wraith.level_of(night)
+	_reset()
+	_do(dreamer, "Gloam", wraith, true)
+	_expect(plain == 2 and wraith.level_of(night) == 3, "Gloam lays Night 2, empowered 3")
 	pass
 
-# The unit with that id on the field.
-func _find(id: StringName) -> Entity:
-	for unit: Entity in _battle.units():
-		if unit.character != null and unit.character.id == id:
-			return unit
-	return null
-
-# The first foe whose name begins so.
-func _foe(called: String) -> Entity:
-	for unit: Entity in _battle.side(Entity.Team.FOE):
-		if unit.title().begins_with(called):
-			return unit
-	return null
-
-# That Aeron is the party's shield: Toriad draws the intents of whoever it strikes onto him, for
-# as long as that enemy's turn, even if it declares anew; and Berlewyg lands half again harder
-# for every intent that names him.
+# Aeron: Toriad draws an enemy's intents onto him; Berlewyg lands half again for every intent
+# naming him; Gwynt takes the last harmful stack off every ally; Corwynt draws every ally's stacks
+# onto him, their bursts landing on the enemies; Dewrder gives a barrier for a blow taken in an
+# ally's place.
 func _check_aeron() -> void:
-	var aeron: Entity = _find(&"aeron")
-	var elinor: Entity = _find(&"elinor")
-	var husk: Entity = _foe("Husk")
 	_reset()
-	_refill()
+	var aeron: Entity = _ally(&"aeron")
+	var gwen: Entity = _ally(&"gwendolyn")
+	var husk: Entity = _foe(0)
 	_battle.declare(husk)
-	for aim: Intent in husk.declared:
-		aim.retarget(elinor, _battle)
-	var naming: int = 0
-	for aim: Intent in husk.declared:
-		naming += 1 if aim.target == elinor else 0
-	var berlewyg: Action = _action(aeron, "Berlewyg")
-	var base: int = berlewyg.outcome(Order.everyone(aeron, berlewyg), _battle).blows[0].amount
-	husk.power = 0
-	husk.poise = 99
-	_do(aeron, _action(aeron, "Toriad"), husk)
-	var drawn: int = 0
-	var told: bool = true
-	for aim: Intent in husk.declared:
-		drawn += 1 if aim.target == aeron else 0
-		told = told and aim.outcome.valid and aim.forecast > 0
-	_expect(naming > 0 and drawn == naming and husk.wears(DRAWN) and aeron.named_by() == drawn,
-			"Toriad draws the Husk's %d steps off Elinor onto Aeron: %d name him now" % [naming,
-			drawn])
-	_expect(told and husk.power == 0, "and each still says how hard it will land, worked out on "
-			+ "the Power the Husk's turn opens with though it has none left now")
-	var named: int = berlewyg.outcome(Order.everyone(aeron, berlewyg), _battle).blows[0].amount
-	_expect(absf(float(named) - float(base) * (1.0 + 0.5 * float(drawn))) <= 1.0,
-			"Berlewyg lands half again harder for every intent naming him: %d to %d" % [base,
-			named])
-	_battle.declare(husk)
-	var held: bool = true
-	for aim: Intent in husk.declared:
-		held = held and (aim.target == null or aim.target == aeron or not husk.hostile(aim.target))
-	_expect(held and not husk.declared.is_empty(),
-			"and a Husk that declares again while drawn still names him")
-	_refill()
-	var before: int = aeron.level_of(ETHER)
-	_do(aeron, _action(aeron, "Toriad"), husk, true)
-	_expect(aeron.level_of(ETHER) == maxi(before, 2), "empowered, Toriad gives him Ether 2")
-	_open(husk)
-	_expect(not husk.wears(DRAWN), "the draw ends with that enemy's turn")
-	husk.poise = husk.poise_most()
+	var named: Entity = husk.declared[0].target if not husk.declared.is_empty() else null
+	_do(aeron, "Toriad", husk)
+	_expect(husk.declared.is_empty() or husk.declared[0].target == aeron or named == null
+			or not named.hostile(husk), "Toriad turns the enemy's intent onto Aeron")
 	_reset()
-	pass
-
-# That Elinor hunts one quarry: Arogl marks an enemy she follows every ally's blow on with a
-# hit of her own; Neidio strikes it once for every stack, and nobody else; and Helfa, when it
-# kills, frees her next Action this turn and carries the Mark on to the weakest enemy.
-func _check_elinor() -> void:
-	var elinor: Entity = _find(&"elinor")
-	var aeron: Entity = _find(&"aeron")
-	var wraith: Entity = _foe("Wraith")
-	_refill()
-	_do(elinor, _action(elinor, "Arogl"), wraith)
-	_expect(wraith.level_of(MARKED) == 2 and MARKED.laid_by(wraith) == elinor,
-			"Arogl marks the Wraith as Marked 2, Elinor's")
-	var follows: Array[Hit] = []
-	var fangs: Array[Hit] = []
-	var seen: Callable = func(blow: Hit) -> void:
-			if blow.fanged:
-				fangs.append(blow)
-			elif blow.reflex and blow.source == elinor:
-				follows.append(blow)
-	_battle.runner.struck.connect(seen)
-	_do(aeron, _action(aeron, "Toriad"), wraith)
-	_expect(follows.size() == 1 and follows[0].target == wraith and follows[0].amount > 0,
-			"she follows Aeron's blow on it with a hit of her own: %d" % follows.size())
-	follows.clear()
-	wraith.life = wraith.vitals().life
-	wraith.stacks.clear()
-	wraith.stacks[&"fire"] = 2
-	wraith.stacks[&"poison"] = 1
-	var flurried: Action = _action(elinor, "Neidio")
-	var hunted: Array[Order] = flurried.orders(elinor, _battle)
-	_expect(hunted.size() == 1 and hunted[0].target == wraith,
-			"Neidio can be aimed at the Marked enemy and at nobody else")
-	var flurry: Outcome = flurried.outcome(Order.on(elinor, flurried, wraith), _battle)
-	wraith.stacks.clear()
-	var single: Outcome = flurried.outcome(Order.on(elinor, flurried, wraith), _battle)
-	_expect(flurry.blows.size() == 3 and single.blows.size() == 1,
-			"it strikes once for every stack the Marked enemy carries, 3 for three, and once for none")
-	wraith.stacks[&"fire"] = 2
-	_do(elinor, flurried, wraith, true)
-	_expect(wraith.stack(&"blood") == 2 and follows.size() == 2,
-			"empowered, every strike lays a Blood, and she follows each with a hit of her own: "
-			+ "%d Blood, %d hits" % [wraith.stack(&"blood"), follows.size()])
-	_expect(not fangs.is_empty() and fangs[-1].source == elinor and fangs[-1].target == wraith,
-			"and her companion bites whoever she has just struck, once an Action: %d bites"
-			% fangs.size())
-	_battle.runner.struck.disconnect(seen)
+	husk.guard = 0
+	var plain: int = _preview(aeron, "Berlewyg", null).blows[0].raw
+	husk.declared = [_intent_on(husk, aeron)] as Array[Intent]
+	var drawn: int = _preview(aeron, "Berlewyg", null).blows[0].raw
+	_expect(drawn > plain, "Berlewyg lands harder for an intent naming Aeron: %d against %d"
+			% [drawn, plain])
 	_reset()
-	_refill()
-	var husks: Array[Entity] = []
-	for one: Entity in _battle.side(Entity.Team.FOE):
-		if one.title().begins_with("Husk"):
-			husks.append(one)
-	var chase: Action = _action(elinor, "Helfa")
-	var whole: int = chase.outcome(Order.on(elinor, chase, husks[0]), _battle).blows[0].amount
-	husks[0].life = floori(float(husks[0].vitals().life) * 0.5) - 1
-	var strong: Array[Order] = chase.orders(elinor, _battle, true).filter(func(one: Order) -> bool:
-			return one.target == husks[0])
-	var culled: int = strong[0].action.outcome(strong[0], _battle).blows[0].amount
-	_expect(absi(culled - whole * 2) <= 1, "empowered, Helfa deals double under half Life: "
-			+ "%d to %d" % [whole, culled])
-	husks[0].life = 1
-	husks[0].adorn(MARKED, 0, 3)
-	husks[0].layers[MARKED] = elinor
-	husks[1].life = 5
-	_do(elinor, chase, husks[0])
-	_expect(not husks[0].alive() and elinor.level_of(MOMENTUM) == 3
-			and _action(elinor, "Neidio").price(elinor) == 0 and chase.price(elinor) == 0,
-			"Helfa puts the Husk down and Elinor's next Action costs nothing")
-	_expect(husks[1].level_of(MARKED) == 3 and MARKED.laid_by(husks[1]) == elinor,
-			"and the Mark leaps to the enemy with the least Life, still hers")
-	elinor.wear_down()
-	_expect(not elinor.wears(MOMENTUM), "unused, that ends with her turn")
+	gwen.add_stacks(&"fire", 2, husk)
+	gwen.add_stacks(&"dark", 1, husk)
+	_do(aeron, "Gwynt", null)
+	_expect(gwen.stack(&"dark") == 0 and gwen.stack(&"fire") == 2,
+			"Gwynt takes the last harmful stack off every ally")
 	_reset()
-	pass
-
-# That Gwendolyn is the mirror: Llewyrch lays whichever element was laid last this turn;
-# Cysgodion repeats the last Action an ally took this round, as her own; and Drych turns
-# an enemy's Action aimed at her side back on it at half strength until her next turn.
-func _check_gwendolyn() -> void:
-	var gwen: Entity = _battle.formation.line_of(Entity.Team.ALLY)[0]
-	gwen.character = Character.template(&"gwendolyn").copied()
-	gwen.rebuild()
-	var aeron: Entity = _find(&"aeron")
-	var elinor: Entity = _find(&"elinor")
-	var wraith: Entity = _foe("Wraith")
-	var husk: Entity = _standing("Husk")
-	_refill()
-	var glimmer: Action = _action(gwen, "Llewyrch")
-	_battle.runner.last_laid = &""
-	var bare: Outcome = glimmer.outcome(Order.on(gwen, glimmer, wraith), _battle)
-	_battle.runner.last_laid = &"fire"
-	var echoed: Outcome = glimmer.outcome(Order.on(gwen, glimmer, wraith), _battle)
-	_expect(bare.doses.is_empty() and bare.blows.size() == 1 and echoed.doses.size() == 1
-			and echoed.doses[0].key == &"fire" and echoed.doses[0].amount == 1 + gwen.potency(),
-			"Llewyrch lays the element laid last this turn, Fire, and nothing when none was")
-	_do(aeron, _action(aeron, "Toriad"), wraith)
-	_expect(_battle.runner.last_laid == &"air", "the runner remembers Air as the last laid")
-	wraith.stacks.clear()
-	var reflection: Action = _action(gwen, "Cysgodion")
-	_battle.runner._round_orders.clear()
-	_expect(reflection.orders(gwen, _battle).is_empty(),
-			"Cysgodion has nothing to repeat when no ally has acted this round")
-	var cleave: Ability = _action(aeron, "Cleave") as Ability
-	_do(aeron, cleave, husk)
-	_reset()
-	var orders: Array[Order] = reflection.orders(gwen, _battle)
-	var again: Outcome = orders[0].action.outcome(orders[0], _battle) if not orders.is_empty() \
-			else null
-	var own: int = cleave.damage_on(gwen, orders[0].target).amount if again != null else -1
-	_expect(again != null and again.valid and orders[0].action == reflection
-			and again.blows.size() >= 1 and again.blows[0].source == gwen
-			and again.blows[0].amount == own and again.cost == reflection.cost,
-			"Cysgodion repeats Aeron's Cleave as her own blow, at its own price: %d" % own)
-	_do(aeron, _action(aeron, "Toriad"), wraith)
-	var strong: Array[Order] = reflection.orders(gwen, _battle, true)
-	var grand: Outcome = strong[0].action.outcome(strong[0], _battle) if not strong.is_empty() \
-			else null
-	var guarded: bool = false
-	if grand != null:
-		for charm: ConditionChange in grand.effects:
-			guarded = guarded or (charm.unit == gwen and charm.condition == ETHER)
-	_expect(grand != null and grand.valid and grand.essence == reflection.empower_cost and guarded,
-			"empowered, it repeats Toriad's empowered form, Ether on her and all")
-	_reset()
-	_refill()
-	var bite: Action = husk.all_actions()[0]
-	for action: Action in husk.all_actions():
-		if action.target == Action.Target.FOE and (action as Ability).harm > 0:
-			bite = action
-	var plain: Outcome = bite.outcome(Order.on(husk, bite, elinor), _battle)
-	_do(gwen, _action(gwen, "Drych"), gwen)
-	var turned: Outcome = bite.outcome(Order.on(husk, bite, elinor), _battle)
-	var half: int = (bite as Ability).damage_on(husk, husk, 0.5).amount
-	var spared: bool = true
-	for blow: Hit in turned.blows:
-		spared = spared and blow.target == husk
-	_expect(gwen.wears(MIRRORED) and plain.blows[0].target == elinor and spared
-			and turned.blows[0].amount == half and turned.blows[0].reflex,
-			"Drych turns a Husk's %s at Elinor back on it at half strength: %d"
-			% [bite.display_name, half])
-	var sweep: Ability = Ability.new()
-	sweep.target = Action.Target.FOES
-	sweep.harm = 4
-	sweep.cost = 0
-	var swept: Outcome = sweep.outcome(Order.everyone(husk, sweep), _battle)
-	_expect(swept.blows.size() == 1 and swept.blows[0].target == husk,
-			"an Action aimed at her whole side comes back once, not once an ally: %d blows"
-			% swept.blows.size())
-	husk.declared.clear()
-	_battle.declare(husk)
-	var silent: bool = husk.declared.is_empty()
-	_open(gwen)
-	_expect(not gwen.wears(MIRRORED), "until her next turn")
-	_battle.cycle.turn_opened.emit(gwen)
-	_expect(silent and not husk.declared.is_empty(), "a Husk with nothing worth declaring "
-			+ "behind the mirror says its turn the moment the mirror is down")
-	_reset()
-	pass
-
-# That Idris's songs build to a finale: a Penillion heartens the party and adds a Stanza, a Galar
-# snares and burdens every enemy and adds another, and the Campwaith's blow and mend grow with the
-# Stanzas, which it spends.
-func _check_idris() -> void:
-	var idris: Entity = _find(&"idris")
-	var husk: Entity = _standing("Husk")
-	_refill()
-	_do(idris, _action(idris, "Penillion"), null)
-	var heartened: bool = true
-	for one: Entity in _battle.side(Entity.Team.ALLY):
-		heartened = heartened and one.wears(INSPIRED)
-	_expect(heartened and idris.level_of(STANZA) == 1,
-			"a Penillion inspires the party and gives Idris a Stanza")
-	var cost: int = husk.all_actions()[0].price(husk)
-	_do(idris, _action(idris, "Galar"), null)
-	var snared: bool = true
-	for one: Entity in _battle.side(Entity.Team.FOE):
-		snared = snared and one.level_of(ENTANGLEMENT) == 2 and one.wears(BURDENED)
-	_expect(snared and idris.level_of(STANZA) == 2 and husk.all_actions()[0].price(husk) == cost + 1,
-			"a Galar entangles and burdens every enemy, and gives a second Stanza; an enemy's "
-			+ "next Action costs %d, not %d" % [cost + 1, cost])
-	husk.spend(0)
-	_expect(not husk.wears(BURDENED), "the burden goes once it acts")
-	var finale: Action = _action(idris, "Campwaith")
-	var grown: Outcome = finale.outcome(Order.everyone(idris, finale), _battle)
-	idris.lift(STANZA)
-	var flat: Outcome = finale.outcome(Order.everyone(idris, finale), _battle)
-	idris.adorn(STANZA, 0, 2)
-	var mends: int = 0
-	for flow: PoolChange in grown.flows:
-		mends += 1 if flow.amount > 0 and not idris.hostile(flow.unit) else 0
-	_expect(absf(float(grown.blows[0].amount) - float(flat.blows[0].amount) * 2.0) <= 1.0
-			and mends == _battle.side(Entity.Team.ALLY).size()
-			and grown.flows[0].amount > flat.flows[0].amount,
-			"the Campwaith's blow doubles with two Stanzas, %d to %d, and it mends every ally"
-			% [flat.blows[0].amount, grown.blows[0].amount])
-	_do(idris, finale, null, true)
-	_expect(idris.level_of(STANZA) == 2, "empowered, the Stanzas are kept")
-	_refill()
-	_do(idris, finale, null)
-	_expect(not idris.wears(STANZA), "plain, they are all spent")
-	_reset()
-	pass
-
-# Gives an action, plain or empowered, at one target or at its whole side, and plays it out at
-# once; returns what it did, or null when it could not be given.
-func _do(actor: Entity, action: Action, mark: Entity, empower: bool = false) -> Outcome:
-	for order: Order in action.orders(actor, _battle, empower):
-		if mark != null and order.target != null and order.target != mark:
-			continue
-		var made: Outcome = order.action.outcome(order, _battle)
-		if not made.valid:
-			return null
-		_battle.runner.push(made)
-		_battle.runner.resolve_all()
-		return made
-	return null
-
-# Fills everyone's Power and Essence, so no check is refused for want of them.
-func _refill() -> void:
-	for unit: Entity in _battle.units():
-		unit.power = 99
-		unit.essence = 99
-	pass
-
-# Puts everyone standing back to full Life with no stacks, no Conditions, nothing declared and
-# no barrier standing, so that a check which is not about Guard counts whole blows.
-func _reset() -> void:
-	for unit: Entity in _battle.units():
-		if not unit.alive():
-			continue
-		unit.life = unit.vitals().life
-		unit.guard = 0
-		unit.mounted = false
-		unit.mount_life = 0
-		unit.stacks.clear()
-		unit.declared.clear()
-		for worn: Condition in unit.worn():
-			unit.lift(worn)
-	pass
-
-# That a Knight rides (KITS.md, Mounted): on a mount with half his Life, which takes his blows
-# first and at none throws him; the first melee blow of his turn a charge, half again and a
-# point of poise, and only that one; and that what the forecasts and the planner read knows it.
-func _check_mounted() -> void:
-	var aeron: Entity = _find(&"aeron")
-	var husk: Entity = _foe("Husk")
-	_reset()
-	_refill()
-	aeron.rebuild()
-	_refill()
-	husk.poise = 99
-	var whole: int = aeron.mount_whole()
-	_expect(aeron.mounted and aeron.mount_life == whole and aeron.view.body.riding()
-			and whole == roundi(float(aeron.vitals().life) * 0.5),
-			"a Knight rides into the fight, on a mount with half his Life: %d" % whole)
-	var cleave: Action = _action(aeron, "Cleave")
-	aeron.charged = true
-	var plain: int = _damage(aeron, cleave, husk)
-	aeron.charged = false
-	var charge: Outcome = cleave.outcome(Order.on(aeron, cleave, husk), _battle)
-	_expect(charge.blows[0].amount == roundi(float(plain) * 1.5) and charge.blows[0].wear == 1
-			and not aeron.charged, "his first melee blow of a turn is a charge, half again and "
-			+ "a point of poise: %d to %d" % [plain, charge.blows[0].amount])
-	_battle.runner.push(charge)
-	_battle.runner.resolve_all()
-	_expect(aeron.charged and _damage(aeron, cleave, husk) == plain,
-			"and only the first: the next lands as it would on foot")
-	aeron.renew()
-	_expect(not aeron.charged, "until his next turn gives him the charge again")
+	gwen.add_stacks(&"fire", 3, husk)
+	aeron.add_stacks(&"fire", 2, husk)
 	var life: int = aeron.life
-	var saved: EntityState = aeron.state()
-	aeron.wound(whole - 1)
-	var held: bool = aeron.life == life and aeron.mount_life == 1 and aeron.mounted
-	var blow: Hit = Hit.upon(aeron, husk, aeron.life)
-	var spared: bool = not blow.lethal()
-	var tale: Outcome = Outcome.natural()
-	tale.blows.append(blow)
-	_expect(held and spared and tale.kills().is_empty(), "the mount takes his blows first, and "
-			+ "what an action would do knows it: a blow of all his Life is no kill")
-	aeron.wound(5)
-	_expect(not aeron.mounted and aeron.life == life - 4 and not aeron.charging(cleave)
-			and aeron.states() == PackedStringArray(["Unhorsed"]),
-			"at none he is thrown, takes what is left of the blow, and fights on foot: %s"
-			% aeron.states())
-	aeron.restore(saved)
-	_expect(aeron.mounted and aeron.mount_life == whole and aeron.life == life,
-			"and the planner's play-out puts him back in the saddle")
-	_reset()
-	husk.poise = husk.poise_most()
+	_do(aeron, "Corwynt", null)
+	var foes_hurt: bool = true
+	for foe: Entity in _battle.side(Entity.Team.FOE):
+		foes_hurt = foes_hurt and foe.life < foe.vitals().life
+	_expect(gwen.stack(&"fire") == 0 and aeron.life == life and foes_hurt,
+			"Corwynt draws the stacks onto Aeron and the burst lands on every enemy")
 	pass
 
-# That a Hunter keeps an animal (KITS.md, Companion): beside her and nobody in the line; biting
-# whoever she has just struck with an Action or Skill on one enemy, and nothing after a sweep;
-# set on an enemy by Sic, biting it at the top of each of her turns and easing its blows on
-# anyone but her, with Blood in every bite when empowered.
-func _check_companion() -> void:
-	var elinor: Entity = _find(&"elinor")
-	var aeron: Entity = _find(&"aeron")
-	var husk: Entity = _foe("Husk")
-	var wraith: Entity = _foe("Wraith")
+# Gwendolyn: Llewyrch lays the element laid last this round; Adlewyrch copies one enemy's stacks
+# onto the others; Cysgodion repeats an ally's last Action, the first such free (Adlais); Drych
+# turns enemy Actions back.
+func _check_gwendolyn() -> void:
 	_reset()
-	_refill()
-	husk.poise = 99
-	var beside_her: Creature = _battle.formation.escort_of(elinor)
-	_expect(beside_her != null and beside_her.beast == elinor.companion()
-			and _battle.formation.line_of(Entity.Team.ALLY).size() == 4,
-			"a Hunter's animal stands beside her, and is nobody in the line")
-	var fangs: Array[Hit] = []
-	var seen: Callable = func(blow: Hit) -> void:
-			if blow.fanged:
-				fangs.append(blow)
-	_battle.runner.struck.connect(seen)
-	_do(elinor, _action(elinor, "Backstab"), husk)
-	_expect(fangs.size() == 1 and fangs[0].target == husk and fangs[0].source == elinor
-			and fangs[0].reflex and fangs[0].amount > 0,
-			"it bites whoever she has just struck: %d for %d" % [fangs.size(),
-			fangs[0].amount if not fangs.is_empty() else 0])
-	_battle.runner.push(_lay_outcome(elinor, null, [&"fire", 1], Action.Target.FOES))
+	var gwen: Entity = _ally(&"gwendolyn")
+	var aeron: Entity = _ally(&"aeron")
+	var husk: Entity = _foe(0)
+	var wraith: Entity = _foe(1)
+	_battle.cycle.open_round()
 	_battle.runner.resolve_all()
-	_expect(fangs.size() == 1, "and nobody after an Action on a whole side")
-	var sic: Action = _action(elinor, "Sic")
-	var idle: Outcome = sic.outcome(Order.on(elinor, sic, wraith), _battle)
-	_expect(idle.valid and idle.changes.size() == 1 and elinor.prey == null,
-			"Sic is worked out without setting anything")
-	_do(elinor, sic, wraith)
-	_expect(elinor.prey == wraith and wraith.hounds == [elinor] and fangs.size() == 2
-			and elinor.states() == PackedStringArray(["Set on Wraith"]),
-			"Sic sets it on an enemy, with a first bite: %s" % elinor.states())
-	var claw: Action = null
-	for one: Action in wraith.all_actions():
-		if one is Ability and (one as Ability).harm > 0 and one.target == Action.Target.FOE:
-			claw = one
-	var eased: int = _damage(wraith, claw, aeron)
-	var own: int = _damage(wraith, claw, elinor)
-	elinor.set_prey(null, false)
-	var free: int = _damage(wraith, claw, aeron)
-	var open: int = _damage(wraith, claw, elinor)
-	elinor.set_prey(wraith, false)
-	_expect(absi(eased - roundi(float(free) * 0.75)) <= 1 and eased < free and own == open,
-			"that enemy deals a quarter less to anyone but her: %d for %d, her own %d" % [eased,
-			free, own])
-	aeron.set_prey(wraith, false)
-	aeron.set_prey(null, false)
-	_expect(wraith.hounds == [elinor] and _damage(wraith, claw, aeron) == eased,
-			"and another setting on it and off again leaves her hold on it as it was")
-	var before: int = wraith.life
-	_open(elinor)
-	_expect(wraith.life < before and fangs.size() == 3,
-			"and is bitten at the top of each of her turns: %d Life" % (before - wraith.life))
-	_refill()
-	wraith.stacks.clear()
-	_do(elinor, sic, wraith, true)
-	_expect(elinor.prey_bleeds and wraith.stack(&"blood") == 1,
-			"empowered, every bite lays a Blood: %d" % wraith.stack(&"blood"))
-	var whole: int = wraith.life
-	wraith.life = 0
-	var none: Outcome = elinor.hunt()
-	wraith.life = whole
-	_expect(none == null and elinor.prey == null and wraith.hounds.is_empty(),
-			"and once its prey is down it is set on nobody")
-	_expect(sic.aims(aeron, _battle).is_empty() and not sic.aims(elinor, _battle).is_empty(),
-			"and nobody without a companion can be handed Sic to do in their name")
-	_battle.runner.struck.disconnect(seen)
-	husk.poise = husk.poise_most()
+	_do(aeron, "Toriad", husk, true)
+	var laid: StringName = _battle.runner.last_laid
+	var before: int = wraith.stack(laid)
+	_do(gwen, "Llewyrch", wraith)
+	_expect(not laid.is_empty() and wraith.stack(laid) == before + 1,
+			"Llewyrch lays the element laid last this round: %s" % laid)
 	_reset()
-	pass
-
-# That a Summoner calls a fifth (KITS.md, Summon): a creature in their line after everyone's
-# people, with its own turns and Actions, half its Summoner's Life and attributes, that fills no
-# place in the party, takes nothing the party gives and can be aimed at by its enemies; the line
-# standing closer to fit it; Call hurrying it on while it stands and bringing it back when it
-# has fallen; and nothing of it kept once the fight is over.
-func _check_summon() -> void:
-	var dreamer: Entity = _find(&"dreamer")
-	var idris: Entity = _find(&"idris")
-	var husk: Entity = _foe("Husk")
+	husk.add_stacks(&"water", 2, gwen)
+	_do(gwen, "Adlewyrch", husk)
+	_expect(wraith.stack(&"water") == 2 and husk.stack(&"water") == 2,
+			"Adlewyrch copies an enemy's stacks onto the others")
 	_reset()
-	var paths: Array[Archetype] = dreamer.character.archetypes.duplicate()
-	dreamer.character.archetypes.assign([load(ARCHETYPE % "summoner") as Archetype])
-	dreamer.rebuild()
-	_refill()
-	var creature: Entity = _battle.servant_of(dreamer)
-	var line: Array[Entity] = _battle.formation.line_of(Entity.Team.ALLY)
-	_expect(creature != null and creature.summon != null and creature.team == Entity.Team.ALLY
-			and line.size() == 5 and line[4] == creature
-			and _battle.party_size(Entity.Team.ALLY) == 4,
-			"a Summoner's creature stands as a fifth in the line, and fills no place in the party")
-	var master: Vitals = dreamer.vitals()
-	_expect(creature.vitals().life == roundi(float(master.life) * 0.5)
-			and creature.score(Attributes.Kind.INTELLECT)
-			== roundi(float(dreamer.character.attributes().intellect) * 0.5)
-			and creature.vitals().essence == 0 and creature.life == creature.vitals().life,
-			"with half its Summoner's Life and attributes: %d Life, INT %d" % [
-			creature.vitals().life, creature.score(Attributes.Kind.INTELLECT)])
-	_expect(creature.menu(Entity.ACTION_GROUP).size() == 2
-			and creature.menu(Entity.SKILL_GROUP).is_empty()
-			and creature.menu(Entity.ITEM_GROUP).is_empty()
-			and TurnCycle.ordered(_battle.units()).has(creature),
-			"its own turns, and Actions of its own and nothing else")
-	var widest: float = 0.0
-	for one: Entity in line:
-		widest = maxf(widest, absf(_battle.formation.seat_of(one).z))
-	_expect(widest <= Formation.LINE_SPAN * 0.5,
-			"the five stand closer to fit the field: %.1f m from the middle at most" % widest)
-	var helped: bool = false
-	for order: Order in _action(idris, "Mend").orders(idris, _battle):
-		helped = helped or order.target == creature
-	var aimed: bool = false
-	for order: Order in husk.all_actions()[0].orders(husk, _battle):
-		aimed = aimed or order.target == creature
-	_expect(not helped and aimed, "it takes nothing the party gives, and its enemies may aim "
-			+ "at it")
-	var summons: Action = _action(dreamer, "Call")
-	_do(dreamer, summons, null)
-	_expect(_battle.cycle.queue().front() == creature,
-			"Call hurries a standing creature on: it acts next, out of turn")
-	var lost: int = _battle.fallen(Entity.Team.ALLY)
-	var end: Outcome = Outcome.natural()
-	end.blows.append(Hit.upon(creature, husk, 999))
-	_battle.runner.react(end)
+	_battle.cycle.open_round()
 	_battle.runner.resolve_all()
-	_expect(not creature.alive() and creature.down and _battle.fallen(Entity.Team.ALLY) == lost
-			and _battle.stands(Entity.Team.ALLY), "it falls like anyone, and is nobody lost")
-	var fallen: EntityState = creature.state()
-	creature.quiet = true
-	StateChange.call_back(dreamer, creature, 5).land()
-	var risen: bool = creature.alive() and not creature.down
-	creature.restore(fallen)
-	creature.quiet = false
-	dreamer.tactics().declare(dreamer, _battle)
-	_expect(risen and not creature.alive() and creature.down
-			and _battle.everyone().has(creature) and not _battle.units().has(creature),
-			"the planner's play-out takes in the fallen too, so one it calls back in a plan is "
-			+ "put back down")
-	_refill()
-	_do(dreamer, summons, null)
-	_expect(creature.alive() and not creature.down
-			and creature.life == roundi(float(creature.vitals().life) * 0.5),
-			"and Call brings a fallen one back at half its Life: %d" % creature.life)
-	var tale: BattleResult = BattleResult.of(_battle, true)
-	_expect(not tale.left.has(null) and not tale.survivors.has(creature.title())
-			and tale.left.size() == 4, "nothing of it is kept when the fight is over")
-	dreamer.character.archetypes.assign(paths)
-	dreamer.rebuild()
-	_expect(_battle.servant_of(dreamer) == null
-			and _battle.formation.line_of(Entity.Team.ALLY).size() == 4,
-			"and one who no longer summons has no creature")
-	for rider: Entity in _battle.units():
-		rider.mounted = false
+	_do(aeron, "Toriad", husk)
+	var echo: Outcome = _preview(gwen, "Cysgodion", wraith)
+	_expect(echo.valid and echo.cost == 0 and not echo.blows.is_empty(),
+			"Cysgodion repeats Aeron's Toriad, the first repeat of the fight free (Adlais)")
 	_reset()
+	_do(gwen, "Drych", null)
+	var aimed: Action = husk.nightmare.actions[0]
+	var turned: Outcome = aimed.outcome(Order.on(husk, aimed, aeron), _battle)
+	var on_self: bool = false
+	for blow: Hit in turned.blows:
+		on_self = on_self or blow.target == husk
+	_expect(aeron.mirror() > 0.0 and on_self, "Drych turns an enemy's Action back on its user")
 	pass
 
-# That a Druid changes shape (KITS.md, Wild Shape): Shift into a beast and back, a tenth of
-# their Life each time; shifted, the beast's two Skills in their class's place, no Item,
-# Strength for Psyche and each barrier taking half again as much off a blow; worked out without
-# changing anything, and put back by the planner.
-func _check_shape() -> void:
-	var idris: Entity = _find(&"idris")
+# Sharona: Salve restores Life and takes a harmful stack off (Kindly Light); Hymn restores twice
+# as much under half; Rekindle raises a fallen ally at a quarter of their Life, the Scar kept.
+func _check_sharona() -> void:
 	_reset()
-	var paths: Array[Archetype] = idris.character.archetypes.duplicate()
-	idris.character.archetypes.assign([load(ARCHETYPE % "druid") as Archetype])
-	idris.rebuild()
-	_refill()
-	var shift: Action = _action(idris, "Shift")
-	var own: Array[Action] = idris.menu(Entity.SKILL_GROUP).duplicate()
-	var share: float = idris.barrier_share()
-	idris.life -= 20
-	var hurt: int = idris.life
-	var idle: Outcome = shift.outcome(Order.on(idris, shift, idris), _battle)
-	_expect(idle.valid and not idris.shifted and idris.life == hurt,
-			"Shift is worked out without changing anything")
-	_do(idris, shift, null)
-	var beast: Array[Action] = idris.menu(Entity.SKILL_GROUP)
-	_expect(idris.shifted and idris.view.body.shifted()
-			and idris.life == hurt + maxi(roundi(float(idris.vitals().life) * 0.1), 1),
-			"Shift changes a Druid into their beast, restoring a tenth of their Life: %d to %d"
-			% [hurt, idris.life])
-	_expect(beast.size() == 3 and beast[0].display_name == "Beast Skill I"
-			and beast[1].display_name == "Beast Skill II" and beast[2] == shift
-			and idris.menu(Entity.ITEM_GROUP).is_empty() and own.size() == 3 and own[2] == shift,
-			"shifted, the beast's two Skills take their class's place, and there is no Item")
-	_expect(idris.score(Attributes.Kind.PSYCHE) == idris.score(Attributes.Kind.STRENGTH)
-			and share == Entity.BARRIER_SHARE
-			and idris.barrier_share() == minf(share * idris.shape().guard_scale, 1.0)
-			and idris.states() == PackedStringArray(["Shifted"]),
-			"Strength stands in for Psyche and a barrier takes half again as much off a blow: "
-			+ "%.2f to %.2f" % [share, idris.barrier_share()])
-	var saved: EntityState = idris.state()
-	idris.set_shifted(false)
-	idris.restore(saved)
-	_expect(idris.shifted, "the planner's play-out puts the shape back")
-	_refill()
-	_do(idris, shift, null)
-	_expect(not idris.shifted and not idris.view.body.shifted()
-			and idris.menu(Entity.SKILL_GROUP) == own
-			and idris.menu(Entity.ITEM_GROUP).size() == 1, "and Shift again changes them back")
-	idris.adorn(BLAZE, 0, 2)
-	_refill()
-	_do(idris, shift, null, true)
-	_expect(idris.shifted and not idris.wears(BLAZE),
-			"empowered, it throws off every harmful Condition as well")
-	idris.character.archetypes.assign([load(ARCHETYPE % "druid") as Archetype,
-			load(ARCHETYPE % "knight") as Archetype])
-	idris.rebuild()
-	_refill()
-	var steed: int = idris.mount_life
-	_do(idris, _action(idris, "Shift"), null)
-	var borne: int = idris.life
-	idris.wound(3)
-	_expect(idris.shifted and idris.mounted and not idris.astride() and idris.buffer() == 0
-			and idris.life == borne - 3 and idris.mount_life == steed
-			and not idris.view.body.riding() and idris.view.body.shifted(),
-			"a Druid who is a Knight too gets down to take their shape: the mount waits, and "
-			+ "takes no blow meanwhile: %s" % idris.states())
-	_refill()
-	_do(idris, _action(idris, "Shift"), null)
-	_expect(idris.astride() and idris.view.body.riding() and not idris.view.body.shifted(),
-			"and is back in the saddle in their own shape")
-	idris.character.archetypes.assign(paths)
-	idris.rebuild()
-	_expect(not idris.shifted and idris.shape() == null and not idris.view.body.shifted(),
-			"and one who is no longer a Druid has no shape to take")
+	var sharona: Entity = _ally(&"sharona")
+	var aeron: Entity = _ally(&"aeron")
+	aeron.life = 10
+	aeron.add_stacks(&"fire", 2, _foe(0))
+	_do(sharona, "Salve", aeron)
+	_expect(aeron.life > 10 and aeron.stack(&"fire") == 1,
+			"Salve restores Life, and Kindly Light takes a harmful stack off")
 	_reset()
+	var gwen: Entity = _ally(&"gwendolyn")
+	aeron.life = 5
+	gwen.life = gwen.vitals().life - 10
+	var made: Outcome = _preview(sharona, "Hymn", null)
+	var on_aeron: int = 0
+	var on_gwen: int = 0
+	for flow: PoolChange in made.flows:
+		if flow.pool == Vitals.Pool.LIFE and flow.unit == aeron:
+			on_aeron = flow.amount
+		if flow.pool == Vitals.Pool.LIFE and flow.unit == gwen:
+			on_gwen = flow.amount
+	_expect(on_aeron == on_gwen * 2, "Hymn restores twice as much under half: %d, %d"
+			% [on_aeron, on_gwen])
+	_reset()
+	var fall: Outcome = Outcome.natural()
+	aeron.guard = 0
+	fall.strike(Hit.upon(aeron, _foe(0), 999))
+	_battle.runner.react(fall)
+	_battle.runner.resolve_all()
+	_do(sharona, "Rekindle", aeron)
+	_expect(aeron.alive() and aeron.life == roundi(float(aeron.vitals().life) * 0.25)
+			and aeron.falls.size() == 1, "Rekindle raises the fallen at a quarter, the Scar kept")
 	pass
 
-# The first foe still standing whose name begins so.
-func _standing(called: String) -> Entity:
-	for unit: Entity in _battle.side(Entity.Team.FOE):
-		if unit.alive() and unit.title().begins_with(called):
-			return unit
-	return null
-
-# The battle scene's own party with the classes the sums here were worked out on (Aeron a
-# Warrior, Elinor a Rogue, Idris a Cleric), so the rules are what is checked and not the roster,
-# whose classes Roberto is changing (Idris is a Rogue and a Bard now).
-func _as_worked_out(party: Array[Character]) -> Array[Character]:
-	var found: Array[Character] = []
-	for one: Character in party:
-		var copy: Character = one.copied()
-		if WORKED_OUT.has(copy.id):
-			copy.vocation = load(VOCATION % WORKED_OUT[copy.id]) as Vocation
-		found.append(copy)
-	return found
-
-# One unit's action by display name.
-func _action(unit: Entity, called: String) -> Action:
-	for action: Action in unit.all_actions():
-		if action.display_name == called:
-			return action
-	return null
-
-# The damage an action's first blow would deal.
-func _damage(actor: Entity, action: Action, mark: Entity) -> int:
-	var made: Outcome = action.outcome(Order.on(actor, action, mark), _battle)
-	return made.blows[0].amount if not made.blows.is_empty() else -1
-
-# Opens a unit's turn, plays out its upkeep, closes it, and says whether it could act.
-func _open(unit: Entity) -> bool:
-	var acts: bool = _battle.cycle.open_turn(unit)
+# Illyas: every Strike adds a step of the Dance, which makes his Strikes land harder; a turn
+# without one ends it; Finale goes past Guard and ends it.
+func _check_illyas() -> void:
+	_reset()
+	var illyas: Entity = _ally(&"illyas")
+	var husk: Entity = _foe(0)
+	var dance: Condition = load(CONDITIONS % "dance") as Condition
+	var plain: int = _preview(illyas, "Feint Step", husk).blows[0].raw
+	_do(illyas, "Feint Step", husk)
+	_do(illyas, "Feint Step", husk)
+	var stepped: int = _preview(illyas, "Feint Step", husk).blows[0].raw
+	_expect(illyas.level_of(dance) == 2 and stepped > plain, "two Strikes, two steps: %d "
+			% stepped + "against %d" % plain)
+	_battle.cycle.open_turn(illyas)
 	_battle.runner.resolve_all()
 	_battle.cycle.close_turn()
-	return acts
+	_battle.runner.resolve_all()
+	_expect(not illyas.wears(dance), "a turn without a Strike ends the Dance")
+	_reset()
+	husk.guard = 3
+	var finale: Outcome = _preview(illyas, "Finale", husk)
+	_expect(not finale.blows.is_empty() and not finale.blows[0].barred,
+			"Finale goes past the enemy's Guard")
+	pass
 
-# Every unit's pools, stacks and Conditions, as a line.
-func _snapshot() -> String:
-	var bits: PackedStringArray = []
-	for unit: Entity in _battle.units():
-		bits.append("%s %d %d %d %s %d" % [unit.name, unit.life, unit.power, unit.essence,
-				unit.stacks, unit.worn().size()])
-	return "|".join(bits)
+# Danterós: the first blow on him each round is answered with a light hit, a strike while he
+# holds the line; Toll grows with the blows he took; Requital doubles on one that struck him.
+func _check_danteros() -> void:
+	_reset()
+	var danteros: Entity = _ally(&"danteros")
+	var husk: Entity = _foe(0)
+	_battle.cycle.open_round()
+	_battle.runner.resolve_all()
+	var life: int = husk.life
+	_strike(husk, danteros, 6)
+	var answered: int = life - husk.life
+	_strike(husk, danteros, 6)
+	_expect(answered > 0 and life - husk.life == answered,
+			"Danterós answers the first blow of the round, once: %d" % answered)
+	_reset()
+	_battle.cycle.open_round()
+	_battle.runner.resolve_all()
+	_do(danteros, "Hold the Line", danteros)
+	life = husk.life
+	_strike(husk, danteros, 6)
+	_expect(life - husk.life > answered, "holding the line, the answer is a strike: %d"
+			% (life - husk.life))
+	_reset()
+	husk.guard = 0
+	var plain: int = _preview(danteros, "Toll", husk).blows[0].raw
+	danteros.blows_taken = 2
+	var tolled: int = _preview(danteros, "Toll", husk).blows[0].raw
+	_expect(_near(tolled, plain * 2), "Toll lands half again for each blow taken: "
+			+ "%d against %d" % [tolled, plain])
+	_reset()
+	husk.guard = 0
+	plain = _preview(danteros, "Requital", husk).blows[0].raw
+	danteros.struck_by.append(husk)
+	_expect(_near(_preview(danteros, "Requital", husk).blows[0].raw, plain * 2),
+			"Requital doubles against one that struck him this round")
+	pass
+
+# Lunarica: Night Tide gives her Essence when an enemy loses Essence to Night; Undertow bursts the
+# Dark on one enemy whatever its count, its Night two levels higher.
+func _check_lunarica() -> void:
+	_reset()
+	var lunarica: Entity = _ally(&"lunarica")
+	var wraith: Entity = _foe(1)
+	var night: Condition = Element.of(&"dark").condition
+	lunarica.essence = 0
+	wraith.essence = 3
+	wraith.adorn(night, 0, 1)
+	_battle.cycle.open_turn(wraith)
+	_battle.runner.resolve_all()
+	_battle.cycle.close_turn()
+	_expect(lunarica.essence == 1, "Night Tide: an enemy's Essence lost to Night gives her one")
+	_reset()
+	wraith.add_stacks(&"dark", 2, lunarica)
+	_do(lunarica, "Undertow", wraith)
+	_expect(wraith.stack(&"dark") == 0 and wraith.level_of(night) == 4,
+			"Undertow bursts 2 Dark, its Night at 4: %d" % wraith.level_of(night))
+	pass
+
+# Velyar: while he holds a barrier, an enemy that strikes him takes a Bramble; Lunge doubles on an
+# enemy whose intent names him; En Garde parries the first blow and strikes back; Heartwood
+# Thrust doubles after a parry.
+func _check_velyar() -> void:
+	_reset()
+	var velyar: Entity = _ally(&"velyar")
+	var husk: Entity = _foe(0)
+	_strike(husk, velyar, 6)
+	var thorned: int = husk.stack(&"bramble")
+	velyar.guard = 0
+	_strike(husk, velyar, 6)
+	_expect(thorned == 1 and husk.stack(&"bramble") == 1,
+			"Thorned Guard lays Bramble on whoever strikes him, only while he holds a barrier")
+	_reset()
+	husk.guard = 0
+	var plain: int = _preview(velyar, "Lunge", husk).blows[0].raw
+	husk.declared = [_intent_on(husk, velyar)] as Array[Intent]
+	_expect(_near(_preview(velyar, "Lunge", husk).blows[0].raw, plain * 2),
+			"Lunge doubles on an enemy whose intent names him")
+	_reset()
+	_do(velyar, "En Garde", velyar)
+	var life: int = husk.life
+	var blow: Outcome = Outcome.natural()
+	var hit: Hit = Hit.upon(velyar, husk, 20)
+	hit.action = husk.nightmare.actions[0]
+	blow.strike(hit)
+	_battle.runner.react(blow)
+	_battle.runner.resolve_all()
+	_expect(hit.parried and husk.life < life and velyar.parried == 1,
+			"En Garde parries the first blow and strikes back")
+	plain = _preview(velyar, "Heartwood Thrust", husk).blows[0].raw
+	velyar.parried = 0
+	var unparried: int = _preview(velyar, "Heartwood Thrust", husk).blows[0].raw
+	_expect(_near(plain, unparried * 2), "Heartwood Thrust doubles after a parry")
+	pass
+
+# Amora: Pinch is a sure critical on one whose intents do not name her; Pilfer moves every stack
+# one enemy carries onto another; Grand Heist takes every boon and leaves Fracture 2; a critical
+# takes a boon (Sticky Fingers).
+func _check_amora() -> void:
+	_reset()
+	var amora: Entity = _ally(&"amora")
+	var husk: Entity = _foe(0)
+	var wraith: Entity = _foe(1)
+	_expect(_preview(amora, "Pinch", husk).blows[0].chance == 1.0,
+			"Pinch is a sure critical on an enemy not naming her")
+	husk.add_stacks(&"poison", 2, amora)
+	wraith.add_stacks(&"air", 1, amora)
+	_do(amora, "Pilfer", husk)
+	_expect(husk.stacks.is_empty() and wraith.stack(&"poison") == 2,
+			"Pilfer moves an enemy's stacks onto the one carrying most")
+	_reset()
+	var ether: Condition = Element.of(&"air").condition
+	husk.adorn(ether, 0, 2)
+	_do(amora, "Grand Heist", husk)
+	_expect(not husk.wears(ether) and amora.wears(ether)
+			and husk.level_of(Element.of(&"earth").condition) == 2,
+			"Grand Heist takes every boon and leaves Fracture 2")
+	pass
+
+# Eldryn: his Crow makes its bearer take a quarter more; Scourge doubles on it; when it falls,
+# the Crow goes on and he gains a Power (Carrion).
+func _check_eldryn() -> void:
+	_reset()
+	var eldryn: Entity = _ally(&"eldryn")
+	var husk: Entity = _foe(0)
+	var crow: Condition = load(CONDITIONS % "crow") as Condition
+	husk.guard = 0
+	var plain: int = _preview(eldryn, "Talon", husk).blows[0].raw
+	_do(eldryn, "Crow", husk)
+	_expect(husk.wears(crow) and _preview(eldryn, "Talon", husk).blows[0].raw
+			== roundi(float(plain) * 1.25), "the Crow's bearer takes a quarter more")
+	var scourge: Outcome = _preview(eldryn, "Scourge", null)
+	var on_crow: int = 0
+	var off_crow: int = 0
+	for blow: Hit in scourge.blows:
+		if blow.target == husk:
+			on_crow = blow.raw
+		elif blow.target == _foe(2):
+			off_crow = blow.raw
+	_expect(on_crow >= off_crow * 2, "Scourge doubles on the Crow: %d against %d"
+			% [on_crow, off_crow])
+	eldryn.power = 0
+	husk.life = 1
+	_do(eldryn, "Talon", husk)
+	var passed: bool = false
+	for foe: Entity in _battle.units():
+		passed = passed or (foe.hostile(eldryn) and foe.wears(crow))
+	_expect(not husk.alive() and passed and eldryn.power == 1,
+			"when the Crow's bearer falls the Crow goes on, and Eldryn gains a Power")
+	pass
+
+# Nyrún: Coiled makes an enemy's Actions cost a Power more; Crushing Tide strikes once a stack,
+# twice as many on a Coiled enemy; her Defend restores an Essence too.
+func _check_nyrun() -> void:
+	_reset()
+	var nyrun: Entity = _ally(&"nyrun")
+	var husk: Entity = _foe(0)
+	var dear: Action = husk.nightmare.actions[1]
+	var before: int = dear.price(husk)
+	_do(nyrun, "Coil", husk)
+	_expect(dear.price(husk) == before + 1, "Coiled: the enemy's Actions cost a Power more")
+	husk.add_stacks(&"water", 2, nyrun)
+	_expect(_preview(nyrun, "Crushing Tide", husk).blows.size() == 4,
+			"Crushing Tide strikes twice for each stack on a Coiled enemy")
+	nyrun.essence = 0
+	nyrun.power = 0
+	_do(nyrun, "Defend", nyrun)
+	_expect(nyrun.essence == 1, "Still Water: her Defend restores an Essence too")
+	pass
+
+# Úr: his Strikes leave Fracture 1; One-Two strikes twice; Haymaker wears 2 poise.
+func _check_ur() -> void:
+	_reset()
+	var ur: Entity = _ally(&"ur")
+	var husk: Entity = _foe(0)
+	_do(ur, "Knuckle", husk)
+	_expect(husk.level_of(Element.of(&"earth").condition) == 1,
+			"Ringing Blows: his Strikes leave Fracture 1")
+	_reset()
+	_expect(_preview(ur, "One-Two", husk).blows.size() == 2, "One-Two strikes twice")
+	var poise: int = husk.poise
+	husk.life = husk.vitals().life
+	_do(ur, "Haymaker", husk)
+	_expect(husk.poise <= poise - 2 or husk.wears(Entity.broken_mark()),
+			"Haymaker wears 2 poise")
+	pass
+
+# Dorn: Stand Before takes the first blow on the ally with the least Life; Cairn raises an ally's
+# Guard above its whole; Mountain's Shelter every ally's.
+func _check_dorn() -> void:
+	_reset()
+	var dorn: Entity = _ally(&"dorn")
+	var weakest: Entity = _ally(&"etheldred")
+	weakest.life = 3
+	_do(dorn, "Stand Before", dorn)
+	var life: int = dorn.life
+	var guard: int = dorn.guard
+	_strike(_foe(0), weakest, 8)
+	_expect(weakest.life == 3 and (dorn.life < life or dorn.guard < guard),
+			"Stand Before takes the blow on the ally with the least Life")
+	_reset()
+	var amphelise: Entity = _ally(&"amphelise")
+	_do(dorn, "Cairn", amphelise)
+	_expect(amphelise.guard == amphelise.guard_whole() + 2,
+			"Cairn gives two barriers above the whole")
+	pass
+
+# Amphelise: a blow that would put her down leaves her at 1 Life, once; Grave Edge lands half
+# again under half her Life; Pale Vow's next Strike lays 2 Blood; Last Rites doubles under a
+# quarter of the enemy's Life.
+func _check_amphelise() -> void:
+	_reset()
+	var amphelise: Entity = _ally(&"amphelise")
+	var husk: Entity = _foe(0)
+	amphelise.guard = 0
+	_strike(husk, amphelise, 999)
+	_expect(amphelise.alive() and amphelise.life == 1, "Unbroken Oath leaves her at 1 Life")
+	_reset()
+	husk.guard = 0
+	var plain: int = _preview(amphelise, "Grave Edge", husk).blows[0].raw
+	amphelise.life = 5
+	_expect(_near(_preview(amphelise, "Grave Edge", husk).blows[0].raw,
+			roundi(float(plain) * 1.5)), "Grave Edge lands half again under half her Life")
+	_reset()
+	_do(amphelise, "Pale Vow", amphelise)
+	_do(amphelise, "Grave Edge", husk)
+	_expect(husk.stack(&"blood") == 2, "Pale Vow: the next Strike lays 2 Blood")
+	_reset()
+	husk.guard = 0
+	plain = _preview(amphelise, "Last Rites", husk).blows[0].raw
+	husk.life = 10
+	_expect(_near(_preview(amphelise, "Last Rites", husk).blows[0].raw, plain * 2),
+			"Last Rites doubles under a quarter of the enemy's Life")
+	pass
+
+# Etheldred: the Bond opens the fight on the enemy with the most Life and holds its harms fast;
+# Blight lays Miasma and Night on it; Doom deepens its harms by two.
+func _check_etheldred() -> void:
+	_reset()
+	var etheldred: Entity = _ally(&"etheldred")
+	var bond: Condition = load(CONDITIONS % "bond") as Condition
+	for one: Rule in etheldred.rules():
+		_battle.runner.react(one.on_fight_opened(etheldred, _battle))
+	_battle.runner.resolve_all()
+	var bound: Entity = etheldred.marked_with(bond)
+	_expect(bound != null and bound.life == bound.vitals().life,
+			"the Bond opens the fight on the enemy with the most Life")
+	if bound == null:
+		return
+	_do(etheldred, "Blight", bound)
+	var miasma: Condition = Element.of(&"poison").condition
+	_expect(bound.level_of(miasma) == 2 and bound.level_of(Element.of(&"dark").condition) == 2,
+			"Blight lays Miasma 2 and Night 2 on the bound enemy")
+	bound.wear_down()
+	_expect(bound.level_of(miasma) == 2, "the Bond holds its harms fast")
+	_do(etheldred, "Doom", bound)
+	_expect(bound.level_of(miasma) == 4, "Doom deepens them by two")
+	pass
+
+# Ozydias: every Action but a Strike builds Static; a Strike spends it, laying a Bolt for each.
+func _check_ozydias() -> void:
+	_reset()
+	var ozydias: Entity = _ally(&"ozydias")
+	var husk: Entity = _foe(0)
+	var charge: Condition = load(CONDITIONS % "static") as Condition
+	_do(ozydias, "Gale", _ally(&"dorn"))
+	_do(ozydias, "Gale", _ally(&"dorn"))
+	var built: int = ozydias.level_of(charge)
+	_do(ozydias, "Spark", husk)
+	_expect(built == 2 and not ozydias.wears(charge) and husk.stack(&"bolt") == 2,
+			"two Gales build Static 2, and Spark spends it for 2 Bolt")
+	pass
+
+# Neserettia: Verse of Valour inspires an ally; her last Aid sounds again at half as her next turn
+# opens (Long Echo).
+func _check_neserettia() -> void:
+	_reset()
+	var neserettia: Entity = _ally(&"neserettia")
+	var mitros: Entity = _ally(&"mitros")
+	var inspired: Condition = load(CONDITIONS % "inspired") as Condition
+	var strength: int = mitros.score(Attributes.Kind.STRENGTH)
+	_do(neserettia, "Verse of Valour", mitros)
+	_expect(mitros.score(Attributes.Kind.STRENGTH) == strength + 1 and mitros.wears(inspired),
+			"Verse of Valour: every attribute 1 higher")
+	mitros.life = 5
+	_do(neserettia, "Hymn of the Ages", null)
+	var after: int = mitros.life
+	_battle.cycle.open_turn(neserettia)
+	_battle.runner.resolve_all()
+	_battle.cycle.close_turn()
+	_expect(mitros.life > after, "Long Echo: the Hymn sounds again as her turn opens")
+	pass
+
+# Mitros: the enemy he struck last is Harpooned and takes a quarter more from his allies; Reel In
+# sends it to the end of the next round and breaks a barrier; Breaker bursts all it carries.
+func _check_mitros() -> void:
+	_reset()
+	var mitros: Entity = _ally(&"mitros")
+	var astraros: Entity = _ally(&"astraros")
+	var husk: Entity = _foe(0)
+	var harpooned: Condition = load(CONDITIONS % "harpooned") as Condition
+	husk.guard = 0
+	var plain: int = _preview(astraros, "Supernova", husk).blows[0].raw
+	_do(mitros, "Harpoon", husk)
+	_expect(husk.wears(harpooned) and _preview(astraros, "Supernova", husk).blows[0].raw
+			== roundi(float(plain) * 1.25), "the Harpooned enemy takes a quarter more from allies")
+	husk.guard = 2
+	_do(mitros, "Reel In", husk)
+	_expect(husk.acts_last and husk.guard == 1, "Reel In: last next round, a barrier broken")
+	husk.add_stacks(&"water", 2, mitros)
+	husk.add_stacks(&"bolt", 1, mitros)
+	_do(mitros, "Breaker", husk)
+	_expect(husk.stacks.is_empty(), "Breaker bursts every element the Harpooned enemy carries")
+	pass
+
+# Melodia: every ally she Aids gains Confluence 1; High Tide has an ally act at once.
+func _check_melodia() -> void:
+	_reset()
+	var melodia: Entity = _ally(&"melodia")
+	var astraros: Entity = _ally(&"astraros")
+	astraros.power = 0
+	_do(melodia, "Current", astraros)
+	_expect(astraros.power == 1 and astraros.wears(Element.of(&"water").condition),
+			"Current gives a Power, and Flowing Confluence 1")
+	var made: Outcome = _preview(melodia, "High Tide", astraros)
+	var hastened: bool = false
+	for change: StateChange in made.changes:
+		hastened = hastened or (change.kind == StateChange.Kind.HASTEN
+				and change.target == astraros)
+	_expect(hastened, "High Tide has an ally act at once")
+	pass
+
+# Astrarós: Supernova is a sure critical; every critical gives him a Power back; Constellation
+# strikes once for every enemy standing.
+func _check_astraros() -> void:
+	_reset()
+	var astraros: Entity = _ally(&"astraros")
+	var husk: Entity = _foe(0)
+	astraros.power = 3
+	var made: Outcome = _do(astraros, "Supernova", husk)
+	_expect(made.blows[0].critical and astraros.power == 1,
+			"Supernova is a sure critical, and Starstruck gives a Power back: %d" % astraros.power)
+	_reset()
+	_expect(_preview(astraros, "Constellation", husk).blows.size()
+			== _battle.side(Entity.Team.FOE).size(), "Constellation strikes once an enemy")
+	pass
+
+# Qinoa: the first single-target Action aimed at her goes astray onto its user's neighbour
+# (Glamour); Misdirect does the same to an enemy's next; Haze lays Miasma 2 on every enemy.
+func _check_qinoa() -> void:
+	_reset()
+	var qinoa: Entity = _ally(&"qinoa")
+	var husk: Entity = _foe(0)
+	var aimed: Action = husk.nightmare.actions[0]
+	var astray: Outcome = aimed.outcome(Order.on(husk, aimed, qinoa), _battle)
+	var onto_own: bool = false
+	for blow: Hit in astray.blows:
+		onto_own = onto_own or (blow.target != qinoa and not blow.target.hostile(husk))
+	_expect(onto_own, "Glamour: the first Action aimed at Qinoa lands on its user's neighbour")
+	_reset()
+	_do(qinoa, "Misdirect", husk)
+	var led: Outcome = aimed.outcome(Order.on(husk, aimed, _ally(&"ur")), _battle)
+	var led_own: bool = false
+	for blow: Hit in led.blows:
+		led_own = led_own or not blow.target.hostile(husk)
+	_expect(husk.misdirected() and led_own, "Misdirect: its next Action lands on its neighbour")
+	_reset()
+	_do(qinoa, "Haze", null)
+	var hazed: bool = true
+	for foe: Entity in _battle.side(Entity.Team.FOE):
+		hazed = hazed and foe.level_of(Element.of(&"poison").condition) == 2
+	_expect(hazed, "Haze lays Miasma 2 on every enemy")
+	pass
+
+# -------------------------------------------------------------------------------------------------
+
+# Stages a standalone battle for a group of Identities, still and rushed.
+func _stage(ids: Array) -> void:
+	if _battle != null:
+		_battle.queue_free()
+		await _frames(2)
+	_battle = BATTLE.instantiate() as Battle
+	var roll: Array[Character] = []
+	for id: Variant in ids:
+		roll.append(Character.template(StringName(str(id))).copied())
+	_battle.allies = roll
+	get_tree().root.add_child(_battle)
+	await _frames(2)
+	_battle.set_process(false)
+	_battle.cycle.rush()
+	pass
+
+# Puts every unit back as the fight found it: whole pools, nothing laid or worn, nothing counted.
+func _reset() -> void:
+	_battle.runner.resolve_all()
+	_battle.cycle.current = null
+	for unit: Entity in _battle.everyone():
+		if unit.gone:
+			continue
+		unit.stacks.clear()
+		unit.stack_layers.clear()
+		for worn: Condition in unit.worn():
+			unit.lift(worn)
+		unit.counters.clear()
+		unit.declared.clear()
+		unit.struck_by.clear()
+		unit.echo_orders.clear()
+		unit.falls.clear()
+		unit.turn_actions.clear()
+		unit.previous_actions.clear()
+		unit.blows_taken = 0
+		unit.parried = 0
+		unit.endured = 0
+		unit.last_form = -1
+		unit.patient = false
+		unit.acts_last = false
+		unit.glamour_spent = false
+		unit.averted_by = null
+		var whole: Vitals = unit.vitals()
+		unit.life = whole.life
+		unit.down = false
+		unit.power = whole.power
+		unit.essence = whole.essence
+		unit.guard = unit.guard_whole()
+		unit.poise = unit.poise_most()
+		unit.show()
+	_battle.runner.last_laid = &""
+	pass
+
+# One ally on the field by id.
+func _ally(id: StringName) -> Entity:
+	for unit: Entity in _battle.everyone():
+		if unit.character != null and unit.character.id == id and unit.team == Entity.Team.ALLY:
+			return unit
+	return null
+
+# One foe on the field by its place in the line.
+func _foe(index: int) -> Entity:
+	var line: Array[Entity] = _battle.formation.line_of(Entity.Team.FOE)
+	return line[index] if index < line.size() else null
+
+# One of a unit's actions by its name.
+func _action(unit: Entity, called: String) -> Action:
+	for one: Action in unit.all_actions():
+		if one.display_name == called:
+			return one
+	return null
+
+# The order of one of a unit's actions at a target (null for a whole side or the user), plain or
+# empowered; null when there is none.
+func _order(actor: Entity, called: String, mark: Entity, empower: bool) -> Order:
+	var action: Action = _action(actor, called)
+	if action == null:
+		return null
+	actor.power = maxi(actor.power, action.cost)
+	for order: Order in action.orders(actor, _battle, empower):
+		if mark == null or order.target == mark:
+			return order
+	return null
+
+# What an action would do, without doing it.
+func _preview(actor: Entity, called: String, mark: Entity, empower: bool = false) -> Outcome:
+	var order: Order = _order(actor, called, mark, empower)
+	return _preview_order(order) if order != null else Outcome.refused(null)
+
+# What an order would do, without doing it.
+func _preview_order(order: Order) -> Outcome:
+	return order.action.outcome(order, _battle)
+
+# Gives an action and plays it out at once.
+func _do(actor: Entity, called: String, mark: Entity, empower: bool = false) -> Outcome:
+	var made: Outcome = _preview(actor, called, mark, empower)
+	if made.valid:
+		_battle.commit(made)
+		_battle.runner.resolve_all()
+	else:
+		print("  (refused: %s's %s)" % [actor.title(), called])
+	return made
+
+# A blow of so much from one unit on another, played out as a reaction with an action behind it.
+func _strike(from: Entity, onto: Entity, amount: int) -> void:
+	var made: Outcome = Outcome.natural()
+	var hit: Hit = Hit.upon(onto, from, amount)
+	hit.action = from.all_actions()[0] if not from.all_actions().is_empty() else null
+	made.strike(hit)
+	_battle.runner.react(made)
+	_battle.runner.resolve_all()
+	pass
+
+# An intent of a unit's naming another, with its first Action.
+func _intent_on(unit: Entity, mark: Entity) -> Intent:
+	var action: Action = unit.all_actions()[0]
+	return Intent.of(action.outcome(Order.on(unit, action, mark), _battle))
+
+# Whether two numbers are the same but for a rounding.
+func _near(first: int, second: int) -> bool:
+	return absi(first - second) <= 1
 
 # Waits a number of physics frames.
 func _frames(count: int) -> void:

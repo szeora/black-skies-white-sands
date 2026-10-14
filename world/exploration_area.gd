@@ -43,7 +43,7 @@ func _take_run() -> void:
 	pass
 
 # Dresses the player as the party's leader and forms everyone else behind them, with what their
-# archetypes bring: their shapes, animals and summons everywhere, and their mounts out in the
+# Traits bring: their shapes, beasts and creatures everywhere, and their mounts out in the
 # world (`afield`) only, kept outside while they are indoors.
 func _muster(afield: bool = false) -> void:
 	var party: Array[Character] = save_data.party()

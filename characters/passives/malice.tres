@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="Passive" format=3]
-
-[ext_resource type="Script" path="res://characters/passives/passive.gd" id="1"]
-
-[resource]
-script = ExtResource("1")
-display_name = "Malice"
-blurb = "Deals a quarter more damage to an enemy wearing any harmful Condition."
-prey_scale = 1.25

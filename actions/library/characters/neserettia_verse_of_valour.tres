@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/conditions/condition_dose.gd" id="e2"]
+[ext_resource type="Resource" path="res://characters/conditions/inspired.tres" id="e3"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+condition = ExtResource("e3")
+
+[resource]
+script = ExtResource("e1")
+display_name = "Verse of Valour"
+rules = "One ally is Inspired until their next turn ends: every attribute 1 higher."
+target = 2
+form = 3
+cost = 1
+attribute = 3
+harm = 0
+might = 0.0
+grants = Array[ExtResource("e2")]([SubResource("s1")])

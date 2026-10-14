@@ -11,6 +11,7 @@ var turns: int = 0
 var level: int = 0
 var lifted: bool = false
 var source: Entity = null
+var shared: bool = false
 
 # =================================================================================================
 # METHODS

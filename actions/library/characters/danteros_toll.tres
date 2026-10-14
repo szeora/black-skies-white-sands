@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Toll"
+rules = "Deals {damage} damage plus {driver}, half again for every blow you took since your last turn."
+form = 0
+cost = 2
+attribute = 0
+harm = 4
+might = 1.0
+taken_step = 0.5

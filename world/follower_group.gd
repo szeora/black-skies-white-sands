@@ -15,10 +15,10 @@ const ALIGHT_GAP: float = 2.0
 
 # Forms the trail: one follower body per party member behind the leader, keeping the body of
 # anyone already following where they stand (so crossing a threshold or coming back from a fight
-# moves nobody) and making the rest at their places. Each has what their archetypes bring: after
+# moves nobody) and making the rest at their places. Each has what their Traits bring: after
 # the people comes the creature of everyone who summons one, and beside everyone who keeps an
 # animal, the animal, indoors and out alike, kept too while their summoner or keeper is; a
-# Knight's mount only out in the world (`afield`), since mounts wait outside (MountStable).
+# rider's mount only out in the world (`afield`), since mounts wait outside (MountStable).
 func form(leader: PlayerBody, party: Array[Character], afield: bool = false) -> void:
 	var following: Dictionary[StringName, Follower] = {}
 	var called_before: Array[Follower] = []
@@ -139,7 +139,7 @@ func walkers() -> Array[Follower]:
 			found.append(one)
 	return found
 
-# The creatures the party's Summoners called, following behind the people.
+# The creatures the party called, following behind the people.
 func summoned() -> Array[Follower]:
 	var found: Array[Follower] = []
 	for child: Node in get_children():
@@ -148,7 +148,7 @@ func summoned() -> Array[Follower]:
 			found.append(one)
 	return found
 
-# The animals walking beside the party's Hunters.
+# The beasts walking beside their owners in the party.
 func companions() -> Array[Companion]:
 	var found: Array[Companion] = []
 	for child: Node in get_children():

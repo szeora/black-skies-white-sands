@@ -86,56 +86,33 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Calling" type="VBoxContainer" parent="Form"]
+[node name="Spread" type="VBoxContainer" parent="Form"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Head" type="Label" parent="Form/Calling"]
-layout_mode = 2
-theme_type_variation = &"Kicker"
-text = "Class"
-uppercase = true
-
-[node name="Kinds" type="HBoxContainer" parent="Form/Calling"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Following" type="VBoxContainer" parent="Form"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Line" type="HBoxContainer" parent="Form/Following"]
+[node name="Line" type="HBoxContainer" parent="Form/Spread"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Head" type="Label" parent="Form/Following/Line"]
+[node name="Head" type="Label" parent="Form/Spread/Line"]
 layout_mode = 2
 size_flags_vertical = 8
 theme_type_variation = &"Kicker"
-text = "Archetype"
+text = "Attributes"
 uppercase = true
 
-[node name="Free" type="Label" parent="Form/Following/Line"]
+[node name="Left" type="Label" parent="Form/Spread/Line"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 8
 theme_type_variation = &"Note"
-text = "Any class can follow any archetype."
 horizontal_alignment = 2
 
-[node name="Families" type="HBoxContainer" parent="Form/Following"]
+[node name="Scores" type="VBoxContainer" parent="Form/Spread"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="Paths" type="GridContainer" parent="Form/Following"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
-columns = 3
+theme_override_constants/separation = 8
 
 [node name="Stakes" type="VBoxContainer" parent="Form"]
 layout_mode = 2

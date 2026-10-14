@@ -19,14 +19,17 @@ psyche = 2
 
 [resource]
 script = ExtResource("1")
+actions_per_turn = 2
+guard = 3
+power = 6
 display_name = "Behemoth"
 blurb = "Placeholder: something vast, slow and crushing."
 tint = Color(0.5, 0.42, 0.36, 1)
 portrait = ExtResource("2")
 stature = 2.0
-life = 120
+life = 200
 scores = SubResource("Sub_1")
-poise = 5
+poise = 6
 weak_to = Array[StringName]([&"bolt"])
 actions = Array[ExtResource("6")]([ExtResource("4"), ExtResource("5")])
 tactics = ExtResource("7")

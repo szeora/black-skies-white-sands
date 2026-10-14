@@ -1,38 +1,41 @@
 [gd_resource type="Resource" script_class="Ability" format=3]
 
-[ext_resource type="Script" path="res://actions/types/ability.gd" id="1"]
-[ext_resource type="Script" path="res://characters/conditions/condition_dose.gd" id="3"]
-[ext_resource type="Resource" path="res://characters/conditions/mirrored.tres" id="co_mirrored"]
-[ext_resource type="Resource" path="res://characters/conditions/mirrored_whole.tres" id="co_mirrored_whole"]
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/conditions/condition_dose.gd" id="e2"]
+[ext_resource type="Resource" path="res://characters/conditions/mirrored.tres" id="e3"]
+[ext_resource type="Resource" path="res://characters/conditions/mirrored_whole.tres" id="e4"]
 
-[sub_resource type="Resource" id="Mirror"]
-script = ExtResource("3")
-condition = ExtResource("co_mirrored")
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+condition = ExtResource("e3")
 
-[sub_resource type="Resource" id="Mirror_e"]
-script = ExtResource("3")
-condition = ExtResource("co_mirrored_whole")
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e2")
+condition = ExtResource("e4")
 
-[sub_resource type="Resource" id="Empowered"]
-script = ExtResource("1")
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e1")
 display_name = "Drych"
-blurb = "Placeholder numbers."
-target = 4
+rules = "Until your next turn, every enemy Action aimed at an ally is turned back on the enemy that used it, at full strength."
+target = 3
+form = 2
 cost = 3
 attribute = 2
 pose = 2
-rules = "Until your next turn, every enemy Action aimed at your side lands on the enemy that used it, at full strength."
-grants = Array[ExtResource("3")]([SubResource("Mirror_e")])
+harm = 0
+might = 0.0
+grants = Array[ExtResource("e2")]([SubResource("s2")])
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("e1")
 display_name = "Drych"
-blurb = "Placeholder numbers."
-target = 4
+rules = "Until your next turn, every enemy Action aimed at an ally is turned back on the enemy that used it, at half strength."
+target = 3
+form = 2
 cost = 3
 attribute = 2
 pose = 2
-rules = "Until your next turn, every enemy Action aimed at your side lands on the enemy that used it, at half strength."
-grants = Array[ExtResource("3")]([SubResource("Mirror")])
-empowered = SubResource("Empowered")
-empower_cost = 2
+harm = 0
+might = 0.0
+grants = Array[ExtResource("e2")]([SubResource("s1")])
+empowered = SubResource("s3")

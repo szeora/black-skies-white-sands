@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="e2"]
+[ext_resource type="Resource" path="res://battle/elements/bolt.tres" id="e3"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+element = ExtResource("e3")
+stacks = 2
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e1")
+display_name = "Corwynt"
+rules = "Every ally's harmful stacks pass to you, and every burst they set off lands on the enemies instead, split evenly. Every enemy gains {laid}."
+target = 3
+form = 2
+cost = 3
+attribute = 2
+harm = 0
+might = 0.0
+draws_harms = true
+doses = Array[ExtResource("e2")]([SubResource("s1")])
+
+[resource]
+script = ExtResource("e1")
+display_name = "Corwynt"
+rules = "Every ally's harmful stacks pass to you, and every burst they set off lands on the enemies instead, split evenly."
+target = 3
+form = 2
+cost = 3
+attribute = 2
+harm = 0
+might = 0.0
+draws_harms = true
+empowered = SubResource("s2")

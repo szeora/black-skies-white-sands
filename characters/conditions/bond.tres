@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Condition" format=3]
+
+[ext_resource type="Script" path="res://characters/conditions/condition.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Bond"
+blurb = "Its harmful Conditions lose no level while whoever bound it stands. When it falls, the Bond passes to the enemy with the most Life."
+tint = Color(0.5, 0.42, 0.6, 1)
+turns = 0
+bane = true
+unique = true
+freezes_harms = true

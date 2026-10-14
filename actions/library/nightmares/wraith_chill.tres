@@ -11,7 +11,8 @@ element = ExtResource("2")
 
 [resource]
 script = ExtResource("1")
-harm = 2
+cost = 0
+harm = 4
 might = 0.5
 doses = Array[ExtResource("dose_script")]([SubResource("Dose_1")])
 display_name = "Chill"

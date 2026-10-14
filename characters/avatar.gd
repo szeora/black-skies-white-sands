@@ -646,6 +646,17 @@ func topple(time: float) -> void:
 	fall.tween_property(_puppet(), "position:y", LIE_HEIGHT if model == null else LYING, time)
 	pass
 
+# Stands a toppled body back up over a time, for one raised from a fall: what it was doing is let
+# go, so its own clips take up again.
+func get_up(time: float) -> void:
+	_busy = false
+	_gestures += 1
+	var rise: Tween = create_tween()
+	rise.set_parallel(true)
+	rise.tween_property(_puppet(), "rotation:z", 0.0, time)
+	rise.tween_property(_puppet(), "position:y", _rest_height(), time)
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================

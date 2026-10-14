@@ -18,13 +18,14 @@ psyche = 2
 
 [resource]
 script = ExtResource("1")
+guard = 0
 display_name = "Wisp"
 blurb = "Placeholder: a stray flicker of the night, weak on its own."
 tint = Color(0.72, 0.8, 0.96, 1)
 portrait = ExtResource("2")
 stature = 0.8
-life = 24
-power = 2
+life = 32
+power = 3
 scores = SubResource("Sub_1")
 poise = 1
 weak_to = Array[StringName]([&"light"])

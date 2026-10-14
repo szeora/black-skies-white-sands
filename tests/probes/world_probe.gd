@@ -7,7 +7,10 @@ var _fails: int = 0
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await get_tree().process_frame
-	GameState.start_run(GameState.new_run())
+	var first_run: SaveData = GameState.new_run()
+	first_run.member(&"aeron").taken.assign([&"domination/gift", &"domination/f_left"])
+	first_run.member(&"gwendolyn").taken.assign([&"domination/gift"])
+	GameState.start_run(first_run)
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(4)
 	var world: Overworld = get_tree().current_scene as Overworld
@@ -501,8 +504,13 @@ func _ready() -> void:
 	await _frames(30)
 	battle = world.battle
 	_expect(battle != null, "a pack touched from behind, unaware, is fought all the same")
+	var rout: Outcome = Outcome.natural()
+	var striker: Entity = battle.side(Entity.Team.FOE)[0]
 	for unit: Entity in battle.side(Entity.Team.ALLY):
-		unit.wound(999)
+		unit.guard = 0
+		rout.blows.append(Hit.upon(unit, striker, 999))
+	battle.runner.react(rout)
+	battle.runner.resolve_all()
 	await _frames(20)
 	await _autoplay(battle, false)
 	_expect(not GameState.result.won and not GameState.save_data.in_world,
@@ -556,7 +564,7 @@ func _check_models(world: Overworld, hero: PlayerBody) -> void:
 			"a pack of Nightmares wears the mannequin too, drawn in black: %s %s %s %s"
 			% [beast.model, beast.shape.visible, beast.shadowed,
 			beast._paints[0].albedo_color if not beast._paints.is_empty() else Color.WHITE])
-	var man: Character = Character.template(&"idris")
+	var man: Character = Character.template(&"aeron")
 	var mannequin: PackedScene = Avatar.model_for(man)
 	_expect(man.gender == Character.Gender.MALE and mannequin != null
 			and mannequin.resource_path == (Avatar.MALE_MODEL
@@ -985,7 +993,7 @@ func _shoulders_over(walker: Walker) -> float:
 				* shown._skeleton.get_bone_global_pose(joint).origin).y)
 	return lowest - walker.water.x
 
-# That the archetypes' ways of playing show in the world (GAME.md, Archetypes): a Knight rides,
+# That the features show in the world (SOURCE.md, Bodies and Stances): one Mounted rides,
 # faster, jumping higher, coming round in an arc and never dashing, and gets down and up at the
 # feature key; a Hunter's animal keeps beside her; a Summoner's creature follows behind the
 # people; a Druid takes their shape at the feature key and outruns their own pace; and all of it
@@ -996,6 +1004,8 @@ func _check_ways(world: Overworld) -> void:
 	hero.shelter(9999.0)
 	hero.global_position = world.terrain.ground_at(Vector3(48.0, 0.0, -48.0))
 	hero.reset_physics_interpolation()
+	run.member(&"aeron").taken.assign([&"domination/gift", &"domination/f_left"])
+	run.member(&"gwendolyn").taken.assign([&"domination/gift"])
 	world.call(&"_muster", true)
 	await _frames(40)
 	var trail: Array[Follower] = world.followers.walkers()
@@ -1005,7 +1015,7 @@ func _check_ways(world: Overworld) -> void:
 	for one: Follower in trail:
 		if one.record.id == &"aeron":
 			knight = one
-		elif one.record.id == &"elinor":
+		elif one.record.id == &"gwendolyn":
 			hunter = one
 	_expect(knight != null and knight.riding() and knight.body.riding() and not hero.riding()
 			and trail.size() == 3,
@@ -1024,11 +1034,10 @@ func _check_ways(world: Overworld) -> void:
 			animals[0].creature.pace()])
 	_hold(Vector2.ZERO)
 	await _frames(30)
-	var paths: Array[Archetype] = run.leader().archetypes.duplicate()
+	var held: Array[StringName] = run.leader().taken.duplicate()
 	var afoot: int = await _turn_about(hero)
 	var walking: float = hero.pace()
-	run.leader().archetypes.assign([load("res://characters/archetypes/knight.tres")
-			as Archetype])
+	run.leader().taken.assign([&"domination/gift", &"domination/f_left"])
 	world.call(&"_muster", true)
 	await _frames(30)
 	_expect(hero.riding() and hero.body.riding() and is_equal_approx(hero.pace(),
@@ -1093,8 +1102,7 @@ func _check_ways(world: Overworld) -> void:
 	hero.swimming = false
 	_expect(is_equal_approx(afloat, 1.0) and is_equal_approx(hero.gait(), Walker.MOUNT_PACE),
 			"a rider in deep water swims at a swimmer's pace, the mount no help")
-	run.leader().archetypes.assign([load("res://characters/archetypes/druid.tres")
-			as Archetype, load("res://characters/archetypes/summoner.tres") as Archetype])
+	run.leader().taken.assign([&"change/gift", &"creation/gift"])
 	world.call(&"_muster", true)
 	await _frames(30)
 	var called: Array[Follower] = world.followers.summoned()
@@ -1106,7 +1114,7 @@ func _check_ways(world: Overworld) -> void:
 			+ "feature key, and outruns their own pace: %.1f m/s" % hero.pace())
 	_expect(hero.change_way() and not hero.shaped() and not hero.body.shifted(),
 			"and their own again")
-	run.leader().archetypes.assign(paths)
+	run.leader().taken.assign(held)
 	world.call(&"_muster", true)
 	await _frames(30)
 	_expect(not hero.riding() and world.followers.summoned().is_empty(),
@@ -1277,28 +1285,28 @@ func _check_recruits(world: Overworld) -> void:
 	for child: Node in world.actors.get_children():
 		standing += 1 if child is Npc else 0
 	_expect(standing == 0, "no NPC stands in the sands; they are all at the tower: %d" % standing)
-	save_data.roster.erase(save_data.member(&"gwendolyn"))
-	var gwen: Npc = (load("res://world/npc.tscn") as PackedScene).instantiate() as Npc
-	gwen.name = "Gwendolyn"
-	gwen.record = Character.template(&"gwendolyn")
-	gwen.role = Npc.Role.RECRUIT
-	world.actors.add_child(gwen)
-	gwen.global_position = world.terrain.ground_at(world.tower.global_position
+	save_data.roster.erase(save_data.member(&"qinoa"))
+	var recruit: Npc = (load("res://world/npc.tscn") as PackedScene).instantiate() as Npc
+	recruit.name = "Qinoa"
+	recruit.record = Character.template(&"qinoa")
+	recruit.role = Npc.Role.RECRUIT
+	world.actors.add_child(recruit)
+	recruit.global_position = world.terrain.ground_at(world.tower.global_position
 			+ Vector3(6.0, 0.0, 40.0))
-	world.npcs.adopt(gwen)
+	world.npcs.adopt(recruit)
 	await _frames(2)
-	_expect(gwen.role == Npc.Role.RECRUIT, "a recruit set down in the sands waits there")
-	world.player.global_position = gwen.global_position + Vector3(1.0, 0.0, 0.0)
+	_expect(recruit.role == Npc.Role.RECRUIT, "a recruit set down in the sands waits there")
+	world.player.global_position = recruit.global_position + Vector3(1.0, 0.0, 0.0)
 	await _frames(8)
-	_expect(world.hud.prompt_text().contains("Talk to Gwendolyn"), "walking up offers a talk: '%s'"
+	_expect(world.hud.prompt_text().contains("Talk to Qinoa"), "walking up offers a talk: '%s'"
 			% world.hud.prompt_text())
 	world.player.interacted.emit()
 	await _frames(2)
 	_expect(world.conversation.active(), "talking opens the conversation")
 	world.conversation.closed.emit()
 	await _frames(4)
-	var joined: Character = save_data.member(&"gwendolyn")
-	_expect(joined != null and not joined.in_party and not world.actors.has_node("Gwendolyn"),
+	var joined: Character = save_data.member(&"qinoa")
+	_expect(joined != null and not joined.in_party and not world.actors.has_node("Qinoa"),
 			"then she joins the roster, waiting at the tower with the party full")
 	world.player.global_position = world.tower.arrival().origin
 	await _frames(4)
@@ -1318,13 +1326,15 @@ func _autoplay(battle: Battle, allies_act: bool) -> void:
 	while not battle.cycle.current_state is PhaseFinish and frames < 30000:
 		await _frames(1)
 		frames += 1
-		if not battle.cycle.current_state is PhasePlayer or battle.runner.busy():
+		if not battle.cycle.current_state is PhasePlayer or battle.runner.busy() \
+				or battle.cycle.taken >= battle.cycle.allowed():
 			continue
-		var plan: Outcome = tactics.plan(battle.cycle.current, battle) if allies_act else null
+		var actor: Entity = battle.cycle.current
+		var plan: Outcome = tactics.plan(actor, battle) if allies_act else null
 		if plan == null:
-			battle.controller.passed.emit()
-		else:
-			battle.commit(plan)
+			var guarding: Action = actor.defending()
+			plan = guarding.outcome(Order.on(actor, guarding, actor), battle)
+		battle.commit(plan)
 	pass
 
 # That a fight closes on its winners and the result screen in the interface's own look: the

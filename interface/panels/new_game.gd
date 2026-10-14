@@ -3,23 +3,20 @@ extends Control
 
 # The new-game page: on the left a few questions under small words, on the right the Dreamer
 # they make, shown the way the Party page shows a Character (CharacterProfile): their model in
-# the body and the class chosen, their name as it is typed with a constellation of its own once
-# it has stood a moment, their tags, and every attribute over the pool it feeds. Under the
-# figures the pane writes out what the option in focus gives, as its card would (RulesText):
-# the Dreamer's own Passives, a class's Skills, an archetype's Passive and Skill, with the key
-# that chooses it beside its name while it is not the one chosen.
+# the body chosen, their name as it is typed with a constellation of its own once it has stood a
+# moment, their tags, and every attribute over the pool it feeds. Under the figures the pane
+# writes out what the row in focus is about, as a card would (RulesText): the Dreamer's Identity
+# (their affinities, their Passive and their four Actions), or what an attribute raises.
 #
 # It asks little at a time, so that someone who has just opened the game can start it: a name
-# (one is suggested, and typing replaces it), a body, one of four classes, an archetype and a
-# difficulty with what it costs. **An answer is chosen only by pressing it** (the accept key,
-# a click; Roberto, October 2026): the keys and the pointer walk the options freely, the pane
-# describing whatever they rest on, and nothing chosen changes until a press. What is chosen
-# is underlined (Picked), as an open tab is. Up and down land on what is already chosen in the
-# next row. **Any class can follow any archetype**, which the page says beside the heading: the
-# archetypes are shown six at a time, a tab to each class they come from, and `focus_left` and
-# `focus_right` (or a click on a tab) turn the six on show; choosing a class keeps the archetype
-# chosen. A place is kept under Body for the customisation of the Dreamer's look, which does
-# not exist yet.
+# (one is suggested, and typing replaces it), a body, how the Dreamer's eight starting points are
+# spread over their four attributes (SOURCE.md, Identity: each starts at 1), and a difficulty
+# with what it costs. **A body or a difficulty is chosen only by pressing it** (the accept key, a
+# click; Roberto, October 2026): the keys and the pointer walk the options freely, and what is
+# chosen is underlined (Picked), as an open tab is. An attribute's row takes the focus whole, and
+# left and right (or the minus and plus beside it) take a point from it or put one in, as long
+# as points are left to put. Up and down land on what is chosen in the next row. A place is kept
+# under Body for the customisation of the Dreamer's look, which does not exist yet.
 
 # =================================================================================================
 # ELEMENTS
@@ -45,10 +42,8 @@ const PORTRAIT_PICKED: StringName = &"PortraitPicked"
 
 @onready var called: LineEdit = %Called
 @onready var faces: HBoxContainer = %Faces
-@onready var kinds: HBoxContainer = %Kinds
-@onready var families: HBoxContainer = %Families
-@onready var paths: GridContainer = %Paths
-@onready var free_note: Label = %Free
+@onready var scores: VBoxContainer = %Scores
+@onready var points_left: Label = %Left
 @onready var modes: HBoxContainer = %Modes
 @onready var mode: Label = %Mode
 @onready var begin: Button = %Begin
@@ -61,25 +56,23 @@ var told_name: Label = null
 var told_hint: HBoxContainer = null
 var told_words: RichTextLabel = null
 
-var _kind: Vocation = null
-var _family: Vocation = null
-var _path: Archetype = null
+var _spread: Attributes = null
 var _face: Texture2D = null
 var _mode: SaveData.Difficulty = SaveData.Difficulty.TWILIGHT
-var _described: Resource = null
+var _described: int = -1
 var _gives: String = ""
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Opens the page on a fresh Dreamer: the suggested name, the first body, the first class with
-# the first of its own archetypes, and Twilight; the name holds the focus, chosen whole, so
-# typing replaces it.
+# Opens the page on a fresh Dreamer: the suggested name, the first body, the Dreamer's own
+# spread of eight, and Twilight; the name holds the focus, chosen whole, so typing replaces it.
 func open() -> void:
 	var suggested: Character = Character.template(SUGGESTED)
 	called.text = suggested.display_name if suggested != null else ""
 	_mode = SaveData.Difficulty.TWILIGHT
+	_spread = _suggested_spread(suggested)
 	_build()
 	show()
 	rule.draw_in()
@@ -91,23 +84,33 @@ func open() -> void:
 # Chooses a body, by its portrait.
 func pick_face(one: Texture2D) -> void:
 	_face = one
-	_described = null
+	_described = -1
 	_refresh()
 	pass
 
-# Chooses a class, keeping the archetype chosen: any class can follow any archetype.
-func pick_kind(one: Vocation) -> void:
-	_kind = one
-	_described = one
+# Puts a point into an attribute, or takes one out of it (-1): never under the base of 1, and
+# never more points than the eight there are to spread.
+func raise(kind: Attributes.Kind, step: int) -> bool:
+	var now: int = _spread.value(kind)
+	if (step < 0 and now <= 0) or (step > 0 and spread_left() <= 0):
+		AudioManager.play_press(&"refuse")
+		return false
+	_spread = _spread.shifted(kind, step)
+	AudioManager.play_press(&"raise" if step > 0 else &"back")
+	_described = int(kind)
 	_refresh()
-	pass
+	return true
 
-# Chooses an archetype, of whichever class it comes from.
-func pick_path(one: Archetype) -> void:
-	_path = one
-	_described = one
-	_refresh()
-	pass
+# How many of the eight starting points are still to spread.
+func spread_left() -> int:
+	var given: int = 0
+	for kind: Attributes.Kind in Attributes.NAMES:
+		given += _spread.value(kind)
+	return Character.SPREAD - given
+
+# The points spread so far, over the base of 1.
+func spread() -> Attributes:
+	return _spread
 
 # Chooses a difficulty, and says what it costs.
 func pick_mode(index: int) -> void:
@@ -115,34 +118,9 @@ func pick_mode(index: int) -> void:
 	_refresh()
 	pass
 
-# Turns the six archetypes on show to those of the next class (or the one before, -1), choosing
-# nothing; a focus that was on one of them moves to its place among the new six.
-func turn_family(step: int) -> void:
-	var roll: Array[Vocation] = GameState.vocations()
-	if roll.is_empty():
-		return
-	show_family(roll[posmod(roll.find(_family) + step, roll.size())])
-	pass
-
-# Shows the six archetypes of one class, choosing nothing.
-func show_family(one: Vocation) -> void:
-	var focused: Control = get_viewport().gui_get_focus_owner()
-	var spot: int = focused.get_index() if focused != null and focused.get_parent() == paths \
-			else -1
-	_family = one
-	_show_paths()
-	_refresh()
-	if spot >= 0 and paths.get_child_count() > 0:
-		(paths.get_child(mini(spot, paths.get_child_count() - 1)) as Control).grab_focus()
-	pass
-
-# The class whose six archetypes are on show.
-func family_shown() -> Vocation:
-	return _family
-
-# What the pane under the profile's figures describes: a class, an archetype, or null for the
-# Dreamer's race.
-func described() -> Resource:
+# What the pane under the profile's figures describes: an attribute, or -1 for the Dreamer's
+# Identity.
+func described() -> int:
 	return _described
 
 # Whether a button of the page holds the answer of its row.
@@ -151,8 +129,7 @@ func picked(pip: Control) -> bool:
 
 # The Dreamer the answers make so far.
 func made() -> Character:
-	return Character.dreamer(called.text.strip_edges(), _kind, _path, _face, _gender(),
-			GameState.dreamer())
+	return Character.dreamer(called.text.strip_edges(), _face, _gender(), _spread)
 
 # =================================================================================================
 # HOOKS
@@ -165,7 +142,7 @@ func _ready() -> void:
 	FocusKeeper.watch(self)
 	called.text_changed.connect(func(_text: String) -> void: _refresh())
 	called.text_submitted.connect(func(_text: String) -> void: _on_named())
-	called.focus_entered.connect(_describe.bind(null))
+	called.focus_entered.connect(_describe.bind(-1))
 	begin.pressed.connect(_on_begin)
 	back.pressed.connect(func() -> void: dropped.emit())
 	back.name_key(&"cancel", tr("Back"))
@@ -197,117 +174,119 @@ func _ready() -> void:
 	hide()
 	pass
 
-# The keys that turn the archetypes on show to another class's, from anywhere on the page but
-# the name field, which takes them as letters.
-func _unhandled_input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
-		return
-	for step: int in [-1, 1]:
-		if event.is_action_pressed(&"focus_left" if step < 0 else &"focus_right"):
-			get_viewport().set_input_as_handled()
-			AudioManager.play_press(AudioManager.PAGE_SOUND)
-			turn_family(step)
-	pass
-
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# Builds the bodies, the classes, the tabs of the archetypes and the difficulties, and chooses
-# the first body, the first class and the first of its own archetypes.
+# Builds the bodies, the attributes and the difficulties, and chooses the first body.
 func _build() -> void:
 	Widgets.clear(faces)
-	Widgets.clear(kinds)
-	Widgets.clear(families)
+	Widgets.clear(scores)
 	Widgets.clear(modes)
 	_face = load(FACES[0]) as Texture2D
 	for path: String in FACES:
 		var art: Texture2D = load(path) as Texture2D
-		var pip: Button = _pip(faces, "", pick_face.bind(art), _describe.bind(null))
+		var pip: Button = _pip(faces, "", pick_face.bind(art), _describe.bind(-1))
 		pip.theme_type_variation = PORTRAIT
 		pip.custom_minimum_size = FACE_SIZE
 		pip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		pip.icon = art
 		pip.expand_icon = true
-	var roll: Array[Vocation] = GameState.vocations()
-	families.add_child(Widgets.action_cap(&"focus_left"))
-	for one: Vocation in roll:
-		_pip(kinds, one.display_name, pick_kind.bind(one), _describe.bind(one))
-		var tab: Button = Button.new()
-		tab.text = one.display_name
-		tab.focus_mode = Control.FOCUS_NONE
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.pressed.connect(show_family.bind(one))
-		AudioManager.give_sound(tab, AudioManager.PAGE_SOUND)
-		families.add_child(tab)
-	families.add_child(Widgets.action_cap(&"focus_right"))
+	for kind: Attributes.Kind in Attributes.NAMES:
+		scores.add_child(_score_row(kind))
 	for index: int in range(SaveData.MODES.size()):
 		_pip(modes, SaveData.MODES[index], pick_mode.bind(index), Callable())
-	_kind = roll.front() if not roll.is_empty() else null
-	_family = _kind
-	_path = _first_path(_kind)
-	_described = null
-	_show_paths()
+	_described = -1
 	_refresh()
 	pass
 
-# Lays out the six archetypes of the class on show.
-func _show_paths() -> void:
-	Widgets.clear(paths)
-	if _family == null:
-		return
-	for path: Archetype in GameState.archetypes(_family):
-		_pip(paths, path.display_name, pick_path.bind(path), _describe.bind(path))
+# One attribute's row: a minus, the attribute and its score (which takes the focus, left and
+# right moving a point), and a plus.
+func _score_row(kind: Attributes.Kind) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 8)
+	var less: Button = Button.new()
+	less.text = "−"
+	less.focus_mode = Control.FOCUS_NONE
+	less.custom_minimum_size = Vector2(PIP_HIGH, PIP_HIGH)
+	less.pressed.connect(func() -> void: raise(kind, -1))
+	row.add_child(less)
+	var pip: Button = Button.new()
+	pip.name = Attributes.NAMES[kind]
+	pip.focus_mode = Control.FOCUS_ALL
+	pip.custom_minimum_size = Vector2(0.0, PIP_HIGH)
+	pip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pip.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	Widgets.dot_icon(pip, Attributes.TINTS[kind])
+	pip.focus_entered.connect(_describe.bind(int(kind)))
+	pip.gui_input.connect(_on_score_input.bind(kind))
+	row.add_child(pip)
+	var more: Button = Button.new()
+	more.text = "+"
+	more.focus_mode = Control.FOCUS_NONE
+	more.custom_minimum_size = Vector2(PIP_HIGH, PIP_HIGH)
+	more.pressed.connect(func() -> void: raise(kind, 1))
+	row.add_child(more)
+	return row
+
+# Left and right on an attribute's row take a point from it or put one in.
+func _on_score_input(event: InputEvent, kind: Attributes.Kind) -> void:
+	for step: int in [-1, 1]:
+		if event.is_action_pressed(&"ui_left" if step < 0 else &"ui_right", true):
+			get_viewport().set_input_as_handled()
+			raise(kind, step)
 	pass
 
-# Repaints the page: what is chosen underlined in every row and the class on show among the
-# tabs, what the difficulty costs, the way the keys walk from row to row, the Dreamer the
-# answers make on the right and what the option in focus gives; and lets the journey begin
-# once there is a name.
+# The focusable button of every attribute's row, in the attributes' order.
+func _score_pips() -> Array[Control]:
+	var found: Array[Control] = []
+	for row: Node in scores.get_children():
+		found.append(row.get_child(1) as Control)
+	return found
+
+# Repaints the page: the chosen body and difficulty underlined, every attribute's score and the
+# points left, what the difficulty costs, the way the keys walk from row to row, the Dreamer the
+# answers make on the right and what the row in focus is about; and lets the journey begin once
+# there is a name and every point is spread.
 func _refresh() -> void:
 	for pip: Node in faces.get_children():
 		(pip as Button).theme_type_variation = PORTRAIT_PICKED if (pip as Button).icon == _face \
 				else PORTRAIT
-	_light(kinds, _kind.display_name if _kind != null else "")
-	_light(paths, _path.display_name if _path != null else "")
+	var pips: Array[Control] = _score_pips()
+	for kind: Attributes.Kind in Attributes.NAMES:
+		(pips[int(kind)] as Button).text = "%s  %d" % [tr(Attributes.NAMES[kind]),
+				Character.BASE_SCORE + _spread.value(kind)]
+	points_left.text = tr_n("%d point left to spread", "%d points left to spread",
+			spread_left()) % spread_left() if spread_left() > 0 else tr("Every point is spread")
 	_light(modes, SaveData.MODES[_mode])
-	for tab: Node in families.get_children():
-		if tab is Button:
-			(tab as Button).theme_type_variation = &"PocketOn" \
-					if _family != null and (tab as Button).text == _family.display_name \
-					else &"PocketOff"
 	mode.text = tr(SaveData.MODE_LINES[_mode])
-	begin.disabled = called.text.strip_edges().is_empty() or _kind == null or _path == null
+	begin.disabled = called.text.strip_edges().is_empty() or spread_left() > 0
 	begin.focus_mode = Control.FOCUS_NONE if begin.disabled else Control.FOCUS_ALL
 	_wire()
-	if _kind != null and _path != null:
-		profile.show_character(made())
+	profile.show_character(made())
 	_write_told()
 	pass
 
-# Turns the pane's account to what the focus has come to: a class, an archetype, or the
-# Dreamer's race for anything else that tells of them (the name, a body).
-func _describe(about: Resource) -> void:
+# Turns the pane's account to what the focus has come to: an attribute, or the Dreamer's Identity
+# for anything else that tells of them (the name, a body).
+func _describe(about: int) -> void:
 	_described = about
 	_write_told()
 	pass
 
-# Writes out, under the profile's figures, what is described gives, as its card would, with the
-# key that chooses it beside its name while it is not the one chosen.
+# Writes out, under the profile's figures, what is described: an attribute and what it raises,
+# or the Dreamer's Identity as their card would.
 func _write_told() -> void:
-	var race: Race = GameState.dreamer()
-	var chosen: bool = true
-	if _described is Vocation:
-		var kind: Vocation = _described as Vocation
-		_say(tr("Class"), tr(kind.display_name), RulesText.of_class(kind))
-		chosen = kind == _kind
-	elif _described is Archetype:
-		var path: Archetype = _described as Archetype
-		_say(tr("Archetype"), tr(path.display_name), RulesText.of_archetype(path))
-		chosen = path == _path
-	elif race != null:
-		_say(tr("Race"), tr(race.display_name), RulesText.of_race(race))
-	told_hint.visible = not chosen
+	if _described >= 0:
+		var kind: Attributes.Kind = _described as Attributes.Kind
+		_say(tr("Attribute"), tr(Attributes.NAMES[kind]), RulesText.of_attribute(kind))
+		told_hint.visible = true
+		Widgets.prompt_row(told_hint, [PackedStringArray(["ui_left", tr("less")]),
+				PackedStringArray(["ui_right", tr("more")])])
+		return
+	var shown: Character = made()
+	_say(tr("Identity"), tr(shown.cognomen), RulesText.of_identity(shown))
+	told_hint.visible = false
 	pass
 
 # Sets the three lines of the pane's account: what kind of thing it is, its name, and what it
@@ -330,19 +309,21 @@ func _fit_told() -> void:
 	pass
 
 # Sets where the keys go from every control: up and down from row to row, onto whatever is
-# chosen there; left and right along a row, the six archetypes one row to the keys though they
-# stand in two.
+# chosen there, the attributes one row each; left and right along a row of choices.
 func _wire() -> void:
 	var face_on: Control = _lit(faces)
-	var kind_on: Control = _lit(kinds)
-	var path_on: Control = _lit(paths)
 	var mode_on: Control = _lit(modes)
+	var pips: Array[Control] = _score_pips()
 	var last: Control = begin if not begin.disabled else back
 	_join(called, called, face_on)
-	_chain(faces, called, kind_on)
-	_chain(kinds, face_on, path_on)
-	_chain(paths, kind_on, mode_on)
-	_chain(modes, path_on, last)
+	_chain(faces, called, pips.front())
+	for index: int in range(pips.size()):
+		var over: Control = pips[index - 1] if index > 0 else face_on
+		var under: Control = pips[index + 1] if index + 1 < pips.size() else mode_on
+		_join(pips[index], over, under)
+		pips[index].focus_neighbor_left = pips[index].get_path_to(pips[index])
+		pips[index].focus_neighbor_right = pips[index].get_path_to(pips[index])
+	_chain(modes, pips.back(), last)
 	_join(begin, mode_on, begin)
 	_join(back, mode_on, back)
 	begin.focus_neighbor_left = begin.get_path_to(begin)
@@ -370,8 +351,7 @@ func _chain(nest: Container, over: Control, under: Control) -> void:
 		pip.focus_neighbor_right = pip.get_path_to(row[mini(index + 1, row.size() - 1)])
 	pass
 
-# The button of a row that holds its answer; the first, should none be on show (an archetype
-# of another class's six).
+# The button of a row that holds its answer; the first, should none hold it.
 func _lit(nest: Container) -> Control:
 	for pip: Node in nest.get_children():
 		if picked(pip as Control):
@@ -383,10 +363,13 @@ func _gender() -> Character.Gender:
 	return Character.Gender.MALE if _face != null and _face.resource_path == FACES[0] \
 			else Character.Gender.FEMALE
 
-# The first of a class's own archetypes.
-func _first_path(one: Vocation) -> Archetype:
-	var own: Array[Archetype] = GameState.archetypes(one) if one != null else []
-	return own.front() if not own.is_empty() else null
+# The Dreamer's own spread of eight, as their template has it, or two to each attribute.
+func _suggested_spread(template: Character) -> Attributes:
+	var start: Attributes = template.base if template != null and template.base != null \
+			else Attributes.rolled(3, 3, 3, 3)
+	var base: int = Character.BASE_SCORE
+	return Attributes.rolled(start.strength - base, start.dexterity - base,
+			start.intellect - base, start.psyche - base)
 
 # A name was entered: on to the button that begins, when there is a name to begin with.
 func _on_named() -> void:

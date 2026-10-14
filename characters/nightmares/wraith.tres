@@ -25,12 +25,13 @@ psyche = 4
 
 [resource]
 script = ExtResource("1")
+guard = 2
 display_name = "Wraith"
 blurb = "Placeholder: a cold shade that hexes from afar and fades from blows."
 tint = Color(0.56, 0.32, 0.72, 1)
 portrait = ExtResource("2")
-life = 36
-power = 3
+life = 48
+power = 5
 essence = 4
 scores = SubResource("Sub_1")
 poise = 3

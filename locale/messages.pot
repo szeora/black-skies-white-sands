@@ -5,43 +5,43 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: interface/pause/tabs/inventory.gd:328
+#: interface/pause/tabs/inventory.gd:323
 msgid "    worn by %s"
 msgstr ""
 
-#: actions/outcome.gd:155
+#: actions/outcome.gd:181
 msgid "  (%d crit, %d%%)"
 msgstr ""
 
-#: actions/outcome.gd:159
+#: actions/outcome.gd:185
 msgid "  KO"
 msgstr ""
 
-#: battle/battle.gd:267
+#: battle/battle.gd:330
 msgid " on %s"
 msgstr ""
 
-#: battle/battle.gd:269
+#: battle/battle.gd:332
 msgid " on every enemy"
 msgstr ""
 
-#: battle/battle.gd:569
+#: battle/battle.gd:639
 msgid "%d %s burst on %s"
 msgstr ""
 
-#: interface/battle/hud.gd:486
+#: interface/battle/hud.gd:533
 msgid "%d Essence"
 msgstr ""
 
-#: interface/battle/hud.gd:408
+#: interface/battle/hud.gd:441
 msgid "%d Essence left"
 msgstr ""
 
-#: interface/widgets/rules_text.gd:39
+#: interface/widgets/rules_text.gd:38
 msgid "%d Power"
 msgstr ""
 
-#: interface/pause/pause.gd:534
+#: interface/pause/pause.gd:557
 msgid "%d Sora"
 msgstr ""
 
@@ -49,7 +49,7 @@ msgstr ""
 msgid "%d h %02d min played"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:175
+#: interface/pause/tabs/inventory.gd:171
 msgid "%d in the bag"
 msgstr ""
 
@@ -69,7 +69,7 @@ msgstr ""
 msgid "%d to take"
 msgstr ""
 
-#: actions/records/element_change.gd:35
+#: actions/records/element_change.gd:37
 msgid "%s  %d %s burst"
 msgstr ""
 
@@ -77,39 +77,55 @@ msgstr ""
 msgid "%s  level %d   %d / %d life%s"
 msgstr ""
 
-#: battle/battle.gd:574
+#: battle/battle.gd:644
 msgid "%s %s on %s"
 msgstr ""
 
-#: battle/battle.gd:567
+#: battle/battle.gd:637
 msgid "%s BURST %d"
 msgstr ""
 
-#: actions/records/state_change.gd:85
+#: characters/web/web_node.gd:39
+msgid "%s Entry"
+msgstr ""
+
+#: actions/records/state_change.gd:164
 msgid "%s acts at once"
 msgstr ""
 
-#: interface/battle/hud.gd:437
+#: actions/records/state_change.gd:152
+msgid "%s acts last next round"
+msgstr ""
+
+#: interface/battle/hud.gd:473
 msgid "%s and %s for more: %d to %d of %d"
 msgstr ""
 
-#: battle/elements/element_brew.gd:85
+#: battle/elements/element_brew.gd:116
 msgid "%s burst"
 msgstr ""
 
-#: actions/records/state_change.gd:80
+#: actions/records/state_change.gd:146
 msgid "%s changes shape"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:571
-msgid "%s drinks the Tonic of Rebirth: every level is given up and taken again as the party's experience allows. Choose a class and an archetype."
+#: interface/pause/tabs/inventory.gd:567
+msgid "%s drinks the Tonic of Rebirth: every Trait point comes back, to be spent on the web again. Where they start stays as it is."
 msgstr ""
 
-#: battle/battle.gd:507
+#: interface/battle/hud.gd:353
+msgid "%s earns a follow-up"
+msgstr ""
+
+#: battle/battle.gd:570
 msgid "%s falls"
 msgstr ""
 
-#: battle/battle.gd:397
+#: actions/records/state_change.gd:156
+msgid "%s goes back to the start of the round"
+msgstr ""
+
+#: battle/battle.gd:460
 msgid "%s is Broken"
 msgstr ""
 
@@ -121,11 +137,11 @@ msgstr ""
 msgid "%s joins you"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:354
-msgid "%s reaches level %d: %d more Life, and a point into one attribute%s"
+#: interface/pause/tabs/sheet.gd:352
+msgid "%s may take level %d: %d more Trait points to spend on the web."
 msgstr ""
 
-#: actions/records/state_change.gd:84
+#: actions/records/state_change.gd:150
 msgid "%s returns at %d Life"
 msgstr ""
 
@@ -133,7 +149,11 @@ msgstr ""
 msgid "%s scar"
 msgstr ""
 
-#: actions/records/state_change.gd:82
+#: actions/records/state_change.gd:163
+msgid "%s sets a decoy"
+msgstr ""
+
+#: actions/records/state_change.gd:148
 msgid "%s sets their companion on %s"
 msgstr ""
 
@@ -141,40 +161,72 @@ msgstr ""
 msgid "%s spent"
 msgstr ""
 
-#: core/save_data.gd:363
+#: core/save_data.gd:367
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
-#: battle/battle.gd:273
+#: battle/battle.gd:336
 msgid "%s uses %s%s"
 msgstr ""
 
-#: battle/battle.gd:271
+#: battle/battle.gd:334
 msgid "%s uses %s, empowered,%s"
 msgstr ""
 
-#: actions/outcome.gd:158
+#: actions/outcome.gd:184
 msgid "%s%s  %d damage%s%s%s"
 msgstr ""
 
-#: interface/battle/hud.gd:658
+#: actions/records/state_change.gd:159
+msgid "%s's Action is halved"
+msgstr ""
+
+#: actions/records/state_change.gd:158 battle/battle.gd:732
+msgid "%s's Action is struck out"
+msgstr ""
+
+#: interface/battle/hud.gd:705
 msgid "%s's Turn"
 msgstr ""
 
-#: interface/battle/hud.gd:657
+#: actions/records/state_change.gd:161
+msgid "%s's creature folds round them, %d Life"
+msgstr ""
+
+#: actions/records/state_change.gd:154
+msgid "%s's glamour is spent"
+msgstr ""
+
+#: interface/battle/hud.gd:704
 msgid "%s's turn"
 msgstr ""
 
-#: battle/intent.gd:81 interface/battle/hud.gd:429
+#: battle/intent.gd:104 interface/battle/hud.gd:464
 msgid "%s, Empowered"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:21
+#: interface/pause/tabs/sheet.gd:22
 msgid "(empty)"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:356
-msgid ", and a second Archetype"
+#: characters/web/web_node.gd:62
+msgid "+%d Essence"
+msgstr ""
+
+#: characters/web/web_node.gd:58
+msgid "+%d Guard"
+msgstr ""
+
+#: characters/web/web_node.gd:60
+msgid "+%d Power"
+msgstr ""
+
+#: characters/web/web_node.gd:55
+msgid "+%d%% Life"
+msgstr ""
+
+#: characters/passives/hourglass_ring.tres:8
+msgid "1 more Power a tier."
 msgstr ""
 
 #: interface/saves/save_browser.gd:156
@@ -209,19 +261,31 @@ msgstr ""
 msgid "864 lines"
 msgstr ""
 
-#: characters/traits/companion.tres:7
-msgid "A Companion's Traits"
+#: characters/roster/velyar.tres:25
+msgid "A Leshy duellist of the old groves, patient as bark and quick as thorn."
+msgstr ""
+
+#: characters/roster/amora.tres:24
+msgid "A Leshy who takes whatever glitters, from pockets and from foes alike."
+msgstr ""
+
+#: characters/web/traits/domination/overwhelm.tres:15
+msgid "A Strike on an enemy with no barriers left deals half again."
+msgstr ""
+
+#: interface/pause/tabs/web.gd:167
+msgid "A Trait point takes it."
 msgstr ""
 
 #: interface/saves/save_browser.gd:29
 msgid "A battle cannot be saved or left. Finish it first."
 msgstr ""
 
-#: interface/pause/pause.gd:478
+#: interface/pause/pause.gd:501
 msgid "A battle cannot be saved."
 msgstr ""
 
-#: actions/library/nightmares/husk_bleeding_crunch.tres:18
+#: actions/library/nightmares/husk_bleeding_crunch.tres:19
 msgid "A bite that leaves the wound bleeding to the Husk."
 msgstr ""
 
@@ -229,24 +293,72 @@ msgstr ""
 msgid "A blow like a falling wall."
 msgstr ""
 
-#: characters/passives/cataclysm.tres:8
-msgid "A burst they set off counts one stack more than were burst."
+#: characters/web/traits/creation/soul_bound.tres:15
+msgid "A blow that would put you down lands on your creature instead, if it stands; you still take the Scar."
 msgstr ""
 
-#: actions/library/classes/cleric_absolve.tres:13 actions/library/classes/cleric_absolve.tres:25 actions/library/classes/cleric_mend.tres:15 actions/library/classes/cleric_mend.tres:27 actions/library/classes/rogue_backstab.tres:21 actions/library/classes/rogue_backstab.tres:31
-msgid "A class Skill. Placeholder numbers."
+#: characters/web/traits/convergence/wash.tres:15
+msgid "A burst you set off also takes the last harmful stack off every ally."
 msgstr ""
 
-#: actions/library/nightmares/wraith_chill.tres:18
+#: characters/web/traits/divergence/arc.tres:15
+msgid "A burst you set off strikes the next enemy in the line for half its damage."
+msgstr ""
+
+#: characters/roster/astraros.tres:25
+msgid "A celestial swordsman of the forgotten star, whose every stroke breaks into shards of light."
+msgstr ""
+
+#: characters/roster/qinoa.tres:24
+msgid "A celestial weaver of mirages, who lets enemies strike at what they think they see."
+msgstr ""
+
+#: actions/library/nightmares/wraith_chill.tres:19
 msgid "A cold touch from afar that slows: a stack of Earth."
+msgstr ""
+
+#: characters/roster/ur.tres:24
+msgid "A colossus brawler whose blows knock the plan out of anything they land on."
+msgstr ""
+
+#: characters/roster/dorn.tres:24
+msgid "A colossus who stands between the party and the night, as the old stones stand."
 msgstr ""
 
 #: core/save_data.gd:34
 msgid "A companion who falls is dead. The Dreamer scars, and dies on the fourth fall: the journey ends and its save is lost."
 msgstr ""
 
+#: characters/web/traits/divergence/branching.tres:15
+msgid "A critical hit also earns the turn's follow-up."
+msgstr ""
+
 #: actions/library/nightmares/wraith_hex.tres:19
 msgid "A curse that saps the soul: two stacks of Dark."
+msgstr ""
+
+#: characters/roster/lunarica.tres:31
+msgid "A daemon sorceress of the night, drinking the will of every foe."
+msgstr ""
+
+#: characters/web/traits/divergence/lingering_image.tres:15
+msgid "A decoy takes two Actions before it bursts."
+msgstr ""
+
+#: characters/roster/nyrun.tres:25
+msgid "A dragon ascetic who fights with an open hand and binds foes in coils."
+msgstr ""
+
+#: characters/roster/eldryn.tres:25
+msgid "A dragon who burned a city to ash, and has been followed by crows ever since."
+msgstr ""
+
+#: characters/roster/illyas.tres:25
+msgid "A faerie blade-dancer who never stops moving, each cut quicker than the last."
+msgstr ""
+
+#: characters/roster/sharona.tres:25
+msgid "A faerie healer who walks the battlefields mending what the night breaks."
 msgstr ""
 
 #: core/save_data.gd:34
@@ -258,115 +370,171 @@ msgid "A fall leaves a scar. Nobody dies."
 msgstr ""
 
 #: interface/battle/glossary.gd:23
-msgid "A fourth stack of an element bursts every stack of it at once, those there and those laid: a blow that grows faster than the stacks do, and the element's Condition at a level of that many."
-msgstr ""
-
-#: characters/passives/adaptable.tres:8
-msgid "A harmful Condition lands on them one level lower."
+msgid "A fourth stack of an element bursts every stack of it at once, those there and those laid: a blow that grows faster than the stacks do, and the element's Condition at a level of that many. Bursting one earns a follow-up."
 msgstr ""
 
 #: actions/library/nightmares/husk_ravage.tres:8
 msgid "A mauling that tears deep."
 msgstr ""
 
-#: characters/races/leshy.tres:11
-msgid "A mystical being of nature born out of the desire of the land."
+#: characters/races/leshy.tres:9
+msgid "A mystical being born of the desire of the land."
 msgstr ""
 
-#: characters/races/faerie.tres:11
-msgid "A mystical being of the cosmos born out of the shine of the stars."
-msgstr ""
-
-#: characters/races/daemon.tres:11
-msgid "A mystical being of the occult born out of the shadows of the night."
+#: characters/races/faerie.tres:9
+msgid "A mystical being born of the shine of the stars."
 msgstr ""
 
 #: core/graphics.gd:66
 msgid "A painted look over the picture."
 msgstr ""
 
-#: characters/summons/familiar.tres:11
-msgid "A placeholder for every Summoner's creature: the characters' model in magenta."
+#: characters/summons/familiar.tres:8
+msgid "A placeholder for every character's creature: the characters' model in magenta."
 msgstr ""
 
-#: actions/library/summons/summon_1.tres:9
-msgid "A placeholder for the first Action of a summoned creature."
+#: characters/summons/decoy.tres:8
+msgid "A placeholder for every character's decoy: the characters' model, pale."
 msgstr ""
 
-#: actions/library/shapes/beast_1.tres:20 actions/library/shapes/beast_1.tres:9
-msgid "A placeholder for the first Skill of a Druid's shape."
+#: characters/races/colossus.tres:9
+msgid "A primordial being born of the benevolence of the elements."
 msgstr ""
 
-#: actions/library/summons/summon_2.tres:21
-msgid "A placeholder for the second Action of a summoned creature."
-msgstr ""
-
-#: actions/library/shapes/beast_2.tres:19 actions/library/shapes/beast_2.tres:9
-msgid "A placeholder for the second Skill of a Druid's shape."
-msgstr ""
-
-#: characters/races/drake.tres:11
-msgid "A primordial being of the elements born out of the malevolence of the world."
-msgstr ""
-
-#: characters/races/colossus.tres:11
-msgid "A primordial being of the land born out of the benevolence of the world."
+#: characters/races/dragon.tres:9
+msgid "A primordial being born of the malevolence of the elements."
 msgstr ""
 
 #: interface/settings/looks.tscn:71
 msgid "A quality sets every option under it; change one by hand and it reads Custom."
 msgstr ""
 
+#: characters/roster/amphelise.tres:24
+msgid "A revenant knight who swore an oath that death could not break."
+msgstr ""
+
+#: characters/roster/etheldred.tres:24
+msgid "A revenant who walked out of the grave cursing, and has not stopped."
+msgstr ""
+
+#: characters/races/celestial.tres:9
+msgid "A strange being born of the light of the forgotten star."
+msgstr ""
+
+#: characters/races/triton.tres:9
+msgid "A strange being born of the unknown of the seas."
+msgstr ""
+
+#: characters/web/traits/calamity/ruin.tres:23
+msgid "A strike on every enemy, double on any under a quarter of its Life."
+msgstr ""
+
 #: characters/passives/precision.tres:8
 msgid "A tenth more chance of a critical hit on every strike."
 msgstr ""
 
-#: characters/conditions/stanza.tres:8
-msgid "A verse sung this fight, kept until a Campwaith spends it."
+#: characters/roster/mitros.tres:24
+msgid "A triton harpooner who hooks one prey and drags it into the party's reach."
+msgstr ""
+
+#: characters/roster/melodia.tres:24
+msgid "A triton tide-singer whose song moves the party as one current."
 msgstr ""
 
 #: actions/library/nightmares/wisp_flicker.tres:9
 msgid "A weak lash of cold light."
 msgstr ""
 
-#: actions/library/classes/cleric_absolve.tres:12 actions/library/classes/cleric_absolve.tres:24
-msgid "Absolve"
+#: characters/roster/neserettia.tres:24
+msgid "A wyrm whose songs are older than the Tower, and keep sounding after the singing stops."
 msgstr ""
 
 #: interface/settings/access.tscn:13
 msgid "Accessibility"
 msgstr ""
 
-#: characters/entity.gd:45 interface/pause/tabs/sheet.gd:22
+#: characters/entity.gd:45 interface/pause/tabs/sheet.gd:23
 msgid "Actions"
 msgstr ""
 
-#: characters/passives/adaptable.tres:7
+#: characters/web/traits/divergence/myriad.tres:15
+msgid "Actions aimed at one enemy land on every enemy instead, at half."
+msgstr ""
+
+#: characters/web/traits/perpetuity/overflow.tres:16
+msgid "Actions cost 1 less Power, but you can never empower."
+msgstr ""
+
+#: characters/web/traits/convergence/converge.tres:15
+msgid "Actions deal half again to an enemy carrying three or more elements."
+msgstr ""
+
+#: characters/web/traits/divergence/many_hands.tres:15
+msgid "Actions that strike more than once strike once more."
+msgstr ""
+
+#: characters/web/traits/change/adaptable.tres:14 characters/web/traits/change/adaptable.tres:8
 msgid "Adaptable"
 msgstr ""
 
-#: characters/roster/aeron.tres:26
+#: characters/passives/identity/gwendolyn.tres:7
+msgid "Adlais"
+msgstr ""
+
+#: actions/library/characters/gwendolyn_adlewyrch.tres:19 actions/library/characters/gwendolyn_adlewyrch.tres:7
+msgid "Adlewyrch"
+msgstr ""
+
+#: characters/roster/aeron.tres:30
 msgid "Aeron"
 msgstr ""
 
-#: characters/roster/aeron.tres:28
+#: characters/roster/aeron.tres:32
 msgid "Aeron is a knight of the Griffiths nobles, dispatched by the Light Lords of the Bastion to seek the star that fell down on the desert. He has a lot of promise, being a young man of honor and valor, though he struggles with a subtle self-doubt at the outset of his journey. He is the first ally that the Dreamer encounters, saving him from the grasp of the Silver Wyrm in the white sands of the east."
+msgstr ""
+
+#: interface/widgets/rules_text.gd:67
+msgid "Affinities"
 msgstr ""
 
 #: interface/settings/access.gd:14
 msgid "After a dash, keep running until you stop walking, without holding the button."
 msgstr ""
 
+#: characters/web/traits/regression/restore.tres:15
+msgid "Aid Actions also restore a little Life."
+msgstr ""
+
+#: characters/web/traits/regression/cleansing.tres:15
+msgid "Aid Actions also take the last harmful stack off their target."
+msgstr ""
+
+#: characters/web/traits/creation/lifegiver.tres:16
+msgid "Aid Actions restore twice as much Life, but Strikes deal half."
+msgstr ""
+
+#: characters/web/traits/creation/verdant.tres:15
+msgid "Aid Actions that restore Life restore half again."
+msgstr ""
+
 #: battle/elements/air.tres:9
 msgid "Air"
 msgstr ""
 
-#: characters/archetypes/alchemist.tres:15
-msgid "Alchemist"
-msgstr ""
-
 #: interface/pause/tabs/inventory.gd:30
 msgid "All"
+msgstr ""
+
+#: characters/web/principia/regression.tres:20
+msgid "All returns to what it was: harm cleansed and turned back, Life returned, an enemy's gains reverted."
+msgstr ""
+
+#: characters/web/principia/calamity.tres:20
+msgid "All things end: finishing blows, harm to the whole line, power drawn from one's own wounds."
+msgstr ""
+
+#: characters/web/principia/convergence.tres:20
+msgid "All things flow together: stacks drawn together, bursts chained, the party striking as one."
 msgstr ""
 
 #: dialogue/library/banter_rest.tres:21
@@ -377,24 +545,80 @@ msgstr ""
 msgid "Ambient Occlusion"
 msgstr ""
 
-#: actions/library/classes/wizard_amplify.tres:24 actions/library/classes/wizard_amplify.tres:36
-msgid "Amplify"
+#: characters/roster/amora.tres:23
+msgid "Amora"
 msgstr ""
 
-#: characters/passives/companion.tres:10
-msgid "An animal fights at their side and walks beside the party. It takes no turns and is never a target; after every Action or Skill they land on one enemy, it bites that enemy."
+#: characters/roster/amphelise.tres:23
+msgid "Amphelise"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:527
+#: characters/web/traits/change/versatile.tres:15
+msgid "An Action of a different form from the last one deals or gives a quarter more."
+msgstr ""
+
+#: characters/web/traits/perpetuity/patience.tres:15
+msgid "An Action taken after a turn spent Defending deals or gives half again."
+msgstr ""
+
+#: interface/battle/glossary.gd:23
+msgid "An Action taken for as much Essence as it costs Power: its own empowered form, or half again as strong, laying a stack of an affinity."
+msgstr ""
+
+#: characters/web/traits/creation/nurture.tres:15
+msgid "An ally you Aid also regains 1 Power."
+msgstr ""
+
+#: characters/races/wyrm.tres:9
+msgid "An eerie being born of the curiosity of the skies."
+msgstr ""
+
+#: characters/races/revenant.tres:9
+msgid "An eerie being born of the souls of the damned."
+msgstr ""
+
+#: interface/pause/tabs/inventory.gd:522
 msgid "An empty ring slot"
 msgstr ""
 
-#: characters/passives/thornhide.tres:9
-msgid "An enemy that strikes them in melee takes 1 Bramble."
+#: characters/web/traits/bridges/recant.tres:15
+msgid "An enemy Action you strike out lays its stacks on its own user."
 msgstr ""
 
-#: characters/races/human.tres:11
-msgid "An intelligent being of the world, inhabiting it since its origin, able to adapt to any environment."
+#: characters/web/traits/bridges/forfeit.tres:15
+msgid "An enemy Action you strike out or halve costs its user the Power it would have spent, and gives it to you."
+msgstr ""
+
+#: characters/web/traits/creation/thornhide.tres:25
+msgid "An enemy that strikes you in melee takes a light hit."
+msgstr ""
+
+#: characters/web/traits/revocation/deny.tres:15
+msgid "An enemy whose Action you struck out or halved starts its next turn with 1 Power less."
+msgstr ""
+
+#: characters/web/traits/domination/cowing.tres:15
+msgid "An enemy with a lesser share of its Life than yours deals you a quarter less, and takes a quarter more from you."
+msgstr ""
+
+#: characters/web/traits/bridges/long_break.tres:15
+msgid "An enemy you Break stays Broken through one more of its turns."
+msgstr ""
+
+#: characters/roster/danteros.tres:25
+msgid "An exiled daemon champion who answers every wound in kind."
+msgstr ""
+
+#: characters/races/daemon.tres:9
+msgid "An intelligent being born of the shadows of the night."
+msgstr ""
+
+#: characters/races/human.tres:9
+msgid "An intelligent being, inhabiting the world since its origin, able to adapt to any environment."
+msgstr ""
+
+#: characters/roster/ozydias.tres:24
+msgid "An old wyrm who reads the storms, and keeps one in reserve."
 msgstr ""
 
 #: core/graphics.gd:46
@@ -413,16 +637,20 @@ msgstr ""
 msgid "Anisotropic 8x"
 msgstr ""
 
-#: actions/library/archetypes/bard_anthem.tres:17 actions/library/archetypes/bard_anthem.tres:33 characters/archetypes/bard.tres:17
-msgid "Anthem"
+#: interface/pause/tabs/web.gd:173
+msgid "Another form of it is held: %s."
+msgstr ""
+
+#: characters/passives/identity/danteros.tres:18 characters/passives/identity/danteros.tres:9
+msgid "Answer"
+msgstr ""
+
+#: characters/passives/identity/danteros.tres:27
+msgid "Answer in Kind"
 msgstr ""
 
 #: core/graphics.gd:28
 msgid "Antialiasing"
-msgstr ""
-
-#: interface/panels/new_game.tscn:125
-msgid "Any class can follow any archetype."
 msgstr ""
 
 #: interface/saves/save_browser.gd:355
@@ -433,44 +661,44 @@ msgstr ""
 msgid "Apr"
 msgstr ""
 
-#: characters/archetypes/arcanist.tres:15
-msgid "Arcanist"
+#: battle/elements/element_brew.gd:159 characters/web/traits/divergence/arc.tres:14 characters/web/traits/divergence/arc.tres:8
+msgid "Arc"
 msgstr ""
 
-#: interface/panels/new_game.gd:306 interface/panels/new_game.tscn:116
-msgid "Archetype"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:314
-msgid "Archetype Card"
-msgstr ""
-
-#: actions/library/characters/elinor_arogl.tres:17 actions/library/characters/elinor_arogl.tres:32 characters/conditions/marked.tres:12
-msgid "Arogl"
-msgstr ""
-
-#: actions/types/echo.gd:41
+#: actions/types/echo.gd:57
 msgid "As what it repeats"
 msgstr ""
 
-#: characters/archetypes/assassin.tres:16
-msgid "Assassin"
-msgstr ""
-
-#: characters/roster/astraros.tres:14
-msgid "Astraros"
+#: characters/roster/astraros.tres:24
+msgid "Astrarós"
 msgstr ""
 
 #: interface/panels/service.gd:96
 msgid "At Its Highest Tier"
 msgstr ""
 
-#: interface/battle/glossary.gd:32
-msgid "At none, the bearer falls, out of the fight, and is scarred by the blow's attribute."
+#: interface/battle/glossary.gd:34
+msgid "At none, the bearer falls, out of the fight, and takes a Scar on a random attribute. Half of what was lost comes back after the fight."
 msgstr ""
 
 #: interface/panels/party.gd:89
 msgid "At the Tower"
+msgstr ""
+
+#: characters/web/traits/equilibrium/nirs_scales.tres:15
+msgid "At the end of each round, your share of Life and that of the enemy with the most move a tenth toward each other."
+msgstr ""
+
+#: characters/passives/identity/etheldred.tres:9
+msgid "At the start of every fight you bind the enemy with the most Life. Harmful Conditions on the bound enemy lose no level while you stand, and when it falls the Bond passes to the enemy with the most Life."
+msgstr ""
+
+#: interface/panels/new_game.gd:282
+msgid "Attribute"
+msgstr ""
+
+#: interface/panels/new_game.tscn:101
+msgid "Attributes"
 msgstr ""
 
 #: interface/saves/save_browser.gd:27
@@ -481,36 +709,28 @@ msgstr ""
 msgid "Autosave"
 msgstr ""
 
-#: actions/library/archetypes/oracle_avert.tres:19 actions/library/archetypes/oracle_avert.tres:31 characters/archetypes/oracle.tres:17
+#: characters/web/traits/revocation/avert.tres:17 characters/web/traits/revocation/avert.tres:30 characters/web/traits/revocation/avert.tres:36
 msgid "Avert"
 msgstr ""
 
-#: battle/action_runner.gd:395
+#: characters/web/traits/revocation/watch.tres:15
+msgid "Avert may guard an ally instead: the first enemy Action naming them lands at half."
+msgstr ""
+
+#: battle/action_runner.gd:422
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:83 interface/panels/new_game.gd:171 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:599 interface/saves/save_browser.gd:327
+#: core/settings.gd:83 interface/panels/new_game.gd:148 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:578 interface/saves/save_browser.gd:327
 msgid "Back"
-msgstr ""
-
-#: actions/library/classes/rogue_backstab.tres:20 actions/library/classes/rogue_backstab.tres:30
-msgid "Backstab"
-msgstr ""
-
-#: characters/archetypes/barbarian.tres:14
-msgid "Barbarian"
-msgstr ""
-
-#: characters/archetypes/bard.tres:16
-msgid "Bard"
 msgstr ""
 
 #: world/tower/library/fourth.tres:8 world/tower/library/second.tres:8 world/tower/library/third.tres:8
 msgid "Bare stone, waiting to be furnished."
 msgstr ""
 
-#: interface/battle/glossary.gd:32
-msgid "Barriers against blows: each takes three quarters off one blow and is spent by it. Whole again every fight."
+#: interface/battle/glossary.gd:34
+msgid "Barriers against blows: each takes three quarters off one blow and is spent by it. Restored by Defend and Wards, and half of what was lost after the fight."
 msgstr ""
 
 #: core/settings.gd:83
@@ -522,11 +742,11 @@ msgid "Battle: Confirm"
 msgstr ""
 
 #: core/settings.gd:83
-msgid "Battle: Empower"
+msgid "Battle: Defend"
 msgstr ""
 
 #: core/settings.gd:83
-msgid "Battle: End Turn"
+msgid "Battle: Empower"
 msgstr ""
 
 #: core/settings.gd:83
@@ -545,36 +765,40 @@ msgstr ""
 msgid "Battle: Third Entry"
 msgstr ""
 
-#: actions/library/shapes/beast_1.tres:19 actions/library/shapes/beast_1.tres:8
-msgid "Beast Skill I"
+#: characters/web/traits/domination/beast.tres:11 characters/web/traits/domination/beast.tres:26 characters/web/traits/domination/beast.tres:31
+msgid "Beast"
 msgstr ""
 
-#: actions/library/shapes/beast_2.tres:18 actions/library/shapes/beast_2.tres:8
-msgid "Beast Skill II"
+#: characters/web/traits/change/beast_within.tres:18 characters/web/traits/change/beast_within.tres:8
+msgid "Beast Within"
 msgstr ""
 
 #: interface/pause/tabs/journal.gd:36
 msgid "Beaten"
 msgstr ""
 
-#: characters/nightmares/behemoth.tres:22
+#: characters/nightmares/behemoth.tres:25
 msgid "Behemoth"
 msgstr ""
 
-#: characters/roster/belanor.tres:14
-msgid "Belanor"
+#: actions/library/characters/eldryn_bellasco_burns.tres:14
+msgid "Bellásco Burns"
 msgstr ""
 
 #: items/library/beloved_nightsbane.tres:8
 msgid "Beloved Nightsbane"
 msgstr ""
 
-#: actions/library/characters/aeron_berlewyg.tres:34 actions/library/characters/aeron_berlewyg.tres:48
+#: actions/library/characters/aeron_berlewyg.tres:14 actions/library/characters/aeron_berlewyg.tres:27
 msgid "Berlewyg"
 msgstr ""
 
 #: core/graphics.gd:46
 msgid "Bilinear"
+msgstr ""
+
+#: actions/library/characters/etheldred_bind.tres:20
+msgid "Bind"
 msgstr ""
 
 #: actions/library/companions/bite.tres:8 actions/library/nightmares/leviathan_bite.tres:7
@@ -585,24 +809,36 @@ msgstr ""
 msgid "Blaze"
 msgstr ""
 
-#: actions/library/nightmares/husk_bleeding_crunch.tres:17
+#: actions/library/nightmares/husk_bleeding_crunch.tres:18
 msgid "Bleeding Crunch"
+msgstr ""
+
+#: actions/library/characters/etheldred_blight.tres:21
+msgid "Blight"
 msgstr ""
 
 #: battle/elements/blood.tres:9
 msgid "Blood"
 msgstr ""
 
+#: characters/web/traits/equilibrium/blood_magic.tres:14 characters/web/traits/equilibrium/blood_magic.tres:8
+msgid "Blood Magic"
+msgstr ""
+
+#: characters/web/traits/equilibrium/blood_price.tres:14 characters/web/traits/equilibrium/blood_price.tres:8
+msgid "Blood Price"
+msgstr ""
+
+#: characters/web/traits/calamity/bloodied.tres:14 characters/web/traits/calamity/bloodied.tres:8
+msgid "Bloodied"
+msgstr ""
+
 #: core/graphics.gd:28
 msgid "Bloom"
 msgstr ""
 
-#: actions/library/characters/aeron_gwynt.tres:9
-msgid "Blows every harmful stack off every ally and lays them all on the target."
-msgstr ""
-
-#: actions/library/characters/aeron_gwynt.tres:19
-msgid "Blows the last harmful stack off every ally and lays them all on the target."
+#: characters/web/traits/convergence/focus.tres:15
+msgid "Blows deal a quarter more on an enemy an ally struck this round."
 msgstr ""
 
 #: interface/panels/new_game.tscn:81
@@ -613,6 +849,10 @@ msgstr ""
 msgid "Bolt"
 msgstr ""
 
+#: characters/conditions/bond.tres:7
+msgid "Bond"
+msgstr ""
+
 #: world/terrain/scatter/boulders.tres:9
 msgid "Boulder"
 msgstr ""
@@ -621,20 +861,32 @@ msgstr ""
 msgid "Bramble"
 msgstr ""
 
-#: characters/vocations/warrior.tres:20
-msgid "Breaks the line."
+#: characters/web/traits/divergence/branching.tres:14 characters/web/traits/divergence/branching.tres:8
+msgid "Branching"
 msgstr ""
 
-#: characters/roster/bren.tres:13
-msgid "Bren"
+#: actions/library/characters/mitros_breaker.tres:8
+msgid "Breaker"
 msgstr ""
 
-#: characters/races/dreamer.tres:11
-msgid "Bringer of light, an emissary of the Goddess of Darkness sent to vanquish the eternal night and rid the world of the God of Light's nightmares while He slumbers."
+#: actions/library/characters/velyar_briar_cut.tres:14
+msgid "Briar Cut"
+msgstr ""
+
+#: characters/races/dreamer.tres:8
+msgid "Bringer of light, emissary of the Twin Moons, sent to vanquish the Nightmares and rid the world of Arcane Dregs."
 msgstr ""
 
 #: characters/conditions/broken.tres:7
 msgid "Broken"
+msgstr ""
+
+#: characters/web/traits/creation/brood.tres:14 characters/web/traits/creation/brood.tres:8
+msgid "Brood"
+msgstr ""
+
+#: actions/library/summons/brood_bite.tres:7
+msgid "Brood Bite"
 msgstr ""
 
 #: core/graphics.gd:28
@@ -645,20 +897,16 @@ msgstr ""
 msgid "Brute"
 msgstr ""
 
-#: characters/vocations/wizard.tres:20
-msgid "Builds the burst."
-msgstr ""
-
-#: characters/conditions/burdened.tres:7
-msgid "Burdened"
+#: characters/conditions/static.tres:8
+msgid "Built by every Action but a Strike; the next Strike spends it all, laying 1 Bolt for each level."
 msgstr ""
 
 #: characters/conditions/blaze.tres:8
 msgid "Burns 2% of its Life for each level at the start of each of its turns; loses a level at the end of each."
 msgstr ""
 
-#: actions/library/classes/wizard_detonate.tres:9
-msgid "Bursts every element the target carries, one after another."
+#: actions/library/characters/mitros_breaker.tres:9
+msgid "Bursts every element the Harpooned enemy carries, one after another, whatever their counts."
 msgstr ""
 
 #: battle/elements/fire.tres:10
@@ -701,68 +949,100 @@ msgstr ""
 msgid "Bursts into Vampirism on the burster: they heal a share of the damage they deal."
 msgstr ""
 
-#: actions/library/classes/wizard_detonate.tres:20
-msgid "Bursts the element the target carries most of, now, whatever its count."
+#: actions/library/characters/ozydias_skyfall.tres:10
+msgid "Bursts the Bolt on one enemy, whatever its count, half again for every Static spent."
+msgstr ""
+
+#: actions/library/characters/lunarica_undertow.tres:9
+msgid "Bursts the Dark on one enemy, whatever its count; the Night it leaves gains 2 levels."
 msgstr ""
 
 #: interface/panels/service.gd:110
 msgid "Buy: %d Sora"
 msgstr ""
 
-#: actions/library/archetypes/summoner_call.tres:21 actions/library/archetypes/summoner_call.tres:8 characters/archetypes/summoner.tres:18
-msgid "Call"
+#: actions/library/characters/dreamer_caehor.tres:7
+msgid "Caehór"
+msgstr ""
+
+#: actions/library/characters/dorn_cairn.tres:7
+msgid "Cairn"
+msgstr ""
+
+#: characters/web/principia/calamity.tres:18
+msgid "Calamity"
 msgstr ""
 
 #: world/tower/tower.gd:210
 msgid "Call the Lift"
 msgstr ""
 
-#: characters/passives/summon.tres:9
-msgid "Calls a creature to stand as a fifth in the line and to follow the party. It takes its own turns with Actions of its own; its Life and attributes are half its Summoner's, and more with every level; it wears nothing the party gives it. If it falls it is gone until called again."
+#: characters/web/traits/creation/summon.tres:38
+msgid "Calls your creature at half your Life, or, if it stands, it acts at once."
 msgstr ""
 
-#: actions/library/archetypes/summoner_call.tres:27
-msgid "Calls your creature back at half its Life if it is gone; if it stands, it acts at once, out of turn."
+#: characters/web/traits/creation/summon.tres:24
+msgid "Calls your creature at your whole Life, or, if it stands, it acts twice."
 msgstr ""
 
-#: actions/library/archetypes/summoner_call.tres:14
-msgid "Calls your creature back at its whole Life if it is gone; if it stands, it acts twice at once, out of turn."
+#: characters/web/traits/creation/summon.tres:46
+msgid "Calls your creature to stand as a fifth in the line, at half your Life, if it is not standing; if it stands, it acts at once. It takes a turn after yours, using your dependable Action on half your attributes."
 msgstr ""
 
 #: interface/settings/keys.tscn:28
 msgid "Camera Sensitivity"
 msgstr ""
 
-#: actions/library/characters/idris_campwaith.tres:17 actions/library/characters/idris_campwaith.tres:32
-msgid "Campwaith"
+#: interface/pause/tabs/inventory.gd:485 interface/widgets/confirm_box.tscn:75
+msgid "Cancel"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:490 interface/widgets/confirm_box.tscn:75
-msgid "Cancel"
+#: characters/passives/identity/eldryn.tres:8 characters/web/traits/calamity/carrion.tres:14 characters/web/traits/calamity/carrion.tres:8
+msgid "Carrion"
 msgstr ""
 
 #: battle/tactics/caster.tres:7
 msgid "Caster"
 msgstr ""
 
-#: characters/passives/cataclysm.tres:7
-msgid "Cataclysm"
+#: characters/races/celestial.tres:8
+msgid "Celestial"
 msgstr ""
 
-#: actions/library/archetypes/druid_shift.tres:14
-msgid "Changes your shape, either way, restoring a tenth of your Life and taking every stack and every harmful Condition off you."
+#: characters/web/traits/convergence/chain.tres:14 characters/web/traits/convergence/chain.tres:8
+msgid "Chain"
 msgstr ""
 
-#: actions/library/archetypes/druid_shift.tres:27
-msgid "Changes your shape, either way, restoring a tenth of your Life."
+#: characters/web/traits/divergence/chance.tres:14 characters/web/traits/divergence/chance.tres:8
+msgid "Chance"
 msgstr ""
 
-#: actions/library/archetypes/knight_charge.tres:12 actions/library/archetypes/knight_charge.tres:23 actions/types/ability.gd:380 characters/archetypes/knight.tres:17
+#: characters/web/principia/change.tres:18
+msgid "Change"
+msgstr ""
+
+#: characters/web/traits/change/shift.tres:22
+msgid "Changes into your beast shape, or back."
+msgstr ""
+
+#: characters/web/traits/change/shift.tres:29
+msgid "Changes into your beast shape, or back. Shifted, your Strikes scale with Strength, your barriers take half again off a blow, and you cannot use Items."
+msgstr ""
+
+#: characters/web/traits/change/molt.tres:15
+msgid "Changing shape throws off every harmful stack."
+msgstr ""
+
+#: actions/types/ability.gd:537
 msgid "Charge"
 msgstr ""
 
-#: actions/library/nightmares/wraith_chill.tres:17
+#: actions/library/nightmares/wraith_chill.tres:18
 msgid "Chill"
+msgstr ""
+
+#: actions/library/characters/neserettia_choir_of_winds.tres:14
+msgid "Choir of Winds"
 msgstr ""
 
 #: core/settings.gd:83
@@ -773,7 +1053,7 @@ msgstr ""
 msgid "Choose a slot: an empty one, or a ring to swap it with."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:377
+#: interface/pause/tabs/inventory.gd:372
 msgid "Choose an item on the left"
 msgstr ""
 
@@ -781,35 +1061,23 @@ msgstr ""
 msgid "Circle"
 msgstr ""
 
-#: interface/panels/new_game.gd:302 interface/panels/new_game.tscn:96
-msgid "Class"
+#: characters/web/traits/regression/cleansing.tres:14 characters/web/traits/regression/cleansing.tres:8
+msgid "Cleansing"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:308
-msgid "Class Card"
+#: actions/library/characters/danteros_cleft.tres:7
+msgid "Cleft"
 msgstr ""
 
-#: actions/library/classes/warrior_cleave.tres:13 actions/library/classes/warrior_cleave.tres:22
-msgid "Cleave"
+#: actions/library/characters/nyrun_coil.tres:13
+msgid "Coil"
 msgstr ""
 
-#: characters/vocations/cleric.tres:19
-msgid "Cleric"
+#: characters/conditions/coiled.tres:7
+msgid "Coiled"
 msgstr ""
 
-#: actions/library/stand_ins/cleric_1.tres:11 actions/library/stand_ins/cleric_1.tres:21
-msgid "Cleric Action I"
-msgstr ""
-
-#: actions/library/stand_ins/cleric_2.tres:23 actions/library/stand_ins/cleric_2.tres:34
-msgid "Cleric Action II"
-msgstr ""
-
-#: actions/library/stand_ins/cleric_3.tres:12 actions/library/stand_ins/cleric_3.tres:24
-msgid "Cleric Action III"
-msgstr ""
-
-#: characters/races/colossus.tres:10
+#: characters/races/colossus.tres:8
 msgid "Colossus"
 msgstr ""
 
@@ -817,12 +1085,16 @@ msgstr ""
 msgid "Colour Vision"
 msgstr ""
 
-#: characters/passives/companion.tres:9
-msgid "Companion"
+#: characters/web/traits/perpetuity/unending.tres:15
+msgid "Conditions you lay lose a level only every other turn."
 msgstr ""
 
 #: characters/conditions/confluence.tres:7
 msgid "Confluence"
+msgstr ""
+
+#: actions/library/characters/astraros_constellation.tres:7
+msgid "Constellation"
 msgstr ""
 
 #: interface/pause/tabs/inventory.gd:30
@@ -837,6 +1109,14 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
+#: characters/web/traits/convergence/converge.tres:14 characters/web/traits/convergence/converge.tres:8
+msgid "Converge"
+msgstr ""
+
+#: characters/web/principia/convergence.tres:18
+msgid "Convergence"
+msgstr ""
+
 #: interface/settings/access.tscn:63
 msgid "Correction Strength"
 msgstr ""
@@ -845,20 +1125,52 @@ msgstr ""
 msgid "Corrects the whole screen, so colours a kind of colour blindness runs together stay apart."
 msgstr ""
 
+#: actions/library/characters/aeron_corwynt.tres:14 actions/library/characters/aeron_corwynt.tres:27
+msgid "Corwynt"
+msgstr ""
+
 #: core/scene_manager.gd:11
 msgid "Could not load %s (%s). The Output panel says why."
+msgstr ""
+
+#: characters/web/traits/equilibrium/counterweight.tres:14 characters/web/traits/equilibrium/counterweight.tres:8
+msgid "Counterweight"
+msgstr ""
+
+#: characters/web/traits/domination/cowing.tres:14 characters/web/traits/domination/cowing.tres:8
+msgid "Cowing"
+msgstr ""
+
+#: characters/web/principia/creation.tres:18
+msgid "Creation"
+msgstr ""
+
+#: characters/summons/familiar.tres:7
+msgid "Creature"
+msgstr ""
+
+#: characters/web/traits/divergence/dice_of_ouros.tres:15
+msgid "Criticals deal triple, but every other blow deals three quarters."
 msgstr ""
 
 #: core/settings.gd:50
 msgid "Cross"
 msgstr ""
 
+#: actions/library/characters/eldryn_crow.tres:13 characters/conditions/crow.tres:7
+msgid "Crow"
+msgstr ""
+
 #: actions/library/nightmares/behemoth_crush.tres:7
 msgid "Crush"
 msgstr ""
 
-#: actions/library/archetypes/warlock_curse.tres:19 actions/library/archetypes/warlock_curse.tres:31 characters/archetypes/warlock.tres:16
-msgid "Curse"
+#: actions/library/characters/nyrun_crushing_tide.tres:8
+msgid "Crushing Tide"
+msgstr ""
+
+#: actions/library/characters/melodia_current.tres:7
+msgid "Current"
 msgstr ""
 
 #: core/graphics.gd:24
@@ -869,7 +1181,7 @@ msgstr ""
 msgid "Cypress"
 msgstr ""
 
-#: actions/library/characters/gwendolyn_cysgodion.tres:17 actions/library/characters/gwendolyn_cysgodion.tres:7
+#: actions/library/characters/gwendolyn_cysgodion.tres:18 actions/library/characters/gwendolyn_cysgodion.tres:7
 msgid "Cysgodion"
 msgstr ""
 
@@ -881,12 +1193,16 @@ msgstr ""
 msgid "DOWN"
 msgstr ""
 
-#: characters/races/daemon.tres:10
+#: characters/races/daemon.tres:8
 msgid "Daemon"
 msgstr ""
 
-#: characters/roster/danteros.tres:14
-msgid "Danteros"
+#: characters/conditions/dance.tres:7
+msgid "Dance"
+msgstr ""
+
+#: characters/roster/danteros.tres:24
+msgid "Danterós"
 msgstr ""
 
 #: battle/elements/dark.tres:9
@@ -909,112 +1225,124 @@ msgstr ""
 msgid "Deals 5% less damage for each level; loses a level at the end of each of its turns."
 msgstr ""
 
-#: characters/passives/malice.tres:8
-msgid "Deals a quarter more damage to an enemy wearing any harmful Condition."
-msgstr ""
-
-#: actions/types/ability.gd:204
+#: actions/types/ability.gd:284
 msgid "Deals {bonus}% more for every {spent} stack on the target, spending them all."
 msgstr ""
 
-#: actions/library/classes/wizard_amplify.tres:31
-msgid "Deals {damage} damage plus {driver} and adds 1 stack to every element the target carries; on a target carrying none, lays {laid}."
+#: actions/library/characters/amora_sour_cut.tres:15 actions/library/characters/etheldred_wither.tres:15 actions/library/characters/nyrun_fang.tres:15 actions/library/characters/sharona_glimmer.tres:20 actions/library/characters/sharona_glimmer.tres:31 actions/library/characters/velyar_briar_cut.tres:15
+msgid "Deals {damage} damage plus {driver} and lays {laid}."
 msgstr ""
 
-#: actions/library/classes/wizard_amplify.tres:19
-msgid "Deals {damage} damage plus {driver} and adds 2 stacks to every element the target carries; on a target carrying none, lays {laid}."
+#: actions/library/characters/aeron_toriad.tres:25
+msgid "Deals {damage} damage plus {driver} and lays {laid}. If the enemy's intent names an ally, it names you instead."
 msgstr ""
 
-#: actions/library/characters/gwendolyn_llewyrch.tres:24
-msgid "Deals {damage} damage plus {driver} and lays 1 stack of whichever element was laid last this turn."
+#: actions/library/characters/ur_haymaker.tres:8
+msgid "Deals {damage} damage plus {driver} and wears 2 poise."
 msgstr ""
 
-#: actions/library/characters/gwendolyn_llewyrch.tres:12
-msgid "Deals {damage} damage plus {driver} and lays 2 stacks of whichever element was laid last this turn."
+#: actions/library/characters/gwendolyn_llewyrch.tres:19
+msgid "Deals {damage} damage plus {driver} as Light, and lays 1 of whichever element was laid last this round."
 msgstr ""
 
-#: actions/library/characters/aeron_toriad.tres:36
-msgid "Deals {damage} damage plus {driver} and lays {laid}. The target's intents that name an ally name you instead."
+#: actions/library/characters/gwendolyn_llewyrch.tres:8
+msgid "Deals {damage} damage plus {driver} as Light, and lays 2 of whichever element was laid last this round."
 msgstr ""
 
-#: actions/library/characters/aeron_toriad.tres:26
-msgid "Deals {damage} damage plus {driver} and lays {laid}. The target's intents that name an ally name you instead. You gain Ether 2."
+#: actions/library/characters/lunarica_moonsliver.tres:15 actions/library/characters/melodia_ripple.tres:15 actions/library/characters/qinoa_glint.tres:15
+msgid "Deals {damage} damage plus {driver} from afar and lays {laid}."
 msgstr ""
 
-#: actions/library/classes/rogue_backstab.tres:15
-msgid "Deals {damage} damage plus {driver} and lays {laid}: a critical hit when none of the target's intents names you."
+#: actions/library/characters/neserettia_shrill_note.tres:8 actions/library/characters/ozydias_spark.tres:8
+msgid "Deals {damage} damage plus {driver} from afar."
 msgstr ""
 
-#: actions/library/characters/aeron_berlewyg.tres:29 actions/library/characters/aeron_berlewyg.tres:43
-msgid "Deals {damage} damage plus {driver} to every enemy and lays {laid}. Deals half again more for every enemy intent that names you."
+#: actions/library/characters/mitros_riptide.tres:16
+msgid "Deals {damage} damage plus {driver} to the Harpooned enemy and lays {laid}."
 msgstr ""
 
-#: actions/library/characters/idris_campwaith.tres:26
-msgid "Deals {damage} damage plus {driver} to every enemy and restores 4 Life plus {driver} to every ally, half again more for every Stanza you hold, which are all spent."
+#: actions/library/characters/amphelise_reaping.tres:15 actions/library/characters/dorn_rockslide.tres:15
+msgid "Deals {damage} damage plus {driver} to the enemy and to those beside it, laying {laid} on each."
 msgstr ""
 
-#: actions/library/characters/idris_campwaith.tres:10
-msgid "Deals {damage} damage plus {driver} to every enemy and restores 4 Life plus {driver} to every ally, half again more for every Stanza you hold, which you keep."
+#: actions/library/characters/astraros_supernova.tres:8
+msgid "Deals {damage} damage plus {driver}, a sure critical hit."
 msgstr ""
 
-#: actions/library/archetypes/knight_charge.tres:9
-msgid "Deals {damage} damage plus {driver} to every enemy."
+#: actions/library/characters/dreamer_starfall.tres:8
+msgid "Deals {damage} damage plus {driver}, and half as much to the enemies beside it."
 msgstr ""
 
-#: actions/library/classes/warrior_cleave.tres:9
-msgid "Deals {damage} damage plus {driver} to the target and to the enemies standing beside it."
+#: actions/library/characters/danteros_toll.tres:8
+msgid "Deals {damage} damage plus {driver}, half again for every blow you took since your last turn."
 msgstr ""
 
-#: actions/library/archetypes/knight_charge.tres:19 actions/library/classes/warrior_cleave.tres:18
-msgid "Deals {damage} damage plus {driver}, and half as much to the enemies standing beside the target."
+#: actions/library/characters/amphelise_grave_edge.tres:8
+msgid "Deals {damage} damage plus {driver}, half again while you are under half your Life."
 msgstr ""
 
-#: actions/library/classes/rogue_exploit.tres:21
-msgid "Deals {damage} damage plus {driver}, and {bonus}% more for every stack the target carries, spending them all."
+#: actions/library/characters/astraros_constellation.tres:8
+msgid "Deals {damage} damage plus {driver}, once for every enemy standing."
 msgstr ""
 
-#: actions/library/classes/rogue_exploit.tres:9
-msgid "Deals {damage} damage plus {driver}, and {bonus}% more for every stack the target carries, which stay."
+#: actions/library/characters/nyrun_crushing_tide.tres:9
+msgid "Deals {damage} damage plus {driver}, once for every stack it carries and at least once; twice as many times on a Coiled enemy."
 msgstr ""
 
-#: actions/library/archetypes/duelist_en_garde.tres:13 actions/library/archetypes/duelist_en_garde.tres:26
-msgid "Deals {damage} damage plus {driver}, half again more for every enemy intent that names you."
+#: actions/library/characters/danteros_requital.tres:8
+msgid "Deals {damage} damage plus {driver}, past its Guard; double if it struck you this round."
 msgstr ""
 
-#: actions/library/archetypes/monk_open_palm.tres:39
-msgid "Deals {damage} damage plus {driver}, ignoring Guard, and leaves Fracture 1."
+#: actions/library/characters/velyar_heartwood_thrust.tres:8
+msgid "Deals {damage} damage plus {driver}, past its Guard; double if you parried a blow since your last turn."
 msgstr ""
 
-#: actions/library/archetypes/monk_open_palm.tres:25
-msgid "Deals {damage} damage plus {driver}, ignoring Guard, and leaves Fracture 2."
+#: actions/library/characters/nyrun_open_palm.tres:8
+msgid "Deals {damage} damage plus {driver}, past the enemy's Guard."
 msgstr ""
 
-#: actions/library/classes/warrior_sunder.tres:21
-msgid "Deals {damage} damage plus {driver}, ignoring Guard, and wears 1 poise. If that Breaks the target, the Power this cost comes back."
+#: actions/library/characters/illyas_finale.tres:9
+msgid "Deals {damage} damage plus {driver}, past the enemy's Guard. The Dance ends."
 msgstr ""
 
-#: actions/library/classes/warrior_sunder.tres:9
-msgid "Deals {damage} damage plus {driver}, ignoring Guard, and wears 2 poise. If that Breaks the target, the Power this cost comes back."
+#: actions/library/characters/amora_grand_heist.tres:15
+msgid "Deals {damage} damage plus {driver}, takes every boon it wears, and leaves it Fracture 2."
 msgstr ""
 
-#: actions/library/characters/elinor_helfa.tres:16
-msgid "Deals {damage} damage plus {driver}, twice as much to a target under half its Life. If the target falls, your next Action this turn costs no Power, and the Mark leaps to the enemy with the least Life."
+#: actions/library/characters/astraros_shard.tres:8 actions/library/characters/illyas_twin_cut.tres:8 actions/library/characters/ur_one_two.tres:8
+msgid "Deals {damage} damage plus {driver}, twice."
 msgstr ""
 
-#: actions/types/ability.gd:201
+#: actions/library/characters/danteros_cleft.tres:8 actions/library/characters/eldryn_talon.tres:8 actions/library/characters/illyas_feint_step.tres:8 actions/library/characters/mitros_harpoon.tres:8 actions/library/characters/ur_knuckle.tres:8 actions/library/summons/brood_bite.tres:9
 msgid "Deals {damage} damage plus {driver}."
 msgstr ""
 
-#: actions/library/characters/elinor_helfa.tres:28
-msgid "Deals {damage} damage plus {driver}. If the target falls, your next Action this turn costs no Power, and the Mark leaps to the enemy with the least Life."
+#: actions/library/characters/dreamer_caehor.tres:8
+msgid "Deals {damage} damage plus {driver}. If it puts the enemy down, your Identity Passive pays out twice."
 msgstr ""
 
-#: actions/library/classes/rogue_backstab.tres:26
-msgid "Deals {damage} damage plus {driver}: a critical hit when none of the target's intents names you."
+#: actions/library/characters/aeron_toriad.tres:37
+msgid "Deals {damage} damage plus {driver}. If the enemy's intent names an ally, it names you instead."
 msgstr ""
 
-#: actions/types/ability.gd:202
+#: actions/library/characters/amora_pinch.tres:8
+msgid "Deals {damage} damage plus {driver}; a critical hit if none of its intents names you."
+msgstr ""
+
+#: actions/library/characters/velyar_lunge.tres:8
+msgid "Deals {damage} damage plus {driver}; double if its intent names you."
+msgstr ""
+
+#: actions/library/characters/amphelise_last_rites.tres:8
+msgid "Deals {damage} damage plus {driver}; double on an enemy under a quarter of its Life."
+msgstr ""
+
+#: actions/types/ability.gd:282
 msgid "Deals {damage} damage."
+msgstr ""
+
+#: characters/web/traits/calamity/death_wish.tres:15 characters/web/traits/calamity/death_wish.tres:8
+msgid "Death Wish"
 msgstr ""
 
 #: interface/saves/save_browser.gd:27
@@ -1023,6 +1351,10 @@ msgstr ""
 
 #: interface/screens/result.gd:66
 msgid "Defeat"
+msgstr ""
+
+#: actions/library/defend.tres:7 interface/battle/hud.gd:442
+msgid "Defend"
 msgstr ""
 
 #: interface/saves/save_browser.gd:326 interface/saves/save_browser.gd:384 interface/saves/save_browser.gd:388
@@ -1037,19 +1369,31 @@ msgstr ""
 msgid "Delete this whole journey?"
 msgstr ""
 
-#: actions/library/classes/wizard_detonate.tres:11 actions/library/classes/wizard_detonate.tres:22
-msgid "Detonate"
+#: characters/web/traits/revocation/deny.tres:14 characters/web/traits/revocation/deny.tres:8
+msgid "Deny"
+msgstr ""
+
+#: characters/web/traits/calamity/despoil.tres:14 characters/web/traits/calamity/despoil.tres:8
+msgid "Despoil"
 msgstr ""
 
 #: core/settings.gd:33
 msgid "Deuteranopia (green-weak)"
 msgstr ""
 
-#: characters/attributes.gd:10 interface/battle/glossary.gd:41
+#: characters/passives/identity/aeron.tres:7
+msgid "Dewrder"
+msgstr ""
+
+#: characters/attributes.gd:10 interface/battle/glossary.gd:44
 msgid "Dexterity"
 msgstr ""
 
-#: interface/panels/new_game.tscn:147 interface/pause/tabs/journal.gd:35
+#: characters/web/traits/divergence/dice_of_ouros.tres:14 characters/web/traits/divergence/dice_of_ouros.tres:8
+msgid "Dice of Ouros"
+msgstr ""
+
+#: interface/panels/new_game.tscn:124 interface/pause/tabs/journal.gd:35
 msgid "Difficulty"
 msgstr ""
 
@@ -1057,12 +1401,24 @@ msgstr ""
 msgid "Distance"
 msgstr ""
 
-#: characters/roster/dorn.tres:13
+#: characters/web/principia/divergence.tres:18
+msgid "Divergence"
+msgstr ""
+
+#: characters/web/principia/domination.tres:18
+msgid "Domination"
+msgstr ""
+
+#: actions/library/characters/etheldred_doom.tres:8
+msgid "Doom"
+msgstr ""
+
+#: characters/roster/dorn.tres:23
 msgid "Dorn"
 msgstr ""
 
-#: characters/races/drake.tres:10
-msgid "Drake"
+#: characters/races/dragon.tres:8
+msgid "Dragon"
 msgstr ""
 
 #: core/graphics.gd:28
@@ -1073,48 +1429,44 @@ msgstr ""
 msgid "Drawn"
 msgstr ""
 
-#: characters/races/dreamer.tres:10
+#: characters/web/traits/convergence/gather.tres:22
+msgid "Draws every stack every enemy carries onto one enemy, bursting whatever reaches four."
+msgstr ""
+
+#: characters/web/traits/convergence/gather.tres:15
+msgid "Draws every stack every other enemy carries onto this one, bursting whatever reaches four."
+msgstr ""
+
+#: characters/races/dreamer.tres:7
 msgid "Dreamer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:462
+#: interface/pause/tabs/inventory.gd:457
 msgid "Drink"
 msgstr ""
 
-#: interface/battle/glossary.gd:41
-msgid "Drives the blows it is named in, adds to Guard, and decides who acts first."
+#: interface/pause/tabs/inventory.gd:572
+msgid "Drink the Tonic"
 msgstr ""
 
-#: interface/battle/glossary.gd:41
-msgid "Drives the blows it is named in, and adds to Life."
-msgstr ""
-
-#: interface/battle/glossary.gd:41
-msgid "Drives what it is named in, and adds to Essence."
-msgstr ""
-
-#: interface/battle/glossary.gd:41
-msgid "Drives what it is named in, and adds to Power."
-msgstr ""
-
-#: characters/archetypes/druid.tres:16
-msgid "Druid"
-msgstr ""
-
-#: actions/library/characters/gwendolyn_drych.tres:18 actions/library/characters/gwendolyn_drych.tres:29
+#: actions/library/characters/gwendolyn_drych.tres:18 actions/library/characters/gwendolyn_drych.tres:31
 msgid "Drych"
-msgstr ""
-
-#: characters/archetypes/duelist.tres:16
-msgid "Duelist"
 msgstr ""
 
 #: core/save_data.gd:33
 msgid "Dusk"
 msgstr ""
 
-#: characters/entity.gd:766
+#: characters/entity.gd:1192
 msgid "ENDURES"
+msgstr ""
+
+#: characters/web/traits/convergence/chain.tres:15
+msgid "Each burst after the first in one Action deals double the one before, not half again."
+msgstr ""
+
+#: characters/passives/identity/ozydias.tres:10
+msgid "Each of your Actions but a Strike builds 1 Static, up to 3. A Strike spends it all, laying 1 Bolt for each."
 msgstr ""
 
 #: items/library/eagle_talisman.tres:8
@@ -1125,51 +1477,79 @@ msgstr ""
 msgid "Earth"
 msgstr ""
 
-#: characters/roster/eldryn.tres:13
+#: actions/library/characters/ur_earthfall.tres:14
+msgid "Earthfall"
+msgstr ""
+
+#: characters/web/traits/perpetuity/echoing_soul.tres:15 characters/web/traits/perpetuity/echoing_soul.tres:8
+msgid "Echoing Soul"
+msgstr ""
+
+#: actions/library/characters/lunarica_eclipse.tres:19 actions/library/characters/lunarica_eclipse.tres:30
+msgid "Eclipse"
+msgstr ""
+
+#: characters/roster/eldryn.tres:23
 msgid "Eldryn"
 msgstr ""
 
-#: characters/roster/elinor.tres:18
-msgid "Elinor"
+#: characters/web/traits/convergence/maelstrom.tres:15
+msgid "Elements you lay add one stack to every element the target already carries, but lay nothing on a target carrying none."
 msgstr ""
 
-#: characters/roster/elinor.tres:20
-msgid "Elinor is a bounty huntress with a pet lioness who grew together with her. She knows not much of the outgoings of the world, hunting nightmares, outlaws and calamities under the night ever since she found silver to be gained out of doing so. She comes in the Dreamer path first as someone who could get them information on the forest beast, and then as someone who aids the party in subjugating it."
+#: characters/web/traits/convergence/pressure.tres:15
+msgid "Elements you lay burst at 3 stacks, not 4."
 msgstr ""
 
 #: items/library/elk_signet.tres:8
 msgid "Elk Signet"
 msgstr ""
 
-#: interface/battle/hud.gd:406
+#: actions/library/characters/illyas_ember_wheel.tres:14
+msgid "Ember Wheel"
+msgstr ""
+
+#: interface/battle/hud.gd:439
 msgid "Empower"
 msgstr ""
 
-#: interface/battle/glossary.gd:23 interface/battle/hud.gd:406 interface/battle/hud.gd:486
+#: interface/battle/glossary.gd:23 interface/battle/hud.gd:439 interface/battle/hud.gd:533
 msgid "Empowered"
 msgstr ""
 
-#: interface/battle/hud.gd:424
+#: characters/web/traits/perpetuity/refrain.tres:15
+msgid "Empowered Actions happen again at the start of your next turn, at half, for nothing."
+msgstr ""
+
+#: interface/battle/hud.gd:459
 msgid "Empty"
 msgstr ""
 
-#: actions/library/archetypes/duelist_en_garde.tres:21 actions/library/archetypes/duelist_en_garde.tres:8 characters/archetypes/duelist.tres:17
+#: actions/library/characters/velyar_en_garde.tres:13 characters/conditions/en_garde.tres:17
 msgid "En Garde"
 msgstr ""
 
-#: characters/archetypes/enchanter.tres:16
-msgid "Enchanter"
+#: characters/web/traits/perpetuity/encore.tres:16 characters/web/traits/perpetuity/encore.tres:21
+msgid "Encore"
 msgstr ""
 
-#: interface/battle/hud.gd:409
-msgid "End Turn"
+#: characters/web/traits/calamity/terror.tres:15
+msgid "Enemies wearing any harmful Condition take a quarter more from you."
+msgstr ""
+
+#: characters/web/traits/domination/tyrant.tres:15
+msgid "Enemies with a lesser share of their Life can never name you in their intents; enemies with a greater share deal you half again."
 msgstr ""
 
 #: characters/conditions/entanglement.tres:7
 msgid "Entanglement"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
+#: characters/web/principia/equilibrium.tres:18
+msgid "Equilibrium"
+msgstr ""
+
+#: characters/vitals.gd:17 interface/battle/glossary.gd:34 interface/widgets/character_profile.gd:34
 msgid "Essence"
 msgstr ""
 
@@ -1177,63 +1557,143 @@ msgstr ""
 msgid "Essence Potion"
 msgstr ""
 
+#: characters/roster/etheldred.tres:23
+msgid "Etheldred"
+msgstr ""
+
 #: characters/conditions/ether.tres:7
 msgid "Ether"
 msgstr ""
 
-#: actions/action.gd:86
+#: characters/web/traits/change/ever_changing.tres:15 characters/web/traits/change/ever_changing.tres:8
+msgid "Ever-Changing"
+msgstr ""
+
+#: characters/web/traits/change/ever_changing.tres:16
+msgid "Every Action deals or gives half again, but no Action can be used two turns running."
+msgstr ""
+
+#: characters/web/traits/perpetuity/echoing_soul.tres:16
+msgid "Every Action happens again at the start of your next turn at half, but you always act last in the round."
+msgstr ""
+
+#: characters/passives/identity/illyas.tres:9
+msgid "Every Strike you land adds a step to the Dance, up to 3, and each step makes your Strikes deal a quarter more. A turn without a Strike ends the Dance."
+msgstr ""
+
+#: actions/action.gd:114
 msgid "Every ally"
 msgstr ""
 
-#: actions/library/archetypes/bard_anthem.tres:31
-msgid "Every ally gains Confluence 1: their next Action costs 1 Power less."
-msgstr ""
-
-#: actions/library/archetypes/bard_anthem.tres:15 actions/library/archetypes/enchanter_imbue.tres:25
-msgid "Every ally gains Confluence 2: their next Action costs 2 Power less."
+#: actions/library/characters/dorn_mountains_shelter.tres:8
+msgid "Every ally gains 2 Guard."
 msgstr ""
 
 #: actions/library/items/moon_glow.tres:15
 msgid "Every ally gains Dawn 2."
 msgstr ""
 
-#: actions/library/characters/idris_penillion.tres:23
-msgid "Every ally is Inspired through their next turn and loses one stack of the last harmful element on them. You gain a Stanza."
+#: actions/library/characters/neserettia_choir_of_winds.tres:15
+msgid "Every ally gains Ether 1."
 msgstr ""
 
-#: actions/library/characters/idris_penillion.tres:34
-msgid "Every ally is Inspired through their next turn. You gain a Stanza."
+#: actions/library/characters/aeron_gwynt.tres:8
+msgid "Every ally loses the last harmful stack laid on them, and every stack taken is laid on one enemy."
 msgstr ""
 
-#: characters/conditions/inspired.tres:19
-msgid "Every attribute 1 higher."
+#: actions/library/characters/aeron_gwynt.tres:21
+msgid "Every ally loses the last harmful stack laid on them."
+msgstr ""
+
+#: characters/passives/identity/melodia.tres:9
+msgid "Every ally you Aid gains Confluence 1."
+msgstr ""
+
+#: actions/library/characters/aeron_corwynt.tres:28
+msgid "Every ally's harmful stacks pass to you, and every burst they set off lands on the enemies instead, split evenly."
+msgstr ""
+
+#: actions/library/characters/aeron_corwynt.tres:15
+msgid "Every ally's harmful stacks pass to you, and every burst they set off lands on the enemies instead, split evenly. Every enemy gains {laid}."
+msgstr ""
+
+#: characters/conditions/inspired.tres:16
+msgid "Every attribute 1 higher, until the bearer's next turn ends."
+msgstr ""
+
+#: characters/web/traits/equilibrium/counterweight.tres:15
+msgid "Every barrier you lose to a blow costs the striker one of its own."
 msgstr ""
 
 #: characters/passives/might_ring.tres:8
 msgid "Every blow deals 1 more damage a tier."
 msgstr ""
 
-#: actions/action.gd:82
+#: characters/web/traits/convergence/wellspring.tres:15
+msgid "Every burst you set off restores 1 Power."
+msgstr ""
+
+#: characters/passives/identity/astraros.tres:8
+msgid "Every critical hit you land gives back 1 Power."
+msgstr ""
+
+#: characters/passives/identity/amora.tres:8
+msgid "Every critical hit you land takes one boon the target wears onto you."
+msgstr ""
+
+#: actions/action.gd:110
 msgid "Every enemy"
 msgstr ""
 
-#: actions/library/characters/idris_galar.tres:46
-msgid "Every enemy gains Entanglement 2 and is Burdened: its next Action costs a Power more. You gain a Stanza."
+#: characters/web/traits/revocation/verdict.tres:16
+msgid "Every enemy Action you strike out or halve wears 2 poise from its user, but you can no longer use Aid Actions."
 msgstr ""
 
-#: actions/library/characters/idris_galar.tres:29
-msgid "Every enemy gains Entanglement 4 and is Burdened: its next Action costs a Power more. You gain a Stanza."
+#: actions/library/characters/qinoa_haze.tres:15
+msgid "Every enemy gains Miasma 2."
 msgstr ""
 
 #: actions/library/items/grenade_blast.tres:18
 msgid "Every enemy is caught in the blast and set alight."
 msgstr ""
 
+#: characters/web/traits/calamity/carrion.tres:15
+msgid "Every enemy that falls restores 1 Power to you."
+msgstr ""
+
+#: actions/library/characters/qinoa_mutiny.tres:14
+msgid "Every enemy's next Action aimed at one of yours lands on the enemy beside it instead."
+msgstr ""
+
+#: characters/web/principia/equilibrium.tres:20
+msgid "Every gain is paid for: trades between one's own pools, and evening the scales with the enemy."
+msgstr ""
+
+#: actions/library/characters/etheldred_doom.tres:9
+msgid "Every harmful Condition the bound enemy wears gains 2 levels."
+msgstr ""
+
 #: interface/saves/save_browser.gd:387
 msgid "Every one of its saves is lost."
 msgstr ""
 
-#: battle/intent.gd:86
+#: actions/library/characters/gwendolyn_adlewyrch.tres:8
+msgid "Every other enemy takes a copy of the stacks this enemy carries, and of its harmful Conditions."
+msgstr ""
+
+#: actions/library/characters/gwendolyn_adlewyrch.tres:20
+msgid "Every other enemy takes a copy of the stacks this enemy carries."
+msgstr ""
+
+#: interface/panels/new_game.gd:260
+msgid "Every point is spread"
+msgstr ""
+
+#: characters/conditions/dance.tres:8
+msgid "Every step makes the bearer's Strikes deal a quarter more; a turn without a Strike ends it."
+msgstr ""
+
+#: battle/intent.gd:109
 msgid "Everyone"
 msgstr ""
 
@@ -1241,28 +1701,28 @@ msgstr ""
 msgid "Everyone rests and mends."
 msgstr ""
 
-#: actions/library/archetypes/assassin_eviscerate.tres:19 actions/library/archetypes/assassin_eviscerate.tres:30 characters/archetypes/assassin.tres:17
-msgid "Eviscerate"
+#: characters/web/traits/equilibrium/exchange.tres:14 characters/web/traits/equilibrium/exchange.tres:8
+msgid "Exchange"
+msgstr ""
+
+#: characters/web/traits/calamity/executioner.tres:14 characters/web/traits/calamity/executioner.tres:8
+msgid "Executioner"
 msgstr ""
 
 #: interface/screens/title.gd:386
 msgid "Exit"
 msgstr ""
 
-#: actions/library/archetypes/exorcist_exorcise.tres:19 actions/library/archetypes/exorcist_exorcise.tres:8 characters/archetypes/exorcist.tres:17
-msgid "Exorcise"
-msgstr ""
-
-#: characters/archetypes/exorcist.tres:16
-msgid "Exorcist"
+#: characters/web/traits/bridges/exoskeleton.tres:14 characters/web/traits/bridges/exoskeleton.tres:8
+msgid "Exoskeleton"
 msgstr ""
 
 #: interface/screens/result.tscn:109
 msgid "Experience"
 msgstr ""
 
-#: actions/library/classes/rogue_exploit.tres:14 actions/library/classes/rogue_exploit.tres:25
-msgid "Exploit"
+#: characters/entity.gd:1197
+msgid "FIGHTS ON"
 msgstr ""
 
 #: core/graphics.gd:46
@@ -1273,7 +1733,7 @@ msgstr ""
 msgid "FXAA"
 msgstr ""
 
-#: characters/races/faerie.tres:10
+#: characters/races/faerie.tres:8
 msgid "Faerie"
 msgstr ""
 
@@ -1281,12 +1741,24 @@ msgstr ""
 msgid "Fallen Wood"
 msgstr ""
 
-#: characters/summons/familiar.tres:10
-msgid "Familiar"
+#: actions/library/characters/nyrun_fang.tres:14
+msgid "Fang"
 msgstr ""
 
 #: interface/saves/save_browser.gd:27
 msgid "Feb"
+msgstr ""
+
+#: actions/library/characters/illyas_feint_step.tres:7
+msgid "Feint Step"
+msgstr ""
+
+#: characters/web/traits/change/feral.tres:14 characters/web/traits/change/feral.tres:8
+msgid "Feral"
+msgstr ""
+
+#: actions/library/characters/illyas_finale.tres:8
+msgid "Finale"
 msgstr ""
 
 #: battle/elements/fire.tres:9
@@ -1301,12 +1773,32 @@ msgstr ""
 msgid "Floor %d"
 msgstr ""
 
+#: characters/passives/identity/melodia.tres:8
+msgid "Flowing"
+msgstr ""
+
+#: characters/web/traits/convergence/focus.tres:14 characters/web/traits/convergence/focus.tres:8
+msgid "Focus"
+msgstr ""
+
 #: core/graphics.gd:28
 msgid "Fog"
 msgstr ""
 
-#: characters/passives/foresight.tres:7
+#: interface/battle/hud.gd:352
+msgid "Follow-Up"
+msgstr ""
+
+#: characters/web/traits/revocation/foresight.tres:14 characters/web/traits/revocation/foresight.tres:8
 msgid "Foresight"
+msgstr ""
+
+#: actions/types/ability.gd:938 actions/types/ability.gd:939 characters/web/traits/bridges/forfeit.tres:14 characters/web/traits/bridges/forfeit.tres:8
+msgid "Forfeit"
+msgstr ""
+
+#: characters/web/traits/revocation/fortress.tres:14 characters/web/traits/revocation/fortress.tres:8
+msgid "Fortress"
 msgstr ""
 
 #: interface/pause/tabs/journal.gd:37
@@ -1329,7 +1821,7 @@ msgstr ""
 msgid "Fullscreen"
 msgstr ""
 
-#: battle/battle.gd:541
+#: battle/battle.gd:611
 msgid "GUARD"
 msgstr ""
 
@@ -1337,28 +1829,40 @@ msgstr ""
 msgid "Gains Ether 3."
 msgstr ""
 
-#: actions/library/characters/idris_galar.tres:31 actions/library/characters/idris_galar.tres:48
-msgid "Galar"
+#: actions/library/characters/ozydias_gale.tres:14
+msgid "Gale"
 msgstr ""
 
 #: interface/screens/result.gd:65
 msgid "Game Over"
 msgstr ""
 
+#: characters/web/traits/convergence/gather.tres:16 characters/web/traits/convergence/gather.tres:21
+msgid "Gather"
+msgstr ""
+
 #: interface/pause/tabs/inventory.gd:30
 msgid "General"
 msgstr ""
 
-#: characters/archetypes/gladiator.tres:15
-msgid "Gladiator"
+#: characters/passives/identity/qinoa.tres:7
+msgid "Glamour"
+msgstr ""
+
+#: actions/library/characters/sharona_glimmer.tres:19 actions/library/characters/sharona_glimmer.tres:30
+msgid "Glimmer"
+msgstr ""
+
+#: actions/library/characters/qinoa_glint.tres:14
+msgid "Glint"
+msgstr ""
+
+#: actions/library/characters/dreamer_gloam.tres:19 actions/library/characters/dreamer_gloam.tres:30
+msgid "Gloam"
 msgstr ""
 
 #: core/graphics.gd:28
 msgid "Global Illumination"
-msgstr ""
-
-#: actions/library/archetypes/arcanist_glyph.tres:19 actions/library/archetypes/arcanist_glyph.tres:31 characters/archetypes/arcanist.tres:16
-msgid "Glyph"
 msgstr ""
 
 #: interface/pause/tabs/system.gd:112
@@ -1373,7 +1877,7 @@ msgstr ""
 msgid "Going Up: %s"
 msgstr ""
 
-#: characters/nightmares/golem.tres:22
+#: characters/nightmares/golem.tres:24
 msgid "Golem"
 msgstr ""
 
@@ -1381,8 +1885,28 @@ msgstr ""
 msgid "Golem Ambush"
 msgstr ""
 
+#: actions/library/characters/amora_grand_heist.tres:14
+msgid "Grand Heist"
+msgstr ""
+
 #: interface/settings/looks.tscn:12
 msgid "Graphics"
+msgstr ""
+
+#: characters/passives/identity/etheldred.tres:8
+msgid "Grave Bond"
+msgstr ""
+
+#: actions/library/characters/amphelise_grave_edge.tres:7
+msgid "Grave Edge"
+msgstr ""
+
+#: characters/web/traits/bridges/grave_return.tres:14 characters/web/traits/bridges/grave_return.tres:8
+msgid "Grave Return"
+msgstr ""
+
+#: characters/web/traits/creation/greater_bond.tres:14 characters/web/traits/creation/greater_bond.tres:8
+msgid "Greater Bond"
 msgstr ""
 
 #: actions/library/items/grenade_blast.tres:17 items/library/grenade.tres:8
@@ -1393,32 +1917,60 @@ msgstr ""
 msgid "Ground Floor"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
+#: characters/vitals.gd:17 interface/battle/glossary.gd:34 interface/widgets/character_profile.gd:34
 msgid "Guard"
 msgstr ""
 
-#: characters/roster/gwendolyn.tres:25
+#: characters/roster/gwendolyn.tres:30
 msgid "Gwendolyn"
 msgstr ""
 
-#: characters/roster/gwendolyn.tres:27
+#: characters/roster/gwendolyn.tres:32
 msgid "Gwendolyn is one of the maidens of the Mirror Tower, a circle of wizards located in the depths of the night to fend off the evils of darkness. She was sent to the wastes by the Mirror Witch, the head of the circle, to search for the Dreamer. She has a mission to enact under the witch's command, but soon comes to find she has a will of her own, as well."
 msgstr ""
 
-#: actions/library/characters/aeron_gwynt.tres:11 actions/library/characters/aeron_gwynt.tres:21
+#: actions/library/characters/aeron_gwynt.tres:20 actions/library/characters/aeron_gwynt.tres:7
 msgid "Gwynt"
+msgstr ""
+
+#: actions/action.gd:103
+msgid "Half again as strong, and lays 1 stack of one of your affinities, at random, on each enemy it lands on."
+msgstr ""
+
+#: characters/web/traits/regression/return.tres:16
+msgid "Half of every blow that takes your Life comes back at the start of your next turn, but nothing else can restore your Life."
 msgstr ""
 
 #: core/graphics.gd:46
 msgid "Hard"
 msgstr ""
 
-#: characters/npcs/smith.tres:12
+#: characters/web/traits/change/adaptable.tres:15
+msgid "Harmful Conditions land on you a level lower."
+msgstr ""
+
+#: characters/web/traits/regression/return_to_sender.tres:15
+msgid "Harmful stacks you take off an ally are laid on the enemy who laid them."
+msgstr ""
+
+#: actions/library/characters/mitros_harpoon.tres:7
+msgid "Harpoon"
+msgstr ""
+
+#: characters/conditions/harpooned.tres:7 characters/passives/identity/mitros.tres:8
+msgid "Harpooned"
+msgstr ""
+
+#: characters/npcs/smith.tres:9
 msgid "Harrow"
 msgstr ""
 
-#: characters/passives/wild_shape.tres:9
-msgid "Has a beast's shape to change into, in a fight and in the world. Shifted, their class's Skills give way to the beast's two, Strength stands in for Psyche, their barriers take half again as much off a blow, and they cannot use Items."
+#: actions/library/characters/ur_haymaker.tres:7
+msgid "Haymaker"
+msgstr ""
+
+#: actions/library/characters/qinoa_haze.tres:14
+msgid "Haze"
 msgstr ""
 
 #: interface/panels/service.gd:83
@@ -1437,19 +1989,19 @@ msgstr ""
 msgid "Heals 5% of the damage it deals for each level; loses a level at the end of each of its turns."
 msgstr ""
 
-#: characters/passives/rooted.tres:8
-msgid "Heals 5% of their Life at the start of each of their turns."
+#: actions/library/characters/velyar_heartwood_thrust.tres:7
+msgid "Heartwood Thrust"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:398
+#: characters/web/traits/domination/heavy_hand.tres:14 characters/web/traits/domination/heavy_hand.tres:8
+msgid "Heavy Hand"
+msgstr ""
+
+#: interface/pause/tabs/inventory.gd:393
 msgid "Held"
 msgstr ""
 
-#: actions/library/characters/elinor_helfa.tres:21 actions/library/characters/elinor_helfa.tres:32
-msgid "Helfa"
-msgstr ""
-
-#: characters/roster/dreamer.tres:14
+#: characters/roster/dreamer.tres:24
 msgid "Hero"
 msgstr ""
 
@@ -1457,12 +2009,28 @@ msgstr ""
 msgid "Hex"
 msgstr ""
 
+#: characters/web/traits/regression/revert.tres:15
+msgid "Hexes also strip the last boon the target gained."
+msgstr ""
+
+#: characters/web/traits/regression/unmaking.tres:17
+msgid "Hexes strip every boon and every barrier the target gained, but you can no longer Strike."
+msgstr ""
+
 #: core/graphics.gd:24 core/graphics.gd:46
 msgid "High"
 msgstr ""
 
+#: actions/library/characters/melodia_high_tide.tres:7
+msgid "High Tide"
+msgstr ""
+
 #: interface/settings/access.tscn:95
 msgid "Hit Stop"
+msgstr ""
+
+#: actions/library/characters/danteros_hold_the_line.tres:13 characters/conditions/hold_the_line.tres:7
+msgid "Hold the Line"
 msgstr ""
 
 #: world/terrain/scatter/holm_oaks.tres:9
@@ -1509,15 +2077,11 @@ msgstr ""
 msgid "How the drawn picture is scaled up to the screen."
 msgstr ""
 
-#: characters/races/human.tres:10
+#: characters/races/human.tres:8
 msgid "Human"
 msgstr ""
 
-#: characters/archetypes/hunter.tres:16
-msgid "Hunter"
-msgstr ""
-
-#: characters/nightmares/husk.tres:23
+#: characters/nightmares/husk.tres:24
 msgid "Husk"
 msgstr ""
 
@@ -1525,11 +2089,19 @@ msgstr ""
 msgid "Husk Pack"
 msgstr ""
 
+#: actions/library/characters/sharona_hymn.tres:7
+msgid "Hymn"
+msgstr ""
+
+#: actions/library/characters/neserettia_hymn_of_the_ages.tres:7
+msgid "Hymn of the Ages"
+msgstr ""
+
 #: dialogue/library/greeting.tres:9
 msgid "I am {name}, {calling}. The tower is quiet tonight."
 msgstr ""
 
-#: characters/entity.gd:694
+#: characters/entity.gd:1095
 msgid "IMMUNE"
 msgstr ""
 
@@ -1537,35 +2109,31 @@ msgstr ""
 msgid "INT"
 msgstr ""
 
-#: characters/roster/idris.tres:26
-msgid "Idris"
+#: interface/panels/new_game.gd:288
+msgid "Identity"
 msgstr ""
 
-#: characters/roster/idris.tres:28
-msgid "Idris is an exiled noble whose House fell into ruin after a territory dispute. Now, drinking his days off and traveling from town to town, he takes his mind away of the matters of nobility by crafting songs and inciting in the common folk the emotions of a broken man. He meets the Dreamer after performing a melancholic song, and helps them by claiming he knows what they need."
+#: interface/pause/tabs/sheet.gd:296
+msgid "Identity Card"
 msgstr ""
 
-#: characters/roster/illyana.tres:14
-msgid "Illyana"
-msgstr ""
-
-#: characters/roster/illyas.tres:14
+#: characters/roster/illyas.tres:24
 msgid "Illyas"
 msgstr ""
 
-#: actions/library/archetypes/enchanter_imbue.tres:19 actions/library/archetypes/enchanter_imbue.tres:30 characters/archetypes/enchanter.tres:17
-msgid "Imbue"
+#: characters/summons/decoy.tres:7 characters/web/traits/divergence/image.tres:10 characters/web/traits/divergence/image.tres:23 characters/web/traits/divergence/image.tres:28
+msgid "Image"
 msgstr ""
 
 #: core/graphics.gd:28
 msgid "Indirect Light"
 msgstr ""
 
-#: characters/conditions/inspired.tres:18
+#: characters/conditions/inspired.tres:15
 msgid "Inspired"
 msgstr ""
 
-#: characters/attributes.gd:10 interface/battle/glossary.gd:41
+#: characters/attributes.gd:10 interface/battle/glossary.gd:44
 msgid "Intellect"
 msgstr ""
 
@@ -1573,7 +2141,7 @@ msgstr ""
 msgid "Interact"
 msgstr ""
 
-#: interface/panels/new_game.tscn:170
+#: interface/panels/new_game.tscn:147
 msgid "Into the Desert"
 msgstr ""
 
@@ -1601,20 +2169,24 @@ msgstr ""
 msgid "It snaps at whoever moves against its pack."
 msgstr ""
 
-#: interface/pause/pause.gd:469
+#: interface/pause/pause.gd:492
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:468
+#: interface/pause/pause.gd:491
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:467
+#: interface/pause/pause.gd:490
 msgid "It was saved moments ago."
 msgstr ""
 
 #: characters/entity.gd:45
 msgid "Items"
+msgstr ""
+
+#: characters/conditions/coiled.tres:8
+msgid "Its Actions cost 1 Power more while whoever coiled it stands."
 msgstr ""
 
 #: interface/panels/tower.tscn:20
@@ -1629,28 +2201,24 @@ msgstr ""
 msgid "Its Guard is 1 lower for each level; loses a level at the end of each of its turns."
 msgstr ""
 
+#: characters/conditions/bond.tres:8
+msgid "Its harmful Conditions lose no level while whoever bound it stands. When it falls, the Bond passes to the enemy with the most Life."
+msgstr ""
+
 #: characters/conditions/drawn.tres:8
 msgid "Its intents that name an enemy name whoever drew it instead; clears when its turn ends."
+msgstr ""
+
+#: characters/conditions/misdirected.tres:8
+msgid "Its next Action aimed at one enemy lands on the unit beside it instead."
 msgstr ""
 
 #: characters/conditions/confluence.tres:8
 msgid "Its next Action costs a Power less for each level; clears once it acts."
 msgstr ""
 
-#: characters/conditions/burdened.tres:8
-msgid "Its next Action costs a Power more; clears once it acts."
-msgstr ""
-
-#: characters/conditions/momentum.tres:8
-msgid "Its next Action this turn costs a Power less for each level."
-msgstr ""
-
 #: interface/saves/save_browser.gd:27
 msgid "Jan"
-msgstr ""
-
-#: characters/roster/jareva.tres:14
-msgid "Jareva"
 msgstr ""
 
 #: actions/library/nightmares/leviathan_bite.tres:8
@@ -1663,6 +2231,10 @@ msgstr ""
 
 #: interface/saves/save_browser.tscn:35
 msgid "Journeys"
+msgstr ""
+
+#: characters/web/traits/domination/juggernaut.tres:15 characters/web/traits/domination/juggernaut.tres:8
+msgid "Juggernaut"
 msgstr ""
 
 #: interface/saves/save_browser.gd:27
@@ -1685,39 +2257,43 @@ msgstr ""
 msgid "Keep Running after a Dash"
 msgstr ""
 
-#: characters/passives/hourglass_ring.tres:8
-msgid "Keeps 1 unspent Power a tier into the next turn."
-msgstr ""
-
-#: characters/vocations/cleric.tres:20
-msgid "Keeps them standing."
-msgstr ""
-
 #: interface/pause/tabs/inventory.gd:30
 msgid "Key"
 msgstr ""
 
-#: characters/archetypes/knight.tres:16
-msgid "Knight"
+#: characters/passives/identity/sharona.tres:7
+msgid "Kindly Light"
+msgstr ""
+
+#: actions/library/characters/ur_knuckle.tres:7
+msgid "Knuckle"
 msgstr ""
 
 #: interface/settings/access.tscn:37
 msgid "Language"
 msgstr ""
 
+#: actions/library/characters/amphelise_last_rites.tres:7
+msgid "Last Rites"
+msgstr ""
+
+#: characters/web/traits/perpetuity/last_stand.tres:14 characters/web/traits/perpetuity/last_stand.tres:8
+msgid "Last Stand"
+msgstr ""
+
 #: interface/saves/save_browser.gd:161
 msgid "Last played %s"
 msgstr ""
 
-#: actions/types/ability.gd:215
+#: actions/library/characters/eldryn_bellasco_burns.tres:15 actions/library/characters/lunarica_low_tide.tres:15 actions/library/characters/ozydias_thunderhead.tres:15
+msgid "Lays {laid} on every enemy."
+msgstr ""
+
+#: actions/types/ability.gd:295
 msgid "Lays {laid}."
 msgstr ""
 
-#: characters/roster/elinor.tres:19
-msgid "Leonine Bloodhound"
-msgstr ""
-
-#: characters/races/leshy.tres:10
+#: characters/races/leshy.tres:8
 msgid "Leshy"
 msgstr ""
 
@@ -1725,7 +2301,7 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: interface/pause/pause.gd:523
+#: interface/pause/pause.gd:546 interface/pause/tabs/web.gd:131
 msgid "Level %d"
 msgstr ""
 
@@ -1733,7 +2309,7 @@ msgstr ""
 msgid "Level %d    %s"
 msgstr ""
 
-#: interface/pause/pause.gd:437 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
+#: interface/pause/pause.gd:460 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
 msgid "Level %d    %s    %s"
 msgstr ""
 
@@ -1741,16 +2317,20 @@ msgstr ""
 msgid "Level %d reached: take it on the Party page"
 msgstr ""
 
-#: characters/nightmares/leviathan.tres:22
+#: characters/nightmares/leviathan.tres:25
 msgid "Leviathan"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
+#: characters/vitals.gd:17 interface/battle/glossary.gd:34 interface/widgets/character_profile.gd:34
 msgid "Life"
 msgstr ""
 
 #: items/library/life_potion.tres:7
 msgid "Life Potion"
+msgstr ""
+
+#: characters/web/traits/creation/lifegiver.tres:15 characters/web/traits/creation/lifegiver.tres:8
+msgid "Lifegiver"
 msgstr ""
 
 #: battle/elements/light.tres:9
@@ -1765,11 +2345,19 @@ msgstr ""
 msgid "Light bounced off the world: the moon off the sand into what stands on it."
 msgstr ""
 
+#: characters/web/traits/bridges/lingering_death.tres:14 characters/web/traits/bridges/lingering_death.tres:8
+msgid "Lingering Death"
+msgstr ""
+
+#: characters/web/traits/divergence/lingering_image.tres:14 characters/web/traits/divergence/lingering_image.tres:8
+msgid "Lingering Image"
+msgstr ""
+
 #: characters/beasts/lion.tres:8
 msgid "Lion"
 msgstr ""
 
-#: actions/library/characters/gwendolyn_llewyrch.tres:19 actions/library/characters/gwendolyn_llewyrch.tres:7
+#: actions/library/characters/gwendolyn_llewyrch.tres:18 actions/library/characters/gwendolyn_llewyrch.tres:7
 msgid "Llewyrch"
 msgstr ""
 
@@ -1785,12 +2373,20 @@ msgstr ""
 msgid "Load this save?"
 msgstr ""
 
-#: characters/passives/lone_light.tres:7
-msgid "Lone Light"
-msgstr ""
-
 #: world/library/wisps.tres:9
 msgid "Lone Wisp"
+msgstr ""
+
+#: characters/web/traits/bridges/long_break.tres:14 characters/web/traits/bridges/long_break.tres:8
+msgid "Long Break"
+msgstr ""
+
+#: characters/passives/identity/neserettia.tres:7
+msgid "Long Echo"
+msgstr ""
+
+#: characters/web/traits/equilibrium/pact.tres:17 characters/web/traits/equilibrium/pact.tres:24
+msgid "Lose a tenth of your whole Life; gain 2 Power."
 msgstr ""
 
 #: characters/conditions/night.tres:8
@@ -1805,12 +2401,16 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: characters/passives/lucid.tres:7
-msgid "Lucid"
+#: actions/library/characters/lunarica_low_tide.tres:14
+msgid "Low Tide"
 msgstr ""
 
-#: characters/roster/lunarica.tres:14
+#: characters/roster/lunarica.tres:30
 msgid "Lunarica"
+msgstr ""
+
+#: actions/library/characters/velyar_lunge.tres:7
+msgid "Lunge"
 msgstr ""
 
 #: core/graphics.gd:46
@@ -1821,16 +2421,16 @@ msgstr ""
 msgid "MSAA 4x"
 msgstr ""
 
-#: characters/archetypes/mage.tres:14
-msgid "Mage"
+#: characters/web/traits/convergence/maelstrom.tres:14 characters/web/traits/convergence/maelstrom.tres:8
+msgid "Maelstrom"
 msgstr ""
 
 #: world/overworld.gd:247
 msgid "Make Small Talk with %s"
 msgstr ""
 
-#: characters/passives/malice.tres:7
-msgid "Malice"
+#: characters/web/traits/divergence/many_hands.tres:14 characters/web/traits/divergence/many_hands.tres:8
+msgid "Many Hands"
 msgstr ""
 
 #: core/settings.gd:83 interface/pause/tabs/map.tscn:27
@@ -1849,18 +2449,6 @@ msgstr ""
 msgid "Marching"
 msgstr ""
 
-#: characters/conditions/marked.tres:23
-msgid "Marked"
-msgstr ""
-
-#: actions/library/characters/elinor_arogl.tres:30
-msgid "Marks the target, Marked 2: you follow every blow an ally deals it with a light hit of your own."
-msgstr ""
-
-#: actions/library/characters/elinor_arogl.tres:15
-msgid "Marks the target, Marked 4: you follow every blow an ally deals it with a light hit of your own."
-msgstr ""
-
 #: interface/settings/sound.tscn:28
 msgid "Master Volume"
 msgstr ""
@@ -1873,8 +2461,8 @@ msgstr ""
 msgid "Medium"
 msgstr ""
 
-#: actions/library/classes/cleric_mend.tres:14 actions/library/classes/cleric_mend.tres:26
-msgid "Mend"
+#: characters/roster/melodia.tres:23
+msgid "Melodia"
 msgstr ""
 
 #: battle/tactics/mender.tres:7
@@ -1901,11 +2489,7 @@ msgstr ""
 msgid "Might"
 msgstr ""
 
-#: actions/library/archetypes/theurge_miracle.tres:11 actions/library/archetypes/theurge_miracle.tres:21 characters/archetypes/theurge.tres:15
-msgid "Miracle"
-msgstr ""
-
-#: characters/roster/gwendolyn.tres:26
+#: characters/roster/gwendolyn.tres:31
 msgid "Mirror Maiden"
 msgstr ""
 
@@ -1917,12 +2501,20 @@ msgstr ""
 msgid "Mirrored Whole"
 msgstr ""
 
-#: characters/conditions/momentum.tres:7
-msgid "Momentum"
+#: actions/library/characters/qinoa_misdirect.tres:13
+msgid "Misdirect"
 msgstr ""
 
-#: characters/archetypes/monk.tres:15
-msgid "Monk"
+#: characters/conditions/misdirected.tres:7
+msgid "Misdirected"
+msgstr ""
+
+#: characters/roster/mitros.tres:23
+msgid "Mitros"
+msgstr ""
+
+#: characters/web/traits/change/molt.tres:14 characters/web/traits/change/molt.tres:8
+msgid "Molt"
 msgstr ""
 
 #: actions/library/items/moon_glow.tres:17
@@ -1933,15 +2525,19 @@ msgstr ""
 msgid "Moon Shard"
 msgstr ""
 
-#: characters/roster/mora.tres:14
-msgid "Mora"
+#: actions/library/characters/lunarica_moonsliver.tres:14
+msgid "Moonsliver"
+msgstr ""
+
+#: characters/entity.gd:45
+msgid "More Actions"
 msgstr ""
 
 #: interface/settings/access.tscn:84
 msgid "Motion and Control"
 msgstr ""
 
-#: characters/entity.gd:377
+#: characters/entity.gd:482
 msgid "Mount %d / %d"
 msgstr ""
 
@@ -1949,20 +2545,24 @@ msgstr ""
 msgid "Mount or Change Shape"
 msgstr ""
 
-#: characters/entity.gd:379
+#: characters/entity.gd:484
 msgid "Mount waiting, %d / %d"
 msgstr ""
 
-#: characters/passives/mountain.tres:7
-msgid "Mountain"
+#: actions/library/characters/dorn_mountains_shelter.tres:7
+msgid "Mountain's Shelter"
 msgstr ""
 
-#: characters/passives/mounted.tres:8
+#: characters/web/traits/domination/mounted.tres:18 characters/web/traits/domination/mounted.tres:9
 msgid "Mounted"
 msgstr ""
 
 #: core/settings.gd:443
 msgid "Mouse %d"
+msgstr ""
+
+#: actions/library/characters/etheldred_bind.tres:21
+msgid "Moves your Bond to this enemy and lays {laid} on it."
 msgstr ""
 
 #: world/terrain/scatter/mushrooms.tres:9
@@ -1973,12 +2573,20 @@ msgstr ""
 msgid "Music"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:30
-msgid "Mystic"
+#: characters/web/traits/change/mutable.tres:14 characters/web/traits/change/mutable.tres:8
+msgid "Mutable"
 msgstr ""
 
-#: characters/roster/naeve.tres:13
-msgid "Naeve"
+#: actions/library/characters/qinoa_mutiny.tres:13
+msgid "Mutiny"
+msgstr ""
+
+#: characters/web/traits/divergence/myriad.tres:14 characters/web/traits/divergence/myriad.tres:8
+msgid "Myriad"
+msgstr ""
+
+#: interface/pause/tabs/inventory.gd:30
+msgid "Mystic"
 msgstr ""
 
 #: interface/panels/new_game.tscn:63
@@ -1989,12 +2597,12 @@ msgstr ""
 msgid "Native"
 msgstr ""
 
-#: actions/library/characters/elinor_neidio.tres:21 actions/library/characters/elinor_neidio.tres:33
-msgid "Neidio"
-msgstr ""
-
 #: dialogue/library/banter_road.tres:15
 msgid "Neither are the Nightmares."
+msgstr ""
+
+#: characters/roster/neserettia.tres:23
+msgid "Neserettia"
 msgstr ""
 
 #: interface/panels/new_game.tscn:34 interface/screens/title.gd:382
@@ -2017,19 +2625,31 @@ msgstr ""
 msgid "Night"
 msgstr ""
 
+#: characters/entity.gd:936 characters/passives/identity/lunarica.tres:7
+msgid "Night Tide"
+msgstr ""
+
+#: interface/pause/tabs/web.gd:169
+msgid "No Trait points left to spend."
+msgstr ""
+
 #: interface/widgets/rules_text.gd:28
 msgid "No attributes"
+msgstr ""
+
+#: characters/web/traits/revocation/null.tres:16
+msgid "No one may empower an Action aimed at you or the allies beside you, and you can no longer empower either."
 msgstr ""
 
 #: interface/pause/tabs/journal.gd:13
 msgid "No quests yet."
 msgstr ""
 
-#: interface/battle/hud.gd:577
+#: interface/battle/hud.gd:624
 msgid "Not enough Essence — %d of %d"
 msgstr ""
 
-#: interface/battle/hud.gd:575
+#: interface/battle/hud.gd:622
 msgid "Not enough Power — %d of %d"
 msgstr ""
 
@@ -2049,19 +2669,19 @@ msgstr ""
 msgid "Nothing happens."
 msgstr ""
 
-#: interface/battle/hud.gd:442
+#: interface/battle/hud.gd:478
 msgid "Nothing here yet"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:302
+#: interface/pause/tabs/inventory.gd:297
 msgid "Nothing in this pocket"
 msgstr ""
 
-#: characters/passives/mountain.tres:8
-msgid "Nothing they wear lowers their Guard."
+#: characters/web/principia/change.tres:20
+msgid "Nothing stays as it was: variety rewarded, and becoming something else."
 msgstr ""
 
-#: interface/battle/hud.gd:580
+#: interface/battle/hud.gd:627
 msgid "Nothing to aim it at"
 msgstr ""
 
@@ -2069,7 +2689,7 @@ msgstr ""
 msgid "Nothing to be done here now."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:459
+#: interface/pause/tabs/inventory.gd:454
 msgid "Nothing to do with it here"
 msgstr ""
 
@@ -2077,8 +2697,20 @@ msgstr ""
 msgid "Nov"
 msgstr ""
 
-#: characters/roster/nyrun.tres:13
-msgid "Nyrun"
+#: characters/web/traits/revocation/null.tres:15 characters/web/traits/revocation/null.tres:8
+msgid "Null"
+msgstr ""
+
+#: characters/web/traits/creation/nurture.tres:14 characters/web/traits/creation/nurture.tres:8
+msgid "Nurture"
+msgstr ""
+
+#: characters/roster/nyrun.tres:24
+msgid "Nyrún"
+msgstr ""
+
+#: characters/web/traits/equilibrium/nirs_scales.tres:14 characters/web/traits/equilibrium/nirs_scales.tres:8
+msgid "Nír's Scales"
 msgstr ""
 
 #: world/terrain/scatter/oak_roots.tres:9
@@ -2105,31 +2737,91 @@ msgstr ""
 msgid "On the Roster"
 msgstr ""
 
-#: characters/passives/lucid.tres:8
-msgid "Once a fight, a blow that would put them down leaves them at 1 Life instead."
+#: characters/passives/identity/amphelise.tres:8 characters/web/traits/perpetuity/last_stand.tres:15
+msgid "Once a fight, a blow that would put you down leaves you at 1 Life."
 msgstr ""
 
-#: actions/action.gd:84
+#: characters/web/traits/regression/rewind.tres:15
+msgid "Once a fight, the ally worst off, under a quarter of their Life as a round closes, goes back to how they stood at the start of the round: Life, Guard and stacks."
+msgstr ""
+
+#: characters/web/traits/bridges/regrowth.tres:15
+msgid "Once a fight, your fallen creature returns at the start of the next round at a quarter of its Life."
+msgstr ""
+
+#: characters/web/traits/regression/recoil.tres:15
+msgid "Once a round, the first harmful stack laid on you goes back onto whoever laid it."
+msgstr ""
+
+#: characters/web/traits/equilibrium/transmute.tres:15
+msgid "Once a turn, you may pay 1 Essence in place of 1 Power, or the reverse."
+msgstr ""
+
+#: characters/web/traits/convergence/one_point.tres:15 characters/web/traits/convergence/one_point.tres:8
+msgid "One Point"
+msgstr ""
+
+#: actions/action.gd:112
 msgid "One ally"
 msgstr ""
 
-#: actions/library/archetypes/enchanter_imbue.tres:36
-msgid "One ally gains Confluence 2: their next Action costs 2 Power less."
+#: actions/library/characters/dorn_cairn.tres:8
+msgid "One ally gains 2 Guard."
 msgstr ""
 
-#: actions/action.gd:89
+#: actions/library/characters/ozydias_gale.tres:15
+msgid "One ally gains Ether 2."
+msgstr ""
+
+#: actions/library/characters/neserettia_verse_of_valour.tres:14
+msgid "One ally is Inspired until their next turn ends: every attribute 1 higher."
+msgstr ""
+
+#: actions/library/characters/melodia_current.tres:8
+msgid "One ally regains 1 Power."
+msgstr ""
+
+#: characters/web/traits/regression/undo.tres:15 characters/web/traits/regression/undo.tres:22
+msgid "One ally regains the Life the last blow on them took, and loses the last harmful stack laid on them."
+msgstr ""
+
+#: characters/web/principia/divergence.tres:20
+msgid "One becomes many: blows split across enemies, criticals, images of oneself."
+msgstr ""
+
+#: actions/action.gd:117
 msgid "One enemy"
 msgstr ""
 
-#: actions/types/ability.gd:263
+#: actions/types/ability.gd:325
+msgid "One enemy carrying %s"
+msgstr ""
+
+#: actions/types/ability.gd:323
 msgid "One enemy wearing %s"
 msgstr ""
 
-#: actions/library/archetypes/pugilist_one_two.tres:13 actions/library/archetypes/pugilist_one_two.tres:22 characters/archetypes/pugilist.tres:17
+#: actions/library/characters/eldryn_crow.tres:14
+msgid "One enemy wears your Crow: it takes a quarter more from every blow."
+msgstr ""
+
+#: actions/types/ability.gd:327
+msgid "One fallen ally"
+msgstr ""
+
+#: interface/battle/glossary.gd:23
+msgid "One more Action, once a turn, for an Action that bursts an element or Breaks a Nightmare."
+msgstr ""
+
+#: actions/library/characters/melodia_high_tide.tres:8
+msgid "One other ally acts at once, out of turn."
+msgstr ""
+
+#: actions/library/characters/ur_one_two.tres:7
 msgid "One-Two"
 msgstr ""
 
-#: actions/library/archetypes/monk_open_palm.tres:19 actions/library/archetypes/monk_open_palm.tres:33 characters/archetypes/monk.tres:16
+#: actions/library/characters/nyrun_open_palm.tres:7
 msgid "Open Palm"
 msgstr ""
 
@@ -2137,27 +2829,39 @@ msgstr ""
 msgid "Options"
 msgstr ""
 
-#: characters/archetypes/oracle.tres:16
-msgid "Oracle"
+#: interface/pause/tabs/web.gd:174
+msgid "Out of reach: take a node beside it first."
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:270
+#: interface/pause/tabs/sheet.gd:271
 msgid "Outfit"
 msgstr ""
 
-#: battle/action_runner.gd:393
-msgid "POISE -%d"
+#: characters/web/traits/perpetuity/overflow.tres:15 characters/web/traits/perpetuity/overflow.tres:8
+msgid "Overflow"
 msgstr ""
 
-#: battle/action_runner.gd:400
-msgid "POWER +%d"
+#: characters/web/traits/domination/overwhelm.tres:14 characters/web/traits/domination/overwhelm.tres:8
+msgid "Overwhelm"
+msgstr ""
+
+#: characters/roster/ozydias.tres:23
+msgid "Ozydias"
+msgstr ""
+
+#: battle/action_runner.gd:420
+msgid "POISE -%d"
 msgstr ""
 
 #: characters/attributes.gd:17
 msgid "PSY"
 msgstr ""
 
-#: characters/passives/pact.tres:7
+#: characters/web/traits/domination/pack_bond.tres:14 characters/web/traits/domination/pack_bond.tres:8
+msgid "Pack Bond"
+msgstr ""
+
+#: characters/web/traits/equilibrium/pact.tres:18 characters/web/traits/equilibrium/pact.tres:23
 msgid "Pact"
 msgstr ""
 
@@ -2177,19 +2881,15 @@ msgstr ""
 msgid "Pad Up"
 msgstr ""
 
-#: interface/battle/glossary.gd:32
-msgid "Paid for every Action and Skill. Refills at the start of every turn."
+#: interface/battle/glossary.gd:34
+msgid "Paid for every Action. Spent in a fight, restored only by Defend, an Action or an item, and half of what was lost after the fight."
 msgstr ""
 
-#: characters/archetypes/paladin.tres:15
-msgid "Paladin"
+#: actions/library/characters/amphelise_pale_vow.tres:13 characters/conditions/pale_vow.tres:14
+msgid "Pale Vow"
 msgstr ""
 
-#: characters/roster/pandemonica.tres:14
-msgid "Pandemonica"
-msgstr ""
-
-#: interface/pause/pause.gd:516 interface/pause/tabs/sheet.tscn:15
+#: interface/pause/pause.gd:539 interface/pause/tabs/sheet.tscn:15
 msgid "Party"
 msgstr ""
 
@@ -2197,7 +2897,7 @@ msgstr ""
 msgid "Party Level"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:101
+#: interface/pause/tabs/sheet.gd:110
 msgid "Party level %d    %d experience toward the next"
 msgstr ""
 
@@ -2205,28 +2905,36 @@ msgstr ""
 msgid "Passive"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:22
+#: interface/pause/tabs/sheet.gd:23
 msgid "Passives"
+msgstr ""
+
+#: characters/web/traits/perpetuity/patience.tres:14 characters/web/traits/perpetuity/patience.tres:8
+msgid "Patience"
 msgstr ""
 
 #: core/settings.gd:83
 msgid "Pause"
 msgstr ""
 
-#: actions/library/characters/idris_penillion.tres:26 actions/library/characters/idris_penillion.tres:36
-msgid "Penillion"
+#: characters/web/principia/perpetuity.tres:18
+msgid "Perpetuity"
+msgstr ""
+
+#: characters/web/traits/perpetuity/persistence.tres:14 characters/web/traits/perpetuity/persistence.tres:8
+msgid "Persistence"
 msgstr ""
 
 #: interface/settings/keys.gd:9
 msgid "Pick a line, then press what you want on it."
 msgstr ""
 
-#: actions/library/archetypes/thief_pilfer.tres:12 actions/library/archetypes/thief_pilfer.tres:22 characters/archetypes/thief.tres:15
+#: actions/library/characters/amora_pilfer.tres:7
 msgid "Pilfer"
 msgstr ""
 
-#: actions/library/archetypes/sentinel_pin.tres:19 actions/library/archetypes/sentinel_pin.tres:31 characters/archetypes/sentinel.tres:16
-msgid "Pin"
+#: actions/library/characters/amora_pinch.tres:7
+msgid "Pinch"
 msgstr ""
 
 #: world/terrain/scatter/pine_roots.tres:10
@@ -2253,19 +2961,19 @@ msgstr ""
 msgid "Placeholder Lift Talk: The Long Ride"
 msgstr ""
 
-#: characters/npcs/healer.tres:13
+#: characters/npcs/healer.tres:10
 msgid "Placeholder NPC: tends the wounds that do not close on their own, and takes scars away."
 msgstr ""
 
-#: characters/npcs/merchant.tres:13
+#: characters/npcs/merchant.tres:10
 msgid "Placeholder NPC: trades what the sands give up for Sora."
 msgstr ""
 
-#: characters/npcs/smith.tres:13
+#: characters/npcs/smith.tres:10
 msgid "Placeholder NPC: works rings at the anvil, raising their tier for Sora."
 msgstr ""
 
-#: characters/npcs/healer.tres:15 characters/npcs/merchant.tres:15 characters/npcs/smith.tres:15 characters/roster/aeron.tres:31 characters/roster/astraros.tres:17 characters/roster/belanor.tres:17
+#: characters/npcs/healer.tres:12 characters/npcs/merchant.tres:12 characters/npcs/smith.tres:12 characters/roster/aeron.tres:35 characters/roster/amora.tres:26 characters/roster/amphelise.tres:26
 msgid "Placeholder Outfit"
 msgstr ""
 
@@ -2275,90 +2983,6 @@ msgstr ""
 
 #: items/library/strength_elixir.tres:15
 msgid "Placeholder elixir: +2 Strength for the rest of a battle."
-msgstr ""
-
-#: actions/library/archetypes/monk_open_palm.tres:20 actions/library/archetypes/monk_open_palm.tres:34
-msgid "Placeholder for the archetype's Skill: a blow past Guard that takes a Power from the target's next turn."
-msgstr ""
-
-#: actions/library/archetypes/duelist_en_garde.tres:22 actions/library/archetypes/duelist_en_garde.tres:9
-msgid "Placeholder for the archetype's Skill: a blow that grows with the Actions declared against the Duelist."
-msgstr ""
-
-#: actions/library/archetypes/reaver_rend.tres:20 actions/library/archetypes/reaver_rend.tres:31
-msgid "Placeholder for the archetype's Skill: a blow that lays Blood."
-msgstr ""
-
-#: actions/library/archetypes/trickster_turncoat.tres:20 actions/library/archetypes/trickster_turncoat.tres:32
-msgid "Placeholder for the archetype's Skill: a blow that lays Dark; it turns no intent yet."
-msgstr ""
-
-#: actions/library/archetypes/warlock_curse.tres:20 actions/library/archetypes/warlock_curse.tres:32
-msgid "Placeholder for the archetype's Skill: a blow that lays Dark; the bond is not in the game yet."
-msgstr ""
-
-#: actions/library/archetypes/arcanist_glyph.tres:20 actions/library/archetypes/arcanist_glyph.tres:32
-msgid "Placeholder for the archetype's Skill: a blow that lays Fire; it waits for nothing yet."
-msgstr ""
-
-#: actions/library/archetypes/paladin_smite.tres:20 actions/library/archetypes/paladin_smite.tres:31
-msgid "Placeholder for the archetype's Skill: a blow that lays Light; it does not yet grow with the wounded."
-msgstr ""
-
-#: actions/library/archetypes/assassin_eviscerate.tres:20 actions/library/archetypes/assassin_eviscerate.tres:31
-msgid "Placeholder for the archetype's Skill: a blow that lays Poison."
-msgstr ""
-
-#: actions/library/archetypes/alchemist_transmute.tres:31 actions/library/archetypes/alchemist_transmute.tres:43
-msgid "Placeholder for the archetype's Skill: a flask of two elements; it changes no stacks yet."
-msgstr ""
-
-#: actions/library/archetypes/theurge_miracle.tres:12 actions/library/archetypes/theurge_miracle.tres:22
-msgid "Placeholder for the archetype's Skill: a great mending; it raises no one yet."
-msgstr ""
-
-#: actions/library/archetypes/exorcist_exorcise.tres:20 actions/library/archetypes/exorcist_exorcise.tres:9
-msgid "Placeholder for the archetype's Skill: a rebuke; it strips nothing yet."
-msgstr ""
-
-#: actions/library/archetypes/sentinel_pin.tres:20 actions/library/archetypes/sentinel_pin.tres:32
-msgid "Placeholder for the archetype's Skill: a shot that lays Bolt; it does not change the turn order yet."
-msgstr ""
-
-#: actions/library/archetypes/thief_pilfer.tres:13 actions/library/archetypes/thief_pilfer.tres:23
-msgid "Placeholder for the archetype's Skill: a strike likely to be a critical; it takes no stacks yet."
-msgstr ""
-
-#: actions/library/archetypes/gladiator_showstopper.tres:20 actions/library/archetypes/gladiator_showstopper.tres:9
-msgid "Placeholder for the archetype's Skill: a sweep with a keener edge; criticals do not strike twice yet."
-msgstr ""
-
-#: actions/library/archetypes/enchanter_imbue.tres:20 actions/library/archetypes/enchanter_imbue.tres:31
-msgid "Placeholder for the archetype's Skill: an ally's next Action made cheaper; it empowers nothing yet."
-msgstr ""
-
-#: actions/library/archetypes/bard_anthem.tres:18 actions/library/archetypes/bard_anthem.tres:34
-msgid "Placeholder for the archetype's Skill: every ally's next Action made cheaper."
-msgstr ""
-
-#: actions/library/archetypes/knight_charge.tres:13 actions/library/archetypes/knight_charge.tres:24
-msgid "Placeholder for the archetype's Skill: rides through the target into its neighbours; it does not carry on yet."
-msgstr ""
-
-#: actions/library/archetypes/mage_prism.tres:40 actions/library/archetypes/mage_prism.tres:52
-msgid "Placeholder for the archetype's Skill: three elements at once."
-msgstr ""
-
-#: actions/library/archetypes/barbarian_rampage.tres:21 actions/library/archetypes/barbarian_rampage.tres:9
-msgid "Placeholder for the archetype's Skill: two blows; the Rage it spends is not in the game yet."
-msgstr ""
-
-#: actions/library/archetypes/pugilist_one_two.tres:14 actions/library/archetypes/pugilist_one_two.tres:23
-msgid "Placeholder for the archetype's Skill: two quick blows."
-msgstr ""
-
-#: actions/library/archetypes/oracle_avert.tres:20 actions/library/archetypes/oracle_avert.tres:32
-msgid "Placeholder for the archetype's Skill: weakens what the target will do; it strikes no intent out yet."
 msgstr ""
 
 #: items/library/grenade.tres:9
@@ -2429,10 +3053,6 @@ msgstr ""
 msgid "Placeholder mystic item: a sliver of the sky that remembers light."
 msgstr ""
 
-#: actions/library/archetypes/druid_shift.tres:22 actions/library/archetypes/druid_shift.tres:9 actions/library/archetypes/hunter_sic.tres:13 actions/library/archetypes/hunter_sic.tres:24 actions/library/archetypes/summoner_call.tres:22 actions/library/archetypes/summoner_call.tres:9
-msgid "Placeholder numbers."
-msgstr ""
-
 #: items/library/life_potion.tres:8
 msgid "Placeholder potion: restores 16 Life."
 msgstr ""
@@ -2461,11 +3081,11 @@ msgstr ""
 msgid "Placeholder ring: keeps 1 unspent Power into the next turn for each tier."
 msgstr ""
 
-#: characters/nightmares/golem.tres:23
+#: characters/nightmares/golem.tres:25
 msgid "Placeholder: a boulder of the mountains that was never a boulder."
 msgstr ""
 
-#: characters/nightmares/wraith.tres:29
+#: characters/nightmares/wraith.tres:30
 msgid "Placeholder: a cold shade that hexes from afar and fades from blows."
 msgstr ""
 
@@ -2473,31 +3093,27 @@ msgstr ""
 msgid "Placeholder: a fist of rock, and the grit it leaves in the joints."
 msgstr ""
 
-#: characters/nightmares/husk.tres:24
+#: characters/nightmares/husk.tres:25
 msgid "Placeholder: a hollow thing that bites and bleeds its prey."
 msgstr ""
 
-#: characters/nightmares/wisp.tres:22
+#: characters/nightmares/wisp.tres:23
 msgid "Placeholder: a stray flicker of the night, weak on its own."
 msgstr ""
 
-#: characters/nightmares/behemoth.tres:23
+#: characters/nightmares/behemoth.tres:26
 msgid "Placeholder: something vast, slow and crushing."
 msgstr ""
 
-#: actions/library/stand_ins/cleric_1.tres:12 actions/library/stand_ins/cleric_1.tres:22 actions/library/stand_ins/cleric_2.tres:24 actions/library/stand_ins/cleric_2.tres:35 actions/library/stand_ins/cleric_3.tres:13 actions/library/stand_ins/cleric_3.tres:25
-msgid "Placeholder: stands in for this character's own Action until CHARACTERS.md gives one."
-msgstr ""
-
-#: characters/conditions/marked.tres:13
-msgid "Placeholder: the light hit whoever marked an enemy follows a blow on it with."
+#: actions/library/summons/brood_bite.tres:8
+msgid "Placeholder: the light hit every one of a brood strikes."
 msgstr ""
 
 #: actions/library/nightmares/golem_rockslide.tres:9
 msgid "Placeholder: the slope it hid on comes down on the whole party."
 msgstr ""
 
-#: characters/nightmares/leviathan.tres:23
+#: characters/nightmares/leviathan.tres:26
 msgid "Placeholder: what circles under the deep sea."
 msgstr ""
 
@@ -2505,7 +3121,7 @@ msgstr ""
 msgid "Poison"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:32 interface/widgets/character_profile.gd:34
+#: characters/vitals.gd:17 interface/battle/glossary.gd:34 interface/widgets/character_profile.gd:34
 msgid "Power"
 msgstr ""
 
@@ -2525,6 +3141,10 @@ msgstr ""
 msgid "Press any button to start"
 msgstr ""
 
+#: characters/web/traits/convergence/pressure.tres:14 characters/web/traits/convergence/pressure.tres:8
+msgid "Pressure"
+msgstr ""
+
 #: core/settings.gd:83
 msgid "Previous Ally or Tab"
 msgstr ""
@@ -2533,20 +3153,16 @@ msgstr ""
 msgid "Previous Pocket"
 msgstr ""
 
-#: actions/library/archetypes/mage_prism.tres:39 actions/library/archetypes/mage_prism.tres:51 characters/archetypes/mage.tres:15
-msgid "Prism"
+#: interface/pause/tabs/web.tscn:13
+msgid "Principia"
 msgstr ""
 
 #: core/settings.gd:33
 msgid "Protanopia (red-weak)"
 msgstr ""
 
-#: characters/attributes.gd:10 interface/battle/glossary.gd:41
+#: characters/attributes.gd:10 interface/battle/glossary.gd:44
 msgid "Psyche"
-msgstr ""
-
-#: characters/archetypes/pugilist.tres:16
-msgid "Pugilist"
 msgstr ""
 
 #: interface/settings/access.gd:14
@@ -2557,8 +3173,12 @@ msgstr ""
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:498
+#: interface/pause/tabs/inventory.gd:493
 msgid "Put On %s"
+msgstr ""
+
+#: characters/roster/qinoa.tres:23
+msgid "Qinoa"
 msgstr ""
 
 #: interface/settings/looks.tscn:43
@@ -2573,47 +3193,43 @@ msgstr ""
 msgid "Quick Save"
 msgstr ""
 
-#: interface/pause/pause.gd:498
+#: interface/pause/pause.gd:521
 msgid "Quick loaded."
 msgstr ""
 
-#: interface/pause/pause.gd:482
+#: interface/pause/pause.gd:505
 msgid "Quick saved."
 msgstr ""
 
-#: characters/npcs/merchant.tres:12
+#: characters/npcs/merchant.tres:9
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:454
+#: interface/pause/pause.gd:477
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:392
+#: interface/pause/pause.gd:415
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:391 interface/pause/pause.gd:454
+#: interface/pause/pause.gd:414 interface/pause/pause.gd:477
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:453
+#: interface/pause/pause.gd:476
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:453
+#: interface/pause/pause.gd:476
 msgid "Quit to the title?"
 msgstr ""
 
-#: characters/entity_view.gd:294
+#: characters/entity_view.gd:296
 msgid "RETURNS"
 msgstr ""
 
-#: interface/panels/new_game.gd:309
-msgid "Race"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:303
+#: interface/pause/tabs/sheet.gd:306
 msgid "Race Card"
 msgstr ""
 
@@ -2625,16 +3241,44 @@ msgstr ""
 msgid "Raise the Tower"
 msgstr ""
 
-#: actions/library/archetypes/barbarian_rampage.tres:20 actions/library/archetypes/barbarian_rampage.tres:8 characters/archetypes/barbarian.tres:15
-msgid "Rampage"
+#: interface/battle/glossary.gd:44
+msgid "Raises Essence, and drives divinity: the Actions it is named in."
+msgstr ""
+
+#: interface/battle/glossary.gd:44
+msgid "Raises Guard, decides who acts first, and drives finesse: the Actions it is named in."
+msgstr ""
+
+#: interface/battle/glossary.gd:44
+msgid "Raises Life, and drives ferocity: the Actions it is named in."
+msgstr ""
+
+#: interface/battle/glossary.gd:44
+msgid "Raises Power, and drives magic: the Actions it is named in."
+msgstr ""
+
+#: actions/library/characters/sharona_rekindle.tres:20 actions/library/characters/sharona_rekindle.tres:8
+msgid "Raises a fallen ally at {raise}% of their Life. The Scar they took stays."
 msgstr ""
 
 #: actions/library/nightmares/husk_ravage.tres:7
 msgid "Ravage"
 msgstr ""
 
-#: characters/archetypes/reaver.tres:15
-msgid "Reaver"
+#: actions/library/characters/amphelise_reaping.tres:14
+msgid "Reaping"
+msgstr ""
+
+#: characters/web/traits/bridges/recant.tres:14 characters/web/traits/bridges/recant.tres:8
+msgid "Recant"
+msgstr ""
+
+#: characters/web/traits/calamity/reckless.tres:15 characters/web/traits/calamity/reckless.tres:8
+msgid "Reckless"
+msgstr ""
+
+#: characters/web/traits/regression/recoil.tres:14 characters/web/traits/regression/recoil.tres:8
+msgid "Recoil"
 msgstr ""
 
 #: interface/settings/keys.gd:10
@@ -2645,40 +3289,52 @@ msgstr ""
 msgid "Reduce Motion"
 msgstr ""
 
+#: actions/library/characters/mitros_reel_in.tres:8
+msgid "Reel In"
+msgstr ""
+
 #: core/graphics.gd:28
 msgid "Reflections"
 msgstr ""
 
-#: characters/passives/starborn.tres:8
-msgid "Regains 1 Essence every time they set off a burst."
+#: characters/web/traits/perpetuity/refrain.tres:14 characters/web/traits/perpetuity/refrain.tres:8
+msgid "Refrain"
 msgstr ""
 
-#: actions/library/archetypes/reaver_rend.tres:19 actions/library/archetypes/reaver_rend.tres:30 characters/archetypes/reaver.tres:16
-msgid "Rend"
+#: characters/web/principia/regression.tres:18
+msgid "Regression"
+msgstr ""
+
+#: characters/web/traits/bridges/regrowth.tres:14 characters/web/traits/bridges/regrowth.tres:8
+msgid "Regrowth"
+msgstr ""
+
+#: actions/library/characters/sharona_rekindle.tres:19 actions/library/characters/sharona_rekindle.tres:7
+msgid "Rekindle"
 msgstr ""
 
 #: core/graphics.gd:28
 msgid "Render Resolution"
 msgstr ""
 
-#: actions/library/characters/gwendolyn_cysgodion.tres:12
-msgid "Repeats the last Action an ally took this round, aimed anew, in its empowered form."
+#: actions/library/characters/gwendolyn_cysgodion.tres:8
+msgid "Repeats the last Action an ally took this round, on a target of your choosing, in its empowered form."
 msgstr ""
 
-#: actions/library/characters/gwendolyn_cysgodion.tres:22
-msgid "Repeats the last Action an ally took this round, aimed anew, in its plain form."
+#: actions/library/characters/gwendolyn_cysgodion.tres:19
+msgid "Repeats the last Action an ally took this round, on a target of your choosing, in its plain form."
+msgstr ""
+
+#: actions/library/characters/danteros_requital.tres:7
+msgid "Requital"
 msgstr ""
 
 #: characters/passives/hourglass_ring.tres:7
 msgid "Reserve"
 msgstr ""
 
-#: characters/passives/resourceful.tres:7
-msgid "Resourceful"
-msgstr ""
-
 #: items/library/rebirth_tonic.tres:8
-msgid "Respec a Character: their class, archetypes, traits and every level's benefits."
+msgid "Respec a Character: every Trait point they spent on the web comes back to spend again."
 msgstr ""
 
 #: interface/panels/rest.tscn:8
@@ -2689,36 +3345,72 @@ msgstr ""
 msgid "Rest and Mend"
 msgstr ""
 
+#: characters/web/traits/regression/restore.tres:14 characters/web/traits/regression/restore.tres:8
+msgid "Restore"
+msgstr ""
+
 #: interface/settings/keys.tscn:71
 msgid "Restore Default Keys"
 msgstr ""
 
-#: actions/library/classes/cleric_mend.tres:9
-msgid "Restores {mend} Life plus {driver}, twice as much to an ally under half their Life, and takes the last stack off them."
+#: actions/library/defend.tres:8
+msgid "Restores a barrier of Guard and a Power."
 msgstr ""
 
-#: actions/library/classes/cleric_mend.tres:22
-msgid "Restores {mend} Life plus {driver}, twice as much to an ally under half their Life."
+#: actions/types/defend.gd:27
+msgid "Restores {guard} Guard and {power} Power."
 msgstr ""
 
-#: actions/types/ability.gd:207
+#: actions/library/characters/sharona_hymn.tres:8
+msgid "Restores {mend} Life plus {driver} to every ally, twice as much to those under half their Life."
+msgstr ""
+
+#: actions/library/characters/melodia_spring_rain.tres:8 actions/library/characters/neserettia_hymn_of_the_ages.tres:8
+msgid "Restores {mend} Life plus {driver} to every ally."
+msgstr ""
+
+#: actions/library/characters/sharona_salve.tres:8
+msgid "Restores {mend} Life plus {driver} to one ally."
+msgstr ""
+
+#: actions/types/ability.gd:287
 msgid "Restores {mend} {pool} plus {driver}."
 msgstr ""
 
-#: actions/types/ability.gd:208
+#: actions/types/ability.gd:288
 msgid "Restores {mend} {pool}."
+msgstr ""
+
+#: characters/web/traits/regression/return.tres:15 characters/web/traits/regression/return.tres:8
+msgid "Return"
+msgstr ""
+
+#: characters/web/traits/regression/return_to_sender.tres:14 characters/web/traits/regression/return_to_sender.tres:8
+msgid "Return to Sender"
 msgstr ""
 
 #: interface/screens/result.gd:167
 msgid "Return to the Title"
 msgstr ""
 
-#: world/tower/tower.gd:208
-msgid "Ride the Lift"
+#: characters/races/revenant.tres:8 characters/web/traits/calamity/revenant.tres:14 characters/web/traits/calamity/revenant.tres:8
+msgid "Revenant"
 msgstr ""
 
-#: characters/passives/mounted.tres:9
-msgid "Rides a mount into the fight and across the world. The first melee blow of each turn is a charge: half again the damage and a point of poise. The mount has half the rider's Life and takes every blow first; at none the rider is thrown, and fights on foot until the fight ends."
+#: characters/web/traits/regression/revert.tres:14 characters/web/traits/regression/revert.tres:8
+msgid "Revert"
+msgstr ""
+
+#: characters/web/principia/revocation.tres:18
+msgid "Revocation"
+msgstr ""
+
+#: characters/web/traits/regression/rewind.tres:14 characters/web/traits/regression/rewind.tres:8
+msgid "Rewind"
+msgstr ""
+
+#: world/tower/tower.gd:208
+msgid "Ride the Lift"
 msgstr ""
 
 #: items/library/ring_of_might.tres:8
@@ -2729,15 +3421,19 @@ msgstr ""
 msgid "Ring of Vigor"
 msgstr ""
 
+#: characters/passives/identity/ur.tres:8
+msgid "Ringing Blows"
+msgstr ""
+
 #: interface/pause/tabs/inventory.gd:30
 msgid "Rings"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:275
+#: interface/pause/tabs/sheet.gd:276
 msgid "Rings %d of %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:277
+#: interface/pause/tabs/sheet.gd:278
 msgid "Rings are changed on the Inventory page."
 msgstr ""
 
@@ -2745,32 +3441,24 @@ msgstr ""
 msgid "Rings to Raise"
 msgstr ""
 
+#: battle/action_runner.gd:550 characters/conditions/en_garde.tres:8
+msgid "Riposte"
+msgstr ""
+
+#: actions/library/characters/melodia_ripple.tres:14
+msgid "Ripple"
+msgstr ""
+
+#: actions/library/characters/mitros_riptide.tres:15
+msgid "Riptide"
+msgstr ""
+
 #: world/terrain/flora/river_weed.tres:7
 msgid "RiverWeed"
 msgstr ""
 
-#: actions/library/nightmares/golem_rockslide.tres:8
+#: actions/library/characters/dorn_rockslide.tres:14 actions/library/nightmares/golem_rockslide.tres:8
 msgid "Rockslide"
-msgstr ""
-
-#: characters/vocations/rogue.tres:19
-msgid "Rogue"
-msgstr ""
-
-#: actions/library/stand_ins/rogue_1.tres:22 actions/library/stand_ins/rogue_1.tres:31
-msgid "Rogue Action I"
-msgstr ""
-
-#: actions/library/stand_ins/rogue_2.tres:13 actions/library/stand_ins/rogue_2.tres:23
-msgid "Rogue Action II"
-msgstr ""
-
-#: actions/library/stand_ins/rogue_3.tres:32 actions/library/stand_ins/rogue_3.tres:43
-msgid "Rogue Action III"
-msgstr ""
-
-#: characters/passives/rooted.tres:7
-msgid "Rooted"
 msgstr ""
 
 #: world/terrain/scatter/floor_roots.tres:8
@@ -2785,6 +3473,14 @@ msgstr ""
 msgid "Round"
 msgstr ""
 
+#: characters/web/traits/calamity/ruin.tres:17 characters/web/traits/calamity/ruin.tres:22
+msgid "Ruin"
+msgstr ""
+
+#: characters/entity.gd:1184
+msgid "SHAPE FALLS AWAY"
+msgstr ""
+
 #: core/graphics.gd:46
 msgid "SMAA"
 msgstr ""
@@ -2797,8 +3493,12 @@ msgstr ""
 msgid "STR"
 msgstr ""
 
-#: characters/attributes.gd:87
+#: characters/attributes.gd:95
 msgid "STR %d  DEX %d  INT %d  PSY %d"
+msgstr ""
+
+#: actions/library/characters/sharona_salve.tres:7
+msgid "Salve"
 msgstr ""
 
 #: core/save_entry.gd:16
@@ -2817,7 +3517,7 @@ msgstr ""
 msgid "Saves"
 msgstr ""
 
-#: characters/passives/scales.tres:7
+#: characters/web/traits/equilibrium/scales.tres:14 characters/web/traits/equilibrium/scales.tres:8
 msgid "Scales"
 msgstr ""
 
@@ -2827,6 +3527,18 @@ msgstr ""
 
 #: interface/panels/service.gd:16
 msgid "Scars to Mend"
+msgstr ""
+
+#: actions/library/characters/astraros_scatter.tres:7
+msgid "Scatter"
+msgstr ""
+
+#: actions/library/characters/eldryn_scourge.tres:8
+msgid "Scourge"
+msgstr ""
+
+#: characters/roster/eldryn.tres:24
+msgid "Scourge of Bellásco"
 msgstr ""
 
 #: interface/settings/access.tscn:89
@@ -2849,6 +3561,10 @@ msgstr ""
 msgid "Second Floor"
 msgstr ""
 
+#: characters/web/traits/change/second_skin.tres:14 characters/web/traits/change/second_skin.tres:8
+msgid "Second Skin"
+msgstr ""
+
 #: interface/settings/access.tscn:28
 msgid "Seeing"
 msgstr ""
@@ -2857,24 +3573,24 @@ msgstr ""
 msgid "Send It To"
 msgstr ""
 
-#: characters/archetypes/sentinel.tres:15
-msgid "Sentinel"
-msgstr ""
-
 #: interface/saves/save_browser.gd:27
 msgid "Sep"
 msgstr ""
 
-#: characters/entity.gd:385
+#: characters/entity.gd:492
 msgid "Set on %s"
 msgstr ""
 
-#: actions/library/archetypes/hunter_sic.tres:21
-msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, and the target deals a quarter less to anyone but you."
+#: characters/web/traits/divergence/image.tres:22
+msgid "Sets a decoy of you beside you, two at most."
 msgstr ""
 
-#: actions/library/archetypes/hunter_sic.tres:9
-msgid "Sets your companion on the target until it falls: it bites at the start of each of your turns, laying 1 Blood with every bite, and the target deals a quarter less to anyone but you."
+#: characters/web/traits/divergence/image.tres:29
+msgid "Sets a decoy of you beside you, two at most. Enemies may name it as they would you; the first Action to land on it bursts it, laying 2 stacks of one of your affinities on whoever struck."
+msgstr ""
+
+#: characters/web/traits/domination/beast.tres:25
+msgid "Sets your beast on one enemy until it falls: it bites it at the start of each of your turns, and that enemy deals a quarter less to anyone else."
 msgstr ""
 
 #: interface/pause/settings_window.tscn:32 interface/screens/title.gd:385
@@ -2889,48 +3605,80 @@ msgstr ""
 msgid "Shadows"
 msgstr ""
 
+#: characters/web/traits/bridges/shapeless.tres:14 characters/web/traits/bridges/shapeless.tres:8
+msgid "Shapeless"
+msgstr ""
+
+#: actions/library/characters/astraros_shard.tres:7
+msgid "Shard"
+msgstr ""
+
 #: core/settings.gd:50
 msgid "Share"
 msgstr ""
 
-#: characters/roster/sharona.tres:14
+#: characters/web/traits/bridges/shared_boon.tres:14 characters/web/traits/bridges/shared_boon.tres:8
+msgid "Shared Boon"
+msgstr ""
+
+#: characters/web/traits/equilibrium/shared_fortune.tres:14 characters/web/traits/equilibrium/shared_fortune.tres:8
+msgid "Shared Fortune"
+msgstr ""
+
+#: characters/roster/sharona.tres:24
 msgid "Sharona"
 msgstr ""
 
-#: characters/passives/shelter.tres:7
+#: characters/web/traits/revocation/shatter_guard.tres:14 characters/web/traits/revocation/shatter_guard.tres:8
+msgid "Shatter Guard"
+msgstr ""
+
+#: characters/entity.gd:490
+msgid "Shell %d"
+msgstr ""
+
+#: characters/passives/identity/dorn.tres:7
 msgid "Shelter"
 msgstr ""
 
-#: actions/library/archetypes/druid_shift.tres:21 actions/library/archetypes/druid_shift.tres:8 characters/archetypes/druid.tres:17
+#: characters/web/traits/change/shift.tres:10 characters/web/traits/change/shift.tres:23 characters/web/traits/change/shift.tres:28
 msgid "Shift"
 msgstr ""
 
-#: characters/entity.gd:383
+#: characters/entity.gd:488
 msgid "Shifted"
 msgstr ""
 
-#: actions/library/archetypes/gladiator_showstopper.tres:19 actions/library/archetypes/gladiator_showstopper.tres:8 characters/archetypes/gladiator.tres:16
-msgid "Showstopper"
+#: characters/entity.gd:488
+msgid "Shifted, skin %d"
 msgstr ""
 
-#: actions/library/archetypes/hunter_sic.tres:12 actions/library/archetypes/hunter_sic.tres:23 characters/archetypes/hunter.tres:17
-msgid "Sic"
+#: characters/web/traits/change/feral.tres:15
+msgid "Shifted, your Strikes wear 1 poise."
 msgstr ""
 
-#: characters/npcs/healer.tres:12
+#: characters/web/traits/bridges/shrapnel.tres:14 characters/web/traits/bridges/shrapnel.tres:8
+msgid "Shrapnel"
+msgstr ""
+
+#: actions/library/characters/neserettia_shrill_note.tres:7
+msgid "Shrill Note"
+msgstr ""
+
+#: characters/web/traits/divergence/split.tres:15
+msgid "Single-target Strikes also land on the enemies beside the target, at half."
+msgstr ""
+
+#: characters/npcs/healer.tres:9
 msgid "Sister Ada"
-msgstr ""
-
-#: characters/entity.gd:45 interface/pause/tabs/sheet.gd:22
-msgid "Skills"
 msgstr ""
 
 #: battle/tactics/skirmisher.tres:7
 msgid "Skirmisher"
 msgstr ""
 
-#: actions/library/archetypes/paladin_smite.tres:19 actions/library/archetypes/paladin_smite.tres:30 characters/archetypes/paladin.tres:16
-msgid "Smite"
+#: actions/library/characters/ozydias_skyfall.tres:9
+msgid "Skyfall"
 msgstr ""
 
 #: world/npc.gd:20
@@ -2973,27 +3721,47 @@ msgstr ""
 msgid "Sora Held"
 msgstr ""
 
+#: characters/web/traits/creation/soul_bound.tres:14 characters/web/traits/creation/soul_bound.tres:8
+msgid "Soul Bound"
+msgstr ""
+
 #: interface/settings/sound.tscn:12 interface/settings/sound.tscn:68
 msgid "Sound"
 msgstr ""
 
-#: actions/action.gd:102 characters/conditions/spark.tres:7
+#: actions/library/characters/amora_sour_cut.tres:14
+msgid "Sour Cut"
+msgstr ""
+
+#: actions/action.gd:132 actions/library/characters/ozydias_spark.tres:7 characters/conditions/spark.tres:7
 msgid "Spark"
 msgstr ""
 
-#: interface/battle/glossary.gd:32
-msgid "Spent to empower an Action or a Skill. Comes back only on a Rest or with an item."
+#: interface/battle/glossary.gd:34
+msgid "Spent to empower an Action. Restored only by an Action or an item, and half of what was lost after the fight; whole again on a Rest."
+msgstr ""
+
+#: characters/web/traits/divergence/split.tres:14 characters/web/traits/divergence/split.tres:8
+msgid "Split"
 msgstr ""
 
 #: interface/screens/result.tscn:145
 msgid "Spoils"
 msgstr ""
 
+#: actions/library/characters/melodia_spring_rain.tres:7
+msgid "Spring Rain"
+msgstr ""
+
 #: core/settings.gd:50
 msgid "Square"
 msgstr ""
 
-#: characters/beasts/stag.tres:8 characters/beasts/stag_shape.tres:11
+#: characters/web/traits/perpetuity/persistence.tres:15
+msgid "Stacks you lay never leave an enemy except by bursting."
+msgstr ""
+
+#: characters/beasts/stag.tres:8 characters/beasts/stag_shape.tres:8
 msgid "Stag"
 msgstr ""
 
@@ -3001,24 +3769,48 @@ msgstr ""
 msgid "Stalker"
 msgstr ""
 
-#: characters/conditions/stanza.tres:7
-msgid "Stanza"
+#: actions/library/characters/dorn_stand_before.tres:13 characters/conditions/stand_before.tres:7
+msgid "Stand Before"
 msgstr ""
 
-#: characters/passives/starborn.tres:7
-msgid "Starborn"
+#: actions/library/characters/dreamer_starfall.tres:7
+msgid "Starfall"
 msgstr ""
 
-#: characters/passives/lone_light.tres:8
-msgid "Starts every turn with 1 more Power for every empty place in the party."
+#: characters/passives/identity/astraros.tres:7
+msgid "Starstruck"
 msgstr ""
 
 #: characters/conditions/fracture.tres:8
 msgid "Starts its next turn with a Power less for each level; clears when that turn ends."
 msgstr ""
 
+#: interface/pause/tabs/sheet.gd:303
+msgid "Starts on the web at %s, the law of %s."
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:305
+msgid "Starts on the web at the Dream, its centre."
+msgstr ""
+
+#: characters/conditions/static.tres:7 characters/passives/identity/ozydias.tres:9
+msgid "Static"
+msgstr ""
+
 #: dialogue/library/banter_rest.tres:15
 msgid "Stay close when we move on."
+msgstr ""
+
+#: characters/web/traits/perpetuity/steadfast.tres:14 characters/web/traits/perpetuity/steadfast.tres:8
+msgid "Steadfast"
+msgstr ""
+
+#: characters/passives/identity/amora.tres:7
+msgid "Sticky Fingers"
+msgstr ""
+
+#: characters/passives/identity/nyrun.tres:7
+msgid "Still Water"
 msgstr ""
 
 #: actions/library/nightmares/golem_stone_fist.tres:17
@@ -3029,7 +3821,7 @@ msgstr ""
 msgid "Stone Pine"
 msgstr ""
 
-#: characters/attributes.gd:10 interface/battle/glossary.gd:41
+#: characters/attributes.gd:10 interface/battle/glossary.gd:44
 msgid "Strength"
 msgstr ""
 
@@ -3037,44 +3829,68 @@ msgstr ""
 msgid "Strength Elixir"
 msgstr ""
 
-#: actions/library/characters/elinor_neidio.tres:28
-msgid "Strikes the Marked enemy once for every stack it carries, at least once, for {damage} damage plus {driver} each."
+#: characters/web/traits/revocation/strip.tres:15
+msgid "Strikes and Hexes strip one boon from their target."
 msgstr ""
 
-#: actions/library/characters/elinor_neidio.tres:15
-msgid "Strikes the Marked enemy once for every stack it carries, at least once, for {damage} damage plus {driver} each. Every strike lays 1 Blood."
+#: characters/web/traits/calamity/death_wish.tres:16
+msgid "Strikes deal double, but nothing can restore your Life in a fight."
 msgstr ""
 
-#: actions/library/archetypes/barbarian_rampage.tres:13 actions/library/archetypes/pugilist_one_two.tres:9
-msgid "Strikes three times for {damage} damage plus {driver} each."
+#: characters/web/traits/calamity/reckless.tres:16
+msgid "Strikes deal half again, but each costs you a barrier."
 msgstr ""
 
-#: actions/library/archetypes/barbarian_rampage.tres:25 actions/library/archetypes/pugilist_one_two.tres:18
-msgid "Strikes twice for {damage} damage plus {driver} each."
+#: actions/library/characters/dreamer_thorim.tres:8
+msgid "Strikes every enemy under half its Life: deals {damage} damage plus {driver} each."
 msgstr ""
 
-#: characters/vocations/rogue.tres:20
-msgid "Strikes where it is not looked for."
+#: actions/library/characters/illyas_ember_wheel.tres:15 actions/library/characters/ur_earthfall.tres:15
+msgid "Strikes every enemy: deals {damage} damage plus {driver} and lays {laid} on each."
 msgstr ""
 
-#: characters/passives/summon.tres:8
+#: characters/web/traits/calamity/ruin.tres:16
+msgid "Strikes every enemy: deals {damage} damage plus {driver} each, double on any under a quarter of its Life."
+msgstr ""
+
+#: actions/library/characters/eldryn_scourge.tres:9
+msgid "Strikes every enemy: deals {damage} damage plus {driver}, double on the one wearing your Crow."
+msgstr ""
+
+#: actions/library/characters/aeron_berlewyg.tres:15
+msgid "Strikes every enemy: deals {damage} damage plus {driver}, half again for every enemy intent that names you, and lays {laid} on each."
+msgstr ""
+
+#: actions/library/characters/aeron_berlewyg.tres:28
+msgid "Strikes every enemy: deals {damage} damage plus {driver}, half again for every enemy intent that names you."
+msgstr ""
+
+#: actions/library/characters/astraros_scatter.tres:8
+msgid "Strikes every enemy: deals {damage} damage plus {driver}."
+msgstr ""
+
+#: characters/web/traits/calamity/executioner.tres:15
+msgid "Strikes put down any enemy they leave under a tenth of its Life."
+msgstr ""
+
+#: characters/web/traits/domination/sunder.tres:15
+msgid "Strikes wear 1 poise."
+msgstr ""
+
+#: characters/web/traits/revocation/strip.tres:14 characters/web/traits/revocation/strip.tres:8
+msgid "Strip"
+msgstr ""
+
+#: characters/web/traits/creation/summon.tres:10 characters/web/traits/creation/summon.tres:25 characters/web/traits/creation/summon.tres:39 characters/web/traits/creation/summon.tres:45
 msgid "Summon"
 msgstr ""
 
-#: actions/library/summons/summon_1.tres:8
-msgid "Summon Action I"
-msgstr ""
-
-#: actions/library/summons/summon_2.tres:20
-msgid "Summon Action II"
-msgstr ""
-
-#: characters/archetypes/summoner.tres:17
-msgid "Summoner"
-msgstr ""
-
-#: actions/library/classes/warrior_sunder.tres:15 actions/library/classes/warrior_sunder.tres:27
+#: characters/web/traits/domination/sunder.tres:14 characters/web/traits/domination/sunder.tres:8
 msgid "Sunder"
+msgstr ""
+
+#: actions/library/characters/astraros_supernova.tres:7
+msgid "Supernova"
 msgstr ""
 
 #: interface/pause/tabs/system.tscn:19
@@ -3089,11 +3905,11 @@ msgstr ""
 msgid "Take %s and %d More"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:397
+#: interface/pause/tabs/sheet.gd:359
 msgid "Take Level %d"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:493
+#: interface/pause/tabs/inventory.gd:488
 msgid "Take Off %s"
 msgstr ""
 
@@ -3101,24 +3917,40 @@ msgstr ""
 msgid "Taken"
 msgstr ""
 
+#: interface/pause/tabs/web.gd:164
+msgid "Taken, but it needs its feature's gift to work."
+msgstr ""
+
+#: interface/pause/tabs/web.gd:165
+msgid "Taken."
+msgstr ""
+
 #: characters/conditions/spark.tres:8
 msgid "Takes 1 damage for each level every time it uses an Action; loses a level at the end of each of its turns."
 msgstr ""
 
-#: actions/library/classes/cleric_absolve.tres:9
-msgid "Takes every stack and every harmful Condition off every ally, and restores 3 Life to each of them for every stack taken."
+#: characters/conditions/crow.tres:8
+msgid "Takes a quarter more from every blow. When it falls, the Crow passes to the enemy with the least Life."
 msgstr ""
 
-#: actions/types/ability.gd:213
+#: characters/conditions/harpooned.tres:8
+msgid "Takes a quarter more from the allies of whoever harpooned it."
+msgstr ""
+
+#: actions/types/ability.gd:293
 msgid "Takes every stack and every harmful Condition off."
 msgstr ""
 
-#: characters/passives/scales.tres:8
-msgid "Takes half the damage of a burst."
+#: actions/library/characters/amora_pilfer.tres:8
+msgid "Takes every stack one enemy carries and lays them on the enemy carrying the most."
 msgstr ""
 
-#: actions/library/classes/cleric_absolve.tres:21
-msgid "Takes the last stack off every ally, and restores 3 Life to each of them for every stack taken."
+#: characters/web/traits/change/second_skin.tres:15
+msgid "Taking the shape gives a fifth of your whole Life above it; the shape falls away when that is gone."
+msgstr ""
+
+#: characters/web/traits/bridges/shapeless.tres:15
+msgid "Taking the shape leaves a decoy where you stood."
 msgstr ""
 
 #: world/npc.gd:41 world/tower/tower.gd:212
@@ -3129,8 +3961,16 @@ msgstr ""
 msgid "Talk with %s"
 msgstr ""
 
+#: actions/library/characters/eldryn_talon.tres:7
+msgid "Talon"
+msgstr ""
+
 #: interface/battle/party_cards.gd:272
 msgid "Targeted by %s"
+msgstr ""
+
+#: characters/web/traits/calamity/terror.tres:14 characters/web/traits/calamity/terror.tres:8
+msgid "Terror"
 msgstr ""
 
 #: core/graphics.gd:28
@@ -3145,6 +3985,10 @@ msgstr ""
 msgid "The Deep"
 msgstr ""
 
+#: characters/web/web_node.gd:37 interface/pause/tabs/web.gd:130 interface/pause/tabs/web.gd:144 interface/widgets/character_profile.gd:207
+msgid "The Dream"
+msgstr ""
+
 #: interface/screens/result.gd:160
 msgid "The Dreamer is dead. This journey is over."
 msgstr ""
@@ -3153,12 +3997,12 @@ msgstr ""
 msgid "The Dreamer wakes at the tower"
 msgstr ""
 
-#: characters/traits/dreamer.tres:7
-msgid "The Dreamer's Traits"
-msgstr ""
-
 #: world/overworld.gd:19
 msgid "The Forest"
+msgstr ""
+
+#: actions/library/characters/mitros_reel_in.tres:9
+msgid "The Harpooned enemy acts last in the next round and loses 1 barrier."
 msgstr ""
 
 #: interface/panels/lift.tscn:9
@@ -3181,7 +4025,7 @@ msgstr ""
 msgid "The Roster"
 msgstr ""
 
-#: core/game_state.gd:16 interface/panels/tower.tscn:9
+#: core/game_state.gd:12 interface/panels/tower.tscn:9
 msgid "The Tower"
 msgstr ""
 
@@ -3189,12 +4033,20 @@ msgstr ""
 msgid "The White Desert"
 msgstr ""
 
-#: characters/passives/shelter.tres:8
-msgid "The allies standing beside them take a quarter less from an Action aimed at the whole party."
+#: characters/passives/identity/dorn.tres:8
+msgid "The allies beside you take a quarter less from Actions aimed at the whole party."
 msgstr ""
 
-#: interface/battle/hud.gd:441
+#: interface/battle/hud.gd:477
 msgid "The bag holds nothing to use in a fight"
+msgstr ""
+
+#: characters/conditions/pale_vow.tres:15
+msgid "The bearer's next Strike lays 2 Blood."
+msgstr ""
+
+#: actions/library/characters/etheldred_blight.tres:22
+msgid "The bound enemy gains Miasma 2 and Night 2."
 msgstr ""
 
 #: interface/settings/access.gd:14
@@ -3203,6 +4055,54 @@ msgstr ""
 
 #: actions/library/companions/bite.tres:9
 msgid "The companion's bite: a light blow by its Hunter's Dexterity. A placeholder."
+msgstr ""
+
+#: actions/library/characters/dreamer_gloam.tres:31 actions/library/characters/lunarica_eclipse.tres:31
+msgid "The enemy gains Night 2."
+msgstr ""
+
+#: actions/library/characters/dreamer_gloam.tres:20 actions/library/characters/lunarica_eclipse.tres:20
+msgid "The enemy gains Night 3."
+msgstr ""
+
+#: actions/library/characters/nyrun_coil.tres:14
+msgid "The enemy is Coiled: its Actions cost 1 Power more while you stand."
+msgstr ""
+
+#: characters/passives/identity/mitros.tres:9
+msgid "The enemy you last struck is Harpooned, and takes a quarter more from your allies."
+msgstr ""
+
+#: actions/library/characters/qinoa_misdirect.tres:14
+msgid "The enemy's next Action aimed at one of yours lands on the enemy beside it instead."
+msgstr ""
+
+#: characters/passives/identity/qinoa.tres:8
+msgid "The first Action aimed at you alone each fight lands on the enemy beside its user instead."
+msgstr ""
+
+#: characters/web/traits/revocation/avert.tres:37
+msgid "The first Action one enemy has declared lands at half and cannot be empowered."
+msgstr ""
+
+#: characters/web/traits/revocation/avert.tres:16
+msgid "The first Action this enemy has declared does not happen."
+msgstr ""
+
+#: characters/web/traits/revocation/avert.tres:29
+msgid "The first Action this enemy has declared lands at half and cannot be empowered."
+msgstr ""
+
+#: characters/passives/identity/gwendolyn.tres:8
+msgid "The first Action you repeat or turn back each fight costs no Power."
+msgstr ""
+
+#: characters/passives/identity/aeron.tres:8
+msgid "The first blow each round that you take in an ally's place gives you 1 Guard."
+msgstr ""
+
+#: characters/passives/identity/danteros.tres:28
+msgid "The first time each round an enemy strikes you, you strike it back with a light hit."
 msgstr ""
 
 #: core/graphics.gd:66
@@ -3217,7 +4117,7 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:479
+#: interface/pause/pause.gd:502
 msgid "The journey cannot be saved here."
 msgstr ""
 
@@ -3233,6 +4133,10 @@ msgstr ""
 msgid "The language the game speaks."
 msgstr ""
 
+#: characters/passives/identity/neserettia.tres:8
+msgid "The last Aid you used sounds again at the start of your next turn, at half, for nothing."
+msgstr ""
+
 #: core/graphics.gd:66
 msgid "The most frames drawn a second."
 msgstr ""
@@ -3241,12 +4145,8 @@ msgstr ""
 msgid "The night went unkept."
 msgstr ""
 
-#: interface/battle/glossary.gd:23
-msgid "The other form of an Action or a Skill, which spending Essence on it turns it into."
-msgstr ""
-
-#: characters/passives/foresight.tres:8
-msgid "The party sees how hard each enemy's declared move will land."
+#: characters/web/traits/revocation/foresight.tres:15
+msgid "The party sees how hard each enemy's declared Action will land."
 msgstr ""
 
 #: dialogue/library/greeting.tres:15
@@ -3261,20 +4161,12 @@ msgstr ""
 msgid "The shard's light settles on your side."
 msgstr ""
 
-#: actions/library/archetypes/oracle_avert.tres:38
-msgid "The target gains Miasma 3: it deals 15% less damage."
-msgstr ""
-
-#: actions/library/archetypes/oracle_avert.tres:26
-msgid "The target gains Miasma 6: it deals 30% less damage."
+#: characters/web/principia/domination.tres:20
+msgid "The strong rule the weak: heavy blows, Breaking, cowing the weaker, a tamed beast."
 msgstr ""
 
 #: core/graphics.gd:66
 msgid "The world mirrored in what is glossy."
-msgstr ""
-
-#: characters/passives/weightless.tres:8
-msgid "Their Guard counts double against an Action aimed at their whole side: a barrier takes the whole blow."
 msgstr ""
 
 #: dialogue/library/greeting.tres:21
@@ -3285,23 +4177,15 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:495
+#: interface/pause/pause.gd:518
 msgid "There is no quick save to load."
-msgstr ""
-
-#: characters/archetypes/theurge.tres:14
-msgid "Theurge"
-msgstr ""
-
-#: characters/archetypes/thief.tres:14
-msgid "Thief"
 msgstr ""
 
 #: world/tower/library/third.tres:7
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:463
+#: interface/pause/pause.gd:486
 msgid "This journey has not been saved yet."
 msgstr ""
 
@@ -3317,11 +4201,23 @@ msgstr ""
 msgid "This save could not be read"
 msgstr ""
 
-#: characters/passives/thornhide.tres:8
+#: actions/library/characters/dreamer_thorim.tres:7
+msgid "Thorim"
+msgstr ""
+
+#: characters/passives/identity/velyar.tres:8
+msgid "Thorned Guard"
+msgstr ""
+
+#: characters/web/traits/creation/thornhide.tres:11 characters/web/traits/creation/thornhide.tres:18 characters/web/traits/creation/thornhide.tres:24
 msgid "Thornhide"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:396
+#: actions/library/characters/ozydias_thunderhead.tres:14
+msgid "Thunderhead"
+msgstr ""
+
+#: interface/pause/tabs/inventory.gd:391
 msgid "Tier"
 msgstr ""
 
@@ -3329,15 +4225,23 @@ msgstr ""
 msgid "Time all but stops for a moment as a blow lands."
 msgstr ""
 
+#: characters/web/traits/creation/titan.tres:14 characters/web/traits/creation/titan.tres:8
+msgid "Titan"
+msgstr ""
+
 #: interface/panels/tower.gd:55
 msgid "To Raise It"
+msgstr ""
+
+#: actions/library/characters/danteros_toll.tres:7
+msgid "Toll"
 msgstr ""
 
 #: items/library/rebirth_tonic.tres:7
 msgid "Tonic of Rebirth"
 msgstr ""
 
-#: actions/library/characters/aeron_toriad.tres:31 actions/library/characters/aeron_toriad.tres:41
+#: actions/library/characters/aeron_toriad.tres:24 actions/library/characters/aeron_toriad.tres:36
 msgid "Toriad"
 msgstr ""
 
@@ -3353,16 +4257,20 @@ msgstr ""
 msgid "Tower Level"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:165
+#: interface/pause/tabs/sheet.gd:339
+msgid "Trait"
+msgstr ""
+
+#: interface/pause/tabs/web.tscn:45
+msgid "Trait Points"
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:23 interface/widgets/character_profile.gd:165
 msgid "Traits"
 msgstr ""
 
-#: actions/library/archetypes/alchemist_transmute.tres:30 actions/library/archetypes/alchemist_transmute.tres:42 characters/archetypes/alchemist.tres:16
+#: characters/web/traits/equilibrium/transmute.tres:14 characters/web/traits/equilibrium/transmute.tres:8
 msgid "Transmute"
-msgstr ""
-
-#: characters/roster/idris.tres:27
-msgid "Traveling Minstrel"
 msgstr ""
 
 #: actions/library/nightmares/behemoth_tremor.tres:17
@@ -3373,10 +4281,6 @@ msgstr ""
 msgid "Triangle"
 msgstr ""
 
-#: characters/archetypes/trickster.tres:16
-msgid "Trickster"
-msgstr ""
-
 #: core/graphics.gd:46
 msgid "Trilinear"
 msgstr ""
@@ -3385,27 +4289,35 @@ msgstr ""
 msgid "Tritanopia (blue-weak)"
 msgstr ""
 
-#: world/terrain/scatter/tufts.tres:9
-msgid "Tuft"
+#: characters/races/triton.tres:8
+msgid "Triton"
 msgstr ""
 
-#: actions/library/archetypes/trickster_turncoat.tres:19 actions/library/archetypes/trickster_turncoat.tres:31 characters/archetypes/trickster.tres:17
-msgid "Turncoat"
+#: world/terrain/scatter/tufts.tres:9
+msgid "Tuft"
 msgstr ""
 
 #: core/save_data.gd:33
 msgid "Twilight"
 msgstr ""
 
+#: actions/library/characters/illyas_twin_cut.tres:7
+msgid "Twin Cut"
+msgstr ""
+
 #: core/settings.gd:33
 msgid "Typical"
 msgstr ""
 
-#: characters/entity_view.gd:300
+#: characters/web/traits/domination/tyrant.tres:14 characters/web/traits/domination/tyrant.tres:8
+msgid "Tyrant"
+msgstr ""
+
+#: characters/entity_view.gd:302
 msgid "UNCONSCIOUS"
 msgstr ""
 
-#: characters/entity.gd:761
+#: characters/entity.gd:1176
 msgid "UNHORSED"
 msgstr ""
 
@@ -3413,20 +4325,40 @@ msgstr ""
 msgid "Ultra"
 msgstr ""
 
+#: characters/passives/identity/illyas.tres:8
+msgid "Unbroken Dance"
+msgstr ""
+
+#: characters/passives/identity/amphelise.tres:7
+msgid "Unbroken Oath"
+msgstr ""
+
 #: interface/battle/party_cards.gd:365
 msgid "Unconscious"
 msgstr ""
 
-#: actions/library/nightmares/leviathan_undertow.tres:17
+#: actions/library/characters/lunarica_undertow.tres:8 actions/library/nightmares/leviathan_undertow.tres:17
 msgid "Undertow"
 msgstr ""
 
-#: characters/entity.gd:381
+#: characters/web/traits/regression/undo.tres:16 characters/web/traits/regression/undo.tres:21
+msgid "Undo"
+msgstr ""
+
+#: characters/web/traits/perpetuity/unending.tres:14 characters/web/traits/perpetuity/unending.tres:8
+msgid "Unending"
+msgstr ""
+
+#: characters/entity.gd:486
 msgid "Unhorsed"
 msgstr ""
 
 #: core/graphics.gd:46
 msgid "Unlimited"
+msgstr ""
+
+#: characters/web/traits/regression/unmaking.tres:16 characters/web/traits/regression/unmaking.tres:8
+msgid "Unmaking"
 msgstr ""
 
 #: characters/conditions/mirrored_whole.tres:8
@@ -3437,23 +4369,35 @@ msgstr ""
 msgid "Until its next turn, every enemy Action aimed at its side lands on the enemy that used it, at half strength."
 msgstr ""
 
-#: actions/library/characters/gwendolyn_drych.tres:24
-msgid "Until your next turn, every enemy Action aimed at your side lands on the enemy that used it, at full strength."
+#: characters/conditions/hold_the_line.tres:8
+msgid "Until the bearer's next turn, every answer of theirs is a strike, not a light hit."
 msgstr ""
 
-#: actions/library/characters/gwendolyn_drych.tres:35
-msgid "Until your next turn, every enemy Action aimed at your side lands on the enemy that used it, at half strength."
+#: characters/conditions/stand_before.tres:8
+msgid "Until the bearer's next turn, the first blow on the ally with the least Life lands on them instead."
+msgstr ""
+
+#: characters/conditions/en_garde.tres:18
+msgid "Until the bearer's next turn, the first blow on them lands at half, and they strike back."
+msgstr ""
+
+#: actions/library/characters/gwendolyn_drych.tres:19
+msgid "Until your next turn, every enemy Action aimed at an ally is turned back on the enemy that used it, at full strength."
+msgstr ""
+
+#: actions/library/characters/gwendolyn_drych.tres:32
+msgid "Until your next turn, every enemy Action aimed at an ally is turned back on the enemy that used it, at half strength."
+msgstr ""
+
+#: actions/library/characters/velyar_en_garde.tres:14
+msgid "Until your next turn, the first blow aimed at you lands at half, and you strike back."
 msgstr ""
 
 #: core/graphics.gd:28
 msgid "Upscaling"
 msgstr ""
 
-#: characters/roster/ur.tres:13
-msgid "Ur"
-msgstr ""
-
-#: interface/pause/tabs/inventory.gd:418
+#: interface/pause/tabs/inventory.gd:413
 msgid "Usable in a Fight"
 msgstr ""
 
@@ -3461,44 +4405,52 @@ msgstr ""
 msgid "Use an Item"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:466
+#: interface/pause/tabs/inventory.gd:461
 msgid "Use on %s"
 msgstr ""
 
 #: actions/library/use.tres:8
-msgid "Use something from the party's bag. Costs 2 Power."
+msgid "Use something from the party's bag. Costs no Power, but takes the turn's Action."
 msgstr ""
 
-#: characters/passives/resourceful.tres:8
-msgid "Using an Item costs them 1 Power less."
-msgstr ""
-
-#: actions/action.gd:109 characters/conditions/vampirism.tres:7
+#: actions/action.gd:139 characters/conditions/vampirism.tres:7
 msgid "Vampirism"
 msgstr ""
 
-#: characters/character.gd:33 characters/roster/dreamer.tres:15
-msgid "Vanquisher of the Night"
+#: characters/passives/identity/dreamer.tres:7
+msgid "Vanquish"
 msgstr ""
 
-#: characters/roster/vedomar.tres:14
-msgid "Vedomar"
+#: characters/character.gd:33 characters/roster/dreamer.tres:25
+msgid "Vanquisher of the Night"
 msgstr ""
 
 #: actions/library/nightmares/wraith_veil.tres:17
 msgid "Veil"
 msgstr ""
 
-#: characters/roster/velyar.tres:14
+#: characters/roster/velyar.tres:24
 msgid "Velyar"
+msgstr ""
+
+#: characters/web/traits/creation/verdant.tres:14 characters/web/traits/creation/verdant.tres:8
+msgid "Verdant"
+msgstr ""
+
+#: characters/web/traits/revocation/verdict.tres:15 characters/web/traits/revocation/verdict.tres:8
+msgid "Verdict"
+msgstr ""
+
+#: characters/web/traits/change/versatile.tres:14 characters/web/traits/change/versatile.tres:8
+msgid "Versatile"
+msgstr ""
+
+#: actions/library/characters/neserettia_verse_of_valour.tres:13
+msgid "Verse of Valour"
 msgstr ""
 
 #: core/graphics.gd:28
 msgid "Vertical Sync"
-msgstr ""
-
-#: characters/roster/veyrath.tres:13
-msgid "Veyrath"
 msgstr ""
 
 #: interface/screens/result.gd:66
@@ -3545,24 +4497,12 @@ msgstr ""
 msgid "Wares"
 msgstr ""
 
-#: characters/archetypes/warlock.tres:15
-msgid "Warlock"
+#: battle/elements/element_brew.gd:165 characters/web/traits/convergence/wash.tres:14 characters/web/traits/convergence/wash.tres:8
+msgid "Wash"
 msgstr ""
 
-#: characters/vocations/warrior.tres:19
-msgid "Warrior"
-msgstr ""
-
-#: actions/library/stand_ins/warrior_1.tres:22 actions/library/stand_ins/warrior_1.tres:30
-msgid "Warrior Action I"
-msgstr ""
-
-#: actions/library/stand_ins/warrior_2.tres:23 actions/library/stand_ins/warrior_2.tres:32
-msgid "Warrior Action II"
-msgstr ""
-
-#: actions/library/stand_ins/warrior_3.tres:32 actions/library/stand_ins/warrior_3.tres:42
-msgid "Warrior Action III"
+#: characters/web/traits/revocation/watch.tres:14 characters/web/traits/revocation/watch.tres:8
+msgid "Watch"
 msgstr ""
 
 #: battle/elements/water.tres:9
@@ -3577,16 +4517,88 @@ msgstr ""
 msgid "We could rest a moment, {dreamer}. The night is not going anywhere."
 msgstr ""
 
-#: characters/passives/weightless.tres:7
-msgid "Weightless"
+#: interface/pause/tabs/sheet.gd:369
+msgid "Web of Principia"
+msgstr ""
+
+#: battle/elements/element_brew.gd:152 characters/web/traits/convergence/wellspring.tres:14 characters/web/traits/convergence/wellspring.tres:8
+msgid "Wellspring"
 msgstr ""
 
 #: interface/battle/glossary.gd:23
-msgid "What a Nightmare's weaknesses wear down. At none it is Broken: it loses its next turn and takes half again the damage until then."
+msgid "What a Nightmare's weaknesses wear down. At none it is Broken: it loses its next turn and takes half again the damage until then. Breaking one earns a follow-up."
+msgstr ""
+
+#: characters/web/principia/creation.tres:20
+msgid "What is made, grows: allies made, and Life that grows back."
+msgstr ""
+
+#: characters/web/principia/perpetuity.tres:20
+msgid "What is, endures: effects that do not fade, Actions that come again, standing when one should fall."
 msgstr ""
 
 #: interface/pause/tabs/journal.gd:14
 msgid "What the tower asks of you, and what the sands ask back, will be written here."
+msgstr ""
+
+#: characters/web/principia/revocation.tres:20
+msgid "What was given can be taken back: enemy Actions struck out, boons stripped, Power denied, damage refused."
+msgstr ""
+
+#: characters/web/traits/bridges/shrapnel.tres:15
+msgid "When a Strike puts an enemy down, what it dealt past the enemy's Life splits among the others."
+msgstr ""
+
+#: characters/web/traits/calamity/despoil.tres:15
+msgid "When a Strike puts an enemy down, you take one boon it wore."
+msgstr ""
+
+#: characters/web/traits/bridges/lingering_death.tres:15
+msgid "When an enemy falls, the harmful Conditions it wore pass to the enemy with the least Life, at their levels."
+msgstr ""
+
+#: characters/passives/identity/eldryn.tres:9
+msgid "When an enemy wearing your Crow falls, the Crow passes to the enemy with the least Life, and you regain 1 Power."
+msgstr ""
+
+#: characters/web/traits/equilibrium/shared_fortune.tres:15
+msgid "When you gain a boon, the ally with the least Life gains it too, a level lower."
+msgstr ""
+
+#: characters/web/traits/bridges/grave_return.tres:15
+msgid "When you put an enemy down, the ally it last struck regains the Life that blow took."
+msgstr ""
+
+#: characters/passives/identity/dreamer.tres:8
+msgid "When you put an enemy down, you gain 1 Guard and restore 1 Essence."
+msgstr ""
+
+#: characters/web/traits/bridges/shared_boon.tres:15
+msgid "When you set off a burst, its boon goes to the ally with the least share of their Life."
+msgstr ""
+
+#: characters/web/traits/calamity/revenant.tres:15
+msgid "When you would fall, you fight on for one more turn first; then you fall, and take two Scars."
+msgstr ""
+
+#: characters/passives/identity/lunarica.tres:8
+msgid "Whenever an enemy loses Essence to Night, you regain 1 Essence."
+msgstr ""
+
+#: characters/passives/identity/sharona.tres:8
+msgid "Whenever you restore an ally's Life, that ally also loses the last harmful stack laid on them."
+msgstr ""
+
+#: interface/pause/tabs/web.gd:157
+msgid "Where %s starts."
+msgstr ""
+
+#: characters/web/traits/calamity/bloodied.tres:15
+msgid "While under half your Life, your Strikes deal half again."
+msgstr ""
+
+#: characters/passives/identity/velyar.tres:9
+msgid "While you have any Guard, an enemy that strikes you takes 1 Bramble."
 msgstr ""
 
 #: world/terrain/scatter/boulders_pale.tres:9
@@ -3601,19 +4613,11 @@ msgstr ""
 msgid "Who Marches"
 msgstr ""
 
-#: characters/conditions/marked.tres:24
-msgid "Whoever marked it follows every blow an enemy deals it with a light hit of their own; loses a level at the end of each of its turns."
-msgstr ""
-
-#: characters/passives/wild_shape.tres:8
-msgid "Wild Shape"
-msgstr ""
-
 #: world/terrain/scatter/flowers.tres:9
 msgid "Wildflower"
 msgstr ""
 
-#: characters/nightmares/wisp.tres:21
+#: characters/nightmares/wisp.tres:22
 msgid "Wisp"
 msgstr ""
 
@@ -3621,35 +4625,23 @@ msgstr ""
 msgid "With You"
 msgstr ""
 
-#: characters/passives/pact.tres:8
-msgid "With no Essence left, pays for an empowered form in Life instead: a tenth of their whole Life an Essence."
+#: characters/web/traits/equilibrium/blood_price.tres:15
+msgid "With no Essence left, you may empower with Life, a tenth of the whole for each Essence."
 msgstr ""
 
-#: characters/vocations/wizard.tres:19
-msgid "Wizard"
-msgstr ""
-
-#: actions/library/stand_ins/wizard_1.tres:22 actions/library/stand_ins/wizard_1.tres:32
-msgid "Wizard Action I"
-msgstr ""
-
-#: actions/library/stand_ins/wizard_2.tres:23 actions/library/stand_ins/wizard_2.tres:34
-msgid "Wizard Action II"
-msgstr ""
-
-#: actions/library/stand_ins/wizard_3.tres:32 actions/library/stand_ins/wizard_3.tres:44
-msgid "Wizard Action III"
+#: actions/library/characters/etheldred_wither.tres:14
+msgid "Wither"
 msgstr ""
 
 #: world/terrain/flora/woods_grass.tres:7
 msgid "Woods Grass"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:421 interface/pause/tabs/inventory.gd:481
+#: interface/pause/tabs/inventory.gd:416 interface/pause/tabs/inventory.gd:476
 msgid "Worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:400
+#: interface/pause/tabs/inventory.gd:395
 msgid "Worth"
 msgstr ""
 
@@ -3657,7 +4649,7 @@ msgstr ""
 msgid "Wounds to Mend"
 msgstr ""
 
-#: characters/nightmares/wraith.tres:28
+#: characters/nightmares/wraith.tres:29
 msgid "Wraith"
 msgstr ""
 
@@ -3665,35 +4657,135 @@ msgstr ""
 msgid "Wraith Coven"
 msgstr ""
 
-#: characters/roster/wyn.tres:13
-msgid "Wyn"
+#: characters/races/wyrm.tres:8
+msgid "Wyrm"
 msgstr ""
 
 #: interface/settings/keys.gd:12
 msgid "Yellow lines share a key with something used elsewhere (the world, the menus, a fight), so they never meet."
 msgstr ""
 
-#: characters/roster/aeron.tres:27
+#: characters/web/traits/domination/juggernaut.tres:16
+msgid "You can no longer Defend; every Strike gains you 1 Guard instead."
+msgstr ""
+
+#: characters/web/traits/convergence/one_point.tres:16
+msgid "You can no longer aim at a whole side; Actions aimed at one target deal and give double."
+msgstr ""
+
+#: characters/web/traits/change/mutable.tres:15
+msgid "You choose which of your affinities each element you lay is."
+msgstr ""
+
+#: characters/web/traits/equilibrium/scales.tres:15
+msgid "You deal a quarter more to an enemy with a greater share of its Life than yours, and take a quarter less from one with less."
+msgstr ""
+
+#: actions/library/characters/dorn_stand_before.tres:14
+msgid "You gain 1 Guard, and until your next turn the first blow on the ally with the least Life lands on you instead."
+msgstr ""
+
+#: actions/library/characters/danteros_hold_the_line.tres:14
+msgid "You gain 2 Guard, and until your next turn every answer of yours is a strike, not a light hit."
+msgstr ""
+
+#: actions/library/characters/amphelise_pale_vow.tres:14
+msgid "You gain 2 Guard, and your next Strike lays 2 Blood."
+msgstr ""
+
+#: characters/web/traits/equilibrium/blood_magic.tres:15
+msgid "You have no Power: your Actions cost Life, a tenth of the whole for each Power."
+msgstr ""
+
+#: characters/web/traits/domination/mounted.tres:19
+msgid "You ride your beast. It stands in the line with half your Life and takes the blows aimed at you first; your first Strike each turn is a charge, half again and a point of poise. When it falls, you fight on foot."
+msgstr ""
+
+#: characters/web/traits/perpetuity/steadfast.tres:15
+msgid "You start each turn with at least 1 barrier."
+msgstr ""
+
+#: characters/web/traits/change/beast_within.tres:19
+msgid "You start every fight shifted and cannot leave the shape; your Strikes are heavy strikes, but you can no longer use Aid or Ward Actions."
+msgstr ""
+
+#: characters/roster/aeron.tres:31
 msgid "Young Gryffin"
+msgstr ""
+
+#: characters/passives/identity/nyrun.tres:8
+msgid "Your Defend also restores 1 Essence."
+msgstr ""
+
+#: characters/web/traits/equilibrium/exchange.tres:15
+msgid "Your Defend restores 1 Essence instead of 1 Power whenever your Power is whole or your Essence the lower share."
+msgstr ""
+
+#: characters/web/traits/revocation/fortress.tres:15
+msgid "Your Guard nullifies all of a blow instead of three quarters."
 msgstr ""
 
 #: interface/panels/new_game.tscn:71
 msgid "Your Name"
 msgstr ""
 
-#: actions/action.gd:88
+#: characters/passives/identity/ur.tres:9
+msgid "Your Strikes leave Fracture 1 on whatever they land on."
+msgstr ""
+
+#: characters/web/traits/revocation/shatter_guard.tres:15
+msgid "Your Strikes on an enemy whose Action you struck out or halved this round meet none of its barriers."
+msgstr ""
+
+#: characters/web/traits/domination/beast.tres:32
+msgid "Your beast fights at your side: it takes no turns and is never a target, and after each of your Actions on one enemy it bites that enemy. This sets it on one enemy until that enemy falls: it bites it at the start of each of your turns, and that enemy deals a quarter less to anyone else."
+msgstr ""
+
+#: characters/web/traits/domination/pack_bond.tres:15
+msgid "Your beast's bites deal half again."
+msgstr ""
+
+#: characters/web/traits/domination/heavy_hand.tres:15
+msgid "Your blows lose only half to a barrier, not three quarters."
+msgstr ""
+
+#: characters/web/traits/creation/brood.tres:15
+msgid "Your creature comes as three, a third of its Life each, acting with light hits; Summon calls back any that have fallen."
+msgstr ""
+
+#: characters/web/traits/bridges/exoskeleton.tres:15
+msgid "Your creature folds around you: out of the line, its Life sits over yours and takes your blows first, and it acts as part of you after each of your Actions."
+msgstr ""
+
+#: characters/web/traits/creation/titan.tres:15
+msgid "Your creature is one great body with double Life, acting every other round, its Action landing on every enemy."
+msgstr ""
+
+#: characters/web/traits/creation/greater_bond.tres:15
+msgid "Your creature takes three quarters of your Life and attributes."
+msgstr ""
+
+#: characters/web/traits/divergence/chance.tres:15
+msgid "Your critical chance is doubled."
+msgstr ""
+
+#: characters/web/traits/perpetuity/encore.tres:15 characters/web/traits/perpetuity/encore.tres:22
+msgid "Your last Action this fight happens again at half, on a target of your choosing."
+msgstr ""
+
+#: actions/action.gd:116
 msgid "Yourself"
 msgstr ""
 
-#: actions/types/ability.gd:400
+#: actions/types/ability.gd:565
 msgid "a quarter of {attribute}"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:264
+#: interface/pause/tabs/sheet.gd:265
 msgid "abilities, cards and story"
 msgstr ""
 
-#: actions/types/ability.gd:493
+#: actions/types/ability.gd:692
 msgid "blown away"
 msgstr ""
 
@@ -3701,27 +4793,27 @@ msgstr ""
 msgid "burst"
 msgstr ""
 
-#: battle/elements/element_brew.gd:94
+#: battle/elements/element_brew.gd:129
 msgid "chain %d"
 msgstr ""
 
-#: interface/battle/hud.gd:612
+#: interface/battle/hud.gd:659
 msgid "choose the target"
 msgstr ""
 
-#: interface/panels/new_game.gd:183
+#: interface/panels/new_game.gd:160
 msgid "chooses"
 msgstr ""
 
-#: actions/types/ability.gd:588 actions/types/ability.gd:596
+#: actions/types/ability.gd:474 actions/types/ability.gd:889 actions/types/ability.gd:897
 msgid "cleansed"
 msgstr ""
 
-#: interface/pause/pause.gd:365
+#: interface/pause/pause.gd:388
 msgid "closes"
 msgstr ""
 
-#: interface/battle/hud.gd:614
+#: interface/battle/hud.gd:661
 msgid "confirms"
 msgstr ""
 
@@ -3729,15 +4821,27 @@ msgstr ""
 msgid "continues"
 msgstr ""
 
-#: actions/records/condition_change.gd:66
+#: actions/types/ability.gd:855 actions/types/ability.gd:958
+msgid "drawn away"
+msgstr ""
+
+#: interface/battle/glossary.gd:23
+msgid "follow-up"
+msgstr ""
+
+#: actions/records/condition_change.gd:67
 msgid "gains"
 msgstr ""
 
-#: interface/battle/hud.gd:616 interface/pause/pause.gd:313 interface/pause/pause.gd:593
+#: interface/battle/hud.gd:663 interface/pause/pause.gd:322 interface/pause/pause.gd:616
 msgid "goes back"
 msgstr ""
 
-#: actions/types/ability.gd:401
+#: actions/types/ability.gd:567
+msgid "half again {attribute}"
+msgstr ""
+
+#: actions/types/ability.gd:566
 msgid "half {attribute}"
 msgstr ""
 
@@ -3745,12 +4849,24 @@ msgstr ""
 msgid "leaves"
 msgstr ""
 
+#: actions/types/ability.gd:748
+msgid "led astray"
+msgstr ""
+
+#: interface/panels/new_game.gd:284
+msgid "less"
+msgstr ""
+
 #: interface/pause/tabs/map.gd:143
 msgid "lifts every pin"
 msgstr ""
 
-#: actions/records/condition_change.gd:66
+#: actions/records/condition_change.gd:67
 msgid "loses"
+msgstr ""
+
+#: interface/panels/new_game.gd:285
+msgid "more"
 msgstr ""
 
 #: interface/pause/tabs/map.gd:126
@@ -3769,8 +4885,12 @@ msgstr ""
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:283
+#: interface/pause/pause.gd:292
 msgid "opens"
+msgstr ""
+
+#: actions/records/hit.gd:73
+msgid "parried"
 msgstr ""
 
 #: interface/pause/tabs/flip_card.gd:122
@@ -3785,7 +4905,7 @@ msgstr ""
 msgid "poise"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:287
+#: interface/pause/tabs/sheet.gd:288
 msgid "returns to the profile"
 msgstr ""
 
@@ -3793,7 +4913,7 @@ msgstr ""
 msgid "sets or lifts a pin"
 msgstr ""
 
-#: actions/types/ability.gd:559
+#: actions/types/ability.gd:772
 msgid "spent"
 msgstr ""
 
@@ -3801,15 +4921,23 @@ msgstr ""
 msgid "stops marking"
 msgstr ""
 
+#: actions/types/ability.gd:821
+msgid "taken"
+msgstr ""
+
+#: interface/pause/tabs/web.gd:102
+msgid "takes the node"
+msgstr ""
+
 #: interface/pause/tabs/map.gd:142
 msgid "the whole map"
 msgstr ""
 
-#: actions/types/ability.gd:541
+#: actions/types/ability.gd:748
 msgid "turned back"
 msgstr ""
 
-#: actions/types/ability.gd:401
+#: actions/types/ability.gd:567
 msgid "twice {attribute}"
 msgstr ""
 
@@ -3825,21 +4953,27 @@ msgstr ""
 msgid "zoom"
 msgstr ""
 
-#: actions/types/ability.gd:401
+#: actions/types/ability.gd:566
 msgid "{attribute}"
 msgstr ""
 
-#: actions/types/ability.gd:405
+#: actions/types/ability.gd:571
 msgid "{factor} times {attribute}"
 msgstr ""
 
-#: actions/types/ability.gd:416
+#: actions/types/ability.gd:582
 msgid "{most} and {last}"
 msgstr ""
 
 #: dialogue/library/banter_rest.tres:9
 msgid "{name}, {calling}, still standing. Mostly."
 msgstr ""
+
+#: interface/pause/tabs/sheet.gd:362
+msgid "%d Trait point to spend"
+msgid_plural "%d Trait points to spend"
+msgstr[0] ""
+msgstr[1] ""
 
 #: interface/screens/result.gd:126
 msgid "%d foe down"
@@ -3853,13 +4987,25 @@ msgid_plural "%d pins set"
 msgstr[0] ""
 msgstr[1] ""
 
+#: interface/panels/new_game.gd:259
+msgid "%d point left to spread"
+msgid_plural "%d points left to spread"
+msgstr[0] ""
+msgstr[1] ""
+
 #: interface/screens/result.gd:125
 msgid "%d round"
 msgid_plural "%d rounds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: actions/types/ability.gd:210
+#: characters/entity.gd:494
+msgid "Bursts after %d Action"
+msgid_plural "Bursts after %d Actions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: actions/types/ability.gd:290
 msgid "Takes one stack of the last element off each ally."
 msgid_plural "Takes {purge} stacks of the last element off each ally."
 msgstr[0] ""

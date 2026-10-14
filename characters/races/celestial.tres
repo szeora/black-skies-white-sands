@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Race" format=3]
+
+[ext_resource type="Script" path="res://characters/races/race.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/web/principia/divergence.tres" id="e2"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Celestial"
+blurb = "A strange being born of the light of the forgotten star."
+tint = Color(0.92, 0.88, 1, 1)
+principium = ExtResource("e2")

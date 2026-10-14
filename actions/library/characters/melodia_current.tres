@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Current"
+rules = "One ally regains 1 Power."
+target = 2
+form = 3
+cost = 1
+attribute = 3
+harm = 0
+might = 0.0
+mend = 1
+restores = 1

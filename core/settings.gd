@@ -43,7 +43,7 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector
 const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
 		&"jump", &"dash", &"interact", &"feature", &"select", &"cancel", &"slot_1", &"slot_2",
 		&"slot_3",
-		&"slot_4", &"battle_cancel", &"battle_confirm", &"empower", &"end_turn", &"pause",
+		&"slot_4", &"battle_cancel", &"battle_confirm", &"empower", &"defend", &"pause",
 		&"map", &"quick_save", &"quick_load", &"tab_left", &"tab_right", &"focus_left",
 		&"focus_right"]
 
@@ -74,7 +74,7 @@ const USED_IN: Dictionary[StringName, int] = {
 	&"feature": IN_WORLD | IN_MENUS, &"select": IN_MENUS, &"cancel": IN_MENUS,
 	&"slot_1": IN_BATTLE, &"slot_2": IN_BATTLE, &"slot_3": IN_BATTLE, &"slot_4": IN_BATTLE,
 	&"battle_cancel": IN_BATTLE, &"battle_confirm": IN_BATTLE, &"empower": IN_BATTLE,
-	&"end_turn": IN_BATTLE, &"pause": EVERYWHERE, &"map": IN_WORLD | IN_MENUS,
+	&"defend": IN_BATTLE, &"pause": EVERYWHERE, &"map": IN_WORLD | IN_MENUS,
 	&"quick_save": EVERYWHERE, &"quick_load": EVERYWHERE,
 	&"tab_left": IN_MENUS, &"tab_right": IN_MENUS,
 	&"focus_left": IN_MENUS | IN_BATTLE, &"focus_right": IN_MENUS | IN_BATTLE,
@@ -87,7 +87,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"cancel": "Back", &"slot_1": "Battle: First Entry", &"slot_2": "Battle: Second Entry",
 	&"slot_3": "Battle: Third Entry", &"slot_4": "Battle: Fourth Entry",
 	&"battle_cancel": "Battle: Cancel", &"battle_confirm": "Battle: Confirm",
-	&"empower": "Battle: Empower", &"end_turn": "Battle: End Turn", &"pause": "Pause",
+	&"empower": "Battle: Empower", &"defend": "Battle: Defend", &"pause": "Pause",
 	&"map": "Map", &"quick_save": "Quick Save", &"quick_load": "Quick Load",
 	&"tab_left": "Previous Pocket", &"tab_right": "Next Pocket",
 	&"focus_left": "Previous Ally or Tab", &"focus_right": "Next Ally or Tab",

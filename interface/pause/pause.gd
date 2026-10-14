@@ -75,6 +75,7 @@ var snapshot: Image = null
 var _tabs: Array[MenuTab] = []
 var _picks: Dictionary[StringName, Button] = {}
 var _current: MenuTab = null
+var _return_dock: MenuTab = null
 var _quit_title: Button = null
 var _toast_left: float = 0.0
 
@@ -125,10 +126,16 @@ func open_page(key: StringName) -> void:
 	page_rule.draw_in()
 	pass
 
-# Steps back one layer: from a panel to its page, from a page to the overlay.
+# Steps back one layer: from a panel to its page, from a page to the overlay, or to the docked
+# page and panel it was opened from (the web of principia from the Party page).
 func back() -> void:
 	if layer_shown == Layer.PANEL:
 		_close_panel()
+	elif layer_shown == Layer.PAGE and _return_dock != null:
+		var dock_tab: MenuTab = _return_dock
+		_return_dock = null
+		_open_dock(dock_tab)
+		_on_panel_wanted(true, dock_tab)
 	elif layer_shown == Layer.DOCK or layer_shown == Layer.PAGE:
 		_show_overlay()
 	else:
@@ -200,6 +207,7 @@ func _ready() -> void:
 			_tabs.append(tab)
 			tab.hide()
 			tab.panel_wanted.connect(_on_panel_wanted.bind(tab))
+			tab.page_wanted.connect(_on_page_wanted.bind(tab))
 	var system: SystemTab = _find(&"system") as SystemTab
 	if system != null:
 		system.asked_world.connect(_on_world_asked)
@@ -260,6 +268,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # Shows the overlay, the game running under it, the list of pages and the party, the focus on
 # the page it came back from.
 func _show_overlay() -> void:
+	_return_dock = null
 	var from: StringName = _current.key if _current != null else &""
 	if layer_shown == Layer.PANEL and _current != null:
 		_current.close_panel()
@@ -322,6 +331,20 @@ func _open_dock(tab: MenuTab) -> void:
 func _span_dock_rule() -> void:
 	if _current != null and docking() and _current.column_wide() > 0.0:
 		dock_rule.size.x = _current.column_wide()
+	pass
+
+# A page asking for another to open in its place: the web of principia, from the Party page, on
+# whoever that page shows; back then returns to it.
+func _on_page_wanted(key: StringName, from: MenuTab) -> void:
+	var wanted: MenuTab = _find(key)
+	if wanted == null:
+		return
+	if wanted is WebTab and from is SheetTab:
+		(wanted as WebTab).show_member((from as SheetTab).shown())
+	_return_dock = from if from.docked else null
+	if layer_shown == Layer.PANEL and _current != null:
+		_current.close_panel()
+	open_page(key)
 	pass
 
 # A docked page asking for its right panel, or to close it.
@@ -562,10 +585,10 @@ func _member(one: Character) -> HBoxContainer:
 	lines.add_child(called)
 	var whole: Vitals = one.vitals()
 	var held: Dictionary[Vitals.Pool, Vector2i] = {
-		Vitals.Pool.LIFE: Vector2i(whole.life, one.life()),
-		Vitals.Pool.GUARD: Vector2i(whole.guard, whole.guard),
-		Vitals.Pool.POWER: Vector2i(whole.power, whole.power),
-		Vitals.Pool.ESSENCE: Vector2i(whole.essence, one.essence()),
+		Vitals.Pool.LIFE: Vector2i(whole.life, one.pool_left(Vitals.Pool.LIFE)),
+		Vitals.Pool.GUARD: Vector2i(whole.guard, one.pool_left(Vitals.Pool.GUARD)),
+		Vitals.Pool.POWER: Vector2i(whole.power, one.pool_left(Vitals.Pool.POWER)),
+		Vitals.Pool.ESSENCE: Vector2i(whole.essence, one.pool_left(Vitals.Pool.ESSENCE)),
 	}
 	for pool: Vitals.Pool in PartyCards.POOLS:
 		var line: PoolLine = PoolLine.of(pool)

@@ -1,9 +1,11 @@
 class_name Action
 extends Resource
 
-# What an entity can do on its turn (GAME.md, Actions): every one is paid in Power, which refills
-# at the start of every turn, and may carry one empowered form of its own (GAME.md, Empowering),
-# the Action it becomes when Essence is spent on it. Every action, from any source, goes through
+# What an entity can do on its turn (SOURCE.md, Actions): every one is paid in Power, which
+# nothing refills on its own, and may be taken empowered for as much Essence as it costs Power
+# (at least 1, `essence_cost()`): as an empowered form of its own (`empowered`), the Action it
+# becomes, or else in the default way, half again as strong and laying a stack of one of its
+# user's affinities (Order.boosted). Every action, from any source, goes through
 # the same pipeline: orders() says what could be done, outcome() what it would do (read-only), and
 # the runner alone applies it. How it is delivered (`delivery`: in melee, at range or in place)
 # changes nothing it does, only how it is acted out: a melee action runs its user up to the target
@@ -14,29 +16,41 @@ extends Resource
 # =================================================================================================
 
 enum Target { FOE, FOES, ALLY, ALLIES, SELF }
+enum Form { STRIKE, HEX, WARD, AID, CALL, SHIFT }
 enum Pose { AUTO, STRIKE, CAST }
 enum Delivery { AUTO, MELEE, RANGED, IN_PLACE }
+
+# -------------------------------------------------------------------------------------------------
+
+const EMPOWER_SCALE: float = 1.5
+const FORMS: Array[String] = ["Strike", "Hex", "Ward", "Aid", "Call", "Shift"]
 
 # -------------------------------------------------------------------------------------------------
 
 @export var display_name: String = ""
 @export_multiline var blurb: String = ""
 @export var target: Target = Target.FOE
+@export var form: Form = Form.STRIKE
 @export var cost: int = 1
 @export var attribute: Attributes.Kind = Attributes.Kind.STRENGTH
 @export var pose: Pose = Pose.AUTO
 @export var delivery: Delivery = Delivery.AUTO
 @export var empowered: Action = null
-@export var empower_cost: int = 1
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Whether the actor can pay for this: its Power, and the Essence an empowered order adds (which
-# some may pay in Life, Entity.essence_reach()).
+# Whether the actor can pay for this: its Power (which some may pay in Life or Essence,
+# Entity.power_reach()), and the Essence an empowered order adds (which some may pay in Life,
+# Entity.essence_reach()).
 func affordable(actor: Entity, essence: int = 0) -> bool:
-	return actor.power >= price(actor) and actor.essence_reach() >= essence
+	return actor.power_reach() >= price(actor) and actor.essence_reach() >= essence
+
+# What this fundamentally is (SOURCE.md, the six forms), which Traits find Actions by; what
+# stands in for another Action (a repeat) takes that one's form.
+func form_of(_actor: Entity) -> Form:
+	return form
 
 # Whether this aims at a whole side rather than at one unit.
 func sweeping() -> bool:
@@ -58,22 +72,36 @@ func delivered(_order: Order = null) -> Delivery:
 	return Delivery.MELEE if attribute in [Attributes.Kind.STRENGTH, Attributes.Kind.DEXTERITY] \
 			else Delivery.RANGED
 
-# Whether this has an empowered form to become.
-func empowerable() -> bool:
-	return empowered != null
+# What empowering this costs in Essence: as much as it costs in Power, and never less than 1.
+func essence_cost() -> int:
+	return maxi(cost, 1)
 
 # Every order this could be given now, as itself or, when `empower` is asked, as its empowered
-# form: each such order names this as its base and carries the Essence it costs, and none is
-# offered that the actor cannot pay that Essence for.
+# form (its own, or itself in the default way): each such order names this as its base and
+# carries the Essence it costs, and none is offered that the actor cannot pay that Essence for,
+# that cannot be empowered at all, or aimed at an enemy no one may empower against (Null); and
+# nothing at all for an Action the actor's Traits forbid them now (Entity.forbids()).
 func orders(actor: Entity, battle: Battle, empower: bool = false) -> Array[Order]:
+	var found: Array[Order] = []
+	if actor.forbids(self):
+		return found
 	if not empower:
 		return targets(actor, battle)
-	var found: Array[Order] = []
-	if empowered == null or actor.essence_reach() < empower_cost:
+	if not empowerable() or not actor.may_empower() or actor.essence_reach() < essence_cost():
 		return found
-	for one: Order in empowered.targets(actor, battle):
-		found.append(one.empowered_from(self, empower_cost))
+	var strong_form: Action = empowered if empowered != null else self
+	for one: Order in strong_form.targets(actor, battle):
+		if one.target == null or not actor.hostile(one.target) \
+				or not one.target.empower_warded():
+			found.append(one.empowered_from(self, essence_cost()))
 	return found
+
+# What the empowered form does, in plain words: its own form's rules, or the default form's.
+func empowered_summary() -> String:
+	if empowered != null:
+		return empowered.summary()
+	return tr("Half again as strong, and lays 1 stack of one of your affinities, at random, on "
+			+ "each enemy it lands on.")
 
 # Whom this is aimed at, in a few words for its card.
 func aim_text() -> String:
@@ -88,14 +116,16 @@ func aim_text() -> String:
 			return tr("Yourself")
 	return tr("One enemy")
 
-# The full result of an order: the action's own work, the Essence an empowered order spends, and
-# what the levels the actor wears take for acting: Spark burns them, Vampirism heals them a share
-# of the damage they deal.
+# The full result of an order: the action's own work, bent by what the actor carries and wears
+# (Rule.shape_outcome()), the Essence an empowered order spends, and what the levels the actor
+# wears take for acting: Spark burns them, Vampirism heals them a share of the damage they deal.
 func outcome(order: Order, battle: Battle) -> Outcome:
 	var actor: Entity = order.actor
 	var made: Outcome = resolve(order, battle)
 	if not made.valid or actor == null:
 		return made
+	for one: Rule in actor.rules():
+		one.shape_outcome(actor, made, battle)
 	made.essence = 0 if order.free else order.essence
 	if actor.spark_toll() > 0:
 		made.flows.append(PoolChange.drain(actor, Vitals.Pool.LIFE, actor.spark_toll(),
@@ -116,6 +146,10 @@ func outcome(order: Order, battle: Battle) -> Outcome:
 # The Power this costs the actor.
 func price(_actor: Entity) -> int:
 	return maxi(cost, 0)
+
+# Whether this may be taken empowered at all: every Action may; Defend and an Item may not.
+func empowerable() -> bool:
+	return true
 
 # What this does, in plain words for its card; override to read it off the action's own data.
 func summary() -> String:
@@ -141,6 +175,8 @@ func lent(order: Order, action: Ability, battle: Battle) -> Outcome:
 	var inner: Order = Order.everyone(order.actor, action) if action.sweeping() \
 			else Order.on(order.actor, action, order.target)
 	inner.free = true
+	inner.boosted = order.boosted
+	inner.scale = order.scale
 	var done: Outcome = action.resolve(inner, battle)
 	if not done.valid:
 		return Outcome.refused(order)

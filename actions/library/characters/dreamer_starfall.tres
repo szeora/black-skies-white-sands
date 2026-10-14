@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Starfall"
+rules = "Deals {damage} damage plus {driver}, and half as much to the enemies beside it."
+form = 0
+cost = 3
+attribute = 3
+harm = 8
+might = 1.5
+splash = 0.5

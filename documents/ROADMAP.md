@@ -1,8 +1,11 @@
 # Black Skies White Sands — Roadmap
 
 What I think we should build next, and why. This is an engineering proposal, not a design decision:
-Roberto picks what happens and in what order, and his design document, `documents/GAME.md`,
-overrides anything here.
+Roberto picks what happens and in what order, and his design document, `documents/SOURCE.md`,
+overrides anything here. GAME.md, KITS.md and CHARACTERS.md, cited below, were merged into SOURCE.md
+and deleted in October 2026, and SOURCE.md then remade the fight and progression (one Action a turn,
+pools spent across fights, no Classes or Archetypes, a web of principia), which the `progression`
+branch built (below). Items further down that speak of classes, archetypes or Skills are history.
 
 **Sizes** are my estimate of build cost: **S** a sitting, **M** a slice, **L** a phase of its own.
 **Cheap** marks work that mostly reuses systems that already exist.
@@ -23,7 +26,7 @@ the first rework's Spells, Defiances, Energy and reaction table, the eight-area 
 and the command ring after it are all gone, each replaced further down. `ARCHITECTURE.md`
 describes only what stands today.
 
-The rework (September 2026) rebuilt the game on `documents/GAME.md`, which replaced the RPG
+The rework (September 2026) rebuilt the game on GAME.md (now merged into `documents/SOURCE.md`), which replaced the RPG
 document (kept as `documents/RPG (Obsolete).md`):
 
 - **A battle in two lineups, laid out where the mockup places things.** The eight-area court,
@@ -39,7 +42,7 @@ document (kept as `documents/RPG (Obsolete).md`):
   three double, three burst. **Fracture** replaces Break; **scars** now fall on the attribute of the
   blow and are healed by an NPC; checks fail on a natural 1 and never show their numbers.
 - **One authored action type, `Ability`**, and **placeholder kits** on it for 7 races and 24
-  archetypes, three actions each, and the four class passives, written out in `documents/KITS.md`.
+  archetypes, three actions each, and the four class passives, written out in KITS.md (now deleted).
   Roberto is remaking the kits; each action is one `.tres`, so his replace them file by file.
   Guard, armaments, armors, amulets and throwing are gone; a **ring** is the one thing worn, its
   tier raised by a smith.
@@ -552,7 +555,25 @@ tiers presets over them and Custom once one is moved; **Ultra costs 16.7 ms on t
 cost 26.1**; and temporal antialiasing is gone, with a floor on how narrow a star is drawn, so
 the stars neither go out nor blink.
 
-Retired by design changes: scars that heal into traits (scars are permanent now), fragments as a
+**Progression, to SOURCE.md** (the `progression` branch, October 2026): the fight and the sheet
+rebuilt to SOURCE.md. **The turn** is one Action, Defend or an item, and an Action that bursts an
+element or Breaks a Nightmare earns a follow-up; bosses act twice. **The pools** — Life, Guard,
+Power and Essence — are spent across fights, half of what a fight cost coming back after it, Defend
+winning a barrier and a Power back, rest all of it; any Action may be empowered, in its own form or
+the default way. **Identities** in place of classes, archetypes, Skills and race Passives: twenty
+Characters and the Dreamer, each with two affinities, starting attributes, a Passive and four
+Actions, written from SOURCE.md with their numbers mine where it gives none, and fifteen Conditions
+of their own. **The web of principia**: 323 nodes laid out in code from a template a wedge, ten
+principia with their gifts, notables and keystones and the bridges between them, two Trait points
+a level from 0 to 20, taken on a page of its own in the pause menu. **Bodies and stances**: the
+beast (and the mount), the creature (with Brood, Titan, Exoskeleton, Soul Bound and Regrowth), the
+shape (with Second Skin) and the decoy, each a gift's. Falls scar a random attribute. The
+Nightmares' numbers set again for the new economy. Saves go to version 12, carrying a version 11
+Character to an Identity.
+
+Retired by design changes: classes, archetypes, Skills, race Passives and trait trees (SOURCE.md's
+Identities and web, October 2026); End Turn (one Action a turn); Power refilled every turn; scars
+that heal into traits (scars are permanent now), fragments as a
 currency (Sora replaced them), tower facilities bought with the tower level (the Merchant and the
 Smith join through quests), and sprite animation (the game is 3D now).
 
@@ -608,14 +629,14 @@ stand on the Tower's Floor 1, over the ground floor. Recruiting is a talk today;
 
 ## 3. Balance review — M, requested, **waiting on Roberto**
 
-Held until Roberto's kits are in — his call, and the right order. In the meantime the
-rework's numbers were cut so a fight lasts a few rounds and the foes act (a level-one party took a
-Husk Pack apart in one round before): Skills add half their attribute, Nightmares have more Life
-(Husk 48, Wraith 36). The difficulty of a
-fight still comes from **which foes are in it**, never from scaling.
+Now due: SOURCE.md's kits and web are in, and most of their numbers are mine (the Identity Actions'
+damage, the minors, the bridges, the Nightmares' new Life and Power). The economy changed under
+them: with pools that last across fights, how far a party walks between rests is the real budget,
+and nothing has measured it yet. The difficulty of a fight still comes from **which foes are in
+it**, never from scaling.
 
-When it runs: a full pass over classes, archetypes, races, rings, elements and their bursts,
-empowered forms, Nightmares and encounters, with simulated fights (the probes can autoplay hundreds of battles headless) and a
+When it runs: a full pass over the Identities, the web's Traits, rings, elements and their bursts,
+empowered forms, the pools between rests, Nightmares and encounters, with simulated fights (the probes can autoplay hundreds of battles headless) and a
 written proposal for Roberto: expected damage per turn, time-to-kill, pool budgets per rest, and the
 outliers.
 
@@ -631,28 +652,20 @@ stands.
 - **Elites and affixes** — M, the cheapest content multiplier: a modifier rolled onto a pack
   (Scorched, Warded, Swift, Hollow), chosen per encounter rather than per metre.
 - **Pack leaders** — S, on top of the brains: a foe whose fall rattles the rest of its encounter.
-- **The other nineteen archetype Passives** — S to L each, once Roberto approves KITS.md: the
-  four that are a creature or a shape are built (below); the rest are a number, a hook or a small
-  system each. Roughly by cost: Mage, Monk, Theurge, Paladin, Reaver, Enchanter, Gladiator and
-  Thief are one field read at one place; Barbarian, Pugilist, Duelist, Sentinel, Bard, Arcanist,
-  Warlock, Assassin and Exorcist each need a hook on `Rule` or a state on `Entity` (and in
-  `EntityState`), and three shared pieces — a strength on `Order` (half, half again), a hook on
-  the striker's side of a blow, and one before an action lands; Trickster (a decoy in the line)
-  and Alchemist (brews of their own, chosen at a Rest) are systems. Every one also has a half in
-  the world that waits on world content (locks, shades, pockets, props that break).
-- **What the four ways of playing still lack** — S to M each: a mount that waits where its Knight
-  left it, and a glide; a companion that digs and bristles at a pack lying in wait; a summoned
-  creature sent ahead; a shape that climbs or glides; the Knight's Charge as drafted (it plays
-  its stand-in); a kit of its own for a summoned creature, in place of its two placeholder
-  Actions; hooves' prints in the sand (a mounted or shifted body leaves none); a swimming clip
+- **What the bodies still lack** — S to M each: a mount that waits where its rider left it, and a
+  glide; a beast that digs and bristles at a pack lying in wait; a creature sent ahead; a shape
+  that climbs or glides; a kit of its own for a creature, in place of its owner's dependable
+  Action; a decoy with a body of its own in the world; hooves' prints in the sand (a mounted or shifted body leaves none); a swimming clip
   for each animal (they paddle with their walk, slowed).
-- **Models and animations for every kit** — L, Roberto's and an artist's: every character needs a
-  look for every archetype they could take (Elinor riding her lioness as a Knight, Idris a horse).
-- **Effects as parts** — M: `Ability` is a fixed pipeline of some forty optional verbs; the drafted
-  kits want an action composed of small effect resources, each writing into the Outcome, and many
-  acting at moments other than their own resolution. Worth doing as the archetype Passives land.
-- **A fourth Action for each Human** — S each once Roberto writes them (KITS.md has suggestions);
-  the cap is four.
+- **Models and animations for every body** — L, Roberto's and an artist's: every character who can
+  take a gift needs its beast, creature, shape or decoy (a horse, a wolf, a stag and the magenta
+  mannequin stand in).
+- **Effects as parts** — M: `Ability` is a fixed pipeline of some seventy optional verbs, and the
+  web's Traits that act at other moments live in rule hooks. If SOURCE.md keeps adding verbs, an
+  action composed of small effect resources, each writing into the Outcome, would pay for itself.
+- **Questline Actions** — S each: SOURCE.md gives a Character Actions past their Identity's four
+  through their questline (`Character.gained_actions`, eight at most, a second page in the menu);
+  none is written yet.
 - **Outfits** — M, with the models: GAME.md makes armament and armor part of a Character's outfit;
   today an outfit is a name (`Character.outfit`).
 - **Battlefield events for bosses** — S: retired with the areas; a boss that acts on its own is a
@@ -676,19 +689,13 @@ stands.
 
 ## 6. Characters and gear
 
-- **Classes and archetypes apart** — Roberto, October 2026: a companion's first archetype need not
-  be their class's. The Humans have theirs: Idris a Rogue Bard, Aeron a Wizard Knight, Elinor a
-  Warrior Hunter and Gwendolyn a Cleric Arcanist (CHARACTERS.md); the rest of the roster takes its
-  pairings in Roberto's full pass of the kits. The engine never tied the two together, so a
-  pairing is only the sheet's `vocation` and `archetypes`; the probes that sum the rules pin the
-  classes they were worked out on. The New Game page offers every archetype with any class
-  (Roberto, October 2026).
-- **Roberto's review of the kit draft** — KITS.md drafts every race's Passives, every class's
-  Skills and every archetype's Passive and Skill; what is in the game is marked there. Every action is
-  one `.tres` on `Ability`.
-- **Trait trees** — M, content: GAME.md keeps traits (the Tonic respecs them), and the system takes
-  them at level-up, but the trees are empty; a level is an attribute point for now.
-- **Portraits for the Drakes and the Colossi** — Roberto's; they wear the blank face.
+- **Roberto's review of the Identities and the web** — the twenty kits and the Dreamer's are
+  SOURCE.md's in what they do and mine in their numbers, and so are the web's minors and bridges;
+  the ones where I read SOURCE.md one way of two are listed in the report of the `progression`
+  branch. Every action is one `.tres` on `Ability`, every Trait one `WebTrait`.
+- **Portraits for the new Characters** — Roberto's; those without art wear the blank face.
+- **The starting rings** — SOURCE.md gives some Characters a ring to start with; most are not
+  placed yet.
 - **Bonds and banter** — M: companions who fight together gain small battle benefits and lines.
 - **More rings** — S: three placeholders today; a ring is a passive and a tier.
 
@@ -804,7 +811,7 @@ light update saved nothing; the forest was not measured again. In
   else, so tilted low in the forest it can sit inside a tree's crown; a sphere cast against the
   trunks' shapes, or crowns dithered near the lens, would keep it clear.
 - **Sitting down** — S, Roberto's: a lingering party stands, squats or kneels in poses per
-  vocation (`Character.RESTING_BY_VOCATION`, or a Character's own `linger_pose`), one held on a loop; the free
+  leading attribute (`Character.RESTING_BY_LEAD`, or a Character's own `linger_pose`), one held on a loop; the free
   libraries' only sit is on a chair. A sit-on-the-ground clip added to `Avatar.CLIPS` and
   `Avatar.RESTING` as `sit` would seat them.
 - **The wildlife's looks** — Roberto's: Quaternius's fish and frog, and flyers that are code-built
@@ -861,16 +868,8 @@ capsules being replaced. None of it is work that gets thrown away when the first
 
 Small, specific, and easy to lose track of otherwise:
 
-- **The kits are a draft.** Every race's, class's and archetype's entry in `documents/KITS.md` is
-  mine and waits on Roberto's review; the races' Passives and the classes' Skills are built as
-  drafted, the archetypes' Skills are stand-ins, and five of their Passives are built (Foresight
-  and the four ways of playing), the other nineteen drafted only (§4).
-  Each action is one `.tres` on the one `Ability` type, so a remade kit lands file by file; the kits
-  and rules probes then need their expectations rewritten with it.
 - **The battle menu names its keys in words** ("1", "Square", "L2") until the button icons arrive
   as art (`Settings.prompt_for()`, which already switches with the device in hand).
-- **The archetypes' Passives carry their text** on the Party page's cards only where one is built
-  (Foresight and the four ways of playing); the others show nothing until they exist.
 - **The Merchant and the Smith stand open.** They are meant to be won through quests; quests are
   not built yet (§2), so for now both trade from the first visit.
 - **The planner is timed every turn** (`Tactics.last_plan_ms`, the `plan_ms` monitor): a unit

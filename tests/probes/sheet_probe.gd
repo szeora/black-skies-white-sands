@@ -1,14 +1,15 @@
 extends Node
 
-# The Sheet (GAME.md): every authored file loads, the 24 companions derive their attributes and
-# fundamentals by the rules, a Dreamer made on the new-game page is whole, the save round-trips
-# the rework's fields (points, ring, class), a save of another version is refused, a torn save
-# file is read from its backup, journeys list their saves newest first and keep only the last few
-# quick ones, an ended journey loads no more, and the enums a save stores keep their numbers.
+# The Sheet (SOURCE.md, Characters): every authored file loads, the twenty companions derive
+# their fundamentals by the rules, a Dreamer made on the new-game page is whole, the save
+# round-trips what a run changes (levels, nodes of the web, pools spent, scars, rings), a save of
+# another version is refused, a torn save file is read from its backup, journeys list their saves
+# newest first and keep only the last few quick ones, an ended journey loads no more, and the
+# enums a save stores keep their numbers.
 
-const IDS: Array[String] = ["aeron", "elinor", "gwendolyn", "idris", "sharona", "illyas",
-		"illyana", "belanor", "danteros", "astraros", "pandemonica", "lunarica", "velyar", "mora",
-		"vedomar", "jareva", "veyrath", "naeve", "eldryn", "nyrun", "ur", "bren", "dorn", "wyn"]
+const IDS: Array[String] = ["aeron", "gwendolyn", "sharona", "illyas", "danteros", "lunarica",
+		"velyar", "amora", "eldryn", "nyrun", "ur", "dorn", "amphelise", "etheldred", "ozydias",
+		"neserettia", "mitros", "melodia", "astraros", "qinoa"]
 const RING: Article = preload("res://items/library/ring_of_vigor.tres")
 const PROBE_JOURNEY: String = "0probe"
 const OTHER_JOURNEY: String = "0probe2"
@@ -52,10 +53,10 @@ func _line(one: Character) -> String:
 			one.attributes().line(), whole.life, whole.guard, whole.power, whole.essence,
 			whole.initiative]
 
-# That the 24 companions are GAME.md's, four to a race and one to a class each, and derive.
+# That the twenty companions are SOURCE.md's, two to a race, and derive their fundamentals by
+# the rules; a level and a scar change them as they say.
 func _check_sheets() -> void:
 	var races: Dictionary[String, int] = {}
-	var calls: Dictionary[String, bool] = {}
 	var lowest: int = 99
 	for key: String in IDS:
 		var one: Character = Character.template(StringName(key))
@@ -64,99 +65,69 @@ func _check_sheets() -> void:
 			continue
 		print(_line(one))
 		races[one.race.display_name] = races.get(one.race.display_name, 0) + 1
-		calls["%s %s" % [one.race.display_name, one.vocation.display_name]] = true
 		var score: Attributes = one.attributes()
 		lowest = mini(lowest, mini(mini(score.strength, score.dexterity),
 				mini(score.intellect, score.psyche)))
-		_expect(one.archetype() != null, "%s has an archetype" % one.display_name)
-	var crossed: Dictionary[StringName, String] = {&"idris": "Rogue Bard",
-			&"aeron": "Wizard Knight", &"elinor": "Warrior Hunter", &"gwendolyn": "Cleric Arcanist"}
-	var callings: PackedStringArray = []
-	for key: StringName in crossed:
-		var one: Character = Character.template(key)
-		callings.append("%s %s" % [one.vocation.display_name, one.archetype().display_name])
-	_expect(callings == PackedStringArray(crossed.values()),
-			"an archetype need not be of the class: %s" % ", ".join(callings))
-	_expect(races.size() == 6 and races.values().max() == 4 and races.values().min() == 4,
-			"six races, four companions each: %s" % races)
-	_expect(calls.size() == 24, "every race has one of each class")
+	_expect(races.size() == 10 and races.values().max() == 2 and races.values().min() == 2,
+			"ten races, two companions each: %s" % races)
 	_expect(lowest >= 1, "every attribute on the roster is at least 1 (lowest %d)" % lowest)
-	var veyrath: Character = Character.template(&"veyrath").copied()
-	_expect(_line(veyrath).ends_with("STR 7  DEX 3  INT 1  PSY 1  L37 G2 P4 S4 I3"),
-			"Veyrath the Drake Warrior Barbarian derives by hand: %s" % _line(veyrath))
-	var wyn: Character = Character.template(&"wyn").copied()
-	_expect(_line(wyn).ends_with("STR 3  DEX 1  INT 1  PSY 7  L33 G1 P4 S7 I1"),
-			"Wyn the Colossus Cleric Theurge derives by hand: %s" % _line(wyn))
-	_expect(Character.template(&"illyana").gender == Character.Gender.FEMALE
+	var ur: Character = Character.template(&"ur").copied()
+	_expect(_line(ur).ends_with("STR 7  DEX 2  INT 2  PSY 3  L30 G3 P5 S6 I2"),
+			"Úr derives by hand at level 0, his entry's two points with him: %s" % _line(ur))
+	_expect(Character.template(&"sharona").gender == Character.Gender.FEMALE
 			and Character.template(&"danteros").gender == Character.Gender.MALE,
-			"genders as GAME.md gives them")
-	veyrath.level = 3
-	_expect(veyrath.vitals().life == 71, "life grows by 10 + Strength a level: %d"
-			% veyrath.vitals().life)
-	veyrath.take_scar(Scar.taken("Test", Attributes.Kind.STRENGTH))
-	_expect(veyrath.vitals().life == 68 and veyrath.attributes().strength == 6,
+			"genders as the roster gives them")
+	ur.level = 3
+	_expect(ur.vitals().life == 30 + 7 * 3, "Life grows by Strength a level: %d"
+			% ur.vitals().life)
+	ur.take_scar(Scar.taken("Test", Attributes.Kind.STRENGTH))
+	_expect(ur.vitals().life == 30 + 6 * 3 and ur.attributes().strength == 6,
 			"a Strength scar lowers Strength, and Life with it")
-	_expect(Character.template(&"veyrath").scars.is_empty(), "the template stays untouched")
-	var names: PackedStringArray = []
-	for action: Action in veyrath.all_actions():
-		names.append(action.display_name)
-	_expect(names == PackedStringArray(["Warrior Action I", "Warrior Action II", "Warrior Action III",
-			"Cleave", "Sunder", "Rampage", "Use an Item"]), "their Actions (the class's three "
-			+ "stand-ins), their Skills (the class's two and the archetype's), and an item: %s"
-			% names)
-	var carried: PackedStringArray = []
-	for rule: Passive in veyrath.passives():
-		carried.append(rule.display_name)
-	_expect(carried.slice(0, 2) == PackedStringArray(["Cataclysm", "Scales"]),
-			"a Drake carries its race's two Passives: %s" % ", ".join(carried))
+	_expect(Character.template(&"ur").scars.is_empty(), "the template stays untouched")
 	pass
 
 # That a Dreamer built on the new-game page comes out whole, and a ring adds what it grants.
 func _check_origin() -> void:
-	var kinds: Array[Vocation] = GameState.vocations()
-	var rogue: Vocation = kinds[1]
-	var thief: Archetype = GameState.archetypes(rogue)[0]
 	var face: Texture2D = load(
 			"res://assets/textures/portraits/player_male_portrait.png") as Texture2D
-	var made: Character = Character.dreamer("Aster", rogue, thief, face, Character.Gender.FEMALE,
-			GameState.dreamer())
+	var made: Character = Character.dreamer("Aster", face, Character.Gender.FEMALE,
+			Attributes.rolled(1, 4, 2, 1))
 	print(_line(made))
-	_expect(made.immortal() and made.cognomen == "Vanquisher of the Night",
-			"the Dreamer is immortal and titled")
-	_expect(made.attributes().dexterity == 7 and made.vitals().guard == 4
-			and made.vitals().power == 5, "a Rogue Thief Dreamer has Dexterity 7, 4 Guard and "
-			+ "5 Power")
+	_expect(made.immortal() and made.cognomen == "Vanquisher of the Night"
+			and made.identity_actions.size() == 4 and made.affinities.size() == 2,
+			"the Dreamer is immortal, titled, with their Identity")
+	_expect(made.attributes().dexterity == 5 and made.vitals().guard == 6
+			and made.vitals().power == 6, "a Dreamer spreading 4 into Dexterity has Dexterity 5, "
+			+ "6 Guard and 6 Power")
 	var life: int = made.vitals().life
 	made.wear(Item.of(RING, 2))
 	_expect(made.vitals().life == life + 16, "a tier-2 Ring of Vigor adds 16 Life")
 	pass
 
-# That a journey round-trips with the rework's fields: points, ring, a class changed by rebirth.
+# That a journey round-trips what a run changes: levels, nodes of the web, pools spent, scars,
+# rings and their tiers, the Dreamer's spread, the Tonic of Rebirth.
 func _check_save() -> void:
 	GameState.start_run(GameState.new_run())
 	var run: SaveData = GameState.save_data
 	var face: Texture2D = load(
 			"res://assets/textures/portraits/player_male_portrait.png") as Texture2D
-	var kinds: Array[Vocation] = GameState.vocations()
-	var oracle: Archetype = GameState.archetypes(kinds[3])[3]
-	run.lead(Character.dreamer("Aster", kinds[3], oracle, face, Character.Gender.MALE,
-			GameState.dreamer()))
+	run.lead(Character.dreamer("Aster", face, Character.Gender.MALE,
+			Attributes.rolled(3, 1, 2, 2)))
 	run.experience = 300
-	for id: StringName in [&"sharona", &"naeve", &"ur"]:
-		run.recruit(Character.template(id))
 	var sharona: Character = run.member(&"sharona")
-	sharona.level_up(Attributes.Kind.PSYCHE)
-	sharona.hurt = 5
-	sharona.strain = 2
+	sharona.level_up()
+	sharona.take_node(&"regression/inner_1")
+	sharona.life_lost = 5
+	sharona.essence_lost = 2
 	sharona.take_scar(Scar.taken("Dexterity scar", Attributes.Kind.DEXTERITY))
 	run.inventory.add(RING)
 	run.wear_ring(sharona, run.inventory.fitting(Article.Slot.RING)[0])
 	sharona.rings[0].tier = 3
-	var naeve: Character = run.member(&"naeve")
-	var naeve_star: Color = naeve.star_tint()
-	naeve.reborn(kinds[2], GameState.archetypes(kinds[2])[5])
+	var mitros: Character = run.member(&"mitros")
+	mitros.level_up()
+	mitros.take_node(&"convergence/inner_1")
+	mitros.reborn()
 	var chief_star: Color = run.leader().star_tint()
-	run.leader().reborn(kinds[0], oracle)
 	run.enlist(run.member(&"ur"), false)
 	run.play_time = 125.5
 	run.set_flag(&"probe_door", 3)
@@ -171,22 +142,17 @@ func _check_save() -> void:
 	print("before ", before)
 	print("after  ", _sketch(back))
 	_expect(_sketch(back) == before, "the journey round-trips")
-	_expect(back.leader().portrait == face and back.leader().archetype() == oracle
+	_expect(back.leader().portrait == face and back.leader().base.strength == 4
 			and back.leader().gender == Character.Gender.MALE,
-			"the Dreamer is stored in full")
-	_expect(back.member(&"sharona").points.psyche == 1
+			"the Dreamer is stored in full, their spread too")
+	_expect(back.member(&"sharona").level == 1 and back.member(&"sharona").taken.size() == 1
 			and back.member(&"sharona").rings.size() == 1
 			and back.member(&"sharona").rings[0].tier == 3,
-			"a level's point and a ring's tier come back")
-	_expect(back.member(&"naeve").vocation.display_name == "Wizard"
-			and back.member(&"naeve").archetype().display_name == "Enchanter",
-			"a class chosen again at rebirth comes back")
-	_expect(back.member(&"naeve").starting_class() == Character.template(&"naeve").vocation
-			and back.member(&"naeve").star_tint() == naeve_star
-			and naeve_star != back.member(&"naeve").race.tint
-			and back.leader().vocation == kinds[0] and back.leader().starting_class() == kinds[3]
-			and back.leader().star_tint() == chief_star and back.leader().star_shines(),
-			"and the class each began as is kept through it, so their star keeps its tint")
+			"a level, a node of the web and a ring's tier come back")
+	_expect(back.member(&"mitros").taken.is_empty() and back.member(&"mitros").trait_points() == 2,
+			"a Tonic of Rebirth's points come back unspent")
+	_expect(back.leader().star_tint() == chief_star and back.leader().star_shines(),
+			"and the Dreamer's star keeps its tint")
 	_expect(is_equal_approx(back.play_time, 125.5) and back.journey == made.journey
 			and is_equal_approx(made.play_time, 125.5) and made.leader == "Aster",
 			"with the time played and its journey, which the list reads without loading it")
@@ -196,23 +162,19 @@ func _check_save() -> void:
 			"deleting a journey takes every save and the folder")
 	pass
 
-# That a save names the game's resources by their keys and finds every one again: every
-# archetype, class, race, article and face the game offers is found under its key; and a save of
-# version 10, which named them by their paths, is carried forward and loads whole.
+# That a save names the game's resources by their keys and finds every one again: every race,
+# article and face the game offers is found under its key; and a save of version 10, which named
+# them by their paths, is carried forward through version 11 and loads whole.
 func _check_save_keys() -> void:
 	var lost: PackedStringArray = []
 	var offered: Array[Resource] = []
-	for kind: Vocation in GameState.vocations():
-		offered.append(kind)
-		offered.append_array(GameState.archetypes(kind))
-	for path: String in ["res://characters/races/human.tres", "res://items/library/moon_shard.tres",
+	offered.append_array(GameState.races())
+	for path: String in ["res://items/library/moon_shard.tres",
 			"res://assets/textures/portraits/player_female_portrait.png"]:
 		offered.append(load(path))
 	for one: Resource in offered:
-		var kind: SaveKeys.Kind = SaveKeys.Kind.ARCHETYPE if one is Archetype \
-				else SaveKeys.Kind.VOCATION if one is Vocation else SaveKeys.Kind.RACE \
-				if one is Race else SaveKeys.Kind.ARTICLE if one is Article \
-				else SaveKeys.Kind.PORTRAIT
+		var kind: SaveKeys.Kind = SaveKeys.Kind.RACE if one is Race \
+				else SaveKeys.Kind.ARTICLE if one is Article else SaveKeys.Kind.PORTRAIT
 		if SaveKeys.find(kind, SaveKeys.key_of(one)) != one:
 			lost.append(one.resource_path)
 	_expect(lost.is_empty(),
@@ -230,10 +192,10 @@ func _check_save_keys() -> void:
 	var back: SaveData = SaveManager.load_save(path)
 	var leader: Character = back.leader() if back != null else null
 	print("version 10 carried forward: %s" % (_line(leader) if leader != null else "nothing"))
-	_expect(leader != null and leader.archetype() != null
-			and leader.archetype().display_name == "Oracle" and leader.portrait != null
-			and leader.race != null and leader.rings.size() == 1 and leader.rings[0].tier == 2
-			and back.inventory.items.size() == 1 and back.inventory.items[0].count == 2,
+	_expect(leader != null and leader.level == 1 and leader.identity_actions.size() == 4
+			and leader.portrait != null and leader.race != null and leader.rings.size() == 1
+			and leader.rings[0].tier == 2 and back.inventory.items.size() == 1
+			and back.inventory.items[0].count == 2,
 			"a save of version 10, naming resources by path, is carried forward whole")
 	SaveManager.delete_journey(PROBE_JOURNEY)
 	pass
@@ -381,8 +343,8 @@ func _check_translation() -> void:
 	var plain: String = _journey_line(browser)
 	browser.queue_free()
 	SaveManager.delete_journey(PROBE_JOURNEY)
-	_expect(spoken.begins_with("Nível 1") and spoken.contains("Crepúsculo")
-			and plain.begins_with("Level 1") and plain.contains("Twilight"),
+	_expect(spoken.begins_with("Nível 0") and spoken.contains("Crepúsculo")
+			and plain.begins_with("Level 0") and plain.contains("Twilight"),
 			"a journey's line speaks the player's language: %s, and English again: %s"
 			% [spoken, plain])
 	pass
@@ -420,7 +382,7 @@ func _write_save(raw: Dictionary) -> String:
 # come from the world and its quests now, not from omens.
 func _check_new_roster() -> void:
 	var run: SaveData = GameState.new_run()
-	_expect(run.roster.size() == 25 and run.party().size() == 4,
+	_expect(run.roster.size() == 21 and run.party().size() == 4,
 			"a new journey starts with every companion, four of them marching")
 	pass
 
@@ -432,7 +394,7 @@ func _sketch(run: SaveData) -> String:
 		for scar: Scar in one.scars:
 			marks.append(scar.line())
 		bits.append("%s/%s/%s/%d/%d/%d/%s/%s/%s" % [one.display_name, one.calling(),
-				one.in_party, one.level, one.hurt, one.strain, ",".join(marks),
+				one.in_party, one.level, one.life_lost, one.essence_lost, ",".join(marks),
 				one.attributes().line(), ", ".join(one.rings.map(
 				func(worn: Item) -> String: return worn.title()))])
 	return " ".join(bits)

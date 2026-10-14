@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CriticalPowerPassive" format=3]
+
+[ext_resource type="Script" path="res://characters/passives/kinds/critical_power_passive.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Starstruck"
+blurb = "Every critical hit you land gives back 1 Power."
+power_gain = 1

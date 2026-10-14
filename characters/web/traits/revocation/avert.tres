@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WebTrait" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+form = 2
+cost = 2
+target = 0
+attribute = 0
+harm = 0
+might = 0.0
+averts = true
+avert_share = 0.0
+rules = "The first Action this enemy has declared does not happen."
+display_name = "Avert"
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e2")
+form = 2
+cost = 2
+target = 0
+attribute = 0
+harm = 0
+might = 0.0
+averts = true
+avert_share = 0.5
+rules = "The first Action this enemy has declared lands at half and cannot be empowered."
+display_name = "Avert"
+empowered = SubResource("s1")
+
+[resource]
+script = ExtResource("e1")
+key = &"avert"
+display_name = "Avert"
+blurb = "The first Action one enemy has declared lands at half and cannot be empowered."
+grants = SubResource("s2")

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Grave Edge"
+rules = "Deals {damage} damage plus {driver}, half again while you are under half your Life."
+form = 0
+cost = 0
+attribute = 0
+harm = 4
+might = 1.0
+wounded_scale = 1.5

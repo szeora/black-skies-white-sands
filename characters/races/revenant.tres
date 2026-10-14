@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Race" format=3]
+
+[ext_resource type="Script" path="res://characters/races/race.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/web/principia/calamity.tres" id="e2"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Revenant"
+blurb = "An eerie being born of the souls of the damned."
+tint = Color(0.7, 0.78, 0.72, 1)
+principium = ExtResource("e2")

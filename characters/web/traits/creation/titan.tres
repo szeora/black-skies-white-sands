@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WebTrait" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+display_name = "Titan"
+titan = true
+
+[resource]
+script = ExtResource("e1")
+key = &"titan"
+display_name = "Titan"
+blurb = "Your creature is one great body with double Life, acting every other round, its Action landing on every enemy."
+passive = SubResource("s1")
+needs = Array[StringName]([&"creature"])
+form_of = &"creature"

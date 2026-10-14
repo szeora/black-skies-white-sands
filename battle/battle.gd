@@ -30,6 +30,9 @@ const HIT_JOLT: float = 0.02
 const CRIT_JOLT: float = 0.05
 const FELL_JOLT: float = 0.08
 const SUMMON_RANK: int = 100
+const DECOY_RANK: int = 200
+const DECOYS_MOST: int = 2
+const RESEAT_TIME: float = 0.5
 const HOME_EASE: float = 0.1
 const FOOTPRINT: Vector3 = Vector3(20.0, 2.0, 24.0)
 
@@ -83,7 +86,7 @@ func units() -> Array[Entity]:
 	return found
 
 # Every combatant on the field, standing or fallen: whoever the planner's play-out might change
-# and must put back (a fallen creature its Summoner calls again).
+# and must put back (a fallen creature its owner calls again).
 func everyone() -> Array[Entity]:
 	var found: Array[Entity] = []
 	for child: Node in entities.get_children():
@@ -100,8 +103,8 @@ func side(team: Entity.Team) -> Array[Entity]:
 			found.append(unit)
 	return found
 
-# Whether anyone of a team is still standing, which is all an objective asks. A summoned
-# creature stands for nobody: a party is down when its people are.
+# Whether anyone of a team is still standing, which is all an objective asks. A creature or a
+# decoy stands for nobody: a party is down when its people are.
 func stands(team: Entity.Team) -> bool:
 	for child: Node in entities.get_children():
 		var unit: Entity = child as Entity
@@ -119,25 +122,33 @@ func party_size(team: Entity.Team) -> int:
 			count += 1
 	return count
 
-# Gives a unit what its archetype's way of playing brings to a fight, as its kit now stands: the
-# creature it summons, as one more in its line after everyone's people (Summon), and the animal
-# that stands beside it (Companion); and takes away either that it no longer brings. An Entity
-# asks for this whenever it is rebuilt.
+# Gives a unit what its features bring to a fight (SOURCE.md, Bodies and Stances), as its kit now
+# stands: its creature (three of a brood), standing nowhere until Summon calls it, as one more in
+# its line after everyone's people, unless it folds round its owner (Exoskeleton); and the beast
+# that stands beside it; and takes away whatever it no longer brings. An Entity asks for this
+# whenever it is rebuilt.
 func attend(unit: Entity) -> void:
 	var kit: Summon = unit.summon_kit()
-	var creature: Entity = servant_of(unit)
-	if creature != null and creature.summon != kit:
-		entities.remove_child(creature)
-		creature.queue_free()
-		creature = null
-	if kit != null and creature == null:
-		creature = UNIT.instantiate() as Entity
+	var gift: Passive = unit.gift()
+	var wanted: int = 0 if kit == null or gift.exoskeleton else maxi(gift.brood, 1)
+	var creatures: Array[Entity] = servants_of(unit)
+	for creature: Entity in creatures:
+		if creature.summon != kit or creatures.find(creature) >= wanted:
+			entities.remove_child(creature)
+			creature.queue_free()
+	creatures = servants_of(unit)
+	for index: int in range(creatures.size(), wanted):
+		var creature: Entity = UNIT.instantiate() as Entity
 		creature.summon = kit
 		creature.master = unit
 		creature.team = unit.team
-		creature.rank = SUMMON_RANK + unit.rank
-		creature.name = "Summon%d" % (unit.rank + 1)
+		creature.rank = SUMMON_RANK + unit.rank * 4 + index
+		creature.name = "Summon%d_%d" % [unit.rank + 1, index + 1]
 		_join(creature)
+		creature.life = 0
+		creature.down = true
+		creature.gone = true
+		creature.hide()
 	var kept: Beast = unit.companion()
 	var beside_it: Creature = formation.escort_of(unit)
 	if kept == null:
@@ -146,13 +157,65 @@ func attend(unit: Entity) -> void:
 		formation.escort(unit, kept)
 	pass
 
-# The creature a unit summoned, standing or fallen, or null.
+# The first creature a unit calls, standing or not, or null.
 func servant_of(unit: Entity) -> Entity:
+	var found: Array[Entity] = servants_of(unit)
+	return found.front() if not found.is_empty() else null
+
+# Every creature a unit calls (three of a brood), standing or not; never its decoys.
+func servants_of(unit: Entity) -> Array[Entity]:
+	var found: Array[Entity] = []
 	for child: Node in entities.get_children():
 		var other: Entity = child as Entity
-		if other != null and other.master == unit:
-			return other
-	return null
+		if other != null and other.master == unit and not other.is_decoy() \
+				and not other.is_queued_for_deletion():
+			found.append(other)
+	return found
+
+# Every decoy of a unit's standing on the field.
+func decoys_of(unit: Entity) -> Array[Entity]:
+	var found: Array[Entity] = []
+	for child: Node in entities.get_children():
+		var other: Entity = child as Entity
+		if other != null and other.master == unit and other.is_decoy() and not other.gone:
+			found.append(other)
+	return found
+
+# Sets a decoy of a unit beside it (Image), when it has fewer than two standing, and the line
+# moves over to make room; the placeholder decoy when the unit has none of its own.
+func set_decoy(unit: Entity) -> void:
+	var kit: Summon = unit.gift().decoy
+	if kit == null or decoys_of(unit).size() >= DECOYS_MOST:
+		return
+	var image: Entity = UNIT.instantiate() as Entity
+	image.summon = kit
+	image.master = unit
+	image.team = unit.team
+	image.rank = DECOY_RANK + decoys_of(unit).size() + 1
+	image.name = "Decoy%d_%d" % [unit.rank + 1, image.rank - DECOY_RANK]
+	_join(image)
+	image.revive(1)
+	image.global_position = unit.global_position
+	reseat()
+	pass
+
+# Takes a burst decoy off the field: it leaves the line, which closes up behind it.
+func vanish(unit: Entity) -> void:
+	unit.gone = true
+	unit.down = true
+	unit.life = 0
+	unit.view.sink()
+	reseat()
+	pass
+
+# Sends everyone standing to their seat in the line, as the line changes (a creature called, a
+# decoy set or gone).
+func reseat() -> void:
+	for one: Entity in units():
+		var seat: Vector3 = GroundRay.point_below(get_world_3d(),
+				formation.to_global(formation.seat_of(one)))
+		one.view.stand_at(seat, 0.0 if runner.instant else RESEAT_TIME)
+	pass
 
 # Puts the camera and the HUD on one ally, without giving away whose turn it is.
 func focus(unit: Entity) -> void:
@@ -401,7 +464,6 @@ func _ready() -> void:
 	runner.pounced.connect(func(hunter: Entity, target: Entity, time: float) -> void:
 			formation.pounce(hunter, target, time))
 	controller.glanced.connect(_on_glanced)
-	controller.passed.connect(_on_turn_asked)
 	controller.picked.connect(_on_picked)
 	cycle.turn_opened.connect(_on_turn_opened)
 	cycle.turn_closed.connect(func(unit: Entity) -> void:
@@ -409,7 +471,6 @@ func _ready() -> void:
 			declare(unit)
 			show_intents())
 	cycle.round_opened.connect(_on_round_opened)
-	hud.turn_asked.connect(_on_turn_asked)
 	hud.action_asked.connect(controller.aim_with)
 	hud.page_opened.connect(_on_page_opened)
 	hud.cards.pointed.connect(_on_pointed)
@@ -502,9 +563,16 @@ func _join(unit: Entity) -> void:
 	pass
 
 # A unit going down: companions collapse, everything else sinks, the camera pushes in, and
-# whoever meant to strike it next picks someone else.
+# whoever meant to strike it next picks someone else; a creature that falls is gone from the line
+# until called back. A character's fall rolls the attribute its Scar will take (SOURCE.md,
+# Falling, Scars and raising), two of them for one who fought on past their fall (Revenant).
 func _on_felled(unit: Entity) -> void:
 	hud.tell(tr("%s falls") % unit.title())
+	if unit.character != null:
+		var scars: int = 2 if unit.counter(Entity.UNDYING) == 2 else 1
+		for index: int in range(scars):
+			unit.falls.append(rolls.randi_range(0, Attributes.Kind.size() - 1) \
+					as Attributes.Kind)
 	unit.declared.clear()
 	unit.threats.clear()
 	for other: Entity in units():
@@ -516,6 +584,8 @@ func _on_felled(unit: Entity) -> void:
 				break
 	if unit.summon == null:
 		_fallen[unit.team] = _fallen.get(unit.team, 0) + 1
+	elif not unit.is_decoy():
+		unit.gone = true
 	formation.lay_down(unit)
 	for other: Entity in units():
 		if other.prey == unit:
@@ -658,6 +728,9 @@ func _on_began(outcome: Outcome) -> void:
 	if order == null or order.actor == null:
 		return
 	var aimed_at: bool = order.target != null and order.target != order.actor
+	if order.struck_out:
+		hud.tell(tr("%s's Action is struck out") % order.actor.title())
+		return
 	if order.empowered() and not runner.instant:
 		AudioManager.play_sound(&"empower")
 	hud.tell(Battle.action_line(order))
@@ -752,15 +825,13 @@ func _on_moved_on() -> void:
 	SceneManager.go_to(SceneManager.TITLE)
 	pass
 
-# Ends the acting ally's turn, from the End Turn button or the key.
-func _on_turn_asked() -> void:
-	var phase: PhasePlayer = cycle.current_state as PhasePlayer
-	if phase == null:
-		return
-	hud.stand_down()
-	controller.sleep()
-	camera.browse(false)
-	camera.take_aim(false)
-	AudioManager.play_press(&"end_turn")
-	phase.end_turn()
-	pass
+# Which of a unit's two affinities the default empowered form lays this turn (SOURCE.md,
+# Empowering): rolled, and the same for the whole of the turn, so what the menu and the planner
+# work out is what lands; nothing for a unit without affinities.
+func affinity_for(unit: Entity) -> StringName:
+	var kinds: Array[StringName] = unit.affinities()
+	if kinds.is_empty():
+		return &""
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	dice.seed = hash([luck, cycle.round_number, int(unit.team), unit.rank])
+	return kinds[dice.randi_range(0, kinds.size() - 1)]

@@ -3,7 +3,7 @@ extends RefCounted
 
 # What one order would do, computed and never applied here: the blows, the pools moved, the
 # element stacks laid or spent, the Conditions put on or taken off, the items gained or used and
-# the states an archetype keeps changed, with the Power and Essence it costs. The preview, the
+# the states a feature keeps changed, with the Power and Essence it costs. The preview, the
 # planner and the runner all read the same one, so what is shown is what happens.
 #
 # A blow is written in with `strike()`, never appended: that is where it meets its target's
@@ -52,19 +52,45 @@ static func granted(what: Order, spend: int) -> Outcome:
 
 # -------------------------------------------------------------------------------------------------
 
-# Writes a blow into this outcome, after those already in it: a barrier its target still has
-# standing by then, the earlier blows here having spent one each, takes its share of the blow
-# (Entity.barrier_share()), unless the blow goes past Guard.
+# Writes a blow into this outcome, after those already in it. An enemy's blow on someone a
+# guardian stands before (Entity.guardian_of()) lands on the guardian instead, once; a guard the
+# target holds ready (Condition.parry_share) takes it at a share, once; then a barrier its target
+# still has standing by then, the earlier blows here having spent one each, takes its share of
+# the blow (Entity.barrier_share()), unless the blow goes past Guard.
 func strike(blow: Hit) -> void:
 	var mark: Entity = blow.target
+	var foe: bool = mark != null and blow.source != null and blow.source.hostile(mark) \
+			and not blow.reflex
+	if foe and blow.instead_of == null:
+		var guardian: Entity = mark.guardian_of()
+		if guardian != null and not _covered_by(guardian):
+			blow.instead_of = mark
+			blow.target = guardian
+			mark = guardian
+	if foe and mark.parry_share() > 0.0 and not _parried_on(mark) and not blow.parried:
+		blow.parry(mark.parry_share(), mark.parry_answer())
 	if mark != null and not blow.pierces and not blow.barred and mark.guard > _barred_on(mark):
-		blow.bar(mark.barrier_share(blow.sweep))
+		blow.bar(mark.barrier_share(blow.sweep, blow.source))
 	blows.append(blow)
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Whether a guardian has already taken a blow in someone's place in this outcome.
+func _covered_by(guardian: Entity) -> bool:
+	for blow: Hit in blows:
+		if blow.instead_of != null and blow.target == guardian:
+			return true
+	return false
+
+# Whether a blow already written here was parried by one unit.
+func _parried_on(mark: Entity) -> bool:
+	for blow: Hit in blows:
+		if blow.parried and blow.target == mark:
+			return true
+	return false
 
 # How many of the blows already written here spend a barrier of one unit's.
 func _barred_on(mark: Entity) -> int:

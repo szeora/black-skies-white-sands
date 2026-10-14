@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://interface/hover_focus.gd" id="11_hover"]
 [ext_resource type="Script" path="res://interface/widgets/sky_chart.gd" id="12_chart"]
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="13_line"]
+[ext_resource type="PackedScene" path="res://interface/pause/tabs/web.tscn" id="14_web"]
 
 [sub_resource type="Gradient" id="Fade_left"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -231,6 +232,13 @@ mouse_filter = 2
 
 [node name="Atlas" parent="Root/Page/Pages" instance=ExtResource("9_atlas")]
 visible = false
+
+[node name="Web" parent="Root/Page/Pages" instance=ExtResource("14_web")]
+visible = false
+offset_left = 96.0
+offset_top = 160.0
+offset_right = -96.0
+offset_bottom = -104.0
 
 [node name="System" parent="Root/Page/Pages" instance=ExtResource("5_system")]
 visible = false

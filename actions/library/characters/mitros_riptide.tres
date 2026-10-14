@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/conditions/harpooned.tres" id="e2"]
+[ext_resource type="Script" path="res://battle/elements/element_dose.gd" id="e3"]
+[ext_resource type="Resource" path="res://battle/elements/water.tres" id="e4"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+element = ExtResource("e4")
+stacks = 2
+
+[resource]
+script = ExtResource("e1")
+display_name = "Riptide"
+rules = "Deals {damage} damage plus {driver} to the Harpooned enemy and lays {laid}."
+form = 0
+cost = 2
+attribute = 1
+harm = 4
+might = 1.0
+hunts = ExtResource("e2")
+doses = Array[ExtResource("e3")]([SubResource("s1")])

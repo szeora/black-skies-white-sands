@@ -19,12 +19,14 @@ psyche = 2
 
 [resource]
 script = ExtResource("1")
+guard = 3
+power = 4
 display_name = "Golem"
 blurb = "Placeholder: a boulder of the mountains that was never a boulder."
 tint = Color(0.46, 0.42, 0.5, 1)
 portrait = ExtResource("2")
 stature = 1.4
-life = 56
+life = 96
 scores = SubResource("Sub_1")
 poise = 4
 resists = Array[StringName]([&"earth"])

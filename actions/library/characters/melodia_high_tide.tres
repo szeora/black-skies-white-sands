@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://actions/types/ability.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "High Tide"
+rules = "One other ally acts at once, out of turn."
+target = 2
+form = 3
+cost = 3
+attribute = 3
+harm = 0
+might = 0.0
+hastens = true

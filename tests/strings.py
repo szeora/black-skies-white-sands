@@ -63,7 +63,8 @@ STATEMENTS = {
     'Nothing in this pocket', 'Choose an item on the left', 'Nothing to do with it here',
     'An empty ring slot', 'No attributes', 'Not saved yet', 'The journey is over',
     'Last played %s', 'This save could not be read', 'The Dreamer wakes at the tower',
-    'Press any button to start',
+    'Press any button to start', 'Every point is spread', 'One enemy carrying %s',
+    'One fallen ally', 'Shifted, skin %d',
 }
 
 LITERAL = r'"((?:[^"\\]|\\.)*)"'

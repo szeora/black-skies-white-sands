@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/web/principium.gd" id="e2"]
+[ext_resource type="Resource" path="res://characters/web/traits/regression/undo.tres" id="e3"]
+[ext_resource type="Resource" path="res://characters/web/traits/regression/restore.tres" id="e4"]
+[ext_resource type="Resource" path="res://characters/web/traits/regression/cleansing.tres" id="e5"]
+[ext_resource type="Resource" path="res://characters/web/traits/regression/return_to_sender.tres" id="e6"]
+[ext_resource type="Resource" path="res://characters/web/traits/regression/revert.tres" id="e7"]
+[ext_resource type="Resource" path="res://characters/web/traits/regression/recoil.tres" id="e8"]
+[ext_resource type="Resource" path="res://characters/web/traits/regression/rewind.tres" id="e9"]
+[ext_resource type="Resource" path="res://characters/web/traits/regression/return.tres" id="e10"]
+[ext_resource type="Resource" path="res://characters/web/traits/regression/unmaking.tres" id="e11"]
+
+[resource]
+script = ExtResource("e2")
+key = &"regression"
+display_name = "Regression"
+olrun = "Célios"
+blurb = "All returns to what it was: harm cleansed and turned back, Life returned, an enemy's gains reverted."
+lead = 3
+second = 1
+place = 9
+tint = Color(0.48, 0.88, 0.92, 1)
+gift = ExtResource("e3")
+notables = Array[ExtResource("e1")]([ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9")])
+keystones = Array[ExtResource("e1")]([ExtResource("e10"), ExtResource("e11")])

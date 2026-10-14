@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WebTrait" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/passives/passive.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+display_name = "Second Skin"
+skin_share = 0.2
+
+[resource]
+script = ExtResource("e1")
+key = &"second_skin"
+display_name = "Second Skin"
+blurb = "Taking the shape gives a fifth of your whole Life above it; the shape falls away when that is gone."
+passive = SubResource("s1")
+needs = Array[StringName]([&"shape"])

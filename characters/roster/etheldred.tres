@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="Character" format=3]
+
+[ext_resource type="Script" path="res://characters/character.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/races/revenant.tres" id="e2"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="e3"]
+[ext_resource type="Resource" path="res://characters/passives/identity/etheldred.tres" id="e4"]
+[ext_resource type="Script" path="res://actions/action.gd" id="e5"]
+[ext_resource type="Resource" path="res://actions/library/characters/etheldred_wither.tres" id="e6"]
+[ext_resource type="Resource" path="res://actions/library/characters/etheldred_bind.tres" id="e7"]
+[ext_resource type="Resource" path="res://actions/library/characters/etheldred_blight.tres" id="e8"]
+[ext_resource type="Resource" path="res://actions/library/characters/etheldred_doom.tres" id="e9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+strength = 2
+dexterity = 3
+intellect = 3
+psyche = 4
+
+[resource]
+script = ExtResource("e1")
+id = &"etheldred"
+display_name = "Etheldred"
+story = "A revenant who walked out of the grave cursing, and has not stopped."
+gender = 0
+outfit = "Placeholder Outfit"
+race = ExtResource("e2")
+affinities = Array[StringName]([&"dark", &"poison"])
+base = SubResource("s1")
+identity_passive = ExtResource("e4")
+identity_actions = Array[ExtResource("e5")]([ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9")])

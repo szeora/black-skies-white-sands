@@ -1,13 +1,11 @@
 [gd_resource type="Resource" script_class="Race" format=3]
 
-[ext_resource type="Script" path="res://characters/races/race.gd" id="1"]
-[ext_resource type="Script" path="res://characters/passives/passive.gd" id="2"]
-[ext_resource type="Resource" path="res://characters/passives/mountain.tres" id="p1"]
-[ext_resource type="Resource" path="res://characters/passives/shelter.tres" id="p2"]
+[ext_resource type="Script" path="res://characters/races/race.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/web/principia/revocation.tres" id="e2"]
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("e1")
 display_name = "Colossus"
-blurb = "A primordial being of the land born out of the benevolence of the world."
+blurb = "A primordial being born of the benevolence of the elements."
 tint = Color(1, 0.86, 0.4, 1)
-passives = Array[ExtResource("2")]([ExtResource("p1"), ExtResource("p2")])
+principium = ExtResource("e2")

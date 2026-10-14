@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Race" format=3]
+
+[ext_resource type="Script" path="res://characters/races/race.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/web/principia/convergence.tres" id="e2"]
+
+[resource]
+script = ExtResource("e1")
+display_name = "Triton"
+blurb = "A strange being born of the unknown of the seas."
+tint = Color(0.24, 0.72, 0.66, 1)
+principium = ExtResource("e2")

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/web/principium.gd" id="e2"]
+[ext_resource type="Resource" path="res://characters/web/traits/revocation/avert.tres" id="e3"]
+[ext_resource type="Resource" path="res://characters/web/traits/revocation/foresight.tres" id="e4"]
+[ext_resource type="Resource" path="res://characters/web/traits/revocation/fortress.tres" id="e5"]
+[ext_resource type="Resource" path="res://characters/web/traits/revocation/watch.tres" id="e6"]
+[ext_resource type="Resource" path="res://characters/web/traits/revocation/deny.tres" id="e7"]
+[ext_resource type="Resource" path="res://characters/web/traits/revocation/strip.tres" id="e8"]
+[ext_resource type="Resource" path="res://characters/web/traits/revocation/shatter_guard.tres" id="e9"]
+[ext_resource type="Resource" path="res://characters/web/traits/revocation/null.tres" id="e10"]
+[ext_resource type="Resource" path="res://characters/web/traits/revocation/verdict.tres" id="e11"]
+
+[resource]
+script = ExtResource("e2")
+key = &"revocation"
+display_name = "Revocation"
+olrun = "Helmorá"
+blurb = "What was given can be taken back: enemy Actions struck out, boons stripped, Power denied, damage refused."
+lead = 0
+second = 3
+place = 8
+tint = Color(1.0, 0.84, 0.46, 1)
+gift = ExtResource("e3")
+notables = Array[ExtResource("e1")]([ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9")])
+keystones = Array[ExtResource("e1")]([ExtResource("e10"), ExtResource("e11")])
