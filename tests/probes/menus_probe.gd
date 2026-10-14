@@ -399,9 +399,9 @@ func _check_signs(sheet: SheetTab, run: SaveData) -> void:
 		if chart.sign_key() != one.sign_key() or chart.lead_tint() != one.star_tint():
 			miscoloured.append(one.display_name)
 	_expect(everyone.size() == 21 and astray.is_empty() and fewest >= SkyChart.STARS_FEWEST,
-			"every constellation stands where it is seen, inside the circle, clear of its line, "
+			("every constellation stands where it is seen, inside the circle, clear of its line, "
 			+ "of the figure's head and of its other stars: %d Characters, astray %s, fewest "
-			% everyone.size() + "%s stars" % [", ".join(astray), fewest])
+			+ "%s stars") % [everyone.size(), ", ".join(astray), fewest])
 	_expect(lopsided.is_empty(), "and reaches as far to one side of the figure as to the other, "
 			+ "unless the circle stops the stars on its short side: lopsided %s"
 			% ", ".join(lopsided))
@@ -846,6 +846,17 @@ func _check_system() -> void:
 	_expect(lit and looks.whole.theme_type_variation == &"",
 			"a switch that is on inks its words for the sand while it holds the focus, and lets "
 			+ "go after: never white on white")
+	var windowed: bool = Settings.fullscreen
+	_press(&"ui_toggle_fullscreen")
+	await _frames(1)
+	var flipped: bool = Settings.fullscreen != windowed and get_tree().paused
+	_press(&"ui_toggle_fullscreen")
+	await _frames(1)
+	_expect(flipped and Settings.fullscreen == windowed
+			and not ProjectSettings.get_setting(
+				"display/window/size/enable_toggle_fullscreen_shortcut", true),
+			"the platform's fullscreen key (Alt+Enter) goes through the saved setting, under the "
+			+ "pause menu too, and the engine's own handler is off")
 	looks.whole.set_pressed_no_signal(Settings.fullscreen)
 	var row_end: Control = looks.sizes
 	if looks.sizes.disabled:

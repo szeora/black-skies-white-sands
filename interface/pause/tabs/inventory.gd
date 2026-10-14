@@ -336,7 +336,7 @@ func _row_of(item: Item) -> Button:
 	if item == null:
 		return null
 	for child: Node in rows.get_children():
-		if child.get_meta(&"item", null) == item:
+		if child.has_meta(&"item") and child.get_meta(&"item") == item:
 			return child as Button
 	return null
 

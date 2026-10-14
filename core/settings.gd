@@ -493,8 +493,9 @@ func reset_bindings() -> void:
 # =================================================================================================
 
 # Reads the window size from the project, loads the file, applies everything, and keeps the 3D
-# render scale fitted to the window as it changes.
+# render scale fitted to the window as it changes; listens under the pause menu too.
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	window_size = Vector2i(ProjectSettings.get_setting("display/window/size/viewport_width", 1280),
 			ProjectSettings.get_setting("display/window/size/viewport_height", 720))
 	_read()
@@ -506,8 +507,14 @@ func _ready() -> void:
 	pass
 
 # Notes which device the player last touched, a controller or the keyboard and mouse, and says
-# so when it changes, so every prompt on screen can name the right button.
+# so when it changes, so every prompt on screen can name the right button; and answers the
+# platform's fullscreen key (Alt+Enter), which the engine's own handler would switch behind the
+# saved setting's back.
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_toggle_fullscreen", false, true):
+		set_fullscreen(not fullscreen)
+		get_viewport().set_input_as_handled()
+		return
 	var motion: InputEventJoypadMotion = event as InputEventJoypadMotion
 	var pad: bool = pad_active
 	if event is InputEventJoypadButton or (motion != null

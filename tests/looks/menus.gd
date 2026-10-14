@@ -148,7 +148,7 @@ func _shoot_pages() -> void:
 	var stores: InventoryTab = PauseMenu.current() as InventoryTab
 	if stores != null and _wanted.has("ring"):
 		for row: Node in stores.rows.get_children():
-			var held: Item = row.get_meta(&"item", null) as Item
+			var held: Item = row.get_meta(&"item") as Item if row.has_meta(&"item") else null
 			if held != null and held.slot() == Article.Slot.RING and stores._wearer(held) != null:
 				(row as Button).grab_focus()
 		await _shot("ring")
