@@ -3320,7 +3320,12 @@ the code and the data is the source language, and no translation ships yet. The 
   the blended grass, clover, small flowers, mushrooms under the oaks, roots at every pine and oak,
   fallen wood and pale stones; the kit's ferns and broad-leaved plants were dropped as tropical.
   Leaves are tinted by kind, whatever the kit's textures say; bark is washed half grey, so no
-  trunk reads red under the moon. Beaches outside the desert are pale pebbles, small and close.
+  trunk reads red under the moon. **The leaf and flower sheets keep their coverage at a
+  distance** (Godot 4.8's `mipmaps/preserve_alpha_test_coverage` on their imports, at the 0.5
+  `cut` the foliage shader uses): a box-filtered mip averages a leaf's edge into half-clear
+  texels that the cut then drops, so the common tree's crown passed 23% of its texels whole and
+  6% at its seventh mip, thinning to sticks as it drew away; it now keeps about a quarter at
+  every mip. Beaches outside the desert are pale pebbles, small and close.
 - **Prints in the sand** (`SandMarks`, `world/terrain/sand_marks.gd`, after Journey's detail map).
   A `ScrollingField` 48 m across in 1024² cells follows the leader, or a fight's middle while one
   is staged, and every foot on it presses it — a person's, and a mount's, a companion's or a
