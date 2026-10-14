@@ -343,6 +343,7 @@ own choices untouched and back in force as it goes. Ultra's own column is not it
 | Texture filtering | Trilinear, anisotropic 2x to 16x | `Viewport.anisotropic_filtering_level` |
 | Shadows | Off; Low (2 cascades, three quarters of the authored reach, a 2048 map); Medium (2 cascades, 4096); High (4 cascades, 4096); Ultra (4 cascades, half again the reach, 8192) | `GameEnvironment._apply_shadows()` |
 | Shadow filtering | Hard, three grades of soft | `directional_soft_shadow_filter_set_quality()` |
+| Contact shadows | Off, Short, Medium, Long | `GameEnvironment._apply_contact_shadows()`: the renderer's `contact_shadow` project settings, switched at run time |
 | Ambient occlusion | Off, Low, Medium, High (full size) | `_apply_screen_light()`: `environment_set_ssao_quality()` |
 | Global illumination | Off, Low (half resolution), High | `sdfgi_enabled`, `gi_set_use_half_resolution()` |
 | Indirect light | Off, Low, Medium, High (full size) | `environment_set_ssil_quality()` |
@@ -353,7 +354,7 @@ own choices untouched and back in force as it goes. Ultra's own column is not it
 | Vertical sync, Frame rate limit | Off, On; Unlimited, 30, 60, 120 | `apply_pacing()` |
 
 **The tiers.** Low: 648 lines, FXAA, short shadows, distance fog, less drawn. Medium: 864 lines,
-SMAA. High: 1080 lines, the volumetric haze, everything drawn. Ultra: 1296 lines scaled with
+SMAA. High: 1080 lines, the volumetric haze, short contact shadows, everything drawn. Ultra: 1296 lines scaled with
 MetalFX where there is Metal, anisotropic 16x, and the engine's heaviest lighting — **which is
 what "ray tracing" comes to in Godot 4.7**, whose renderer has no hardware ray tracing: `sdfgi`
 (light bounced off the world — the moon off the white sand into what stands on it, and into the
@@ -377,6 +378,21 @@ found to be nothing on this scene: drawing the ground last, taking the small dre
 global illumination, a slower light update for it, a bilinear glow, and the vignette. **The
 depth prepass is left alone**: the one run with `rendering/driver/depth_prepass/enable` off
 ended with the machine restarting, and it has not been tried again.
+
+**Contact shadows** (Godot 4.8's screen-space shadows for a directional light) march from each
+pixel toward the moon through the depth buffer and darken what something on screen stands in
+the way of: feet on the sand, grass blades on each other, the leaves of a crown, the fine
+shadows the moon's 4096 map is too coarse for. They are the renderer's project setting
+(`rendering/lights_and_shadows/contact_shadow/enabled` and `shadow_length`), which it reads as a
+cached value and so takes at once when set at run time; while off it does not draw the normal
+pass they would ask for, so Low pays nothing. Only a light with shadows casts them, which here
+is the night's Moon; its `shadow_contact_shadows_blur` is 0, since the blur is noise that a
+temporal pass would smooth and the game has none (a crawl, like the stars'). Measured with the
+editor open on battery, so dearer than the tiers' figures below: on the sands 2 ms at Short, 3
+at Medium and 5 at Long over Medium or High (the normal pass is most of it), 1.7 at Short over
+Ultra, which pays for that pass already; in the forest twice that. They show most in the forest,
+where crowns and grass gain the depth the shadow map's cascades blur away, and least on open
+sand.
 
 **Nothing in the picture works over time, so the stars never go out.** Temporal antialiasing
 is not offered, and neither are the temporal upscalers (FSR 2, MetalFX temporal): each rebuilds

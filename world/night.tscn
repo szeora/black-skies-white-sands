@@ -92,6 +92,7 @@ shadow_normal_bias = 3.0
 shadow_bias = 0.15
 shadow_opacity = 0.7
 shadow_blur = 1.5
+shadow_contact_shadows_blur = 0.0
 directional_shadow_blend_splits = true
 directional_shadow_max_distance = 60.0
 

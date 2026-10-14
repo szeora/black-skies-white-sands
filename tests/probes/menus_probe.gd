@@ -875,9 +875,10 @@ func _check_system() -> void:
 			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA
 			and looks.pickers[&"smoothing"].selected == Graphics.Smoothing.FXAA
 			and sky.lamp.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+			and not ProjectSettings.get_setting(GameEnvironment.CONTACT_SHADOWS)
 			and Settings.draw_reach() < 1.0,
 			"the Quality picker sets Low: fewer lines, no moonlight in the air, the cheapest "
-			+ "antialiasing, shorter shadows, less drawn")
+			+ "antialiasing, shorter shadows and no contact shadows, less drawn")
 	looks.quality.item_selected.emit(Graphics.Tier.HIGH)
 	await _frames(2)
 	_expect(Settings.quality() == Graphics.Tier.HIGH and sky.environment.volumetric_fog_enabled
@@ -885,6 +886,16 @@ func _check_system() -> void:
 			and not sky.environment.sdfgi_enabled
 			and sky.lamp.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 			and Settings.draw_reach() == 1.0, "and High brings them back")
+	var touching: bool = ProjectSettings.get_setting(GameEnvironment.CONTACT_SHADOWS)
+	Settings.set_option(&"shadows", 0)
+	await _frames(1)
+	_expect(touching and sky.lamp.shadow_contact_shadows_allow
+			and sky.lamp.shadow_contact_shadows_blur == 0.0
+			and not ProjectSettings.get_setting(GameEnvironment.CONTACT_SHADOWS),
+			"High draws the moon's contact shadows (Godot 4.8), steady (no noise to crawl "
+			+ "without a temporal pass), and they go with the moon's shadows")
+	looks.quality.item_selected.emit(Graphics.Tier.HIGH)
+	await _frames(2)
 	var reach: float = sky.lamp.directional_shadow_max_distance
 	looks.quality.item_selected.emit(Graphics.Tier.ULTRA)
 	await _frames(2)

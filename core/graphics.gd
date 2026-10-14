@@ -23,8 +23,9 @@ enum Haze { OFF, DISTANCE, VOLUMETRIC }
 
 const TIERS: Array[String] = ["Low", "Medium", "High", "Ultra", "Custom"]
 const OPTIONS: Array[StringName] = [&"resolution", &"upscaling", &"smoothing", &"filtering",
-		&"shadows", &"shadow_filter", &"ambient_occlusion", &"global_light", &"indirect_light",
-		&"reflections", &"haze", &"detail", &"bloom", &"brushwork", &"vsync", &"frame_cap"]
+		&"shadows", &"shadow_filter", &"contact_shadows", &"ambient_occlusion", &"global_light",
+		&"indirect_light", &"reflections", &"haze", &"detail", &"bloom", &"brushwork", &"vsync",
+		&"frame_cap"]
 const NAMES: Dictionary[StringName, String] = {
 	&"resolution": "Render Resolution",
 	&"upscaling": "Upscaling",
@@ -32,6 +33,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"filtering": "Texture Filtering",
 	&"shadows": "Shadows",
 	&"shadow_filter": "Shadow Filtering",
+	&"contact_shadows": "Contact Shadows",
 	&"ambient_occlusion": "Ambient Occlusion",
 	&"global_light": "Global Illumination",
 	&"indirect_light": "Indirect Light",
@@ -52,6 +54,7 @@ const CHOICES: Dictionary[StringName, Array] = {
 			"Anisotropic 16x"],
 	&"shadows": ["Off", "Low", "Medium", "High", "Ultra"],
 	&"shadow_filter": ["Hard", "Soft", "Softer", "Softest"],
+	&"contact_shadows": ["Off", "Short", "Medium", "Long"],
 	&"ambient_occlusion": ["Off", "Low", "Medium", "High"],
 	&"global_light": ["Off", "Low", "High"],
 	&"indirect_light": ["Off", "Low", "Medium", "High"],
@@ -72,6 +75,8 @@ const NOTES: Dictionary[StringName, String] = {
 	&"filtering": "How sharp rock and leaves stay where they are seen at a slant.",
 	&"shadows": "How far the moon's shadows reach and how fine they are.",
 	&"shadow_filter": "How soft the edge of a shadow is.",
+	&"contact_shadows": "Fine shadows where feet meet the sand and things touch, drawn from "
+			+ "what is on screen; how far each may fall. Needs the moon's shadows on.",
 	&"ambient_occlusion": "Darkens creases and the places where things meet.",
 	&"global_light": "Light bounced off the world: the moon off the sand into what stands "
 			+ "on it.",
@@ -91,6 +96,7 @@ const PRESETS: Dictionary[StringName, Array] = {
 	&"filtering": [2, 2, 3, 4],
 	&"shadows": [1, 3, 3, 3],
 	&"shadow_filter": [2, 2, 2, 2],
+	&"contact_shadows": [0, 0, 1, 2],
 	&"ambient_occlusion": [0, 0, 0, 2],
 	&"global_light": [0, 0, 0, 1],
 	&"indirect_light": [0, 0, 0, 2],
