@@ -109,6 +109,7 @@ func _physics_process(_delta: float) -> void:
 # Hands the lava map and where it lies to every shader that reads them.
 func _publish() -> void:
 	if map == null or layout == null:
+		RenderingServer.global_shader_parameter_set(&"lava_area", Vector4.ZERO)
 		return
 	RenderingServer.global_shader_parameter_set(&"lava_map", map)
 	RenderingServer.global_shader_parameter_set(&"lava_area", Vector4(layout.area.position.x,

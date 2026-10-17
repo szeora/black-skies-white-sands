@@ -18,7 +18,7 @@ extends Node3D
 # =================================================================================================
 
 const SHADER: Shader = preload("res://assets/shaders/distant_tree.gdshader")
-const CHUNK: float = 256.0
+const CHUNK: float = 512.0
 const ROW: int = 16
 
 # -------------------------------------------------------------------------------------------------

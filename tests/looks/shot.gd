@@ -17,6 +17,7 @@ extends Node
 
 # Takes every shot asked for, one after another, then quits.
 func _ready() -> void:
+	await get_tree().process_frame
 	if OS.get_environment("SHOT_TIER") != "keep":
 		Settings.set_quality(int(OS.get_environment("SHOT_TIER"))
 				if OS.has_environment("SHOT_TIER") else Graphics.Tier.LOW)

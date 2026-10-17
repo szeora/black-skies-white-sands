@@ -1,7 +1,7 @@
 class_name WorldMap
 extends Control
 
-# One pre-rendered aerial sheet of the continent (world_map.png) with marks painted over it from
+# One baked aerial sheet of the continent (gaea/baked/map.png) with marks painted over it from
 # world coordinates: the pause menu's map, the only one there is (the corner map over the world
 # was let go, Roberto, October 2026: the continent is too large for it to say much, and the map
 # is a key away). The sheet was taken looking along `sheet_turn` and is shown turned to `turn`.
@@ -19,7 +19,7 @@ signal cleared(index: int)
 
 # -------------------------------------------------------------------------------------------------
 
-const SHEET: Texture2D = preload("res://assets/textures/placeholder/world_map.png")
+const SHEET: Texture2D = preload("res://world/terrain/gaea/baked/map.png")
 const EDGE_TINT: Color = Palette.DUSK
 const BACK_TINT: Color = Palette.NIGHT
 const PIN_TINT: Color = Palette.BEACON
@@ -38,8 +38,8 @@ const PAN_GESTURE: float = 12.0
 # -------------------------------------------------------------------------------------------------
 
 @export var sheet_turn: float = 0.0
-@export var span: float = 3456.0
-@export var sheet_middle: Vector2 = Vector2(-512.0, -144.0)
+@export var sheet_size: Vector2 = Vector2(4608.0, 10240.0)
+@export var sheet_middle: Vector2 = Vector2(0.0, 3072.0)
 @export var pinning: bool = false
 
 static var _sea_tint: Color = Color.TRANSPARENT
@@ -242,7 +242,7 @@ func _inside(spot: Vector2, margin: float) -> bool:
 
 # Where a world position falls on the sheet, 0 to 1 each way.
 func _sheet_share(at: Vector2) -> Vector2:
-	return (at - sheet_middle).rotated(deg_to_rad(sheet_turn)) / span + Vector2(0.5, 0.5)
+	return (at - sheet_middle).rotated(deg_to_rad(sheet_turn)) / sheet_size + Vector2(0.5, 0.5)
 
 # The sheet's own deep sea, read once as the mean of its edges, which the map is filled with past
 # them so the two meet without a seam.
@@ -273,7 +273,8 @@ func _sea() -> Color:
 func _sheet_outline() -> PackedVector2Array:
 	var corners: PackedVector2Array = PackedVector2Array()
 	for share: Vector2 in [Vector2.ZERO, Vector2(1.0, 0.0), Vector2.ONE, Vector2(0.0, 1.0)]:
-		var at: Vector2 = ((share - Vector2(0.5, 0.5)) * span).rotated(-deg_to_rad(sheet_turn)) \
+		var at: Vector2 = ((share - Vector2(0.5, 0.5)) * sheet_size) \
+				.rotated(-deg_to_rad(sheet_turn)) \
 				+ sheet_middle
 		corners.append(to_pixels(at))
 	return corners
@@ -281,17 +282,17 @@ func _sheet_outline() -> PackedVector2Array:
 # Holds the pause map's middle on the sheet, so a drag never loses it.
 func _keep_on_sheet() -> void:
 	var share: Vector2 = _sheet_share(centre).clamp(Vector2.ZERO, Vector2.ONE)
-	centre = ((share - Vector2(0.5, 0.5)) * span).rotated(-deg_to_rad(sheet_turn)) + sheet_middle
+	centre = ((share - Vector2(0.5, 0.5)) * sheet_size) \
+			.rotated(-deg_to_rad(sheet_turn)) + sheet_middle
 	pass
 
 # The world spot at the map's middle.
 func _origin() -> Vector2:
 	return centre
 
-# How many metres across the map shows.
-func _shown() -> float:
-	return span / zoom
-
 # Pixels a metre, alike both ways.
 func _scale() -> float:
-	return minf(size.x, size.y) / maxf(_shown(), 0.01)
+	var angle: float = deg_to_rad(turn - sheet_turn)
+	var across: float = absf(cos(angle)) * sheet_size.x + absf(sin(angle)) * sheet_size.y
+	var down: float = absf(sin(angle)) * sheet_size.x + absf(cos(angle)) * sheet_size.y
+	return minf(size.x / maxf(across, 0.01), size.y / maxf(down, 0.01)) * zoom

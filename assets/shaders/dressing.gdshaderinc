@@ -23,6 +23,8 @@ global uniform vec2 stage_half;
 global uniform vec2 shown_centre;
 
 uniform vec2 shown_reach = vec2(0.0);
+
+#ifndef DRESSING_STATIC
 instance uniform float shown_share = 1.0;
 
 // Whether a fragment of dressing at a spot is dithered away: past its kind's reach of the point
@@ -34,6 +36,7 @@ bool faded_out(vec3 spot, vec2 fragment) {
 	}
 	return kept < 1.0 && kept <= dither(fragment);
 }
+#endif
 
 // Whether something whose origin stands at a spot of the map is on the stage of a fight standing
 // now, a margin wider all round.

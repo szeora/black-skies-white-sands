@@ -12,6 +12,7 @@ render_mode cull_back, depth_draw_opaque, world_vertex_coords;
 // Scatter.
 
 #include "res://assets/shaders/noise.gdshaderinc"
+#define DRESSING_STATIC
 #include "res://assets/shaders/dressing.gdshaderinc"
 
 uniform vec4 tint : source_color = vec4(0.16, 0.24, 0.12, 1.0);

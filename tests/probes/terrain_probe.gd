@@ -14,7 +14,7 @@ const KNEE_DEEP: float = 0.5
 
 var _fails: int = 0
 
-# Walks the terrain: the heightmap against the collision, the plaza, the three regions, the
+# Regresses the archived procedural fixture: heights against collision, the plaza, regions, the
 # continent and the sea around it, the shore field the waves come in along, the pools, the rivers,
 # the walkers the water ripples round, the ground map, the rock outcrops and the scattered trees,
 # plants and boulders, the patches drawn, the moon's baked shadows, the volcano and its lava,
@@ -24,7 +24,7 @@ func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await get_tree().process_frame
 	GameState.start_run(GameState.new_run())
-	get_tree().change_scene_to_file("res://world/overworld.tscn")
+	get_tree().change_scene_to_file("res://tests/fixtures/legacy_overworld.tscn")
 	await _frames(6)
 	var world: Overworld = get_tree().current_scene as Overworld
 	var ground: Terrain = world.terrain

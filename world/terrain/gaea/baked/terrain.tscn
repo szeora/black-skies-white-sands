@@ -6,29 +6,29 @@
 [ext_resource type="Texture2D" path="res://world/terrain/gaea/baked/colour.png" id="4_colour"]
 
 [node name="Terrain" instance=ExtResource("1_terrain")]
-position = Vector3(0.0, 0, 1280.0)
+position = Vector3(0.0, 0, 3072.0)
 heightmap = ExtResource("2_height")
-pixel_size = 1.0
+pixel_size = 2.0
 ground_map = ExtResource("3_ground")
 colour_map = ExtResource("4_colour")
 
 [node name="Desert" type="Marker3D" parent="."]
-position = Vector3(0.0, 0, -1536.0)
+position = Vector3(0.0, 0, -3072.0)
 
 [node name="Mountain" type="Marker3D" parent="."]
-position = Vector3(-384.0, 0, -160.0)
+position = Vector3(-768.0, 0, -320.0)
 
 [node name="Valley" type="Marker3D" parent="."]
-position = Vector3(0.0, 0, -160.0)
+position = Vector3(0.0, 0, -320.0)
 
 [node name="Ridge" type="Marker3D" parent="."]
-position = Vector3(448.0, 0, 32.0)
+position = Vector3(896.0, 0, 64.0)
 
 [node name="Cliff" type="Marker3D" parent="."]
-position = Vector3(-640.0, 0, 160.0)
+position = Vector3(-1280.0, 0, 320.0)
 
 [node name="Hills" type="Marker3D" parent="."]
-position = Vector3(256.0, 0, 832.0)
+position = Vector3(512.0, 0, 1664.0)
 
 [node name="Forest" type="Marker3D" parent="."]
-position = Vector3(-256.0, 0, 1696.0)
+position = Vector3(-512.0, 0, 3392.0)

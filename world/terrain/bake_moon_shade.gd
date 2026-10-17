@@ -1,6 +1,6 @@
 extends Node
 
-# Bakes the moon's shadows over the world (MoonShade) into world/terrain/moon_shade.png: the
+# Bakes the moon's shadows over the world (MoonShade) into gaea/baked/moon_shade.png: the
 # ground of the world's Terrain, the rock formations standing on it (its Outcrops' layout) and the
 # Tower, lit from where the night's Moon shines. Run it whenever the ground, the rocks or the moon
 # change, with

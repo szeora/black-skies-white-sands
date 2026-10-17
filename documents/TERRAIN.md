@@ -1,12 +1,17 @@
 # Black Skies White Sands — Terrain
 
-**Gaea assembly, October 2026:** `world/terrain/gaea/preview.tscn` is the new terrain inspection
-scene (open it and press F6), assembled from Roberto's seven separate height/colour exports.
+**Playable Gaea terrain, October 2026:** `world/overworld.tscn` now uses Roberto's seven separate
+height/colour exports, composed across 4608 × 10240 m at 2 m spacing. The Tower stands at the
+white desert's centre. The existing sea, shore effects, reflections, grass and placeholder trees
+use the new terrain, with rebaked moon shadows and a registered rectangular pause map. No lakes
+or rivers are placed in this world. `world/terrain/gaea/preview.tscn` remains available for
+terrain-only inspection (open it and press F6).
 `world/terrain/gaea/layout.json` controls positions, elevations and overlap masks;
 `world/terrain/gaea/bake.py` writes the registered height, colour and control maps and their
 terrain scene into `world/terrain/gaea/baked/`. The source archive excludes the combination
 draft from build inputs. See `world/terrain/gaea/README.md` for controls, rebuilding and the
-remaining migration work. The guide below still describes the existing playable overworld.
+pipeline. The guide below describes the archived procedural map and the shared terrain format;
+its old dimensions, paths, water courses and walkability caps do not describe the playable Gaea map.
 
 How to make the overworld's ground and bring it into the game. The ground is **one heightmap
 file**, `world/terrain/height.exr`, and beside it **one ground map**, `world/terrain/ground.png`,
@@ -204,14 +209,12 @@ same rock shading laid on in the world, or bring its own textures.
    ground. A few of its checks name places on today's map
    (a basin, a dune field, the oasis, a spot in the forest); those move to the new map's
    equivalents — ask for it.
-5. The moon's shadows are baked over the ground (`world/terrain/moon_shade.png`): run
+5. The moon's shadows are baked over the ground (`world/terrain/gaea/baked/moon_shade.png`): run
    `Godot --headless --path . res://world/terrain/bake_moon_shade.tscn` after the ground or the
    rocks change, then import.
-6. The corner map is a picture of the ground from above, north up
-   (`assets/textures/placeholder/world_map.png`, 3456 m across round the map's middle,
-   `WorldMap.span` and `WorldMap.sheet_middle`). Today the placeholder's script paints it with the
-   heights; a new ground needs one taken from above in the game, or that painting pointed at the
-   new files — ask for it.
+6. The pause map uses the Gaea baker's `world/terrain/gaea/baked/map.png`, north up, covering
+   `WorldMap.sheet_size` (4608 × 10240 m) round `WorldMap.sheet_middle` (0, 3072). The baker writes
+   it with the heights and colours; keep those bounds in step when changing the composition.
 
 ---
 

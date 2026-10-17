@@ -1695,7 +1695,7 @@ World (Node3D)
 - **Everyone faces where they walk.** `Walker._turn()` eases the body's yaw toward its motion every
   frame, and `floor_snap_length` keeps them on slopes, so the tower stair can be climbed.
 - **The map.** `WorldMap` (`interface/world/map.gd`) draws one **pre-rendered aerial image** of the
-  whole continent (`assets/textures/placeholder/world_map.png`) and paints marks on it from world coordinates,
+  whole continent (`world/terrain/gaea/baked/map.png`) and paints marks on it from world coordinates,
   each name in the `Tag` face with an ink outline so it reads on sand and sea alike. The picture is
   drawn only inside its own four corners (`_sheet_outline()`), and the map past them is filled with
   the mean colour of the picture's edges (`_sea()`): drawn over the whole map, zoomed out it
@@ -1718,14 +1718,11 @@ World (Node3D)
   or lifts a pin; the page's own keys zoom and show the whole map again (§17). The sheet is drawn as one textured polygon (the
   circle, or the page's rectangle) whose corners carry the sheet's coordinates, so turning,
   zooming and panning are all one mapping.
-  **The sheet is painted by the placeholder's generator**, north up (`WorldMap.sheet_turn` 0°):
-  a shaded picture of the finished ground from above (`_write_sheet()`, `_seen_from_above()`), the
-  sea darkening with depth, rivers and pools as water, white sand, grey rock, grass and soil lit
-  from the north-west, 2048² over `WorldMap.span` (3456 m) round `WorldMap.sheet_middle`
-  (−512, 0), the map's middle. It is written with the heights, so it never falls behind the
-  ground, and needs no window; the old sheet was rendered from above in the game itself, which
-  only a windowed run can do, so a real map from World Creator wants either that again or the
-  generator's painting pointed at its files.
+  **The Gaea baker paints the sheet**, north up (`WorldMap.sheet_turn` 0°), from the same
+  height and colour fields it exports. Its rectangular world extent is `WorldMap.sheet_size`
+  (4608 × 10240 m), centred at `WorldMap.sheet_middle` (0, 3072). The mapping preserves equal
+  scale on both axes instead of stretching the long continent into a square. No window is
+  needed to rebuild it.
   It fills the **Map page** of the pause menu, where `pinning` is on: clicking the
   sands drops a pin, clicking a pin lifts it, and the pins live on the run (`SaveData.map_pins`,
   saved). Elden Ring's "find the map fragments" comes later; today the whole sheet is shown.
@@ -1847,12 +1844,12 @@ another query copies out the number, as `Follower._floor_under()` does, a point 
 
 ## 15a. The terrain — `world/terrain/`
 
-**The Gaea assembly** (`world/terrain/gaea/`) is a separate authoring and inspection pipeline.
+**The Gaea assembly** (`world/terrain/gaea/`) supplies the playable overworld's terrain.
 `bake.py` composes the seven archived independent height/colour exports with the placements,
 elevation transforms and feathered coverage masks in `layout.json`. Height and colour share
 their transforms; overlap colours blend in linear light, while region/life controls remain
 separate. Its float32 EXR, sRGB colour image, RGBA control map and generated terrain scene
-(`world/terrain/gaea/baked/terrain.tscn`) cover 2304 × 5120 m on a 2305 × 5121 grid.
+(`world/terrain/gaea/baked/terrain.tscn`) cover 4608 × 10240 m on a 2305 × 5121 grid at 2 m.
 Source footprints remain square; directional fades
 keep the north–south canyon open and the coastal cliff outside the mountain's core. Exclusive
 source interiors are preserved, overlap heights receive local smoothing, and a protected Tower
@@ -1862,12 +1859,24 @@ The continent's curved outline is independent of the source bounds (`landmass` i
 with a shared shore and seabed profile. Only uncovered connecting ground is extrapolated from
 neighbouring sources. Curved fades and diagonal placement blend the hills into the forest and
 bring some ridge and cliff relief into their northern slopes. Beach widths vary along the coast.
-`preview.tscn` runs that
-terrain with the game's sea and night and a free inspection camera. It does not replace
-`overworld.tscn` yet: traversal routes, encounter anchors, waters and baked shadows still need
-migration. The combination draft is never a bake input.
+`overworld.tscn` instances that generated terrain. The Tower and protected plaza stand at the
+white desert's centre, world origin; existing nearby encounters and pickups keep their positions.
+The existing sea, sky reflections, surf, foam, shore sounds, ripples and sand marks read the new
+terrain. Hills and forest grow the existing Meadow grass and streamed placeholder trees from
+the generated control map. Distant trees use 512 m chunks and omit an unused per-instance fade;
+the larger world's shader uniform capacity is 262144 slots.
+There are no inland lakes or rivers. The old Outcrops has no layout and the old LavaField has
+neither map nor layout, so those placeholders cannot overlay the authored ground. Moon shadows
+are rebaked into `world/terrain/gaea/baked/moon_shade.png`, including the Tower; their shader
+registration derives spacing from the terrain extent and image dimensions rather than assuming
+one metre. The pause map uses the baked rectangular `map.png`, with matching bounds and uniform
+scale on both axes. `preview.tscn` remains a terrain-only inspection camera. The combination
+draft is never a bake input; the larger continent's traversal routes and encounters remain
+authoring work rather than a promise that every imported cliff is climbable.
 `world/terrain/gaea/README.md` documents the pipeline;
-`tests/terrain_bake_test.py` and the `gaea` probe verify it.
+`tests/terrain_bake_test.py`, the `gaea` probe and the playable `landscape` probe verify it.
+The terrain probe uses `tests/fixtures/legacy_overworld.tscn` for its archived procedural-map
+regressions; the world and menus probes exercise the new playable continent.
 
 **Imported ground colour** is `Terrain.colour_map`, independently optional from `ground_map`.
 The terrain shader samples it as `source_color` without brush warping, aligned to height samples,
@@ -1877,15 +1886,15 @@ the texture changes. `dust_at()` derives its dust tint from it. Without a colour
 procedural material remains active, including in standalone battles.
 
 **The ground is one heightmap.** `Terrain` (`world/terrain/terrain.gd`, `terrain.tscn`) builds
-everything from its `heightmap`: a float EXR in metres, `world/terrain/height.exr`, **6657 × 4289
-samples at `pixel_size` 0.5 m** today (3328 × 2144 m), centred on the `Terrain` node, which stands at
-(−512, 0, −144) so the file covers the continent rather than a square round the tower. What makes a
+everything from its `heightmap`: a float EXR in metres. The current map is the Gaea bake above;
+the archived procedural map is `world/terrain/height.exr`, **6657 × 4289 samples at `pixel_size`
+0.5 m** (3328 × 2144 m), centred on (−512, 0, −144). What makes a
 good one — format, orientation, the rules the game relies on, and how to export from Blender or a
 terrain tool — is `documents/TERRAIN.md`, written for Roberto. The placeholder continent is
 written into that same file by `world/terrain/placeholder_world.gd`, so replacing it is replacing
 files.
 
-**The placeholder continent** is laid out north up (`u` east, `v` north; world x = u, z = −v), four
+**The archived placeholder continent** is laid out north up (`u` east, `v` north; world x = u, z = −v), four
 regions melted into one coast (a smooth union, `UNION` 140 m, cut by coves): **the white desert**
 round the tower (`DESERT_RADII` 780 × 640 m, twice the width it had, Roberto, October 2026) with
 dunes 80 m apart rising from about a metre near the tower to ±4 m, taller toward the east, fields
@@ -3436,13 +3445,14 @@ the code and the data is the source language, and no translation ships yet. The 
   `MoonShade` (`world/terrain/moon_shade.gd`) sweeps across the map away from the moon a line of
   cells at a time, carrying the height of the shadow's top surface (each cell takes the higher of
   what stands on it and the surface coming from the cell toward the moon, lowered by the moon's
-  rise over the distance), and writes how much moonlight reaches the ground, a cell a metre,
-  softened over `PENUMBRA` (1.5 m), into `world/terrain/moon_shade.png` (3329 × 2145, 6 s). What
+  rise over the distance), and writes how much moonlight reaches the ground, a cell every 2 m
+  for the Gaea map, softened over `PENUMBRA` (1.5 m), into
+  `world/terrain/gaea/baked/moon_shade.png` (2305 × 5121). What
   stands on the ground is the terrain itself, every rock formation of the Outcrops' layout (a
   cylinder of most of its radius up to its top) and the Tower (its wall up to its parapet);
   `world/terrain/bake_moon_shade.tscn` runs it, a scene rather than a bare script so the world's
-  own scripts compile against the game's autoloads, and the placeholder world's script runs it
-  after writing the ground. The Terrain hands it to every shader (`moon_shade`,
+  own scripts compile against the game's autoloads. Run it after the Gaea bake. The Terrain
+  hands it to every shader (`moon_shade`,
   `moon_shade_area`; `Terrain.moon_shade_area()`), and the ground's and the rock's light() fold it
   into the moon's light alone (`moon_shade.gdshaderinc`, `with_moon_shade()`: the directional
   light coming from `moon_way`) past the reach of the shadows drawn every frame
@@ -3666,7 +3676,7 @@ Every number here exists to be overwritten.
 | The deep sea's guard | Hunts over sea deeper than 17 m; strikes after 4 s; circles from 10 m in to 5 m; sinks away twice as fast |
 | A pack | Sees 12 m in a 120° cone; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; touches at 1.6 m; figures in a wedge 2 m apart |
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
-| The continent / the Tower | About 2.9 km across, in a 3328 × 1856 m heightmap offset (−512, 0) / round, its wall 22 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick 25 m out, four doorways 4.8 m wide and 7 m high, stairs 4 m wide at 34° a landing of 15° apart, Floor 1's rooms from 9 m out, the lift's shaft 5 m round and the lift at 6 m/s easing over its last 3 m, its riders round its deck over all but the 60° either side of its doorway 2.6 m out, boarding in through the doorway for at most 6 s |
+| The continent / the Tower | Gaea canvas 4608 × 10240 m at 2 m spacing, desert centred on world origin / round, its wall 22 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick 25 m out, four doorways 4.8 m wide and 7 m high, stairs 4 m wide at 34° a landing of 15° apart, Floor 1's rooms from 9 m out, the lift's shaft 5 m round and the lift at 6 m/s easing over its last 3 m, its riders round its deck over all but the 60° either side of its doorway 2.6 m out, boarding in through the doorway for at most 6 s |
 | Exploration camera | 14° over the horizon, 45° around to start, 10 m back (4 m at the lowest tilt, a quarter longer looking down, a fifth longer mounted), FOV 55°, looking 2.2 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.2 m ball swept from the leader's head (1.6 m over their feet), drawn in against anything solid at once and let out at 2 a second, looking 2.2 m over their feet at full reach and at their head as it comes in, the leader faded only under 0.2 m, never under water by 0.25 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; depth fog from 60 m to 4 km, 0.6 at most, the cameras drawing 16 km and the sea 20 km out; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; twin crescent moons 0.03 rad round, 0.085 rad apart, each less a disc 0.9 of its size shifted 0.3 of it, lit at 6 with nothing behind them, a 0.11 rad halo at 0.1; the night deep (0.075, 0.035, 0.115) to a rim of (0.12, 0.06, 0.17) under a first wash at 0.2, watercolour washes of deep blue, violet and rose with pale blooms over it (the band 0.4 wide at 0.5, a warm core); SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |

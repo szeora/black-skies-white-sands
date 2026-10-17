@@ -1,9 +1,14 @@
 # Gaea terrain composition
 
-The first terrain assembly is a standalone, inspectable scene. Open `preview.tscn` in Godot and
-press F6. It uses the game's terrain renderer, collision, sea and night lighting. The normal game
-still opens the existing overworld; the assembly needs traversal routes, encounter locations,
-water courses and new baked shadows before that migration.
+This assembly is the playable overworld's terrain. Run the game or `world/overworld.tscn`:
+the Tower stands at the centre of the white desert, with the existing sea, surf, reflections,
+shore sounds, footprints, grass and streamed placeholder trees. There are no inland lakes or
+rivers. The old pools, river courses, volcanic overlay and rock formations are detached from
+the playable scene. Enemy groups and pickups retain their existing placements around the Tower;
+the larger continent's routes and encounter distribution can be authored separately.
+
+For terrain inspection alone, open `preview.tscn` and press F6. It uses the same terrain renderer,
+collision, sea and night, with a free camera instead of the playable world's actors and vegetation.
 
 Controls: WASD moves; hold the right mouse button to look; E rises; Q descends; Shift moves four
 times faster. The existing movement/dash bindings also work. Keys 1–4 visit the desert's Tower
@@ -19,11 +24,14 @@ the game or the baker.
 
 `layout.json` is the editable composition. The current placement is provisional: desert north,
 valley through the middle, mountain west, ridge east, cliffs on the mountain's seaward side,
-and hills leading into forest south. The canvas is 2304 × 5120 m, with the land stretched out by
+and hills leading into forest south. The canvas is 4608 × 10240 m, with the land stretched out by
 placing square source footprints north–south. The valley is rotated 90° so its low channel follows
 that axis. The cliff is also rotated 90° so its upper shelf faces inland and its foot faces west.
 The hills sit northeast of the forest, rotated in opposite directions and broadly overlapping;
 the ridge and cliff reach into their northern slopes.
+The desert's centre is world origin, preserving the Tower and its arrival coordinates. The map
+has twice the previous assembly's horizontal scale and elevation relief. Its 2 m output spacing
+is finer than every source's transformed native spacing; finer sampling would interpolate them.
 No transform or height from the combination draft is used.
 
 Each piece has:
@@ -80,6 +88,10 @@ the baked scene.
 python3 -m venv /tmp/bsws-terrain-env
 /tmp/bsws-terrain-env/bin/pip install -r world/terrain/gaea/requirements.txt
 /tmp/bsws-terrain-env/bin/python world/terrain/gaea/bake.py
+GODOT="/Users/grupotaak/Downloads/Jogos/Godot.app/Contents/MacOS/Godot"
+"$GODOT" --headless --path . --import
+"$GODOT" --headless --path . res://world/terrain/bake_moon_shade.tscn
+"$GODOT" --headless --path . --import
 ```
 
 `--layout`, `--source` and `--output` accept alternate paths. For example, a new export folder can
@@ -88,7 +100,7 @@ source files alongside the bake when keeping a new revision.
 
 The default output is `baked/`:
 
-- `height.exr`: 2305 × 5121 float32 samples in metres, covering 2304 × 5120 m at 1 m spacing.
+- `height.exr`: 2305 × 5121 float32 samples in metres, covering 4608 × 10240 m at 2 m spacing.
 - `colour.png`: registered sRGB base colour, replacing the procedural albedo while retaining
   the renderer's normal detail, roughness, footprints, lighting and shore interactions.
 - `ground.png`: data, not colour; rock/red, damp/green, life/blue, region/alpha. Southern sand
@@ -97,6 +109,13 @@ The default output is `baked/`:
   layout. Instance this scene rather than duplicating those settings by hand.
 - `map.png`, `overview.png`: an aerial sheet and a labelled composition reference.
 - `build.json`: source hashes, layout hash, native source spacing and output height range.
+- `moon_shade.png`: the playable world's moon shadows, rebuilt by the separate Godot bake above.
+  Both the terrain and Tower cast into it; its registration follows the actual sample spacing.
+
+The pause map uses `map.png` with the composition's rectangular bounds. If those bounds change,
+update `WorldMap.sheet_size` and `sheet_middle` in `interface/world/map.gd` with them. The existing
+grass fields and scatter use the generated region/life/rock/damp controls. Distant trees are
+batched in 512 m chunks; the larger world's shader uniform capacity is 262144 slots.
 
 Keep the checked-in `.import` sidecars. Heights use uncompressed float import with HDR-as-sRGB
 disabled and no imported mipmaps; the renderer creates its own mip chain. Control maps are
@@ -112,13 +131,16 @@ not manufacture erosion detail.
 
 ```sh
 /tmp/bsws-terrain-env/bin/python tests/terrain_bake_test.py
-tests/run.sh gaea terrain world
+tests/run.sh gaea landscape world menus terrain
 SHOT_LIST='canyon@120,96,420@0,0,608' tests/look.sh gaea
 ```
 
 The Python checks cover blend continuity, source-interior preservation, rotation registration,
 linear-light colour, boundary tapering, the plaza, precision, invalid inputs and repeatability.
-The Godot probe checks collision, registration, colour replacement, procedural fallback, the
-canyon, coast and inspection camera. The windowed look also checks in-place texture updates on
-the real rendering device. Existing terrain and world probes retain their original map and gameplay
-coverage while the new landscape is prepared.
+The Gaea probe checks collision, registration, colour replacement, procedural fallback, the
+canyon, coast and inspection camera; the windowed look also checks in-place texture updates on
+the real rendering device. The landscape probe exercises the actual overworld, Tower, sea,
+shore field, reflected sky, shadows, map coordinates, grass and trees in both southern biomes.
+The world and menus probes run on the new continent. The terrain probe retains the archived
+procedural scene in `tests/fixtures/legacy_overworld.tscn`, so its water, lava and procedural
+material regression checks remain useful without placing those features in the playable world.

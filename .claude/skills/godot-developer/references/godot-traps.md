@@ -660,6 +660,16 @@ place.
   prints `Parameter "tex" is null` from `texture_set_size_override` on every load. Write the
   picture as a file (an SVG) and load it once the project has been imported: have the tool save
   nothing on a pass that wrote a file anew and say to import and run it again.
+- **Test texture readback after in-place updates on a real renderer.** In Godot 4.8.dev7 the
+  headless dummy renderer returned an `ImageTexture`'s initial pixels from `get_image()` after
+  `update()` or `set_image()`, even after `changed` was emitted. A windowed run returned the new
+  pixels. Use texture replacement in headless probes and a windowed check for cache invalidation
+  after in-place edits.
+- **Large scenes need a real-renderer capacity check.** A headless scene can pass while a
+  windowed run exhausts the shared shader-instance buffer and repeatedly logs allocation errors.
+  Batch distant geometry, omit unused instance uniforms, and size
+  `rendering/limits/global_shader_variables/buffer_size` for the measured scene. Check the log
+  after moving through its dense regions; a screenshot alone can hide missing shader values.
 
 - **macOS `sed` has no `\b`.** A word-boundary rename with `sed -i ''` silently matches nothing;
   use `perl -pi -e 's/\bold\b/new/g'`. For a rename across a codebase, change by hand the few

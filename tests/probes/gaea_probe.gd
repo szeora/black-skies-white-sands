@@ -23,8 +23,8 @@ func _ready() -> void:
 	var terrain: Terrain = preview.get_node("Terrain") as Terrain
 	_expect(terrain.columns == 2305 and terrain.rows == 5121,
 			"the independent exports bake into a 2305 by 5121 surface")
-	_expect(terrain.extent() == Rect2(-1152.0, -1280.0, 2304.0, 5120.0),
-			"world coordinates match the composition's corner and metre spacing")
+	_expect(terrain.extent() == Rect2(-2304.0, -2048.0, 4608.0, 10240.0),
+			"world coordinates match the larger composition at two-metre spacing")
 	var plaza: float = 0.0
 	for x: float in [-24.0, 0.0, 24.0]:
 		for z: float in [-24.0, 0.0, 24.0]:
@@ -37,10 +37,10 @@ func _ready() -> void:
 	var worst: float = 0.0
 	var missed: int = 0
 	var tint_error: float = 0.0
-	for spot: Vector2 in [Vector2.ZERO, Vector2(160.0, -320.0), Vector2(-384.0, 1120.0),
-			Vector2(0.0, 1120.0), Vector2(384.0, 1120.0), Vector2(0.0, 3104.0)]:
+	for spot: Vector2 in [Vector2.ZERO, Vector2(320.0, -128.0), Vector2(-768.0, 2752.0),
+			Vector2(0.0, 2752.0), Vector2(768.0, 2752.0), Vector2(0.0, 6720.0)]:
 		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-				Vector3(spot.x, 512.0, spot.y), Vector3(spot.x, -64.0, spot.y))
+				Vector3(spot.x, 1024.0, spot.y), Vector3(spot.x, -64.0, spot.y))
 		ray.collision_mask = Terrain.LAYER
 		var hit: Dictionary = space.intersect_ray(ray)
 		if hit.is_empty():
@@ -56,34 +56,34 @@ func _ready() -> void:
 	_expect(missed == 0 and worst < 0.01,
 			"collision agrees with composed heights: %.4f m, %d misses" % [worst, missed])
 	_expect(tint_error < 0.001, "CPU surface colours agree with the texture: %.5f" % tint_error)
-	_expect(terrain.region_at(0.0, -320.0) > 0.95
-			and terrain.region_at(0.0, 3328.0) < 0.1,
+	_expect(terrain.region_at(0.0, -128.0) > 0.95
+			and terrain.region_at(0.0, 7168.0) < 0.1,
 			"the desert stays north and the forest south in the gameplay control map")
-	var channel: float = terrain.height_at(0.0, 1120.0)
-	var wall_rise: float = minf(terrain.height_at(-320.0, 1120.0),
-			terrain.height_at(320.0, 1120.0)) - channel
+	var channel: float = terrain.height_at(0.0, 2752.0)
+	var wall_rise: float = minf(terrain.height_at(-640.0, 2752.0),
+			terrain.height_at(640.0, 2752.0)) - channel
 	_expect(wall_rise > 16.0,
 			"the canyon's corridor lies below both flanks: %.1f m below the lower one" % wall_rise)
 	var submerged: int = 0
-	for z: int in range(0, 3105, 8):
+	for z: int in range(0, 6721, 16):
 		if terrain.height_at(0.0, float(z)) < -10.0:
 			submerged += 1
 	_expect(submerged == 0, "land connects the desert, north-south canyon, hills and forest")
 	var sand: int = 0
 	var golden: int = 0
-	for x: int in range(-1024, 1025, 4):
-		var height: float = terrain.height_at(float(x), 3104.0)
-		var laid: Color = terrain.laid_at(float(x), 3104.0)
+	for x: int in range(-2048, 2049, 8):
+		var height: float = terrain.height_at(float(x), 6720.0)
+		var laid: Color = terrain.laid_at(float(x), 6720.0)
 		if height > -11.0 and height < -8.0 and laid.a < 0.1 and laid.b < 0.05:
 			sand += 1
-			var tint: Color = terrain.colour_at(float(x), 3104.0)
+			var tint: Color = terrain.colour_at(float(x), 6720.0)
 			if tint.r > tint.g and tint.g > tint.b:
 				golden += 1
 	_expect(sand > 8 and golden == sand,
 			"the forest coastline has golden sand with no grass: %d samples" % sand)
-	_expect(terrain.height_at(-1152.0, -1280.0) < -28.0,
+	_expect(terrain.height_at(-2304.0, -2048.0) < -28.0,
 			"the file ends in deep water")
-	var dust: Color = terrain.dust_at(0.0, 3104.0)
+	var dust: Color = terrain.dust_at(0.0, 6720.0)
 	_expect(dust.g > dust.r and dust.g > dust.b,
 			"forest dust follows the imported green surface")
 	var drawn: Array[Node] = terrain.find_children("*", "MultiMeshInstance3D", false, false)

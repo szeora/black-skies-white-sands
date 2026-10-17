@@ -408,10 +408,10 @@ func drawn_patches() -> Vector2i:
 func moon_shade_area() -> Vector4:
 	if moon_shade == null or columns < 2:
 		return Vector4.ZERO
-	var start: Vector2 = _corner + Vector2(global_position.x, global_position.z) \
-			- Vector2.ONE * MoonShade.CELL * 0.5
-	return Vector4(start.x, start.y, float(moon_shade.get_width()) * MoonShade.CELL,
-			float(moon_shade.get_height()) * MoonShade.CELL)
+	var spacing: Vector2 = extent().size / (moon_shade.get_size() - Vector2.ONE)
+	var start: Vector2 = extent().position - spacing * 0.5
+	var span: Vector2 = Vector2(moon_shade.get_size()) * spacing
+	return Vector4(start.x, start.y, span.x, span.y)
 
 # How many of the patches drawn this frame cast the moon's shadows: the near ones alone.
 func casting_patches() -> int:
