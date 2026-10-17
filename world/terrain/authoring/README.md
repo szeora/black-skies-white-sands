@@ -114,8 +114,16 @@ The pause map uses `map.png` with the composition's rectangular bounds. If those
 update `WorldMap.sheet_size` and `sheet_middle` in `interface/world/map.gd` with them. The existing
 grass fields and scatter use the generated region/life/rock/damp controls. Rocky pieces use
 `life_patches` to keep golden grass sparse and tied to exported erosion hollows. Forest trees
-fade in only toward forest regions, leaving the rolling hills open. Distant trees are
-batched in 512 m chunks; the larger world's shader uniform capacity is 262144 slots.
+occur only toward forest regions, leaving the rolling hills open. A persistent canopy keeps
+the grass visible to the horizon while nearby blades supply detail. Trees are
+drawn from their actual meshes in 128 m chunks with imported LODs, blending into eight-view
+captures over 128–256 m. The larger world's shader uniform capacity is 262144 slots.
+
+Tree captures live in `world/terrain/tree_lods/`. They preserve each original mesh's colour,
+alpha-cut silhouette and object normals over eight azimuths. To regenerate them after changing
+tree models or tints, run `Godot --path . --script res://world/terrain/authoring/bake_trees.gd`
+windowed with `BSWS_USER_ROOT` set to a scratch directory, then import. These are derived from
+the existing CC0 models; no hand-drawn substitute is used.
 
 Keep the checked-in `.import` sidecars. Heights use uncompressed float import with HDR-as-sRGB
 disabled and no imported mipmaps; the renderer creates its own mip chain. Control maps are
@@ -131,7 +139,7 @@ not manufacture erosion detail.
 
 ```sh
 /tmp/bsws-terrain-env/bin/python tests/terrain_bake_test.py
-tests/run.sh terrain landscape riding world tower menus
+tests/run.sh terrain landscape foliage riding world tower menus
 SHOT_LIST='canyon@120,80,2872@0,0,2752' tests/look.sh
 ```
 

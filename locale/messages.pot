@@ -997,7 +997,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: world/terrain/scatter/canyon_pines.tres:9
+#: world/terrain/scatter/canyon_pines.tres:12
 msgid "Canyon Pine"
 msgstr ""
 
@@ -1189,7 +1189,7 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
-#: world/terrain/scatter/cypresses.tres:9
+#: world/terrain/scatter/cypresses.tres:12
 msgid "Cypress"
 msgstr ""
 
@@ -1753,10 +1753,6 @@ msgstr ""
 msgid "Faerie"
 msgstr ""
 
-#: world/terrain/scatter/fallen_wood.tres:9
-msgid "Fallen Wood"
-msgstr ""
-
 #: actions/library/characters/nyrun_fang.tres:14
 msgid "Fang"
 msgstr ""
@@ -2053,7 +2049,7 @@ msgstr ""
 msgid "Hold the Line"
 msgstr ""
 
-#: world/terrain/scatter/holm_oaks.tres:9
+#: world/terrain/scatter/holm_oaks.tres:12
 msgid "Holm Oak"
 msgstr ""
 
@@ -2461,10 +2457,6 @@ msgstr ""
 msgid "Map"
 msgstr ""
 
-#: world/terrain/scatter/maquis.tres:9
-msgid "Maquis"
-msgstr ""
-
 #: interface/saves/save_browser.gd:27
 msgid "Mar"
 msgstr ""
@@ -2583,10 +2575,6 @@ msgstr ""
 
 #: actions/library/characters/etheldred_bind.tres:21
 msgid "Moves your Bond to this enemy and lays {laid} on it."
-msgstr ""
-
-#: world/terrain/scatter/mushrooms.tres:9
-msgid "Mushroom"
 msgstr ""
 
 #: interface/settings/sound.tscn:48
@@ -2733,10 +2721,6 @@ msgstr ""
 msgid "Nír's Scales"
 msgstr ""
 
-#: world/terrain/scatter/oak_roots.tres:9
-msgid "Oak Roots"
-msgstr ""
-
 #: interface/saves/save_browser.gd:27
 msgid "Oct"
 msgstr ""
@@ -2745,7 +2729,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: world/terrain/scatter/olives.tres:9
+#: world/terrain/scatter/olives.tres:12
 msgid "Olive"
 msgstr ""
 
@@ -2955,10 +2939,6 @@ msgstr ""
 
 #: actions/library/characters/amora_pinch.tres:7
 msgid "Pinch"
-msgstr ""
-
-#: world/terrain/scatter/pine_roots.tres:10
-msgid "Pine Roots"
 msgstr ""
 
 #: dialogue/library/banter_rest.tres:26
@@ -3477,14 +3457,6 @@ msgstr ""
 msgid "Rockslide"
 msgstr ""
 
-#: world/terrain/scatter/floor_roots.tres:8
-msgid "Roots"
-msgstr ""
-
-#: world/terrain/scatter/weeds.tres:9
-msgid "Rosemary"
-msgstr ""
-
 #: interface/battle/hud.tscn:46
 msgid "Round"
 msgstr ""
@@ -3841,7 +3813,7 @@ msgstr ""
 msgid "Stone Fist"
 msgstr ""
 
-#: world/terrain/scatter/pines.tres:9
+#: world/terrain/scatter/pines.tres:12
 msgid "Stone Pine"
 msgstr ""
 
@@ -4321,10 +4293,6 @@ msgstr ""
 msgid "Triton"
 msgstr ""
 
-#: world/terrain/scatter/tufts.tres:9
-msgid "Tuft"
-msgstr ""
-
 #: core/save_data.gd:33
 msgid "Twilight"
 msgstr ""
@@ -4633,16 +4601,8 @@ msgstr ""
 msgid "White Boulder"
 msgstr ""
 
-#: world/terrain/scatter/forest_stones.tres:10
-msgid "White Stone"
-msgstr ""
-
 #: interface/panels/party.tscn:9
 msgid "Who Marches"
-msgstr ""
-
-#: world/terrain/scatter/flowers.tres:9
-msgid "Wildflower"
 msgstr ""
 
 #: characters/nightmares/wisp.tres:22

@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/tree_impostor.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://world/terrain/tree_lods/cypresses_0_colour.png" id="2_colour"]
+[ext_resource type="Texture2D" path="res://world/terrain/tree_lods/cypresses_0_normal.png" id="3_normal"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/colour_atlas = ExtResource("2_colour")
+shader_parameter/normal_atlas = ExtResource("3_normal")
+shader_parameter/centre = Vector3(-0.02791595458984, 3.45303058624268, -0.08309555053711)
+shader_parameter/span = 8.52567086219788
+shader_parameter/views = 8.0

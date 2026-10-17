@@ -1508,7 +1508,7 @@ World (Node3D)
 ├── Growth (BranchingGrowth)         the blue grass spreading from the Tower over the sand (§15a)
 ├── GrassField (world/terrain)       the Tower's blue grass, laid round the camera (§15a)
 ├── Meadow (GrassField)              the green grass of the mountains and the forest, one field (§15a)
-├── Scatter (world/terrain)          trees, bushes, rosemary, roots and boulders, in cells (§15a)
+├── Scatter (world/terrain)          resident trees, streamed collisions, shadows and rocks (§15a)
 ├── Vegetation (world/terrain)       seagrass offshore (§15a)
 ├── GrassBend (world/terrain)        where walkers have pushed the grass aside (§15a)
 ├── Sea (world/terrain/sea.tscn)     the sea round the continent, a WaterBody, and its shore (§15a)
@@ -1901,22 +1901,45 @@ patches provide occasional golden grass and rare canyon pines, rather than a gre
 Hills remain life 0.7 and forest 0.78. Existing tools may still paint controls independently
 of the source colour map.
 
-**Grass.** `GrassField` streams seeded tiles round the viewer, reads the same relief and life
-controls as the CPU and bends in wind and under bodies through `GrassBend`. The masked Tower
-field preserves its blue grass. `Meadow` supplies the existing green grass on hills and forest
-(regions −1 to 0.4). `DryGrass` uses `world/terrain/flora/dry_grass.tres`, golden roots/tips, and only sparse
-life patches in regions 0.3–0.8. The common blade shader lights and bends each blade; near-eye
-fading keeps the camera clear. `Vegetation` places seeded seagrass on the sea's shelf. Generic
-Flora/River/WaterBody support remains reusable, but no river is placed or grown here.
+**Grass.** `GrassField` keeps individual blades near the viewer and registers a persistent
+terrain canopy with `Terrain.add_cover()`. The canopy (`assets/shaders/grass_canopy.gdshader`)
+shares both near and horizon terrain patches, their heightmap sampling and CDLOD morphing
+(`assets/shaders/terrain_relief.gdshaderinc`). It follows the same life, rock, damp, region and
+sea exclusions as the blades, and the Tower field's growth mask. It has no distance cutoff:
+its authored colours and broad wind movement remain visible across the region as finer blades
+fade over it. Its 8–16 m near blend sits underneath detailed grass, so the old blade radius
+no longer exposes bare ground. Draw quality changes nearby blade detail, not whether the
+region has grass at all. Distances scale beyond the fixed close band, so Low cannot collapse
+the middle ring into the close one. Terrain rebuilds reconnect registered canopies; field removal releases
+the corresponding draws. Control painting updates both representations.
 
-**Trees and rocks.** `Scatter` streams nearby tree meshes, solid trunks and small props around
-the leader; `ScatterPlacer` checks controls, slope, water and spacing deterministically. Forest
-pines, cypresses, oaks and olives are restricted to region ≤0.12 with a soft boundary, so hills
-have no forest-wide tree blanket and trees appear toward the forest. `canyon_pines.tres` uses
-wide spacing and sparse life patches. Distant trees are batched in 512 m chunks; the large
-world reserves 262144 shader instance-uniform slots. `RockMaterial` retains reusable boulder
-painting and limestone tinting for scatter and disguised enemies. The old placed Outcrops
-formations and their dedicated layouts are gone; shared rock assets remain in use.
+The masked Tower field preserves its blue grass. `Meadow` covers hills and forest (regions
+−1 to 0.4); `DryGrass` uses golden tints and sparse rocky life patches (regions 0.3–0.8).
+`GrassBend` still bends nearby blades under bodies. `Vegetation` places seeded seagrass on the
+sea's shelf. Generic Flora/River/WaterBody support remains reusable; no river is placed here.
+
+**Trees and rocks.** `DistantTrees` keeps the continent's tree representations resident over
+one set of seeded transforms. Near meshes retain their actual foliage, wind and imported
+screen-space LODs, grouped in 128 m chunks. Far trees use eight 256-pixel views captured from
+those exact meshes, with colour, cut-out silhouette and object normals, grouped in 512 m
+chunks. The shader blends neighbouring viewing angles and lights the normals in world space.
+A broad 128–256 m handover replaces the old nearby crown/post stand-in; neither representation
+waits for a cell to finish loading. Full-mesh chunks outside that band are culled before their
+vertex work. `world/terrain/authoring/bake_trees.gd` regenerates the captures in `world/terrain/tree_lods/` after model or
+tint changes. Each ScatterKind registers these materials in `distant_views`; a new tree
+without captures keeps its actual mesh resident. Rendering every far tree as geometry was measured too costly on this map; the
+captures preserve its distant shape without that cost.
+
+`Scatter` streams nearby tree collision bodies and shadow proxies, plus rocks, with the same
+placement as the resident representations. Shrubs, weeds, flowers, mushrooms, tufts, roots and
+fallen wood were removed from the overworld and their unused scatter resources deleted. The
+common asset pack remains available for reuse.
+
+`ScatterPlacer` checks controls, slope, water and spacing deterministically. Forest pines,
+cypresses, oaks and olives remain restricted to region ≤0.12 with a soft boundary; the hills
+stay open. `canyon_pines.tres` keeps wide spacing and sparse life patches. The large world
+reserves 262144 shader instance-uniform slots. `RockMaterial` paints boulders and disguised
+enemies; the old placed Outcrops formations and their layouts remain removed.
 
 **Sea and shores.** The existing `WaterBody` sea retains the reflected night sky, twin moons,
 stars, wind chop and swell. `Terrain.distance_field()` derives its shore field from this map;
@@ -1951,7 +1974,10 @@ with authored meshes without replacing these shared readers.
 continuity, source colours, coastline grading, sparse erosion growth and invalid inputs. The
 `terrain` probe exercises the imported surface directly; `landscape` exercises the playable
 Tower, sea, reflected sky, shore field, shadows, map, grass and biome-specific tree coverage.
-The `world` and `tower` probes exercise traversal and encounters on this same composition.
+The `foliage` probe checks horizon cover, all tree models' reduced LOD meshes, eight-view captures, resident
+representations, clutter removal and cover lifetime. `tests/look.sh foliage` captures approaches
+and compares visible primitive counts with normal and nearly full mesh detail. The `world` and
+`tower` probes exercise traversal and encounters on this same composition.
 `tests/look.sh` captures the actual world at supplied coordinates; no preview scene is needed.
 
 ---
@@ -2768,12 +2794,12 @@ the code and the data is the source language, and no translation ships yet. The 
   textures or wear this stone laid on in the world.
 - **The Amalfi look of the mountains, the coast and the forest** (all placeholder, CC0:
   `assets/models/nature/SOURCE.md`; the research behind it in TERRAIN.md). The mountains are
-  scrub-covered limestone: maquis ground and bushes, stone pines and cypresses over grey,
+  scrub-covered limestone: stone pines and cypresses over grey,
   weathered rock showing through; the coast stands on the same rock. The forest is a classical
   Mediterranean wood from Quaternius's Stylized Nature MegaKit tinted by kind — holm oaks, stone
   pines with umbrella crowns, tall dark cypresses, twisted olives, maquis and grey rosemary — over
-  the blended grass, clover, small flowers, mushrooms under the oaks, roots at every pine and oak,
-  fallen wood and pale stones; the kit's ferns and broad-leaved plants were dropped as tropical.
+  the blended grass. Small shrubs, flowers, mushrooms, roots and fallen wood are removed from
+  this initial overworld; the kit's ferns and broad-leaved plants remain unused.
   Leaves are tinted by kind, whatever the kit's textures say; bark is washed half grey, so no
   trunk reads red under the moon. **The leaf and flower sheets keep their coverage at a
   distance** (Godot 4.8's `mipmaps/preserve_alpha_test_coverage` on their imports, at the 0.5
@@ -3095,7 +3121,7 @@ Every number here exists to be overwritten.
 | The grass's bend | A 32 m square of 12.5 cm cells round the leader; feet and knees push within 0.45 m, hips within 0.6 m; springing back over 0.8 s |
 | The rock | Blocks 1.1 m (2.5 × taller than wide on the sheer faces), one joint in eight open; grit 4 and 12 cm; rock meshes drawn to 220 m plus their radius, stretched at most 2 ×, sunk to the lowest of 8 points round their foot |
 | The scatter | 16 kinds; trees in 64 m cells drawn to 90–110 m at 0.45 of their mesh detail, the rest in 32 m cells to 26–60 m; rosemary 2.6 m apart at 0.22–0.4 of its size to 28 m and tufts 2.4 m apart to 26 m; flowers 0.18–0.32 and maquis 0.55–0.95 of their size; cypresses 0.5–0.68 wide and 2–2.5 times taller, stone pines 0.8–1.05; laid 16 m past their reach on 4 worker threads at once, 2 ms a frame of showing, dithered away over the last fifth of their reach, a late cell fading in over 0.5 s; trunks and boulders solid within 36 m, at most 320; tree shadows from crown blobs (0.36 of the height) with 53% gaps about 1.1 m across; the near cut thinning crowns 2.2 m above the party to a fifth, 5 m nearer the eye than them, only while the view is clouded |
-| The land's grass | One field over the mountains and the forest: 128 blades a square metre at 0.5 m (±50%) and 6 cm wide, from life 0.5 to full at 0.64, none above 0.88; blended 0.85; near tiles to 34 m, far to 80 m |
+| The land's grass | Persistent terrain canopy to the horizon, with detailed nearby fields: 128 blades a square metre at 0.5 m (±50%) and 6 cm wide, from life 0.5 to full at 0.64, none above 0.88; blended 0.85; near tiles to 34 m, far to 80 m |
 | The regions' sounds | The bed changes past 0.8 (sands), between 0.3 and 0.7 (mountains) and under 0.2 (forest), checked every 0.5 s; footfalls on grass from life 0.55 |
 | The ground's detail | Patches of 32 × 32 cells; 0.5 m cells within about 64 m of the eye, doubling with every doubling of distance over 7 levels; the last 30% of each level's reach folding into the next; chosen again every 0.5 m of travel; drawn out to 256 m past the heightmap, with a 24 m margin outside the view |
 | The sand's look | Ripples 0.36 m at 0.055 slope, swell 2.8 m at 0.06, grain 5 cm at 0.24 slope, specks 2.5 cm in three sizes swinging the tone 16%, rock from 48° of slope, 12% of 5 cm grains able to glint |
@@ -3556,7 +3582,8 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
              deep_sea_guard.gd/.tscn (the Leviathan's lurking shape and strike)
              night_calls.gd (the owls round the party)
              wildlife/    wildlife.gd  critter.gd  flock.gd  school.gd  frog.gd
-             terrain/     terrain.gd/.tscn  surface.tres  water_body.gd  sea.tscn
+             terrain/     terrain.gd/.tscn  surface.tres  grass_field.gd  distant_trees.gd
+                          water_body.gd  sea.tscn
                           river.gd  water.tres (reusable water support)
                           authoring/  bake.py  layout.json  requirements.txt  README.md
                                       source/ (archived Gaea exports and graph)
@@ -3605,7 +3632,7 @@ assets/      fonts/       Spectral (Regular, SemiBold, Italic)  Zilla Slab (Bold
              audio/       the CC0 placeholder stings, tracks and beds, and the moves'
                           sounds made here + SOURCE.md
              shaders/     spark  lurking_shadow  night  night_sky  sand  water  water_stars
-                          rim  wet  vignette  grass  meadow  rock  foliage  shadow_proxy  flap
+                          rim  wet  vignette  grass  meadow  grass_canopy  ground  rock  foliage  shadow_proxy  flap
                           grayscale (.gdshader)
                           noise  wind  swash  water  night_sky  rock  blade  paint  dressing  sight
                           (.gdshaderinc, shared)

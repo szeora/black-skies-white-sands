@@ -4,10 +4,14 @@
 [ext_resource type="PackedScene" path="res://assets/models/nature/kit/TwistedTree_1.gltf" id="2_model"]
 [ext_resource type="PackedScene" path="res://assets/models/nature/kit/TwistedTree_2.gltf" id="3_model"]
 
+[ext_resource type="ShaderMaterial" path="res://world/terrain/tree_lods/pines_0.tres" id="lod_0"]
+[ext_resource type="ShaderMaterial" path="res://world/terrain/tree_lods/pines_1.tres" id="lod_1"]
+
 [resource]
 script = ExtResource("1_kind")
 display_name = "Canyon Pine"
 models = Array[PackedScene]([ExtResource("2_model"), ExtResource("3_model")])
+distant_views = Array[ShaderMaterial]([ExtResource("lod_0"), ExtResource("lod_1")])
 look = 0
 regions = Vector2(0.35, 0.75)
 region_ease = 0.1

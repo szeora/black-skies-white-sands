@@ -74,7 +74,10 @@ vegetation or footing without recolouring Gaea's ground.
 Rendering, collision, sea and battles read the same height data. The existing sea preserves
 night-sky and moon reflections, shore waves, foam, sounds, spray, ripples and wet beaches.
 The protected Tower field keeps its blue grass; hills and forest use Meadow; rocky patches use
-DryGrass. Tree and prop streaming stays around the party, with batched distant trees. Reusable
+DryGrass. Each field also draws a low-detail terrain canopy out to the horizon, with the same
+colours and controls, so nearby blades blend into existing grass coverage. Trees keep their
+actual mesh LODs and eight-view captures resident, blending over 128–256 m; nearby streaming handles
+collision and shadow proxies. Shrubs and other small plant clutter are removed. Reusable
 water, vegetation, grass and rock materials remain available for other scenes.
 
 A heightmap cannot form overhangs or caves, and the imported cliffs are not automatically
@@ -91,9 +94,10 @@ battle behaviour.
 
 ```sh
 /tmp/bsws-terrain-env/bin/python tests/terrain_bake_test.py
-tests/run.sh terrain landscape riding world tower
+tests/run.sh terrain landscape foliage riding world tower
 SHOT_HUD=0 SHOT_LIST='canyon@120,80,2872@0,0,2752' tests/look.sh
 tests/look.sh riding
+tests/look.sh foliage
 ```
 
 The first command checks composition and data preservation. The probes run the actual world,

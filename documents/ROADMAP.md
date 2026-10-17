@@ -19,6 +19,8 @@ continent and its preview: 4.608 × 10.240 km, original Gaea ground colours, spa
 growth, open rolling hills and trees concentrated toward the forest. There are no inland lakes,
 rivers or volcanic overlays in this world. H/Sony Square summons or dismisses spectral horses
 for all party members at 2.25× speed. The sea, reflections, shore effects and footprints remain.
+Grass now retains a low-detail canopy to the horizon, and trees retain their actual textured
+meshes with screen-space LODs and distant captures of the same models. Shrubs and small plant clutter are removed for this initial world.
 The old generator and its lava, water and rock-formation placements are retired; references to
 them in the earlier graphics-pass history below describe past builds. Current paths and the
 rebuilding workflow are in TERRAIN.md and ARCHITECTURE.md §15a.

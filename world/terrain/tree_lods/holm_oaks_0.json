@@ -1,0 +1,11 @@
+{
+	"centre": [
+		-0.0387473106384277,
+		3.38962078094482,
+		0.0643379688262939
+	],
+	"size": 256,
+	"source": "res://assets/models/nature/kit/CommonTree_1.gltf",
+	"span": 7.99126434326172,
+	"views": 8
+}

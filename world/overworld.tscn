@@ -47,16 +47,6 @@
 [ext_resource type="Script" path="res://world/wildlife/wildlife.gd" id="92_wildlife"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/holm_oaks.tres" id="71_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/olives.tres" id="72_kind"]
-[ext_resource type="Resource" path="res://world/terrain/scatter/maquis.tres" id="73_kind"]
-[ext_resource type="Resource" path="res://world/terrain/scatter/weeds.tres" id="75_kind"]
-[ext_resource type="Resource" path="res://world/terrain/scatter/tufts.tres" id="76_kind"]
-[ext_resource type="Resource" path="res://world/terrain/scatter/flowers.tres" id="77_kind"]
-[ext_resource type="Resource" path="res://world/terrain/scatter/mushrooms.tres" id="78_kind"]
-[ext_resource type="Resource" path="res://world/terrain/scatter/pine_roots.tres" id="79_kind"]
-[ext_resource type="Resource" path="res://world/terrain/scatter/oak_roots.tres" id="80_kind"]
-[ext_resource type="Resource" path="res://world/terrain/scatter/floor_roots.tres" id="81_kind"]
-[ext_resource type="Resource" path="res://world/terrain/scatter/fallen_wood.tres" id="82_kind"]
-[ext_resource type="Resource" path="res://world/terrain/scatter/forest_stones.tres" id="83_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/boulders.tres" id="85_kind"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/boulders_pale.tres" id="86_kind"]
 [ext_resource type="Texture2D" path="res://world/terrain/maps/moon_shade.png" id="99_moon_shade"]
@@ -119,7 +109,7 @@ unique_name_in_owner = true
 script = ExtResource("61_scatter")
 terrain = NodePath("../Terrain")
 sea = NodePath("../Sea")
-kinds = Array[ExtResource("63_kind_script")]([ExtResource("70_kind"), ExtResource("90_cypresses"), ExtResource("71_kind"), ExtResource("72_kind"), ExtResource("73_kind"), ExtResource("75_kind"), ExtResource("76_kind"), ExtResource("77_kind"), ExtResource("78_kind"), ExtResource("79_kind"), ExtResource("80_kind"), ExtResource("81_kind"), ExtResource("82_kind"), ExtResource("83_kind"), ExtResource("85_kind"), ExtResource("86_kind"), ExtResource("102_pines")])
+kinds = Array[ExtResource("63_kind_script")]([ExtResource("70_kind"), ExtResource("90_cypresses"), ExtResource("71_kind"), ExtResource("72_kind"), ExtResource("85_kind"), ExtResource("86_kind"), ExtResource("102_pines")])
 
 [node name="Vegetation" type="Node3D" parent="." unique_id=1823443897 node_paths=PackedStringArray("terrain", "sea")]
 script = ExtResource("29_grass")

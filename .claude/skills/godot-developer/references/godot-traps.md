@@ -572,6 +572,11 @@ place.
   thickly. A ring can hand over to the next without a dither band if the next ring's mesh is a
   subset of its blades (every other cell) and the shader narrows the rest to nothing across the
   band while the kept ones widen and straighten to the next ring's shape.
+  Cull full-mesh batches before submission when far captured LODs replace them; folding a
+  high-detail tree after loading its vertex attributes does not remove that work.
+- **Quality scaling must preserve the order of LOD bands.** A fixed close ring can swallow a
+  middle ring when every other distance is multiplied by a low-quality draw scale. Scale the
+  distance beyond the fixed close boundary instead, and check the lowest tier explicitly.
 - **Alpha-blended materials never auto-instance** (opaque, scissor and hash do); many copies of one
   want a `MultiMesh`. Reading anything back from `RenderingServer` or `PhysicsServer3D` every frame
   stalls the server thread, and an RID does not keep its `Resource` alive — hold the resource.

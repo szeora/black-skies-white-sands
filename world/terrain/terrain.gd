@@ -52,6 +52,7 @@ var _corner: Vector2 = Vector2.ZERO
 var _lowest: float = 0.0
 var _highest: float = 0.0
 var _paint: ShaderMaterial = null
+var _covers: Array[ShaderMaterial] = []
 var _relief: ImageTexture = null
 var _parts: Array[Node] = []
 var _patches: MultiMesh = null
@@ -314,6 +315,25 @@ func share_relief(other: ShaderMaterial) -> void:
 	other.set_shader_parameter(&"pixel", pixel_size)
 	pass
 
+# Draws a terrain-conforming vegetation canopy with the same selected patches as the ground.
+func add_cover(material: ShaderMaterial) -> void:
+	if _covers.has(material):
+		return
+	_covers.append(material)
+	if _patches != null:
+		_draw_cover(material)
+	pass
+
+# Removes a vegetation field's canopy when that field leaves the scene.
+func remove_cover(material: ShaderMaterial) -> void:
+	_covers.erase(material)
+	for part: Node in _parts.duplicate():
+		if part is MultiMeshInstance3D \
+				and (part as MultiMeshInstance3D).material_override == material:
+			_parts.erase(part)
+			part.queue_free()
+	pass
+
 # Tells the sand where the sea's waterline is and how its waves run up the beach, so it darkens
 # with wet near the water and glistens where a wave has just drained away.
 func set_shoreline(level: float, swash: float = 0.0, period: float = 7.0,
@@ -440,6 +460,8 @@ func set_ground_map(value: Texture2D) -> void:
 		_paint.set_shader_parameter(&"ground_on", ground_map != null)
 		_paint.set_shader_parameter(&"ground_map", ground_map)
 		_publish_land(ground_map)
+		for cover: ShaderMaterial in _covers:
+			cover.set_shader_parameter(&"ground_map", ground_map)
 		return
 	_refresh()
 	pass
@@ -497,6 +519,8 @@ func _process(_delta: float) -> void:
 	var at: Vector3 = seat.origin
 	var gaze: Vector3 = -seat.basis.z
 	_paint.set_shader_parameter(&"lod_eye", at)
+	for cover: ShaderMaterial in _covers:
+		cover.set_shader_parameter(&"lod_eye", at)
 	if at.distance_to(_eye) < RESELECT and gaze.distance_to(_gaze) < RETURN:
 		return
 	_eye = at
@@ -700,6 +724,25 @@ func _build_relief() -> void:
 		var middle: Vector2 = _middle()
 		drawn.custom_aabb = AABB(Vector3(middle.x - _root, _lowest - 1.0, middle.y - _root),
 				Vector3(_root * 2.0, _highest - _lowest + 2.0, _root * 2.0))
+		_attach(drawn)
+	for cover: ShaderMaterial in _covers:
+		_draw_cover(cover)
+	pass
+
+# Shares the terrain's LOD geometry with a grass canopy, including far patches and their bounds.
+func _draw_cover(material: ShaderMaterial) -> void:
+	share_relief(material)
+	material.set_shader_parameter(&"ground_map", ground_map)
+	for patches: MultiMesh in [_patches, _far_patches]:
+		var drawn: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		drawn.name = "Canopy"
+		drawn.multimesh = patches
+		drawn.material_override = material
+		drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		drawn.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		var middle: Vector2 = _middle()
+		drawn.custom_aabb = AABB(Vector3(middle.x - _root, _lowest - 1.0, middle.y - _root),
+				Vector3(_root * 2.0, _highest - _lowest + 4.0, _root * 2.0))
 		_attach(drawn)
 	pass
 

@@ -42,7 +42,8 @@ varying float shade;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
-	if (on_stage(origin, 1.0)) {
+	if (on_stage(origin, 1.0) || (shown_reach.y > 0.0
+			&& distance(origin.xz, shown_centre) > shown_reach.y + model_height)) {
 		VERTEX = origin;
 	} else {
 		float grown = length(MODEL_MATRIX[1].xyz);

@@ -17,6 +17,7 @@ enum Look { FOLIAGE, ROCK, PLAIN }
 
 @export var display_name: String = ""
 @export var models: Array[PackedScene] = []
+@export var distant_views: Array[ShaderMaterial] = []
 @export var look: Look = Look.FOLIAGE
 
 @export_group("Where")

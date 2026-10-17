@@ -2,27 +2,11 @@
 class_name GrassField
 extends Node3D
 
-# Grass on the land, laid the way Breath of the Wild and Ghost of Tsushima lay theirs: one
-# continuous field of blades round the camera instead of tufts scattered once over the whole
-# island. Where it grows is either the ground map's life (for a green biome, the ground turning to
-# soil under it) or a mask of its own handed to it (`set_mask()`: on this island, the blue grass
-# BranchingGrowth spreads from the Tower, lying on the sand). The land is cut into square tiles; at
-# load the field notes every tile with any grass in it, and whenever the camera moves or turns it
-# draws the tiles in view in three rings: the closest, round the party, with the densest mesh of
-# curved blades; the rest of the near ones with every other one of those blades, straight and
-# wider, so they cover the ground about as thickly for far fewer vertices (what grass costs is its
-# vertices, drawn or folded); and the far ones with a sparse, plainer mesh of wider blades still.
-# The close ring turns into the near one blade by blade before its edge (the shader's `handover`),
-# so a tile passing between them changes nothing on screen; the near ring dithers into the far.
-# Every tile of a ring draws the same mesh; each blade works out in the shader
-# (assets/shaders/meadow.gdshader) whether it grows, how high the ground under it is, and how it
-# looks and moves, so no blade is ever stored and the cost is only what is in view. The tiles are
-# never interpolated between physics steps: they are handed out afresh as the camera moves, and
-# an interpolated tile slid across from the one it was last frame, flashing the grass. The look
-# comes from a Flora resource, its density the blades a square metre where the grass grows fullest.
-# It runs in the editor too, round the editor's camera, so grass shows while the terrain painter
-# lays life on the ground (`refresh()`); a field that grows only from a mask grows nothing there,
-# since its mask is handed to it only in the game.
+# Detailed blades near the camera over a persistent, terrain-conforming grass canopy. The
+# canopy uses the same masks, controls, colours and broad wind movement to keep each region
+# covered out to the horizon. Nearby tiles add individual curved blades, reducing detail in
+# three rings without exposing bare ground at their outer edge. A Flora resource supplies the
+# look; BranchingGrowth supplies the Tower field's independent mask. It runs in the editor too.
 
 # =================================================================================================
 # ELEMENTS
@@ -33,10 +17,10 @@ enum Subset { ALL, CHECKERED, MARKED }
 # -------------------------------------------------------------------------------------------------
 
 const SHADER: Shader = preload("res://assets/shaders/meadow.gdshader")
+const CANOPY: Shader = preload("res://assets/shaders/grass_canopy.gdshader")
 const TILE: float = 2.0
 const BLOCK: int = 8
 const NEAR_TO: float = 42.0
-const FAR_FROM: float = 36.0
 const FAR_TO: float = 100.0
 const FADE_OVER: float = 6.0
 const EYE_CLEAR: float = 0.75
@@ -74,6 +58,8 @@ const CLOSE_FROM: float = 16.0
 
 var tiles: int = 0
 var drawn: Vector3i = Vector3i.ZERO
+
+var canopy: ShaderMaterial = null
 
 var _map: Image = null
 var _map_bytes: PackedByteArray = PackedByteArray()
@@ -116,6 +102,11 @@ func richness_at(x: float, z: float) -> float:
 			* (1.0 - smoothstep(ROCK_FROM - 0.1, ROCK_FROM, laid.r)) \
 			* (1.0 - smoothstep(DAMP_MOST - 0.1, DAMP_MOST, laid.g))
 
+# Keeps the middle blade ring beyond the close ring even at the lowest draw-distance setting.
+func detail_reach() -> Vector2:
+	return Vector2(CLOSE_TO + (NEAR_TO - CLOSE_TO) * reach,
+			NEAR_TO + (FAR_TO - NEAR_TO) * reach)
+
 # Grows the grass where a mask says rather than where the ground map's life does: one float a
 # pixel over `area` of the map, 0 for none. Handed over before the field lays itself.
 func set_mask(image: Image, area: Rect2) -> void:
@@ -139,6 +130,8 @@ func refresh(map: Image, shown: Texture2D) -> void:
 	for part: MultiMesh in [_close, _near, _far]:
 		var paint: ShaderMaterial = (_part_of(part)).material_override as ShaderMaterial
 		paint.set_shader_parameter(&"ground_map", shown)
+	if canopy != null:
+		canopy.set_shader_parameter(&"ground_map", shown)
 	_eye = Vector3.INF
 	pass
 
@@ -173,12 +166,17 @@ func _process(_delta: float) -> void:
 	_select(eye.get_frustum())
 	pass
 
+# Releases the field's horizon cover without keeping an orphan material on the terrain.
+func _exit_tree() -> void:
+	if is_instance_valid(terrain) and canopy != null:
+		terrain.remove_cover(canopy)
+	pass
+
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# Notes every tile of the land with any life in it, by blocks of tiles, and makes the two meshes
-# and materials the field is drawn with.
+# Builds the detailed blade rings and registers their persistent terrain canopy.
 func _lay() -> void:
 	_map = terrain.ground_image()
 	if _map == null:
@@ -192,10 +190,10 @@ func _lay() -> void:
 	var close_paint: ShaderMaterial = _paint(Vector4(EYE_CLEAR, EYE_CLEAR + EYE_FADE, 1000.0,
 			1001.0), false)
 	close_paint.set_shader_parameter(&"handover", Vector3(CLOSE_FROM, CLOSE_TO, NEAR_WIDER))
-	var near_paint: ShaderMaterial = _paint(Vector4(-1.0, 0.0, NEAR_TO * reach - FADE_OVER,
-			NEAR_TO * reach), false)
-	var far_paint: ShaderMaterial = _paint(Vector4(FAR_FROM * reach, FAR_FROM * reach + FADE_OVER,
-			FAR_TO * reach - FADE_OVER * 2.0, FAR_TO * reach), true)
+	var near_paint: ShaderMaterial = _paint(Vector4(-1.0, 0.0, detail_reach().x - FADE_OVER,
+			detail_reach().x), false)
+	var far_paint: ShaderMaterial = _paint(Vector4(detail_reach().x - FADE_OVER, detail_reach().x,
+			detail_reach().y - FADE_OVER * 2.0, detail_reach().y), true)
 	var blades: int = maxi(roundi(grass.density * float(grass.blades) * TILE * TILE * density), 1)
 	_close = _field_part("Close", _tile_mesh(blades, SEGMENTS_CLOSE, 1.0, Subset.MARKED),
 			close_paint)
@@ -206,6 +204,10 @@ func _lay() -> void:
 	_close_buffer.resize(TILES_MOST * 12)
 	_near_buffer.resize(TILES_MOST * 12)
 	_far_buffer.resize(TILES_MOST * 12)
+	canopy = _paint(Vector4.ZERO, false)
+	canopy.shader = CANOPY
+	canopy.set_shader_parameter(&"cover_between", Vector2(8.0, CLOSE_FROM))
+	terrain.add_cover(canopy)
 	pass
 
 # Walks the ground map a tile at a time and keeps each tile that holds life enough for grass above
@@ -299,7 +301,7 @@ func _add_tile(key: Vector2i, origin: Vector2, ground: float) -> void:
 func _select(view: Array[Plane]) -> void:
 	var counts: Vector3i = Vector3i.ZERO
 	var block_span: float = TILE * float(BLOCK)
-	var reach_most: float = FAR_TO * reach + block_span
+	var reach_most: float = detail_reach().y + block_span
 	var first: Vector2i = Vector2i(((Vector2(_eye.x, _eye.z) - Vector2.ONE * reach_most
 			- _block_corner) / block_span).floor())
 	var last: Vector2i = Vector2i(((Vector2(_eye.x, _eye.z) + Vector2.ONE * reach_most
@@ -329,10 +331,10 @@ func _select_block(key: Vector2i, counts: Vector3i) -> Vector3i:
 			if held.x < TILES_MOST:
 				_write_tile(_close_buffer, held.x, origin)
 				held.x += 1
-		elif gap < NEAR_TO * reach + TILE and held.y < TILES_MOST:
+		elif gap < detail_reach().x + TILE and held.y < TILES_MOST:
 			_write_tile(_near_buffer, held.y, origin)
 			held.y += 1
-		if gap > FAR_FROM * reach - TILE and gap < FAR_TO * reach + TILE \
+		if gap > detail_reach().x - FADE_OVER - TILE and gap < detail_reach().y + TILE \
 				and held.z < TILES_MOST:
 			_write_tile(_far_buffer, held.z, origin)
 			held.z += 1
@@ -344,7 +346,7 @@ func _select_block(key: Vector2i, counts: Vector3i) -> Vector3i:
 func _block_seen(key: Vector2i, heights: Vector2, span: float, view: Array[Plane]) -> bool:
 	var key_corner: Vector2 = _block_corner + Vector2(key) * span
 	var middle: Vector2 = key_corner + Vector2.ONE * span * 0.5
-	if Vector2(middle.x - _eye.x, middle.y - _eye.z).length() > FAR_TO * reach + span:
+	if Vector2(middle.x - _eye.x, middle.y - _eye.z).length() > detail_reach().y + span:
 		return false
 	var low: Vector3 = Vector3(key_corner.x - 1.0, heights.x - 1.5, key_corner.y - 1.0)
 	var high: Vector3 = Vector3(key_corner.x + span + 1.0, heights.y + 2.0,
