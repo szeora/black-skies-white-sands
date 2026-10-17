@@ -18,7 +18,7 @@ const ALIGHT_GAP: float = 2.0
 # moves nobody) and making the rest at their places. Each has what their Traits bring: after
 # the people comes the creature of everyone who summons one, and beside everyone who keeps an
 # animal, the animal, indoors and out alike, kept too while their summoner or keeper is; a
-# rider's mount only out in the world (`afield`), since mounts wait outside (MountStable).
+# combat-Trait mounts only outside when travel mode is not managing the party.
 func form(leader: PlayerBody, party: Array[Character], afield: bool = false) -> void:
 	var following: Dictionary[StringName, Follower] = {}
 	var called_before: Array[Follower] = []
@@ -47,6 +47,7 @@ func form(leader: PlayerBody, party: Array[Character], afield: bool = false) -> 
 			add_child(body)
 			body.setup(party[index], leader, index)
 		body.indoors = not afield
+		body.travel_mode = leader.travel_mode
 		body.ways(party[index].ridden(), party[index].worn_shape())
 		bodies.append(body)
 	var place: int = party.size()

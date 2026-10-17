@@ -189,6 +189,8 @@ func _physics_process(delta: float) -> void:
 		_keep_seat(delta)
 		return
 	var slot: Vector3 = leader.slot_for(place)
+	if indoors:
+		slot = _fitting(slot)
 	var gap: float = Walker.flat(leader.global_position - global_position).length()
 	if gap > LOST:
 		global_position = _fitting(slot)
@@ -375,15 +377,17 @@ func _neighbours() -> Array[Node3D]:
 # Where the follower is set down for a place it is put at outright (its place behind the leader
 # when the trail forms, after the lift, or when it was left hopelessly behind): on the floor there
 # if its body fits there and the leader can see it from where they stand, else at the first spot
-# that does on the way from there to the leader, else beside the leader. The Tower's walls are
+# that does toward or past the leader, leaving them personal room. The Tower's walls are
 # shells, so a body set down inside one touches nothing, could never get out, and only the
 # leader's line of sight tells it is there.
 func _fitting(spot: Vector3) -> Vector3:
 	var feet: CollisionShape3D = get_node(^"Feet") as CollisionShape3D
 	var world: World3D = get_world_3d()
 	var eye: Vector3 = leader.global_position + Vector3.UP * FIT_SIGHT
-	for step: int in range(FIT_STEPS + 1):
+	for step: int in range(FIT_STEPS * 2 + 1):
 		var toward: Vector3 = spot.lerp(leader.global_position, float(step) / float(FIT_STEPS))
+		if Walker.flat(toward - leader.global_position).length() < PERSONAL:
+			continue
 		var floor_there: Vector3 = _grounded(toward, leader.global_position)
 		var stood: Transform3D = Transform3D(Basis.IDENTITY, floor_there + feet.position
 				+ Vector3.UP * FIT_LIFT)

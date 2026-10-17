@@ -19,6 +19,8 @@ extends Resource
 @export var length: float = 2.0
 @export var turn: float = 0.0
 @export var tint: Color = Color.WHITE
+@export_range(0.0, 1.0) var opacity: float = 1.0
+@export var glow: Color = Color.BLACK
 
 # -------------------------------------------------------------------------------------------------
 

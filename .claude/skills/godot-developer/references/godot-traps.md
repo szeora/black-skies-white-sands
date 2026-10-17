@@ -217,6 +217,13 @@ place.
   a lift that checks "have I arrived?" that way never says so. Keep the height being driven in a
   variable of its own, set `position` from it, and test the variable.
 
+- **Interpolate planar steering as yaw angles.** In Godot 4.8.dev7, repeated
+  `Vector3.slerp()` between almost parallel normalized ground headings produced axis-angle
+  errors (an internally derived Y axis reached 1.0005). For movement constrained to XZ, use
+  `atan2()` and `lerp_angle()`, then rebuild the direction with sine and cosine. The result
+  remains planar and avoids the unstable tiny cross product. Check the actual moving party on
+  a real renderer: the headless riding run did not reproduce the visual run's errors.
+
 ## Physics interpolation and cameras
 
 - **With physics interpolation on, anything moved every frame must opt out.** A camera eased in

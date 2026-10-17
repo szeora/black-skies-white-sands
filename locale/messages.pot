@@ -161,7 +161,7 @@ msgstr ""
 msgid "%s spent"
 msgstr ""
 
-#: core/save_data.gd:367
+#: core/save_data.gd:368
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
@@ -973,7 +973,7 @@ msgstr ""
 msgid "Calamity"
 msgstr ""
 
-#: world/tower/tower.gd:210
+#: world/tower/tower.gd:208
 msgid "Call the Lift"
 msgstr ""
 
@@ -995,6 +995,10 @@ msgstr ""
 
 #: interface/pause/tabs/inventory.gd:485 interface/widgets/confirm_box.tscn:75
 msgid "Cancel"
+msgstr ""
+
+#: world/terrain/scatter/canyon_pines.tres:9
+msgid "Canyon Pine"
 msgstr ""
 
 #: characters/passives/identity/eldryn.tres:8 characters/web/traits/calamity/carrion.tres:14 characters/web/traits/calamity/carrion.tres:8
@@ -1019,6 +1023,10 @@ msgstr ""
 
 #: characters/web/principia/change.tres:18
 msgid "Change"
+msgstr ""
+
+#: core/settings.gd:83
+msgid "Change Shape or Menu View"
 msgstr ""
 
 #: characters/web/traits/change/shift.tres:22
@@ -1453,6 +1461,10 @@ msgstr ""
 msgid "Drink the Tonic"
 msgstr ""
 
+#: world/terrain/flora/dry_grass.tres:7
+msgid "Dry Grass"
+msgstr ""
+
 #: actions/library/characters/gwendolyn_drych.tres:18 actions/library/characters/gwendolyn_drych.tres:31
 msgid "Drych"
 msgstr ""
@@ -1877,11 +1889,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:280
+#: world/overworld.gd:281
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:280
+#: world/overworld.gd:281
 msgid "Going Up: %s"
 msgstr ""
 
@@ -2437,7 +2449,7 @@ msgstr ""
 msgid "Maelstrom"
 msgstr ""
 
-#: world/overworld.gd:247
+#: world/overworld.gd:248
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -2553,10 +2565,6 @@ msgstr ""
 msgid "Mount %d / %d"
 msgstr ""
 
-#: core/settings.gd:83
-msgid "Mount or Change Shape"
-msgstr ""
-
 #: characters/entity.gd:484
 msgid "Mount waiting, %d / %d"
 msgstr ""
@@ -2569,7 +2577,7 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:443
+#: core/settings.gd:445
 msgid "Mouse %d"
 msgstr ""
 
@@ -2677,7 +2685,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:698
+#: world/overworld.gd:684
 msgid "Nothing happens."
 msgstr ""
 
@@ -3421,7 +3429,7 @@ msgstr ""
 msgid "Rewind"
 msgstr ""
 
-#: world/tower/tower.gd:208
+#: world/tower/tower.gd:206
 msgid "Ride the Lift"
 msgstr ""
 
@@ -3463,10 +3471,6 @@ msgstr ""
 
 #: actions/library/characters/mitros_riptide.tres:15
 msgid "Riptide"
-msgstr ""
-
-#: world/terrain/flora/river_weed.tres:7
-msgid "RiverWeed"
 msgstr ""
 
 #: actions/library/characters/dorn_rockslide.tres:14 actions/library/nightmares/golem_rockslide.tres:8
@@ -3753,6 +3757,10 @@ msgstr ""
 msgid "Spark"
 msgstr ""
 
+#: characters/beasts/spectral_horse.tres:8
+msgid "Spectral Horse"
+msgstr ""
+
 #: interface/battle/glossary.gd:34
 msgid "Spent to empower an Action. Restored only by an Action or an item, and half of what was lost after the fight; whole again on a Rest."
 msgstr ""
@@ -3901,6 +3909,10 @@ msgstr ""
 msgid "Summon"
 msgstr ""
 
+#: core/settings.gd:83
+msgid "Summon or Dismiss Mounts"
+msgstr ""
+
 #: characters/web/traits/domination/sunder.tres:14 characters/web/traits/domination/sunder.tres:8
 msgid "Sunder"
 msgstr ""
@@ -3969,11 +3981,11 @@ msgstr ""
 msgid "Taking the shape leaves a decoy where you stood."
 msgstr ""
 
-#: world/npc.gd:41 world/tower/tower.gd:212
+#: world/npc.gd:41 world/tower/tower.gd:210
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:248
+#: world/overworld.gd:249
 msgid "Talk with %s"
 msgstr ""
 
@@ -4957,7 +4969,7 @@ msgstr ""
 msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:439
+#: core/settings.gd:441
 msgid "unbound"
 msgstr ""
 

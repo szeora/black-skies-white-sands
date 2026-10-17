@@ -54,6 +54,7 @@ const MODE_LINES: Array[String] = [
 @export var in_world: bool = false
 @export var world_position: Vector2 = Vector2.ZERO
 @export var world_heading: float = 0.0
+@export var world_riding: bool = false
 @export var map_pins: Array[Vector2] = []
 @export var play_time: float = 0.0
 @export var flags: Dictionary[StringName, int] = {}

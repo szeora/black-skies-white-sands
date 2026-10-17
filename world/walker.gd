@@ -54,6 +54,7 @@ const DESCENT_SLOW: float = 0.8
 const GLANCE_STEP: float = 0.25
 const GLANCE_REACH: float = 10.0
 const MOUNT_PACE: float = 1.25
+const TRAVEL_PACE: float = 2.25
 const MOUNT_STEER: float = 2.0
 const MOUNT_SURGE: float = 12.0
 const MOUNT_REIN: float = 16.0
@@ -79,6 +80,7 @@ var guise: Shape = null
 var mount_kept: Beast = null
 var shape_kept: Shape = null
 var indoors: bool = false
+var travel_mode: bool = false
 
 var _tread: float = 0.0
 var _treads: int = 0
@@ -110,7 +112,7 @@ func ways(mount: Beast, shape: Shape) -> void:
 	mount_kept = mount
 	shape_kept = shape
 	take_shape(null)
-	saddle(null if indoors else mount)
+	saddle(null if indoors or travel_mode else mount)
 	pass
 
 # Puts the walker on a mount, or back on its feet with none. Mounted it goes faster and jumps
@@ -163,9 +165,10 @@ func take_shape(worn: Shape) -> void:
 func shaped() -> bool:
 	return guise != null
 
-# How much faster than on its own feet the walker goes as it is: on a mount (but not swimming,
-# when the mount swims no faster than a person), or in a shape.
+# The gait multiplier for spectral travel horses, ordinary Trait mounts or beast shapes.
 func gait() -> float:
+	if travel_mode and riding():
+		return TRAVEL_PACE
 	if riding() and not swimming:
 		return MOUNT_PACE
 	return guise.pace_scale if guise != null else 1.0
@@ -568,7 +571,9 @@ func _reined(pace: Vector3, delta: float) -> Vector3:
 	var way: Vector3 = now.normalized() if now.length() > STIR else heading
 	var asked: float = pace.length()
 	if asked > 0.01:
-		way = way.slerp(pace / asked, minf(MOUNT_STEER * rein() * delta, 1.0)).normalized()
+		var turn: float = lerp_angle(atan2(way.x, way.z), atan2(pace.x, pace.z),
+				minf(MOUNT_STEER * rein() * delta, 1.0))
+		way = Vector3(sin(turn), 0.0, cos(turn))
 	var gain: float = (MOUNT_SURGE if asked > now.length() else MOUNT_REIN) * rein()
 	return way * move_toward(now.length(), asked, gain * delta)
 

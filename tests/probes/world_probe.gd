@@ -1032,9 +1032,9 @@ func _check_ways(world: Overworld) -> void:
 			knight = one
 		elif one.record.id == &"gwendolyn":
 			hunter = one
-	_expect(knight != null and knight.riding() and knight.body.riding() and not hero.riding()
+	_expect(knight != null and not knight.riding() and not knight.body.riding() and not hero.riding()
 			and trail.size() == 3,
-			"a Knight in the party rides in the world, and nobody else does")
+			"combat mounting Traits do not automatically summon travel horses")
 	_expect(animals.size() == 1 and animals[0].master == hunter
 			and world.followers.summoned().is_empty(),
 			"a Hunter's animal walks with the party, and it is nobody in the trail")
@@ -1055,9 +1055,11 @@ func _check_ways(world: Overworld) -> void:
 	run.leader().taken.assign([&"domination/gift", &"domination/f_left"])
 	world.call(&"_muster", true)
 	await _frames(30)
+	_expect(world.riding.toggle(), "the travel toggle summons the party horses")
+	await _frames(110)
 	_expect(hero.riding() and hero.body.riding() and is_equal_approx(hero.pace(),
-			walking * Walker.MOUNT_PACE),
-			"a Knight who leads rides: a quarter faster, %.1f m/s" % hero.pace())
+			walking * Walker.TRAVEL_PACE),
+			"the leader rides at 2.25 times walking speed, %.1f m/s" % hero.pace())
 	var mounted: int = await _turn_about(hero)
 	_expect(mounted > afoot * 3 and mounted > 20 and mounted < 300,
 			"and comes round like a horse, not on the spot: %d frames against %d on foot"
@@ -1100,25 +1102,29 @@ func _check_ways(world: Overworld) -> void:
 	hero.reset_physics_interpolation()
 	await _frames(60)
 	var press: InputEventAction = InputEventAction.new()
-	press.action = &"feature"
+	press.action = &"mount"
 	press.pressed = true
 	Input.parse_input_event(press)
 	await _frames(3)
 	var lift: InputEventAction = InputEventAction.new()
-	lift.action = &"feature"
+	lift.action = &"mount"
 	Input.parse_input_event(lift)
-	await _frames(3)
+	await _frames(95)
 	_expect(not hero.riding() and not hero.body.riding() and is_equal_approx(hero.pace(),
-			walking), "the feature key gets them down from the saddle")
+			walking), "the mount key gets the entire party down from the saddle")
 	world.call(&"_muster", true)
 	await _frames(10)
 	_expect(not hero.riding(), "where they stay when the trail forms again, as after a fight")
-	_expect(hero.change_way() and hero.riding(), "and back up")
+	_expect(world.riding.toggle() and hero.riding(), "and back up")
+	await _frames(110)
 	hero.swimming = true
 	var afloat: float = hero.gait()
 	hero.swimming = false
-	_expect(is_equal_approx(afloat, 1.0) and is_equal_approx(hero.gait(), Walker.MOUNT_PACE),
-			"a rider in deep water swims at a swimmer's pace, the mount no help")
+	_expect(is_equal_approx(afloat, Walker.TRAVEL_PACE)
+			and is_equal_approx(hero.gait(), Walker.TRAVEL_PACE),
+			"travel horses keep the same speed multiplier while swimming")
+	world.riding.toggle()
+	await _frames(95)
 	run.leader().taken.assign([&"change/gift", &"creation/gift"])
 	world.call(&"_muster", true)
 	await _frames(30)

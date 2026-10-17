@@ -2,8 +2,7 @@ class_name Tower
 extends Node3D
 
 # The Tower standing in the world (GAME.md): the building (TowerBuilding) walked in through its
-# doorways and up by its stairs or its lift (TowerLift), with no scene changing, the stable that
-# keeps the party's mounts at its doors (MountStable), and what lives in it — the stations of the
+# doorways and up by its stairs or its lift (TowerLift), with no scene changing, and its stations:
 # ground floor (choosing who marches, raising the tower, resting), the NPCs who keep it (the
 # Healer below, the Smith and the Merchant on the floor above), and everyone on the roster who is
 # not marching, in circles about its floors (Resident, TowerGathering). It knows what the leader
@@ -33,7 +32,6 @@ const ARRIVAL: float = TowerBuilding.INNER - 2.5
 
 @onready var building: TowerBuilding = %Building
 @onready var lift: TowerLift = %Lift
-@onready var stable: MountStable = %Stable
 @onready var shaft: TowerShaft = %Shaft
 @onready var stations: Node3D = %Stations
 @onready var keepers: Node3D = %Keepers

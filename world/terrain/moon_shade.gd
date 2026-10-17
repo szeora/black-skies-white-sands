@@ -18,7 +18,7 @@ extends RefCounted
 
 const CELL: float = 1.0
 const PENUMBRA: float = 1.5
-const PATH: String = "res://world/terrain/gaea/baked/moon_shade.png"
+const PATH: String = "res://world/terrain/maps/moon_shade.png"
 const NONE: float = -1.0e6
 
 # =================================================================================================

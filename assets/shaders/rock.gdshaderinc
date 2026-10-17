@@ -10,7 +10,7 @@
 // barely counts, and every detail fades out where it would be finer than a pixel. No detail runs
 // level across a face: strata read as stripes at this distance. The rock outside the desert is a
 // second stone, the Amalfi coast's limestone: a photograph of a limestone cliff laid on the three
-// planes (`rock_limestone_map` and its normal map, handed in by Outcrops.lay_limestone()),
+// planes (`rock_limestone_map` and its normal map, handed in by RockMaterial.lay_limestone()),
 // desaturated and tinted a warm grey, streaked grey with weathering down its faces and greened on
 // its ledges where scrub would cling, its own relief taking over from the joints; rock_colour_of()
 // blends it in by how pale the rock there is, and limestone_facing() bends the facing by its

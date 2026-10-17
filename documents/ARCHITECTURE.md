@@ -72,7 +72,7 @@ not in SOURCE.md.
       |
   interface   Title ──▶ Overworld (a Battle is staged inside it, then struck; the Tower stands in it)
       |
-  world       Terrain · Outcrops · Scatter · PlayerBody · FollowerGroup/Follower
+  world       Terrain · PartyRiding · Scatter · PlayerBody · FollowerGroup/Follower
               EnemyGroup · Npc · NpcHost · Pickup
   world/tower Tower · TowerBuilding · TowerLift · TowerStation · Resident, a building in the world
       |
@@ -1169,7 +1169,7 @@ that wedge's other Traits. The thing itself (a beast, a creature, a shape) is a 
 
 | | Fight | World | Placeholder |
 | --- | --- | --- | --- |
-| **Beast** (Domination's gift) | At its owner's side, no combatant and never a target; it bites whoever its owner has just struck with an Action on one enemy; set on an enemy (`sics`), it bites it at the top of each of its owner's turns. **Mounted** instead: ridden, standing in the line with half its rider's Life and taking blows aimed at them first; the first Strike each turn is a charge (half again, a point of poise); when it falls the rider fights on foot. A Mounted rider keeps no beast at their side | A beast keeps beside its owner; a rider rides: faster, jumping higher, steered like a horse, never dashing or sliding; the leader gets down and up at the feature key | A lion (a wolf's model, tinted), a horse |
+| **Beast** (Domination's gift) | At its owner's side, no combatant and never a target; it bites whoever its owner has just struck with an Action on one enemy; set on an enemy (`sics`), it bites it at the top of each of its owner's turns. **Mounted** instead: ridden, standing in the line with half its rider's Life and taking blows aimed at them first; the first Strike each turn is a charge (half again, a point of poise); when it falls the rider fights on foot. A Mounted rider keeps no beast at their side | A beast keeps beside its owner; a rider rides: faster, jumping higher, steered like a horse, never dashing or sliding; the entire party can summon spectral travel horses at H/Square | A lion (a wolf's model, tinted), a horse |
 | **Summon** (Creation's gift) | **A creature that is not there until it is called**: Summon calls it to stand as a fifth in the line at half its owner's Life, or, if it stands, has it act at once. It takes a turn after its owner's, played by the AI, with their dependable Action on half their attributes. Brood makes it three that share the Life and bite lightly; Titan doubles its Life and turns its Action on every enemy, but it acts only every other round; Soul Bound has it take the blow that would put its owner down. On the bridges beside Creation, Exoskeleton folds it round its owner, out of the line, its Life over theirs and acting after each of their Actions, and Regrowth brings it back once a fight, at a quarter of its Life | It follows behind the party's people | The characters' model in magenta |
 | **Shift** (Change's gift) | Changes its user into their beast shape and back: Strikes scale with Strength, each barrier takes half again off a blow, no Item; Second Skin gives a fifth of the user's whole Life above it while it lasts; Shapeless (a bridge) leaves a decoy where they stood | The leader shifts at the feature key; one who follows shifts when the party runs | A stag |
 | **Image** (Divergence's gift) | Sets a decoy of its user beside them, two at most, that takes no turns: enemies may name it as they would its user, and the first Action to land on it bursts it, laying two stacks of an affinity of its user's on whoever struck (`decoy_hits` for those whose Traits make it last) | — | The characters' model in its own colour |
@@ -1258,7 +1258,7 @@ brings a creature back. **The AI plays a creature** (`PhaseTurn` sends it to `Ph
 shape)`, from `ExplorationArea._muster()` for the leader and `FollowerGroup.form(leader, party,
 afield)` for the others). Inside the Tower it is `indoors`: it keeps its mount for later rather
 than sitting on it, and the feature key changes only its shape, so indoors nobody rides (§16,
-where the `MountStable` takes and brings the mounts at the doors); a shape, a beast and a
+where `PartyRiding` dismisses travel mounts before the steps); a shape, a beast and a
 creature come in with the party (Roberto, October 2026: only mounts wait
 outside). A beast stands on whatever floor is under it near its keeper's height
 (`Companion._floor_under()`), even at rest, so it climbs the Tower and rides the lift beside them.
@@ -1505,15 +1505,13 @@ running. Each area calls these steps in the order its own setting up needs.
 World (Node3D)
 ├── Night (world/night.tscn)         the sky shader, the moon and a faint fill light
 ├── Terrain (world/terrain)          the heightmap ground and its collision (§15a)
-├── Outcrops (world/terrain)         the rock meshes standing on it: formations, crags, sea rocks
 ├── Growth (BranchingGrowth)         the blue grass spreading from the Tower over the sand (§15a)
 ├── GrassField (world/terrain)       the Tower's blue grass, laid round the camera (§15a)
 ├── Meadow (GrassField)              the green grass of the mountains and the forest, one field (§15a)
 ├── Scatter (world/terrain)          trees, bushes, rosemary, roots and boulders, in cells (§15a)
-├── Vegetation (world/terrain)       weed in the rivers and seagrass offshore (§15a)
+├── Vegetation (world/terrain)       seagrass offshore (§15a)
 ├── GrassBend (world/terrain)        where walkers have pushed the grass aside (§15a)
 ├── Sea (world/terrain/sea.tscn)     the sea round the continent, a WaterBody, and its shore (§15a)
-├── Inland (Node3D)                  Pool1..9 (pool.tscn) and River, River2, River3 (river.tscn)
 ├── Ripples (WaterRipples)           the rings and foam bodies leave on the water (§15a)
 ├── Wildlife (world/wildlife)        flocks, fish, frogs and fireflies kept round the party
 ├── NightCalls (world)               owls calling from the trees round the party (§18)
@@ -1521,7 +1519,7 @@ World (Node3D)
 │                                    along the nearby shore (§15a)
 ├── SandMarks (world/terrain)        the prints feet leave in the sand, their puffs, grains, slides
 ├── DeepSeaGuard (world)             what rises against a swimmer out over the deep sea (§15a)
-├── LavaField (world/terrain)        the volcano's lava: its map, lights, embers, steam, burn (§15a)
+├── Riding (PartyRiding)             the party-wide spectral travel mounts
 ├── Camera (Camera3D, WorldCamera)   the low, turnable follow camera
 ├── Actors (Node3D)
 │   ├── Tower (tower.tscn, §16)
@@ -1695,7 +1693,7 @@ World (Node3D)
 - **Everyone faces where they walk.** `Walker._turn()` eases the body's yaw toward its motion every
   frame, and `floor_snap_length` keeps them on slopes, so the tower stair can be climbed.
 - **The map.** `WorldMap` (`interface/world/map.gd`) draws one **pre-rendered aerial image** of the
-  whole continent (`world/terrain/gaea/baked/map.png`) and paints marks on it from world coordinates,
+  whole continent (`world/terrain/maps/map.png`) and paints marks on it from world coordinates,
   each name in the `Tag` face with an ink outline so it reads on sand and sea alike. The picture is
   drawn only inside its own four corners (`_sheet_outline()`), and the map past them is filled with
   the mean colour of the picture's edges (`_sea()`): drawn over the whole map, zoomed out it
@@ -1844,702 +1842,117 @@ another query copies out the number, as `Follower._floor_under()` does, a point 
 
 ## 15a. The terrain — `world/terrain/`
 
-**The Gaea assembly** (`world/terrain/gaea/`) supplies the playable overworld's terrain.
-`bake.py` composes the seven archived independent height/colour exports with the placements,
-elevation transforms and feathered coverage masks in `layout.json`. Height and colour share
-their transforms; overlap colours blend in linear light, while region/life controls remain
-separate. Its float32 EXR, sRGB colour image, RGBA control map and generated terrain scene
-(`world/terrain/gaea/baked/terrain.tscn`) cover 4608 × 10240 m on a 2305 × 5121 grid at 2 m.
-Source footprints remain square; directional fades
-keep the north–south canyon open and the coastal cliff outside the mountain's core. Exclusive
-source interiors are preserved, overlap heights receive local smoothing, and a protected Tower
-plaza stays at zero. Southern beaches use the desert's colour tinted golden, with a gentle
-height ramp, damp sand and grass exclusion; their grading keeps the waterline's position.
-The continent's curved outline is independent of the source bounds (`landmass` in the layout),
-with a shared shore and seabed profile. Only uncovered connecting ground is extrapolated from
-neighbouring sources. Curved fades and diagonal placement blend the hills into the forest and
-bring some ridge and cliff relief into their northern slopes. Beach widths vary along the coast.
-`overworld.tscn` instances that generated terrain. The Tower and protected plaza stand at the
-white desert's centre, world origin; existing nearby encounters and pickups keep their positions.
-The existing sea, sky reflections, surf, foam, shore sounds, ripples and sand marks read the new
-terrain. Hills and forest grow the existing Meadow grass and streamed placeholder trees from
-the generated control map. Distant trees use 512 m chunks and omit an unused per-instance fade;
-the larger world's shader uniform capacity is 262144 slots.
-There are no inland lakes or rivers. The old Outcrops has no layout and the old LavaField has
-neither map nor layout, so those placeholders cannot overlay the authored ground. Moon shadows
-are rebaked into `world/terrain/gaea/baked/moon_shade.png`, including the Tower; their shader
-registration derives spacing from the terrain extent and image dimensions rather than assuming
-one metre. The pause map uses the baked rectangular `map.png`, with matching bounds and uniform
-scale on both axes. `preview.tscn` remains a terrain-only inspection camera. The combination
-draft is never a bake input; the larger continent's traversal routes and encounters remain
-authoring work rather than a promise that every imported cliff is climbable.
-`world/terrain/gaea/README.md` documents the pipeline;
-`tests/terrain_bake_test.py`, the `gaea` probe and the playable `landscape` probe verify it.
-The terrain probe uses `tests/fixtures/legacy_overworld.tscn` for its archived procedural-map
-regressions; the world and menus probes exercise the new playable continent.
+The playable world is the **Gaea assembly**, 4608 × 10240 m at 2 m spacing. The white desert
+and Tower are north, the vertical canyon leads south between mountain and ridge, the cliff
+joins the mountain's western coast, and the open hills meet the forest diagonally. There are
+no placed inland rivers or lakes. Imported cliffs retain their height and may require authored
+routes; the baker does not claim every slope is walkable.
 
-**Imported ground colour** is `Terrain.colour_map`, independently optional from `ground_map`.
-The terrain shader samples it as `source_color` without brush warping, aligned to height samples,
-and replaces procedural albedo while keeping normal detail, roughness and lighting. CPU reads
-use `colour_at()` with bilinear interpolation in linear light; the cache is invalidated when
-the texture changes. `dust_at()` derives its dust tint from it. Without a colour map the existing
-procedural material remains active, including in standalone battles.
+**File ownership.** `world/terrain/authoring/` contains `bake.py`, `layout.json`, `requirements.txt`, the
+pipeline README and the original exports in `world/terrain/authoring/source/`, all excluded from Godot's import scan
+by `.gdignore`. `world/terrain/maps/` contains the generated runtime assets: `height.exr`, `colour.png`,
+`ground.png`, `terrain.tscn`, `map.png`, `build.json`, plus `desert.png` (the
+unaltered desert colour export for standalone ground) and separately baked `moon_shade.png`.
+The combination draft is never a source. The obsolete procedural generator, its maps, lava
+system, rock-formation layouts, inland-water scene instances and terrain preview were removed.
+Open `world/overworld.tscn` for inspection; there is one playable composition.
 
-**The ground is one heightmap.** `Terrain` (`world/terrain/terrain.gd`, `terrain.tscn`) builds
-everything from its `heightmap`: a float EXR in metres. The current map is the Gaea bake above;
-the archived procedural map is `world/terrain/height.exr`, **6657 × 4289 samples at `pixel_size`
-0.5 m** (3328 × 2144 m), centred on (−512, 0, −144). What makes a
-good one — format, orientation, the rules the game relies on, and how to export from Blender or a
-terrain tool — is `documents/TERRAIN.md`, written for Roberto. The placeholder continent is
-written into that same file by `world/terrain/placeholder_world.gd`, so replacing it is replacing
-files.
+**The bake.** Each square source has its own translation, rotation, footprint, vertical scale
+and offset. Height and colour share these transforms. Coverage is feathered independently of
+the exported texture, colours blend in linear light, exclusive interiors retain their source
+heights, and local seam smoothing joins overlaps. A curved continent outline is independent
+of source edges; only uncovered connecting ground is extrapolated. Directional fades protect
+the mountain core from the coastal cliff and join the ridge/cliff into northern hills. The
+Tower's plaza is protected at zero. Southern beaches use the desert texture tinted golden,
+with a gentle ramp, damp control and grass exclusion; grading preserves waterline membership.
+The baker rejects accidental reduction below native source spacing unless explicitly permitted.
+`build.json` records source hashes, layout hash, spacing and height range.
 
-**The archived placeholder continent** is laid out north up (`u` east, `v` north; world x = u, z = −v), four
-regions melted into one coast (a smooth union, `UNION` 140 m, cut by coves): **the white desert**
-round the tower (`DESERT_RADII` 780 × 640 m, twice the width it had, Roberto, October 2026) with
-dunes 80 m apart rising from about a metre near the tower to ±4 m, taller toward the east, fields
-of big dunes to about 30 m and flats of crescent dunes to 9 m, every dune easing out over the last
-`SHORE_DUNES` before the sea so the sand runs down as a beach about 120 m wide; four dry lakes
-crusted with salt, seven pools and six clusters of rock formations; **the mountains** to its west
-(`RANGE_MIDDLE`), foothills of 24 m rising to massifs (`PEAK` 200, which the slope cap and the
-trails' walls hold to about 75 m: ground between two trails 150 m apart can rise no more than
-about 60 m over them at a walkable slope), cut by **valleys** along three trails and their connectors — a flat
-floor 22 m wide (`VALLEY_HALF`), graded at most 0.08, with a packed-dirt path 3.6 m wide down its
-middle (`PATH_HALF`) and grassy verges either side — that open every hundred metres or so into
-seven round basins 60 to 68 m across (their floors weighing `BASIN_HOLD` times a trail's, so no
-trail crossing one tilts it), two of them holding tarns; and **the forest** (`WOODS_MIDDLE`,
-430 × 560 m) wrapping round the mountains' far end, hills of 16 m on a 10 m base, lush soil
-(`WOODS_LIFE` 0.78), and two rivers (trails there are narrow, `TRAIL_HALF`, the floor a valley's
-only in the mountains); and **the volcano** (Roberto, October 2026: "a volcano biome with lava
-lakes and rivers just like Mt. Gelmir") north of the mountains, joined to them and to the forest
-by land: a cone (`VOLCANO_MIDDLE` (−880, 620), `VOLCANO_RADII` 360 × 300 m, `VOLCANO_PEAK` 170 m,
-which the slope cap holds to about 115) scored by gullies, a crater 70 m round and 28 m deep in
-its top holding a lake of lava, three flows (`LAVAS`) from vents just outside its rim down its
-flanks, two into lakes on level benches at its foot (`_volcano_land()`) and one to the sea, black
-ash and basalt for ground with nothing growing on it, and rock all round its coast, never a beach.
-It counts among the mountains in the ground map's region (0.5) and plays their ambience; the lava
-map says it is volcanic (`_volcanic()` folds it into the regions as mountains, `_land()` gives it
-its own ground). Where it stands is a placeholder of mine, north for room; the map grew north to
-hold it. **The lava is laid after the water is settled** (`_lay_lava()`): a lake's surface stands
-`LAVA_LAKE_SINK` (1 m) under the lowest ground just past its shore, a flow's `LAVA_SINK` (1.5 m)
-under the land down its course (eased, never rising, no lower than a lake it runs into or the
-sea); the ground under them is flattened to their surface and their banks raised into a levee
-1.5 m over it across `LAVA_EDGE` (2 m), falling back to the land over `LAVA_LEVEE` (3 m), the
-lowest of them where two meet; then the map is capped once more. It writes **the lava map**
-(`world/terrain/lava.png`, 1024 × 1024, a texel a metre round the volcano, its square in
-`lava.tres`): red how much of a texel is lava, green how much of its glow reaches the ground
-(falling off over `LAVA_GLOW`, 30 m), blue how volcanic the ground is, alpha how hot the lava runs
-(cooling down a flow to `LAVA_COOLEST` 0.45 by 600 m, the lakes 0.9); and its layout
-(`LavaLayout`): the lakes and their levels, a glow every 24 m down each flow, the vents and the
-mouths. The layout was first drawn in the fixed camera's 45° frame, which wasted
-half the square heightmap; north up, the map is a rectangle 1.4 times the old one's samples for a
-desert four times the area. **The valleys' walls are gentle and capped**: from the floor they ramp
-up over `RANGE_WALL` (26 m) to at most `WALL_CAP` (7 m) above it, then rise no steeper than
-`WALL_SLOPE` (0.55, about 29°) toward the peaks, and crags stand at least `CRAG_CLEAR` (36 m) off
-a path, so walking a valley is never walking a slot between cliffs. The first cut (5 m trails
-between walls capped at 10 m and 40°) read, in Roberto's words, as a mess with hardly a path worth
-taking. **A trail's bed follows the land's lower
-envelope** (`_trail_beds()`: averaged along it but never above the land, a cove's beach
-included, then lowered wherever it would climb or fall steeper than its grade), so it runs in a
-cutting through a rise and never along an embankment over a dip, which the cap would leave a
-narrow ridge.
-**The lava** (`LavaField`, `world/terrain/lava_field.tscn`; `assets/shaders/lava.gdshaderinc`)
-was drawn after research, as the water was (80.lv, "Making Lava for Games"; Clark, "Volcanoes and
-the Color of Lava"; the USGS on pāhoehoe): lava at 1000–1200 °C glows red to red-orange, the
-yellow-white of photographs being only a camera's saturation; it wears a skin of dark, glassy
-basalt broken into plates, the red showing through the cracks between them, wider where it runs
-hotter; the plates ride the flow, faster where it is steeper and in a flow's middle; a lake crusts
-over and barely stirs. The ground's shader lays it where the map's red says (`lay_volcano()`):
-plates 1.6 m across (`lava_plates()`, a Voronoi pattern, the crack where the two nearest cells
-meet), carried down the slope of the ground under them by the flow-map method (two copies swapped
-every 7 s, each phase offset by a slow noise so the swaps never pulse together), torn open over
-molten patches where it runs hot (`lava_surface()`), coloured on a blackbody ramp from a dull red
-to a yellowish orange (`lava_colour()`) and given off as emission well over 1, so the bloom takes
-it; the crust is near black and glassy, its plates' edges rounding down into the cracks, and
-thicker toward the banks (the map read at a coarse mip). Round it the ground gives off its glow in
-the lava's colour (the map's green), and on the volcano the ground is ash and the rock basalt
-(`volcanic_ground()`), the rock's shader blackening the outcrops and boulders there and taking the
-glow too. `LavaField` hands the map to the shaders (`lava_map`, `lava_area`), stands a warm light
-(no shadow, faded out past 160 m) over every glow and round every lake, sends embers up from the
-vents and lakes and steam up where a flow meets the sea (its `Ember` and `Steam` children are the
-looks, copied to every spot), and **burns**: the leader stepping onto lava is set back where they
-last stood clear of it (1.5 m all round), the party regrouped and "The lava burns." told across
-the top (`Overworld._on_burned()`) — the limit shown in the world rather than a wall, and no
-damage until the rules say what lava does. The scatter is kept off it
-(`ScatterPlacer.keep_off_lava()`), and the place reads as "The Volcano" (a placeholder) while the
-leader stands on its ground; it has no ambience of its own yet.
-**No slope on land is steeper than `CAP_SLOPE` (0.8, 39°)** (Roberto, October 2026: no abrupt
-falls a walker cannot climb back up). Once the bands are built, the master caps the whole map
-(`_cap_slopes()`): the land beside a trail's bed is raised wherever it lies lower than that slope
-allows (so no bed runs along a drop), then whatever stands steeper over the ground round it is
-lowered — each a cone of that slope found by two sweeps over the map (`_sweep_cone()`, as a
-distance field is; about 8 s). Under the sea it reads the ground no lower than `CAP_UNDER` (2 m)
-under the surface, so the coast comes down to the water no steeper either. The water is then
-settled into what the cap left (`_settle_water()`): every river's water stands under the lowest
-ground within `RIVER_DRAWN` (11.5 m, where the River node draws it) that is not its own channel,
-less its lip, never rising downstream and smoothed; every pool's under its lowest rim; their beds
-and bowls are dug again under the new water, their **banks laid back** no steeper than
-`BANK_GRADE` (0.3: a pool's beyond a flat apron, a river's for `RIVER_RAMP`, 18 m, but never into
-a pool's apron, `POOL_KEEP`, so no river pulls a pool's water down), and the map is capped once
-more; then, since capping round what was dug can lower a bank under its water again, the water is
-settled a second time (`SETTLE_ROUNDS`), its beds and bowls alone dug under it and the map capped
-round them, which only brings a bank down toward its own water's level. Without the laid-back
-banks a pool settled metres down sat in a crater of the cap's slope and a river in a trench. The terrain probe
-holds the result to it: from the Tower's door, on a 2 m grid (`tests/walk_reach.gd`, `WalkReach`),
-walking up to 45° or a jump's height, falling and swimming short of the deep, **no reachable cell
-drops to a neighbour it could not climb back up to, onto land or into the sea, and none is a pit**
-(the map before had about 15 km of such ledges). Only the rock meshes stand sheer. The crags and
-sea cliffs, which once stood on faces steeper than 1, now stand on the cap's faces
-(`CRAG_STEEP` 0.6 every `CRAG_STEP` 40 m, `COAST_STEEP` 0.55 every `SEA_CLIFF_STEP` 28 m), about
-350 meshes in all.
-**The continent stands high over the sea on rocky sides** (Roberto's call, after the Amalfi
-Coast): the sea lies at `SEA_LEVEL` −11 m, well under the land, and everywhere but the desert the
-coast is a rocky side (`_coast()`, `_cliffy()`): the land rounds over a shoulder `SHOULDER` 12 m
-wide, the grass giving way to scrub and rock showing through it in patches (the rock comes in by
-slope gradually outside the mountains, `_finish_row()`), into a face whose run is `CLIFF_RUN` of
-its height (at least `CLIFF_LEAST` 6 m tall) down to deep water at its foot, with limestone faces
-stood along it as meshes (`_stand_sea_cliffs()`). **The land comes down to the sea only where
-sand meets it**: all along the desert, and in the coves the coast cuts in and wherever a river
-reaches the sea, as a beach rising no steeper than `BEACH_GRADE` (0.1) from a 14 m low beach, and
-running at most `BEACH_MOST` (240 m) inland, twice the width it had (Roberto, October 2026), of
-pale pebbles outside the desert. **Beds never step**: a trail meeting another takes that one's bed at the joint (`_joined_beds()`,
-within `JOIN_REACH`), and wherever two beds lie near each other they are blended by nearness
-(`BED_SOFT`, 7 m) rather than cut over at the halfway line — the cut-over raised a sheer wall
-across a valley where two beds differed by metres, cutting the path off. The terrain probe walks
-every path cell inland of the waters and fails on any steeper than 26°. **Each river's water is worked out from the land**
-(`_level_course()`): the course is walked from its mouth, its water set `RIVER_SINK` under the
-lowest land near it and never rising on the way down, then smoothed and the valley carved to
-hold it (`RIVER_HOLD`), so no river runs on a bank of its own over the land it crosses — the first
-try, levelled from its spring, put the forest's water 14 m over ground 3 m high. It prints the
-pools it dug and the middle of every basin, for `overworld.tscn` to place the pools and the
-golems. **It runs as ten processes**: GDScript threads contend so badly that ten threads ran no
-faster than two, so the master hands each copy of itself a band of rows (`BANDS`, parts under
-`user://world_parts`) and puts the parts together, then, once the slopes are capped, writes the
-whole map back (`whole.bin`) and hands the bands out again to work the rock out from the capped
-slopes (`--finish=`), about two minutes on this machine in all.
+**Height format.** `Terrain` reads absolute float EXR heights in metres; top is north (−Z),
+right east (+X). Width and height need not match. A W × H image spans
+(W − 1) × (H − 1) × `pixel_size` metres, centred on its node. The generated node is at
+(0, 0, 3072), giving bounds (−2304, −2048) through (2304, 8192). `height_scale` and
+`height_offset` support normalized exports too. Heights are imported uncompressed with
+HDR-as-sRGB and mipmaps disabled; the renderer makes its own mip chain. Control maps are
+lossless linear data without alpha-border correction; colours are sRGB with mipmaps.
 
-**The ground map.** Beside the heightmap lies `world/terrain/ground.png` (`Terrain.ground_map`), an
-image of the same size saying what covers the ground: **red is rock** whatever the slope, **green
-is damp sand**, **blue is how alive the ground is** — in the desert lush soil from 0.75 up, dry
-dirt and gravel round 0.3, sand under about 0.1; **outside the desert it is bands**: a path from
-**a path at the top of the scale** (from 0.9, `path_from`; the generator lays them at 1.0), a
-grass-green floor from 0.5 (`floor_from`) to about 0.88, where the grass field grows, bare earth
-round 0.46, and beach sand under 0.1. The path sits above every grass on purpose: grass fading
-into a path then passes through nothing but grass. Two earlier bands drew false paths — a path at
-0.3 under grass at 0.66 painted a thin path along every verge, and earth between them a pale rim
-along every path — and nothing may grow or be strewn above 0.9 (`ScatterKind.life_most`,
-`GrassField.grows_most`), so no tree, grass or boulder stands on a path; **alpha is the
-region**: 1 the white desert, 0.5 the mountains, 0 the forest (`Terrain.region_at()`), blended
-over `REGION_BLEND` (70 m) and warped by noise so no border runs straight. **The desert is still
-white sand**: the generator bakes blue only into its river's bed and a couple of metres up its
-banks (`SOIL_REACH`), at half life (`SOIL_LIFE`: soil, never grass), and none round the pools. The
-mountains are bare earth (`EARTH_LIFE` 0.46, rising only once the mountains dominate, so no earth
-or soil reaches into the desert) with a path down every valley (`PATH_LIFE` 1.0, fading out where
-the desert takes over), grass on the valley floors and in the basins (`VALLEY_LIFE` 0.66) and
-meadows toward the forest (`MEADOW_LIFE`); the forest is lush everywhere (`WOODS_LIFE` 0.78)
-but its paths and beaches. Anything more is
-painted (below). It fixes
-what slope alone could not: a rock formation's crest and foot are gentle enough to read as sand, so
-by slope a formation was rock sandwiched between sand. The sand shader reads it (`ground_on`),
-breaks the rock's edge up into scree, and darkens damp sand toward wet. The blue turns the sand
-to dark, clumpy soil the violet of the rock where it is lush, to dry dirt strewn with gravel
-where it is less so (its edge broken up where the sand swallows it), silt on the beds
-themselves, and a `GrassField` without a mask of its own would grow grass on it. **Its
-mips are a neighbourhood**: read at mip `stone_reach` (4.5, about 11 m) the red says rock is near,
-and stones lie strewn round it, thinning with the distance and gathered in patches a few metres
-across (`strewn_stones()`, two sizes, one oval dome to a cell; `stone_patch`), with the
-`Scatter`'s boulders standing the bigger ones as meshes. The damp could not stand in for the blue: a resize or a mip of it keeps its edge
-sharp, so "near the water" reached only a metre or two past the bed. It is imported **lossless, with mipmaps** (`ground.png.import`): a compressed
-splat bleeds. **The region changes what the rest means** (`assets/shaders/sand.gdshader`, the
-`regions` group): in the desert, as above, and a dry lake's faint green is a crust of salt in
-warped plates (`salt_crust()`) rather than damp; **outside it the ground is kept plain**, as
-Roberto asked of a placeholder map: flat colours by the life bands above — earth (a light
-limestone in the mountains, `earth_tint`, warm in the forest, `woods_earth_tint`), a green floor
-(`floor_tint`/`floor_shade`) under the grass, so the grass grows out of ground its own colour and
-never shows soil between its blades (the way Breath of the Wild colours its ground under the
-grass), packed dirt on the paths (`path_tint`, `path_edge`) — with no clods, gravel or strewn
-stones; **the rock outside the desert a white limestone** like a Mediterranean coast's
-(`pale_colour()`, for the ground's rock, the rock meshes, the boulders and the golems' guises
-alike), the forest's beaches' sand warmer and smoother than the desert's. The regions blend
-wide in the shading too (the desert from 0.56 to 0.94 of the alpha, the forest from 0.44 down to
-0.06, broken up by two noises), so no border reads as a line. **The CPU reads the map once**: `Terrain.ground_image()` hands every
-reader (the grass fields, the vegetation, the scatter) the same RGBA8 image, and `laid_at()`,
-`region_at()` and `footing_at()` read its bytes, so four readers no longer decode four copies.
+**One surface, three readers.** Rendering uses CDLOD: a quadtree selects 32 × 32-cell patches
+in a MultiMesh, and the vertex shader morphs each patch to its coarser neighbour's grid. Distant
+patches still shade from heightmap normals. Physics uses tiled `HeightMapShape3D` collisions
+on the Ground layer, distinct from built World obstacles. CPU readers use `height_at()`,
+`ground_at()`, `slope_at()`, `extent()` and `TerrainSnapshot`; battle layout, props and sea
+therefore agree with collision and rendering. `Terrain` is a `@tool`; editor cameras also drive
+patch selection. Without a heightmap, standalone battles get a flat surface.
 
-**Painting the ground.** The ground map is painted in the editor with the **ground painter**
-(`addons/ground_painter/`, an `EditorPlugin` enabled in `project.godot`), after the painterly
-terrain a Godot user shared, whose splat map is painted live and read through noise. With the
-Terrain node selected, a bar in the 3D view's toolbar switches painting on and picks the layer
-(rock, damp, life, the region), the brush's size, strength and hardness, and erasing. A drag
-casts the mouse into the ground (`Terrain.ground_hit()`, marching a metre at a time and narrowing
-in on the crossing) and lays `GroundBrush` dabs along its path (`world/terrain/ground_brush.gd`: a
-layer raised round a spot, most at its middle, its rim ragged by noise so a painted patch has a
-brush stroke's edge). The ground shows the paint at once through `Terrain.preview_ground_map()`,
-which hands the drawn ground a map without taking it as the terrain's own (so the scene never
-saves a texture inline); when a stroke ends the grass fields lay themselves again over it, and the
-stroke becomes one step of undo holding only the pixels it touched. **Save** (or saving the scene,
-`_save_external_data()`) writes the map back to `ground.png` and reimports it. Re-running the
-placeholder generator writes over whatever was painted. A map read with `get_image()` is copied
-before anything changes it: in a headless run the texture hands back its own image, and changing
-it changed the map for everyone.
+**Gaea supplies the ground appearance.** `assets/shaders/ground.gdshader` samples
+`Terrain.colour_map` directly, aligned to the heightmap. There are no procedural sand ripples,
+soil, rock layers, grain or brush recolouring over the texture. `world/terrain/surface.tres`
+uses the unchanged desert texture when no composite colour map is supplied. Lighting uses the
+heightmap normal, ordinary roughness and moon shadows. Footprints deform the normal and darken
+the pressed surface; wet prints and shoreline swash retain darkening, gloss, film and residue.
+`colour_at()` bilinearly samples in linear light and returns sRGB; `dust_at()` converts that
+colour back to linear for particles. Changing the texture invalidates its CPU cache.
 
-**Why a heightmap and not a mesh.** Every terrain tool exports one, and Blender renders one from
-above. It gives height queries that need no physics (props, the stage search, the sightline, the
-sea's depth), a `HeightMapShape3D` for collision, slope-based materials for free, and cuts cleanly
-into cells when streaming comes (ROADMAP §1). Gaea and its kind export their mountains exactly
-this way, and their erosion carries straight over. **What a heightmap cannot do is a sheer face.**
-A cliff that rises 10 m across one or two pixels is drawn by a few long, thin triangles, and
-where its edge runs diagonally to the grid it comes out as a staircase of teeth; its shading
-stretches down the face too. The placeholder's cliffs rise over `CLIFF` 2 m (four pixels) for
-that reason, which still reads as a wall at the game's distance, and the rock's shading is laid
-on all three planes (§18) so a steep face never smears. What is steeper than that, or hangs
-over, arches or hollows — a cliff face proper, a cave, a building — is a mesh stood on the
-ground. **Mountains and trees will be Roberto's own meshes**, made in Blender and stood in the
-world as the tower is (a `StaticBody3D` on the World layer, which the camera's arm stops at); until they
-come, free scans and kit models stand in (`Outcrops` and `Scatter`, below).
+**Controls describe behaviour, not albedo.** `ground.png` stores rock in red, dampness in green,
+life in blue and region in alpha (desert 1, canyon/mountains about 0.5, hills 0.2, forest 0).
+`laid_at()` and `region_at()` serve gameplay and placement. Rocky source regions start at
+life 0.12; `life_patches` raises only sparse exported erosion depressions toward 0.72. These
+patches provide occasional golden grass and rare canyon pines, rather than a green valley.
+Hills remain life 0.7 and forest 0.78. Existing tools may still paint controls independently
+of the source colour map.
 
-**One file, three readers:**
+**Grass.** `GrassField` streams seeded tiles round the viewer, reads the same relief and life
+controls as the CPU and bends in wind and under bodies through `GrassBend`. The masked Tower
+field preserves its blue grass. `Meadow` supplies the existing green grass on hills and forest
+(regions −1 to 0.4). `DryGrass` uses `world/terrain/flora/dry_grass.tres`, golden roots/tips, and only sparse
+life patches in regions 0.3–0.8. The common blade shader lights and bends each blade; near-eye
+fading keeps the camera clear. `Vegetation` places seeded seagrass on the sea's shelf. Generic
+Flora/River/WaterBody support remains reusable, but no river is placed or grown here.
 
-- **The drawn ground is CDLOD** (continuous distance-dependent level of detail, Strugar 2009): one
-  `MultiMesh` of 32 × 32-cell patches, chosen from a quadtree whenever the camera moves half a metre
-  or turns — 0.5 m cells within about 64 m of the eye, twice as coarse at every doubling of distance,
-  out to 256 m past the heightmap's edge, where the sea takes over. Each patch folds its vertices
-  onto the next coarser grid before that level takes over (vertex morphing), so there are no cracks
-  and no popping. `assets/shaders/sand.gdshader` reads the heights from a mipmapped R32F texture,
-  each level from its own mip, and **works out the shading normal per pixel from the heights**, which
-  is why a far patch drawn in 4 m cells still shades its dunes and cliffs sharply. Patches out of
-  the camera's view (with a 24 m margin for shadows cast into it) are not drawn: about 60 in the
-  exploration view, measured.
-- **The collision** is one `StaticBody3D` holding **square `HeightMapShape3D` tiles** of
-  `COLLISION_TILE` (1024) samples between edges, each sharing its edge samples with the next and
-  those past the map's edge standing at its lowest (`_tile_hull()`), in the group `sand` (for
-  footfalls) on physics layer **6, Ground**. Jolt builds a square heightfield in a fraction of the
-  time it takes over any other shape, which it falls back to building as a mesh: a 6657 × 3713
-  map as one shape took 138 s, as 28 tiles under a second (1025² alone: 31 ms; 1025 × 700:
-  518 ms). A heightfield's samples are one unit apart, so its heights are divided by the pixel size
-  and the shape scaled back up — in one call, `update_map_data_from_image()`.
-- **The queries** — `height_at()`, `ground_at()`, `mean_height()`, `unevenness()`, `steepest_under()`,
-  `lowest_under()`, `contour()` — read the same heights bilinearly on the CPU.
+**Trees and rocks.** `Scatter` streams nearby tree meshes, solid trunks and small props around
+the leader; `ScatterPlacer` checks controls, slope, water and spacing deterministically. Forest
+pines, cypresses, oaks and olives are restricted to region ≤0.12 with a soft boundary, so hills
+have no forest-wide tree blanket and trees appear toward the forest. `canyon_pines.tres` uses
+wide spacing and sparse life patches. Distant trees are batched in 512 m chunks; the large
+world reserves 262144 shader instance-uniform slots. `RockMaterial` retains reusable boulder
+painting and limestone tinting for scatter and disguised enemies. The old placed Outcrops
+formations and their dedicated layouts are gone; shared rock assets remain in use.
 
-**Reading the file.** The EXR is imported as a `Texture2D`, **VRAM Uncompressed, no mipmaps**
-(`height.exr.import`), and read back with `get_image()`: an exported game carries no EXR decoder,
-and a 16-bit PNG would arrive as 8-bit, 256 terraces. The terrain makes its own mipmaps. The whole
-build takes about 0.5 s at 4097², measured, and the world about 2.7 s from load to its first frame
-(the sea 0.16 s, the grass fields 0.31 s, the vegetation 0.9 s). The ground's lowest and
-highest heights are read from every third sample, a margin wider (`_measure_range()`,
-`RANGE_STRIDE`): they only bound what is drawn and searched, and reading all sixteen million
-samples one at a time cost a third of a second.
+**Sea and shores.** The existing `WaterBody` sea retains the reflected night sky, twin moons,
+stars, wind chop and swell. `Terrain.distance_field()` derives its shore field from this map;
+crests bend toward shore, slow and break in shallow water, and the shared swash clock joins
+rollers, run-up and damp ground. Foam gathers from breakers, wash, contact and body ripples.
+`Surf` follows the same contour for crashing waves, sounds, spray and pushes. The sea's shelf
+and seabed come from the bake. `Overworld.waters()` returns only the sea; reusable WaterBody
+and River implementations still support other scenes.
 
-**The camera the ground is chosen for is read from `get_camera_transform()`**, the transform it is
-drawn from, never its node's. An interpolated camera reaches a new place a frame late, and
-`get_frustum()` follows the drawn transform: read from the node, a camera made current outside the
-physics step had half the ground culled for good, because its node never moved again to trigger a
-new choice. The game's own cameras are not interpolated; the terrain probe checks one that is.
+**Surface effects.** `SandMarks`, `GrassBend` and `WaterRipples` derive from `ScrollingField`:
+compute textures follow the party in whole cells, receive CPU stamps and publish global shader
+parameters. Sand marks keep humanoid footprints, mounted hoofprints, sliding grooves and wet
+spots; puffs/grains take their tint from Gaea. Ripples read actual animated limbs, including
+creature limbs, and raise rings and foam. Headless probes check gathered stamps; a windowed
+renderer is required to inspect GPU field contents. Bodies wade, swim and dry through the
+existing Walker/Avatar rules, with no invisible shoreline wall. `DeepSeaGuard` stages the
+Leviathan fight over deep water, as before.
 
-**The waters are open.** Every water is a `WaterBody` (`world/terrain/water_body.gd`): one sheet
-drawn by `assets/shaders/water.gdshader`. **The sea** (`sea.tscn`) has no edge and stands at −11 m.
-**A pool** (`pool.tscn`) stands at its own level, and its shape is its basin's: the water shows
-wherever the ground dips under its level inside an elliptical patch, `size` across, and nowhere
-past it. **The river** (`River`, `world/terrain/river.gd`) is a `WaterBody` whose sheet is a ribbon
-laid along a `course` (a `Curve3D` whose points sit on the surface of its water, so it runs
-downhill to the sea), carrying its current in the ribbon's second UV; it overrides where it covers,
-how high its water stands at a spot and its extent, and shares the rest. Where it comes down to
-`mouth_level` it gives way to the sea, whose sheet is drawn a hair over its own; and **the sea lies
-calm there** (Roberto, October 2026: they should merge, not meet in a line of foam): every river
-joins the group `rivers` as it enters the tree, and the sea stamps each one's bed, and a stretch
-out past its mouth, into a `river_calm` field on its shore field's grid (`WaterBody.calm_at()`),
-where its shader breaks no waves, runs up no swash and foams at no edge. Every sheet stands
-a few centimetres over its water, so the ground's triangles never pierce it and the shader's smooth
-waterline shows. Every water joins the `waters` group, and `WaterBody.deepest_at()` tells anyone
-how deep the water is over a spot.
+**Shadows and map.** `bake_moon_shade.tscn` reads the actual overworld ground, Tower and moon,
+then writes the full terrain shadow field. `Terrain.moon_shade_area()` derives texel spacing
+from the map extent and texture dimensions, including half-texel margins. The rectangular
+pause sheet uses `world/terrain/maps/map.png`; `WorldMap` registers its bounds without stretching either
+axis. The old procedural shadow map and generated geography are no longer loaded.
 
-- **The water is clear.** It reads the image already drawn under it (a screen texture) and the
-  depth there: what lies beneath is bent by the waves (`refraction`) and wavers with a slow moving
-  wobble (`refraction_wobble`), so a wader's legs read as under water, dimmed by the water the
-  moonlight came down through (`light_path` of the depth) and the water the eye looks back up
-  through, green first (`murk`, 0.2 / 0.26 / 0.1 a metre), so the bed sinks gradually into a deep
-  violet glow of scattered moonlight (`deep_glow`), the night sky's colour, rather than into black
-  or blue, and the moon's caustics play faintly over a shallow bed. A walker's legs show through it; the bed shows near the banks
-  and fades toward the middle. The terrain's heights still say where the water has depth at all,
-  which draws the waterline.
-- **It gives back what stands over it.** Each reflected ray is traced through the image already
-  drawn (`traced()`, 24 steps growing by 1.22 from 0.25 m, about 130 m in all, and 7 halvings to
-  narrow the crossing to about 0.2 m; Roberto, October 2026, after The Witcher's water: 12 steps
-  of 1.3 reached only 19 m and found edges to half a metre, soft and smeared), so whoever wades in it, the
-  banks and the rocks show in it, wobbling with its waves — **only what stands above the surface**:
-  the trace passes by anything the image shows under the water (a wader's legs, the bed, seen
-  through it), which it once gave back as a mirrored figure; where the trace finds nothing, the sky
-  is given back (`night_sky.gdshaderinc`) with **the twin moons in it**, drawn from their shape
-  (`sky_moons()`, toward the `moon_way` global the night sets from its Moon) rather than read off
-  the screen, so they stay sharp at any resolution and break on the ripples into a glittering
-  path (`moon_mirror`), and its stars are a second pass (`water_stars.gdshader`). The sky's own
-  radiance map is drawn at 1024 (`radiance_size`), which costs nothing since the sky never
-  changes, for whatever glossy reflects it.
-  How much it reflects is the Fresnel term with a floor (`mirror`,
-  0.6), held well up even in a gust, which blurs a reflection rather than erasing it; the trace
-  follows a facing a third of the way to the rippled one (`mirror_bend` 0.35), so a reflection
-  wavers with the water rather than standing as a crisp mirror image. A star sits still:
-  it is found from a calm facing and goes out where a gust breaks the surface.
-- **The coast is not a fence.** The beach does not stop at the water: the sand runs on under it
-  as a shelf, a few steps to 30 m wide round the continent, easing down to 0.9 m deep at its edge
-  (`SHELF_DEPTH`, `SHELF_EASE`), wadeable all the way, and the seabed leaves it over a 12 m drop in
-  places and a 40 m slope in others (down to 8 m), then falls away over 45 m to the deep floor at
-  −30 m. The surf breaks on a reef edge here and spills over a long shallows there, and seagrass
-  grows on the shelf.
-- **Waves come in from the deep and break** (the shore field). `Terrain.distance_field()` measures
-  how far every spot lies from the sea's waterline (4 m cells, two chamfer sweeps, 13 ms at load),
-  and the sea hands it to its shader: crests run parallel to the shore, slowing and bunching up as
-  the water shallows, growing taller as they slow, until one grows past 0.78 of the depth under it
-  and breaks. **A second, weaker train crosses the first** (`CROSS_WAY`, turned 0.45 rad from the
-  shore's normal, 1.31 × as often, at half the height): where two crests meet they heap up and
-  break first, so a wave breaks in pieces along its length and at odd angles, never as one line.
-  The white roller rides only the crest itself, torn ragged by noise, where the bed climbs, and
-  fades over flat shallows, leaving a wash of foam that thins behind it. The big waves of a set
-  break at the drop-off, the small ones only near the beach, and each reaches the shore exactly as
-  its run-up begins (`assets/shaders/swash.gdshaderinc`, shared with the sand).
-- **A wave leaves its mark on the sand** (`swash_left()`, which says how long since the water
-  drained off a spot and how near the top of that run it lies, the wave before counted too): a
-  glistening film for a second and a half, the sand dark and soaked for several seconds more
-  (`soak_fade`), and a thin line of foam bubbles left at the top of each run, fading over a few
-  seconds (`residue_fade`), so the beach shows where every wave reached.
-  **The field is worked out on the CPU**, which grows with the map's area; a continent will want it
-  baked with the heightmap or built on the GPU (ROADMAP).
-- **Foam is drawn as foam** (`foam_mat()`): one amount, 0 to 1, gathered from every source — the
-  roller, the wash a break leaves, the edge of each run-up, the water touching anything standing
-  in it (the depth behind the surface much nearer than the bed, surging as a wave arrives), and
-  the ripple simulation's own foam — covers the water in **grainy blotches**: four octaves of
-  warped value noise, thresholded softly by the amount (and a slow patchiness), so thin foam is
-  scattered ragged patches and thick foam closes into a sheet, with a grain and a speckle of
-  bubbles over it. Three earlier tries are worth not repeating: a Voronoi net of bubble walls
-  reads as cracked ice at any size, noise stretched along the flow reads as streaks, and the
-  crests of ridged noise read as white curving lines.
-- **Grass is one field laid round the camera** (`GrassField`, `world/terrain/grass_field.gd`,
-  `assets/shaders/meadow.gdshader`), the way Breath of the Wild and Ghost of Tsushima lay theirs;
-  the look comes from a `Flora` resource. Nothing about a blade is stored. Where it grows is
-  either the ground map's life (a green biome, on soil) or **a mask of its own** handed to it with
-  `set_mask()` before it lays itself — in the desert, the Tower's blue grass
-  (`world/terrain/flora/tower_grass.tres`), and nothing else. At load the field cuts the land into
-  2 m tiles and notes each one with any grass in it (from the mask, or from a mip of the ground map
-  that averages a tile's pixels, so a thin line is never missed), by 16 m blocks with their lowest
-  and highest ground. Whenever the camera moves a metre or turns, it draws the tiles of the blocks
-  in view in **three rings**: the close ring, to 20 m from the eye (the camera stands 12.6 m back
-  from the leader, so it holds the foreground and a few metres past the party), with the densest
-  mesh (the Flora's full density, curved blades of two segments); the near ring, to 42 m, with every
-  other one of those same blades (a checkerboard of the close mesh's cells), straight blades of one
-  segment twice as wide; and the far ring, from 36 to 100 m, with an eighth of them, three times as
-  wide. **The close ring turns into the near one blade by blade** from 16 to 20 m (the shader's
-  `handover`): its extra blades (`CUSTOM1.z`) narrow to nothing while the rest widen and straighten,
-  so at its edge it draws exactly what the near mesh draws and a tile passing from one to the other
-  changes nothing on screen; a tile is in one of the two, never both. The near and far rings hand
-  over by dithering on opposite patterns. **What grass costs is its vertices**, drawn or folded
-  (measured: twice the blades cost 1.1 ms more at the Tower, blades twice as wide cost nothing), so
-  a blade's tip is one vertex rather than two, and density is spent where it is seen: the Tower's
-  grass went from 1.4 ms to 1.0 and the forest's stayed at 3.4 ms while the grass round the party
-  grew 1.6 times as thick. Every tile of a ring draws the same mesh, blades spread evenly over it;
-  each blade works out in the vertex shader, from where it stands, whether it grows (the mask's or
-  the ground's life against its own luck, none on rock, on wet ground or under the sea), the
-  ground's height under it (the terrain's heights, through `Terrain.share_relief()`), and its
-  height, lean and tint from slow noises; one that does not grow folds to a point and draws
-  nothing. The tiles are **never physics-interpolated**: they are handed out afresh as the camera
-  moves, and an interpolated tile would slide across from the one it was a frame before.
-  `richness_at()` reads the ground the way the shader does, for the probes. Where the life lies
-  it grows from `grows_from` to full at `grows_full`, and a field set `masked_only` grows nothing
-  without its mask. **It runs in the editor too** (a `@tool`, round the editor's camera, its parts
-  internal children never saved), so painted grass shows while it is painted: `refresh()` lays
-  it again over a map just painted. **A field grows only in the regions it is given** (`regions`,
-  a range of the ground map's alpha, eased over 0.12) and under `grows_most`. Two stand in the
-  overworld: `GrassField`, the Tower's blue grass (`masked_only`), the only grass the desert has;
-  and **`Meadow`**, one green field over the mountains and the forest (`woods_grass.tres`,
-  `regions` −1 to 0.8), from 0.6 of the life to full at 0.7, none above 0.88, so it covers every
-  valley, basin and forest floor, leaves the mountains' scrub to the maquis, and never a path, and never the desert, painted or not. One
-  field rather than a forest's and a mountains' means no seam where the two regions meet. **It is
-  blended** (`blend` 0.85), the Breath of the Wild look Roberto asked for: every blade lit as the
-  ground under it (its facing turned up toward the sky's), nothing darkening it toward its root,
-  its tint drifting broadly and never with its height, and only below its tip, so **every tip,
-  short or tall, ends the same light green** over ground painted the colour of its root, and the
-  blades melt into one mass that parts only where the wind bows it or something walking through
-  lays it over, both of which brighten it (`wind_sheen`). Blades within `EYE_CLEAR` (0.75 m) of the
-  eye are dithered away, fading in over `EYE_FADE`, so the camera lowered to the leader's feet
-  never looks through a wall of blades. A green
-  meadow over the desert river's banks was built and taken off at his word. **On a continent
-  the tiles are looked up by block round the eye** (`_select()` walks only the 16 m blocks within
-  the far reach, `_select_block()` writes one), where it used to walk every block of the map.
-- **A blade** (`assets/shaders/blade.gdshaderinc`, shared by the field and by `grass.gdshader`) is a
-  strip bent along a quadratic Bézier from its root, through a middle point, to its tip, rounded
-  across near its root and turning to face the sky toward its tip, so a meadow is lit as the
-  ground is and its tips catch the light; its root sits in its own shade (ambient occlusion that
-  dims the moonlight too, `root_shade`, after hexaquo's Godot grass series), and it lets a little
-  light through from behind. The wind pushes the tips downwind in gusts that roll across the
-  meadow as waves and **brightens the blades it bows** (`wind_sheen`), so the waves show as a sheen
-  running over the grass. Grass casts no shadow: at this distance it costs far more than it shows.
-- **Weed and seagrass are scattered once** (`Vegetation`, `world/terrain/vegetation.gd`): each
-  kind is a `Flora` (`world/terrain/flora.gd`, `world/terrain/flora/`) saying which ground it
-  wants (the `RIVERBED`, the `SEABED` between two depths), how it moves (the river's `CURRENT`,
-  the sea's `SWELL`) and how its blades look. It is grown once at load (deferred until every water
-  has joined its group) and seeded, in patches of a handful of blades a `MultiMesh` a 32 m chunk,
-  near and far, since only the water knows where they may stand. At a continent's size that cost
-  4 s at load; it is 0.9 s now, from reading the map's bytes rather than its pixels, skipping
-  ground too high for any water from the heights, asking only the sea about seagrass, and working
-  a patch's clump out from two noises rather than a Voronoi of 36 hashes. A weed is laid
-  downstream and wavers; seagrass sways back and forth with every wave (`tide_clock`). `roots` keeps every
-  patch's place a kind on the CPU, since a headless run keeps no MultiMesh data for a probe to
-  read.
-- **Blue grass spreads out from the Tower over the sand** (`BranchingGrowth`,
-  `world/terrain/branching_growth.gd`): the fiction's Good, brought into the land by the Tower,
-  the only grass on this island and a blue no other grass shares. At load it grows nine channels
-  out from the Tower's foot, 35 to 70 m long, each wandering, forking and forking again as
-  lightning does on the sea, and all curling the same way round the Tower as they go (`curl`,
-  radians a metre), so the figure half encircles it. It paints them into **a mask of its own**
-  over the window they cover, on the ground map's grid, never over rock, and the sand has drifted
-  over them: a slow noise breaks the mask into lengths with bare sand between (`DRIFT_COVER`) and
-  a finer one thins it, so the grass reads as streaks half buried rather than continuous veins.
-  It hands the mask to the `GrassField`, which grows only there, on top of the sand; the ground
-  map is never touched, so no soil shows under it. It is seeded. **`BranchPattern`**
-  (`world/terrain/branch_pattern.gd`) is the shape itself, a Lichtenberg figure laid out as
-  straight pieces (curling by `curl`) and painted into a field of the map as life, full down each
-  channel's middle, fading toward its tips, with a thin halo.
-- **The grass feels whoever walks through it** (`GrassBend`, `world/terrain/grass_bend.gd`,
-  `assets/shaders/grass_bend.glsl`): a `ScrollingField` 32 m across following the leader (or a
-  fight's middle), where every body's feet, knees and hips push the grass round them straight
-  away and it springs back over about a second (`SPRING`). The grass reads it through the
-  `bend_map` and `bend_area` globals and bows over and down as it is pushed.
-- **Rock meshes stand on the ground** (`Outcrops`, `world/terrain/outcrops.gd`, laid out by an
-  `OutcropLayout`, `world/terrain/outcrops.tres`: a spot, a turn and a kind each, and a radius, a
-  height, whether it is pale and how far it sinks). The generator lays about 140 of them: the
-  desert's formations, each on a low mound of fallen rock the heightmap keeps (the heightmap's own
-  formations are gone), the mountains' crags on their steep faces (every `CRAG_STEP` 18 m where
-  the slope passes `CRAG_STEEP`, kept `CRAG_CLEAR` off the trails), limestone faces along the
-  rocky sides of the coast (every `SEA_CLIFF_STEP` 16 m, as tall as the drop), and rocks at their
-  feet. Each is one of seven CC0 rock scans (`assets/models/nature/scans/`), sized
-  to what is asked (stretched at most `STRETCH_MOST`, 2 ×) and sunk to the lowest ground under its
-  foot (`FOOT_SAMPLES` round its rim) so no edge floats. It stands as a `StaticBody3D` with a
-  collision of the closed convex hull of its mesh on the World layer, in the group `stone` (a
-  scan is an open shell, and its own surface as collision let walkers in through the open side;
-  the probe checks every rock is solid inside), so walkers go round it, the
-  camera's arm comes in front of it rather than look through it, and a fight staged over one hides it like any prop; it is drawn
-  however far, so the land's silhouettes read to the horizon, the scan's own LODs (four to eight
-  levels each, from the import) thinning it with distance. **It is sealed**: a scan is one face of a rock
-  with no back or bottom, which showed as a half-drawn sheet a walker could seem to step into, so
-  every hole in it (every loop of edges only one triangle uses) is closed by a cap
-  (`PropMesh.caps_of()`, worked out once a mesh, drawn in the kind's stone without the scan's
-  normal map): a smooth-shaded dome rising `CAP_DOME` of the hole's breadth away from the mesh's
-  middle, in rings that follow the rim smoothed (by length along it) the more the nearer the peak,
-  untwisting a rim bent out of its plane and swelling in a few slow lumps that settle toward the
-  peak, so a rock's back reads as a weathered hump rather than a sheet, a fan of facets or a
-  pinched star. It is drawn from both sides, its back faces lit as fronts. **It wears the project's stone**: `Outcrops.stone_paint()`
-  is `assets/shaders/rock.gdshader` over the same `rock.gdshaderinc` the ground's rock uses, laid
-  in the world, with every `rock_` value the ground's material carries copied over, so a crag
-  matches the cliff round it; the scan brings only its normal map, and a mesh without tangents
-  keeps its own normals (a missing tangent turned a boulder black). `pale` lays the Amalfi
-  limestone instead of the violet: a photograph (`assets/textures/limestone/`, Poly Haven's
-  *Marble Cliff 04*, CC0) laid triplanar, desaturated and tinted a warm grey, streaked grey with
-  weathering and greened on its ledges (`rock.gdshaderinc`'s `limestone` group), handed to every
-  stone material by `Outcrops.lay_limestone()`, the ground's too. **It merges into the land**: the rock is lifted (`mesh_lift`)
-  and lit with a softer wrap than the ground, and toward its foot (within `foot_reach`, 1.4 m, of
-  the ground under it) it takes on the ground's own colour — sand, earth or the forest's green by
-  the region — while its sky-facing faces carry a little of it as dust (`dust_share`). A mesh
-  knows the ground under it from global uniforms the terrain publishes (`land_heights`,
-  `land_map`, `land_area`; `dressing.gdshaderinc`'s `land_height()` and `land_laid()`). **A body is placed before it enters the tree**: Jolt keeps one
-  moved after entering at the origin until the next physics step, and on the first frame the
-  followers mustering on the leader found every rock piled under the tower.
-- **Everything else strewn over the land is one system** (`Scatter`, `world/terrain/scatter.gd`),
-  after Horizon Zero Dawn's GPU procedural placement (Guerrilla, GDC 2017): the classical
-  Mediterranean wood of the Amalfi hills — holm oaks, umbrella-crowned stone pines, cypresses and
-  olives over maquis and rosemary, tufts, flowers, mushrooms, roots, fallen wood — and boulders.
-  Each
-  kind is a `ScatterKind` (`world/terrain/scatter_kind.gd`, one file each in
-  `world/terrain/scatter/`, 16 of them; the ferns, the broad-leaved weeds and the dead trees were
-  dropped as not Mediterranean): its models, the regions it grows in, the life, rock and
-  damp it wants, how steep it tolerates, how far apart (`spacing`), in groves or not, beside
-  another kind (roots at a pine's foot, mushrooms under the holm oaks), its size, tint and sway,
-  and its `reach` and `cell`. **Placement is a rule, not a list**: the land is cut into square
-  cells (64 m for trees, 32 m for the rest), and a cell's instances of a kind are worked out from a
-  seed of the cell and the kind, so the same tree always stands in the same place and nothing of it
-  is saved. Candidates lie on a grid `spacing` apart, each jittered, kept as often as the ground
-  suits the kind (`ScatterPlacer.suits()`), then tilted, sized and sunk. **A cell's instances of
-  one model are one `MultiMesh`**, so what lies out of view is culled whole (128 m cells were
-  tried and culled worse).
-  **It streams like Minecraft's chunks, and nothing is seen appearing.** The rules are a
-  `ScatterPlacer`'s (`world/terrain/scatter_placer.gd`), which reads only what it was handed —
-  the kinds, the rock round every spot, the groves' noise and a `TerrainSnapshot`
-  (`world/terrain/terrain_snapshot.gd`, `Terrain.snapshot()`: the heights, the ground map and the
-  terrain's place, replaced and never changed when any of them changes, since a worker thread may
-  not read a node's position) — so a cell (`ScatterCell`) is worked out on the `WorkerThreadPool`,
-  at most `WORKERS_MOST` (4) at once, once the leader comes within the kind's reach and `LEAD`
-  (16 m) more; the main thread only hands finished rows to the MultiMeshes, nearest first within
-  `BUDGET_MSEC` (2 ms) a frame. A cell is drawn only once it comes within the kind's reach and a
-  planning step (`RESELECT`, 4 m) of the leader (`_update_visibility()`), so the cells laid ahead
-  lie hidden and cost nothing to draw, and every kind dithers away over the last fifth of its
-  reach round the leader (`FADE_SHARE`; `shown_reach` about the `shown_centre` global,
-  dressing.gdshaderinc), so its instances fade in as the party nears them instead of a whole cell
-  appearing at once. A cell laid late, running or sliding, fades in over `APPEAR_SECONDS` (0.5 s,
-  the per-instance `shown_share`). A cell `LINGER` (32 m) past where it is laid is let go. When
-  the world loads, or a probe asks (`follow()`), everything waiting is laid at once, as one group
-  task over every thread. Walking the forest at a run costs the same frame time as before (28.5
-  ms median at High, 1600 × 900, on the M4, against 28.0 and 29.0).
-  **Solids**: a trunk or a boulder stands as a `CylinderShape3D` (a boulder on the World layer, a
-  trunk on Barriers, which the camera's arm passes) only within
-  `SOLID_REACH` (36 m) of the leader, from a pool of at most `SOLIDS_MOST`, chosen again once the
-  leader has walked `SOLID_STEP` (2 m), so walkers bump into trees without a forest of bodies.
-  **Shadows**: every caster is drawn again into each of the moon's cascades, and the trees' cut-out
-  leaves drawn there cost more than all the rest of the forest (15 ms), so a tree casts with a
-  stand-in — a blob of its crown (`CROWN_SHARE`) on a post of its trunk, cut into dapples by a
-  noise laid in the world (`assets/shaders/shadow_proxy.gdshader`) — and a lesser kind casts only
-  near the leader (`shadow_reach`). Trees draw at `TREE_DETAIL` (0.45) of the usual mesh detail,
-  their kit LODs doing the rest. Headless runs keep no MultiMesh data, so every cell keeps its own
-  record for the probes (`spots_of()`, `placed()`).
-  **Every tree of the map is seen from afar** (`DistantTrees`, `world/terrain/distant_trees.gd`,
-  the Scatter's `distant`), the way Elden Ring keeps its far forests: the kinds that are trees
-  (`_is_tree()`: crowned and casting with a stand-in — pine, cypress, holm oak, olive, 6,177 trees
-  today) are laid over the whole map by the same placer and seeds, so each stands just where its
-  near self does, on the worker threads once the Scatter is ready (one group task, never holding
-  the frame; `finish()` for a probe), and drawn as a plain stand-in (`_distant_of()`: an
-  ellipsoid of `DISTANT_CROWN_SHARE` of its crown's box on a post, 72 triangles, crown and post told
-  apart by the vertex colour, `assets/shaders/distant_tree.gdshader`) in one MultiMesh a 256 m
-  chunk and a model, about 140 draws for the map. Each dithers in over the band its near self
-  dithers out over round the leader, on the other half of the same pattern, and folds to nothing
-  inside it; it casts no shadow and stays out of the bounced light.
-- **Foliage and dressing shaders.** Everything the Scatter strews that grows is drawn by
-  `assets/shaders/foliage.gdshader` — a leaf cut out and tinted with its kind's colour (the kit's
-  autumn texture colours are ignored), bark half washed out, petals as they are, the whole plant
-  bent by the one wind by how high each vertex stands and its leaves fluttering on top — and every
-  rock mesh by `rock.gdshader`. Both include `assets/shaders/dressing.gdshaderinc`, which reads
-  global uniforms the world sets every frame (`Overworld._open_sight()`, `_mark_stage()`): **the
-  circle round the party** (sight.gdshaderinc), for the trees alone (above); and **the stage**, where whatever stands on a fight's stage folds to its origin
-  for as long as the fight lasts, so no tree grows through a lineup and nothing is hidden or freed.
-- **No blown sand.** The plumes off the crests, the veils over the flat, the dust devils
-  (the sand wind), the streamers and hopping grains the sand shader drew in the gusts, and the dust
-  motes round the party were all built and then taken out at Roberto's word ("super weird"); the
-  sand shows the wind only in its creeping ripples. **The sand gives way on a slip face**
-  (`SandMarks._slide()`): a foot
-  coming down on the desert's sand steeper than `SLIDE_FROM` (0.4) leaves a streak running
-  downhill from its print and a trickle of grains, after Uncharted 3's sand; `slides` counts them
-  for the probes.
-- **Waves crash on whoever stands in them** (`Surf`, `world/terrain/surf.gd`). The sea runs its
-  own clock (`WaterBody.tide`, handed to every shader as the `tide_clock` global) and the water
-  and the sand draw their waves by it, so a script can know exactly when a crest reaches a spot:
-  `WaterBody.wave_at()` works out the same wave the shader draws, from the same shore field and
-  the same noise (`ShaderNoise`, `world/terrain/shader_noise.gd`, the shaders' sine-free hash
-  ported to GDScript). When a crest reaches a body standing 5 cm to 1.6 m deep, spray is thrown
-  up round it (`Spray`), a ring and its foam are pushed out, and a splash is heard, as hard as the
-  wave has broken there (`crashed` says so, for the probes). **And on rock**: the sea finds every
-  spot where the ground rises out of it steeper than 0.6 (`WaterBody.steep_waterline()`, off the
-  shore field), and the waves crash there too, higher, within 60 m of the camera: along the
-  rocky coast, and at a cliff the terrain probe cuts into a beach to check it. **And along the
-  shore**: a spot every `SHORE_STEP` (8 m) of the whole waterline, bucketed by 32 m, and each wave
-  is heard where it breaks as it reaches the beach nearest the camera within `SHORE_HEARD` (36 m),
-  from three voices of the shore's own playing one of four recordings of a wave breaking — so the
-  sea is heard from the breakers the eye sees rather than from rock somewhere off along the coast.
-- **The wind** is three global shader uniforms (`wind_heading`, `wind_speed`, `wind_gusts`, in
-  `project.godot`'s shader globals, read through `assets/shaders/wind.gdshaderinc`), so the water
-  and the sand turn together. It blows in gusts: patches tens of metres long carried downwind at its
-  speed, with lulls between them. It shows only in what it moves. On the water, gusts raise a short,
-  uneven chop (three sizes of simplex noise stretched across the wind, `wind_slope()` — value noise
-  shows its square cells and a few summed sine trains weave into a lattice), and the lulls lie
-  like mirrors; the sea adds a long-crested swell. On the sand, the ripples creep slowly downwind.
-- **Bodies leave rings and foam** (`WaterRipples`, `world/terrain/water_ripples.gd`): the wave
-  equation on a 512² grid covering 32 m round the leader (`assets/shaders/ripples.glsl`), rings
-  running at 2 m/s, with a third channel of foam that every press raises, spreads a little and
-  bursts away, and that rings raise too where they crowd so steeply they would break, as two meet. **The water answers the model, not the body's middle**: every `Avatar` in the water
-  presses it with its limbs (`Avatar.limbs()`: the feet, knees, hips and hands on the humanoid
-  skeleton), each as hard as it moves through the water near the surface, a limb coming down into
-  it plunging a ring out, and the hips stirring a low wake once the water is up to them. So a
-  wader's steps and a swimmer's strokes each leave their own rings; the V a pressed point dragged
-  through water leaves is gone. A body with no skeleton (a capsule) presses where its hips would
-  be; a limb that jumped a metre in a frame was set down, not moved, and presses nothing.
-  Anything else can `press()` it — the deep sea's shape stirs it as it circles, a crashing wave
-  pushes a ring out.
-- **Scrolling fields.** The rings, the sand's prints and the grass's bend are each a `ScrollingField`
-  (`world/terrain/scrolling_field.gd`): a picture on the rendering device that follows a node a
-  whole cell at a time, stepped sixty times a second by a compute shader on the render thread from
-  the stamps gathered that step, and handed to the materials through a pair of global shader
-  uniforms (a `Texture2DRD` and the square's place on the map). A headless run has no rendering
-  device, so the fields never change and their area stays empty; the stamps are still gathered,
-  which is what the probes check.
-- **Nothing is walled; the water is waded and swum** (`Walker.move()`). The deeper the water over
-  its feet, the slower a walker wades; past chest deep (`SWIM_FROM`, 1.45 m) it swims, floating
-  `FLOAT_DEPTH` under the surface at a swimmer's pace (`Avatar.set_swimming()`: a front crawl
-  under way, the body sunk `STROKE_SINK` to lie along the surface, treading water at rest, sunk
-  `TREAD_SINK` to the shoulders; a model without the clips is laid along the water and kicks with
-  the walk), and stands again where the bottom rises. The river is deepest in its middle, head
-  and shoulders deep, and can be waded across anywhere; the oasis's middle is swum. No pack stands
-  in water, so the only fight at sea is the deep sea's own.
-- **Water leaves its bodies wet** (`Walker._soak()`, `Avatar.set_wet()`). Wading wets a body up
-  to `WET_SPLASH` (0.2 m) over the waterline, swimming wets all of it (`WET_WHOLE`), and back on
-  land it dries over `DRY_TIME` (45 s). A wet body is darker and glossier below that line: every
-  body's own copy of the rim material carries a wet pass (`characters/wet.tres`,
-  `assets/shaders/wet.gdshader`) with the line and how wet it still is, drawing nothing when dry.
-  (A first try with per-instance uniforms on that second pass drew nothing at all.) **It carries
-  the wet onto the sand**: `SandMarks` presses each print as wet as the foot is and drops small wet
-  spots round a wet body as it goes (`_drip()`, `DRIPS_A_SECOND` at full wet); the marks field
-  holds a second channel for it (R32G32), drying over `DRY_FADE` (25 s) where a dent fills over 12,
-  and the sand reads it (`marks_wet()`) as damp, darker and glossier. A fight's units are fresh
-  bodies and start dry.
-- **What stops a swimmer is shown, not a wall** (`DeepSeaGuard`, `world/deep_sea_guard.gd`, the
-  fiction's Leviathan). While the leader swims over sea deeper than 17 m — well out past the
-  drop-off, most of the way down the deep slope — a vast shadow circles
-  them, nearer and plainer to see, stirring the water; turning back lets it sink away, twice as
-  fast as it came. After four seconds out there it strikes: the fight is staged where they are, on
-  the water itself, which a floor on the Ground layer holds up for as long as it lasts, against a
-  placeholder Nightmare built to be all but unbeatable (`world/library/leviathan.tres`). A loss
-  sends the party home as any loss does; winning brings them round in the shallows
-  toward the middle of the land, and it comes again whenever they swim back out.
-- **What it costs**, measured at 1080p with vsync off: the clear, reflecting water about 1.4 ms a
-  frame wherever a large pool fills the view (a fixed cost of the transparent pass and its screen
-  read, measured part by part: the reflection trace, the caustics and the blur each cost nothing
-  that shows), the sand's prints and ripple creep under a millisecond everywhere. Long frames of
-  25–40 ms appear with vsync off, but the previous commit shows the same on this machine: they are
-  its frame pacing, not the water.
-- **What each region costs**, with the low, turnable camera (a 1600 × 900 window, the 3D at
-  1080 lines, vsync off and ambient occlusion off, its new default; measured on a windowed run,
-  standing): the desert 12.2–12.7 ms a frame, the mountain trails 13.1, the coast 13.8, a grassy
-  basin 15.0, the mountains' meadows toward the forest 18.8, and **the forest 23.7–24.7 ms**, the
-  open problem (it was 26–29 before the blown sand, the motes and a second grass field went). The same measure gave the last commit (the high camera, occlusion on) 17.5 ms in the
-  desert and 30.6 in the forest. In the forest the grass costs about 6 ms, the holm oaks 3, the
-  olives 2, the maquis 1.3 and the roots 1.6; everything else under half a millisecond.
-  **Ambient occlusion alone cost about 6 ms everywhere**, which is why it is off by default.
-  **The ground's detail is cut where a pixel cannot show it** (`sand.gdshader`): the ripples, the
-  grain, the specks, the blown sand, the glints and the rock's triplanar detail are each worked
-  out only where the pixel's footprint is fine enough for them (`rock_far_from`), since the low
-  camera fills the top of the screen with far ground. The next steps for the forest, in order of
-  what they would give: impostors (a tree past 40 m drawn as a card baked from its model), and
-  Roberto's own trees, built to a vertex budget (ROADMAP).
+**Battle terrain.** `BattleSite` reads the live surface and waters. Encounter formation uses
+its height, unevenness and slope queries; fights retain that relief rather than flattening it.
+Terrain collision stays off the World layer so it does not count as an arena blocker. Props
+remain authored markers stood on the actual map. Mountains, trees and routes can be replaced
+with authored meshes without replacing these shared readers.
 
-**Physics runs on Jolt** (`physics/3d/physics_engine`), switched from Godot's own engine when the
-world grew: 40% less physics time a tick, measured, with the heightfield and the shore walls, and
-the whole suite passing unchanged.
-
-**The Ground layer.** The terrain is kept off the World layer on purpose: the arena's blocker
-query would find the dunes themselves. Walkers mask World, Ground and Barriers; the camera's arm
-World and Ground; the stage search World, Barriers and Roamers.
-
-**Props are markers.** The world sets every child of `Actors` — packs (and each of their figures),
-relics, the tower,
-its gate, the home marker — down on the ground under its authored x and z (`Overworld._stand()`),
-and a saved `world_position` comes back on whatever stands there — the Tower's steps, base or
-floor, or else the ground (`Overworld._standing_at()`, moved out of the Tower's wall or columns by
-`Tower.clear_of_stone()` should an old save lie in them) — so the save format did not change.
-Nothing in `overworld.tscn` has to know a height.
-
-**It runs in the editor.** `Terrain` and `WaterBody` are `@tool`s, so the relief and the water show under
-the props while they are placed, the patches following the editor's own camera. Their pieces are
-internal children, never saved into the scene, and the terrain rebuilds when the heightmap is
-reimported.
-
-**Battlefields follow the ground.** Nothing is levelled for a fight, and nothing about the world
-changes while one stands. The world stands the stage at the mean height of the ground under its
-footprint, where the pack was touched and at a bearing it chose to be dry and gentle (§15), and
-then everything on the stage finds the ground under itself through `GroundRay`: a unit walking to
-its seat keeps its feet on the ground under its path (`EntityView.stand_at()` steps along it every
-frame, so the walk-on crosses a dune rather than cutting through it), its ring tilts to lie on the
-slope, and the battle camera never sits less than a metre over the ground or over any water under
-it (a shoulder shot on a dune can put its seat inside the rise behind, or out over a pool). The ground means nothing to the rules.
-
-**The ground is never seen through.** A dune or a mesa that would hide the party brings the
-camera's arm in front of it (§15); the sand shader cuts nothing round them.
-
-**Flat, for a battle alone.** With no heightmap the terrain is one sheet of the same sand to the
-horizon (`FLAT_REACH`, 40 km across, past what the camera draws) over a `WorldBoundaryShape3D`; that is what `battle.tscn` stands on when it runs alone.
+**Verification.** `tests/terrain_bake_test.py` checks transforms, precision, preservation,
+continuity, source colours, coastline grading, sparse erosion growth and invalid inputs. The
+`terrain` probe exercises the imported surface directly; `landscape` exercises the playable
+Tower, sea, reflected sky, shore field, shadows, map, grass and biome-specific tree coverage.
+The `world` and `tower` probes exercise traversal and encounters on this same composition.
+`tests/look.sh` captures the actual world at supplied coordinates; no preview scene is needed.
 
 ---
 
@@ -2648,28 +2061,35 @@ resident facing them, and opens the `Conversation` with the leader and that Char
 **Indoors.** The world knows the party is inside while the leader stands within the walls
 (`Tower.holds()`), checked every physics step. Crossing the threshold either way
 (`Overworld._cross_threshold()`) re-forms the party in place — **nobody riding indoors**, the
-mounts left outside, and everything else the party's Traits bring (shapes, beasts, creatures)
+spectral mounts dismissed, and everything else the party's Traits bring (shapes, beasts, creatures)
 with them in and out alike — plays the Tower's music and bed indoors
 and the region's outside, names the place "The Tower" in a save (`place()`) and **autosaves**, as
 crossing into another area does. The party rides the lift with the leader (above).
 
-**The mounts wait at the door** (`MountStable`, `world/tower/mount_stable.gd`, the Tower's
-`%Stable`; Roberto, October 2026). A rider coming up to the Tower **climbs down at the foot of
-its stepped base** (within `ALIGHT_REACH`, 30.5 m of its middle, wherever they reach it; at first it
-was the doorway, which he found too close), or found riding on it or inside (`Walker.alight()`,
-`Avatar.alight()`: over `ALIGHT_TIME`, the body lowered from the saddle as the mount steps out
-from under it to its side, the rider held still meanwhile), and the mount walks off to **a
-hitching spot** of its own on a ring `HITCH_REACH` (33.5 m) out on the sand, to either side of
-the nearest door by turns, 12° off it and 6° apart, so the way in stays clear. A rider who comes
-out again, once clear of the base (`CLEAR_OF_BASE`), has **their mount brought**: it trots round the outside of the tower along that
-ring (never through the building) and up beside them, and they **climb on** (`Walker.board()`,
-`Avatar.board()`: the mount comes in under them as they rise into the saddle). A rider the stable
-holds no mount for — the party starting inside, or a journey loaded there — has it come from a
-hitching spot by the door they come out of. Only those who left a mount at the Tower or never had
-it out are brought one: whoever got down outside by choice walks on. The probe walks it: out, back in
-and out of the east door. The `WorldCamera`'s arm stops at the walls like at any other
-stone, so it never looks through them; prints and puffs are never left on built floors
-(`SandMarks`, which casts for stone under a foot).
+**Spectral travel mounts.** `PartyRiding` (`world/party_riding.gd`) owns one state and
+transition clock for the actual party: afoot, mounting, mounted, dismounting. H or Sony Square
+summons a translucent, softly emissive horse for every member, independent of combat Traits;
+the same input dismisses them. `Avatar.board()` / `alight()` reuse the existing seated entry
+and exit clips and saddle positioning, timed to 1.5 s up and 1.25 s down. Horses fade in during
+entry and out during exit, then are freed. No physical stable or hitched mounts remain.
+
+`Walker.travel_mode` suppresses automatic combat-Trait mounts in the overworld; battles keep
+their own Mounted rules. Travel horses give every member a 2.25× gait multiplier, with normal
+running, terrain and water modifiers applied afterward. Mounted formation spacing grows by
+half; indoor follower targets search toward and past the leader to stay out of walls. The
+existing horse steering, jump, reins, hoofprints and swimming intact. The
+feature key F retains shape changing; Square is reserved for travel mounts in the overworld
+and keeps its existing menu uses when a menu holds the player.
+
+Transitions hold the leader with `PlayerBody.Hold.MOUNT` and pause followers; completing one
+releases only that hold. Repeated/held input cannot overlap transitions, and menus, battles,
+sliding, swimming and airborne states reject new summons. Entering the Tower's base radius
+automatically dismisses the whole party; summons are blocked until everyone is clear. Leaving
+again stays on foot until the player summons. `SaveData.world_riding` preserves the choice in
+new saves, defaults false in older ones and restores only outside the base. Re-forming the
+party after battle or changing membership synchronizes the same choice. The `riding` probe
+checks the actual H/Square events, animation clips, fades, holds, speed, movement, hoofprints,
+save compatibility and Tower restriction; `tests/look.sh riding` captures the transitions.
 
 **One writer of the prompt.** The Tower says what interact would do where the leader stands
 (`cue()`: a station, "Ride the lift", "Call the lift", or a resident's talk) and does it
@@ -3329,28 +2749,10 @@ the code and the data is the source language, and no translation ships yet. The 
   (he asked for a plain fade to black), surfaces of the interface (soft gradients over surfaces
   were refused), and the spells' placeholders (their looks are his to draw; the include is
   there when he wants smoke in them).
-- **`assets/shaders/sand.gdshader`** is every ground in the game (§15a), with its look authored in
-  `world/terrain/sand.tres`, every value a placeholder: a near-white tone swinging slightly over
-  40 m; **wind ripples** (0.36 m, skewed like real ones, their heading wandering, gathered in patches
-  and calmed on steep faces and wet sand) over a broad 2.8 m swell, all as normal detail; a
-  **grain** in three sizes, from a pixel's worth up to a hand's breadth, in both the facing and the
-  tone, so the sand reads granular rather than combed; **rock** wherever the slope passes about 48°
-  or the ground map says so, with a crisp, broken edge where it gives way to sand; **soil** as
-  the ground map's life says: dark, violet, clumpy earth where it is lush, dry violet-grey dirt
-  strewn with gravel where it is less so, the dirt's edge ragged where the sand swallows it; a
-  few **glinting grains** that catch the moon up close; ripples that creep downwind (§15a);
-  **salt** on the dry lakes, white plates split by darker ridges (`salt_crust()`, warped cells,
-  patchy); outside the desert plain earth, a green floor and paths (the `regions` group); and
-  **prints**. Every
-  detail fades by the size of a pixel, so none of it shimmers at the Hades distance. The slow fields
-  (tone, patches, the wind's wander) are worked out once a vertex on the terrain, which is what
-  keeps the sand at about 1.5 ms over a plain material at 1080p (measured). It writes its own
-  `light()` — soft wrapped diffuse and a faint sheen — because only `light()` knows whether a spot
-  is in shadow, and glints must not shine there. Its vertices carry the ground's true facing,
-  though the shading never uses it: the shadows' bias pushes along it, and with every vertex
-  facing up a cliff shadowed itself in dark blotches.
-- **The rock** is one stone wherever it shows — the ground's rock, the rock meshes and the
-  boulders — from `assets/shaders/rock.gdshaderinc`: dark, violet-grey stone in patches of a
+- **`assets/shaders/ground.gdshader`** draws the imported Gaea surface (§15a), with its
+  material in `world/terrain/surface.tres`. Heightmap normals, lighting, footprints, wetness
+  and swash remain; the old procedural sand/rock/soil/ripple recolouring has been removed.
+- **The rock** is a reusable material for mesh boulders and enemy disguises — from `assets/shaders/rock.gdshaderinc`: dark, violet-grey stone in patches of a
   redder and a paler one (and in the forest a pale limestone, `pale_colour()`, the `rock_pale_`
   values; the ground's rock turns pale with the region, a mesh by its `pale` uniform), laid on all three planes blended by the facing (triplanar), so a cliff never streaks.
   It is split into **blocks** by joints running up and down on a sheer face, as rock cracks into
@@ -3447,9 +2849,8 @@ the code and the data is the source language, and no translation ships yet. The 
   what stands on it and the surface coming from the cell toward the moon, lowered by the moon's
   rise over the distance), and writes how much moonlight reaches the ground, a cell every 2 m
   for the Gaea map, softened over `PENUMBRA` (1.5 m), into
-  `world/terrain/gaea/baked/moon_shade.png` (2305 × 5121). What
-  stands on the ground is the terrain itself, every rock formation of the Outcrops' layout (a
-  cylinder of most of its radius up to its top) and the Tower (its wall up to its parapet);
+  `world/terrain/maps/moon_shade.png` (2305 × 5121). What
+  stands on the ground in this bake is the terrain itself and the Tower (its wall up to its parapet);
   `world/terrain/bake_moon_shade.tscn` runs it, a scene rather than a bare script so the world's
   own scripts compile against the game's autoloads. Run it after the Gaea bake. The Terrain
   hands it to every shader (`moon_shade`,
@@ -3462,7 +2863,7 @@ the code and the data is the source language, and no translation ships yet. The 
   patches (to `Terrain.CAST_LEVEL`, everything within the shadows' reach) are drawn into the
   moon's shadow maps; the rest are the far patches (a MultiMesh of their own that casts no
   shadow), shaded by the bake alone. The Tower's shadow now
-  lies 200 m across the desert and every formation's falls far off; at High on the M4 the frame
+  lies 200 m across the desert; at High on the M4 the frame
   time measured the same either way (about 26 ms), since the shadow maps reach only 60 m. Plants
   keep their engine lighting and so take no baked shade: a tree in a far valley's shadow stays
   moonlit.
@@ -3588,7 +2989,8 @@ the code and the data is the source language, and no translation ships yet. The 
 | --- | --- | --- | --- |
 | `move_up/down/left/right` | W A S D, arrows | Left stick, D-pad | Walking; in battle, left and right turn the menu's page and up and down look along it; once an action is held, left and right walk the aim and down lets it go |
 | `interact` | E | Y (Triangle) | Doors, stations, residents, NPCs, lingering companions, dialogue — moved to Triangle for the jump, as Elden Ring has it |
-| `feature` | F | X (Square) | What the leader's Traits give them in the world: a rider gets down from their mount or back up, one with a shape changes into it or back (`PlayerBody.change_way()`); nothing for anyone else |
+| `mount` | H | X (Square) | Summon or dismiss spectral horses for the entire overworld party |
+| `feature` | F | — in the overworld | Change the leader's shape when their Traits permit it (`PlayerBody.change_way()`) |
 | `jump` | Space | A (Cross) | Jump; the party jumps a beat after |
 | `dash` | Shift | B (Circle) | A tap dashes (in mid-air too; down a slope, but not down stairs, it drops into a slide); held, it runs half again as fast, and keeps a slide going — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button outside a fight |
@@ -3645,7 +3047,7 @@ Every number here exists to be overwritten.
 
 | Value | Placeholder |
 | --- | --- |
-| Bodies | Mounted: the mount half the rider's Life, the charge half again and a point of poise; in the world a quarter faster and a quarter higher, coming round at 2 rad/s, gathering pace at 12 m/s² and giving it up at 16 (a follower's mount 2.5 times as readily). Beast: the bite 2 + a quarter of Dexterity, the prey a quarter less to anyone else; it stands 0.75 m behind and 1.25 m aside in a fight, pounces in 0.3 s each way, and keeps 1.25 m aside and 0.5 m behind in the world. Summon: half its owner's Life and attributes, their dependable Action; a brood three at a third each; a titan double. Shift: Guard half again, Strength driving Strikes, a quarter faster in the world; Second Skin a fifth of Life. Image: two decoys at most, a burst of 2 stacks. The horse 2.8 m long, the lion 1.8, the stag 2.25 tall |
+| Bodies | Mounted: the mount half the rider's Life, the charge half again and a point of poise; spectral travel horses 2.25× faster in the world and a quarter higher, coming round at 2 rad/s, gathering pace at 12 m/s² and giving it up at 16 (a follower's mount 2.5 times as readily). Beast: the bite 2 + a quarter of Dexterity, the prey a quarter less to anyone else; it stands 0.75 m behind and 1.25 m aside in a fight, pounces in 0.3 s each way, and keeps 1.25 m aside and 0.5 m behind in the world. Summon: half its owner's Life and attributes, their dependable Action; a brood three at a third each; a titan double. Shift: Guard half again, Strength driving Strikes, a quarter faster in the world; Second Skin a fifth of Life. Image: two decoys at most, a burst of 2 stacks. The horse 2.8 m long, the lion 1.8, the stag 2.25 tall |
 | Costs | SOURCE.md's where an Identity's Action gives one: every Identity one Action at 0 Power and the rest at 1 to 3; an item and Defend free; an empowered form as much Essence as the Action's Power, 1 at least |
 | Damage | Identity Actions mostly 3 to 6 + the driving attribute × 1 (`harm`, `might`), the AoE ones lower; the default empowered form × 1.5 and a stack of an affinity; every number mine where SOURCE.md gives none, in the Identity files (`actions/library/characters/`) |
 | Criticals | `5%` unless an action says more, `× 1.5`; Precision +10%; Backstab certain on a target not looking |
@@ -3681,7 +3083,6 @@ Every number here exists to be overwritten.
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; depth fog from 60 m to 4 km, 0.6 at most, the cameras drawing 16 km and the sea 20 km out; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; twin crescent moons 0.03 rad round, 0.085 rad apart, each less a disc 0.9 of its size shifted 0.3 of it, lit at 6 with nothing behind them, a 0.11 rad halo at 0.1; the night deep (0.075, 0.035, 0.115) to a rim of (0.12, 0.06, 0.17) under a first wash at 0.2, watercolour washes of deep blue, violet and rose with pale blooms over it (the band 0.4 wide at 0.5, a warm core); SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
 | The pause muffle | A low-pass to 520 Hz, −5 dB and a 16% echo on the music and the ambience, eased over 0.35 s |
-| The placeholder continent | 6657 × 4289 samples at 0.5 m, down to −30 m, north up; every slope on land at most 0.8 (39°), the land beside a trail's bed raised to it first and the water settled after. **Coast**: one smooth union (140 m) of three regions, wandering ±22 m with ±12 m bays and 34 m coves, the sea at −11 m; outside the desert a rocky side save in the coves (where the cove noise is under about −0.2) and within 60–130 m of a river's mouth, capped to the slope, limestone faces every 28 m along it where it falls steeper than 0.55; a beach of a 14 m low beach rising 0.6 m and a high beach no steeper than 0.1, at most 240 m inland; a shelf 3 to 38 m wide easing down to 0.9 m deep, a 12 to 40 m drop-off to 8 m, the seabed 19 m under the sea 45 m further. **Desert**: an ellipse 780 × 640 m round (120, 0); a flat plaza 40 m round the tower easing into the dunes over 60 m; sharp-crested dunes 80 m apart (a 48 m cross-set at 0.35), ±1 m near the tower rising to ±4 m, half again toward the east; five fields of big dunes to 32 m, 200 m apart, and three flats of crescent dunes to 9 m, every dune easing out between 80 and 280 m from the shore; four dry lakes at −0.5 m crusted with salt; seven pools; a river 12 m wide from a spring to the south coast; six clusters of rock meshes, mains 18–33 m in radius and 15–27 m tall, each on a mound of fallen rock. **Mountains**: an ellipse 380 × 330 m round (−950, 0); foothills 24 m rising to massifs of up to 200 m held to about 75; valleys along three trails and their connectors, floors 22 m wide graded at most 0.08 and never above the land, a 3.6 m path down the middle and grass on the floor (life 0.66, earth 0.46, path 0.3), opening into seven basins 60–68 m across (two holding tarns); the walls ramping over 26 m to at most 7 m above the floor, then no steeper than 0.55; crags every 40 m on faces steeper than 0.6, kept 36 m off the paths. **Forest**: an ellipse 430 × 560 m round (−1420, 0); hills to 16 m on a 10 m base, life 0.78; two rivers 10–12 m wide. **Volcano**: an ellipse 360 × 300 m round (−880, 620) blended over 80 m, a cone to 170 m (shape 1.3, held to about 115), gullies ±4.5 m, a crater 70 m round and 28 m deep; lakes 48 m round in the crater and 26 and 22 m on benches at its foot, 1 m under their rims; three flows 8 m wide (3 m at a vent, over 20 m), 1.5 m under the land, eased over 6 steps, levees 1.5 m over 2 m falling back over 3 m; a rocky coast all round; the lava map 1024 m square at 1 m, glow over 30 m, a light every 24 m. **Rivers**: water 1.2 m under the lowest land near the course (0.5 m in the desert), never rising downstream, smoothed 8 times, then settled under every bank within 11.5 m; 1.25 m deep, 0.5 m at the mouth, banks 0.45 m over the water; an outfall easing over 60 m into the sea; a course point every step where the water falls 0.25 m, each at the lowest water up to the next. **Regions** warped 80 m, blended over 35 m |
 | The sea | Level −11 m; waves 0.4 m tall offshore every 7 s, breaking past 0.78 of the depth, their timing wandering along the shore over about 50 m; run-up 0.12 m |
 | The water's look | Clear, dimming 0.3 / 0.14 / 0.09 a metre (red, green, blue) along the moonlight's path down (0.6 of the depth) and the eye's back up; reflects at least 60% of what the trace finds; the sky at 0.6, its stars at 1.2 out to 90 m and fading by 320 m; caustics at 0.12 down to 1.5 m; foam blotches from 30 cm across down to a few centimetres, bubbles 12 cm; foam dragged 1.6 m up and back; a cross-train of waves at 0.45 rad, 1.31 × as often and half as high; the sand glistens for 1.5 s after a wave drains, stays soaked over about 9 s and keeps a line of foam over about 3.5 s |
 | The surf | A crash on anyone 5 cm to 1.6 m deep as a crest arrives: up to 64 drops at up to 3.2 m/s, a 0.7 m ring; heard from a quarter force; on rock rising steeper than 0.6, 1.4 times higher; along the shore a spot every 8 m within 36 m of the camera, three voices, at 0.7 of the force |
@@ -4149,28 +3550,26 @@ items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring
 world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
              camera_framing.gd  framing.tres (every exploration camera's framing)
              world_camera.gd  walker.gd
-             player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd
+             player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd
              companion.gd (a Hunter's animal, beside its keeper)
              enemy_group.gd/.tscn  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
              deep_sea_guard.gd/.tscn (the Leviathan's lurking shape and strike)
              night_calls.gd (the owls round the party)
              wildlife/    wildlife.gd  critter.gd  flock.gd  school.gd  frog.gd
-             terrain/     terrain.gd/.tscn  sand.tres  water_body.gd  sea.tscn  pool.tscn
-                          river.gd/.tscn  river.tres  river_north.tres  river_west.tres
-                          (the courses)  water.tres
+             terrain/     terrain.gd/.tscn  surface.tres  water_body.gd  sea.tscn
+                          river.gd  water.tres (reusable water support)
+                          authoring/  bake.py  layout.json  requirements.txt  README.md
+                                      source/ (archived Gaea exports and graph)
+                          maps/  height.exr  colour.png  ground.png  terrain.tscn
+                                 map.png  build.json  desert.png  moon_shade.png
                           scrolling_field.gd  water_ripples.gd  sand_marks.gd/.tscn
                           surf.gd/.tscn  shader_noise.gd  vegetation.gd  grass_bend.gd
-                          flora.gd  flora/ (grass, woods_grass, tower_grass, river_weed,
+                          flora.gd  flora/ (grass, woods_grass, dry_grass, tower_grass,
                           seagrass .tres)
-                          ground_brush.gd (the painter's brush)
-                          grass_field.gd  branch_pattern.gd  branching_growth.gd
-                          outcrops.gd  outcrop_layout.gd  outcrops.tres (the rock meshes)
-                          scatter.gd  scatter_kind.gd  scatter_placer.gd  scatter_cell.gd
-                          terrain_snapshot.gd  prop_mesh.gd
-                          scatter/ (the 16 kinds strewn over the land, .tres)
-                          ground.png (the ground map)
-                          height.exr (the placeholder continent)
-                          placeholder_world.gd (the script that writes it)
+                          ground_brush.gd  grass_field.gd  branch_pattern.gd  branching_growth.gd
+                          rock_material.gd  scatter.gd  scatter_kind.gd  scatter_placer.gd
+                          scatter_cell.gd  distant_props.gd  terrain_snapshot.gd  prop_mesh.gd
+                          scatter/ (tree and ground-prop resources)
              library/     wisps  husks  wraiths  warband  golems  leviathan (.tres, the
                           encounters)
              tower/       tower.gd/.tscn  tower_building.gd  tower_lift.gd
@@ -4223,8 +3622,6 @@ assets/      fonts/       Spectral (Regular, SemiBold, Italic)  Zilla Slab (Bold
                           portraits/    the companions who have art, player_male
                                         player_female (_portrait.png)
                           placeholder/  face_ally.png  face_husk.png  face_wraith.png
-                                        world_map.png (the aerial sheet, painted by
-                                        placeholder_world.gd)
 documents/   SOURCE.md (the design, Roberto's)  ARCHITECTURE.md  ROADMAP.md
              TERRAIN.md (the heightmap guide)  .gdignore (kept out of the game's resources)
              references/  Class Cards (PT BR).pdf and books on game architecture

@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://world/terrain/terrain.gd" id="1_terrain"]
-[ext_resource type="ShaderMaterial" path="res://world/terrain/sand.tres" id="2_sand"]
+[ext_resource type="ShaderMaterial" path="res://world/terrain/surface.tres" id="2_surface"]
 
 [node name="Terrain" type="Node3D"]
 physics_interpolation_mode = 2
 script = ExtResource("1_terrain")
-paint = ExtResource("2_sand")
+paint = ExtResource("2_surface")

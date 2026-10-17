@@ -30,18 +30,18 @@ func _ready() -> void:
 			and world.player.global_position.distance_to(world.tower.arrival().origin) < 1.0,
 			"a fresh run still starts safely inside the Tower")
 	_expect(terrain.colour_map != null and terrain.colour_map.resource_path.ends_with(
-			"gaea/baked/colour.png"), "the playable ground uses the imported Gaea colours")
-	_expect(world.inland.get_child_count() == 0 and world.waters().size() == 1
+			"maps/colour.png"), "the playable ground uses the imported Gaea colours")
+	_expect(world.waters().size() == 1
 			and get_tree().get_nodes_in_group(WaterBody.RIVERS).is_empty(),
 			"the sea is the only water body; no lakes or rivers remain")
-	_expect(world.lava.layout == null and world.lava.image() == null
-			and (world.get_node("Outcrops") as Outcrops).standing.is_empty(),
-			"old volcanic overlays and rock formations do not overwrite the new terrain")
+	_expect(not world.has_node("LavaField") and not world.has_node("Outcrops"),
+			"obsolete volcanic and rock formation nodes are removed")
 	_check_sea(world)
 	_check_shadows(world)
 	_check_map(terrain)
 	await _check_green(world, "Hills")
 	await _check_green(world, "Forest")
+	await _check_canyon(world)
 	world.scatter.distant.finish()
 	print("distant trees: %d chunks" % world.scatter.distant.get_child_count())
 	_expect(world.scatter.distant.planted() > 1000,
@@ -81,7 +81,8 @@ func _check_sea(world: Overworld) -> void:
 func _check_shadows(world: Overworld) -> void:
 	var terrain: Terrain = world.terrain
 	var area: Vector4 = terrain.moon_shade_area()
-	var image: Image = terrain.moon_shade.get_image()
+	var image: Image = Image.new()
+	image.load_png_from_buffer(FileAccess.get_file_as_bytes(terrain.moon_shade.resource_path))
 	var toward: Vector3 = (world.get_node("Night/Moon") as DirectionalLight3D).global_basis.z
 	var away: Vector2 = -Vector2(toward.x, toward.z).normalized()
 	var dark: Vector2i = Vector2i(((away * 96.0 - Vector2(area.x, area.y))
@@ -124,8 +125,32 @@ func _check_green(world: Overworld, landmark: String) -> void:
 		trees += world.scatter.spots_of(kind).size()
 	_expect(meadow.richness_at(at.x, at.z) > 0.8 and meadow.tiles > 0,
 			"%s grows the existing overworld grass" % landmark)
-	_expect(trees > 4 and not world.scatter.solids.is_empty(),
-			"%s has streamed placeholder trees with solid trunks: %d" % [landmark, trees])
+	if landmark == "Forest":
+		_expect(trees > 40 and not world.scatter.solids.is_empty(),
+				"the forest keeps its dense trees and solid trunks: %d" % trees)
+	else:
+		_expect(trees < 5, "the rolling hills stay open: %d trees nearby" % trees)
+	pass
+
+# Checks that the canyon has a rocky floor, a separate golden grass field and few trees.
+func _check_canyon(world: Overworld) -> void:
+	var at: Vector3 = (world.terrain.get_node("Valley") as Marker3D).global_position
+	world.player.global_position = world.terrain.ground_at(at)
+	world.scatter.follow(world.player)
+	await _frames(8)
+	var green: GrassField = world.get_node("Meadow") as GrassField
+	var dry: GrassField = world.get_node("DryGrass") as GrassField
+	var trees: int = 0
+	for kind: String in ["Stone Pine", "Holm Oak", "Olive", "Cypress", "Canyon Pine"]:
+		trees += world.scatter.spots_of(kind).size()
+	_expect(green.richness_at(at.x, at.z) < 0.05 and trees < 8,
+			"the canyon stays rocky instead of forested: %d trees nearby" % trees)
+	_expect(dry.richness_at(-298.0, 2622.0) > 0.5
+			and green.richness_at(-298.0, 2622.0) < 0.05,
+			"exported canyon erosion hollows contain sparse golden grass patches")
+	_expect(dry.grass.tip_tint.r > dry.grass.tip_tint.g
+			and dry.grass.tip_tint.g > dry.grass.tip_tint.b,
+			"the canyon's sparse grass uses golden mountain colours")
 	pass
 
 # Lets deferred scene construction, vegetation and physics settle.

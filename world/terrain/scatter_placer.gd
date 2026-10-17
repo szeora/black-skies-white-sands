@@ -30,10 +30,6 @@ var _groves: FastNoiseLite = FastNoiseLite.new()
 var _near_bytes: PackedByteArray = PackedByteArray()
 var _near_width: int = 0
 var _near_height: int = 0
-var _lava_bytes: PackedByteArray = PackedByteArray()
-var _lava_area: Rect2 = Rect2()
-var _lava_width: int = 0
-var _lava_height: int = 0
 
 # =================================================================================================
 # METHODS
@@ -56,18 +52,6 @@ static func over(every_kind: Array[ScatterKind], model_heights: Array[PackedFloa
 	made._read_near_rock(map)
 	return made
 
-# Keeps every kind off the lava a lava map shows (its red) over an area of the map.
-func keep_off_lava(map: Image, area: Rect2) -> void:
-	if map == null:
-		return
-	var plain: Image = map.duplicate() as Image
-	plain.clear_mipmaps()
-	plain.convert(Image.FORMAT_RGBA8)
-	_lava_bytes = plain.get_data()
-	_lava_area = area
-	_lava_width = plain.get_width()
-	_lava_height = plain.get_height()
-	pass
 
 # The size of the cells a kind is laid in: its own, or for a kind growing beside another, the
 # other's, so it finds the other's instances in the same cell.
@@ -140,8 +124,6 @@ func placements(kind: ScatterKind, index: int, cell: Vector2i) -> PackedFloat32A
 # damp than it bears, rock near enough (or not too near), dry and gentle enough, inside a grove
 # where the kind grows in groves, and never on lava.
 func suits(kind: ScatterKind, spot: Vector2, groves: bool = true) -> float:
-	if _on_lava(spot):
-		return 0.0
 	var laid: Color = land.laid_at(spot.x, spot.y)
 	var blend: float = maxf(kind.region_ease, 0.001)
 	var fit: float = smoothstep(kind.regions.x - blend, kind.regions.x + blend, laid.a) \
@@ -195,20 +177,6 @@ func _rock_near(spot: Vector2) -> float:
 		return 0.0
 	return float(_near_bytes[(pixel.y * _near_width + pixel.x) * 4]) / 255.0
 
-# Whether a spot lies on lava or within a couple of metres of it, by the lava map's red.
-func _on_lava(spot: Vector2) -> bool:
-	if _lava_bytes.is_empty():
-		return false
-	var texel: Vector2i = Vector2i(((spot - _lava_area.position) / _lava_area.size
-			* Vector2(float(_lava_width), float(_lava_height))).floor())
-	if texel.x < 2 or texel.y < 2 or texel.x >= _lava_width - 2 or texel.y >= _lava_height - 2:
-		return false
-	for step: Vector2i in [Vector2i(0, 0), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2),
-			Vector2i(0, -2)]:
-		var at: Vector2i = texel + step
-		if _lava_bytes[(at.y * _lava_width + at.x) * 4] > 12:
-			return true
-	return false
 
 # Weighs one candidate of a kind at a spot, drawing the same numbers whether it is kept or not, and
 # keeps it as often as the ground there suits the kind.

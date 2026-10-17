@@ -11,7 +11,7 @@ import numpy as np
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location('terrain_bake', ROOT / 'world/terrain/gaea/bake.py')
+SPEC = importlib.util.spec_from_file_location('terrain_bake', ROOT / 'world/terrain/authoring/bake.py')
 BAKE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BAKE)
 
@@ -161,6 +161,22 @@ class TerrainBakeTests(unittest.TestCase):
                                             np.full((33, 33), 1e-12, np.float32))])
         np.testing.assert_allclose(result[1][40, 32], [1, 0, 0], atol=1e-6)
         self.assertAlmostEqual(float(result[2][40, 32, 3]), 1)
+
+    def test_rocky_growth_follows_sparse_erosion_depressions(self):
+        """Golden growth occupies a small fraction of hollows, leaving rocky ground dominant."""
+        piece = dict(self.layout['pieces'][0], life=0.12,
+                     life_patches=dict(size=8, fraction=0.08, peak=0.72))
+        y, x = np.mgrid[:129, :129]
+        height = (20 - 10 * np.exp(-((x - 64)**2 + (y - 64)**2) / 100)).astype(np.float32)
+        life = BAKE.life_of(piece, height)
+        self.assertGreater(float(life[64, 64]), 0.7)
+        self.assertLess(np.mean(life > 0.35), 0.08)
+        np.testing.assert_allclose(BAKE.life_of(piece, np.zeros_like(height)), 0.12)
+        for change in [dict(size=0), dict(fraction=0), dict(peak=1.1)]:
+            layout = copy.deepcopy(self.layout)
+            layout['pieces'][0] = dict(piece, life_patches=dict(piece['life_patches'], **change))
+            with self.assertRaises(ValueError):
+                BAKE.validate(layout)
 
     def test_draft_cannot_be_a_source(self):
         """The assembly example is refused even if someone adds it to the source list."""

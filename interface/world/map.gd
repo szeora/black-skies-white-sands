@@ -1,7 +1,7 @@
 class_name WorldMap
 extends Control
 
-# One baked aerial sheet of the continent (gaea/baked/map.png) with marks painted over it from
+# The Gaea aerial sheet (world/terrain/maps/map.png) with marks painted over it from
 # world coordinates: the pause menu's map, the only one there is (the corner map over the world
 # was let go, Roberto, October 2026: the continent is too large for it to say much, and the map
 # is a key away). The sheet was taken looking along `sheet_turn` and is shown turned to `turn`.
@@ -19,7 +19,7 @@ signal cleared(index: int)
 
 # -------------------------------------------------------------------------------------------------
 
-const SHEET: Texture2D = preload("res://world/terrain/gaea/baked/map.png")
+const SHEET: Texture2D = preload("res://world/terrain/maps/map.png")
 const EDGE_TINT: Color = Palette.DUSK
 const BACK_TINT: Color = Palette.NIGHT
 const PIN_TINT: Color = Palette.BEACON
