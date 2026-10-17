@@ -1,0 +1,113 @@
+# Gaea terrain composition
+
+The first terrain assembly is a standalone, inspectable scene. Open `preview.tscn` in Godot and
+press F6. It uses the game's terrain renderer, collision, sea and night lighting. The normal game
+still opens the existing overworld; the assembly needs traversal routes, encounter locations,
+water courses and new baked shadows before that migration.
+
+Controls: WASD moves; hold the right mouse button to look; E rises; Q descends; Shift moves four
+times faster. The existing movement/dash bindings also work. Keys 1–4 visit the desert's Tower
+plaza, canyon, coast and forest; M shows an aerial view. This preview has no save-game behavior.
+
+## Sources and layout
+
+`source/` archives the seven independent 1024 × 1024 height/colour exports, their additional
+erosion outputs, and the Gaea graph supplied on October 17, 2026. Its `.gdignore` keeps those
+authoring files out of Godot's imports and resource exports. `combination_draft_Out.exr` is
+deliberately excluded. The graph is retained for authoring provenance and is never evaluated by
+the game or the baker.
+
+`layout.json` is the editable composition. The current placement is provisional: desert north,
+valley through the middle, mountain west, ridge east, cliffs on the mountain's seaward side,
+and hills leading into forest south. The canvas is 2304 × 5120 m, with the land stretched out by
+placing square source footprints north–south. The valley is rotated 90° so its low channel follows
+that axis. The cliff is also rotated 90° so its upper shelf faces inland and its foot faces west.
+No transform or height from the combination draft is used.
+
+Each piece has:
+
+- `centre`, `size`: its footprint in world metres, X east, Z south; image tops are north.
+- `rotation`: degrees clockwise on the map. Height and colour receive the same transform.
+- `height_scale`, `height_zero`, `height_offset`: metres = (export value − zero) × scale + offset.
+  The original export ranges are retained; each image is never independently normalized.
+- `edge_blend`, `shape`, `edge_warp`: an irregular rounded coverage mask and its feather width.
+  A value of 0.4 feathers the outer 40% of the footprint radius. Every square source edge fades
+  fully to zero, even when the footprint is warped.
+- Optional `mask`: a grayscale image path relative to the source folder, multiplied into that
+  piece's coverage. The mask may have a different resolution; it receives the same transform.
+- Optional `fades`: directional world-space coverage fades (`axis`: `x` or `z`, `from`, `to`).
+  Coverage is full before `from`, zero past `to`, and smooth between them; reversed ranges work
+  in the opposite direction. These protect the mountain core from the cliff overlay and stop
+  the mountain/ridge from filling the canyon floor.
+- `region`, `life`: provisional gameplay controls, separate from the imported colours. The
+  current game understands desert 1, mountains 0.5 and forest 0. These remain compatible with
+  its existing scatter and grass systems. Steep ground suppresses life and receives a rock mask.
+
+The height and colour fields use normalized overlap weights. Colours are decoded from sRGB before
+sampling and blending, then encoded for the shader's `source_color` sampler. `seam_smoothing`
+softens heights only where multiple pieces overlap, in metres; exclusive interiors keep their
+source samples. Shore coverage lowers the outside into the seabed. The plaza holds a flat inner
+radius at its authored elevation and transitions to the source terrain outside it.
+
+This is feathered composition with local smoothing, not a drainage or terrain-path solver. The
+source shapes can still require a different rotation, elevation offset, mask or hand-shaped
+transition. The extra erosion masks are preserved for subsequent material/vegetation work; flow
+maps are not interpreted as present-day water or wet ground.
+
+`coastal_sand` shapes sandy shorelines in the southern regions. Its signed distance from the
+actual sea boundary creates a gentle beach and underwater shelf without moving the waterline.
+It samples the desert colour in world space and multiplies it by `tint_srgb` in linear light,
+giving the hills and forest golden sand. The band suppresses grass and marks the wet strip as
+damp; its width, blend, shelf depth, elevation rise and colour tint are editable in the layout.
+
+## Rebuilding
+
+Authoring dependencies are isolated from the game. No Python packages are needed to play or export
+the baked scene.
+
+```sh
+python3 -m venv /tmp/bsws-terrain-env
+/tmp/bsws-terrain-env/bin/pip install -r world/terrain/gaea/requirements.txt
+/tmp/bsws-terrain-env/bin/python world/terrain/gaea/bake.py
+```
+
+`--layout`, `--source` and `--output` accept alternate paths. For example, a new export folder can
+be read directly with `--source "/Users/grupotaak/Downloads/Overworld Terrain"`. Archive updated
+source files alongside the bake when keeping a new revision.
+
+The default output is `baked/`:
+
+- `height.exr`: 2305 × 5121 float32 samples in metres, covering 2304 × 5120 m at 1 m spacing.
+- `colour.png`: registered sRGB base colour, replacing the procedural albedo while retaining
+  the renderer's normal detail, roughness, footprints, lighting and shore interactions.
+- `ground.png`: data, not colour; rock/red, damp/green, life/blue, region/alpha. Southern sand
+  beaches receive a damp strip and exclude grass. This is a provisional generated control map.
+- `terrain.tscn`: the terrain's transform, image references and pixel size, generated from the
+  layout. Instance this scene rather than duplicating those settings by hand.
+- `map.png`, `overview.png`: an aerial sheet and a labelled composition reference.
+- `build.json`: source hashes, layout hash, native source spacing and output height range.
+
+Keep the checked-in `.import` sidecars. Heights use uncompressed float import with HDR-as-sRGB
+disabled and no imported mipmaps; the renderer creates its own mip chain. Control maps are
+lossless, with mipmaps and alpha-border correction disabled. Colour uses lossless import and
+mipmaps. The separate color sampler handles sRGB decoding; data maps are sampled as linear data.
+
+The baker rejects an output grid coarser than any transformed source's native spacing. Increase
+the footprint or decrease `pixel_size` when bringing in finer exports; `allow_downsample: true`
+explicitly permits deliberate reduction. A finer output grid interpolates existing data and does
+not manufacture erosion detail.
+
+## Verification
+
+```sh
+/tmp/bsws-terrain-env/bin/python tests/terrain_bake_test.py
+tests/run.sh gaea terrain world
+SHOT_LIST='canyon@120,96,420@0,0,608' tests/look.sh gaea
+```
+
+The Python checks cover blend continuity, source-interior preservation, rotation registration,
+linear-light colour, boundary tapering, the plaza, precision, invalid inputs and repeatability.
+The Godot probe checks collision, registration, colour replacement, procedural fallback, the
+canyon, coast and inspection camera. The windowed look also checks in-place texture updates on
+the real rendering device. Existing terrain and world probes retain their original map and gameplay
+coverage while the new landscape is prepared.

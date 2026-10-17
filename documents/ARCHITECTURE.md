@@ -1847,6 +1847,31 @@ another query copies out the number, as `Follower._floor_under()` does, a point 
 
 ## 15a. The terrain — `world/terrain/`
 
+**The Gaea assembly** (`world/terrain/gaea/`) is a separate authoring and inspection pipeline.
+`bake.py` composes the seven archived independent height/colour exports with the placements,
+elevation transforms and feathered coverage masks in `layout.json`. Height and colour share
+their transforms; overlap colours blend in linear light, while region/life controls remain
+separate. Its float32 EXR, sRGB colour image, RGBA control map and generated terrain scene
+(`world/terrain/gaea/baked/terrain.tscn`) cover 2304 × 5120 m on a 2305 × 5121 grid.
+Source footprints remain square; directional fades
+keep the north–south canyon open and the coastal cliff outside the mountain's core. Exclusive
+source interiors are preserved, overlap heights receive local smoothing, and a protected Tower
+plaza stays at zero. Southern beaches use the desert's colour tinted golden, with a gentle
+height ramp, damp sand and grass exclusion; their grading keeps the waterline's position.
+`preview.tscn` runs that
+terrain with the game's sea and night and a free inspection camera. It does not replace
+`overworld.tscn` yet: traversal routes, encounter anchors, waters and baked shadows still need
+migration. The combination draft is never a bake input.
+`world/terrain/gaea/README.md` documents the pipeline;
+`tests/terrain_bake_test.py` and the `gaea` probe verify it.
+
+**Imported ground colour** is `Terrain.colour_map`, independently optional from `ground_map`.
+The terrain shader samples it as `source_color` without brush warping, aligned to height samples,
+and replaces procedural albedo while keeping normal detail, roughness and lighting. CPU reads
+use `colour_at()` with bilinear interpolation in linear light; the cache is invalidated when
+the texture changes. `dust_at()` derives its dust tint from it. Without a colour map the existing
+procedural material remains active, including in standalone battles.
+
 **The ground is one heightmap.** `Terrain` (`world/terrain/terrain.gd`, `terrain.tscn`) builds
 everything from its `heightmap`: a float EXR in metres, `world/terrain/height.exr`, **6657 × 4289
 samples at `pixel_size` 0.5 m** today (3328 × 2144 m), centred on the `Terrain` node, which stands at

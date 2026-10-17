@@ -1,5 +1,13 @@
 # Black Skies White Sands — Terrain
 
+**Gaea assembly, October 2026:** `world/terrain/gaea/preview.tscn` is the new terrain inspection
+scene (open it and press F6), assembled from Roberto's seven separate height/colour exports.
+`world/terrain/gaea/layout.json` controls positions, elevations and overlap masks;
+`world/terrain/gaea/bake.py` writes the registered height, colour and control maps and their
+terrain scene into `world/terrain/gaea/baked/`. The source archive excludes the combination
+draft from build inputs. See `world/terrain/gaea/README.md` for controls, rebuilding and the
+remaining migration work. The guide below still describes the existing playable overworld.
+
 How to make the overworld's ground and bring it into the game. The ground is **one heightmap
 file**, `world/terrain/height.exr`, and beside it **one ground map**, `world/terrain/ground.png`,
 saying what covers the ground, and round the volcano **one lava map**, `world/terrain/lava.png`,
@@ -210,6 +218,11 @@ same rock shading laid on in the world, or bring its own textures.
 ## The ground map
 
 `ground.png`, the same size and orientation as the heightmap, 8 bits a channel:
+
+**Imported colours are separate.** `Terrain.colour_map` accepts a registered sRGB texture such
+as the Gaea assembly's `colour.png`. It supplies the ground's albedo while the controls below
+keep their gameplay meanings, and `Terrain.colour_at()` supplies matching colours to CPU
+readers (`dust_at()` uses them). With no colour map, the existing procedural material is used.
 
 | Channel | Means | Today |
 | --- | --- | --- |

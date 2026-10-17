@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "pixel_size": 1.0,
+  "corner": [-1152, -1280],
+  "size": [2304, 5120],
+  "sea_level": -11,
+  "seabed": -32,
+  "shore_weight": 0.25,
+  "seam_smoothing": 4,
+  "plaza": {"centre": [0, 0], "radius": 40, "blend": 96, "height": 0},
+  "coastal_sand": {
+    "texture": "desert", "texture_size": 256,
+    "tint_srgb": [0.9, 0.76, 0.5],
+    "regions_below": 0.25, "region_blend": 0.2,
+    "width": 48, "blend": 64, "shelf": 32, "rise": 3
+  },
+  "pieces": [
+    {
+      "name": "desert",
+      "centre": [0, -256], "size": [1536, 1536], "rotation": 0,
+      "height_scale": 256, "height_zero": 0.16, "height_offset": 4,
+      "region": 1, "life": 0,
+      "edge_blend": 0.3, "shape": 3, "edge_warp": 0.04
+    },
+    {
+      "name": "mountain",
+      "centre": [-384, 1120], "size": [1152, 1152], "rotation": 0,
+      "height_scale": 640, "height_zero": 0.03, "height_offset": 16,
+      "region": 0.5, "life": 0.46,
+      "edge_blend": 0.4, "shape": 3, "edge_warp": 0.06,
+      "fades": [{"axis": "x", "from": -384, "to": -96}]
+    },
+    {
+      "name": "valley",
+      "centre": [0, 1120], "size": [1536, 1536], "rotation": 90,
+      "height_scale": 384, "height_zero": 0, "height_offset": 12,
+      "region": 0.5, "life": 0.66,
+      "edge_blend": 0.4, "shape": 3, "edge_warp": 0.04,
+      "fades": [
+        {"axis": "x", "from": -128, "to": -384},
+        {"axis": "x", "from": 128, "to": 384}
+      ]
+    },
+    {
+      "name": "ridge",
+      "centre": [384, 1120], "size": [1024, 1024], "rotation": 0,
+      "height_scale": 640, "height_zero": 0.25, "height_offset": 24,
+      "region": 0.5, "life": 0.46,
+      "edge_blend": 0.4, "shape": 3, "edge_warp": 0.06,
+      "fades": [{"axis": "x", "from": 384, "to": 96}]
+    },
+    {
+      "name": "cliff",
+      "centre": [-640, 1120], "size": [1024, 1024], "rotation": 90,
+      "height_scale": 160, "height_zero": 0.005, "height_offset": 4,
+      "region": 0.5, "life": 0.3,
+      "edge_blend": 0.4, "shape": 3, "edge_warp": 0.06,
+      "fades": [{"axis": "x", "from": -896, "to": -640}]
+    },
+    {
+      "name": "hills",
+      "centre": [0, 2240], "size": [1280, 1280], "rotation": 0,
+      "height_scale": 256, "height_zero": 0.06, "height_offset": 12,
+      "region": 0.2, "life": 0.7,
+      "edge_blend": 0.4, "shape": 3, "edge_warp": 0.04
+    },
+    {
+      "name": "forest",
+      "centre": [0, 3104], "size": [1408, 1408], "rotation": 0,
+      "height_scale": 256, "height_zero": 0.5, "height_offset": 8,
+      "region": 0, "life": 0.78,
+      "edge_blend": 0.4, "shape": 3, "edge_warp": 0.04
+    }
+  ]
+}

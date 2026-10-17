@@ -37,6 +37,8 @@ const WOODS_FROM: Vector2 = Vector2(0.06, 0.44)
 	set = set_height_offset
 @export var ground_map: Texture2D = null:
 	set = set_ground_map
+@export var colour_map: Texture2D = null:
+	set = set_colour_map
 @export var moon_shade: Texture2D = null
 @export var paint: ShaderMaterial = null:
 	set = set_paint
@@ -67,6 +69,7 @@ var _gaze: Vector3 = Vector3.ZERO
 var _view: Array[Plane] = []
 var _ground_image: Image = null
 var _ground_bytes: PackedByteArray = PackedByteArray()
+var _colour_image: Image = null
 var _snapshot: TerrainSnapshot = TerrainSnapshot.new()
 
 # =================================================================================================
@@ -110,6 +113,10 @@ func footing_at(x: float, z: float) -> StringName:
 # life's bands, rock and damp, with no noise), in the colours that shader is authored with, mixed
 # in linear light as the shader mixes them, which is also how a particle multiplies the share.
 func dust_at(x: float, z: float) -> Color:
+	if colour_map != null:
+		var imported: Color = colour_at(x, z).srgb_to_linear()
+		var white: Color = _painted_colour(&"sand_tint")
+		return Color(imported.r / white.r, imported.g / white.g, imported.b / white.b)
 	var laid: Color = laid_at(x, z)
 	var desert: float = smoothstep(DESERT_FROM.x, DESERT_FROM.y, laid.a)
 	var woods: float = 1.0 - smoothstep(WOODS_FROM.x, WOODS_FROM.y, laid.a)
@@ -137,6 +144,28 @@ func dust_at(x: float, z: float) -> Color:
 	var stone: Color = _painted_colour(&"stone_pale").lerp(_painted_colour(&"stone_tint"), desert)
 	colour = colour.lerp(stone, smoothstep(0.4, 0.6, laid.r))
 	return Color(colour.r / sand.r, colour.g / sand.g, colour.b / sand.b)
+
+# The imported ground colour in sRGB, aligned to height samples and clamped at the map's edges.
+func colour_at(x: float, z: float) -> Color:
+	if colour_map == null or columns < 2 or rows < 2:
+		return Color.WHITE
+	if _colour_image == null:
+		_colour_image = colour_map.get_image().duplicate() as Image
+		if _colour_image.is_compressed():
+			_colour_image.decompress()
+	var area: Rect2 = extent()
+	var share: Vector2 = ((Vector2(x, z) - area.position) / area.size).clamp(
+			Vector2.ZERO, Vector2.ONE)
+	var sample: Vector2 = share * Vector2(_colour_image.get_size() - Vector2i.ONE)
+	var left: int = mini(int(sample.x), maxi(_colour_image.get_width() - 2, 0))
+	var top: int = mini(int(sample.y), maxi(_colour_image.get_height() - 2, 0))
+	var right: int = mini(left + 1, _colour_image.get_width() - 1)
+	var bottom: int = mini(top + 1, _colour_image.get_height() - 1)
+	var upper: Color = _colour_image.get_pixel(left, top).srgb_to_linear().lerp(
+			_colour_image.get_pixel(right, top).srgb_to_linear(), sample.x - float(left))
+	var lower: Color = _colour_image.get_pixel(left, bottom).srgb_to_linear().lerp(
+			_colour_image.get_pixel(right, bottom).srgb_to_linear(), sample.x - float(left))
+	return upper.lerp(lower, sample.y - float(top)).linear_to_srgb()
 
 # The ground map as one image in RGBA8 without mipmaps, read once and shared by everything that
 # reads the map on the CPU (the grass, the plants, the growth, the scattered props). It must never
@@ -454,6 +483,24 @@ func set_ground_map(value: Texture2D) -> void:
 	_refresh()
 	pass
 
+# Hands an imported colour map to the drawn ground without changing its gameplay control map.
+func set_colour_map(value: Texture2D) -> void:
+	if colour_map != null and colour_map.changed.is_connected(_on_colour_map_changed):
+		colour_map.changed.disconnect(_on_colour_map_changed)
+	colour_map = value
+	_colour_image = null
+	if colour_map != null:
+		colour_map.changed.connect(_on_colour_map_changed)
+	if _paint != null:
+		_paint.set_shader_parameter(&"colour_on", colour_map != null)
+		_paint.set_shader_parameter(&"colour_map", colour_map)
+	pass
+
+# Invalidates CPU colours when an imported texture is rebuilt or updated in place.
+func _on_colour_map_changed() -> void:
+	_colour_image = null
+	pass
+
 # Takes a new look for the sand and rebuilds.
 func set_paint(value: ShaderMaterial) -> void:
 	paint = value
@@ -667,6 +714,8 @@ func _build_relief() -> void:
 	share_relief(_paint)
 	_paint.set_shader_parameter(&"ground_on", ground_map != null)
 	_paint.set_shader_parameter(&"ground_map", ground_map)
+	_paint.set_shader_parameter(&"colour_on", colour_map != null)
+	_paint.set_shader_parameter(&"colour_map", colour_map)
 	_publish_land(ground_map)
 	var finest: float = float(PATCH) * pixel_size
 	var reach: float = maxf(extent().size.x, extent().size.y) * 0.5 + HORIZON

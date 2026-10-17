@@ -25,6 +25,8 @@ render_mode cull_back, world_vertex_coords;
 // grass. Outside the desert the rock is the Amalfi coast's grey limestone (rock.gdshaderinc), and
 // where the land comes down to the sea its beach is of pale pebbles, small, close and low in
 // contrast.
+// A registered colour_map supplies imported albedo when present. The ground map remains data;
+// the imported colour keeps its own alignment while normal detail and lighting still apply.
 //
 // The ground is drawn as patches of one grid, fine near the eye and twice as coarse at every
 // doubling of distance (Terrain._select). Near the far end of its level's reach, every other
@@ -46,6 +48,8 @@ uniform vec2 corner = vec2(0.0);
 uniform float pixel = 1.0;
 uniform sampler2D ground_map : filter_linear_mipmap, repeat_disable, hint_default_black;
 uniform bool ground_on = false;
+uniform sampler2D colour_map : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool colour_on = false;
 
 group_uniforms detail;
 uniform vec3 lod_eye = vec3(0.0);
@@ -428,6 +432,7 @@ void fragment() {
 	float woods = 1.0 - smoothstep(0.06, 0.44, region);
 	bool rock_far = footprint > rock_far_from;
 	float rock_share = 1.0;
+	vec3 imported_shade = vec3(1.0);
 	if (relief && (laid.r > 0.97 || steep > rock_full + 0.15)) {
 		float rock_noise = 0.5;
 		vec4 bare_fractures = vec4(0.0);
@@ -525,6 +530,8 @@ void fragment() {
 		}
 		wet = max(wet, marks_wet(at) * mark_wet);
 		sand = mix(sand, wet_tint.rgb, max(max(wet * (1.0 - fertile * 0.5), film * 0.5), soak));
+		imported_shade *= mix(vec3(1.0), wet_tint.rgb,
+				max(max(wet * (1.0 - fertile * 0.5), film * 0.5), soak));
 		float speck_fine = 1.0 - smoothstep(speck_length * 0.4, speck_length * 1.2, footprint);
 		float speck_mid = 1.0 - smoothstep(speck_length * 1.2, speck_length * 3.5, footprint);
 		float grainy = (noise_slope(at / (speck_length * 9.0) + 2.4).x - 0.5) * 0.2;
@@ -615,6 +622,9 @@ void fragment() {
 		tilt = tilt * (1.0 - trodden * mark_trodden * 0.6) + mark.yz * mark_depth * (1.0 - rocky);
 		sand *= 1.0 - trodden * mark_darken - clamp(-mark.x, 0.0, 1.0) * mark_hollow;
 		sand *= 1.0 + clamp(mark.x, 0.0, 1.0) * mark_hollow * 0.3;
+		imported_shade *= (1.0 - trodden * mark_darken
+				- clamp(-mark.x, 0.0, 1.0) * mark_hollow)
+				* (1.0 + clamp(mark.x, 0.0, 1.0) * mark_hollow * 0.3);
 
 		float strewn = smoothstep(0.04, 0.35, near_rock) * (1.0 - rocky) * stone_most
 				* smoothstep(0.3, 0.75, noise_slope(at / stone_patch + 6.6).x);
@@ -666,6 +676,9 @@ void fragment() {
 			glint_facet = normalize((VIEW_MATRIX * vec4(facet, 0.0)).xyz);
 		}
 		rock_share = rocky;
+	}
+	if (relief && colour_on) {
+		ALBEDO = texture(colour_map, map_uv(at)).rgb * imported_shade;
 	}
 	if (relief) {
 		float covered = 0.0;

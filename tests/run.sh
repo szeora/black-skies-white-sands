@@ -18,7 +18,7 @@ fi
 if [ "$#" -eq 0 ]; then
   set -- $(ls tests/probes | sed -n 's/_probe\.gd$//p')
 fi
-"$GODOT" --headless --path . --import >/dev/null 2>&1
+"$GODOT" --headless --path . --log-file "$LOGS/import.log" --import >/dev/null 2>&1
 failed=0
 for probe in "$@"; do
   root="$(mktemp -d "${TMPDIR:-/tmp}/bsws_probe.XXXXXX")"
@@ -26,7 +26,8 @@ for probe in "$@"; do
   # scenes load on a worker thread, and headless frames run so fast while one loads (about 5 us
   # each) that a frame limit would stop a probe mid-load.
   BSWS_USER_ROOT="$root" BSWS_TEST_SCRIPT="res://tests/probes/${probe}_probe.gd" \
-      "$GODOT" --headless --path . --fixed-fps 60 > "$LOGS/$probe.log" 2>&1 &
+      "$GODOT" --headless --path . --log-file "$root/godot.log" --fixed-fps 60 \
+      > "$LOGS/$probe.log" 2>&1 &
   running=$!
   ticks=0
   while kill -0 "$running" 2>/dev/null; do
