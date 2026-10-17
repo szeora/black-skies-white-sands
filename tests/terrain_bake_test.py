@@ -135,6 +135,33 @@ class TerrainBakeTests(unittest.TestCase):
         self.assertGreater(float(damp[60, 41]), 0)
         self.assertLess(float(graded[60, 44] - graded[60, 41]), 1)
 
+    def test_continent_outline_is_independent_of_source_edges(self):
+        """The continent can extend a connecting shore beyond a source's cropped footprint."""
+        self.layout['pieces'] = [self.layout['pieces'][0]]
+        self.layout['landmass'] = dict(shore_blend=8, shelf=8,
+                                      outline=[[-28, -24], [24, -24], [28, 24], [-24, 24]])
+        height, _, _, _, _ = BAKE.compose(self.layout, self.sources[:1])
+        self.assertGreater(float(height[40, 63]), -11)
+        self.assertLess(float(height[0, 0]), -28)
+        self.assertTrue(np.isfinite(height).all())
+
+    def test_closed_outline_has_no_corner_at_its_seam(self):
+        """A free-form outline closes continuously and retains its authored proportions."""
+        curve = BAKE.smooth_curve([[0, -16], [8, 0], [0, 16], [-8, 0]], step=1, closed=True)
+        np.testing.assert_allclose(curve[0], curve[-1], atol=1e-6)
+        self.assertGreater(float(np.ptp(curve[:, 1])), float(np.ptp(curve[:, 0])) * 1.9)
+
+    def test_tiny_coverage_does_not_darken_source_edges(self):
+        """Normalizing a tiny feather keeps its source colour and biome instead of black rims."""
+        self.layout['pieces'] = self.layout['pieces'][:1]
+        self.layout['landmass'] = dict(shore_blend=8, shelf=8,
+                                      outline=[[-32, -32], [32, -32], [32, 32], [-32, 32]])
+        piece, height, tint, _ = self.sources[0]
+        result = BAKE.compose(self.layout, [(piece, height, tint,
+                                            np.full((33, 33), 1e-12, np.float32))])
+        np.testing.assert_allclose(result[1][40, 32], [1, 0, 0], atol=1e-6)
+        self.assertAlmostEqual(float(result[2][40, 32, 3]), 1)
+
     def test_draft_cannot_be_a_source(self):
         """The assembly example is refused even if someone adds it to the source list."""
         self.layout['pieces'][0]['name'] = 'combination_draft'

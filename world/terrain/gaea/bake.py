@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import OpenEXR
 from PIL import Image, ImageDraw
+from scipy.interpolate import CubicSpline
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 
 
@@ -126,6 +127,10 @@ def validate(layout):
         if min(coast[key] for key in ['width', 'blend', 'shelf', 'texture_size',
                                      'region_blend', 'rise']) <= 0:
             raise ValueError('Coastal sand dimensions and blends must be positive')
+    landmass = layout.get('landmass')
+    if landmass and (len(landmass['outline']) < 4
+                     or min(landmass['shore_blend'], landmass['shelf']) <= 0):
+        raise ValueError('A continent needs a closed outline and positive shore dimensions')
 
 
 def coordinates(piece, x, z):
@@ -143,7 +148,7 @@ def sample(image, u, v):
     return map_coordinates(image, points, order=1, mode='nearest', prefilter=False)
 
 
-def weight_of(piece, u, v, mask=None):
+def weight_of(piece, u, v, mask=None, extend=False):
     """Feather an irregular rounded footprint inside the square export and an optional mask."""
     across, down = (u - 0.5) * 2, (v - 0.5) * 2
     power = piece['shape']
@@ -153,13 +158,18 @@ def weight_of(piece, u, v, mask=None):
     weight = 1 - smooth(1 - piece['edge_blend'], 1, radius)
     border = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v))
     weight *= smooth(0, piece['edge_blend'] * 0.25, border)
+    if extend:
+        weight += smooth(0, 0.1, border) * np.exp(-radius * radius) * 0.001
     if piece.get('fades'):
         angle = math.radians(piece['rotation'])
         dx, dz = (u - 0.5) * piece['size'][0], (v - 0.5) * piece['size'][1]
         x = piece['centre'][0] + math.cos(angle) * dx - math.sin(angle) * dz
         z = piece['centre'][1] + math.sin(angle) * dx + math.cos(angle) * dz
         for fade in piece['fades']:
-            weight *= 1 - smooth(fade['from'], fade['to'], x if fade['axis'] == 'x' else z)
+            axis = x if fade['axis'] == 'x' else z
+            along = z if fade['axis'] == 'x' else x
+            bend = np.sin(along / 192 + np.sin(along / 384)) * fade.get('warp', 0)
+            weight *= 1 - smooth(fade['from'], fade['to'], axis + bend)
     if mask is not None:
         weight *= sample(mask, u, v)
     return weight.astype(np.float32)
@@ -186,7 +196,7 @@ def compose(layout, sources):
         colour_sum = np.zeros((*shape, 3), np.float32)
         for piece, height, tint, mask in sources:
             u, v = coordinates(piece, x, z)
-            weight = weight_of(piece, u, v, mask)
+            weight = weight_of(piece, u, v, mask, extend=bool(layout.get('landmass')))
             if not np.any(weight):
                 continue
             total += weight
@@ -198,14 +208,18 @@ def compose(layout, sources):
             life_sum += piece['life'] * weight
             for channel in range(3):
                 colour_sum[:, :, channel] += sample(tint[:, :, channel], u, v) * weight
-        divisor = np.maximum(total, 1e-8)
-        coast = smooth(0, layout['shore_weight'], total)
+        divisor = np.where(total > 0, total, 1)
+        coast = np.ones_like(total) if layout.get('landmass') \
+            else smooth(0, layout['shore_weight'], total)
         heights[start:end] = layout['seabed'] * (1 - coast) + height_sum / divisor * coast
         colour[start:end] = colour_sum / divisor[:, :, None]
         region[start:end] = np.where(total > 0, region_sum / divisor, 1)
         life[start:end] = life_sum / divisor * coast
         dominance[start:end] = highest / divisor
-        coverage[start:end] = coast
+        coverage[start:end] = (total > 0) if layout.get('landmass') else coast
+    if layout.get('landmass'):
+        heights, colour, region, life, coverage = continent_surface(
+            layout, heights, colour, region, life, coverage)
     seam = (1 - dominance) * coverage
     radius = layout.get('seam_smoothing', 0) / pixel
     if radius > 0:
@@ -225,7 +239,59 @@ def compose(layout, sources):
     life *= smooth(layout['sea_level'] + 1, layout['sea_level'] + 5, heights)
     life *= 1 - beach
     ground = np.stack([rock, damp, life, region], axis=-1)
-    return heights, colour, ground, coverage, dominance
+    return np.ascontiguousarray(heights, dtype=np.float32), colour, ground, coverage, dominance
+
+
+def smooth_curve(points, step=4, closed=False):
+    """Sample a curve by chord distance, retaining authored points and a smooth closed seam."""
+    points = np.asarray(points, np.float64)
+    if closed:
+        points = np.vstack([points, points[0]])
+    lengths = np.linalg.norm(np.diff(points, axis=0), axis=1)
+    if np.any(lengths < 0.001):
+        raise ValueError('Curve control points must be distinct')
+    distance = np.r_[0, np.cumsum(lengths)]
+    spline = CubicSpline(distance, points, bc_type='periodic' if closed else 'natural')
+    return spline(np.linspace(0, distance[-1], math.ceil(distance[-1] / step) + 1))
+
+
+def outline_distance(layout, points, shape):
+    """Measure signed distance from an editable curved outline in world metres."""
+    curve = smooth_curve(points, closed=True)
+    pixels = (curve - np.asarray(layout['corner'])) / layout['pixel_size']
+    image = Image.new('1', (shape[1], shape[0]))
+    ImageDraw.Draw(image).polygon([tuple(point) for point in pixels], fill=1)
+    inside = np.asarray(image, dtype=bool)
+    distance = (distance_transform_edt(inside) - distance_transform_edt(~inside))
+    return gaussian_filter(distance.astype(np.float32), 2 / layout['pixel_size']) \
+        * layout['pixel_size']
+
+
+def continent_surface(layout, heights, colour, region, life, support):
+    """Give the sources one organic coastline and extrapolate only uncovered connecting land."""
+    missing = support == 0
+    if np.any(missing):
+        distance, indices = distance_transform_edt(missing, return_indices=True)
+        nearest = tuple(indices)
+        reach = smooth(0, 64 / layout['pixel_size'], distance).astype(np.float32)
+        for field in [heights, region, life]:
+            field[missing] = field[nearest][missing]
+            blurred = gaussian_filter(field, 32 / layout['pixel_size'])
+            field += (blurred - field) * reach
+        for channel in range(3):
+            field = colour[:, :, channel]
+            field[missing] = field[nearest][missing]
+            field += (gaussian_filter(field, 32 / layout['pixel_size']) - field) * reach
+    definition = layout['landmass']
+    distance = outline_distance(layout, definition['outline'], heights.shape)
+    coverage = smooth(0, definition['shore_blend'], distance)
+    above = layout['sea_level'] + (np.maximum(heights, layout['sea_level'] + 4)
+                                   - layout['sea_level']) * coverage
+    below = layout['sea_level'] + (layout['seabed'] - layout['sea_level']) \
+        * smooth(0, definition['shelf'], -distance)
+    heights = np.where(distance > 0, above, below).astype(np.float32)
+    life *= coverage
+    return heights, colour, region, life, coverage
 
 
 def coastal_sand(layout, heights, colour, region, sources):
@@ -239,9 +305,15 @@ def coastal_sand(layout, heights, colour, region, sources):
     distance *= layout['pixel_size']
     eligible = 1 - smooth(coast['regions_below'], coast['regions_below'] + coast['region_blend'],
                           region)
-    beach = eligible * (1 - smooth(coast['width'], coast['width'] + coast['blend'], distance))
+    x = layout['corner'][0] + np.arange(heights.shape[1], dtype=np.float32)[None, :] \
+        * layout['pixel_size']
+    z = layout['corner'][1] + np.arange(heights.shape[0], dtype=np.float32)[:, None] \
+        * layout['pixel_size']
+    wander = (np.sin(z / 128 + np.sin(x / 256)) * 0.6 + np.sin(x / 96 - z / 224) * 0.4)
+    width = coast['width'] * (1 + coast.get('variation', 0) * wander)
+    beach = eligible * (1 - smooth(width, width + coast['blend'], distance))
     beach *= smooth(-coast['shelf'] * 2, -coast['shelf'], distance)
-    ramp = layout['sea_level'] + distance * coast['rise'] / coast['width']
+    ramp = layout['sea_level'] + distance * coast['rise'] / width
     heights = heights * (1 - beach) + ramp * beach
     row, column = np.nonzero(beach > 0)
     u = np.mod((layout['corner'][0] + column * layout['pixel_size']) / coast['texture_size'], 1)

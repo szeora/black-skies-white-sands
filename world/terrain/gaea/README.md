@@ -22,6 +22,8 @@ valley through the middle, mountain west, ridge east, cliffs on the mountain's s
 and hills leading into forest south. The canvas is 2304 × 5120 m, with the land stretched out by
 placing square source footprints north–south. The valley is rotated 90° so its low channel follows
 that axis. The cliff is also rotated 90° so its upper shelf faces inland and its foot faces west.
+The hills sit northeast of the forest, rotated in opposite directions and broadly overlapping;
+the ridge and cliff reach into their northern slopes.
 No transform or height from the combination draft is used.
 
 Each piece has:
@@ -38,7 +40,8 @@ Each piece has:
 - Optional `fades`: directional world-space coverage fades (`axis`: `x` or `z`, `from`, `to`).
   Coverage is full before `from`, zero past `to`, and smooth between them; reversed ranges work
   in the opposite direction. These protect the mountain core from the cliff overlay and stop
-  the mountain/ridge from filling the canyon floor.
+  the mountain/ridge from filling the canyon floor. `warp` bends that transition in metres
+  rather than leaving its boundary as a straight line.
 - `region`, `life`: provisional gameplay controls, separate from the imported colours. The
   current game understands desert 1, mountains 0.5 and forest 0. These remain compatible with
   its existing scatter and grass systems. Steep ground suppresses life and receives a rock mask.
@@ -48,6 +51,13 @@ sampling and blending, then encoded for the shader's `source_color` sampler. `se
 softens heights only where multiple pieces overlap, in metres; exclusive interiors keep their
 source samples. Shore coverage lowers the outside into the seabed. The plaza holds a flat inner
 radius at its authored elevation and transitions to the source terrain outside it.
+
+`landmass.outline` supplies the continent's overall coast as a closed, smooth curve through world
+coordinates. This separates the shape of the island from the square export boundaries. Its
+`shore_blend` and `shelf` set the inland and underwater transition distances. Source-free gaps
+borrow the nearest source data and blend that extension; source-covered interiors retain their
+own detail. The outline and source placement should still agree broadly: extrapolation connects
+and shapes the land but cannot invent new erosion detail.
 
 This is feathered composition with local smoothing, not a drainage or terrain-path solver. The
 source shapes can still require a different rotation, elevation offset, mask or hand-shaped
@@ -59,6 +69,7 @@ actual sea boundary creates a gentle beach and underwater shelf without moving t
 It samples the desert colour in world space and multiplies it by `tint_srgb` in linear light,
 giving the hills and forest golden sand. The band suppresses grass and marks the wet strip as
 damp; its width, blend, shelf depth, elevation rise and colour tint are editable in the layout.
+`variation` changes the beach's width along the shore to avoid a uniform band around the island.
 
 ## Rebuilding
 

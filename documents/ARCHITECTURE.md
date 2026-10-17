@@ -1858,6 +1858,10 @@ keep the north–south canyon open and the coastal cliff outside the mountain's 
 source interiors are preserved, overlap heights receive local smoothing, and a protected Tower
 plaza stays at zero. Southern beaches use the desert's colour tinted golden, with a gentle
 height ramp, damp sand and grass exclusion; their grading keeps the waterline's position.
+The continent's curved outline is independent of the source bounds (`landmass` in the layout),
+with a shared shore and seabed profile. Only uncovered connecting ground is extrapolated from
+neighbouring sources. Curved fades and diagonal placement blend the hills into the forest and
+bring some ridge and cliff relief into their northern slopes. Beach widths vary along the coast.
 `preview.tscn` runs that
 terrain with the game's sea and night and a free inspection camera. It does not replace
 `overworld.tscn` yet: traversal routes, encounter anchors, waters and baked shadows still need

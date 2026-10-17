@@ -22,13 +22,13 @@ position = Vector3(-384.0, 0, -160.0)
 position = Vector3(0.0, 0, -160.0)
 
 [node name="Ridge" type="Marker3D" parent="."]
-position = Vector3(384.0, 0, -160.0)
+position = Vector3(448.0, 0, 32.0)
 
 [node name="Cliff" type="Marker3D" parent="."]
-position = Vector3(-640.0, 0, -160.0)
+position = Vector3(-640.0, 0, 160.0)
 
 [node name="Hills" type="Marker3D" parent="."]
-position = Vector3(0.0, 0, 960.0)
+position = Vector3(256.0, 0, 832.0)
 
 [node name="Forest" type="Marker3D" parent="."]
-position = Vector3(0.0, 0, 1824.0)
+position = Vector3(-256.0, 0, 1696.0)
