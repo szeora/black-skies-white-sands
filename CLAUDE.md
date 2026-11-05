@@ -1,9 +1,9 @@
 # Black Skies White Sands — project instructions
 
-**Use the `godot-developer` skill for all work here.** It holds the house style, the scene and
-resource rules, the engine traps and the verification loop. This file only adds what is specific to
-this project. `documents/ARCHITECTURE.md` is the map of the game — read it before adding a system and
-update it in the same session as the work.
+**Use the `robertinho-developer:godot` skill for all work here.** It holds the house style, the
+scene and resource rules, the engine traps and the verification loop. This file only adds what is
+specific to this project. `documents/ARCHITECTURE.md` is the map of the game — read it before
+adding a system and update it in the same session as the work.
 
 ## Who does what
 
@@ -38,14 +38,11 @@ windowed run land in `~/Library/Application Support/Godot/app_userdata/Black Ski
 Reference project by the same developer, for house patterns:
 `/Users/grupotaak/Downloads/Jogos/vanquish-all-evil`.
 
-## House style: three amendments that override the skill
+## House style: three amendments
 
-Roberto asked for conventional, readable naming (September 2026). Both copies of the
-`godot-developer` skill have been amended to match — the vendored one in
-`.claude/skills/godot-developer/` and the user-level one at `~/.claude/skills/godot-developer/`,
-which is the copy that actually loads. The pre-amendment user-level copy is kept at
-`~/.claude/backups/godot-developer-before-renaming-pass/` — outside `~/.claude/skills/`, because
-anything left in there registers as a selectable skill.
+Roberto asked for conventional, readable naming (September 2026). The `robertinho-developer:godot`
+mode carries these amendments as its default `house` style profile; the pre-amendment rules are its
+`legacy-2026-09` profile, which this project does not declare.
 
 1. **Prefer the conventional term for a standard system.** Saving, loading, audio, cameras and input
    have names the rest of the world already uses. A compound beats a short word that loses the
@@ -96,8 +93,9 @@ fiction as display text.
   no longer backs. Run it after any rename and before saying the document is current. It
   over-reports (node names, enum members, the roadmap's proposed classes), so read the output
   rather than gating on it.
-- **GDScript warnings stay at zero.** `python3 ~/.claude/skills/godot-developer/scripts/lint.py
-  --godot "$GODOT"` lints every script headless through the editor's language server, on a scratch
+- **GDScript warnings stay at zero.**
+  `python3 ~/Downloads/Skills/robertinho-developer/skills/godot/scripts/lint.py --godot "$GODOT"`
+  lints every script headless through the editor's language server, on a scratch
   copy so the open editor's cache is never touched. The project turns on `untyped_declaration` and
   `inferred_declaration`, so the editor flags a missing type as it is typed.
 - **The interface's look is generated, never hand-set.** Colours live in `interface/palette.gd`,

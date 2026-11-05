@@ -1,7 +1,7 @@
 # Black Skies White Sands — Architecture
 
 The map of the game: every layer, every system, and the contracts between them. Read `CLAUDE.md` for
-how we work and the `godot-developer` skill for the house style; this document describes what exists.
+how we work and the `robertinho-developer:godot` skill for the house style; this document describes what exists.
 **The design is `documents/SOURCE.md`** (Roberto's), the single source of truth for gameplay since
 October 2026. `documents/ROADMAP.md` is what is built, in order, and what is not.
 
@@ -3224,8 +3224,8 @@ pick it up.
 GODOT="/Users/grupotaak/Downloads/Jogos/Godot.app/Contents/MacOS/Godot"
 "$GODOT" --headless --path . --import
 "$GODOT" --headless --path . --fixed-fps 60 --quit-after 600
-bash .claude/skills/godot-developer/scripts/audit.sh
-python3 .claude/skills/godot-developer/scripts/lint.py --godot "$GODOT"
+bash ~/Downloads/Skills/robertinho-developer/skills/godot/scripts/audit.sh
+python3 ~/Downloads/Skills/robertinho-developer/skills/godot/scripts/lint.py --godot "$GODOT"
 ```
 
 **The game graphs itself in the debugger.** Run from the editor, Debugger > Monitors shows a
@@ -3504,8 +3504,8 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   walked up round the wall to Floor 1, the camera never leaving the walls; and out through the
   south doorway, the party as it is outside and the journey saved on its own.
 
-Traps this project has already hit are listed in the `godot-developer` skill's
-`.claude/skills/godot-developer/references/godot-traps.md`; the ones that bit here were nested enums shadowed by global classes
+Traps this project has already hit are listed in the `robertinho-developer:godot` mode's traps
+index (`~/Downloads/Skills/robertinho-developer/skills/godot/references/traps-index.md`); the ones that bit here were nested enums shadowed by global classes
 (an old `Beat` enum on the job, and a `Team` enum on the old battle areas), `%Name` without `unique_name_in_owner`, a node painted in `_ready()` before
 it had its data, and the headless display server refusing physical keycode lookups.
 
@@ -3662,7 +3662,7 @@ locale/      messages.pot (the string table, §17b)
 ## 24. Reading the code itself
 
 There is no script index here any more. Every function in the project carries a brief comment line
-directly above it (the house style, enforced by `audit.sh`), so what a script does is written beside
+directly above it (the house style, enforced by the godot mode's audit script), so what a script does is written beside
 the script and cannot drift from it. §23 says where each file lives; the file says what it does.
 
 What stays in this document is what no single function can say: the shape of the layers, the
