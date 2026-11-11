@@ -56,7 +56,9 @@ const CLIPS: Dictionary[StringName, StringName] = {
 	&"dash": &"Shield_Dash_RM", &"sprint": &"Sprint", &"ride": &"Driving",
 	&"victory": &"Dance", &"mount": &"Sitting_Enter", &"dismount": &"Sitting_Exit",
 	&"air_jump": &"NinjaJump_Start", &"wall_kick": &"NinjaJump_Start", &"air_dash": &"Roll",
-	&"dash_jump": &"Jump_Start",
+	&"dash_jump": &"Jump_Start", &"combo_1": &"Sword_Regular_A", &"combo_2": &"Sword_Regular_B",
+	&"combo_3": &"Sword_Regular_C", &"lunge": &"Melee_Hook", &"jump_attack": &"Sword_Attack",
+	&"run_attack": &"Punch_Cross", &"slide_attack": &"Punch_Jab",
 }
 const BLEND_TIME: float = 0.2
 const WALK_FROM: float = 0.3
@@ -151,6 +153,7 @@ var _gazing_at: Vector3 = Vector3.INF
 var _sunk: float = 0.0
 var _settling: bool = false
 var _gestures: int = 0
+var _act: int = -1
 var _resting: StringName = &""
 
 static var _moves: AnimationLibrary = null
@@ -428,7 +431,8 @@ func set_swimming(on: bool) -> void:
 # running, leaning into a slope by its `slope`, rise over run along the way it goes), `SPRINT`
 # (running flat out), `DASH` (a burst, on the ground or in the air), `AIR` (a jump or a fall),
 # `SLIDE` or `SWIM`. Starting a slide and landing from a jump or a slide play their own short
-# clips; a dash cuts through whatever was playing.
+# clips, but never over a move's own clip still playing (`play_motion()`: a swing that lands is
+# seen through); a dash cuts through whatever was playing.
 func set_motion(state: Motion, slope: float = 0.0) -> void:
 	grade = slope
 	if state == motion:
@@ -440,6 +444,8 @@ func set_motion(state: Motion, slope: float = 0.0) -> void:
 		_gestures += 1
 	elif state == Motion.SLIDE:
 		_gesture(&"slide_start")
+	elif _busy and _gestures == _act:
+		return
 	elif was == Motion.SLIDE and state == Motion.GROUND:
 		_gesture(&"slide_end", false, true)
 	elif was == Motion.AIR and state == Motion.GROUND:
@@ -454,13 +460,21 @@ func leap() -> void:
 		_gesture(&"jump_start", false, false, LAND_RATE)
 	pass
 
+# How long a move's own one-off clip lasts at its own rate, nothing for a model without it.
+func motion_time(called: StringName) -> float:
+	var playing: StringName = _clip(called)
+	return _player.get_animation(playing).length if not playing.is_empty() else 0.0
+
 # Plays a move's own one-off clip, by the game's name for it (`CLIPS`), over whatever the body
 # was doing, and returns how long it lasts: nothing for a model without it, or for a body on a
 # mount or in a beast's shape, which keeps to that creature's motion.
 func play_motion(called: StringName, rate: float = 1.0) -> float:
 	if steed != null or form != null:
 		return 0.0
-	return _gesture(called, false, false, rate)
+	var length: float = _gesture(called, false, false, rate)
+	if length > 0.0:
+		_act = _gestures
+	return length
 
 # Holds a pose while the body stands still, for a party waiting on its leader or a fighter readying
 # an action: `wait` (arms folded), `squat`, `guard` (a fighter's ready stance), `shield` (a shield

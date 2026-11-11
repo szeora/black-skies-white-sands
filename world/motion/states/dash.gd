@@ -26,12 +26,12 @@ var _carried: Vector3 = Vector3.ZERO
 # METHODS
 # =================================================================================================
 
-# A dash on the ground answers two presses: crouch drops it into a slide at the dash's speed,
-# and a jump once the dash is far enough along (`jump_from` of it) springs out of it keeping its
-# speed, for a charge more. One in the air answers none.
+# A dash on the ground answers three presses: crouch drops it into a slide at the dash's speed,
+# a jump once the dash is far enough along (`jump_from` of it) springs out of it keeping its
+# speed, for a charge more, and an attack lunges out of it. One in the air answers the attack.
 func react() -> State:
 	if aloft or not walker.is_on_floor():
-		return null
+		return attack_asked()
 	if slide != null and (input.held_crouch or input.buffer.has(MotionInput.CROUCH)):
 		input.buffer.consume(MotionInput.CROUCH)
 		slide.begin(_way, speed)
@@ -40,7 +40,7 @@ func react() -> State:
 			and _pays_for(dash_jump):
 		input.buffer.consume(MotionInput.JUMP)
 		return dash_jump
-	return null
+	return attack_asked()
 
 # A dash on the ground is shown as its burst; one in the air plays its own clip over the jump.
 func shown() -> Avatar.Motion:

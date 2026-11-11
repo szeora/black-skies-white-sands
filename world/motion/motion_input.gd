@@ -12,6 +12,7 @@ extends RefCounted
 const JUMP: StringName = &"jump"
 const DASH: StringName = &"dash"
 const CROUCH: StringName = &"crouch"
+const ATTACK: StringName = &"attack"
 
 # -------------------------------------------------------------------------------------------------
 

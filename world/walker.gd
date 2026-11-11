@@ -80,14 +80,17 @@ var air_dashed: bool = false
 var air_jumped: bool = false
 var wall_kicks: int = 0
 var run_left: float = 0.0
+var chain: AttackMove = null
 
 @onready var machine: StateMachine = %Machine
 @onready var stamina: Stamina = %Stamina
+@onready var hit_box: HitBox = %Hit
 
 var _tread: float = 0.0
 var _treads: int = 0
 var _foot: AudioStreamPlayer3D = null
 var _falling: float = 0.0
+var _chain_left: float = 0.0
 var _slide: MotionSlide = null
 var _swim: MotionState = null
 var _moves: AudioStreamPlayer3D = null
@@ -182,6 +185,9 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 	water = WaterBody.deepest_at(get_tree(), global_position.x, global_position.z)
 	stamina.refill(delta)
 	run_left = maxf(run_left - delta, 0.0)
+	_chain_left = maxf(_chain_left - delta, 0.0)
+	if _chain_left <= 0.0:
+		chain = null
 	input.want = _held_back(Walker.flat(want))
 	input.grip = grip
 	grade = grade_along(Walker.flat(velocity) if Walker.flat(velocity).length() > STIR
@@ -198,7 +204,8 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 	_show_motion()
 	pass
 
-# Presses an action for the walker (`MotionInput.JUMP`, `DASH`, `CROUCH`), a dash along a way:
+# Presses an action for the walker (`MotionInput.JUMP`, `DASH`, `CROUCH`, `ATTACK`), a dash
+# along a way:
 # the state under way takes it this tick or a later one, while the press is fresh.
 func press(action: StringName, way: Vector3 = Vector3.ZERO) -> void:
 	if action == MotionInput.DASH:
@@ -233,6 +240,13 @@ func slide_age() -> float:
 # Makes the walker run on for a time, as it does out of a dash or a slide.
 func run_for(time: float) -> void:
 	run_left = maxf(run_left, time)
+	pass
+
+# Keeps the next swing of a chain of attacks open for a time: an attack pressed within it goes
+# on from that swing rather than from the first.
+func keep_chain(next: AttackMove, time: float) -> void:
+	chain = next
+	_chain_left = time if next != null else 0.0
 	pass
 
 # Gives back what a walker may do once in the air, as it lands or takes to the water.
@@ -349,11 +363,14 @@ func start_hiss() -> void:
 	_hiss.play()
 	pass
 
-# Has the body play a move's own one-off clip as the move begins; none plays nothing.
-func show_clip(called: StringName) -> void:
+# Has the body play a move's own one-off clip as the move begins, fitted to a time when one is
+# given; none plays nothing.
+func show_clip(called: StringName, over: float = 0.0) -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
-	if shown != null and not called.is_empty():
-		shown.play_motion(called)
+	if shown == null or called.is_empty():
+		return
+	var length: float = shown.motion_time(called)
+	shown.play_motion(called, length / over if over > 0.0 and length > 0.0 else 1.0)
 	pass
 
 # Has the body spring into its jump.

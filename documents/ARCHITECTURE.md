@@ -74,6 +74,7 @@ not in SOURCE.md.
       |
   world       Terrain · PartyRiding · Scatter · Walker (PlayerBody, Follower) · FollowerGroup
               motion: MotionState · MotionInput · InputBuffer · Stamina
+              damage: HitBox ──▶ HurtBox · AttackMove · HitStop
               EnemyGroup · Npc · NpcHost · Pickup
   world/tower Tower · TowerBuilding · TowerLift · TowerStation · Resident, a building in the world
       |
@@ -1660,7 +1661,8 @@ World (Node3D)
   leader's and the followers' scenes inherit it, so there is one machine to tune. Under its
   `Machine` (a `StateMachine`) stand the ways it moves, each a `MotionState`
   (`world/motion/motion_state.gd`, `world/motion/states/`): `Idle`, `Walk`, `Run`, `Jump`,
-  `AirJump`, `DashJump`, `Fall`, `WallKick`, `Dash`, `AirDash`, `Slide`, `Swim` and `Ride` (a
+  `AirJump`, `DashJump`, `Fall`, `WallKick`, `Dash`, `AirDash`, `Slide`, `Swim`, `Ride` and
+  `Attack` (a
   script may serve several nodes: the three jumps are `MotionJump`, the two dashes `MotionDash`,
   told apart by their exports, `cost` and `clip` among them). **`Walker.move()` is one physics tick**:
   it reads the water, hands the tick to the machine, whose state under way writes the velocity
@@ -1681,6 +1683,39 @@ World (Node3D)
   the walker's to read, set by the states as they are entered and left. Deep water takes a
   walker out of any state into `Swim` (`machine.change_state()`, forced), and getting on a mount
   takes it out of a slide or a dash.
+- **The Base Attack is a swing chosen by how the walker moves** (Roberto, November 2026: melee
+  after Elden Ring's, on Deadlock's movement). `attack` (left mouse, R1) is a press like the
+  others, taken by the tables, and leads to the `Attack` state (`MotionAttack`) with an
+  **`AttackMove`** (`world/damage/attack_move.gd`, a resource: its clip, how long it lasts, the
+  marks between which its blow can land, its damage, its box, how fast it bears the body
+  forward, and the move a press in its recovery chains into). **Each motion state names the
+  move it opens** (`MotionState.opener`, set on its node): standing or walking the chain's
+  first (`combo_1` → `combo_2` → `combo_3`), a dash the `lunge`, a run the `run_attack`, a slide
+  the `slide_attack`, everything in the air the `jump_attack`, whose box stays open until it
+  lands (`until_landing`); swimming and riding open none. A new way of moving brings its swing
+  with no edit to the Attack state, which is where this departs from the reference's if-chain
+  on the previous state. **The swing is counted on the state's own clock**, never read off the
+  clip (the clips are borrowed placeholders, fitted to the move's time): the hit box opens at
+  `active_from` and closes at `active_until`. **Until the window has closed the swing is
+  committed** and takes no press; in recovery a waiting attack chains the `follow_up` in place
+  and a waiting dash cuts it short, for its charge. After a swing ends its chain stays open
+  `chain_time` (1 s, `Walker.keep_chain()`), so the next press from a state that `keeps_chain`
+  (standing, walking, running) goes on from the next swing. The attack costs no stamina. On its
+  feet the body is borne forward at the move's `carry` and keeps for a while the speed it came
+  in with, which is what makes a lunge of an attack out of a dash.
+- **Blows are found by a `HitBox` and answered by a `HurtBox`** (`world/damage/`, after the
+  reference's pair). Every walker has a `Hit` box, shaped and set on the ground in front of it by
+  the move in play. While open it looks every physics tick, after its wielder has moved, **and
+  along the way it came**: it sets its box down at steps (`STEP`, 0.25 m) from where it was the
+  tick before to where it is, so a lunge never carries it through a target between two ticks,
+  and it asks the physics outright with the box at each place (`SpaceQuery.areas_under()`)
+  rather than waiting on an area's overlaps, which answer a tick late for a body that has just
+  moved (Jolt). It strikes each `HurtBox` on its mask **once an opening**, and one closed before
+  it has looked still looks once. A `HurtBox` is an `Area3D` on the layer of whose it is; it
+  decides nothing, says `damaged(hit)` for its owner to answer, and is passed through while not
+  `active`. Whatever ends the Attack state closes the box. **A blow that lands holds time a
+  moment** (`HitStop.hold()`, 0.06 s at a twentieth, counted in real time, off with
+  `Settings.hit_stop`).
 - **`FollowerGroup` and `Follower`.** One follower per party member after the leader, each holding a
   **slot in a diamond** the way Final Fantasy XV marches: `PlayerBody.slot_for(place)` gives the two
   flanks (`SLOT_BACK 1.75` m behind, `SLOT_ASIDE 1.75` m aside) and the tail (`SLOT_TAIL 3.5` m
@@ -1865,7 +1900,9 @@ Collision layers, named in `project.godot` and once in code, in `PhysicsLayers`
 floors), **2** PlayerBody, **3** Roamers, **4** Followers, **5** Barriers (solid to whoever walks and
 passed by the camera's arm: a tree's trunk, and the invisible height kept over a hall's low near
 walls so nobody jumps out, which used to stop the camera's arm short against nothing it could
-show), **6** Ground (the terrain and the shore, §15a). Walkers mask World, Barriers and Ground; station and relic
+show), **6** Ground (the terrain and the shore, §15a), **7** PartyHurt (kept for the party's
+hurt boxes: nothing strikes the party yet) and **8** FoeHurt (the hurt boxes the party's blows
+find; a `HitBox` asks for areas on it and nothing walks into it). Walkers mask World, Barriers and Ground; station and relic
 areas watch the PlayerBody only. `GroundRay` (`core/ground_ray.gd`) is the one ray anything casts
 to find the ground under a point — a battle's units, borders and camera — so a fight stands on
 whatever the Ground layer holds.
@@ -3063,6 +3100,7 @@ the code and the data is the source language, and no translation ships yet. The 
 | `jump` | Space | A (Cross) | Jump; the party jumps a beat after |
 | `jump` (again) | Space | A (Cross) | In the air: kicks off a wall beside the leader, free, or else jumps once more for a charge of stamina |
 | `dash` | Shift | B (Circle) | A tap dashes for a charge of stamina (once in mid-air too); held, it runs half again as fast — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
+| `attack` | Left mouse | R1 | The Base Attack: a different swing out of standing, a run, a dash, a slide and the air; pressed again in a swing's recovery it chains the next |
 | `crouch` | Ctrl | L3 | Slides, free: at a run, down a slope or a stair, or out of a dash; held, the slide goes on |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button outside a fight |
 | `cancel` | Right mouse, Backspace, Q | B (Circle) | Back out of a list or a panel outside a fight |
@@ -3623,6 +3661,8 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
              world_camera.gd  walker.gd/.tscn
              motion/      motion_state.gd  motion_input.gd  input_buffer.gd  stamina.gd
                           states/
+             damage/      hit_box.gd  hurt_box.gd  attack_move.gd  hit_stop.gd
+                          library/  <the swings>.tres
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd
              companion.gd (a Hunter's animal, beside its keeper)
              enemy_group.gd/.tscn  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn

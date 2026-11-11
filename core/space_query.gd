@@ -85,6 +85,27 @@ static func overlapped(world: World3D, shape: Shape3D, place: Transform3D,
 			found.append(thing)
 	return found
 
+# The areas a shape set down at a place overlaps on the layers of a mask, each once, at most
+# `SHAPE_HITS_MOST` of them: what a hit box asks, since what it strikes are areas and no bodies.
+static func areas_under(world: World3D, shape: Shape3D, place: Transform3D,
+		mask: int = EVERYTHING) -> Array[Area3D]:
+	var found: Array[Area3D] = []
+	if world == null:
+		return found
+	SpaceQuery._set_shape(shape, place, Vector3.ZERO, mask, RID())
+	_shape.collide_with_areas = true
+	_shape.collide_with_bodies = false
+	var any: bool = world.direct_space_state.intersect_shape_into(_shape, _shape_found)
+	_shape.collide_with_areas = false
+	_shape.collide_with_bodies = true
+	if not any:
+		return found
+	for index: int in range(_shape_found.get_intersection_count()):
+		var thing: Area3D = _shape_found.get_collider(index) as Area3D
+		if thing != null and not found.has(thing):
+			found.append(thing)
+	return found
+
 # How much of a sweep a shape makes from a place, from 0 to 1, before it would touch anything on
 # the layers of a mask; all of it where nothing is in the way. What the shape touches where it
 # starts does not stop it, as with the engine's own sweep.

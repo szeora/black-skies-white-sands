@@ -14,3 +14,5 @@ const ROAMERS: int = 4
 const FOLLOWERS: int = 8
 const BARRIERS: int = 16
 const GROUND: int = 32
+const PARTY_HURT: int = 64
+const FOE_HURT: int = 128

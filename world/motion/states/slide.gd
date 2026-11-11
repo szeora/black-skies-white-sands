@@ -50,11 +50,11 @@ func begin(along: Vector3, at_speed: float) -> void:
 	speed = minf(at_speed, most)
 	pass
 
-# Sliding, a walker can still jump out of it.
+# Sliding, a walker can still jump out of it, or attack.
 func react() -> State:
 	if walker.is_on_floor() and jump != null and input.buffer.consume(MotionInput.JUMP):
 		return jump
-	return null
+	return attack_asked()
 
 # A slide is shown as one.
 func shown() -> Avatar.Motion:

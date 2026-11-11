@@ -13,6 +13,9 @@ const BY_WALL: Vector3 = Vector3(0.0, 0.1, -18.7)
 const ON_RAMP: Vector3 = Vector3(40.0, 9.2, -13.9)
 const ON_STAIR: Vector3 = Vector3(-40.0, 9.2, -13.9)
 const ON_LEDGE: Vector3 = Vector3(80.0, 4.1, -2.0)
+const TARGET: Vector3 = Vector3(-80.0, 0.9, 0.0)
+const IN_REACH: Vector3 = Vector3(-80.0, 0.1, 1.5)
+const OUT_OF_REACH: Vector3 = Vector3(-80.0, 0.1, 8.0)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -20,13 +23,18 @@ var _fails: int = 0
 var _yard: Node3D = null
 var _hero: PlayerBody = null
 var _mate: Follower = null
+var _hits: int = 0
+var _blow: int = 0
+var _slowed: bool = false
+var _mate_swung: bool = false
 
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
 # Moves a leader and a companion about a yard built for it (level ground, a wall, a ramp, a
-# stair, a ledge), through every way a walker moves and what each costs.
+# stair, a ledge, a dummy), through every way a walker moves, what each costs, and the Base
+# Attack out of each.
 func _ready() -> void:
 	await get_tree().process_frame
 	_build_yard()
@@ -41,13 +49,174 @@ func _ready() -> void:
 	await _check_ledge()
 	await _check_follower()
 	await _check_holds()
+	await _check_attack()
+	await _check_chain()
+	await _check_commitment()
+	await _check_openers()
 	print("MOTION done fails=%d" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
+	pass
+
+# Notes, frame by frame, whether time was ever held for a blow and whether the companion ever
+# swung.
+func _process(_delta: float) -> void:
+	_slowed = _slowed or Engine.time_scale < 1.0
+	_mate_swung = _mate_swung or (_mate != null and _mate.machine != null
+			and _mate.machine.current_state is MotionAttack)
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# The Base Attack out of a standstill is the chain's first swing, free: its box opens only at
+# its mark, strikes what stands in reach once however many ticks it is open, holds time a
+# moment, and strikes nothing out of reach.
+func _check_attack() -> void:
+	await _place(IN_REACH)
+	_hero.stamina.fill()
+	_hits = 0
+	_slowed = false
+	await _tap(MotionInput.ATTACK)
+	var swing: MotionAttack = _hero.machine.find(&"Attack") as MotionAttack
+	var began: bool = _state() == &"Attack" and swing.move.clip == &"combo_1"
+	var early: bool = _hero.hit_box.active
+	await _frames(60)
+	print("attack: %d hit of %d damage, time held %s, back in %s" % [_hits, _blow, _slowed,
+			_state()])
+	_expect(began and not early, "an attack standing swings the chain's first, its box shut "
+			+ "until its mark")
+	_expect(_hits == 1 and _blow == swing.move.damage and _state() == &"Idle",
+			"and strikes what is in reach once a swing, for the swing's damage: %d hit of %d"
+			% [_hits, _blow])
+	_expect(_slowed and is_equal_approx(Engine.time_scale, 1.0) and not HitStop.holding(),
+			"time holds a moment as the blow lands, and runs again")
+	_expect(_charges(3.0), "and the attack costs no stamina")
+	await _place(OUT_OF_REACH)
+	_hits = 0
+	await _tap(MotionInput.ATTACK)
+	await _frames(60)
+	_expect(_hits == 0, "a swing strikes nothing out of its reach: %d hits" % _hits)
+	pass
+
+# A press waiting in a swing's recovery chains the next, three in all, each striking once; and
+# the chain stays open a moment after a swing ends, for the next press to go on from.
+func _check_chain() -> void:
+	await _place(IN_REACH)
+	_hits = 0
+	var swing: MotionAttack = _hero.machine.find(&"Attack") as MotionAttack
+	var seen: Array[StringName] = []
+	Input.action_press(MotionInput.ATTACK)
+	for tick: int in range(150):
+		if tick == 1 or tick == 5 or tick == 25:
+			Input.action_release(MotionInput.ATTACK)
+		if tick == 4 or tick == 24:
+			Input.action_press(MotionInput.ATTACK)
+		await _frames(1)
+		if _state() == &"Attack" and (seen.is_empty() or seen.back() != swing.move.clip):
+			seen.append(swing.move.clip)
+	print("chain: %s, %d hits" % [seen, _hits])
+	_expect(seen == [&"combo_1", &"combo_2", &"combo_3"] and _hits == 3 and _state() == &"Idle",
+			"presses in recovery chain three swings, one hit each: %s, %d hits" % [seen, _hits])
+	await _frames(90)
+	await _tap(MotionInput.ATTACK)
+	await _frames(40)
+	await _tap(MotionInput.ATTACK)
+	var went_on: StringName = swing.move.clip if _state() == &"Attack" else &""
+	await _frames(40 + roundi(swing.chain_time * 60.0))
+	await _tap(MotionInput.ATTACK)
+	var anew: StringName = swing.move.clip if _state() == &"Attack" else &""
+	await _frames(60)
+	_expect(went_on == &"combo_2" and anew == &"combo_1",
+			"a press soon after a swing goes on from the next (%s), and later starts anew (%s)"
+			% [went_on, anew])
+	pass
+
+# Until its blow's window has closed a swing is committed: a dash pressed early waits, and
+# cuts the recovery short; and whatever ends the state shuts the hit box.
+func _check_commitment() -> void:
+	await _place(OUT_OF_REACH)
+	_hero.stamina.fill()
+	await _tap(MotionInput.ATTACK)
+	await _tap(MotionInput.DASH)
+	await _frames(3)
+	var held: bool = _state() == &"Attack" and _charges(3.0)
+	var cut: bool = false
+	for tick: int in range(20):
+		await _frames(1)
+		cut = cut or _state() == &"Dash"
+	_expect(held and cut and not _hero.hit_box.active and _charges(2.0),
+			"a dash pressed in a swing's startup waits, then cuts its recovery short for a charge")
+	await _frames(120)
+	await _tap(MotionInput.ATTACK)
+	var waited: int = 0
+	while not _hero.hit_box.active and waited < 60:
+		await _frames(1)
+		waited += 1
+	var open: bool = _hero.hit_box.active
+	_hero.machine.change_state(_hero.machine.find(&"Idle"), true)
+	await _frames(1)
+	_expect(open and not _hero.hit_box.active, "and a swing cut off while its box is open shuts it")
+	pass
+
+# Every way of moving opens a swing of its own: a lunge out of a dash, a running and a sliding
+# attack, and out of the air a jump attack whose box stays open until it lands. A rider has
+# none, and the companion never swings.
+func _check_openers() -> void:
+	var swing: MotionAttack = _hero.machine.find(&"Attack") as MotionAttack
+	await _place(HOME)
+	_hero.stamina.fill()
+	await _tap(MotionInput.DASH)
+	await _frames(3)
+	var from: Vector3 = _hero.global_position
+	await _tap(MotionInput.ATTACK)
+	var lunged: bool = _state() == &"Attack" and swing.move.clip == &"lunge"
+	await _frames(40)
+	var borne: float = Walker.flat(_hero.global_position - from).length()
+	_expect(lunged and borne > 3.0,
+			"out of a dash the attack is a lunge, borne on %.1f m by the dash" % borne)
+	await _place(HOME)
+	Input.action_press(MotionInput.JUMP)
+	await _frames(10)
+	await _tap(MotionInput.ATTACK)
+	var plunging: bool = _state() == &"Attack" and swing.move.clip == &"jump_attack"
+	await _frames(22)
+	var aloft: bool = _hero.hit_box.active and not _hero.is_on_floor()
+	Input.action_release(MotionInput.JUMP)
+	await _land()
+	await _frames(4)
+	_expect(plunging and aloft and not _hero.hit_box.active,
+			"out of a jump it is a jump attack, its box open until it lands and shut after")
+	await _frames(60)
+	_hero.stamina.fill()
+	_hold(Vector2.UP)
+	await _tap(MotionInput.DASH)
+	await _frames(25)
+	var ran: bool = _state() == &"Run"
+	await _tap(MotionInput.ATTACK)
+	var running: bool = _state() == &"Attack" and swing.move.clip == &"run_attack"
+	await _frames(60 + roundi(swing.chain_time * 60.0))
+	_expect(ran and running, "out of a run it is a running attack")
+	await _tap(MotionInput.DASH)
+	await _frames(20)
+	Input.action_press(MotionInput.CROUCH)
+	await _frames(6)
+	var slid: bool = _hero.sliding
+	await _tap(MotionInput.ATTACK)
+	var sliding: bool = _state() == &"Attack" and swing.move.clip == &"slide_attack"
+	Input.action_release(MotionInput.CROUCH)
+	_hold(Vector2.ZERO)
+	await _frames(60)
+	_expect(slid and sliding, "and out of a slide a sliding attack")
+	_hero.saddle(HORSE)
+	await _frames(4)
+	await _tap(MotionInput.ATTACK)
+	await _frames(2)
+	_expect(_state() == &"Ride", "a rider has no attack yet")
+	_hero.saddle(null)
+	await _frames(30)
+	_expect(not _mate_swung, "and the companion never swung of itself through any of it")
+	pass
 
 # Three charges, each paying for one dash; a fourth dash is refused; a charge comes back in its
 # time, half of it in half the time.
@@ -316,8 +485,8 @@ func _check_holds() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Builds the yard: level ground, a wall, a ramp, a stair of built stone, a ledge, the leader and
-# one companion behind them.
+# Builds the yard: level ground, a wall, a ramp, a stair of built stone, a ledge, a dummy to
+# strike, the leader and one companion behind them.
 func _build_yard() -> void:
 	_yard = Node3D.new()
 	_yard.name = "Yard"
@@ -328,6 +497,18 @@ func _build_yard() -> void:
 	_block(Vector3(-40.0, 3.0, 0.0), Vector3(12.0, 1.0, 40.0), SLOPE, PhysicsLayers.WORLD) \
 			.add_to_group(TowerBuilding.STONE)
 	_block(Vector3(80.0, 2.0, 0.0), Vector3(8.0, 4.0, 8.0), 0.0, PhysicsLayers.WORLD)
+	var dummy: HurtBox = HurtBox.new()
+	var hull: CollisionShape3D = CollisionShape3D.new()
+	var form: CapsuleShape3D = CapsuleShape3D.new()
+	form.radius = 0.4
+	form.height = 1.8
+	hull.shape = form
+	dummy.add_child(hull)
+	dummy.collision_layer = PhysicsLayers.FOE_HURT
+	dummy.collision_mask = 0
+	_yard.add_child(dummy)
+	dummy.global_position = TARGET
+	dummy.damaged.connect(_on_dummy_struck)
 	_hero = PLAYER.instantiate() as PlayerBody
 	_yard.add_child(_hero)
 	_hero.global_position = HOME
@@ -336,6 +517,12 @@ func _build_yard() -> void:
 	_mate = FOLLOWER.instantiate() as Follower
 	_yard.add_child(_mate)
 	_mate.setup(run.party()[1], _hero, 1)
+	pass
+
+# The dummy was struck: counts it, and notes the blow.
+func _on_dummy_struck(hit: HitBox) -> void:
+	_hits += 1
+	_blow = hit.damage
 	pass
 
 # Stands a box of solid ground or stone in the yard, tilted down toward +Z by so many degrees.
@@ -353,13 +540,15 @@ func _block(at: Vector3, size: Vector3, tilt: float, layer: int) -> StaticBody3D
 	body.rotation.x = deg_to_rad(tilt)
 	return body
 
-# Puts the leader at a spot, still, on its feet, and lets it settle there.
+# Puts the leader at a spot, still, on its feet, with no chain of swings open, and lets it
+# settle there.
 func _place(at: Vector3) -> void:
 	_hold(Vector2.ZERO)
 	_hero.global_position = at
 	_hero.velocity = Vector3.ZERO
 	_hero.rotation.y = 0.0
 	_hero.heading = Vector3.FORWARD
+	_hero.keep_chain(null, 0.0)
 	_hero.reset_physics_interpolation()
 	await _frames(4)
 	await _land()

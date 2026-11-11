@@ -22,7 +22,8 @@ enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR, MENU, LIFT, MOUNT }
 
 # -------------------------------------------------------------------------------------------------
 
-const PRESSES: Array[StringName] = [MotionInput.JUMP, MotionInput.DASH, MotionInput.CROUCH]
+const PRESSES: Array[StringName] = [MotionInput.JUMP, MotionInput.DASH, MotionInput.CROUCH,
+		MotionInput.ATTACK]
 const SLOT_BACK: float = 1.75
 const SLOT_ASIDE: float = 1.75
 const SLOT_TAIL: float = 3.5
@@ -151,13 +152,14 @@ func _ready() -> void:
 	machine.changed.connect(_on_motion_changed)
 	pass
 
-# Hands the player's keys and stick to the machine, screen-relative, so up is up whichever way
-# the camera faces: the way steered, the buttons held, and every fresh press of jump, dash and
-# crouch into the buffer, where the state under way takes it as soon as it can. Jump jumps, off a
-# wall beside them in the air, or once more for a charge; dash dashes the way steered or faced
-# for a charge, on the ground or in the air, and held it runs; crouch slides, at speed or
-# downhill. The feature button changes shape; the mount button asks for the party's horses.
-# Held by anything, the player hands over nothing and what they pressed is forgotten.
+# Hands the player's keys and stick to the machine, screen-relative, so up is up whichever way the
+# camera faces: the way steered, the buttons held, and every fresh press of jump, dash, crouch and
+# attack into the buffer, where the state under way takes it as soon as it can. Jump jumps, off a
+# wall beside them in the air, or once more for a charge; dash dashes the way steered or faced for
+# a charge, on the ground or in the air, and held it runs; crouch slides, at speed or downhill;
+# attack swings the Base Attack, a different swing out of each way of moving. The feature button
+# changes shape; the mount button asks for the party's horses. Held by anything, the player hands
+# over nothing and what they pressed is forgotten.
 func _physics_process(delta: float) -> void:
 	_shelter = maxf(_shelter - delta, 0.0)
 	var steer: Vector2 = Vector2.ZERO
