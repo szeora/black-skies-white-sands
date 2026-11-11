@@ -26,13 +26,15 @@ var _carried: Vector3 = Vector3.ZERO
 # METHODS
 # =================================================================================================
 
-# A dash on the ground answers two presses: crouch drops it into a slide at the dash's speed,
+# A dash on the ground answers two presses: crouch drops it into a slide at the dash's speed
+# where the ground falls away along its way (on the level it waits, and crouches after),
 # and a jump once the dash is far enough along (`jump_from` of it) springs out of it keeping its
 # speed, for a charge more. One in the air answers none.
 func react() -> State:
 	if aloft or not walker.is_on_floor():
 		return null
-	if slide != null and (input.held_crouch or input.buffer.has(MotionInput.CROUCH)):
+	if slide != null and (input.held_crouch or input.buffer.has(MotionInput.CROUCH)) \
+			and not walker.slide_spent and slide.can_begin_along(_way * speed):
 		input.buffer.consume(MotionInput.CROUCH)
 		slide.begin(_way, speed)
 		return slide

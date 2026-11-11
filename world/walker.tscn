@@ -26,6 +26,7 @@
 [ext_resource type="Script" path="res://world/motion/actions/ready.gd" id="24_ready"]
 [ext_resource type="Script" path="res://world/damage/attack_move.gd" id="25_move"]
 [ext_resource type="Script" path="res://world/motion/wind_streaks.gd" id="26_wind"]
+[ext_resource type="Script" path="res://world/motion/states/crouch.gd" id="27_crouch"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_feet"]
 radius = 0.4
@@ -98,6 +99,9 @@ opener = ExtResource("20_air")
 [node name="Slide" type="Node" parent="Machine"]
 script = ExtResource("10_slide")
 opener = ExtResource("21_slide")
+
+[node name="Crouch" type="Node" parent="Machine"]
+script = ExtResource("27_crouch")
 
 [node name="Swim" type="Node" parent="Machine"]
 script = ExtResource("11_swim")

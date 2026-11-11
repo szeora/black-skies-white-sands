@@ -39,6 +39,7 @@ var wall_kick: MotionWallKick = null
 var dash: MotionState = null
 var air_dash: MotionState = null
 var slide: MotionSlide = null
+var crouch: MotionState = null
 var swim: MotionState = null
 var ride: MotionState = null
 
@@ -106,6 +107,7 @@ func init() -> void:
 	dash = machine.find(&"Dash") as MotionState
 	air_dash = machine.find(&"AirDash") as MotionState
 	slide = machine.find(&"Slide") as MotionSlide
+	crouch = machine.find(&"Crouch") as MotionState
 	swim = machine.find(&"Swim") as MotionState
 	ride = machine.find(&"Ride") as MotionState
 	pass
@@ -115,8 +117,9 @@ func init() -> void:
 # =================================================================================================
 
 # The presses a walker on its feet answers: a jump, free; a dash the way asked or faced, for
-# its charge; and a slide, free, on a fresh press of crouch (never one still held
-# from a slide that ended), once it goes fast enough or the ground falls away under it.
+# its charge; and on crouch, free, a slide where the ground falls away under it as it goes (a
+# slope or a stair, downwards; never again on a crouch still held from a slide that ended), or
+# anywhere else a crouch, for as long as the key is held.
 func ground_table() -> State:
 	if not walker.is_on_floor():
 		return null
@@ -125,10 +128,12 @@ func ground_table() -> State:
 	if input.buffer.has(MotionInput.DASH) and _pays_for(dash):
 		input.buffer.consume(MotionInput.DASH)
 		return dash
-	if slide != null and input.buffer.has(MotionInput.CROUCH) and slide.can_begin():
+	if input.held_crouch or input.buffer.has(MotionInput.CROUCH):
 		input.buffer.consume(MotionInput.CROUCH)
-		slide.begin_moving()
-		return slide
+		if slide != null and not walker.slide_spent and slide.can_begin():
+			slide.begin_moving()
+			return slide
+		return crouch if input.held_crouch else null
 	return null
 
 # The presses a walker in the air answers, never on a mount: a jump kicks off a wall within

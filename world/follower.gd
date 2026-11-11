@@ -228,7 +228,7 @@ func _physics_process(delta: float) -> void:
 	if push.length() > YIELD_STIR:
 		want += push.normalized() * leader.speed * YIELD_SHARE
 	running = leader.running and _walking
-	input.held_crouch = leader.sliding
+	input.held_crouch = leader.sliding or leader.legs() is MotionCrouch
 	_keep_pace(delta)
 	move(want, GRIP, delta)
 	pass

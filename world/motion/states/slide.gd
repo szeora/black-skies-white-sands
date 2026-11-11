@@ -1,9 +1,10 @@
 class_name MotionSlide
 extends MotionState
 
-# A slide along the ground, free: begun on crouch by a walker going fast enough (`from_speed`) or
-# with the ground falling away under it (`from_grade`, a slope or a stair), or out of a dash. It
-# lasts while it has speed and crouch is held, and a jump out of it keeps its speed. Every slide
+# A slide down the ground, free: begun on crouch by a walker on the move with the ground falling
+# away under it (`from_grade`: a slope or a stair, downwards), out of a dash too. On the level
+# the same key crouches instead (MotionCrouch). It runs on at the bottom while it has speed and
+# crouch is held, and a jump out of it keeps its speed. Every slide
 # ends: the ground's grip on it grows the longer it lasts (`wear`), so even one fed by a long
 # descent slows in the end and stands the walker up, to slide again on a fresh press.
 
@@ -11,7 +12,6 @@ extends MotionState
 # ELEMENTS
 # =================================================================================================
 
-@export var from_speed: float = 8.0
 @export var from_grade: float = -0.15
 @export var least: float = 1.5
 @export var boost: float = 1.25
@@ -33,13 +33,14 @@ var age: float = 0.0
 # METHODS
 # =================================================================================================
 
-# Whether the walker, as it moves now, may drop into a slide: under way, and either fast enough
-# or going down.
+# Whether the walker, as it moves now, may drop into a slide: under way, and going down.
 func can_begin() -> bool:
-	var moving: Vector3 = Walker.flat(walker.velocity)
-	if moving.length() < least:
-		return false
-	return moving.length() >= from_speed or walker.grade_along(moving) < from_grade
+	return can_begin_along(Walker.flat(walker.velocity))
+
+# Whether a walker going a way at a pace would slide: fast enough to, with the ground falling
+# away along that way.
+func can_begin_along(moving: Vector3) -> bool:
+	return moving.length() >= least and walker.grade_along(moving) < from_grade
 
 # Sets the slide about to begin off along the way the walker goes, a little faster than it went.
 func begin_moving() -> void:
@@ -79,9 +80,10 @@ func enter() -> void:
 	walker.start_hiss()
 	pass
 
-# Gets up again, and runs on a moment.
+# Gets up again, and runs on a moment; crouch still held slides no more until it is let go.
 func exit() -> void:
 	walker.sliding = false
+	walker.slide_spent = true
 	walker.run_for(run_after)
 	pass
 

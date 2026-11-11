@@ -240,9 +240,9 @@ func _check_openers() -> void:
 	var running: bool = _action() == &"Attack" and swing.move.clip == &"run_attack"
 	await _frames(60 + roundi(swing.chain_time * 60.0))
 	_expect(ran and running, "out of a run it is a running attack")
-	await _tap(MotionInput.DASH)
+	await _place(ON_RAMP)
+	_hold(Vector2.DOWN)
 	await _frames(20)
-	await _tap(MotionInput.CROUCH)
 	Input.action_press(MotionInput.CROUCH)
 	await _frames(6)
 	var slid: bool = _hero.sliding
@@ -411,39 +411,38 @@ func _check_run() -> void:
 			"and then walking again: %.1f m/s" % after)
 	pass
 
-# Crouch slides for nothing: at a run on the level, and down a ramp or a stair from a walk,
-# where it gathers speed; never from a walk on the level, nor standing; and a jump out of a
-# slide keeps its speed.
+# Crouch is one key: on the level it crouches for as long as it is held, standing or creeping
+# at half its pace, at a walk or a run alike, and out of a dash too; down a ramp or a stair,
+# from a walk, it slides for nothing and gathers speed, and a jump out of the slide keeps its
+# speed.
 func _check_slides() -> void:
 	await _place(HOME)
 	_hero.stamina.fill()
-	await _tap(MotionInput.CROUCH)
-	var standing: bool = _hero.sliding
+	Input.action_press(MotionInput.CROUCH)
+	await _frames(6)
+	var low: bool = _state() == &"Crouch" and _hero.body.motion == Avatar.Motion.CROUCH
 	_hold(Vector2.UP)
 	await _frames(40)
-	Input.action_press(MotionInput.CROUCH)
-	await _frames(6)
-	var walking: bool = _hero.sliding
+	var creeping: float = Walker.flat(_hero.velocity).length()
+	var crept: bool = _state() == &"Crouch" and not _hero.sliding
 	Input.action_release(MotionInput.CROUCH)
-	_expect(not standing and not walking,
-			"crouch does not slide a walker standing, nor one walking on the level")
+	await _frames(30)
+	var walking: float = Walker.flat(_hero.velocity).length()
+	var stood: bool = _state() == &"Walk"
+	print("crouch: %.1f m/s creeping, %.1f walking" % [creeping, walking])
+	_expect(low and crept and stood and creeping > 1.0 and creeping < walking * 0.6,
+			"held on the level, crouch crouches, creeping at half the pace, and stands on "
+			+ "release: %.1f of %.1f m/s" % [creeping, walking])
 	await _tap(MotionInput.DASH)
-	await _frames(20)
+	await _frames(4)
 	Input.action_press(MotionInput.CROUCH)
-	await _frames(6)
-	var at_run: bool = _hero.sliding and _hero.body.motion == Avatar.Motion.SLIDE
-	var charges: float = _hero.stamina.level
-	Input.action_press(MotionInput.JUMP)
-	await _frames(12)
-	var carried: float = Walker.flat(_hero.velocity).length()
-	Input.action_release(MotionInput.JUMP)
+	await _frames(30)
+	var after_dash: bool = _state() == &"Crouch" and not _hero.sliding
 	Input.action_release(MotionInput.CROUCH)
-	_expect(at_run and charges > 1.9,
-			"at a run it slides, for no charge: %.2f left after the dash's one" % charges)
-	_expect(not _hero.sliding and carried > 7.0,
-			"and a jump out of the slide keeps its speed: %.1f m/s in the air" % carried)
-	await _land()
 	_hold(Vector2.ZERO)
+	await _frames(20)
+	_expect(after_dash and _charges(2.0),
+			"on the level a dash does not turn into a slide: crouch held through it crouches")
 	for where: Vector3 in [ON_RAMP, ON_STAIR]:
 		await _place(where)
 		_hold(Vector2.DOWN)
@@ -454,10 +453,18 @@ func _check_slides() -> void:
 		var slid: float = Walker.flat(_hero.velocity).length()
 		var sliding: bool = _hero.sliding
 		var stairs: bool = _hero.on_stairs()
+		Input.action_press(MotionInput.JUMP)
+		await _frames(10)
+		var carried: float = Walker.flat(_hero.velocity).length()
+		Input.action_release(MotionInput.JUMP)
 		Input.action_release(MotionInput.CROUCH)
 		_hold(Vector2.ZERO)
+		await _land()
 		await _frames(40)
-		print("slide: %.1f m/s walking down, %.1f sliding, stairs %s" % [walked, slid, stairs])
+		print("slide: %.1f m/s walking down, %.1f sliding, %.1f in the jump out, stairs %s" % [
+				walked, slid, carried, stairs])
+		_expect(carried > walked * 1.2, "a jump out of the slide keeps its speed: %.1f m/s"
+				% carried)
 		_expect(sliding and slid > walked * 1.2 and stairs == (where == ON_STAIR),
 				"down %s it slides from a walk and gathers speed: %.1f against %.1f m/s" % [
 				"a stair" if where == ON_STAIR else "a ramp", slid, walked])
@@ -477,13 +484,13 @@ func _check_slides() -> void:
 	var stood_at: float = _hero.global_position.y
 	_hold(Vector2.ZERO)
 	await _frames(60)
-	var again: bool = _hero.sliding
+	var again: bool = _hero.sliding or _state() != &"Crouch"
 	Input.action_release(MotionInput.CROUCH)
 	print("slide: lasted %d ticks down the ramp with crouch held, stood up %.1f m high" % [lasted,
 			stood_at])
 	_expect(began and lasted < 360 and not again,
-			"a slide with crouch held all the way still slows and stands the walker up, and "
-			+ "crouch still held starts no other: %d ticks" % lasted)
+			"a slide with crouch held all the way still slows and ends, and crouch still held "
+			+ "starts no other, but crouches: %d ticks" % lasted)
 	pass
 
 # A jump pressed in the air beside a wall kicks off it, away and up, for nothing; and each kick

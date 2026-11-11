@@ -84,6 +84,7 @@ var wall_kicks: int = 0
 var run_left: float = 0.0
 var combo_step: int = 0
 var pace_share: float = 1.0
+var slide_spent: bool = false
 var quarry: Node3D = null
 
 @onready var machine: StateMachine = %Machine
@@ -189,6 +190,8 @@ static func flat(way: Vector3) -> Vector3:
 func move(want: Vector3, grip: float, delta: float) -> void:
 	water = WaterBody.deepest_at(get_tree(), global_position.x, global_position.z)
 	stamina.refill(delta)
+	if not input.held_crouch:
+		slide_spent = false
 	run_left = maxf(run_left - delta, 0.0)
 	_chain_left = maxf(_chain_left - delta, 0.0)
 	if _chain_left <= 0.0:
