@@ -53,6 +53,13 @@ func process(delta: float) -> void:
 	_apply(current_state.process(delta))
 	pass
 
+# Steps the current state one physics tick and switches if it asked to.
+func physics(delta: float) -> void:
+	if current_state == null:
+		return
+	_apply(current_state.physics(delta))
+	pass
+
 # Passes input to the current state and switches if it asked to.
 func handle(event: InputEvent) -> void:
 	if current_state == null:

@@ -72,7 +72,8 @@ not in SOURCE.md.
       |
   interface   Title ──▶ Overworld (a Battle is staged inside it, then struck; the Tower stands in it)
       |
-  world       Terrain · PartyRiding · Scatter · PlayerBody · FollowerGroup/Follower
+  world       Terrain · PartyRiding · Scatter · Walker (PlayerBody, Follower) · FollowerGroup
+              motion: MotionState · MotionInput · InputBuffer
               EnemyGroup · Npc · NpcHost · Pickup
   world/tower Tower · TowerBuilding · TowerLift · TowerStation · Resident, a building in the world
       |
@@ -1640,6 +1641,29 @@ World (Node3D)
   jump, the landing (from a fall faster than `LAND_HEARD`) and the dash play sounds of their own,
   and a slide hisses for as long as it lasts, louder the faster (`_hush_slide()`); the footfalls
   used to run on at eight a second under a slide.
+- **A walker's motion is a state machine** (the `[Movement]` branch, November 2026; built after
+  the developer's `soulslike-rpg`). `world/walker.tscn` is the body every marcher is, and the
+  leader's and the followers' scenes inherit it, so there is one machine to tune. Under its
+  `Machine` (a `StateMachine`) stand the ways it moves, each a `MotionState`
+  (`world/motion/motion_state.gd`, `world/motion/states/`): `Idle`, `Walk`, `Run`, `Jump`,
+  `Fall`, `Dash`, `AirDash`, `Slide`, `Swim` and `Ride`. **`Walker.move()` is one physics tick**:
+  it reads the water, hands the tick to the machine, whose state under way writes the velocity
+  (`State.physics()`), and only then moves, so what a state decides is felt the same tick; a
+  state therefore sees the floor as the last move left it, and a landing is taken a tick after
+  the touch. Afterwards the walker turns, lays footfalls and tells its body how the state shows
+  (`MotionState.shown()`). **States never read the keyboard**: they read the walker's
+  `MotionInput` (`world/motion/motion_input.gd`), the velocity asked, the grip, the way a dash
+  was asked along and an `InputBuffer` of presses, which the leader fills from the player and a
+  follower from its steering. That is what lets one machine move both. **What a press leads to is
+  decided in one place**, the tables of `MotionState` (`ground_table()`, `air_table()`), which
+  every state answers with in `react()`; `Walker.jump()`, `dash()` and `slide()` press the action
+  and let the state under way take it or drop it. The buffer counts physics ticks, not
+  milliseconds, so time slowed for a blow cannot shorten it and a probe replays the same. What
+  is not a way of moving stays on the walker as what the states call: the water, the grade, the
+  footing, the mount and the shape, the sounds. `swimming`, `sliding` and `airborne` are still
+  the walker's to read, set by the states as they are entered and left. Deep water takes a
+  walker out of any state into `Swim` (`machine.change_state()`, forced), and getting on a mount
+  takes it out of a slide or a dash.
 - **`FollowerGroup` and `Follower`.** One follower per party member after the leader, each holding a
   **slot in a diamond** the way Final Fantasy XV marches: `PlayerBody.slot_for(place)` gives the two
   flanks (`SLOT_BACK 1.75` m behind, `SLOT_ASIDE 1.75` m aside) and the tail (`SLOT_TAIL 3.5` m
@@ -3575,7 +3599,8 @@ items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring
                           hourglass_ring (.tres)
 world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
              camera_framing.gd  framing.tres (every exploration camera's framing)
-             world_camera.gd  walker.gd
+             world_camera.gd  walker.gd/.tscn
+             motion/      motion_state.gd  motion_input.gd  input_buffer.gd  states/
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd
              companion.gd (a Hunter's animal, beside its keeper)
              enemy_group.gd/.tscn  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn

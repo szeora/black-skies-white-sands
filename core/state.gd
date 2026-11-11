@@ -39,6 +39,10 @@ func exit() -> void:
 func process(_delta: float) -> State:
 	return next_state
 
+# Runs each physics tick, before the actor moves; return a state to switch to it, or next_state.
+func physics(_delta: float) -> State:
+	return next_state
+
 # Runs on input; return a state to switch to it, or next_state to stay.
 func handle(_event: InputEvent) -> State:
 	return next_state

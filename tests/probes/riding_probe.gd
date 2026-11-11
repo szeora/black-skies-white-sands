@@ -139,7 +139,7 @@ func _check_reins(hero: PlayerBody) -> void:
 	for step: int in range(100):
 		var heading: float = float(step) * 0.001
 		hero.velocity = Vector3(sin(heading), 0.0, cos(heading)) * 12.0
-		var next: Vector3 = hero._reined(Vector3(sin(heading + 0.0001), 0.0,
+		var next: Vector3 = hero.reined(Vector3(sin(heading + 0.0001), 0.0,
 				cos(heading + 0.0001)) * 12.0, 1.0 / 60.0)
 		settled = settled and next.is_finite() and is_zero_approx(next.y) \
 				and absf(next.length() - 12.0) < 0.001
