@@ -69,6 +69,9 @@ var _ride: TowerLift = null
 var _seat: Vector3 = Vector3.ZERO
 var _way: PackedVector3Array = PackedVector3Array()
 var _leg: int = 0
+var _echo_ticks: PackedInt64Array = PackedInt64Array()
+var _echo_actions: Array[StringName] = []
+var _echo_ways: PackedVector3Array = PackedVector3Array()
 
 # =================================================================================================
 # METHODS
@@ -181,6 +184,8 @@ func rein() -> float:
 func _physics_process(delta: float) -> void:
 	if leader == null:
 		return
+	_play_echoes()
+	input.held_crouch = false
 	if _paused > 0.0:
 		_paused -= delta
 		move(Vector3.ZERO, GRIP, delta)
@@ -220,11 +225,8 @@ func _physics_process(delta: float) -> void:
 	if push.length() > YIELD_STIR:
 		want += push.normalized() * leader.speed * YIELD_SHARE
 	running = leader.running and _walking
+	input.held_crouch = leader.sliding
 	_keep_pace(delta)
-	if leader.sliding and not sliding:
-		slide()
-	elif sliding and not leader.sliding:
-		stop_sliding()
 	move(want, GRIP, delta)
 	pass
 
@@ -248,16 +250,31 @@ func _keep_pace(delta: float) -> void:
 # Jumps a beat after the leader does, the further back in the trail the later, so the party
 # springs up one after another.
 func _on_leader_jumped() -> void:
-	await get_tree().create_timer(JUMP_LAG * float(place)).timeout
-	if is_inside_tree() and not lingering:
-		jump()
+	_echo(MotionInput.JUMP, Vector3.ZERO)
 	pass
 
 # Dashes a beat after the leader does, the same way, so the party keeps its shape through it.
 func _on_leader_dashed(way: Vector3) -> void:
-	await get_tree().create_timer(JUMP_LAG * float(place)).timeout
-	if is_inside_tree() and not lingering:
-		dash(way)
+	_echo(MotionInput.DASH, way)
+	pass
+
+# Notes a press of the leader's to make its own a beat later, counted in physics ticks.
+func _echo(action: StringName, way: Vector3) -> void:
+	_echo_ticks.append(Engine.get_physics_frames()
+			+ roundi(JUMP_LAG * float(place) * float(Engine.physics_ticks_per_second)))
+	_echo_actions.append(action)
+	_echo_ways.append(way)
+	pass
+
+# Presses whatever of the leader's presses have come due, on its own stamina; a follower that
+# lingers lets them go by.
+func _play_echoes() -> void:
+	while not _echo_ticks.is_empty() and _echo_ticks[0] <= Engine.get_physics_frames():
+		if not lingering:
+			press(_echo_actions[0], _echo_ways[0])
+		_echo_ticks.remove_at(0)
+		_echo_actions.remove_at(0)
+		_echo_ways.remove_at(0)
 	pass
 
 # Starts or stops lingering: the follower's one pose of its own (Character.linger()), held on a

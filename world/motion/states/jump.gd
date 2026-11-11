@@ -1,6 +1,23 @@
 class_name MotionJump
 extends MotionState
 
+# A spring into the air. Three nodes are this one script: `Jump` off the ground, free;
+# `AirJump`, the second one a walker has in the air (`aloft`), for a charge; and `DashJump`,
+# taken late in a dash, which keeps the dash's speed and costs a charge more.
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+@export var rise: float = 9.0
+@export var cut: float = 0.5
+@export var mount_scale: float = 1.25
+@export var aloft: bool = false
+
+# -------------------------------------------------------------------------------------------------
+
+var _cut_short: bool = false
+
 # =================================================================================================
 # METHODS
 # =================================================================================================
@@ -13,23 +30,38 @@ func react() -> State:
 func shown() -> Avatar.Motion:
 	return Avatar.Motion.AIR
 
+# A jump is in the air.
+func aerial() -> bool:
+	return true
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Springs off the ground, higher on a mount, letting go of the floor it was held to.
+# Springs up, higher on a mount, letting go of the floor it was held to; one in the air is the
+# one the walker has before it lands.
 func enter() -> void:
+	_cut_short = false
 	walker.airborne = true
 	walker.floor_snap_length = 0.0
-	walker.velocity.y = Walker.JUMP_SPEED * (Walker.MOUNT_JUMP if walker.riding() else 1.0)
-	walker.show_leap()
+	walker.velocity.y = rise * (mount_scale if walker.riding() else 1.0)
+	if aloft:
+		walker.air_jumped = true
+	if clip.is_empty():
+		walker.show_leap()
+	else:
+		walker.show_clip(clip)
 	walker.play_move_sound(&"jump")
 	pass
 
-# Rises, steering a little, until the rise is spent and it falls.
+# Rises, steering a little, until the rise is spent and it falls; letting go of the jump early
+# cuts the rise short, once.
 func physics(delta: float) -> State:
 	var asked: State = react()
 	if asked != null:
 		return asked
+	if not input.held_jump and not _cut_short and walker.velocity.y > 0.0:
+		walker.velocity.y *= cut
+		_cut_short = true
 	step_in_air(delta)
 	return fall if walker.velocity.y <= 0.0 else null

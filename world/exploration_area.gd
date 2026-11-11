@@ -44,7 +44,7 @@ func _take_run() -> void:
 
 # Dresses the player as the party's leader and forms everyone else behind them, with what their
 # Traits bring: their shapes, beasts and creatures everywhere, and their mounts out in the
-# world (`afield`) only, kept outside while they are indoors.
+# world (`afield`) only, kept outside while they are indoors; the HUD shows the leader's stamina.
 func _muster(afield: bool = false) -> void:
 	var party: Array[Character] = save_data.party()
 	if not party.is_empty():
@@ -52,6 +52,7 @@ func _muster(afield: bool = false) -> void:
 		player.indoors = not afield
 		player.ways(party[0].ridden(), party[0].worn_shape())
 	followers.form(player, party, afield)
+	hud.watch_stamina(player.stamina)
 	pass
 
 # Hosts the area's NPCs: one host that offers their talks and their services, and, unless the

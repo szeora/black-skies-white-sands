@@ -32,22 +32,16 @@ const FLOAT_DEPTH: float = 0.4
 const FLOAT_GRIP: float = 4.0
 const FLOAT_RATE: float = 4.0
 const LOOK_AHEAD: float = 0.75
-const JUMP_SPEED: float = 9.0
 const AIR_GRIP: float = 0.35
-const DASH_SPEED: float = 16.0
-const DASH_TIME: float = 0.25
-const DASH_REST: float = 0.5
-const DASH_SLIDE_FROM: float = -0.15
-const SLIDE_HOLD: float = 0.5
+const AIR_DRAG: float = 8.0
 const RUN_SCALE: float = 1.5
 const LAND_HEARD: float = 3.0
 const HISS_QUIET: float = -18.0
-const SLIDE_BOOST: float = 1.25
-const SLIDE_PULL: float = 30.0
-const SLIDE_FRICTION: float = 2.5
-const SLIDE_MOST: float = 16.0
-const SLIDE_LEAST: float = 1.5
-const SLIDE_STEER: float = 1.5
+const WALL_WAYS: int = 8
+const WALL_LIFT: float = 0.9
+const WALL_BODY: float = 0.4
+const WALL_STEEP: float = 0.3
+const WALL_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.BARRIERS | PhysicsLayers.GROUND
 const CLIMB_FROM: float = 0.2
 const CLIMB_SLOW: float = 0.6
 const DESCENT_SLOW: float = 0.8
@@ -59,7 +53,6 @@ const MOUNT_STEER: float = 2.0
 const MOUNT_SURGE: float = 12.0
 const MOUNT_REIN: float = 16.0
 const MOUNT_TURN: float = 4.0
-const MOUNT_JUMP: float = 1.25
 
 # -------------------------------------------------------------------------------------------------
 
@@ -84,9 +77,12 @@ var travel_mode: bool = false
 
 var input: MotionInput = MotionInput.new()
 var air_dashed: bool = false
-var dash_rest: float = 0.0
+var air_jumped: bool = false
+var wall_kicks: int = 0
+var run_left: float = 0.0
 
 @onready var machine: StateMachine = %Machine
+@onready var stamina: Stamina = %Stamina
 
 var _tread: float = 0.0
 var _treads: int = 0
@@ -177,13 +173,15 @@ static func flat(way: Vector3) -> Vector3:
 	return Vector3(way.x, 0.0, way.z)
 
 # Takes one physics tick asked for a velocity on the level, with a grip. The walker reads the
-# water it stands in, hands the tick to its machine, whose state under way decides its velocity
-# (walking, a jump, a dash, a slide, a swim, a mount's gait: `world/motion/states/`), moves, and
-# then turns, lays footfalls and tells its body how it moves. Deep enough water takes it out of
-# whatever it was doing into a swim. It never walks into water deeper than its `wade_limit`.
+# water it stands in, refills its stamina, hands the tick to its machine, whose state under way
+# decides its velocity (walking, a jump, a dash, a slide, a swim, a mount's gait:
+# `world/motion/states/`), moves, and then turns, lays footfalls and tells its body how it
+# moves. Deep enough water takes it out of whatever it was doing into a swim. It never walks
+# into water deeper than its `wade_limit`.
 func move(want: Vector3, grip: float, delta: float) -> void:
 	water = WaterBody.deepest_at(get_tree(), global_position.x, global_position.z)
-	dash_rest = maxf(dash_rest - delta, 0.0)
+	stamina.refill(delta)
+	run_left = maxf(run_left - delta, 0.0)
 	input.want = _held_back(Walker.flat(want))
 	input.grip = grip
 	grade = grade_along(Walker.flat(velocity) if Walker.flat(velocity).length() > STIR
@@ -200,14 +198,21 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 	_show_motion()
 	pass
 
-# Springs into the air, from the ground only, and not while swimming; whether it did.
+# Presses an action for the walker (`MotionInput.JUMP`, `DASH`, `CROUCH`), a dash along a way:
+# the state under way takes it this tick or a later one, while the press is fresh.
+func press(action: StringName, way: Vector3 = Vector3.ZERO) -> void:
+	if action == MotionInput.DASH:
+		input.way = Walker.flat(way)
+	input.buffer.record(action)
+	pass
+
+# Jumps now if the state under way lets it (off the ground, off a wall, or once more in the air
+# for a charge); whether it did. A press that is not taken is dropped.
 func jump() -> bool:
 	return _command(MotionInput.JUMP)
 
-# Bursts along a way (the way it faces, given none), on the ground or once in the air; on ground
-# that falls away along that way it drops into a slide instead, which carries it on down the
-# slope (but on stairs it dashes: stairs are run and dashed, slopes slid). Never while swimming,
-# sliding, riding, or too soon after the last one; whether it did.
+# Dashes now along a way (the way it faces, given none), on the ground or once in the air, for a
+# charge of stamina; never while swimming, sliding or riding. Whether it did.
 func dash(way: Vector3) -> bool:
 	input.way = Walker.flat(way)
 	return _command(MotionInput.DASH)
@@ -216,15 +221,48 @@ func dash(way: Vector3) -> bool:
 func dashing() -> bool:
 	return machine != null and machine.current_state is MotionDash
 
-# Starts a slide along the way it is going, a little faster than it was going, from the ground
-# only, never on stairs and never from a standstill; whether it did.
+# Drops into a slide now along the way it is going, if it goes fast enough or downhill; whether
+# it did.
 func slide() -> bool:
-	return _command(MotionInput.SLIDE)
+	return _command(MotionInput.CROUCH)
 
-# How long the slide under way has lasted, which is what lets a slide begun by a dash run a moment
-# before letting go of the button ends it.
+# How long the slide under way has lasted.
 func slide_age() -> float:
 	return _slide.age if sliding and _slide != null else 0.0
+
+# Makes the walker run on for a time, as it does out of a dash or a slide.
+func run_for(time: float) -> void:
+	run_left = maxf(run_left, time)
+	pass
+
+# Gives back what a walker may do once in the air, as it lands or takes to the water.
+func restore_air_moves() -> void:
+	air_dashed = false
+	air_jumped = false
+	wall_kicks = 0
+	pass
+
+# The way a wall within a reach of the walker faces, the nearest of them, or nothing: what it
+# already leans on, else what a ring of rays from its middle finds standing steep enough to be
+# a wall (a building, a cliff, a trunk).
+func wall_near(reach: float) -> Vector3:
+	if is_on_wall():
+		return get_wall_normal()
+	var from: Vector3 = global_position + Vector3.UP * WALL_LIFT
+	var nearest: float = INF
+	var found: Vector3 = Vector3.ZERO
+	for index: int in range(WALL_WAYS):
+		var turn: float = TAU * float(index) / float(WALL_WAYS)
+		var hit: PhysicsIntersectRayResult3D = SpaceQuery.ray(get_world_3d(), from,
+				from + Vector3(cos(turn), 0.0, sin(turn)) * (reach + WALL_BODY), WALL_MASK,
+				get_rid())
+		if hit == null or absf(hit.get_normal().y) > WALL_STEEP:
+			continue
+		var gap: float = from.distance_to(hit.get_position())
+		if gap < nearest:
+			nearest = gap
+			found = hit.get_normal()
+	return found
 
 # Whether it stands on built stone (the Tower's stairs, its stepped base, its floors) rather than
 # on the ground: what lies just under its feet is in the group `stone`. Rayed for, not read off
@@ -309,6 +347,13 @@ func start_hiss() -> void:
 		_hiss = _sound_player("Hiss")
 	_hiss.stream = hiss
 	_hiss.play()
+	pass
+
+# Has the body play a move's own one-off clip as the move begins; none plays nothing.
+func show_clip(called: StringName) -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null and not called.is_empty():
+		shown.play_motion(called)
 	pass
 
 # Has the body spring into its jump.
@@ -424,7 +469,7 @@ func _hush_slide() -> void:
 	if not sliding or airborne:
 		_hiss.stop()
 		return
-	_hiss.volume_db = lerpf(HISS_QUIET, 0.0, clampf(_slide.speed / SLIDE_MOST, 0.0, 1.0))
+	_hiss.volume_db = lerpf(HISS_QUIET, 0.0, clampf(_slide.speed / _slide.most, 0.0, 1.0))
 	pass
 
 # A 3D voice on the walker for its steps and moves, made the first time one is needed.

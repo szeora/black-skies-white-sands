@@ -17,7 +17,7 @@ func shown() -> Avatar.Motion:
 func enter() -> void:
 	walker.swimming = true
 	walker.airborne = false
-	walker.air_dashed = false
+	walker.restore_air_moves()
 	walker.floor_snap_length = 0.0
 	walker.show_swimming(true)
 	pass

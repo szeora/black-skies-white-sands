@@ -11,11 +11,13 @@ extends RefCounted
 
 const JUMP: StringName = &"jump"
 const DASH: StringName = &"dash"
-const SLIDE: StringName = &"slide"
+const CROUCH: StringName = &"crouch"
 
 # -------------------------------------------------------------------------------------------------
 
 var want: Vector3 = Vector3.ZERO
 var grip: float = 12.0
 var way: Vector3 = Vector3.ZERO
+var held_jump: bool = true
+var held_crouch: bool = false
 var buffer: InputBuffer = InputBuffer.new()

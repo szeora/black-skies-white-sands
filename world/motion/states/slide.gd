@@ -1,9 +1,26 @@
 class_name MotionSlide
 extends MotionState
 
+# A slide along the ground, free: begun on crouch by a walker going fast enough (`from_speed`) or
+# with the ground falling away under it (`from_grade`, a slope or a stair), or out of a dash. It
+# lasts while it has speed and crouch is held, and a jump out of it keeps its speed.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
+
+@export var from_speed: float = 8.0
+@export var from_grade: float = -0.15
+@export var least: float = 1.5
+@export var boost: float = 1.25
+@export var pull: float = 30.0
+@export var friction: float = 2.5
+@export var most: float = 16.0
+@export var steer: float = 1.5
+@export var hold: float = 0.5
+@export var run_after: float = 1.5
+
+# -------------------------------------------------------------------------------------------------
 
 var way: Vector3 = Vector3.FORWARD
 var speed: float = 0.0
@@ -13,15 +30,29 @@ var age: float = 0.0
 # METHODS
 # =================================================================================================
 
+# Whether the walker, as it moves now, may drop into a slide: under way, and either fast enough
+# or going down.
+func can_begin() -> bool:
+	var moving: Vector3 = Walker.flat(walker.velocity)
+	if moving.length() < least:
+		return false
+	return moving.length() >= from_speed or walker.grade_along(moving) < from_grade
+
+# Sets the slide about to begin off along the way the walker goes, a little faster than it went.
+func begin_moving() -> void:
+	var moving: Vector3 = Walker.flat(walker.velocity)
+	begin(moving.normalized(), moving.length() * boost)
+	pass
+
 # Says along which way and how fast the slide about to begin sets off.
 func begin(along: Vector3, at_speed: float) -> void:
 	way = along
-	speed = at_speed
+	speed = minf(at_speed, most)
 	pass
 
 # Sliding, a walker can still jump out of it.
 func react() -> State:
-	if walker.is_on_floor() and input.buffer.consume(MotionInput.JUMP):
+	if walker.is_on_floor() and jump != null and input.buffer.consume(MotionInput.JUMP):
 		return jump
 	return null
 
@@ -41,27 +72,28 @@ func enter() -> void:
 	walker.start_hiss()
 	pass
 
-# Gets up again.
+# Gets up again, and runs on a moment.
 func exit() -> void:
 	walker.sliding = false
+	walker.run_for(run_after)
 	pass
 
 # Runs on down its way: turning only slowly toward where it is steered, pulled faster by ground
 # falling away ahead and worn down by the ground's grip, up to the fastest a slide goes. It ends
-# on stairs, off the ground, and of itself once it slows to a walk.
+# off the ground, once crouch is let go (but never before `hold`), and of itself once it slows
+# to a walk.
 func physics(delta: float) -> State:
 	var asked: State = react()
 	if asked != null:
 		return asked
 	if is_falling():
 		return fall
-	if walker.on_stairs():
+	if not input.held_crouch and age > hold:
 		return standing()
 	age += delta
 	if input.want.length() > 0.01:
-		way = way.slerp(input.want.normalized(), minf(Walker.SLIDE_STEER * delta, 1.0))
+		way = way.slerp(input.want.normalized(), minf(steer * delta, 1.0))
 	var descent: float = -walker.grade_along(way)
-	speed = clampf(speed + (descent * Walker.SLIDE_PULL - Walker.SLIDE_FRICTION) * delta, 0.0,
-			Walker.SLIDE_MOST)
+	speed = clampf(speed + (descent * pull - friction) * delta, 0.0, most)
 	walker.velocity = Vector3(way.x * speed, walker.drop_on_ground(delta), way.z * speed)
-	return standing() if speed < Walker.SLIDE_LEAST else null
+	return standing() if speed < least else null

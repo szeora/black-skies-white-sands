@@ -721,7 +721,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:83 interface/panels/new_game.gd:148 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:578 interface/saves/save_browser.gd:327
+#: core/settings.gd:84 interface/panels/new_game.gd:148 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:578 interface/saves/save_browser.gd:327
 msgid "Back"
 msgstr ""
 
@@ -733,35 +733,35 @@ msgstr ""
 msgid "Barriers against blows: each takes three quarters off one blow and is spent by it. Restored by Defend and Wards, and half of what was lost after the fight."
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Cancel"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Confirm"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Defend"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Empower"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: First Entry"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Fourth Entry"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Second Entry"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Third Entry"
 msgstr ""
 
@@ -1025,7 +1025,7 @@ msgstr ""
 msgid "Change"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Change Shape or Menu View"
 msgstr ""
 
@@ -1053,7 +1053,7 @@ msgstr ""
 msgid "Choir of Winds"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Choose"
 msgstr ""
 
@@ -1065,7 +1065,7 @@ msgstr ""
 msgid "Choose an item on the left"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Circle"
 msgstr ""
 
@@ -1165,7 +1165,7 @@ msgstr ""
 msgid "Criticals deal triple, but every other blow deals three quarters."
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Cross"
 msgstr ""
 
@@ -1225,7 +1225,7 @@ msgstr ""
 msgid "Darkens creases and the places where things meet."
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Dash, Hold to Run"
 msgstr ""
 
@@ -2153,7 +2153,7 @@ msgstr ""
 msgid "Intellect"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Interact"
 msgstr ""
 
@@ -2257,7 +2257,7 @@ msgstr ""
 msgid "Jul"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Jump"
 msgstr ""
 
@@ -2453,7 +2453,7 @@ msgstr ""
 msgid "Many Hands"
 msgstr ""
 
-#: core/settings.gd:83 interface/pause/tabs/map.tscn:27
+#: core/settings.gd:84 interface/pause/tabs/map.tscn:27
 msgid "Map"
 msgstr ""
 
@@ -2569,7 +2569,7 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:445
+#: core/settings.gd:447
 msgid "Mouse %d"
 msgstr ""
 
@@ -2621,11 +2621,11 @@ msgstr ""
 msgid "New Save"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Next Ally or Tab"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Next Pocket"
 msgstr ""
 
@@ -2829,7 +2829,7 @@ msgstr ""
 msgid "Open Palm"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Options"
 msgstr ""
 
@@ -2869,19 +2869,19 @@ msgstr ""
 msgid "Pact"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Pad Down"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Pad Left"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Pad Right"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Pad Up"
 msgstr ""
 
@@ -2917,7 +2917,7 @@ msgstr ""
 msgid "Patience"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Pause"
 msgstr ""
 
@@ -3145,11 +3145,11 @@ msgstr ""
 msgid "Pressure"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Previous Ally or Tab"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Previous Pocket"
 msgstr ""
 
@@ -3185,11 +3185,11 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Quick Load"
 msgstr ""
 
-#: core/save_entry.gd:16 core/settings.gd:83
+#: core/save_entry.gd:16 core/settings.gd:84
 msgid "Quick Save"
 msgstr ""
 
@@ -3601,7 +3601,7 @@ msgstr ""
 msgid "Shard"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Share"
 msgstr ""
 
@@ -3671,6 +3671,10 @@ msgstr ""
 
 #: actions/library/characters/ozydias_skyfall.tres:9
 msgid "Skyfall"
+msgstr ""
+
+#: core/settings.gd:84
+msgid "Slide"
 msgstr ""
 
 #: world/npc.gd:20
@@ -3749,7 +3753,7 @@ msgstr ""
 msgid "Spring Rain"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Square"
 msgstr ""
 
@@ -3881,7 +3885,7 @@ msgstr ""
 msgid "Summon"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Summon or Dismiss Mounts"
 msgstr ""
 
@@ -3913,7 +3917,7 @@ msgstr ""
 msgid "Take Off %s"
 msgstr ""
 
-#: interface/world/hud.tscn:70
+#: interface/world/hud.tscn:86
 msgid "Taken"
 msgstr ""
 
@@ -4245,7 +4249,7 @@ msgstr ""
 msgid "Toriad"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Touchpad"
 msgstr ""
 
@@ -4277,7 +4281,7 @@ msgstr ""
 msgid "Tremor"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Triangle"
 msgstr ""
 
@@ -4465,19 +4469,19 @@ msgstr ""
 msgid "Waits for the screen before showing a frame, so none is torn."
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Walk Down"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Walk Left"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Walk Right"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Walk Up"
 msgstr ""
 
@@ -4929,7 +4933,7 @@ msgstr ""
 msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:441
+#: core/settings.gd:443
 msgid "unbound"
 msgstr ""
 

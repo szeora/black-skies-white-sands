@@ -6,11 +6,18 @@ extends State
 # right after, so what is decided is felt the same tick), and returns the state to go on to.
 # Every state knows its siblings by their node names, found once on the machine's roster: a
 # machine without one of them simply never goes there. What a press leads to is decided in one
-# place for all of them, the tables below, never in a ladder of each state's own.
+# place for all of them, the tables below, never in a ladder of each state's own. A state's own
+# numbers are its exports, tuned on its node in `world/walker.tscn`; `cost` is what entering it
+# takes from the walker's stamina, and `clip` the one-off clip the body plays as it begins.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
+
+@export var cost: float = 0.0
+@export var clip: StringName = &""
+
+# -------------------------------------------------------------------------------------------------
 
 var walker: Walker = null
 var input: MotionInput = null
@@ -19,7 +26,10 @@ var idle: MotionState = null
 var walk: MotionState = null
 var run: MotionState = null
 var jump: MotionState = null
+var air_jump: MotionState = null
+var dash_jump: MotionState = null
 var fall: MotionState = null
+var wall_kick: MotionWallKick = null
 var dash: MotionState = null
 var air_dash: MotionState = null
 var slide: MotionSlide = null
@@ -39,6 +49,10 @@ func react() -> State:
 func shown() -> Avatar.Motion:
 	return Avatar.Motion.GROUND
 
+# Whether a walker in this state is in the air.
+func aerial() -> bool:
+	return false
+
 # The state a walker on its feet belongs in right now: riding on a mount, running or walking
 # where it is asked to go, standing otherwise.
 func standing() -> MotionState:
@@ -52,11 +66,12 @@ func standing() -> MotionState:
 func is_falling() -> bool:
 	return not walker.is_on_floor() and walker.velocity.y < -Walker.FALL * 0.25
 
-# The walker touches down: it holds to the ground again, heard if it came down hard, its dash in
-# the air its own once more; returns the state it lands in.
+# The walker touches down: it holds to the ground again, heard if it came down hard, and what
+# it may do once in the air (a dash, a jump, a kick at full strength) is its own once more;
+# returns the state it lands in.
 func land() -> State:
 	walker.airborne = false
-	walker.air_dashed = false
+	walker.restore_air_moves()
 	walker.floor_snap_length = Walker.SNAP
 	if walker.fall_speed() > Walker.LAND_HEARD:
 		walker.play_move_sound(&"land")
@@ -74,7 +89,10 @@ func init() -> void:
 	walk = machine.find(&"Walk") as MotionState
 	run = machine.find(&"Run") as MotionState
 	jump = machine.find(&"Jump") as MotionState
+	air_jump = machine.find(&"AirJump") as MotionState
+	dash_jump = machine.find(&"DashJump") as MotionState
 	fall = machine.find(&"Fall") as MotionState
+	wall_kick = machine.find(&"WallKick") as MotionWallKick
 	dash = machine.find(&"Dash") as MotionState
 	air_dash = machine.find(&"AirDash") as MotionState
 	slide = machine.find(&"Slide") as MotionSlide
@@ -86,35 +104,41 @@ func init() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The presses a walker on its feet answers: a jump; a dash the way asked or faced, which on
-# ground falling away that way (but never on stairs) drops into a slide instead; a slide along
-# the way it goes, a little faster than it went.
+# The presses a walker on its feet answers: a jump, free; a dash the way asked or faced, for
+# its charge; and a slide, free, on a press of crouch or with it held, once it goes fast enough
+# or the ground falls away under it.
 func ground_table() -> State:
 	if not walker.is_on_floor():
 		return null
-	if input.buffer.consume(MotionInput.JUMP):
+	if jump != null and input.buffer.consume(MotionInput.JUMP):
 		return jump
-	if input.buffer.has(MotionInput.DASH) and walker.dash_rest <= 0.0:
+	if input.buffer.has(MotionInput.DASH) and _pays_for(dash):
 		input.buffer.consume(MotionInput.DASH)
-		var level: Vector3 = _asked_way()
-		walker.dash_rest = Walker.DASH_REST
-		if slide != null and walker.grade_along(level) < Walker.DASH_SLIDE_FROM \
-				and not walker.on_stairs():
-			slide.begin(level, maxf(Walker.flat(walker.velocity).length(),
-					Walker.DASH_SPEED * 0.5))
-			return slide
 		return dash
-	if input.buffer.consume(MotionInput.SLIDE):
-		var moving: Vector3 = Walker.flat(walker.velocity)
-		if slide != null and moving.length() >= Walker.SLIDE_LEAST and not walker.on_stairs():
-			slide.begin(moving.normalized(), moving.length() * Walker.SLIDE_BOOST)
-			return slide
+	if slide != null and (input.held_crouch or input.buffer.has(MotionInput.CROUCH)) \
+			and slide.can_begin():
+		input.buffer.consume(MotionInput.CROUCH)
+		slide.begin_moving()
+		return slide
 	return null
 
-# The presses a walker in the air answers: a dash, once before it lands.
+# The presses a walker in the air answers, never on a mount: a jump kicks off a wall within
+# reach, free, or else jumps again in the air, once and for its charge; a dash bursts once, for
+# its charge. A press it cannot answer waits, and is a jump as it lands.
 func air_table() -> State:
-	if input.buffer.has(MotionInput.DASH) and walker.dash_rest <= 0.0 \
-			and not walker.air_dashed and air_dash != null:
+	if walker.riding():
+		return null
+	if input.buffer.has(MotionInput.JUMP):
+		var wall: Vector3 = walker.wall_near(wall_kick.reach) if wall_kick != null \
+				else Vector3.ZERO
+		if wall != Vector3.ZERO:
+			input.buffer.consume(MotionInput.JUMP)
+			wall_kick.begin(wall)
+			return wall_kick
+		if not walker.air_jumped and _pays_for(air_jump):
+			input.buffer.consume(MotionInput.JUMP)
+			return air_jump
+	if input.buffer.has(MotionInput.DASH) and not walker.air_dashed and _pays_for(air_dash):
 		input.buffer.consume(MotionInput.DASH)
 		return air_dash
 	return null
@@ -126,14 +150,23 @@ func step_on_ground(delta: float) -> void:
 	walker.velocity = Vector3(glide.x, walker.drop_on_ground(delta), glide.z)
 	pass
 
-# One tick in the air: it keeps its way, steering only a little, and falls.
+# One tick in the air: it falls, steering only a little, and keeps what speed it left the ground
+# with beyond the pace asked, losing it slowly, so a dash or a slide carries through a jump.
 func step_in_air(delta: float) -> void:
-	var glide: Vector3 = Walker.flat(walker.velocity).lerp(walker.paced(input.want),
-			minf(input.grip * delta * Walker.AIR_GRIP, 1.0))
+	var now: Vector3 = Walker.flat(walker.velocity)
+	var goal: Vector3 = walker.paced(input.want)
+	var carried: float = maxf(now.length() - Walker.AIR_DRAG * delta, 0.0)
+	if carried > goal.length():
+		goal = (goal.normalized() if goal.length() > 0.01 else now.normalized()) * carried
+	var glide: Vector3 = now.lerp(goal, minf(input.grip * delta * Walker.AIR_GRIP, 1.0))
 	walker.velocity = Vector3(glide.x, walker.velocity.y - Walker.FALL * delta, glide.z)
 	pass
 
-# The level way a dash was asked along, or the way the walker faces when it was asked none.
-func _asked_way() -> Vector3:
+# The level way a move was asked along, or the way the walker faces when it was asked none.
+func asked_way() -> Vector3:
 	var level: Vector3 = Walker.flat(input.way)
 	return level.normalized() if level.length() > 0.01 else walker.heading
+
+# Whether a state is there to go to and the walker's stamina paid what it costs.
+func _pays_for(state: MotionState) -> bool:
+	return state != null and walker.stamina.spend(state.cost)

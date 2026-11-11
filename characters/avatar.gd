@@ -55,6 +55,8 @@ const CLIPS: Dictionary[StringName, StringName] = {
 	&"cast": &"Spell_Simple_Shoot", &"fall": &"Death01", &"aim": &"Pistol_Aim_Neutral",
 	&"dash": &"Shield_Dash_RM", &"sprint": &"Sprint", &"ride": &"Driving",
 	&"victory": &"Dance", &"mount": &"Sitting_Enter", &"dismount": &"Sitting_Exit",
+	&"air_jump": &"NinjaJump_Start", &"wall_kick": &"NinjaJump_Start", &"air_dash": &"Roll",
+	&"dash_jump": &"Jump_Start",
 }
 const BLEND_TIME: float = 0.2
 const WALK_FROM: float = 0.3
@@ -451,6 +453,14 @@ func leap() -> void:
 	if steed == null and form == null:
 		_gesture(&"jump_start", false, false, LAND_RATE)
 	pass
+
+# Plays a move's own one-off clip, by the game's name for it (`CLIPS`), over whatever the body
+# was doing, and returns how long it lasts: nothing for a model without it, or for a body on a
+# mount or in a beast's shape, which keeps to that creature's motion.
+func play_motion(called: StringName, rate: float = 1.0) -> float:
+	if steed != null or form != null:
+		return 0.0
+	return _gesture(called, false, false, rate)
 
 # Holds a pose while the body stands still, for a party waiting on its leader or a fighter readying
 # an action: `wait` (arms folded), `squat`, `guard` (a fighter's ready stance), `shield` (a shield

@@ -1,48 +1,87 @@
 class_name MotionDash
 extends MotionState
 
+# A burst along a way. Two nodes are this one script: `Dash` on the ground and `AirDash` in the
+# air (`aloft`), which hangs there while it lasts, keeps a share of the speed it had (`carry`)
+# and is the one a walker has before it lands.
+
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
+@export var speed: float = 16.0
+@export var time: float = 0.25
 @export var aloft: bool = false
+@export var carry: float = 0.0
+@export var jump_from: float = 0.5
+@export var run_after: float = 1.5
 
 # -------------------------------------------------------------------------------------------------
 
 var _left: float = 0.0
 var _way: Vector3 = Vector3.FORWARD
+var _carried: Vector3 = Vector3.ZERO
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# A dash is shown as its burst.
+# A dash on the ground answers two presses: crouch drops it into a slide at the dash's speed,
+# and a jump once the dash is far enough along (`jump_from` of it) springs out of it keeping its
+# speed, for a charge more. One in the air answers none.
+func react() -> State:
+	if aloft or not walker.is_on_floor():
+		return null
+	if slide != null and (input.held_crouch or input.buffer.has(MotionInput.CROUCH)):
+		input.buffer.consume(MotionInput.CROUCH)
+		slide.begin(_way, speed)
+		return slide
+	if _left <= time * (1.0 - jump_from) and input.buffer.has(MotionInput.JUMP) \
+			and _pays_for(dash_jump):
+		input.buffer.consume(MotionInput.JUMP)
+		return dash_jump
+	return null
+
+# A dash on the ground is shown as its burst; one in the air plays its own clip over the jump.
 func shown() -> Avatar.Motion:
-	return Avatar.Motion.DASH
+	return Avatar.Motion.AIR if aloft else Avatar.Motion.DASH
+
+# A dash begun in the air is in the air.
+func aerial() -> bool:
+	return aloft
 
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Bursts off along the way asked, or the way faced; one begun in the air hangs there, and is the
-# one dash the walker has before it lands.
+# Bursts off along the way asked, or the way faced.
 func enter() -> void:
-	_way = _asked_way()
-	_left = Walker.DASH_TIME
-	walker.dash_rest = Walker.DASH_REST
+	_way = asked_way()
+	_left = time
+	_carried = Vector3.ZERO
 	if aloft:
 		walker.air_dashed = true
+		_carried = Walker.flat(walker.velocity) * carry
 		walker.velocity.y = 0.0
 	walker.face(_way)
+	walker.show_clip(clip)
 	walker.play_move_sound(&"dash")
+	pass
+
+# Whatever ends the dash, the walker runs on a moment.
+func exit() -> void:
+	walker.run_for(run_after)
 	pass
 
 # Carries the walker along its way at the dash's speed for as long as the burst lasts, then
 # hands it back to its feet or to its fall.
 func physics(delta: float) -> State:
+	var asked: State = react()
+	if asked != null:
+		return asked
 	_left -= delta
 	var drop: float = 0.0 if aloft else walker.drop_on_ground(delta)
-	walker.velocity = Vector3(_way.x * Walker.DASH_SPEED, drop, _way.z * Walker.DASH_SPEED)
+	walker.velocity = Vector3(_way.x * speed + _carried.x, drop, _way.z * speed + _carried.z)
 	if _left > 0.0:
 		return null
 	return fall if aloft or not walker.is_on_floor() else standing()

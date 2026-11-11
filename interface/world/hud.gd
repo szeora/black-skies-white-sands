@@ -6,7 +6,8 @@ extends CanvasLayer
 # on its pill beside what it does, over a hairline that draws itself whenever the offer
 # changes), a line of news across the top over a rule as wide as it (Headline), and the notices
 # of what was just taken, one an article, down the left under a small word and a rule of their
-# own. Nothing of it stands in a box: its words are outlined, and its lines are white over the
+# own, and the leader's charges of stamina at the foot (StaminaPips). Nothing of it stands in a
+# box: its words are outlined, and its lines are white over the
 # dark and black over the light (`Hairline.over_world`), so they read on the white sand.
 
 # =================================================================================================
@@ -28,6 +29,7 @@ const NOTICE_PICTURE: float = 40.0
 @onready var taken_head: HBoxContainer = %TakenHead
 @onready var taken_rule: Hairline = %Rule
 @onready var notices: VBoxContainer = %Notices
+@onready var charges: StaminaPips = %Charges
 
 var _news: Headline = null
 var _cue_text: String = ""
@@ -50,6 +52,11 @@ func prompt(text: String) -> void:
 	cue.visible = not text.is_empty() and not PauseMenu.active
 	if fresh and cue.visible:
 		cue_rule.draw_in()
+	pass
+
+# Shows a walker's charges of stamina at the foot of the screen: the leader's.
+func watch_stamina(stamina: Stamina) -> void:
+	charges.watch(stamina)
 	pass
 
 # What the prompt says, or empty when it is hidden.
@@ -126,6 +133,7 @@ func _ready() -> void:
 func _on_pause_shown(open: bool) -> void:
 	cue.visible = not open and not _cue_text.is_empty()
 	_news.visible = not open
+	charges.visible = not open
 	if open:
 		Widgets.clear(notices)
 		taken_head.hide()

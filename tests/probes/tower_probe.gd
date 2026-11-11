@@ -536,11 +536,19 @@ func _check_stairs(world: Overworld, tower: Tower) -> void:
 	await _frames(60)
 	var on_flight: float = lerpf(span.x, span.y, 0.6)
 	var stood: bool = hero.on_stairs()
+	hero.stamina.fill()
 	var dashed: bool = hero.dash(-Vector3(cos(on_flight), 0.0, -sin(on_flight)))
 	await _frames(2)
 	_expect(stood and dashed and not hero.sliding and hero.dashing(),
-			"dashing down the stairs from a standstill dashes, and never slides: stairs are run "
-			+ "and dashed")
+			"dashing down the stairs from a standstill dashes, and never slides of itself: "
+			+ "a dash is a dash wherever the ground goes")
+	var crouched: bool = hero.slide()
+	await _frames(6)
+	_expect(crouched and hero.sliding and hero.on_stairs()
+			and hero.body.motion == Avatar.Motion.SLIDE,
+			"and crouch during it drops into a slide down the stairs: stairs are slid now "
+			+ "(Roberto, November 2026)")
+	await _frames(60)
 	var slid: PackedStringArray = []
 	for share: float in [0.1, 0.35, 0.6, 0.85]:
 		for across: float in [-1.4, 0.0, 1.4]:
@@ -550,6 +558,7 @@ func _check_stairs(world: Overworld, tower: Tower) -> void:
 					+ TowerBuilding.storey_height(0) * share + 0.3, plan.y))
 			await _stand(hero, spot)
 			await _frames(30)
+			hero.stamina.fill()
 			hero.dash(-Vector3(cos(turn), 0.0, -sin(turn)))
 			await _frames(3)
 			if hero.sliding:
@@ -558,12 +567,13 @@ func _check_stairs(world: Overworld, tower: Tower) -> void:
 	var base: Vector2 = TowerBuilding.plan_at(PI * 0.25, TowerBuilding.PLATFORM + 1.0)
 	await _stand(hero, tower.to_global(Vector3(base.x, TowerBuilding.PLINTH - 0.3, base.y)))
 	await _frames(30)
+	hero.stamina.fill()
 	hero.dash(Vector3(base.x, 0.0, base.y).normalized())
 	await _frames(3)
 	if hero.sliding:
 		slid.append("the base's steps")
 	_expect(slid.is_empty(), "and nowhere on the flight, nor down the base's steps, does a dash "
-			+ "slide: %s" % [slid])
+			+ "slide without crouch: %s" % [slid])
 	await _frames(30)
 	pass
 

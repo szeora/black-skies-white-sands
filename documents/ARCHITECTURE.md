@@ -73,7 +73,7 @@ not in SOURCE.md.
   interface   Title ──▶ Overworld (a Battle is staged inside it, then struck; the Tower stands in it)
       |
   world       Terrain · PartyRiding · Scatter · Walker (PlayerBody, Follower) · FollowerGroup
-              motion: MotionState · MotionInput · InputBuffer
+              motion: MotionState · MotionInput · InputBuffer · Stamina
               EnemyGroup · Npc · NpcHost · Pickup
   world/tower Tower · TowerBuilding · TowerLift · TowerStation · Resident, a building in the world
       |
@@ -1618,23 +1618,37 @@ World (Node3D)
   one per system that can stop them, and `is_frozen()` is true while any is held — so a talk
   ending under a panel, or a panel closing during a fight, never hands the player back early, and a
   mistyped reason fails to compile rather than leaving them frozen. `shelter(time)` makes it
-  untouchable for a moment, and `touchable()` is what the packs ask. **It jumps** on `jump` (Space, Cross; `Walker.jump()`: `JUMP_SPEED` 9 m/s,
-  about 1.7 m (Roberto, October 2026: a bit higher than the 1.3 m it was), steering only `AIR_GRIP` in the air; walking off an edge falls the same way) and
-  emits `jumped`. **It dashes** on a tap of `dash` (Shift, Circle; `Walker.dash()`): a burst of
-  `DASH_SPEED` 16 m/s for `DASH_TIME` (0.25 s, about 4 m) the way the stick points, or the way it
-  faces, no oftener than every `DASH_REST`; **once in the air** too, hanging there while it lasts,
-  which a landing gives back; and on ground that falls away along that way (steeper than
-  `DASH_SLIDE_FROM`, −0.15) **a dash drops into a slide** instead, which carries it down the slope
-  (sets off at the dash's half speed or its own, turns only slowly, `SLIDE_STEER`, is pulled faster
-  by `SLIDE_PULL` a unit of grade and slowed by `SLIDE_FRICTION` on the level, up to `SLIDE_MOST`
-  16 m/s, ends of itself below `SLIDE_LEAST`, and after `SLIDE_HOLD` ends when the button is let
-  go). It emits `dashed`. **Held, `dash` runs**: `PlayerBody.pace()` is half again the walk
-  (`RUN_SCALE`), and the body sprints. **Slopes change the walk**: `grade` is the rise over run
+  untouchable for a moment, and `touchable()` is what the packs ask. **Its moves are Deadlock's, paid in stamina** (Roberto, November 2026; the
+  numbers are each state's exports in `world/walker.tscn`, placeholders of his to tune). Every
+  walker has a `Stamina` (`world/motion/stamina.gd`): 3 charges, each refilling in 4.5 s one after
+  another with no delay, and only a whole charge pays. **What connects moves is free and what
+  bursts costs a charge.** Free: the **jump** (`Jump`; 9 m/s, about 1.7 m held, cut to half its
+  rise when the button is let go; a moment's grace off an edge, `MotionFall.coyote`; a press in
+  the air waits in the buffer and jumps on landing); the **wall kick** (`WallKick`: a jump pressed
+  in the air with a wall within `reach`, found by `Walker.wall_near()`, pushes off it and up, each
+  one before landing rising `fade` of the last); and the **slide** (`Slide`, on `crouch`: Ctrl,
+  L3), which starts from a walker going faster than `from_speed` (8 m/s, so out of a run or a
+  dash, never a walk on the level) or with the ground falling away under it (`from_grade`),
+  **stairs included now** — pulled faster by the descent, worn down on the level, lasting while
+  crouch is held and it has speed, and a jump out of it keeps its speed. A charge each: the
+  **dash** (`Dash`: 16 m/s for 0.25 s the way steered, or faced), the **air dash** (`AirDash`,
+  once before landing, hanging in the air and keeping half the speed it had), the **air jump**
+  (`AirJump`, once before landing) and the **dash-jump** (`DashJump`: a jump pressed in the
+  second half of a dash keeps the dash's speed through the air, for a charge more, two in all).
+  Crouch during a dash turns it into a slide at the dash's speed. **A dash downhill is a dash**:
+  it no longer drops into a slide of itself (it did until November 2026). **A walker runs on for
+  a moment out of a dash or a slide** (`run_after`, 1.5 s; `Walker.run_for()`), and for as long
+  as `dash` is held: `PlayerBody.pace()` is half again the walk (`RUN_SCALE`), and the body
+  sprints. **Speed is kept through the air**: `MotionState.step_in_air()` holds whatever a walker
+  left the ground with beyond its walking pace, bleeding it at `AIR_DRAG`, which is what makes a
+  slide into a jump or a dash-jump cover ground. A rider's mount jumps and does nothing else of
+  this. The leader's machine announces its jumps and dashes (`jumped`, `dashed`, from
+  `StateMachine.changed`). The HUD shows the leader's charges (`StaminaPips`, §17). **Slopes change the walk**: `grade` is the rise over run
   along the way it goes, and a climb steeper than `CLIMB_FROM` (0.2) slows it toward `CLIMB_SLOW`,
   a descent toward `DESCENT_SLOW`. **Stairs do not** (Roberto, October 2026): on built stone
   (`on_stairs()`, a short ray under the feet finding the group `stone`: the Tower's stairs, its
-  base, its floors; rayed, since a walker standing still touches nothing to read it off) a walker keeps its full pace, a dash is a dash, and no slide starts or goes on — stairs
-  are walked, run and dashed, slopes slid. Every walker tells its body how it moves each step
+  base, its floors; rayed, since a walker standing still touches nothing to read it off) a walker
+  keeps its full pace. Stairs are slid like any descent since November 2026. Every walker tells its body how it moves each step
   (`Avatar.set_motion()` with an `Avatar.Motion`: `GROUND`, `SPRINT`, `DASH`, `AIR`, `SLIDE`, `SWIM`), so the body plays the take-off,
   the jump's loop and the landing, the dash, the sprint, the slide, and leans into a climb or back
   against a descent (§18). **Moves are heard as moves**: a slide or a dash lays no footfalls, the
@@ -1646,7 +1660,9 @@ World (Node3D)
   leader's and the followers' scenes inherit it, so there is one machine to tune. Under its
   `Machine` (a `StateMachine`) stand the ways it moves, each a `MotionState`
   (`world/motion/motion_state.gd`, `world/motion/states/`): `Idle`, `Walk`, `Run`, `Jump`,
-  `Fall`, `Dash`, `AirDash`, `Slide`, `Swim` and `Ride`. **`Walker.move()` is one physics tick**:
+  `AirJump`, `DashJump`, `Fall`, `WallKick`, `Dash`, `AirDash`, `Slide`, `Swim` and `Ride` (a
+  script may serve several nodes: the three jumps are `MotionJump`, the two dashes `MotionDash`,
+  told apart by their exports, `cost` and `clip` among them). **`Walker.move()` is one physics tick**:
   it reads the water, hands the tick to the machine, whose state under way writes the velocity
   (`State.physics()`), and only then moves, so what a state decides is felt the same tick; a
   state therefore sees the floor as the last move left it, and a landing is taken a tick after
@@ -1656,8 +1672,9 @@ World (Node3D)
   was asked along and an `InputBuffer` of presses, which the leader fills from the player and a
   follower from its steering. That is what lets one machine move both. **What a press leads to is
   decided in one place**, the tables of `MotionState` (`ground_table()`, `air_table()`), which
-  every state answers with in `react()`; `Walker.jump()`, `dash()` and `slide()` press the action
-  and let the state under way take it or drop it. The buffer counts physics ticks, not
+  every state answers with in `react()`; `Walker.press()` leaves a press in the buffer for the
+  state that can take it, and `jump()`, `dash()` and `slide()` press and say whether it was taken
+  at once. The buffer counts physics ticks, not
   milliseconds, so time slowed for a blow cannot shorten it and a probe replays the same. What
   is not a way of moving stays on the walker as what the states call: the water, the grade, the
   footing, the mount and the shape, the sounds. `swimming`, `sliding` and `airborne` are still
@@ -1695,10 +1712,12 @@ World (Node3D)
 - **They are not twitchy.** Following has hysteresis: a follower starts walking only when its slot is
   `SETTLE 0.6` m away and stops again within `REST 0.25` m, so a step by the leader no longer
   shuffles the whole line.
-- **They jump, dash, run and slide with the leader**: each springs or dashes a beat after them
-  (`JUMP_LAG` 0.12 s a place in the trail, on `PlayerBody.jumped` and `dashed`), runs while the
-  leader runs (catching up at `SPEED_EDGE` times the leader's `pace()`), and slides while the
-  leader slides.
+- **They jump, dash, run and slide with the leader, by the same machine, on stamina of their
+  own**: each presses what the leader pressed a beat after them (`JUMP_LAG` 0.12 s a place in the
+  trail, on `PlayerBody.jumped` and `dashed`, counted in physics ticks: `Follower._echo()`), so a
+  companion out of charges walks where the leader dashed; it runs while the leader runs
+  (catching up at `SPEED_EDGE` times the leader's `pace()`), and holds crouch while the leader
+  slides. They never attack of themselves in this phase.
 - **They linger.** Once the leader has stood still `LINGER_AFTER` (5 s) and a follower has come to
   rest, it **lingers**: it stays where it is whatever the leader does, each on its own, never
   talking and never turned to the others, until the leader walks off further than `LINGER_REACH`
@@ -3042,7 +3061,9 @@ the code and the data is the source language, and no translation ships yet. The 
 | `mount` | H | X (Square) | Summon or dismiss spectral horses for the entire overworld party |
 | `feature` | F | — in the overworld | Change the leader's shape when their Traits permit it (`PlayerBody.change_way()`) |
 | `jump` | Space | A (Cross) | Jump; the party jumps a beat after |
-| `dash` | Shift | B (Circle) | A tap dashes (in mid-air too; down a slope, but not down stairs, it drops into a slide); held, it runs half again as fast, and keeps a slide going — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
+| `jump` (again) | Space | A (Cross) | In the air: kicks off a wall beside the leader, free, or else jumps once more for a charge of stamina |
+| `dash` | Shift | B (Circle) | A tap dashes for a charge of stamina (once in mid-air too); held, it runs half again as fast — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
+| `crouch` | Ctrl | L3 | Slides, free: at a run, down a slope or a stair, or out of a dash; held, the slide goes on |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button outside a fight |
 | `cancel` | Right mouse, Backspace, Q | B (Circle) | Back out of a list or a panel outside a fight |
 | `slot_1` … `slot_4` | 1 2 3 4 | X Y B A (Square, Triangle, Circle, Cross) | Battle: take up the entry in that slot of the open page; the held action's own slot again commits it |
@@ -3600,7 +3621,8 @@ items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring
 world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
              camera_framing.gd  framing.tres (every exploration camera's framing)
              world_camera.gd  walker.gd/.tscn
-             motion/      motion_state.gd  motion_input.gd  input_buffer.gd  states/
+             motion/      motion_state.gd  motion_input.gd  input_buffer.gd  stamina.gd
+                          states/
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd
              companion.gd (a Hunter's animal, beside its keeper)
              enemy_group.gd/.tscn  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn

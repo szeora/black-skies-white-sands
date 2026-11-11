@@ -782,8 +782,9 @@ func _check_golems(world: Overworld) -> void:
 	pass
 
 # That the party jumps, the others a beat after the leader, and lands, heard; the leader dashes
-# on the ground and again in mid-air, runs half again as fast with the dash held, and dashing down
-# a slope drops into a slide that outruns walking, hissing and laying no footfalls; and, once the
+# on the ground and again in mid-air, runs half again as fast with the dash held, and crouching
+# down a slope drops into a slide that outruns walking, hissing and laying no footfalls; and, once
+# the
 # leader has stood a while, the party lingers where it is, each in poses of its own, talkable,
 # however the leader moves about, until the leader walks well away and it runs after them.
 func _check_moves(world: Overworld) -> void:
@@ -799,8 +800,6 @@ func _check_moves(world: Overworld) -> void:
 	for one: Follower in trail:
 		grounds.append(one.global_position.y)
 	Input.action_press(&"jump")
-	await get_tree().physics_frame
-	Input.action_release(&"jump")
 	var peak: float = 0.0
 	var rises: Array[float] = []
 	rises.resize(trail.size())
@@ -810,6 +809,7 @@ func _check_moves(world: Overworld) -> void:
 		peak = maxf(peak, hero.global_position.y - ground)
 		for index: int in range(trail.size()):
 			rises[index] = maxf(rises[index], trail[index].global_position.y - grounds[index])
+	Input.action_release(&"jump")
 	print("jump: the leader rose %.2f m, the others %s" % [peak, rises])
 	_expect(peak > 1.5 and peak < 2.0 and not hero.airborne,
 			"the leader jumps about 1.7 m and lands again: %.2f m" % peak)
@@ -818,6 +818,11 @@ func _check_moves(world: Overworld) -> void:
 	_expect(voice != null and voice.stream == AudioManager.get_sound(&"land"),
 			"the landing is heard, not a footfall")
 	await _check_dash(hero)
+	var pips: StaminaPips = world.hud.charges
+	_expect(pips._stamina == hero.stamina and pips.is_visible_in_tree()
+			and pips.get_minimum_size().x > float(hero.stamina.charges) * StaminaPips.STROKE - 1.0,
+			"the HUD shows the leader's charges of stamina, a stroke each: %.0f px wide"
+			% pips.get_minimum_size().x)
 	var top: Vector3 = Vector3(1120.0, 0.0, -888.0)
 	print("slide: from %.1f m down to %.1f m over 64 m of white dunes" % [
 			world.terrain.height_at(top.x, top.z),
@@ -829,7 +834,7 @@ func _check_moves(world: Overworld) -> void:
 	_hold(Vector2.UP)
 	await _frames(30)
 	var walked: float = Walker.flat(hero.velocity).length()
-	Input.action_press(&"dash")
+	Input.action_press(&"crouch")
 	await _frames(60)
 	var slid: float = Walker.flat(hero.velocity).length()
 	var sliding: bool = hero.sliding and hero.body.motion == Avatar.Motion.SLIDE
@@ -839,12 +844,12 @@ func _check_moves(world: Overworld) -> void:
 	var quiet: bool = hero._treads == steps
 	print("slide: sliding %s, the body %s, heading %s, grade %.2f" % [hero.sliding,
 			Avatar.Motion.find_key(hero.body.motion), hero.heading, hero.grade])
-	Input.action_release(&"dash")
+	Input.action_release(&"crouch")
 	_hold(Vector2.ZERO)
 	await _frames(40)
 	print("slide: walking %.1f m/s, sliding %.1f m/s down the beach" % [walked, slid])
 	_expect(sliding and slid > walked * 1.2,
-			"dashing down a slope slides, outrunning walking: %.1f against %.1f m/s"
+			"crouching down a slope slides, outrunning walking: %.1f against %.1f m/s"
 			% [slid, walked])
 	_expect(hissing and quiet, "the sand hisses under the slide, and no footfall is laid")
 	_expect(not hero.sliding, "and letting go of the button stands them up again")
@@ -957,7 +962,7 @@ func _check_deep_sea(world: Overworld) -> void:
 
 # That a tap of the dash button bursts the leader a few metres in a quarter of a second, on the
 # ground and once more in mid-air, playing the dash; and that holding it runs half again as fast
-# as walking, playing the sprint.
+# as walking, playing the sprint (measured once the run a dash leaves behind it has ended).
 func _check_dash(hero: PlayerBody) -> void:
 	await _frames(30)
 	var from: Vector3 = hero.global_position
@@ -966,7 +971,7 @@ func _check_dash(hero: PlayerBody) -> void:
 	Input.action_release(&"dash")
 	await get_tree().physics_frame
 	var shown: Avatar.Motion = hero.body.motion
-	await _frames(roundi(Walker.DASH_TIME * 60.0) + 2)
+	await _frames(roundi((hero.machine.find(&"Dash") as MotionDash).time * 60.0) + 2)
 	var burst: float = Walker.flat(hero.global_position - from).length()
 	_expect(shown == Avatar.Motion.DASH and burst > 2.5 and not hero.sliding,
 			"a tap of the dash button bursts the leader %.1f m, playing the dash" % burst)
@@ -979,11 +984,11 @@ func _check_dash(hero: PlayerBody) -> void:
 	Input.action_press(&"dash")
 	await get_tree().physics_frame
 	Input.action_release(&"dash")
-	await _frames(roundi(Walker.DASH_TIME * 60.0))
+	await _frames(roundi((hero.machine.find(&"Dash") as MotionDash).time * 60.0))
 	var aloft: float = Walker.flat(hero.global_position - high).length()
 	_expect(aloft > 2.5 and hero.airborne,
 			"and dashes again in mid-air, %.1f m before coming down" % aloft)
-	await _frames(60)
+	await _frames(150)
 	_hold(Vector2.UP)
 	await _frames(40)
 	var walking: float = Walker.flat(hero.velocity).length()
@@ -1068,12 +1073,11 @@ func _check_ways(world: Overworld) -> void:
 	var ground: float = hero.global_position.y
 	_expect(not hero.dash(hero.heading), "a rider does not dash")
 	Input.action_press(&"jump")
-	await get_tree().physics_frame
-	Input.action_release(&"jump")
 	var peak: float = 0.0
 	for tick: int in range(90):
 		await get_tree().physics_frame
 		peak = maxf(peak, hero.global_position.y - ground)
+	Input.action_release(&"jump")
 	_expect(peak > 1.8, "and jumps higher from the saddle: %.2f m" % peak)
 	await _frames(40)
 	var sitting: float = _hips_of(hero.body) - hero.global_position.y
