@@ -18,10 +18,11 @@ extends Node3D
 # =================================================================================================
 
 signal engaged(group: EnemyGroup)
+signal fallen(group: EnemyGroup)
 
 # -------------------------------------------------------------------------------------------------
 
-enum Mood { CALM, ALERT, CHASE, RETURN, DORMANT, ROUSING }
+enum Mood { CALM, ALERT, CHASE, RETURN, DORMANT, ROUSING, FALLEN }
 
 const FIGURE: PackedScene = preload("res://characters/avatar.tscn")
 const SPACING: float = 2.0
@@ -64,6 +65,8 @@ var quarry: PlayerBody = null
 var ground: Terrain = null
 var walkable: Callable = Callable()
 var figures: Array[Avatar] = []
+var foes: Array[Foe] = []
+var hittable: bool = false
 var mood: Mood = Mood.CALM
 var home: Vector3 = Vector3.ZERO
 
@@ -126,6 +129,13 @@ func settle(floor_under: Terrain) -> void:
 		_disguise()
 	pass
 
+# Says whether the party fights this pack where it stands, with blows (the action RPG), or by
+# touching it, which starts a fight of turns. Fought with blows, its foes can be struck, it
+# stops at arm's length of the party rather than touch them, and falls once they all have.
+func set_hittable(on: bool) -> void:
+	hittable = on
+	pass
+
 # Holds the pack where it stands, or lets it go on: held, it neither wanders, notices, chases
 # nor touches the party, and its figures fall to their idling; only a pack lying in wait goes on
 # breathing. The pause overlay holds every pack (Roberto, October 2026: opening it should feel a
@@ -171,22 +181,37 @@ func _ready() -> void:
 		figure.position = _slot(index, roll.size(), roll[index])
 		var beast: Nightmare = roll[index] as Nightmare
 		figure.add_to_group(Avatar.INTERESTS)
+		var life: int = 0
 		if beast != null:
 			figure.dress_nightmare(beast)
 			figure.scale = Vector3.ONE * beast.stature
+			life = beast.life
 		else:
 			figure.dress(roll[index] as Character)
+			life = (roll[index] as Character).vitals().life
 		figures.append(figure)
+		var foe: Foe = Foe.new()
+		foe.name = "Foe"
+		figure.add_child(foe)
+		foe.setup(life)
+		foe.struck.connect(_on_foe_struck)
+		foe.fell.connect(_on_foe_fell)
+		foes.append(foe)
 	if dormant:
 		_make_guises()
 		_disguise()
 	pass
 
-# Wanders, patrols, notices, chases or heads home, and starts the fight on touching the party;
-# held, it only breathes where it lies in wait.
+# Wanders, patrols, notices, chases or heads home, and starts the fight on touching the party
+# (or, fought with blows, stops at arm's length of them and stands to be struck); held, it only
+# breathes where it lies in wait; fallen, it does nothing more.
 func _physics_process(delta: float) -> void:
-	if quarry == null:
+	if quarry == null or mood == Mood.FALLEN:
 		return
+	var standing: bool = hittable and not _held and mood != Mood.DORMANT \
+			and mood != Mood.ROUSING
+	for foe: Foe in foes:
+		foe.set_hittable(standing)
 	if _held:
 		if mood == Mood.DORMANT:
 			_breathe()
@@ -217,6 +242,8 @@ func _physics_process(delta: float) -> void:
 			_unseen = 0.0 if seen else _unseen + delta
 			if _unseen > lost_time or gap_to(home) > leash or not quarry.touchable():
 				mood = Mood.RETURN
+			elif hittable and _touching(target):
+				_face(target, delta)
 			else:
 				_walk_to(target, chase_speed, delta)
 		Mood.RETURN:
@@ -226,7 +253,7 @@ func _physics_process(delta: float) -> void:
 				mood = Mood.CALM
 				if dormant:
 					_disguise()
-	if quarry.touchable() and _touching(target):
+	if not hittable and quarry.touchable() and _touching(target):
 		engaged.emit(self)
 	pass
 
@@ -299,6 +326,33 @@ func _touching(point: Vector3) -> bool:
 		if Walker.flat(point - figure.global_position).length() <= touch_range:
 			return true
 	return gap_to(point) <= touch_range
+
+# One of the pack was struck: a pack that had not seen the party has now.
+func _on_foe_struck(_foe: Foe, _hit: HitBox) -> void:
+	if mood == Mood.CALM or mood == Mood.RETURN:
+		_notice()
+	pass
+
+# One of the pack fell: it is out of the pack (and its boulder with it, for a pack that lies in
+# wait), the rest close up into the wedge again, the next of them at its front; and once they
+# all have, the pack has fallen and says so.
+func _on_foe_fell(lost: Foe) -> void:
+	var index: int = foes.find(lost)
+	if index < 0:
+		return
+	foes.remove_at(index)
+	figures.remove_at(index)
+	if index < _guises.size():
+		_guises[index].queue_free()
+		_guises.remove_at(index)
+		_rests.remove_at(index)
+	for place: int in range(foes.size()):
+		foes[place].settle_at(_slot(place, foes.size(), null))
+	if not foes.is_empty():
+		return
+	mood = Mood.FALLEN
+	fallen.emit(self)
+	pass
 
 # -------------------------------------------------------------------------------------------------
 

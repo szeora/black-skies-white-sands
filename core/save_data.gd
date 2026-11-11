@@ -25,7 +25,7 @@ enum Difficulty { DAWN, TWILIGHT, DUSK }
 
 # -------------------------------------------------------------------------------------------------
 
-const PARTY_SIZE: int = 4
+const PARTY_SIZE: int = 3
 const SCAR_NAME: String = "%s scar"
 const RAISE_COST: int = 32
 const LEVEL_STEP: int = 100
@@ -157,6 +157,17 @@ func rooms(all: Array[TowerFloor]) -> Array[TowerFloor]:
 	return open_rooms
 
 # -------------------------------------------------------------------------------------------------
+
+# Sends home whoever marches past the party's size, the last to have joined first: a journey
+# saved when four marched is taken up with three.
+func trim_party() -> void:
+	var marching: Array[Character] = party()
+	if marching.size() <= PARTY_SIZE:
+		return
+	for index: int in range(PARTY_SIZE, marching.size()):
+		marching[index].in_party = false
+	party_changed.emit()
+	pass
 
 # Adds or drops a Character from the marching party, refusing the leader and a full party.
 func enlist(one: Character, wanted: bool) -> bool:

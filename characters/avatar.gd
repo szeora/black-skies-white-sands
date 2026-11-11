@@ -58,7 +58,7 @@ const CLIPS: Dictionary[StringName, StringName] = {
 	&"air_jump": &"NinjaJump_Start", &"wall_kick": &"NinjaJump_Start", &"air_dash": &"Roll",
 	&"dash_jump": &"Jump_Start", &"combo_1": &"Sword_Regular_A", &"combo_2": &"Sword_Regular_B",
 	&"combo_3": &"Sword_Regular_C", &"lunge": &"Melee_Hook", &"jump_attack": &"Sword_Attack",
-	&"run_attack": &"Punch_Cross", &"slide_attack": &"Punch_Jab",
+	&"run_attack": &"Punch_Cross", &"slide_attack": &"Punch_Jab", &"hit": &"Hit_Chest",
 }
 const BLEND_TIME: float = 0.2
 const WALK_FROM: float = 0.3

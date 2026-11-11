@@ -12,6 +12,17 @@ Dreamer. GAME.md, KITS.md and CHARACTERS.md were merged into SOURCE.md and delet
 history before `e195335`); a citation of them left here or in a code comment ("GAME.md, Elements")
 marks a system that rework did not touch, and points at the older design it was built to.
 
+**Where the code has gone ahead of SOURCE.md** (the `[Movement]` branch, November 2026; Roberto's
+word in conversation, SOURCE.md still to be rewritten by him). The game is becoming an **action
+RPG**: fights are fought in the world with blows, not staged in turns. So far that is how a
+walker moves and one Base Attack (§15: the motion machine, stamina, the swings, the hit and hurt
+boxes) against packs that can be struck and fall but strike nothing back. **The turn-based battle
+is switched off, not removed**: `Overworld.turn_based` (off) decides it, and with it on a touch
+stages the battle of §5 to §12 exactly as before, which is how those sections are still run and
+tested. **A party is three** (`SaveData.PARTY_SIZE`), the Dreamer and two companions, where
+SOURCE.md says four. Everything SOURCE.md says of turns, pools spent by Actions, elements and
+intents describes the battle that is switched off.
+
 **What belongs here, and what does not.** Every function in the project carries a brief comment line
 directly above it, so what one function does is written beside it and cannot drift. This document is
 for what no single function can say: the shape of the layers, the contracts between them, the
@@ -34,11 +45,14 @@ A fantasy RPG on a white-sand desert under a black sky.
   round the tower, rocky mountains off to its left cut by trails, and a Mediterranean forest beyond
   them, the whole continent standing over the sea on limestone sides the way the Amalfi Coast
   does, and coming down to it only where sand meets it. The party jumps, dashes (in the air too), runs, slides and swims, and
-  lingers when the leader stands a while. The Dreamer sets out with three of the Humans; for this phase of development every
+  lingers when the leader stands a while. The Dreamer sets out with two of the Humans; for this phase of development every
   other companion waits on the roster at the tower and nobody stands in the world to be met
   (GAME.md has recruits in the sands and NPCs who talk and serve, and the scenes for both exist). Packs of Nightmares wander or patrol, see the party in a cone and run it
   down, and in the mountains some lie in wait disguised as boulders.
-- **Battle.** Touching a pack starts a turn-based fight right there, in the manner of Clair
+- **Fighting, for now.** A pack that reaches the party stops at arm's length and is fought where
+  it stands with the Base Attack (§15); its foes stagger and fall, and land no blow yet.
+- **Battle** (switched off since November 2026, kept behind `Overworld.turn_based`). Touching a
+  pack starts a turn-based fight right there, in the manner of Clair
   Obscur: Expedition 33 — the party in a line on one side, its enemies in a line on the other, the
   camera close over the acting character's shoulder with the commands on a screen standing beside them. Turns go by
   Dexterity; a turn is **one Action, Defend or an item**, and an Action that bursts an element or
@@ -75,7 +89,7 @@ not in SOURCE.md.
   world       Terrain · PartyRiding · Scatter · Walker (PlayerBody, Follower) · FollowerGroup
               motion: MotionState · MotionInput · InputBuffer · Stamina
               damage: HitBox ──▶ HurtBox · AttackMove · HitStop
-              EnemyGroup · Npc · NpcHost · Pickup
+              EnemyGroup (Foe) · Npc · NpcHost · Pickup
   world/tower Tower · TowerBuilding · TowerLift · TowerStation · Resident, a building in the world
       |
   battle      Battle: Formation (two lineups) · TurnCycle · PlayerController · ActionRunner
@@ -126,8 +140,8 @@ rest, up its floors) → out again. The pause menu sits over all of it.
 | Fundamentals | Life `30 + Strength × level`; Guard `1 + Dexterity` barriers, each taking three quarters off one blow and spent by it; Power `3 + Intellect`, paying Actions; Essence `3 + Psyche`, paying empowered forms. All four are pools spent across fights: after one, each gets back half of what it lost, rounded up; Defend restores a Guard and a Power; rest refills all (SOURCE.md, Fundamentals) |
 | Elements | Laid on enemies only. Three stacks at most, doing nothing until a fourth bursts them all: a triangular blow and the element's Condition at a level that wears down a turn — **on the burster when it is a boon, on the target when it is a harm** (Roberto, October 2026); bursts go left to right and chain; some actions spend stacks instead. The ten Conditions the elements leave are the only ones there are, save a character's own |
 | Falls | A fall scars an attribute rolled at random (two for a Revenant); scars stay until a healer takes them; a fourth fall costs a companion (by difficulty) and sends the Dreamer home |
-| Encounters | Packs wander or patrol, see in a cone and chase; touching starts the fight where it happens. No ambush (dropped, September 2026), no escape |
-| Party | The Dreamer and up to three companions; everyone else waits at the tower. For this developmental phase every companion is on the roster from the start (§13) |
+| Encounters | Packs wander or patrol, see in a cone and chase. Since November 2026 one that reaches the party stops at arm's length and is fought there with blows; with `Overworld.turn_based` on, touching starts the fight of turns where it happens. No ambush (dropped, September 2026), no escape |
+| Party | The Dreamer and up to two companions (three until November 2026); everyone else waits at the tower. For this developmental phase every companion is on the roster from the start (§13) |
 | Growth | An Identity (two affinities, starting attributes, a Passive and four Actions) for each Character, and one web of principia for everyone, two Trait points a level from 0 to 20 (§13) |
 | Gear | Up to five rings each; armament and armor are part of a Character's outfit |
 | Terrain | One heightmap in metres (a float EXR) and one ground map whose alpha is the region (desert, mountains, forest); a fight lies over the ground as it is (§15a) |
@@ -1343,10 +1357,11 @@ own kits and brains.
 
 **For this developmental phase, everyone** (Roberto's call, overriding SOURCE.md's Dreamer alone
 for now): `core/library/start.tres` lists the Dreamer, every one of the twenty and two potions, and
-`GameState.new_run()` sets the first four of that list marching — the Dreamer with **Aeron**,
-**Gwendolyn** and **Sharona** (my pick of a party that covers a front line, a mirror and a healer;
-reordering the list changes it); the other seventeen wait at the tower because a party is four
-(`SaveData.PARTY_SIZE`), and are swapped in through the PartyPanel. Everyone starts at level 0
+`GameState.new_run()` sets the first three of that list marching — the Dreamer with **Aeron**
+and **Gwendolyn** (reordering the list changes it); the other eighteen wait at the tower because
+a party is three (`SaveData.PARTY_SIZE`, four until November 2026; a journey saved with four is
+taken up with its first three, `SaveData.trim_party()`), and are swapped in through the
+PartyPanel. Everyone starts at level 0
 with their start on the web and nothing taken. Reordering that
 list is how the starting party changes. The recruiting itself stays built: an `Npc` recruit set
 down in the world (§15) still joins when spoken to; recruits come from the world and its quests
@@ -1811,7 +1826,18 @@ World (Node3D)
   `chase_speed`; **RETURN** — it lost them for `lost_time`, strayed past `leash` from home, or the
   party became untouchable, and walks home. **It sees only in a cone** (`sight_range`,
   `sight_angle`) in front of it, never behind, so the party can walk up on it unseen. Touching
-  (`touch_range`, any figure) emits `engaged(group)`. It walks on the ground (`Terrain.ground_at()`) and only where the world's
+  (`touch_range`, any figure) emits `engaged(group)`, unless the pack is fought with blows
+  (`set_hittable()`, which the world sets from `turn_based`): then it stops at `touch_range` of
+  the party and faces them, **every figure carries a `Foe`** (`world/foe.gd`: a `HurtBox` on the
+  FoeHurt layer and the Life of its Nightmare), and a blow takes its damage from that Life,
+  flashes the figure and staggers it back and home again; struck unaware, the pack notices. At
+  no Life the foe **falls where it stands**: its figure leaves the pack (so the pack does not
+  drag it along), lies `Foe.STAY` and is gone, and the rest close up into the wedge, the next
+  at its head. With none left the pack is **FALLEN**, says `fallen(group)`, and the world frees
+  it. **It is not recorded as cleared and gives nothing** (what a fall is worth belongs to the
+  combat still to come), so it stands again when the world is next loaded. A pack lying in wait
+  cannot be struck until it has stood up, nor any pack while the pause overlay holds it. It
+  walks on the ground (`Terrain.ground_at()`) and only where the world's
   `_walkable()` lets it — dry enough to stand, not a cliff — so it never wades after the party. Its
   figures have no collision.
   **A pack can lie in wait** (`dormant`, the mountains' `Golems1..5`), after the reference
@@ -3167,7 +3193,7 @@ Every number here exists to be overwritten.
 | Nightmares | Wisp 32 Life, Wraith 48, Husk 64, Golem 96, Behemoth 200, Leviathan 480; poise 1, 3, 3, 4, 6, 8; the Behemoth and the Leviathan act twice a turn; a heavy blow a quarter of Life |
 | Rings | Might +1 damage a blow a tier, Vigor +8 Life a tier, Hourglass +1 Power kept a tier; the Eagle Talisman, Beloved Nightsbane and Elk Signet wear Precision, Might and Vigor as placeholders; 24 Sora; a tier costs value × tier to raise, up to 5 |
 | Values | Potions 16 Sora; elixir 32; tonic 64; grenade 16; the Moon Shard 48 |
-| The starting run | The Dreamer, every companion on the roster (Aeron, Gwendolyn and Sharona marching) and 2 Life Potions |
+| The starting run | The Dreamer, every companion on the roster (Aeron and Gwendolyn marching) and 2 Life Potions |
 | Encounters | Lone Wisp 20 xp, 4 Sora; Husk Pack and Wraith Coven 40, 8; Warband 80, 16; Golem Ambush 70, 14; the Deep 200, 32 |
 | AI weights | kill 24, Power 0.25, Essence 2 a point, stir edge 4 |
 | Intents | A whole turn declared: one Action, a boss's two, each worth over 0, within the Power the foe has left |
@@ -3489,7 +3515,7 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   anything (real key presses: the turning key a letter in the name field), a point taken out
   leaving it unready until it is put back, left and right spreading them, a long name and a long
   account keeping to their room, the spread sticking,
-  the Dreamer starting with every companion on the roster and Aeron, Gwendolyn and Sharona marching,
+  the Dreamer starting with every companion on the roster and Aeron and Gwendolyn marching,
   two potions, the roster, the party, name and portrait round-tripping, and every sound key
   loaded and crossfading.
 - **terrain** — the heightmap reading 4097 samples a side half a metre apart, a seabed well under
@@ -3665,7 +3691,7 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
                           library/  <the swings>.tres
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd
              companion.gd (a Hunter's animal, beside its keeper)
-             enemy_group.gd/.tscn  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
+             enemy_group.gd/.tscn  foe.gd  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
              deep_sea_guard.gd/.tscn (the Leviathan's lurking shape and strike)
              night_calls.gd (the owls round the party)
              wildlife/    wildlife.gd  critter.gd  flock.gd  school.gd  frog.gd

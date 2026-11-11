@@ -44,9 +44,8 @@ func _ready() -> void:
 			"the Dreamer starts with every companion on the roster: %d" % run.roster.size())
 	_expect(run.roster[0].base.psyche == 4 and run.roster[0].base.strength == 2,
 			"the chosen spread stuck: %s" % run.roster[0].base.line())
-	_expect(marching.size() == 4 and marching.slice(1) == PackedStringArray(["aeron",
-			"gwendolyn", "sharona"]), "marching beside Aeron, Gwendolyn and Sharona: %s"
-			% [marching])
+	_expect(marching.size() == SaveData.PARTY_SIZE and marching.slice(1) == PackedStringArray([
+			"aeron", "gwendolyn"]), "marching beside Aeron and Gwendolyn: %s" % [marching])
 	_expect(run.difficulty == SaveData.Difficulty.DUSK, "the chosen difficulty stuck")
 	var journey: String = run.journey
 	var first: SaveEntry = SaveManager.latest(journey)
@@ -56,7 +55,8 @@ func _ready() -> void:
 	_expect(back.roster[0].display_name == "Roberto" and back.roster[0].portrait != null
 			and back.roster[0].portrait.resource_path.contains("player_female"),
 			"name and portrait round-trip")
-	_expect(back.roster.size() == 21 and back.party().size() == 4 and back.inventory.holds(load(
+	_expect(back.roster.size() == 21 and back.party().size() == SaveData.PARTY_SIZE
+			and back.inventory.holds(load(
 			"res://items/library/life_potion.tres") as Article) == 2,
 			"the roster and the party round-trip, and two potions are in the bag")
 	SaveManager.delete_journey(journey)

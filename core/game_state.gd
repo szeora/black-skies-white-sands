@@ -24,9 +24,11 @@ var _last_autosave: int = -1
 # METHODS
 # =================================================================================================
 
-# Takes a run as the live one and clears any battle in flight.
+# Takes a run as the live one, its party no larger than a party is, and clears any battle in
+# flight.
 func start_run(run: SaveData) -> void:
 	save_data = run
+	save_data.trim_party()
 	battle_request = null
 	result = null
 	pass
@@ -59,7 +61,7 @@ func finish_battle(tale: BattleResult) -> void:
 	pass
 
 # A fresh run from the starting template, with the roster copied so edits stay local; the first
-# four of its roster march (the Dreamer, Aeron, Gwendolyn and Sharona, for now), the rest wait at
+# three of its roster march (the Dreamer, Aeron and Gwendolyn, for now), the rest wait at
 # the tower.
 func new_run() -> SaveData:
 	var run: SaveData = load(START) as SaveData

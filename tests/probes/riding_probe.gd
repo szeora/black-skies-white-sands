@@ -25,8 +25,8 @@ func _ready() -> void:
 	hero.reset_physics_interpolation()
 	world.followers.regroup()
 	await _frames(20)
-	_expect(riding.riders().size() == 4 and _mounted(riding) == 0,
-			"all four party members begin on foot regardless of their combat Traits")
+	_expect(riding.riders().size() == SaveData.PARTY_SIZE and _mounted(riding) == 0,
+			"all three party members begin on foot regardless of their combat Traits")
 	var pace: float = hero.pace()
 	_check_reins(hero)
 	var key: InputEventKey = InputEventKey.new()
@@ -34,7 +34,8 @@ func _ready() -> void:
 	key.pressed = true
 	Input.parse_input_event(key)
 	await _frames(3)
-	_expect(riding.phase == PartyRiding.Phase.MOUNTING and _mounted(riding) == 4
+	_expect(riding.phase == PartyRiding.Phase.MOUNTING
+			and _mounted(riding) == SaveData.PARTY_SIZE
 			and hero.holds().has(PlayerBody.Hold.MOUNT),
 			"H starts one simultaneous summon and holds movement through the animation")
 	_expect(not riding.toggle(), "a second request cannot overlap an active animation")
@@ -64,19 +65,21 @@ func _ready() -> void:
 	hero.thaw(PlayerBody.Hold.PANEL)
 	world.call(&"_muster", true)
 	await _frames(3)
-	_expect(_mounted(riding) == 4, "reforming the party after battle preserves riding")
+	_expect(_mounted(riding) == SaveData.PARTY_SIZE,
+			"reforming the party after battle preserves riding")
 	var companion: Follower = world.followers.walkers()[0]
 	var member: Character = companion.record
 	var old_horse: Creature = companion.body.steed
 	GameState.save_data.enlist(member, false)
 	world.call(&"_muster", true)
 	await _frames(3)
-	_expect(_mounted(riding) == 3 and not is_instance_valid(old_horse),
+	_expect(_mounted(riding) == SaveData.PARTY_SIZE - 1 and not is_instance_valid(old_horse),
 			"a member leaving the party takes their horse with them")
 	GameState.save_data.enlist(member, true)
 	world.call(&"_muster", true)
 	await _frames(3)
-	_expect(_mounted(riding) == 4, "newly formed followers receive the shared travel mount")
+	_expect(_mounted(riding) == SaveData.PARTY_SIZE,
+			"newly formed followers receive the shared travel mount")
 	var packed: Dictionary = SaveManager._pack(GameState.save_data)
 	var restored: SaveData = SaveManager._unpack(packed)
 	_expect(restored.world_riding, "the mounted travel choice survives a save round trip")

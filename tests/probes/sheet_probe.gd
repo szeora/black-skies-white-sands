@@ -382,8 +382,15 @@ func _write_save(raw: Dictionary) -> String:
 # come from the world and its quests now, not from omens.
 func _check_new_roster() -> void:
 	var run: SaveData = GameState.new_run()
-	_expect(run.roster.size() == 21 and run.party().size() == 4,
-			"a new journey starts with every companion, four of them marching")
+	_expect(run.roster.size() == 21 and run.party().size() == SaveData.PARTY_SIZE,
+			"a new journey starts with every companion, three of them marching")
+	var fourth: Character = run.roster[SaveData.PARTY_SIZE]
+	fourth.in_party = true
+	var before: int = run.party().size()
+	run.trim_party()
+	_expect(before == SaveData.PARTY_SIZE + 1 and run.party().size() == SaveData.PARTY_SIZE
+			and not fourth.in_party and run.roster[1].in_party,
+			"a journey saved with four marching is taken up with its first three")
 	pass
 
 # A run flattened to one string, so two runs can be compared for equality.

@@ -85,6 +85,14 @@ fiction as display text.
   live in `user://settings.json`. **They are Roberto's, and no test run touches them**: never
   move, delete or rewrite anything under his user data folder, a leftover test journey
   included; tell him and let him remove it (Load Game deletes a journey).
+- **The game is becoming an action RPG, and the fight of turns is switched off, not removed**
+  (Roberto, November 2026; the `[Movement]` branch; architecture §15). Packs are fought in the
+  world with the Base Attack; `Overworld.turn_based` (off) stages the old battle when on, which
+  is how `battle/` is still run and probed, so keep it passing until he says to scrap it. A
+  party is three. A walker's movement is its state machine (`world/walker.tscn`,
+  `world/motion/states/`): a new way of moving is a new state node with its numbers as exports
+  and the swing it opens, never a flag on `Walker`; presses go through `MotionState`'s tables.
+  SOURCE.md still describes turns and a party of four, and stays his to rewrite.
 - **The battle and the world each run standalone** from the editor, starting a fresh journey when
   none exists; the Tower stands in the world and a fresh journey starts inside it, so running the
   world runs the Tower. Keep it that way — it is how everything gets tested.

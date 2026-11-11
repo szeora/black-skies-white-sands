@@ -29,6 +29,11 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 
 # -------------------------------------------------------------------------------------------------
 
+@export var turn_based: bool = false:
+	set = set_turn_based
+
+# -------------------------------------------------------------------------------------------------
+
 @onready var tower: Tower = %Tower
 @onready var party_panel: PartyPanel = %Muster
 @onready var tower_panel: TowerPanel = %Forge
@@ -89,6 +94,16 @@ func place() -> String:
 # The active world has one shared sea.
 func waters() -> Array[WaterBody]:
 	return [sea]
+
+# Chooses how the packs are fought: off (the game's way since November 2026), with the Base
+# Attack where they stand, the turn-based battle left unstaged; on, a touch stages that battle
+# as it always did, which is how it is still run and tested.
+func set_turn_based(on: bool) -> void:
+	turn_based = on
+	for group: EnemyGroup in _groups:
+		if is_instance_valid(group):
+			group.set_hittable(not on)
+	pass
 
 # =================================================================================================
 # HOOKS
@@ -342,7 +357,9 @@ func _adopt(child: Node) -> void:
 			group.queue_free()
 			return
 		group.watch(player, terrain, _walkable)
+		group.set_hittable(not turn_based)
 		group.engaged.connect(_on_engaged)
+		group.fallen.connect(_on_pack_fallen)
 		_groups.append(group)
 		return
 	var npc: Npc = child as Npc
@@ -481,7 +498,7 @@ func _take(shard: Pickup) -> void:
 # turned to face the way the party came, with what stands on it hidden and everyone walking on
 # from where they stood.
 func _on_engaged(group: EnemyGroup) -> void:
-	if _engaged or group.encounter == null or SceneManager.busy():
+	if not turn_based or _engaged or group.encounter == null or SceneManager.busy():
 		return
 	_engaged = true
 	_foe = group
@@ -507,10 +524,25 @@ func _on_engaged(group: EnemyGroup) -> void:
 	SceneManager.swap(_host)
 	pass
 
+# Every foe of a pack fell to the party's blows (each lies a moment where it fell, `Foe.STAY`):
+# the pack is gone. It is not recorded as cleared, and gives nothing: what a fall is worth
+# belongs to the combat still to come, and it stands again when the world is next loaded.
+func _on_pack_fallen(group: EnemyGroup) -> void:
+	_groups.erase(group)
+	group.queue_free()
+	pass
+
 # The deep sea's guard struck a swimmer out too far: the fight is staged where they are, on the
-# water itself, which a floor under the surface holds up for as long as it lasts.
+# water itself, which a floor under the surface holds up for as long as it lasts. With no fight
+# of turns to stage, it only carries the party back to the shallows.
 func _on_struck_at_sea() -> void:
 	if _engaged or SceneManager.busy():
+		return
+	if not turn_based:
+		_bring_ashore()
+		followers.regroup()
+		deep_guard.calm()
+		player.shelter(RESPITE)
 		return
 	_engaged = true
 	_foe = null
