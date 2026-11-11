@@ -1645,8 +1645,11 @@ World (Node3D)
   one before landing rising `fade` of the last); and the **slide** (`Slide`, on `crouch`: Ctrl,
   L3), which starts from a walker going faster than `from_speed` (8 m/s, so out of a run or a
   dash, never a walk on the level) or with the ground falling away under it (`from_grade`),
-  **stairs included now** — pulled faster by the descent, worn down on the level, lasting while
-  crouch is held and it has speed, and a jump out of it keeps its speed. A charge each: the
+  **stairs included now** — pulled faster by the descent and worn down by a grip that grows
+  the longer it lasts (`friction` and `wear`), so **every slide ends**, even one fed by a long
+  descent, and stands the walker up; it lasts while crouch is held and it has speed, begins
+  only on a fresh press (crouch still held from a slide that ended starts no other), and a jump
+  out of it keeps its speed. A charge each: the
   **dash** (`Dash`: 16 m/s for 0.25 s the way steered, or faced), the **air dash** (`AirDash`,
   once before landing, hanging in the air and keeping half the speed it had), the **air jump**
   (`AirJump`, once before landing) and the **dash-jump** (`DashJump`: a jump pressed in the
@@ -1655,9 +1658,11 @@ World (Node3D)
   it no longer drops into a slide of itself (it did until November 2026). **A walker runs on for
   a moment out of a dash or a slide** (`run_after`, 1.5 s; `Walker.run_for()`), and for as long
   as `dash` is held: `PlayerBody.pace()` is half again the walk (`RUN_SCALE`), and the body
-  sprints. **Speed is kept through the air**: `MotionState.step_in_air()` holds whatever a walker
-  left the ground with beyond its walking pace, bleeding it at `AIR_DRAG`, which is what makes a
-  slide into a jump or a dash-jump cover ground. A rider's mount jumps and does nothing else of
+  sprints. **Speed is kept, in the air and on the ground**: `MotionState.step_in_air()` holds whatever
+  a walker left the ground with beyond its walking pace, bleeding it at `AIR_DRAG`, which is
+  what makes a slide into a jump or a dash-jump cover ground, and `step_on_ground()` sheds
+  speed over the pace asked at `GROUND_DRAG` rather than dropping to it at once, so a dash, a
+  slide or a landing at speed runs out into the walk. A rider's mount jumps and does nothing else of
   this. The leader's machine announces its jumps and dashes (`jumped`, `dashed`, from
   `StateMachine.changed`). The HUD shows the leader's charges (`StaminaPips`, §17). **Slopes change the walk**: `grade` is the rise over run
   along the way it goes, and a climb steeper than `CLIMB_FROM` (0.2) slows it toward `CLIMB_SLOW`,
@@ -1682,8 +1687,12 @@ World (Node3D)
   told apart by their exports, `cost` and `clip` among them). **`Walker.move()` is one physics tick**:
   it reads the water, hands the tick to the machine, whose state under way writes the velocity
   (`State.physics()`), and only then moves, so what a state decides is felt the same tick; a
-  state therefore sees the floor as the last move left it, and a landing is taken a tick after
-  the touch. Afterwards the walker turns, lays footfalls and tells its body how the state shows
+  state therefore sees the floor as the last move left it. **Being in the air is the walker's
+  own to know**: a state that leaves the ground calls `Walker.take_off()`, and the walker itself
+  touches down after it has moved (`_touch_down()`: held to the floor again, the air moves its
+  own once more), whichever state is under way. It used to be the Fall state's to notice, so a
+  swing begun in the air landed unnoticed, was left with no hold on the floor, and flickered
+  between falling and landing for ever (November 2026). Afterwards the walker turns, lays footfalls and tells its body how the state shows
   (`MotionState.shown()`). **States never read the keyboard**: they read the walker's
   `MotionInput` (`world/motion/motion_input.gd`), the velocity asked, the grip, the way a dash
   was asked along and an `InputBuffer` of presses, which the leader fills from the player and a

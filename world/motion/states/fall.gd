@@ -39,13 +39,13 @@ func aerial() -> bool:
 func enter() -> void:
 	var before: MotionState = machine.previous_state as MotionState
 	_grace = coyote if before != null and not before.aerial() else 0.0
-	walker.airborne = true
+	walker.take_off()
 	pass
 
-# Falls, steering a little, until the floor is under it again.
+# Falls, steering a little, until the walker has touched down.
 func physics(delta: float) -> State:
-	if walker.is_on_floor() and walker.velocity.y <= 0.0:
-		return land()
+	if not walker.airborne:
+		return standing()
 	var asked: State = react()
 	if asked != null:
 		return asked

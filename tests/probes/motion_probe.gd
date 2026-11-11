@@ -53,6 +53,7 @@ func _ready() -> void:
 	await _check_chain()
 	await _check_commitment()
 	await _check_openers()
+	await _check_landings()
 	print("MOTION done fails=%d" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
 	pass
@@ -218,6 +219,33 @@ func _check_openers() -> void:
 	_expect(not _mate_swung, "and the companion never swung of itself through any of it")
 	pass
 
+# A swing begun in the air ends once it has landed, whatever the walker did on the way up (a
+# jump, a second one, a dash), and leaves it standing still and held to the ground: it used to
+# be left swinging for ever, flickering between falling and landing, until a dash cut it off.
+func _check_landings() -> void:
+	for moves: Array in [[MotionInput.JUMP], [MotionInput.JUMP, MotionInput.JUMP],
+			[MotionInput.JUMP, MotionInput.DASH]]:
+		await _place(HOME)
+		_hero.stamina.fill()
+		for action: StringName in moves:
+			await _tap(action)
+			await _frames(6)
+		await _tap(MotionInput.ATTACK)
+		await _frames(150)
+		var settled: StringName = _state()
+		var changes: int = 0
+		var shown: Avatar.Motion = _hero.body.motion
+		for tick: int in range(60):
+			await _frames(1)
+			changes += 1 if _state() != settled or _hero.body.motion != shown else 0
+		print("landing after %s: %s, %d changes, snap %.2f, airborne %s" % [moves, settled,
+				changes, _hero.floor_snap_length, _hero.airborne])
+		_expect(settled == &"Idle" and changes == 0 and not _hero.airborne
+				and _hero.floor_snap_length > 0.0 and not _hero.hit_box.active,
+				"a swing in the air after %s ends on landing and leaves the walker standing"
+				% [moves])
+	pass
+
 # Three charges, each paying for one dash; a fourth dash is refused; a charge comes back in its
 # time, half of it in half the time.
 func _check_stamina() -> void:
@@ -380,6 +408,28 @@ func _check_slides() -> void:
 				"down %s it slides from a walk and gathers speed: %.1f against %.1f m/s" % [
 				"a stair" if where == ON_STAIR else "a ramp", slid, walked])
 		_expect(not _hero.sliding, "and letting go of crouch stands them up again")
+	await _place(ON_RAMP)
+	_hold(Vector2.DOWN)
+	await _frames(20)
+	Input.action_press(MotionInput.CROUCH)
+	var lasted: int = 0
+	var began: bool = false
+	for tick: int in range(480):
+		await _frames(1)
+		began = began or _hero.sliding
+		if began and not _hero.sliding:
+			break
+		lasted += 1
+	var stood_at: float = _hero.global_position.y
+	_hold(Vector2.ZERO)
+	await _frames(60)
+	var again: bool = _hero.sliding
+	Input.action_release(MotionInput.CROUCH)
+	print("slide: lasted %d ticks down the ramp with crouch held, stood up %.1f m high" % [lasted,
+			stood_at])
+	_expect(began and lasted < 360 and not again,
+			"a slide with crouch held all the way still slows and stands the walker up, and "
+			+ "crouch still held starts no other: %d ticks" % lasted)
 	pass
 
 # A jump pressed in the air beside a wall kicks off it, away and up, for nothing; and each kick

@@ -34,6 +34,8 @@ const FLOAT_RATE: float = 4.0
 const LOOK_AHEAD: float = 0.75
 const AIR_GRIP: float = 0.35
 const AIR_DRAG: float = 8.0
+const GROUND_DRAG: float = 32.0
+const OVER_PACE: float = 1.0
 const RUN_SCALE: float = 1.5
 const LAND_HEARD: float = 3.0
 const HISS_QUIET: float = -18.0
@@ -197,6 +199,8 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 	machine.physics(delta)
 	_falling = maxf(-velocity.y, 0.0)
 	move_and_slide()
+	if airborne and not swimming and is_on_floor() and velocity.y <= 0.0:
+		_touch_down()
 	_turn(delta)
 	_pace(delta)
 	_soak(delta)
@@ -247,6 +251,15 @@ func run_for(time: float) -> void:
 func keep_chain(next: AttackMove, time: float) -> void:
 	chain = next
 	_chain_left = time if next != null else 0.0
+	pass
+
+# Leaves the ground, by a jump, a kick or a fall: the walker is in the air until it touches
+# down again, and is no longer held to the floor it left. Being in the air is the walker's own
+# to know (`airborne`), set here and unset as it lands after it has moved, so no state has to
+# be the one under way at the moment of landing for the landing to be taken.
+func take_off() -> void:
+	airborne = true
+	floor_snap_length = 0.0
 	pass
 
 # Gives back what a walker may do once in the air, as it lands or takes to the water.
@@ -522,6 +535,16 @@ func _show_motion() -> void:
 	if shown == null or swimming or state == null:
 		return
 	shown.set_motion(state.shown(), grade)
+	pass
+
+# Touches down: on its feet and held to the ground again, heard if it came down hard, and what
+# it may do once in the air its own once more.
+func _touch_down() -> void:
+	airborne = false
+	floor_snap_length = SNAP
+	restore_air_moves()
+	if _falling > LAND_HEARD:
+		play_move_sound(&"land")
 	pass
 
 # Presses an action now: the state under way takes it, or it is dropped; whether it was taken.

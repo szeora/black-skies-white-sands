@@ -36,7 +36,7 @@ func begin(with: AttackMove) -> void:
 
 # An attack begun in the air is shown there until it lands.
 func shown() -> Avatar.Motion:
-	return Avatar.Motion.GROUND if walker.is_on_floor() else Avatar.Motion.AIR
+	return Avatar.Motion.AIR if walker.airborne else Avatar.Motion.GROUND
 
 # An attack begun in the air is in the air.
 func aerial() -> bool:
@@ -77,7 +77,7 @@ func physics(delta: float) -> State:
 		_fresh = false
 		walker.show_clip(move.clip, move.time)
 	_clock += delta
-	var falling_on: bool = move.until_landing and not walker.is_on_floor()
+	var falling_on: bool = move.until_landing and walker.airborne
 	if falling_on:
 		_clock = minf(_clock, move.active_until)
 	if not _opened and _clock >= move.active_from:
@@ -93,7 +93,7 @@ func physics(delta: float) -> State:
 	_step(delta)
 	if _clock < move.time:
 		return null
-	return standing() if walker.is_on_floor() else fall
+	return fall if walker.airborne or is_falling() else standing()
 
 # =================================================================================================
 # OPERATIONS
@@ -105,7 +105,7 @@ func _start() -> void:
 	_fresh = true
 	_opened = false
 	_closed = false
-	_aloft = not walker.is_on_floor()
+	_aloft = walker.airborne
 	walker.hit_box.close()
 	if input.want.length() > 0.01:
 		walker.face(input.want)
@@ -114,7 +114,7 @@ func _start() -> void:
 # What a press waiting in recovery does: an attack chains the next swing in place, on its feet;
 # a dash cuts the recovery short, for its charge, on the ground or once in the air.
 func _recover() -> State:
-	if walker.is_on_floor():
+	if not walker.airborne:
 		if move.follow_up != null and input.buffer.consume(MotionInput.ATTACK):
 			move = move.follow_up
 			_start()
@@ -132,7 +132,7 @@ func _recover() -> State:
 # easing to a stop after, keeping for a while whatever speed it came in with (which is what
 # makes a lunge of an attack out of a dash); in the air, falling on along its way.
 func _step(delta: float) -> void:
-	if not walker.is_on_floor():
+	if walker.airborne or not walker.is_on_floor():
 		walker.velocity.y -= Walker.FALL * delta
 		return
 	var borne: Vector3 = walker.heading * move.carry if not _closed else Vector3.ZERO

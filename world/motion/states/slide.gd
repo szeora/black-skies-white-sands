@@ -3,7 +3,9 @@ extends MotionState
 
 # A slide along the ground, free: begun on crouch by a walker going fast enough (`from_speed`) or
 # with the ground falling away under it (`from_grade`, a slope or a stair), or out of a dash. It
-# lasts while it has speed and crouch is held, and a jump out of it keeps its speed.
+# lasts while it has speed and crouch is held, and a jump out of it keeps its speed. Every slide
+# ends: the ground's grip on it grows the longer it lasts (`wear`), so even one fed by a long
+# descent slows in the end and stands the walker up, to slide again on a fresh press.
 
 # =================================================================================================
 # ELEMENTS
@@ -14,7 +16,8 @@ extends MotionState
 @export var least: float = 1.5
 @export var boost: float = 1.25
 @export var pull: float = 30.0
-@export var friction: float = 2.5
+@export var friction: float = 4.0
+@export var wear: float = 3.0
 @export var most: float = 16.0
 @export var steer: float = 1.5
 @export var hold: float = 0.5
@@ -79,9 +82,9 @@ func exit() -> void:
 	pass
 
 # Runs on down its way: turning only slowly toward where it is steered, pulled faster by ground
-# falling away ahead and worn down by the ground's grip, up to the fastest a slide goes. It ends
-# off the ground, once crouch is let go (but never before `hold`), and of itself once it slows
-# to a walk.
+# falling away ahead and worn down by the ground's grip, which grows as the slide lasts, up to
+# the fastest a slide goes. It ends off the ground, once crouch is let go (but never before
+# `hold`), and of itself once it slows to a walk.
 func physics(delta: float) -> State:
 	var asked: State = react()
 	if asked != null:
@@ -94,6 +97,6 @@ func physics(delta: float) -> State:
 	if input.want.length() > 0.01:
 		way = way.slerp(input.want.normalized(), minf(steer * delta, 1.0))
 	var descent: float = -walker.grade_along(way)
-	speed = clampf(speed + (descent * pull - friction) * delta, 0.0, most)
+	speed = clampf(speed + (descent * pull - friction - wear * age) * delta, 0.0, most)
 	walker.velocity = Vector3(way.x * speed, walker.drop_on_ground(delta), way.z * speed)
 	return standing() if speed < least else null

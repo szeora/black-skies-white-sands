@@ -71,17 +71,6 @@ func standing() -> MotionState:
 func is_falling() -> bool:
 	return not walker.is_on_floor() and walker.velocity.y < -Walker.FALL * 0.25
 
-# The walker touches down: it holds to the ground again, heard if it came down hard, and what
-# it may do once in the air (a dash, a jump, a kick at full strength) is its own once more;
-# returns the state it lands in.
-func land() -> State:
-	walker.airborne = false
-	walker.restore_air_moves()
-	walker.floor_snap_length = Walker.SNAP
-	if walker.fall_speed() > Walker.LAND_HEARD:
-		walker.play_move_sound(&"land")
-	return standing()
-
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -111,8 +100,8 @@ func init() -> void:
 # =================================================================================================
 
 # The presses a walker on its feet answers: a jump, free; a dash the way asked or faced, for
-# its charge; an attack; and a slide, free, on a press of crouch or with it held, once it goes
-# fast enough or the ground falls away under it.
+# its charge; an attack; and a slide, free, on a fresh press of crouch (never one still held
+# from a slide that ended), once it goes fast enough or the ground falls away under it.
 func ground_table() -> State:
 	if not walker.is_on_floor():
 		return null
@@ -124,8 +113,7 @@ func ground_table() -> State:
 	var swing: State = attack_asked()
 	if swing != null:
 		return swing
-	if slide != null and (input.held_crouch or input.buffer.has(MotionInput.CROUCH)) \
-			and slide.can_begin():
+	if slide != null and input.buffer.has(MotionInput.CROUCH) and slide.can_begin():
 		input.buffer.consume(MotionInput.CROUCH)
 		slide.begin_moving()
 		return slide
@@ -166,9 +154,18 @@ func attack_asked() -> State:
 	return attack
 
 # One tick on its feet: its pace eased toward the one asked, as the ground lets it be walked.
+# Going faster than it is asked to (out of a dash, a slide, a landing at speed) it does not
+# drop to that pace at once: it sheds the speed over a moment, coming round to the way asked.
 func step_on_ground(delta: float) -> void:
-	var glide: Vector3 = Walker.flat(walker.velocity).lerp(walker.paced(input.want),
-			minf(input.grip * delta, 1.0))
+	var now: Vector3 = Walker.flat(walker.velocity)
+	var goal: Vector3 = walker.paced(input.want)
+	var glide: Vector3 = now.lerp(goal, minf(input.grip * delta, 1.0))
+	if now.length() > goal.length() + Walker.OVER_PACE:
+		var way: Vector3 = now.normalized()
+		if goal.length() > 0.01:
+			way = way.lerp(goal.normalized(), minf(input.grip * delta, 1.0))
+			way = way.normalized() if way.length() > 0.01 else goal.normalized()
+		glide = way * maxf(now.length() - Walker.GROUND_DRAG * delta, goal.length())
 	walker.velocity = Vector3(glide.x, walker.drop_on_ground(delta), glide.z)
 	pass
 

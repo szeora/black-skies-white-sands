@@ -42,8 +42,7 @@ func aerial() -> bool:
 # one the walker has before it lands.
 func enter() -> void:
 	_cut_short = false
-	walker.airborne = true
-	walker.floor_snap_length = 0.0
+	walker.take_off()
 	walker.velocity.y = rise * (mount_scale if walker.riding() else 1.0)
 	if aloft:
 		walker.air_jumped = true

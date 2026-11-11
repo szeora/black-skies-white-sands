@@ -48,8 +48,7 @@ func aerial() -> bool:
 func enter() -> void:
 	var up: float = rise * pow(fade, float(walker.wall_kicks))
 	walker.wall_kicks += 1
-	walker.airborne = true
-	walker.floor_snap_length = 0.0
+	walker.take_off()
 	walker.velocity = _off * push + Vector3.UP * up
 	walker.face(_off)
 	walker.show_clip(clip)

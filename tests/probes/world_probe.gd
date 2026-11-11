@@ -961,8 +961,9 @@ func _check_moves(world: Overworld) -> void:
 	await _frames(30)
 	var walked: float = Walker.flat(hero.velocity).length()
 	Input.action_press(&"crouch")
-	await _frames(60)
+	await _frames(20)
 	var slid: float = Walker.flat(hero.velocity).length()
+	await _frames(40)
 	var sliding: bool = hero.sliding and hero.body.motion == Avatar.Motion.SLIDE
 	var steps: int = hero._treads
 	var hissing: bool = hero._hiss != null and hero._hiss.playing
@@ -974,8 +975,8 @@ func _check_moves(world: Overworld) -> void:
 	_hold(Vector2.ZERO)
 	await _frames(40)
 	print("slide: walking %.1f m/s, sliding %.1f m/s down the beach" % [walked, slid])
-	_expect(sliding and slid > walked * 1.2,
-			"crouching down a slope slides, outrunning walking: %.1f against %.1f m/s"
+	_expect(sliding and slid > walked * 1.1,
+			"crouching down a slope slides, outrunning walking at first: %.1f against %.1f m/s"
 			% [slid, walked])
 	_expect(hissing and quiet, "the sand hisses under the slide, and no footfall is laid")
 	_expect(not hero.sliding, "and letting go of the button stands them up again")
