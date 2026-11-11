@@ -3,12 +3,12 @@ extends CanvasLayer
 
 # What stands over the world while the party walks it, and nothing that can wait for the pause
 # overlay (the Sora and the party are there, Roberto, October 2026): the prompt (the interact key
-# on its pill beside what it does, over a hairline that draws itself whenever the offer
-# changes), a line of news across the top over a rule as wide as it (Headline), and the notices
-# of what was just taken, one an article, down the left under a small word and a rule of their
-# own, and the leader's charges of stamina at the foot (StaminaPips). Nothing of it stands in a
-# box: its words are outlined, and its lines are white over the
-# dark and black over the light (`Hairline.over_world`), so they read on the white sand.
+# on its pill beside what it does, over a hairline that draws itself whenever the offer changes), a
+# line of news across the top over a rule as wide as it (Headline), and the notices of what was
+# just taken, one an article, down the left under a small word and a rule of their own, and the
+# party's vitals at the bottom right, a plate each (MemberVitals). Nothing else of it stands in a
+# box: its words are outlined, and its lines are white over the dark and black over the light
+# (`Hairline.over_world`), so they read on the white sand.
 
 # =================================================================================================
 # ELEMENTS
@@ -20,6 +20,8 @@ const NOTICE_HOLD: float = 3.0
 const NOTICE_FADE: float = 0.5
 const NOTICE_IN: float = 0.25
 const NOTICE_PICTURE: float = 40.0
+const PARTY_FACE: float = 56.0
+const PARTY_LINES: float = 176.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -29,7 +31,7 @@ const NOTICE_PICTURE: float = 40.0
 @onready var taken_head: HBoxContainer = %TakenHead
 @onready var taken_rule: Hairline = %Rule
 @onready var notices: VBoxContainer = %Notices
-@onready var charges: StaminaPips = %Charges
+@onready var party: VBoxContainer = %Party
 
 var _news: Headline = null
 var _cue_text: String = ""
@@ -54,9 +56,26 @@ func prompt(text: String) -> void:
 		cue_rule.draw_in()
 	pass
 
-# Shows a walker's charges of stamina at the foot of the screen: the leader's.
-func watch_stamina(stamina: Stamina) -> void:
-	charges.watch(stamina)
+# Shows the party's vitals at the bottom right, the leader first: each Character's Life, Stamina
+# (off the walker they walk as), Power and Essence beside their portrait, on a plate of its own,
+# as the pause overlay shows them but smaller.
+func show_party(members: Array[Character], charges: Array[Stamina]) -> void:
+	Widgets.clear(party)
+	for index: int in range(members.size()):
+		var plate: PanelContainer = PanelContainer.new()
+		plate.theme_type_variation = &"Plate"
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plate.size_flags_horizontal = Control.SIZE_SHRINK_END
+		plate.add_child(MemberVitals.of(members[index],
+				charges[index] if index < charges.size() else null, PARTY_FACE, PARTY_LINES))
+		party.add_child(plate)
+	pass
+
+# Reads the party's vitals again, after whatever may have changed them (an item, a rest).
+func refresh_party() -> void:
+	for plate: Node in party.get_children():
+		if plate.get_child_count() > 0 and plate.get_child(0) is MemberVitals:
+			(plate.get_child(0) as MemberVitals).refresh()
 	pass
 
 # What the prompt says, or empty when it is hidden.
@@ -133,7 +152,9 @@ func _ready() -> void:
 func _on_pause_shown(open: bool) -> void:
 	cue.visible = not open and not _cue_text.is_empty()
 	_news.visible = not open
-	charges.visible = not open
+	party.visible = not open
+	if not open:
+		refresh_party()
 	if open:
 		Widgets.clear(notices)
 		taken_head.hide()

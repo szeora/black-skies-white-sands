@@ -27,6 +27,7 @@ var _hits: int = 0
 var _blow: int = 0
 var _slowed: bool = false
 var _mate_swung: bool = false
+var _dressed_charges: bool = false
 
 # =================================================================================================
 # HOOKS
@@ -295,8 +296,10 @@ func _check_landings() -> void:
 # time, half of it in half the time.
 func _check_stamina() -> void:
 	var stamina: Stamina = _hero.stamina
+	_expect(_dressed_charges, "a walker dressed as a Character has as many charges as their "
+			+ "Guard was")
 	_expect(stamina.charges == 3 and is_equal_approx(stamina.level, 3.0),
-			"a walker starts with its three charges whole")
+			"given three, it starts with its three charges whole")
 	var dashes: int = 0
 	for turn: int in range(4):
 		await _tap(MotionInput.DASH)
@@ -610,9 +613,12 @@ func _build_yard() -> void:
 	_hero.reset_physics_interpolation()
 	var run: SaveData = GameState.new_run()
 	_hero.dress(run.party()[0])
+	_dressed_charges = _hero.stamina.charges == run.party()[0].vitals().guard
+	_hero.stamina.set_charges(3)
 	_mate = FOLLOWER.instantiate() as Follower
 	_yard.add_child(_mate)
 	_mate.setup(run.party()[1], _hero, 1)
+	_mate.stamina.set_charges(3)
 	pass
 
 # The dummy was struck: counts it, and notes the blow.

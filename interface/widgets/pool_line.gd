@@ -2,12 +2,12 @@ class_name PoolLine
 extends Control
 
 # One of a unit's pools on a line of its own (Roberto, October 2026): Life as a bar, any other as
-# its shapes (Pips: Guard in shields, Power in discs, Essence in stars, each in its pool's
-# colour), and at its right what is left of the whole as a figure, "3 / 5". It is as high as a
-# shape and no higher, whatever the figure's face asks for, so four of them stand under a name in
+# its shapes (Pips: Stamina in shields, as Guard was, Power in discs, Essence in stars, each in its
+# pool's colour), and at its right what is left of the whole as a figure, "3 / 5". It is as high as
+# a shape and no higher, whatever the figure's face asks for, so four of them stand under a name in
 # a card that keeps its size: the figure is drawn, not a label. The shapes keep to the room the
-# figure leaves them, shrink to fit it, and give way to the figure alone when even the smallest
-# are too many. The figure's ink is the text colour of the ground the line stands on.
+# figure leaves them, shrink to fit it, and give way to the figure alone when even the smallest are
+# too many. The figure's ink is the text colour of the ground the line stands on.
 
 # =================================================================================================
 # ELEMENTS
@@ -72,6 +72,12 @@ func show_count(most: int, now: int) -> void:
 		pips.show_count(whole, left)
 	_lay()
 	queue_redraw()
+	pass
+
+# Shows the pool's first shape not yet there as partly refilled, by a share of it.
+func show_partial(share: float) -> void:
+	if pips != null:
+		pips.show_partial(share)
 	pass
 
 # Marks the last so many of the pool's shapes as about to be spent; none stops it.

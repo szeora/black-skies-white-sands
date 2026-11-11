@@ -35,6 +35,8 @@ const LIGHT_FLASH: Color = Color(0.55, 0.1, 0.12)
 const FIGURE_STYLE: StringName = &"Tally"
 const FIGURE_GAP: float = 6.0
 const SHIELD_SHOULDER: float = 0.15
+const PARTIAL_LEAST: float = 0.2
+const PARTIAL_MOST: float = 0.75
 
 # -------------------------------------------------------------------------------------------------
 
@@ -46,6 +48,7 @@ const SHIELD_SHOULDER: float = 0.15
 var total: int = 0
 var filled: int = 0
 var spending: int = 0
+var partial: float = 0.0
 
 var _clock: float = 0.0
 
@@ -59,6 +62,15 @@ func show_count(whole: int, left: int) -> void:
 	filled = clampi(left, 0, total)
 	visible = total > 0
 	update_minimum_size()
+	queue_redraw()
+	pass
+
+# Shows the first shape not yet there as partly refilled, by a share from none to all of it: a
+# smaller one of its kind growing inside it.
+func show_partial(share: float) -> void:
+	if is_equal_approx(share, partial):
+		return
+	partial = clampf(share, 0.0, 1.0)
 	queue_redraw()
 	pass
 
@@ -144,6 +156,8 @@ func _draw() -> void:
 				+ Vector2.ONE * side * 0.5
 		var full: bool = index < filled
 		_shape(centre, side, flashed if full and index >= filled - spending else base, full)
+		if index == filled and partial > PARTIAL_LEAST:
+			_shape(centre, side * partial * PARTIAL_MOST, base, true)
 	pass
 
 # =================================================================================================

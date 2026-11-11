@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://interface/world/hud.gd" id="1_trail"]
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
-[ext_resource type="Script" path="res://interface/world/stamina_pips.gd" id="4_pips"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1_trail")
@@ -44,20 +43,23 @@ mouse_filter = 2
 script = ExtResource("3_line")
 over_world = true
 
-[node name="Charges" type="Control" parent="Root"]
+[node name="Party" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
+anchors_preset = 3
+anchor_left = 1.0
 anchor_top = 1.0
-anchor_right = 0.5
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -56.0
+offset_left = -328.0
+offset_top = -360.0
+offset_right = -48.0
 offset_bottom = -48.0
-grow_horizontal = 2
+grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
-script = ExtResource("4_pips")
+theme_override_constants/separation = 8
+alignment = 2
 
 [node name="Taken" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true

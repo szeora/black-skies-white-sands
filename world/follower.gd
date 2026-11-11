@@ -77,7 +77,8 @@ var _echo_ways: PackedVector3Array = PackedVector3Array()
 # METHODS
 # =================================================================================================
 
-# Seats a companion behind the leader at its place in the trail and paints its body.
+# Seats a companion behind the leader at its place in the trail, paints its body and gives it
+# its charges of stamina.
 func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
 	record = one
 	leader = ahead
@@ -92,6 +93,8 @@ func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
 	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	body.dress(one)
+	if one != null:
+		stamina.set_charges(one.vitals().guard)
 	pass
 
 # Stands the follower at its place behind the leader at once, on the ground there.

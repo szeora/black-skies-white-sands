@@ -137,7 +137,7 @@ func _check_pages() -> void:
 	_expect(not " | ".join(right).contains("Day")
 			and " | ".join(right).contains(run.leader().display_name)
 			and pools == PackedStringArray(["Life %d / %d" % [head_of.pool_left(Vitals.Pool.LIFE),
-			chief_whole.life], "Guard %d / %d" % [head_of.pool_left(Vitals.Pool.GUARD),
+			chief_whole.life], "Stamina %d / %d" % [chief_whole.guard,
 			chief_whole.guard], "Power %d / %d" % [head_of.pool_left(Vitals.Pool.POWER),
 			chief_whole.power], "Essence %d / %d"
 			% [head_of.pool_left(Vitals.Pool.ESSENCE), chief_whole.essence]])
@@ -310,7 +310,7 @@ func _check_pages() -> void:
 			"and the key that opens their deck is named at the foot of the panel, not under "
 			+ "the tags: %.0f of %.0f" % [sheet.profile.foot.get_global_rect().end.y, foot.end.y])
 	_expect(figures.size() == 16 and figures[0] == "Strength" and figures[3] == "Life"
-			and figures[7] == "Guard" and figures[11] == "Power" and figures[15] == "Essence"
+			and figures[7] == "Stamina" and figures[11] == "Power" and figures[15] == "Essence"
 			and figures[1] == str(chief.attributes().strength)
 			and figures[2] == str(whole.life) and figures[6] == str(whole.guard)
 			and figures[10] == str(whole.power) and figures[14] == str(whole.essence)

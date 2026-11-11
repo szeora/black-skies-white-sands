@@ -944,11 +944,27 @@ func _check_moves(world: Overworld) -> void:
 	_expect(voice != null and voice.stream == AudioManager.get_sound(&"land"),
 			"the landing is heard, not a footfall")
 	await _check_dash(hero)
-	var pips: StaminaPips = world.hud.charges
-	_expect(pips._stamina == hero.stamina and pips.is_visible_in_tree()
-			and pips.get_minimum_size().x > float(hero.stamina.charges) * StaminaPips.STROKE - 1.0,
-			"the HUD shows the leader's charges of stamina, a stroke each: %.0f px wide"
-			% pips.get_minimum_size().x)
+	var plates: Array[Node] = world.hud.party.get_children()
+	var shown: MemberVitals = plates[0].get_child(0) as MemberVitals if not plates.is_empty() \
+			else null
+	var run: SaveData = GameState.save_data
+	_expect(plates.size() == run.party().size() and shown != null
+			and shown.member == run.leader() and shown.stamina == hero.stamina
+			and world.hud.party.is_visible_in_tree(),
+			"the HUD shows the party's vitals out in the world, the leader's first: %d plates"
+			% plates.size())
+	_expect(hero.stamina.charges == run.leader().vitals().guard
+			and trail[0].stamina.charges == trail[0].record.vitals().guard,
+			"everyone has as many charges of stamina as their Guard was: the leader %d"
+			% hero.stamina.charges)
+	hero.stamina.fill()
+	hero.stamina.spend(1.0)
+	var line: PoolLine = shown._lines[Vitals.Pool.GUARD] if shown != null else null
+	_expect(line != null and line.whole == hero.stamina.charges
+			and line.left == hero.stamina.charges - 1,
+			"and their Stamina is read off their walker, in Guard's shields: %d of %d" % [
+			line.left if line != null else -1, hero.stamina.charges])
+	hero.stamina.fill()
 	var top: Vector3 = Vector3(1120.0, 0.0, -888.0)
 	print("slide: from %.1f m down to %.1f m over 64 m of white dunes" % [
 			world.terrain.height_at(top.x, top.z),

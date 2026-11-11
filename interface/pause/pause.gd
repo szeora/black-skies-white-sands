@@ -37,7 +37,6 @@ const CHOICE_SIZE: Vector2 = Vector2(320.0, 56.0)
 const MEMBER_FACE: float = 72.0
 const MEMBER_LINES: float = 212.0
 const MEMBER_GAP: int = 12
-const LINE_GAP: int = 3
 const COIN_SIDE: float = 18.0
 
 # -------------------------------------------------------------------------------------------------
@@ -567,42 +566,12 @@ func _summary_word(text: String) -> Label:
 	word.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	return word
 
-# One marcher on the overlay, as their card reads in a fight: their name, then their four pools
-# a line each (PoolLine) — Life as it was left, Guard and Power whole, as every fight finds them,
-# and Essence as it was left — beside their portrait.
-func _member(one: Character) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_END
-	row.add_theme_constant_override(&"separation", MEMBER_GAP)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lines: VBoxContainer = VBoxContainer.new()
-	lines.custom_minimum_size = Vector2(MEMBER_LINES, 0.0)
-	lines.add_theme_constant_override(&"separation", LINE_GAP)
-	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var called: Label = Widgets.text_in(tr(one.display_name), &"Strong")
-	called.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	lines.add_child(called)
-	var whole: Vitals = one.vitals()
-	var held: Dictionary[Vitals.Pool, Vector2i] = {
-		Vitals.Pool.LIFE: Vector2i(whole.life, one.pool_left(Vitals.Pool.LIFE)),
-		Vitals.Pool.GUARD: Vector2i(whole.guard, one.pool_left(Vitals.Pool.GUARD)),
-		Vitals.Pool.POWER: Vector2i(whole.power, one.pool_left(Vitals.Pool.POWER)),
-		Vitals.Pool.ESSENCE: Vector2i(whole.essence, one.pool_left(Vitals.Pool.ESSENCE)),
-	}
-	for pool: Vitals.Pool in PartyCards.POOLS:
-		var line: PoolLine = PoolLine.of(pool)
-		lines.add_child(line)
-		line.show_count(held[pool].x, held[pool].y)
-	row.add_child(lines)
-	var face: TextureRect = TextureRect.new()
-	face.texture = one.portrait_image()
-	face.custom_minimum_size = Vector2.ONE * MEMBER_FACE
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(face)
-	return row
+# One marcher on the overlay, as the world's HUD reads them (MemberVitals), their Stamina off
+# the walker they walk as where the party is out walking.
+func _member(one: Character) -> MemberVitals:
+	var area: ExplorationArea = get_tree().current_scene as ExplorationArea
+	return MemberVitals.of(one, area.stamina_of(one) if area != null else null, MEMBER_FACE,
+			MEMBER_LINES)
 
 # Shows one whole page under its name, refreshes it from the run and gives it focus.
 func _show_tab(key: StringName) -> void:

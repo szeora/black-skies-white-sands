@@ -41,7 +41,7 @@ msgstr ""
 msgid "%d Power"
 msgstr ""
 
-#: interface/pause/pause.gd:557
+#: interface/pause/pause.gd:556
 msgid "%d Sora"
 msgstr ""
 
@@ -281,7 +281,7 @@ msgstr ""
 msgid "A battle cannot be saved or left. Finish it first."
 msgstr ""
 
-#: interface/pause/pause.gd:501
+#: interface/pause/pause.gd:500
 msgid "A battle cannot be saved."
 msgstr ""
 
@@ -1937,7 +1937,7 @@ msgstr ""
 msgid "Ground Floor"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:34 interface/widgets/character_profile.gd:34
+#: characters/vitals.gd:17 interface/battle/glossary.gd:34
 msgid "Guard"
 msgstr ""
 
@@ -2189,15 +2189,15 @@ msgstr ""
 msgid "It snaps at whoever moves against its pack."
 msgstr ""
 
-#: interface/pause/pause.gd:492
+#: interface/pause/pause.gd:491
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:491
+#: interface/pause/pause.gd:490
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:490
+#: interface/pause/pause.gd:489
 msgid "It was saved moments ago."
 msgstr ""
 
@@ -2321,7 +2321,7 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: interface/pause/pause.gd:546 interface/pause/tabs/web.gd:131
+#: interface/pause/pause.gd:545 interface/pause/tabs/web.gd:131
 msgid "Level %d"
 msgstr ""
 
@@ -2329,7 +2329,7 @@ msgstr ""
 msgid "Level %d    %s"
 msgstr ""
 
-#: interface/pause/pause.gd:460 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
+#: interface/pause/pause.gd:459 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
 msgid "Level %d    %s    %s"
 msgstr ""
 
@@ -2897,7 +2897,7 @@ msgstr ""
 msgid "Pale Vow"
 msgstr ""
 
-#: interface/pause/pause.gd:539 interface/pause/tabs/sheet.tscn:15
+#: interface/pause/pause.gd:538 interface/pause/tabs/sheet.tscn:15
 msgid "Party"
 msgstr ""
 
@@ -3197,11 +3197,11 @@ msgstr ""
 msgid "Quick Save"
 msgstr ""
 
-#: interface/pause/pause.gd:521
+#: interface/pause/pause.gd:520
 msgid "Quick loaded."
 msgstr ""
 
-#: interface/pause/pause.gd:505
+#: interface/pause/pause.gd:504
 msgid "Quick saved."
 msgstr ""
 
@@ -3209,23 +3209,23 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:477
+#: interface/pause/pause.gd:476
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:415
+#: interface/pause/pause.gd:414
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:414 interface/pause/pause.gd:477
+#: interface/pause/pause.gd:413 interface/pause/pause.gd:476
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:476
+#: interface/pause/pause.gd:475
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:476
+#: interface/pause/pause.gd:475
 msgid "Quit to the title?"
 msgstr ""
 
@@ -3773,6 +3773,10 @@ msgstr ""
 msgid "Stalker"
 msgstr ""
 
+#: interface/widgets/character_profile.gd:34
+msgid "Stamina"
+msgstr ""
+
 #: actions/library/characters/dorn_stand_before.tres:13 characters/conditions/stand_before.tres:7
 msgid "Stand Before"
 msgstr ""
@@ -3921,7 +3925,7 @@ msgstr ""
 msgid "Take Off %s"
 msgstr ""
 
-#: interface/world/hud.tscn:86
+#: interface/world/hud.tscn:88
 msgid "Taken"
 msgstr ""
 
@@ -4125,7 +4129,7 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:502
+#: interface/pause/pause.gd:501
 msgid "The journey cannot be saved here."
 msgstr ""
 
@@ -4185,7 +4189,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:518
+#: interface/pause/pause.gd:517
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -4193,7 +4197,7 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:486
+#: interface/pause/pause.gd:485
 msgid "This journey has not been saved yet."
 msgstr ""
 
@@ -4805,7 +4809,7 @@ msgstr ""
 msgid "cleansed"
 msgstr ""
 
-#: interface/pause/pause.gd:388
+#: interface/pause/pause.gd:387
 msgid "closes"
 msgstr ""
 
@@ -4829,7 +4833,7 @@ msgstr ""
 msgid "gains"
 msgstr ""
 
-#: interface/battle/hud.gd:663 interface/pause/pause.gd:322 interface/pause/pause.gd:616
+#: interface/battle/hud.gd:663 interface/pause/pause.gd:321 interface/pause/pause.gd:585
 msgid "goes back"
 msgstr ""
 
@@ -4881,7 +4885,7 @@ msgstr ""
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:292
+#: interface/pause/pause.gd:291
 msgid "opens"
 msgstr ""
 

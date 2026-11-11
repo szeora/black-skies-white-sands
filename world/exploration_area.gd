@@ -30,6 +30,16 @@ var npcs: NpcHost = null
 func place() -> String:
 	return ""
 
+# The Stamina of the walker a Character of the party walks this place as: the leader's, a
+# follower's, or none for a Character who is not walking here.
+func stamina_of(one: Character) -> Stamina:
+	if save_data != null and one == save_data.leader():
+		return player.stamina
+	for walker: Follower in followers.walkers():
+		if walker.record == one:
+			return walker.stamina
+	return null
+
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
@@ -44,7 +54,7 @@ func _take_run() -> void:
 
 # Dresses the player as the party's leader and forms everyone else behind them, with what their
 # Traits bring: their shapes, beasts and creatures everywhere, and their mounts out in the
-# world (`afield`) only, kept outside while they are indoors; the HUD shows the leader's stamina.
+# world (`afield`) only, kept outside while they are indoors; the HUD shows the party's vitals.
 func _muster(afield: bool = false) -> void:
 	var party: Array[Character] = save_data.party()
 	if not party.is_empty():
@@ -52,7 +62,10 @@ func _muster(afield: bool = false) -> void:
 		player.indoors = not afield
 		player.ways(party[0].ridden(), party[0].worn_shape())
 	followers.form(player, party, afield)
-	hud.watch_stamina(player.stamina)
+	var charges: Array[Stamina] = []
+	for one: Character in party:
+		charges.append(stamina_of(one))
+	hud.show_party(party, charges)
 	pass
 
 # Hosts the area's NPCs: one host that offers their talks and their services, and, unless the

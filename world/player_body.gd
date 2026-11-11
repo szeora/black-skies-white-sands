@@ -71,9 +71,11 @@ func shelter(time: float) -> void:
 func touchable() -> bool:
 	return not is_frozen() and _shelter <= 0.0
 
-# Dresses the body as the Character leading the party: their model, in their colour.
+# Dresses the body as the Character leading the party: their model, in their colour, with
+# their charges of stamina.
 func dress(one: Character) -> void:
 	body.dress(one)
+	stamina.set_charges(one.vitals().guard)
 	pass
 
 # How fast the leader walks right now: its speed, half again while it runs (held, or for the
