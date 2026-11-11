@@ -2,6 +2,7 @@ extends Node
 
 var _fails: int = 0
 var _left_lying_in: Node = null
+var _lock_changes: int = 0
 
 # Walks the sands: the camera, the trail, the map, a recruit, and the packs —
 # wandering, seeing in a cone, running the party down — and the fights met where they touch.
@@ -726,6 +727,40 @@ func _check_blows(world: Overworld) -> void:
 	_expect(pack.hittable and pack.mood == EnemyGroup.Mood.CHASE and gap > 0.3
 			and gap < pack.touch_range + 0.5,
 			"and stops at arm's length of them: %.2f m" % gap)
+	var toward: Vector3 = Walker.flat(pack.global_position - hero.global_position).normalized()
+	world.camera.face(rad_to_deg(atan2(-toward.x, -toward.z)) + 20.0)
+	await _frames(4)
+	hero.locked.connect(func(_point: Node3D) -> void:
+			_lock_changes += 1)
+	Input.action_press(&"lock")
+	await _frames(2)
+	Input.action_release(&"lock")
+	var held: Foe = hero.lock.target
+	await _frames(60)
+	var to_foe: Vector3 = Walker.flat(held.hurt_box.global_position - hero.global_position) \
+			.normalized() if held != null else Vector3.ZERO
+	var looks: float = Walker.flat(-world.camera.global_basis.z).normalized().dot(to_foe)
+	_expect(held != null and pack.foes.has(held) and hero.quarry == held.hurt_box
+			and world.camera.quarry == held.hurt_box and looks > 0.95
+			and world.hud.lock_mark.marked() == held.hurt_box
+			and world.hud.lock_mark.is_visible_in_tree(),
+			"the lock key takes a foe in view: the camera comes round to keep it ahead "
+			+ "(%.2f) and the HUD marks it" % looks)
+	var bearing_then: float = world.camera.bearing
+	world.camera.turn(40.0)
+	var from: Vector3 = hero.global_position
+	_hold(Vector2.RIGHT)
+	await _frames(45)
+	_hold(Vector2.ZERO)
+	to_foe = Walker.flat(held.hurt_box.global_position - hero.global_position).normalized() \
+			if is_instance_valid(held) else Vector3.ZERO
+	var facing: float = hero.heading.dot(to_foe)
+	var walked: float = Walker.flat(hero.global_position - from).length()
+	print("lock: looks %.2f, walked %.1f m aside facing %.2f, bearing %.0f to %.0f" % [looks,
+			walked, facing, bearing_then, world.camera.bearing])
+	_expect(facing > 0.9 and walked > 1.5 and hero.lock.target == held,
+			"walking aside, the leader keeps facing the foe it is locked on (%.2f), and the "
+			% facing + "camera is not turned off it")
 	var first: Foe = pack.foes[0]
 	var figure: Node3D = first.get_parent() as Node3D
 	var whole: int = first.life
@@ -745,6 +780,10 @@ func _check_blows(world: Overworld) -> void:
 			"struck to no Life every foe falls where it stood, the next closing up to the "
 			+ "pack's head: %d of %d left standing" % [left, many])
 	await _frames(roundi(Foe.STAY * 60.0) + 20)
+	_expect(hero.lock.target == null and hero.quarry == null and world.camera.quarry == null
+			and not world.hud.lock_mark.visible and _lock_changes >= 2,
+			"the lock went on to the next foe as each fell, and let go with the last: %d "
+			% _lock_changes + "changes")
 	_expect(not is_instance_valid(pack) and not world.actors.has_node(called)
 			and not is_instance_valid(figure)
 			and not GameState.save_data.encounters_cleared.has(key),

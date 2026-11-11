@@ -32,6 +32,7 @@ const PARTY_LINES: float = 176.0
 @onready var taken_rule: Hairline = %Rule
 @onready var notices: VBoxContainer = %Notices
 @onready var party: VBoxContainer = %Party
+@onready var lock_mark: LockMark = %LockMark
 
 var _news: Headline = null
 var _cue_text: String = ""
@@ -69,6 +70,11 @@ func show_party(members: Array[Character], charges: Array[Stamina]) -> void:
 		plate.add_child(MemberVitals.of(members[index],
 				charges[index] if index < charges.size() else null, PARTY_FACE, PARTY_LINES))
 		party.add_child(plate)
+	pass
+
+# Marks what the leader is locked on, a point in the world, or takes the mark away with none.
+func mark_target(point: Node3D) -> void:
+	lock_mark.mark(point)
 	pass
 
 # Reads the party's vitals again, after whatever may have changed them (an item, a rest).

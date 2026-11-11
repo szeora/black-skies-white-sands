@@ -631,10 +631,19 @@ func _held_back(want: Vector3) -> Vector3:
 		return Vector3.ZERO
 	return want
 
-# Eases the walker around to face the way it is actually moving, once it moves at something like a
+# Eases the walker around to face what it is locked on, while the way it moves squares up to
+# it (standing, walking); otherwise
+# eases the walker around to face the way it is actually moving, once it moves at something like a
 # walk (`TURN_FROM`): never round to a shove from the crowd or a shuffle into place, which turn
 # every way in a moment and would set it twitching.
 func _turn(delta: float) -> void:
+	var toward: Vector3 = quarry_way()
+	var state: MotionState = legs()
+	if toward != Vector3.ZERO and state != null and state.squares_up():
+		heading = toward
+		rotation.y = lerp_angle(rotation.y, atan2(-heading.x, -heading.z),
+				minf(TURN_RATE * delta, 1.0))
+		return
 	var motion: Vector3 = Walker.flat(velocity)
 	if motion.length() < TURN_FROM:
 		return

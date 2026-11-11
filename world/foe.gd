@@ -16,6 +16,7 @@ signal fell(foe: Foe)
 
 # -------------------------------------------------------------------------------------------------
 
+const GROUP: StringName = &"foes"
 const RADIUS: float = 0.5
 const HEIGHT: float = 1.8
 const RECOIL: float = 0.75
@@ -55,7 +56,12 @@ func setup(of_life: int) -> void:
 	add_child(hurt_box)
 	hurt_box.position = Vector3.UP * HEIGHT * 0.5
 	hurt_box.damaged.connect(take_hit)
+	add_to_group(GROUP)
 	pass
+
+# Whether the leader may lock on this foe: on its feet, and where blows can find it.
+func lockable() -> bool:
+	return not down and hurt_box != null and hurt_box.active
 
 # Lets blows find the foe, or pass through it; one that has fallen is never found.
 func set_hittable(on: bool) -> void:
@@ -86,6 +92,7 @@ func take_hit(hit: HitBox) -> void:
 		return
 	down = true
 	hurt_box.set_active(false)
+	remove_from_group(GROUP)
 	if _moving != null:
 		_moving.kill()
 	if figure != null:

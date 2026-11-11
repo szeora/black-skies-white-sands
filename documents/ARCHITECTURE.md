@@ -1747,6 +1747,23 @@ World (Node3D)
   slide the legs then take ends the swing (`MotionState.bursts()`). The attack costs no stamina.
   A new way of moving brings its swing with no edit to the Attack action, which is where this
   departs from the reference's if-chain on the previous state.
+- **The leader locks on a foe** (`LockOn`, `world/lock_on.gd`, a node of the leader's scene;
+  after Elden Ring's and the reference's `lock_on.gd`). On `lock` (Q, middle mouse, R3) it takes,
+  of the foes that can be struck (`Foe.lockable()`, the group `foes`), in `REACH` (24 m), ahead
+  of the camera and in plain sight, **the one nearest the middle of the screen**, and names it
+  three ways: to the walker (`Walker.quarry`), to the camera (`WorldCamera.watch()`) and, by
+  the leader's `locked` signal, to the HUD, which marks it (`LockMark`, the four-pointed star
+  in the world's ink). **While it holds, the camera keeps the foe ahead**: every frame it turns
+  the bearing it is asked for toward the foe the short way round (`_keep_quarry_ahead()`), and
+  the mouse and the right stick no longer turn it (they still tilt it); **a flick of either
+  moves the lock** to the nearest foe that side on the screen (`FLICK` pixels of mouse, the
+  stick past `FLICK_STICK`, no oftener than `FLICK_REST`). **The leader squares up** to the foe
+  while the way it moves does (`MotionState.squares_up()`: standing and walking, so walking is
+  circling it; a run, a dash and a slide face where they go) and a swing begins turned toward
+  it. It lets go on the key again, when the leader is held, when the foe is further than
+  `LET_GO` or stays out of sight `LOST_TIME`; **when the foe falls it goes to the next in
+  view**, or lets go with none. There are no clips for walking aside or backwards yet: a leader
+  circling plays the forward walk.
 - **Blows are found by a `HitBox` and answered by a `HurtBox`** (`world/damage/`, after the
   reference's pair). Every walker has a `Hit` box, shaped and set on the ground in front of it by
   the move in play. While open it looks every physics tick, after its wielder has moved, **and
@@ -3156,6 +3173,7 @@ the code and the data is the source language, and no translation ships yet. The 
 | `jump` (again) | Space | A (Cross) | In the air: kicks off a wall beside the leader, free, or else jumps once more for a charge of stamina |
 | `dash` | Shift | B (Circle) | A tap dashes for a charge of stamina (once in mid-air too); held, it runs half again as fast — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
 | `attack` | Left mouse | R1 | The Base Attack, made on the move: the combo's next swing, or a swing of its own out of a run, a dash, a slide and the air, each a step of the combo; pressed again in a swing's recovery it chains the next |
+| `lock` | Q, middle mouse | R3 | Locks on the foe nearest the middle of the screen, or lets it go; while locked, a flick of the mouse or the right stick moves the lock |
 | `crouch` | Ctrl | L3 | Slides, free: at a run, down a slope or a stair, or out of a dash; held, the slide goes on |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button outside a fight |
 | `cancel` | Right mouse, Backspace, Q | B (Circle) | Back out of a list or a panel outside a fight |
@@ -3720,7 +3738,7 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
                           library/  <the swings>.tres
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd
              companion.gd (a Hunter's animal, beside its keeper)
-             enemy_group.gd/.tscn  foe.gd  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
+             enemy_group.gd/.tscn  foe.gd  lock_on.gd  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
              deep_sea_guard.gd/.tscn (the Leviathan's lurking shape and strike)
              night_calls.gd (the owls round the party)
              wildlife/    wildlife.gd  critter.gd  flock.gd  school.gd  frog.gd

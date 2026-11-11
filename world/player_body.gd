@@ -9,6 +9,7 @@ signal interacted()
 signal jumped()
 signal dashed(way: Vector3)
 signal mount_requested()
+signal locked(point: Node3D)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -31,6 +32,7 @@ const SLOT_TAIL: float = 3.5
 # -------------------------------------------------------------------------------------------------
 
 @onready var body: Avatar = %Body
+@onready var lock: LockOn = %Lock
 
 var _holds: Array[Hold] = []
 var _shelter: float = 0.0
@@ -152,6 +154,7 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	super._ready()
 	machine.changed.connect(_on_motion_changed)
+	lock.changed.connect(locked.emit)
 	pass
 
 # Hands the player's keys and stick to the machine, screen-relative, so up is up whichever way the
@@ -159,9 +162,9 @@ func _ready() -> void:
 # attack into the buffer, where the state under way takes it as soon as it can. Jump jumps, off a
 # wall beside them in the air, or once more for a charge; dash dashes the way steered or faced for
 # a charge, on the ground or in the air, and held it runs; crouch slides, at speed or downhill;
-# attack swings the Base Attack, a different swing out of each way of moving. The feature button
-# changes shape; the mount button asks for the party's horses. Held by anything, the player hands
-# over nothing and what they pressed is forgotten.
+# attack swings the Base Attack, a different swing out of each way of moving; lock takes or lets go
+# of a foe (LockOn). The feature button changes shape; the mount button asks for the party's
+# horses. Held by anything, the player hands over nothing and what they pressed is forgotten.
 func _physics_process(delta: float) -> void:
 	_shelter = maxf(_shelter - delta, 0.0)
 	var steer: Vector2 = Vector2.ZERO
@@ -178,6 +181,8 @@ func _physics_process(delta: float) -> void:
 		for action: StringName in PRESSES:
 			if Input.is_action_just_pressed(action):
 				press(action, _screen(steer))
+		if Input.is_action_just_pressed(&"lock"):
+			lock.toggle()
 		if travel_mode and Input.is_action_just_pressed(&"mount"):
 			mount_requested.emit()
 			if is_frozen():

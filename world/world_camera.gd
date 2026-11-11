@@ -41,6 +41,7 @@ const NEAR_LEAST: float = 0.25
 const WATER_CLEARANCE: float = 0.25
 const PLACED_FIRST: int = -8
 const CARRIED: float = 0.5
+const QUARRY_NEAR: float = 0.75
 
 # -------------------------------------------------------------------------------------------------
 
@@ -54,6 +55,7 @@ var pivot: float = FRAMING.pivot
 
 var target: Node3D = null
 var focus: Vector3 = Vector3.ZERO
+var quarry: Node3D = null
 
 var _turn_to: float = FRAMING.bearing
 var _tilt_to: float = FRAMING.angle
@@ -79,6 +81,13 @@ func jump_to_target() -> void:
 	var arm: Vector3 = _arm_vector()
 	_arm = _free_arm(arm.normalized(), arm.length())
 	_place()
+	pass
+
+# Keeps a point of the world ahead from now on (what the leader is locked on), or none: while
+# it does, the camera comes round by itself to look past the leader at the point, and the mouse
+# and the stick no longer turn it (they tilt it still, and a flick of them moves the lock).
+func watch(point: Node3D) -> void:
+	quarry = point
 	pass
 
 # The camera's bearing in radians.
@@ -150,10 +159,12 @@ func _process(delta: float) -> void:
 		if _buried(focus):
 			focus = aim
 	var turning: bool = _may_turn()
+	var kept: bool = _keep_quarry_ahead()
 	if turning:
 		var keen: float = Settings.camera_sensitivity
-		turn(Input.get_axis(&"turn_left", &"turn_right") * TURN_RATE * keen * delta
-				* Settings.look_sign(false))
+		if not kept:
+			turn(Input.get_axis(&"turn_left", &"turn_right") * TURN_RATE * keen * delta
+					* Settings.look_sign(false))
 		tilt(Input.get_axis(&"tilt_up", &"tilt_down") * TILT_RATE * keen * delta
 				* Settings.look_sign(true))
 	_hold_mouse(turning)
@@ -175,7 +186,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if motion == null or not _may_turn() \
 			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	turn(motion.relative.x * MOUSE_TURN * Settings.camera_sensitivity * Settings.look_sign(false))
+	if quarry == null:
+		turn(motion.relative.x * MOUSE_TURN * Settings.camera_sensitivity
+				* Settings.look_sign(false))
 	tilt(motion.relative.y * MOUSE_TILT * Settings.camera_sensitivity * Settings.look_sign(true))
 	pass
 
@@ -187,6 +200,19 @@ func _exit_tree() -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Turns the bearing asked for toward the point kept ahead, the short way round; whether there
+# is one. A point all but over the leader's head turns nothing.
+func _keep_quarry_ahead() -> bool:
+	if quarry == null or not is_instance_valid(quarry):
+		quarry = null
+		return false
+	var toward: Vector3 = quarry.get_global_transform_interpolated().origin - focus
+	toward.y = 0.0
+	if toward.length() > QUARRY_NEAR:
+		var wanted: float = atan2(-toward.x, -toward.z)
+		_turn_to = bearing + rad_to_deg(angle_difference(deg_to_rad(bearing), wanted))
+	return true
 
 # The point the arm turns about: the subject's head where they are drawn this frame (higher on
 # a mount). Walkers move on physics steps and are drawn between them, so following their

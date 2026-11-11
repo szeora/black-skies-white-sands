@@ -61,6 +61,11 @@ func answer() -> State:
 func bursts() -> bool:
 	return false
 
+# Whether a walker locked on a foe keeps facing it while this state lasts, whichever way it
+# goes: standing and walking do, so that walking is circling the foe.
+func squares_up() -> bool:
+	return false
+
 # How the body is shown moving while this state lasts.
 func shown() -> Avatar.Motion:
 	return Avatar.Motion.GROUND

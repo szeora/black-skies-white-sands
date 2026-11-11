@@ -9,6 +9,10 @@ extends MotionState
 func react() -> State:
 	return ground_table()
 
+# A walker locked on a foe keeps facing it.
+func squares_up() -> bool:
+	return true
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================

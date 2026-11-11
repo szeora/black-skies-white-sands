@@ -2,11 +2,16 @@
 
 [ext_resource type="PackedScene" path="res://world/walker.tscn" id="1_walker"]
 [ext_resource type="Script" path="res://world/player_body.gd" id="2_commander"]
+[ext_resource type="Script" path="res://world/lock_on.gd" id="3_lock"]
 
 [node name="Player" instance=ExtResource("1_walker")]
 collision_layer = 2
 collision_mask = 49
 script = ExtResource("2_commander")
+
+[node name="Lock" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_lock")
 
 [node name="Body" parent="." index="1"]
 tint = Color(0.32, 0.56, 0.8, 1)

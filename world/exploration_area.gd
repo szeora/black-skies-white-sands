@@ -66,6 +66,8 @@ func _muster(afield: bool = false) -> void:
 	for one: Character in party:
 		charges.append(stamina_of(one))
 	hud.show_party(party, charges)
+	if not player.locked.is_connected(hud.mark_target):
+		player.locked.connect(hud.mark_target)
 	pass
 
 # Hosts the area's NPCs: one host that offers their talks and their services, and, unless the

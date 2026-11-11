@@ -41,9 +41,8 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
 
 const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
-		&"jump", &"dash", &"crouch", &"attack", &"interact", &"mount", &"feature", &"select", &"cancel",
-		&"slot_1", &"slot_2",
-		&"slot_3",
+		&"jump", &"dash", &"crouch", &"attack", &"lock", &"interact", &"mount", &"feature",
+		&"select", &"cancel", &"slot_1", &"slot_2", &"slot_3",
 		&"slot_4", &"battle_cancel", &"battle_confirm", &"empower", &"defend", &"pause",
 		&"map", &"quick_save", &"quick_load", &"tab_left", &"tab_right", &"focus_left",
 		&"focus_right"]
@@ -71,7 +70,7 @@ const EVERYWHERE: int = 7
 const USED_IN: Dictionary[StringName, int] = {
 	&"move_up": IN_WORLD | IN_BATTLE, &"move_down": IN_WORLD | IN_BATTLE,
 	&"move_left": IN_WORLD | IN_BATTLE, &"move_right": IN_WORLD | IN_BATTLE,
-	&"jump": IN_WORLD, &"dash": IN_WORLD, &"crouch": IN_WORLD, &"attack": IN_WORLD,
+	&"jump": IN_WORLD, &"dash": IN_WORLD, &"crouch": IN_WORLD, &"attack": IN_WORLD, &"lock": IN_WORLD,
 	&"interact": IN_WORLD,
 	&"mount": IN_WORLD, &"feature": IN_WORLD | IN_MENUS, &"select": IN_MENUS, &"cancel": IN_MENUS,
 	&"slot_1": IN_BATTLE, &"slot_2": IN_BATTLE, &"slot_3": IN_BATTLE, &"slot_4": IN_BATTLE,
@@ -85,7 +84,7 @@ const USED_IN: Dictionary[StringName, int] = {
 const NAMES: Dictionary[StringName, String] = {
 	&"move_up": "Walk Up", &"move_down": "Walk Down", &"move_left": "Walk Left",
 	&"move_right": "Walk Right", &"jump": "Jump", &"dash": "Dash, Hold to Run",
-	&"crouch": "Slide", &"attack": "Attack",
+	&"crouch": "Slide", &"attack": "Attack", &"lock": "Lock On",
 	&"interact": "Interact", &"mount": "Summon or Dismiss Mounts",
 	&"feature": "Change Shape or Menu View",
 	&"select": "Choose",

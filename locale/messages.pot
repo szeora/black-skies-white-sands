@@ -2393,6 +2393,10 @@ msgstr ""
 msgid "Load this save?"
 msgstr ""
 
+#: core/settings.gd:85
+msgid "Lock On"
+msgstr ""
+
 #: world/library/wisps.tres:9
 msgid "Lone Wisp"
 msgstr ""
@@ -3925,7 +3929,7 @@ msgstr ""
 msgid "Take Off %s"
 msgstr ""
 
-#: interface/world/hud.tscn:88
+#: interface/world/hud.tscn:98
 msgid "Taken"
 msgstr ""
 
