@@ -17,9 +17,6 @@ const ASHORE_DEPTH: float = 0.3
 const BED_CHECK: float = 0.5
 const BEDS: Array[StringName] = [&"forest", &"mountains", &"sands"]
 const PLACES: Array[String] = ["The Forest", "The Mountains", "The White Desert"]
-const VOLCANO_PLACE: String = "The Volcano"
-const VOLCANIC: float = 0.5
-const BURNED: String = "The lava burns."
 const TALK_REACH: float = 2.5
 const ARRIVAL_LIFT: float = 0.1
 const STAND_PROBE: float = 3.0
@@ -39,15 +36,15 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 @onready var lift_panel: LiftPanel = %Lift
 @onready var terrain: Terrain = %Terrain
 @onready var sea: WaterBody = %Sea
-@onready var inland: Node3D = %Inland
 @onready var ripples: WaterRipples = %Ripples
 @onready var deep_guard: DeepSeaGuard = %DeepSeaGuard
-@onready var lava: LavaField = %LavaField
 @onready var sand_marks: SandMarks = %SandMarks
 @onready var grass_bend: GrassBend = %GrassBend
 @onready var scatter: Scatter = %Scatter
 @onready var night_calls: NightCalls = %NightCalls
 @onready var wildlife: Wildlife = %Wildlife
+
+var riding: PartyRiding = null
 
 var battle: Battle = null
 var site: BattleSite = null
@@ -86,18 +83,12 @@ var _beacons: Node3D = null
 func place() -> String:
 	if _indoors:
 		return tr(GameState.TOWER_PLACE)
-	if lava.volcanic_at(player.global_position.x, player.global_position.z) > VOLCANIC:
-		return tr(VOLCANO_PLACE)
 	var region: int = BEDS.find(_bed)
 	return tr(PLACES[region]) if region >= 0 else tr(PLACES[BEDS.size() - 1])
 
-# Every water in the world: the sea, then each pool and the river.
+# The active world has one shared sea.
 func waters() -> Array[WaterBody]:
-	var found: Array[WaterBody] = [sea]
-	for child: Node in inland.get_children():
-		if child is WaterBody:
-			found.append(child as WaterBody)
-	return found
+	return [sea]
 
 # =================================================================================================
 # HOOKS
@@ -121,11 +112,15 @@ func _ready() -> void:
 	player.reset_physics_interpolation()
 	_indoors = tower.holds(player.global_position)
 	save_data.in_world = not _indoors
+	player.travel_mode = true
 	_muster(not _indoors)
+	riding = PartyRiding.new()
+	riding.name = "Riding"
+	add_child(riding)
+	riding.setup(player, followers, tower, save_data)
 	camera.follow(player)
 	ripples.watch(waters(), player)
 	deep_guard.watch(player, ripples)
-	lava.watch(player)
 	sand_marks.follow(player)
 	grass_bend.follow(player)
 	scatter.follow(player)
@@ -133,7 +128,6 @@ func _ready() -> void:
 	wildlife.follow(player)
 	_mark_stage(false)
 	deep_guard.struck.connect(_on_struck_at_sea)
-	lava.burned.connect(_on_burned)
 	player.interacted.connect(_on_interacted)
 	_host_npcs(false)
 	npcs.recruited.connect(func(_one: Character) -> void: _muster(not _indoors))
@@ -150,6 +144,13 @@ func _ready() -> void:
 	_play_place(true)
 	_reveal(true)
 	_watch()
+	pass
+
+# Keeps summoned mounts consistent when the party or its equipment changes.
+func _muster(afield: bool = false) -> void:
+	super._muster(afield)
+	if riding != null:
+		riding.sync()
 	pass
 
 # Fades what is out of sight in or out, keeps the leader in view through the trees, and sends the
@@ -379,11 +380,9 @@ func _stand(child: Node) -> void:
 func _standing_at(spot: Vector2) -> Vector3:
 	var clear: Vector2 = tower.clear_of_stone(spot)
 	var ground: Vector3 = terrain.ground_at(Vector3(clear.x, 0.0, clear.y))
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(ground
-			+ Vector3.UP * STAND_PROBE, ground + Vector3.DOWN * 0.5)
-	query.collision_mask = PhysicsLayers.WORLD
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	return hit.get("position", ground) as Vector3
+	var hit: PhysicsIntersectRayResult3D = SpaceQuery.ray(get_world_3d(),
+			ground + Vector3.UP * STAND_PROBE, ground + Vector3.DOWN * 0.5, PhysicsLayers.WORLD)
+	return hit.get_position() if hit != null else ground
 
 # Whether a pack may walk onto a point: dry enough to stand on, and not a cliff.
 func _walkable(point: Vector3) -> bool:
@@ -536,18 +535,6 @@ func _on_struck_at_sea() -> void:
 	SceneManager.swap(_host)
 	pass
 
-# The leader stepped onto the lava: they are set back where they last stood clear of it, the party
-# with them, and told why.
-func _on_burned(back_to: Vector3) -> void:
-	if _engaged or SceneManager.busy():
-		return
-	player.global_position = back_to
-	player.velocity = Vector3.ZERO
-	player.reset_physics_interpolation()
-	followers.regroup()
-	hud.announce(tr(BURNED))
-	pass
-
 # Carries the party back from the deep sea to the nearest shallows toward the middle of the
 # island, where they come round after a fight out there.
 func _bring_ashore() -> void:
@@ -638,12 +625,11 @@ func _disband() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Hands the Tower the run and the leader, and its stable the party whose mounts it keeps; adopts
+# Hands the Tower the run and the leader; adopts
 # the NPCs who keep it, and answers what it asks for: its prompt, its stations' panels, the
 # lift's floors, a talk with a resident, and the party carried up or down by the lift.
 func _wire_tower() -> void:
 	tower.setup(save_data, player)
-	tower.stable.setup(player, followers)
 	for keeper: Npc in tower.npcs():
 		npcs.adopt(keeper)
 	tower.station_used.connect(_on_station)
@@ -657,8 +643,8 @@ func _wire_tower() -> void:
 	lift_panel.chosen.connect(_on_floor_chosen)
 	pass
 
-# Walks the party over the Tower's threshold, in or out: on foot indoors, their mounts left at the
-# door (MountStable), and with their shapes and animals outside, their mounts brought to them;
+# Walks the party over the Tower's threshold, in or out, with spectral mounts dismissed at the
+# base and their shapes and animals keeping them company;
 # the Tower's music and bed inside and the region's outside; and saved on its own, as crossing
 # into another area is.
 func _cross_threshold(inside: bool) -> void:

@@ -2,10 +2,11 @@ extends Node
 
 # Takes screenshots of the world for tests/look.sh, which runs it windowed. It starts a fresh run,
 # sets the graphics tier (`SHOT_TIER`, 0 Low to 3 Ultra, "keep" for the player's own; Low by
-# default), and for every shot of `SHOT_LIST` ("name@x,y,z@x,y,z" entries split by ";", an eye
-# and the point it looks at, each y in metres over the ground under it, or over nothing when
-# written "=y"; or "moon" for the point, toward the moon) stands the leader on the ground under the
-# point looked at, lets the world settle (`SHOT_WAIT` frames) and saves the picture as
+# default) and any single option over it (`SHOT_OPTIONS`, "key=index" split by ","), and for
+# every shot of `SHOT_LIST` ("name@x,y,z@x,y,z" entries split by ";", an eye and the point it
+# looks at, each y in metres over the ground under it, or over nothing when written "=y"; or
+# "moon" for the point, toward the moon) stands the leader on the ground under the point
+# looked at, lets the world settle (`SHOT_WAIT` frames) and saves the picture as
 # SHOTS/name.png; with `SHOT_HUD` 0 the interface is hidden, and `SHOT_FOV` narrows the lens to so
 # many degrees, for a close look at something far (the moons). Each shot prints a "SHOT" line,
 # and the run quits after the last.
@@ -16,9 +17,12 @@ extends Node
 
 # Takes every shot asked for, one after another, then quits.
 func _ready() -> void:
+	await get_tree().process_frame
 	if OS.get_environment("SHOT_TIER") != "keep":
 		Settings.set_quality(int(OS.get_environment("SHOT_TIER"))
 				if OS.has_environment("SHOT_TIER") else Graphics.Tier.LOW)
+	for pair: String in OS.get_environment("SHOT_OPTIONS").split(",", false):
+		Settings.set_option(StringName(pair.get_slice("=", 0)), int(pair.get_slice("=", 1)))
 	GameState.start_run(GameState.new_run())
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	var world: Overworld = null

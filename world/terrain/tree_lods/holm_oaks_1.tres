@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/tree_impostor.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://world/terrain/tree_lods/holm_oaks_1_colour.png" id="2_colour"]
+[ext_resource type="Texture2D" path="res://world/terrain/tree_lods/holm_oaks_1_normal.png" id="3_normal"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/colour_atlas = ExtResource("2_colour")
+shader_parameter/normal_atlas = ExtResource("3_normal")
+shader_parameter/centre = Vector3(0.04495787620544, 4.46982288360596, 0.05957293510437)
+shader_parameter/span = 10.3677089691162
+shader_parameter/views = 8.0

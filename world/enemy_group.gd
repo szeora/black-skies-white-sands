@@ -308,7 +308,7 @@ func _make_guises() -> void:
 	var mesh: Mesh = PropMesh.mesh_in(guise)
 	if mesh == null:
 		return
-	var paint: ShaderMaterial = Outcrops.stone_paint(null, 0.6)
+	var paint: ShaderMaterial = RockMaterial.stone_paint(null, 0.6)
 	var region: float = ground.region_at(global_position.x, global_position.z) \
 			if ground != null else 1.0
 	paint.set_shader_parameter(&"pale", 1.0 if region < 0.8 else 0.0)

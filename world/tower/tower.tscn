@@ -15,7 +15,6 @@
 [ext_resource type="Resource" path="res://items/library/rebirth_tonic.tres" id="13_tonic"]
 [ext_resource type="Script" path="res://items/article.gd" id="14_article"]
 [ext_resource type="Script" path="res://world/tower/tower_gathering.gd" id="15_gathering"]
-[ext_resource type="Script" path="res://world/tower/mount_stable.gd" id="16_stable"]
 [ext_resource type="Script" path="res://world/tower/tower_shaft.gd" id="17_shaft"]
 
 [sub_resource type="BoxMesh" id="Mesh_frame"]
@@ -47,10 +46,6 @@ script = ExtResource("3_lift")
 [node name="Shaft" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("17_shaft")
-
-[node name="Stable" type="Node3D" parent="."]
-unique_name_in_owner = true
-script = ExtResource("16_stable")
 
 [node name="Stations" type="Node3D" parent="."]
 unique_name_in_owner = true

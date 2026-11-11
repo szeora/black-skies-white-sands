@@ -1,36 +1,10 @@
 class_name Scatter
 extends Node3D
 
-# Everything strewn over the land round the camera — trees, bushes, weeds, roots, fallen wood,
-# boulders and the stones along the trails — the way Horizon Zero Dawn dresses its world
-# (Guerrilla's GPU procedural placement, GDC 2017): each kind (ScatterKind) is a rule that reads
-# the ground map (its region, life, rock and damp), the relief and a slow noise of groves, and the
-# land is cut into square cells (each kind its own size: big ones for trees, small for weeds). A
-# cell's instances of a kind are worked out from a seed of the cell and the kind, so the same tree
-# always stands in the same place; candidates lie on a grid `spacing` apart, each jittered in its
-# square and kept as often as the ground there suits the kind, and a kind may instead grow beside
-# another's instances (roots at a tree's foot). The rules are a ScatterPlacer's, which reads only
-# a snapshot of the land, never a node.
-#
-# It streams the way Minecraft streams its chunks: a cell is worked out on a worker thread
-# (WorkerThreadPool) once the leader comes within the kind's reach of it and a lead more (`LEAD`),
-# so it is ready, hidden, well before anything in it can be seen; the main thread only hands the
-# finished rows to a MultiMesh a model, a few cells a frame within a small budget, nearest first.
-# Nothing is ever seen appearing: every kind is dithered away over the last fifth of its reach
-# round the leader (`shown_reach` about `shown_centre`, dressing.gdshaderinc), so its instances
-# fade in as the leader nears them, and a cell is drawn only once it comes within that reach (and
-# a planning step more), so the cells laid ahead cost nothing to draw. One laid late (running, or
-# sliding downhill) fades in over a moment (`shown_share`) instead of appearing. Cells are let go
-# again once the leader moves well away. When the world loads, or a probe asks, everything round
-# the leader is laid at once, spread over every worker thread.
-#
-# Every caster is drawn again into each of the moon's shadow cascades, and a tree's cut-out leaves
-# drawn there cost more than all the rest of a forest, so a tree casts its shadow with a stand-in
-# instead (a blob of its crown, cut in dapples, on a post of its trunk,
-# assets/shaders/shadow_proxy.gdshader), and any other kind that casts shadows casts them only
-# near the subject (`shadow_reach`). The things a walker would bump into (trunks, boulders) stand
-# as bodies on the World layer only round the leader. Headless runs keep no MultiMesh data, so
-# every cell keeps its own list of what it holds for the probes (`spots_of()`).
+# Streams nearby rocks, solid trunks and tree shadow proxies with deterministic placement.
+# Visible trees remain resident in DistantTrees at every distance, using the same seeded rows
+# and their imported mesh LODs. Worker cells prepare collisions and shadow geometry before the
+# party reaches them; streamed rocks retain their distance fade and late-cell arrival fade.
 
 # =================================================================================================
 # ELEMENTS
@@ -41,10 +15,6 @@ const PROXY: Shader = preload("res://assets/shaders/shadow_proxy.gdshader")
 const CROWN_SHARE: float = 0.36
 const TREE_DETAIL: float = 0.45
 const TRUNK_SHARE: float = 0.035
-const DISTANT_CROWN_SHARE: float = 0.45
-const DISTANT_SEGMENTS: int = 8
-const DISTANT_RINGS: int = 4
-const DISTANT_POST_SIDES: int = 4
 const BUDGET_MSEC: float = 2.0
 const RESELECT: float = 4.0
 const LEAD: float = 16.0
@@ -60,7 +30,6 @@ const SOLIDS_MOST: int = 320
 
 @export var terrain: Terrain = null
 @export var sea: WaterBody = null
-@export var lava: LavaField = null
 @export var kinds: Array[ScatterKind] = []
 @export var density: float = 1.0
 
@@ -171,30 +140,43 @@ func _setup() -> void:
 		_prepare(kinds[index], index)
 	_placer = ScatterPlacer.over(kinds, _tall, terrain.snapshot(), terrain.ground_image(),
 			sea.level if sea != null else -INF, density)
-	if lava != null:
-		_placer.keep_off_lava(lava.image(), lava.area())
 	_laid = true
 	_refresh(true)
 	_plant_distant()
 	pass
 
-# Plants every tree of the map as it is seen from afar (DistantTrees), each kind's past where its
-# near self is drawn.
+# Registers each tree model's mesh LODs and captured views over the same seeded continent.
 func _plant_distant() -> void:
-	var stand_ins: Array[Array] = []
-	var reaches: Array[Vector2] = []
-	for kind: ScatterKind in kinds:
+	var trees: Array[Array] = []
+	var impostors: Array[Array] = []
+	for index: int in range(kinds.size()):
 		var meshes: Array[Mesh] = []
-		if _is_tree(kind):
-			for scene: PackedScene in kind.models:
-				var mesh: Mesh = PropMesh.mesh_in(scene)
-				meshes.append(_distant_of(kind, mesh) if mesh != null else null)
-		stand_ins.append(meshes)
-		reaches.append(_shown_reach(kind))
+		var views: Array[ShaderMaterial] = []
+		if _is_tree(kinds[index]):
+			for model: int in range(_meshes[index].size()):
+				var original: Mesh = _meshes[index][model] as Mesh
+				var capture: ShaderMaterial = kinds[index].distant_views[model] \
+						if model < kinds[index].distant_views.size() else null
+				var mesh: Mesh = original.duplicate() as Mesh if original != null else null
+				if mesh != null:
+					for surface: int in range(mesh.get_surface_count()):
+						var paint: ShaderMaterial = mesh.surface_get_material(surface).duplicate() \
+								as ShaderMaterial
+						paint.set_shader_parameter(&"shown_reach", DistantTrees.HANDOVER \
+								if capture != null else Vector2.ZERO)
+						mesh.surface_set_material(surface, paint)
+				meshes.append(mesh)
+				if capture != null:
+					capture = capture.duplicate() as ShaderMaterial
+					capture.set_shader_parameter(&"shown_reach", DistantTrees.HANDOVER)
+					capture.set_shader_parameter(&"tint_swing", kinds[index].tint_swing)
+				views.append(capture)
+		trees.append(meshes)
+		impostors.append(views)
 	distant = DistantTrees.new()
 	distant.name = "Distant"
 	add_child(distant)
-	distant.plant(_placer, kinds, stand_ins, reaches, terrain.extent())
+	distant.plant(_placer, kinds, trees, impostors, terrain.extent())
 	pass
 
 # Opens a kind's models once, each dressed in the kind's own materials, and notes how tall each
@@ -227,7 +209,7 @@ func _crowned(kind: ScatterKind) -> bool:
 	return kind.look != ScatterKind.Look.ROCK and kind.cell > 32.0
 
 # Whether a kind is a tree: crowned and casting its shadow with a stand-in, and drawn from afar
-# with another (DistantTrees).
+# with their actual mesh resident in DistantTrees.
 func _is_tree(kind: ScatterKind) -> bool:
 	return kind.shadows and _crowned(kind)
 
@@ -270,32 +252,6 @@ func _proxy_of(kind: ScatterKind, mesh: Mesh) -> Mesh:
 	proxy.surface_set_material(0, _proxy_paint)
 	return proxy
 
-# The stand-in a tree is drawn with from afar (DistantTrees): an ellipsoid filling most of the box
-# of its leaves (`DISTANT_CROWN_SHARE`) on a post of its trunk, as plain as a silhouette needs,
-# its crown's vertices white and its post's black so the shader tells leaves from bark; a bare
-# tree gets the post alone, to half its height.
-func _distant_of(kind: ScatterKind, mesh: Mesh) -> ArrayMesh:
-	var crown: AABB = _crown_box(kind, mesh)
-	var whole: AABB = mesh.get_aabb()
-	var build: SurfaceTool = SurfaceTool.new()
-	build.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var top: float = whole.end.y * 0.5
-	if crown.size != Vector3.ZERO:
-		var ball: SphereMesh = SphereMesh.new()
-		ball.radial_segments = DISTANT_SEGMENTS
-		ball.rings = DISTANT_RINGS
-		ball.radius = 1.0
-		ball.height = 2.0
-		_add_part(build, ball, Transform3D(Basis.from_scale(crown.size * DISTANT_CROWN_SHARE),
-				crown.get_center()), Color.WHITE)
-		top = crown.get_center().y
-	var post: CylinderMesh = _post_of(whole, top, DISTANT_POST_SIDES)
-	post.cap_top = false
-	post.cap_bottom = false
-	_add_part(build, post, Transform3D(Basis(), Vector3(0.0, top * 0.5, 0.0)), Color.BLACK)
-	build.index()
-	return build.commit()
-
 # A post standing for a tree's trunk, as tall as asked and as thick as the tree is wide.
 func _post_of(whole: AABB, top: float, sides: int) -> CylinderMesh:
 	var post: CylinderMesh = CylinderMesh.new()
@@ -306,20 +262,6 @@ func _post_of(whole: AABB, top: float, sides: int) -> CylinderMesh:
 	post.top_radius = thick
 	post.bottom_radius = thick
 	return post
-
-# Adds a primitive mesh's triangles to a mesh being built, placed and all in one vertex colour.
-func _add_part(build: SurfaceTool, part: PrimitiveMesh, shape: Transform3D,
-		colour: Color) -> void:
-	var arrays: Array = part.get_mesh_arrays()
-	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var turn: Basis = shape.basis.inverse().transposed()
-	for index: int in order:
-		build.set_color(colour)
-		build.set_normal((turn * normals[index]).normalized())
-		build.add_vertex(shape * points[index])
-	pass
 
 # The material one surface of a kind's model is drawn with: the rock's stone for a rock kind, or
 # the foliage shader as a leaf, a petal or bark (by its material's name), given the kind's tint,
@@ -335,7 +277,7 @@ func _paint_for(kind: ScatterKind, index: int, mesh: Mesh, surface: int,
 		return _paints[key]
 	var paint: ShaderMaterial = null
 	if kind.look == ScatterKind.Look.ROCK:
-		paint = Outcrops.stone_paint(terrain.paint, 0.6)
+		paint = RockMaterial.stone_paint(terrain.paint, 0.6)
 		paint.set_shader_parameter(&"pale", kind.pale)
 		var normal: Texture2D = PropMesh.normal_in(mesh)
 		paint.set_shader_parameter(&"surface_on", normal != null)
@@ -424,6 +366,8 @@ func _publish_centre() -> void:
 	var at: Vector3 = _leader.get_global_transform_interpolated().origin \
 			if _leader != null and is_instance_valid(_leader) else _subject()
 	if at.is_finite():
+		if distant != null:
+			distant.follow(at)
 		RenderingServer.global_shader_parameter_set(&"shown_centre", Vector2(at.x, at.z))
 	pass
 
@@ -566,7 +510,8 @@ func _show(cell: ScatterCell, fading: bool) -> void:
 	for model: int in range(cell.buffers.size()):
 		if cell.buffers[model].is_empty() or _meshes[cell.key.z][model] == null:
 			continue
-		shown.append(_draw(kind, _meshes[cell.key.z][model], cell.buffers[model]))
+		if not _is_tree(kind):
+			shown.append(_draw(kind, _meshes[cell.key.z][model], cell.buffers[model]))
 		var proxy: Mesh = _proxies[cell.key.z][model]
 		if proxy != null:
 			var shade: MultiMeshInstance3D = _draw(kind, proxy, cell.buffers[model])

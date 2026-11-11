@@ -116,13 +116,4 @@ func roughness(at: Vector3, yaw: float) -> float:
 func blockers(at: Vector3, yaw: float) -> Array[Node3D]:
 	var box: BoxShape3D = BoxShape3D.new()
 	box.size = Vector3(Battle.FOOTPRINT.x, CLEAR_HIGH, Battle.FOOTPRINT.z)
-	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-	query.shape = box
-	query.transform = Transform3D(Basis(Vector3.UP, yaw), at)
-	query.collision_mask = CLEAR_MASK
-	var found: Array[Node3D] = []
-	for hit: Dictionary in space.direct_space_state.intersect_shape(query, 32):
-		var thing: Node3D = hit.get("collider") as Node3D
-		if thing != null and not found.has(thing):
-			found.append(thing)
-	return found
+	return SpaceQuery.overlapped(space, box, Transform3D(Basis(Vector3.UP, yaw), at), CLEAR_MASK)

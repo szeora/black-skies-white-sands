@@ -3,7 +3,6 @@ extends Node
 const RING: Article = preload("res://items/library/ring_of_might.tres")
 
 var _fails: int = 0
-var _got_down_at: float = -1.0
 var _walled_animals: int = 0
 
 # Walks the Tower standing in the world, with no scene ever changing: a new journey starting
@@ -55,7 +54,7 @@ func _ready() -> void:
 	await _check_upstairs(world, tower)
 	await _check_stairs(world, tower)
 	await _check_leaving(world, tower)
-	await _check_stable(world, tower)
+	await _check_mounts(world, tower)
 	_expect(get_tree().current_scene == world, "and the whole visit never changed the scene")
 	await _check_unstuck()
 	await _check_continue()
@@ -626,82 +625,25 @@ func _check_leaving(world: Overworld, tower: Tower) -> void:
 	_expect(_autosaves(journey) > autos, "and walking out saved the journey on its own")
 	pass
 
-# That a rider's mount waits outside the Tower for them: brought to them as they come out and
-# climbed onto; left at a hitching spot to one side of the door as they go back in, getting down
-# at the doorway, and walking in on foot; and brought round the outside of the tower to them when
-# they come out of another door, never through the building.
-func _check_stable(world: Overworld, tower: Tower) -> void:
-	var aeron: Follower = null
-	for one: Follower in world.followers.walkers():
-		aeron = one if one.record.id == &"aeron" else aeron
-	if aeron == null or aeron.mount_kept == null:
-		_expect(false, "Aeron marches, and keeps a mount")
-		return
-	await _walk_to(world, tower, Vector2(0.0, MountStable.HITCH_REACH + 4.0))
-	var waited: int = await _until(func() -> bool: return aeron.riding(), 900)
-	_expect(aeron.riding(), "coming out, Aeron has his mount brought and climbs on: in %.1f s"
-			% (float(waited) / 60.0))
-	_note_getting_down(aeron, tower)
+# Travel horses dismiss before the Tower's base and remain dismissed when the party leaves.
+func _check_mounts(world: Overworld, tower: Tower) -> void:
+	await _walk_to(world, tower, Vector2(0.0, PartyRiding.BASE_REACH + 12.0))
+	world.followers.regroup()
+	await _frames(20)
+	_expect(world.riding.toggle(), "the party can summon horses clear of the Tower")
+	await _frames(110)
+	_expect(world.player.riding(), "the leader mounts with the whole party")
 	await _walk_to(world, tower, Vector2(0.0, TowerBuilding.INNER - 4.0))
-	waited = await _until(func() -> bool: return tower.holds(aeron.global_position), 600)
-	_expect(_got_down_at > MountStable.ALIGHT_REACH - 1.5,
-			"riding up to the Tower, he gets down out at the foot of its base, %.1f m from its "
-			% _got_down_at + "middle, not at the door")
-	var horse: Creature = tower.stable.mount_of(aeron)
-	_expect(not aeron.riding() and tower.holds(aeron.global_position) and horse != null,
-			"going back in, he gets down at the foot of the base and walks in on foot")
-	await _frames(600)
-	var hitched: Vector2 = _plan(tower, horse.global_position) if horse != null else Vector2.ZERO
-	var aside: float = rad_to_deg(absf(angle_difference(TowerBuilding.angle_of(hitched), 0.0)))
-	_expect(hitched.length() > MountStable.HITCH_REACH - 1.0 and aside > 10.0,
-			"and his mount waits outside, %.1f m out and %.0f° to one side of the door, clear of "
-			% [hitched.length(), aside] + "the way in")
-	var nearest: float = INF
-	await _walk_to(world, tower, Vector2(8.0, 0.0))
-	await _walk_to(world, tower, Vector2(MountStable.HITCH_REACH + 4.0, 0.0))
-	waited = 0
-	var flicks: int = 0
-	var last: float = horse.global_rotation.y if is_instance_valid(horse) else 0.0
-	var turned: float = 0.0
-	while not aeron.riding() and waited < 900:
-		if is_instance_valid(horse):
-			nearest = minf(nearest, _plan(tower, horse.global_position).length())
-			var change: float = rad_to_deg(angle_difference(last, horse.global_rotation.y))
-			if absf(change) > 1.0 and absf(turned) > 1.0 and signf(change) != signf(turned):
-				flicks += 1
-			turned = change
-			last = horse.global_rotation.y
-		await _frames(1)
-		waited += 1
-	_expect(aeron.riding() and nearest > TowerBuilding.RADIUS + 2.0,
-			"out of the east door, it comes round the outside of the tower to him (never nearer "
-			+ "than %.1f m) and he climbs on: in %.1f s" % [nearest, float(waited) / 60.0])
-	_expect(flicks <= 1, "turning smoothly the whole way, never twitching back and forth: %d"
-			% flicks)
-	await _walk_to(world, tower, Vector2(8.0, 0.0))
-	var walked_in: Callable = func() -> bool:
-		return not aeron.riding() and tower.holds(aeron.global_position)
-	await _until(walked_in, 600)
-	horse = tower.stable.mount_of(aeron)
-	var hitched_there: bool = horse != null
-	var save_data: SaveData = GameState.save_data
-	save_data.enlist(aeron.record, false)
-	world.party_panel.changed.emit()
-	await _frames(30)
-	_expect(hitched_there and not is_instance_valid(horse) and not is_instance_valid(aeron),
-			"standing a rider down while his mount waits outside lets the mount go")
-	pass
-
-# Notes how far from the Tower's middle a rider is when they get down from their mount, watching
-# alongside whatever else runs (called without waiting on it).
-func _note_getting_down(rider: Walker, tower: Tower) -> void:
-	_got_down_at = -1.0
-	for step: int in range(1200):
-		if not is_instance_valid(rider) or not rider.riding():
-			break
-		await _frames(1)
-	if is_instance_valid(rider):
-		_got_down_at = _plan(tower, rider.global_position).length()
+	await _frames(100)
+	var mounted: int = 0
+	for rider: Walker in world.riding.riders():
+		mounted += 1 if rider.riding() else 0
+	_expect(mounted == 0 and not world.riding.busy(),
+			"approaching the Tower dismisses every spectral horse")
+	_expect(not world.riding.toggle(), "mounts cannot be summoned on the Tower's steps")
+	await _walk_to(world, tower, Vector2(0.0, PartyRiding.BASE_REACH + 12.0))
+	_expect(not world.player.riding() and not GameState.save_data.world_riding,
+			"leaving the Tower keeps the party on foot until another summon")
 	pass
 
 # Walks the leader to a spot of the Tower's plan as a player would, steering toward it.

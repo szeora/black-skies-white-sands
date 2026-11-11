@@ -42,6 +42,8 @@ const DRIPS_A_SECOND: float = 6.0
 const DRIP_FROM: float = 0.2
 const DRIP_REACH: float = 0.35
 const DRIP_SIZE: Vector2 = Vector2(0.03, 0.07)
+const KICKED: int = GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY \
+		| GPUParticles3D.EMIT_FLAG_COLOR
 
 # -------------------------------------------------------------------------------------------------
 
@@ -229,9 +231,8 @@ func _press(heel: Vector3, toe: Vector3, way: Vector2, wet: float, size: Vector2
 func _on_stone(at: Vector3) -> bool:
 	if not is_inside_tree():
 		return false
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			at + Vector3.UP * STONE_PROBE, at + Vector3.DOWN * STONE_PROBE, PhysicsLayers.WORLD)
-	return not get_viewport().find_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	return SpaceQuery.blocked(get_viewport().find_world_3d(), at + Vector3.UP * STONE_PROBE,
+			at + Vector3.DOWN * STONE_PROBE, PhysicsLayers.WORLD)
 
 # Where a foot comes down on the white desert's sand steeper than `SLIDE_FROM`, the sand gives way
 # under it, as it does in Uncharted 3's dunes: a shallow streak is dragged down the slope from the
@@ -258,13 +259,12 @@ func _slide(at: Vector3) -> void:
 		if grains != null:
 			grains.emit_particle(Transform3D(Basis(), at + Vector3.UP * 0.02),
 					Vector3(spill.x, -spill.length() * drop * 0.6 + 0.2, spill.y), Color.WHITE,
-					Color.BLACK, GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
+					Color.BLACK, KICKED)
 	if puffs != null:
 		for index: int in range(2):
 			var trail: Vector2 = down * rolls.randf_range(0.4, 1.0)
 			puffs.emit_particle(Transform3D(Basis(), at + Vector3(trail.x, 0.05, trail.y)),
-					Vector3(trail.x, 0.15, trail.y), Color.WHITE, Color.BLACK,
-					GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
+					Vector3(trail.x, 0.15, trail.y), Color.WHITE, Color.BLACK, KICKED)
 	pass
 
 # Lays one mark (its first nine numbers; the spare ones are filled), dropping the oldest when the
@@ -288,24 +288,24 @@ func _drip(figure: Avatar) -> void:
 	drips += 1
 	pass
 
-# Kicks up a little sand where a foot came down, from the ground itself: a few grains skidding
-# low along it the way the foot pointed, which settle round the print, and a soft, faint puff of
-# dust that hangs low and fades; never the same twice.
+# Kicks up a little sand where a foot came down, from the ground itself and in its colour
+# (`Terrain.dust_at()`, which the particles keep: `particle_flag_preserve_color`, Godot 4.8): a
+# few grains skidding low along it the way the foot pointed, which settle round the print, and a
+# soft, faint puff of dust that hangs low and fades; never the same twice.
 func _kick(at: Vector3, way: Vector2) -> void:
+	var dust: Color = terrain.dust_at(at.x, at.z) if terrain != null else Color.WHITE
 	if grains != null:
 		for index: int in range(rolls.randi_range(floori(GRAINS_MOST * 0.5), GRAINS_MOST)):
 			var fling: Vector2 = way.rotated(rolls.randf_range(-PUFF_SPREAD * 1.4,
 					PUFF_SPREAD * 1.4)) * GRAIN_KICK * rolls.randf_range(0.2, 1.0)
 			grains.emit_particle(Transform3D(Basis(), at + Vector3.UP * 0.01),
 					Vector3(fling.x, GRAIN_RISE * rolls.randf_range(0.3, 1.0), fling.y),
-					Color.WHITE, Color.BLACK,
-					GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
+					dust, Color.BLACK, KICKED)
 	var count: int = rolls.randi_range(floori(PUFFS_MOST * 0.5), PUFFS_MOST)
 	for index: int in range(count):
 		var fan: Vector2 = way.rotated(rolls.randf_range(-PUFF_SPREAD, PUFF_SPREAD))
 		var throw: float = PUFF_KICK * rolls.randf_range(0.3, 1.0)
 		puffs.emit_particle(Transform3D(Basis(), at + Vector3.UP * PUFF_LIFT),
 				Vector3(fan.x * throw, PUFF_RISE * rolls.randf_range(0.4, 1.0), fan.y * throw),
-				Color.WHITE, Color.BLACK,
-				GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
+				dust, Color.BLACK, KICKED)
 	pass

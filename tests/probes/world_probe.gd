@@ -225,6 +225,20 @@ func _ready() -> void:
 			camera.global_position, camera.focus)
 	sight.collision_mask = WorldCamera.ARM_MASK
 	var blocked: bool = not world.get_world_3d().direct_space_state.intersect_ray(sight).is_empty()
+	var asked: World3D = world.get_world_3d()
+	var above: Vector3 = hero.global_position + Vector3.UP * 4.0
+	var below: Vector3 = above + Vector3.DOWN * 8.0
+	var first: PhysicsIntersectRayResult3D = SpaceQuery.ray(asked, above, below,
+			SpaceQuery.EVERYTHING, hero.get_rid())
+	var stood: float = first.get_position().y if first != null else INF
+	var second: PhysicsIntersectRayResult3D = SpaceQuery.ray(asked, above, below,
+			SpaceQuery.EVERYTHING, hero.get_rid())
+	_expect(first != null and first == second and absf(stood - hero.global_position.y) < 0.5
+			and SpaceQuery.blocked(asked, above, below)
+			and not SpaceQuery.blocked(asked, above, above + Vector3.UP * 8.0),
+			"the game's physics queries (SpaceQuery, Godot 4.8's into-a-result queries) find the "
+			+ "floor under the leader past their own body and write every answer into one "
+			+ "reused result")
 	print("arm %.1f of %.1f" % [held, camera.full_reach()])
 	_expect(held < camera.full_reach() - 2.0 and not blocked and faded == 0.0,
 			"with the tower behind the leader the camera comes in on its arm, in front of the "
@@ -517,7 +531,14 @@ func _ready() -> void:
 			"defeat sends the party home")
 	await _check_result(battle, false)
 	battle.result_screen.moved_on.emit()
-	await _frames(60)
+	var before_reload: int = world.get_instance_id()
+	var reload_by: int = Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < reload_by:
+		await get_tree().process_frame
+		var arrived: Overworld = get_tree().current_scene as Overworld
+		if arrived != null and arrived.get_instance_id() != before_reload \
+				and arrived.is_node_ready() and not SceneManager.busy():
+			break
 	world = get_tree().current_scene as Overworld
 	_expect(world != null and world.battle == null
 			and world.player.global_position.distance_to(world.tower.arrival().origin) < 1.0,
@@ -607,10 +628,10 @@ func _check_prints(world: Overworld) -> void:
 	_expect(walked.y >= 4 and ran.y >= 4,
 			"and the mounts and the animals beside the party press hoof and paw prints too: %d, %d"
 			% [walked.y, ran.y])
-	var pool: WaterBody = world.inland.get_node("Pool1") as WaterBody
-	var shallow: Vector3 = pool.global_position
-	while pool.depth_at(shallow.x, shallow.z) > 0.4:
-		shallow += Vector3.LEFT * 0.5
+	var pool: WaterBody = world.sea
+	var shallow: Vector3 = _waterline(world, Vector3.RIGHT)
+	while pool.depth_at(shallow.x, shallow.z) < 0.4:
+		shallow += Vector3.RIGHT * 0.5
 	hero.global_position = world.terrain.ground_at(shallow)
 	await _frames(10)
 	marks.pending().clear()
@@ -797,12 +818,10 @@ func _check_moves(world: Overworld) -> void:
 	_expect(voice != null and voice.stream == AudioManager.get_sound(&"land"),
 			"the landing is heard, not a footfall")
 	await _check_dash(hero)
-	var shore: Vector3 = _waterline(world, Vector3(1.0, 0.0, 0.0))
-	var top: Vector3 = shore
-	while world.terrain.height_at(top.x, top.z) < shore.y + 6.0 and top.length() > 1.0:
-		top -= Vector3(1.0, 0.0, 0.0)
-	print("slide: from %.1f m down to the sea at %.1f m over %.0f m" % [
-			world.terrain.height_at(top.x, top.z), shore.y, shore.x - top.x])
+	var top: Vector3 = Vector3(1120.0, 0.0, -888.0)
+	print("slide: from %.1f m down to %.1f m over 64 m of white dunes" % [
+			world.terrain.height_at(top.x, top.z),
+			world.terrain.height_at(top.x + 64.0, top.z)])
 	hero.global_position = world.terrain.ground_at(top)
 	hero.reset_physics_interpolation()
 	world.camera.face(-90.0)
@@ -875,25 +894,20 @@ func _check_moves(world: Overworld) -> void:
 			Walker.flat(company.velocity).length())
 	pass
 
-# That the wildlife keeps stocked round the party by a forest river: flocks overhead, fish in the
-# water, frogs on its banks and fireflies over the grass; and that a frog walked up to hops into
-# the water and is gone.
+# Checks flocks, fish and fireflies at the forest coast, and any frog that spawns on its banks.
 func _check_wildlife(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
-	var stream: River = world.get_node("Inland/River3") as River
-	var middle: Vector3 = stream.to_global(stream.course.sample_baked(
-			stream.course.get_baked_length() * 0.5, true))
-	var along: Vector3 = stream.to_global(stream.course.sample_baked(
-			stream.course.get_baked_length() * 0.5 + 1.0, true)) - middle
-	hero.global_position = world.terrain.ground_at(middle
-			+ Walker.flat(along).normalized().cross(Vector3.UP) * (stream.width * 0.5 + 4.0))
+	var coast: Vector3 = (world.terrain.get_node("Forest") as Marker3D).global_position
+	while world.sea.depth_at(coast.x, coast.z) < 0.25:
+		coast += Vector3.LEFT
+	hero.global_position = world.terrain.ground_at(coast + Vector3.RIGHT * 4.0)
 	hero.reset_physics_interpolation()
 	world.wildlife.rolls.seed = Wildlife.SEED
 	await _frames(600)
 	var census: Vector3i = world.wildlife.census()
 	var glowing: bool = (world.wildlife.get_node("Fireflies") as GPUParticles3D).emitting
-	_expect(census.x > 0 and census.y > 0 and census.z > 0 and glowing,
-			"by a forest river there are flocks, fish and frogs about, and fireflies: %s" % census)
+	_expect(census.x > 0 and census.y > 0 and glowing,
+			"by the forest coast there are flocks, fish and fireflies: %s" % census)
 	var frog: Frog = null
 	for child: Node in world.wildlife.get_children():
 		frog = child as Frog if frog == null else frog
@@ -912,7 +926,8 @@ func _check_deep_sea(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	var out: Vector3 = Vector3.ZERO
 	var way: Vector3 = Vector3(1.0, 0.0, 1.0).normalized()
-	while world.sea.depth_at(out.x, out.z) < DeepSeaGuard.DEPTH + 2.0 and out.length() < 1200.0:
+	while world.sea.depth_at(out.x, out.z) < DeepSeaGuard.DEPTH + 2.0 \
+			and out.length() < world.terrain.extent().size.length():
 		out += way
 	hero.global_position = Vector3(out.x, world.sea.level, out.z)
 	var saw: float = 0.0
@@ -1017,9 +1032,9 @@ func _check_ways(world: Overworld) -> void:
 			knight = one
 		elif one.record.id == &"gwendolyn":
 			hunter = one
-	_expect(knight != null and knight.riding() and knight.body.riding() and not hero.riding()
+	_expect(knight != null and not knight.riding() and not knight.body.riding() and not hero.riding()
 			and trail.size() == 3,
-			"a Knight in the party rides in the world, and nobody else does")
+			"combat mounting Traits do not automatically summon travel horses")
 	_expect(animals.size() == 1 and animals[0].master == hunter
 			and world.followers.summoned().is_empty(),
 			"a Hunter's animal walks with the party, and it is nobody in the trail")
@@ -1040,9 +1055,11 @@ func _check_ways(world: Overworld) -> void:
 	run.leader().taken.assign([&"domination/gift", &"domination/f_left"])
 	world.call(&"_muster", true)
 	await _frames(30)
+	_expect(world.riding.toggle(), "the travel toggle summons the party horses")
+	await _frames(110)
 	_expect(hero.riding() and hero.body.riding() and is_equal_approx(hero.pace(),
-			walking * Walker.MOUNT_PACE),
-			"a Knight who leads rides: a quarter faster, %.1f m/s" % hero.pace())
+			walking * Walker.TRAVEL_PACE),
+			"the leader rides at 2.25 times walking speed, %.1f m/s" % hero.pace())
 	var mounted: int = await _turn_about(hero)
 	_expect(mounted > afoot * 3 and mounted > 20 and mounted < 300,
 			"and comes round like a horse, not on the spot: %d frames against %d on foot"
@@ -1065,6 +1082,8 @@ func _check_ways(world: Overworld) -> void:
 	var dry: Vector3 = hero.global_position
 	var shore: Vector3 = _waterline(world, Vector3(1.0, 0.0, 0.0))
 	var deep: Vector3 = shore + Vector3(24.0, 0.0, 0.0)
+	while world.sea.depth_at(deep.x, deep.z) < Walker.SWIM_FROM + 1.0:
+		deep += Vector3.RIGHT
 	var surface: float = world.sea.surface_at(deep.x, deep.z)
 	hero.global_position = Vector3(deep.x, surface, deep.z)
 	hero.reset_physics_interpolation()
@@ -1083,25 +1102,29 @@ func _check_ways(world: Overworld) -> void:
 	hero.reset_physics_interpolation()
 	await _frames(60)
 	var press: InputEventAction = InputEventAction.new()
-	press.action = &"feature"
+	press.action = &"mount"
 	press.pressed = true
 	Input.parse_input_event(press)
 	await _frames(3)
 	var lift: InputEventAction = InputEventAction.new()
-	lift.action = &"feature"
+	lift.action = &"mount"
 	Input.parse_input_event(lift)
-	await _frames(3)
+	await _frames(95)
 	_expect(not hero.riding() and not hero.body.riding() and is_equal_approx(hero.pace(),
-			walking), "the feature key gets them down from the saddle")
+			walking), "the mount key gets the entire party down from the saddle")
 	world.call(&"_muster", true)
 	await _frames(10)
 	_expect(not hero.riding(), "where they stay when the trail forms again, as after a fight")
-	_expect(hero.change_way() and hero.riding(), "and back up")
+	_expect(world.riding.toggle() and hero.riding(), "and back up")
+	await _frames(110)
 	hero.swimming = true
 	var afloat: float = hero.gait()
 	hero.swimming = false
-	_expect(is_equal_approx(afloat, 1.0) and is_equal_approx(hero.gait(), Walker.MOUNT_PACE),
-			"a rider in deep water swims at a swimmer's pace, the mount no help")
+	_expect(is_equal_approx(afloat, Walker.TRAVEL_PACE)
+			and is_equal_approx(hero.gait(), Walker.TRAVEL_PACE),
+			"travel horses keep the same speed multiplier while swimming")
+	world.riding.toggle()
+	await _frames(95)
 	run.leader().taken.assign([&"change/gift", &"creation/gift"])
 	world.call(&"_muster", true)
 	await _frames(30)
@@ -1202,7 +1225,8 @@ func _hold(way: Vector2) -> void:
 # Where the land meets the sea, walking out from the tower along a direction.
 func _waterline(world: Overworld, way: Vector3) -> Vector3:
 	var spot: Vector3 = Vector3.ZERO
-	while world.sea.depth_at(spot.x, spot.z) < 0.0 and spot.length() < 1200.0:
+	while world.sea.depth_at(spot.x, spot.z) < 0.0 \
+			and spot.length() < world.terrain.extent().size.length():
 		spot += way * 0.5
 	return world.terrain.ground_at(spot)
 

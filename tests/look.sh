@@ -34,6 +34,7 @@ if [ "${SHOT_PLAYER:-0}" = "1" ]; then
 fi
 BSWS_USER_ROOT="$root" BSWS_TEST_SCRIPT="res://tests/looks/${script}.gd" \
     perl -e 'alarm shift; exec @ARGV' "${SHOT_SECONDS:-240}" "$GODOT" --path . \
-    --resolution "${SHOT_SIZE:-1600x900}" > "$SHOTS/look.log" 2>&1
+    --log-file "$root/godot.log" --resolution "${SHOT_SIZE:-1600x900}" \
+    > "$SHOTS/look.log" 2>&1
 grep -E 'SCRIPT ERROR|ERROR: .*shader|SHADER ERROR|Shader compilation|SHOT ' "$SHOTS/look.log" \
     | head -40

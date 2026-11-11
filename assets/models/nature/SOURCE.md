@@ -2,7 +2,7 @@
 
 Placeholders for Roberto's own meshes. Every file here is **CC0 1.0** (public domain): no
 attribution is required, and they may be changed and shipped freely. Replacing one is replacing its
-file, or pointing the `Outcrops` or `Scatter` entry that names it at another.
+file, or pointing the `Scatter` entry that names it at another.
 
 ## `kit/` — Quaternius, *Stylized Nature MegaKit* (free edition)
 

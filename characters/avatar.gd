@@ -54,7 +54,7 @@ const CLIPS: Dictionary[StringName, StringName] = {
 	&"kneel": &"Fixing_Kneeling", &"torch": &"Idle_Torch", &"strike": &"Sword_Attack",
 	&"cast": &"Spell_Simple_Shoot", &"fall": &"Death01", &"aim": &"Pistol_Aim_Neutral",
 	&"dash": &"Shield_Dash_RM", &"sprint": &"Sprint", &"ride": &"Driving",
-	&"victory": &"Dance",
+	&"victory": &"Dance", &"mount": &"Sitting_Enter", &"dismount": &"Sitting_Exit",
 }
 const BLEND_TIME: float = 0.2
 const WALK_FROM: float = 0.3
@@ -314,15 +314,15 @@ func unhorse(time: float) -> void:
 	pass
 
 # Climbs the body down from its mount over a time, the mount stepping out from under it to its
-# side, and lets the mount go into the world, standing where it stopped, for whoever keeps it
-# (MountStable); the body ends on its own feet where it was. Returns the mount, or null when the
-# body was not on one.
+# side, and lets the mount go into the world for its owner to keep or dismiss. The rider ends
+# on their own feet. Returns the mount, or null when the body was not on one.
 func alight(time: float) -> Creature:
 	if steed == null:
 		return null
 	var horse: Creature = steed
 	steed = null
 	_alighting = horse
+	_mount_gesture(&"dismount", time)
 	var where: Transform3D = horse.global_transform
 	horse.top_level = true
 	horse.global_transform = where
@@ -349,6 +349,7 @@ func board(horse: Creature, time: float) -> void:
 	horse.set_alpha(_faded)
 	_climb = 0.0
 	_saddle()
+	_mount_gesture(&"mount", time)
 	var under: Tween = horse.create_tween().set_parallel()
 	under.tween_property(horse, "position", Vector3.ZERO, time * 0.6) \
 			.set_trans(Tween.TRANS_SINE)
@@ -1011,6 +1012,13 @@ func _stride() -> void:
 	if _player.current_animation != playing:
 		_player.play(playing, BLEND_TIME)
 	_player.speed_scale = clampf(rate, 0.5, 2.0)
+	pass
+
+# Fits the existing seated entry or exit animation to the saddle transition.
+func _mount_gesture(called: StringName, time: float) -> void:
+	var clip: StringName = _clip(called)
+	if not clip.is_empty() and time > 0.0:
+		_gesture(called, false, false, _player.get_animation(clip).length / time)
 	pass
 
 # Plays a one-off clip if the model has it, holding off the walking until it ends (or for good,

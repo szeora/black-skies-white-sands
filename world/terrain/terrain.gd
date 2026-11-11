@@ -35,6 +35,8 @@ const RANGE_MARGIN: float = 2.0
 	set = set_height_offset
 @export var ground_map: Texture2D = null:
 	set = set_ground_map
+@export var colour_map: Texture2D = null:
+	set = set_colour_map
 @export var moon_shade: Texture2D = null
 @export var paint: ShaderMaterial = null:
 	set = set_paint
@@ -50,6 +52,7 @@ var _corner: Vector2 = Vector2.ZERO
 var _lowest: float = 0.0
 var _highest: float = 0.0
 var _paint: ShaderMaterial = null
+var _covers: Array[ShaderMaterial] = []
 var _relief: ImageTexture = null
 var _parts: Array[Node] = []
 var _patches: MultiMesh = null
@@ -64,6 +67,7 @@ var _gaze: Vector3 = Vector3.ZERO
 var _view: Array[Plane] = []
 var _ground_image: Image = null
 var _ground_bytes: PackedByteArray = PackedByteArray()
+var _colour_image: Image = null
 var _snapshot: TerrainSnapshot = TerrainSnapshot.new()
 
 # =================================================================================================
@@ -100,6 +104,32 @@ func footing_at(x: float, z: float) -> StringName:
 	if laid.a > 0.25 and laid.a < 0.75:
 		return &"stone"
 	return ground
+
+# The imported surface colour in linear light, used to tint footprints' dust.
+func dust_at(x: float, z: float) -> Color:
+	return colour_at(x, z).srgb_to_linear()
+
+# The imported ground colour in sRGB, aligned to height samples and clamped at the map's edges.
+func colour_at(x: float, z: float) -> Color:
+	if colour_map == null or columns < 2 or rows < 2:
+		return Color.WHITE
+	if _colour_image == null:
+		_colour_image = colour_map.get_image().duplicate() as Image
+		if _colour_image.is_compressed():
+			_colour_image.decompress()
+	var area: Rect2 = extent()
+	var share: Vector2 = ((Vector2(x, z) - area.position) / area.size).clamp(
+			Vector2.ZERO, Vector2.ONE)
+	var sample: Vector2 = share * Vector2(_colour_image.get_size() - Vector2i.ONE)
+	var left: int = mini(int(sample.x), maxi(_colour_image.get_width() - 2, 0))
+	var top: int = mini(int(sample.y), maxi(_colour_image.get_height() - 2, 0))
+	var right: int = mini(left + 1, _colour_image.get_width() - 1)
+	var bottom: int = mini(top + 1, _colour_image.get_height() - 1)
+	var upper: Color = _colour_image.get_pixel(left, top).srgb_to_linear().lerp(
+			_colour_image.get_pixel(right, top).srgb_to_linear(), sample.x - float(left))
+	var lower: Color = _colour_image.get_pixel(left, bottom).srgb_to_linear().lerp(
+			_colour_image.get_pixel(right, bottom).srgb_to_linear(), sample.x - float(left))
+	return upper.lerp(lower, sample.y - float(top)).linear_to_srgb()
 
 # The ground map as one image in RGBA8 without mipmaps, read once and shared by everything that
 # reads the map on the CPU (the grass, the plants, the growth, the scattered props). It must never
@@ -285,6 +315,25 @@ func share_relief(other: ShaderMaterial) -> void:
 	other.set_shader_parameter(&"pixel", pixel_size)
 	pass
 
+# Draws a terrain-conforming vegetation canopy with the same selected patches as the ground.
+func add_cover(material: ShaderMaterial) -> void:
+	if _covers.has(material):
+		return
+	_covers.append(material)
+	if _patches != null:
+		_draw_cover(material)
+	pass
+
+# Removes a vegetation field's canopy when that field leaves the scene.
+func remove_cover(material: ShaderMaterial) -> void:
+	_covers.erase(material)
+	for part: Node in _parts.duplicate():
+		if part is MultiMeshInstance3D \
+				and (part as MultiMeshInstance3D).material_override == material:
+			_parts.erase(part)
+			part.queue_free()
+	pass
+
 # Tells the sand where the sea's waterline is and how its waves run up the beach, so it darkens
 # with wet near the water and glistens where a wave has just drained away.
 func set_shoreline(level: float, swash: float = 0.0, period: float = 7.0,
@@ -342,10 +391,10 @@ func drawn_patches() -> Vector2i:
 func moon_shade_area() -> Vector4:
 	if moon_shade == null or columns < 2:
 		return Vector4.ZERO
-	var start: Vector2 = _corner + Vector2(global_position.x, global_position.z) \
-			- Vector2.ONE * MoonShade.CELL * 0.5
-	return Vector4(start.x, start.y, float(moon_shade.get_width()) * MoonShade.CELL,
-			float(moon_shade.get_height()) * MoonShade.CELL)
+	var spacing: Vector2 = extent().size / (moon_shade.get_size() - Vector2.ONE)
+	var start: Vector2 = extent().position - spacing * 0.5
+	var span: Vector2 = Vector2(moon_shade.get_size()) * spacing
+	return Vector4(start.x, start.y, span.x, span.y)
 
 # How many of the patches drawn this frame cast the moon's shadows: the near ones alone.
 func casting_patches() -> int:
@@ -363,8 +412,6 @@ func rebuild() -> void:
 	_eye = Vector3.INF
 	_read_heights()
 	_paint = paint.duplicate() as ShaderMaterial if paint != null else ShaderMaterial.new()
-	if _paint.shader != null:
-		Outcrops.lay_limestone(_paint)
 	if columns >= 2 and rows >= 2:
 		_build_relief()
 	else:
@@ -413,8 +460,28 @@ func set_ground_map(value: Texture2D) -> void:
 		_paint.set_shader_parameter(&"ground_on", ground_map != null)
 		_paint.set_shader_parameter(&"ground_map", ground_map)
 		_publish_land(ground_map)
+		for cover: ShaderMaterial in _covers:
+			cover.set_shader_parameter(&"ground_map", ground_map)
 		return
 	_refresh()
+	pass
+
+# Hands an imported colour map to the drawn ground without changing its gameplay control map.
+func set_colour_map(value: Texture2D) -> void:
+	if colour_map != null and colour_map.changed.is_connected(_on_colour_map_changed):
+		colour_map.changed.disconnect(_on_colour_map_changed)
+	colour_map = value
+	_colour_image = null
+	if colour_map != null:
+		colour_map.changed.connect(_on_colour_map_changed)
+	if _paint != null:
+		_paint.set_shader_parameter(&"colour_on", colour_map != null)
+		_paint.set_shader_parameter(&"colour_map", colour_map)
+	pass
+
+# Invalidates CPU colours when an imported texture is rebuilt or updated in place.
+func _on_colour_map_changed() -> void:
+	_colour_image = null
 	pass
 
 # Takes a new look for the sand and rebuilds.
@@ -452,6 +519,8 @@ func _process(_delta: float) -> void:
 	var at: Vector3 = seat.origin
 	var gaze: Vector3 = -seat.basis.z
 	_paint.set_shader_parameter(&"lod_eye", at)
+	for cover: ShaderMaterial in _covers:
+		cover.set_shader_parameter(&"lod_eye", at)
 	if at.distance_to(_eye) < RESELECT and gaze.distance_to(_gaze) < RETURN:
 		return
 	_eye = at
@@ -629,6 +698,8 @@ func _build_relief() -> void:
 	share_relief(_paint)
 	_paint.set_shader_parameter(&"ground_on", ground_map != null)
 	_paint.set_shader_parameter(&"ground_map", ground_map)
+	_paint.set_shader_parameter(&"colour_on", colour_map != null)
+	_paint.set_shader_parameter(&"colour_map", colour_map)
 	_publish_land(ground_map)
 	var finest: float = float(PATCH) * pixel_size
 	var reach: float = maxf(extent().size.x, extent().size.y) * 0.5 + HORIZON
@@ -653,6 +724,25 @@ func _build_relief() -> void:
 		var middle: Vector2 = _middle()
 		drawn.custom_aabb = AABB(Vector3(middle.x - _root, _lowest - 1.0, middle.y - _root),
 				Vector3(_root * 2.0, _highest - _lowest + 2.0, _root * 2.0))
+		_attach(drawn)
+	for cover: ShaderMaterial in _covers:
+		_draw_cover(cover)
+	pass
+
+# Shares the terrain's LOD geometry with a grass canopy, including far patches and their bounds.
+func _draw_cover(material: ShaderMaterial) -> void:
+	share_relief(material)
+	material.set_shader_parameter(&"ground_map", ground_map)
+	for patches: MultiMesh in [_patches, _far_patches]:
+		var drawn: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		drawn.name = "Canopy"
+		drawn.multimesh = patches
+		drawn.material_override = material
+		drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		drawn.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		var middle: Vector2 = _middle()
+		drawn.custom_aabb = AABB(Vector3(middle.x - _root, _lowest - 1.0, middle.y - _root),
+				Vector3(_root * 2.0, _highest - _lowest + 4.0, _root * 2.0))
 		_attach(drawn)
 	pass
 

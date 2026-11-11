@@ -4,12 +4,17 @@
 [ext_resource type="PackedScene" path="res://assets/models/nature/kit/TwistedTree_3.gltf" id="2_model"]
 [ext_resource type="PackedScene" path="res://assets/models/nature/kit/TwistedTree_4.gltf" id="3_model"]
 
+[ext_resource type="ShaderMaterial" path="res://world/terrain/tree_lods/olives_0.tres" id="lod_0"]
+[ext_resource type="ShaderMaterial" path="res://world/terrain/tree_lods/olives_1.tres" id="lod_1"]
+
 [resource]
 script = ExtResource("1_kind")
 display_name = "Olive"
 models = Array[PackedScene]([ExtResource("2_model"), ExtResource("3_model")])
+distant_views = Array[ShaderMaterial]([ExtResource("lod_0"), ExtResource("lod_1")])
 look = 0
-regions = Vector2(-1, 0.3)
+regions = Vector2(-1, 0.12)
+region_ease = 0.08
 life = Vector2(0.6, 0.78)
 rock_most = 0.2
 damp_most = 0.3

@@ -178,6 +178,7 @@ func rise() -> void:
 # Fades the creature, switching its materials to alpha only while it is needed.
 func set_alpha(alpha: float) -> void:
 	_faded = alpha
+	alpha *= beast.opacity if beast != null else 1.0
 	for mesh: GeometryInstance3D in _meshes:
 		mesh.set_instance_shader_parameter(&"fade", alpha)
 	for index: int in range(_paints.size()):
@@ -278,7 +279,7 @@ func _take_materials(figure: Node3D) -> void:
 			var copy: BaseMaterial3D = own.duplicate() as BaseMaterial3D
 			copy.albedo_color = own.albedo_color * beast.tint
 			copy.emission_enabled = true
-			copy.emission = Color.BLACK
+			copy.emission = beast.glow
 			copy.emission_energy_multiplier = FLASH_GLOW
 			mesh.set_surface_override_material(index, copy)
 			_paints.append(copy)
@@ -288,5 +289,5 @@ func _take_materials(figure: Node3D) -> void:
 # Lights every material with the flash colour, by a share from 0 to 1.
 func _glow(share: float) -> void:
 	for paint: BaseMaterial3D in _paints:
-		paint.emission = _flare * share
+		paint.emission = (beast.glow if beast != null else Color.BLACK) + _flare * share
 	pass

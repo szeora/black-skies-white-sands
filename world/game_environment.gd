@@ -33,6 +33,8 @@ const BOUNCE_CASCADES: int = 4
 const BOUNCE_REACH: float = 200.0
 const SHADE_FROM: float = 0.75
 const SHADE_FULL: float = 0.95
+const CONTACT_SHADOWS: String = "rendering/lights_and_shadows/contact_shadow/enabled"
+const CONTACT_LENGTH: String = "rendering/lights_and_shadows/contact_shadow/shadow_length"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -145,16 +147,17 @@ func _apply_screen_light() -> void:
 	pass
 
 # Sets the moon's shadows as their option asks: how many cascades, over how much of the reach
-# the scene was authored with, on how large a map, and how soft their edge is filtered; and where
+# the scene was authored with, on how large a map, and how soft their edge is filtered; where
 # the baked shadows take over from them (`moon_shade_from`, moon_shade.gdshaderinc), from the
-# start with them off.
+# start with them off; and its contact shadows (`_apply_contact_shadows()`).
 func _apply_shadows() -> void:
 	var soft: int = Settings.option(&"shadow_filter")
 	RenderingServer.directional_soft_shadow_filter_set_quality(
 			SHADOW_FILTERS[soft] as RenderingServer.ShadowQuality)
+	var cast: int = Settings.option(&"shadows") if lamp != null else 0
+	_apply_contact_shadows(cast > 0)
 	if lamp == null:
 		return
-	var cast: int = Settings.option(&"shadows")
 	lamp.shadow_enabled = cast > 0
 	lamp.directional_shadow_mode = SHADOW_SPLITS[cast] as DirectionalLight3D.ShadowMode
 	lamp.directional_shadow_max_distance = maxf(_shadow_reach * SHADOW_REACH[cast], 1.0)
@@ -162,6 +165,16 @@ func _apply_shadows() -> void:
 	var drawn: float = lamp.directional_shadow_max_distance if cast > 0 else 0.0
 	RenderingServer.global_shader_parameter_set(&"moon_shade_from",
 			Vector2(drawn * SHADE_FROM, maxf(drawn * SHADE_FULL, 0.01)))
+	pass
+
+# Switches the renderer's screen-space contact shadows (Godot 4.8) and how far they reach, as
+# their option asks and only while the moon casts shadows, which they need. It is a project
+# setting the renderer reads every frame, so it switches here at once; while it is off, the
+# normal pass it would ask for is not drawn, which is what keeps it free at Low.
+func _apply_contact_shadows(cast: bool) -> void:
+	var touch: int = Settings.option(&"contact_shadows")
+	ProjectSettings.set_setting(CONTACT_SHADOWS, cast and touch > 0)
+	ProjectSettings.set_setting(CONTACT_LENGTH, maxi(touch - 1, 0))
 	pass
 
 # Darkens the screen's corners on a layer above the 3D and below every interface.

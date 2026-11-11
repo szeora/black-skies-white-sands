@@ -14,6 +14,17 @@ branch built (below). Items further down that speak of classes, archetypes or Sk
 
 ## Already built
 
+**Current overworld update, October 2026.** The Gaea assembly replaces the old procedural
+continent and its preview: 4.608 × 10.240 km, original Gaea ground colours, sparse golden canyon
+growth, open rolling hills and trees concentrated toward the forest. There are no inland lakes,
+rivers or volcanic overlays in this world. H/Sony Square summons or dismisses spectral horses
+for all party members at 2.25× speed. The sea, reflections, shore effects and footprints remain.
+Grass now retains a low-detail canopy to the horizon, and trees retain their actual textured
+meshes with screen-space LODs and distant captures of the same models. Shrubs and small plant clutter are removed for this initial world.
+The old generator and its lava, water and rock-formation placements are retired; references to
+them in the earlier graphics-pass history below describe past builds. Current paths and the
+rebuilding workflow are in TERRAIN.md and ARCHITECTURE.md §15a.
+
 **Version 0.0.2, Mechanics Rework, closed in October 2026.** It is everything since
 `[Version 0.0.1] Functional Gameplay`: the `rework` branch (the game rebuilt on GAME.md), the
 `world` branch (the continent, the camera, the water and the night) and the `combat` branch (the
@@ -145,7 +156,7 @@ The naming, cleanup and structure pass (September 2026) delivered:
 The graphics pass and the first terrain (September 2026) delivered:
 
 - **Ground from a heightmap.** The world stands on a float EXR in metres centred on the tower
-  (`world/terrain/height.exr`), the one file Roberto's terrain replaces; `documents/TERRAIN.md`
+  (`world/terrain/maps/height.exr`), the one file Roberto's terrain replaces; `documents/TERRAIN.md`
   says how to make it in Blender or a terrain tool. The placeholder desert — dunes growing away from
   the tower, a dry lake, three mesas nobody can climb and four more beyond the fence — is written
   into that file by a script. Props are markers set down on the ground by x and z, fights are staged
@@ -342,7 +353,7 @@ The continent pass (September 2026) delivered, from Roberto's brief for two new 
   its left, rock cut by three trails that open into seven basins, two with tarns, the walls
   beside a trail kept low enough for the camera to see over; and **the forest** wrapping round
   their far end, lush hills and two rivers falling to the sea in white cliffs with coves of sand.
-  The generator (`world/terrain/placeholder_world.gd`) runs as ten processes, about 45 s.
+  The retired generator ran as ten processes, about 45 s.
 - **More sand in the desert**, after Journey, Uncharted 3 and Assassin's Creed Origins: sand
   streaming off the dunes' crests in the gusts, veils driven over the flat, dust devils wandering
   the open sand, and slip faces giving way underfoot.
@@ -571,6 +582,15 @@ shape (with Second Skin) and the decoy, each a gift's. Falls scar a random attri
 Nightmares' numbers set again for the new economy. Saves go to version 12, carrying a version 11
 Character to an Identity.
 
+**Godot 4.8** (the `update` branch, October 2026, on 4.8 dev 7): what the new engine gives a
+3D game, taken where it improves this one. Contact shadows as a graphics option (Short at High and
+Ultra), the forest's crowns and grass shading themselves; multi-bounce ambient occlusion, so the
+white sand and the limestone no longer darken like black in a crease; leaf sheets whose mips keep
+their coverage, so a crown no longer thins to sticks as it draws away; the battle's bolt drawing a
+`Trail3D` streak; footsteps kicking up the ground's own colour; every physics query through
+`SpaceQuery`, into reused results with typed answers; and the platform's fullscreen key through
+the saved setting rather than behind it.
+
 Retired by design changes: classes, archetypes, Skills, race Passives and trait trees (SOURCE.md's
 Identities and web, October 2026); End Turn (one Action a turn); Power refilled every turn; scars
 that heal into traits (scars are permanent now), fragments as a
@@ -589,7 +609,7 @@ Smith join through quests), and sprite animation (the game is 3D now).
    for the Nightmares, who wear the mannequin in black until they have their own, and for the
    mounts, companions and shapes (a horse, a wolf and a stag stand in).
 2. **Roberto's terrain, then streaming.** The pipeline exists (architecture §15a): his terrain is a
-   drop-in replacement of `world/terrain/height.exr`, `ground.png` (its alpha the region), the
+   drop-in replacement of `world/terrain/maps/height.exr`, `ground.png` (its alpha the region), the
    rivers' courses and the rock meshes' layout — S, whenever he has one, plus re-rendering the map
    sheet and moving the few probe checks that name places on today's map. The sea follows
    whatever coast it has. **Streaming** — L — waits until the world outgrows one file: today's
@@ -733,7 +753,7 @@ and then the desert pass (the meadow, trees, pillars and soil taken back off thi
 the Tower's blue grass kept); and then the brushwork pass (the ground painter and blue weed; the
 painterly sand shelved); and then the continent pass (the mountains, the forest, the rock meshes,
 the scatter and the desert's blowing sand). Every value is a
-placeholder in an inspector — the sand in `world/terrain/sand.tres`, the water in
+placeholder in an inspector — the ground in `world/terrain/surface.tres`, the water in
 `world/terrain/water.tres`, the lights and fog in `world/night.tscn`, the vignette on each place's
 environment, the plants in `world/terrain/flora/`, the rock in `rock.gdshaderinc`'s uniforms (on
 the sand, copied to every rock mesh), the Tower's growth on `Growth`, the rim in `characters/rim.tres`, the
@@ -791,8 +811,7 @@ light update saved nothing; the forest was not measured again. In
   own material, its foliage), so adding a ground is adding a file; worth doing when the map brings
   more grounds than four.
 - **Mountains and trees as Roberto's meshes** — M, his: they replace the CC0 stand-ins file by
-  file — a rock in the Outcrops node's `kinds` or its layout, a tree or plant in its
-  `world/terrain/scatter/` kind — and may wear the rock shading laid on in the world or bring
+  file through a `world/terrain/scatter/` kind, or as an authored placed mesh — and may wear the rock shading laid on in the world or bring
   their own textures. A tree wants a few LODs and a vertex budget (the forest's frame, above).
 - **Real water and splash audio** — S, Roberto's: the waves on the shore and on rock are CC0
   recordings; the splash on a body and the wading steps are still synthesized noise placeholders
@@ -915,6 +934,18 @@ Small, specific, and easy to lose track of otherwise:
 - **Controller support** — built: every menu walks on the D-pad, the camera on the right stick,
   and the battle menu takes the same buttons a keyboard does. Left: rebinding a controller's
   buttons (only keys and mouse buttons rebind today), and button icons.
+- **The engine** — Godot 4.8 dev 7, a snapshot at feature freeze: move to the beta and the
+  stable release as they come, running the probes and `tests/look.sh` on each. Weighed on the
+  `update` branch and left, each worth another look: **texture streaming** (experimental, a new
+  import type for every texture, and the M4's memory is shared and not short); **sounds in the
+  theme** (`BaseButton`'s `pressed_sound` and kin: they cannot yet say "a press's own sound takes
+  the common one's place", nor sound a slider or a picker, and custom controls cannot play them
+  until GH-123867 lands); **`resize_font_to_fit`** on labels (it picks any size where the cards
+  step through authored ones, and scales `[font_size]` tags against the theme's size, which would
+  move layouts already judged); **decals** under the battle's rings (a court stands on ground
+  already checked to be near level); and the **Balloon** focus strategy, 4.8's default for
+  controls with no neighbour set, which every menu probe passes under and which only a menu
+  without explicit neighbours could feel.
 
 ---
 

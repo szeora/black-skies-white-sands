@@ -114,13 +114,11 @@ func _physics_process(delta: float) -> void:
 # their height rather than falling through to whatever lies far below.
 func _floor_under(point: Vector3) -> Vector3:
 	var top: Vector3 = Vector3(point.x, master.global_position.y + GROUND_LIFT, point.z)
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(top,
-			top + Vector3.DOWN * (GROUND_LIFT + GROUND_DROP))
-	query.collision_mask = Walker.FLOOR_MASK
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
+	var hit: PhysicsIntersectRayResult3D = SpaceQuery.ray(get_world_3d(), top,
+			top + Vector3.DOWN * (GROUND_LIFT + GROUND_DROP), Walker.FLOOR_MASK)
+	if hit == null:
 		return Vector3(point.x, master.global_position.y, point.z)
-	return hit.get("position") as Vector3
+	return hit.get_position()
 
 # Where the companion keeps: its place beside its keeper, or, where a wall stands between them and
 # that place (the keeper at a doorway's side, or the lift's wall), just behind them, or on their
@@ -160,16 +158,13 @@ func _lay_trail() -> void:
 # Whether nothing solid stands between two spots a little over the ground, across a strip as wide
 # as the animal (`BODY_HALF` either side of the line), so it never cuts a doorway's corner.
 func _clear(from: Vector3, to: Vector3) -> bool:
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var world: World3D = get_world_3d()
 	var along: Vector3 = Walker.flat(to - from)
 	var aside: Vector3 = along.cross(Vector3.UP).normalized() * BODY_HALF \
 			if along.length() > 0.01 else Vector3.ZERO
 	for side: float in [0.0, 1.0, -1.0]:
 		var lift: Vector3 = Vector3.UP * SIGHT_HIGH + aside * side
-		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from + lift,
-				to + lift)
-		query.collision_mask = PhysicsLayers.WORLD
-		if not space.intersect_ray(query).is_empty():
+		if SpaceQuery.blocked(world, from + lift, to + lift, PhysicsLayers.WORLD):
 			return false
 	return true
 

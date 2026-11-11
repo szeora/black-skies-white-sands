@@ -399,9 +399,9 @@ func _check_signs(sheet: SheetTab, run: SaveData) -> void:
 		if chart.sign_key() != one.sign_key() or chart.lead_tint() != one.star_tint():
 			miscoloured.append(one.display_name)
 	_expect(everyone.size() == 21 and astray.is_empty() and fewest >= SkyChart.STARS_FEWEST,
-			"every constellation stands where it is seen, inside the circle, clear of its line, "
+			("every constellation stands where it is seen, inside the circle, clear of its line, "
 			+ "of the figure's head and of its other stars: %d Characters, astray %s, fewest "
-			% everyone.size() + "%s stars" % [", ".join(astray), fewest])
+			+ "%s stars") % [everyone.size(), ", ".join(astray), fewest])
 	_expect(lopsided.is_empty(), "and reaches as far to one side of the figure as to the other, "
 			+ "unless the circle stops the stars on its short side: lopsided %s"
 			% ", ".join(lopsided))
@@ -846,6 +846,17 @@ func _check_system() -> void:
 	_expect(lit and looks.whole.theme_type_variation == &"",
 			"a switch that is on inks its words for the sand while it holds the focus, and lets "
 			+ "go after: never white on white")
+	var windowed: bool = Settings.fullscreen
+	_press(&"ui_toggle_fullscreen")
+	await _frames(1)
+	var flipped: bool = Settings.fullscreen != windowed and get_tree().paused
+	_press(&"ui_toggle_fullscreen")
+	await _frames(1)
+	_expect(flipped and Settings.fullscreen == windowed
+			and not ProjectSettings.get_setting(
+				"display/window/size/enable_toggle_fullscreen_shortcut", true),
+			"the platform's fullscreen key (Alt+Enter) goes through the saved setting, under the "
+			+ "pause menu too, and the engine's own handler is off")
 	looks.whole.set_pressed_no_signal(Settings.fullscreen)
 	var row_end: Control = looks.sizes
 	if looks.sizes.disabled:
@@ -864,9 +875,10 @@ func _check_system() -> void:
 			and get_viewport().screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA
 			and looks.pickers[&"smoothing"].selected == Graphics.Smoothing.FXAA
 			and sky.lamp.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+			and not ProjectSettings.get_setting(GameEnvironment.CONTACT_SHADOWS)
 			and Settings.draw_reach() < 1.0,
 			"the Quality picker sets Low: fewer lines, no moonlight in the air, the cheapest "
-			+ "antialiasing, shorter shadows, less drawn")
+			+ "antialiasing, shorter shadows and no contact shadows, less drawn")
 	looks.quality.item_selected.emit(Graphics.Tier.HIGH)
 	await _frames(2)
 	_expect(Settings.quality() == Graphics.Tier.HIGH and sky.environment.volumetric_fog_enabled
@@ -874,6 +886,16 @@ func _check_system() -> void:
 			and not sky.environment.sdfgi_enabled
 			and sky.lamp.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 			and Settings.draw_reach() == 1.0, "and High brings them back")
+	var touching: bool = ProjectSettings.get_setting(GameEnvironment.CONTACT_SHADOWS)
+	Settings.set_option(&"shadows", 0)
+	await _frames(1)
+	_expect(touching and sky.lamp.shadow_contact_shadows_allow
+			and sky.lamp.shadow_contact_shadows_blur == 0.0
+			and not ProjectSettings.get_setting(GameEnvironment.CONTACT_SHADOWS),
+			"High draws the moon's contact shadows (Godot 4.8), steady (no noise to crawl "
+			+ "without a temporal pass), and they go with the moon's shadows")
+	looks.quality.item_selected.emit(Graphics.Tier.HIGH)
+	await _frames(2)
 	var reach: float = sky.lamp.directional_shadow_max_distance
 	looks.quality.item_selected.emit(Graphics.Tier.ULTRA)
 	await _frames(2)

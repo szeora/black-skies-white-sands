@@ -1,32 +1,30 @@
 class_name DistantTrees
 extends Node3D
 
-# The trees of the whole map as they are seen from afar, the way Elden Ring keeps its far forests
-# on the horizon: every tree the Scatter lays (its kinds that cast with a stand-in), placed by the
-# same rules and the same seeds, so each stands just where its near self does, but drawn as a
-# solid stand-in (a blob of its crown on a post of its trunk, in its kind's colours,
-# assets/shaders/distant_tree.gdshader) in one MultiMesh a `CHUNK` and a model, which costs a few
-# draws for the whole map. Each fades in over the band its near self dithers away over round the
-# leader (`shown_reach` about `shown_centre`), on the other half of the same pattern, and is
-# folded to nothing inside it. It is worked out on the worker threads once the Scatter is ready,
-# never holding the frame, and drawn once it is done. It casts no shadow and takes no part in the
-# bounced light. Headless runs keep no MultiMesh data, so it keeps what it planted for the probes
-# (`planted()`, `spots_of()`).
+# Resident tree representations share one set of seeded transforms. Actual textured meshes
+# retain imported screen-space LODs nearby; eight-view colour and normal captures preserve
+# each model's shape across the far forest. They blend over 128–256 m. Compact mesh chunks
+# are culled before expensive vertex work; larger capture batches remain visible to the horizon.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const SHADER: Shader = preload("res://assets/shaders/distant_tree.gdshader")
-const CHUNK: float = 256.0
+const CHUNK: float = 128.0
+const FAR_CHUNK: float = 512.0
+const HANDOVER: Vector2 = Vector2(128.0, 256.0)
+const RESELECT: float = 8.0
 const ROW: int = 16
 
 # -------------------------------------------------------------------------------------------------
 
 var _kinds: Array[ScatterKind] = []
 var _meshes: Array[Array] = []
-var _paints: Dictionary[int, ShaderMaterial] = {}
 var _batch: Array[ScatterCell] = []
+var _impostors: Array[Array] = []
+var _near_nodes: Array[MultiMeshInstance3D] = []
+var _near_bounds: Array[Rect2] = []
+var _eye: Vector3 = Vector3.INF
 var _task: int = -1
 var _records: Dictionary[Vector3i, PackedFloat32Array] = {}
 var _planted: int = 0
@@ -35,17 +33,15 @@ var _planted: int = 0
 # METHODS
 # =================================================================================================
 
-# Plants every tree of the map on the worker threads: the cells of each kind that has a stand-in
-# (`stand_ins`, one a model, an empty list for a kind that is no tree), over the map's extent,
-# each kind drawn past how far its near self is (`reaches`, Scatter._shown_reach()).
-func plant(placer: ScatterPlacer, every_kind: Array[ScatterKind], stand_ins: Array[Array],
-		reaches: Array[Vector2], area: Rect2) -> void:
+# Places each tree once over the map, using the original materials and imported LOD meshes.
+func plant(placer: ScatterPlacer, every_kind: Array[ScatterKind], meshes: Array[Array],
+		impostors: Array[Array], area: Rect2) -> void:
 	_kinds = every_kind
-	_meshes = stand_ins
+	_meshes = meshes
+	_impostors = impostors
 	for index: int in range(every_kind.size()):
-		if stand_ins[index].is_empty():
+		if meshes[index].is_empty():
 			continue
-		_paints[index] = _paint_for(every_kind[index], reaches[index])
 		var size: float = ScatterPlacer.cell_of(every_kind[index])
 		var first: Vector2i = Vector2i((area.position / size).floor())
 		var last: Vector2i = Vector2i((area.end / size).floor())
@@ -56,6 +52,18 @@ func plant(placer: ScatterPlacer, every_kind: Array[ScatterKind], stand_ins: Arr
 		return
 	_task = WorkerThreadPool.add_group_task(placer.lay_out_one_of.bind(_batch), _batch.size(),
 			-1, false, "Distant trees")
+	pass
+
+# Culls full meshes before their expensive vertex work, keeping the captured views resident.
+func follow(eye: Vector3) -> void:
+	if eye.distance_to(_eye) < RESELECT:
+		return
+	_eye = eye
+	var plan: Vector2 = Vector2(eye.x, eye.z)
+	for index: int in range(_near_nodes.size()):
+		var bounds: Rect2 = _near_bounds[index]
+		_near_nodes[index].visible = plan.distance_to(plan.clamp(bounds.position, bounds.end)) \
+				< HANDOVER.y
 	pass
 
 # Whether the trees are still being worked out.
@@ -85,10 +93,6 @@ func spots_of(kind_name: String) -> PackedVector2Array:
 			found.append(Vector2(rows[at], rows[at + 1]))
 	return found
 
-# The material a kind's trees are drawn with, for a probe to read.
-func paint_of(index: int) -> ShaderMaterial:
-	return _paints.get(index, null)
-
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -110,10 +114,10 @@ func _exit_tree() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Gathers every worked-out cell's rows into the chunk and model they fall in, and draws each
-# gathering as one MultiMesh.
+# Groups the same seeded transforms into local mesh batches and larger captured-view batches.
 func _draw_all() -> void:
-	var gathered: Dictionary[Vector4i, PackedFloat32Array] = {}
+	var near: Dictionary[Vector4i, PackedFloat32Array] = {}
+	var far: Dictionary[Vector4i, PackedFloat32Array] = {}
 	for cell: ScatterCell in _batch:
 		if cell.records.is_empty():
 			continue
@@ -121,48 +125,58 @@ func _draw_all() -> void:
 		@warning_ignore("integer_division")
 		_planted += cell.records.size() / ScatterPlacer.RECORD
 		var size: float = ScatterPlacer.cell_of(_kinds[cell.key.z])
-		var chunk: Vector2i = Vector2i((Vector2(float(cell.key.x), float(cell.key.y)) * size
-				/ CHUNK).floor())
+		var at: Vector2 = Vector2(float(cell.key.x), float(cell.key.y)) * size
 		for model: int in range(cell.buffers.size()):
 			if cell.buffers[model].is_empty():
 				continue
-			var key: Vector4i = Vector4i(chunk.x, chunk.y, cell.key.z, model)
-			if not gathered.has(key):
-				gathered[key] = PackedFloat32Array()
-			gathered[key].append_array(cell.buffers[model])
+			for width: float in [CHUNK, FAR_CHUNK]:
+				var chunk: Vector2i = Vector2i((at / width).floor())
+				var key: Vector4i = Vector4i(chunk.x, chunk.y, cell.key.z, model)
+				var gathered: Dictionary[Vector4i, PackedFloat32Array] = near \
+						if width == CHUNK else far
+				if not gathered.has(key):
+					gathered[key] = PackedFloat32Array()
+				gathered[key].append_array(cell.buffers[model])
 	_batch.clear()
-	for key: Vector4i in gathered:
-		var mesh: Mesh = _meshes[key.z][key.w]
-		if mesh != null:
-			_draw(key, mesh, gathered[key])
+	for key: Vector4i in near:
+		_draw(key, near[key], false)
+	for key: Vector4i in far:
+		_draw(key, far[key], true)
+	var eye: Vector3 = _eye
+	_eye = Vector3.INF
+	if eye.is_finite():
+		follow(eye)
 	pass
 
-# One MultiMesh of a model's trees in a chunk.
-func _draw(key: Vector4i, mesh: Mesh, rows: PackedFloat32Array) -> void:
+# One batch of actual tree geometry or of eight-view captures derived from that same model.
+func _draw(key: Vector4i, rows: PackedFloat32Array, far: bool) -> void:
+	var captured: bool = _impostors[key.z][key.w] != null
+	if far and not captured:
+		return
 	var many: MultiMesh = MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_custom_data = true
-	many.mesh = mesh
+	many.mesh = QuadMesh.new() if far else _meshes[key.z][key.w] as Mesh
 	@warning_ignore("integer_division")
 	many.instance_count = rows.size() / ROW
 	many.buffer = rows
 	var shown: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	shown.name = "%s_%d_%d_%d" % [_kinds[key.z].display_name, key.x, key.y, key.w]
 	shown.multimesh = many
-	shown.material_override = _paints[key.z]
+	shown.lod_bias = 1.0
 	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shown.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	shown.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	if far:
+		shown.material_override = _impostors[key.z][key.w] as ShaderMaterial
+		var capture: ShaderMaterial = shown.material_override as ShaderMaterial
+		shown.extra_cull_margin = float(capture.get_shader_parameter(&"span")) \
+				* maxf(_kinds[key.z].size.y, 1.0) * maxf(_kinds[key.z].stretch.y, 1.0)
+		shown.set_meta(&"impostor", true)
+	elif captured:
+		_near_nodes.append(shown)
+		_near_bounds.append(Rect2(Vector2(key.x, key.y) * CHUNK,
+				Vector2.ONE * CHUNK).grow(16.0))
 	add_child(shown)
 	shown.global_transform = Transform3D.IDENTITY
 	pass
-
-# The material a kind's trees are drawn with: its colours, and the band its near self fades over.
-func _paint_for(kind: ScatterKind, reach: Vector2) -> ShaderMaterial:
-	var paint: ShaderMaterial = ShaderMaterial.new()
-	paint.shader = SHADER
-	paint.set_shader_parameter(&"tint", kind.tint)
-	paint.set_shader_parameter(&"bark_tint", kind.bark_tint)
-	paint.set_shader_parameter(&"tint_swing", kind.tint_swing)
-	paint.set_shader_parameter(&"shown_reach", reach)
-	return paint

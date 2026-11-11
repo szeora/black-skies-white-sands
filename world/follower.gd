@@ -189,6 +189,8 @@ func _physics_process(delta: float) -> void:
 		_keep_seat(delta)
 		return
 	var slot: Vector3 = leader.slot_for(place)
+	if indoors:
+		slot = _fitting(slot)
 	var gap: float = Walker.flat(leader.global_position - global_position).length()
 	if gap > LOST:
 		global_position = _fitting(slot)
@@ -338,13 +340,10 @@ func _steer(goal: Vector3) -> Vector3:
 func _danger(way: Vector3) -> float:
 	var danger: float = 0.0
 	var from: Vector3 = global_position + Vector3.UP * PROBE_LIFT
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
-			from + way * PROBE)
-	query.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.BARRIERS
-	query.exclude = [get_rid()]
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		danger = 1.0 - from.distance_to(hit.get("position") as Vector3) / PROBE
+	var hit: PhysicsIntersectRayResult3D = SpaceQuery.ray(get_world_3d(), from, from + way * PROBE,
+			PhysicsLayers.WORLD | PhysicsLayers.BARRIERS, get_rid())
+	if hit != null:
+		danger = 1.0 - from.distance_to(hit.get_position()) / PROBE
 	if not swimming:
 		for ahead: float in [FOOTING_NEAR, FOOTING_FAR]:
 			if not _can_step(global_position + way * ahead, ahead):
@@ -359,10 +358,10 @@ func _danger(way: Vector3) -> float:
 # Whether the ground at a spot so far ahead can be walked onto from here: there is ground, it is
 # not too steep to stand on, and it rises no more than a walker climbs over that distance.
 func _can_step(spot: Vector3, ahead: float) -> bool:
-	var hit: Dictionary = _floor_under(spot)
-	if hit.is_empty():
+	var floor_there: Vector3 = _floor_under(spot)
+	if not floor_there.is_finite():
 		return false
-	return (hit.get("position") as Vector3).y - global_position.y <= CLIMB_MOST * ahead + 0.1
+	return floor_there.y - global_position.y <= CLIMB_MOST * ahead + 0.1
 
 # The leader and the other followers, whoever this one has to make room for.
 func _neighbours() -> Array[Node3D]:
@@ -378,46 +377,40 @@ func _neighbours() -> Array[Node3D]:
 # Where the follower is set down for a place it is put at outright (its place behind the leader
 # when the trail forms, after the lift, or when it was left hopelessly behind): on the floor there
 # if its body fits there and the leader can see it from where they stand, else at the first spot
-# that does on the way from there to the leader, else beside the leader. The Tower's walls are
+# that does toward or past the leader, leaving them personal room. The Tower's walls are
 # shells, so a body set down inside one touches nothing, could never get out, and only the
 # leader's line of sight tells it is there.
 func _fitting(spot: Vector3) -> Vector3:
 	var feet: CollisionShape3D = get_node(^"Feet") as CollisionShape3D
-	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-	query.shape = feet.shape
-	query.collision_mask = PhysicsLayers.WORLD
-	query.exclude = [get_rid()]
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var world: World3D = get_world_3d()
 	var eye: Vector3 = leader.global_position + Vector3.UP * FIT_SIGHT
-	for step: int in range(FIT_STEPS + 1):
+	for step: int in range(FIT_STEPS * 2 + 1):
 		var toward: Vector3 = spot.lerp(leader.global_position, float(step) / float(FIT_STEPS))
+		if Walker.flat(toward - leader.global_position).length() < PERSONAL:
+			continue
 		var floor_there: Vector3 = _grounded(toward, leader.global_position)
-		query.transform = Transform3D(Basis.IDENTITY, floor_there + feet.position
+		var stood: Transform3D = Transform3D(Basis.IDENTITY, floor_there + feet.position
 				+ Vector3.UP * FIT_LIFT)
-		var sight: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye,
-				floor_there + Vector3.UP * FIT_SIGHT)
-		sight.collision_mask = PhysicsLayers.WORLD
-		sight.exclude = [get_rid(), leader.get_rid()]
-		if space.intersect_shape(query, 1).is_empty() and space.intersect_ray(sight).is_empty():
+		if not SpaceQuery.overlaps(world, feet.shape, stood, PhysicsLayers.WORLD, get_rid()) \
+				and not SpaceQuery.blocked(world, eye, floor_there + Vector3.UP * FIT_SIGHT,
+						PhysicsLayers.WORLD, get_rid(), leader.get_rid()):
 			return floor_there
 	return leader.global_position
 
 # The spot on the floor under a place, falling back to the leader's ground.
 func _grounded(at: Vector3, fallback: Vector3) -> Vector3:
-	var hit: Dictionary = _floor_under(Vector3(at.x, fallback.y, at.z))
-	if not hit.is_empty():
-		return hit.get("position") as Vector3
-	hit = _floor_under(fallback)
-	return hit.get("position") as Vector3 if not hit.is_empty() else fallback
+	var floor_there: Vector3 = _floor_under(Vector3(at.x, fallback.y, at.z))
+	if floor_there.is_finite():
+		return floor_there
+	floor_there = _floor_under(fallback)
+	return floor_there if floor_there.is_finite() else fallback
 
-# The floor hit below a point, ignoring anything too steep to stand on.
-func _floor_under(at: Vector3) -> Dictionary:
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+# Where the floor below a point is, ignoring anything too steep to stand on; not finite
+# (`Vector3.INF`) where there is none.
+func _floor_under(at: Vector3) -> Vector3:
 	var from: Vector3 = at + Vector3.UP * GROUND_LIFT
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
-			from + Vector3.DOWN * (GROUND_LIFT + GROUND_DROP))
-	query.collision_mask = Walker.FLOOR_MASK
-	var hit: Dictionary = space.intersect_ray(query)
-	if hit.is_empty() or (hit.get("normal") as Vector3).y < GROUND_FLAT:
-		return {}
-	return hit
+	var hit: PhysicsIntersectRayResult3D = SpaceQuery.ray(get_world_3d(), from,
+			from + Vector3.DOWN * (GROUND_LIFT + GROUND_DROP), Walker.FLOOR_MASK)
+	if hit == null or hit.get_normal().y < GROUND_FLAT:
+		return Vector3.INF
+	return hit.get_position()

@@ -218,10 +218,7 @@ func _may_turn() -> bool:
 func _buried(point: Vector3) -> bool:
 	if not is_inside_tree():
 		return false
-	var probe: PhysicsPointQueryParameters3D = PhysicsPointQueryParameters3D.new()
-	probe.position = point
-	probe.collision_mask = ARM_MASK
-	return not get_world_3d().direct_space_state.intersect_point(probe, 1).is_empty()
+	return SpaceQuery.inside(get_world_3d(), point, ARM_MASK)
 
 # Whether the subject stands on something moving it, such as the Tower's lift: trailing its height
 # by the easing then would sink the focus into the deck going up (and snap it back, over and over)
@@ -300,19 +297,13 @@ func _reach() -> float:
 func _free_arm(way: Vector3, length: float) -> float:
 	if not is_inside_tree():
 		return length
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-	query.shape = _ball
-	query.transform = Transform3D(Basis.IDENTITY, focus)
-	query.motion = way * length
-	query.collision_mask = ARM_MASK
-	var free: float = length * space.cast_motion(query)[0]
-	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(focus,
-			focus + way * (length + ARM_RADIUS))
-	ray.collision_mask = ARM_MASK
-	var hit: Dictionary = space.intersect_ray(ray)
-	if not hit.is_empty():
-		free = minf(free, focus.distance_to(hit.get("position") as Vector3) - ARM_RADIUS)
+	var world: World3D = get_world_3d()
+	var free: float = length * SpaceQuery.sweep(world, _ball, Transform3D(Basis.IDENTITY, focus),
+			way * length, ARM_MASK)
+	var hit: PhysicsIntersectRayResult3D = SpaceQuery.ray(world, focus,
+			focus + way * (length + ARM_RADIUS), ARM_MASK)
+	if hit != null:
+		free = minf(free, focus.distance_to(hit.get_position()) - ARM_RADIUS)
 	free = minf(free, _above_water(way, free))
 	return clampf(free, ARM_LEAST, length)
 

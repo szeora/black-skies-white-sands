@@ -2,11 +2,12 @@ class_name Projectile
 extends Node3D
 
 # What a ranged action looses at its target: a bright bolt in the action's colour that flies from
-# the actor's chest to the target's over a set time, on a low arc, trailing sparks, and bursts
-# where it lands. A placeholder for the real effects: a glowing sphere, a trail of smaller ones and
-# a burst of them, all one unshaded colour bright enough to bloom. It flies on its own clock and
-# tells nobody when it arrives: the runner lands the action at the same moment by its own count, so
-# nothing here ever decides what happens in the fight.
+# the actor's chest to the target's over a set time, on a low arc, drawing a streak behind it, and
+# bursts where it lands. A placeholder for the real effects: a glowing sphere, a ribbon tapering
+# and fading off behind it (a Trail3D, Godot 4.8) and a burst of sparks, all one unshaded colour
+# bright enough to bloom. It flies on its own clock and tells nobody when it arrives: the runner
+# lands the action at the same moment by its own count, so nothing here ever decides what happens
+# in the fight.
 
 # =================================================================================================
 # ELEMENTS
@@ -15,9 +16,11 @@ extends Node3D
 const SIZE: float = 0.16
 const GLOW: float = 2.0
 const ARC_SHARE: float = 0.08
-const TRAIL_AMOUNT: int = 24
-const TRAIL_TIME: float = 0.3
-const TRAIL_SIZE: float = 0.07
+const TRAIL_SHADER: Shader = preload("res://assets/shaders/trail.gdshader")
+const TRAIL_TIME: float = 0.125
+const TRAIL_WIDTH: float = 0.12
+const TRAIL_STEP: float = 0.1
+const SPARK_SIZE: float = 0.07
 const BURST_AMOUNT: int = 20
 const BURST_TIME: float = 0.4
 const BURST_SPEED: float = 4.0
@@ -32,7 +35,7 @@ var tint: Color = Color.WHITE
 var _clock: float = 0.0
 var _landed: bool = false
 var _core: MeshInstance3D = null
-var _trail: CPUParticles3D = null
+var _trail: Trail3D = null
 
 # =================================================================================================
 # METHODS
@@ -59,33 +62,24 @@ func landed() -> bool:
 # HOOKS
 # =================================================================================================
 
-# Builds the bolt and its trail and puts it where it leaves from.
+# Builds the bolt and its streak and puts it where it leaves from. It is moved every drawn
+# frame, not on the physics tick, so it is drawn where it is rather than between two ticks.
 func _ready() -> void:
-	var paint: StandardMaterial3D = _paint()
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_core = MeshInstance3D.new()
-	_core.mesh = _ball(SIZE, paint)
+	_core.mesh = _ball(SIZE, _paint())
 	_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_core)
-	_trail = CPUParticles3D.new()
-	_trail.mesh = _ball(TRAIL_SIZE, paint)
-	_trail.amount = TRAIL_AMOUNT
-	_trail.lifetime = TRAIL_TIME
-	_trail.local_coords = false
-	_trail.gravity = Vector3.ZERO
-	_trail.spread = 180.0
-	_trail.initial_velocity_min = 0.2
-	_trail.initial_velocity_max = 0.6
-	_trail.scale_amount_curve = _fading()
-	_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_trail)
 	global_position = from
+	_trail = _streak()
+	add_child(_trail)
 	pass
 
 # Flies the bolt along its arc, bursts it where it lands, and frees it once the burst is out.
 func _process(delta: float) -> void:
 	_clock += delta
 	if _landed:
-		if _clock >= flight + BURST_TIME + TRAIL_TIME:
+		if _clock >= flight + maxf(BURST_TIME, TRAIL_TIME):
 			queue_free()
 		return
 	var share: float = progress()
@@ -99,13 +93,14 @@ func _process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The bolt arriving: the core goes, the trail stops, and a burst of sparks flies out.
+# The bolt arriving: the core goes, the streak stops growing and its tail runs in to where the
+# bolt struck, and a burst of sparks flies out.
 func _land() -> void:
 	_landed = true
 	_core.hide()
 	_trail.emitting = false
 	var burst: CPUParticles3D = CPUParticles3D.new()
-	burst.mesh = _ball(TRAIL_SIZE, _paint())
+	burst.mesh = _ball(SPARK_SIZE, _paint())
 	burst.amount = BURST_AMOUNT
 	burst.lifetime = BURST_TIME
 	burst.one_shot = true
@@ -120,6 +115,27 @@ func _land() -> void:
 	add_child(burst)
 	burst.emitting = true
 	pass
+
+# The ribbon the bolt draws behind it: a little narrower than the bolt at its head, tapering to
+# nothing and fading out over the last `TRAIL_TIME` of its flight, in its colour and as bright.
+func _streak() -> Trail3D:
+	var streak: Trail3D = Trail3D.new()
+	streak.lifetime = TRAIL_TIME
+	streak.min_section_length = TRAIL_STEP
+	streak.width = TRAIL_WIDTH
+	streak.width_curve = _fading()
+	streak.color = tint
+	var fade: Gradient = Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	streak.color_gradient = fade
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = TRAIL_SHADER
+	paint.set_shader_parameter(&"glow", GLOW)
+	streak.material_mode = Line3D.MATERIAL_MODE_CUSTOM
+	streak.material = paint
+	streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return streak
 
 # The bolt's one material: its colour, unshaded and bright enough to bloom in the night.
 func _paint() -> StandardMaterial3D:
@@ -138,7 +154,7 @@ func _ball(across: float, paint: StandardMaterial3D) -> SphereMesh:
 	ball.material = paint
 	return ball
 
-# A curve that shrinks a spark to nothing over its life.
+# A curve that shrinks a spark to nothing over its life, and the streak to nothing along it.
 func _fading() -> Curve:
 	var fade: Curve = Curve.new()
 	fade.add_point(Vector2(0.0, 1.0))

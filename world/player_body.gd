@@ -8,10 +8,11 @@ extends Walker
 signal interacted()
 signal jumped()
 signal dashed(way: Vector3)
+signal mount_requested()
 
 # -------------------------------------------------------------------------------------------------
 
-enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR, MENU, LIFT }
+enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR, MENU, LIFT, MOUNT }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -83,6 +84,11 @@ func pace() -> float:
 # is both goes round the three; indoors, where mounts wait outside, only the shape. Says whether
 # anything changed.
 func change_way() -> bool:
+	if travel_mode:
+		if riding() or shape_kept == null or airborne or swimming or sliding:
+			return false
+		take_shape(null if shaped() else shape_kept)
+		return _told_way()
 	if mount_kept == null and shape_kept == null:
 		return false
 	if airborne or swimming or sliding:
@@ -105,7 +111,8 @@ func change_way() -> bool:
 
 # Where the follower at that place in the trail should stand, relative to the leader.
 func slot_for(place: int) -> Vector3:
-	return PlayerBody.slot_behind(global_position, rotation.y, place)
+	var spot: Vector3 = PlayerBody.slot_behind(global_position, rotation.y, place)
+	return global_position + (spot - global_position) * (1.5 if riding() else 1.0)
 
 # Where the follower at a place stands behind a leader who is at a point and turned so far: the
 # party's diamond, one behind either shoulder and the third at the tail, and a second diamond
@@ -140,7 +147,7 @@ func _exit_tree() -> void:
 # Walks on screen-relative input, so up is up whichever way the camera faces. The jump button
 # jumps; the dash button dashes the way the stick points (or the leader faces), in the air too,
 # and dropping into a slide on a descent; held, it runs, and keeps a slide going; the feature
-# button mounts, dismounts or changes shape.
+# button changes shape; the mount button requests the entire party's travel horses.
 func _physics_process(delta: float) -> void:
 	_shelter = maxf(_shelter - delta, 0.0)
 	var steer: Vector2 = Vector2.ZERO
@@ -152,7 +159,12 @@ func _physics_process(delta: float) -> void:
 			jumped.emit()
 		if Input.is_action_just_pressed(&"dash") and dash(_screen(steer)):
 			dashed.emit(_screen(steer))
-		if Input.is_action_just_pressed(&"feature"):
+		if travel_mode and Input.is_action_just_pressed(&"mount"):
+			mount_requested.emit()
+			if is_frozen():
+				steer = Vector2.ZERO
+				held = false
+		elif Input.is_action_just_pressed(&"feature"):
 			change_way()
 	running = held
 	if sliding and not held and slide_age() > SLIDE_HOLD:

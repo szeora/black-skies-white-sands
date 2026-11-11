@@ -161,7 +161,7 @@ msgstr ""
 msgid "%s spent"
 msgstr ""
 
-#: core/save_data.gd:367
+#: core/save_data.gd:368
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
@@ -233,23 +233,23 @@ msgstr ""
 msgid "1 save"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "1080 lines"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "1296 lines"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "1440 lines"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "1620 lines"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "648 lines"
 msgstr ""
 
@@ -257,7 +257,7 @@ msgstr ""
 msgid "8 more Life a tier."
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "864 lines"
 msgstr ""
 
@@ -385,7 +385,7 @@ msgstr ""
 msgid "A mystical being born of the shine of the stars."
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "A painted look over the picture."
 msgstr ""
 
@@ -541,7 +541,7 @@ msgstr ""
 msgid "Always, {dreamer}."
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Ambient Occlusion"
 msgstr ""
 
@@ -621,19 +621,19 @@ msgstr ""
 msgid "An old wyrm who reads the storms, and keeps one in reserve."
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Anisotropic 16x"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Anisotropic 2x"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Anisotropic 4x"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Anisotropic 8x"
 msgstr ""
 
@@ -649,7 +649,7 @@ msgstr ""
 msgid "Answer in Kind"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Antialiasing"
 msgstr ""
 
@@ -793,7 +793,7 @@ msgstr ""
 msgid "Berlewyg"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Bilinear"
 msgstr ""
 
@@ -833,7 +833,7 @@ msgstr ""
 msgid "Bloodied"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Bloom"
 msgstr ""
 
@@ -889,7 +889,7 @@ msgstr ""
 msgid "Brood Bite"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Brushwork"
 msgstr ""
 
@@ -973,7 +973,7 @@ msgstr ""
 msgid "Calamity"
 msgstr ""
 
-#: world/tower/tower.gd:210
+#: world/tower/tower.gd:208
 msgid "Call the Lift"
 msgstr ""
 
@@ -995,6 +995,10 @@ msgstr ""
 
 #: interface/pause/tabs/inventory.gd:485 interface/widgets/confirm_box.tscn:75
 msgid "Cancel"
+msgstr ""
+
+#: world/terrain/scatter/canyon_pines.tres:12
+msgid "Canyon Pine"
 msgstr ""
 
 #: characters/passives/identity/eldryn.tres:8 characters/web/traits/calamity/carrion.tres:14 characters/web/traits/calamity/carrion.tres:8
@@ -1019,6 +1023,10 @@ msgstr ""
 
 #: characters/web/principia/change.tres:18
 msgid "Change"
+msgstr ""
+
+#: core/settings.gd:83
+msgid "Change Shape or Menu View"
 msgstr ""
 
 #: characters/web/traits/change/shift.tres:22
@@ -1101,6 +1109,10 @@ msgstr ""
 msgid "Consumables"
 msgstr ""
 
+#: core/graphics.gd:29
+msgid "Contact Shadows"
+msgstr ""
+
 #: interface/screens/result.gd:168 interface/screens/title.gd:381
 msgid "Continue"
 msgstr ""
@@ -1177,7 +1189,7 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
-#: world/terrain/scatter/cypresses.tres:9
+#: world/terrain/scatter/cypresses.tres:12
 msgid "Cypress"
 msgstr ""
 
@@ -1209,7 +1221,7 @@ msgstr ""
 msgid "Dark"
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "Darkens creases and the places where things meet."
 msgstr ""
 
@@ -1397,7 +1409,7 @@ msgstr ""
 msgid "Difficulty"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Distance"
 msgstr ""
 
@@ -1421,7 +1433,7 @@ msgstr ""
 msgid "Dragon"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Draw Distance"
 msgstr ""
 
@@ -1447,6 +1459,10 @@ msgstr ""
 
 #: interface/pause/tabs/inventory.gd:572
 msgid "Drink the Tonic"
+msgstr ""
+
+#: world/terrain/flora/dry_grass.tres:7
+msgid "Dry Grass"
 msgstr ""
 
 #: actions/library/characters/gwendolyn_drych.tres:18 actions/library/characters/gwendolyn_drych.tres:31
@@ -1725,20 +1741,16 @@ msgstr ""
 msgid "FIGHTS ON"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "FSR 1"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "FXAA"
 msgstr ""
 
 #: characters/races/faerie.tres:8
 msgid "Faerie"
-msgstr ""
-
-#: world/terrain/scatter/fallen_wood.tres:9
-msgid "Fallen Wood"
 msgstr ""
 
 #: actions/library/characters/nyrun_fang.tres:14
@@ -1761,6 +1773,10 @@ msgstr ""
 msgid "Finale"
 msgstr ""
 
+#: core/graphics.gd:69
+msgid "Fine shadows where feet meet the sand and things touch, drawn from what is on screen; how far each may fall. Needs the moon's shadows on."
+msgstr ""
+
 #: battle/elements/fire.tres:9
 msgid "Fire"
 msgstr ""
@@ -1781,7 +1797,7 @@ msgstr ""
 msgid "Focus"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Fog"
 msgstr ""
 
@@ -1813,7 +1829,7 @@ msgstr ""
 msgid "Fracture"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Frame Rate Limit"
 msgstr ""
 
@@ -1861,7 +1877,7 @@ msgstr ""
 msgid "Gloam"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Global Illumination"
 msgstr ""
 
@@ -1869,11 +1885,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:280
+#: world/overworld.gd:281
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:280
+#: world/overworld.gd:281
 msgid "Going Up: %s"
 msgstr ""
 
@@ -1941,7 +1957,7 @@ msgstr ""
 msgid "Half of every blow that takes your Life comes back at the start of your next turn, but nothing else can restore your Life."
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Hard"
 msgstr ""
 
@@ -2017,7 +2033,7 @@ msgstr ""
 msgid "Hexes strip every boon and every barrier the target gained, but you can no longer Strike."
 msgstr ""
 
-#: core/graphics.gd:24 core/graphics.gd:46
+#: core/graphics.gd:24 core/graphics.gd:48
 msgid "High"
 msgstr ""
 
@@ -2033,7 +2049,7 @@ msgstr ""
 msgid "Hold the Line"
 msgstr ""
 
-#: world/terrain/scatter/holm_oaks.tres:9
+#: world/terrain/scatter/holm_oaks.tres:12
 msgid "Holm Oak"
 msgstr ""
 
@@ -2045,27 +2061,27 @@ msgstr ""
 msgid "Hourglass Ring"
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "How far grass, plants and creatures are drawn. Takes hold on the next load."
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "How far the moon's shadows reach and how fine they are."
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "How jagged edges are smoothed: in the picture (FXAA, SMAA), in the geometry (MSAA), or both."
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "How many lines the world is drawn at before it is scaled up to the screen; the dearest option here. The interface always keeps the screen's own."
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "How sharp rock and leaves stay where they are seen at a slant."
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "How soft the edge of a shadow is."
 msgstr ""
 
@@ -2073,7 +2089,7 @@ msgstr ""
 msgid "How strongly the screen is corrected."
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "How the drawn picture is scaled up to the screen."
 msgstr ""
 
@@ -2125,7 +2141,7 @@ msgstr ""
 msgid "Image"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Indirect Light"
 msgstr ""
 
@@ -2337,11 +2353,11 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "Light bounced between things near each other."
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "Light bounced off the world: the moon off the sand into what stands on it."
 msgstr ""
 
@@ -2377,6 +2393,10 @@ msgstr ""
 msgid "Lone Wisp"
 msgstr ""
 
+#: core/graphics.gd:48
+msgid "Long"
+msgstr ""
+
 #: characters/web/traits/bridges/long_break.tres:14 characters/web/traits/bridges/long_break.tres:8
 msgid "Long Break"
 msgstr ""
@@ -2397,7 +2417,7 @@ msgstr ""
 msgid "Loses its next turn, and takes half again the damage of every hit until then."
 msgstr ""
 
-#: core/graphics.gd:24 core/graphics.gd:46
+#: core/graphics.gd:24 core/graphics.gd:48
 msgid "Low"
 msgstr ""
 
@@ -2413,11 +2433,11 @@ msgstr ""
 msgid "Lunge"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "MSAA 2x"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "MSAA 4x"
 msgstr ""
 
@@ -2425,7 +2445,7 @@ msgstr ""
 msgid "Maelstrom"
 msgstr ""
 
-#: world/overworld.gd:247
+#: world/overworld.gd:248
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -2435,10 +2455,6 @@ msgstr ""
 
 #: core/settings.gd:83 interface/pause/tabs/map.tscn:27
 msgid "Map"
-msgstr ""
-
-#: world/terrain/scatter/maquis.tres:9
-msgid "Maquis"
 msgstr ""
 
 #: interface/saves/save_browser.gd:27
@@ -2457,7 +2473,7 @@ msgstr ""
 msgid "May"
 msgstr ""
 
-#: core/graphics.gd:24 core/graphics.gd:46
+#: core/graphics.gd:24 core/graphics.gd:48
 msgid "Medium"
 msgstr ""
 
@@ -2477,7 +2493,7 @@ msgstr ""
 msgid "Merchant"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "MetalFX"
 msgstr ""
 
@@ -2541,10 +2557,6 @@ msgstr ""
 msgid "Mount %d / %d"
 msgstr ""
 
-#: core/settings.gd:83
-msgid "Mount or Change Shape"
-msgstr ""
-
 #: characters/entity.gd:484
 msgid "Mount waiting, %d / %d"
 msgstr ""
@@ -2557,16 +2569,12 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:443
+#: core/settings.gd:445
 msgid "Mouse %d"
 msgstr ""
 
 #: actions/library/characters/etheldred_bind.tres:21
 msgid "Moves your Bond to this enemy and lays {laid} on it."
-msgstr ""
-
-#: world/terrain/scatter/mushrooms.tres:9
-msgid "Mushroom"
 msgstr ""
 
 #: interface/settings/sound.tscn:48
@@ -2593,7 +2601,7 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Native"
 msgstr ""
 
@@ -2665,7 +2673,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:698
+#: world/overworld.gd:684
 msgid "Nothing happens."
 msgstr ""
 
@@ -2713,23 +2721,19 @@ msgstr ""
 msgid "Nír's Scales"
 msgstr ""
 
-#: world/terrain/scatter/oak_roots.tres:9
-msgid "Oak Roots"
-msgstr ""
-
 #: interface/saves/save_browser.gd:27
 msgid "Oct"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Off"
 msgstr ""
 
-#: world/terrain/scatter/olives.tres:9
+#: world/terrain/scatter/olives.tres:12
 msgid "Olive"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "On"
 msgstr ""
 
@@ -2935,10 +2939,6 @@ msgstr ""
 
 #: actions/library/characters/amora_pinch.tres:7
 msgid "Pinch"
-msgstr ""
-
-#: world/terrain/scatter/pine_roots.tres:10
-msgid "Pine Roots"
 msgstr ""
 
 #: dialogue/library/banter_rest.tres:26
@@ -3293,7 +3293,7 @@ msgstr ""
 msgid "Reel In"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Reflections"
 msgstr ""
 
@@ -3313,7 +3313,7 @@ msgstr ""
 msgid "Rekindle"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Render Resolution"
 msgstr ""
 
@@ -3409,7 +3409,7 @@ msgstr ""
 msgid "Rewind"
 msgstr ""
 
-#: world/tower/tower.gd:208
+#: world/tower/tower.gd:206
 msgid "Ride the Lift"
 msgstr ""
 
@@ -3453,20 +3453,8 @@ msgstr ""
 msgid "Riptide"
 msgstr ""
 
-#: world/terrain/flora/river_weed.tres:7
-msgid "RiverWeed"
-msgstr ""
-
 #: actions/library/characters/dorn_rockslide.tres:14 actions/library/nightmares/golem_rockslide.tres:8
 msgid "Rockslide"
-msgstr ""
-
-#: world/terrain/scatter/floor_roots.tres:8
-msgid "Roots"
-msgstr ""
-
-#: world/terrain/scatter/weeds.tres:9
-msgid "Rosemary"
 msgstr ""
 
 #: interface/battle/hud.tscn:46
@@ -3481,11 +3469,11 @@ msgstr ""
 msgid "SHAPE FALLS AWAY"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "SMAA"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "SMAA and MSAA 2x"
 msgstr ""
 
@@ -3597,11 +3585,11 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Shadow Filtering"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Shadows"
 msgstr ""
 
@@ -3657,6 +3645,10 @@ msgstr ""
 msgid "Shifted, your Strikes wear 1 poise."
 msgstr ""
 
+#: core/graphics.gd:48
+msgid "Short"
+msgstr ""
+
 #: characters/web/traits/bridges/shrapnel.tres:14 characters/web/traits/bridges/shrapnel.tres:8
 msgid "Shrapnel"
 msgstr ""
@@ -3693,15 +3685,15 @@ msgstr ""
 msgid "So, {dreamer}. Going up?"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Soft"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Softer"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Softest"
 msgstr ""
 
@@ -3735,6 +3727,10 @@ msgstr ""
 
 #: actions/action.gd:132 actions/library/characters/ozydias_spark.tres:7 characters/conditions/spark.tres:7
 msgid "Spark"
+msgstr ""
+
+#: characters/beasts/spectral_horse.tres:8
+msgid "Spectral Horse"
 msgstr ""
 
 #: interface/battle/glossary.gd:34
@@ -3817,7 +3813,7 @@ msgstr ""
 msgid "Stone Fist"
 msgstr ""
 
-#: world/terrain/scatter/pines.tres:9
+#: world/terrain/scatter/pines.tres:12
 msgid "Stone Pine"
 msgstr ""
 
@@ -3883,6 +3879,10 @@ msgstr ""
 
 #: characters/web/traits/creation/summon.tres:10 characters/web/traits/creation/summon.tres:25 characters/web/traits/creation/summon.tres:39 characters/web/traits/creation/summon.tres:45
 msgid "Summon"
+msgstr ""
+
+#: core/settings.gd:83
+msgid "Summon or Dismiss Mounts"
 msgstr ""
 
 #: characters/web/traits/domination/sunder.tres:14 characters/web/traits/domination/sunder.tres:8
@@ -3953,11 +3953,11 @@ msgstr ""
 msgid "Taking the shape leaves a decoy where you stood."
 msgstr ""
 
-#: world/npc.gd:41 world/tower/tower.gd:212
+#: world/npc.gd:41 world/tower/tower.gd:210
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:248
+#: world/overworld.gd:249
 msgid "Talk with %s"
 msgstr ""
 
@@ -3973,7 +3973,7 @@ msgstr ""
 msgid "Terror"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Texture Filtering"
 msgstr ""
 
@@ -4105,7 +4105,7 @@ msgstr ""
 msgid "The first time each round an enemy strikes you, you strike it back with a light hit."
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "The glow around what is bright."
 msgstr ""
 
@@ -4113,7 +4113,7 @@ msgstr ""
 msgid "The ground heaves under the whole party."
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
@@ -4137,7 +4137,7 @@ msgstr ""
 msgid "The last Aid you used sounds again at the start of your next turn, at half, for nothing."
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "The most frames drawn a second."
 msgstr ""
 
@@ -4165,7 +4165,7 @@ msgstr ""
 msgid "The strong rule the weak: heavy blows, Breaking, cowing the weaker, a tamed beast."
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "The world mirrored in what is glossy."
 msgstr ""
 
@@ -4281,7 +4281,7 @@ msgstr ""
 msgid "Triangle"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Trilinear"
 msgstr ""
 
@@ -4291,10 +4291,6 @@ msgstr ""
 
 #: characters/races/triton.tres:8
 msgid "Triton"
-msgstr ""
-
-#: world/terrain/scatter/tufts.tres:9
-msgid "Tuft"
 msgstr ""
 
 #: core/save_data.gd:33
@@ -4321,7 +4317,7 @@ msgstr ""
 msgid "UNHORSED"
 msgstr ""
 
-#: core/graphics.gd:24 core/graphics.gd:46
+#: core/graphics.gd:24 core/graphics.gd:48
 msgid "Ultra"
 msgstr ""
 
@@ -4353,7 +4349,7 @@ msgstr ""
 msgid "Unhorsed"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Unlimited"
 msgstr ""
 
@@ -4393,7 +4389,7 @@ msgstr ""
 msgid "Until your next turn, the first blow aimed at you lands at half, and you strike back."
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Upscaling"
 msgstr ""
 
@@ -4449,7 +4445,7 @@ msgstr ""
 msgid "Verse of Valour"
 msgstr ""
 
-#: core/graphics.gd:28
+#: core/graphics.gd:29
 msgid "Vertical Sync"
 msgstr ""
 
@@ -4461,11 +4457,11 @@ msgstr ""
 msgid "Vigor"
 msgstr ""
 
-#: core/graphics.gd:46
+#: core/graphics.gd:48
 msgid "Volumetric"
 msgstr ""
 
-#: core/graphics.gd:66
+#: core/graphics.gd:69
 msgid "Waits for the screen before showing a frame, so none is torn."
 msgstr ""
 
@@ -4605,16 +4601,8 @@ msgstr ""
 msgid "White Boulder"
 msgstr ""
 
-#: world/terrain/scatter/forest_stones.tres:10
-msgid "White Stone"
-msgstr ""
-
 #: interface/panels/party.tscn:9
 msgid "Who Marches"
-msgstr ""
-
-#: world/terrain/scatter/flowers.tres:9
-msgid "Wildflower"
 msgstr ""
 
 #: characters/nightmares/wisp.tres:22
@@ -4941,7 +4929,7 @@ msgstr ""
 msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:439
+#: core/settings.gd:441
 msgid "unbound"
 msgstr ""
 

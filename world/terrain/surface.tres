@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/ground.gdshader" id="1_ground"]
+[ext_resource type="Texture2D" path="res://world/terrain/maps/desert.png" id="2_base"]
+
+[resource]
+shader = ExtResource("1_ground")
+shader_parameter/base_texture = ExtResource("2_base")
