@@ -26,7 +26,7 @@ func shown() -> Avatar.Motion:
 func physics(delta: float) -> State:
 	if not walker.riding():
 		return standing()
-	var asked: State = react()
+	var asked: State = answer()
 	if asked != null:
 		return asked
 	if is_falling():

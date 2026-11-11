@@ -790,7 +790,7 @@ func _strike(world: Overworld, pack: EnemyGroup, swings: int) -> float:
 		var stood: Vector3 = figure.global_position
 		hero.global_position = world.terrain.ground_at(stood + ahead * 1.5)
 		hero.velocity = Vector3.ZERO
-		hero.keep_chain(null, 0.0)
+		hero.keep_chain(0.0)
 		hero.face(-ahead)
 		hero.reset_physics_interpolation()
 		await _frames(2)

@@ -154,6 +154,7 @@ var _sunk: float = 0.0
 var _settling: bool = false
 var _gestures: int = 0
 var _act: int = -1
+var _action: ActionModifier = null
 var _resting: StringName = &""
 
 static var _moves: AnimationLibrary = null
@@ -228,6 +229,7 @@ func wear(scene: PackedScene) -> void:
 	_skeleton = null
 	_lean = null
 	_gaze = null
+	_action = null
 	_astride = null
 	_hips = -1
 	_feet = PackedInt32Array()
@@ -248,6 +250,9 @@ func wear(scene: PackedScene) -> void:
 	_player = _animator(figure)
 	_find_feet(figure)
 	if _skeleton != null:
+		_action = ActionModifier.new()
+		_action.name = "Action"
+		_skeleton.add_child(_action)
 		_lean = LeanModifier.new()
 		_lean.name = "Lean"
 		_skeleton.add_child(_lean)
@@ -460,10 +465,26 @@ func leap() -> void:
 		_gesture(&"jump_start", false, false, LAND_RATE)
 	pass
 
-# How long a move's own one-off clip lasts at its own rate, nothing for a model without it.
-func motion_time(called: StringName) -> float:
+# Plays an action's clip, by the game's name for it (`CLIPS`), on the upper body alone and over
+# a time, the legs keeping the clip of the way the body moves (ActionModifier); returns how long
+# it lasts, nothing for a model without the clip or a skeleton, or for a body on a mount or in
+# a beast's shape.
+func play_action(called: StringName, over: float = 0.0) -> float:
 	var playing: StringName = _clip(called)
-	return _player.get_animation(playing).length if not playing.is_empty() else 0.0
+	if playing.is_empty() or _action == null or steed != null or form != null:
+		return 0.0
+	var clip: Animation = _player.get_animation(playing)
+	return _action.play(clip, clip.length / over if over > 0.0 else 1.0)
+
+# Lets the upper body go back to what the whole body plays.
+func stop_action() -> void:
+	if _action != null:
+		_action.stop()
+	pass
+
+# Whether the upper body is playing an action's clip.
+func acting() -> bool:
+	return _action != null and _action.playing()
 
 # Plays a move's own one-off clip, by the game's name for it (`CLIPS`), over whatever the body
 # was doing, and returns how long it lasts: nothing for a model without it, or for a body on a

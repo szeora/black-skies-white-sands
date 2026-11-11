@@ -87,7 +87,7 @@ not in SOURCE.md.
   interface   Title ──▶ Overworld (a Battle is staged inside it, then struck; the Tower stands in it)
       |
   world       Terrain · PartyRiding · Scatter · Walker (PlayerBody, Follower) · FollowerGroup
-              motion: MotionState · MotionInput · InputBuffer · Stamina
+              motion: MotionState (legs) · ActionState (torso) · MotionInput · InputBuffer · Stamina
               damage: HitBox ──▶ HurtBox · AttackMove · HitStop
               EnemyGroup (Foe) · Npc · NpcHost · Pickup
   world/tower Tower · TowerBuilding · TowerLift · TowerStation · Resident, a building in the world
@@ -1681,8 +1681,7 @@ World (Node3D)
   leader's and the followers' scenes inherit it, so there is one machine to tune. Under its
   `Machine` (a `StateMachine`) stand the ways it moves, each a `MotionState`
   (`world/motion/motion_state.gd`, `world/motion/states/`): `Idle`, `Walk`, `Run`, `Jump`,
-  `AirJump`, `DashJump`, `Fall`, `WallKick`, `Dash`, `AirDash`, `Slide`, `Swim`, `Ride` and
-  `Attack` (a
+  `AirJump`, `DashJump`, `Fall`, `WallKick`, `Dash`, `AirDash`, `Slide`, `Swim` and `Ride` (a
   script may serve several nodes: the three jumps are `MotionJump`, the two dashes `MotionDash`,
   told apart by their exports, `cost` and `clip` among them). **`Walker.move()` is one physics tick**:
   it reads the water, hands the tick to the machine, whose state under way writes the velocity
@@ -1707,26 +1706,43 @@ World (Node3D)
   the walker's to read, set by the states as they are entered and left. Deep water takes a
   walker out of any state into `Swim` (`machine.change_state()`, forced), and getting on a mount
   takes it out of a slide or a dash.
-- **The Base Attack is a swing chosen by how the walker moves** (Roberto, November 2026: melee
-  after Elden Ring's, on Deadlock's movement). `attack` (left mouse, R1) is a press like the
-  others, taken by the tables, and leads to the `Attack` state (`MotionAttack`) with an
-  **`AttackMove`** (`world/damage/attack_move.gd`, a resource: its clip, how long it lasts, the
-  marks between which its blow can land, its damage, its box, how fast it bears the body
-  forward, and the move a press in its recovery chains into). **Each motion state names the
-  move it opens** (`MotionState.opener`, set on its node): standing or walking the chain's
-  first (`combo_1` → `combo_2` → `combo_3`), a dash the `lunge`, a run the `run_attack`, a slide
-  the `slide_attack`, everything in the air the `jump_attack`, whose box stays open until it
-  lands (`until_landing`); swimming and riding open none. A new way of moving brings its swing
-  with no edit to the Attack state, which is where this departs from the reference's if-chain
-  on the previous state. **The swing is counted on the state's own clock**, never read off the
-  clip (the clips are borrowed placeholders, fitted to the move's time): the hit box opens at
-  `active_from` and closes at `active_until`. **Until the window has closed the swing is
-  committed** and takes no press; in recovery a waiting attack chains the `follow_up` in place
-  and a waiting dash cuts it short, for its charge. After a swing ends its chain stays open
-  `chain_time` (1 s, `Walker.keep_chain()`), so the next press from a state that `keeps_chain`
-  (standing, walking, running) goes on from the next swing. The attack costs no stamina. On its
-  feet the body is borne forward at the move's `carry` and keeps for a while the speed it came
-  in with, which is what makes a lunge of an attack out of a dash.
+- **A walker has two machines, its legs and its torso** (Roberto's idea, November 2026, so that
+  things are done on the move). `Machine` holds the ways it moves (MotionState, above) and alone
+  writes its velocity; **`Actions`** (a second `StateMachine` on `world/walker.tscn`) holds what
+  it does meanwhile, each an **`ActionState`** (`world/motion/action_state.gd`,
+  `world/motion/actions/`): `Ready`, which does nothing, and `Attack`. `Walker.move()` steps the
+  action first, then the legs, every tick, so a walker swings while it walks, runs, dashes,
+  slides or falls, and the legs' state is what the swing reads. **An action never writes
+  velocity.** It reaches the legs two ways only: `Walker.pace_share`, the share of the pace asked
+  that `paced()` lets through, and `holds_legs()`: while it is true `Walker.committed()` is, and
+  every legs state answers presses through `MotionState.answer()`, which leaves them waiting in
+  the buffer. **The body shows both**: the legs' clip plays on the whole body as before, and the
+  action's clip is laid over the upper body alone by a skeleton modifier (`ActionModifier`,
+  `characters/action_modifier.gd`; `Avatar.play_action()`): every bone from the Spine up is
+  turned toward the clip's pose, eased in and out, after the animation has posed the body.
+  A new thing done on the move is a new ActionState; one that must root the walker says so with
+  `pace_share` 0 and `holds_legs()`, and needs no state among the legs.
+- **The Base Attack is a combo of three swings, and a swing of its own out of each way of
+  moving** (Roberto, November 2026: melee after Elden Ring's, on Deadlock's movement). `attack`
+  (left mouse, R1) is a press like the others; `Ready` takes it and `Attack` (`ActionAttack`)
+  chooses the swing (`take_up()`), an **`AttackMove`** (`world/damage/attack_move.gd`, a
+  resource: its clip, how long it lasts, the marks between which its blow can land, its damage,
+  its box, the share of their pace the legs keep, and how fast a walker standing steps into
+  it). Pressed afresh it is **the legs' own where they name one** (`MotionState.opener`, set on
+  the state's node: a dash the `lunge`, a run the `run_attack`, a slide the `slide_attack`,
+  everything in the air the `jump_attack`, whose box stays open until the walker lands), and
+  otherwise the combo's next (`ActionAttack.combo`: `combo_1`, `combo_2`, `combo_3`). **Every
+  swing counts as a step of the combo, a lunge or a jump attack too** (`Walker.combo_step`), so
+  a lunge is followed by the second swing and the third; the third step ends the combo. The
+  count is kept `chain_time` (1 s) after a swing and then starts over. Swimming and riding are
+  not `armed` and have no attack. **The swing is counted on the action's own clock**, never read
+  off the clip (the clips are borrowed placeholders, fitted to the move's time): the hit box
+  opens at `active_from` and closes at `active_until`. **Until the window has closed the swing
+  is committed** (`holds_legs()`: no jump, dash or slide, and the legs at the move's `pace`); in
+  recovery a waiting attack chains the combo's next swing in place, and a jump, a dash or a
+  slide the legs then take ends the swing (`MotionState.bursts()`). The attack costs no stamina.
+  A new way of moving brings its swing with no edit to the Attack action, which is where this
+  departs from the reference's if-chain on the previous state.
 - **Blows are found by a `HitBox` and answered by a `HurtBox`** (`world/damage/`, after the
   reference's pair). Every walker has a `Hit` box, shaped and set on the ground in front of it by
   the move in play. While open it looks every physics tick, after its wielder has moved, **and
@@ -3135,7 +3151,7 @@ the code and the data is the source language, and no translation ships yet. The 
 | `jump` | Space | A (Cross) | Jump; the party jumps a beat after |
 | `jump` (again) | Space | A (Cross) | In the air: kicks off a wall beside the leader, free, or else jumps once more for a charge of stamina |
 | `dash` | Shift | B (Circle) | A tap dashes for a charge of stamina (once in mid-air too); held, it runs half again as fast — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
-| `attack` | Left mouse | R1 | The Base Attack: a different swing out of standing, a run, a dash, a slide and the air; pressed again in a swing's recovery it chains the next |
+| `attack` | Left mouse | R1 | The Base Attack, made on the move: the combo's next swing, or a swing of its own out of a run, a dash, a slide and the air, each a step of the combo; pressed again in a swing's recovery it chains the next |
 | `crouch` | Ctrl | L3 | Slides, free: at a run, down a slope or a stair, or out of a dash; held, the slide goes on |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button outside a fight |
 | `cancel` | Right mouse, Backspace, Q | B (Circle) | Back out of a list or a panel outside a fight |
@@ -3694,8 +3710,8 @@ items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring
 world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
              camera_framing.gd  framing.tres (every exploration camera's framing)
              world_camera.gd  walker.gd/.tscn
-             motion/      motion_state.gd  motion_input.gd  input_buffer.gd  stamina.gd
-                          states/
+             motion/      motion_state.gd  action_state.gd  motion_input.gd  input_buffer.gd
+                          stamina.gd  states/  actions/
              damage/      hit_box.gd  hurt_box.gd  attack_move.gd  hit_stop.gd
                           library/  <the swings>.tres
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd

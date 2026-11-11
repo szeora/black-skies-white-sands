@@ -82,9 +82,12 @@ var air_dashed: bool = false
 var air_jumped: bool = false
 var wall_kicks: int = 0
 var run_left: float = 0.0
-var chain: AttackMove = null
+var combo_step: int = 0
+var pace_share: float = 1.0
+var quarry: Node3D = null
 
 @onready var machine: StateMachine = %Machine
+@onready var actions: StateMachine = %Actions
 @onready var stamina: Stamina = %Stamina
 @onready var hit_box: HitBox = %Hit
 
@@ -189,13 +192,14 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 	run_left = maxf(run_left - delta, 0.0)
 	_chain_left = maxf(_chain_left - delta, 0.0)
 	if _chain_left <= 0.0:
-		chain = null
+		combo_step = 0
 	input.want = _held_back(Walker.flat(want))
 	input.grip = grip
 	grade = grade_along(Walker.flat(velocity) if Walker.flat(velocity).length() > STIR
 			else input.want)
 	if not swimming and water.y > SWIM_FROM and _swim != null:
 		machine.change_state(_swim, true)
+	actions.physics(delta)
 	machine.physics(delta)
 	_falling = maxf(-velocity.y, 0.0)
 	move_and_slide()
@@ -246,12 +250,30 @@ func run_for(time: float) -> void:
 	run_left = maxf(run_left, time)
 	pass
 
-# Keeps the next swing of a chain of attacks open for a time: an attack pressed within it goes
-# on from that swing rather than from the first.
-func keep_chain(next: AttackMove, time: float) -> void:
-	chain = next
-	_chain_left = time if next != null else 0.0
+# Keeps the combo's count for a time: an attack pressed within it goes on from the next swing
+# rather than from the first. None forgets the count at once.
+func keep_chain(time: float) -> void:
+	_chain_left = time
+	if time <= 0.0:
+		combo_step = 0
 	pass
+
+# The state the walker's legs are in: the way it moves.
+func legs() -> MotionState:
+	return machine.current_state as MotionState
+
+# Whether what the walker is doing holds its legs, so that they take no press: a swing until
+# its blow has landed.
+func committed() -> bool:
+	var doing: ActionState = actions.current_state as ActionState if actions != null else null
+	return doing != null and doing.holds_legs()
+
+# The level way from the walker to what it is locked on, or nothing with no lock.
+func quarry_way() -> Vector3:
+	if quarry == null or not is_instance_valid(quarry):
+		return Vector3.ZERO
+	var toward: Vector3 = Walker.flat(quarry.global_position - global_position)
+	return toward.normalized() if toward.length() > 0.01 else Vector3.ZERO
 
 # Leaves the ground, by a jump, a kick or a fall: the walker is in the air until it touches
 # down again, and is no longer held to the floor it left. Being in the air is the walker's own
@@ -309,14 +331,16 @@ func stop_sliding() -> void:
 		machine.change_state(_slide.standing(), true)
 	pass
 
-# A wanted pace as the ground lets it be walked: the deeper the water the slower it wades, and a
-# steep climb or descent slows it, but never stairs, walked at full pace.
+# A wanted pace as the ground and what the walker is doing let it be walked: the deeper the
+# water the slower it wades, a steep climb or descent slows it (but never stairs, walked at full
+# pace), and a swing keeps only its share of it (`pace_share`).
 func paced(want: Vector3) -> Vector3:
+	var held: Vector3 = want * pace_share
 	if water.y > 0.0:
-		return want * lerpf(1.0, WADE_SLOW, clampf(water.y / SWIM_FROM, 0.0, 1.0))
+		return held * lerpf(1.0, WADE_SLOW, clampf(water.y / SWIM_FROM, 0.0, 1.0))
 	if absf(grade) <= CLIMB_FROM or on_stairs():
-		return want
-	return want * lerpf(1.0, CLIMB_SLOW, smoothstep(CLIMB_FROM, 0.7, grade)) \
+		return held
+	return held * lerpf(1.0, CLIMB_SLOW, smoothstep(CLIMB_FROM, 0.7, grade)) \
 			* lerpf(1.0, DESCENT_SLOW, smoothstep(CLIMB_FROM, 0.7, -grade))
 
 # How fast a walker meant to be on its feet falls this tick: not at all with the floor under it.
@@ -376,14 +400,25 @@ func start_hiss() -> void:
 	_hiss.play()
 	pass
 
-# Has the body play a move's own one-off clip as the move begins, fitted to a time when one is
-# given; none plays nothing.
-func show_clip(called: StringName, over: float = 0.0) -> void:
+# Has the body play a move's own one-off clip as the move begins; none plays nothing.
+func show_clip(called: StringName) -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
-	if shown == null or called.is_empty():
-		return
-	var length: float = shown.motion_time(called)
-	shown.play_motion(called, length / over if over > 0.0 and length > 0.0 else 1.0)
+	if shown != null and not called.is_empty():
+		shown.play_motion(called)
+	pass
+
+# Has the upper body play an action's clip over a time, the legs keeping their own.
+func show_action(called: StringName, over: float) -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null and not called.is_empty():
+		shown.play_action(called, over)
+	pass
+
+# Lets the upper body go back to what the whole body plays.
+func stop_action() -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.stop_action()
 	pass
 
 # Has the body spring into its jump.
@@ -458,6 +493,7 @@ func _ready() -> void:
 	floor_constant_speed = true
 	add_to_group(GROUP)
 	machine.setup(self)
+	actions.setup(self)
 	_slide = machine.find(&"Slide") as MotionSlide
 	_swim = machine.find(&"Swim") as MotionState
 	pass
@@ -553,7 +589,7 @@ func _command(action: StringName) -> bool:
 	if before == null:
 		return false
 	input.buffer.record(action)
-	machine.change_state(before.react(), true)
+	machine.change_state(before.answer(), true)
 	input.buffer.clear(action)
 	return machine.current_state != before
 

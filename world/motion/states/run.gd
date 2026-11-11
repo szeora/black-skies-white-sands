@@ -22,7 +22,7 @@ func shown() -> Avatar.Motion:
 # Runs where it is asked for as long as it is asked to run, until it is pressed into a move or
 # loses the ground.
 func physics(delta: float) -> State:
-	var asked: State = react()
+	var asked: State = answer()
 	if asked != null:
 		return asked
 	if is_falling():

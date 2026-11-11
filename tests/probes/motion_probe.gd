@@ -62,32 +62,35 @@ func _ready() -> void:
 # swung.
 func _process(_delta: float) -> void:
 	_slowed = _slowed or Engine.time_scale < 1.0
-	_mate_swung = _mate_swung or (_mate != null and _mate.machine != null
-			and _mate.machine.current_state is MotionAttack)
+	_mate_swung = _mate_swung or (_mate != null and _mate.actions != null
+			and _mate.actions.current_state is ActionAttack)
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# The Base Attack out of a standstill is the chain's first swing, free: its box opens only at
-# its mark, strikes what stands in reach once however many ticks it is open, holds time a
-# moment, and strikes nothing out of reach.
+# The Base Attack out of a standstill is the combo's first swing, free, made by the walker's
+# other machine while its legs stand: its box opens only at its mark, strikes what stands in
+# reach once however many ticks it is open, holds time a moment, and strikes nothing out of
+# reach.
 func _check_attack() -> void:
 	await _place(IN_REACH)
 	_hero.stamina.fill()
 	_hits = 0
 	_slowed = false
 	await _tap(MotionInput.ATTACK)
-	var swing: MotionAttack = _hero.machine.find(&"Attack") as MotionAttack
-	var began: bool = _state() == &"Attack" and swing.move.clip == &"combo_1"
+	var swing: ActionAttack = _hero.actions.find(&"Attack") as ActionAttack
+	var began: bool = _action() == &"Attack" and swing.move.clip == &"combo_1" \
+			and _state() == &"Idle"
 	var early: bool = _hero.hit_box.active
+	var acted: bool = _hero.body.acting()
 	await _frames(60)
-	print("attack: %d hit of %d damage, time held %s, back in %s" % [_hits, _blow, _slowed,
-			_state()])
-	_expect(began and not early, "an attack standing swings the chain's first, its box shut "
-			+ "until its mark")
-	_expect(_hits == 1 and _blow == swing.move.damage and _state() == &"Idle",
+	print("attack: %d hit of %d damage, time held %s, back in %s and %s" % [_hits, _blow,
+			_slowed, _state(), _action()])
+	_expect(began and not early and acted, "an attack standing swings the combo's first on the "
+			+ "upper body, the legs standing, its box shut until its mark")
+	_expect(_hits == 1 and _blow == swing.move.damage and _action() == &"Ready",
 			"and strikes what is in reach once a swing, for the swing's damage: %d hit of %d"
 			% [_hits, _blow])
 	_expect(_slowed and is_equal_approx(Engine.time_scale, 1.0) and not HitStop.holding(),
@@ -100,54 +103,70 @@ func _check_attack() -> void:
 	_expect(_hits == 0, "a swing strikes nothing out of its reach: %d hits" % _hits)
 	pass
 
-# A press waiting in a swing's recovery chains the next, three in all, each striking once; and
-# the chain stays open a moment after a swing ends, for the next press to go on from.
+# The combo is three swings: a press waiting in a swing's recovery chains the next, each
+# striking once, and the third ends it; the count is kept a moment after a swing, for the next
+# press to go on from, and then starts over. A swing out of a dash or the air is its own, and
+# counts as a step all the same.
 func _check_chain() -> void:
 	await _place(IN_REACH)
 	_hits = 0
-	var swing: MotionAttack = _hero.machine.find(&"Attack") as MotionAttack
-	var seen: Array[StringName] = []
-	Input.action_press(MotionInput.ATTACK)
-	for tick: int in range(150):
-		if tick == 1 or tick == 5 or tick == 25:
-			Input.action_release(MotionInput.ATTACK)
-		if tick == 4 or tick == 24:
-			Input.action_press(MotionInput.ATTACK)
-		await _frames(1)
-		if _state() == &"Attack" and (seen.is_empty() or seen.back() != swing.move.clip):
-			seen.append(swing.move.clip)
+	var swing: ActionAttack = _hero.actions.find(&"Attack") as ActionAttack
+	var seen: Array[StringName] = await _swings([0, 4, 24, 50], 150)
 	print("chain: %s, %d hits" % [seen, _hits])
-	_expect(seen == [&"combo_1", &"combo_2", &"combo_3"] and _hits == 3 and _state() == &"Idle",
-			"presses in recovery chain three swings, one hit each: %s, %d hits" % [seen, _hits])
+	_expect(seen == [&"combo_1", &"combo_2", &"combo_3"] and _hits == 3
+			and _action() == &"Ready",
+			"presses in recovery chain the three swings, one hit each, and the third ends the "
+			+ "combo: %s, %d hits" % [seen, _hits])
 	await _frames(90)
 	await _tap(MotionInput.ATTACK)
 	await _frames(40)
 	await _tap(MotionInput.ATTACK)
-	var went_on: StringName = swing.move.clip if _state() == &"Attack" else &""
+	var went_on: StringName = swing.move.clip if _action() == &"Attack" else &""
 	await _frames(40 + roundi(swing.chain_time * 60.0))
 	await _tap(MotionInput.ATTACK)
-	var anew: StringName = swing.move.clip if _state() == &"Attack" else &""
+	var anew: StringName = swing.move.clip if _action() == &"Attack" else &""
 	await _frames(60)
 	_expect(went_on == &"combo_2" and anew == &"combo_1",
 			"a press soon after a swing goes on from the next (%s), and later starts anew (%s)"
 			% [went_on, anew])
+	await _place(HOME)
+	_hero.stamina.fill()
+	await _tap(MotionInput.DASH)
+	await _frames(3)
+	seen = await _swings([0, 10, 40], 150)
+	_expect(seen == [&"lunge", &"combo_2", &"combo_3"],
+			"a lunge counts as the combo's first step: %s" % [seen])
+	await _place(HOME)
+	await _tap(MotionInput.ATTACK)
+	await _frames(34)
+	Input.action_press(MotionInput.JUMP)
+	await _frames(8)
+	seen = await _swings([0], 50)
+	Input.action_release(MotionInput.JUMP)
+	await _land()
+	seen.append_array(await _swings([0], 60))
+	_expect(seen == [&"jump_attack", &"combo_3"],
+			"and a jump attack after one swing counts as the second: %s" % [seen])
 	pass
 
-# Until its blow's window has closed a swing is committed: a dash pressed early waits, and
-# cuts the recovery short; and whatever ends the state shuts the hit box.
+# Until its blow's window has closed a swing is committed: the legs take no press, so a dash
+# pressed early waits, and ends the swing in its recovery; and whatever ends the swing shuts
+# the hit box.
 func _check_commitment() -> void:
 	await _place(OUT_OF_REACH)
 	_hero.stamina.fill()
 	await _tap(MotionInput.ATTACK)
 	await _tap(MotionInput.DASH)
 	await _frames(3)
-	var held: bool = _state() == &"Attack" and _charges(3.0)
+	var held: bool = _action() == &"Attack" and _state() != &"Dash" and _charges(3.0)
 	var cut: bool = false
 	for tick: int in range(20):
 		await _frames(1)
 		cut = cut or _state() == &"Dash"
-	_expect(held and cut and not _hero.hit_box.active and _charges(2.0),
-			"a dash pressed in a swing's startup waits, then cuts its recovery short for a charge")
+	await _frames(2)
+	_expect(held and cut and _action() == &"Ready" and not _hero.hit_box.active
+			and _charges(2.0),
+			"a dash pressed in a swing's startup waits, then ends it in its recovery for a charge")
 	await _frames(120)
 	await _tap(MotionInput.ATTACK)
 	var waited: int = 0
@@ -155,68 +174,93 @@ func _check_commitment() -> void:
 		await _frames(1)
 		waited += 1
 	var open: bool = _hero.hit_box.active
-	_hero.machine.change_state(_hero.machine.find(&"Idle"), true)
+	_hero.actions.change_state(_hero.actions.find(&"Ready"), true)
 	await _frames(1)
-	_expect(open and not _hero.hit_box.active, "and a swing cut off while its box is open shuts it")
+	_expect(open and not _hero.hit_box.active and is_equal_approx(_hero.pace_share, 1.0),
+			"and a swing cut off while its box is open shuts it, and gives the legs their pace")
 	pass
 
-# Every way of moving opens a swing of its own: a lunge out of a dash, a running and a sliding
+# The legs go on while the torso swings, and each way of moving has a swing of its own: walking
+# on at a slowed pace through the combo, a lunge while the dash lasts, a running and a sliding
 # attack, and out of the air a jump attack whose box stays open until it lands. A rider has
 # none, and the companion never swings.
 func _check_openers() -> void:
-	var swing: MotionAttack = _hero.machine.find(&"Attack") as MotionAttack
+	var swing: ActionAttack = _hero.actions.find(&"Attack") as ActionAttack
+	await _place(HOME)
+	_hold(Vector2.UP)
+	await _frames(40)
+	var walking: float = Walker.flat(_hero.velocity).length()
+	await _tap(MotionInput.ATTACK)
+	await _frames(8)
+	var slowed: float = Walker.flat(_hero.velocity).length()
+	var stepping: bool = _action() == &"Attack" and swing.move.clip == &"combo_1" \
+			and _state() == &"Walk"
+	var legs: String = String(_hero.body._player.current_animation).to_lower()
+	await _frames(60)
+	var after: float = Walker.flat(_hero.velocity).length()
+	_hold(Vector2.ZERO)
+	print("walk and swing: %.1f m/s walking, %.1f swinging (%s), %.1f after" % [walking, slowed,
+			legs, after])
+	_expect(stepping and slowed > 0.5 and slowed < walking * 0.6
+			and (legs.contains("walk") or legs.contains("run")) and after > walking * 0.9,
+			"a walker swings as it walks, its legs keeping a share of their pace and their "
+			+ "own clip: %.1f of %.1f m/s" % [slowed, walking])
 	await _place(HOME)
 	_hero.stamina.fill()
 	await _tap(MotionInput.DASH)
 	await _frames(3)
 	var from: Vector3 = _hero.global_position
 	await _tap(MotionInput.ATTACK)
-	var lunged: bool = _state() == &"Attack" and swing.move.clip == &"lunge"
+	var lunged: bool = _action() == &"Attack" and swing.move.clip == &"lunge" \
+			and _state() == &"Dash"
 	await _frames(40)
 	var borne: float = Walker.flat(_hero.global_position - from).length()
 	_expect(lunged and borne > 3.0,
-			"out of a dash the attack is a lunge, borne on %.1f m by the dash" % borne)
+			"out of a dash the attack is a lunge, made while the dash goes on: %.1f m" % borne)
 	await _place(HOME)
 	Input.action_press(MotionInput.JUMP)
 	await _frames(10)
 	await _tap(MotionInput.ATTACK)
-	var plunging: bool = _state() == &"Attack" and swing.move.clip == &"jump_attack"
+	var plunging: bool = _action() == &"Attack" and swing.move.clip == &"jump_attack"
 	await _frames(22)
-	var aloft: bool = _hero.hit_box.active and not _hero.is_on_floor()
+	var aloft: bool = _hero.hit_box.active and _hero.airborne
 	Input.action_release(MotionInput.JUMP)
 	await _land()
 	await _frames(4)
 	_expect(plunging and aloft and not _hero.hit_box.active,
 			"out of a jump it is a jump attack, its box open until it lands and shut after")
-	await _frames(60)
+	await _frames(60 + roundi(swing.chain_time * 60.0))
 	_hero.stamina.fill()
 	_hold(Vector2.UP)
 	await _tap(MotionInput.DASH)
 	await _frames(25)
 	var ran: bool = _state() == &"Run"
 	await _tap(MotionInput.ATTACK)
-	var running: bool = _state() == &"Attack" and swing.move.clip == &"run_attack"
+	var running: bool = _action() == &"Attack" and swing.move.clip == &"run_attack"
 	await _frames(60 + roundi(swing.chain_time * 60.0))
 	_expect(ran and running, "out of a run it is a running attack")
 	await _tap(MotionInput.DASH)
 	await _frames(20)
+	await _tap(MotionInput.CROUCH)
 	Input.action_press(MotionInput.CROUCH)
 	await _frames(6)
 	var slid: bool = _hero.sliding
 	await _tap(MotionInput.ATTACK)
-	var sliding: bool = _state() == &"Attack" and swing.move.clip == &"slide_attack"
+	var sliding: bool = _action() == &"Attack" and swing.move.clip == &"slide_attack" \
+			and _hero.sliding
 	Input.action_release(MotionInput.CROUCH)
 	_hold(Vector2.ZERO)
 	await _frames(60)
-	_expect(slid and sliding, "and out of a slide a sliding attack")
+	_expect(slid and sliding, "and out of a slide a sliding attack, made as it slides on")
 	_hero.saddle(HORSE)
 	await _frames(4)
 	await _tap(MotionInput.ATTACK)
 	await _frames(2)
-	_expect(_state() == &"Ride", "a rider has no attack yet")
+	_expect(_state() == &"Ride" and _action() == &"Ready", "a rider has no attack yet")
 	_hero.saddle(null)
 	await _frames(30)
-	_expect(not _mate_swung, "and the companion never swung of itself through any of it")
+	_expect(not _mate_swung and _mate.actions != null and _mate.actions != _hero.actions,
+			"and the companion, with a machine for actions of its own, never swung through it")
 	pass
 
 # A swing begun in the air ends once it has landed, whatever the walker did on the way up (a
@@ -238,10 +282,11 @@ func _check_landings() -> void:
 		for tick: int in range(60):
 			await _frames(1)
 			changes += 1 if _state() != settled or _hero.body.motion != shown else 0
-		print("landing after %s: %s, %d changes, snap %.2f, airborne %s" % [moves, settled,
-				changes, _hero.floor_snap_length, _hero.airborne])
-		_expect(settled == &"Idle" and changes == 0 and not _hero.airborne
-				and _hero.floor_snap_length > 0.0 and not _hero.hit_box.active,
+		print("landing after %s: %s and %s, %d changes, snap %.2f, airborne %s" % [moves,
+				settled, _action(), changes, _hero.floor_snap_length, _hero.airborne])
+		_expect(settled == &"Idle" and _action() == &"Ready" and changes == 0
+				and not _hero.airborne and _hero.floor_snap_length > 0.0
+				and not _hero.hit_box.active and not _hero.body.acting(),
 				"a swing in the air after %s ends on landing and leaves the walker standing"
 				% [moves])
 	pass
@@ -564,6 +609,7 @@ func _build_yard() -> void:
 	_hero.global_position = HOME
 	_hero.reset_physics_interpolation()
 	var run: SaveData = GameState.new_run()
+	_hero.dress(run.party()[0])
 	_mate = FOLLOWER.instantiate() as Follower
 	_yard.add_child(_mate)
 	_mate.setup(run.party()[1], _hero, 1)
@@ -598,7 +644,7 @@ func _place(at: Vector3) -> void:
 	_hero.velocity = Vector3.ZERO
 	_hero.rotation.y = 0.0
 	_hero.heading = Vector3.FORWARD
-	_hero.keep_chain(null, 0.0)
+	_hero.keep_chain(0.0)
 	_hero.reset_physics_interpolation()
 	await _frames(4)
 	await _land()
@@ -643,6 +689,25 @@ func _jump_reach(from_dash: bool) -> float:
 # Whether the leader's stamina stands at so many charges, give or take what refilled meanwhile.
 func _charges(many: float) -> bool:
 	return _hero.stamina.level >= many - 0.01 and _hero.stamina.level < many + 0.25
+
+# Presses attack at each of some ticks of a run of ticks, and returns the swings made in it.
+func _swings(presses: Array[int], ticks: int) -> Array[StringName]:
+	var swing: ActionAttack = _hero.actions.find(&"Attack") as ActionAttack
+	var seen: Array[StringName] = []
+	for tick: int in range(ticks):
+		if presses.has(tick):
+			Input.action_press(MotionInput.ATTACK)
+		elif presses.has(tick - 1):
+			Input.action_release(MotionInput.ATTACK)
+		await _frames(1)
+		if _action() == &"Attack" and (seen.is_empty() or seen.back() != swing.move.clip):
+			seen.append(swing.move.clip)
+	Input.action_release(MotionInput.ATTACK)
+	return seen
+
+# The name of the action the leader's other machine is in.
+func _action() -> StringName:
+	return _hero.actions.current_state.name
 
 # The name of the state the leader's machine is in.
 func _state() -> StringName:

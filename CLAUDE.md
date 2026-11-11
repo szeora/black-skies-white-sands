@@ -92,6 +92,8 @@ fiction as display text.
   party is three. A walker's movement is its state machine (`world/walker.tscn`,
   `world/motion/states/`): a new way of moving is a new state node with its numbers as exports
   and the swing it opens, never a flag on `Walker`; presses go through `MotionState`'s tables.
+  What a walker does on the move is its other machine's (`Actions`, `world/motion/actions/`): an
+  ActionState never writes velocity, and its clip plays on the upper body alone.
   SOURCE.md still describes turns and a party of four, and stays his to rewrite.
 - **The battle and the world each run standalone** from the editor, starting a fresh journey when
   none exists; the Tower stands in the world and a fresh journey starts inside it, so running the

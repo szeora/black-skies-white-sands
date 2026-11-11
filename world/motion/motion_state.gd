@@ -8,9 +8,11 @@ extends State
 # machine without one of them simply never goes there. What a press leads to is decided in one
 # place for all of them, the tables below, never in a ladder of each state's own. A state's own
 # numbers are its exports, tuned on its node in `world/walker.tscn`; `cost` is what entering it
-# takes from the walker's stamina, `clip` the one-off clip the body plays as it begins, and
-# `opener` the swing an attack pressed during it opens with (none: no attack out of it), which a
-# state that `keeps_chain` gives up for the next swing of a chain still open.
+# takes from the walker's stamina, `clip` the one-off clip the body plays as it begins, `opener`
+# the swing an attack pressed during it is (none: the combo's next), and `armed` whether an
+# attack can be made out of it at all. These states are the walker's legs; what it does
+# meanwhile is its other machine's (ActionState), and while that holds the legs no press is
+# answered (`answer()`).
 
 # =================================================================================================
 # ELEMENTS
@@ -19,7 +21,7 @@ extends State
 @export var cost: float = 0.0
 @export var clip: StringName = &""
 @export var opener: AttackMove = null
-@export var keeps_chain: bool = false
+@export var armed: bool = true
 
 # -------------------------------------------------------------------------------------------------
 
@@ -39,7 +41,6 @@ var air_dash: MotionState = null
 var slide: MotionSlide = null
 var swim: MotionState = null
 var ride: MotionState = null
-var attack: MotionAttack = null
 
 # =================================================================================================
 # METHODS
@@ -49,6 +50,16 @@ var attack: MotionAttack = null
 # made and again every tick; null to leave them waiting.
 func react() -> State:
 	return null
+
+# What this state does with the presses waiting, unless what the walker is doing holds its
+# legs: then they wait on, and are answered the moment it lets go.
+func answer() -> State:
+	return null if walker.committed() else react()
+
+# Whether going into this state from another is a burst that ends what the upper body was
+# doing in its recovery: a jump, a dash, a kick, a slide.
+func bursts() -> bool:
+	return false
 
 # How the body is shown moving while this state lasts.
 func shown() -> Avatar.Motion:
@@ -92,7 +103,6 @@ func init() -> void:
 	slide = machine.find(&"Slide") as MotionSlide
 	swim = machine.find(&"Swim") as MotionState
 	ride = machine.find(&"Ride") as MotionState
-	attack = machine.find(&"Attack") as MotionAttack
 	pass
 
 # =================================================================================================
@@ -100,7 +110,7 @@ func init() -> void:
 # =================================================================================================
 
 # The presses a walker on its feet answers: a jump, free; a dash the way asked or faced, for
-# its charge; an attack; and a slide, free, on a fresh press of crouch (never one still held
+# its charge; and a slide, free, on a fresh press of crouch (never one still held
 # from a slide that ended), once it goes fast enough or the ground falls away under it.
 func ground_table() -> State:
 	if not walker.is_on_floor():
@@ -110,9 +120,6 @@ func ground_table() -> State:
 	if input.buffer.has(MotionInput.DASH) and _pays_for(dash):
 		input.buffer.consume(MotionInput.DASH)
 		return dash
-	var swing: State = attack_asked()
-	if swing != null:
-		return swing
 	if slide != null and input.buffer.has(MotionInput.CROUCH) and slide.can_begin():
 		input.buffer.consume(MotionInput.CROUCH)
 		slide.begin_moving()
@@ -121,7 +128,7 @@ func ground_table() -> State:
 
 # The presses a walker in the air answers, never on a mount: a jump kicks off a wall within
 # reach, free, or else jumps again in the air, once and for its charge; a dash bursts once, for
-# its charge; an attack swings. A press it cannot answer waits, and is a jump as it lands.
+# its charge. A press it cannot answer waits, and is a jump as it lands.
 func air_table() -> State:
 	if walker.riding():
 		return null
@@ -138,20 +145,7 @@ func air_table() -> State:
 	if input.buffer.has(MotionInput.DASH) and not walker.air_dashed and _pays_for(air_dash):
 		input.buffer.consume(MotionInput.DASH)
 		return air_dash
-	return attack_asked()
-
-# The attack a waiting press begins out of this state: the next swing of a chain still open,
-# for a state that keeps to it, or else the swing this state opens with; null with no press,
-# or out of a state that opens none.
-func attack_asked() -> State:
-	if attack == null or not input.buffer.has(MotionInput.ATTACK):
-		return null
-	var with: AttackMove = walker.chain if keeps_chain and walker.chain != null else opener
-	if with == null:
-		return null
-	input.buffer.consume(MotionInput.ATTACK)
-	attack.begin(with)
-	return attack
+	return null
 
 # One tick on its feet: its pace eased toward the one asked, as the ground lets it be walked.
 # Going faster than it is asked to (out of a dash, a slide, a landing at speed) it does not

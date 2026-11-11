@@ -16,7 +16,7 @@ func react() -> State:
 # Walks where it is asked at the pace asked, until it stops, runs, is pressed into a move or
 # loses the ground.
 func physics(delta: float) -> State:
-	var asked: State = react()
+	var asked: State = answer()
 	if asked != null:
 		return asked
 	if is_falling():

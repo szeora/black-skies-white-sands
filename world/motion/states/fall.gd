@@ -46,7 +46,7 @@ func enter() -> void:
 func physics(delta: float) -> State:
 	if not walker.airborne:
 		return standing()
-	var asked: State = react()
+	var asked: State = answer()
 	if asked != null:
 		return asked
 	_grace -= delta

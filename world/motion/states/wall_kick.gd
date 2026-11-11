@@ -35,6 +35,10 @@ func react() -> State:
 func shown() -> Avatar.Motion:
 	return Avatar.Motion.AIR
 
+# A kick is a burst.
+func bursts() -> bool:
+	return true
+
 # A kick is in the air.
 func aerial() -> bool:
 	return true
@@ -57,7 +61,7 @@ func enter() -> void:
 
 # Rises, steering a little, until the rise is spent and it falls.
 func physics(delta: float) -> State:
-	var asked: State = react()
+	var asked: State = answer()
 	if asked != null:
 		return asked
 	step_in_air(delta)

@@ -30,6 +30,10 @@ func react() -> State:
 func shown() -> Avatar.Motion:
 	return Avatar.Motion.AIR
 
+# A jump is a burst.
+func bursts() -> bool:
+	return true
+
 # A jump is in the air.
 func aerial() -> bool:
 	return true
@@ -56,7 +60,7 @@ func enter() -> void:
 # Rises, steering a little, until the rise is spent and it falls; letting go of the jump early
 # cuts the rise short, once.
 func physics(delta: float) -> State:
-	var asked: State = react()
+	var asked: State = answer()
 	if asked != null:
 		return asked
 	if not input.held_jump and not _cut_short and walker.velocity.y > 0.0:

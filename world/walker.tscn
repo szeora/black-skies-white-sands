@@ -14,13 +14,17 @@
 [ext_resource type="Script" path="res://world/motion/states/ride.gd" id="12_ride"]
 [ext_resource type="Script" path="res://world/motion/states/wall_kick.gd" id="13_kick"]
 [ext_resource type="Script" path="res://world/motion/stamina.gd" id="14_stamina"]
-[ext_resource type="Script" path="res://world/motion/states/attack.gd" id="15_attack"]
+[ext_resource type="Script" path="res://world/motion/actions/attack.gd" id="15_attack"]
 [ext_resource type="Script" path="res://world/damage/hit_box.gd" id="16_hit"]
 [ext_resource type="Resource" path="res://world/damage/library/combo_1.tres" id="17_combo"]
 [ext_resource type="Resource" path="res://world/damage/library/run_attack.tres" id="18_run"]
 [ext_resource type="Resource" path="res://world/damage/library/lunge.tres" id="19_lunge"]
 [ext_resource type="Resource" path="res://world/damage/library/jump_attack.tres" id="20_air"]
 [ext_resource type="Resource" path="res://world/damage/library/slide_attack.tres" id="21_slide"]
+[ext_resource type="Resource" path="res://world/damage/library/combo_2.tres" id="22_combo"]
+[ext_resource type="Resource" path="res://world/damage/library/combo_3.tres" id="23_combo"]
+[ext_resource type="Script" path="res://world/motion/actions/ready.gd" id="24_ready"]
+[ext_resource type="Script" path="res://world/damage/attack_move.gd" id="25_move"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_feet"]
 radius = 0.4
@@ -43,18 +47,13 @@ initial_state = NodePath("Idle")
 
 [node name="Idle" type="Node" parent="Machine"]
 script = ExtResource("4_idle")
-opener = ExtResource("17_combo")
-keeps_chain = true
 
 [node name="Walk" type="Node" parent="Machine"]
 script = ExtResource("5_walk")
-opener = ExtResource("17_combo")
-keeps_chain = true
 
 [node name="Run" type="Node" parent="Machine"]
 script = ExtResource("6_run")
 opener = ExtResource("18_run")
-keeps_chain = true
 
 [node name="Jump" type="Node" parent="Machine"]
 script = ExtResource("7_jump")
@@ -101,12 +100,23 @@ opener = ExtResource("21_slide")
 
 [node name="Swim" type="Node" parent="Machine"]
 script = ExtResource("11_swim")
+armed = false
 
 [node name="Ride" type="Node" parent="Machine"]
 script = ExtResource("12_ride")
+armed = false
 
-[node name="Attack" type="Node" parent="Machine"]
+[node name="Actions" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
+unique_name_in_owner = true
+script = ExtResource("3_machine")
+initial_state = NodePath("Ready")
+
+[node name="Ready" type="Node" parent="Actions"]
+script = ExtResource("24_ready")
+
+[node name="Attack" type="Node" parent="Actions"]
 script = ExtResource("15_attack")
+combo = Array[ExtResource("25_move")]([ExtResource("17_combo"), ExtResource("22_combo"), ExtResource("23_combo")])
 
 [node name="Stamina" type="Node" parent="."]
 unique_name_in_owner = true

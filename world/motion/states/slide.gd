@@ -53,11 +53,15 @@ func begin(along: Vector3, at_speed: float) -> void:
 	speed = minf(at_speed, most)
 	pass
 
-# Sliding, a walker can still jump out of it, or attack.
+# Sliding, a walker can still jump out of it.
 func react() -> State:
 	if walker.is_on_floor() and jump != null and input.buffer.consume(MotionInput.JUMP):
 		return jump
-	return attack_asked()
+	return null
+
+# A slide is a burst.
+func bursts() -> bool:
+	return true
 
 # A slide is shown as one.
 func shown() -> Avatar.Motion:
@@ -86,7 +90,7 @@ func exit() -> void:
 # the fastest a slide goes. It ends off the ground, once crouch is let go (but never before
 # `hold`), and of itself once it slows to a walk.
 func physics(delta: float) -> State:
-	var asked: State = react()
+	var asked: State = answer()
 	if asked != null:
 		return asked
 	if is_falling():
