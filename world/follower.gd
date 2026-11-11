@@ -44,16 +44,31 @@ const SHIFT_AFTER: float = 0.5
 const SHIFT_BACK: float = 2.0
 const SEAT_NEAR: float = 0.6
 const LEG_NEAR: float = 0.7
+const FIGHT_REACH: float = 12.0
+const SWING_REACH: float = 1.75
+const STAND_OFF: float = 3.5
+const RUN_FROM: float = 4.0
+const BURST_MOST: int = 3
+const BREATH: Vector2 = Vector2(1.0, 2.0)
+const DODGE_BASE: float = 0.3
+const DODGE_STEP: float = 0.05
+const DODGE_MOST: float = 0.7
+const DODGE_REST: float = 3.0
+const REACTION: float = 0.2
+
+# -------------------------------------------------------------------------------------------------
+
+signal dodged()
 
 # -------------------------------------------------------------------------------------------------
 
 @onready var body: Avatar = %Body
 
-var record: Character = null
 var called: Summon = null
 var leader: PlayerBody = null
 var place: int = 1
 var lingering: bool = false
+var fights: bool = true
 
 var _walking: bool = false
 var _stalled: float = 0.0
@@ -72,6 +87,10 @@ var _leg: int = 0
 var _echo_ticks: PackedInt64Array = PackedInt64Array()
 var _echo_actions: Array[StringName] = []
 var _echo_ways: PackedVector3Array = PackedVector3Array()
+var _burst_left: int = 0
+var _was_swinging: bool = false
+var _breath: float = 0.0
+var _dodge_rest: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -168,6 +187,33 @@ func crowd_push() -> Vector3:
 		push += offset.normalized() * (1.0 - span / room)
 	return push
 
+# A blow is coming at the companion, landing in so long. It may dash out of its way, but not
+# as a rule (Roberto, November 2026: never unkillable dodgers): only one it faces, so it saw
+# it wind up; only with a charge of Energy to pay for the dash, and not while it is held in a
+# swing or reeling; no oftener than every `DODGE_REST`; and then only by chance, better the
+# more Dexterity it has (`DODGE_BASE` and `DODGE_STEP` a point, `DODGE_MOST` at most). It
+# dashes aside a reaction's time after the wind-up begins.
+func sense_blow(from: Node3D, lands_in: float) -> void:
+	if record == null or down or lingering or committed() or _dodge_rest > 0.0 \
+			or not stamina.affords(1.0):
+		return
+	var toward: Vector3 = Walker.flat(from.global_position - global_position)
+	if toward.length() < 0.01 or heading.dot(toward.normalized()) < 0.0:
+		return
+	var chance: float = minf(DODGE_BASE + DODGE_STEP * float(record.attributes().dexterity),
+			DODGE_MOST)
+	if _rolls.randf() > chance:
+		return
+	_dodge_rest = DODGE_REST
+	var aside: Vector3 = toward.normalized().cross(Vector3.UP) \
+			* (1.0 if _rolls.randf() < 0.5 else -1.0)
+	_echo_ticks.append(Engine.get_physics_frames() + roundi(minf(REACTION, lands_in * 0.5)
+			* float(Engine.physics_ticks_per_second)))
+	_echo_actions.append(MotionInput.DASH)
+	_echo_ways.append(aside)
+	dodged.emit()
+	pass
+
 # A follower's mount answers the rein more readily than the leader's, since it has a place in
 # the trail to keep and others to keep clear of.
 func rein() -> float:
@@ -187,6 +233,12 @@ func rein() -> float:
 func _physics_process(delta: float) -> void:
 	if leader == null:
 		return
+	if down:
+		_echo_ticks.clear()
+		_echo_actions.clear()
+		_echo_ways.clear()
+		move(Vector3.ZERO, GRIP, delta)
+		return
 	_play_echoes()
 	input.held_crouch = false
 	if _paused > 0.0:
@@ -195,6 +247,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if _ride != null:
 		_keep_seat(delta)
+		return
+	_breath = maxf(_breath - delta, 0.0)
+	_dodge_rest = maxf(_dodge_rest - delta, 0.0)
+	var foe: Foe = _foe_to_fight()
+	if foe != null:
+		_linger(false)
+		_fight(foe, delta)
 		return
 	var slot: Vector3 = leader.slot_for(place)
 	if indoors:
@@ -269,15 +328,74 @@ func _echo(action: StringName, way: Vector3) -> void:
 	_echo_ways.append(way)
 	pass
 
-# Presses whatever of the leader's presses have come due, on its own stamina; a follower that
-# lingers lets them go by.
+# Presses whatever presses have come due (the leader's, a beat late, and its own dodges), on
+# its own stamina; a follower that lingers lets them go by.
 func _play_echoes() -> void:
-	while not _echo_ticks.is_empty() and _echo_ticks[0] <= Engine.get_physics_frames():
+	for index: int in range(_echo_ticks.size() - 1, -1, -1):
+		if _echo_ticks[index] > Engine.get_physics_frames():
+			continue
 		if not lingering:
-			press(_echo_actions[0], _echo_ways[0])
-		_echo_ticks.remove_at(0)
-		_echo_actions.remove_at(0)
-		_echo_ways.remove_at(0)
+			press(_echo_actions[index], _echo_ways[index])
+		_echo_ticks.remove_at(index)
+		_echo_actions.remove_at(index)
+		_echo_ways.remove_at(index)
+	pass
+
+# The foe a companion fights, if any: the one the leader is locked on, or the nearest foe of a
+# pack that has come to blows, no further than `FIGHT_REACH` from the leader, so it never runs
+# off after one. A creature that was called fights nothing yet, nor a companion told not to
+# (`fights`).
+func _foe_to_fight() -> Foe:
+	if record == null or called != null or not fights:
+		return null
+	var aimed: Foe = leader.lock.target
+	if aimed != null and is_instance_valid(aimed) and aimed.lockable():
+		return aimed
+	var found: Foe = null
+	var nearest: float = INF
+	for node: Node in get_tree().get_nodes_in_group(Foe.GROUP):
+		var foe: Foe = node as Foe
+		if foe == null or not foe.lockable() or not foe.fighting() \
+				or foe.gap_to(leader) > FIGHT_REACH:
+			continue
+		var gap: float = foe.gap_to(self)
+		if gap < nearest:
+			nearest = gap
+			found = foe
+	return found
+
+# Fights a foe by pressing what a player presses, through the same machines: it runs in to
+# arm's length round whatever is in the way, turns to the foe and swings a burst of one to three
+# of the combo, chaining them in their recoveries, then stands off a breath before the next.
+func _fight(foe: Foe, delta: float) -> void:
+	var toward: Vector3 = Walker.flat(foe.figure().global_position - global_position)
+	var gap: float = toward.length()
+	var way: Vector3 = toward.normalized() if gap > 0.01 else heading
+	var swing: ActionAttack = actions.current_state as ActionAttack
+	var want: Vector3 = Vector3.ZERO
+	if swing == null and _was_swinging:
+		_was_swinging = false
+		if _burst_left <= 0:
+			_breath = _rolls.randf_range(BREATH.x, BREATH.y)
+	if _breath > 0.0 and swing == null:
+		if gap < STAND_OFF:
+			want = -way * leader.speed
+	elif gap > SWING_REACH and swing == null:
+		want = _steer(_around(way, delta)) * leader.speed * (RUN_SCALE if gap > RUN_FROM
+				else 1.0)
+	elif not input.buffer.has(MotionInput.ATTACK):
+		if swing == null:
+			face(way)
+			if _burst_left <= 0:
+				_burst_left = _rolls.randi_range(1, BURST_MOST)
+			press(MotionInput.ATTACK)
+			_burst_left -= 1
+		elif swing.recovering() and _burst_left > 0:
+			press(MotionInput.ATTACK)
+			_burst_left -= 1
+	_was_swinging = _was_swinging or swing != null
+	running = gap > RUN_FROM and swing == null
+	move(want, GRIP, delta)
 	pass
 
 # Starts or stops lingering: the follower's one pose of its own (Character.linger()), held on a

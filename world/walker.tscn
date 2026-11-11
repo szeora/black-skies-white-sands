@@ -27,6 +27,9 @@
 [ext_resource type="Script" path="res://world/damage/attack_move.gd" id="25_move"]
 [ext_resource type="Script" path="res://world/motion/wind_streaks.gd" id="26_wind"]
 [ext_resource type="Script" path="res://world/motion/states/crouch.gd" id="27_crouch"]
+[ext_resource type="Script" path="res://world/motion/states/down.gd" id="28_down"]
+[ext_resource type="Script" path="res://world/motion/actions/stagger.gd" id="29_stagger"]
+[ext_resource type="Script" path="res://world/damage/hurt_box.gd" id="30_hurt"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_feet"]
 radius = 0.4
@@ -111,6 +114,10 @@ armed = false
 script = ExtResource("12_ride")
 armed = false
 
+[node name="Down" type="Node" parent="Machine"]
+script = ExtResource("28_down")
+armed = false
+
 [node name="Actions" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
 unique_name_in_owner = true
 script = ExtResource("3_machine")
@@ -123,6 +130,9 @@ script = ExtResource("24_ready")
 script = ExtResource("15_attack")
 combo = Array[ExtResource("25_move")]([ExtResource("17_combo"), ExtResource("22_combo"), ExtResource("23_combo")])
 
+[node name="Stagger" type="Node" parent="Actions"]
+script = ExtResource("29_stagger")
+
 [node name="Stamina" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("14_stamina")
@@ -133,3 +143,13 @@ script = ExtResource("16_hit")
 
 [node name="Wind" type="CPUParticles3D" parent="."]
 script = ExtResource("26_wind")
+
+[node name="Hurt" type="Area3D" parent="."]
+unique_name_in_owner = true
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("30_hurt")
+
+[node name="Hull" type="CollisionShape3D" parent="Hurt"]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("Shape_feet")

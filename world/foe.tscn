@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/foe.gd" id="1_foe"]
+[ext_resource type="Script" path="res://core/state_machine.gd" id="2_machine"]
+[ext_resource type="Script" path="res://world/foes/keep.gd" id="3_keep"]
+[ext_resource type="Script" path="res://world/foes/chase.gd" id="4_chase"]
+[ext_resource type="Script" path="res://world/foes/strike.gd" id="5_strike"]
+[ext_resource type="Script" path="res://world/foes/stagger.gd" id="6_stagger"]
+[ext_resource type="Script" path="res://world/damage/hit_box.gd" id="7_hit"]
+[ext_resource type="Resource" path="res://world/damage/library/foe_strike.tres" id="8_blow"]
+
+[node name="Foe" type="Node3D"]
+script = ExtResource("1_foe")
+blow = ExtResource("8_blow")
+
+[node name="Machine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
+unique_name_in_owner = true
+script = ExtResource("2_machine")
+initial_state = NodePath("Keep")
+
+[node name="Keep" type="Node" parent="Machine"]
+script = ExtResource("3_keep")
+
+[node name="Chase" type="Node" parent="Machine"]
+script = ExtResource("4_chase")
+
+[node name="Strike" type="Node" parent="Machine"]
+script = ExtResource("5_strike")
+
+[node name="Stagger" type="Node" parent="Machine"]
+script = ExtResource("6_stagger")
+
+[node name="Hit" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("7_hit")
+mask = 64

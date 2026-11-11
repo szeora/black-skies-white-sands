@@ -76,6 +76,7 @@ func touchable() -> bool:
 # Dresses the body as the Character leading the party: their model, in their colour, with
 # their charges of stamina.
 func dress(one: Character) -> void:
+	record = one
 	body.dress(one)
 	stamina.set_charges(one.vitals().guard)
 	pass
@@ -171,7 +172,7 @@ func _physics_process(delta: float) -> void:
 	var held: bool = false
 	input.held_jump = false
 	input.held_crouch = false
-	if is_frozen():
+	if is_frozen() or down:
 		input.buffer.clear()
 	else:
 		steer = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")

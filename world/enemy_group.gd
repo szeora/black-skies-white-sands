@@ -25,6 +25,8 @@ signal fallen(group: EnemyGroup)
 enum Mood { CALM, ALERT, CHASE, RETURN, DORMANT, ROUSING, FALLEN }
 
 const FIGURE: PackedScene = preload("res://characters/avatar.tscn")
+const FOE: PackedScene = preload("res://world/foe.tscn")
+const ENGAGE: float = 8.0
 const SPACING: float = 2.0
 const ROW_GAP: float = 2.0
 const TURN_RATE: float = 6.0
@@ -130,11 +132,20 @@ func settle(floor_under: Terrain) -> void:
 	pass
 
 # Says whether the party fights this pack where it stands, with blows (the action RPG), or by
-# touching it, which starts a fight of turns. Fought with blows, its foes can be struck, it
-# stops at arm's length of the party rather than touch them, and falls once they all have.
+# touching it, which starts a fight of turns. Fought with blows, its foes can be struck and
+# strike back, it stops short of the party rather than touch them, and falls once they all
+# have.
 func set_hittable(on: bool) -> void:
 	hittable = on
 	pass
+
+# Whether the pack has come to blows with the party: fought with blows (not by a touch),
+# running them down, and within `ENGAGE` of them. From then it stands where it is and each of
+# its foes leaves the wedge to fight on its own (Foe); it is a pack on the move again only once
+# it loses them or gives up.
+func fighting() -> bool:
+	return hittable and mood == Mood.CHASE and not _held and quarry != null \
+			and gap_to(quarry.global_position) <= ENGAGE
 
 # Holds the pack where it stands, or lets it go on: held, it neither wanders, notices, chases
 # nor touches the party, and its figures fall to their idling; only a pack lying in wait goes on
@@ -190,10 +201,9 @@ func _ready() -> void:
 			figure.dress(roll[index] as Character)
 			life = (roll[index] as Character).vitals().life
 		figures.append(figure)
-		var foe: Foe = Foe.new()
-		foe.name = "Foe"
+		var foe: Foe = FOE.instantiate() as Foe
 		figure.add_child(foe)
-		foe.setup(life)
+		foe.setup(life, beast.poise if beast != null else 0)
 		foe.struck.connect(_on_foe_struck)
 		foe.fell.connect(_on_foe_fell)
 		foes.append(foe)
@@ -242,9 +252,7 @@ func _physics_process(delta: float) -> void:
 			_unseen = 0.0 if seen else _unseen + delta
 			if _unseen > lost_time or gap_to(home) > leash or not quarry.touchable():
 				mood = Mood.RETURN
-			elif hittable and _touching(target):
-				_face(target, delta)
-			else:
+			elif not fighting():
 				_walk_to(target, chase_speed, delta)
 		Mood.RETURN:
 			if seen and gap_to(home) < leash * 0.5:

@@ -15,6 +15,7 @@ extends MotionState
 @export var carry: float = 0.0
 @export var jump_from: float = 0.5
 @export var run_after: float = 1.5
+@export var safe: float = 0.125
 
 # -------------------------------------------------------------------------------------------------
 
@@ -60,7 +61,8 @@ func aerial() -> bool:
 # HOOKS
 # =================================================================================================
 
-# Bursts off along the way asked, or the way faced.
+# Bursts off along the way asked, or the way faced, out of reach of blows for its first moment
+# (`safe`), so a dash timed to a blow goes through it.
 func enter() -> void:
 	_way = asked_way()
 	_left = time
@@ -70,6 +72,7 @@ func enter() -> void:
 		_carried = Walker.flat(walker.velocity) * carry
 		walker.velocity.y = 0.0
 	walker.face(_way)
+	walker.safe_for(safe)
 	walker.show_clip(clip)
 	walker.play_move_sound(&"dash")
 	pass

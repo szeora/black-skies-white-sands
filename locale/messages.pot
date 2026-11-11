@@ -37,6 +37,10 @@ msgstr ""
 msgid "%d Essence left"
 msgstr ""
 
+#: world/overworld.gd:554
+msgid "%d Experience, %d Sora"
+msgstr ""
+
 #: interface/widgets/rules_text.gd:38
 msgid "%d Power"
 msgstr ""
@@ -161,7 +165,7 @@ msgstr ""
 msgid "%s spent"
 msgstr ""
 
-#: core/save_data.gd:379
+#: core/save_data.gd:386
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
@@ -1893,11 +1897,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:296
+#: world/overworld.gd:305
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:296
+#: world/overworld.gd:305
 msgid "Going Up: %s"
 msgstr ""
 
@@ -2457,7 +2461,7 @@ msgstr ""
 msgid "Maelstrom"
 msgstr ""
 
-#: world/overworld.gd:263
+#: world/overworld.gd:272
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -2685,7 +2689,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:716
+#: world/overworld.gd:803
 msgid "Nothing happens."
 msgstr ""
 
@@ -3929,7 +3933,7 @@ msgstr ""
 msgid "Take Off %s"
 msgstr ""
 
-#: interface/world/hud.tscn:97
+#: interface/world/hud.tscn:109
 msgid "Taken"
 msgstr ""
 
@@ -3973,7 +3977,7 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:264
+#: world/overworld.gd:273
 msgid "Talk with %s"
 msgstr ""
 
@@ -4159,6 +4163,10 @@ msgstr ""
 
 #: interface/panels/rest.gd:75
 msgid "The night went unkept."
+msgstr ""
+
+#: world/overworld.gd:575
+msgid "The party falls."
 msgstr ""
 
 #: characters/web/traits/revocation/foresight.tres:15

@@ -6,7 +6,9 @@ extends Resource
 # off the clip), what it does and where, how much of their pace the legs keep until the blow has
 # landed (`pace`), and how fast a walker standing or walking steps into it (`carry`). The three
 # swings of the combo are the Attack action's; every other is the one a way of moving opens with
-# (`MotionState.opener`). Every number is a placeholder of Roberto's to set.
+# (`MotionState.opener`). A foe's blow is one too (`Foe.blow`), and reads two things a walker's
+# swing does not: how near its prey must be for it to begin (`reach`) and how long it waits
+# before another (`cooldown`). Every number is a placeholder of Roberto's to set.
 
 # =================================================================================================
 # ELEMENTS
@@ -21,3 +23,5 @@ extends Resource
 @export var pace: float = 0.25
 @export var carry: float = 0.0
 @export var until_landing: bool = false
+@export var reach: float = 2.0
+@export var cooldown: float = 2.0

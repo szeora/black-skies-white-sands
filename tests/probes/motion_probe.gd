@@ -28,6 +28,8 @@ var _blow: int = 0
 var _slowed: bool = false
 var _mate_swung: bool = false
 var _dressed_charges: bool = false
+var _fell: int = 0
+var _dodges: int = 0
 
 # =================================================================================================
 # HOOKS
@@ -55,6 +57,8 @@ func _ready() -> void:
 	await _check_commitment()
 	await _check_openers()
 	await _check_landings()
+	await _check_hurt()
+	await _check_dodge()
 	print("MOTION done fails=%d" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
 	pass
@@ -290,6 +294,118 @@ func _check_landings() -> void:
 				and not _hero.hit_box.active and not _hero.body.acting(),
 				"a swing in the air after %s ends on landing and leaves the walker standing"
 				% [moves])
+	pass
+
+# A blow that finds a walker's hurt box takes its damage from the Character's Life, sets the
+# walker reeling away from it and cuts its swing short; for a moment after, and in the first
+# moment of a dash, no blow lands; out of Life it falls, takes no press and no blow, and gets
+# up again when it is raised.
+func _check_hurt() -> void:
+	await _place(HOME)
+	_hero.stamina.fill()
+	var sheet: Character = _hero.record
+	sheet.life_lost = 0
+	var holder: Node3D = Node3D.new()
+	_yard.add_child(holder)
+	holder.global_position = _hero.global_position + Vector3(0.0, 0.0, 1.0)
+	var blow: HitBox = HitBox.new()
+	blow.mask = PhysicsLayers.PARTY_HURT
+	holder.add_child(blow)
+	await _tap(MotionInput.ATTACK)
+	blow.open(4, Vector3(2.0, 2.0, 2.0), holder)
+	await _frames(3)
+	var reeling: bool = _action() == &"Stagger" and not _hero.hit_box.active
+	var knocked: float = _hero.velocity.z
+	blow.close()
+	blow.open(4, Vector3(2.0, 2.0, 2.0), holder)
+	await _frames(3)
+	blow.close()
+	print("hurt: %d Life lost, action %s, knocked %.1f m/s" % [sheet.life_lost, _action(),
+			knocked])
+	_expect(sheet.life_lost == 4 and reeling and knocked < -1.0,
+			"a blow takes its damage from the walker's Life once, cuts its swing short and "
+			+ "sets it reeling away: %d lost" % sheet.life_lost)
+	await _frames(40)
+	_expect(_action() == &"Ready" and _state() == &"Idle", "and the reeling ends")
+	blow.damage = 4
+	await _tap(MotionInput.DASH)
+	_hero.take_blow(blow)
+	var through: bool = sheet.life_lost == 4
+	await _frames(40)
+	_hero.take_blow(blow)
+	_expect(through and sheet.life_lost == 8,
+			"no blow lands in the first moment of a dash, and one does after it")
+	await _frames(40)
+	blow.damage = 9999
+	_fell = 0
+	_hero.fell.connect(func(_one: Walker) -> void:
+			_fell += 1)
+	_hero.take_blow(blow)
+	await _frames(4)
+	var lying: bool = _hero.down and _state() == &"Down" and not _hero.hurt_box.active
+	await _tap(MotionInput.DASH)
+	await _tap(MotionInput.JUMP)
+	_hero.take_blow(blow)
+	_expect(lying and _fell == 1 and _state() == &"Down"
+			and sheet.pool_left(Vitals.Pool.LIFE) == 0,
+			"out of Life the walker falls once, and lying takes no press and no blow")
+	_hero.rise()
+	await _frames(40)
+	_expect(not _hero.down and _state() == &"Idle" and _hero.hurt_box.active
+			and sheet.pool_left(Vitals.Pool.LIFE) == 1,
+			"raised, it stands again with a little Life")
+	sheet.life_lost = 0
+	holder.queue_free()
+	pass
+
+# A companion may dash out of a blow it is told is coming, but not as a rule: only by chance,
+# only one it faces, only with a charge of Energy, and not again for a while.
+func _check_dodge() -> void:
+	await _place(HOME)
+	_mate.rejoin()
+	await _frames(20)
+	var threat: Node3D = Node3D.new()
+	_yard.add_child(threat)
+	threat.global_position = _mate.global_position + _mate.heading * 2.0
+	_dodges = 0
+	_mate.dodged.connect(func() -> void:
+			_dodges += 1)
+	for attempt: int in range(80):
+		_mate._dodge_rest = 0.0
+		_mate.stamina.fill()
+		_mate.sense_blow(threat, 0.5)
+	var seen: int = _dodges
+	_mate._dodge_rest = 0.0
+	_mate.stamina.fill()
+	threat.global_position = _mate.global_position - _mate.heading * 2.0
+	for attempt: int in range(40):
+		_mate._dodge_rest = 0.0
+		_mate.sense_blow(threat, 0.5)
+	var behind: int = _dodges - seen
+	threat.global_position = _mate.global_position + _mate.heading * 2.0
+	_mate.stamina.level = 0.0
+	for attempt: int in range(40):
+		_mate._dodge_rest = 0.0
+		_mate.sense_blow(threat, 0.5)
+	var spent: int = _dodges - seen - behind
+	_mate.stamina.fill()
+	_mate._dodge_rest = Follower.DODGE_REST
+	for attempt: int in range(40):
+		_mate.sense_blow(threat, 0.5)
+	var resting: int = _dodges - seen - behind - spent
+	print("dodge: %d of 80 seen coming, %d from behind, %d without Energy, %d too soon" % [
+			seen, behind, spent, resting])
+	_expect(seen > 12 and seen < 68,
+			"a companion dodges a blow it sees coming only some of the time: %d of 80" % seen)
+	_expect(behind == 0 and spent == 0 and resting == 0,
+			"and never one from behind, without a charge of Energy, or too soon after the last")
+	var dashed: bool = false
+	for tick: int in range(40):
+		await _frames(1)
+		dashed = dashed or _mate.dashing()
+	_expect(dashed and _mate.stamina.level < float(_mate.stamina.charges),
+			"a dodge is a dash aside, paid for with a charge")
+	threat.queue_free()
 	pass
 
 # Three charges, each paying for one dash; a fourth dash is refused; a charge comes back in its

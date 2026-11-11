@@ -19,6 +19,7 @@ const FOOT_SIZE: float = 3.0
 const FOOT_LIFT: float = 0.5
 const FLOOR_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.GROUND
 const GROUP: StringName = &"walkers"
+const HURT_SAFE: float = 0.5
 const WADE_SLOW: float = 0.55
 const WADE_HEARD: float = 0.08
 const SWIM_FROM: float = 1.45
@@ -56,6 +57,9 @@ const MOUNT_SURGE: float = 12.0
 const MOUNT_REIN: float = 16.0
 const MOUNT_TURN: float = 4.0
 
+signal hurt(walker: Walker, hit: HitBox)
+signal fell(walker: Walker)
+
 # -------------------------------------------------------------------------------------------------
 
 @export var ground: StringName = &"sand"
@@ -77,6 +81,9 @@ var shape_kept: Shape = null
 var indoors: bool = false
 var travel_mode: bool = false
 
+var record: Character = null
+var down: bool = false
+var blow_from: Vector3 = Vector3.ZERO
 var input: MotionInput = MotionInput.new()
 var air_dashed: bool = false
 var air_jumped: bool = false
@@ -91,12 +98,14 @@ var quarry: Node3D = null
 @onready var actions: StateMachine = %Actions
 @onready var stamina: Stamina = %Stamina
 @onready var hit_box: HitBox = %Hit
+@onready var hurt_box: HurtBox = %Hurt
 
 var _tread: float = 0.0
 var _treads: int = 0
 var _foot: AudioStreamPlayer3D = null
 var _falling: float = 0.0
 var _chain_left: float = 0.0
+var _safe_left: float = 0.0
 var _slide: MotionSlide = null
 var _swim: MotionState = null
 var _moves: AudioStreamPlayer3D = null
@@ -193,6 +202,7 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 	if not input.held_crouch:
 		slide_spent = false
 	run_left = maxf(run_left - delta, 0.0)
+	_safe_left = maxf(_safe_left - delta, 0.0)
 	_chain_left = maxf(_chain_left - delta, 0.0)
 	if _chain_left <= 0.0:
 		combo_step = 0
@@ -200,7 +210,7 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 	input.grip = grip
 	grade = grade_along(Walker.flat(velocity) if Walker.flat(velocity).length() > STIR
 			else input.want)
-	if not swimming and water.y > SWIM_FROM and _swim != null:
+	if not swimming and not down and water.y > SWIM_FROM and _swim != null:
 		machine.change_state(_swim, true)
 	actions.physics(delta)
 	machine.physics(delta)
@@ -259,6 +269,48 @@ func keep_chain(time: float) -> void:
 	_chain_left = time
 	if time <= 0.0:
 		combo_step = 0
+	pass
+
+# Puts the walker out of reach of blows for a time: the first moment of a dash, the moment
+# after a blow has landed.
+func safe_for(time: float) -> void:
+	_safe_left = maxf(_safe_left, time)
+	pass
+
+# A blow found the walker's hurt box. One with a Character behind it loses the blow's damage in
+# Life (the Character's own, kept between fights), flashes and says so (`hurt`); with Life left
+# it reels (ActionStagger) and is out of reach of blows a moment; with none it falls
+# (MotionDown) and says so (`fell`). Nothing lands on one already down or out of reach.
+func take_blow(hit: HitBox) -> void:
+	if down or record == null or _safe_left > 0.0:
+		return
+	record.life_lost = mini(record.life_lost + hit.damage, record.vitals().life)
+	blow_from = hit.origin()
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.flash(Color.WHITE)
+	hurt.emit(self, hit)
+	if record.pool_left(Vitals.Pool.LIFE) > 0:
+		safe_for(HURT_SAFE)
+		actions.change_state(actions.find(&"Stagger"), true)
+		return
+	actions.change_state(actions.find(&"Ready"), true)
+	machine.change_state(machine.find(&"Down"), true)
+	fell.emit(self)
+	pass
+
+# Gets a fallen walker up again, with a little Life if it has none.
+func rise() -> void:
+	if not down:
+		return
+	if record != null:
+		record.life_lost = mini(record.life_lost, record.vitals().life - 1)
+	machine.change_state(legs().standing(), true)
+	pass
+
+# Is told a blow is coming at it from somewhere, landing in so long: nothing to a walker that
+# is steered by a player; a companion may answer it (Follower).
+func sense_blow(_from: Node3D, _lands_in: float) -> void:
 	pass
 
 # The state the walker's legs are in: the way it moves.
@@ -424,6 +476,18 @@ func stop_action() -> void:
 		shown.stop_action()
 	pass
 
+# Lays the body down as it falls, or stands it up again.
+func show_fall(fallen: bool) -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown == null:
+		return
+	if fallen:
+		shown.stop_action()
+		shown.topple(Foe.FALL_TIME)
+	else:
+		shown.get_up(Foe.SETTLE_TIME)
+	pass
+
 # Has the body spring into its jump.
 func show_leap() -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
@@ -497,6 +561,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	machine.setup(self)
 	actions.setup(self)
+	hurt_box.damaged.connect(take_blow)
 	_slide = machine.find(&"Slide") as MotionSlide
 	_swim = machine.find(&"Swim") as MotionState
 	pass
