@@ -11,6 +11,10 @@ extends Control
 # spent (show_spending()): they ease toward a flash colour and back, quickly — a dark red on the
 # sand, the sky's moonlight on the sky — for as long as they are marked.
 #
+# Stood in rows of so many (`per_row`), it may fill from the foot (`upward`: a column of one a
+# row is a gauge that rises), and over the world itself, where no ground of its own stands under
+# it, each shape is `outlined` in the night's ink so it reads on sand and sky alike.
+#
 # Given a room to keep to (`fit_wide`), it never asks for more: a count too long for it is drawn
 # at the next smaller size (`SIDES`), and one too long at the smallest becomes a single shape and
 # a figure, "9 / 12", with what is about to be spent after it. Whatever holds it then keeps its
@@ -37,12 +41,15 @@ const FIGURE_GAP: float = 6.0
 const SHIELD_SHOULDER: float = 0.15
 const PARTIAL_LEAST: float = 0.2
 const PARTIAL_MOST: float = 0.75
+const OUTLINE: float = 3.0
 
 # -------------------------------------------------------------------------------------------------
 
 @export var look: Look = Look.DISC
 @export var tint: Color = Color.TRANSPARENT
 @export var per_row: int = 0
+@export var upward: bool = false
+@export var outlined: bool = false
 @export var fit_wide: float = 0.0
 
 var total: int = 0
@@ -152,9 +159,13 @@ func _draw() -> void:
 	for index: int in range(total):
 		var column: int = index if per_row <= 0 else index % per_row
 		var row: int = 0 if per_row <= 0 else floori(float(index) / per_row)
+		if upward:
+			row = _rows() - 1 - row
 		var centre: Vector2 = start + Vector2(column, row) * (side + GAPS[step]) \
 				+ Vector2.ONE * side * 0.5
 		var full: bool = index < filled
+		if outlined:
+			_shape(centre, side + OUTLINE * 2.0, Color(Palette.SKY, base.a), true)
 		_shape(centre, side, flashed if full and index >= filled - spending else base, full)
 		if index == filled and partial > PARTIAL_LEAST:
 			_shape(centre, side * partial * PARTIAL_MOST, base, true)

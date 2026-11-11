@@ -32,7 +32,7 @@ const SILHOUETTE_TINT: Color = Color(Palette.STONE, 0.5)
 const ASIDE_GAP: float = 16.0
 const NAME_ROOM_UNKNOWN: float = 4096.0
 const FEEDS: Dictionary[Attributes.Kind, String] = {
-	Attributes.Kind.STRENGTH: "Life", Attributes.Kind.DEXTERITY: "Stamina",
+	Attributes.Kind.STRENGTH: "Life", Attributes.Kind.DEXTERITY: "Energy",
 	Attributes.Kind.INTELLECT: "Power", Attributes.Kind.PSYCHE: "Essence",
 }
 

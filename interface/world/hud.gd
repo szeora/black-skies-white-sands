@@ -5,8 +5,10 @@ extends CanvasLayer
 # overlay (the Sora and the party are there, Roberto, October 2026): the prompt (the interact key
 # on its pill beside what it does, over a hairline that draws itself whenever the offer changes), a
 # line of news across the top over a rule as wide as it (Headline), and the notices of what was
-# just taken, one an article, down the left under a small word and a rule of their own, and the
-# party's vitals at the bottom right, a plate each (MemberVitals). Nothing else of it stands in a
+# just taken, one an article, down the left under a small word and a rule of their own, the
+# leader's vitals beside their body and the companions' Life down the top left. The foot of the
+# screen's middle is kept clear for what the leader will do there (abilities, magic, after
+# Deadlock's). Nothing of it stands in a
 # box: its words are outlined, and its lines are white over the dark and black over the light
 # (`Hairline.over_world`), so they read on the white sand.
 
@@ -20,8 +22,6 @@ const NOTICE_HOLD: float = 3.0
 const NOTICE_FADE: float = 0.5
 const NOTICE_IN: float = 0.25
 const NOTICE_PICTURE: float = 40.0
-const PARTY_FACE: float = 56.0
-const PARTY_LINES: float = 176.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -31,7 +31,8 @@ const PARTY_LINES: float = 176.0
 @onready var taken_head: HBoxContainer = %TakenHead
 @onready var taken_rule: Hairline = %Rule
 @onready var notices: VBoxContainer = %Notices
-@onready var party: VBoxContainer = %Party
+@onready var leader_vitals: LeaderVitals = %LeaderVitals
+@onready var companions: VBoxContainer = %Companions
 @onready var lock_mark: LockMark = %LockMark
 
 var _news: Headline = null
@@ -57,19 +58,16 @@ func prompt(text: String) -> void:
 		cue_rule.draw_in()
 	pass
 
-# Shows the party's vitals at the bottom right, the leader first: each Character's Life, Stamina
-# (off the walker they walk as), Power and Essence beside their portrait, on a plate of its own,
-# as the pause overlay shows them but smaller.
-func show_party(members: Array[Character], charges: Array[Stamina]) -> void:
-	Widgets.clear(party)
-	for index: int in range(members.size()):
-		var plate: PanelContainer = PanelContainer.new()
-		plate.theme_type_variation = &"Plate"
-		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		plate.size_flags_horizontal = Control.SIZE_SHRINK_END
-		plate.add_child(MemberVitals.of(members[index],
-				charges[index] if index < charges.size() else null, PARTY_FACE, PARTY_LINES))
-		party.add_child(plate)
+# Shows the party out in the world: the leader's vitals beside their body (LeaderVitals: Life,
+# and their charges of Energy off the walker they walk as, of Power and of Essence), and of
+# each companion only who they are and their Life, down the top left (CompanionLife).
+func show_party(members: Array[Character], charges: Array[Stamina], body: Node3D) -> void:
+	Widgets.clear(companions)
+	if members.is_empty():
+		return
+	leader_vitals.watch(members[0], charges[0] if not charges.is_empty() else null, body)
+	for index: int in range(1, members.size()):
+		companions.add_child(CompanionLife.of(members[index]))
 	pass
 
 # Marks what the leader is locked on, a point in the world, or takes the mark away with none.
@@ -79,9 +77,10 @@ func mark_target(point: Node3D) -> void:
 
 # Reads the party's vitals again, after whatever may have changed them (an item, a rest).
 func refresh_party() -> void:
-	for plate: Node in party.get_children():
-		if plate.get_child_count() > 0 and plate.get_child(0) is MemberVitals:
-			(plate.get_child(0) as MemberVitals).refresh()
+	leader_vitals.refresh()
+	for row: Node in companions.get_children():
+		if row is CompanionLife:
+			(row as CompanionLife).refresh()
 	pass
 
 # What the prompt says, or empty when it is hidden.
@@ -158,7 +157,8 @@ func _ready() -> void:
 func _on_pause_shown(open: bool) -> void:
 	cue.visible = not open and not _cue_text.is_empty()
 	_news.visible = not open
-	party.visible = not open
+	leader_vitals.visible = not open
+	companions.visible = not open
 	if not open:
 		refresh_party()
 	if open:

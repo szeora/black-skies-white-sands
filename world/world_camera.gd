@@ -31,7 +31,7 @@ const TURN_EASE: float = 12.0
 const TILT_LEAST: float = -25.0
 const TILT_MOST: float = 60.0
 const HIGH_REACH: float = 1.25
-const MOUNTED_REACH: float = 1.2
+const MOUNTED_REACH: float = 1.75
 const ARM_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.GROUND
 const ARM_RADIUS: float = 0.2
 const ARM_LEAST: float = 0.05
@@ -56,6 +56,7 @@ var bearing: float = FRAMING.bearing
 var distance: float = FRAMING.distance
 var lift: float = FRAMING.lift
 var pivot: float = FRAMING.pivot
+var aside: float = FRAMING.aside
 
 var target: Node3D = null
 var focus: Vector3 = Vector3.ZERO
@@ -304,15 +305,23 @@ func _place() -> void:
 	var arm: Vector3 = _arm_vector()
 	var share: float = clampf(_arm / maxf(arm.length(), 0.001), 0.0, 1.0)
 	global_position = focus + arm * share
-	var looked_at: Vector3 = focus + Vector3.UP * (lift - pivot) * share
+	var looked_at: Vector3 = focus + (Vector3.UP * (lift - pivot) + _right() * aside) * share
 	if global_position.distance_to(looked_at) > 0.01:
 		look_at(looked_at, Vector3.UP)
 	pass
 
 # The whole arm, from the leader's head to where the camera stands with nothing in its way: up
-# to the height the framing looks from, and out along the current angle and bearing.
+# to the height the framing looks from, aside over their shoulder, and out along the current
+# angle and bearing. The camera looks along the arm's way from there and not at the leader
+# (`_place()` moves what it looks at aside as far), so they stand to the left of the middle with
+# the world ahead open beside them, the way Deadlock frames its hero; and since the shift is
+# part of the arm, the sweep that stops the arm at a wall covers it.
 func _arm_vector() -> Vector3:
-	return Vector3.UP * (lift - pivot) + _arm_way() * _reach()
+	return Vector3.UP * (lift - pivot) + _right() * aside + _arm_way() * _reach()
+
+# The camera's right on the level at the current bearing.
+func _right() -> Vector3:
+	return Vector3(cos(yaw()), 0.0, -sin(yaw()))
 
 # The way out from the focus the arm runs, at the current angle and bearing.
 func _arm_way() -> Vector3:

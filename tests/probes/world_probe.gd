@@ -93,9 +93,10 @@ func _ready() -> void:
 	await _check_models(world, hero)
 	var seen: Vector2 = camera.unproject_position(hero.global_position + Vector3.UP)
 	var screen: Vector2 = get_viewport().get_visible_rect().size
-	_expect(absf(seen.x - screen.x * 0.5) < 160.0 and seen.y > screen.y * 0.55
+	_expect(seen.x > screen.x * 0.3 and seen.x < screen.x * 0.48 and seen.y > screen.y * 0.5
 			and seen.y < screen.y * 0.85,
-			"the eye keeps the leader in the middle and low, the world ahead of them: %s" % seen)
+			"the eye looks over the leader's shoulder: they stand left of the middle and low, "
+			+ "the world ahead open beside them: %s" % seen)
 	var bearing: float = rad_to_deg(atan2(-camera.global_basis.z.x, -camera.global_basis.z.z))
 	_expect(absf(angle_difference(deg_to_rad(bearing), deg_to_rad(camera.bearing + 180.0))) < 0.01,
 			"the eye looks along its bearing: %.1f" % bearing)
@@ -983,26 +984,40 @@ func _check_moves(world: Overworld) -> void:
 	_expect(voice != null and voice.stream == AudioManager.get_sound(&"land"),
 			"the landing is heard, not a footfall")
 	await _check_dash(hero)
-	var plates: Array[Node] = world.hud.party.get_children()
-	var shown: MemberVitals = plates[0].get_child(0) as MemberVitals if not plates.is_empty() \
-			else null
 	var run: SaveData = GameState.save_data
-	_expect(plates.size() == run.party().size() and shown != null
-			and shown.member == run.leader() and shown.stamina == hero.stamina
-			and world.hud.party.is_visible_in_tree(),
-			"the HUD shows the party's vitals out in the world, the leader's first: %d plates"
-			% plates.size())
+	var beside: LeaderVitals = world.hud.leader_vitals
+	var rows: Array[Node] = world.hud.companions.get_children()
+	var seen_at: Vector2 = world.camera.unproject_position(hero.global_position + Vector3.UP)
+	var bar_at: Vector2 = beside.life.get_global_rect().get_center()
+	print("hud: the leader shows at %s, their Life bar at %s; %d companions" % [seen_at,
+			bar_at, rows.size()])
+	_expect(beside.member == run.leader() and beside.stamina == hero.stamina
+			and beside.is_visible_in_tree() and bar_at.x < seen_at.x
+			and seen_at.x - bar_at.x < 260.0 and absf(bar_at.y - seen_at.y) < 160.0
+			and beside.life.fill_mode == ProgressBar.FILL_BOTTOM_TO_TOP,
+			"the leader's Life stands upright just left of their body on the screen: %.0f px "
+			% (seen_at.x - bar_at.x) + "off")
 	_expect(hero.stamina.charges == run.leader().vitals().guard
 			and trail[0].stamina.charges == trail[0].record.vitals().guard,
-			"everyone has as many charges of stamina as their Guard was: the leader %d"
+			"everyone has as many charges of Energy as their Guard was: the leader %d"
 			% hero.stamina.charges)
 	hero.stamina.fill()
 	hero.stamina.spend(1.0)
-	var line: PoolLine = shown._lines[Vitals.Pool.GUARD] if shown != null else null
-	_expect(line != null and line.whole == hero.stamina.charges
-			and line.left == hero.stamina.charges - 1,
-			"and their Stamina is read off their walker, in Guard's shields: %d of %d" % [
-			line.left if line != null else -1, hero.stamina.charges])
+	var energy: Pips = beside.columns[Vitals.Pool.GUARD]
+	_expect(energy.total == hero.stamina.charges and energy.filled == hero.stamina.charges - 1
+			and beside.columns[Vitals.Pool.POWER].total == run.leader().vitals().power
+			and beside.columns[Vitals.Pool.ESSENCE].total == run.leader().vitals().essence
+			and energy.get_global_rect().get_center().x < bar_at.x,
+			"and left of it stand their charges, Energy read off their walker: %d of %d" % [
+			energy.filled, energy.total])
+	var named: bool = rows.size() == run.party().size() - 1
+	for index: int in range(rows.size()):
+		var row: CompanionLife = rows[index] as CompanionLife
+		named = named and row != null and row.member == run.party()[index + 1] \
+				and row.find_children("*", "Pips", true, false).is_empty() \
+				and not row.find_children("*", "Label", true, false).is_empty()
+	_expect(named, "each companion shows only who they are and their Life: %d of them"
+			% rows.size())
 	hero.stamina.fill()
 	var top: Vector3 = Vector3(1120.0, 0.0, -888.0)
 	print("slide: from %.1f m down to %.1f m over 64 m of white dunes" % [
@@ -1226,7 +1241,7 @@ func _check_ways(world: Overworld) -> void:
 			and world.followers.summoned().is_empty(),
 			"a Hunter's animal walks with the party, and it is nobody in the trail")
 	_hold(Vector2.RIGHT)
-	await _frames(120)
+	await _frames(300)
 	var beside_her: float = Walker.flat(animals[0].global_position
 			- hunter.global_position).length()
 	var under: float = absf(animals[0].global_position.y - GroundRay.point_below(

@@ -25,8 +25,8 @@ enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR, MENU, LIFT, MOUNT }
 
 const PRESSES: Array[StringName] = [MotionInput.JUMP, MotionInput.DASH, MotionInput.CROUCH,
 		MotionInput.ATTACK]
-const SLOT_BACK: float = 1.75
-const SLOT_ASIDE: float = 1.75
+const SLOT_BACK: float = 1.5
+const SLOT_ASIDE: float = 3.5
 const SLOT_TAIL: float = 3.5
 
 # -------------------------------------------------------------------------------------------------

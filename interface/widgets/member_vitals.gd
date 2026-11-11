@@ -2,8 +2,8 @@ class_name MemberVitals
 extends HBoxContainer
 
 # One of the party as their vitals read: their name, then a line each (PoolLine) for Life, for
-# Stamina, for Power and for Essence, beside their portrait. It stands on the pause overlay and,
-# smaller, on the world's HUD, so the party is read the same in both. Stamina took Guard's place
+# Energy, for Power and for Essence, beside their portrait. It stands on the pause overlay.
+# Energy is the player's word for the walker's stamina, and took Guard's place
 # (Roberto, November 2026): it is drawn in Guard's shields, as many as the Character has charges
 # (what their Guard was: 1 and their Dexterity), and where the Character walks the world it
 # follows their walker's own Stamina as it is spent and refills, the charge refilling shown
@@ -17,7 +17,7 @@ const FACE: float = 72.0
 const LINES_WIDE: float = 212.0
 const GAP: int = 12
 const LINE_GAP: int = 3
-const STAMINA: String = "Stamina"
+const ENERGY: String = "Energy"
 const POOLS: Array[Vitals.Pool] = [Vitals.Pool.LIFE, Vitals.Pool.GUARD, Vitals.Pool.POWER,
 		Vitals.Pool.ESSENCE]
 
@@ -53,7 +53,7 @@ static func of(one: Character, charges: Stamina = null, face_side: float = FACE,
 	for pool: Vitals.Pool in POOLS:
 		var line: PoolLine = PoolLine.of(pool)
 		if pool == Vitals.Pool.GUARD:
-			line.name = STAMINA
+			line.name = ENERGY
 		lines.add_child(line)
 		made._lines[pool] = line
 	made.add_child(lines)

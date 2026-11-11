@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://interface/world/hud.gd" id="1_trail"]
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
 [ext_resource type="Script" path="res://interface/world/lock_mark.gd" id="5_mark"]
+[ext_resource type="Script" path="res://interface/world/leader_vitals.gd" id="6_leader"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1_trail")
@@ -53,23 +54,21 @@ mouse_filter = 2
 script = ExtResource("3_line")
 over_world = true
 
-[node name="Party" type="VBoxContainer" parent="Root"]
+[node name="LeaderVitals" type="HBoxContainer" parent="Root"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -328.0
-offset_top = -360.0
-offset_right = -48.0
-offset_bottom = -48.0
-grow_horizontal = 0
-grow_vertical = 0
+layout_mode = 0
 mouse_filter = 2
-theme_override_constants/separation = 8
-alignment = 2
+script = ExtResource("6_leader")
+
+[node name="Companions" type="VBoxContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 48.0
+offset_top = 48.0
+offset_right = 320.0
+offset_bottom = 240.0
+mouse_filter = 2
+theme_override_constants/separation = 12
 
 [node name="Taken" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true

@@ -20,3 +20,4 @@ extends Resource
 @export var fov: float = 26.0
 @export var lift: float = 1.0
 @export var pivot: float = 1.6
+@export var aside: float = 0.0
