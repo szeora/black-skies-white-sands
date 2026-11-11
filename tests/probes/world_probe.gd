@@ -93,10 +93,9 @@ func _ready() -> void:
 	await _check_models(world, hero)
 	var seen: Vector2 = camera.unproject_position(hero.global_position + Vector3.UP)
 	var screen: Vector2 = get_viewport().get_visible_rect().size
-	_expect(seen.x > screen.x * 0.3 and seen.x < screen.x * 0.48 and seen.y > screen.y * 0.5
+	_expect(absf(seen.x - screen.x * 0.5) < 160.0 and seen.y > screen.y * 0.5
 			and seen.y < screen.y * 0.85,
-			"the eye looks over the leader's shoulder: they stand left of the middle and low, "
-			+ "the world ahead open beside them: %s" % seen)
+			"the eye keeps the leader in the middle and low, the world ahead of them: %s" % seen)
 	var bearing: float = rad_to_deg(atan2(-camera.global_basis.z.x, -camera.global_basis.z.z))
 	_expect(absf(angle_difference(deg_to_rad(bearing), deg_to_rad(camera.bearing + 180.0))) < 0.01,
 			"the eye looks along its bearing: %.1f" % bearing)
@@ -1114,6 +1113,35 @@ func _check_moves(world: Overworld) -> void:
 				and row.get_global_rect().position.y > first.get_global_rect().position.y
 	_expect(plain, "each companion's row, under it and smaller, shows only who they are and "
 			+ "their Life: %d of them" % (rows.size() - 1))
+	var counter: SoraCounter = world.hud.sora
+	var held: int = run.inventory.currency
+	run.inventory.earn(28)
+	await _frames(6)
+	var preview: String = counter.change.text
+	var early: int = counter.reading()
+	await _frames(40)
+	var midway: int = counter.reading()
+	var running: String = counter.change.text
+	await _frames(80)
+	print("sora: %d held, '%s' shown over %d, then %d with '%s' left, then %d" % [held, preview,
+			early, midway, running, counter.reading()])
+	_expect(counter.is_visible_in_tree() and preview == "+28" and early == held
+			and counter.get_global_rect().get_center().x
+			> get_viewport().get_visible_rect().size.x * 0.8,
+			"Sora gained shows over the counter at the bottom right before it is counted: %s"
+			% preview)
+	_expect(midway > held and midway < held + 28 and running.begins_with("+")
+			and running != preview and counter.reading() == held + 28
+			and counter.change.text.is_empty() and not counter.counting(),
+			"then runs down as the figure under it runs up to what the party has: %d" % midway)
+	run.inventory.currency -= 12
+	await _frames(6)
+	var spent: String = counter.change.text
+	await _frames(120)
+	_expect(spent == "-12" and counter.reading() == held + 16,
+			"and Sora spent shows and counts down the same way: %s" % spent)
+	run.inventory.currency = held
+	await _frames(120)
 	hero.stamina.fill()
 	var top: Vector3 = Vector3(1120.0, 0.0, -888.0)
 	print("slide: from %.1f m down to %.1f m over 64 m of white dunes" % [

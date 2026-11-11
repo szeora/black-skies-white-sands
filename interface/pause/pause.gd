@@ -34,10 +34,6 @@ const HOME_PAGE: StringName = &"system"
 const MAP_PAGE: StringName = &"map"
 const TOAST_TIME: float = 2.0
 const CHOICE_SIZE: Vector2 = Vector2(320.0, 56.0)
-const MEMBER_FACE: float = 72.0
-const MEMBER_LINES: float = 212.0
-const MEMBER_GAP: int = 12
-const COIN_SIDE: float = 18.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -522,56 +518,18 @@ func _quick_load() -> void:
 	pass
 
 
-# Builds the overlay's right side, which stands in the middle of its height: "Party" where a
-# hairline sets out and the party's level where it ends, the row as wide as what stands under
-# it, then every marcher with their four pools, and the Sora the party carries.
+# Builds what the overlay shows at its bottom right: the Sora the party carries (SoraCounter),
+# where the world's HUD shows it. The party's vitals are no longer here: they are on the HUD
+# (Roberto, November 2026).
 func _build_summary() -> void:
 	Widgets.clear(summary)
 	var run: SaveData = GameState.save_data
 	if run == null:
 		return
-	var head: HBoxContainer = HBoxContainer.new()
-	head.custom_minimum_size = Vector2(MEMBER_LINES + float(MEMBER_GAP) + MEMBER_FACE, 0.0)
-	head.size_flags_horizontal = Control.SIZE_SHRINK_END
-	head.add_theme_constant_override(&"separation", MEMBER_GAP)
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(_summary_word(tr("Party")))
-	var rule: Hairline = Hairline.new()
-	rule.start = Hairline.End.STAR
-	rule.finish = Hairline.End.TICK
-	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(rule)
-	head.add_child(_summary_word(tr("Level %d") % run.party_level()))
-	summary.add_child(head)
-	rule.draw_in()
-	for one: Character in run.party():
-		summary.add_child(_member(one))
-	var purse: HBoxContainer = HBoxContainer.new()
+	var purse: SoraCounter = SoraCounter.of(run)
 	purse.name = "Purse"
-	purse.alignment = BoxContainer.ALIGNMENT_END
-	purse.add_theme_constant_override(&"separation", MEMBER_GAP)
-	purse.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	purse.add_child(Badge.of(Palette.SORA, COIN_SIDE))
-	var held: Label = Widgets.text_in(tr("%d Sora") % run.inventory.currency, &"Strong")
-	held.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	purse.add_child(held)
 	summary.add_child(purse)
 	pass
-
-# One small word of the overlay's summary, in capitals, already in the player's language.
-func _summary_word(text: String) -> Label:
-	var word: Label = Widgets.text_in(text, &"Kicker")
-	word.uppercase = true
-	word.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	return word
-
-# One marcher on the overlay, as the world's HUD reads them (MemberVitals), their Stamina off
-# the walker they walk as where the party is out walking.
-func _member(one: Character) -> MemberVitals:
-	var area: ExplorationArea = get_tree().current_scene as ExplorationArea
-	return MemberVitals.of(one, area.stamina_of(one) if area != null else null, MEMBER_FACE,
-			MEMBER_LINES)
 
 # Shows one whole page under its name, refreshes it from the run and gives it focus.
 func _show_tab(key: StringName) -> void:

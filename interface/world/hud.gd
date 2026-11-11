@@ -35,6 +35,8 @@ const NOTICE_PICTURE: float = 40.0
 @onready var notices: VBoxContainer = %Notices
 @onready var party: VBoxContainer = %Party
 @onready var party_shade: TextureRect = %PartyShade
+@onready var sora: SoraCounter = %Sora
+@onready var sora_shade: TextureRect = %SoraShade
 @onready var lock_mark: LockMark = %LockMark
 
 var _news: Headline = null
@@ -76,6 +78,12 @@ func refresh_party() -> void:
 	for row: Node in party.get_children():
 		if row is PartyRow:
 			(row as PartyRow).refresh()
+	pass
+
+# Counts a run's Sora at the bottom right from now on (SoraCounter), where the pause overlay
+# shows it too.
+func watch_run(run: SaveData) -> void:
+	sora.watch(run)
 	pass
 
 # Marks what the leader is locked on, a point in the world, or takes the mark away with none.
@@ -159,6 +167,8 @@ func _on_pause_shown(open: bool) -> void:
 	_news.visible = not open
 	party.visible = not open
 	party_shade.visible = not open
+	sora.visible = not open
+	sora_shade.visible = not open
 	if not open:
 		refresh_party()
 	if open:

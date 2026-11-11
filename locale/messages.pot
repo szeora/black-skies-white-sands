@@ -45,10 +45,6 @@ msgstr ""
 msgid "%d Power"
 msgstr ""
 
-#: interface/pause/pause.gd:556
-msgid "%d Sora"
-msgstr ""
-
 #: interface/widgets.gd:186
 msgid "%d h %02d min played"
 msgstr ""
@@ -285,7 +281,7 @@ msgstr ""
 msgid "A battle cannot be saved or left. Finish it first."
 msgstr ""
 
-#: interface/pause/pause.gd:500
+#: interface/pause/pause.gd:496
 msgid "A battle cannot be saved."
 msgstr ""
 
@@ -2197,15 +2193,15 @@ msgstr ""
 msgid "It snaps at whoever moves against its pack."
 msgstr ""
 
-#: interface/pause/pause.gd:491
+#: interface/pause/pause.gd:487
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:490
+#: interface/pause/pause.gd:486
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:489
+#: interface/pause/pause.gd:485
 msgid "It was saved moments ago."
 msgstr ""
 
@@ -2329,7 +2325,7 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: interface/pause/pause.gd:545 interface/pause/tabs/web.gd:131
+#: interface/pause/tabs/web.gd:131
 msgid "Level %d"
 msgstr ""
 
@@ -2337,7 +2333,7 @@ msgstr ""
 msgid "Level %d    %s"
 msgstr ""
 
-#: interface/pause/pause.gd:459 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
+#: interface/pause/pause.gd:455 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
 msgid "Level %d    %s    %s"
 msgstr ""
 
@@ -2909,7 +2905,7 @@ msgstr ""
 msgid "Pale Vow"
 msgstr ""
 
-#: interface/pause/pause.gd:538 interface/pause/tabs/sheet.tscn:15
+#: interface/pause/tabs/sheet.tscn:15
 msgid "Party"
 msgstr ""
 
@@ -3209,11 +3205,11 @@ msgstr ""
 msgid "Quick Save"
 msgstr ""
 
-#: interface/pause/pause.gd:520
+#: interface/pause/pause.gd:516
 msgid "Quick loaded."
 msgstr ""
 
-#: interface/pause/pause.gd:504
+#: interface/pause/pause.gd:500
 msgid "Quick saved."
 msgstr ""
 
@@ -3221,23 +3217,23 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:476
+#: interface/pause/pause.gd:472
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:414
+#: interface/pause/pause.gd:410
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:413 interface/pause/pause.gd:476
+#: interface/pause/pause.gd:409 interface/pause/pause.gd:472
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:475
+#: interface/pause/pause.gd:471
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:475
+#: interface/pause/pause.gd:471
 msgid "Quit to the title?"
 msgstr ""
 
@@ -3933,7 +3929,7 @@ msgstr ""
 msgid "Take Off %s"
 msgstr ""
 
-#: interface/world/hud.tscn:109
+#: interface/world/hud.tscn:149
 msgid "Taken"
 msgstr ""
 
@@ -4137,7 +4133,7 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:501
+#: interface/pause/pause.gd:497
 msgid "The journey cannot be saved here."
 msgstr ""
 
@@ -4201,7 +4197,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:517
+#: interface/pause/pause.gd:513
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -4209,7 +4205,7 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:485
+#: interface/pause/pause.gd:481
 msgid "This journey has not been saved yet."
 msgstr ""
 
@@ -4821,7 +4817,7 @@ msgstr ""
 msgid "cleansed"
 msgstr ""
 
-#: interface/pause/pause.gd:387
+#: interface/pause/pause.gd:383
 msgid "closes"
 msgstr ""
 
@@ -4845,7 +4841,7 @@ msgstr ""
 msgid "gains"
 msgstr ""
 
-#: interface/battle/hud.gd:663 interface/pause/pause.gd:321 interface/pause/pause.gd:585
+#: interface/battle/hud.gd:663 interface/pause/pause.gd:317 interface/pause/pause.gd:543
 msgid "goes back"
 msgstr ""
 
@@ -4897,7 +4893,7 @@ msgstr ""
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:291
+#: interface/pause/pause.gd:287
 msgid "opens"
 msgstr ""
 

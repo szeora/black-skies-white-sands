@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://interface/world/hud.gd" id="1_trail"]
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
 [ext_resource type="Script" path="res://interface/world/lock_mark.gd" id="5_mark"]
+[ext_resource type="Script" path="res://interface/widgets/sora_counter.gd" id="7_sora"]
 
 [sub_resource type="Gradient" id="Fade_corner"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -13,6 +14,12 @@ gradient = SubResource("Fade_corner")
 fill = 1
 fill_from = Vector2(0, 0)
 fill_to = Vector2(1, 0)
+
+[sub_resource type="GradientTexture2D" id="Shade_foot"]
+gradient = SubResource("Fade_corner")
+fill = 1
+fill_from = Vector2(1, 1)
+fill_to = Vector2(0, 1)
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1_trail")
@@ -81,6 +88,39 @@ offset_right = 400.0
 offset_bottom = 320.0
 mouse_filter = 2
 theme_override_constants/separation = 14
+
+[node name="SoraShade" type="TextureRect" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -480.0
+offset_top = -260.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+texture = SubResource("Shade_foot")
+expand_mode = 1
+
+[node name="Sora" type="VBoxContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -288.0
+offset_top = -128.0
+offset_right = -48.0
+offset_bottom = -48.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("7_sora")
 
 [node name="Taken" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true

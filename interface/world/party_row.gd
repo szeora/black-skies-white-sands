@@ -13,6 +13,7 @@ extends HBoxContainer
 # ELEMENTS
 # =================================================================================================
 
+const ENERGY: String = "Energy"
 const FACE: float = 44.0
 const BAR: Vector2 = Vector2(144.0, 8.0)
 const LEADER_FACE: float = 72.0
@@ -75,7 +76,7 @@ static func of(one: Character, energy: Stamina = null) -> PartyRow:
 		for pool: Vitals.Pool in POOLS:
 			var line: Pips = Pips.new()
 			line.name = Vitals.POOLS[pool] if pool != Vitals.Pool.GUARD \
-					else MemberVitals.ENERGY
+					else ENERGY
 			line.look = LOOKS[pool]
 			line.tint = TINTS[pool]
 			line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

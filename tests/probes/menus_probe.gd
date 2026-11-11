@@ -116,46 +116,23 @@ func _check_pages() -> void:
 			and PauseMenu.choices.get_child(0).has_focus(),
 			"pause opens the overlay, the pages listed down the left and quitting under System: %s"
 			% ", ".join(listed))
-	var right: PackedStringArray = []
-	for line: Node in PauseMenu.summary.find_children("*", "Label", true, false):
-		right.append((line as Label).text)
-	var pools: PackedStringArray = []
-	var head: HBoxContainer = PauseMenu.summary.get_child(0) as HBoxContainer
-	var head_wide: float = head.get_combined_minimum_size().x
-	var under_rule: float = 0.0
-	for index: int in range(1, PauseMenu.summary.get_child_count()):
-		under_rule = maxf(under_rule, (PauseMenu.summary.get_child(index) as Control)
-				.get_combined_minimum_size().x)
-	var headed: bool = (head.get_child(0) as Label).text == "Party" \
-			and head.get_child(1) is Hairline \
-			and (head.get_child(2) as Label).text == "Level %d" % run.party_level()
-	var block: Rect2 = PauseMenu.summary.get_global_rect()
-	for line: Node in PauseMenu.summary.get_child(1).find_children("*", "PoolLine", true, false):
-		pools.append("%s %s" % [line.name, (line as PoolLine).figure()])
-	var head_of: Character = run.leader()
-	var chief_whole: Vitals = head_of.vitals()
-	_expect(not " | ".join(right).contains("Day")
-			and " | ".join(right).contains(run.leader().display_name)
-			and pools == PackedStringArray(["Life %d / %d" % [head_of.pool_left(Vitals.Pool.LIFE),
-			chief_whole.life], "Energy %d / %d" % [chief_whole.guard,
-			chief_whole.guard], "Power %d / %d" % [head_of.pool_left(Vitals.Pool.POWER),
-			chief_whole.power], "Essence %d / %d"
-			% [head_of.pool_left(Vitals.Pool.ESSENCE), chief_whole.essence]])
-			and headed and is_equal_approx(head_wide, under_rule) and under_rule > 0.0
-			and absf(block.get_center().y - get_viewport().get_visible_rect().size.y * 0.5) < 1.0,
-			"the party in the middle of the right, under its name where a hairline sets out and "
-			+ "its level where it ends, the row as wide as the marchers, each with four pools a "
-			+ "line each and what is left of the whole, and no day anywhere: %s; %s; "
-			% [" | ".join(right), ", ".join(pools)] + "head %.0f over %.0f" % [head_wide,
-			under_rule])
-	var purse: Label = PauseMenu.summary.get_node(^"Purse").get_child(1) as Label
-	_expect(world.hud.find_child("Map", true, false) == null
-			and world.hud.find_child("Purse", true, false) == null
-			and purse.text == "%d Sora" % run.inventory.currency and purse.is_visible_in_tree()
-			and PauseMenu.summary.get_child(PauseMenu.summary.get_child_count() - 1)
-			== purse.get_parent(),
-			"the Sora stands on the overlay alone, at the foot of the party, and the world's own "
-			+ "interface carries neither it nor a corner map: %s" % purse.text)
+	var purse: SoraCounter = PauseMenu.summary.get_node_or_null(^"Purse") as SoraCounter
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var on_overlay: Vector2 = purse.figure.get_global_rect().get_center() if purse != null \
+			else Vector2.ZERO
+	var on_hud: Vector2 = world.hud.sora.figure.get_global_rect().get_center()
+	_expect(purse != null and PauseMenu.summary.get_child_count() == 1
+			and PauseMenu.summary.find_children("*", "PoolLine", true, false).is_empty()
+			and PauseMenu.summary.find_children("*", "ProgressBar", true, false).is_empty(),
+			"the overlay carries no vitals: the party's are on the world's own interface")
+	_expect(purse != null and purse.reading() == run.inventory.currency
+			and purse.is_visible_in_tree() and on_overlay.x > screen.x * 0.8
+			and on_overlay.y > screen.y * 0.85 and on_overlay.distance_to(on_hud) < 24.0
+			and not world.hud.sora.is_visible_in_tree()
+			and world.hud.find_child("Map", true, false) == null,
+			"the Sora stands at the overlay's bottom right, where the world's interface keeps "
+			+ "it (hidden under the overlay), and there is no corner map: %s against %s"
+			% [on_overlay, on_hud])
 	var ticks: int = world.get_tree().get_frame()
 	var clock: float = world.sea.tide
 	await _frames(12)
