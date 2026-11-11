@@ -1747,6 +1747,13 @@ World (Node3D)
   slide the legs then take ends the swing (`MotionState.bursts()`). The attack costs no stamina.
   A new way of moving brings its swing with no edit to the Attack action, which is where this
   departs from the reference's if-chain on the previous state.
+- **Speed is shown** (Roberto, November 2026: wind in the dashes). Every walker carries
+  `WindStreaks` (`world/motion/wind_streaks.gd`, CPU particles reading its velocity): above
+  11 m/s on the level (a dash, a slide, a jump out of either) or falling fast, thin streaks are
+  left in the air just ahead of it, lying along its way, for it to rush through, in the ink of
+  a line over the world (`wind_streak.gdshader`: white over the dark, dark over the light). And
+  the world camera **opens its lens** up to 8° as its subject passes a run's pace
+  (`WorldCamera._widen_lens()`), easing back as they slow; not with `Settings.reduce_motion`.
 - **The leader locks on a foe** (`LockOn`, `world/lock_on.gd`, a node of the leader's scene;
   after Elden Ring's and the reference's `lock_on.gd`). On `lock` (Q, middle mouse, R3) it takes,
   of the foes that can be struck (`Foe.lockable()`, the group `foes`), in `REACH` (24 m), ahead

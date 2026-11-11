@@ -389,13 +389,19 @@ func _check_run() -> void:
 	_hold(Vector2.UP)
 	await _frames(40)
 	var walking: float = Walker.flat(_hero.velocity).length()
+	var wind: CPUParticles3D = _hero.get_node("Wind") as CPUParticles3D
+	var calm: bool = not wind.emitting
 	await _tap(MotionInput.DASH)
-	await _frames(40)
+	await _frames(4)
+	var blowing: bool = wind.emitting
+	await _frames(36)
 	var running: float = Walker.flat(_hero.velocity).length()
 	var shown: StringName = _state()
 	await _frames(90)
 	var after: float = Walker.flat(_hero.velocity).length()
 	_hold(Vector2.ZERO)
+	_expect(calm and blowing and not wind.emitting,
+			"the wind streaks past a walker in its dash, and not at a walk")
 	print("run: %.1f m/s walking, %.1f after a dash (%s), %.1f later" % [walking, running, shown,
 			after])
 	_expect(shown == &"Run" and running > walking * 1.4,

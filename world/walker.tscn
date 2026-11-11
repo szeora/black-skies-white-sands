@@ -25,6 +25,7 @@
 [ext_resource type="Resource" path="res://world/damage/library/combo_3.tres" id="23_combo"]
 [ext_resource type="Script" path="res://world/motion/actions/ready.gd" id="24_ready"]
 [ext_resource type="Script" path="res://world/damage/attack_move.gd" id="25_move"]
+[ext_resource type="Script" path="res://world/motion/wind_streaks.gd" id="26_wind"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_feet"]
 radius = 0.4
@@ -125,3 +126,6 @@ script = ExtResource("14_stamina")
 [node name="Hit" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("16_hit")
+
+[node name="Wind" type="CPUParticles3D" parent="."]
+script = ExtResource("26_wind")

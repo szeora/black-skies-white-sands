@@ -42,6 +42,10 @@ const WATER_CLEARANCE: float = 0.25
 const PLACED_FIRST: int = -8
 const CARRIED: float = 0.5
 const QUARRY_NEAR: float = 0.75
+const SPEED_FROM: float = 9.0
+const SPEED_FULL: float = 18.0
+const SPEED_LENS: float = 8.0
+const LENS_EASE: float = 5.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -177,6 +181,7 @@ func _process(delta: float) -> void:
 	_arm = free if free < _arm else free + (_arm - free) * exp(-ARM_EASE * delta)
 	_place()
 	_fade_subject()
+	_widen_lens(delta)
 	pass
 
 # Turns and tilts the camera with the mouse, whose pointer is hidden and held while it does, as
@@ -200,6 +205,19 @@ func _exit_tree() -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Opens the lens a little as the subject goes faster than a run (a dash, a slide, a jump out of
+# either), and eases it back as they slow, so speed is felt; not for a player who asked for
+# less motion (Settings.reduce_motion).
+func _widen_lens(delta: float) -> void:
+	var body: CharacterBody3D = target as CharacterBody3D
+	var speed: float = Walker.flat(body.velocity).length() if body != null \
+			and is_instance_valid(body) else 0.0
+	var wanted: float = FRAMING.fov
+	if not Settings.reduce_motion:
+		wanted += SPEED_LENS * smoothstep(SPEED_FROM, SPEED_FULL, speed)
+	fov = wanted + (fov - wanted) * exp(-LENS_EASE * delta)
+	pass
 
 # Turns the bearing asked for toward the point kept ahead, the short way round; whether there
 # is one. A point all but over the leader's head turns nothing.
