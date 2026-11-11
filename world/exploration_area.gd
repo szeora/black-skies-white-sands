@@ -65,7 +65,7 @@ func _muster(afield: bool = false) -> void:
 	var charges: Array[Stamina] = []
 	for one: Character in party:
 		charges.append(stamina_of(one))
-	hud.show_party(party, charges, player)
+	hud.show_party(party, charges)
 	if not player.locked.is_connected(hud.mark_target):
 		player.locked.connect(hud.mark_target)
 	pass

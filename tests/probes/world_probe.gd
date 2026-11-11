@@ -985,39 +985,36 @@ func _check_moves(world: Overworld) -> void:
 			"the landing is heard, not a footfall")
 	await _check_dash(hero)
 	var run: SaveData = GameState.save_data
-	var beside: LeaderVitals = world.hud.leader_vitals
-	var rows: Array[Node] = world.hud.companions.get_children()
-	var seen_at: Vector2 = world.camera.unproject_position(hero.global_position + Vector3.UP)
-	var bar_at: Vector2 = beside.life.get_global_rect().get_center()
-	print("hud: the leader shows at %s, their Life bar at %s; %d companions" % [seen_at,
-			bar_at, rows.size()])
-	_expect(beside.member == run.leader() and beside.stamina == hero.stamina
-			and beside.is_visible_in_tree() and bar_at.x < seen_at.x
-			and seen_at.x - bar_at.x < 260.0 and absf(bar_at.y - seen_at.y) < 160.0
-			and beside.life.fill_mode == ProgressBar.FILL_BOTTOM_TO_TOP,
-			"the leader's Life stands upright just left of their body on the screen: %.0f px "
-			% (seen_at.x - bar_at.x) + "off")
+	var rows: Array[Node] = world.hud.party.get_children()
+	var first: PartyRow = rows[0] as PartyRow if not rows.is_empty() else null
+	_expect(rows.size() == run.party().size() and first != null
+			and first.member == run.leader() and first.stamina == hero.stamina
+			and first.is_visible_in_tree() and world.hud.party_shade.is_visible_in_tree()
+			and first.get_global_rect().position.x < 80.0
+			and first.get_global_rect().position.y < 80.0,
+			"the party stands down the top left on its shade, the leader's row first: %d rows"
+			% rows.size())
 	_expect(hero.stamina.charges == run.leader().vitals().guard
 			and trail[0].stamina.charges == trail[0].record.vitals().guard,
 			"everyone has as many charges of Energy as their Guard was: the leader %d"
 			% hero.stamina.charges)
 	hero.stamina.fill()
 	hero.stamina.spend(1.0)
-	var energy: Pips = beside.columns[Vitals.Pool.GUARD]
-	_expect(energy.total == hero.stamina.charges and energy.filled == hero.stamina.charges - 1
-			and beside.columns[Vitals.Pool.POWER].total == run.leader().vitals().power
-			and beside.columns[Vitals.Pool.ESSENCE].total == run.leader().vitals().essence
-			and energy.get_global_rect().get_center().x < bar_at.x,
-			"and left of it stand their charges, Energy read off their walker: %d of %d" % [
-			energy.filled, energy.total])
-	var named: bool = rows.size() == run.party().size() - 1
-	for index: int in range(rows.size()):
-		var row: CompanionLife = rows[index] as CompanionLife
-		named = named and row != null and row.member == run.party()[index + 1] \
-				and row.find_children("*", "Pips", true, false).is_empty() \
-				and not row.find_children("*", "Label", true, false).is_empty()
-	_expect(named, "each companion shows only who they are and their Life: %d of them"
-			% rows.size())
+	var energy: Pips = first.charges[Vitals.Pool.GUARD] if first != null else null
+	_expect(energy != null and energy.total == hero.stamina.charges
+			and energy.filled == hero.stamina.charges - 1
+			and first.charges[Vitals.Pool.POWER].total == run.leader().vitals().power
+			and first.charges[Vitals.Pool.ESSENCE].total == run.leader().vitals().essence,
+			"the leader's row carries their charges, Energy read off their walker: %d of %d" % [
+			energy.filled if energy != null else -1, hero.stamina.charges])
+	var plain: bool = rows.size() > 1
+	for index: int in range(1, rows.size()):
+		var row: PartyRow = rows[index] as PartyRow
+		plain = plain and row != null and row.member == run.party()[index] \
+				and row.charges.is_empty() and row.life.size.x < first.life.size.x \
+				and row.get_global_rect().position.y > first.get_global_rect().position.y
+	_expect(plain, "each companion's row, under it and smaller, shows only who they are and "
+			+ "their Life: %d of them" % (rows.size() - 1))
 	hero.stamina.fill()
 	var top: Vector3 = Vector3(1120.0, 0.0, -888.0)
 	print("slide: from %.1f m down to %.1f m over 64 m of white dunes" % [
