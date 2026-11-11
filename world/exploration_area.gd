@@ -68,6 +68,21 @@ func _muster(afield: bool = false) -> void:
 	hud.show_party(party, charges)
 	if not player.locked.is_connected(hud.mark_target):
 		player.locked.connect(hud.mark_target)
+	var marchers: Array[Walker] = [player]
+	marchers.append_array(followers.walkers())
+	for one: Walker in marchers:
+		if not one.hurt.is_connected(_on_party_hurt):
+			one.hurt.connect(_on_party_hurt)
+			one.fell.connect(_on_party_fell)
+	pass
+
+# Someone of the party took a blow: their Life is read again on the HUD.
+func _on_party_hurt(_one: Walker, _hit: HitBox) -> void:
+	hud.refresh_party()
+	pass
+
+# Someone of the party fell; each place answers it its own way.
+func _on_party_fell(_one: Walker) -> void:
 	pass
 
 # Hosts the area's NPCs: one host that offers their talks and their services, and, unless the

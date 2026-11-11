@@ -22,6 +22,7 @@ const ARRIVAL_LIFT: float = 0.1
 const STAND_PROBE: float = 3.0
 const SIGHT_BODY: Vector4 = Vector4(4.0, 1.0, 0.25, 0.5)
 const BOARD_WAIT: float = 6.0
+const DEFEAT_STAY: float = 2.5
 const LIFT_TALKS: Array[String] = ["res://dialogue/library/lift_small_talk.tres",
 		"res://dialogue/library/lift_silence.tres"]
 const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
@@ -77,6 +78,8 @@ var _bound_for: int = -1
 var _boarding: float = 0.0
 var _site_ms: float = 0.0
 var _beacons: Node3D = null
+var _fallen: Dictionary[Character, Array] = {}
+var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # =================================================================================================
 # METHODS
@@ -183,7 +186,9 @@ func _process(delta: float) -> void:
 			_play_region_bed(false)
 	pass
 
-# Remembers where the party stands and which way its leader faces, except while a fight is staged.
+# Remembers where the party stands and which way its leader faces, except while a fight is
+# staged; and settles a fight the packs gave up with someone of the party fallen: they take
+# their scar and get up.
 func _physics_process(_delta: float) -> void:
 	if not _engaged:
 		save_data.world_position = Vector2(player.global_position.x, player.global_position.z)
@@ -191,6 +196,10 @@ func _physics_process(_delta: float) -> void:
 		var inside: bool = tower.holds(player.global_position)
 		if inside != _indoors:
 			_cross_threshold(inside)
+		if not _fallen.is_empty() and not player.down and not _fighting():
+			var tale: BattleResult = BattleResult.new()
+			save_data.wound_fallen(_fallen, tale)
+			_after_fight(tale)
 	pass
 
 # Takes the world's monitors back as it leaves, and lets go of the pause menu.
@@ -524,13 +533,91 @@ func _on_engaged(group: EnemyGroup) -> void:
 	SceneManager.swap(_host)
 	pass
 
-# Every foe of a pack fell to the party's blows (each lies a moment where it fell, `Foe.STAY`):
-# the pack is gone. It is not recorded as cleared, and gives nothing: what a fall is worth
-# belongs to the combat still to come, and it stands again when the world is next loaded.
+# Every foe of a pack fell to the party's blows: the fight is won. It is folded into the run as
+# a fight of turns was (`SaveData.apply_result()`): the experience, Sora and loot of the pack and
+# of each of its foes, the pack recorded as cleared, a scar for whoever of the party fell in
+# it, and half of what each pool lost given back; whoever lay fallen gets up; the HUD says what
+# was won.
 func _on_pack_fallen(group: EnemyGroup) -> void:
 	_groups.erase(group)
+	var tale: BattleResult = _tale(true)
+	for beast: Nightmare in group.encounter.foes:
+		tale.experience += beast.experience
+		tale.currency += beast.currency
+		for spoil: Item in beast.loot:
+			tale.loot.append(spoil.duplicate() as Item)
+	save_data.apply_result(tale, BattleRequest.against(group.encounter, group.key,
+			save_data.encounters_cleared.size()))
+	GameState.result = tale
 	group.queue_free()
+	_after_fight(tale)
+	hud.announce(tr("%d Experience, %d Sora") % [tale.experience, tale.currency])
 	pass
+
+# Someone of the party fell: the attribute their fall scars is rolled now (from the run's own
+# luck), to be taken when the fight is settled. A companion lies where they fell until then.
+# The leader falling is the fight lost: it is folded into the run as a lost fight of turns
+# was, and the party wakes at the Tower (or the journey ends, as the difficulty has it).
+func _on_party_fell(one: Walker) -> void:
+	if one.record == null or turn_based:
+		return
+	_rolls.seed = hash(String(one.record.id)) + save_data.experience \
+			+ save_data.encounters_cleared.size() * 7919
+	_fallen[one.record] = [_rolls.randi_range(0, Attributes.NAMES.size() - 1)]
+	if one != player:
+		return
+	player.freeze(PlayerBody.Hold.BATTLE)
+	var tale: BattleResult = _tale(false)
+	tale.banished = true
+	save_data.apply_result(tale, null)
+	GameState.result = tale
+	_fallen.clear()
+	hud.announce(tr("The party falls."))
+	var waking: Tween = create_tween()
+	waking.tween_interval(DEFEAT_STAY)
+	waking.tween_callback(func() -> void:
+			if tale.perished:
+				GameState.end_journey()
+				SceneManager.go_to(SceneManager.TITLE)
+			else:
+				SceneManager.go_to(SceneManager.WORLD))
+	pass
+
+# How the party stands as a fight out in the world ends, as a fight of turns reported it: what
+# everyone has left of their pools, and who fell.
+func _tale(won: bool) -> BattleResult:
+	var tale: BattleResult = BattleResult.new()
+	tale.won = won
+	for one: Character in save_data.party():
+		var kept: Vitals = one.vitals()
+		kept.life = one.pool_left(Vitals.Pool.LIFE)
+		kept.power = one.pool_left(Vitals.Pool.POWER)
+		kept.essence = one.pool_left(Vitals.Pool.ESSENCE)
+		tale.left[one] = kept
+	for one: Character in _fallen:
+		tale.fell[one] = _fallen[one]
+	return tale
+
+# After a fight is settled: nobody is owed a scar any more, whoever lay fallen gets up, the
+# party is formed again if it lost someone for good, and the HUD reads everyone anew.
+func _after_fight(tale: BattleResult) -> void:
+	_fallen.clear()
+	for one: Follower in followers.walkers():
+		one.rise()
+	if not tale.lost_forever.is_empty():
+		_muster(not _indoors)
+	for line: String in tale.scars:
+		hud.announce(line)
+	hud.refresh_party()
+	pass
+
+# Whether any pack has come to blows with the party, or is about to.
+func _fighting() -> bool:
+	for group: EnemyGroup in _groups:
+		if is_instance_valid(group) and (group.mood == EnemyGroup.Mood.CHASE
+				or group.mood == EnemyGroup.Mood.ALERT):
+			return true
+	return false
 
 # The deep sea's guard struck a swimmer out too far: the fight is staged where they are, on the
 # water itself, which a floor under the surface holds up for as long as it lasts. With no fight

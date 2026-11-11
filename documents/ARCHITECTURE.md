@@ -15,8 +15,10 @@ marks a system that rework did not touch, and points at the older design it was 
 **Where the code has gone ahead of SOURCE.md** (the `[Movement]` branch, November 2026; Roberto's
 word in conversation, SOURCE.md still to be rewritten by him). The game is becoming an **action
 RPG**: fights are fought in the world with blows, not staged in turns. So far that is how a
-walker moves and one Base Attack (§15: the motion machine, stamina, the swings, the hit and hurt
-boxes) against packs that can be struck and fall but strike nothing back. **The turn-based battle
+walker moves and fights (§15: the two machines, stamina, the Base Attack and its combo, the
+hit and hurt boxes, lock-on) against packs whose foes strike back, with companions who fight
+beside the leader, Life lost and falls, and a fight's rewards and scars folded into the run
+as the battle's were. Abilities and magic are not built. **The turn-based battle
 is switched off, not removed**: `Overworld.turn_based` (off) decides it, and with it on a touch
 stages the battle of §5 to §12 exactly as before, which is how those sections are still run and
 tested. **A party is three** (`SaveData.PARTY_SIZE`), the Dreamer and two companions, where
@@ -1764,6 +1766,26 @@ World (Node3D)
   a line over the world (`wind_streak.gdshader`: white over the dark, dark over the light). And
   the world camera **opens its lens** up to 8° as its subject passes a run's pace
   (`WorldCamera._widen_lens()`), easing back as they slow; not with `Settings.reduce_motion`.
+- **The party can be hurt, and falls** (November 2026). Every walker carries a `HurtBox` on the
+  PartyHurt layer. `Walker.take_blow()` takes a blow's damage from **the Character's own Life**
+  (`Walker.record`, `Character.life_lost`: the pool kept between fights, so the HUD's row and
+  the pause overlay read it), flashes the body and says `hurt`; with Life left the walker
+  **reels** (`ActionStagger`: the legs held, knocked back from where the blow came, a swing cut
+  short) and is out of reach of blows `HURT_SAFE` (0.5 s); with none it **falls** (`MotionDown`:
+  it lies, takes no press and no blow) and says `fell`. **The first moment of a dash is out of
+  reach too** (`MotionDash.safe`, 0.125 s), so a dash timed to a blow goes through it. A walker
+  with no Character behind it (a called creature) is not struck.
+- **A fight out in the world is settled as a fight of turns was** (`Overworld`). A companion
+  who falls lies until the fight is over; the attribute their fall scars is rolled as they
+  fall. **A pack's fall is the fight won**: `_on_pack_fallen()` builds a `BattleResult`
+  (`_tale()`: what everyone has left, who fell, each foe's experience, Sora and loot) and
+  hands it to `SaveData.apply_result()` with a `BattleRequest` for the pack, exactly the call
+  the battle made: the pack's own experience and Sora, the pack **recorded as cleared**, a scar
+  for whoever fell, half of what each pool lost given back; the fallen get up and the HUD
+  says what was won. **The leader's fall is the fight lost**: the same call with nothing won
+  and `banished` set, and after a moment the party wakes at the Tower (or the journey ends, as
+  the difficulty has it). A fight the packs give up with someone fallen costs the scar alone
+  (`SaveData.wound_fallen()`), and they get up.
 - **The leader locks on a foe** (`LockOn`, `world/lock_on.gd`, a node of the leader's scene;
   after Elden Ring's and the reference's `lock_on.gd`). On `lock` (Q, middle mouse, R3) it takes,
   of the foes that can be struck (`Foe.lockable()`, the group `foes`), in `REACH` (24 m), ahead
@@ -1825,6 +1847,17 @@ World (Node3D)
 - **They are not twitchy.** Following has hysteresis: a follower starts walking only when its slot is
   `SETTLE 0.6` m away and stops again within `REST 0.25` m, so a step by the leader no longer
   shuffles the whole line.
+- **They fight, by pressing what a player presses** (`Follower._fight()`, November 2026).
+  With a foe to fight (`_foe_to_fight()`: the one the leader is locked on, else the nearest
+  foe of a pack that has come to blows, never further than `FIGHT_REACH` from the leader) a
+  companion runs in to arm's length round whatever is in the way, turns to it and swings **a
+  burst of one to three of the combo**, chaining them in their recoveries through the same
+  `Actions` machine, then stands off a breath before the next. **It may dodge, but not as a
+  rule** (`sense_blow()`; Roberto: never unkillable dodgers): told a blow is winding up at it,
+  it dashes aside a reaction's time later only if it faces the blow, has a charge of Energy,
+  is not held in a swing or reeling, has not dodged in the last `DODGE_REST` (3 s), and a roll
+  from its own seeded luck comes under its chance (30% and 5% a point of Dexterity, 70% at
+  most). The player's own walker is told nothing. `fights` turns a companion's fighting off.
 - **They jump, dash, run and slide with the leader, by the same machine, on stamina of their
   own**: each presses what the leader pressed a beat after them (`JUMP_LAG` 0.12 s a place in the
   trail, on `PlayerBody.jumped` and `dashed`, counted in physics ticks: `Follower._echo()`), so a
@@ -1890,15 +1923,24 @@ World (Node3D)
   party became untouchable, and walks home. **It sees only in a cone** (`sight_range`,
   `sight_angle`) in front of it, never behind, so the party can walk up on it unseen. Touching
   (`touch_range`, any figure) emits `engaged(group)`, unless the pack is fought with blows
-  (`set_hittable()`, which the world sets from `turn_based`): then it stops at `touch_range` of
-  the party and faces them, **every figure carries a `Foe`** (`world/foe.gd`: a `HurtBox` on the
-  FoeHurt layer and the Life of its Nightmare), and a blow takes its damage from that Life,
-  flashes the figure and staggers it back and home again; struck unaware, the pack notices. At
-  no Life the foe **falls where it stands**: its figure leaves the pack (so the pack does not
-  drag it along), lies `Foe.STAY` and is gone, and the rest close up into the wedge, the next
-  at its head. With none left the pack is **FALLEN**, says `fallen(group)`, and the world frees
-  it. **It is not recorded as cleared and gives nothing** (what a fall is worth belongs to the
-  combat still to come), so it stands again when the world is next loaded. A pack lying in wait
+  (`set_hittable()`, which the world sets from `turn_based`). Then **it comes to blows**
+  (`fighting()`: running the party down and within `ENGAGE`, 8 m): the pack stands where it is
+  and **each of its foes fights on its own**. Every figure carries a **`Foe`** (`world/foe.tscn`,
+  `world/foe.gd`): a `HurtBox` on the FoeHurt layer, the Life and poise of its Nightmare, a
+  `HitBox` that finds the party's hurt boxes, and a machine of its own (`FoeState`,
+  `world/foes/`): `Keep` (its place in the wedge, moved by the pack), `Chase` (it closes on
+  whoever of the party is nearest, on the ground the pack may walk, clear of the rest of the
+  pack; it is no physics body), `Strike` and `Stagger`. **Its blow is an `AttackMove`**
+  (`Foe.blow`, today `foe_strike.tres` for every Nightmare: a placeholder) counted on the
+  state's clock like a walker's swing: it **winds up in plain sight** for `active_from` (the
+  body flashes a warning, and the walker it is aimed at is told, `Walker.sense_blow()`), is
+  open between its marks, recovers, and waits `cooldown` before the next. **Only a few strike
+  at once** (`AttackTokens`, 2: taken as a foe winds up, given back as its blow ends), so a
+  pack takes turns at the party. A blow on a foe takes its damage from that Life, flashes it
+  and sets it reeling, **cutting its wind-up short unless the blow is weaker than its poise**;
+  struck unaware, the pack notices. At no Life the foe **falls where it stands**: its figure
+  leaves the pack, lies `Foe.STAY` and is gone, and the rest close up into the wedge. With none
+  left the pack is **FALLEN** and says `fallen(group)`: a fight won (above). A pack lying in wait
   cannot be struck until it has stood up, nor any pack while the pause overlay holds it. It
   walks on the ground (`Terrain.ground_at()`) and only where the world's
   `_walkable()` lets it — dry enough to stand, not a cliff — so it never wades after the party. Its
@@ -3751,11 +3793,11 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
              world_camera.gd  walker.gd/.tscn
              motion/      motion_state.gd  action_state.gd  motion_input.gd  input_buffer.gd
                           stamina.gd  states/  actions/
-             damage/      hit_box.gd  hurt_box.gd  attack_move.gd  hit_stop.gd
+             damage/      hit_box.gd  hurt_box.gd  attack_move.gd  hit_stop.gd  attack_tokens.gd
                           library/  <the swings>.tres
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd
              companion.gd (a Hunter's animal, beside its keeper)
-             enemy_group.gd/.tscn  foe.gd  lock_on.gd  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
+             enemy_group.gd/.tscn  foe.gd/.tscn  foes/ (the foe's states)  lock_on.gd  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
              deep_sea_guard.gd/.tscn (the Leviathan's lurking shape and strike)
              night_calls.gd (the owls round the party)
              wildlife/    wildlife.gd  critter.gd  flock.gd  school.gd  frog.gd

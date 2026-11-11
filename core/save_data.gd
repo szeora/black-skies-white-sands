@@ -333,10 +333,7 @@ func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 		one.guard_lost = whole.guard - kept.guard
 		one.power_lost = whole.power - kept.power
 		one.essence_lost = whole.essence - kept.essence
-	for one: Character in result.fell:
-		for rolled: Variant in result.fell[one]:
-			var kind: Attributes.Kind = int(rolled) as Attributes.Kind
-			_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
+	wound_fallen(result.fell, result)
 	for one: Character in result.left:
 		one.recover_after_fight()
 	if result.banished or result.perished:
@@ -355,6 +352,16 @@ func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 		in_world = false
 	party_changed.emit()
 	bag_changed.emit()
+	pass
+
+# Wounds everyone who fell, once for every fall: a scar on the attribute the fall rolled, or
+# what the difficulty makes of it, noted on a result. It is a step of `apply_result()`, and
+# what a fight out in the world uses by itself when it ends with nothing won or lost.
+func wound_fallen(fell: Dictionary[Character, Array], result: BattleResult) -> void:
+	for one: Character in fell:
+		for rolled: Variant in fell[one]:
+			var kind: Attributes.Kind = int(rolled) as Attributes.Kind
+			_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
 	pass
 
 # =================================================================================================
