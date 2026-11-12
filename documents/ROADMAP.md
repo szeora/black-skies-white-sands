@@ -5,7 +5,14 @@ Roberto picks what happens and in what order, and his design document, `document
 overrides anything here. GAME.md, KITS.md and CHARACTERS.md, cited below, were merged into SOURCE.md
 and deleted in October 2026, and SOURCE.md then remade the fight and progression (one Action a turn,
 pools spent across fights, no Classes or Archetypes, a web of principia), which the `progression`
-branch built (below). Items further down that speak of classes, archetypes or Skills are history.
+branch built (below). Items further down that speak of classes, archetypes or the kits' Skills are
+history; the skills of November 2026 are the tree's.
+
+**In November 2026 the game became an action RPG**, and the fight of turns was deleted on the
+`[Action]` branch (a local branch, `turn-based`, keeps the last commit that had it). Everything
+below that builds, deepens or balances that fight is history, and a plan it overtook says so in a
+note of its own instead of being struck out. SOURCE.md still describes turns and a party of four:
+it is Roberto's to rewrite, and until he does it does not describe the game that runs.
 
 **Sizes** are my estimate of build cost: **S** a sitting, **M** a slice, **L** a phase of its own.
 **Cheap** marks work that mostly reuses systems that already exist.
@@ -27,17 +34,99 @@ and torso), a combo of three, lock-on, crouch, a camera over the shoulder, the p
 the HUD with Energy for Guard; foes that leave the wedge to strike, a few at a time, with a
 wind-up; the party's Life, reeling and falls; companions that fight and sometimes dodge;
 experience, Sora, loot, scars and defeat folded into the run by the battle's own
-`apply_result()`. **Then, on the `[Action]` branch**: bands whose foes are bodies with minds of
+apply_result(). **Then, on the `[Action]` branch**: bands whose foes are bodies with minds of
 their own (a temper each, choosing among blows, circling, retreating), that see along a line of
 sight and hear how the party moves; a sword in the leader's hand, and equipment for the leader
 alone; Energy as a bar of charges, with Power and Essence gone from what the player reads; and
 **the spells**: the leader writes them in a Grimoire from the ten Principia, up to four in
-succession, and casts four of them on the D-pad, on cooldowns (architecture §13a). **Not built
-yet**, and next: the other three natures (Defensive, Control, Summon: ten rules each on the
-pipeline that is there), Roberto's rewrite of the Offensive rules and numbers, looks and sounds
-for spells, spells for foes, a blow of its own for each Nightmare, clips for circling a foe. The
-turn-based battle is switched off behind `Overworld.turn_based` and still passes its probes.
-SOURCE.md is unchanged and is Roberto's to rewrite.
+succession, and casts four of them on the D-pad, on cooldowns (architecture §13a). Through all
+of this the fight of turns stood switched off behind a flag, still passing its probes; the second
+half of the branch, next, deleted it. What that first half left unbuilt is listed under §7c.
+
+**The `[Action]` branch, second half, November 2026: the fight of turns deleted, and what the
+action game needed in its place.** Sixteen pieces, in the order they were built. Every name, text
+and number of the skills, the spells' rules, the boss, the recruits' spots, the faces' framing and
+the mist is a placeholder of mine for Roberto to replace (§7c).
+
+- **The world stands without the battle.** What the action world still took from the fight of
+  turns became its own: `Encounter` in `world/`, the `Glossary` among the widgets, a Nightmare
+  naming its own `FoeTemper`, and `WorldCamera.jolt()` shaking the camera on a blow the leader
+  takes. A band beaten is folded in by `SaveData.reward()` and a fall by `SaveData.fall()`, as a
+  soulslike has it: the Sora carried stays where the leader fell (`SoraCache`), lost on a second
+  fall, and the party wakes at the Tower whole. Saves go to version 15.
+- **The turn-based system deleted** (Roberto: the fight of turns is scrapped for good). Gone
+  with it: the battle and its interface, the result screen, the rules, Conditions and elements,
+  the Identities with their Actions, Passives and affinities, Power, Essence, Guard and
+  initiative, and the combat and rules probes. A Character is Life and Energy (`Vitals`), a
+  Nightmare its Life, poise and temper, and a `Passive` is what a ring or the tree gives.
+- **No difficulty, no scars** (Roberto: difficulty should not exist any more, and a fall costs
+  the Sora carried and nothing else). The three difficulties and their New Game question are
+  gone, and so are scars and the journey they could end for good; the Healer, who took scars
+  away, makes a hurt Character's Life whole instead (a placeholder service).
+- **Three panels on the pause menu, and no gradients** (Roberto: a left panel, a centre one and
+  a right one; the centre and right as one wider panel on special pages; the centre left out to
+  see the character). `Layout` holds the one plan and `PanelLayout` draws the panes to it; a
+  `MenuTab` names the view its page stands on and the part it lays on each panel. The side
+  gradients and the System page's corner chart are gone, and the keys are named along the foot.
+- **The screens outside the pause menu on the same panels**: New Game, the title's Load Game
+  and the Tower's panels (`PageFrame`) stand on the plan every screen stands on, with no veil or
+  shade over the world, and the HUD steps aside under a Tower panel as under the pause menu.
+- **Levels bought with Sora, and no experience** (Roberto: the level is the nodes taken, and no
+  headline says a foe fell, the Sora counting up being enough). A foe leaves its Sora as it
+  falls (`Foe.bounty()`, `SaveData.earn_bounty()`); `SaveData.buy_node()` pays what the next
+  node costs and takes it. The tree is the leader's alone, everyone else stands at the leader's
+  level (`SaveData.match_levels()`, a placeholder rule), and the Tonic of Rebirth gives the
+  Sora back (`SaveData.rebirth()`).
+- **The tree rebuilt as skills**: `characters/skills/` in place of the web of principia, 206
+  nodes, Attributes on the nodes between, thirty skills (three a Principium) of movement, sword
+  and spell, ten bridges blending their neighbours, and the four bonds (summon, shift, beast,
+  mounted) kept as skills of their paths. A movement skill is a state of the walker that the
+  press tables skip until the walker knows it, a sword skill is read by `ActionAttack`, and a
+  spell skill is a `SpellModifier` compiled into the plan, never branched on.
+- **The Skills page**: the tree stands between the panels on no panel of its own and is zoomed
+  and slid as the map is (`PanZoom`, shared by `WorldMap` and `SkillChart`). On the left the
+  leader, the cost, the Sora held and the node in focus; on the right, shown and hidden on the
+  menu-view key (`MenuTab.right_optional`), everything held from the tree.
+- **Spells of up to ten steps, two open at first** (`Spell.STEPS_MOST`, `Spell.STEPS_FIRST`):
+  the rest are opened out in the world, each grant once (`SaveData.open_step()`), by a band
+  whose `Encounter` opens one (the Great Golem, a placeholder boss band) and a `Pickup` that
+  does (a Torn Page). A journey from before has as many open as its longest written spell.
+- **Fixes to the skills from their review**: a wall run and a flight that ran on along the
+  ground, a swim forced in mid-air by the map's depth alone, the walker's one hit box closed by
+  a state that had not opened it (`HitBox.open()` names its opener and `HitBox.close()` closes
+  only its own), a homing flight turning back onto the foe it had struck, and a bridge's key
+  taken from its skill's, so that a skill renamed would have lost the node from a save.
+- **Bars of Life**: `LifeBar` shows the Life left in red and what the last blows took in white,
+  which holds a moment and drains; a bar stands over each foe (`FoeBars`) while its band is
+  after the party or it was just struck, and a boss band's (`EnemyGroup.boss`) at the foot of
+  the screen (`BossBar`). The four spells stand at the bottom left.
+- **A fallen foe goes in mist**: it topples, lies a moment and fades while a puff of painted
+  smoke rises where it lay (`Avatar.vanish()`, `MistPuff`), and the pack stays until its last
+  foe has gone. With it, windowed looks went deaf to whoever is at the Mac (`tests/hook.gd`),
+  whose keys and controller had opened the pause menu in the middle of a picture.
+- **Aggro**: `AggroWatch` asks every band whether it is after the party and says when a fight
+  begins and, once nothing has been for a moment, when it is over. The party, the spells and
+  the Sora show only while they are needed, as in Elden Ring (`WorldHud.set_fighting()`,
+  `WorldHud.wake()`), and the battle's music plays while something is after the party.
+  Accessibility has Always Show the HUD (`Settings.hud_always`).
+- **The HUD reads without shades**: the two gradients in the HUD's corners are gone, and every
+  mark carries its own contrast, which is what the accessibility guidelines for games ask for:
+  names and the Sora's figures in the outlined World styles (`SoraCounter.over_world`), every
+  bar on a dark well a little larger than its fill. The menus probe refuses a gradient, or a
+  rectangle that paints a colour of its own, in any scene of the interface.
+- **Faces drawn from the models**: `PortraitStudio` draws a face from a Character's body in one
+  small viewport and gives everyone who asks the same picture; `Face` shows it, or the black
+  shape of someone not met. `Character.look_changed` has a face drawn again, and nothing emits
+  it yet. The portrait pictures are no longer shown; the files stay, Roberto's to delete.
+- **Companions are met in the world**: a journey begins with three (the Dreamer, Aeron and
+  Gwendolyn) and the other eighteen stand about the Tower as recruits, joined by a talk. With
+  three marching, `RecruitPanel` offers either companion's place or the Tower
+  (`SaveData.recruit()`), and whoever goes to the Tower leaves in mist. The Tower's roster
+  lists everyone still to meet as a black shape. `GameState.new_run()` takes the whole roster
+  when asked, for what must be tried with everyone.
+
+The suite stands at sixteen probes: the hud and skills probes are new (skills in place of
+levels), the roster probe was the kits', and the combat and rules probes went with the battle.
 
 **Current overworld update, October 2026.** The Gaea assembly replaces the old procedural
 continent and its preview: 4.608 × 10.240 km, original Gaea ground colours, sparse golden canyon
@@ -45,7 +134,8 @@ growth, open rolling hills and trees concentrated toward the forest. There are n
 rivers or volcanic overlays in this world. H/Sony Square summons or dismisses spectral horses
 for all party members at 2.25× speed. The sea, reflections, shore effects and footprints remain.
 Grass now retains a low-detail canopy to the horizon, and trees retain their actual textured
-meshes with screen-space LODs and distant captures of the same models. Shrubs and small plant clutter are removed for this initial world.
+meshes with screen-space LODs and distant captures of the same models. Shrubs and small plant
+clutter are removed for this initial world.
 The old generator and its lava, water and rock-formation placements are retired; references to
 them in the earlier graphics-pass history below describe past builds. Current paths and the
 rebuilding workflow are in TERRAIN.md and ARCHITECTURE.md §15a.
@@ -55,15 +145,17 @@ rebuilding workflow are in TERRAIN.md and ARCHITECTURE.md §15a.
 `world` branch (the continent, the camera, the water and the night) and the `combat` branch (the
 battle as it plays now, the kits' shape, the four ways of playing, the menus and the graphics
 options), each merged into `main`. **Combat is done for now**: what it still lacks is written
-under §3, §4 and §7b, and most of it waits on Roberto's review of the kits.
+under §3, §4 and §7b, and most of it waits on Roberto's review of the kits. (That combat is the
+fight of turns, deleted since: above.)
 
 The list below runs in the order things were built, and a later entry overrules an earlier one:
 the first rework's Spells, Defiances, Energy and reaction table, the eight-area court before it
-and the command ring after it are all gone, each replaced further down. `ARCHITECTURE.md`
-describes only what stands today.
+and the command ring after it are all gone, each replaced further down. The fight of turns that
+most of these entries build was itself deleted in November 2026 (above); they stay as the record
+of how the game got here. `ARCHITECTURE.md` describes only what stands today.
 
-The rework (September 2026) rebuilt the game on GAME.md (now merged into `documents/SOURCE.md`), which replaced the RPG
-document (kept as `documents/RPG (Obsolete).md`):
+The rework (September 2026) rebuilt the game on GAME.md (now merged into `documents/SOURCE.md`),
+which replaced the RPG document (kept as `documents/RPG (Obsolete).md`):
 
 - **A battle in two lineups, laid out where the mockup places things.** The eight-area court,
   reach, positioning, hazards, field reactions, Move, battlefield events and escape are gone; the
@@ -77,7 +169,7 @@ document (kept as `documents/RPG (Obsolete).md`):
 - **Elements as stacks** with GAME.md's ten effects, and the reaction table: three pairs cancel,
   three double, three burst. **Fracture** replaces Break; **scars** now fall on the attribute of the
   blow and are healed by an NPC; checks fail on a natural 1 and never show their numbers.
-- **One authored action type, `Ability`**, and **placeholder kits** on it for 7 races and 24
+- **One authored action type, Ability**, and **placeholder kits** on it for 7 races and 24
   archetypes, three actions each, and the four class passives, written out in KITS.md (now deleted).
   Roberto is remaking the kits; each action is one `.tres`, so his replace them file by file.
   Guard, armaments, armors, amulets and throwing are gone; a **ring** is the one thing worn, its
@@ -126,10 +218,10 @@ The move to 3D (September 2026) delivered:
 - **Three difficulties** — Dawn, Twilight and Dusk — replacing the Permanent Death switch, with a
   real Game Over on Dusk.
 - **A battle you watch over a shoulder**: the camera rides the acting character, who turns to face
-  the middle of the enemies (an enemy is seen from the party's side), widens to the court to choose a
-  target, and cuts in on each action. Q and E walk the camera along the party without giving away the
-  turn. A two-level command menu on the left, the party's cards along the bottom, an upright mini-map
-  court on the right, and Escape to leave a fight.
+  the middle of the enemies (an enemy is seen from the party's side), widens to the court to choose
+  a target, and cuts in on each action. Q and E walk the camera along the party without giving away
+  the turn. A two-level command menu on the left, the party's cards along the bottom, an upright
+  mini-map court on the right, and Escape to leave a fight.
 - **Room to fight**: a court of 32 × 32 m — middle areas as wide as a flank is deep — and Nightmares
   that fill an area on their own.
 - **A fixed battle camera** that never leaves the characters: over the acting ally's shoulder, in
@@ -138,8 +230,8 @@ The move to 3D (September 2026) delivered:
   party's cards reorder behind whoever the camera follows.
 - **One Party page** in the pause menu, replacing Sheet, Party and Levels: a portrait grid of the
   roster, the sheet beside it, and level-ups taken in place. The Inventory gained pockets and a live
-  character preview, the SaveData page became a **Journal** waiting for quests, and every menu in the
-  game is walkable with a controller.
+  character preview, the SaveData page became a **Journal** waiting for quests, and every menu in
+  the game is walkable with a controller.
 - **The first cut of dialogue**: every Character waits at the tower and talks to the Dreamer in a
   Hades-style conversation with live 3D sitters, on one shared placeholder greeting.
 
@@ -147,8 +239,8 @@ The staging, sound, persistence and depth pass (September 2026) delivered:
 
 - **A fight that opens and closes.** Both sides march on from the wings under a wide shot before the
   first turn, and the field holds a beat — camera wide on the winners, music fading, survivors
-  turned to camera — before the result screen. The camera pushes in on whoever goes down. All of it is exported
-  beats on `TurnCycle`, and `TurnCycle.rush()` skips the lot.
+  turned to camera — before the result screen. The camera pushes in on whoever goes down. All of it
+  is exported beats on TurnCycle, and TurnCycle.rush() skips the lot.
 - **Sound with a second layer.** Music and ambience crossfade instead of cutting, every place runs
   an ambience bed under its track, and every walker lays down footfalls chosen by the ground it rays
   under itself (sand, stone), heard in 3D where the walker is.
@@ -156,7 +248,8 @@ The staging, sound, persistence and depth pass (September 2026) delivered:
   refusing it; older than the ladder reaches, or newer than the game, is still refused outright.
 - **Fields that react.** Two area effects that meet now react — fire and water into steam, fire into
   a thicket as a wildfire, fire and miasma into a blast that takes the ground bare — from one
-  authored table (`battle/hazard_reactions.tres`) read by the preview, the brain and the applier alike.
+  authored table (battle/hazard_reactions.tres) read by the preview, the brain and the applier
+  alike.
 - **Brains worth the name.** The AI no longer counts damage to its own side as a gain, values damage
   past what a target can take at a fraction, backs off as it gets hurt, reads a healing field as
   somewhere worth standing, and **weighs its own reactions** rather than taking every one offered.
@@ -165,8 +258,8 @@ The staging, sound, persistence and depth pass (September 2026) delivered:
 The naming, cleanup and structure pass (September 2026) delivered:
 
 - **Conventional names.** 30 classes and 2 autoloads renamed, then the variables holding them: the
-  save is `SaveData`, the audio autoload is `AudioManager`, the mini-map is a `BattleMinimap`, the
-  brain is `Tactics`. Four words that each meant three different things — `settle`, `keep`, `paint`,
+  save is `SaveData`, the audio autoload is `AudioManager`, the mini-map is a BattleMinimap, the
+  brain is Tactics. Four words that each meant three different things — `settle`, `keep`, `paint`,
   `sort` — resolved into one name apiece. Player-facing fiction is untouched: Nightmare, Dreamer,
   Sora, Tower and Omen are still what the player reads.
 - **A tree grouped by layer.** `core/ actions/ battle/ characters/ items/ world/ interface/
@@ -207,8 +300,8 @@ The second graphics pass (September 2026) delivered:
   the world at home now costs 10.5 ms a frame with every look on.
 - **An island in a sea, and no walls.** The placeholder is an island about 210 m across in a 320 m
   heightmap at half a metre a pixel. The sea round it is what stops the party — they wade in to knee
-  depth and no further — and its shallows, foam and glitter are drawn from the terrain's own heights,
-  so whatever coast Roberto draws is the edge of the world. The fence is gone.
+  depth and no further — and its shallows, foam and glitter are drawn from the terrain's own
+  heights, so whatever coast Roberto draws is the edge of the world. The fence is gone.
 - **Sharper ground.** Dunes with sharp crests, two fields of big dunes with deep slip-face shadows,
   mesas with clean cliffs, and four sea stacks. The ground is drawn with CDLOD — detail by distance,
   morphing between levels — and normals worked out per pixel, so a cliff stays sharp at any
@@ -286,8 +379,8 @@ The combat planner pass (September 2026) delivered:
 
 The combat pass (September 2026) delivered, as Roberto chose from a list of ten and then refined:
 
-- **Intents** — every foe declares its next action and its mark at the end of its turn, shown over it,
-  under its target, inside a marked area and on the mini-map, and holds to it (RPG.md, Intents).
+- **Intents** — every foe declares its next action and its mark at the end of its turn, shown over
+  it, under its target, inside a marked area and on the mini-map, and holds to it (RPG.md, Intents).
 - **Positioning** — Engagement, Screening and Flanking, one rule every unit fights under.
 - **Break** — Nightmare poise worn by weakness, Flanks and criticals, a lost turn when it runs out.
 - **Battlefield events** — for bosses and special places only; the Leviathan's wave is the first.
@@ -486,9 +579,9 @@ the world phase:
   Item in a ring round the acting ally, following them on screen, with End Turn beside it; a
   command opens a **column of wide cards** down the left, one action each, its keywords explained
   beside it, and nothing the player reads covers an enemy or its Life bar.
-- **A camera that moves with the choosing**: over the shoulder for the ring, turned aside and
-  drawn back while a page is open or an action is aimed so the enemies stand clear of the cards, back
-  over the shoulder leaning at the target as the action plays.
+- **A camera that moves with the choosing**: over the shoulder for the ring, turned aside and drawn
+  back while a page is open or an action is aimed so the enemies stand clear of the cards, back over
+  the shoulder leaning at the target as the action plays.
 - **Readying and aiming**: a picked action is held in a looping pose (crouched for an Action, a hand
   out for a Spell, a shield up for a Defiance), the actor turns to face the target, a red mark sits
   on the target's chest (blue on a friend), and every direction walks the aim while the menus let
@@ -508,10 +601,10 @@ the world phase:
   line and the threat ring are gone; the `poise` pose no longer floats (its clip was a mid-air
   idle, which lifted a lingering rogue off the ground too).
 
-Declined in the grass and rock pass, with the reasoning written down: **sand as geometry** — a blank terrain
-with clumps of sand laid over it for the texture. At the game's 30 m camera a grain, or a clump,
-is far smaller than a pixel, so geometry would cost a great deal to draw what the shading already
-draws; Journey's sand, the reference for it, is all shading (grain normals, specks, glints,
+Declined in the grass and rock pass, with the reasoning written down: **sand as geometry** — a blank
+terrain with clumps of sand laid over it for the texture. At the game's 30 m camera a grain, or a
+clump, is far smaller than a pixel, so geometry would cost a great deal to draw what the shading
+already draws; Journey's sand, the reference for it, is all shading (grain normals, specks, glints,
 ripples). The heightmap stays the shape, and the look stays in the ground's shader.
 
 Declined there, by Roberto: abilities tied to where the caster stands (too much taken from the
@@ -520,7 +613,7 @@ and special bosses).
 
 Declined in that pass, with the numbers written down: caching the per-frame work. The whole script
 side of a frame measures 0.14–0.34 ms against a 16.7 ms budget, so the caches would have bought
-hundredths of a millisecond in exchange for cache-invalidation bugs. **`Tactics.plan()` at 414 µs a
+hundredths of a millisecond in exchange for cache-invalidation bugs. **Tactics.plan() at 414 µs a
 call is the one real hot spot** and wants its own pass with before-and-after timings.
 
 **The best-practices pass** (September 2026, on the `combat` branch), a review of the whole
@@ -559,7 +652,7 @@ four, taken with 1 2 3 4 or Square Triangle Circle Cross, the same key again com
 (L1, R1) walking the aim, every key named for the device in hand, a keyboard and a controller able
 to do exactly the same. With it, a pass over the combat code: a unit's scores, passives and worn
 totals worked out once and kept instead of walked a thousand times a plan; the allies' claims
-worked out once per sitting; a typed `EntityState` for the planner's play-out; Conditions landed
+worked out once per sitting; a typed EntityState for the planner's play-out; Conditions landed
 through one function by the runner and the planner alike; the per-frame preview, the body hover,
 the missed blow, the never-won reward, the unused rule hooks and the turn notes gone; the enemy's
 turn capped; the hit-stop always undone.
@@ -612,7 +705,7 @@ Character to an Identity.
 Ultra), the forest's crowns and grass shading themselves; multi-bounce ambient occlusion, so the
 white sand and the limestone no longer darken like black in a crease; leaf sheets whose mips keep
 their coverage, so a crown no longer thins to sticks as it draws away; the battle's bolt drawing a
-`Trail3D` streak; footsteps kicking up the ground's own colour; every physics query through
+Trail3D streak; footsteps kicking up the ground's own colour; every physics query through
 `SpaceQuery`, into reused results with typed answers; and the platform's fullscreen key through
 the saved setting rather than behind it.
 
@@ -622,6 +715,12 @@ that heal into traits (scars are permanent now), fragments as a
 currency (Sora replaced them), tower facilities bought with the tower level (the Merchant and the
 Smith join through quests), and sprite animation (the game is 3D now).
 
+Retired by the action RPG (November 2026): the fight of turns and everything that was only its
+own (the Identities and their Actions, affinities and pools, Power, Essence, Guard, Conditions
+and elements, the result screen), the three difficulties, scars, experience and the level cap,
+the web of principia (the tree of skills replaced it), the portrait pictures (faces are drawn
+from the models), and everyone starting on the roster (eighteen are met in the world).
+
 ---
 
 ## 1. The rest of the move to 3D
@@ -630,9 +729,11 @@ Smith join through quests), and sprite animation (the game is 3D now).
    wears a Character's `model`, every model imports onto Godot's humanoid skeleton through a bone
    map, and one shared set of clips plays on all of them (`assets/models/mixamo/SOURCE.md`). What
    is left is Roberto's first rigged character from Blender (glTF), a Mixamo-style export guide for
-   it, the battle clips (`strike`, `cast`, `fall`, `cheer`) from Mixamo or his own hand, and models
+   it, the clips of a fight (the swings `combo_1` to `combo_3`, `lunge`, `cast`, `hit` and `fall`
+   among the library placeholders in `Avatar.CLIPS`) from Mixamo or his own hand, and models
    for the Nightmares, who wear the mannequin in black until they have their own, and for the
-   mounts, companions and shapes (a horse, a wolf and a stag stand in).
+   mounts, companions and shapes (a horse, a wolf and a stag stand in). A face is drawn from
+   the model (`PortraitStudio`), so a new model brings its face with it.
 2. **Roberto's terrain, then streaming.** The pipeline exists (architecture §15a): his terrain is a
    drop-in replacement of `world/terrain/maps/height.exr`, `ground.png` (its alpha the region), the
    rivers' courses and the rock meshes' layout — S, whenever he has one, plus re-rendering the map
@@ -651,28 +752,38 @@ Smith join through quests), and sprite animation (the game is 3D now).
    furniture for the floors (`assets/models/buildings/SOURCE.md`); a **decorating feature** —
    placing objects floor by floor — would need a placement mode, a catalogue of props and their
    places on the save, and the residents' posts would then step round them (`Tower._posts()`). The
-   **mirror** on Floor 1 waits on changing how the Dreamer looks.
+   **mirror** on Floor 1 waits on changing how the Dreamer looks (`Character.look_changed` is
+   what a changed look will say, and the drawn faces already listen for it).
 4. **Sound** — the `AudioManager` boots with CC0 placeholders for every key it calls, crossfades its
    music, runs an ambience bed per place and plays per-material footfalls
    (`assets/audio/SOURCE.md`); what is left is **real audio and a mix**, which is Roberto's.
-5. **Battle staging** — built on the mannequins: the walk-on, the victory beat, the run in, the
-   swing, the hit-stop, the jump back, the cast and its bolt. What remains is the real models and
-   their clips. The **timing seam** is in place — the runner asks `EntityView.action_time()` for
-   the length of the action's animation and sets every moment of the action by it as marks on the
-   job's clock (the run in, the blow part of the way through the swing, the jump back;
-   ARCHITECTURE.md §8), so a real clip only has to be as long as it is. The placeholder moods
-   live in `Avatar.play_mood()`.
+5. **Battle staging** — overtaken (November 2026): the walk-on, the victory beat, the run in
+   and the runner's clock that timed them went with the fight of turns, and a fight in the world
+   has no staging of its own. What remains of this item is the real models and their clips,
+   which is item 1.
 
 ## 2. Dialogue, NPCs and quests — M–L
 
 The presentation, linear lines, NPCs with a trade and recruiting by a talk exist (architecture §15,
 §17a). GAME.md's NPCs also **hand out quests**, which do not exist yet: still to port from
-`vanquish-all-evil` are choices, flags that gate them, quests with steps (the Journal page is waiting
-for them), key items that open things, and a first line per Character written by Roberto. The
-**Merchant** and the **Smith** were to arrive through their questlines; until quests exist they
-stand on the Tower's Floor 1, over the ground floor. Recruiting is a talk today; with choices it can ask first.
+`vanquish-all-evil` are choices, flags that gate them, quests with steps (the Journal page is
+waiting for them), key items that open things, and a first line per Character written by Roberto.
+The **Merchant** and the **Smith** were to arrive through their questlines; until quests exist they
+stand on the Tower's Floor 1, over the ground floor. Recruiting is a talk today, with a page after
+it only when three already march (`RecruitPanel`); with choices it can ask first.
+
+**A quest's stage is also to open a spell's step** (November 2026): a band and a find each open
+one by `SaveData.open_step()`, and a quest's stage has the same call to make once a quest
+exists. None does, so none is wired.
 
 ## 3. Balance review — M, requested, **waiting on Roberto**
+
+**Overtaken as written** (November 2026): the review described below was of the fight of turns,
+and everything it names is deleted. The request stands, and so does its one rule: the difficulty
+of a fight comes from **which foes are in it**, never from scaling. What there is to balance now
+is placeholder numbers of mine (what a node costs in `SkillTree.cost_of()`, the skills, the
+Offensive rules, the Nightmares' Life and poise, what a foe leaves in `Foe.bounty()`), and a
+review waits until they are his (§7c). As it was written:
 
 Now due: SOURCE.md's kits and web are in, and most of their numbers are mine (the Identity Actions'
 damage, the minors, the bridges, the Nightmares' new Life and Power). The economy changed under
@@ -681,40 +792,51 @@ and nothing has measured it yet. The difficulty of a fight still comes from **wh
 it**, never from scaling.
 
 When it runs: a full pass over the Identities, the web's Traits, rings, elements and their bursts,
-empowered forms, the pools between rests, Nightmares and encounters, with simulated fights (the probes can autoplay hundreds of battles headless) and a
-written proposal for Roberto: expected damage per turn, time-to-kill, pool budgets per rest, and the
-outliers.
+empowered forms, the pools between rests, Nightmares and encounters, with simulated fights (the
+probes can autoplay hundreds of battles headless) and a written proposal for Roberto: expected
+damage per turn, time-to-kill, pool budgets per rest, and the outliers.
 
 ## 4. Make the battle deep before making it big
 
+**Overtaken** (November 2026): this section was written for the fight of turns, which is
+deleted. It is kept item by item, each saying what became of it; what outlives the battle is
+content (foes further out, elites, leaders), which would now be made of bands, tempers and blows
+in the world.
+
 **Combat is combat** — Roberto's call: no objectives beyond the fight itself for ordinary battles.
-`ObjectiveEliminate` and `ObjectiveWipe` are all the goals there are. The depth now comes from the
-kits, the elements and their bursts, and what the enemies declare, rather than from where anyone
-stands.
+The call has not been taken back. Overtaken in its detail: the two objectives the battle had, and
+the depth this paragraph placed in the kits, the elements and their bursts and what the enemies
+declare, are gone with it.
 
 - **Harder foes further out** — M, and **authored, not scaled**: new Nightmares and new encounters
-  placed deeper in the sands, each with its own Actions. The brains are ready.
+  placed deeper in the sands. Overtaken in its detail: a Nightmare has no Actions and no brain
+  now. It is its Life, its poise and a `FoeTemper`, and a blow of its own for each Nightmare is
+  not built (§7c).
 - **Elites and affixes** — M, the cheapest content multiplier: a modifier rolled onto a pack
-  (Scorched, Warded, Swift, Hollow), chosen per encounter rather than per metre.
-- **Pack leaders** — S, on top of the brains: a foe whose fall rattles the rest of its encounter.
-- **What the bodies still lack** — S to M each: a mount that waits where its rider left it, and a
-  glide; a beast that digs and bristles at a pack lying in wait; a creature sent ahead; a shape
-  that climbs or glides; a kit of its own for a creature, in place of its owner's dependable
-  Action; a decoy with a body of its own in the world; hooves' prints in the sand (a mounted or shifted body leaves none); a swimming clip
-  for each animal (they paddle with their walk, slowed).
-- **Models and animations for every body** — L, Roberto's and an artist's: every character who can
-  take a gift needs its beast, creature, shape or decoy (a horse, a wolf, a stag and the magenta
-  mannequin stand in).
-- **Effects as parts** — M: `Ability` is a fixed pipeline of some seventy optional verbs, and the
-  web's Traits that act at other moments live in rule hooks. If SOURCE.md keeps adding verbs, an
-  action composed of small effect resources, each writing into the Outcome, would pay for itself.
-- **Questline Actions** — S each: SOURCE.md gives a Character Actions past their Identity's four
-  through their questline (`Character.gained_actions`, eight at most, a second page in the menu);
-  none is written yet.
+  (Scorched, Warded, Swift, Hollow), chosen per encounter rather than per metre. Written for the
+  fight of turns and never built; it stands as an idea for bands in the world.
+- **Pack leaders** — S: a foe whose fall rattles the rest of its encounter. Written on top of
+  the battle's brains, which are gone, and never built; `EnemyGroup.boss` marks a boss band for
+  the HUD and says nothing to the rest of the band.
+- **What the bodies still lack** — S to M each: a mount that waits where its rider left it; a
+  beast that digs and bristles at a pack lying in wait; a creature sent ahead; a shape that
+  climbs or glides; hooves' prints in the sand (a mounted or shifted body leaves none); a
+  swimming clip for each animal (they paddle with their walk, slowed). Overtaken: a kit of its
+  own for a creature and a decoy with a body in the world, both of the battle; and the glide,
+  which is a skill of the walker's now (a placeholder, §7c), not a mount's.
+- **Models and animations for every body** — L, Roberto's and an artist's: every bond needs its
+  beast, creature or shape (a horse, a wolf, a stag and the magenta mannequin stand in). The
+  bonds are skills of the leader's tree now, and the decoy went with the battle.
+- **Effects as parts** — overtaken: the fixed pipeline of verbs this item wanted to break up was
+  the battle's, and is deleted. What a spell does is already composed this way: a rule a
+  Principium, a phase script a behaviour, a `SpellModifier` an effect (architecture §13a).
+- **Questline Actions** — overtaken: a Character has no Actions any more, so there is no second
+  page of them for a questline to fill.
 - **Outfits** — M, with the models: GAME.md makes armament and armor part of a Character's outfit;
   today an outfit is a name (`Character.outfit`).
-- **Battlefield events for bosses** — S: retired with the areas; a boss that acts on its own is a
-  rule on a Nightmare now, not a marked area.
+- **Battlefield events for bosses** — overtaken: Nightmares carry no rules now. The one boss
+  band there is (a placeholder, §7c) is marked by `EnemyGroup.boss`, which gives it a bar of
+  its own on the HUD and nothing else.
 
 ## 5. A world worth walking
 
@@ -727,22 +849,25 @@ stands.
   other and respawning.
 - **Map fragments** — S–M: the aerial sheet and its pins exist and show everything; the Elden Ring
   version hands out map pieces as items and only reveals the bands the player has found, which is a
-  `SaveData.mapped` set and a mask over `WorldMap`.
+  set of what is mapped on the save and a mask over `WorldMap`.
 - **Legibility** — S: compass markers, fast travel between cleared landmarks.
 - **The day as pressure** — M, a design call: growing packs, sandstorm days, a threat that
   advances on the tower.
 
 ## 6. Characters and gear
 
-- **Roberto's review of the Identities and the web** — the twenty kits and the Dreamer's are
-  SOURCE.md's in what they do and mine in their numbers, and so are the web's minors and bridges;
-  the ones where I read SOURCE.md one way of two are listed in the report of the `progression`
-  branch. Every action is one `.tres` on `Ability`, every Trait one `WebTrait`.
-- **Portraits for the new Characters** — Roberto's; those without art wear the blank face.
-- **The starting rings** — SOURCE.md gives some Characters a ring to start with; most are not
-  placed yet.
+- **Roberto's review of the Identities and the web** — overtaken: the twenty kits, the Dreamer's
+  and the web of principia this item waited on are deleted. What waits on him in their place is
+  the tree of skills, every name, text and number of it mine (§7c).
+- **Portraits for the new Characters** — overtaken: a face is drawn from the Character's model
+  (`PortraitStudio`, `Face`), so nobody waits on portrait art. The old pictures and
+  `Character.portrait` stay until Roberto deletes them (New Game still chooses a body by one).
+- **The starting rings** — overtaken: SOURCE.md gives some Characters a ring to start with, and
+  only the leader has equipment now, so a companion's ring has nowhere to be worn. It is one
+  more thing SOURCE.md's rewrite decides.
 - **Bonds and banter** — M: companions who fight together gain small battle benefits and lines.
-- **More rings** — S: three placeholders today; a ring is a passive and a tier.
+  Written for the fight of turns and never built; not to be confused with the tree's bonds.
+- **More rings** — S: seven placeholders today; a ring is a passive and a tier.
 
 ## 7. Feel, sound and readability
 
@@ -751,9 +876,10 @@ stands.
 - **A proper theme and tooltips** — S: the `Theme` resource exists (`interface/skin.tres`); hover
   help everywhere does not.
 - **Accessibility** — S: a page of its own is built (architecture §17: colour vision corrected
-  over the whole screen, screen shake, hit stop, running kept up after a dash, the camera
-  inverted, the language). Left: text size (the layouts are fixed to 1080p and would need
-  checking at every size), shapes or patterns beside the pool colours, faster battle beats.
+  over the whole screen, screen shake, hit stop, reduced motion, running kept up after a dash,
+  the camera inverted, the HUD always shown, the language). Left: text size (the layouts are
+  fixed to 1080p and would need checking at every size). Overtaken: shapes or patterns beside
+  the pool colours and faster battle beats, both of the fight of turns.
 - **A conlang and an alphabet of glyphs** — L, **optional, and near the end** (Roberto, October
   2026: a heavy to-do that gives the game more flair, and will not come round for some time). A
   language of the world's own and a script to write it in, for inscriptions, the Tower's
@@ -764,25 +890,25 @@ stands.
 
 ## 7a. Graphics — Roberto's, and wanted generally
 
-**Eleven passes are done** (see *Already built*; the last, the Amalfi pass): the ground, the sea, the light, the fog, glow on
-purpose, dust, a vignette and the rim, on a placeholder island, and then a
-pass on Roberto's notes: water that fades into the deep instead of going black, foam that looks
-like foam, waves crashing on whoever stands in the surf, reflections that read, the water
-answering each limb, soft sand that caves and is kicked up, fertile soil by the water and stones
-strewn by the rock, grass by the water, waves crashing on any rock at the waterline, and the
-Leviathan pushed out past 17 m; and then the grass and rock pass (blade grass, weed and seagrass,
-waves that break in pieces, a soaked beach, granular sand, bedded rock and boulders, the painted
-look retired); and then the colour and life pass (a grass field laid on the GPU, veins of life
-off the banks, the Tower's lightning grass, trees, pillars of stone, dark violet rock and soil);
-and then the desert pass (the meadow, trees, pillars and soil taken back off this island, only
-the Tower's blue grass kept); and then the brushwork pass (the ground painter and blue weed; the
-painterly sand shelved); and then the continent pass (the mountains, the forest, the rock meshes,
-the scatter and the desert's blowing sand). Every value is a
-placeholder in an inspector — the ground in `world/terrain/surface.tres`, the water in
-`world/terrain/water.tres`, the lights and fog in `world/night.tscn`, the vignette on each place's
-environment, the plants in `world/terrain/flora/`, the rock in `rock.gdshaderinc`'s uniforms (on
-the sand, copied to every rock mesh), the Tower's growth on `Growth`, the rim in `characters/rim.tres`, the
-trees and plants in `world/terrain/scatter/` — and the taste is his. **Still open**:
+**Eleven passes are done** (see *Already built*; the last, the Amalfi pass): the ground, the sea,
+the light, the fog, glow on purpose, dust, a vignette and the rim, on a placeholder island, and then
+a pass on Roberto's notes: water that fades into the deep instead of going black, foam that looks
+like foam, waves crashing on whoever stands in the surf, reflections that read, the water answering
+each limb, soft sand that caves and is kicked up, fertile soil by the water and stones strewn by the
+rock, grass by the water, waves crashing on any rock at the waterline, and the Leviathan pushed out
+past 17 m; and then the grass and rock pass (blade grass, weed and seagrass, waves that break in
+pieces, a soaked beach, granular sand, bedded rock and boulders, the painted look retired); and then
+the colour and life pass (a grass field laid on the GPU, veins of life off the banks, the Tower's
+lightning grass, trees, pillars of stone, dark violet rock and soil); and then the desert pass (the
+meadow, trees, pillars and soil taken back off this island, only the Tower's blue grass kept); and
+then the brushwork pass (the ground painter and blue weed; the painterly sand shelved); and then the
+continent pass (the mountains, the forest, the rock meshes, the scatter and the desert's blowing
+sand). Every value is a placeholder in an inspector — the ground in `world/terrain/surface.tres`,
+the water in `world/terrain/water.tres`, the lights and fog in `world/night.tscn`, the vignette on
+each place's environment, the plants in `world/terrain/flora/`, the rock in `rock.gdshaderinc`'s
+uniforms (on the sand, copied to every rock mesh), the Tower's growth on `Growth`, the rim in
+`characters/rim.tres`, the trees and plants in `world/terrain/scatter/` — and the taste is his.
+**Still open**:
 
 - **The frame under the Elden Ring camera** — M–L, first: the camera that looks toward the horizon
   sees several times the land the high one did. The forest runs about 45–50 ms a frame at
@@ -810,15 +936,16 @@ light update saved nothing; the forest was not measured again. In
   inland (it copies the screen every frame), choosing the grass's tiles a block at a time when
   the camera turns, and idling the ripple and print simulations when nothing has touched them.
   **The depth prepass stays on**: the one run with it off ended with the Mac restarting.
-- **A fight starts dry** — S: a wet walker's battle unit is a fresh body; carrying `wetness` over
-  into the fight is a copy at staging.
+- **A fight starts dry** — overtaken: there is no battle unit any more. A walker fights as the
+  body it walks in, as wet as it is.
 - **The regions' looks and numbers** — Roberto's: every colour, density and size in the scatter's
   kinds, the region colours in `sand.tres` and the salt are first guesses, tuned only so each
   reads at the game's distance.
-- **Placeholder names** — Roberto's: the Golem, its Stone Fist and Rockslide, the Golem Ambush,
-  and the ambience beds (synthesized; the forest's with CC0 crickets), the owls' calls and the
-  frog's croak (synthesized) and grass footfalls (Kenney, CC0). The tree species are
-  what the models are tinted to suggest, not names in the fiction.
+- **Placeholder names** — Roberto's: the Golem, the Great Golem, the Golem Ambush (the Stone
+  Fist and the Rockslide went with the battle's actions), and the ambience beds (synthesized;
+  the forest's with CC0 crickets), the owls' calls and the frog's croak (synthesized) and grass
+  footfalls (Kenney, CC0). The tree species are what the models are tinted to suggest, not
+  names in the fiction.
 - **The continent's layout** — Roberto's: where the regions, trails, basins, rivers and pools lie
   is a placeholder for his map; the generator prints where it put everything, and the golems and
   pools are placed from it. Recruits, NPCs, relics and the other packs still stand in the desert.
@@ -836,15 +963,20 @@ light update saved nothing; the forest was not measured again. In
   own material, its foliage), so adding a ground is adding a file; worth doing when the map brings
   more grounds than four.
 - **Mountains and trees as Roberto's meshes** — M, his: they replace the CC0 stand-ins file by
-  file through a `world/terrain/scatter/` kind, or as an authored placed mesh — and may wear the rock shading laid on in the world or bring
-  their own textures. A tree wants a few LODs and a vertex budget (the forest's frame, above).
+  file through a `world/terrain/scatter/` kind, or as an authored placed mesh — and may wear the
+  rock shading laid on in the world or bring their own textures. A tree wants a few LODs and a
+  vertex budget (the forest's frame, above).
 - **Real water and splash audio** — S, Roberto's: the waves on the shore and on rock are CC0
   recordings; the splash on a body and the wading steps are still synthesized noise placeholders
   (`assets/audio/SOURCE.md`).
-- **Camera feel on hits** — S: a flash, a colour shift or a slow beat on criticals.
+- **Camera feel on hits** — S: a flash, a colour shift or a slow beat on criticals. Overtaken
+  in part: there are no criticals now. The camera shakes on a blow the leader takes
+  (`WorldCamera.jolt()`) and time all but stops as a blow lands; a flash or a colour shift is
+  not built.
 - **A colour grade per place** — S: the hall is already warmer than the sands; a real grade is a
   lookup texture on each environment.
-- **Footprints** — M: the party printing into the sand behind it.
+- **Footprints** — built since this list was written (the open water pass, *Already built*):
+  every figure's feet press prints the sand keeps for a while.
 - **The shore field on the GPU, or baked** — S–M, before streaming: the sea's distance from the
   shore is worked out on the CPU at load (the sea's whole setup takes 0.16 s on today's 2 km map,
   in 4 m cells), which grows with the map's area. A jump-flood pass on the GPU, or a file baked
@@ -854,22 +986,25 @@ light update saved nothing; the forest was not measured again. In
 - **The camera and the canopy** — S: the Elden Ring camera's arm stops at the ground and nothing
   else, so tilted low in the forest it can sit inside a tree's crown; a sphere cast against the
   trunks' shapes, or crowns dithered near the lens, would keep it clear.
-- **Sitting down** — S, Roberto's: a lingering party stands, squats or kneels in poses per
-  leading attribute (`Character.RESTING_BY_LEAD`, or a Character's own `linger_pose`), one held on a loop; the free
-  libraries' only sit is on a chair. A sit-on-the-ground clip added to `Avatar.CLIPS` and
+- **Sitting down** — S, Roberto's: a lingering party stands, squats or kneels in poses per leading
+  attribute (`Character.RESTING_BY_LEAD`, or a Character's own `linger_pose`), one held on a loop;
+  the free libraries' only sit is on a chair. A sit-on-the-ground clip added to `Avatar.CLIPS` and
   `Avatar.RESTING` as `sit` would seat them.
 - **The wildlife's looks** — Roberto's: Quaternius's fish and frog, and flyers that are code-built
   silhouettes; birds with their own flying clips, and more kinds (dolphins far out, lizards on the
   rock, cicadas' noise), when he wants them.
 - **Banter** — Roberto's: two placeholder exchanges alternate; the dialogue system takes any number,
   and choosing them by who talks, where and when is a small step.
-- **The Leviathan's look and numbers** — Roberto's: today it is a dark capsule standing on the water
-  with 999 Life and 40 Guard, and its lurking shape is a placeholder shadow.
+- **The Leviathan's look and numbers** — Roberto's: its lurking shape is a placeholder shadow,
+  and its record a placeholder Nightmare (480 Life, 8 poise). Overtaken: the fight staged on
+  the water went with the fight of turns, so nothing fields it today; the deep sea's guard
+  (`DeepSeaGuard`) strikes a swimmer out too far and carries the party back to the shallows.
 - **A river mouth worth the name** — S, Roberto's: where a river hands over to the sea (there are
   three now) there is a short straight seam across the water, softened by the outfall easing its
   water into the sea's level; a sand bar or a delta in the heightmap would hide it.
 - **Volumetric haze in battle** — declined for now: the froxel fog washes the exploration view at
-  44 m, and the depth fog already separates the far dunes from the fight.
+  44 m, and the depth fog already separates the far dunes from the fight. Overtaken: there is no
+  battle view to haze.
 
 What follows is the list as it was written before the pass, kept for the reasoning.
 
@@ -912,31 +1047,31 @@ capsules being replaced. None of it is work that gets thrown away when the first
 
 Small, specific, and easy to lose track of otherwise:
 
-- **The battle menu names its keys in words** ("1", "Square", "L2") until the button icons arrive
-  as art (`Settings.prompt_for()`, which already switches with the device in hand).
+- **Prompts name their keys in words** ("1", "Square", "L2") until the button icons arrive
+  as art (`Settings.prompt_for()`, which already switches with the device in hand). The battle
+  menu this thread was written for is gone; every other prompt still reads this way.
 - **The Merchant and the Smith stand open.** They are meant to be won through quests; quests are
   not built yet (§2), so for now both trade from the first visit.
-- **The planner is timed every turn** (`Tactics.last_plan_ms`, the `plan_ms` monitor): a unit
-  plans and declares its whole turn in a few milliseconds, and the combat probe fails over 12.
-- **Three authored brains are unwired** — nothing references
-  `battle/tactics/{caster,mender,skirmisher}.tres`. They are content waiting for the encounters
-  that will use them, not dead code; they stay until Roberto says otherwise.
+- **The planner is timed every turn** — overtaken: the planner, its monitor and the combat
+  probe that timed it went with the fight of turns.
+- **Three authored brains are unwired** — overtaken: the battle's brains are deleted. A foe's
+  mind is a `FoeTemper` now, and the three there are (`world/foes/tempers/`) are all worn by a
+  Nightmare.
 - **Pushing happens from GitHub Desktop**; the command line cannot reach the remote.
 - **The battle's ready poses, the dash, the sprint and the victory pose are library
   placeholders** (Quaternius's clips: a sword block, a pistol aim, a raised shield, a shield dash,
   a sprint, a dance); a clip dropped in `assets/models/mixamo/moves/` under `poise`, `aim`,
   `shield`, `dash`, `sprint` or `victory` replaces each (Mixamo's "Victory" clips fit the last).
-  The body turns to face its target; bending a Spell's outstretched arm up or down toward a tall
-  or a low one (a look-at modifier on the arm) is a small step if the models want it.
+  The battle that readied an action in a pose and held a victory beat is gone; the clips stay
+  in `Avatar.CLIPS`, and so do the placeholders for every swing of the sword (item 1 of §1).
 - **Y Bot is not in the repository.** Only X Bot could be had without an Adobe login (the three.js
   examples carry it); Roberto downloads Y Bot from Mixamo (`SOURCE.md`) and the men wear it at once.
   Keep the repository private: Mixamo's terms forbid passing the raw files on.
 - **The continent outgrew its props.** Packs and relics stand within about 120 m of the tower on
   a 2 km continent, only the golems out in the mountains; placing them is level layout, Roberto's.
-  For this developmental phase no NPC stands in the world: every companion starts on the roster and
-  the Healer stands in the tower hall. A pack must stand where a
-  fight's footprint (`Battle.FOOTPRINT`) lies dry and gentle from every side, which the terrain
-  probe checks for each one.
+  The eighteen recruits stand about the Tower at placeholder spots of mine (§7c), and the
+  Healer, the Smith and the Merchant stand inside it. Overtaken: a pack no longer needs a
+  battle's footprint of dry, gentle ground round it, since it is fought where it stands.
 - **120 Hz screens.** A frame at High is about 9 to 10 ms, inside 60 Hz but not the 8.3 ms a
   120 Hz screen asks; the Graphics page's frame-rate limit (30, 60, 120) and vertical sync keep
   the pacing even there.
@@ -944,21 +1079,71 @@ Small, specific, and easy to lose track of otherwise:
   whenever the ground changes (last re-taken for the continent pass, in one shot, with the forest
   tinted greener afterwards so the regions read). Once Roberto iterates on
   terrain it is worth a small tool.
-- **The arena search costs 11–22 ms** (measured off the water's edge and in the big dunes), but it
-  only runs for a pack standing somewhere wet, which the terrain probe keeps from happening. Its
-  worst case — nothing gentle within 48 m, all 97 spots weighed — has not been timed.
+- **The arena search costs 11–22 ms** — overtaken: the search found level ground to stage a
+  battle on, and went with the staging.
+
+## 7c. Open threads as of the action RPG
+
+What the `[Action]` branch leaves open (November 2026). Most of it is Roberto's: the game runs
+on labelled placeholders of mine, each built to be replaced without touching the code.
+
+**Placeholders waiting for Roberto:**
+
+- **The skills** — the tree's thirty skills, ten bridges and four bonds: their names, texts and
+  numbers, and which skill stands on which Principium, one file each under
+  `characters/skills/library/`. The page's own name, Skills, is a placeholder too. With them,
+  what a node costs (`SkillTree.cost_of()`: 8 Sora, and 4 more for every node taken) and the
+  rule that everyone else stands at the leader's level (`SaveData.match_levels()`).
+- **The spells' rules** — the ten Offensive rules, their lines and their numbers
+  (`magic/library/offensive/`) are mine for him to rewrite, and so are the four spells a
+  journey starts with. **Defensive, Control and Summon are not written**: ten rules each on the
+  pipeline that is there, and until a nature has rules the Grimoire will not write in it
+  (`StepRule.written()`).
+- **The boss** — the Great Golem, a band marked as a boss north-east of the Tower: its
+  Nightmare, its numbers, where it stands, and that felling it opens a step. The Torn Page, the
+  find that opens another, is as much a placeholder.
+- **Where the recruits stand** — eighteen `Npc` nodes about the Tower in `world/overworld.tscn`,
+  at placeholder spots for him to move (the world probe asks only that there are eighteen and
+  that each stands on dry ground).
+- **The faces' framing and light** — how `PortraitStudio` frames and lights a head is a
+  placeholder for him to set. The portrait pictures it replaced, and `Character.portrait`, are
+  his to delete.
+- **The mist** — `MistPuff`: three wisps of the game's painted smoke in the body's colour, and
+  the moment a fallen foe lies before it goes (`Foe.LIE`).
+- **What the round changed in passing** — the Healer's service (making a hurt Character's Life
+  whole, where scars were taken away) and the rings that gave Power or critical hits, which
+  give Intellect and Dexterity now.
+
+**Not built, or not checked:**
+
+- **A quest system** (§2) — a quest's stage granting a spell's step is not wired, because no
+  quest exists. The call it would make is the one a band and a find make
+  (`SaveData.open_step()`).
+- **The Party page's grid shows only those met** — the Tower's roster lists the unmet as black
+  shapes; the pause menu's Party page does not.
+- **Shots not taken** — the HUD without shades was shot at Low over the Tower's floor, the night
+  sand and a fight; Ultra, noon and water were not. The Grimoire of ten steps was not shot
+  either: the look runner's window did not draw that time.
+- **Left from the first half of the branch** — looks and sounds for spells, spells for foes, a
+  blow of its own for each Nightmare, clips for circling a foe.
+- **Nothing changes a look yet** — `Character.look_changed` is what customisation, and the
+  Tower's mirror (§1), will say; the faces already redraw on it.
+- **SOURCE.md still describes turns and a party of four** — Roberto's to rewrite, and nothing is
+  built from it until he says so.
 
 ## 8. Technical foundations
 
 - **Autosave discipline** — built for crossing into another area (a door, or another region of
   the world), a night's rest and New Game, with quick saves on F5 and F9 (architecture §4,
-  SaveManager). Left: after a won battle, which would need saving once the fade back has finished.
+  SaveManager). Overtaken: saving after a won battle, which was to wait for the fade back from
+  the fight; a band falls in the world now and nothing fades.
 - **String table** — built (architecture §17b): text goes through `tr()`, `locale/messages.pot`
   is written by `tests/strings.py`, rules text is built as whole sentences, and the language is
   picked on the Accessibility page. Left: the first translation, whenever there is one.
 - **Controller support** — built: every menu walks on the D-pad, the camera on the right stick,
-  and the battle menu takes the same buttons a keyboard does. Left: rebinding a controller's
-  buttons (only keys and mouse buttons rebind today), and button icons.
+  and the four spells are cast on the D-pad out in the world (the battle menu this item named is
+  gone). Left: rebinding a controller's buttons (only keys and mouse buttons rebind today), and
+  button icons.
 - **The engine** — Godot 4.8 dev 7, a snapshot at feature freeze: move to the beta and the
   stable release as they come, running the probes and `tests/look.sh` on each. Weighed on the
   `update` branch and left, each worth another look: **texture streaming** (experimental, a new
@@ -967,8 +1152,8 @@ Small, specific, and easy to lose track of otherwise:
   the common one's place", nor sound a slider or a picker, and custom controls cannot play them
   until GH-123867 lands); **`resize_font_to_fit`** on labels (it picks any size where the cards
   step through authored ones, and scales `[font_size]` tags against the theme's size, which would
-  move layouts already judged); **decals** under the battle's rings (a court stands on ground
-  already checked to be near level); and the **Balloon** focus strategy, 4.8's default for
+  move layouts already judged); **decals** under the battle's rings (overtaken: the court and
+  its rings are gone); and the **Balloon** focus strategy, 4.8's default for
   controls with no neighbour set, which every menu probe passes under and which only a menu
   without explicit neighbours could feel.
 
@@ -976,10 +1161,16 @@ Small, specific, and easy to lose track of otherwise:
 
 ## If I had to pick an order
 
-Version 0.0.2 closed with the combat done for now (*Already built*). **Roberto's review of the
-kit draft** is what the rest of the battle waits on: the other nineteen archetype Passives (§4)
-and the balance review (§3) follow as soon as the kits and the numbers are his. **Dialogue and
-quests** (§2) are the biggest pillar still unbuilt, and what gates the Merchant and the Smith. **Graphics** (§7a) whenever Roberto wants them, and the button icons with
-them. The model pipeline the moment the first model arrives; Roberto's terrain whenever it exists,
-since it is a drop-in now; streaming only when the world outgrows one file. The rest follows
-whatever Roberto's design asks for first.
+Version 0.0.2 closed with the combat done for now (*Already built*), and November 2026 replaced
+that combat: **the action RPG is what is being built**, Roberto's call, and the `[Action]` branch
+leaves it playing on placeholders. Most of what it waits on is his (§7c): the skills, the
+spells' rules and numbers, the boss, where the recruits stand, and SOURCE.md itself. The
+review of the kit draft and the balance review this paragraph used to wait on are overtaken
+(§3, §4, §6). On the engineering side, what the branch itself names as next is the other three
+natures of spells on the pipeline that is there, then looks and sounds for spells, spells for
+foes and a blow of its own for each Nightmare. **Dialogue and quests** (§2) are the biggest
+pillar still unbuilt, and what gates the Merchant, the Smith and a quest's step of a spell.
+**Graphics** (§7a) whenever Roberto wants them, and the button icons with them. The model
+pipeline the moment the first model arrives; Roberto's terrain whenever it exists, since it is
+a drop-in now; streaming only when the world outgrows one file. The rest follows whatever
+Roberto's design asks for first.
