@@ -3,11 +3,16 @@ extends CanvasLayer
 
 # What stands over the world while the party walks it, and nothing that can wait for the pause
 # overlay (the Sora and the party are there, Roberto, October 2026): the prompt (the interact key
-# on its pill beside what it does, over a hairline that draws itself whenever the offer
-# changes), a line of news across the top over a rule as wide as it (Headline), and the notices
-# of what was just taken, one an article, down the left under a small word and a rule of their
-# own. Nothing of it stands in a box: its words are outlined, and its lines are white over the
-# dark and black over the light (`Hairline.over_world`), so they read on the white sand.
+# on its pill beside what it does, over a hairline that draws itself whenever the offer changes), a
+# line of news across the top over a rule as wide as it (Headline), and the notices of what was
+# just taken, one an article, down the left under a small word and a rule of their own, and the
+# party down the top left, the leader's row first and larger (PartyRow), on a soft shade laid in
+# that corner as the pause overlay's sides are shaded, so the rows read on sand and sky with no
+# outline of their own (Roberto, November 2026, who found the vitals beside the leader's body
+# ugly). The foot of the screen's middle is kept clear for what the leader will do there
+# (abilities, magic, after Deadlock's). Nothing of it stands in a box: its words are outlined,
+# and its lines are white over the dark and black over the light (`Hairline.over_world`), so
+# they read on the white sand.
 
 # =================================================================================================
 # ELEMENTS
@@ -28,6 +33,11 @@ const NOTICE_PICTURE: float = 40.0
 @onready var taken_head: HBoxContainer = %TakenHead
 @onready var taken_rule: Hairline = %Rule
 @onready var notices: VBoxContainer = %Notices
+@onready var party: VBoxContainer = %Party
+@onready var party_shade: TextureRect = %PartyShade
+@onready var sora: SoraCounter = %Sora
+@onready var sora_shade: TextureRect = %SoraShade
+@onready var lock_mark: LockMark = %LockMark
 
 var _news: Headline = null
 var _cue_text: String = ""
@@ -50,6 +60,35 @@ func prompt(text: String) -> void:
 	cue.visible = not text.is_empty() and not PauseMenu.active
 	if fresh and cue.visible:
 		cue_rule.draw_in()
+	pass
+
+# Shows the party out in the world, a row each down the top left (PartyRow): the leader first
+# and larger, with their Life and their charges of Energy (off the walker they walk as), of
+# Power and of Essence; then each companion, with who they are and their Life alone.
+func show_party(members: Array[Character], charges: Array[Stamina]) -> void:
+	Widgets.clear(party)
+	for index: int in range(members.size()):
+		party.add_child(PartyRow.of(members[index],
+				charges[index] if index == 0 and index < charges.size() else null))
+	pass
+
+# Reads the party's vitals again, after whatever may have changed them (a blow, an item, a
+# rest).
+func refresh_party() -> void:
+	for row: Node in party.get_children():
+		if row is PartyRow:
+			(row as PartyRow).refresh()
+	pass
+
+# Counts a run's Sora at the bottom right from now on (SoraCounter), where the pause overlay
+# shows it too.
+func watch_run(run: SaveData) -> void:
+	sora.watch(run)
+	pass
+
+# Marks what the leader is locked on, a point in the world, or takes the mark away with none.
+func mark_target(point: Node3D) -> void:
+	lock_mark.mark(point)
 	pass
 
 # What the prompt says, or empty when it is hidden.
@@ -126,6 +165,12 @@ func _ready() -> void:
 func _on_pause_shown(open: bool) -> void:
 	cue.visible = not open and not _cue_text.is_empty()
 	_news.visible = not open
+	party.visible = not open
+	party_shade.visible = not open
+	sora.visible = not open
+	sora_shade.visible = not open
+	if not open:
+		refresh_party()
 	if open:
 		Widgets.clear(notices)
 		taken_head.hide()

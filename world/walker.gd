@@ -19,6 +19,7 @@ const FOOT_SIZE: float = 3.0
 const FOOT_LIFT: float = 0.5
 const FLOOR_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.GROUND
 const GROUP: StringName = &"walkers"
+const HURT_SAFE: float = 0.5
 const WADE_SLOW: float = 0.55
 const WADE_HEARD: float = 0.08
 const SWIM_FROM: float = 1.45
@@ -32,22 +33,23 @@ const FLOAT_DEPTH: float = 0.4
 const FLOAT_GRIP: float = 4.0
 const FLOAT_RATE: float = 4.0
 const LOOK_AHEAD: float = 0.75
-const JUMP_SPEED: float = 9.0
 const AIR_GRIP: float = 0.35
-const DASH_SPEED: float = 16.0
-const DASH_TIME: float = 0.25
-const DASH_REST: float = 0.5
-const DASH_SLIDE_FROM: float = -0.15
-const SLIDE_HOLD: float = 0.5
+const AIR_DRAG: float = 8.0
+const GROUND_DRAG: float = 32.0
+const OVER_PACE: float = 1.0
 const RUN_SCALE: float = 1.5
 const LAND_HEARD: float = 3.0
 const HISS_QUIET: float = -18.0
-const SLIDE_BOOST: float = 1.25
-const SLIDE_PULL: float = 30.0
-const SLIDE_FRICTION: float = 2.5
-const SLIDE_MOST: float = 16.0
-const SLIDE_LEAST: float = 1.5
-const SLIDE_STEER: float = 1.5
+const WALL_WAYS: int = 8
+const WALL_LIFT: float = 0.9
+const WALL_BODY: float = 0.4
+const WALL_STEEP: float = 0.3
+const WALL_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.BARRIERS | PhysicsLayers.GROUND
+const LEDGE_REACH: float = 0.6
+const LEDGE_LEAST: float = 0.3
+const LEDGE_MOST: float = 1.25
+const LEDGE_IN: float = 0.45
+const LEDGE_FLAT: float = 0.7
 const CLIMB_FROM: float = 0.2
 const CLIMB_SLOW: float = 0.6
 const DESCENT_SLOW: float = 0.8
@@ -59,7 +61,9 @@ const MOUNT_STEER: float = 2.0
 const MOUNT_SURGE: float = 12.0
 const MOUNT_REIN: float = 16.0
 const MOUNT_TURN: float = 4.0
-const MOUNT_JUMP: float = 1.25
+
+signal hurt(walker: Walker, hit: HitBox)
+signal fell(walker: Walker)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -82,17 +86,34 @@ var shape_kept: Shape = null
 var indoors: bool = false
 var travel_mode: bool = false
 
+var record: Character = null
+var down: bool = false
+var blow_from: Vector3 = Vector3.ZERO
+var input: MotionInput = MotionInput.new()
+var air_dashed: bool = false
+var air_jumped: bool = false
+var wall_kicks: int = 0
+var run_left: float = 0.0
+var combo_step: int = 0
+var pace_share: float = 1.0
+var slide_spent: bool = false
+var slide_window: float = 0.0
+var quarry: Node3D = null
+
+@onready var machine: StateMachine = %Machine
+@onready var actions: StateMachine = %Actions
+@onready var stamina: Stamina = %Stamina
+@onready var hit_box: HitBox = %Hit
+@onready var hurt_box: HurtBox = %Hurt
+
 var _tread: float = 0.0
 var _treads: int = 0
 var _foot: AudioStreamPlayer3D = null
-var _slide_speed: float = 0.0
-var _slide_way: Vector3 = Vector3.ZERO
-var _slide_age: float = 0.0
-var _dash_left: float = 0.0
-var _dash_rest: float = 0.0
-var _dash_way: Vector3 = Vector3.ZERO
-var _air_dashed: bool = false
 var _falling: float = 0.0
+var _chain_left: float = 0.0
+var _safe_left: float = 0.0
+var _slide: MotionSlide = null
+var _swim: MotionState = null
 var _moves: AudioStreamPlayer3D = null
 var _hiss: AudioStreamPlayer3D = null
 var _glance_clock: float = 0.0
@@ -120,8 +141,7 @@ func ways(mount: Beast, shape: Shape) -> void:
 # over a moment, and neither dashes nor slides.
 func saddle(kind: Beast) -> void:
 	steed = kind
-	sliding = false
-	_dash_left = 0.0
+	_steady()
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
 	if shown != null:
 		shown.ride(kind)
@@ -141,8 +161,7 @@ func board(horse: Creature, time: float) -> void:
 	if horse == null:
 		return
 	steed = horse.beast
-	sliding = false
-	_dash_left = 0.0
+	_steady()
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
 	if shown != null:
 		shown.board(horse, time)
@@ -177,54 +196,35 @@ func gait() -> float:
 static func flat(way: Vector3) -> Vector3:
 	return Vector3(way.x, 0.0, way.z)
 
-# Steers toward a wanted velocity with a grip (or, mounted, as a horse is reined), turns and
-# lays footfalls. On land and in the shallows gravity holds it to the ground, the deeper the
-# water the slower it wades, and a steep climb or descent slows it (but never stairs, walked at
-# full pace and never slid down); past chest deep it swims, floating at the surface at a
-# swimmer's pace, until the bottom rises under it again. In the air it keeps its way, steering
-# only a little; dashing, it bursts along its way, hanging in the air while it lasts; sliding, it
-# runs on down its way, pulled faster down a slope and slowed by the ground on the level. It
-# never walks into water deeper than its `wade_limit`.
+# Takes one physics tick asked for a velocity on the level, with a grip. The walker reads the
+# water it stands in, refills its stamina, hands the tick to its machine, whose state under way
+# decides its velocity (walking, a jump, a dash, a slide, a swim, a mount's gait:
+# `world/motion/states/`), moves, and then turns, lays footfalls and tells its body how it
+# moves. Deep enough water takes it out of whatever it was doing into a swim. It never walks
+# into water deeper than its `wade_limit`.
 func move(want: Vector3, grip: float, delta: float) -> void:
 	water = WaterBody.deepest_at(get_tree(), global_position.x, global_position.z)
-	_set_swimming(water.y > (SWIM_UNTIL if swimming else SWIM_FROM))
-	_dash_rest = maxf(_dash_rest - delta, 0.0)
-	if swimming:
-		sliding = false
-		_dash_left = 0.0
-	var pace: Vector3 = _held_back(Walker.flat(want))
-	grade = _grade_along(Walker.flat(velocity) if Walker.flat(velocity).length() > STIR
-			else pace)
-	if swimming:
-		pace *= 1.0 if shaped() else SWIM_PACE
-	elif water.y > 0.0:
-		pace *= lerpf(1.0, WADE_SLOW, clampf(water.y / SWIM_FROM, 0.0, 1.0))
-	elif not sliding and not on_stairs():
-		pace *= lerpf(1.0, CLIMB_SLOW, smoothstep(CLIMB_FROM, 0.7, grade)) \
-				* lerpf(1.0, DESCENT_SLOW, smoothstep(CLIMB_FROM, 0.7, -grade))
-	if sliding and on_stairs():
-		stop_sliding()
-	var glide: Vector3 = Walker.flat(velocity).lerp(pace, minf(grip * delta
-			* (AIR_GRIP if airborne else 1.0), 1.0))
-	if riding() and not swimming and not airborne:
-		glide = _reined(pace, delta)
-	if sliding:
-		_slide_age += delta
-		glide = _slid(pace, delta)
-	elif _dash_left > 0.0:
-		_dash_left -= delta
-		glide = _dash_way * DASH_SPEED
-	var drop: float = 0.0 if is_on_floor() and not airborne else velocity.y - FALL * delta
-	if _dash_left > 0.0 and airborne:
-		drop = 0.0
-	if swimming:
-		drop = clampf((water.x - FLOAT_DEPTH - global_position.y) * FLOAT_GRIP, -FLOAT_RATE,
-				FLOAT_RATE)
-		_float_body()
+	stamina.refill(delta)
+	if not input.held_crouch:
+		slide_spent = false
+	run_left = maxf(run_left - delta, 0.0)
+	_safe_left = maxf(_safe_left - delta, 0.0)
+	slide_window = maxf(slide_window - delta, 0.0)
+	_chain_left = maxf(_chain_left - delta, 0.0)
+	if _chain_left <= 0.0:
+		combo_step = 0
+	input.want = _held_back(Walker.flat(want))
+	input.grip = grip
+	grade = grade_along(Walker.flat(velocity) if Walker.flat(velocity).length() > STIR
+			else input.want)
+	if not swimming and not down and water.y > SWIM_FROM and _swim != null:
+		machine.change_state(_swim, true)
+	actions.physics(delta)
+	machine.physics(delta)
 	_falling = maxf(-velocity.y, 0.0)
-	velocity = Vector3(glide.x, drop, glide.z)
 	move_and_slide()
-	_land()
+	if airborne and not swimming and is_on_floor() and velocity.y <= 0.0:
+		_touch_down()
 	_turn(delta)
 	_pace(delta)
 	_soak(delta)
@@ -232,61 +232,148 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 	_show_motion()
 	pass
 
-# Springs into the air, from the ground only, and not while swimming; whether it did.
-func jump() -> bool:
-	if airborne or swimming or not is_on_floor():
-		return false
-	airborne = true
-	sliding = false
-	floor_snap_length = 0.0
-	velocity.y = JUMP_SPEED * (MOUNT_JUMP if riding() else 1.0)
-	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
-	if shown != null:
-		shown.leap()
-	_move_sound(&"jump")
-	return true
+# Presses an action for the walker (`MotionInput.JUMP`, `DASH`, `CROUCH`, `ATTACK`), a dash
+# along a way:
+# the state under way takes it this tick or a later one, while the press is fresh.
+func press(action: StringName, way: Vector3 = Vector3.ZERO) -> void:
+	if action == MotionInput.DASH:
+		input.way = Walker.flat(way)
+	input.buffer.record(action)
+	pass
 
-# Bursts along a way (the way it faces, given none), on the ground or once in the air; on ground
-# that falls away along that way it drops into a slide instead, which carries it on down the
-# slope (but on stairs it dashes: stairs are run and dashed, slopes slid). Never while swimming,
-# sliding, or too soon after the last one; whether it did.
+# Jumps now if the state under way lets it (off the ground, off a wall, or once more in the air
+# for a charge); whether it did. A press that is not taken is dropped.
+func jump() -> bool:
+	return _command(MotionInput.JUMP)
+
+# Dashes now along a way (the way it faces, given none), on the ground or once in the air, for a
+# charge of stamina; never while swimming, sliding or riding. Whether it did.
 func dash(way: Vector3) -> bool:
-	if swimming or sliding or riding() or _dash_rest > 0.0 or (airborne and _air_dashed):
-		return false
-	var level: Vector3 = Walker.flat(way)
-	level = level.normalized() if level.length() > 0.01 else heading
-	_dash_rest = DASH_REST
-	if not airborne and is_on_floor() and _grade_along(level) < DASH_SLIDE_FROM \
-			and not on_stairs():
-		_begin_slide(level, maxf(Walker.flat(velocity).length(), DASH_SPEED * 0.5))
-		return true
-	_dash_way = level
-	_dash_left = DASH_TIME
-	if airborne:
-		_air_dashed = true
-		velocity.y = 0.0
-	face(level)
-	_move_sound(&"dash")
-	return true
+	input.way = Walker.flat(way)
+	return _command(MotionInput.DASH)
 
 # Whether it is bursting along a dash right now.
 func dashing() -> bool:
-	return _dash_left > 0.0
+	return machine != null and machine.current_state is MotionDash
 
-# Starts a slide along the way it is going, a little faster than it was going, from the ground
-# only, never on stairs and never from a standstill; whether it did.
+# Drops into a slide now along the way it is going, if it goes fast enough or downhill; whether
+# it did.
 func slide() -> bool:
-	var moving: Vector3 = Walker.flat(velocity)
-	if sliding or airborne or swimming or riding() or not is_on_floor() or on_stairs() \
-			or moving.length() < SLIDE_LEAST:
-		return false
-	_begin_slide(moving.normalized(), moving.length() * SLIDE_BOOST)
-	return true
+	return _command(MotionInput.CROUCH)
 
-# How long the slide under way has lasted, which is what lets a slide begun by a dash run a moment
-# before letting go of the button ends it.
+# How long the slide under way has lasted.
 func slide_age() -> float:
-	return _slide_age if sliding else 0.0
+	return _slide.age if sliding and _slide != null else 0.0
+
+# Makes the walker run on for a time, as it does out of a dash or a slide.
+func run_for(time: float) -> void:
+	run_left = maxf(run_left, time)
+	pass
+
+# Keeps the combo's count for a time: an attack pressed within it goes on from the next swing
+# rather than from the first. None forgets the count at once.
+func keep_chain(time: float) -> void:
+	_chain_left = time
+	if time <= 0.0:
+		combo_step = 0
+	pass
+
+# Puts the walker out of reach of blows for a time: the first moment of a dash, the moment
+# after a blow has landed.
+func safe_for(time: float) -> void:
+	_safe_left = maxf(_safe_left, time)
+	pass
+
+# A blow found the walker's hurt box. One with a Character behind it loses the blow's damage in
+# Life (the Character's own, kept between fights), flashes and says so (`hurt`); with Life left
+# it reels (ActionStagger) and is out of reach of blows a moment; with none it falls
+# (MotionDown) and says so (`fell`). Nothing lands on one already down or out of reach.
+func take_blow(hit: HitBox) -> void:
+	if down or record == null or _safe_left > 0.0:
+		return
+	record.life_lost = mini(record.life_lost + hit.damage, record.vitals().life)
+	blow_from = hit.origin()
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.flash(Color.WHITE)
+	hurt.emit(self, hit)
+	if record.pool_left(Vitals.Pool.LIFE) > 0:
+		safe_for(HURT_SAFE)
+		actions.change_state(actions.find(&"Stagger"), true)
+		return
+	actions.change_state(actions.find(&"Ready"), true)
+	machine.change_state(machine.find(&"Down"), true)
+	fell.emit(self)
+	pass
+
+# Gets a fallen walker up again, with a little Life if it has none.
+func rise() -> void:
+	if not down:
+		return
+	if record != null:
+		record.life_lost = mini(record.life_lost, record.vitals().life - 1)
+	machine.change_state(legs().standing(), true)
+	pass
+
+# Is told a blow is coming at it from somewhere, landing in so long: nothing to a walker that
+# is steered by a player; a companion may answer it (Follower).
+func sense_blow(_from: Node3D, _lands_in: float) -> void:
+	pass
+
+# The state the walker's legs are in: the way it moves.
+func legs() -> MotionState:
+	return machine.current_state as MotionState
+
+# Whether what the walker is doing holds its legs, so that they take no press: a swing until
+# its blow has landed.
+func committed() -> bool:
+	var doing: ActionState = actions.current_state as ActionState if actions != null else null
+	return doing != null and doing.holds_legs()
+
+# The level way from the walker to what it is locked on, or nothing with no lock.
+func quarry_way() -> Vector3:
+	if quarry == null or not is_instance_valid(quarry):
+		return Vector3.ZERO
+	var toward: Vector3 = Walker.flat(quarry.global_position - global_position)
+	return toward.normalized() if toward.length() > 0.01 else Vector3.ZERO
+
+# Leaves the ground, by a jump, a kick or a fall: the walker is in the air until it touches
+# down again, and is no longer held to the floor it left. Being in the air is the walker's own
+# to know (`airborne`), set here and unset as it lands after it has moved, so no state has to
+# be the one under way at the moment of landing for the landing to be taken.
+func take_off() -> void:
+	airborne = true
+	floor_snap_length = 0.0
+	pass
+
+# Gives back what a walker may do once in the air, as it lands or takes to the water.
+func restore_air_moves() -> void:
+	air_dashed = false
+	air_jumped = false
+	wall_kicks = 0
+	pass
+
+# The way a wall within a reach of the walker faces, the nearest of them, or nothing: what it
+# already leans on, else what a ring of rays from its middle finds standing steep enough to be
+# a wall (a building, a cliff, a trunk).
+func wall_near(reach: float) -> Vector3:
+	if is_on_wall():
+		return get_wall_normal()
+	var from: Vector3 = global_position + Vector3.UP * WALL_LIFT
+	var nearest: float = INF
+	var found: Vector3 = Vector3.ZERO
+	for index: int in range(WALL_WAYS):
+		var turn: float = TAU * float(index) / float(WALL_WAYS)
+		var hit: PhysicsIntersectRayResult3D = SpaceQuery.ray(get_world_3d(), from,
+				from + Vector3(cos(turn), 0.0, sin(turn)) * (reach + WALL_BODY), WALL_MASK,
+				get_rid())
+		if hit == null or absf(hit.get_normal().y) > WALL_STEEP:
+			continue
+		var gap: float = from.distance_to(hit.get_position())
+		if gap < nearest:
+			nearest = gap
+			found = hit.get_normal()
+	return found
 
 # Whether it stands on built stone (the Tower's stairs, its stepped base, its floors) rather than
 # on the ground: what lies just under its feet is in the group `stone`. Rayed for, not read off
@@ -302,7 +389,160 @@ func on_stairs() -> bool:
 
 # Ends a slide, getting up again.
 func stop_sliding() -> void:
-	sliding = false
+	if sliding and _slide != null:
+		machine.change_state(_slide.standing(), true)
+	pass
+
+# A wanted pace as the ground and what the walker is doing let it be walked: the deeper the
+# water the slower it wades, a steep climb or descent slows it (but never stairs, walked at full
+# pace), and a swing keeps only its share of it (`pace_share`).
+func paced(want: Vector3) -> Vector3:
+	var held: Vector3 = want * pace_share
+	if water.y > 0.0:
+		return held * lerpf(1.0, WADE_SLOW, clampf(water.y / SWIM_FROM, 0.0, 1.0))
+	if absf(grade) <= CLIMB_FROM or on_stairs():
+		return held
+	return held * lerpf(1.0, CLIMB_SLOW, smoothstep(CLIMB_FROM, 0.7, grade)) \
+			* lerpf(1.0, DESCENT_SLOW, smoothstep(CLIMB_FROM, 0.7, -grade))
+
+# How fast a walker meant to be on its feet falls this tick: not at all with the floor under it.
+func drop_on_ground(delta: float) -> float:
+	return 0.0 if is_on_floor() else velocity.y - FALL * delta
+
+# How fast it was coming down as it last moved, which is how hard it lands.
+func fall_speed() -> float:
+	return _falling
+
+# How steeply the ground rises along a way on the level, as rise over run, below zero falling;
+# nothing off the ground or with no way.
+func grade_along(way: Vector3) -> float:
+	if not is_on_floor() or way.length() < 0.001:
+		return 0.0
+	var normal: Vector3 = get_floor_normal()
+	return -Walker.flat(normal).dot(way.normalized()) / maxf(normal.y, 0.2)
+
+# A mounted walker's way along the ground this step: it cannot turn on the spot, so its way comes
+# round toward where it is asked to go at `MOUNT_STEER`, and its pace gathers at `MOUNT_SURGE`
+# and is given up at `MOUNT_REIN`, never at once.
+func reined(pace: Vector3, delta: float) -> Vector3:
+	var now: Vector3 = Walker.flat(velocity)
+	var way: Vector3 = now.normalized() if now.length() > STIR else heading
+	var asked: float = pace.length()
+	if asked > 0.01:
+		var turn: float = lerp_angle(atan2(way.x, way.z), atan2(pace.x, pace.z),
+				minf(MOUNT_STEER * rein() * delta, 1.0))
+		way = Vector3(sin(turn), 0.0, cos(turn))
+	var gain: float = (MOUNT_SURGE if asked > now.length() else MOUNT_REIN) * rein()
+	return way * move_toward(now.length(), asked, gain * delta)
+
+# How much more readily than the leader's this walker's mount answers the rein: as readily, for
+# anyone but a follower, who has a place to keep.
+func rein() -> float:
+	return 1.0
+
+# Plays one of the moves' own sounds (a jump, a landing, a dash) in 3D where the walker is.
+func play_move_sound(key: StringName) -> void:
+	var stream: AudioStream = AudioManager.get_sound(key)
+	if stream == null:
+		return
+	if _moves == null:
+		_moves = _sound_player("Moves")
+	_moves.stream = stream
+	_moves.play()
+	pass
+
+# Sets the sand hissing under a slide, for as long as it lasts.
+func start_hiss() -> void:
+	var hiss: AudioStream = AudioManager.get_sound(&"slide")
+	if hiss == null:
+		return
+	if _hiss == null:
+		_hiss = _sound_player("Hiss")
+	_hiss.stream = hiss
+	_hiss.play()
+	pass
+
+# The top of a ledge just ahead of the walker that it could climb onto, or nothing (a point
+# that is not finite): a wall within `LEDGE_REACH` the way it faces, whose top lies between
+# `LEDGE_LEAST` and `LEDGE_MOST` over its feet, flat enough to stand on, with room for its body.
+func ledge_ahead() -> Vector3:
+	var world: World3D = get_world_3d()
+	var chest: Vector3 = global_position + Vector3.UP * WALL_LIFT
+	var wall: PhysicsIntersectRayResult3D = SpaceQuery.ray(world, chest,
+			chest + heading * (WALL_BODY + LEDGE_REACH), WALL_MASK, get_rid())
+	if wall == null or absf(wall.get_normal().y) > WALL_STEEP:
+		return Vector3.INF
+	var past: Vector3 = wall.get_position() - Walker.flat(wall.get_normal()).normalized() \
+			* LEDGE_IN
+	var over: Vector3 = Vector3(past.x, global_position.y + LEDGE_MOST, past.z)
+	var top: PhysicsIntersectRayResult3D = SpaceQuery.ray(world, over,
+			over + Vector3.DOWN * (LEDGE_MOST - LEDGE_LEAST), WALL_MASK, get_rid())
+	if top == null or top.get_normal().y < LEDGE_FLAT:
+		return Vector3.INF
+	var spot: Vector3 = top.get_position()
+	var feet: CollisionShape3D = get_node(^"Feet") as CollisionShape3D
+	if SpaceQuery.overlaps(world, feet.shape, Transform3D(Basis.IDENTITY, spot + feet.position
+			+ Vector3.UP * 0.1), PhysicsLayers.WORLD | PhysicsLayers.BARRIERS, get_rid()):
+		return Vector3.INF
+	return spot
+
+# Leaves a ring of light under the walker's feet, as it jumps again in the air.
+func show_ring() -> void:
+	JumpRing.leave(get_parent(), global_position)
+	pass
+
+# Has the body play a move's own one-off clip as the move begins; none plays nothing.
+func show_clip(called: StringName) -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null and not called.is_empty():
+		shown.play_motion(called)
+	pass
+
+# Has the upper body play an action's clip over a time, the legs keeping their own.
+func show_action(called: StringName, over: float) -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null and not called.is_empty():
+		shown.play_action(called, over)
+	pass
+
+# Lets the upper body go back to what the whole body plays.
+func stop_action() -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.stop_action()
+	pass
+
+# Lays the body down as it falls, or stands it up again.
+func show_fall(fallen: bool) -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown == null:
+		return
+	if fallen:
+		shown.stop_action()
+		shown.topple(Foe.FALL_TIME)
+	else:
+		shown.get_up(Foe.SETTLE_TIME)
+	pass
+
+# Has the body spring into its jump.
+func show_leap() -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.leap()
+	pass
+
+# Lays the body along the water, or stands it up again.
+func show_swimming(on: bool) -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.set_swimming(on)
+	pass
+
+# Tells a swimming body where the surface stands, so it keeps its shoulders over it.
+func float_body() -> void:
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.surface = water.x
 	pass
 
 # The ground material underfoot, rayed for below the walker, falling back to the export; water
@@ -355,6 +595,11 @@ func _ready() -> void:
 	floor_snap_length = SNAP
 	floor_constant_speed = true
 	add_to_group(GROUP)
+	machine.setup(self)
+	actions.setup(self)
+	hurt_box.damaged.connect(take_blow)
+	_slide = machine.find(&"Slide") as MotionSlide
+	_swim = machine.find(&"Swim") as MotionState
 	pass
 
 # =================================================================================================
@@ -387,23 +632,6 @@ func _footfall() -> void:
 	_foot.play()
 	pass
 
-# Sets off on a slide along a way at a speed, the sand hissing under it for as long as it lasts.
-func _begin_slide(way: Vector3, speed_now: float) -> void:
-	sliding = true
-	_slide_age = 0.0
-	_slide_way = way
-	_slide_speed = speed_now
-	_dash_left = 0.0
-	face(way)
-	var hiss: AudioStream = AudioManager.get_sound(&"slide")
-	if hiss == null:
-		return
-	if _hiss == null:
-		_hiss = _sound_player("Hiss")
-	_hiss.stream = hiss
-	_hiss.play()
-	pass
-
 # Keeps the slide's hiss as loud as the slide is fast, and lets it go once the slide ends.
 func _hush_slide() -> void:
 	if _hiss == null or not _hiss.playing:
@@ -411,18 +639,7 @@ func _hush_slide() -> void:
 	if not sliding or airborne:
 		_hiss.stop()
 		return
-	_hiss.volume_db = lerpf(HISS_QUIET, 0.0, clampf(_slide_speed / SLIDE_MOST, 0.0, 1.0))
-	pass
-
-# Plays one of the moves' own sounds (a jump, a landing, a dash) in 3D where the walker is.
-func _move_sound(key: StringName) -> void:
-	var stream: AudioStream = AudioManager.get_sound(key)
-	if stream == null:
-		return
-	if _moves == null:
-		_moves = _sound_player("Moves")
-	_moves.stream = stream
-	_moves.play()
+	_hiss.volume_db = lerpf(HISS_QUIET, 0.0, clampf(_slide.speed / _slide.most, 0.0, 1.0))
 	pass
 
 # A 3D voice on the walker for its steps and moves, made the first time one is needed.
@@ -434,41 +651,6 @@ func _sound_player(called: String) -> AudioStreamPlayer3D:
 	voice.max_distance = FOOT_REACH
 	add_child(voice)
 	return voice
-
-# The velocity of a slide this step: its way turning only slowly toward where it is steered, its
-# speed pulled up by the ground falling away ahead and worn down by the ground's grip, up to
-# `SLIDE_MOST`; it ends of itself once it slows to a walk.
-func _slid(pace: Vector3, delta: float) -> Vector3:
-	if pace.length() > 0.01:
-		_slide_way = _slide_way.slerp(pace.normalized(), minf(SLIDE_STEER * delta, 1.0))
-	var fall: float = -_grade_along(_slide_way)
-	_slide_speed = clampf(_slide_speed + (fall * SLIDE_PULL - SLIDE_FRICTION) * delta, 0.0,
-			SLIDE_MOST)
-	if _slide_speed < SLIDE_LEAST:
-		sliding = false
-	return _slide_way * _slide_speed
-
-# How steeply the ground rises along a way on the level, as rise over run, below zero falling;
-# nothing off the ground or with no way.
-func _grade_along(way: Vector3) -> float:
-	if not is_on_floor() or way.length() < 0.001:
-		return 0.0
-	var normal: Vector3 = get_floor_normal()
-	return -Walker.flat(normal).dot(way.normalized()) / maxf(normal.y, 0.2)
-
-# Comes down from a jump or a fall: the floor under it again, falling, it lands, heard if it came
-# down hard enough, and holds to the ground once more, a dash in the air its own again; and
-# walking off an edge sets it falling.
-func _land() -> void:
-	if airborne and is_on_floor() and velocity.y <= 0.0:
-		airborne = false
-		_air_dashed = false
-		floor_snap_length = 0.0 if swimming else SNAP
-		if _falling > LAND_HEARD:
-			_move_sound(&"land")
-	elif not airborne and not swimming and not is_on_floor() and velocity.y < -FALL * 0.25:
-		airborne = true
-	pass
 
 # Where the nearest thing of interest within `GLANCE_REACH` is looked at, INF for nothing near;
 # what is hidden, a boulder a pack lies as for one, draws no look.
@@ -486,39 +668,42 @@ func _interest(shown: Avatar) -> Vector3:
 					else spot.global_position + Vector3.UP * Avatar.INTEREST_HEIGHT
 	return best
 
-# Tells the body how it moves, so it plays the clip for it.
+# Tells the body how it moves, as the state under way shows it, so it plays the clip for it.
 func _show_motion() -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
-	if shown == null or swimming:
+	var state: MotionState = machine.current_state as MotionState
+	if shown == null or swimming or state == null:
 		return
-	var state: Avatar.Motion = Avatar.Motion.GROUND
-	if dashing():
-		state = Avatar.Motion.DASH
-	elif airborne:
-		state = Avatar.Motion.AIR
-	elif sliding:
-		state = Avatar.Motion.SLIDE
-	elif running and Walker.flat(velocity).length() > STIR:
-		state = Avatar.Motion.SPRINT
-	shown.set_motion(state, grade)
+	shown.set_motion(state.shown(), grade)
 	pass
 
-# Tells a swimming body where the surface stands, so it keeps its shoulders over it.
-func _float_body() -> void:
-	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
-	if shown != null:
-		shown.surface = water.x
+# Touches down: on its feet and held to the ground again, heard if it came down hard, and what
+# it may do once in the air its own once more.
+func _touch_down() -> void:
+	airborne = false
+	floor_snap_length = SNAP
+	restore_air_moves()
+	if _falling > LAND_HEARD:
+		play_move_sound(&"land")
 	pass
 
-# Starts or stops swimming, laying the body along the water or standing it up again.
-func _set_swimming(on: bool) -> void:
-	if on == swimming:
+# Presses an action now: the state under way takes it, or it is dropped; whether it was taken.
+func _command(action: StringName) -> bool:
+	var before: MotionState = machine.current_state as MotionState
+	if before == null:
+		return false
+	input.buffer.record(action)
+	machine.change_state(before.answer(), true)
+	input.buffer.clear(action)
+	return machine.current_state != before
+
+# Brings a walker out of a slide or a dash on the ground, as it gets on a mount.
+func _steady() -> void:
+	if machine == null or machine.current_state == null:
 		return
-	swimming = on
-	floor_snap_length = 0.0 if on else SNAP
-	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
-	if shown != null:
-		shown.set_swimming(on)
+	var state: MotionState = machine.current_state as MotionState
+	if sliding or (state is MotionDash and not airborne):
+		machine.change_state(state.standing(), true)
 	pass
 
 # Wets the body as high as the water reaches it (all of it while swimming, a splash over the
@@ -550,10 +735,19 @@ func _held_back(want: Vector3) -> Vector3:
 		return Vector3.ZERO
 	return want
 
-# Eases the walker around to face the way it is actually moving, once it moves at something like a
+# Eases the walker around to face what it is locked on, while the way it moves squares up to
+# it (standing, walking); otherwise
+# eases the walker around to face the way it is actually moving, once it moves at something like a
 # walk (`TURN_FROM`): never round to a shove from the crowd or a shuffle into place, which turn
 # every way in a moment and would set it twitching.
 func _turn(delta: float) -> void:
+	var toward: Vector3 = quarry_way()
+	var state: MotionState = legs()
+	if toward != Vector3.ZERO and state != null and state.squares_up():
+		heading = toward
+		rotation.y = lerp_angle(rotation.y, atan2(-heading.x, -heading.z),
+				minf(TURN_RATE * delta, 1.0))
+		return
 	var motion: Vector3 = Walker.flat(velocity)
 	if motion.length() < TURN_FROM:
 		return
@@ -562,22 +756,3 @@ func _turn(delta: float) -> void:
 	var rate: float = MOUNT_TURN if riding() and not swimming else TURN_RATE
 	rotation.y = lerp_angle(rotation.y, goal, minf(rate * delta, 1.0))
 	pass
-
-# A mounted walker's way along the ground this step: it cannot turn on the spot, so its way comes
-# round toward where it is asked to go at `MOUNT_STEER`, and its pace gathers at `MOUNT_SURGE`
-# and is given up at `MOUNT_REIN`, never at once.
-func _reined(pace: Vector3, delta: float) -> Vector3:
-	var now: Vector3 = Walker.flat(velocity)
-	var way: Vector3 = now.normalized() if now.length() > STIR else heading
-	var asked: float = pace.length()
-	if asked > 0.01:
-		var turn: float = lerp_angle(atan2(way.x, way.z), atan2(pace.x, pace.z),
-				minf(MOUNT_STEER * rein() * delta, 1.0))
-		way = Vector3(sin(turn), 0.0, cos(turn))
-	var gain: float = (MOUNT_SURGE if asked > now.length() else MOUNT_REIN) * rein()
-	return way * move_toward(now.length(), asked, gain * delta)
-
-# How much more readily than the leader's this walker's mount answers the rein: as readily, for
-# anyone but a follower, who has a place to keep.
-func rein() -> float:
-	return 1.0

@@ -25,7 +25,7 @@ enum Difficulty { DAWN, TWILIGHT, DUSK }
 
 # -------------------------------------------------------------------------------------------------
 
-const PARTY_SIZE: int = 4
+const PARTY_SIZE: int = 3
 const SCAR_NAME: String = "%s scar"
 const RAISE_COST: int = 32
 const LEVEL_STEP: int = 100
@@ -157,6 +157,17 @@ func rooms(all: Array[TowerFloor]) -> Array[TowerFloor]:
 	return open_rooms
 
 # -------------------------------------------------------------------------------------------------
+
+# Sends home whoever marches past the party's size, the last to have joined first: a journey
+# saved when four marched is taken up with three.
+func trim_party() -> void:
+	var marching: Array[Character] = party()
+	if marching.size() <= PARTY_SIZE:
+		return
+	for index: int in range(PARTY_SIZE, marching.size()):
+		marching[index].in_party = false
+	party_changed.emit()
+	pass
 
 # Adds or drops a Character from the marching party, refusing the leader and a full party.
 func enlist(one: Character, wanted: bool) -> bool:
@@ -322,10 +333,7 @@ func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 		one.guard_lost = whole.guard - kept.guard
 		one.power_lost = whole.power - kept.power
 		one.essence_lost = whole.essence - kept.essence
-	for one: Character in result.fell:
-		for rolled: Variant in result.fell[one]:
-			var kind: Attributes.Kind = int(rolled) as Attributes.Kind
-			_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
+	wound_fallen(result.fell, result)
 	for one: Character in result.left:
 		one.recover_after_fight()
 	if result.banished or result.perished:
@@ -344,6 +352,16 @@ func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
 		in_world = false
 	party_changed.emit()
 	bag_changed.emit()
+	pass
+
+# Wounds everyone who fell, once for every fall: a scar on the attribute the fall rolled, or
+# what the difficulty makes of it, noted on a result. It is a step of `apply_result()`, and
+# what a fight out in the world uses by itself when it ends with nothing won or lost.
+func wound_fallen(fell: Dictionary[Character, Array], result: BattleResult) -> void:
+	for one: Character in fell:
+		for rolled: Variant in fell[one]:
+			var kind: Attributes.Kind = int(rolled) as Attributes.Kind
+			_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
 	pass
 
 # =================================================================================================

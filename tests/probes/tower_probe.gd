@@ -17,8 +17,9 @@ func _ready() -> void:
 	run.member(&"aeron").taken.assign([&"domination/gift", &"domination/f_left"])
 	run.member(&"gwendolyn").taken.assign([&"domination/gift"])
 	GameState.start_run(run)
-	_expect(GameState.save_data.party().size() == 4 and GameState.save_data.roster.size() == 21,
-			"a new run marches four, and every other companion waits at the tower")
+	_expect(GameState.save_data.party().size() == SaveData.PARTY_SIZE
+			and GameState.save_data.roster.size() == 21,
+			"a new run marches three, and every other companion waits at the tower")
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(10)
 	var world: Overworld = get_tree().current_scene as Overworld
@@ -40,7 +41,7 @@ func _ready() -> void:
 	_expect(riders == 0 and keepers > 0 and world.followers.companions().size() == keepers,
 			"and indoors nobody rides, but a Hunter's animal is with them: %d riding, %d animals"
 			% [riders, world.followers.companions().size()])
-	_expect(tower.folk.get_child_count() == 17,
+	_expect(tower.folk.get_child_count() == 21 - SaveData.PARTY_SIZE,
 			"everyone who does not march waits in the tower: %d" % tower.folk.get_child_count())
 	_expect(_astray(tower) == 0, "and every resident stands on solid floor: %d astray"
 			% _astray(tower))
@@ -120,12 +121,14 @@ func _check_muster(world: Overworld, tower: Tower) -> void:
 	var save_data: SaveData = GameState.save_data
 	var guard: Character = save_data.roster[2]
 	_expect(save_data.enlist(guard, false), "a marcher may stand down")
-	_expect(save_data.enlist(guard, true) and save_data.party().size() == 4, "and fall back in")
+	_expect(save_data.enlist(guard, true) and save_data.party().size() == SaveData.PARTY_SIZE,
+			"and fall back in")
 	_expect(save_data.enlist(guard, false), "stand them down again")
 	_expect(not save_data.enlist(save_data.roster[0], false), "the commander cannot stand down")
 	world.party_panel.changed.emit()
 	await _frames(2)
-	_expect(tower.folk.get_child_count() == 18 and world.followers.walkers().size() == 2,
+	_expect(tower.folk.get_child_count() == 22 - SaveData.PARTY_SIZE
+			and world.followers.walkers().size() == SaveData.PARTY_SIZE - 2,
 			"and whoever stands down waits in the tower, no longer walking with the party")
 	world.party_panel.closed.emit()
 	await _frames(2)
@@ -278,7 +281,7 @@ func _check_rest(world: Overworld, tower: Tower) -> void:
 	_expect(savers == 0 and save_data.roster[1].life_lost == 0
 			and world.rest_panel.tidings.text.contains("rests"),
 			"the rest heals fully and offers no save of its own")
-	_expect(tower.folk.get_child_count() == 18 and _astray(tower) == 0,
+	_expect(tower.folk.get_child_count() == 22 - SaveData.PARTY_SIZE and _astray(tower) == 0,
 			"and the residents are seated again on solid floor")
 	world.rest_panel.closed.emit()
 	await _frames(2)
@@ -536,11 +539,19 @@ func _check_stairs(world: Overworld, tower: Tower) -> void:
 	await _frames(60)
 	var on_flight: float = lerpf(span.x, span.y, 0.6)
 	var stood: bool = hero.on_stairs()
+	hero.stamina.fill()
 	var dashed: bool = hero.dash(-Vector3(cos(on_flight), 0.0, -sin(on_flight)))
 	await _frames(2)
 	_expect(stood and dashed and not hero.sliding and hero.dashing(),
-			"dashing down the stairs from a standstill dashes, and never slides: stairs are run "
-			+ "and dashed")
+			"dashing down the stairs from a standstill dashes, and never slides of itself: "
+			+ "a dash is a dash wherever the ground goes")
+	var crouched: bool = hero.slide()
+	await _frames(6)
+	_expect(crouched and hero.sliding and hero.on_stairs()
+			and hero.body.motion == Avatar.Motion.SLIDE,
+			"and crouch during it drops into a slide down the stairs: stairs are slid now "
+			+ "(Roberto, November 2026)")
+	await _frames(60)
 	var slid: PackedStringArray = []
 	for share: float in [0.1, 0.35, 0.6, 0.85]:
 		for across: float in [-1.4, 0.0, 1.4]:
@@ -550,6 +561,7 @@ func _check_stairs(world: Overworld, tower: Tower) -> void:
 					+ TowerBuilding.storey_height(0) * share + 0.3, plan.y))
 			await _stand(hero, spot)
 			await _frames(30)
+			hero.stamina.fill()
 			hero.dash(-Vector3(cos(turn), 0.0, -sin(turn)))
 			await _frames(3)
 			if hero.sliding:
@@ -558,12 +570,13 @@ func _check_stairs(world: Overworld, tower: Tower) -> void:
 	var base: Vector2 = TowerBuilding.plan_at(PI * 0.25, TowerBuilding.PLATFORM + 1.0)
 	await _stand(hero, tower.to_global(Vector3(base.x, TowerBuilding.PLINTH - 0.3, base.y)))
 	await _frames(30)
+	hero.stamina.fill()
 	hero.dash(Vector3(base.x, 0.0, base.y).normalized())
 	await _frames(3)
 	if hero.sliding:
 		slid.append("the base's steps")
 	_expect(slid.is_empty(), "and nowhere on the flight, nor down the base's steps, does a dash "
-			+ "slide: %s" % [slid])
+			+ "slide without crouch: %s" % [slid])
 	await _frames(30)
 	pass
 

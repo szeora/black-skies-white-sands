@@ -37,12 +37,12 @@ msgstr ""
 msgid "%d Essence left"
 msgstr ""
 
-#: interface/widgets/rules_text.gd:38
-msgid "%d Power"
+#: world/overworld.gd:554
+msgid "%d Experience, %d Sora"
 msgstr ""
 
-#: interface/pause/pause.gd:557
-msgid "%d Sora"
+#: interface/widgets/rules_text.gd:38
+msgid "%d Power"
 msgstr ""
 
 #: interface/widgets.gd:186
@@ -161,7 +161,7 @@ msgstr ""
 msgid "%s spent"
 msgstr ""
 
-#: core/save_data.gd:368
+#: core/save_data.gd:386
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
@@ -281,7 +281,7 @@ msgstr ""
 msgid "A battle cannot be saved or left. Finish it first."
 msgstr ""
 
-#: interface/pause/pause.gd:501
+#: interface/pause/pause.gd:496
 msgid "A battle cannot be saved."
 msgstr ""
 
@@ -693,6 +693,10 @@ msgstr ""
 msgid "At the start of every fight you bind the enemy with the most Life. Harmful Conditions on the bound enemy lose no level while you stand, and when it falls the Bond passes to the enemy with the most Life."
 msgstr ""
 
+#: core/settings.gd:84
+msgid "Attack"
+msgstr ""
+
 #: interface/panels/new_game.gd:282
 msgid "Attribute"
 msgstr ""
@@ -721,7 +725,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:83 interface/panels/new_game.gd:148 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:578 interface/saves/save_browser.gd:327
+#: core/settings.gd:84 interface/panels/new_game.gd:148 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:578 interface/saves/save_browser.gd:327
 msgid "Back"
 msgstr ""
 
@@ -733,35 +737,35 @@ msgstr ""
 msgid "Barriers against blows: each takes three quarters off one blow and is spent by it. Restored by Defend and Wards, and half of what was lost after the fight."
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Cancel"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Confirm"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Defend"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Empower"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: First Entry"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Fourth Entry"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Second Entry"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Battle: Third Entry"
 msgstr ""
 
@@ -1025,7 +1029,7 @@ msgstr ""
 msgid "Change"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Change Shape or Menu View"
 msgstr ""
 
@@ -1053,7 +1057,7 @@ msgstr ""
 msgid "Choir of Winds"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Choose"
 msgstr ""
 
@@ -1225,7 +1229,7 @@ msgstr ""
 msgid "Darkens creases and the places where things meet."
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Dash, Hold to Run"
 msgstr ""
 
@@ -1557,6 +1561,10 @@ msgstr ""
 msgid "Enemies with a lesser share of their Life can never name you in their intents; enemies with a greater share deal you half again."
 msgstr ""
 
+#: interface/widgets/character_profile.gd:34
+msgid "Energy"
+msgstr ""
+
 #: characters/conditions/entanglement.tres:7
 msgid "Entanglement"
 msgstr ""
@@ -1885,11 +1893,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:281
+#: world/overworld.gd:305
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:281
+#: world/overworld.gd:305
 msgid "Going Up: %s"
 msgstr ""
 
@@ -1933,7 +1941,7 @@ msgstr ""
 msgid "Ground Floor"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:34 interface/widgets/character_profile.gd:34
+#: characters/vitals.gd:17 interface/battle/glossary.gd:34
 msgid "Guard"
 msgstr ""
 
@@ -2153,7 +2161,7 @@ msgstr ""
 msgid "Intellect"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Interact"
 msgstr ""
 
@@ -2185,15 +2193,15 @@ msgstr ""
 msgid "It snaps at whoever moves against its pack."
 msgstr ""
 
-#: interface/pause/pause.gd:492
+#: interface/pause/pause.gd:487
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:491
+#: interface/pause/pause.gd:486
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:490
+#: interface/pause/pause.gd:485
 msgid "It was saved moments ago."
 msgstr ""
 
@@ -2257,7 +2265,7 @@ msgstr ""
 msgid "Jul"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Jump"
 msgstr ""
 
@@ -2317,7 +2325,7 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: interface/pause/pause.gd:546 interface/pause/tabs/web.gd:131
+#: interface/pause/tabs/web.gd:131
 msgid "Level %d"
 msgstr ""
 
@@ -2325,7 +2333,7 @@ msgstr ""
 msgid "Level %d    %s"
 msgstr ""
 
-#: interface/pause/pause.gd:460 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
+#: interface/pause/pause.gd:455 interface/saves/save_browser.gd:158 interface/saves/save_browser.gd:235
 msgid "Level %d    %s    %s"
 msgstr ""
 
@@ -2389,6 +2397,10 @@ msgstr ""
 msgid "Load this save?"
 msgstr ""
 
+#: core/settings.gd:84
+msgid "Lock On"
+msgstr ""
+
 #: world/library/wisps.tres:9
 msgid "Lone Wisp"
 msgstr ""
@@ -2445,7 +2457,7 @@ msgstr ""
 msgid "Maelstrom"
 msgstr ""
 
-#: world/overworld.gd:248
+#: world/overworld.gd:272
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -2453,7 +2465,7 @@ msgstr ""
 msgid "Many Hands"
 msgstr ""
 
-#: core/settings.gd:83 interface/pause/tabs/map.tscn:27
+#: core/settings.gd:84 interface/pause/tabs/map.tscn:27
 msgid "Map"
 msgstr ""
 
@@ -2569,7 +2581,7 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:445
+#: core/settings.gd:447
 msgid "Mouse %d"
 msgstr ""
 
@@ -2621,11 +2633,11 @@ msgstr ""
 msgid "New Save"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Next Ally or Tab"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Next Pocket"
 msgstr ""
 
@@ -2673,7 +2685,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:684
+#: world/overworld.gd:803
 msgid "Nothing happens."
 msgstr ""
 
@@ -2893,7 +2905,7 @@ msgstr ""
 msgid "Pale Vow"
 msgstr ""
 
-#: interface/pause/pause.gd:539 interface/pause/tabs/sheet.tscn:15
+#: interface/pause/tabs/sheet.tscn:15
 msgid "Party"
 msgstr ""
 
@@ -2917,7 +2929,7 @@ msgstr ""
 msgid "Patience"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Pause"
 msgstr ""
 
@@ -3145,11 +3157,11 @@ msgstr ""
 msgid "Pressure"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Previous Ally or Tab"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Previous Pocket"
 msgstr ""
 
@@ -3185,19 +3197,19 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Quick Load"
 msgstr ""
 
-#: core/save_entry.gd:16 core/settings.gd:83
+#: core/save_entry.gd:16 core/settings.gd:84
 msgid "Quick Save"
 msgstr ""
 
-#: interface/pause/pause.gd:521
+#: interface/pause/pause.gd:516
 msgid "Quick loaded."
 msgstr ""
 
-#: interface/pause/pause.gd:505
+#: interface/pause/pause.gd:500
 msgid "Quick saved."
 msgstr ""
 
@@ -3205,23 +3217,23 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:477
+#: interface/pause/pause.gd:472
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:415
+#: interface/pause/pause.gd:410
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:414 interface/pause/pause.gd:477
+#: interface/pause/pause.gd:409 interface/pause/pause.gd:472
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:476
+#: interface/pause/pause.gd:471
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:476
+#: interface/pause/pause.gd:471
 msgid "Quit to the title?"
 msgstr ""
 
@@ -3673,6 +3685,10 @@ msgstr ""
 msgid "Skyfall"
 msgstr ""
 
+#: core/settings.gd:84
+msgid "Slide"
+msgstr ""
+
 #: world/npc.gd:20
 msgid "Smith"
 msgstr ""
@@ -3881,7 +3897,7 @@ msgstr ""
 msgid "Summon"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Summon or Dismiss Mounts"
 msgstr ""
 
@@ -3913,7 +3929,7 @@ msgstr ""
 msgid "Take Off %s"
 msgstr ""
 
-#: interface/world/hud.tscn:70
+#: interface/world/hud.tscn:149
 msgid "Taken"
 msgstr ""
 
@@ -3957,7 +3973,7 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:249
+#: world/overworld.gd:273
 msgid "Talk with %s"
 msgstr ""
 
@@ -4117,7 +4133,7 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:502
+#: interface/pause/pause.gd:497
 msgid "The journey cannot be saved here."
 msgstr ""
 
@@ -4143,6 +4159,10 @@ msgstr ""
 
 #: interface/panels/rest.gd:75
 msgid "The night went unkept."
+msgstr ""
+
+#: world/overworld.gd:575
+msgid "The party falls."
 msgstr ""
 
 #: characters/web/traits/revocation/foresight.tres:15
@@ -4177,7 +4197,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:518
+#: interface/pause/pause.gd:513
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -4185,7 +4205,7 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:486
+#: interface/pause/pause.gd:481
 msgid "This journey has not been saved yet."
 msgstr ""
 
@@ -4465,19 +4485,19 @@ msgstr ""
 msgid "Waits for the screen before showing a frame, so none is torn."
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Walk Down"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Walk Left"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Walk Right"
 msgstr ""
 
-#: core/settings.gd:83
+#: core/settings.gd:84
 msgid "Walk Up"
 msgstr ""
 
@@ -4797,7 +4817,7 @@ msgstr ""
 msgid "cleansed"
 msgstr ""
 
-#: interface/pause/pause.gd:388
+#: interface/pause/pause.gd:383
 msgid "closes"
 msgstr ""
 
@@ -4821,7 +4841,7 @@ msgstr ""
 msgid "gains"
 msgstr ""
 
-#: interface/battle/hud.gd:663 interface/pause/pause.gd:322 interface/pause/pause.gd:616
+#: interface/battle/hud.gd:663 interface/pause/pause.gd:317 interface/pause/pause.gd:543
 msgid "goes back"
 msgstr ""
 
@@ -4873,7 +4893,7 @@ msgstr ""
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:292
+#: interface/pause/pause.gd:287
 msgid "opens"
 msgstr ""
 
@@ -4929,7 +4949,7 @@ msgstr ""
 msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:441
+#: core/settings.gd:443
 msgid "unbound"
 msgstr ""
 

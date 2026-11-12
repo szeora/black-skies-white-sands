@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AttackMove" format=3]
+
+[ext_resource type="Script" path="res://world/damage/attack_move.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+clip = &"lunge"
+time = 0.75
+active_from = 0.125
+active_until = 0.5
+damage = 8
+box = Vector3(2.0, 2.0, 2.5)
+pace = 0.5
+carry = 0.0

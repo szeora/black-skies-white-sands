@@ -12,6 +12,19 @@ Dreamer. GAME.md, KITS.md and CHARACTERS.md were merged into SOURCE.md and delet
 history before `e195335`); a citation of them left here or in a code comment ("GAME.md, Elements")
 marks a system that rework did not touch, and points at the older design it was built to.
 
+**Where the code has gone ahead of SOURCE.md** (the `[Movement]` branch, November 2026; Roberto's
+word in conversation, SOURCE.md still to be rewritten by him). The game is becoming an **action
+RPG**: fights are fought in the world with blows, not staged in turns. So far that is how a
+walker moves and fights (§15: the two machines, stamina, the Base Attack and its combo, the
+hit and hurt boxes, lock-on) against packs whose foes strike back, with companions who fight
+beside the leader, Life lost and falls, and a fight's rewards and scars folded into the run
+as the battle's were. Abilities and magic are not built. **The turn-based battle
+is switched off, not removed**: `Overworld.turn_based` (off) decides it, and with it on a touch
+stages the battle of §5 to §12 exactly as before, which is how those sections are still run and
+tested. **A party is three** (`SaveData.PARTY_SIZE`), the Dreamer and two companions, where
+SOURCE.md says four. Everything SOURCE.md says of turns, pools spent by Actions, elements and
+intents describes the battle that is switched off.
+
 **What belongs here, and what does not.** Every function in the project carries a brief comment line
 directly above it, so what one function does is written beside it and cannot drift. This document is
 for what no single function can say: the shape of the layers, the contracts between them, the
@@ -34,11 +47,14 @@ A fantasy RPG on a white-sand desert under a black sky.
   round the tower, rocky mountains off to its left cut by trails, and a Mediterranean forest beyond
   them, the whole continent standing over the sea on limestone sides the way the Amalfi Coast
   does, and coming down to it only where sand meets it. The party jumps, dashes (in the air too), runs, slides and swims, and
-  lingers when the leader stands a while. The Dreamer sets out with three of the Humans; for this phase of development every
+  lingers when the leader stands a while. The Dreamer sets out with two of the Humans; for this phase of development every
   other companion waits on the roster at the tower and nobody stands in the world to be met
   (GAME.md has recruits in the sands and NPCs who talk and serve, and the scenes for both exist). Packs of Nightmares wander or patrol, see the party in a cone and run it
   down, and in the mountains some lie in wait disguised as boulders.
-- **Battle.** Touching a pack starts a turn-based fight right there, in the manner of Clair
+- **Fighting, for now.** A pack that reaches the party stops at arm's length and is fought where
+  it stands with the Base Attack (§15); its foes stagger and fall, and land no blow yet.
+- **Battle** (switched off since November 2026, kept behind `Overworld.turn_based`). Touching a
+  pack starts a turn-based fight right there, in the manner of Clair
   Obscur: Expedition 33 — the party in a line on one side, its enemies in a line on the other, the
   camera close over the acting character's shoulder with the commands on a screen standing beside them. Turns go by
   Dexterity; a turn is **one Action, Defend or an item**, and an Action that bursts an element or
@@ -72,8 +88,10 @@ not in SOURCE.md.
       |
   interface   Title ──▶ Overworld (a Battle is staged inside it, then struck; the Tower stands in it)
       |
-  world       Terrain · PartyRiding · Scatter · PlayerBody · FollowerGroup/Follower
-              EnemyGroup · Npc · NpcHost · Pickup
+  world       Terrain · PartyRiding · Scatter · Walker (PlayerBody, Follower) · FollowerGroup
+              motion: MotionState (legs) · ActionState (torso) · MotionInput · InputBuffer · Stamina
+              damage: HitBox ──▶ HurtBox · AttackMove · HitStop
+              EnemyGroup (Foe) · Npc · NpcHost · Pickup
   world/tower Tower · TowerBuilding · TowerLift · TowerStation · Resident, a building in the world
       |
   battle      Battle: Formation (two lineups) · TurnCycle · PlayerController · ActionRunner
@@ -121,11 +139,11 @@ rest, up its floors) → out again. The pause menu sits over all of it.
 | Targets | **Q and E (Circle and Cross) are the battle's Cancel and Confirm** (Roberto, October 2026, so they work the way a player expects): Confirm takes up the card looked at and, once one is held, commits it; Cancel lets it go. Once an action is taken up, **left and right walk the aim** from one target to the next; a red mark on the chest of whatever it lands on (moonlight on a friend); **the action's own slot key again commits it** too, another slot's takes that one up instead, and down lets it go. **The camera stays on whoever's turn it is**: there is no watching another ally. The acting ally readies the action in a looping pose and turns to face the target. The mouse points through the enemies' plates and the party's cards, never the 3D bodies |
 | A turn | One Action, Defend or an item (SOURCE.md, Actions); an Action that bursts an element or Breaks a Nightmare earns one more, a follow-up, and Branching a critical too. A reaction earns nothing. The turn ends as soon as it is spent |
 | Turn order | Rounds sorted by Dexterity; everyone acts once a round, shown across the top |
-| Fundamentals | Life `30 + Strength × level`; Guard `1 + Dexterity` barriers, each taking three quarters off one blow and spent by it; Power `3 + Intellect`, paying Actions; Essence `3 + Psyche`, paying empowered forms. All four are pools spent across fights: after one, each gets back half of what it lost, rounded up; Defend restores a Guard and a Power; rest refills all (SOURCE.md, Fundamentals) |
+| Fundamentals | (As the switched-off battle has them; out in the world Guard's `1 + Dexterity` is the walker's charges of Stamina, §15.) Life `30 + Strength × level`; Guard `1 + Dexterity` barriers, each taking three quarters off one blow and spent by it; Power `3 + Intellect`, paying Actions; Essence `3 + Psyche`, paying empowered forms. All four are pools spent across fights: after one, each gets back half of what it lost, rounded up; Defend restores a Guard and a Power; rest refills all (SOURCE.md, Fundamentals) |
 | Elements | Laid on enemies only. Three stacks at most, doing nothing until a fourth bursts them all: a triangular blow and the element's Condition at a level that wears down a turn — **on the burster when it is a boon, on the target when it is a harm** (Roberto, October 2026); bursts go left to right and chain; some actions spend stacks instead. The ten Conditions the elements leave are the only ones there are, save a character's own |
 | Falls | A fall scars an attribute rolled at random (two for a Revenant); scars stay until a healer takes them; a fourth fall costs a companion (by difficulty) and sends the Dreamer home |
-| Encounters | Packs wander or patrol, see in a cone and chase; touching starts the fight where it happens. No ambush (dropped, September 2026), no escape |
-| Party | The Dreamer and up to three companions; everyone else waits at the tower. For this developmental phase every companion is on the roster from the start (§13) |
+| Encounters | Packs wander or patrol, see in a cone and chase. Since November 2026 one that reaches the party stops at arm's length and is fought there with blows; with `Overworld.turn_based` on, touching starts the fight of turns where it happens. No ambush (dropped, September 2026), no escape |
+| Party | The Dreamer and up to two companions (three until November 2026); everyone else waits at the tower. For this developmental phase every companion is on the roster from the start (§13) |
 | Growth | An Identity (two affinities, starting attributes, a Passive and four Actions) for each Character, and one web of principia for everyone, two Trait points a level from 0 to 20 (§13) |
 | Gear | Up to five rings each; armament and armor are part of a Character's outfit |
 | Terrain | One heightmap in metres (a float EXR) and one ground map whose alpha is the region (desert, mountains, forest); a fight lies over the ground as it is (§15a) |
@@ -1341,10 +1359,11 @@ own kits and brains.
 
 **For this developmental phase, everyone** (Roberto's call, overriding SOURCE.md's Dreamer alone
 for now): `core/library/start.tres` lists the Dreamer, every one of the twenty and two potions, and
-`GameState.new_run()` sets the first four of that list marching — the Dreamer with **Aeron**,
-**Gwendolyn** and **Sharona** (my pick of a party that covers a front line, a mirror and a healer;
-reordering the list changes it); the other seventeen wait at the tower because a party is four
-(`SaveData.PARTY_SIZE`), and are swapped in through the PartyPanel. Everyone starts at level 0
+`GameState.new_run()` sets the first three of that list marching — the Dreamer with **Aeron**
+and **Gwendolyn** (reordering the list changes it); the other eighteen wait at the tower because
+a party is three (`SaveData.PARTY_SIZE`, four until November 2026; a journey saved with four is
+taken up with its first three, `SaveData.trim_party()`), and are swapped in through the
+PartyPanel. Everyone starts at level 0
 with their start on the web and nothing taken. Reordering that
 list is how the starting party changes. The recruiting itself stays built: an `Npc` recruit set
 down in the world (§15) still joins when spoken to; recruits come from the world and its quests
@@ -1529,13 +1548,17 @@ World (Node3D)
 │   ├── Golems1..5 (EnemyGroup, dormant)    lying in wait as boulders in the mountains' basins
 │   └── Relic1..4
 ├── Battle                           only while a fight is staged
-├── Hud (WorldHud)                   the interact prompt, news, what was just taken
+├── Hud (WorldHud)                   the interact prompt, news, what was just taken, the party's vitals
 ├── Conversation                     the Hades-style talk (§17a)
 └── Overlay                          what an NPC does after the talk (Service), and the Tower's
                                      panels: Muster, Forge, Berth and Lift (§16)
 ```
 
-- **`WorldCamera`** (`world/world_camera.gd`) frames the party **the way Elden Ring frames its
+- **`WorldCamera`** (`world/world_camera.gd`) frames the party with the leader in the middle
+  again (Roberto, November 2026, after trying Deadlock's shoulder: `CameraFraming.aside` is
+  kept, at 0), on an arm of 8 m; the two companions march **behind** the leader
+  (`PlayerBody.SLOT_BACK` 3.5 m, `SLOT_ASIDE` 2 m), and mounted the arm is three quarters longer
+  (`MOUNTED_REACH`), so everyone riding is in the picture. It frames them **the way Elden Ring frames its
   rider**: behind and a little over the leader, looking just past their head (`lift` 2.2 m over
   their feet) so they stand low on the screen with the world ahead of them, at a tilt of 14° over
   the horizon, a bearing of 45° to start, an arm of 10 m (Roberto, October 2026: 13 m felt too
@@ -1617,29 +1640,190 @@ World (Node3D)
   one per system that can stop them, and `is_frozen()` is true while any is held — so a talk
   ending under a panel, or a panel closing during a fight, never hands the player back early, and a
   mistyped reason fails to compile rather than leaving them frozen. `shelter(time)` makes it
-  untouchable for a moment, and `touchable()` is what the packs ask. **It jumps** on `jump` (Space, Cross; `Walker.jump()`: `JUMP_SPEED` 9 m/s,
-  about 1.7 m (Roberto, October 2026: a bit higher than the 1.3 m it was), steering only `AIR_GRIP` in the air; walking off an edge falls the same way) and
-  emits `jumped`. **It dashes** on a tap of `dash` (Shift, Circle; `Walker.dash()`): a burst of
-  `DASH_SPEED` 16 m/s for `DASH_TIME` (0.25 s, about 4 m) the way the stick points, or the way it
-  faces, no oftener than every `DASH_REST`; **once in the air** too, hanging there while it lasts,
-  which a landing gives back; and on ground that falls away along that way (steeper than
-  `DASH_SLIDE_FROM`, −0.15) **a dash drops into a slide** instead, which carries it down the slope
-  (sets off at the dash's half speed or its own, turns only slowly, `SLIDE_STEER`, is pulled faster
-  by `SLIDE_PULL` a unit of grade and slowed by `SLIDE_FRICTION` on the level, up to `SLIDE_MOST`
-  16 m/s, ends of itself below `SLIDE_LEAST`, and after `SLIDE_HOLD` ends when the button is let
-  go). It emits `dashed`. **Held, `dash` runs**: `PlayerBody.pace()` is half again the walk
-  (`RUN_SCALE`), and the body sprints. **Slopes change the walk**: `grade` is the rise over run
+  untouchable for a moment, and `touchable()` is what the packs ask. **Its moves are Deadlock's, paid in stamina** (Roberto, November 2026; the
+  numbers are each state's exports in `world/walker.tscn`, placeholders of his to tune). Every
+  walker has a `Stamina` (`world/motion/stamina.gd`): **as many charges as its Character's Guard
+  was** (`Vitals.guard`: 1 and their Dexterity, and what their Traits and rings add; Stamina took
+  Guard's place, Roberto, November 2026; set as the walker is dressed, `Stamina.set_charges()`;
+  the Dreamer has 4 today and Aeron and Gwendolyn 3; anything that is no Character keeps 3),
+  each refilling in 4.5 s one after
+  another with no delay, and only a whole charge pays. **What connects moves is free and what
+  bursts costs a charge.** Free: the **jump** (`Jump`; 9 m/s, about 1.7 m held, cut to half its
+  rise when the button is let go; a moment's grace off an edge, `MotionFall.coyote`; a press in
+  the air waits in the buffer and jumps on landing); the **wall kick** (`WallKick`: a jump pressed
+  in the air with a wall within `reach`, found by `Walker.wall_near()`, pushes off it and up, each
+  one before landing rising `fade` of the last); and the **slide** (`Slide`, on `crouch`: Ctrl,
+  L3), which is **one key with the crouch** (Roberto, November 2026): a walker on the move with
+  the ground falling away under it (`from_grade`: a slope or a stair, downwards) slides, and
+  anywhere else it **crouches** for as long as the key is held (`Crouch`, `MotionCrouch`:
+  creeping at half its pace, in the library's crouch clips; a dash on the level is not turned
+  into a slide either). A slide runs on at the bottom while it has speed, **stairs included now** — pulled faster by the descent and worn down by a grip that grows
+  the longer it lasts (`friction` and `wear`), so **every slide ends**, even one fed by a long
+  descent, and stands the walker up; it lasts while crouch is held and it has speed, begins
+  only on a fresh press (crouch still held from a slide that ended starts no other), and a jump
+  out of it keeps its speed. A charge each: the
+  **dash** (`Dash`: 16 m/s for 0.25 s the way steered, or faced), the **air dash** (`AirDash`,
+  once before landing, hanging in the air and keeping half the speed it had), the **air jump**
+  (`AirJump`, once before landing) and the **dash-jump** (`DashJump`: a jump pressed in the
+  second half of a dash keeps the dash's speed through the air, for a charge more, two in all).
+  Crouch during a dash turns it into a slide at the dash's speed. **A dash downhill is a dash**:
+  it no longer drops into a slide of itself (it did until November 2026). **A walker runs on for
+  a moment out of a dash or a slide** (`run_after`, 1.5 s; `Walker.run_for()`), and for as long
+  as `dash` is held: `PlayerBody.pace()` is half again the walk (`RUN_SCALE`), and the body
+  sprints. **Speed is kept, in the air and on the ground**: `MotionState.step_in_air()` holds whatever
+  a walker left the ground with beyond its walking pace, bleeding it at `AIR_DRAG`, which is
+  what makes a slide into a jump or a dash-jump cover ground, and `step_on_ground()` sheds
+  speed over the pace asked at `GROUND_DRAG` rather than dropping to it at once, so a dash, a
+  slide or a landing at speed runs out into the walk. A rider's mount jumps and does nothing else of
+  this. The leader's machine announces its jumps and dashes (`jumped`, `dashed`, from
+  `StateMachine.changed`). The HUD shows the party's rows, the leader's with their charges (`PartyRow`, §17). **Slopes change the walk**: `grade` is the rise over run
   along the way it goes, and a climb steeper than `CLIMB_FROM` (0.2) slows it toward `CLIMB_SLOW`,
   a descent toward `DESCENT_SLOW`. **Stairs do not** (Roberto, October 2026): on built stone
   (`on_stairs()`, a short ray under the feet finding the group `stone`: the Tower's stairs, its
-  base, its floors; rayed, since a walker standing still touches nothing to read it off) a walker keeps its full pace, a dash is a dash, and no slide starts or goes on — stairs
-  are walked, run and dashed, slopes slid. Every walker tells its body how it moves each step
+  base, its floors; rayed, since a walker standing still touches nothing to read it off) a walker
+  keeps its full pace. Stairs are slid like any descent since November 2026. Every walker tells its body how it moves each step
   (`Avatar.set_motion()` with an `Avatar.Motion`: `GROUND`, `SPRINT`, `DASH`, `AIR`, `SLIDE`, `SWIM`), so the body plays the take-off,
   the jump's loop and the landing, the dash, the sprint, the slide, and leans into a climb or back
   against a descent (§18). **Moves are heard as moves**: a slide or a dash lays no footfalls, the
   jump, the landing (from a fall faster than `LAND_HEARD`) and the dash play sounds of their own,
   and a slide hisses for as long as it lasts, louder the faster (`_hush_slide()`); the footfalls
   used to run on at eight a second under a slide.
+- **A walker's motion is a state machine** (the `[Movement]` branch, November 2026; built after
+  the developer's `soulslike-rpg`). `world/walker.tscn` is the body every marcher is, and the
+  leader's and the followers' scenes inherit it, so there is one machine to tune. Under its
+  `Machine` (a `StateMachine`) stand the ways it moves, each a `MotionState`
+  (`world/motion/motion_state.gd`, `world/motion/states/`): `Idle`, `Walk`, `Run`, `Jump`,
+  `AirJump`, `DashJump`, `Fall`, `WallKick`, `Dash`, `AirDash`, `Slide`, `Swim` and `Ride` (a
+  script may serve several nodes: the three jumps are `MotionJump`, the two dashes `MotionDash`,
+  told apart by their exports, `cost` and `clip` among them). **`Walker.move()` is one physics tick**:
+  it reads the water, hands the tick to the machine, whose state under way writes the velocity
+  (`State.physics()`), and only then moves, so what a state decides is felt the same tick; a
+  state therefore sees the floor as the last move left it. **Being in the air is the walker's
+  own to know**: a state that leaves the ground calls `Walker.take_off()`, and the walker itself
+  touches down after it has moved (`_touch_down()`: held to the floor again, the air moves its
+  own once more), whichever state is under way. It used to be the Fall state's to notice, so a
+  swing begun in the air landed unnoticed, was left with no hold on the floor, and flickered
+  between falling and landing for ever (November 2026). Afterwards the walker turns, lays footfalls and tells its body how the state shows
+  (`MotionState.shown()`). **States never read the keyboard**: they read the walker's
+  `MotionInput` (`world/motion/motion_input.gd`), the velocity asked, the grip, the way a dash
+  was asked along and an `InputBuffer` of presses, which the leader fills from the player and a
+  follower from its steering. That is what lets one machine move both. **What a press leads to is
+  decided in one place**, the tables of `MotionState` (`ground_table()`, `air_table()`), which
+  every state answers with in `react()`; `Walker.press()` leaves a press in the buffer for the
+  state that can take it, and `jump()`, `dash()` and `slide()` press and say whether it was taken
+  at once. The buffer counts physics ticks, not
+  milliseconds, so time slowed for a blow cannot shorten it and a probe replays the same. What
+  is not a way of moving stays on the walker as what the states call: the water, the grade, the
+  footing, the mount and the shape, the sounds. `swimming`, `sliding` and `airborne` are still
+  the walker's to read, set by the states as they are entered and left. Deep water takes a
+  walker out of any state into `Swim` (`machine.change_state()`, forced), and getting on a mount
+  takes it out of a slide or a dash.
+- **A walker has two machines, its legs and its torso** (Roberto's idea, November 2026, so that
+  things are done on the move). `Machine` holds the ways it moves (MotionState, above) and alone
+  writes its velocity; **`Actions`** (a second `StateMachine` on `world/walker.tscn`) holds what
+  it does meanwhile, each an **`ActionState`** (`world/motion/action_state.gd`,
+  `world/motion/actions/`): `Ready`, which does nothing, and `Attack`. `Walker.move()` steps the
+  action first, then the legs, every tick, so a walker swings while it walks, runs, dashes,
+  slides or falls, and the legs' state is what the swing reads. **An action never writes
+  velocity.** It reaches the legs two ways only: `Walker.pace_share`, the share of the pace asked
+  that `paced()` lets through, and `holds_legs()`: while it is true `Walker.committed()` is, and
+  every legs state answers presses through `MotionState.answer()`, which leaves them waiting in
+  the buffer. **The body shows both**: the legs' clip plays on the whole body as before, and the
+  action's clip is laid over the upper body alone by a skeleton modifier (`ActionModifier`,
+  `characters/action_modifier.gd`; `Avatar.play_action()`): every bone from the Spine up is
+  turned toward the clip's pose, eased in and out, after the animation has posed the body.
+  A new thing done on the move is a new ActionState; one that must root the walker says so with
+  `pace_share` 0 and `holds_legs()`, and needs no state among the legs.
+- **The Base Attack is a combo of three swings, and a swing of its own out of each way of
+  moving** (Roberto, November 2026: melee after Elden Ring's, on Deadlock's movement). `attack`
+  (left mouse, R1) is a press like the others; `Ready` takes it and `Attack` (`ActionAttack`)
+  chooses the swing (`take_up()`), an **`AttackMove`** (`world/damage/attack_move.gd`, a
+  resource: its clip, how long it lasts, the marks between which its blow can land, its damage,
+  its box, the share of their pace the legs keep, and how fast a walker standing steps into
+  it). Pressed afresh it is **the legs' own where they name one** (`MotionState.opener`, set on
+  the state's node: a dash the `lunge`, a run the `run_attack`, a slide the `slide_attack`,
+  everything in the air the `jump_attack`, whose box stays open until the walker lands), and
+  otherwise the combo's next (`ActionAttack.combo`: `combo_1`, `combo_2`, `combo_3`). **Every
+  swing counts as a step of the combo, a lunge or a jump attack too** (`Walker.combo_step`), so
+  a lunge is followed by the second swing and the third; the third step ends the combo. The
+  count is kept `chain_time` (1 s) after a swing and then starts over. Swimming and riding are
+  not `armed` and have no attack. **The swing is counted on the action's own clock**, never read
+  off the clip (the clips are borrowed placeholders, fitted to the move's time): the hit box
+  opens at `active_from` and closes at `active_until`. **Until the window has closed the swing
+  is committed** (`holds_legs()`: no jump, dash or slide, and the legs at the move's `pace`); in
+  recovery a waiting attack chains the combo's next swing in place, and a jump, a dash or a
+  slide the legs then take ends the swing (`MotionState.bursts()`). The attack costs no stamina.
+  A new way of moving brings its swing with no edit to the Attack action, which is where this
+  departs from the reference's if-chain on the previous state.
+- **Speed is shown** (Roberto, November 2026; the first try, dark streaks scattered ahead of
+  the walker, he found ugly). Every walker carries a `MotionTrail`
+  (`world/motion/motion_trail.gd`, after Deadlock's dashes, which leave a bright streak behind
+  the hero): above 11 m/s on the level (a dash, a slide, a jump out of either) or falling fast
+  it lays a handful of thin streaks of light along the way it came over the last 0.3 s, at
+  different heights and a little to either side of the body, thinning to nothing at their
+  tails, and adding their light to the picture so they read over sand and sky. **A second
+  jump leaves a ring** under the feet (`JumpRing`, `Walker.show_ring()`), a hoop that opens
+  out and fades. And the world camera **opens its lens** up to 8° as its subject passes a
+  run's pace (`WorldCamera._widen_lens()`), easing back as they slow; not with
+  `Settings.reduce_motion`.
+- **A walker climbs a ledge it can reach** (`Mantle`, `MotionMantle`, after Deadlock's): in the
+  air with jump held and a ledge just ahead (`Walker.ledge_ahead()`: a wall within 0.6 m the
+  way it faces whose top lies 0.3 to 1.25 m over its feet, flat, with room for its body), it
+  is carried up the face and in over the top in 0.3 s, free; a jump takes it to ledges about
+  2.9 m up. **A slide may be begun on any ground in a dash, out of a climb with crouch held,
+  and for 0.4 s after either** (`Walker.slide_window`), as Deadlock's dash-slide and mantle
+  glide. **The second jump rises as high as the first** however it was pressed and however
+  fast the walker fell (`AirJump` is not cut short on release, and sets its rise afresh).
+- **The party can be hurt, and falls** (November 2026). Every walker carries a `HurtBox` on the
+  PartyHurt layer. `Walker.take_blow()` takes a blow's damage from **the Character's own Life**
+  (`Walker.record`, `Character.life_lost`: the pool kept between fights, so the HUD's row and
+  the pause overlay read it), flashes the body and says `hurt`; with Life left the walker
+  **reels** (`ActionStagger`: the legs held, knocked back from where the blow came, a swing cut
+  short) and is out of reach of blows `HURT_SAFE` (0.5 s); with none it **falls** (`MotionDown`:
+  it lies, takes no press and no blow) and says `fell`. **The first moment of a dash is out of
+  reach too** (`MotionDash.safe`, 0.125 s), so a dash timed to a blow goes through it. A walker
+  with no Character behind it (a called creature) is not struck.
+- **A fight out in the world is settled as a fight of turns was** (`Overworld`). A companion
+  who falls lies until the fight is over; the attribute their fall scars is rolled as they
+  fall. **A pack's fall is the fight won**: `_on_pack_fallen()` builds a `BattleResult`
+  (`_tale()`: what everyone has left, who fell, each foe's experience, Sora and loot) and
+  hands it to `SaveData.apply_result()` with a `BattleRequest` for the pack, exactly the call
+  the battle made: the pack's own experience and Sora, the pack **recorded as cleared**, a scar
+  for whoever fell, half of what each pool lost given back; the fallen get up and the HUD
+  says what was won. **The leader's fall is the fight lost**: the same call with nothing won
+  and `banished` set, and after a moment the party wakes at the Tower (or the journey ends, as
+  the difficulty has it). A fight the packs give up with someone fallen costs the scar alone
+  (`SaveData.wound_fallen()`), and they get up.
+- **The leader locks on a foe** (`LockOn`, `world/lock_on.gd`, a node of the leader's scene;
+  after Elden Ring's and the reference's `lock_on.gd`). On `lock` (Q, middle mouse, R3) it takes,
+  of the foes that can be struck (`Foe.lockable()`, the group `foes`), in `REACH` (24 m), ahead
+  of the camera and in plain sight, **the one nearest the middle of the screen**, and names it
+  three ways: to the walker (`Walker.quarry`), to the camera (`WorldCamera.watch()`) and, by
+  the leader's `locked` signal, to the HUD, which marks it (`LockMark`, the four-pointed star
+  in the world's ink). **While it holds, the camera keeps the foe ahead**: every frame it turns
+  the bearing it is asked for toward the foe the short way round (`_keep_quarry_ahead()`), and
+  the mouse and the right stick no longer turn it (they still tilt it); **a flick of either
+  moves the lock** to the nearest foe that side on the screen (`FLICK` pixels of mouse, the
+  stick past `FLICK_STICK`, no oftener than `FLICK_REST`). **The leader squares up** to the foe
+  while the way it moves does (`MotionState.squares_up()`: standing and walking, so walking is
+  circling it; a run, a dash and a slide face where they go) and a swing begins turned toward
+  it. It lets go on the key again, when the leader is held, when the foe is further than
+  `LET_GO` or stays out of sight `LOST_TIME`; **when the foe falls it goes to the next in
+  view**, or lets go with none. There are no clips for walking aside or backwards yet: a leader
+  circling plays the forward walk.
+- **Blows are found by a `HitBox` and answered by a `HurtBox`** (`world/damage/`, after the
+  reference's pair). Every walker has a `Hit` box, shaped and set on the ground in front of it by
+  the move in play. While open it looks every physics tick, after its wielder has moved, **and
+  along the way it came**: it sets its box down at steps (`STEP`, 0.25 m) from where it was the
+  tick before to where it is, so a lunge never carries it through a target between two ticks,
+  and it asks the physics outright with the box at each place (`SpaceQuery.areas_under()`)
+  rather than waiting on an area's overlaps, which answer a tick late for a body that has just
+  moved (Jolt). It strikes each `HurtBox` on its mask **once an opening**, and one closed before
+  it has looked still looks once. A `HurtBox` is an `Area3D` on the layer of whose it is; it
+  decides nothing, says `damaged(hit)` for its owner to answer, and is passed through while not
+  `active`. Whatever ends the Attack state closes the box. **A blow that lands holds time a
+  moment** (`HitStop.hold()`, 0.06 s at a twentieth, counted in real time, off with
+  `Settings.hit_stop`).
 - **`FollowerGroup` and `Follower`.** One follower per party member after the leader, each holding a
   **slot in a diamond** the way Final Fantasy XV marches: `PlayerBody.slot_for(place)` gives the two
   flanks (`SLOT_BACK 1.75` m behind, `SLOT_ASIDE 1.75` m aside) and the tail (`SLOT_TAIL 3.5` m
@@ -1671,10 +1855,23 @@ World (Node3D)
 - **They are not twitchy.** Following has hysteresis: a follower starts walking only when its slot is
   `SETTLE 0.6` m away and stops again within `REST 0.25` m, so a step by the leader no longer
   shuffles the whole line.
-- **They jump, dash, run and slide with the leader**: each springs or dashes a beat after them
-  (`JUMP_LAG` 0.12 s a place in the trail, on `PlayerBody.jumped` and `dashed`), runs while the
-  leader runs (catching up at `SPEED_EDGE` times the leader's `pace()`), and slides while the
-  leader slides.
+- **They fight, by pressing what a player presses** (`Follower._fight()`, November 2026).
+  With a foe to fight (`_foe_to_fight()`: the one the leader is locked on, else the nearest
+  foe of a pack that has come to blows, never further than `FIGHT_REACH` from the leader) a
+  companion runs in to arm's length round whatever is in the way, turns to it and swings **a
+  burst of one to three of the combo**, chaining them in their recoveries through the same
+  `Actions` machine, then stands off a breath before the next. **It may dodge, but not as a
+  rule** (`sense_blow()`; Roberto: never unkillable dodgers): told a blow is winding up at it,
+  it dashes aside a reaction's time later only if it faces the blow, has a charge of Energy,
+  is not held in a swing or reeling, has not dodged in the last `DODGE_REST` (3 s), and a roll
+  from its own seeded luck comes under its chance (30% and 5% a point of Dexterity, 70% at
+  most). The player's own walker is told nothing. `fights` turns a companion's fighting off.
+- **They jump, dash, run and slide with the leader, by the same machine, on stamina of their
+  own**: each presses what the leader pressed a beat after them (`JUMP_LAG` 0.12 s a place in the
+  trail, on `PlayerBody.jumped` and `dashed`, counted in physics ticks: `Follower._echo()`), so a
+  companion out of charges walks where the leader dashed; it runs while the leader runs
+  (catching up at `SPEED_EDGE` times the leader's `pace()`), and holds crouch while the leader
+  slides. They never attack of themselves in this phase.
 - **They linger.** Once the leader has stood still `LINGER_AFTER` (5 s) and a follower has come to
   rest, it **lingers**: it stays where it is whatever the leader does, each on its own, never
   talking and never turned to the others, until the leader walks off further than `LINGER_REACH`
@@ -1733,7 +1930,27 @@ World (Node3D)
   `chase_speed`; **RETURN** — it lost them for `lost_time`, strayed past `leash` from home, or the
   party became untouchable, and walks home. **It sees only in a cone** (`sight_range`,
   `sight_angle`) in front of it, never behind, so the party can walk up on it unseen. Touching
-  (`touch_range`, any figure) emits `engaged(group)`. It walks on the ground (`Terrain.ground_at()`) and only where the world's
+  (`touch_range`, any figure) emits `engaged(group)`, unless the pack is fought with blows
+  (`set_hittable()`, which the world sets from `turn_based`). Then **it comes to blows**
+  (`fighting()`: running the party down and within `ENGAGE`, 8 m): the pack stands where it is
+  and **each of its foes fights on its own**. Every figure carries a **`Foe`** (`world/foe.tscn`,
+  `world/foe.gd`): a `HurtBox` on the FoeHurt layer, the Life and poise of its Nightmare, a
+  `HitBox` that finds the party's hurt boxes, and a machine of its own (`FoeState`,
+  `world/foes/`): `Keep` (its place in the wedge, moved by the pack), `Chase` (it closes on
+  whoever of the party is nearest, on the ground the pack may walk, clear of the rest of the
+  pack; it is no physics body), `Strike` and `Stagger`. **Its blow is an `AttackMove`**
+  (`Foe.blow`, today `foe_strike.tres` for every Nightmare: a placeholder) counted on the
+  state's clock like a walker's swing: it **winds up in plain sight** for `active_from` (the
+  body flashes a warning, and the walker it is aimed at is told, `Walker.sense_blow()`), is
+  open between its marks, recovers, and waits `cooldown` before the next. **Only a few strike
+  at once** (`AttackTokens`, 2: taken as a foe winds up, given back as its blow ends), so a
+  pack takes turns at the party. A blow on a foe takes its damage from that Life, flashes it
+  and sets it reeling, **cutting its wind-up short unless the blow is weaker than its poise**;
+  struck unaware, the pack notices. At no Life the foe **falls where it stands**: its figure
+  leaves the pack, lies `Foe.STAY` and is gone, and the rest close up into the wedge. With none
+  left the pack is **FALLEN** and says `fallen(group)`: a fight won (above). A pack lying in wait
+  cannot be struck until it has stood up, nor any pack while the pause overlay holds it. It
+  walks on the ground (`Terrain.ground_at()`) and only where the world's
   `_walkable()` lets it — dry enough to stand, not a cliff — so it never wades after the party. Its
   figures have no collision.
   **A pack can lie in wait** (`dormant`, the mountains' `Golems1..5`), after the reference
@@ -1822,7 +2039,9 @@ Collision layers, named in `project.godot` and once in code, in `PhysicsLayers`
 floors), **2** PlayerBody, **3** Roamers, **4** Followers, **5** Barriers (solid to whoever walks and
 passed by the camera's arm: a tree's trunk, and the invisible height kept over a hall's low near
 walls so nobody jumps out, which used to stop the camera's arm short against nothing it could
-show), **6** Ground (the terrain and the shore, §15a). Walkers mask World, Barriers and Ground; station and relic
+show), **6** Ground (the terrain and the shore, §15a), **7** PartyHurt (kept for the party's
+hurt boxes: nothing strikes the party yet) and **8** FoeHurt (the hurt boxes the party's blows
+find; a `HitBox` asks for areas on it and nothing walks into it). Walkers mask World, Barriers and Ground; station and relic
 areas watch the PlayerBody only. `GroundRay` (`core/ground_ray.gd`) is the one ray anything casts
 to find the ground under a point — a battle's units, borders and camera — so a fight stands on
 whatever the Ground layer holds.
@@ -2148,7 +2367,7 @@ save compatibility and Tower restriction; `tests/look.sh riding` captures the tr
 | `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: **its portrait rising out of the card's top edge on a hard slab of its own** (`Bust`, the drawn layer's figure breaking its plate), its name, and then **its four pools a line each, from the top** (Roberto, October 2026; `PoolLine`): Life as a bar, Guard in shields, Power in discs and Essence in stars (the spent ones hollow; darker on the white card of the ally whose turn it is, `Pips` darkening a tint on a light ground; those the card looked at, or the one held, would spend flashing quickly (`FLASH_PERIOD` 0.75 s) toward a dark red on that white card, toward moonlight on a dark one, `PartyCards.preview_cost()`, `Pips.show_spending()`), **each with what is left of its whole as a figure at its right**. **What the ally carries stands over the card, not in it** (`_shelf()`): a line of its element stacks on the card's top edge beside the portrait and a line of its Conditions over that. **A card never changes size**: what it holds stands in a frame that asks the card for nothing (`Hold`), every line keeps to `LINES_ROOM` and is as high as a shape whatever it holds (below). The watched ally's card leads at the right edge at full size, on the sand; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). **Beside the name, in the red of an enemy's intent, stand the names of every foe whose declared intent falls on that ally** (`Threat`; "Targeted by Husk, Wraith" is its tooltip), giving way before the name does; the tab that stood on the card's top edge went when the marks took that place. A card is how the mouse aims at an ally: banded faintly in the aim's gold when it can be aimed at, fully under the pointer |
 | The aim | Battle (`BattleHud._on_picked`) | Once an action is taken up the command screen steps aside whole: only the aim is left — the lit targets, the mark on the chest of whoever it lands on, and along the foot its keys, each on its pill before what it does (choose the target, confirms, goes back), straight on the world over a hairline as the world's own prompt is (`_name_aim_keys()`; they stood on a slanted dark band until the audit of October 2026). Nothing previews what the action will do. Down brings the page back, as it was |
 | Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each against the screen's edge, scrollable back through the last sixty with no bar; **standing on the world with no box**, its lines outlined (`WorldNote`) as the world's own words are. The banner keeps the turn and the moments that want to be transient ("Elinor's Turn", "Aeron defies!"): a `Headline`, outlined words over a hairline as wide as they are, standing just under the turn order and clear of the enemies' plates (it stood lower, on a slanted dark band, and covered their intents while it showed) |
-| `WorldHud` | World, Tower | **Nothing of it stands in a box** (Roberto, October 2026: the boxes looked out of place beside the drawn pages): its words are outlined (`WorldLine`, `WorldKicker`) and **its lines are white over the dark and black over the light, never grey and with no shadow** (`Hairline.over_world`: the line drawn through `interface/widgets/world_ink.gdshader`, which reads the screen behind it a little blurred and picks the theme's `Hairline.on_dark` or `on_light` there, so a line that crosses from sand to a dark figure turns as it crosses; Roberto, October 2026: first a dark edge round the hairline read as a border, then the grey line on its soft shadow was not wanted either), so both read on the white sand and on the night. It carries only what cannot wait for the pause overlay (the Sora shows there alone; Roberto, October 2026): the prompt (`prompt()`: **the interact key on its pill** beside what it does, the words for the device in hand, over a hairline as wide as they are that draws itself whenever the offer changes, `%CueRule`; the world is its one writer, §16), a news line ("Gwendolyn joins you", a `Headline`: the words over a hairline exactly as wide as they are, which draws itself for every line), and **the notices of what was just taken** at the bottom left (`notice_item()`: the article's picture, or its stand-in, `Widgets.item_picture()`, then its name with how many right after it; one under the other under the small word **Taken** and a rule of its own, `%TakenHead`, the column as wide as its widest notice so the rule runs exactly that far; each fading after `NOTICE_HOLD` 3 s, the word with the last). **No day and no count of what is carried** (Roberto, October 2026). While the pause menu is open the prompt and the news step aside and the notices are put away, what was taken being in the bag the menu opens on (`_on_pause_shown()`) |
+| `WorldHud` | World, Tower | **The party stands down the top left, the leader first** (Roberto, November 2026; he tried the leader's vitals beside their body, after Deadlock, and found it ugly): a `PartyRow` each (`interface/world/party_row.gd`): portrait, name and a bar of Life; **the leader's row is larger and carries their charges** under the bar, a line each of **Energy** (the player's word for the walker's `Stamina`, which took Guard's place: in Guard's shields, as many as the walker has, the one refilling growing inside its shield), **Power** and **Essence**; **of a companion only their Life is shown, and who they are**. The rows stand on **a soft shade laid in that corner**, as the pause overlay's sides are shaded (`PartyShade`), and carry no outline or box. **The foot of the screen's middle is kept clear** for what the leader will do there (abilities and magic, after Deadlock's). **The Sora the party carries stands at the bottom right, after Elden Ring's runes** (`SoraCounter`, `interface/widgets/sora_counter.gd`), on a shade of its own: it reads the purse every frame, and when it changes shows what was gained or spent over the figure ("+28", "-12"), holds it a moment and runs it down while the figure runs to what the party has. The pause overlay shows the same counter at the same place and **no longer shows the party's vitals** (its `Summary` holds the counter alone). **Guard is gone from what the player reads; it lives on only inside the battle that is switched off** (`Vitals.guard`, the barriers, the battle's cards), to go when that battle does. **Nothing else of it stands in a box** (Roberto, October 2026: the boxes looked out of place beside the drawn pages): its words are outlined (`WorldLine`, `WorldKicker`) and **its lines are white over the dark and black over the light, never grey and with no shadow** (`Hairline.over_world`: the line drawn through `interface/widgets/world_ink.gdshader`, which reads the screen behind it a little blurred and picks the theme's `Hairline.on_dark` or `on_light` there, so a line that crosses from sand to a dark figure turns as it crosses; Roberto, October 2026: first a dark edge round the hairline read as a border, then the grey line on its soft shadow was not wanted either), so both read on the white sand and on the night. It carries only what cannot wait for the pause overlay (the Sora shows there alone; Roberto, October 2026): the prompt (`prompt()`: **the interact key on its pill** beside what it does, the words for the device in hand, over a hairline as wide as they are that draws itself whenever the offer changes, `%CueRule`; the world is its one writer, §16), a news line ("Gwendolyn joins you", a `Headline`: the words over a hairline exactly as wide as they are, which draws itself for every line), and **the notices of what was just taken** at the bottom left (`notice_item()`: the article's picture, or its stand-in, `Widgets.item_picture()`, then its name with how many right after it; one under the other under the small word **Taken** and a rule of its own, `%TakenHead`, the column as wide as its widest notice so the rule runs exactly that far; each fading after `NOTICE_HOLD` 3 s, the word with the last). **No day and no count of what is carried** (Roberto, October 2026). While the pause menu is open the prompt and the news step aside and the notices are put away, what was taken being in the bag the menu opens on (`_on_pause_shown()`) |
 | `ResultScreen` | Battle (`interface/screens/result.gd`) | Laid over the closing shot: the verdict (Victory, Defeat or Game Over) large across the top in the `Signature` face, the screen's one large word, written out letter by letter over a hairline as wide as it is (`%Under`, a star at its middle), the rounds, foes down and fallen under that in small capitals; at the foot a `Pane` board **set as figures under small words, as a Character's facts are**: the party's level, its experience between it and the experience the fight added **drawn as a line** (`ProgressLine`, `interface/widgets/progress_line.gd`: a hairline's track with a tick where it ends, the part reached drawn heavier and a four-pointed star where it has got to; the old filled bar looked out of place), drawing itself from what the party held to what the win gave and rolling over every level reached, which it announces, and the Sora; then, under a rule that draws itself, the spoils by name and every scar, loss and what became of the Dreamer — and the key that moves on in a row of its own beneath it all, so nothing can run under it. A press while the bar fills finishes it; the next moves on |
 | `PageFrame` | Tower (`interface/panels/page_frame.gd/.tscn`) | **The frame every panel of the Tower stands in, which is a page's** (Roberto, October 2026: whatever was not yet on the interface's page was to be brought onto it; the panels stood as dark boxes in the middle of the screen, each with a bar that said Close): the world dimmed under a `Veil`, the panel's name in `Display` at the top left over a `Hairline` run across the page, what it holds in a column down the middle (`body`), its facts as figures under small words (`set_facts()`, `Widgets.figure_column()`) and its lists under `SectionHead`s, and along the foot the key that leaves it on a `PromptButton` that can be pressed as well. **Back and the pause key both leave it** (`closed`), which nothing but the Close bar did before. It comes in as a page does (`arrive()`). A panel is a scene that inherits `page_frame.tscn`, filling `Body`, and a script that extends `PageFrame` |
 | `PartyPanel` / `TowerPanel` / `RestPanel` | Tower | Who marches (how many march and stand on the roster as figures, a row to each with a switch); the Tower's own page (its level, the Sora held and what the next floor costs as figures, its floors, the button that raises it); a night's rest (what there is to mend as figures, the button that sleeps, what came of it). Pages all (`PageFrame`) |
@@ -3018,7 +3237,11 @@ the code and the data is the source language, and no translation ships yet. The 
 | `mount` | H | X (Square) | Summon or dismiss spectral horses for the entire overworld party |
 | `feature` | F | — in the overworld | Change the leader's shape when their Traits permit it (`PlayerBody.change_way()`) |
 | `jump` | Space | A (Cross) | Jump; the party jumps a beat after |
-| `dash` | Shift | B (Circle) | A tap dashes (in mid-air too; down a slope, but not down stairs, it drops into a slide); held, it runs half again as fast, and keeps a slide going — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
+| `jump` (again) | Space | A (Cross) | In the air: held at a ledge within reach it climbs onto it, free; pressed, it kicks off a wall beside the leader, free, or else jumps once more, as high as the first, for a charge of Energy |
+| `dash` | Shift | B (Circle) | A tap dashes for a charge of stamina (once in mid-air too); held, it runs half again as fast — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
+| `attack` | Left mouse | R1 | The Base Attack, made on the move: the combo's next swing, or a swing of its own out of a run, a dash, a slide and the air, each a step of the combo; pressed again in a swing's recovery it chains the next |
+| `lock` | Q, middle mouse | R3 | Locks on the foe nearest the middle of the screen, or lets it go; while locked, a flick of the mouse or the right stick moves the lock |
+| `crouch` | Ctrl | L3 | Held, crouches; on the move down a slope or a stair, in a dash, out of a climb or just after either, it slides instead, free, for as long as it is held and has speed |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button outside a fight |
 | `cancel` | Right mouse, Backspace, Q | B (Circle) | Back out of a list or a panel outside a fight |
 | `slot_1` … `slot_4` | 1 2 3 4 | X Y B A (Square, Triangle, Circle, Cross) | Battle: take up the entry in that slot of the open page; the held action's own slot again commits it |
@@ -3084,7 +3307,7 @@ Every number here exists to be overwritten.
 | Nightmares | Wisp 32 Life, Wraith 48, Husk 64, Golem 96, Behemoth 200, Leviathan 480; poise 1, 3, 3, 4, 6, 8; the Behemoth and the Leviathan act twice a turn; a heavy blow a quarter of Life |
 | Rings | Might +1 damage a blow a tier, Vigor +8 Life a tier, Hourglass +1 Power kept a tier; the Eagle Talisman, Beloved Nightsbane and Elk Signet wear Precision, Might and Vigor as placeholders; 24 Sora; a tier costs value × tier to raise, up to 5 |
 | Values | Potions 16 Sora; elixir 32; tonic 64; grenade 16; the Moon Shard 48 |
-| The starting run | The Dreamer, every companion on the roster (Aeron, Gwendolyn and Sharona marching) and 2 Life Potions |
+| The starting run | The Dreamer, every companion on the roster (Aeron and Gwendolyn marching) and 2 Life Potions |
 | Encounters | Lone Wisp 20 xp, 4 Sora; Husk Pack and Wraith Coven 40, 8; Warband 80, 16; Golem Ambush 70, 14; the Deep 200, 32 |
 | AI weights | kill 24, Power 0.25, Essence 2 a point, stir edge 4 |
 | Intents | A whole turn declared: one Action, a boss's two, each worth over 0, within the Power the foe has left |
@@ -3406,7 +3629,7 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   anything (real key presses: the turning key a letter in the name field), a point taken out
   leaving it unready until it is put back, left and right spreading them, a long name and a long
   account keeping to their room, the spread sticking,
-  the Dreamer starting with every companion on the roster and Aeron, Gwendolyn and Sharona marching,
+  the Dreamer starting with every companion on the roster and Aeron and Gwendolyn marching,
   two potions, the roster, the party, name and portrait round-tripping, and every sound key
   loaded and crossfading.
 - **terrain** — the heightmap reading 4097 samples a side half a metre apart, a seabed well under
@@ -3575,10 +3798,14 @@ items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring
                           hourglass_ring (.tres)
 world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
              camera_framing.gd  framing.tres (every exploration camera's framing)
-             world_camera.gd  walker.gd
+             world_camera.gd  walker.gd/.tscn
+             motion/      motion_state.gd  action_state.gd  motion_input.gd  input_buffer.gd
+                          stamina.gd  motion_trail.gd  jump_ring.gd  states/  actions/
+             damage/      hit_box.gd  hurt_box.gd  attack_move.gd  hit_stop.gd  attack_tokens.gd
+                          library/  <the swings>.tres
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd
              companion.gd (a Hunter's animal, beside its keeper)
-             enemy_group.gd/.tscn  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
+             enemy_group.gd/.tscn  foe.gd/.tscn  foes/ (the foe's states)  lock_on.gd  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
              deep_sea_guard.gd/.tscn (the Leviathan's lurking shape and strike)
              night_calls.gd (the owls round the party)
              wildlife/    wildlife.gd  critter.gd  flock.gd  school.gd  frog.gd

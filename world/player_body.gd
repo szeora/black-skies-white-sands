@@ -9,6 +9,7 @@ signal interacted()
 signal jumped()
 signal dashed(way: Vector3)
 signal mount_requested()
+signal locked(point: Node3D)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -22,13 +23,16 @@ enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR, MENU, LIFT, MOUNT }
 
 # -------------------------------------------------------------------------------------------------
 
-const SLOT_BACK: float = 1.75
-const SLOT_ASIDE: float = 1.75
+const PRESSES: Array[StringName] = [MotionInput.JUMP, MotionInput.DASH, MotionInput.CROUCH,
+		MotionInput.ATTACK]
+const SLOT_BACK: float = 3.5
+const SLOT_ASIDE: float = 2.0
 const SLOT_TAIL: float = 3.5
 
 # -------------------------------------------------------------------------------------------------
 
 @onready var body: Avatar = %Body
+@onready var lock: LockOn = %Lock
 
 var _holds: Array[Hold] = []
 var _shelter: float = 0.0
@@ -69,13 +73,16 @@ func shelter(time: float) -> void:
 func touchable() -> bool:
 	return not is_frozen() and _shelter <= 0.0
 
-# Dresses the body as the Character leading the party: their model, in their colour.
+# Dresses the body as the Character leading the party: their model, in their colour, with
+# their charges of stamina.
 func dress(one: Character) -> void:
+	record = one
 	body.dress(one)
+	stamina.set_charges(one.vitals().guard)
 	pass
 
-# How fast the leader walks right now: its speed, half again while it runs, and faster on a mount
-# or in a beast's shape.
+# How fast the leader walks right now: its speed, half again while it runs (held, or for the
+# moment after a dash or a slide), and faster on a mount or in a beast's shape.
 func pace() -> float:
 	return speed * (RUN_SCALE if running and not swimming else 1.0) * gait()
 
@@ -144,21 +151,39 @@ func _exit_tree() -> void:
 	PauseMenu.shown.disconnect(_on_menu_shown)
 	pass
 
-# Walks on screen-relative input, so up is up whichever way the camera faces. The jump button
-# jumps; the dash button dashes the way the stick points (or the leader faces), in the air too,
-# and dropping into a slide on a descent; held, it runs, and keeps a slide going; the feature
-# button changes shape; the mount button requests the entire party's travel horses.
+# Sets the machine up as every walker does, and listens to it for the moves the party follows.
+func _ready() -> void:
+	super._ready()
+	machine.changed.connect(_on_motion_changed)
+	lock.changed.connect(locked.emit)
+	pass
+
+# Hands the player's keys and stick to the machine, screen-relative, so up is up whichever way the
+# camera faces: the way steered, the buttons held, and every fresh press of jump, dash, crouch and
+# attack into the buffer, where the state under way takes it as soon as it can. Jump jumps, off a
+# wall beside them in the air, or once more for a charge; dash dashes the way steered or faced for
+# a charge, on the ground or in the air, and held it runs; crouch slides, at speed or downhill;
+# attack swings the Base Attack, a different swing out of each way of moving; lock takes or lets go
+# of a foe (LockOn). The feature button changes shape; the mount button asks for the party's
+# horses. Held by anything, the player hands over nothing and what they pressed is forgotten.
 func _physics_process(delta: float) -> void:
 	_shelter = maxf(_shelter - delta, 0.0)
 	var steer: Vector2 = Vector2.ZERO
 	var held: bool = false
-	if not is_frozen():
+	input.held_jump = false
+	input.held_crouch = false
+	if is_frozen() or down:
+		input.buffer.clear()
+	else:
 		steer = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 		held = _run_held(steer)
-		if Input.is_action_just_pressed(&"jump") and jump():
-			jumped.emit()
-		if Input.is_action_just_pressed(&"dash") and dash(_screen(steer)):
-			dashed.emit(_screen(steer))
+		input.held_jump = Input.is_action_pressed(MotionInput.JUMP)
+		input.held_crouch = Input.is_action_pressed(MotionInput.CROUCH)
+		for action: StringName in PRESSES:
+			if Input.is_action_just_pressed(action):
+				press(action, _screen(steer))
+		if Input.is_action_just_pressed(&"lock"):
+			lock.toggle()
 		if travel_mode and Input.is_action_just_pressed(&"mount"):
 			mount_requested.emit()
 			if is_frozen():
@@ -166,9 +191,7 @@ func _physics_process(delta: float) -> void:
 				held = false
 		elif Input.is_action_just_pressed(&"feature"):
 			change_way()
-	running = held
-	if sliding and not held and slide_age() > SLIDE_HOLD:
-		stop_sliding()
+	running = held or run_left > 0.0
 	move(_screen(steer) * pace(), grip, delta)
 	pass
 
@@ -183,8 +206,8 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Whether the leader runs: while the dash button is held or, for a player who asked to keep
-# running (Settings.keep_running), from a dash until they stop walking.
+# Whether the leader is asked to run: while the dash button is held or, for a player who asked
+# to keep running (Settings.keep_running), from a dash until they stop walking.
 func _run_held(steer: Vector2) -> bool:
 	if not Settings.keep_running:
 		_kept_running = false
@@ -208,6 +231,14 @@ func _screen(steer: Vector2) -> Vector3:
 	var right: Vector3 = Walker.flat(view.global_basis.x).normalized()
 	var back: Vector3 = Walker.flat(view.global_basis.z).normalized()
 	return right * steer.x + back * steer.y
+
+# Announces the leader's jumps and dashes as the machine takes them, for the party to follow.
+func _on_motion_changed(state: State) -> void:
+	if state is MotionJump or state is MotionWallKick:
+		jumped.emit()
+	elif state is MotionDash:
+		dashed.emit((state as MotionDash).asked_way())
+	pass
 
 # Freezes or thaws the player as the pause menu opens or closes.
 func _on_menu_shown(open: bool) -> void:

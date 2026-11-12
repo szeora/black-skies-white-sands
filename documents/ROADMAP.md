@@ -14,6 +14,24 @@ branch built (below). Items further down that speak of classes, archetypes or Sk
 
 ## Already built
 
+**Movement, November 2026: the first step to an action RPG.** Roberto's call: combat is to be
+remodelled into an action RPG, starting with how characters move. Built on the `[Movement]`
+branch, after his `soulslike-rpg` project's state machine and Deadlock's movement: every walker
+(the leader and the two companions, a party being three now) moves by one state machine
+(`world/motion/`), on three charges of stamina that pay for the bursts (dash, air dash, air
+jump, dash-jump) while the jump, the wall kick and the slide (its own key now, on slopes and
+stairs alike) are free; a Base Attack whose swing depends on the movement it comes out of
+(a chain of three, a lunge, a running, a sliding and a jump attack); hit and hurt boxes; packs
+that are fought where they stand. Since then, the same month: two machines a walker (legs
+and torso), a combo of three, lock-on, crouch, a camera over the shoulder, the party's rows on
+the HUD with Energy for Guard; foes that leave the wedge to strike, a few at a time, with a
+wind-up; the party's Life, reeling and falls; companions that fight and sometimes dodge;
+experience, Sora, loot, scars and defeat folded into the run by the battle's own
+`apply_result()`. **Not built yet**, and next: abilities and magic at the foot of the screen
+(Roberto's guidance first), a blow of its own for each Nightmare, clips for circling a foe. The
+turn-based battle is switched off behind `Overworld.turn_based` and still passes its probes.
+SOURCE.md is unchanged and is Roberto's to rewrite.
+
 **Current overworld update, October 2026.** The Gaea assembly replaces the old procedural
 continent and its preview: 4.608 × 10.240 km, original Gaea ground colours, sparse golden canyon
 growth, open rolling hills and trees concentrated toward the forest. There are no inland lakes,

@@ -11,6 +11,9 @@ extends Control
 # spent (show_spending()): they ease toward a flash colour and back, quickly — a dark red on the
 # sand, the sky's moonlight on the sky — for as long as they are marked.
 #
+# Stood in rows of so many (`per_row`), it may fill from the foot (`upward`: a column of one a
+# row is a gauge that rises).
+#
 # Given a room to keep to (`fit_wide`), it never asks for more: a count too long for it is drawn
 # at the next smaller size (`SIDES`), and one too long at the smallest becomes a single shape and
 # a figure, "9 / 12", with what is about to be spent after it. Whatever holds it then keeps its
@@ -35,17 +38,21 @@ const LIGHT_FLASH: Color = Color(0.55, 0.1, 0.12)
 const FIGURE_STYLE: StringName = &"Tally"
 const FIGURE_GAP: float = 6.0
 const SHIELD_SHOULDER: float = 0.15
+const PARTIAL_LEAST: float = 0.2
+const PARTIAL_MOST: float = 0.75
 
 # -------------------------------------------------------------------------------------------------
 
 @export var look: Look = Look.DISC
 @export var tint: Color = Color.TRANSPARENT
 @export var per_row: int = 0
+@export var upward: bool = false
 @export var fit_wide: float = 0.0
 
 var total: int = 0
 var filled: int = 0
 var spending: int = 0
+var partial: float = 0.0
 
 var _clock: float = 0.0
 
@@ -59,6 +66,15 @@ func show_count(whole: int, left: int) -> void:
 	filled = clampi(left, 0, total)
 	visible = total > 0
 	update_minimum_size()
+	queue_redraw()
+	pass
+
+# Shows the first shape not yet there as partly refilled, by a share from none to all of it: a
+# smaller one of its kind growing inside it.
+func show_partial(share: float) -> void:
+	if is_equal_approx(share, partial):
+		return
+	partial = clampf(share, 0.0, 1.0)
 	queue_redraw()
 	pass
 
@@ -140,10 +156,14 @@ func _draw() -> void:
 	for index: int in range(total):
 		var column: int = index if per_row <= 0 else index % per_row
 		var row: int = 0 if per_row <= 0 else floori(float(index) / per_row)
+		if upward:
+			row = _rows() - 1 - row
 		var centre: Vector2 = start + Vector2(column, row) * (side + GAPS[step]) \
 				+ Vector2.ONE * side * 0.5
 		var full: bool = index < filled
 		_shape(centre, side, flashed if full and index >= filled - spending else base, full)
+		if index == filled and partial > PARTIAL_LEAST:
+			_shape(centre, side * partial * PARTIAL_MOST, base, true)
 	pass
 
 # =================================================================================================

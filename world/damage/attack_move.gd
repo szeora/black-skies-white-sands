@@ -1,0 +1,27 @@
+class_name AttackMove
+extends Resource
+
+# One swing of the Base Attack: its clip, how long it lasts, when in it the blow can land (the
+# marks `active_from` and `active_until`, counted on the Attack action's own clock, never read
+# off the clip), what it does and where, how much of their pace the legs keep until the blow has
+# landed (`pace`), and how fast a walker standing or walking steps into it (`carry`). The three
+# swings of the combo are the Attack action's; every other is the one a way of moving opens with
+# (`MotionState.opener`). A foe's blow is one too (`Foe.blow`), and reads two things a walker's
+# swing does not: how near its prey must be for it to begin (`reach`) and how long it waits
+# before another (`cooldown`). Every number is a placeholder of Roberto's to set.
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+@export var clip: StringName = &""
+@export var time: float = 0.75
+@export var active_from: float = 0.25
+@export var active_until: float = 0.5
+@export var damage: int = 4
+@export var box: Vector3 = Vector3(2.0, 2.0, 2.0)
+@export var pace: float = 0.25
+@export var carry: float = 0.0
+@export var until_landing: bool = false
+@export var reach: float = 2.0
+@export var cooldown: float = 2.0

@@ -31,7 +31,7 @@ const TURN_EASE: float = 12.0
 const TILT_LEAST: float = -25.0
 const TILT_MOST: float = 60.0
 const HIGH_REACH: float = 1.25
-const MOUNTED_REACH: float = 1.2
+const MOUNTED_REACH: float = 1.75
 const ARM_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.GROUND
 const ARM_RADIUS: float = 0.2
 const ARM_LEAST: float = 0.05
@@ -41,6 +41,11 @@ const NEAR_LEAST: float = 0.25
 const WATER_CLEARANCE: float = 0.25
 const PLACED_FIRST: int = -8
 const CARRIED: float = 0.5
+const QUARRY_NEAR: float = 0.75
+const SPEED_FROM: float = 9.0
+const SPEED_FULL: float = 18.0
+const SPEED_LENS: float = 8.0
+const LENS_EASE: float = 5.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -51,9 +56,11 @@ var bearing: float = FRAMING.bearing
 var distance: float = FRAMING.distance
 var lift: float = FRAMING.lift
 var pivot: float = FRAMING.pivot
+var aside: float = FRAMING.aside
 
 var target: Node3D = null
 var focus: Vector3 = Vector3.ZERO
+var quarry: Node3D = null
 
 var _turn_to: float = FRAMING.bearing
 var _tilt_to: float = FRAMING.angle
@@ -79,6 +86,13 @@ func jump_to_target() -> void:
 	var arm: Vector3 = _arm_vector()
 	_arm = _free_arm(arm.normalized(), arm.length())
 	_place()
+	pass
+
+# Keeps a point of the world ahead from now on (what the leader is locked on), or none: while
+# it does, the camera comes round by itself to look past the leader at the point, and the mouse
+# and the stick no longer turn it (they tilt it still, and a flick of them moves the lock).
+func watch(point: Node3D) -> void:
+	quarry = point
 	pass
 
 # The camera's bearing in radians.
@@ -150,10 +164,12 @@ func _process(delta: float) -> void:
 		if _buried(focus):
 			focus = aim
 	var turning: bool = _may_turn()
+	var kept: bool = _keep_quarry_ahead()
 	if turning:
 		var keen: float = Settings.camera_sensitivity
-		turn(Input.get_axis(&"turn_left", &"turn_right") * TURN_RATE * keen * delta
-				* Settings.look_sign(false))
+		if not kept:
+			turn(Input.get_axis(&"turn_left", &"turn_right") * TURN_RATE * keen * delta
+					* Settings.look_sign(false))
 		tilt(Input.get_axis(&"tilt_up", &"tilt_down") * TILT_RATE * keen * delta
 				* Settings.look_sign(true))
 	_hold_mouse(turning)
@@ -166,6 +182,7 @@ func _process(delta: float) -> void:
 	_arm = free if free < _arm else free + (_arm - free) * exp(-ARM_EASE * delta)
 	_place()
 	_fade_subject()
+	_widen_lens(delta)
 	pass
 
 # Turns and tilts the camera with the mouse, whose pointer is hidden and held while it does, as
@@ -175,7 +192,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if motion == null or not _may_turn() \
 			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	turn(motion.relative.x * MOUSE_TURN * Settings.camera_sensitivity * Settings.look_sign(false))
+	if quarry == null:
+		turn(motion.relative.x * MOUSE_TURN * Settings.camera_sensitivity
+				* Settings.look_sign(false))
 	tilt(motion.relative.y * MOUSE_TILT * Settings.camera_sensitivity * Settings.look_sign(true))
 	pass
 
@@ -187,6 +206,32 @@ func _exit_tree() -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Opens the lens a little as the subject goes faster than a run (a dash, a slide, a jump out of
+# either), and eases it back as they slow, so speed is felt; not for a player who asked for
+# less motion (Settings.reduce_motion).
+func _widen_lens(delta: float) -> void:
+	var body: CharacterBody3D = target as CharacterBody3D
+	var speed: float = Walker.flat(body.velocity).length() if body != null \
+			and is_instance_valid(body) else 0.0
+	var wanted: float = FRAMING.fov
+	if not Settings.reduce_motion:
+		wanted += SPEED_LENS * smoothstep(SPEED_FROM, SPEED_FULL, speed)
+	fov = wanted + (fov - wanted) * exp(-LENS_EASE * delta)
+	pass
+
+# Turns the bearing asked for toward the point kept ahead, the short way round; whether there
+# is one. A point all but over the leader's head turns nothing.
+func _keep_quarry_ahead() -> bool:
+	if quarry == null or not is_instance_valid(quarry):
+		quarry = null
+		return false
+	var toward: Vector3 = quarry.get_global_transform_interpolated().origin - focus
+	toward.y = 0.0
+	if toward.length() > QUARRY_NEAR:
+		var wanted: float = atan2(-toward.x, -toward.z)
+		_turn_to = bearing + rad_to_deg(angle_difference(deg_to_rad(bearing), wanted))
+	return true
 
 # The point the arm turns about: the subject's head where they are drawn this frame (higher on
 # a mount). Walkers move on physics steps and are drawn between them, so following their
@@ -260,15 +305,23 @@ func _place() -> void:
 	var arm: Vector3 = _arm_vector()
 	var share: float = clampf(_arm / maxf(arm.length(), 0.001), 0.0, 1.0)
 	global_position = focus + arm * share
-	var looked_at: Vector3 = focus + Vector3.UP * (lift - pivot) * share
+	var looked_at: Vector3 = focus + (Vector3.UP * (lift - pivot) + _right() * aside) * share
 	if global_position.distance_to(looked_at) > 0.01:
 		look_at(looked_at, Vector3.UP)
 	pass
 
 # The whole arm, from the leader's head to where the camera stands with nothing in its way: up
-# to the height the framing looks from, and out along the current angle and bearing.
+# to the height the framing looks from, aside over their shoulder, and out along the current
+# angle and bearing. The camera looks along the arm's way from there and not at the leader
+# (`_place()` moves what it looks at aside as far), so they stand to the left of the middle with
+# the world ahead open beside them, the way Deadlock frames its hero; and since the shift is
+# part of the arm, the sweep that stops the arm at a wall covers it.
 func _arm_vector() -> Vector3:
-	return Vector3.UP * (lift - pivot) + _arm_way() * _reach()
+	return Vector3.UP * (lift - pivot) + _right() * aside + _arm_way() * _reach()
+
+# The camera's right on the level at the current bearing.
+func _right() -> Vector3:
+	return Vector3(cos(yaw()), 0.0, -sin(yaw()))
 
 # The way out from the focus the arm runs, at the current angle and bearing.
 func _arm_way() -> Vector3:

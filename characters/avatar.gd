@@ -5,7 +5,7 @@ extends Node3D
 # ELEMENTS
 # =================================================================================================
 
-enum Motion { GROUND, SPRINT, DASH, AIR, SLIDE, SWIM }
+enum Motion { GROUND, SPRINT, DASH, AIR, SLIDE, SWIM, CROUCH }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -55,6 +55,11 @@ const CLIPS: Dictionary[StringName, StringName] = {
 	&"cast": &"Spell_Simple_Shoot", &"fall": &"Death01", &"aim": &"Pistol_Aim_Neutral",
 	&"dash": &"Shield_Dash_RM", &"sprint": &"Sprint", &"ride": &"Driving",
 	&"victory": &"Dance", &"mount": &"Sitting_Enter", &"dismount": &"Sitting_Exit",
+	&"air_jump": &"NinjaJump_Start", &"wall_kick": &"NinjaJump_Start", &"air_dash": &"Roll",
+	&"dash_jump": &"Jump_Start", &"combo_1": &"Sword_Regular_A", &"combo_2": &"Sword_Regular_B",
+	&"combo_3": &"Sword_Regular_C", &"lunge": &"Melee_Hook", &"jump_attack": &"Sword_Attack",
+	&"run_attack": &"Punch_Cross", &"slide_attack": &"Punch_Jab", &"hit": &"Hit_Chest",
+	&"creep": &"Crouch_Fwd", &"mantle": &"NinjaJump_Land",
 }
 const BLEND_TIME: float = 0.2
 const WALK_FROM: float = 0.3
@@ -149,6 +154,8 @@ var _gazing_at: Vector3 = Vector3.INF
 var _sunk: float = 0.0
 var _settling: bool = false
 var _gestures: int = 0
+var _act: int = -1
+var _action: ActionModifier = null
 var _resting: StringName = &""
 
 static var _moves: AnimationLibrary = null
@@ -223,6 +230,7 @@ func wear(scene: PackedScene) -> void:
 	_skeleton = null
 	_lean = null
 	_gaze = null
+	_action = null
 	_astride = null
 	_hips = -1
 	_feet = PackedInt32Array()
@@ -243,6 +251,9 @@ func wear(scene: PackedScene) -> void:
 	_player = _animator(figure)
 	_find_feet(figure)
 	if _skeleton != null:
+		_action = ActionModifier.new()
+		_action.name = "Action"
+		_skeleton.add_child(_action)
 		_lean = LeanModifier.new()
 		_lean.name = "Lean"
 		_skeleton.add_child(_lean)
@@ -426,7 +437,8 @@ func set_swimming(on: bool) -> void:
 # running, leaning into a slope by its `slope`, rise over run along the way it goes), `SPRINT`
 # (running flat out), `DASH` (a burst, on the ground or in the air), `AIR` (a jump or a fall),
 # `SLIDE` or `SWIM`. Starting a slide and landing from a jump or a slide play their own short
-# clips; a dash cuts through whatever was playing.
+# clips, but never over a move's own clip still playing (`play_motion()`: a swing that lands is
+# seen through); a dash cuts through whatever was playing.
 func set_motion(state: Motion, slope: float = 0.0) -> void:
 	grade = slope
 	if state == motion:
@@ -438,6 +450,8 @@ func set_motion(state: Motion, slope: float = 0.0) -> void:
 		_gestures += 1
 	elif state == Motion.SLIDE:
 		_gesture(&"slide_start")
+	elif _busy and _gestures == _act:
+		return
 	elif was == Motion.SLIDE and state == Motion.GROUND:
 		_gesture(&"slide_end", false, true)
 	elif was == Motion.AIR and state == Motion.GROUND:
@@ -451,6 +465,38 @@ func leap() -> void:
 	if steed == null and form == null:
 		_gesture(&"jump_start", false, false, LAND_RATE)
 	pass
+
+# Plays an action's clip, by the game's name for it (`CLIPS`), on the upper body alone and over
+# a time, the legs keeping the clip of the way the body moves (ActionModifier); returns how long
+# it lasts, nothing for a model without the clip or a skeleton, or for a body on a mount or in
+# a beast's shape.
+func play_action(called: StringName, over: float = 0.0) -> float:
+	var playing: StringName = _clip(called)
+	if playing.is_empty() or _action == null or steed != null or form != null:
+		return 0.0
+	var clip: Animation = _player.get_animation(playing)
+	return _action.play(clip, clip.length / over if over > 0.0 else 1.0)
+
+# Lets the upper body go back to what the whole body plays.
+func stop_action() -> void:
+	if _action != null:
+		_action.stop()
+	pass
+
+# Whether the upper body is playing an action's clip.
+func acting() -> bool:
+	return _action != null and _action.playing()
+
+# Plays a move's own one-off clip, by the game's name for it (`CLIPS`), over whatever the body
+# was doing, and returns how long it lasts: nothing for a model without it, or for a body on a
+# mount or in a beast's shape, which keeps to that creature's motion.
+func play_motion(called: StringName, rate: float = 1.0) -> float:
+	if steed != null or form != null:
+		return 0.0
+	var length: float = _gesture(called, false, false, rate)
+	if length > 0.0:
+		_act = _gestures
+	return length
 
 # Holds a pose while the body stands still, for a party waiting on its leader or a fighter readying
 # an action: `wait` (arms folded), `squat`, `guard` (a fighter's ready stance), `shield` (a shield
@@ -987,6 +1033,9 @@ func _stride() -> void:
 			clip = &"jump"
 		Motion.SLIDE:
 			clip = &"slide"
+		Motion.CROUCH:
+			clip = &"creep" if _pace > WALK_FROM else &"squat"
+			rate = maxf(_pace / WALK_PACE, 0.5) if _pace > WALK_FROM else 1.0
 		Motion.SPRINT:
 			clip = &"sprint" if _pace > WALK_FROM else &"idle"
 			rate = _pace / SPRINT_PACE
