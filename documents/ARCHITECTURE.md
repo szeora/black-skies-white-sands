@@ -2996,14 +2996,10 @@ the code and the data is the source language, and no translation ships yet. The 
   read as painted: noise warped twice through itself, so it curls and folds; one field through a
   `smoothstep` whose breadth follows a finer noise, so its edges are soft in places and crisp in
   others; grain down to a few pixels and no finer; motion on a clock of the caller's, never
-  `TIME`. It stands in three places: **the title's horizon meld** (`horizon_flair.gdshader`),
-  **the sky's washes** (`night_sky.gdshaderinc`, the same recipe in three dimensions), and
-  **the smoke that rises off every Nightmare** (`nightmare_smoke.gdshader` on
-  `characters/nightmare_smoke.tres`, stood by `Avatar.dress_nightmare()` as the body's `smoke`:
-  a plane from the feet up past the head that turns about the upright to face the eye, dark
-  night violet curling up off the body and thinning out below the plates over it, on the sky's
-  clock, each its own way, fading with the body; in the world and in a fight alike, so the black
-  figures read as made of the night they come out of). Weighed and left out: the screen's fades
+  `TIME`. It stands in two places: **the title's horizon meld** (`horizon_flair.gdshader`) and
+  **the sky's washes** (`night_sky.gdshaderinc`, the same recipe in three dimensions). A third,
+  the smoke that rose off every Nightmare, was taken out in November 2026 (Roberto: the weird
+  smoke coming out of enemies), with its shader and material. Weighed and left out: the screen's fades
   (he asked for a plain fade to black), surfaces of the interface (soft gradients over surfaces
   were refused), and the spells' placeholders (their looks are his to draw; the include is
   there when he wants smoke in them).

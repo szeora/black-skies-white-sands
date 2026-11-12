@@ -41,21 +41,12 @@ func _ready() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# That every Nightmare has the night's smoke rising off it, in the shared material, fading with
-# its body and standing from its feet; and that no Character or summoned creature has any.
+# That no body carries the night's smoke any more, a Nightmare's no more than an ally's.
 func _check_smoke(battle: Battle) -> void:
 	var smoked: int = 0
-	var clear: bool = true
-	for one: Entity in battle.units():
-		var body: Avatar = one.view.body
-		var has: bool = body.smoke != null and body.smoke.material_override == Avatar.SMOKE \
-				and body.smoke.get_parent() == body
-		if one.nightmare != null:
-			smoked += 1 if has and (body.smoke.mesh as QuadMesh).center_offset.y > 0.0 else 0
-		else:
-			clear = clear and body.smoke == null
-	_expect(smoked == battle.side(Entity.Team.FOE).size() and smoked > 0 and clear,
-			"every Nightmare has the night's smoke rising off it and no ally has any: %d" % smoked)
+	for unit: Entity in battle.units():
+		smoked += 1 if unit.view.body.find_child("Smoke", true, false) != null else 0
+	_expect(smoked == 0, "no Nightmare has smoke rising off it any more: %d" % smoked)
 	pass
 
 # That every foe says what its whole next turn will be when a round opens, a line over it for every
