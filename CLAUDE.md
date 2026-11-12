@@ -85,30 +85,53 @@ fiction as display text.
   live in `user://settings.json`. **They are Roberto's, and no test run touches them**: never
   move, delete or rewrite anything under his user data folder, a leftover test journey
   included; tell him and let him remove it (Load Game deletes a journey).
-- **The game is becoming an action RPG, and the fight of turns is switched off, not removed**
-  (Roberto, November 2026; the `[Movement]` branch; architecture §15). Packs are fought in the
-  world with the Base Attack; `Overworld.turn_based` (off) stages the old battle when on, which
-  is how `battle/` is still run and probed, so keep it passing until he says to scrap it. A
-  party is three. A walker's movement is its state machine (`world/walker.tscn`,
-  `world/motion/states/`): a new way of moving is a new state node with its numbers as exports
-  and the swing it opens, never a flag on `Walker`; presses go through `MotionState`'s tables.
-  What a walker does on the move is its other machine's (`Actions`, `world/motion/actions/`): an
-  ActionState never writes velocity, and its clip plays on the upper body alone.
-  **Only the leader has equipment and spells.** Power and Essence are gone from what the player
-  reads (they live on inside the switched-off battle, as Guard does); Energy is the walker's
-  stamina, drawn as a `ChargeBar`.
+- **The game is an action RPG; the fight of turns is deleted** (Roberto, November 2026; the
+  `[Movement]` and `[Action]` branches; architecture §15). Packs are fought in the world with
+  the sword and spells. What was the battle (`battle/`, `actions/`, the Conditions, the rules)
+  is gone from the tree and kept on the local branch `turn-based`. A party is three. A
+  walker's movement is its state machine (`world/walker.tscn`, `world/motion/states/`): a new
+  way of moving is a new state node with its numbers as exports and the swing it opens, never
+  a flag on `Walker`; presses go through `MotionState`'s tables. What a walker does on the
+  move is its other machine's (`Actions`, `world/motion/actions/`): an ActionState never
+  writes velocity, and its clip plays on the upper body alone. The walker's one hit box is
+  closed only by the state that opened it (`HitBox.open(..., by_whom)`, `close(by_whom)`).
+  **Only the leader has equipment, spells and skills.** Energy is the walker's stamina, drawn
+  as a `ChargeBar`; Life is drawn as a `LifeBar` everywhere (what a blow took in white).
+- **The tree of skills is the leader's, and a skill is one of four mechanisms that already
+  exist** (`characters/skills/`; architecture §13): an Attribute on a node; a movement, which
+  is a `MotionState` node with its `skill` named, skipped by the press tables until
+  `Walker.knows()` it; a sword skill, a `SwordSkill` merged into `Walker.sword` and read by
+  `ActionAttack`; a spell skill, a `SpellModifier`. Never a branch on a skill's key in someone
+  else's code. A node's key is its place, never its skill's. Levels are nodes bought with
+  Sora (`SaveData.buy_node()`); there is no experience. Every name, text and number of the
+  thirty skills and ten bridges is a placeholder of mine for Roberto to rewrite.
+- **The HUD is there when it is needed, and stands on nothing** (architecture §17): the party,
+  the spells and the Sora show in a fight (`AggroWatch`, which also sets the battle's music),
+  or for a while after one of them changes, or always for `Settings.hud_always`. No gradient
+  and no shade lies under any of it: every word is outlined (the skin's World styles) and
+  every bar sits on a dark well of its own. The menus probe refuses a gradient or a rectangle
+  of a raw colour in any interface scene. Faces are drawn from the models
+  (`PortraitStudio.face_of()`, shown by `Face`), never from a picture.
+- **A journey begins with three, and the rest are met in the world** (`GameState.new_run()`;
+  `new_run(true)` is everyone, for what must be tried with all of them): the eighteen stand
+  about the Tower as `Npc`s with `Role.RECRUIT`, nodes of `world/overworld.tscn` at
+  placeholder spots for Roberto to move. With room in the party a recruit joins it; with
+  three marching `RecruitPanel` asks whose place they take, or the Tower. Whoever goes to the
+  Tower, and every foe that falls, leaves in mist (`Avatar.vanish()`).
 - **A spell is a recipe, and what it does is compiled, never stored** (the `[Action]` branch;
   architecture §13a): `SpellCompiler.compile()` is the one place its behaviour is decided, and
   the Grimoire's words and the cast both come from that plan. What a Principium does is its
   rule's file (`magic/library/<nature>/<principium>.tres`, first and later), a new behaviour is
-  a new phase script (`world/magic/phases/`), a ring's or a Trait's effect a `SpellModifier`:
+  a new phase script (`world/magic/phases/`), a ring's or a skill's effect a `SpellModifier`:
   never a branch in the compiler or the body. The rules, their lines and numbers are
   placeholders of mine for Roberto to rewrite; only Offensive is written. The ten Principia are
-  listed in `Principium.order`, his order, wherever they are listed.
+  listed in `Principium.order`, his order, wherever they are listed. A spell takes up to ten
+  steps, as many as the journey has open (`SaveData.steps_open`, two at first; `open_step()`
+  opens one for a grant, once: a band whose `Encounter.opens_step`, a `Pickup` that does).
   SOURCE.md still describes turns and a party of four, and stays his to rewrite.
-- **The battle and the world each run standalone** from the editor, starting a fresh journey when
-  none exists; the Tower stands in the world and a fresh journey starts inside it, so running the
-  world runs the Tower. Keep it that way — it is how everything gets tested.
+- **The world runs standalone** from the editor, starting a fresh journey when none exists; the
+  Tower stands in the world and a fresh journey starts inside it, so running the world runs
+  the Tower. Keep it that way — it is how everything gets tested.
 - **`documents/ARCHITECTURE.md` is checked, not trusted.** `python3 tests/doccheck.py` reads every
   code span in the design documents and reports the paths, classes, members and calls the codebase
   no longer backs. Run it after any rename and before saying the document is current. It
@@ -140,10 +163,11 @@ fiction as display text.
   `Kicker`. A rule is exactly as wide as what stands under it, and a star of a constellation
   never stands behind a model or on the chart's line.
 - **`tests/look.sh menus` shoots the interface** (`SHOT_SIZE=1920x1080`, `SHOT_LIST` to choose the
-  views, split by `;`: every pause page, other Characters' profiles, and the battle plain, loaded
-  and aiming); **`tests/look.sh screens`** shoots what stands outside the pause menu (the title,
+  views, split by `;`: the HUD, a fight with its bars, a foe going in mist, the boss, every
+  pause page, the Tower's panels, the roster with those not met, the recruit's page);
+  **`tests/look.sh screens`** shoots what stands outside the pause menu (the title,
   its menu, the new-game page as it opens and with every answer changed, and the saves; the
-  System page's settings pockets; a fight's result; and, asked for `flow`, six frames of the
+  System page's settings pockets; and, asked for `flow`, six frames of the
   title half a second apart, or for `fall`, nine a quarter second apart from the press that
   opens its menu, to judge what moves); **`tests/look.sh sky`** shoots the night sky alone,
   views by yaw and pitch or toward the moons (`SHOT_DRIFT` for frames apart in time; judge it at
@@ -153,10 +177,6 @@ fiction as display text.
   is not one. `SHOT_LIST=stars` walks every portrait and says which stars a model hides, with a
   map of the sky the models leave open: run it when a model or a lingering pose changes, and set
   the Party chart's `sign_field` and `sign_cover` from it.
-- **A blow is written into an outcome with `Outcome.strike()`, never appended to `blows`**: that
-  is where it meets its target's Guard (barriers, each taking three quarters off one blow and
-  spent by it), in the order the blows land. A probe may append a raw `Hit` to count a blow no
-  barrier touches.
 - **Player text goes through `tr()`** (the template, before it is filled) and the string table is
   regenerated with `python3 tests/strings.py` when text changes; architecture §17b has the rules.
 - **What names something is in title case, as a commit's title is** ("Motion and Control",
@@ -176,6 +196,8 @@ fiction as display text.
   `core/user_data.gd`), empty as a first launch finds it, so a probe or look that needs a save
   writes one first; `SHOT_PLAYER=1` begins a look from a copy of his, and `SHOT_SIZE` (as
   1600x900) is the run's window, which the hook sets (a size this screen cannot hold comes out
-  as large as it can: his 2550 by 1438 cannot be shot here). If the `TestHook` line is
+  as large as it can: his 2550 by 1438 cannot be shot here). A look's window is deaf to the
+  keyboard and to controllers (the hook swallows every input that reaches it): it takes the
+  focus as it opens, while he may be typing or playing. If the `TestHook` line is
   ever missing from `project.godot` (the editor can drop it when it saves settings it loaded
   before the line was there), the runners refuse to run: put the line back as the last autoload.

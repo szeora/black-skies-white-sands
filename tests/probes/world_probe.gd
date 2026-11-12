@@ -1585,38 +1585,80 @@ func _check_turning(world: Overworld, hero: PlayerBody) -> void:
 	_expect(is_equal_approx(Overworld.SIGHT_BODY.x, 4.0), "and it is 4 m round the leader")
 	pass
 
-# That nobody waits in the sands this phase (everyone is at the tower), and that a recruit set
-# down there still joins once spoken to, and does not come back.
+# That a fresh journey has met only the three who set out, the others standing out in the
+# sands on dry ground, waiting to be talked to; that with the party full, talking to one
+# opens the page that asks whose place they take: the Tower has them leave in mist, and a
+# companion's place is taken with that companion leaving for the Tower; and that with room in
+# the party a recruit joins it with nothing asked.
 func _check_recruits(world: Overworld) -> void:
 	var save_data: SaveData = GameState.save_data
-	var standing: int = 0
+	var waiting: int = 0
+	var wet: PackedStringArray = []
 	for child: Node in world.actors.get_children():
-		standing += 1 if child is Npc else 0
-	_expect(standing == 0, "no NPC stands in the sands; they are all at the tower: %d" % standing)
-	save_data.roster.erase(save_data.member(&"qinoa"))
-	var recruit: Npc = (load("res://world/npc.tscn") as PackedScene).instantiate() as Npc
-	recruit.name = "Qinoa"
-	recruit.record = Character.template(&"qinoa")
-	recruit.role = Npc.Role.RECRUIT
-	world.actors.add_child(recruit)
-	recruit.global_position = world.terrain.ground_at(world.tower.global_position
-			+ Vector3(6.0, 0.0, 40.0))
-	world.npcs.adopt(recruit)
-	await _frames(2)
-	_expect(recruit.role == Npc.Role.RECRUIT, "a recruit set down in the sands waits there")
-	world.player.global_position = recruit.global_position + Vector3(1.0, 0.0, 0.0)
+		var npc: Npc = child as Npc
+		if npc == null or npc.role != Npc.Role.RECRUIT:
+			continue
+		waiting += 1
+		if world.sea.depth_at(npc.global_position.x, npc.global_position.z) > 0.3:
+			wet.append(npc.name)
+	_expect(save_data.roster.size() == SaveData.PARTY_SIZE and waiting == 18 and wet.is_empty(),
+			"a fresh journey has met the three who set out; the other eighteen stand out in "
+			+ "the sands, on dry ground: %d met, %d waiting, in water %s" % [
+			save_data.roster.size(), waiting, wet])
+	var page: RecruitPanel = world.recruit_panel
+	await _talk_to(world, "RecruitQinoa")
+	_expect(page.visible and page.asked_about() != null and page.asked_about().id == &"qinoa"
+			and page.picks.get_child_count() == 3 and save_data.member(&"qinoa") == null
+			and world.npcs.busy(),
+			"with three marching, talking to one of them opens the page that asks whose "
+			+ "place she takes, or the Tower")
+	(page.picks.get_child(2) as Button).pressed.emit()
+	await _frames(4)
+	var sent: Character = save_data.member(&"qinoa")
+	_expect(sent != null and not sent.in_party and not page.visible and not world.npcs.busy()
+			and get_tree().get_nodes_in_group(MistPuff.GROUP).size() == 1
+			and world.hud._news._words.text == "Qinoa goes to the Tower",
+			"sent to the Tower she joins the roster and leaves in mist: '%s'"
+			% world.hud._news._words.text)
+	await _frames(roundi(Npc.MIST_TIME * 60.0) + 20)
+	_expect(not world.actors.has_node("RecruitQinoa"), "and stands in the sands no more")
+	var out: Character = save_data.party()[2]
+	await _talk_to(world, "RecruitAstraros")
+	(page.picks.get_child(1) as Button).pressed.emit()
+	await _frames(6)
+	var came: Character = save_data.member(&"astraros")
+	var marching: Array[Character] = []
+	for walker: Follower in world.followers.walkers():
+		marching.append(walker.record)
+	_expect(came != null and came.in_party and not out.in_party
+			and save_data.party().size() == SaveData.PARTY_SIZE and marching.has(came)
+			and not marching.has(out) and not world.actors.has_node("RecruitAstraros")
+			and world.hud._news._words.text == "%s joins you" % came.display_name,
+			"taking a companion's place he marches and they go to the Tower: %s out, '%s'"
+			% [out.display_name, world.hud._news._words.text])
+	save_data.enlist(came, false)
+	world._muster(true)
+	await _frames(4)
+	await _talk_to(world, "RecruitMelodia")
+	var third: Character = save_data.member(&"melodia")
+	_expect(third != null and third.in_party and not page.visible and not world.npcs.busy()
+			and save_data.party().size() == SaveData.PARTY_SIZE,
+			"and with room in the party a recruit joins it with nothing asked")
+	save_data.enlist(third, false)
+	save_data.enlist(out, true)
+	world._muster(true)
+	world.player.global_position = world.tower.arrival().origin
+	await _frames(4)
+	pass
+
+# Walks the leader up to someone standing in the sands, talks to them and hears them out.
+func _talk_to(world: Overworld, called: String) -> void:
+	var npc: Npc = world.actors.get_node(called) as Npc
+	world.player.global_position = npc.global_position + Vector3(1.0, 0.0, 0.0)
 	await _frames(8)
-	_expect(world.hud.prompt_text().contains("Talk to Qinoa"), "walking up offers a talk: '%s'"
-			% world.hud.prompt_text())
 	world.player.interacted.emit()
 	await _frames(2)
-	_expect(world.conversation.active(), "talking opens the conversation")
 	world.conversation.closed.emit()
-	await _frames(4)
-	var joined: Character = save_data.member(&"qinoa")
-	_expect(joined != null and not joined.in_party and not world.actors.has_node("Qinoa"),
-			"then she joins the roster, waiting at the tower with the party full")
-	world.player.global_position = world.tower.arrival().origin
 	await _frames(4)
 	pass
 

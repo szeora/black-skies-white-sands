@@ -42,7 +42,7 @@ var _blows: Array[Array] = []
 # Runs the tree's checks on a fresh journey, then every skill's in a yard built for them.
 func _ready() -> void:
 	await _frames(2)
-	GameState.start_run(GameState.new_run())
+	GameState.start_run(GameState.new_run(true))
 	var run: SaveData = GameState.save_data
 	_check_buying(run)
 	_check_web_layout()

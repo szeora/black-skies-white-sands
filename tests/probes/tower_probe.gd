@@ -13,7 +13,7 @@ var _walled_animals: int = 0
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await _frames(2)
-	var run: SaveData = GameState.new_run()
+	var run: SaveData = GameState.new_run(true)
 	run.member(&"aeron").mount = load("res://characters/beasts/horse.tres") as Beast
 	run.member(&"gwendolyn").companion = load("res://characters/beasts/lion.tres") as Beast
 	GameState.start_run(run)

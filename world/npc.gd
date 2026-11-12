@@ -17,6 +17,9 @@ signal departed(npc: Npc)
 
 enum Role { NONE, RECRUIT, HEALER, SMITH, MERCHANT }
 
+const MIST_TIME: float = 1.0
+const AWAKE: float = 64.0
+
 const ROLE_NAMES: Array[String] = ["", "", "Healer", "Smith", "Merchant"]
 const TURN_RATE: float = 8.0
 
@@ -31,6 +34,8 @@ const TURN_RATE: float = 8.0
 @onready var body: Avatar = %Body
 @onready var near: Area3D = %Near
 @onready var tag: Label3D = %Tag
+
+var _awake: bool = true
 
 # =================================================================================================
 # METHODS
@@ -50,6 +55,17 @@ func face(toward: Vector3) -> void:
 	var way: Vector3 = Walker.flat(toward - global_position)
 	if way.length() > 0.01:
 		rotation.y = atan2(-way.x, -way.z)
+	pass
+
+# Leaves for the Tower in mist: nobody can talk to them any more, their body fades while a
+# puff rises where they stood, and they are gone.
+func leave_in_mist() -> void:
+	near.set_deferred(&"monitoring", false)
+	tag.hide()
+	body.vanish(MIST_TIME)
+	var leaving: Tween = create_tween()
+	leaving.tween_interval(MIST_TIME)
+	leaving.tween_callback(queue_free)
 	pass
 
 # Where a glance at them falls: about their eyes.
@@ -73,4 +89,17 @@ func _ready() -> void:
 	near.body_exited.connect(func(one: Node3D) -> void:
 			if one is PlayerBody:
 				departed.emit(self))
+	pass
+
+# Keeps the body still while whoever looks at the world is too far to tell (`AWAKE`), as a
+# pack sleeps far from the party: a body costs a good deal every frame, and many stand about
+# the world waiting to be met.
+func _process(_delta: float) -> void:
+	var view: Camera3D = get_viewport().get_camera_3d()
+	var seen: bool = view == null \
+			or view.global_position.distance_to(global_position) <= AWAKE
+	if seen == _awake:
+		return
+	_awake = seen
+	body.process_mode = Node.PROCESS_MODE_INHERIT if seen else Node.PROCESS_MODE_DISABLED
 	pass

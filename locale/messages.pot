@@ -45,7 +45,7 @@ msgstr ""
 msgid "%d saves"
 msgstr ""
 
-#: interface/panels/party.gd:75
+#: interface/panels/party.gd:78
 msgid "%s  level %d   %d / %d life"
 msgstr ""
 
@@ -57,8 +57,16 @@ msgstr ""
 msgid "%s drinks the Tonic of Rebirth: every node of the tree is given back, with the %d Sora they cost. Where they start stays as it is."
 msgstr ""
 
-#: world/npc_host.gd:104
+#: world/npc_host.gd:151
+msgid "%s goes to the Tower"
+msgstr ""
+
+#: world/npc_host.gd:147
 msgid "%s joins you"
+msgstr ""
+
+#: interface/panels/recruit.gd:41
+msgid "%s would march with you, but three already do."
 msgstr ""
 
 #: interface/pause/tabs/sheet.gd:21
@@ -121,7 +129,11 @@ msgstr ""
 msgid "A Leshy who takes whatever glitters, from pockets and from foes alike."
 msgstr ""
 
-#: world/overworld.gd:483
+#: interface/panels/recruit.tscn:8
+msgid "A New Companion"
+msgstr ""
+
+#: world/overworld.gd:494
 msgid "A Step Opens: %d of %d"
 msgstr ""
 
@@ -469,7 +481,7 @@ msgstr ""
 msgid "At none, the bearer falls. Half of what a fight took comes back once it is won, and all of it on a Rest."
 msgstr ""
 
-#: interface/panels/party.gd:84
+#: interface/panels/party.gd:87
 msgid "At the Tower"
 msgstr ""
 
@@ -989,11 +1001,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:277
+#: world/overworld.gd:280
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:277
+#: world/overworld.gd:280
 msgid "Going Up: %s"
 msgstr ""
 
@@ -1045,7 +1057,7 @@ msgstr ""
 msgid "Heal"
 msgstr ""
 
-#: world/npc.gd:20
+#: world/npc.gd:23
 msgid "Healer"
 msgstr ""
 
@@ -1151,6 +1163,10 @@ msgstr ""
 
 #: magic/modifiers/homing.tres:8
 msgid "In flight it turns toward its foe."
+msgstr ""
+
+#: interface/panels/recruit.gd:45
+msgid "In the Place of %s"
 msgstr ""
 
 #: core/graphics.gd:29
@@ -1429,7 +1445,7 @@ msgstr ""
 msgid "MSAA 4x"
 msgstr ""
 
-#: world/overworld.gd:244
+#: world/overworld.gd:247
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -1441,7 +1457,7 @@ msgstr ""
 msgid "Mar"
 msgstr ""
 
-#: interface/panels/party.gd:59
+#: interface/panels/party.gd:62
 msgid "Marching"
 msgstr ""
 
@@ -1465,7 +1481,7 @@ msgstr ""
 msgid "Menus arrive at once, and the sky behind them stands still."
 msgstr ""
 
-#: world/npc.gd:20
+#: world/npc.gd:23
 msgid "Merchant"
 msgstr ""
 
@@ -1569,6 +1585,10 @@ msgstr ""
 msgid "Not enough Sora: %d of %d."
 msgstr ""
 
+#: interface/panels/party.gd:102
+msgid "Not met yet"
+msgstr ""
+
 #: interface/saves/save_browser.gd:171
 msgid "Not saved yet"
 msgstr ""
@@ -1581,7 +1601,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:637
+#: world/overworld.gd:648
 msgid "Nothing happens."
 msgstr ""
 
@@ -1633,7 +1653,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: interface/panels/party.gd:60
+#: interface/panels/party.gd:63
 msgid "On the Roster"
 msgstr ""
 
@@ -2169,6 +2189,10 @@ msgstr ""
 msgid "Seeing"
 msgstr ""
 
+#: interface/panels/recruit.gd:46
+msgid "Send %s to the Tower"
+msgstr ""
+
 #: interface/panels/lift.tscn:20
 msgid "Send It To"
 msgstr ""
@@ -2241,7 +2265,7 @@ msgstr ""
 msgid "Slide"
 msgstr ""
 
-#: world/npc.gd:20
+#: world/npc.gd:23
 msgid "Smith"
 msgstr ""
 
@@ -2261,7 +2285,7 @@ msgstr ""
 msgid "Softest"
 msgstr ""
 
-#: world/npc.gd:45
+#: world/npc.gd:50
 msgid "Someone"
 msgstr ""
 
@@ -2369,11 +2393,11 @@ msgstr ""
 msgid "Taken."
 msgstr ""
 
-#: world/npc.gd:41 world/tower/tower.gd:210
+#: world/npc.gd:46 world/tower/tower.gd:210
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:245
+#: world/overworld.gd:248
 msgid "Talk with %s"
 msgstr ""
 
@@ -2493,7 +2517,7 @@ msgstr ""
 msgid "The night went unkept."
 msgstr ""
 
-#: world/overworld.gd:520
+#: world/overworld.gd:531
 msgid "The party falls."
 msgstr ""
 
@@ -2753,7 +2777,7 @@ msgstr ""
 msgid "Wisp"
 msgstr ""
 
-#: interface/panels/party.gd:84
+#: interface/panels/party.gd:87
 msgid "With You"
 msgstr ""
 

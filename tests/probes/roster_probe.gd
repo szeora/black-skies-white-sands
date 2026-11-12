@@ -40,6 +40,7 @@ func _ready() -> void:
 	_check_races()
 	_check_nightmares()
 	_check_faces()
+	await _check_unmet()
 	print("ROSTER done fails=%d" % _fails)
 	get_tree().quit()
 	pass
@@ -140,6 +141,51 @@ func _check_faces() -> void:
 			"a face shows who it is of, and someone not met as their shape alone")
 	known.free()
 	hidden.free()
+	pass
+
+# A fresh journey has met the three who set out; the Tower's roster lists them, to march or
+# to stand down, and after them the eighteen still to meet, each a shape with nothing to
+# press and nothing the focus can land on. Whoever joins leaves that list for the other.
+func _check_unmet() -> void:
+	var run: SaveData = GameState.new_run()
+	var panel: PartyPanel = (load("res://interface/panels/party.tscn") as PackedScene) \
+			.instantiate() as PartyPanel
+	add_child(panel)
+	await get_tree().process_frame
+	panel.open(run)
+	await get_tree().process_frame
+	var unmet: int = 0
+	var inert: bool = true
+	for row: Node in panel.rows.get_children():
+		if not row.name.begins_with("Unmet"):
+			continue
+		unmet += 1
+		var face: Face = row.get_child(0) as Face
+		inert = inert and face != null and not face.met \
+				and row.find_children("*", "BaseButton", true, false).is_empty()
+		for part: Node in row.find_children("*", "Control", true, false):
+			inert = inert and (part as Control).focus_mode == Control.FOCUS_NONE
+	_expect(run.roster.size() == SaveData.PARTY_SIZE and panel.rows.get_child_count() == 21
+			and unmet == 18 and inert,
+			"the roster lists the three met and, as shapes that cannot be chosen, the "
+			+ "eighteen still to meet: %d rows, %d unmet" % [panel.rows.get_child_count(),
+			unmet])
+	var stranger: Character = GameState.cast()[5]
+	var room: bool = run.recruit(stranger)
+	var joined: Character = run.member(stranger.id)
+	var other: Character = GameState.cast()[6]
+	var swapped: bool = run.recruit(other, run.party()[1])
+	panel.open(run)
+	await get_tree().process_frame
+	var left: int = 0
+	for row: Node in panel.rows.get_children():
+		left += 1 if row.name.begins_with("Unmet") else 0
+	_expect(room and joined != null and not joined.in_party and swapped
+			and run.member(other.id).in_party and run.party().size() == SaveData.PARTY_SIZE
+			and not run.recruit(stranger) and left == 16 and joined.level == run.leader().level,
+			"someone met with the party full waits at the Tower; one who takes a "
+			+ "companion's place marches, that companion standing down; neither is met twice")
+	panel.queue_free()
 	pass
 
 # Records one check: prints PASS or FAIL and counts the failures.

@@ -56,6 +56,9 @@ func _build() -> void:
 	Widgets.clear(rows)
 	for one: Character in _save_data.roster:
 		rows.add_child(_row(one))
+	for one: Character in GameState.cast():
+		if _save_data.member(one.id) == null:
+			rows.add_child(_unmet_row(one))
 	set_facts(facts, [[tr("Marching"), "%d / %d" % [_save_data.party().size(),
 			SaveData.PARTY_SIZE]], [tr("On the Roster"), str(_save_data.roster.size())]])
 	pass
@@ -87,6 +90,18 @@ func _row(one: Character) -> HBoxContainer:
 	pip.disabled = one == _save_data.leader()
 	pip.pressed.connect(_on_toggled.bind(one))
 	row.add_child(pip)
+	return row
+
+# The row of someone the party has not met: their shape alone, no name, and nothing to
+# press or to put the focus on (Roberto, November 2026).
+func _unmet_row(one: Character) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "Unmet%s" % String(one.id).to_pascal_case()
+	row.add_theme_constant_override(&"separation", 16)
+	row.add_child(Face.of(one, FACE_SIZE, false))
+	var told: Label = Widgets.text_in(tr("Not met yet"), &"Note")
+	told.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(told)
 	return row
 
 # Marches or stands down a Character, refusing a full party, and announces the change.

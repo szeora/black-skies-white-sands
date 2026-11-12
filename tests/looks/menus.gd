@@ -25,15 +25,16 @@ extends Node
 # =================================================================================================
 
 const VIEWS: Array[String] = ["hud", "fight", "mist", "boss", "talk", "reply", "ride", "muster",
-		"forge", "berth", "lift", "healer", "smith", "merchant", "overlay", "confirm", "party",
-		"named", "member", "deck", "inventory", "ring", "journal", "grimoire", "map", "skills",
-		"growing", "listed", "system"]
+		"unmet", "recruit", "forge", "berth", "lift", "healer", "smith", "merchant", "overlay",
+		"confirm", "party", "named", "member", "deck", "inventory", "ring", "journal",
+		"grimoire", "map", "skills", "growing", "listed", "system"]
 const MAP_SPOT: Vector2 = Vector2(160.0, -120.0)
 const MAP_FACING: float = PI * 0.75
 const FIGHTS: Dictionary[String, String] = {"fight": "Pack1", "boss": "Boss1"}
 const FIGHT_FROM: float = 7.0
 const FIGHT_WAIT: int = 600
 const MIST_AT: float = 0.4
+const UNMET_FROM: int = 5
 const KEEPERS: Dictionary[String, Npc.Role] = {"healer": Npc.Role.HEALER,
 		"smith": Npc.Role.SMITH, "merchant": Npc.Role.MERCHANT}
 const TALKER: int = 1
@@ -89,7 +90,7 @@ func _ready() -> void:
 
 # Walks into the world on a fresh journey and shoots the pause menu's views.
 func _shoot_pages() -> void:
-	GameState.start_run(GameState.new_run())
+	GameState.start_run(GameState.new_run(true))
 	var run: SaveData = GameState.save_data
 	_journey = run.journey
 	for id: StringName in WEB_WALKS:
@@ -209,7 +210,8 @@ func _shoot_talk(run: SaveData) -> void:
 func _shoot_panels(run: SaveData) -> void:
 	var world: Overworld = get_tree().current_scene as Overworld
 	var asked: bool = false
-	for view: String in ["muster", "forge", "berth", "lift", "healer", "smith", "merchant"]:
+	for view: String in ["muster", "unmet", "recruit", "forge", "berth", "lift", "healer",
+			"smith", "merchant"]:
 		asked = asked or _wanted.has(view)
 	if not asked:
 		return
@@ -219,6 +221,17 @@ func _shoot_panels(run: SaveData) -> void:
 		world.party_panel.open(run)
 		await _shot("muster")
 		world.party_panel.hide()
+	if _wanted.has("unmet"):
+		var everyone: Array[Character] = run.roster.duplicate()
+		run.roster.resize(UNMET_FROM)
+		world.party_panel.open(run)
+		await _shot("unmet")
+		world.party_panel.hide()
+		run.roster = everyone
+	if _wanted.has("recruit"):
+		world.recruit_panel.open(run, GameState.cast()[UNMET_FROM])
+		await _shot("recruit")
+		world.recruit_panel.hide()
 	if _wanted.has("forge"):
 		world.tower_panel.open(run)
 		await _shot("forge")

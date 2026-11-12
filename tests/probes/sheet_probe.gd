@@ -101,7 +101,7 @@ func _check_origin() -> void:
 # That a journey round-trips what a run changes: levels, nodes of the tree, Life lost,
 # rings and their tiers, the Dreamer's spread, the Tonic of Rebirth.
 func _check_save() -> void:
-	GameState.start_run(GameState.new_run())
+	GameState.start_run(GameState.new_run(true))
 	var run: SaveData = GameState.save_data
 	var face: Texture2D = load(
 			"res://assets/textures/portraits/player_male_portrait.png") as Texture2D
@@ -200,7 +200,7 @@ func _check_save_keys() -> void:
 # That a run says what changed as it changes: its party, its bag, its Tower, a flag and a quest,
 # each once, and a quest never back.
 func _check_save_signals() -> void:
-	var run: SaveData = GameState.new_run()
+	var run: SaveData = GameState.new_run(true)
 	var heard: Dictionary[String, int] = {}
 	for called: String in ["party_changed", "bag_changed", "tower_raised", "flag_set",
 			"quest_advanced"]:
@@ -232,7 +232,7 @@ func _check_versions() -> void:
 	_write_save({"version": SaveManager.VERSION + 1, "roster": []})
 	_expect(SaveManager.load_save(path) == null and not SaveManager.describe(path).readable,
 			"a save from a later version is refused")
-	var run: SaveData = GameState.new_run()
+	var run: SaveData = GameState.new_run(true)
 	run.open_step(&"probe/step")
 	var third: int = run.write_spell(Spell.of(Spell.Nature.OFFENSIVE,
 			[&"change", &"equilibrium"]))
@@ -280,7 +280,7 @@ func _check_versions() -> void:
 # as a backup, and is read from that backup (by the list too) when it was torn mid-write; and that
 # deleting it takes the backup and, its journey left empty, the journey's folder.
 func _check_backup() -> void:
-	var run: SaveData = GameState.new_run()
+	var run: SaveData = GameState.new_run(true)
 	run.journey = PROBE_JOURNEY
 	run.inventory.currency = 3
 	var made: SaveEntry = SaveManager.save(run, SaveEntry.Kind.MANUAL, "Probe")
@@ -312,9 +312,9 @@ func _check_backup() -> void:
 # last few quick and automatic saves are kept, every one made by hand; and that a journey an
 # older version ended (a Dreamer fallen for good, when that could happen) loads as any other.
 func _check_journeys() -> void:
-	var run: SaveData = GameState.new_run()
+	var run: SaveData = GameState.new_run(true)
 	run.journey = PROBE_JOURNEY
-	var other: SaveData = GameState.new_run()
+	var other: SaveData = GameState.new_run(true)
 	other.journey = OTHER_JOURNEY
 	for index: int in range(SaveManager.QUICK_KEPT + 1):
 		run.inventory.currency = index
@@ -367,7 +367,7 @@ func _check_translation() -> void:
 	words.add_message("1 save", "1 jogo salvo")
 	TranslationServer.add_translation(words)
 	var was: String = TranslationServer.get_locale()
-	var run: SaveData = GameState.new_run()
+	var run: SaveData = GameState.new_run(true)
 	run.journey = PROBE_JOURNEY
 	SaveManager.save(run, SaveEntry.Kind.MANUAL, "Probe")
 	var browser: SaveBrowser = (load("res://interface/saves/save_browser.tscn") as PackedScene) \
@@ -415,12 +415,16 @@ func _write_save(raw: Dictionary) -> String:
 	file.close()
 	return path
 
-# That a new journey starts with every companion on the roster, four of them marching: recruits
-# come from the world and its quests now, not from omens.
+# That a new journey starts with the three who set out, the rest to be met in the world, and
+# that a journey with everyone can still be asked for.
 func _check_new_roster() -> void:
-	var run: SaveData = GameState.new_run()
-	_expect(run.roster.size() == 21 and run.party().size() == SaveData.PARTY_SIZE,
-			"a new journey starts with every companion, three of them marching")
+	var fresh: SaveData = GameState.new_run()
+	var run: SaveData = GameState.new_run(true)
+	_expect(fresh.roster.size() == SaveData.PARTY_SIZE and fresh.party().size()
+			== SaveData.PARTY_SIZE and run.roster.size() == 21 and GameState.cast().size() == 21
+			and run.party().size() == SaveData.PARTY_SIZE,
+			"a new journey starts with the three who set out, all marching; the others are "
+			+ "met out in the world (asked for, a journey has all twenty-one)")
 	var fourth: Character = run.roster[SaveData.PARTY_SIZE]
 	fourth.in_party = true
 	var before: int = run.party().size()

@@ -11,6 +11,7 @@ extends Node
 # =================================================================================================
 
 signal recruited(one: Character)
+signal sent_home(one: Character)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -21,6 +22,7 @@ var _player: PlayerBody = null
 var _hud: WorldHud = null
 var _conversation: Conversation = null
 var _service: ServicePanel = null
+var _offer: RecruitPanel = null
 var _talking: bool = false
 
 # =================================================================================================
@@ -37,6 +39,13 @@ func setup(save_data: SaveData, body: PlayerBody, hud: WorldHud, talk: Conversat
 	_service = panel
 	_conversation.closed.connect(_on_talked)
 	_service.closed.connect(_on_served)
+	pass
+
+# Gives the host the page that asks whose place a recruit takes when the party is full;
+# without one, a recruit who finds it full goes to the Tower.
+func set_offer(panel: RecruitPanel) -> void:
+	_offer = panel
+	_offer.decided.connect(_on_decided)
 	pass
 
 # Wires one NPC, or frees it at once when it is a recruit the run already has; says whether it
@@ -87,7 +96,8 @@ func _on_departed(npc: Npc) -> void:
 	guest = null
 	pass
 
-# The talk is over: a recruit joins the roster (and the party when there is room), a healer,
+# The talk is over: a recruit joins the roster (the party when there is room; when there is
+# not, the page asks whose place they take, or the Tower has them), a healer,
 # smith or merchant opens its service, and anyone else lets the party go. A talk the host did not
 # start (a resident's in the tower hall) is not its own.
 func _on_talked() -> void:
@@ -99,18 +109,48 @@ func _on_talked() -> void:
 		return
 	match npc.role:
 		Npc.Role.RECRUIT:
-			var one: Character = npc.record
-			if _save_data.recruit(one):
-				_hud.announce(tr("%s joins you") % one.display_name)
-				guest = null
-				npc.get_parent().remove_child(npc)
-				npc.queue_free()
-				recruited.emit(one)
+			if _offer != null and _save_data.party().size() >= SaveData.PARTY_SIZE \
+					and _save_data.member(npc.record.id) == null:
+				_offer.open(_save_data, npc.record)
+				_hud.step_aside(true)
+				return
+			_take_in(npc, null)
 		Npc.Role.HEALER, Npc.Role.SMITH, Npc.Role.MERCHANT:
 			_service.open(_save_data, npc)
 			_hud.step_aside(true)
 			return
 	_release()
+	pass
+
+# The page that asks whose place a recruit takes has its answer: a companion's, or nobody's.
+func _on_decided(replaced: Character) -> void:
+	if not _talking or not _offer.visible:
+		return
+	_offer.hide()
+	_hud.step_aside(false)
+	if guest != null and is_instance_valid(guest):
+		_take_in(guest, replaced)
+	_release()
+	pass
+
+# Takes a recruit into the run: into the party where there is room (a companion who gives
+# up their place goes to the Tower, which is said first so that they can leave in mist), or
+# on to the Tower, where they go in mist themselves.
+func _take_in(npc: Npc, replaced: Character) -> void:
+	var one: Character = npc.record
+	if replaced != null:
+		sent_home.emit(replaced)
+	if not _save_data.recruit(one, replaced):
+		return
+	guest = null
+	if _save_data.member(one.id).in_party:
+		_hud.announce(tr("%s joins you") % one.display_name)
+		npc.get_parent().remove_child(npc)
+		npc.queue_free()
+	else:
+		_hud.announce(tr("%s goes to the Tower") % one.display_name)
+		npc.leave_in_mist()
+	recruited.emit(one)
 	pass
 
 # The service panel closed: the party walks on.

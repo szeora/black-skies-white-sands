@@ -90,7 +90,7 @@ func _find_styling(folder: String, found: PackedStringArray) -> void:
 
 # That every pause page opens and does its work on a journey with a few recruits.
 func _check_pages() -> void:
-	GameState.start_run(GameState.new_run())
+	GameState.start_run(GameState.new_run(true))
 	var run: SaveData = GameState.save_data
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(8)

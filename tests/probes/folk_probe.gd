@@ -3,7 +3,7 @@ extends Node
 var _fails: int = 0
 
 # Runs the title, new-game and sound checks: the new game makes a Dreamer who starts, for this
-# developmental phase, with every companion on the roster and three of them marching. A run
+# developmental phase, with the two who set out with them, all three marching. A run
 # begins with no save (its files are its own, UserData), which is how the title is first opened
 # (the star falls for the authored Dreamer); one is then written for Continue and the title's
 # constellation to stand on.
@@ -40,8 +40,9 @@ func _ready() -> void:
 	var marching: PackedStringArray = []
 	for one: Character in run.party():
 		marching.append(String(one.id))
-	_expect(run.roster.size() == 21 and run.leader().display_name == "Roberto",
-			"the Dreamer starts with every companion on the roster: %d" % run.roster.size())
+	_expect(run.roster.size() == SaveData.PARTY_SIZE and run.leader().display_name == "Roberto",
+			"the Dreamer starts with the two who set out with them, the others still to "
+			+ "meet: %d" % run.roster.size())
 	_expect(run.roster[0].base.psyche == 4 and run.roster[0].base.strength == 2,
 			"the chosen spread stuck: %s" % run.roster[0].base.line())
 	_expect(marching.size() == SaveData.PARTY_SIZE and marching.slice(1) == PackedStringArray([
@@ -54,7 +55,8 @@ func _ready() -> void:
 	_expect(back.roster[0].display_name == "Roberto" and back.roster[0].portrait != null
 			and back.roster[0].portrait.resource_path.contains("player_female"),
 			"name and portrait round-trip")
-	_expect(back.roster.size() == 21 and back.party().size() == SaveData.PARTY_SIZE
+	_expect(back.roster.size() == SaveData.PARTY_SIZE
+			and back.party().size() == SaveData.PARTY_SIZE
 			and back.inventory.holds(load(
 			"res://items/library/life_potion.tres") as Article) == 2,
 			"the roster and the party round-trip, and two potions are in the bag")

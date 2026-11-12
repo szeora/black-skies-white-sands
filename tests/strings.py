@@ -56,6 +56,7 @@ SCENE_FIELDS = ('text', 'tooltip_text', 'placeholder_text', 'title')
 CONNECTORS = set('a an and as at by for from in into of on or over per the to under with after '
                  'than'.split())
 STATEMENTS = {
+    "Not met yet",
     'Nothing here yet', 'Nothing in this pocket', 'Choose an item on the left', 'Nothing to do with it here',
     'An empty ring slot', 'No attributes', 'Not saved yet', 'The journey is over',
     'Last played %s', 'This save could not be read', 'The Dreamer wakes at the tower',

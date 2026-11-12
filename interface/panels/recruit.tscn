@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://interface/panels/page_frame.tscn" id="1_frame"]
+[ext_resource type="Script" path="res://interface/panels/recruit.gd" id="2_panel"]
+
+[node name="Recruit" instance=ExtResource("1_frame")]
+script = ExtResource("2_panel")
+title = "A New Companion"
+
+[node name="Who" type="HBoxContainer" parent="Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Told" type="Label" parent="Side"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"Detail"
+autowrap_mode = 3
+
+[node name="Picks" type="VBoxContainer" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12

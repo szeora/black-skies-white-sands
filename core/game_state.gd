@@ -36,17 +36,21 @@ func start_run(run: SaveData) -> void:
 	save_data.match_levels()
 	pass
 
-# A fresh run from the starting template, with the roster copied so edits stay local; the first
-# three of its roster march (the Dreamer, Aeron and Gwendolyn, for now), the rest wait at
-# the tower. The leader starts with the placeholder sword and, for this developmental phase,
-# four placeholder spells written in the Grimoire and set in its four slots.
-func new_run() -> SaveData:
+# A fresh run from the starting template, with the roster copied so edits stay local: the
+# Dreamer and the two who set out with them (Aeron and Gwendolyn, for now), all three
+# marching. Everyone else is met out in the world (Roberto, November 2026), unless the whole
+# roster is asked for (`everyone`, for what must be tried with all of them). The leader starts
+# with the placeholder sword and, for this developmental phase, four placeholder spells
+# written in the Grimoire and set in its four slots.
+func new_run(everyone: bool = false) -> SaveData:
 	var run: SaveData = load(START) as SaveData
 	if run == null:
 		return SaveData.new()
 	var made: SaveData = run.duplicate(true) as SaveData
 	var roll: Array[Character] = []
 	for one: Character in run.roster:
+		if roll.size() >= SaveData.PARTY_SIZE and not everyone:
+			break
 		var joined: Character = one.copied()
 		joined.in_party = roll.size() < SaveData.PARTY_SIZE
 		roll.append(joined)
@@ -60,6 +64,15 @@ func new_run() -> SaveData:
 	return made
 
 # -------------------------------------------------------------------------------------------------
+
+# Everyone there is to meet, the Dreamer first: the starting template's whole roster, as
+# they are written, whether a journey has met them or not.
+func cast() -> Array[Character]:
+	var run: SaveData = load(START) as SaveData
+	var found: Array[Character] = []
+	if run != null:
+		found.assign(run.roster)
+	return found
 
 # Whether the run may be saved now: one is live, no scene is loading, and the
 # party stands somewhere a save can name.

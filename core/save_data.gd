@@ -183,14 +183,18 @@ func enlist(one: Character, wanted: bool) -> bool:
 	return true
 
 # Brings a Character met out in the world into the roster, and into the party when there is
-# room; refuses one already known.
-func recruit(one: Character) -> bool:
+# room: there is when a companion gives up their place for them (`in_place_of`, who goes to
+# the Tower). Refuses one already known.
+func recruit(one: Character, in_place_of: Character = null) -> bool:
 	if one == null or member(one.id) != null:
 		return false
+	if in_place_of != null and in_place_of != leader() and roster.has(in_place_of):
+		in_place_of.in_party = false
 	var joined: Character = one.copied()
 	joined.in_party = party().size() < PARTY_SIZE
 	joined.level = 0
 	roster.append(joined)
+	match_levels()
 	party_changed.emit()
 	return true
 

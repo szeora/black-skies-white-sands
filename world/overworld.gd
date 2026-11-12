@@ -33,6 +33,7 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 @onready var party_panel: PartyPanel = %Muster
 @onready var tower_panel: TowerPanel = %Forge
 @onready var rest_panel: RestPanel = %Berth
+@onready var recruit_panel: RecruitPanel = %Recruit
 @onready var lift_panel: LiftPanel = %Lift
 @onready var terrain: Terrain = %Terrain
 @onready var sea: WaterBody = %Sea
@@ -121,6 +122,8 @@ func _ready() -> void:
 	deep_guard.struck.connect(_on_struck_at_sea)
 	player.interacted.connect(_on_interacted)
 	_host_npcs(false)
+	npcs.set_offer(recruit_panel)
+	npcs.sent_home.connect(_on_sent_home)
 	npcs.recruited.connect(func(_one: Character) -> void: _muster(not _indoors))
 	conversation.closed.connect(_on_banter_closed)
 	conversation.closed.connect(_on_resident_talked)
@@ -463,6 +466,14 @@ func _take(shard: Pickup) -> void:
 # is the only word of (Roberto, November 2026).
 func _on_foe_fell(foe: Foe) -> void:
 	save_data.earn_bounty(foe.bounty())
+	pass
+
+# A companion gave up their place to someone just met: they leave for the Tower in mist,
+# from where they stand, before the party is mustered anew without them.
+func _on_sent_home(one: Character) -> void:
+	for walker: Follower in followers.walkers():
+		if walker.record == one:
+			walker.body.vanish(Npc.MIST_TIME)
 	pass
 
 # Something is after the party: the HUD comes up and stays, and the battle's music plays.
