@@ -188,8 +188,9 @@ func _check_pages() -> void:
 					+ cell.get_index()]
 			if not races.has(shown.race):
 				races.append(shown.race)
-			var portrait: TextureRect = cell.get_child(0).get_child(0) as TextureRect
-			greyed = greyed and ((portrait.material != null) != shown.in_party)
+			var portrait: Face = cell.get_child(0).get_child(0) as Face
+			greyed = greyed and portrait != null and portrait.who == shown \
+					and ((portrait.material != null) != shown.in_party)
 		kin_rows = kin_rows and races.size() == 2 and row.get_child(0).get_child_count() == 2
 	_expect(sheet != null and cells == run.roster.size() - 1 and widest == 4 and kin_rows,
 			"the Party page rows everyone but the Dreamer two races a row, each named over its "

@@ -216,12 +216,7 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
 	stack.add_theme_constant_override(&"separation", 2)
 	pip.add_child(stack)
-	var face_part: TextureRect = TextureRect.new()
-	face_part.texture = one.portrait_image()
-	face_part.custom_minimum_size = Vector2(0.0, PORTRAIT)
-	face_part.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face_part.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	face_part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var face_part: Face = Face.of(one, PORTRAIT)
 	face_part.material = null if one.in_party else Widgets.greyscale()
 	stack.add_child(face_part)
 	var called: Label = Label.new()

@@ -33,6 +33,7 @@ const PIP_HIGH: float = 48.0
 const TOLD_SIZES: Array[int] = [18, 17, 16, 15, 14]
 const TOLD_GAP: int = 16
 const SUGGESTED: StringName = &"dreamer"
+const BODY_META: StringName = &"body"
 const PORTRAIT: StringName = &"Portrait"
 const PORTRAIT_PICKED: StringName = &"PortraitPicked"
 
@@ -176,7 +177,10 @@ func _build() -> void:
 		pip.theme_type_variation = PORTRAIT
 		pip.custom_minimum_size = FACE_SIZE
 		pip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		pip.icon = art
+		pip.set_meta(BODY_META, art)
+		pip.icon = PortraitStudio.face_of(Character.dreamer("", art, Character.Gender.MALE
+				if path == FACES[0] else Character.Gender.FEMALE,
+				_spread if _spread != null else Attributes.new()))
 		pip.expand_icon = true
 	for kind: Attributes.Kind in Attributes.NAMES:
 		scores.add_child(_score_row(kind))
@@ -234,8 +238,8 @@ func _score_pips() -> Array[Control]:
 # is spread.
 func _refresh() -> void:
 	for pip: Node in faces.get_children():
-		(pip as Button).theme_type_variation = PORTRAIT_PICKED if (pip as Button).icon == _face \
-				else PORTRAIT
+		(pip as Button).theme_type_variation = PORTRAIT_PICKED \
+				if pip.get_meta(BODY_META, null) == _face else PORTRAIT
 	var pips: Array[Control] = _score_pips()
 	for kind: Attributes.Kind in Attributes.NAMES:
 		(pips[int(kind)] as Button).text = "%s  %d" % [tr(Attributes.NAMES[kind]),

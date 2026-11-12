@@ -45,7 +45,7 @@ msgstr ""
 msgid "%d saves"
 msgstr ""
 
-#: interface/panels/party.gd:80
+#: interface/panels/party.gd:75
 msgid "%s  level %d   %d / %d life"
 msgstr ""
 
@@ -469,7 +469,7 @@ msgstr ""
 msgid "At none, the bearer falls. Half of what a fight took comes back once it is won, and all of it on a Rest."
 msgstr ""
 
-#: interface/panels/party.gd:89
+#: interface/panels/party.gd:84
 msgid "At the Tower"
 msgstr ""
 
@@ -481,7 +481,7 @@ msgstr ""
 msgid "Attack held through a swing follows it with a heavy blow that ends the combo."
 msgstr ""
 
-#: interface/panels/new_game.gd:268
+#: interface/panels/new_game.gd:272
 msgid "Attribute"
 msgstr ""
 
@@ -497,7 +497,7 @@ msgstr ""
 msgid "Autosave"
 msgstr ""
 
-#: core/settings.gd:80 interface/panels/new_game.gd:135 interface/panels/page_frame.gd:78 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:595 interface/saves/save_browser.gd:337
+#: core/settings.gd:80 interface/panels/new_game.gd:136 interface/panels/page_frame.gd:78 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:595 interface/saves/save_browser.gd:337
 msgid "Back"
 msgstr ""
 
@@ -889,7 +889,7 @@ msgstr ""
 msgid "Every one of its saves is lost."
 msgstr ""
 
-#: interface/panels/new_game.gd:244
+#: interface/panels/new_game.gd:248
 msgid "Every point is spread"
 msgstr ""
 
@@ -1649,7 +1649,7 @@ msgstr ""
 msgid "Out of reach: take a node beside it first."
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:268
+#: interface/pause/tabs/sheet.gd:263
 msgid "Outfit"
 msgstr ""
 
@@ -1965,7 +1965,7 @@ msgstr ""
 msgid "Quit to the title?"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:301
+#: interface/pause/tabs/sheet.gd:296
 msgid "Race Card"
 msgstr ""
 
@@ -2085,11 +2085,11 @@ msgstr ""
 msgid "Rings"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:273
+#: interface/pause/tabs/sheet.gd:268
 msgid "Rings %d of %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:275
+#: interface/pause/tabs/sheet.gd:270
 msgid "Rings are changed on the Inventory page."
 msgstr ""
 
@@ -2229,7 +2229,7 @@ msgstr ""
 msgid "Sister Ada"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:317 interface/pause/tabs/sheet.gd:346 interface/pause/tabs/skills.tscn:13 interface/widgets/character_profile.gd:163
+#: interface/pause/tabs/sheet.gd:312 interface/pause/tabs/sheet.gd:341 interface/pause/tabs/skills.tscn:13 interface/widgets/character_profile.gd:163
 msgid "Skills"
 msgstr ""
 
@@ -2297,15 +2297,15 @@ msgstr ""
 msgid "Stag"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:337
+#: interface/pause/tabs/sheet.gd:332
 msgid "Stands at the leader's level."
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:298
+#: interface/pause/tabs/sheet.gd:293
 msgid "Starts on the tree at %s, the law of %s."
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:300
+#: interface/pause/tabs/sheet.gd:295
 msgid "Starts on the tree at the Dream, its centre."
 msgstr ""
 
@@ -2485,7 +2485,7 @@ msgstr ""
 msgid "The most frames drawn a second."
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:339
+#: interface/pause/tabs/sheet.gd:334
 msgid "The next node costs %d Sora."
 msgstr ""
 
@@ -2753,7 +2753,7 @@ msgstr ""
 msgid "Wisp"
 msgstr ""
 
-#: interface/panels/party.gd:89
+#: interface/panels/party.gd:84
 msgid "With You"
 msgstr ""
 
@@ -2817,7 +2817,7 @@ msgstr ""
 msgid "Your creature walks at your side."
 msgstr ""
 
-#: interface/panels/new_game.gd:147
+#: interface/panels/new_game.gd:148
 msgid "chooses"
 msgstr ""
 
@@ -2845,7 +2845,7 @@ msgstr ""
 msgid "leaves"
 msgstr ""
 
-#: interface/panels/new_game.gd:269
+#: interface/panels/new_game.gd:273
 msgid "less"
 msgstr ""
 
@@ -2853,7 +2853,7 @@ msgstr ""
 msgid "lifts every pin"
 msgstr ""
 
-#: interface/panels/new_game.gd:270
+#: interface/panels/new_game.gd:274
 msgid "more"
 msgstr ""
 
@@ -2881,7 +2881,7 @@ msgstr ""
 msgid "places pins"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:285
+#: interface/pause/tabs/sheet.gd:280
 msgid "returns to the profile"
 msgstr ""
 
@@ -2897,7 +2897,7 @@ msgstr ""
 msgid "shows the list"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:262
+#: interface/pause/tabs/sheet.gd:257
 msgid "skills, card and story"
 msgstr ""
 
@@ -2939,7 +2939,7 @@ msgid_plural "%d pins set"
 msgstr[0] ""
 msgstr[1] ""
 
-#: interface/panels/new_game.gd:243
+#: interface/panels/new_game.gd:247
 msgid "%d point left to spread"
 msgid_plural "%d points left to spread"
 msgstr[0] ""

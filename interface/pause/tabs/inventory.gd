@@ -643,20 +643,15 @@ func _near_face(one: Character, step: int) -> Button:
 	pip.tooltip_text = one.display_name
 	pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pip.custom_minimum_size = Vector2.ONE * NEAR_FACE
-	var face: TextureRect = _face(one, NEAR_FACE)
+	var face: Face = _face(one, NEAR_FACE)
 	face.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pip.add_child(face)
 	pip.pressed.connect(turn_bearer.bind(step))
 	return pip
 
 # A square portrait, in greys for someone left at the tower.
-func _face(one: Character, wide: float) -> TextureRect:
-	var face: TextureRect = TextureRect.new()
-	face.texture = one.portrait_image()
-	face.custom_minimum_size = Vector2.ONE * wide
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _face(one: Character, wide: float) -> Face:
+	var face: Face = Face.of(one, wide)
 	face.material = null if one.in_party else Widgets.greyscale()
 	return face
 

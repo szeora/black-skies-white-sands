@@ -25,6 +25,10 @@ const SPREAD: int = 8
 const STAR_LEAD_SHARE: float = 0.25
 const DREAMER_COGNOMEN: String = "Vanquisher of the Night"
 const BLANK_FACE: Texture2D = preload("res://assets/textures/placeholder/face_ally.png")
+signal look_changed()
+
+# -------------------------------------------------------------------------------------------------
+
 const ROSTER_PATH: String = "res://characters/roster/%s.tres"
 const DREAMER_KEY: StringName = &"dreamer"
 const GREETING: String = "res://dialogue/library/greeting.tres"
@@ -113,7 +117,9 @@ func armed() -> Weapon:
 func immortal() -> bool:
 	return race != null and race.immortal
 
-# The portrait, or the blank placeholder face.
+# The portrait picture, or the blank placeholder face. The interface no longer shows it: a
+# face is drawn from the model (PortraitStudio, Face), which hears `look_changed` and draws
+# it again. The picture is still what New Game's body is chosen by and what a save keeps.
 func portrait_image() -> Texture2D:
 	return portrait if portrait != null else BLANK_FACE
 

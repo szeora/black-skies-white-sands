@@ -1,7 +1,8 @@
 class_name PartyRow
 extends HBoxContainer
 
-# One of the party on the world's HUD, in the list down the top left: their portrait, their
+# One of the party on the world's HUD, in the list down the top left: their face (drawn from
+# their model, on a dark plate: Face), their
 # name and a bar of the Life they have left (LifeBar: what a blow took shows white, then
 # drains). The leader's row stands first and larger, and
 # under its bar carries their Energy (the walker's stamina) as a bar cut into its charges,
@@ -32,6 +33,7 @@ signal stirred()
 
 var member: Character = null
 var stamina: Stamina = null
+var face: Face = null
 var life: LifeBar = null
 var energy: ChargeBar = null
 
@@ -48,13 +50,10 @@ static func of(one: Character, charges: Stamina = null) -> PartyRow:
 	made.name = String(one.id).to_pascal_case()
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	made.add_theme_constant_override(&"separation", GAP)
-	var face: TextureRect = TextureRect.new()
-	face.texture = one.portrait_image()
-	face.custom_minimum_size = Vector2.ONE * (LEADER_FACE if leading else FACE)
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	made.add_child(face)
+	made.face = Face.of(one, LEADER_FACE if leading else FACE)
+	made.face.name = "Face"
+	made.face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	made.add_child(made.face)
 	var lines: VBoxContainer = VBoxContainer.new()
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.add_theme_constant_override(&"separation", LINE_GAP)

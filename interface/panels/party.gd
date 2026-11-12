@@ -64,12 +64,7 @@ func _build() -> void:
 func _row(one: Character) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 16)
-	var portrait: TextureRect = TextureRect.new()
-	portrait.texture = one.portrait_image()
-	portrait.custom_minimum_size = Vector2.ONE * FACE_SIZE
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	row.add_child(portrait)
+	row.add_child(Face.of(one, FACE_SIZE))
 	var told: VBoxContainer = VBoxContainer.new()
 	told.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	told.alignment = BoxContainer.ALIGNMENT_CENTER

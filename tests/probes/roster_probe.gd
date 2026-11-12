@@ -39,6 +39,7 @@ func _ready() -> void:
 	_check_sheets()
 	_check_races()
 	_check_nightmares()
+	_check_faces()
 	print("ROSTER done fails=%d" % _fails)
 	get_tree().quit()
 	pass
@@ -109,6 +110,36 @@ func _check_nightmares() -> void:
 				and FoeTemper.of(made) == made.temper,
 				"%s has %d Life and a temper of its own, with %d blows" % [key, made.life,
 				made.temper.blows.size() if made.temper != null else 0])
+	pass
+
+# A face is asked of the studio, which draws it from the model: the same picture for the
+# same Character however often it is asked, another for another, each waiting to be drawn
+# once (headless, none ever is), and asked for again when the look changes; someone not met
+# is shown as a shape alone.
+func _check_faces() -> void:
+	var run: SaveData = GameState.new_run()
+	var first: Character = run.roster[0]
+	var second: Character = run.roster[1]
+	var studio: PortraitStudio = PortraitStudio.standing()
+	var waiting: int = studio.pending()
+	var once: Texture2D = PortraitStudio.face_of(first)
+	var again: Texture2D = PortraitStudio.face_of(first)
+	var other: Texture2D = PortraitStudio.face_of(second)
+	_expect(once != null and once == again and other != once
+			and studio.pending() == waiting + 2 and once.get_size() == Vector2(
+			PortraitStudio.SIDE, PortraitStudio.SIDE),
+			"a face is one picture a Character, asked for once however often it is shown: "
+			+ "%d waiting to be drawn" % studio.pending())
+	first.look_changed.emit()
+	_expect(studio.pending() == waiting + 2 and PortraitStudio.face_of(first) == once,
+			"a look that changes asks for the same picture to be drawn again, not another")
+	var known: Face = Face.of(first, 40.0)
+	var hidden: Face = Face.of(second, 40.0, false)
+	_expect(known.who == first and known.met and hidden.who == second and not hidden.met
+			and known.custom_minimum_size == Vector2(40.0, 40.0),
+			"a face shows who it is of, and someone not met as their shape alone")
+	known.free()
+	hidden.free()
 	pass
 
 # Records one check: prints PASS or FAIL and counts the failures.

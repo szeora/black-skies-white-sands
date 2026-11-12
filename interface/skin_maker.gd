@@ -74,6 +74,7 @@ const PICKED_LINE: int = 3
 const WORLD_OUTLINE: float = 0.9
 const WORD_GLOW: float = 0.7
 const DIM_ALPHA: float = 0.35
+const UNMET_PLATE: float = 0.16
 const CHARGE_RISING: float = 0.45
 const SPELL_WELL: float = 0.7
 const SPELL_COVER: float = 0.8
@@ -558,6 +559,9 @@ static func _drawings(made: Theme, kit: Kit) -> void:
 	made.set_color(&"open", &"SkillChart", Color(kit.text, TREE_OPEN))
 	made.set_color(&"held", &"SkillChart", kit.text)
 	made.set_color(&"glow", &"WordGlow", Color(kit.light, WORD_GLOW))
+	made.set_color(&"well", &"Face", kit.well)
+	made.set_color(&"unmet_well", &"Face", Color(kit.text, UNMET_PLATE))
+	made.set_color(&"unmet", &"Face", Palette.INK)
 	made.set_color(&"well", &"LifeBar", kit.well)
 	made.set_color(&"fill", &"LifeBar", Palette.LIFE)
 	made.set_color(&"lost", &"LifeBar", Palette.GLARE)
