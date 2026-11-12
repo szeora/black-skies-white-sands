@@ -33,6 +33,7 @@ const GRIP: float = 10.0
 const GRAVITY: float = 24.0
 const SNAP: float = 0.5
 const DRAWN_NEAR: float = 0.75
+const CROWN: float = 2.1
 
 # -------------------------------------------------------------------------------------------------
 
@@ -84,6 +85,10 @@ func setup(what: Resource, of_band: EnemyGroup) -> void:
 	add_to_group(GROUP)
 	pass
 
+# The point just over the foe's head, where its bar stands on the HUD.
+func crown() -> Vector3:
+	return global_position + Vector3.UP * CROWN * body.scale.y
+
 # The Sora this foe leaves as it falls: its Nightmare's, and none for a villain.
 func bounty() -> int:
 	var beast: Nightmare = kind as Nightmare
@@ -110,6 +115,10 @@ func lockable() -> bool:
 # Whether its band has come to blows with the party.
 func fighting() -> bool:
 	return not down and band != null and band.fighting()
+
+# Whether the foe's band is after the party, and the foe still up.
+func hunting() -> bool:
+	return not down and band != null and band.hunting()
 
 # Lets blows find the foe, or pass through it; one that has fallen is never found.
 func set_hittable(on: bool) -> void:

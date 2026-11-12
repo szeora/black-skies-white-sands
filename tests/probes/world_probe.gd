@@ -647,10 +647,10 @@ func _check_blows(world: Overworld) -> void:
 	var lost: int = hero.record.life_lost - unhurt
 	var row: PartyRow = world.hud.party.get_child(0) as PartyRow
 	hero.safe_for(99999.0)
-	_expect(lost > 0 and reeled and is_equal_approx(row.life.value,
-			float(hero.record.life_left())),
+	_expect(lost > 0 and reeled and row.life.left == hero.record.life_left()
+			and row.life.white() > 0.0,
 			"a foe's blow takes the leader's Life (%d), sets them reeling, and the HUD reads "
-			% lost + "it")
+			% lost + "it, what was lost in white")
 	await _frames(40)
 	var toward: Vector3 = Walker.flat(pack.where() - hero.global_position).normalized()
 	world.camera.face(rad_to_deg(atan2(-toward.x, -toward.z)) + 20.0)

@@ -9,10 +9,11 @@ extends CanvasLayer
 # party down the top left, the leader's row first and larger (PartyRow), on a soft shade laid in
 # that corner as the pause overlay's sides are shaded, so the rows read on sand and sky with no
 # outline of their own (Roberto, November 2026, who found the vitals beside the leader's body
-# ugly). At the foot of the screen's middle stand the four spells the leader has ready
-# (SpellBar, after Deadlock's abilities). Nothing of it stands in a box: its words are outlined,
-# and its lines are white over the dark and black over the light (`Hairline.over_world`), so
-# they read on the white sand.
+# ugly). At the bottom left stand the four spells the leader has ready (SpellBar), the notices over
+# them; over each foe that fights its bar (FoeBars), and at the foot of the screen's middle a
+# boss's, its name over it (BossBar; Roberto, November 2026). Nothing of it stands in a box: its
+# words are outlined, and its lines are white over the dark and black over the light
+# (`Hairline.over_world`), so they read on the white sand.
 
 # =================================================================================================
 # ELEMENTS
@@ -39,6 +40,8 @@ const NOTICE_PICTURE: float = 40.0
 @onready var sora_shade: TextureRect = %SoraShade
 @onready var lock_mark: LockMark = %LockMark
 @onready var spells: SpellBar = %Spells
+@onready var foe_bars: FoeBars = %FoeBars
+@onready var boss_bar: BossBar = %BossBar
 
 var _news: Headline = null
 var _cue_text: String = ""
@@ -153,6 +156,8 @@ func step_aside(open: bool) -> void:
 	sora.visible = not open
 	sora_shade.visible = not open
 	spells.visible = not open
+	foe_bars.visible = not open
+	boss_bar.modulate.a = 0.0 if open else 1.0
 	if not open:
 		refresh_party()
 	if open:

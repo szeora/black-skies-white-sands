@@ -2,7 +2,8 @@ class_name PartyRow
 extends HBoxContainer
 
 # One of the party on the world's HUD, in the list down the top left: their portrait, their
-# name and a bar of the Life they have left. The leader's row stands first and larger, and
+# name and a bar of the Life they have left (LifeBar: what a blow took shows white, then
+# drains). The leader's row stands first and larger, and
 # under its bar carries their Energy (the walker's stamina) as a bar cut into its charges,
 # together exactly as wide as the Life bar over it, the one refilling filling (ChargeBar;
 # Roberto, November 2026). A
@@ -27,7 +28,7 @@ const LINE_GAP: int = 4
 
 var member: Character = null
 var stamina: Stamina = null
-var life: ProgressBar = null
+var life: LifeBar = null
 var energy: ChargeBar = null
 
 # =================================================================================================
@@ -58,9 +59,8 @@ static func of(one: Character, charges: Stamina = null) -> PartyRow:
 			&"Strong" if leading else &"Label")
 	called.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	lines.add_child(called)
-	made.life = ProgressBar.new()
+	made.life = LifeBar.new()
 	made.life.name = "Life"
-	made.life.show_percentage = false
 	made.life.custom_minimum_size = LEADER_BAR if leading else BAR
 	made.life.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	made.life.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -79,9 +79,7 @@ static func of(one: Character, charges: Stamina = null) -> PartyRow:
 
 # Reads the Life the Character has left again, and for the leader their Energy off the walker.
 func refresh() -> void:
-	var whole: Vitals = member.vitals()
-	life.max_value = maxi(whole.life, 1)
-	life.value = member.life_left()
+	life.show_life(member.life_left(), member.vitals().life)
 	if energy != null and is_instance_valid(stamina):
 		_on_stamina_changed(stamina.level)
 	pass

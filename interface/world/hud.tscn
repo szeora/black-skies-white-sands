@@ -5,6 +5,9 @@
 [ext_resource type="Script" path="res://interface/world/lock_mark.gd" id="5_mark"]
 [ext_resource type="Script" path="res://interface/widgets/sora_counter.gd" id="7_sora"]
 [ext_resource type="Script" path="res://interface/world/spell_bar.gd" id="8_spells"]
+[ext_resource type="Script" path="res://interface/world/foe_bars.gd" id="9_foes"]
+[ext_resource type="Script" path="res://interface/world/boss_bar.gd" id="10_boss"]
+[ext_resource type="Script" path="res://interface/widgets/life_bar.gd" id="11_life"]
 
 [sub_resource type="Gradient" id="Fade_corner"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -31,6 +34,15 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+
+[node name="FoeBars" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("9_foes")
 
 [node name="LockMark" type="Control" parent="Root"]
 unique_name_in_owner = true
@@ -128,19 +140,71 @@ unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(140, 140)
 layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = -188.0
+offset_right = 188.0
+offset_bottom = -48.0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("8_spells")
+
+[node name="BossBar" type="VBoxContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -70.0
-offset_top = -188.0
-offset_right = 70.0
-offset_bottom = -48.0
+offset_left = -360.0
+offset_top = -200.0
+offset_right = 360.0
+offset_bottom = -148.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-script = ExtResource("8_spells")
+theme_override_constants/separation = 4
+alignment = 2
+script = ExtResource("10_boss")
+
+[node name="Head" type="Control" parent="Root/BossBar"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Called" type="Label" parent="Root/BossBar/Head"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+auto_translate_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WorldLine"
+horizontal_alignment = 1
+vertical_alignment = 2
+
+[node name="BossSum" type="Label" parent="Root/BossBar/Head"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+auto_translate_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WorldLine"
+horizontal_alignment = 2
+vertical_alignment = 2
+
+[node name="BossLife" type="Control" parent="Root/BossBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(720, 14)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("11_life")
 
 [node name="Taken" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
@@ -148,9 +212,9 @@ layout_mode = 1
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 48.0
-offset_top = -520.0
+offset_top = -620.0
 offset_right = 48.0
-offset_bottom = -48.0
+offset_bottom = -204.0
 grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 6

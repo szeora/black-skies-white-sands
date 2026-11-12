@@ -209,6 +209,7 @@ encounter = ExtResource("10_warband")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 0, -110)
 key = &"great_golem"
 encounter = ExtResource("97_boss")
+boss = true
 
 [node name="Golems1" parent="Actors" unique_id=1477024366 instance=ExtResource("5_pack")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -732, 0, 4)

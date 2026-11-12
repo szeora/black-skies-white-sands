@@ -1,8 +1,9 @@
 class_name SpellBar
 extends Control
 
-# The four spells the leader has ready, at the foot of the screen's middle (Roberto, November
-# 2026; the place he kept for abilities, after Deadlock's): a slot each, laid out as the D-pad
+# The four spells the leader has ready, at the bottom left of the screen (Roberto, November
+# 2026, who moved them there from the foot of its middle, where a boss's bar stands): a slot
+# each, laid out as the D-pad
 # that casts them is, Up over Left and Right over Down. A spell has no picture and no name: a
 # slot shows its recipe, a band a step in its Principium's colour, the first step at the top.
 # While its cooldown runs the bands are faint, the part of the slot still to wait is covered

@@ -24,11 +24,15 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-const VIEWS: Array[String] = ["hud", "talk", "reply", "ride", "muster", "forge", "berth", "lift",
-		"healer", "smith", "merchant", "overlay", "confirm", "party", "named", "member", "deck",
+const VIEWS: Array[String] = ["hud", "fight", "boss", "talk", "reply", "ride", "muster", "forge",
+		"berth", "lift", "healer", "smith", "merchant", "overlay", "confirm", "party", "named",
+		"member", "deck",
 		"inventory", "ring", "journal", "grimoire", "map", "skills", "growing", "listed", "system"]
 const MAP_SPOT: Vector2 = Vector2(160.0, -120.0)
 const MAP_FACING: float = PI * 0.75
+const FIGHTS: Dictionary[String, String] = {"fight": "Pack1", "boss": "Boss1"}
+const FIGHT_FROM: float = 7.0
+const FIGHT_WAIT: int = 600
 const KEEPERS: Dictionary[String, Npc.Role] = {"healer": Npc.Role.HEALER,
 		"smith": Npc.Role.SMITH, "merchant": Npc.Role.MERCHANT}
 const TALKER: int = 1
@@ -110,6 +114,7 @@ func _shoot_pages() -> void:
 		await _shot_at_once("hud")
 		world.hud.prompt("")
 		world.set_process(true)
+	await _shoot_fight()
 	await _shoot_talk(run)
 	await _shoot_panels(run)
 	PauseMenu.open()
@@ -312,6 +317,43 @@ func _shot(view: String) -> void:
 	var path: String = OS.get_environment("SHOTS").path_join(view + ".png")
 	get_viewport().get_texture().get_image().save_png(path)
 	print("SHOT %s: %s" % [view, path])
+	pass
+
+# Shoots a fight out in the world: the party before a pack that is after it, a blow just
+# landed on one of its foes (`fight`), and before the placeholder boss, its bar at the foot
+# of the screen (`boss`). Nobody of the party can be hurt, and the companions keep their hands
+# still, so the picture is the same each time.
+func _shoot_fight() -> void:
+	var world: Overworld = get_tree().current_scene as Overworld
+	for view: String in FIGHTS:
+		var pack: EnemyGroup = world.actors.get_node_or_null(FIGHTS[view]) as EnemyGroup
+		if not _wanted.has(view) or pack == null:
+			continue
+		var hero: PlayerBody = world.player
+		hero.safe_for(99999.0)
+		for one: Follower in world.followers.walkers():
+			one.safe_for(99999.0)
+			one.fights = false
+		hero.global_position = world.terrain.ground_at(pack.where()
+				+ pack.facing() * FIGHT_FROM)
+		hero.reset_physics_interpolation()
+		world.followers.regroup()
+		hero.shelter(0.0)
+		var toward: Vector3 = Walker.flat(pack.where() - hero.global_position).normalized()
+		world.camera.face(rad_to_deg(atan2(-toward.x, -toward.z)))
+		var waited: int = 0
+		while not pack.hunting() and waited < FIGHT_WAIT:
+			await get_tree().physics_frame
+			waited += 1
+		await _frames(30)
+		for index: int in range(mini(pack.foes.size(), 2)):
+			var hit: HitBox = HitBox.new()
+			hit.damage = 9 + index * 14
+			hit.wielder = hero
+			pack.foes[index].take_hit(hit)
+			hit.free()
+		await _shot_at_once(view)
+		pack.calm()
 	pass
 
 # Saves the screen under a view's name once what was just put up has faded in, without waiting

@@ -50,6 +50,7 @@ const AWAKE: float = 96.0
 
 @export var key: StringName = &""
 @export var encounter: Encounter = null
+@export var boss: bool = false
 @export var sight_range: float = 20.0
 @export var sight_angle: float = 160.0
 @export var hearing: float = 1.0
@@ -201,6 +202,11 @@ func fighting() -> bool:
 		if gap_to(one.global_position) <= ENGAGE:
 			return true
 	return false
+
+# Whether the band is after the party: it has noticed them and not given them up, however
+# far they stand from it. What the HUD shows of a fight follows this, not how near they are.
+func hunting() -> bool:
+	return hittable and mood == Mood.CHASE and not _held
 
 # Whether the band's foes have anything to do: something of the party is near, or the band is
 # no longer calm. A band far from everyone stands still, costing nothing.
