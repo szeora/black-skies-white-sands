@@ -1,14 +1,17 @@
 class_name Ring
 extends Article
 
-# The one piece of gear a Character wears (GAME.md, Rings): its effect is a passive, and its tier,
-# which a smith raises, multiplies what the passive grants.
+# What a Character wears on the hand: its effect is a passive, and its tier, which a smith
+# raises, multiplies what the passive grants. A ring may also, or instead, change the spells its
+# bearer casts (`spell_modifier`, Roberto, November 2026: a ring that has spells arc to the foes
+# near the one they strike).
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 @export var passive: Passive = null
+@export var spell_modifier: SpellModifier = null
 
 # =================================================================================================
 # METHODS

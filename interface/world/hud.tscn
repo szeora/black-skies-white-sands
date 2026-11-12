@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
 [ext_resource type="Script" path="res://interface/world/lock_mark.gd" id="5_mark"]
 [ext_resource type="Script" path="res://interface/widgets/sora_counter.gd" id="7_sora"]
+[ext_resource type="Script" path="res://interface/world/spell_bar.gd" id="8_spells"]
 
 [sub_resource type="Gradient" id="Fade_corner"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -121,6 +122,25 @@ grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("7_sora")
+
+[node name="Spells" type="Control" parent="Root"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(140, 140)
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -70.0
+offset_top = -188.0
+offset_right = 70.0
+offset_bottom = -48.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("8_spells")
 
 [node name="Taken" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true

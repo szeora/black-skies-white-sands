@@ -6,6 +6,10 @@ extends Node
 
 const START: String = "res://core/library/start.tres"
 const START_WEAPON: String = "res://items/library/iron_sword.tres"
+const START_SPELLS: Array[Array] = [
+	[&"creation", &"revocation", &"regression"], [&"calamity"],
+	[&"divergence", &"domination"], [&"convergence", &"perpetuity"],
+]
 const RACES: Array[String] = ["human", "faerie", "daemon", "leshy", "dragon", "colossus",
 		"revenant", "wyrm", "triton", "celestial"]
 const DREAMER: String = "res://characters/races/dreamer.tres"
@@ -64,7 +68,8 @@ func finish_battle(tale: BattleResult) -> void:
 
 # A fresh run from the starting template, with the roster copied so edits stay local; the first
 # three of its roster march (the Dreamer, Aeron and Gwendolyn, for now), the rest wait at
-# the tower.
+# the tower. The leader starts with the placeholder sword and, for this developmental phase,
+# four placeholder spells written in the Grimoire and set in its four slots.
 func new_run() -> SaveData:
 	var run: SaveData = load(START) as SaveData
 	if run == null:
@@ -78,6 +83,10 @@ func new_run() -> SaveData:
 	made.roster = roll
 	if not roll.is_empty():
 		roll[0].weapon = Item.of(load(START_WEAPON) as Article)
+	for steps: Array in START_SPELLS:
+		var page: int = made.write_spell(Spell.of(Spell.Nature.OFFENSIVE,
+				Array(steps, TYPE_STRING_NAME, &"", null)))
+		made.equip_spell(page, page)
 	return made
 
 # -------------------------------------------------------------------------------------------------

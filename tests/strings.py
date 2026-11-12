@@ -45,6 +45,8 @@ DISPLAY_CONSTANTS = {
     'interface/widgets/character_profile.gd': ['FEEDS'],
     'interface/pause/tabs/inventory.gd': ['FILTER_NAMES', 'PLACE_NOTE'],
     'interface/pause/tabs/journal.gd': ['EMPTY', 'EMPTY_NOTE'],
+    'interface/pause/tabs/grimoire.gd': ['SLOTS', 'NEW', 'BLANK', 'UNWRITTEN', 'FULL', 'COUNT'],
+    'magic/spell.gd': ['NATURES'],
     'interface/saves/save_browser.gd': ['FIGHT_NOTE', 'ENDED_NOTE', 'MONTHS'],
     'interface/settings/access.gd': ['NOTES'],
     'interface/settings/keys.gd': ['LISTEN_NOTE', 'CALM_NOTE', 'CLASH_NOTE', 'SHARED_NOTE'],
@@ -52,7 +54,7 @@ DISPLAY_CONSTANTS = {
     'interface/panels/service.gd': ['HEADS'],
 }
 DATA_FIELDS = ('display_name', 'blurb', 'lore', 'text', 'story', 'outfit', 'cognomen', 'title',
-               'rules')
+               'rules', 'line', 'first_line', 'later_line', 'loosed_line')
 SCENE_FIELDS = ('text', 'tooltip_text', 'placeholder_text', 'title')
 CONNECTORS = set('a an and as at by for from in into of on or over per the to under with after '
                  'than'.split())

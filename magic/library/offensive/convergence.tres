@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="StepRule" format=3]
+
+[ext_resource type="Script" path="res://magic/step_rule.gd" id="1"]
+[ext_resource type="Script" path="res://world/magic/phases/phase_draw.gd" id="draw"]
+
+[sub_resource type="Resource" id="first"]
+script = ExtResource("draw")
+share = 0.4
+radius = 7.0
+ahead = 6.0
+
+[sub_resource type="Resource" id="later"]
+script = ExtResource("draw")
+share = 0.4
+radius = 6.0
+time = 1.2
+
+[resource]
+script = ExtResource("1")
+principium = &"convergence"
+weight = 2.0
+first = SubResource("first")
+first_line = "The foes ahead are drawn to one point."
+later = SubResource("later")
+later_line = "It draws the foes near it toward itself."

@@ -111,7 +111,8 @@ func _check_pages() -> void:
 		listed.append((pick as Button).text)
 	_expect(PauseMenu.active and not PauseMenu.paging() and PauseMenu.overlay.visible
 			and not PauseMenu.page.visible and not get_tree().paused
-			and listed == PackedStringArray(["Party", "Inventory", "Journal", "Map", "Principia", "System",
+			and listed == PackedStringArray(["Party", "Inventory", "Journal", "Map", "Grimoire",
+			"Principia", "System",
 			"Quit to Title", "Quit to Desktop"])
 			and PauseMenu.choices.get_child(0).has_focus(),
 			"pause opens the overlay, the pages listed down the left and quitting under System: %s"
@@ -320,6 +321,7 @@ func _check_pages() -> void:
 	_check_signs(sheet, run)
 	await _check_stores(run)
 	await _check_journal(run)
+	await _check_grimoire(run)
 	await _check_system()
 	await _check_quit_and_map()
 	await _check_beacons(world, run)
@@ -432,6 +434,77 @@ func _check_journal(run: SaveData) -> void:
 			and is_equal_approx(PauseMenu.dock_rule.size.x, journal.frame.size.x),
 			"the Journal says it has no quests yet, and sets the journey's standing as figures "
 			+ "at its foot: %s" % ", ".join(read))
+	pass
+
+# That the Grimoire lists the written spells, writes a new one a Principium at a time with
+# what it does and costs shown as it is compiled, sets it in a slot and tears it out again.
+func _check_grimoire(run: SaveData) -> void:
+	var before: int = run.spells.size()
+	PauseMenu.open_page(&"grimoire")
+	await _frames(2)
+	var book: GrimoireTab = PauseMenu.current() as GrimoireTab
+	var cells: PackedStringArray = []
+	for cell: Node in book.principia.get_children():
+		cells.append((cell as Button).text)
+	var barred: int = 0
+	for pip: Node in book.natures.get_children():
+		barred += 1 if (pip as Button).disabled else 0
+	_expect(book != null and get_tree().paused and PauseMenu.heading.text == "Grimoire"
+			and book.written.get_child_count() == before + 1 and before == 4
+			and cells == PackedStringArray(["1  Creation", "Calamity", "3  Regression",
+			"Perpetuity", "Change", "Equilibrium", "2  Revocation", "Domination", "Divergence",
+			"Convergence"])
+			and book.natures.get_child_count() == 4 and barred == 3
+			and book.draft.same_as(run.spells[0])
+			and (book.written.get_child(1) as Button).has_focus(),
+			"the Grimoire is a page of its own: the journey's four spells under New Spell, "
+			+ "the ten Principia in their order, Offensive alone to write in: %s" % cells)
+	(book.written.get_child(0) as Button).pressed.emit()
+	await _frames(1)
+	_expect(book.draft.steps.is_empty() and book.deeds.get_child_count() == 0
+			and (book.does.get_child(0) as Label).text == GrimoireTab.BLANK,
+			"New Spell clears the desk, with nothing to set until a Principium is applied")
+	for key: String in ["Calamity", "Change", "Calamity"]:
+		(book.principia.get_node(key) as Button).pressed.emit()
+		await _frames(1)
+	var plan: SpellPlan = run.leader().plan_of(book.draft)
+	var lines: PackedStringArray = []
+	for line: Node in book.does.get_children():
+		lines.append((line as Label).text)
+	_expect(book.draft.steps == [&"calamity", &"change"]
+			and (book.principia.get_node("Calamity") as Button).disabled
+			and not (book.principia.get_node("Creation") as Button).disabled
+			and lines == plan.describe() and book.steps.get_child_count() == 3
+			and (book.facts.get_node("Cooldown/Figure") as Label).text
+			== "%.1f s" % plan.cooldown and book.deeds.get_child_count() == 4
+			and run.spells.size() == before,
+			"each Principium applied is spent, and the desk shows what the spell does and "
+			+ "its cooldown as the leader would cast it: %s, %s" % [" ".join(lines),
+			(book.facts.get_node("Cooldown/Figure") as Label).text])
+	(book.deeds.get_node("Up") as Button).pressed.emit()
+	await _frames(1)
+	var page: int = book.page_of_draft()
+	_expect(run.spells.size() == before + 1 and page == before and run.casts[1] == page
+			and run.equipped_spells()[1].same_as(book.draft)
+			and (book.written.get_child(page + 1) as Button).text.ends_with("Up")
+			and book.deeds.get_child_count() == 5,
+			"setting it in Up writes it into the Grimoire and into that slot, out of the "
+			+ "spell that was there: %s" % (book.written.get_child(page + 1) as Button).text)
+	(book.steps.get_node("TakeBack") as Button).pressed.emit()
+	await _frames(1)
+	_expect(book.draft.steps == [&"calamity"] and book.page_of_draft() == 1,
+			"taking a step back leaves the spell before it in hand: page %d"
+			% book.page_of_draft())
+	book.take_page(page)
+	await _frames(1)
+	(book.deeds.get_node("TearOut") as Button).pressed.emit()
+	await _frames(1)
+	_expect(run.spells.size() == before and run.casts[1] == SaveData.NO_SPELL
+			and book.written.get_child_count() == before + 1,
+			"and tearing it out takes it from the Grimoire and leaves its slot empty")
+	run.equip_spell(1, 1)
+	PauseMenu.back()
+	await _frames(1)
 	pass
 
 # That the Inventory keeps GAME.md's pockets on the overlay's left, opens an item in the panel

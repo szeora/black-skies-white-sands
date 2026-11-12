@@ -32,6 +32,7 @@ const TURN_RATE: float = 8.0
 const GRIP: float = 10.0
 const GRAVITY: float = 24.0
 const SNAP: float = 0.5
+const DRAWN_NEAR: float = 0.75
 
 # -------------------------------------------------------------------------------------------------
 
@@ -54,6 +55,7 @@ var blow: AttackMove = null
 var blow_from: Vector3 = Vector3.ZERO
 
 var _rests: Dictionary[AttackMove, float] = {}
+var _drawn: Vector3 = Vector3.ZERO
 
 # =================================================================================================
 # METHODS
@@ -131,7 +133,8 @@ func face(point: Vector3, delta: float) -> void:
 # Takes one physics tick going a way on the level at a speed: eased there, kept clear of the
 # rest of the band, falling to the ground, and never onto ground the band may not walk.
 func step(want: Vector3, delta: float) -> void:
-	var asked: Vector3 = Walker.flat(want)
+	var asked: Vector3 = Walker.flat(want) + _drawn
+	_drawn = Vector3.ZERO
 	for other: Foe in band.foes:
 		var off: Vector3 = Walker.flat(global_position - other.global_position)
 		if other != self and off.length() < APART and off.length() > 0.01:
@@ -142,6 +145,13 @@ func step(want: Vector3, delta: float) -> void:
 	var glide: Vector3 = Walker.flat(velocity).lerp(asked, minf(GRIP * delta, 1.0))
 	velocity = Vector3(glide.x, 0.0 if is_on_floor() else velocity.y - GRAVITY * delta, glide.z)
 	move_and_slide()
+	pass
+
+# Drags the foe toward a point at a speed for the tick to come, over whatever it means to do
+# (a spell that draws foes together); it is gone again the tick after unless asked again.
+func draw_toward(point: Vector3, speed: float) -> void:
+	var way: Vector3 = Walker.flat(point - global_position)
+	_drawn = way.normalized() * speed if way.length() > DRAWN_NEAR else Vector3.ZERO
 	pass
 
 # The blow the foe would make at a prey so far off, chosen from those its temper has that are
@@ -193,8 +203,9 @@ func show_strike(warning: Color) -> void:
 	pass
 
 # A blow landed: the foe loses its damage in Life and flashes; it reels back from it, unless
-# it was winding up a heavy blow of its own or the blow is weaker than its poise; and at no
-# Life it falls where it stands, out of its band, to lie a moment and be gone.
+# it was winding up a heavy blow of its own or the blow is weaker than its poise (a blow that
+# breaks cuts any wind-up short); and at no Life it falls where it stands, out of its band, to
+# lie a moment and be gone.
 func take_hit(hit: HitBox) -> void:
 	if down:
 		return
@@ -204,7 +215,7 @@ func take_hit(hit: HitBox) -> void:
 	struck.emit(self, hit)
 	if life > 0:
 		var winding: bool = machine.current_state.name == &"Strike"
-		if not winding or (hit.damage >= poise and not blow.heavy):
+		if not winding or hit.breaks or (hit.damage >= poise and not blow.heavy):
 			machine.change_state(machine.find(&"Stagger"), true)
 		return
 	down = true

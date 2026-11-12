@@ -27,8 +27,15 @@ and torso), a combo of three, lock-on, crouch, a camera over the shoulder, the p
 the HUD with Energy for Guard; foes that leave the wedge to strike, a few at a time, with a
 wind-up; the party's Life, reeling and falls; companions that fight and sometimes dodge;
 experience, Sora, loot, scars and defeat folded into the run by the battle's own
-`apply_result()`. **Not built yet**, and next: abilities and magic at the foot of the screen
-(Roberto's guidance first), a blow of its own for each Nightmare, clips for circling a foe. The
+`apply_result()`. **Then, on the `[Action]` branch**: bands whose foes are bodies with minds of
+their own (a temper each, choosing among blows, circling, retreating), that see along a line of
+sight and hear how the party moves; a sword in the leader's hand, and equipment for the leader
+alone; Energy as a bar of charges, with Power and Essence gone from what the player reads; and
+**the spells**: the leader writes them in a Grimoire from the ten Principia, up to four in
+succession, and casts four of them on the D-pad, on cooldowns (architecture §13a). **Not built
+yet**, and next: the other three natures (Defensive, Control, Summon: ten rules each on the
+pipeline that is there), Roberto's rewrite of the Offensive rules and numbers, looks and sounds
+for spells, spells for foes, a blow of its own for each Nightmare, clips for circling a foe. The
 turn-based battle is switched off behind `Overworld.turn_based` and still passes its probes.
 SOURCE.md is unchanged and is Roberto's to rewrite.
 

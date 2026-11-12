@@ -13,6 +13,7 @@ const JUMP: StringName = &"jump"
 const DASH: StringName = &"dash"
 const CROUCH: StringName = &"crouch"
 const ATTACK: StringName = &"attack"
+const SPELLS: Array[StringName] = [&"spell_down", &"spell_up", &"spell_right", &"spell_left"]
 
 # -------------------------------------------------------------------------------------------------
 

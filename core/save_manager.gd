@@ -15,7 +15,7 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-const VERSION: int = 13
+const VERSION: int = 14
 const OLDEST: int = 10
 const ENDED_FILE: String = "ended.json"
 const QUICK_KEPT: int = 3
@@ -322,7 +322,16 @@ func _pack(save_data: SaveData) -> Dictionary:
 		"roster": roll,
 		"flags": _pack_counts(save_data.flags),
 		"quests": _pack_counts(save_data.quests),
+		"spells": _pack_spells(save_data.spells),
+		"casts": save_data.casts.duplicate(),
 	}
+
+# The Grimoire's pages as plain entries (Spell.packed()).
+func _pack_spells(written: Array[Spell]) -> Array:
+	var packed: Array = []
+	for spell: Spell in written:
+		packed.append(spell.packed())
+	return packed
 
 # Numbers kept under keys as a plain dictionary of strings to numbers.
 func _pack_counts(kept: Dictionary[StringName, int]) -> Dictionary:
@@ -354,7 +363,8 @@ func _pack_items(roll: Array[Item]) -> Array:
 # reads: a copy raised one version at a time until it reaches `VERSION`. Version 10 named the
 # game's resources by their paths; 11 names them by their keys; 12 keeps Identities and the web
 # of principia instead of classes and archetypes, and all four pools; 13 adds the leader's
-# weapon (a save of 12 has none, and nobody but the leader keeps their rings: GameState).
+# weapon (a save of 12 has none, and nobody but the leader keeps their rings: GameState); 14
+# adds the Grimoire's spells and the four slots they are cast from (a save of 13 has none).
 func _migrate(raw: Dictionary) -> Dictionary:
 	if not readable(raw):
 		return {}
@@ -376,6 +386,10 @@ func _migrate(raw: Dictionary) -> Dictionary:
 		carried["version"] = 12
 	if int(carried.get("version", 0)) == 12:
 		carried["version"] = 13
+	if int(carried.get("version", 0)) == 13:
+		carried["spells"] = []
+		carried["casts"] = []
+		carried["version"] = 14
 	return carried
 
 # -------------------------------------------------------------------------------------------------
@@ -422,6 +436,20 @@ func _unpack(given: Dictionary) -> SaveData:
 		if one != null:
 			roll.append(one)
 	made.roster = roll
+	var written: Array[Spell] = []
+	var pages: Dictionary[int, int] = {}
+	var read: Array = raw.get("spells", []) as Array
+	for index: int in range(read.size() if read != null else 0):
+		var spell: Spell = Spell.unpacked(read[index])
+		if spell != null:
+			pages[index] = written.size()
+			written.append(spell)
+	made.spells = written
+	var slots: Array = raw.get("casts", []) as Array
+	for slot: int in range(SaveData.SPELL_SLOTS):
+		var page: int = int(slots[slot]) if slots != null and slot < slots.size() \
+				else SaveData.NO_SPELL
+		made.casts[slot] = pages.get(page, SaveData.NO_SPELL)
 	return made
 
 # Numbers kept under keys, from a stored dictionary; anything else reads as none.

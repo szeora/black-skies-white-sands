@@ -74,6 +74,9 @@ const PICKED_LINE: int = 3
 const WORLD_OUTLINE: float = 0.7
 const WORD_GLOW: float = 0.7
 const CHARGE_RISING: float = 0.45
+const SPELL_WELL: float = 0.7
+const SPELL_COVER: float = 0.8
+const SPELL_RESTING: int = 35
 const CHOICE_MARK: float = 36.0
 const CHOICE_GAP: float = 12.0
 const SECTION_UNDER: int = 8
@@ -591,6 +594,10 @@ static func _drawings(made: Theme, kit: Kit) -> void:
 	made.set_color(&"well", &"ChargeBar", kit.well)
 	made.set_color(&"fill", &"ChargeBar", Palette.GUARD)
 	made.set_color(&"rising", &"ChargeBar", Color(Palette.GUARD, CHARGE_RISING))
+	made.set_color(&"well", &"SpellBar", Color(kit.well, SPELL_WELL))
+	made.set_color(&"cover", &"SpellBar", Color(kit.well, SPELL_COVER))
+	made.set_color(&"figure", &"SpellBar", kit.text)
+	made.set_constant(&"resting", &"SpellBar", SPELL_RESTING)
 	pass
 
 # -------------------------------------------------------------------------------------------------

@@ -67,6 +67,7 @@ const MOUNT_TURN: float = 4.0
 
 signal hurt(walker: Walker, hit: HitBox)
 signal fell(walker: Walker)
+signal mended(walker: Walker)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -109,6 +110,7 @@ var quarry: Node3D = null
 @onready var stamina: Stamina = %Stamina
 @onready var hit_box: HitBox = %Hit
 @onready var hurt_box: HurtBox = %Hurt
+@onready var spell_book: SpellBook = get_node_or_null(^"%Spells") as SpellBook
 
 var _tread: float = 0.0
 var _treads: int = 0
@@ -308,6 +310,14 @@ func take_blow(hit: HitBox) -> void:
 	actions.change_state(actions.find(&"Ready"), true)
 	machine.change_state(machine.find(&"Down"), true)
 	fell.emit(self)
+	pass
+
+# Gives the walker's Character back some Life, and says so for whoever shows it.
+func mend(amount: int) -> void:
+	if record == null or amount <= 0 or down:
+		return
+	record.recover(Vitals.Pool.LIFE, amount)
+	mended.emit(self)
 	pass
 
 # Gets a fallen walker up again, with a little Life if it has none.

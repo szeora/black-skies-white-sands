@@ -288,6 +288,24 @@ func passives() -> Array[Passive]:
 				found.append(worn)
 	return found
 
+# Everything that changes the spells they cast: what their rings bring, then their Traits'.
+func spell_modifiers() -> Array[SpellModifier]:
+	var found: Array[SpellModifier] = []
+	for ring: Item in rings:
+		var worn: Ring = ring.article as Ring
+		if worn != null and worn.spell_modifier != null and not found.has(worn.spell_modifier):
+			found.append(worn.spell_modifier)
+	for one: SpellModifier in TraitWeb.spell_modifiers_of(self):
+		if not found.has(one):
+			found.append(one)
+	return found
+
+# The plan of a spell as they would cast it now: with what they wear and hold, their Intellect
+# and their Psyche.
+func plan_of(spell: Spell) -> SpellPlan:
+	var score: Attributes = attributes()
+	return SpellCompiler.compile(spell, spell_modifiers(), score.intellect, score.psyche)
+
 # Every passive they carry, as one (Passive.merged()).
 func gift() -> Passive:
 	return Passive.merged(passives())

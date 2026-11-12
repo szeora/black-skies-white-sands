@@ -205,6 +205,23 @@ static func gifts_of(character: Character) -> Array[Action]:
 			found.append(one.trait_given.grants)
 	return found
 
+# The ten principia as they are always listed (Principium.order), which is not the order they
+# stand in round the ring.
+static func listed() -> Array[Principium]:
+	var found: Array[Principium] = web().principia.duplicate()
+	found.sort_custom(func(one: Principium, other: Principium) -> bool:
+			return one.order < other.order)
+	return found
+
+# What the Traits a Character holds, and that work, change about the spells they cast.
+static func spell_modifiers_of(character: Character) -> Array[SpellModifier]:
+	var found: Array[SpellModifier] = []
+	for one: WebNode in held_by(character):
+		if one.trait_given != null and one.trait_given.spell_modifier != null \
+				and working(character, one.trait_given):
+			found.append(one.trait_given.spell_modifier)
+	return found
+
 # Every Trait a Character holds, working or not, in the order they were taken.
 static func traits_of(character: Character) -> Array[WebTrait]:
 	var found: Array[WebTrait] = []

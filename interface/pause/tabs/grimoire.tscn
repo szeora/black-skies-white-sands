@@ -1,0 +1,113 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interface/pause/tabs/grimoire.gd" id="1_tab"]
+[ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="2_line"]
+
+[node name="Grimoire" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_tab")
+key = &"grimoire"
+title = "Grimoire"
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/separation = 64
+
+[node name="Side" type="VBoxContainer" parent="Row"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="WrittenHead" type="Label" parent="Row/Side"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Written"
+
+[node name="Scroll" type="ScrollContainer" parent="Row/Side"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Written" type="VBoxContainer" parent="Row/Side/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Count" type="Label" parent="Row/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"Note"
+
+[node name="Desk" type="VBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="NatureHead" type="Label" parent="Row/Desk"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Nature"
+
+[node name="Natures" type="HBoxContainer" parent="Row/Desk"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PrincipiaHead" type="Label" parent="Row/Desk"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Principia"
+
+[node name="Principia" type="GridContainer" parent="Row/Desk"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 5
+
+[node name="StepsHead" type="Label" parent="Row/Desk"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Steps"
+
+[node name="Steps" type="HBoxContainer" parent="Row/Desk"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Divide" type="Control" parent="Row/Desk"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_line")
+
+[node name="Does" type="VBoxContainer" parent="Row/Desk"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="Facts" type="HBoxContainer" parent="Row/Desk"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 40
+
+[node name="SlotsHead" type="Label" parent="Row/Desk"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "Set In"
+
+[node name="Deeds" type="HBoxContainer" parent="Row/Desk"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12

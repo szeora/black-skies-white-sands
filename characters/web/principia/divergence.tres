@@ -21,6 +21,7 @@ blurb = "One becomes many: blows split across enemies, criticals, images of ones
 lead = 1
 second = 2
 place = 2
+order = 8
 tint = Color(0.86, 0.8, 1.0, 1)
 gift = ExtResource("e3")
 notables = Array[ExtResource("e1")]([ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9")])

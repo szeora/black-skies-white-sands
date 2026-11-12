@@ -1,0 +1,35 @@
+class_name PhaseField
+extends SpellPhase
+
+# The spell stays where it is for a `time` and strikes on: every `beat` everything within its
+# `radius` takes this phase's share, the first beat at once.
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+@export var radius: float = 3.0
+@export var time: float = 4.0
+@export var beat: float = 0.8
+
+var _clock: float = 0.0
+var _next: float = 0.0
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Stands the field where the spell is.
+func begin(body: Node3D) -> void:
+	_clock = 0.0
+	_next = 0.0
+	(body as SpellBody).show_ring(radius, time)
+	pass
+
+# Strikes on every beat; over when its time is.
+func tick(body: Node3D, delta: float) -> bool:
+	if _clock >= _next:
+		_next += beat
+		(body as SpellBody).arm(share, SpellBody.round_box(radius), true)
+	_clock += delta
+	return _clock >= time

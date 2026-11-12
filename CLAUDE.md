@@ -94,6 +94,17 @@ fiction as display text.
   and the swing it opens, never a flag on `Walker`; presses go through `MotionState`'s tables.
   What a walker does on the move is its other machine's (`Actions`, `world/motion/actions/`): an
   ActionState never writes velocity, and its clip plays on the upper body alone.
+  **Only the leader has equipment and spells.** Power and Essence are gone from what the player
+  reads (they live on inside the switched-off battle, as Guard does); Energy is the walker's
+  stamina, drawn as a `ChargeBar`.
+- **A spell is a recipe, and what it does is compiled, never stored** (the `[Action]` branch;
+  architecture §13a): `SpellCompiler.compile()` is the one place its behaviour is decided, and
+  the Grimoire's words and the cast both come from that plan. What a Principium does is its
+  rule's file (`magic/library/<nature>/<principium>.tres`, first and later), a new behaviour is
+  a new phase script (`world/magic/phases/`), a ring's or a Trait's effect a `SpellModifier`:
+  never a branch in the compiler or the body. The rules, their lines and numbers are
+  placeholders of mine for Roberto to rewrite; only Offensive is written. The ten Principia are
+  listed in `Principium.order`, his order, wherever they are listed.
   SOURCE.md still describes turns and a party of four, and stays his to rewrite.
 - **The battle and the world each run standalone** from the editor, starting a fresh journey when
   none exists; the Tower stands in the world and a fresh journey starts inside it, so running the

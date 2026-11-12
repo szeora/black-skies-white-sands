@@ -18,6 +18,7 @@ signal relic_found(key: StringName)
 signal encounter_cleared(key: StringName)
 signal flag_set(key: StringName, value: int)
 signal quest_advanced(key: StringName, stage: int)
+signal spells_changed()
 
 # -------------------------------------------------------------------------------------------------
 
@@ -30,6 +31,9 @@ const SCAR_NAME: String = "%s scar"
 const RAISE_COST: int = 32
 const LEVEL_STEP: int = 100
 const RING_TIER_CAP: int = 5
+const SPELL_SLOTS: int = 4
+const SPELLS_MOST: int = 24
+const NO_SPELL: int = -1
 const MODES: Array[String] = ["Dawn", "Twilight", "Dusk"]
 const MODE_LINES: Array[String] = [
 	"A fall leaves a scar. Nobody dies.",
@@ -59,6 +63,8 @@ const MODE_LINES: Array[String] = [
 @export var play_time: float = 0.0
 @export var flags: Dictionary[StringName, int] = {}
 @export var quests: Dictionary[StringName, int] = {}
+@export var spells: Array[Spell] = []
+@export var casts: Array[int] = [NO_SPELL, NO_SPELL, NO_SPELL, NO_SPELL]
 
 # -------------------------------------------------------------------------------------------------
 
@@ -410,6 +416,64 @@ func wound_fallen(fell: Dictionary[Character, Array], result: BattleResult) -> v
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# -------------------------------------------------------------------------------------------------
+
+# Writes a spell into the Grimoire, the leader's alone, and gives the page it is on; a spell
+# already written is found again rather than written twice, and one that is not sound, or one
+# more than the Grimoire holds, is refused (`NO_SPELL`).
+func write_spell(spell: Spell) -> int:
+	if spell == null or not spell.sound():
+		return NO_SPELL
+	for page: int in range(spells.size()):
+		if spells[page].same_as(spell):
+			return page
+	if spells.size() >= SPELLS_MOST:
+		return NO_SPELL
+	spells.append(Spell.of(spell.nature, spell.steps))
+	spells_changed.emit()
+	return spells.size() - 1
+
+# Tears a page out of the Grimoire: the slot that cast it is left empty, and the slots of the
+# pages after it follow them down.
+func erase_spell(page: int) -> bool:
+	if page < 0 or page >= spells.size():
+		return false
+	spells.remove_at(page)
+	for slot: int in range(SPELL_SLOTS):
+		if casts[slot] == page:
+			casts[slot] = NO_SPELL
+		elif casts[slot] > page:
+			casts[slot] -= 1
+	spells_changed.emit()
+	return true
+
+# Sets a page of the Grimoire in one of the four slots it is cast from, out of whichever
+# other slot held it; `NO_SPELL` empties the slot.
+func equip_spell(slot: int, page: int) -> bool:
+	if slot < 0 or slot >= SPELL_SLOTS or page < NO_SPELL or page >= spells.size():
+		return false
+	for other: int in range(SPELL_SLOTS):
+		if page != NO_SPELL and casts[other] == page:
+			casts[other] = NO_SPELL
+	casts[slot] = page
+	spells_changed.emit()
+	return true
+
+# The slot a page of the Grimoire is cast from, or `NO_SPELL` when it is in none.
+func slot_of(page: int) -> int:
+	return casts.find(page) if page != NO_SPELL else NO_SPELL
+
+# The spell in each of the four slots, in their order (Down, Up, Right, Left), none where a
+# slot is empty.
+func equipped_spells() -> Array[Spell]:
+	var found: Array[Spell] = []
+	for slot: int in range(SPELL_SLOTS):
+		var page: int = casts[slot] if slot < casts.size() else NO_SPELL
+		found.append(spells[page] if page >= 0 and page < spells.size() else null)
+	return found
+
+# -------------------------------------------------------------------------------------------------
 
 # Says a Character's rings or the bag changed together.
 func _changed_kit() -> void:

@@ -239,6 +239,32 @@ func _check_versions() -> void:
 	_write_save({"version": SaveManager.VERSION + 1, "roster": []})
 	_expect(SaveManager.load_save(path) == null and not SaveManager.describe(path).readable,
 			"a save from a later version is refused")
+	var run: SaveData = GameState.new_run()
+	var third: int = run.write_spell(Spell.of(Spell.Nature.OFFENSIVE,
+			[&"change", &"equilibrium"]))
+	run.equip_spell(3, third)
+	_write_save(SaveManager._pack(run))
+	var back: SaveData = SaveManager.load_save(path)
+	var same: bool = back != null and back.spells.size() == run.spells.size() \
+			and back.casts == run.casts
+	for page: int in range(run.spells.size() if same else 0):
+		same = same and back.spells[page].same_as(run.spells[page])
+	_expect(same and back.equipped_spells()[3].steps == [&"change", &"equilibrium"]
+			and back.equipped_spells()[0].steps == [&"creation", &"revocation", &"regression"],
+			"the Grimoire's spells and the four slots they are set in come back from a save "
+			+ "as they were: %d spells, slots %s" % [back.spells.size() if back != null else -1,
+			back.casts if back != null else []])
+	var older: Dictionary = SaveManager._pack(run)
+	older["version"] = 13
+	older.erase("spells")
+	older.erase("casts")
+	_write_save(older)
+	var carried: SaveData = SaveManager.load_save(path)
+	_expect(carried != null and carried.spells.is_empty()
+			and carried.casts == [SaveData.NO_SPELL, SaveData.NO_SPELL, SaveData.NO_SPELL,
+			SaveData.NO_SPELL] and carried.leader().weapon != null,
+			"a save of version 13, from before the Grimoire, loads with no spell and its "
+			+ "sword in hand")
 	SaveManager.delete_journey(PROBE_JOURNEY)
 	pass
 

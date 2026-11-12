@@ -28,6 +28,7 @@ const STEPS_MOST: int = 12
 
 var active: bool = false
 var damage: int = 0
+var breaks: bool = false
 var wielder: Node3D = null
 
 var _box: BoxShape3D = BoxShape3D.new()
@@ -42,9 +43,10 @@ var _closing: bool = false
 # =================================================================================================
 
 # Opens the box for a blow of so much damage by a wielder: so wide, high and deep, standing on
-# the ground in front of them.
-func open(blow: int, box: Vector3, by: Node3D) -> void:
+# the ground in front of them. A blow that `breaking` cuts a wind-up short whatever its weight.
+func open(blow: int, box: Vector3, by: Node3D, breaking: bool = false) -> void:
 	damage = blow
+	breaks = breaking
 	wielder = by
 	_box.size = box
 	position = Vector3(0.0, box.y * 0.5, -box.z * 0.5)
@@ -62,6 +64,12 @@ func close() -> void:
 		return
 	active = false
 	_closing = false
+	pass
+
+# Has this opening pass over a hurt box as though it had struck it already.
+func pass_over(hurt: HurtBox) -> void:
+	if not _struck.has(hurt):
+		_struck.append(hurt)
 	pass
 
 # Whether this opening has already struck a hurt box.

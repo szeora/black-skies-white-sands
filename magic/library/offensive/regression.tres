@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="StepRule" format=3]
+
+[ext_resource type="Script" path="res://magic/step_rule.gd" id="1"]
+[ext_resource type="Script" path="res://world/magic/phases/phase_burst.gd" id="burst"]
+[ext_resource type="Script" path="res://world/magic/phases/phase_flight.gd" id="flight"]
+
+[sub_resource type="Resource" id="first"]
+script = ExtResource("burst")
+share = 1.2
+radius = 2.5
+ahead = 1.5
+drain = 0.5
+
+[sub_resource type="Resource" id="later"]
+script = ExtResource("flight")
+returns = true
+reach = 40.0
+speed = 1.2
+
+[resource]
+script = ExtResource("1")
+principium = &"regression"
+weight = 1.5
+first = SubResource("first")
+first_line = "A blow in front of the caster gives back Life for what it takes."
+later = SubResource("later")
+later_line = "It comes back to the caster, striking again on its way."

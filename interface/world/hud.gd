@@ -9,8 +9,8 @@ extends CanvasLayer
 # party down the top left, the leader's row first and larger (PartyRow), on a soft shade laid in
 # that corner as the pause overlay's sides are shaded, so the rows read on sand and sky with no
 # outline of their own (Roberto, November 2026, who found the vitals beside the leader's body
-# ugly). The foot of the screen's middle is kept clear for what the leader will do there
-# (abilities, magic, after Deadlock's). Nothing of it stands in a box: its words are outlined,
+# ugly). At the foot of the screen's middle stand the four spells the leader has ready
+# (SpellBar, after Deadlock's abilities). Nothing of it stands in a box: its words are outlined,
 # and its lines are white over the dark and black over the light (`Hairline.over_world`), so
 # they read on the white sand.
 
@@ -38,6 +38,7 @@ const NOTICE_PICTURE: float = 40.0
 @onready var sora: SoraCounter = %Sora
 @onready var sora_shade: TextureRect = %SoraShade
 @onready var lock_mark: LockMark = %LockMark
+@onready var spells: SpellBar = %Spells
 
 var _news: Headline = null
 var _cue_text: String = ""
@@ -84,6 +85,12 @@ func refresh_party() -> void:
 # shows it too.
 func watch_run(run: SaveData) -> void:
 	sora.watch(run)
+	pass
+
+# Shows the four spells of the leader's book at the foot of the screen's middle, with their
+# cooldowns; nothing for a leader with no book.
+func watch_spells(book: SpellBook) -> void:
+	spells.watch(book)
 	pass
 
 # Marks what the leader is locked on, a point in the world, or takes the mark away with none.

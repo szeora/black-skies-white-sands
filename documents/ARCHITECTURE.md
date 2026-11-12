@@ -91,6 +91,7 @@ not in SOURCE.md.
   world       Terrain · PartyRiding · Scatter · Walker (PlayerBody, Follower) · FollowerGroup
               motion: MotionState (legs) · ActionState (torso) · MotionInput · InputBuffer · Stamina
               damage: HitBox ──▶ HurtBox · AttackMove · HitStop
+              magic: SpellBook ──▶ SpellBody · the phases (PhaseForm, PhaseFlight, …)
               EnemyGroup (Foe) · Npc · NpcHost · Pickup
   world/tower Tower · TowerBuilding · TowerLift · TowerStation · Resident, a building in the world
       |
@@ -105,6 +106,8 @@ not in SOURCE.md.
   items       Article → Consumable, General, Mystic, KeyItem, Ring, Weapon · Item · Inventory
       |
   actions     Action → Ability, Use ──▶ Order ──▶ Outcome
+      |
+  magic       Spell ──▶ SpellCompiler (StepRule, SpellModifier) ──▶ SpellPlan · SpellPhase
 ```
 
 **The dependency rule**: each layer knows only the layers below it. `battle/` never reaches into a
@@ -192,7 +195,7 @@ made in the same millisecond list in no fixed order), with a picture of the mome
 `capture()`; the pause menu takes it as it opens, so it shows the world without the menu). The
 kinds are `SaveEntry.Kind`: **MANUAL** (made on the Saves page, all kept), **QUICK** (the quick save
 key, the last `QUICK_KEPT` 3 kept) and **AUTO** (crossings, rests and New Game, the last
-`AUTO_KEPT` 3 kept), the oldest let go as a new one lands (`_prune()`). `VERSION = 13`.
+`AUTO_KEPT` 3 kept), the oldest let go as a new one lands (`_prune()`). `VERSION = 14`.
 
 `save(save_data, kind, place, picture) -> SaveEntry` (a run with no journey is given one),
 `load_save(path) -> SaveData` (the run knows its journey by the folder), `delete(path)` (its
@@ -1383,6 +1386,96 @@ placeholder sword in hand (`GameState.START_WEAPON`).
 
 ---
 
+## 13a. Spells — `magic/`, `world/magic/`
+
+**The leader is a mage, and writes their own spells** (Roberto, November 2026; SOURCE.md does
+not hold this yet and is his to write). A spell is a nature (Offensive, Defensive, Control,
+Summon) and **up to four of the ten Principia of Thaumaturgy applied in succession, none twice**;
+what it does depends on the order, the nature, the rings worn and the Traits held. The ten are
+always listed Creation, Calamity, Regression, Perpetuity, Change, Equilibrium, Revocation,
+Domination, Divergence, Convergence (`Principium.order`, `TraitWeb.listed()`), which is not where
+they stand round the web's ring (`place`, each across from its duality; left as it was). Power
+and Essence are gone with this: a spell costs nothing but its cooldown.
+
+```
+Spell (saved)        nature + its Principia in order        magic/spell.gd
+StepRule             one a nature and Principium            magic/library/<nature>/<key>.tres
+SpellModifier        what a ring or a Trait changes         magic/modifiers/*.tres
+SpellCompiler        Spell + modifiers + Intellect + Psyche ──▶ SpellPlan      (pure)
+SpellPlan            the phases, the damage of a blow, the cooldown, the lines
+SpellBook ──▶ SpellBody ──▶ SpellPhase.begin / tick / on_hit / end           world/magic/
+```
+
+- **Compute, preview, apply.** `SpellCompiler.compile()` is the only place a spell's behaviour is
+  decided, and it is pure (the magic probe compiles twice and compares). The Grimoire prints the
+  plan's lines and the cast runs the plan's phases (`Character.plan_of()` gives both), so what is
+  read is what is cast; and since only the recipe is saved, a rule rewritten or a ring put on
+  changes every spell already written.
+- **Order is meaning.** A `StepRule` says what its Principium does when the spell begins with it
+  (`first`: how the spell comes to be) and what it does applied after another (`later`: what
+  then happens to the spell), each with its line. A first step that makes a bolt names what the
+  bolt does when no later step sends it (`loosed`: it flies straight ahead), and the compiler
+  puts that right after the first step, so whatever follows happens where the bolt lands and
+  **no spell is written that does nothing** (`SpellPhase.travels()`; a flight that only brings
+  the spell back does not count as sending it). The probe casts every Principium alone and
+  after Creation at a foe and counts a blow from each.
+- **Phases.** What a spell does is a list of `SpellPhase`s run one after another on its body,
+  each beginning where the last left it. A kind of phase is a script of its own under
+  `world/magic/phases/` with its numbers as exports set on the rule that names it; a new kind is
+  a new file and nothing is edited for it. Seven today: `PhaseForm` (a bolt made at the hand:
+  its speed, size and width, whether it cuts wind-ups short or passes through, alone or as a
+  fan), `PhaseFlight` (straight, aimed at the foe cast at, at the nearest foe not yet struck,
+  homing, or back to the caster; it can turn the spell into a wave), `PhaseBurst` (a blow round
+  the spell, each struck in full or one blow shared evenly, in front of the caster, draining),
+  `PhaseField` (stays and strikes on every beat), `PhaseSpawn` (another bolt made where the spell
+  is), `PhaseSplit` (the spell in three, each going on), `PhaseDraw` (foes pulled toward it,
+  `Foe.draw_toward()`).
+- **The body.** `SpellBody` (`world/magic/spell_body.tscn`) is the spell out in the world: it
+  runs its phases, and **strikes through the game's own `HitBox`** on the layer the foes are
+  hurt on, so a spell's blow is taken like any other (`Foe.take_hit()`). Two things were added
+  to the hit box for it: a blow that `breaks` cuts a wind-up short whatever its weight, and
+  `pass_over()` has an opening skip a hurt box (a spell going for a fresh foe passes those it
+  struck). A body can make another like itself (`twin()`: a fan, a split, a spawned bolt),
+  carrying the phases still to run. The body knows nothing of Principia. Its looks are
+  placeholders: a lit ball, a flat ring for what reaches round it, a streak for an arc.
+- **Modifiers.** A `Ring` and a `WebTrait` may each carry a `spell_modifier`; a Character gathers
+  them (`spell_modifiers()`: rings, then Traits that work) and the compiler has each `shape()`
+  the plan and add its line and its weight to the cooldown. The plain kind is numbers
+  (`potency`, `arcs`, `copies`, `only_first` to keep it to spells begun with one Principium);
+  one with a rule of its own overrides `shape()`. Two placeholders prove the path, after his
+  examples: **the Lightning Bolt Ring** (`arcing.tres`: a strike arcs to two foes near the one
+  struck for half, done by the body for every phase alike) and **a Creation Trait** (`echoes.tres`,
+  hung on Nurture for now: a spell begun with Creation is cast with two lesser copies).
+- **Attributes.** The cooldown is a base, what each step and each modifier weighs, less the
+  share Intellect takes off (`haste()`, 4% a point, 60% at most); what a spell does is raised by
+  Psyche (`potency()`, 8% a point). Every number is a placeholder (§20).
+- **Casting.** `SpellBook` (`%Spells`, a node of the leader's walker alone) holds the four
+  spells the run has set and their cooldowns; `loose()` compiles the slot's spell as the leader
+  stands, sets its body off at the hand (and the copies its plan has beside it), aimed at what
+  the leader is locked on or the foe most nearly ahead, and starts the cooldown. The press goes
+  the way every press does: into the buffer, and `ActionReady` hands it to **`ActionCast`**
+  (`world/motion/actions/cast.gd`, a third state of the torso machine, the leader's alone),
+  which plays the cast on the upper body, looses the spell at its `release` mark and holds
+  nobody's legs: **a spell is cast on the move**. A blow that reels the leader before the mark
+  loses the cast and spends no cooldown. Companions do not cast.
+- **Only Offensive is written.** The other three natures are shown in the Grimoire and cannot be
+  chosen (`StepRule.written()`); each is ten more rule files on the same pipeline. The rules,
+  their lines and their numbers are **placeholders, Roberto's to rewrite** (he asked for a
+  draft to rewrite):
+
+  | Principium | First | Later |
+  | --- | --- | --- |
+  | Creation | a bolt made at the hand | another bolt made where the spell is, at the nearest foe |
+  | Calamity | a burst round the caster | a burst where it is |
+  | Regression | a blow in front that gives Life back | comes back to the caster, striking again |
+  | Perpetuity | a field round the caster that strikes on | stays where it is and strikes on |
+  | Change | a wave that passes through everything | turns into such a wave |
+  | Equilibrium | a blow round the caster shared evenly | such a blow where it is |
+  | Revocation | a quick bolt that cuts a wind-up short | sent at the foe, cutting a wind-up short |
+  | Domination | a heavy bolt | seeks the nearest foe it has not struck |
+  | Divergence | three lesser bolts | splits in three |
+  | Convergence | the foes ahead drawn to one point | draws the foes near it toward itself |
+
 ## 14. SaveData and persistence
 
 `SaveData` (`core/save_data.gd`) is both the run and the save.
@@ -1449,7 +1542,14 @@ and banks the Sora and loot; a loss sets `abroad` false, which sends the party h
 `take_ring(one, ring)` / `bearer_of()` / `rings()`, `wield(item)` / `sheathe()` (the leader's weapon,
 the one held going back to the bag),
 `raise_ring_cost()` / `raise_ring()` (a smith raises a ring a tier, up to `RING_TIER_CAP`), and
-`buy(article)` (a merchant). **Only the leader is given a ring or a weapon**: `wear_ring()`,
+`buy(article)` (a merchant). **The Grimoire is the run's**: `spells` (the pages written, 24 at
+most) and `casts` (which page each of the four slots casts, Down, Up, Right, Left);
+`write_spell()` (a spell already written is found again, one not sound refused),
+`erase_spell()`, `equip_spell(slot, page)` (out of whichever slot held it), `slot_of()` and
+`equipped_spells()`, each saying `spells_changed`, which the world answers by handing the four
+to the leader's `SpellBook`. A fresh journey starts with four placeholder spells written and set
+(`GameState.START_SPELLS`, his example on Down), for this developmental phase.
+**Only the leader is given a ring or a weapon**: `wear_ring()`,
 `wear_ring_at()` and `wield()` refuse anyone else, and `strip_companions()`, which
 `GameState.start_run()` calls on every journey taken up, moves what the others wore into the bag,
 so a journey from before the rule loses nothing. Each of these emits `party_changed`, which the
@@ -1461,10 +1561,11 @@ Entering the tower, resting and a defeat clear `abroad`, which brings the party 
 
 ### The save file
 
-`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 13` (10 to 11 names resources by their
+`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 14` (10 to 11 names resources by their
 keys rather than their paths, and adds the story's flags and quests; 11 to 12 carries a Character
 from a class and archetypes to an Identity and the web; 12 to 13 adds a Character's `weapon`,
-which a save of 12 simply lacks), storing only what cannot be derived — the
+which a save of 12 simply lacks; 13 to 14 adds the Grimoire's `spells`, each its nature and its
+steps, and the four `casts`), storing only what cannot be derived — the
 `place` is the one exception, kept so a list can name where a save was made without loading the
 world:
 
@@ -1504,15 +1605,16 @@ file renames its key; an item says how it is kept
 (`Item.packed()`, `Item.unpacked()`); the web's nodes by their keys (§13).
 
 **A save of another version is refused, never half-read.** `readable()` takes a version from
-`OLDEST` (10) to `VERSION` (13): the steps that once carried saves up from version 2 (the renames,
+`OLDEST` (10) to `VERSION` (14): the steps that once carried saves up from version 2 (the renames,
 the regroup's moved paths, the gear the rework dropped, the three slots of before the journeys)
 were taken out in October 2026, when no save older than 10 was left to carry. `_migrate()` raises
 a copy a version at a time: 10 to 11 turns every path into its key
 (`CharacterProgress.carried_forward()`, `carried_items()`), and 11 to 12 carries a Character to an
 Identity (`carried_to_identities()`: the class, the archetypes and their points gone, the level one
 lower since levels begin at 0, nothing taken on the web, the Life and Essence still down kept as
-what those pools lost), and 12 to 13 only raises the number (nobody held a weapon); the sheet
-probe loads a version-10 save through them all.
+what those pools lost), 12 to 13 only raises the number (nobody held a weapon) and 13 to 14
+starts the Grimoire empty; the sheet probe loads a version-10 save through them all and a
+version-13 one with no spell.
 
 **Enums are stored as their numbers** (`difficulty`, `gender`, a scar's `attribute`), so their
 members only ever go on the end: moving or removing one would turn every old save's number into a
@@ -2404,7 +2506,7 @@ save compatibility and Tower restriction; `tests/look.sh riding` captures the tr
 | `PartyCards` | Battle (`interface/battle/party_cards.gd`) | One portrait card per marcher along the bottom right: **its portrait rising out of the card's top edge on a hard slab of its own** (`Bust`, the drawn layer's figure breaking its plate), its name, and then **its four pools a line each, from the top** (Roberto, October 2026; `PoolLine`): Life as a bar, Guard in shields, Power in discs and Essence in stars (the spent ones hollow; darker on the white card of the ally whose turn it is, `Pips` darkening a tint on a light ground; those the card looked at, or the one held, would spend flashing quickly (`FLASH_PERIOD` 0.75 s) toward a dark red on that white card, toward moonlight on a dark one, `PartyCards.preview_cost()`, `Pips.show_spending()`), **each with what is left of its whole as a figure at its right**. **What the ally carries stands over the card, not in it** (`_shelf()`): a line of its element stacks on the card's top edge beside the portrait and a line of its Conditions over that. **A card never changes size**: what it holds stands in a frame that asks the card for nothing (`Hold`), every line keeps to `LINES_ROOM` and is as high as a shape whatever it holds (below). The watched ally's card leads at the right edge at full size, on the sand; the rest sit smaller and dimmed to its left and slide round when the watch moves (`follow()`). **Beside the name, in the red of an enemy's intent, stand the names of every foe whose declared intent falls on that ally** (`Threat`; "Targeted by Husk, Wraith" is its tooltip), giving way before the name does; the tab that stood on the card's top edge went when the marks took that place. A card is how the mouse aims at an ally: banded faintly in the aim's gold when it can be aimed at, fully under the pointer |
 | The aim | Battle (`BattleHud._on_picked`) | Once an action is taken up the command screen steps aside whole: only the aim is left — the lit targets, the mark on the chest of whoever it lands on, and along the foot its keys, each on its pill before what it does (choose the target, confirms, goes back), straight on the world over a hairline as the world's own prompt is (`_name_aim_keys()`; they stood on a slanted dark band until the audit of October 2026). Nothing previews what the action will do. Down brings the page back, as it was |
 | Battle log | Battle (`BattleHud.tell`) | The recent things that happened, top right, one row each against the screen's edge, scrollable back through the last sixty with no bar; **standing on the world with no box**, its lines outlined (`WorldNote`) as the world's own words are. The banner keeps the turn and the moments that want to be transient ("Elinor's Turn", "Aeron defies!"): a `Headline`, outlined words over a hairline as wide as they are, standing just under the turn order and clear of the enemies' plates (it stood lower, on a slanted dark band, and covered their intents while it showed) |
-| `WorldHud` | World, Tower | **The party stands down the top left, the leader first** (Roberto, November 2026; he tried the leader's vitals beside their body, after Deadlock, and found it ugly): a `PartyRow` each (`interface/world/party_row.gd`): portrait, name and a bar of Life; **the leader's row is larger and carries their Energy under the bar, as a bar cut into its charges** (`ChargeBar`, `interface/widgets/charge_bar.gd`; Roberto, November 2026: "bar charges that, together, should have the same width as the Life bar"). Energy is the player's word for the walker's `Stamina`, which took Guard's place; the bar is as wide as it is made and never asks for more, so however many charges there are they share the Life bar's width, the first beginning at its left edge and the last ending at its right (`segment()`), a whole charge filled and the one refilling filling in a fainter tone, its inks the theme's (`SkinMaker._drawings()`). **Power and Essence are gone from what the player reads** (the same day: spells are to run on cooldowns alone); like Guard they live on only inside the battle that is switched off. **Of a companion only their Life is shown, and who they are**. The rows stand on **a soft shade laid in that corner**, as the pause overlay's sides are shaded (`PartyShade`), and carry no outline or box. **The foot of the screen's middle is kept clear** for what the leader will do there (abilities and magic, after Deadlock's). **The Sora the party carries stands at the bottom right, after Elden Ring's runes** (`SoraCounter`, `interface/widgets/sora_counter.gd`), on a shade of its own: it reads the purse every frame, and when it changes shows what was gained or spent over the figure ("+28", "-12"), holds it a moment and runs it down while the figure runs to what the party has. The pause overlay shows the same counter at the same place and **no longer shows the party's vitals** (its `Summary` holds the counter alone). **Guard is gone from what the player reads; it lives on only inside the battle that is switched off** (`Vitals.guard`, the barriers, the battle's cards), to go when that battle does. **Nothing else of it stands in a box** (Roberto, October 2026: the boxes looked out of place beside the drawn pages): its words are outlined (`WorldLine`, `WorldKicker`) and **its lines are white over the dark and black over the light, never grey and with no shadow** (`Hairline.over_world`: the line drawn through `interface/widgets/world_ink.gdshader`, which reads the screen behind it a little blurred and picks the theme's `Hairline.on_dark` or `on_light` there, so a line that crosses from sand to a dark figure turns as it crosses; Roberto, October 2026: first a dark edge round the hairline read as a border, then the grey line on its soft shadow was not wanted either), so both read on the white sand and on the night. It carries only what cannot wait for the pause overlay (the Sora shows there alone; Roberto, October 2026): the prompt (`prompt()`: **the interact key on its pill** beside what it does, the words for the device in hand, over a hairline as wide as they are that draws itself whenever the offer changes, `%CueRule`; the world is its one writer, §16), a news line ("Gwendolyn joins you", a `Headline`: the words over a hairline exactly as wide as they are, which draws itself for every line), and **the notices of what was just taken** at the bottom left (`notice_item()`: the article's picture, or its stand-in, `Widgets.item_picture()`, then its name with how many right after it; one under the other under the small word **Taken** and a rule of its own, `%TakenHead`, the column as wide as its widest notice so the rule runs exactly that far; each fading after `NOTICE_HOLD` 3 s, the word with the last). **No day and no count of what is carried** (Roberto, October 2026). While the pause menu is open the prompt and the news step aside and the notices are put away, what was taken being in the bag the menu opens on (`_on_pause_shown()`) |
+| `WorldHud` | World, Tower | **The party stands down the top left, the leader first** (Roberto, November 2026; he tried the leader's vitals beside their body, after Deadlock, and found it ugly): a `PartyRow` each (`interface/world/party_row.gd`): portrait, name and a bar of Life; **the leader's row is larger and carries their Energy under the bar, as a bar cut into its charges** (`ChargeBar`, `interface/widgets/charge_bar.gd`; Roberto, November 2026: "bar charges that, together, should have the same width as the Life bar"). Energy is the player's word for the walker's `Stamina`, which took Guard's place; the bar is as wide as it is made and never asks for more, so however many charges there are they share the Life bar's width, the first beginning at its left edge and the last ending at its right (`segment()`), a whole charge filled and the one refilling filling in a fainter tone, its inks the theme's (`SkinMaker._drawings()`). **Power and Essence are gone from what the player reads** (the same day: spells are to run on cooldowns alone); like Guard they live on only inside the battle that is switched off. **Of a companion only their Life is shown, and who they are**. The rows stand on **a soft shade laid in that corner**, as the pause overlay's sides are shaded (`PartyShade`), and carry no outline or box. **At the foot of the screen's middle stand the four spells the leader has ready** (`SpellBar`, `interface/world/spell_bar.gd`, after Deadlock's abilities; `WorldHud.watch_spells()`): a slot each, laid out as the D-pad that casts them, Up over Left and Right over Down. A spell has no picture and no name, so a slot shows its recipe, a band a step in its Principium's colour, the first at the top; while its cooldown runs the bands are faint, the part still to wait is covered from the top and the seconds left stand on it; an empty slot is its well alone. It draws itself, flat, its inks the theme's. **The Sora the party carries stands at the bottom right, after Elden Ring's runes** (`SoraCounter`, `interface/widgets/sora_counter.gd`), on a shade of its own: it reads the purse every frame, and when it changes shows what was gained or spent over the figure ("+28", "-12"), holds it a moment and runs it down while the figure runs to what the party has. The pause overlay shows the same counter at the same place and **no longer shows the party's vitals** (its `Summary` holds the counter alone). **Guard is gone from what the player reads; it lives on only inside the battle that is switched off** (`Vitals.guard`, the barriers, the battle's cards), to go when that battle does. **Nothing else of it stands in a box** (Roberto, October 2026: the boxes looked out of place beside the drawn pages): its words are outlined (`WorldLine`, `WorldKicker`) and **its lines are white over the dark and black over the light, never grey and with no shadow** (`Hairline.over_world`: the line drawn through `interface/widgets/world_ink.gdshader`, which reads the screen behind it a little blurred and picks the theme's `Hairline.on_dark` or `on_light` there, so a line that crosses from sand to a dark figure turns as it crosses; Roberto, October 2026: first a dark edge round the hairline read as a border, then the grey line on its soft shadow was not wanted either), so both read on the white sand and on the night. It carries only what cannot wait for the pause overlay (the Sora shows there alone; Roberto, October 2026): the prompt (`prompt()`: **the interact key on its pill** beside what it does, the words for the device in hand, over a hairline as wide as they are that draws itself whenever the offer changes, `%CueRule`; the world is its one writer, §16), a news line ("Gwendolyn joins you", a `Headline`: the words over a hairline exactly as wide as they are, which draws itself for every line), and **the notices of what was just taken** at the bottom left (`notice_item()`: the article's picture, or its stand-in, `Widgets.item_picture()`, then its name with how many right after it; one under the other under the small word **Taken** and a rule of its own, `%TakenHead`, the column as wide as its widest notice so the rule runs exactly that far; each fading after `NOTICE_HOLD` 3 s, the word with the last). **No day and no count of what is carried** (Roberto, October 2026). While the pause menu is open the prompt and the news step aside and the notices are put away, what was taken being in the bag the menu opens on (`_on_pause_shown()`) |
 | `ResultScreen` | Battle (`interface/screens/result.gd`) | Laid over the closing shot: the verdict (Victory, Defeat or Game Over) large across the top in the `Signature` face, the screen's one large word, written out letter by letter over a hairline as wide as it is (`%Under`, a star at its middle), the rounds, foes down and fallen under that in small capitals; at the foot a `Pane` board **set as figures under small words, as a Character's facts are**: the party's level, its experience between it and the experience the fight added **drawn as a line** (`ProgressLine`, `interface/widgets/progress_line.gd`: a hairline's track with a tick where it ends, the part reached drawn heavier and a four-pointed star where it has got to; the old filled bar looked out of place), drawing itself from what the party held to what the win gave and rolling over every level reached, which it announces, and the Sora; then, under a rule that draws itself, the spoils by name and every scar, loss and what became of the Dreamer — and the key that moves on in a row of its own beneath it all, so nothing can run under it. A press while the bar fills finishes it; the next moves on |
 | `PageFrame` | Tower (`interface/panels/page_frame.gd/.tscn`) | **The frame every panel of the Tower stands in, which is a page's** (Roberto, October 2026: whatever was not yet on the interface's page was to be brought onto it; the panels stood as dark boxes in the middle of the screen, each with a bar that said Close): the world dimmed under a `Veil`, the panel's name in `Display` at the top left over a `Hairline` run across the page, what it holds in a column down the middle (`body`), its facts as figures under small words (`set_facts()`, `Widgets.figure_column()`) and its lists under `SectionHead`s, and along the foot the key that leaves it on a `PromptButton` that can be pressed as well. **Back and the pause key both leave it** (`closed`), which nothing but the Close bar did before. It comes in as a page does (`arrive()`). A panel is a scene that inherits `page_frame.tscn`, filling `Body`, and a script that extends `PageFrame` |
 | `PartyPanel` / `TowerPanel` / `RestPanel` | Tower | Who marches (how many march and stand on the roster as figures, a row to each with a switch); the Tower's own page (its level, the Sora held and what the next floor costs as figures, its floors, the button that raises it); a night's rest (what there is to mend as figures, the button that sleeps, what came of it). Pages all (`PageFrame`) |
@@ -2725,6 +2827,7 @@ into the list.
 | **Party** (docked) | **The keys walk the portraits on the left**, the world running on, and the right panel shows all the while the **profile** of whoever's portrait holds the focus, the way Deadlock shows a hero (Roberto's reference, October 2026). **The profile is a widget of its own** (`CharacterProfile`, `interface/widgets/character_profile.gd/.tscn`: `show_character()`), which the new-game page stands its Dreamer in too; a page takes what it needs of it (`standing` for the level, `history` for traits and scars, `aside` and `foot` for lines of its own, `sign_delay` to hold the sky while a name is typed). In it: their own model, large and close, **standing out of the pane's frame** in their lingering pose (`Figure`, a `DialogueBust` that is the profile's own child, not the pane's, anchored to the screen's right side, `distance` 2.7; `Character.linger()`), in front of a flat copy of its own shape (`Silhouette`) and of **the night's chart, between the twin moons, crowned by a constellation of their own** (`%Chart`, `SkyChart.show_sign()` with their `id` and their star's colour; the drawn layer, above); their name in its own face (`Signature`, **every name one size**, 64 points, the longest on the roster, Pandemonica, at two thirds of its room, and smaller only when a typed name will not fit) with **their cognomen right under it, smaller and one size for every cognomen**, at its own width (`%Epithet`, the theme's `Cognomen`, 28 points; Roberto, October 2026: the names were too large, and a cognomen set as wide as its name came out a different size with every name; the line keeps its height for those who have none, so the name never moves), the two **standing on the page's horizon** (`%Horizon`), their race and principium as slanted tags under it, and **the key that opens their deck named at the foot of the panel** (the profile's `foot`, which the page fills); and their base facts as figures (`_write_facts()`): **the level as the page's one large numeral** with a tag for levels waiting to be taken, **each attribute over what it feeds** (`%Scores`, `_score_column()`): Strength the Life and Dexterity the charges of Energy, each at its whole, and, since Power and Essence left the game the player sees, **Intellect how much sooner a spell comes back and Psyche how much more it does**, as shares (`SpellCompiler.haste()`, `potency()`, `magic/spell_compiler.gd`; "Cooldown" and "Potency" are placeholder words and the shares placeholder numbers), then traits and scars — what they can do is in the deck. **In the margin beside the roster each race's name stands turned beside its row** (`SideLabel`), along a spine whose star rides to the row of whoever is shown (`_lay_margin()`, `_ride_spine()`). **Pressing a portrait, or the card key** (`feature`: F, Square), steps into the panel, pausing the game, the profile and its model stepping away for the page's own pane (`%Panel`, the same pane in the same place): it turns to their **deck** — **every Passive, Action and Trait written out** under its heading (`_build_abilities()`, as a card writes it), then the cards, then their story, outfit and rings, and level-up — which then takes the keys (`open_panel()` → `look_into_sheet()`, `FOCUS_NONE` otherwise, `_reach_sheet()`); back, or the card key again, steps out to the profile and the portraits (`close_panel()` → `leave_sheet()`). A flip card turns only while it can take the focus, and a turn cut short always finishes; its back is set at the largest size that fits (`_fit_words()`). **The sheet opens on the Character's cards**, after the old class cards: a race card and an Identity card (`FlipCard`, `interface/pause/tabs/flip_card.gd`), each showing its front — the thing's own picture (`card_art` on `Race`; a placeholder in its colour, marked as one, until there is art) under its name — and turning over, while the focus or the pointer is on it, to its back: where the race starts on the web and what that gives, or the Identity's affinities, Passive and four Actions with their Power. The roster as portraits — the Dreamer above, then **the races two to a row**, each race named over its two, in SOURCE.md's order (`GameState.RACES`), **whether they march or not**; the marchers in colour and those left at the tower in greys (`assets/shaders/grayscale.gdshader`, lifted toward a mid grey so a dark face never sinks to black) — with the party's level beneath it. Beside it, the chosen Character: portrait, name, cognomen, calling, level, colour-coded attributes, fundamentals (Life, Guard, Power, Essence), passives, Actions with their costs, Traits, scars, their outfit and rings, and **their levels**: a level the party has reached is taken here (Take Level, two Trait points with it), and **the Web of Principia** button opens the web page on them (`page_wanted`, which the pause menu answers by opening that page and coming back to the dock after it) |
 | **Principia** (`web`, whole) | **The web of principia, where Trait points are spent** (`WebTab`, `interface/pause/tabs/web.gd`; SOURCE.md, The web of principia), a whole page that pauses the game. On the left whose web it is — their name with the keys that turn to the next Character on the roster, their race and where they start, their level — the points left to spend as the page's one large figure, and the node in focus written out as a card would (`RulesText`): its kind and whose wedge, its name, what it gives, and whether it can be taken now and why not. On the right the web itself (`WebChart`, `interface/widgets/web_chart.gd`), drawn in the drawn layer's line and flat tone with the theme's inks (`WebChart/faint`, `line`, `open`, `held`, declared in `SkinMaker._drawings()`): in the night chart's hand: every link a hairline, every minor a dot, a notable a four-pointed star, a gift a larger one, a keystone and a bridge a star in a small ring, an entry a ring, the Dream as the twin moons' crescents; what is held in the full ink, what may be taken next in the open ink, the rest faint; the principia's names and their Olrún round the rim. The chart takes the keys: the arrows walk along a link that way, or to the nearest node when none goes there (`node_toward()`), and accept (or a click) asks to take the node in focus. It opens from the overlay's list on the Dreamer, or from the Party page on whoever it shows (`show_member()`) |
 | **Inventory** (`stores`, docked) | GAME.md's pockets across the top of the left side — All, Rings, Consumables, General, Mystic, Key — centred between the keys that turn them on their pills, turned, while the keys are on the rows or nothing holds the focus (an empty pocket, which says so), with left and right (A D, the D-pad, the stick; taken in `_input` before the focus could slide across into the panel), or `tab_left` / `tab_right` (L2, R2) at any time, or clicked, the world running on. Each row is a button: the item, its category, who wears it, and what it does under that, the rows chained up and down, the list following the focus; the bag's count stands under it as a small word. **The right panel shows all the while the item whose row holds the focus** (`preview()`), **the way the Party page shows a Character** (the drawn layer, October 2026): at its head a stage (`%Stage`) where **its name is the panel's one large word**, in the name's own face, set as large as the room beside its picture allows (`%Called`, a `FitLine` standing on its foot) and resting on a horizon that runs off the panel's edge (`%Horizon`), **its kind, whether it serves in a fight and who wears it as tags under the line** (`%Tags`), **its picture resting on the line on a slab of its own** (`%Picture`, `Bust`; `Article.picture`, until it has one a labelled stand-in with its initial), and over it all **its facts as figures under small words** (`%Facts`: a ring's tier, how many are held, what one is worth over a stroke of the Sora's gold; `Widgets.figure_column()`); then, in a space that scrolls when they run past it (`About`), what it does (its `blurb`) and **its lore** (`Article.lore`, a longer piece of its story the list leaves out; placeholder text today); and along the foot, under a hairline, fixed, what can be done with it beside the reel of whoever it is for (`Deeds`); **pressing a row steps into the panel on it** (`choose()`), pausing the game. No model stands there (Roberto, October 2026: the space went to the item). **Over a ring's button stand the five ring slots of whoever is shown**, each ring as its picture, to look at only; **Put on turns them into the choice** (`_set_placing()`): they alone take the keys and the pointer, with the button, now Cancel, the rows, pockets and reel let be, and the slot chosen takes the ring — into the next free slot when it is empty, or in the place of the ring worn there, which goes back to the bag (`SaveData.wear_ring_at()`, `Character.swap_ring()`); back gives the choosing up — a ring **Put on** them or **Taken off**, a potion **Use**d on them, the Tonic of Rebirth **Drunk**, which opens the respec in the panel: pick a class, then one of its archetypes, and the Character is reborn at level one, the panel closing as the tonic is spent. A ring is put on into the next of five free slots, refused when all five are taken. **A weapon is the leader's and stands in the list as theirs while wielded**: its one deed is **Wield** or **Put Away** (`SaveData.wield()`, `sheathe()`), and for anything worn or wielded the reel holds the leader alone (`bearers()`), since nobody else has equipment; a potion is still used on anyone. **Who is shown is picked on a reel**, the way Breath of the Wild turns its tabs (`Who`/`Reel`, `turn_bearer()`): them large in the middle with their name, the one either side smaller beside the key that brings them in (`focus_left` / `focus_right`, Z and C, their bound labels) and pressed to bring them in, sliding along as it turns; it runs through the party as it marches and then everyone at the tower by race (`bearers()`, `GameState.by_race()`), the Dreamer first, those at the tower in greys as on the Party page (`Widgets.greyscale()`) |
+| **Grimoire** (`grimoire`, whole) | **Where the leader writes spells** (`GrimoireTab`, `interface/pause/tabs/grimoire.gd`; §13a), a page of its own that pauses the game. On the left the spells written, each called by its Principia in their order with the slot it is set in, under **New Spell**. On the right the spell in hand: its nature (Offensive alone can be chosen yet), **the ten Principia always in their order**, one already applied spent and carrying its step's number, the steps so far with **Take Back**, and under a hairline **what the spell does, line by line, its cooldown and what one blow lands, compiled as the leader would cast it now** (`Character.plan_of()`, so a ring put on changes the words). **Set In** offers the four slots (Down, Up, Right, Left): setting a spell writes it when it is not written yet and takes it out of whichever slot held it (`SaveData.write_spell()`, `equip_spell()`); a written one can be **Torn Out**. Its buttons are the skin's plain ones |
 | **Journal** (docked) | The quest log on the left — empty until quests exist (GAME.md's NPCs hand them out; roadmap §2): it says so in a line (`Name`) and a quieter one under it (`Flavour`), and at its foot sets **the journey's standing as figures under small words** (`%Standing`: its difficulty, the packs beaten, the relics found) |
 | **Map** (`atlas`, whole) | **The sheet fills the screen**, the Tower and the party marked on it **by shape alone, with no names** (`MapMark.Mark`; Roberto, October 2026): the Tower a four-pointed star in its blue, the party an arrow pointing the way the leader faces, turned as the sheet is (`WorldMap.mark_outline()`; the facing is kept beside the position as `SaveData.world_heading`, saved, and the leader faces it again when a save is loaded), and the player's own **pins**, kept on the run and saved. Its keys are named along the foot, never buttons (Roberto, October 2026, after Elden Ring): the wheel, or the page keys (`tab_left` / `tab_right`: Page Up and Page Down, L2 and R2) zoom, the foot naming the Scroll Wheel on a keyboard and mouse and L2 R2 on a controller; a drag moves the sheet; `map_whole` (R, Triangle) shows it all again; `map_clear` (X, L3) lifts every pin; the map key
 closes it. **Pins are set in marker mode** (`feature`: F, Square; `MapTab.set_marking()`): the pointer becomes a ring (`interface/marks/ring.svg`), the right stick moves it on a controller, and Confirm (E, Cross) or a click that does not drag sets a pin where it stands or lifts the one under it (`WorldMap.mark_at()`); back leaves marker mode before it leaves the page |
@@ -3273,6 +3376,7 @@ the code and the data is the source language, and no translation ships yet. The 
 | `jump` (again) | Space | A (Cross) | In the air: held at a ledge within reach it climbs onto it, free; pressed, it kicks off a wall beside the leader, free, or else jumps once more, as high as the first, for a charge of Energy |
 | `dash` | Shift | B (Circle) | A tap dashes for a charge of stamina (once in mid-air too); held, it runs half again as fast — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
 | `attack` | Left mouse | R1 | The Base Attack, made on the move: the combo's next swing, or a swing of its own out of a run, a dash, a slide and the air, each a step of the combo; pressed again in a swing's recovery it chains the next |
+| `spell_down` / `spell_up` / `spell_right` / `spell_left` | 1 / 2 / 3 / 4 | D-pad Down / Up / Right / Left | Cast the spell set in that slot (§13a), on the move. **The D-pad no longer walks the leader**: it was taken off the four `move_*` actions (which the switched-off battle's menu also read), and still walks every menu through `ui_*` |
 | `lock` | Q, middle mouse | R3 | Locks on the foe nearest the middle of the screen, or lets it go; while locked, a flick of the mouse or the right stick moves the lock |
 | `crouch` | Ctrl | L3 | Held, crouches; on the move down a slope or a stair, in a dash, out of a climb or just after either, it slides instead, free, for as long as it is held and has speed |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button outside a fight |
@@ -3351,6 +3455,7 @@ Every number here exists to be overwritten.
 | Action animations | Lunge 0.75 s, cast 1.0 s, other actions 0.5 s, a step 0.25 s — the placeholder `Avatar.play_mood()` clips |
 | Turn pacing | An enemy thinks 0.75 s, 0.75 s between two actions in a turn, 2.0 s after the last one before the turn passes |
 | PlayerBody speed / sight | 6 m/s / 24 m, relics fading over 8 m past it |
+| Spells | A blow of 12 at a whole share, times 1 + 0.08 a point of Psyche; a cooldown of 2 s and what the steps weigh (1 to 2.5 s each) and each modifier (1 s), less 4% a point of Intellect (60% at most, never under 0.5 s); bolts at 20 m/s over 28 m in a box 0.8 m a side; a burst 4 m round at 0.8; a field 3 to 3.5 m round for 4 s, 0.4 every 0.8 s; an even blow of 2.0 within 5 m; a draining blow of 1.2 giving half back; a draw of 6 to 7 m at 7 m/s for 1.2 to 1.5 s; an arc to 2 foes within 6 m for half; 2 copies at 0.35; a cast of 0.45 s, loosed at 0.15 s, the legs at 0.8 of their pace; 24 pages, 4 slots |
 | Jumping, dashing and sliding | Jumps at 8 m/s (about 1.3 m), steering 0.35 in the air, the others 0.12 s a place behind; dashes at 16 m/s for 0.25 s (about 4 m), once more in the air, no oftener than every 0.5 s, sliding instead on ground falling away steeper than 0.15; runs at 1.5 times the pace (9 m/s); a landing heard from 3 m/s; a slide hisses from −18 dB up to full at 16 m/s and lasts at least 0.5 s once a dash starts it; slides from 1.5 m/s at 1.25 times the pace, turning 1.5 a second, pulled 30 m/s² a unit of grade and slowed 2.5 m/s², up to 16 m/s; climbs past a grade of 0.2 slowing to 0.6, descents to 0.8 |
 | Lingering | After the leader has stood 5 s; until they are 9 m off; talked to within 2.5 m; a new pose every 9–18 s, looking up to 1.2 rad either side |
 | Wildlife | Kept round the leader every 0.5 s: two flocks 25–50 m off wheeling 6–14 m round 9 m up (bats in the green, gulls over the sands, 1.4 times higher), let go past 120 m; three schools of 4–8 fish 0.4 m long, 8–40 m off where the water is 0.9 m deep, 0.25 m under, scattering within 3.5 m; five frogs 0.22 m long on banks 8–32 m off, croaking every 3–11 s and hopping in within 3.5 m; 160 fireflies in a 52 × 5 × 52 m field over the green |
@@ -3458,6 +3563,13 @@ world hosts whatever `Npc` stands in either.
 a unique `key` and that encounter, at a home where a battlefield fits from every side (the terrain
 probe checks), with `Marker3D` children named `Waypoint1…` for a patrol.
 
+**A spell rule, a nature, a kind of phase, a modifier.** A rule is rewritten in its file
+(`magic/library/<nature>/<principium>.tres`: the phases for coming first and later, their
+numbers, their lines, its weight). A nature is written by adding its folder with the ten rules;
+the Grimoire then lets it be chosen. A kind of phase is a script under `world/magic/phases/`
+extending `SpellPhase`. A modifier is a `SpellModifier` `.tres` named on a `Ring` or a
+`WebTrait` (`spell_modifier`). Run `python3 tests/strings.py` after changing a line.
+
 **A relic.** An article `.tres` in `items/library/`, then a `Pickup` node in `overworld.tscn` with a
 unique `key` pointing at it.
 
@@ -3510,12 +3622,12 @@ renaming pass: the comment check once every function had one, and the parent che
 left three state nodes under a parent that no longer existed — Godot rebuilt the missing branch in
 silence, and only a probe caught it.
 
-**The suite is committed**: eleven probes in `tests/probes/`, run with `tests/run.sh` (all of
+**The suite is committed**: seventeen probes in `tests/probes/`, run with `tests/run.sh` (all of
 them, or the ones named). The runner runs each probe headless with `--fixed-fps 60` under a
 watchdog that stops one still running after `PROBE_SECONDS` (300) of wall time — never a frame
 count, since headless frames spin at about 5 µs each while a scene loads on its thread, and a
 probe waiting on a scene change waits on `SceneManager.busy()` with a wall-time cap for the same
-reason — and reports each probe's checks and any script errors. It passes 1,136 checks today.
+reason — and reports each probe's checks and any script errors. It passes 1,061 checks today.
 
 **A test run touches nothing of the player's and nothing of the project** (October 2026, after a
 probe's journey turned up on Roberto's title as the newest save: two runs had overlapped, and
@@ -3554,6 +3666,15 @@ field, checks, classes, gear, kits, combat, items, levels, sheet, menus) with th
   place next round; a fall leaving the scar rolled for it, a fourth costing a companion, the
   Dreamer's fourth sending them home; and an autoplayed fight reaching a result, **no turn taking
   more than its Action and a follow-up**, the foes mostly doing what they said.
+- **magic** — the ten Principia listed in the order given, the web's ring left as it was; a spell
+  taking four Principia and none twice, and coming back from a save as written; compiling pure;
+  his example reading made, sent, returning, and the same three in another order another spell
+  at the same price; an unsent bolt loosed; the cooldown by steps, modifiers and Intellect, the
+  blow by Psyche; the ring's arc and the Trait's copies in the words and, in a yard of still
+  foes, in the cast; his example striking going and coming and ending at the caster; every
+  Principium, first and after Creation, landing a blow and ending; what each kind of phase does,
+  measured on the foes; a slot's cooldown, an empty slot, the four presses bound and the D-pad
+  walking no more, a spell cast while the leader walks on.
 - **kits** — every Character a template with an Identity: two affinities, starting attributes
   totalling twelve, a Passive and four Actions, exactly one of them free; every Action with rules
   text in whole sentences, its empowered form's too; every Action of every Identity, plain and
@@ -3828,8 +3949,11 @@ items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring
              item.gd  inventory.gd
              library/     life/power/essence _potion, strength_elixir, rebirth_tonic, grenade,
                           moon_shard, sealed_letter, ring_of_might, ring_of_vigor,
-                          hourglass_ring, iron_sword (.tres)
-magic/       spell_compiler.gd (what Intellect and Psyche give a mage; the spells' compiler)
+                          hourglass_ring, lightning_ring, iron_sword (.tres)
+magic/       spell.gd  step_rule.gd  spell_phase.gd  spell_modifier.gd  spell_plan.gd
+             spell_compiler.gd
+             library/     offensive/  <principium>.tres (the ten rules of a nature)
+             modifiers/   arcing, echoes (.tres)
 world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
              camera_framing.gd  framing.tres (every exploration camera's framing)
              world_camera.gd  walker.gd/.tscn
@@ -3837,6 +3961,7 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
                           stamina.gd  motion_trail.gd  jump_ring.gd  states/  actions/
              damage/      hit_box.gd  hurt_box.gd  attack_move.gd  hit_stop.gd  attack_tokens.gd
                           library/  <the swings>.tres
+             magic/       spell_book.gd  spell_body.gd/.tscn  phases/  phase_<kind>.gd
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd
              companion.gd (a Hunter's animal, beside its keeper)
              enemy_group.gd/.tscn  foe.gd/.tscn  foes/ (the foe's states, foe_temper.gd, tempers/)

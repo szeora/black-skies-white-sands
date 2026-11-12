@@ -21,6 +21,7 @@ blurb = "The strong rule the weak: heavy blows, Breaking, cowing the weaker, a t
 lead = 0
 second = 2
 place = 3
+order = 7
 tint = Color(1.0, 0.56, 0.6, 1)
 gift = ExtResource("e3")
 notables = Array[ExtResource("e1")]([ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9")])

@@ -172,8 +172,9 @@ func _ready() -> void:
 # attack into the buffer, where the state under way takes it as soon as it can. Jump jumps, off a
 # wall beside them in the air, or once more for a charge; dash dashes the way steered or faced for
 # a charge, on the ground or in the air, and held it runs; crouch slides, at speed or downhill;
-# attack swings the Base Attack, a different swing out of each way of moving; lock takes or lets go
-# of a foe (LockOn). The feature button changes shape; the mount button asks for the party's
+# attack swings the Base Attack, a different swing out of each way of moving; the four spell
+# presses cast the spell in their slot (SpellBook), on the move; lock takes or lets go of a foe
+# (LockOn). The feature button changes shape; the mount button asks for the party's
 # horses. Held by anything, the player hands over nothing and what they pressed is forgotten.
 func _physics_process(delta: float) -> void:
 	_shelter = maxf(_shelter - delta, 0.0)
@@ -188,7 +189,7 @@ func _physics_process(delta: float) -> void:
 		held = _run_held(steer)
 		input.held_jump = Input.is_action_pressed(MotionInput.JUMP)
 		input.held_crouch = Input.is_action_pressed(MotionInput.CROUCH)
-		for action: StringName in PRESSES:
+		for action: StringName in PRESSES + MotionInput.SPELLS:
 			if Input.is_action_just_pressed(action):
 				press(action, _screen(steer))
 		if Input.is_action_just_pressed(&"lock"):

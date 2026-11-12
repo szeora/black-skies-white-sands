@@ -57,6 +57,10 @@ msgstr ""
 msgid "%d min played"
 msgstr ""
 
+#: interface/pause/tabs/grimoire.gd:22
+msgid "%d of %d pages"
+msgstr ""
+
 #: interface/screens/result.gd:128
 msgid "%d of the party fell"
 msgstr ""
@@ -145,7 +149,7 @@ msgstr ""
 msgid "%s returns at %d Life"
 msgstr ""
 
-#: core/save_data.gd:29
+#: core/save_data.gd:30
 msgid "%s scar"
 msgstr ""
 
@@ -161,7 +165,7 @@ msgstr ""
 msgid "%s spent"
 msgstr ""
 
-#: core/save_data.gd:429
+#: core/save_data.gd:493
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
@@ -289,12 +293,28 @@ msgstr ""
 msgid "A bite that leaves the wound bleeding to the Husk."
 msgstr ""
 
+#: magic/library/offensive/regression.tres:25
+msgid "A blow in front of the caster gives back Life for what it takes."
+msgstr ""
+
 #: actions/library/nightmares/behemoth_crush.tres:8
 msgid "A blow like a falling wall."
 msgstr ""
 
+#: magic/library/offensive/equilibrium.tres:23
+msgid "A blow round the caster is shared evenly among all it reaches."
+msgstr ""
+
 #: characters/web/traits/creation/soul_bound.tres:15
 msgid "A blow that would put you down lands on your creature instead, if it stands; you still take the Scar."
+msgstr ""
+
+#: magic/library/offensive/creation.tres:28
+msgid "A bolt is made at the hand."
+msgstr ""
+
+#: magic/library/offensive/calamity.tres:21
+msgid "A burst breaks out round the caster."
 msgstr ""
 
 #: characters/web/traits/convergence/wash.tres:15
@@ -325,7 +345,7 @@ msgstr ""
 msgid "A colossus who stands between the party and the night, as the old stones stand."
 msgstr ""
 
-#: core/save_data.gd:34
+#: core/save_data.gd:38
 msgid "A companion who falls is dead. The Dreamer scars, and dies on the fourth fall: the journey ends and its save is lost."
 msgstr ""
 
@@ -361,16 +381,24 @@ msgstr ""
 msgid "A faerie healer who walks the battlefields mending what the night breaks."
 msgstr ""
 
-#: core/save_data.gd:34
+#: core/save_data.gd:38
 msgid "A fall leaves a scar, and a companion dies on the fourth. The Dreamer wakes at the tower."
 msgstr ""
 
-#: core/save_data.gd:34
+#: core/save_data.gd:38
 msgid "A fall leaves a scar. Nobody dies."
+msgstr ""
+
+#: magic/library/offensive/perpetuity.tres:21
+msgid "A field stands round the caster and strikes on for a while."
 msgstr ""
 
 #: interface/battle/glossary.gd:23
 msgid "A fourth stack of an element bursts every stack of it at once, those there and those laid: a blow that grows faster than the stacks do, and the element's Condition at a level of that many. Bursting one earns a follow-up."
+msgstr ""
+
+#: magic/library/offensive/domination.tres:27
+msgid "A heavy bolt is made that strikes hard."
 msgstr ""
 
 #: actions/library/nightmares/husk_ravage.tres:8
@@ -409,6 +437,10 @@ msgstr ""
 msgid "A quality sets every option under it; change one by hand and it reads Custom."
 msgstr ""
 
+#: magic/library/offensive/revocation.tres:27
+msgid "A quick bolt is made that cuts a wind-up short."
+msgstr ""
+
 #: characters/roster/amphelise.tres:24
 msgid "A revenant knight who swore an oath that death could not break."
 msgstr ""
@@ -439,6 +471,10 @@ msgstr ""
 
 #: characters/roster/melodia.tres:24
 msgid "A triton tide-singer whose song moves the party as one current."
+msgstr ""
+
+#: magic/library/offensive/change.tres:29
+msgid "A wave is made that sweeps through everything in its way."
 msgstr ""
 
 #: actions/library/nightmares/wisp_flicker.tres:9
@@ -565,7 +601,7 @@ msgstr ""
 msgid "An Action taken for as much Essence as it costs Power: its own empowered form, or half again as strong, laying a stack of an affinity."
 msgstr ""
 
-#: characters/web/traits/creation/nurture.tres:15
+#: characters/web/traits/creation/nurture.tres:16
 msgid "An ally you Aid also regains 1 Power."
 msgstr ""
 
@@ -637,6 +673,10 @@ msgstr ""
 msgid "Anisotropic 8x"
 msgstr ""
 
+#: magic/library/offensive/creation.tres:30
+msgid "Another bolt is made where the spell is and flies at the nearest foe."
+msgstr ""
+
 #: interface/pause/tabs/web.gd:173
 msgid "Another form of it is held: %s."
 msgstr ""
@@ -657,12 +697,20 @@ msgstr ""
 msgid "Anything since your last save is lost."
 msgstr ""
 
+#: interface/pause/tabs/grimoire.gd:19
+msgid "Apply a Principium to begin."
+msgstr ""
+
 #: interface/saves/save_browser.gd:27
 msgid "Apr"
 msgstr ""
 
 #: battle/elements/element_brew.gd:159 characters/web/traits/divergence/arc.tres:14 characters/web/traits/divergence/arc.tres:8
 msgid "Arc"
+msgstr ""
+
+#: magic/modifiers/arcing.tres:7
+msgid "Arcing"
 msgstr ""
 
 #: actions/types/echo.gd:57
@@ -693,7 +741,7 @@ msgstr ""
 msgid "At the start of every fight you bind the enemy with the most Life. Harmful Conditions on the bound enemy lose no level while you stand, and when it falls the Bond passes to the enemy with the most Life."
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Attack"
 msgstr ""
 
@@ -725,7 +773,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:84 interface/panels/new_game.gd:148 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:593 interface/saves/save_browser.gd:327
+#: core/settings.gd:86 interface/panels/new_game.gd:148 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:593 interface/saves/save_browser.gd:327
 msgid "Back"
 msgstr ""
 
@@ -737,35 +785,35 @@ msgstr ""
 msgid "Barriers against blows: each takes three quarters off one blow and is spent by it. Restored by Defend and Wards, and half of what was lost after the fight."
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Battle: Cancel"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Battle: Confirm"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Battle: Defend"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Battle: Empower"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Battle: First Entry"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Battle: Fourth Entry"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Battle: Second Entry"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Battle: Third Entry"
 msgstr ""
 
@@ -779,6 +827,10 @@ msgstr ""
 
 #: interface/pause/tabs/journal.gd:36
 msgid "Beaten"
+msgstr ""
+
+#: magic/modifiers/echoes.tres:8
+msgid "Begun with Creation, the spell is followed by 2 lesser copies of itself."
 msgstr ""
 
 #: characters/nightmares/behemoth.tres:25
@@ -839,6 +891,10 @@ msgstr ""
 
 #: core/graphics.gd:29
 msgid "Bloom"
+msgstr ""
+
+#: interface/pause/tabs/grimoire.gd:222
+msgid "Blow"
 msgstr ""
 
 #: characters/web/traits/convergence/focus.tres:15
@@ -1009,6 +1065,22 @@ msgstr ""
 msgid "Carrion"
 msgstr ""
 
+#: core/settings.gd:86
+msgid "Cast: Down Spell"
+msgstr ""
+
+#: core/settings.gd:86
+msgid "Cast: Left Spell"
+msgstr ""
+
+#: core/settings.gd:86
+msgid "Cast: Right Spell"
+msgstr ""
+
+#: core/settings.gd:86
+msgid "Cast: Up Spell"
+msgstr ""
+
 #: battle/tactics/caster.tres:7
 msgid "Caster"
 msgstr ""
@@ -1029,7 +1101,7 @@ msgstr ""
 msgid "Change"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Change Shape or Menu View"
 msgstr ""
 
@@ -1057,7 +1129,7 @@ msgstr ""
 msgid "Choir of Winds"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Choose"
 msgstr ""
 
@@ -1069,7 +1141,7 @@ msgstr ""
 msgid "Choose an item on the left"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Circle"
 msgstr ""
 
@@ -1121,6 +1193,10 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
+#: magic/spell.gd:19
+msgid "Control"
+msgstr ""
+
 #: interface/settings/keys.tscn:12
 msgid "Controls"
 msgstr ""
@@ -1133,7 +1209,7 @@ msgstr ""
 msgid "Convergence"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:34
+#: interface/pause/tabs/grimoire.gd:219 interface/widgets/character_profile.gd:34
 msgid "Cooldown"
 msgstr ""
 
@@ -1173,7 +1249,7 @@ msgstr ""
 msgid "Criticals deal triple, but every other blow deals three quarters."
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Cross"
 msgstr ""
 
@@ -1233,11 +1309,11 @@ msgstr ""
 msgid "Darkens creases and the places where things meet."
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Dash, Hold to Run"
 msgstr ""
 
-#: characters/conditions/dawn.tres:7 core/save_data.gd:33
+#: characters/conditions/dawn.tres:7 core/save_data.gd:37
 msgid "Dawn"
 msgstr ""
 
@@ -1377,6 +1453,10 @@ msgstr ""
 msgid "Defend"
 msgstr ""
 
+#: magic/spell.gd:19
+msgid "Defensive"
+msgstr ""
+
 #: interface/saves/save_browser.gd:326 interface/saves/save_browser.gd:384 interface/saves/save_browser.gd:388
 msgid "Delete"
 msgstr ""
@@ -1437,6 +1517,10 @@ msgstr ""
 msgid "Dorn"
 msgstr ""
 
+#: interface/pause/tabs/grimoire.gd:17
+msgid "Down"
+msgstr ""
+
 #: characters/races/dragon.tres:8
 msgid "Dragon"
 msgstr ""
@@ -1477,7 +1561,7 @@ msgstr ""
 msgid "Drych"
 msgstr ""
 
-#: core/save_data.gd:33
+#: core/save_data.gd:37
 msgid "Dusk"
 msgstr ""
 
@@ -1493,6 +1577,10 @@ msgstr ""
 msgid "Each of your Actions but a Strike builds 1 Static, up to 3. A Strike spends it all, laying 1 Bolt for each."
 msgstr ""
 
+#: magic/modifiers/arcing.tres:8
+msgid "Each strike arcs to as many as 2 foes nearby for half its damage."
+msgstr ""
+
 #: items/library/eagle_talisman.tres:8
 msgid "Eagle Talisman"
 msgstr ""
@@ -1503,6 +1591,10 @@ msgstr ""
 
 #: actions/library/characters/ur_earthfall.tres:14
 msgid "Earthfall"
+msgstr ""
+
+#: magic/modifiers/echoes.tres:7
+msgid "Echoes"
 msgstr ""
 
 #: characters/web/traits/perpetuity/echoing_soul.tres:15 characters/web/traits/perpetuity/echoing_soul.tres:8
@@ -1941,6 +2033,10 @@ msgstr ""
 msgid "Grenade"
 msgstr ""
 
+#: interface/pause/tabs/grimoire.tscn:13
+msgid "Grimoire"
+msgstr ""
+
 #: interface/panels/lift.gd:32
 msgid "Ground Floor"
 msgstr ""
@@ -2165,7 +2261,7 @@ msgstr ""
 msgid "Intellect"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Interact"
 msgstr ""
 
@@ -2189,16 +2285,48 @@ msgstr ""
 msgid "Iron Sword"
 msgstr ""
 
+#: magic/library/offensive/calamity.tres:23
+msgid "It bursts where it is."
+msgstr ""
+
 #: interface/saves/save_browser.gd:384
 msgid "It cannot be brought back."
+msgstr ""
+
+#: magic/library/offensive/regression.tres:27
+msgid "It comes back to the caster, striking again on its way."
+msgstr ""
+
+#: magic/library/offensive/convergence.tres:25
+msgid "It draws the foes near it toward itself."
 msgstr ""
 
 #: actions/library/nightmares/wraith_veil.tres:18
 msgid "It fades behind a veil of the night."
 msgstr ""
 
+#: magic/library/offensive/revocation.tres:29
+msgid "It is sent at the foe, and cuts a wind-up short."
+msgstr ""
+
+#: magic/library/offensive/domination.tres:29
+msgid "It seeks the nearest foe it has not struck."
+msgstr ""
+
 #: actions/library/nightmares/husk_snap.tres:8
 msgid "It snaps at whoever moves against its pack."
+msgstr ""
+
+#: magic/library/offensive/divergence.tres:32
+msgid "It splits in three."
+msgstr ""
+
+#: magic/library/offensive/perpetuity.tres:23
+msgid "It stays where it is and strikes on for a while."
+msgstr ""
+
+#: magic/library/offensive/change.tres:31
+msgid "It turns into a wave that sweeps through everything in its way."
 msgstr ""
 
 #: interface/pause/pause.gd:487
@@ -2273,7 +2401,7 @@ msgstr ""
 msgid "Jul"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Jump"
 msgstr ""
 
@@ -2323,6 +2451,10 @@ msgstr ""
 
 #: actions/types/ability.gd:295
 msgid "Lays {laid}."
+msgstr ""
+
+#: interface/pause/tabs/grimoire.gd:17
+msgid "Left"
 msgstr ""
 
 #: characters/races/leshy.tres:8
@@ -2377,6 +2509,10 @@ msgstr ""
 msgid "Light bounced off the world: the moon off the sand into what stands on it."
 msgstr ""
 
+#: items/library/lightning_ring.tres:8
+msgid "Lightning Bolt Ring"
+msgstr ""
+
 #: characters/web/traits/bridges/lingering_death.tres:14 characters/web/traits/bridges/lingering_death.tres:8
 msgid "Lingering Death"
 msgstr ""
@@ -2405,7 +2541,7 @@ msgstr ""
 msgid "Load this save?"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Lock On"
 msgstr ""
 
@@ -2473,7 +2609,7 @@ msgstr ""
 msgid "Many Hands"
 msgstr ""
 
-#: core/settings.gd:84 interface/pause/tabs/map.tscn:27
+#: core/settings.gd:86 interface/pause/tabs/map.tscn:27
 msgid "Map"
 msgstr ""
 
@@ -2589,7 +2725,7 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:447
+#: core/settings.gd:451
 msgid "Mouse %d"
 msgstr ""
 
@@ -2625,6 +2761,10 @@ msgstr ""
 msgid "Native"
 msgstr ""
 
+#: interface/pause/tabs/grimoire.tscn:52
+msgid "Nature"
+msgstr ""
+
 #: dialogue/library/banter_road.tres:15
 msgid "Neither are the Nightmares."
 msgstr ""
@@ -2641,11 +2781,15 @@ msgstr ""
 msgid "New Save"
 msgstr ""
 
-#: core/settings.gd:84
+#: interface/pause/tabs/grimoire.gd:18
+msgid "New Spell"
+msgstr ""
+
+#: core/settings.gd:86
 msgid "Next Ally or Tab"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Next Pocket"
 msgstr ""
 
@@ -2729,7 +2873,7 @@ msgstr ""
 msgid "Null"
 msgstr ""
 
-#: characters/web/traits/creation/nurture.tres:14 characters/web/traits/creation/nurture.tres:8
+#: characters/web/traits/creation/nurture.tres:15 characters/web/traits/creation/nurture.tres:9
 msgid "Nurture"
 msgstr ""
 
@@ -2747,6 +2891,10 @@ msgstr ""
 
 #: core/graphics.gd:48
 msgid "Off"
+msgstr ""
+
+#: magic/spell.gd:19
+msgid "Offensive"
 msgstr ""
 
 #: world/terrain/scatter/olives.tres:12
@@ -2849,7 +2997,7 @@ msgstr ""
 msgid "Open Palm"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Options"
 msgstr ""
 
@@ -2889,19 +3037,19 @@ msgstr ""
 msgid "Pact"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Pad Down"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Pad Left"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Pad Right"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Pad Up"
 msgstr ""
 
@@ -2937,7 +3085,7 @@ msgstr ""
 msgid "Patience"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Pause"
 msgstr ""
 
@@ -3011,6 +3159,10 @@ msgstr ""
 
 #: items/library/sealed_letter.tres:8
 msgid "Placeholder key item: addressed to someone at the tower."
+msgstr ""
+
+#: items/library/lightning_ring.tres:10
+msgid "Placeholder lore. A band of dull silver that hums when it is held near a storm."
 msgstr ""
 
 #: items/library/grenade.tres:10
@@ -3101,6 +3253,10 @@ msgstr ""
 msgid "Placeholder ring: every blow deals 1 more damage for each tier."
 msgstr ""
 
+#: items/library/lightning_ring.tres:9
+msgid "Placeholder ring: every spell arcs from the foe it strikes to the foes nearby."
+msgstr ""
+
 #: items/library/hourglass_ring.tres:9
 msgid "Placeholder ring: keeps 1 unspent Power into the next turn for each tier."
 msgstr ""
@@ -3177,15 +3333,15 @@ msgstr ""
 msgid "Pressure"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Previous Ally or Tab"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Previous Pocket"
 msgstr ""
 
-#: interface/pause/tabs/web.tscn:13
+#: interface/pause/tabs/grimoire.tscn:62 interface/pause/tabs/web.tscn:13
 msgid "Principia"
 msgstr ""
 
@@ -3221,11 +3377,11 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Quick Load"
 msgstr ""
 
-#: core/save_entry.gd:16 core/settings.gd:84
+#: core/save_entry.gd:16 core/settings.gd:86
 msgid "Quick Save"
 msgstr ""
 
@@ -3449,6 +3605,10 @@ msgstr ""
 msgid "Ride the Lift"
 msgstr ""
 
+#: interface/pause/tabs/grimoire.gd:17
+msgid "Right"
+msgstr ""
+
 #: items/library/ring_of_might.tres:8
 msgid "Ring of Might"
 msgstr ""
@@ -3601,6 +3761,10 @@ msgstr ""
 msgid "Sep"
 msgstr ""
 
+#: interface/pause/tabs/grimoire.tscn:103
+msgid "Set In"
+msgstr ""
+
 #: characters/entity.gd:492
 msgid "Set on %s"
 msgstr ""
@@ -3637,7 +3801,7 @@ msgstr ""
 msgid "Shard"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Share"
 msgstr ""
 
@@ -3709,7 +3873,7 @@ msgstr ""
 msgid "Skyfall"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Slide"
 msgstr ""
 
@@ -3789,7 +3953,7 @@ msgstr ""
 msgid "Spring Rain"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Square"
 msgstr ""
 
@@ -3839,6 +4003,10 @@ msgstr ""
 
 #: characters/web/traits/perpetuity/steadfast.tres:14 characters/web/traits/perpetuity/steadfast.tres:8
 msgid "Steadfast"
+msgstr ""
+
+#: interface/pause/tabs/grimoire.tscn:73
+msgid "Steps"
 msgstr ""
 
 #: characters/passives/identity/amora.tres:7
@@ -3917,11 +4085,11 @@ msgstr ""
 msgid "Strip"
 msgstr ""
 
-#: characters/web/traits/creation/summon.tres:10 characters/web/traits/creation/summon.tres:25 characters/web/traits/creation/summon.tres:39 characters/web/traits/creation/summon.tres:45
+#: characters/web/traits/creation/summon.tres:10 characters/web/traits/creation/summon.tres:25 characters/web/traits/creation/summon.tres:39 characters/web/traits/creation/summon.tres:45 magic/spell.gd:19
 msgid "Summon"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Summon or Dismiss Mounts"
 msgstr ""
 
@@ -3945,6 +4113,10 @@ msgstr ""
 msgid "Take %s and %d More"
 msgstr ""
 
+#: interface/pause/tabs/grimoire.gd:195
+msgid "Take Back"
+msgstr ""
+
 #: interface/pause/tabs/sheet.gd:359
 msgid "Take Level %d"
 msgstr ""
@@ -3953,7 +4125,7 @@ msgstr ""
 msgid "Take Off %s"
 msgstr ""
 
-#: interface/world/hud.tscn:149
+#: interface/world/hud.tscn:169
 msgid "Taken"
 msgstr ""
 
@@ -4009,6 +4181,10 @@ msgstr ""
 msgid "Targeted by %s"
 msgstr ""
 
+#: interface/pause/tabs/grimoire.gd:232
+msgid "Tear Out"
+msgstr ""
+
 #: characters/web/traits/calamity/terror.tres:14 characters/web/traits/calamity/terror.tres:8
 msgid "Terror"
 msgstr ""
@@ -4041,6 +4217,10 @@ msgstr ""
 msgid "The Forest"
 msgstr ""
 
+#: interface/pause/tabs/grimoire.gd:21
+msgid "The Grimoire is full: tear a page out first."
+msgstr ""
+
 #: actions/library/characters/mitros_reel_in.tres:9
 msgid "The Harpooned enemy acts last in the next round and loses 1 barrier."
 msgstr ""
@@ -4065,7 +4245,7 @@ msgstr ""
 msgid "The Roster"
 msgstr ""
 
-#: core/game_state.gd:13 interface/panels/tower.tscn:9
+#: core/game_state.gd:17 interface/panels/tower.tscn:9
 msgid "The Tower"
 msgstr ""
 
@@ -4143,6 +4323,10 @@ msgstr ""
 
 #: characters/passives/identity/danteros.tres:28
 msgid "The first time each round an enemy strikes you, you strike it back with a light hit."
+msgstr ""
+
+#: magic/library/offensive/convergence.tres:23
+msgid "The foes ahead are drawn to one point."
 msgstr ""
 
 #: core/graphics.gd:69
@@ -4237,6 +4421,10 @@ msgstr ""
 msgid "This journey is over. Its saves no longer load."
 msgstr ""
 
+#: interface/pause/tabs/grimoire.gd:20
+msgid "This nature is not written yet."
+msgstr ""
+
 #: dialogue/library/lift_silence.tres:21
 msgid "This ride gets longer every time, I swear."
 msgstr ""
@@ -4255,6 +4443,10 @@ msgstr ""
 
 #: characters/web/traits/creation/thornhide.tres:11 characters/web/traits/creation/thornhide.tres:18 characters/web/traits/creation/thornhide.tres:24
 msgid "Thornhide"
+msgstr ""
+
+#: magic/library/offensive/divergence.tres:30
+msgid "Three lesser bolts are made, spread apart."
 msgstr ""
 
 #: actions/library/characters/ozydias_thunderhead.tres:14
@@ -4289,7 +4481,7 @@ msgstr ""
 msgid "Toriad"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Touchpad"
 msgstr ""
 
@@ -4321,7 +4513,7 @@ msgstr ""
 msgid "Tremor"
 msgstr ""
 
-#: core/settings.gd:50
+#: core/settings.gd:51
 msgid "Triangle"
 msgstr ""
 
@@ -4337,7 +4529,7 @@ msgstr ""
 msgid "Triton"
 msgstr ""
 
-#: core/save_data.gd:33
+#: core/save_data.gd:37
 msgid "Twilight"
 msgstr ""
 
@@ -4401,6 +4593,10 @@ msgstr ""
 msgid "Unmaking"
 msgstr ""
 
+#: magic/library/offensive/change.tres:33 magic/library/offensive/creation.tres:32 magic/library/offensive/divergence.tres:34 magic/library/offensive/domination.tres:31 magic/library/offensive/revocation.tres:31
+msgid "Unsent, it flies straight ahead."
+msgstr ""
+
 #: characters/conditions/mirrored_whole.tres:8
 msgid "Until its next turn, every enemy Action aimed at its side lands on the enemy that used it, at full strength."
 msgstr ""
@@ -4431,6 +4627,10 @@ msgstr ""
 
 #: actions/library/characters/velyar_en_garde.tres:14
 msgid "Until your next turn, the first blow aimed at you lands at half, and you strike back."
+msgstr ""
+
+#: interface/pause/tabs/grimoire.gd:17
+msgid "Up"
 msgstr ""
 
 #: core/graphics.gd:29
@@ -4509,19 +4709,19 @@ msgstr ""
 msgid "Waits for the screen before showing a frame, so none is torn."
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Walk Down"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Walk Left"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Walk Right"
 msgstr ""
 
-#: core/settings.gd:84
+#: core/settings.gd:86
 msgid "Walk Up"
 msgstr ""
 
@@ -4633,6 +4833,10 @@ msgstr ""
 msgid "Where %s starts."
 msgstr ""
 
+#: magic/library/offensive/equilibrium.tres:25
+msgid "Where it is, a blow is shared evenly among all it reaches."
+msgstr ""
+
 #: characters/web/traits/calamity/bloodied.tres:15
 msgid "While under half your Life, your Strikes deal half again."
 msgstr ""
@@ -4691,6 +4895,10 @@ msgstr ""
 
 #: world/library/wraiths.tres:9
 msgid "Wraith Coven"
+msgstr ""
+
+#: interface/pause/tabs/grimoire.tscn:30
+msgid "Written"
 msgstr ""
 
 #: characters/races/wyrm.tres:8
@@ -4977,7 +5185,7 @@ msgstr ""
 msgid "twice {attribute}"
 msgstr ""
 
-#: core/settings.gd:443
+#: core/settings.gd:447
 msgid "unbound"
 msgstr ""
 
