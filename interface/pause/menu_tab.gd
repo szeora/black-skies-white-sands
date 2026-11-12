@@ -6,8 +6,9 @@ extends Control
 # the right, or on the one wide panel in their place (`left_part` and the like, which
 # `lay_out()` sets to the plan). A page whose centre may be left out
 # (`centre_optional`) is told when it is (`leave_centre_out()`), so that the world shows between
-# its sides. A page that stands on no panel past its left (the tree drawn whole across the screen)
-# may ask for the world to be veiled under it (`veiled`).
+# its sides; one whose right panel may be (`right_optional`: the Skills page's list) likewise
+# (`leave_right_out()`). A page with something drawn on no panel (the tree of skills, between
+# the panels) may ask for the world to be veiled under it (`veiled`).
 #
 # A docked page (Party, Inventory, Journal) lives on the left of the
 # overlay, the world running on beside it, and may have a panel on the right, which pauses the
@@ -16,7 +17,7 @@ extends Control
 # `keeps_panel` shows its panel all the while it is up, following whatever the left side has in
 # focus, so it covers the right side even with the keys still on the left. Any other page covers
 # the screen whole and pauses it (Map, System). A page may ask for another to open in its place
-# (`page_wanted`: the Party page opening the web of principia for whoever it shows).
+# (`page_wanted`: the Party page opening the tree of skills for whoever it shows).
 
 # =================================================================================================
 # ELEMENTS
@@ -33,6 +34,7 @@ signal page_wanted(key: StringName)
 @export var keeps_panel: bool = false
 @export var view: PanelLayout.View = PanelLayout.View.LEFT
 @export var centre_optional: bool = false
+@export var right_optional: bool = false
 @export var veiled: bool = false
 
 # -------------------------------------------------------------------------------------------------
@@ -86,6 +88,12 @@ func panel_shown() -> bool:
 func leave_centre_out(out: bool) -> void:
 	if centre_part != null:
 		centre_part.visible = not out
+	pass
+
+# Leaves the page's right panel out, or puts it back.
+func leave_right_out(out: bool) -> void:
+	if right_part != null:
+		right_part.visible = not out
 	pass
 
 # How wide what a docked page stands under its name is, on the overlay's left, in pixels: the

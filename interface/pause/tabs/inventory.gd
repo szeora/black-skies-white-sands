@@ -99,7 +99,7 @@ func turn_bearer(step: int) -> void:
 
 # Everyone the reel turns through, in order: the party as it marches, then everyone at the tower
 # in rows of one race each (GameState.by_race()), then anyone neither placed. For something
-# worn or wielded, or the tonic that gives the web's nodes back, it is the leader alone:
+# worn or wielded, or the tonic that gives the tree's nodes back, it is the leader alone:
 # nobody else has equipment or a tree (Roberto, November 2026).
 func bearers() -> Array[Character]:
 	var brew: Consumable = _chosen.article as Consumable if _chosen != null else null
@@ -579,10 +579,10 @@ func _place(slot: int) -> void:
 	pass
 
 # What a Tonic of Rebirth offers: every node of the tree back, to buy again
-# on the web; drink it, or go back.
+# on the tree; drink it, or go back.
 func _build_rebirth() -> void:
 	var head: Label = Widgets.text_in(tr("%s drinks the Tonic of Rebirth: every node of the "
-			+ "web is given back, with the %d Sora they cost. Where they start stays as it is.")
+			+ "tree is given back, with the %d Sora they cost. Where they start stays as it is.")
 			% [_shown.display_name, SkillTree.paid_by(_shown.level)], &"Detail")
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	deeds.add_child(head)

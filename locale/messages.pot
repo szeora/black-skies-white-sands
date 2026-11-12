@@ -13,11 +13,11 @@ msgstr ""
 msgid "%d / %d life"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:87
+#: interface/pause/tabs/skills.gd:122
 msgid "%d Sora held"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:122
+#: interface/pause/tabs/skills.gd:215
 msgid "%d Sora takes it."
 msgstr ""
 
@@ -54,7 +54,7 @@ msgid "%s Entry"
 msgstr ""
 
 #: interface/pause/tabs/inventory.gd:584
-msgid "%s drinks the Tonic of Rebirth: every node of the web is given back, with the %d Sora they cost. Where they start stays as it is."
+msgid "%s drinks the Tonic of Rebirth: every node of the tree is given back, with the %d Sora they cost. Where they start stays as it is."
 msgstr ""
 
 #: world/npc_host.gd:104
@@ -425,7 +425,7 @@ msgstr ""
 msgid "Another bolt is made where the spell is and flies at the nearest foe."
 msgstr ""
 
-#: interface/pause/tabs/web.gd:127
+#: interface/pause/tabs/skills.gd:220
 msgid "Another form of it is held: %s."
 msgstr ""
 
@@ -477,7 +477,7 @@ msgstr ""
 msgid "Attribute"
 msgstr ""
 
-#: interface/panels/new_game.tscn:99
+#: interface/panels/new_game.tscn:99 interface/pause/tabs/skills.gd:156
 msgid "Attributes"
 msgstr ""
 
@@ -1213,6 +1213,10 @@ msgstr ""
 msgid "It lands more for every foe it has already struck."
 msgstr ""
 
+#: interface/pause/tabs/skills.gd:170
+msgid "It needs its feature's gift to work."
+msgstr ""
+
 #: magic/modifiers/transmute.tres:8
 msgid "It passes through what it strikes and goes on."
 msgstr ""
@@ -1241,15 +1245,15 @@ msgstr ""
 msgid "It turns into a wave that sweeps through everything in its way."
 msgstr ""
 
-#: interface/pause/pause.gd:518
+#: interface/pause/pause.gd:530
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:517
+#: interface/pause/pause.gd:529
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:516
+#: interface/pause/pause.gd:528
 msgid "It was saved moments ago."
 msgstr ""
 
@@ -1333,11 +1337,11 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:85 interface/saves/save_browser.gd:170
+#: interface/pause/tabs/skills.gd:120 interface/saves/save_browser.gd:170
 msgid "Level %d"
 msgstr ""
 
-#: interface/pause/pause.gd:486 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:176 interface/saves/save_browser.gd:246 interface/saves/save_browser.gd:257
+#: interface/pause/pause.gd:498 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:176 interface/saves/save_browser.gd:246 interface/saves/save_browser.gd:257
 msgid "Level %d    %s"
 msgstr ""
 
@@ -1549,7 +1553,7 @@ msgstr ""
 msgid "No quests yet."
 msgstr ""
 
-#: interface/pause/tabs/web.gd:123
+#: interface/pause/tabs/skills.gd:216
 msgid "Not enough Sora: %d of %d."
 msgstr ""
 
@@ -1583,6 +1587,10 @@ msgstr ""
 
 #: interface/pause/tabs/inventory.gd:471
 msgid "Nothing to do with it here"
+msgstr ""
+
+#: interface/pause/tabs/skills.gd:173
+msgid "Nothing yet: what the tree gives is listed here."
 msgstr ""
 
 #: interface/saves/save_browser.gd:29
@@ -1625,7 +1633,7 @@ msgstr ""
 msgid "Options"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:128
+#: interface/pause/tabs/skills.gd:221
 msgid "Out of reach: take a node beside it first."
 msgstr ""
 
@@ -1861,7 +1869,7 @@ msgstr ""
 msgid "Previous Pocket"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:69 interface/pause/tabs/web.tscn:13
+#: interface/pause/tabs/grimoire.tscn:69
 msgid "Principia"
 msgstr ""
 
@@ -1909,11 +1917,11 @@ msgstr ""
 msgid "Quick Save"
 msgstr ""
 
-#: interface/pause/pause.gd:546
+#: interface/pause/pause.gd:558
 msgid "Quick loaded."
 msgstr ""
 
-#: interface/pause/pause.gd:530
+#: interface/pause/pause.gd:542
 msgid "Quick saved."
 msgstr ""
 
@@ -1921,23 +1929,23 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:503
+#: interface/pause/pause.gd:515
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:441
+#: interface/pause/pause.gd:453
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:440 interface/pause/pause.gd:503
+#: interface/pause/pause.gd:452 interface/pause/pause.gd:515
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:502
+#: interface/pause/pause.gd:514
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:502
+#: interface/pause/pause.gd:514
 msgid "Quit to the title?"
 msgstr ""
 
@@ -2002,7 +2010,7 @@ msgid "Reserve"
 msgstr ""
 
 #: items/library/rebirth_tonic.tres:8
-msgid "Respec the leader: every node taken on the web is given back, with the Sora it cost."
+msgid "Respec the leader: every node taken on the tree is given back, with the Sora it cost."
 msgstr ""
 
 #: interface/panels/rest.tscn:8
@@ -2117,7 +2125,7 @@ msgstr ""
 msgid "Screen Shake"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:141
+#: interface/pause/tabs/map.gd:141 interface/pause/tabs/skills.gd:188
 msgid "Scroll Wheel"
 msgstr ""
 
@@ -2201,7 +2209,7 @@ msgstr ""
 msgid "Sister Ada"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:317 interface/widgets/character_profile.gd:163
+#: interface/pause/tabs/sheet.gd:317 interface/pause/tabs/sheet.gd:346 interface/pause/tabs/skills.tscn:13 interface/widgets/character_profile.gd:163
 msgid "Skills"
 msgstr ""
 
@@ -2245,7 +2253,7 @@ msgstr ""
 msgid "Sora Held"
 msgstr ""
 
-#: interface/pause/tabs/web.tscn:39
+#: interface/pause/tabs/skills.tscn:50
 msgid "Sora for the Next Node"
 msgstr ""
 
@@ -2274,11 +2282,11 @@ msgid "Stands at the leader's level."
 msgstr ""
 
 #: interface/pause/tabs/sheet.gd:298
-msgid "Starts on the web at %s, the law of %s."
+msgid "Starts on the tree at %s, the law of %s."
 msgstr ""
 
 #: interface/pause/tabs/sheet.gd:300
-msgid "Starts on the web at the Dream, its centre."
+msgid "Starts on the tree at the Dream, its centre."
 msgstr ""
 
 #: dialogue/library/banter_rest.tres:15
@@ -2333,11 +2341,11 @@ msgstr ""
 msgid "Taken"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:117
+#: interface/pause/tabs/skills.gd:210
 msgid "Taken, but it needs its feature's gift to work."
 msgstr ""
 
-#: interface/pause/tabs/web.gd:118
+#: interface/pause/tabs/skills.gd:211
 msgid "Taken."
 msgstr ""
 
@@ -2361,7 +2369,7 @@ msgstr ""
 msgid "That save could not be read."
 msgstr ""
 
-#: characters/skills/skill_node.gd:38 interface/pause/tabs/web.gd:84 interface/pause/tabs/web.gd:99 interface/widgets/character_profile.gd:204
+#: characters/skills/skill_node.gd:38 interface/pause/tabs/skills.gd:119 interface/pause/tabs/skills.gd:135 interface/widgets/character_profile.gd:204
 msgid "The Dream"
 msgstr ""
 
@@ -2429,7 +2437,7 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:527
+#: interface/pause/pause.gd:539
 msgid "The journey cannot be saved here."
 msgstr ""
 
@@ -2489,7 +2497,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:543
+#: interface/pause/pause.gd:555
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -2497,7 +2505,7 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:512
+#: interface/pause/pause.gd:524
 msgid "This journey has not been saved yet."
 msgstr ""
 
@@ -2673,10 +2681,6 @@ msgstr ""
 msgid "We could rest a moment, {dreamer}. The night is not going anywhere."
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:346
-msgid "Web of Principia"
-msgstr ""
-
 #: interface/pause/tabs/grimoire.tscn:105
 msgid "What It Does"
 msgstr ""
@@ -2697,7 +2701,7 @@ msgstr ""
 msgid "What was given can be taken back: enemy Actions struck out, boons stripped, Power denied, damage refused."
 msgstr ""
 
-#: interface/pause/tabs/web.gd:110
+#: interface/pause/tabs/skills.gd:203
 msgid "Where %s starts."
 msgstr ""
 
@@ -2793,7 +2797,7 @@ msgstr ""
 msgid "chooses"
 msgstr ""
 
-#: interface/pause/pause.gd:393
+#: interface/pause/pause.gd:397
 msgid "closes"
 msgstr ""
 
@@ -2801,12 +2805,16 @@ msgstr ""
 msgid "continues"
 msgstr ""
 
-#: interface/pause/pause.gd:325 interface/pause/pause.gd:413 interface/pause/pause.gd:574
+#: interface/pause/pause.gd:326 interface/pause/pause.gd:425 interface/pause/pause.gd:586
 msgid "goes back"
 msgstr ""
 
-#: interface/pause/pause.gd:392
+#: interface/pause/pause.gd:393
 msgid "hides the centre"
+msgstr ""
+
+#: interface/pause/pause.gd:396
+msgid "hides the list"
 msgstr ""
 
 #: interface/dialogue/conversation.gd:175
@@ -2837,7 +2845,7 @@ msgstr ""
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:293
+#: interface/pause/pause.gd:294
 msgid "opens"
 msgstr ""
 
@@ -2857,8 +2865,12 @@ msgstr ""
 msgid "sets or lifts a pin"
 msgstr ""
 
-#: interface/pause/pause.gd:391
+#: interface/pause/pause.gd:392
 msgid "shows the centre"
+msgstr ""
+
+#: interface/pause/pause.gd:395
+msgid "shows the list"
 msgstr ""
 
 #: interface/pause/tabs/sheet.gd:262
@@ -2869,12 +2881,16 @@ msgstr ""
 msgid "stops marking"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:69
+#: interface/pause/tabs/skills.gd:187
 msgid "takes the node"
 msgstr ""
 
 #: interface/pause/tabs/map.gd:142
 msgid "the whole map"
+msgstr ""
+
+#: interface/pause/tabs/skills.gd:189
+msgid "the whole tree"
 msgstr ""
 
 #: core/settings.gd:438
@@ -2885,7 +2901,7 @@ msgstr ""
 msgid "worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:141
+#: interface/pause/tabs/map.gd:141 interface/pause/tabs/skills.gd:188
 msgid "zoom"
 msgstr ""
 

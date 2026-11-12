@@ -4,7 +4,7 @@ extends RefCounted
 # What a thing gives, written the way a card writes it, as BBCode in the player's language: the
 # attributes it adds each behind a dot of its colour, a Passive or a skill marked as what it is
 # with its name in bold and what it does under it, every keyword marked (Glossary). The Party
-# page, the web of principia and the new-game page's account of a choice are written by it,
+# page, the tree of skills and the new-game page's account of a choice are written by it,
 # so they never say one thing in two ways.
 
 # =================================================================================================

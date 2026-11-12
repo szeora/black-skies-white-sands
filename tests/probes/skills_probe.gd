@@ -111,36 +111,36 @@ func _check_buying(run: SaveData) -> void:
 # Dream, each principium across from its duality, the first skill of a path three nodes from
 # its entry, the other two five, the head of its column six, and a bridge seven.
 func _check_web_layout() -> void:
-	var web: SkillTree = SkillTree.tree()
+	var tree: SkillTree = SkillTree.tree()
 	var counted: Dictionary[SkillNode.Kind, int] = {}
-	for key: StringName in web.nodes:
-		counted[web.nodes[key].kind] = counted.get(web.nodes[key].kind, 0) + 1
+	for key: StringName in tree.nodes:
+		counted[tree.nodes[key].kind] = counted.get(tree.nodes[key].kind, 0) + 1
 	var kinds_right: bool = true
 	for kind: SkillNode.Kind in KINDS:
 		kinds_right = kinds_right and counted.get(kind, 0) == KINDS[kind]
-	_expect(web.nodes.size() == NODES and kinds_right, "the tree has %d nodes: %s" % [
-			web.nodes.size(), str(counted)])
+	_expect(tree.nodes.size() == NODES and kinds_right, "the tree has %d nodes: %s" % [
+			tree.nodes.size(), str(counted)])
 	var reached: Dictionary[StringName, int] = _distances(SkillTree.DREAM)
-	_expect(reached.size() == web.nodes.size(), "every node is reachable from the Dream")
+	_expect(reached.size() == tree.nodes.size(), "every node is reachable from the Dream")
 	var duals: Dictionary[StringName, StringName] = {&"creation": &"calamity",
 			&"regression": &"perpetuity", &"change": &"equilibrium",
 			&"revocation": &"domination", &"divergence": &"convergence"}
 	var places: Dictionary[StringName, int] = {}
-	for one: Principium in web.principia:
+	for one: Principium in tree.principia:
 		places[one.key] = one.place
 	var across: bool = places[&"creation"] == 0
 	for key: StringName in duals:
 		across = across and absi(places[key] - places[duals[key]]) == 5
 	_expect(across, "Creation stands on top and every principium across from its duality: %s"
 			% str(places))
-	for one: Principium in web.principia:
+	for one: Principium in tree.principia:
 		var from: Dictionary[StringName, int] = _distances(StringName("%s/entry" % one.key))
 		var reach: Array[int] = []
 		for slot: String in ["n_centre", "n_left", "n_right", "gift"]:
 			reach.append(from.get(StringName("%s/%s" % [one.key, slot]), -1))
 		var bridge: int = 99
 		for key: StringName in from:
-			if web.nodes[key].kind == SkillNode.Kind.BRIDGE:
+			if tree.nodes[key].kind == SkillNode.Kind.BRIDGE:
 				bridge = mini(bridge, from[key])
 		_expect(reach == [3, 5, 5, 6] and bridge == 7 and one.skills.size() == 3,
 				"%s: its skills %d, %d and %d nodes from its entry, its column's head %d, "
@@ -1015,12 +1015,12 @@ func _hold(way: Vector2) -> void:
 
 # The fewest steps from one node to every other.
 func _distances(start: StringName) -> Dictionary[StringName, int]:
-	var web: SkillTree = SkillTree.tree()
+	var tree: SkillTree = SkillTree.tree()
 	var found: Dictionary[StringName, int] = {start: 0}
 	var edge: Array[StringName] = [start]
 	while not edge.is_empty():
 		var key: StringName = edge.pop_front()
-		for next: StringName in web.nodes[key].links:
+		for next: StringName in tree.nodes[key].links:
 			if not found.has(next):
 				found[next] = found[key] + 1
 				edge.append(next)

@@ -106,7 +106,7 @@ func _check_pages() -> void:
 	_expect(PauseMenu.active and not PauseMenu.paging() and PauseMenu.overlay.visible
 			and not PauseMenu.page.visible and not get_tree().paused
 			and listed == PackedStringArray(["Party", "Inventory", "Journal", "Map", "Grimoire",
-			"Principia", "System",
+			"Skills", "System",
 			"Quit to Title", "Quit to Desktop"])
 			and PauseMenu.choices.get_child(0).has_focus(),
 			"pause opens the overlay, the pages listed down the left and quitting under System: %s"
@@ -226,7 +226,7 @@ func _check_pages() -> void:
 			and not sheet.profile.visible and sheet.shown() == opened,
 			"pressing their portrait steps into the panel, on their deck, pausing the game")
 	await _frames(20)
-	_expect(card_on != null and card_on.turned() and card_on.back_text.contains("Starts on the web"),
+	_expect(card_on != null and card_on.turned() and card_on.back_text.contains("Starts on the tree"),
 			"whose first card turns over to show what it gives: %s" % (card_on.back_text.left(60)
 			if card_on != null else ""))
 	_press(&"cancel")
@@ -324,6 +324,7 @@ func _check_pages() -> void:
 	await _check_stores(run)
 	await _check_journal(run)
 	await _check_grimoire(run)
+	await _check_skills(run)
 	await _check_system()
 	await _check_quit_and_map()
 	await _check_beacons(world, run)
@@ -750,7 +751,7 @@ func _check_stores(run: SaveData) -> void:
 	await _frames(1)
 	_expect(bought and chief.level == 1 and run.inventory.currency == before
 			- SkillTree.cost_of(0) and stores.bearers() == [chief] and stores.shown() == chief,
-			"the Tonic of Rebirth is the leader's alone, who has the web: the reel turns to "
+			"the Tonic of Rebirth is the leader's alone, who has the tree: the reel turns to "
 			+ "them")
 	_deed_named(stores, "Drink").pressed.emit()
 	await _frames(1)
@@ -781,7 +782,7 @@ func _check_map(run: SaveData) -> void:
 	var party: MapMark = atlas.map.marks[1] if atlas != null else null
 	var tip: Vector2 = atlas.map.mark_outline(party, Vector2.ZERO)[0] if party != null \
 			else Vector2.ZERO
-	var facing: Vector2 = party.way().rotated(deg_to_rad(atlas.map.turn)) if party != null \
+	var facing: Vector2 = party.way().rotated(deg_to_rad(atlas.map.view.turn)) if party != null \
 			else Vector2.ZERO
 	_expect(atlas != null and shapes == [MapMark.Mark.STAR, MapMark.Mark.ARROW]
 			and is_equal_approx(party.heading, run.world_heading) and tip.normalized()
@@ -834,10 +835,10 @@ func _check_map_hand(atlas: MapTab, run: SaveData) -> void:
 	wheel.position = spot
 	for index: int in range(4):
 		map._gui_input(wheel)
-	_expect(map.zoom > 2.0 and map.place_of(spot).distance_to(under) < 1.0,
+	_expect(map.view.zoom > 2.0 and map.place_of(spot).distance_to(under) < 1.0,
 			"the wheel zooms in round the pointer, the sands under it staying put: x%.1f, %.1f m"
-			% [map.zoom, map.place_of(spot).distance_to(under)])
-	var before: Vector2 = map.centre
+			% [map.view.zoom, map.place_of(spot).distance_to(under)])
+	var before: Vector2 = map.view.centre
 	map._gui_input(_button(MOUSE_BUTTON_LEFT, true, spot))
 	var drag: InputEventMouseMotion = InputEventMouseMotion.new()
 	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
@@ -847,9 +848,9 @@ func _check_map_hand(atlas: MapTab, run: SaveData) -> void:
 		map._gui_input(drag)
 	map._gui_input(_button(MOUSE_BUTTON_LEFT, false, drag.position))
 	await _frames(1)
-	_expect(map.centre.distance_to(before) > 5.0 and run.map_pins.is_empty(),
+	_expect(map.view.centre.distance_to(before) > 5.0 and run.map_pins.is_empty(),
 			"a drag slides the map like the hand tool, and sets no pin: %.0f m"
-			% map.centre.distance_to(before))
+			% map.view.centre.distance_to(before))
 	map._gui_input(_button(MOUSE_BUTTON_LEFT, true, spot))
 	map._gui_input(_button(MOUSE_BUTTON_LEFT, false, spot))
 	await _frames(1)
@@ -865,15 +866,153 @@ func _check_map_hand(atlas: MapTab, run: SaveData) -> void:
 	_press(&"cancel")
 	await _frames(1)
 	_expect(not atlas.marking() and PauseMenu.paging(), "and back leaves marker mode first")
-	var zoomed: float = map.zoom
+	var zoomed: float = map.view.zoom
 	_press(&"tab_left")
 	await _frames(1)
-	_expect(map.zoom < zoomed, "the left trigger zooms out: x%.1f to x%.1f" % [zoomed, map.zoom])
+	_expect(map.view.zoom < zoomed, "the left trigger zooms out: x%.1f to x%.1f"
+			% [zoomed, map.view.zoom])
 	_press(&"map_whole")
 	await _frames(1)
-	_expect(is_equal_approx(map.zoom, 1.0), "and one key shows the whole map again")
+	_expect(is_equal_approx(map.view.zoom, 1.0), "and one key shows the whole map again")
 	run.map_pins.clear()
 	pass
+
+# That the Skills page stands the tree between its panels, on none of its own: the whole tree
+# and the names round it fit the room at first, the wheel zooms round the pointer and a drag
+# slides it without taking a node, the keys walk it with the node in focus kept in sight, a
+# click that does not drag buys the node under it, and the list of what is held stands on the
+# right panel when its key asks for it, the tree keeping to the room that leaves.
+func _check_skills(run: SaveData) -> void:
+	var chief: Character = run.leader()
+	var purse: int = run.inventory.currency
+	var nodes: Array[StringName] = chief.taken.duplicate()
+	run.inventory.currency += 2000
+	PauseMenu.open_page(&"skills")
+	await _frames(3)
+	var page: SkillsTab = PauseMenu.current() as SkillsTab
+	var chart: SkillChart = page.chart
+	var left: Rect2 = PauseMenu.panels.left.get_global_rect()
+	_expect(page != null and get_tree().paused and PauseMenu.heading.text == "Skills"
+			and not PauseMenu.panels.right.visible and not PauseMenu.panels.centre.visible
+			and not page.list.is_visible_in_tree() and chart.has_focus()
+			and chart.get_global_rect().position.x >= left.end.x and _tree_fits(chart),
+			"the Skills page stands the whole tree beside its left panel, on no panel of its "
+			+ "own, its names inside the room: %s" % chart.get_global_rect())
+	var spot: Vector2 = chart.size * Vector2(0.4, 0.6)
+	var under: Vector2 = chart.view.place_of(spot)
+	var wheel: InputEventMouseButton = _button(MOUSE_BUTTON_WHEEL_UP, true, spot)
+	for index: int in range(3):
+		chart._gui_input(wheel)
+	_expect(chart.view.zoom > 1.5 and chart.view.place_of(spot).distance_to(under) < 0.01,
+			"the wheel zooms the tree in round the pointer: x%.1f" % chart.view.zoom)
+	var before: Vector2 = chart.view.centre
+	chart._gui_input(_button(MOUSE_BUTTON_LEFT, true, spot))
+	var drag: InputEventMouseMotion = InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	for index: int in range(5):
+		drag.position = spot + Vector2(12.0 * (index + 1), 0.0)
+		drag.relative = Vector2(12.0, 0.0)
+		chart._gui_input(drag)
+	chart._gui_input(_button(MOUSE_BUTTON_LEFT, false, drag.position))
+	await _frames(1)
+	_expect(chart.view.centre.distance_to(before) > 0.01 and chief.taken == nodes,
+			"a drag slides the tree as it slides the map, and takes no node")
+	_press(&"tab_right")
+	await _frames(1)
+	var seen: bool = true
+	var walked: int = 0
+	for step: int in range(8):
+		var from: StringName = chart.focus_key
+		_press(&"ui_up" if step < 5 else &"ui_right")
+		await _frames(1)
+		walked += 1 if chart.focus_key != from else 0
+		seen = seen and Rect2(Vector2.ZERO, chart.size).has_point(
+				chart.point_of(chart.focus_key))
+	_expect(walked >= 5 and seen and chart.view.zoom > 2.5,
+			"the trigger zooms on the node in focus, and the view follows the focus as the "
+			+ "arrows walk the tree: %d steps at x%.1f" % [walked, chart.view.zoom])
+	_press(&"map_whole")
+	await _frames(1)
+	_expect(is_equal_approx(chart.view.zoom, 1.0) and chart.view.centre.length() < 0.001
+			and _tree_fits(chart), "and one key shows the whole tree again")
+	var next: StringName = &""
+	for key: StringName in SkillTree.tree().nodes:
+		if next.is_empty() and SkillTree.may_take(chief, key):
+			next = key
+	var cost: int = run.node_cost()
+	var held: int = run.inventory.currency
+	chart._gui_input(_button(MOUSE_BUTTON_LEFT, true, chart.point_of(next)))
+	chart._gui_input(_button(MOUSE_BUTTON_LEFT, false, chart.point_of(next)))
+	await _frames(1)
+	_expect(chief.taken.has(next) and run.inventory.currency == held - cost
+			and page.state.text == "Taken." and chart.focus_key == next,
+			"a click that does not drag buys the node under it: %s for %d Sora" % [next, cost])
+	var skill: Skill = null
+	for key: StringName in _way_to_skill(chief):
+		run.buy_node(key)
+		skill = SkillTree.node(key).skill
+	page.refresh(run)
+	_press(&"feature")
+	await _frames(3)
+	var right: Rect2 = PauseMenu.panels.right.get_global_rect()
+	var lines: PackedStringArray = []
+	for line: Node in page.active.get_children():
+		if line is Label:
+			lines.append((line as Label).text)
+	_expect(PauseMenu.panels.right.visible and page.list.is_visible_in_tree()
+			and right.encloses(page.list.get_global_rect())
+			and chart.get_global_rect().end.x <= right.position.x and _tree_fits(chart)
+			and skill != null and lines.has(skill.display_name) and lines.has(skill.blurb)
+			and " ".join(lines).contains("+"),
+			"its key puts the list of what is held on the right panel, the Attributes and "
+			+ "each skill with what it does, the tree whole in the room left: %s" % [lines])
+	_press(&"feature")
+	await _frames(2)
+	_expect(not PauseMenu.panels.right.visible and not page.list.is_visible_in_tree()
+			and chart.get_global_rect().end.x > right.position.x,
+			"and the same key leaves the list out again, the tree taking its room")
+	run.rebirth()
+	for key: StringName in nodes:
+		chief.take_node(key)
+	run.match_levels()
+	run.inventory.currency = purse
+	PauseMenu.back()
+	await _frames(2)
+	pass
+
+# Whether every node of the tree, and every name round it, stands inside the chart.
+func _tree_fits(chart: SkillChart) -> bool:
+	var room: Rect2 = Rect2(Vector2.ZERO, chart.size).grow(1.0)
+	for key: StringName in SkillTree.tree().nodes:
+		if not room.has_point(chart.point_of(key)):
+			return false
+	for child: Node in chart.get_children():
+		if child is Label and (child as Label).visible \
+				and not room.encloses((child as Label).get_rect()):
+			return false
+	return true
+
+# The nodes to buy, in order, from what a Character holds to the nearest skill of the tree.
+func _way_to_skill(one: Character) -> Array[StringName]:
+	var tree: SkillTree = SkillTree.tree()
+	var came: Dictionary[StringName, StringName] = {}
+	var edge: Array[StringName] = []
+	for held: SkillNode in SkillTree.held_by(one):
+		came[held.key] = &""
+		edge.append(held.key)
+	while not edge.is_empty():
+		var key: StringName = edge.pop_front()
+		if tree.nodes[key].kind == SkillNode.Kind.SKILL and not came[key].is_empty():
+			var way: Array[StringName] = []
+			while not came[key].is_empty():
+				way.push_front(key)
+				key = came[key]
+			return way
+		for next: StringName in tree.nodes[key].links:
+			if not came.has(next):
+				came[next] = key
+				edge.append(next)
+	return []
 
 # A mouse button event at a point of a control.
 func _button(index: MouseButton, down: bool, at: Vector2) -> InputEventMouseButton:
@@ -1416,7 +1555,7 @@ func _check_panels() -> void:
 	var room: Rect2 = Rect2(Layout.MARGIN, Layout.MARGIN, screen.size.x - Layout.MARGIN * 2.0,
 			screen.size.y - Layout.MARGIN - Layout.FOOT)
 	var views: Dictionary[StringName, int] = {&"": 1, &"party": 2, &"stores": 3, &"journal": 2,
-			&"grimoire": 3, &"map": 1, &"web": 1, &"system": 2}
+			&"grimoire": 3, &"map": 1, &"skills": 1, &"system": 2}
 	for key: StringName in views:
 		if key.is_empty():
 			PauseMenu.close()

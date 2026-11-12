@@ -14,7 +14,7 @@ const ENERGY_BASE: int = 1
 
 # A Character's Life and Energy whole, from their attributes and level: Life is 30 and Strength
 # for every level, Energy a charge and one more for every point of Dexterity; then whatever
-# what they carry adds to each (a node of the web, a ring), Life by a share of itself as well.
+# what they carry adds to each (a node of the tree, a ring), Life by a share of itself as well.
 # The numbers are placeholders for Roberto to rewrite.
 static func derive(character: Character) -> Vitals:
 	var made: Vitals = Vitals.new()

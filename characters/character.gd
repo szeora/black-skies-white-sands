@@ -1,7 +1,7 @@
 class_name Character
 extends Resource
 
-# A full sheet: who they are, their race (which sets where they start on the web of
+# A full sheet: who they are, their race (which sets where they start on the tree of
 # skills), their starting attributes, the nodes they take on the tree (`taken`, the tree's
 # node keys, SkillTree), how much of their Life the last fights took, and, for the
 # leader alone, the rings worn and the weapon held. What they carry all the while is their
@@ -178,7 +178,7 @@ func principium() -> Principium:
 
 # -------------------------------------------------------------------------------------------------
 
-# The four scores as they end up: their starting ones, and what the nodes taken on the web and
+# The four scores as they end up: their starting ones, and what the nodes taken on the tree and
 # the rings worn add.
 func attributes() -> Attributes:
 	var score: Attributes = base.plus(null) if base != null \
@@ -299,7 +299,7 @@ func ring_room() -> int:
 
 # -------------------------------------------------------------------------------------------------
 
-# Takes a node of the web, when it may be taken (SkillTree.may_take()), and with it a level;
+# Takes a node of the tree, when it may be taken (SkillTree.may_take()), and with it a level;
 # says whether it was. What it costs is paid by the run (`SaveData.buy_node()`).
 func take_node(key: StringName) -> bool:
 	if not SkillTree.may_take(self, key):
@@ -308,7 +308,7 @@ func take_node(key: StringName) -> bool:
 	level = SkillTree.spent_by(self)
 	return true
 
-# The Tonic of Rebirth: every node of the web given back, and every level with them; the
+# The Tonic of Rebirth: every node of the tree given back, and every level with them; the
 # start, which is their race's, stays. The Life they have left is kept within its new whole.
 func reborn() -> void:
 	taken.clear()

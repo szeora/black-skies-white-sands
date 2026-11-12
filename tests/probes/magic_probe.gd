@@ -66,7 +66,7 @@ func _check_recipes() -> void:
 		ring.append(home.place)
 	_expect(listed == ORDER and ring == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
 			"the ten principia are listed Creation to Convergence in the order given, the "
-			+ "web's ring left as it was: %s" % [listed])
+			+ "tree's ring left as it was: %s" % [listed])
 	var spell: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"creation"])
 	var taken: Array[bool] = [spell.take(&"revocation"), spell.take(&"creation"),
 			spell.take(&"regression"), spell.take(&"calamity"), spell.take(&"change")]

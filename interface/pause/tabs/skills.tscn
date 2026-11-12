@@ -1,19 +1,30 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://interface/pause/tabs/web.gd" id="1_tab"]
-[ext_resource type="Script" path="res://interface/widgets/web_chart.gd" id="2_chart"]
+[ext_resource type="Script" path="res://interface/pause/tabs/skills.gd" id="1_tab"]
+[ext_resource type="Script" path="res://interface/widgets/skill_chart.gd" id="2_chart"]
 
-[node name="Web" type="Control" node_paths=PackedStringArray("left_part", "wide_part")]
+[node name="Skills" type="Control" node_paths=PackedStringArray("left_part", "right_part")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_tab")
-key = &"web"
-title = "Principia"
+key = &"skills"
+title = "Skills"
+view = 2
+right_optional = true
 veiled = true
 left_part = NodePath("Side")
-wide_part = NodePath("Chart")
+right_part = NodePath("List")
+
+[node name="Chart" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+focus_mode = 2
+script = ExtResource("2_chart")
 
 [node name="Side" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -113,19 +124,21 @@ autowrap_mode = 3
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Keys" type="HBoxContainer" parent="Side"]
+[node name="Keys" type="VBoxContainer" parent="Side"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 6
 
-[node name="Chart" type="Control" parent="."]
+[node name="List" type="ScrollContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 736.0
-offset_top = 76.0
-offset_right = -80.0
-offset_bottom = -132.0
-focus_mode = 2
-script = ExtResource("2_chart")
+horizontal_scroll_mode = 0
+
+[node name="Active" type="VBoxContainer" parent="List"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6

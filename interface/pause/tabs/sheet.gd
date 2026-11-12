@@ -11,7 +11,7 @@ extends MenuTab
 # (MenuTab.panel_wanted), the profile and its model stepping away: every skill they have, then
 # their race's card (FlipCard), turning over to what it gives while the focus or the pointer
 # is on it, their story, their outfit and rings,
-# and, for the leader, the way into the web of principia, where levels are bought with Sora
+# and, for the leader, the way into the tree of skills, where levels are bought with Sora
 # (`page_wanted`); these then take the keys; back, or the card key again, returns to the profile.
 
 # =================================================================================================
@@ -19,7 +19,7 @@ extends MenuTab
 # =================================================================================================
 
 const EMPTY: String = "(empty)"
-const WEB_PAGE: StringName = &"web"
+const SKILLS_PAGE: StringName = &"skills"
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
 const CELL_SIZE: Vector2 = Vector2(120.0, 96.0)
 const RACES_A_ROW: int = 2
@@ -292,12 +292,12 @@ func _build_cards() -> void:
 		cards.add_child(_race_card(_shown.race))
 	pass
 
-# A race's card: who its people are, and where on the web they start.
+# A race's card: who its people are, and where on the tree they start.
 func _race_card(race: Race) -> FlipCard:
 	var home: Principium = race.principium
-	var start: String = tr("Starts on the web at %s, the law of %s.") % [
+	var start: String = tr("Starts on the tree at %s, the law of %s.") % [
 			tr(home.display_name), home.olrun] if home != null \
-			else tr("Starts on the web at the Dream, its centre.")
+			else tr("Starts on the tree at the Dream, its centre.")
 	return _card(tr("Race Card"), tr(race.display_name), race.card_art, RACE_TINT,
 			"%s\n\n%s" % [tr(race.blurb), start])
 
@@ -328,8 +328,8 @@ func _build_abilities() -> void:
 		abilities.add_child(text)
 	pass
 
-# Builds the levels section, which is the leader's alone: what their next node of the web
-# costs in Sora, and the way into the web, where levels are bought (Roberto, November 2026).
+# Builds the levels section, which is the leader's alone: what their next node of the tree
+# costs in Sora, and the way into the tree, where levels are bought (Roberto, November 2026).
 # A companion has no tree, and stands at the leader's level.
 func _build_levels() -> void:
 	Widgets.clear(levels)
@@ -340,13 +340,13 @@ func _build_levels() -> void:
 			% _save_data.node_cost(), &"Detail")
 	cost.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	levels.add_child(cost)
-	var web: Button = Button.new()
-	web.custom_minimum_size = PICK_SIZE
-	web.focus_mode = Control.FOCUS_ALL
-	web.text = tr("Web of Principia")
-	web.pressed.connect(func() -> void: page_wanted.emit(WEB_PAGE))
-	AudioManager.give_sound(web, &"open")
-	levels.add_child(web)
+	var tree: Button = Button.new()
+	tree.custom_minimum_size = PICK_SIZE
+	tree.focus_mode = Control.FOCUS_ALL
+	tree.text = tr("Skills")
+	tree.pressed.connect(func() -> void: page_wanted.emit(SKILLS_PAGE))
+	AudioManager.give_sound(tree, &"open")
+	levels.add_child(tree)
 	pass
 
 # One row of what a Character carries: its name and what it is.

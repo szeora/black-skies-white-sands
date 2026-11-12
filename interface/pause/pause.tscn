@@ -12,7 +12,7 @@
 [ext_resource type="Script" path="res://interface/hover_focus.gd" id="11_hover"]
 [ext_resource type="Script" path="res://interface/widgets/sky_chart.gd" id="12_chart"]
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="13_line"]
-[ext_resource type="PackedScene" path="res://interface/pause/tabs/web.tscn" id="14_web"]
+[ext_resource type="PackedScene" path="res://interface/pause/tabs/skills.tscn" id="14_web"]
 [ext_resource type="PackedScene" path="res://interface/pause/tabs/grimoire.tscn" id="15_grimoire"]
 [ext_resource type="PackedScene" path="res://interface/widgets/panel_layout.tscn" id="16_panels"]
 
@@ -205,7 +205,7 @@ visible = false
 [node name="Grimoire" parent="Root/Page/Pages" instance=ExtResource("15_grimoire")]
 visible = false
 
-[node name="Web" parent="Root/Page/Pages" instance=ExtResource("14_web")]
+[node name="Skills" parent="Root/Page/Pages" instance=ExtResource("14_web")]
 visible = false
 
 [node name="System" parent="Root/Page/Pages" instance=ExtResource("5_system")]

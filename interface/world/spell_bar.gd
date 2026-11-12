@@ -8,7 +8,7 @@ extends Control
 # While its cooldown runs the bands are faint, the part of the slot still to wait is covered
 # from the top, and the seconds left stand on it; an empty slot is its well alone. It draws
 # itself, flat, and reads its inks from the theme (`SkinMaker._drawings()`); the Principia's
-# colours are the web's own.
+# colours are the tree's own.
 
 # =================================================================================================
 # ELEMENTS

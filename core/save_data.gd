@@ -330,11 +330,11 @@ func earn_bounty(sora: int) -> void:
 	bag_changed.emit()
 	pass
 
-# What the leader's next node of the web costs, in Sora.
+# What the leader's next node of the tree costs, in Sora.
 func node_cost() -> int:
 	return SkillTree.cost_of(leader().level) if leader() != null else 0
 
-# Buys the leader a node of the web with Sora (Roberto, November 2026: levels are bought on
+# Buys the leader a node of the tree with Sora (Roberto, November 2026: levels are bought on
 # the tree, and the tree is the leader's alone): refused when the node may not be taken or
 # the purse is short. Everyone else keeps the leader's level.
 func buy_node(key: StringName) -> bool:

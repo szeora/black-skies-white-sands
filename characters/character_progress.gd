@@ -2,7 +2,7 @@ class_name CharacterProgress
 extends RefCounted
 
 # What a run changes on a Character, which is all a save keeps of one: whether they march, their
-# level and the nodes of the web they took with it (by their keys, SkillTree), how much of their
+# level and the nodes of the tree they took with it (by their keys, SkillTree), how much of their
 # Life the last fights took and the rings they wear. Everything else (who they
 # are) comes back from their authored template (Character.template()) when the save
 # is loaded, so an edit to a template reaches every journey. The Dreamer keeps beside it what New
@@ -45,7 +45,7 @@ static func pack(one: Character) -> Dictionary:
 	return packed
 
 # A Character rebuilt from a save's progress: from their template, or, for the Dreamer, from the
-# Dreamer's template and what New Game chose; null when their template is gone. Nodes of the web
+# Dreamer's template and what New Game chose; null when their template is gone. Nodes of the tree
 # it no longer has are dropped, and so their points come back.
 static func unpack(raw: Dictionary) -> Character:
 	var id: StringName = StringName(str(raw.get("id", "")))
@@ -103,7 +103,7 @@ static func carried_forward(raw: Dictionary) -> Dictionary:
 
 # A Character's progress as a save of version 11 kept it, with a class, archetypes and a level
 # from 1, carried on: the class, the archetypes and the points they bought are gone, the level
-# is one lower (levels begin at 0 now), nothing is taken on the web, and the Life still down
+# is one lower (levels begin at 0 now), nothing is taken on the tree, and the Life still down
 # is kept as Life lost.
 static func carried_to_identities(raw: Dictionary) -> Dictionary:
 	var carried: Dictionary = raw.duplicate(true)

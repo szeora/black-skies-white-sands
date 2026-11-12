@@ -26,7 +26,7 @@ extends Node
 
 const VIEWS: Array[String] = ["hud", "talk", "reply", "ride", "muster", "forge", "berth", "lift",
 		"healer", "smith", "merchant", "overlay", "confirm", "party", "named", "member", "deck",
-		"inventory", "ring", "journal", "grimoire", "map", "web", "growing", "system"]
+		"inventory", "ring", "journal", "grimoire", "map", "skills", "growing", "listed", "system"]
 const MAP_SPOT: Vector2 = Vector2(160.0, -120.0)
 const MAP_FACING: float = PI * 0.75
 const KEEPERS: Dictionary[String, Npc.Role] = {"healer": Npc.Role.HEALER,
@@ -156,13 +156,23 @@ func _shoot_pages() -> void:
 	await _shot("map")
 	run.world_position = stood
 	run.world_heading = faced
-	if _wanted.has("web") or _wanted.has("growing"):
-		PauseMenu.open_page(&"web")
-		await _shot("web")
-		var web: WebTab = PauseMenu.current() as WebTab
-		if web != null and _wanted.has("growing"):
-			web.chart.focus_on(&"creation/inner_2")
+	if _wanted.has("skills") or _wanted.has("growing") or _wanted.has("listed"):
+		PauseMenu.open_page(&"skills")
+		await _shot("skills")
+		var skills: SkillsTab = PauseMenu.current() as SkillsTab
+		if skills != null and _wanted.has("growing"):
+			skills.chart.focus_on(&"creation/n_centre")
+			skills.chart.zoom_on_focus(2.5)
 			await _shot("growing")
+			skills.chart.show_whole()
+		if skills != null and _wanted.has("listed"):
+			PauseMenu._turn_panel()
+			await _shot("listed")
+			skills.chart.focus_on(&"creation/n_centre")
+			skills.chart.zoom_on_focus(2.5)
+			await _shot("listed_near")
+			skills.chart.show_whole()
+			PauseMenu._turn_panel()
 	PauseMenu.open_page(&"system")
 	await _shot("system")
 	PauseMenu.close()

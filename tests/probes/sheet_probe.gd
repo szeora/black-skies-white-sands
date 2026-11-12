@@ -2,7 +2,7 @@ extends Node
 
 # The Sheet (SOURCE.md, Characters): every authored file loads, the twenty companions derive
 # their fundamentals by the rules, a Dreamer made on the new-game page is whole, the save
-# round-trips what a run changes (levels, nodes of the web, Life lost, rings), a save of
+# round-trips what a run changes (levels, nodes of the tree, Life lost, rings), a save of
 # another version is refused, a torn save file is read from its backup, journeys list their saves
 # newest first and keep only the last few quick ones, an ended journey loads no more, and the
 # enums a save stores keep their numbers.
@@ -98,7 +98,7 @@ func _check_origin() -> void:
 	_expect(made.vitals().life == life + 16, "a tier-2 Ring of Vigor adds 16 Life")
 	pass
 
-# That a journey round-trips what a run changes: levels, nodes of the web, Life lost,
+# That a journey round-trips what a run changes: levels, nodes of the tree, Life lost,
 # rings and their tiers, the Dreamer's spread, the Tonic of Rebirth.
 func _check_save() -> void:
 	GameState.start_run(GameState.new_run())
@@ -144,7 +144,7 @@ func _check_save() -> void:
 			and back.leader().rings.size() == band_before + 1
 			and back.leader().rings.back().tier == 3 and back.leader().weapon != null
 			and back.leader().weapon.article is Weapon,
-			"a node of the web bought, the level it is (everyone's), a ring's tier and the "
+			"a node of the tree bought, the level it is (everyone's), a ring's tier and the "
 			+ "leader's weapon come back")
 	_expect(back.member(&"mitros").taken.is_empty(),
 			"and nodes given back stay given back")

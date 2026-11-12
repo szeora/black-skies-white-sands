@@ -74,6 +74,7 @@ var _return_dock: MenuTab = null
 var _last_key: StringName = &""
 var _toast_left: float = 0.0
 var _centre_out: bool = false
+var _right_out: bool = true
 
 # =================================================================================================
 # METHODS
@@ -122,7 +123,7 @@ func open_page(key: StringName) -> void:
 	pass
 
 # Steps back one layer: from a panel to its page, from a page to the overlay, or to the docked
-# page and panel it was opened from (the web of principia from the Party page).
+# page and panel it was opened from (the tree of skills from the Party page).
 func back() -> void:
 	if layer_shown == Layer.PANEL:
 		_close_panel()
@@ -249,9 +250,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not active or settings_window.visible:
 		return
 	if event.is_action_pressed(&"feature") and current() != null \
-			and current().centre_optional:
+			and (current().centre_optional or current().right_optional):
 		get_viewport().set_input_as_handled()
-		_turn_centre()
+		_turn_panel()
 		return
 	if not event.is_action_pressed(&"cancel"):
 		return
@@ -336,7 +337,7 @@ func _span_dock_rule() -> void:
 		dock_rule.size.x = _current.column_wide()
 	pass
 
-# A page asking for another to open in its place: the web of principia, from the Party page;
+# A page asking for another to open in its place: the tree of skills, from the Party page;
 # back then returns to it.
 func _on_page_wanted(key: StringName, from: MenuTab) -> void:
 	var wanted: MenuTab = _find(key)
@@ -390,6 +391,9 @@ func _name_keys(row: HBoxContainer, action: StringName, does: String) -> void:
 	if _current != null and _current.centre_optional:
 		pairs.append(PackedStringArray(["feature", tr("shows the centre") if _centre_out
 				else tr("hides the centre")]))
+	elif _current != null and _current.right_optional:
+		pairs.append(PackedStringArray(["feature", tr("shows the list") if _right_out
+				else tr("hides the list")]))
 	pairs.append(PackedStringArray(["pause", tr("closes")]))
 	Widgets.prompt_row(row, pairs, true)
 	pass
@@ -400,15 +404,23 @@ func _name_keys(row: HBoxContainer, action: StringName, does: String) -> void:
 func _show_panels(tab: MenuTab) -> void:
 	var wanted: PanelLayout.View = tab.view if tab != null else PanelLayout.View.LEFT
 	var out: bool = tab != null and tab.centre_optional and _centre_out
-	panels.show_view(PanelLayout.View.SIDES if out else wanted)
+	var bare: bool = tab != null and tab.right_optional and _right_out
+	panels.show_view(PanelLayout.View.LEFT if bare else (PanelLayout.View.SIDES if out
+			else wanted))
 	veil.visible = tab != null and tab.veiled
 	if tab != null and tab.centre_optional:
 		tab.leave_centre_out(out)
+	if tab != null and tab.right_optional:
+		tab.leave_right_out(bare)
 	pass
 
-# Leaves the centre of the page that is up out, or puts it back, and names the key anew.
-func _turn_centre() -> void:
-	_centre_out = not _centre_out
+# Leaves the panel the page that is up can do without out (its centre, or its right one), or
+# puts it back, and names the key anew.
+func _turn_panel() -> void:
+	if _current != null and _current.right_optional:
+		_right_out = not _right_out
+	else:
+		_centre_out = not _centre_out
 	_show_panels(_current)
 	_name_keys(overlay_hint if docking() else page_hint, &"cancel", tr("goes back"))
 	AudioManager.play_press(AudioManager.PAGE_SOUND)
