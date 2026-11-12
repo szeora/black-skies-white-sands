@@ -45,6 +45,11 @@ const WALL_LIFT: float = 0.9
 const WALL_BODY: float = 0.4
 const WALL_STEEP: float = 0.3
 const WALL_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.BARRIERS | PhysicsLayers.GROUND
+const LEDGE_REACH: float = 0.6
+const LEDGE_LEAST: float = 0.3
+const LEDGE_MOST: float = 1.25
+const LEDGE_IN: float = 0.45
+const LEDGE_FLAT: float = 0.7
 const CLIMB_FROM: float = 0.2
 const CLIMB_SLOW: float = 0.6
 const DESCENT_SLOW: float = 0.8
@@ -92,6 +97,7 @@ var run_left: float = 0.0
 var combo_step: int = 0
 var pace_share: float = 1.0
 var slide_spent: bool = false
+var slide_window: float = 0.0
 var quarry: Node3D = null
 
 @onready var machine: StateMachine = %Machine
@@ -203,6 +209,7 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 		slide_spent = false
 	run_left = maxf(run_left - delta, 0.0)
 	_safe_left = maxf(_safe_left - delta, 0.0)
+	slide_window = maxf(slide_window - delta, 0.0)
 	_chain_left = maxf(_chain_left - delta, 0.0)
 	if _chain_left <= 0.0:
 		combo_step = 0
@@ -453,6 +460,35 @@ func start_hiss() -> void:
 		_hiss = _sound_player("Hiss")
 	_hiss.stream = hiss
 	_hiss.play()
+	pass
+
+# The top of a ledge just ahead of the walker that it could climb onto, or nothing (a point
+# that is not finite): a wall within `LEDGE_REACH` the way it faces, whose top lies between
+# `LEDGE_LEAST` and `LEDGE_MOST` over its feet, flat enough to stand on, with room for its body.
+func ledge_ahead() -> Vector3:
+	var world: World3D = get_world_3d()
+	var chest: Vector3 = global_position + Vector3.UP * WALL_LIFT
+	var wall: PhysicsIntersectRayResult3D = SpaceQuery.ray(world, chest,
+			chest + heading * (WALL_BODY + LEDGE_REACH), WALL_MASK, get_rid())
+	if wall == null or absf(wall.get_normal().y) > WALL_STEEP:
+		return Vector3.INF
+	var past: Vector3 = wall.get_position() - Walker.flat(wall.get_normal()).normalized() \
+			* LEDGE_IN
+	var over: Vector3 = Vector3(past.x, global_position.y + LEDGE_MOST, past.z)
+	var top: PhysicsIntersectRayResult3D = SpaceQuery.ray(world, over,
+			over + Vector3.DOWN * (LEDGE_MOST - LEDGE_LEAST), WALL_MASK, get_rid())
+	if top == null or top.get_normal().y < LEDGE_FLAT:
+		return Vector3.INF
+	var spot: Vector3 = top.get_position()
+	var feet: CollisionShape3D = get_node(^"Feet") as CollisionShape3D
+	if SpaceQuery.overlaps(world, feet.shape, Transform3D(Basis.IDENTITY, spot + feet.position
+			+ Vector3.UP * 0.1), PhysicsLayers.WORLD | PhysicsLayers.BARRIERS, get_rid()):
+		return Vector3.INF
+	return spot
+
+# Leaves a ring of light under the walker's feet, as it jumps again in the air.
+func show_ring() -> void:
+	JumpRing.leave(get_parent(), global_position)
 	pass
 
 # Has the body play a move's own one-off clip as the move begins; none plays nothing.

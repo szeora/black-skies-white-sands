@@ -25,7 +25,8 @@
 [ext_resource type="Resource" path="res://world/damage/library/combo_3.tres" id="23_combo"]
 [ext_resource type="Script" path="res://world/motion/actions/ready.gd" id="24_ready"]
 [ext_resource type="Script" path="res://world/damage/attack_move.gd" id="25_move"]
-[ext_resource type="Script" path="res://world/motion/wind_streaks.gd" id="26_wind"]
+[ext_resource type="Script" path="res://world/motion/motion_trail.gd" id="26_wind"]
+[ext_resource type="Script" path="res://world/motion/states/mantle.gd" id="31_mantle"]
 [ext_resource type="Script" path="res://world/motion/states/crouch.gd" id="27_crouch"]
 [ext_resource type="Script" path="res://world/motion/states/down.gd" id="28_down"]
 [ext_resource type="Script" path="res://world/motion/actions/stagger.gd" id="29_stagger"]
@@ -68,6 +69,7 @@ opener = ExtResource("20_air")
 script = ExtResource("7_jump")
 cost = 1.0
 clip = &"air_jump"
+cut = 1.0
 aloft = true
 opener = ExtResource("20_air")
 
@@ -79,6 +81,11 @@ opener = ExtResource("20_air")
 
 [node name="Fall" type="Node" parent="Machine"]
 script = ExtResource("8_fall")
+opener = ExtResource("20_air")
+
+[node name="Mantle" type="Node" parent="Machine"]
+script = ExtResource("31_mantle")
+clip = &"mantle"
 opener = ExtResource("20_air")
 
 [node name="WallKick" type="Node" parent="Machine"]
@@ -141,7 +148,7 @@ script = ExtResource("14_stamina")
 unique_name_in_owner = true
 script = ExtResource("16_hit")
 
-[node name="Wind" type="CPUParticles3D" parent="."]
+[node name="Trail" type="MeshInstance3D" parent="."]
 script = ExtResource("26_wind")
 
 [node name="Hurt" type="Area3D" parent="."]

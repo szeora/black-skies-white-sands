@@ -43,13 +43,15 @@ func aerial() -> bool:
 # =================================================================================================
 
 # Springs up, higher on a mount, letting go of the floor it was held to; one in the air is the
-# one the walker has before it lands.
+# one the walker has before it lands, starts its rise afresh however fast the walker was
+# falling, and leaves a ring where the air was pushed off.
 func enter() -> void:
 	_cut_short = false
 	walker.take_off()
 	walker.velocity.y = rise * (mount_scale if walker.riding() else 1.0)
 	if aloft:
 		walker.air_jumped = true
+		walker.show_ring()
 	if clip.is_empty():
 		walker.show_leap()
 	else:

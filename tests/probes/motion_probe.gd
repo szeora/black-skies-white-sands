@@ -13,6 +13,7 @@ const BY_WALL: Vector3 = Vector3(0.0, 0.1, -18.7)
 const ON_RAMP: Vector3 = Vector3(40.0, 9.2, -13.9)
 const ON_STAIR: Vector3 = Vector3(-40.0, 9.2, -13.9)
 const ON_LEDGE: Vector3 = Vector3(80.0, 4.1, -2.0)
+const BY_LEDGE: Vector3 = Vector3(80.0, 0.1, 19.25)
 const TARGET: Vector3 = Vector3(-80.0, 0.9, 0.0)
 const IN_REACH: Vector3 = Vector3(-80.0, 0.1, 1.5)
 const OUT_OF_REACH: Vector3 = Vector3(-80.0, 0.1, 8.0)
@@ -57,6 +58,7 @@ func _ready() -> void:
 	await _check_commitment()
 	await _check_openers()
 	await _check_landings()
+	await _check_mantle()
 	await _check_hurt()
 	await _check_dodge()
 	print("MOTION done fails=%d" % _fails)
@@ -296,6 +298,55 @@ func _check_landings() -> void:
 				% [moves])
 	pass
 
+# A second jump in the air rises as high as the first, however it was pressed and however fast
+# the walker was falling, and leaves a ring; and with jump held at a ledge it can reach, a
+# walker in the air climbs onto it for nothing, and comes out of the climb in a slide with
+# crouch held.
+func _check_mantle() -> void:
+	await _place(HOME)
+	_hero.stamina.fill()
+	await _tap(MotionInput.JUMP)
+	await _frames(16)
+	var from: float = _hero.global_position.y
+	var falling: float = _hero.velocity.y
+	await _tap(MotionInput.JUMP)
+	var rings: int = get_tree().get_nodes_in_group(JumpRing.GROUP).size()
+	var peak: float = from
+	for tick: int in range(40):
+		await _frames(1)
+		peak = maxf(peak, _hero.global_position.y)
+	await _land()
+	await _frames(40)
+	print("second jump: pressed falling at %.1f m/s, rose %.2f m more, %d ring" % [falling,
+			peak - from, rings])
+	_expect(falling < 0.0 and peak - from > 1.5 and rings >= 1
+			and get_tree().get_nodes_in_group(JumpRing.GROUP).is_empty(),
+			"a tapped second jump rises as high as the first (%.2f m) and leaves a ring that "
+			% (peak - from) + "fades")
+	for held_crouch: bool in [false, true]:
+		await _place(BY_LEDGE)
+		_hero.stamina.fill()
+		_hold(Vector2.UP)
+		Input.action_press(MotionInput.JUMP)
+		if held_crouch:
+			Input.action_press(MotionInput.CROUCH)
+		var climbed: bool = false
+		var slid: bool = false
+		for tick: int in range(90):
+			await _frames(1)
+			climbed = climbed or _state() == &"Mantle"
+			slid = slid or (climbed and _hero.sliding)
+		Input.action_release(MotionInput.JUMP)
+		Input.action_release(MotionInput.CROUCH)
+		_hold(Vector2.ZERO)
+		await _frames(30)
+		print("mantle: climbed %s to %.2f m, slid %s" % [climbed, _hero.global_position.y, slid])
+		_expect(climbed and _hero.global_position.y > 1.9 and _hero.is_on_floor()
+				and _charges(3.0) and slid == held_crouch,
+				"with jump held at a ledge the walker climbs onto it for nothing%s"
+				% (", and slides on along its top with crouch held" if held_crouch else ""))
+	pass
+
 # A blow that finds a walker's hurt box takes its damage from the Character's Life, sets the
 # walker reeling away from it and cuts its swing short; for a moment after, and in the first
 # moment of a dash, no blow lands; out of Life it falls, takes no press and no blow, and gets
@@ -505,19 +556,19 @@ func _check_run() -> void:
 	_hold(Vector2.UP)
 	await _frames(40)
 	var walking: float = Walker.flat(_hero.velocity).length()
-	var wind: CPUParticles3D = _hero.get_node("Wind") as CPUParticles3D
-	var calm: bool = not wind.emitting
+	var trail: MotionTrail = _hero.get_node("Trail") as MotionTrail
+	var calm: bool = not trail.blowing()
 	await _tap(MotionInput.DASH)
 	await _frames(4)
-	var blowing: bool = wind.emitting
+	var blowing: bool = trail.blowing()
 	await _frames(36)
 	var running: float = Walker.flat(_hero.velocity).length()
 	var shown: StringName = _state()
 	await _frames(90)
 	var after: float = Walker.flat(_hero.velocity).length()
 	_hold(Vector2.ZERO)
-	_expect(calm and blowing and not wind.emitting,
-			"the wind streaks past a walker in its dash, and not at a walk")
+	_expect(calm and blowing and not trail.blowing(),
+			"a walker leaves its trail of light in a dash, and not at a walk")
 	print("run: %.1f m/s walking, %.1f after a dash (%s), %.1f later" % [walking, running, shown,
 			after])
 	_expect(shown == &"Run" and running > walking * 1.4,
@@ -528,7 +579,7 @@ func _check_run() -> void:
 	pass
 
 # Crouch is one key: on the level it crouches for as long as it is held, standing or creeping
-# at half its pace, at a walk or a run alike, and out of a dash too; down a ramp or a stair,
+# at half its pace; in a dash or the moment after it, it slides; down a ramp or a stair,
 # from a walk, it slides for nothing and gathers speed, and a jump out of the slide keeps its
 # speed.
 func _check_slides() -> void:
@@ -552,13 +603,25 @@ func _check_slides() -> void:
 	await _tap(MotionInput.DASH)
 	await _frames(4)
 	Input.action_press(MotionInput.CROUCH)
-	await _frames(30)
-	var after_dash: bool = _state() == &"Crouch" and not _hero.sliding
+	await _frames(6)
+	var in_dash: bool = _hero.sliding
+	Input.action_release(MotionInput.CROUCH)
+	await _frames(90)
+	await _tap(MotionInput.DASH)
+	await _frames(18)
+	var dash_over: bool = not _hero.dashing()
+	await _tap(MotionInput.CROUCH)
+	Input.action_press(MotionInput.CROUCH)
+	await _frames(4)
+	var after_dash: bool = _hero.sliding
 	Input.action_release(MotionInput.CROUCH)
 	_hold(Vector2.ZERO)
-	await _frames(20)
-	_expect(after_dash and _charges(2.0),
-			"on the level a dash does not turn into a slide: crouch held through it crouches")
+	await _frames(40)
+	print("dash and slide: in the dash %s, the dash over %s, after it %s" % [in_dash, dash_over,
+			after_dash])
+	_expect(in_dash and dash_over and after_dash,
+			"crouch in a dash, or in the moment after it, slides on the level too, as in "
+			+ "Deadlock")
 	for where: Vector3 in [ON_RAMP, ON_STAIR]:
 		await _place(where)
 		_hold(Vector2.DOWN)
@@ -724,6 +787,7 @@ func _build_yard() -> void:
 	_block(Vector3(-40.0, 3.0, 0.0), Vector3(12.0, 1.0, 40.0), SLOPE, PhysicsLayers.WORLD) \
 			.add_to_group(TowerBuilding.STONE)
 	_block(Vector3(80.0, 2.0, 0.0), Vector3(8.0, 4.0, 8.0), 0.0, PhysicsLayers.WORLD)
+	_block(Vector3(80.0, 1.0, 14.0), Vector3(8.0, 2.0, 8.0), 0.0, PhysicsLayers.WORLD)
 	var dummy: HurtBox = HurtBox.new()
 	var hull: CollisionShape3D = CollisionShape3D.new()
 	var form: CapsuleShape3D = CapsuleShape3D.new()

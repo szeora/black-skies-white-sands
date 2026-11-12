@@ -1755,13 +1755,25 @@ World (Node3D)
   slide the legs then take ends the swing (`MotionState.bursts()`). The attack costs no stamina.
   A new way of moving brings its swing with no edit to the Attack action, which is where this
   departs from the reference's if-chain on the previous state.
-- **Speed is shown** (Roberto, November 2026: wind in the dashes). Every walker carries
-  `WindStreaks` (`world/motion/wind_streaks.gd`, CPU particles reading its velocity): above
-  11 m/s on the level (a dash, a slide, a jump out of either) or falling fast, thin streaks are
-  left in the air just ahead of it, lying along its way, for it to rush through, in the ink of
-  a line over the world (`wind_streak.gdshader`: white over the dark, dark over the light). And
-  the world camera **opens its lens** up to 8° as its subject passes a run's pace
-  (`WorldCamera._widen_lens()`), easing back as they slow; not with `Settings.reduce_motion`.
+- **Speed is shown** (Roberto, November 2026; the first try, dark streaks scattered ahead of
+  the walker, he found ugly). Every walker carries a `MotionTrail`
+  (`world/motion/motion_trail.gd`, after Deadlock's dashes, which leave a bright streak behind
+  the hero): above 11 m/s on the level (a dash, a slide, a jump out of either) or falling fast
+  it lays a handful of thin streaks of light along the way it came over the last 0.3 s, at
+  different heights and a little to either side of the body, thinning to nothing at their
+  tails, and adding their light to the picture so they read over sand and sky. **A second
+  jump leaves a ring** under the feet (`JumpRing`, `Walker.show_ring()`), a hoop that opens
+  out and fades. And the world camera **opens its lens** up to 8° as its subject passes a
+  run's pace (`WorldCamera._widen_lens()`), easing back as they slow; not with
+  `Settings.reduce_motion`.
+- **A walker climbs a ledge it can reach** (`Mantle`, `MotionMantle`, after Deadlock's): in the
+  air with jump held and a ledge just ahead (`Walker.ledge_ahead()`: a wall within 0.6 m the
+  way it faces whose top lies 0.3 to 1.25 m over its feet, flat, with room for its body), it
+  is carried up the face and in over the top in 0.3 s, free; a jump takes it to ledges about
+  2.9 m up. **A slide may be begun on any ground in a dash, out of a climb with crouch held,
+  and for 0.4 s after either** (`Walker.slide_window`), as Deadlock's dash-slide and mantle
+  glide. **The second jump rises as high as the first** however it was pressed and however
+  fast the walker fell (`AirJump` is not cut short on release, and sets its rise afresh).
 - **The party can be hurt, and falls** (November 2026). Every walker carries a `HurtBox` on the
   PartyHurt layer. `Walker.take_blow()` takes a blow's damage from **the Character's own Life**
   (`Walker.record`, `Character.life_lost`: the pool kept between fights, so the HUD's row and
@@ -3225,11 +3237,11 @@ the code and the data is the source language, and no translation ships yet. The 
 | `mount` | H | X (Square) | Summon or dismiss spectral horses for the entire overworld party |
 | `feature` | F | — in the overworld | Change the leader's shape when their Traits permit it (`PlayerBody.change_way()`) |
 | `jump` | Space | A (Cross) | Jump; the party jumps a beat after |
-| `jump` (again) | Space | A (Cross) | In the air: kicks off a wall beside the leader, free, or else jumps once more for a charge of stamina |
+| `jump` (again) | Space | A (Cross) | In the air: held at a ledge within reach it climbs onto it, free; pressed, it kicks off a wall beside the leader, free, or else jumps once more, as high as the first, for a charge of Energy |
 | `dash` | Shift | B (Circle) | A tap dashes for a charge of stamina (once in mid-air too); held, it runs half again as fast — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
 | `attack` | Left mouse | R1 | The Base Attack, made on the move: the combo's next swing, or a swing of its own out of a run, a dash, a slide and the air, each a step of the combo; pressed again in a swing's recovery it chains the next |
 | `lock` | Q, middle mouse | R3 | Locks on the foe nearest the middle of the screen, or lets it go; while locked, a flick of the mouse or the right stick moves the lock |
-| `crouch` | Ctrl | L3 | Held, crouches; on the move down a slope or a stair it slides instead, free, for as long as it is held and has speed |
+| `crouch` | Ctrl | L3 | Held, crouches; on the move down a slope or a stair, in a dash, out of a climb or just after either, it slides instead, free, for as long as it is held and has speed |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button outside a fight |
 | `cancel` | Right mouse, Backspace, Q | B (Circle) | Back out of a list or a panel outside a fight |
 | `slot_1` … `slot_4` | 1 2 3 4 | X Y B A (Square, Triangle, Circle, Cross) | Battle: take up the entry in that slot of the open page; the held action's own slot again commits it |
@@ -3788,7 +3800,7 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
              camera_framing.gd  framing.tres (every exploration camera's framing)
              world_camera.gd  walker.gd/.tscn
              motion/      motion_state.gd  action_state.gd  motion_input.gd  input_buffer.gd
-                          stamina.gd  states/  actions/
+                          stamina.gd  motion_trail.gd  jump_ring.gd  states/  actions/
              damage/      hit_box.gd  hurt_box.gd  attack_move.gd  hit_stop.gd  attack_tokens.gd
                           library/  <the swings>.tres
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd

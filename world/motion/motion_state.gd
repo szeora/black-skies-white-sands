@@ -40,6 +40,7 @@ var dash: MotionState = null
 var air_dash: MotionState = null
 var slide: MotionSlide = null
 var crouch: MotionState = null
+var mantle: MotionMantle = null
 var swim: MotionState = null
 var ride: MotionState = null
 
@@ -108,6 +109,7 @@ func init() -> void:
 	air_dash = machine.find(&"AirDash") as MotionState
 	slide = machine.find(&"Slide") as MotionSlide
 	crouch = machine.find(&"Crouch") as MotionState
+	mantle = machine.find(&"Mantle") as MotionMantle
 	swim = machine.find(&"Swim") as MotionState
 	ride = machine.find(&"Ride") as MotionState
 	pass
@@ -118,7 +120,8 @@ func init() -> void:
 
 # The presses a walker on its feet answers: a jump, free; a dash the way asked or faced, for
 # its charge; and on crouch, free, a slide where the ground falls away under it as it goes (a
-# slope or a stair, downwards; never again on a crouch still held from a slide that ended), or
+# slope or a stair, downwards) or in the moment after a dash or a climb over a ledge, on any
+# ground, as in Deadlock (never again on a crouch still held from a slide that ended), or
 # anywhere else a crouch, for as long as the key is held.
 func ground_table() -> State:
 	if not walker.is_on_floor():
@@ -130,18 +133,27 @@ func ground_table() -> State:
 		return dash
 	if input.held_crouch or input.buffer.has(MotionInput.CROUCH):
 		input.buffer.consume(MotionInput.CROUCH)
-		if slide != null and not walker.slide_spent and slide.can_begin():
+		if slide != null and not walker.slide_spent and (slide.can_begin()
+				or (walker.slide_window > 0.0
+				and Walker.flat(walker.velocity).length() >= slide.least)):
 			slide.begin_moving()
 			return slide
 		return crouch if input.held_crouch else null
 	return null
 
-# The presses a walker in the air answers, never on a mount: a jump kicks off a wall within
+# The presses a walker in the air answers, never on a mount: with jump held and a ledge just
+# ahead, no higher than it can reach, it climbs onto it, free; a jump kicks off a wall within
 # reach, free, or else jumps again in the air, once and for its charge; a dash bursts once, for
 # its charge. A press it cannot answer waits, and is a jump as it lands.
 func air_table() -> State:
 	if walker.riding():
 		return null
+	if mantle != null and input.held_jump:
+		var top: Vector3 = walker.ledge_ahead()
+		if top.is_finite():
+			input.buffer.consume(MotionInput.JUMP)
+			mantle.begin(top)
+			return mantle
 	if input.buffer.has(MotionInput.JUMP):
 		var wall: Vector3 = walker.wall_near(wall_kick.reach) if wall_kick != null \
 				else Vector3.ZERO

@@ -12,7 +12,7 @@ extends VBoxContainer
 # ELEMENTS
 # =================================================================================================
 
-const COIN: float = 18.0
+const COIN: float = 22.0
 const GAP: int = 8
 const HOLD: float = 0.6
 const COUNT_TIME: float = 0.9
@@ -67,7 +67,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	alignment = BoxContainer.ALIGNMENT_END
 	add_theme_constant_override(&"separation", 2)
-	change = Widgets.text_in("", &"Kicker")
+	change = Widgets.text_in("", &"Tally")
 	change.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	change.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	add_child(change)
@@ -76,7 +76,7 @@ func _init() -> void:
 	row.add_theme_constant_override(&"separation", GAP)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(Badge.of(Palette.SORA, COIN))
-	figure = Widgets.text_in("0", &"Strong")
+	figure = Widgets.text_in("0", &"Count")
 	figure.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	row.add_child(figure)
 	add_child(row)

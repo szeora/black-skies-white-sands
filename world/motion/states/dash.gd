@@ -16,6 +16,7 @@ extends MotionState
 @export var jump_from: float = 0.5
 @export var run_after: float = 1.5
 @export var safe: float = 0.125
+@export var slide_after: float = 0.4
 
 # -------------------------------------------------------------------------------------------------
 
@@ -27,15 +28,15 @@ var _carried: Vector3 = Vector3.ZERO
 # METHODS
 # =================================================================================================
 
-# A dash on the ground answers two presses: crouch drops it into a slide at the dash's speed
-# where the ground falls away along its way (on the level it waits, and crouches after),
+# A dash on the ground answers two presses: crouch drops it into a slide at the dash's speed,
+# on any ground (and for a moment after it too, `slide_after`),
 # and a jump once the dash is far enough along (`jump_from` of it) springs out of it keeping its
 # speed, for a charge more. One in the air answers none.
 func react() -> State:
 	if aloft or not walker.is_on_floor():
 		return null
 	if slide != null and (input.held_crouch or input.buffer.has(MotionInput.CROUCH)) \
-			and not walker.slide_spent and slide.can_begin_along(_way * speed):
+			and not walker.slide_spent:
 		input.buffer.consume(MotionInput.CROUCH)
 		slide.begin(_way, speed)
 		return slide
@@ -77,9 +78,10 @@ func enter() -> void:
 	walker.play_move_sound(&"dash")
 	pass
 
-# Whatever ends the dash, the walker runs on a moment.
+# Whatever ends the dash, the walker runs on a moment, and may drop into a slide for a moment.
 func exit() -> void:
 	walker.run_for(run_after)
+	walker.slide_window = slide_after
 	pass
 
 # Carries the walker along its way at the dash's speed for as long as the burst lasts, then

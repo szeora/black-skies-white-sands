@@ -2,8 +2,9 @@ class_name MotionSlide
 extends MotionState
 
 # A slide down the ground, free: begun on crouch by a walker on the move with the ground falling
-# away under it (`from_grade`: a slope or a stair, downwards), out of a dash too. On the level
-# the same key crouches instead (MotionCrouch). It runs on at the bottom while it has speed and
+# away under it (`from_grade`: a slope or a stair, downwards), and on any ground out of a dash
+# or a climb over a ledge, or in the moment after either. Otherwise on the level the same key
+# crouches (MotionCrouch). It runs on at the bottom while it has speed and
 # crouch is held, and a jump out of it keeps its speed. Every slide
 # ends: the ground's grip on it grows the longer it lasts (`wear`), so even one fed by a long
 # descent slows in the end and stands the walker up, to slide again on a fresh press.
