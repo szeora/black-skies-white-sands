@@ -13,6 +13,7 @@ const JUMP: StringName = &"jump"
 const DASH: StringName = &"dash"
 const CROUCH: StringName = &"crouch"
 const ATTACK: StringName = &"attack"
+const SPELLS: Array[StringName] = [&"spell_down", &"spell_up", &"spell_right", &"spell_left"]
 
 # -------------------------------------------------------------------------------------------------
 
@@ -20,5 +21,7 @@ var want: Vector3 = Vector3.ZERO
 var grip: float = 12.0
 var way: Vector3 = Vector3.ZERO
 var held_jump: bool = true
+var held_jump_for: float = 0.0
 var held_crouch: bool = false
+var held_attack: bool = false
 var buffer: InputBuffer = InputBuffer.new()

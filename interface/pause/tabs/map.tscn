@@ -3,21 +3,7 @@
 [ext_resource type="Script" path="res://interface/pause/tabs/map.gd" id="1_tab"]
 [ext_resource type="Script" path="res://interface/world/map.gd" id="2_chart"]
 
-[sub_resource type="Gradient" id="Fade_down"]
-offsets = PackedFloat32Array(0, 1)
-colors = PackedColorArray(0.03, 0.02, 0.05, 0.85, 0.03, 0.02, 0.05, 0)
-
-[sub_resource type="GradientTexture2D" id="Shade_top"]
-gradient = SubResource("Fade_down")
-fill_from = Vector2(0.5, 0)
-fill_to = Vector2(0.5, 1)
-
-[sub_resource type="GradientTexture2D" id="Shade_bottom"]
-gradient = SubResource("Fade_down")
-fill_from = Vector2(0.5, 1)
-fill_to = Vector2(0.5, 0)
-
-[node name="Atlas" type="Control"]
+[node name="Atlas" type="Control" node_paths=PackedStringArray("left_part")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -25,6 +11,8 @@ anchor_bottom = 1.0
 script = ExtResource("1_tab")
 key = &"map"
 title = "Map"
+view = 0
+left_part = NodePath("Legend")
 
 [node name="Map" type="Control" parent="."]
 unique_name_in_owner = true
@@ -35,56 +23,33 @@ anchor_bottom = 1.0
 script = ExtResource("2_chart")
 pinning = true
 
-[node name="Top" type="TextureRect" parent="."]
+[node name="Plate" type="PanelContainer" parent="."]
 layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_bottom = 200.0
-mouse_filter = 2
-texture = SubResource("Shade_top")
-expand_mode = 1
-
-[node name="Bottom" type="TextureRect" parent="."]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -240.0
-mouse_filter = 2
-texture = SubResource("Shade_bottom")
-expand_mode = 1
+offset_left = 48.0
+offset_top = 48.0
+offset_right = 688.0
+offset_bottom = -104.0
+theme_type_variation = &"Pane"
 
-[node name="Keys" type="HBoxContainer" parent="."]
-unique_name_in_owner = true
+[node name="Legend" type="VBoxContainer" parent="."]
 layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -720.0
-offset_top = -160.0
-offset_right = 720.0
-offset_bottom = -128.0
-grow_horizontal = 2
-mouse_filter = 2
-theme_override_constants/separation = 10
-alignment = 1
-
-[node name="Note" type="Label" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -640.0
-offset_top = -112.0
+offset_left = 96.0
+offset_top = 160.0
 offset_right = 640.0
-offset_bottom = -80.0
-grow_horizontal = 2
+offset_bottom = -128.0
 mouse_filter = 2
-horizontal_alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Note" type="Label" parent="Legend"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
 theme_type_variation = &"Note"
+
+[node name="Keys" type="VBoxContainer" parent="Legend"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12

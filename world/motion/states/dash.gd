@@ -1,9 +1,12 @@
 class_name MotionDash
 extends MotionState
 
-# A burst along a way. Two nodes are this one script: `Dash` on the ground and `AirDash` in the
+# A burst along a way. Four nodes are this one script: `Dash` on the ground and `AirDash` in the
 # air (`aloft`), which hangs there while it lasts, keeps a share of the speed it had (`carry`)
-# and is the one a walker has before it lands.
+# and is the one a walker has before it lands; and the two a skill of the tree opens in their
+# places: `Charge`, a dash on the ground that strikes what it passes (`strikes`, a blow that
+# sends a foe reeling), and `Blink`, one in the air that no blow reaches for as long as it
+# lasts (`untouchable`).
 
 # =================================================================================================
 # ELEMENTS
@@ -17,6 +20,8 @@ extends MotionState
 @export var run_after: float = 1.5
 @export var safe: float = 0.125
 @export var slide_after: float = 0.4
+@export var strikes: AttackMove = null
+@export var untouchable: bool = false
 
 # -------------------------------------------------------------------------------------------------
 
@@ -35,11 +40,12 @@ var _carried: Vector3 = Vector3.ZERO
 func react() -> State:
 	if aloft or not walker.is_on_floor():
 		return null
-	if slide != null and (input.held_crouch or input.buffer.has(MotionInput.CROUCH)) \
+	var sliding: MotionSlide = slide_now()
+	if sliding != null and (input.held_crouch or input.buffer.has(MotionInput.CROUCH)) \
 			and not walker.slide_spent:
 		input.buffer.consume(MotionInput.CROUCH)
-		slide.begin(_way, speed)
-		return slide
+		sliding.begin(_way, speed)
+		return sliding
 	if _left <= time * (1.0 - jump_from) and input.buffer.has(MotionInput.JUMP) \
 			and _pays_for(dash_jump):
 		input.buffer.consume(MotionInput.JUMP)
@@ -73,15 +79,20 @@ func enter() -> void:
 		_carried = Walker.flat(walker.velocity) * carry
 		walker.velocity.y = 0.0
 	walker.face(_way)
-	walker.safe_for(safe)
+	walker.safe_for(time if untouchable else safe)
 	walker.show_clip(clip)
 	walker.play_move_sound(&"dash")
+	if strikes != null:
+		walker.hit_box.open(strikes.damage, strikes.box, walker, true, false, self)
 	pass
 
-# Whatever ends the dash, the walker runs on a moment, and may drop into a slide for a moment.
+# Whatever ends the dash, the walker runs on a moment, and may drop into a slide for a moment;
+# a dash that struck closes its blow.
 func exit() -> void:
 	walker.run_for(run_after)
 	walker.slide_window = slide_after
+	if strikes != null:
+		walker.hit_box.close(self)
 	pass
 
 # Carries the walker along its way at the dash's speed for as long as the burst lasts, then

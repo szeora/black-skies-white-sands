@@ -5,18 +5,17 @@ var _left_lying_in: Node = null
 var _lock_changes: int = 0
 
 # Walks the sands: the camera, the trail, the map, a recruit, and the packs —
-# wandering, seeing in a cone, running the party down — and the fights met where they touch.
+# wandering, seeing in a cone, running the party down, and coming to blows.
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await get_tree().process_frame
 	var first_run: SaveData = GameState.new_run()
-	first_run.member(&"aeron").taken.assign([&"domination/gift", &"domination/f_left"])
-	first_run.member(&"gwendolyn").taken.assign([&"domination/gift"])
+	first_run.member(&"aeron").mount = load("res://characters/beasts/horse.tres") as Beast
+	first_run.member(&"gwendolyn").companion = load("res://characters/beasts/lion.tres") as Beast
 	GameState.start_run(first_run)
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(4)
 	var world: Overworld = get_tree().current_scene as Overworld
-	world.turn_based = true
 	var hero: PlayerBody = world.player
 	var camera: WorldCamera = world.camera
 	_expect(hero.global_position.distance_to(world.tower.arrival().origin) < 1.0,
@@ -159,16 +158,62 @@ func _ready() -> void:
 	await _frames(20)
 	_expect(not hero.swimming and not hero.body.is_swimming(),
 			"and he stands again on dry land")
+	var known: Array[StringName] = hero.skills
+	var stride: Array[StringName] = [&"water_stride"]
+	hero.learn(stride, hero.sword)
+	hero.stamina.fill()
+	Input.action_press(&"move_right")
+	await _frames(10)
+	Input.action_press(MotionInput.DASH)
+	var strode: int = 0
+	var deepest: float = 0.0
+	var leapt: int = 0
+	var after_leap: int = 0
+	for step: int in range(1800):
+		await _frames(1)
+		if strode == 90:
+			Input.action_press(MotionInput.JUMP)
+		elif strode == 92:
+			Input.action_release(MotionInput.JUMP)
+		if hero.legs() is MotionStride:
+			strode += 1
+			deepest = maxf(deepest, hero.water.y)
+			after_leap += 1 if leapt > 0 else 0
+		elif hero.airborne and not hero.swimming and strode > 90:
+			leapt += 1
+		if hero.swimming:
+			break
+	Input.action_release(MotionInput.DASH)
+	Input.action_release(&"move_right")
+	print("stride: %d ticks over water as deep as %.1f m, then swimming %s with %.2f charges"
+			% [strode, deepest, hero.swimming, hero.stamina.level])
+	_expect(strode > 60 and deepest > Walker.SWIM_FROM and hero.swimming
+			and hero.stamina.level < 0.5,
+			"one who knows how runs on over the sea past where others swim, and sinks into a "
+			+ "swim when the Energy for it is spent: %d ticks, %.1f m deep" % [strode, deepest])
+	_expect(leapt > 10 and after_leap > 30,
+			"a jump off the water is a jump, and coming down on it at a run goes on over it: "
+			+ "%d ticks in the air, %d more on the water" % [leapt, after_leap])
+	var over_sea: Vector3 = hero.global_position
+	hero.learn(known, hero.sword)
+	hero.stamina.fill()
+	hero.global_position = world.terrain.ground_at(shore - right * 8.0)
+	await _frames(20)
+	hero.global_position = Vector3(over_sea.x, hero.water.x + 12.0, over_sea.z)
+	hero.velocity = Vector3.ZERO
+	hero.take_off()
+	await _frames(10)
+	var falling: bool = hero.airborne and not hero.swimming
+	var sank: int = 0
+	while not hero.swimming and sank < 300:
+		await _frames(1)
+		sank += 1
+	_expect(falling and hero.swimming and hero.global_position.y < hero.water.x,
+			"high over deep water a walker falls, and swims only once it is in it: %d ticks "
+			% sank + "to the water")
+	hero.global_position = world.terrain.ground_at(shore - right * 8.0)
+	await _frames(20)
 	world.deep_guard.calm()
-	var at_sea: Vector3 = shore + right * 80.0
-	var kept: Vector3 = world.site.clearing(at_sea, camera.yaw())
-	_expect(Walker.flat(kept - at_sea).length() < 0.01,
-			"a spot with no dry ground in reach keeps its own spot: %s" % kept)
-	var named: Array[Node3D] = world.site.blockers(tower.global_position, camera.yaw())
-	_expect(named.has(tower.building.body) and tower.building.body.is_ancestor_of(
-			tower.building.body.find_children("*", "MultiMeshInstance3D", false, false)[0]),
-			"and names what stands on the field, to hide it, the Tower's stone with all that is "
-			+ "drawn of it: %s" % [named])
 	await _frames(2)
 	_expect(GameState.save_data.in_world and GameState.save_data.world_position.distance_to(
 			Vector2(hero.global_position.x, hero.global_position.z)) < 0.01,
@@ -350,13 +395,13 @@ func _ready() -> void:
 			"every foe of the pack walks the sands: %d" % pack.figures.size())
 	hero.global_position = world.terrain.ground_at(pack.home + Vector3(0.0, 0.0, 60.0))
 	await _frames(20)
-	var placed: Vector3 = pack.global_position
+	var placed: Vector3 = pack.where()
 	var roamed: float = 0.0
 	var strayed: float = 0.0
 	for tick: int in range(900):
 		await _frames(1)
-		roamed = maxf(roamed, Walker.flat(pack.global_position - placed).length())
-		strayed = maxf(strayed, Walker.flat(pack.global_position - pack.home).length())
+		roamed = maxf(roamed, Walker.flat(pack.where() - placed).length())
+		strayed = maxf(strayed, Walker.flat(pack.where() - pack.home).length())
 	_expect(roamed > 1.0 and strayed <= pack.wander_radius + 1.0
 			and pack.mood == EnemyGroup.Mood.CALM,
 			"a pack wanders round its home while it has not seen anyone: %.1f m, never past %.1f"
@@ -365,14 +410,13 @@ func _ready() -> void:
 	for figure: Avatar in pack.figures:
 		faint += 1 if figure.faded() < 1.0 else 0
 	_expect(faint == 0, "and is seen whole from %.0f m off, as from anywhere: %d faded"
-			% [Walker.flat(pack.global_position - hero.global_position).length(), faint])
-	var ahead: Vector3 = Vector3(-sin(pack.rotation.y), 0.0, -cos(pack.rotation.y))
-	hero.global_position = world.terrain.ground_at(pack.global_position - ahead * 6.0)
+			% [Walker.flat(pack.where() - hero.global_position).length(), faint])
+	var ahead: Vector3 = pack.facing()
+	hero.global_position = world.terrain.ground_at(pack.where() - ahead * 6.0)
 	await _frames(10)
-	_expect(pack.mood == EnemyGroup.Mood.CALM and world.battle == null,
-			"it does not see what is behind it")
+	_expect(pack.mood == EnemyGroup.Mood.CALM, "it does not see what is behind it")
 	pack.set_physics_process(false)
-	hero.global_position = world.terrain.ground_at(pack.global_position + ahead * 8.0)
+	hero.global_position = world.terrain.ground_at(pack.where() + ahead * 8.0)
 	await _frames(2)
 	pack.set_physics_process(true)
 	await _frames(4)
@@ -383,179 +427,26 @@ func _ready() -> void:
 	var chasing: String = String(pack.figures[0]._player.current_animation)
 	_expect(chasing.ends_with("run") or chasing.ends_with("walk"),
 			"on its legs, not gliding in the pose it noticed them with: %s" % chasing)
-	hero.freeze(PlayerBody.Hold.PANEL)
-	hero.thaw(PlayerBody.Hold.PANEL)
-	var waited: int = 0
-	while world.battle == null and waited < 600:
-		await _frames(1)
-		waited += 1
-	var push_gap: float = world.battle.camera.global_position.distance_to(camera.global_position) \
-			if world.battle != null else 99.0
-	await _frames(30)
-	var battle: Battle = world.battle
-	_expect(battle != null and battle.hosted and get_tree().current_scene == world,
-			"touching starts the battle in place: %d ticks" % waited)
-	_expect(battle.camera.current, "the battle camera takes over")
-	_expect(push_gap < 4.0,
-			"and pushes in from where the eye stood rather than cutting: %.1f m" % push_gap)
-	_expect(not hero.visible and not world.followers.visible and not pack.visible,
-			"the walkers and the pack step aside for the units")
-	_expect(world.actors.process_mode == Node.PROCESS_MODE_DISABLED and not world.hud.visible,
-			"the sands hold still")
-	var at: Vector2 = GameState.save_data.world_position
-	var spot: Vector3 = Vector3(at.x, 0.0, at.y)
-	var toward: float = Walker.flat(battle.global_basis.x).normalized().dot(
-			Walker.flat(pack.global_position - hero.global_position).normalized())
-	_expect(toward > cos(PI / 4.0) - 0.01,
-			"turned so the party's side faces the way it came: %.2f" % toward)
-	var clashing: PackedStringArray = []
-	for child: Node in world.actors.get_children():
-		var prop: Node3D = child as Node3D
-		if prop == null or not prop.visible \
-				or not (prop is StaticBody3D or prop is EnemyGroup or prop is Pickup):
-			continue
-		var local: Vector3 = battle.to_local(prop.global_position)
-		if absf(local.x) < Battle.FOOTPRINT.x * 0.5 and absf(local.z) < Battle.FOOTPRINT.z * 0.5:
-			clashing.append(prop.name)
-	_expect(clashing.is_empty(), "nothing solid stands on the battlefield: %s" % clashing)
-	var space: World3D = world.get_world_3d()
-	var reshaped: float = 0.0
-	for across: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
-		for deep: float in [-0.5, 0.0, 0.5]:
-			var under: Vector3 = battle.to_global(Vector3(Battle.FOOTPRINT.x * across, 0.0,
-					Battle.FOOTPRINT.z * deep))
-			reshaped = maxf(reshaped, absf(GroundRay.point_below(space, under).y
-					- world.terrain.height_at(under.x, under.z)))
-	_expect(reshaped < 0.08,
-			"the fight leaves the ground as it is: %.3f m from the heightmap" % reshaped)
-	_expect(battle.camera.shot == BattleCamera.Shot.FIELD and battle.cycle.current == null,
-			"the party walks on under a wide shot")
-	var marched: int = 0
-	var gaps: PackedStringArray = []
-	for unit: Entity in battle.units():
-		var gap: float = _seat_gap(battle, unit)
-		gaps.append("%.1f" % gap)
-		if gap > 0.5:
-			marched += 1
-	_expect(marched == battle.units().size(),
-			"everyone is still walking on from where they stood: %s" % ", ".join(gaps))
-	var opening: int = 0
-	while battle.cycle.round_number < 1 and opening < 600:
-		await _frames(1)
-		opening += 1
-	await _frames(20)
-	var seated: int = 0
-	for unit: Entity in battle.units():
-		if _seat_gap(battle, unit) < 0.5:
-			seated += 1
-	_expect(seated == battle.units().size(), "and stands in its seat once the march is done: %d"
-			% seated)
-	var turned: int = 0
-	for unit: Entity in battle.units():
-		var their_way: Vector3 = Walker.flat(battle.enemy_middle(unit) - unit.global_position)
-		if Walker.flat(-unit.global_basis.z).normalized().dot(their_way.normalized()) > 0.9:
-			turned += 1
-	_expect(turned == battle.units().size(),
-			"everyone facing their enemies from the moment the fight starts: %d of %d"
-			% [turned, battle.units().size()])
-	var floating: float = 0.0
-	for unit: Entity in battle.units():
-		floating = maxf(floating, absf(unit.global_position.y
-				- GroundRay.point_below(space, unit.global_position).y))
-	_expect(floating < 0.02, "every unit stands on the ground under it: %.3f m off" % floating)
-	var lineup: Array[Entity] = battle.formation.line_of(Entity.Team.ALLY)
-	var foes: Array[Entity] = battle.formation.line_of(Entity.Team.FOE)
-	var foeward: Vector3 = battle.global_basis.x.normalized()
-	var drawn: Array[float] = []
-	for unit: Entity in lineup:
-		drawn.append(snappedf((unit.global_position - battle.global_position).dot(foeward),
-				0.01))
-	var line_across: float = (lineup.back().global_position - lineup[0].global_position).dot(
-			battle.global_basis.z.normalized())
-	_expect(lineup.size() == SaveData.PARTY_SIZE and absf(line_across) > 8.0
-			and drawn[1] < drawn[0] - 0.4 and drawn[1] < drawn[2] - 0.4
-			and drawn.max() - drawn.min() < 2.5,
-			"the party stands across the battlefield in a gentle arc, its middle drawn back: %s"
-			% [drawn])
-	var foes_off: float = (foes[0].global_position - lineup[0].global_position).dot(foeward)
-	_expect(foes_off > 11.0, "and the enemies stand well off from it: %.1f m" % foes_off)
-	var ally: Entity = battle.side(Entity.Team.ALLY)[0]
-	var foe: Entity = battle.side(Entity.Team.FOE)[0]
-	battle.camera.frame_field()
-	battle.camera.snap()
-	_expect(_screen(battle.camera, ally.global_position).x
-			< _screen(battle.camera, foe.global_position).x,
-			"the party stands on the screen's left")
-	battle.camera._eye = Vector3(-9.0, -4.0, 0.0)
-	battle.camera._place()
-	var seat: Vector3 = battle.camera.global_position
-	_expect(seat.y >= GroundRay.point_below(space, seat).y + BattleCamera.GROUND_CLEARANCE - 0.01,
-			"a camera seat sunk in a rise is lifted clear of the ground")
-	var xp_before: int = GameState.save_data.experience
-	await _autoplay(battle, true)
-	_expect(battle.result_screen.visible and GameState.result.won, "battle won")
-	await _check_result(battle, true)
-	battle.result_screen.moved_on.emit()
-	await _frames(60)
-	_expect(get_tree().current_scene == world and world.battle == null,
-			"the debrief returns to exploring, in place")
-	_expect(not world.actors.has_node("Pack1"), "the beaten pack is gone")
-	_expect(world.camera.current and hero.visible and not hero.is_frozen() and world.hud.visible,
-			"the commander walks again under the eye")
-	_expect(Walker.flat(hero.global_position - spot).length() < 1.0
-			and absf(hero.global_position.y - world.terrain.height_at(spot.x, spot.z)) < 0.2,
-			"he stands where he fought, on the sand: %s" % hero.global_position)
-	_expect(hero.footing() == &"sand", "and his footfalls read the sand under him: %s"
+	_expect(hero.footing() == &"sand", "and the leader's footfalls read the sand under them: %s"
 			% hero.footing())
-	_expect(world.followers.walkers().size() == SaveData.PARTY_SIZE - 1
-			and world.followers.visible, "the parade re-forms")
-	_expect(GameState.save_data.experience > xp_before, "the party gains experience")
-	_expect(not world.actors.has_node("Relic1"), "gathered relic stays gone")
-	var other: EnemyGroup = world.actors.get_node("Pack2") as EnemyGroup
-	await _frames(roundi(Overworld.RESPITE * 60.0) + 10)
-	other.set_physics_process(false)
-	var other_ahead: Vector3 = Vector3(-sin(other.rotation.y), 0.0, -cos(other.rotation.y))
-	hero.global_position = world.terrain.ground_at(other.global_position - other_ahead * 1.0)
-	other.mood = EnemyGroup.Mood.CALM
-	other.set_physics_process(true)
-	waited = 0
-	while world.battle == null and waited < 300:
-		await _frames(1)
-		waited += 1
-	await _frames(30)
-	battle = world.battle
-	_expect(battle != null, "a pack touched from behind, unaware, is fought all the same")
-	var rout: Outcome = Outcome.natural()
-	var striker: Entity = battle.side(Entity.Team.FOE)[0]
-	for unit: Entity in battle.side(Entity.Team.ALLY):
-		unit.guard = 0
-		rout.blows.append(Hit.upon(unit, striker, 999))
-	battle.runner.react(rout)
-	battle.runner.resolve_all()
-	await _frames(20)
-	await _autoplay(battle, false)
-	_expect(not GameState.result.won and not GameState.save_data.in_world,
-			"defeat sends the party home")
-	await _check_result(battle, false)
-	battle.result_screen.moved_on.emit()
+	pack.calm()
+	for one: Character in GameState.save_data.party():
+		one.rest()
+	GameState.save_data.in_world = false
 	var before_reload: int = world.get_instance_id()
-	var reload_by: int = Time.get_ticks_msec() + 30000
-	while Time.get_ticks_msec() < reload_by:
+	SceneManager.go_to(SceneManager.WORLD)
+	for tick: int in range(1200):
 		await get_tree().process_frame
 		var arrived: Overworld = get_tree().current_scene as Overworld
 		if arrived != null and arrived.get_instance_id() != before_reload \
 				and arrived.is_node_ready() and not SceneManager.busy():
 			break
 	world = get_tree().current_scene as Overworld
-	world.turn_based = true
-	_expect(world != null and world.battle == null
+	_expect(world != null and world.get_instance_id() != before_reload
 			and world.player.global_position.distance_to(world.tower.arrival().origin) < 1.0,
-			"commander wakes at home")
-	_expect(world.actors.has_node("Pack2"), "the unbeaten pack remains")
-	var scarred: int = 0
-	for one: Character in GameState.save_data.party():
-		scarred += one.scars.size()
-	_expect(scarred >= SaveData.PARTY_SIZE, "the fallen carry scars: %d" % scarred)
+			"a journey that was at the Tower is taken up there")
+	_expect(world.actors.has_node("Pack1") and not world.actors.has_node("Relic1"),
+			"an unbeaten pack remains, and a relic gathered stays gone")
 	await _check_prints(world)
 	await _check_formation(world)
 	await _check_moves(world)
@@ -690,13 +581,13 @@ func _check_wetness(world: Overworld, marks: SandMarks) -> void:
 	marks.pending().clear()
 	pass
 
-# The game's own way since November 2026, the fight of turns switched off. A pack that reaches
-# the party starts nothing: it stands off and its foes leave the wedge to close on the party
-# and strike, a few at a time, each blow shown winding up; a blow takes the leader's Life and
-# sets them reeling; the leader locks on a foe; the companions fight of themselves; the Base
-# Attack fells the foes one by one; and the pack's fall is a fight won: its experience and Sora
-# are the run's, it is recorded as cleared, and the HUD says so. The deep sea's guard only
-# carries a swimmer back to the shallows.
+# The game's own way since November 2026, the fight of turns switched off. A pack that reaches the
+# party starts nothing: it stands off and its foes leave the wedge to close on the party and
+# strike, a few at a time, each blow shown winding up; a blow takes the leader's Life and sets them
+# reeling; the leader locks on a foe; the companions fight of themselves; the Base Attack fells the
+# foes one by one, each leaving its Sora as it falls; and the pack's fall is a fight won: its own
+# Sora is the run's too, and it is recorded as cleared. The deep sea's guard only carries a swimmer
+# back to the shallows.
 func _check_blows(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	var run: SaveData = GameState.save_data
@@ -706,18 +597,17 @@ func _check_blows(world: Overworld) -> void:
 		if group != null and not group.dormant and group.encounter != null \
 				and (pack == null or group.foes.size() > pack.foes.size()):
 			pack = group
-	_expect(pack != null and not pack.hittable and not pack.foes[0].hurt_box.active,
-			"while a touch means a fight of turns, no blow finds a pack's foes")
 	if pack == null:
+		_expect(false, "a pack stands in the world to come to blows with")
 		return
-	world.turn_based = false
 	for one: Follower in world.followers.walkers():
 		one.fights = false
+		one.safe_for(99999.0)
 	hero.safe_for(99999.0)
 	var unhurt: int = hero.record.life_lost
 	var key: StringName = pack.key
-	var ahead: Vector3 = Vector3(-sin(pack.rotation.y), 0.0, -cos(pack.rotation.y))
-	hero.global_position = world.terrain.ground_at(pack.global_position + ahead * 6.0)
+	var ahead: Vector3 = pack.facing()
+	hero.global_position = world.terrain.ground_at(pack.where() + ahead * 6.0)
 	hero.reset_physics_interpolation()
 	world.followers.regroup()
 	hero.shelter(0.0)
@@ -726,7 +616,7 @@ func _check_blows(world: Overworld) -> void:
 		await get_tree().physics_frame
 		waited += 1
 	var stood: Vector3 = pack.global_position
-	var reach: float = pack.foes[0].blow.reach
+	var reach: float = maxf(pack.foes[0].longest_reach(), pack.foes[0].temper.ring)
 	var tokens: int = 0
 	var winding: bool = false
 	for tick: int in range(480):
@@ -738,12 +628,11 @@ func _check_blows(world: Overworld) -> void:
 	print("blows: the pack came to blows in %d ticks; its nearest foe stands %.2f m off, %d "
 			% [waited, gap, tokens] + "tokens out at most, %s" % EnemyGroup.Mood.find_key(
 			pack.mood))
-	_expect(world.battle == null and not hero.is_frozen() and not world._engaged,
-			"a pack that reaches the party starts no fight of turns")
-	_expect(pack.fighting() and pack.global_position.distance_to(stood) < 0.1
-			and gap < reach + 0.5 and winding and tokens > 0 and tokens <= AttackTokens.MOST,
-			"it stands off while its foes close on the party on their own and strike, %d at "
-			% tokens + "a time at most: the nearest %.2f m off" % gap)
+	_expect(not hero.is_frozen(), "a pack that reaches the party holds nobody still")
+	_expect(pack.fighting() and pack.global_position.is_equal_approx(stood)
+			and gap < reach + 1.0 and winding and tokens > 0 and tokens <= AttackTokens.MOST,
+			"its foes close on the party each on its own and strike, %d at a time at most: "
+			% tokens + "the nearest %.2f m off" % gap)
 	_expect(hero.record.life_lost == unhurt,
 			"a leader out of reach of blows loses nothing to them")
 	hero._safe_left = 0.0
@@ -758,12 +647,12 @@ func _check_blows(world: Overworld) -> void:
 	var lost: int = hero.record.life_lost - unhurt
 	var row: PartyRow = world.hud.party.get_child(0) as PartyRow
 	hero.safe_for(99999.0)
-	_expect(lost > 0 and reeled and is_equal_approx(row.life.value,
-			float(hero.record.pool_left(Vitals.Pool.LIFE))),
+	_expect(lost > 0 and reeled and row.life.left == hero.record.life_left()
+			and row.life.white() > 0.0,
 			"a foe's blow takes the leader's Life (%d), sets them reeling, and the HUD reads "
-			% lost + "it")
+			% lost + "it, what was lost in white")
 	await _frames(40)
-	var toward: Vector3 = Walker.flat(pack.global_position - hero.global_position).normalized()
+	var toward: Vector3 = Walker.flat(pack.where() - hero.global_position).normalized()
 	world.camera.face(rad_to_deg(atan2(-toward.x, -toward.z)) + 20.0)
 	await _frames(4)
 	hero.locked.connect(func(_point: Node3D) -> void:
@@ -816,15 +705,21 @@ func _check_blows(world: Overworld) -> void:
 	_expect(left_of_pack < whole_pack and not swung,
 			"the companions fight of themselves: the pack lost Life with the leader's hand "
 			+ "still")
+	_expect(world.aggro.on and AudioManager.music_playing() == &"battle"
+			and world.hud.shown() == 1.0,
+			"a pack after the party is a fight: the battle's music plays and the HUD is up")
 	var first: Foe = pack.foes[0]
-	var figure: Node3D = first.get_parent() as Node3D
+	var figure: Node3D = first
 	var whole: int = first.life
 	var many: int = pack.foes.size()
 	var called: String = pack.name
-	var earned: int = pack.encounter.experience
+	var earned: int = pack.encounter.currency
 	for beast: Nightmare in pack.encounter.foes:
-		earned += beast.experience
-	var had: int = run.experience
+		earned += beast.currency
+	var had: int = run.inventory.currency
+	var purse: Array[int] = []
+	pack.foe_fell.connect(func(_lost: Foe) -> void: purse.append(run.inventory.currency))
+	world.hud.announce("")
 	first.fell.connect(func(_lost: Foe) -> void:
 			_left_lying_in = figure.get_parent())
 	var pushed: float = await _strike(world, pack, 1)
@@ -834,8 +729,7 @@ func _check_blows(world: Overworld) -> void:
 	await _strike(world, pack, 120)
 	var left: int = pack.foes.size() if is_instance_valid(pack) else 0
 	print("blows: %d of %d foes left standing" % [left, many])
-	_expect(left == 0 and many > 1 and world.battle == null
-			and _left_lying_in == world.actors,
+	_expect(left == 0 and many > 1 and _left_lying_in == pack,
 			"struck to no Life every foe falls where it stood, left behind by its pack: %d of "
 			% left + "%d left standing" % many)
 	await _frames(roundi(Foe.STAY * 60.0) + 20)
@@ -845,10 +739,47 @@ func _check_blows(world: Overworld) -> void:
 			% _lock_changes + "changes")
 	_expect(not is_instance_valid(pack) and not world.actors.has_node(called)
 			and not is_instance_valid(figure) and run.encounters_cleared.has(key)
-			and run.experience == had + earned and GameState.result != null
-			and GameState.result.won,
-			"a fallen pack is a fight won: gone, recorded as cleared, and its %d experience "
-			% earned + "the run's")
+			and run.inventory.currency == had + earned,
+			"a fallen pack is a fight won: gone, recorded as cleared, and its %d Sora the "
+			% earned + "run's")
+	var ticking: bool = purse.size() == many
+	for index: int in range(purse.size()):
+		ticking = ticking and purse[index] > (purse[index - 1] if index > 0 else had)
+	_expect(ticking and world.hud._news._words.text.is_empty(),
+			"each foe leaves its Sora as it falls, the counter ticking up, and no headline "
+			+ "says so: %s from %d" % [purse, had])
+	for node: Node in get_tree().get_nodes_in_group(EnemyGroup.GROUP):
+		(node as EnemyGroup).hold(true)
+	await _frames(roundi(world.aggro.grace * 60.0) + 30)
+	for node: Node in get_tree().get_nodes_in_group(EnemyGroup.GROUP):
+		(node as EnemyGroup).hold(false)
+	_expect(not world.aggro.on and AudioManager.music_playing() == &"world",
+			"and with the pack fallen and nothing else after the party, the fight is over: "
+			+ "the world's music comes back (%s, on %s, hunting %s)" % [
+			AudioManager.music_playing(), world.aggro.on, _hunters()])
+	var find: Pickup = world.actors.get_node("StepFind") as Pickup
+	var open: int = run.steps_open
+	hero.global_position = find.global_position
+	await _frames(6)
+	var offered: String = world.hud.prompt_text()
+	hero.interacted.emit()
+	await _frames(6)
+	_expect(offered == "Read the Torn Page" and open == Spell.STEPS_FIRST
+			and run.steps_open == open + 1 and run.step_grants.has(&"find/step_dune")
+			and world.hud._news._words.text == "A Step Opens: 3 of 10",
+			"something found in the world opens a step for the Grimoire's spells, and the "
+			+ "news says so: '%s', %d open" % [world.hud._news._words.text, run.steps_open])
+	var band: EnemyGroup = world.actors.get_node("Boss1") as EnemyGroup
+	var band_key: StringName = band.key
+	var dry: bool = world.sea.depth_at(band.global_position.x, band.global_position.z) < 0.3
+	world._on_pack_fallen(band)
+	await _frames(2)
+	_expect(dry and run.steps_open == open + 2
+			and run.step_grants.has(StringName("band/%s" % band_key))
+			and not run.open_step(StringName("band/%s" % band_key))
+			and world.hud._news._words.text == "A Step Opens: 4 of 10",
+			"a band that opens a step (the placeholder boss, on dry land) opens one as it "
+			+ "falls, once: %d open" % run.steps_open)
 	hero._safe_left = 0.0
 	var deep: Vector3 = _waterline(world, Vector3(1.0, 0.0, 0.0)) + Vector3(24.0, 0.0, 0.0)
 	while world.sea.depth_at(deep.x, deep.z) < Walker.SWIM_FROM + 1.0:
@@ -859,19 +790,19 @@ func _check_blows(world: Overworld) -> void:
 	world.call(&"_on_struck_at_sea")
 	await _frames(10)
 	var ashore: float = world.sea.depth_at(hero.global_position.x, hero.global_position.z)
-	_expect(world.battle == null and not world.has_node("SeaFloor") and not hero.is_frozen()
-			and ashore < Overworld.ASHORE_DEPTH + 0.05,
-			"and the deep sea's guard, with no fight to stage, only carries the party ashore: "
-			+ "%.2f m of water" % ashore)
+	_expect(not hero.is_frozen() and ashore < Overworld.ASHORE_DEPTH + 0.05,
+			"and the deep sea's guard carries the party ashore: %.2f m of water" % ashore)
 	await _check_defeat(world)
 	pass
 
-# The leader falling is the fight lost: they lie where they fell, take a scar, and the party
-# wakes at the Tower with half of what it lost given back.
+# The leader falling is the fight lost: they lie where they fell, the Sora carried stays there,
+# and the party wakes at the Tower whole.
 func _check_defeat(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	var run: SaveData = GameState.save_data
-	var scars: int = run.leader().scars.size()
+	run.inventory.earn(40)
+	var carried: int = run.inventory.currency
+	var fell_at: Vector3 = hero.global_position
 	var blow: HitBox = HitBox.new()
 	world.add_child(blow)
 	blow.damage = 9999
@@ -880,7 +811,7 @@ func _check_defeat(world: Overworld) -> void:
 	hero.take_blow(blow)
 	await _frames(4)
 	var lying: bool = hero.down and hero.machine.current_state.name == &"Down" \
-			and hero.holds().has(PlayerBody.Hold.BATTLE) and not hero.hurt_box.active
+			and hero.holds().has(PlayerBody.Hold.DEFEAT) and not hero.hurt_box.active
 	blow.queue_free()
 	var arrived: Overworld = null
 	for tick: int in range(1200):
@@ -891,16 +822,33 @@ func _check_defeat(world: Overworld) -> void:
 			break
 	await _frames(10)
 	var whole: int = run.leader().vitals().life
-	print("defeat: lying %s, scars %d to %d, Life %d of %d" % [lying, scars,
-			run.leader().scars.size(), run.leader().pool_left(Vitals.Pool.LIFE), whole])
+	var cache: SoraCache = arrived.actors.get_node_or_null("SoraCache") as SoraCache
+	print("defeat: lying %s, Sora %d carried, %d left behind, %d held, Life %d of %d" % [lying,
+			carried, run.dropped_sora, run.inventory.currency,
+			run.leader().life_left(), whole])
 	_expect(lying and arrived != null and arrived.get_instance_id() != before
 			and arrived.player.global_position.distance_to(arrived.tower.arrival().origin) < 1.0
 			and not arrived.player.down,
 			"the leader out of Life falls, and the party wakes at the Tower")
-	_expect(run.leader().scars.size() == scars + 1
-			and run.leader().pool_left(Vitals.Pool.LIFE) >= floori(float(whole) * 0.5),
-			"with a scar for the fall and half the Life lost given back: %d of %d"
-			% [run.leader().pool_left(Vitals.Pool.LIFE), whole])
+	_expect(run.leader().life_left() == whole
+			and run.roster.has(run.leader()),
+			"whole again, and nobody lost: %d of %d"
+			% [run.leader().life_left(), whole])
+	_expect(carried > 0 and run.dropped_sora == carried and run.inventory.currency == 0
+			and cache != null and cache.global_position.distance_to(fell_at) < 0.5,
+			"the Sora carried stays where they fell: %d left there" % run.dropped_sora)
+	run.inventory.earn(8)
+	arrived.player.global_position = fell_at
+	arrived.player.reset_physics_interpolation()
+	await _frames(12)
+	_expect(run.dropped_sora == 0 and run.inventory.currency == carried + 8,
+			"and walking back into it takes it back: %d held" % run.inventory.currency)
+	run.inventory.earn(16)
+	run.fall(fell_at)
+	run.fall(fell_at + Vector3.RIGHT)
+	_expect(run.dropped_sora == 0 and run.inventory.currency == 0,
+			"a second fall before taking it back loses what the first left")
+	run.in_world = true
 	pass
 
 # How far the leader stands from the nearest foe of a pack still on its feet.
@@ -909,7 +857,7 @@ func _nearest_foe(pack: EnemyGroup, hero: PlayerBody) -> float:
 	for foe: Foe in pack.foes:
 		if not foe.down:
 			nearest = minf(nearest, Walker.flat(hero.global_position
-					- (foe.get_parent() as Node3D).global_position).length())
+					- foe.global_position).length())
 	return nearest
 
 # Stands the leader in front of the foe at a pack's head and swings at it, so many swings at
@@ -922,9 +870,9 @@ func _strike(world: Overworld, pack: EnemyGroup, swings: int) -> float:
 		if not is_instance_valid(pack) or pack.foes.is_empty():
 			return pushed
 		var foe: Foe = pack.foes[0]
-		var figure: Node3D = foe.get_parent() as Node3D
+		var figure: Node3D = foe
 		var before: int = foe.life
-		var ahead: Vector3 = Vector3(-sin(pack.rotation.y), 0.0, -cos(pack.rotation.y))
+		var ahead: Vector3 = Vector3(-sin(foe.rotation.y), 0.0, -cos(foe.rotation.y))
 		var stood: Vector3 = figure.global_position
 		hero.global_position = world.terrain.ground_at(stood + ahead * 1.5)
 		hero.velocity = Vector3.ZERO
@@ -934,7 +882,7 @@ func _strike(world: Overworld, pack: EnemyGroup, swings: int) -> float:
 		await _frames(2)
 		hero.press(MotionInput.ATTACK)
 		var waited: int = 0
-		while foe.life == before and waited < 60:
+		while is_instance_valid(foe) and foe.life == before and waited < 60:
 			await get_tree().physics_frame
 			waited += 1
 		pushed = 0.0
@@ -1005,7 +953,7 @@ func _check_golems(world: Overworld) -> void:
 	var rocks: Array[Node] = golems.find_children("Guise*", "MeshInstance3D", false, false)
 	var hidden: int = 0
 	for figure: Avatar in golems.figures:
-		hidden += 0 if figure.visible else 1
+		hidden += 0 if figure.is_visible_in_tree() else 1
 	var shapes: Array[float] = []
 	for rock: Node in rocks:
 		shapes.append((rock as Node3D).transform.basis.get_scale().y)
@@ -1025,7 +973,7 @@ func _check_golems(world: Overworld) -> void:
 	await _frames(roundi(golems.rouse_time * 60.0) + 2)
 	var standing: int = 0
 	for figure: Avatar in golems.figures:
-		standing += 1 if figure.visible else 0
+		standing += 1 if figure.is_visible_in_tree() else 0
 	var still_rocks: int = 0
 	for rock: Node in rocks:
 		still_rocks += 1 if (rock as Node3D).visible else 0
@@ -1085,31 +1033,45 @@ func _check_moves(world: Overworld) -> void:
 	var run: SaveData = GameState.save_data
 	var rows: Array[Node] = world.hud.party.get_children()
 	var first: PartyRow = rows[0] as PartyRow if not rows.is_empty() else null
+	var shades: int = 0
+	for node: Node in world.hud.find_children("*", "TextureRect", true, false):
+		shades += 1 if (node as TextureRect).texture is GradientTexture2D else 0
 	_expect(rows.size() == run.party().size() and first != null
 			and first.member == run.leader() and first.stamina == hero.stamina
-			and first.is_visible_in_tree() and world.hud.party_shade.is_visible_in_tree()
+			and first.is_visible_in_tree() and shades == 0
 			and first.get_global_rect().position.x < 80.0
 			and first.get_global_rect().position.y < 80.0,
-			"the party stands down the top left on its shade, the leader's row first: %d rows"
-			% rows.size())
-	_expect(hero.stamina.charges == run.leader().vitals().guard
-			and trail[0].stamina.charges == trail[0].record.vitals().guard,
+			"the party stands down the top left, the leader's row first, on no shade laid "
+			+ "over the world: %d rows" % rows.size())
+	_expect(hero.stamina.charges == run.leader().vitals().energy
+			and trail[0].stamina.charges == trail[0].record.vitals().energy,
 			"everyone has as many charges of Energy as their Guard was: the leader %d"
 			% hero.stamina.charges)
 	hero.stamina.fill()
 	hero.stamina.spend(1.0)
-	var energy: Pips = first.charges[Vitals.Pool.GUARD] if first != null else null
+	await _frames(2)
+	var energy: ChargeBar = first.energy if first != null else null
+	var last: Rect2 = energy.segment(energy.total - 1) if energy != null else Rect2()
 	_expect(energy != null and energy.total == hero.stamina.charges
-			and energy.filled == hero.stamina.charges - 1
-			and first.charges[Vitals.Pool.POWER].total == run.leader().vitals().power
-			and first.charges[Vitals.Pool.ESSENCE].total == run.leader().vitals().essence,
-			"the leader's row carries their charges, Energy read off their walker: %d of %d" % [
-			energy.filled if energy != null else -1, hero.stamina.charges])
+			and energy.filled() == hero.stamina.charges - 1
+			and is_equal_approx(energy.size.x, first.life.size.x)
+			and is_equal_approx(energy.segment(0).position.x, 0.0)
+			and is_equal_approx(last.end.x, first.life.size.x)
+			and is_equal_approx(energy.global_position.x, first.life.global_position.x)
+			and energy.global_position.y > first.life.global_position.y,
+			"the leader's Energy is a bar of charges under their Life, read off their walker "
+			+ "and exactly as wide: %d of %d filled, %.0f wide under %.0f" % [
+			energy.filled() if energy != null else -1, hero.stamina.charges,
+			energy.size.x if energy != null else -1.0, first.life.size.x])
+	_expect(first.find_child("Power", true, false) == null
+			and first.find_child("Essence", true, false) == null
+			and first.find_children("*", "Pips", true, false).is_empty(),
+			"and neither Power nor Essence is shown out in the world")
 	var plain: bool = rows.size() > 1
 	for index: int in range(1, rows.size()):
 		var row: PartyRow = rows[index] as PartyRow
 		plain = plain and row != null and row.member == run.party()[index] \
-				and row.charges.is_empty() and row.life.size.x < first.life.size.x \
+				and row.energy == null and row.life.size.x < first.life.size.x \
 				and row.get_global_rect().position.y > first.get_global_rect().position.y
 	_expect(plain, "each companion's row, under it and smaller, shows only who they are and "
 			+ "their Life: %d of them" % (rows.size() - 1))
@@ -1246,8 +1208,8 @@ func _check_wildlife(world: Overworld) -> void:
 			"a frog walked up to hops into the water and is gone")
 	pass
 
-# That a swimmer out over the deep sea draws its guard, which circles nearer and strikes; the
-# fight stands on the water, and afterwards the party comes round in the shallows.
+# That a swimmer out over the deep sea draws its guard, which circles nearer and strikes, and
+# that it carries the party back to the shallows.
 func _check_deep_sea(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	var out: Vector3 = Vector3.ZERO
@@ -1256,29 +1218,22 @@ func _check_deep_sea(world: Overworld) -> void:
 			and out.length() < world.terrain.extent().size.length():
 		out += way
 	hero.global_position = Vector3(out.x, world.sea.level, out.z)
+	var strikes: Array[int] = [0]
+	world.deep_guard.struck.connect(func() -> void: strikes[0] += 1)
 	var saw: float = 0.0
 	var waited: int = 0
-	while world.battle == null and waited < 600:
+	while strikes[0] == 0 and waited < 600:
 		await get_tree().physics_frame
 		saw = maxf(saw, world.deep_guard.menace())
 		waited += 1
-	await _frames(30)
-	var battle: Battle = world.battle
-	print("deep sea: struck after %d ticks, the shape came to %.2f" % [waited, saw])
-	_expect(battle != null and saw > 0.5,
-			"a swimmer out over the deep sea draws its guard, and it strikes")
-	_expect(battle != null and absf(battle.global_position.y - world.sea.level) < 0.01
-			and GameState.battle_request != null
-			and GameState.battle_request.encounter == world.deep_guard.encounter,
-			"and the fight against it stands on the water")
-	if battle == null:
-		return
-	world.call(&"_disband")
 	await _frames(10)
+	print("deep sea: struck after %d ticks, the shape came to %.2f" % [waited, saw])
+	_expect(strikes[0] == 1 and saw > 0.5,
+			"a swimmer out over the deep sea draws its guard, and it strikes")
 	var ashore: float = world.sea.depth_at(hero.global_position.x, hero.global_position.z)
-	_expect(ashore < Overworld.ASHORE_DEPTH + 0.05 and not world.has_node("SeaFloor")
-			and world.deep_guard.menace() == 0.0,
-			"afterwards the party comes round in the shallows: %.2f m of water" % ashore)
+	_expect(ashore < Overworld.ASHORE_DEPTH + 0.05 and world.deep_guard.menace() == 0.0
+			and not hero.is_frozen(),
+			"which carries the party back to the shallows: %.2f m of water" % ashore)
 	pass
 
 # That a tap of the dash button bursts the leader a few metres in a quarter of a second, on the
@@ -1345,8 +1300,8 @@ func _check_ways(world: Overworld) -> void:
 	hero.shelter(9999.0)
 	hero.global_position = world.terrain.ground_at(Vector3(48.0, 0.0, -48.0))
 	hero.reset_physics_interpolation()
-	run.member(&"aeron").taken.assign([&"domination/gift", &"domination/f_left"])
-	run.member(&"gwendolyn").taken.assign([&"domination/gift"])
+	run.member(&"aeron").mount = load("res://characters/beasts/horse.tres") as Beast
+	run.member(&"gwendolyn").companion = load("res://characters/beasts/lion.tres") as Beast
 	world.call(&"_muster", true)
 	await _frames(40)
 	var trail: Array[Follower] = world.followers.walkers()
@@ -1534,6 +1489,14 @@ func _check_steady_turns(world: Overworld) -> void:
 			+ "twitches back and forth: %s" % ", ".join(names))
 	pass
 
+# The names of the bands that are after the party now.
+func _hunters() -> PackedStringArray:
+	var found: PackedStringArray = []
+	for node: Node in get_tree().get_nodes_in_group(EnemyGroup.GROUP):
+		if (node as EnemyGroup).hunting():
+			found.append(node.name)
+	return found
+
 # Holds the movement keys toward a way on the screen, nothing for none.
 func _hold(way: Vector2) -> void:
 	for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down"]:
@@ -1555,11 +1518,6 @@ func _waterline(world: Overworld, way: Vector3) -> Vector3:
 			and spot.length() < world.terrain.extent().size.length():
 		spot += way * 0.5
 	return world.terrain.ground_at(spot)
-
-# How far a unit still is from its seat in its side's line.
-func _seat_gap(battle: Battle, unit: Entity) -> float:
-	var seat: Vector3 = battle.formation.to_global(battle.formation.seat_of(unit))
-	return Walker.flat(unit.global_position - seat).length()
 
 # That the camera turns round the party on the right stick (and the mouse, the same turn), that
 # walking follows it, and that the corner map turns with it, right on the screen still right on
@@ -1627,102 +1585,81 @@ func _check_turning(world: Overworld, hero: PlayerBody) -> void:
 	_expect(is_equal_approx(Overworld.SIGHT_BODY.x, 4.0), "and it is 4 m round the leader")
 	pass
 
-# That nobody waits in the sands this phase (everyone is at the tower), and that a recruit set
-# down there still joins once spoken to, and does not come back.
+# That a fresh journey has met only the three who set out, the others standing out in the
+# sands on dry ground, waiting to be talked to; that with the party full, talking to one
+# opens the page that asks whose place they take: the Tower has them leave in mist, and a
+# companion's place is taken with that companion leaving for the Tower; and that with room in
+# the party a recruit joins it with nothing asked.
 func _check_recruits(world: Overworld) -> void:
 	var save_data: SaveData = GameState.save_data
-	var standing: int = 0
+	var waiting: int = 0
+	var wet: PackedStringArray = []
 	for child: Node in world.actors.get_children():
-		standing += 1 if child is Npc else 0
-	_expect(standing == 0, "no NPC stands in the sands; they are all at the tower: %d" % standing)
-	save_data.roster.erase(save_data.member(&"qinoa"))
-	var recruit: Npc = (load("res://world/npc.tscn") as PackedScene).instantiate() as Npc
-	recruit.name = "Qinoa"
-	recruit.record = Character.template(&"qinoa")
-	recruit.role = Npc.Role.RECRUIT
-	world.actors.add_child(recruit)
-	recruit.global_position = world.terrain.ground_at(world.tower.global_position
-			+ Vector3(6.0, 0.0, 40.0))
-	world.npcs.adopt(recruit)
-	await _frames(2)
-	_expect(recruit.role == Npc.Role.RECRUIT, "a recruit set down in the sands waits there")
-	world.player.global_position = recruit.global_position + Vector3(1.0, 0.0, 0.0)
-	await _frames(8)
-	_expect(world.hud.prompt_text().contains("Talk to Qinoa"), "walking up offers a talk: '%s'"
-			% world.hud.prompt_text())
-	world.player.interacted.emit()
-	await _frames(2)
-	_expect(world.conversation.active(), "talking opens the conversation")
-	world.conversation.closed.emit()
+		var npc: Npc = child as Npc
+		if npc == null or npc.role != Npc.Role.RECRUIT:
+			continue
+		waiting += 1
+		if world.sea.depth_at(npc.global_position.x, npc.global_position.z) > 0.3:
+			wet.append(npc.name)
+	_expect(save_data.roster.size() == SaveData.PARTY_SIZE and waiting == 18 and wet.is_empty(),
+			"a fresh journey has met the three who set out; the other eighteen stand out in "
+			+ "the sands, on dry ground: %d met, %d waiting, in water %s" % [
+			save_data.roster.size(), waiting, wet])
+	var page: RecruitPanel = world.recruit_panel
+	await _talk_to(world, "RecruitQinoa")
+	_expect(page.visible and page.asked_about() != null and page.asked_about().id == &"qinoa"
+			and page.picks.get_child_count() == 3 and save_data.member(&"qinoa") == null
+			and world.npcs.busy(),
+			"with three marching, talking to one of them opens the page that asks whose "
+			+ "place she takes, or the Tower")
+	(page.picks.get_child(2) as Button).pressed.emit()
 	await _frames(4)
-	var joined: Character = save_data.member(&"qinoa")
-	_expect(joined != null and not joined.in_party and not world.actors.has_node("Qinoa"),
-			"then she joins the roster, waiting at the tower with the party full")
+	var sent: Character = save_data.member(&"qinoa")
+	_expect(sent != null and not sent.in_party and not page.visible and not world.npcs.busy()
+			and get_tree().get_nodes_in_group(MistPuff.GROUP).size() == 1
+			and world.hud._news._words.text == "Qinoa goes to the Tower",
+			"sent to the Tower she joins the roster and leaves in mist: '%s'"
+			% world.hud._news._words.text)
+	await _frames(roundi(Npc.MIST_TIME * 60.0) + 20)
+	_expect(not world.actors.has_node("RecruitQinoa"), "and stands in the sands no more")
+	var out: Character = save_data.party()[2]
+	await _talk_to(world, "RecruitAstraros")
+	(page.picks.get_child(1) as Button).pressed.emit()
+	await _frames(6)
+	var came: Character = save_data.member(&"astraros")
+	var marching: Array[Character] = []
+	for walker: Follower in world.followers.walkers():
+		marching.append(walker.record)
+	_expect(came != null and came.in_party and not out.in_party
+			and save_data.party().size() == SaveData.PARTY_SIZE and marching.has(came)
+			and not marching.has(out) and not world.actors.has_node("RecruitAstraros")
+			and world.hud._news._words.text == "%s joins you" % came.display_name,
+			"taking a companion's place he marches and they go to the Tower: %s out, '%s'"
+			% [out.display_name, world.hud._news._words.text])
+	save_data.enlist(came, false)
+	world._muster(true)
+	await _frames(4)
+	await _talk_to(world, "RecruitMelodia")
+	var third: Character = save_data.member(&"melodia")
+	_expect(third != null and third.in_party and not page.visible and not world.npcs.busy()
+			and save_data.party().size() == SaveData.PARTY_SIZE,
+			"and with room in the party a recruit joins it with nothing asked")
+	save_data.enlist(third, false)
+	save_data.enlist(out, true)
+	world._muster(true)
 	world.player.global_position = world.tower.arrival().origin
 	await _frames(4)
 	pass
 
-# Where a world point falls on screen, normalised to a 1920-wide window.
-func _screen(camera: Camera3D, point: Vector3) -> Vector2:
-	var raw: Vector2 = camera.unproject_position(point)
-	var span: Vector2 = camera.get_viewport().get_visible_rect().size
-	return Vector2(960.0, 540.0) + (raw - span * 0.5) * (1080.0 / span.y)
-
-# Plays a battle out headlessly, optionally letting the allies act too.
-func _autoplay(battle: Battle, allies_act: bool) -> void:
-	battle.cycle.rush()
-	var tactics: Tactics = load("res://battle/tactics/brute.tres") as Tactics
-	var frames: int = 0
-	while not battle.cycle.current_state is PhaseFinish and frames < 30000:
-		await _frames(1)
-		frames += 1
-		if not battle.cycle.current_state is PhasePlayer or battle.runner.busy() \
-				or battle.cycle.taken >= battle.cycle.allowed():
-			continue
-		var actor: Entity = battle.cycle.current
-		var plan: Outcome = tactics.plan(actor, battle) if allies_act else null
-		if plan == null:
-			var guarding: Action = actor.defending()
-			plan = guarding.outcome(Order.on(actor, guarding, actor), battle)
-		battle.commit(plan)
-	pass
-
-# That a fight closes on its winners and the result screen in the interface's own look: the
-# battle's interface put away, the camera in front of the winners, the verdict across the top,
-# the experience a win gave on its bar, and the key that moves on in a row of its own, under
-# everything the board says, so a long defeat never runs under it.
-func _check_result(battle: Battle, won: bool) -> void:
+# Walks the leader up to someone standing in the sands, talks to them and hears them out.
+func _talk_to(world: Overworld, called: String) -> void:
+	var npc: Npc = world.actors.get_node(called) as Npc
+	world.player.global_position = npc.global_position + Vector3(1.0, 0.0, 0.0)
+	await _frames(8)
+	world.player.interacted.emit()
+	await _frames(2)
+	world.conversation.closed.emit()
 	await _frames(4)
-	var screen: ResultScreen = battle.result_screen
-	screen.finish_fill()
-	await _frames(4)
-	var tale: BattleResult = GameState.result
-	_expect(not battle.hud.visible and battle.camera.shot == BattleCamera.Shot.VICTORY,
-			"the fight closes on its winners, with its own interface put away")
-	_expect(screen.verdict.text == ("Victory" if won else "Defeat")
-			and screen.verdict.theme_type_variation == &"Signature"
-			and screen.board.theme_type_variation == &"Pane",
-			"the verdict stands across the top, the board in the interface's look: %s"
-			% screen.verdict.text)
-	if won:
-		var after: int = tale.experience_before + tale.experience
-		_expect(screen.bar.visible and tale.experience > 0 and screen.bar is ProgressLine
-				and screen.gained.text.contains("+%d" % tale.experience)
-				and is_equal_approx(screen.bar.value, float(SaveData.toward_for(after)))
-				and screen.rank.text.contains(str(SaveData.level_for(after))),
-				"a win draws the party's experience along its line: %s, %.0f of %.0f"
-				% [screen.gained.text, screen.bar.value, screen.bar.max_value])
-	else:
-		_expect(not screen.bar.visible and screen.tolls.visible,
-				"a defeat shows no experience, and what it cost: %s" % screen.tolls.text)
-	var key: Rect2 = screen.onward.get_global_rect()
-	var clear: bool = not key.intersects(screen.head.get_global_rect())
-	for words: Label in [screen.spoils, screen.tolls, screen.rank, screen.rise]:
-		if words.is_visible_in_tree():
-			clear = clear and words.get_global_rect().end.y <= key.position.y + 0.5
-	_expect(clear and screen.board.get_global_rect().intersection(
-			screen.head.get_global_rect()).get_area() == 0.0,
-			"and the key to move on stands below everything the board says, never over it")
 	pass
 
 # That the pause overlay holds every pack where it stands, one walking home not taking a step
@@ -1736,27 +1673,27 @@ func _check_overlay_hold(world: Overworld) -> void:
 	if pack == null:
 		return
 	world.player.shelter(60.0)
-	pack.global_position = world.terrain.ground_at(pack.home + Vector3(6.0, 0.0, 0.0))
+	pack.leader().global_position = world.terrain.ground_at(pack.home + Vector3(6.0, 0.0, 0.0))
 	pack.calm()
 	await _frames(4)
-	var from: Vector3 = pack.global_position
+	var from: Vector3 = pack.where()
 	await _frames(20)
-	var walked: float = pack.global_position.distance_to(from)
+	var walked: float = pack.where().distance_to(from)
 	PauseMenu.open()
 	await _frames(2)
-	var stood: Vector3 = pack.global_position
+	var stood: Vector3 = pack.where()
 	await _frames(40)
 	var all_held: bool = true
 	for group: EnemyGroup in world._groups:
 		all_held = all_held and (not is_instance_valid(group) or group.held())
-	var still: bool = pack.global_position.is_equal_approx(stood)
+	var still: bool = pack.where().is_equal_approx(stood)
 	PauseMenu.close()
 	await _frames(20)
 	_expect(walked > 0.1 and all_held and still and not pack.held()
-			and pack.global_position.distance_to(stood) > 0.1,
+			and pack.where().distance_to(stood) > 0.1,
 			"the pause overlay holds every pack where it stands (one walking home moved %.2f m "
 			% walked + "before it, none under it and %.2f m after) and lets them go as it closes"
-			% pack.global_position.distance_to(stood))
+			% pack.where().distance_to(stood))
 	world.player.shelter(0.0)
 	pass
 

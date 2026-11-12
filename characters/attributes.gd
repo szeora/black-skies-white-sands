@@ -22,11 +22,10 @@ const TAGS: Dictionary[Kind, String] = {
 }
 
 const BLURBS: Dictionary[Kind, String] = {
-	Kind.STRENGTH: "Raises Life, and the effects of ferocity Actions, Traits and rings.",
-	Kind.DEXTERITY: "Raises Guard and decides turn order, and the effects of finesse Actions, "
-			+ "Traits and rings.",
-	Kind.INTELLECT: "Raises Power, and the effects of magic Actions, Traits and rings.",
-	Kind.PSYCHE: "Raises Essence, and the effects of divinity Actions, Traits and rings.",
+	Kind.STRENGTH: "Raises Life.",
+	Kind.DEXTERITY: "Raises Energy: one more charge for every point.",
+	Kind.INTELLECT: "Shortens the cooldowns of spells.",
+	Kind.PSYCHE: "Raises what spells do.",
 }
 
 const TINTS: Dictionary[Kind, Color] = {
@@ -76,7 +75,12 @@ func plus(other: Attributes) -> Attributes:
 	return Attributes.rolled(strength + other.strength, dexterity + other.dexterity,
 			intellect + other.intellect, psyche + other.psyche)
 
-# A copy with one score moved by an amount, which is how a scar takes its toll.
+# These scores so many times over, as a new set, which is how a ring's grow with its tier.
+func scaled(times: int) -> Attributes:
+	return Attributes.rolled(strength * times, dexterity * times, intellect * times,
+			psyche * times)
+
+# A copy with one score moved by an amount.
 func shifted(kind: Kind, amount: int) -> Attributes:
 	var made: Attributes = plus(null)
 	match kind:

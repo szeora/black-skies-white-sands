@@ -4,12 +4,6 @@
 [ext_resource type="Texture2D" path="res://assets/textures/portraits/lunarica_portrait.png" id="e2"]
 [ext_resource type="Resource" path="res://characters/races/daemon.tres" id="e3"]
 [ext_resource type="Script" path="res://characters/attributes.gd" id="e4"]
-[ext_resource type="Resource" path="res://characters/passives/identity/lunarica.tres" id="e5"]
-[ext_resource type="Script" path="res://actions/action.gd" id="e6"]
-[ext_resource type="Resource" path="res://actions/library/characters/lunarica_moonsliver.tres" id="e7"]
-[ext_resource type="Resource" path="res://actions/library/characters/lunarica_eclipse.tres" id="e8"]
-[ext_resource type="Resource" path="res://actions/library/characters/lunarica_low_tide.tres" id="e9"]
-[ext_resource type="Resource" path="res://actions/library/characters/lunarica_undertow.tres" id="e10"]
 [ext_resource type="Script" path="res://items/item.gd" id="e11"]
 [ext_resource type="Resource" path="res://items/library/moon_shard.tres" id="e12"]
 
@@ -33,8 +27,5 @@ portrait = ExtResource("e2")
 gender = 0
 outfit = "Placeholder Outfit"
 race = ExtResource("e3")
-affinities = Array[StringName]([&"dark", &"water"])
 base = SubResource("s1")
-identity_passive = ExtResource("e5")
-identity_actions = Array[ExtResource("e6")]([ExtResource("e7"), ExtResource("e8"), ExtResource("e9"), ExtResource("e10")])
 rings = Array[ExtResource("e11")]([SubResource("s2")])

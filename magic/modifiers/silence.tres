@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SpellModifier" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_modifier.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Silence"
+line = "A foe it strikes can make no blow for 2 seconds."
+weight = 0.5
+silence = 2.0

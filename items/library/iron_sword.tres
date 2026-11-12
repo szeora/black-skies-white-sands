@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" path="res://items/weapon.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/sword_1handed.gltf" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Iron Sword"
+blurb = "Placeholder sword: the Base Attack is a sword's while it is wielded."
+lore = "Placeholder lore. A plain one-handed sword, the kind a tower's armoury keeps by the dozen."
+value = 32
+model = ExtResource("2")
+size = 0.6
+turn = Vector3(0, 0, -90)

@@ -4,11 +4,11 @@ extends State
 # What a walker's upper body is doing, apart from how it moves. A walker has two machines: its
 # `Machine`, whose MotionState decides its velocity (the legs), and its `Actions`, whose
 # ActionState decides what it does meanwhile (the torso): nothing, a swing of the Base Attack,
-# and later whatever else is done on the move. The two run side by side, the action first each
-# tick, so a walker swings while it walks, dashes, slides or falls. An action never writes the
-# walker's velocity: it may slow the pace the legs keep (`Walker.pace_share`) and, while it
-# `holds_legs()`, the legs take no press (a jump, a dash, a slide wait in the buffer), which is
-# how a swing is committed.
+# a spell cast (a mage's alone), a reel from a blow. The two run side by side, the action
+# first each tick, so a walker swings while it walks, dashes, slides or falls. An action
+# never writes the walker's velocity: it may slow the pace the legs keep
+# (`Walker.pace_share`) and, while it `holds_legs()`, the legs take no press (a jump, a dash,
+# a slide wait in the buffer), which is how a swing is committed.
 
 # =================================================================================================
 # ELEMENTS
@@ -18,6 +18,7 @@ var walker: Walker = null
 var input: MotionInput = null
 var waiting: ActionState = null
 var attack: ActionAttack = null
+var cast: ActionCast = null
 
 # =================================================================================================
 # METHODS
@@ -37,4 +38,5 @@ func init() -> void:
 	input = walker.input
 	waiting = machine.find(&"Ready") as ActionState
 	attack = machine.find(&"Attack") as ActionAttack
+	cast = machine.find(&"Cast") as ActionCast
 	pass

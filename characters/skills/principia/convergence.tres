@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/principium.gd" id="e2"]
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/skills/library/convergence/water_stride.tres" id="k0"]
+[ext_resource type="Resource" path="res://characters/skills/library/convergence/gather.tres" id="k1"]
+[ext_resource type="Resource" path="res://characters/skills/library/convergence/spellblade.tres" id="k2"]
+
+[resource]
+script = ExtResource("e2")
+key = &"convergence"
+display_name = "Convergence"
+olrun = "Calathea"
+blurb = "All things flow together: stacks drawn together, bursts chained, the party striking as one."
+lead = 3
+second = 2
+place = 7
+order = 9
+tint = Color(0.36, 0.78, 0.74, 1)
+skills = Array[ExtResource("e1")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2")])

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Nightmare" format=3]
+
+[ext_resource type="Script" uid="uid://c2lu0rrq1l2k7" path="res://characters/nightmare.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://bsdoy81iqefeq" path="res://assets/textures/placeholder/face_husk.png" id="2"]
+[ext_resource type="Resource" path="res://world/foes/tempers/brute.tres" id="temper"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Great Golem"
+blurb = "Placeholder: the first boss, a Golem grown to the size of the hill it slept as."
+tint = Color(0.4, 0.36, 0.46, 1)
+portrait = ExtResource("2")
+stature = 2.4
+life = 480
+poise = 8
+temper = ExtResource("temper")
+currency = 48

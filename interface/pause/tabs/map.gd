@@ -1,13 +1,13 @@
 class_name MapTab
 extends MenuTab
 
-# The Map page: the aerial sheet over the whole screen, the Tower and the party marked on it,
-# and the player's own pins. Its keys are named along the foot, as Elden Ring's map names them,
-# never buttons: the wheel (or the triggers, or the page keys) zooms, a drag moves the sheet, the
-# whole map comes back on its key, and every pin is lifted on another. Pins are set in marker
-# mode, which its own key turns on and off (F, Square): the pointer becomes a ring, the right
-# stick moves it on a controller (PadPointer), and Confirm (E, Cross) or a click sets a pin where
-# it stands, or lifts the pin it stands on.
+# The Map page: the aerial sheet over the whole screen, the Tower and the party marked on it, and
+# the player's own pins. Its keys are named down the left panel, one to a line, as Elden Ring's map
+# names them, never buttons: the wheel (or the triggers, or the page keys) zooms, a drag moves the
+# sheet, the whole map comes back on its key, and every pin is lifted on another. Pins are set in
+# marker mode, which its own key turns on and off (F, Square): the pointer becomes a ring, the
+# right stick moves it on a controller (PadPointer), and Confirm (E, Cross) or a click sets a pin
+# where it stands, or lifts the pin it stands on.
 
 # =================================================================================================
 # ELEMENTS
@@ -24,7 +24,7 @@ const TRIGGER_ZOOM: float = 1.6
 
 @onready var map: WorldMap = %Map
 @onready var note: Label = %Note
-@onready var keys: HBoxContainer = %Keys
+@onready var keys: VBoxContainer = %Keys
 
 var _save_data: SaveData = null
 
@@ -128,9 +128,9 @@ func _paint() -> void:
 	_name_keys()
 	pass
 
-# Names the map's keys along the foot, for what the map is doing (marking or not); the keys
-# name themselves for the device in hand: on a keyboard and mouse the wheel zooms, on a
-# controller the triggers.
+# Names the map's keys down the left panel, for what the map is doing (marking or not); the keys
+# name themselves for the device in hand: on a keyboard and mouse the wheel zooms, on a controller
+# the triggers.
 func _name_keys() -> void:
 	var pairs: Array[PackedStringArray] = []
 	if map.marking:
@@ -141,7 +141,13 @@ func _name_keys() -> void:
 	pairs.append(PackedStringArray(["", tr("zoom"), "tab_left tab_right", tr("Scroll Wheel")]))
 	pairs.append(PackedStringArray(["map_whole", tr("the whole map")]))
 	pairs.append(PackedStringArray(["map_clear", tr("lifts every pin")]))
-	Widgets.prompt_row(keys, pairs)
+	Widgets.clear(keys)
+	for pair: PackedStringArray in pairs:
+		var row: HBoxContainer = HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override(&"separation", 10)
+		keys.add_child(row)
+		Widgets.prompt_row(row, [pair])
 	pass
 
 # Sets a pin where the sands were marked.

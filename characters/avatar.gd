@@ -32,9 +32,9 @@ const RISE: float = 0.5
 const FLASH_GLOW: float = 2.0
 const SADDLE_ASIDE: float = 1.4
 const RIM: ShaderMaterial = preload("res://characters/rim.tres")
-const SMOKE: ShaderMaterial = preload("res://characters/nightmare_smoke.tres")
-const SMOKE_SIZE: Vector2 = Vector2(2.2, 2.6)
 const WET: ShaderMaterial = preload("res://characters/wet.tres")
+const MIST: PackedScene = preload("res://world/effects/mist_puff.tscn")
+const MIST_HEIGHT: float = 0.5
 
 # -------------------------------------------------------------------------------------------------
 
@@ -57,8 +57,9 @@ const CLIPS: Dictionary[StringName, StringName] = {
 	&"victory": &"Dance", &"mount": &"Sitting_Enter", &"dismount": &"Sitting_Exit",
 	&"air_jump": &"NinjaJump_Start", &"wall_kick": &"NinjaJump_Start", &"air_dash": &"Roll",
 	&"dash_jump": &"Jump_Start", &"combo_1": &"Sword_Regular_A", &"combo_2": &"Sword_Regular_B",
-	&"combo_3": &"Sword_Regular_C", &"lunge": &"Melee_Hook", &"jump_attack": &"Sword_Attack",
-	&"run_attack": &"Punch_Cross", &"slide_attack": &"Punch_Jab", &"hit": &"Hit_Chest",
+	&"combo_3": &"Sword_Regular_C", &"lunge": &"Sword_Dash_RM", &"jump_attack": &"Sword_Attack",
+	&"run_attack": &"Sword_Regular_C", &"slide_attack": &"Sword_Regular_A", &"hit": &"Hit_Chest",
+	&"punch_jab": &"Punch_Jab", &"punch_cross": &"Punch_Cross", &"punch_hook": &"Melee_Hook",
 	&"creep": &"Crouch_Fwd", &"mantle": &"NinjaJump_Land",
 }
 const BLEND_TIME: float = 0.2
@@ -83,6 +84,7 @@ const SHADOW_HUE: float = 0.05
 const SHADOW_JOINTS: float = 0.5
 const FLAT_JOINTS: float = 0.55
 const HIPS: StringName = &"Hips"
+const HAND: StringName = &"RightHand"
 const FLOAT_EASE: float = 4.0
 const SWIM_PITCH: float = 1.3
 const SWIM_TIP: float = 0.4
@@ -114,7 +116,6 @@ const REACT_CLIPS: Dictionary[StringName, StringName] = {
 @onready var nose: MeshInstance3D = %Nose
 
 var model: Node3D = null
-var smoke: MeshInstance3D = null
 var steed: Creature = null
 var form: Creature = null
 var wetness: float = 0.0
@@ -156,6 +157,10 @@ var _settling: bool = false
 var _gestures: int = 0
 var _act: int = -1
 var _action: ActionModifier = null
+var _hand: BoneAttachment3D = null
+var _held_scene: PackedScene = null
+var _held_size: float = 1.0
+var _held_turn: Vector3 = Vector3.ZERO
 var _resting: StringName = &""
 
 static var _moves: AnimationLibrary = null
@@ -197,12 +202,11 @@ static func model_for_nightmare(beast: Nightmare) -> PackedScene:
 	return load(MALE_MODEL if ResourceLoader.exists(MALE_MODEL) else FEMALE_MODEL) as PackedScene
 
 # Dresses the body as a Nightmare: its model, a mannequin drawn in black with only a breath of
-# its own colour, and the night's smoke rising off it (nightmare_smoke.gdshader).
+# its own colour. (The night's smoke that rose off it is gone: Roberto, November 2026.)
 func dress_nightmare(beast: Nightmare) -> void:
 	shadowed = true
 	wear(Avatar.model_for_nightmare(beast))
 	set_tint(beast.tint if beast != null else tint)
-	_raise_smoke()
 	pass
 
 # Dresses the body as a Character: their model, painted their colour.
@@ -263,6 +267,8 @@ func wear(scene: PackedScene) -> void:
 		_skeleton.add_child(_gaze)
 	_apply_colours()
 	set_alpha(_faded)
+	_hand = null
+	hold(_held_scene, _held_size, _held_turn)
 	_pace = 0.0
 	_last = Vector3.INF
 	if steed != null:
@@ -466,6 +472,32 @@ func leap() -> void:
 		_gesture(&"jump_start", false, false, LAND_RATE)
 	pass
 
+# Puts a weapon's model in the right hand, at a size and turned so many degrees to sit in the
+# fist, or empties the hand with none: it rides the hand's bone (a BoneAttachment3D), so it
+# swings with every clip. Kept as what is wanted, and set again when the body wears a new model.
+func hold(scene: PackedScene, size: float = 1.0, turn: Vector3 = Vector3.ZERO) -> void:
+	_held_scene = scene
+	_held_size = size
+	_held_turn = turn
+	if _hand != null:
+		_hand.queue_free()
+		_hand = null
+	if scene == null or _skeleton == null or _skeleton.find_bone(HAND) < 0:
+		return
+	_hand = BoneAttachment3D.new()
+	_hand.name = "Hand"
+	_skeleton.add_child(_hand)
+	_hand.bone_name = HAND
+	var held: Node3D = scene.instantiate() as Node3D
+	held.scale = Vector3.ONE * size
+	held.rotation_degrees = turn
+	_hand.add_child(held)
+	pass
+
+# Whether the body holds something in its hand.
+func holding() -> bool:
+	return _hand != null
+
 # Plays an action's clip, by the game's name for it (`CLIPS`), on the upper body alone and over
 # a time, the legs keeping the clip of the way the body moves (ActionModifier); returns how long
 # it lasts, nothing for a model without the clip or a skeleton, or for a body on a mount or in
@@ -547,8 +579,6 @@ func set_tint(color: Color) -> void:
 # Fades the body, switching its materials to alpha only while it is needed, and its rim with it.
 func set_alpha(alpha: float) -> void:
 	_faded = alpha
-	if smoke != null:
-		smoke.set_instance_shader_parameter(&"shown", alpha)
 	if steed != null:
 		steed.set_alpha(alpha)
 	if form != null:
@@ -577,6 +607,19 @@ func set_wet(line: float, amount: float) -> void:
 	if _wet != null:
 		_wet.set_shader_parameter(&"wet_top", global_position.y + line)
 		_wet.set_shader_parameter(&"wet_amount", amount)
+	pass
+
+# Goes to mist (Roberto, November 2026: a fallen foe, and whoever leaves for the Tower): the
+# body fades away over a time while a puff of painted smoke rises from where it stands, in
+# its colour (MistPuff, a placeholder). The puff is the world's, so it outlasts the body.
+func vanish(time: float) -> void:
+	var puff: MistPuff = MIST.instantiate() as MistPuff
+	var room: Node = get_tree().current_scene if get_tree().current_scene != null \
+			else get_tree().root
+	room.add_child(puff)
+	puff.rise(global_position + Vector3.UP * MIST_HEIGHT * scale.y, scale.y, tint, time)
+	var going: Tween = create_tween()
+	going.tween_method(set_alpha, _faded, 0.0, time)
 	pass
 
 # How faded the body currently is, 1.0 being solid.
@@ -910,26 +953,6 @@ func _apply_colours() -> void:
 			shown = STEEL.lerp(tint, STEEL_TINT) if own.get_luminance() >= JOINTS_UNDER \
 					else tint * LEATHER_SHADE
 		_paints[index].albedo_color = Color(shown, _faded)
-	pass
-
-# Stands the night's smoke round a Nightmare's body, once: a plane from its feet up past its head
-# that turns to face the eye, each its own way, fading as the body fades.
-func _raise_smoke() -> void:
-	if smoke != null:
-		return
-	smoke = MeshInstance3D.new()
-	smoke.name = "Smoke"
-	var plane: QuadMesh = QuadMesh.new()
-	plane.size = SMOKE_SIZE
-	plane.center_offset = Vector3(0.0, SMOKE_SIZE.y * 0.5, 0.0)
-	smoke.mesh = plane
-	smoke.material_override = SMOKE
-	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	smoke.custom_aabb = AABB(Vector3(-SMOKE_SIZE.x, 0.0, -SMOKE_SIZE.x),
-			Vector3(SMOKE_SIZE.x * 2.0, SMOKE_SIZE.y, SMOKE_SIZE.x * 2.0))
-	add_child(smoke)
-	smoke.set_instance_shader_parameter(&"seed", randf())
-	smoke.set_instance_shader_parameter(&"shown", _faded)
 	pass
 
 # Lights every material of the body with the flash colour, by a share from 0 to 1.

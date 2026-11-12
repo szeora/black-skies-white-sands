@@ -74,7 +74,8 @@ func physics(delta: float) -> State:
 	if share < 1.0:
 		return null
 	walker.velocity = walker.heading * exit_speed
-	if slide != null and input.held_crouch:
-		slide.begin(walker.heading, glide)
-		return slide
+	var onward: MotionSlide = slide_now()
+	if onward != null and input.held_crouch:
+		onward.begin(walker.heading, glide)
+		return onward
 	return fall

@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://world/library/husks.tres" id="8_husks"]
 [ext_resource type="Resource" path="res://world/library/wraiths.tres" id="9_wraiths"]
 [ext_resource type="Resource" path="res://world/library/warband.tres" id="10_warband"]
+[ext_resource type="Resource" path="res://world/library/great_golem.tres" id="97_boss"]
 [ext_resource type="PackedScene" path="res://world/tower/tower.tscn" id="11_tower"]
 [ext_resource type="PackedScene" path="res://interface/panels/party.tscn" id="93_muster"]
 [ext_resource type="PackedScene" path="res://interface/panels/tower.tscn" id="94_forge"]
@@ -52,6 +53,26 @@
 [ext_resource type="Texture2D" path="res://world/terrain/maps/moon_shade.png" id="99_moon_shade"]
 [ext_resource type="Resource" path="res://world/terrain/flora/dry_grass.tres" id="101_dry"]
 [ext_resource type="Resource" path="res://world/terrain/scatter/canyon_pines.tres" id="102_pines"]
+[ext_resource type="PackedScene" path="res://world/npc.tscn" id="110_npc"]
+[ext_resource type="PackedScene" path="res://interface/panels/recruit.tscn" id="111_recruit"]
+[ext_resource type="Resource" path="res://characters/roster/sharona.tres" id="1200_sharona"]
+[ext_resource type="Resource" path="res://characters/roster/illyas.tres" id="1201_illyas"]
+[ext_resource type="Resource" path="res://characters/roster/danteros.tres" id="1202_danteros"]
+[ext_resource type="Resource" path="res://characters/roster/lunarica.tres" id="1203_lunarica"]
+[ext_resource type="Resource" path="res://characters/roster/velyar.tres" id="1204_velyar"]
+[ext_resource type="Resource" path="res://characters/roster/amora.tres" id="1205_amora"]
+[ext_resource type="Resource" path="res://characters/roster/eldryn.tres" id="1206_eldryn"]
+[ext_resource type="Resource" path="res://characters/roster/nyrun.tres" id="1207_nyrun"]
+[ext_resource type="Resource" path="res://characters/roster/ur.tres" id="1208_ur"]
+[ext_resource type="Resource" path="res://characters/roster/dorn.tres" id="1209_dorn"]
+[ext_resource type="Resource" path="res://characters/roster/amphelise.tres" id="1210_amphelise"]
+[ext_resource type="Resource" path="res://characters/roster/etheldred.tres" id="1211_etheldred"]
+[ext_resource type="Resource" path="res://characters/roster/ozydias.tres" id="1212_ozydias"]
+[ext_resource type="Resource" path="res://characters/roster/neserettia.tres" id="1213_neserettia"]
+[ext_resource type="Resource" path="res://characters/roster/mitros.tres" id="1214_mitros"]
+[ext_resource type="Resource" path="res://characters/roster/melodia.tres" id="1215_melodia"]
+[ext_resource type="Resource" path="res://characters/roster/astraros.tres" id="1216_astraros"]
+[ext_resource type="Resource" path="res://characters/roster/qinoa.tres" id="1217_qinoa"]
 
 [node name="World" type="Node3D" unique_id=292607419]
 script = ExtResource("1_world")
@@ -204,6 +225,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0, -76)
 key = &"warband_far"
 encounter = ExtResource("10_warband")
 
+[node name="Boss1" parent="Actors" instance=ExtResource("5_pack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, -150)
+key = &"great_golem"
+encounter = ExtResource("97_boss")
+boss = true
+
 [node name="Golems1" parent="Actors" unique_id=1477024366 instance=ExtResource("5_pack")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -732, 0, 4)
 key = &"golems_1"
@@ -259,6 +286,101 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 36)
 key = &"shard_ridge"
 article = ExtResource("27_hourglass")
 
+[node name="StepFind" parent="Actors" instance=ExtResource("6_relic")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 44)
+key = &"step_dune"
+opens_step = true
+
+[node name="RecruitSharona" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -65)
+record = ExtResource("1200_sharona")
+role = 1
+
+[node name="RecruitIllyas" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0, -76)
+record = ExtResource("1201_illyas")
+role = 1
+
+[node name="RecruitDanteros" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 0, -42)
+record = ExtResource("1202_danteros")
+role = 1
+
+[node name="RecruitLunarica" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83, 0, -30)
+record = ExtResource("1203_lunarica")
+role = 1
+
+[node name="RecruitVelyar" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 0, 0)
+record = ExtResource("1204_velyar")
+role = 1
+
+[node name="RecruitAmora" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83, 0, 30)
+record = ExtResource("1205_amora")
+role = 1
+
+[node name="RecruitEldryn" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 0, 42)
+record = ExtResource("1206_eldryn")
+role = 1
+
+[node name="RecruitNyrun" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0, 76)
+record = ExtResource("1207_nyrun")
+role = 1
+
+[node name="RecruitUr" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 65)
+record = ExtResource("1208_ur")
+role = 1
+
+[node name="RecruitDorn" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 87)
+record = ExtResource("1209_dorn")
+role = 1
+
+[node name="RecruitAmphelise" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 0, 57)
+record = ExtResource("1210_amphelise")
+role = 1
+
+[node name="RecruitEtheldred" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -67, 0, 57)
+record = ExtResource("1211_etheldred")
+role = 1
+
+[node name="RecruitOzydias" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 0, 23)
+record = ExtResource("1212_ozydias")
+role = 1
+
+[node name="RecruitNeserettia" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -88, 0, 0)
+record = ExtResource("1213_neserettia")
+role = 1
+
+[node name="RecruitMitros" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 0, -23)
+record = ExtResource("1214_mitros")
+role = 1
+
+[node name="RecruitMelodia" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -67, 0, -57)
+record = ExtResource("1215_melodia")
+role = 1
+
+[node name="RecruitAstraros" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 0, -57)
+record = ExtResource("1216_astraros")
+role = 1
+
+[node name="RecruitQinoa" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -87)
+record = ExtResource("1217_qinoa")
+role = 1
+
 [node name="Hud" parent="." unique_id=1222384806 instance=ExtResource("7_trail")]
 unique_name_in_owner = true
 
@@ -278,6 +400,9 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="Berth" parent="Overlay" instance=ExtResource("95_berth")]
+unique_name_in_owner = true
+
+[node name="Recruit" parent="Overlay" instance=ExtResource("111_recruit")]
 unique_name_in_owner = true
 
 [node name="Lift" parent="Overlay" instance=ExtResource("96_lift")]

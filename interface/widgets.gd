@@ -51,15 +51,6 @@ static func text_in(words: String, style: StringName) -> Label:
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return made
 
-# A pill with words of its own on it, for a key a screen names itself (a battle card's slot).
-# Every key that stands for an action is a KeyCap instead (action_cap()), which names itself.
-static func key_cap(prompt: String) -> Label:
-	var made: Label = Widgets.text_in(prompt, &"KeyCap")
-	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	made.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	return made
-
 # A pill naming what presses an action on the device in hand, renamed by itself whenever the
 # other device is picked up (KeyCap): `on_pad` names another action on a controller, and
 # `keys_words` stands on a keyboard for what is no action (the scroll wheel).
@@ -70,12 +61,14 @@ static func action_cap(action: StringName, on_pad: StringName = &"",
 # Fills a row with keys and what they do: each key on its pill, then its words. A pair is an
 # action's name and the words; a third names the action on a controller instead, a fourth what
 # stands on a keyboard instead of a key. The keys rename themselves when the device changes.
-static func prompt_row(row: HBoxContainer, pairs: Array[PackedStringArray]) -> void:
+# A row that stands straight on the world (`over_world`) is written in the words that do.
+static func prompt_row(row: Container, pairs: Array[PackedStringArray],
+		over_world: bool = false) -> void:
 	Widgets.clear(row)
 	for pair: PackedStringArray in pairs:
 		row.add_child(KeyCap.naming(pair[0], pair[2] if pair.size() > 2 else "",
 				pair[3] if pair.size() > 3 else ""))
-		var words: Label = Widgets.text_in(pair[1], &"Note")
+		var words: Label = Widgets.text_in(pair[1], &"WorldNote" if over_world else &"Note")
 		words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		row.add_child(words)
 	pass
@@ -187,7 +180,7 @@ static func time_played(seconds: float) -> String:
 			minutes % 60]
 
 # The eight corners of a four-pointed star of a side about a point, its points on the axes: the
-# shape of an Essence, of a star on the night's chart and of a mark on a rule.
+# shape of a star on the night's chart and of a mark on a rule.
 static func star_points(centre: Vector2, side: float) -> PackedVector2Array:
 	var points: PackedVector2Array = []
 	for step: int in range(8):

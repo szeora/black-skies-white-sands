@@ -10,7 +10,7 @@ render_mode cull_disabled, depth_draw_opaque, world_vertex_coords;
 // out (`bark_saturation`), so no trunk reads red at night. The wind bends the whole plant by how
 // high each vertex stands (its crown most, its foot not at all), in the gusts of the one wind
 // every shader shares (wind.gdshaderinc), and leaves flutter on top of that. It is lit through
-// from behind a little, and dithered away on a fight's stage, past its kind's reach or while its
+// from behind a little, and dithered away past its kind's reach or while its
 // cell fades in (dressing.gdshaderinc); a tree (`crowned`) is also opened where it would hide the
 // party from the camera (sight.gdshaderinc), which nothing else in the world is. Every value is a
 // placeholder, set per kind by the Scatter.
@@ -42,8 +42,8 @@ varying float shade;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
-	if (on_stage(origin, 1.0) || (shown_reach.y > 0.0
-			&& distance(origin.xz, shown_centre) > shown_reach.y + model_height)) {
+	if (shown_reach.y > 0.0
+			&& distance(origin.xz, shown_centre) > shown_reach.y + model_height) {
 		VERTEX = origin;
 	} else {
 		float grown = length(MODEL_MATRIX[1].xyz);

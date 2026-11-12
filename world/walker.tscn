@@ -31,6 +31,13 @@
 [ext_resource type="Script" path="res://world/motion/states/down.gd" id="28_down"]
 [ext_resource type="Script" path="res://world/motion/actions/stagger.gd" id="29_stagger"]
 [ext_resource type="Script" path="res://world/damage/hurt_box.gd" id="30_hurt"]
+[ext_resource type="Script" path="res://world/motion/states/fly.gd" id="32_fly"]
+[ext_resource type="Script" path="res://world/motion/states/glide.gd" id="33_glide"]
+[ext_resource type="Script" path="res://world/motion/states/slam.gd" id="34_slam"]
+[ext_resource type="Script" path="res://world/motion/states/wall_run.gd" id="35_wallrun"]
+[ext_resource type="Script" path="res://world/motion/states/stride.gd" id="36_stride"]
+[ext_resource type="Resource" path="res://world/damage/library/slam_burst.tres" id="37_slam"]
+[ext_resource type="Resource" path="res://world/damage/library/charge_shove.tres" id="38_shove"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_feet"]
 radius = 0.4
@@ -112,6 +119,57 @@ opener = ExtResource("21_slide")
 
 [node name="Crouch" type="Node" parent="Machine"]
 script = ExtResource("27_crouch")
+
+[node name="Charge" type="Node" parent="Machine"]
+script = ExtResource("9_dash")
+cost = 1.0
+skill = &"overbear"
+strikes = ExtResource("38_shove")
+opener = ExtResource("19_lunge")
+
+[node name="Blink" type="Node" parent="Machine"]
+script = ExtResource("9_dash")
+cost = 1.0
+clip = &"air_dash"
+skill = &"blink"
+speed = 24.0
+aloft = true
+carry = 0.5
+untouchable = true
+opener = ExtResource("20_air")
+
+[node name="LongSlide" type="Node" parent="Machine"]
+script = ExtResource("10_slide")
+skill = &"momentum"
+drain = 0.5
+opener = ExtResource("21_slide")
+
+[node name="Fly" type="Node" parent="Machine"]
+script = ExtResource("32_fly")
+skill = &"flight"
+opener = ExtResource("20_air")
+
+[node name="Glide" type="Node" parent="Machine"]
+script = ExtResource("33_glide")
+skill = &"glide"
+opener = ExtResource("20_air")
+
+[node name="Slam" type="Node" parent="Machine"]
+script = ExtResource("34_slam")
+cost = 1.0
+armed = false
+skill = &"slam"
+blow = ExtResource("37_slam")
+
+[node name="WallRun" type="Node" parent="Machine"]
+script = ExtResource("35_wallrun")
+skill = &"wall_run"
+opener = ExtResource("20_air")
+
+[node name="Stride" type="Node" parent="Machine"]
+script = ExtResource("36_stride")
+skill = &"water_stride"
+opener = ExtResource("18_run")
 
 [node name="Swim" type="Node" parent="Machine"]
 script = ExtResource("11_swim")

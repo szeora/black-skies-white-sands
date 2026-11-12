@@ -8,16 +8,14 @@ extends Node
 # (crossing into another area, resting); only the last few quick and automatic saves of a journey
 # are kept, every one made by hand. A save of another version is refused until a step carries it
 # (`_migrate()`). Every write goes through AtomicFile, so a crash mid-save leaves the save as it
-# was, and a file that will not parse is read from the backup its last write kept. A journey whose
-# Dreamer fell for good (Dusk) is ended: its saves stay listed, but none of them loads.
+# was, and a file that will not parse is read from the backup its last write kept.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const VERSION: int = 12
+const VERSION: int = 15
 const OLDEST: int = 10
-const ENDED_FILE: String = "ended.json"
 const QUICK_KEPT: int = 3
 const AUTO_KEPT: int = 3
 const PICTURE_WIDTH: int = 384
@@ -91,16 +89,13 @@ func entries(journey: String = "") -> Array[SaveEntry]:
 		var folder: String = saves_root.path_join(one)
 		if not DirAccess.dir_exists_absolute(folder):
 			continue
-		var ended: bool = FileAccess.file_exists(folder.path_join(ENDED_FILE))
 		var seen: PackedStringArray = []
 		for file: String in DirAccess.get_files_at(folder):
 			var named: String = file.trim_suffix(AtomicFile.BACKUP)
 			if not _is_save_name(named) or seen.has(named):
 				continue
 			seen.append(named)
-			var entry: SaveEntry = describe(folder.path_join(named))
-			entry.ended = entry.ended or ended
-			found.append(entry)
+			found.append(describe(folder.path_join(named)))
 	found.sort_custom(func(a: SaveEntry, b: SaveEntry) -> bool: return a.saved_at > b.saved_at)
 	return found
 
@@ -142,10 +137,6 @@ func describe(path: String) -> SaveEntry:
 		entry.place = str(raw.get("place", ""))
 		entry.leader = _leader_name(raw)
 		entry.level = _level_of(raw)
-		entry.difficulty = clampi(int(raw.get("difficulty", SaveData.Difficulty.TWILIGHT)), 0,
-				SaveData.MODES.size() - 1)
-		entry.ended = bool(raw.get("over", false))
-	entry.ended = entry.ended or is_ended(entry.journey)
 	_known[path] = entry
 	_known_times[path] = changed
 	return entry
@@ -177,23 +168,6 @@ func delete_journey(journey: String) -> void:
 		delete(entry.path)
 	_tidy(saves_root.path_join(journey))
 	pass
-
-# Ends a journey for good, its Dreamer fallen on Dusk: every save of it stays listed, and none of
-# them loads again.
-func end_journey(journey: String) -> void:
-	if journey.is_empty():
-		return
-	var folder: String = saves_root.path_join(journey)
-	DirAccess.make_dir_recursive_absolute(folder)
-	AtomicFile.write_text(folder.path_join(ENDED_FILE), JSON.stringify({"ended": true}))
-	_known.clear()
-	_known_times.clear()
-	pass
-
-# Whether a journey has ended.
-func is_ended(journey: String) -> bool:
-	return not journey.is_empty() \
-			and FileAccess.file_exists(saves_root.path_join(journey).path_join(ENDED_FILE))
 
 # -------------------------------------------------------------------------------------------------
 
@@ -290,11 +264,12 @@ func _leader_name(raw: Dictionary) -> String:
 	var template: Character = Character.template(StringName(str(first.get("id", ""))))
 	return template.display_name if template != null else tr("nobody")
 
-# The party level a stored run's experience buys.
+# The level a stored run's leader stands at.
 func _level_of(raw: Dictionary) -> int:
-	var probe: SaveData = SaveData.new()
-	probe.experience = int(raw.get("experience", 0))
-	return probe.party_level()
+	var roll: Array = raw.get("roster", []) as Array
+	if roll == null or roll.is_empty() or roll[0] is not Dictionary:
+		return 0
+	return maxi(int((roll[0] as Dictionary).get("level", 0)), 0)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -306,11 +281,8 @@ func _pack(save_data: SaveData) -> Dictionary:
 	return {
 		"version": VERSION,
 		"play_time": snappedf(save_data.play_time, 0.01),
-		"experience": save_data.experience,
 		"sora": save_data.inventory.currency,
 		"tower": save_data.tower_level,
-		"difficulty": save_data.difficulty,
-		"over": save_data.is_over,
 		"found": Array(save_data.relics_found),
 		"cleared": Array(save_data.encounters_cleared),
 		"abroad": save_data.in_world,
@@ -322,7 +294,20 @@ func _pack(save_data: SaveData) -> Dictionary:
 		"roster": roll,
 		"flags": _pack_counts(save_data.flags),
 		"quests": _pack_counts(save_data.quests),
+		"spells": _pack_spells(save_data.spells),
+		"casts": save_data.casts.duplicate(),
+		"steps_open": save_data.steps_open,
+		"step_grants": Array(save_data.step_grants),
+		"dropped": [save_data.dropped_sora, save_data.dropped_at.x, save_data.dropped_at.y,
+				save_data.dropped_at.z],
 	}
+
+# The Grimoire's pages as plain entries (Spell.packed()).
+func _pack_spells(written: Array[Spell]) -> Array:
+	var packed: Array = []
+	for spell: Spell in written:
+		packed.append(spell.packed())
+	return packed
 
 # Numbers kept under keys as a plain dictionary of strings to numbers.
 func _pack_counts(kept: Dictionary[StringName, int]) -> Dictionary:
@@ -352,8 +337,14 @@ func _pack_items(roll: Array[Item]) -> Array:
 
 # A stored run brought to the game's own format, or nothing when its version is not one the game
 # reads: a copy raised one version at a time until it reaches `VERSION`. Version 10 named the
-# game's resources by their paths; 11 names them by their keys; 12 keeps Identities and the web
-# of principia instead of classes and archetypes, and all four pools.
+# game's resources by their paths; 11 names them by their keys; 12 keeps Identities and the web of
+# principia instead of classes and archetypes, and all four pools; 13 adds the leader's weapon (a
+# save of 12 has none, and nobody but the leader keeps their rings: GameState); 14 adds the
+# Grimoire's spells and the four slots they are cast from (a save of 13 has none); 15 is the action
+# game's (Roberto, November 2026): the Sora a fall left behind and where, and nothing of the fight
+# of turns, the difficulty, scars, experience or a journey ended for good. What 15 adds reads as
+# its default where a save lacks it, and what it dropped is not read, so a save of 14 is carried by
+# its number alone.
 func _migrate(raw: Dictionary) -> Dictionary:
 	if not readable(raw):
 		return {}
@@ -373,6 +364,14 @@ func _migrate(raw: Dictionary) -> Dictionary:
 					if entry is Dictionary else entry)
 		carried["roster"] = roll
 		carried["version"] = 12
+	if int(carried.get("version", 0)) == 12:
+		carried["version"] = 13
+	if int(carried.get("version", 0)) == 13:
+		carried["spells"] = []
+		carried["casts"] = []
+		carried["version"] = 14
+	if int(carried.get("version", 0)) == 14:
+		carried["version"] = 15
 	return carried
 
 # -------------------------------------------------------------------------------------------------
@@ -383,15 +382,11 @@ func _unpack(given: Dictionary) -> SaveData:
 	if raw.is_empty():
 		return null
 	var made: SaveData = SaveData.new()
-	made.experience = int(raw.get("experience", 0))
 	made.play_time = maxf(float(raw.get("play_time", 0.0)), 0.0)
 	made.inventory = Inventory.new()
 	made.inventory.currency = int(raw.get("sora", 0))
 	made.inventory.items = _unpack_items(raw.get("inventory", []))
 	made.tower_level = int(raw.get("tower", 1))
-	made.difficulty = clampi(int(raw.get("difficulty", SaveData.Difficulty.TWILIGHT)), 0,
-			SaveData.MODES.size() - 1) as SaveData.Difficulty
-	made.is_over = bool(raw.get("over", false))
 	made.in_world = bool(raw.get("abroad", false))
 	var at: Array = raw.get("spot", [0.0, 0.0]) as Array
 	made.world_position = Vector2(float(at[0]), float(at[1])) if at.size() == 2 else Vector2.ZERO
@@ -419,6 +414,32 @@ func _unpack(given: Dictionary) -> SaveData:
 		if one != null:
 			roll.append(one)
 	made.roster = roll
+	var written: Array[Spell] = []
+	var pages: Dictionary[int, int] = {}
+	var read: Array = raw.get("spells", []) as Array
+	for index: int in range(read.size() if read != null else 0):
+		var spell: Spell = Spell.unpacked(read[index])
+		if spell != null:
+			pages[index] = written.size()
+			written.append(spell)
+	made.spells = written
+	var slots: Array = raw.get("casts", []) as Array
+	for slot: int in range(SaveData.SPELL_SLOTS):
+		var page: int = int(slots[slot]) if slots != null and slot < slots.size() \
+				else SaveData.NO_SPELL
+		made.casts[slot] = pages.get(page, SaveData.NO_SPELL)
+	made.steps_open = clampi(int(raw.get("steps_open", Spell.STEPS_FIRST)), Spell.STEPS_FIRST,
+			Spell.STEPS_MOST)
+	for spell: Spell in written:
+		made.steps_open = maxi(made.steps_open, spell.steps.size())
+	var granted: Array[StringName] = []
+	for grant: Variant in raw.get("step_grants", []):
+		granted.append(StringName(str(grant)))
+	made.step_grants = granted
+	var left: Array = raw.get("dropped", []) as Array
+	if left != null and left.size() == 4:
+		made.dropped_sora = maxi(int(left[0]), 0)
+		made.dropped_at = Vector3(float(left[1]), float(left[2]), float(left[3]))
 	return made
 
 # Numbers kept under keys, from a stored dictionary; anything else reads as none.

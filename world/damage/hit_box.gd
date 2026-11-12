@@ -28,7 +28,9 @@ const STEPS_MOST: int = 12
 
 var active: bool = false
 var damage: int = 0
+var breaks: bool = false
 var wielder: Node3D = null
+var opener: Object = null
 
 var _box: BoxShape3D = BoxShape3D.new()
 var _struck: Array[HurtBox] = []
@@ -42,12 +44,17 @@ var _closing: bool = false
 # =================================================================================================
 
 # Opens the box for a blow of so much damage by a wielder: so wide, high and deep, standing on
-# the ground in front of them.
-func open(blow: int, box: Vector3, by: Node3D) -> void:
+# the ground in front of them, or, `about`, round them. A blow that `breaking` cuts a wind-up
+# short whatever its weight. Where several things open the one box (a walker's swing, its
+# dash, its slam), each names itself (`by_whom`), so that it closes only its own opening.
+func open(blow: int, box: Vector3, by: Node3D, breaking: bool = false,
+		about: bool = false, by_whom: Object = null) -> void:
 	damage = blow
+	breaks = breaking
 	wielder = by
+	opener = by_whom
 	_box.size = box
-	position = Vector3(0.0, box.y * 0.5, -box.z * 0.5)
+	position = Vector3(0.0, box.y * 0.5, 0.0 if about else -box.z * 0.5)
 	_struck.clear()
 	_swept = false
 	_scans = 0
@@ -55,13 +62,22 @@ func open(blow: int, box: Vector3, by: Node3D) -> void:
 	active = true
 	pass
 
-# Closes the box: at once, or after its first look when it has not looked yet.
-func close() -> void:
+# Closes the box: at once, or after its first look when it has not looked yet. Whoever names
+# itself closes it only if the opening is still its own.
+func close(by_whom: Object = null) -> void:
+	if by_whom != null and opener != by_whom:
+		return
 	if active and _scans == 0:
 		_closing = true
 		return
 	active = false
 	_closing = false
+	pass
+
+# Has this opening pass over a hurt box as though it had struck it already.
+func pass_over(hurt: HurtBox) -> void:
+	if not _struck.has(hurt):
+		_struck.append(hurt)
 	pass
 
 # Whether this opening has already struck a hurt box.

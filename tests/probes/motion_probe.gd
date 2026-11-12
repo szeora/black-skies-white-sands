@@ -398,12 +398,12 @@ func _check_hurt() -> void:
 	await _tap(MotionInput.JUMP)
 	_hero.take_blow(blow)
 	_expect(lying and _fell == 1 and _state() == &"Down"
-			and sheet.pool_left(Vitals.Pool.LIFE) == 0,
+			and sheet.life_left() == 0,
 			"out of Life the walker falls once, and lying takes no press and no blow")
 	_hero.rise()
 	await _frames(40)
 	_expect(not _hero.down and _state() == &"Idle" and _hero.hurt_box.active
-			and sheet.pool_left(Vitals.Pool.LIFE) == 1,
+			and sheet.life_left() == 1,
 			"raised, it stands again with a little Life")
 	sheet.life_lost = 0
 	holder.queue_free()
@@ -806,7 +806,7 @@ func _build_yard() -> void:
 	_hero.reset_physics_interpolation()
 	var run: SaveData = GameState.new_run()
 	_hero.dress(run.party()[0])
-	_dressed_charges = _hero.stamina.charges == run.party()[0].vitals().guard
+	_dressed_charges = _hero.stamina.charges == run.party()[0].vitals().energy
 	_hero.stamina.set_charges(3)
 	_mate = FOLLOWER.instantiate() as Follower
 	_yard.add_child(_mate)

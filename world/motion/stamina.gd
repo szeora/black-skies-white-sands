@@ -4,9 +4,9 @@ extends Node
 # A walker's charges of stamina, after Deadlock's: so many of them, each paying for one burst (a
 # dash, a jump in the air), refilling one after another with time and never held back. What
 # moves a walker freely costs nothing (a jump, a slide, a kick off a wall); only the bursts do,
-# and only a whole charge pays for one. A Character's walker has as many as their Guard was (1
-# and their Dexterity, and what their Traits and rings add: Stamina took Guard's place, Roberto,
-# November 2026), set as the walker is dressed as them; anything else keeps the three here.
+# and only a whole charge pays for one. A Character's walker has as many as their Energy (1
+# and their Dexterity, and what the tree and their rings add: `Vitals.energy`), set as the
+# walker is dressed as them; anything else keeps the three here.
 
 # =================================================================================================
 # ELEMENTS

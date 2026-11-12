@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://interface/pause/tabs/journal.gd" id="1_tab"]
 
-[node name="Journal" type="Control"]
+[node name="Journal" type="Control" node_paths=PackedStringArray("left_part", "right_part")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,15 +12,18 @@ script = ExtResource("1_tab")
 key = &"journal"
 title = "Journal"
 docked = true
+view = 2
+left_part = NodePath("Frame")
+right_part = NodePath("Aside")
 
 [node name="Frame" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_bottom = 1.0
 offset_left = 96.0
-offset_top = 144.0
+offset_top = 160.0
 offset_right = 640.0
-offset_bottom = -104.0
+offset_bottom = -128.0
 theme_override_constants/separation = 16
 
 [node name="Scroll" type="ScrollContainer" parent="Frame"]
@@ -33,9 +36,26 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="Standing" type="HBoxContainer" parent="Frame"]
+[node name="Aside" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -608.0
+offset_top = 76.0
+offset_right = -80.0
+offset_bottom = -132.0
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Head" type="Label" parent="Aside"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "The Journey"
+uppercase = true
+
+[node name="Standing" type="HBoxContainer" parent="Aside"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 40
-

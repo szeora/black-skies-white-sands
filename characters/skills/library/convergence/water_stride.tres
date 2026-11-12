@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+key = &"water_stride"
+display_name = "Water Stride"
+blurb = "Coming to water at a run, you run on over it for as long as your Energy lasts."
+kind = 0

@@ -18,29 +18,20 @@ signal relic_found(key: StringName)
 signal encounter_cleared(key: StringName)
 signal flag_set(key: StringName, value: int)
 signal quest_advanced(key: StringName, stage: int)
-
-# -------------------------------------------------------------------------------------------------
-
-enum Difficulty { DAWN, TWILIGHT, DUSK }
+signal spells_changed()
+signal step_opened(open: int)
 
 # -------------------------------------------------------------------------------------------------
 
 const PARTY_SIZE: int = 3
-const SCAR_NAME: String = "%s scar"
 const RAISE_COST: int = 32
-const LEVEL_STEP: int = 100
 const RING_TIER_CAP: int = 5
-const MODES: Array[String] = ["Dawn", "Twilight", "Dusk"]
-const MODE_LINES: Array[String] = [
-	"A fall leaves a scar. Nobody dies.",
-	"A fall leaves a scar, and a companion dies on the fourth. The Dreamer wakes at the tower.",
-	"A companion who falls is dead. The Dreamer scars, and dies on the fourth fall: the journey"
-			+ " ends and its save is lost.",
-]
+const SPELL_SLOTS: int = 4
+const SPELLS_MOST: int = 24
+const NO_SPELL: int = -1
 
 # -------------------------------------------------------------------------------------------------
 
-@export var experience: int = 0
 @export var roster: Array[Character] = []
 @export var inventory: Inventory = Inventory.new()
 @export var tower_level: int = 1
@@ -49,8 +40,6 @@ const MODE_LINES: Array[String] = [
 
 @export var relics_found: Array[StringName] = []
 @export var encounters_cleared: Array[StringName] = []
-@export var difficulty: Difficulty = Difficulty.TWILIGHT
-@export var is_over: bool = false
 @export var in_world: bool = false
 @export var world_position: Vector2 = Vector2.ZERO
 @export var world_heading: float = 0.0
@@ -59,6 +48,12 @@ const MODE_LINES: Array[String] = [
 @export var play_time: float = 0.0
 @export var flags: Dictionary[StringName, int] = {}
 @export var quests: Dictionary[StringName, int] = {}
+@export var spells: Array[Spell] = []
+@export var casts: Array[int] = [NO_SPELL, NO_SPELL, NO_SPELL, NO_SPELL]
+@export var steps_open: int = Spell.STEPS_FIRST
+@export var step_grants: Array[StringName] = []
+@export var dropped_sora: int = 0
+@export var dropped_at: Vector3 = Vector3.ZERO
 
 # -------------------------------------------------------------------------------------------------
 
@@ -87,41 +82,6 @@ func member(key: StringName) -> Character:
 		if one.id == key:
 			return one
 	return null
-
-# The level the party's experience has bought, capped by Character.LEVEL_CAP.
-func party_level() -> int:
-	return SaveData.level_for(experience)
-
-# Experience earned since the current party level, counting toward the next.
-func toward() -> int:
-	return SaveData.toward_for(experience)
-
-# The level a sum of experience buys, from 0, capped by Character.LEVEL_CAP.
-static func level_for(points: int) -> int:
-	var rank: int = 0
-	var spent: int = 0
-	while rank < Character.LEVEL_CAP:
-		var need: int = SaveData.step_after(rank)
-		if points - spent < need:
-			break
-		spent += need
-		rank += 1
-	return rank
-
-# The experience a sum holds past the level it buys, counting toward the next.
-static func toward_for(points: int) -> int:
-	var spent: int = 0
-	for rank: int in range(0, SaveData.level_for(points)):
-		spent += SaveData.step_after(rank)
-	return points - spent
-
-# The experience it takes to go from one level to the next: a step more for every level.
-static func step_after(level: int) -> int:
-	return LEVEL_STEP * (level + 1)
-
-# How many level-ups this Character still owes against the party level.
-func pending(one: Character) -> int:
-	return maxi(party_level() - one.level, 0)
 
 # The roster members currently marching.
 func party() -> Array[Character]:
@@ -158,6 +118,51 @@ func rooms(all: Array[TowerFloor]) -> Array[TowerFloor]:
 
 # -------------------------------------------------------------------------------------------------
 
+# Puts a weapon from the bag into the leader's hand, the one they held going back to the bag.
+# Only the leader has equipment (Roberto, November 2026).
+func wield(item: Item) -> bool:
+	var chief: Character = leader()
+	if chief == null or item == null or item.slot() != Article.Slot.WEAPON \
+			or inventory.remove(item) == null:
+		return false
+	if chief.weapon != null:
+		inventory.stow(chief.weapon)
+	chief.weapon = item
+	_changed_kit()
+	return true
+
+# Puts the leader's weapon away into the bag, leaving their hands empty.
+func sheathe() -> bool:
+	var chief: Character = leader()
+	if chief == null or chief.weapon == null:
+		return false
+	inventory.stow(chief.weapon)
+	chief.weapon = null
+	_changed_kit()
+	return true
+
+# Takes the equipment off everyone but the leader and into the bag, and the nodes of the tree
+# they held with it: only the leader has either. A journey from before that rule is taken up
+# this way, no equipment lost.
+func strip_companions() -> void:
+	var chief: Character = leader()
+	var moved: bool = false
+	for one: Character in roster:
+		if one == chief:
+			continue
+		one.taken.clear()
+		for ring: Item in one.rings.duplicate():
+			one.strip(ring)
+			inventory.stow(ring)
+			moved = true
+		if one.weapon != null:
+			inventory.stow(one.weapon)
+			one.weapon = null
+			moved = true
+	if moved:
+		_changed_kit()
+	pass
+
 # Sends home whoever marches past the party's size, the last to have joined first: a journey
 # saved when four marched is taken up with three.
 func trim_party() -> void:
@@ -178,14 +183,18 @@ func enlist(one: Character, wanted: bool) -> bool:
 	return true
 
 # Brings a Character met out in the world into the roster, and into the party when there is
-# room; refuses one already known.
-func recruit(one: Character) -> bool:
+# room: there is when a companion gives up their place for them (`in_place_of`, who goes to
+# the Tower). Refuses one already known.
+func recruit(one: Character, in_place_of: Character = null) -> bool:
 	if one == null or member(one.id) != null:
 		return false
+	if in_place_of != null and in_place_of != leader() and roster.has(in_place_of):
+		in_place_of.in_party = false
 	var joined: Character = one.copied()
 	joined.in_party = party().size() < PARTY_SIZE
 	joined.level = 0
 	roster.append(joined)
+	match_levels()
 	party_changed.emit()
 	return true
 
@@ -215,7 +224,7 @@ func stow(key: StringName, found: Dictionary[Article, int]) -> bool:
 # refuses when they have no slot free.
 func wear_ring(one: Character, item: Item) -> bool:
 	if item == null or item.slot() != Article.Slot.RING or one.ring_room() <= 0 \
-			or one.rings.has(item):
+			or one.rings.has(item) or one != leader():
 		return false
 	var bearer: Character = bearer_of(item)
 	if bearer != null:
@@ -231,7 +240,7 @@ func wear_ring(one: Character, item: Item) -> bool:
 # which goes back to the bag. Refuses a ring they wear already, and a slot there is not.
 func wear_ring_at(one: Character, item: Item, slot: int) -> bool:
 	if item == null or item.slot() != Article.Slot.RING or one.rings.has(item) or slot < 0 \
-			or slot >= Character.RING_SLOTS:
+			or slot >= Character.RING_SLOTS or one != leader():
 		return false
 	if slot >= one.rings.size():
 		return wear_ring(one, item)
@@ -289,11 +298,11 @@ func buy(article: Article) -> bool:
 	bag_changed.emit()
 	return true
 
-# Takes every scar off a Character, which is what a healer does.
+# Makes a Character's Life whole again, which is what a healer does; refuses one unhurt.
 func heal(one: Character) -> bool:
-	if one == null or one.scars.is_empty():
+	if one == null or one.life_lost <= 0:
 		return false
-	one.heal_scars()
+	one.rest()
 	party_changed.emit()
 	return true
 
@@ -322,84 +331,165 @@ func advance_quest(key: StringName, stage: int) -> bool:
 	quest_advanced.emit(key, stage)
 	return true
 
-# Folds a battle into the run: what everyone has left of their four pools, a scar for every fall
-# on the attribute the fall rolled, then half of what each pool lost given back (SOURCE.md, The
-# pools); deaths as the difficulty decides, experience, Sora and loot.
-func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
-	for one: Character in result.left:
-		var kept: Vitals = result.left[one]
-		var whole: Vitals = one.vitals()
-		one.life_lost = whole.life - kept.life
-		one.guard_lost = whole.guard - kept.guard
-		one.power_lost = whole.power - kept.power
-		one.essence_lost = whole.essence - kept.essence
-	wound_fallen(result.fell, result)
-	for one: Character in result.left:
+# The Sora a foe left as it fell comes into the purse.
+func earn_bounty(sora: int) -> void:
+	if sora <= 0:
+		return
+	inventory.earn(sora)
+	bag_changed.emit()
+	pass
+
+# What the leader's next node of the tree costs, in Sora.
+func node_cost() -> int:
+	return SkillTree.cost_of(leader().level) if leader() != null else 0
+
+# Buys the leader a node of the tree with Sora (Roberto, November 2026: levels are bought on
+# the tree, and the tree is the leader's alone): refused when the node may not be taken or
+# the purse is short. Everyone else keeps the leader's level.
+func buy_node(key: StringName) -> bool:
+	var chief: Character = leader()
+	if chief == null or not SkillTree.may_take(chief, key) or not inventory.pay(node_cost()):
+		return false
+	chief.take_node(key)
+	match_levels()
+	_changed_kit()
+	return true
+
+# The Tonic of Rebirth: the leader gives every node back and has the Sora they cost again;
+# says how much that was.
+func rebirth() -> int:
+	var chief: Character = leader()
+	if chief == null:
+		return 0
+	var back: int = SkillTree.paid_by(chief.level)
+	chief.reborn()
+	inventory.earn(back)
+	match_levels()
+	_changed_kit()
+	return back
+
+# Sets the leader's level to the nodes they hold and everyone else's to the leader's: a
+# companion has no tree of their own, and grows as the leader does (a placeholder rule).
+func match_levels() -> void:
+	var chief: Character = leader()
+	if chief == null:
+		return
+	chief.level = SkillTree.spent_by(chief)
+	for one: Character in roster:
+		one.level = chief.level
+		one.life_lost = clampi(one.life_lost, 0, one.vitals().life)
+	pass
+
+# A band beaten out in the world: its own Sora and its foes' loot come into the run, it is
+# recorded as cleared, and everyone gets back half of the Life they had lost.
+func reward(key: StringName, sora: int, loot: Array[Item]) -> void:
+	inventory.earn(sora)
+	for spoil: Item in loot:
+		inventory.stow(spoil)
+	if not encounters_cleared.has(key):
+		encounters_cleared.append(key)
+	for one: Character in party():
 		one.recover_after_fight()
-	if result.banished or result.perished:
-		in_world = false
-	if result.won:
-		result.experience += battle_request.encounter.experience
-		result.experience_before = experience
-		experience += result.experience
-		encounters_cleared.append(battle_request.key)
-		result.currency += battle_request.encounter.currency
-		inventory.earn(result.currency)
-		for spoil: Item in result.loot:
-			inventory.stow(spoil)
-		encounter_cleared.emit(battle_request.key)
-	else:
-		in_world = false
+	encounter_cleared.emit(key)
 	party_changed.emit()
 	bag_changed.emit()
 	pass
 
-# Wounds everyone who fell, once for every fall: a scar on the attribute the fall rolled, or
-# what the difficulty makes of it, noted on a result. It is a step of `apply_result()`, and
-# what a fight out in the world uses by itself when it ends with nothing won or lost.
-func wound_fallen(fell: Dictionary[Character, Array], result: BattleResult) -> void:
-	for one: Character in fell:
-		for rolled: Variant in fell[one]:
-			var kind: Attributes.Kind = int(rolled) as Attributes.Kind
-			_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
+# The leader fell (Roberto, November 2026: as a soulslike has it): the Sora carried stays where
+# they fell, to be taken back there, and what an earlier fall left and was never taken back is
+# lost; everyone is whole again and the party wakes at the Tower. Nobody scars, nobody dies.
+func fall(at: Vector3) -> void:
+	dropped_sora = inventory.currency
+	dropped_at = at
+	inventory.pay(dropped_sora)
+	rest_everyone()
+	bag_changed.emit()
 	pass
+
+# Takes back the Sora a fall left behind, and says how much it was.
+func reclaim() -> int:
+	var found: int = dropped_sora
+	dropped_sora = 0
+	inventory.earn(found)
+	bag_changed.emit()
+	return found
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
+# -------------------------------------------------------------------------------------------------
+
+# Opens one more step for the spells of the Grimoire (Roberto, November 2026: two at first,
+# the rest unlocked by exploring, quests and bosses), once for whatever grants it (a band
+# beaten, something found, a quest's stage: `grant` names it); false when that grant was
+# given already, or every step is open.
+func open_step(grant: StringName) -> bool:
+	if step_grants.has(grant) or steps_open >= Spell.STEPS_MOST:
+		return false
+	step_grants.append(grant)
+	steps_open += 1
+	step_opened.emit(steps_open)
+	return true
+
+# Writes a spell into the Grimoire, the leader's alone, and gives the page it is on; a spell
+# already written is found again rather than written twice, and one that is not sound, one of
+# more steps than are open, or one more than the Grimoire holds, is refused (`NO_SPELL`).
+func write_spell(spell: Spell) -> int:
+	if spell == null or not spell.sound() or spell.steps.size() > steps_open:
+		return NO_SPELL
+	for page: int in range(spells.size()):
+		if spells[page].same_as(spell):
+			return page
+	if spells.size() >= SPELLS_MOST:
+		return NO_SPELL
+	spells.append(Spell.of(spell.nature, spell.steps))
+	spells_changed.emit()
+	return spells.size() - 1
+
+# Tears a page out of the Grimoire: the slot that cast it is left empty, and the slots of the
+# pages after it follow them down.
+func erase_spell(page: int) -> bool:
+	if page < 0 or page >= spells.size():
+		return false
+	spells.remove_at(page)
+	for slot: int in range(SPELL_SLOTS):
+		if casts[slot] == page:
+			casts[slot] = NO_SPELL
+		elif casts[slot] > page:
+			casts[slot] -= 1
+	spells_changed.emit()
+	return true
+
+# Sets a page of the Grimoire in one of the four slots it is cast from, out of whichever
+# other slot held it; `NO_SPELL` empties the slot.
+func equip_spell(slot: int, page: int) -> bool:
+	if slot < 0 or slot >= SPELL_SLOTS or page < NO_SPELL or page >= spells.size():
+		return false
+	for other: int in range(SPELL_SLOTS):
+		if page != NO_SPELL and casts[other] == page:
+			casts[other] = NO_SPELL
+	casts[slot] = page
+	spells_changed.emit()
+	return true
+
+# The slot a page of the Grimoire is cast from, or `NO_SPELL` when it is in none.
+func slot_of(page: int) -> int:
+	return casts.find(page) if page != NO_SPELL else NO_SPELL
+
+# The spell in each of the four slots, in their order (Down, Up, Right, Left), none where a
+# slot is empty.
+func equipped_spells() -> Array[Spell]:
+	var found: Array[Spell] = []
+	for slot: int in range(SPELL_SLOTS):
+		var page: int = casts[slot] if slot < casts.size() else NO_SPELL
+		found.append(spells[page] if page >= 0 and page < spells.size() else null)
+	return found
+
+# -------------------------------------------------------------------------------------------------
+
 # Says a Character's rings or the bag changed together.
 func _changed_kit() -> void:
 	party_changed.emit()
 	bag_changed.emit()
-	pass
-
-# Applies one fall, which scars, and on the harder modes may cost the Character or the run.
-func _wound(one: Character, scar: Scar, result: BattleResult) -> void:
-	if not roster.has(one):
-		return
-	if difficulty == Difficulty.DUSK and not one.immortal():
-		_lose(one, result)
-		return
-	if not one.doomed():
-		one.take_scar(scar)
-		result.scars.append(tr("%s takes a scar: -1 %s") % [one.display_name,
-				tr(Attributes.NAMES[scar.attribute])])
-		return
-	if not one.immortal():
-		if difficulty != Difficulty.DAWN:
-			_lose(one, result)
-		return
-	if difficulty == Difficulty.DUSK:
-		result.banished = false
-		result.perished = true
-		is_over = true
-	else:
-		result.banished = true
-	pass
-
-# Removes a Character from the roster for good and records the loss.
-func _lose(one: Character, result: BattleResult) -> void:
-	roster.erase(one)
-	result.lost_forever.append(one)
 	pass

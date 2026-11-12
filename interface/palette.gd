@@ -35,9 +35,7 @@ const STONE: Color = Color(0.37, 0.35, 0.44)
 # meeting).
 
 const LIFE: Color = Color(0.86, 0.3, 0.28)
-const POWER: Color = Color(0.34, 0.52, 0.9)
-const ESSENCE: Color = Color(0.94, 0.8, 0.3)
-const GUARD: Color = Color(0.36, 0.72, 0.4)
+const ENERGY: Color = Color(0.36, 0.72, 0.4)
 const TOWER: Color = Color(0.25, 0.42, 1.0)
 const NIGHTMARE: Color = Color(0.9, 0.28, 0.3)
 const SORA: Color = Color(1.0, 0.84, 0.4)

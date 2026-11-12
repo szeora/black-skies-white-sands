@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+
+[resource]
+script = ExtResource("e1")
+key = &"slam"
+display_name = "Slam"
+blurb = "Crouch in the air dives at the ground for a charge of Energy, and the landing bursts round you."
+kind = 0

@@ -8,20 +8,18 @@ extends MenuTab
 # night's chart and their constellation, their name, their tags and their facts as figures), the
 # key that opens their deck named at its foot. Pressing a portrait, or the card key (F,
 # Square), steps into the panel, which turns to their deck and pauses the game
-# (MenuTab.panel_wanted), the profile and its model stepping away: every Passive, Action and
-# Trait they have, then their cards — their race and their Identity (FlipCard), each turning over
-# to what it gives while the focus or the pointer is on it — their story, their outfit and rings,
-# and their levels: a level the party has reached is taken here, two Trait points with it, and
-# the web of principia, where the points are spent, opens from here (`page_wanted`); these then
-# take the keys; back, or the card key again, returns to the profile.
+# (MenuTab.panel_wanted), the profile and its model stepping away: every skill they have, then
+# their race's card (FlipCard), turning over to what it gives while the focus or the pointer
+# is on it, their story, their outfit and rings,
+# and, for the leader, the way into the tree of skills, where levels are bought with Sora
+# (`page_wanted`); these then take the keys; back, or the card key again, returns to the profile.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 const EMPTY: String = "(empty)"
-const ABILITY_HEADS: Array[String] = ["Passives", "Actions", "Traits"]
-const WEB_PAGE: StringName = &"web"
+const SKILLS_PAGE: StringName = &"skills"
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
 const CELL_SIZE: Vector2 = Vector2(120.0, 96.0)
 const RACES_A_ROW: int = 2
@@ -107,8 +105,7 @@ func refresh(save_data: SaveData) -> void:
 				pip.custom_minimum_size = CELL_SIZE
 				faces.add_child(pip)
 				_dress_pip(pip, one as Character)
-	note.text = (tr("Party level %d    %d experience toward the next") % [
-			save_data.party_level(), save_data.toward()]).replace("    ", "\n")
+	note.text = tr("%d of %d march") % [save_data.party().size(), SaveData.PARTY_SIZE]
 	_paint()
 	_arrive()
 	pass
@@ -219,12 +216,7 @@ func _dress_pip(pip: Button, one: Character) -> void:
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
 	stack.add_theme_constant_override(&"separation", 2)
 	pip.add_child(stack)
-	var face_part: TextureRect = TextureRect.new()
-	face_part.texture = one.portrait_image()
-	face_part.custom_minimum_size = Vector2(0.0, PORTRAIT)
-	face_part.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face_part.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	face_part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var face_part: Face = Face.of(one, PORTRAIT)
 	face_part.material = null if one.in_party else Widgets.greyscale()
 	stack.add_child(face_part)
 	var called: Label = Label.new()
@@ -260,9 +252,9 @@ func _by_race(save_data: SaveData) -> Array[Array]:
 func _paint() -> void:
 	if _shown == null:
 		return
-	profile.show_character(_shown, _save_data.pending(_shown))
+	profile.show_character(_shown)
 	Widgets.prompt_row(profile.foot, [PackedStringArray(["feature",
-			tr("abilities, cards and story")])])
+			tr("skills, card and story")])])
 	story.text = tr(_shown.story)
 	story.visible = not _shown.story.is_empty()
 	_build_abilities()
@@ -288,21 +280,19 @@ func _reach_sheet(open: bool) -> void:
 	Widgets.prompt_row(hint, [PackedStringArray(["cancel", tr("returns to the profile")])])
 	pass
 
-# Lays out the shown Character's cards: their race and their Identity.
+# Lays out the shown Character's cards: their race's.
 func _build_cards() -> void:
 	Widgets.clear(cards)
 	if _shown.race != null:
 		cards.add_child(_race_card(_shown.race))
-	cards.add_child(_card(tr("Identity Card"), tr(_shown.epithet()), null, _shown.tint(),
-			RulesText.of_identity(_shown)))
 	pass
 
-# A race's card: who its people are, and where on the web they start.
+# A race's card: who its people are, and where on the tree they start.
 func _race_card(race: Race) -> FlipCard:
 	var home: Principium = race.principium
-	var start: String = tr("Starts on the web at %s, the law of %s.") % [
+	var start: String = tr("Starts on the tree at %s, the law of %s.") % [
 			tr(home.display_name), home.olrun] if home != null \
-			else tr("Starts on the web at the Dream, its centre.")
+			else tr("Starts on the tree at the Dream, its centre.")
 	return _card(tr("Race Card"), tr(race.display_name), race.card_art, RACE_TINT,
 			"%s\n\n%s" % [tr(race.blurb), start])
 
@@ -312,71 +302,46 @@ func _card(kind: String, called: String, art: Texture2D, tint: Color, back: Stri
 	card.fill(kind, called, art, tint, back)
 	return card
 
-# Builds the head of the deck: every Passive the shown Character carries (their Identity's and
-# their Traits' that work), their Actions, then every Trait they took on the web, each under its
+# Builds the head of the deck: every skill the shown Character took on the tree, under its
 # heading and written out the way a card writes it.
 func _build_abilities() -> void:
 	Widgets.clear(abilities)
-	var held: Array[WebTrait] = TraitWeb.traits_of(_shown)
-	var parts: Array[Array] = [[_shown.identity_passive] if _shown.identity_passive != null
-			else [], _shown.actions(), held]
-	for index: int in range(parts.size()):
-		if parts[index].is_empty():
-			continue
-		abilities.add_child(SectionHead.of(tr(ABILITY_HEADS[index])))
-		for one: Variant in parts[index]:
-			var text: RichTextLabel = RichTextLabel.new()
-			text.bbcode_enabled = true
-			text.fit_content = true
-			text.scroll_active = false
-			text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			text.theme_type_variation = &"CardText"
-			if one is Passive:
-				text.text = RulesText.passive(one as Passive)
-			elif one is WebTrait:
-				text.text = RulesText.web_trait(one as WebTrait, tr("Trait"))
-			else:
-				text.text = RulesText.action(one as Action)
-			abilities.add_child(text)
+	var held: Array[Skill] = SkillTree.skills_of(_shown)
+	if held.is_empty():
+		return
+	abilities.add_child(SectionHead.of(tr("Skills")))
+	for one: Skill in held:
+		var text: RichTextLabel = RichTextLabel.new()
+		text.bbcode_enabled = true
+		text.fit_content = true
+		text.scroll_active = false
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		text.theme_type_variation = &"CardText"
+		text.text = RulesText.skill(one)
+		abilities.add_child(text)
 	pass
 
-# Builds the levels section: the level the party has reached waiting to be taken, with the two
-# Trait points it brings, the points there are to spend, and the way into the web of principia.
+# Builds the levels section, which is the leader's alone: what their next node of the tree
+# costs in Sora, and the way into the tree, where levels are bought (Roberto, November 2026).
+# A companion has no tree, and stands at the leader's level.
 func _build_levels() -> void:
 	Widgets.clear(levels)
-	var owed: int = _save_data.pending(_shown)
-	if owed > 0 and _shown.level < Character.LEVEL_CAP:
-		var gain: Label = Label.new()
-		gain.text = tr("%s may take level %d: %d more Trait points to spend on the web.") % [
-				_shown.display_name, _shown.level + 1, Character.POINTS_A_LEVEL]
-		gain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		levels.add_child(gain)
-		var take: Button = Button.new()
-		take.custom_minimum_size = PICK_SIZE
-		take.focus_mode = Control.FOCUS_ALL
-		take.text = tr("Take Level %d") % (_shown.level + 1)
-		take.pressed.connect(_on_taken)
-		levels.add_child(take)
-	var points: Label = Widgets.text_in(tr_n("%d Trait point to spend", "%d Trait points to spend",
-			_shown.trait_points()) % _shown.trait_points(), &"Detail")
-	points.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	levels.add_child(points)
-	var web: Button = Button.new()
-	web.custom_minimum_size = PICK_SIZE
-	web.focus_mode = Control.FOCUS_ALL
-	web.text = tr("Web of Principia")
-	web.pressed.connect(func() -> void: page_wanted.emit(WEB_PAGE))
-	AudioManager.give_sound(web, &"open")
-	levels.add_child(web)
-	pass
-
-# Takes the level the party has reached and repaints.
-func _on_taken() -> void:
-	AudioManager.play_press(&"raise")
-	_shown.level_up()
-	_paint()
+	if _shown != _save_data.leader():
+		levels.add_child(_aside(tr("Stands at the leader's level.")))
+		return
+	var cost: Label = Widgets.text_in(tr("The next node costs %d Sora.")
+			% _save_data.node_cost(), &"Detail")
+	cost.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	levels.add_child(cost)
+	var tree: Button = Button.new()
+	tree.custom_minimum_size = PICK_SIZE
+	tree.focus_mode = Control.FOCUS_ALL
+	tree.text = tr("Skills")
+	tree.pressed.connect(func() -> void: page_wanted.emit(SKILLS_PAGE))
+	AudioManager.give_sound(tree, &"open")
+	levels.add_child(tree)
 	pass
 
 # One row of what a Character carries: its name and what it is.

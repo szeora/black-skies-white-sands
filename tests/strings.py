@@ -28,7 +28,6 @@ OUT = os.path.join(ROOT, 'locale', 'messages.pot')
 SKIP = ('.godot', '.git', 'addons', 'tests', 'documents', '.claude', 'assets')
 
 DISPLAY_CONSTANTS = {
-    'core/save_data.gd': ['MODES', 'MODE_LINES', 'SCAR_NAME'],
     'core/settings.gd': ['NAMES', 'PAD_BUTTONS', 'PAD_AXES', 'VISIONS'],
     'core/save_entry.gd': ['NAMES'],
     'core/game_state.gd': ['TOWER_PLACE'],
@@ -36,35 +35,32 @@ DISPLAY_CONSTANTS = {
     'world/tower/loft.gd': ['UPPER_PLACE'],
     'core/graphics.gd': ['TIERS', 'NAMES', 'CHOICES', 'NOTES'],
     'core/scene_manager.gd': ['FAILED'],
-    'characters/attributes.gd': ['NAMES', 'TAGS'],
-    'characters/vitals.gd': ['POOLS'],
+    'characters/attributes.gd': ['NAMES', 'TAGS', 'BLURBS'],
     'characters/character.gd': ['DREAMER_COGNOMEN'],
-    'characters/entity.gd': ['GROUPS'],
     'world/npc.gd': ['ROLE_NAMES'],
-    'interface/pause/tabs/sheet.gd': ['EMPTY', 'ABILITY_HEADS'],
+    'interface/pause/tabs/sheet.gd': ['EMPTY'],
     'interface/widgets/character_profile.gd': ['FEEDS'],
     'interface/pause/tabs/inventory.gd': ['FILTER_NAMES', 'PLACE_NOTE'],
     'interface/pause/tabs/journal.gd': ['EMPTY', 'EMPTY_NOTE'],
-    'interface/saves/save_browser.gd': ['FIGHT_NOTE', 'ENDED_NOTE', 'MONTHS'],
+    'interface/pause/tabs/grimoire.gd': ['SLOTS', 'NEW', 'BLANK', 'UNWRITTEN', 'FULL', 'COUNT'],
+    'magic/spell.gd': ['NATURES'],
+    'interface/saves/save_browser.gd': ['MONTHS'],
     'interface/settings/access.gd': ['NOTES'],
     'interface/settings/keys.gd': ['LISTEN_NOTE', 'CALM_NOTE', 'CLASH_NOTE', 'SHARED_NOTE'],
-    'interface/battle/glossary.gd': ['RULES', 'POOLS', 'ATTRIBUTES'],
+    'interface/widgets/glossary.gd': ['POOLS'],
     'interface/panels/service.gd': ['HEADS'],
 }
 DATA_FIELDS = ('display_name', 'blurb', 'lore', 'text', 'story', 'outfit', 'cognomen', 'title',
-               'rules')
+               'rules', 'line', 'first_line', 'later_line', 'loosed_line')
 SCENE_FIELDS = ('text', 'tooltip_text', 'placeholder_text', 'title')
 CONNECTORS = set('a an and as at by for from in into of on or over per the to under with after '
                  'than'.split())
 STATEMENTS = {
-    'Every enemy', 'One ally', 'Every ally', 'One enemy', 'One enemy wearing %s',
-    'As what it repeats', 'Mount waiting, %d / %d', 'Nothing here yet',
-    'Not enough Power — %d of %d', 'Not enough Essence — %d of %d', 'Nothing to aim it at',
-    'Nothing in this pocket', 'Choose an item on the left', 'Nothing to do with it here',
+    "Not met yet",
+    'Nothing here yet', 'Nothing in this pocket', 'Choose an item on the left', 'Nothing to do with it here',
     'An empty ring slot', 'No attributes', 'Not saved yet', 'The journey is over',
     'Last played %s', 'This save could not be read', 'The Dreamer wakes at the tower',
-    'Press any button to start', 'Every point is spread', 'One enemy carrying %s',
-    'One fallen ally', 'Shifted, skin %d',
+    'Press any button to start', 'Every point is spread',
 }
 
 LITERAL = r'"((?:[^"\\]|\\.)*)"'

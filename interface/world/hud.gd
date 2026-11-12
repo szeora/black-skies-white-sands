@@ -2,17 +2,22 @@ class_name WorldHud
 extends CanvasLayer
 
 # What stands over the world while the party walks it, and nothing that can wait for the pause
-# overlay (the Sora and the party are there, Roberto, October 2026): the prompt (the interact key
-# on its pill beside what it does, over a hairline that draws itself whenever the offer changes), a
-# line of news across the top over a rule as wide as it (Headline), and the notices of what was
-# just taken, one an article, down the left under a small word and a rule of their own, and the
-# party down the top left, the leader's row first and larger (PartyRow), on a soft shade laid in
-# that corner as the pause overlay's sides are shaded, so the rows read on sand and sky with no
-# outline of their own (Roberto, November 2026, who found the vitals beside the leader's body
-# ugly). The foot of the screen's middle is kept clear for what the leader will do there
-# (abilities, magic, after Deadlock's). Nothing of it stands in a box: its words are outlined,
-# and its lines are white over the dark and black over the light (`Hairline.over_world`), so
-# they read on the white sand.
+# overlay: the prompt (the interact key on its pill beside what it does, over a hairline that
+# draws itself whenever the offer changes), a line of news across the top over a rule as wide
+# as it (Headline), the notices of what was just taken, one an article, down the left under a
+# small word and a rule of their own, and the party down the top left, the leader's row first
+# and larger (PartyRow). At the bottom left stand the four spells the leader has ready
+# (SpellBar), the notices over them, and at the bottom right the Sora; over each foe that
+# fights its bar (FoeBars), and at the foot of the screen's middle a boss's, its name over it
+# (BossBar; Roberto, November 2026). The party, the spells and the Sora are up only while
+# they are needed: in a fight, or for a while after one of them changes.
+#
+# Nothing of it stands in a box or on a shade laid over the world (Roberto, November 2026,
+# who found the corners' gradients weird): every mark carries its own contrast, as the
+# accessibility guidelines for games ask of text over a moving picture. Every word is light
+# with a dark outline (the skin's World styles), every bar and slot sits on a dark well a
+# little larger than what fills it, and every line is white over the dark and black over the
+# light (`Hairline.over_world`).
 
 # =================================================================================================
 # ELEMENTS
@@ -24,6 +29,8 @@ const NOTICE_HOLD: float = 3.0
 const NOTICE_FADE: float = 0.5
 const NOTICE_IN: float = 0.25
 const NOTICE_PICTURE: float = 40.0
+const LINGER: float = 4.0
+const FADE: float = 0.5
 
 # -------------------------------------------------------------------------------------------------
 
@@ -34,13 +41,17 @@ const NOTICE_PICTURE: float = 40.0
 @onready var taken_rule: Hairline = %Rule
 @onready var notices: VBoxContainer = %Notices
 @onready var party: VBoxContainer = %Party
-@onready var party_shade: TextureRect = %PartyShade
 @onready var sora: SoraCounter = %Sora
-@onready var sora_shade: TextureRect = %SoraShade
 @onready var lock_mark: LockMark = %LockMark
+@onready var spells: SpellBar = %Spells
+@onready var foe_bars: FoeBars = %FoeBars
+@onready var boss_bar: BossBar = %BossBar
 
 var _news: Headline = null
 var _cue_text: String = ""
+var _fighting: bool = false
+var _awake: float = LINGER
+var _shown: float = 1.0
 
 # =================================================================================================
 # METHODS
@@ -63,13 +74,16 @@ func prompt(text: String) -> void:
 	pass
 
 # Shows the party out in the world, a row each down the top left (PartyRow): the leader first
-# and larger, with their Life and their charges of Energy (off the walker they walk as), of
-# Power and of Essence; then each companion, with who they are and their Life alone.
+# and larger, with their Life and their Energy in charges (off the walker they walk as); then
+# each companion, with who they are and their Life alone.
 func show_party(members: Array[Character], charges: Array[Stamina]) -> void:
 	Widgets.clear(party)
 	for index: int in range(members.size()):
-		party.add_child(PartyRow.of(members[index],
-				charges[index] if index == 0 and index < charges.size() else null))
+		var row: PartyRow = PartyRow.of(members[index],
+				charges[index] if index == 0 and index < charges.size() else null)
+		row.stirred.connect(wake)
+		party.add_child(row)
+	wake()
 	pass
 
 # Reads the party's vitals again, after whatever may have changed them (a blow, an item, a
@@ -85,6 +99,32 @@ func refresh_party() -> void:
 func watch_run(run: SaveData) -> void:
 	sora.watch(run)
 	pass
+
+# Shows the four spells of the leader's book at the foot of the screen's middle, with their
+# cooldowns; nothing for a leader with no book.
+func watch_spells(book: SpellBook) -> void:
+	spells.watch(book)
+	spells.visible = spells.visible and not PauseMenu.active
+	if book != null and not book.cast.is_connected(_on_spell_cast):
+		book.cast.connect(_on_spell_cast)
+	pass
+
+# Says whether a fight is on (AggroWatch): while one is, what the HUD keeps for when it is
+# needed stays up.
+func set_fighting(on: bool) -> void:
+	_fighting = on
+	wake()
+	pass
+
+# Brings up what the HUD keeps for when it is needed (the party, the spells, the Sora), to
+# linger a while and go again: something of it changed.
+func wake() -> void:
+	_awake = LINGER
+	pass
+
+# How much of what the HUD keeps for when it is needed shows now, from none to all of it.
+func shown() -> float:
+	return _shown
 
 # Marks what the leader is locked on, a point in the world, or takes the mark away with none.
 func mark_target(point: Node3D) -> void:
@@ -136,9 +176,39 @@ func announce(text: String) -> void:
 	fade.tween_property(_news, "modulate:a", 0.0, NEWS_FADE)
 	pass
 
+# Puts the HUD away while a page stands over the world (the pause menu, a panel of the Tower,
+# a keeper's service), and brings it back when the page closes.
+func step_aside(open: bool) -> void:
+	cue.visible = not open and not _cue_text.is_empty()
+	_news.visible = not open
+	party.visible = not open
+	sora.visible = not open
+	spells.visible = not open
+	foe_bars.visible = not open
+	boss_bar.modulate.a = 0.0 if open else 1.0
+	if not open:
+		refresh_party()
+	if open:
+		Widgets.clear(notices)
+		taken_head.hide()
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
+
+# Shows the party, the spells and the Sora only while they are needed (Roberto, November
+# 2026, after Elden Ring): in a fight, for a while after something of them changed, while a
+# spell rests or the Sora is counted, or always for a player who asked for it
+# (`Settings.hud_always`); they fade in and out.
+func _process(delta: float) -> void:
+	_awake = maxf(_awake - delta, 0.0)
+	var needed: bool = Settings.hud_always or _fighting or _awake > 0.0 or sora.counting() \
+			or spells.resting()
+	_shown = move_toward(_shown, 1.0 if needed else 0.0, delta / FADE)
+	for part: CanvasItem in [party, spells, sora]:
+		part.modulate.a = _shown
+	pass
 
 # Starts with no prompt showing, lays the news line across the top, and steps aside for the
 # pause menu while it is open.
@@ -163,17 +233,12 @@ func _ready() -> void:
 # the notices of what was just taken are put away for good: what was taken is in the bag the
 # menu opens on.
 func _on_pause_shown(open: bool) -> void:
-	cue.visible = not open and not _cue_text.is_empty()
-	_news.visible = not open
-	party.visible = not open
-	party_shade.visible = not open
-	sora.visible = not open
-	sora_shade.visible = not open
-	if not open:
-		refresh_party()
-	if open:
-		Widgets.clear(notices)
-		taken_head.hide()
+	step_aside(open)
+	pass
+
+# A spell was cast: the HUD comes up to show it resting.
+func _on_spell_cast(_slot: int, _plan: SpellPlan) -> void:
+	wake()
 	pass
 
 # Takes a notice that has faded away down, and the small word over the notices with the last.

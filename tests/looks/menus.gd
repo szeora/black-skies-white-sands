@@ -12,9 +12,7 @@ extends Node
 # (`confirm`); the `party` page on the Dreamer's profile, on that of a companion with a cognomen
 # (`named`), on another `member`'s, and its `deck`; the `inventory` and a `ring` someone wears; the
 # `journal`; the `map` (the party stood off the Tower and turned, so its arrow shows apart from
-# the Tower's star); the `system` page; then a `battle` on an ally's turn, the same `loaded`
-# (every unit carrying stacks and Conditions, the acting ally's pools grown long), the same with
-# the turn's banner up (`banner`) and with an action held (`aim`). Each is saved as SHOTS/name.png
+# the Tower's star); and the `system` page. Each is saved as SHOTS/name.png
 # and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to 3 Ultra, "keep" for the
 # player's own; Low by default). Asked for `stars` (never by default), it walks every portrait of
 # the Party page and prints, for each, whether any star of their constellation stands behind their
@@ -26,12 +24,17 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-const VIEWS: Array[String] = ["hud", "talk", "reply", "ride", "muster", "forge", "berth", "lift",
-		"healer", "smith", "merchant", "overlay", "confirm", "party", "named", "member", "deck",
-		"inventory", "ring", "journal", "map", "web", "growing", "system", "battle", "loaded",
-		"banner", "aim"]
+const VIEWS: Array[String] = ["hud", "fight", "mist", "boss", "talk", "reply", "ride", "muster",
+		"unmet", "recruit", "forge", "berth", "lift", "healer", "smith", "merchant", "overlay",
+		"confirm", "party", "named", "member", "deck", "inventory", "ring", "journal",
+		"grimoire", "map", "skills", "growing", "listed", "system"]
 const MAP_SPOT: Vector2 = Vector2(160.0, -120.0)
 const MAP_FACING: float = PI * 0.75
+const FIGHTS: Dictionary[String, String] = {"fight": "Pack1", "boss": "Boss1"}
+const FIGHT_FROM: float = 7.0
+const FIGHT_WAIT: int = 600
+const MIST_AT: float = 0.4
+const UNMET_FROM: int = 5
 const KEEPERS: Dictionary[String, Npc.Role] = {"healer": Npc.Role.HEALER,
 		"smith": Npc.Role.SMITH, "merchant": Npc.Role.MERCHANT}
 const TALKER: int = 1
@@ -42,16 +45,14 @@ const WEB_WALKS: Dictionary[StringName, Array] = {
 	&"dreamer": [&"dream/strength", &"creation/link_in", &"creation/link_out",
 			&"creation/entry", &"creation/inner_1", &"creation/inner_2"],
 	&"velyar": [&"creation/inner_1", &"creation/inner_2", &"creation/n_centre",
-			&"creation/column_1", &"creation/column_2", &"creation/gift", &"creation/f_left"],
+			&"creation/column_1", &"creation/column_2", &"creation/gift"],
 }
-const EXPERIENCE: int = 1000
-const ARTICLES: Array[String] = ["ring_of_might", "life_potion", "power_potion", "essence_potion",
-		"rebirth_tonic", "grenade", "moon_shard"]
+const ARTICLES: Array[String] = ["ring_of_might", "life_potion", "rebirth_tonic", "moon_shard"]
 const WORN: Array[String] = ["blaze", "spark", "crow", "night"]
 const SETTLE: int = 45
 const SETTLE_TIME: float = 0.75
 const WORLD_SETTLE: int = 150
-const LONG_POOL: int = 12
+const SOON: float = 0.75
 const STARS_VIEW: String = "stars"
 const COVERED: float = 0.05
 const MAP_STEP: int = 12
@@ -65,7 +66,7 @@ var _journey: String = ""
 # HOOKS
 # =================================================================================================
 
-# Shoots the pause menu's views over the world, then the battle's, and quits.
+# Shoots the pause menu's views over the world, and quits.
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_wanted = OS.get_environment("SHOT_LIST").split(";", false)
@@ -78,7 +79,6 @@ func _ready() -> void:
 		Settings.set_quality(int(OS.get_environment("SHOT_TIER"))
 				if OS.has_environment("SHOT_TIER") else Graphics.Tier.LOW)
 	await _shoot_pages()
-	await _shoot_battle()
 	if not _journey.is_empty():
 		SaveManager.delete_journey(_journey)
 	get_tree().quit()
@@ -90,15 +90,13 @@ func _ready() -> void:
 
 # Walks into the world on a fresh journey and shoots the pause menu's views.
 func _shoot_pages() -> void:
-	GameState.start_run(GameState.new_run())
+	GameState.start_run(GameState.new_run(true))
 	var run: SaveData = GameState.save_data
 	_journey = run.journey
-	run.experience = EXPERIENCE
 	for id: StringName in WEB_WALKS:
 		var walker: Character = run.member(id)
 		if walker == null:
 			continue
-		walker.level = mini(run.party_level(), 4)
 		for key: StringName in WEB_WALKS[id]:
 			walker.take_node(key)
 	for article: String in ARTICLES:
@@ -118,6 +116,7 @@ func _shoot_pages() -> void:
 		await _shot_at_once("hud")
 		world.hud.prompt("")
 		world.set_process(true)
+	await _shoot_fight()
 	await _shoot_talk(run)
 	await _shoot_panels(run)
 	PauseMenu.open()
@@ -154,6 +153,8 @@ func _shoot_pages() -> void:
 		await _shot("ring")
 	PauseMenu.open_page(&"journal")
 	await _shot("journal")
+	PauseMenu.open_page(&"grimoire")
+	await _shot("grimoire")
 	var stood: Vector2 = run.world_position
 	var faced: float = run.world_heading
 	run.world_position = MAP_SPOT
@@ -162,14 +163,23 @@ func _shoot_pages() -> void:
 	await _shot("map")
 	run.world_position = stood
 	run.world_heading = faced
-	if _wanted.has("web") or _wanted.has("growing"):
-		PauseMenu.open_page(&"web")
-		await _shot("web")
-		var web: WebTab = PauseMenu.current() as WebTab
-		if web != null and _wanted.has("growing"):
-			web.show_member(run.member(&"velyar"))
-			web.chart.focus_on(&"creation/f_left")
+	if _wanted.has("skills") or _wanted.has("growing") or _wanted.has("listed"):
+		PauseMenu.open_page(&"skills")
+		await _shot("skills")
+		var skills: SkillsTab = PauseMenu.current() as SkillsTab
+		if skills != null and _wanted.has("growing"):
+			skills.chart.focus_on(&"creation/n_centre")
+			skills.chart.zoom_on_focus(2.5)
 			await _shot("growing")
+			skills.chart.show_whole()
+		if skills != null and _wanted.has("listed"):
+			PauseMenu._turn_panel()
+			await _shot("listed")
+			skills.chart.focus_on(&"creation/n_centre")
+			skills.chart.zoom_on_focus(2.5)
+			await _shot("listed_near")
+			skills.chart.show_whole()
+			PauseMenu._turn_panel()
 	PauseMenu.open_page(&"system")
 	await _shot("system")
 	PauseMenu.close()
@@ -200,7 +210,8 @@ func _shoot_talk(run: SaveData) -> void:
 func _shoot_panels(run: SaveData) -> void:
 	var world: Overworld = get_tree().current_scene as Overworld
 	var asked: bool = false
-	for view: String in ["muster", "forge", "berth", "lift", "healer", "smith", "merchant"]:
+	for view: String in ["muster", "unmet", "recruit", "forge", "berth", "lift", "healer",
+			"smith", "merchant"]:
 		asked = asked or _wanted.has(view)
 	if not asked:
 		return
@@ -210,6 +221,17 @@ func _shoot_panels(run: SaveData) -> void:
 		world.party_panel.open(run)
 		await _shot("muster")
 		world.party_panel.hide()
+	if _wanted.has("unmet"):
+		var everyone: Array[Character] = run.roster.duplicate()
+		run.roster.resize(UNMET_FROM)
+		world.party_panel.open(run)
+		await _shot("unmet")
+		world.party_panel.hide()
+		run.roster = everyone
+	if _wanted.has("recruit"):
+		world.recruit_panel.open(run, GameState.cast()[UNMET_FROM])
+		await _shot("recruit")
+		world.recruit_panel.hide()
 	if _wanted.has("forge"):
 		world.tower_panel.open(run)
 		await _shot("forge")
@@ -233,49 +255,6 @@ func _shoot_panels(run: SaveData) -> void:
 				service.hide()
 				break
 	world.set_process(true)
-	pass
-
-# Starts the battle scene on its own, waits for an ally's turn, and shoots it plain, loaded with
-# marks and long pools, and with an action held.
-func _shoot_battle() -> void:
-	if not (_wanted.has("battle") or _wanted.has("loaded") or _wanted.has("banner")
-			or _wanted.has("aim")):
-		return
-	GameState.save_data = null
-	GameState.battle_request = null
-	get_tree().change_scene_to_file("res://battle/battle.tscn")
-	while not get_tree().current_scene is Battle:
-		await get_tree().process_frame
-	await _frames(12)
-	var battle: Battle = get_tree().current_scene as Battle
-	battle.cycle.rush()
-	while not battle.cycle.current_state is PhasePlayer:
-		await get_tree().process_frame
-	await _frames(WORLD_SETTLE)
-	await _shot("battle")
-	var unit: Entity = battle.cycle.current
-	for one: Entity in battle.units():
-		one.add_stacks(&"fire", 3)
-		one.add_stacks(&"bolt", 2)
-		for file: String in WORN.slice(0, 2 if one != unit else WORN.size()):
-			one.adorn(load("res://characters/conditions/%s.tres" % file) as Condition, 2, 2)
-	unit.vitals().power = LONG_POOL
-	unit.vitals().essence = LONG_POOL
-	unit.power = LONG_POOL
-	unit.essence = LONG_POOL - 2
-	battle.hud.cards.refresh()
-	battle.hud.queue.show_order(unit, battle.cycle.queue())
-	await _shot("loaded")
-	if _wanted.has("banner"):
-		battle.hud.announce(tr("%s's Turn") % unit.title())
-		await _shot_at_once("banner")
-	if _wanted.has("aim"):
-		var press: InputEventAction = InputEventAction.new()
-		press.action = &"slot_1"
-		press.pressed = true
-		Input.parse_input_event(press)
-		await _frames(WORLD_SETTLE)
-		await _shot("aim")
 	pass
 
 # Walks every portrait of the Party page and prints which stars of each constellation the model
@@ -354,12 +333,62 @@ func _shot(view: String) -> void:
 	print("SHOT %s: %s" % [view, path])
 	pass
 
+# Shoots a fight out in the world: the party before a pack that is after it, a blow just landed on
+# one of its foes (`fight`), that foe struck down and going in mist (`mist`), and before the
+# placeholder boss, its bar at the foot of the screen (`boss`). Nobody of the party can be hurt,
+# and the companions keep their hands still, so the picture is the same each time.
+func _shoot_fight() -> void:
+	var world: Overworld = get_tree().current_scene as Overworld
+	for view: String in FIGHTS:
+		var pack: EnemyGroup = world.actors.get_node_or_null(FIGHTS[view]) as EnemyGroup
+		var asked: bool = _wanted.has(view) or (view == "fight" and _wanted.has("mist"))
+		if not asked or pack == null:
+			continue
+		var hero: PlayerBody = world.player
+		hero.safe_for(99999.0)
+		for one: Follower in world.followers.walkers():
+			one.safe_for(99999.0)
+			one.fights = false
+		hero.global_position = world.terrain.ground_at(pack.where()
+				+ pack.facing() * FIGHT_FROM)
+		hero.reset_physics_interpolation()
+		world.followers.regroup()
+		hero.shelter(0.0)
+		var toward: Vector3 = Walker.flat(pack.where() - hero.global_position).normalized()
+		world.camera.face(rad_to_deg(atan2(-toward.x, -toward.z)))
+		var waited: int = 0
+		while not pack.hunting() and waited < FIGHT_WAIT:
+			await get_tree().physics_frame
+			waited += 1
+		await _frames(30)
+		for index: int in range(mini(pack.foes.size(), 2)):
+			var hit: HitBox = HitBox.new()
+			hit.damage = 9 + index * 14
+			hit.wielder = hero
+			pack.foes[index].take_hit(hit)
+			hit.free()
+		await _shot_at_once(view)
+		if view == "fight" and _wanted.has("mist"):
+			var last: HitBox = HitBox.new()
+			last.damage = 9999
+			last.wielder = hero
+			pack.foes[0].take_hit(last)
+			last.free()
+			await get_tree().create_timer(Foe.FALL_TIME + Foe.LIE + MIST_AT).timeout
+			await RenderingServer.frame_post_draw
+			var path: String = OS.get_environment("SHOTS").path_join("mist.png")
+			get_viewport().get_texture().get_image().save_png(path)
+			print("SHOT mist: %s" % path)
+		if is_instance_valid(pack):
+			pack.calm()
+	pass
+
 # Saves the screen under a view's name once what was just put up has faded in, without waiting
-# for the view to settle, for what stays up only a moment (the news, the turn's banner).
+# for the view to settle, for what stays up only a moment (the news).
 func _shot_at_once(view: String) -> void:
 	if not _wanted.has(view):
 		return
-	await get_tree().create_timer(BattleHud.BANNER_FADE + 0.25).timeout
+	await get_tree().create_timer(SOON).timeout
 	await RenderingServer.frame_post_draw
 	var path: String = OS.get_environment("SHOTS").path_join(view + ".png")
 	get_viewport().get_texture().get_image().save_png(path)

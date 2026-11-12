@@ -3,7 +3,7 @@ extends Node
 var _fails: int = 0
 
 # Runs the title, new-game and sound checks: the new game makes a Dreamer who starts, for this
-# developmental phase, with every companion on the roster and three of them marching. A run
+# developmental phase, with the two who set out with them, all three marching. A run
 # begins with no save (its files are its own, UserData), which is how the title is first opened
 # (the star falls for the authored Dreamer); one is then written for Continue and the title's
 # constellation to stand on.
@@ -40,13 +40,13 @@ func _ready() -> void:
 	var marching: PackedStringArray = []
 	for one: Character in run.party():
 		marching.append(String(one.id))
-	_expect(run.roster.size() == 21 and run.leader().display_name == "Roberto",
-			"the Dreamer starts with every companion on the roster: %d" % run.roster.size())
+	_expect(run.roster.size() == SaveData.PARTY_SIZE and run.leader().display_name == "Roberto",
+			"the Dreamer starts with the two who set out with them, the others still to "
+			+ "meet: %d" % run.roster.size())
 	_expect(run.roster[0].base.psyche == 4 and run.roster[0].base.strength == 2,
 			"the chosen spread stuck: %s" % run.roster[0].base.line())
 	_expect(marching.size() == SaveData.PARTY_SIZE and marching.slice(1) == PackedStringArray([
 			"aeron", "gwendolyn"]), "marching beside Aeron and Gwendolyn: %s" % [marching])
-	_expect(run.difficulty == SaveData.Difficulty.DUSK, "the chosen difficulty stuck")
 	var journey: String = run.journey
 	var first: SaveEntry = SaveManager.latest(journey)
 	_expect(not journey.is_empty() and first != null and first.kind == SaveEntry.Kind.AUTO,
@@ -55,7 +55,8 @@ func _ready() -> void:
 	_expect(back.roster[0].display_name == "Roberto" and back.roster[0].portrait != null
 			and back.roster[0].portrait.resource_path.contains("player_female"),
 			"name and portrait round-trip")
-	_expect(back.roster.size() == 21 and back.party().size() == SaveData.PARTY_SIZE
+	_expect(back.roster.size() == SaveData.PARTY_SIZE
+			and back.party().size() == SaveData.PARTY_SIZE
 			and back.inventory.holds(load(
 			"res://items/library/life_potion.tres") as Article) == 2,
 			"the roster and the party round-trip, and two potions are in the bag")
@@ -66,12 +67,12 @@ func _ready() -> void:
 	pass
 
 # That the new-game page asks little at a time and shows what the answers make: a name already
-# suggested, two bodies, the four attributes with the eight points spread, and three
-# difficulties, with the Dreamer they make beside them as the Party page shows a Character; that
-# only a press chooses a body or a difficulty, the pane describing what the focus rests on; that
-# no name, or a point left to spread, means no start; and that the constellation is the
-# Dreamer's whatever they are named. It leaves a Dreamer named Roberto on Dusk, in the second
-# body, Strength 2 and Psyche 4, ready to begin.
+# suggested, two bodies and the four attributes with the eight points spread, and no
+# difficulty, with the Dreamer they make beside them as the Party page shows a Character; that
+# only a press chooses a body, the pane describing what the focus rests on; that no name, or a
+# point left to spread, means no start; and that the constellation is the Dreamer's whatever
+# they are named. It leaves a Dreamer named Roberto, in the second body, Strength 2 and Psyche
+# 4, ready to begin.
 func _check_new_game(page: NewGamePanel) -> void:
 	var suggested: String = Character.template(NewGamePanel.SUGGESTED).display_name
 	_expect(page.visible and page.called.text == suggested and suggested == "Hero"
@@ -80,10 +81,9 @@ func _check_new_game(page: NewGamePanel) -> void:
 			"new game opens on the name Hero, chosen whole so typing replaces it, every point "
 			+ "spread, and could begin at once: %s" % page.called.text)
 	_expect(page.faces.get_child_count() == 2 and page.scores.get_child_count() == 4
-			and page.modes.get_child_count() == 3
-			and page.mode.text == SaveData.MODE_LINES[SaveData.Difficulty.TWILIGHT],
-			"it asks little: two bodies, the four attributes, and three difficulties, Twilight "
-			+ "first with what it costs")
+			and page.find_child("Modes", true, false) == null
+			and page.find_child("Stakes", true, false) == null,
+			"it asks little: two bodies and the four attributes, and no difficulty")
 	await _check_new_game_keys(page, suggested)
 	var shown: CharacterProfile = page.profile
 	await _frames(2)
@@ -99,9 +99,9 @@ func _check_new_game(page: NewGamePanel) -> void:
 	var cast: PackedVector2Array = shown.chart.stars().duplicate()
 	page.called.grab_focus()
 	await _frames(1)
-	_expect(page.told_name.text == "Vanquisher of the Night"
-			and page.told_words.text.contains("Vanquish") and not page.told_hint.visible,
-			"the name in focus, the pane under the figures writes out the Dreamer's Identity")
+	_expect(not page.told_kind.visible and not page.told_words.visible
+			and not page.told_hint.is_visible_in_tree(),
+			"the name in focus, the pane under the figures says nothing: no Identity to list")
 	page.called.text = ""
 	page.called.text_changed.emit("")
 	await _frames(2)
@@ -117,7 +117,6 @@ func _check_new_game(page: NewGamePanel) -> void:
 	await _frames(1)
 	var short: bool = page.begin.disabled and page.spread_left() == 1
 	page.raise(Attributes.Kind.PSYCHE, 1)
-	(page.modes.get_child(2) as Button).pressed.emit()
 	await _frames(2)
 	_expect(short and not page.begin.disabled and page.made().base.strength == 2
 			and page.made().base.psyche == 4 and shown.shown().base.psyche == 4,

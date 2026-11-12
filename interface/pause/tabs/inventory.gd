@@ -4,15 +4,15 @@ extends MenuTab
 # The party's shared possessions (GAME.md, Inventory), docked on the pause overlay's left with
 # the world running on: the bag in pockets — Rings, Consumables, General, Mystic and Key items,
 # turned with left and right or the pocket keys — one row an item, every ring worn by anyone
-# listed too. The panel on the right shows all the while (MenuTab.keeps_panel) the item whose row
-# holds the focus, the way the Party page shows a Character: its name, the panel's one large word,
-# set as large as its room allows and standing on a horizon, its kind and how it serves as tags
-# under the line, its picture (a labelled stand-in until it has one) resting on the line beside
-# it on a slab of its own, and over it all its facts as figures (its tier, what it is worth, how
-# many are held); then what it does and its lore, which the list leaves out; then, under a rule,
-# what can be done with it for whoever is
-# shown beside — a ring put on or taken off, a potion drunk, a Tonic of Rebirth opening their
-# respec (every Trait point back). Over a ring's button stand the five ring slots of whoever is
+# listed too. The centre panel shows all the while (MenuTab.keeps_panel) the item whose row
+# holds the focus: its picture (a labelled stand-in until it has one) on a slab of its own with
+# its facts as figures beside it (its tier, what it is worth, how many are held), its name,
+# the panel's one large word, set as large as the panel allows and standing on a horizon, its
+# kind as tags under the line, then what it does and its lore, which the list leaves out. The
+# right panel holds what can be done with it for whoever is shown there: a ring put on or
+# taken off, a potion drunk, a Tonic of Rebirth opening their respec (every node of the tree back).
+# The centre may be left out (MenuTab.centre_optional), so the leader is seen between the bag
+# and what is done with it. Over a ring's button stand the five ring slots of whoever is
 # shown, to look at only, until "Put On" is pressed: then they alone take the keys, with the
 # button, now Cancel, and the one chosen takes the ring, into the next free slot when it is empty
 # or in the place of the ring worn there, which goes back to the bag. Pressing a row steps into
@@ -38,7 +38,6 @@ const ROW_HIGH: float = 72.0
 const SLOT_SIDE: float = 72.0
 const SLOT_PICTURE: float = 56.0
 const PLACE_NOTE: String = "Choose a slot: an empty one, or a ring to swap it with."
-const NAME_GAP: float = 32.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -46,12 +45,12 @@ const NAME_GAP: float = 32.0
 @onready var tabs: HBoxContainer = %Tabs
 @onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
-@onready var panel: PanelContainer = %Panel
+@onready var panel: Control = %Panel
 @onready var art: TextureRect = %Art
 @onready var stand_in: VBoxContainer = %StandIn
 @onready var initial: Label = %Initial
 @onready var stage: Control = %Stage
-@onready var facts: HBoxContainer = %Facts
+@onready var facts: VBoxContainer = %Facts
 @onready var called_line: FitLine = %Called
 @onready var horizon: Hairline = %Horizon
 @onready var item_tags: HBoxContainer = %Tags
@@ -99,8 +98,14 @@ func turn_bearer(step: int) -> void:
 	pass
 
 # Everyone the reel turns through, in order: the party as it marches, then everyone at the tower
-# in rows of one race each (GameState.by_race()), then anyone neither placed.
+# in rows of one race each (GameState.by_race()), then anyone neither placed. For something
+# worn or wielded, or the tonic that gives the tree's nodes back, it is the leader alone:
+# nobody else has equipment or a tree (Roberto, November 2026).
 func bearers() -> Array[Character]:
+	var brew: Consumable = _chosen.article as Consumable if _chosen != null else null
+	if _chosen != null and (_chosen.slot() != Article.Slot.NONE
+			or (brew != null and brew.rebirth)):
+		return [_save_data.leader()]
 	var found: Array[Character] = _save_data.party()
 	var others: Array[Character] = []
 	for one: Character in _save_data.roster:
@@ -289,6 +294,9 @@ func _build_rows() -> void:
 	for item: Item in _save_data.inventory.items:
 		if _fits(item):
 			rows.add_child(_row(item, null))
+	var chief: Character = _save_data.leader()
+	if chief != null and chief.weapon != null and _fits(chief.weapon):
+		rows.add_child(_row(chief.weapon, chief))
 	if filter == Filter.ALL or filter == Filter.RING:
 		for one: Character in _save_data.roster:
 			for ring: Item in one.rings:
@@ -340,14 +348,16 @@ func _row_of(item: Item) -> Button:
 			return child as Button
 	return null
 
-# Repaints the panel: the chosen item, the reel of whoever is shown, and what can be done with the
-# item for them; steps back out once the item is gone.
+# Repaints the panel: the chosen item, the reel of whoever is shown (someone the item can be
+# for), and what can be done with the item for them; steps back out once the item is gone.
 func _paint_panel() -> void:
 	if _chosen != null and not _held(_chosen):
 		_chosen = null
 		if _entered:
 			panel_wanted.emit(false)
 			return
+	if not bearers().has(_shown):
+		_shown = bearers()[0]
 	_paint_item()
 	_build_reel()
 	_build_deeds()
@@ -375,10 +385,10 @@ func _paint_item() -> void:
 	about.scroll_vertical = 0
 	pass
 
-# Sets the chosen item's name as large as the room beside its picture allows, whenever the item
-# or the stage's size changes.
+# Sets the chosen item's name as large as the panel's width allows, whenever the item or the
+# stage's size changes.
 func _fit_name() -> void:
-	called_line.fit(called_line.words, picture.position.x - NAME_GAP)
+	called_line.fit(called_line.words, stage.size.x)
 	pass
 
 # The chosen item's facts as figures, each under its small word: a ring's tier, how many are held
@@ -403,14 +413,12 @@ func _fact(called: String, named: String, figure: String,
 	facts.add_child(column)
 	pass
 
-# The tags under the chosen item's name: its kind, whether it serves in a fight, and who wears it.
+# The tags under the chosen item's name: its kind, and who wears it.
 func _build_item_tags() -> void:
 	Widgets.clear(item_tags)
 	if _chosen == null:
 		return
 	var named: PackedStringArray = [tr(_chosen.article.category())]
-	if _chosen.article.fights():
-		named.append(tr("Usable in a Fight"))
 	var wearer: Character = _wearer(_chosen)
 	if wearer != null:
 		named.append(tr("Worn by %s") % wearer.display_name)
@@ -426,7 +434,7 @@ func _held(item: Item) -> bool:
 	if _save_data.inventory.items.has(item):
 		return true
 	for one: Character in _save_data.roster:
-		if one.rings.has(item):
+		if one.rings.has(item) or one.weapon == item:
 			return true
 	return false
 
@@ -438,7 +446,8 @@ func _wearer(item: Item) -> Character:
 	return null
 
 # The chosen item, what it is, and the buttons that do what can be done with it for whoever is
-# shown: put on or take off a ring, drink a potion, or the respec a tonic opens.
+# shown: put on or take off a ring, wield a weapon or put it away, drink a potion, or the respec
+# a tonic opens.
 func _build_deeds() -> void:
 	Widgets.clear(deeds)
 	if _chosen == null:
@@ -448,6 +457,14 @@ func _build_deeds() -> void:
 		return
 	if _chosen.slot() == Article.Slot.RING:
 		_build_ring_deeds()
+		return
+	if _chosen.slot() == Article.Slot.WEAPON:
+		var wielded: bool = _save_data.leader().weapon == _chosen
+		deeds.add_child(_deed(tr("Put Away") if wielded else tr("Wield"), func() -> void:
+				var done: bool = _save_data.sheathe() if wielded else _save_data.wield(_chosen)
+				AudioManager.play_press((&"unequip" if wielded else &"equip") if done
+						else &"back")
+				refresh(_save_data)))
 		return
 	var brew: Consumable = _chosen.article as Consumable
 	if brew == null or not brew.calm_use():
@@ -460,7 +477,7 @@ func _build_deeds() -> void:
 		return
 	deeds.add_child(_deed(tr("Use on %s") % _shown.display_name, func() -> void:
 			AudioManager.play_press(&"use")
-			_shown.recover(brew.restores, brew.amount * _chosen.tier)
+			_shown.mend(brew.amount * _chosen.tier)
 			_save_data.inventory.remove(_chosen)
 			refresh(_save_data)))
 	pass
@@ -561,17 +578,17 @@ func _place(slot: int) -> void:
 	Widgets.grab_first_focus.call_deferred(deeds)
 	pass
 
-# What a Tonic of Rebirth offers (SOURCE.md, Progression): every Trait point back, to spend again
-# on the web; drink it, or go back.
+# What a Tonic of Rebirth offers: every node of the tree back, to buy again
+# on the tree; drink it, or go back.
 func _build_rebirth() -> void:
-	var head: Label = Widgets.text_in(tr("%s drinks the Tonic of Rebirth: every Trait point comes "
-			+ "back, to be spent on the web again. Where they start stays as it is.")
-			% _shown.display_name, &"Detail")
+	var head: Label = Widgets.text_in(tr("%s drinks the Tonic of Rebirth: every node of the "
+			+ "tree is given back, with the %d Sora they cost. Where they start stays as it is.")
+			% [_shown.display_name, SkillTree.paid_by(_shown.level)], &"Detail")
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	deeds.add_child(head)
 	deeds.add_child(_deed(tr("Drink the Tonic"), func() -> void:
 			AudioManager.play_press(&"use")
-			_shown.reborn()
+			_save_data.rebirth()
 			_save_data.inventory.remove(_reborn)
 			_reborn = null
 			refresh(_save_data)))
@@ -626,20 +643,15 @@ func _near_face(one: Character, step: int) -> Button:
 	pip.tooltip_text = one.display_name
 	pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pip.custom_minimum_size = Vector2.ONE * NEAR_FACE
-	var face: TextureRect = _face(one, NEAR_FACE)
+	var face: Face = _face(one, NEAR_FACE)
 	face.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pip.add_child(face)
 	pip.pressed.connect(turn_bearer.bind(step))
 	return pip
 
 # A square portrait, in greys for someone left at the tower.
-func _face(one: Character, wide: float) -> TextureRect:
-	var face: TextureRect = TextureRect.new()
-	face.texture = one.portrait_image()
-	face.custom_minimum_size = Vector2.ONE * wide
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _face(one: Character, wide: float) -> Face:
+	var face: Face = Face.of(one, wide)
 	face.material = null if one.in_party else Widgets.greyscale()
 	return face
 

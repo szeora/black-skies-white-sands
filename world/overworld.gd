@@ -5,13 +5,12 @@ extends ExplorationArea
 # ELEMENTS
 # =================================================================================================
 
-const BATTLE: PackedScene = preload("res://battle/battle.tscn")
+const SORA_CACHE: PackedScene = preload("res://world/sora_cache.tscn")
 const FADE_BAND: float = 8.0
 const FADE_STEP: float = 0.05
 const RESPITE: float = 2.0
 const WADE_LIMIT: float = 0.2
 const PACK_STEEP: float = 40.0
-const SEA_FLOOR: Vector3 = Vector3(96.0, 1.0, 96.0)
 const ASHORE_STEP: float = 1.0
 const ASHORE_DEPTH: float = 0.3
 const BED_CHECK: float = 0.5
@@ -30,15 +29,11 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 
 # -------------------------------------------------------------------------------------------------
 
-@export var turn_based: bool = false:
-	set = set_turn_based
-
-# -------------------------------------------------------------------------------------------------
-
 @onready var tower: Tower = %Tower
 @onready var party_panel: PartyPanel = %Muster
 @onready var tower_panel: TowerPanel = %Forge
 @onready var rest_panel: RestPanel = %Berth
+@onready var recruit_panel: RecruitPanel = %Recruit
 @onready var lift_panel: LiftPanel = %Lift
 @onready var terrain: Terrain = %Terrain
 @onready var sea: WaterBody = %Sea
@@ -51,23 +46,16 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 @onready var wildlife: Wildlife = %Wildlife
 
 var riding: PartyRiding = null
+var aggro: AggroWatch = null
 
-var battle: Battle = null
-var site: BattleSite = null
 var sight_eye: Vector3 = Vector3.ZERO
 
-var _engaged: bool = false
 var _indoors: bool = false
 var _open: Control = null
 var _resident: Resident = null
-var _foe: EnemyGroup = null
-var _arena: Vector3 = Vector3.ZERO
-var _bearing: float = 0.0
-var _hidden: Array[Node3D] = []
 var _groups: Array[EnemyGroup] = []
 var _shards: Array[Pickup] = []
 var _relic: Pickup = null
-var _sea_floor: StaticBody3D = null
 var _bed: StringName = &""
 var _bed_clock: float = 0.0
 var _company: Follower = null
@@ -76,10 +64,8 @@ var _banters_told: int = 0
 var _lift_talks_told: int = 0
 var _bound_for: int = -1
 var _boarding: float = 0.0
-var _site_ms: float = 0.0
 var _beacons: Node3D = null
-var _fallen: Dictionary[Character, Array] = {}
-var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
+var _someone_down: bool = false
 
 # =================================================================================================
 # METHODS
@@ -98,16 +84,6 @@ func place() -> String:
 func waters() -> Array[WaterBody]:
 	return [sea]
 
-# Chooses how the packs are fought: off (the game's way since November 2026), with the Base
-# Attack where they stand, the turn-based battle left unstaged; on, a touch stages that battle
-# as it always did, which is how it is still run and tested.
-func set_turn_based(on: bool) -> void:
-	turn_based = on
-	for group: EnemyGroup in _groups:
-		if is_instance_valid(group):
-			group.set_hittable(not on)
-	pass
-
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -117,7 +93,6 @@ func set_turn_based(on: bool) -> void:
 # NPCs, wires the Tower's stations, lift and residents, and starts the music and the bed.
 func _ready() -> void:
 	_take_run()
-	site = BattleSite.over(terrain, waters(), get_world_3d())
 	for child: Node in actors.get_children():
 		_stand(child)
 	if save_data.in_world:
@@ -144,10 +119,11 @@ func _ready() -> void:
 	scatter.follow(player)
 	night_calls.follow(player)
 	wildlife.follow(player)
-	_mark_stage(false)
 	deep_guard.struck.connect(_on_struck_at_sea)
 	player.interacted.connect(_on_interacted)
 	_host_npcs(false)
+	npcs.set_offer(recruit_panel)
+	npcs.sent_home.connect(_on_sent_home)
 	npcs.recruited.connect(func(_one: Character) -> void: _muster(not _indoors))
 	conversation.closed.connect(_on_banter_closed)
 	conversation.closed.connect(_on_resident_talked)
@@ -159,6 +135,13 @@ func _ready() -> void:
 	add_child(_beacons)
 	_raise_beacons()
 	PauseMenu.shown.connect(_on_menu_shown)
+	save_data.step_opened.connect(_on_step_opened)
+	aggro = AggroWatch.new()
+	aggro.name = "Aggro"
+	add_child(aggro)
+	aggro.began.connect(_on_fight_began)
+	aggro.ended.connect(_on_fight_ended)
+	_mark_dropped_sora()
 	_play_place(true)
 	_reveal(true)
 	_watch()
@@ -175,37 +158,31 @@ func _muster(afield: bool = false) -> void:
 # lift off once the party has boarded it.
 func _process(delta: float) -> void:
 	_reveal(false)
-	_open_sight(not _engaged)
+	_open_sight()
 	_board(delta)
-	if not _engaged:
-		_offer_banter()
-		_show_prompt()
-		_bed_clock += delta
-		if _bed_clock >= BED_CHECK and not _indoors:
-			_bed_clock = 0.0
-			_play_region_bed(false)
+	_offer_banter()
+	_show_prompt()
+	_bed_clock += delta
+	if _bed_clock >= BED_CHECK and not _indoors:
+		_bed_clock = 0.0
+		_play_region_bed(false)
 	pass
 
-# Remembers where the party stands and which way its leader faces, except while a fight is
-# staged; and settles a fight the packs gave up with someone of the party fallen: they take
-# their scar and get up.
+# Remembers where the party stands and which way its leader faces; and once the packs have
+# given up a fight that left a companion fallen, they get up.
 func _physics_process(_delta: float) -> void:
-	if not _engaged:
-		save_data.world_position = Vector2(player.global_position.x, player.global_position.z)
-		save_data.world_heading = player.rotation.y
-		var inside: bool = tower.holds(player.global_position)
-		if inside != _indoors:
-			_cross_threshold(inside)
-		if not _fallen.is_empty() and not player.down and not _fighting():
-			var tale: BattleResult = BattleResult.new()
-			save_data.wound_fallen(_fallen, tale)
-			_after_fight(tale)
+	save_data.world_position = Vector2(player.global_position.x, player.global_position.z)
+	save_data.world_heading = player.rotation.y
+	var inside: bool = tower.holds(player.global_position)
+	if inside != _indoors:
+		_cross_threshold(inside)
+	if _someone_down and not player.down and not _fighting():
+		_after_fight()
 	pass
 
 # Takes the world's monitors back as it leaves, and lets go of the pause menu.
 func _exit_tree() -> void:
-	for called: String in ["walkers", "grass_tiles", "scatter_instances", "scatter_waiting",
-			"site_search_ms"]:
+	for called: String in ["walkers", "grass_tiles", "scatter_instances", "scatter_waiting"]:
 		DevMonitors.unwatch(called)
 	if PauseMenu.shown.is_connected(_on_menu_shown):
 		PauseMenu.shown.disconnect(_on_menu_shown)
@@ -216,15 +193,13 @@ func _exit_tree() -> void:
 # =================================================================================================
 
 # Graphs what the world is carrying in the editor's monitors: the walkers, the grass tiles
-# drawn, the scattered instances laid and the cells still to lay, and how long the last
-# battle-site search took.
+# drawn, the scattered instances laid and the cells still to lay.
 func _watch() -> void:
 	DevMonitors.watch("walkers", func() -> int:
 			return get_tree().get_nodes_in_group(Walker.GROUP).size())
 	DevMonitors.watch("grass_tiles", _grass_tiles)
 	DevMonitors.watch("scatter_instances", scatter.placed)
 	DevMonitors.watch("scatter_waiting", scatter.waiting)
-	DevMonitors.watch("site_search_ms", func() -> float: return _site_ms)
 	pass
 
 # How many grass tiles every field draws now, in all its rings.
@@ -331,29 +306,19 @@ func _play_region_bed(now: bool) -> void:
 		var crossed: bool = not now and not _bed.is_empty()
 		_bed = wanted
 		AudioManager.play_ambience(_bed)
-		if crossed and not _engaged:
+		if crossed:
 			GameState.autosave()
 	pass
 
 # Tells the trees where the camera looks at the leader from (where it is drawn from this frame)
 # and the circle round the leader, so a tree that covers them on screen is opened there
-# (sight.gdshaderinc). Nothing else is ever seen through, and no tree is while a fight stands.
-func _open_sight(open: bool) -> void:
+# (sight.gdshaderinc). Nothing else is ever seen through.
+func _open_sight() -> void:
 	sight_eye = camera.get_camera_transform().origin
 	RenderingServer.global_shader_parameter_set(&"sight_eye", sight_eye)
 	RenderingServer.global_shader_parameter_set(&"sight_feet",
 			player.get_global_transform_interpolated().origin)
-	RenderingServer.global_shader_parameter_set(&"sight_body", SIGHT_BODY if open
-			else Vector4.ZERO)
-	pass
-
-# Tells every piece of dressing where a fight stands, so whatever grows on its stage folds away
-# for as long as it lasts, or that none stands.
-func _mark_stage(standing: bool) -> void:
-	RenderingServer.global_shader_parameter_set(&"stage_area", Vector4(_arena.x, _arena.z,
-			_bearing, 1.0 if standing else 0.0))
-	RenderingServer.global_shader_parameter_set(&"stage_half",
-			Vector2(Battle.FOOTPRINT.x, Battle.FOOTPRINT.z) * 0.5)
+	RenderingServer.global_shader_parameter_set(&"sight_body", SIGHT_BODY)
 	pass
 
 # Wires one pack, relic or NPC, or deletes it outright if this run already cleared, gathered
@@ -366,8 +331,7 @@ func _adopt(child: Node) -> void:
 			group.queue_free()
 			return
 		group.watch(player, terrain, _walkable)
-		group.set_hittable(not turn_based)
-		group.engaged.connect(_on_engaged)
+		group.foe_fell.connect(_on_foe_fell)
 		group.fallen.connect(_on_pack_fallen)
 		_groups.append(group)
 		return
@@ -417,13 +381,6 @@ func _walkable(point: Vector3) -> bool:
 			return false
 	return terrain.slope_at(point.x, point.z) < PACK_STEEP
 
-# Where each of the party stands, the leader first, which is where each walks on to the court from.
-func _party_spots() -> PackedVector3Array:
-	var found: PackedVector3Array = PackedVector3Array([player.global_position])
-	for one: Follower in followers.walkers():
-		found.append(one.global_position)
-	return found
-
 # Fades relics by how close they are, snapping on the first frame. Packs are never faded: they
 # are seen from as far as anything is (Roberto, October 2026).
 func _reveal(snap: bool) -> void:
@@ -443,7 +400,7 @@ func _seen(at: Vector3, was: float, snap: bool) -> float:
 # Takes what lies within reach, uses whatever of the Tower the party stands by (a station, the
 # lift, a resident), or talks to whoever they are standing by.
 func _on_interacted() -> void:
-	if _engaged or player.is_frozen():
+	if player.is_frozen():
 		return
 	if _relic != null and is_instance_valid(_relic) and _relic.takeable():
 		_take(_relic)
@@ -498,117 +455,102 @@ func _take(shard: Pickup) -> void:
 	shard.vanish()
 	for article: Article in held:
 		hud.notice_item(article, held[article])
+	if shard.opens_step:
+		save_data.open_step(StringName("find/%s" % shard.key))
 	AudioManager.play_sound(&"gather")
 	pass
 
 # -------------------------------------------------------------------------------------------------
 
-# The party and a pack touched: the fight is staged where the pack stands, the battlefield
-# turned to face the way the party came, with what stands on it hidden and everyone walking on
-# from where they stood.
-func _on_engaged(group: EnemyGroup) -> void:
-	if not turn_based or _engaged or group.encounter == null or SceneManager.busy():
-		return
-	_engaged = true
-	_foe = group
-	player.freeze(PlayerBody.Hold.BATTLE)
-	var searching: int = Time.get_ticks_usec()
-	_bearing = site.bearing_toward(group.global_position, player.global_position, camera.yaw())
-	_arena = site.staged(group.global_position, _bearing)
-	if not site.is_dry(_arena, _bearing):
-		_arena = site.clearing(group.global_position, _bearing)
-	_hidden = site.blockers(_arena, _bearing)
-	_site_ms = float(Time.get_ticks_usec() - searching) / 1000.0
-	for shard: Pickup in _shards:
-		if is_instance_valid(shard) and BattleSite.covers(_arena, _bearing, shard.global_position):
-			_hidden.append(shard)
-	for other: EnemyGroup in _groups:
-		if other != group and is_instance_valid(other) \
-				and BattleSite.covers(_arena, _bearing, other.global_position):
-			_hidden.append(other)
-	actors.process_mode = Node.PROCESS_MODE_DISABLED
-	var at: Vector3 = player.global_position
-	GameState.start_battle(group.encounter, group.key, Vector2(at.x, at.z), _party_spots(),
-			group.spots())
-	SceneManager.swap(_host)
+# A foe fell: the Sora it leaves comes into the purse at once, which the counter ticking up
+# is the only word of (Roberto, November 2026).
+func _on_foe_fell(foe: Foe) -> void:
+	save_data.earn_bounty(foe.bounty())
 	pass
 
-# Every foe of a pack fell to the party's blows: the fight is won. It is folded into the run as
-# a fight of turns was (`SaveData.apply_result()`): the experience, Sora and loot of the pack and
-# of each of its foes, the pack recorded as cleared, a scar for whoever of the party fell in
-# it, and half of what each pool lost given back; whoever lay fallen gets up; the HUD says what
-# was won.
+# A companion gave up their place to someone just met: they leave for the Tower in mist,
+# from where they stand, before the party is mustered anew without them.
+func _on_sent_home(one: Character) -> void:
+	for walker: Follower in followers.walkers():
+		if walker.record == one:
+			walker.body.vanish(Npc.MIST_TIME)
+	pass
+
+# Something is after the party: the HUD comes up and stays, and the battle's music plays.
+func _on_fight_began() -> void:
+	hud.set_fighting(true)
+	_play_place(false)
+	pass
+
+# Nothing has been after the party for a moment: the HUD may go again, and the place's own
+# music comes back.
+func _on_fight_ended() -> void:
+	hud.set_fighting(false)
+	_play_place(false)
+	pass
+
+# A step opened for the Grimoire's spells: says so across the top, with how many are open.
+func _on_step_opened(open: int) -> void:
+	hud.announce(tr("A Step Opens: %d of %d") % [open, Spell.STEPS_MOST])
+	AudioManager.play_sound(&"raise")
+	pass
+
+# Every foe of a pack fell to the party's blows: the fight is won. The pack's own Sora and
+# what its foes carried come into the run and the pack is recorded as cleared
+# (`SaveData.reward()`), a notice for each thing taken; whoever lay fallen gets up. The pack
+# itself stays until its last foe has gone in mist.
 func _on_pack_fallen(group: EnemyGroup) -> void:
 	_groups.erase(group)
-	var tale: BattleResult = _tale(true)
+	var loot: Array[Item] = []
 	for beast: Nightmare in group.encounter.foes:
-		tale.experience += beast.experience
-		tale.currency += beast.currency
 		for spoil: Item in beast.loot:
-			tale.loot.append(spoil.duplicate() as Item)
-	save_data.apply_result(tale, BattleRequest.against(group.encounter, group.key,
-			save_data.encounters_cleared.size()))
-	GameState.result = tale
-	group.queue_free()
-	_after_fight(tale)
-	hud.announce(tr("%d Experience, %d Sora") % [tale.experience, tale.currency])
+			loot.append(spoil.duplicate() as Item)
+	save_data.reward(group.key, group.encounter.currency, loot)
+	for spoil: Item in loot:
+		hud.notice_item(spoil.article, spoil.count)
+	if group.encounter.opens_step:
+		save_data.open_step(StringName("band/%s" % group.key))
+	var leaving: Tween = group.create_tween()
+	leaving.tween_interval(Foe.STAY)
+	leaving.tween_callback(group.queue_free)
+	_after_fight()
 	pass
 
-# Someone of the party fell: the attribute their fall scars is rolled now (from the run's own
-# luck), to be taken when the fight is settled. A companion lies where they fell until then.
-# The leader falling is the fight lost: it is folded into the run as a lost fight of turns
-# was, and the party wakes at the Tower (or the journey ends, as the difficulty has it).
+# Someone of the party fell. A companion lies where they fell until the fight is over. The
+# leader falling is the fight lost: the Sora carried stays where they fell
+# (`SaveData.fall()`), and the party wakes at the Tower.
 func _on_party_fell(one: Walker) -> void:
-	if one.record == null or turn_based:
+	if one.record == null:
 		return
-	_rolls.seed = hash(String(one.record.id)) + save_data.experience \
-			+ save_data.encounters_cleared.size() * 7919
-	_fallen[one.record] = [_rolls.randi_range(0, Attributes.NAMES.size() - 1)]
 	if one != player:
+		_someone_down = true
 		return
-	player.freeze(PlayerBody.Hold.BATTLE)
-	var tale: BattleResult = _tale(false)
-	tale.banished = true
-	save_data.apply_result(tale, null)
-	GameState.result = tale
-	_fallen.clear()
+	player.freeze(PlayerBody.Hold.DEFEAT)
+	save_data.fall(player.global_position)
+	_someone_down = false
 	hud.announce(tr("The party falls."))
 	var waking: Tween = create_tween()
 	waking.tween_interval(DEFEAT_STAY)
-	waking.tween_callback(func() -> void:
-			if tale.perished:
-				GameState.end_journey()
-				SceneManager.go_to(SceneManager.TITLE)
-			else:
-				SceneManager.go_to(SceneManager.WORLD))
+	waking.tween_callback(SceneManager.go_to.bind(SceneManager.WORLD))
 	pass
 
-# How the party stands as a fight out in the world ends, as a fight of turns reported it: what
-# everyone has left of their pools, and who fell.
-func _tale(won: bool) -> BattleResult:
-	var tale: BattleResult = BattleResult.new()
-	tale.won = won
-	for one: Character in save_data.party():
-		var kept: Vitals = one.vitals()
-		kept.life = one.pool_left(Vitals.Pool.LIFE)
-		kept.power = one.pool_left(Vitals.Pool.POWER)
-		kept.essence = one.pool_left(Vitals.Pool.ESSENCE)
-		tale.left[one] = kept
-	for one: Character in _fallen:
-		tale.fell[one] = _fallen[one]
-	return tale
-
-# After a fight is settled: nobody is owed a scar any more, whoever lay fallen gets up, the
-# party is formed again if it lost someone for good, and the HUD reads everyone anew.
-func _after_fight(tale: BattleResult) -> void:
-	_fallen.clear()
+# After a fight is over: whoever lay fallen gets up, and the HUD reads everyone anew.
+func _after_fight() -> void:
+	_someone_down = false
 	for one: Follower in followers.walkers():
 		one.rise()
-	if not tale.lost_forever.is_empty():
-		_muster(not _indoors)
-	for line: String in tale.scars:
-		hud.announce(line)
 	hud.refresh_party()
+	pass
+
+# Stands the Sora a fall left behind where the leader fell, until they walk back into it.
+func _mark_dropped_sora() -> void:
+	if save_data.dropped_sora <= 0:
+		return
+	var cache: SoraCache = SORA_CACHE.instantiate() as SoraCache
+	cache.name = "SoraCache"
+	actors.add_child(cache)
+	cache.global_position = save_data.dropped_at
+	cache.setup(save_data)
 	pass
 
 # Whether any pack has come to blows with the party, or is about to.
@@ -619,43 +561,19 @@ func _fighting() -> bool:
 			return true
 	return false
 
-# The deep sea's guard struck a swimmer out too far: the fight is staged where they are, on the
-# water itself, which a floor under the surface holds up for as long as it lasts. With no fight
-# of turns to stage, it only carries the party back to the shallows.
+# The deep sea's guard struck a swimmer out too far: it carries the party back to the
+# shallows, with a moment's shelter from the packs.
 func _on_struck_at_sea() -> void:
-	if _engaged or SceneManager.busy():
+	if SceneManager.busy():
 		return
-	if not turn_based:
-		_bring_ashore()
-		followers.regroup()
-		deep_guard.calm()
-		player.shelter(RESPITE)
-		return
-	_engaged = true
-	_foe = null
-	player.freeze(PlayerBody.Hold.BATTLE)
-	_arena = Vector3(player.global_position.x, sea.level, player.global_position.z)
-	_bearing = camera.yaw()
-	_sea_floor = StaticBody3D.new()
-	_sea_floor.name = "SeaFloor"
-	_sea_floor.collision_layer = PhysicsLayers.GROUND
-	_sea_floor.collision_mask = 0
-	var hull: CollisionShape3D = CollisionShape3D.new()
-	var slab: BoxShape3D = BoxShape3D.new()
-	slab.size = SEA_FLOOR
-	hull.shape = slab
-	_sea_floor.add_child(hull)
-	add_child(_sea_floor)
-	_sea_floor.global_position = _arena - Vector3.UP * SEA_FLOOR.y * 0.5
-	_hidden = []
-	actors.process_mode = Node.PROCESS_MODE_DISABLED
-	GameState.start_battle(deep_guard.encounter, DeepSeaGuard.KEY,
-			Vector2(_arena.x, _arena.z))
-	SceneManager.swap(_host)
+	_bring_ashore()
+	followers.regroup()
+	deep_guard.calm()
+	player.shelter(RESPITE)
 	pass
 
 # Carries the party back from the deep sea to the nearest shallows toward the middle of the
-# island, where they come round after a fight out there.
+# island.
 func _bring_ashore() -> void:
 	var toward: Vector3 = Walker.flat(-player.global_position).normalized()
 	var spot: Vector3 = player.global_position
@@ -664,82 +582,6 @@ func _bring_ashore() -> void:
 	player.global_position = terrain.ground_at(spot)
 	player.reset_physics_interpolation()
 	save_data.world_position = Vector2(spot.x, spot.z)
-	pass
-
-# Builds the battle in place, turned to its bearing, hands it the fight's request, folds its
-# result into the run when it ends, and hides the world behind it.
-func _host() -> void:
-	battle = BATTLE.instantiate() as Battle
-	battle.name = "Battle"
-	battle.hosted = true
-	battle.request = GameState.battle_request
-	battle.ended.connect(GameState.finish_battle)
-	battle.position = _arena
-	battle.rotation.y = _bearing
-	add_child(battle)
-	battle.camera.enter_from(camera.global_transform)
-	battle.dismissed.connect(_on_dismissed)
-	_mark_stage(true)
-	sand_marks.follow(battle)
-	grass_bend.follow(battle)
-	player.hide()
-	followers.hide()
-	if _foe != null:
-		_foe.hide()
-	hud.hide()
-	for thing: Node3D in _hidden:
-		thing.hide()
-	pass
-
-# Sends the party on from a finished fight: title, tower, a reload, or back to walking.
-func _on_dismissed() -> void:
-	var tale: BattleResult = GameState.result
-	if tale != null and tale.perished:
-		GameState.end_journey()
-		SceneManager.go_to(SceneManager.TITLE)
-	elif tale != null and tale.banished or not save_data.in_world:
-		SceneManager.go_to(SceneManager.WORLD)
-	else:
-		SceneManager.swap(_disband)
-	pass
-
-# Tears the battle down and hands the sands back, with a moment's shelter from the packs.
-func _disband() -> void:
-	if battle != null:
-		remove_child(battle)
-		battle.queue_free()
-		battle = null
-	_mark_stage(false)
-	if _foe != null and save_data.encounters_cleared.has(_foe.key):
-		_groups.erase(_foe)
-		actors.remove_child(_foe)
-		_foe.queue_free()
-	elif _foe != null:
-		_foe.show()
-		_foe.calm()
-	_foe = null
-	for thing: Node3D in _hidden:
-		if is_instance_valid(thing):
-			thing.show()
-	_hidden.clear()
-	actors.process_mode = Node.PROCESS_MODE_INHERIT
-	if _sea_floor != null:
-		_sea_floor.queue_free()
-		_sea_floor = null
-		_bring_ashore()
-		deep_guard.calm()
-	player.show()
-	followers.show()
-	sand_marks.follow(player)
-	grass_bend.follow(player)
-	_muster(true)
-	camera.make_current()
-	hud.show()
-	player.thaw(PlayerBody.Hold.BATTLE)
-	player.shelter(RESPITE)
-	AudioManager.play_music(&"world")
-	_play_region_bed(true)
-	_engaged = false
 	pass
 
 # -------------------------------------------------------------------------------------------------
@@ -775,8 +617,11 @@ func _cross_threshold(inside: bool) -> void:
 	pass
 
 # Plays the music and the bed of where the party stands: the Tower's, or the world's and its
-# region's.
+# region's; the battle's while something is after the party out in the world.
 func _play_place(now: bool) -> void:
+	if aggro != null and aggro.on and not _indoors:
+		AudioManager.play_music(&"battle")
+		return
 	if _indoors:
 		AudioManager.play_music(&"hub")
 		AudioManager.play_ambience(&"tower")
@@ -847,6 +692,7 @@ func _on_lift_arrived(_index: int) -> void:
 func _show(panel: Control) -> void:
 	_open = panel
 	player.freeze(PlayerBody.Hold.PANEL)
+	hud.step_aside(true)
 	pass
 
 # Closes the open panel and hands the party back their feet.
@@ -855,6 +701,7 @@ func _shut() -> void:
 		_open.hide()
 	_open = null
 	player.thaw(PlayerBody.Hold.PANEL)
+	hud.step_aside(false)
 	pass
 
 # Re-forms the trail and re-seats the residents after the marching party changed.

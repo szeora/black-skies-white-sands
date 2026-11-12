@@ -6,9 +6,10 @@ extends Control
 # was let go, Roberto, October 2026: the continent is too large for it to say much, and the map
 # is a key away). The sheet was taken looking along `sheet_turn` and is shown turned to `turn`.
 # With `pinning` it zooms in and out round the pointer and is dragged about like an image
-# program's hand tool; in marker mode (`marking`), a click that does not drag sets or lifts a
-# pin. The sheet is drawn as a polygon (the control's rectangle) whose corners carry the sheet's
-# coordinates, so turning, zooming and panning are one mapping.
+# program's hand tool (`view`, a PanZoom, the hand the tree of skills is looked over with
+# too); in marker mode (`marking`), a click that does not drag sets or lifts a pin. The sheet
+# is drawn as a polygon (the control's rectangle) whose corners carry the sheet's coordinates,
+# so turning, zooming and panning are one mapping.
 
 # =================================================================================================
 # ELEMENTS
@@ -31,9 +32,6 @@ const STAR_REACH: float = 3.4
 const OUTLINE: float = 2.0
 const SEA_STEP: int = 16
 const ZOOM_MOST: float = 12.0
-const ZOOM_STEP: float = 1.25
-const DRAG_FROM: float = 4.0
-const PAN_GESTURE: float = 12.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -48,12 +46,7 @@ var marking: bool = false
 
 var marks: Array[MapMark] = []
 var pins: Array[Vector2] = []
-var turn: float = 45.0
-var zoom: float = 1.0
-var centre: Vector2 = Vector2.ZERO
-
-var _pressed_at: Vector2 = Vector2.INF
-var _panned: bool = false
+var view: PanZoom = PanZoom.new()
 
 # =================================================================================================
 # METHODS
@@ -68,11 +61,11 @@ func show_marks(roll: Array[MapMark], stuck: Array[Vector2]) -> void:
 
 # Where a world position falls on the map.
 func to_pixels(at: Vector2) -> Vector2:
-	return size * 0.5 + (at - _origin()).rotated(deg_to_rad(turn)) * _scale()
+	return view.to_pixels(at)
 
 # The world position a point on the map stands for.
 func place_of(spot: Vector2) -> Vector2:
-	return ((spot - size * 0.5) / _scale()).rotated(-deg_to_rad(turn)) + _origin()
+	return view.place_of(spot)
 
 # The index of the pin under a point, or -1.
 func near_pin(spot: Vector2) -> int:
@@ -84,18 +77,12 @@ func near_pin(spot: Vector2) -> int:
 # Zooms by a factor round a point of the map, keeping the spot under it where it is; the whole
 # sheet is the widest it goes.
 func zoom_at(spot: Vector2, factor: float) -> void:
-	var held: Vector2 = place_of(spot)
-	zoom = clampf(zoom * factor, 1.0, ZOOM_MOST)
-	centre += held - place_of(spot)
-	_keep_on_sheet()
-	queue_redraw()
+	view.zoom_at(spot, factor)
 	pass
 
 # Slides the map by a number of pixels, as the hand tool drags it.
 func pan_by(pixels: Vector2) -> void:
-	centre -= (pixels / _scale()).rotated(-deg_to_rad(turn))
-	_keep_on_sheet()
-	queue_redraw()
+	view.pan_by(pixels)
 	pass
 
 # Sets a pin at a point of the map, or lifts the pin under it.
@@ -109,10 +96,9 @@ func mark_at(spot: Vector2) -> void:
 
 # Shows the whole sheet again, turned the way it was taken.
 func reset_view() -> void:
-	zoom = 1.0
-	centre = sheet_middle
-	turn = sheet_turn
-	queue_redraw()
+	view.turn = sheet_turn
+	_fit_view()
+	view.show_whole(sheet_middle)
 	pass
 
 # The outline a mark is drawn in at a point of the map, or nothing for a plain dot: an arrow
@@ -121,7 +107,7 @@ func reset_view() -> void:
 func mark_outline(one: MapMark, spot: Vector2) -> PackedVector2Array:
 	match one.shape:
 		MapMark.Mark.ARROW:
-			var ahead: Vector2 = one.way().rotated(deg_to_rad(turn)) * one.wide
+			var ahead: Vector2 = one.way().rotated(deg_to_rad(view.turn)) * one.wide
 			var aside: Vector2 = Vector2(-ahead.y, ahead.x)
 			return PackedVector2Array([spot + ahead * ARROW_LENGTH, spot - ahead + aside * 1.2,
 					spot - ahead * ARROW_NOTCH, spot - ahead - aside * 1.2])
@@ -137,6 +123,10 @@ func mark_outline(one: MapMark, spot: Vector2) -> PackedVector2Array:
 # drawn smaller than it is.
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	view.most = ZOOM_MOST
+	view.moved.connect(_on_view_moved)
+	view.clicked.connect(_on_clicked)
+	resized.connect(_fit_view)
 	reset_view()
 	pass
 
@@ -177,30 +167,7 @@ func _draw() -> void:
 # The pause map's hand: the wheel and a pinch zoom round the pointer, a drag (or a two-finger
 # swipe) slides the sheet, and a click that did not drag sets a pin or lifts the one under it.
 func _gui_input(event: InputEvent) -> void:
-	if not pinning:
-		return
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click != null:
-		_on_click(click)
-		accept_event()
-		return
-	var motion: InputEventMouseMotion = event as InputEventMouseMotion
-	if motion != null and motion.button_mask & (MOUSE_BUTTON_MASK_LEFT
-			| MOUSE_BUTTON_MASK_MIDDLE | MOUSE_BUTTON_MASK_RIGHT) != 0:
-		if _panned or motion.position.distance_to(_pressed_at) > DRAG_FROM:
-			_panned = true
-			mouse_default_cursor_shape = Control.CURSOR_DRAG
-			pan_by(motion.relative)
-		accept_event()
-		return
-	var pinch: InputEventMagnifyGesture = event as InputEventMagnifyGesture
-	if pinch != null:
-		zoom_at(pinch.position, pinch.factor)
-		accept_event()
-		return
-	var swipe: InputEventPanGesture = event as InputEventPanGesture
-	if swipe != null:
-		pan_by(-swipe.delta * PAN_GESTURE)
+	if pinning and view.take(event, self):
 		accept_event()
 	pass
 
@@ -208,28 +175,27 @@ func _gui_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# One press or release of a mouse button on the pause map: the wheel zooms, a press starts a
-# possible drag, and a left release that never dragged, in marker mode, is a click on the sands
-# or on a pin.
-func _on_click(click: InputEventMouseButton) -> void:
-	if click.pressed:
-		match click.button_index:
-			MOUSE_BUTTON_WHEEL_UP:
-				zoom_at(click.position, ZOOM_STEP)
-			MOUSE_BUTTON_WHEEL_DOWN:
-				zoom_at(click.position, 1.0 / ZOOM_STEP)
-			_:
-				_pressed_at = click.position
-				_panned = false
-		return
-	var clicked: bool = click.button_index == MOUSE_BUTTON_LEFT and not _panned \
-			and _pressed_at != Vector2.INF
-	_pressed_at = Vector2.INF
-	_panned = false
-	mouse_default_cursor_shape = Control.CURSOR_ARROW
-	if not clicked or not marking:
-		return
-	mark_at(click.position)
+# The view moved: holds its middle on the sheet, and draws the map anew.
+func _on_view_moved() -> void:
+	_keep_on_sheet()
+	queue_redraw()
+	pass
+
+# A click on the map that never dragged: in marker mode, on the sands or on a pin.
+func _on_clicked(spot: Vector2) -> void:
+	if marking:
+		mark_at(spot)
+	pass
+
+# Tells the view where its middle stands on the map and how many pixels a metre takes with
+# the whole sheet shown, turned as it is.
+func _fit_view() -> void:
+	var angle: float = deg_to_rad(view.turn - sheet_turn)
+	var across: float = absf(cos(angle)) * sheet_size.x + absf(sin(angle)) * sheet_size.y
+	var down: float = absf(sin(angle)) * sheet_size.x + absf(cos(angle)) * sheet_size.y
+	view.middle = size * 0.5
+	view.fit = minf(size.x / maxf(across, 0.01), size.y / maxf(down, 0.01))
+	queue_redraw()
 	pass
 
 # The map's outline in its own pixels: the whole rectangle.
@@ -281,18 +247,7 @@ func _sheet_outline() -> PackedVector2Array:
 
 # Holds the pause map's middle on the sheet, so a drag never loses it.
 func _keep_on_sheet() -> void:
-	var share: Vector2 = _sheet_share(centre).clamp(Vector2.ZERO, Vector2.ONE)
-	centre = ((share - Vector2(0.5, 0.5)) * sheet_size) \
+	var share: Vector2 = _sheet_share(view.centre).clamp(Vector2.ZERO, Vector2.ONE)
+	view.centre = ((share - Vector2(0.5, 0.5)) * sheet_size) \
 			.rotated(-deg_to_rad(sheet_turn)) + sheet_middle
 	pass
-
-# The world spot at the map's middle.
-func _origin() -> Vector2:
-	return centre
-
-# Pixels a metre, alike both ways.
-func _scale() -> float:
-	var angle: float = deg_to_rad(turn - sheet_turn)
-	var across: float = absf(cos(angle)) * sheet_size.x + absf(sin(angle)) * sheet_size.y
-	var down: float = absf(sin(angle)) * sheet_size.x + absf(cos(angle)) * sheet_size.y
-	return minf(size.x / maxf(across, 0.01), size.y / maxf(down, 0.01)) * zoom

@@ -3,16 +3,17 @@ extends State
 
 # One way a walker moves: standing, walking, a jump, a dash, a slide. Each is a node under the
 # walker's Machine, decides the walker's velocity for the tick in `physics()` (the walker moves
-# right after, so what is decided is felt the same tick), and returns the state to go on to.
-# Every state knows its siblings by their node names, found once on the machine's roster: a
-# machine without one of them simply never goes there. What a press leads to is decided in one
-# place for all of them, the tables below, never in a ladder of each state's own. A state's own
-# numbers are its exports, tuned on its node in `world/walker.tscn`; `cost` is what entering it
-# takes from the walker's stamina, `clip` the one-off clip the body plays as it begins, `opener`
-# the swing an attack pressed during it is (none: the combo's next), and `armed` whether an
-# attack can be made out of it at all. These states are the walker's legs; what it does
-# meanwhile is its other machine's (ActionState), and while that holds the legs no press is
-# answered (`answer()`).
+# right after, so what is decided is felt the same tick), and returns the state to go on to. Every
+# state knows its siblings by their node names, found once on the machine's roster: a machine
+# without one of them simply never goes there. What a press leads to is decided in one place for
+# all of them, the tables below, never in a ladder of each state's own. A state's own numbers are
+# its exports, tuned on its node in `world/walker.tscn`; `cost` is what entering it takes from the
+# walker's stamina, `clip` the one-off clip the body plays as it begins, `opener` the swing an
+# attack pressed during it is (none: the combo's next), and `armed` whether an attack can be made
+# out of it at all. A state a skill of the tree opens names that skill (`skill`), and no table goes
+# to it until the walker knows it (`_open()`): a way of moving learnt is a node here, never a
+# switch on the walker. These states are the walker's legs; what it does meanwhile is its other
+# machine's (ActionState), and while that holds the legs no press is answered (`answer()`).
 
 # =================================================================================================
 # ELEMENTS
@@ -22,6 +23,7 @@ extends State
 @export var clip: StringName = &""
 @export var opener: AttackMove = null
 @export var armed: bool = true
+@export var skill: StringName = &""
 
 # -------------------------------------------------------------------------------------------------
 
@@ -43,6 +45,14 @@ var crouch: MotionState = null
 var mantle: MotionMantle = null
 var swim: MotionState = null
 var ride: MotionState = null
+var charge: MotionState = null
+var blink: MotionState = null
+var long_slide: MotionSlide = null
+var fly: MotionFly = null
+var slow_fall: MotionGlide = null
+var slam: MotionState = null
+var wall_run: MotionWallRun = null
+var stride: MotionStride = null
 
 # =================================================================================================
 # METHODS
@@ -75,6 +85,26 @@ func shown() -> Avatar.Motion:
 # Whether a walker in this state is in the air.
 func aerial() -> bool:
 	return false
+
+# Whether a walker in this state keeps over water deep enough to swim in, and so is not
+# taken into a swim.
+func over_water() -> bool:
+	return false
+
+# The slide a walker drops into now: the one that runs on while its Energy lasts, once it
+# knows how, or the plain one.
+func slide_now() -> MotionSlide:
+	return long_slide if _open(long_slide) else slide
+
+# The dash a walker on its feet bursts into now: the one that strikes what it passes, once it
+# knows how, or the plain one.
+func dash_now() -> MotionState:
+	return charge if _open(charge) else dash
+
+# The dash a walker in the air bursts into now: the one no blow reaches, once it knows how,
+# or the plain one.
+func air_dash_now() -> MotionState:
+	return blink if _open(blink) else air_dash
 
 # The state a walker on its feet belongs in right now: riding on a mount, running or walking
 # where it is asked to go, standing otherwise.
@@ -112,6 +142,14 @@ func init() -> void:
 	mantle = machine.find(&"Mantle") as MotionMantle
 	swim = machine.find(&"Swim") as MotionState
 	ride = machine.find(&"Ride") as MotionState
+	charge = machine.find(&"Charge") as MotionState
+	blink = machine.find(&"Blink") as MotionState
+	long_slide = machine.find(&"LongSlide") as MotionSlide
+	fly = machine.find(&"Fly") as MotionFly
+	slow_fall = machine.find(&"Glide") as MotionGlide
+	slam = machine.find(&"Slam") as MotionState
+	wall_run = machine.find(&"WallRun") as MotionWallRun
+	stride = machine.find(&"Stride") as MotionStride
 	pass
 
 # =================================================================================================
@@ -122,32 +160,46 @@ func init() -> void:
 # its charge; and on crouch, free, a slide where the ground falls away under it as it goes (a
 # slope or a stair, downwards) or in the moment after a dash or a climb over a ledge, on any
 # ground, as in Deadlock (never again on a crouch still held from a slide that ended), or
-# anywhere else a crouch, for as long as the key is held.
+# anywhere else a crouch, for as long as the key is held. One who knows how runs on over
+# water it comes to at a run, for as long as its Energy lasts (MotionStride).
 func ground_table() -> State:
+	if _open(stride) and stride.can_begin():
+		return stride
 	if not walker.is_on_floor():
 		return null
 	if jump != null and input.buffer.consume(MotionInput.JUMP):
 		return jump
-	if input.buffer.has(MotionInput.DASH) and _pays_for(dash):
+	if input.buffer.has(MotionInput.DASH) and _pays_for(dash_now()):
 		input.buffer.consume(MotionInput.DASH)
-		return dash
+		return dash_now()
 	if input.held_crouch or input.buffer.has(MotionInput.CROUCH):
 		input.buffer.consume(MotionInput.CROUCH)
-		if slide != null and not walker.slide_spent and (slide.can_begin()
+		var sliding: MotionSlide = slide_now()
+		if sliding != null and not walker.slide_spent and (sliding.can_begin()
 				or (walker.slide_window > 0.0
-				and Walker.flat(walker.velocity).length() >= slide.least)):
-			slide.begin_moving()
-			return slide
+				and Walker.flat(walker.velocity).length() >= sliding.least)):
+			sliding.begin_moving()
+			return sliding
 		return crouch if input.held_crouch else null
 	return null
 
 # The presses a walker in the air answers, never on a mount: with jump held and a ledge just
 # ahead, no higher than it can reach, it climbs onto it, free; a jump kicks off a wall within
 # reach, free, or else jumps again in the air, once and for its charge; a dash bursts once, for
-# its charge. A press it cannot answer waits, and is a jump as it lands.
+# its charge; and, for one who knows how, crouch dives it at the ground for a charge
+# (MotionSlam), a wall beside it as it goes is run along, once (MotionWallRun), and coming
+# down at a run on water it runs on over it (MotionStride). A press it cannot answer waits,
+# and is a jump as it lands.
 func air_table() -> State:
 	if walker.riding():
 		return null
+	if _open(slam) and input.buffer.has(MotionInput.CROUCH) and _pays_for(slam):
+		input.buffer.consume(MotionInput.CROUCH)
+		return slam
+	if _open(wall_run) and wall_run.can_begin():
+		return wall_run
+	if _open(stride) and stride.can_land():
+		return stride
 	if mantle != null and input.held_jump:
 		var top: Vector3 = walker.ledge_ahead()
 		if top.is_finite():
@@ -164,9 +216,23 @@ func air_table() -> State:
 		if not walker.air_jumped and _pays_for(air_jump):
 			input.buffer.consume(MotionInput.JUMP)
 			return air_jump
-	if input.buffer.has(MotionInput.DASH) and not walker.air_dashed and _pays_for(air_dash):
+	if input.buffer.has(MotionInput.DASH) and not walker.air_dashed \
+			and _pays_for(air_dash_now()):
 		input.buffer.consume(MotionInput.DASH)
-		return air_dash
+		return air_dash_now()
+	return null
+
+# What jump held on in the air leads to, for one who knows how: flight, while its Energy pays
+# for it (MotionFly), or else a slow fall once it is falling (MotionGlide). Asked by a jump and
+# by a fall, after their presses.
+func hover_table() -> State:
+	if walker.riding() or not input.held_jump:
+		return null
+	if _open(fly) and input.held_jump_for >= fly.hold and walker.stamina.affords(fly.least):
+		return fly
+	if _open(slow_fall) and input.held_jump_for >= slow_fall.hold \
+			and walker.velocity.y < 0.0:
+		return slow_fall
 	return null
 
 # One tick on its feet: its pace eased toward the one asked, as the ground lets it be walked.
@@ -205,3 +271,7 @@ func asked_way() -> Vector3:
 # Whether a state is there to go to and the walker's stamina paid what it costs.
 func _pays_for(state: MotionState) -> bool:
 	return state != null and walker.stamina.spend(state.cost)
+
+# Whether a state is there to go to and the walker knows the skill that opens it, if any.
+func _open(state: MotionState) -> bool:
+	return state != null and (state.skill.is_empty() or walker.knows(state.skill))

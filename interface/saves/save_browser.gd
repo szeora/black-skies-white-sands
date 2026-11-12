@@ -4,12 +4,14 @@ extends Control
 # Every journey's saves, after Baldur's Gate 3's load screen: the journeys down the left, one for
 # each Dreamer begun from New Game, the one played last first; down the right the journey in
 # focus named the way the pause overlay names the one in play (where it last stood, its Dreamer
-# in the name's own face, and its level, difficulty and time played), then its saves, newest
+# in the name's own face, and its level and time played), then its saves, newest
 # first, each with the picture taken as it was made, how it was made, where, at what level, after
 # how long, and when. Pressing a save loads it, asking first over a
 # run in play; the delete key deletes the save or the whole journey in focus, asking first. Where
 # the run may be saved (`saving`, the pause menu's System page), a new save heads the live
-# journey's list, made with the `picture` its host took before the menu showed.
+# journey's list, made with the `picture` its host took before the menu showed. Where it is
+# a screen of its own (`spread`, the title's Load Game), its two sides stand on the panels
+# every screen stands on (Layout): the journeys on the left one, the saves on one wide panel.
 
 # =================================================================================================
 # ELEMENTS
@@ -26,13 +28,12 @@ const PICTURE_SIZE: Vector2 = Vector2(168.0, 96.0)
 const LINE_ROOM: float = 16.0
 const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep",
 		"Oct", "Nov", "Dec"]
-const FIGHT_NOTE: String = "A battle cannot be saved or left. Finish it first."
-const ENDED_NOTE: String = "This journey is over. Its saves no longer load."
 
 # -------------------------------------------------------------------------------------------------
 
 @export var saving: bool = false
 @export var offers_back: bool = false
+@export var spread: bool = false
 
 # -------------------------------------------------------------------------------------------------
 
@@ -92,6 +93,8 @@ func is_empty() -> bool:
 
 # Wires the clickable keys along the foot, Back among them where the host wants it.
 func _ready() -> void:
+	if spread:
+		_spread_over_panels()
 	load_key.pressed.connect(_press_focused)
 	delete_key.pressed.connect(_delete_focused)
 	back_key.pressed.connect(func() -> void: backed.emit())
@@ -113,6 +116,21 @@ func _unhandled_input(event: InputEvent) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Takes the two sides out of the row they share and lays each over its panel (Layout): the
+# journeys on the left one, under where the screen's name stands, the saves on the wide one.
+func _spread_over_panels() -> void:
+	var row: Control = get_node(^"Split") as Control
+	var left: Control = row.get_node(^"Left") as Control
+	var right: Control = row.get_node(^"Right") as Control
+	for side: Control in [left, right]:
+		row.remove_child(side)
+		add_child(side)
+		move_child(side, 0)
+	Layout.fit(left, Layout.Slot.LEFT, true)
+	Layout.fit(right, Layout.Slot.WIDE, true)
+	row.hide()
+	pass
 
 # The journey of the run in play, or empty with none.
 func _live_journey() -> String:
@@ -141,24 +159,22 @@ func _build_journeys() -> void:
 	_mark_journeys()
 	pass
 
-# One journey's row: who leads it, their level and difficulty and how many saves it holds, and
-# when it was last played, or that it is over. Focusing it opens its saves on the right.
+# One journey's row: who leads it, their level and how many saves it holds, and when it was
+# last played. Focusing it opens its saves on the right.
 func _journey_row(journey: String, listed: Array[SaveEntry]) -> Button:
 	var newest: SaveEntry = listed[0] if not listed.is_empty() else null
 	var lines: PackedStringArray = []
 	if newest == null:
 		var run: SaveData = GameState.save_data
 		lines.append(run.leader().display_name if run.leader() != null else tr("nobody"))
-		lines.append(tr("Level %d    %s") % [run.party_level(), tr(SaveData.MODES[run.difficulty])])
+		lines.append(tr("Level %d") % run.leader().level)
 		lines.append(tr("Not saved yet"))
 	else:
 		lines.append(newest.leader)
 		var count: String = tr("1 save") if listed.size() == 1 \
 				else tr("%d saves") % listed.size()
-		lines.append(tr("Level %d    %s    %s") % [newest.level,
-				tr(SaveData.MODES[newest.difficulty]), count])
-		lines.append(tr("The journey is over") if newest.ended
-				else tr("Last played %s") % _when(newest))
+		lines.append(tr("Level %d    %s") % [newest.level, count])
+		lines.append(tr("Last played %s") % _when(newest))
 	var row: Button = _row(lines, JOURNEY_HIGH, null)
 	row.set_meta(&"journey", journey)
 	row.focus_entered.connect(_open_journey.bind(journey))
@@ -212,17 +228,12 @@ func _build_saves() -> void:
 	for journey: String in _journey_pips:
 		var pip: Button = _journey_pips[journey]
 		pip.focus_neighbor_right = pip.get_path_to(first) if first != null else NodePath(".")
-	if GameState.in_battle() and saving:
-		note.text = tr(FIGHT_NOTE)
-	elif not listed.is_empty() and listed[0].ended:
-		note.text = tr(ENDED_NOTE)
-	else:
-		note.text = ""
+	note.text = ""
 	pass
 
 # Names the open journey over its saves, as the pause overlay names the one in play: where its
-# newest save was made, its Dreamer as large as the column allows, and its level, difficulty and
-# time played; the live run's own when it has no save yet.
+# newest save was made, its Dreamer as large as the column allows, and its level and time
+# played; the live run's own when it has no save yet.
 func _name_journey(newest: SaveEntry, live: bool) -> void:
 	var run: SaveData = GameState.save_data
 	masthead.visible = newest != null or live
@@ -232,9 +243,8 @@ func _name_journey(newest: SaveEntry, live: bool) -> void:
 	place.visible = not place.text.is_empty()
 	leader_line.fit(newest.leader if newest != null else run.leader().display_name,
 			masthead.size.x)
-	standing.text = tr("Level %d    %s    %s") % [newest.level if newest != null
-			else run.party_level(), tr(SaveData.MODES[newest.difficulty if newest != null
-			else run.difficulty]), Widgets.time_played(newest.play_time if newest != null
+	standing.text = tr("Level %d    %s") % [newest.level if newest != null
+			else run.leader().level, Widgets.time_played(newest.play_time if newest != null
 			else run.play_time)]
 	pass
 
@@ -348,7 +358,7 @@ func _on_new_save() -> void:
 
 # Loads a save on its press, asking first over a run in play.
 func _on_entry(entry: SaveEntry) -> void:
-	if not entry.playable() or (saving and GameState.in_battle()):
+	if not entry.playable():
 		AudioManager.play_press(&"refuse")
 		return
 	if saving and GameState.save_data != null:

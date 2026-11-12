@@ -1,8 +1,7 @@
 class_name General
 extends Article
 
-# Grenades and other simple goods: a grenade deals damage to every enemy and may leave an
-# element behind, all of which is its effect (GAME.md, Inventory).
+# Simple goods, which only sit in the bag.
 
 # =================================================================================================
 # HOOKS

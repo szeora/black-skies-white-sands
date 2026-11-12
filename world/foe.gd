@@ -1,16 +1,16 @@
 class_name Foe
-extends Node3D
+extends CharacterBody3D
 
-# One of a pack out in the world as something that fights: a child of its figure (the Avatar
-# the pack stands for it), holding its hurt box, its Life and a machine of its own
-# (`world/foe.tscn`, FoeState). While the pack only wanders or runs the party down it keeps its
-# place in the wedge and the pack moves it. Once the pack is fighting (`fighting()`) it leaves
-# the wedge: it closes on whoever of the party is nearest on its own feet, winds up in plain
-# sight and strikes with its hit box (`blow`, an AttackMove), a few of the pack at a time
-# (AttackTokens). Struck, it flashes, loses Life and reels, its wind-up cut short unless the
-# blow is weaker than its poise; at no Life it falls where it stands, left behind by the pack,
-# and is gone a moment later. It is no physics body: it steps over the ground the pack may
-# walk, as the pack does.
+# One of a band out in the world: a body of its own (`world/foe.tscn`) with its Avatar, its hurt
+# box and hit box, its Life, and a machine of its own (FoeState, `world/foes/`). While the band
+# keeps together it walks to its place in it (Keep); once the band has come to blows it fights
+# for itself: it closes on whoever of the party is nearest (Chase), stands off circling them
+# while it waits its turn (Circle), chooses a blow by how the fight stands and strikes with it
+# (Strike), backs off when it is hurt (Retreat) and reels when it is struck (Stagger). What it
+# chooses with is its temper (FoeTemper): the blows it has and how it likes to fight. Struck,
+# it flashes, loses Life and reels, its wind-up cut short unless the blow is weaker than its
+# poise or its own blow is a heavy one; at no Life it falls where it stands, lies a
+# moment and goes in mist (`Avatar.vanish()`).
 
 # =================================================================================================
 # ELEMENTS
@@ -22,176 +22,224 @@ signal fell(foe: Foe)
 # -------------------------------------------------------------------------------------------------
 
 const GROUP: StringName = &"foes"
-const RADIUS: float = 0.5
-const HEIGHT: float = 1.8
-const RECOIL: float = 0.75
-const RECOIL_TIME: float = 0.125
-const SETTLE_TIME: float = 0.5
+const KNOCK: float = 6.0
 const FALL_TIME: float = 0.75
 const STAY: float = 2.0
+const LIE: float = 0.25
+const SETTLE_TIME: float = 0.5
 const SIGHT: float = 16.0
 const APART: float = 1.5
 const TURN_RATE: float = 8.0
+const GRIP: float = 10.0
+const GRAVITY: float = 24.0
+const SNAP: float = 0.5
+const DRAWN_NEAR: float = 0.75
+const CROWN: float = 2.1
 
 # -------------------------------------------------------------------------------------------------
 
-@export var blow: AttackMove = null
+@export var temper: FoeTemper = null
 
 # -------------------------------------------------------------------------------------------------
 
+@onready var body: Avatar = %Body
 @onready var machine: StateMachine = %Machine
 @onready var hit_box: HitBox = %Hit
+@onready var hurt_box: HurtBox = %Hurt
 
+var band: EnemyGroup = null
+var kind: Resource = null
 var life: int = 0
 var whole: int = 0
 var poise: int = 0
 var down: bool = false
-var hurt_box: HurtBox = null
-var home: Vector3 = Vector3.ZERO
 var target: Walker = null
+var blow: AttackMove = null
+var blow_from: Vector3 = Vector3.ZERO
 
-var _moving: Tween = null
-var _rest: float = 0.0
+var _rests: Dictionary[AttackMove, float] = {}
+var _drawn: Vector3 = Vector3.ZERO
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Gives the foe its Life whole, its poise and a hurt box round its figure, on the foes' layer.
-func setup(of_life: int, of_poise: int = 0) -> void:
-	whole = maxi(of_life, 1)
+# Makes the foe what it is of a band: a Nightmare or a villain, dressed and sized as it, with
+# its Life whole, its poise and the temper of its kind.
+func setup(what: Resource, of_band: EnemyGroup) -> void:
+	band = of_band
+	kind = what
+	var beast: Nightmare = what as Nightmare
+	if beast != null:
+		body.dress_nightmare(beast)
+		body.scale = Vector3.ONE * beast.stature
+		hurt_box.scale = Vector3.ONE * beast.stature
+		whole = maxi(beast.life, 1)
+		poise = beast.poise
+		temper = FoeTemper.of(beast)
+	else:
+		body.dress(what as Character)
+		whole = maxi((what as Character).vitals().life, 1)
+		temper = FoeTemper.of(null)
 	life = whole
-	poise = of_poise
-	hurt_box = HurtBox.new()
-	hurt_box.name = "Hurt"
-	hurt_box.collision_layer = PhysicsLayers.FOE_HURT
-	hurt_box.collision_mask = 0
-	var hull: CollisionShape3D = CollisionShape3D.new()
-	var form: CapsuleShape3D = CapsuleShape3D.new()
-	form.radius = RADIUS
-	form.height = HEIGHT
-	hull.shape = form
-	hurt_box.add_child(hull)
-	add_child(hurt_box)
-	hurt_box.position = Vector3.UP * HEIGHT * 0.5
-	hurt_box.damaged.connect(take_hit)
+	body.add_to_group(Avatar.INTERESTS)
 	add_to_group(GROUP)
 	pass
 
-# The figure this foe is: the body the pack stands for it.
-func figure() -> Avatar:
-	return get_parent() as Avatar
+# The point just over the foe's head, where its bar stands on the HUD.
+func crown() -> Vector3:
+	return global_position + Vector3.UP * CROWN * body.scale.y
 
-# The pack this foe is of, or null once it has fallen out of it.
+# The Sora this foe leaves as it falls: its Nightmare's, and none for a villain.
+func bounty() -> int:
+	var beast: Nightmare = kind as Nightmare
+	return beast.currency if beast != null else 0
+
+# Holds every blow the foe has back for a time, when it rests less than that already.
+func tire(time: float) -> void:
+	for move: AttackMove in temper.blows:
+		_rests[move] = maxf(_rests.get(move, 0.0), time)
+	pass
+
+# The figure this foe is drawn as.
+func figure() -> Avatar:
+	return body
+
+# The band this foe is of, or null once it has fallen out of it.
 func pack() -> EnemyGroup:
-	var body: Avatar = figure()
-	return body.get_parent() as EnemyGroup if body != null else null
+	return band if not down else null
 
 # Whether the leader may lock on this foe: on its feet, and where blows can find it.
 func lockable() -> bool:
-	return not down and hurt_box != null and hurt_box.active
+	return not down and hurt_box.active
 
-# Whether its pack has come to blows with the party: fought with blows, running them down, and
-# near enough.
+# Whether its band has come to blows with the party.
 func fighting() -> bool:
-	var group: EnemyGroup = pack()
-	return group != null and group.fighting()
+	return not down and band != null and band.fighting()
+
+# Whether the foe's band is after the party, and the foe still up.
+func hunting() -> bool:
+	return not down and band != null and band.hunting()
 
 # Lets blows find the foe, or pass through it; one that has fallen is never found.
 func set_hittable(on: bool) -> void:
 	hurt_box.set_active(on and not down)
 	pass
 
-# Whoever of the party the foe would fight: the nearest walker with a Character behind it
-# still on its feet, within sight; null for none.
+# Whoever of the party the foe would fight: the nearest within sight, or null.
 func pick_target() -> Walker:
 	var found: Walker = null
 	var nearest: float = SIGHT
-	for node: Node in get_tree().get_nodes_in_group(Walker.GROUP):
-		var one: Walker = node as Walker
-		if one == null or one.record == null or one.down or not one.is_visible_in_tree():
-			continue
+	for one: Walker in band.party():
 		var gap: float = gap_to(one)
 		if gap < nearest:
 			nearest = gap
 			found = one
 	return found
 
-# How far a walker stands from the foe, on the level.
+# How far something stands from the foe, on the level.
 func gap_to(one: Node3D) -> float:
-	return Walker.flat(one.global_position - figure().global_position).length()
+	return Walker.flat(one.global_position - global_position).length()
 
-# Turns the figure toward a point, eased.
+# How much of its Life the foe has left, from none to all.
+func life_share() -> float:
+	return float(life) / float(maxi(whole, 1))
+
+# Turns the foe toward a point, eased.
 func face(point: Vector3, delta: float) -> void:
-	var body: Avatar = figure()
-	var way: Vector3 = Walker.flat(point - body.global_position)
+	var way: Vector3 = Walker.flat(point - global_position)
 	if way.length() < 0.01:
 		return
-	body.global_rotation = Vector3(0.0, lerp_angle(body.global_rotation.y,
-			atan2(-way.x, -way.z), minf(TURN_RATE * delta, 1.0)), 0.0)
+	rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), minf(TURN_RATE * delta, 1.0))
 	pass
 
-# Takes one step toward a point at the pack's running pace, keeping clear of the rest of the
-# pack, on the ground and only where the pack may walk.
-func step_toward(point: Vector3, delta: float) -> void:
-	var group: EnemyGroup = pack()
-	var body: Avatar = figure()
-	if group == null:
-		return
-	if _moving != null:
-		_moving.kill()
-	var way: Vector3 = Walker.flat(point - body.global_position).normalized()
-	for other: Foe in group.foes:
-		var off: Vector3 = Walker.flat(body.global_position - other.figure().global_position)
+# Takes one physics tick going a way on the level at a speed: eased there, kept clear of the
+# rest of the band, falling to the ground, and never onto ground the band may not walk.
+func step(want: Vector3, delta: float) -> void:
+	var asked: Vector3 = Walker.flat(want) + _drawn
+	_drawn = Vector3.ZERO
+	for other: Foe in band.foes:
+		var off: Vector3 = Walker.flat(global_position - other.global_position)
 		if other != self and off.length() < APART and off.length() > 0.01:
-			way += off.normalized() * (1.0 - off.length() / APART)
-	var next: Vector3 = body.global_position + way.normalized() * group.chase_speed * delta
-	if group.walkable.is_valid() and not group.walkable.call(next):
-		return
-	body.global_position = group.ground.ground_at(next) if group.ground != null else next
+			asked += off.normalized() * (1.0 - off.length() / APART) * band.chase_speed
+	var ahead: Vector3 = global_position + asked * delta * 4.0
+	if asked.length() > 0.01 and band.walkable.is_valid() and not band.walkable.call(ahead):
+		asked = Vector3.ZERO
+	var glide: Vector3 = Walker.flat(velocity).lerp(asked, minf(GRIP * delta, 1.0))
+	velocity = Vector3(glide.x, 0.0 if is_on_floor() else velocity.y - GRAVITY * delta, glide.z)
+	move_and_slide()
 	pass
 
-# Whether the foe's last blow is far enough behind it for another.
-func rested() -> bool:
-	return _rest <= 0.0
-
-# Starts the wait between two blows.
-func rest() -> void:
-	_rest = blow.cooldown
+# Drags the foe toward a point at a speed for the tick to come, over whatever it means to do
+# (a spell that draws foes together); it is gone again the tick after unless asked again.
+func draw_toward(point: Vector3, speed: float) -> void:
+	var way: Vector3 = Walker.flat(point - global_position)
+	_drawn = way.normalized() * speed if way.length() > DRAWN_NEAR else Vector3.ZERO
 	pass
 
-# Shows the blow winding up: the body flashes a warning and swings.
+# The blow the foe would make at a prey so far off, chosen from those its temper has that are
+# rested and reach it, by their weights and the band's own luck: a heavy one likelier while the
+# prey reels or lies open, a far one only from afar. None when none fits.
+func choose_blow(gap: float, prey: Walker) -> AttackMove:
+	var fit: Array[AttackMove] = []
+	var total: float = 0.0
+	for move: AttackMove in temper.blows:
+		if _rests.get(move, 0.0) > 0.0 or gap > move.reach or gap < move.least:
+			continue
+		fit.append(move)
+		total += _weight_of(move, prey)
+	if fit.is_empty():
+		return null
+	var roll: float = band.rolls.randf() * total
+	for move: AttackMove in fit:
+		roll -= _weight_of(move, prey)
+		if roll <= 0.0:
+			return move
+	return fit.back()
+
+# How near the foe must come to make a blow it has rested, from where it stands: the furthest
+# reach among the rested ones it is not already too near for; nothing with none.
+func ready_reach(gap: float) -> float:
+	var most: float = 0.0
+	for move: AttackMove in temper.blows:
+		if _rests.get(move, 0.0) <= 0.0 and gap >= move.least:
+			most = maxf(most, move.reach)
+	return most
+
+# The furthest any of its blows reaches, which is how near it must come to fight.
+func longest_reach() -> float:
+	var most: float = 0.0
+	for move: AttackMove in temper.blows:
+		most = maxf(most, move.reach)
+	return most
+
+# Starts the wait before the blow just made may be made again.
+func rest_blow() -> void:
+	if blow != null:
+		_rests[blow] = blow.cooldown
+	pass
+
+# Shows a blow winding up: the body flashes a warning and swings.
 func show_strike(warning: Color) -> void:
-	var body: Avatar = figure()
 	body.flash(warning)
 	body.play_action(blow.clip, blow.time)
 	pass
 
-# Gives the foe a new place in its pack's own frame, and walks its figure there.
-func settle_at(spot: Vector3) -> void:
-	home = spot
-	var body: Avatar = figure()
-	if body == null or body.get_parent() is not EnemyGroup:
-		return
-	_move().tween_property(body, "position", home, SETTLE_TIME)
-	_move_turn(body)
-	pass
-
-# A blow landed: the foe loses its damage in Life and flashes; it reels from it, back and home
-# again in the wedge or where it stands in a fight, unless it was winding up a blow of its own
-# and the blow is weaker than its poise; and at no Life it falls where it stands, out of its
-# pack, to lie a moment and be gone.
+# A blow landed: the foe loses its damage in Life, flashes and sounds it; it reels back from it,
+# unless it was winding up a heavy blow of its own or the blow is weaker than its poise (a blow
+# that breaks cuts any wind-up short); and at no Life it falls where it stands, out of its band, to
+# lie a moment and go in mist.
 func take_hit(hit: HitBox) -> void:
 	if down:
 		return
 	life = maxi(life - hit.damage, 0)
-	var body: Avatar = figure()
-	if body != null:
-		body.flash(Color.WHITE)
+	body.flash(Color.WHITE)
+	blow_from = hit.origin()
+	AudioManager.play_sound(&"hit" if life > 0 else &"fell")
 	struck.emit(self, hit)
 	if life > 0:
-		if machine.current_state.name != &"Strike" or hit.damage >= poise:
-			_recoil(hit.origin())
+		var winding: bool = machine.current_state.name == &"Strike"
+		if not winding or hit.breaks or (hit.damage >= poise and not blow.heavy):
 			machine.change_state(machine.find(&"Stagger"), true)
 		return
 	down = true
@@ -199,17 +247,16 @@ func take_hit(hit: HitBox) -> void:
 	hit_box.close()
 	AttackTokens.give(self)
 	remove_from_group(GROUP)
-	if _moving != null:
-		_moving.kill()
-	if body != null:
-		body.remove_from_group(Avatar.INTERESTS)
-		body.reparent(body.get_parent().get_parent(), true)
-		body.reset_physics_interpolation()
-		body.stop_action()
-		body.topple(FALL_TIME)
-		var leaving: Tween = create_tween()
-		leaving.tween_interval(STAY)
-		leaving.tween_callback(body.queue_free)
+	body.remove_from_group(Avatar.INTERESTS)
+	body.stop_action()
+	body.topple(FALL_TIME)
+	collision_layer = 0
+	collision_mask = 0
+	var leaving: Tween = create_tween()
+	leaving.tween_interval(FALL_TIME + LIE)
+	leaving.tween_callback(body.vanish.bind(STAY - FALL_TIME - LIE))
+	leaving.tween_interval(STAY - FALL_TIME - LIE)
+	leaving.tween_callback(queue_free)
 	fell.emit(self)
 	pass
 
@@ -217,17 +264,20 @@ func take_hit(hit: HitBox) -> void:
 # HOOKS
 # =================================================================================================
 
-# Sets its machine up.
+# Sets its machine up, held to the ground like any walker, and hears its own hurt box.
 func _ready() -> void:
+	floor_snap_length = SNAP
 	machine.setup(self)
+	hurt_box.damaged.connect(take_hit)
 	pass
 
-# Steps its machine, unless it has fallen or its pack is held.
+# Steps its machine and counts its blows' rests, unless it has fallen, its band is held or lies
+# in wait, or nothing of the party is near enough to matter.
 func _physics_process(delta: float) -> void:
-	var group: EnemyGroup = pack()
-	if down or group == null or group.held() or hurt_box == null:
+	if down or band == null or band.held() or not visible or not band.awake():
 		return
-	_rest = maxf(_rest - delta, 0.0)
+	for move: AttackMove in _rests:
+		_rests[move] = maxf(_rests[move] - delta, 0.0)
 	machine.physics(delta)
 	pass
 
@@ -240,35 +290,9 @@ func _exit_tree() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Staggers the figure back from where the blow came: and, in the wedge, brings it home again.
-func _recoil(from: Vector3) -> void:
-	var body: Avatar = figure()
-	var group: Node3D = body.get_parent() as Node3D if body != null else null
-	if group == null:
-		return
-	var at_home: bool = machine.current_state.name == &"Keep"
-	if at_home and (_moving == null or not _moving.is_running()):
-		home = body.position
-	var away: Vector3 = Walker.flat(body.global_position - from)
-	away = away.normalized() if away.length() > 0.01 else body.global_basis.z
-	body.play_motion(&"hit")
-	var knock: Tween = _move()
-	knock.tween_property(body, "position", body.position
-			+ group.global_basis.inverse() * away * RECOIL, RECOIL_TIME) \
-			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if at_home:
-		knock.tween_property(body, "position", home, SETTLE_TIME)
-	pass
-
-# A fresh tween for moving the figure in its pack, on the physics tick, in place of any other.
-func _move() -> Tween:
-	if _moving != null:
-		_moving.kill()
-	_moving = create_tween()
-	_moving.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	return _moving
-
-# Turns the figure back to face the way its pack does as it goes home.
-func _move_turn(body: Avatar) -> void:
-	_moving.parallel().tween_property(body, "rotation", Vector3.ZERO, SETTLE_TIME)
-	pass
+# How likely a blow is to be the one chosen against a prey: its own weight, a heavy one's
+# raised while the prey cannot answer (reeling, or with its back turned).
+func _weight_of(move: AttackMove, prey: Walker) -> float:
+	var open: bool = prey.committed() or prey.heading.dot(
+			Walker.flat(global_position - prey.global_position).normalized()) < 0.0
+	return move.weight * (temper.punish if move.heavy and open else 1.0)

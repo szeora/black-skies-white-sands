@@ -1,20 +1,17 @@
 class_name Character
 extends Resource
 
-# A full sheet (SOURCE.md, Characters): who they are, their race (which sets where they start on
-# the web of principia), and their Identity — their two affinities, their starting attributes,
-# their Identity Passive and their four Actions — then the Traits they take on the web as they
-# level (`taken`, the web's node keys, TraitWeb), what is left of their four pools as the last
-# fight left them, their scars and the rings they wear. What they can do in a fight is their
-# Actions (the Identity's, then what the web's gifts and their questline add, eight at most),
-# Defend and the use of an item; what they carry is their Identity Passive, their Traits' and
-# their rings'. Where a feature brings a creature or a shape (SOURCE.md, Bodies and Stances), the
+# A full sheet: who they are, their race (which sets where they start on the tree of
+# skills), their starting attributes, the nodes they take on the tree (`taken`, the tree's
+# node keys, SkillTree), how much of their Life the last fights took, and, for the
+# leader alone, the rings worn and the weapon held. What they carry all the while is their
+# skills' and their rings' (`gift()`); where a skill brings a creature or a shape, the
 # Character's own takes its place once they have one (`mount`, `companion`, `summon`, `shape`).
-# Armament and armor come with the Character as their outfit, which is only a name today.
+# Their outfit is only a name today.
 #
 # Each has a star of their own in the sky's chart (SkyChart): the colour of their race's stars
-# with a tint of the attribute their Identity leads with, which nothing ever changes; and a
-# constellation of their own, cast from their key (`sign_key()`: their id, the Dreamer's too).
+# with a tint of the attribute they lead with, which nothing ever changes; and a constellation
+# of their own, cast from their key (`sign_key()`: their id, the Dreamer's too).
 
 # =================================================================================================
 # ELEMENTS
@@ -22,21 +19,19 @@ extends Resource
 
 enum Gender { FEMALE, MALE }
 
-const LEVEL_CAP: int = 20
-const POINTS_A_LEVEL: int = 2
-const ACTIONS_MOST: int = 8
 const RING_SLOTS: int = 5
 const BASE_SCORE: int = 1
 const SPREAD: int = 8
-const SCAR_LIMIT: int = 3
 const STAR_LEAD_SHARE: float = 0.25
 const DREAMER_COGNOMEN: String = "Vanquisher of the Night"
 const BLANK_FACE: Texture2D = preload("res://assets/textures/placeholder/face_ally.png")
+signal look_changed()
+
+# -------------------------------------------------------------------------------------------------
+
 const ROSTER_PATH: String = "res://characters/roster/%s.tres"
 const DREAMER_KEY: StringName = &"dreamer"
 const GREETING: String = "res://dialogue/library/greeting.tres"
-const BASE_ACTIONS: Array[String] = ["res://actions/library/defend.tres",
-		"res://actions/library/use.tres"]
 const RESTING_BY_LEAD: Dictionary[Attributes.Kind, Array] = {
 	Attributes.Kind.STRENGTH: [&"guard", &"wait", &"shield"],
 	Attributes.Kind.DEXTERITY: [&"squat", &"poise", &"wait"],
@@ -58,28 +53,20 @@ const RESTING_BY_LEAD: Dictionary[Attributes.Kind, Array] = {
 # -------------------------------------------------------------------------------------------------
 
 @export var race: Race = null
-@export var affinities: Array[StringName] = []
 @export var base: Attributes = null
-@export var identity_passive: Passive = null
-@export var identity_actions: Array[Action] = []
-@export var gained_actions: Array[Action] = []
 @export var taken: Array[StringName] = []
 @export var mount: Beast = null
 @export var companion: Beast = null
 @export var summon: Summon = null
 @export var shape: Shape = null
-@export var tactics: Tactics = null
 
 # -------------------------------------------------------------------------------------------------
 
 @export var level: int = 0
 @export var in_party: bool = false
 @export var life_lost: int = 0
-@export var guard_lost: int = 0
-@export var power_lost: int = 0
-@export var essence_lost: int = 0
-@export var scars: Array[Scar] = []
 @export var rings: Array[Item] = []
+@export var weapon: Item = null
 @export var greeting: Dialogue = null
 @export var linger_pose: StringName = &""
 
@@ -87,7 +74,7 @@ const RESTING_BY_LEAD: Dictionary[Attributes.Kind, Array] = {
 # METHODS
 # =================================================================================================
 
-# A fresh Dreamer from the new-game page, on the Dreamer's template (their Identity): the name,
+# A fresh Dreamer from the new-game page, on the Dreamer's template: the name,
 # the portrait, the gender, and the eight points New Game spread over the base of 1.
 static func dreamer(called: String, art: Texture2D, chosen: Gender,
 		spread: Attributes) -> Character:
@@ -112,16 +99,17 @@ static func template(key: StringName) -> Character:
 func copied() -> Character:
 	var made: Character = duplicate() as Character
 	made.taken = taken.duplicate()
-	made.scars = scars.duplicate()
-	made.affinities = affinities.duplicate()
-	made.identity_actions = identity_actions.duplicate()
-	made.gained_actions = gained_actions.duplicate()
 	made.base = base.plus(null) if base != null else null
 	var worn: Array[Item] = []
 	for one: Item in rings:
 		worn.append(one.duplicate() as Item)
 	made.rings = worn
+	made.weapon = weapon.duplicate() as Item if weapon != null else null
 	return made
+
+# The weapon they wield, as what it is; null with their hands empty.
+func armed() -> Weapon:
+	return weapon.article as Weapon if weapon != null else null
 
 # -------------------------------------------------------------------------------------------------
 
@@ -129,11 +117,13 @@ func copied() -> Character:
 func immortal() -> bool:
 	return race != null and race.immortal
 
-# The portrait, or the blank placeholder face.
+# The portrait picture, or the blank placeholder face. The interface no longer shows it: a
+# face is drawn from the model (PortraitStudio, Face), which hears `look_changed` and draws
+# it again. The picture is still what New Game's body is chosen by and what a save keeps.
 func portrait_image() -> Texture2D:
 	return portrait if portrait != null else BLANK_FACE
 
-# The attribute their Identity leads with: the highest of their starting four, the first of them
+# The attribute they lead with: the highest of their starting four, the first of them
 # in the attributes' order when several tie.
 func leading() -> Attributes.Kind:
 	var start: Attributes = base if base != null else Attributes.new()
@@ -194,85 +184,33 @@ func principium() -> Principium:
 
 # -------------------------------------------------------------------------------------------------
 
-# The four scores as they end up: the Identity's starting ones, what the Traits taken add, less
-# every scar.
+# The four scores as they end up: their starting ones, and what the nodes taken on the tree and
+# the rings worn add.
 func attributes() -> Attributes:
 	var score: Attributes = base.plus(null) if base != null \
 			else Attributes.rolled(BASE_SCORE, BASE_SCORE, BASE_SCORE, BASE_SCORE)
-	score = score.plus(TraitWeb.boost_of(self))
-	for one: Scar in scars:
-		score = score.plus(one.toll())
-	return score
+	return score.plus(SkillTree.boost_of(self)).plus(gift().boost)
 
-# The pools this Character's attributes and level derive.
+# Their Life and Energy whole, as their attributes and level derive them.
 func vitals() -> Vitals:
 	return Stats.derive(self)
 
-# What is left of one pool after what the last fights spent of it (SOURCE.md, The pools).
-func pool_left(pool: Vitals.Pool) -> int:
-	var whole: Vitals = vitals()
-	match pool:
-		Vitals.Pool.LIFE:
-			return maxi(whole.life - life_lost, 0)
-		Vitals.Pool.GUARD:
-			return maxi(whole.guard - guard_lost, 0)
-		Vitals.Pool.POWER:
-			return maxi(whole.power - power_lost, 0)
-	return maxi(whole.essence - essence_lost, 0)
+# What is left of their Life after what the last fights took of it.
+func life_left() -> int:
+	return maxi(vitals().life - life_lost, 0)
 
-# How much of one pool the last fights spent and nothing has given back yet.
-func pool_lost(pool: Vitals.Pool) -> int:
-	match pool:
-		Vitals.Pool.LIFE:
-			return life_lost
-		Vitals.Pool.GUARD:
-			return guard_lost
-		Vitals.Pool.POWER:
-			return power_lost
-	return essence_lost
-
-# Sets how much of one pool is spent, between none and the whole of it.
-func set_pool_lost(pool: Vitals.Pool, amount: int) -> void:
-	var whole: Vitals = vitals()
-	match pool:
-		Vitals.Pool.LIFE:
-			life_lost = clampi(amount, 0, whole.life)
-		Vitals.Pool.GUARD:
-			guard_lost = clampi(amount, 0, whole.guard)
-		Vitals.Pool.POWER:
-			power_lost = clampi(amount, 0, whole.power)
-		Vitals.Pool.ESSENCE:
-			essence_lost = clampi(amount, 0, whole.essence)
+# Gives back part of their Life.
+func mend(amount: int) -> void:
+	life_lost = clampi(life_lost - amount, 0, vitals().life)
 	pass
 
 # -------------------------------------------------------------------------------------------------
 
-# Their Actions, `ACTIONS_MOST` at most: their Identity's four, then those their questline gave
-# them, then those the web's gifts they took give.
-func actions() -> Array[Action]:
-	var found: Array[Action] = []
-	for one: Action in identity_actions:
-		_offer(found, one)
-	for one: Action in gained_actions:
-		_offer(found, one)
-	for one: Action in TraitWeb.gifts_of(self):
-		_offer(found, one)
-	return found
-
-# Everything this Character can do: their Actions, Defend and the use of an item.
-func all_actions() -> Array[Action]:
-	var found: Array[Action] = actions()
-	for path: String in BASE_ACTIONS:
-		found.append(load(path) as Action)
-	return found
-
-# Every passive they carry, each once: their Identity's, their Traits' and one from every ring
-# worn, at its tier.
+# Every passive they carry, each once: their skills' and one from every ring worn, at its
+# tier.
 func passives() -> Array[Passive]:
 	var found: Array[Passive] = []
-	if identity_passive != null:
-		found.append(identity_passive)
-	for one: Passive in TraitWeb.passives_of(self):
+	for one: Passive in SkillTree.passives_of(self):
 		if one != null and not found.has(one):
 			found.append(one)
 	for ring: Item in rings:
@@ -282,35 +220,58 @@ func passives() -> Array[Passive]:
 				found.append(worn)
 	return found
 
+# Everything that changes the spells they cast: what their rings bring, then their skills'.
+func spell_modifiers() -> Array[SpellModifier]:
+	var found: Array[SpellModifier] = []
+	for ring: Item in rings:
+		var worn: Ring = ring.article as Ring
+		if worn != null and worn.spell_modifier != null and not found.has(worn.spell_modifier):
+			found.append(worn.spell_modifier)
+	for one: SpellModifier in SkillTree.spell_modifiers_of(self):
+		if not found.has(one):
+			found.append(one)
+	return found
+
+# The plan of a spell as they would cast it now: with what they wear and hold, their Intellect
+# and their Psyche.
+func plan_of(spell: Spell) -> SpellPlan:
+	var score: Attributes = attributes()
+	return SpellCompiler.compile(spell, spell_modifiers(), score.intellect, score.psyche)
+
 # Every passive they carry, as one (Passive.merged()).
 func gift() -> Passive:
 	return Passive.merged(passives())
 
-# What they ride while a Trait of theirs has them ride their beast: their own mount, or the
-# placeholder the Trait names; null for anyone who does not ride.
+# What they ride: their own mount, or the placeholder a skill of theirs names; null for anyone
+# who does not ride. A companion, who has no tree, rides only a mount of their own.
 func ridden() -> Beast:
-	var given: Beast = gift().mount
-	return mount if mount != null and given != null else given
+	return mount if mount != null else gift().mount
 
-# The beast at their side while a Trait of theirs keeps one: their own, or the placeholder; null
-# without one, or when they ride it instead (Mounted).
+# The beast at their side: their own, or the placeholder a skill of theirs names; null without
+# one, or when they ride it instead.
 func kept() -> Beast:
-	if gift().mount != null:
+	if ridden() != null:
 		return null
-	var given: Beast = gift().companion
-	return companion if companion != null and given != null else given
+	return companion if companion != null else gift().companion
 
-# The creature they call to their side while a Trait of theirs calls one: their own creature, or
-# the placeholder; null without one.
+# The creature they call to their side: their own, or the placeholder a skill of theirs
+# names; null without one.
 func summoned() -> Summon:
-	var given: Summon = gift().summon
-	return summon if summon != null and given != null else given
+	return summon if summon != null else gift().summon
 
-# The beast they change into while a Trait of theirs gives them a shape: their own shape, or the
-# placeholder; null without one.
+# The beast they change into: their own shape, or the placeholder a skill of theirs names;
+# null without one.
 func worn_shape() -> Shape:
-	var given: Shape = gift().shape
-	return shape if shape != null and given != null else given
+	return shape if shape != null else gift().shape
+
+# The keys of the skills of the tree they hold and that work: what a walker dressed as them
+# knows how to do.
+func skills() -> Array[StringName]:
+	return SkillTree.known_by(self)
+
+# What the skills they hold change about the sword's swings, as one.
+func sword_skill() -> SwordSkill:
+	return SkillTree.sword_of(self)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -344,77 +305,29 @@ func ring_room() -> int:
 
 # -------------------------------------------------------------------------------------------------
 
-# Takes a level (SOURCE.md, Progression): two more Trait points to spend on the web.
-func level_up() -> void:
-	if level >= LEVEL_CAP:
-		return
-	level += 1
-	pass
-
-# How many Trait points this Character has to spend: two for every level, less the nodes taken.
-func trait_points() -> int:
-	return level * POINTS_A_LEVEL - TraitWeb.spent_by(self)
-
-# Takes a node of the web, when it may be taken (TraitWeb.may_take()); says whether it was.
+# Takes a node of the tree, when it may be taken (SkillTree.may_take()), and with it a level;
+# says whether it was. What it costs is paid by the run (`SaveData.buy_node()`).
 func take_node(key: StringName) -> bool:
-	if not TraitWeb.may_take(self, key):
+	if not SkillTree.may_take(self, key):
 		return false
 	taken.append(key)
+	level = SkillTree.spent_by(self)
 	return true
 
-# The Tonic of Rebirth (SOURCE.md, Progression): every Trait point back, to spend again; the
-# start, which is their race's, stays. What the pools hold is kept within their new wholes.
+# The Tonic of Rebirth: every node of the tree given back, and every level with them; the
+# start, which is their race's, stays. The Life they have left is kept within its new whole.
 func reborn() -> void:
 	taken.clear()
-	for pool: Vitals.Pool in [Vitals.Pool.LIFE, Vitals.Pool.GUARD, Vitals.Pool.POWER,
-			Vitals.Pool.ESSENCE]:
-		set_pool_lost(pool, pool_lost(pool))
-	life_lost = mini(life_lost, maxi(vitals().life - 1, 0))
+	level = 0
+	life_lost = clampi(life_lost, 0, maxi(vitals().life - 1, 0))
 	pass
 
-# Gives back part of one pool.
-func recover(pool: Vitals.Pool, amount: int) -> void:
-	set_pool_lost(pool, pool_lost(pool) - amount)
-	pass
-
-# A Rest: all four pools whole again.
+# A Rest: Life whole again.
 func rest() -> void:
 	life_lost = 0
-	guard_lost = 0
-	power_lost = 0
-	essence_lost = 0
 	pass
 
-# What the end of a fight gives back (SOURCE.md, The pools): each pool restores half of what was
-# lost, rounded up.
+# What the end of a fight gives back: half of the Life lost, rounded up.
 func recover_after_fight() -> void:
-	for pool: Vitals.Pool in [Vitals.Pool.LIFE, Vitals.Pool.GUARD, Vitals.Pool.POWER,
-			Vitals.Pool.ESSENCE]:
-		var lost: int = pool_lost(pool)
-		set_pool_lost(pool, lost - ceili(float(lost) / 2.0))
-	pass
-
-# Adds one scar, which stays until a healer takes it away.
-func take_scar(one: Scar) -> void:
-	scars.append(one)
-	pass
-
-# Takes every scar away, which is what a healer does.
-func heal_scars() -> void:
-	scars.clear()
-	pass
-
-# Whether this Character is at the scar limit, so the next fall is their last.
-func doomed() -> bool:
-	return scars.size() >= SCAR_LIMIT
-
-# =================================================================================================
-# OPERATIONS
-# =================================================================================================
-
-# Appends an Action to a list of at most `ACTIONS_MOST`, skipping nulls and anything already in
-# it.
-func _offer(found: Array[Action], one: Action) -> void:
-	if one != null and not found.has(one) and found.size() < ACTIONS_MOST:
-		found.append(one)
+	mend(ceili(float(life_lost) / 2.0))
 	pass

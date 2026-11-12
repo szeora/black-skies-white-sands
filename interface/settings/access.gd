@@ -4,7 +4,8 @@ extends SettingsPage
 # Accessibility: the language the game speaks; the whole screen corrected for a colour vision
 # deficiency (Settings.Vision) at a strength; and the switches for motion and moving: screen
 # shake, hit stop, the menus arriving at once with the sky behind them held still, running kept
-# up after a dash, and the camera turning or tilting the other way.
+# up after a dash, the camera turning or tilting the other way, and the world's HUD kept on the
+# screen all the while.
 # The control under the pointer or the focus has what it does written under the page.
 
 # =================================================================================================
@@ -16,13 +17,15 @@ const NOTES: Dictionary[StringName, String] = {
 	&"vision": "Corrects the whole screen, so colours a kind of colour blindness runs together stay"
 			+ " apart.",
 	&"strength": "How strongly the screen is corrected.",
-	&"screen_shake": "The camera shakes as heavy blows land.",
+	&"screen_shake": "The camera shakes when the leader takes a blow.",
 	&"hit_stop": "Time all but stops for a moment as a blow lands.",
 	&"reduce_motion": "Menus arrive at once, and the sky behind them stands still.",
 	&"keep_running": "After a dash, keep running until you stop walking, without holding the"
 			+ " button.",
 	&"invert_turn": "Pushing right turns the camera left.",
 	&"invert_tilt": "Pushing up tilts the camera down.",
+	&"hud_always": "The party, the spells and the Sora stay on the screen, where they would "
+			+ "show only in a fight or as they change.",
 }
 
 # -------------------------------------------------------------------------------------------------
@@ -35,6 +38,7 @@ const NOTES: Dictionary[StringName, String] = {
 @onready var switches: Dictionary[StringName, CheckButton] = {
 	&"screen_shake": %Shake, &"hit_stop": %Stop, &"reduce_motion": %Calm,
 	&"keep_running": %Running, &"invert_turn": %Turn, &"invert_tilt": %Tilt,
+	&"hud_always": %Hud,
 }
 
 # =================================================================================================

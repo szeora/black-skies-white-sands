@@ -22,9 +22,10 @@ var _cut_short: bool = false
 # METHODS
 # =================================================================================================
 
-# Rising, a walker answers what one in the air does.
+# Rising, a walker answers what one in the air does, and then what jump held on leads to.
 func react() -> State:
-	return air_table()
+	var asked: State = air_table()
+	return asked if asked != null else hover_table()
 
 # A jump is shown in the air.
 func shown() -> Avatar.Motion:

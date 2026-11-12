@@ -20,6 +20,9 @@ const FOOT_LIFT: float = 0.5
 const FLOOR_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.GROUND
 const GROUP: StringName = &"walkers"
 const HURT_SAFE: float = 0.5
+const LOUD_WALK: float = 6.0
+const LOUD_RUN: float = 12.0
+const LOUD_BURST: float = 18.0
 const WADE_SLOW: float = 0.55
 const WADE_HEARD: float = 0.08
 const SWIM_FROM: float = 1.45
@@ -64,6 +67,7 @@ const MOUNT_TURN: float = 4.0
 
 signal hurt(walker: Walker, hit: HitBox)
 signal fell(walker: Walker)
+signal mended(walker: Walker)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -87,11 +91,15 @@ var indoors: bool = false
 var travel_mode: bool = false
 
 var record: Character = null
+var weapon: Weapon = null
+var skills: Array[StringName] = []
+var sword: SwordSkill = SwordSkill.new()
 var down: bool = false
 var blow_from: Vector3 = Vector3.ZERO
 var input: MotionInput = MotionInput.new()
 var air_dashed: bool = false
 var air_jumped: bool = false
+var wall_ran: bool = false
 var wall_kicks: int = 0
 var run_left: float = 0.0
 var combo_step: int = 0
@@ -105,6 +113,7 @@ var quarry: Node3D = null
 @onready var stamina: Stamina = %Stamina
 @onready var hit_box: HitBox = %Hit
 @onready var hurt_box: HurtBox = %Hurt
+@onready var spell_book: SpellBook = get_node_or_null(^"%Spells") as SpellBook
 
 var _tread: float = 0.0
 var _treads: int = 0
@@ -122,7 +131,19 @@ var _glance_clock: float = 0.0
 # METHODS
 # =================================================================================================
 
-# Says what this walker's Traits give it to cross the world with (SOURCE.md, Bodies): the
+# Whether the walker knows a skill of the tree, by its key: a way of moving it opens, a
+# change to its swings. Only one dressed as the leader ever knows any.
+func knows(skill: StringName) -> bool:
+	return skills.has(skill)
+
+# Takes what the skills of the tree give the walker: the ones it knows, and what they change
+# about its swings.
+func learn(known: Array[StringName], swings: SwordSkill) -> void:
+	skills = known
+	sword = swings if swings != null else SwordSkill.new()
+	pass
+
+# Says what this walker has to cross the world with: the
 # mount a rider rides, which it starts on (but indoors, where it is kept outside for later), and
 # the shape one with Shift may take, which it starts out of. With neither it walks. Told the same
 # again, it stays as it is: whoever got down from their mount, or took their shape, is not put
@@ -184,7 +205,7 @@ func take_shape(worn: Shape) -> void:
 func shaped() -> bool:
 	return guise != null
 
-# The gait multiplier for spectral travel horses, ordinary Trait mounts or beast shapes.
+# The gait multiplier for spectral travel horses, ordinary mounts or beast shapes.
 func gait() -> float:
 	if travel_mode and riding():
 		return TRAVEL_PACE
@@ -200,7 +221,8 @@ static func flat(way: Vector3) -> Vector3:
 # water it stands in, refills its stamina, hands the tick to its machine, whose state under way
 # decides its velocity (walking, a jump, a dash, a slide, a swim, a mount's gait:
 # `world/motion/states/`), moves, and then turns, lays footfalls and tells its body how it
-# moves. Deep enough water takes it out of whatever it was doing into a swim. It never walks
+# moves. Deep enough water takes it out of whatever it was doing into a swim, unless what it
+# is doing keeps it over the water (flight, a run over it). It never walks
 # into water deeper than its `wade_limit`.
 func move(want: Vector3, grip: float, delta: float) -> void:
 	water = WaterBody.deepest_at(get_tree(), global_position.x, global_position.z)
@@ -215,9 +237,12 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 		combo_step = 0
 	input.want = _held_back(Walker.flat(want))
 	input.grip = grip
+	input.held_jump_for = input.held_jump_for + delta if input.held_jump and airborne else 0.0
 	grade = grade_along(Walker.flat(velocity) if Walker.flat(velocity).length() > STIR
 			else input.want)
-	if not swimming and not down and water.y > SWIM_FROM and _swim != null:
+	if not swimming and not down and water.y > SWIM_FROM and _swim != null \
+			and water.x - global_position.y > SWIM_FROM \
+			and not (legs() != null and legs().over_water()):
 		machine.change_state(_swim, true)
 	actions.physics(delta)
 	machine.physics(delta)
@@ -263,7 +288,8 @@ func slide() -> bool:
 
 # How long the slide under way has lasted.
 func slide_age() -> float:
-	return _slide.age if sliding and _slide != null else 0.0
+	var slid: MotionSlide = legs() as MotionSlide
+	return slid.age if sliding and slid != null else 0.0
 
 # Makes the walker run on for a time, as it does out of a dash or a slide.
 func run_for(time: float) -> void:
@@ -285,8 +311,9 @@ func safe_for(time: float) -> void:
 	pass
 
 # A blow found the walker's hurt box. One with a Character behind it loses the blow's damage in
-# Life (the Character's own, kept between fights), flashes and says so (`hurt`); with Life left
-# it reels (ActionStagger) and is out of reach of blows a moment; with none it falls
+# Life (the Character's own, kept between fights), flashes, sounds and says so (`hurt`); with
+# Life left it reels (ActionStagger; but not out of a swing, from a blow lighter than a
+# skill of the tree lets it shrug off) and is out of reach of blows a moment; with none it falls
 # (MotionDown) and says so (`fell`). Nothing lands on one already down or out of reach.
 func take_blow(hit: HitBox) -> void:
 	if down or record == null or _safe_left > 0.0:
@@ -296,14 +323,24 @@ func take_blow(hit: HitBox) -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
 	if shown != null:
 		shown.flash(Color.WHITE)
+	AudioManager.play_sound(&"hit")
 	hurt.emit(self, hit)
-	if record.pool_left(Vitals.Pool.LIFE) > 0:
+	if record.life_left() > 0:
 		safe_for(HURT_SAFE)
-		actions.change_state(actions.find(&"Stagger"), true)
+		if not (hit.damage <= sword.poise and actions.current_state is ActionAttack):
+			actions.change_state(actions.find(&"Stagger"), true)
 		return
 	actions.change_state(actions.find(&"Ready"), true)
 	machine.change_state(machine.find(&"Down"), true)
 	fell.emit(self)
+	pass
+
+# Gives the walker's Character back some Life, and says so for whoever shows it.
+func mend(amount: int) -> void:
+	if record == null or amount <= 0 or down:
+		return
+	record.mend(amount)
+	mended.emit(self)
 	pass
 
 # Gets a fallen walker up again, with a little Life if it has none.
@@ -314,6 +351,20 @@ func rise() -> void:
 		record.life_lost = mini(record.life_lost, record.vitals().life - 1)
 	machine.change_state(legs().standing(), true)
 	pass
+
+# How far off the walker can be heard as it moves now, in metres: not at all standing still,
+# crouching or down; near at a walk, further at a run, and furthest in a burst (a dash, a
+# slide, a jump), in the air or swinging. It is what a band listens for.
+func loudness() -> float:
+	var state: MotionState = legs()
+	if down or state == null or state is MotionCrouch:
+		return 0.0
+	if actions.current_state is ActionAttack or airborne or state.bursts():
+		return LOUD_BURST
+	var pace: float = Walker.flat(velocity).length()
+	if pace < STIR:
+		return 0.0
+	return LOUD_RUN if running else LOUD_WALK
 
 # Is told a blow is coming at it from somewhere, landing in so long: nothing to a walker that
 # is steered by a player; a companion may answer it (Follower).
@@ -350,6 +401,7 @@ func take_off() -> void:
 func restore_air_moves() -> void:
 	air_dashed = false
 	air_jumped = false
+	wall_ran = false
 	wall_kicks = 0
 	pass
 
@@ -389,8 +441,9 @@ func on_stairs() -> bool:
 
 # Ends a slide, getting up again.
 func stop_sliding() -> void:
-	if sliding and _slide != null:
-		machine.change_state(_slide.standing(), true)
+	var slid: MotionSlide = legs() as MotionSlide
+	if sliding and slid != null:
+		machine.change_state(slid.standing(), true)
 	pass
 
 # A wanted pace as the ground and what the walker is doing let it be walked: the deeper the
@@ -510,6 +563,15 @@ func stop_action() -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
 	if shown != null:
 		shown.stop_action()
+	pass
+
+# Puts a weapon in the walker's hand, or leaves it empty with none.
+func arm(with: Weapon) -> void:
+	weapon = with
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.hold(with.model if with != null else null, with.size if with != null else 1.0,
+				with.turn if with != null else Vector3.ZERO)
 	pass
 
 # Lays the body down as it falls, or stands it up again.
@@ -639,7 +701,9 @@ func _hush_slide() -> void:
 	if not sliding or airborne:
 		_hiss.stop()
 		return
-	_hiss.volume_db = lerpf(HISS_QUIET, 0.0, clampf(_slide.speed / _slide.most, 0.0, 1.0))
+	var slid: MotionSlide = legs() as MotionSlide
+	if slid != null:
+		_hiss.volume_db = lerpf(HISS_QUIET, 0.0, clampf(slid.speed / slid.most, 0.0, 1.0))
 	pass
 
 # A 3D voice on the walker for its steps and moves, made the first time one is needed.

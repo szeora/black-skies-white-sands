@@ -13,9 +13,9 @@ var _walled_animals: int = 0
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await _frames(2)
-	var run: SaveData = GameState.new_run()
-	run.member(&"aeron").taken.assign([&"domination/gift", &"domination/f_left"])
-	run.member(&"gwendolyn").taken.assign([&"domination/gift"])
+	var run: SaveData = GameState.new_run(true)
+	run.member(&"aeron").mount = load("res://characters/beasts/horse.tres") as Beast
+	run.member(&"gwendolyn").companion = load("res://characters/beasts/lion.tres") as Beast
 	GameState.start_run(run)
 	_expect(GameState.save_data.party().size() == SaveData.PARTY_SIZE
 			and GameState.save_data.roster.size() == 21,
@@ -182,24 +182,31 @@ func _check_talk(world: Overworld, tower: Tower) -> void:
 	await _frames(2)
 	pass
 
-# That a panel of the Tower stands as a page does: named large over a rule drawn across the
-# page, what it holds in a column under it with its facts as figures under small words, and the
-# key that leaves it named on a button along the foot; and that Back leaves it (the caller
-# opens it again when it needs it still).
+# That a panel of the Tower stands as a page does, on the panels every screen stands on: named
+# large on the left one over a rule as wide as its column, its facts as figures under small
+# words under that; what it holds on one wide panel; and the key that leaves it named on a
+# button at the foot, under the panels; and that Back leaves it (the caller opens it again
+# when it needs it still).
 func _check_page(page: PageFrame, named: String) -> void:
-	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var figures: int = 0
-	for column: Node in page.find_children("Figure", "Label", true, false):
+	for column: Node in page.side.find_children("Figure", "Label", true, false):
 		figures += 1 if (column as Label).theme_type_variation == &"Count" else 0
+	var panels: PanelLayout = page.get_node(^"Panels") as PanelLayout
+	var left_pane: Rect2 = panels.left.get_global_rect()
+	var wide_pane: Rect2 = panels.centre.get_global_rect()
 	_expect(page.heading.text == named and page.heading.theme_type_variation == &"Display"
-			and page.rule.get_global_rect().size.x > screen.x * 0.8
+			and panels.view == PanelLayout.View.WIDE and left_pane.encloses(
+			page.rule.get_global_rect()) and left_pane.encloses(page.side.get_global_rect())
+			and is_equal_approx(page.rule.size.x, Layout.SIDE_WIDE - Layout.INSET * 2.0)
 			and page.rule.global_position.y > page.heading.global_position.y
-			and page.body.global_position.y > page.rule.global_position.y and figures > 0
-			and absf(page.body.get_global_rect().get_center().x - screen.x * 0.5) < 1.0
+			and page.side.global_position.y > page.rule.global_position.y and figures > 0
+			and wide_pane.encloses(page.body.get_global_rect())
+			and wide_pane.position.x >= left_pane.end.x + Layout.GAP - 0.5
 			and page.back.words == "Back" and page.back.global_position.y
-			> page.body.get_global_rect().end.y - 1.0,
-			"the panel stands as a page does: %s over a rule across the page, %d facts as "
-			% [named, figures] + "figures, its column down the middle, Back along the foot")
+			> left_pane.end.y - 1.0,
+			"the panel stands as a page does: %s on the left panel over a rule as wide as its "
+			% named + "column, %d facts as figures under it, what it holds on one wide " % figures
+			+ "panel, Back at the foot")
 	var left: Array[bool] = [false]
 	var note: Callable = func() -> void: left[0] = true
 	page.closed.connect(note)
@@ -212,7 +219,7 @@ func _check_page(page: PageFrame, named: String) -> void:
 	_expect(left[0], "and Back leaves it")
 	pass
 
-# That the Healer keeps a room of Floor 1, talks, then takes a scar away and lets the party on.
+# That the Healer keeps a room of Floor 1, talks, then mends a wound and lets the party on.
 func _check_healer(world: Overworld, tower: Tower) -> void:
 	var save_data: SaveData = GameState.save_data
 	var healer: Npc = tower.keepers.get_node_or_null("Healer") as Npc
@@ -220,7 +227,7 @@ func _check_healer(world: Overworld, tower: Tower) -> void:
 			and tower.floor_of(healer.global_position) == 1, "the Healer keeps Floor 1")
 	if healer == null:
 		return
-	save_data.leader().take_scar(Scar.taken("Probe", Attributes.Kind.STRENGTH))
+	save_data.leader().life_lost = 8
 	var hero: PlayerBody = world.player
 	await _stand(hero, healer.global_position + Vector3(1.0, 0.0, 0.0))
 	_expect(world.hud.prompt_text().contains("Talk"),
@@ -232,8 +239,13 @@ func _check_healer(world: Overworld, tower: Tower) -> void:
 	await _frames(2)
 	_expect(world.service.visible and hero.is_frozen(),
 			"she opens her service after the talk, the party held")
-	_expect(save_data.heal(save_data.leader()) and save_data.leader().scars.is_empty(),
-			"and takes the scar away")
+	var rows: Array[Node] = world.service.rows.find_children("*", "Button", true, false)
+	_expect(not rows.is_empty(), "which lists whoever is hurt, with a button to heal them")
+	if not rows.is_empty():
+		(rows[0] as Button).pressed.emit()
+	await _frames(1)
+	_expect(save_data.leader().life_lost == 0 and not save_data.heal(save_data.leader()),
+			"and makes their Life whole again, once")
 	world.service.closed.emit()
 	await _frames(2)
 	_expect(not hero.is_frozen(), "then the party walks on")

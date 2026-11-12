@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Resource" path="res://magic/modifiers/fork.tres" id="e2"]
+
+[resource]
+script = ExtResource("e1")
+key = &"fork"
+display_name = "Fork"
+blurb = "A spell that splits splits into one part more."
+kind = 2
+spell_modifier = ExtResource("e2")

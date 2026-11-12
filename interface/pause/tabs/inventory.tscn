@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="2_line"]
 [ext_resource type="Script" path="res://interface/widgets/fit_line.gd" id="3_fit"]
 
-[node name="Stores" type="Control"]
+[node name="Stores" type="Control" node_paths=PackedStringArray("left_part", "centre_part", "right_part")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -15,15 +15,20 @@ key = &"stores"
 title = "Inventory"
 docked = true
 keeps_panel = true
+view = 3
+centre_optional = true
+left_part = NodePath("Kept")
+centre_part = NodePath("Panel/Item")
+right_part = NodePath("Panel/Hand")
 
 [node name="Kept" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_bottom = 1.0
 offset_left = 96.0
-offset_top = 144.0
+offset_top = 160.0
 offset_right = 640.0
-offset_bottom = -104.0
+offset_bottom = -128.0
 theme_override_constants/separation = 12
 
 [node name="Tabs" type="HBoxContainer" parent="Kept"]
@@ -51,38 +56,74 @@ layout_mode = 2
 theme_type_variation = &"Kicker"
 uppercase = true
 
-[node name="Panel" type="PanelContainer" parent="."]
+[node name="Panel" type="Control" parent="."]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
-anchor_left = 0.36
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 48.0
-offset_right = -48.0
-offset_bottom = -104.0
-theme_type_variation = &"Pane"
+mouse_filter = 2
 
-[node name="Sheet" type="VBoxContainer" parent="Panel"]
-layout_mode = 2
+[node name="Item" type="VBoxContainer" parent="Panel"]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 736.0
+offset_top = 76.0
+offset_right = -688.0
+offset_bottom = -132.0
 theme_override_constants/separation = 12
 
-[node name="Stage" type="Control" parent="Panel/Sheet"]
+[node name="Stage" type="Control" parent="Panel/Item"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 288)
+custom_minimum_size = Vector2(0, 392)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Facts" type="HBoxContainer" parent="Panel/Sheet/Stage"]
+[node name="Picture" type="PanelContainer" parent="Panel/Item/Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 232.0
+offset_bottom = 232.0
+mouse_filter = 2
+theme_type_variation = &"Bust"
+
+[node name="Art" type="TextureRect" parent="Panel/Item/Stage/Picture"]
+unique_name_in_owner = true
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="StandIn" type="VBoxContainer" parent="Panel/Item/Stage/Picture"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Initial" type="Label" parent="Panel/Item/Stage/Picture/StandIn"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Display"
+horizontal_alignment = 1
+
+[node name="StandNote" type="Label" parent="Panel/Item/Stage/Picture/StandIn"]
+layout_mode = 2
+theme_type_variation = &"Note"
+text = "Placeholder Picture"
+horizontal_alignment = 1
+
+[node name="Facts" type="VBoxContainer" parent="Panel/Item/Stage"]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 1.0
-offset_right = -272.0
-offset_bottom = 72.0
+offset_left = 264.0
+offset_bottom = 232.0
 mouse_filter = 2
-theme_override_constants/separation = 40
+theme_override_constants/separation = 12
 
-[node name="Called" type="Control" parent="Panel/Sheet/Stage"]
+[node name="Called" type="Control" parent="Panel/Item/Stage"]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_top = 1.0
@@ -93,11 +134,11 @@ grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("3_fit")
 style = &"Signature"
-least = 40
-most = 72
+least = 32
+most = 64
 stands = true
 
-[node name="Horizon" type="Control" parent="Panel/Sheet/Stage"]
+[node name="Horizon" type="Control" parent="Panel/Item/Stage"]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_top = 1.0
@@ -110,106 +151,71 @@ mouse_filter = 2
 script = ExtResource("2_line")
 finish = 0
 
-[node name="Tags" type="HBoxContainer" parent="Panel/Sheet/Stage"]
+[node name="Tags" type="HBoxContainer" parent="Panel/Item/Stage"]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_top = -32.0
-offset_right = -272.0
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Picture" type="PanelContainer" parent="Panel/Sheet/Stage"]
-unique_name_in_owner = true
-layout_mode = 1
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -256.0
-offset_top = -288.0
-offset_right = -24.0
-offset_bottom = -56.0
-mouse_filter = 2
-theme_type_variation = &"Bust"
-
-[node name="Art" type="TextureRect" parent="Panel/Sheet/Stage/Picture"]
-unique_name_in_owner = true
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 6
-
-[node name="StandIn" type="VBoxContainer" parent="Panel/Sheet/Stage/Picture"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-alignment = 1
-
-[node name="Initial" type="Label" parent="Panel/Sheet/Stage/Picture/StandIn"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-layout_mode = 2
-theme_type_variation = &"Display"
-horizontal_alignment = 1
-
-[node name="StandNote" type="Label" parent="Panel/Sheet/Stage/Picture/StandIn"]
-layout_mode = 2
-theme_type_variation = &"Note"
-text = "Placeholder Picture"
-horizontal_alignment = 1
-
-[node name="About" type="ScrollContainer" parent="Panel/Sheet"]
+[node name="About" type="ScrollContainer" parent="Panel/Item"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Words" type="VBoxContainer" parent="Panel/Sheet/About"]
+[node name="Words" type="VBoxContainer" parent="Panel/Item/About"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="Effects" type="Label" parent="Panel/Sheet/About/Words"]
+[node name="Effects" type="Label" parent="Panel/Item/About/Words"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Lore" type="Label" parent="Panel/Sheet/About/Words"]
+[node name="Lore" type="Label" parent="Panel/Item/About/Words"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Flavour"
 autowrap_mode = 3
 
-[node name="Rule" type="Control" parent="Panel/Sheet"]
+[node name="Hand" type="VBoxContainer" parent="Panel"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -608.0
+offset_top = 76.0
+offset_right = -80.0
+offset_bottom = -132.0
+theme_override_constants/separation = 16
+
+[node name="Who" type="Control" parent="Panel/Hand"]
+unique_name_in_owner = true
+clip_contents = true
+custom_minimum_size = Vector2(420, 136)
+layout_mode = 2
+
+[node name="Reel" type="HBoxContainer" parent="Panel/Hand/Who"]
+unique_name_in_owner = true
+layout_mode = 0
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Rule" type="Control" parent="Panel/Hand"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("2_line")
 
-[node name="Use" type="HBoxContainer" parent="Panel/Sheet"]
-layout_mode = 2
-theme_override_constants/separation = 24
-
-[node name="Deeds" type="VBoxContainer" parent="Panel/Sheet/Use"]
+[node name="Deeds" type="VBoxContainer" parent="Panel/Hand"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 8
+size_flags_vertical = 3
 theme_override_constants/separation = 10
-
-[node name="Who" type="Control" parent="Panel/Sheet/Use"]
-unique_name_in_owner = true
-clip_contents = true
-custom_minimum_size = Vector2(420, 136)
-layout_mode = 2
-size_flags_vertical = 8
-
-[node name="Reel" type="HBoxContainer" parent="Panel/Sheet/Use/Who"]
-unique_name_in_owner = true
-layout_mode = 0
-theme_override_constants/separation = 12
-alignment = 1

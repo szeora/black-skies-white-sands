@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Resource" path="res://magic/modifiers/reversal.tres" id="e2"]
+
+[resource]
+script = ExtResource("e1")
+key = &"reversal"
+display_name = "Reversal"
+blurb = "Revocation and Regression: a foe a spell strikes can make no blow for a second, and a spell that struck gives back some of its cooldown."
+kind = 2
+spell_modifier = ExtResource("e2")

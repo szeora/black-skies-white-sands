@@ -24,16 +24,10 @@ const OPEN_CUTOFF: float = 20500.0
 
 const PLACEHOLDER_STINGS: Dictionary[StringName, String] = {
 	&"hit": "res://assets/audio/hit_placeholder.ogg",
-	&"crit": "res://assets/audio/crit_placeholder.ogg",
 	&"fell": "res://assets/audio/fell_placeholder.ogg",
-	&"turn": "res://assets/audio/turn_placeholder.ogg",
-	&"pick": "res://assets/audio/pick_placeholder.ogg",
-	&"shift": "res://assets/audio/shift_placeholder.ogg",
-	&"weather": "res://assets/audio/weather_placeholder.ogg",
 	&"gather": "res://assets/audio/gather_placeholder.ogg",
 	&"raise": "res://assets/audio/raise_placeholder.ogg",
 	&"rest": "res://assets/audio/rest_placeholder.ogg",
-	&"won": "res://assets/audio/win_placeholder.ogg",
 	&"step_sand1": "res://assets/audio/step_sand1_placeholder.ogg",
 	&"step_sand2": "res://assets/audio/step_sand2_placeholder.ogg",
 	&"step_sand3": "res://assets/audio/step_sand3_placeholder.ogg",
@@ -65,9 +59,6 @@ const PLACEHOLDER_STINGS: Dictionary[StringName, String] = {
 	&"open": "res://assets/audio/ui_open_placeholder.wav",
 	&"close": "res://assets/audio/ui_close_placeholder.wav",
 	&"refuse": "res://assets/audio/ui_refuse_placeholder.wav",
-	&"defend": "res://assets/audio/ui_end_turn_placeholder.wav",
-	&"empower": "res://assets/audio/ui_empower_placeholder.wav",
-	&"empower_off": "res://assets/audio/ui_empower_off_placeholder.wav",
 	&"equip": "res://assets/audio/ui_equip_placeholder.wav",
 	&"unequip": "res://assets/audio/ui_unequip_placeholder.wav",
 	&"use": "res://assets/audio/ui_use_placeholder.wav",
@@ -80,6 +71,7 @@ const LOOPING_STINGS: Array[StringName] = [&"slide"]
 # -------------------------------------------------------------------------------------------------
 
 const SOUND_META: StringName = &"sound"
+const WIRED_META: StringName = &"sound_wired"
 const PRESS_SOUND: StringName = &"confirm"
 const MOVE_SOUND: StringName = &"move"
 const PAGE_SOUND: StringName = &"page"
@@ -98,7 +90,6 @@ const PLACEHOLDER_BEDS: Dictionary[StringName, String] = {
 	&"mountains": "res://assets/audio/amb_mountains_placeholder.wav",
 	&"forest": "res://assets/audio/amb_forest_placeholder.wav",
 	&"tower": "res://assets/audio/amb_tower_placeholder.wav",
-	&"battle": "res://assets/audio/amb_battle_placeholder.wav",
 }
 
 # -------------------------------------------------------------------------------------------------
@@ -183,6 +174,13 @@ func play_music(key: StringName) -> void:
 	_music = rising
 	_swap = _blend(_swap, _music, _spare, stream, FADE_TIME, 0.0)
 	pass
+
+# The key of the music track playing now, or none.
+func music_playing() -> StringName:
+	if _music == null or not _music.playing:
+		return &""
+	var found: Variant = tracks.find_key(_music.stream)
+	return found as StringName if found != null else &""
 
 # Fades the current track down to silence and stops it.
 func fade_music(time: float = FADE_TIME) -> void:
@@ -307,8 +305,13 @@ func _exit_tree() -> void:
 # Every control that joins the tree is wired to sound, wherever it is made, so no screen has to
 # remember to: a button when pressed (its own sound if it names one, `give_sound()`), a picker
 # when an item is chosen, a row of tabs when turned, a slider as it moves, and every viewport's
-# focus as it moves.
+# focus as it moves. Once only: a control moved to another parent joins the tree again.
 func _on_node_added(node: Node) -> void:
+	if node.has_meta(WIRED_META):
+		return
+	if node is BaseButton or node is TabBar or node is TabContainer or node is Slider \
+			or node is SubViewport:
+		node.set_meta(WIRED_META, true)
 	if node is BaseButton:
 		(node as BaseButton).pressed.connect(_on_pressed.bind(node))
 	if node is OptionButton:

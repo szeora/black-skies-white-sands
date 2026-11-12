@@ -17,7 +17,7 @@ extends Control
 # pool it feeds, the two joined by a stroke of the colour they share.
 #
 # A page takes what it needs of it: one that has no level to show leaves out the standing
-# (`standing`), one with no past leaves out the traits and scars (`history`), and what a page
+# (`standing`), one with no past leaves out the skills (`history`), and what a page
 # has to say of its own goes under the figures (`aside`, with `aside_room()` saying how much
 # of it there is before the name) and at the pane's foot (`foot`, the keys it names).
 
@@ -33,8 +33,9 @@ const ASIDE_GAP: float = 16.0
 const NAME_ROOM_UNKNOWN: float = 4096.0
 const FEEDS: Dictionary[Attributes.Kind, String] = {
 	Attributes.Kind.STRENGTH: "Life", Attributes.Kind.DEXTERITY: "Energy",
-	Attributes.Kind.INTELLECT: "Power", Attributes.Kind.PSYCHE: "Essence",
+	Attributes.Kind.INTELLECT: "Cooldown", Attributes.Kind.PSYCHE: "Potency",
 }
+const SHARE: String = "%+d%%"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -48,7 +49,6 @@ const FEEDS: Dictionary[Attributes.Kind, String] = {
 @onready var chart: SkyChart = %Chart
 @onready var level: HBoxContainer = %Standing
 @onready var grade: Label = %Grade
-@onready var owed: Label = %Owed
 @onready var divide: Hairline = %Divide
 @onready var scores: HBoxContainer = %Scores
 @onready var record: GridContainer = %Record
@@ -71,11 +71,11 @@ var _shown: Character = null
 # Shows a Character: their model in their lingering pose, their name and cognomen, their tags,
 # their facts (with how many levels wait to be taken, when the page counts them) and the
 # constellation that is theirs.
-func show_character(one: Character, waiting: int = 0) -> void:
+func show_character(one: Character) -> void:
 	_shown = one
 	if one == null:
 		return
-	_write_facts(waiting)
+	_write_facts()
 	_fit_name()
 	_build_tags()
 	figure.seat(one)
@@ -137,18 +137,19 @@ func _show_sign() -> void:
 			_shown.sign_leads_left())
 	pass
 
-# Writes the shown Character's base facts: their level as the page's one large figure, with how
-# many levels wait to be taken; every attribute over the pool it feeds, each pool at its whole
-# (what is left of one is the overlay's and the battle's to say); and their traits and scars.
-func _write_facts(waiting: int) -> void:
+# Writes the shown Character's base facts: their level as the page's one large figure; every
+# attribute over what it feeds (Strength their Life and
+# Dexterity their charges of Energy, each at its whole; Intellect how much sooner their spells
+# come back and Psyche how much more they do, as shares: SpellCompiler); and their skills.
+func _write_facts() -> void:
 	var whole: Vitals = _shown.vitals()
 	var score: Attributes = _shown.attributes()
 	grade.text = str(_shown.level)
-	owed.text = tr("%d to take") % waiting
-	owed.visible = waiting > 0
 	var held: Dictionary[Attributes.Kind, String] = {
-		Attributes.Kind.STRENGTH: str(whole.life), Attributes.Kind.DEXTERITY: str(whole.guard),
-		Attributes.Kind.INTELLECT: str(whole.power), Attributes.Kind.PSYCHE: str(whole.essence),
+		Attributes.Kind.STRENGTH: str(whole.life), Attributes.Kind.DEXTERITY: str(whole.energy),
+		Attributes.Kind.INTELLECT: SHARE % -roundi(SpellCompiler.haste(score.intellect) * 100.0),
+		Attributes.Kind.PSYCHE: SHARE % roundi((SpellCompiler.potency(score.psyche) - 1.0)
+				* 100.0),
 	}
 	Widgets.clear(scores)
 	for kind: Attributes.Kind in Attributes.NAMES:
@@ -157,13 +158,9 @@ func _write_facts(waiting: int) -> void:
 	if not history:
 		return
 	var picks: PackedStringArray = []
-	for pick: WebTrait in TraitWeb.traits_of(_shown):
+	for pick: Skill in SkillTree.skills_of(_shown):
 		picks.append(tr(pick.display_name))
-	var hurts: PackedStringArray = []
-	for scar: Scar in _shown.scars:
-		hurts.append(tr(scar.line()))
-	_record(tr("Traits"), ", ".join(picks) if not picks.is_empty() else tr("none yet"))
-	_record(tr("Scars"), ", ".join(hurts) if not hurts.is_empty() else tr("none"))
+	_record(tr("Skills"), ", ".join(picks) if not picks.is_empty() else tr("none yet"))
 	pass
 
 # One line of what a Character has earned or borne: what it is, and under that name what they
@@ -176,8 +173,8 @@ func _record(named: String, held: String) -> void:
 	record.add_child(words)
 	pass
 
-# One column of the profile's figures: an attribute's name over its score, a stroke of the colour
-# it shares with the pool it feeds, and that pool's figure over its name.
+# One column of the profile's figures: an attribute's name over its score, a stroke of its
+# colour, and the figure of what it feeds over that thing's name.
 func _score_column(kind: Attributes.Kind, score: int, pool: String) -> VBoxContainer:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.name = Attributes.NAMES[kind]

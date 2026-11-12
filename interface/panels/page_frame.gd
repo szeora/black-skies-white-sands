@@ -3,11 +3,12 @@ extends Control
 
 # The frame a panel of the Tower stands in, which is a page's (Roberto, October 2026: whatever
 # was not yet on the interface's page was to be brought onto it; these stood as dark boxes in
-# the middle of the screen, each with a bar that said Close). The world is dimmed under a veil;
-# the panel's name stands large at the top left over a hairline run across the page; what the
-# panel holds stands in a column down the middle (`body`), its facts as figures under small
-# words (`set_facts()`); and along the foot the key that leaves it is named on a button that
-# can be pressed as well. Back and the pause key both leave it (`closed`). A panel is a scene
+# the middle of the screen, each with a bar that said Close). It stands on the panels every
+# screen stands on (PanelLayout, Layout; Roberto, November 2026): on the left one the panel's
+# name, large, over a hairline as wide as its column, and under it the panel's facts as figures
+# under small words (`side`, `set_facts()`); on one wide panel what the panel holds (`body`);
+# and at the foot, under the panels, the key that leaves it named on a button that can be
+# pressed as well. Back and the pause key both leave it (`closed`). A panel is a scene
 # that inherits this one, filling `Body`, and a script that extends this one.
 
 # =================================================================================================
@@ -25,6 +26,7 @@ signal closed()
 
 @onready var heading: Label = %Heading
 @onready var rule: Hairline = %Rule
+@onready var side: VBoxContainer = %Side
 @onready var body: VBoxContainer = %Body
 @onready var back: PromptButton = %Back
 

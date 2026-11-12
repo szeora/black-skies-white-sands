@@ -169,8 +169,9 @@ func _tell_where() -> void:
 		passing.text = _where.call()
 	pass
 
-# Names along the foot the key that brings the next line and the one that leaves.
+# Names along the foot the key that brings the next line and the one that leaves, in the
+# outlined words of what stands over the world.
 func _name_keys() -> void:
 	Widgets.prompt_row(keys, [PackedStringArray(["interact", tr("continues")]),
-			PackedStringArray(["cancel", tr("leaves")])])
+			PackedStringArray(["cancel", tr("leaves")])], true)
 	pass

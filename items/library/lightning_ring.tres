@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Ring" format=3]
+
+[ext_resource type="Script" path="res://items/ring.gd" id="1"]
+[ext_resource type="Resource" path="res://magic/modifiers/arcing.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Lightning Bolt Ring"
+blurb = "Placeholder ring: every spell arcs from the foe it strikes to the foes nearby."
+lore = "Placeholder lore. A band of dull silver that hums when it is held near a storm."
+value = 48
+spell_modifier = ExtResource("2")

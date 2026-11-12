@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/skills/sword_skill.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+opener_scale = 1.5
+
+[resource]
+script = ExtResource("e1")
+key = &"riposte"
+display_name = "Riposte"
+blurb = "A swing made out of a dash lands half again as hard."
+kind = 1
+sword = SubResource("s1")

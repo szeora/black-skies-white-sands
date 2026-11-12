@@ -4,25 +4,24 @@ extends Control
 # The new-game page: on the left a few questions under small words, on the right the Dreamer
 # they make, shown the way the Party page shows a Character (CharacterProfile): their model in
 # the body chosen, their name as it is typed with a constellation of its own once it has stood a
-# moment, their tags, and every attribute over the pool it feeds. Under the figures the pane
-# writes out what the row in focus is about, as a card would (RulesText): the Dreamer's Identity
-# (their affinities, their Passive and their four Actions), or what an attribute raises.
+# moment, their tags, and every attribute over what it feeds. Under the figures the pane
+# writes out what an attribute raises while its row holds the focus (RulesText), and nothing
+# otherwise.
 #
-# It asks little at a time, so that someone who has just opened the game can start it: a name
-# (one is suggested, and typing replaces it), a body, how the Dreamer's eight starting points are
-# spread over their four attributes (SOURCE.md, Identity: each starts at 1), and a difficulty
-# with what it costs. **A body or a difficulty is chosen only by pressing it** (the accept key, a
-# click; Roberto, October 2026): the keys and the pointer walk the options freely, and what is
-# chosen is underlined (Picked), as an open tab is. An attribute's row takes the focus whole, and
-# left and right (or the minus and plus beside it) take a point from it or put one in, as long
-# as points are left to put. Up and down land on what is chosen in the next row. A place is kept
-# under Body for the customisation of the Dreamer's look, which does not exist yet.
+# It asks little at a time, so that someone who has just opened the game can start it: a name (one
+# is suggested, and typing replaces it), a body, how the Dreamer's eight starting points are spread
+# over their four attributes (each starts at 1). **A body is chosen only by pressing it** (the
+# accept key, a click; Roberto, October 2026): the keys and the pointer walk the options freely,
+# and what is chosen is underlined (PortraitPicked), as an open tab is. An attribute's row takes
+# the focus whole, and left and right (or the minus and plus beside it) take a point from it or put
+# one in, as long as points are left to put. Up and down land on what is chosen in the next row. A
+# place is kept under Body for the customisation of the Dreamer's look, which does not exist yet.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-signal begun(dreamer: Character, difficulty: SaveData.Difficulty)
+signal begun(dreamer: Character)
 signal dropped()
 
 # -------------------------------------------------------------------------------------------------
@@ -34,7 +33,7 @@ const PIP_HIGH: float = 48.0
 const TOLD_SIZES: Array[int] = [18, 17, 16, 15, 14]
 const TOLD_GAP: int = 16
 const SUGGESTED: StringName = &"dreamer"
-const PICKED: StringName = &"Picked"
+const BODY_META: StringName = &"body"
 const PORTRAIT: StringName = &"Portrait"
 const PORTRAIT_PICKED: StringName = &"PortraitPicked"
 
@@ -44,8 +43,6 @@ const PORTRAIT_PICKED: StringName = &"PortraitPicked"
 @onready var faces: HBoxContainer = %Faces
 @onready var scores: VBoxContainer = %Scores
 @onready var points_left: Label = %Left
-@onready var modes: HBoxContainer = %Modes
-@onready var mode: Label = %Mode
 @onready var begin: Button = %Begin
 @onready var back: PromptButton = %Back
 @onready var profile: CharacterProfile = %Profile
@@ -58,7 +55,6 @@ var told_words: RichTextLabel = null
 
 var _spread: Attributes = null
 var _face: Texture2D = null
-var _mode: SaveData.Difficulty = SaveData.Difficulty.TWILIGHT
 var _described: int = -1
 var _gives: String = ""
 
@@ -66,12 +62,11 @@ var _gives: String = ""
 # METHODS
 # =================================================================================================
 
-# Opens the page on a fresh Dreamer: the suggested name, the first body, the Dreamer's own
-# spread of eight, and Twilight; the name holds the focus, chosen whole, so typing replaces it.
+# Opens the page on a fresh Dreamer: the suggested name, the first body and the Dreamer's own
+# spread of eight; the name holds the focus, chosen whole, so typing replaces it.
 func open() -> void:
 	var suggested: Character = Character.template(SUGGESTED)
 	called.text = suggested.display_name if suggested != null else ""
-	_mode = SaveData.Difficulty.TWILIGHT
 	_spread = _suggested_spread(suggested)
 	_build()
 	show()
@@ -112,20 +107,13 @@ func spread_left() -> int:
 func spread() -> Attributes:
 	return _spread
 
-# Chooses a difficulty, and says what it costs.
-func pick_mode(index: int) -> void:
-	_mode = index as SaveData.Difficulty
-	_refresh()
-	pass
-
-# What the pane under the profile's figures describes: an attribute, or -1 for the Dreamer's
-# Identity.
+# What the pane under the profile's figures describes: an attribute, or -1 for nothing.
 func described() -> int:
 	return _described
 
 # Whether a button of the page holds the answer of its row.
 func picked(pip: Control) -> bool:
-	return pip.theme_type_variation in [PICKED, PORTRAIT_PICKED]
+	return pip.theme_type_variation == PORTRAIT_PICKED
 
 # The Dreamer the answers make so far.
 func made() -> Character:
@@ -178,11 +166,10 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Builds the bodies, the attributes and the difficulties, and chooses the first body.
+# Builds the bodies and the attributes, and chooses the first body.
 func _build() -> void:
 	Widgets.clear(faces)
 	Widgets.clear(scores)
-	Widgets.clear(modes)
 	_face = load(FACES[0]) as Texture2D
 	for path: String in FACES:
 		var art: Texture2D = load(path) as Texture2D
@@ -190,12 +177,13 @@ func _build() -> void:
 		pip.theme_type_variation = PORTRAIT
 		pip.custom_minimum_size = FACE_SIZE
 		pip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		pip.icon = art
+		pip.set_meta(BODY_META, art)
+		pip.icon = PortraitStudio.face_of(Character.dreamer("", art, Character.Gender.MALE
+				if path == FACES[0] else Character.Gender.FEMALE,
+				_spread if _spread != null else Attributes.new()))
 		pip.expand_icon = true
 	for kind: Attributes.Kind in Attributes.NAMES:
 		scores.add_child(_score_row(kind))
-	for index: int in range(SaveData.MODES.size()):
-		_pip(modes, SaveData.MODES[index], pick_mode.bind(index), Callable())
 	_described = -1
 	_refresh()
 	pass
@@ -244,22 +232,20 @@ func _score_pips() -> Array[Control]:
 		found.append(row.get_child(1) as Control)
 	return found
 
-# Repaints the page: the chosen body and difficulty underlined, every attribute's score and the
-# points left, what the difficulty costs, the way the keys walk from row to row, the Dreamer the
-# answers make on the right and what the row in focus is about; and lets the journey begin once
-# there is a name and every point is spread.
+# Repaints the page: the chosen body underlined, every attribute's score and the points left,
+# the way the keys walk from row to row, the Dreamer the answers make on the right and what
+# the row in focus is about; and lets the journey begin once there is a name and every point
+# is spread.
 func _refresh() -> void:
 	for pip: Node in faces.get_children():
-		(pip as Button).theme_type_variation = PORTRAIT_PICKED if (pip as Button).icon == _face \
-				else PORTRAIT
+		(pip as Button).theme_type_variation = PORTRAIT_PICKED \
+				if pip.get_meta(BODY_META, null) == _face else PORTRAIT
 	var pips: Array[Control] = _score_pips()
 	for kind: Attributes.Kind in Attributes.NAMES:
 		(pips[int(kind)] as Button).text = "%s  %d" % [tr(Attributes.NAMES[kind]),
 				Character.BASE_SCORE + _spread.value(kind)]
 	points_left.text = tr_n("%d point left to spread", "%d points left to spread",
 			spread_left()) % spread_left() if spread_left() > 0 else tr("Every point is spread")
-	_light(modes, SaveData.MODES[_mode])
-	mode.text = tr(SaveData.MODE_LINES[_mode])
 	begin.disabled = called.text.strip_edges().is_empty() or spread_left() > 0
 	begin.focus_mode = Control.FOCUS_NONE if begin.disabled else Control.FOCUS_ALL
 	_wire()
@@ -267,26 +253,25 @@ func _refresh() -> void:
 	_write_told()
 	pass
 
-# Turns the pane's account to what the focus has come to: an attribute, or the Dreamer's Identity
-# for anything else that tells of them (the name, a body).
+# Turns the pane's account to what the focus has come to: an attribute, or nothing for
+# anything else (the name, a body).
 func _describe(about: int) -> void:
 	_described = about
 	_write_told()
 	pass
 
 # Writes out, under the profile's figures, what is described: an attribute and what it raises,
-# or the Dreamer's Identity as their card would.
+# or nothing at all.
 func _write_told() -> void:
-	if _described >= 0:
-		var kind: Attributes.Kind = _described as Attributes.Kind
-		_say(tr("Attribute"), tr(Attributes.NAMES[kind]), RulesText.of_attribute(kind))
-		told_hint.visible = true
-		Widgets.prompt_row(told_hint, [PackedStringArray(["ui_left", tr("less")]),
-				PackedStringArray(["ui_right", tr("more")])])
+	var telling: bool = _described >= 0
+	for part: Control in [told_kind, told_name.get_parent() as Control, told_words]:
+		part.visible = telling
+	if not telling:
 		return
-	var shown: Character = made()
-	_say(tr("Identity"), tr(shown.cognomen), RulesText.of_identity(shown))
-	told_hint.visible = false
+	var kind: Attributes.Kind = _described as Attributes.Kind
+	_say(tr("Attribute"), tr(Attributes.NAMES[kind]), RulesText.of_attribute(kind))
+	Widgets.prompt_row(told_hint, [PackedStringArray(["ui_left", tr("less")]),
+			PackedStringArray(["ui_right", tr("more")])])
 	pass
 
 # Sets the three lines of the pane's account: what kind of thing it is, its name, and what it
@@ -312,20 +297,18 @@ func _fit_told() -> void:
 # chosen there, the attributes one row each; left and right along a row of choices.
 func _wire() -> void:
 	var face_on: Control = _lit(faces)
-	var mode_on: Control = _lit(modes)
 	var pips: Array[Control] = _score_pips()
 	var last: Control = begin if not begin.disabled else back
 	_join(called, called, face_on)
 	_chain(faces, called, pips.front())
 	for index: int in range(pips.size()):
 		var over: Control = pips[index - 1] if index > 0 else face_on
-		var under: Control = pips[index + 1] if index + 1 < pips.size() else mode_on
+		var under: Control = pips[index + 1] if index + 1 < pips.size() else last
 		_join(pips[index], over, under)
 		pips[index].focus_neighbor_left = pips[index].get_path_to(pips[index])
 		pips[index].focus_neighbor_right = pips[index].get_path_to(pips[index])
-	_chain(modes, pips.back(), last)
-	_join(begin, mode_on, begin)
-	_join(back, mode_on, back)
+	_join(begin, pips.back(), begin)
+	_join(back, pips.back(), back)
 	begin.focus_neighbor_left = begin.get_path_to(begin)
 	begin.focus_neighbor_right = begin.get_path_to(back)
 	back.focus_neighbor_left = back.get_path_to(last)
@@ -381,7 +364,7 @@ func _on_named() -> void:
 func _on_begin() -> void:
 	if begin.disabled:
 		return
-	begun.emit(made(), _mode)
+	begun.emit(made())
 	pass
 
 # -------------------------------------------------------------------------------------------------
@@ -400,9 +383,3 @@ func _pip(nest: Container, text: String, chosen: Callable, told: Callable) -> Bu
 		pip.focus_entered.connect(told)
 	nest.add_child(pip)
 	return pip
-
-# Underlines the button of a row that holds its answer, and lets the rest be.
-func _light(nest: Container, chosen: String) -> void:
-	for pip: Node in nest.get_children():
-		(pip as Button).theme_type_variation = PICKED if (pip as Button).text == chosen else &""
-	pass

@@ -11,6 +11,10 @@ extends Node3D
 # ELEMENTS
 # =================================================================================================
 
+const HURT_JOLT: float = 0.05
+
+# -------------------------------------------------------------------------------------------------
+
 @onready var actors: Node3D = %Actors
 @onready var player: PlayerBody = %Player
 @onready var followers: FollowerGroup = %Followers
@@ -50,23 +54,37 @@ func _take_run() -> void:
 	if GameState.save_data == null:
 		GameState.start_run(GameState.new_run())
 	save_data = GameState.save_data
+	if not save_data.party_changed.is_connected(_on_kit_changed):
+		save_data.party_changed.connect(_on_kit_changed)
+		save_data.spells_changed.connect(_on_kit_changed)
+	pass
+
+# The party, what it wears or the spells it has ready changed: the leader takes up their
+# weapon, their charges and their four spells anew, and the HUD reads everyone again.
+func _on_kit_changed() -> void:
+	player.equip()
+	player.spell_book.learn(save_data.leader(), save_data.equipped_spells())
+	hud.refresh_party()
 	pass
 
 # Dresses the player as the party's leader and forms everyone else behind them, with what their
-# Traits bring: their shapes, beasts and creatures everywhere, and their mounts out in the
-# world (`afield`) only, kept outside while they are indoors; the HUD shows the party's vitals.
+# skills and their own bring: their shapes, beasts and creatures everywhere, and their mounts out
+# in the world (`afield`) only, kept outside while they are indoors; the HUD shows the party's
+# vitals.
 func _muster(afield: bool = false) -> void:
 	var party: Array[Character] = save_data.party()
 	if not party.is_empty():
 		player.dress(party[0])
 		player.indoors = not afield
 		player.ways(party[0].ridden(), party[0].worn_shape())
+		player.spell_book.learn(party[0], save_data.equipped_spells())
 	followers.form(player, party, afield)
 	var charges: Array[Stamina] = []
 	for one: Character in party:
 		charges.append(stamina_of(one))
 	hud.show_party(party, charges)
 	hud.watch_run(save_data)
+	hud.watch_spells(player.spell_book)
 	if not player.locked.is_connected(hud.mark_target):
 		player.locked.connect(hud.mark_target)
 	var marchers: Array[Walker] = [player]
@@ -75,10 +93,19 @@ func _muster(afield: bool = false) -> void:
 		if not one.hurt.is_connected(_on_party_hurt):
 			one.hurt.connect(_on_party_hurt)
 			one.fell.connect(_on_party_fell)
+			one.mended.connect(_on_party_mended)
 	pass
 
-# Someone of the party took a blow: their Life is read again on the HUD.
-func _on_party_hurt(_one: Walker, _hit: HitBox) -> void:
+# Someone of the party took a blow: their Life is read again on the HUD, and a blow on the
+# leader shakes the camera.
+func _on_party_hurt(one: Walker, _hit: HitBox) -> void:
+	hud.refresh_party()
+	if one == player:
+		camera.jolt(HURT_JOLT)
+	pass
+
+# Someone of the party was given Life back: it is read again on the HUD.
+func _on_party_mended(_one: Walker) -> void:
 	hud.refresh_party()
 	pass
 

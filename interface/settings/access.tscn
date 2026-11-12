@@ -122,6 +122,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Invert Camera Up and Down"
 
+[node name="Hud" type="CheckButton" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Always Show the HUD"
+
 [node name="Note" type="Label" parent="Frame"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)

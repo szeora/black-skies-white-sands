@@ -7,11 +7,30 @@
 [ext_resource type="Script" path="res://world/foes/strike.gd" id="5_strike"]
 [ext_resource type="Script" path="res://world/foes/stagger.gd" id="6_stagger"]
 [ext_resource type="Script" path="res://world/damage/hit_box.gd" id="7_hit"]
-[ext_resource type="Resource" path="res://world/damage/library/foe_strike.tres" id="8_blow"]
+[ext_resource type="Script" path="res://world/foes/circle.gd" id="8_circle"]
+[ext_resource type="Script" path="res://world/foes/retreat.gd" id="9_retreat"]
+[ext_resource type="Script" path="res://world/damage/hurt_box.gd" id="10_hurt"]
+[ext_resource type="PackedScene" path="res://characters/avatar.tscn" id="11_figure"]
 
-[node name="Foe" type="Node3D"]
+[sub_resource type="CapsuleShape3D" id="Shape_feet"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="CapsuleShape3D" id="Shape_hurt"]
+radius = 0.5
+height = 1.8
+
+[node name="Foe" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 59
 script = ExtResource("1_foe")
-blow = ExtResource("8_blow")
+
+[node name="Feet" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("Shape_feet")
+
+[node name="Body" parent="." instance=ExtResource("11_figure")]
+unique_name_in_owner = true
 
 [node name="Machine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
 unique_name_in_owner = true
@@ -24,8 +43,14 @@ script = ExtResource("3_keep")
 [node name="Chase" type="Node" parent="Machine"]
 script = ExtResource("4_chase")
 
+[node name="Circle" type="Node" parent="Machine"]
+script = ExtResource("8_circle")
+
 [node name="Strike" type="Node" parent="Machine"]
 script = ExtResource("5_strike")
+
+[node name="Retreat" type="Node" parent="Machine"]
+script = ExtResource("9_retreat")
 
 [node name="Stagger" type="Node" parent="Machine"]
 script = ExtResource("6_stagger")
@@ -34,3 +59,13 @@ script = ExtResource("6_stagger")
 unique_name_in_owner = true
 script = ExtResource("7_hit")
 mask = 64
+
+[node name="Hurt" type="Area3D" parent="."]
+unique_name_in_owner = true
+collision_layer = 128
+collision_mask = 0
+script = ExtResource("10_hurt")
+
+[node name="Hull" type="CollisionShape3D" parent="Hurt"]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("Shape_hurt")

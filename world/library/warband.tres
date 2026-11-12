@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="Encounter" format=3]
 
-[ext_resource type="Script" path="res://battle/encounter.gd" id="1"]
+[ext_resource type="Script" path="res://world/encounter.gd" id="1"]
 [ext_resource type="Resource" path="res://characters/nightmares/behemoth.tres" id="2"]
 [ext_resource type="Resource" path="res://characters/nightmares/husk.tres" id="3"]
 [ext_resource type="Resource" path="res://characters/nightmares/wraith.tres" id="4"]
@@ -10,5 +10,4 @@
 script = ExtResource("1")
 display_name = "Warband"
 foes = Array[ExtResource("5")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
-experience = 80
 currency = 16

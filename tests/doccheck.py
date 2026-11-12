@@ -47,7 +47,7 @@ update_map_data_from_image""".split())
 # Words the document uses as plain nouns that happen to be capitalised.
 FICTION = set("""Sora Dreamer Nightmare Tower Omen Energy Power Essence Life Guard Dawn Twilight
 Dusk Strength Dexterity Intellect Psyche Forward Blender Music Sound Ground Edge Reach Suit Beat
-Team Row Highlight Kind Filter Slot Weight Span Brew Look Mood Voice Difficulty Keep""".split())
+Team Row Highlight Kind Filter Slot Weight Span Brew Look Mood Voice Keep""".split())
 
 EXTS = "gd|tscn|tres|md|json|sh|gdshader|gdshaderinc|glsl|exr|ttf|otf|png|ogg|mp3|wav"
 

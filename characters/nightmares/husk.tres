@@ -2,36 +2,15 @@
 
 [ext_resource type="Script" uid="uid://c2lu0rrq1l2k7" path="res://characters/nightmare.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://bsdoy81iqefeq" path="res://assets/textures/placeholder/face_husk.png" id="2"]
-[ext_resource type="Script" uid="uid://c871tm3rrf6oe" path="res://characters/attributes.gd" id="3"]
-[ext_resource type="Resource" uid="uid://tlmj1s15r3e8" path="res://actions/library/nightmares/husk_bleeding_crunch.tres" id="4"]
-[ext_resource type="Resource" path="res://actions/library/nightmares/husk_ravage.tres" id="5"]
-[ext_resource type="Script" uid="uid://36irjebtxhvw" path="res://characters/conditions/condition.gd" id="5_tf2t3"]
-[ext_resource type="Resource" path="res://actions/library/nightmares/husk_snap.tres" id="6"]
-[ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="6_80r5o"]
-[ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="7"]
-[ext_resource type="Resource" path="res://battle/tactics/brute.tres" id="8"]
-
-[sub_resource type="Resource" id="Sub_1"]
-script = ExtResource("3")
-strength = 4
-dexterity = 2
-intellect = 1
-psyche = 1
+[ext_resource type="Resource" path="res://world/foes/tempers/brute.tres" id="temper"]
 
 [resource]
 script = ExtResource("1")
-guard = 1
 display_name = "Husk"
 blurb = "Placeholder: a hollow thing that bites and bleeds its prey."
 tint = Color(0.72, 0.3, 0.32, 1)
 portrait = ExtResource("2")
 life = 64
-power = 4
-essence = 2
-scores = SubResource("Sub_1")
 poise = 3
-resists = Array[StringName]([&"poison"])
-weak_to = Array[StringName]([&"fire"])
-actions = Array[ExtResource("7")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
-tactics = ExtResource("8")
+temper = ExtResource("temper")
 currency = 4

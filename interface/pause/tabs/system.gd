@@ -1,9 +1,11 @@
 class_name SystemTab
 extends MenuTab
 
-# The System page: its pockets (the saves, sound, graphics, controls and accessibility) along a
-# tab row (TabStrip) over the page in hand. Quitting is no pocket of its own: the pause overlay
-# offers it under System.
+# The System page: on the left panel the journey in play (the picture of the moment the menu
+# was opened on, where the party stands, who leads it and how far it has come); on the wide
+# one its pockets (the saves, sound, graphics, controls and accessibility) along a tab row
+# (TabStrip) over the page in hand. Quitting is no pocket of its own: the pause overlay offers
+# it under System.
 
 # =================================================================================================
 # ELEMENTS
@@ -16,6 +18,10 @@ signal asked_world()
 @onready var strip: TabStrip = %Strip
 @onready var hint: Label = %Hint
 @onready var saves: SavesPage = %Journeys
+@onready var picture: TextureRect = %Picture
+@onready var place: Label = %Place
+@onready var dreamer: Label = %Dreamer
+@onready var standing: Label = %Standing
 
 var _save_data: SaveData = null
 
@@ -28,9 +34,11 @@ func cycle(step: int) -> void:
 	strip.cycle(step)
 	pass
 
-# Hands the save browser the picture to make a new save with, taken before the menu showed.
+# Hands the save browser the picture to make a new save with, taken before the menu showed,
+# and shows it on the left panel as the moment the journey stands at.
 func set_picture(shot: Image) -> void:
 	saves.browser.picture = shot
+	picture.texture = ImageTexture.create_from_image(shot) if shot != null else null
 	pass
 
 # =================================================================================================
@@ -50,6 +58,7 @@ func _ready() -> void:
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
 	_name_keys()
+	_name_journey()
 	if strip.pocket != 0:
 		strip.turn_to(0)
 		return
@@ -96,6 +105,16 @@ func _on_turned(page: MenuTab) -> void:
 	page.refresh(_save_data)
 	if not strip.holds_focus():
 		page.take_focus()
+	pass
+
+# Names the journey in play on the left panel: where the party stands, who leads it, and how
+# far it has come.
+func _name_journey() -> void:
+	var chief: Character = _save_data.leader() if _save_data != null else null
+	place.text = GameState.place_name()
+	dreamer.text = chief.display_name if chief != null else ""
+	standing.text = tr("Level %d    %s") % [chief.level if chief != null else 0,
+			Widgets.time_played(_save_data.play_time)] if _save_data != null else ""
 	pass
 
 # Says how the pockets turn on the device in hand: the shoulder buttons on a controller; on the

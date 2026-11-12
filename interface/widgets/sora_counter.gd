@@ -6,7 +6,8 @@ extends VBoxContainer
 # figure ("+28", "-12"), holds a moment, and then runs down to nothing while the figure under
 # it runs to what the party now has. It reads the run's purse itself every frame, so whatever
 # changes it (a fight won, a shop, a relic) is shown with nothing having to say so. It stands
-# at the same place on the world's HUD and on the pause overlay.
+# at the same place on the world's HUD and on the pause overlay; on the HUD, where nothing
+# lies under it, its figures are outlined (`over_world`).
 
 # =================================================================================================
 # ELEMENTS
@@ -16,6 +17,10 @@ const COIN: float = 22.0
 const GAP: int = 8
 const HOLD: float = 0.6
 const COUNT_TIME: float = 0.9
+
+# -------------------------------------------------------------------------------------------------
+
+@export var over_world: bool = false: set = set_over_world
 
 # -------------------------------------------------------------------------------------------------
 
@@ -48,6 +53,14 @@ func watch(of_run: SaveData) -> void:
 	_shown = float(_target)
 	_clock = -1.0
 	_show()
+	pass
+
+# Says whether the counter stands over the world itself, with no panel under it: there its
+# figures are outlined, as every word on the world's HUD is.
+func set_over_world(on: bool) -> void:
+	over_world = on
+	change.theme_type_variation = &"WorldTally" if on else &"Tally"
+	figure.theme_type_variation = &"WorldCount" if on else &"Count"
 	pass
 
 # What the figure reads now, mid-count or settled.

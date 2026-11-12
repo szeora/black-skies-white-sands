@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/principium.gd" id="e2"]
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/skills/library/revocation/flight.tres" id="k0"]
+[ext_resource type="Resource" path="res://characters/skills/library/revocation/sunder.tres" id="k1"]
+[ext_resource type="Resource" path="res://characters/skills/library/revocation/silence.tres" id="k2"]
+
+[resource]
+script = ExtResource("e2")
+key = &"revocation"
+display_name = "Revocation"
+olrun = "Helmorá"
+blurb = "What was given can be taken back: enemy Actions struck out, boons stripped, Power denied, damage refused."
+lead = 0
+second = 3
+place = 8
+order = 6
+tint = Color(1.0, 0.84, 0.46, 1)
+skills = Array[ExtResource("e1")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2")])

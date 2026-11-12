@@ -13,7 +13,7 @@ signal locked(point: Node3D)
 
 # -------------------------------------------------------------------------------------------------
 
-enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR, MENU, LIFT, MOUNT }
+enum Hold { BANTER, RESIDENT, NPC, PANEL, DEFEAT, DOOR, MENU, LIFT, MOUNT }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -78,7 +78,18 @@ func touchable() -> bool:
 func dress(one: Character) -> void:
 	record = one
 	body.dress(one)
-	stamina.set_charges(one.vitals().guard)
+	equip()
+	pass
+
+# Takes up what the leader's Character has now: the weapon they wield, in the hand, the
+# charges of stamina their rings and the tree leave them, and the skills of the tree they
+# know. Asked again whenever their kit changes.
+func equip() -> void:
+	if record == null:
+		return
+	arm(record.armed())
+	stamina.set_charges(record.vitals().energy)
+	learn(record.skills(), record.sword_skill())
 	pass
 
 # How fast the leader walks right now: its speed, half again while it runs (held, or for the
@@ -86,10 +97,10 @@ func dress(one: Character) -> void:
 func pace() -> float:
 	return speed * (RUN_SCALE if running and not swimming else 1.0) * gait()
 
-# Uses what the leader's Traits give them to cross the world with, on the feature key: a rider
-# gets down from their mount or back on it, one with a shape changes into it or back, and one who
-# is both goes round the three; indoors, where mounts wait outside, only the shape. Says whether
-# anything changed.
+# Uses what the leader's skills and their own give them to cross the world with, on the feature
+# key: a rider gets down from their mount or back on it, one with a shape changes into it or back,
+# and one who is both goes round the three; indoors, where mounts wait outside, only the shape.
+# Says whether anything changed.
 func change_way() -> bool:
 	if travel_mode:
 		if riding() or shape_kept == null or airborne or swimming or sliding:
@@ -163,8 +174,9 @@ func _ready() -> void:
 # attack into the buffer, where the state under way takes it as soon as it can. Jump jumps, off a
 # wall beside them in the air, or once more for a charge; dash dashes the way steered or faced for
 # a charge, on the ground or in the air, and held it runs; crouch slides, at speed or downhill;
-# attack swings the Base Attack, a different swing out of each way of moving; lock takes or lets go
-# of a foe (LockOn). The feature button changes shape; the mount button asks for the party's
+# attack swings the Base Attack, a different swing out of each way of moving; the four spell
+# presses cast the spell in their slot (SpellBook), on the move; lock takes or lets go of a foe
+# (LockOn). The feature button changes shape; the mount button asks for the party's
 # horses. Held by anything, the player hands over nothing and what they pressed is forgotten.
 func _physics_process(delta: float) -> void:
 	_shelter = maxf(_shelter - delta, 0.0)
@@ -172,6 +184,7 @@ func _physics_process(delta: float) -> void:
 	var held: bool = false
 	input.held_jump = false
 	input.held_crouch = false
+	input.held_attack = false
 	if is_frozen() or down:
 		input.buffer.clear()
 	else:
@@ -179,7 +192,8 @@ func _physics_process(delta: float) -> void:
 		held = _run_held(steer)
 		input.held_jump = Input.is_action_pressed(MotionInput.JUMP)
 		input.held_crouch = Input.is_action_pressed(MotionInput.CROUCH)
-		for action: StringName in PRESSES:
+		input.held_attack = Input.is_action_pressed(MotionInput.ATTACK)
+		for action: StringName in PRESSES + MotionInput.SPELLS:
 			if Input.is_action_just_pressed(action):
 				press(action, _screen(steer))
 		if Input.is_action_just_pressed(&"lock"):

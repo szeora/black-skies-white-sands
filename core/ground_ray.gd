@@ -2,7 +2,7 @@ class_name GroundRay
 extends RefCounted
 
 # Finds the ground under a point, for anything that has to stand on it without knowing what it
-# is: the world's terrain, the flat sand a battle stands on when it runs alone, or nothing.
+# is: the world's terrain, a flat sheet of sand, or nothing.
 
 # =================================================================================================
 # ELEMENTS

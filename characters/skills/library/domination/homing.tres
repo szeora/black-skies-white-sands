@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Resource" path="res://magic/modifiers/homing.tres" id="e2"]
+
+[resource]
+script = ExtResource("e1")
+key = &"homing"
+display_name = "Homing"
+blurb = "A spell in flight turns toward its foe."
+kind = 2
+spell_modifier = ExtResource("e2")

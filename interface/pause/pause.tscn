@@ -12,21 +12,9 @@
 [ext_resource type="Script" path="res://interface/hover_focus.gd" id="11_hover"]
 [ext_resource type="Script" path="res://interface/widgets/sky_chart.gd" id="12_chart"]
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="13_line"]
-[ext_resource type="PackedScene" path="res://interface/pause/tabs/web.tscn" id="14_web"]
-
-[sub_resource type="Gradient" id="Fade_left"]
-offsets = PackedFloat32Array(0, 0.55, 1)
-colors = PackedColorArray(0.02, 0.015, 0.035, 0.9, 0.02, 0.015, 0.035, 0.55, 0.02, 0.015, 0.035, 0)
-
-[sub_resource type="GradientTexture2D" id="Shade_left"]
-gradient = SubResource("Fade_left")
-fill_from = Vector2(0, 0.5)
-fill_to = Vector2(1, 0.5)
-
-[sub_resource type="GradientTexture2D" id="Shade_right"]
-gradient = SubResource("Fade_left")
-fill_from = Vector2(1, 0.5)
-fill_to = Vector2(0, 0.5)
+[ext_resource type="PackedScene" path="res://interface/pause/tabs/skills.tscn" id="14_web"]
+[ext_resource type="PackedScene" path="res://interface/pause/tabs/grimoire.tscn" id="15_grimoire"]
+[ext_resource type="PackedScene" path="res://interface/widgets/panel_layout.tscn" id="16_panels"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 layer = 64
@@ -39,6 +27,18 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
+[node name="Veil" type="Panel" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panels" parent="Root" instance=ExtResource("16_panels")]
+unique_name_in_owner = true
+layout_mode = 1
+
 [node name="Overlay" type="Control" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -47,31 +47,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Left" type="TextureRect" parent="Root/Overlay"]
-layout_mode = 1
-anchor_right = 0.4
-anchor_bottom = 1.0
-mouse_filter = 2
-texture = SubResource("Shade_left")
-expand_mode = 1
-
-[node name="Right" type="TextureRect" parent="Root/Overlay"]
-layout_mode = 1
-anchor_left = 0.6
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-texture = SubResource("Shade_right")
-expand_mode = 1
-
 [node name="Chart" type="Control" parent="Root/Overlay"]
 unique_name_in_owner = true
+clip_contents = true
 layout_mode = 1
-anchor_right = 0.4
 anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = 48.0
+offset_right = 688.0
+offset_bottom = -104.0
 mouse_filter = 2
 script = ExtResource("12_chart")
-anchor = Vector2(0.36, 0.53)
+anchor = Vector2(0.4, 0.53)
 orbit_round = 328.0
 moons = false
 meridian = false
@@ -80,9 +67,9 @@ meridian = false
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 96.0
-offset_top = 48.0
-offset_right = 960.0
-offset_bottom = 216.0
+offset_top = 72.0
+offset_right = 640.0
+offset_bottom = 240.0
 mouse_filter = 2
 theme_override_constants/separation = -8
 
@@ -150,9 +137,9 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 0
 offset_left = 96.0
-offset_top = 56.0
-offset_right = 700.0
-offset_bottom = 128.0
+offset_top = 72.0
+offset_right = 640.0
+offset_bottom = 144.0
 theme_type_variation = &"Display"
 
 [node name="DockRule" type="Control" parent="Root/Overlay"]
@@ -160,9 +147,9 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 0
 offset_left = 96.0
-offset_top = 114.0
-offset_right = 600.0
-offset_bottom = 134.0
+offset_top = 130.0
+offset_right = 640.0
+offset_bottom = 150.0
 mouse_filter = 2
 script = ExtResource("13_line")
 
@@ -187,11 +174,12 @@ visible = false
 unique_name_in_owner = true
 layout_mode = 1
 anchor_top = 1.0
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 96.0
-offset_top = -72.0
-offset_right = 760.0
-offset_bottom = -40.0
+offset_left = 48.0
+offset_top = -88.0
+offset_right = -48.0
+offset_bottom = -56.0
 mouse_filter = 2
 theme_override_constants/separation = 10
 
@@ -202,26 +190,6 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-
-[node name="Shade" type="Panel" parent="Root/Page"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-
-[node name="PageChart" type="Control" parent="Root/Page"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("12_chart")
-anchor = Vector2(0.99, 0.98)
-orbit_round = 352.0
-meridian = false
-breaks = false
 
 [node name="Pages" type="Control" parent="Root/Page"]
 unique_name_in_owner = true
@@ -234,27 +202,22 @@ mouse_filter = 2
 [node name="Atlas" parent="Root/Page/Pages" instance=ExtResource("9_atlas")]
 visible = false
 
-[node name="Web" parent="Root/Page/Pages" instance=ExtResource("14_web")]
+[node name="Grimoire" parent="Root/Page/Pages" instance=ExtResource("15_grimoire")]
 visible = false
-offset_left = 96.0
-offset_top = 160.0
-offset_right = -96.0
-offset_bottom = -104.0
+
+[node name="Skills" parent="Root/Page/Pages" instance=ExtResource("14_web")]
+visible = false
 
 [node name="System" parent="Root/Page/Pages" instance=ExtResource("5_system")]
 visible = false
-offset_left = 96.0
-offset_top = 160.0
-offset_right = -96.0
-offset_bottom = -104.0
 
 [node name="Heading" type="Label" parent="Root/Page"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 96.0
-offset_top = 56.0
-offset_right = 900.0
-offset_bottom = 128.0
+offset_top = 72.0
+offset_right = 640.0
+offset_bottom = 144.0
 mouse_filter = 2
 theme_type_variation = &"Display"
 
@@ -262,28 +225,24 @@ theme_type_variation = &"Display"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 96.0
-offset_top = 114.0
-offset_right = 600.0
-offset_bottom = 134.0
+offset_top = 130.0
+offset_right = 640.0
+offset_bottom = 150.0
 mouse_filter = 2
 script = ExtResource("13_line")
 
 [node name="PageHint" type="HBoxContainer" parent="Root/Page"]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 0.5
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -400.0
-offset_top = -64.0
-offset_right = 400.0
-offset_bottom = -32.0
-grow_horizontal = 2
+offset_left = 48.0
+offset_top = -88.0
+offset_right = -48.0
+offset_bottom = -56.0
 mouse_filter = 2
 theme_override_constants/separation = 10
-alignment = 1
 
 [node name="Settings" parent="." instance=ExtResource("6_tune")]
 unique_name_in_owner = true

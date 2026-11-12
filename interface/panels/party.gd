@@ -56,20 +56,18 @@ func _build() -> void:
 	Widgets.clear(rows)
 	for one: Character in _save_data.roster:
 		rows.add_child(_row(one))
+	for one: Character in GameState.cast():
+		if _save_data.member(one.id) == null:
+			rows.add_child(_unmet_row(one))
 	set_facts(facts, [[tr("Marching"), "%d / %d" % [_save_data.party().size(),
 			SaveData.PARTY_SIZE]], [tr("On the Roster"), str(_save_data.roster.size())]])
 	pass
 
-# One roster row: portrait, name over calling, level, life and scars, and the march switch.
+# One roster row: portrait, name over calling, level and Life, and the march switch.
 func _row(one: Character) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 16)
-	var portrait: TextureRect = TextureRect.new()
-	portrait.texture = one.portrait_image()
-	portrait.custom_minimum_size = Vector2.ONE * FACE_SIZE
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	row.add_child(portrait)
+	row.add_child(Face.of(one, FACE_SIZE))
 	var told: VBoxContainer = VBoxContainer.new()
 	told.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	told.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -77,8 +75,8 @@ func _row(one: Character) -> HBoxContainer:
 	var called: Label = Widgets.text_in(one.display_name, &"Strong")
 	called.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	told.add_child(called)
-	var line: Label = Widgets.text_in(tr("%s  level %d   %d / %d life%s") % [one.calling(),
-			one.level, one.pool_left(Vitals.Pool.LIFE), one.vitals().life, _scars(one)], &"Note")
+	var line: Label = Widgets.text_in(tr("%s  level %d   %d / %d life") % [one.calling(),
+			one.level, one.life_left(), one.vitals().life], &"Note")
 	line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	told.add_child(line)
 	row.add_child(told)
@@ -94,12 +92,17 @@ func _row(one: Character) -> HBoxContainer:
 	row.add_child(pip)
 	return row
 
-# A Character's scars as one short line, or empty.
-func _scars(one: Character) -> String:
-	var marks: PackedStringArray = []
-	for scar: Scar in one.scars:
-		marks.append(scar.line())
-	return "   " + "  ".join(marks) if marks.size() > 0 else ""
+# The row of someone the party has not met: their shape alone, no name, and nothing to
+# press or to put the focus on (Roberto, November 2026).
+func _unmet_row(one: Character) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "Unmet%s" % String(one.id).to_pascal_case()
+	row.add_theme_constant_override(&"separation", 16)
+	row.add_child(Face.of(one, FACE_SIZE, false))
+	var told: Label = Widgets.text_in(tr("Not met yet"), &"Note")
+	told.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(told)
+	return row
 
 # Marches or stands down a Character, refusing a full party, and announces the change.
 func _on_toggled(one: Character) -> void:

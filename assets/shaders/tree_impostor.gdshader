@@ -29,7 +29,7 @@ void vertex() {
 			+ up * (0.5 - UV.y) * span * length(MODEL_MATRIX[1].xyz);
 	vec3 local = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz - centre;
 	frame = mod(atan(local.x, local.z) / TAU * views + views, views);
-	if (on_stage(origin, 1.0) || distance(origin.xz, shown_centre) < shown_reach.x - span) {
+	if (distance(origin.xz, shown_centre) < shown_reach.x - span) {
 		VERTEX = middle;
 	}
 	world_spot = VERTEX;

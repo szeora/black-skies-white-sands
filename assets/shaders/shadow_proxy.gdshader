@@ -5,8 +5,8 @@ render_mode unshaded, cull_disabled;
 // drawn only into the moon's shadow maps. A tree's own cut-out leaves drawn into every shadow
 // cascade cost more than all the rest of a forest; this blob is cut instead by a noise laid in the
 // world (`gaps` of it open, in holes about `gap_size` across), so the moonlight still falls
-// through a crown in dapples, and only its two faces are ever drawn. It folds away off a fight's
-// stage and fades in with the tree it stands for (dressing.gdshaderinc).
+// through a crown in dapples, and only its two faces are ever drawn. It fades in
+// with the tree it stands for (dressing.gdshaderinc).
 
 #include "res://assets/shaders/noise.gdshaderinc"
 #include "res://assets/shaders/dressing.gdshaderinc"
@@ -17,9 +17,6 @@ uniform float gap_size = 1.1;
 varying vec3 world_spot;
 
 void vertex() {
-	if (on_stage(MODEL_MATRIX[3].xyz, 1.0)) {
-		VERTEX = vec3(0.0);
-	}
 	world_spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
