@@ -24,7 +24,6 @@ signal spells_changed()
 
 const PARTY_SIZE: int = 3
 const RAISE_COST: int = 32
-const LEVEL_STEP: int = 100
 const RING_TIER_CAP: int = 5
 const SPELL_SLOTS: int = 4
 const SPELLS_MOST: int = 24
@@ -32,7 +31,6 @@ const NO_SPELL: int = -1
 
 # -------------------------------------------------------------------------------------------------
 
-@export var experience: int = 0
 @export var roster: Array[Character] = []
 @export var inventory: Inventory = Inventory.new()
 @export var tower_level: int = 1
@@ -81,41 +79,6 @@ func member(key: StringName) -> Character:
 		if one.id == key:
 			return one
 	return null
-
-# The level the party's experience has bought, capped by Character.LEVEL_CAP.
-func party_level() -> int:
-	return SaveData.level_for(experience)
-
-# Experience earned since the current party level, counting toward the next.
-func toward() -> int:
-	return SaveData.toward_for(experience)
-
-# The level a sum of experience buys, from 0, capped by Character.LEVEL_CAP.
-static func level_for(points: int) -> int:
-	var rank: int = 0
-	var spent: int = 0
-	while rank < Character.LEVEL_CAP:
-		var need: int = SaveData.step_after(rank)
-		if points - spent < need:
-			break
-		spent += need
-		rank += 1
-	return rank
-
-# The experience a sum holds past the level it buys, counting toward the next.
-static func toward_for(points: int) -> int:
-	var spent: int = 0
-	for rank: int in range(0, SaveData.level_for(points)):
-		spent += SaveData.step_after(rank)
-	return points - spent
-
-# The experience it takes to go from one level to the next: a step more for every level.
-static func step_after(level: int) -> int:
-	return LEVEL_STEP * (level + 1)
-
-# How many level-ups this Character still owes against the party level.
-func pending(one: Character) -> int:
-	return maxi(party_level() - one.level, 0)
 
 # The roster members currently marching.
 func party() -> Array[Character]:
@@ -359,10 +322,58 @@ func advance_quest(key: StringName, stage: int) -> bool:
 	quest_advanced.emit(key, stage)
 	return true
 
-# A band beaten out in the world: its experience, Sora and loot come into the run, it is
+# The Sora a foe left as it fell comes into the purse.
+func earn_bounty(sora: int) -> void:
+	if sora <= 0:
+		return
+	inventory.earn(sora)
+	bag_changed.emit()
+	pass
+
+# What the leader's next node of the web costs, in Sora.
+func node_cost() -> int:
+	return TraitWeb.cost_of(leader().level) if leader() != null else 0
+
+# Buys the leader a node of the web with Sora (Roberto, November 2026: levels are bought on
+# the tree, and the tree is the leader's alone): refused when the node may not be taken or
+# the purse is short. Everyone else keeps the leader's level.
+func buy_node(key: StringName) -> bool:
+	var chief: Character = leader()
+	if chief == null or not TraitWeb.may_take(chief, key) or not inventory.pay(node_cost()):
+		return false
+	chief.take_node(key)
+	match_levels()
+	_changed_kit()
+	return true
+
+# The Tonic of Rebirth: the leader gives every node back and has the Sora they cost again;
+# says how much that was.
+func rebirth() -> int:
+	var chief: Character = leader()
+	if chief == null:
+		return 0
+	var back: int = TraitWeb.paid_by(chief.level)
+	chief.reborn()
+	inventory.earn(back)
+	match_levels()
+	_changed_kit()
+	return back
+
+# Sets the leader's level to the nodes they hold and everyone else's to the leader's: a
+# companion has no tree of their own, and grows as the leader does (a placeholder rule).
+func match_levels() -> void:
+	var chief: Character = leader()
+	if chief == null:
+		return
+	chief.level = TraitWeb.spent_by(chief)
+	for one: Character in roster:
+		one.level = chief.level
+		one.life_lost = clampi(one.life_lost, 0, one.vitals().life)
+	pass
+
+# A band beaten out in the world: its own Sora and its foes' loot come into the run, it is
 # recorded as cleared, and everyone gets back half of the Life they had lost.
-func reward(key: StringName, points: int, sora: int, loot: Array[Item]) -> void:
-	experience += points
+func reward(key: StringName, sora: int, loot: Array[Item]) -> void:
 	inventory.earn(sora)
 	for spoil: Item in loot:
 		inventory.stow(spoil)

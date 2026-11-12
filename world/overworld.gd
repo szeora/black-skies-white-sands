@@ -321,6 +321,7 @@ func _adopt(child: Node) -> void:
 			group.queue_free()
 			return
 		group.watch(player, terrain, _walkable)
+		group.foe_fell.connect(_on_foe_fell)
 		group.fallen.connect(_on_pack_fallen)
 		_groups.append(group)
 		return
@@ -449,23 +450,26 @@ func _take(shard: Pickup) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Every foe of a pack fell to the party's blows: the fight is won. The experience, Sora and
-# loot of the pack and of each of its foes come into the run, the pack is recorded as cleared
-# (`SaveData.reward()`), and whoever lay fallen gets up; the HUD says what was won.
+# A foe fell: the Sora it leaves comes into the purse at once, which the counter ticking up
+# is the only word of (Roberto, November 2026).
+func _on_foe_fell(foe: Foe) -> void:
+	save_data.earn_bounty(foe.bounty())
+	pass
+
+# Every foe of a pack fell to the party's blows: the fight is won. The pack's own Sora and
+# what its foes carried come into the run and the pack is recorded as cleared
+# (`SaveData.reward()`), a notice for each thing taken; whoever lay fallen gets up.
 func _on_pack_fallen(group: EnemyGroup) -> void:
 	_groups.erase(group)
-	var points: int = group.encounter.experience
-	var sora: int = group.encounter.currency
 	var loot: Array[Item] = []
 	for beast: Nightmare in group.encounter.foes:
-		points += beast.experience
-		sora += beast.currency
 		for spoil: Item in beast.loot:
 			loot.append(spoil.duplicate() as Item)
-	save_data.reward(group.key, points, sora, loot)
+	save_data.reward(group.key, group.encounter.currency, loot)
+	for spoil: Item in loot:
+		hud.notice_item(spoil.article, spoil.count)
 	group.queue_free()
 	_after_fight()
-	hud.announce(tr("%d Experience, %d Sora") % [points, sora])
 	pass
 
 # Someone of the party fell. A companion lies where they fell until the fight is over. The

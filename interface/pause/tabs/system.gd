@@ -113,7 +113,7 @@ func _name_journey() -> void:
 	var chief: Character = _save_data.leader() if _save_data != null else null
 	place.text = GameState.place_name()
 	dreamer.text = chief.display_name if chief != null else ""
-	standing.text = tr("Level %d    %s") % [_save_data.party_level(),
+	standing.text = tr("Level %d    %s") % [chief.level if chief != null else 0,
 			Widgets.time_played(_save_data.play_time)] if _save_data != null else ""
 	pass
 

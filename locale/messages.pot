@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: interface/pause/tabs/inventory.gd:328
+#: interface/pause/tabs/inventory.gd:331
 msgid "    worn by %s"
 msgstr ""
 
@@ -13,20 +13,28 @@ msgstr ""
 msgid "%d / %d life"
 msgstr ""
 
-#: world/overworld.gd:468
-msgid "%d Experience, %d Sora"
+#: interface/pause/tabs/web.gd:100
+msgid "%d Sora held"
+msgstr ""
+
+#: interface/pause/tabs/web.gd:135
+msgid "%d Sora takes it."
 msgstr ""
 
 #: interface/widgets.gd:179
 msgid "%d h %02d min played"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:173
+#: interface/pause/tabs/inventory.gd:176
 msgid "%d in the bag"
 msgstr ""
 
 #: interface/widgets.gd:178
 msgid "%d min played"
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:108
+msgid "%d of %d march"
 msgstr ""
 
 #: interface/pause/tabs/grimoire.gd:23
@@ -37,10 +45,6 @@ msgstr ""
 msgid "%d saves"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:149
-msgid "%d to take"
-msgstr ""
-
 #: interface/panels/party.gd:80
 msgid "%s  level %d   %d / %d life"
 msgstr ""
@@ -49,19 +53,15 @@ msgstr ""
 msgid "%s Entry"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:579
-msgid "%s drinks the Tonic of Rebirth: every Trait point comes back, to be spent on the web again. Where they start stays as it is."
+#: interface/pause/tabs/inventory.gd:584
+msgid "%s drinks the Tonic of Rebirth: every node of the web is given back, with the %d Sora they cost. Where they start stays as it is."
 msgstr ""
 
 #: world/npc_host.gd:104
 msgid "%s joins you"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:340
-msgid "%s may take level %d: %d more Trait points to spend on the web."
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:22
+#: interface/pause/tabs/sheet.gd:21
 msgid "(empty)"
 msgstr ""
 
@@ -119,10 +119,6 @@ msgstr ""
 
 #: characters/roster/amora.tres:18
 msgid "A Leshy who takes whatever glitters, from pockets and from foes alike."
-msgstr ""
-
-#: interface/pause/tabs/web.gd:165
-msgid "A Trait point takes it."
 msgstr ""
 
 #: magic/library/offensive/regression.tres:25
@@ -309,7 +305,7 @@ msgstr ""
 msgid "An eerie being born of the souls of the damned."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:534
+#: interface/pause/tabs/inventory.gd:539
 msgid "An empty ring slot"
 msgstr ""
 
@@ -349,7 +345,7 @@ msgstr ""
 msgid "Another bolt is made where the spell is and flies at the nearest foe."
 msgstr ""
 
-#: interface/pause/tabs/web.gd:171
+#: interface/pause/tabs/web.gd:140
 msgid "Another form of it is held: %s."
 msgstr ""
 
@@ -409,7 +405,7 @@ msgstr ""
 msgid "Autosave"
 msgstr ""
 
-#: core/settings.gd:80 interface/panels/new_game.gd:135 interface/panels/page_frame.gd:78 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:590 interface/saves/save_browser.gd:337
+#: core/settings.gd:80 interface/panels/new_game.gd:135 interface/panels/page_frame.gd:78 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:595 interface/saves/save_browser.gd:337
 msgid "Back"
 msgstr ""
 
@@ -481,7 +477,7 @@ msgstr ""
 msgid "Camera Sensitivity"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:497 interface/widgets/confirm_box.tscn:75
+#: interface/pause/tabs/inventory.gd:502 interface/widgets/confirm_box.tscn:75
 msgid "Cancel"
 msgstr ""
 
@@ -529,7 +525,7 @@ msgstr ""
 msgid "Choose a slot: an empty one, or a ring to swap it with."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:377
+#: interface/pause/tabs/inventory.gd:382
 msgid "Choose an item on the left"
 msgstr ""
 
@@ -685,11 +681,11 @@ msgstr ""
 msgid "Dreamer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:469
+#: interface/pause/tabs/inventory.gd:474
 msgid "Drink"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:584
+#: interface/pause/tabs/inventory.gd:589
 msgid "Drink the Tonic"
 msgstr ""
 
@@ -865,7 +861,7 @@ msgstr ""
 msgid "Healer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:398
+#: interface/pause/tabs/inventory.gd:403
 msgid "Held"
 msgstr ""
 
@@ -1017,15 +1013,15 @@ msgstr ""
 msgid "It turns into a wave that sweeps through everything in its way."
 msgstr ""
 
-#: interface/pause/pause.gd:520
+#: interface/pause/pause.gd:518
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:519
+#: interface/pause/pause.gd:517
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:518
+#: interface/pause/pause.gd:516
 msgid "It was saved moments ago."
 msgstr ""
 
@@ -1089,11 +1085,11 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:131 interface/saves/save_browser.gd:170
+#: interface/pause/tabs/web.gd:98 interface/saves/save_browser.gd:170
 msgid "Level %d"
 msgstr ""
 
-#: interface/pause/pause.gd:488 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:176 interface/saves/save_browser.gd:246 interface/saves/save_browser.gd:257
+#: interface/pause/pause.gd:486 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:176 interface/saves/save_browser.gd:246 interface/saves/save_browser.gd:257
 msgid "Level %d    %s"
 msgstr ""
 
@@ -1285,16 +1281,16 @@ msgstr ""
 msgid "Next Pocket"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:167
-msgid "No Trait points left to spend."
-msgstr ""
-
 #: interface/widgets/rules_text.gd:28
 msgid "No attributes"
 msgstr ""
 
 #: interface/pause/tabs/journal.gd:13
 msgid "No quests yet."
+msgstr ""
+
+#: interface/pause/tabs/web.gd:136
+msgid "Not enough Sora: %d of %d."
 msgstr ""
 
 #: interface/saves/save_browser.gd:171
@@ -1309,11 +1305,11 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:597
+#: world/overworld.gd:601
 msgid "Nothing happens."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:302
+#: interface/pause/tabs/inventory.gd:305
 msgid "Nothing in this pocket"
 msgstr ""
 
@@ -1325,7 +1321,7 @@ msgstr ""
 msgid "Nothing to be done here now."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:466
+#: interface/pause/tabs/inventory.gd:471
 msgid "Nothing to do with it here"
 msgstr ""
 
@@ -1373,11 +1369,11 @@ msgstr ""
 msgid "Options"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:172
+#: interface/pause/tabs/web.gd:141
 msgid "Out of reach: take a node beside it first."
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:270
+#: interface/pause/tabs/sheet.gd:268
 msgid "Outfit"
 msgstr ""
 
@@ -1407,10 +1403,6 @@ msgstr ""
 
 #: interface/pause/tabs/sheet.tscn:15
 msgid "Party"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:109
-msgid "Party level %d    %d experience toward the next"
 msgstr ""
 
 #: interface/widgets/rules_text.gd:32
@@ -1621,11 +1613,11 @@ msgstr ""
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:458
+#: interface/pause/tabs/inventory.gd:463
 msgid "Put Away"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:505
+#: interface/pause/tabs/inventory.gd:510
 msgid "Put On %s"
 msgstr ""
 
@@ -1645,11 +1637,11 @@ msgstr ""
 msgid "Quick Save"
 msgstr ""
 
-#: interface/pause/pause.gd:548
+#: interface/pause/pause.gd:546
 msgid "Quick loaded."
 msgstr ""
 
-#: interface/pause/pause.gd:532
+#: interface/pause/pause.gd:530
 msgid "Quick saved."
 msgstr ""
 
@@ -1657,27 +1649,27 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:505
+#: interface/pause/pause.gd:503
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:443
+#: interface/pause/pause.gd:441
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:442 interface/pause/pause.gd:505
+#: interface/pause/pause.gd:440 interface/pause/pause.gd:503
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:504
+#: interface/pause/pause.gd:502
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:504
+#: interface/pause/pause.gd:502
 msgid "Quit to the title?"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:303
+#: interface/pause/tabs/sheet.gd:301
 msgid "Race Card"
 msgstr ""
 
@@ -1726,7 +1718,7 @@ msgid "Reserve"
 msgstr ""
 
 #: items/library/rebirth_tonic.tres:8
-msgid "Respec a Character: every Trait point they spent on the web comes back to spend again."
+msgid "Respec the leader: every node taken on the web is given back, with the Sora it cost."
 msgstr ""
 
 #: interface/panels/rest.tscn:8
@@ -1769,11 +1761,11 @@ msgstr ""
 msgid "Rings"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:275
+#: interface/pause/tabs/sheet.gd:273
 msgid "Rings %d of %d"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:277
+#: interface/pause/tabs/sheet.gd:275
 msgid "Rings are changed on the Inventory page."
 msgstr ""
 
@@ -1925,6 +1917,10 @@ msgstr ""
 msgid "Sora Held"
 msgstr ""
 
+#: interface/pause/tabs/web.tscn:39
+msgid "Sora for the Next Node"
+msgstr ""
+
 #: interface/settings/sound.tscn:12 interface/settings/sound.tscn:68
 msgid "Sound"
 msgstr ""
@@ -1941,11 +1937,15 @@ msgstr ""
 msgid "Stag"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:300
+#: interface/pause/tabs/sheet.gd:337
+msgid "Stands at the leader's level."
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:298
 msgid "Starts on the web at %s, the law of %s."
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:302
+#: interface/pause/tabs/sheet.gd:300
 msgid "Starts on the web at the Dream, its centre."
 msgstr ""
 
@@ -1989,11 +1989,7 @@ msgstr ""
 msgid "Take Back"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:347
-msgid "Take Level %d"
-msgstr ""
-
-#: interface/pause/tabs/inventory.gd:500
+#: interface/pause/tabs/inventory.gd:505
 msgid "Take Off %s"
 msgstr ""
 
@@ -2001,11 +1997,11 @@ msgstr ""
 msgid "Taken"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:162
+#: interface/pause/tabs/web.gd:130
 msgid "Taken, but it needs its feature's gift to work."
 msgstr ""
 
-#: interface/pause/tabs/web.gd:163
+#: interface/pause/tabs/web.gd:131
 msgid "Taken."
 msgstr ""
 
@@ -2029,7 +2025,7 @@ msgstr ""
 msgid "That save could not be read."
 msgstr ""
 
-#: characters/web/web_node.gd:37 interface/pause/tabs/web.gd:130 interface/pause/tabs/web.gd:144 interface/widgets/character_profile.gd:207
+#: characters/web/web_node.gd:37 interface/pause/tabs/web.gd:112 interface/pause/tabs/web.gd:97 interface/widgets/character_profile.gd:204
 msgid "The Dream"
 msgstr ""
 
@@ -2089,7 +2085,7 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:529
+#: interface/pause/pause.gd:527
 msgid "The journey cannot be saved here."
 msgstr ""
 
@@ -2105,11 +2101,15 @@ msgstr ""
 msgid "The most frames drawn a second."
 msgstr ""
 
+#: interface/pause/tabs/sheet.gd:339
+msgid "The next node costs %d Sora."
+msgstr ""
+
 #: interface/panels/rest.gd:72
 msgid "The night went unkept."
 msgstr ""
 
-#: world/overworld.gd:483
+#: world/overworld.gd:487
 msgid "The party falls."
 msgstr ""
 
@@ -2133,7 +2133,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:545
+#: interface/pause/pause.gd:543
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -2141,7 +2141,7 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:514
+#: interface/pause/pause.gd:512
 msgid "This journey has not been saved yet."
 msgstr ""
 
@@ -2161,7 +2161,7 @@ msgstr ""
 msgid "Three lesser bolts are made, spread apart."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:396
+#: interface/pause/tabs/inventory.gd:401
 msgid "Tier"
 msgstr ""
 
@@ -2189,15 +2189,11 @@ msgstr ""
 msgid "Tower Level"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:329
+#: interface/pause/tabs/sheet.gd:327
 msgid "Trait"
 msgstr ""
 
-#: interface/pause/tabs/web.tscn:45
-msgid "Trait Points"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:319 interface/widgets/character_profile.gd:166
+#: interface/pause/tabs/sheet.gd:317 interface/widgets/character_profile.gd:163
 msgid "Traits"
 msgstr ""
 
@@ -2241,11 +2237,11 @@ msgstr ""
 msgid "Upscaling"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:473
+#: interface/pause/tabs/inventory.gd:478
 msgid "Use on %s"
 msgstr ""
 
-#: characters/character.gd:28 characters/roster/dreamer.tres:19
+#: characters/character.gd:26 characters/roster/dreamer.tres:19
 msgid "Vanquisher of the Night"
 msgstr ""
 
@@ -2301,7 +2297,7 @@ msgstr ""
 msgid "We could rest a moment, {dreamer}. The night is not going anywhere."
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:357
+#: interface/pause/tabs/sheet.gd:346
 msgid "Web of Principia"
 msgstr ""
 
@@ -2325,7 +2321,7 @@ msgstr ""
 msgid "What was given can be taken back: enemy Actions struck out, boons stripped, Power denied, damage refused."
 msgstr ""
 
-#: interface/pause/tabs/web.gd:155
+#: interface/pause/tabs/web.gd:123
 msgid "Where %s starts."
 msgstr ""
 
@@ -2341,7 +2337,7 @@ msgstr ""
 msgid "Who Marches"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:458
+#: interface/pause/tabs/inventory.gd:463
 msgid "Wield"
 msgstr ""
 
@@ -2357,11 +2353,11 @@ msgstr ""
 msgid "Woods Grass"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:419 interface/pause/tabs/inventory.gd:488
+#: interface/pause/tabs/inventory.gd:424 interface/pause/tabs/inventory.gd:493
 msgid "Worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:400
+#: interface/pause/tabs/inventory.gd:405
 msgid "Worth"
 msgstr ""
 
@@ -2417,7 +2413,7 @@ msgstr ""
 msgid "chooses"
 msgstr ""
 
-#: interface/pause/pause.gd:395
+#: interface/pause/pause.gd:393
 msgid "closes"
 msgstr ""
 
@@ -2425,11 +2421,11 @@ msgstr ""
 msgid "continues"
 msgstr ""
 
-#: interface/pause/pause.gd:325 interface/pause/pause.gd:415 interface/pause/pause.gd:576
+#: interface/pause/pause.gd:325 interface/pause/pause.gd:413 interface/pause/pause.gd:574
 msgid "goes back"
 msgstr ""
 
-#: interface/pause/pause.gd:394
+#: interface/pause/pause.gd:392
 msgid "hides the centre"
 msgstr ""
 
@@ -2457,7 +2453,7 @@ msgstr ""
 msgid "nobody"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:166
+#: interface/widgets/character_profile.gd:163
 msgid "none yet"
 msgstr ""
 
@@ -2473,7 +2469,7 @@ msgstr ""
 msgid "places pins"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:287
+#: interface/pause/tabs/sheet.gd:285
 msgid "returns to the profile"
 msgstr ""
 
@@ -2481,7 +2477,7 @@ msgstr ""
 msgid "sets or lifts a pin"
 msgstr ""
 
-#: interface/pause/pause.gd:393
+#: interface/pause/pause.gd:391
 msgid "shows the centre"
 msgstr ""
 
@@ -2489,7 +2485,7 @@ msgstr ""
 msgid "stops marking"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:102
+#: interface/pause/tabs/web.gd:82
 msgid "takes the node"
 msgstr ""
 
@@ -2497,7 +2493,7 @@ msgstr ""
 msgid "the whole map"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:264
+#: interface/pause/tabs/sheet.gd:262
 msgid "traits, card and story"
 msgstr ""
 
@@ -2516,12 +2512,6 @@ msgstr ""
 #: dialogue/library/banter_rest.tres:9
 msgid "{name}, {calling}, still standing. Mostly."
 msgstr ""
-
-#: interface/pause/tabs/sheet.gd:350
-msgid "%d Trait point to spend"
-msgid_plural "%d Trait points to spend"
-msgstr[0] ""
-msgstr[1] ""
 
 #: interface/pause/tabs/map.gd:127
 msgid "%d pin set"

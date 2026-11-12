@@ -68,7 +68,7 @@ static func unpack(raw: Dictionary) -> Character:
 			return null
 		made = template.copied()
 	made.in_party = bool(raw.get("party", false))
-	made.level = clampi(int(raw.get("level", 0)), 0, Character.LEVEL_CAP)
+	made.level = maxi(int(raw.get("level", 0)), 0)
 	var nodes: Array[StringName] = []
 	for key: Variant in raw.get("taken", []):
 		var named: StringName = StringName(str(key))

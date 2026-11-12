@@ -11,9 +11,8 @@ extends MenuTab
 # (MenuTab.panel_wanted), the profile and its model stepping away: every Trait they have, then
 # their race's card (FlipCard), turning over to what it gives while the focus or the pointer
 # is on it, their story, their outfit and rings,
-# and their levels: a level the party has reached is taken here, two Trait points with it, and
-# the web of principia, where the points are spent, opens from here (`page_wanted`); these then
-# take the keys; back, or the card key again, returns to the profile.
+# and, for the leader, the way into the web of principia, where levels are bought with Sora
+# (`page_wanted`); these then take the keys; back, or the card key again, returns to the profile.
 
 # =================================================================================================
 # ELEMENTS
@@ -106,8 +105,7 @@ func refresh(save_data: SaveData) -> void:
 				pip.custom_minimum_size = CELL_SIZE
 				faces.add_child(pip)
 				_dress_pip(pip, one as Character)
-	note.text = (tr("Party level %d    %d experience toward the next") % [
-			save_data.party_level(), save_data.toward()]).replace("    ", "\n")
+	note.text = tr("%d of %d march") % [save_data.party().size(), SaveData.PARTY_SIZE]
 	_paint()
 	_arrive()
 	pass
@@ -259,7 +257,7 @@ func _by_race(save_data: SaveData) -> Array[Array]:
 func _paint() -> void:
 	if _shown == null:
 		return
-	profile.show_character(_shown, _save_data.pending(_shown))
+	profile.show_character(_shown)
 	Widgets.prompt_row(profile.foot, [PackedStringArray(["feature",
 			tr("traits, card and story")])])
 	story.text = tr(_shown.story)
@@ -330,27 +328,18 @@ func _build_abilities() -> void:
 		abilities.add_child(text)
 	pass
 
-# Builds the levels section: the level the party has reached waiting to be taken, with the two
-# Trait points it brings, the points there are to spend, and the way into the web of principia.
+# Builds the levels section, which is the leader's alone: what their next node of the web
+# costs in Sora, and the way into the web, where levels are bought (Roberto, November 2026).
+# A companion has no tree, and stands at the leader's level.
 func _build_levels() -> void:
 	Widgets.clear(levels)
-	var owed: int = _save_data.pending(_shown)
-	if owed > 0 and _shown.level < Character.LEVEL_CAP:
-		var gain: Label = Label.new()
-		gain.text = tr("%s may take level %d: %d more Trait points to spend on the web.") % [
-				_shown.display_name, _shown.level + 1, Character.POINTS_A_LEVEL]
-		gain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		levels.add_child(gain)
-		var take: Button = Button.new()
-		take.custom_minimum_size = PICK_SIZE
-		take.focus_mode = Control.FOCUS_ALL
-		take.text = tr("Take Level %d") % (_shown.level + 1)
-		take.pressed.connect(_on_taken)
-		levels.add_child(take)
-	var points: Label = Widgets.text_in(tr_n("%d Trait point to spend", "%d Trait points to spend",
-			_shown.trait_points()) % _shown.trait_points(), &"Detail")
-	points.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	levels.add_child(points)
+	if _shown != _save_data.leader():
+		levels.add_child(_aside(tr("Stands at the leader's level.")))
+		return
+	var cost: Label = Widgets.text_in(tr("The next node costs %d Sora.")
+			% _save_data.node_cost(), &"Detail")
+	cost.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	levels.add_child(cost)
 	var web: Button = Button.new()
 	web.custom_minimum_size = PICK_SIZE
 	web.focus_mode = Control.FOCUS_ALL
@@ -358,13 +347,6 @@ func _build_levels() -> void:
 	web.pressed.connect(func() -> void: page_wanted.emit(WEB_PAGE))
 	AudioManager.give_sound(web, &"open")
 	levels.add_child(web)
-	pass
-
-# Takes the level the party has reached and repaints.
-func _on_taken() -> void:
-	AudioManager.play_press(&"raise")
-	_shown.level_up()
-	_paint()
 	pass
 
 # One row of what a Character carries: its name and what it is.

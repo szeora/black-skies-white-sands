@@ -27,12 +27,13 @@ var _last_autosave: int = -1
 # METHODS
 # =================================================================================================
 
-# Takes a run as the live one, its party no larger than a party is and its equipment the
-# leader's alone.
+# Takes a run as the live one, its party no larger than a party is, its equipment the
+# leader's alone and everyone at the leader's level.
 func start_run(run: SaveData) -> void:
 	save_data = run
 	save_data.trim_party()
 	save_data.strip_companions()
+	save_data.match_levels()
 	pass
 
 # A fresh run from the starting template, with the roster copied so edits stay local; the first

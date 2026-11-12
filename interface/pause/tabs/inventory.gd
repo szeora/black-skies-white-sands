@@ -99,9 +99,12 @@ func turn_bearer(step: int) -> void:
 
 # Everyone the reel turns through, in order: the party as it marches, then everyone at the tower
 # in rows of one race each (GameState.by_race()), then anyone neither placed. For something
-# worn or wielded it is the leader alone: nobody else has equipment (Roberto, November 2026).
+# worn or wielded, or the tonic that gives the web's nodes back, it is the leader alone:
+# nobody else has equipment or a tree (Roberto, November 2026).
 func bearers() -> Array[Character]:
-	if _chosen != null and _chosen.slot() != Article.Slot.NONE:
+	var brew: Consumable = _chosen.article as Consumable if _chosen != null else null
+	if _chosen != null and (_chosen.slot() != Article.Slot.NONE
+			or (brew != null and brew.rebirth)):
 		return [_save_data.leader()]
 	var found: Array[Character] = _save_data.party()
 	var others: Array[Character] = []
@@ -345,14 +348,16 @@ func _row_of(item: Item) -> Button:
 			return child as Button
 	return null
 
-# Repaints the panel: the chosen item, the reel of whoever is shown, and what can be done with the
-# item for them; steps back out once the item is gone.
+# Repaints the panel: the chosen item, the reel of whoever is shown (someone the item can be
+# for), and what can be done with the item for them; steps back out once the item is gone.
 func _paint_panel() -> void:
 	if _chosen != null and not _held(_chosen):
 		_chosen = null
 		if _entered:
 			panel_wanted.emit(false)
 			return
+	if not bearers().has(_shown):
+		_shown = bearers()[0]
 	_paint_item()
 	_build_reel()
 	_build_deeds()
@@ -576,14 +581,14 @@ func _place(slot: int) -> void:
 # What a Tonic of Rebirth offers (SOURCE.md, Progression): every Trait point back, to spend again
 # on the web; drink it, or go back.
 func _build_rebirth() -> void:
-	var head: Label = Widgets.text_in(tr("%s drinks the Tonic of Rebirth: every Trait point comes "
-			+ "back, to be spent on the web again. Where they start stays as it is.")
-			% _shown.display_name, &"Detail")
+	var head: Label = Widgets.text_in(tr("%s drinks the Tonic of Rebirth: every node of the "
+			+ "web is given back, with the %d Sora they cost. Where they start stays as it is.")
+			% [_shown.display_name, TraitWeb.paid_by(_shown.level)], &"Detail")
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	deeds.add_child(head)
 	deeds.add_child(_deed(tr("Drink the Tonic"), func() -> void:
 			AudioManager.play_press(&"use")
-			_shown.reborn()
+			_save_data.rebirth()
 			_save_data.inventory.remove(_reborn)
 			_reborn = null
 			refresh(_save_data)))

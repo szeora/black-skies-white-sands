@@ -526,13 +526,13 @@ func _check_wetness(world: Overworld, marks: SandMarks) -> void:
 	marks.pending().clear()
 	pass
 
-# The game's own way since November 2026, the fight of turns switched off. A pack that reaches
-# the party starts nothing: it stands off and its foes leave the wedge to close on the party
-# and strike, a few at a time, each blow shown winding up; a blow takes the leader's Life and
-# sets them reeling; the leader locks on a foe; the companions fight of themselves; the Base
-# Attack fells the foes one by one; and the pack's fall is a fight won: its experience and Sora
-# are the run's, it is recorded as cleared, and the HUD says so. The deep sea's guard only
-# carries a swimmer back to the shallows.
+# The game's own way since November 2026, the fight of turns switched off. A pack that reaches the
+# party starts nothing: it stands off and its foes leave the wedge to close on the party and
+# strike, a few at a time, each blow shown winding up; a blow takes the leader's Life and sets them
+# reeling; the leader locks on a foe; the companions fight of themselves; the Base Attack fells the
+# foes one by one, each leaving its Sora as it falls; and the pack's fall is a fight won: its own
+# Sora is the run's too, and it is recorded as cleared. The deep sea's guard only carries a swimmer
+# back to the shallows.
 func _check_blows(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	var run: SaveData = GameState.save_data
@@ -655,10 +655,13 @@ func _check_blows(world: Overworld) -> void:
 	var whole: int = first.life
 	var many: int = pack.foes.size()
 	var called: String = pack.name
-	var earned: int = pack.encounter.experience
+	var earned: int = pack.encounter.currency
 	for beast: Nightmare in pack.encounter.foes:
-		earned += beast.experience
-	var had: int = run.experience
+		earned += beast.currency
+	var had: int = run.inventory.currency
+	var purse: Array[int] = []
+	pack.foe_fell.connect(func(_lost: Foe) -> void: purse.append(run.inventory.currency))
+	world.hud.announce("")
 	first.fell.connect(func(_lost: Foe) -> void:
 			_left_lying_in = figure.get_parent())
 	var pushed: float = await _strike(world, pack, 1)
@@ -678,9 +681,15 @@ func _check_blows(world: Overworld) -> void:
 			% _lock_changes + "changes")
 	_expect(not is_instance_valid(pack) and not world.actors.has_node(called)
 			and not is_instance_valid(figure) and run.encounters_cleared.has(key)
-			and run.experience == had + earned,
-			"a fallen pack is a fight won: gone, recorded as cleared, and its %d experience "
-			% earned + "the run's")
+			and run.inventory.currency == had + earned,
+			"a fallen pack is a fight won: gone, recorded as cleared, and its %d Sora the "
+			% earned + "run's")
+	var ticking: bool = purse.size() == many
+	for index: int in range(purse.size()):
+		ticking = ticking and purse[index] > (purse[index - 1] if index > 0 else had)
+	_expect(ticking and world.hud._news._words.text.is_empty(),
+			"each foe leaves its Sora as it falls, the counter ticking up, and no headline "
+			+ "says so: %s from %d" % [purse, had])
 	hero._safe_left = 0.0
 	var deep: Vector3 = _waterline(world, Vector3(1.0, 0.0, 0.0)) + Vector3(24.0, 0.0, 0.0)
 	while world.sea.depth_at(deep.x, deep.z) < Walker.SWIM_FROM + 1.0:

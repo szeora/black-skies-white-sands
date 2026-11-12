@@ -10,5 +10,4 @@
 script = ExtResource("1")
 display_name = "Warband"
 foes = Array[ExtResource("5")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
-experience = 80
 currency = 16

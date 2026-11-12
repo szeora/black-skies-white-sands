@@ -19,8 +19,6 @@ extends Resource
 
 enum Gender { FEMALE, MALE }
 
-const LEVEL_CAP: int = 20
-const POINTS_A_LEVEL: int = 2
 const RING_SLOTS: int = 5
 const BASE_SCORE: int = 1
 const SPREAD: int = 8
@@ -296,28 +294,20 @@ func ring_room() -> int:
 
 # -------------------------------------------------------------------------------------------------
 
-# Takes a level (SOURCE.md, Progression): two more Trait points to spend on the web.
-func level_up() -> void:
-	if level >= LEVEL_CAP:
-		return
-	level += 1
-	pass
-
-# How many Trait points this Character has to spend: two for every level, less the nodes taken.
-func trait_points() -> int:
-	return level * POINTS_A_LEVEL - TraitWeb.spent_by(self)
-
-# Takes a node of the web, when it may be taken (TraitWeb.may_take()); says whether it was.
+# Takes a node of the web, when it may be taken (TraitWeb.may_take()), and with it a level;
+# says whether it was. What it costs is paid by the run (`SaveData.buy_node()`).
 func take_node(key: StringName) -> bool:
 	if not TraitWeb.may_take(self, key):
 		return false
 	taken.append(key)
+	level = TraitWeb.spent_by(self)
 	return true
 
-# The Tonic of Rebirth: every Trait point back, to spend again; the start, which is their
-# race's, stays. The Life they have left is kept within its new whole.
+# The Tonic of Rebirth: every node of the web given back, and every level with them; the
+# start, which is their race's, stays. The Life they have left is kept within its new whole.
 func reborn() -> void:
 	taken.clear()
+	level = 0
 	life_lost = clampi(life_lost, 0, maxi(vitals().life - 1, 0))
 	pass
 

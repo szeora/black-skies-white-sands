@@ -1,15 +1,14 @@
 class_name WebTab
 extends MenuTab
 
-# The web of principia's page (SOURCE.md, Progression): a whole page of the pause menu, pausing
-# the game, where a Character's Trait points are spent. On the left, whose web it is (their name,
-# with the keys that turn to the next Character on the roster, their race and where they start,
-# their level), the points they have to spend as the page's figure, and the node in focus written
-# out as a card would (RulesText): what kind of node it is and whose wedge, its name, what it
-# gives, and whether it can be taken now and why not. On the right the web itself (WebChart),
-# which takes the keys: the arrows walk it and accept takes the node in focus, as a click does.
-# It opens on its own from the overlay's list, on the Dreamer, or from the Party page on whoever
-# that page shows (`show_member()`).
+# The web of principia's page: a whole page of the pause menu, pausing the game, where the
+# leader buys nodes with Sora, each one a level (Roberto, November 2026: the tree is the
+# leader's alone). On the left, whose web it is (their name, their race and where they start,
+# their level), what the next node costs as the page's figure over the Sora held, and the node
+# in focus written out as a card would (RulesText): what kind of node it is and whose wedge,
+# its name, what it gives, and whether it can be taken now and why not. On the right the web
+# itself (WebChart), which takes the keys: the arrows walk it and accept takes the node in
+# focus, as a click does.
 
 # =================================================================================================
 # ELEMENTS
@@ -30,10 +29,10 @@ const KINDS: Dictionary[WebNode.Kind, String] = {
 
 @onready var chart: WebChart = %Chart
 @onready var called: Label = %Called
-@onready var turns: HBoxContainer = %Turns
 @onready var tagline: Label = %Tagline
 @onready var standing: Label = %Standing
 @onready var points: Label = %Points
+@onready var purse: Label = %Purse
 @onready var kind: Label = %Kind
 @onready var named: Label = %Named
 @onready var gives: RichTextLabel = %Gives
@@ -47,46 +46,27 @@ var _shown: Character = null
 # METHODS
 # =================================================================================================
 
-# Shows one Character's web, as the Party page asks.
-func show_member(one: Character) -> void:
-	_shown = one
-	if is_inside_tree() and _save_data != null:
-		_paint()
-	pass
-
-# Whose web is shown.
+# Whose web is shown: the leader's.
 func shown() -> Character:
 	return _shown
 
 # Takes the node in focus, when it may be taken, and says whether it was.
 func take_focused() -> bool:
-	if _shown == null or not _shown.take_node(chart.focus_key):
+	if _shown == null or not _save_data.buy_node(chart.focus_key):
 		AudioManager.play_press(&"refuse")
 		return false
 	AudioManager.play_press(&"raise")
-	_save_data.party_changed.emit()
 	_paint()
 	return true
-
-# Turns to the next Character on the roster, or the one before (-1).
-func turn(step: int) -> void:
-	if _save_data == null or _save_data.roster.is_empty():
-		return
-	var roll: Array[Character] = _save_data.roster
-	_shown = roll[posmod(roll.find(_shown) + step, roll.size())]
-	AudioManager.play_press(AudioManager.PAGE_SOUND)
-	_paint()
-	pass
 
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Repaints the page from the run, on whoever it was asked to show, or the Dreamer.
+# Repaints the page from the run, on its leader.
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
-	if _shown == null or not save_data.roster.has(_shown):
-		_shown = save_data.leader()
+	_shown = save_data.leader()
 	_paint()
 	pass
 
@@ -102,34 +82,22 @@ func _ready() -> void:
 	Widgets.prompt_row(keys, [PackedStringArray(["ui_accept", tr("takes the node")])])
 	pass
 
-# The shoulder keys turn to another Character, wherever the focus stands on the page.
-func _unhandled_input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
-		return
-	for step: int in [-1, 1]:
-		if event.is_action_pressed(&"focus_left" if step < 0 else &"focus_right"):
-			get_viewport().set_input_as_handled()
-			turn(step)
-	pass
-
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# Paints whose web it is, what they have to spend, the web, and the node in focus.
+# Paints whose web it is, what the next node costs and the Sora held, the web, and the node
+# in focus.
 func _paint() -> void:
 	if _shown == null:
 		return
 	called.text = _shown.display_name
-	Widgets.clear(turns)
-	if _save_data.roster.size() > 1:
-		turns.add_child(Widgets.action_cap(&"focus_left"))
-		turns.add_child(Widgets.action_cap(&"focus_right"))
 	var home: Principium = _shown.principium()
 	tagline.text = "%s · %s" % [_shown.calling(), tr(home.display_name) if home != null
 			else tr("The Dream")]
 	standing.text = tr("Level %d") % _shown.level
-	points.text = str(_shown.trait_points())
+	points.text = str(_save_data.node_cost())
+	purse.text = tr("%d Sora held") % _save_data.inventory.currency
 	chart.show_character(_shown)
 	_describe()
 	pass
@@ -162,9 +130,10 @@ func _standing_of(one: WebNode) -> String:
 			return tr("Taken, but it needs its feature's gift to work.")
 		return tr("Taken.")
 	if TraitWeb.may_take(_shown, one.key):
-		return tr("A Trait point takes it.")
-	if _shown.trait_points() < 1:
-		return tr("No Trait points left to spend.")
+		var cost: int = _save_data.node_cost()
+		var held_sora: int = _save_data.inventory.currency
+		return tr("%d Sora takes it.") % cost if held_sora >= cost \
+				else tr("Not enough Sora: %d of %d.") % [held_sora, cost]
 	if one.trait_given != null and not one.trait_given.form_of.is_empty():
 		for mine: WebTrait in TraitWeb.traits_of(_shown):
 			if mine.form_of == one.trait_given.form_of:

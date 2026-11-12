@@ -167,7 +167,7 @@ func _journey_row(journey: String, listed: Array[SaveEntry]) -> Button:
 	if newest == null:
 		var run: SaveData = GameState.save_data
 		lines.append(run.leader().display_name if run.leader() != null else tr("nobody"))
-		lines.append(tr("Level %d") % run.party_level())
+		lines.append(tr("Level %d") % run.leader().level)
 		lines.append(tr("Not saved yet"))
 	else:
 		lines.append(newest.leader)
@@ -244,7 +244,7 @@ func _name_journey(newest: SaveEntry, live: bool) -> void:
 	leader_line.fit(newest.leader if newest != null else run.leader().display_name,
 			masthead.size.x)
 	standing.text = tr("Level %d    %s") % [newest.level if newest != null
-			else run.party_level(), Widgets.time_played(newest.play_time if newest != null
+			else run.leader().level, Widgets.time_played(newest.play_time if newest != null
 			else run.play_time)]
 	pass
 

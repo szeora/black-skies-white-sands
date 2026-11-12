@@ -440,8 +440,7 @@ static func _panels(made: Theme, kit: Kit) -> void:
 		made.set_constant(&"margin_bottom", kind, SECTION_UNDER)
 	pass
 
-# The bars: Life red on the ground's own well. The party's experience is no pool, and is
-# drawn as a line (ProgressLine).
+# The bars: Life red on the ground's own well.
 static func _gauges(made: Theme, kit: Kit) -> void:
 	made.set_stylebox(&"background", &"ProgressBar", _box(kit.well, 0.0, 0.0))
 	made.set_stylebox(&"fill", &"ProgressBar", _box(Palette.LIFE, 0.0, 0.0))

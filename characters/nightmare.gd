@@ -23,6 +23,5 @@ extends Resource
 
 # -------------------------------------------------------------------------------------------------
 
-@export var experience: int = 20
 @export var currency: int = 0
 @export var loot: Array[Item] = []

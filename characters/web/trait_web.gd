@@ -20,7 +20,8 @@ extends Resource
 #
 # The rules (SOURCE.md): a node is taken only when it touches one already taken or the
 # character's start; a Trait that needs a feature does nothing until that feature's gift is
-# taken; forms of one feature exclude each other; every node but the start costs a point.
+# taken; forms of one feature exclude each other; every node but the start costs Sora, more
+# for each one taken (`cost_of()`), and the nodes taken are the level.
 
 # =================================================================================================
 # ELEMENTS
@@ -32,6 +33,8 @@ const WEDGE_DEGREES: float = 36.0
 const DREAM_RADIUS: float = 0.07
 const BRIDGE_RADIUS: float = 0.5
 const LIFE_SHARE: float = 0.1
+const COST_BASE: int = 8
+const COST_STEP: int = 4
 const LEAD: int = 0
 const SECOND: int = 1
 const LEAD_POOL: int = 2
@@ -127,7 +130,19 @@ static func held_by(character: Character) -> Array[WebNode]:
 			found.append(one)
 	return found
 
-# How many points a Character has spent on the web: one for every node taken.
+# What the next node costs someone at a level, in Sora: more for every node already taken
+# (Roberto, November 2026: levels are bought with Sora on the tree). Placeholder numbers.
+static func cost_of(level: int) -> int:
+	return COST_BASE + COST_STEP * maxi(level, 0)
+
+# The Sora every node up to a level cost, which the Tonic of Rebirth gives back.
+static func paid_by(level: int) -> int:
+	var sum: int = 0
+	for rank: int in range(maxi(level, 0)):
+		sum += TraitWeb.cost_of(rank)
+	return sum
+
+# How many nodes a Character has taken on the web, which is their level.
 static func spent_by(character: Character) -> int:
 	var count: int = 0
 	for key: StringName in character.taken:
@@ -144,10 +159,11 @@ static func features_of(character: Character) -> Array[StringName]:
 	return found
 
 # Whether a Character may take a node now: one the web has, not held, touching a node they hold,
-# with a point to spend on it, and not a form of a feature they hold another form of.
+# and not a form of a feature they hold another form of. What it costs is the run's to pay
+# (`SaveData.buy_node()`).
 static func may_take(character: Character, key: StringName) -> bool:
 	var one: WebNode = node(key)
-	if one == null or one.kind == WebNode.Kind.START or character.trait_points() < 1:
+	if one == null or one.kind == WebNode.Kind.START:
 		return false
 	var held: Array[WebNode] = held_by(character)
 	if held.has(one):

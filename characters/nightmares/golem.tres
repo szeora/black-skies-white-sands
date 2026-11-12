@@ -14,5 +14,4 @@ stature = 1.4
 life = 96
 poise = 4
 temper = ExtResource("temper")
-experience = 50
 currency = 10

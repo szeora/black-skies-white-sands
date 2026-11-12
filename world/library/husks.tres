@@ -8,5 +8,4 @@
 script = ExtResource("1")
 display_name = "Husk Pack"
 foes = Array[ExtResource("3")]([ExtResource("2"), ExtResource("2")])
-experience = 40
 currency = 8

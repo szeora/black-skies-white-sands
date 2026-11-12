@@ -1,8 +1,8 @@
 class_name Encounter
 extends Resource
 
-# One fight: the Nightmares in it and any villains (full Characters on the enemy's side), and
-# what beating it is worth.
+# One band: the Nightmares in it and any villains (full Characters on the enemy's side), and
+# the Sora beating the whole of it is worth over what each of its foes leaves.
 
 # =================================================================================================
 # ELEMENTS
@@ -14,7 +14,6 @@ extends Resource
 
 # -------------------------------------------------------------------------------------------------
 
-@export var experience: int = 40
 @export var currency: int = 8
 
 # =================================================================================================

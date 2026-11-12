@@ -741,13 +741,17 @@ func _check_stores(run: SaveData) -> void:
 			"E on a button the panel rebuilds keeps the focus in the page: %s" % kept)
 	_expect(trev.life_lost == 4 and run.inventory.holds(POTION) == held - 1,
 			"a potion mends Sharona: %d Life still lost" % trev.life_lost)
-	var veyrath: Character = run.member(&"velyar")
-	veyrath.level_up()
-	veyrath.take_node(&"creation/inner_1")
+	var chief: Character = run.leader()
+	run.inventory.earn(TraitWeb.cost_of(0))
+	var before: int = run.inventory.currency
+	var bought: bool = run.buy_node(&"dream/strength")
+	stores.show_bearer(trev)
 	stores.choose(_row_named(stores, "Tonic of Rebirth").get_meta(&"item") as Item, null)
 	await _frames(1)
-	stores.show_bearer(veyrath)
-	await _frames(1)
+	_expect(bought and chief.level == 1 and run.inventory.currency == before
+			- TraitWeb.cost_of(0) and stores.bearers() == [chief] and stores.shown() == chief,
+			"the Tonic of Rebirth is the leader's alone, who has the web: the reel turns to "
+			+ "them")
 	_deed_named(stores, "Drink").pressed.emit()
 	await _frames(1)
 	var choices: PackedStringArray = []
@@ -757,10 +761,10 @@ func _check_stores(run: SaveData) -> void:
 			"drinking the Tonic asks to be sure: %s" % choices)
 	_deed_named(stores, "Drink the Tonic").pressed.emit()
 	await _frames(1)
-	_expect(veyrath.taken.is_empty() and veyrath.trait_points() == 2 and veyrath.level == 1
+	_expect(chief.taken.is_empty() and chief.level == 0 and run.inventory.currency == before
 			and run.inventory.holds(TONIC) == 0 and not stores.panel_shown(),
-			"and Velyar has every Trait point back at his level, the tonic spent and its panel "
-			+ "closed")
+			"and the leader gives every node back and has the Sora it cost again, the tonic "
+			+ "spent and its panel closed")
 	stores.filter = InventoryTab.Filter.ALL
 	PauseMenu.back()
 	await _frames(1)
@@ -1141,7 +1145,7 @@ func _check_saves(system: SystemTab) -> void:
 	_expect(browser.masthead.visible and browser.place.text == listed[0].place
 			and browser.leader_line.words == run.leader().display_name
 			and browser.leader_line.style == &"Signature"
-			and browser.standing.text == "Level %d    %s" % [run.party_level(),
+			and browser.standing.text == "Level %d    %s" % [run.leader().level,
 			Widgets.time_played(listed[0].play_time)]
 			and not PauseMenu.veil.visible,
 			"the journey is named over its saves the way the overlay names it, where it stands, "

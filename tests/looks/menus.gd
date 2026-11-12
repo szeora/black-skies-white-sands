@@ -41,7 +41,6 @@ const WEB_WALKS: Dictionary[StringName, Array] = {
 	&"velyar": [&"creation/inner_1", &"creation/inner_2", &"creation/n_centre",
 			&"creation/column_1", &"creation/column_2", &"creation/gift"],
 }
-const EXPERIENCE: int = 1000
 const ARTICLES: Array[String] = ["ring_of_might", "life_potion", "rebirth_tonic", "moon_shard"]
 const WORN: Array[String] = ["blaze", "spark", "crow", "night"]
 const SETTLE: int = 45
@@ -88,12 +87,10 @@ func _shoot_pages() -> void:
 	GameState.start_run(GameState.new_run())
 	var run: SaveData = GameState.save_data
 	_journey = run.journey
-	run.experience = EXPERIENCE
 	for id: StringName in WEB_WALKS:
 		var walker: Character = run.member(id)
 		if walker == null:
 			continue
-		walker.level = mini(run.party_level(), 4)
 		for key: StringName in WEB_WALKS[id]:
 			walker.take_node(key)
 	for article: String in ARTICLES:
@@ -164,8 +161,7 @@ func _shoot_pages() -> void:
 		await _shot("web")
 		var web: WebTab = PauseMenu.current() as WebTab
 		if web != null and _wanted.has("growing"):
-			web.show_member(run.member(&"velyar"))
-			web.chart.focus_on(&"creation/gift")
+			web.chart.focus_on(&"creation/inner_2")
 			await _shot("growing")
 	PauseMenu.open_page(&"system")
 	await _shot("system")

@@ -22,6 +22,7 @@ extends Node3D
 # =================================================================================================
 
 signal fallen(group: EnemyGroup)
+signal foe_fell(foe: Foe)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -410,6 +411,7 @@ func _on_foe_fell(lost: Foe) -> void:
 	var index: int = foes.find(lost)
 	if index < 0:
 		return
+	foe_fell.emit(lost)
 	foes.remove_at(index)
 	figures.remove_at(index)
 	if index < _guises.size():

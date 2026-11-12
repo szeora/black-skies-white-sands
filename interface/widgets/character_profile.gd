@@ -49,7 +49,6 @@ const SHARE: String = "%+d%%"
 @onready var chart: SkyChart = %Chart
 @onready var level: HBoxContainer = %Standing
 @onready var grade: Label = %Grade
-@onready var owed: Label = %Owed
 @onready var divide: Hairline = %Divide
 @onready var scores: HBoxContainer = %Scores
 @onready var record: GridContainer = %Record
@@ -72,11 +71,11 @@ var _shown: Character = null
 # Shows a Character: their model in their lingering pose, their name and cognomen, their tags,
 # their facts (with how many levels wait to be taken, when the page counts them) and the
 # constellation that is theirs.
-func show_character(one: Character, waiting: int = 0) -> void:
+func show_character(one: Character) -> void:
 	_shown = one
 	if one == null:
 		return
-	_write_facts(waiting)
+	_write_facts()
 	_fit_name()
 	_build_tags()
 	figure.seat(one)
@@ -138,16 +137,14 @@ func _show_sign() -> void:
 			_shown.sign_leads_left())
 	pass
 
-# Writes the shown Character's base facts: their level as the page's one large figure, with how
-# many levels wait to be taken; every attribute over what it feeds (Strength their Life and
+# Writes the shown Character's base facts: their level as the page's one large figure; every
+# attribute over what it feeds (Strength their Life and
 # Dexterity their charges of Energy, each at its whole; Intellect how much sooner their spells
 # come back and Psyche how much more they do, as shares: SpellCompiler); and their traits.
-func _write_facts(waiting: int) -> void:
+func _write_facts() -> void:
 	var whole: Vitals = _shown.vitals()
 	var score: Attributes = _shown.attributes()
 	grade.text = str(_shown.level)
-	owed.text = tr("%d to take") % waiting
-	owed.visible = waiting > 0
 	var held: Dictionary[Attributes.Kind, String] = {
 		Attributes.Kind.STRENGTH: str(whole.life), Attributes.Kind.DEXTERITY: str(whole.energy),
 		Attributes.Kind.INTELLECT: SHARE % -roundi(SpellCompiler.haste(score.intellect) * 100.0),

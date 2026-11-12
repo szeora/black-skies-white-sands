@@ -336,14 +336,12 @@ func _span_dock_rule() -> void:
 		dock_rule.size.x = _current.column_wide()
 	pass
 
-# A page asking for another to open in its place: the web of principia, from the Party page, on
-# whoever that page shows; back then returns to it.
+# A page asking for another to open in its place: the web of principia, from the Party page;
+# back then returns to it.
 func _on_page_wanted(key: StringName, from: MenuTab) -> void:
 	var wanted: MenuTab = _find(key)
 	if wanted == null:
 		return
-	if wanted is WebTab and from is SheetTab:
-		(wanted as WebTab).show_member((from as SheetTab).shown())
 	_return_dock = from if from.docked else null
 	if layer_shown == Layer.PANEL and _current != null:
 		_current.close_panel()
@@ -485,7 +483,7 @@ func _name_journey() -> void:
 	place.text = GameState.place_name()
 	place.visible = not place.text.is_empty()
 	dreamer.text = tr(run.leader().display_name)
-	standing.text = tr("Level %d    %s") % [run.party_level(),
+	standing.text = tr("Level %d    %s") % [run.leader().level,
 			Widgets.time_played(run.play_time)]
 	pass
 

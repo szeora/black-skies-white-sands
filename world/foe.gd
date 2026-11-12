@@ -46,6 +46,7 @@ const DRAWN_NEAR: float = 0.75
 @onready var hurt_box: HurtBox = %Hurt
 
 var band: EnemyGroup = null
+var kind: Resource = null
 var life: int = 0
 var whole: int = 0
 var poise: int = 0
@@ -65,6 +66,7 @@ var _drawn: Vector3 = Vector3.ZERO
 # its Life whole, its poise and the temper of its kind.
 func setup(what: Resource, of_band: EnemyGroup) -> void:
 	band = of_band
+	kind = what
 	var beast: Nightmare = what as Nightmare
 	if beast != null:
 		body.dress_nightmare(beast)
@@ -81,6 +83,11 @@ func setup(what: Resource, of_band: EnemyGroup) -> void:
 	body.add_to_group(Avatar.INTERESTS)
 	add_to_group(GROUP)
 	pass
+
+# The Sora this foe leaves as it falls: its Nightmare's, and none for a villain.
+func bounty() -> int:
+	var beast: Nightmare = kind as Nightmare
+	return beast.currency if beast != null else 0
 
 # The figure this foe is drawn as.
 func figure() -> Avatar:

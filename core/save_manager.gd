@@ -264,11 +264,12 @@ func _leader_name(raw: Dictionary) -> String:
 	var template: Character = Character.template(StringName(str(first.get("id", ""))))
 	return template.display_name if template != null else tr("nobody")
 
-# The party level a stored run's experience buys.
+# The level a stored run's leader stands at.
 func _level_of(raw: Dictionary) -> int:
-	var probe: SaveData = SaveData.new()
-	probe.experience = int(raw.get("experience", 0))
-	return probe.party_level()
+	var roll: Array = raw.get("roster", []) as Array
+	if roll == null or roll.is_empty() or roll[0] is not Dictionary:
+		return 0
+	return maxi(int((roll[0] as Dictionary).get("level", 0)), 0)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -280,7 +281,6 @@ func _pack(save_data: SaveData) -> Dictionary:
 	return {
 		"version": VERSION,
 		"play_time": snappedf(save_data.play_time, 0.01),
-		"experience": save_data.experience,
 		"sora": save_data.inventory.currency,
 		"tower": save_data.tower_level,
 		"found": Array(save_data.relics_found),
@@ -340,9 +340,9 @@ func _pack_items(roll: Array[Item]) -> Array:
 # save of 12 has none, and nobody but the leader keeps their rings: GameState); 14 adds the
 # Grimoire's spells and the four slots they are cast from (a save of 13 has none); 15 is the action
 # game's (Roberto, November 2026): the Sora a fall left behind and where, and nothing of the fight
-# of turns, the difficulty, scars or a journey ended for good. What 15 adds reads as its default
-# where a save lacks it, and what it dropped is not read, so a save of 14 is carried by its number
-# alone.
+# of turns, the difficulty, scars, experience or a journey ended for good. What 15 adds reads as
+# its default where a save lacks it, and what it dropped is not read, so a save of 14 is carried by
+# its number alone.
 func _migrate(raw: Dictionary) -> Dictionary:
 	if not readable(raw):
 		return {}
@@ -380,7 +380,6 @@ func _unpack(given: Dictionary) -> SaveData:
 	if raw.is_empty():
 		return null
 	var made: SaveData = SaveData.new()
-	made.experience = int(raw.get("experience", 0))
 	made.play_time = maxf(float(raw.get("play_time", 0.0)), 0.0)
 	made.inventory = Inventory.new()
 	made.inventory.currency = int(raw.get("sora", 0))

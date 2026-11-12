@@ -8,5 +8,4 @@
 script = ExtResource("1")
 display_name = "Lone Wisp"
 foes = Array[ExtResource("3")]([ExtResource("2")])
-experience = 20
 currency = 4

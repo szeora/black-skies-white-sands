@@ -34,12 +34,6 @@ layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"Name"
 
-[node name="Turns" type="HBoxContainer" parent="Side/Who"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_constants/separation = 6
-
 [node name="Tagline" type="Label" parent="Side"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -66,8 +60,14 @@ theme_type_variation = &"Numeral"
 [node name="Head" type="Label" parent="Side/Spend"]
 layout_mode = 2
 theme_type_variation = &"Kicker"
-text = "Trait Points"
+text = "Sora for the Next Node"
 uppercase = true
+
+[node name="Purse" type="Label" parent="Side/Spend"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"Note"
 
 [node name="Gap" type="Control" parent="Side"]
 custom_minimum_size = Vector2(0, 24)

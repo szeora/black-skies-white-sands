@@ -107,10 +107,9 @@ func _check_save() -> void:
 			"res://assets/textures/portraits/player_male_portrait.png") as Texture2D
 	run.lead(Character.dreamer("Aster", face, Character.Gender.MALE,
 			Attributes.rolled(3, 1, 2, 2)))
-	run.experience = 300
 	var sharona: Character = run.member(&"sharona")
-	sharona.level_up()
-	sharona.take_node(&"regression/inner_1")
+	run.inventory.earn(TraitWeb.cost_of(0))
+	run.buy_node(&"dream/strength")
 	sharona.life_lost = 5
 	run.inventory.add(RING)
 	var chief: Character = run.leader()
@@ -119,9 +118,9 @@ func _check_save() -> void:
 	chief.rings.back().tier = 3
 	chief.weapon = Item.of(load(GameState.START_WEAPON) as Article)
 	var mitros: Character = run.member(&"mitros")
-	mitros.level_up()
 	mitros.take_node(&"convergence/inner_1")
 	mitros.reborn()
+	run.match_levels()
 	var chief_star: Color = run.leader().star_tint()
 	run.enlist(run.member(&"ur"), false)
 	run.play_time = 125.5
@@ -140,13 +139,15 @@ func _check_save() -> void:
 	_expect(back.leader().portrait == face and back.leader().base.strength == 4
 			and back.leader().gender == Character.Gender.MALE,
 			"the Dreamer is stored in full, their spread too")
-	_expect(back.member(&"sharona").level == 1 and back.member(&"sharona").taken.size() == 1
+	_expect(back.leader().level == 1 and back.leader().taken.size() == 1
+			and back.member(&"sharona").level == 1 and back.inventory.currency == 0
 			and back.leader().rings.size() == band_before + 1
 			and back.leader().rings.back().tier == 3 and back.leader().weapon != null
 			and back.leader().weapon.article is Weapon,
-			"a level, a node of the web, a ring's tier and the leader's weapon come back")
-	_expect(back.member(&"mitros").taken.is_empty() and back.member(&"mitros").trait_points() == 2,
-			"a Tonic of Rebirth's points come back unspent")
+			"a node of the web bought, the level it is (everyone's), a ring's tier and the "
+			+ "leader's weapon come back")
+	_expect(back.member(&"mitros").taken.is_empty(),
+			"and nodes given back stay given back")
 	_expect(back.leader().star_tint() == chief_star and back.leader().star_shines(),
 			"and the Dreamer's star keeps its tint")
 	_expect(is_equal_approx(back.play_time, 125.5) and back.journey == made.journey
@@ -266,23 +267,23 @@ func _check_versions() -> void:
 func _check_backup() -> void:
 	var run: SaveData = GameState.new_run()
 	run.journey = PROBE_JOURNEY
-	run.experience = 3
+	run.inventory.currency = 3
 	var made: SaveEntry = SaveManager.save(run, SaveEntry.Kind.MANUAL, "Probe")
 	var path: String = made.path if made != null else ""
 	_expect(FileAccess.file_exists(path)
 			and not FileAccess.file_exists(path + AtomicFile.TEMPORARY),
 			"a save lands whole and leaves no temporary file behind")
-	run.experience = 4
+	run.inventory.currency = 4
 	AtomicFile.write_text(path, JSON.stringify(SaveManager._pack(run)))
 	_expect(FileAccess.file_exists(path + AtomicFile.BACKUP)
-			and SaveManager.load_save(path).experience == 4,
+			and SaveManager.load_save(path).inventory.currency == 4,
 			"a save written over keeps the one before it, and reads as the newer")
 	var torn: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	torn.store_string("{\"version\": 7, \"experience\": ")
+	torn.store_string("{\"version\": 7, \"sora\": ")
 	torn.close()
 	var back: SaveData = SaveManager.load_save(path)
-	_expect(back != null and back.experience == 3, "a torn save is read from its backup: %d"
-			% (back.experience if back != null else -1))
+	_expect(back != null and back.inventory.currency == 3, "a torn save is read from its backup: %d"
+			% (back.inventory.currency if back != null else -1))
 	var listed: SaveEntry = SaveManager.describe(path)
 	_expect(listed.playable() and listed.place == "Probe",
 			"and the list reads the backup too: %s" % listed.place)
@@ -301,7 +302,7 @@ func _check_journeys() -> void:
 	var other: SaveData = GameState.new_run()
 	other.journey = OTHER_JOURNEY
 	for index: int in range(SaveManager.QUICK_KEPT + 1):
-		run.experience = index
+		run.inventory.currency = index
 		SaveManager.save(run, SaveEntry.Kind.QUICK, "Probe")
 	for index: int in range(SaveManager.QUICK_KEPT + 1):
 		SaveManager.save(run, SaveEntry.Kind.MANUAL, "Probe")
@@ -312,7 +313,7 @@ func _check_journeys() -> void:
 	_expect(SaveManager.entries(PROBE_JOURNEY).size() == SaveManager.QUICK_KEPT * 2 + 1,
 			"and every save made by hand")
 	var newest_quick: SaveEntry = SaveManager.latest(PROBE_JOURNEY, SaveEntry.Kind.QUICK)
-	_expect(newest_quick != null and SaveManager.load_save(newest_quick.path).experience
+	_expect(newest_quick != null and SaveManager.load_save(newest_quick.path).inventory.currency
 			== SaveManager.QUICK_KEPT, "the quick load takes the newest quick save")
 	var listed: Array[SaveEntry] = SaveManager.entries(PROBE_JOURNEY)
 	var ordered: bool = true
@@ -416,7 +417,7 @@ func _check_new_roster() -> void:
 
 # A run flattened to one string, so two runs can be compared for equality.
 func _sketch(run: SaveData) -> String:
-	var bits: PackedStringArray = ["x%d" % run.experience, str(run.flags), str(run.quests)]
+	var bits: PackedStringArray = ["s%d" % run.inventory.currency, str(run.flags), str(run.quests)]
 	for one: Character in run.roster:
 		bits.append("%s/%s/%s/%d/%d/%s/%s" % [one.display_name, one.calling(),
 				one.in_party, one.level, one.life_lost,
