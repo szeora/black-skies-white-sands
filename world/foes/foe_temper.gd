@@ -5,19 +5,14 @@ extends Resource
 # its weight and its rest) and what it likes to do between them: how far off it stands while it
 # waits its turn (`ring`), how readily it circles its prey rather than stand (`flank`), how much
 # likelier a heavy blow is against a prey that cannot answer (`punish`), and the share of its
-# Life under which it backs off for a while (`retreat_at`, `retreat_time`). One for each of the
-# battle's tactics profiles, found by the profile's file name; all placeholders of Roberto's.
+# Life under which it backs off for a while (`retreat_at`, `retreat_time`). A Nightmare names
+# its own (`Nightmare.temper`); all are placeholders for Roberto to rewrite.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const FOLDER: String = "res://world/foes/tempers/"
-const PLAIN: String = "brute"
-const BY_TACTICS: Dictionary[String, String] = {
-	"brute": "brute", "warden": "warden", "skirmisher": "skirmisher", "stalker": "skirmisher",
-	"caster": "skirmisher", "mender": "skirmisher",
-}
+const PLAIN: String = "res://world/foes/tempers/brute.tres"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -32,10 +27,9 @@ const BY_TACTICS: Dictionary[String, String] = {
 # METHODS
 # =================================================================================================
 
-# The temper of a Nightmare, by the tactics it was given for the fight of turns; the plain one
-# for a Nightmare with none, or for a villain.
+# The temper of a Nightmare: its own, or the plain one for a Nightmare with none, or for a
+# villain.
 static func of(beast: Nightmare) -> FoeTemper:
-	var called: String = PLAIN
-	if beast != null and beast.tactics != null:
-		called = BY_TACTICS.get(beast.tactics.resource_path.get_file().get_basename(), PLAIN)
-	return load(FOLDER + called + ".tres") as FoeTemper
+	if beast != null and beast.temper != null:
+		return beast.temper
+	return load(PLAIN) as FoeTemper

@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://battle/tactics/stalker.tres" id="8"]
 [ext_resource type="Resource" path="res://items/library/life_potion.tres" id="9"]
 [ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="10"]
+[ext_resource type="Resource" path="res://world/foes/tempers/skirmisher.tres" id="temper"]
 
 [sub_resource type="Resource" id="Sub_2"]
 script = ExtResource("10")
@@ -39,5 +40,6 @@ resists = Array[StringName]([&"dark"])
 weak_to = Array[StringName]([&"light"])
 actions = Array[ExtResource("7")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 tactics = ExtResource("8")
+temper = ExtResource("temper")
 currency = 4
 loot = Array[ExtResource("10")]([SubResource("Sub_2")])

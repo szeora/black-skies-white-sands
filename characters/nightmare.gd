@@ -37,6 +37,7 @@ extends Resource
 @export var affinities: Array[StringName] = []
 @export var actions_per_turn: int = 1
 @export var tactics: Tactics = null
+@export var temper: FoeTemper = null
 @export var experience: int = 20
 @export var currency: int = 0
 @export var loot: Array[Item] = []

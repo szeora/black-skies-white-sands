@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="6_80r5o"]
 [ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="7"]
 [ext_resource type="Resource" path="res://battle/tactics/brute.tres" id="8"]
+[ext_resource type="Resource" path="res://world/foes/tempers/brute.tres" id="temper"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("3")
@@ -34,4 +35,5 @@ resists = Array[StringName]([&"poison"])
 weak_to = Array[StringName]([&"fire"])
 actions = Array[ExtResource("7")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 tactics = ExtResource("8")
+temper = ExtResource("temper")
 currency = 4

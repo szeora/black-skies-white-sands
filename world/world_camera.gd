@@ -46,6 +46,9 @@ const SPEED_FROM: float = 9.0
 const SPEED_FULL: float = 18.0
 const SPEED_LENS: float = 8.0
 const LENS_EASE: float = 5.0
+const SHAKE_FALL: float = 1.2
+const SHAKE_RATE: float = 30.0
+const SHAKE_MOST: float = 0.15
 
 # -------------------------------------------------------------------------------------------------
 
@@ -68,6 +71,8 @@ var _arm: float = FRAMING.distance
 var _ball: SphereShape3D = SphereShape3D.new()
 var _subject_alpha: float = 1.0
 var _riding: float = 0.0
+var _shake: float = 0.0
+var _shake_clock: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -134,6 +139,14 @@ func pitch_to(degrees: float) -> void:
 	_place()
 	pass
 
+# Shakes the camera for a moment (a blow the leader takes), unless the player has turned shake
+# off: it adds to what still shakes, up to `SHAKE_MOST`, and dies away by itself.
+func jolt(power: float) -> void:
+	if not Settings.screen_shake:
+		return
+	_shake = minf(_shake + power, SHAKE_MOST)
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -183,6 +196,7 @@ func _process(delta: float) -> void:
 	_place()
 	_fade_subject()
 	_widen_lens(delta)
+	_run_shake(delta)
 	pass
 
 # Turns and tilts the camera with the mouse, whose pointer is hidden and held while it does, as
@@ -206,6 +220,15 @@ func _exit_tree() -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Runs the shake down and moves the picture by what is left of it: the lens's own offsets, so
+# where the camera stands, and everything that reads it, is never moved.
+func _run_shake(delta: float) -> void:
+	_shake = maxf(_shake - SHAKE_FALL * delta, 0.0)
+	_shake_clock += delta * SHAKE_RATE
+	h_offset = sin(_shake_clock * 1.7) * _shake
+	v_offset = cos(_shake_clock * 2.3) * _shake
+	pass
 
 # Opens the lens a little as the subject goes faster than a run (a dash, a slide, a jump out of
 # either), and eases it back as they slow, so speed is felt; not for a player who asked for

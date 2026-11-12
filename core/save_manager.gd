@@ -15,7 +15,7 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-const VERSION: int = 14
+const VERSION: int = 15
 const OLDEST: int = 10
 const ENDED_FILE: String = "ended.json"
 const QUICK_KEPT: int = 3
@@ -324,6 +324,8 @@ func _pack(save_data: SaveData) -> Dictionary:
 		"quests": _pack_counts(save_data.quests),
 		"spells": _pack_spells(save_data.spells),
 		"casts": save_data.casts.duplicate(),
+		"dropped": [save_data.dropped_sora, save_data.dropped_at.x, save_data.dropped_at.y,
+				save_data.dropped_at.z],
 	}
 
 # The Grimoire's pages as plain entries (Spell.packed()).
@@ -364,7 +366,10 @@ func _pack_items(roll: Array[Item]) -> Array:
 # game's resources by their paths; 11 names them by their keys; 12 keeps Identities and the web
 # of principia instead of classes and archetypes, and all four pools; 13 adds the leader's
 # weapon (a save of 12 has none, and nobody but the leader keeps their rings: GameState); 14
-# adds the Grimoire's spells and the four slots they are cast from (a save of 13 has none).
+# adds the Grimoire's spells and the four slots they are cast from (a save of 13 has none); 15
+# is the action game's (Roberto, November 2026): the Sora a fall left behind and where, and
+# nothing of the fight of turns. What 15 adds reads as its default where a save lacks it, and
+# what it dropped is not read, so a save of 14 is carried by its number alone.
 func _migrate(raw: Dictionary) -> Dictionary:
 	if not readable(raw):
 		return {}
@@ -390,6 +395,8 @@ func _migrate(raw: Dictionary) -> Dictionary:
 		carried["spells"] = []
 		carried["casts"] = []
 		carried["version"] = 14
+	if int(carried.get("version", 0)) == 14:
+		carried["version"] = 15
 	return carried
 
 # -------------------------------------------------------------------------------------------------
@@ -450,6 +457,10 @@ func _unpack(given: Dictionary) -> SaveData:
 		var page: int = int(slots[slot]) if slots != null and slot < slots.size() \
 				else SaveData.NO_SPELL
 		made.casts[slot] = pages.get(page, SaveData.NO_SPELL)
+	var left: Array = raw.get("dropped", []) as Array
+	if left != null and left.size() == 4:
+		made.dropped_sora = maxi(int(left[0]), 0)
+		made.dropped_at = Vector3(float(left[1]), float(left[2]), float(left[3]))
 	return made
 
 # Numbers kept under keys, from a stored dictionary; anything else reads as none.

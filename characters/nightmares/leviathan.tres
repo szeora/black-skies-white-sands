@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="5_1io3u"]
 [ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="6"]
 [ext_resource type="Resource" path="res://battle/tactics/warden.tres" id="7"]
+[ext_resource type="Resource" path="res://world/foes/tempers/warden.tres" id="temper"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("3")
@@ -32,5 +33,6 @@ scores = SubResource("Sub_1")
 poise = 8
 actions = Array[ExtResource("6")]([ExtResource("4"), ExtResource("5")])
 tactics = ExtResource("7")
+temper = ExtResource("temper")
 experience = 200
 currency = 32

@@ -11,6 +11,10 @@ extends Node3D
 # ELEMENTS
 # =================================================================================================
 
+const HURT_JOLT: float = 0.05
+
+# -------------------------------------------------------------------------------------------------
+
 @onready var actors: Node3D = %Actors
 @onready var player: PlayerBody = %Player
 @onready var followers: FollowerGroup = %Followers
@@ -91,9 +95,12 @@ func _muster(afield: bool = false) -> void:
 			one.mended.connect(_on_party_mended)
 	pass
 
-# Someone of the party took a blow: their Life is read again on the HUD.
-func _on_party_hurt(_one: Walker, _hit: HitBox) -> void:
+# Someone of the party took a blow: their Life is read again on the HUD, and a blow on the
+# leader shakes the camera.
+func _on_party_hurt(one: Walker, _hit: HitBox) -> void:
 	hud.refresh_party()
+	if one == player:
+		camera.jolt(HURT_JOLT)
 	pass
 
 # Someone of the party was given Life back: it is read again on the HUD.

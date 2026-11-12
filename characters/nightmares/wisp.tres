@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://bpflhr4khup2v" path="res://items/item.gd" id="4_iki8l"]
 [ext_resource type="Script" uid="uid://b0kqf6b3isa20" path="res://actions/action.gd" id="5"]
 [ext_resource type="Resource" path="res://battle/tactics/brute.tres" id="6"]
+[ext_resource type="Resource" path="res://world/foes/tempers/brute.tres" id="temper"]
 
 [sub_resource type="Resource" id="Sub_1"]
 script = ExtResource("3")
@@ -31,5 +32,6 @@ poise = 1
 weak_to = Array[StringName]([&"light"])
 actions = Array[ExtResource("5")]([ExtResource("4")])
 tactics = ExtResource("6")
+temper = ExtResource("temper")
 experience = 10
 currency = 2

@@ -65,6 +65,8 @@ const MODE_LINES: Array[String] = [
 @export var quests: Dictionary[StringName, int] = {}
 @export var spells: Array[Spell] = []
 @export var casts: Array[int] = [NO_SPELL, NO_SPELL, NO_SPELL, NO_SPELL]
+@export var dropped_sora: int = 0
+@export var dropped_at: Vector3 = Vector3.ZERO
 
 # -------------------------------------------------------------------------------------------------
 
@@ -370,6 +372,41 @@ func advance_quest(key: StringName, stage: int) -> bool:
 	quests[key] = stage
 	quest_advanced.emit(key, stage)
 	return true
+
+# A band beaten out in the world: its experience, Sora and loot come into the run, it is
+# recorded as cleared, and everyone gets back half of the Life they had lost.
+func reward(key: StringName, points: int, sora: int, loot: Array[Item]) -> void:
+	experience += points
+	inventory.earn(sora)
+	for spoil: Item in loot:
+		inventory.stow(spoil)
+	if not encounters_cleared.has(key):
+		encounters_cleared.append(key)
+	for one: Character in party():
+		one.recover_after_fight()
+	encounter_cleared.emit(key)
+	party_changed.emit()
+	bag_changed.emit()
+	pass
+
+# The leader fell (Roberto, November 2026: as a soulslike has it): the Sora carried stays where
+# they fell, to be taken back there, and what an earlier fall left and was never taken back is
+# lost; everyone is whole again and the party wakes at the Tower. Nobody scars, nobody dies.
+func fall(at: Vector3) -> void:
+	dropped_sora = inventory.currency
+	dropped_at = at
+	inventory.pay(dropped_sora)
+	rest_everyone()
+	bag_changed.emit()
+	pass
+
+# Takes back the Sora a fall left behind, and says how much it was.
+func reclaim() -> int:
+	var found: int = dropped_sora
+	dropped_sora = 0
+	inventory.earn(found)
+	bag_changed.emit()
+	return found
 
 # Folds a battle into the run: what everyone has left of their four pools, a scar for every fall
 # on the attribute the fall rolled, then half of what each pool lost given back (SOURCE.md, The

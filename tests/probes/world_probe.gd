@@ -846,8 +846,7 @@ func _check_blows(world: Overworld) -> void:
 			% _lock_changes + "changes")
 	_expect(not is_instance_valid(pack) and not world.actors.has_node(called)
 			and not is_instance_valid(figure) and run.encounters_cleared.has(key)
-			and run.experience == had + earned and GameState.result != null
-			and GameState.result.won,
+			and run.experience == had + earned,
 			"a fallen pack is a fight won: gone, recorded as cleared, and its %d experience "
 			% earned + "the run's")
 	hero._safe_left = 0.0
@@ -867,12 +866,15 @@ func _check_blows(world: Overworld) -> void:
 	await _check_defeat(world)
 	pass
 
-# The leader falling is the fight lost: they lie where they fell, take a scar, and the party
-# wakes at the Tower with half of what it lost given back.
+# The leader falling is the fight lost: they lie where they fell, the Sora carried stays there,
+# and the party wakes at the Tower whole.
 func _check_defeat(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	var run: SaveData = GameState.save_data
+	run.inventory.earn(40)
+	var carried: int = run.inventory.currency
 	var scars: int = run.leader().scars.size()
+	var fell_at: Vector3 = hero.global_position
 	var blow: HitBox = HitBox.new()
 	world.add_child(blow)
 	blow.damage = 9999
@@ -892,16 +894,33 @@ func _check_defeat(world: Overworld) -> void:
 			break
 	await _frames(10)
 	var whole: int = run.leader().vitals().life
-	print("defeat: lying %s, scars %d to %d, Life %d of %d" % [lying, scars,
-			run.leader().scars.size(), run.leader().pool_left(Vitals.Pool.LIFE), whole])
+	var cache: SoraCache = arrived.actors.get_node_or_null("SoraCache") as SoraCache
+	print("defeat: lying %s, Sora %d carried, %d left behind, %d held, Life %d of %d" % [lying,
+			carried, run.dropped_sora, run.inventory.currency,
+			run.leader().pool_left(Vitals.Pool.LIFE), whole])
 	_expect(lying and arrived != null and arrived.get_instance_id() != before
 			and arrived.player.global_position.distance_to(arrived.tower.arrival().origin) < 1.0
 			and not arrived.player.down,
 			"the leader out of Life falls, and the party wakes at the Tower")
-	_expect(run.leader().scars.size() == scars + 1
-			and run.leader().pool_left(Vitals.Pool.LIFE) >= floori(float(whole) * 0.5),
-			"with a scar for the fall and half the Life lost given back: %d of %d"
+	_expect(run.leader().scars.size() == scars and run.leader().pool_left(Vitals.Pool.LIFE) == whole
+			and run.roster.has(run.leader()),
+			"whole again, with no scar and nobody lost: %d of %d"
 			% [run.leader().pool_left(Vitals.Pool.LIFE), whole])
+	_expect(carried > 0 and run.dropped_sora == carried and run.inventory.currency == 0
+			and cache != null and cache.global_position.distance_to(fell_at) < 0.5,
+			"the Sora carried stays where they fell: %d left there" % run.dropped_sora)
+	run.inventory.earn(8)
+	arrived.player.global_position = fell_at
+	arrived.player.reset_physics_interpolation()
+	await _frames(12)
+	_expect(run.dropped_sora == 0 and run.inventory.currency == carried + 8,
+			"and walking back into it takes it back: %d held" % run.inventory.currency)
+	run.inventory.earn(16)
+	run.fall(fell_at)
+	run.fall(fell_at + Vector3.RIGHT)
+	_expect(run.dropped_sora == 0 and run.inventory.currency == 0,
+			"a second fall before taking it back loses what the first left")
+	run.in_world = true
 	pass
 
 # How far the leader stands from the nearest foe of a pack still on its feet.
