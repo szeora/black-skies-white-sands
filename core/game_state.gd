@@ -7,7 +7,7 @@ extends Node
 const START: String = "res://core/library/start.tres"
 const START_WEAPON: String = "res://items/library/iron_sword.tres"
 const START_SPELLS: Array[Array] = [
-	[&"creation", &"revocation", &"regression"], [&"calamity"],
+	[&"creation", &"revocation"], [&"calamity"],
 	[&"divergence", &"domination"], [&"convergence", &"perpetuity"],
 ]
 const RACES: Array[String] = ["human", "faerie", "daemon", "leshy", "dragon", "colossus",

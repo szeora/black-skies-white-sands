@@ -164,11 +164,11 @@ func _list() -> void:
 			if not headed:
 				active.add_child(SectionHead.of(tr(Skill.KINDS[sort])))
 				headed = true
-			var title: Label = _line(tr(one.display_name), &"Strong")
-			active.add_child(title)
+			var row: Label = _line(tr(one.display_name), &"Strong")
+			active.add_child(row)
 			active.add_child(_line(tr(one.blurb) if SkillTree.working(_shown, one)
 					else tr("It needs its feature's gift to work."), &"Note"))
-			_rows[one.key] = title
+			_rows[one.key] = row
 	if gains.is_empty() and held.is_empty():
 		active.add_child(_line(tr("Nothing yet: what the tree gives is listed here."), &"Note"))
 	pass

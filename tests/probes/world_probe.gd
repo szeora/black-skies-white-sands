@@ -718,6 +718,29 @@ func _check_blows(world: Overworld) -> void:
 	_expect(ticking and world.hud._news._words.text.is_empty(),
 			"each foe leaves its Sora as it falls, the counter ticking up, and no headline "
 			+ "says so: %s from %d" % [purse, had])
+	var find: Pickup = world.actors.get_node("StepFind") as Pickup
+	var open: int = run.steps_open
+	hero.global_position = find.global_position
+	await _frames(6)
+	var offered: String = world.hud.prompt_text()
+	hero.interacted.emit()
+	await _frames(6)
+	_expect(offered == "Read the Torn Page" and open == Spell.STEPS_FIRST
+			and run.steps_open == open + 1 and run.step_grants.has(&"find/step_dune")
+			and world.hud._news._words.text == "A Step Opens: 3 of 10",
+			"something found in the world opens a step for the Grimoire's spells, and the "
+			+ "news says so: '%s', %d open" % [world.hud._news._words.text, run.steps_open])
+	var band: EnemyGroup = world.actors.get_node("Boss1") as EnemyGroup
+	var band_key: StringName = band.key
+	var dry: bool = world.sea.depth_at(band.global_position.x, band.global_position.z) < 0.3
+	world._on_pack_fallen(band)
+	await _frames(2)
+	_expect(dry and run.steps_open == open + 2
+			and run.step_grants.has(StringName("band/%s" % band_key))
+			and not run.open_step(StringName("band/%s" % band_key))
+			and world.hud._news._words.text == "A Step Opens: 4 of 10",
+			"a band that opens a step (the placeholder boss, on dry land) opens one as it "
+			+ "falls, once: %d open" % run.steps_open)
 	hero._safe_left = 0.0
 	var deep: Vector3 = _waterline(world, Vector3(1.0, 0.0, 0.0)) + Vector3(24.0, 0.0, 0.0)
 	while world.sea.depth_at(deep.x, deep.z) < Walker.SWIM_FROM + 1.0:

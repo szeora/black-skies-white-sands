@@ -19,6 +19,7 @@ signal encounter_cleared(key: StringName)
 signal flag_set(key: StringName, value: int)
 signal quest_advanced(key: StringName, stage: int)
 signal spells_changed()
+signal step_opened(open: int)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -49,6 +50,8 @@ const NO_SPELL: int = -1
 @export var quests: Dictionary[StringName, int] = {}
 @export var spells: Array[Spell] = []
 @export var casts: Array[int] = [NO_SPELL, NO_SPELL, NO_SPELL, NO_SPELL]
+@export var steps_open: int = Spell.STEPS_FIRST
+@export var step_grants: Array[StringName] = []
 @export var dropped_sora: int = 0
 @export var dropped_at: Vector3 = Vector3.ZERO
 
@@ -411,11 +414,23 @@ func reclaim() -> int:
 
 # -------------------------------------------------------------------------------------------------
 
+# Opens one more step for the spells of the Grimoire (Roberto, November 2026: two at first,
+# the rest unlocked by exploring, quests and bosses), once for whatever grants it (a band
+# beaten, something found, a quest's stage: `grant` names it); false when that grant was
+# given already, or every step is open.
+func open_step(grant: StringName) -> bool:
+	if step_grants.has(grant) or steps_open >= Spell.STEPS_MOST:
+		return false
+	step_grants.append(grant)
+	steps_open += 1
+	step_opened.emit(steps_open)
+	return true
+
 # Writes a spell into the Grimoire, the leader's alone, and gives the page it is on; a spell
-# already written is found again rather than written twice, and one that is not sound, or one
-# more than the Grimoire holds, is refused (`NO_SPELL`).
+# already written is found again rather than written twice, and one that is not sound, one of
+# more steps than are open, or one more than the Grimoire holds, is refused (`NO_SPELL`).
 func write_spell(spell: Spell) -> int:
-	if spell == null or not spell.sound():
+	if spell == null or not spell.sound() or spell.steps.size() > steps_open:
 		return NO_SPELL
 	for page: int in range(spells.size()):
 		if spells[page].same_as(spell):

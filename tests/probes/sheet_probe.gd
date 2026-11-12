@@ -233,6 +233,7 @@ func _check_versions() -> void:
 	_expect(SaveManager.load_save(path) == null and not SaveManager.describe(path).readable,
 			"a save from a later version is refused")
 	var run: SaveData = GameState.new_run()
+	run.open_step(&"probe/step")
 	var third: int = run.write_spell(Spell.of(Spell.Nature.OFFENSIVE,
 			[&"change", &"equilibrium"]))
 	run.equip_spell(3, third)
@@ -243,7 +244,9 @@ func _check_versions() -> void:
 	for page: int in range(run.spells.size() if same else 0):
 		same = same and back.spells[page].same_as(run.spells[page])
 	_expect(same and back.equipped_spells()[3].steps == [&"change", &"equilibrium"]
-			and back.equipped_spells()[0].steps == [&"creation", &"revocation", &"regression"],
+			and back.equipped_spells()[0].steps == [&"creation", &"revocation"]
+			and back.steps_open == run.steps_open and back.step_grants == run.step_grants
+			and back.step_grants == [&"probe/step"] and back.steps_open == 3,
 			"the Grimoire's spells and the four slots they are set in come back from a save "
 			+ "as they were: %d spells, slots %s" % [back.spells.size() if back != null else -1,
 			back.casts if back != null else []])
@@ -258,6 +261,18 @@ func _check_versions() -> void:
 			SaveData.NO_SPELL] and carried.leader().weapon != null,
 			"a save of version 13, from before the Grimoire, loads with no spell and its "
 			+ "sword in hand")
+	var before: Dictionary = SaveManager._pack(run)
+	before.erase("steps_open")
+	before.erase("step_grants")
+	(before["spells"] as Array).append({"nature": "offensive",
+			"steps": ["creation", "calamity", "change", "divergence"]})
+	_write_save(before)
+	var kept: SaveData = SaveManager.load_save(path)
+	_expect(kept != null and kept.steps_open == 4 and kept.step_grants.is_empty()
+			and kept.spells.size() == run.spells.size() + 1,
+			"a journey from before steps were opened has as many open as its longest spell, "
+			+ "and keeps every spell it wrote: %d open" % (kept.steps_open if kept != null
+			else -1))
 	SaveManager.delete_journey(PROBE_JOURNEY)
 	pass
 

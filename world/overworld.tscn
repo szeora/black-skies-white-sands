@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://world/library/husks.tres" id="8_husks"]
 [ext_resource type="Resource" path="res://world/library/wraiths.tres" id="9_wraiths"]
 [ext_resource type="Resource" path="res://world/library/warband.tres" id="10_warband"]
+[ext_resource type="Resource" path="res://world/library/great_golem.tres" id="97_boss"]
 [ext_resource type="PackedScene" path="res://world/tower/tower.tscn" id="11_tower"]
 [ext_resource type="PackedScene" path="res://interface/panels/party.tscn" id="93_muster"]
 [ext_resource type="PackedScene" path="res://interface/panels/tower.tscn" id="94_forge"]
@@ -204,6 +205,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0, -76)
 key = &"warband_far"
 encounter = ExtResource("10_warband")
 
+[node name="Boss1" parent="Actors" instance=ExtResource("5_pack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 0, -110)
+key = &"great_golem"
+encounter = ExtResource("97_boss")
+
 [node name="Golems1" parent="Actors" unique_id=1477024366 instance=ExtResource("5_pack")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -732, 0, 4)
 key = &"golems_1"
@@ -258,6 +264,11 @@ article = ExtResource("15_glass")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 36)
 key = &"shard_ridge"
 article = ExtResource("27_hourglass")
+
+[node name="StepFind" parent="Actors" instance=ExtResource("6_relic")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 44)
+key = &"step_dune"
+opens_step = true
 
 [node name="Hud" parent="." unique_id=1222384806 instance=ExtResource("7_trail")]
 unique_name_in_owner = true

@@ -2,14 +2,15 @@ class_name GrimoireTab
 extends MenuTab
 
 # The Grimoire: where the leader, a mage, writes spells (Roberto, November 2026). On the left
-# panel, the spells already written, each called by its Principia in their order, with the
-# slot it is set in. On the centre one, the spell in hand: its nature, the ten Principia
-# always in their order (one already applied is spent, and carries its step's number) and the
-# steps applied so far. On the right one, what the spell does and its cooldown, compiled as
-# the leader would cast it now (`Character.plan_of()`), so the words are the cast's own, and
-# the four slots: setting it in one writes it; a written spell can be torn out. A page of its
-# own, which pauses the game.
-# Only Offensive is written yet: the other natures are shown and cannot be chosen.
+# panel, the spells already written, each called by its Principia in their order, with the slot it
+# is set in. On the centre one, the spell in hand: its nature, the ten Principia always in their
+# order (one already applied is spent, and carries its step's number), the steps applied so far
+# with the places still open after them, and how many steps the journey has open of the ten there
+# can be (`SaveData.steps_open`). On the right one, what the spell does and its cooldown, compiled
+# as the leader would cast it now (`Character.plan_of()`), so the words are the cast's own, and the
+# four slots: setting it in one writes it; a written spell can be torn out. A page of its own,
+# which pauses the game. Only Offensive is written yet: the other natures are shown and cannot be
+# chosen.
 
 # =================================================================================================
 # ELEMENTS
@@ -25,6 +26,8 @@ const ROW_SIZE: Vector2 = Vector2(0.0, 44.0)
 const CELL_SIZE: Vector2 = Vector2(240.0, 44.0)
 const DEED_SIZE: Vector2 = Vector2(240.0, 44.0)
 const STEP_SIGN: String = "%d  %s"
+const OPEN_SIGN: String = "%d  ·"
+const ROOM: String = "%d of %d steps open. More are found out in the world."
 const SECONDS: String = "%.1f s"
 
 # -------------------------------------------------------------------------------------------------
@@ -34,6 +37,7 @@ const SECONDS: String = "%.1f s"
 @onready var natures: GridContainer = %Natures
 @onready var principia: GridContainer = %Principia
 @onready var steps: HFlowContainer = %Steps
+@onready var room: Label = %Room
 @onready var does: VBoxContainer = %Does
 @onready var facts: HBoxContainer = %Facts
 @onready var deeds: HFlowContainer = %Deeds
@@ -76,7 +80,7 @@ func begin_new() -> void:
 
 # Applies a Principium to the spell in hand as its next step.
 func apply(principium: StringName) -> void:
-	if draft.take(principium):
+	if draft.take(principium, _save_data.steps_open):
 		AudioManager.play_press(&"equip")
 		_show_desk()
 	pass
@@ -186,14 +190,17 @@ func _show_desk(quiet: bool = true) -> void:
 		var cell: Button = _pick(String(home.key).to_pascal_case(), tr(home.display_name)
 				if at < 0 else STEP_SIGN % [at + 1, tr(home.display_name)], &"", CELL_SIZE,
 				apply.bind(home.key))
-		cell.disabled = not draft.can_take(home.key)
+		cell.disabled = not draft.can_take(home.key, _save_data.steps_open)
 		principia.add_child(cell)
 	Widgets.clear(steps)
 	for index: int in range(draft.steps.size()):
 		steps.add_child(Widgets.text_in(STEP_SIGN % [index + 1,
 				tr(_names.get(draft.steps[index], ""))], &"Strong"))
+	for index: int in range(draft.steps.size(), _save_data.steps_open):
+		steps.add_child(Widgets.text_in(OPEN_SIGN % (index + 1), &"Note"))
 	if not draft.steps.is_empty():
 		steps.add_child(_pick("TakeBack", tr("Take Back"), &"", DEED_SIZE, take_back))
+	room.text = tr(ROOM) % [_save_data.steps_open, Spell.STEPS_MOST]
 	_show_plan()
 	if not was.is_empty() and is_visible_in_tree():
 		var again: Control = get_node_or_null(was) as Control

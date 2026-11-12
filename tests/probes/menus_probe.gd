@@ -455,7 +455,7 @@ func _check_grimoire(run: SaveData) -> void:
 		barred += 1 if (pip as Button).disabled else 0
 	_expect(book != null and get_tree().paused and PauseMenu.heading.text == "Grimoire"
 			and book.written.get_child_count() == before + 1 and before == 4
-			and cells == PackedStringArray(["1  Creation", "Calamity", "3  Regression",
+			and cells == PackedStringArray(["1  Creation", "Calamity", "Regression",
 			"Perpetuity", "Change", "Equilibrium", "2  Revocation", "Domination", "Divergence",
 			"Convergence"])
 			and book.natures.get_child_count() == 4 and barred == 3
@@ -477,7 +477,8 @@ func _check_grimoire(run: SaveData) -> void:
 		lines.append((line as Label).text)
 	_expect(book.draft.steps == [&"calamity", &"change"]
 			and (book.principia.get_node("Calamity") as Button).disabled
-			and not (book.principia.get_node("Creation") as Button).disabled
+			and (book.principia.get_node("Creation") as Button).disabled
+			and book.room.text == "2 of 10 steps open. More are found out in the world."
 			and lines == plan.describe() and book.steps.get_child_count() == 3
 			and (book.facts.get_node("Cooldown/Figure") as Label).text
 			== "%.1f s" % plan.cooldown and book.deeds.get_child_count() == 4
@@ -485,6 +486,15 @@ func _check_grimoire(run: SaveData) -> void:
 			"each Principium applied is spent, and the desk shows what the spell does and "
 			+ "its cooldown as the leader would cast it: %s, %s" % [" ".join(lines),
 			(book.facts.get_node("Cooldown/Figure") as Label).text])
+	run.open_step(&"probe/menus")
+	book.refresh(run)
+	await _frames(1)
+	_expect(not (book.principia.get_node("Creation") as Button).disabled
+			and book.steps.get_child_count() == 4
+			and (book.steps.get_child(2) as Label).text == "3  ·"
+			and book.room.text.begins_with("3 of 10"),
+			"with two steps open a third Principium waits; a step opened, its place shows "
+			+ "after the two applied and the Principia can be applied again")
 	(book.deeds.get_node("Up") as Button).pressed.emit()
 	await _frames(1)
 	var page: int = book.page_of_draft()

@@ -131,6 +131,7 @@ func _ready() -> void:
 	add_child(_beacons)
 	_raise_beacons()
 	PauseMenu.shown.connect(_on_menu_shown)
+	save_data.step_opened.connect(_on_step_opened)
 	_mark_dropped_sora()
 	_play_place(true)
 	_reveal(true)
@@ -445,6 +446,8 @@ func _take(shard: Pickup) -> void:
 	shard.vanish()
 	for article: Article in held:
 		hud.notice_item(article, held[article])
+	if shard.opens_step:
+		save_data.open_step(StringName("find/%s" % shard.key))
 	AudioManager.play_sound(&"gather")
 	pass
 
@@ -454,6 +457,12 @@ func _take(shard: Pickup) -> void:
 # is the only word of (Roberto, November 2026).
 func _on_foe_fell(foe: Foe) -> void:
 	save_data.earn_bounty(foe.bounty())
+	pass
+
+# A step opened for the Grimoire's spells: says so across the top, with how many are open.
+func _on_step_opened(open: int) -> void:
+	hud.announce(tr("A Step Opens: %d of %d") % [open, Spell.STEPS_MOST])
+	AudioManager.play_sound(&"raise")
 	pass
 
 # Every foe of a pack fell to the party's blows: the fight is won. The pack's own Sora and
@@ -468,6 +477,8 @@ func _on_pack_fallen(group: EnemyGroup) -> void:
 	save_data.reward(group.key, group.encounter.currency, loot)
 	for spoil: Item in loot:
 		hud.notice_item(spoil.article, spoil.count)
+	if group.encounter.opens_step:
+		save_data.open_step(StringName("band/%s" % group.key))
 	group.queue_free()
 	_after_fight()
 	pass

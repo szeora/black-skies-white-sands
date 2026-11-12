@@ -4,7 +4,8 @@ extends Area3D
 # Something found lying in the world, glowing and turning: an article (`count` of it) and any
 # others found with it (`extras`). It is never taken by walking into it: it says when the party
 # comes within reach and leaves (`neared`, `left`), so the world can offer the interact key, and
-# what it holds (contents()) once the player takes it.
+# what it holds (contents()) once the player takes it. One may open a step for the Grimoire's
+# spells as it is taken (`opens_step`), with or without anything to carry.
 
 # =================================================================================================
 # ELEMENTS
@@ -29,6 +30,7 @@ const SHINE_GLOW: float = 2.5
 @export var article: Article = null
 @export var count: int = 1
 @export var extras: Array[Article] = []
+@export var opens_step: bool = false
 
 # -------------------------------------------------------------------------------------------------
 
@@ -74,11 +76,12 @@ func contents() -> Dictionary[Article, int]:
 			found[one] = found.get(one, 0) + 1
 	return found
 
-# What the interact prompt offers: to take the first thing it holds, and how many more there are.
+# What the interact prompt offers: to take the first thing it holds, and how many more there
+# are; one that holds nothing and opens a step is read (a placeholder name for it).
 func cue() -> String:
 	var held: Dictionary[Article, int] = contents()
 	if held.is_empty():
-		return ""
+		return tr("Read the Torn Page") if opens_step else ""
 	var first: Article = held.keys()[0]
 	var called: String = tr(first.display_name)
 	if held[first] > 1:

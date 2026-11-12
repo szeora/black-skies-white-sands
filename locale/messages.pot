@@ -37,7 +37,7 @@ msgstr ""
 msgid "%d of %d march"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:23
+#: interface/pause/tabs/grimoire.gd:24
 msgid "%d of %d pages"
 msgstr ""
 
@@ -119,6 +119,10 @@ msgstr ""
 
 #: characters/roster/amora.tres:18
 msgid "A Leshy who takes whatever glitters, from pockets and from foes alike."
+msgstr ""
+
+#: world/overworld.gd:464
+msgid "A Step Opens: %d of %d"
 msgstr ""
 
 #: magic/library/offensive/regression.tres:25
@@ -437,7 +441,7 @@ msgstr ""
 msgid "Anything since your last save is lost."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:20
+#: interface/pause/tabs/grimoire.gd:21
 msgid "Apply a Principium to begin."
 msgstr ""
 
@@ -533,7 +537,7 @@ msgstr ""
 msgid "Bloom"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:223
+#: interface/pause/tabs/grimoire.gd:230
 msgid "Blow"
 msgstr ""
 
@@ -661,7 +665,7 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-#: magic/spell.gd:19
+#: magic/spell.gd:21
 msgid "Control"
 msgstr ""
 
@@ -677,7 +681,7 @@ msgstr ""
 msgid "Convergence and Revocation: a spell draws foes in from further, and a foe it strikes can make no blow for a second."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:220 interface/widgets/character_profile.gd:34
+#: interface/pause/tabs/grimoire.gd:227 interface/widgets/character_profile.gd:34
 msgid "Cooldown"
 msgstr ""
 
@@ -745,7 +749,7 @@ msgstr ""
 msgid "Dec"
 msgstr ""
 
-#: magic/spell.gd:19
+#: magic/spell.gd:21
 msgid "Defensive"
 msgstr ""
 
@@ -797,7 +801,7 @@ msgstr ""
 msgid "Dorn"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:18
+#: interface/pause/tabs/grimoire.gd:19
 msgid "Down"
 msgstr ""
 
@@ -981,11 +985,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:270
+#: world/overworld.gd:271
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:270
+#: world/overworld.gd:271
 msgid "Going Up: %s"
 msgstr ""
 
@@ -1003,6 +1007,10 @@ msgstr ""
 
 #: interface/settings/looks.tscn:12
 msgid "Graphics"
+msgstr ""
+
+#: characters/nightmares/great_golem.tres:9 world/library/great_golem.tres:9
+msgid "Great Golem"
 msgstr ""
 
 #: interface/pause/tabs/grimoire.tscn:13
@@ -1325,7 +1333,7 @@ msgstr ""
 msgid "Last played %s"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:18
+#: interface/pause/tabs/grimoire.gd:19
 msgid "Left"
 msgstr ""
 
@@ -1417,7 +1425,7 @@ msgstr ""
 msgid "MSAA 4x"
 msgstr ""
 
-#: world/overworld.gd:237
+#: world/overworld.gd:238
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -1533,7 +1541,7 @@ msgstr ""
 msgid "New Save"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:19
+#: interface/pause/tabs/grimoire.gd:20
 msgid "New Spell"
 msgstr ""
 
@@ -1569,7 +1577,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:601
+#: world/overworld.gd:612
 msgid "Nothing happens."
 msgstr ""
 
@@ -1609,7 +1617,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: magic/spell.gd:19
+#: magic/spell.gd:21
 msgid "Offensive"
 msgstr ""
 
@@ -1841,6 +1849,10 @@ msgstr ""
 msgid "Placeholder: something vast, slow and crushing."
 msgstr ""
 
+#: characters/nightmares/great_golem.tres:10
+msgid "Placeholder: the first boss, a Golem grown to the size of the hill it slept as."
+msgstr ""
+
 #: characters/nightmares/leviathan.tres:10
 msgid "Placeholder: what circles under the deep sea."
 msgstr ""
@@ -1973,6 +1985,10 @@ msgstr ""
 msgid "Raises what spells do."
 msgstr ""
 
+#: world/pickup.gd:84
+msgid "Read the Torn Page"
+msgstr ""
+
 #: characters/skills/library/bridges/reckoning.tres:14
 msgid "Reckoning"
 msgstr ""
@@ -2049,7 +2065,7 @@ msgstr ""
 msgid "Ride the Lift"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:18
+#: interface/pause/tabs/grimoire.gd:19
 msgid "Right"
 msgstr ""
 
@@ -2305,7 +2321,7 @@ msgstr ""
 msgid "Strength"
 msgstr ""
 
-#: characters/skills/library/creation/summon.tres:15 characters/skills/library/creation/summon.tres:9 magic/spell.gd:19
+#: characters/skills/library/creation/summon.tres:15 characters/skills/library/creation/summon.tres:9 magic/spell.gd:21
 msgid "Summon"
 msgstr ""
 
@@ -2321,15 +2337,15 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: world/pickup.gd:88
+#: world/pickup.gd:91
 msgid "Take %s"
 msgstr ""
 
-#: world/pickup.gd:87
+#: world/pickup.gd:90
 msgid "Take %s and %d More"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:196
+#: interface/pause/tabs/grimoire.gd:202
 msgid "Take Back"
 msgstr ""
 
@@ -2353,11 +2369,11 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:238
+#: world/overworld.gd:239
 msgid "Talk with %s"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:233
+#: interface/pause/tabs/grimoire.gd:240
 msgid "Tear Out"
 msgstr ""
 
@@ -2377,7 +2393,7 @@ msgstr ""
 msgid "The Forest"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:22
+#: interface/pause/tabs/grimoire.gd:23
 msgid "The Grimoire is full: tear a page out first."
 msgstr ""
 
@@ -2473,7 +2489,7 @@ msgstr ""
 msgid "The night went unkept."
 msgstr ""
 
-#: world/overworld.gd:487
+#: world/overworld.gd:498
 msgid "The party falls."
 msgstr ""
 
@@ -2509,7 +2525,7 @@ msgstr ""
 msgid "This journey has not been saved yet."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:21
+#: interface/pause/tabs/grimoire.gd:22
 msgid "This nature is not written yet."
 msgstr ""
 
@@ -2605,7 +2621,7 @@ msgstr ""
 msgid "Unsent, it flies straight ahead."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:18
+#: interface/pause/tabs/grimoire.gd:19
 msgid "Up"
 msgstr ""
 
@@ -2681,7 +2697,7 @@ msgstr ""
 msgid "We could rest a moment, {dreamer}. The night is not going anywhere."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:105
+#: interface/pause/tabs/grimoire.tscn:103
 msgid "What It Does"
 msgstr ""
 

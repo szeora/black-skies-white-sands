@@ -1,8 +1,9 @@
 class_name Encounter
 extends Resource
 
-# One band: the Nightmares in it and any villains (full Characters on the enemy's side), and
-# the Sora beating the whole of it is worth over what each of its foes leaves.
+# One band: the Nightmares in it and any villains (full Characters on the enemy's side), the
+# Sora beating the whole of it is worth over what each of its foes leaves, and whether
+# beating it opens a step for the Grimoire's spells (`opens_step`, once a band).
 
 # =================================================================================================
 # ELEMENTS
@@ -15,6 +16,7 @@ extends Resource
 # -------------------------------------------------------------------------------------------------
 
 @export var currency: int = 8
+@export var opens_step: bool = false
 
 # =================================================================================================
 # METHODS

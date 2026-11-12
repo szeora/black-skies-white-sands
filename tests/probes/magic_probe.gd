@@ -68,11 +68,33 @@ func _check_recipes() -> void:
 			"the ten principia are listed Creation to Convergence in the order given, the "
 			+ "tree's ring left as it was: %s" % [listed])
 	var spell: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"creation"])
-	var taken: Array[bool] = [spell.take(&"revocation"), spell.take(&"creation"),
-			spell.take(&"regression"), spell.take(&"calamity"), spell.take(&"change")]
-	_expect(taken == [true, false, true, true, false] and spell.steps.size() == Spell.STEPS_MOST
-			and spell.sound(),
-			"a spell takes up to four Principia and none twice: %s" % [spell.steps])
+	var taken: Array[bool] = [spell.take(&"revocation", 2), spell.take(&"regression", 2),
+			spell.take(&"creation"), spell.take(&"regression")]
+	_expect(taken == [true, false, false, true] and spell.steps.size() == 3 and spell.sound(),
+			"a spell takes a Principium only while a step is open for it, and none twice: %s"
+			% [spell.steps])
+	var whole: Spell = Spell.of(Spell.Nature.OFFENSIVE, ORDER)
+	var widest: SpellPlan = SpellCompiler.compile(whole, [], 2, 2)
+	_expect(Spell.STEPS_MOST == 10 and Spell.STEPS_FIRST == 2 and whole.sound()
+			and not whole.can_take(&"creation") and widest.sound
+			and widest.describe().size() == 10,
+			"a spell of all ten Principia is sound and compiles, a line a step: %.1f s"
+			% widest.cooldown)
+	var run: SaveData = SaveData.new()
+	var heard: Array[int] = []
+	run.step_opened.connect(func(now: int) -> void: heard.append(now))
+	var long: Spell = _spell([&"creation", &"revocation", &"regression"])
+	var refused: int = run.write_spell(long)
+	var short: int = run.write_spell(_spell([&"creation", &"revocation"]))
+	var granted: Array[bool] = [run.open_step(&"probe/a"), run.open_step(&"probe/a")]
+	_expect(run.steps_open == 3 and refused == SaveData.NO_SPELL and short == 0
+			and granted == [true, false] and heard == [3] and run.write_spell(long) == 1,
+			"a journey begins with two steps open and refuses a longer spell; a grant opens "
+			+ "one more, once, and then the longer spell is written")
+	for index: int in range(12):
+		run.open_step(StringName("probe/%d" % index))
+	_expect(run.steps_open == Spell.STEPS_MOST and not run.open_step(&"probe/last"),
+			"and no more than ten are ever open: %d" % run.steps_open)
 	var empty: Spell = Spell.of(Spell.Nature.OFFENSIVE, [])
 	var twice: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"calamity", &"calamity"])
 	var unknown: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"nothing"])

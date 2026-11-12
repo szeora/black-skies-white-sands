@@ -296,6 +296,8 @@ func _pack(save_data: SaveData) -> Dictionary:
 		"quests": _pack_counts(save_data.quests),
 		"spells": _pack_spells(save_data.spells),
 		"casts": save_data.casts.duplicate(),
+		"steps_open": save_data.steps_open,
+		"step_grants": Array(save_data.step_grants),
 		"dropped": [save_data.dropped_sora, save_data.dropped_at.x, save_data.dropped_at.y,
 				save_data.dropped_at.z],
 	}
@@ -426,6 +428,14 @@ func _unpack(given: Dictionary) -> SaveData:
 		var page: int = int(slots[slot]) if slots != null and slot < slots.size() \
 				else SaveData.NO_SPELL
 		made.casts[slot] = pages.get(page, SaveData.NO_SPELL)
+	made.steps_open = clampi(int(raw.get("steps_open", Spell.STEPS_FIRST)), Spell.STEPS_FIRST,
+			Spell.STEPS_MOST)
+	for spell: Spell in written:
+		made.steps_open = maxi(made.steps_open, spell.steps.size())
+	var granted: Array[StringName] = []
+	for grant: Variant in raw.get("step_grants", []):
+		granted.append(StringName(str(grant)))
+	made.step_grants = granted
 	var left: Array = raw.get("dropped", []) as Array
 	if left != null and left.size() == 4:
 		made.dropped_sora = maxi(int(left[0]), 0)
