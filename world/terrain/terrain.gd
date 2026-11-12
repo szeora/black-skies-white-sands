@@ -840,7 +840,7 @@ func _emit(middle: Vector2, size: float, level: int) -> void:
 		_drawn += 1
 	pass
 
-# Lays one plain sheet of sand to the horizon, for a battle standing on nothing else. It casts
+# Lays one plain sheet of sand to the horizon, for a place with no relief of its own. It casts
 # no shadow, having nothing under it to cast one on, and so stays out of the shadow maps, every
 # texel of which it would fill.
 func _build_flat() -> void:

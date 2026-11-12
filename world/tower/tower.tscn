@@ -9,7 +9,6 @@
 [ext_resource type="Resource" path="res://characters/npcs/smith.tres" id="7_smith"]
 [ext_resource type="Resource" path="res://characters/npcs/merchant.tres" id="8_merchant"]
 [ext_resource type="Resource" path="res://items/library/life_potion.tres" id="9_potion"]
-[ext_resource type="Resource" path="res://items/library/grenade.tres" id="12_grenade"]
 [ext_resource type="Resource" path="res://items/library/rebirth_tonic.tres" id="13_tonic"]
 [ext_resource type="Script" path="res://items/article.gd" id="14_article"]
 [ext_resource type="Script" path="res://world/tower/tower_gathering.gd" id="15_gathering"]
@@ -99,7 +98,7 @@ role = 3
 transform = Transform3D(0.6371, 0, 0.7708, 0, 1, 0, -0.7708, 0, 0.6371, -11.02, 17.2, 9.11)
 record = ExtResource("8_merchant")
 role = 4
-stock = Array[ExtResource("14_article")]([ExtResource("9_potion"), ExtResource("12_grenade"), ExtResource("13_tonic")])
+stock = Array[ExtResource("14_article")]([ExtResource("9_potion"), ExtResource("13_tonic")])
 
 [node name="Folk" type="Node3D" parent="."]
 unique_name_in_owner = true

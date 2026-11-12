@@ -5,7 +5,7 @@ extends HBoxContainer
 # name and a bar of the Life they have left. The leader's row stands first and larger, and
 # under its bar carries their Energy (the walker's stamina) as a bar cut into its charges,
 # together exactly as wide as the Life bar over it, the one refilling filling (ChargeBar;
-# Roberto, November 2026, when Power and Essence left the game the player sees). A
+# Roberto, November 2026). A
 # companion's shows nothing but who they are and their Life. The rows stand on a soft shade
 # laid in the corner, as the pause overlay's sides do, and carry no outline or box of their
 # own.
@@ -81,7 +81,7 @@ static func of(one: Character, charges: Stamina = null) -> PartyRow:
 func refresh() -> void:
 	var whole: Vitals = member.vitals()
 	life.max_value = maxi(whole.life, 1)
-	life.value = member.pool_left(Vitals.Pool.LIFE)
+	life.value = member.life_left()
 	if energy != null and is_instance_valid(stamina):
 		_on_stamina_changed(stamina.level)
 	pass

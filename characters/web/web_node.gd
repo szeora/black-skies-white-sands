@@ -54,12 +54,8 @@ func gift_text() -> String:
 		if pool_gift.life_share > 0.0:
 			parts.append(TranslationServer.translate("+%d%% Life") \
 					% roundi(pool_gift.life_share * 100.0))
-		if pool_gift.guard_bonus > 0:
-			parts.append(TranslationServer.translate("+%d Guard") % pool_gift.guard_bonus)
-		if pool_gift.power_bonus > 0:
-			parts.append(TranslationServer.translate("+%d Power") % pool_gift.power_bonus)
-		if pool_gift.essence_bonus > 0:
-			parts.append(TranslationServer.translate("+%d Essence") % pool_gift.essence_bonus)
+		if pool_gift.energy_bonus > 0:
+			parts.append(TranslationServer.translate("+%d Energy") % pool_gift.energy_bonus)
 	return ", ".join(parts)
 
 # Whether this node costs a point to take: every one but a start.

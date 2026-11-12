@@ -24,16 +24,10 @@ const OPEN_CUTOFF: float = 20500.0
 
 const PLACEHOLDER_STINGS: Dictionary[StringName, String] = {
 	&"hit": "res://assets/audio/hit_placeholder.ogg",
-	&"crit": "res://assets/audio/crit_placeholder.ogg",
 	&"fell": "res://assets/audio/fell_placeholder.ogg",
-	&"turn": "res://assets/audio/turn_placeholder.ogg",
-	&"pick": "res://assets/audio/pick_placeholder.ogg",
-	&"shift": "res://assets/audio/shift_placeholder.ogg",
-	&"weather": "res://assets/audio/weather_placeholder.ogg",
 	&"gather": "res://assets/audio/gather_placeholder.ogg",
 	&"raise": "res://assets/audio/raise_placeholder.ogg",
 	&"rest": "res://assets/audio/rest_placeholder.ogg",
-	&"won": "res://assets/audio/win_placeholder.ogg",
 	&"step_sand1": "res://assets/audio/step_sand1_placeholder.ogg",
 	&"step_sand2": "res://assets/audio/step_sand2_placeholder.ogg",
 	&"step_sand3": "res://assets/audio/step_sand3_placeholder.ogg",
@@ -65,9 +59,6 @@ const PLACEHOLDER_STINGS: Dictionary[StringName, String] = {
 	&"open": "res://assets/audio/ui_open_placeholder.wav",
 	&"close": "res://assets/audio/ui_close_placeholder.wav",
 	&"refuse": "res://assets/audio/ui_refuse_placeholder.wav",
-	&"defend": "res://assets/audio/ui_end_turn_placeholder.wav",
-	&"empower": "res://assets/audio/ui_empower_placeholder.wav",
-	&"empower_off": "res://assets/audio/ui_empower_off_placeholder.wav",
 	&"equip": "res://assets/audio/ui_equip_placeholder.wav",
 	&"unequip": "res://assets/audio/ui_unequip_placeholder.wav",
 	&"use": "res://assets/audio/ui_use_placeholder.wav",
@@ -98,7 +89,6 @@ const PLACEHOLDER_BEDS: Dictionary[StringName, String] = {
 	&"mountains": "res://assets/audio/amb_mountains_placeholder.wav",
 	&"forest": "res://assets/audio/amb_forest_placeholder.wav",
 	&"tower": "res://assets/audio/amb_tower_placeholder.wav",
-	&"battle": "res://assets/audio/amb_battle_placeholder.wav",
 }
 
 # -------------------------------------------------------------------------------------------------

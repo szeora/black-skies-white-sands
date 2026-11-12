@@ -67,6 +67,14 @@ func holds_legs() -> bool:
 func recovering() -> bool:
 	return _closed
 
+# What a swing of one move takes: all of the move's damage times the weapon's might, or a
+# share of it with bare hands, and what the walker's rings add to every blow of a weapon.
+func damage_of(swing: AttackMove) -> int:
+	var might: float = walker.weapon.might if walker.weapon != null else BARE_MIGHT
+	var added: int = walker.record.gift().might if walker.record != null \
+			and walker.weapon != null else 0
+	return maxi(roundi(float(swing.damage) * might) + added, 1)
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -110,7 +118,7 @@ func physics(delta: float) -> State:
 		_clock = minf(_clock, move.active_until)
 	if not _opened and _clock >= move.active_from:
 		_opened = true
-		walker.hit_box.open(_damage(), _box(), walker)
+		walker.hit_box.open(damage_of(move), _box(), walker)
 	elif _opened and not _closed and _clock >= move.active_until and not held_open:
 		_closed = true
 		_legs_then = legs
@@ -147,12 +155,6 @@ func _start() -> void:
 		walker.velocity = Vector3(walker.heading.x * move.carry, walker.velocity.y,
 				walker.heading.z * move.carry)
 	pass
-
-# What the swing takes: all of the move's damage times the weapon's might, or a share of it
-# with bare hands.
-func _damage() -> int:
-	var might: float = walker.weapon.might if walker.weapon != null else BARE_MIGHT
-	return maxi(roundi(float(move.damage) * might), 1)
 
 # The box the swing strikes in: the move's, as much deeper as the weapon reaches, or shorter
 # with bare hands.

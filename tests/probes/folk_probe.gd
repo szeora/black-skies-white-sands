@@ -99,9 +99,9 @@ func _check_new_game(page: NewGamePanel) -> void:
 	var cast: PackedVector2Array = shown.chart.stars().duplicate()
 	page.called.grab_focus()
 	await _frames(1)
-	_expect(page.told_name.text == "Vanquisher of the Night"
-			and page.told_words.text.contains("Vanquish") and not page.told_hint.visible,
-			"the name in focus, the pane under the figures writes out the Dreamer's Identity")
+	_expect(not page.told_kind.visible and not page.told_words.visible
+			and not page.told_hint.is_visible_in_tree(),
+			"the name in focus, the pane under the figures says nothing: no Identity to list")
 	page.called.text = ""
 	page.called.text_changed.emit("")
 	await _frames(2)

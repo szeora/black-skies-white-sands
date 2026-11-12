@@ -233,7 +233,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if current() != null and current().key == MAP_PAGE:
 			close()
-		elif may_open() and not GameState.in_battle():
+		elif may_open():
 			open_page(MAP_PAGE)
 		return
 	if event.is_action_pressed(&"pause"):
@@ -282,8 +282,6 @@ func _show_overlay() -> void:
 	_hold(false)
 	_build_summary()
 	_name_journey()
-	if _quit_title != null:
-		_quit_title.disabled = GameState.in_battle()
 	_name_keys(overlay_hint, &"ui_accept", tr("opens"))
 	var focused: Button = _picks.get(from, null) if not from.is_empty() else null
 	if focused == null and not _tabs.is_empty():
@@ -493,8 +491,7 @@ func _quick_save() -> void:
 	var made: SaveEntry = GameState.quick_save()
 	if made == null:
 		AudioManager.play_press(&"refuse")
-		say(tr("A battle cannot be saved.") if GameState.in_battle()
-				else tr("The journey cannot be saved here."))
+		say(tr("The journey cannot be saved here."))
 		return
 	AudioManager.play_press(&"save")
 	say(tr("Quick saved."))
@@ -502,7 +499,7 @@ func _quick_save() -> void:
 
 # Loads the live journey's newest quick save, the menu open or not, and walks into it.
 func _quick_load() -> void:
-	if not may_open() or GameState.in_battle():
+	if not may_open():
 		AudioManager.play_press(&"refuse")
 		return
 	var journey: String = GameState.save_data.journey

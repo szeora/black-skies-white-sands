@@ -408,48 +408,6 @@ func reclaim() -> int:
 	bag_changed.emit()
 	return found
 
-# Folds a battle into the run: what everyone has left of their four pools, a scar for every fall
-# on the attribute the fall rolled, then half of what each pool lost given back (SOURCE.md, The
-# pools); deaths as the difficulty decides, experience, Sora and loot.
-func apply_result(result: BattleResult, battle_request: BattleRequest) -> void:
-	for one: Character in result.left:
-		var kept: Vitals = result.left[one]
-		var whole: Vitals = one.vitals()
-		one.life_lost = whole.life - kept.life
-		one.guard_lost = whole.guard - kept.guard
-		one.power_lost = whole.power - kept.power
-		one.essence_lost = whole.essence - kept.essence
-	wound_fallen(result.fell, result)
-	for one: Character in result.left:
-		one.recover_after_fight()
-	if result.banished or result.perished:
-		in_world = false
-	if result.won:
-		result.experience += battle_request.encounter.experience
-		result.experience_before = experience
-		experience += result.experience
-		encounters_cleared.append(battle_request.key)
-		result.currency += battle_request.encounter.currency
-		inventory.earn(result.currency)
-		for spoil: Item in result.loot:
-			inventory.stow(spoil)
-		encounter_cleared.emit(battle_request.key)
-	else:
-		in_world = false
-	party_changed.emit()
-	bag_changed.emit()
-	pass
-
-# Wounds everyone who fell, once for every fall: a scar on the attribute the fall rolled, or
-# what the difficulty makes of it, noted on a result. It is a step of `apply_result()`, and
-# what a fight out in the world uses by itself when it ends with nothing won or lost.
-func wound_fallen(fell: Dictionary[Character, Array], result: BattleResult) -> void:
-	for one: Character in fell:
-		for rolled: Variant in fell[one]:
-			var kind: Attributes.Kind = int(rolled) as Attributes.Kind
-			_wound(one, Scar.taken(tr(SCAR_NAME) % tr(Attributes.NAMES[kind]), kind), result)
-	pass
-
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
@@ -516,34 +474,4 @@ func equipped_spells() -> Array[Spell]:
 func _changed_kit() -> void:
 	party_changed.emit()
 	bag_changed.emit()
-	pass
-
-# Applies one fall, which scars, and on the harder modes may cost the Character or the run.
-func _wound(one: Character, scar: Scar, result: BattleResult) -> void:
-	if not roster.has(one):
-		return
-	if difficulty == Difficulty.DUSK and not one.immortal():
-		_lose(one, result)
-		return
-	if not one.doomed():
-		one.take_scar(scar)
-		result.scars.append(tr("%s takes a scar: -1 %s") % [one.display_name,
-				tr(Attributes.NAMES[scar.attribute])])
-		return
-	if not one.immortal():
-		if difficulty != Difficulty.DAWN:
-			_lose(one, result)
-		return
-	if difficulty == Difficulty.DUSK:
-		result.banished = false
-		result.perished = true
-		is_over = true
-	else:
-		result.banished = true
-	pass
-
-# Removes a Character from the roster for good and records the loss.
-func _lose(one: Character, result: BattleResult) -> void:
-	roster.erase(one)
-	result.lost_forever.append(one)
 	pass

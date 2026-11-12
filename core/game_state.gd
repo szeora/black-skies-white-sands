@@ -20,8 +20,6 @@ const AUTOSAVE_GAP: float = 30.0
 # -------------------------------------------------------------------------------------------------
 
 var save_data: SaveData = null
-var battle_request: BattleRequest = null
-var result: BattleResult = null
 
 var _last_autosave: int = -1
 
@@ -30,40 +28,11 @@ var _last_autosave: int = -1
 # =================================================================================================
 
 # Takes a run as the live one, its party no larger than a party is and its equipment the
-# leader's alone, and clears any battle in flight.
+# leader's alone.
 func start_run(run: SaveData) -> void:
 	save_data = run
 	save_data.trim_party()
 	save_data.strip_companions()
-	battle_request = null
-	result = null
-	pass
-
-# Records the encounter to fight, where on the map the party met it and where everyone stood,
-# with the run's party, bag and difficulty, as the request the host hands its Battle.
-func start_battle(encounter: Encounter, key: StringName, at: Vector2,
-		ally_spots: PackedVector3Array = PackedVector3Array(),
-		foe_spots: PackedVector3Array = PackedVector3Array()) -> void:
-	battle_request = BattleRequest.against(encounter, key, save_data.encounters_cleared.size())
-	battle_request.ally_spots = ally_spots
-	battle_request.foe_spots = foe_spots
-	battle_request.party = save_data.party()
-	battle_request.inventory = save_data.inventory
-	battle_request.permadeath = save_data.difficulty == SaveData.Difficulty.DUSK
-	save_data.world_position = at
-	save_data.in_world = true
-	pass
-
-# Whether a fight is staged now, from the moment it is met until its result is folded in.
-func in_battle() -> bool:
-	return battle_request != null
-
-# Folds a finished battle's result into the run and clears the request.
-func finish_battle(tale: BattleResult) -> void:
-	result = tale
-	if battle_request != null and save_data != null:
-		save_data.apply_result(tale, battle_request)
-	battle_request = null
 	pass
 
 # A fresh run from the starting template, with the roster copied so edits stay local; the first
@@ -91,11 +60,11 @@ func new_run() -> SaveData:
 
 # -------------------------------------------------------------------------------------------------
 
-# Whether the run may be saved now: one is live and still going, no fight is staged, no scene
-# is loading, and the party stands somewhere a save can name.
+# Whether the run may be saved now: one is live and still going, no scene is loading, and the
+# party stands somewhere a save can name.
 func can_save() -> bool:
-	return save_data != null and not save_data.is_over and not in_battle() \
-			and not SceneManager.busy() and not place_name().is_empty()
+	return save_data != null and not save_data.is_over and not SceneManager.busy() \
+			and not place_name().is_empty()
 
 # Writes the live run as a new save of its journey, of a kind, with a picture of the moment;
 # the save, or null when there is no run or the write failed.
@@ -200,7 +169,7 @@ func dreamer() -> Race:
 
 # -------------------------------------------------------------------------------------------------
 
-# Rests everyone at the tower: every pool refilled, every wound mended, the party home.
+# Rests everyone at the tower: Life whole again, the party home.
 func rest() -> void:
 	save_data.rest_everyone()
 	pass

@@ -2,7 +2,7 @@ extends Node
 
 # The Sheet (SOURCE.md, Characters): every authored file loads, the twenty companions derive
 # their fundamentals by the rules, a Dreamer made on the new-game page is whole, the save
-# round-trips what a run changes (levels, nodes of the web, pools spent, scars, rings), a save of
+# round-trips what a run changes (levels, nodes of the web, Life lost, scars, rings), a save of
 # another version is refused, a torn save file is read from its backup, journeys list their saves
 # newest first and keep only the last few quick ones, an ended journey loads no more, and the
 # enums a save stores keep their numbers.
@@ -49,9 +49,8 @@ func _check_files(dir: String) -> void:
 # One Character flattened to a line, for readable failure messages.
 func _line(one: Character) -> String:
 	var whole: Vitals = one.vitals()
-	return "%s [%s] %s  L%d G%d P%d S%d I%d" % [one.display_name, one.calling(),
-			one.attributes().line(), whole.life, whole.guard, whole.power, whole.essence,
-			whole.initiative]
+	return "%s [%s] %s  L%d E%d" % [one.display_name, one.calling(),
+			one.attributes().line(), whole.life, whole.energy]
 
 # That the twenty companions are SOURCE.md's, two to a race, and derive their fundamentals by
 # the rules; a level and a scar change them as they say.
@@ -72,7 +71,7 @@ func _check_sheets() -> void:
 			"ten races, two companions each: %s" % races)
 	_expect(lowest >= 1, "every attribute on the roster is at least 1 (lowest %d)" % lowest)
 	var ur: Character = Character.template(&"ur").copied()
-	_expect(_line(ur).ends_with("STR 7  DEX 2  INT 2  PSY 3  L30 G3 P5 S6 I2"),
+	_expect(_line(ur).ends_with("STR 7  DEX 2  INT 2  PSY 3  L30 E3"),
 			"Úr derives by hand at level 0, his entry's two points with him: %s" % _line(ur))
 	_expect(Character.template(&"sharona").gender == Character.Gender.FEMALE
 			and Character.template(&"danteros").gender == Character.Gender.MALE,
@@ -93,18 +92,16 @@ func _check_origin() -> void:
 	var made: Character = Character.dreamer("Aster", face, Character.Gender.FEMALE,
 			Attributes.rolled(1, 4, 2, 1))
 	print(_line(made))
-	_expect(made.immortal() and made.cognomen == "Vanquisher of the Night"
-			and made.identity_actions.size() == 4 and made.affinities.size() == 2,
-			"the Dreamer is immortal, titled, with their Identity")
-	_expect(made.attributes().dexterity == 5 and made.vitals().guard == 6
-			and made.vitals().power == 6, "a Dreamer spreading 4 into Dexterity has Dexterity 5, "
-			+ "6 Guard and 6 Power")
+	_expect(made.immortal() and made.cognomen == "Vanquisher of the Night",
+			"the Dreamer is immortal and titled")
+	_expect(made.attributes().dexterity == 5 and made.vitals().energy == 6,
+			"a Dreamer spreading 4 into Dexterity has Dexterity 5 and 6 charges of Energy")
 	var life: int = made.vitals().life
 	made.wear(Item.of(RING, 2))
 	_expect(made.vitals().life == life + 16, "a tier-2 Ring of Vigor adds 16 Life")
 	pass
 
-# That a journey round-trips what a run changes: levels, nodes of the web, pools spent, scars,
+# That a journey round-trips what a run changes: levels, nodes of the web, Life lost, scars,
 # rings and their tiers, the Dreamer's spread, the Tonic of Rebirth.
 func _check_save() -> void:
 	GameState.start_run(GameState.new_run())
@@ -118,7 +115,6 @@ func _check_save() -> void:
 	sharona.level_up()
 	sharona.take_node(&"regression/inner_1")
 	sharona.life_lost = 5
-	sharona.essence_lost = 2
 	sharona.take_scar(Scar.taken("Dexterity scar", Attributes.Kind.DEXTERITY))
 	run.inventory.add(RING)
 	var chief: Character = run.leader()
@@ -196,7 +192,7 @@ func _check_save_keys() -> void:
 	var back: SaveData = SaveManager.load_save(path)
 	var leader: Character = back.leader() if back != null else null
 	print("version 10 carried forward: %s" % (_line(leader) if leader != null else "nothing"))
-	_expect(leader != null and leader.level == 1 and leader.identity_actions.size() == 4
+	_expect(leader != null and leader.level == 1
 			and leader.portrait != null and leader.race != null and leader.rings.size() == 1
 			and leader.rings[0].tier == 2 and back.inventory.items.size() == 1
 			and back.inventory.items[0].count == 2,
@@ -430,8 +426,8 @@ func _sketch(run: SaveData) -> String:
 		var marks: PackedStringArray = []
 		for scar: Scar in one.scars:
 			marks.append(scar.line())
-		bits.append("%s/%s/%s/%d/%d/%d/%s/%s/%s" % [one.display_name, one.calling(),
-				one.in_party, one.level, one.life_lost, one.essence_lost, ",".join(marks),
+		bits.append("%s/%s/%s/%d/%d/%s/%s/%s" % [one.display_name, one.calling(),
+				one.in_party, one.level, one.life_lost, ",".join(marks),
 				one.attributes().line(), ", ".join(one.rings.map(
 				func(worn: Item) -> String: return worn.title()))])
 	return " ".join(bits)

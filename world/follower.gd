@@ -113,7 +113,7 @@ func setup(one: Character, ahead: PlayerBody, spot: int) -> void:
 	velocity = Vector3.ZERO
 	body.dress(one)
 	if one != null:
-		stamina.set_charges(one.vitals().guard)
+		stamina.set_charges(one.vitals().energy)
 	pass
 
 # Stands the follower at its place behind the leader at once, on the ground there.

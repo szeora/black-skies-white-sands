@@ -4,12 +4,6 @@
 [ext_resource type="Texture2D" path="res://assets/textures/portraits/aeron_portrait.png" id="e2"]
 [ext_resource type="Resource" path="res://characters/races/human.tres" id="e3"]
 [ext_resource type="Script" path="res://characters/attributes.gd" id="e4"]
-[ext_resource type="Resource" path="res://characters/passives/identity/aeron.tres" id="e5"]
-[ext_resource type="Script" path="res://actions/action.gd" id="e6"]
-[ext_resource type="Resource" path="res://actions/library/characters/aeron_toriad.tres" id="e7"]
-[ext_resource type="Resource" path="res://actions/library/characters/aeron_berlewyg.tres" id="e8"]
-[ext_resource type="Resource" path="res://actions/library/characters/aeron_gwynt.tres" id="e9"]
-[ext_resource type="Resource" path="res://actions/library/characters/aeron_corwynt.tres" id="e10"]
 [ext_resource type="Script" path="res://items/item.gd" id="e11"]
 [ext_resource type="Resource" path="res://items/library/eagle_talisman.tres" id="e12"]
 
@@ -34,8 +28,5 @@ portrait = ExtResource("e2")
 gender = 1
 outfit = "Placeholder Outfit"
 race = ExtResource("e3")
-affinities = Array[StringName]([&"air", &"bolt"])
 base = SubResource("s1")
-identity_passive = ExtResource("e5")
-identity_actions = Array[ExtResource("e6")]([ExtResource("e7"), ExtResource("e8"), ExtResource("e9"), ExtResource("e10")])
 rings = Array[ExtResource("e11")]([SubResource("s2")])

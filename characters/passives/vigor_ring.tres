@@ -6,5 +6,5 @@
 script = ExtResource("1")
 display_name = "Vigor"
 blurb = "8 more Life a tier."
-vigor = 8
 per_tier = true
+vigor = 8

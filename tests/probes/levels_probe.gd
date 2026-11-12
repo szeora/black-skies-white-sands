@@ -1,22 +1,23 @@
 extends Node
 
-# Progression (SOURCE.md, Progression): experience is the party's, and every Character owes the
-# levels it buys, from 0 to 20, taken when the player chooses on the Party page; every level
-# gives two Trait points, each of which takes one node of the web of principia that touches one
-# held or the Character's start (their race's entry, or the Dream); the web's layout and its
-# rules (forms exclude each other, a Trait needing a feature does nothing without its gift); the
-# Tonic of Rebirth giving every point back; the fundamentals; the end of a fight giving back half
-# of what each pool lost; and a save keeping it all, and carrying a version 11 one forward.
+# Progression as it stands until the tree of skills replaces it: experience is the party's,
+# and every Character owes the levels it buys, from 0 to 20, taken when the player chooses on
+# the Party page; every level gives two Trait points, each of which takes one node of the web
+# of principia that touches one held or the Character's start (their race's entry, or the
+# Dream); the web's layout, cut down to the nodes that still do something (attributes, Life,
+# Energy, and the few Traits that bring a creature, a beast, a mount, a shape or change a
+# spell); a Trait needing a feature doing nothing without its gift; the Tonic of Rebirth giving
+# every point back; Life and Energy; the end of a fight giving back half of the Life lost; and
+# a save keeping it all, and carrying a version 11 one forward.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-const NODES: int = 323
+const NODES: int = 286
 const KINDS: Dictionary[WebNode.Kind, int] = {
 	WebNode.Kind.START: 1, WebNode.Kind.DREAM: 4, WebNode.Kind.ENTRY: 10,
-	WebNode.Kind.NOTABLE: 60, WebNode.Kind.GIFT: 10, WebNode.Kind.KEYSTONE: 20,
-	WebNode.Kind.BRIDGE: 10,
+	WebNode.Kind.NOTABLE: 2, WebNode.Kind.GIFT: 3, WebNode.Kind.MINOR: 266,
 }
 
 # -------------------------------------------------------------------------------------------------
@@ -87,9 +88,9 @@ func _check_level_up(run: SaveData) -> void:
 	top.level = 0
 	pass
 
-# That the web stands as SOURCE.md lays it out: its nodes by kind, every one reachable from the
-# Dream, each principium across from its duality, an entry three points from its first notable,
-# six from its gift and about nine from its keystones.
+# That the web stands as it is laid out: its nodes by kind, every one reachable from the
+# Dream, each principium across from its duality, and the head of a wedge's middle column six
+# points from its entry.
 func _check_web_layout() -> void:
 	var web: TraitWeb = TraitWeb.web()
 	var counted: Dictionary[WebNode.Kind, int] = {}
@@ -115,18 +116,9 @@ func _check_web_layout() -> void:
 			% str(places))
 	for one: Principium in web.principia:
 		var from: Dictionary[StringName, int] = _distances(StringName("%s/entry" % one.key))
-		var notable: int = 99
-		var keystone: int = 99
-		for key: StringName in from:
-			var node: WebNode = web.nodes[key]
-			if node.principium == one and node.kind == WebNode.Kind.NOTABLE:
-				notable = mini(notable, from[key])
-			if node.principium == one and node.kind == WebNode.Kind.KEYSTONE:
-				keystone = mini(keystone, from[key])
 		var gift: int = from.get(StringName("%s/gift" % one.key), -1)
-		_expect(notable == 3 and gift == 6 and keystone >= 8 and keystone <= 10,
-				"%s: first notable %d, gift %d, keystone %d points from its entry" % [one.key,
-				notable, gift, keystone])
+		_expect(gift == 6, "%s: the head of its column is %d points from its entry" % [one.key,
+				gift])
 	pass
 
 # That a node is taken only touching one held or the start, for a point, and adds what it gives.
@@ -151,31 +143,41 @@ func _check_taking(run: SaveData) -> void:
 	dreamer.level = 0
 	pass
 
-# That a Trait needing a feature does nothing until its gift is taken, a gift gives its Action,
-# and forms of one feature exclude each other.
+# That a gift brings what it names to walk with its bearer, and a Trait needing a feature does
+# nothing until that feature's gift is taken.
 func _check_features(run: SaveData) -> void:
 	var amora: Character = run.member(&"amora")
 	amora.level = Character.LEVEL_CAP
 	for key: StringName in [&"creation/inner_1", &"creation/inner_2", &"creation/n_centre",
 			&"creation/column_1", &"creation/column_2"]:
 		amora.take_node(key)
-	var before: int = amora.actions().size()
+	var before: Summon = amora.summoned()
 	amora.take_node(&"creation/gift")
-	var summon: bool = amora.actions().size() == before + 1 and amora.gift().summon != null
-	amora.take_node(&"creation/f_left")
-	amora.take_node(&"creation/f_right")
 	var traits: Array[String] = []
 	for one: WebTrait in TraitWeb.traits_of(amora):
 		traits.append(one.display_name)
-	_expect(summon and not amora.take_node(&"creation/f_top") and amora.gift().brood > 0
-			and not amora.gift().titan,
-			"Summon gives its Action and the creature; Brood and Titan exclude each other: %s"
+	_expect(before == null and amora.summoned() != null
+			and amora.spell_modifiers().size() == 1,
+			"Summon brings the creature, and Nurture changes the spells cast: %s"
 			% ", ".join(traits))
-	var bare: Character = Character.template(&"velyar").copied()
+	var rider: Character = run.member(&"eldryn")
+	rider.level = Character.LEVEL_CAP
+	var mounted: WebTrait = TraitWeb.node(&"domination/f_left").trait_given
+	for key: StringName in [&"domination/inner_1", &"domination/inner_2",
+			&"domination/n_centre", &"domination/column_1", &"domination/column_2"]:
+		rider.take_node(key)
+	var bare: Character = Character.template(&"eldryn").copied()
 	bare.level = Character.LEVEL_CAP
-	_expect(TraitWeb.working(amora, TraitWeb.node(&"creation/f_left")
-			.trait_given) and not TraitWeb.working(bare, TraitWeb.node(&"creation/f_left")
-			.trait_given), "a creature's Trait works with Summon's gift and not without it")
+	bare.taken.assign(rider.taken)
+	bare.taken.append(&"domination/f_left")
+	rider.take_node(&"domination/gift")
+	rider.take_node(&"domination/f_left")
+	_expect(mounted != null and TraitWeb.working(rider, mounted) and rider.ridden() != null
+			and rider.kept() == null and not TraitWeb.working(bare, mounted)
+			and bare.ridden() == null,
+			"Mounted rides the beast with Beast's gift, and does nothing without it")
+	rider.taken.clear()
+	rider.level = 0
 	pass
 
 # That the Tonic of Rebirth gives every Trait point back and keeps the level and the start.
@@ -189,65 +191,56 @@ func _check_rebirth(run: SaveData) -> void:
 	amora.level = 0
 	pass
 
-# That the four pools whole come from the attributes and the level as SOURCE.md says: Life 30 and
-# Strength for every level, Guard 1 and Dexterity, Power 3 and Intellect, Essence 3 and Psyche.
+# That Life and Energy whole come from the attributes and the level: Life 30 and Strength for
+# every level, Energy 1 and Dexterity.
 func _check_fundamentals(run: SaveData) -> void:
 	var ur: Character = run.member(&"ur")
 	ur.level = 3
 	var score: Attributes = ur.attributes()
 	var whole: Vitals = ur.vitals()
-	_expect(whole.life == 30 + score.strength * 3 and whole.guard == 1 + score.dexterity
-			and whole.power == 3 + score.intellect and whole.essence == 3 + score.psyche,
-			"Úr at level 3: %d Life, %d Guard, %d Power, %d Essence" % [whole.life, whole.guard,
-			whole.power, whole.essence])
+	_expect(whole.life == 30 + score.strength * 3 and whole.energy == 1 + score.dexterity,
+			"Úr at level 3: %d Life, %d Energy" % [whole.life, whole.energy])
 	ur.level = 0
 	pass
 
-# That a fight's end gives back half of what each pool lost, rounded up, and a Rest all of it.
+# That a fight's end gives back half of the Life lost, rounded up, and a Rest all of it.
 func _check_after_fight(run: SaveData) -> void:
 	var gwen: Character = run.member(&"gwendolyn")
 	gwen.life_lost = 9
-	gwen.guard_lost = 2
-	gwen.power_lost = 3
-	gwen.essence_lost = 1
 	gwen.recover_after_fight()
-	_expect(gwen.life_lost == 4 and gwen.guard_lost == 1 and gwen.power_lost == 1
-			and gwen.essence_lost == 0, "half of what was lost comes back, rounded up: %d %d %d %d"
-			% [gwen.life_lost, gwen.guard_lost, gwen.power_lost, gwen.essence_lost])
+	_expect(gwen.life_lost == 4, "half of the Life lost comes back, rounded up: %d still lost"
+			% gwen.life_lost)
 	gwen.rest()
-	_expect(gwen.life_lost == 0 and gwen.guard_lost == 0 and gwen.power_lost == 0
-			and gwen.essence_lost == 0, "a Rest makes all four whole")
+	_expect(gwen.life_lost == 0, "a Rest makes it whole")
 	pass
 
 # That a save keeps every level, every node taken, every pool spent, and the Dreamer's spread.
 func _check_save(run: SaveData) -> void:
 	var velyar: Character = run.member(&"velyar")
 	velyar.life_lost = 5
-	velyar.power_lost = 2
 	run.leader().base = Attributes.rolled(5, 2, 3, 2)
 	var packed: Dictionary = CharacterProgress.pack(velyar)
 	var back: Character = CharacterProgress.unpack(JSON.parse_string(JSON.stringify(packed)))
 	_expect(back != null and back.level == velyar.level and back.taken == velyar.taken
-			and back.life_lost == 5 and back.power_lost == 2,
-			"a save keeps the level, the nodes taken and the pools spent: %s" % str(back.taken))
+			and back.life_lost == 5,
+			"a save keeps the level, the nodes taken and the Life lost: %s" % str(back.taken))
 	var dreamer: Character = CharacterProgress.unpack(JSON.parse_string(JSON.stringify(
 			CharacterProgress.pack(run.leader()))))
-	_expect(dreamer != null and dreamer.base.strength == 5 and dreamer.base.intellect == 3
-			and dreamer.identity_actions.size() == 4, "the Dreamer comes back with their spread "
-			+ "and their Identity")
+	_expect(dreamer != null and dreamer.base.strength == 5 and dreamer.base.intellect == 3,
+			"the Dreamer comes back with their spread")
 	pass
 
 # That a version 11 save's Character comes forward: its class and archetypes dropped, its level
-# one lower, its hurt and strain kept as Life and Essence lost.
+# one lower, its hurt kept as Life lost.
 func _check_carry_forward() -> void:
 	var old: Dictionary = {"id": "aeron", "party": true, "level": 3, "hurt": 6, "strain": 2,
 			"vocation": "wizard", "archetypes": ["knight"], "traits": [], "points": [1, 0, 1, 0],
 			"scars": [], "rings": []}
 	var carried: Dictionary = CharacterProgress.carried_to_identities(old)
 	var back: Character = CharacterProgress.unpack(carried)
-	_expect(back != null and back.level == 2 and back.life_lost == 6 and back.essence_lost == 2
+	_expect(back != null and back.level == 2 and back.life_lost == 6
 			and back.taken.is_empty() and not carried.has("vocation"),
-			"a version 11 Character comes forward at level 2, 6 Life and 2 Essence down")
+			"a version 11 Character comes forward at level 2, 6 Life down")
 	pass
 
 # The fewest steps from one node to every other.

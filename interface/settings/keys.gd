@@ -10,7 +10,7 @@ const CALM_NOTE: String = "Pick a line, then press what you want on it."
 const CLASH_NOTE: String = "Red lines answer to the same input in the same place: one press "\
 		+ "would do both."
 const SHARED_NOTE: String = "Yellow lines share a key with something used elsewhere (the "\
-		+ "world, the menus, a fight), so they never meet."
+		+ "world, the menus), so they never meet."
 
 # -------------------------------------------------------------------------------------------------
 

@@ -8,5 +8,4 @@ display_name = "Tonic of Rebirth"
 blurb = "Respec a Character: every Trait point they spent on the web comes back to spend again."
 lore = "Placeholder lore. A tonic that lets a body forget what it has learned and choose again. Those who drink it describe waking from a long dream into a different one."
 value = 64
-brew = 2
 rebirth = true

@@ -1,8 +1,8 @@
 class_name PromptButton
 extends Button
 
-# A button that names the key which presses it, on a pill, before its words: End Turn and
-# Empower on the battle menu, Back, Load and Delete on the menus, Continue after a fight. Both are
+# A button that names the key which presses it, on a pill, before its words: Back, Load and
+# Delete on the menus. Both are
 # drawn from the theme of the ground it stands on, so it turns over with it. Its own `text` stays
 # empty; what it says is `words`. Given the action it answers to (name_key()), it names that key
 # again by itself whenever the player picks up the other device, as a KeyCap does.

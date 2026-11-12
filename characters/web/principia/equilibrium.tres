@@ -1,16 +1,6 @@
 [gd_resource type="Resource" script_class="Principium" format=3]
 
-[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
 [ext_resource type="Script" path="res://characters/web/principium.gd" id="e2"]
-[ext_resource type="Resource" path="res://characters/web/traits/equilibrium/pact.tres" id="e3"]
-[ext_resource type="Resource" path="res://characters/web/traits/equilibrium/blood_price.tres" id="e4"]
-[ext_resource type="Resource" path="res://characters/web/traits/equilibrium/scales.tres" id="e5"]
-[ext_resource type="Resource" path="res://characters/web/traits/equilibrium/exchange.tres" id="e6"]
-[ext_resource type="Resource" path="res://characters/web/traits/equilibrium/counterweight.tres" id="e7"]
-[ext_resource type="Resource" path="res://characters/web/traits/equilibrium/transmute.tres" id="e8"]
-[ext_resource type="Resource" path="res://characters/web/traits/equilibrium/shared_fortune.tres" id="e9"]
-[ext_resource type="Resource" path="res://characters/web/traits/equilibrium/blood_magic.tres" id="e10"]
-[ext_resource type="Resource" path="res://characters/web/traits/equilibrium/nirs_scales.tres" id="e11"]
 
 [resource]
 script = ExtResource("e2")
@@ -23,6 +13,3 @@ second = 1
 place = 6
 order = 5
 tint = Color(0.92, 0.42, 0.46, 1)
-gift = ExtResource("e3")
-notables = Array[ExtResource("e1")]([ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9")])
-keystones = Array[ExtResource("e1")]([ExtResource("e10"), ExtResource("e11")])

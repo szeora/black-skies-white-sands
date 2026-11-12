@@ -2,9 +2,9 @@ class_name CharacterProgress
 extends RefCounted
 
 # What a run changes on a Character, which is all a save keeps of one: whether they march, their
-# level and the nodes of the web they took with it (by their keys, TraitWeb), what the last fights
-# left of their four pools, their scars and the rings they wear. Everything else (who they are,
-# their Identity) comes back from their authored template (Character.template()) when the save
+# level and the nodes of the web they took with it (by their keys, TraitWeb), how much of their
+# Life the last fights took, their scars and the rings they wear. Everything else (who they
+# are) comes back from their authored template (Character.template()) when the save
 # is loaded, so an edit to a template reaches every journey. The Dreamer keeps beside it what New
 # Game chose: the name, the face, the gender, the race and the starting attributes. The authored
 # resources are named by their keys (SaveKeys), never by their paths. This is the one list of
@@ -33,7 +33,7 @@ static func pack(one: Character) -> Dictionary:
 		"id": String(one.id),
 		"party": one.in_party,
 		"level": one.level,
-		"lost": [one.life_lost, one.guard_lost, one.power_lost, one.essence_lost],
+		"lost": [one.life_lost],
 		"scars": marks,
 		"taken": nodes,
 		"rings": worn,
@@ -92,15 +92,9 @@ static func unpack(raw: Dictionary) -> Character:
 		marks.append(Scar.taken(str(mark.get("name", "Wound")),
 				int(mark.get("attribute", 0)) as Attributes.Kind))
 	made.scars = marks
-	var lost: Array = raw.get("lost", [0, 0, 0, 0]) as Array
-	if lost != null and lost.size() == 4:
-		made.life_lost = int(lost[0])
-		made.guard_lost = int(lost[1])
-		made.power_lost = int(lost[2])
-		made.essence_lost = int(lost[3])
-		for pool: Vitals.Pool in [Vitals.Pool.LIFE, Vitals.Pool.GUARD, Vitals.Pool.POWER,
-				Vitals.Pool.ESSENCE]:
-			made.set_pool_lost(pool, made.pool_lost(pool))
+	var lost: Array = raw.get("lost", []) as Array
+	if lost != null and not lost.is_empty():
+		made.life_lost = clampi(int(lost[0]), 0, made.vitals().life)
 	return made
 
 # A Character's progress as a save of version 10 kept it, its resources named by their paths,
@@ -118,9 +112,9 @@ static func carried_forward(raw: Dictionary) -> Dictionary:
 	return carried
 
 # A Character's progress as a save of version 11 kept it, with a class, archetypes and a level
-# from 1, carried to Identities: the class, the archetypes and the points they bought are gone,
-# the level is one lower (levels begin at 0 now), nothing is taken on the web, and the Life and
-# Essence still down are kept as what those pools lost.
+# from 1, carried on: the class, the archetypes and the points they bought are gone, the level
+# is one lower (levels begin at 0 now), nothing is taken on the web, and the Life still down
+# is kept as Life lost.
 static func carried_to_identities(raw: Dictionary) -> Dictionary:
 	var carried: Dictionary = raw.duplicate(true)
 	for field: String in ["vocation", "archetypes", "traits", "points", "origin", "hurt",

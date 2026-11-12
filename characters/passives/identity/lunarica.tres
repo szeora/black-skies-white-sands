@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="Passive" format=3]
-
-[ext_resource type="Script" path="res://characters/passives/passive.gd" id="e1"]
-
-[resource]
-script = ExtResource("e1")
-display_name = "Night Tide"
-blurb = "Whenever an enemy loses Essence to Night, you regain 1 Essence."
-night_tide = 1

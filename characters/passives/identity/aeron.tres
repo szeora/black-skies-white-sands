@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="CoverPassive" format=3]
-
-[ext_resource type="Script" path="res://characters/passives/kinds/cover_passive.gd" id="e1"]
-
-[resource]
-script = ExtResource("e1")
-display_name = "Dewrder"
-blurb = "The first blow each round that you take in an ally's place gives you 1 Guard."
-guard_gain = 1

@@ -1,10 +1,15 @@
 [gd_resource type="Resource" script_class="Passive" format=3]
 
 [ext_resource type="Script" path="res://characters/passives/passive.gd" id="1"]
+[ext_resource type="Script" path="res://characters/attributes.gd" id="2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2")
+intellect = 1
 
 [resource]
 script = ExtResource("1")
 display_name = "Reserve"
-blurb = "1 more Power a tier."
-power_bonus = 1
+blurb = "1 more Intellect a tier."
 per_tier = true
+boost = SubResource("s1")

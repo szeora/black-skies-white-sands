@@ -1,16 +1,15 @@
 class_name FlipCard
 extends Button
 
-# One of a Character's cards on the Party page, after the old class cards (documents/references):
-# a race or an Identity. Its front is a night plate with that thing's name over a
-# stripe of its colour, its own picture, and what kind of card it is along the foot; its back is
-# the sand, as the class cards' body is white, with everything it gives written out in ink (the
-# attributes, the passive, the Actions with their Power). It shows its front, and turns over to
+# One of a Character's cards on the Party page, after the old class cards (documents/references): a
+# race's. Its front is a night plate with that thing's name over a stripe of its colour, its own
+# picture, and what kind of card it is along the foot; its back is the sand, as the class cards'
+# body is white, with everything it gives written out in ink. It shows its front, and turns over to
 # its back while the focus or the pointer is on it, which is how the focus shows, and back again
 # when they leave; only while it can take the focus, so the pointer never turns a card the keys
-# cannot reach, and a turn cut short by another always finishes. Its back writes everything at
-# the largest size that fits. A card with no picture yet stands on a placeholder in its colour,
-# marked as one.
+# cannot reach, and a turn cut short by another always finishes. Its back writes everything at the
+# largest size that fits. A card with no picture yet stands on a placeholder in its colour, marked
+# as one.
 
 # =================================================================================================
 # ELEMENTS

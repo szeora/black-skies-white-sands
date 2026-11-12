@@ -16,7 +16,7 @@ const NOTES: Dictionary[StringName, String] = {
 	&"vision": "Corrects the whole screen, so colours a kind of colour blindness runs together stay"
 			+ " apart.",
 	&"strength": "How strongly the screen is corrected.",
-	&"screen_shake": "The camera shakes as heavy blows land.",
+	&"screen_shake": "The camera shakes when the leader takes a blow.",
 	&"hit_stop": "Time all but stops for a moment as a blow lands.",
 	&"reduce_motion": "Menus arrive at once, and the sky behind them stands still.",
 	&"keep_running": "After a dash, keep running until you stop walking, without holding the"

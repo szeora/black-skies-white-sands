@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="MendCleansePassive" format=3]
-
-[ext_resource type="Script" path="res://characters/passives/kinds/mend_cleanse_passive.gd" id="e1"]
-
-[resource]
-script = ExtResource("e1")
-display_name = "Kindly Light"
-blurb = "Whenever you restore an ally's Life, that ally also loses the last harmful stack laid on them."

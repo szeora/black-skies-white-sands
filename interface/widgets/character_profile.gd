@@ -141,8 +141,8 @@ func _show_sign() -> void:
 # Writes the shown Character's base facts: their level as the page's one large figure, with how
 # many levels wait to be taken; every attribute over what it feeds (Strength their Life and
 # Dexterity their charges of Energy, each at its whole; Intellect how much sooner their spells
-# come back and Psyche how much more they do, as shares, since Power and Essence left the game
-# the player sees: SpellCompiler); and their traits and scars.
+# come back and Psyche how much more they do, as shares: SpellCompiler); and their traits and
+# scars.
 func _write_facts(waiting: int) -> void:
 	var whole: Vitals = _shown.vitals()
 	var score: Attributes = _shown.attributes()
@@ -150,7 +150,7 @@ func _write_facts(waiting: int) -> void:
 	owed.text = tr("%d to take") % waiting
 	owed.visible = waiting > 0
 	var held: Dictionary[Attributes.Kind, String] = {
-		Attributes.Kind.STRENGTH: str(whole.life), Attributes.Kind.DEXTERITY: str(whole.guard),
+		Attributes.Kind.STRENGTH: str(whole.life), Attributes.Kind.DEXTERITY: str(whole.energy),
 		Attributes.Kind.INTELLECT: SHARE % -roundi(SpellCompiler.haste(score.intellect) * 100.0),
 		Attributes.Kind.PSYCHE: SHARE % roundi((SpellCompiler.potency(score.psyche) - 1.0)
 				* 100.0),

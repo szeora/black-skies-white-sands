@@ -1,8 +1,7 @@
 class_name Mystic
 extends Article
 
-# A thing that bears on how the story goes, and may have an effect of its own in battle
-# (GAME.md, Inventory).
+# A thing that bears on how the story goes.
 
 # =================================================================================================
 # HOOKS

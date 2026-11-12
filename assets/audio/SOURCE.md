@@ -7,16 +7,10 @@ free for commercial use. Credit is still polite: "Sound effects by Kenney (kenne
 | File | Pack | Original |
 | --- | --- | --- |
 | `hit_placeholder.ogg` | RPG Audio | `knifeSlice.ogg` |
-| `crit_placeholder.ogg` | Impact Sounds | `impactMetal_medium_000.ogg` |
 | `fell_placeholder.ogg` | Impact Sounds | `impactSoft_heavy_000.ogg` |
-| `turn_placeholder.ogg` | UI Audio | `rollover1.ogg` |
-| `pick_placeholder.ogg` | UI Audio | `click1.ogg` |
-| `shift_placeholder.ogg` | Impact Sounds | `footstep_snow_000.ogg` |
-| `weather_placeholder.ogg` | RPG Audio | `creak1.ogg` |
 | `gather_placeholder.ogg` | RPG Audio | `handleCoins.ogg` |
 | `raise_placeholder.ogg` | Impact Sounds | `impactBell_heavy_000.ogg` |
 | `rest_placeholder.ogg` | RPG Audio | `doorOpen_1.ogg` |
-| `win_placeholder.ogg` | Music Jingles | `jingles_NES01.ogg` |
 
 ## Footsteps
 
@@ -48,7 +42,6 @@ plumbing (a bed per place, crossfaded on arrival) is proven.
 | `amb_mountains_placeholder.wav` | The mountains | A hollow, low wind with a faint whistle in its gusts |
 | `amb_forest_placeholder.wav` | The forest | Wind in the leaves in slow gusts, a low wind under it, and a chorus of crickets: the CC0 recording below laid twice, at 0.97 and 1.04 of its speed and half its length apart, each drifting in level, so it never lines up the same way twice in the loop. No birds: the old bed's birds chirped on the same beats every twelve seconds, and read wrong at night |
 | `amb_tower_placeholder.wav` | Tower, second floor | A cold room tone with a faint hum |
-| `amb_battle_placeholder.wav` | Battle | A held low drone with a slow pulse under it |
 
 ## Music
 
@@ -102,8 +95,6 @@ sound unlike the rest; a sound designer's replace them file for file.
 | `ui_page_placeholder.wav` | A page, a pocket or the reel turns |
 | `ui_open_placeholder.wav`, `ui_close_placeholder.wav` | The pause menu, the settings, the title's menu |
 | `ui_refuse_placeholder.wav` | Something could not be done |
-| `ui_end_turn_placeholder.wav` | End Turn |
-| `ui_empower_placeholder.wav`, `ui_empower_off_placeholder.wav` | Empower turned on or off; on again as an empowered action goes off |
 | `ui_equip_placeholder.wav`, `ui_unequip_placeholder.wav` | A ring put on or taken off, a ring raised a tier, a key bound |
 | `ui_use_placeholder.wav` | An item used from the Inventory, the Tonic drunk |
 | `ui_save_placeholder.wav` | A save written |

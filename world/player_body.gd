@@ -13,7 +13,7 @@ signal locked(point: Node3D)
 
 # -------------------------------------------------------------------------------------------------
 
-enum Hold { BANTER, RESIDENT, NPC, PANEL, BATTLE, DOOR, MENU, LIFT, MOUNT }
+enum Hold { BANTER, RESIDENT, NPC, PANEL, DEFEAT, DOOR, MENU, LIFT, MOUNT }
 
 # -------------------------------------------------------------------------------------------------
 
@@ -87,7 +87,7 @@ func equip() -> void:
 	if record == null:
 		return
 	arm(record.armed())
-	stamina.set_charges(record.vitals().guard)
+	stamina.set_charges(record.vitals().energy)
 	pass
 
 # How fast the leader walks right now: its speed, half again while it runs (held, or for the

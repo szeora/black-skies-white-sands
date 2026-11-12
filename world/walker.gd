@@ -291,8 +291,8 @@ func safe_for(time: float) -> void:
 	pass
 
 # A blow found the walker's hurt box. One with a Character behind it loses the blow's damage in
-# Life (the Character's own, kept between fights), flashes and says so (`hurt`); with Life left
-# it reels (ActionStagger) and is out of reach of blows a moment; with none it falls
+# Life (the Character's own, kept between fights), flashes, sounds and says so (`hurt`); with
+# Life left it reels (ActionStagger) and is out of reach of blows a moment; with none it falls
 # (MotionDown) and says so (`fell`). Nothing lands on one already down or out of reach.
 func take_blow(hit: HitBox) -> void:
 	if down or record == null or _safe_left > 0.0:
@@ -302,8 +302,9 @@ func take_blow(hit: HitBox) -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
 	if shown != null:
 		shown.flash(Color.WHITE)
+	AudioManager.play_sound(&"hit")
 	hurt.emit(self, hit)
-	if record.pool_left(Vitals.Pool.LIFE) > 0:
+	if record.life_left() > 0:
 		safe_for(HURT_SAFE)
 		actions.change_state(actions.find(&"Stagger"), true)
 		return
@@ -316,7 +317,7 @@ func take_blow(hit: HitBox) -> void:
 func mend(amount: int) -> void:
 	if record == null or amount <= 0 or down:
 		return
-	record.recover(Vitals.Pool.LIFE, amount)
+	record.mend(amount)
 	mended.emit(self)
 	pass
 

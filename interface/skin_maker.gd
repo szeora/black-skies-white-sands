@@ -102,7 +102,6 @@ class Kit:
 	var light: Color = Palette.SKY
 	var focus: Color = Palette.SAND
 	var focus_text: Color = Palette.INK
-	var chip: Color = Palette.NIGHT
 	var rule: Color = Palette.STONE
 	var ledge: Color = Palette.STONE
 	var called: String = "sky"
@@ -179,7 +178,6 @@ static func _kit(ground: Ground) -> Kit:
 		kit.light = Palette.GLARE
 		kit.focus = Palette.INK
 		kit.focus_text = Palette.MOON
-		kit.chip = Palette.DUNE
 		kit.rule = Palette.DUNE
 		kit.ledge = Palette.DUSK
 		kit.called = "sand"
@@ -222,7 +220,6 @@ static func _labels(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"Heading", kit.slab, HEADING_SIZE, kit.text)
 	_label_kind(made, &"Name", kit.slab, NAME_SIZE, kit.text)
 	_label_kind(made, &"Strong", kit.slab, READ_SIZE, kit.text)
-	_label_kind(made, &"StrongQuiet", kit.slab_quiet, READ_SIZE, kit.second)
 	_label_kind(made, &"Tag", kit.slab, LABEL_SIZE, kit.text)
 	_label_kind(made, &"Numeral", kit.figures, NUMERAL_SIZE, kit.text)
 	_label_kind(made, &"Count", kit.figures, HEADING_SIZE, kit.text)
@@ -235,9 +232,6 @@ static func _labels(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"Speech", kit.read, NAME_SIZE, kit.text)
 	_label_kind(made, &"Detail", kit.read, LABEL_SIZE, kit.text)
 	_label_kind(made, &"Note", kit.read, LABEL_SIZE, kit.second)
-	_label_kind(made, &"Barred", kit.slab, LABEL_SIZE, Palette.NIGHTMARE)
-	_label_kind(made, &"Threat", kit.slab, LABEL_SIZE, Palette.NIGHTMARE.lightened(0.2)
-			if kit.called == "sky" else Palette.NIGHTMARE.darkened(0.2))
 	_label_kind(made, &"KeyCap", kit.slab, LABEL_SIZE, kit.focus_text,
 			_box(kit.text, 10.0, 1.0, PILL_ROUND))
 	var underline: StyleBoxFlat = _box(Color.TRANSPARENT, 0.0, 0.0)
@@ -252,13 +246,9 @@ static func _labels(made: Theme, kit: Kit) -> void:
 
 # The words that stand straight on the world, the same on either ground: outlined in the sky's
 # dark, with no band under them, so they read on the white sand and on the night alike (the
-# news and the fight's banner, the fight's log, the world's prompt and notices; Roberto, October
-# 2026: boxes over the world looked out of place beside the drawn pages). What stands on a
-# Nightmare's Life bar is square as the bar is (Roberto, October 2026): its name on a night
-# plate, edged in the aim's gold while it can be aimed at and turned over onto the sand under
-# the aim, and over it what it means to do.
+# news, the world's prompt and notices; Roberto, October 2026: boxes over the world looked out
+# of place beside the drawn pages).
 static func _bands(made: Theme, kit: Kit) -> void:
-	var night: Color = Color(Palette.NIGHT, BAND_ALPHA)
 	_label_kind(made, &"Banner", kit.display, HEADING_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"Banner", 8)
 	made.set_color(&"font_outline_color", &"Banner", Color(Palette.SKY, WORLD_OUTLINE))
@@ -274,26 +264,12 @@ static func _bands(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"WorldKicker", kit.kicker, LABEL_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"WorldKicker", 6)
 	made.set_color(&"font_outline_color", &"WorldKicker", Color(Palette.SKY, WORLD_OUTLINE))
-	_label_kind(made, &"PlateName", kit.slab, LABEL_SIZE, Palette.MOON, _box(night, 10.0, 1.0))
-	var lit: StyleBoxFlat = _box(night, 10.0, 1.0)
-	lit.border_color = Palette.SORA
-	lit.border_width_top = 3
-	lit.content_margin_top = 4.0
-	_label_kind(made, &"PlateNameLit", kit.slab, LABEL_SIZE, Palette.MOON, lit)
-	_label_kind(made, &"PlateNameAimed", kit.slab, LABEL_SIZE, Palette.INK,
-			_box(Palette.SAND, 10.0, 1.0))
-	_label_kind(made, &"IntentHarm", kit.slab, LABEL_SIZE, Palette.NIGHTMARE.lightened(0.2),
-			_box(night, 10.0, 1.0))
-	_label_kind(made, &"IntentAid", kit.slab, LABEL_SIZE, Palette.MOON, _box(night, 10.0, 1.0))
-	_label_kind(made, &"FloatingText", kit.figures, HEADING_SIZE, Palette.MOON)
-	made.set_constant(&"outline_size", &"FloatingText", 8)
-	made.set_color(&"font_outline_color", &"FloatingText", Palette.INK)
 	pass
 
 # The plain button, a square plate that turns over to the other ground when it is pointed at or
 # holds the focus (Roberto, October 2026: a button that does something is square, and only the
-# tabs and the pause overlay's list, which choose a page, are slanted); the card a battle menu lays
-# an action on, the command along the menu's foot, a list row and a portrait whose words are their
+# tabs and the pause overlay's list, which choose a page, are slanted); the command along a
+# page's foot, a list row and a portrait whose words are their
 # own children (they turn over by their theme, Widgets), a ring slot, and a quiet one with no
 # plate, written like a note, for a key named beside what it does (Aside). A choice that is held
 # (Picked, and PortraitPicked for a portrait) is underlined in its ground's own ink, as the open
@@ -328,8 +304,6 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 	for kind: StringName in marks:
 		made.set_type_variation(kind, &"Button")
 		made.set_color(&"font_color", kind, marks[kind])
-	_button_kind(made, &"Card", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 0.0, 0.0, false),
-			_plate(kit, "lifted", 0.0, 0.0, false), StyleBoxEmpty.new())
 	_button_kind(made, &"Command", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 12.0, 8.0,
 			false), _plate(kit, "lifted", 12.0, 8.0, false), StyleBoxEmpty.new())
 	var hollow: StyleBoxFlat = _plate(kit, "plate", 6.0, 6.0, false)
@@ -356,7 +330,7 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 		for kind: StringName in [&"Cell", &"Row"]:
 			for state: StringName in [&"normal", &"hover"]:
 				_slab(made.get_stylebox(state, kind) as StyleBoxFlat, Palette.STONE)
-	for kind: StringName in [&"Card", &"Command", &"Cell", &"Row"]:
+	for kind: StringName in [&"Command", &"Cell", &"Row"]:
 		made.set_stylebox(&"pressed", kind, made.get_stylebox(&"normal", kind))
 		made.set_stylebox(&"hover_pressed", kind, made.get_stylebox(&"normal", kind))
 		for state: StringName in [&"font_hover_color", &"font_pressed_color",
@@ -430,10 +404,9 @@ static func _choices(made: Theme, kit: Kit) -> void:
 
 # The surfaces, flat and square, since anything holding text or a picture is clipped by a slant:
 # the ground every window stands on (and, letting the world show through a little, the pane a
-# docked page's panel stands on beside the overlay), the plate a card is and the ledger down its
-# side, a frame round a picture, a chip, a plate banded gold to say it can be aimed at or is, the
-# veil dimming whatever a question stands over, and no plate at all for what stands straight on
-# the world (Clear, and the fight's log, Log). The slant is kept for single lines:
+# docked page's panel stands on beside the overlay), the plate a card is, a frame round a
+# picture, the veil dimming whatever a question stands over, and no plate at all for what
+# stands straight on the world (Clear). The slant is kept for single lines:
 # buttons, bands, tags. And the room a section's heading keeps round it (SectionHead): some under
 # its name and more over it, none over one that opens its column.
 static func _panels(made: Theme, kit: Kit) -> void:
@@ -448,12 +421,6 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	var bust: StyleBoxFlat = _plate(kit, "plate", 0.0, 0.0, false)
 	_slab(bust, kit.ledge)
 	_panel_kind(made, &"Bust", bust)
-	_panel_kind(made, &"PlateAimable", _plate(kit, "plate", 12.0, 10.0, false,
-			Color(Palette.SORA, 0.55), 3))
-	_panel_kind(made, &"PlateAimed", _plate(kit, "plate", 12.0, 10.0, false, Palette.SORA, 4))
-	_panel_kind(made, &"Ledger", _box(Palette.SKY, 8.0, 12.0))
-	_panel_kind(made, &"Chip", _box(Color(kit.chip, BAND_ALPHA), 6.0, 1.0))
-	_panel_kind(made, &"Log", _box(Color.TRANSPARENT, 0.0, 0.0))
 	_panel_kind(made, &"Veil", _box(Color(Palette.NIGHT, VEIL_ALPHA), 0.0, 0.0))
 	_panel_kind(made, &"Clear", _box(Color.TRANSPARENT, 0.0, 2.0))
 	made.set_stylebox(&"panel", &"TooltipPanel", _plate(kit, "plate", 12.0, 8.0, false))
@@ -473,21 +440,14 @@ static func _panels(made: Theme, kit: Kit) -> void:
 		made.set_constant(&"margin_bottom", kind, SECTION_UNDER)
 	pass
 
-# The bars: Life red on the ground's own well, and a Nightmare's on a night band where it stands
-# over the world. The party's experience is no pool, and is drawn as a line (ProgressLine).
+# The bars: Life red on the ground's own well. The party's experience is no pool, and is
+# drawn as a line (ProgressLine).
 static func _gauges(made: Theme, kit: Kit) -> void:
 	made.set_stylebox(&"background", &"ProgressBar", _box(kit.well, 0.0, 0.0))
 	made.set_stylebox(&"fill", &"ProgressBar", _box(Palette.LIFE, 0.0, 0.0))
 	made.set_font(&"font", &"ProgressBar", kit.figures)
 	made.set_font_size(&"font_size", &"ProgressBar", LABEL_SIZE)
 	made.set_color(&"font_color", &"ProgressBar", kit.text)
-	made.set_type_variation(&"GaugeFoe", &"ProgressBar")
-	made.set_stylebox(&"background", &"GaugeFoe", _box(Color(Palette.NIGHT, BAND_ALPHA), 0.0,
-			0.0))
-	made.set_stylebox(&"fill", &"GaugeFoe", _box(Palette.LIFE, 0.0, 0.0))
-	made.set_color(&"font_color", &"GaugeFoe", Palette.MOON)
-	made.set_constant(&"outline_size", &"GaugeFoe", 4)
-	made.set_color(&"font_outline_color", &"GaugeFoe", Palette.INK)
 	pass
 
 # The slider and the toggle, drawn from the palette in the ground's own ink.
@@ -592,8 +552,8 @@ static func _drawings(made: Theme, kit: Kit) -> void:
 	made.set_color(&"held", &"WebChart", kit.text)
 	made.set_color(&"glow", &"WordGlow", Color(kit.light, WORD_GLOW))
 	made.set_color(&"well", &"ChargeBar", kit.well)
-	made.set_color(&"fill", &"ChargeBar", Palette.GUARD)
-	made.set_color(&"rising", &"ChargeBar", Color(Palette.GUARD, CHARGE_RISING))
+	made.set_color(&"fill", &"ChargeBar", Palette.ENERGY)
+	made.set_color(&"rising", &"ChargeBar", Color(Palette.ENERGY, CHARGE_RISING))
 	made.set_color(&"well", &"SpellBar", Color(kit.well, SPELL_WELL))
 	made.set_color(&"cover", &"SpellBar", Color(kit.well, SPELL_COVER))
 	made.set_color(&"figure", &"SpellBar", kit.text)

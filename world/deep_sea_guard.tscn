@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://world/deep_sea_guard.gd" id="1_guard"]
 [ext_resource type="Shader" path="res://assets/shaders/lurking_shadow.gdshader" id="2_shadow"]
-[ext_resource type="Resource" path="res://world/library/leviathan.tres" id="3_leviathan"]
 
 [sub_resource type="ShaderMaterial" id="Paint_shadow"]
 render_priority = 1
@@ -14,7 +13,6 @@ size = Vector2(16, 5)
 
 [node name="DeepSeaGuard" type="Node3D"]
 script = ExtResource("1_guard")
-encounter = ExtResource("3_leviathan")
 
 [node name="Shadow" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true

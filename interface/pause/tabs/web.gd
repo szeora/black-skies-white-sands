@@ -146,8 +146,6 @@ func _describe() -> void:
 	named.text = one.title()
 	gives.text = Glossary.marked(one.gift_text()) if one.trait_given != null \
 			else one.gift_text()
-	if one.trait_given != null and one.trait_given.grants != null:
-		gives.text += "\n\n" + RulesText.action(one.trait_given.grants)
 	state.text = _standing_of(one)
 	pass
 

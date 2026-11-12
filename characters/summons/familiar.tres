@@ -7,4 +7,3 @@ script = ExtResource("1")
 display_name = "Creature"
 blurb = "A placeholder for every character's creature: the characters' model in magenta."
 tint = Color(1, 0, 1, 1)
-share = 0.5

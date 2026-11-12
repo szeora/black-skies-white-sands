@@ -1,11 +1,8 @@
 extends Node
 
-# The Identities as SOURCE.md writes them (SOURCE.md, Identity; Identities): the roster of twenty
-# and the Dreamer, two of each race, each race starting on its Olrún's principium; every Identity
-# two affinities, starting attributes of eight points over a base of 1, one Identity Passive and
-# four Actions, exactly one of them dependable (no Power), every Action in one of the six forms,
-# costing 0 to 3, laying only its owner's affinities, its words filled in; and every Nightmare
-# with an Action that costs no Power.
+# The roster and the Nightmares as they are authored: the twenty and the Dreamer, two of each
+# race, each race starting on its Olrún's principium; every Character with starting attributes
+# of eight points over a base of 1; and every Nightmare with Life and a temper to fight by.
 
 # =================================================================================================
 # ELEMENTS
@@ -39,11 +36,10 @@ var _fails: int = 0
 # Runs every check and quits.
 func _ready() -> void:
 	_check_roster()
-	_check_identities()
-	_check_actions()
+	_check_sheets()
 	_check_races()
 	_check_nightmares()
-	print("KITS done fails=%d" % _fails)
+	print("ROSTER done fails=%d" % _fails)
 	get_tree().quit()
 	pass
 
@@ -71,10 +67,9 @@ func _check_roster() -> void:
 			"the roster is the twenty and the Dreamer, two of each race: %s" % str(ids))
 	pass
 
-# That every Identity is whole: its race, two affinities among the ten elements, starting
-# attributes of eight points over a base of 1, an Identity Passive with words, and four Actions,
-# exactly one of them costing no Power.
-func _check_identities() -> void:
+# That every sheet is whole: its race, and starting attributes of eight points over a base of
+# 1.
+func _check_sheets() -> void:
 	for key: StringName in ROSTER:
 		var one: Character = Character.template(key)
 		if one == null:
@@ -85,49 +80,12 @@ func _check_identities() -> void:
 				if start != null else 0
 		var lowest: int = mini(mini(start.strength, start.dexterity),
 				mini(start.intellect, start.psyche)) if start != null else 0
-		var known: bool = one.affinities.size() == 2
-		for element: StringName in one.affinities:
-			known = known and Element.KEYS.has(element)
-		var free: int = 0
-		for action: Action in one.identity_actions:
-			free += 1 if action.cost == 0 else 0
 		_expect(one.race != null and one.race.resource_path.get_file().get_basename()
-				== ROSTER[key] and known and spread == SPREAD_TOTAL and lowest >= 1
-				and one.identity_passive != null and not one.identity_passive.blurb.is_empty()
-				and one.identity_actions.size() == 4 and free == 1,
-				"%s's Identity: %s, %s, attributes %d (least %d), %s, %d Actions, %d free"
-				% [key, ROSTER[key], str(one.affinities), spread, lowest,
-				one.identity_passive.display_name if one.identity_passive != null else "none",
-				one.identity_actions.size(), free])
-	pass
-
-# That every Identity Action costs 0 to 3, is one of the six forms, lays only its owner's
-# affinities (its own form and its empowered one), and reads as whole sentences with every
-# number filled in.
-func _check_actions() -> void:
-	var count: int = 0
-	for key: StringName in ROSTER:
-		var one: Character = Character.template(key)
-		if one == null:
-			continue
-		for action: Action in one.identity_actions:
-			count += 1
-			var forms: Array[Action] = [action]
-			if action.empowered != null:
-				forms.append(action.empowered)
-			var own: bool = true
-			for form: Action in forms:
-				if form is Ability:
-					for dose: ElementDose in (form as Ability).doses:
-						own = own and dose.element != null \
-								and one.affinities.has(dose.element.key)
-			var words: String = action.summary()
-			_expect(action.cost >= 0 and action.cost <= 3 and action.form >= 0
-					and action.form < Action.FORMS.size() and own and not words.is_empty()
-					and not words.contains("{") and action.essence_cost() == maxi(action.cost, 1),
-					"%s's %s: %d Power, %s, its elements its own, \"%s\"" % [key,
-					action.display_name, action.cost, Action.FORMS[action.form], words])
-	_expect(count == ROSTER.size() * 4, "every Identity has its four Actions: %d" % count)
+				== ROSTER[key] and spread == SPREAD_TOTAL and lowest >= 1
+				and one.vitals().life > 0
+				and one.vitals().energy == 1 + one.attributes().dexterity,
+				"%s's sheet: %s, attributes %d (least %d), %d Life, %d Energy" % [key,
+				ROSTER[key], spread, lowest, one.vitals().life, one.vitals().energy])
 	pass
 
 # That every race but the Dreamer's starts its people on its Olrún's principium, and the Dreamer
@@ -143,17 +101,14 @@ func _check_races() -> void:
 			"the Dreamer starts at the Dream, and cannot die")
 	pass
 
-# That every Nightmare has an Action that costs no Power, so it can always act, and a boss acts
-# twice a turn.
+# That every Nightmare has Life to lose and a temper of its own to fight by, with blows in it.
 func _check_nightmares() -> void:
 	for key: String in NIGHTMARES:
 		var made: Nightmare = load("res://characters/nightmares/%s.tres" % key) as Nightmare
-		var free: bool = false
-		for action: Action in made.actions:
-			free = free or action.cost == 0
-		_expect(free and made.actions_per_turn >= 1,
-				"%s has an Action that costs no Power, and acts %d a turn" % [key,
-				made.actions_per_turn])
+		_expect(made.life > 0 and made.temper != null and not made.temper.blows.is_empty()
+				and FoeTemper.of(made) == made.temper,
+				"%s has %d Life and a temper of its own, with %d blows" % [key, made.life,
+				made.temper.blows.size() if made.temper != null else 0])
 	pass
 
 # Records one check: prints PASS or FAIL and counts the failures.

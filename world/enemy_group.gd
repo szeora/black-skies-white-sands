@@ -8,9 +8,8 @@ extends Node3D
 # leading and the rest keeping places behind it; it sees in a cone ahead of its leader, past
 # nothing solid, and hears whoever of the party moves loudly near it; once it has noticed them
 # it runs them down, shouting other bands near awake, and gives up when they have been out of
-# sight and hearing a while or it has strayed too far from home. Fought by a touch (the fight
-# of turns) touching starts the fight; fought with blows it comes to blows instead
-# (`fighting()`), and from then each foe fights on its own.
+# sight and hearing a while or it has strayed too far from home. Once it reaches them it comes
+# to blows (`fighting()`), and from then each foe fights on its own.
 #
 # A band can lie in wait instead (`dormant`), the way the reference project's golems do: each of
 # its foes lies as a boulder (`guise`) among the rocks round it, neither moving nor seen on the
@@ -22,7 +21,6 @@ extends Node3D
 # ELEMENTS
 # =================================================================================================
 
-signal engaged(group: EnemyGroup)
 signal fallen(group: EnemyGroup)
 
 # -------------------------------------------------------------------------------------------------
@@ -55,7 +53,6 @@ const AWAKE: float = 96.0
 @export var sight_angle: float = 160.0
 @export var hearing: float = 1.0
 @export var shout_range: float = 24.0
-@export var touch_range: float = 1.6
 @export var wander_radius: float = 8.0
 @export var walk_speed: float = 1.5
 @export var chase_speed: float = 5.5
@@ -77,7 +74,7 @@ var ground: Terrain = null
 var walkable: Callable = Callable()
 var figures: Array[Avatar] = []
 var foes: Array[Foe] = []
-var hittable: bool = false
+var hittable: bool = true
 var mood: Mood = Mood.CALM
 var home: Vector3 = Vector3.ZERO
 var march_to: Vector3 = Vector3.INF
@@ -186,15 +183,14 @@ func settle(floor_under: Terrain) -> void:
 		_disguise()
 	pass
 
-# Says whether the party fights this band where it stands, with blows (the action RPG), or by
-# touching it, which starts a fight of turns. Fought with blows, its foes can be struck and
-# strike back, and it falls once they all have.
+# Says whether the band's foes can be struck and strike back, which they can unless told
+# otherwise: a band that cannot neither hears the party nor comes to blows with it.
 func set_hittable(on: bool) -> void:
 	hittable = on
 	pass
 
-# Whether the band has come to blows with the party: fought with blows (not by a touch),
-# running them down, and within `ENGAGE` of one of them. From then each of its foes leaves its
+# Whether the band has come to blows with the party: running them down, and within `ENGAGE`
+# of one of them. From then each of its foes leaves its
 # place to fight on its own (Foe); it is a band on the march again only once it loses them or
 # gives up.
 func fighting() -> bool:
@@ -211,8 +207,8 @@ func awake() -> bool:
 	return mood != Mood.CALM or (quarry != null
 			and gap_to(quarry.global_position) <= AWAKE)
 
-# Holds the band where it stands, or lets it go on: held, it neither wanders, notices, chases
-# nor touches the party; only a band lying in wait goes on breathing. The pause overlay holds
+# Holds the band where it stands, or lets it go on: held, it neither wanders, notices nor
+# chases the party; only a band lying in wait goes on breathing. The pause overlay holds
 # every band (Roberto, October 2026: opening it should feel a pause, though the world's air
 # goes on moving).
 func hold(on: bool) -> void:
@@ -284,8 +280,8 @@ func _ready() -> void:
 # Decides what the band does together: wandering or patrolling, going to look at a noise,
 # noticing, running the party down, heading home; where its leader is to march and how fast
 # (`march_to`, `march_pace`) and where its foes are to look (`look_to`), which each foe then
-# does on its own feet; and starts the fight of turns on touching the party, where a touch is
-# how it is fought. Held, it only breathes where it lies in wait; fallen, it does nothing more.
+# does on its own feet. Held, it only breathes where it lies in wait; fallen, it does nothing
+# more.
 func _physics_process(delta: float) -> void:
 	if quarry == null or mood == Mood.FALLEN:
 		return
@@ -351,8 +347,6 @@ func _physics_process(delta: float) -> void:
 				march_to = Vector3.INF
 				if dormant:
 					_disguise()
-	if not hittable and quarry.touchable() and _touching(target):
-		engaged.emit(self)
 	pass
 
 # =================================================================================================
@@ -403,13 +397,6 @@ func _march(point: Vector3, pace: float) -> bool:
 	var way: Vector3 = Walker.flat(point - where())
 	if way.length() > 0.5:
 		_turn = atan2(-way.x, -way.z)
-	return false
-
-# Whether any foe of the band stands within touching distance of a point.
-func _touching(point: Vector3) -> bool:
-	for foe: Foe in foes:
-		if Walker.flat(point - foe.global_position).length() <= touch_range:
-			return true
 	return false
 
 # One of the band was struck: a band that had not noticed the party has now.

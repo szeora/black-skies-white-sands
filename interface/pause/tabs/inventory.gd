@@ -409,14 +409,12 @@ func _fact(called: String, named: String, figure: String,
 	facts.add_child(column)
 	pass
 
-# The tags under the chosen item's name: its kind, whether it serves in a fight, and who wears it.
+# The tags under the chosen item's name: its kind, and who wears it.
 func _build_item_tags() -> void:
 	Widgets.clear(item_tags)
 	if _chosen == null:
 		return
 	var named: PackedStringArray = [tr(_chosen.article.category())]
-	if _chosen.article.fights():
-		named.append(tr("Usable in a Fight"))
 	var wearer: Character = _wearer(_chosen)
 	if wearer != null:
 		named.append(tr("Worn by %s") % wearer.display_name)
@@ -475,7 +473,7 @@ func _build_deeds() -> void:
 		return
 	deeds.add_child(_deed(tr("Use on %s") % _shown.display_name, func() -> void:
 			AudioManager.play_press(&"use")
-			_shown.recover(brew.restores, brew.amount * _chosen.tier)
+			_shown.mend(brew.amount * _chosen.tier)
 			_save_data.inventory.remove(_chosen)
 			refresh(_save_data)))
 	pass

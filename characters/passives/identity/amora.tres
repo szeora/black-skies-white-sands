@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="StealPassive" format=3]
-
-[ext_resource type="Script" path="res://characters/passives/kinds/steal_passive.gd" id="e1"]
-
-[resource]
-script = ExtResource("e1")
-display_name = "Sticky Fingers"
-blurb = "Every critical hit you land takes one boon the target wears onto you."

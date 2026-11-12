@@ -202,9 +202,9 @@ func show_strike(warning: Color) -> void:
 	body.play_action(blow.clip, blow.time)
 	pass
 
-# A blow landed: the foe loses its damage in Life and flashes; it reels back from it, unless
-# it was winding up a heavy blow of its own or the blow is weaker than its poise (a blow that
-# breaks cuts any wind-up short); and at no Life it falls where it stands, out of its band, to
+# A blow landed: the foe loses its damage in Life, flashes and sounds it; it reels back from it,
+# unless it was winding up a heavy blow of its own or the blow is weaker than its poise (a blow
+# that breaks cuts any wind-up short); and at no Life it falls where it stands, out of its band, to
 # lie a moment and be gone.
 func take_hit(hit: HitBox) -> void:
 	if down:
@@ -212,6 +212,7 @@ func take_hit(hit: HitBox) -> void:
 	life = maxi(life - hit.damage, 0)
 	body.flash(Color.WHITE)
 	blow_from = hit.origin()
+	AudioManager.play_sound(&"hit" if life > 0 else &"fell")
 	struck.emit(self, hit)
 	if life > 0:
 		var winding: bool = machine.current_state.name == &"Strike"

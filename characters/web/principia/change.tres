@@ -1,16 +1,8 @@
 [gd_resource type="Resource" script_class="Principium" format=3]
 
-[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
 [ext_resource type="Script" path="res://characters/web/principium.gd" id="e2"]
+[ext_resource type="Script" path="res://characters/web/web_trait.gd" id="e1"]
 [ext_resource type="Resource" path="res://characters/web/traits/change/shift.tres" id="e3"]
-[ext_resource type="Resource" path="res://characters/web/traits/change/versatile.tres" id="e4"]
-[ext_resource type="Resource" path="res://characters/web/traits/change/adaptable.tres" id="e5"]
-[ext_resource type="Resource" path="res://characters/web/traits/change/mutable.tres" id="e6"]
-[ext_resource type="Resource" path="res://characters/web/traits/change/second_skin.tres" id="e7"]
-[ext_resource type="Resource" path="res://characters/web/traits/change/feral.tres" id="e8"]
-[ext_resource type="Resource" path="res://characters/web/traits/change/molt.tres" id="e9"]
-[ext_resource type="Resource" path="res://characters/web/traits/change/ever_changing.tres" id="e10"]
-[ext_resource type="Resource" path="res://characters/web/traits/change/beast_within.tres" id="e11"]
 
 [resource]
 script = ExtResource("e2")
@@ -24,5 +16,3 @@ place = 1
 order = 4
 tint = Color(0.46, 0.66, 1.0, 1)
 gift = ExtResource("e3")
-notables = Array[ExtResource("e1")]([ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9")])
-keystones = Array[ExtResource("e1")]([ExtResource("e10"), ExtResource("e11")])

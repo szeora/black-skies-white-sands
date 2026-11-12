@@ -51,15 +51,6 @@ static func text_in(words: String, style: StringName) -> Label:
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return made
 
-# A pill with words of its own on it, for a key a screen names itself (a battle card's slot).
-# Every key that stands for an action is a KeyCap instead (action_cap()), which names itself.
-static func key_cap(prompt: String) -> Label:
-	var made: Label = Widgets.text_in(prompt, &"KeyCap")
-	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	made.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	return made
-
 # A pill naming what presses an action on the device in hand, renamed by itself whenever the
 # other device is picked up (KeyCap): `on_pad` names another action on a controller, and
 # `keys_words` stands on a keyboard for what is no action (the scroll wheel).
@@ -187,7 +178,7 @@ static func time_played(seconds: float) -> String:
 			minutes % 60]
 
 # The eight corners of a four-pointed star of a side about a point, its points on the axes: the
-# shape of an Essence, of a star on the night's chart and of a mark on a rule.
+# shape of a star on the night's chart and of a mark on a rule.
 static func star_points(centre: Vector2, side: float) -> PackedVector2Array:
 	var points: PackedVector2Array = []
 	for step: int in range(8):

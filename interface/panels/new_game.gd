@@ -4,13 +4,13 @@ extends Control
 # The new-game page: on the left a few questions under small words, on the right the Dreamer
 # they make, shown the way the Party page shows a Character (CharacterProfile): their model in
 # the body chosen, their name as it is typed with a constellation of its own once it has stood a
-# moment, their tags, and every attribute over the pool it feeds. Under the figures the pane
-# writes out what the row in focus is about, as a card would (RulesText): the Dreamer's Identity
-# (their affinities, their Passive and their four Actions), or what an attribute raises.
+# moment, their tags, and every attribute over what it feeds. Under the figures the pane
+# writes out what an attribute raises while its row holds the focus (RulesText), and nothing
+# otherwise.
 #
 # It asks little at a time, so that someone who has just opened the game can start it: a name
 # (one is suggested, and typing replaces it), a body, how the Dreamer's eight starting points are
-# spread over their four attributes (SOURCE.md, Identity: each starts at 1), and a difficulty
+# spread over their four attributes (each starts at 1), and a difficulty
 # with what it costs. **A body or a difficulty is chosen only by pressing it** (the accept key, a
 # click; Roberto, October 2026): the keys and the pointer walk the options freely, and what is
 # chosen is underlined (Picked), as an open tab is. An attribute's row takes the focus whole, and
@@ -118,8 +118,7 @@ func pick_mode(index: int) -> void:
 	_refresh()
 	pass
 
-# What the pane under the profile's figures describes: an attribute, or -1 for the Dreamer's
-# Identity.
+# What the pane under the profile's figures describes: an attribute, or -1 for nothing.
 func described() -> int:
 	return _described
 
@@ -267,26 +266,25 @@ func _refresh() -> void:
 	_write_told()
 	pass
 
-# Turns the pane's account to what the focus has come to: an attribute, or the Dreamer's Identity
-# for anything else that tells of them (the name, a body).
+# Turns the pane's account to what the focus has come to: an attribute, or nothing for
+# anything else (the name, a body).
 func _describe(about: int) -> void:
 	_described = about
 	_write_told()
 	pass
 
 # Writes out, under the profile's figures, what is described: an attribute and what it raises,
-# or the Dreamer's Identity as their card would.
+# or nothing at all.
 func _write_told() -> void:
-	if _described >= 0:
-		var kind: Attributes.Kind = _described as Attributes.Kind
-		_say(tr("Attribute"), tr(Attributes.NAMES[kind]), RulesText.of_attribute(kind))
-		told_hint.visible = true
-		Widgets.prompt_row(told_hint, [PackedStringArray(["ui_left", tr("less")]),
-				PackedStringArray(["ui_right", tr("more")])])
+	var telling: bool = _described >= 0
+	for part: Control in [told_kind, told_name.get_parent() as Control, told_words]:
+		part.visible = telling
+	if not telling:
 		return
-	var shown: Character = made()
-	_say(tr("Identity"), tr(shown.cognomen), RulesText.of_identity(shown))
-	told_hint.visible = false
+	var kind: Attributes.Kind = _described as Attributes.Kind
+	_say(tr("Attribute"), tr(Attributes.NAMES[kind]), RulesText.of_attribute(kind))
+	Widgets.prompt_row(told_hint, [PackedStringArray(["ui_left", tr("less")]),
+			PackedStringArray(["ui_right", tr("more")])])
 	pass
 
 # Sets the three lines of the pane's account: what kind of thing it is, its name, and what it

@@ -43,10 +43,8 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector
 const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
 		&"jump", &"dash", &"crouch", &"attack", &"lock", &"spell_down", &"spell_up",
 		&"spell_right", &"spell_left", &"interact", &"mount", &"feature",
-		&"select", &"cancel", &"slot_1", &"slot_2", &"slot_3",
-		&"slot_4", &"battle_cancel", &"battle_confirm", &"empower", &"defend", &"pause",
-		&"map", &"quick_save", &"quick_load", &"tab_left", &"tab_right", &"focus_left",
-		&"focus_right"]
+		&"select", &"cancel", &"pause", &"map", &"quick_save", &"quick_load", &"tab_left",
+		&"tab_right", &"focus_left", &"focus_right"]
 
 const PAD_BUTTONS: Dictionary[int, String] = {
 	JOY_BUTTON_A: "Cross", JOY_BUTTON_B: "Circle", JOY_BUTTON_X: "Square", JOY_BUTTON_Y: "Triangle",
@@ -66,21 +64,17 @@ const RENAMED_ACTIONS: Dictionary[StringName, StringName] = {&"slide": &"dash"}
 
 const IN_WORLD: int = 1
 const IN_MENUS: int = 2
-const IN_BATTLE: int = 4
-const EVERYWHERE: int = 7
+const EVERYWHERE: int = 3
 const USED_IN: Dictionary[StringName, int] = {
-	&"move_up": IN_WORLD | IN_BATTLE, &"move_down": IN_WORLD | IN_BATTLE,
-	&"move_left": IN_WORLD | IN_BATTLE, &"move_right": IN_WORLD | IN_BATTLE,
+	&"move_up": IN_WORLD, &"move_down": IN_WORLD, &"move_left": IN_WORLD, &"move_right": IN_WORLD,
 	&"jump": IN_WORLD, &"dash": IN_WORLD, &"crouch": IN_WORLD, &"attack": IN_WORLD, &"lock": IN_WORLD,
 	&"interact": IN_WORLD, &"spell_down": IN_WORLD, &"spell_up": IN_WORLD,
 	&"spell_right": IN_WORLD, &"spell_left": IN_WORLD,
 	&"mount": IN_WORLD, &"feature": IN_WORLD | IN_MENUS, &"select": IN_MENUS, &"cancel": IN_MENUS,
-	&"slot_1": IN_BATTLE, &"slot_2": IN_BATTLE, &"slot_3": IN_BATTLE, &"slot_4": IN_BATTLE,
-	&"battle_cancel": IN_BATTLE, &"battle_confirm": IN_BATTLE, &"empower": IN_BATTLE,
-	&"defend": IN_BATTLE, &"pause": EVERYWHERE, &"map": IN_WORLD | IN_MENUS,
+	&"pause": EVERYWHERE, &"map": IN_WORLD | IN_MENUS,
 	&"quick_save": EVERYWHERE, &"quick_load": EVERYWHERE,
 	&"tab_left": IN_MENUS, &"tab_right": IN_MENUS,
-	&"focus_left": IN_MENUS | IN_BATTLE, &"focus_right": IN_MENUS | IN_BATTLE,
+	&"focus_left": IN_MENUS, &"focus_right": IN_MENUS,
 }
 
 const NAMES: Dictionary[StringName, String] = {
@@ -92,10 +86,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"interact": "Interact", &"mount": "Summon or Dismiss Mounts",
 	&"feature": "Change Shape or Menu View",
 	&"select": "Choose",
-	&"cancel": "Back", &"slot_1": "Battle: First Entry", &"slot_2": "Battle: Second Entry",
-	&"slot_3": "Battle: Third Entry", &"slot_4": "Battle: Fourth Entry",
-	&"battle_cancel": "Battle: Cancel", &"battle_confirm": "Battle: Confirm",
-	&"empower": "Battle: Empower", &"defend": "Battle: Defend", &"pause": "Pause",
+	&"cancel": "Back", &"pause": "Pause",
 	&"map": "Map", &"quick_save": "Quick Save", &"quick_load": "Quick Load",
 	&"tab_left": "Previous Pocket", &"tab_right": "Next Pocket",
 	&"focus_left": "Previous Ally or Tab", &"focus_right": "Next Ally or Tab",
@@ -469,9 +460,8 @@ func _key_name(key: InputEventKey) -> String:
 	return OS.get_keycode_string(code)
 
 # How an action's binding stands beside the others': alone on its key; sharing it with an action
-# used somewhere else (jumping in the world and ending a turn in a fight are both Space, and
-# never meet); or in conflict with one used in the same place (USED_IN), where one press would
-# mean two things.
+# used somewhere else (one in the world and one in the menus never meet); or in conflict with
+# one used in the same place (USED_IN), where one press would mean two things.
 func overlap_of(action: StringName) -> Overlap:
 	var mine: InputEvent = bound_event(action)
 	if mine == null:

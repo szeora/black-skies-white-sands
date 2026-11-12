@@ -78,7 +78,7 @@ func _row(one: Character) -> HBoxContainer:
 	called.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	told.add_child(called)
 	var line: Label = Widgets.text_in(tr("%s  level %d   %d / %d life%s") % [one.calling(),
-			one.level, one.pool_left(Vitals.Pool.LIFE), one.vitals().life, _scars(one)], &"Note")
+			one.level, one.life_left(), one.vitals().life, _scars(one)], &"Note")
 	line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	told.add_child(line)
 	row.add_child(told)

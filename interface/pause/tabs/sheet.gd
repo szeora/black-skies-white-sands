@@ -8,9 +8,9 @@ extends MenuTab
 # night's chart and their constellation, their name, their tags and their facts as figures), the
 # key that opens their deck named at its foot. Pressing a portrait, or the card key (F,
 # Square), steps into the panel, which turns to their deck and pauses the game
-# (MenuTab.panel_wanted), the profile and its model stepping away: every Passive, Action and
-# Trait they have, then their cards — their race and their Identity (FlipCard), each turning over
-# to what it gives while the focus or the pointer is on it — their story, their outfit and rings,
+# (MenuTab.panel_wanted), the profile and its model stepping away: every Trait they have, then
+# their race's card (FlipCard), turning over to what it gives while the focus or the pointer
+# is on it, their story, their outfit and rings,
 # and their levels: a level the party has reached is taken here, two Trait points with it, and
 # the web of principia, where the points are spent, opens from here (`page_wanted`); these then
 # take the keys; back, or the card key again, returns to the profile.
@@ -20,7 +20,6 @@ extends MenuTab
 # =================================================================================================
 
 const EMPTY: String = "(empty)"
-const ABILITY_HEADS: Array[String] = ["Passives", "Actions", "Traits"]
 const WEB_PAGE: StringName = &"web"
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
 const CELL_SIZE: Vector2 = Vector2(120.0, 96.0)
@@ -262,7 +261,7 @@ func _paint() -> void:
 		return
 	profile.show_character(_shown, _save_data.pending(_shown))
 	Widgets.prompt_row(profile.foot, [PackedStringArray(["feature",
-			tr("abilities, cards and story")])])
+			tr("traits, card and story")])])
 	story.text = tr(_shown.story)
 	story.visible = not _shown.story.is_empty()
 	_build_abilities()
@@ -288,13 +287,11 @@ func _reach_sheet(open: bool) -> void:
 	Widgets.prompt_row(hint, [PackedStringArray(["cancel", tr("returns to the profile")])])
 	pass
 
-# Lays out the shown Character's cards: their race and their Identity.
+# Lays out the shown Character's cards: their race's.
 func _build_cards() -> void:
 	Widgets.clear(cards)
 	if _shown.race != null:
 		cards.add_child(_race_card(_shown.race))
-	cards.add_child(_card(tr("Identity Card"), tr(_shown.epithet()), null, _shown.tint(),
-			RulesText.of_identity(_shown)))
 	pass
 
 # A race's card: who its people are, and where on the web they start.
@@ -312,34 +309,25 @@ func _card(kind: String, called: String, art: Texture2D, tint: Color, back: Stri
 	card.fill(kind, called, art, tint, back)
 	return card
 
-# Builds the head of the deck: every Passive the shown Character carries (their Identity's and
-# their Traits' that work), their Actions, then every Trait they took on the web, each under its
+# Builds the head of the deck: every Trait the shown Character took on the web, under its
 # heading and written out the way a card writes it.
 func _build_abilities() -> void:
 	Widgets.clear(abilities)
 	var held: Array[WebTrait] = TraitWeb.traits_of(_shown)
-	var parts: Array[Array] = [[_shown.identity_passive] if _shown.identity_passive != null
-			else [], _shown.actions(), held]
-	for index: int in range(parts.size()):
-		if parts[index].is_empty():
-			continue
-		abilities.add_child(SectionHead.of(tr(ABILITY_HEADS[index])))
-		for one: Variant in parts[index]:
-			var text: RichTextLabel = RichTextLabel.new()
-			text.bbcode_enabled = true
-			text.fit_content = true
-			text.scroll_active = false
-			text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			text.theme_type_variation = &"CardText"
-			if one is Passive:
-				text.text = RulesText.passive(one as Passive)
-			elif one is WebTrait:
-				text.text = RulesText.web_trait(one as WebTrait, tr("Trait"))
-			else:
-				text.text = RulesText.action(one as Action)
-			abilities.add_child(text)
+	if held.is_empty():
+		return
+	abilities.add_child(SectionHead.of(tr("Traits")))
+	for one: WebTrait in held:
+		var text: RichTextLabel = RichTextLabel.new()
+		text.bbcode_enabled = true
+		text.fit_content = true
+		text.scroll_active = false
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		text.theme_type_variation = &"CardText"
+		text.text = RulesText.web_trait(one, tr("Trait"))
+		abilities.add_child(text)
 	pass
 
 # Builds the levels section: the level the party has reached waiting to be taken, with the two

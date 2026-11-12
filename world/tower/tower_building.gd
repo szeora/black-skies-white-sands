@@ -15,8 +15,8 @@ extends Node3D
 # than the floor above. It is a placeholder for Roberto's own meshes, generated here, CC0 by
 # construction. It builds itself as it enters the tree, in the editor too: a few meshes of stone,
 # the columns as one MultiMesh, lights for every hall, and one body on the World layer to walk on,
-# in the group `stone`, everything drawn hanging under it so hiding it (as a fight staged over it
-# does) hides the building; none of it is saved into the scene. Its static numbers are the plan
+# in the group `stone`, everything drawn hanging under it so hiding it hides the building;
+# none of it is saved into the scene. Its static numbers are the plan
 # the rest asks: where a floor stands (`floor_height()`), whether a point is inside (`holds()`),
 # which ground of a floor is solid (`walkable()`), and which room a spot is in (`room_of()`).
 
@@ -753,8 +753,8 @@ func _local_of(node: Node3D, root: Node3D) -> Transform3D:
 	return where
 
 # Adds a built part as an internal child, so the editor never saves it into the scene: the body
-# to the building and everything drawn or lit to the body, so hiding the body (as a fight staged
-# over it does) hides the whole building.
+# to the building and everything drawn or lit to the body, so hiding the body hides the whole
+# building.
 func _attach(part: Node) -> void:
 	if part == body:
 		add_child(part, false, Node.INTERNAL_MODE_BACK)

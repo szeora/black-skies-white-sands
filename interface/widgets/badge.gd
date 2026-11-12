@@ -1,9 +1,9 @@
 class_name Badge
 extends Control
 
-# One mark of something a unit carries, or a keyword's colour: a disc in its own colour with a
-# letter in it, or the thing's own picture once one is drawn (`icon` on an Element or a
-# Condition), so the art drops in without the interface changing. Its meaning shows on hover.
+# One mark of something, or a keyword's colour: a disc in its own colour with a letter in it,
+# or the thing's own picture once one is drawn, so the art drops in without the interface
+# changing. Its meaning shows on hover.
 
 # =================================================================================================
 # ELEMENTS

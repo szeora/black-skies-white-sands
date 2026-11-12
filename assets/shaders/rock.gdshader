@@ -15,8 +15,7 @@ render_mode cull_disabled;
 // under it) it takes on the ground's own colour, sand, earth or the forest's green by the region
 // there, and the faces turned to the sky carry a little of it too, as dust settles. It is lit in
 // the same soft painted values as the ground (paint.gdshaderinc), and like every piece of dressing
-// it folds away off a fight's stage and, strewn by the Scatter, fades in and out at the edge of
-// what is drawn (dressing.gdshaderinc). It is never seen through: the camera comes in on its arm
+// strewn by the Scatter it fades in and out at the edge of what is drawn (dressing.gdshaderinc). It is never seen through: the camera comes in on its arm
 // rather than look through stone (WorldCamera).
 
 #include "res://assets/shaders/noise.gdshaderinc"
@@ -46,9 +45,6 @@ varying vec3 world_tangent;
 varying vec3 world_binormal;
 
 void vertex() {
-	if (on_stage(MODEL_MATRIX[3].xyz, 0.5)) {
-		VERTEX = vec3(0.0);
-	}
 	world_spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	world_tangent = (MODEL_MATRIX * vec4(TANGENT, 0.0)).xyz;

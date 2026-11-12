@@ -197,14 +197,6 @@ static func passives_of(character: Character) -> Array[Passive]:
 			found.append(one.trait_given.passive)
 	return found
 
-# Every Action the gifts a Character holds give.
-static func gifts_of(character: Character) -> Array[Action]:
-	var found: Array[Action] = []
-	for one: WebNode in held_by(character):
-		if one.trait_given != null and one.trait_given.grants != null:
-			found.append(one.trait_given.grants)
-	return found
-
 # The ten principia as they are always listed (Principium.order), which is not the order they
 # stand in round the ring.
 static func listed() -> Array[Principium]:
@@ -335,31 +327,28 @@ func _slot_kind(sort: int, given: WebTrait) -> WebNode.Kind:
 		-2:
 			return WebNode.Kind.NOTABLE if given != null else WebNode.Kind.MINOR
 		-3:
-			return WebNode.Kind.GIFT
+			return WebNode.Kind.GIFT if given != null else WebNode.Kind.MINOR
 		-4:
 			return WebNode.Kind.KEYSTONE
 		-5:
 			return WebNode.Kind.NOTABLE
 	return WebNode.Kind.MINOR
 
-# Makes a node a minor of one sort: +1 to the principium's lead or second attribute, or the pool
-# that attribute raises (Strength a tenth more Life, Dexterity a barrier of Guard, Intellect a
-# Power, Psyche an Essence).
+# Makes a node a minor of one sort: +1 to the principium's lead or second attribute, or what
+# that attribute raises where it raises a pool (Strength a tenth more Life, Dexterity a charge
+# of Energy); Intellect and Psyche raise no pool, so theirs is a point of the attribute.
 func _minor(made: WebNode, home: Principium, sort: int) -> void:
 	var kind: Attributes.Kind = home.lead if sort in [LEAD, LEAD_POOL] else home.second
-	if sort in [LEAD, SECOND]:
+	var pooled: bool = sort in [LEAD_POOL, SECOND_POOL] \
+			and kind in [Attributes.Kind.STRENGTH, Attributes.Kind.DEXTERITY]
+	if not pooled:
 		made.boost = Attributes.new().shifted(kind, 1)
 		return
 	var pool: Passive = Passive.new()
-	match kind:
-		Attributes.Kind.STRENGTH:
-			pool.life_share = LIFE_SHARE
-		Attributes.Kind.DEXTERITY:
-			pool.guard_bonus = 1
-		Attributes.Kind.INTELLECT:
-			pool.power_bonus = 1
-		Attributes.Kind.PSYCHE:
-			pool.essence_bonus = 1
+	if kind == Attributes.Kind.STRENGTH:
+		pool.life_share = LIFE_SHARE
+	else:
+		pool.energy_bonus = 1
 	made.pool_gift = pool
 	pass
 
