@@ -26,7 +26,7 @@ extends Node
 
 const VIEWS: Array[String] = ["hud", "talk", "reply", "ride", "muster", "forge", "berth", "lift",
 		"healer", "smith", "merchant", "overlay", "confirm", "party", "named", "member", "deck",
-		"inventory", "ring", "journal", "map", "web", "growing", "system"]
+		"inventory", "ring", "journal", "grimoire", "map", "web", "growing", "system"]
 const MAP_SPOT: Vector2 = Vector2(160.0, -120.0)
 const MAP_FACING: float = PI * 0.75
 const KEEPERS: Dictionary[String, Npc.Role] = {"healer": Npc.Role.HEALER,
@@ -149,6 +149,8 @@ func _shoot_pages() -> void:
 		await _shot("ring")
 	PauseMenu.open_page(&"journal")
 	await _shot("journal")
+	PauseMenu.open_page(&"grimoire")
+	await _shot("grimoire")
 	var stood: Vector2 = run.world_position
 	var faced: float = run.world_heading
 	run.world_position = MAP_SPOT

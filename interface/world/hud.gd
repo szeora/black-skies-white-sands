@@ -176,6 +176,7 @@ func _on_pause_shown(open: bool) -> void:
 	party_shade.visible = not open
 	sora.visible = not open
 	sora_shade.visible = not open
+	spells.visible = not open
 	if not open:
 		refresh_party()
 	if open:

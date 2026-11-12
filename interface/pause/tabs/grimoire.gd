@@ -1,13 +1,14 @@
 class_name GrimoireTab
 extends MenuTab
 
-# The Grimoire: where the leader, a mage, writes spells (Roberto, November 2026). On the left,
-# the spells already written, each called by its Principia in their order, with the slot it is
-# set in. On the right, the spell in hand: its nature, the ten Principia always in their order
-# (one already applied is spent, and carries its step's number), the steps applied so far,
-# and under them what the spell does and its cooldown, compiled as the leader would cast it
-# now (`Character.plan_of()`), so the words are the cast's own. Setting it in one of the four
-# slots writes it; a written spell can be torn out. A page of its own, which pauses the game.
+# The Grimoire: where the leader, a mage, writes spells (Roberto, November 2026). On the left
+# panel, the spells already written, each called by its Principia in their order, with the
+# slot it is set in. On the centre one, the spell in hand: its nature, the ten Principia
+# always in their order (one already applied is spent, and carries its step's number) and the
+# steps applied so far. On the right one, what the spell does and its cooldown, compiled as
+# the leader would cast it now (`Character.plan_of()`), so the words are the cast's own, and
+# the four slots: setting it in one writes it; a written spell can be torn out. A page of its
+# own, which pauses the game.
 # Only Offensive is written yet: the other natures are shown and cannot be chosen.
 
 # =================================================================================================
@@ -21,8 +22,8 @@ const UNWRITTEN: String = "This nature is not written yet."
 const FULL: String = "The Grimoire is full: tear a page out first."
 const COUNT: String = "%d of %d pages"
 const ROW_SIZE: Vector2 = Vector2(0.0, 44.0)
-const CELL_SIZE: Vector2 = Vector2(168.0, 44.0)
-const DEED_SIZE: Vector2 = Vector2(120.0, 44.0)
+const CELL_SIZE: Vector2 = Vector2(240.0, 44.0)
+const DEED_SIZE: Vector2 = Vector2(240.0, 44.0)
 const STEP_SIGN: String = "%d  %s"
 const SECONDS: String = "%.1f s"
 
@@ -30,12 +31,12 @@ const SECONDS: String = "%.1f s"
 
 @onready var written: VBoxContainer = %Written
 @onready var count: Label = %Count
-@onready var natures: HBoxContainer = %Natures
+@onready var natures: GridContainer = %Natures
 @onready var principia: GridContainer = %Principia
-@onready var steps: HBoxContainer = %Steps
+@onready var steps: HFlowContainer = %Steps
 @onready var does: VBoxContainer = %Does
 @onready var facts: HBoxContainer = %Facts
-@onready var deeds: HBoxContainer = %Deeds
+@onready var deeds: HFlowContainer = %Deeds
 
 var draft: Spell = Spell.new()
 

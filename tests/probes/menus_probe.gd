@@ -327,6 +327,7 @@ func _check_pages() -> void:
 	await _check_system()
 	await _check_quit_and_map()
 	await _check_beacons(world, run)
+	await _check_panels()
 	PauseMenu.open_page(&"party")
 	await _frames(1)
 	PauseMenu.close()
@@ -588,14 +589,32 @@ func _check_stores(run: SaveData) -> void:
 			and worth != null and worth.get_node_or_null(^"Stroke") != null
 			and tagged.has("Ring")
 			and named.end.y <= stores.horizon.get_global_rect().get_center().y
-			and named.end.x <= stores.picture.get_global_rect().position.x
-			and absf(stores.picture.get_global_rect().end.y
-			- stores.horizon.get_global_rect().get_center().y) <= 12.0
+			and stores.picture.get_global_rect().end.y <= named.position.y
+			and PauseMenu.panels.centre.visible and PauseMenu.panels.centre.get_global_rect()
+			.encloses(named) and PauseMenu.panels.centre.get_global_rect().encloses(
+			stores.picture.get_global_rect())
+			and PauseMenu.panels.right.get_global_rect().encloses(
+			stores.deeds.get_global_rect())
 			and not (ring_row.find_child("Called", true, false) as Label).text.contains("lore"),
-			"the panel shows the item the way a Character is shown: its name on a horizon, "
-			+ "clear of its picture resting on the line, its kind as tags under it, its tier and "
-			+ "worth as figures, then what it does and its lore, which the list leaves out: %s"
-			% ", ".join(tagged))
+			"the centre panel shows the item: its picture with its tier and worth as figures "
+			+ "beside it, its name on a horizon under them, its kind as tags, then what it "
+			+ "does and its lore, which the list leaves out; the right one what to do with "
+			+ "it: %s" % ", ".join(tagged))
+	_press(&"feature")
+	await _frames(2)
+	var between: Rect2 = Rect2(PauseMenu.panels.left.get_global_rect().end.x, 0.0,
+			PauseMenu.panels.right.get_global_rect().position.x
+			- PauseMenu.panels.left.get_global_rect().end.x, get_viewport().get_visible_rect()
+			.size.y)
+	_expect(not PauseMenu.panels.centre.visible and PauseMenu.panels.right.visible
+			and not stores.called_line.is_visible_in_tree()
+			and stores.deeds.is_visible_in_tree() and between.size.x > 480.0,
+			"the menu-view key leaves the centre out, so the leader is seen between the bag "
+			+ "and what is done with the item: %.0f px of the world" % between.size.x)
+	_press(&"feature")
+	await _frames(2)
+	_expect(PauseMenu.panels.centre.visible and stores.called_line.is_visible_in_tree(),
+			"and puts it back")
 	ring_row.pressed.emit()
 	await _frames(2)
 	_expect(stores.panel_shown() and stores.chosen() != null and PauseMenu.paging()
@@ -766,13 +785,13 @@ func _check_map(run: SaveData) -> void:
 			"the Map page marks the tower with a star and the party with an arrow pointing the "
 			+ "way the leader faces, with no names: heading %.2f" % run.world_heading)
 	var hints: PackedStringArray = []
-	for part: Node in atlas.keys.get_children():
+	for part: Node in atlas.keys.find_children("*", "Label", true, false):
 		hints.append((part as Label).text)
 	_expect(atlas.map.pinning and not atlas.marking()
 			and atlas.find_children("*", "Button", true, false).is_empty()
 			and " ".join(hints).contains("places pins") and " ".join(hints).contains("zoom")
 			and (Settings.pad_active or " ".join(hints).contains("Scroll Wheel")),
-			"and names its keys along the foot, with no buttons, the wheel for zooming: %s"
+			"and names its keys down its left panel, with no buttons, the wheel for zooming: %s"
 			% " ".join(hints))
 	run.map_pins.clear()
 	atlas.map.marked.emit(Vector2(24.0, -16.0))
@@ -877,11 +896,18 @@ func _check_system() -> void:
 			and not named.has("Leave"),
 			"System keeps a pocket for each thing, quitting no longer among them: %s" % named)
 	var page_rule: Hairline = PauseMenu.page_rule
-	_expect(is_equal_approx(page_rule.size.x, system.size.x)
-			and is_equal_approx(page_rule.global_position.x, system.global_position.x),
-			"the rule under a whole page's name runs as wide as the page under it: %.0f from "
-			% page_rule.size.x + "%.0f, the page %.0f from %.0f" % [page_rule.global_position.x,
-			system.size.x, system.global_position.x])
+	var left_pane: Rect2 = PauseMenu.panels.left.get_global_rect()
+	_expect(is_equal_approx(page_rule.size.x, Layout.SIDE_WIDE - Layout.INSET * 2.0)
+			and is_equal_approx(page_rule.global_position.x, left_pane.position.x
+			+ Layout.INSET) and left_pane.encloses(page_rule.get_global_rect())
+			and left_pane.encloses(system.dreamer.get_global_rect())
+			and PauseMenu.panels.view == PanelLayout.View.WIDE
+			and PauseMenu.panels.centre.get_global_rect().encloses(
+			system.strip.get_global_rect())
+			and system.dreamer.text == GameState.save_data.leader().display_name,
+			"the page stands on the left panel, its name over a rule as wide as its column "
+			+ "and the journey in play under it, and on one wide panel, its pockets: %.0f "
+			% page_rule.size.x + "from %.0f" % page_rule.global_position.x)
 	await _check_saves(system)
 	await _check_tab_row(system)
 	system.cycle(2)
@@ -1117,10 +1143,9 @@ func _check_saves(system: SystemTab) -> void:
 			and browser.leader_line.style == &"Signature"
 			and browser.standing.text == "Level %d    %s" % [run.party_level(),
 			Widgets.time_played(listed[0].play_time)]
-			and system.get_viewport().get_visible_rect().has_point(
-			PauseMenu.page_chart.global_position) and PauseMenu.page_chart.visible,
+			and not PauseMenu.veil.visible,
 			"the journey is named over its saves the way the overlay names it, where it stands, "
-			+ "its Dreamer and how far it has come, the night's chart in the page's corner: %s, "
+			+ "its Dreamer and how far it has come, the world unveiled behind the panels: %s, "
 			% browser.place.text + "%s, %s" % [browser.leader_line.words, browser.standing.text])
 	browser._delete_focused()
 	await _frames(1)
@@ -1329,8 +1354,8 @@ func _check_quit_and_map() -> void:
 	_press(&"map")
 	await _frames(2)
 	_expect(PauseMenu.current() != null and PauseMenu.current().key == &"map"
-			and get_tree().paused and not PauseMenu.page_chart.visible,
-			"the map key opens the Map straight from the world, with no chart over the map")
+			and get_tree().paused and not PauseMenu.veil.visible,
+			"the map key opens the Map straight from the world, with no veil over the map")
 	_press(&"map")
 	await _frames(2)
 	_expect(not PauseMenu.active and not get_tree().paused, "and closes it again")
@@ -1378,6 +1403,54 @@ func _find_vista(node: Node) -> GameEnvironment:
 		if found != null:
 			return found
 	return null
+
+# That every page stands on panels laid to the one plan (Layout): the left panel always in its
+# place, every pane shown inside the screen's margins and over the foot where the keys are
+# named, no two of them over each other, and nothing drawn as a gradient behind them.
+func _check_panels() -> void:
+	var screen: Rect2 = get_viewport().get_visible_rect()
+	var room: Rect2 = Rect2(Layout.MARGIN, Layout.MARGIN, screen.size.x - Layout.MARGIN * 2.0,
+			screen.size.y - Layout.MARGIN - Layout.FOOT)
+	var views: Dictionary[StringName, int] = {&"": 1, &"party": 2, &"stores": 3, &"journal": 2,
+			&"grimoire": 3, &"map": 1, &"web": 1, &"system": 2}
+	for key: StringName in views:
+		if key.is_empty():
+			PauseMenu.close()
+			PauseMenu.open()
+		else:
+			PauseMenu.open_page(key)
+		await _frames(2)
+		var panes: Array[Rect2] = []
+		for node: Node in PauseMenu.root.find_children("*", "PanelContainer", true, false):
+			var pane: PanelContainer = node as PanelContainer
+			if pane.theme_type_variation == &"Pane" and pane.is_visible_in_tree():
+				panes.append(pane.get_global_rect())
+		panes.sort_custom(func(one: Rect2, other: Rect2) -> bool:
+				return one.position.x < other.position.x)
+		var inside: bool = true
+		var apart: bool = true
+		for index: int in range(panes.size()):
+			inside = inside and room.grow(0.5).encloses(panes[index])
+			if index > 0:
+				apart = apart and panes[index].position.x >= panes[index - 1].end.x \
+						+ Layout.GAP - 0.5
+		var first: Rect2 = panes[0] if not panes.is_empty() else Rect2()
+		_expect(panes.size() == views[key] and inside and apart
+				and is_equal_approx(first.position.x, Layout.MARGIN)
+				and is_equal_approx(first.size.x, Layout.SIDE_WIDE)
+				and is_equal_approx(first.end.y, screen.size.y - Layout.FOOT),
+				"%s stands on %d panels laid to the plan, the left one in its place, none "
+				% [key if not key.is_empty() else &"the overlay", panes.size()]
+				+ "past the margins or over another")
+	var drawn: PackedStringArray = []
+	for node: Node in PauseMenu.root.find_children("*", "TextureRect", true, false):
+		if (node as TextureRect).texture is GradientTexture2D:
+			drawn.append(String(node.name))
+	_expect(drawn.is_empty(), "and no gradient is drawn anywhere on the pause menu: %s"
+			% ", ".join(drawn))
+	PauseMenu.close()
+	await _frames(2)
+	pass
 
 # The first item row whose text begins with a name.
 func _row_named(stores: InventoryTab, called: String) -> Button:

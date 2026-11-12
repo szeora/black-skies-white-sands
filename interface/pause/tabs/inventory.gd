@@ -4,15 +4,15 @@ extends MenuTab
 # The party's shared possessions (GAME.md, Inventory), docked on the pause overlay's left with
 # the world running on: the bag in pockets — Rings, Consumables, General, Mystic and Key items,
 # turned with left and right or the pocket keys — one row an item, every ring worn by anyone
-# listed too. The panel on the right shows all the while (MenuTab.keeps_panel) the item whose row
-# holds the focus, the way the Party page shows a Character: its name, the panel's one large word,
-# set as large as its room allows and standing on a horizon, its kind and how it serves as tags
-# under the line, its picture (a labelled stand-in until it has one) resting on the line beside
-# it on a slab of its own, and over it all its facts as figures (its tier, what it is worth, how
-# many are held); then what it does and its lore, which the list leaves out; then, under a rule,
-# what can be done with it for whoever is
-# shown beside — a ring put on or taken off, a potion drunk, a Tonic of Rebirth opening their
-# respec (every Trait point back). Over a ring's button stand the five ring slots of whoever is
+# listed too. The centre panel shows all the while (MenuTab.keeps_panel) the item whose row
+# holds the focus: its picture (a labelled stand-in until it has one) on a slab of its own with
+# its facts as figures beside it (its tier, what it is worth, how many are held), its name,
+# the panel's one large word, set as large as the panel allows and standing on a horizon, its
+# kind as tags under the line, then what it does and its lore, which the list leaves out. The
+# right panel holds what can be done with it for whoever is shown there: a ring put on or
+# taken off, a potion drunk, a Tonic of Rebirth opening their respec (every Trait point back).
+# The centre may be left out (MenuTab.centre_optional), so the leader is seen between the bag
+# and what is done with it. Over a ring's button stand the five ring slots of whoever is
 # shown, to look at only, until "Put On" is pressed: then they alone take the keys, with the
 # button, now Cancel, and the one chosen takes the ring, into the next free slot when it is empty
 # or in the place of the ring worn there, which goes back to the bag. Pressing a row steps into
@@ -38,7 +38,6 @@ const ROW_HIGH: float = 72.0
 const SLOT_SIDE: float = 72.0
 const SLOT_PICTURE: float = 56.0
 const PLACE_NOTE: String = "Choose a slot: an empty one, or a ring to swap it with."
-const NAME_GAP: float = 32.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -46,12 +45,12 @@ const NAME_GAP: float = 32.0
 @onready var tabs: HBoxContainer = %Tabs
 @onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
-@onready var panel: PanelContainer = %Panel
+@onready var panel: Control = %Panel
 @onready var art: TextureRect = %Art
 @onready var stand_in: VBoxContainer = %StandIn
 @onready var initial: Label = %Initial
 @onready var stage: Control = %Stage
-@onready var facts: HBoxContainer = %Facts
+@onready var facts: VBoxContainer = %Facts
 @onready var called_line: FitLine = %Called
 @onready var horizon: Hairline = %Horizon
 @onready var item_tags: HBoxContainer = %Tags
@@ -381,10 +380,10 @@ func _paint_item() -> void:
 	about.scroll_vertical = 0
 	pass
 
-# Sets the chosen item's name as large as the room beside its picture allows, whenever the item
-# or the stage's size changes.
+# Sets the chosen item's name as large as the panel's width allows, whenever the item or the
+# stage's size changes.
 func _fit_name() -> void:
-	called_line.fit(called_line.words, picture.position.x - NAME_GAP)
+	called_line.fit(called_line.words, stage.size.x)
 	pass
 
 # The chosen item's facts as figures, each under its small word: a ring's tier, how many are held

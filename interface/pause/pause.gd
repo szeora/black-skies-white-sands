@@ -2,23 +2,22 @@ extends CanvasLayer
 
 # The pause menu, after Elden Ring's: pause opens an overlay over the world, whose air goes on
 # moving (its tide, its wind, everyone's idling) while the party and every pack are held still
-# (`shown`, which the overworld answers), dark at both sides: the pages listed down the left,
-# then quitting to the title or the desktop, and the marching party in the middle of the right,
-# under its name and level, the Sora it carries at its foot (the one place the Sora is shown
-# outside a shop; Roberto, October 2026). The dark is drawn on: the night's chart
-# stands behind the list (SkyChart), whose journey is named above it (where the party stands,
-# who leads it, how far it has come), and a star rides the spine beside the list to the choice
-# in focus (Hairline). A docked page (Party, Inventory, Journal) takes the overlay's left side in
-# place of the list, the world running on; only its right panel, opened from it, pauses the game
-# and covers the right side. The Map and
-# System pages cover the screen whole and pause it; the map key opens the Map from anywhere and
-# closes it again. Behind the System page the night's chart stands cropped into the corner below
-# and right of everything on it (`%PageChart`), so the page's black is never empty; the Map has
-# the world's own picture. The rule under a page's name is as wide as what stands under it: a
-# docked page's column (MenuTab.column_wide()), a whole page's width between its margins. Back
-# steps out one layer at a time; pause closes it all from anywhere. The settings window opens
-# over any of it. The quick save and quick load keys answer here too, the menu open or not, and a
-# line at the top says what they did.
+# (`shown`, which the overworld answers). Everything it shows stands on panels laid to one plan
+# (PanelLayout, Layout; Roberto, November 2026: a left panel, a centre one and a right one, and
+# no gradients): the pages listed down the left panel, then quitting to the title or the
+# desktop, under the journey's name (where the party stands, who leads it, how far it has
+# come), the night's chart behind the list (SkyChart) and a star riding the spine beside it to
+# the choice in focus (Hairline); the Sora the party carries at the bottom right, where the
+# world's HUD shows it. A page takes the left panel in place of the list and stands on the
+# others as it asks (MenuTab.view): a docked page (Party, Inventory, Journal) lets the world
+# run on, only its panel, opened from it, pausing the game; any other page pauses it. A page
+# whose centre is optional has it left out and put back on the menu-view key, so the leader is
+# seen between its sides. The map key opens the Map from anywhere and closes it again. The
+# rule under a page's name is as wide as the column under it. The keys are named along the
+# foot of the screen, under the panels, in the words that stand on the world. Back steps out
+# one layer at a time; pause closes it all from anywhere. The settings window opens over any
+# of it. The quick save and quick load keys answer here too, the menu open or not, and a line
+# at the top says what they did.
 
 # =================================================================================================
 # ELEMENTS
@@ -60,7 +59,8 @@ const CHOICE_SIZE: Vector2 = Vector2(320.0, 56.0)
 @onready var chart: SkyChart = %Chart
 @onready var dock_rule: Hairline = %DockRule
 @onready var page_rule: Hairline = %PageRule
-@onready var page_chart: SkyChart = %PageChart
+@onready var panels: PanelLayout = %Panels
+@onready var veil: Panel = %Veil
 
 var active: bool = false
 var layer_shown: Layer = Layer.CLOSED
@@ -71,8 +71,9 @@ var _tabs: Array[MenuTab] = []
 var _picks: Dictionary[StringName, Button] = {}
 var _current: MenuTab = null
 var _return_dock: MenuTab = null
-var _quit_title: Button = null
+var _last_key: StringName = &""
 var _toast_left: float = 0.0
+var _centre_out: bool = false
 
 # =================================================================================================
 # METHODS
@@ -116,8 +117,7 @@ func open_page(key: StringName) -> void:
 	page.show()
 	_hold(true)
 	_show_tab(wanted.key)
-	page_chart.visible = wanted.key == HOME_PAGE
-	page_rule.size.x = root.size.x - page_rule.position.x * 2.0
+	_show_panels(wanted)
 	page_rule.draw_in()
 	pass
 
@@ -200,6 +200,7 @@ func _ready() -> void:
 			if tab == null:
 				continue
 			_tabs.append(tab)
+			tab.lay_out()
 			tab.hide()
 			tab.panel_wanted.connect(_on_panel_wanted.bind(tab))
 			tab.page_wanted.connect(_on_page_wanted.bind(tab))
@@ -247,6 +248,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not active or settings_window.visible:
 		return
+	if event.is_action_pressed(&"feature") and current() != null \
+			and current().centre_optional:
+		get_viewport().set_input_as_handled()
+		_turn_centre()
+		return
 	if not event.is_action_pressed(&"cancel"):
 		return
 	if layer_shown == Layer.OVERLAY:
@@ -264,7 +270,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # the page it came back from.
 func _show_overlay() -> void:
 	_return_dock = null
-	var from: StringName = _current.key if _current != null else &""
+	var from: StringName = _current.key if _current != null else _last_key
 	if layer_shown == Layer.PANEL and _current != null:
 		_current.close_panel()
 	layer_shown = Layer.OVERLAY
@@ -280,6 +286,8 @@ func _show_overlay() -> void:
 	spine.show()
 	chart.show()
 	_hold(false)
+	_current = null
+	_show_panels(null)
 	_build_summary()
 	_name_journey()
 	_name_keys(overlay_hint, &"ui_accept", tr("opens"))
@@ -308,6 +316,8 @@ func _open_dock(tab: MenuTab) -> void:
 	for other: MenuTab in _tabs:
 		other.visible = other == tab
 	_current = tab
+	_last_key = tab.key
+	_show_panels(tab)
 	dock_heading.text = tab.title
 	dock_heading.show()
 	dock_rule.show()
@@ -375,10 +385,35 @@ func _hold(paused: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	pass
 
-# Names the keys along the foot: the one given and what it does, then pause closing it all.
+# Names the keys along the foot: the one given and what it does, the menu-view key on a page
+# whose centre may be left out, then pause closing it all.
 func _name_keys(row: HBoxContainer, action: StringName, does: String) -> void:
-	Widgets.prompt_row(row, [PackedStringArray([String(action), does]),
-			PackedStringArray(["pause", tr("closes")])])
+	var pairs: Array[PackedStringArray] = [PackedStringArray([String(action), does])]
+	if _current != null and _current.centre_optional:
+		pairs.append(PackedStringArray(["feature", tr("shows the centre") if _centre_out
+				else tr("hides the centre")]))
+	pairs.append(PackedStringArray(["pause", tr("closes")]))
+	Widgets.prompt_row(row, pairs, true)
+	pass
+
+# Shows the panels a page stands on (the left one alone for the overlay's own list), its
+# centre left out when the page lets it be and the player has it so, and veils the world
+# under a page that asks.
+func _show_panels(tab: MenuTab) -> void:
+	var wanted: PanelLayout.View = tab.view if tab != null else PanelLayout.View.LEFT
+	var out: bool = tab != null and tab.centre_optional and _centre_out
+	panels.show_view(PanelLayout.View.SIDES if out else wanted)
+	veil.visible = tab != null and tab.veiled
+	if tab != null and tab.centre_optional:
+		tab.leave_centre_out(out)
+	pass
+
+# Leaves the centre of the page that is up out, or puts it back, and names the key anew.
+func _turn_centre() -> void:
+	_centre_out = not _centre_out
+	_show_panels(_current)
+	_name_keys(overlay_hint if docking() else page_hint, &"cancel", tr("goes back"))
+	AudioManager.play_press(AudioManager.PAGE_SOUND)
 	pass
 
 # The page with that key, or null.
@@ -404,7 +439,7 @@ func _build_choices() -> void:
 		pick.focus_entered.connect(_ride_spine.bind(pick))
 		choices.add_child(pick)
 		_picks[tab.key] = pick
-	_quit_title = _choice(tr("Quit to Title"), _ask_quit.bind(true))
+	_choice(tr("Quit to Title"), _ask_quit.bind(true))
 	_choice(tr("Quit to Desktop"), _ask_quit.bind(false))
 	pass
 
@@ -536,6 +571,7 @@ func _show_tab(key: StringName) -> void:
 	for tab: MenuTab in _tabs:
 		tab.visible = tab == wanted
 	_current = wanted
+	_last_key = wanted.key
 	heading.text = wanted.title
 	_name_keys(page_hint, &"cancel", tr("goes back"))
 	if wanted is SystemTab:

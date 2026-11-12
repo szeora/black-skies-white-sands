@@ -9,7 +9,7 @@
 [ext_resource type="Script" path="res://interface/saves/saves_page.gd" id="8_saves"]
 [ext_resource type="PackedScene" path="res://interface/saves/save_browser.tscn" id="9_browser"]
 
-[node name="System" type="Control"]
+[node name="System" type="Control" node_paths=PackedStringArray("left_part", "wide_part")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -17,12 +17,67 @@ anchor_bottom = 1.0
 script = ExtResource("1_tab")
 key = &"system"
 title = "System"
+view = 4
+left_part = NodePath("Journey")
+wide_part = NodePath("Frame")
+
+[node name="Journey" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchor_bottom = 1.0
+offset_left = 96.0
+offset_top = 160.0
+offset_right = 640.0
+offset_bottom = -128.0
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Moment" type="PanelContainer" parent="Journey"]
+custom_minimum_size = Vector2(0, 306)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Frame"
+
+[node name="Picture" type="TextureRect" parent="Journey/Moment"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Gap" type="Control" parent="Journey"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Place" type="Label" parent="Journey"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Kicker"
+uppercase = true
+
+[node name="Dreamer" type="Label" parent="Journey"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Name"
+clip_text = true
+
+[node name="Standing" type="Label" parent="Journey"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Kicker"
+uppercase = true
 
 [node name="Frame" type="VBoxContainer" parent="."]
 layout_mode = 1
-anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 736.0
+offset_top = 76.0
+offset_right = -80.0
+offset_bottom = -132.0
 theme_override_constants/separation = 12
 
 [node name="Strip" type="HBoxContainer" parent="Frame" node_paths=PackedStringArray("pages")]

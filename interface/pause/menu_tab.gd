@@ -1,7 +1,15 @@
 class_name MenuTab
 extends Control
 
-# One page of the pause menu. A docked page (Party, Inventory, Journal) lives on the left of the
+# One page of the pause menu. Every page stands on the pause menu's panels (PanelLayout), in the
+# view it names (`view`): its column on the left one, and whatever else it has on the centre and
+# the right, or on the one wide panel in their place (`left_part` and the like, which
+# `lay_out()` sets to the plan). A page whose centre may be left out
+# (`centre_optional`) is told when it is (`leave_centre_out()`), so that the world shows between
+# its sides. A page that stands on no panel past its left (the tree drawn whole across the screen)
+# may ask for the world to be veiled under it (`veiled`).
+#
+# A docked page (Party, Inventory, Journal) lives on the left of the
 # overlay, the world running on beside it, and may have a panel on the right, which pauses the
 # game while the keys are in it: it asks to step into the panel or out with `panel_wanted`, and
 # the pause menu steps it in and out through `open_panel()` and `close_panel()`. A page that
@@ -23,6 +31,31 @@ signal page_wanted(key: StringName)
 @export var title: String = ""
 @export var docked: bool = false
 @export var keeps_panel: bool = false
+@export var view: PanelLayout.View = PanelLayout.View.LEFT
+@export var centre_optional: bool = false
+@export var veiled: bool = false
+
+# -------------------------------------------------------------------------------------------------
+
+@export var left_part: Control = null
+@export var centre_part: Control = null
+@export var right_part: Control = null
+@export var wide_part: Control = null
+
+# =================================================================================================
+# METHODS
+# =================================================================================================
+
+# Lays what the page stands on each panel to the plan (Layout): the pause menu asks it once,
+# as it gathers its pages.
+func lay_out() -> void:
+	var parts: Dictionary[Layout.Slot, Control] = {Layout.Slot.LEFT: left_part,
+			Layout.Slot.CENTRE: centre_part, Layout.Slot.RIGHT: right_part,
+			Layout.Slot.WIDE: wide_part}
+	for slot: Layout.Slot in parts:
+		if parts[slot] != null:
+			Layout.fit(parts[slot], slot, true)
+	pass
 
 # =================================================================================================
 # HOOKS
@@ -48,6 +81,12 @@ func close_panel() -> void:
 # Whether the keys are in the right panel.
 func panel_shown() -> bool:
 	return false
+
+# Leaves the page's centre out, or puts it back.
+func leave_centre_out(out: bool) -> void:
+	if centre_part != null:
+		centre_part.visible = not out
+	pass
 
 # How wide what a docked page stands under its name is, on the overlay's left, in pixels: the
 # rule under the name is drawn exactly as wide (a rule is never narrower than what it heads).

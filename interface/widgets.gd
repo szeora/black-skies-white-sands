@@ -61,12 +61,14 @@ static func action_cap(action: StringName, on_pad: StringName = &"",
 # Fills a row with keys and what they do: each key on its pill, then its words. A pair is an
 # action's name and the words; a third names the action on a controller instead, a fourth what
 # stands on a keyboard instead of a key. The keys rename themselves when the device changes.
-static func prompt_row(row: HBoxContainer, pairs: Array[PackedStringArray]) -> void:
+# A row that stands straight on the world (`over_world`) is written in the words that do.
+static func prompt_row(row: Container, pairs: Array[PackedStringArray],
+		over_world: bool = false) -> void:
 	Widgets.clear(row)
 	for pair: PackedStringArray in pairs:
 		row.add_child(KeyCap.naming(pair[0], pair[2] if pair.size() > 2 else "",
 				pair[3] if pair.size() > 3 else ""))
-		var words: Label = Widgets.text_in(pair[1], &"Note")
+		var words: Label = Widgets.text_in(pair[1], &"WorldNote" if over_world else &"Note")
 		words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		row.add_child(words)
 	pass

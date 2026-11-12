@@ -2,9 +2,9 @@ class_name JournalTab
 extends MenuTab
 
 # The journal, docked on the pause overlay's left with the world running on beside it. It waits
-# on quests: for now it says there are none in a line and a quieter one under it, and at its foot
-# sets the journey's standing as figures under small words, as the Party page sets a Character's
-# facts (the packs beaten, the relics found).
+# on quests: for now it says there are none in a line and a quieter one under it; on the right
+# panel it sets the journey's standing as figures under small words, as the Party page sets a
+# Character's facts (the packs beaten, the relics found).
 
 # =================================================================================================
 # ELEMENTS
@@ -44,7 +44,7 @@ func column_wide() -> float:
 # OPERATIONS
 # =================================================================================================
 
-# One fact of the journey's standing at the journal's foot, its column named so a probe can find
+# One fact of the journey's standing on the right panel, its column named so a probe can find
 # it.
 func _figure(called: String, named: String, figure: String) -> void:
 	var column: VBoxContainer = Widgets.figure_column(named, figure)

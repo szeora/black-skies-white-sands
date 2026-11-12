@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: interface/pause/tabs/inventory.gd:329
+#: interface/pause/tabs/inventory.gd:328
 msgid "    worn by %s"
 msgstr ""
 
@@ -17,19 +17,19 @@ msgstr ""
 msgid "%d Experience, %d Sora"
 msgstr ""
 
-#: interface/widgets.gd:177
+#: interface/widgets.gd:179
 msgid "%d h %02d min played"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:174
+#: interface/pause/tabs/inventory.gd:173
 msgid "%d in the bag"
 msgstr ""
 
-#: interface/widgets.gd:176
+#: interface/widgets.gd:178
 msgid "%d min played"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:22
+#: interface/pause/tabs/grimoire.gd:23
 msgid "%d of %d pages"
 msgstr ""
 
@@ -49,7 +49,7 @@ msgstr ""
 msgid "%s Entry"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:580
+#: interface/pause/tabs/inventory.gd:579
 msgid "%s drinks the Tonic of Rebirth: every Trait point comes back, to be spent on the web again. Where they start stays as it is."
 msgstr ""
 
@@ -309,7 +309,7 @@ msgstr ""
 msgid "An eerie being born of the souls of the damned."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:535
+#: interface/pause/tabs/inventory.gd:534
 msgid "An empty ring slot"
 msgstr ""
 
@@ -361,7 +361,7 @@ msgstr ""
 msgid "Anything since your last save is lost."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:19
+#: interface/pause/tabs/grimoire.gd:20
 msgid "Apply a Principium to begin."
 msgstr ""
 
@@ -409,7 +409,7 @@ msgstr ""
 msgid "Autosave"
 msgstr ""
 
-#: core/settings.gd:80 interface/panels/new_game.gd:135 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:591 interface/saves/save_browser.gd:317
+#: core/settings.gd:80 interface/panels/new_game.gd:135 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:590 interface/saves/save_browser.gd:317
 msgid "Back"
 msgstr ""
 
@@ -445,7 +445,7 @@ msgstr ""
 msgid "Bloom"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:222
+#: interface/pause/tabs/grimoire.gd:223
 msgid "Blow"
 msgstr ""
 
@@ -481,7 +481,7 @@ msgstr ""
 msgid "Camera Sensitivity"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:498 interface/widgets/confirm_box.tscn:75
+#: interface/pause/tabs/inventory.gd:497 interface/widgets/confirm_box.tscn:75
 msgid "Cancel"
 msgstr ""
 
@@ -529,7 +529,7 @@ msgstr ""
 msgid "Choose a slot: an empty one, or a ring to swap it with."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:378
+#: interface/pause/tabs/inventory.gd:377
 msgid "Choose an item on the left"
 msgstr ""
 
@@ -569,7 +569,7 @@ msgstr ""
 msgid "Convergence"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:219 interface/widgets/character_profile.gd:34
+#: interface/pause/tabs/grimoire.gd:220 interface/widgets/character_profile.gd:34
 msgid "Cooldown"
 msgstr ""
 
@@ -669,7 +669,7 @@ msgstr ""
 msgid "Dorn"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:17
+#: interface/pause/tabs/grimoire.gd:18
 msgid "Down"
 msgstr ""
 
@@ -685,11 +685,11 @@ msgstr ""
 msgid "Dreamer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:470
+#: interface/pause/tabs/inventory.gd:469
 msgid "Drink"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:585
+#: interface/pause/tabs/inventory.gd:584
 msgid "Drink the Tonic"
 msgstr ""
 
@@ -809,7 +809,7 @@ msgstr ""
 msgid "Global Illumination"
 msgstr ""
 
-#: interface/pause/tabs/system.gd:112
+#: interface/pause/tabs/system.gd:131
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
@@ -865,7 +865,7 @@ msgstr ""
 msgid "Healer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:399
+#: interface/pause/tabs/inventory.gd:398
 msgid "Held"
 msgstr ""
 
@@ -1017,15 +1017,15 @@ msgstr ""
 msgid "It turns into a wave that sweeps through everything in its way."
 msgstr ""
 
-#: interface/pause/pause.gd:485
+#: interface/pause/pause.gd:520
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:484
+#: interface/pause/pause.gd:519
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:483
+#: interface/pause/pause.gd:518
 msgid "It was saved moments ago."
 msgstr ""
 
@@ -1077,7 +1077,7 @@ msgstr ""
 msgid "Last played %s"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:17
+#: interface/pause/tabs/grimoire.gd:18
 msgid "Left"
 msgstr ""
 
@@ -1093,7 +1093,7 @@ msgstr ""
 msgid "Level %d"
 msgstr ""
 
-#: interface/pause/pause.gd:453 interface/saves/save_browser.gd:156 interface/saves/save_browser.gd:226 interface/saves/save_browser.gd:237
+#: interface/pause/pause.gd:488 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:156 interface/saves/save_browser.gd:226 interface/saves/save_browser.gd:237
 msgid "Level %d    %s"
 msgstr ""
 
@@ -1169,7 +1169,7 @@ msgstr ""
 msgid "Make Small Talk with %s"
 msgstr ""
 
-#: core/settings.gd:80 interface/pause/tabs/map.tscn:27
+#: core/settings.gd:80 interface/pause/tabs/map.tscn:13
 msgid "Map"
 msgstr ""
 
@@ -1253,7 +1253,7 @@ msgstr ""
 msgid "Native"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:52
+#: interface/pause/tabs/grimoire.tscn:58
 msgid "Nature"
 msgstr ""
 
@@ -1273,7 +1273,7 @@ msgstr ""
 msgid "New Save"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:18
+#: interface/pause/tabs/grimoire.gd:19
 msgid "New Spell"
 msgstr ""
 
@@ -1313,7 +1313,7 @@ msgstr ""
 msgid "Nothing happens."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:303
+#: interface/pause/tabs/inventory.gd:302
 msgid "Nothing in this pocket"
 msgstr ""
 
@@ -1325,7 +1325,7 @@ msgstr ""
 msgid "Nothing to be done here now."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:467
+#: interface/pause/tabs/inventory.gd:466
 msgid "Nothing to do with it here"
 msgstr ""
 
@@ -1465,7 +1465,7 @@ msgstr ""
 msgid "Placeholder Outfit"
 msgstr ""
 
-#: interface/pause/tabs/inventory.tscn:147
+#: interface/pause/tabs/inventory.tscn:101
 msgid "Placeholder Picture"
 msgstr ""
 
@@ -1601,7 +1601,7 @@ msgstr ""
 msgid "Previous Pocket"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:62 interface/pause/tabs/web.tscn:13
+#: interface/pause/tabs/grimoire.tscn:69 interface/pause/tabs/web.tscn:13
 msgid "Principia"
 msgstr ""
 
@@ -1621,11 +1621,11 @@ msgstr ""
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:459
+#: interface/pause/tabs/inventory.gd:458
 msgid "Put Away"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:506
+#: interface/pause/tabs/inventory.gd:505
 msgid "Put On %s"
 msgstr ""
 
@@ -1645,11 +1645,11 @@ msgstr ""
 msgid "Quick Save"
 msgstr ""
 
-#: interface/pause/pause.gd:513
+#: interface/pause/pause.gd:548
 msgid "Quick loaded."
 msgstr ""
 
-#: interface/pause/pause.gd:497
+#: interface/pause/pause.gd:532
 msgid "Quick saved."
 msgstr ""
 
@@ -1657,23 +1657,23 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:470
+#: interface/pause/pause.gd:505
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:408
+#: interface/pause/pause.gd:443
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:407 interface/pause/pause.gd:470
+#: interface/pause/pause.gd:442 interface/pause/pause.gd:505
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:469
+#: interface/pause/pause.gd:504
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:469
+#: interface/pause/pause.gd:504
 msgid "Quit to the title?"
 msgstr ""
 
@@ -1753,7 +1753,7 @@ msgstr ""
 msgid "Ride the Lift"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:17
+#: interface/pause/tabs/grimoire.gd:18
 msgid "Right"
 msgstr ""
 
@@ -1809,7 +1809,7 @@ msgstr ""
 msgid "Saved."
 msgstr ""
 
-#: interface/pause/tabs/system.tscn:54
+#: interface/pause/tabs/system.tscn:88
 msgid "Saves"
 msgstr ""
 
@@ -1849,7 +1849,7 @@ msgstr ""
 msgid "Sep"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:103
+#: interface/pause/tabs/grimoire.tscn:128
 msgid "Set In"
 msgstr ""
 
@@ -1953,7 +1953,7 @@ msgstr ""
 msgid "Stay close when we move on."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:73
+#: interface/pause/tabs/grimoire.tscn:81
 msgid "Steps"
 msgstr ""
 
@@ -1985,7 +1985,7 @@ msgstr ""
 msgid "Take %s and %d More"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:195
+#: interface/pause/tabs/grimoire.gd:196
 msgid "Take Back"
 msgstr ""
 
@@ -1993,7 +1993,7 @@ msgstr ""
 msgid "Take Level %d"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:501
+#: interface/pause/tabs/inventory.gd:500
 msgid "Take Off %s"
 msgstr ""
 
@@ -2017,7 +2017,7 @@ msgstr ""
 msgid "Talk with %s"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:232
+#: interface/pause/tabs/grimoire.gd:233
 msgid "Tear Out"
 msgstr ""
 
@@ -2037,8 +2037,12 @@ msgstr ""
 msgid "The Forest"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:21
+#: interface/pause/tabs/grimoire.gd:22
 msgid "The Grimoire is full: tear a page out first."
+msgstr ""
+
+#: interface/pause/tabs/journal.tscn:54
+msgid "The Journey"
 msgstr ""
 
 #: interface/panels/lift.tscn:9
@@ -2085,7 +2089,7 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:494
+#: interface/pause/pause.gd:529
 msgid "The journey cannot be saved here."
 msgstr ""
 
@@ -2129,7 +2133,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:510
+#: interface/pause/pause.gd:545
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -2137,11 +2141,11 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:479
+#: interface/pause/pause.gd:514
 msgid "This journey has not been saved yet."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:20
+#: interface/pause/tabs/grimoire.gd:21
 msgid "This nature is not written yet."
 msgstr ""
 
@@ -2157,7 +2161,7 @@ msgstr ""
 msgid "Three lesser bolts are made, spread apart."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:397
+#: interface/pause/tabs/inventory.gd:396
 msgid "Tier"
 msgstr ""
 
@@ -2229,7 +2233,7 @@ msgstr ""
 msgid "Unsent, it flies straight ahead."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:17
+#: interface/pause/tabs/grimoire.gd:18
 msgid "Up"
 msgstr ""
 
@@ -2237,7 +2241,7 @@ msgstr ""
 msgid "Upscaling"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:474
+#: interface/pause/tabs/inventory.gd:473
 msgid "Use on %s"
 msgstr ""
 
@@ -2301,6 +2305,10 @@ msgstr ""
 msgid "Web of Principia"
 msgstr ""
 
+#: interface/pause/tabs/grimoire.tscn:105
+msgid "What It Does"
+msgstr ""
+
 #: characters/web/principia/creation.tres:13
 msgid "What is made, grows: allies made, and Life that grows back."
 msgstr ""
@@ -2333,7 +2341,7 @@ msgstr ""
 msgid "Who Marches"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:459
+#: interface/pause/tabs/inventory.gd:458
 msgid "Wield"
 msgstr ""
 
@@ -2349,11 +2357,11 @@ msgstr ""
 msgid "Woods Grass"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:420 interface/pause/tabs/inventory.gd:489
+#: interface/pause/tabs/inventory.gd:419 interface/pause/tabs/inventory.gd:488
 msgid "Worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:401
+#: interface/pause/tabs/inventory.gd:400
 msgid "Worth"
 msgstr ""
 
@@ -2369,7 +2377,7 @@ msgstr ""
 msgid "Wraith Coven"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:30
+#: interface/pause/tabs/grimoire.tscn:31
 msgid "Written"
 msgstr ""
 
@@ -2409,7 +2417,7 @@ msgstr ""
 msgid "chooses"
 msgstr ""
 
-#: interface/pause/pause.gd:381
+#: interface/pause/pause.gd:395
 msgid "closes"
 msgstr ""
 
@@ -2417,8 +2425,12 @@ msgstr ""
 msgid "continues"
 msgstr ""
 
-#: interface/pause/pause.gd:315 interface/pause/pause.gd:540
+#: interface/pause/pause.gd:325 interface/pause/pause.gd:415 interface/pause/pause.gd:576
 msgid "goes back"
+msgstr ""
+
+#: interface/pause/pause.gd:394
+msgid "hides the centre"
 msgstr ""
 
 #: interface/dialogue/conversation.gd:175
@@ -2449,7 +2461,7 @@ msgstr ""
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:285
+#: interface/pause/pause.gd:293
 msgid "opens"
 msgstr ""
 
@@ -2467,6 +2479,10 @@ msgstr ""
 
 #: interface/pause/tabs/map.gd:137
 msgid "sets or lifts a pin"
+msgstr ""
+
+#: interface/pause/pause.gd:393
+msgid "shows the centre"
 msgstr ""
 
 #: interface/pause/tabs/map.gd:138

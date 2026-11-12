@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://interface/pause/tabs/web.gd" id="1_tab"]
 [ext_resource type="Script" path="res://interface/widgets/web_chart.gd" id="2_chart"]
 
-[node name="Web" type="Control"]
+[node name="Web" type="Control" node_paths=PackedStringArray("left_part", "wide_part")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,87 +11,87 @@ anchor_bottom = 1.0
 script = ExtResource("1_tab")
 key = &"web"
 title = "Principia"
+veiled = true
+left_part = NodePath("Side")
+wide_part = NodePath("Chart")
 
-[node name="Row" type="HBoxContainer" parent="."]
+[node name="Side" type="VBoxContainer" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_constants/separation = 48
-
-[node name="Side" type="VBoxContainer" parent="Row"]
-custom_minimum_size = Vector2(480, 0)
-layout_mode = 2
+offset_left = 96.0
+offset_top = 160.0
+offset_right = 640.0
+offset_bottom = -128.0
 theme_override_constants/separation = 8
 
-[node name="Who" type="HBoxContainer" parent="Row/Side"]
+[node name="Who" type="HBoxContainer" parent="Side"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Called" type="Label" parent="Row/Side/Who"]
+[node name="Called" type="Label" parent="Side/Who"]
 unique_name_in_owner = true
 layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"Name"
 
-[node name="Turns" type="HBoxContainer" parent="Row/Side/Who"]
+[node name="Turns" type="HBoxContainer" parent="Side/Who"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_constants/separation = 6
 
-[node name="Tagline" type="Label" parent="Row/Side"]
+[node name="Tagline" type="Label" parent="Side"]
 unique_name_in_owner = true
 layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"Tagline"
 uppercase = true
 
-[node name="Standing" type="Label" parent="Row/Side"]
+[node name="Standing" type="Label" parent="Side"]
 unique_name_in_owner = true
 layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"Detail"
 
-[node name="Spend" type="VBoxContainer" parent="Row/Side"]
+[node name="Spend" type="VBoxContainer" parent="Side"]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Points" type="Label" parent="Row/Side/Spend"]
+[node name="Points" type="Label" parent="Side/Spend"]
 unique_name_in_owner = true
 layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"Numeral"
 
-[node name="Head" type="Label" parent="Row/Side/Spend"]
+[node name="Head" type="Label" parent="Side/Spend"]
 layout_mode = 2
 theme_type_variation = &"Kicker"
 text = "Trait Points"
 uppercase = true
 
-[node name="Gap" type="Control" parent="Row/Side"]
+[node name="Gap" type="Control" parent="Side"]
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 
-[node name="Focus" type="VBoxContainer" parent="Row/Side"]
+[node name="Focus" type="VBoxContainer" parent="Side"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Kind" type="Label" parent="Row/Side/Focus"]
+[node name="Kind" type="Label" parent="Side/Focus"]
 unique_name_in_owner = true
 layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"Kicker"
 uppercase = true
 
-[node name="Named" type="Label" parent="Row/Side/Focus"]
+[node name="Named" type="Label" parent="Side/Focus"]
 unique_name_in_owner = true
 layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"Strong"
 autowrap_mode = 3
 
-[node name="Gives" type="RichTextLabel" parent="Row/Side/Focus"]
+[node name="Gives" type="RichTextLabel" parent="Side/Focus"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
@@ -102,25 +102,30 @@ fit_content = true
 scroll_active = false
 autowrap_mode = 3
 
-[node name="State" type="Label" parent="Row/Side/Focus"]
+[node name="State" type="Label" parent="Side/Focus"]
 unique_name_in_owner = true
 layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"Note"
 autowrap_mode = 3
 
-[node name="Fill" type="Control" parent="Row/Side"]
+[node name="Fill" type="Control" parent="Side"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Keys" type="HBoxContainer" parent="Row/Side"]
+[node name="Keys" type="HBoxContainer" parent="Side"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Chart" type="Control" parent="Row"]
+[node name="Chart" type="Control" parent="."]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 736.0
+offset_top = 76.0
+offset_right = -80.0
+offset_bottom = -132.0
 focus_mode = 2
 script = ExtResource("2_chart")
