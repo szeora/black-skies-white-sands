@@ -287,15 +287,21 @@ func _check_pages() -> void:
 			"and the key that opens their deck is named at the foot of the panel, not under "
 			+ "the tags: %.0f of %.0f" % [sheet.profile.foot.get_global_rect().end.y, foot.end.y])
 	_expect(figures.size() == 16 and figures[0] == "Strength" and figures[3] == "Life"
-			and figures[7] == "Energy" and figures[11] == "Power" and figures[15] == "Essence"
+			and figures[7] == "Energy" and figures[11] == "Cooldown"
+			and figures[15] == "Potency"
 			and figures[1] == str(chief.attributes().strength)
 			and figures[2] == str(whole.life) and figures[6] == str(whole.guard)
-			and figures[10] == str(whole.power) and figures[14] == str(whole.essence)
+			and figures[10] == "%+d%%" % -roundi(SpellCompiler.haste(
+			chief.attributes().intellect) * 100.0)
+			and figures[14] == "%+d%%" % roundi((SpellCompiler.potency(
+			chief.attributes().psyche) - 1.0) * 100.0)
+			and not figures.has("Power") and not figures.has("Essence")
 			and strokes.size() == 4
 			and strokes[0] == Attributes.TINTS[Attributes.Kind.STRENGTH]
 			and strokes[3] == Attributes.TINTS[Attributes.Kind.PSYCHE],
-			"each column an attribute's name and score, a stroke of its colour, and the pool it "
-			+ "feeds at its whole: %s" % ", ".join(figures))
+			"each column an attribute's name and score, a stroke of its colour, and what it "
+			+ "feeds: Life and Energy at their whole, Intellect a spell's cooldown and Psyche "
+			+ "what it does, with no Power or Essence: %s" % ", ".join(figures))
 	var heads: PackedStringArray = []
 	for part: Node in sheet.abilities.get_children():
 		if part is SectionHead:

@@ -3,11 +3,12 @@ extends HBoxContainer
 
 # One of the party on the world's HUD, in the list down the top left: their portrait, their
 # name and a bar of the Life they have left. The leader's row stands first and larger, and
-# under its bar carries a line each of their charges of Energy (the walker's stamina, in
-# shields, the one refilling growing inside its shield), of Power (discs) and of Essence
-# (stars). A companion's shows nothing but who they are and their Life (Roberto, November
-# 2026). The rows stand on a soft shade laid in the corner, as the pause overlay's sides do,
-# and carry no outline or box of their own.
+# under its bar carries their Energy (the walker's stamina) as a bar cut into its charges,
+# together exactly as wide as the Life bar over it, the one refilling filling (ChargeBar;
+# Roberto, November 2026, when Power and Essence left the game the player sees). A
+# companion's shows nothing but who they are and their Life. The rows stand on a soft shade
+# laid in the corner, as the pause overlay's sides do, and carry no outline or box of their
+# own.
 
 # =================================================================================================
 # ELEMENTS
@@ -18,35 +19,27 @@ const FACE: float = 44.0
 const BAR: Vector2 = Vector2(144.0, 8.0)
 const LEADER_FACE: float = 72.0
 const LEADER_BAR: Vector2 = Vector2(224.0, 12.0)
+const ENERGY_HIGH: float = 8.0
 const GAP: int = 10
 const LINE_GAP: int = 4
-const POOLS: Array[Vitals.Pool] = [Vitals.Pool.GUARD, Vitals.Pool.POWER, Vitals.Pool.ESSENCE]
-const LOOKS: Dictionary[Vitals.Pool, Pips.Look] = {
-	Vitals.Pool.GUARD: Pips.Look.SHIELD, Vitals.Pool.POWER: Pips.Look.DISC,
-	Vitals.Pool.ESSENCE: Pips.Look.STAR,
-}
-const TINTS: Dictionary[Vitals.Pool, Color] = {
-	Vitals.Pool.GUARD: Palette.GUARD, Vitals.Pool.POWER: Palette.POWER,
-	Vitals.Pool.ESSENCE: Palette.ESSENCE,
-}
 
 # -------------------------------------------------------------------------------------------------
 
 var member: Character = null
 var stamina: Stamina = null
 var life: ProgressBar = null
-var charges: Dictionary[Vitals.Pool, Pips] = {}
+var energy: ChargeBar = null
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
 # The row for one Character: a companion's, or the leader's when a walker's stamina is given.
-static func of(one: Character, energy: Stamina = null) -> PartyRow:
+static func of(one: Character, charges: Stamina = null) -> PartyRow:
 	var made: PartyRow = PartyRow.new()
-	var leading: bool = energy != null
+	var leading: bool = charges != null
 	made.member = one
-	made.stamina = energy
+	made.stamina = charges
 	made.name = String(one.id).to_pascal_case()
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	made.add_theme_constant_override(&"separation", GAP)
@@ -73,32 +66,23 @@ static func of(one: Character, energy: Stamina = null) -> PartyRow:
 	made.life.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lines.add_child(made.life)
 	if leading:
-		for pool: Vitals.Pool in POOLS:
-			var line: Pips = Pips.new()
-			line.name = Vitals.POOLS[pool] if pool != Vitals.Pool.GUARD \
-					else ENERGY
-			line.look = LOOKS[pool]
-			line.tint = TINTS[pool]
-			line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			lines.add_child(line)
-			made.charges[pool] = line
-		energy.changed.connect(made._on_stamina_changed)
+		made.energy = ChargeBar.new()
+		made.energy.name = ENERGY
+		made.energy.custom_minimum_size = Vector2(LEADER_BAR.x, ENERGY_HIGH)
+		made.energy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		made.energy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lines.add_child(made.energy)
+		charges.changed.connect(made._on_stamina_changed)
 	made.add_child(lines)
 	made.refresh()
 	return made
 
-# Reads the Life the Character has left again, and for the leader their charges: Power and
-# Essence off the Character, Energy off the walker.
+# Reads the Life the Character has left again, and for the leader their Energy off the walker.
 func refresh() -> void:
 	var whole: Vitals = member.vitals()
 	life.max_value = maxi(whole.life, 1)
 	life.value = member.pool_left(Vitals.Pool.LIFE)
-	if charges.is_empty():
-		return
-	charges[Vitals.Pool.POWER].show_count(whole.power, member.pool_left(Vitals.Pool.POWER))
-	charges[Vitals.Pool.ESSENCE].show_count(whole.essence,
-			member.pool_left(Vitals.Pool.ESSENCE))
-	if is_instance_valid(stamina):
+	if energy != null and is_instance_valid(stamina):
 		_on_stamina_changed(stamina.level)
 	pass
 
@@ -106,10 +90,7 @@ func refresh() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The walker's stamina changed: its whole charges are filled, and the one refilling grows.
+# The walker's stamina changed: its whole charges are filled, and the one refilling fills.
 func _on_stamina_changed(level: float) -> void:
-	var line: Pips = charges[Vitals.Pool.GUARD]
-	if floori(level) != line.filled or stamina.charges != line.total:
-		line.show_count(stamina.charges, floori(level))
-	line.show_partial(level - floorf(level))
+	energy.show_level(stamina.charges, level)
 	pass

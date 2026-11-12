@@ -65,7 +65,7 @@ msgstr ""
 msgid "%d saves"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:147
+#: interface/widgets/character_profile.gd:150
 msgid "%d to take"
 msgstr ""
 
@@ -1133,6 +1133,10 @@ msgstr ""
 msgid "Convergence"
 msgstr ""
 
+#: interface/widgets/character_profile.gd:34
+msgid "Cooldown"
+msgstr ""
+
 #: interface/settings/access.tscn:63
 msgid "Correction Strength"
 msgstr ""
@@ -1573,7 +1577,7 @@ msgstr ""
 msgid "Equilibrium"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:34 interface/widgets/character_profile.gd:34
+#: characters/vitals.gd:17 interface/battle/glossary.gd:34
 msgid "Essence"
 msgstr ""
 
@@ -3145,7 +3149,11 @@ msgstr ""
 msgid "Poison"
 msgstr ""
 
-#: characters/vitals.gd:17 interface/battle/glossary.gd:34 interface/widgets/character_profile.gd:34
+#: interface/widgets/character_profile.gd:34
+msgid "Potency"
+msgstr ""
+
+#: characters/vitals.gd:17 interface/battle/glossary.gd:34
 msgid "Power"
 msgstr ""
 
@@ -3537,7 +3545,7 @@ msgstr ""
 msgid "Scales"
 msgstr ""
 
-#: interface/panels/rest.gd:60 interface/widgets/character_profile.gd:166
+#: interface/panels/rest.gd:60 interface/widgets/character_profile.gd:171
 msgid "Scars"
 msgstr ""
 
@@ -4017,7 +4025,7 @@ msgstr ""
 msgid "The Deep"
 msgstr ""
 
-#: characters/web/web_node.gd:37 interface/pause/tabs/web.gd:130 interface/pause/tabs/web.gd:144 interface/widgets/character_profile.gd:207
+#: characters/web/web_node.gd:37 interface/pause/tabs/web.gd:130 interface/pause/tabs/web.gd:144 interface/widgets/character_profile.gd:212
 msgid "The Dream"
 msgstr ""
 
@@ -4301,7 +4309,7 @@ msgstr ""
 msgid "Trait Points"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:23 interface/widgets/character_profile.gd:165
+#: interface/pause/tabs/sheet.gd:23 interface/widgets/character_profile.gd:170
 msgid "Traits"
 msgstr ""
 
@@ -4905,11 +4913,11 @@ msgstr ""
 msgid "nobody"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:166
+#: interface/widgets/character_profile.gd:171
 msgid "none"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:165
+#: interface/widgets/character_profile.gd:170
 msgid "none yet"
 msgstr ""
 

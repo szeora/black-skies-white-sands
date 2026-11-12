@@ -73,6 +73,7 @@ const SECTION_OVER: int = 24
 const PICKED_LINE: int = 3
 const WORLD_OUTLINE: float = 0.7
 const WORD_GLOW: float = 0.7
+const CHARGE_RISING: float = 0.45
 const CHOICE_MARK: float = 36.0
 const CHOICE_GAP: float = 12.0
 const SECTION_UNDER: int = 8
@@ -587,6 +588,9 @@ static func _drawings(made: Theme, kit: Kit) -> void:
 	made.set_color(&"open", &"WebChart", Color(kit.text, WEB_OPEN))
 	made.set_color(&"held", &"WebChart", kit.text)
 	made.set_color(&"glow", &"WordGlow", Color(kit.light, WORD_GLOW))
+	made.set_color(&"well", &"ChargeBar", kit.well)
+	made.set_color(&"fill", &"ChargeBar", Palette.GUARD)
+	made.set_color(&"rising", &"ChargeBar", Color(Palette.GUARD, CHARGE_RISING))
 	pass
 
 # -------------------------------------------------------------------------------------------------

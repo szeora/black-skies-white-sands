@@ -33,8 +33,9 @@ const ASIDE_GAP: float = 16.0
 const NAME_ROOM_UNKNOWN: float = 4096.0
 const FEEDS: Dictionary[Attributes.Kind, String] = {
 	Attributes.Kind.STRENGTH: "Life", Attributes.Kind.DEXTERITY: "Energy",
-	Attributes.Kind.INTELLECT: "Power", Attributes.Kind.PSYCHE: "Essence",
+	Attributes.Kind.INTELLECT: "Cooldown", Attributes.Kind.PSYCHE: "Potency",
 }
+const SHARE: String = "%+d%%"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -138,8 +139,10 @@ func _show_sign() -> void:
 	pass
 
 # Writes the shown Character's base facts: their level as the page's one large figure, with how
-# many levels wait to be taken; every attribute over the pool it feeds, each pool at its whole
-# (what is left of one is the overlay's and the battle's to say); and their traits and scars.
+# many levels wait to be taken; every attribute over what it feeds (Strength their Life and
+# Dexterity their charges of Energy, each at its whole; Intellect how much sooner their spells
+# come back and Psyche how much more they do, as shares, since Power and Essence left the game
+# the player sees: SpellCompiler); and their traits and scars.
 func _write_facts(waiting: int) -> void:
 	var whole: Vitals = _shown.vitals()
 	var score: Attributes = _shown.attributes()
@@ -148,7 +151,9 @@ func _write_facts(waiting: int) -> void:
 	owed.visible = waiting > 0
 	var held: Dictionary[Attributes.Kind, String] = {
 		Attributes.Kind.STRENGTH: str(whole.life), Attributes.Kind.DEXTERITY: str(whole.guard),
-		Attributes.Kind.INTELLECT: str(whole.power), Attributes.Kind.PSYCHE: str(whole.essence),
+		Attributes.Kind.INTELLECT: SHARE % -roundi(SpellCompiler.haste(score.intellect) * 100.0),
+		Attributes.Kind.PSYCHE: SHARE % roundi((SpellCompiler.potency(score.psyche) - 1.0)
+				* 100.0),
 	}
 	Widgets.clear(scores)
 	for kind: Attributes.Kind in Attributes.NAMES:
@@ -176,8 +181,8 @@ func _record(named: String, held: String) -> void:
 	record.add_child(words)
 	pass
 
-# One column of the profile's figures: an attribute's name over its score, a stroke of the colour
-# it shares with the pool it feeds, and that pool's figure over its name.
+# One column of the profile's figures: an attribute's name over its score, a stroke of its
+# colour, and the figure of what it feeds over that thing's name.
 func _score_column(kind: Attributes.Kind, score: int, pool: String) -> VBoxContainer:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.name = Attributes.NAMES[kind]

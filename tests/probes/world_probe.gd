@@ -1099,18 +1099,29 @@ func _check_moves(world: Overworld) -> void:
 			% hero.stamina.charges)
 	hero.stamina.fill()
 	hero.stamina.spend(1.0)
-	var energy: Pips = first.charges[Vitals.Pool.GUARD] if first != null else null
+	await _frames(2)
+	var energy: ChargeBar = first.energy if first != null else null
+	var last: Rect2 = energy.segment(energy.total - 1) if energy != null else Rect2()
 	_expect(energy != null and energy.total == hero.stamina.charges
-			and energy.filled == hero.stamina.charges - 1
-			and first.charges[Vitals.Pool.POWER].total == run.leader().vitals().power
-			and first.charges[Vitals.Pool.ESSENCE].total == run.leader().vitals().essence,
-			"the leader's row carries their charges, Energy read off their walker: %d of %d" % [
-			energy.filled if energy != null else -1, hero.stamina.charges])
+			and energy.filled() == hero.stamina.charges - 1
+			and is_equal_approx(energy.size.x, first.life.size.x)
+			and is_equal_approx(energy.segment(0).position.x, 0.0)
+			and is_equal_approx(last.end.x, first.life.size.x)
+			and is_equal_approx(energy.global_position.x, first.life.global_position.x)
+			and energy.global_position.y > first.life.global_position.y,
+			"the leader's Energy is a bar of charges under their Life, read off their walker "
+			+ "and exactly as wide: %d of %d filled, %.0f wide under %.0f" % [
+			energy.filled() if energy != null else -1, hero.stamina.charges,
+			energy.size.x if energy != null else -1.0, first.life.size.x])
+	_expect(first.find_child("Power", true, false) == null
+			and first.find_child("Essence", true, false) == null
+			and first.find_children("*", "Pips", true, false).is_empty(),
+			"and neither Power nor Essence is shown out in the world")
 	var plain: bool = rows.size() > 1
 	for index: int in range(1, rows.size()):
 		var row: PartyRow = rows[index] as PartyRow
 		plain = plain and row != null and row.member == run.party()[index] \
-				and row.charges.is_empty() and row.life.size.x < first.life.size.x \
+				and row.energy == null and row.life.size.x < first.life.size.x \
 				and row.get_global_rect().position.y > first.get_global_rect().position.y
 	_expect(plain, "each companion's row, under it and smaller, shows only who they are and "
 			+ "their Life: %d of them" % (rows.size() - 1))

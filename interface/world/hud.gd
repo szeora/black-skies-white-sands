@@ -63,8 +63,8 @@ func prompt(text: String) -> void:
 	pass
 
 # Shows the party out in the world, a row each down the top left (PartyRow): the leader first
-# and larger, with their Life and their charges of Energy (off the walker they walk as), of
-# Power and of Essence; then each companion, with who they are and their Life alone.
+# and larger, with their Life and their Energy in charges (off the walker they walk as); then
+# each companion, with who they are and their Life alone.
 func show_party(members: Array[Character], charges: Array[Stamina]) -> void:
 	Widgets.clear(party)
 	for index: int in range(members.size()):
